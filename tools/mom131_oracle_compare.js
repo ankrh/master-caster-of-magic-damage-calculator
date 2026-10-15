@@ -108,6 +108,13 @@
 //     after every native clear, before its provider scan and Holy Bonus fold (CLAUDE.md,
 //     Rulings). The packet supplies those integers without another combat participant.
 //
+// Where the game's combat-entry end test (0x7B750) ends the combat with both cards' units in one
+// battle, as when the water-entry pass excludes a unit that cannot enter an Ocean square, the
+// game runs no combat request, while the port prepares each card alone and runs them (the project
+// CLAUDE.md: each unit is prepared independently of its opponent). Such a fixture with a combat
+// request has its records not compared: it is reported as ended at combat entry, with the end test's return, and the
+// attack instrument checks the matchup's refusal.
+//
 // Usage: node tools/mom131_oracle_compare.js [fixtureName ...] [--all] [--json] [--oracle-only]
 //   default prints disagreements and a skip census; --all prints every compared fixture.
 // Requires python with unicorn on PATH (see tools/mom131_oracle.py).
@@ -573,6 +580,13 @@ function compareFixtures(realm, names, oracleOnly) {
     const res = results[i];
     if (res.error) { report.push({ name: job.name, error: res.error }); return; }
     if (!job.prepared) { report.push({ name: job.name, oracle: res.units }); return; }
+    const ended = (res.protocol || []).find(step => /^FUN_7B750: /.test(step));
+    const combatRequests = (job.spec.requests || [])
+      .some(request => request.spell && !spellRecords()[request.spell].overland);
+    if (combatRequests && ended && ended !== 'FUN_7B750: -1') {
+      report.push({ name: job.name, ended: `combat entry ended the combat (${ended})` });
+      return;
+    }
     const sides = {};
     ['a', 'b'].forEach((side, k) => { sides[side] = compareSide(portRecord(job.prepared, side), res.units[k]); });
     if (job.spec.requests) {
@@ -602,9 +616,12 @@ function main() {
   if (asJson) { console.log(JSON.stringify({ report, skipped, pending }, null, 1)); return; }
   const compared = report.filter(r => r.sides);
   const bad = report.filter(r => r.error || (r.sides && !r.agree));
+  const ended = report.filter(r => r.ended);
   console.log(`MoM 1.31 fixtures: ${names.length}; port-supported and compared ${compared.length}; `
     + `agree ${compared.filter(r => r.agree).length}; disagree ${bad.length}; `
-    + `pending ${pending.length}; skipped by the oracle mapping ${Object.values(skipped).flat().length}`);
+    + `pending ${pending.length}; skipped by the oracle mapping ${Object.values(skipped).flat().length}; `
+    + `ended at combat entry, records not compared ${ended.length}`);
+  for (const r of ended) console.log(`${r.name}: ${r.ended}`);
   for (const r of (all ? report : bad)) {
     if (r.error) { console.log(`\n${r.name}: ORACLE ERROR ${r.error}`); continue; }
     if (!r.sides) continue;

@@ -17,6 +17,7 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 8.1 | **F785** | An Elite roster Zombies or Werewolves card with Heroism halts preparation; Heroism stays in effect instead. Category: faithfulness. |
+| 8.15 | **F786** | Multiple Gaze's Doom damage from a Create Undead unit is booked as regular damage; the game books it as undeath. Category: faithfulness. |
 | 8.2 | **F784** | MoM 1.31 combination sweep against the game: the full pairwise-covering run of `tools/mom131_combination_sweep.js`, and the diagnosis of its disagreements. Category: other. |
 | 8.3 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
@@ -160,6 +161,21 @@ the own-mask test (`OVERLAND_OWN_MASK_SITE`). Normal to Veteran do not halt. The
 `tools/mom131_oracle.py` on the staged spec, admits Heroism on the Elite High Men Spearmen before
 the conversion and refuses the recast after it ("pick cancelled"), so under the staged-admission
 Ruling Heroism stays in effect. Enters as a fixture with the instrument's numbers.
+
+## F786 — Create Undead's Doom damage kind
+
+Approved 2026-10-15 by the user in conversation, from the F784 sweep (case `sweep2_052`). Category:
+**faithfulness**. `gaze_row` (`native/frontier_steps.c`) adds Multiple Gaze's Doom damage to
+`DMG_REGULAR` unconditionally. In the game Doom is automatic damage, which joins the conventional
+damage (`goto conventional_damage_ready`, 131:0x9A204) and is booked with the call's conventional
+kind: undeath for a Create Undead attacker. Totals agree; the damage kinds and the record after the
+attack do not. Enters with this fixture, enumerated by `tools/mom131_attack_compare.js` (the game
+books the 12 to A as undeath; the calculator books it as regular):
+
+    a: { figs:4, atk:1, hp:10, abilities: { stoningImmunity: true, deathImmunity: true } },
+    b: { figs:3, atk:0, def:0, hp:6, rtbType:'gaze_multiple', rtb:4, abilities: { createUndead: true } },
+    expected: { dmgToA: 12, sdDmgToA: 0.000, dmgToB: 0.897, sdDmgToB: 0.793,
+      regDmgToA: 0, sdRegDmgToA: 0.000, undDmgToA: 12, sdUndDmgToA: 0.000 },
 
 ## F784 — MoM 1.31 combination sweep against the game
 

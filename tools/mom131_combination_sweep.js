@@ -323,6 +323,7 @@ function main() {
       const r = records.report[0];
       if (r) {
         if (r.error) result.recordsError = r.error;
+        else if (r.ended) result.recordsEnded = r.ended;
         else {
           result.recordsAgree = r.agree;
           if (!r.agree) {
@@ -373,7 +374,8 @@ function verdict(r) {
   if (r.halt) return 'HALT';
   if (r.pending) return 'pending';
   if (r.skip || r.attackSkip) return 'skipped';
-  const parts = [r.recordsError ? 'records ERROR' : r.recordsAgree ? 'records agree' : 'RECORDS DISAGREE'];
+  const parts = [r.recordsError ? 'records ERROR' : r.recordsEnded ? 'records not compared (ended at combat entry)'
+    : r.recordsAgree ? 'records agree' : 'RECORDS DISAGREE'];
   if (r.attackError) parts.push('attack ERROR');
   else if (r.attackAgree !== undefined) {
     parts.push(r.attackAgree && r.attackRecordsAgree ? 'attack agree' : 'ATTACK DISAGREES');
@@ -393,7 +395,8 @@ function summary(results, cases, covered, universePairs, universe, out, wall) {
   console.log(`invalid ${count(r => r.invalid)}; halted ${count(r => r.halt)}; pending `
     + `${count(r => r.pending)}; skipped by the mapping ${count(r => r.skip || r.attackSkip)}`);
   console.log(`records: agree ${count(r => r.recordsAgree === true)}; disagree `
-    + `${count(r => r.recordsAgree === false)}; oracle errors ${count(r => r.recordsError)}`);
+    + `${count(r => r.recordsAgree === false)}; oracle errors ${count(r => r.recordsError)}; `
+    + `ended at combat entry, not compared ${count(r => r.recordsEnded)}`);
   console.log(`attack: compared ${compared.length}; agree ${count(r => r.attackAgree && r.attackRecordsAgree)}; `
     + `disagree ${count(r => r.attackAgree === false || r.attackRecordsAgree === false)}; oracle errors `
     + `${count(r => r.attackError)}; refused by the City positions Ruling ${count(r => r.ruling)}; `
