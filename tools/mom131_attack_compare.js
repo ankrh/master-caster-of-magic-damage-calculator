@@ -91,7 +91,10 @@ const { VERSION, specFor, useRealm, cityOnSquare } = require('./mom131_oracle_co
 //   - where no pair of squares realizes the positions or the distance, the game has no click to
 //     run: the project CLAUDE.md's City positions Ruling refuses the matchup, with zero damage to
 //     both sides. This instrument's own geometry decides that, and the calculator's card is held
-//     to it: a refusal with both totals certain at 0 (`compareFixture`, method "ruling").
+//     to it: a refusal with both totals certain at 0 (`compareFixture`, method "ruling");
+//   - where the game's click makes the other kind of exchange than the Ranged attack control
+//     states (the oracle's `click_ranged`), the project CLAUDE.md's Ranged attack Ruling refuses
+//     the click, and the card is held to that refusal in the same way.
 // Returns a skip reason, { ruling } for a matchup the Ruling refuses, or nothing.
 function attackState(state, spec) {
   const ranged = !!state.globals.rangedCheck;
@@ -365,14 +368,13 @@ function compareFixture(realm, name, args) {
   const r = specFor(state);
   if (r.skip) return { name, skip: r.skip };
   const why = attackState(state, r.spec);
-  if (why && why.ruling) {
-    const certainZero = dist => realm.expectedDamage(dist) === 0 && realm.distributionStdDev(dist) === 0;
-    return { name, method: 'ruling', ruling: why.ruling,
-      calcRefusal: result.refusal ? result.refusal.message : null, sides: {},
-      agree: !!result.refusal && certainZero(result.sides.a.damage)
-        && certainZero(result.sides.b.damage),
-      recordsAgree: true, timing: { seconds: 0, emulated: 0, cached: 0 } };
-  }
+  const certainZero = dist => realm.expectedDamage(dist) === 0 && realm.distributionStdDev(dist) === 0;
+  const ruled = (ruling, timing) => ({ name, method: 'ruling', ruling,
+    calcRefusal: result.refusal ? result.refusal.message : null, sides: {},
+    agree: !!result.refusal && certainZero(result.sides.a.damage)
+      && certainZero(result.sides.b.damage),
+    recordsAgree: true, timing });
+  if (why && why.ruling) return ruled(why.ruling, { seconds: 0, emulated: 0, cached: 0 });
   if (why) return { name, skip: why };
   let method = mode === 'sample' ? 'sample' : 'enumerate';
   const calls = [runOracle(name, r.spec, method, args, samples, seconds)];
@@ -384,6 +386,11 @@ function compareFixture(realm, name, args) {
   const timing = { seconds: calls.reduce((s, c) => s + c.seconds, 0),
     emulated: calls.filter(c => !c.cached).length, cached: calls.filter(c => c.cached).length };
   if (out.error) return { name, error: out.error, method, timing };
+  const intended = !!state.globals.rangedCheck;
+  if (out.click_ranged !== null && out.click_ranged !== undefined && !!out.click_ranged !== intended) {
+    return ruled(`the game makes this ${intended ? 'ranged' : 'melee'} click a `
+      + `${intended ? 'melee' : 'ranged'} exchange`, timing);
+  }
   const pmfs = method === 'sample' ? out.sampled : out.game;
   const remaining = (u) => u.Cur_Figures * u.hits - u.front_figure_damage;
   const [ua, ub] = out.units;
