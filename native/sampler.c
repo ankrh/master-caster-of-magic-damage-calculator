@@ -136,7 +136,7 @@ INLINE void strike(const FrontierPhase *p,i64 figures,i64 hp,Side *source,Outcom
   i64 targets=max(0,target->record[REC_CUR_FIGURES]);
   if(k->kill_fail) out->damage[2]+=sample_count(rng,targets,k->kill_fail)*hp;
   if(k->death_fail) out->damage[0]+=sample_count(rng,targets,k->death_fail)*hp;
-  out->damage[DMG_REGULAR]+=figures*k->doom_strength;
+  out->damage[a->kind]+=figures*k->doom_strength;
   i64 conventional=0;
   if(a->automatic) conventional=figures*a->strength;
   else if(a->strength>0) for(int f=0;f<figures;f++) {

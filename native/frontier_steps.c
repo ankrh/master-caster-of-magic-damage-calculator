@@ -832,8 +832,10 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
         // PROVENANCE[touchStoningGazeBucket]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:22:ee199a1903786b19af4ced14
         // ENGINE-CLAIM[touchStoningGazeBucket]
         out.kind[p->kill.kill_kind]+=(int64_t)k*before->side[target][REC_HITS];
-        out.kind[DMG_REGULAR]+=(int64_t)j*before->side[target][REC_HITS]+
-          (int64_t)source_figures*p->kill.doom_strength;
+        out.kind[DMG_REGULAR]+=(int64_t)j*before->side[target][REC_HITS];
+        // Doom is automatic damage: it joins the conventional damage (131:0x9A204) and is booked
+        // per Figs iteration in the call's conventional kind (131:0x9A3DC..0x9A528).
+        out.kind[p->attack.kind]+=(int64_t)source_figures*p->kill.doom_strength;
         out.kind[DMG_UNDEATH]+=healed->raw;
         out.probability*=healed->probability;
         if((status=frontier_expand(src,dst,before,target,0,&out,-1,-1,source,healed)))

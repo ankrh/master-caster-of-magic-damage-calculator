@@ -2396,6 +2396,15 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000,
       undDmgToB: 1.000, sdUndDmgToB: 0.000 },
   },
+  createUndeadDoomGazeMoM131: {
+    summary: 'Create Undead turns Multiple Gaze’s Doom damage into undeath damage.',
+    desc: 'Doom is automatic damage: `BU_ProcessAttack` jumps from the automatic branch to the conventional damage (`goto conventional_damage_ready`, combat.c 131:0x9A204), and the Figs loop books it in the conventional kind, undeath for a Create Undead attacker whose target lacks Attribs_1 0x20 (131:0x9A3DC..0x9A528). The defender’s three figures gaze for Doom 4 each, 12 undeath damage to A; A’s Stoning and Death Immunity skip the kill loops. A’s three remaining figures then strike with 1 die at 30%. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',
+    version: V_MOM_131,
+    a: { figs:4, atk:1, hp:10, abilities: { stoningImmunity: true, deathImmunity: true } },
+    b: { figs:3, atk:0, def:0, hp:6, rtbType:'gaze_multiple', rtb:4, abilities: { createUndead: true } },
+    expected: { dmgToA: 12, sdDmgToA: 0.000, dmgToB: 0.897, sdDmgToB: 0.793,
+      regDmgToA: 0.000, sdRegDmgToA: 0.000, undDmgToA: 12.000, sdUndDmgToA: 0.000 },
+  },
   regenerationDamageAtClickMoM131: {
     summary: 'Troll Spearmen with 13 damage: Regeneration heals nothing before the attack, so the damage stands.',
     desc: 'Damage Taken is the damage at the click (CLAUDE.md, *Rulings*). Trolls regenerate, but the unit enters the combat undamaged, so each preparation pass’s heal (`Battle_Unit_Heal(si, 1, 0)`, combat.c 131:0x6CB4D) finds nothing to heal, and `BU_ApplyDamage` applies the card’s 13 after the passes: it is what the Troll Spearmen hold when the attack lands, one figure standing, with 3 of its 4 hit points. Melee 5 at 100% against Defense 2 deals 3 to 5, capped at those 3 → 3.0; the one figure counterattacks with 3 dice at 30% → 0.9. Stating the 13 before the combat instead would leave the passes healing it to 11 and 5 hit points standing, for 4.4. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',
