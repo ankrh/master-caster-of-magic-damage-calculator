@@ -5,7 +5,8 @@
 // to the realm's in-memory corpus under a generated name, never to the corpus files. It is then
 // compared as a fixture is: its records and admissions by tools/mom131_oracle_compare.js
 // (`compareFixtures`), and its attack distributions by tools/mom131_attack_compare.js
-// (`compareFixture`, auto mode, enumeration bounded by --seconds, then sampled).
+// (`compareFixture`, auto mode, enumeration bounded by --seconds, then sampled --samples times,
+// that tool's default where not given).
 //
 // The marks are the MoM 1.31 control table's rows (`CONTROL_TABLES`): on each side its requests,
 // curses included, its mutation, wizard globals, retort and received bonuses, and on a custom side
@@ -31,7 +32,7 @@
 // running any.
 //
 // Usage: node tools/mom131_combination_sweep.js [--seed N] [--cases N] [--heavy N] [--hours H]
-//          [--seconds S] [--side-marks LO,HI] [--global-marks LO,HI] [--out DIR]
+//          [--seconds S] [--samples N] [--side-marks LO,HI] [--global-marks LO,HI] [--out DIR]
 //          [--cache DIR | --no-cache] [--plan]
 // Requires python with unicorn on PATH (see tools/mom131_oracle.py).
 
@@ -262,6 +263,8 @@ function main() {
   const out = option(args, '--out', path.join(os.homedir(), '.cache', 'mom131-combination-sweep',
     `seed-${seed}`));
   const passed = ['--seconds', seconds];
+  const samples = option(args, '--samples', undefined);
+  if (samples !== undefined) passed.push('--samples', samples);
   if (args.includes('--no-cache')) passed.push('--no-cache');
   const cache = option(args, '--cache', undefined);
   if (cache !== undefined) passed.push('--cache', cache);

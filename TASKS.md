@@ -17,7 +17,7 @@ functioning 1.31 calculator.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 8.1 | **F785** | An Elite roster Zombies or Werewolves card with Heroism halts preparation; Heroism stays in effect instead. Category: faithfulness. |
-| 8.2 | **F784** | MoM 1.31 combination sweep against the game: an instrument generating cards that mark many effects at once (pairwise-covering plus heavy random), compared with both 1.31 instruments. Category: other. |
+| 8.2 | **F784** | MoM 1.31 combination sweep against the game: the full pairwise-covering run of `tools/mom131_combination_sweep.js`, and the diagnosis of its disagreements. Category: other. |
 | 8.3 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -163,23 +163,15 @@ Ruling Heroism stays in effect. Enters as a fixture with the instrument's number
 
 ## F784 — MoM 1.31 combination sweep against the game
 
-Approved 2026-10-14 by the user in conversation. Category: **other**. Most 1.31 fixtures mark one to
-three effects; this checks effects in combination.
+Approved 2026-10-14 by the user in conversation; budget set 2026-10-15. Category: **other**. Most
+1.31 fixtures mark one to three effects; this checks effects in combination.
 
-- An instrument under `tools/` generates seeded, reproducible 1.31 cases from the 1.31 control tables
-  and roster, heroes excluded: a pairwise-covering set, in which every pair of effect controls (on one
-  side, across sides, and with the globals) is marked together in some case, and a set of heavy random
-  cases with 8-15 marks, random roster or custom units, Level, Weapon, Damage Taken, ranged or melee,
-  distance and city settings.
-- Each case runs through `mom131_oracle_compare.js` (records and admissions) and
-  `mom131_attack_compare.js` (attack distributions) via the shared cache. A case the port does not
-  support or the mapping skips is counted by reason and not compared.
+- `tools/mom131_combination_sweep.js` generates the cases and compares each with both 1.31
+  instruments. Remaining: the full run, seed 2, 300 covering cases (every pair of marks together in
+  some case) and no heavy cases, enumeration bounded at 120 s and then 100,000 samples, capped at 12
+  hours in the background. Exceeding the cap needs the user's approval.
 - Each disagreement is diagnosed as a port, mapping or ruling question and reported. A port defect
   enters as a fixture, with a row for its fix. Agreeing cases are not committed.
-- Run budget: a pilot of 50 cases, capped at 1 hour, measures the enumeration timeout rate and the
-  skip census. The full sweep is sized from the pilot and capped at 8 hours in the background,
-  enumeration bounded at 120 s per case and then 1,000,000 samples. Exceeding either cap needs the
-  user's approval.
 
 ## F771 — the hidden hero talents
 
