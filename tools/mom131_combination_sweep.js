@@ -14,9 +14,10 @@
 // roster unit or a custom unit with random numbers, Level, Weapon and Damage Taken.
 //
 // Two kinds of case, in this order:
-//   - covering: each is the best of CANDIDATES random cases by how many pairs of marks it adds
-//     that no earlier case marked together (the AETG greedy construction), so a long enough run
-//     marks every pair of marks together in some case. The summary reports the share covered;
+//   - covering: each is the best of CANDIDATES random cases, each starting from a pair of marks no
+//     earlier case marked together, by how many such pairs it adds (the AETG greedy
+//     construction), so a long enough run marks every pair together in some case. The summary
+//     reports the share covered;
 //   - heavy: random cases with HEAVY_MARKS marks.
 // A mark the case's other marks make meaningless (a City position with no city, a curse the
 // engine refuses) is still marked: the comparison covers the refusal too.
@@ -26,8 +27,12 @@
 // written to --out (default ~/.cache/mom131-combination-sweep/seed-<seed>); the attack oracle's
 // cache (mom131_attack_compare.js) makes a rerun of the same seed resume.
 //
+// --plan generates the cases and prints the pair coverage after each tenth of them, without
+// running any.
+//
 // Usage: node tools/mom131_combination_sweep.js [--seed N] [--cases N] [--heavy N] [--hours H]
-//          [--seconds S] [--out DIR] [--cache DIR | --no-cache]
+//          [--seconds S] [--side-marks LO,HI] [--global-marks LO,HI] [--out DIR]
+//          [--cache DIR | --no-cache] [--plan]
 // Requires python with unicorn on PATH (see tools/mom131_oracle.py).
 
 const fs = require('fs');
@@ -39,8 +44,8 @@ const { VERSION, useRealm, compareFixtures } = require('./mom131_oracle_compare'
 const { compareFixture } = require('./mom131_attack_compare');
 
 const CANDIDATES = 30;            // covering: random candidates per case
-const COVER_MARKS = [3, 6];       // covering: marks per side, inclusive range
-const COVER_GLOBALS = [0, 3];     // covering: global marks
+const COVER_MARKS = [7, 10];      // covering: marks per side, inclusive range (--side-marks)
+const COVER_GLOBALS = [1, 3];     // covering: global marks (--global-marks)
 const HEAVY_MARKS = [8, 15];      // heavy: marks in all
 const RECEIVED_BONUSES = [1, 2, 3, 5, 10];
 const CUSTOM_RANGES = { figs: [1, 8], atk: [0, 10], def: [0, 8], res: [0, 10], hp: [1, 12],
@@ -106,12 +111,13 @@ function markUniverse(core) {
 const int = (rand, [lo, hi]) => lo + Math.floor(rand() * (hi - lo + 1));
 const pick = (rand, list) => list[Math.floor(rand() * list.length)];
 
-// A side's unit: { unitName } for a roster unit, or a custom card's numbers.
-function drawUnit(rand, core) {
+// A side's unit: { unitName } for a roster unit, or a custom card's numbers; a custom one where
+// `custom` is true.
+function drawUnit(rand, core, custom) {
   const levels = core.fieldValues(core.cardField('level'), VERSION);
   const weapons = core.fieldValues(core.cardField('weapon'));
   const unit = { level: pick(rand, levels), weapon: pick(rand, weapons) };
-  if (rand() < 0.5) {
+  if (!custom && rand() < 0.5) {
     const record = pick(rand, core.roster);
     unit.unitName = record.name;
     unit.total = record.figures * record.hp;
@@ -135,10 +141,11 @@ function eligible(universe, units) {
   return universe.filter(m => !m.customOnly || !units[m.side].unitName);
 }
 
-// Draws `count` distinct marks of `pool`, at most one value of each key per side.
-function drawMarks(rand, pool, count) {
-  const chosen = [];
-  const keys = new Set();
+// Draws marks of `pool` until there are `count` with the marks `chosen` it starts from, at most
+// one value of each key per side.
+function drawMarks(rand, pool, count, start = []) {
+  const chosen = [...start];
+  const keys = new Set(start.map(m => `${m.side}.${m.key}`));
   const left = [...pool];
   while (chosen.length < count && left.length) {
     const mark = left.splice(Math.floor(rand() * left.length), 1)[0];
@@ -194,22 +201,40 @@ function fixture(rand, units, marks) {
   return preset;
 }
 
-function generate(core, universe, seed, count, heavy) {
+// The pairs a case can mark together: two marks of different slots, as `pairs` keys them.
+function universePairs(universe) {
+  const out = [];
+  for (let i = 0; i < universe.length; i++) {
+    for (let j = i + 1; j < universe.length; j++) {
+      const [x, y] = [universe[i], universe[j]];
+      if (x.side === y.side && x.key === y.key) continue;
+      out.push({ key: [x.id, y.id].sort().join('|'), marks: [x, y] });
+    }
+  }
+  return out;
+}
+
+function generate(core, universe, seed, count, heavy, sizes, onCase) {
   const rand = generator(seed);
+  const all = universePairs(universe);
   const covered = new Set();
   const cases = [];
   for (let n = 0; n < count; n++) {
+    if (onCase) onCase(n, covered.size);
     const isHeavy = n >= count - heavy;
+    const uncovered = isHeavy ? [] : all.filter(p => !covered.has(p.key));
     let best = null;
     for (let c = 0; c < (isHeavy ? 1 : CANDIDATES); c++) {
-      const units = { a: drawUnit(rand, core), b: drawUnit(rand, core) };
+      // A covering candidate starts from a pair no case has marked yet (AETG).
+      const forced = uncovered.length ? pick(rand, uncovered).marks : [];
+      const custom = side => forced.some(m => m.side === side && m.customOnly);
+      const units = { a: drawUnit(rand, core, custom('a')), b: drawUnit(rand, core, custom('b')) };
       const pool = eligible(universe, units);
       let marks;
       if (isHeavy) marks = drawMarks(rand, pool, int(rand, HEAVY_MARKS));
       else {
-        marks = ['a', 'b'].flatMap(side => drawMarks(rand, pool.filter(m => m.side === side),
-          int(rand, COVER_MARKS)));
-        marks.push(...drawMarks(rand, pool.filter(m => m.side === null), int(rand, COVER_GLOBALS)));
+        marks = ['a', 'b', null].flatMap(side => drawMarks(rand, pool.filter(m => m.side === side),
+          int(rand, side ? sizes.side : sizes.global), forced.filter(m => m.side === side)));
       }
       const gain = pairs(marks).filter(p => !covered.has(p)).length;
       if (!best || gain > best.gain) best = { units, marks, gain };
@@ -218,18 +243,7 @@ function generate(core, universe, seed, count, heavy) {
     cases.push({ name: `sweep${seed}_${String(n).padStart(3, '0')}`, kind: isHeavy ? 'heavy' : 'covering',
       marks: best.marks.map(m => m.id), preset: fixture(rand, best.units, best.marks) });
   }
-  const universePairs = (() => {
-    // Pairs a case can carry: two marks of different slots, a customOnly mark's pairs included.
-    let n = 0;
-    for (let i = 0; i < universe.length; i++) {
-      for (let j = i + 1; j < universe.length; j++) {
-        if (universe[i].side === universe[j].side && universe[i].key === universe[j].key) continue;
-        n++;
-      }
-    }
-    return n;
-  })();
-  return { cases, covered: covered.size, universePairs };
+  return { cases, covered: covered.size, universePairs: all.length };
 }
 
 function census(list) {
@@ -263,7 +277,23 @@ function main() {
   for (const m of universe) {
     if (m.kind === 'innate' && universe.some(x => x.key === `enchantment_${m.key}`)) TWINNED.add(m.key);
   }
-  const { cases, covered, universePairs } = generate(core, universe, seed, count, heavy);
+  const plan = args.includes('--plan');
+  const step = Math.max(1, Math.round(count / 10));
+  const range = (name, fallback) => {
+    const v = option(args, name, null);
+    if (v === null) return fallback;
+    const r = v.split(',').map(Number);
+    if (r.length !== 2 || !r.every(Number.isInteger) || r[0] > r[1]) throw new Error(`${name} ${v}`);
+    return r;
+  };
+  const sizes = { side: range('--side-marks', COVER_MARKS), global: range('--global-marks', COVER_GLOBALS) };
+  const { cases, covered, universePairs } = generate(core, universe, seed, count, heavy, sizes,
+    plan ? (n, size) => { if (n && n % step === 0) console.log(`${n} cases: ${size} pairs`); } : null);
+  if (plan) {
+    console.log(`${count} cases (${heavy} heavy): ${covered} of ${universePairs} pairs `
+      + `(${(100 * covered / universePairs).toFixed(1)}%)`);
+    return;
+  }
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, 'cases.json'), JSON.stringify(cases, null, 1));
 
@@ -308,7 +338,10 @@ function main() {
           else {
             result.attackAgree = a.agree;
             result.attackRecordsAgree = a.recordsAgree;
-            if (!a.agree || !a.recordsAgree) {
+            if (a.method === 'ruling') {
+              result.ruling = a.ruling;
+              result.calcRefusal = a.calcRefusal;
+            } else if (!a.agree || !a.recordsAgree) {
               result.attackDiff = Object.fromEntries(Object.entries(a.sides).filter(([, s]) => s.fail)
                 .map(([side, s]) => [side, { calcMean: s.calcMean, engineMean: s.engineMean,
                   worst: s.worst }]));
@@ -360,8 +393,9 @@ function summary(results, cases, covered, universePairs, universe, out, wall) {
     + `${count(r => r.recordsAgree === false)}; oracle errors ${count(r => r.recordsError)}`);
   console.log(`attack: compared ${compared.length}; agree ${count(r => r.attackAgree && r.attackRecordsAgree)}; `
     + `disagree ${count(r => r.attackAgree === false || r.attackRecordsAgree === false)}; oracle errors `
-    + `${count(r => r.attackError)}; enumeration timeouts ${sampled.length} of ${compared.length}`);
-  const secs = compared.map(r => r.oracleSeconds).sort((x, y) => x - y);
+    + `${count(r => r.attackError)}; refused by the City positions Ruling ${count(r => r.ruling)}; `
+    + `enumeration timeouts ${sampled.length} of ${count(r => r.method && r.method !== 'ruling')}`);
+  const secs = compared.filter(r => !r.ruling).map(r => r.oracleSeconds).sort((x, y) => x - y);
   if (secs.length) {
     console.log(`oracle seconds per compared case: median ${secs[secs.length >> 1].toFixed(1)}, `
       + `max ${secs[secs.length - 1].toFixed(0)}, total ${secs.reduce((s, x) => s + x, 0).toFixed(0)}`);

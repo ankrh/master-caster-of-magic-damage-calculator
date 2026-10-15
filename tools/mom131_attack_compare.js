@@ -87,9 +87,12 @@ const { VERSION, specFor, useRealm, cityOnSquare } = require('./mom131_oracle_co
 //     cgy 10..13; one of its twelve outer squares; one of its inner four) at the click's distance,
 //     taken in row order over the 21x22 grid (the defender's square first), the first on which
 //     the game's click handler reaches a BU_AttackTarget call, or the first when none does (the
-//     oracle's `cell_candidates`), as the port's conventions state them (`dos_translate.js`). A
-//     pair that does not exist is a click the port refuses, which this instrument does not run.
-// Returns a skip reason, or nothing.
+//     oracle's `cell_candidates`), as the port's conventions state them (`dos_translate.js`).
+//   - where no pair of squares realizes the positions or the distance, the game has no click to
+//     run: the project CLAUDE.md's City positions Ruling refuses the matchup, with zero damage to
+//     both sides. This instrument's own geometry decides that, and the calculator's card is held
+//     to it: a refusal with both totals certain at 0 (`compareFixture`, method "ruling").
+// Returns a skip reason, { ruling } for a matchup the Ruling refuses, or nothing.
 function attackState(state, spec) {
   const ranged = !!state.globals.rangedCheck;
   const dist = ranged ? Number(state.globals.rangedDist) : 1;
@@ -111,14 +114,14 @@ function attackState(state, spec) {
       for (const a of grid.filter(([x, y]) => kind(x, y) === state.a.cityPosition
         && Math.max(Math.abs(x - b[0]), Math.abs(y - b[1])) === dist)) pairs.push([a, b]);
     }
-    if (!pairs.length) return `no squares of the positions at distance ${dist}: a refused click`;
+    if (!pairs.length) return { ruling: `no squares of the positions at distance ${dist}` };
     candidates = pairs;
     const w = word || 0;
     spec.battlefield = { walled: word === null ? 0 : 1,
       walls: [w, w, w, w, w, 0, 0, w, w, 0, 0, w, w, w, w, w],
       wall_of_fire: gl.wallOfFire ? 1 : 0, wall_of_darkness: gl.wallOfDarkness ? 1 : 0 };
   } else if (dist > 21) {
-    return `no native grid pair realizes distance ${dist}: a refused click`;
+    return { ruling: `no native grid pair realizes distance ${dist}` };
   }
   spec.attack = { attacker: 0, defender: 1, click: 1 };
   if (!ranged) spec.attack.spend_shots = 1;
@@ -362,6 +365,14 @@ function compareFixture(realm, name, args) {
   const r = specFor(state);
   if (r.skip) return { name, skip: r.skip };
   const why = attackState(state, r.spec);
+  if (why && why.ruling) {
+    const certainZero = dist => realm.expectedDamage(dist) === 0 && realm.distributionStdDev(dist) === 0;
+    return { name, method: 'ruling', ruling: why.ruling,
+      calcRefusal: result.refusal ? result.refusal.message : null, sides: {},
+      agree: !!result.refusal && certainZero(result.sides.a.damage)
+        && certainZero(result.sides.b.damage),
+      recordsAgree: true, timing: { seconds: 0, emulated: 0, cached: 0 } };
+  }
   if (why) return { name, skip: why };
   let method = mode === 'sample' ? 'sample' : 'enumerate';
   const calls = [runOracle(name, r.spec, method, args, samples, seconds)];
@@ -410,6 +421,11 @@ function print(report, args, names, samples, all) {
     if (r.error) { console.log(`${r.name}: ORACLE ERROR ${r.error.split(String.fromCharCode(10)).pop()}`); continue; }
     if (r.scope) console.log(`${r.name}: ${r.scope}`);
     if (all && r.agree && r.recordsAgree) continue;
+    if (r.method === 'ruling') {
+      console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}, ruling: ${r.ruling}; the card `
+        + (r.calcRefusal ? `refuses: ${r.calcRefusal}` : 'makes the click'));
+      continue;
+    }
     console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}`
       + `${r.recordsAgree ? '' : ', RECORDS DISAGREE'}, ${r.method}`
       + `${r.runs ? `, ${r.runs} runs` : `, ${samples} samples`}`

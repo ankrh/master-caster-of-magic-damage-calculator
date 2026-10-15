@@ -130,6 +130,8 @@ const RACES = {
   Barbarian: 0, Beastmen: 1, 'Dark Elf': 2, Draconian: 3, Dwarven: 4, Gnoll: 5, Halfling: 6,
   'High Elf': 7, 'High Men': 8, Klackon: 9, Lizardman: 10, Nomad: 11, Orc: 12, Troll: 13,
   Generic: 14, Nature: 16, Sorcery: 17, Chaos: 18, Life: 19, Death: 20,
+  // `unitcalc.c`:157, 163: RACE_FIRST_FANTASTIC (0x0F) and rt_Fantastic_No_Realm (0x15).
+  Arcane: 15, 'Fantastic, no realm': 21,
 };
 const RANGED_TYPES = { none: 0xFF, boulder: 10, missile: 20, magic_c: 31, magic_s: 32,
   magic_n: 37, thrown: 100, fire: 101, lightning: 102, gaze_stoning: 103, gaze_multiple: 104,
