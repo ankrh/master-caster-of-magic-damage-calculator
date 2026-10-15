@@ -88,7 +88,7 @@ const TEST_TREE = [
       { name: 'Righteousness', keys: ['righteousnessMagicChaos', 'righteousnessMagicNatureNotBlocked', 'righteousnessFireBreath', 'righteousnessLightningBreath', 'righteousnessPhysicalThrownNotBlocked', 'righteousnessMissileNotBlocked', 'righteousnessCauseFear', 'righteousnessLifeSteal', 'righteousnessLifeStealDrain', 'righteousnessLifeStealDrain160', 'righteousnessDeathGaze', 'righteousnessStoningGazeNotBlocked', 'immolationRighteousness', 'wallOfFireRighteousness', 'righteousnessCastAdmittedMoM131'] },
       { name: 'Staged admission', keys: ['zombiesFlameBladeMoM131', 'zombiesEldritchWeaponMoM131', 'zombiesHolyWeaponMoM131', 'zombiesHolyArmorMoM131',
         'zombiesHeroismMoM131', 'werewolvesFlameBladeMoM131', 'werewolvesEldritchWeaponMoM131', 'werewolvesHolyWeaponMoM131',
-        'werewolvesHolyArmorMoM131', 'werewolvesHeroismMoM131', 'undeadFlameBladeNormalMoM131',
+        'werewolvesHolyArmorMoM131', 'werewolvesHeroismMoM131', 'werewolvesEliteHeroismMoM131', 'undeadFlameBladeNormalMoM131',
         'undeadRefusedPhantomWarriorsMoM131', 'undeadRefusedSkeletonsMoM131'] },
       { name: 'Stone Skin / Iron Skin', keys: ['stoneSkinDef', 'ironSkinDef', 'ironSkinDefCoM2', 'ironSkinReachesPermanentFantasticCoM2', 'ironSkinStoneSkinNoStack'] },
       { name: 'Stoning gaze', keys: ['stoningGazeBasic', 'stoningGazeMultiFig', 'stoningGazeStrengthZeroNoKill', 'stoningGazeBilateral', 'stoningGazeImmunity', 'stoningGazeMagicImmunity'] },

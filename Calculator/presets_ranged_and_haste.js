@@ -538,6 +538,15 @@ definePresets({
     b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
     expected: { dmgToA: 0.266, sdDmgToA: 0.654, dmgToB: 17.391, sdDmgToB: 3.550, regDmgToB: 17.391, sdRegDmgToB: 3.551 },
   },
+  werewolvesEliteHeroismMoM131: {
+    version: V_MOM_131,
+    summary: 'Heroism on the Elite High Men Spearmen that Lycanthropy made Werewolves is cleared before the conversion and leaves the Werewolves nothing.',
+    desc: 'As werewolvesHeroismMoM131 with the card at Level Elite. The first stage admits Heroism on the Elite High Men Spearmen, and the writer’s level call, Calc_Unit_Level, clears the Heroism bit from a unit already at Heroism’s level (131:0x97775). Lycanthropy then stores XP 0 and Level 0 (131:0xADA6B, 0xADA7E), and the retry is refused by the screen’s test of a Fantastic or Undead unit (131:0xB323B), not the own-mask test, which the cleared bit no longer meets. Heroism’s outcome stays the first stage’s, and the Werewolves deal 8.789, as without Heroism, where the Normal card with Heroism deals 17.391.',
+    aUnitName: 'Werewolves',
+    a: { level: 'elite', abilities: { heroism: true } },
+    b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
+    expected: { dmgToA: 0.266, sdDmgToA: 0.653, dmgToB: 8.789, sdDmgToB: 2.827 },
+  },
 
   // --- Warlord experience bonuses (Ultra Elite / Champion differ from CoM2) ---
   // Each Warlord case is paired with the identical CoM2 scenario so only the version differs.

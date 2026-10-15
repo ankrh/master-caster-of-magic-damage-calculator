@@ -160,10 +160,12 @@ static void run_requests(EngineState *g,const NativePreparation *in,int stage){
 // caster's (OverlandCast_B29D4, native/overland.c). A refused request writes nothing, and its
 // outcome names the refusing site; the cast stores every request it does not refuse. The outcome
 // is stated at `r`, from the stage `stage` (run_overland_stages): a request whose effect an
-// earlier stage stored is in effect, and its refusal here by the screen's own-mask test
-// (131:0xB30B5, "That unit already has ‹name› cast on it") does not count as a refusal of it
+// earlier stage stored is in effect, and its refusal here does not count as a refusal of it
 // (CLAUDE.md, *Rulings*: marked effects are admitted in stages), so its outcome stays its last
-// admitting stage's. Returns whether the cast stored.
+// admitting stage's. While the unit keeps the spell's mask bits, that refusal is the screen's
+// own-mask test (131:0xB30B5, "That unit already has ‹name› cast on it"), the first of its tests.
+// A later write can clear them, as Calc_Unit_Level clears Heroism from a unit already at its level
+// (131:0x97775), and another test can then refuse the recast. Returns whether the cast stored.
 #define OVERLAND_OWN_MASK_SITE 0xB30B5
 static int run_overland_request(EngineState *g,const NativePreparation *in,int r,
                                 const NativeRequest *request,int stage){
@@ -179,9 +181,12 @@ static int run_overland_request(EngineState *g,const NativePreparation *in,int r
   g->outcome_overland[r]=1;
   if(cast.refused){
     if(g->outcome[r]==REQUEST_OUTCOME_STORED){
-      if(cast.refused!=OVERLAND_OWN_MASK_SITE)
-        HALT("run_overland_request: a request in effect is refused by another test than the "
-          "screen's own-mask test.");
+      const Rec__UNITS *unit=engine_unit(g,target);
+      uint32_t mask=(uint32_t)spell_field(request->spell,SPELL_FIELD_EFFECT_LO)
+        |(uint32_t)spell_field(request->spell,SPELL_FIELD_EFFECT_HI)<<16;
+      if((unit->enchantments&mask)&&cast.refused!=OVERLAND_OWN_MASK_SITE)
+        HALT("run_overland_request: a request whose mask the unit keeps is refused by another "
+          "test than the screen's own-mask test.");
       return 0;
     }
     g->outcome[r]=REQUEST_OUTCOME_REFUSED;
