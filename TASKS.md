@@ -15,14 +15,13 @@ versions, only its CP 1.60 scope is active.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
-| 2 | **F448.9** | Diff pass: `F468_Raise_Dead` (110 differing bytes, `0xAB06E..0xAB1F0`), for Raise Dead's CP 1.60 half and F454's merge with CoM 1's `CMB_Raise_Dead`. Category: binary reconstruction. |
-| 3 | **F793** | The oracles' CP 1.60 addresses: each 1.31 address `tools/oracle.py` and `tools/attack_oracle.py` hook that `Machine.established` refuses for CP 1.60 is established from the diff passes and entered as a per-build exception. Category: binary reconstruction. |
-| 4 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Category: faithfulness. |
-| 5 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452 and F793. Category: faithfulness. |
-| 6 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453, F448.9. Category: faithfulness. |
-| 7 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
-| 8 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
-| 9 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
+| 2 | **F793** | The oracles' CP 1.60 addresses: each 1.31 address `tools/oracle.py` and `tools/attack_oracle.py` hook that `Machine.established` refuses for CP 1.60 is established from the diff passes and entered as a per-build exception. Category: binary reconstruction. |
+| 3 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Category: faithfulness. |
+| 4 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452 and F793. Category: faithfulness. |
+| 5 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453. Category: faithfulness. |
+| 6 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
+| 7 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
+| 8 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
 
 ### Later: CoM 1
 
@@ -276,6 +275,10 @@ Animate Dead admits only dead units (status `> 3`, `0xAB4B1`), sets the owner to
 No CP 1.60 path makes a hero carrying a Chaos Channels outcome Undead (`F777.undead-paths.evidence.md`);
 `undead_marker_refusal` (`native/prepare.c`) refuses it in CP 1.60 if the user accepts the
 Undead-marker Ruling's proposed CP 1.60 clause.
+Also (from F448.9, `F468.raise-animate-dead.evidence.md`, *CP 1.60 Raise Dead*): CP 1.60's Raise
+Dead admits only units killed in this combat (status `> 3`) and writes as 1.31 does; CP 1.60 and
+CoM 1 are byte-identical on `[0xAB04D,0xAB1C6)` and `[0xAB3C3,0xAB474)`, so D35's `160:—` head is
+CP 1.60's code and the merged source splits CoM 1 off only for `0xAB1C6..0xAB3C3`.
 
 ## F791 — CP 1.60 fixtures re-baselined
 
