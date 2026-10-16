@@ -514,7 +514,7 @@ const DOS_CARD_FEAR_PHASES = Object.freeze(['fear_first_strike', 'fear_exchange'
 // (dosNativeCardResult) and the full click decode (dosNativeCardClick) are read from it. A solve
 // that runs out of memory or reaches a native support gap is `{ unsupported }`; any other status
 // halts.
-function dosNativeCardRun(a, b, wasm = dosEngineRoutines()) {
+function dosNativeCardRun(a, b, wasm = dosEngineRoutines(a.context.globals.version)) {
   const transport = dosNativeTransport([a], [b], a.context, wasm);
   const pair = dosNativeCall(wasm, 'native_card_resolve', [transport.unitPointers.a[0],
     transport.unitPointers.b[0], transport.contextPointer]);
@@ -617,7 +617,7 @@ function dosNativeCardPhases(run) {
 
 // The card result of the prepared units `a` and `b` resolved by the engine module
 // (dosNativeCardRun, dosNativeCardResult), or `{ unsupported }`.
-function dosNativeCardResolve(a, b, wasm = dosEngineRoutines()) {
+function dosNativeCardResolve(a, b, wasm = dosEngineRoutines(a.context.globals.version)) {
   const run = dosNativeCardRun(a, b, wasm);
   return run.unsupported ? run : dosNativeCardResult(run);
 }

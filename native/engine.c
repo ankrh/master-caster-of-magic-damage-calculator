@@ -1,10 +1,22 @@
-// MoM 1.31 engine-record recorder, the translation's engine state, the unit calculation routines,
-// shared routines, the combat start, the combat casts, the overland casts, the preparation sequence,
-// click admission, attack calls, plan, exact frontier solver with its matrix-means and card sinks,
-// sampler, and the probes the unit checks call: the native engine module, dos_engine.wasm,
-// shipped as Calculator/dos_engine.wasm.js and built by tools/build_native.js.
+// The DOS engine module: the engine-record recorder, the translation's engine state, the unit
+// calculation routines, shared routines, the combat start, the combat casts, the overland casts,
+// the preparation sequence, click admission, attack calls, plan, exact frontier solver with its
+// matrix-means and card sinks, sampler, and the probes the unit checks call. One module is built
+// per DOS build from these sources, with BUILD defined to that build's token (-DBUILD=MOM131),
+// by tools/build_native.js, which ships each as Calculator/dos_engine_<build>.wasm.js; the
+// builds and the versions they serve are DOS_ENGINE_BUILDS (Calculator/dos_module.js).
 // A unity build: each layer is included once, in this order, into this one translation unit,
 // so its static state and helpers stay internal and later layers read earlier ones directly.
+
+// The build tokens of the reconstruction's `#if BUILD == ...` branches, in its 131 / 160 / com1
+// order (Reference docs/DOS reconstructed/README.md, *One source, three builds*). A branch tests
+// builds explicitly, never by ordering.
+#define MOM131 1
+#define CP160 2
+#define COM1 3
+#if !defined(BUILD) || (BUILD != MOM131 && BUILD != CP160 && BUILD != COM1)
+#error "BUILD must be MOM131, CP160 or COM1 (tools/build_native.js passes -DBUILD=<build>)"
+#endif
 #include <stdint.h>
 #include "boundary.c"
 #include "arena.c"

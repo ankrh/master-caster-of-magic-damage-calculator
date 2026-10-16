@@ -575,12 +575,12 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const position = prefix => ({ cityPosition: String(matrixSideSetting(prefix, 'cityPosition')) });
   const context = dosCreatePreparationContext(position('a'), position('b'), globals);
   const workers = matrixWorkers(matrixWorkerCount(candidateAttackers.length * defenders.length));
-  // The engine module the page compiled at startup (dosEngineModule), which each worker
-  // instantiates for its preparation and its cells.
+  // The version's engine module, which the page compiled at startup (dosEngineModule) and each
+  // worker instantiates for its preparation and its cells; none for a version no module serves.
   let engine = null;
   let attackers, input;
   try {
-    engine = await dosEngineModule();
+    if (dosEngineServes(version)) engine = await dosEngineModule(version);
     await matrixPrepareRows([['b',defenders],['a',candidateAttackers]], context, workers, run, engine);
     // The ranged roster filter reads the prepared unit's own ranged attack.
     attackers = candidateAttackers.filter(row => !isRangedMatrix

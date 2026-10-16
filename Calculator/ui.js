@@ -1280,7 +1280,7 @@ function wireCalculatorEvents() {
   initResultsStrip();
 }
 
-// The page's start: once the engine module is compiled (`dosEngineLoad`, `dos_module.js`), which
+// The page's start: once the engine modules are compiled (`dosEngineLoad`, `dos_module.js`), which
 // preparation and the click run in and the matrix hands to its workers, the controls are built, the
 // state the page loads with (`initialPageState`, `ui_state.js`) is committed, and the listeners are
 // wired. The page is ready then (`calculatorReady`).

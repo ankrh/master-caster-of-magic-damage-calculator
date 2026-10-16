@@ -131,7 +131,7 @@ function tracedRunFailures(realm, run, preset, resolved, sites) {
   for (const entry of [...prepared.a.log, ...prepared.b.log]) {
     if (!entry.site.startsWith('stated:')) traced.add(entry.site);
   }
-  for (const entry of realm.dosNativeTrace(realm.dosEngineRoutines())) {
+  for (const entry of realm.dosNativeTrace(realm.dosEngineRoutines(state.globals.version))) {
     if (entry.kind === 'STORE' || entry.kind === 'VALUE') traced.add(entry.site);
   }
   if (traced.size === 0) failures.push('the traced run names no site');

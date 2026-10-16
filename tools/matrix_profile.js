@@ -45,8 +45,8 @@ function profiledWorkerHandler(text) {
     if (source.split(target).length !== 2) throw new Error(`Profile patch target not found once: ${target}`);
     return source.replace(target, replacement);
   };
-  return patch(patch(text, 'matrixWasm = dosEngineAdopt(message.engine);',
-    `{ matrixWasm = {...dosEngineAdopt(message.engine)};
+  return patch(patch(text, 'matrixWasm = dosEngineAdopt(opts.version, message.engine);',
+    `{ matrixWasm = {...dosEngineAdopt(opts.version, message.engine)};
           const sampleCell=dosNativeCellResultReader(matrixWasm);
           for(const [key,name] of [['native_plan_pair','nativePair'],['native_plan_solve','nativeSolve'],
               ['native_plan_sample','nativeSample']]){

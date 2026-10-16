@@ -15,7 +15,7 @@ const { evalInContext } = require('../calculator_sources');
 // An admitted plan's two terminal means are the expectations of the card's two published totals,
 // and its caps are the card's remaining HP; a refused plan's admission is the card's refusal.
 function nativeSinkAgreement(ctx, card) {
-  const wasm = ctx.dosEngineRoutines();
+  const wasm = ctx.dosEngineRoutines(card.prepared.a.context.globals.version);
   const { a, b } = card.prepared;
   const transport = ctx.dosNativeTransport([a], [b], a.context, wasm);
   const cell = ctx.dosNativeCellResultReader(wasm);
@@ -601,7 +601,7 @@ function runLifeStealHealingChecks(ctx) {
   // called (native/shared_routines.c), and the record it leaves read back.
   const E = expression => evalInContext(ctx, expression);
   const routine = (name, args, record, operand = []) => {
-    const wasm = E('dosEngineRoutines()');
+    const wasm = E("dosEngineRoutines('mom_1.31')");
     const at = path => E('dosNativeMemberAt')(E('DOS_NATIVE_ROUTINE_AREA'), path);
     const words = at('record');
     const operandAt = at('operand');

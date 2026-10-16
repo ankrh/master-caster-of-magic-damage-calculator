@@ -226,7 +226,7 @@ const DOS_NATIVE_PREPARED_PARTS = Object.freeze(Object.fromEntries([['BATTLE_UNI
 function dosNativePreparation(state, side, context, { trace = false, engineState = false } = {}) {
   const input = dosPreparationInput(state, side, context);
   if (!input.supported) return input;
-  const wasm = dosEngineRoutines();
+  const wasm = dosEngineRoutines(context.globals.version);
   const bytes = dosNativePreparationBytes(input.source);
   new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
   dosNativeCall(wasm, 'native_prepare_unit', [trace ? 1 : 0]);
@@ -645,7 +645,7 @@ function dosClickReadUnit(prepared) {
     const { offset, member } = dosNativeMemberAt(DOS_NATIVE_UNIT, path);
     return dosNativeReadMember(view, offset, member);
   };
-  const tested = dosEngineRoutines().native_click_enchantments();
+  const tested = dosEngineRoutines(prepared.context.globals.version).native_click_enchantments();
   const { head, enchantments, ...battle } = read('battle');
   for (const field of Object.keys(battle)) {
     if (/^(Gold|Grey)_/.test(field)) delete battle[field];

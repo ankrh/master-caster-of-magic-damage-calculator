@@ -7,9 +7,9 @@
 // as the calculator. Unsupported and refused clicks have no number; a refusal returns the
 // engine's explanation for the cell tooltip. A MoM 1.31 cell is
 // computed by the native engine module, exactly or, where the exact solve stops, from samples of
-// the same plan. The worker adopts an instance of the module the page compiled (`engine` of
-// `prepare` and `initialize`, `dosEngineAdopt`), which its preparation calls too; a module that
-// fails to instantiate fails the matrix.
+// the same plan. The worker adopts an instance of the version's module the page compiled
+// (`engine` of `prepare` and `initialize`, `dosEngineAdopt`; none where no module serves the
+// version), which its preparation calls too; a module that fails to instantiate fails the matrix.
 //
 // Each request carries an `id`, and the handler answers it with exactly one reply carrying the same
 // id: `prepare` with `prepared`, `initialize` with `ready` or `error`, `cells` with `cells`.
@@ -26,7 +26,7 @@ function matrixInitialize(message) {
   nativeTransport = null;
   if (opts.version !== 'mom_1.31') return { type: 'ready' };
   try {
-    matrixWasm = dosEngineAdopt(message.engine);
+    matrixWasm = dosEngineAdopt(opts.version, message.engine);
     nativeCell = dosNativeCellResultReader(matrixWasm);
     if (message.input) nativeTransport = dosNativeInputLoad(matrixWasm, message.input);
     for (const side of ['a', 'b']) {
@@ -46,7 +46,7 @@ self.onmessage = function(e) {
   const { id, type } = e.data;
   if (type === 'prepare') {
     const { context, items, engine } = e.data;
-    dosEngineAdopt(engine);
+    if (engine) dosEngineAdopt(context.globals.version, engine);
     const prepared = items.map(({ state, side }) =>
       dosNativePreparedUnit(dosPrepareUnit(state, side, context)));
     self.postMessage({ id, type: 'prepared', prepared });

@@ -15,16 +15,15 @@ versions, only its CP 1.60 scope is active.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F789** | The 1.31→1.60 diff map: every byte of CP 1.60's `WIZARDS.EXE` and `SPELLDAT.LBX` that differs from MoM 1.31's, assigned to the routine or data table it falls in. Category: binary reconstruction. |
-| 2 | **F790** | The native port builds one WASM module per DOS version from the same C, with `BUILD` branches at the reconstruction's sites. Category: other. |
-| 3 | **F451** | The DOS instruments take a version: the stat and attack oracles, their compare tools and the combination sweep. Category: other. |
-| 4 | **F450** | `unit_types` build product for CP 1.60 from its own `WIZARDS.EXE`. Needs F789. Category: other. |
-| 5 | **F448** | Diff pass: the 1.31 reconstructions amended for the CP 1.60 differences F789 assigns to the routines the port runs. Needs F789. Category: binary reconstruction. |
-| 6 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Needs F448, F450, F790. Category: faithfulness. |
-| 7 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452 and F451. Category: faithfulness. |
-| 8 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453. Category: faithfulness. |
-| 9 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
-| 10 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
-| 11 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
+| 2 | **F451** | The DOS instruments take a version: the stat and attack oracles, their compare tools and the combination sweep. Category: other. |
+| 3 | **F450** | `unit_types` build product for CP 1.60 from its own `WIZARDS.EXE`. Needs F789. Category: other. |
+| 4 | **F448** | Diff pass: the 1.31 reconstructions amended for the CP 1.60 differences F789 assigns to the routines the port runs. Needs F789. Category: binary reconstruction. |
+| 5 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Needs F448, F450. Category: faithfulness. |
+| 6 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452 and F451. Category: faithfulness. |
+| 7 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453. Category: faithfulness. |
+| 8 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
+| 9 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
+| 10 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
 
 ### Later: CoM 1
 
@@ -161,17 +160,6 @@ table, identical in CP 1.60 or the clusters at which it differs. Also name, for 
 Ruling that cites a 1.31 address, whether CP 1.60 is identical there, and propose the wording
 that covers both builds. The result sizes F448 and the rows after it.
 
-## F790 — one native module per DOS version
-
-Approved 2026-10-17 by the user in conversation, who chose one module per version, selected when
-it is built, over a version field read at run time. Category: **other**. The native port is
-1.31-only: `native/` has no `BUILD` concept and its constants are `MOM131_*`
-(`native/engine_constants.h`). Make `tools/build_native.js` build one WASM module per DOS version
-from the same sources under a `BUILD` define, following the reconstruction's `#if BUILD == …`
-convention (`Reference docs/DOS reconstructed/README.md`), and load the module the selected
-version needs. CP 1.60's module is the 1.31 code until F452 and F453 add branches, and the
-version stays unsupported. MoM 1.31's results and matrix speed do not change.
-
 ## F451 — the DOS instruments take a version
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 by the
@@ -210,13 +198,13 @@ lands if it does not fit one prompt. Includes F560's CP 1.60 half: the `jmp 0xD5
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 for the
 native port. Category: **faithfulness**. Give the ported routines in `native/` their `CP160`
 branches on the modelled path, at the sites F448 settles in `Reference docs/DOS
-reconstructed/unitcalc.c` and `combat.c`, in F790's CP 1.60 module. Include the relocated Holy
+reconstructed/unitcalc.c` and `combat.c`, in the CP 1.60 module `tools/build_native.js` builds. Include the relocated Holy
 Weapon tail in `BU_Apply_Specials`. Add the CP 1.60 constants beside `native/engine_constants.h`'s,
 a `mom_1.60` support table in `Calculator/dos_translate.js`, and lift the 1.31-only reads in
 `Calculator/dos_card.js`, `dos_prepare.js` and `dos_abi.js`. Check with F451's stat oracle.
 Establish whether 1.60's `Random` has 1.31's residue shape (`MOM131_RANDOM_WORDS`,
 `native/engine_constants.h`; `random10_words`, `native/plan.c`) and weight its dice to match.
-Needs F448, F450, F790.
+Needs F448, F450.
 Also (user, 2026-09-29, from F473): decide whether the Doom control is offered on CP 1.60, from whether F450's 1.60 table carries `ATT_DOOM_DAMAGE` (0x10) on any row, as F473 decided for 1.31. And (from F483): `chaosSurgeChaosChannelsArmorCP` expects 5 on a reading that `WIZARDS.EXE` contradicts at the same 1.31 addresses; check it against the CP executable.
 Also (from F522): decide whether CP 1.60 offers Lightning Resist. F412's string search of the
 install found none and its binary was not examined (`F412.lightning-resist.evidence.md`); the

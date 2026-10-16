@@ -13,7 +13,7 @@ const { evalInContext } = require('../calculator_sources');
 // The engine module's sampling of an admitted plan (`native_plan_sample`, native/plan_sample.c), on
 // which the matrix worker estimates a cell whose exact solve stopped.
 function runNativeSampleChecks(ctx) {
-  const wasm = ctx.dosEngineInstance(ctx.dosEngineModuleNow());
+  const wasm = ctx.dosEngineInstance(ctx.dosEngineModuleNow('mom_1.31'));
   const prepare = (aFields, bFields) => {
     const a = portCard131(ctx, 'a', aFields);
     const b = portCard131(ctx, 'b', bFields);
@@ -232,7 +232,7 @@ function runResolutionStepChecks(ctx) {
     });
     const card = ctx.dosNativeCard(ctx.portPrepareCards(state.a, state.b, state.globals,
       { trace: true }));
-    const admission = ctx.dosNativeCellResultReader(ctx.dosEngineRoutines()).admission();
+    const admission = ctx.dosNativeCellResultReader(ctx.dosEngineRoutines(state.globals.version)).admission();
     return { card, imageEffects: admission.click.imageEffects };
   };
   const wall = wallClick({});
@@ -534,7 +534,7 @@ function holdBackProbe(ctx, name) {
     const i = input.requests.findIndex(request => request.key === 'ccDefense');
     input.requests[i] = { ...input.requests[i], conversion: false };
     input.source.requests[i] = { ...input.source.requests[i], conversion: false };
-    const wasm = dosEngineRoutines();
+    const wasm = dosEngineRoutines('mom_1.31');
     const bytes = dosNativePreparationBytes(input.source);
     new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
     dosNativeCall(wasm, 'native_prepare_unit', [1]);

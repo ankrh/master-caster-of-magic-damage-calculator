@@ -69,7 +69,7 @@ function probeStore(ctx, family, field, value, { index = -1, mode = 0, traced = 
   const fields = evalInContext(ctx, 'DOS_NATIVE_RECORD_FIELDS');
   const code = fields.findIndex(entry => entry.family === family && entry.name === field);
   if (code < 0) throw new Error(`probeStore: ${family} has no field descriptor ${field}.`);
-  const wasm = evalInContext(ctx, 'dosEngineRoutines()');
+  const wasm = evalInContext(ctx, "dosEngineRoutines('mom_1.31')");
   return Number(evalInContext(ctx, 'dosNativeCall')(wasm, 'native_probe_store',
     [code, index, BigInt(value), mode, traced ? 1 : 0, cause]));
 }
