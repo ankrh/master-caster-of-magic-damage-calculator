@@ -1418,6 +1418,16 @@ definePresets({
     b: { atk:0, def:0, res:5, hp:40 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 18.370, sdDmgToB: 6.141, regDmgToA: 0.174, sdRegDmgToA: 0.740, healToA: 11.377, sdHealToA: 5.008, regDmgToB: 4.848, sdRegDmgToB: 0.359, undDmgToB: 13.521, sdUndDmgToB: 5.940 },
   },
+  lifeStealRangedHasteRestoresFigureMoM131: {
+    summary: 'Haste\'s second ranged volley uses the figures that Life Steal brought back.',
+    desc: 'The volley’s Haste repeat strikes with the figures the first volley’s heals left. A holds Damage Taken 4 at the click: two of its four 2-hit figures standing. Its boulder volley drains 0..4 per figure (the Nagas’ Resistance 7 at −1), and each `Battle_Unit_Heal(attacker, i, 1)` (combat.c 131:0x9A196) heals A’s record; a heal that takes the front figure’s damage below zero brings a dead figure back (131:0x7FE00). The Haste repeat is a second `BU_ProcessAttack` call (131:0x9944B) passed `Cur_Figures` again, so it strikes and drains with three or four figures where the heals restored them. Struck again with the first volley’s two figures, B would take 9.714 and A heal 3.167. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget; the enumeration exceeded 600 s, so the calculator’s values, which the 1,000,000-sample game run agrees with): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
+    version: V_MOM_131,
+    a: { figs:4, atk:4, def:3, res:6, hp:2, rtb:5, toHitMod:20, rtbType:'boulder', dmg:4,
+      abilities: { haste: true }, dosSpecial: { magnitude: 1, flags: { stoningTouch: false,
+      deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
+    bUnitName: 'Nagas', b: {}, rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.382, sdDmgToB: 2.439, regDmgToA: 1.007, sdRegDmgToA: 1.469, healToA: 3.616, sdHealToA: 2.489, regDmgToB: 8.389, sdRegDmgToB: 3.130, undDmgToB: 5.007, sdUndDmgToB: 3.726 },
+  },
   lifeStealHasteGazeCounterFiguresMoM131: {
     summary: 'Haste\'s second strike still loses the figure counted dead from the Doom Gaze counter.',
     desc: 'The attacker’s Haste repeat takes off the figures its first strike counted. A holds Damage Taken 1 at the click: three 4-hit figures standing, the front one down 1. B’s Doom Gaze 3 counter (`BU_AttackTarget`, combat.c 131:0x99635) leaves 3 damage pending on A (A’s Resistance 10 passes the kill rolls), so A’s melee counts `Feared_Figures` as (3 + 1) / 4 = 1 (131:0x998F3) and strikes with two figures. Each drains 1..7 (B’s Resistance 5 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) clears the front figure’s damage without restoring a figure. The Haste repeat (131:0x9999D) reads `Cur_Figures` again, 3, less the same `Feared_Figures`: two figures again, so B’s regular damage is 4. Counted from the healed record with the pending damage, three figures, B would take 18.598. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',

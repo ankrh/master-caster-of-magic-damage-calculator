@@ -164,8 +164,9 @@ INLINE void strike(const FrontierPhase *p,i64 figures,i64 hp,Side *source,Outcom
 }
 // The call in `slot` of `plan` by `source` on `target`, into `out`: `forcedFigures` figures where
 // that is not negative, else the source's living figures, then the call's Haste repeat unless
-// `noRepeat`. The repeat of A's melee (`reread`) rereads its figures; a thrown, breath, gaze or
-// ranged call (`thrown`), and one that drains, repeats even without strength.
+// `noRepeat`. The repeat of A's melee, thrown or breath call or volley (`reread`) strikes with
+// the figures the first call's heals restored as well; a thrown, breath, gaze or ranged call
+// (`thrown`), and one that drains, repeats even without strength.
 INLINE void phase(const NativePlan *plan,int slot,Side *source,const Side *target,Outcome *out,Random *rng,int thrown,int reread,i64 forcedFigures,int noRepeat) {
   const FrontierPhase *p=&plan->phase[slot];
   *out=(Outcome){0};
@@ -208,10 +209,10 @@ static void sample_run(const NativePlan *plan,u32 seed,int samples,double sum[2]
     i64 wallDamage=0;
     if(!refused && plan->ranged) {
       if(alive(&a)>0 && remaining(&b)>0) {
-        phase(plan,SLOT_A_RANGED,&a,&b,&melee,&rng,1,0,-1,0); book(&b,&melee);
+        phase(plan,SLOT_A_RANGED,&a,&b,&melee,&rng,1,1,-1,0); book(&b,&melee);
       }
     } else if(!refused) {
-      if(plan->thrown) { phase(plan,SLOT_A_SHARED,&a,&b,&thrown,&rng,1,0,-1,0); book(&b,&thrown); }
+      if(plan->thrown) { phase(plan,SLOT_A_SHARED,&a,&b,&thrown,&rng,1,1,-1,0); book(&b,&thrown); }
       if(plan->gaze[0] && alive(&a)>0 && remaining(&b)>0) {
         phase(plan,SLOT_A_SHARED,&a,&b,&melee,&rng,1,0,-1,0);book(&b,&melee);
       }

@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 8.28 | **F788** | A ranged or thrown Haste repeat strikes with the first shot's figures; the game rereads them after Life Steal restores figures. Category: faithfulness. |
 | 8.3 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -149,25 +148,6 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-
-## F788 — a ranged Haste repeat strikes with the figures Life Steal restored
-
-Approved 2026-10-16 by the user in conversation, from the seed-3 F784-style sweep (case
-`sweep3_291`). Category: **faithfulness**. `attack_row` (`native/frontier_steps.c`) folds a volley's
-Haste repeat into one step that "strikes with the first call's figures" (`figures*repeats`). In the
-game the repeat is its own `BU_ProcessAttack` call, whose figure count reads the attacker's record
-after the first shot's Life Steal heals: in the game's log of the case below the repeat struck with
-3 or 4 figures where the first shot had 2. Melee rereads its figures already (`native/terminal.c`,
-`lifeStealHasteRestoresFigureMoM131`); thrown and ranged do not. Published damage moves. Minimal case,
-sampled by `tools/mom131_attack_compare.js` (100,000 samples; enumerate it for the fixture):
-
-    a: { figs:4, atk:4, def:3, res:6, hp:2, rtb:5, toHitMod:20, rtbType:'boulder', dmg:4,
-      abilities: { haste: true }, dosSpecial: { magnitude: 1, flags: { stoningTouch: false,
-      deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
-    bUnitName: 'Nagas', b: {}, rangedCheck: true, rangedDist: 2,
-
-The game: toB mean 10.390, healToA mean 3.604. The calculator: toB 9.714, healToA 3.167. Without
-Life Steal, or without the Damage Taken, the two agree. Enters with this fixture.
 
 ## F771 — the hidden hero talents
 

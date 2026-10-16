@@ -219,32 +219,6 @@ static SolveStatus terminal_raw_add(int32_t *count,int figures,int64_t raw,doubl
   scratch.raw.at[(*count)++]=(DrainGroup){figures,raw,p};
   return SOLVE_OK;
 }
-// A's healing paths through its Haste repeat after its first strike's healing path `first`, in
-// scratch.heal[0], `*count` of them, and the figures the repeat strikes with, `*repeat_figures`:
-// the first strike struck with `figures` from A's record `initial`, and the repeat is made where
-// `repeat`. A repeat of no figures heals nothing: its one path is `first`, with no further drain.
-static SolveStatus repeat_heals(const FrontierHeal *heal,const int64_t *initial,int figures,
-  int repeat,const HealPath *first,int *repeat_figures,int32_t *count){
-  // The attacker's Haste repeat reads Cur_Figures again and takes off the first strike's
-  // Feared_Figures (131:0x9996C..0x9999D), which counted the fear failures and the
-  // pending damage's figures before the heals: it strikes with the first strike's
-  // figures plus those the heals restored. The counterattacker's repeat passes the first
-  // strike's Figs again (131:0x99876), so B's repeats add no restored figure.
-  // PROVENANCE[touchRepeatFigures]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:16:639009db4ac0e6e81124ebaf | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
-  // ENGINE-CLAIM[touchRepeatFigures]
-  int second_figures=repeat
-    ?figures+(int)first->state[REC_CUR_FIGURES]-(int)initial[REC_CUR_FIGURES]:0;
-  if(second_figures<0)second_figures=0;
-  *repeat_figures=second_figures;
-  if(second_figures>0)return heal_paths(heal,first->state,second_figures,count);
-  SolveStatus status=buffer_fit(scratch.heal[0],1);
-  if(status)return status;
-  scratch.heal[0].at[0]=*first;
-  scratch.heal[0].at[0].raw=0;
-  scratch.heal[0].at[0].probability=1;
-  *count=1;
-  return SOLVE_OK;
-}
 // A's drain groups for its first strike of `figures` figures from its record `initial` and, where
 // `repeat`, its Haste repeat: its healing paths through both merged on the repeat's figure count
 // and summed raw drain (terminal_raw_add), in their order, which is all the strikes on B read of
