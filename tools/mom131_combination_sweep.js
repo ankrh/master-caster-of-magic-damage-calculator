@@ -35,12 +35,19 @@
 // written to --out (default ~/.cache/mom131-combination-sweep/seed-<seed>); the attack oracle's
 // cache (mom131_attack_compare.js) makes a rerun of the same seed resume.
 //
-// --plan generates the cases and prints the pair coverage after each tenth of them, without
+// --focus NAME (FOCUS_SETS) restricts the covered combinations to that set's marks, --strength
+// at a time (2, pairs, or 3, triples): each side draws --side-marks of them and then
+// --background-marks of the others, which are not counted; a custom side then has several
+// figures and, at the share FOCUS_ATTACKS, a thrown, breath or gaze attack. --fragile-share is the
+// share of sides that keep at most FRAGILE_LEFT of their total HP.
+//
+// --plan generates the cases and prints the coverage after each tenth of them, without
 // running any.
 //
 // Usage: node tools/mom131_combination_sweep.js [--seed N] [--cases N] [--heavy N] [--hours H]
 //          [--seconds S] [--samples N] [--roster-share X] [--ranged-share X] [--city-share X]
-//          [--side-marks LO,HI] [--global-marks LO,HI] [--out DIR]
+//          [--side-marks LO,HI] [--global-marks LO,HI] [--focus NAME] [--strength 2|3]
+//          [--background-marks LO,HI] [--fragile-share X] [--out DIR]
 //          [--cache DIR | --no-cache] [--plan]
 // Requires python with unicorn on PATH (see tools/mom131_oracle.py).
 
@@ -65,6 +72,19 @@ const ADJACENT_SHOT = 0.15;       // --ranged-share: the share of ranged clicks 
 // A roster unit's ranged attack the Ranged attack control can click with (`units_mom.js`).
 const CLICK_RANGED = /^(Missile|Boulder|Magic)/;
 const TWINNED = new Set();        // innate keys a request control shares (`main`)
+// --focus: named sets of control keys. `dynamic` holds the mechanics that change a unit during
+// the attack (strike order, repeats, riders, heals, counters, walls) and the immunities and
+// resistance changes that gate them.
+const FOCUS_SETS = {
+  dynamic: new Set(['firstStrike', 'negateFirstStrike', 'immolation', 'fear', 'createUndead',
+    'armorPiercing', 'destruction', 'dispelEvil', 'fireImmunity', 'stoningImmunity',
+    'deathImmunity', 'poisonImmunity', 'magicImmunity', 'weaponImmunity', 'lifeSteal', 'poison',
+    'stoningTouch', 'deathTouch', 'undead', 'haste', 'enchantment_immolation', 'enchantment_fear',
+    'webbed', 'blackSleep', 'ccFireBreath', 'resistMagic', 'blackPrayer', 'wraithForm',
+    'cityWalls', 'wallOfFire']),
+};
+const FOCUS_ATTACKS = 0.6;        // --focus: a custom side's share with a thrown, breath or gaze
+const FRAGILE_LEFT = 0.3;         // --fragile-share: the most of its total HP a fragile side keeps
 
 function option(args, name, fallback) {
   const i = args.indexOf(name);
@@ -142,16 +162,25 @@ function drawUnit(rand, core, draw, ranged, roster) {
     unit.total = record.figures * record.hp;
   } else {
     for (const [key, range] of Object.entries(CUSTOM_RANGES)) unit[key] = int(rand, range);
+    // A focused run's custom units have several figures, and most melee ones a thrown, breath or
+    // gaze attack.
+    if (draw.focus) unit.figs = int(rand, [2, CUSTOM_RANGES.figs[1]]);
     unit.toHitMod = pick(rand, TO_HIT);
     const types = core.fieldValues(core.cardField('rtbType'))
       .filter(t => (ranged ? core.DOS_RANGED_TYPES : core.DOS_ATTACK_TYPES).includes(t));
-    unit.rtbType = !ranged && rand() < 0.4 ? 'none' : pick(rand, types);
+    const special = types.filter(t => !core.DOS_RANGED_TYPES.includes(t));
+    unit.rtbType = ranged ? pick(rand, types)
+      : draw.focus ? (rand() < FOCUS_ATTACKS ? pick(rand, special) : 'none')
+        : rand() < 0.4 ? 'none' : pick(rand, types);
     if (unit.rtbType === 'none') unit.rtb = 0;
     unit.identity = { baseRace: pick(rand, core.versionBaseRaces(VERSION)),
       baseFantastic: rand() < 0.3 };
     unit.total = unit.figs * unit.hp;
   }
-  unit.dmg = rand() < 0.6 ? 0 : int(rand, [1, Math.max(1, unit.total - 1)]);
+  // A fragile side keeps at most FRAGILE_LEFT of its total HP, and at least 1.
+  unit.dmg = rand() < draw.fragileShare
+    ? unit.total - int(rand, [1, Math.max(1, Math.floor(unit.total * FRAGILE_LEFT))])
+    : rand() < 0.6 ? 0 : int(rand, [1, Math.max(1, unit.total - 1)]);
   return unit;
 }
 
@@ -176,10 +205,16 @@ function drawMarks(rand, pool, count, start = []) {
   return chosen;
 }
 
-function pairs(marks) {
+// The keys of every `k` of `marks` (2 or 3) together, ids in sorted order.
+function combos(marks, k) {
   const ids = marks.map(m => m.id).sort();
   const out = [];
-  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) out.push(`${ids[i]}|${ids[j]}`);
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) {
+      if (k === 2) { out.push(`${ids[i]}|${ids[j]}`); continue; }
+      for (let l = j + 1; l < ids.length; l++) out.push(`${ids[i]}|${ids[j]}|${ids[l]}`);
+    }
+  }
   return out;
 }
 
@@ -226,13 +261,17 @@ function fixture(rand, units, marks, ranged) {
 }
 
 // The pairs a case can mark together: two marks of different slots, as `pairs` keys them.
-function universePairs(universe) {
+function universeCombos(universe, k) {
   const out = [];
+  const slot = m => `${m.side}.${m.key}`;
+  const add = marks => {
+    if (new Set(marks.map(slot)).size < marks.length) return;
+    out.push({ key: marks.map(m => m.id).sort().join('|'), marks });
+  };
   for (let i = 0; i < universe.length; i++) {
     for (let j = i + 1; j < universe.length; j++) {
-      const [x, y] = [universe[i], universe[j]];
-      if (x.side === y.side && x.key === y.key) continue;
-      out.push({ key: [x.id, y.id].sort().join('|'), marks: [x, y] });
+      if (k === 2) { add([universe[i], universe[j]]); continue; }
+      for (let l = j + 1; l < universe.length; l++) add([universe[i], universe[j], universe[l]]);
     }
   }
   return out;
@@ -242,12 +281,16 @@ function universePairs(universe) {
 // the others).
 function generate(core, universe, seed, count, heavy, sizes, draw, onCase) {
   const rand = generator(seed);
-  const all = universePairs(universe);
   const covered = new Set();
   const cases = [];
   draw.usage = new Map();
   const markable = draw.rangedShare === null ? universe
     : universe.filter(m => m.key !== 'rangedCheck');
+  // The combinations covered are of the focus marks (all marks without --focus), `draw.strength`
+  // at a time; the others are background, drawn `sizes.background` per side.
+  const inFocus = m => !draw.focus || draw.focus.has(m.key);
+  const all = universeCombos(markable.filter(inFocus), draw.strength);
+  const covers = marks => combos(marks.filter(inFocus), draw.strength);
   for (let n = 0; n < count; n++) {
     if (onCase) onCase(n, covered.size);
     const isHeavy = n >= count - heavy;
@@ -263,26 +306,32 @@ function generate(core, universe, seed, count, heavy, sizes, draw, onCase) {
       const units = { a: drawUnit(rand, core, draw, ranged, roster.a),
         b: drawUnit(rand, core, draw, false, roster.b) };
       const pool = eligible(markable, units).filter(m => city !== false || !m.city);
-      // A covering candidate starts from a pair no case has marked yet that its units can carry
-      // (AETG).
+      // A covering candidate starts from a combination no case has marked yet that its units can
+      // carry (AETG).
       const ids = new Set(pool.map(m => m.id));
-      const feasible = uncovered.filter(p => ids.has(p.marks[0].id) && ids.has(p.marks[1].id));
+      const feasible = uncovered.filter(p => p.marks.every(m => ids.has(m.id)));
       const forced = feasible.length ? pick(rand, feasible).marks : [];
       let marks;
       if (isHeavy) marks = drawMarks(rand, pool, int(rand, HEAVY_MARKS));
       else {
-        marks = ['a', 'b', null].flatMap(side => drawMarks(rand, pool.filter(m => m.side === side),
-          int(rand, side ? sizes.side : sizes.global), forced.filter(m => m.side === side)));
+        marks = ['a', 'b', null].flatMap(side => {
+          const own = pool.filter(m => m.side === side);
+          const focus = drawMarks(rand, own.filter(inFocus), int(rand, side ? sizes.side : sizes.global),
+            forced.filter(m => m.side === side));
+          if (!side || !draw.focus) return focus;
+          return drawMarks(rand, own.filter(m => !inFocus(m)),
+            focus.length + int(rand, sizes.background), focus);
+        });
       }
       // A city case states a city: one of its marks does where none drawn does.
       if (city && !marks.some(m => m.city === 'states')) {
         const taken = new Set(marks.map(m => `${m.side}.${m.key}`));
         marks.push(pick(rand, cityMarks.filter(m => !taken.has(`${m.side}.${m.key}`))));
       }
-      const gain = pairs(marks).filter(p => !covered.has(p)).length;
+      const gain = covers(marks).filter(p => !covered.has(p)).length;
       if (!best || gain > best.gain) best = { units, marks, gain, ranged };
     }
-    for (const p of pairs(best.marks)) covered.add(p);
+    for (const p of covers(best.marks)) covered.add(p);
     for (const u of [best.units.a, best.units.b]) {
       if (u.unitName) draw.usage.set(u.unitName, (draw.usage.get(u.unitName) || 0) + 1);
     }
@@ -335,7 +384,8 @@ function main() {
     if (r.length !== 2 || !r.every(Number.isInteger) || r[0] > r[1]) throw new Error(`${name} ${v}`);
     return r;
   };
-  const sizes = { side: range('--side-marks', COVER_MARKS), global: range('--global-marks', COVER_GLOBALS) };
+  const sizes = { side: range('--side-marks', COVER_MARKS), global: range('--global-marks', COVER_GLOBALS),
+    background: range('--background-marks', [0, 0]) };
   const share = (name, fallback) => {
     const v = option(args, name, fallback);
     if (v === null) return null;
@@ -343,12 +393,22 @@ function main() {
     if (!(x >= 0 && x <= 1)) throw new Error(`${name} ${v}`);
     return x;
   };
+  const focusName = option(args, '--focus', null);
+  if (focusName !== null && !FOCUS_SETS[focusName]) throw new Error(`--focus ${focusName}`);
+  const focus = focusName === null ? null : FOCUS_SETS[focusName];
+  for (const key of focus || []) {
+    if (!universe.some(m => m.key === key)) throw new Error(`--focus ${focusName}: no mark ${key}`);
+  }
+  const strength = Number(option(args, '--strength', '2'));
+  if (strength !== 2 && strength !== 3) throw new Error(`--strength ${strength}`);
   const draw = { rosterShare: share('--roster-share', '0.5'),
-    rangedShare: share('--ranged-share', null), cityShare: share('--city-share', null) };
+    rangedShare: share('--ranged-share', null), cityShare: share('--city-share', null),
+    fragileShare: share('--fragile-share', '0'), focus, strength };
+  const what = strength === 2 ? 'pairs' : 'triples';
   const { cases, covered, universePairs } = generate(core, universe, seed, count, heavy, sizes, draw,
-    plan ? (n, size) => { if (n && n % step === 0) console.log(`${n} cases: ${size} pairs`); } : null);
+    plan ? (n, size) => { if (n && n % step === 0) console.log(`${n} cases: ${size} ${what}`); } : null);
   if (plan) {
-    console.log(`${count} cases (${heavy} heavy): ${covered} of ${universePairs} pairs `
+    console.log(`${count} cases (${heavy} heavy): ${covered} of ${universePairs} ${what} `
       + `(${(100 * covered / universePairs).toFixed(1)}%)`);
     return;
   }
@@ -421,7 +481,7 @@ function main() {
     fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));
   }
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));
-  summary(results, cases, covered, universePairs, universe, out, (Date.now() - started) / 1000);
+  summary(results, cases, covered, universePairs, what, universe, out, (Date.now() - started) / 1000);
 }
 
 function verdict(r) {
@@ -439,13 +499,13 @@ function verdict(r) {
   return parts.join(', ');
 }
 
-function summary(results, cases, covered, universePairs, universe, out, wall) {
+function summary(results, cases, covered, universePairs, what, universe, out, wall) {
   const count = f => results.filter(f).length;
   const compared = results.filter(r => r.attackAgree !== undefined || r.attackError);
   const sampled = compared.filter(r => r.method === 'sample');
   console.log(`MoM 1.31 combination sweep: ${results.length} of ${cases.length} cases run in `
     + `${(wall / 60).toFixed(1)} min; results in ${out}`);
-  console.log(`marks: ${universe.length}; pairs marked together: ${covered} of ${universePairs} `
+  console.log(`marks: ${universe.length}; ${what} marked together: ${covered} of ${universePairs} `
     + `(${(100 * covered / universePairs).toFixed(1)}%) over all ${cases.length} generated cases`);
   console.log(`invalid ${count(r => r.invalid)}; halted ${count(r => r.halt)}; pending `
     + `${count(r => r.pending)}; skipped by the mapping ${count(r => r.skip || r.attackSkip)}`);
