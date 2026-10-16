@@ -817,7 +817,7 @@ definePresets({
   },
   holyWeaponPilotmom131Refused: {
     summary: 'The game refuses Holy Weapon on a Fantastic unit, so its melee to-hit stays at 30%.',
-    desc: 'MoM 1.31 Holy Weapon on a Fantastic row is refused by the overland target screen\'s class-15 test (helper 0x986BD, refusal 131:0xB323B; F404), so it writes nothing and melee 1 stays at 30%: 0.300. The attack instrument (tools/mom131_attack_compare.js), which casts it through WIZARDS.EXE\'s own overland screen, agrees.',
+    desc: 'MoM 1.31 Holy Weapon on a Fantastic row is refused by the overland target screen\'s class-15 test (helper 0x986BD, refusal 131:0xB323B; F404), so it writes nothing and melee 1 stays at 30%: 0.300. The attack instrument (tools/attack_compare.js), which casts it through WIZARDS.EXE\'s own overland screen, agrees.',
     version: 'mom_1.31',
     a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:true }, abilities: { holyWeapon:true } },
     b: { hp:10 },
@@ -1012,7 +1012,7 @@ definePresets({
   // reconstruction does not support.
   holyWeaponThrownMoM: {
     summary: 'Holy Weapon raises melee to-hit but not the Thrown attack\'s to-hit.',
-    desc: 'Holy Weapon vs Thrown (MoM 1.31): 1.31\'s `== RAT_THROWN` arm (131:0x8F1FF) raises ranged_tohit, which a thrown attack does not read: `BU_ProcessAttack` adds ranged_tohit to a ranged attack and melee_tohit to melee only. Melee 1 @ 30% + 10% and thrown 1 @ 30% = 0.4 + 0.3 = 0.7; the attack instrument (tools/mom131_attack_compare.js) agrees.',
+    desc: 'Holy Weapon vs Thrown (MoM 1.31): 1.31\'s `== RAT_THROWN` arm (131:0x8F1FF) raises ranged_tohit, which a thrown attack does not read: `BU_ProcessAttack` adds ranged_tohit to a ranged attack and melee_tohit to melee only. Melee 1 @ 30% + 10% and thrown 1 @ 30% = 0.4 + 0.3 = 0.7; the attack instrument (tools/attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { atk:1, rtbType:'thrown', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { hp:10 },
@@ -2437,7 +2437,7 @@ definePresets({
   // (overland.c, section F404), stated through the enchantment control alone.
   resistMagicCastMoM131: {
     summary: 'Resist Magic cast overland gives +5 resistance against Stoning Touch.',
-    desc: 'Resist Magic cast overland on MoM 1.31 (SPELLDAT eligibility 2, F405.spell-eligibility.evidence.md) and admitted by the overland target screen (F404): the writer ORs 0x00040000 into the permanent record, and `Combat_Effective_Resistance` adds its +5 (131:0x9913B). Res 5 + 5 = 10, Stoning Touch -3 → 7, so the d10 fails on 8-10: melee 1 at 100% plus 30% × the remaining 9 hp = 3.7 (without the cast: res 2, 80%, 8.2). The attack instrument (tools/mom131_attack_compare.js) agrees.',
+    desc: 'Resist Magic cast overland on MoM 1.31 (SPELLDAT eligibility 2, F405.spell-eligibility.evidence.md) and admitted by the overland target screen (F404): the writer ORs 0x00040000 into the permanent record, and `Combat_Effective_Resistance` adds its +5 (131:0x9913B). Res 5 + 5 = 10, Stoning Touch -3 → 7, so the d10 fails on 8-10: melee 1 at 100% plus 30% × the remaining 9 hp = 3.7 (without the cast: res 2, 80%, 8.2). The attack instrument (tools/attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { resistMagic: true } },
@@ -2445,7 +2445,7 @@ definePresets({
   },
   invisibilityCastMeleeMoM131: {
     summary: 'Invisibility cast on the defender takes 10% off the attacker\'s melee to-hit.',
-    desc: 'Invisibility cast overland on MoM 1.31 through the enchantment control alone (the innate control off), onto the permanent record: `BU_ProcessAttack` reads the enchantment bit and takes 10% off the melee To Hit (131:0x99CC4), 60% → 50%: 10 × 0.5 = 5.0 (without the cast: 6.0). The attack instrument (tools/mom131_attack_compare.js) agrees.',
+    desc: 'Invisibility cast overland on MoM 1.31 through the enchantment control alone (the innate control off), onto the permanent record: `BU_ProcessAttack` reads the enchantment bit and takes 10% off the melee To Hit (131:0x99CC4), 60% → 50%: 10 × 0.5 = 5.0 (without the cast: 6.0). The attack instrument (tools/attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { atk:10, toHitMod:30, hp:10 },
     b: { def:0, hp:99, abilities: { enchantment_invisibility: true } },
@@ -2453,7 +2453,7 @@ definePresets({
   },
   magicImmunityCastMagicRangedMoM131: {
     summary: 'Magic Immunity cast on the defender gives 50 defense against Chaos magical ranged.',
-    desc: 'Magic Immunity cast overland on MoM 1.31 through the enchantment control alone: the writer ORs 0x00080000 into the permanent record, `BU_Apply_Specials` turns it into the battle record\'s Attribs_1 Magic Immunity (131:0x8F564), and the magic ranged attack of 6 meets defense 50: 6 hits against 50 dice at 30% block land 0.001. The attack instrument (tools/mom131_attack_compare.js) agrees.',
+    desc: 'Magic Immunity cast overland on MoM 1.31 through the enchantment control alone: the writer ORs 0x00080000 into the permanent record, `BU_Apply_Specials` turns it into the battle record\'s Attribs_1 Magic Immunity (131:0x8F564), and the magic ranged attack of 6 meets defense 50: 6 hits against 50 dice at 30% block land 0.001. The attack instrument (tools/attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { rtbType:'magic_c', rtb:6, toHitMod:70, hp:10 },
     b: { def:2, hp:20, abilities: { enchantment_magicImmunity: true } },
@@ -2462,7 +2462,7 @@ definePresets({
   },
   cloakOfFearCastMoM131: {
     summary: 'The attacker\'s Cloak of Fear frightens defender figures, weakening the counterattack.',
-    desc: 'Cloak of Fear cast overland on MoM 1.31 through the enchantment control alone, on the attacker: `BU_CauseFear` reads the permanent record\'s bit (131:0x9BBCE), and each of the defender\'s four figures (res 2) is frightened on 8 of 10 faces, so the counterattack of 4 × 2 at 100% falls to 1.6. The attack instrument (tools/mom131_attack_compare.js) agrees on both sides.',
+    desc: 'Cloak of Fear cast overland on MoM 1.31 through the enchantment control alone, on the attacker: `BU_CauseFear` reads the permanent record\'s bit (131:0x9BBCE), and each of the defender\'s four figures (res 2) is frightened on 8 of 10 faces, so the counterattack of 4 × 2 at 100% falls to 1.6. The attack instrument (tools/attack_compare.js) agrees on both sides.',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:99, abilities: { enchantment_fear: true } },
     b: { figs:4, atk:2, toHitMod:70, def:0, res:2, hp:5 },
@@ -2495,7 +2495,7 @@ definePresets({
   },
   flightCastWaterCombatMoM131: {
     summary: 'Flight cast on a unit lets it fight a ship in a water battle.',
-    desc: 'A Trireme states water combat. Flight cast overland on the MoM 1.31 attacker sets its loaded battle record\'s flying flag (131:0x8F391), so the water participation test admits it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips) and the click is made: melee 2 at 100% against the Trireme\'s defense 4 deals 0.895, and the Trireme still counterattacks the flier for 1.793. Without the cast the attacker is excluded and neither side takes damage (waterWalkingRefused131). Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'A Trireme states water combat. Flight cast overland on the MoM 1.31 attacker sets its loaded battle record\'s flying flag (131:0x8F391), so the water participation test admits it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips) and the click is made: melee 2 at 100% against the Trireme\'s defense 4 deals 0.895, and the Trireme still counterattacks the flier for 1.793. Without the cast the attacker is excluded and neither side takes damage (waterWalkingRefused131). Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:2, toHitMod:70, def:0, hp:10, abilities: { enchantment_flying: true } },
     bUnitName: 'Trireme',
@@ -2503,7 +2503,7 @@ definePresets({
   },
   innateFlyingDefenderMoM131: {
     summary: 'A custom unit with innate Flying cannot be reached by a ground unit\'s melee click.',
-    desc: 'Flying marked on a MoM 1.31 custom defender states `Move_Flags` 0x08 on its `unit_types` row. `Battle_Unit_Is_Flying` reads the row\'s bit (131:0x76406) and the battle record\'s copy of it (131:0x7641D), so `BU_Can_Reach_Target` refuses the ground attacker\'s melee click (131:0x6D30F) and nothing is dealt (without Flying: 3.0). Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Flying marked on a MoM 1.31 custom defender states `Move_Flags` 0x08 on its `unit_types` row. `Battle_Unit_Is_Flying` reads the row\'s bit (131:0x76406) and the battle record\'s copy of it (131:0x7641D), so `BU_Can_Reach_Target` refuses the ground attacker\'s melee click (131:0x6D30F) and nothing is dealt (without Flying: 3.0). Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, hp:10 },
     b: { def:0, hp:10, abilities: { flying: true, enchantment_flying: false } },
@@ -2511,7 +2511,7 @@ definePresets({
   },
   innateFlyingAttackerReachesFlierMoM131: {
     summary: 'A custom unit with innate Flying can melee a flying custom unit.',
-    desc: 'Flying marked on both MoM 1.31 custom cards: `Load_Battle_Unit` copies each row\'s `Move_Flags` 0x08 to the battle record, so `BU_Can_Reach_Target` admits the flying attacker\'s click (131:0x7645F) and `BU_ProcessAttack`\'s flying-defender exit (131:0x99D2F) does not apply. Melee 3 at 100% against no defense deals 3 (without the attacker\'s Flying: 0, innateFlyingDefenderMoM131). Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Flying marked on both MoM 1.31 custom cards: `Load_Battle_Unit` copies each row\'s `Move_Flags` 0x08 to the battle record, so `BU_Can_Reach_Target` admits the flying attacker\'s click (131:0x7645F) and `BU_ProcessAttack`\'s flying-defender exit (131:0x99D2F) does not apply. Melee 3 at 100% against no defense deals 3 (without the attacker\'s Flying: 0, innateFlyingDefenderMoM131). Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, hp:10, abilities: { flying: true, enchantment_flying: false } },
     b: { def:0, hp:10, abilities: { flying: true, enchantment_flying: false } },
@@ -2519,7 +2519,7 @@ definePresets({
   },
   innateFlyingWallOfFireMoM131: {
     summary: 'A custom unit with innate Flying is not burned by Wall of Fire.',
-    desc: 'Flying marked on a MoM 1.31 custom attacker clicking a defender on a Wall of Fire city\'s wall square: the battle record carries the row\'s flying flag, and `Check_Wall_Of_Fire_Attack` returns for a flying attacker before its Fireball call (131:0x9EDD0), so the attacker takes nothing and deals its melee 1 (without Flying: 1.494 to the attacker, wallOfFireBasic). Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Flying marked on a MoM 1.31 custom attacker clicking a defender on a Wall of Fire city\'s wall square: the battle record carries the row\'s flying flag, and `Check_Wall_Of_Fire_Attack` returns for a flying attacker before its Fireball call (131:0x9EDD0), so the attacker takes nothing and deals its melee 1 (without Flying: 1.494 to the attacker, wallOfFireBasic). Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, def:0, hp:10, abilities: { flying: true, enchantment_flying: false } },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
@@ -2528,7 +2528,7 @@ definePresets({
   },
   innateTeleportingWallOfFireMoM131: {
     summary: 'A custom unit with innate Teleporting is not burned by Wall of Fire.',
-    desc: 'Teleporting marked on a MoM 1.31 custom attacker clicking a defender on a Wall of Fire city\'s wall square: `Load_Battle_Unit` copies the row\'s `Move_Flags` 0x10 to the battle record, and `Check_Wall_Of_Fire_Attack` returns for a teleporting attacker before its Fireball call (131:0x9EDDA), so the attacker takes nothing and deals its melee 1 (without Teleporting: 1.494 to the attacker, wallOfFireBasic). Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Teleporting marked on a MoM 1.31 custom attacker clicking a defender on a Wall of Fire city\'s wall square: `Load_Battle_Unit` copies the row\'s `Move_Flags` 0x10 to the battle record, and `Check_Wall_Of_Fire_Attack` returns for a teleporting attacker before its Fireball call (131:0x9EDDA), so the attacker takes nothing and deals its melee 1 (without Teleporting: 1.494 to the attacker, wallOfFireBasic). Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, def:0, hp:10, abilities: { teleporting: true } },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
@@ -2537,7 +2537,7 @@ definePresets({
   },
   innateMergingWallOfFireMoM131: {
     summary: 'A custom unit with innate Merging is not burned by Wall of Fire.',
-    desc: 'Merging marked on a MoM 1.31 custom attacker clicking a defender on a Wall of Fire city\'s wall square: `Load_Battle_Unit` copies the row\'s `Move_Flags` 0x80 to the battle record, and `Check_Wall_Of_Fire_Attack` returns for a merging attacker before its Fireball call (131:0x9EDF1), so the attacker takes nothing and deals its melee 1 (without Merging: 1.494 to the attacker, wallOfFireBasic). Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Merging marked on a MoM 1.31 custom attacker clicking a defender on a Wall of Fire city\'s wall square: `Load_Battle_Unit` copies the row\'s `Move_Flags` 0x80 to the battle record, and `Check_Wall_Of_Fire_Attack` returns for a merging attacker before its Fireball call (131:0x9EDF1), so the attacker takes nothing and deals its melee 1 (without Merging: 1.494 to the attacker, wallOfFireBasic). Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, def:0, hp:10, abilities: { merging: true } },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
@@ -2546,7 +2546,7 @@ definePresets({
   },
   ccFlightRefusedOnInnateFlyerMoM131: {
     summary: 'Chaos Channels\' Wings cannot be drawn for a unit with innate Flying, so it stays a Barbarian.',
-    desc: 'Chaos Channels\' Wings on a MoM 1.31 custom attacker with innate Flying: `Apply_Chaos_Channels` reads the unit type row\'s `Move_Flags` and refuses the outcome for a flying type (131:0xA4E25), so no mutation is written and the attacker keeps its Barbarian race. The defender\'s Bless then finds no Chaos melee and adds no defense: melee 3 at 100% deals 3. Admitted, the outcome would make the attacker a Chaos creature, against which Bless adds 3 defense. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Chaos Channels\' Wings on a MoM 1.31 custom attacker with innate Flying: `Apply_Chaos_Channels` reads the unit type row\'s `Move_Flags` and refuses the outcome for a flying type (131:0xA4E25), so no mutation is written and the attacker keeps its Barbarian race. The defender\'s Bless then finds no Chaos melee and adds no defense: melee 3 at 100% deals 3. Admitted, the outcome would make the attacker a Chaos creature, against which Bless adds 3 defense. Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, hp:10, abilities: { flying: true, enchantment_flying: false, ccFlight: true } },
     b: { def:0, hp:10, abilities: { bless: true } },
@@ -2554,7 +2554,7 @@ definePresets({
   },
   ccFlightCastMoM131: {
     summary: 'Chaos Channels\' Wings make the defender fly, so a ground unit cannot attack it in melee.',
-    desc: 'Chaos Channels\' Wings on MoM 1.31, stated as the drawn outcome (CLAUDE.md, *Rulings*): the cast writes `mutations` 0x08 on the permanent record (`Apply_Chaos_Channels`, 131:0xA4EBA), the defender flies, and the click handler\'s `BU_Can_Reach_Target` test (131:0x6D308) refuses the ground attacker\'s melee click, so nothing is dealt (without the cast: 3.0). The attack instrument (tools/mom131_attack_compare.js) agrees.',
+    desc: 'Chaos Channels\' Wings on MoM 1.31, stated as the drawn outcome (CLAUDE.md, *Rulings*): the cast writes `mutations` 0x08 on the permanent record (`Apply_Chaos_Channels`, 131:0xA4EBA), the defender flies, and the click handler\'s `BU_Can_Reach_Target` test (131:0x6D308) refuses the ground attacker\'s melee click, so nothing is dealt (without the cast: 3.0). The attack instrument (tools/attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, hp:10 },
     b: { def:0, hp:10, abilities: { ccFlight: true } },
@@ -2562,7 +2562,7 @@ definePresets({
   },
   ccSecondOutcomeRefusedMoM131: {
     summary: 'A unit with Chaos Channels\' armor cannot get a second outcome, so Fire Breath is refused.',
-    desc: 'Two Chaos Channels outcomes marked on one MoM 1.31 unit are two casts (CLAUDE.md, *Rulings*): Armor lands first in the request order, and the second cast\'s screen refuses a unit whose `mutations` carry any Chaos Channels outcome (131:0xA4F9A), so Fire Breath is not written and the attacker deals its melee 1 alone. The attack instrument (tools/mom131_attack_compare.js), which casts both through WIZARDS.EXE\'s own overland screen, agrees.',
+    desc: 'Two Chaos Channels outcomes marked on one MoM 1.31 unit are two casts (CLAUDE.md, *Rulings*): Armor lands first in the request order, and the second cast\'s screen refuses a unit whose `mutations` carry any Chaos Channels outcome (131:0xA4F9A), so Fire Breath is not written and the attacker deals its melee 1 alone. The attack instrument (tools/attack_compare.js), which casts both through WIZARDS.EXE\'s own overland screen, agrees.',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, abilities: { ccDefense: true, ccFireBreath: true } },
     b: { def:0, hp:20 },
@@ -2570,7 +2570,7 @@ definePresets({
   },
   ccFireBreathRefusedOnMissileUnitMoM131: {
     summary: 'Chaos Channels can never give Fire Breath to a unit with a missile attack.',
-    desc: 'Chaos Channels\' Fire Breath stated on a MoM 1.31 unit with a missile attack: `Apply_Chaos_Channels`\' reroll rejects Fire Breath for a type whose ranged_type is neither none nor thrown (131:0xA4E71), so the draw can never produce it and the request is refused (CLAUDE.md, *Rulings*): the unit keeps its missile attack. A melee click is made with that attack spent (CLAUDE.md, *Rulings*), so Battle_Unit_Attack makes the melee exchange (131:0x9AE55) and the attacker deals its melee 1. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE, which states the spent shots as the click does.',
+    desc: 'Chaos Channels\' Fire Breath stated on a MoM 1.31 unit with a missile attack: `Apply_Chaos_Channels`\' reroll rejects Fire Breath for a type whose ranged_type is neither none nor thrown (131:0xA4E71), so the draw can never produce it and the request is refused (CLAUDE.md, *Rulings*): the unit keeps its missile attack. A melee click is made with that attack spent (CLAUDE.md, *Rulings*), so Battle_Unit_Attack makes the melee exchange (131:0x9AE55) and the attacker deals its melee 1. Enumerated with tools/attack_compare.js against WIZARDS.EXE, which states the spent shots as the click does.',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { ccFireBreath: true } },
     b: { def:0, hp:20 },

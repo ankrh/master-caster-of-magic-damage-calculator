@@ -6,7 +6,7 @@
 // `BATTLE_UNIT` `+0x64..+0x6C` from F782 (`F782.gold-grey-signedness.evidence.md`); bytes no
 // census access reaches are absent here, so a store to one does not compile in the native
 // module's recorder (`native/recorder.c`). This file is the
-// single code home for those layouts: `tools/mom131_oracle.py` and `tools/scan_mom_binary.py` read
+// single code home for those layouts: `tools/oracle.py` and `tools/scan_mom_binary.py` read
 // the block between the two `DOS-RECORD-LAYOUTS` markers below as JSON, so it stays JSON.
 //
 // A field states its offset, its width in bytes, its signedness and, for an array, its count.

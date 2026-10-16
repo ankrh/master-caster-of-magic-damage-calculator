@@ -165,9 +165,9 @@ spike.
 
 ### oracle
 
-`tools/mom131_oracle.py`, from F391: CPU emulation of the 1.31 `WIZARDS.EXE` stat routines under
-unicorn, with each marked spell cast through the game's own target screens and store. Where a fixture and the port disagree, the reconstruction or the oracle decides.
-`tools/mom131_attack_oracle.py` runs 1.31's `BU_AttackTarget` the same way, for damage PMFs.
+`tools/oracle.py`, from F391: CPU emulation of a DOS build's `WIZARDS.EXE` stat routines (MoM 1.31
+or CP 1.60, `--version`) under unicorn, with each marked spell cast through the game's own target screens and store. Where a fixture and the port disagree, the reconstruction or the oracle decides.
+`tools/attack_oracle.py` runs the build's `BU_AttackTarget` the same way, for damage PMFs.
 
 ### citation
 

@@ -1,9 +1,9 @@
-# INSTRUMENT: MoM 1.31 battle-unit stats computed by WIZARDS.EXE itself under CPU emulation. Read by whoever checks a MoM 1.31 fixture's derived stats against the game.
-"""Run MoM 1.31's own battle-unit stat routines over a stated engine state.
+# INSTRUMENT: battle-unit stats of a DOS build (MoM 1.31, MoM CP 1.60) computed by its WIZARDS.EXE itself under CPU emulation. Read by whoever checks a DOS fixture's derived stats against the game.
+"""Run a DOS build's own battle-unit stat routines over a stated engine state.
 
-This executes the game's code, not a reconstruction of it. The load module of
-`WIZARDS.EXE` (path and md5 are read from `Reference docs/MoM binary analysis.md`,
-*The binaries*, and the md5 is checked) is loaded into a 16-bit real-mode CPU emulator (unicorn) with its MZ
+This executes the game's code, not a reconstruction of it. The build is named by --version
+(`VERSIONS`). The load module of its `WIZARDS.EXE` (path and md5 are read from
+`Reference docs/MoM binary analysis.md`, *The binaries*, and the md5 is checked) is loaded into a 16-bit real-mode CPU emulator (unicorn) with its MZ
 relocations applied. Overlays are loaded on first use: each VROOMM stub's
 `INT 3Fh` is intercepted, the overlay body is copied into a pool, its fixup
 list (`segment index * 8` words, see `resolve_dos_overlays.py`) is resolved to
@@ -41,6 +41,15 @@ The engine state is crafted, so a result is only as good as the state stated:
   the inputs join those maxima before the native provider scan and Holy Bonus fold
   (CLAUDE.md, Rulings). They add no participants or other state.
 
+Every code address below is MoM 1.31's. Another build uses one only where its bytes from
+TRUST_WINDOW before the address to TRUST_WINDOW after it are 1.31's and, for an address in an
+overlay, the overlay's body is where 1.31's is, of its size, and each of 1.31's stub slots
+still enters it where 1.31's does (`Machine.established`). CP 1.60 is a same-size, in-place
+patch of 1.31 that relinks some overlays (`Reference docs/MoM binary analysis.md`, *The
+binaries*; `Reference docs/DOS reconstructed/F789.cp160-diff-map.md`, *Overlays CP 1.60
+relinked*), so such an address is the same code in both, reached the same way. A run that would
+call, hook or read any other address halts, naming it. The protocol is 1.31's.
+
 Protocol. The calls the MoM 1.31 combat-start schedule makes on the stat path
 before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`):
   0. the overland requests, each through the overland cast routine;
@@ -72,7 +81,7 @@ Block penalty, damage) are not run; `to_hit_*` below are only the stored
 fields.
 
 Usage:
-    python tools/mom131_oracle.py spec.json|- [--exe WIZARDS.EXE] [--raw]
+    python tools/oracle.py --version mom_1.31|mom_cp_1.60.00 spec.json|- [--exe WIZARDS.EXE] [--raw]
 
 A JSON list of specs runs as a batch and prints a list of results.
 
@@ -126,9 +135,33 @@ def binaries_row(name):
     raise SystemExit(f'{BINARIES_DOC}: no `{name}` row in the binaries table')
 
 
-def mom131_binary():
-    """(path, md5) of MoM 1.31 WIZARDS.EXE."""
-    return binaries_row('MoM 1.31')
+# Each build the instruments run, by the calculator's version id: its rows in the binaries table.
+VERSIONS = {
+    'mom_1.31': {'exe': 'MoM 1.31', 'spells': 'MoM 1.31 spell table',
+                 'magic': 'MoM 1.31 new-game initialization'},
+    'mom_cp_1.60.00': {'exe': 'MoM CP 1.60', 'spells': 'MoM CP 1.60 spell table',
+                       'magic': 'MoM CP 1.60 new-game initialization'},
+}
+BASE_VERSION = 'mom_1.31'   # the build whose addresses this module states
+TRUST_WINDOW = 16
+
+
+def binary(version, kind='exe'):
+    """(path, md5) of the build's file `kind` ('exe', 'spells' or 'magic')."""
+    if version not in VERSIONS:
+        raise SystemExit(f'version {version!r} is none of {sorted(VERSIONS)}')
+    return binaries_row(VERSIONS[version][kind])
+
+
+def read_checked(version, kind, path=None):
+    """The bytes of the build's file `kind`, its md5 checked."""
+    default, expected = binary(version, kind)
+    raw = open(path or default, 'rb').read()
+    digest = hashlib.md5(raw).hexdigest()
+    if digest != expected:
+        raise SystemExit(f'{path or default}: md5 {digest}, expected {version} {expected}')
+    return raw
+
 
 LS = 0x1000          # load segment
 DGROUP_REL = 0x26AA  # `mov dx, 0x26AA` at the entry point
@@ -137,7 +170,7 @@ HEAP = 0x8000        # crafted far tables
 STACK_SEG = 0x9000
 SENT_SEG = 0xF000    # far-return sentinel
 
-# Raw file offsets of the routines (131).
+# Raw file offsets of the routines (131; another build's: the module docstring).
 LOAD_BATTLE_UNIT = 0x8EAB9
 BU_CONSTRUCT = 0x8EDFD
 BU_APPLY_BATTLEFIELD_EFFECTS = 0x8FF09
@@ -194,11 +227,15 @@ def num(v):
 
 
 class Machine:
-    def __init__(self, path):
-        raw = open(path, 'rb').read()
-        digest, expected = hashlib.md5(raw).hexdigest(), mom131_binary()[1]
-        if digest != expected:
-            raise SystemExit(f'{path}: md5 {digest}, expected MoM 1.31 {expected}')
+    def __init__(self, path, version):
+        self.version = version
+        read_checked(version, 'exe', path)
+        # The 1.31 build each address this module states is checked against (`established`).
+        self.reference = None
+        if version != BASE_VERSION:
+            read_checked(BASE_VERSION, 'exe')
+            self.reference = Overlays(binary(BASE_VERSION)[0])
+        self.established_at = {}
         ov = self.ov = Overlays(path)
         d = ov.data
         mu = self.mu = Uc(UC_ARCH_X86, UC_MODE_16)
@@ -278,7 +315,39 @@ class Machine:
         if addr == SENT_SEG * 16:
             mu.emu_stop()
 
+    def established(self, fa):
+        """Halt unless the 1.31 address `fa` is the same code in this build, reached the same way
+        (the module docstring)."""
+        if self.reference is None:
+            return
+        why = self.established_at.get(fa)
+        if why is None:
+            why = self.established_at[fa] = self.difference(fa)
+        if why:
+            raise RuntimeError(f'{fa:#x}: a MoM 1.31 address not established for {self.version}: '
+                               f'{why}')
+
+    def difference(self, fa):
+        """Why the 1.31 address `fa` is not the same code in this build, or ''."""
+        ref, ov = self.reference, self.ov
+        lo, hi = fa - TRUST_WINDOW, fa + TRUST_WINDOW
+        if ov.data[lo:hi] != ref.data[lo:hi]:
+            return f'its bytes differ within {TRUST_WINDOW} bytes'
+        for k in range(ref.segnum):
+            if not ref.is_overlaid(k):
+                continue
+            base, size = ref.body(k)
+            if not base <= fa < base + size:
+                continue
+            if not ov.is_overlaid(k) or ov.body(k) != (base, size):
+                return f'overlay {k} has another body'
+            slots = dict(ov.thunks(k))
+            if any(slots.get(o) != target for o, target in ref.thunks(k)):
+                return f'overlay {k} is relinked'
+        return ''
+
     def code_address(self, fa):
+        self.established(fa)
         if fa < self.ov.load_end:
             lin = LS * 16 + fa - self.ov.hdr
             return lin >> 4, lin & 0xF
@@ -422,7 +491,7 @@ class Machine:
 # `state_destroyed_web`, native/combat_casts.c): Web_HP 0 (the pass's floor, 131:0x6C97B), action 0 (0x6C6EE), and
 # movement_points the game's own Battle_Unit_Moves2 (0x9F12D) of the unit (0x6C6C7..0x6C6DD).
 #
-# The human-UI loops are scripted, as the click mode states the grid (tools/mom131_attack_oracle.py):
+# The human-UI loops are scripted, as the click mode states the grid (tools/attack_oracle.py):
 #   - the combat screen `0x85BF7` (far 0388:002A, called as the caster routine calls it at
 #     131:0x83C69 with the spell and near pointers to the clicked square). Its field-creation calls
 #     return two distinct field ids (1E187 for the grid, 1DB79 for Cancel), its event read
@@ -520,22 +589,32 @@ NULL_PAGE = 0x10000               # linear 0..0xFFFF: below the load module
 PICKER_COLUMNS = 12               # the cell table's row: 12 words (F404b, 10x12)
 
 
-def spelldat(path=None):
-    """SPELLDAT.LBX's records, the md5 checked."""
-    p, expected = binaries_row('MoM 1.31 spell table')
-    raw = open(path or p, 'rb').read()
-    if hashlib.md5(raw).hexdigest() != expected:
-        raise SystemExit(f'{path or p}: md5 {hashlib.md5(raw).hexdigest()}, expected {expected}')
+def spelldat(version):
+    """The build's SPELLDAT.LBX records, the md5 checked."""
+    raw = read_checked(version, 'spells')
     return raw[SPELLDAT_FIRST:SPELLDAT_FIRST + SPELLDAT_COUNT * SPELLDAT_STRIDE]
 
 
 def load_spell_table(m):
     """SPELLDAT.LBX's records at the far pointer DS:0x912C, once; returns them."""
-    records = spelldat()
+    records = spelldat(m.version)
     if m.r16(m.ds(SPELL_DATA_POINTER)) or m.r16(m.ds(SPELL_DATA_POINTER + 2)):
         return records
     m.mu.mem_write(m.alloc(len(records), SPELL_DATA_POINTER), records)
     return records
+
+
+def shipped_unit_types(version):
+    """The build's shipped unit_types rows, each as {field: unsigned value} of ROW_FIELDS, read from
+    its WIZARDS.EXE's initialised DGROUP."""
+    raw = read_checked(version, 'exe')
+    base = struct.unpack_from('<H', raw, 8)[0] * 16 + DGROUP_REL * 16 + DS_UNIT_TYPES
+    rows = []
+    for t in range(UNIT_TYPE_COUNT):
+        row = base + t * UNIT_TYPE_STRIDE
+        rows.append({name: int.from_bytes(raw[row + off:row + off + size], 'little')
+                     for name, (off, size) in ROW_FIELDS.items()})
+    return rows
 
 
 def spell_index(records, spell):
@@ -588,6 +667,9 @@ class Casts:
     # -- hooks ----------------------------------------------------------------------------------
     def install(self):
         m = self.m
+        for lo, hi in CAST_ROUTINES.values():
+            m.established(lo)
+            m.established(hi)
         self.hooks = [m.hook_at(m.lin(RANDOM), self.random)]
         for fa in list(STUBS) + list(self.scripts):
             self.hooks.append(m.hook_at(m.lin(fa), lambda fa=fa: self.answer(fa)))
@@ -824,15 +906,12 @@ class Casts:
         return None
 
 
-def hero_starting_record(hero_type, extra):
+def hero_starting_record(hero_type, extra, version):
     """Independent card mapping: immutable MAGIC bytes, physical talent words, empty equipment.
     Native draw legality is the translator's admission; this mapping states the selected result.
     The masks are hero_init.c's physical pairs, reconciled with the native label renderer.
     Unused record bytes, including the untouched +0B, are not asserted as native defaults."""
-    path, md5 = binaries_row('MoM 1.31 new-game initialization')
-    raw = open(path, 'rb').read()
-    if hashlib.md5(raw).hexdigest() != md5:
-        raise SystemExit(f'{path}: MAGIC.EXE identity mismatch')
+    raw = read_checked(version, 'magic')
     if not 0 <= hero_type < _HERO['rows']:
         raise SystemExit(f'hero type {hero_type} outside native hero table')
     row = struct.unpack_from('<9H', raw, 0x27AE0 + 18 * hero_type)
@@ -867,11 +946,11 @@ def hero_starting_record(hero_type, extra):
     return bits, skill
 
 
-def prepare(spec, exe, machine=Machine, bu_slots=1):
-    """Build the stated engine state and run the stat protocol; returns (machine, bu_base, trace).
-    The battle-unit table has room for at least `bu_slots` records; the ones past the spec's
-    units are zero and outside `_combat_total_unit_count`."""
-    m = machine(exe)
+def prepare(spec, exe, version, machine=Machine, bu_slots=1):
+    """Build the stated engine state on build `version`'s `exe` and run the stat protocol; returns
+    (machine, bu_base, trace). The battle-unit table has room for at least `bu_slots` records; the
+    ones past the spec's units are zero and outside `_combat_total_unit_count`."""
+    m = machine(exe, version)
     units = spec['units']
     combat = spec.get('combat', {})
     players = spec.get('players', [{}, {}])
@@ -910,7 +989,9 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
                 if candidate > current:
                     m.w16(slot, candidate)
 
-    if received:
+    # The native clear stores 0 in each maximum (combat.c, 131:0x9A93B, 0x9A94A), which a zero
+    # contribution never exceeds: only a non-zero one is joined.
+    if any(entry[field] for entry in received for field in ('holy_bonus', 'resistance_to_all')):
         Machine.hook_at(m, m.lin(0x9A96E), apply_received_bonuses)
 
     m.w16(m.ds(DS_NUM_PLAYERS), len(players))
@@ -957,7 +1038,7 @@ def prepare(spec, exe, machine=Machine, bu_slots=1):
         m.w8(rec + UNIT_FIELD['type'][0], t)
         m.w8(rec + UNIT_FIELD['Hero_Slot'][0], 0 if 'hero' in u else 0xFF)
         if 'hero' in u:
-            bits, skill = hero_starting_record(t, u['hero'].get('extraTalents', {}))
+            bits, skill = hero_starting_record(t, u['hero'].get('extraTalents', {}), m.version)
             hero = hero_banks[owner] + _HERO['stride'] * t
             m.w32(hero + _HERO['fields']['abilities'][0], bits)
             m.w8(hero + _HERO['fields']['CastingSkill'][0], skill)
@@ -1102,8 +1183,8 @@ def read_battle_unit(m, bu):
     return rec
 
 
-def run(spec, exe):
-    m, bu_base, trace = prepare(spec, exe)
+def run(spec, exe, version):
+    m, bu_base, trace = prepare(spec, exe, version)
     units = spec['units']
     out = []
     for i in range(len(units)):
@@ -1117,17 +1198,18 @@ def run(spec, exe):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('spec')
-    ap.add_argument('--exe', help='default: the MoM 1.31 path in the binaries table')
+    ap.add_argument('--version', required=True, choices=sorted(VERSIONS))
+    ap.add_argument('--exe', help="default: the version's path in the binaries table")
     ap.add_argument('--raw', action='store_true', help='include the raw 0x6E-byte record')
     a = ap.parse_args()
-    exe = a.exe or mom131_binary()[0]
+    exe = a.exe or binary(a.version)[0]
     spec = json.load(sys.stdin if a.spec == '-' else open(a.spec))
     # A list of specs is a batch: one fresh machine per spec, results in the same order.
     batch = spec if isinstance(spec, list) else [spec]
     results = []
     for one in batch:
         try:
-            res = run(one, exe)
+            res = run(one, exe, a.version)
         except Exception as err:  # a halted run is reported, not hidden
             res = {'error': f'{type(err).__name__}: {err}'}
         for u in res.get('units', []):

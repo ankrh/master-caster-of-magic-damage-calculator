@@ -1,8 +1,9 @@
-# INSTRUMENT: MoM 1.31 attack damage (draw log, exact enumeration, seeded sampling) computed by WIZARDS.EXE's own BU_AttackTarget under CPU emulation. Read by whoever implements a new kind of MoM 1.31 damage and checks its PMF against the game.
-"""Run MoM 1.31's own attack resolution, `BU_AttackTarget` (0x99292), over a stated state.
+# INSTRUMENT: attack damage of a DOS build (MoM 1.31, MoM CP 1.60; draw log, exact enumeration, seeded sampling) computed by its WIZARDS.EXE's own BU_AttackTarget under CPU emulation. Read by whoever implements a new kind of DOS damage and checks its PMF against the game.
+"""Run a DOS build's own attack resolution, `BU_AttackTarget` (131:0x99292), over a stated state.
 
-The engine state and the stat protocol, with its cast requests, are `mom131_oracle.py`'s
-(`prepare`), run on a machine
+The build (--version), the engine state and the stat protocol, with its cast requests, are
+`oracle.py`'s (`prepare`), and so is the rule by which another build uses this module's 1.31
+addresses (`Machine.established`). They are run on a machine
 that differs in two ways. The stack is in DGROUP (SS = DS), as in the game: `BU_AttackTarget`
 passes near pointers to its stack locals to `BU_ProcessAttack`, which writes through DS. And
 there is no per-instruction hook: when an overlay is first entered its stub's 5-byte `INT 3Fh`
@@ -36,7 +37,7 @@ Beside the two arrays:
     record with the unit's damage array as it stands at the heal (`applied_hits`); each side's
     heals are summed ("attacker healed", "defender healed");
   - the spell table: SPELLDAT.LBX's records are always loaded at DGROUP 0x912C
-    (`mom131_oracle.load_spell_table`), as Immolation's and Wall of Fire's Fireball calls
+    (`oracle.load_spell_table`), as Immolation's and Wall of Fire's Fireball calls
     (`Apply_Battle_Unit_Damage_From_Spell`, 0x87036) read them.
 
 1.31's Haste repeat gate reads battle unit 3's `ranged_type` (131:0x9936C, the index the damage
@@ -61,7 +62,10 @@ movement Ruling; a ported store leaving none, including Black Sleep, retains its
 
 Every die is `Random(faces)` (resident, file 0xFFA8; `lcall 00B0:00D8` in the overlays). It
 returns (9-bit LFSR output mod faces) + 1 (0xFFC7..0x10029), so the game's own dice are not
-uniform when 512 is not a multiple of faces.
+uniform when 512 is not a multiple of faces. The 'game' weighting takes each 9-bit output as
+uniform over 0..511, a model of the LFSR rather than a reading of it. CP 1.60's Random keeps
+1.31's output stage (nine shifts, the modulus, the +1) and has other feedback taps
+(0xFFD8..0xFFE9); its log and sample modes run its own LFSR.
 
 Modes:
   log        the game's own LFSR (seeded by --seed), one run: every Random call's faces,
@@ -85,18 +89,19 @@ The enumerate and sample modes also key each side's battle record as the attack 
 (`record_keys`).
 
 Usage:
-    python tools/mom131_attack_oracle.py spec.json|- [--mode log|enumerate|sample]
+    python tools/attack_oracle.py --version mom_1.31|mom_cp_1.60.00 spec.json|-
+        [--mode log|enumerate|sample]
         [--samples N] [--seed S] [--dice game|uniform] [--max-runs N] [--seconds S]
         [--no-merge] [--jobs N]
         [--exe WIZARDS.EXE]
-    python tools/mom131_attack_oracle.py --fingerprint
+    python tools/attack_oracle.py --version mom_1.31|mom_cp_1.60.00 --fingerprint
 
---fingerprint prints what a result depends on beside the spec and the arguments: the sha256 of
-each Python source under tools/ this process has imported, of the record layouts as
-`dos_record_layouts.load()` returns them, the md5 of the default WIZARDS.EXE and SPELLDAT.LBX,
-and unicorn's version. `tools/mom131_attack_compare.js` keys its result cache on it.
+--fingerprint prints what a result depends on beside the spec and the arguments: the version, the
+sha256 of each Python source under tools/ this process has imported, of the record layouts as
+`dos_record_layouts.load()` returns them, the md5 of the version's default WIZARDS.EXE, MAGIC.EXE
+and SPELLDAT.LBX, and unicorn's version. `tools/attack_compare.js` keys its result cache on it.
 
-Spec: `mom131_oracle.py`'s, plus
+Spec: `oracle.py`'s, plus
     "attack": {"attacker": 0, "defender": 1, "ranged": 0, "click": 0,
                "cells": [[cgx, cgy], [cgx, cgy]]}      # optional; every cell defaults to (0, 0)
 ("click": 1 runs the click handler and ignores "ranged"). With "click": 1, "cell_candidates"
@@ -112,7 +117,7 @@ and, per unit, an optional "adjust": {"toblock": 7} added to one-byte battle-rec
 
 A read through a null far pointer (a table the state does not allocate) halts the run.
 
-Requires numpy, beside `mom131_oracle.py`'s unicorn.
+Requires numpy, beside `oracle.py`'s unicorn.
 """
 import argparse
 import hashlib
@@ -135,7 +140,7 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X
                                UC_X86_REG_DS, UC_X86_REG_ES, UC_X86_REG_IP, UC_X86_REG_SI,
                                UC_X86_REG_SP, UC_X86_REG_SS)
 
-import mom131_oracle as oracle
+import oracle
 
 BU_ATTACK_TARGET = 0x99292
 COMBAT_CLICK_GRID_SQUARE = 0x6D1AB
@@ -208,9 +213,9 @@ RUN_SECONDS = 30               # a run that has not returned by then is a runawa
 
 
 class AttackMachine(oracle.Machine):
-    def __init__(self, path):
+    def __init__(self, path, version):
         self.addresses = {}         # linear -> file address, cleared when an overlay loads
-        super().__init__(path)
+        super().__init__(path, version)
         self.mu.hook_del(self.step_hook)
         self.stack = (self.dgroup, STACK_TOP)
         self.script = None          # None: the game's LFSR; else a list of answers
@@ -504,11 +509,11 @@ def far_pointer(m, ds_off):
     return seg * 16 + off
 
 
-def setup(spec, exe):
+def setup(spec, exe, version):
     if len(spec['units']) > HASTE_STALE_SLOT:
         raise SystemExit(f'unit {HASTE_STALE_SLOT} would be the Haste gate\'s stale slot, which '
                          'this instrument states')
-    m, bu_base, trace = oracle.prepare(spec, exe, AttackMachine, bu_slots=BU_SLOTS)
+    m, bu_base, trace = oracle.prepare(spec, exe, version, AttackMachine, bu_slots=BU_SLOTS)
     oracle.load_spell_table(m)
     m.w8(bu_base + oracle.BU_STRIDE * HASTE_STALE_SLOT + oracle.BU_FIELDS['ranged_type'][0],
          RAT_NONE)
@@ -777,8 +782,8 @@ def census(m, bu_base, n_units):
     return seen, hooks
 
 
-def run_log(spec, exe, seed):
-    m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe)
+def run_log(spec, exe, version, seed):
+    m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe, version)
     if ranged is None:
         return {'protocol': trace, 'units': units, 'cells': cells,
                 'grid_fill': getattr(m, 'grid_fill', None), 'click': 'no BU_AttackTarget call'}
@@ -825,11 +830,13 @@ class Enumerator:
     calls made at each site, so paths that differ only in how earlier calls split their damage
     merge. What is published is unchanged: each call's own distribution, never a joint."""
 
-    def __init__(self, spec, exe):
-        m, (self.att, self.dfn, self.ranged), *self.info = setup(spec, exe)
+    def __init__(self, spec, exe, version):
+        m, (self.att, self.dfn, self.ranged), *self.info = setup(spec, exe, version)
         self.m, self.bu_base = m, self.info[2]
         if self.ranged is None:
             return
+        for site in DEAD_SLOTS:
+            m.established(site)
         self.begin = m.enter_attack(self.att, self.dfn, self.ranged)
         m.merge = True
         m.set_script([])
@@ -945,9 +952,9 @@ class Enumerator:
 _worker = None
 
 
-def _start_worker(spec, exe, base_digest):
+def _start_worker(spec, exe, version, base_digest):
     global _worker
-    _worker = Enumerator(spec, exe)
+    _worker = Enumerator(spec, exe, version)
     if _worker.base_digest != base_digest:
         raise RuntimeError('a worker built a different machine from the spec')
 
@@ -956,17 +963,17 @@ def _expand(items):
     return _worker.expand(items)
 
 
-def run_enumerate(spec, exe, max_runs, merge, jobs, seconds=None):
+def run_enumerate(spec, exe, version, max_runs, merge, jobs, seconds=None):
     """`max_runs` 0 bounds nothing; `seconds` bounds the wall time, checked as runs return."""
     pmfs = {w: defaultdict(lambda: defaultdict(float)) for w in ('uniform', 'game')}
     runs, draws_deep, most_states = 0, 0, 1
     started = time.monotonic()
     if merge:
-        e = Enumerator(spec, exe)
+        e = Enumerator(spec, exe, version)
         m, att, dfn, ranged = e.m, e.att, e.dfn, e.ranged
         units, trace, bu_base, cells = e.info
     else:
-        m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe)
+        m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe, version)
 
     def count_runs(n):
         nonlocal runs
@@ -1015,7 +1022,7 @@ def run_enumerate(spec, exe, max_runs, merge, jobs, seconds=None):
                 if jobs > 1 and len(items) > 1:
                     if pool is None:
                         pool = multiprocessing.Pool(jobs, _start_worker,
-                                                    (spec, exe, e.base_digest))
+                                                    (spec, exe, version, e.base_digest))
                     results = pool.imap(_expand, chunks)
                 else:
                     results = map(e.expand, chunks)
@@ -1075,8 +1082,8 @@ def sample_seed(seed, part):
 def _sample_part(args):
     """Run `samples` attacks from the spec's state; the counts by key, and the game's LFSR
     seed as the part leaves it (None for uniform dice)."""
-    spec, exe, samples, seed, dice = args
-    m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe)
+    spec, exe, version, samples, seed, dice = args
+    m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe, version)
     if dice == 'uniform':
         rng = random.Random(seed)
         m.set_script(lambda faces: rng.randint(1, faces))
@@ -1102,12 +1109,12 @@ def _sample_part(args):
             (units, trace, cells, ranged))
 
 
-def run_sample(spec, exe, samples, seed, dice, jobs):
+def run_sample(spec, exe, version, samples, seed, dice, jobs):
     """--samples attacks in `jobs` parts, one process each. Part i runs from
     `sample_seed(seed, i)` (the game's LFSR, carried over within the part; or Python's
     generator for uniform dice), so one part is the whole run from --seed."""
     n = max(1, min(jobs, samples))
-    parts = [(spec, exe, samples // n + (i < samples % n), sample_seed(seed, i), dice)
+    parts = [(spec, exe, version, samples // n + (i < samples % n), sample_seed(seed, i), dice)
              for i in range(n)]
     if n > 1:
         with multiprocessing.Pool(n) as pool:
@@ -1127,7 +1134,7 @@ def run_sample(spec, exe, samples, seed, dice, jobs):
             'sampled': publish(pmfs, samples)}
 
 
-def fingerprint():
+def fingerprint(version):
     """What a result depends on beside the spec and the arguments (the module docstring)."""
     here = os.path.dirname(os.path.abspath(__file__))
     sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
@@ -1137,17 +1144,18 @@ def fingerprint():
         if f and os.path.dirname(os.path.abspath(f)) == here:
             sources[os.path.basename(f)] = sha(open(f, 'rb').read())
     md5 = lambda p: hashlib.md5(open(p, 'rb').read()).hexdigest()  # noqa: E731
-    return {'sources': dict(sorted(sources.items())),
+    return {'version': version, 'sources': dict(sorted(sources.items())),
             'record layouts': sha(json.dumps(oracle.LAYOUTS, sort_keys=True).encode()),
-            'WIZARDS.EXE md5': md5(oracle.mom131_binary()[0]),
-            'MAGIC.EXE md5': md5(oracle.binaries_row('MoM 1.31 new-game initialization')[0]),
-            'SPELLDAT.LBX md5': md5(oracle.binaries_row('MoM 1.31 spell table')[0]),
+            'WIZARDS.EXE md5': md5(oracle.binary(version, 'exe')[0]),
+            'MAGIC.EXE md5': md5(oracle.binary(version, 'magic')[0]),
+            'SPELLDAT.LBX md5': md5(oracle.binary(version, 'spells')[0]),
             'unicorn': sys.modules['unicorn'].__version__}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('spec', nargs='?')
+    ap.add_argument('--version', required=True, choices=sorted(oracle.VERSIONS))
     ap.add_argument('--fingerprint', action='store_true')
     ap.add_argument('--mode', choices=('log', 'enumerate', 'sample'), default='log')
     ap.add_argument('--samples', type=int, default=2000)
@@ -1158,21 +1166,21 @@ def main():
     ap.add_argument('--no-merge', action='store_true')
     ap.add_argument('--jobs', type=int, default=os.cpu_count(),
                     help='processes for a merged enumeration or a sample run (default: one per CPU)')
-    ap.add_argument('--exe', help='default: the MoM 1.31 path in the binaries table')
+    ap.add_argument('--exe', help="default: the version's path in the binaries table")
     a = ap.parse_args()
     if a.fingerprint:
-        print(json.dumps(fingerprint(), indent=1))
+        print(json.dumps(fingerprint(a.version), indent=1))
         return
     if a.spec is None:
         ap.error('a spec is required')
-    exe = a.exe or oracle.mom131_binary()[0]
+    exe = a.exe or oracle.binary(a.version)[0]
     spec = json.load(sys.stdin if a.spec == '-' else open(a.spec))
     if a.mode == 'log':
-        res = run_log(spec, exe, a.seed)
+        res = run_log(spec, exe, a.version, a.seed)
     elif a.mode == 'enumerate':
-        res = run_enumerate(spec, exe, a.max_runs, not a.no_merge, a.jobs, a.seconds)
+        res = run_enumerate(spec, exe, a.version, a.max_runs, not a.no_merge, a.jobs, a.seconds)
     else:
-        res = run_sample(spec, exe, a.samples, a.seed, a.dice, a.jobs)
+        res = run_sample(spec, exe, a.version, a.samples, a.seed, a.dice, a.jobs)
     print(json.dumps(res, indent=1))
 
 

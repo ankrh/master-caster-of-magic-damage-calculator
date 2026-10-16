@@ -13,7 +13,7 @@ definePresets({
   berserkDoublesAfterHighPrayer: {
     version: 'mom_1.31',
     summary: 'Berserk doubles melee after High Prayer\'s +2 is added: (3 + 2) x 2 = 10.',
-    desc: 'Berserk is a combat spell in 1.31 (SPELLDAT eligibility -2 keeps it out of the overland book, F405.spell-eligibility.evidence.md), so its cast stores the bit on the battle record alone (131:0x82673), and `BU_Apply_Battlefield_Effects`\' second `BU_Apply_Specials` call doubles melee (131:0x90A1D) after High Prayer\'s +2 (131:0x902CF): (3 + 2) × 2 = 10 → E[dmg]=10.0 (without Berserk: 5.0). The attack instrument (tools/mom131_attack_compare.js) agrees.',
+    desc: 'Berserk is a combat spell in 1.31 (SPELLDAT eligibility -2 keeps it out of the overland book, F405.spell-eligibility.evidence.md), so its cast stores the bit on the battle record alone (131:0x82673), and `BU_Apply_Battlefield_Effects`\' second `BU_Apply_Specials` call doubles melee (131:0x90A1D) after High Prayer\'s +2 (131:0x902CF): (3 + 2) × 2 = 10 → E[dmg]=10.0 (without Berserk: 5.0). The attack instrument (tools/attack_compare.js) agrees.',
     a: { atk:3, toHitMod:70, hp:10, abilities: { berserk: true, highPrayer: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
@@ -55,7 +55,7 @@ definePresets({
   berserkAfterMindStormStoresNegativeGreyDefense: {
     version: 'mom_1.31',
     summary: 'A Berserk defender under Mind Storm stores its negative defense in Grey_Defense, and every hit lands.',
-    desc: 'Mind Storm takes 5 from defense 0, so Berserk\'s block in the second `BU_Apply_Specials` call (131:0x90A1D) stores -5 in Grey_Defense (131:0x8F872), a signed byte (F782), before writing defense -20 (131:0x8F879), which the end-of-recalculation clamp floors to 0: melee 4 at 100% hit meets no defense dice → 4.0. The attack instrument (tools/mom131_attack_compare.js) agrees, enumerated.',
+    desc: 'Mind Storm takes 5 from defense 0, so Berserk\'s block in the second `BU_Apply_Specials` call (131:0x90A1D) stores -5 in Grey_Defense (131:0x8F872), a signed byte (F782), before writing defense -20 (131:0x8F879), which the end-of-recalculation clamp floors to 0: melee 4 at 100% hit meets no defense dice → 4.0. The attack instrument (tools/attack_compare.js) agrees, enumerated.',
     a: { atk:4, toHitMod:70, hp:10 },
     b: { def:0, hp:10, abilities: { berserk: true, mindStorm: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },

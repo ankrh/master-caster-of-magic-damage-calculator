@@ -1,5 +1,17 @@
 <!-- Tier: channel. Agents append; only the user merges, edits or deletes. -->
 
+Document: AGENT_WORKFLOW.md
+Section: Game evidence for a MoM 1.31 fixture
+Change: deletion
+Text:
+`node tools/mom131_attack_compare.js <fixture>`. Its default mode enumerates the attack exactly,
+
+Document: AGENT_WORKFLOW.md
+Section: Game evidence for a MoM 1.31 fixture
+Change: addition
+Text:
+`node tools/attack_compare.js --version mom_1.31 <fixture>`. Its default mode enumerates the attack exactly,
+
 Document: CLAUDE.md
 Section: Architecture
 Change: deletion

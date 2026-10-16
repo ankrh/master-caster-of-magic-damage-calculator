@@ -168,7 +168,7 @@ definePresets({
   },
   weaponImmunityHero: {
     summary: 'An unequipped Dwarf hero at Myrmidon rank gets past Weapon Immunity with its built-in magic weapon.',
-    desc: 'The native unequipped Dwarf at Myrmidon rank bypasses Weapon Immunity through the constructor\'s hero magic weapon (unitcalc.c, 131:0x8EFC3..0x8EFD7). Its six melee dice meet zero defense, rather than the immunity floor of ten. Native expectations checked with tools/mom131_attack_compare.js.',
+    desc: 'The native unequipped Dwarf at Myrmidon rank bypasses Weapon Immunity through the constructor\'s hero magic weapon (unitcalc.c, 131:0x8EFC3..0x8EFD7). Its six melee dice meet zero defense, rather than the immunity floor of ten. Native expectations checked with tools/attack_compare.js.',
     version: V_MOM_131,
     aUnitName: 'Dwarf',
     a: { hero:{rank:'myrmidon',extraTalents:{}} },
@@ -272,7 +272,7 @@ definePresets({
   },
   waterWalkingCastDefenderMoM131: {
     summary: 'Water Walking cast on a walking defender lets it take part in a Trireme\'s water battle.',
-    desc: 'Water Walking cast overland on MoM 1.31 (SPELLDAT record 0x08, eligibility 1, F405.spell-eligibility.evidence.md), admitted by the overland target screen (F404): the writer ORs 0x00000100 into the permanent record, and `BU_Apply_Specials` sets the loaded battle record\'s swimming flag (131:0x8F32F), so the water participation test admits the defender (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips) and the Trireme\'s click is made: it deals 1.793 and takes 1.904 from the defender\'s counterattack. Without the cast neither side takes damage (waterWalkingRefused131). Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Water Walking cast overland on MoM 1.31 (SPELLDAT record 0x08, eligibility 1, F405.spell-eligibility.evidence.md), admitted by the overland target screen (F404): the writer ORs 0x00000100 into the permanent record, and `BU_Apply_Specials` sets the loaded battle record\'s swimming flag (131:0x8F32F), so the water participation test admits the defender (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips) and the Trireme\'s click is made: it deals 1.793 and takes 1.904 from the defender\'s counterattack. Without the cast neither side takes damage (waterWalkingRefused131). Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     aUnitName: 'Trireme',
     b: { atk:10, def:0, hp:10, abilities: { enchantment_waterWalking: true } },
@@ -280,7 +280,7 @@ definePresets({
   },
   waterWalkingCastAttackerMoM131: {
     summary: 'Water Walking cast on a walking unit lets it attack a ship in a water battle.',
-    desc: 'A Trireme states water combat. Water Walking cast overland on the MoM 1.31 attacker sets its loaded battle record\'s swimming flag (131:0x8F32F), so the water participation test admits it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips) and the click is made: melee 2 at 100% against the Trireme\'s defense 4 deals 0.895, and the Trireme counterattacks for 1.793 (as against a flier, flightCastWaterCombatMoM131). Without the cast the attacker is excluded and neither side takes damage. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'A Trireme states water combat. Water Walking cast overland on the MoM 1.31 attacker sets its loaded battle record\'s swimming flag (131:0x8F32F), so the water participation test admits it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips) and the click is made: melee 2 at 100% against the Trireme\'s defense 4 deals 0.895, and the Trireme counterattacks for 1.793 (as against a flier, flightCastWaterCombatMoM131). Without the cast the attacker is excluded and neither side takes damage. Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:2, toHitMod:70, def:0, hp:10, abilities: { enchantment_waterWalking: true } },
     bUnitName: 'Trireme',
@@ -403,7 +403,7 @@ definePresets({
 
   missileImmunityWIOverwrite131: {
     summary: 'Weapon Immunity overrides Missile Immunity, so missiles meet defense 10 instead of 50.',
-    desc: 'WI+MI vs Missile (MoM 1.31): Weapon Immunity overwrites Missile Immunity, so defense is floored at 10 rather than made 50, and 15 missile hits deal 12.012, as with Weapon Immunity alone: the defense routine sets Missile Immunity\'s full defense at 131:0x9A66E and Weapon Immunity\'s floor over it at 131:0x9A68C (WIZARDS.EXE, tools/mom131_attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
+    desc: 'WI+MI vs Missile (MoM 1.31): Weapon Immunity overwrites Missile Immunity, so defense is floored at 10 rather than made 50, and 15 missile hits deal 12.012, as with Weapon Immunity alone: the defense routine sets Missile Immunity\'s full defense at 131:0x9A66E and Weapon Immunity\'s floor over it at 131:0x9A68C (WIZARDS.EXE, tools/attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'missile', rtb:15, hp:10 },
     b: { def:0, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
@@ -420,7 +420,7 @@ definePresets({
   },
   missileImmunityWraithFormOverwrite131: {
     summary: 'Wraith Form\'s Weapon Immunity overrides Missile Immunity: missiles meet defense 10, not 50.',
-    desc: 'Wraith Form WI+MI vs Missile (MoM 1.31): Wraith Form\'s Weapon Immunity overwrites Missile Immunity, defense floored at 10, and 15 missile hits deal 12.012 (WIZARDS.EXE, tools/mom131_attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
+    desc: 'Wraith Form WI+MI vs Missile (MoM 1.31): Wraith Form\'s Weapon Immunity overwrites Missile Immunity, defense floored at 10, and 15 missile hits deal 12.012 (WIZARDS.EXE, tools/attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'missile', rtb:15, hp:10 },
     b: { def:0, hp:20, abilities: { wraithForm: true, missileImmunity: true } },
@@ -429,7 +429,7 @@ definePresets({
   },
   missileImmunityInvulnerabilityOverwrite131: {
     summary: 'Invulnerability\'s Weapon Immunity overrides Missile Immunity: missiles meet defense 10, minus Invulnerability\'s cut.',
-    desc: 'Invulnerability WI+MI vs Missile (MoM 1.31): Invulnerability\'s Weapon Immunity overwrites Missile Immunity, defense floored at 10, and Invulnerability\'s reduction brings 15 missile hits to 10.012 (WIZARDS.EXE, tools/mom131_attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
+    desc: 'Invulnerability WI+MI vs Missile (MoM 1.31): Invulnerability\'s Weapon Immunity overwrites Missile Immunity, defense floored at 10, and Invulnerability\'s reduction brings 15 missile hits to 10.012 (WIZARDS.EXE, tools/attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType:'missile', rtb:15, hp:10 },
     b: { def:0, hp:20, abilities: { invulnerability: true, missileImmunity: true } },
@@ -438,7 +438,7 @@ definePresets({
   },
   missileImmunityGenericKeepsMI131: {
     summary: 'A Galley\'s shot counts as a magic weapon, so Weapon Immunity can\'t replace Missile Immunity\'s defense 50.',
-    desc: 'WI+MI vs Generic missile (MoM 1.31): a NonCorporeal defender enters the Galley\'s water battle. The generic hull has Weapon_Plus1=1 (BU_Construct, 131:0x8F270), so Weapon Immunity cannot overwrite Missile Immunity\'s defense 50. The shot\'s damage mean and spread round to zero; removing Missile Immunity gives 0.598 damage with spread 0.647 (WIZARDS.EXE, tools/mom131_attack_compare.js).',
+    desc: 'WI+MI vs Generic missile (MoM 1.31): a NonCorporeal defender enters the Galley\'s water battle. The generic hull has Weapon_Plus1=1 (BU_Construct, 131:0x8F270), so Weapon Immunity cannot overwrite Missile Immunity\'s defense 50. The shot\'s damage mean and spread round to zero; removing Missile Immunity gives 0.598 damage with spread 0.647 (WIZARDS.EXE, tools/attack_compare.js).',
     version: V_MOM_131,
     aUnitName: 'Galley',
     b: { def:0, hp:20,
@@ -449,7 +449,7 @@ definePresets({
   missileImmunityWIMagicWeapon: {
     version: 'mom_1.31',
     summary: 'A magic-weapon missile gets past Weapon Immunity, but Missile Immunity still sets defense 50.',
-    desc: 'WI+MI vs magic weapon missile → WI bypassed, MI still applies, def=50: 15 hits vs 50 dice at 30% block → E[max(15 − Binomial(50,0.3), 0)] = 1.313 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
+    desc: 'WI+MI vs magic weapon missile → WI bypassed, MI still applies, def=50: 15 hits vs 50 dice at 30% block → E[max(15 − Binomial(50,0.3), 0)] = 1.313 (WIZARDS.EXE, tools/attack_compare.js)',
     a: { toHitMod: 70, rtbType:'missile', rtb:15, hp:10, weapon:'magic' },
     b: { def:0, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
     rangedCheck: true, rangedDist: 2,
@@ -522,7 +522,7 @@ definePresets({
   fireImmunityAfterArmorPiercing: {
     version: 'mom_1.31',
     summary: 'Armor Piercing does not halve Fire Immunity\'s defense 50 against Fire Breath; the immunity applies after it.',
-    desc: 'Fire Immunity after Armor Piercing (MoM 1.31): AP halves Defense 6 to 3, then the immunity overrides it with 50. A 50-strength certain-hit breath against the game\'s base block chance deals mean 35.059; removing AP leaves the same mean. Halving the immunity\'s 50 instead would give the plain-Defense-25 control\'s 42.529. The defender has 99 HP, so neither result is capped. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Fire Immunity after Armor Piercing (MoM 1.31): AP halves Defense 6 to 3, then the immunity overrides it with 50. A 50-strength certain-hit breath against the game\'s base block chance deals mean 35.059; removing AP leaves the same mean. Halving the immunity\'s 50 instead would give the plain-Defense-25 control\'s 42.529. The defender has 99 HP, so neither result is capped. Expectations enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     a: { toHitMod: 70, atk:0, rtbType:'fire', rtb:50, hp:10, abilities: { armorPiercing: true } },
     b: { atk:0, def:6, hp:99, abilities: { fireImmunity: true } },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 35.059, sdDmgToB: 3.237 },
@@ -949,7 +949,7 @@ definePresets({
   illusionDoesNotOverrideImmolationDefense: {
     version: 'mom_1.31',
     summary: 'Illusion ignores defense for the melee strike but not against Immolation\'s own damage.',
-    desc: 'Illusion does not affect Immolation defense (MoM 1.31): Illusion makes the 1-strength melee ignore Defense 4, while Immolation still rolls its own four hits against four defense dice. Total mean 1.494; without Immolation it is 1.000, and without Illusion it is 0.735. Zeroing the spell defense as well would give 2.195. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Illusion does not affect Immolation defense (MoM 1.31): Illusion makes the 1-strength melee ignore Defense 4, while Immolation still rolls its own four hits against four defense dice. Total mean 1.494; without Immolation it is 1.000, and without Illusion it is 0.735. Zeroing the spell defense as well would give 2.195. Expectations enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     a: { atk:1, toHitMod:70, hp:10, abilities: { illusion: true, immolation: true, enchantment_immolation: false } },
     b: { def:4, hp:10 },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 0.771 },
@@ -999,7 +999,7 @@ definePresets({
   },
   invisibleRangedIllusionImmuneMoM131: {
     summary: 'A missile unit with Illusion Immunity can see and shoot invisible Nightblades two squares away.',
-    desc: 'The same shot by a custom missile unit with innate Illusion Immunity: Check_Attack_Ranged returns CHECK_RANGED_VISIBLE on the Attribs_1 test of the attacker (131:0x877AC) before it asks about the defender, so Battle_Unit_Attack calls BU_AttackTarget with the ranged flag and it makes the ranged call; the attack instrument (tools/mom131_attack_compare.js) gives 0.653 to the Nightblades. The immunity also reveals them to the click: the redraw gives them Image_Effect 4, not 5 (131:0x7BEF2, 0x7BF1A), so the grid fill writes their index on their square. Without it the click does not target them (invisibleRangedRefusedMoM131).',
+    desc: 'The same shot by a custom missile unit with innate Illusion Immunity: Check_Attack_Ranged returns CHECK_RANGED_VISIBLE on the Attribs_1 test of the attacker (131:0x877AC) before it asks about the defender, so Battle_Unit_Attack calls BU_AttackTarget with the ranged flag and it makes the ranged call; the attack instrument (tools/attack_compare.js) gives 0.653 to the Nightblades. The immunity also reveals them to the click: the redraw gives them Image_Effect 4, not 5 (131:0x7BEF2, 0x7BF1A), so the grid fill writes their index on their square. Without it the click does not target them (invisibleRangedRefusedMoM131).',
     version: V_MOM_131,
     a: { rtbType: 'missile', rtb: 5, hp: 10, abilities: { illusionImmunity: true } },
     bUnitName: 'Nightblades',
@@ -1013,7 +1013,7 @@ definePresets({
   // flier it cannot reach (131:0x6D30F).
   adjacentShotChosenMoM131: {
     summary: 'A strong shooter clicking in melee has spent its shots, so it melees and the defender strikes back.',
-    desc: 'The card states a melee click at distance 1 by a unit whose ranged 6 exceeds half its melee 2. With shots left Battle_Unit_Attack would shoot (131:0x9AECF), but a melee click is made with the attacker\'s shots spent, as the last-shot stores leave the record: no ranged type and ranged 0 (131:0x9B38C, 0x9B39E; CLAUDE.md, *Rulings*). So Battle_Unit_Attack makes the melee exchange (131:0x9AE55), and the defender strikes back. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE, which states the spent shots as the click does',
+    desc: 'The card states a melee click at distance 1 by a unit whose ranged 6 exceeds half its melee 2. With shots left Battle_Unit_Attack would shoot (131:0x9AECF), but a melee click is made with the attacker\'s shots spent, as the last-shot stores leave the record: no ranged type and ranged 0 (131:0x9B38C, 0x9B39E; CLAUDE.md, *Rulings*). So Battle_Unit_Attack makes the melee exchange (131:0x9AE55), and the defender strikes back. Enumerated with tools/attack_compare.js against WIZARDS.EXE, which states the spent shots as the click does',
     version: V_MOM_131,
     a: { atk:2, rtbType:'missile', rtb:6, hp:10 },
     b: { atk:6, def:2, hp:10 },
@@ -2398,7 +2398,7 @@ definePresets({
   },
   createUndeadDoomGazeMoM131: {
     summary: 'Create Undead turns Multiple Gaze’s Doom damage into undeath damage.',
-    desc: 'Doom is automatic damage: `BU_ProcessAttack` jumps from the automatic branch to the conventional damage (`goto conventional_damage_ready`, combat.c 131:0x9A204), and the Figs loop books it in the conventional kind, undeath for a Create Undead attacker whose target lacks Attribs_1 0x20 (131:0x9A3DC..0x9A528). The defender’s three figures gaze for Doom 4 each, 12 undeath damage to A; A’s Stoning and Death Immunity skip the kill loops. A’s three remaining figures then strike with 1 die at 30%. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',
+    desc: 'Doom is automatic damage: `BU_ProcessAttack` jumps from the automatic branch to the conventional damage (`goto conventional_damage_ready`, combat.c 131:0x9A204), and the Figs loop books it in the conventional kind, undeath for a Create Undead attacker whose target lacks Attribs_1 0x20 (131:0x9A3DC..0x9A528). The defender’s three figures gaze for Doom 4 each, 12 undeath damage to A; A’s Stoning and Death Immunity skip the kill loops. A’s three remaining figures then strike with 1 die at 30%. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',
     version: V_MOM_131,
     a: { figs:4, atk:1, hp:10, abilities: { stoningImmunity: true, deathImmunity: true } },
     b: { figs:3, atk:0, def:0, hp:6, rtbType:'gaze_multiple', rtb:4, abilities: { createUndead: true } },
@@ -2407,7 +2407,7 @@ definePresets({
   },
   regenerationDamageAtClickMoM131: {
     summary: 'Troll Spearmen with 13 damage: Regeneration heals nothing before the attack, so the damage stands.',
-    desc: 'Damage Taken is the damage at the click (CLAUDE.md, *Rulings*). Trolls regenerate, but the unit enters the combat undamaged, so each preparation pass’s heal (`Battle_Unit_Heal(si, 1, 0)`, combat.c 131:0x6CB4D) finds nothing to heal, and `BU_ApplyDamage` applies the card’s 13 after the passes: it is what the Troll Spearmen hold when the attack lands, one figure standing, with 3 of its 4 hit points. Melee 5 at 100% against Defense 2 deals 3 to 5, capped at those 3 → 3.0; the one figure counterattacks with 3 dice at 30% → 0.9. Stating the 13 before the combat instead would leave the passes healing it to 11 and 5 hit points standing, for 4.4. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',
+    desc: 'Damage Taken is the damage at the click (CLAUDE.md, *Rulings*). Trolls regenerate, but the unit enters the combat undamaged, so each preparation pass’s heal (`Battle_Unit_Heal(si, 1, 0)`, combat.c 131:0x6CB4D) finds nothing to heal, and `BU_ApplyDamage` applies the card’s 13 after the passes: it is what the Troll Spearmen hold when the attack lands, one figure standing, with 3 of its 4 hit points. Melee 5 at 100% against Defense 2 deals 3 to 5, capped at those 3 → 3.0; the one figure counterattacks with 3 dice at 30% → 0.9. Stating the 13 before the combat instead would leave the passes healing it to 11 and 5 hit points standing, for 4.4. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',
     version: V_MOM_131,
     a: { atk:5, toHitMod:70, hp:10 },
     bUnitName: 'Troll Spearmen',
@@ -2416,7 +2416,7 @@ definePresets({
   },
   regenerationMaxHpMinusOneMoM131: {
     summary: 'A Hydra with 89 damage, one figure at 1 hit point: Regeneration heals nothing before the attack.',
-    desc: 'Damage Taken is the damage at the click: the unit enters the combat undamaged and takes the card’s damage after the combat-start passes (CLAUDE.md, *Rulings*). The Hydra (9 figures of 10) regenerates, so each preparation pass’s `Battle_Unit_Heal(si, 1, 0)` (combat.c 131:0x6CB4D) runs, finds nothing to heal, and `BU_ApplyDamage` (131:0x87389) then applies the 89: one figure standing with 1 hit point. Melee 3 at 100% against Defense 4 is all blocked with probability 4·0.3³·0.7 + 0.3⁴ = 0.0837, and otherwise kills that figure for its 1 → 0.9163; the one figure counterattacks with 6 dice at 40% → 2.4. Stating the 89 before the combat, with the passes healing down to it, would need 91, which loads no figure. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',
+    desc: 'Damage Taken is the damage at the click: the unit enters the combat undamaged and takes the card’s damage after the combat-start passes (CLAUDE.md, *Rulings*). The Hydra (9 figures of 10) regenerates, so each preparation pass’s `Battle_Unit_Heal(si, 1, 0)` (combat.c 131:0x6CB4D) runs, finds nothing to heal, and `BU_ApplyDamage` (131:0x87389) then applies the 89: one figure standing with 1 hit point. Melee 3 at 100% against Defense 4 is all blocked with probability 4·0.3³·0.7 + 0.3⁴ = 0.0837, and otherwise kills that figure for its 1 → 0.9163; the one figure counterattacks with 6 dice at 40% → 2.4. Stating the 89 before the combat, with the passes healing down to it, would need 91, which loads no figure. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, hp:10 },
     bUnitName: 'Hydra',

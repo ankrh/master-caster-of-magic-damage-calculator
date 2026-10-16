@@ -1,14 +1,14 @@
-// INSTRUMENT: MoM 1.31 combination sweep, seeded cases that mark many effects at once, each compared with WIZARDS.EXE by both 1.31 instruments. Read by whoever runs F784 and diagnoses its disagreements.
+// INSTRUMENT: DOS combination sweep (MoM 1.31, MoM CP 1.60), seeded cases that mark many effects at once, each compared with the build's WIZARDS.EXE by both DOS instruments. Read by whoever runs F784 and diagnoses its disagreements.
 'use strict';
 
 // Each case is a fixture-shaped object (the preset applier's input, `presetToCardState`) added
 // to the realm's in-memory corpus under a generated name, never to the corpus files. It is then
-// compared as a fixture is: its records and admissions by tools/mom131_oracle_compare.js
-// (`compareFixtures`), and its attack distributions by tools/mom131_attack_compare.js
+// compared as a fixture of the build --version names is: its records and admissions by
+// tools/oracle_compare.js (`compareFixtures`), and its attack distributions by tools/attack_compare.js
 // (`compareFixture`, auto mode, enumeration bounded by --seconds, then sampled --samples times,
 // that tool's default where not given).
 //
-// The marks are the MoM 1.31 control table's rows (`CONTROL_TABLES`): on each side its requests,
+// The marks are the build's control table's rows (`CONTROL_TABLES`): on each side its requests,
 // curses included, its mutation, wizard globals, retort and received bonuses, and on a custom side
 // its innate abilities and DOS special flags; in the globals, the global requests and settings,
 // each select setting by value, and each side's City position by value. A side is a non-hero
@@ -32,8 +32,8 @@
 //
 // A case the applier refuses is reported as invalid, with its reason. The run stops starting new
 // cases once --hours has passed; a case in flight finishes. Cases, results and the summary are
-// written to --out (default ~/.cache/mom131-combination-sweep/seed-<seed>); the attack oracle's
-// cache (mom131_attack_compare.js) makes a rerun of the same seed resume.
+// written to --out (default ~/.cache/dos-combination-sweep/<version>/seed-<seed>); the attack
+// oracle's cache (attack_compare.js) makes a rerun of the same seed resume.
 //
 // --focus NAME (FOCUS_SETS) restricts the covered combinations to that set's marks, --strength
 // at a time (2, pairs, or 3, triples): each side draws --side-marks of them and then
@@ -44,20 +44,21 @@
 // --plan generates the cases and prints the coverage after each tenth of them, without
 // running any.
 //
-// Usage: node tools/mom131_combination_sweep.js [--seed N] [--cases N] [--heavy N] [--hours H]
+// Usage: node tools/combination_sweep.js --version mom_1.31|mom_cp_1.60.00
+//          [--seed N] [--cases N] [--heavy N] [--hours H]
 //          [--seconds S] [--samples N] [--roster-share X] [--ranged-share X] [--city-share X]
 //          [--side-marks LO,HI] [--global-marks LO,HI] [--focus NAME] [--strength 2|3]
 //          [--background-marks LO,HI] [--fragile-share X] [--out DIR]
 //          [--cache DIR | --no-cache] [--plan]
-// Requires python with unicorn on PATH (see tools/mom131_oracle.py).
+// Requires python with unicorn on PATH (see tools/oracle.py).
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { prepareRealm } = require('./preset_evaluation');
 const { bindings } = require('./calculator_sources');
-const { VERSION, useRealm, compareFixtures } = require('./mom131_oracle_compare');
-const { compareFixture } = require('./mom131_attack_compare');
+const { versionOption, useRealm, compareFixtures } = require('./oracle_compare');
+const { compareFixture } = require('./attack_compare');
 
 const CANDIDATES = 30;            // covering: random candidates per case
 const COVER_MARKS = [7, 10];      // covering: marks per side, inclusive range (--side-marks)
@@ -107,7 +108,7 @@ function generator(seed) {
 // `side` is 'a', 'b' or null for the globals; `customOnly` marks those a roster side cannot state.
 function markUniverse(core) {
   const marks = [];
-  for (const row of core.CONTROL_TABLES[VERSION]) {
+  for (const row of core.CONTROL_TABLES[core.version]) {
     if (['request', 'mutation', 'wizardGlobal', 'retort', 'receivedBonus', 'innate',
       'specialFlag'].includes(row.kind)) {
       for (const side of ['a', 'b']) {
@@ -151,7 +152,7 @@ const pick = (rand, list) => list[Math.floor(rand() * list.length)];
 // Ranged attack control can click with: a roster unit with a missile, boulder or magic ranged
 // attack, or a custom card with one of those types.
 function drawUnit(rand, core, draw, ranged, roster) {
-  const levels = core.fieldValues(core.cardField('level'), VERSION);
+  const levels = core.fieldValues(core.cardField('level'), core.version);
   const weapons = core.fieldValues(core.cardField('weapon'));
   const unit = { level: pick(rand, levels), weapon: pick(rand, weapons) };
   if (roster) {
@@ -173,7 +174,7 @@ function drawUnit(rand, core, draw, ranged, roster) {
       : draw.focus ? (rand() < FOCUS_ATTACKS ? pick(rand, special) : 'none')
         : rand() < 0.4 ? 'none' : pick(rand, types);
     if (unit.rtbType === 'none') unit.rtb = 0;
-    unit.identity = { baseRace: pick(rand, core.versionBaseRaces(VERSION)),
+    unit.identity = { baseRace: pick(rand, core.versionBaseRaces(core.version)),
       baseFantastic: rand() < 0.3 };
     unit.total = unit.figs * unit.hp;
   }
@@ -220,8 +221,8 @@ function combos(marks, k) {
 
 // The fixture for units `units` and marks `marks`; `ranged` true or false states the Ranged attack
 // control, undefined leaves it to the marks.
-function fixture(rand, units, marks, ranged) {
-  const preset = { version: VERSION, summary: 'combination sweep case' };
+function fixture(core, rand, units, marks, ranged) {
+  const preset = { version: core.version, summary: 'combination sweep case' };
   for (const side of ['a', 'b']) {
     const u = units[side];
     const card = { level: u.level, weapon: u.weapon, dmg: u.dmg, abilities: {} };
@@ -336,7 +337,8 @@ function generate(core, universe, seed, count, heavy, sizes, draw, onCase) {
       if (u.unitName) draw.usage.set(u.unitName, (draw.usage.get(u.unitName) || 0) + 1);
     }
     cases.push({ name: `sweep${seed}_${String(n).padStart(3, '0')}`, kind: isHeavy ? 'heavy' : 'covering',
-      marks: best.marks.map(m => m.id), preset: fixture(rand, best.units, best.marks, best.ranged) });
+      marks: best.marks.map(m => m.id),
+      preset: fixture(core, rand, best.units, best.marks, best.ranged) });
   }
   return { cases, covered: covered.size, universePairs: all.length };
 }
@@ -354,22 +356,24 @@ function main() {
   const heavy = Number(option(args, '--heavy', String(Math.round(count * 0.3))));
   const hours = Number(option(args, '--hours', '1'));
   const seconds = option(args, '--seconds', '120');
-  const out = option(args, '--out', path.join(os.homedir(), '.cache', 'mom131-combination-sweep',
-    `seed-${seed}`));
-  const passed = ['--seconds', seconds];
+  const version = versionOption(args);
+  const out = option(args, '--out', path.join(os.homedir(), '.cache', 'dos-combination-sweep',
+    version, `seed-${seed}`));
+  const passed = ['--version', version, '--seconds', seconds];
   const samples = option(args, '--samples', undefined);
   if (samples !== undefined) passed.push('--samples', samples);
   if (args.includes('--no-cache')) passed.push('--no-cache');
   const cache = option(args, '--cache', undefined);
   if (cache !== undefined) passed.push('--cache', cache);
 
-  const prepared = prepareRealm(VERSION);
+  const prepared = prepareRealm(version);
   const { realm, context } = prepared;
-  useRealm(prepared);
+  useRealm(prepared, version);
   const core = bindings(context, ['CONTROL_TABLES', 'VERSION_DATA', 'versionBaseRaces',
     'fieldValues', 'cardField', 'globalField', 'DOS_RANGED_TYPES', 'THROWN_TYPES', 'GAZE_TYPES']);
   core.DOS_ATTACK_TYPES = [...core.DOS_RANGED_TYPES, ...core.THROWN_TYPES, ...core.GAZE_TYPES];
-  core.roster = Object.values(core.VERSION_DATA[VERSION]).filter(u => !u.isHero);
+  core.version = version;
+  core.roster = Object.values(core.VERSION_DATA[version]).filter(u => !u.isHero);
   core.rangedRoster = core.roster.filter(u => u.ranged > 0 && CLICK_RANGED.test(u.ranged_type || ''));
   const universe = markUniverse(core);
   for (const m of universe) {
@@ -481,7 +485,8 @@ function main() {
     fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));
   }
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));
-  summary(results, cases, covered, universePairs, what, universe, out, (Date.now() - started) / 1000);
+  summary(version, results, cases, covered, universePairs, what, universe, out,
+    (Date.now() - started) / 1000);
 }
 
 function verdict(r) {
@@ -499,11 +504,11 @@ function verdict(r) {
   return parts.join(', ');
 }
 
-function summary(results, cases, covered, universePairs, what, universe, out, wall) {
+function summary(version, results, cases, covered, universePairs, what, universe, out, wall) {
   const count = f => results.filter(f).length;
   const compared = results.filter(r => r.attackAgree !== undefined || r.attackError);
   const sampled = compared.filter(r => r.method === 'sample');
-  console.log(`MoM 1.31 combination sweep: ${results.length} of ${cases.length} cases run in `
+  console.log(`${version} combination sweep: ${results.length} of ${cases.length} cases run in `
     + `${(wall / 60).toFixed(1)} min; results in ${out}`);
   console.log(`marks: ${universe.length}; ${what} marked together: ${covered} of ${universePairs} `
     + `(${(100 * covered / universePairs).toFixed(1)}%) over all ${cases.length} generated cases`);

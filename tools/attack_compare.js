@@ -1,8 +1,8 @@
-// INSTRUMENT: MoM 1.31 fixture attack PMFs, the calculator's card (the native card, dosNativeCard) beside WIZARDS.EXE's own BU_AttackTarget (tools/mom131_attack_oracle.py). Read by whoever implements a new kind of MoM 1.31 damage.
+// INSTRUMENT: DOS fixture attack PMFs (MoM 1.31, MoM CP 1.60), the calculator's card (the native card, dosNativeCard) beside WIZARDS.EXE's own BU_AttackTarget (tools/attack_oracle.py). Read by whoever implements a new kind of DOS damage.
 'use strict';
 
-// For each named MoM 1.31 fixture, map both cards onto an engine state with
-// tools/mom131_oracle_compare.js's mapping (`specFor`, whose conventions, skips and cast requests
+// For each named fixture of the build --version names, map both cards onto an engine state with
+// tools/oracle_compare.js's mapping (`specFor`, whose conventions, skips and cast requests
 // apply here unchanged), run the game's own attack over it, and set the total damage each side
 // takes beside the calculator's `sides.a.damage` / `sides.b.damage` (the card's traced preparation
 // resolved by the engine module, `resolvePreset`, `tools/preset_evaluation.js`). A fixture the
@@ -28,19 +28,21 @@
 // (--samples, 1000000 in auto) a fixture whose enumeration does not finish in that time.
 //
 // A side agrees when every bin is within 1e-9 (enumerate), or every bin's and the mean's |z| < 4
-// and every rare bin's p is at least the two-sided p of |z| = 4 (sample); --all runs every MoM 1.31
-// fixture and prints the bins of the disagreeing ones only.
+// and every rare bin's p is at least the two-sided p of |z| = 4 (sample); --all runs every fixture
+// of the build and prints the bins of the disagreeing ones only.
 // Apart from the totals, each side's record as the attack leaves it (the oracle's `record_keys`)
 // is set beside the calculator's post-combat means, and an enumerated mean more than 1e-9 off is
 // reported as a records disagreement.
 //
 //
 // Each oracle result is cached, one file per key, in one directory outside the repository that
-// every worktree shares: --cache DIR, else $MOM131_ORACLE_CACHE, else
-// ~/.cache/mom131-attack-oracle; --no-cache neither reads nor writes it. The key is the sha256 of
-// the spec JSON, the oracle's arguments as passed (mode, --seconds, --max-runs, --samples, --seed,
-// and for a sample the --jobs its parts are split by), and the oracle's --fingerprint (its
-// Python sources, the record layouts, the WIZARDS.EXE, MAGIC.EXE and SPELLDAT.LBX md5s, unicorn's version).
+// every worktree and build shares: --cache DIR, else $DOS_ATTACK_ORACLE_CACHE, else
+// ~/.cache/dos-attack-oracle; --no-cache neither reads nor writes it. The key is the sha256 of
+// the spec JSON, the oracle's arguments as passed (--version, mode, --seconds, --max-runs,
+// --samples, --seed, and for a sample the --jobs its parts are split by), and the oracle's
+// --fingerprint for the build (the version, its Python sources, the record layouts, the build's
+// WIZARDS.EXE, MAGIC.EXE and SPELLDAT.LBX md5s, unicorn's version), so one build never reads
+// another's entry.
 // Calculator sources are not in it: the calculator side is recomputed on every run. An
 // enumeration and a sample of one spec are different keys and coexist, and a sample is reused
 // only for the same samples, seed and jobs. An enumeration that exceeds --seconds is cached as
@@ -50,10 +52,10 @@
 // entry records the run's wall time, which the per-fixture progress lines on stderr repeat for a
 // cached result too.
 //
-// Usage: node tools/mom131_attack_compare.js fixtureName ... | --all
+// Usage: node tools/attack_compare.js --version mom_1.31|mom_cp_1.60.00 fixtureName ... | --all
 //          [--mode auto|enumerate|sample] [--samples N] [--seconds S] [--seed S] [--max-runs N]
 //          [--cache DIR | --no-cache] [--json]
-// Requires python with unicorn on PATH (see tools/mom131_oracle.py).
+// Requires python with unicorn on PATH (see tools/oracle.py).
 
 const { execFileSync } = require('child_process');
 const crypto = require('crypto');
@@ -61,7 +63,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { prepareRealm, resolvePreset } = require('./preset_evaluation');
-const { VERSION, specFor, useRealm, cityOnSquare } = require('./mom131_oracle_compare');
+const { versionOption, specFor, useRealm, cityOnSquare } = require('./oracle_compare');
 
 // The attack-time state `specFor` does not state. Each line is a convention of this instrument:
 //   - a is the attacker (unit 0), b the defender (unit 1); b stands `rangedDist` cells away on a
@@ -151,8 +153,7 @@ function capped(pmf, cap) {
   return out;
 }
 
-function asArray(pmf) {
-  const { realm } = prepareRealm(VERSION);
+function asArray(realm, pmf) {
   const dist = [0];
   for (const [value, weight] of Object.entries(pmf)) {
     realm.addDistProbability(dist, Number(value), Array.isArray(weight) ? weight[0] : weight);
@@ -160,7 +161,7 @@ function asArray(pmf) {
   return dist;
 }
 
-const mean = dist => prepareRealm(VERSION).realm.expectedDamage(dist);
+const mean = (realm, dist) => realm.expectedDamage(dist);
 
 const Z_LIMIT = 4;
 const P_LIMIT = 6.334e-5;                 // two-sided p of |z| = 4
@@ -193,8 +194,7 @@ function poissonTwoSided(k, lambda) {
 }
 
 // `fail` is whether the side disagrees; `worst` is the largest |dp| (enumerate) or |z| (sample).
-function compareSide(calc, engine, mode, samples) {
-  const { realm } = prepareRealm(VERSION);
+function compareSide(realm, calc, engine, mode, samples) {
   const low = Math.min(realm.distributionOffset(calc), realm.distributionOffset(engine));
   const high = Math.max(realm.distributionOffset(calc) + calc.length,
     realm.distributionOffset(engine) + engine.length);
@@ -223,7 +223,7 @@ function compareSide(calc, engine, mode, samples) {
     }
     rows.push(row);
   }
-  const out = { rows, worst, calcMean: mean(calc), engineMean: mean(engine) };
+  const out = { rows, worst, calcMean: mean(realm, calc), engineMean: mean(realm, engine) };
   if (mode === 'sample') {
     const variance = realm.distributionStdDev(calc) ** 2;
     const se = Math.sqrt(variance / samples);
@@ -239,16 +239,16 @@ function compareSide(calc, engine, mode, samples) {
   return out;
 }
 
-const ORACLE = path.join(__dirname, 'mom131_attack_oracle.py');
+const ORACLE = path.join(__dirname, 'attack_oracle.py');
 const CACHE_FORMAT = 1;
 const TIMEOUT = 'enumeration exceeds --seconds';   // the oracle's run_enumerate
-let fingerprint = null;
+const fingerprints = {};                           // by version
 
 // The cache directory, or null for --no-cache (see the header).
 function cacheDir(args) {
   if (args.includes('--no-cache')) return null;
-  return option(args, '--cache', process.env.MOM131_ORACLE_CACHE
-    || path.join(os.homedir(), '.cache', 'mom131-attack-oracle'));
+  return option(args, '--cache', process.env.DOS_ATTACK_ORACLE_CACHE
+    || path.join(os.homedir(), '.cache', 'dos-attack-oracle'));
 }
 
 // The cached entry for `key` in `dir`, or null.
@@ -269,7 +269,8 @@ function cacheWrite(dir, key, entry) {
 // Run the oracle over `spec` by `method`, through the cache; { out, seconds, cached }, where
 // `out` is its parsed output or { error } and `seconds` the oracle's wall time when it ran.
 function runOracle(name, spec, method, args, samples, seconds) {
-  const py = ['-', '--mode', method];
+  const version = versionOption(args);
+  const py = ['--version', version, '-', '--mode', method];
   if (method === 'sample') {
     py.push('--dice', 'game', '--samples', String(samples), '--jobs', String(os.cpus().length));
   }
@@ -283,9 +284,11 @@ function runOracle(name, spec, method, args, samples, seconds) {
   const dir = cacheDir(args);
   let key = null;
   if (dir) {
-    if (!fingerprint) {
-      fingerprint = JSON.parse(execFileSync('python', [ORACLE, '--fingerprint']).toString());
+    if (!fingerprints[version]) {
+      fingerprints[version] = JSON.parse(execFileSync('python',
+        [ORACLE, '--version', version, '--fingerprint']).toString());
     }
+    const fingerprint = fingerprints[version];
     key = crypto.createHash('sha256').update(JSON.stringify(
       { format: CACHE_FORMAT, spec, argv: py, fingerprint })).digest('hex');
     const hit = cacheRead(dir, key);
@@ -313,14 +316,14 @@ function runOracle(name, spec, method, args, samples, seconds) {
 const RECORD_METRICS = [['regular after the damage', 'regularDamage'],
   ['undeath after the damage', 'undeadDamage'], ['irreversible after the damage', 'irreversibleDamage'],
   ['Extra_Hits', 'extraHits']];
-function compareRecords(result, pmfs) {
+function compareRecords(realm, result, pmfs) {
   const rows = [];
   let worst = 0;
   for (const [side, categories] of [['attacker', result.sides.a.categories],
     ['defender', result.sides.b.categories]]) {
     for (const [key, metric] of RECORD_METRICS) {
       const engine = pmfs[`${side} record ${key}`].mean;
-      const calc = mean(categories[metric]);
+      const calc = mean(realm, categories[metric]);
       rows.push({ side, metric, calc, engine });
       worst = Math.max(worst, Math.abs(calc - engine));
     }
@@ -332,15 +335,17 @@ function main() {
   const args = process.argv.slice(2);
   const mode = option(args, '--mode', 'auto');
   const samples = Number(option(args, '--samples', mode === 'auto' ? AUTO_SAMPLES : 20000));
-  const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--max-runs', '--cache']);
+  const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--max-runs', '--cache',
+    '--version']);
   const all = args.includes('--all');
-  const prepared = prepareRealm(VERSION);
+  const version = versionOption(args);
+  const prepared = prepareRealm(version);
   const { realm } = prepared;
-  useRealm(prepared);
+  useRealm(prepared, version);
   const names = all
-    ? Object.keys(realm.PRESETS).filter(n => realm.PRESETS[n].version === VERSION)
+    ? Object.keys(realm.PRESETS).filter(n => realm.PRESETS[n].version === version)
     : args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
-  if (!names.length) throw new Error('name at least one MoM 1.31 fixture, or pass --all');
+  if (!names.length) throw new Error(`name at least one ${version} fixture, or pass --all`);
   const report = [];
   for (const name of names) {
     const entry = compareFixture(realm, name, args);
@@ -353,11 +358,11 @@ function main() {
         + `${entry.timing.emulated ? 'emulated' : 'cached'}\n`);
     }
   }
-  print(report, args, names, samples, all);
+  print(report, args, names, samples, all, version);
 }
 
-// The comparison of the MoM 1.31 fixture `name` of `realm.PRESETS` (the realm `useRealm` was
-// given), under the command-line options `args` (see the header): { name, skip } for one not
+// The comparison of the fixture `name` of `realm.PRESETS` (the realm and build `useRealm` was
+// given, which --version in `args` names), under the command-line options `args` (see the header): { name, skip } for one not
 // compared, { name, error, method, timing } for an oracle error, and otherwise its sides and
 // records and whether each agrees.
 function compareFixture(realm, name, args) {
@@ -367,7 +372,8 @@ function compareFixture(realm, name, args) {
   const seconds = option(args, '--seconds', mode === 'auto' ? String(SECONDS) : undefined);
   const preset = realm.PRESETS[name];
   if (!preset) throw new Error(`no fixture ${name}`);
-  if (preset.version !== VERSION) throw new Error(`${name} is not ${VERSION}`);
+  const version = versionOption(args);
+  if (preset.version !== version) throw new Error(`${name} is not ${version}`);
   const { state, result, pending } = resolvePreset(realm, name, preset);
   if (pending) return { name, skip: `pending: ${pending.join('; ')}` };
   const r = specFor(state);
@@ -400,22 +406,22 @@ function compareFixture(realm, name, args) {
   const remaining = (u) => u.Cur_Figures * u.hits - u.front_figure_damage;
   const [ua, ub] = out.units;
   const sides = {
-    toB: compareSide(result.sides.b.damage, capped(pmfs['defender total'].pmf, remaining(ub)),
-      method, samples),
-    toA: compareSide(result.sides.a.damage, capped(pmfs['attacker total'].pmf, remaining(ua)),
-      method, samples),
-    healToA: compareSide(result.sides.a.categories.healedDamage,
-      asArray(pmfs['attacker healed'].pmf), method, samples),
-    healToB: compareSide(result.sides.b.categories.healedDamage,
-      asArray(pmfs['defender healed'].pmf), method, samples),
+    toB: compareSide(realm, result.sides.b.damage,
+      capped(pmfs['defender total'].pmf, remaining(ub)), method, samples),
+    toA: compareSide(realm, result.sides.a.damage,
+      capped(pmfs['attacker total'].pmf, remaining(ua)), method, samples),
+    healToA: compareSide(realm, result.sides.a.categories.healedDamage,
+      asArray(realm, pmfs['attacker healed'].pmf), method, samples),
+    healToB: compareSide(realm, result.sides.b.categories.healedDamage,
+      asArray(realm, pmfs['defender healed'].pmf), method, samples),
   };
   // The means are compared at the enumeration's tolerance; a sampled mean is not exact.
-  const records = compareRecords(result, pmfs);
+  const records = compareRecords(realm, result, pmfs);
   const scope = (out.protocol || []).find(step => step.startsWith('wall-dispatch-only:')) || null;
   const spent = (out.protocol || []).some(step => step.startsWith('spent shots:'));
   // Where the game's combat-entry end test ends the combat, a unit the entry excluded is not
   // active, so its Damage Taken is not applied (BU_ApplyDamage's status test, 131:0x873CE), while
-  // the port prepares each card alone and applies it (mom131_oracle_compare.js's header): the
+  // the port prepares each card alone and applies it (oracle_compare.js's header): the
   // records are not compared, and the refused attack is.
   const ended = (out.protocol || []).find(step => /^FUN_7B750: /.test(step) && step !== 'FUN_7B750: -1');
   return { name, method, scope, spent, ended: ended || null, spec: r.spec, runs: out.runs,
@@ -424,10 +430,10 @@ function compareFixture(realm, name, args) {
     recordsAgree: !!ended || method === 'sample' || records.worst < 1e-9, engineDetail: pmfs, timing };
 }
 
-function print(report, args, names, samples, all) {
+function print(report, args, names, samples, all, version) {
   if (args.includes('--json')) { console.log(JSON.stringify(report, null, 1)); return; }
   const count = (f) => report.filter(f).length;
-  console.log(`MoM 1.31 fixtures: ${names.length}; agree ${count(r => r.agree)}; `
+  console.log(`${version} fixtures: ${names.length}; agree ${count(r => r.agree)}; `
     + `disagree ${count(r => r.sides && !r.agree)}; oracle errors ${count(r => r.error)}; `
     + `skipped ${count(r => r.skip)}; records disagree ${count(r => r.sides && !r.recordsAgree)}`);
   const timed = report.filter(r => r.timing);
@@ -471,7 +477,7 @@ function print(report, args, names, samples, all) {
   }
 }
 
-// tools/mom131_combination_sweep.js compares its generated cases one at a time.
+// tools/combination_sweep.js compares its generated cases one at a time.
 module.exports = { compareFixture };
 
 if (require.main === module) main();

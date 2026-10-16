@@ -1,32 +1,34 @@
-// INSTRUMENT: MoM 1.31 battle records, the engine port's beside WIZARDS.EXE's own routines (tools/mom131_oracle.py). Read by whoever checks the MoM 1.31 port against the binary.
+// INSTRUMENT: DOS battle records (MoM 1.31, MoM CP 1.60), the engine port's beside WIZARDS.EXE's own routines (tools/oracle.py). Read by whoever checks a DOS build's port against its binary.
 'use strict';
 
-// For every fixture whose version resolves to mom_1.31, map each card onto a MoM 1.31 engine
-// state, run WIZARDS.EXE's own Load_Battle_Unit / Calc_Battlefield_Bonuses / BU_Construct /
-// BU_Apply_Battlefield_Effects over it (tools/mom131_oracle.py), and set each battle record beside
-// the one the engine port's preparation (`portPrepareCards`, `Calculator/dos_prepare.js`) leaves, the
-// record the click is made with, field by field. It reports; it asserts nothing.
+// For every fixture of the build --version names, map each card onto that build's engine state,
+// run its WIZARDS.EXE's own Load_Battle_Unit / Calc_Battlefield_Bonuses / BU_Construct /
+// BU_Apply_Battlefield_Effects over it (tools/oracle.py, which states the builds it runs), and set
+// each battle record beside the one the engine port's preparation (`portPrepareCards`,
+// `Calculator/dos_prepare.js`) leaves, the record the click is made with, field by field. It
+// reports; it asserts nothing.
 //
 // The mapping below is this instrument's own reading of the card, not the port's translation: it
 // is built from the reconstruction's field constants (`Reference docs/DOS reconstructed/unitcalc.c`
-// `USA_*`, `UM_*`, `ATT_*`) and SPELLDAT.LBX's record names. Hero starting bytes are mapped
-// independently from MAGIC.EXE's immutable table by the Python oracle, not the calculator schema,
-// so a disagreement can come from the port, from the fixture, or from this mapping. Read each one
-// before believing it. Besides the raw roster table, the binding it takes from the calculator is the request order
-// (`DOS_REQUEST_ORDER`, `Calculator/dos_translate.js`), an assumed cast order the project
-// CLAUDE.md makes a ruling, whose single home that is; it also takes Magic Spirit's SPELLDAT word
-// (`DOS_SPELL_DATA_131`, `Calculator/dos_records.js`) as the Fantastic-row bound. A card using
-// anything the mapping does not state is skipped, and the skip reason is printed. A fixture the port does not prepare (its
-// translation is unsupported) is listed as pending with the port's reasons; `--oracle-only`
-// still runs the oracle over the fixtures this mapping covers.
+// `USA_*`, `UM_*`, `ATT_*`) and the build's SPELLDAT.LBX records and shipped unit-type rows, read
+// by the oracle's own readers (`buildFacts`). Hero starting bytes are mapped independently from
+// MAGIC.EXE's immutable table by the Python oracle, not the calculator schema, so a disagreement
+// can come from the port, from the fixture, or from this mapping. Read each one before believing
+// it. The binding it takes from the calculator is the request order (`DOS_REQUEST_ORDER`,
+// `Calculator/dos_translate.js`), an assumed cast order the project CLAUDE.md makes a ruling, whose
+// single home that is; a build that declares none there has its cards with requests skipped. A
+// card using anything the mapping does not state is skipped, and the skip reason is printed. A
+// fixture the port does not prepare (its translation is unsupported) is listed as pending with the
+// port's reasons; `--oracle-only` still runs the oracle over the fixtures this mapping covers.
 //
 // Each marked spell is a request the oracle casts through the game's own admission and store
-// (tools/mom131_oracle.py, *Cast requests*): an overland cast before the combat loads, or a
+// (tools/oracle.py, *Cast requests*): an overland cast before the combat loads, or a
 // combat cast after the preparation passes, as the spell's SPELLDAT record decides. Beside the
 // records, each request's admission is compared: whether the port's screens refused it and the
 // engine's did.
 //
 // Conventions the mapping adopts (each is a choice, not a derivation):
+//   - the conventions are MoM 1.31's, stated on the build's own binaries;
 //   - card a's unit is player 0's and card b's player 1's; card b's side is the strategic
 //     defender (the project CLAUDE.md's Ruling; MoM 1.31 offers no Overland defender control),
 //     so `combat.attacker` is player 0 and `combat.defender` player 1, and the preparation
@@ -61,7 +63,7 @@
 //     (the project CLAUDE.md's Ruling on a custom card's ammunition); a roster row keeps its own;
 //   - a roster card is its own unexpanded row (`templateId` is the type index);
 //   - the card's Level is the unit's base experience: its XP is the least of that level's band,
-//     `TBL_Experience[level]` (F486, *Data*), and the oracle stores `Calc_Unit_Level`'s return in
+//     `TBL_Experience[level]` (F486, *Data*; CP 1.60's nine words there are 1.31's), and the oracle stores `Calc_Unit_Level`'s return in
 //     `Level` (the project CLAUDE.md's Ruling on the stored level). The owning wizard's Crusade
 //     and Warlord retort marks are the owner's `Globals[0x11]` and `warlord` byte;
 //   - a unit whose type is at or above Magic Spirit's row (`magicSpiritRow`) starts at
@@ -80,17 +82,17 @@
 //     stores nothing, so that run refuses what the one before it refused. A roster card of an
 //     in-place row was converted from High Men Spearmen (`SPEARMEN_ROW`) at the card's Level and
 //     Weapon: the oracle starts from that unit, and its stated in-place conversion and stated
-//     Undead marker are the oracle's (tools/mom131_oracle.py, *Cast requests*), at their places in
+//     Undead marker are the oracle's (tools/oracle.py, *Cast requests*), at their places in
 //     the stages. A request whose admission before an implicit conversion would make that
 //     conversion's admission fail is not held back: the stated conversions run no tests the
 //     requests can change. The combat requests follow every card's stages;
 //   - a cast by player 1 runs through the human player's screens with the two players
-//     relabelled (tools/mom131_oracle.py, *Cast requests*, `Casts.relabel`);
+//     relabelled (tools/oracle.py, *Cast requests*, `Casts.relabel`);
 //   - a marked unit enchantment, Haste, Chaos Channels outcome, Prayer, High Prayer, Metal Fires
 //     or Blur is cast by the marked unit's own player, and a marked curse or Black Prayer by the
 //     other player; a unit spell targets the marked unit;
 //   - a marked Webbed is a Web cast by the other player, whose web the oracle then states
-//     destroyed in an earlier round (tools/mom131_oracle.py, *Cast requests*);
+//     destroyed in an earlier round (tools/oracle.py, *Cast requests*);
 //   - a marked True Light, Darkness or Warp Reality global is cast by player 0 (the project
 //     CLAUDE.md's Ruling on the globals frame's combat enchantments);
 //   - where both cards mark one spell, card a's request comes first;
@@ -103,7 +105,7 @@
 //     copies from the city record (F425). Those two bytes are the only battlefield words the stat
 //     protocol reads (`Calc_Battlefield_Bonuses`, 131:0x9A8B3, 0x9A8C8), and it takes structure
 //     6 on Ocean and 0 otherwise (0x9E8C0, F443). The walls, Wall of Fire, Wall of Darkness and the
-//     cards' squares are stated by `tools/mom131_attack_compare.js` for the attack.
+//     cards' squares are stated by `tools/attack_compare.js` for the attack.
 //   - Received Holy Bonus and Received Resistance to All state original-side off-card maxima
 //     after every native clear, before its provider scan and Holy Bonus fold (CLAUDE.md,
 //     Rulings). The packet supplies those integers without another combat participant.
@@ -115,16 +117,16 @@
 // request has its records not compared: it is reported as ended at combat entry, with the end test's return, and the
 // attack instrument checks the matchup's refusal.
 //
-// Usage: node tools/mom131_oracle_compare.js [fixtureName ...] [--all] [--json] [--oracle-only]
+// Usage: node tools/oracle_compare.js --version mom_1.31|mom_cp_1.60.00 [fixtureName ...] [--all]
+//          [--json] [--oracle-only]
 //   default prints disagreements and a skip census; --all prints every compared fixture.
-// Requires python with unicorn on PATH (see tools/mom131_oracle.py).
+// Requires python with unicorn on PATH (see tools/oracle.py).
 
 const { execFileSync } = require('child_process');
 const path = require('path');
 const { prepareRealm } = require('./preset_evaluation');
 const { bindings } = require('./calculator_sources');
 
-const VERSION = 'mom_1.31';
 // The custom rows (see the header): Barbarian Settlers and Gnoll Settlers, below Magic Spirit's
 // row; Skeletons and Ghouls, at or above it.
 const CUSTOM_ROWS = { a: { normal: 44, fantastic: 165 }, b: { normal: 87, fantastic: 166 } };
@@ -146,8 +148,9 @@ const RANGED_TYPES = { none: 0xFF, boulder: 10, missile: 20, magic_c: 31, magic_
 const LEVELS = { normal: 0, regular: 1, veteran: 2, elite: 3 };
 const HERO_LEVELS = { hero: 0, myrmidon: 1, captain: 2, commander: 3, champion: 4,
   lord: 5, grand_lord: 6, super_hero: 7, demigod: 8 };
-// `TBL_Experience[0..8]`, DS 0x1D74 (F486.calc-unit-level.evidence.md, *Data*).
-const TBL_EXPERIENCE = [0, 20, 60, 120, 200, 300, 450, 600, 1000];
+// `TBL_Experience[0..8]`, DS 0x1D74 (F486.calc-unit-level.evidence.md, *Data*), by build.
+const EXPERIENCE_131 = [0, 20, 60, 120, 200, 300, 450, 600, 1000];
+const TBL_EXPERIENCE = { 'mom_1.31': EXPERIENCE_131, 'mom_cp_1.60.00': EXPERIENCE_131 };
 const WEAPONS = { normal: 0, magic: 1, mithril: 2, adamantium: 3 };
 
 // Innate (template) abilities: [row field, bit].
@@ -241,19 +244,27 @@ function int(v, what) {
 }
 
 let realmRef = null;
-// The prepared realm, the three card-state readers the mapping needs beside its bindings, and the
-// request order and the raw roster table (the mapping does not take translated engine state).
-function useRealm({ realm, context }) {
-  realmRef = { ...realm, ...bindings(context, ['abilityUiDefs', 'cardStateAbilityUiKey',
-    'versionGatedClearedValue', 'DOS_REQUEST_ORDER', 'dosUnitTypeTable', 'MV_SAILING',
-    'dosPreparedRequestOutcomes', 'UT_IN_PLACE_FANTASTIC_ROWS', 'DOS_SPELL_DATA_131',
-    'SPELL_MAGIC_SPIRIT']) };
+// The prepared realm, the build `version` names, the three card-state readers the mapping needs
+// beside its bindings, and the request order (the mapping does not take translated engine state).
+function useRealm({ realm, context }, version) {
+  if (!realm.VERSION_DATA[version]) throw new Error(`--version ${version} is no calculator version`);
+  if (!TBL_EXPERIENCE[version]) throw new Error(`--version ${version}: no TBL_Experience stated`);
+  realmRef = { ...realm, version, ...bindings(context, ['abilityUiDefs', 'cardStateAbilityUiKey',
+    'versionGatedClearedValue', 'DOS_REQUEST_ORDER', 'MV_SAILING',
+    'dosPreparedRequestOutcomes', 'UT_IN_PLACE_FANTASTIC_ROWS', 'SPELL_MAGIC_SPIRIT']) };
+}
+
+// The --version option of `args`, which every tool sharing this mapping requires.
+function versionOption(args) {
+  const i = args.indexOf('--version');
+  if (i === -1 || !args[i + 1]) throw new Error('--version is required: mom_1.31 or mom_cp_1.60.00');
+  return args[i + 1];
 }
 
 // Magic Spirit's unit-type row: SPELLDAT record 201's word +0x20, the bound `Calc_Unit_Level`'s
-// type gate reads (131:0x97654; F505, answer 3), as the calculator states the record.
+// type gate reads (131:0x97654; F505, answer 3), as the build's SPELLDAT.LBX states it.
 function magicSpiritRow() {
-  return int(realmRef.DOS_SPELL_DATA_131[realmRef.SPELL_MAGIC_SPIRIT].effect_lo,
+  return int(buildFacts().spells[realmRef.SPELL_MAGIC_SPIRIT].word20,
     "Magic Spirit's SPELLDAT word +0x20");
 }
 
@@ -264,7 +275,9 @@ function markedKeys(card, source) {
     if (def.source !== source) continue;
     const uiKey = realmRef.cardStateAbilityUiKey(def);
     const value = card.abilities[uiKey];
-    if (value === undefined || value === realmRef.versionGatedClearedValue(def, VERSION)) continue;
+    if (value === undefined || value === realmRef.versionGatedClearedValue(def, realmRef.version)) {
+      continue;
+    }
     out.push(def.calcKey || def.key);
   }
   return out;
@@ -275,7 +288,7 @@ function waterOnSquare(state) {
   return ['a', 'b'].some(side => {
     const type = state[side].identity.templateId;
     return type !== null && type !== undefined
-      && !!(realmRef.dosUnitTypeTable(VERSION).rows[type].Move_Flags & realmRef.MV_SAILING);
+      && !!(buildFacts().moveFlags[type] & realmRef.MV_SAILING);
   });
 }
 
@@ -323,13 +336,14 @@ function specFor(state) {
       return skip(`${side}: no predefined native hero type`);
     }
     if (c.armor !== 'normal') return skip(`${side}: armor ${c.armor}`);
+    const experience = TBL_EXPERIENCE[realmRef.version];
     const unit = { owner: OWNER[side], level: LEVELS[c.level],
-      xp: TBL_EXPERIENCE[LEVELS[c.level]], weapon: WEAPONS[c.weapon],
+      xp: experience[LEVELS[c.level]], weapon: WEAPONS[c.weapon],
       mutations: 0, enchantments: 0, damage: int(c.dmg, 'dmg'),
       battle: { enchantments: 0, combat_effects: 0 } };
     if (id.isHero) {
       unit.level = HERO_LEVELS[c.hero.rank];
-      unit.xp = TBL_EXPERIENCE[unit.level];
+      unit.xp = experience[unit.level];
       unit.hero = { extraTalents: { ...c.hero.extraTalents } };
     }
     if (unit.level === undefined || unit.weapon === undefined) {
@@ -417,7 +431,14 @@ function specFor(state) {
   }
   // Each marked spell is a cast the oracle runs through the game's own admission and store, in
   // the request order (see the header).
-  const order = realmRef.DOS_REQUEST_ORDER[VERSION];
+  const order = realmRef.DOS_REQUEST_ORDER[realmRef.version];
+  if (!order) {
+    const requested = marks.a.length || marks.b.length
+      || Object.keys(GLOBAL_SPELLS).some(k => g[k])
+      || ['a', 'b'].some(side => staged[side].undead || staged[side].converted !== undefined);
+    if (requested) return skip(`no request order declared for ${realmRef.version}`);
+    return { spec };
+  }
   const listed = order.keys;
   for (const side of ['a', 'b']) {
     const unplaced = marks[side].filter(k => !listed.includes(k));
@@ -443,25 +464,31 @@ function specFor(state) {
   return { spec };
 }
 
-// SPELLDAT.LBX's records, read by the oracle's own reader (tools/mom131_oracle.py, `spelldat`),
-// by name: whether each is an overland cast (its eligibility byte +0x18 `e` has `e > -1 && e !=
-// 5`, the oracle's test). Read once.
-let spellRecordsMemo = null;
-function spellRecords() {
-  if (spellRecordsMemo) return spellRecordsMemo;
+// The build's binaries as the oracle's own readers (tools/oracle.py, `spelldat`,
+// `shipped_unit_types`) give them: each SPELLDAT.LBX record, in record order, with its name,
+// whether it is an overland cast (its eligibility byte +0x18 `e` has `e > -1 && e != 5`, the
+// oracle's test) and its word +0x20; and each shipped unit-type row's Move_Flags. Read once.
+let buildFactsMemo = null;
+function buildFacts() {
+  if (buildFactsMemo && buildFactsMemo.version === realmRef.version) return buildFactsMemo;
   const script = [
-    'import json, struct, mom131_oracle as o',
-    'r = o.spelldat()',
-    'out = {}',
+    'import json, struct, sys, oracle as o',
+    'r = o.spelldat(sys.argv[1])',
+    'spells = []',
     'for s in range(o.SPELLDAT_COUNT):',
     '    rec = r[s * o.SPELLDAT_STRIDE:(s + 1) * o.SPELLDAT_STRIDE]',
     "    name = rec[:o.SPELL_NAME_LEN].split(b'\\0')[0].decode('latin-1')",
     "    e = struct.unpack_from('<b', rec, o.SPELL_ELIGIBILITY)[0]",
-    "    out[name] = {'overland': e > -1 and e != o.ELIGIBILITY_NO_BOOK}",
-    'print(json.dumps(out))'].join('\n');
-  spellRecordsMemo = JSON.parse(execFileSync('python', ['-c', script], { cwd: __dirname })
-    .toString());
-  return spellRecordsMemo;
+    "    spells.append({'name': name, 'overland': e > -1 and e != o.ELIGIBILITY_NO_BOOK,",
+    "                   'word20': struct.unpack_from('<H', rec, 0x20)[0]})",
+    "rows = [row['Move_Flags'] for row in o.shipped_unit_types(sys.argv[1])]",
+    "print(json.dumps({'spells': spells, 'moveFlags': rows}))"].join('\n');
+  const facts = JSON.parse(execFileSync('python', ['-c', script, realmRef.version],
+    { cwd: __dirname }).toString());
+  const byName = {};
+  for (const s of facts.spells) byName[s.name] = s;
+  buildFactsMemo = { version: realmRef.version, ...facts, byName };
+  return buildFactsMemo;
 }
 
 // The casts the oracle runs, in the stages (see the header): each card's overland requests of
@@ -470,7 +497,7 @@ function spellRecords() {
 // requests once more; then the combat requests, in their order. `staged` states each card's
 // in-place conversion (`converted`, the row it makes) and whether it is marked Undead.
 function stagedRequests(requests, staged, conversions) {
-  const records = spellRecords();
+  const records = buildFacts().byName;
   const overland = request => request.side !== null && records[request.spell].overland;
   const out = [];
   for (const side of ['a', 'b']) {
@@ -553,7 +580,7 @@ function compareCasts(portRequests, requests, casts) {
   });
 }
 
-// The MoM 1.31 fixtures `names` of `realm.PRESETS` (the realm `useRealm` was given), each mapped,
+// The fixtures `names` of `realm.PRESETS` (the realm and build `useRealm` was given), each mapped,
 // run through the oracle in one batch and set beside the port's records: { report, skipped,
 // pending }, as `--json` prints them. With `oracleOnly`, a fixture the port does not prepare is
 // still run, and reported with the oracle's records alone.
@@ -571,8 +598,9 @@ function compareFixtures(realm, names, oracleOnly) {
     if (r.skip) { (skipped[r.skip] = skipped[r.skip] || []).push(name); continue; }
     jobs.push({ name, prepared: unsupported.length ? null : prepared, spec: r.spec });
   }
-  const out = jobs.length ? execFileSync('python', [path.join(__dirname, 'mom131_oracle.py'), '-'],
-    { input: JSON.stringify(jobs.map(j => j.spec)), maxBuffer: 1 << 28 }).toString() : '[]';
+  const out = jobs.length ? execFileSync('python', [path.join(__dirname, 'oracle.py'),
+    '--version', realmRef.version, '-'],
+  { input: JSON.stringify(jobs.map(j => j.spec)), maxBuffer: 1 << 28 }).toString() : '[]';
   const results = JSON.parse(out);
 
   const report = [];
@@ -582,7 +610,7 @@ function compareFixtures(realm, names, oracleOnly) {
     if (!job.prepared) { report.push({ name: job.name, oracle: res.units }); return; }
     const ended = (res.protocol || []).find(step => /^FUN_7B750: /.test(step));
     const combatRequests = (job.spec.requests || [])
-      .some(request => request.spell && !spellRecords()[request.spell].overland);
+      .some(request => request.spell && !buildFacts().byName[request.spell].overland);
     if (combatRequests && ended && ended !== 'FUN_7B750: -1') {
       report.push({ name: job.name, ended: `combat entry ended the combat (${ended})` });
       return;
@@ -605,19 +633,20 @@ function main() {
   const all = args.includes('--all');
   const asJson = args.includes('--json');
   const oracleOnly = args.includes('--oracle-only');
-  const only = args.filter(a => !a.startsWith('--'));
-  const prepared = prepareRealm(VERSION);
+  const version = versionOption(args);
+  const only = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--version');
+  const prepared = prepareRealm(version);
   const { realm } = prepared;
-  useRealm(prepared);
+  useRealm(prepared, version);
   const names = Object.keys(realm.PRESETS).filter(n =>
-    realm.PRESETS[n].version === VERSION && (!only.length || only.includes(n)));
+    realm.PRESETS[n].version === version && (!only.length || only.includes(n)));
   const { report, skipped, pending } = compareFixtures(realm, names, oracleOnly);
 
   if (asJson) { console.log(JSON.stringify({ report, skipped, pending }, null, 1)); return; }
   const compared = report.filter(r => r.sides);
   const bad = report.filter(r => r.error || (r.sides && !r.agree));
   const ended = report.filter(r => r.ended);
-  console.log(`MoM 1.31 fixtures: ${names.length}; port-supported and compared ${compared.length}; `
+  console.log(`${version} fixtures: ${names.length}; port-supported and compared ${compared.length}; `
     + `agree ${compared.filter(r => r.agree).length}; disagree ${bad.length}; `
     + `pending ${pending.length}; skipped by the oracle mapping ${Object.values(skipped).flat().length}; `
     + `ended at combat entry, records not compared ${ended.length}`);
@@ -642,8 +671,8 @@ function main() {
   }
 }
 
-// tools/mom131_attack_compare.js reads the same card-to-engine mapping, and
-// tools/mom131_combination_sweep.js compares its generated cases.
-module.exports = { VERSION, specFor, useRealm, cityOnSquare, compareFixtures };
+// tools/attack_compare.js reads the same card-to-engine mapping, and
+// tools/combination_sweep.js compares its generated cases.
+module.exports = { versionOption, specFor, useRealm, cityOnSquare, compareFixtures };
 
 if (require.main === module) main();

@@ -210,7 +210,7 @@ definePresets({
   blackSleepAttackerCannotInitiateRanged: {
     version: 'mom_1.31',
     summary: 'An attacker under Black Sleep cannot fire its ranged attack; neither side takes damage.',
-    desc: 'Black Sleep on the ranged attacker (MoM 1.31): the click is refused and both sides take zero damage. Without Black Sleep, three figures\' 3-strength missiles at distance 2 and 100% To Hit deal 9 against Defense 0. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Black Sleep on the ranged attacker (MoM 1.31): the click is refused and both sides take zero damage. Without Black Sleep, three figures\' 3-strength missiles at distance 2 and 100% To Hit deal 9 against Defense 0. Expectations enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     a: { figs:3, rtbType:'missile', rtb:3, toHitMod:70, hp:10, abilities: { blackSleep: true } },
     b: { def:0, hp:10 },
     rangedCheck: true, rangedDist: 2,
@@ -219,7 +219,7 @@ definePresets({
   blackSleepIgnoresMissileImmunity: {
     version: 'mom_1.31',
     summary: 'Black Sleep\'s automatic damage ignores Missile Immunity on the sleeping defender.',
-    desc: 'Black Sleep vs Missile Immunity (MoM 1.31): Black Sleep\'s automatic damage bypasses the sleeping target\'s Missile Immunity, so 4 figs missile rtb 2 deal 8 (WIZARDS.EXE, tools/mom131_attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
+    desc: 'Black Sleep vs Missile Immunity (MoM 1.31): Black Sleep\'s automatic damage bypasses the sleeping target\'s Missile Immunity, so 4 figs missile rtb 2 deal 8 (WIZARDS.EXE, tools/attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
     a: { toHitMod: 70, figs:4, rtbType:'missile', rtb:2, hp:10 },
     b: { def:0, hp:10, abilities: { blackSleep: true, missileImmunity: true } },
     rangedCheck: true, rangedDist: 2,
@@ -229,7 +229,7 @@ definePresets({
   // (131:0x9975E): no counterattack call, so none of its riders or its Immolation call.
   blackSleepSkipsCounterPoisonMoM131: {
     summary: 'Barbarian Spearmen vs sleeping Giant Spiders: no counterattack, so their Poison never strikes back.',
-    desc: 'MoM 1.31 Barbarian Spearmen attack Black-Sleeping Giant Spiders. BU_AttackTarget skips the sleeper\'s counterattack block (131:0x9975E), so the Spiders\' Poison is never rolled and the attacker takes nothing; the Spearmen\'s melee is automatic Doom damage. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'MoM 1.31 Barbarian Spearmen attack Black-Sleeping Giant Spiders. BU_AttackTarget skips the sleeper\'s counterattack block (131:0x9975E), so the Spiders\' Poison is never rolled and the attacker takes nothing; the Spearmen\'s melee is automatic Doom damage. Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     aUnitName: 'Barbarian Spearmen',
     bUnitName: 'Giant Spiders',
@@ -238,7 +238,7 @@ definePresets({
   },
   blackSleepSkipsCounterStoningTouchMoM131: {
     summary: 'Barbarian Spearmen vs sleeping Cockatrices: no counterattack, so Stoning Touch never strikes back.',
-    desc: 'MoM 1.31 Barbarian Spearmen attack Black-Sleeping Cockatrices. BU_AttackTarget skips the sleeper\'s counterattack block (131:0x9975E), so the Cockatrices\' Stoning Touch is never rolled and the attacker takes nothing. The published total is capped at the four figures\' 12 HP; the record books the uncapped 16 as regular damage. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'MoM 1.31 Barbarian Spearmen attack Black-Sleeping Cockatrices. BU_AttackTarget skips the sleeper\'s counterattack block (131:0x9975E), so the Cockatrices\' Stoning Touch is never rolled and the attacker takes nothing. The published total is capped at the four figures\' 12 HP; the record books the uncapped 16 as regular damage. Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     aUnitName: 'Barbarian Spearmen',
     bUnitName: 'Cockatrices',
@@ -247,7 +247,7 @@ definePresets({
   },
   blackSleepSkipsCounterImmolationMoM131: {
     summary: 'Barbarian Spearmen vs a sleeping Doom Bat: no counterattack, so its Immolation never fires.',
-    desc: 'MoM 1.31 Barbarian Spearmen attack a Black-Sleeping Doom Bat. BU_AttackTarget skips the sleeper\'s counterattack block (131:0x9975E), so the counterattack\'s Immolation call is never made and the attacker takes nothing. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'MoM 1.31 Barbarian Spearmen attack a Black-Sleeping Doom Bat. BU_AttackTarget skips the sleeper\'s counterattack block (131:0x9975E), so the counterattack\'s Immolation call is never made and the attacker takes nothing. Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     aUnitName: 'Barbarian Spearmen',
     bUnitName: 'Doom Bat',
@@ -516,7 +516,7 @@ definePresets({
   warpResistSetsToZero: {
     version: 'mom_1.31',
     summary: 'Warp Creature (Resistance) zeroes resistance, so Stoning Touch always kills the figure.',
-    desc: 'Warp Resist zeroes Resistance 5 (MoM 1.31): modifier-0 Stoning Touch then always kills the 10-HP figure. One certain melee hit is booked as regular damage beside 10 irreversible damage, with the published total capped at 10. Without Warp Resist the game-weighted total mean is 5.482. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Warp Resist zeroes Resistance 5 (MoM 1.31): modifier-0 Stoning Touch then always kills the 10-HP figure. One certain melee hit is booked as regular damage beside 10 irreversible damage, with the published total capped at 10. Without Warp Resist the game-weighted total mean is 5.482. Expectations enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { warpResist: true } },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
@@ -524,7 +524,7 @@ definePresets({
   warpResistMagicSurvives: {
     version: 'mom_1.31',
     summary: 'Warp Creature (Resistance) zeroes base resistance, but Resist Magic\'s +5 still counts against Stoning.',
-    desc: 'Warp Resist with Resist Magic (MoM 1.31): the base Resistance 5 is zeroed, but Resist Magic\'s +5 survives. Modifier-0 Stoning Touch kills on 255 of the die\'s 512 weighted outcomes; otherwise the one certain melee hit lands. Published total mean 5.482, irreversible mean 4.980 and regular damage 1.000. Without Warp Resist the total is 1.000; without Resist Magic it is 10.000. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Warp Resist with Resist Magic (MoM 1.31): the base Resistance 5 is zeroed, but Resist Magic\'s +5 survives. Modifier-0 Stoning Touch kills on 255 of the die\'s 512 weighted outcomes; otherwise the one certain melee hit lands. Published total mean 5.482, irreversible mean 4.980 and regular damage 1.000. Without Warp Resist the total is 1.000; without Resist Magic it is 10.000. Expectations enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { warpResist: true, resistMagic: true } },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 5.482, sdDmgToB: 4.500, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 4.980, sdIrrDmgToB: 5.000 },
@@ -834,7 +834,7 @@ definePresets({
   },
   mindStormTargetScreenRefusedIllusionImmunityMoM131: {
     summary: 'Mind Storm cannot target an Illusion Immune unit, so its full counterattack lands.',
-    desc: 'The player target screen refuses Mind Storm (Sorcery) on an Illusion-Immune target before the resolver runs (combat.c 131:0x86295), so B keeps its melee 6 and its counter deals 6 at 100% against no defence; A deals 1. With the curse stored, B would strike for 1. The attack instrument (tools/mom131_attack_compare.js), which casts the curse through WIZARDS.EXE\'s own target screen and resolver, agrees.',
+    desc: 'The player target screen refuses Mind Storm (Sorcery) on an Illusion-Immune target before the resolver runs (combat.c 131:0x86295), so B keeps its melee 6 and its counter deals 6 at 100% against no defence; A deals 1. With the curse stored, B would strike for 1. The attack instrument (tools/attack_compare.js), which casts the curse through WIZARDS.EXE\'s own target screen and resolver, agrees.',
     version: V_MOM_131,
     a: { atk: 1, toHitMod: 70, def: 0, hp: 20 },
     b: { atk: 6, toHitMod: 70, def: 0, hp: 20,
@@ -917,7 +917,7 @@ definePresets({
   },
   webbedFlightAttackerWaterCombatMoM131: {
     summary: 'A unit flying by the Flight spell still attacks a ship in a water battle after a web grounds it.',
-    desc: 'A Trireme states water combat. The water participation test reads the MoM 1.31 attacker\'s battle record as the loader left it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips), with the flying flag the overland Flight cast set (131:0x8F391), before the combat\'s Web cast grounds the unit (131:0x76434). So Webbed does not exclude the attacker, and the click is made as without the web (flightCastWaterCombatMoM131): melee 2 at 100% against the Trireme\'s defense 4 deals 0.895, and the Trireme counterattacks for 1.793. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'A Trireme states water combat. The water participation test reads the MoM 1.31 attacker\'s battle record as the loader left it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips), with the flying flag the overland Flight cast set (131:0x8F391), before the combat\'s Web cast grounds the unit (131:0x76434). So Webbed does not exclude the attacker, and the click is made as without the web (flightCastWaterCombatMoM131): melee 2 at 100% against the Trireme\'s defense 4 deals 0.895, and the Trireme counterattacks for 1.793. Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:2, toHitMod:70, def:0, hp:10, abilities: { enchantment_flying: true, webbed: true } },
     bUnitName: 'Trireme',
@@ -925,7 +925,7 @@ definePresets({
   },
   webbedFlightDefenderWaterCombatMoM131: {
     summary: 'A unit flying by the Flight spell stays in a water battle after a web grounds it, so a ship can melee it.',
-    desc: 'A Trireme states water combat. The water participation test reads the MoM 1.31 defender\'s battle record as the loader left it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips), with the flying flag the overland Flight cast set (131:0x8F391), before the combat\'s Web cast grounds the unit (131:0x76434). So Webbed does not exclude the defender, and the grounded defender is in the Trireme\'s reach: its click deals 1.793 and takes 1.904 from the defender\'s counterattack. Without the web the defender still flies and `BU_Can_Reach_Target` refuses the Trireme\'s melee click (131:0x6D30F): nothing is dealt. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'A Trireme states water combat. The water participation test reads the MoM 1.31 defender\'s battle record as the loader left it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips), with the flying flag the overland Flight cast set (131:0x8F391), before the combat\'s Web cast grounds the unit (131:0x76434). So Webbed does not exclude the defender, and the grounded defender is in the Trireme\'s reach: its click deals 1.793 and takes 1.904 from the defender\'s counterattack. Without the web the defender still flies and `BU_Can_Reach_Target` refuses the Trireme\'s melee click (131:0x6D30F): nothing is dealt. Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     aUnitName: 'Trireme',
     b: { atk:10, def:0, hp:10, abilities: { enchantment_flying: true, webbed: true } },
@@ -933,7 +933,7 @@ definePresets({
   },
   webbedCcFlightAttackerWaterCombatMoM131: {
     summary: 'A unit flying by Chaos Channels still attacks a ship in a water battle after a web grounds it.',
-    desc: 'A Trireme states water combat. The water participation test reads the MoM 1.31 attacker\'s battle record as the loader left it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips), flying by Chaos Channels\' Wings, before the combat\'s Web cast grounds the unit (131:0x76434). So Webbed does not exclude the attacker, and the click is made as without the web, for the same numbers: melee 2 at 100% against the Trireme\'s defense 4 deals 0.895, and the Trireme counterattacks for 1.793. Enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'A Trireme states water combat. The water participation test reads the MoM 1.31 attacker\'s battle record as the loader left it (`FUN_9E979`, 131:0x9EA99 is the exclusion it skips), flying by Chaos Channels\' Wings, before the combat\'s Web cast grounds the unit (131:0x76434). So Webbed does not exclude the attacker, and the click is made as without the web, for the same numbers: melee 2 at 100% against the Trireme\'s defense 4 deals 0.895, and the Trireme counterattacks for 1.793. Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:2, toHitMod:70, def:0, hp:10, abilities: { ccFlight: true, webbed: true } },
     bUnitName: 'Trireme',
@@ -952,7 +952,7 @@ definePresets({
   },
   vertigoLandsAfterBlackPrayerMoM131: {
     summary: 'Black Prayer\'s -2 resistance lets Vertigo land on a resistance 10 unit, cutting its to-hit.',
-    desc: 'The request order casts the resistance reducers before the curses that roll against resistance (user condition, 2026-09-29). B has Resistance 10, and Vertigo\'s modifier is 0 (Spell_Resistance_Modifier, 131:0x84E78), so alone no d10 face exceeds it and the curse is refused, as the no-roll-can-land Ruling says. Black Prayer is cast first: its all-unit rebuild takes 2 from B\'s resistance (131:0x90800), 8 leaves the top face landing, and Vertigo stores BUE_VERTIGO. B\'s melee 4 loses 1 to Black Prayer (131:0x907E2), and its To Hit +7 loses 2 to Vertigo (131:0x908A6): the counter is 3 dice at 80% against no defence, 2.400. A\'s one 100% die meets no defence either way. With Vertigo refused the counter would be 3.000. The attack instrument (tools/mom131_attack_compare.js) agrees.',
+    desc: 'The request order casts the resistance reducers before the curses that roll against resistance (user condition, 2026-09-29). B has Resistance 10, and Vertigo\'s modifier is 0 (Spell_Resistance_Modifier, 131:0x84E78), so alone no d10 face exceeds it and the curse is refused, as the no-roll-can-land Ruling says. Black Prayer is cast first: its all-unit rebuild takes 2 from B\'s resistance (131:0x90800), 8 leaves the top face landing, and Vertigo stores BUE_VERTIGO. B\'s melee 4 loses 1 to Black Prayer (131:0x907E2), and its To Hit +7 loses 2 to Vertigo (131:0x908A6): the counter is 3 dice at 80% against no defence, 2.400. A\'s one 100% die meets no defence either way. With Vertigo refused the counter would be 3.000. The attack instrument (tools/attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { atk: 1, toHitMod: 70, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
     b: { atk: 4, toHitMod: 70, def: 0, res: 10, hp: 10,
@@ -962,7 +962,7 @@ definePresets({
   },
   vertigoLandsAfterDarknessMoM131: {
     summary: 'Darkness\' -1 resistance on a Life creature lets Vertigo land, cutting its to-hit.',
-    desc: 'The globals-frame Darkness is a combat enchantment player 0 casts, before every debuff in the request order. B is a Life creature with Resistance 10, so Vertigo alone (modifier 0, 131:0x84E78) has no d10 face that lands and is refused. The all-unit rebuild after the Darkness store takes 1 from a Life unit resistance (131:0x904AB), and 9 lets Vertigo store BUE_VERTIGO. Darkness also takes 1 from the melee 4 of B (131:0x9046D), and Vertigo 2 from its To Hit +7 (131:0x908A6): the counter is 3 dice at 80% against no defence, 2.400; with Vertigo refused it would be 3.000. The one 100% die of A meets no defence either way. The attack instrument (tools/mom131_attack_compare.js) agrees, with the cast made by either player.',
+    desc: 'The globals-frame Darkness is a combat enchantment player 0 casts, before every debuff in the request order. B is a Life creature with Resistance 10, so Vertigo alone (modifier 0, 131:0x84E78) has no d10 face that lands and is refused. The all-unit rebuild after the Darkness store takes 1 from a Life unit resistance (131:0x904AB), and 9 lets Vertigo store BUE_VERTIGO. Darkness also takes 1 from the melee 4 of B (131:0x9046D), and Vertigo 2 from its To Hit +7 (131:0x908A6): the counter is 3 dice at 80% against no defence, 2.400; with Vertigo refused it would be 3.000. The one 100% die of A meets no defence either way. The attack instrument (tools/attack_compare.js) agrees, with the cast made by either player.',
     version: V_MOM_131,
     darkness: true,
     a: { identity: { baseRace: 'High Men' }, atk: 1, toHitMod: 70, def: 0, hp: 10 },
@@ -1074,7 +1074,7 @@ definePresets({
   },
   vertigoWallOfFireDefenseMoM: {
     summary: 'Vertigo\'s lower defense makes Wall of Fire hurt the attacker more as it crosses the wall.',
-    desc: 'Vertigo reduces defense against Wall of Fire (MoM 1.31): the outside attacker\'s Defense 1 becomes 0, so crossing onto the defender\'s wall square takes mean 1.494 from the five-strength fire attack. Both units have zero melee strength. Without Vertigo the remaining defense die reduces the fire mean to 1.246. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Vertigo reduces defense against Wall of Fire (MoM 1.31): the outside attacker\'s Defense 1 becomes 0, so crossing onto the defender\'s wall square takes mean 1.494 from the five-strength fire attack. Both units have zero melee strength. Without Vertigo the remaining defense die reduces the fire mean to 1.246. Expectations enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:0, def:1, hp:20, abilities: { vertigo: true } },
     b: { cityPosition: 'wall', def:0, hp:20 },
@@ -1360,7 +1360,7 @@ definePresets({
   charmOfLifeHpLow: {
     version: 'mom_1.31',
     summary: 'Charm of Life adds +1 hit point per figure to a unit with 7 or fewer hit points.',
-    desc: 'Charm of Life +1 HP (base ≤ 7): hp 4→5 per figure; 6 hits (100%) vs def 1 at 30% block across the 2 figures → E[dmg] = 5.49 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
+    desc: 'Charm of Life +1 HP (base ≤ 7): hp 4→5 per figure; 6 hits (100%) vs def 1 at 30% block across the 2 figures → E[dmg] = 5.49 (WIZARDS.EXE, tools/attack_compare.js)',
     a: { atk:6, toHitMod:70, hp:10 },
     b: { figs:2, def:1, hp:4, abilities: { charmOfLife: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.492, sdDmgToB: 0.500 },
@@ -1368,7 +1368,7 @@ definePresets({
   charmOfLifeHpHigh: {
     version: 'mom_1.31',
     summary: 'Charm of Life adds +25% hit points per figure to a unit with 8 or more hit points.',
-    desc: 'Charm of Life +25% HP (base ≥ 8): hp 8+floor(8×0.25)=10 per figure; 12 hits (100%) vs def 2 at 30% block across the 2 figures → E[dmg] = 10.892 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
+    desc: 'Charm of Life +25% HP (base ≥ 8): hp 8+floor(8×0.25)=10 per figure; 12 hits (100%) vs def 2 at 30% block across the 2 figures → E[dmg] = 10.892 (WIZARDS.EXE, tools/attack_compare.js)',
     a: { atk:12, toHitMod:70, hp:10 },
     b: { figs:2, def:2, hp:8, abilities: { charmOfLife: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.895, sdDmgToB: 0.760 },
@@ -2343,7 +2343,7 @@ definePresets({
   },
   totalCapAfterCounterHealMoM131: {
     summary: 'The defender\'s Life Steal heals it, but total damage shown stays capped at its starting 5 HP.',
-    desc: 'The counter\'s Life Steal adds Extra Hits to B before A\'s melee. B starts the click with 5 HP; A\'s 20 certain hits are booked uncapped as regular damage, while the published cumulative total stays at 5 (CLAUDE.md, Architecture). Expectations enumerated against WIZARDS.EXE with tools/mom131_attack_compare.js.',
+    desc: 'The counter\'s Life Steal adds Extra Hits to B before A\'s melee. B starts the click with 5 HP; A\'s 20 certain hits are booked uncapped as regular damage, while the published cumulative total stays at 5 (CLAUDE.md, Architecture). Expectations enumerated against WIZARDS.EXE with tools/attack_compare.js.',
     version: V_MOM_131,
     a: { atk:20, toHitMod:70, hp:20, res:10 },
     b: { atk:1, toHitMod:70, hp:5,
@@ -2352,7 +2352,7 @@ definePresets({
   },
   totalCapFirstStrikeHasteHealMoM131: {
     summary: 'With First Strike, Haste and Cause Fear, damage shown stays capped at the defender\'s 5 HP.',
-    desc: 'When A\'s Cause Fear leaves its figure attacking, First Strike and Haste book 8 uncapped regular damage to B. B\'s counter heals itself before the repeat, but published cumulative damage is capped at its initial 5 HP (CLAUDE.md, Architecture). The feared count is reused across both strikes. Expectations enumerated against WIZARDS.EXE with tools/mom131_attack_compare.js.',
+    desc: 'When A\'s Cause Fear leaves its figure attacking, First Strike and Haste book 8 uncapped regular damage to B. B\'s counter heals itself before the repeat, but published cumulative damage is capped at its initial 5 HP (CLAUDE.md, Architecture). The feared count is reused across both strikes. Expectations enumerated against WIZARDS.EXE with tools/attack_compare.js.',
     version: V_MOM_131,
     a: { atk:4, toHitMod:70, hp:20, res:10,
       abilities: { firstStrike:true, haste:true, fear:true, enchantment_fear: false } },
@@ -2362,7 +2362,7 @@ definePresets({
   },
   lifeStealFirstStrikeHasteGazeFiguresMoM131: {
     summary: 'Haste\'s repeat strikes with the figures left after Doom Gaze, even though Life Steal healed.',
-    desc: 'Doom Gaze leaves 4 damage pending on three 4-hit attacker figures. First Strike subtracts one figure from that damage before its melee (combat.c 131:0x996D2..0x9972A). Life Steal heals the record, but Haste reads Cur_Figures minus the same Feared_Figures local (131:0x99991..0x9999D), so two figures strike again. B receives 4 regular damage and 11.156 expected Undeath damage. Expectations enumerated against WIZARDS.EXE with tools/mom131_attack_compare.js.',
+    desc: 'Doom Gaze leaves 4 damage pending on three 4-hit attacker figures. First Strike subtracts one figure from that damage before its melee (combat.c 131:0x996D2..0x9972A). Life Steal heals the record, but Haste reads Cur_Figures minus the same Feared_Figures local (131:0x99991..0x9999D), so two figures strike again. B receives 4 regular damage and 11.156 expected Undeath damage. Expectations enumerated against WIZARDS.EXE with tools/attack_compare.js.',
     version: V_MOM_131,
     a: { figs:3, atk:1, toHitMod:70, def:10, res:10, hp:4,
       abilities: { haste:true, firstStrike:true },

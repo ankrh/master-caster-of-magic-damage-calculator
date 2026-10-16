@@ -3,7 +3,7 @@
 definePresets({
   mom131Distance20Missile: {
     summary: 'A missile shot from 20 squares loses to-hit to six steps of distance penalty.',
-    desc: 'MoM 1.31 missile at distance 20: a valid horizontal pair, six distance-penalty steps. Native expectations checked with tools/mom131_attack_compare.js.',
+    desc: 'MoM 1.31 missile at distance 20: a valid horizontal pair, six distance-penalty steps. Native expectations checked with tools/attack_compare.js.',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType: 'missile', rtb: 1, hp: 10 },
     b: { hp: 10 },
@@ -12,7 +12,7 @@ definePresets({
   },
   mom131Distance21Missile: {
     summary: 'A missile shot from 21 squares loses to-hit to seven steps of distance penalty.',
-    desc: 'MoM 1.31 missile at distance 21: a valid vertical pair, seven distance-penalty steps. Native expectations checked with tools/mom131_attack_compare.js.',
+    desc: 'MoM 1.31 missile at distance 21: a valid vertical pair, seven distance-penalty steps. Native expectations checked with tools/attack_compare.js.',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType: 'missile', rtb: 1, hp: 10 },
     b: { hp: 10 },
@@ -21,7 +21,7 @@ definePresets({
   },
   mom131Distance21Magic: {
     summary: 'A magical ranged attack from 21 squares pays no distance penalty.',
-    desc: 'MoM 1.31 magic at distance 21: the vertical pair admits the shot and magic pays no distance penalty. Native expectations checked with tools/mom131_attack_compare.js.',
+    desc: 'MoM 1.31 magic at distance 21: the vertical pair admits the shot and magic pays no distance penalty. Native expectations checked with tools/attack_compare.js.',
     version: V_MOM_131,
     a: { toHitMod: 70, rtbType: 'magic_c', rtb: 1, hp: 10 },
     b: { hp: 10 },
@@ -933,7 +933,7 @@ definePresets({
   stoningMultiFig: {
     version: 'mom_1.31',
     summary: 'Four attacking figures with Stoning Touch against four defending figures.',
-    desc: 'Stoning Multi-fig: 4 figs × 1 atk (100% hit vs 0 def) + Stoning -1 vs Res 5 (pFail 60%) on 4 figs of 5 hp → E[dmg] = 15.482 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
+    desc: 'Stoning Multi-fig: 4 figs × 1 atk (100% hit vs 0 def) + Stoning -1 vs Res 5 (pFail 60%) on 4 figs of 5 hp → E[dmg] = 15.482 (WIZARDS.EXE, tools/attack_compare.js)',
     a: { figs:4, atk:1, toHitMod:70, hp:5, dosSpecial: { magnitude: 1, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:4, def:0, res:5, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.443, sdDmgToB: 4.197, regDmgToB: 4.000, sdRegDmgToB: 0.000, irrDmgToB: 11.953, sdIrrDmgToB: 4.904 },
@@ -1323,7 +1323,7 @@ definePresets({
   },
   lifeStealRangedMoM131: {
     summary: 'Life Steal on a missile attack drains extra damage against resistance 5.',
-    desc: 'MoM 1.31 ranged missile Life Steal -3 against Resistance 5. WIZARDS.EXE enumeration checked with tools/mom131_attack_compare.js.',
+    desc: 'MoM 1.31 ranged missile Life Steal -3 against Resistance 5. WIZARDS.EXE enumeration checked with tools/attack_compare.js.',
     version: V_MOM_131,
     a: { atk:0, rtbType:'missile', rtb:1, toHitMod:70,
       hp:10, dosSpecial:{magnitude:3,flags:{stoningTouch:false,deathTouch:false,
@@ -1373,7 +1373,7 @@ definePresets({
   lifeStealNoMod: {
     version: 'mom_1.31',
     summary: 'Life Steal with no resistance modifier against resistance 5, healing the undamaged attacker.',
-    desc: 'Life Steal at modifier 0 against Resistance 5 (MoM 1.31): the game-weighted drain mean is 1.494, plus 1 certain melee damage against Defense 0 gives 2.494. The drain is undeath damage and heals the undamaged attacker into Extra Hits; without Life Steal the total is 1.000. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Life Steal at modifier 0 against Resistance 5 (MoM 1.31): the game-weighted drain mean is 1.494, plus 1 certain melee damage against Defense 0 gives 2.494. The drain is undeath damage and heals the undamaged attacker into Extra Hits; without Life Steal the total is 1.000. Expectations enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:20 },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 2.494, sdDmgToB: 1.802, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
@@ -1388,7 +1388,7 @@ definePresets({
   },
   lifeStealFirstStrikeExtraHitsMoM131: {
     summary: 'First Strike Life Steal heals the attacker past full, so the Death Touch counter kills more.',
-    desc: 'The heal reaches the counterattack. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) drains each of its two figures’ margin over B’s Death resistance 2 at −3, 2..11 per roll, and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on the undamaged record as Extra Hits, i/2 per heal rounded down, which the rebuild adds to A’s hits. When B survives, its counter (131:0x99823) kills an A figure with Death Touch (A’s Resistance 0 at −4 always fails) worth A’s hits as the heals left them, 5 plus the Extra Hits: 7..10 against A’s 10. Read at the click’s 5 hits instead, it would be 0.927. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
+    desc: 'The heal reaches the counterattack. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) drains each of its two figures’ margin over B’s Death resistance 2 at −3, 2..11 per roll, and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on the undamaged record as Extra Hits, i/2 per heal rounded down, which the rebuild adds to A’s hits. When B survives, its counter (131:0x99823) kills an A figure with Death Touch (A’s Resistance 0 at −4 always fails) worth A’s hits as the heals left them, 5 plus the Extra Hits: 7..10 against A’s 10. Read at the click’s 5 hits instead, it would be 0.927. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { figs:2, atk:1, hp:5, res:0, abilities: { firstStrike: true }, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:1, def:0, res:2, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1396,7 +1396,7 @@ definePresets({
   },
   lifeStealCounterExtraHitsMoM131: {
     summary: 'The defender\'s Life Steal counter heals it past full before the attacker\'s Death Touch melee.',
-    desc: 'The defender’s heal reaches the attacker’s melee. MoM 1.31 makes B’s counter (`BU_AttackTarget`, combat.c 131:0x99823) before A’s melee (131:0x99939). The counter’s three figures drain from A (Resistance 5 at −3, 1..8 per roll) and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/3 per heal rounded down. A’s melee then kills a B figure with Death Touch (B’s Resistance 0 at −4 always fails) worth B’s hits as the heals left them, 5 plus the Extra Hits. Read at the click’s 5 hits instead, it would be 5.3. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
+    desc: 'The defender’s heal reaches the attacker’s melee. MoM 1.31 makes B’s counter (`BU_AttackTarget`, combat.c 131:0x99823) before A’s melee (131:0x99939). The counter’s three figures drain from A (Resistance 5 at −3, 1..8 per roll) and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/3 per heal rounded down. A’s melee then kills a B figure with Death Touch (B’s Resistance 0 at −4 always fails) worth B’s hits as the heals left them, 5 plus the Extra Hits. Read at the click’s 5 hits instead, it would be 5.3. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
     version: V_MOM_131,
     a: { atk:1, res:5, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:3, atk:1, def:0, res:0, hp:5, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1404,7 +1404,7 @@ definePresets({
   },
   lifeStealRestoresFigureMoM131: {
     summary: 'First Strike Life Steal brings a dead figure back before the Death Touch counterattack.',
-    desc: 'A heal that restores a figure. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. Its First Strike melee drains 1..6 per roll (B’s Resistance 6 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (combat.c 131:0x9A196) heals A’s record: the regular damage first, then, as the front figure’s damage goes below zero, the dead figure comes back (131:0x7FE00) and what is left over is banked as Extra Hits. B’s counter (131:0x99823) kills an A figure with Death Touch worth A’s hits as the heals left them. Read at the click’s record instead, A would take 3.599. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
+    desc: 'A heal that restores a figure. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. Its First Strike melee drains 1..6 per roll (B’s Resistance 6 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (combat.c 131:0x9A196) heals A’s record: the regular damage first, then, as the front figure’s damage goes below zero, the dead figure comes back (131:0x7FE00) and what is left over is banked as Extra Hits. B’s counter (131:0x99823) kills an A figure with Death Touch worth A’s hits as the heals left them. Read at the click’s record instead, A would take 3.599. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { figs:3, atk:1, hp:4, res:2, dmg:5, abilities: { firstStrike: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:1, def:1, res:6, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1412,7 +1412,7 @@ definePresets({
   },
   lifeStealHasteRestoresFigureMoM131: {
     summary: 'Haste\'s second melee strike uses the figure that Life Steal brought back.',
-    desc: 'The Haste repeat strikes with the figures the first strike’s heals left. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. B has no attack, so its counter deals nothing. A’s melee (`BU_AttackTarget`, combat.c 131:0x99939) hits once per figure and drains 1..7 per roll (B’s Resistance 5 at −2), and each `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) heals A’s record; a heal that takes the front figure’s damage below zero brings the dead figure back (131:0x7FE00). The Haste repeat (131:0x9999D) reads `Cur_Figures` again, so it strikes and drains with three figures where a heal restored one: B’s regular damage is 4 plus the chance of that, 0.848. Struck again with the two figures the first strike had, B would take 15.156. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
+    desc: 'The Haste repeat strikes with the figures the first strike’s heals left. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. B has no attack, so its counter deals nothing. A’s melee (`BU_AttackTarget`, combat.c 131:0x99939) hits once per figure and drains 1..7 per roll (B’s Resistance 5 at −2), and each `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) heals A’s record; a heal that takes the front figure’s damage below zero brings the dead figure back (131:0x7FE00). The Haste repeat (131:0x9999D) reads `Cur_Figures` again, so it strikes and drains with three figures where a heal restored one: B’s regular damage is 4 plus the chance of that, 0.848. Struck again with the two figures the first strike had, B would take 15.156. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { figs:3, atk:1, toHitMod:70, hp:4, dmg:5, abilities: { haste: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:0, res:5, hp:40 },
@@ -1420,7 +1420,7 @@ definePresets({
   },
   lifeStealRangedHasteRestoresFigureMoM131: {
     summary: 'Haste\'s second ranged volley uses the figures that Life Steal brought back.',
-    desc: 'The volley’s Haste repeat strikes with the figures the first volley’s heals left. A holds Damage Taken 4 at the click: two of its four 2-hit figures standing. Its boulder volley drains 0..4 per figure (the Nagas’ Resistance 7 at −1), and each `Battle_Unit_Heal(attacker, i, 1)` (combat.c 131:0x9A196) heals A’s record; a heal that takes the front figure’s damage below zero brings a dead figure back (131:0x7FE00). The Haste repeat is a second `BU_ProcessAttack` call (131:0x9944B) passed `Cur_Figures` again, so it strikes and drains with three or four figures where the heals restored them. Struck again with the first volley’s two figures, B would take 9.714 and A heal 3.167. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget; the enumeration exceeded 600 s, so the calculator’s values, which the 1,000,000-sample game run agrees with): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
+    desc: 'The volley’s Haste repeat strikes with the figures the first volley’s heals left. A holds Damage Taken 4 at the click: two of its four 2-hit figures standing. Its boulder volley drains 0..4 per figure (the Nagas’ Resistance 7 at −1), and each `Battle_Unit_Heal(attacker, i, 1)` (combat.c 131:0x9A196) heals A’s record; a heal that takes the front figure’s damage below zero brings a dead figure back (131:0x7FE00). The Haste repeat is a second `BU_ProcessAttack` call (131:0x9944B) passed `Cur_Figures` again, so it strikes and drains with three or four figures where the heals restored them. Struck again with the first volley’s two figures, B would take 9.714 and A heal 3.167. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget; the enumeration exceeded 600 s, so the calculator’s values, which the 1,000,000-sample game run agrees with): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { figs:4, atk:4, def:3, res:6, hp:2, rtb:5, toHitMod:20, rtbType:'boulder', dmg:4,
       abilities: { haste: true }, dosSpecial: { magnitude: 1, flags: { stoningTouch: false,
@@ -1430,7 +1430,7 @@ definePresets({
   },
   lifeStealHasteGazeCounterFiguresMoM131: {
     summary: 'Haste\'s second strike still loses the figure counted dead from the Doom Gaze counter.',
-    desc: 'The attacker’s Haste repeat takes off the figures its first strike counted. A holds Damage Taken 1 at the click: three 4-hit figures standing, the front one down 1. B’s Doom Gaze 3 counter (`BU_AttackTarget`, combat.c 131:0x99635) leaves 3 damage pending on A (A’s Resistance 10 passes the kill rolls), so A’s melee counts `Feared_Figures` as (3 + 1) / 4 = 1 (131:0x998F3) and strikes with two figures. Each drains 1..7 (B’s Resistance 5 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) clears the front figure’s damage without restoring a figure. The Haste repeat (131:0x9999D) reads `Cur_Figures` again, 3, less the same `Feared_Figures`: two figures again, so B’s regular damage is 4. Counted from the healed record with the pending damage, three figures, B would take 18.598. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
+    desc: 'The attacker’s Haste repeat takes off the figures its first strike counted. A holds Damage Taken 1 at the click: three 4-hit figures standing, the front one down 1. B’s Doom Gaze 3 counter (`BU_AttackTarget`, combat.c 131:0x99635) leaves 3 damage pending on A (A’s Resistance 10 passes the kill rolls), so A’s melee counts `Feared_Figures` as (3 + 1) / 4 = 1 (131:0x998F3) and strikes with two figures. Each drains 1..7 (B’s Resistance 5 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) clears the front figure’s damage without restoring a figure. The Haste repeat (131:0x9999D) reads `Cur_Figures` again, 3, less the same `Feared_Figures`: two figures again, so B’s regular damage is 4. Counted from the healed record with the pending damage, three figures, B would take 18.598. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { figs:3, atk:1, toHitMod:70, def:10, res:10, hp:4, dmg:1, abilities: { haste: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { rtbType:'gaze_multiple', rtb:3, atk:0, def:0, res:5, hp:40 },
@@ -1438,7 +1438,7 @@ definePresets({
   },
   lifeStealFirstStrikeHasteFearFiguresMoM131: {
     summary: 'First Strike, Haste and Cause Fear: Haste\'s second strike adds a figure Life Steal restored.',
-    desc: 'The attacker’s Haste repeat after a First Strike adds the figures the First Strike’s heals restored. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. A’s Cause Fear also fears A’s own figures in 1.31 (`BU_CauseFear(attacker, defender)`, combat.c 131:0x996CA), and the First Strike block counts the feared figures and the pending damage’s into `Feared_Figures` before its melee (131:0x9972A). Each striking figure drains 1..7 (B’s Resistance 5 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) heals A’s record; a heal that takes the front figure’s damage below zero brings the dead figure back (131:0x7FE00). The Haste repeat (131:0x9999D) reads `Cur_Figures` again less the same `Feared_Figures`, so it strikes with one more figure where a heal restored one. Struck again with the First Strike’s figures, B would take 11.382. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
+    desc: 'The attacker’s Haste repeat after a First Strike adds the figures the First Strike’s heals restored. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. A’s Cause Fear also fears A’s own figures in 1.31 (`BU_CauseFear(attacker, defender)`, combat.c 131:0x996CA), and the First Strike block counts the feared figures and the pending damage’s into `Feared_Figures` before its melee (131:0x9972A). Each striking figure drains 1..7 (B’s Resistance 5 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) heals A’s record; a heal that takes the front figure’s damage below zero brings the dead figure back (131:0x7FE00). The Haste repeat (131:0x9999D) reads `Cur_Figures` again less the same `Feared_Figures`, so it strikes with one more figure where a heal restored one. Struck again with the First Strike’s figures, B would take 11.382. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { figs:3, atk:1, toHitMod:70, hp:4, dmg:5, abilities: { haste: true, firstStrike: true, fear: true, enchantment_fear: false }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:0, res:5, hp:40 },
@@ -1446,7 +1446,7 @@ definePresets({
   },
   lifeStealCounterHealsHasteRepeatTargetMoM131: {
     summary: 'The defender\'s Life Steal counter heals it past full before the attacker\'s Haste repeat.',
-    desc: 'The defender’s heal reaches the attacker’s Haste repeat after a First Strike. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) is made with its one figure unless its own Cause Fear fears it (1.31’s `BU_CauseFear(attacker, defender)`, 131:0x996CA), and kills a B figure with Death Touch (B’s Resistance 9 at −1). B’s counter (131:0x99823) then drains 1..8 per figure (A’s Resistance 5 at −3), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/4 per heal rounded down. A’s Haste repeat (131:0x9999D) strikes B as the counter left it, so its Death Touch kill is worth B’s hits plus those Extra Hits: 11..19. Struck as the First Strike left B, B would take 3.933. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
+    desc: 'The defender’s heal reaches the attacker’s Haste repeat after a First Strike. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) is made with its one figure unless its own Cause Fear fears it (1.31’s `BU_CauseFear(attacker, defender)`, 131:0x996CA), and kills a B figure with Death Touch (B’s Resistance 9 at −1). B’s counter (131:0x99823) then drains 1..8 per figure (A’s Resistance 5 at −3), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/4 per heal rounded down. A’s Haste repeat (131:0x9999D) strikes B as the counter left it, so its Death Touch kill is worth B’s hits plus those Extra Hits: 11..19. Struck as the First Strike left B, B would take 3.933. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
     version: V_MOM_131,
     a: { figs:1, atk:1, toHitMod:70, res:5, hp:10, abilities: { haste: true, firstStrike: true, fear: true, enchantment_fear: false }, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:4, atk:1, def:0, res:9, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1454,7 +1454,7 @@ definePresets({
   },
   lifeStealCounterHasteFiguresMoM131: {
     summary: 'A hasted counterattacker\'s second strike uses the first strike\'s figure count despite healing.',
-    desc: 'The counterattacker’s Haste repeat strikes with the figures its first strike had. B holds Damage Taken 1 at the click: three 4-hit figures standing, the front one down 1. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) leaves 3 damage pending on B, which with the front figure’s 1 kills a figure, so B counters with `Figs` = 3 − (3 + 1) / 4 = 2 (131:0x9979C). Each drains 1..8 (A’s Resistance 5 at −3), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) clears the front figure’s damage, after which the pending damage no longer kills a figure. The Haste repeat (131:0x99876) passes the same `Figs`, 2, so A’s regular damage is 4. Counted from the healed record with the pending damage, three figures, A would take 22.738. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
+    desc: 'The counterattacker’s Haste repeat strikes with the figures its first strike had. B holds Damage Taken 1 at the click: three 4-hit figures standing, the front one down 1. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) leaves 3 damage pending on B, which with the front figure’s 1 kills a figure, so B counters with `Figs` = 3 − (3 + 1) / 4 = 2 (131:0x9979C). Each drains 1..8 (A’s Resistance 5 at −3), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) clears the front figure’s damage, after which the pending damage no longer kills a figure. The Haste repeat (131:0x99876) passes the same `Figs`, 2, so A’s regular damage is 4. Counted from the healed record with the pending damage, three figures, A would take 22.738. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, def:0, res:5, hp:40, abilities: { firstStrike: true } },
     b: { figs:3, atk:1, toHitMod:70, def:0, res:0, hp:4, dmg:1, abilities: { haste: true }, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
@@ -1462,7 +1462,7 @@ definePresets({
   },
   lifeStealHealUnderCounterDamageMoM131: {
     summary: 'The attacker\'s Life Steal heals are measured with the defender\'s counter damage already pending.',
-    desc: 'Each heal is read with the damage pending at it. A holds Damage Taken 9 at the click: one of its five 2-hit figures standing, 1 HP left. MoM 1.31 makes B’s counter (`BU_AttackTarget`, combat.c 131:0x99823) before A’s melee (131:0x99939), so when A’s Life Steal heals (`Battle_Unit_Heal(attacker, i, 1)`, 131:0x9A196) the counter’s damage is pending against A. Read with it applied and floored at zero, A’s remaining HP almost never rises, so almost every heal restores 0 HP. Read without the counter’s damage, the healing would be 0.996. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained with the pending damage applied.',
+    desc: 'Each heal is read with the damage pending at it. A holds Damage Taken 9 at the click: one of its five 2-hit figures standing, 1 HP left. MoM 1.31 makes B’s counter (`BU_AttackTarget`, combat.c 131:0x99823) before A’s melee (131:0x99939), so when A’s Life Steal heals (`Battle_Unit_Heal(attacker, i, 1)`, 131:0x9A196) the counter’s damage is pending against A. Read with it applied and floored at zero, A’s remaining HP almost never rises, so almost every heal restores 0 HP. Read without the counter’s damage, the healing would be 0.996. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained with the pending damage applied.',
     version: V_MOM_131,
     a: { figs:5, atk:6, hp:2, dmg:9, toHitMod:20, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     bUnitName: 'Berserkers', b: {},
@@ -1529,7 +1529,7 @@ definePresets({
   deathTouchMultiFig: {
     version: 'mom_1.31',
     summary: 'Four attacking figures with Death Touch against four defending figures.',
-    desc: 'Death Touch Multi-fig: 4 figs × 1 atk (100% hit vs 0 def) + Death Touch -1 vs Res 5 (pFail 60%) on 4 figs of 5 hp → E[dmg] = 15.482 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
+    desc: 'Death Touch Multi-fig: 4 figs × 1 atk (100% hit vs 0 def) + Death Touch -1 vs Res 5 (pFail 60%) on 4 figs of 5 hp → E[dmg] = 15.482 (WIZARDS.EXE, tools/attack_compare.js)',
     a: { figs:4, atk:1, toHitMod:70, hp:5, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:4, def:0, res:5, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.443, sdDmgToB: 4.197, regDmgToB: 15.953, sdRegDmgToB: 4.904 },
@@ -1749,7 +1749,7 @@ definePresets({
   },
   hasteMagicRangedHeroNoRepeatMoM131: {
     summary: 'A Sage hero under Haste fires only one magical volley: its hero mana does not count.',
-    desc: 'MoM 1.31: the native Sage at Hero rank, with its fixed talents and no random selections, fires one magical volley under Haste. Its initialized hero mana does not set the Caster 20/40 unit flags, so the repeat gate takes the empty-ammunition branch (combat.c, 131:0x99389..0x9941A). Native expectations checked with tools/mom131_attack_compare.js.',
+    desc: 'MoM 1.31: the native Sage at Hero rank, with its fixed talents and no random selections, fires one magical volley under Haste. Its initialized hero mana does not set the Caster 20/40 unit flags, so the repeat gate takes the empty-ammunition branch (combat.c, 131:0x99389..0x9941A). Native expectations checked with tools/attack_compare.js.',
     version: V_MOM_131,
     aUnitName: 'Sage',
     a: { hero:{rank:'hero',extraTalents:{}}, abilities:{haste:true} },
@@ -2015,7 +2015,7 @@ definePresets({
   },
   chaosSurgeStackingMoM: {
     summary: 'Game bug: the attacker\'s Chaos Surge also boosts the defender\'s Chaos creature counterattack.',
-    desc: 'Chaos Surge (MoM 1.31): the surge test reads player 0\'s flag at an address with no player index, once per player (131:0x8F11C), so it counts no holders and reaches a Chaos unit of either side. Player 0 (card A\'s side) holds it; card B\'s Chaos unit counterattacks with melee 1 + 2 = 3 (1 without it). WIZARDS.EXE\'s own attack (tools/mom131_attack_compare.js) agrees.',
+    desc: 'Chaos Surge (MoM 1.31): the surge test reads player 0\'s flag at an address with no player index, once per player (131:0x8F11C), so it counts no holders and reaches a Chaos unit of either side. Player 0 (card A\'s side) holds it; card B\'s Chaos unit counterattacks with melee 1 + 2 = 3 (1 without it). WIZARDS.EXE\'s own attack (tools/attack_compare.js) agrees.',
     version: V_MOM_131,
     chaosSurgeHeld: true,
     a: { atk:1, toHitMod:70, hp:10 },
@@ -2024,7 +2024,7 @@ definePresets({
   },
   chaosSurgeChaosChannelsBreathMoM: {
     summary: 'Chaos Surge boosts a unit that Chaos Channels gave Fire Breath.',
-    desc: 'Chaos Surge (MoM 1.31, player 0 holds it) on a Chaos-Channelled unit: the surge\'s +2 lands, 5 in all (3 without Chaos Surge; WIZARDS.EXE, tools/mom131_attack_compare.js, and the port agrees). The earlier reading — the realm test at 131:0x8F138 running before every realm write inside the BU_Apply_Specials call at 131:0x8F2A2, so that the unit collects nothing — is contradicted by the executable.',
+    desc: 'Chaos Surge (MoM 1.31, player 0 holds it) on a Chaos-Channelled unit: the surge\'s +2 lands, 5 in all (3 without Chaos Surge; WIZARDS.EXE, tools/attack_compare.js, and the port agrees). The earlier reading — the realm test at 131:0x8F138 running before every realm write inside the BU_Apply_Specials call at 131:0x8F2A2, so that the unit collects nothing — is contradicted by the executable.',
     version: V_MOM_131,
     chaosSurgeHeld: true,
     a: { atk:1, toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
@@ -2041,7 +2041,7 @@ definePresets({
   },
   chaosSurgeChaosChannelsArmorMoM: {
     summary: 'Chaos Surge boosts a unit that Chaos Channels\' demon skin made a Chaos unit.',
-    desc: 'Chaos Surge (MoM 1.31, player 0 holds it) on a unit Chaos Channels\' demon-skin armor made Chaos: melee 5 + 2 = 7 (WIZARDS.EXE, tools/mom131_attack_compare.js, and the port agrees), as a base-Chaos unit takes it (chaosSurgeMeleeMoM). The earlier reading — the realm test at 131:0x8F138 running before the armor\'s realm write at 131:0x8F6FE, so 5 — is contradicted by the executable.',
+    desc: 'Chaos Surge (MoM 1.31, player 0 holds it) on a unit Chaos Channels\' demon-skin armor made Chaos: melee 5 + 2 = 7 (WIZARDS.EXE, tools/attack_compare.js, and the port agrees), as a base-Chaos unit takes it (chaosSurgeMeleeMoM). The earlier reading — the realm test at 131:0x8F138 running before the armor\'s realm write at 131:0x8F6FE, so 5 — is contradicted by the executable.',
     version: V_MOM_131,
     chaosSurgeHeld: true,
     a: { atk:5, toHitMod:70, hp:10, abilities: { ccDefense: true } },

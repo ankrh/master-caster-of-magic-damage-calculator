@@ -81,7 +81,7 @@ definePresets({
   },
   elementalPairResistanceMoM: {
     summary: 'Elemental Armor and Resist Elements don\'t stack on resistance against Stoning Gaze; only Armor\'s +10 applies.',
-    desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Armor +10 supersedes Resist Elements, 10% failure times 10 HP; the gaze\'s physical 1 at To hit −20 lands nothing → E[dmg] = 1.002 (WIZARDS.EXE, tools/mom131_attack_compare.js). Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
+    desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Armor +10 supersedes Resist Elements, 10% failure times 10 HP; the gaze\'s physical 1 at To hit −20 lands nothing → E[dmg] = 1.002 (WIZARDS.EXE, tools/attack_compare.js). Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
     version: 'mom_1.31',
     a: { toHitMod: -20, atk:0, rtbType:'gaze_stoning', rtb:1, hp:30, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:1, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
@@ -346,7 +346,7 @@ definePresets({
   immolationArmorPiercingIgnored: {
     version: 'mom_1.31',
     summary: 'Armor Piercing does not halve Large Shield\'s defense against Immolation.',
-    desc: 'Armor Piercing does not halve Immolation defense (MoM 1.31): Large Shield supplies two defense dice against the spell, while melee meets Defense 0 for 1 certain damage. The total mean is 1.779 with or without AP; removing Large Shield gives 2.195. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Armor Piercing does not halve Immolation defense (MoM 1.31): Large Shield supplies two defense dice against the spell, while melee meets Defense 0 for 1 certain damage. The total mean is 1.779 with or without AP; removing Large Shield gives 2.195. Expectations enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true, enchantment_immolation: false, armorPiercing: true } },
     b: { def:0, hp:20, abilities: { largeShield: true } },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 1.779, sdDmgToB: 0.885 },
@@ -1025,7 +1025,7 @@ definePresets({
   },
   ccDefenseOverridesBlackChannelsMoM: {
     summary: 'Chaos Channels armor with Black Channels: the unit counts as Chaos, so Darkness adds no defense.',
-    desc: 'Type precedence (MoM 1.31): BU_Apply_Specials writes Black Channels\' Death realm at 0x8F4A1 before demon-skin armor\'s Chaos realm at 0x8F6FE, so Chaos wins and Darkness gives nothing. Defense 2 + Black Channels 1 + armor 3 twice = 9; 12 certain melee hits against the base block chance deal mean 9.311, unchanged without Darkness. A Death realm would add one defense die and give 9.012. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Type precedence (MoM 1.31): BU_Apply_Specials writes Black Channels\' Death realm at 0x8F4A1 before demon-skin armor\'s Chaos realm at 0x8F6FE, so Chaos wins and Darkness gives nothing. Defense 2 + Black Channels 1 + armor 3 twice = 9; 12 certain melee hits against the base block chance deal mean 9.311, unchanged without Darkness. A Death realm would add one defense die and give 9.012. Expectations enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     darkness: true,
     a: { atk:12, toHitMod:70, hp:10 },
@@ -1422,7 +1422,7 @@ definePresets({
   },
   blessImmolationDefMoM: {
     summary: 'Bless adds +3 defense against Immolation, which counts as Chaos, but not against normal melee.',
-    desc: 'Bless adds three defense dice against Immolation (MoM 1.31): the spell path uses ranged_type 38 and the Chaos realm, with no type gate on Bless. Immolation meets Defense 1 + 3 = 4; the 3-strength certain-hit melee still meets Defense 1. Total mean 3.195, versus 3.670 without Bless or 2.701 without Immolation. Expectations enumerated with tools/mom131_attack_compare.js against WIZARDS.EXE.',
+    desc: 'Bless adds three defense dice against Immolation (MoM 1.31): the spell path uses ranged_type 38 and the Chaos realm, with no type gate on Bless. Immolation meets Defense 1 + 3 = 4; the 3-strength certain-hit melee still meets Defense 1. Total mean 3.195, versus 3.670 without Bless or 2.701 without Immolation. Expectations enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, hp:10, abilities: { immolation: true, enchantment_immolation: false } },
     b: { atk:0, def:1, hp:20, abilities: { bless: true } },
@@ -1607,7 +1607,7 @@ definePresets({
     // only while Weapon_Plus1 is 0 (131:0x99244..0x9924D), so Weapon Immunity does not raise the
     // defense. The -10% To Block (131:0x99EEF..0x99EF6, the ATT_ELDRITCH_WEAPON bit set on the missile at
     // 131:0x8F6BA) still applies: 5 hits vs 5 shields @20% block. Mean and spread from
-    // tools/mom131_attack_compare.js (WIZARDS.EXE's BU_AttackTarget, Eldritch Weapon stated on
+    // tools/attack_compare.js (WIZARDS.EXE's BU_AttackTarget, Eldritch Weapon stated on
     // the permanent record).
     summary: 'Eldritch Weapon missiles bypass Weapon Immunity and lower to-block.',
     desc: 'Eldritch Weapon missile bypasses Weapon Immunity (Weapon_Plus1 set, 131:0x8F6D1; missile WI mask only at Weapon_Plus1 0, 131:0x99249): def stays 5, toBlock 20% → E[dmg]=4.000',
