@@ -227,20 +227,20 @@ static SolveStatus card_riders_pair(int source,uint32_t present,double weight){
 // A heal path of the strike by `source`, of probability `weight`, leaving the source's record
 // `state` after `raw` drained, into the open record's Life Steal riders where `present` places
 // them: the drain on the target, and on the source the HP the heals restored (its remaining HP on
-// `state` less its remaining HP on the row).
+// `state` less `entry`, its remaining HP before the heals with the same pending damage).
 // Life Steal's healing is not a second view of its drain: the engine heals the attacker's
 // record with it (Battle_Unit_Heal, 131:0x9A196), so it is its own rider on a source-HP axis.
 // PROVENANCE[touchSourceHealing]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
 // ENGINE-CLAIM[touchSourceHealing]
 static SolveStatus card_rider_heal(int source,uint32_t present,const int64_t *state,int64_t raw,
-                                   double weight){
+                                   int64_t entry,double weight){
   if(!(present&ATTACK_ROLL_RIDERS[ATTACK_ROLL_LIFE_STEAL])||!(weight>0))return SOLVE_OK;
   int64_t healed;
   if(remaining_hp(state,&healed))return SOLVE_NATIVE_GAP;
   int record=card.phase_count-1;
   SolveStatus status=card_add(card_rider_dist(record,source,CARD_RIDER_LIFE_STEAL),raw,weight);
   return status?status:card_add(card_rider_dist(record,source,CARD_RIDER_LIFE_STEAL_HEAL),
-    healed-card.row_remaining[source],weight);
+    healed-entry,weight);
 }
 // Each placed rider's mass on the rows that did not make its strike, at 0.
 static SolveStatus card_riders_finish(void){

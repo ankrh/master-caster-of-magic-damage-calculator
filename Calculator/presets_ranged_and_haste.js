@@ -1450,6 +1450,14 @@ definePresets({
     b: { figs:3, atk:1, toHitMod:70, def:0, res:0, hp:4, dmg:1, abilities: { haste: true }, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     expected: { dmgToA: 18.344, sdDmgToA: 5.463, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToA: 4.000, sdRegDmgToA: 0.000, undDmgToA: 14.344, sdUndDmgToA: 5.463, regDmgToB: 3.002, sdRegDmgToB: 0.041, healToB: 11.007, sdHealToB: 4.987 },
   },
+  lifeStealHealUnderCounterDamageMoM131: {
+    summary: 'The attacker\'s Life Steal heals are measured with the defender\'s counter damage already pending.',
+    desc: 'Each heal is read with the damage pending at it. A holds Damage Taken 9 at the click: one of its five 2-hit figures standing, 1 HP left. MoM 1.31 makes B’s counter (`BU_AttackTarget`, combat.c 131:0x99823) before A’s melee (131:0x99939), so when A’s Life Steal heals (`Battle_Unit_Heal(attacker, i, 1)`, 131:0x9A196) the counter’s damage is pending against A. Read with it applied and floored at zero, A’s remaining HP almost never rises, so almost every heal restores 0 HP. Read without the counter’s damage, the healing would be 0.996. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained with the pending damage applied.',
+    version: V_MOM_131,
+    a: { figs:5, atk:6, hp:2, dmg:9, toHitMod:20, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
+    bUnitName: 'Berserkers', b: {},
+    expected: { dmgToA: 1.000, sdDmgToA: 0.001, dmgToB: 3.012, sdDmgToB: 1.865, regDmgToA: 20.555, sdRegDmgToA: 3.286, healToA: 0.000, sdHealToA: 0.019, regDmgToB: 2.016, sdRegDmgToB: 1.217, undDmgToB: 0.996, sdUndDmgToB: 1.413 },
+  },
   deathTouchBasic: {
     version: 'mom_1.31',
     summary: 'Death Touch -3 against resistance 5 usually kills the single 10 hit point figure.',

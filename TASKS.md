@@ -16,7 +16,6 @@ functioning 1.31 calculator.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 8.25 | **F787** | Life Steal's healing histogram ignores the defender counterattack's pending damage, which the game's melee exchange books first. Category: faithfulness. |
 | 8.3 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
 | 12 | **F448** | CP 1.60 and CoM 1 record layouts and combat-start schedule: F398, F399 and F424 extended to both builds. Method B. Category: binary reconstruction. |
 | 13 | **F449** | CP 1.60 and CoM 1 battlefield builder, walls, click handler and player-zero reads: F425, F426, F442 and F444 extended to both builds. Method B. Category: binary reconstruction. |
@@ -149,23 +148,6 @@ from calculated cells. Missing intended combat coverage cannot count as completi
 picks stay unsupported for this target (user, 2026-10-07).
 Do not meet the target by silently reducing the sample budget or fidelity.
 
-
-## F787 — Life Steal healing measured without the counterattack's pending damage
-
-Approved 2026-10-16 by the user in conversation, from the F784 sweep (cases `sweep2_132`,
-`sweep2_172`). Category: **faithfulness**. In the game's melee exchange the defender's counter
-(`BU_ProcessAttack` at 131:0x99823) runs before the attacker's strike (131:0x99939), so when the
-attacker's Life Steal heals, the counter's damage is already pending against it. The contract
-measures each heal with pending attack damage applied and remaining HP floored at zero. The
-calculator's healing histogram counts heals the game measures as zero; damage totals and the
-records after the attack agree. Minimal case, enumerated by `tools/mom131_attack_compare.js`:
-
-    a: { figs:5, atk:6, hp:2, dmg:9, toHitMod:20, dosSpecial: { magnitude: 1, flags: { stoningTouch: false,
-      deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
-    bUnitName: 'Berserkers', b: {},
-
-The game: healToA mean 0.0002 (bins 0: 0.999799, 1: 0.000159, 2: 0.000035, 3: 0.000006, 4: 0.000001),
-toA certain 1, toB mean 3.0122. The calculator: healToA mean 0.9961. Enters with this fixture.
 
 ## F771 — the hidden hero talents
 

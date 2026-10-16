@@ -671,7 +671,7 @@ static SolveStatus attack_row(const FrontierStep *s,const FrontierRow *before,in
   for(int h=0;h<heals;h++){
     const HealPath *healed=&scratch.heal[0].at[h];
     if(present&&(status=card_rider_heal(s->source,present,healed->state,healed->raw,
-        card.row_mass*healed->probability)))return status;
+        card.row_remaining[s->source],card.row_mass*healed->probability)))return status;
     for(int d=0;d<count;d++)if(outcomes[d].probability>0){
       FrontierOutcome out=outcomes[d];
       out.kind[DMG_UNDEATH]+=healed->raw;
@@ -743,7 +743,7 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
     for(int h=0;h<heals;h++){
       const HealPath *healed=&scratch.heal[0].at[h];
       if(present&&(status=card_rider_heal(0,present,healed->state,healed->raw,
-          card.row_mass*draw*healed->probability)))return status;
+          card.row_remaining[0],card.row_mass*draw*healed->probability)))return status;
       for(int d=0;d<count;d++)if(outcomes[d].probability>0){
         FrontierOutcome out=outcomes[d];
         out.kind[DMG_UNDEATH]+=healed->raw;
@@ -817,7 +817,7 @@ static SolveStatus gaze_row(const FrontierStep *s,const FrontierRow *before,int 
     for(int h=0;h<heals;h++){
       const HealPath *healed=&scratch.heal[0].at[h];
       if((status=card_rider_heal(source,present,healed->state,healed->raw,
-          card.row_mass*healed->probability)))return status;
+          card.row_remaining[source],card.row_mass*healed->probability)))return status;
     }
   }
   for(int d=0;d<count;d++)if(outcomes[d].probability>0)

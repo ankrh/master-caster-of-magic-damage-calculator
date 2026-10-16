@@ -177,21 +177,34 @@ static SolveStatus card_mix_final(const FrontierStep *s,const FrontierRow *row,i
   }
   return card_heal_histories(row,target,0,0,1);
 }
-// On the card, the final records of `side` whose record is `state`, of probability `weight` on the
-// row: with each of the row's deferred bookings on the side booked, at its probability; or `state`
-// itself where the row defers none.
-static SolveStatus card_deferred_finals(const FrontierRow *row,int side,const int64_t *state,
-                                        double weight){
+// On the card, A's records once its melee's heals leave its record `state` after `raw` drained,
+// of probability `weight` on the row, with the riders `present`: its healing histories, its Life
+// Steal riders and its final records, each with each of the row's deferred bookings on A booked,
+// at its probability, or with none where the row defers none. Each heal is measured with every
+// damage pending against A at it: the counter's (131:0x99823) is booked before A's melee heals
+// (131:0x99939, Battle_Unit_Heal at 0x9A196), so A's remaining HP before and after its heals are
+// both read with the booking applied. Given the row, its bookings are the counter's outcomes,
+// drawn apart from the healing histories the row carries.
+static SolveStatus card_melee_finals(const FrontierRow *row,uint32_t present,
+                                     const int64_t *state,int64_t raw,double weight){
   const FrontierBooking *bookings=frontier.booking[frontier.current].at;
-  int32_t b=row->booking_head[side];
-  if(!b)return card_final(side,state,card.row_mass*weight);
-  for(;b;b=bookings[b].next){
-    int64_t record[SIDE_WORDS];
-    for(int i=0;i<SIDE_WORDS;i++)record[i]=state[i];
-    SolveStatus status=record_book(record,bookings[b].kind[0],bookings[b].kind[1],
-      bookings[b].kind[2]);
-    if(!status)status=card_final(side,record,bookings[b].mass*weight);
-    if(status)return status;
+  int32_t b=row->booking_head[0];
+  static const FrontierBooking none={0,{0,0,0},0};
+  for(const FrontierBooking *booking=b?&bookings[b]:&none;booking;
+      booking=booking->next?&bookings[booking->next]:0){
+    double mass=b?booking->mass:card.row_mass;
+    int64_t before[SIDE_WORDS],after[SIDE_WORDS],entry,healed;
+    for(int i=0;i<SIDE_WORDS;i++){before[i]=row->side[0][i];after[i]=state[i];}
+    SolveStatus status;
+    if((status=record_book(before,booking->kind[0],booking->kind[1],booking->kind[2]))||
+      (status=record_book(after,booking->kind[0],booking->kind[1],booking->kind[2])))
+      return status;
+    if(remaining_hp(before,&entry)||remaining_hp(after,&healed))return SOLVE_NATIVE_GAP;
+    double share=card.row_mass>0?mass/card.row_mass:0;
+    if((status=card_heal_histories(row,0,raw,healed-entry,weight*share))||
+      (status=card_rider_heal(0,present,after,raw,entry,mass*weight))||
+      (status=card_final(0,after,mass*weight)))return status;
+    if(!b)break;
   }
   return SOLVE_OK;
 }
@@ -351,7 +364,7 @@ static SolveStatus counter_row(const FrontierStep *s,const FrontierRow *row,int 
       const HealPath *path=&scratch.heal[0].at[h];
       double weight=draw*path->probability;
       if(b->heal.active&&(status=card_rider_heal(1,present,path->state,path->raw,
-          card.row_mass*weight)))return status;
+          card.row_remaining[1],card.row_mass*weight)))return status;
       // The means check the booking against A's record on the row alone. A's later heals keep its
       // pending damage, never lower its hits and leave no negative front figure damage, so a healed
       // record reaches BU_ApplyDamage's division by zero exactly where the row's does.
@@ -415,14 +428,8 @@ static SolveStatus melee_heal_row(const FrontierStep *s,const FrontierRow *row,i
             &second_heals)))return status;
         for(int32_t sh=0;sh<second_heals;sh++){
           const HealPath *second=&scratch.heal[0].at[sh];
-          double weight=draw*path->probability*second->probability;
-          int64_t healed;
-          if(remaining_hp(second->state,&healed))return SOLVE_NATIVE_GAP;
-          if((status=card_heal_histories(row,0,path->raw+second->raw,
-              healed-card.row_remaining[0],weight))||
-            (status=card_rider_heal(0,present,second->state,path->raw+second->raw,
-              card.row_mass*weight))||
-            (status=card_deferred_finals(row,0,second->state,weight)))return status;
+          if((status=card_melee_finals(row,present,second->state,path->raw+second->raw,
+              draw*path->probability*second->probability)))return status;
         }
       }
     }
@@ -510,5 +517,5 @@ static SolveStatus melee_row(const FrontierStep *s,const FrontierRow *row){
   if(heals)status=card_heal_histories(row,1,0,0,1);
   else status=card_mix_final(s,row,1,mixed);
   if(status||!s->deferred||heals)return status;
-  return (status=card_heal_histories(row,0,0,0,1))?status:card_deferred_finals(row,0,row->side[0],1);
+  return card_melee_finals(row,0,row->side[0],0,1);
 }

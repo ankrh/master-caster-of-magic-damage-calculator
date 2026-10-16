@@ -68,7 +68,7 @@ const TEST_TREE = [
         'lifeStealIntegerHitsGazeMoM131', 'lifeStealIntegerHitsGazeImmolationMoM131',
         'lifeStealFirstStrikeExtraHitsMoM131', 'lifeStealCounterExtraHitsMoM131', 'lifeStealRestoresFigureMoM131',
         'lifeStealHasteRestoresFigureMoM131', 'lifeStealHasteGazeCounterFiguresMoM131', 'lifeStealFirstStrikeHasteGazeFiguresMoM131', 'lifeStealFirstStrikeHasteFearFiguresMoM131',
-        'lifeStealCounterHealsHasteRepeatTargetMoM131', 'lifeStealCounterHasteFiguresMoM131',
+        'lifeStealCounterHealsHasteRepeatTargetMoM131', 'lifeStealCounterHasteFiguresMoM131', 'lifeStealHealUnderCounterDamageMoM131',
         'totalCapAfterCounterHealMoM131', 'totalCapFirstStrikeHasteHealMoM131'] },
       { name: 'Lionheart', keys: ['lionheartMeleeAtk', 'lionheartRes', 'lionheartMissileBonus', 'lionheartBoulderBonus', 'lionheartNoMagicRangedBonus', 'lionheartThrownBonus'] },
       { name: 'Lucky', keys: ['luckyToHit', 'luckyToHitRanged', 'luckyToBlock', 'luckyResistance', 'luckyEnemyMeleePenalty131', 'luckyEnemyPenaltyNotRanged131'] },
