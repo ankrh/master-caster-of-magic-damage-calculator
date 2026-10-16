@@ -249,7 +249,7 @@ item, so read flags only where a dedicated binding exists.
 
 ### MoM 1.31 Troll roster
 
-The 198 raw `unit_types` records, read with `tools/generate_mom131_unit_types.py`'s table
+The 198 raw `unit_types` records, read with `tools/generate_dos_unit_types.py`'s table
 layout and checked against the binary identity above, contain seven Troll (`race = 0x0D`)
 rows, types 147–153: Spearmen, Swordsmen, Halberdiers, Shaman, Settlers, War Trolls and
 War Mammoths. **There is no Troll Magician in MoM 1.31.** The CoM 1 manual's “New unit :
@@ -272,7 +272,7 @@ other supported builds require their own roster reads.
 
 Draconian common-unit Resistance is stored directly in `unit_types[].Resist` (`+0x08`),
 not added by a racial branch. Reading the binary identity above with
-`tools/generate_mom131_unit_types.py`'s layout gives:
+`tools/generate_dos_unit_types.py`'s layout gives:
 
 | Types | Unit | Record file address | Base Resistance |
 |---|---|---|---|
@@ -1152,7 +1152,7 @@ per-attacking-figure loop in every build (`0x9A19E`–`0x9A1E5`). Full evidence:
 ### MoM 1.31 Wraith Life Steal magnitude
 
 Wraiths is `unit_types` type 170 (`0xAA`), record file `0x2AE24`. A raw read using
-`tools/generate_mom131_unit_types.py`'s layout, checked against the binary identity above,
+`tools/generate_dos_unit_types.py`'s layout, checked against the binary identity above,
 gives `Spec_Att_Attrib` (`+0x17`) = `0xFD` (signed −3) and `attack_attributes`
 (`+0x20`) = `0x0008` (Life Steal). The battle loader's table copy at
 `131:0x8EAC4`–`0x8EAEA` carries that byte to `BATTLE_UNIT.Spec_Att_Attrib` (`+0x15`);
