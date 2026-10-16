@@ -1,4 +1,4 @@
-// Build product of tools/generate_mom131_unit_types.py: raw MoM 1.31 unit_types rows.
+// Build product of tools/generate_dos_unit_types.py: raw MoM 1.31 unit_types rows.
 const MOM131_UNIT_TYPES = [
   {"type": 0, "name": "Dwarf", "bytes": [211, 33, 5, 0, 255, 0, 0, 4, 10, 4, 100, 0, 2, 4, 10, 0, 0, 0, 10, 1, 0, 1, 0, 0, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
   {"type": 1, "name": "Barbarian", "bytes": [217, 33, 5, 3, 100, 0, 0, 3, 6, 4, 100, 0, 2, 0, 17, 0, 1, 0, 9, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},

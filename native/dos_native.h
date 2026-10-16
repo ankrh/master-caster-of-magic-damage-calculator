@@ -164,7 +164,7 @@ static const int32_t UT_IN_PLACE_FANTASTIC_ROWS[2] = {174, 168};
 static const int32_t UT_COMBAT_SUMMON_ROWS[6] = {158, 187, 191, 192, 194, 169};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xBA03C78Fu
+#define NATIVE_FINGERPRINT 0x81CD9195u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -1463,10 +1463,12 @@ _Static_assert(sizeof(RunArea)==655416,"RunArea size");
 _Static_assert(__builtin_offsetof(RunArea,halt)==0,"RunArea.halt");
 _Static_assert(__builtin_offsetof(RunArea,trace)==48,"RunArea.trace");
 
-// The shipped unit_types rows, row t at t*UNIT_TYPE_STRIDE, and one zero row after
-// them (DOS_NATIVE_UNIT_TYPE_TABLE).
+// The shipped unit_types rows of each build, row t at t*UNIT_TYPE_STRIDE, and one zero
+// row after them (DOS_NATIVE_UNIT_TYPE_TABLE).
 #define UNIT_TYPE_STRIDE 36
 #define UNIT_TYPE_ROWS 198
+#if BUILD == MOM131
+// mom_1.31
 static const uint8_t UNIT_TYPE_BYTES[(UNIT_TYPE_ROWS+1)*UNIT_TYPE_STRIDE] = {
   211, 33, 5, 0, 255, 0, 0, 4, 10, 4, 100, 0, 2, 4, 10, 0, 0, 0, 10, 1, 0, 1, 0, 0, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 0: Dwarf
   217, 33, 5, 3, 100, 0, 0, 3, 6, 4, 100, 0, 2, 0, 17, 0, 1, 0, 9, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 1: Barbarian
@@ -1668,13 +1670,221 @@ static const uint8_t UNIT_TYPE_BYTES[(UNIT_TYPE_ROWS+1)*UNIT_TYPE_STRIDE] = {
   123, 38, 4, 0, 255, 0, 1, 3, 7, 2, 120, 0, 2, 17, 6, 0, 0, 0, 6, 1, 0, 2, 0, 4, 4, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, // 197: Nagas
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // the zero row
 };
+#elif BUILD == CP160
+// mom_cp_1.60.00
+static const uint8_t UNIT_TYPE_BYTES[(UNIT_TYPE_ROWS+1)*UNIT_TYPE_STRIDE] = {
+  211, 33, 5, 0, 255, 0, 0, 4, 10, 4, 100, 0, 2, 4, 10, 0, 0, 0, 10, 1, 0, 1, 0, 0, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 0: Dwarf
+  217, 33, 5, 3, 100, 0, 0, 3, 6, 4, 100, 0, 2, 0, 17, 0, 1, 0, 9, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 1: Barbarian
+  227, 33, 1, 6, 32, 0, 0, 4, 6, 4, 100, 0, 2, 8, 28, 3, 2, 0, 5, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 103, 0, // 2: Sage
+  232, 33, 4, 4, 20, 8, 0, 4, 6, 4, 100, 0, 2, 8, 2, 1, 3, 0, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 3: Dervish
+  240, 33, 5, 0, 255, 0, 0, 4, 6, 4, 100, 0, 2, 1, 18, 0, 4, 0, 7, 3, 0, 1, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 4: Beastmaster
+  252, 33, 4, 0, 255, 0, 0, 5, 6, 4, 100, 0, 2, 8, 22, 0, 5, 0, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 5: Bard
+  1, 34, 6, 3, 100, 0, 0, 4, 6, 4, 100, 0, 2, 12, 6, 0, 6, 0, 8, 1, 0, 1, 0, 0, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 6: Orc Warrior
+  13, 34, 3, 6, 35, 0, 0, 5, 7, 4, 100, 0, 2, 8, 30, 0, 7, 0, 5, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 16, 0, 0, 0, 102, 0, // 7: Healer
+  20, 34, 5, 4, 20, 8, 0, 3, 6, 4, 100, 0, 2, 8, 31, 1, 8, 0, 7, 1, 0, 1, 0, 0, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 8: Huntress
+  29, 34, 5, 0, 255, 0, 0, 5, 6, 4, 100, 0, 2, 8, 32, 0, 9, 0, 7, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 9: Thief
+  35, 34, 1, 8, 38, 0, 0, 5, 6, 4, 150, 0, 3, 8, 12, 3, 10, 0, 5, 3, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 64, 0, 0, 103, 0, // 10: Druid
+  41, 34, 6, 0, 255, 0, 0, 5, 6, 4, 150, 0, 3, 8, 20, 0, 11, 0, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 11: War Monk
+  50, 34, 4, 4, 31, 0, 0, 4, 6, 4, 150, 0, 3, 8, 26, 2, 12, 0, 7, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 12: Warrior Mage
+  63, 34, 1, 8, 31, 0, 0, 5, 10, 4, 150, 0, 3, 8, 15, 3, 13, 0, 5, 1, 0, 1, 0, 0, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 103, 0, // 13: Magician
+  72, 34, 3, 0, 255, 0, 0, 5, 6, 4, 150, 0, 3, 8, 33, 0, 14, 0, 6, 1, 0, 1, 0, 5, 1, 0, 0, 0, 0, 0, 0, 0, 4, 0, 102, 0, // 14: Assassin
+  81, 34, 1, 6, 34, 0, 0, 5, 6, 4, 200, 0, 4, 8, 19, 3, 15, 0, 5, 1, 0, 1, 0, 0, 1, 0, 4, 0, 0, 0, 0, 16, 0, 0, 103, 0, // 15: Wind Mage
+  91, 34, 6, 5, 20, 8, 0, 5, 6, 4, 200, 0, 4, 8, 25, 1, 16, 0, 8, 2, 0, 1, 0, 0, 97, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 16: Ranger
+  98, 34, 7, 5, 101, 0, 0, 5, 6, 6, 200, 0, 4, 3, 1, 0, 17, 0, 8, 1, 0, 1, 0, 0, 8, 0, 0, 2, 0, 0, 0, 0, 0, 0, 134, 0, // 17: Draconian
+  108, 34, 1, 8, 31, 0, 0, 5, 6, 4, 200, 0, 4, 8, 3, 3, 18, 0, 5, 1, 0, 1, 0, 0, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 103, 0, // 18: Witch
+  114, 34, 6, 6, 31, 0, 0, 6, 6, 4, 200, 0, 4, 8, 34, 0, 19, 0, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 19: Golden One
+  125, 34, 6, 0, 255, 0, 0, 5, 6, 4, 44, 1, 6, 8, 29, 0, 20, 0, 7, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 64, 0, 0, 0, 102, 0, // 20: Ninja
+  131, 34, 7, 0, 255, 0, 0, 5, 6, 4, 44, 1, 6, 8, 8, 0, 21, 0, 8, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 21: Rogue
+  137, 34, 7, 4, 100, 0, 0, 4, 6, 4, 44, 1, 6, 8, 13, 0, 22, 0, 8, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 22: Amazon
+  144, 34, 1, 8, 30, 0, 0, 5, 10, 4, 44, 1, 6, 8, 21, 3, 23, 0, 5, 1, 0, 1, 0, 0, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 103, 0, // 23: Warlock
+  152, 34, 5, 5, 31, 0, 0, 4, 10, 4, 44, 1, 6, 8, 5, 2, 24, 0, 8, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 24: Unknown
+  160, 34, 1, 5, 32, 0, 0, 4, 6, 4, 244, 1, 10, 8, 24, 3, 25, 0, 5, 1, 0, 1, 0, 0, 1, 0, 4, 0, 0, 0, 0, 0, 64, 0, 103, 0, // 25: Illusionist
+  172, 34, 6, 0, 255, 0, 0, 5, 6, 4, 244, 1, 10, 8, 7, 0, 26, 0, 10, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 26: Swordsman
+  182, 34, 2, 8, 35, 0, 0, 5, 6, 4, 244, 1, 10, 8, 23, 3, 27, 0, 5, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 16, 64, 0, 0, 103, 0, // 27: Priestess
+  192, 34, 9, 0, 255, 0, 0, 5, 6, 4, 244, 1, 10, 8, 14, 0, 28, 0, 8, 1, 0, 1, 0, 0, 1, 0, 32, 0, 0, 0, 16, 0, 3, 0, 102, 0, // 28: Paladin
+  200, 34, 9, 0, 255, 0, 0, 5, 6, 4, 244, 1, 10, 8, 16, 0, 29, 0, 10, 1, 0, 1, 0, 0, 1, 0, 32, 0, 0, 0, 0, 0, 3, 0, 102, 0, // 29: Black Knight
+  213, 34, 5, 8, 20, 8, 0, 6, 6, 4, 244, 1, 10, 7, 27, 1, 30, 0, 6, 1, 0, 1, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 30: Elven Archer
+  206, 34, 8, 0, 255, 0, 0, 5, 6, 4, 244, 1, 10, 8, 9, 0, 31, 0, 9, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 31: Knight
+  226, 34, 1, 7, 33, 0, 0, 5, 6, 4, 244, 1, 10, 8, 11, 3, 32, 0, 5, 1, 0, 1, 0, 0, 1, 0, 4, 0, 0, 0, 0, 0, 8, 0, 103, 0, // 32: Necromancer
+  238, 34, 8, 8, 30, 0, 0, 5, 9, 4, 244, 1, 10, 8, 4, 2, 33, 0, 8, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 102, 0, // 33: Chaos Warrior
+  252, 34, 12, 0, 255, 0, 0, 8, 12, 4, 88, 2, 12, 19, 0, 0, 39, 0, 12, 1, 0, 1, 0, 0, 1, 0, 36, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 34: Chosen
+  3, 35, 6, 0, 255, 0, 0, 4, 4, 4, 60, 0, 2, 14, 12, 0, 0, 0, 10, 1, 8, 1, 0, 0, 2, 0, 0, 128, 0, 0, 0, 0, 0, 0, 134, 0, // 35: Trireme
+  11, 35, 8, 2, 20, 8, 0, 4, 6, 6, 100, 0, 2, 14, 13, 0, 0, 0, 20, 1, 8, 1, 0, 0, 2, 0, 0, 128, 0, 0, 0, 0, 0, 0, 134, 0, // 36: Galley
+  18, 35, 0, 10, 10, 10, 0, 2, 4, 2, 100, 0, 2, 14, 33, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 8, 1, 0, 0, 134, 0, // 37: Catapult
+  27, 35, 10, 10, 10, 99, 0, 5, 7, 8, 160, 0, 4, 14, 14, 3, 0, 0, 30, 1, 8, 1, 0, 0, 2, 0, 0, 128, 0, 0, 0, 1, 0, 0, 134, 0, // 38: Warship
+  35, 35, 1, 1, 100, 0, 0, 2, 5, 2, 15, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 39: Spearmen
+  44, 35, 3, 1, 100, 0, 0, 2, 5, 2, 30, 0, 1, 0, 8, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 86, 0, // 40: Swordsmen
+  54, 35, 1, 1, 20, 8, 0, 1, 5, 2, 30, 0, 1, 0, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 41: Bowmen
+  61, 35, 4, 1, 100, 0, 0, 2, 5, 4, 60, 0, 2, 0, 9, 3, 0, 0, 3, 1, 0, 4, 0, 0, 1, 0, 0, 128, 0, 0, 0, 0, 2, 0, 102, 0, // 42: Cavalry
+  69, 35, 2, 2, 35, 4, 0, 3, 7, 2, 50, 0, 1, 0, 22, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 0, 128, 0, 0, 16, 64, 0, 0, 151, 0, // 43: Shaman
+  76, 35, 0, 0, 255, 0, 0, 1, 5, 2, 60, 0, 2, 0, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 150, 0, // 44: Settlers
+  85, 35, 7, 3, 100, 0, 0, 3, 7, 2, 120, 0, 3, 0, 6, 0, 0, 0, 3, 1, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 86, 0, // 45: Berserkers
+  35, 35, 2, 0, 255, 0, 0, 2, 5, 2, 20, 0, 0, 1, 0, 0, 0, 0, 2, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 46: Spearmen
+  44, 35, 4, 0, 255, 0, 0, 2, 5, 2, 40, 0, 1, 1, 3, 8, 0, 0, 2, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 86, 0, // 47: Swordsmen
+  96, 35, 5, 0, 255, 0, 0, 3, 5, 2, 80, 0, 2, 1, 4, 0, 0, 0, 2, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 48: Halberdiers
+  54, 35, 2, 1, 20, 8, 0, 1, 5, 2, 60, 0, 2, 1, 15, 3, 0, 0, 2, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 49: Bowmen
+  108, 35, 4, 4, 35, 4, 0, 4, 8, 2, 150, 0, 3, 1, 24, 0, 0, 0, 2, 1, 0, 4, 0, 0, 0, 0, 0, 128, 1, 0, 16, 64, 0, 0, 151, 0, // 50: Priests
+  116, 35, 2, 5, 31, 4, 0, 3, 9, 2, 180, 0, 4, 1, 21, 0, 0, 0, 2, 1, 0, 4, 0, 0, 0, 0, 4, 128, 2, 0, 0, 0, 0, 0, 151, 0, // 51: Magicians
+  126, 35, 2, 0, 255, 0, 0, 1, 5, 2, 60, 0, 2, 1, 32, 0, 0, 0, 2, 1, 0, 6, 1, 0, 0, 0, 0, 128, 0, 0, 8, 0, 0, 0, 86, 0, // 52: Engineers
+  76, 35, 1, 0, 255, 0, 0, 1, 5, 2, 120, 0, 3, 1, 0, 0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 150, 0, // 53: Settlers
+  136, 35, 3, 2, 20, 6, 0, 3, 5, 4, 100, 0, 2, 1, 9, 3, 0, 0, 3, 1, 0, 4, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 54: Centaurs
+  145, 35, 5, 0, 255, 0, 0, 3, 6, 4, 160, 0, 4, 1, 10, 3, 0, 0, 7, 2, 0, 2, 0, 6, 8, 0, 0, 2, 0, 0, 0, 0, 4, 0, 131, 0, // 55: Manticores
+  156, 35, 12, 0, 255, 0, 2, 4, 7, 2, 200, 0, 4, 1, 6, 0, 0, 0, 12, 1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 85, 0, // 56: Minotaurs
+  35, 35, 1, 1, 36, 4, 0, 2, 7, 2, 25, 0, 0, 2, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 57: Spearmen
+  44, 35, 3, 1, 36, 4, 0, 2, 7, 2, 50, 0, 1, 2, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 86, 0, // 58: Swordsmen
+  96, 35, 4, 1, 36, 4, 0, 3, 7, 2, 100, 0, 2, 2, 4, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 59: Halberdiers
+  61, 35, 4, 1, 36, 4, 0, 2, 7, 4, 100, 0, 2, 2, 3, 9, 0, 0, 3, 1, 0, 4, 0, 0, 1, 0, 0, 128, 0, 0, 0, 0, 2, 0, 102, 0, // 60: Cavalry
+  108, 35, 3, 6, 35, 4, 0, 4, 10, 2, 200, 0, 4, 2, 24, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 0, 128, 1, 0, 16, 64, 0, 0, 151, 0, // 61: Priests
+  76, 35, 0, 0, 255, 0, 0, 1, 7, 2, 150, 0, 3, 2, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 150, 0, // 62: Settlers
+  166, 35, 4, 0, 255, 0, 0, 3, 7, 2, 120, 0, 3, 2, 5, 0, 0, 0, 1, 1, 0, 6, 0, 1, 0, 0, 0, 0, 0, 0, 64, 0, 4, 0, 6, 0, // 63: Nightblades
+  178, 35, 1, 7, 31, 4, 0, 4, 9, 2, 240, 0, 5, 2, 21, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 4, 0, 4, 0, 0, 0, 0, 0, 151, 0, // 64: Warlocks
+  187, 35, 8, 5, 36, 4, 0, 4, 8, 6, 160, 0, 4, 2, 11, 3, 0, 0, 10, 2, 0, 2, 0, 0, 8, 0, 0, 2, 0, 0, 0, 0, 0, 0, 134, 0, // 65: Nightmares
+  35, 35, 1, 1, 101, 0, 0, 3, 6, 4, 25, 0, 0, 3, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 8, 0, 0, 130, 0, 0, 0, 0, 0, 0, 134, 0, // 66: Spearmen
+  44, 35, 3, 1, 101, 0, 0, 3, 6, 4, 50, 0, 1, 3, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 8, 0, 0, 130, 0, 0, 2, 0, 0, 0, 134, 0, // 67: Swordsmen
+  96, 35, 4, 1, 101, 0, 0, 4, 6, 4, 100, 0, 2, 3, 4, 0, 0, 0, 1, 1, 0, 6, 0, 0, 8, 0, 0, 130, 0, 0, 0, 0, 0, 0, 134, 0, // 68: Halberdiers
+  54, 35, 1, 1, 20, 8, 0, 2, 6, 4, 45, 0, 1, 3, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 8, 0, 0, 130, 0, 0, 0, 0, 0, 0, 134, 0, // 69: Bowmen
+  69, 35, 2, 2, 35, 4, 0, 4, 8, 4, 75, 0, 2, 3, 22, 0, 0, 0, 1, 1, 0, 4, 0, 0, 8, 0, 0, 130, 0, 0, 16, 64, 0, 0, 135, 0, // 70: Shaman
+  116, 35, 1, 5, 31, 4, 0, 4, 10, 4, 180, 0, 4, 3, 21, 0, 0, 0, 1, 1, 0, 4, 0, 0, 8, 0, 4, 130, 2, 0, 0, 0, 0, 0, 135, 0, // 71: Magicians
+  126, 35, 1, 1, 101, 0, 0, 2, 6, 4, 100, 0, 2, 3, 10, 33, 0, 0, 1, 1, 0, 6, 1, 0, 8, 0, 0, 130, 0, 0, 8, 0, 0, 0, 134, 0, // 72: Engineers
+  76, 35, 0, 0, 255, 0, 0, 2, 6, 2, 150, 0, 3, 3, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 8, 0, 0, 130, 0, 0, 32, 0, 0, 0, 150, 0, // 73: Settlers
+  198, 35, 8, 6, 101, 0, 0, 3, 9, 6, 160, 0, 4, 3, 9, 3, 0, 0, 10, 2, 0, 2, 0, 0, 8, 0, 0, 2, 0, 0, 0, 0, 0, 0, 116, 0, // 74: Doom Drakes
+  210, 35, 5, 10, 10, 10, 0, 5, 8, 8, 200, 0, 4, 3, 13, 0, 0, 0, 20, 2, 0, 1, 0, 0, 8, 0, 0, 2, 0, 0, 8, 0, 0, 0, 134, 0, // 75: Air Ship
+  44, 35, 3, 0, 255, 0, 0, 2, 8, 2, 50, 0, 0, 4, 3, 8, 0, 0, 3, 1, 0, 6, 0, 0, 64, 0, 0, 128, 0, 0, 2, 0, 0, 0, 86, 0, // 76: Swordsmen
+  96, 35, 4, 0, 255, 0, 0, 3, 8, 2, 100, 0, 2, 4, 4, 0, 0, 0, 3, 1, 0, 6, 0, 0, 64, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 77: Halberdiers
+  126, 35, 1, 0, 255, 0, 0, 1, 8, 2, 40, 0, 1, 4, 32, 0, 0, 0, 3, 1, 0, 6, 2, 0, 64, 0, 0, 128, 0, 0, 8, 0, 0, 0, 86, 0, // 78: Engineers
+  219, 35, 8, 0, 255, 0, 0, 4, 9, 2, 160, 0, 4, 4, 5, 0, 0, 0, 4, 1, 0, 6, 0, 0, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 86, 0, // 79: Hammerhands
+  231, 35, 0, 12, 10, 10, 0, 2, 9, 2, 180, 0, 4, 4, 34, 3, 0, 0, 12, 1, 0, 1, 0, 0, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 150, 0, // 80: Steam Cannon
+  244, 35, 12, 0, 255, 0, 0, 8, 15, 2, 200, 0, 4, 4, 6, 0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 192, 0, 0, 0, 0, 0, 0, 0, 214, 0, // 81: Golem
+  76, 35, 0, 0, 255, 0, 0, 1, 8, 2, 150, 0, 3, 4, 0, 0, 0, 0, 30, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 150, 0, // 82: Settlers
+  35, 35, 3, 0, 255, 0, 0, 2, 4, 2, 10, 0, 0, 5, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 83: Spearmen
+  44, 35, 5, 0, 255, 0, 0, 2, 4, 2, 20, 0, 1, 5, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 86, 0, // 84: Swordsmen
+  96, 35, 6, 0, 255, 0, 0, 3, 4, 2, 40, 0, 1, 5, 4, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 128, 0, 0, 86, 0, // 85: Halberdiers
+  54, 35, 3, 1, 20, 8, 0, 1, 4, 2, 30, 0, 1, 5, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 86: Bowmen
+  76, 35, 2, 0, 255, 0, 0, 1, 4, 2, 60, 0, 2, 5, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 150, 0, // 87: Settlers
+  250, 35, 7, 0, 255, 0, 0, 3, 4, 6, 100, 0, 2, 5, 9, 3, 0, 0, 5, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 150, 0, // 88: Wolf Riders
+  35, 35, 1, 0, 255, 0, 0, 2, 6, 2, 15, 0, 0, 6, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 132, 0, 0, 0, 0, 0, 0, 86, 0, // 89: Spearmen
+  44, 35, 2, 0, 255, 0, 0, 2, 6, 2, 30, 0, 1, 6, 3, 8, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 132, 0, 0, 2, 0, 0, 0, 86, 0, // 90: Swordsmen
+  54, 35, 1, 1, 20, 8, 0, 1, 6, 2, 45, 0, 1, 6, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 132, 0, 0, 0, 0, 0, 0, 86, 0, // 91: Bowmen
+  69, 35, 1, 2, 35, 4, 0, 3, 8, 2, 75, 0, 2, 6, 22, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 0, 132, 0, 0, 16, 64, 0, 0, 151, 0, // 92: Shaman
+  76, 35, 0, 0, 255, 0, 0, 1, 6, 2, 90, 0, 2, 6, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 132, 0, 0, 32, 0, 0, 0, 150, 0, // 93: Settlers
+  6, 36, 1, 2, 21, 6, 0, 2, 6, 2, 100, 0, 2, 6, 4, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 150, 0, // 94: Slingers
+  35, 35, 1, 0, 255, 0, 1, 2, 6, 2, 15, 0, 0, 7, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 32, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 95: Spearmen
+  44, 35, 3, 0, 255, 0, 1, 2, 6, 2, 30, 0, 1, 7, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 32, 0, 0, 128, 0, 0, 2, 0, 0, 0, 86, 0, // 96: Swordsmen
+  96, 35, 4, 0, 255, 0, 1, 3, 6, 2, 60, 0, 2, 7, 4, 0, 0, 0, 1, 1, 0, 6, 0, 0, 32, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 97: Halberdiers
+  61, 35, 4, 0, 255, 0, 1, 2, 6, 4, 60, 0, 2, 7, 3, 9, 1, 0, 3, 1, 0, 4, 0, 0, 33, 0, 0, 128, 0, 0, 0, 0, 2, 0, 102, 0, // 98: Cavalry
+  116, 35, 1, 5, 31, 4, 1, 3, 10, 4, 180, 0, 4, 7, 21, 0, 0, 0, 1, 1, 0, 4, 0, 0, 32, 0, 4, 128, 2, 0, 0, 0, 0, 0, 151, 0, // 99: Magicians
+  76, 35, 0, 0, 255, 0, 1, 1, 6, 2, 90, 0, 2, 7, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 32, 0, 0, 128, 0, 0, 32, 0, 0, 0, 150, 0, // 100: Settlers
+  15, 36, 1, 3, 20, 8, 1, 2, 6, 2, 80, 0, 2, 7, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 86, 0, // 101: Longbowmen
+  26, 36, 5, 0, 255, 0, 2, 4, 9, 4, 160, 0, 4, 7, 6, 0, 0, 0, 3, 1, 0, 4, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 3, 0, 102, 0, // 102: Elven Lords
+  38, 36, 5, 3, 20, 8, 1, 4, 8, 6, 160, 0, 4, 7, 11, 3, 0, 0, 5, 2, 0, 2, 0, 0, 8, 0, 0, 2, 0, 0, 0, 0, 0, 0, 134, 0, // 103: Pegasai
+  35, 35, 1, 0, 255, 0, 0, 2, 4, 2, 10, 0, 0, 8, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 104: Spearmen
+  44, 35, 3, 0, 255, 0, 0, 2, 4, 2, 20, 0, 1, 8, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 86, 0, // 105: Swordsmen
+  54, 35, 1, 1, 20, 8, 0, 1, 4, 2, 30, 0, 1, 8, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 106: Bowmen
+  61, 35, 4, 0, 255, 0, 0, 2, 4, 4, 40, 0, 1, 8, 3, 9, 0, 0, 3, 1, 0, 4, 0, 0, 1, 0, 0, 128, 0, 0, 0, 0, 2, 0, 102, 0, // 107: Cavalry
+  108, 35, 3, 4, 35, 4, 0, 4, 7, 2, 100, 0, 2, 8, 24, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 0, 128, 1, 0, 16, 64, 0, 0, 151, 0, // 108: Priests
+  116, 35, 1, 5, 31, 4, 0, 3, 8, 2, 120, 0, 3, 8, 21, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 4, 128, 2, 0, 0, 0, 0, 0, 151, 0, // 109: Magicians
+  126, 35, 1, 0, 255, 0, 0, 1, 4, 2, 40, 0, 1, 8, 32, 0, 0, 0, 1, 1, 0, 6, 1, 0, 0, 0, 0, 128, 0, 0, 8, 0, 0, 0, 86, 0, // 110: Engineers
+  76, 35, 0, 0, 255, 0, 0, 1, 4, 2, 60, 0, 2, 8, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 150, 0, // 111: Settlers
+  46, 36, 5, 0, 255, 0, 0, 3, 5, 2, 80, 0, 2, 8, 5, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 1, 0, 86, 0, // 112: Pikemen
+  54, 36, 6, 0, 255, 0, 0, 5, 8, 4, 200, 0, 4, 8, 25, 6, 0, 0, 4, 1, 0, 4, 0, 1, 1, 0, 32, 0, 128, 0, 0, 0, 3, 0, 102, 0, // 113: Paladins
+  35, 35, 1, 0, 255, 0, 0, 4, 5, 2, 20, 0, 0, 9, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 150, 0, // 114: Spearmen
+  44, 35, 3, 0, 255, 0, 0, 4, 5, 2, 40, 0, 1, 9, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 150, 0, // 115: Swordsmen
+  96, 35, 4, 0, 255, 0, 0, 5, 5, 2, 80, 0, 2, 9, 4, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 150, 0, // 116: Halberdiers
+  126, 35, 1, 0, 255, 0, 0, 1, 5, 2, 80, 0, 2, 9, 32, 0, 0, 0, 1, 1, 0, 6, 1, 0, 0, 0, 0, 128, 0, 0, 8, 0, 0, 0, 150, 0, // 117: Engineers
+  76, 35, 0, 0, 255, 0, 0, 1, 5, 2, 120, 0, 3, 9, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 150, 0, // 118: Settlers
+  63, 36, 15, 5, 101, 0, 0, 7, 6, 4, 160, 0, 4, 9, 9, 6, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 150, 0, // 119: Stag Beetle
+  35, 35, 1, 0, 255, 0, 0, 3, 4, 2, 10, 0, 0, 10, 0, 0, 0, 0, 2, 1, 0, 8, 0, 0, 4, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 120: Spearmen
+  44, 35, 3, 0, 255, 0, 0, 3, 4, 2, 20, 0, 1, 10, 3, 8, 0, 0, 2, 1, 0, 6, 0, 0, 4, 0, 0, 128, 0, 0, 2, 0, 0, 0, 86, 0, // 121: Swordsmen
+  96, 35, 4, 0, 255, 0, 0, 4, 4, 2, 40, 0, 1, 10, 4, 0, 0, 0, 2, 1, 0, 6, 0, 0, 4, 0, 0, 128, 0, 0, 0, 128, 0, 0, 86, 0, // 122: Halberdiers
+  75, 36, 4, 3, 20, 6, 0, 4, 5, 2, 80, 0, 2, 10, 5, 0, 0, 0, 2, 1, 0, 6, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 86, 0, // 123: Javelineers
+  69, 35, 2, 2, 35, 4, 0, 3, 6, 2, 60, 0, 2, 10, 22, 0, 0, 0, 2, 1, 0, 4, 0, 0, 4, 0, 0, 128, 0, 0, 16, 64, 0, 0, 151, 0, // 124: Shaman
+  76, 35, 0, 0, 255, 0, 0, 2, 4, 2, 120, 0, 3, 10, 0, 0, 0, 0, 20, 1, 0, 1, 0, 0, 4, 0, 0, 128, 0, 0, 32, 0, 0, 0, 150, 0, // 125: Settlers
+  87, 36, 10, 5, 101, 0, 0, 8, 8, 4, 100, 0, 2, 10, 9, 6, 0, 0, 15, 1, 0, 1, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 214, 0, // 126: Dragon Turtle
+  35, 35, 1, 0, 255, 0, 0, 2, 4, 2, 10, 0, 0, 11, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 127: Spearmen
+  44, 35, 3, 0, 255, 0, 0, 2, 4, 2, 20, 0, 1, 11, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 86, 0, // 128: Swordsmen
+  54, 35, 1, 1, 20, 8, 0, 1, 4, 2, 30, 0, 1, 11, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 129: Bowmen
+  108, 35, 3, 4, 35, 4, 0, 4, 7, 2, 100, 0, 2, 11, 24, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 0, 128, 1, 0, 16, 64, 0, 0, 151, 0, // 130: Priests
+  116, 35, 1, 5, 31, 4, 0, 3, 8, 2, 120, 0, 3, 11, 21, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 4, 128, 2, 0, 0, 0, 0, 0, 151, 0, // 131: Magicians
+  76, 35, 0, 0, 255, 0, 0, 1, 4, 2, 60, 0, 2, 11, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 150, 0, // 132: Settlers
+  101, 36, 4, 2, 20, 8, 0, 2, 4, 4, 60, 0, 2, 11, 9, 3, 0, 0, 3, 1, 0, 4, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, // 133: Horsebowmen
+  46, 36, 5, 0, 255, 0, 0, 3, 5, 2, 80, 0, 2, 11, 5, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 1, 0, 86, 0, // 134: Pikemen
+  113, 36, 4, 3, 20, 8, 0, 4, 6, 4, 120, 0, 3, 11, 10, 3, 0, 0, 2, 1, 0, 4, 0, 0, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 86, 0, // 135: Rangers
+  121, 36, 9, 0, 255, 0, 0, 5, 7, 4, 200, 0, 4, 11, 11, 3, 0, 0, 10, 1, 0, 2, 0, 0, 8, 0, 0, 2, 0, 0, 0, 0, 3, 0, 132, 0, // 136: Griffins
+  35, 35, 1, 0, 255, 0, 0, 2, 4, 2, 10, 0, 0, 12, 0, 0, 0, 0, 1, 1, 0, 8, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 137: Spearmen
+  44, 35, 3, 0, 255, 0, 0, 2, 4, 2, 20, 0, 1, 12, 3, 8, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 2, 0, 0, 0, 86, 0, // 138: Swordsmen
+  96, 35, 4, 0, 255, 0, 0, 3, 4, 2, 40, 0, 1, 12, 4, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 139: Halberdiers
+  54, 35, 1, 1, 20, 8, 0, 1, 4, 2, 30, 0, 1, 12, 15, 3, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 86, 0, // 140: Bowmen
+  61, 35, 4, 0, 255, 0, 0, 2, 4, 4, 40, 0, 1, 12, 3, 9, 1, 0, 3, 1, 0, 4, 0, 0, 1, 0, 0, 128, 0, 0, 0, 0, 0, 0, 102, 0, // 141: Cavalry
+  69, 35, 2, 2, 35, 4, 0, 3, 6, 2, 60, 0, 2, 12, 22, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 0, 128, 0, 0, 16, 64, 0, 0, 151, 0, // 142: Shaman
+  116, 35, 1, 5, 31, 4, 0, 3, 8, 2, 120, 0, 3, 12, 21, 0, 0, 0, 1, 1, 0, 4, 0, 0, 0, 0, 4, 128, 2, 0, 0, 0, 0, 0, 151, 0, // 143: Magicians
+  126, 35, 1, 0, 255, 0, 0, 1, 4, 2, 40, 0, 1, 12, 32, 0, 0, 0, 1, 1, 0, 6, 1, 0, 0, 0, 0, 128, 0, 0, 8, 0, 0, 0, 86, 0, // 144: Engineers
+  76, 35, 0, 0, 255, 0, 0, 1, 4, 2, 60, 0, 2, 12, 0, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 0, 0, 0, 150, 0, // 145: Settlers
+  130, 36, 5, 0, 255, 0, 0, 5, 7, 6, 200, 0, 4, 12, 11, 3, 0, 0, 10, 1, 0, 2, 0, 6, 8, 0, 0, 2, 0, 0, 0, 0, 4, 0, 116, 0, // 146: Wyvern Riders
+  35, 35, 3, 0, 255, 0, 0, 2, 7, 2, 30, 0, 0, 13, 0, 0, 0, 0, 4, 1, 0, 4, 0, 0, 0, 0, 0, 128, 0, 0, 0, 32, 0, 0, 85, 0, // 147: Spearmen
+  44, 35, 5, 0, 255, 0, 0, 2, 7, 2, 60, 0, 2, 13, 3, 8, 0, 0, 4, 1, 0, 4, 0, 0, 0, 0, 0, 128, 0, 0, 2, 32, 0, 0, 85, 0, // 148: Swordsmen
+  96, 35, 6, 0, 255, 0, 0, 3, 7, 2, 120, 0, 3, 13, 4, 0, 0, 0, 4, 1, 0, 4, 0, 0, 0, 0, 0, 128, 0, 0, 0, 160, 0, 0, 85, 0, // 149: Halberdiers
+  69, 35, 4, 2, 35, 4, 0, 3, 8, 2, 180, 0, 4, 13, 22, 0, 0, 0, 4, 1, 0, 4, 0, 0, 0, 0, 0, 128, 0, 0, 16, 96, 0, 0, 151, 0, // 150: Shaman
+  76, 35, 0, 0, 255, 0, 0, 1, 7, 2, 180, 0, 4, 13, 0, 0, 0, 0, 40, 1, 0, 1, 0, 0, 0, 0, 0, 128, 0, 0, 32, 32, 0, 0, 149, 0, // 151: Settlers
+  144, 36, 8, 0, 255, 0, 0, 4, 8, 4, 160, 0, 4, 13, 5, 0, 0, 0, 5, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0, 85, 0, // 152: War Trolls
+  155, 36, 10, 0, 255, 0, 0, 6, 9, 4, 240, 0, 5, 13, 9, 6, 0, 0, 12, 1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 2, 0, 162, 0, // 153: War Mammoths
+  168, 36, 5, 0, 255, 0, 0, 4, 8, 2, 30, 0, 1, 15, 6, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12, 0, 0, 147, 0, // 154: Magic Spirit
+  181, 36, 3, 3, 101, 0, 1, 2, 6, 4, 40, 0, 1, 18, 6, 0, 0, 0, 4, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 147, 0, // 155: Hell Hounds
+  193, 36, 4, 0, 255, 0, 1, 8, 7, 4, 200, 0, 5, 18, 6, 0, 0, 0, 4, 1, 0, 4, 0, 0, 8, 0, 130, 0, 0, 0, 1, 0, 0, 0, 130, 0, // 156: Gargoyles
+  203, 36, 10, 10, 10, 2, 1, 5, 7, 4, 150, 0, 3, 18, 6, 0, 0, 0, 15, 1, 0, 1, 0, 0, 64, 0, 1, 0, 0, 0, 9, 0, 0, 0, 213, 0, // 157: Fire Giant
+  214, 36, 12, 0, 255, 0, 0, 4, 6, 2, 100, 0, 4, 18, 6, 0, 0, 0, 10, 1, 0, 1, 0, 0, 0, 0, 131, 0, 0, 0, 1, 0, 0, 0, 131, 0, // 158: Fire Elemental
+  229, 36, 1, 4, 104, 0, 0, 6, 10, 2, 144, 1, 12, 18, 6, 0, 0, 0, 15, 1, 0, 1, 0, 4, 8, 0, 0, 2, 32, 0, 1, 0, 4, 0, 130, 0, // 159: Chaos Spawn
+  241, 36, 7, 4, 101, 0, 1, 5, 8, 4, 94, 1, 10, 18, 6, 0, 0, 0, 8, 1, 0, 4, 0, 0, 8, 0, 0, 2, 0, 0, 1, 0, 0, 0, 130, 0, // 160: Chimera
+  249, 36, 10, 0, 255, 0, 1, 5, 9, 8, 44, 1, 8, 18, 6, 0, 0, 0, 20, 1, 0, 1, 0, 0, 8, 0, 0, 2, 8, 0, 1, 0, 0, 0, 130, 0, // 161: Doom Bat
+  2, 37, 9, 9, 31, 0, 2, 7, 10, 6, 38, 2, 15, 18, 6, 0, 0, 0, 12, 1, 0, 1, 0, 0, 8, 0, 1, 34, 0, 0, 1, 0, 0, 0, 134, 0, // 162: Efreet
+  9, 37, 6, 5, 101, 0, 1, 4, 11, 2, 138, 2, 14, 18, 6, 0, 0, 0, 10, 1, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 1, 32, 0, 0, 161, 0, // 163: Hydra
+  15, 37, 30, 30, 101, 0, 3, 10, 12, 4, 132, 3, 30, 18, 6, 0, 0, 0, 30, 1, 0, 1, 0, 0, 8, 0, 0, 2, 0, 0, 1, 0, 0, 0, 112, 0, // 164: Great Drake
+  27, 37, 3, 0, 255, 0, 1, 4, 5, 2, 25, 0, 1, 20, 6, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 220, 0, 0, 0, 1, 0, 0, 0, 150, 0, // 165: Skeletons
+  37, 37, 4, 0, 255, 0, 1, 3, 6, 2, 80, 0, 1, 20, 6, 0, 0, 0, 3, 1, 0, 4, 0, 1, 0, 0, 216, 0, 0, 0, 129, 0, 4, 0, 150, 0, // 166: Ghouls
+  44, 37, 7, 1, 105, 0, 1, 3, 8, 4, 250, 0, 1, 20, 6, 0, 0, 0, 10, 1, 0, 1, 0, 254, 0, 0, 216, 0, 0, 0, 65, 0, 0, 0, 147, 0, // 167: Night Stalker
+  58, 37, 5, 0, 255, 0, 1, 1, 6, 4, 250, 0, 5, 20, 6, 0, 0, 0, 5, 1, 0, 6, 0, 0, 0, 0, 216, 1, 0, 0, 1, 32, 0, 0, 147, 0, // 168: Werewolves
+  69, 37, 14, 0, 255, 0, 1, 5, 7, 4, 80, 0, 3, 20, 6, 0, 0, 0, 12, 1, 0, 1, 0, 0, 8, 0, 220, 3, 0, 0, 1, 0, 0, 0, 130, 0, // 169: Demon
+  75, 37, 7, 0, 255, 0, 2, 6, 8, 4, 244, 1, 5, 20, 6, 0, 0, 0, 8, 1, 0, 4, 0, 253, 8, 0, 216, 3, 0, 0, 1, 8, 8, 0, 130, 0, // 170: Wraiths
+  83, 37, 5, 4, 33, 8, 2, 4, 8, 2, 69, 1, 7, 20, 6, 0, 0, 0, 5, 1, 0, 4, 0, 0, 8, 0, 216, 3, 0, 0, 5, 40, 0, 0, 130, 0, // 171: Shadow Demons
+  97, 37, 9, 0, 255, 0, 3, 8, 10, 6, 88, 2, 8, 20, 6, 0, 0, 0, 8, 1, 0, 4, 0, 252, 8, 0, 216, 3, 0, 0, 1, 0, 11, 0, 102, 0, // 172: Death Knights
+  111, 37, 20, 10, 33, 8, 3, 10, 12, 4, 132, 3, 15, 20, 6, 0, 0, 0, 20, 1, 0, 1, 0, 251, 8, 0, 216, 27, 32, 0, 1, 0, 8, 0, 113, 0, // 173: Demon Lord
+  122, 37, 4, 0, 255, 0, 1, 3, 3, 2, 30, 0, 0, 20, 6, 0, 0, 0, 3, 1, 0, 6, 0, 0, 0, 0, 216, 0, 0, 0, 1, 0, 0, 0, 150, 0, // 174: Zombies
+  130, 37, 5, 0, 255, 0, 2, 3, 7, 4, 250, 0, 5, 19, 6, 0, 0, 0, 6, 1, 0, 4, 0, 2, 16, 0, 128, 0, 64, 0, 1, 0, 0, 0, 179, 0, // 175: Unicorns
+  139, 37, 10, 0, 255, 0, 0, 4, 10, 2, 50, 0, 1, 19, 6, 0, 0, 0, 10, 1, 0, 1, 0, 1, 0, 0, 0, 0, 64, 0, 1, 12, 0, 0, 131, 0, // 176: Guardian Spirit
+  155, 37, 13, 0, 255, 0, 2, 7, 8, 6, 38, 2, 15, 19, 6, 0, 0, 0, 15, 1, 0, 1, 0, 1, 8, 0, 8, 2, 128, 0, 1, 0, 0, 8, 134, 0, // 177: Angel
+  161, 37, 15, 0, 255, 0, 3, 10, 12, 8, 182, 3, 20, 19, 6, 0, 0, 0, 18, 1, 0, 1, 0, 2, 8, 0, 8, 66, 128, 0, 1, 0, 0, 0, 134, 0, // 178: Arch Angel
+  172, 37, 7, 0, 255, 0, 0, 3, 6, 4, 70, 0, 2, 16, 6, 0, 0, 0, 8, 1, 0, 2, 0, 0, 32, 0, 0, 0, 0, 0, 1, 0, 0, 0, 147, 0, // 179: War Bears
+  182, 37, 2, 3, 37, 4, 1, 2, 8, 4, 100, 0, 3, 16, 6, 0, 0, 0, 1, 1, 0, 4, 0, 0, 40, 0, 0, 2, 0, 0, 1, 0, 0, 0, 135, 0, // 180: Sprites
+  190, 37, 4, 0, 255, 0, 1, 3, 7, 4, 19, 1, 8, 16, 6, 0, 0, 0, 3, 1, 0, 4, 0, 253, 8, 0, 0, 2, 0, 0, 1, 0, 128, 0, 135, 0, // 181: Cockatrices
+  202, 37, 15, 1, 103, 0, 1, 4, 7, 4, 69, 1, 7, 16, 6, 0, 0, 0, 30, 1, 0, 1, 0, 255, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 210, 0, // 182: Basilisk
+  211, 37, 4, 0, 255, 0, 1, 3, 7, 4, 200, 0, 4, 16, 6, 0, 0, 0, 10, 1, 0, 2, 0, 4, 0, 0, 0, 0, 16, 0, 1, 0, 4, 0, 147, 0, // 183: Giant Spiders
+  225, 37, 15, 15, 10, 2, 2, 8, 9, 4, 194, 1, 9, 16, 6, 0, 0, 0, 20, 1, 0, 1, 0, 0, 64, 0, 130, 0, 0, 0, 9, 0, 0, 0, 213, 0, // 184: Stone Giant
+  237, 37, 20, 20, 10, 2, 3, 10, 15, 4, 32, 3, 17, 16, 6, 0, 0, 0, 30, 1, 0, 1, 0, 0, 0, 0, 130, 0, 0, 0, 9, 0, 2, 0, 165, 0, // 185: Colossus
+  246, 37, 8, 1, 103, 0, 2, 7, 9, 4, 87, 2, 15, 16, 6, 0, 0, 0, 9, 1, 0, 4, 0, 254, 8, 0, 0, 2, 0, 0, 1, 0, 0, 0, 114, 0, // 186: Gorgons
+  254, 37, 25, 0, 255, 0, 1, 4, 8, 2, 160, 0, 7, 16, 6, 0, 0, 0, 30, 1, 0, 1, 0, 0, 0, 0, 130, 0, 0, 0, 9, 0, 0, 0, 161, 0, // 187: Earth Elemental
+  14, 38, 25, 0, 255, 0, 2, 9, 10, 4, 188, 2, 15, 16, 6, 0, 0, 0, 45, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 161, 0, // 188: Behemoth
+  23, 38, 25, 0, 255, 0, 3, 12, 12, 6, 232, 3, 20, 16, 6, 0, 0, 0, 45, 1, 0, 1, 0, 15, 128, 0, 0, 0, 0, 0, 1, 0, 4, 0, 192, 0, // 189: Great Wyrm
+  34, 38, 0, 0, 255, 0, 0, 0, 10, 4, 50, 0, 5, 17, 6, 0, 0, 0, 45, 1, 8, 1, 0, 0, 2, 0, 194, 0, 0, 0, 1, 0, 0, 0, 8, 0, // 190: Floating Island
+  50, 38, 18, 0, 255, 0, 1, 0, 8, 4, 225, 0, 4, 17, 6, 0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 194, 0, 0, 0, 1, 8, 64, 0, 8, 0, // 191: Phantom Beast
+  64, 38, 3, 0, 255, 0, 0, 0, 6, 2, 20, 0, 2, 17, 6, 0, 0, 0, 1, 1, 0, 6, 0, 0, 0, 0, 194, 0, 0, 0, 1, 8, 64, 0, 8, 0, // 192: Phantom Warriors
+  81, 38, 12, 10, 30, 4, 2, 7, 9, 4, 244, 1, 10, 17, 6, 0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 1, 0, 165, 0, // 193: Storm Giant
+  93, 38, 15, 0, 255, 0, 1, 8, 9, 10, 170, 0, 8, 17, 6, 0, 0, 0, 10, 1, 0, 1, 0, 0, 8, 0, 130, 3, 0, 0, 65, 0, 0, 0, 130, 0, // 194: Air Elemental
+  107, 38, 15, 8, 34, 0, 3, 8, 10, 6, 138, 2, 17, 17, 6, 0, 0, 0, 20, 1, 0, 1, 0, 0, 24, 0, 0, 34, 0, 0, 1, 16, 0, 0, 182, 0, // 195: Djinn
+  113, 38, 20, 20, 102, 0, 3, 10, 14, 8, 232, 3, 25, 17, 6, 0, 0, 0, 25, 1, 0, 1, 0, 0, 8, 0, 40, 2, 0, 0, 1, 0, 0, 0, 112, 0, // 196: Sky Drake
+  123, 38, 4, 0, 255, 0, 1, 3, 7, 2, 120, 0, 2, 17, 6, 0, 0, 0, 6, 1, 0, 2, 0, 4, 4, 0, 0, 0, 0, 0, 1, 0, 6, 0, 146, 0, // 197: Nagas
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // the zero row
+};
+#else
+#error "No unit_types table is stated for this BUILD"
+#endif
 
-// The SPELLDAT records (DOS_NATIVE_SPELL_DATA), by spell index: each field's value, and for
-// a field the record does not state, no value and spell_field's halt message. A record not
-// stated has no name.
+// The SPELLDAT records of each build (DOS_NATIVE_SPELL_DATA), by spell index: each field's
+// value, and for a field the record does not state, no value and spell_field's halt message.
+// A record not stated has no name.
 enum { SPELL_FIELD_TYPE = 0, SPELL_FIELD_MAGIC_REALM = 1, SPELL_FIELD_ELIGIBILITY = 2, SPELL_FIELD_EFFECT_LO = 3, SPELL_FIELD_EFFECT_HI = 4, SPELL_FIELD_STRENGTH = 5, SPELL_FIELD_IMMUNITIES = 6, SPELL_FIELD_ATTRIBUTES = 7, SPELL_FIELD_COUNT = 8 };
 #define SPELL_DATA_COUNT 202
 typedef struct { const char *name; int32_t value[SPELL_FIELD_COUNT]; const char *unstated[SPELL_FIELD_COUNT]; } SpellRecord;
+#if BUILD == MOM131
+// mom_1.31
 static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
   [2] = {.name = "Resist Elements", .value = {1, 0, 2, 512, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Resist Elements's strength is not stated: no ported read of that record needed it.", "spell_field: Resist Elements's immunities is not stated: no ported read of that record needed it.", "spell_field: Resist Elements's attributes is not stated: no ported read of that record needed it."}},
   [4] = {.name = "Giant Strength", .value = {1, 0, 0, 0, 2048, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Giant Strength's strength is not stated: no ported read of that record needed it.", "spell_field: Giant Strength's immunities is not stated: no ported read of that record needed it.", "spell_field: Giant Strength's attributes is not stated: no ported read of that record needed it."}},
@@ -1723,6 +1933,59 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
   [181] = {.name = "Wraith Form", .value = {1, 4, 0, 32, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Wraith Form's strength is not stated: no ported read of that record needed it.", "spell_field: Wraith Form's immunities is not stated: no ported read of that record needed it.", "spell_field: Wraith Form's attributes is not stated: no ported read of that record needed it."}},
   [201] = {.name = "Magic Spirit", .value = {0, 0, 0, 154, 0, 0, 0, 0}, .unstated = {"spell_field: Magic Spirit's type is not stated: no ported read of that record needed it.", "spell_field: Magic Spirit's magic_realm is not stated: no ported read of that record needed it.", "spell_field: Magic Spirit's eligibility is not stated: no ported read of that record needed it.", 0, "spell_field: Magic Spirit's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Magic Spirit's strength is not stated: no ported read of that record needed it.", "spell_field: Magic Spirit's immunities is not stated: no ported read of that record needed it.", "spell_field: Magic Spirit's attributes is not stated: no ported read of that record needed it."}},
 };
+#elif BUILD == CP160
+// mom_cp_1.60.00
+static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
+  [2] = {.name = "Resist Elements", .value = {1, 0, 2, 512, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Resist Elements's strength is not stated: no ported read of that record needed it.", "spell_field: Resist Elements's immunities is not stated: no ported read of that record needed it.", "spell_field: Resist Elements's attributes is not stated: no ported read of that record needed it."}},
+  [4] = {.name = "Giant Strength", .value = {1, 0, 0, 0, 2048, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Giant Strength's strength is not stated: no ported read of that record needed it.", "spell_field: Giant Strength's immunities is not stated: no ported read of that record needed it.", "spell_field: Giant Strength's attributes is not stated: no ported read of that record needed it."}},
+  [5] = {.name = "Web", .value = {14, 0, -2, 4096, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Web's strength is not stated: no ported read of that record needed it.", "spell_field: Web's immunities is not stated: no ported read of that record needed it.", "spell_field: Web's attributes is not stated: no ported read of that record needed it."}},
+  [7] = {.name = "Stone Skin", .value = {1, 0, 0, 2048, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Stone Skin's strength is not stated: no ported read of that record needed it.", "spell_field: Stone Skin's immunities is not stated: no ported read of that record needed it.", "spell_field: Stone Skin's attributes is not stated: no ported read of that record needed it."}},
+  [8] = {.name = "Water Walking", .value = {1, 0, 1, 256, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Water Walking's strength is not stated: no ported read of that record needed it.", "spell_field: Water Walking's immunities is not stated: no ported read of that record needed it.", "spell_field: Water Walking's attributes is not stated: no ported read of that record needed it."}},
+  [21] = {.name = "Elemental Armor", .value = {1, 0, 2, 1024, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Elemental Armor's strength is not stated: no ported read of that record needed it.", "spell_field: Elemental Armor's immunities is not stated: no ported read of that record needed it.", "spell_field: Elemental Armor's attributes is not stated: no ported read of that record needed it."}},
+  [24] = {.name = "Iron Skin", .value = {1, 0, 0, 4096, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Iron Skin's strength is not stated: no ported read of that record needed it.", "spell_field: Iron Skin's immunities is not stated: no ported read of that record needed it.", "spell_field: Iron Skin's attributes is not stated: no ported read of that record needed it."}},
+  [41] = {.name = "Resist Magic", .value = {1, 1, 2, 0, 4, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Resist Magic's strength is not stated: no ported read of that record needed it.", "spell_field: Resist Magic's immunities is not stated: no ported read of that record needed it.", "spell_field: Resist Magic's attributes is not stated: no ported read of that record needed it."}},
+  [44] = {.name = "Guardian Wind", .value = {1, 1, 2, 2, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Guardian Wind's strength is not stated: no ported read of that record needed it.", "spell_field: Guardian Wind's immunities is not stated: no ported read of that record needed it.", "spell_field: Guardian Wind's attributes is not stated: no ported read of that record needed it."}},
+  [51] = {.name = "Blur", .value = {10, 0, -2, 28, 0, 0, 0, 0}, .unstated = {0, "spell_field: Blur's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Blur's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Blur's strength is not stated: no ported read of that record needed it.", "spell_field: Blur's immunities is not stated: no ported read of that record needed it.", "spell_field: Blur's attributes is not stated: no ported read of that record needed it."}},
+  [53] = {.name = "Vertigo", .value = {13, 1, -1, 1, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Vertigo's strength is not stated: no ported read of that record needed it.", "spell_field: Vertigo's immunities is not stated: no ported read of that record needed it.", "spell_field: Vertigo's attributes is not stated: no ported read of that record needed it."}},
+  [56] = {.name = "Flight", .value = {1, 1, 2, 0, 2, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Flight's strength is not stated: no ported read of that record needed it.", "spell_field: Flight's immunities is not stated: no ported read of that record needed it.", "spell_field: Flight's attributes is not stated: no ported read of that record needed it."}},
+  [62] = {.name = "Invisiblity", .value = {1, 1, 0, 32768, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Invisiblity's strength is not stated: no ported read of that record needed it.", "spell_field: Invisiblity's immunities is not stated: no ported read of that record needed it.", "spell_field: Invisiblity's attributes is not stated: no ported read of that record needed it."}},
+  [67] = {.name = "Mind Storm", .value = {14, 1, -1, 8, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Mind Storm's strength is not stated: no ported read of that record needed it.", "spell_field: Mind Storm's immunities is not stated: no ported read of that record needed it.", "spell_field: Mind Storm's attributes is not stated: no ported read of that record needed it."}},
+  [69] = {.name = "Magic Immunity", .value = {1, 1, 2, 0, 8, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Magic Immunity's strength is not stated: no ported read of that record needed it.", "spell_field: Magic Immunity's immunities is not stated: no ported read of that record needed it.", "spell_field: Magic Immunity's attributes is not stated: no ported read of that record needed it."}},
+  [70] = {.name = "Haste", .value = {1, 0, -1, 2048, 0, 0, 0, 0}, .unstated = {0, "spell_field: Haste's magic_realm is not stated: no ported read of that record needed it.", 0, 0, 0, "spell_field: Haste's strength is not stated: no ported read of that record needed it.", "spell_field: Haste's immunities is not stated: no ported read of that record needed it.", "spell_field: Haste's attributes is not stated: no ported read of that record needed it."}},
+  [86] = {.name = "Eldritch Weapon", .value = {15, 2, 0, 0, 32, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Eldritch Weapon's strength is not stated: no ported read of that record needed it.", "spell_field: Eldritch Weapon's immunities is not stated: no ported read of that record needed it.", "spell_field: Eldritch Weapon's attributes is not stated: no ported read of that record needed it."}},
+  [88] = {.name = "Shatter", .value = {16, 2, -1, 16, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Shatter's strength is not stated: no ported read of that record needed it.", "spell_field: Shatter's immunities is not stated: no ported read of that record needed it.", "spell_field: Shatter's attributes is not stated: no ported read of that record needed it."}},
+  [89] = {.name = "Warp Creature", .value = {5, 2, -1, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, "spell_field: Warp Creature's effect_lo is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's strength is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's immunities is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's attributes is not stated: no ported read of that record needed it."}},
+  [93] = {.name = "Chaos Channels", .value = {5, 2, 1, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Chaos Channels's strength is not stated: no ported read of that record needed it.", "spell_field: Chaos Channels's immunities is not stated: no ported read of that record needed it.", "spell_field: Chaos Channels's attributes is not stated: no ported read of that record needed it."}},
+  [94] = {.name = "Flame Blade", .value = {15, 2, 0, 0, 16, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Flame Blade's strength is not stated: no ported read of that record needed it.", "spell_field: Flame Blade's immunities is not stated: no ported read of that record needed it.", "spell_field: Flame Blade's attributes is not stated: no ported read of that record needed it."}},
+  [96] = {.name = "Fireball", .value = {22, 2, -1, 0, 0, 5, 33, 4096}, .unstated = {0, 0, 0, "spell_field: Fireball's effect_lo is not stated: no ported read of that record needed it.", "spell_field: Fireball's effect_hi is not stated: no ported read of that record needed it.", 0, 0, 0}},
+  [99] = {.name = "Immolation", .value = {1, 2, 0, 1, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Immolation's strength is not stated: no ported read of that record needed it.", "spell_field: Immolation's immunities is not stated: no ported read of that record needed it.", "spell_field: Immolation's attributes is not stated: no ported read of that record needed it."}},
+  [102] = {.name = "Metal Fires", .value = {10, 0, -1, 10, 0, 0, 0, 0}, .unstated = {0, "spell_field: Metal Fires's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Metal Fires's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Metal Fires's strength is not stated: no ported read of that record needed it.", "spell_field: Metal Fires's immunities is not stated: no ported read of that record needed it.", "spell_field: Metal Fires's attributes is not stated: no ported read of that record needed it."}},
+  [108] = {.name = "Warp Reality", .value = {10, 0, -1, 4, 0, 0, 0, 0}, .unstated = {0, "spell_field: Warp Reality's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Warp Reality's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Warp Reality's strength is not stated: no ported read of that record needed it.", "spell_field: Warp Reality's immunities is not stated: no ported read of that record needed it.", "spell_field: Warp Reality's attributes is not stated: no ported read of that record needed it."}},
+  [121] = {.name = "Bless", .value = {1, 3, 2, 0, 512, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Bless's strength is not stated: no ported read of that record needed it.", "spell_field: Bless's immunities is not stated: no ported read of that record needed it.", "spell_field: Bless's attributes is not stated: no ported read of that record needed it."}},
+  [124] = {.name = "Holy Weapon", .value = {15, 3, 0, 0, 128, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Holy Weapon's strength is not stated: no ported read of that record needed it.", "spell_field: Holy Weapon's immunities is not stated: no ported read of that record needed it.", "spell_field: Holy Weapon's attributes is not stated: no ported read of that record needed it."}},
+  [126] = {.name = "Holy Armor", .value = {15, 3, 0, 0, 8192, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Holy Armor's strength is not stated: no ported read of that record needed it.", "spell_field: Holy Armor's immunities is not stated: no ported read of that record needed it.", "spell_field: Holy Armor's attributes is not stated: no ported read of that record needed it."}},
+  [128] = {.name = "True Light", .value = {10, 0, -1, 0, 0, 0, 0, 0}, .unstated = {0, "spell_field: True Light's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: True Light's effect_hi is not stated: no ported read of that record needed it.", "spell_field: True Light's strength is not stated: no ported read of that record needed it.", "spell_field: True Light's immunities is not stated: no ported read of that record needed it.", "spell_field: True Light's attributes is not stated: no ported read of that record needed it."}},
+  [130] = {.name = "Heroism", .value = {15, 3, 0, 0, 256, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Heroism's strength is not stated: no ported read of that record needed it.", "spell_field: Heroism's immunities is not stated: no ported read of that record needed it.", "spell_field: Heroism's attributes is not stated: no ported read of that record needed it."}},
+  [131] = {.name = "True Sight", .value = {1, 3, 2, 0, 64, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: True Sight's strength is not stated: no ported read of that record needed it.", "spell_field: True Sight's immunities is not stated: no ported read of that record needed it.", "spell_field: True Sight's attributes is not stated: no ported read of that record needed it."}},
+  [140] = {.name = "Prayer", .value = {10, 0, -1, 12, 0, 0, 0, 0}, .unstated = {0, "spell_field: Prayer's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Prayer's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Prayer's strength is not stated: no ported read of that record needed it.", "spell_field: Prayer's immunities is not stated: no ported read of that record needed it.", "spell_field: Prayer's attributes is not stated: no ported read of that record needed it."}},
+  [141] = {.name = "Lionheart", .value = {1, 3, 0, 0, 1024, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Lionheart's strength is not stated: no ported read of that record needed it.", "spell_field: Lionheart's immunities is not stated: no ported read of that record needed it.", "spell_field: Lionheart's attributes is not stated: no ported read of that record needed it."}},
+  [143] = {.name = "Invulnerability", .value = {1, 3, 0, 0, 32768, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Invulnerability's strength is not stated: no ported read of that record needed it.", "spell_field: Invulnerability's immunities is not stated: no ported read of that record needed it.", "spell_field: Invulnerability's attributes is not stated: no ported read of that record needed it."}},
+  [144] = {.name = "Righteousness", .value = {1, 3, 2, 0, 16384, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Righteousness's strength is not stated: no ported read of that record needed it.", "spell_field: Righteousness's immunities is not stated: no ported read of that record needed it.", "spell_field: Righteousness's attributes is not stated: no ported read of that record needed it."}},
+  [151] = {.name = "High Prayer", .value = {10, 0, -1, 14, 0, 0, 0, 0}, .unstated = {0, "spell_field: High Prayer's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: High Prayer's effect_hi is not stated: no ported read of that record needed it.", "spell_field: High Prayer's strength is not stated: no ported read of that record needed it.", "spell_field: High Prayer's immunities is not stated: no ported read of that record needed it.", "spell_field: High Prayer's attributes is not stated: no ported read of that record needed it."}},
+  [162] = {.name = "Weakness", .value = {13, 4, -1, 32, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Weakness's strength is not stated: no ported read of that record needed it.", "spell_field: Weakness's immunities is not stated: no ported read of that record needed it.", "spell_field: Weakness's attributes is not stated: no ported read of that record needed it."}},
+  [164] = {.name = "Cloak of Fear", .value = {1, 4, 0, 8, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Cloak of Fear's strength is not stated: no ported read of that record needed it.", "spell_field: Cloak of Fear's immunities is not stated: no ported read of that record needed it.", "spell_field: Cloak of Fear's attributes is not stated: no ported read of that record needed it."}},
+  [165] = {.name = "Black Sleep", .value = {13, 4, -1, 64, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Black Sleep's strength is not stated: no ported read of that record needed it.", "spell_field: Black Sleep's immunities is not stated: no ported read of that record needed it.", "spell_field: Black Sleep's attributes is not stated: no ported read of that record needed it."}},
+  [169] = {.name = "Darkness", .value = {10, 0, -1, 2, 0, 0, 0, 0}, .unstated = {0, "spell_field: Darkness's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Darkness's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Darkness's strength is not stated: no ported read of that record needed it.", "spell_field: Darkness's immunities is not stated: no ported read of that record needed it.", "spell_field: Darkness's attributes is not stated: no ported read of that record needed it."}},
+  [173] = {.name = "Lycanthropy", .value = {0, 0, 0, 168, 0, 0, 0, 0}, .unstated = {"spell_field: Lycanthropy's type is not stated: no ported read of that record needed it.", "spell_field: Lycanthropy's magic_realm is not stated: no ported read of that record needed it.", "spell_field: Lycanthropy's eligibility is not stated: no ported read of that record needed it.", 0, "spell_field: Lycanthropy's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Lycanthropy's strength is not stated: no ported read of that record needed it.", "spell_field: Lycanthropy's immunities is not stated: no ported read of that record needed it.", "spell_field: Lycanthropy's attributes is not stated: no ported read of that record needed it."}},
+  [174] = {.name = "Black Prayer", .value = {10, 0, -1, 6, 0, 0, 0, 0}, .unstated = {0, "spell_field: Black Prayer's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Black Prayer's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Black Prayer's strength is not stated: no ported read of that record needed it.", "spell_field: Black Prayer's immunities is not stated: no ported read of that record needed it.", "spell_field: Black Prayer's attributes is not stated: no ported read of that record needed it."}},
+  [175] = {.name = "Black Channels", .value = {1, 4, 1, 16, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Black Channels's strength is not stated: no ported read of that record needed it.", "spell_field: Black Channels's immunities is not stated: no ported read of that record needed it.", "spell_field: Black Channels's attributes is not stated: no ported read of that record needed it."}},
+  [179] = {.name = "Berserk", .value = {1, 4, -2, 4, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Berserk's strength is not stated: no ported read of that record needed it.", "spell_field: Berserk's immunities is not stated: no ported read of that record needed it.", "spell_field: Berserk's attributes is not stated: no ported read of that record needed it."}},
+  [181] = {.name = "Wraith Form", .value = {1, 4, 0, 32, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Wraith Form's strength is not stated: no ported read of that record needed it.", "spell_field: Wraith Form's immunities is not stated: no ported read of that record needed it.", "spell_field: Wraith Form's attributes is not stated: no ported read of that record needed it."}},
+  [201] = {.name = "Magic Spirit", .value = {0, 0, 0, 154, 0, 0, 0, 0}, .unstated = {"spell_field: Magic Spirit's type is not stated: no ported read of that record needed it.", "spell_field: Magic Spirit's magic_realm is not stated: no ported read of that record needed it.", "spell_field: Magic Spirit's eligibility is not stated: no ported read of that record needed it.", 0, "spell_field: Magic Spirit's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Magic Spirit's strength is not stated: no ported read of that record needed it.", "spell_field: Magic Spirit's immunities is not stated: no ported read of that record needed it.", "spell_field: Magic Spirit's attributes is not stated: no ported read of that record needed it."}},
+};
+#else
+#error "No SPELLDAT table is stated for this BUILD"
+#endif
 
 // The received battlefield bonuses' records (DOS_NATIVE_RECEIVED_FIELDS).
 enum { RECEIVED_HOLY_BONUS = 0, RECEIVED_RESISTANCE_TO_ALL = 1, RECEIVED_COUNT = 2 };

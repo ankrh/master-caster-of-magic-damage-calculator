@@ -43,7 +43,7 @@ ROW_LIST_MAX = 40
 SPAN_TAIL = 0x18
 NEAR = 0x10
 
-# DGROUP: DS:0 is file 0x294A0 (tools/generate_mom131_unit_types.py; MoM binary analysis.md,
+# DGROUP: DS:0 is file 0x294A0 (tools/generate_dos_unit_types.py; MoM binary analysis.md,
 # *Known anchors*).
 DS_FILE = 0x294A0
 

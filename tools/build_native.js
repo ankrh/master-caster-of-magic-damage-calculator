@@ -12,7 +12,7 @@
 // after them, the attack slots, the routine area, the click's call structs, exits and resistance
 // rolls, the cell result, the card result with its riders and flags, the engine records with
 // their field descriptors, selectors and the record words' fields, the halt and the trace, the
-// write causes, the shipped unit_types and SPELLDAT tables, and the preparation input, engine
+// write causes, each build's shipped unit_types and SPELLDAT tables, and the preparation input, engine
 // state and prepared unit; and their fingerprint
 // (DOS_NATIVE_FINGERPRINT), which each module exports and the loader checks. The header is shared
 // by every build. Each build that DOS_ENGINE_BUILDS (Calculator/dos_module.js) names is compiled
@@ -41,15 +41,15 @@ const ENGINE_FLAGS = Object.freeze(['-target', 'wasm32-freestanding', '-O3', '-g
   '-nostdlib', '-Wl,--no-entry', '-Wl,--export-memory', '-Wl,--export=__stack_pointer']);
 const ENGINE_SOURCE = 'native/engine.c';
 
-// The engine module of each build DOS_ENGINE_BUILDS names, in its order: `module` is the file the
-// module is linked as, which names it; `product` is its script form, and `constant` the binding
-// that holds its base64 text.
+// The engine module of each build DOS_ENGINE_BUILDS names, in its order: `build` is its token;
+// `module` is the file the module is linked as, which names it; `product` is its script form, and
+// `constant` the binding that holds its base64 text.
 function engineProducts(builds) {
   const tokens = [...new Set(Object.values(builds).map(({ build }) => build))];
   return tokens.map(build => {
     if (!/^[A-Z][A-Z0-9]*$/.test(build)) throw new Error(`DOS_ENGINE_BUILDS: ${build} is not a build token`);
     const name = build.toLowerCase();
-    return Object.freeze({ source: ENGINE_SOURCE, module: `dos_engine_${name}.wasm`,
+    return Object.freeze({ build, source: ENGINE_SOURCE, module: `dos_engine_${name}.wasm`,
       product: `Calculator/dos_engine_${name}.wasm.js`, constant: `DOS_ENGINE_WASM_${build}`,
       define: `-DBUILD=${build}`, flags: [...ENGINE_FLAGS, `-DBUILD=${build}`] });
   });
@@ -97,7 +97,30 @@ function constantLine(name, value, flag) {
   return `#define ${name} ${value < 0 ? `(${value})` : value}`;
 }
 
-function nativeHeader(declarations, fingerprint) {
+// A per-build table's `#if BUILD == <build>` branches, one for each build DOS_ENGINE_BUILDS names,
+// in its order, each holding `lines(table, versions)` for the table of the versions that build
+// serves, and an #error branch for any other build. `tables` lists [version, table]. A version
+// without a build, a build without a table, and a build whose versions' tables differ halt.
+function buildBranches(builds, tables, what, lines) {
+  const byVersion = new Map(tables);
+  const unbuilt = [...byVersion.keys()].filter(version => !Object.prototype.hasOwnProperty.call(builds, version));
+  if (unbuilt.length) throw new Error(`Native ${what}: no engine build serves ${unbuilt.join(', ')}`);
+  const out = [];
+  for (const { build } of engineProducts(builds)) {
+    const versions = Object.keys(builds).filter(version => builds[version].build === build);
+    const missing = versions.filter(version => !byVersion.has(version));
+    if (missing.length) throw new Error(`Native ${what}: build ${build}'s ${missing.join(', ')} has no table`);
+    const [table, ...others] = versions.map(version => byVersion.get(version));
+    if (others.some(other => JSON.stringify(other) !== JSON.stringify(table))) {
+      throw new Error(`Native ${what}: build ${build} serves ${versions.join(', ')}, whose tables differ`);
+    }
+    out.push(`#${out.length ? 'elif' : 'if'} BUILD == ${build}`, ...lines(table, versions));
+  }
+  out.push('#else', `#error "No ${what} table is stated for this BUILD"`, '#endif');
+  return out;
+}
+
+function nativeHeader(declarations, fingerprint, builds) {
   // Every declaration is emitted: one this reads that is not declared halts, and so does one
   // declared that this does not read.
   const read = new Set();
@@ -306,36 +329,41 @@ function nativeHeader(declarations, fingerprint) {
     "// The halt, the trace's entry, the trace and the area (DOS_NATIVE_RUN_STRUCTS).",
     `#define TRACE_CAP ${count(trace, 'entry')}`);
   for (const struct of runStructs) out.push(...structLines(struct));
-  // The preparation's tables: the shipped unit_types rows with the zero row after them, and the
-  // SPELLDAT records, each unstated field with spell_field's halt message; then the received
-  // bonuses' records, the preparation input, the engine state and the prepared unit.
+  // The preparation's tables, each build's under its `#if BUILD` (buildBranches): the shipped
+  // unit_types rows with the zero row after them, and the SPELLDAT records, each unstated field
+  // with spell_field's halt message; then the received bonuses' records, the preparation input,
+  // the engine state and the prepared unit.
   const comment = text => {
     if (!/^[ -~]*$/.test(text) || text.endsWith('\\')) throw new Error(`Native comment ${text}`);
     return text;
   };
-  const { stride, rows } = unitTypes;
-  out.push('', '// The shipped unit_types rows, row t at t*UNIT_TYPE_STRIDE, and one zero row after',
-    '// them (DOS_NATIVE_UNIT_TYPE_TABLE).',
-    `#define UNIT_TYPE_STRIDE ${stride}`, `#define UNIT_TYPE_ROWS ${rows.length}`,
-    'static const uint8_t UNIT_TYPE_BYTES[(UNIT_TYPE_ROWS+1)*UNIT_TYPE_STRIDE] = {',
-    ...rows.map(([name, bytes], type) => `  ${bytes.join(', ')}, // ${type}: ${comment(name)}`),
-    `  ${new Array(stride).fill(0).join(', ')}, // the zero row`, '};');
-  const { fields: spellFields, records: spells } = spellData;
-  out.push('', "// The SPELLDAT records (DOS_NATIVE_SPELL_DATA), by spell index: each field's value, and for",
-    "// a field the record does not state, no value and spell_field's halt message. A record not",
-    '// stated has no name.',
+  const { stride, rowCount, versions: unitTypeVersions } = unitTypes;
+  out.push('', '// The shipped unit_types rows of each build, row t at t*UNIT_TYPE_STRIDE, and one zero',
+    '// row after them (DOS_NATIVE_UNIT_TYPE_TABLE).',
+    `#define UNIT_TYPE_STRIDE ${stride}`, `#define UNIT_TYPE_ROWS ${rowCount}`,
+    ...buildBranches(builds, unitTypeVersions, 'unit_types', (rows, versions) => [
+      `// ${versions.join(', ')}`,
+      'static const uint8_t UNIT_TYPE_BYTES[(UNIT_TYPE_ROWS+1)*UNIT_TYPE_STRIDE] = {',
+      ...rows.map(([name, bytes], type) => `  ${bytes.join(', ')}, // ${type}: ${comment(name)}`),
+      `  ${new Array(stride).fill(0).join(', ')}, // the zero row`, '};']));
+  const { fields: spellFields, count: spellCount, versions: spellVersions } = spellData;
+  out.push('', "// The SPELLDAT records of each build (DOS_NATIVE_SPELL_DATA), by spell index: each field's",
+    "// value, and for a field the record does not state, no value and spell_field's halt message.",
+    '// A record not stated has no name.',
     `enum { ${spellFields.map((field, code) => `SPELL_FIELD_${identifier(field).toUpperCase()} = ${code}`)
       .join(', ')}, SPELL_FIELD_COUNT = ${spellFields.length} };`,
-    `#define SPELL_DATA_COUNT ${Math.max(...spells.map(({ spell }) => spell)) + 1}`,
+    `#define SPELL_DATA_COUNT ${spellCount}`,
     'typedef struct { const char *name; int32_t value[SPELL_FIELD_COUNT]; '
       + 'const char *unstated[SPELL_FIELD_COUNT]; } SpellRecord;',
-    'static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {',
-    ...spells.map(({ spell, name, values }) => `  [${spell}] = {.name = ${cString(name)}, `
-      + `.value = {${values.map(value => value === null ? 0 : value).join(', ')}}, `
-      + `.unstated = {${values.map((value, f) => value !== null ? '0'
-        : cString(`spell_field: ${name}'s ${spellFields[f]} is not stated: no ported read of `
-          + 'that record needed it.')).join(', ')}}},`),
-    '};');
+    ...buildBranches(builds, spellVersions, 'SPELLDAT', (spells, versions) => [
+      `// ${versions.join(', ')}`,
+      'static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {',
+      ...spells.map(({ spell, name, values }) => `  [${spell}] = {.name = ${cString(name)}, `
+        + `.value = {${values.map(value => value === null ? 0 : value).join(', ')}}, `
+        + `.unstated = {${values.map((value, f) => value !== null ? '0'
+          : cString(`spell_field: ${name}'s ${spellFields[f]} is not stated: no ported read of `
+            + 'that record needed it.')).join(', ')}}},`),
+      '};']));
   const [, preparation] = preparationStructs;
   out.push('', "// The received battlefield bonuses' records (DOS_NATIVE_RECEIVED_FIELDS).",
     `enum { ${receivedFields.map((field, code) => `RECEIVED_${identifier(field).toUpperCase()} = `
@@ -412,7 +440,7 @@ function main() {
     DOS_ENGINE_BUILDS: builds } = bindings(loadCalculatorContext(),
     ['DOS_NATIVE_DECLARATIONS', 'DOS_NATIVE_FINGERPRINT', 'DOS_ENGINE_BUILDS']);
   // The header is written before the modules compile against it.
-  report(HEADER, writeProduct(HEADER, nativeHeader(declarations, fingerprint), check, stale));
+  report(HEADER, writeProduct(HEADER, nativeHeader(declarations, fingerprint, builds), check, stale));
   for (const engine of engineProducts(builds)) {
     const built = buildProduct(engine);
     report(built.product, writeProduct(built.product, built.content, check, stale),

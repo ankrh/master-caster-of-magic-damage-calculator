@@ -15,20 +15,19 @@ versions, only its CP 1.60 scope is active.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F451** | The DOS instruments take a version: the stat and attack oracles, their compare tools and the combination sweep. Category: other. |
-| 2 | **F450** | `unit_types` build product for CP 1.60 from its own `WIZARDS.EXE`. Category: other. |
-| 3 | **F448.1** | Diff pass: the stat routines R6 already read for CP 1.60 (`BU_Construct`, `BU_Apply_Specials`, `Load_Battle_Unit`, the hit-point routines, `BU_Apply_Hero_Items`, `BU_Apply_Battlefield_Effects`, `Calc_Battlefield_Bonuses`, `BU_UnitLoadToBattle`, `Battle_Unit_Heal`, `Apply_Chaos_Channels`): every F789 cluster covered by a `160:` reading; `Battle_Unit_Moves2`; the readers of `unit_types +0x22` / `BATTLE_UNIT +0x20`. Category: binary reconstruction. |
-| 4 | **F448.2a** | Diff pass: the combat-start passes (`FUN_6B110`, `FUN_6C5C7`, `FUN_75D93`, `FUN_744A0`, `FUN_6D74C`, `FUN_7A80A`, `FUN_7B750`, `FUN_9F7B8`), settling the retreat-gate and preparation Rulings for CP 1.60. Category: binary reconstruction. |
-| 5 | **F448.2b** | Diff pass: the battlefield builder (`FUN_D89F0`, `FUN_D8FC8`, `FUN_DB3C8`) and the node lookup `FUN_7A46B`/`FUN_7A36B` in relinked overlay 103; rewritten blocks go to Method B. Category: binary reconstruction. |
-| 6 | **F448.3** | Diff pass: the click and resolution (`BU_AttackTarget` with the rewritten Haste repeat, `BU_ProcessAttack`, `Battle_Unit_Defense_Special`, `Battle_Unit_Attack_Immunities`, `Check_Attack_Ranged`, `BU_ApplyDamage`, `Battle_Unit_Attack`, `BU_Can_Melee_Across_City_Wall`, `Battle_Unit_Is_Flying`, the redraw `FUN_774FB`, `Range_To_Battle_Unit`, `BU_CauseFear`) and `Random`'s changed LFSR taps. Category: binary reconstruction. |
-| 7 | **F448.4** | Diff pass: the combat requests (the overlay-113 target screen, `Spell_Resolve` and `0x82916`, `F402_Resolve_Combat_Enchantment`, `F402_Prefix_Tail`, `Spell_Resolve_Prefix`, `Spell_Resistance_Modifier`, `Warp_Creature_Writer`). Category: binary reconstruction. |
-| 8 | **F448.5** | Diff pass: the overland requests and conversions (`Overland_Target_Picker`, `OverlandCast_B29D4`, `unit_not_fantastic_or_undead_986BD`, `Cast_Lycanthropy`, `Post_Combat_Zombie_Mastery_Branch` and the 284 bytes before it, F560's `0xD58C2` jump), settling the Zombie Ruling for CP 1.60. Category: binary reconstruction. |
-| 9 | **F448.6** | Diff pass: the first action `FUN_831CB`, as far as the port reads it. Low priority. Category: binary reconstruction. |
-| 10 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Needs F448.1, F448.2a, F448.2b, F450. Category: faithfulness. |
-| 11 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452, F451 and F448.3. Category: faithfulness. |
-| 12 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453, F448.4, F448.5. Category: faithfulness. |
-| 13 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
-| 14 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
-| 15 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
+| 2 | **F448.1** | Diff pass: the stat routines R6 already read for CP 1.60 (`BU_Construct`, `BU_Apply_Specials`, `Load_Battle_Unit`, the hit-point routines, `BU_Apply_Hero_Items`, `BU_Apply_Battlefield_Effects`, `Calc_Battlefield_Bonuses`, `BU_UnitLoadToBattle`, `Battle_Unit_Heal`, `Apply_Chaos_Channels`): every F789 cluster covered by a `160:` reading; `Battle_Unit_Moves2`; the readers of `unit_types +0x22` / `BATTLE_UNIT +0x20`. Category: binary reconstruction. |
+| 3 | **F448.2a** | Diff pass: the combat-start passes (`FUN_6B110`, `FUN_6C5C7`, `FUN_75D93`, `FUN_744A0`, `FUN_6D74C`, `FUN_7A80A`, `FUN_7B750`, `FUN_9F7B8`), settling the retreat-gate and preparation Rulings for CP 1.60. Category: binary reconstruction. |
+| 4 | **F448.2b** | Diff pass: the battlefield builder (`FUN_D89F0`, `FUN_D8FC8`, `FUN_DB3C8`) and the node lookup `FUN_7A46B`/`FUN_7A36B` in relinked overlay 103; rewritten blocks go to Method B. Category: binary reconstruction. |
+| 5 | **F448.3** | Diff pass: the click and resolution (`BU_AttackTarget` with the rewritten Haste repeat, `BU_ProcessAttack`, `Battle_Unit_Defense_Special`, `Battle_Unit_Attack_Immunities`, `Check_Attack_Ranged`, `BU_ApplyDamage`, `Battle_Unit_Attack`, `BU_Can_Melee_Across_City_Wall`, `Battle_Unit_Is_Flying`, the redraw `FUN_774FB`, `Range_To_Battle_Unit`, `BU_CauseFear`) and `Random`'s changed LFSR taps. Category: binary reconstruction. |
+| 6 | **F448.4** | Diff pass: the combat requests (the overlay-113 target screen, `Spell_Resolve` and `0x82916`, `F402_Resolve_Combat_Enchantment`, `F402_Prefix_Tail`, `Spell_Resolve_Prefix`, `Spell_Resistance_Modifier`, `Warp_Creature_Writer`). Category: binary reconstruction. |
+| 7 | **F448.5** | Diff pass: the overland requests and conversions (`Overland_Target_Picker`, `OverlandCast_B29D4`, `unit_not_fantastic_or_undead_986BD`, `Cast_Lycanthropy`, `Post_Combat_Zombie_Mastery_Branch` and the 284 bytes before it, F560's `0xD58C2` jump), settling the Zombie Ruling for CP 1.60. Category: binary reconstruction. |
+| 8 | **F448.6** | Diff pass: the first action `FUN_831CB`, as far as the port reads it. Low priority. Category: binary reconstruction. |
+| 9 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Needs F448.1, F448.2a, F448.2b. Category: faithfulness. |
+| 10 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452, F451 and F448.3. Category: faithfulness. |
+| 11 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453, F448.4, F448.5. Category: faithfulness. |
+| 12 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
+| 13 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
+| 14 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
 
 ### Later: CoM 1
 
@@ -38,7 +37,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F449** | CoM 1 records, combat start and click path: F398, F399, F424, F425, F426, F442 and F444 extended to CoM 1, then the rest of the evidence the port cites. Method B. Category: binary reconstruction. |
-| 2 | **F450.1** | `unit_types` build product for CoM 1 from its own `WIZARDS.EXE`. Needs F449, F450. Category: other. |
+| 2 | **F450.1** | `unit_types` build product for CoM 1 from its own `WIZARDS.EXE`. Needs F449. Category: other. |
 | 3 | **F455** | CoM 1 stat side, including the CoM-only routines. Needs F449, F450.1, F452. Category: faithfulness. |
 | 4 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455 and F451. Category: faithfulness. |
 | 5 | **F457** | CoM 1 requests, including the CoM 1 halves of the absorbed DOS rows; decide where Guardian Spirit's node path belongs. Needs F456. Category: faithfulness. |
@@ -64,8 +63,8 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 5 | **F495** | The CoM 1 and modern distance-1 ranged fixtures, once each version's own distance-1 test is reconstructed (F449, F521). The MoM 1.31 half is done (`b8dad9e`); the CP 1.60 half is in F791. Category: other. |
 | 6 | **F270** | Finish source verification of control descriptions for CoM 1 and the modern versions, including modern Wall of Darkness's missing targeting evidence. The CP 1.60 half is F270.1. Low priority, deliberately late. |
 | 7 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 8 | **Q1** | CoM 1 and modern: Troll roster/manual discrepancies. MoM 1.31 is settled in the binary-analysis findings; the CP 1.60 half is in F450. Category: other. |
-| 9 | **Q2** | CoM 1 and modern: Draconian resistance question. MoM 1.31 is settled in the binary-analysis findings; the CP 1.60 half is in F450. Category: other. |
+| 8 | **Q1** | CoM 1 and modern: Troll roster/manual discrepancies. MoM 1.31 is settled in the binary-analysis findings; the CP 1.60 half waits on F448.1's reading of `BU_Construct`'s `0x8EE48..0x8EF13`. Category: other. |
+| 9 | **Q2** | CoM 1 and modern: Draconian resistance question. MoM 1.31 is settled in the binary-analysis findings; the CP 1.60 half waits on F448.1's reading of `BU_Construct`'s `0x8EE48..0x8EF13`. Category: other. |
 | 10 | **Q8** | CoM 1 and modern: Wraith Life Steal magnitude. MoM 1.31 is settled in the binary-analysis findings; the CP 1.60 half is in F453. Category: other. |
 | 11 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 is settled in the binary-analysis findings; the CP 1.60 half is in F270.1. Category: other. |
 | 12 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
@@ -162,21 +161,6 @@ covering CP 1.60, and rename them without the `mom131_` prefix rather than copyi
 `tools/mom131_attack_compare.js`; propose its new wording. F452 to F454 are checked with these
 tools as the 1.31 rows were. CoM 1's offsets are F456's to add.
 
-## F450 — CP 1.60 unit types
-
-Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 to
-CP 1.60, with CoM 1 split out as F450.1. Category: **other**.
-`tools/generate_mom131_unit_types.py` builds `Calculator/unit_types_mom131.js` from the 1.31
-executable. Give it a version argument and produce the CP 1.60 table the same way; F789 says
-that only `+0x0C`, `+0x22` and `Transport` differ. CLAUDE.md names `unit_types_mom131.js` as the one such build
-product, so propose the wording that covers the new ones. Includes the CP 1.60 halves of Q1 (Troll
-Shaman/Magician values) and Q2 (Draconian common-unit +1 Resistance), which the table read from
-the executable settles.
-User decision, 2026-10-17: `native/dos_native.h` stays one header with one fingerprint; each
-build's `unit_types` and SPELLDAT tables enter it under `#if BUILD`, and the fingerprint covers
-every build's tables. F790 left the CP 1.60 module carrying 1.31's tables. CP 1.60's SPELLDAT
-table enters the same way; F789 finds only its `AI_Group` and `AI_Value` bytes differ.
-
 ## F448 — CP 1.60 diff pass
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 by the
@@ -195,11 +179,12 @@ branches on the modelled path, at the sites F448 settles in `Reference docs/DOS
 reconstructed/unitcalc.c` and `combat.c`, in the CP 1.60 module `tools/build_native.js` builds. Include the relocated Holy
 Weapon tail in `BU_Apply_Specials`. Add the CP 1.60 constants beside `native/engine_constants.h`'s,
 a `mom_1.60` support table in `Calculator/dos_translate.js`, and lift the 1.31-only reads in
-`Calculator/dos_card.js`, `dos_prepare.js` and `dos_abi.js`. Check with F451's stat oracle.
+`Calculator/dos_card.js`, `dos_prepare.js`, `dos_abi.js`, `dos_sites.js` and `dos_heroes.js` (among them
+`DOS_SPELL_DATA_131`, which `DOS_SPELL_DATA` now keys by version). Check with F451's stat oracle.
 Establish whether 1.60's `Random` has 1.31's residue shape (`MOM131_RANDOM_WORDS`,
 `native/engine_constants.h`; `random10_words`, `native/plan.c`) and weight its dice to match; F789 finds its LFSR taps changed (`0xFFD8..0xFFEA`), read in F448.3.
-Needs F448, F450.
-Also (user, 2026-09-29, from F473): decide whether the Doom control is offered on CP 1.60, from whether F450's 1.60 table carries `ATT_DOOM_DAMAGE` (0x10) on any row, as F473 decided for 1.31. And (from F483): `chaosSurgeChaosChannelsArmorCP` expects 5 on a reading that `WIZARDS.EXE` contradicts at the same 1.31 addresses; check it against the CP executable.
+Needs F448.1, F448.2a, F448.2b.
+Also (user, 2026-09-29, from F473): decide whether the Doom control is offered on CP 1.60, from whether F450's 1.60 table carries `ATT_DOOM_DAMAGE` (0x10) on any row, as F473 decided for 1.31. F450 finds no CP 1.60 row sets it. And (from F483): `chaosSurgeChaosChannelsArmorCP` expects 5 on a reading that `WIZARDS.EXE` contradicts at the same 1.31 addresses; check it against the CP executable.
 Also (from F522): decide whether CP 1.60 offers Lightning Resist. F412's string search of the
 install found none and its binary was not examined (`F412.lightning-resist.evidence.md`); the
 control's tooltip claims it only because the gating hides it on 1.31 alone.
@@ -269,7 +254,7 @@ name CoM 1's counterpart or its absence. Split per subsystem.
 ## F450.1 — CoM 1 unit types
 
 Approved 2026-09-28 by the user in conversation as part of F450; split out 2026-10-17. Category:
-**other**. The CoM 1 `unit_types` table, from F450's generator. Needs F449, F450.
+**other**. The CoM 1 `unit_types` table, from `tools/generate_dos_unit_types.py`. Needs F449.
 
 ## F455 — CoM 1 stat side
 
@@ -1040,8 +1025,8 @@ Each is one prompt: read the named sources, answer, record the answer where the 
 
 | id | Question |
 |---|---|
-| Q1 | CoM 1 and modern (CP 1.60 within F450): Troll Shaman/Magician roster values versus the manual and possible racial melee modifiers. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Troll roster*. |
-| Q2 | CoM 1 and modern (CP 1.60 within F450): apparent Draconian common-unit +1 Resistance. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Draconian resistance*. |
+| Q1 | CoM 1 and modern (CP 1.60's base values settled by F450; its racial modifier waits on F448.1): Troll Shaman/Magician roster values versus the manual and possible racial melee modifiers. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Troll roster*. |
+| Q2 | CoM 1 and modern (CP 1.60's base values settled by F450; its racial modifier waits on F448.1): apparent Draconian common-unit +1 Resistance. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Draconian resistance*. |
 | Q6 | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
 | Q8 | CoM 1 and modern (CP 1.60 within F453): Wraith Life Steal magnitude. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Wraith Life Steal magnitude*. |
 | Q12 | CoM 1 and modern (CP 1.60 within F270.1): attack-class terminology. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *Attack-type classification*. |

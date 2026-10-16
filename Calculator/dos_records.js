@@ -741,6 +741,14 @@ const DOS_SPELL_DATA_131 = Object.freeze({
     magic_realm: sbr_Death, eligibility: 0, effect_lo: 0x0020, effect_hi: 0x0000 }),
 });
 
+// Each DOS version's stated SPELLDAT records. CP 1.60's `SPELLDAT.LBX` differs from 1.31's only at
+// record +0x13 (`AI_Group`) and +0x14 (`AI_Value`), which no record above states
+// (F789.cp160-diff-map.md, *Data*), so its stated records are 1.31's bytes.
+const DOS_SPELL_DATA = Object.freeze({
+  'mom_1.31': DOS_SPELL_DATA_131,
+  'mom_cp_1.60.00': DOS_SPELL_DATA_131,
+});
+
 // The movement points `Battle_Unit_Moves2`'s movement computation is taken to return, and a custom
 // card's row states as its Move_Halves (`dosTranslateCard`): a positive half-point count
 // satisfying the click handler's movement test (`combat.c`, section F442, 131:0x6D299).

@@ -285,9 +285,18 @@ function dosSupportTable(version) {
   return DOS_SUPPORT_TABLES[version] || null;
 }
 
+// Each version's shipped `unit_types` table, the build product of tools/generate_dos_unit_types.py
+// from that version's WIZARDS.EXE.
+const DOS_SHIPPED_UNIT_TYPES = Object.freeze({
+  'mom_1.31': MOM131_UNIT_TYPES,
+  'mom_cp_1.60.00': CP160_UNIT_TYPES,
+});
+
 // The raw rows of a version's shipped `unit_types` table.
 function dosShippedUnitTypeRows(version) {
-  if (version === 'mom_1.31') return MOM131_UNIT_TYPES;
+  if (Object.prototype.hasOwnProperty.call(DOS_SHIPPED_UNIT_TYPES, version)) {
+    return DOS_SHIPPED_UNIT_TYPES[version];
+  }
   throw new Error(`dosShippedUnitTypeRows: no unit_types table for ${version}.`);
 }
 

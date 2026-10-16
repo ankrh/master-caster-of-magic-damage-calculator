@@ -681,14 +681,17 @@ const DOS_NATIVE_WRITE_CAUSES = Object.freeze(DOS_WRITE_CAUSES.map(cause => Obje
 // One card's preparation (native/translate.c) reads one NativePreparation, which JavaScript packs
 // from the translated card (dosPreparationInput, `dos_translate.js`), and states its engine state, EngineState,
 // from it. tools/build_native.js declares them to C:
-// - DOS_NATIVE_UNIT_TYPE_TABLE: the shipped MoM 1.31 `unit_types` rows (dosShippedUnitTypeRows,
+// - DOS_NATIVE_UNIT_TYPE_TABLE: each version's shipped `unit_types` rows (DOS_SHIPPED_UNIT_TYPES,
 //   Calculator/dos_translate.js), each row its type's, as UNIT_TYPE_BYTES with row t at
 //   t * UNIT_TYPE_STRIDE and one zero row after them for the load's two-byte over-copy
-//   (dosUnitTypeTable).
-// - DOS_NATIVE_SPELL_DATA: the SPELLDAT records the port states (DOS_SPELL_DATA_131,
+//   (dosUnitTypeTable). Every version's table has the same row count, UNIT_TYPE_ROWS, so the
+//   engine state's copy of it has one layout; the header states each build's table under its
+//   `#if BUILD`.
+// - DOS_NATIVE_SPELL_DATA: each version's SPELLDAT records the port states (DOS_SPELL_DATA,
 //   Calculator/dos_records.js), as SPELL_DATA by spell index, each field by SPELL_FIELD_<name>,
-//   with for each field a record does not state the message spell_field (native/translate.c)
-//   halts a read of it with.
+//   the fields every version's records state, with for each field a record does not state the
+//   message spell_field (native/translate.c) halts a read of it with; the header states each
+//   build's records under its `#if BUILD`.
 // - DOS_NATIVE_RECEIVED_FIELDS: the records of the received battlefield bonuses
 //   (apply_received_battlefield_bonuses, native/combat_start.c), in the support table's order,
 //   RECEIVED_<field>, by which a preparation input's and the engine state's `received` hold their
@@ -703,29 +706,40 @@ const DOS_NATIVE_WRITE_CAUSES = Object.freeze(DOS_WRITE_CAUSES.map(cause => Obje
 //   NativeUnit (the prepared unit the click reads, below).
 const DOS_NATIVE_UNIT_TYPE_TABLE = (() => {
   const stride = DOS_LAYOUTS.unit_types.stride;
-  const rows = dosShippedUnitTypeRows('mom_1.31').map((row, type) => {
-    if (row.type !== type || row.bytes.length !== stride
-        || row.bytes.some(byte => !Number.isInteger(byte) || byte < 0 || byte > 0xFF)) {
-      throw new Error(`Native unit types: row ${type} is not type ${type}'s ${stride} bytes.`);
-    }
-    return Object.freeze([row.name, Object.freeze([...row.bytes])]);
+  const versions = Object.keys(DOS_SHIPPED_UNIT_TYPES).map(version => {
+    const rows = dosShippedUnitTypeRows(version).map((row, type) => {
+      if (row.type !== type || row.bytes.length !== stride
+          || row.bytes.some(byte => !Number.isInteger(byte) || byte < 0 || byte > 0xFF)) {
+        throw new Error(`Native unit types: ${version} row ${type} is not type ${type}'s ${stride} bytes.`);
+      }
+      return Object.freeze([row.name, Object.freeze([...row.bytes])]);
+    });
+    return Object.freeze([version, Object.freeze(rows)]);
   });
-  return Object.freeze({ stride, rows: Object.freeze(rows) });
+  const rowCount = versions[0][1].length;
+  const uneven = versions.filter(([, rows]) => rows.length !== rowCount).map(([version]) => version);
+  if (uneven.length) {
+    throw new Error(`Native unit types: ${uneven.join(', ')} do not have ${versions[0][0]}'s ${rowCount} rows.`);
+  }
+  return Object.freeze({ stride, rowCount, versions: Object.freeze(versions) });
 })();
 const DOS_NATIVE_SPELL_DATA = (() => {
-  const records = Object.entries(DOS_SPELL_DATA_131)
-    .map(([spell, record]) => [Number(spell), record]).sort(([p], [q]) => p - q);
-  const fields = Object.freeze([...new Set(records.flatMap(([, record]) => Object.keys(record)))]
-    .filter(field => field !== 'name'));
-  return Object.freeze({ fields, records: Object.freeze(records.map(([spell, record]) =>
-    Object.freeze({ spell, name: record.name, values: Object.freeze(fields.map(field => {
-      const value = record[field] ?? null;
-      if (value !== null && (!Number.isInteger(value) || value < -0x80000000
-          || value > 0x7FFFFFFF)) {
-        throw new Error(`Native SPELLDAT: ${record.name}'s ${field} is not a 32-bit integer.`);
-      }
-      return value;
-    })) }))) });
+  const tables = Object.entries(DOS_SPELL_DATA).map(([version, table]) => [version,
+    Object.entries(table).map(([spell, record]) => [Number(spell), record]).sort(([p], [q]) => p - q)]);
+  const fields = Object.freeze([...new Set(tables.flatMap(([, records]) =>
+    records.flatMap(([, record]) => Object.keys(record))))].filter(field => field !== 'name'));
+  const versions = tables.map(([version, records]) => Object.freeze([version,
+    Object.freeze(records.map(([spell, record]) => Object.freeze({ spell, name: record.name,
+      values: Object.freeze(fields.map(field => {
+        const value = record[field] ?? null;
+        if (value !== null && (!Number.isInteger(value) || value < -0x80000000
+            || value > 0x7FFFFFFF)) {
+          throw new Error(`Native SPELLDAT: ${version} ${record.name}'s ${field} is not a 32-bit integer.`);
+        }
+        return value;
+      })) })))]));
+  const count = Math.max(...versions.flatMap(([, records]) => records.map(({ spell }) => spell))) + 1;
+  return Object.freeze({ fields, count, versions: Object.freeze(versions) });
 })();
 const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze(
   Object.values(DOS_SUPPORT_TABLES['mom_1.31'].receivedBonuses));
@@ -828,7 +842,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     word('received_owner', 'g.receivedBattlefieldBonuses[0].owner'),
     word('received', 'g.receivedBattlefieldBonuses[0].values', DOS_NATIVE_RECEIVED_FIELDS.length),
     dosNativeField('unit_types_bytes', 'uint8', { about: 'g.unit_types_bytes',
-      count: (DOS_NATIVE_UNIT_TYPE_TABLE.rows.length + 1) * DOS_NATIVE_UNIT_TYPE_TABLE.stride }),
+      count: (DOS_NATIVE_UNIT_TYPE_TABLE.rowCount + 1) * DOS_NATIVE_UNIT_TYPE_TABLE.stride }),
     record('entry_battle', 'BATTLE_UNIT', 'g.preparationEntry.battle'),
     record('entry_unit', '_UNITS', 'g.preparationEntry.unit'),
     word('entry_stated', 'whether g.preparationEntry is stated'),

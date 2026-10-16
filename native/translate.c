@@ -40,8 +40,8 @@ static void engine_unit_type(const EngineState *g,int64_t type,Rec_unit_types *r
 }
 
 // The field SPELL_FIELD_* `field` of SPELLDAT record `spell_idx`, as the engine reads it through
-// `_SPELL_DATA[spell_idx]` (SPELL_DATA, from DOS_SPELL_DATA_131 in Calculator/dos_records.js): a
-// record or a field the port does not state halts.
+// `_SPELL_DATA[spell_idx]` (SPELL_DATA, the build's records of DOS_SPELL_DATA in
+// Calculator/dos_records.js): a record or a field the port does not state halts.
 static int32_t spell_field(int64_t spell_idx,int field){
   if(spell_idx<0||spell_idx>=SPELL_DATA_COUNT||!SPELL_DATA[spell_idx].name)
     HALT("spell_field: the SPELLDAT record is not stated.");
