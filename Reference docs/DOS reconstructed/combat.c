@@ -8363,7 +8363,10 @@ L_868C9:
 /* ===========================================================================
  * F399 -- MoM 1.31 combat start: the combat routine's entry to its loop, the all-unit
  * preparation pass, each side's first turn, the unit loader and the end-of-combat test.
- * Only MoM 1.31 was examined, so each annotation carries only its 131 field. Notation:
+ * Only MoM 1.31 was derived, so each annotation carries only its 131 field. F448.2a diffed
+ * FUN_6B110 (to the loop), FUN_6C5C7, FUN_744A0, FUN_75D93, FUN_7B750 and FUN_7A80A against
+ * CP 1.60: there a 131-only statement reads the same bytes at the same address in CP 1.60, and
+ * each CP 1.60 difference is a BUILD branch with its 160 addresses. Notation:
  * _battle_units[] is the battle-unit array and g_XXXX the DGROUP word at 0xXXXX (ReMoM's names
  * _combat_defender_player, _combat_attacker_player and _combat_total_unit_count for 0xC584,
  * 0xC586 and 0xC588), with the F398 layouts' field names as labels; FUN_ADDR names an unnamed
@@ -8401,6 +8404,16 @@ int FUN_6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int p14
     _combat_defender_player = p8;                                /* 131:0x6B1C5..0x6B1C8 */
     FUN_3A681();                                                 /* 131:0x6B1CB */
     FUN_D89F0(pE, p10, p12);                                     /* 131:0x6B1D0..0x6B1D9 */
+#if BUILD == CP160
+    /* the classifier moves before the loader, which reads g_C520 (160:0x761C8) */
+    g_C520 = FUN_9E8C0(pE, p10, p12, 0);                         /* 131:—  160:0x6B1E1..0x6B1ED, 160:0x6B1F5 */
+    l_32 = FUN_75D93(pC, pA);                                    /* 131:—  160:0x6B1F8..0x6B1FE, 160:0x6B205 */
+    FUN_1E9D3();                                                 /* 131:—  160:0x6B208 */
+    FUN_22515();                                                 /* 131:—  160:0x6B20D */
+    FUN_224B9(0x20, 0x318, 1);                                   /* 131:—  160:0x6B212..0x6B21E */
+    g_C43C = 0;                                                  /* 131:—  160:0x6B226 */
+    g_C43A = 0;                                                  /* 131:—  160:0x6B22C */
+#else
     l_32 = FUN_75D93(pC, pA);                                    /* 131:0x6B1E1..0x6B1E7, 131:0x6B1EE */
     FUN_1E9D3();                                                 /* 131:0x6B1F1 */
     FUN_22515();                                                 /* 131:0x6B1F6 */
@@ -8408,6 +8421,7 @@ int FUN_6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int p14
     g_C43C = 0;                                                  /* 131:0x6B20F */
     g_C43A = 0;                                                  /* 131:0x6B215 */
     g_C520 = FUN_9E8C0(pE, p10, p12, 0);                         /* 131:0x6B21B..0x6B227, 131:0x6B22F */
+#endif
     FUN_744A0();                                                 /* 131:0x6B232 */
     FUN_7A46B();                                                 /* 131:0x6B237 */
     g_C51E = 0;                                                  /* 131:0x6B23C */
@@ -8425,7 +8439,11 @@ int FUN_6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int p14
     g_C41C = FUN_08283(0x50F0, a, g_9D20);                       /* 131:0x6B2C0..0x6B2C4, 131:0x6B2CC */
     if (g_BDA0 == 1)                                             /* 131:0x6B2CF..0x6B2D4 */
         Play_Sound(g_C41C);                                      /* 131:0x6B2D6..0x6B2DA */
+#if BUILD == CP160
+    g_C406 = 1;                                                  /* 131:—  160:0x6B2E0 */
+#else
     g_C406 = 0;                                                  /* 131:0x6B2E0 */
+#endif
     g_C8B2 = 1;                                                  /* 131:0x6B2E6 */
     g_C58A = -1;                                                 /* 131:0x6B2EC */
     FUN_0F4C8();                                                 /* 131:0x6B2F2 */
@@ -8444,10 +8462,18 @@ int FUN_6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int p14
     PageFlip_FX();                                               /* 131:0x6B36D */
     g_C418 = 0;                                                  /* 131:0x6B372 */
     l_4 = 0;                                                     /* 131:0x6B378 */
+#if BUILD == CP160
+    g_C79A = 0;                                                  /* 131:—  160:0x6B37D; set to 1 by FUN_6B7D5 at 0x6B401 */
+#else
     g_C79A = 1;                                                  /* 131:0x6B37D */
+#endif
     g_C432 = 0;                                                  /* 131:0x6B383 */
     FUN_6C5C7();                                                 /* 131:0x6B389 */
+#if BUILD == CP160
+    g_C406 = 1;                                                  /* 131:—  160:0x6B38E */
+#else
     g_C406 = 0;                                                  /* 131:0x6B38E */
+#endif
     FUN_6D18C((_combat_attacker_player == g_BD8C)                /* 131:0x6B394..0x6B39B */
                   ? 0                                            /* 131:0x6B39D..0x6B39F */
                   : _combat_total_unit_count - l_32);            /* 131:0x6B3A1..0x6B3A4, 131:0x6B3A7..0x6B3A8 */
@@ -8459,17 +8485,28 @@ int FUN_6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int p14
     g_C430 = 0;                                                  /* 131:0x6B3CA */
     if (_combat_defender_player == g_C434) {                     /* 131:0x6B3D0..0x6B3D7 */
         FUN_7464F(_combat_defender_player);                      /* 131:0x6B3D9..0x6B3DD */
+#if BUILD == CP160
+        /* no second preparation pass: nop; jmp 0x6B3E8  131:—  160:0x6B3E3..0x6B3E7 */
+#else
         FUN_6C5C7();                                             /* 131:0x6B3E3 */
+#endif
         g_C430 = 1;                                              /* 131:0x6B3E8 */
     }
     l_2E = FUN_7B750();                                          /* 131:0x6B3EE, 131:0x6B3F3 */
     if (l_2E != -1)                                              /* 131:0x6B3F6..0x6B3FA */
         l_4 = -1;                                                /* 131:0x6B3FC */
+#if BUILD == CP160
+    FUN_6B7D5();                                                 /* 131:—  160:0x6B401; nops 160:0x6B404..0x6B406 */
+    /* the compare 0x6B407..0x6B40D stands and its jne is nopped (160:0x6B40E..0x6B40F),
+     * so the else arm 0x6B41B..0x6B422 is unreachable from here */
+    FUN_7A80A(g_BD8C);                                           /* 131:—  160:0x6B410..0x6B414, 160:0x6B419 */
+#else
     g_C51E = 0;                                                  /* 131:0x6B401 */
     if (_combat_attacker_player == g_BD8C)                       /* 131:0x6B407..0x6B40E */
         FUN_7A80A(g_BD8C);                                       /* 131:0x6B410..0x6B414, 131:0x6B419 */
     else
         FUN_6D18C(_combat_total_unit_count - l_32);              /* 131:0x6B41B..0x6B422 */
+#endif
     /* shared argument pop */                                    /* 131:0x6B427 */
     Combat_Screen_Draw();                                        /* 131:0x6B428 */
     PageFlip_FX();                                               /* 131:0x6B42D */
@@ -8487,6 +8524,16 @@ loop_test: ;
     /* teardown from 0x6C2FF (outside the extent) returns (l_2E == _combat_attacker_player) */
 }
 
+#if BUILD == CP160
+/* CP 1.60 near helper written over the loop body's confusion swap-back [0x6B7D5,0x6B816), whose
+ * guard at 0x6B7D3 now jumps over it; its only caller is 0x6B401 */
+static void FUN_6B7D5(void)                                      /* 131:—  160:0x6B7D5 */
+{
+    g_C79A = 1;                                                  /* 131:—  160:0x6B7D5 */
+    g_C51E = 0;                                                  /* 131:—  160:0x6B7DB */
+}                                                                /* 131:—  160:0x6B7E1 */
+#endif
+
 /* ovl91 slot 1: preparation pass over all units */
 void FUN_6C5C7(void)                                             /* 131:0x6C5C7 */
 {
@@ -8499,7 +8546,11 @@ void FUN_6C5C7(void)                                             /* 131:0x6C5C7 
     g_C51C++;                                                    /* 131:0x6C5D8 */
     g_C438 = 1;                                                  /* 131:0x6C5DC */
     g_C58A = -1;                                                 /* 131:0x6C5E2 */
+#if BUILD == CP160
+    /* the g_C430 store is nopped  131:—  160:0x6C5E8..0x6C5ED */
+#else
     g_C430 = 0;                                                  /* 131:0x6C5E8 */
+#endif
     FUN_87E1D();                                                 /* 131:0x6C5EE */
     if (combat_enchantments[0x12] != 0)                                           /* 131:0x6C5F3..0x6C5FC */
         FUN_AE3E9(_combat_attacker_player);                      /* 131:0x6C5FE..0x6C602 */
@@ -8526,6 +8577,17 @@ void FUN_6C5C7(void)                                             /* 131:0x6C5C7 
              && _battle_units[si].controller_idx /*+35*/ == _combat_defender_player)  /* 131:0x6C6FF..0x6C715 */
          || (combat_enchantments[0x11] != 0                                       /* 131:0x6C717..0x6C720, 131:0x6C722 */
              && _battle_units[si].controller_idx == _combat_attacker_player)) {  /* 131:0x6C725..0x6C73B */
+#if BUILD == CP160
+            r = Combat_Resistance_Check(_battle_units[si],                  /* 131:—  160:0x6C767..0x6C77C, 160:0x6C781 */
+                    1,                                                      /* nops 160:0x6C748..0x6C762; mov ax,1 131:—  160:0x6C763 */
+                    ((signed char far *)((uint8_t far *)_SPELL_DATA))[0x17B7]);        /* 131:—  160:0x6C73D..0x6C747 */
+            /* result stored */                                  /* 131:—  160:0x6C786..0x6C789 */
+            if (r > 0                                            /* 131:—  160:0x6C78C..0x6C790 */
+             && !(_battle_units[si].Attribs_1 & USA_IMMUNITY_DEATH)) {      /* test byte +0x18, 0x40: 131:—  160:0x6C792..0x6C7A4 */
+                _battle_units[si].action = 4;                               /* 131:—  160:0x6C7AC */
+                _battle_units[si].movement_points = 0;                      /* 131:—  160:0x6C7B2 */
+            }
+#else
             r = Combat_Resistance_Check(_battle_units[si],                  /* 131:0x6C767..0x6C77C, 131:0x6C781 */
                     ((int far *)g_C89A)[_battle_units[si].controller_idx] + 1,     /* 131:0x6C748..0x6C766 */
                     ((signed char far *)((uint8_t far *)_SPELL_DATA))[0x17B7]);        /* 131:0x6C73D..0x6C747 */
@@ -8534,6 +8596,7 @@ void FUN_6C5C7(void)                                             /* 131:0x6C5C7 
                 _battle_units[si].action = 4;                               /* 131:0x6C792..0x6C79F */
                 _battle_units[si].movement_points = 0;                      /* 131:0x6C7A5..0x6C7B2 */
             }
+#endif
         }
         if ((combat_enchantments[0x18] != 0                                       /* 131:0x6C7B7..0x6C7C0 */
              && _battle_units[si].controller_idx == _combat_defender_player)  /* 131:0x6C7C2..0x6C7D8 */
@@ -8545,7 +8608,11 @@ void FUN_6C5C7(void)                                             /* 131:0x6C5C7 
                 _battle_units[si].movement_points = 0;                      /* 131:0x6C84B..0x6C858 */
         }
         if (_battle_units[si].Web_HP /*+33*/ > 0) {                         /* 131:0x6C85D..0x6C86F, 131:0x6C871 */
+#if BUILD == CP160
+            if (_battle_units[si].ranged_type /*+02*/ / 10 == 3) {          /* 131:—  160:0x6C874..0x6C88F (cmp ax,3 at 0x6C88C) */
+#else
             if (_battle_units[si].ranged_type /*+02*/ / 10 == 2) {          /* 131:0x6C874..0x6C88F */
+#endif
                 if (_battle_units[si].melee /*+00*/ > _battle_units[si].ranged /*+01*/) /* 131:0x6C891..0x6C8B4 */
                     r = _battle_units[si].melee;                            /* 131:0x6C8B6..0x6C8C6, 131:0x6C8D9..0x6C8DA */
                 else
@@ -8566,7 +8633,16 @@ void FUN_6C5C7(void)                                             /* 131:0x6C5C7 
             _battle_units[si].action = 4;                                   /* 131:0x6C9BC..0x6C9C9 */
             _battle_units[si].movement_points = 0;                          /* 131:0x6C9CF..0x6C9DC */
         }
+#if BUILD == CP160
+        /* es:bx still addresses _battle_units[si] on both paths into 0x6C9E1 */
+        if (_battle_units[si].Confusion_State == 2)                         /* 131:—  160:0x6C9E1..0x6C9E6 */
+            _battle_units[si].controller_idx = (char)(_combat_attacker_player
+                + _combat_defender_player
+                - _battle_units[si].controller_idx);                       /* 131:—  160:0x6C9E8..0x6C9F7 */
+        _battle_units[si].Confusion_State /*+56*/ = 0;                      /* 131:—  160:0x6C9FB */
+#else
         _battle_units[si].Confusion_State /*+56*/ = 0;                      /* 131:0x6C9E1..0x6C9EE */
+#endif
         if (_battle_units[si].Combat_Effects & 0x02) {                      /* 131:0x6C9F3..0x6CA06, 131:0x6CA08 */
             r = Random(4);                                       /* 131:0x6CA0B..0x6CA0F, 131:0x6CA15 */
             if (r == 1) {                                        /* 131:0x6CA18..0x6CA1C */
@@ -8604,7 +8680,11 @@ void FUN_744A0(void)                                             /* 131:0x744A0 
     g_C484 = 0;                                                  /* 131:0x744AE */
     for (si = 0; si < 30; si++) {                                /* 131:0x744B4..0x744B6, 131:0x7457D..0x74581, 131:0x74583 */
         flag = 0;                                                /* 131:0x744B9 */
+#if BUILD == CP160
+        if (combat_enchantments[si] != 0)                                         /* 131:—  160:0x744BE..0x744C8 */
+#else
         if (combat_enchantments[si] == 1)                                         /* 131:0x744BE..0x744C8 */
+#endif
             flag = 1;                                            /* 131:0x744CA */
         if (si == 20                                             /* 131:0x744CF..0x744D2 */
          || si == 21) {                                          /* 131:0x744D4..0x744D7 */
@@ -8692,6 +8772,9 @@ int FUN_6D85B(void)                                              /* 131:0x6D85B 
     /* falls off with ax undefined */
 }                                                                /* 131:0x6D8B1..0x6D8B3 */
 
+#if BUILD == CP160
+#define F448_UA_UNKNOWN_0800          0x0800        /* Abilities +0x1C, test byte +0x1D with 8: 160:0x761C1 */
+#endif
 /* ovl98 slot 15: combat unit loader */
 int FUN_75D93(int count, int *list)                              /* 131:0x75D93 */
 {
@@ -8699,7 +8782,13 @@ int FUN_75D93(int count, int *list)                              /* 131:0x75D93 
 
     for (si = 0; si < 36; si++) {                                /* 131:0x75D98..0x75D9A, 131:0x75DC1..0x75DC5 */
         _battle_units[si].status = 6;                                       /* 131:0x75D9C..0x75DA9 */
+#if BUILD == CP160
+        g_D380 = 0;                                                         /* 131:—  160:0x75DAE */
+        g_D382 = 0;                                                         /* 131:—  160:0x75DB4 */
+        _battle_units[si].bufpi /*+0E*/ = -1;                               /* 131:—  160:0x75DBB */
+#else
         _battle_units[si].bufpi /*+0E*/ = -1;                               /* 131:0x75DAE..0x75DBB */
+#endif
     }
     _combat_total_unit_count = 0;                                /* 131:0x75DC7 */
     for (si = 0; si < count; si++) {                             /* 131:0x75DCD..0x75DCF, 131:0x75EEA..0x75EEE, 131:0x75EF0 */
@@ -8722,7 +8811,12 @@ int FUN_75D93(int count, int *list)                              /* 131:0x75D93 
     for (si = 0; si < g_BD92; si++) {                            /* 131:0x75F04..0x75F06, 131:0x76046..0x7604B, 131:0x7604D */
         if (_UNITS[si].wx != g_C480) continue;                   /* 131:0x75F09..0x75F1D, 131:0x75F1F */
         if (_UNITS[si].wy != g_C47E) continue;                   /* 131:0x75F22..0x75F37, 131:0x75F39 */
+#if BUILD == CP160
+        if (_UNITS[si].in_tower /*+14, byte*/ != 1                /* 131:—  160:0x75F3C..0x75F41 */
+         && _UNITS[si].wp != g_C47C) continue;                   /* 131:—  160:0x75F48..0x75F51, 160:0x75F53 */
+#else
         if (_UNITS[si].wp != g_C47C) continue;                   /* 131:0x75F3C..0x75F51, 131:0x75F53 */
+#endif
         if (_UNITS[si].owner_idx != _combat_defender_player) continue;  /* 131:0x75F56..0x75F6B, 131:0x75F6D */
         if (_UNITS[si].owner_idx != g_BD8C)                      /* 131:0x75F70..0x75F85 */
             _UNITS[si].b_0B = 0;                                 /* 131:0x75F87..0x75F93 */
@@ -8753,6 +8847,30 @@ int FUN_75D93(int count, int *list)                              /* 131:0x75D93 
     }
     for (si = 0; si < _combat_total_unit_count; si++) {          /* 131:0x760A6..0x760A8, 131:0x76238..0x7623D, 131:0x7623F */
         _battle_units[si].cgx /*+44*/ = 0;                                  /* 131:0x760AB..0x760B8 */
+#if BUILD == CP160
+        /* jmp 0x760EA over FUN_760C0 and nops to 0x7616D; es:bx still addresses
+         * _battle_units[si], and the same fields are cleared in the same order */
+        _battle_units[si].cgy = 0;                                          /* 131:—  160:0x760BE, 160:0x7616D */
+        _battle_units[si].target_cgx = 0;                                   /* 131:—  160:0x76173 */
+        _battle_units[si].target_cgy = 0;                                   /* 131:—  160:0x76179 */
+        _battle_units[si].move_anim_ctr = 0;                                /* 131:—  160:0x7617F */
+        _battle_units[si].outline_magic_realm = 0;                          /* 131:—  160:0x76185 */
+        _battle_units[si].Atk_FigLoss = 0;                                  /* 131:—  160:0x7618B */
+        _battle_units[si].Moving = 0;                                       /* 131:—  160:0x76191 */
+        _battle_units[si].action = 0;                                       /* 131:—  160:0x76197 */
+        _battle_units[si].gibs = 0;                                         /* 131:—  160:0x7619D */
+        _battle_units[si].Unknown_5A = 0;                                   /* 131:—  160:0x761A3 */
+        _battle_units[si].Always_Animate = 0;                               /* 131:—  160:0x761A9 */
+        _battle_units[si].Melee_Anim = 0;                                   /* 131:—  160:0x761AF */
+        _battle_units[si].Image_Effect = 0;                                 /* 131:—  160:0x761B5 */
+        _battle_units[si].Move_Bob = 0;                                     /* 131:—  160:0x761BB */
+        if (!(_battle_units[si].Abilities & F448_UA_UNKNOWN_0800)           /* test byte +0x1D, 8: 131:—  160:0x761C1..0x761C6 */
+         && (char)g_C520 != E8C0_RET_UNKNOWN_6                              /* cmp byte [0xC520],6: 131:—  160:0x761C8..0x761CD */
+         && *(signed char *)(0x1B0 + _UNITS[_battle_units[si].unit_idx].type * 0x24) > 0  /* 131:—  160:0x761CF..0x761FC */
+         && (_battle_units[si].b_16 & 2)                                    /* 131:—  160:0x761FE..0x76210 */
+         && !(_battle_units[si].b_16 & 8))                                  /* 131:—  160:0x76212..0x76224 */
+            _battle_units[si].status = 3;                                   /* 131:—  160:0x76226..0x76233 */
+#else
         _battle_units[si].cgy /*+46*/ = 0;                                  /* 131:0x760BE..0x760CB */
         _battle_units[si].target_cgx /*+48*/ = 0;                           /* 131:0x760D1..0x760DE */
         _battle_units[si].target_cgy /*+4A*/ = 0;                           /* 131:0x760E4..0x760F1 */
@@ -8772,6 +8890,7 @@ int FUN_75D93(int count, int *list)                              /* 131:0x75D93 
          && (_battle_units[si].b_16 & 2)                                    /* 131:0x761FE..0x76210 */
          && !(_battle_units[si].b_16 & 8))                                  /* 131:0x76212..0x76224 */
             _battle_units[si].status = 3;                                   /* 131:0x76226..0x76233 */
+#endif
     }
     FUN_87823(_combat_attacker_player);                          /* 131:0x76242..0x76246 */
     FUN_87823(_combat_defender_player);                          /* 131:0x7624B..0x76250 */
@@ -8789,6 +8908,26 @@ int FUN_75D93(int count, int *list)                              /* 131:0x75D93 
         W(0x9F16 + _combat_defender_player * 0x4C8) = 0;         /* 131:0x762E3..0x762ED */
     return di;                                                   /* 131:0x762F3..0x762F5 */
 }                                                                /* 131:0x762F7..0x762FA */
+
+#if BUILD == CP160
+/* CP 1.60 near helper inside FUN_75D93's freed stores [0x760C0,0x760EA), outside that routine's
+ * flow; its only caller is 0x75C49 (outside this section), which reaches it with si live.
+ * Removes battle unit si by moving the last one into its slot. */
+static void FUN_760C0(int si /* the caller's SI */)              /* 131:—  160:0x760C0 */
+{
+    uint8_t far *dst, far *src;
+    int n;
+
+    _combat_total_unit_count--;                                  /* 131:—  160:0x760C0 */
+    dst = (uint8_t far *)&_battle_units[si];                     /* 131:—  160:0x760C4..0x760CF */
+    src = (uint8_t far *)&_battle_units[_combat_total_unit_count];  /* 131:—  160:0x760D1..0x760D8 */
+    /* 0x6E word moves advancing one byte (xchg/mov/xchg/mov, inc, inc, loop): the net effect is
+     * dst[0..0x6E] = src[0..0x6E], so byte 0 of _battle_units[si + 1] receives byte 0 of
+     * _battle_units[_combat_total_unit_count + 1] */
+    for (n = 0; n < BATTLE_UNIT_SIZE; n++)                           /* 131:—  160:0x760DA, 160:0x760E5..0x760E7 */
+        *(uint16_t far *)(dst + n) = *(uint16_t far *)(src + n); /* 131:—  160:0x760DD..0x760E2 */
+}                                                                /* 131:—  160:0x760E9 */
+#endif
 
 /* ovl105 slot 0 */
 int FUN_7B750(void)                                              /* 131:0x7B750 */
@@ -8824,8 +8963,13 @@ int FUN_7B750(void)                                              /* 131:0x7B750 
         return -1;                                               /* 131:0x7B80C */
     if (g_C408 != 0)                                             /* 131:0x7B80F..0x7B814 */
         return -1;
+#if BUILD == CP160
+    if (g_C51C <= 0)                                             /* 131:—  160:0x7B816..0x7B81B */
+        return -1;
+#else
     if (g_C51C <= 1)                                             /* 131:0x7B816..0x7B81B */
         return -1;
+#endif
     if (FUN_9F7B8(g_C434) != 1)                                  /* 131:0x7B81D..0x7B821, 131:0x7B826..0x7B82A */
         return -1;
     for (si = 0; si < _combat_total_unit_count; si++) {          /* 131:0x7B82C..0x7B82E, 131:0x7B881..0x7B886 */
@@ -8847,6 +8991,16 @@ void FUN_7A80A(int side)                                         /* 131:0x7A80A 
     int si, di;
 
     r = 0;                                                       /* 131:0x7A812 */
+#if BUILD == CP160
+    di = 0;                                                      /* 131:—  160:0x7A817; nops 160:0x7A819..0x7A81A */
+    if (FUN_7A8C7(side) == 1)                                    /* 131:—  160:0x7A81B..0x7A820, 160:0x7A824..0x7A827 */
+        g_C51E = 1;                                              /* 131:—  160:0x7A829, 160:0x7A82F */
+    else
+        g_C406 = 0;                                              /* 131:—  160:0x7A831; nops 160:0x7A837..0x7A848 */
+    if (_battle_units[g_C582].movement_points > 0                           /* 131:—  160:0x7A849..0x7A85C */
+     && _battle_units[g_C582].controller_idx == g_C436)                     /* 131:—  160:0x7A85E..0x7A875 */
+        g_C406 = 0;                                              /* 131:—  160:0x7A877 */
+#else
     for (di = 0; di == 0; ) {                                    /* 131:0x7A817..0x7A819, 131:0x7A83E..0x7A840 */
         r = FUN_7A8C7(side);                                     /* 131:0x7A81B..0x7A820, 131:0x7A824 */
         if (r == 1)                                              /* 131:0x7A827..0x7A82B */
@@ -8860,9 +9014,14 @@ void FUN_7A80A(int side)                                         /* 131:0x7A80A 
          && _battle_units[g_C582].controller_idx == g_C436)                 /* 131:0x7A85E..0x7A875 */
             g_C406 = 0;                                          /* 131:0x7A877 */
     }                                                            /* 131:0x7A87D */
+#endif
     if (_battle_units[g_C582].controller_idx != g_C436) {                   /* 131:0x7A87F..0x7A896 */
         for (si = 0; si < _combat_total_unit_count; si++) {      /* 131:0x7A898..0x7A89A, 131:0x7A8BA..0x7A8BF */
+#if BUILD == CP160
+            if (_battle_units[si].controller_idx == g_C436) {    /* 131:—  160:0x7A89C..0x7A8B2 */
+#else
             if (_battle_units[si].controller_idx == _combat_attacker_player) {  /* 131:0x7A89C..0x7A8B2 */
+#endif
                 g_C582 = si;                                     /* 131:0x7A8B4 */
                 break;                                           /* 131:0x7A8B8 */
             }
@@ -11648,9 +11807,18 @@ int16_t FUN_9F7B8(int16_t side)                                       /* 131:0x9
     int16_t count      = 0;                     /* [bp-6]  131:0x9F7C7 */
     int16_t i;                                  /* si */
 
+#if BUILD == CP160
+    /* the result stays in ax; [bp-2] is not written */
+    ratio_class = FUN_9EAAF(side);                                    /* 131:—  160:0x9F7CC..0x9F7D3, jmp 0x9F7FB at 160:0x9F7D4 */
+    if ((uint8_t)g_C79A != 0)                                         /* cmp byte [0xC79A],0: 131:—  160:0x9F7FB..0x9F800 */
+        return 0;                                                     /* 131:—  160:0x9F800 -> 0x9F7DD -> 0x9F891 */
+    if (ratio_class != F430_9EAAF_RET_UNKNOWN_0)                      /* jmp 0x9F7D7, or ax,ax: 131:—  160:0x9F802, 160:0x9F7D9..0x9F7DB */
+        return 0;                                                     /* 131:—  160:0x9F7DD -> 0x9F891 */
+#else
     ratio_class = FUN_9EAAF(side);                                    /* 131:0x9F7CC..0x9F7D4, push cs; call 0x9F7D0 */
     if (ratio_class != F430_9EAAF_RET_UNKNOWN_0)                      /* 131:0x9F7D7 */
         return 0;                                                     /* 131:0x9F7DD -> 0x9F891 */
+#endif
     for (i = 0; i < _combat_total_unit_count; i++) {                  /* 131:0x9F7E0, 0x9F876, 0x9F877 */
         if ((_battle_units[i].status == F430_BUS_UNKNOWN_0             /* 131:0x9F7F2 */
           || _battle_units[i].status == F430_BUS_UNKNOWN_3)            /* 131:0x9F806 */
@@ -12473,7 +12641,15 @@ int16_t FUN_6D74C(int16_t u)
     uint32_t ench;
 
     ctrl = _battle_units[u].controller_idx;                                     /* 131:0x6D762 131:0x6D767 */
+#if BUILD == CP160
+    /* the record pointer is not reloaded (nops 160:0x6D76A..0x6D773); the item word ORs into
+     * the low word only */
+    ench = (_battle_units[u].enchantments                                       /* 131:—  160:0x6D774..0x6D778 */
+            | (uint16_t)_battle_units[u].item_enchantments)                     /* or dx,[bx+0x2C]: 131:—  160:0x6D77C */
+         | _UNITS[_battle_units[u].unit_idx].enchantments;                      /* 131:—  160:0x6D79F 160:0x6D7AB */
+#else
     ench = _battle_units[u].enchantments | _UNITS[_battle_units[u].unit_idx].enchantments;  /* 131:0x6D79F 131:0x6D7AB */
+#endif
     res = F511_6D74C_RESULT_1;                                       /* 131:0x6D7AE */
     if ((ench & UE_INVISIBILITY) == 0                                /* 131:0x6D7B7 */
         && !(_battle_units[u].Abilities & UA_INVISIBILITY))                     /* 131:0x6D7D0 */

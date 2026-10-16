@@ -23,3 +23,27 @@ Section: Architecture
 Change: addition
 Text:
 `Calculator/units_<version>.js` and `Calculator/unit_types_<build>.js` are build products of the
+
+Document: CLAUDE.md
+Section: Rulings
+Change: deletion
+Text:
+- A matchup that combat entry cannot construct, including one that loses the last unit on a
+  side, returns zero damage to both sides and names the engine test that prevented the click.
+  Once both sides have a participant, an engine test before the first action that would make a
+  side retreat (MoM 1.31: `0x7B750`'s call of `0x9F7B8` at `0x7B81D`, which before the first input
+  poll is reached only at `0x6B3EE`, when card A's side is the strategic attacker and no city is
+  on the combat square) is taken as not firing.
+
+Document: CLAUDE.md
+Section: Rulings
+Change: addition
+Text:
+- A matchup that combat entry cannot construct, including one that loses the last unit on a
+  side, returns zero damage to both sides and names the engine test that prevented the click.
+  Once both sides have a participant, an engine test before the first action that would make a
+  side retreat (MoM 1.31: `0x7B750`'s call of `0x9F7B8` at `0x7B81D`, which before the first input
+  poll is reached only at `0x6B3EE`, when card A's side is the strategic attacker and no city is
+  on the combat square; CP 1.60: the same call, which when no city is on the combat square is
+  reached before the combat loop at `0x6B3EE`, and also at `0x7467B` when card A's side is the
+  strategic attacker) is taken as not firing.
