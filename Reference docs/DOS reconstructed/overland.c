@@ -677,12 +677,25 @@ extern char str_66ED[];  /* DS 0x66ED "Chaos Channels"                          
 #define F404_UE_WRAITH_FORM            0x00000020UL   /* table 0x2D170; and dx,0x20 / and ax,0  131:0xB31D7 */
 #define F404_UE_ELEMENTAL_ARMOR        0x00000400UL   /* table 0x2D198; and dx,0x400 / and ax,0 131:0xB317A */
 #define F404_UE_IRON_SKIN              0x00001000UL   /* table 0x2D1B6; and dx,0x1000 / and ax,0 131:0xB311D */
+#define F404_UE_MAGIC_IMMUNITY         0x00080000UL   /* SPELLDAT record 0x45 'Magic Immunity' +0x20 mask;
+                                                         and dx,0 / and ax,8  160:0xB31D7 */
+#if BUILD == CP160
+#define F404_UE_RESIST_MAGIC_REFUSE    F404_UE_MAGIC_IMMUNITY
+#else
+#define F404_UE_RESIST_MAGIC_REFUSE    F404_UE_WRAITH_FORM
+#endif
 
 /* _UNITS[].mutations (unitcalc.c names) */
 #define F404_UM_CHAOS_CHANNELS_ARMOR   0x04   /* unitcalc.c name; component of raw aggregate 0x3C at 131:0xA4F9A */
 #define F404_UM_CHAOS_CHANNELS_WINGS   0x08   /* unitcalc.c name; component of raw aggregate 0x3C at 131:0xA4F9A */
 #define F404_UM_CHAOS_CHANNELS_BREATH  0x10   /* unitcalc.c name; component of raw aggregate 0x3C at 131:0xA4F9A */
 #define F404_UM_UNDEAD                 0x20   /* unitcalc.c name; 131:0x986F5, 0xB35FE; component of 0x3C at 0xA4F9A */
+#if BUILD == CP160
+#define F404_UM_NOT_NORMAL             (F404_UM_CHAOS_CHANNELS_ARMOR | F404_UM_CHAOS_CHANNELS_WINGS                                         | F404_UM_CHAOS_CHANNELS_BREATH | F404_UM_UNDEAD)
+                                              /* raw 0x3C: and al,0x3C 160:0x986D8 */
+#else
+#define F404_UM_NOT_NORMAL             F404_UM_UNDEAD
+#endif
 
 /* unit_types[].Abilities (executable's Abilities table, file 0x2CFA8) */
 #define F404_UA_FANTASTIC              0x0001 /* unitcalc.c name (the table has no 0x0001 row); 131:0x986E1, 0xA4F82 */
@@ -730,15 +743,23 @@ void far Release_Block(int);                                 /* 0040:0250 -> 0x0
 void far Apply_Chaos_Channels(int unit_idx);                 /* near "push cs; call 0xA4DEF"; AX not read */
 
 /* ================================================================== */
-/* 0x986BD, far 03C8:0048. Called at 131:0xB3235 and 131:0xB35E7.     */
-int far unit_not_fantastic_or_undead_986BD(int unit_idx)                  /* SI, 131:0x986C2 */
+/* 0x986BD, far 03C8:0048. Called at 131:0xB3235 and 131:0xB35E7, and in both builds at
+   0xB034E (outside the cast routine, not read). CP 1.60 tests the mutations first, against
+   all four outcome bits, and then the type row; one LES (0x986CE) serves both reads. */
+int far unit_not_fantastic_or_undead_986BD(int unit_idx)                  /* SI, 131:0x986C2  160:= */
 {
     int result;                                                            /* DI */
-    result = 1;                                                            /* 131:0x986C5 */
+    result = 1;                                                            /* 131:0x986C5  160:= */
+#if BUILD == MOM131
     if ((unit_types[_UNITS[unit_idx].type].Abilities & F404_UA_FANTASTIC) != 0  /* 131:0x986E1 */
-     || (_UNITS[unit_idx].mutations & F404_UM_UNDEAD) != 0)                     /* 131:0x986F5 */
-        result = 0;                                                        /* 131:0x986FC */
-    return result;                                                         /* 131:0x986FE */
+     || (_UNITS[unit_idx].mutations & F404_UM_NOT_NORMAL) != 0)                 /* 131:0x986F5 */
+#else
+    if ((_UNITS[unit_idx].mutations & F404_UM_NOT_NORMAL) != 0                  /* 160:0x986D4 0x986D8 cmp 0x986DA, jne 0x986DC ->0x986FC */
+     || (unit_types[_UNITS[unit_idx].type].Abilities & F404_UA_FANTASTIC) != 0) /* 160:0x986E7 0x986F4, je 0x986FA ->0x986FE;
+                                                                                    0x986DE..0x986E6 nop */
+#endif
+        result = 0;                                                        /* 131:0x986FC  160:= */
+    return result;                                                         /* 131:0x986FE  160:= */
 }
 
 /* ================================================================== */
@@ -855,9 +876,10 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB3194, 131:0xB31AB */
                         FUN_CF636(g_C7FC);                                 /* 131:0xB31B3, 0xB31B7 */
                     }
-                    /* Resist Magic vs enchantment 0x20 (Wraith Form in table 0x2D13E, not Magic Immunity) */
-                    if (spell_idx == F404_SPL_RESIST_MAGIC                      /* 131:0xB31BD */
-                     && (_UNITS[unit_idx].enchantments & F404_UE_WRAITH_FORM) != 0) { /* 131:0xB31D7 */
+                    /* Resist Magic vs enchantment 0x20 (Wraith Form in table 0x2D13E, not Magic Immunity);
+                       CP 1.60: vs Magic Immunity's own mask */
+                    if (spell_idx == F404_SPL_RESIST_MAGIC                      /* 131:0xB31BD  160:= */
+                     && (_UNITS[unit_idx].enchantments & F404_UE_RESIST_MAGIC_REFUSE) != 0) { /* 131:0xB31D7  160:= */
                         local_16 = 0;                                      /* 131:0xB31E1 */
                         FUN_4A5D0();                                       /* 131:0xB31E6 */
                         FUN_B16B3();                                       /* 131:0xB31EB */
@@ -1036,8 +1058,13 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
 /* ---- sentinels, entity codes ---- */
 #define F404B_NONE                    (-1)    /* raw 0xFFFF: 0x50236, 0x503AB, 0x505D3, 0x5ECAB, 0x4DD0A */
 #define F404B_FIELD_NONE              (-1000) /* raw 0xFC18: 0x502E7, 0x50AB5, 0x5F64D */
+#if BUILD == CP160
+#define F404B_ENTITY_CITY_BASE        0x1000  /* 160:0x503FE, 0x507B7, 0x4E0F2; subtracted as 0xF000 at 0x5045B, 0x508F3 */
+#define F404B_ENTITY_UNKNOWN7_BASE    0x2000  /* 160:0x503B0, 0x50450, 0x508E6, 0x4E22E; subtracted as 0xE000 at 0x50527 */
+#else
 #define F404B_ENTITY_CITY_BASE        1000    /* raw 0x03E8: 0x503FE, 0x507B7, 0x4E0F2; subtracted as 0xFC18 at 0x5045B, 0x508F3 */
-#define F404B_ENTITY_UNKNOWN7_BASE    1100    /* raw 0x044C: 0x503B0, 0x50450, 0x508E6; subtracted as 0xFBB4 at 0x50527 */
+#define F404B_ENTITY_UNKNOWN7_BASE    1100    /* raw 0x044C: 0x503B0, 0x50450, 0x508E6, 0x4E22E; subtracted as 0xFBB4 at 0x50527 */
+#endif
 #define F404B_OWNER_NONE              (-1)    /* raw byte 0xFF: cmp es:[bx+3],0xff at 0x4DD30 */
 #define F404B_6D9A2_PASS              1       /* cmp ax,1 at 0x4DD68 */
 #define F404B_51E69_EXCLUDE           1       /* cmp ax,1 at 0x5EDCD */
@@ -1167,6 +1194,13 @@ extern int16_t g_pick_cancel_field;        /* [0xC174] (0x50B7F) */
 extern int16_t g_C072;                     /* 7th field id built by 0x446DA (0x447CF) */
 extern int16_t g_974C, g_974A, g_9744, g_9742; /* UNKNOWN */
 extern int16_t g_9C8E, g_C13E, g_C170, g_C172, g_C144, g_C142, g_C140; /* UNKNOWN */
+#if BUILD == CP160
+extern int16_t g_999C;                     /* [0x999C] UNKNOWN; zeroed for the pick and restored (160:0x50221, 0x50A3B) */
+#define F404B_KEY_STRING_84AA         0x84AA  /* DS string, CP 1.60 data; push 160:0x506FA */
+#define F404B_KEY_STRING_854D         0x854D  /* DS string, CP 1.60 data; push 160:0x50706 */
+#define F404B_43FE0_ARG_UNKNOWN_FFFF  (-1)    /* push 0xFFFF 160:0x50715 */
+#define F404B_VIEW_BUF_BYTES          0x28    /* [bp-0x50]..[bp-0x29]: sub sp,0x50 160:0x50203 (131: 0x28) */
+#endif
 extern int16_t g_pick_mode;                /* [0xC164] */
 extern int16_t g_pick_index;               /* [0xC16A] */
 extern int16_t g_pick_map_y;               /* [0xC168] */
@@ -1509,11 +1543,24 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
     int16_t done;                          /* bp-0x02 */
     int16_t entity;                        /* si */
     int16_t admitted;                      /* di */
+#if BUILD == CP160
+    /* CP 1.60 reuses [bp-6] and [bp-0x10] (dead_6, dead_10) for two key fields, and adds the
+       buffer [bp-0x50] and the saved g_999C, pushed below the frame at 160:0x50225. Every
+       other 131 address in this routine is also the CP 1.60 address (byte-identical outside
+       the F789 clusters, F404b.target-picker.evidence.md *CP 1.60*). */
+    int8_t  view_buf[F404B_VIEW_BUF_BYTES]; /* bp-0x50 */
+    int16_t saved_999C;
+#endif
 
     g_9C8E = F404B_9C8E_PICKER_ENTRY;                             /* 131:0x50208 */
     g_C13E = g_9F1C[g_BD8C].UNKNOWN_00;                           /* 131:0x5020E */
+#if BUILD == MOM131
     g_C170 = 0;                                                   /* 131:0x5021F */
     g_C172 = 0;                                                   /* 131:0x50225 */
+#else
+    saved_999C = g_999C;                                          /* 160:0x5021F xor ax,ax; 0x50221 xchg; push 0x50225 */
+    g_999C = 0;                                                   /* 160:0x50221; 0x50226..0x5022A nop */
+#endif
     g_pick_mode = mode;                                           /* 131:0x5022B */
     result = F404B_RESULT_DEFAULT;                                /* 131:0x50231 */
     g_pick_index = F404B_NONE;                                    /* 131:0x50236 */
@@ -1541,6 +1588,7 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
         FUN_07246();                                              /* 131:0x502D8 */
         FUN_1E9D3();                                              /* 131:0x502DD */
         Pick_Fields_50AB2();                                      /* 131:0x502E3 131:0x502E4 */
+#if BUILD == MOM131
         dead_10 = F404B_FIELD_NONE;                               /* 131:0x502E7 */
         dead_12 = F404B_FIELD_NONE;                               /* 131:0x502EC */
         dead_14 = F404B_FIELD_NONE;                               /* 131:0x502F1 */
@@ -1548,6 +1596,16 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
         dead_6 = FUN_1BDB9();                                     /* 131:0x502FE */
 
         if (field == g_pick_cancel_field) {                       /* 131:0x50306 */
+#else
+        /* 160:0x502E7 jmp 0x506FA; the block returns by jmp 0x502F6 at 0x50720 */
+        dead_6 = FUN_1DF57(F404B_KEY_STRING_84AA);                /* 160:0x506FD 0120:4EF7; store 0x50703 */
+        dead_10 = FUN_1DF57(F404B_KEY_STRING_854D);               /* 160:0x50709; store 0x5070F */
+        FUN_43FE0(view_buf, F404B_43FE0_ARG_UNKNOWN_FFFF);        /* 160:0x50719 01C8:004D (overlay 57 slot 9), opaque */
+        field = FUN_1FC38();                                      /* 160:0x502F6 */
+
+        if (field == dead_6 || field == dead_10                   /* 160:0x502FE je 0x5030F, 0x50303 je 0x5030F */
+         || field == g_pick_cancel_field) {                       /* 160:0x50309 */
+#endif
             FUN_071FF();                                          /* 131:0x5030F  0008:093F */
             result = F404B_RESULT_CANCEL;                         /* 131:0x50314 */
             done = F404B_DONE_CANCEL;                             /* 131:0x50319 */
@@ -1709,6 +1767,7 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
             }
         }
 
+#if BUILD == MOM131                                               /* 160: jmp 0x5077E at 0x506F7 */
         if (abs(field) == g_pick_field_973E) {                 /* 131:0x506F7 131:0x506FA 131:0x50700 */
             FUN_071FF();                                          /* 131:0x50706 */
             FUN_4E61C(&screen_x, &screen_y,                       /* 131:0x5070B 131:0x5072F  0220:002A, opaque */
@@ -1724,13 +1783,18 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
             FUN_D24E0();                                          /* 131:0x50774 */
             redrawn = F404B_REDRAWN;                              /* 131:0x50779 */
         }
+#endif
 
-        if (-g_pick_map_field == field) {                         /* 131:0x5077E */
+        if (-g_pick_map_field == field) {                         /* 131:0x5077E; else jmp 131:0x50788 ->0x509EF  160:0x50788 ->0x509E1 */
             entity = g_964C_cell_entity[g_grid_row][g_grid_col];  /* 131:0x5078B */
-            if (entity == F404B_NONE) {                           /* 131:0x507A1 */
+            if (entity == F404B_NONE) {                           /* 131:0x507A1; jmp 131:0x507A6 ->0x509D6  160:0x507A6 ->0x509E1 */
+#if BUILD == MOM131
                 g_974C += g_grid_col - F404B_GRID_HALF_COLS;      /* 131:0x509D6 */
                 g_974A += g_grid_row - F404B_GRID_HALF_ROWS;      /* 131:0x509E0 */
                 FUN_4D970();                                      /* 131:0x509EA */
+#else
+                FUN_43B20(field, view_buf);                       /* 160:0x509E8 01C8:0048 (overlay 57 slot 8), opaque; 0x509D6..0x509E0 nop */
+#endif
             } else {
                 FUN_071FF();                                      /* 131:0x507A9 */
                 entity = abs(entity);                          /* 131:0x507AE 131:0x507AF */
@@ -1810,6 +1874,11 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
                 }
             }
         }
+#if BUILD == CP160
+        else {
+            FUN_43B20(field, view_buf);                           /* 160:0x509E8, entered from 0x50788 */
+        }
+#endif
 
         if (done == F404B_DONE_NO && redrawn == 0) {              /* 131:0x509EF 131:0x509F5 */
             Pick_Map_Redraw_50B84();                              /* 131:0x509FC 131:0x509FD */
@@ -1823,7 +1892,11 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
     FUN_1A147();                                                  /* 131:0x50A2C */
     FUN_22515();                                                  /* 131:0x50A31 */
     FUN_1E9D3();                                                  /* 131:0x50A36 */
+#if BUILD == MOM131
     FUN_0B2A7();                                                  /* 131:0x50A3B */
+#else
+    g_999C = saved_999C;                                          /* pop 160:0x50A3B; 0x50A3F nop */
+#endif
     FUN_D24E0();                                                  /* 131:0x50A40 */
     *out_index = g_pick_index;                                    /* 131:0x50A45 */
     *out_map_y = g_pick_map_y;                                    /* 131:0x50A4D */
@@ -3307,16 +3380,18 @@ continuation_62E70:
     /* Transfer beyond the supplied fragment; no return is inferred. */
 
 /* ===========================================================================
- * F778 -- MoM 1.31 Lycanthropy routine [0xAD83C,0xADA97) (far 0420:006B, overlay 132 slot 15),
- * called from case DI == 0xAD of the overland cast routine 0xB29D4 (131:0xB4107..0xB4116).
- * Method B merge: body adopted from the revised Claude derivation and checked against the
- * revised GPT derivation, which agree on every test, call path and store; ledgers, provenance
- * and conditions: F778.in-place-conversions.evidence.md. Opaque far calls are written
+ * F778 -- MoM 1.31 and CP 1.60 Lycanthropy routine [0xAD83C,0xADA97) (far 0420:006B, overlay 132
+ * slot 15), called from case DI == 0xAD of the overland cast routine 0xB29D4 (131:0xB4107..0xB4116).
+ * MoM 1.31: Method B merge, body adopted from the revised Claude derivation and checked against
+ * the revised GPT derivation, which agree on every test, call path and store. CP 1.60: F448.5
+ * diff pass; only the calls around the animation and the routine's first and last calls differ,
+ * and every test and store stands. Ledgers, provenance and conditions:
+ * F778.in-place-conversions.evidence.md. Opaque far calls are written
  * FUN_<resolved target>(operands in PUSH ORDER): the first operand listed is pushed first,
  * the reverse of cdecl parameter order. SI and DI surviving the callees is a condition on the
  * trace (evidence file, *Conditions*).
  * ======================================================================== */
-#if (BUILD == MOM131)
+#if (BUILD == MOM131 || BUILD == CP160)
 #define F778_SPELL_LYCANTHROPY        0xAD   /* SPELLDAT record 173 'Lycanthropy'; 0xE1330 table entry 31 */
 #define F778_PLAYER_IDX_PICKER_PATH   0      /* player index that calls the picker 0x50200 (0xAD856) */
 #define F778_UNITS_TYPE_UNKNOWN_23    0x23   /* unsigned bound on _UNITS.type (0xAD8A2) */
@@ -3338,6 +3413,11 @@ continuation_62E70:
 #define F778_MSG_REFUSE_UNKNOWN_3E    0x3E   /* type < F778_UNITS_TYPE_UNKNOWN_23 */
 #define F778_MSG_REFUSE_UNKNOWN_3F    0x3F   /* Abilities & F778_UA_UNKNOWN_0001 */
 #define F778_MSG_REFUSE_UNKNOWN_40    0x40   /* mutations & 0x3C */
+#if BUILD == CP160
+#define F778_BDB8_UNKNOWN_1           1      /* cmp word [0xBDB8],1 160:0xAD9A7; also tested by other spell
+                                                routines in both builds (e.g. 0xB2D4E) */
+extern int16_t g_BDB8;                       /* DS:0xBDB8, UNKNOWN; no direct store in CP 1.60 (1.31: 0xA07FA) */
+#endif
 
 /* g_998E: DS:0x998E, declared above. */
 
@@ -3348,81 +3428,99 @@ int16_t Cast_Lycanthropy(int16_t player_idx /* [bp+6] -> DI */)
     int16_t accepted;                         /* [bp-0xC] */
     int16_t result;                           /* SI */
 
-    FUN_4A5D0();                                                          /* 131:0xAD847 0200:0020 */
+    FUN_4A5D0();                                                          /* 131:0xAD847 0200:0020  160:= */
+#if BUILD == MOM131
     FUN_07CC2(g_998E);                                                    /* 131:0xAD850 0040:0222 */
+#endif                                                                    /* 160: 0xAD84C..0xAD855 is nop */
 
-    if (player_idx == F778_PLAYER_IDX_PICKER_PATH)                        /* 131:0xAD856 */
+    if (player_idx == F778_PLAYER_IDX_PICKER_PATH)                        /* 131:0xAD856  160:= */
     {
-        result   = F778_PICK_RESULT_ADMIT;                                /* 131:0xAD85D */
-        accepted = 0;                                                     /* 131:0xAD860 */
-        while (result == F778_PICK_RESULT_ADMIT && accepted == 0)         /* 131:0xAD975 131:0xAD97A */
+        result   = F778_PICK_RESULT_ADMIT;                                /* 131:0xAD85D  160:= */
+        accepted = 0;                                                     /* 131:0xAD860  160:= */
+        while (result == F778_PICK_RESULT_ADMIT && accepted == 0)         /* 131:0xAD975 131:0xAD97A  160:= */
         {
             result = FUN_50200((char *)F778_DS_STR_LYCANTHROPY, &pick_A, &pick_8, &pick_6,
-                               &pick_4, &unit_idx, F778_PICKER_ARG_UNKNOWN_0); /* 131:0xAD883 0230:0020, push order */
-            if (result != F778_PICK_RESULT_ADMIT)                         /* 131:0xAD88D */
+                               &pick_4, &unit_idx, F778_PICKER_ARG_UNKNOWN_0); /* 131:0xAD883 0230:0020, push order  160:= */
+            if (result != F778_PICK_RESULT_ADMIT)                         /* 131:0xAD88D  160:= */
             {
                 continue;
             }
-            if (_UNITS[unit_idx].type < F778_UNITS_TYPE_UNKNOWN_23)       /* 131:0xAD8A2 unsigned, jae */
+            if (_UNITS[unit_idx].type < F778_UNITS_TYPE_UNKNOWN_23)       /* 131:0xAD8A2 unsigned, jae  160:= */
             {
-                FUN_B16B3();                                              /* 131:0xAD8A9 0430:0039 */
+                FUN_B16B3();                                              /* 131:0xAD8A9 0430:0039  160:= */
                 FUN_08C3F(F778_MSG_ARG_UNKNOWN_96, F778_MSG_ARG_UNKNOWN_1, F778_MSG_REFUSE_UNKNOWN_3E,
                           (char *)F778_DS_BUF_C7FC, F778_MSG_ARG_UNKNOWN_0,
-                          (char *)F778_DS_STR_MESSAGE);                   /* 131:0xAD8C5 0050:09FF, push order */
-                FUN_CF636((char *)F778_DS_BUF_C7FC);                      /* 131:0xAD8D1 04A8:002F */
-                continue;                                                 /* 131:0xAD8D7 */
+                          (char *)F778_DS_STR_MESSAGE);                   /* 131:0xAD8C5 0050:09FF, push order  160:= */
+                FUN_CF636((char *)F778_DS_BUF_C7FC);                      /* 131:0xAD8D1 04A8:002F  160:= */
+                continue;                                                 /* 131:0xAD8D7  160:= */
             }
             if (unit_types[(uint8_t)_UNITS[unit_idx].type].Abilities
-                & F778_UA_UNKNOWN_0001)                                   /* 131:0xAD8F4 */
+                & F778_UA_UNKNOWN_0001)                                   /* 131:0xAD8F4  160:= */
             {
-                FUN_B16B3();                                              /* 131:0xAD8FC 0430:0039 */
+                FUN_B16B3();                                              /* 131:0xAD8FC 0430:0039  160:= */
                 FUN_08C3F(F778_MSG_ARG_UNKNOWN_96, F778_MSG_ARG_UNKNOWN_1, F778_MSG_REFUSE_UNKNOWN_3F,
                           (char *)F778_DS_BUF_C7FC, F778_MSG_ARG_UNKNOWN_0,
-                          (char *)F778_DS_STR_MESSAGE);                   /* 131:0xAD918 0050:09FF, push order */
-                FUN_CF636((char *)F778_DS_BUF_C7FC);                      /* 131:0xAD924 04A8:002F */
-                continue;                                                 /* 131:0xAD92A */
+                          (char *)F778_DS_STR_MESSAGE);                   /* 131:0xAD918 0050:09FF, push order  160:= */
+                FUN_CF636((char *)F778_DS_BUF_C7FC);                      /* 131:0xAD924 04A8:002F  160:= */
+                continue;                                                 /* 131:0xAD92A  160:= */
             }
             if (_UNITS[unit_idx].mutations
                 & (F778_UM_UNKNOWN_04 | F778_UM_UNKNOWN_08
-                   | F778_UM_UNKNOWN_10 | F778_UM_UNKNOWN_20))            /* 131:0xAD939 raw 0x3C */
+                   | F778_UM_UNKNOWN_10 | F778_UM_UNKNOWN_20))            /* 131:0xAD939 raw 0x3C  160:= */
             {
-                FUN_B16B3();                                              /* 131:0xAD940 0430:0039 */
+                FUN_B16B3();                                              /* 131:0xAD940 0430:0039  160:= */
                 FUN_08C3F(F778_MSG_ARG_UNKNOWN_96, F778_MSG_ARG_UNKNOWN_1, F778_MSG_REFUSE_UNKNOWN_40,
                           (char *)F778_DS_BUF_C7FC, F778_MSG_ARG_UNKNOWN_0,
-                          (char *)F778_DS_STR_MESSAGE);                   /* 131:0xAD95C 0050:09FF, push order */
-                FUN_CF636((char *)F778_DS_BUF_C7FC);                      /* 131:0xAD968 04A8:002F */
-                continue;                                                 /* 131:0xAD96E */
+                          (char *)F778_DS_STR_MESSAGE);                   /* 131:0xAD95C 0050:09FF, push order  160:= */
+                FUN_CF636((char *)F778_DS_BUF_C7FC);                      /* 131:0xAD968 04A8:002F  160:= */
+                continue;                                                 /* 131:0xAD96E  160:= */
             }
-            accepted = 1;                                                 /* 131:0xAD970 */
+            accepted = 1;                                                 /* 131:0xAD970  160:= */
         }
     }
     else
     {
         /* table entry 31 -> 0xE15EC -> 0xE1708, push order (0,0,1,0,1,&unit_idx,0,0,player) */
         result = FUN_E1330(player_idx, F778_SPELL_LYCANTHROPY, &unit_idx,
-                           F778_E1330_ARG_DISPATCH);                      /* 131:0xAD991 04E0:00ED, push order */
+                           F778_E1330_ARG_DISPATCH);                      /* 131:0xAD991 04E0:00ED, push order  160:= */
     }
 
-    if (result == F778_PICK_RESULT_ADMIT)                                 /* 131:0xAD99B */
+    if (result == F778_PICK_RESULT_ADMIT)                                 /* 131:0xAD99B  160:= */
     {
+#if BUILD == MOM131
         if (player_idx == F778_PLAYER_IDX_PICKER_PATH                     /* 131:0xAD9A3 */
          || FUN_6D9A2((int16_t)(int8_t)_UNITS[unit_idx].wp,
                       (int16_t)(int8_t)_UNITS[unit_idx].wy,
                       (int16_t)(int8_t)_UNITS[unit_idx].wx) != 0)         /* 131:0xAD9DF 02E0:0025, push order; 131:0xAD9E7 */
+#else
+        /* One LES (160:0xAD9BB) serves the three coordinate reads. */
+        if (player_idx == F778_PLAYER_IDX_PICKER_PATH                     /* 160:0xAD9A3, je 0xAD9A5 ->0xAD9DF */
+         || (g_BDB8 == F778_BDB8_UNKNOWN_1                                /* 160:0xAD9A7, else jmp 0xADA44 at 0xAD9AE */
+             && FUN_6D9A2((int16_t)(int8_t)_UNITS[unit_idx].wp,
+                          (int16_t)(int8_t)_UNITS[unit_idx].wy,
+                          (int16_t)(int8_t)_UNITS[unit_idx].wx) != 0))    /* 160:0xAD9D2 02E0:0025, push order; 160:0xAD9DA */
+#endif
         {
-            FUN_B1D29(F778_SPELL_LYCANTHROPY);                            /* 131:0xAD9EF 0430:0052 */
-            FUN_B1A03(F778_SPELL_LYCANTHROPY);                            /* 131:0xAD9F9 0430:004D */
+#if BUILD == CP160
+            FUN_4A5D0();                                                  /* 131:—  160:0xAD9DF 0200:0020 */
+#endif
+            FUN_B1D29(F778_SPELL_LYCANTHROPY);                            /* 131:0xAD9EF 0430:0052  160:= */
+            FUN_B1A03(F778_SPELL_LYCANTHROPY);                            /* 131:0xAD9F9 0430:004D  160:= */
             FUN_B1D9F((int16_t)(int8_t)_UNITS[unit_idx].wp,
                       (int16_t)(int8_t)_UNITS[unit_idx].wy,
-                      (int16_t)(int8_t)_UNITS[unit_idx].wx);              /* 131:0xADA37 0430:0057, push order */
-            FUN_B16B3();                                                  /* 131:0xADA3F 0430:0039 */
+                      (int16_t)(int8_t)_UNITS[unit_idx].wx);              /* 131:0xADA37 0430:0057, push order  160:= */
+            FUN_B16B3();                                                  /* 131:0xADA3F 0430:0039  160:= */
         }
         _UNITS[unit_idx].type =
-            (uint8_t)_SPELL_DATA[F778_SPELL_LYCANTHROPY].field_20;        /* 131:0xADA48 131:0xADA5A (0xA8 shipped) */
-        _UNITS[unit_idx].XP    = 0;                                       /* 131:0xADA6B */
-        _UNITS[unit_idx].Level = 0;                                       /* 131:0xADA7E */
+            (uint8_t)_SPELL_DATA[F778_SPELL_LYCANTHROPY].field_20;        /* 131:0xADA48 131:0xADA5A (0xA8 shipped)  160:= */
+        _UNITS[unit_idx].XP    = 0;                                       /* 131:0xADA6B  160:= */
+        _UNITS[unit_idx].Level = 0;                                       /* 131:0xADA7E  160:= */
     }
+#if BUILD == MOM131
     FUN_07CF0(g_998E);                                                    /* 131:0xADA87 0040:0250 */
-    return result;                                                        /* 131:0xADA8D */
+#else
+    FUN_4A5D0();                                                          /* 160:0xADA87 0200:0020; 0xADA83..0xADA86 nop */
+#endif
+    return result;                                                        /* 131:0xADA8D  160:= */
 }
 #endif

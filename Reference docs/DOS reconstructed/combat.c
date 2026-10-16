@@ -16454,18 +16454,20 @@ unsigned FUN_07E1C(unsigned blk, unsigned n)
 }
 
 /* ===========================================================================
- * F778 -- MoM 1.31 post-combat routine 0x9BCE0 (far 03D8:0020, overlay 123 slot 0), the
- * Zombie Mastery branch [0x9C3A2,0x9C55D) of its second battle-unit loop.
- * Method B merge: body adopted from the revised Claude derivation and checked against the
- * revised GPT derivation, which agree on every test and store; ledgers, provenance and
- * conditions: F778.in-place-conversions.evidence.md. The branch is inline code in the
+ * F778 -- MoM 1.31 and CP 1.60 post-combat routine 0x9BCE0 (far 03D8:0020, overlay 123 slot 0),
+ * the Zombie Mastery branch [0x9C3A2,0x9C55D) of its second battle-unit loop.
+ * MoM 1.31: Method B merge, body adopted from the revised Claude derivation and checked against
+ * the revised GPT derivation, which agree on every test and store. CP 1.60: F448.5 diff pass;
+ * [0x9C3C3,0x9C3D0) and [0x9C41D,0x9C55D) are rewritten. Ledgers, provenance and conditions:
+ * F778.in-place-conversions.evidence.md. The branch is inline code in the
  * binary (no call or return in [0x9C1F3,0x9C567)); the function boundary is a
  * reconstruction device. Its parameters are 0x9BCE0's live state: player_idx = [bp+6],
  * bu_idx = SI, *player_units = [bp-8], *converted_enemy_xp = [bp-0xA],
- * *zombies_raised = [bp-0xC]. Every 'return' is the 'jmp 0x9C55D' to the loop increment.
+ * *zombies_raised = [bp-0xC]; CP 1.60 also *frame_bp_24 = [bp-0x24], the word 0x9D1A3 passes
+ * negated to far 02A8:0057. Every 'return' is the 'jmp 0x9C55D' to the loop increment.
  * The CoM 1 routine is section D37 above (End_Of_Combat), a separate body.
  * ======================================================================== */
-#if (BUILD == MOM131)
+#if (BUILD == MOM131 || BUILD == CP160)
 #define F778_PLAYER_GLOBAL_ZOMBIE_MASTERY  2     /* _players[].Globals index: SPELLDAT[188 'Zombie Mastery'].+0x20;
                                                     class-9 writer 131:0xB3ECD stores caster+1;
                                                     disp -0x5CB2 = 0x9ECA + 0x482 + 2 = 0xA34E */
@@ -16474,8 +16476,17 @@ unsigned FUN_07E1C(unsigned blk, unsigned n)
 #define F778_BU_RACE_UNKNOWN_0F            0x0F  /* BATTLE_UNIT.race bound, signed byte (0x9C3D0) */
 #define F778_UNITS_HERO_SLOT_UNKNOWN_FF    (-1)  /* _UNITS.Hero_Slot, raw byte 0xFF (0x9C3F5) */
 #define F778_PLAYER_STATUS0_UNIT_CAP       9     /* bound on [bp-8], signed word (0x9C3FF; also 0x9C260) */
-#define F778_UT_ZOMBIES                    0xAE  /* immediate at 0x9C441; unit_types row DS:0x1A14, name DS:0x257A 'Zombies' */
+#define F778_UT_ZOMBIES                    0xAE  /* immediate at 131:0x9C441  160:0x9C460; unit_types row DS:0x1A14, name DS:0x257A 'Zombies' */
 #define F778_CONVERTED_ENEMY_XP            2     /* increment of [bp-0xA], later added to _UNITS.XP (0x9D3EB) */
+#if BUILD == CP160
+#define F778_BU_ATTRIBS1_REFUSE_LOW_BYTE   (USA_IMMUNITY_MAGIC | USA_IMMUNITY_DEATH)
+                                                 /* raw 0x60, test byte es:[bx+0x18] 160:0x9C3C9 */
+#define F778_UNITS_FINISHED_SET            1     /* _UNITS.Finished (+0x07), 160:0x9C465 */
+#define F778_UNITS_MOVES2_CLEAR            0     /* _UNITS.moves2 (+0x08), 160:0x9C46A */
+#define F778_UNITS_STATUS_UNKNOWN_0        0     /* _UNITS.Status (+0x0B), 160:0x9C46F */
+#define F778_FRAME_BP_24_UNKNOWN_7         7     /* byte add to [bp-0x24], 160:0x9C423 (also 160:0x9C2C8) */
+#define F778_PLAYER_UNITS_UNKNOWN_0A       0x0A  /* cmp byte [bp-8],0x0A 160:0x9C543; its result is unread */
+#endif
 
 extern struct s_PLAYER    _players[];            /* DS:0x9ECA, stride 0x4C8; Globals[] at +0x482 are int8_t */
 extern struct s_UNIT_TYPE unit_types[];          /* DS:0x019C, stride 0x24 */
@@ -16486,25 +16497,39 @@ extern struct s_UNIT_TYPE unit_types[];          /* DS:0x019C, stride 0x24 */
 static void Post_Combat_Zombie_Mastery_Branch(int16_t player_idx, int16_t bu_idx,
                                               int16_t *player_units,
                                               int16_t *converted_enemy_xp,
-                                              int16_t *zombies_raised)
+                                              int16_t *zombies_raised
+#if BUILD == CP160
+                                            , int16_t *frame_bp_24
+#endif
+                                              )
 {
     /* head 0x9C398 (context): bx = player_idx * 0x4C8; player_idx == -1 reads DS:0x9E86 */
-    if (!((int8_t)_players[player_idx].Globals[F778_PLAYER_GLOBAL_ZOMBIE_MASTERY] > 0)) /* 131:0x9C3A2 signed byte, jg */
+    if (!((int8_t)_players[player_idx].Globals[F778_PLAYER_GLOBAL_ZOMBIE_MASTERY] > 0)) /* 131:0x9C3A2 signed byte, jg  160:= */
         return;
-    if (_battle_units[bu_idx].status != F778_BU_STATUS_UNKNOWN_4)                 /* 131:0x9C3B9 */
+    if (_battle_units[bu_idx].status != F778_BU_STATUS_UNKNOWN_4)                 /* 131:0x9C3B9  160:= */
         return;
-    if (!((int8_t)_battle_units[bu_idx].race < F778_BU_RACE_UNKNOWN_0F))          /* 131:0x9C3D0 signed byte, jl */
+#if BUILD == CP160
+    /* ES:BX is still the battle record from 160:0x9C3B3; 0x9C3C3..0x9C3C8 is nop */
+    if ((uint8_t)_battle_units[bu_idx].Attribs_1 & F778_BU_ATTRIBS1_REFUSE_LOW_BYTE) /* 131:—  160:0x9C3C9, jne 0x9C3CE ->0x9C3D7 */
+        return;
+#endif
+    if (!((int8_t)_battle_units[bu_idx].race < F778_BU_RACE_UNKNOWN_0F))          /* 131:0x9C3D0 signed byte, jl  160:=, no reload */
         return;
     if ((int8_t)_UNITS[_battle_units[bu_idx].unit_idx].Hero_Slot
-            != F778_UNITS_HERO_SLOT_UNKNOWN_FF)                                    /* 131:0x9C3F5 raw 0xFF */
+            != F778_UNITS_HERO_SLOT_UNKNOWN_FF)                                    /* 131:0x9C3F5 raw 0xFF  160:= */
         return;
-    if (!(*player_units < F778_PLAYER_STATUS0_UNIT_CAP))                           /* 131:0x9C3FF signed word, jl */
+    if (!(*player_units < F778_PLAYER_STATUS0_UNIT_CAP))                           /* 131:0x9C3FF signed word, jl  160:= */
         return;
 
-    if ((int16_t)(int8_t)_battle_units[bu_idx].controller_idx != player_idx)      /* 131:0x9C415 131:0x9C41A cbw */
+    if ((int16_t)(int8_t)_battle_units[bu_idx].controller_idx != player_idx)      /* 131:0x9C415 131:0x9C41A cbw  160:=;
+                                                                                      je 131:0x9C41D ->0x9C423  160:0x9C41D ->0x9C427 */
     {
-        *converted_enemy_xp += F778_CONVERTED_ENEMY_XP;                            /* 131:0x9C41F */
+        *converted_enemy_xp += F778_CONVERTED_ENEMY_XP;                            /* 131:0x9C41F  160:= */
+#if BUILD == CP160
+        *(uint8_t *)frame_bp_24 += F778_FRAME_BP_24_UNKNOWN_7;                     /* byte add, no carry; 131:—  160:0x9C423 */
+#endif
     }
+#if BUILD == MOM131
     *zombies_raised += 1;                                                          /* 131:0x9C423 */
     _UNITS[_battle_units[bu_idx].unit_idx].type      = F778_UT_ZOMBIES;            /* 131:0x9C441 */
     _UNITS[_battle_units[bu_idx].unit_idx].owner_idx = (int8_t)player_idx;         /* 131:0x9C461 131:0x9C464 low byte */
@@ -16520,13 +16545,44 @@ static void Post_Combat_Zombie_Mastery_Branch(int16_t player_idx, int16_t bu_idx
     *player_units += 1;                                                            /* 131:0x9C55A */
     /* not written here: _UNITS.mutations, .enchantments, .Hero_Slot, .Damage;
        BATTLE_UNIT.controller_idx, .race, stats */
+#else
+    /* One LES per record serves consecutive stores: the battle record at 160:0x9C431 serves
+       race and the unit_idx read at 0x9C452 (0x9C43C..0x9C451 is nop); the _UNITS record at
+       0x9C45A serves type through XP; the battle record at 0x9C521 serves Max_Figures through
+       front_figure_damage. */
+    *zombies_raised += 1;                                                          /* 160:0x9C427 */
+    _battle_units[bu_idx].race = RACE_DEATH;                                       /* raw 0x14; 160:0x9C437 */
+    _UNITS[_battle_units[bu_idx].unit_idx].type      = F778_UT_ZOMBIES;            /* 160:0x9C460 */
+    _UNITS[_battle_units[bu_idx].unit_idx].Finished  = F778_UNITS_FINISHED_SET;    /* 160:0x9C465 */
+    _UNITS[_battle_units[bu_idx].unit_idx].moves2    = F778_UNITS_MOVES2_CLEAR;    /* 160:0x9C46A */
+    _UNITS[_battle_units[bu_idx].unit_idx].Status    = F778_UNITS_STATUS_UNKNOWN_0; /* 160:0x9C46F */
+    _UNITS[_battle_units[bu_idx].unit_idx].owner_idx = (int8_t)player_idx;         /* 160:0x9C474 160:0x9C477 low byte */
+    _UNITS[_battle_units[bu_idx].unit_idx].XP        = 0;                          /* 160:0x9C47B */
+    _UNITS[_battle_units[bu_idx].unit_idx].Level     = 0;                          /* 160:0x9C49C */
+    _UNITS[_battle_units[bu_idx].unit_idx].wx        = F778_DS_BYTE(g_C480);                   /* 160:0x9C4BC 160:0x9C4BF */
+    _UNITS[_battle_units[bu_idx].unit_idx].wy        = F778_DS_BYTE(g_C47E);                   /* 160:0x9C4DD 160:0x9C4E0 */
+    _UNITS[_battle_units[bu_idx].unit_idx].wp        = F778_DS_BYTE(g_C47C);                   /* 160:0x9C4FF 160:0x9C502 */
+    _battle_units[bu_idx].Cur_Figures = unit_types[F778_UT_ZOMBIES].Figures;      /* 160:0x9C513 160:0x9C516 DS:0x1A29 */
+    _battle_units[bu_idx].Max_Figures = unit_types[F778_UT_ZOMBIES].Figures;      /* 160:0x9C527 160:0x9C52A DS:0x1A29 */
+    _battle_units[bu_idx].controller_idx = (int8_t)player_idx;                     /* 160:0x9C52E 160:0x9C531 low byte */
+    _battle_units[bu_idx].status = F778_BU_STATUS_UNKNOWN_0;                       /* 160:0x9C536 */
+    _battle_units[bu_idx].front_figure_damage = 0;                                 /* 160:0x9C53B */
+    *player_units += 1;                                                            /* 160:0x9C540 */
+    /* 160:0x9C543 compares the low byte of [bp-8] with F778_PLAYER_UNITS_UNKNOWN_0A, but
+       0x9C547 is an unconditional jmp 0x9C551 into nop fill to 0x9C55D: the result is unread,
+       and 0x9C549..0x9C550 (status = 0x0C; jmp 0x9C1DF) is unreachable, as no jump in
+       [0x9BCE0,0x9D535) targets it. */
+    /* not written here: _UNITS.mutations, .enchantments, .Hero_Slot, .Damage; BATTLE_UNIT stats */
+#endif
 }
 
-/* context only (0x9BCE0's second loop, not derived): where the branch sits.
+/* context only (0x9BCE0's second loop, not derived): where the branch sits. CP 1.60 changes
+   the status-5 branch too (F778.in-place-conversions.evidence.md, *CP 1.60*).
    for (bu_idx = 0; bu_idx < _combat_total_unit_count; bu_idx++)     -- 0x9C1EE, 0x9C55D, 0x9C55E (jge, signed)
    {
        ... status-5 branch [0x9C1F3,0x9C398) ...
        Post_Combat_Zombie_Mastery_Branch(player_idx, bu_idx,
-           &player_units, &converted_enemy_xp, &zombies_raised);     -- inline at 0x9C398..0x9C55D
+           &player_units, &converted_enemy_xp, &zombies_raised);     -- inline at 0x9C398..0x9C55D;
+                                                                        CP 1.60 also &[bp-0x24]
    }                                                                                   */
 #endif

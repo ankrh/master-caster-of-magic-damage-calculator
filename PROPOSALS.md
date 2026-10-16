@@ -47,3 +47,32 @@ Text:
   on the combat square; CP 1.60: the same call, which when no city is on the combat square is
   reached before the combat loop at `0x6B3EE`, and also at `0x7467B` when card A's side is the
   strategic attacker) is taken as not firing.
+
+Document: CLAUDE.md
+Section: Rulings
+Change: deletion
+Text:
+  quality (MoM 1.31 `Create_Unit`, 131:0x97C9A, 0x97CFC), except that Zombies and Werewolves keep
+  the card's weapon quality, since the game also makes them from a normal unit in place (Zombie
+  Mastery, 131:0x9C441; Lycanthropy, 131:0xADA5A). A unit that Chaos Channels, Black Channels or
+
+Document: CLAUDE.md
+Section: Rulings
+Change: addition
+Text:
+  quality (MoM 1.31 and CP 1.60 `Create_Unit`, 0x97C9A, 0x97CFC), except that Zombies and
+  Werewolves keep the card's weapon quality, since the game also makes them from a normal unit in
+  place (Zombie Mastery, 131:0x9C441, 160:0x9C460; Lycanthropy, 0xADA5A in both). A unit that
+  Chaos Channels, Black Channels or
+
+Document: CLAUDE.md
+Section: Rulings
+Change: deletion
+Text:
+  game also makes by converting a unit in place (MoM 1.31: Zombies by Zombie Mastery, Werewolves
+
+Document: CLAUDE.md
+Section: Rulings
+Change: addition
+Text:
+  game also makes by converting a unit in place (MoM 1.31 and CP 1.60: Zombies by Zombie Mastery, Werewolves
