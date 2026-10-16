@@ -76,3 +76,18 @@ Section: Rulings
 Change: addition
 Text:
   game also makes by converting a unit in place (MoM 1.31 and CP 1.60: Zombies by Zombie Mastery, Werewolves
+
+Document: CLAUDE.md
+Section: Rulings
+Change: deletion
+Text:
+  input (in MoM 1.31 the wizard's combat cast `0x831CB`, whose chooser `0xB9B60` can return a
+  spell, and the units' turn `0x8972C`) nor any other action before the click. What was cast or
+
+Document: CLAUDE.md
+Section: Rulings
+Change: addition
+Text:
+  input (in MoM 1.31 and CP 1.60 the wizard's combat cast `0x831CB`, whose chooser `0xB9B60` can
+  return a spell in MoM 1.31, and the units' turn `0x8972C`) nor any other action before the
+  click. What was cast or

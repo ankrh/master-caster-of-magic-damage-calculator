@@ -11755,6 +11755,9 @@ void __far F468_Post_Raise(int16_t bu_idx, int16_t cgx, int16_t cgy, int16_t spe
  * so each annotation carries only its 131 field. No meaning is attached to a field the
  * derivations did not establish; names are field-and-value scoped. Not standalone
  * compilable C. Findings, open questions and ledgers: F423.first-action.evidence.md.
+ * The CP160 branches are the F448.6 diff pass; outside them CP 1.60 executes 1.31's
+ * bytes at the same addresses, except where a branch notes its block is not reconstructed
+ * for CP 1.60 (F423.first-action.evidence.md, *CP 1.60*).
  * ======================================================================== */
 
 /* ---- argument encoding / return codes ---- */
@@ -11802,6 +11805,7 @@ void __far F468_Post_Raise(int16_t bu_idx, int16_t cgx, int16_t cgy, int16_t spe
 #define F423_BU_UNKNOWN_43           0x43
 #define F423_BU_WORD_UNKNOWN_54      0x54
 #define F423_UN_UNKNOWN_06           0x06
+#define F423_UN_OWNER_IDX_03         0x03     /* _UNITS owner_idx (F398); CP 1.60 only */
 #define F423_R9136_UNKNOWN_2B        0x2B
 #define F423_SP_UNKNOWN_15           0x15
 #define F423_SP_UNKNOWN_17           0x17
@@ -11813,8 +11817,10 @@ void __far F468_Post_Raise(int16_t bu_idx, int16_t cgx, int16_t cgy, int16_t spe
 #define F511_ATTRIBS_2_UNKNOWN_04      0x04
 #define F511_ATTRIBS_2_UNKNOWN_10      0x10
 #define F511_BD92_LIMIT                0x3E8     /* 1000 */
+#define F448_6_BD92_LIMIT_CP160        0x7D0     /* 2000; 160:0x832DA */
 #define F423_BU54_UNKNOWN_6B         0x6B
 #define F423_BU02_UNKNOWN_FF         0xFF
+#define F448_6_BU02_UNKNOWN_64       0x64     /* CP 1.60 only; 160:0x83EE3 */
 #define F423_V9C8E_UNKNOWN_3         3
 #define F423_SP15_UNKNOWN_04         0x04
 #define F423_SP15_UNKNOWN_0C         0x0C
@@ -11850,6 +11856,9 @@ int far FUN_831CB(int a, int arg2, int arg3, int arg4)
 {
     int si, di;
     int l_2, l_4, l_6, l_8, l_10, l_12, l_14, l_18, l_1A, l_1C;              /* 131:0x831CB..0x831D2 */
+#if BUILD == CP160
+    int l_20;                                                    /* 131:—  160:0x831CE (sub sp,0x20) */
+#endif
 
     l_18 = F423_RET_UNKNOWN_1;                                                    /* 131:0x831D3 */
     l_1A = 0;                                                                /* 131:0x831D8 */
@@ -11859,6 +11868,10 @@ int far FUN_831CB(int a, int arg2, int arg3, int arg4)
     } else {
         l_10 = (signed char)F423_BU(a)[F423_BU_PLAYER_IDX_35];                         /* 131:0x831F4..0x83207 */
         l_1C = (unsigned char)F423_BU(a)[F423_BU_UNKNOWN_40];                          /* 131:0x8320A..0x8321E */
+#if BUILD == CP160
+        l_20 = (signed char)F423_UN(F423_W(F423_BU(a) + F423_BU_UNIT_IDX_30))[F423_UN_OWNER_IDX_03];
+                                                                 /* 131:—  160:0x8320E..0x8321E */
+#endif
     }
     if (a == F423_ARG_UNKNOWN_19)                                                 /* 131:0x83221..0x83225 */
         return l_18;                                                         /* 131:0x83227..0x8322A */
@@ -11874,10 +11887,18 @@ int far FUN_831CB(int a, int arg2, int arg3, int arg4)
         if (F423_BU(a)[F423_BU_UNKNOWN_1A] & F511_ATTRIBS_2_UNKNOWN_10) { si = F423_SPELL_ID_05; l_1A = F423_L1A_UNKNOWN_1; } /* 131:0x8328A..0x832A2, je 0x8329D */
         if (F423_BU(a)[F423_BU_UNKNOWN_1A] & F511_ATTRIBS_2_UNKNOWN_01) { si = F423_SPELL_ID_7D; l_1A = F423_L1A_UNKNOWN_1; } /* 131:0x832A7..0x832BF, je 0x832BA */
         if (F423_W(F423_BU(a) + F423_BU_WORD_UNKNOWN_18) & F511_ATTRIBS_1_UNKNOWN_1800) {             /* 131:0x832C4..0x832D8 */
+#if BUILD == CP160
+            if (F423_G(F423_DSADDR_UNKNOWN_BD92) >= F448_6_BD92_LIMIT_CP160)     /* 131:—  160:0x832DA..0x832E0 */
+#else
             if (F423_G(F423_DSADDR_UNKNOWN_BD92) >= F511_BD92_LIMIT)                  /* 131:0x832DA..0x832E0 */
+#endif
                 return F423_RET_UNKNOWN_0;                                        /* 131:0x83306, 0x83321..0x83323 */
             FUN_87BAA(a);                                                    /* 131:0x832E2..0x832EA, call 0x832E5 */
+#if BUILD == CP160
+            /* 131:—  160:0x832EB..0x832FD: nop; no +0x07 store */
+#else
             F423_BU(a)[F423_BU_UNKNOWN_07] = 0;                                        /* 131:0x832EB..0x832F9 */
+#endif
             return F423_RET_UNKNOWN_1;                                            /* 131:0x832FE..0x83301 */
             /* 131:0x83304 jmp 0x83308: unreachable */
         }
@@ -11909,9 +11930,15 @@ L_83398:
     if (a < F423_ARG_PLAYER_BASE_14                                               /* 131:0x8339D..0x833A1 */
      && (signed char)F423_BU(a)[F423_BU_UNKNOWN_41] > 0                                /* 131:0x833A3..0x833B6 */
      && F423_W(F423_BU(a) + F423_BU_WORD_UNKNOWN_54) == F423_BU54_UNKNOWN_6B) {                  /* 131:0x833B8..0x833CB */
+#if BUILD == CP160
+        si = (unsigned char)F423_R9136(F423_G(F423_DSADDR_PW_UNKNOWN_9F50 + l_20 * F423_PLAYER_STRIDE_4C8
+                 + F423_PW9F50_STRIDE_1C * (signed char)F423_UN(F423_W(F423_BU(a) + F423_BU_UNIT_IDX_30))[F423_UN_UNKNOWN_06]))
+                 [F423_R9136_UNKNOWN_2B];                                         /* 131:—  160:0x833CD..0x83416, l_20 at 0x833F4 */
+#else
         si = (unsigned char)F423_R9136(F423_G(F423_DSADDR_PW_UNKNOWN_9F50 + l_10 * F423_PLAYER_STRIDE_4C8
                  + F423_PW9F50_STRIDE_1C * (signed char)F423_UN(F423_W(F423_BU(a) + F423_BU_UNIT_IDX_30))[F423_UN_UNKNOWN_06]))
                  [F423_R9136_UNKNOWN_2B];                                         /* 131:0x833CD..0x83416, 0x83421 */
+#endif
     } else {
         si = FUN_B9B60(a);                                                   /* 131:0x83418..0x83421, call 0x8341B */
     }
@@ -11924,6 +11951,11 @@ L_83398:
 L_8345D:
     if (si == 0)                                                             /* 131:0x8345D..0x8345F */
         goto L_83BED;                                                        /* 131:0x83461 */
+#if BUILD == CP160
+    /* 160:0x83464..0x836F8: rewritten and not reconstructed for CP 1.60. Its only exit is
+     * this jump, after l_6's one store (0x836F4); 0x836FA..0x8372D is not reached. */
+    goto L_8372E;                                                            /* 131:—  160:0x836F8 */
+#else
     if ((signed char)F423_SP(si)[F423_SP_UNKNOWN_15] < F423_SP15_UNKNOWN_11 || l_1A != 0)   /* 131:0x83464..0x83481, jge 0x83476 */
         goto L_83700;
 
@@ -11988,6 +12020,7 @@ L_83700:
     else
         di = F423_W(F423_SP(si) + F423_SP_WORD_UNKNOWN_1A);                                 /* 131:0x8371A..0x83727 */
     l_6 = di;                                                                /* 131:0x8372B */
+#endif
 
 L_8372E:
     if (si == F423_SPELL_ID_05 && l_1A == F423_L1A_UNKNOWN_1)                          /* 131:0x8372E..0x83737 */
@@ -12000,7 +12033,12 @@ L_83BED:
     }                                                                        /* 131:0x83BF1 */
     if (a < F423_ARG_PLAYER_BASE_14) {                                            /* 131:0x83EAD..0x83EB1 */
         F423_BU(a)[F423_BU_UNKNOWN_40] = (char)l_1C;                                   /* 131:0x83EB3..0x83EC4 */
+#if BUILD == CP160
+        if (l_1C < 3 && F423_BU(a)[F423_BU_UNKNOWN_03] == 0                            /* 131:—  160:0x83EC8..0x83EE1 */
+         && (unsigned char)F423_BU(a)[F423_BU_UNKNOWN_02] < F448_6_BU02_UNKNOWN_64) {                       /* 131:—  160:0x83EE3..0x83EE8 */
+#else
         if (l_1C < 3 && F423_BU(a)[F423_BU_UNKNOWN_03] == 0) {                         /* 131:0x83EC8..0x83EE1 */
+#endif
             F423_BU(a)[F423_BU_UNKNOWN_01] = 0;                                        /* 131:0x83EE3..0x83EF1 */
             F423_BU(a)[F423_BU_UNKNOWN_02] = F423_BU02_UNKNOWN_FF;                          /* 131:0x83EF6..0x83F04 */
         }
@@ -12041,6 +12079,11 @@ void far FUN_BBB4E(void)
 
     l_2 = FUN_84EAD(F423_G(F423_DSADDR_COMBAT_ATTACKER_PLAYER));                       /* 131:0xBBB57..0xBBB61, call 0xBBB5B */
     FUN_BC1C9(F423_G(F423_DSADDR_COMBAT_ATTACKER_PLAYER) + F423_ARG_PLAYER_BASE_14, list, l_2);       /* 131:0xBBB64..0xBBB78, call 0xBBB75 */
+#if BUILD == CP160
+    /* near helper 0xBBF53, called at 160:0xBBB7A in place of 1.31's `xor si,si` */
+    F423_G(F423_DSADDR_UNKNOWN_92AE) = 0;                                      /* 131:—  160:0xBBF55 */
+    F423_G(F423_DSADDR_UNKNOWN_92AC) = 0;                                      /* 131:—  160:0xBBF5B */
+#endif
     for (si = 0; si < F423_G(F423_DSADDR_UNKNOWN_C926); si++) {                        /* 131:0xBBB7B..0xBBB7D, 0xBBBEF, 0xBBBF0..0xBBBF4 */
         di = (signed char)F423_SP(list[si])[F423_SP_UNKNOWN_15];                       /* 131:0xBBB7F..0xBBB9B */
         if (di == F423_SP15_UNKNOWN_04 || di == F423_SP15_UNKNOWN_16 || di == F423_SP15_UNKNOWN_0C

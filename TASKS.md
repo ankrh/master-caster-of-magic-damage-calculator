@@ -14,16 +14,15 @@ versions, only its CP 1.60 scope is active.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F448.6** | Diff pass: the first action `FUN_831CB`, as far as the port reads it. Low priority. Category: binary reconstruction. |
-| 2 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
-| 3 | **F448.8** | Diff pass: `F468_Animate_Dead` (111 differing bytes), settling whether the Undead-marker Ruling covers CP 1.60. Category: binary reconstruction. |
-| 4 | **F793** | The oracles' CP 1.60 addresses: each 1.31 address `tools/oracle.py` and `tools/attack_oracle.py` hook that `Machine.established` refuses for CP 1.60 is established from the diff passes and entered as a per-build exception. Category: binary reconstruction. |
-| 5 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Category: faithfulness. |
-| 6 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452 and F793. Category: faithfulness. |
-| 7 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453, F448.8. Category: faithfulness. |
-| 8 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
-| 9 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
-| 10 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
+| 1 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 2 | **F448.8** | Diff pass: `F468_Animate_Dead` (111 differing bytes), settling whether the Undead-marker Ruling covers CP 1.60. Category: binary reconstruction. |
+| 3 | **F793** | The oracles' CP 1.60 addresses: each 1.31 address `tools/oracle.py` and `tools/attack_oracle.py` hook that `Machine.established` refuses for CP 1.60 is established from the diff passes and entered as a per-build exception. Category: binary reconstruction. |
+| 4 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Category: faithfulness. |
+| 5 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452 and F793. Category: faithfulness. |
+| 6 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453, F448.8. Category: faithfulness. |
+| 7 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
+| 8 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
+| 9 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
 
 ### Later: CoM 1
 
@@ -266,6 +265,11 @@ Immunity's own mask (`0xB31D7`); Zombie Mastery's store moved to `0x9C460`, refu
 Death-Immune battle record (`0x9C3C9`) and adds battle race, controller and `Finished`/`moves2`/
 `Status` stores; Lycanthropy's tests and stores are unchanged; CP 1.60's `_SPELL_DATA` is the
 `SPELLDAT.LBX` image (writer A skipped at `0xD58C2`).
+Also (from F448.6, `F423.first-action.evidence.md`, CP 1.60 section): the computer's cast part
+gains a test at `0x839E4..0x83A2A` (helpers `0x83250`, `0x8327E`) comparing the spell's realm with
+battlefield bytes `+0x1587 + realm` and the node-type code at `+0x14F2`; possibly a ward counter
+for CP 1.60, which would bear on the spell-ward deviation. Whether it restricts only the
+computer's choice (not applied, by the Ruling on the rounds before the click) is not read.
 
 ## F791 — CP 1.60 fixtures re-baselined
 
