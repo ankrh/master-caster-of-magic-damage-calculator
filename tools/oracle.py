@@ -7,7 +7,10 @@ This executes the game's code, not a reconstruction of it. The build is named by
 relocations applied. Overlays are loaded on first use: each VROOMM stub's
 `INT 3Fh` is intercepted, the overlay body is copied into a pool, its fixup
 list (`segment index * 8` words, see `resolve_dos_overlays.py`) is resolved to
-the resident segment table, and execution continues in the body. Nothing else
+the resident segment table, and execution continues in the body. A CP 1.60 entry that
+repeats an applied offset or names no segment index is one the patch retired
+(`Reference docs/DOS reconstructed/F789.cp160-diff-map.md`, *Retired fixups*): it is left
+unapplied, and executing its word halts. Nothing else
 of the game runs: no startup code, no file I/O, no screen; the screens a cast
 request runs through are scripted and their draw, input and message calls
 stubbed (*Cast requests*, below). Any other interrupt halts the run.
@@ -47,8 +50,10 @@ overlay, the overlay's body is where 1.31's is, of its size, and each of 1.31's 
 still enters it where 1.31's does (`Machine.established`). CP 1.60 is a same-size, in-place
 patch of 1.31 that relinks some overlays (`Reference docs/MoM binary analysis.md`, *The
 binaries*; `Reference docs/DOS reconstructed/F789.cp160-diff-map.md`, *Overlays CP 1.60
-relinked*), so such an address is the same code in both, reached the same way. A run that would
-call, hook or read any other address halts, naming it. The protocol is 1.31's.
+relinked*), so such an address is the same code in both, reached the same way. A build also uses
+the addresses its row of ESTABLISHED lists, each with the evidence that it is that build's
+counterpart. A run that would call, hook or read any other address halts, naming it. The
+protocol is 1.31's.
 
 Protocol. The calls the MoM 1.31 combat-start schedule makes on the stat path
 before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`):
@@ -144,6 +149,45 @@ VERSIONS = {
 }
 BASE_VERSION = 'mom_1.31'   # the build whose addresses this module states
 TRUST_WINDOW = 16
+# The addresses a build uses that the byte and overlay test (`Machine.difference`) refuses, each
+# with its evidence: a 1.31 address that is the same code in the build, reached the same way, or
+# an address of the build's own that its callers reach in place of 1.31's. The evidence files are
+# under `Reference docs/DOS reconstructed/`.
+ESTABLISHED = {
+    'mom_cp_1.60.00': {
+        # Stubs whose entry is preceded by changed bytes of another routine or data; the body
+        # from the entry to its retf is 1.31's bytes.
+        0x181FC: 'entry of 0118:006C; 0x181EC..0x181FA, before it, are data',
+        0x1FC82: 'entry of 0120:6C22; the changed 0x1FC5F..0x1FC73 are the event read 0x1FC38',
+        0xB1A03: 'entry of 0430:004D; the changed 0xB19F0..0xB19F8 are the routine before it',
+        # The screens (F250.4.dos.evidence.md, *CP 1.60 diff pass*; F404b.target-picker.
+        # evidence.md, *CP 1.60*; F404.target-screen.evidence.md, *CP 1.60*): entries and bounds
+        # at 1.31's addresses in overlays 70 and 113, which are not relinked; the frames grow.
+        0x50200: 'picker entry, far 0230:0020; frame sub sp,0x50 (F404b, CP 1.60)',
+        0x85BF7: 'combat target screen entry, far 0388:002A; frame sub sp,0x2C (F250.4, CP 1.60)',
+        0x86958: "combat target screen's retf; its class table follows (F250.4, CP 1.60)",
+        0x5EC80: "Unit_Stack_Popup entry; returns the row's unit as in 1.31 (F404b, CP 1.60)",
+        0x1DF57: "CP 1.60's key-field call, far 0120:4EF7, from the two screens' input loops "
+                 '(F250.4, CP 1.60: 0x85D52, 0x85D5D; F404b, CP 1.60: 0x506FD, 0x50709)',
+        0x43FE0: "overlay 57 slot 9 (01C8:004D), relinked; CP 1.60's own, the picker's call at "
+                 '0x50719 (F404b, CP 1.60; BUILD_STUBS)',
+        # Overlay 67 is relinked in slot 4 only (F789.cp160-diff-map.md); these builders' slots
+        # 2, 8 and 11 enter its unchanged body at 1.31's offsets.
+        0x4D9D7: 'overlay 67 slot 2 (0218:002A), unchanged',
+        0x4DCE7: 'Build_Cell_Entities, overlay 67 slot 8 (0218:0048), unchanged (F404b, CP 1.60)',
+        0x4E310: 'overlay 67 slot 11 (0218:0057), unchanged',
+        # The attack (attack_oracle.py).
+        0x9932C: "the ranged phase's BU_ProcessAttack return; the call at 0x99329 is 1.31's, the "
+                 'damage fold after it is rewritten (combat.c, R6.2a, 160:0x9932F..0x99357; '
+                 'F448.3.cp160-click.evidence.md)',
+        0xD8FC8: 'battlefield layout builder entry, overlay 154 not relinked; it clears walled '
+                 'on entry (F426.battlefield-walls.evidence.md, CP 1.60)',
+        # Calc_Battlefield_Bonuses: the provider scan's `xor si,si` after the clear loop's
+        # `jl` (0x9A96C) in both builds; CP 1.60 then clears its prayer-source bytes at 0x9A970
+        # (combat.c, R6.5d.evidence.md).
+        0x9A96E: 'the received-bonus hook: after every side-array clear, before the scan',
+    },
+}
 
 
 def binary(version, kind='exe'):
@@ -285,11 +329,18 @@ class Machine:
         fileoff, codesize, fixsize = struct.unpack_from('<IHH', d, s + 4)
         body = ov.area + fileoff
         code = bytearray(d[body:body + codesize])
+        applied, retired = set(), []
         for j in range(0, fixsize, 2):
             o = struct.unpack_from('<H', d, body + codesize + j)[0]
             v = struct.unpack_from('<H', code, o)[0]
+            if self.reference is not None and (o in applied or v % 8 or v // 8 >= ov.segnum):
+                # A retired CP 1.60 fixup (the module docstring), at a word in nop fill or
+                # behind a jump (160:0xCF6C9, 0x85DBE, 0x868C7, 0x50777).
+                retired.append(o)
+                continue
             if v % 8 or v // 8 >= ov.segnum:
                 raise RuntimeError(f'overlay {k}: fixup at {o:#x} holds {v:#x}, not a segment index')
+            applied.add(o)
             struct.pack_into('<H', code, o, (LS + ov.table[v // 8][0]) & 0xFFFF)
         seg = self.ovl_next
         self.ovl_next += (codesize + 15) // 16 + 1
@@ -297,7 +348,14 @@ class Machine:
             raise RuntimeError('overlay pool exhausted')
         self.mu.mem_write(seg * 16, bytes(code))
         self.ovl_seg[k] = seg
+        for o in retired:
+            self.mu.hook_add(UC_HOOK_CODE, self._retired_fixup, (k, o), seg * 16 + o,
+                             seg * 16 + o + 1)
         return seg
+
+    def _retired_fixup(self, mu, addr, size, where):
+        k, o = where
+        raise RuntimeError(f'overlay {k}: ran the word of a retired fixup at {o:#x}')
 
     def _intr(self, mu, intno, _):
         cs, ip = mu.reg_read(UC_X86_REG_CS), mu.reg_read(UC_X86_REG_IP)
@@ -318,7 +376,7 @@ class Machine:
     def established(self, fa):
         """Halt unless the 1.31 address `fa` is the same code in this build, reached the same way
         (the module docstring)."""
-        if self.reference is None:
+        if self.reference is None or fa in ESTABLISHED.get(self.version, {}):
             return
         why = self.established_at.get(fa)
         if why is None:
@@ -471,6 +529,12 @@ class Machine:
 #     made is taken back. Before the reroll an overland cast has written only its routines' own
 #     words, and a combat cast nothing a stat routine reads; the port's Warp writer then stores
 #     nothing and its caller rebuilds the target from the state the last rebuild left.
+#     A writer that never redraws (OUTCOME_DRAWS: CP 1.60's Warp Creature, which draws Random(3)
+#     and then up to two Random(2), combat.c F250.3, 160:0xAE048..0xAE0B1) is run once for each
+#     sequence of answers to its draws, in ascending order, until a run ORs the stated outcome's
+#     bit, absent before the cast, into the target's Combat_Effects; that run is the cast. When
+#     none does, the outcome is one the draw cannot produce for the unit: the cast is refused
+#     ("no draw") and every write it made is taken back.
 # Any other Random call during a cast halts: no request the port makes draws one.
 #
 # A request may instead be a stated conversion, run in the overland pass at its place in the
@@ -499,7 +563,9 @@ class Machine:
 #     mouse-to-square calls return (DB9DC, DBA05) is the target's, whose cell in the combat grid
 #     (near row pointers at DS 0xC524, as the click mode states it) holds the target's index. A
 #     screen that refuses the target loops to the event read and is cancelled, returning 0x3E7,
-#     which the caster routine takes as no cast (131:0x83CCE);
+#     which the caster routine takes as no cast (131:0x83CCE). CP 1.60's screen and picker also
+#     register two key fields each through 0x1DF57 (BUILD_SCRIPTS), whose ids are stated distinct
+#     from the others and which the event read never answers;
 #   - the picker `0x50200` (far 0230:0020, mode 0, called by the overland routine and by Chaos
 #     Channels). Its field ids are stated distinct (DS 0x9740 the map, 0xC174 Cancel, 0xC072 and
 #     0x973E two it never answers), the clicked map cell (DS 0x974E row, 0x9750 column) holds the
@@ -508,11 +574,12 @@ class Machine:
 #     player clicks. A pick the picker refuses (the owner test) loops and is cancelled; a pick the
 #     overland routine's tests refuse re-picks, and that pick is cancelled. Either returns 0, and
 #     the routine writes nothing.
-# Stubbed calls: each returns 0 at its entry and runs none of its body. Every one is a draw,
-# sound, message, text-load, field or input call of the screens (F404, F404b, P1.3), or the
-# resolver prefix and the redraws whose writes F313.D, F322 and F402 find to be display fields
-# only; no stat, attack or admission routine reads what they write. A stub answers only a call
-# made from the cast routines listed in CAST_ROUTINES; a call from anywhere else halts.
+# Stubbed calls (STUBS, and a build's BUILD_STUBS): each returns 0 at its entry and runs none of
+# its body. Every one is a draw, sound, message, text-load, field or input call of the screens
+# (F404, F404b, P1.3), or the resolver prefix and the redraws whose writes F313.D, F322 and F402
+# find to be display fields only; no stat, attack or admission routine reads what they write. A
+# stub answers only a call made from the cast routines listed in CAST_ROUTINES; a call from
+# anywhere else halts.
 
 SPELL_DATA_POINTER = 0x912C       # DS far pointer to the live SPELLDAT records
 SPELLDAT_FIRST = 0x224            # record 0 in SPELLDAT.LBX (entry 0 at 0x220, its 4-byte header)
@@ -573,6 +640,32 @@ STUBS = {
     0x0C62F: '0088:00EF', 0xD24E0: '04B0:0020', 0x4A5FE: '0200:002A', 0x7B57E: '0340:0075',
     0x50AB2: '0x50AB2 fields', 0x50B84: '0x50B84', 0x50CC9: '0x50CC9', 0x50CFA: '0x50CFA',
     0x50F0A: '0x50F0A',
+}
+# A build's own stubbed callees. CP 1.60's picker calls overlay 57 slot 9 (01C8:004D) with
+# ([bp-0x50], -1) at each pass of its input loop (160:0x50719): it registers the map-scroll key
+# fields through 0x1DF57 and stores their ids in the buffer and at DS 0xC046..0xC04D
+# (160:0x43FE0..0x4407E), which only the picker's call of overlay 57 slot 8 for a click that is
+# not the map field (160:0x509E1) and the stubbed field builder 0x50AB2 (160:0x50AC3..0x50AD5)
+# read.
+BUILD_STUBS = {
+    'mom_cp_1.60.00': {0x43FE0: '01C8:004D'},
+}
+# A build's own scripted callees: file offset -> {return site: answer}. CP 1.60's key-field call
+# 0x1DF57 (0120:4EF7) returns the new field's id, the field counter DS 0xE8A2 before its
+# increment (160:0x1DF5F..0x1DF65); each of its four calls is stated its own id.
+BUILD_SCRIPTS = {
+    'mom_cp_1.60.00': {
+        0x1DF57: {0x85D57: 0x33, 0x85D62: 0x34,     # the combat screen's [bp-0x2C], [bp-0x2A]
+                  0x50702: 0x25, 0x5070E: 0x26},    # the picker's [bp-6], [bp-0x10]
+    },
+}
+# A build's drawn outcomes that its writer reaches through several draws and never redraws (see
+# *Cast requests*): the return site of the writer's Random call -> the Combat_Effects bit each
+# stated draw (1, 2, 3) names. CP 1.60's Warp Creature draws through its near wrapper's call at
+# 0xAE032 (combat.c F250.3); the bits are its stores, attack 0xAE05B, defense 0xAE076, resistance
+# 0xAE086.
+OUTCOME_DRAWS = {
+    'mom_cp_1.60.00': {0xAE037: (0x0080, 0x0100, 0x0200)},
 }
 # The stated Undead marker's rule (see *Cast requests*). The types `Battle_Unit_Is_Summoned_Creature`
 # names (131:0x9F0B2..0x9F122): SPELLDAT's unit-type words of Fire Elemental, Earth Elemental,
@@ -663,6 +756,16 @@ class Casts:
             0xDB9DC: lambda: self.square[0], 0xDBA05: lambda: self.square[1],
             0x1FC38: self.event, 0x5EC80: lambda: self.cast['target'],
         }
+        for fa, by_site in BUILD_SCRIPTS.get(m.version, {}).items():
+            self.scripts[fa] = lambda fa=fa, by_site=by_site: self.by_site(fa, by_site)
+        self.outcome_draws = OUTCOME_DRAWS.get(m.version, {})
+
+    def by_site(self, fa, answers):
+        """A BUILD_SCRIPTS callee's answer for the call in progress."""
+        site = self.m.return_site()
+        if site not in answers:
+            raise RuntimeError(f'{fa:#x} called from {site:#x}, which its script does not answer')
+        return answers[site]
 
     # -- hooks ----------------------------------------------------------------------------------
     def install(self):
@@ -671,7 +774,7 @@ class Casts:
             m.established(lo)
             m.established(hi)
         self.hooks = [m.hook_at(m.lin(RANDOM), self.random)]
-        for fa in list(STUBS) + list(self.scripts):
+        for fa in list(STUBS) + list(BUILD_STUBS.get(m.version, {})) + list(self.scripts):
             self.hooks.append(m.hook_at(m.lin(fa), lambda fa=fa: self.answer(fa)))
         self.null_reads = set()
         self.hooks.append(m.mu.hook_add(UC_HOOK_MEM_READ,
@@ -702,8 +805,13 @@ class Casts:
         m = self.m
         faces = m.entry_args(1)[0]
         cast = self.cast
-        cast['randoms'].append(f'Random({faces})<-{m.return_site():#x}')
-        if faces == CURSE_DIE:
+        site = m.return_site()
+        cast['randoms'].append(f'Random({faces})<-{site:#x}')
+        if site in self.outcome_draws and cast['draw'] is not None:
+            k = len(cast['answered'])                 # the run's answers, then 1s (`answers_after`)
+            value = cast['answers'][k] if k < len(cast['answers']) else 1
+            cast['answered'].append((site, faces, value))
+        elif faces == CURSE_DIE:
             value = CURSE_DIE
         elif faces == 3 and cast['draw'] is not None and not cast['drawn']:
             value, cast['drawn'] = num(cast['draw']), True
@@ -802,12 +910,25 @@ class Casts:
                                         'target': r['target'], 'refused': refused}
                     trace.append(f"{r['name']}: " + (f'refused ({refused})' if refused else 'stored'))
                     continue
-                self.cast = dict(r, events=0, randoms=[], calls=[], drawn=False, reroll=False)
                 snap = self.snapshot()
-                refused = (self.overland if overland else self.combat)()
-                if self.cast['reroll']:
+                before = self.combat_effects(r['target']) if self.outcome_draws else None
+                answers = []
+                while True:
+                    self.cast = dict(r, events=0, randoms=[], calls=[], drawn=False,
+                                     reroll=False, answers=answers, answered=[])
+                    refused = (self.overland if overland else self.combat)()
+                    if self.cast['reroll']:
+                        self.restore(snap)
+                        refused = 'reroll'
+                    if refused or not self.cast['answered']:
+                        break
+                    if self.outcome_drawn(before):
+                        break
+                    answers = self.answers_after(self.cast['answered'])
                     self.restore(snap)
-                    refused = 'reroll'
+                    if answers is None:
+                        refused = 'no draw'
+                        break
                 out = {key: self.cast[key] for key in ('spell', 'name', 'overland', 'target',
                                                        'caster', 'draw', 'events', 'randoms',
                                                        'calls')}
@@ -819,6 +940,33 @@ class Casts:
             self.remove()
             m.stack = stack
         return trace
+
+    def combat_effects(self, target):
+        """The battle record's Combat_Effects of unit `target`, or None for no target."""
+        if target is None:
+            return None
+        return self.m.r16(self.bu_base + BU_STRIDE * target + BU_FIELDS['Combat_Effects'][0])
+
+    def outcome_drawn(self, before):
+        """Whether the run of an OUTCOME_DRAWS writer ORed the stated outcome's bit, absent
+        before the cast, into the target's Combat_Effects (see *Cast requests*)."""
+        cast = self.cast
+        bits = self.outcome_draws[cast['answered'][0][0]]
+        draw = num(cast['draw'])
+        if not 1 <= draw <= len(bits) or before is None:
+            raise SystemExit(f'{cast["name"]}: draw {draw} names no outcome of its target')
+        bit = bits[draw - 1]
+        return bool(self.combat_effects(cast['target']) & bit) and not before & bit
+
+    @staticmethod
+    def answers_after(answered):
+        """The next sequence of answers after a run's (site, faces, value) draws, in ascending
+        order, or None after the last."""
+        for j in range(len(answered) - 1, -1, -1):
+            _site, faces, value = answered[j]
+            if value < faces:
+                return [v for _s, _f, v in answered[:j]] + [value + 1]
+        return None
 
     def overland(self):
         """The overland cast routine for player 0; the target is the unit the player picks."""

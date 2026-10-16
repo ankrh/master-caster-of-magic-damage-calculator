@@ -15,13 +15,12 @@ versions, only its CP 1.60 scope is active.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
-| 2 | **F793** | The oracles' CP 1.60 addresses: each 1.31 address `tools/oracle.py` and `tools/attack_oracle.py` hook that `Machine.established` refuses for CP 1.60 is established from the diff passes and entered as a per-build exception. Category: binary reconstruction. |
-| 3 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Category: faithfulness. |
-| 4 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452 and F793. Category: faithfulness. |
-| 5 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453. Category: faithfulness. |
-| 6 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
-| 7 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
-| 8 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
+| 2 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Category: faithfulness. |
+| 3 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452. Category: faithfulness. |
+| 4 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453. Category: faithfulness. |
+| 5 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
+| 6 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
+| 7 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
 
 ### Later: CoM 1
 
@@ -155,27 +154,6 @@ Split 2026-10-17 into F448.1–F448.6 from F789's recommendation; each row's rou
 `F470.spell-adjustment.evidence.md`).
 
 
-## F793 — the oracles' CP 1.60 addresses
-
-Filed 2026-10-17 by the main agent under the binary-reconstruction exception, from F451's
-report. Category: **binary reconstruction**. Under CP 1.60, `Machine.established`
-(`tools/oracle.py`) uses a 1.31 address only where the 16 bytes either side match 1.31's and
-its overlay keeps its body and stub slots, and otherwise halts naming it; F451 found the oracles
-hook these, which it refuses: the cast stubs and scripted calls `0x181FC`, `0x1FC82`, `0x5EC80`,
-`0xB1A03`; the picker and target screen `0x50200`, `0x85BF7` and its bound `0x86958`; the
-picker builders in relinked overlay 67, `0x4D9D7`, `0x4DCE7`, `0x4E310`; the ranged phase site
-`0x99329` with its return hook `0x9932C`; the received-bonus hook `0x9A96E`; the battlefield
-layout builder `0xD8FC8`. Every CP 1.60 attack run halts today on `0x9932C` and `0xD8FC8`.
-Establish each CP 1.60 counterpart from the diff passes and enter it as a per-build exception;
-re-check that 1.31 results stay byte-identical. A change to the oracles' Python invalidates
-their caches (F451).
-F448.4 states the counterparts of `0x85BF7`, `0x86958` and `0xB1A03` (same addresses; nearby bytes
-differ) and that CP 1.60's Warp Creature draws `Random(2)`, which the oracle's `random()` halts on
-(`F250.4.dos.evidence.md`, CP 1.60 section).
-F448.5 read `Unit_Stack_Popup` (`0x5EC80`, loop `0x5EEBC..0x5EF58` rewritten) and `Popup_Fields`
-(three operands) and finds the unit returned unchanged; amend their sources here as the oracle
-needs.
-
 ## F452 — CP 1.60 stat side
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 for the
@@ -208,10 +186,13 @@ overlay 103), stops at the first matching record and compares coordinates by low
 Also (from F522): decide whether CP 1.60 offers Lightning Resist. F412's string search of the
 install found none and its binary was not examined (`F412.lightning-resist.evidence.md`); the
 control's tooltip claims it only because the gating hides it on 1.31 alone.
+Also (from F793): `tools/oracle_compare.js --oracle-only` skips every CP 1.60 card with requests
+until `DOS_REQUEST_ORDER` (`Calculator/dos_translate.js`) has a `mom_cp_1.60.00` entry; the oracle
+itself now runs CP 1.60 casts, received bonuses and attacks (`ESTABLISHED`, `tools/oracle.py`).
 
 ## F453 — CP 1.60 combat readers
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Re-scoped 2026-10-06 by the user: CP 1.60's click, attack calls and resolution are `BUILD` branches at the reconstruction's sites in the native port (F648–F658), not JavaScript. The version currently returns unsupported. Check with the attack instrument (`tools/attack_compare.js --version mom_cp_1.60.00`), whose dice model assumes 1.31's `Random`; decide whether it holds for CP 1.60's changed taps. Needs F452 and F793.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Re-scoped 2026-10-06 by the user: CP 1.60's click, attack calls and resolution are `BUILD` branches at the reconstruction's sites in the native port (F648–F658), not JavaScript. The version currently returns unsupported. Check with the attack instrument (`tools/attack_compare.js --version mom_cp_1.60.00`), whose dice model assumes 1.31's `Random`; decide whether it holds for CP 1.60's changed taps. Needs F452.
 Includes the CP 1.60 halves of F226.2 (Create Undead damage routing), F229 (Exorcise's
 created-undead penalty) and Q8 (Wraith Life Steal magnitude), and the matrix on CP 1.60.
 Also (from F448.3, `Reference docs/DOS reconstructed/F448.3.cp160-click.evidence.md`): Wind
