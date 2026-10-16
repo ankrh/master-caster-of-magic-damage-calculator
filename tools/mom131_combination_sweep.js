@@ -20,6 +20,13 @@
 //     construction), so a long enough run marks every pair together in some case. The summary
 //     reports the share covered;
 //   - heavy: random cases with HEAVY_MARKS marks.
+// Each case draws these shares once, before its candidates compete:
+//   --roster-share (default 0.5): the share of sides that are roster units, the least used first;
+//   --ranged-share, where given: the share of cases whose click is ranged, made by an attacker
+//     with a ranged attack the control can click with, at distance 2..MAX_DISTANCE or, at the
+//     share ADJACENT_SHOT, 1; the Ranged attack control is then no mark;
+//   --city-share, where given: the share of cases with a city on the square, stated by at least
+//     one city mark; the others carry no city mark and no City position.
 // A mark the case's other marks make meaningless (a City position with no city, a curse the
 // engine refuses) is still marked: the comparison covers the refusal too.
 //
@@ -32,7 +39,8 @@
 // running any.
 //
 // Usage: node tools/mom131_combination_sweep.js [--seed N] [--cases N] [--heavy N] [--hours H]
-//          [--seconds S] [--samples N] [--side-marks LO,HI] [--global-marks LO,HI] [--out DIR]
+//          [--seconds S] [--samples N] [--roster-share X] [--ranged-share X] [--city-share X]
+//          [--side-marks LO,HI] [--global-marks LO,HI] [--out DIR]
 //          [--cache DIR | --no-cache] [--plan]
 // Requires python with unicorn on PATH (see tools/mom131_oracle.py).
 
@@ -53,6 +61,9 @@ const CUSTOM_RANGES = { figs: [1, 8], atk: [0, 10], def: [0, 8], res: [0, 10], h
   rtb: [1, 8] };
 const TO_HIT = [-20, -10, 0, 10, 20, 30];
 const MAX_DISTANCE = 6;
+const ADJACENT_SHOT = 0.15;       // --ranged-share: the share of ranged clicks made at distance 1
+// A roster unit's ranged attack the Ranged attack control can click with (`units_mom.js`).
+const CLICK_RANGED = /^(Missile|Boulder|Magic)/;
 const TWINNED = new Set();        // innate keys a request control shares (`main`)
 
 function option(args, name, fallback) {
@@ -86,12 +97,15 @@ function markUniverse(core) {
     } else if (row.kind === 'globalRequest' || row.kind === 'global') {
       if (row.key === 'rangedDist') continue;            // drawn with rangedCheck
       const field = core.globalField(row.key);
+      // `city`: 'states' for a mark that states a city on the square (`GLOBAL_FIELDS`' city rows).
+      const city = field.city ? 'states' : undefined;
       if (field.type === 'bool') {
-        marks.push({ id: `g.${row.key}`, side: null, key: row.key, kind: row.kind, value: true });
+        marks.push({ id: `g.${row.key}`, side: null, key: row.key, kind: row.kind, value: true, city });
       } else if (field.type === 'select') {
         const off = core.fieldValues(field)[0];
         for (const value of core.fieldValues(field).filter(v => v !== off)) {
-          marks.push({ id: `g.${row.key}=${value}`, side: null, key: row.key, kind: row.kind, value });
+          marks.push({ id: `g.${row.key}=${value}`, side: null, key: row.key, kind: row.kind, value,
+            city });
         }
       } else {
         throw new Error(`markUniverse: global ${row.key} is a ${field.type} control the sweep `
@@ -103,7 +117,7 @@ function markUniverse(core) {
   for (const value of core.fieldValues(position).slice(1)) {
     for (const side of ['a', 'b']) {
       marks.push({ id: `${side}.cityPosition=${value}`, side, key: 'cityPosition', kind: 'position',
-        value });
+        value, city: 'position' });
     }
   }
   return marks;
@@ -112,22 +126,26 @@ function markUniverse(core) {
 const int = (rand, [lo, hi]) => lo + Math.floor(rand() * (hi - lo + 1));
 const pick = (rand, list) => list[Math.floor(rand() * list.length)];
 
-// A side's unit: { unitName } for a roster unit, or a custom card's numbers; a custom one where
-// `custom` is true.
-function drawUnit(rand, core, custom) {
+// A side's unit: with `roster`, { unitName } for the least used roster unit so far (`draw.usage`);
+// otherwise a custom card's numbers. With `ranged`, a unit the
+// Ranged attack control can click with: a roster unit with a missile, boulder or magic ranged
+// attack, or a custom card with one of those types.
+function drawUnit(rand, core, draw, ranged, roster) {
   const levels = core.fieldValues(core.cardField('level'), VERSION);
   const weapons = core.fieldValues(core.cardField('weapon'));
   const unit = { level: pick(rand, levels), weapon: pick(rand, weapons) };
-  if (!custom && rand() < 0.5) {
-    const record = pick(rand, core.roster);
+  if (roster) {
+    const deck = ranged ? core.rangedRoster : core.roster;
+    const least = Math.min(...deck.map(u => draw.usage.get(u.name) || 0));
+    const record = pick(rand, deck.filter(u => (draw.usage.get(u.name) || 0) === least));
     unit.unitName = record.name;
     unit.total = record.figures * record.hp;
   } else {
     for (const [key, range] of Object.entries(CUSTOM_RANGES)) unit[key] = int(rand, range);
     unit.toHitMod = pick(rand, TO_HIT);
     const types = core.fieldValues(core.cardField('rtbType'))
-      .filter(t => core.DOS_ATTACK_TYPES.includes(t));
-    unit.rtbType = rand() < 0.4 ? 'none' : pick(rand, types);
+      .filter(t => (ranged ? core.DOS_RANGED_TYPES : core.DOS_ATTACK_TYPES).includes(t));
+    unit.rtbType = !ranged && rand() < 0.4 ? 'none' : pick(rand, types);
     if (unit.rtbType === 'none') unit.rtb = 0;
     unit.identity = { baseRace: pick(rand, core.versionBaseRaces(VERSION)),
       baseFantastic: rand() < 0.3 };
@@ -165,8 +183,9 @@ function pairs(marks) {
   return out;
 }
 
-// The fixture for units `units` and marks `marks`.
-function fixture(rand, units, marks) {
+// The fixture for units `units` and marks `marks`; `ranged` true or false states the Ranged attack
+// control, undefined leaves it to the marks.
+function fixture(rand, units, marks, ranged) {
   const preset = { version: VERSION, summary: 'combination sweep case' };
   for (const side of ['a', 'b']) {
     const u = units[side];
@@ -198,7 +217,11 @@ function fixture(rand, units, marks) {
     preset[side] = card;
   }
   for (const m of marks.filter(x => x.side === null)) preset[m.key] = m.value;
-  if (preset.rangedCheck) preset.rangedDist = int(rand, [1, MAX_DISTANCE]);
+  if (ranged !== undefined) preset.rangedCheck = ranged;
+  if (preset.rangedCheck) {
+    preset.rangedDist = ranged === undefined ? int(rand, [1, MAX_DISTANCE])
+      : rand() < ADJACENT_SHOT ? 1 : int(rand, [2, MAX_DISTANCE]);
+  }
   return preset;
 }
 
@@ -215,34 +238,56 @@ function universePairs(universe) {
   return out;
 }
 
-function generate(core, universe, seed, count, heavy, sizes, onCase) {
+// `draw`: { rosterShare, rangedShare } (rangedShare null: the Ranged attack control is a mark like
+// the others).
+function generate(core, universe, seed, count, heavy, sizes, draw, onCase) {
   const rand = generator(seed);
   const all = universePairs(universe);
   const covered = new Set();
   const cases = [];
+  draw.usage = new Map();
+  const markable = draw.rangedShare === null ? universe
+    : universe.filter(m => m.key !== 'rangedCheck');
   for (let n = 0; n < count; n++) {
     if (onCase) onCase(n, covered.size);
     const isHeavy = n >= count - heavy;
     const uncovered = isHeavy ? [] : all.filter(p => !covered.has(p.key));
+    // The case's shares are drawn once, before its candidates compete, so that the covering
+    // choice cannot shift them.
+    const ranged = draw.rangedShare === null ? undefined : rand() < draw.rangedShare;
+    const roster = { a: rand() < draw.rosterShare, b: rand() < draw.rosterShare };
+    const city = draw.cityShare === null ? undefined : rand() < draw.cityShare;
+    const cityMarks = markable.filter(m => m.city === 'states');
     let best = null;
     for (let c = 0; c < (isHeavy ? 1 : CANDIDATES); c++) {
-      // A covering candidate starts from a pair no case has marked yet (AETG).
-      const forced = uncovered.length ? pick(rand, uncovered).marks : [];
-      const custom = side => forced.some(m => m.side === side && m.customOnly);
-      const units = { a: drawUnit(rand, core, custom('a')), b: drawUnit(rand, core, custom('b')) };
-      const pool = eligible(universe, units);
+      const units = { a: drawUnit(rand, core, draw, ranged, roster.a),
+        b: drawUnit(rand, core, draw, false, roster.b) };
+      const pool = eligible(markable, units).filter(m => city !== false || !m.city);
+      // A covering candidate starts from a pair no case has marked yet that its units can carry
+      // (AETG).
+      const ids = new Set(pool.map(m => m.id));
+      const feasible = uncovered.filter(p => ids.has(p.marks[0].id) && ids.has(p.marks[1].id));
+      const forced = feasible.length ? pick(rand, feasible).marks : [];
       let marks;
       if (isHeavy) marks = drawMarks(rand, pool, int(rand, HEAVY_MARKS));
       else {
         marks = ['a', 'b', null].flatMap(side => drawMarks(rand, pool.filter(m => m.side === side),
           int(rand, side ? sizes.side : sizes.global), forced.filter(m => m.side === side)));
       }
+      // A city case states a city: one of its marks does where none drawn does.
+      if (city && !marks.some(m => m.city === 'states')) {
+        const taken = new Set(marks.map(m => `${m.side}.${m.key}`));
+        marks.push(pick(rand, cityMarks.filter(m => !taken.has(`${m.side}.${m.key}`))));
+      }
       const gain = pairs(marks).filter(p => !covered.has(p)).length;
-      if (!best || gain > best.gain) best = { units, marks, gain };
+      if (!best || gain > best.gain) best = { units, marks, gain, ranged };
     }
     for (const p of pairs(best.marks)) covered.add(p);
+    for (const u of [best.units.a, best.units.b]) {
+      if (u.unitName) draw.usage.set(u.unitName, (draw.usage.get(u.unitName) || 0) + 1);
+    }
     cases.push({ name: `sweep${seed}_${String(n).padStart(3, '0')}`, kind: isHeavy ? 'heavy' : 'covering',
-      marks: best.marks.map(m => m.id), preset: fixture(rand, best.units, best.marks) });
+      marks: best.marks.map(m => m.id), preset: fixture(rand, best.units, best.marks, best.ranged) });
   }
   return { cases, covered: covered.size, universePairs: all.length };
 }
@@ -276,6 +321,7 @@ function main() {
     'fieldValues', 'cardField', 'globalField', 'DOS_RANGED_TYPES', 'THROWN_TYPES', 'GAZE_TYPES']);
   core.DOS_ATTACK_TYPES = [...core.DOS_RANGED_TYPES, ...core.THROWN_TYPES, ...core.GAZE_TYPES];
   core.roster = Object.values(core.VERSION_DATA[VERSION]).filter(u => !u.isHero);
+  core.rangedRoster = core.roster.filter(u => u.ranged > 0 && CLICK_RANGED.test(u.ranged_type || ''));
   const universe = markUniverse(core);
   for (const m of universe) {
     if (m.kind === 'innate' && universe.some(x => x.key === `enchantment_${m.key}`)) TWINNED.add(m.key);
@@ -290,7 +336,16 @@ function main() {
     return r;
   };
   const sizes = { side: range('--side-marks', COVER_MARKS), global: range('--global-marks', COVER_GLOBALS) };
-  const { cases, covered, universePairs } = generate(core, universe, seed, count, heavy, sizes,
+  const share = (name, fallback) => {
+    const v = option(args, name, fallback);
+    if (v === null) return null;
+    const x = Number(v);
+    if (!(x >= 0 && x <= 1)) throw new Error(`${name} ${v}`);
+    return x;
+  };
+  const draw = { rosterShare: share('--roster-share', '0.5'),
+    rangedShare: share('--ranged-share', null), cityShare: share('--city-share', null) };
+  const { cases, covered, universePairs } = generate(core, universe, seed, count, heavy, sizes, draw,
     plan ? (n, size) => { if (n && n % step === 0) console.log(`${n} cases: ${size} pairs`); } : null);
   if (plan) {
     console.log(`${count} cases (${heavy} heavy): ${covered} of ${universePairs} pairs `
