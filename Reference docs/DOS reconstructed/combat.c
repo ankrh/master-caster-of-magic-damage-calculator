@@ -4030,10 +4030,13 @@ com1_after_toblock_helper:
             &_HEROES2[(int8_t)unit->owner_idx]->heroes[(uint8_t)unit->type];
                                       /* signed owner saved at com1:0x9A9ED; level/type/table
                                          setup at com1:0x9AAB9..0x9AAD8 */
+#elif BUILD == CP160
+        struct s_HERO __far *hero = &_HEROES2[(uint8_t)unit->owner_idx]->heroes[(uint8_t)unit->type];
+                                      /* owner, not controller; type 131:—  160:0x9AAB4..0x9AAD8  com1:—; MOV BL,[ES:BX+3]; XOR BH,BH 160:0x9AAE1..0x9AAEE */
 #else
         struct s_HERO __far *hero =
             &_HEROES2[controller]->heroes[(uint8_t)unit->type];
-                                      /* 131:0x9AAB4  160:=  com1:— */
+                                      /* 131:0x9AAB4  160:—  com1:— */
 #endif
 
 #if BUILD == MOM131

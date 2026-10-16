@@ -112,7 +112,7 @@ static void Calc_Battlefield_Bonuses(EngineState *g,int64_t combat_structure){
     Rec__UNITS *unit=engine_unit(g,bu->unit_idx);
     // This build indexes the hero table by battle controller; the constructor uses owner.
     // ENGINE-CLAIM[heroBattlefieldTemplateAbilities]
-    // PROVENANCE[heroBattlefieldTemplateAbilities]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:36:f894a96e350dcc2a23cba5e3 | Reference docs/DOS reconstructed/combat.c@span:10:02d283b80305b6ea93d014a3 | Reference docs/DOS reconstructed/combat.c@span:12:301fb2a357f43bdd14a845ea
+    // PROVENANCE[heroBattlefieldTemplateAbilities]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:39:0441b7aa1c947fa8f579103f | Reference docs/DOS reconstructed/combat.c@span:10:02d283b80305b6ea93d014a3 | Reference docs/DOS reconstructed/combat.c@span:12:301fb2a357f43bdd14a845ea
     Rec_s_HERO *hero=engine_hero_record(g,controller,unit->type);              // 131:0x9AAB4..0x9AAF6
     int64_t level_plus_one=(int64_t)unit->Level+1;
     if((hero->abilities&HA_PRAYERMASTER)                                       // 131:0x9AAF6

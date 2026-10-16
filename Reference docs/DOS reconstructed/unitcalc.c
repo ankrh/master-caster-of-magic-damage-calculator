@@ -1311,7 +1311,7 @@ void __far BU_Apply_Specials(struct s_BATTLE_UNIT __far *bu, uint32_t ench, uint
     /* --- UE_BERSERK 0x00000004 ---------------------------- 131:0x8F832  160:=  com1:— ------
      * Last block in the routine, so the doubling takes every melee contribution above it.
      * CoM 1 removed the effect and reuses the bit; see its own branch. */
-    if (ench & UE_BERSERK) {
+    if (ench & UE_BERSERK) {                          /* je 131:0x8F840 ->0x8F87E  160:0x8F840 ->0x8F87B */
         if (bu->melee > 0) {                          /* 131:0x8F845  160:= */
             bu->Gold_Melee += bu->melee;              /* pre-doubling value  131:0x8F856  160:= */
             bu->melee <<= 1;                          /* byte shift  131:0x8F860  160:= */
@@ -1929,7 +1929,7 @@ int16_t __far BU_HitPoints(int16_t si)
 uint32_t __far BU_HitPoints(int16_t si)
 #endif
 {
-    int16_t level, hits, gold_hits = 0;
+    int16_t level, hits, gold_hits = 0;                  /* xor si,si 160:0x8E6E8 */
     int16_t hero_slot, owner, type;
 #if BUILD == COM1
     level = (int8_t)_UNITS[si].Level;                    /* call com1:0x8E670 ->0x8E6C1; 0x8E673 */
@@ -2261,28 +2261,36 @@ wind_mastery_next_player:
     return moves2;                               /* 131:0x986B3..0x986BC  160:=  com1:= */
 }
 
-#if BUILD == MOM131
+#if BUILD == MOM131 || BUILD == CP160
 /* ===========================================================================================
  * Battle_Unit_Moves2(bu_idx)                                                            [F662]
  *
- * MoM 1.31 far 03E0:003E, [0x9F12D,0x9F3E7). A battle unit's movement in half-points. It
- * writes nothing outside its own frame and makes no calls. Every record access reloads its far
- * pointer, except where one LES serves two field reads (noted). Hero items are indexed by the
- * battle record's controller_idx, not the unit's owner. Ledger: F662.web.evidence.md.
+ * MoM 1.31 and CP 1.60 far 03E0:003E, [0x9F12D,0x9F3E7). A battle unit's movement in
+ * half-points. It writes nothing outside its own frame and makes no calls. Every record access
+ * reloads its far pointer, except where one LES serves two field reads (noted). Ledgers:
+ * F662.web.evidence.md.
  *
+ * MoM 1.31: hero items are indexed by the battle record's controller_idx, not the unit's owner.
  * [bp-2] is a raw frame word: it is written (to 1) only at 0x9F263, and the test at 0x9F3B5
  * reads whatever the stack already held there on every other path. A non-hero unit without
  * Endurance therefore gains +2 or not according to stale stack contents. The Web_HP > 0 return
  * precedes that read and is fully determined.
+ *
+ * CP 1.60: [bp-2] is cleared at 0x9F151, so the result is determined by the records. Hero items
+ * are indexed by _UNITS.owner_idx (0x9F1E3). The Flight and Wings floors and the +2 apply to bare
+ * Move_Halves; item movement is added after them, and the Wind Mastery adjustment last, before
+ * Haste. The binary reaches that order by jumps (0x9F2BF -> 0x9F35E, 0x9F3B5 -> 0x9F2C2,
+ * 0x9F35C -> 0x9F3BE), which the gotos below follow.
  * =========================================================================================== */
 #define BU_MOVES2_FRAME_WORD_BP_2    (*(int16_t _ss *)(_BP - 2)) /* raw word SS:[BP-2] */
-#define BU_MOVES2_ITEM_FLAG_SET      1        /* mov word [bp-2],1 131:0x9F263; cmp 131:0x9F3B5 */
-#define BU_MOVES2_WEBBED             0        /* xor ax,ax 131:0x9F14C */
-#define BU_MOVES2_HERO_ITEM_SLOTS    3        /* cmp [bp-4],3 131:0x9F28A */
-#define BU_MOVES2_FLIGHT_FLOOR       6        /* 131:0x9F35C, 0x9F371 */
-#define BU_MOVES2_WINGS_FLOOR        4        /* 131:0x9F374, 0x9F39B */
+#define BU_MOVES2_ITEM_FLAG_CLEAR    0        /* mov word [bp-2],0 160:0x9F151 */
+#define BU_MOVES2_ITEM_FLAG_SET      1        /* mov word [bp-2],1 131:0x9F263  160:=; cmp 131:0x9F3B5 */
+#define BU_MOVES2_WEBBED             0        /* xor ax,ax 131:0x9F14C  160:= */
+#define BU_MOVES2_HERO_ITEM_SLOTS    3        /* cmp [bp-4],3 131:0x9F28A  160:= */
+#define BU_MOVES2_FLIGHT_FLOOR       6        /* 131:0x9F35C, 0x9F371  160:0x9F35E, 0x9F371 */
+#define BU_MOVES2_WINGS_FLOOR        4        /* 131:0x9F374, 0x9F39B  160:= */
 
-int16_t __far Battle_Unit_Moves2(int16_t bu_idx)  /* prologue 131:0x9F12D..0x9F134; DI = bu_idx 131:0x9F135 */
+int16_t __far Battle_Unit_Moves2(int16_t bu_idx)  /* prologue 131:0x9F12D..0x9F134  160:=; DI = bu_idx 131:0x9F135  160:= */
 {
     int16_t item_moves2;                         /* [bp-6] */
     int16_t wind_mastery_balance;                /* [bp-8] */
@@ -2292,73 +2300,111 @@ int16_t __far Battle_Unit_Moves2(int16_t bu_idx)  /* prologue 131:0x9F12D..0x9F1
     int16_t moves2;                              /* SI */
     int16_t item;
 
-    if ((int8_t)_battle_units[bu_idx].Web_HP > 0) /* signed; 131:0x9F138..0x9F14A */
-        return BU_MOVES2_WEBBED;                 /* 131:0x9F14C, jmp 0x9F14E -> 0x9F3E1 */
+    if ((int8_t)_battle_units[bu_idx].Web_HP > 0) /* signed; 131:0x9F138..0x9F14A  160:= */
+        return BU_MOVES2_WEBBED;                 /* 131:0x9F14C, jmp 0x9F14E -> 0x9F3E1  160:= */
+
+#if BUILD == CP160
+    BU_MOVES2_FRAME_WORD_BP_2 = BU_MOVES2_ITEM_FLAG_CLEAR;
+                                                 /* 131:—  160:0x9F151; nop fill 0x9F156..0x9F15D;
+                                                    ES:BX is still the battle record from 0x9F13F */
+#endif
 
     /* One LES serves both _UNITS words (0x9F166), one serves +0x3A/+0x3C (0x9F17D), one
        +0x2C/+0x2E (0x9F196). The high word is stored first. */
     ench = _UNITS[_battle_units[bu_idx].unit_idx].enchantments
          | _battle_units[bu_idx].enchantments
-         | _battle_units[bu_idx].item_enchantments; /* 131:0x9F151..0x9F1A2; stores 131:0x9F1A6 (high), 0x9F1A9 (low) */
+         | _battle_units[bu_idx].item_enchantments; /* 131:0x9F151..0x9F1A2  160:0x9F15E..0x9F1A2;
+                                                       stores 131:0x9F1A6 (high), 0x9F1A9 (low)  160:= */
 
-    item_moves2 = 0;                             /* 131:0x9F1AC */
+    item_moves2 = 0;                             /* 131:0x9F1AC  160:= */
     if ((int8_t)_UNITS[_battle_units[bu_idx].unit_idx].Hero_Slot > HERO_SLOT_NONE) {
-                                                 /* 131:0x9F1B1..0x9F1CA, cmp 0x9F1CC, jg 0x9F1D1; else jmp 0x9F290 at 0x9F1D3 */
+                                                 /* 131:0x9F1B1..0x9F1CA, cmp 0x9F1CC, jg 0x9F1D1 ->0x9F1D6;
+                                                    160:0x9F1B1..0x9F1CC, jg 0x9F1D1 ->0x9F1E3;
+                                                    else jmp 0x9F290 at 131:0x9F1D3  160:= */
+#if BUILD == MOM131
         /* DS:0x9F50 + controller_idx*0x04C8 + Hero_Slot*0x001C, Hero_Slot re-read. */
         hero_items = players[(int8_t)_battle_units[bu_idx].controller_idx]
                      .Heroes[(int8_t)_UNITS[_battle_units[bu_idx].unit_idx].Hero_Slot].Items;
                                                  /* 131:0x9F1D6..0x9F21A */
-        for (i = 0; i < BU_MOVES2_HERO_ITEM_SLOTS; i++) { /* 131:0x9F21D, 0x9F222, 0x9F287..0x9F28E */
-            if (hero_items[i] <= ITEM_SLOT_EMPTY) /* slot read 1; 131:0x9F224..0x9F231 */
+#else
+        /* DS:0x9F50 + owner_idx*0x04C8 + Hero_Slot*0x001C. ES:BX is still the _UNITS record
+           from 0x9F1C6; 0x9F1D6..0x9F1E2, the 1.31 battle-record reload, is unreachable. */
+        hero_items = players[(int8_t)_UNITS[_battle_units[bu_idx].unit_idx].owner_idx]
+                     .Heroes[(int8_t)_UNITS[_battle_units[bu_idx].unit_idx].Hero_Slot].Items;
+                                                 /* signed cbw; 160:0x9F1E3..0x9F21A */
+#endif
+        for (i = 0; i < BU_MOVES2_HERO_ITEM_SLOTS; i++) { /* 131:0x9F21D, 0x9F222, 0x9F287..0x9F28E  160:= */
+            if (hero_items[i] <= ITEM_SLOT_EMPTY) /* slot read 1; 131:0x9F224..0x9F231  160:= */
                 continue;
-            item = hero_items[i];                /* slot read 2; 131:0x9F233..0x9F23D */
+            item = hero_items[i];                /* slot read 2; 131:0x9F233..0x9F23D  160:= */
             /* One LES (0x9F244) serves +0x30 (high) and +0x2E (low); signed dword > 0. */
             if (_ITEMS[item].Powers & IP_MOVEMENT_PLUS_TWO_INPUT)
-                                                 /* 131:0x9F23F..0x9F256; or ax,ax 0x9F259, jl 0x9F25B, jg 0x9F25D, jbe 0x9F261 */
-                BU_MOVES2_FRAME_WORD_BP_2 = BU_MOVES2_ITEM_FLAG_SET; /* 131:0x9F263 */
-            item = hero_items[i];                /* slot read 3; 131:0x9F268..0x9F272 */
-            item_moves2 += (int8_t)_ITEMS[item].moves2; /* 131:0x9F274..0x9F284 */
+                                                 /* 131:0x9F23F..0x9F256; or ax,ax 0x9F259, jl 0x9F25B, jg 0x9F25D, jbe 0x9F261  160:= */
+                BU_MOVES2_FRAME_WORD_BP_2 = BU_MOVES2_ITEM_FLAG_SET; /* 131:0x9F263  160:= */
+            item = hero_items[i];                /* slot read 3; 131:0x9F268..0x9F272  160:= */
+            item_moves2 += (int8_t)_ITEMS[item].moves2; /* 131:0x9F274..0x9F284  160:= */
         }
     }
 
     moves2 = (int8_t)unit_types[(uint8_t)_UNITS[_battle_units[bu_idx].unit_idx].type].Move_Halves;
-                                                 /* DS:0x1A5 + type*0x24; 131:0x9F290..0x9F2BD */
+                                                 /* DS:0x1A5 + type*0x24; 131:0x9F290..0x9F2BD  160:= */
+#if BUILD == MOM131
     moves2 += item_moves2;                       /* 131:0x9F2BF */
+#else
+    goto cp160_floors;                           /* 160:0x9F2BF `E9 9C 00` -> 0x9F35E */
+cp160_wind_mastery:
+#endif
 
     if ((int8_t)unit_types[(uint8_t)_UNITS[_battle_units[bu_idx].unit_idx].type].Transport > 0) {
-                                                 /* DS:0x1B0 + type*0x24, type re-read; 131:0x9F2C2..0x9F2EF */
-        wind_mastery_balance = 0;                /* 131:0x9F2F1 */
-        for (i = 0; i < num_players; i++) {      /* DS:0xBD9C re-read each test; 131:0x9F2F6, 0x9F2FB, 0x9F32D..0x9F337 */
-            if (players[i].Globals[OE_WIND_MASTERY] <= 0) /* DS:0xA350 + i*0x04C8; 131:0x9F2FD..0x9F30C */
+                                                 /* DS:0x1B0 + type*0x24, type re-read; 131:0x9F2C2..0x9F2EF  160:= */
+        wind_mastery_balance = 0;                /* 131:0x9F2F1  160:= */
+        for (i = 0; i < num_players; i++) {      /* DS:0xBD9C re-read each test; 131:0x9F2F6, 0x9F2FB, 0x9F32D..0x9F337  160:= */
+            if (players[i].Globals[OE_WIND_MASTERY] <= 0) /* DS:0xA350 + i*0x04C8; 131:0x9F2FD..0x9F30C  160:= */
                 continue;
-            if ((int8_t)_battle_units[bu_idx].controller_idx == i) /* 131:0x9F30E..0x9F323 */
-                wind_mastery_balance++;          /* 131:0x9F325, jmp 0x9F32D at 0x9F328 */
+            if ((int8_t)_battle_units[bu_idx].controller_idx == i) /* 131:0x9F30E..0x9F323  160:= */
+                wind_mastery_balance++;          /* 131:0x9F325, jmp 0x9F32D at 0x9F328  160:= */
             else
-                wind_mastery_balance--;          /* 131:0x9F32A */
+                wind_mastery_balance--;          /* 131:0x9F32A  160:= */
         }
-        if (wind_mastery_balance > 0)            /* 131:0x9F339..0x9F33D */
-            moves2 = (int16_t)((int16_t)(moves2 * 3) / 2); /* IMUL word, CWD/SUB/SAR; 131:0x9F33F..0x9F34B */
-        if (wind_mastery_balance < 0)            /* 131:0x9F34D..0x9F351 */
-            moves2 = (int16_t)(moves2 / 2);      /* 131:0x9F353..0x9F35A */
+        if (wind_mastery_balance > 0)            /* 131:0x9F339..0x9F33D  160:= */
+            moves2 = (int16_t)((int16_t)(moves2 * 3) / 2); /* IMUL word, CWD/SUB/SAR; 131:0x9F33F..0x9F34B  160:= */
+        if (wind_mastery_balance < 0)            /* 131:0x9F34D..0x9F351  160:= */
+            moves2 = (int16_t)(moves2 / 2);      /* 131:0x9F353..0x9F35A  160:= */
     }
 
-    if (moves2 < BU_MOVES2_FLIGHT_FLOOR && (ench & UE_FLIGHT)) /* high word & 2; 131:0x9F35C..0x9F36F */
-        moves2 = BU_MOVES2_FLIGHT_FLOOR;         /* 131:0x9F371 */
+#if BUILD == CP160
+    goto cp160_haste;                            /* 160:0x9F35C `EB 60` -> 0x9F3BE */
+cp160_floors:
+#endif
+    if (moves2 < BU_MOVES2_FLIGHT_FLOOR && (ench & UE_FLIGHT)) /* high word & 2; 131:0x9F35C..0x9F36F
+                                                                  160:0x9F35E..0x9F36F, high word only at 0x9F364 */
+        moves2 = BU_MOVES2_FLIGHT_FLOOR;         /* 131:0x9F371  160:= */
 
-    if (moves2 < BU_MOVES2_WINGS_FLOOR           /* 131:0x9F374..0x9F377 */
+    if (moves2 < BU_MOVES2_WINGS_FLOOR           /* 131:0x9F374..0x9F377  160:= */
         && (_UNITS[_battle_units[bu_idx].unit_idx].mutations & UM_CHAOS_CHANNELS_WINGS))
-                                                 /* 131:0x9F379..0x9F399 */
-        moves2 = BU_MOVES2_WINGS_FLOOR;          /* 131:0x9F39B */
+                                                 /* 131:0x9F379..0x9F399  160:= */
+        moves2 = BU_MOVES2_WINGS_FLOOR;          /* 131:0x9F39B  160:= */
 
+#if BUILD == MOM131
     if ((ench & UE_ENDURANCE)                    /* low word & 0x2000, signed dword > 0; 131:0x9F39E..0x9F3A8; or ax,ax 0x9F3AB, jg 0x9F3AD, jne 0x9F3AF, ja 0x9F3B3 */
         || BU_MOVES2_FRAME_WORD_BP_2 == BU_MOVES2_ITEM_FLAG_SET) /* raw frame word; 131:0x9F3B5..0x9F3B9 */
         moves2 += 2;                             /* 131:0x9F3BB */
+#else
+    /* `and dx,0x2000; or dx,[bp-2]; or dx,dx; je`: the frame word is 0 or 1 here. */
+    if ((ench & UE_ENDURANCE)                    /* low word only; 160:0x9F39E..0x9F3A4 */
+        || BU_MOVES2_FRAME_WORD_BP_2 != BU_MOVES2_ITEM_FLAG_CLEAR) /* 160:0x9F3A8..0x9F3AB, je 0x9F3AD ->0x9F3B2 */
+        moves2 += 2;                             /* 160:0x9F3AF */
+    moves2 += item_moves2;                       /* 160:0x9F3B2 */
+    goto cp160_wind_mastery;                     /* 160:0x9F3B5 `E9 0A FF` -> 0x9F2C2; 0x9F3B8 nop;
+                                                    1.31 residue 0x9F3B9..0x9F3BD unreachable */
+cp160_haste:
+#endif
 
-    if (_battle_units[bu_idx].Combat_Effects & BUE_HASTE) /* 131:0x9F3BE..0x9F3D1 */
-        moves2 = (int16_t)(moves2 * 2);          /* 131:0x9F3D3..0x9F3DA */
+    if (_battle_units[bu_idx].Combat_Effects & BUE_HASTE) /* 131:0x9F3BE..0x9F3D1  160:= */
+        moves2 = (int16_t)(moves2 * 2);          /* 131:0x9F3D3..0x9F3DA  160:= */
 
-    return moves2;                               /* 131:0x9F3DC, jmp 0x9F14E -> 0x9F3E1 */
-}                                                /* epilogue and retf 131:0x9F3E1..0x9F3E6 */
+    return moves2;                               /* 131:0x9F3DC, jmp 0x9F14E -> 0x9F3E1  160:= */
+}                                                /* epilogue and retf 131:0x9F3E1..0x9F3E6  160:= */
 #endif
 
 #if BUILD == COM1

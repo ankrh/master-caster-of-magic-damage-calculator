@@ -293,6 +293,17 @@ adds no separate Draconian resistance. The versioned Tweaker roster and both gen
 rosters agree with these bytes; adding a racial +1 would double-count the observed base
 difference. Other builds require independent reads.
 
+### CP 1.60 Troll and Draconian rows
+
+CP 1.60's `unit_types` (`Calculator/unit_types_cp160.js`, read by
+`tools/generate_dos_unit_types.py` from the CP 1.60 binary identity above) differs from 1.31's
+only at `+0x0C`, `+0x14` (`Transport`) and `+0x22`. Its Troll rows 147–153 and Draconian rows 17
+and 66–75 carry 1.31's stat bytes: no Troll Magician, the Troll Shaman base of melee 4, ranged 2
+(type 35), ammunition 4, Defense 3, Resistance 8, 4 HP per figure and 4 figures, and the
+Draconian Resistance bases in the table above. `BU_Construct` loads Resistance at
+`160:0x8EE84`; the block CP 1.60 changed after it, `0x8EE90`–`0x8EEFE`, re-copies type-table
+attribute bytes and adds no racial modifier (`DOS reconstructed/unitcalc.c`, `BU_Construct`).
+
 ### CoM 1 Zombies type-table binding
 
 R9-G1a-R3 locates the full CoM 1 `unit_types` record base at `DS:0x019C` / raw `0x2963C`, with a
