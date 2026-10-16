@@ -14,17 +14,16 @@ versions, only its CP 1.60 scope is active.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F448.4** | Diff pass: the combat requests (the overlay-113 target screen, `Spell_Resolve` and `0x82916`, `F402_Resolve_Combat_Enchantment`, `F402_Prefix_Tail`, `Spell_Resolve_Prefix`, `Spell_Resistance_Modifier`, `Warp_Creature_Writer`). Category: binary reconstruction. |
-| 2 | **F448.5** | Diff pass: the overland requests and conversions (`Overland_Target_Picker`, `OverlandCast_B29D4`, `unit_not_fantastic_or_undead_986BD`, `Cast_Lycanthropy`, `Post_Combat_Zombie_Mastery_Branch` and the 284 bytes before it, F560's `0xD58C2` jump), settling the Zombie Ruling for CP 1.60. Category: binary reconstruction. |
-| 3 | **F448.6** | Diff pass: the first action `FUN_831CB`, as far as the port reads it. Low priority. Category: binary reconstruction. |
-| 4 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
-| 5 | **F793** | The oracles' CP 1.60 addresses: each 1.31 address `tools/oracle.py` and `tools/attack_oracle.py` hook that `Machine.established` refuses for CP 1.60 is established from the diff passes and entered as a per-build exception. Needs F448.4, F448.5. Category: binary reconstruction. |
-| 6 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Category: faithfulness. |
-| 7 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452 and F793. Category: faithfulness. |
-| 8 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453, F448.4, F448.5. Category: faithfulness. |
-| 9 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
-| 10 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
-| 11 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
+| 1 | **F448.5** | Diff pass: the overland requests and conversions (`Overland_Target_Picker`, `OverlandCast_B29D4`, `unit_not_fantastic_or_undead_986BD`, `Cast_Lycanthropy`, `Post_Combat_Zombie_Mastery_Branch` and the 284 bytes before it, F560's `0xD58C2` jump), settling the Zombie Ruling for CP 1.60. Category: binary reconstruction. |
+| 2 | **F448.6** | Diff pass: the first action `FUN_831CB`, as far as the port reads it. Low priority. Category: binary reconstruction. |
+| 3 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 4 | **F793** | The oracles' CP 1.60 addresses: each 1.31 address `tools/oracle.py` and `tools/attack_oracle.py` hook that `Machine.established` refuses for CP 1.60 is established from the diff passes and entered as a per-build exception. Needs F448.5. Category: binary reconstruction. |
+| 5 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Category: faithfulness. |
+| 6 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452 and F793. Category: faithfulness. |
+| 7 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453, F448.5. Category: faithfulness. |
+| 8 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
+| 9 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
+| 10 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
 
 ### Later: CoM 1
 
@@ -172,6 +171,10 @@ layout builder `0xD8FC8`. Every CP 1.60 attack run halts today on `0x9932C` and 
 Establish each CP 1.60 counterpart from the diff passes and enter it as a per-build exception;
 re-check that 1.31 results stay byte-identical. A change to the oracles' Python invalidates
 their caches (F451).
+F448.4 states the counterparts of `0x85BF7`, `0x86958` and `0xB1A03` (same addresses; nearby bytes
+differ) and that CP 1.60's Warp Creature draws `Random(2)`, which the oracle's `random()` halts on
+(`F250.4.dos.evidence.md`, CP 1.60 section).
+
 ## F452 — CP 1.60 stat side
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 for the
@@ -246,6 +249,13 @@ says which of their routines differ; each lead below is re-derived:
 - Eldritch Weapon (formerly C07.c.D), with no CoM 1 half: `BU_Apply_Specials` sets the attack-attribute
   flag from `UE_ELDRITCH_WEAPON` (`unitcalc.c`:838-843).
 - Immolation (formerly C07.d.D): casts, native carriers and damage consumers.
+Also (from F448.4; `F402.combat-enchantment-store.evidence.md` and `F250.4.dos.evidence.md`, CP
+1.60 sections): CP 1.60's combat-enchantment rebuild keeps every status-0 unit's saved movement
+instead of re-storing `Battle_Unit_Moves2`, and Entangle takes 2 from the caster's enemies
+(`0x82897..0x828D0`), so the port's `F402_Resolve_Combat_Enchantment` (`native/combat_casts.c`)
+needs a `CP160` branch; the prefix's fifth argument is the resolver's save modifier (`0x8277E`);
+the target screen's race test runs from type 0x0B (`0x85F36`); Warp Creature draws `Random(3)` and
+up to two `Random(2)` without redrawing.
 
 ## F791 — CP 1.60 fixtures re-baselined
 

@@ -1814,7 +1814,9 @@ static int16_t A32_ai_shatter_candidate(int16_t spell_idx, int16_t battle_unit_i
 }
 
 /* Combat_Spell_Target_Screen class dispatch is 131:0x85C29..0x85C4C 160:= com1:=;
-   the class-16 body (ledger row "human class-16 target type") stores type 11. */
+   the class-16 body (ledger row "human class-16 target type") stores type 11 for Shatter.
+   CP 1.60's body stores 0x0C for record 0xAC Possession instead (cmp si,0xAC; mov al,0x0C
+   160:0x85C52..0x85C58), then 11 or 0x0C through the common store at 160:0x85C66..0x85C68. */
 static int16_t A32_class16_target_type(void)
 {
     return TARGET_TYPE_ENEMY_NORMAL;               /* 131:0x85C55..0x85C5E 160:0x85C50..0x85C70 com1:= */
@@ -7623,15 +7625,16 @@ L85C60:
 }
 
 /* ===========================================================================
- * F662 -- MoM 1.31 player target screen, the two spell-index-5 (Web) bodies that the
- * F250.4/P1.3 splice above leaves at EXIT_TO(0x86099) and FALLTHROUGH_TO(0x08616C).
- * Method B merge; ledgers, trace and conditions: F662.web.evidence.md.
+ * F662 -- MoM 1.31 and CP 1.60 player target screen, the two spell-index-5 (Web) bodies that
+ * the F250.4/P1.3 splice above leaves at EXIT_TO(0x86099) and FALLTHROUGH_TO(0x08616C).
+ * Method B merge for MoM 1.31; CP 1.60's bytes are 1.31's over both bodies (F448 diff pass).
+ * Ledgers, trace and conditions: F662.web.evidence.md.
  * SI is the live spell index, DI the live admission flag tested at 0x868C9, and
  * [bp-0x0C] the selected battle-unit index. The far calls are opaque whole-state
  * transitions; their operands are listed in push order. A refusal is the DI = 0 store;
  * that DI is still 0 at 0x868C9 assumes the opaque calls between preserve it.
  * ======================================================================== */
-#if (BUILD == MOM131)
+#if (BUILD == MOM131) || (BUILD == CP160)
 #define F662_UA_NONCORPOREAL        0x0800  /* BATTLE_UNIT.Abilities; unitcalc.c UA_NONCORPOREAL; refusal text MESSAGE.LBX 0x47; test 131:0x860A7 */
 #define F662_SPELL_WEB              0x0005  /* SPELLDAT record 5 "Web"; cmp si,5 131:0x86094, 0x86167 */
 #define F662_MESSAGE_LBX_NAME       0x5B40  /* DS string "message" 131:0x860C4 */
@@ -7649,40 +7652,40 @@ L85C60:
 void F662_target_screen_web_bodies(void)
 {
 L86094:
-    if (SI != F662_SPELL_WEB)                                       /* 131:0x86094..0x86097 */
+    if (SI != F662_SPELL_WEB)                                       /* 131:0x86094..0x86097  160:= */
         goto L860DA;
     if ((_battle_units[(int16_t)F662_FRAME_WORD(-0x0C)].Abilities & F662_UA_NONCORPOREAL) == 0)
-        goto L860DA;                                                /* 131:0x86099..0x860AD */
-    DI = 0;                                                         /* 131:0x860AF */
+        goto L860DA;                                                /* 131:0x86099..0x860AD  160:= */
+    DI = 0;                                                         /* 131:0x860AF  160:= */
     opaque_far_call(0x0050, 0x09FF, F662_MESSAGE_REC_SIZE, F662_MESSAGE_ARG_UNKNOWN_1,
                     F662_MESSAGE_REC_NONCORP_WEB, F250_4_BUFFER_C7FC,
-                    F662_MESSAGE_ENTRY_0, F662_MESSAGE_LBX_NAME);   /* 131:0x860B1..0x860CD, call 0x860C8 */
-    opaque_far_call(0x04A8, 0x002A, F250_4_BUFFER_C7FC);           /* 131:0x860D0..0x860D9, call 0x860D4 */
+                    F662_MESSAGE_ENTRY_0, F662_MESSAGE_LBX_NAME);   /* 131:0x860B1..0x860CD, call 0x860C8  160:= */
+    opaque_far_call(0x04A8, 0x002A, F250_4_BUFFER_C7FC);           /* 131:0x860D0..0x860D9, call 0x860D4  160:= */
     /* falls through to the spell-0x51 probe at 0x860DA (P1.3 splice above) */
 L860DA:
     ;
 
 L86167:
     /* Reached from the class filter for SPELLDAT +0x15 = 0x0D, 0x10 or 0x0E. */
-    if (SI != F662_SPELL_WEB)                                       /* 131:0x86167..0x8616A */
+    if (SI != F662_SPELL_WEB)                                       /* 131:0x86167..0x8616A  160:= */
         goto L861DE;
-    if ((int8_t)_battle_units[(int16_t)F662_FRAME_WORD(-0x0C)].Web_HP > 0) { /* 131:0x8616C..0x8617F */
-        DI = 0;                                                     /* 131:0x86181 */
+    if ((int8_t)_battle_units[(int16_t)F662_FRAME_WORD(-0x0C)].Web_HP > 0) { /* 131:0x8616C..0x8617F  160:= */
+        DI = 0;                                                     /* 131:0x86181  160:= */
         opaque_far_call(0x0048, 0x00E1,
                         F662_DS_WORD(DS_SPELL_DATA_TABLE + 2),
                         (uint16_t)(F662_DS_WORD(DS_SPELL_DATA_TABLE) + SI * F250_4_SPELL_STRIDE),
                         F662_ARG_UNKNOWN_0,
-                        F662_FRAME_ADDR(F662_NAME_BUFFER_BP));          /* 131:0x86183..0x861A1, call 0x8619C */
+                        F662_FRAME_ADDR(F662_NAME_BUFFER_BP));          /* 131:0x86183..0x861A1, call 0x8619C  160:= */
         opaque_far_call(0x0000, 0x3C37, F250_4_DATA_5B48,
-                        F250_4_BUFFER_C7FC);                        /* 131:0x861A4..0x861B2, call 0x861AC */
+                        F250_4_BUFFER_C7FC);                        /* 131:0x861A4..0x861B2, call 0x861AC  160:= */
         opaque_far_call(0x0000, 0x3BFE, F662_FRAME_ADDR(F662_NAME_BUFFER_BP),
-                        F250_4_BUFFER_C7FC);                        /* 131:0x861B3..0x861C1, call 0x861BB */
+                        F250_4_BUFFER_C7FC);                        /* 131:0x861B3..0x861C1, call 0x861BB  160:= */
         opaque_far_call(0x0000, 0x3BFE, F250_4_DATA_5B5F,
-                        F250_4_BUFFER_C7FC);                        /* 131:0x861C2..0x861D0, call 0x861CA */
-        opaque_far_call(0x04A8, 0x002A, F250_4_BUFFER_C7FC);       /* 131:0x861D1..0x861DA, call 0x861D5 */
+                        F250_4_BUFFER_C7FC);                        /* 131:0x861C2..0x861D0, call 0x861CA  160:= */
+        opaque_far_call(0x04A8, 0x002A, F250_4_BUFFER_C7FC);       /* 131:0x861D1..0x861DA, call 0x861D5  160:= */
     }
     /* Both outcomes skip the existing-effect test and the realm tests at 0x861DE..0x862F6. */
-    goto L862F6;                                                    /* 131:0x861DB; 0x862F6 -> 0x8675C -> 0x868C9 */
+    goto L862F6;                                                    /* 131:0x861DB; 0x862F6 -> 0x8675C -> 0x868C9  160:= */
 L861DE:     /* C3 in the splice above */
 L862F6:     /* the join, 0x862F6 -> 0x8675C */
     ;
@@ -8119,6 +8122,8 @@ Resolve_Exit:
 /* Resolver prefix 0418:0043 (0xAAE11).                                    */
 /* a0 = resolver arg_0C, a1 = arg_0E, a3 = [bp-6] (unread here),           */
 /* a4 = resolver arg_12 (unresolved), a5 = resolver arg_0A.                */
+/* CP 1.60's class-0x0A/0x15 case passes the save modifier [bp-0xA] as a4  */
+/* (section F402); CP 1.60 reads a4 only in F402_Prefix_Tail's 0xAA6DD call. */
 /* ===================================================================== */
 int far Spell_Resolve_Prefix(int a0, int a1, int spell_idx, int a3, int a4, int a5)
 {
@@ -8235,7 +8240,7 @@ static int16_t F313_player_selector_fragments(int16_t spell_idx /* SI */)
 #else
     al = TARGET_TYPE_OWN_UNIT;                                /* 131:—  160:0x85C60  com1:0x85C60 */
     goto Producer_Store;                                      /* 131:—  160:0x85C62  com1:0x85C62 */
-Producer_Entry_85C64:   /* not Haste; which table word targets it is unresolved */
+Producer_Entry_85C64:   /* not Haste; class 15's table word (0x86977, 0x03B4) targets it in CP 1.60 */
     al = TARGET_TYPE_OWN_NORMAL;                              /* 131:—  160:0x85C64  com1:0x85C64 */
 Producer_Store:
     g_C8A6 = (uint8_t)al;                                     /* 131:—  160:0x85C66  com1:0x85C66 */
@@ -10976,8 +10981,9 @@ int far Spell_Resistance_Modifier(int spell_idx)
  * examined only MoM 1.31, so an annotation carries only its 131 field except in the slices
  * F250.3 examined in all three builds: [0x82B84,0x82BB2), the sibling heads, and the Warp
  * Creature arm [0x82D59,0x82E53) (F250.3.warp.evidence.md, which also owns the writer
- * Warp_Creature_Writer). Not standalone compilable C. Findings, paths, open questions and
- * ledger: F471.warp-target-type.evidence.md.
+ * Warp_Creature_Writer), and in the screen's fragments, which the F448 diff pass read in
+ * CP 1.60. Not standalone compilable C. Findings, paths, open questions and ledger:
+ * F471.warp-target-type.evidence.md.
  * ======================================================================== */
 /* ---- DGROUP globals (g_XXXX names are address-derived; the _combat_ names are ReMoM's) ---- */
 int16_t g_C8A6 = TARGET_TYPE_UNKNOWN_00; /* DS:0xC8A6; every direct [0xC8A6] write found by the A4 lower-bound
@@ -11034,69 +11040,75 @@ extern struct s_UNIT far *_UNITS;                 /* DS:0x9EC2, stride 0x20 (F39
  * function name is notation, naming the fragment; the screen is one routine. */
 static void F471_screen_class_bodies(int16_t spell_idx)
 {
-    switch (_SPELL_DATA[spell_idx].class_id /* +0x15 */) {    /* context: 131:0x85C29 */
+    switch (_SPELL_DATA[spell_idx].class_id /* +0x15 */) {    /* context: 131:0x85C29  160:= */
     /* other slots: read-only context; slots 2,3,6-11,17,19-21 store nothing */
 
     case SPELL_CLASS_UNKNOWN_00:                                   /* table slot 0 -> 0x85C79 */
-        if (_combat_attacker_player == COMBAT_ATTACKER_PLAYER_UNKNOWN_0000)  /* 131:0x85C79 */
-            g_C8A6 = TARGET_TYPE_UNKNOWN_04;                       /* 131:0x85C80 (jmp 0x85C8E at 0x85C86) */
+        if (_combat_attacker_player == COMBAT_ATTACKER_PLAYER_UNKNOWN_0000)  /* 131:0x85C79  160:= */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_04;                       /* 131:0x85C80 (jmp 0x85C8E at 0x85C86)  160:= */
         else
-            g_C8A6 = TARGET_TYPE_UNKNOWN_05;                       /* 131:0x85C88 */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_05;                       /* 131:0x85C88  160:= */
         /* falls through into the class-5 tests */
 
     case SPELL_CLASS_UNKNOWN_05:                                   /* table slot 5 -> 0x85C8E */
         /* An untested record leaves g_C8A6 at its runtime value on entry
            (the image value is TARGET_TYPE_UNKNOWN_00; the first-run value is unresolved). */
-        if (spell_idx == SPL_HEALING)                              /* 131:0x85C8E */
-            g_C8A6 = TARGET_TYPE_OWN_UNIT;                         /* 131:0x85C93 */
+        if (spell_idx == SPL_HEALING)                              /* 131:0x85C8E  160:= */
+            g_C8A6 = TARGET_TYPE_OWN_UNIT;                         /* 131:0x85C93  160:= */
 
-        if (spell_idx == SPL_RAISE_DEAD                            /* 131:0x85C99 */
-         || spell_idx == SPL_ANIMATE_DEAD)                         /* 131:0x85C9F */
+        if (spell_idx == SPL_RAISE_DEAD                            /* 131:0x85C99  160:= */
+         || spell_idx == SPL_ANIMATE_DEAD)                         /* 131:0x85C9F  160:= */
         {
-            if (_combat_attacker_player == COMBAT_ATTACKER_PLAYER_UNKNOWN_0000)  /* 131:0x85CA5 */
-                g_C8A6 = TARGET_TYPE_UNKNOWN_04;                   /* 131:0x85CAC */
+            if (_combat_attacker_player == COMBAT_ATTACKER_PLAYER_UNKNOWN_0000)  /* 131:0x85CA5  160:= */
+                g_C8A6 = TARGET_TYPE_UNKNOWN_04;                   /* 131:0x85CAC  160:= */
             else
-                g_C8A6 = TARGET_TYPE_UNKNOWN_05;                   /* 131:0x85CB4 */
+                g_C8A6 = TARGET_TYPE_UNKNOWN_05;                   /* 131:0x85CB4  160:= */
         }
 
-        if (spell_idx == SPL_WARP_CREATURE                         /* 131:0x85CBA */
-         || spell_idx == SPL_CREATURE_BINDING                      /* 131:0x85CBF  (record is class 13) */
-         || spell_idx == SPL_WARP_WOOD)                            /* 131:0x85CC4 */
-            g_C8A6 = TARGET_TYPE_ENEMY_UNIT;                     /* 131:0x85CC9 */
+        if (spell_idx == SPL_WARP_CREATURE                         /* 131:0x85CBA  160:= */
+         || spell_idx == SPL_CREATURE_BINDING                      /* 131:0x85CBF  (record is class 13)  160:= */
+         || spell_idx == SPL_WARP_WOOD)                            /* 131:0x85CC4  160:= */
+            g_C8A6 = TARGET_TYPE_ENEMY_UNIT;                     /* 131:0x85CC9  160:= */
 
-        if (spell_idx == SPL_EARTH_TO_MUD                          /* 131:0x85CCF */
-         || spell_idx == SPL_CRACKS_CALL)                          /* 131:0x85CD4 */
-            g_C8A6 = TARGET_TYPE_UNKNOWN_02;                       /* 131:0x85CD9 */
+        if (spell_idx == SPL_EARTH_TO_MUD                          /* 131:0x85CCF  160:= */
+         || spell_idx == SPL_CRACKS_CALL)                          /* 131:0x85CD4  160:= */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_02;                       /* 131:0x85CD9  160:= */
 
-        if (spell_idx == SPL_MAGIC_VORTEX)                         /* 131:0x85CDF */
-            g_C8A6 = TARGET_TYPE_UNKNOWN_01;                       /* 131:0x85CE4 */
+        if (spell_idx == SPL_MAGIC_VORTEX)                         /* 131:0x85CDF  160:= */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_01;                       /* 131:0x85CE4  160:= */
 
-        if (spell_idx == SPL_DISRUPT)                              /* 131:0x85CEA */
-            g_C8A6 = TARGET_TYPE_UNKNOWN_03;                       /* 131:0x85CEF */
+        if (spell_idx == SPL_DISRUPT)                              /* 131:0x85CEA  160:= */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_03;                       /* 131:0x85CEF  160:= */
 
-        if (spell_idx == SPL_RECALL_HERO)                          /* 131:0x85CF5 */
-            g_C8A6 = TARGET_TYPE_OWN_HERO;                       /* 131:0x85CFB */
+        if (spell_idx == SPL_RECALL_HERO)                          /* 131:0x85CF5  160:= */
+            g_C8A6 = TARGET_TYPE_OWN_HERO;                       /* 131:0x85CFB  160:= */
 
-        if (spell_idx == SPL_WORD_OF_RECALL)                       /* 131:0x85D01 */
-            g_C8A6 = TARGET_TYPE_OWN_UNIT;                         /* 131:0x85D06 */
-        break;                                                     /* 131:0x85D0C (jmp 0x85D0E) */
+        if (spell_idx == SPL_WORD_OF_RECALL)                       /* 131:0x85D01  160:= */
+            g_C8A6 = TARGET_TYPE_OWN_UNIT;                         /* 131:0x85D06  160:= */
+        break;                                                     /* 131:0x85D0C (jmp 0x85D0E)  160:= */
     }
 }
 
 /* Target screen 0x85BF7, validity region: statements outside the F250.4/P1.3 splice. */
     /* ... [0x85E82,0x85F0F): set S ... */
 
-    if (_battle_units[unit].controller_idx != CONTROLLER_IDX_PLAYER_0)   /* 131:0x85F0F */
+    if (_battle_units[unit].controller_idx != CONTROLLER_IDX_PLAYER_0)   /* 131:0x85F0F  160:= */
     {
-        /* ... [0x85F19,0x85F31): set S (0x0A / 0x02 / 0x1E -> done = 1) ... */
+        /* ... [0x85F19,0x85F31): set S (0x0A / 0x02 / 0x1E -> done = 1; CP 1.60 also leaves
+               for 0x868C9 on a type >= 0x14) ... */
 
-        if (g_C8A6 == TARGET_TYPE_ENEMY_NORMAL                          /* 131:0x85F31 */
-         && _battle_units[unit].race < BU_RACE_UNKNOWN_0F)               /* 131:0x85F46 */
-            done = 1;                                                   /* 131:0x85F4D */
+#if BUILD == CP160
+        /* types 0x0B..0x13, of which the class bodies store 0x0B and Possession's 0x0C */
+        if (g_C8A6 >= TARGET_TYPE_ENEMY_NORMAL                          /* signed jl 131:—  160:0x85F31..0x85F36 */
+#else
+        if (g_C8A6 == TARGET_TYPE_ENEMY_NORMAL                          /* jne 131:0x85F31..0x85F36  160:— */
+#endif
+         && _battle_units[unit].race < BU_RACE_UNKNOWN_0F)               /* 131:0x85F46  160:= */
+            done = 1;                                                   /* 131:0x85F4D  160:= */
 
         /* ... [0x85F50,0x862F9): set S ... */
     }
-    else                                                                /* 131:0x85F16 (jmp 0x862F9) */
+    else                                                                /* 131:0x85F16 (jmp 0x862F9)  160:= */
     {
         /* ... [0x862F9,0x8675C): set S ... */
     }
@@ -11240,16 +11252,21 @@ static void F471_Resolve_Class5(int16_t spell_idx, int16_t target_idx, int16_t a
 }
 
 /* ===========================================================================
- * F402 -- MoM 1.31 combat-enchantment store: the resolver's case for SPELLDAT class bytes
- * 0x0A and 0x15 [0x8277B,0x828E3) (resolver 0x81DBE, far 0378:0048; table words for slots
+ * F402 -- MoM 1.31 and CP 1.60 combat-enchantment store: the resolver's case for SPELLDAT class
+ * bytes 0x0A and 0x15 [0x8277B,0x828E3) (resolver 0x81DBE, far 0378:0048; table words for slots
  * 10 and 21 at 0x82F85 and 0x82F9B, both 0x244B -> 0x8277B), and the resolver prefix's tail
  * [0xAAF27,0xAB03A) (prefix 0xAAE11, far 0418:0043; entered from 0xAAE30 for class 0x0A and
  * 0xAAE47 for class 0x15). Fragments: a switch case in a named wrapper, and a function tail;
- * only MoM 1.31 was examined, so each annotation carries only its 131 field. Not standalone
- * compilable C.
+ * MoM 1.31 and CP 1.60 were examined (CP 1.60 by the F448 diff pass), CoM 1 was not, so each
+ * annotation carries its 131 and 160 fields. Not standalone compilable C.
+ * CP 1.60 passes the resolver's save modifier [bp-0xA] as the prefix's fifth argument, drops the
+ * prefix tail's zero-argument return, and rewrites the rebuild's movement store: every unit
+ * keeps its saved movement points, and Entangle takes 2 from each unit not of the caster's
+ * player, floored at 0.
  * Findings, callers, open questions and ledger: F402.combat-enchantment-store.evidence.md.
  * ======================================================================== */
 /* ---- SPELLDAT record indices tested here (record n at file 0x224 + 0x24*n) ---- */
+#define F402_SPL_ENTANGLE        0x21  /* rec 33;  cmp di,0x21 160:0x828BD */
 #define F402_SPL_COUNTER_MAGIC   0x30  /* rec 48;  cmp 0x827DE */
 #define F402_SPL_FLAME_STRIKE    0x6D  /* rec 109; cmp 0x82793, 0xAAF27 */
 #define F402_SPL_CALL_CHAOS      0x73  /* rec 115; cmp 0x827AD, 0xAAF38 */
@@ -11278,7 +11295,9 @@ static void F471_Resolve_Class5(int16_t spell_idx, int16_t target_idx, int16_t a
 
 /* ---- resolver locals and prefix values ---- */
 #define F402_MOVES_MATCHED_NO    0     /* [bp-0x18] at 0x8281D */
-#define F402_MOVES_MATCHED_YES   1     /* 0x82846; cmp 0x82897 */
+#define F402_MOVES_MATCHED_YES   1     /* 0x82846; cmp 0x82897 (131 only) */
+#define F402_ENTANGLE_MOVES_LOSS 2     /* sub cl,2 160:0x828C2 */
+#define F402_MOVES_FLOOR         0     /* cmp cl,0 / jge 160:0x828C5; mov cl,0 160:0x828CA */
 #define F402_PREFIX_ARG_UNKNOWN_0    0 /* cmp [bp+0xE],0 at 0xAAF57 */
 #define F402_PREFIX_RESULT_UNKNOWN_0 0 /* xor ax,ax at 0xAAE79 */
 #define F402_COMPONENT_UNKNOWN_00    0x00
@@ -11308,119 +11327,151 @@ int16_t far FUN_0F95C(int16_t step2, int16_t c4, int16_t c6, int16_t c8); /* 00A
  * arg_08 [bp+8]; caster_idx [bp+0xA]; arg_0C, arg_0E, arg_10, arg_12 [bp+0xC..0x12];
  * caster_player [bp-6] = caster_idx >= 0x14 ? caster_idx - 0x14
  *                                           : _battle_units[caster_idx].controller_idx.
- * Locals of this case: slot [bp-2], i [bp-4], saved_moves [bp-0x16], moves_matched [bp-0x18].
+ * save_modifier [bp-0xA] = Spell_Resistance_Modifier(spell_idx) less the hero-item loop's
+ * subtractions (0x81E4D..0x81F1F; section F313.D).
+ * Locals of this case: slot [bp-2], i [bp-4], saved_moves [bp-0x16], moves_matched [bp-0x18];
+ * CP 1.60 also moves = CL.
  * The wrapper function and its switch are not code of the binary: they give the case a name the
  * engine port's write sites can cite. Resolve_Exit is the resolver's common exit 0x82F61. */
 static void F402_Resolve_Combat_Enchantment(int16_t spell_idx, int16_t caster_idx,
                                             int16_t caster_player, int16_t arg_0C,
-                                            int16_t arg_0E, int16_t arg_10, int16_t arg_12)
+                                            int16_t arg_0E, int16_t arg_10, int16_t arg_12,
+                                            int16_t save_modifier)
 {
     int16_t slot, i, saved_moves, moves_matched;
+#if BUILD == CP160
+    int8_t  moves;                                              /* CL */
+#endif
 
     switch (_SPELL_DATA[spell_idx].spell_class) {
     case F402_SPELL_CLASS_UNKNOWN_0A:                           /* table slot 10, word at 0x82F85 */
     case F402_SPELL_CLASS_UNKNOWN_15:                           /* table slot 21, word at 0x82F9B */
+#if BUILD == CP160
+        F402_Prefix_Tail(arg_0C, arg_0E, spell_idx, caster_player, save_modifier, caster_idx);
+                                                                /* 131:—  160:0x8277B (push [bp-0xA] at 0x8277E; lcall 0418:0043 at 0x8278B; AX ignored) */
+#else
         F402_Prefix_Tail(arg_0C, arg_0E, spell_idx, caster_player, arg_12, caster_idx);
-                                                                /* 131:0x8277B (lcall 0418:0043 at 0x8278B; AX ignored) */
-        if (spell_idx == F402_SPL_FLAME_STRIKE) goto Resolve_Exit;  /* 131:0x82793 */
-        if (spell_idx == F402_SPL_HOLY_WORD)    goto Resolve_Exit;  /* 131:0x8279B */
-        if (spell_idx == F402_SPL_DEATH_SPELL)  goto Resolve_Exit;  /* 131:0x827A4 */
-        if (spell_idx == F402_SPL_CALL_CHAOS)   goto Resolve_Exit;  /* 131:0x827AD */
-        if (spell_idx == F402_SPL_MASS_HEALING) goto Resolve_Exit;  /* 131:0x827B5 */
+                                                                /* 131:0x8277B (push [bp+0x12] at 0x8277E; lcall 0418:0043 at 0x8278B; AX ignored)  160:— */
+#endif
+        if (spell_idx == F402_SPL_FLAME_STRIKE) goto Resolve_Exit;  /* 131:0x82793  160:= */
+        if (spell_idx == F402_SPL_HOLY_WORD)    goto Resolve_Exit;  /* 131:0x8279B  160:= */
+        if (spell_idx == F402_SPL_DEATH_SPELL)  goto Resolve_Exit;  /* 131:0x827A4  160:= */
+        if (spell_idx == F402_SPL_CALL_CHAOS)   goto Resolve_Exit;  /* 131:0x827AD  160:= */
+        if (spell_idx == F402_SPL_MASS_HEALING) goto Resolve_Exit;  /* 131:0x827B5  160:= */
 
-        slot = _SPELL_DATA[spell_idx].ce_base;             /* 131:0x827BE */
-        if (caster_player != _combat_attacker_player)           /* 131:0x827D2 */
-            slot += F402_CE_SIDE_NOT_ATTACKER;                  /* 131:0x827DB */
+        slot = _SPELL_DATA[spell_idx].ce_base;             /* 131:0x827BE  160:= */
+        if (caster_player != _combat_attacker_player)           /* 131:0x827D2  160:= */
+            slot += F402_CE_SIDE_NOT_ATTACKER;                  /* 131:0x827DB  160:= */
 
-        if (spell_idx == F402_SPL_COUNTER_MAGIC)                /* 131:0x827DE */
-            combat_enchantments[slot] = (int8_t)arg_10;         /* 131:0x827E3, store 0x827ED */
+        if (spell_idx == F402_SPL_COUNTER_MAGIC)                /* 131:0x827DE  160:= */
+            combat_enchantments[slot] = (int8_t)arg_10;         /* 131:0x827E3, store 0x827ED  160:= */
         else
-            combat_enchantments[slot] = F402_CE_UNKNOWN_1;      /* 131:0x827F2, store 0x827F9 */
+            combat_enchantments[slot] = F402_CE_UNKNOWN_1;      /* 131:0x827F2, store 0x827F9  160:= */
 
-        for (i = 0; i < _combat_total_unit_count; i++) {        /* 131:0x827FD init; 0x828D1 inc; 0x828D4 test */
-            if (_battle_units[i].status != BUS_ACTIVE)           /* 131:0x82805, 0x82813 */
-                continue;                                       /* 131:0x8281A */
-            moves_matched = F402_MOVES_MATCHED_NO;              /* 131:0x8281D */
-            saved_moves = Battle_Unit_Moves2(i);                /* 131:0x82822, call 0x82825 */
-            if (_battle_units[i].movement_points == saved_moves) /* 131:0x8282E, 0x82841 */
-                moves_matched = F402_MOVES_MATCHED_YES;         /* 131:0x82846 */
+        for (i = 0; i < _combat_total_unit_count; i++) {        /* 131:0x827FD init; 0x828D1 inc; 0x828D4 test  160:= */
+            if (_battle_units[i].status != BUS_ACTIVE)           /* 131:0x82805, 0x82813  160:= */
+                continue;                                       /* 131:0x8281A  160:= */
+            moves_matched = F402_MOVES_MATCHED_NO;              /* 131:0x8281D  160:= */
+            saved_moves = Battle_Unit_Moves2(i);                /* 131:0x82822, call 0x82825  160:= */
+            if (_battle_units[i].movement_points == saved_moves) /* 131:0x8282E, 0x82841  160:= */
+                moves_matched = F402_MOVES_MATCHED_YES;         /* 131:0x82846  160:= */
             else
-                saved_moves = _battle_units[i].movement_points;  /* 131:0x8284D */
-            BU_Construct(&_battle_units[i]);                     /* 131:0x82863, call 0x82876 */
-            BU_Apply_Battlefield_Effects(&_battle_units[i]); /* 131:0x8287D, call 0x82890 */
-            if (moves_matched == F402_MOVES_MATCHED_YES)        /* 131:0x82897 */
-                _battle_units[i].movement_points = (int8_t)Battle_Unit_Moves2(i); /* 131:0x8289D, call 0x828A0, store 0x828B6 */
+                saved_moves = _battle_units[i].movement_points;  /* 131:0x8284D  160:= */
+            BU_Construct(&_battle_units[i]);                     /* 131:0x82863, call 0x82876  160:= */
+            BU_Apply_Battlefield_Effects(&_battle_units[i]); /* 131:0x8287D, call 0x82890  160:= */
+#if BUILD == CP160
+            /* moves_matched is not read: ten NOPs at 0x82897..0x828A0, then jmp 0x828A5 over
+               two unreachable bytes (131:—  160:0x828A1). saved_moves equals movement_points on
+               both arms above, so every unit keeps the movement points it had. */
+            moves = (int8_t)saved_moves;                        /* record at 160:0x828A5..0x828AF; mov cl,[bp-0x16] 160:0x828B1 */
+            if (_battle_units[i].controller_idx != (int8_t)caster_player
+                                                                /* byte cmp 160:0x828B4..0x828BB */
+             && spell_idx == F402_SPL_ENTANGLE) {               /* 160:0x828BD..0x828C0 */
+                moves -= F402_ENTANGLE_MOVES_LOSS;              /* 160:0x828C2 */
+                if (moves < F402_MOVES_FLOOR)                   /* signed byte 160:0x828C5..0x828C8 */
+                    moves = F402_MOVES_FLOOR;                   /* 160:0x828CA */
+            }
+            _battle_units[i].movement_points = moves;           /* 160:0x828CC; nop 0x828D0 */
+#else
+            if (moves_matched == F402_MOVES_MATCHED_YES)        /* 131:0x82897  160:— */
+                _battle_units[i].movement_points = (int8_t)Battle_Unit_Moves2(i); /* 131:0x8289D, call 0x828A0, store 0x828B6  160:— */
             else
-                _battle_units[i].movement_points = (int8_t)saved_moves;  /* 131:0x828BC, store 0x828CD */
+                _battle_units[i].movement_points = (int8_t)saved_moves;  /* 131:0x828BC, store 0x828CD  160:— */
+#endif
         }
-        goto Resolve_Exit;                                      /* 131:0x828E0 (jmp 0x82F61, common exit) */
+        goto Resolve_Exit;                                      /* 131:0x828E0 (jmp 0x82F61, common exit)  160:= */
     }
 Resolve_Exit:
     return;
 }
 
 /* Prefix 0xAAE11 frame: arg_06 [bp+6] = resolver arg_0C; arg_08 [bp+8] = resolver arg_0E;
- * spell_idx = SI = [bp+0xA]; caster_player [bp+0xC]; arg_0E [bp+0xE] = resolver arg_12;
+ * spell_idx = SI = [bp+0xA]; caster_player [bp+0xC]; arg_0E [bp+0xE] = resolver arg_12 (MoM
+ * 1.31) or the resolver's save modifier [bp-0xA] (CP 1.60, from this case only);
  * caster_idx [bp+0x10]; c4 [bp-4], c6 [bp-6], c8 [bp-8]; step = DI. Returns AX. */
 int16_t F402_Prefix_Tail(int16_t arg_06, int16_t arg_08, int16_t spell_idx,
                          int16_t caster_player, int16_t arg_0E, int16_t caster_idx)
 {
     int16_t c4, c6, c8, step, result;
 
-    if (spell_idx == F402_SPL_FLAME_STRIKE                     /* 131:0xAAF27 */
-     || spell_idx == F402_SPL_HOLY_WORD                        /* 131:0xAAF2C */
-     || spell_idx == F402_SPL_DEATH_SPELL                      /* 131:0xAAF32 */
-     || spell_idx == F402_SPL_CALL_CHAOS                       /* 131:0xAAF38 */
-     || spell_idx == F402_SPL_MASS_HEALING)                    /* 131:0xAAF3D */
+    if (spell_idx == F402_SPL_FLAME_STRIKE                     /* 131:0xAAF27  160:= */
+     || spell_idx == F402_SPL_HOLY_WORD                        /* 131:0xAAF2C  160:= */
+     || spell_idx == F402_SPL_DEATH_SPELL                      /* 131:0xAAF32  160:= */
+     || spell_idx == F402_SPL_CALL_CHAOS                       /* 131:0xAAF38  160:= */
+     || spell_idx == F402_SPL_MASS_HEALING)                    /* 131:0xAAF3D  160:= */
         return FUN_AA6DD(caster_player, spell_idx, arg_0E, caster_idx);
-                                                               /* 131:0xAAF43 (call 0xAAF4E; jmp 0xAB03A) */
-    if (arg_0E == F402_PREFIX_ARG_UNKNOWN_0)                   /* 131:0xAAF57 */
-        return F402_PREFIX_RESULT_UNKNOWN_0;                   /* 131:0xAAF5D (jmp 0xAAE79) */
+                                                               /* 131:0xAAF43 (call 0xAAF4E; jmp 0xAB03A)  160:= */
+#if BUILD == CP160
+    /* nine executed NOPs; the test is removed  131:—  160:0xAAF57..0xAAF5F */
+#else
+    if (arg_0E == F402_PREFIX_ARG_UNKNOWN_0)                   /* 131:0xAAF57  160:— */
+        return F402_PREFIX_RESULT_UNKNOWN_0;                   /* 131:0xAAF5D (jmp 0xAAE79)  160:— */
+#endif
 
-    switch (_SPELL_DATA[spell_idx].magic_realm) {         /* 131:0xAAF60; bound 0xAAF74; jmp 0xAAF7B */
+    switch (_SPELL_DATA[spell_idx].magic_realm) {         /* 131:0xAAF60; bound 0xAAF74; jmp 0xAAF7B  160:= */
     case F402_REALM_UNKNOWN_0:
-        c4 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF80 */
-        c6 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAF85 */
-        c8 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF8A */
-        break;                                                 /* 131:0xAAF8F */
+        c4 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF80  160:= */
+        c6 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAF85  160:= */
+        c8 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF8A  160:= */
+        break;                                                 /* 131:0xAAF8F  160:= */
     case F402_REALM_UNKNOWN_2:                                 /* shares 0xAAFAB, 0xAAF8A by jmp 0xAAF96, 0xAAFB0 */
-        c4 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAF91 */
-        c6 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAFAB */
-        c8 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF8A */
-        break;                                                 /* 131:0xAAF8F */
+        c4 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAF91  160:= */
+        c6 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAFAB  160:= */
+        c8 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF8A  160:= */
+        break;                                                 /* 131:0xAAF8F  160:= */
     case F402_REALM_UNKNOWN_1:                                 /* shares 0xAAFBC by jmp 0xAAFA2 */
-        c4 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF98 */
-        c6 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF9D */
-        c8 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAFBC */
-        break;                                                 /* 131:0xAAFC1 */
+        c4 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF98  160:= */
+        c6 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF9D  160:= */
+        c8 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAFBC  160:= */
+        break;                                                 /* 131:0xAAFC1  160:= */
     case F402_REALM_UNKNOWN_4:                                 /* shares 0xAAF8A by jmp 0xAAFB0 */
-        c4 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAFA6 */
-        c6 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAFAB */
-        c8 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF8A */
-        break;                                                 /* 131:0xAAF8F */
-    case F402_REALM_UNKNOWN_3:                                 /* 131:0xAAFA4 (jmp 0xAAFB2) */
+        c4 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAFA6  160:= */
+        c6 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAFAB  160:= */
+        c8 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF8A  160:= */
+        break;                                                 /* 131:0xAAF8F  160:= */
+    case F402_REALM_UNKNOWN_3:                                 /* 131:0xAAFA4 (jmp 0xAAFB2)  160:= */
     case F402_REALM_UNKNOWN_5:
-        c4 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAFB2 */
-        c6 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAFB7 */
-        c8 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAFBC */
-        break;                                                 /* 131:0xAAFC1 */
+        c4 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAFB2  160:= */
+        c6 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAFB7  160:= */
+        c8 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAFBC  160:= */
+        break;                                                 /* 131:0xAAFC1  160:= */
     /* above F402_REALM_TABLE_MAX: ja 0xAAFC3 at 0xAAF77, c4/c6/c8 left uninitialised */
     }
 
-    FUN_1278A();                                               /* 131:0xAAFC3 */
-    Combat_Screen_Draw();                                      /* 131:0xAAFC8 */
-    FUN_88174(caster_idx, spell_idx);                          /* 131:0xAAFCD, call 0xAAFD1 */
-    PageFlip_FX();                                             /* 131:0xAAFD8 */
-    for (step = 0; step < F402_STEP_COUNT; step++) {           /* 131:0xAAFDD init; 0xAB005 inc; 0xAB006 test */
-        FUN_0F3BB(F402_0F3BB_ARG0_UNKNOWN_00, F402_0F3BB_ARG1_UNKNOWN_FF); /* 131:0xAAFE1, call 0xAAFE8 */
-        result = FUN_0F95C(step * 2, c4, c6, c8);              /* 131:0xAAFEF, call 0xAAFFD */
+    FUN_1278A();                                               /* 131:0xAAFC3  160:= */
+    Combat_Screen_Draw();                                      /* 131:0xAAFC8  160:= */
+    FUN_88174(caster_idx, spell_idx);                          /* 131:0xAAFCD, call 0xAAFD1  160:= */
+    PageFlip_FX();                                             /* 131:0xAAFD8  160:= */
+    for (step = 0; step < F402_STEP_COUNT; step++) {           /* 131:0xAAFDD init; 0xAB005 inc; 0xAB006 test  160:= */
+        FUN_0F3BB(F402_0F3BB_ARG0_UNKNOWN_00, F402_0F3BB_ARG1_UNKNOWN_FF); /* 131:0xAAFE1, call 0xAAFE8  160:= */
+        result = FUN_0F95C(step * 2, c4, c6, c8);              /* 131:0xAAFEF, call 0xAAFFD  160:= */
     }
     for (step = F402_STEP_COUNT; step > F402_DOWN_LOOP_END; step--) {
-                                                               /* 131:0xAB00B init; 0xAB034 dec; 0xAB035 test */
-        FUN_0F3BB(F402_0F3BB_ARG0_UNKNOWN_00, F402_0F3BB_ARG1_UNKNOWN_FF); /* 131:0xAB010, call 0xAB017 */
-        result = FUN_0F95C(step * 2, c4, c6, c8);              /* 131:0xAB01E, call 0xAB02C */
+                                                               /* 131:0xAB00B init; 0xAB034 dec; 0xAB035 test  160:= */
+        FUN_0F3BB(F402_0F3BB_ARG0_UNKNOWN_00, F402_0F3BB_ARG1_UNKNOWN_FF); /* 131:0xAB010, call 0xAB017  160:= */
+        result = FUN_0F95C(step * 2, c4, c6, c8);              /* 131:0xAB01E, call 0xAB02C  160:= */
     }
-    return result;                                             /* 131:0xAB038 (falls into the epilogue 0xAB03A) */
+    return result;                                             /* 131:0xAB038 (falls into the epilogue 0xAB03A)  160:= */
 }
 
 /* ===========================================================================
