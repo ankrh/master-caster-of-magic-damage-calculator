@@ -34,7 +34,9 @@ binary's hash, the address ranges and the extraction commands, so a packet can b
 ## Diff pass: CP 1.60 against a MoM 1.31 reconstruction
 
 CP 1.60's `WIZARDS.EXE` is a same-size, in-place patch of MoM 1.31's, so a 1.31 address reads
-the same place in both builds.
+the same place in both builds, except inside the overlays CP 1.60 relinked
+(`Reference docs/DOS reconstructed/F789.cp160-diff-map.md`), where a routine is found through
+its export slot.
 
 1. The main agent gives one Claude agent a routine's existing 1.31 reconstruction, the CP 1.60
    byte clusters that differ inside it or in the data it reads, the disassembly of each cluster

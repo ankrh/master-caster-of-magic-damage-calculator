@@ -131,7 +131,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   (MoM 1.31: the active unit and the combat-start passes on `g_BD8C`, `Battle_Unit_Attack`'s
   `0x9AD1F`); the target screen follows the target-screen Ruling instead. The Chaos Surge control
   states that player 0 has Chaos Surge, since MoM 1.31 reads player 0's flag for units of both
-  sides (`0x8F11C`). The other reads of player 0 change nothing the calculator publishes and are
+  sides (`0x8F11C`) and CP 1.60 every player's (`0x8F177`). The other reads of player 0 change nothing the calculator publishes and are
   not modelled beyond the ported routines (`Reference docs/DOS reconstructed/F444.player-zero.evidence.md`).
 - A DOS combat enchantment the globals frame states for the whole battlefield rather than for one
   card's side (in MoM 1.31: True Light, Darkness and Warp Reality) is cast by player 0, the wizard
