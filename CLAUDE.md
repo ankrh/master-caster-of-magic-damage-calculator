@@ -46,7 +46,7 @@ Out of scope: movement, ammunition spent across clicks (what a card carries at t
 by the Rulings), multi-round combat, positioning, army resolution, overland play, and regeneration.
 Hero equipment comes after everything else works.
 
-Game bugs are reproduced faithfully, except where a deliberate deviation below says otherwise. The source of truth for formulas and sequence is the binaries, `WIZARDS.EXE` and `CASTER.EXE`. Gaps in the reconstructed source are filled as `TASKS.md` rows under Method B.
+Game bugs are reproduced faithfully, except where a deliberate deviation below says otherwise. The source of truth for formulas and sequence is the binaries, `WIZARDS.EXE` and `CASTER.EXE`. Gaps in the reconstructed source are filled as `TASKS.md` rows, by the method *Working on tasks* names.
 
 ## Sources and authority
 
@@ -455,8 +455,10 @@ INV-6. **State round-trip.** Serialize → load → serialize is a fixpoint, and
 
 **Methods.** By default the implementing agent works alone. When the user asks for cross-model
 review, a Claude agent and a GPT agent split the work: one implements, the other reviews, and the
-implementer revises once. Binary reconstruction always uses Method B, two independent derivations,
-whose procedure is in `AGENT_WORKFLOW.md`. The preferred agents are Claude Opus 5.5 on medium
+implementer revises once. Binary reconstruction uses Method B, two independent derivations, except
+that the CP 1.60 differences inside a routine already reconstructed for MoM 1.31 are reconciled by
+a diff pass, one agent amending that reconstruction (user, 2026-10-17). Both procedures are in
+`AGENT_WORKFLOW.md`. The preferred agents are Claude Opus 5.5 on medium
 effort and GPT-6 Sol on medium reasoning.
 
 **Requested sequences.** When the user requests several rows, the main agent runs one background

@@ -199,8 +199,8 @@ the executable settles. Needs F789.
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 by the
 user from a Method B extension of the 1.31 evidence to a diff pass over F789's map. Category:
 **binary reconstruction**. For each routine or data table the port runs that F789 marks as
-differing, amend its 1.31 reconstruction for CP 1.60 with a diff pass (proposed in
-`PROPOSALS.md`; until it is accepted, Method B applies). Split into one row per subsystem when F789
+differing, amend its 1.31 reconstruction for CP 1.60 with a diff pass (`AGENT_WORKFLOW.md`, *Diff pass*).
+Split into one row per subsystem when F789
 lands if it does not fit one prompt. Includes F560's CP 1.60 half: the `jmp 0xD58DA` over
 `_SPELL_DATA` writer A at `0xD58C2` (`F516.spell-data-writer.evidence.md`,
 `F470.spell-adjustment.evidence.md`). Needs F789.
