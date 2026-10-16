@@ -91,3 +91,20 @@ Text:
   input (in MoM 1.31 and CP 1.60 the wizard's combat cast `0x831CB`, whose chooser `0xB9B60` can
   return a spell in MoM 1.31, and the units' turn `0x8972C`) nor any other action before the
   click. What was cast or
+
+Document: CLAUDE.md
+Section: Rulings
+Change: deletion
+Text:
+- The card's Undead marker is admitted if either: the unit type isn't Fantastic; or the unit isn't
+  a hero, isn't Death-race, and isn't one of the six combat-summon types. Death-race is the battle
+  race at the marker's stage.
+
+Document: CLAUDE.md
+Section: Rulings
+Change: addition
+Text:
+- The card's Undead marker is admitted if either: the unit type isn't Fantastic and, in CP 1.60,
+  the unit isn't a hero carrying a Chaos Channels outcome; or the unit isn't a hero, isn't
+  Death-race, and isn't one of the six combat-summon types. Death-race is the battle race at the
+  marker's stage.

@@ -11478,8 +11478,10 @@ int16_t F402_Prefix_Tail(int16_t arg_06, int16_t arg_08, int16_t spell_idx,
  * F468 -- MoM 1.31 Raise Dead (record 137) and Animate Dead (record 195): the two combat
  * routines the resolver's class-5 case calls (0x82EE2 lcall 0418:0048 -> 0xAB04D;
  * 0x82EF6 lcall 0418:004D -> 0xAB474; that case is F471's) and their shared continuation
- * 0xAF380 (lcall 0428:0066). Only MoM 1.31 was derived, so each annotation carries only its
- * 131 field. CoM 1's Raise Dead occupies the same entry, com1:0xAB04D (D35, CMB_Raise_Dead
+ * 0xAF380 (lcall 0428:0066). MoM 1.31 was derived; CP 1.60's Animate Dead is a diff pass
+ * (F448.8), so its annotations carry 131 and 160 fields and CoM 1 is not examined. Raise Dead
+ * and 0xAF380 carry only their 131 field; 0xAF380 is byte-identical in CP 1.60 (F789).
+ * CoM 1's Raise Dead occupies the same entry, com1:0xAB04D (D35, CMB_Raise_Dead
  * above), with a different body. Callees keep their file-offset names except where a
  * supplied reconstruction names them. Not standalone compilable C.
  * Findings, what the click reads, open questions and ledgers: F468.raise-animate-dead.evidence.md.
@@ -11498,6 +11500,12 @@ int16_t F402_Prefix_Tail(int16_t arg_06, int16_t arg_08, int16_t spell_idx,
 #define F468_UNITS_WP_UNKNOWN_09       9      /* _UNITS +2; written 131:0x8755B when Battle_Unit_Is_Summoned_Creature(si) != 0;
                                                  meaning not established */
 #define F468_UM_UNDEAD                 0x20   /* or al, 0x20 131:0xAB763 */
+#define F468_BUS_LAST_LIVE             3      /* cmp byte +0x34, 3 / jg 160:0xAB4B1; the elimination
+                                                 tail leaves 4, 5 or 6 (160:0x87523) */
+#define F468_NAME_BUFFERS              0x83E0 /* near DS address of 16-byte name buffers, mov ax 160:0xAB54B */
+#define F468_NAME_BUFFER_SHIFT         4      /* shl cx, 4 160:0xAB548 */
+#define F468_CP_SQUARE_SPAN_OTHER      2      /* mov ax, 2 160:0xAB60B */
+#define F468_CP_CGX_OTHER_BASE         8      /* add ax, 8 160:0xAB615 */
 #define F468_PICK_NONE                 (-1)   /* 131:0xAB153, 0xAB1B8, 0xAB5E5 */
 #define F468_PICK_LIST_ROW_LIMIT       7      /* cmp count, 7 / jge 131:0xAB178, 0xAB5B4 */
 #define F468_PICK_LIST_ROWS            6      /* 131:0xAB19A, 0xAB5D6 */
@@ -11505,7 +11513,8 @@ int16_t F402_Prefix_Tail(int16_t arg_06, int16_t arg_08, int16_t spell_idx,
 #define F468_PICK_ARG3_UNKNOWN_1       1      /* 131:0xAB192, 0xAB5CE */
 #define F468_DS_UNKNOWN_686F           0x686F /* near DS pointer, Raise Dead's list argument 131:0xAB17E */
 #define F468_DS_UNKNOWN_6886           0x6886 /* near DS pointer, Animate Dead's 131:0xAB5BA */
-#define F468_SQUARE_SPAN               3      /* argument to Random; its range is not established */
+#define F468_SQUARE_SPAN               3      /* argument to Random, which returns 1..n in both builds
+                                                 (F448.3.cp160-click.evidence.md, *Random*) */
 #define F468_CGX_IF_ATTACKER_BASE      14     /* mov dx, 0xE; sub dx, ax 131:0xAB1DA */
 #define F468_CGX_OTHER_BASE            7      /* add ax, 7 131:0xAB1EE */
 #define F468_CGY_BASE                  8      /* add ax, 8 131:0xAB1FE */
@@ -11617,72 +11626,112 @@ done:
 }
 
 /* Animate Dead, far 0418:004D, [0xAB474,0xAB850). Arguments: the resolver's [bp-6], [bp+0x0A]
- * (pushes 131:0x82EF0..0x82EF3). */
+ * (pushes 131:0x82EF0..0x82EF3). CP 1.60 patches the same extent in place: it skips the sixth
+ * call, admits only dead statuses, gives the list its name buffers, opens the list with every
+ * candidate, narrows the column of the square it draws for a caster not the attacker, and hands
+ * the unit's owner to the caster. Its reloads of a record pointer the next test already holds
+ * are nopped. */
 void __far F468_Animate_Dead(int16_t player, int16_t caster)
 {
     int16_t count, pick, cgx, cgy;   /* [bp-2] [bp-4] [bp-6] [bp-8] */
     int16_t candidates[17];          /* [bp-0x2A]; no bound check: an 18th store hits cgy */
-    char   *names[17];               /* [bp-0x4C]; copy destinations, never written here */
+    char   *names[17];               /* [bp-0x4C]; in MoM 1.31 copy destinations never written here */
     int16_t di, si;
-    /* prologue, sub sp, 0x4C: 131:0xAB474..0xAB47B */
-    count = 0;                                                      /* 131:0xAB47C */
-    FUN_F2840();                                                    /* 131:0xAB481 */
-    FUN_1278A();                                                    /* 131:0xAB486 */
-    Combat_Screen_Draw();                                           /* 131:0xAB48B */
-    PageFlip_FX();                                                  /* 131:0xAB490 */
-    FUN_127E3();                                                    /* 131:0xAB495 */
-    FUN_1291A();                                                    /* 131:0xAB49A */
-    for (di = 0; di < _combat_total_unit_count; di++) {             /* 131:0xAB49F; 0xAB5AA..0xAB5B1 */
-        if (!((int8_t)_battle_units[di].status > F468_BUS_ACTIVE)) continue;       /* 131:0xAB4B1..0xAB4B8 */
-        if (_battle_units[di].status == F468_BUS_UNRETURNABLE) continue;           /* 131:0xAB4C8..0xAB4CF */
-        if (_battle_units[di].race == F468_RT_DEATH) continue;                     /* 131:0xAB4DF..0xAB4E6 */
-        if ((_battle_units[di].Attribs_1 & F468_USA_IMMUNITY_MAGIC)                /* 131:0xAB4F6..0xAB4FC */
-            && (int8_t)_battle_units[di].controller_idx != player) continue;       /* 131:0xAB50B..0xAB515 */
-        if (_UNITS[_battle_units[di].unit_idx].Hero_Slot != F468_HERO_SLOT_NONE) continue; /* 131:0xAB518..0xAB538 */
-        if (_UNITS[_battle_units[di].unit_idx].wp == F468_UNITS_WP_UNKNOWN_09) continue;   /* 131:0xAB53A..0xAB55A */
-        candidates[count] = di;                                     /* 131:0xAB55C..0xAB566 */
+    /* prologue, sub sp, 0x4C: 131:0xAB474..0xAB47B  160:= */
+    count = 0;                                                      /* 131:0xAB47C  160:= */
+    FUN_F2840();                                                    /* 131:0xAB481  160:= */
+    FUN_1278A();                                                    /* 131:0xAB486  160:= */
+    Combat_Screen_Draw();                                           /* 131:0xAB48B  160:= */
+    PageFlip_FX();                                                  /* 131:0xAB490  160:= */
+    FUN_127E3();                                                    /* 131:0xAB495  160:= */
+#if BUILD == CP160
+    /* jmp 0xAB49F over the call; 0xAB49C..0xAB49E are its residue. 131:—  160:0xAB49A */
+#else
+    FUN_1291A();                                                    /* 131:0xAB49A  160:— */
+#endif
+    for (di = 0; di < _combat_total_unit_count; di++) {             /* 131:0xAB49F; 0xAB5AA..0xAB5B1  160:= */
+#if BUILD == CP160
+        if (!((int8_t)_battle_units[di].status > F468_BUS_LAST_LIVE)) continue;    /* signed, 131:—  160:0xAB4B1..0xAB4B8 */
+        if (_battle_units[di].status == F468_BUS_UNRETURNABLE) continue;           /* pointer kept, 131:—  160:0xAB4BB..0xAB4CF */
+#else
+        if (!((int8_t)_battle_units[di].status > F468_BUS_ACTIVE)) continue;       /* 131:0xAB4B1..0xAB4B8  160:— */
+        if (_battle_units[di].status == F468_BUS_UNRETURNABLE) continue;           /* 131:0xAB4C8..0xAB4CF  160:— */
+#endif
+        if (_battle_units[di].race == F468_RT_DEATH) continue;                     /* 131:0xAB4DF..0xAB4E6  160:= */
+        if ((_battle_units[di].Attribs_1 & F468_USA_IMMUNITY_MAGIC)                /* 131:0xAB4F6..0xAB4FC  160:= */
+            && (int8_t)_battle_units[di].controller_idx != player) continue;       /* 131:0xAB50B..0xAB515  160:= */
+        if (_UNITS[_battle_units[di].unit_idx].Hero_Slot != F468_HERO_SLOT_NONE) continue; /* 131:0xAB518..0xAB538  160:= */
+#if BUILD == CP160
+        if (_UNITS[_battle_units[di].unit_idx].wp == F468_UNITS_WP_UNKNOWN_09) continue;   /* pointer kept, 131:—  160:0xAB53A..0xAB53F */
+        names[count] = (char *)(F468_NAME_BUFFERS + (count << F468_NAME_BUFFER_SHIFT));
+                                                                    /* 131:—  160:0xAB541..0xAB556; nop 0xAB550, 0xAB558..0xAB55B */
+#else
+        if (_UNITS[_battle_units[di].unit_idx].wp == F468_UNITS_WP_UNKNOWN_09) continue;   /* 131:0xAB53A..0xAB55A  160:— */
+#endif
+        candidates[count] = di;                                     /* 131:0xAB55C..0xAB566  160:= */
         strcpy(names[count],
-                  unit_types[_UNITS[_battle_units[di].unit_idx].type].name); /* 131:0xAB568..0xAB5A6, call 0xAB5A0 */
-        count++;                                                    /* 131:0xAB5A7 */
+                  unit_types[_UNITS[_battle_units[di].unit_idx].type].name); /* 131:0xAB568..0xAB5A6, call 0xAB5A0  160:= */
+        count++;                                                    /* 131:0xAB5A7  160:= */
     }
     /* The list is opened whatever the count and whoever casts. */
-    if (count < F468_PICK_LIST_ROW_LIMIT)                           /* 131:0xAB5B4..0xAB5B8 */
+#if BUILD == CP160
+    /* cmp count, 7 is kept and its jge nopped (131:—  160:0xAB5B4, 0xAB5B8); the six-row arm
+       131:—  160:0xAB5CA..0xAB5D9 is unreachable */
+    pick = FUN_CF89D(count, names, F468_PICK_ARG3_UNKNOWN_0, F468_DS_UNKNOWN_6886);
+                                                                    /* 131:—  160:0xAB5BA..0xAB5C8, 0xAB5DA..0xAB5E2 */
+#else
+    if (count < F468_PICK_LIST_ROW_LIMIT)                           /* 131:0xAB5B4..0xAB5B8  160:— */
         pick = FUN_CF89D(count, names, F468_PICK_ARG3_UNKNOWN_0, F468_DS_UNKNOWN_6886);
-                                                                    /* 131:0xAB5BA..0xAB5C8, 0xAB5DA..0xAB5E2 */
+                                                                    /* 131:0xAB5BA..0xAB5C8, 0xAB5DA..0xAB5E2  160:— */
     else
         pick = FUN_CF89D(F468_PICK_LIST_ROWS, names, F468_PICK_ARG3_UNKNOWN_1, F468_DS_UNKNOWN_6886);
-                                                                    /* 131:0xAB5CA..0xAB5E2 */
-    if (pick == F468_PICK_NONE) return;                             /* 131:0xAB5E5..0xAB5EB -> 0xAB84A */
+                                                                    /* 131:0xAB5CA..0xAB5E2  160:— */
+#endif
+    if (pick == F468_PICK_NONE) return;                             /* 131:0xAB5E5..0xAB5EB -> 0xAB84A  160:= */
     do {
-        if (player == _combat_attacker_player)                      /* 131:0xAB5EE..0xAB5F5 */
-            cgx = F468_CGX_IF_ATTACKER_BASE - Random(F468_SQUARE_SPAN); /* 131:0xAB5F7..0xAB609, call 0xAB5FB */
+        if (player == _combat_attacker_player)                      /* 131:0xAB5EE..0xAB5F5  160:= */
+            cgx = F468_CGX_IF_ATTACKER_BASE - Random(F468_SQUARE_SPAN); /* 131:0xAB5F7..0xAB609, call 0xAB5FB  160:= */
         else
-            cgx = Random(F468_SQUARE_SPAN) + F468_CGX_OTHER_BASE;      /* 131:0xAB60B..0xAB618, call 0xAB60F */
-        cgy = Random(F468_SQUARE_SPAN) + F468_CGY_BASE;             /* 131:0xAB61B..0xAB628, call 0xAB61F */
-    } while (combat_grid[cgy][cgx] >= F468_GRID_FIRST_OCCUPANT);    /* 131:0xAB62B..0xAB63A */
-    si = candidates[pick];                                          /* 131:0xAB63C..0xAB646 */
-    _battle_units[si].controller_idx = (int8_t)player;               /* low byte; 131:0xAB648..0xAB658 */
-    _battle_units[si].Cur_Figures = _battle_units[si].Max_Figures;    /* 131:0xAB65C..0xAB67C */
-    _battle_units[si].front_figure_damage = 0;                       /* 131:0xAB680..0xAB68D */
-    _battle_units[si].Combat_Effects = 0;                            /* 131:0xAB692..0xAB69F */
-    _battle_units[si].enchantments = 0;                              /* hi 0xAB6B2, lo 0xAB6B8; 131:0xAB6A5..0xAB6B8 */
-    _battle_units[si].move_anim_ctr = 0;                             /* 131:0xAB6BE..0xAB6CB */
-    _battle_units[si].outline_magic_realm = 0;                       /* 131:0xAB6D1..0xAB6DE */
-    _battle_units[si].Atk_FigLoss = 0;                               /* 131:0xAB6E4..0xAB6F1 */
-    _battle_units[si].Moving = 0;                                    /* 131:0xAB6F7..0xAB704 */
-    _battle_units[si].action = 0;                                    /* 131:0xAB70A..0xAB717 */
-    _UNITS[_battle_units[si].unit_idx].enchantments = 0;             /* hi 0xAB738, lo 0xAB73E; 131:0xAB71D..0xAB73E */
-    _UNITS[_battle_units[si].unit_idx].mutations |= F468_UM_UNDEAD;  /* byte; 131:0xAB744..0xAB782 */
+#if BUILD == CP160
+            cgx = Random(F468_CP_SQUARE_SPAN_OTHER) + F468_CP_CGX_OTHER_BASE; /* 131:—  160:0xAB60B..0xAB618, call 0xAB60F */
+#else
+            cgx = Random(F468_SQUARE_SPAN) + F468_CGX_OTHER_BASE;      /* 131:0xAB60B..0xAB618, call 0xAB60F  160:— */
+#endif
+        cgy = Random(F468_SQUARE_SPAN) + F468_CGY_BASE;             /* 131:0xAB61B..0xAB628, call 0xAB61F  160:= */
+    } while (combat_grid[cgy][cgx] >= F468_GRID_FIRST_OCCUPANT);    /* 131:0xAB62B..0xAB63A  160:= */
+    si = candidates[pick];                                          /* 131:0xAB63C..0xAB646  160:= */
+    _battle_units[si].controller_idx = (int8_t)player;               /* low byte; 131:0xAB648..0xAB658  160:= */
+    _battle_units[si].Cur_Figures = _battle_units[si].Max_Figures;    /* 131:0xAB65C..0xAB67C  160:= */
+    _battle_units[si].front_figure_damage = 0;                       /* 131:0xAB680..0xAB68D  160:= */
+    _battle_units[si].Combat_Effects = 0;                            /* 131:0xAB692..0xAB69F  160:= */
+    _battle_units[si].enchantments = 0;                              /* hi 0xAB6B2, lo 0xAB6B8; 131:0xAB6A5..0xAB6B8  160:= */
+    _battle_units[si].move_anim_ctr = 0;                             /* 131:0xAB6BE..0xAB6CB  160:= */
+    _battle_units[si].outline_magic_realm = 0;                       /* 131:0xAB6D1..0xAB6DE  160:= */
+    _battle_units[si].Atk_FigLoss = 0;                               /* 131:0xAB6E4..0xAB6F1  160:= */
+    _battle_units[si].Moving = 0;                                    /* 131:0xAB6F7..0xAB704  160:= */
+#if BUILD == CP160
+    _battle_units[si].action = 0;                                    /* pointer kept, 131:—  160:0xAB70A */
+    _UNITS[_battle_units[si].unit_idx].enchantments = 0;             /* hi 0xAB71E, lo 0xAB724; 131:—  160:0xAB710..0xAB724 */
+    /* CX is the zero-extended owner byte: CH is 0 from the last Random argument popped at
+       131:—  160:0xAB624, and only CL is written after it (160:0xAB714). */
+    if (_UNITS[_battle_units[si].unit_idx].owner_idx != player)      /* unsigned byte; 131:—  160:0xAB72A..0xAB735 */
+        _UNITS[_battle_units[si].unit_idx].wp = F468_UNITS_WP_UNKNOWN_09; /* 131:—  160:0xAB737 */
+    _UNITS[_battle_units[si].unit_idx].owner_idx = (int8_t)player;   /* low byte; 131:—  160:0xAB73F; nop 0xAB73C..0xAB73E, 0xAB743 */
+#else
+    _battle_units[si].action = 0;                                    /* 131:0xAB70A..0xAB717  160:— */
+    _UNITS[_battle_units[si].unit_idx].enchantments = 0;             /* hi 0xAB738, lo 0xAB73E; 131:0xAB71D..0xAB73E  160:— */
     /* _UNITS.owner_idx is not written. */
-    _battle_units[si].cgx = cgx;                                     /* 131:0xAB786..0xAB796 */
-    _battle_units[si].cgy = cgy;                                     /* 131:0xAB79A..0xAB7AA */
+#endif
+    _UNITS[_battle_units[si].unit_idx].mutations |= F468_UM_UNDEAD;  /* byte; 131:0xAB744..0xAB782  160:= */
+    _battle_units[si].cgx = cgx;                                     /* 131:0xAB786..0xAB796  160:= */
+    _battle_units[si].cgy = cgy;                                     /* 131:0xAB79A..0xAB7AA  160:= */
     _battle_units[si].bufpi = Combat_Figure_Load(_UNITS[_battle_units[si].unit_idx].type,
-                                       Battle_Unit_Pict_Open());    /* 131:0xAB7AE..0xAB7EC, calls 0xAB7AE, 0xAB7D6 */
-    _battle_units[si].status = F468_BUS_ACTIVE;                      /* 131:0xAB7F0..0xAB7FD */
-    BU_Construct(&_battle_units[si]);                                /* 131:0xAB802..0xAB81A, call 0xAB814 */
-    BU_Apply_Battlefield_Effects(&_battle_units[si]);                /* 131:0xAB81B..0xAB833, call 0xAB82D */
-    F468_Post_Raise(si, cgx, cgy, F468_SPELL_ANIMATE_DEAD, caster); /* 131:0xAB834..0xAB847, call 0xAB842 */
-    /* no trailing redraw; epilogue 131:0xAB84A..0xAB84F */
+                                       Battle_Unit_Pict_Open());    /* 131:0xAB7AE..0xAB7EC, calls 0xAB7AE, 0xAB7D6  160:= */
+    _battle_units[si].status = F468_BUS_ACTIVE;                      /* 131:0xAB7F0..0xAB7FD  160:= */
+    BU_Construct(&_battle_units[si]);                                /* 131:0xAB802..0xAB81A, call 0xAB814  160:= */
+    BU_Apply_Battlefield_Effects(&_battle_units[si]);                /* 131:0xAB81B..0xAB833, call 0xAB82D  160:= */
+    F468_Post_Raise(si, cgx, cgy, F468_SPELL_ANIMATE_DEAD, caster); /* 131:0xAB834..0xAB847, call 0xAB842  160:= */
+    /* no trailing redraw; epilogue 131:0xAB84A..0xAB84F  160:= */
 }
 
 /* The arrival animation both spells call, far 0428:0066, [0xAF380,0xAF5D2). */
