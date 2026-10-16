@@ -181,6 +181,10 @@ whether the table's bytes differ. CLAUDE.md names `unit_types_mom131.js` as the 
 product, so propose the wording that covers the new ones. Includes the CP 1.60 halves of Q1 (Troll
 Shaman/Magician values) and Q2 (Draconian common-unit +1 Resistance), which the table read from
 the executable settles. Needs F789.
+User decision, 2026-10-17: `native/dos_native.h` stays one header with one fingerprint; each
+build's `unit_types` and SPELLDAT tables enter it under `#if BUILD`, and the fingerprint covers
+every build's tables. F790 left the CP 1.60 module carrying 1.31's tables. CP 1.60's SPELLDAT
+table enters the same way, in this row if F789 shows it differs.
 
 ## F448 — CP 1.60 diff pass
 
