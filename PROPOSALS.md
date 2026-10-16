@@ -108,3 +108,15 @@ Text:
   the unit isn't a hero carrying a Chaos Channels outcome; or the unit isn't a hero, isn't
   Death-race, and isn't one of the six combat-summon types. Death-race is the battle race at the
   marker's stage.
+
+Document: CLAUDE.md
+Section: Rulings
+Change: deletion
+Text:
+In MoM 1.31, each Received holy bonus and Received resistance to all control states
+
+Document: CLAUDE.md
+Section: Rulings
+Change: addition
+Text:
+In MoM 1.31 and CP 1.60, each Received holy bonus and Received resistance to all control states
