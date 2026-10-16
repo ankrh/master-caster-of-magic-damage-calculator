@@ -413,9 +413,15 @@ function compareFixture(realm, name, args) {
   const records = compareRecords(result, pmfs);
   const scope = (out.protocol || []).find(step => step.startsWith('wall-dispatch-only:')) || null;
   const spent = (out.protocol || []).some(step => step.startsWith('spent shots:'));
-  return { name, method, scope, spent, spec: r.spec, runs: out.runs, cells: out.cells, sides, records,
+  // Where the game's combat-entry end test ends the combat, a unit the entry excluded is not
+  // active, so its Damage Taken is not applied (BU_ApplyDamage's status test, 131:0x873CE), while
+  // the port prepares each card alone and applies it (mom131_oracle_compare.js's header): the
+  // records are not compared, and the refused attack is.
+  const ended = (out.protocol || []).find(step => /^FUN_7B750: /.test(step) && step !== 'FUN_7B750: -1');
+  return { name, method, scope, spent, ended: ended || null, spec: r.spec, runs: out.runs,
+    cells: out.cells, sides, records,
     agree: Object.values(sides).every(x => !x.fail),
-    recordsAgree: method === 'sample' || records.worst < 1e-9, engineDetail: pmfs, timing };
+    recordsAgree: !!ended || method === 'sample' || records.worst < 1e-9, engineDetail: pmfs, timing };
 }
 
 function print(report, args, names, samples, all) {
