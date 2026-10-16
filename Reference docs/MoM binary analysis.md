@@ -28,8 +28,11 @@ differ in how far they drift from 1.31's addresses:
 
 - **CP 1.60 is a same-size, in-place patch.** Identical file length, and `BU_ProcessAttack`
   begins at the same `0x999C9` with the same `sub sp,0x2E` frame. 103,208 bytes differ across
-  the whole file in 1,342 clusters, but **only 192 of `BU_ProcessAttack`'s 3,006 bytes**. So
-  every 1.31 offset below re-reads at the same address in CP 1.60, and diffing the two localises
+  the whole file in 1,342 clusters (runs joined across gaps under 64 bytes), but **only 192 of
+  `BU_ProcessAttack`'s 3,006 bytes**. So a 1.31 offset re-reads at the same address in CP 1.60,
+  except inside the overlays CP 1.60 relinked, whose exported entries moved (overlays 54, 57, 67,
+  83, 103, 115, 121, 125, 128, 140, 147 and 148, among them the node lookup `0x7A46B`; map and
+  instrument in [F789](DOS%20reconstructed/F789.cp160-diff-map.md)). Diffing the two localises
   what the community patch actually changed: a "1.31 does X, 1.60 fixed it" claim is false if the
   region implementing X is byte-identical.
 - **CoM 1 keeps the layout but not the offsets.** Same `BATTLE_UNIT` offsets and

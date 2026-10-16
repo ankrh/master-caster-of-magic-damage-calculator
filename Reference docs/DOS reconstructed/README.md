@@ -25,6 +25,7 @@ vocabulary matches.
 | `unitview.c` | MoM 1.31 unit statistics window: its stat rows and their icon drawers |
 | `<ID>.evidence.md` | One item's coverage ledgers, counts, findings and any `disputed` rows |
 | `R6.version-differences.md` | Merged three-build difference index and overlay-aware call closure |
+| `F789.cp160-diff-map.md` | Every MoM 1.31 → CP 1.60 byte difference in `WIZARDS.EXE` and `SPELLDAT.LBX` by routine, overlay export and data table; the overlays CP 1.60 relinked; the *Rulings* addresses (instrument `tools/cp160_diff_map.py`) |
 | `F250.4.dos.evidence.md` | Player-target Vertigo/Mind Storm Illusion refusal; bounded `combat.c` splice |
 | `F324.evidence.md` | Vertigo record 53 live binding, complete named player admission/refusal and immediate successful-store continuation |
 | `F325.evidence.md` | Mind Storm record 67 live binding, two-stage player admission/refusal, class-14 store and version-specific recalculation continuation |

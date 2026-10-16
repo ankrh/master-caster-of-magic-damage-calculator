@@ -14,16 +14,21 @@ versions, only its CP 1.60 scope is active.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F789** | The 1.31→1.60 diff map: every byte of CP 1.60's `WIZARDS.EXE` and `SPELLDAT.LBX` that differs from MoM 1.31's, assigned to the routine or data table it falls in. Category: binary reconstruction. |
-| 2 | **F451** | The DOS instruments take a version: the stat and attack oracles, their compare tools and the combination sweep. Category: other. |
-| 3 | **F450** | `unit_types` build product for CP 1.60 from its own `WIZARDS.EXE`. Needs F789. Category: other. |
-| 4 | **F448** | Diff pass: the 1.31 reconstructions amended for the CP 1.60 differences F789 assigns to the routines the port runs. Needs F789. Category: binary reconstruction. |
-| 5 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Needs F448, F450. Category: faithfulness. |
-| 6 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452 and F451. Category: faithfulness. |
-| 7 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453. Category: faithfulness. |
-| 8 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
-| 9 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
-| 10 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
+| 1 | **F451** | The DOS instruments take a version: the stat and attack oracles, their compare tools and the combination sweep. Category: other. |
+| 2 | **F450** | `unit_types` build product for CP 1.60 from its own `WIZARDS.EXE`. Category: other. |
+| 3 | **F448.1** | Diff pass: the stat routines R6 already read for CP 1.60 (`BU_Construct`, `BU_Apply_Specials`, `Load_Battle_Unit`, the hit-point routines, `BU_Apply_Hero_Items`, `BU_Apply_Battlefield_Effects`, `Calc_Battlefield_Bonuses`, `BU_UnitLoadToBattle`, `Battle_Unit_Heal`, `Apply_Chaos_Channels`): every F789 cluster covered by a `160:` reading; `Battle_Unit_Moves2`; the readers of `unit_types +0x22` / `BATTLE_UNIT +0x20`. Category: binary reconstruction. |
+| 4 | **F448.2a** | Diff pass: the combat-start passes (`FUN_6B110`, `FUN_6C5C7`, `FUN_75D93`, `FUN_744A0`, `FUN_6D74C`, `FUN_7A80A`, `FUN_7B750`, `FUN_9F7B8`), settling the retreat-gate and preparation Rulings for CP 1.60. Category: binary reconstruction. |
+| 5 | **F448.2b** | Diff pass: the battlefield builder (`FUN_D89F0`, `FUN_D8FC8`, `FUN_DB3C8`) and the node lookup `FUN_7A46B`/`FUN_7A36B` in relinked overlay 103; rewritten blocks go to Method B. Category: binary reconstruction. |
+| 6 | **F448.3** | Diff pass: the click and resolution (`BU_AttackTarget` with the rewritten Haste repeat, `BU_ProcessAttack`, `Battle_Unit_Defense_Special`, `Battle_Unit_Attack_Immunities`, `Check_Attack_Ranged`, `BU_ApplyDamage`, `Battle_Unit_Attack`, `BU_Can_Melee_Across_City_Wall`, `Battle_Unit_Is_Flying`, the redraw `FUN_774FB`, `Range_To_Battle_Unit`, `BU_CauseFear`) and `Random`'s changed LFSR taps. Category: binary reconstruction. |
+| 7 | **F448.4** | Diff pass: the combat requests (the overlay-113 target screen, `Spell_Resolve` and `0x82916`, `F402_Resolve_Combat_Enchantment`, `F402_Prefix_Tail`, `Spell_Resolve_Prefix`, `Spell_Resistance_Modifier`, `Warp_Creature_Writer`). Category: binary reconstruction. |
+| 8 | **F448.5** | Diff pass: the overland requests and conversions (`Overland_Target_Picker`, `OverlandCast_B29D4`, `unit_not_fantastic_or_undead_986BD`, `Cast_Lycanthropy`, `Post_Combat_Zombie_Mastery_Branch` and the 284 bytes before it, F560's `0xD58C2` jump), settling the Zombie Ruling for CP 1.60. Category: binary reconstruction. |
+| 9 | **F448.6** | Diff pass: the first action `FUN_831CB`, as far as the port reads it. Low priority. Category: binary reconstruction. |
+| 10 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Needs F448.1, F448.2a, F448.2b, F450. Category: faithfulness. |
+| 11 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452, F451 and F448.3. Category: faithfulness. |
+| 12 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453, F448.4, F448.5. Category: faithfulness. |
+| 13 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
+| 14 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
+| 15 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
 
 ### Later: CoM 1
 
@@ -146,20 +151,6 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 5 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 | 6 | **M3** | CP 1.60 and CoM 1 Destruction distributions, after their hero progression. |
 
-## F789 — the 1.31→1.60 diff map
-
-Approved 2026-10-17 by the user in conversation. Category: **binary reconstruction**. CP 1.60's
-`WIZARDS.EXE` is a same-size, in-place patch of MoM 1.31's, so a 1.31 address reads the same
-place in both (`Reference docs/MoM binary analysis.md`, *The binaries*). Assign every differing
-byte cluster to the routine or data table that holds it, over every address range the native
-port's routines and their evidence cite, including the data those routines read: identical code
-over changed data is a difference. Diff the two `SPELLDAT.LBX` files the same way.
-`Reference docs/DOS reconstructed/R6.version-differences.md` already measures some regions. The
-output is one table under `Reference docs/DOS reconstructed/`: each ported routine and data
-table, identical in CP 1.60 or the clusters at which it differs. Also name, for each CLAUDE.md
-Ruling that cites a 1.31 address, whether CP 1.60 is identical there, and propose the wording
-that covers both builds. The result sizes F448 and the rows after it.
-
 ## F451 — the DOS instruments take a version
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 by the
@@ -177,14 +168,14 @@ Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 
 CP 1.60, with CoM 1 split out as F450.1. Category: **other**.
 `tools/generate_mom131_unit_types.py` builds `Calculator/unit_types_mom131.js` from the 1.31
 executable. Give it a version argument and produce the CP 1.60 table the same way; F789 says
-whether the table's bytes differ. CLAUDE.md names `unit_types_mom131.js` as the one such build
+that only `+0x0C`, `+0x22` and `Transport` differ. CLAUDE.md names `unit_types_mom131.js` as the one such build
 product, so propose the wording that covers the new ones. Includes the CP 1.60 halves of Q1 (Troll
 Shaman/Magician values) and Q2 (Draconian common-unit +1 Resistance), which the table read from
-the executable settles. Needs F789.
+the executable settles.
 User decision, 2026-10-17: `native/dos_native.h` stays one header with one fingerprint; each
 build's `unit_types` and SPELLDAT tables enter it under `#if BUILD`, and the fingerprint covers
 every build's tables. F790 left the CP 1.60 module carrying 1.31's tables. CP 1.60's SPELLDAT
-table enters the same way, in this row if F789 shows it differs.
+table enters the same way; F789 finds only its `AI_Group` and `AI_Value` bytes differ.
 
 ## F448 — CP 1.60 diff pass
 
@@ -192,10 +183,9 @@ Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 
 user from a Method B extension of the 1.31 evidence to a diff pass over F789's map. Category:
 **binary reconstruction**. For each routine or data table the port runs that F789 marks as
 differing, amend its 1.31 reconstruction for CP 1.60 with a diff pass (`AGENT_WORKFLOW.md`, *Diff pass*).
-Split into one row per subsystem when F789
-lands if it does not fit one prompt. Includes F560's CP 1.60 half: the `jmp 0xD58DA` over
+Split 2026-10-17 into F448.1–F448.6 from F789's recommendation; each row's routines and clusters are in `Reference docs/DOS reconstructed/F789.cp160-diff-map.md`, and the CP 1.60 address of a routine in a relinked overlay is found through its export slot there. Includes F560's CP 1.60 half: the `jmp 0xD58DA` over
 `_SPELL_DATA` writer A at `0xD58C2` (`F516.spell-data-writer.evidence.md`,
-`F470.spell-adjustment.evidence.md`). Needs F789.
+`F470.spell-adjustment.evidence.md`).
 
 ## F452 — CP 1.60 stat side
 
@@ -207,7 +197,7 @@ Weapon tail in `BU_Apply_Specials`. Add the CP 1.60 constants beside `native/eng
 a `mom_1.60` support table in `Calculator/dos_translate.js`, and lift the 1.31-only reads in
 `Calculator/dos_card.js`, `dos_prepare.js` and `dos_abi.js`. Check with F451's stat oracle.
 Establish whether 1.60's `Random` has 1.31's residue shape (`MOM131_RANDOM_WORDS`,
-`native/engine_constants.h`; `random10_words`, `native/plan.c`) and weight its dice to match.
+`native/engine_constants.h`; `random10_words`, `native/plan.c`) and weight its dice to match; F789 finds its LFSR taps changed (`0xFFD8..0xFFEA`), read in F448.3.
 Needs F448, F450.
 Also (user, 2026-09-29, from F473): decide whether the Doom control is offered on CP 1.60, from whether F450's 1.60 table carries `ATT_DOOM_DAMAGE` (0x10) on any row, as F473 decided for 1.31. And (from F483): `chaosSurgeChaosChannelsArmorCP` expects 5 on a reading that `WIZARDS.EXE` contradicts at the same 1.31 addresses; check it against the CP executable.
 Also (from F522): decide whether CP 1.60 offers Lightning Resist. F412's string search of the
