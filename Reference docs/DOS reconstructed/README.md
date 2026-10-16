@@ -26,6 +26,7 @@ vocabulary matches.
 | `<ID>.evidence.md` | One item's coverage ledgers, counts, findings and any `disputed` rows |
 | `R6.version-differences.md` | Merged three-build difference index and overlay-aware call closure |
 | `F789.cp160-diff-map.md` | Every MoM 1.31 → CP 1.60 byte difference in `WIZARDS.EXE` and `SPELLDAT.LBX` by routine, overlay export and data table; the overlays CP 1.60 relinked; the *Rulings* addresses (instrument `tools/cp160_diff_map.py`) |
+| `F448.3.cp160-click.evidence.md` | CP 1.60 diff pass over the click and resolution: each F789 cluster's disposition, `Random`'s changed LFSR feedback and how a die is drawn, and the newly read blocks in `Battle_Unit_Is_Flying`, `BU_Can_Melee_Across_City_Wall`, `Battle_Unit_Attack` and the redraw pass `0x774FB`/`0x7BFC0` (source in `combat.c`) |
 | `F250.4.dos.evidence.md` | Player-target Vertigo/Mind Storm Illusion refusal; bounded `combat.c` splice |
 | `F324.evidence.md` | Vertigo record 53 live binding, complete named player admission/refusal and immediate successful-store continuation |
 | `F325.evidence.md` | Mind Storm record 67 live binding, two-stage player admission/refusal, class-14 store and version-specific recalculation continuation |

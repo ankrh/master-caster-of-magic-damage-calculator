@@ -10210,8 +10210,15 @@ int16_t __far Battle_Unit_Is_Flying(int16_t battle_unit_idx, int16_t unused_arg)
     enchantments = _battle_units[battle_unit_idx].enchantments    /* 131:0x7636A */
         | _UNITS[_battle_units[battle_unit_idx].unit_idx].enchantments      /* 131:0x76390 */
         | _battle_units[battle_unit_idx].item_enchantments;       /* 131:0x763AA..0x763B5 */
+#if BUILD == CP160
+    /* A JMP replaces the JE over the store, so Wind Walking does not make the unit flying. The
+       mask at 160:0x763BE..0x763C5 still executes; its flags are discarded. */
+    (void)(enchantments & UE_WIND_WALKING);      /* 160:0x763BE; EB 03 at 160:0x763C6 */
+#else
     if (enchantments & UE_WIND_WALKING)          /* high word & 1; 131:0x763BE, JE 0x763C6 */
         flying = ST_TRUE;                                         /* 131:0x763C8 */
+#endif
+    /* Apart from 0x763C6 the CP 1.60 routine is byte-identical to 1.31's. */
     if (enchantments & UE_FLIGHT)                /* high word & 2; 131:0x763D1, JE 0x763D9 */
         flying = ST_TRUE;                                         /* 131:0x763DB */
     if (unit_types[(uint8_t)_UNITS[_battle_units[battle_unit_idx].unit_idx].type].Move_Flags
@@ -10246,9 +10253,37 @@ int16_t __far BU_Can_Reach_Target(int16_t attacker_idx, int16_t defender_idx)
     return result;                                                /* 131:0x764BB */
 }
 
-/* far 0388:0052; called at 0x6D325. Returns ST_FALSE for exactly one conjunction. */
+/* far 0388:0052; called at 0x6D325. Returns ST_FALSE for exactly one conjunction; CP 1.60
+   adds a second. */
+#if BUILD == CP160
+/* city_enchantments[] index: battlefield +0x157E + 8 = raw +0x1586. The name is unitcalc.c's
+   CITY_ENCHANT_FLYING_FORTRESS (R6.1d); F544 leaves the same index UNKNOWN_8. */
+#define CITY_ENCHANT_FLYING_FORTRESS    0x08
+#define UA_WALL_CRUSHER                 0x0008 /* Abilities; exe name->mask record 0x2CFB8 */
+#endif
 int16_t __far BU_Can_Melee_Across_City_Wall(int16_t attacker_idx, int16_t defender_idx)
 {
+#if BUILD == CP160
+    if (battlefield->city_enchantments[CITY_ENCHANT_FLYING_FORTRESS] != 0
+                                      /* byte CMP 0, JE ->0x87D6D; 160:0x87D3C..0x87D42 */
+        && !(_battle_units[attacker_idx].Move_Flags & (MV_FLYING | MV_TELEPORT))
+                                      /* raw 0x18, JNE ->0x87D6D; 160:0x87D4F..0x87D54 */
+        && Battle_Unit_In_City_Wall_Box(attacker_idx)
+           != Battle_Unit_In_City_Wall_Box(defender_idx))
+                                      /* attacker's call 160:0x87D57, defender's 160:0x87D60;
+                                         CMP, JE ->0x87D6D at 160:0x87D66..0x87D68 */
+        return ST_FALSE;              /* JMP ->0x87E0E; 160:0x87D6A */
+    /* 160:0x87D6D reloads SI from the argument; 160:0x87D70..0x87D72 are NOPs. */
+    if (battlefield->walled != BF_WALLED_TRUE)                    /* 160:0x87D77..0x87D7D */
+        return ST_TRUE;                                           /* 160:0x87D7F */
+    if (_battle_units[attacker_idx].Move_Flags
+        & (MV_FLYING | MV_TELEPORT | MV_MERGING))                 /* raw 0x98; 160:0x87D8F..0x87D94 */
+        return ST_TRUE;                                           /* 160:0x87D96 */
+    if (_battle_units[attacker_idx].Abilities
+        & (UA_NONCORPOREAL | UA_WALL_CRUSHER))                    /* raw 0x0808; 160:0x87D99 */
+        return ST_TRUE;                                           /* JNE at 160:0x87D9F */
+    /* From 0x87DA1 to the end the CP 1.60 bytes are 1.31's. */
+#else
     if (battlefield->walled != BF_WALLED_TRUE)                    /* 131:0x87D3C */
         return ST_TRUE;                                           /* 131:0x87D44 */
     if (_battle_units[attacker_idx].Move_Flags & MV_FLYING)       /* 131:0x87D54 */
@@ -10259,6 +10294,7 @@ int16_t __far BU_Can_Melee_Across_City_Wall(int16_t attacker_idx, int16_t defend
         return ST_TRUE;                                           /* 131:0x87D89 */
     if (_battle_units[attacker_idx].Abilities & UA_NONCORPOREAL)  /* 131:0x87D99 */
         return ST_TRUE;                                           /* 131:0x87D9F */
+#endif
     if (Battle_Unit_In_City_Wall_Box(defender_idx) != ST_TRUE)    /* 131:0x87DA2, cmp 0x87DA8 */
         return ST_TRUE;
     if (Battle_Unit_In_City_Wall_Box(attacker_idx) != ST_FALSE)   /* 131:0x87DAE, 0x87DB4 */
@@ -10448,9 +10484,15 @@ wall_arm:
                     wall_success = 1;                        /* 131:0x9B29A */
                 FUN_86989(attacker_idx, defender_idx, F549_SS_WORD(-6), cgx, cgy);
                                                                /* 131:0x9B2A5,0x9B2AA; payload unread in wall mode */
+#if BUILD == CP160
+                /* 33 C0 replaces ADD AL,0xEC; the byte read at 0x9B2BF is dead. */
+                _battle_units[attacker_idx].movement_points = 0;
+                                                               /* 160:0x9B2C3,0x9B2D4 */
+#else
                 _battle_units[attacker_idx].movement_points =
                     (int8_t)(uint8_t)(_battle_units[attacker_idx].movement_points - 20);
                                                                /* 131:0x9B2C3,0x9B2D4; byte wrap, no clamp */
+#endif
                 if ((int8_t)_UNITS[_battle_units[attacker_idx].unit_idx].Hero_Slot > -1
                                                                /* 131:0x9B2F3,0x9B2F8 */
                     && (int8_t)_battle_units[attacker_idx].ranged_type / 10 == 3) {
@@ -10480,8 +10522,14 @@ wall_arm:
             } else {
                 if (Random(100) <= 50)                        /* 131:0x9B409,0x9B40F,0x9B412 */
                     wall_success = 1;                        /* 131:0x9B414 */
+#if BUILD == CP160
+                /* 6A 00 / 6A 00 / NOP NOP replace the two frame-word pushes. */
+                FUN_86E69(attacker_idx, defender_idx, 0, 0, cgx, cgy);
+                                                               /* 160:0x9B41F,0x9B421,0x9B427 */
+#else
                 FUN_86E69(attacker_idx, defender_idx, F549_SS_WORD(-4),
                             F549_SS_WORD(-6), cgx, cgy);       /* 131:0x9B41F,0x9B422,0x9B427 */
+#endif
                 movement_word = (int16_t)(Battle_Unit_Moves2(attacker_idx) + 1);
                                                                /* 131:0x9B430,0x9B436; 16-bit INC wraps first */
                 movement_cost = movement_word / 2;           /* signed truncation; 131:0x9B437,0x9B438,0x9B43A */
@@ -13099,6 +13147,13 @@ int16_t __far FUN_89ED6(int16_t i,                    /* [bp+6] -> di, 0x89EDE *
 #define F509_BUE_MIND_TWIST             0x0400   /* exe name->mask record 0x2D2E2 */
 #define F509_SEEN_RANGE                 2        /* cmp [bp-8],2 / jge, 131:0x7BF95..0x7BF99 */
 #define F509_FX_NONE                    (-1)     /* 0x7BFC0 with no effect overlay: 131:0x7C127 */
+#if BUILD == CP160
+/* CP 1.60 0x7BFC0 returns a mask in which bit i is 1.31's overlay index i. */
+#define F509_FX_WEB                     7        /* the Web overlay: 131:0x7C121, 160:0x776BD */
+#define F509_CP_FX_FIRST_SIX            0x003F   /* Combat_Effects Vertigo..Weakness: 160:0x7C044 */
+#define F509_CP_FX_MIND_TWIST_BIT       0x0040   /* 160:0x7C0F2 */
+#define F509_CP_FX_WEB_BIT              0x0080   /* 160:0x7C121, 0x776B7 */
+#endif
 #define F509_CALLBACK_RATE_DEFAULT      2        /* 131:0x224E1 */
 #define F509_CALLBACK_RATE_LIMIT        10       /* cmp bx,0xA / jge, 131:0x224D6 */
 
@@ -13560,11 +13615,31 @@ uint16_t __far FUN_774FB(void)
             di=F572_WORD(di+1);                   /*  131:0x77696 */
         }
 
-        if (extra!=F572_WORD(F509_FX_NONE)) {                 /*  131:0x7769F */
+        if (extra!=F572_WORD(F509_FX_NONE)) {                 /*  131:0x7769F  160:= */
+#if BUILD == CP160
+            /* extra is 0x7BFC0's overlay mask; each set bit draws its overlay. A hidden
+               invisible unit draws only Web. Nothing in [0x776A5,0x77705) writes a record. */
+            if (BU16(si,F572_BU_FIELD_Image_Effect)==F509_IE_INVISIBLE_HIDDEN) { /* 160:0x776B0..0x776B5 */
+                if (!(extra & F509_CP_FX_WEB_BIT)) goto NEXT; /* 160:0x776B7..0x776BB */
+                di=F509_FX_WEB;                              /* 160:0x776BD */
+            } else
+                di=0;                                        /* 160:0x776C2 */
+            /* One argument block, 160:0x776C4..0x776D7: cgx, cgy, target_cgx, target_cgy,
+               move_anim_ctr and a sixth word rewritten before each call; ADD SP,0xC at 160:0x776E0. */
+            while (F572_SIGNED_WORD(di)<=F509_FX_WEB) {      /* 160:0x776DB..0x776DE */
+                if (extra & (1u<<di))                        /* 160:0x776EC..0x776F6 */
+                    CALL_AT(0x776FD,FUN_D7D7F,               /* sixth word 160:0x776FA; call 160:0x776FD */
+                      BU16(si,F572_BU_FIELD_cgx),BU16(si,F572_BU_FIELD_cgy),
+                      BU16(si,F572_BU_FIELD_target_cgx),BU16(si,F572_BU_FIELD_target_cgy),
+                      BU16(si,F572_BU_FIELD_move_anim_ctr),di);
+                di=F572_WORD(di+1);                          /* 160:0x77702..0x77703 */
+            }
+#else
             CALL_AT(0x776FD,FUN_D7D7F, /* 131:0x776FD */
               BU16(si,F572_BU_FIELD_cgx),BU16(si,F572_BU_FIELD_cgy),
               BU16(si,F572_BU_FIELD_target_cgx),BU16(si,F572_BU_FIELD_target_cgy),
               BU16(si,F572_BU_FIELD_move_anim_ctr),extra);
+#endif
         }
 
 NEXT:
@@ -13966,6 +14041,22 @@ int16_t __far FUN_7BFC0(int16_t bu_idx)                           /* cx = [bp+6]
      || (_battle_units[bu_idx].Combat_Effects & BUE_WARPED_DEFENSE)          /* 131:0x7C003..0x7C016 */
      || (_battle_units[bu_idx].Combat_Effects & BUE_WARPED_RESIST))          /* 131:0x7C018..0x7C02B */
         _battle_units[bu_idx].Image_Effect = F509_IE_WARPED;                 /* 131:0x7C02D..0x7C03A */
+#if BUILD == CP160
+    /* Up to here CP 1.60's bytes are 1.31's. 160:0x7C04B..0x7C0E9, 0x7C0F8..0x7C104 and
+       0x7C10F..0x7C119 are 1.31's first-match tests, left unreachable. */
+    {
+        int16_t fx = _battle_units[bu_idx].Combat_Effects & F509_CP_FX_FIRST_SIX;
+                                                                  /* 160:0x7C040..0x7C044; JMP 0x7C047 */
+        if (_battle_units[bu_idx].Combat_Effects & F509_BUE_MIND_TWIST)      /* 160:0x7C0EA..0x7C0F0 */
+            fx |= F509_CP_FX_MIND_TWIST_BIT;                      /* 160:0x7C0F2 */
+        if ((_battle_units[bu_idx].Combat_Effects & BUE_WEB)                 /* 160:0x7C105..0x7C10B */
+         && (int8_t)_battle_units[bu_idx].Web_HP > 0)                        /* 160:0x7C11A..0x7C11F */
+            fx |= F509_CP_FX_WEB_BIT;                             /* 160:0x7C121 */
+        if (fx == 0)                                              /* 160:0x7C124..0x7C126 */
+            fx = F509_FX_NONE;                                    /* DEC AX; 160:0x7C128 */
+        return fx;                                                /* 160:0x7C12D */
+    }
+#endif
     if (_battle_units[bu_idx].Combat_Effects & BUE_VERTIGO)                  /* 131:0x7C040..0x7C053 */
         return 0;                                                 /* 131:0x7C055..0x7C057 */
     if (_battle_units[bu_idx].Combat_Effects & BUE_CONFUSION)                /* 131:0x7C05A..0x7C06D */

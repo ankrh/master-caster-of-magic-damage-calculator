@@ -15,18 +15,17 @@ versions, only its CP 1.60 scope is active.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F448.2b** | Diff pass: the battlefield builder (`FUN_D89F0`, `FUN_D8FC8`, `FUN_DB3C8`) and the node lookup `FUN_7A46B`/`FUN_7A36B` in relinked overlay 103; rewritten blocks go to Method B. Category: binary reconstruction. |
-| 2 | **F448.3** | Diff pass: the click and resolution (`BU_AttackTarget` with the rewritten Haste repeat, `BU_ProcessAttack`, `Battle_Unit_Defense_Special`, `Battle_Unit_Attack_Immunities`, `Check_Attack_Ranged`, `BU_ApplyDamage`, `Battle_Unit_Attack`, `BU_Can_Melee_Across_City_Wall`, `Battle_Unit_Is_Flying`, the redraw `FUN_774FB`, `Range_To_Battle_Unit`, `BU_CauseFear`) and `Random`'s changed LFSR taps. Category: binary reconstruction. |
-| 3 | **F448.4** | Diff pass: the combat requests (the overlay-113 target screen, `Spell_Resolve` and `0x82916`, `F402_Resolve_Combat_Enchantment`, `F402_Prefix_Tail`, `Spell_Resolve_Prefix`, `Spell_Resistance_Modifier`, `Warp_Creature_Writer`). Category: binary reconstruction. |
-| 4 | **F448.5** | Diff pass: the overland requests and conversions (`Overland_Target_Picker`, `OverlandCast_B29D4`, `unit_not_fantastic_or_undead_986BD`, `Cast_Lycanthropy`, `Post_Combat_Zombie_Mastery_Branch` and the 284 bytes before it, F560's `0xD58C2` jump), settling the Zombie Ruling for CP 1.60. Category: binary reconstruction. |
-| 5 | **F448.6** | Diff pass: the first action `FUN_831CB`, as far as the port reads it. Low priority. Category: binary reconstruction. |
-| 6 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, and the combat loop body's differing clusters (`0x6B486..0x6BFE0`). Low priority. Category: binary reconstruction. |
-| 7 | **F793** | The oracles' CP 1.60 addresses: each 1.31 address `tools/oracle.py` and `tools/attack_oracle.py` hook that `Machine.established` refuses for CP 1.60 is established from the diff passes and entered as a per-build exception. Needs F448.2b, F448.3, F448.4, F448.5. Category: binary reconstruction. |
-| 8 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Needs F448.2b. Category: faithfulness. |
-| 9 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452, F448.3 and F793. Category: faithfulness. |
-| 10 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453, F448.4, F448.5. Category: faithfulness. |
-| 11 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
-| 12 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
-| 13 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
+| 2 | **F448.4** | Diff pass: the combat requests (the overlay-113 target screen, `Spell_Resolve` and `0x82916`, `F402_Resolve_Combat_Enchantment`, `F402_Prefix_Tail`, `Spell_Resolve_Prefix`, `Spell_Resistance_Modifier`, `Warp_Creature_Writer`). Category: binary reconstruction. |
+| 3 | **F448.5** | Diff pass: the overland requests and conversions (`Overland_Target_Picker`, `OverlandCast_B29D4`, `unit_not_fantastic_or_undead_986BD`, `Cast_Lycanthropy`, `Post_Combat_Zombie_Mastery_Branch` and the 284 bytes before it, F560's `0xD58C2` jump), settling the Zombie Ruling for CP 1.60. Category: binary reconstruction. |
+| 4 | **F448.6** | Diff pass: the first action `FUN_831CB`, as far as the port reads it. Low priority. Category: binary reconstruction. |
+| 5 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 6 | **F793** | The oracles' CP 1.60 addresses: each 1.31 address `tools/oracle.py` and `tools/attack_oracle.py` hook that `Machine.established` refuses for CP 1.60 is established from the diff passes and entered as a per-build exception. Needs F448.2b, F448.4, F448.5. Category: binary reconstruction. |
+| 7 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Needs F448.2b. Category: faithfulness. |
+| 8 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452 and F793. Category: faithfulness. |
+| 9 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453, F448.4, F448.5. Category: faithfulness. |
+| 10 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
+| 11 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
+| 12 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
 
 ### Later: CoM 1
 
@@ -185,7 +184,7 @@ a `mom_1.60` support table in `Calculator/dos_translate.js`, and lift the 1.31-o
 `Calculator/dos_card.js`, `dos_prepare.js`, `dos_abi.js`, `dos_sites.js` and `dos_heroes.js` (among them
 `DOS_SPELL_DATA_131`, which `DOS_SPELL_DATA` now keys by version). Check with the stat oracle (`tools/oracle_compare.js --version mom_cp_1.60.00`).
 Establish whether 1.60's `Random` has 1.31's residue shape (`MOM131_RANDOM_WORDS`,
-`native/engine_constants.h`; `random10_words`, `native/plan.c`) and weight its dice to match; F789 finds its LFSR taps changed (`0xFFD8..0xFFEA`), read in F448.3.
+`native/engine_constants.h`; `random10_words`, `native/plan.c`) and weight its dice to match; F448.3 finds only its feedback taps changed, so the 1.31 weights apply unchanged under the same uniform-word model (`F448.3.cp160-click.evidence.md`).
 Needs F448.2b.
 Also (user, 2026-09-29, from F473): decide whether the Doom control is offered on CP 1.60, from whether F450's 1.60 table carries `ATT_DOOM_DAMAGE` (0x10) on any row, as F473 decided for 1.31. F450 finds no CP 1.60 row sets it. And (from F483): `chaosSurgeChaosChannelsArmorCP` expects 5 on a reading that `WIZARDS.EXE` contradicts at the same 1.31 addresses; check it against the CP executable.
 Also (from F448.1, which the 1.31 port does not model): CP 1.60's hero-ability lookups use the
@@ -206,9 +205,17 @@ control's tooltip claims it only because the gating hides it on 1.31 alone.
 
 ## F453 — CP 1.60 combat readers
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Re-scoped 2026-10-06 by the user: CP 1.60's click, attack calls and resolution are `BUILD` branches at the reconstruction's sites in the native port (F648–F658), not JavaScript. The version currently returns unsupported. Check with the attack instrument (`tools/attack_compare.js --version mom_cp_1.60.00`), whose dice model assumes 1.31's `Random`; decide whether it holds for CP 1.60's changed taps. Needs F452, F448.3 and F793.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Re-scoped 2026-10-06 by the user: CP 1.60's click, attack calls and resolution are `BUILD` branches at the reconstruction's sites in the native port (F648–F658), not JavaScript. The version currently returns unsupported. Check with the attack instrument (`tools/attack_compare.js --version mom_cp_1.60.00`), whose dice model assumes 1.31's `Random`; decide whether it holds for CP 1.60's changed taps. Needs F452 and F793.
 Includes the CP 1.60 halves of F226.2 (Create Undead damage routing), F229 (Exorcise's
 created-undead penalty) and Q8 (Wraith Life Steal magnitude), and the matrix on CP 1.60.
+Also (from F448.3, `Reference docs/DOS reconstructed/F448.3.cp160-click.evidence.md`): Wind
+Walking no longer makes a unit flying (`0x763C6`); `BU_Can_Melee_Across_City_Wall` refuses a
+non-flying, non-teleporting attacker across the wall box under Flying Fortress (battlefield
+`+0x1586`) and lets Wall Crusher cross like Non-Corporeal; the wall arm and a ranged attack set
+the attacker's movement byte to 0; the redraw draws every effect overlay in a mask. CP 1.60's
+`Random` changes only its feedback taps, so `MOM131_RANDOM_WORDS` applies to it unchanged under
+the same uniform-word model; whether `Target_Unit_Value` (`0x9B590`) needs its diff pass first
+is F448.7's.
 
 ## F454 — CP 1.60 requests
 
