@@ -14699,7 +14699,7 @@ extern const int16_t g_70E8[8];  /* DS:0x70E8 {-1000,20,-1000,-22,-21,21,-1,-100
 #define F544_BF_UNKNOWN_14F2        0x14F2  /* word; F426's BF_UNKNOWN_14F2 */
 #define F544_BF14F2_UNKNOWN_0       0       /* 131:0x6D4A5 */
 #define F544_BF14F2_UNKNOWN_2       2       /* 131:0x9E5AD */
-#define F544_CITY_ENCH_IDX_UNKNOWN_8 8      /* +0x1586 = city_enchantments (+0x157E) + 8 */
+#define F544_CITY_ENCH_IDX_UNKNOWN_8 8      /* +0x1586 = city_enchantments (+0x157E) + 8; unitcalc.c CITY_ENCHANT_FLYING_FORTRESS (R6.1d) */
 #define F544_WALL_UNKNOWN_1         1       /* walls[] == 1; meaning open */
 #define F544_WALL_CELL_TEST_TRUE    1       /* 131:0x6D5CF */
 #define F544_BF_B(off)              (*(uint8_t far *)((char far *)battlefield + (off)))
