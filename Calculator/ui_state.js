@@ -272,7 +272,8 @@ function customCardIdentityOffence(prefix, identity) {
     : `card ${prefix} identity ${describeStatedValue(identity)} names a roster template on a custom card`;
 }
 
-// The page state a saved state restores as. Each roster card first takes the fields its record
+// The page state a saved state restores as. A Level its version retires is first converted
+// (`migratedSavedLevels`, `page_state.js`). Each roster card then takes the fields its record
 // states from the record (`savedCardWithRosterStatement`, `page_state.js`); its format, version
 // and values are then checked before the state is made (`assertCalculatorStateWritable`), and the
 // matrix rows are restored through the matrix's own reader (`restoreMatrixPropertyState`) under
@@ -293,6 +294,7 @@ function restoredPageState(blob) {
       + `build does not offer (${offeredVersions.join(', ')}).`);
   }
   const version = blob.version;
+  blob = migratedSavedLevels(blob);
   const selections = isPlainStateObject(blob.selections) ? blob.selections : {};
   const cards = {
     a: savedCardWithRosterStatement(blob.a, selections.a, version),

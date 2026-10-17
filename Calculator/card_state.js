@@ -912,14 +912,18 @@ function presetModernRangedToken(token, source) {
   return token;
 }
 
-// The conversion of the Level values Ultra Elite and Champion, which MoM 1.31 does not offer
-// because they state a level no base experience gives, on a switch into MoM 1.31. Ultra Elite is Elite with the owner's Warlord retort, and Champion Elite with
-// the Warlord retort and Crusade, the mapping the user approved on 2026-09-30. Returns `{ level, warlordRetort, crusade }`
-// for a retired value and null for any other. Every switch into MoM 1.31 that carries a level runs
-// through this one mapping: the card's (`pageStateSetVersion`) and the matrix
-// rows' (`migratedMatrixLevel`, `page_state.js`). A restored level is not mapped: one the active
-// version does not offer halts.
-function migrateRetiredMoM131Level(level) {
+// The conversion of the Level values Ultra Elite and Champion, which MoM 1.31 and CP 1.60 do not
+// offer because they state a level no base experience gives (`cardLevelOptions`, `fields.js`).
+// Ultra Elite is Elite with the owner's Warlord retort, and Champion Elite with the Warlord retort
+// and Crusade, the mapping the user approved on 2026-09-30: `Calc_Unit_Level` adds one level for
+// each (`Reference docs/DOS reconstructed/unitcalc.c`, 131:0x977C1, 0x97809), and CP 1.60's
+// routine and `TBL_Experience` are 1.31's (`F789.cp160-diff-map.md`). Returns `{ level,
+// warlordRetort, crusade }` for a retired value under such a version and null otherwise. Every
+// conversion runs through this one mapping: a switch into the version, of the card
+// (`pageStateSetVersion`) and of the matrix rows (`migratedMatrixLevel`, `page_state.js`), and
+// a saved state or share link restored under it (`migratedSavedLevels`, `page_state.js`).
+function migrateRetiredLevel(level, version) {
+  if (!isMoMVersion(version)) return null;
   if (level === 'ultra_elite') return { level: 'elite', warlordRetort: true, crusade: false };
   if (level === 'champion') return { level: 'elite', warlordRetort: true, crusade: true };
   return null;

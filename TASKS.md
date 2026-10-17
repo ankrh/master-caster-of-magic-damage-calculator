@@ -14,13 +14,12 @@ versions, only its CP 1.60 scope is active.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F800** | CP 1.60's Level control offers base experience as MoM 1.31's does, with a stated saved-state migration. Category: other. |
-| 2 | **F802** | CP 1.60 UI suites: `UI_TEST_VERSION` accepts the active versions, and all eight suites run on CP 1.60. Category: other. |
-| 3 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
-| 4 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
-| 5 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
-| 6 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
-| 7 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 1 | **F802** | CP 1.60 UI suites: `UI_TEST_VERSION` accepts the active versions, and all eight suites run on CP 1.60. Category: other. |
+| 2 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
+| 3 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
+| 4 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
+| 5 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
+| 6 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -161,10 +160,6 @@ combination sweep (`tools/combination_sweep.js`) on CP 1.60 as the 1.31 runs wer
 dynamic triples, filing each disagreement as a defect, until a run is clean. A long run needs the
 user's approval first.
 
-
-## F800 — the CP 1.60 Level control
-
-Approved 2026-10-17 by the user in conversation, from F452. Category: **other**. CP 1.60's Level control still offers Ultra Elite and Champion, which are now unsupported. Offer base experience as 1.31 does, and state the migration of saved states and share links holding the retired values (CLAUDE.md, *Input/output contract*).
 
 ## F802 — the CP 1.60 UI suites
 

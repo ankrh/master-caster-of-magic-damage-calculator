@@ -324,7 +324,7 @@ function populateSpecialUnitOptions(prefix, version, preferred) {
 
 // The Level select's options under the version (`cardLevelOptions`, `card_state.js`), holding
 // `value`. A value the version does not offer halts: each path into a version migrates a level it
-// retires before it gets here (`migrateRetiredMoM131Level`).
+// retires before it gets here (`migrateRetiredLevel`, `card_state.js`).
 function populateLevelOptions(prefix, version, value) {
   const select = document.getElementById(prefix + 'Level');
   const options = cardLevelOptions(version);

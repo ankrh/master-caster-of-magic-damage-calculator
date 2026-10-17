@@ -209,7 +209,7 @@ const DOS_SUPPORT_VALUES = Object.freeze({
   // `_UNITS[].Level` and weapon quality `_UNITS[].mutations & 3` (`unitcalc.c`,
   // `Calc_Unit_Level` and `BU_Construct`), save for a Fantastic-type unit (conventions above).
   // The card's Level states the base experience (CLAUDE.md, *Rulings*: the stored level), as
-  // 1.31's control does (`cardLevelOptions`); a level beyond Elite is unsupported.
+  // the control does under MoM 1.31 and CP 1.60 (`cardLevelOptions`).
   level: Object.freeze({ normal: 0, regular: 1, veteran: 2, elite: 3 }),
   weapon: Object.freeze({ normal: 0, magic: 1, mithril: 2, adamantium: 3 }),
   // The shared slot's `ranged_type` (`combat.c`:70-89). A custom card states a class and a
@@ -451,13 +451,8 @@ function dosTranslateCard(state, table, version, side, city) {
     unsupported(`Armor ${armor} is not available in this version`);
   }
   if (!(state.level in table.level)) {
-    const offered = cardField('level').levelOptions(version);
-    const option = offered.find(([value]) => value === state.level);
-    if (!option) {
-      throw new Error(`Preparation: side ${side} states level ${JSON.stringify(state.level)}, `
-        + `which is none of ${offered.map(([value]) => value).join(', ')}.`);
-    }
-    unsupported(`Level ${option[1]} is not available in this version`);
+    throw new Error(`Preparation: side ${side} states level ${JSON.stringify(state.level)}, `
+      + `which is none of ${Object.keys(table.level).join(', ')}.`);
   }
   if (!(state.weapon in table.weapon)) {
     throw new Error(`Preparation: side ${side} states weapon ${JSON.stringify(state.weapon)}, `

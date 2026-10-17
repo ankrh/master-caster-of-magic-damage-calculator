@@ -155,27 +155,22 @@ function carriedSelection(selection, from, version) {
 
 // A switch to `version`. Each roster selection carries over to its record in the new roster, or
 // becomes custom where there is none; a custom card keeps its base race as `carriedBaseRace`
-// (`data.js`) carries it. A Level MoM 1.31 does not offer is converted on a switch into it
-// (`migrateRetiredMoM131Level`), its Warlord retort and Crusade marked; the matrix's level rows
+// (`data.js`) carries it. A Level the new version retires is converted (`migratedCardLevel`),
+// its Warlord retort and Crusade marked; the matrix's level rows
 // likewise (`migratedMatrixLevel`). Each side is then selected again under the new version, which
 // restates a roster card from its record and keeps every enchantment.
 function pageStateSetVersion(state, version) {
   const next = { ...state, version, selections: { ...state.selections } };
   for (const side of ['a', 'b']) {
     const selection = carriedSelection(state.selections[side], state.version, version);
-    const card = state[side];
-    const retired = isMoM131Version(version) && migrateRetiredMoM131Level(card.level);
-    const level = retired ? retired.level : card.level;
-    if (!fieldValues(cardField('level'), version).includes(level)) {
-      throw new Error(`Page state: Level ${JSON.stringify(level)} is not one ${version} offers.`);
+    const card = migratedCardLevel(state[side], version);
+    if (!fieldValues(cardField('level'), version).includes(card.level)) {
+      throw new Error(`Page state: Level ${JSON.stringify(card.level)} is not one ${version} offers.`);
     }
-    const marks = retired ? { ...(retired.warlordRetort ? { warlordRetort: true } : {}),
-      ...(retired.crusade ? { crusade: true } : {}) } : {};
-    const carried = { ...card, level,
+    const carried = { ...card,
       identity: { ...card.identity, baseRace: carriedBaseRace(card.identity.baseRace, version) } };
-    const selected = cardForSelection(carried, selection, version);
     next.selections[side] = selection;
-    next[side] = { ...selected, abilities: { ...selected.abilities, ...marks } };
+    next[side] = cardForSelection(carried, selection, version);
   }
   next.matrix = migratedMatrixLevel(state.matrix, version);
   return pageStateGated(next);
@@ -260,29 +255,60 @@ function pageStateApplyMatrixCell(state, rows, globals) {
   return pageStateGated(next);
 }
 
-// A copy of the matrix's rows with each side's Level row converted on a switch into MoM 1.31, as
-// the card's is (`migrateRetiredMoM131Level`): the row states Elite, and the owning wizard's
-// Warlord retort, and for Champion Crusade, get a row enabled as the level row is (an existing
-// row is enabled and ticked when the level row is enabled). A restore does not run this: a
-// restored level the active version does not offer halts (`assertMatrixValuesOffered`,
-// `ui_matrix_properties.js`).
+// `card` with a Level `version` retires converted (`migrateRetiredLevel`, `card_state.js`): the
+// card states Elite, and the owning wizard's Warlord retort, and for Champion Crusade, are marked.
+// Any other card is returned as it is.
+function migratedCardLevel(card, version) {
+  const retired = migrateRetiredLevel(card.level, version);
+  if (!retired) return card;
+  const marks = { warlordRetort: retired.warlordRetort, crusade: retired.crusade };
+  const abilities = { ...card.abilities };
+  for (const key of ['warlordRetort', 'crusade']) if (marks[key]) abilities[key] = true;
+  return { ...card, level: retired.level, abilities };
+}
+
+// A copy of the matrix's rows with each side's Level row a retired value converted under
+// `version`, as the card's is (`migrateRetiredLevel`): the row states Elite, and the owning
+// wizard's Warlord retort, and for Champion Crusade, get a row enabled as the level row is (an
+// existing row is enabled and ticked when the level row is enabled). The matrix's own restore
+// does not run this (`restoreMatrixPropertyState`, `ui_matrix_properties.js`): a page restore
+// converts before it (`migratedSavedLevels`).
 function migratedMatrixLevel(matrix, version) {
-  if (!isMoM131Version(version)) return matrix;
   let migrated = matrix;
   for (const box of ['a', 'b']) {
-    const rows = matrix[box].map(row => ({ ...row }));
-    const level = rows.find(row => row.key === 'level');
-    const retired = level && migrateRetiredMoM131Level(level.value);
+    if (!Array.isArray(matrix[box])) continue;
+    const at = matrix[box].findIndex(row => row && row.key === 'level');
+    const retired = at !== -1 && migrateRetiredLevel(matrix[box][at].value, version);
     if (!retired) continue;
-    level.value = retired.level;
+    const rows = matrix[box].slice();
+    const level = rows[at] = { ...rows[at], value: retired.level };
     for (const key of ['warlordRetort', 'crusade']) {
       if (!retired[key]) continue;
-      const row = rows.find(candidate => candidate.key === key);
+      const index = rows.findIndex(candidate => candidate && candidate.key === key);
+      const row = index === -1 ? null : rows[index] = { ...rows[index] };
       if (!row) rows.push({ key, enabled: level.enabled, value: true });
       else if (level.enabled) Object.assign(row, { enabled: true, value: true });
     }
     migrated = { ...migrated, [box]: rows };
   }
+  return migrated;
+}
+
+// The saved page state `blob` with the Level values its version retires converted, the migration
+// a saved state or share link takes (CLAUDE.md, *Input/output contract*): each card's
+// (`migratedCardLevel`), on its saved form, whose ability rows are the ones not at their off value
+// (`savedCardState`), and the matrix's level rows (`migratedMatrixLevel`). A part that is not a
+// saved object is left for the restore's checks to name.
+function migratedSavedLevels(blob) {
+  const isObject = value => Object.prototype.toString.call(value) === '[object Object]';
+  const migrated = { ...blob };
+  for (const side of ['a', 'b']) {
+    const card = blob[side];
+    if (isObject(card) && isObject(card.abilities)) {
+      migrated[side] = migratedCardLevel(card, blob.version);
+    }
+  }
+  if (isObject(blob.matrix)) migrated.matrix = migratedMatrixLevel(blob.matrix, blob.version);
   return migrated;
 }
 
