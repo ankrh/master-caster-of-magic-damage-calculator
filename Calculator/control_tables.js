@@ -487,8 +487,12 @@ function unportedControls({ panel, specialFlags, globals }) {
 // (`Reference docs/DOS reconstructed/F468.raise-animate-dead.evidence.md`, *What the click reads,
 // CP 1.60* and *What the click reads, CP 1.60 Raise Dead*), and a version offers controls only for
 // what changes its calculated numbers (CLAUDE.md, *Input/output contract*). The rest are unported
-// (`unportedControls`): the Received bonuses, which the Ruling states for MoM 1.31 only, and the
-// controls 1.31 does not offer.
+// (`unportedControls`): the Received bonuses, which the Ruling states for MoM 1.31 only. CP 1.60
+// offers none of the controls 1.31 does not: its reconstructed routines read Caster, Cold Immunity,
+// Charmed (`HSA_CHARMED`), Doom Damage (`ATT_DOOM_DAMAGE`, on no CP 1.60 unit row), a combat
+// summon (`Battle_Unit_Is_Summoned_Creature`, by unit type) and lightning as 1.31's do
+// (`Reference docs/DOS reconstructed/F789.cp160-diff-map.md`;
+// `F412.lightning-resist.evidence.md`).
 const CP160_DESCRIPTION_PENDING = "This version's description of the control is not written yet.";
 function portedMoM131Controls(keys) {
   return keys.map(key => {
@@ -515,9 +519,6 @@ const MOM_CP_CONTROLS = Object.freeze([
     tooltip: CP160_DESCRIPTION_PENDING }),
   ...unportedControls({
     panel: [
-      ['caster', 'Caster'], ['lightningResist', 'Lightning Resist'], ['charmed', 'Charmed'],
-      ['coldImmunity', 'Cold Immunity'], ['doom', 'Doom Damage'],
-      ['combatSummoned', 'Combat Summoned'],
       ['enchantment_resistanceToAll', 'Received res. to all'],
       ['enchantment_holyBonus', 'Received holy bonus'],
     ],

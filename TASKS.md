@@ -14,15 +14,14 @@ versions, only its CP 1.60 scope is active.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F798** | Drop Caster, Lightning Resist, Charmed, Cold Immunity, Doom and Combat Summoned from the CP 1.60 card unless CP 1.60's binary gives one a reader 1.31 lacks. Before F270.1. Category: other. |
-| 2 | **F799** | CP 1.60 Received holy bonus and Received resistance to all, under the Ruling now extended to CP 1.60. Category: faithfulness. |
-| 3 | **F800** | CP 1.60's Level control offers base experience as MoM 1.31's does, with a stated saved-state migration. Category: other. |
-| 4 | **F802** | CP 1.60 UI suites: `UI_TEST_VERSION` accepts the active versions, and all eight suites run on CP 1.60. Category: other. |
-| 5 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
-| 6 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
-| 7 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
-| 8 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
-| 9 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 1 | **F799** | CP 1.60 Received holy bonus and Received resistance to all, under the Ruling now extended to CP 1.60. Category: faithfulness. |
+| 2 | **F800** | CP 1.60's Level control offers base experience as MoM 1.31's does, with a stated saved-state migration. Category: other. |
+| 3 | **F802** | CP 1.60 UI suites: `UI_TEST_VERSION` accepts the active versions, and all eight suites run on CP 1.60. Category: other. |
+| 4 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
+| 5 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
+| 6 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
+| 7 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
+| 8 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -40,7 +39,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 7 | **F301** | CoM 1's Land Link melee write is ungated where the calculator gates it. |
 | 8 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
 | 9 | **F307** | Locate the Caster-line poison save modifier in the binaries before the Caster-line ports write it in native code (F456, F463, F467). The JavaScript port's `poisonFailProb` (`combat_special_attacks.js`, deleted by F658) applies a universal -1 to the target's resistance on every `com*` build - CoM 1 6.08, CoM2 and Warlord - so the fail probability is `(11 - res)/10` against the MoM line's `(10 - res)/10`. The rule is carried by a code comment with no `PROVENANCE` anchor and no located address, unlike the neighbouring Stoning and Death Gaze paths in the same file, and every existing fixture was authored to agree with it, so none would catch it being wrong. Note the split is MoM line versus Caster line, not DOS versus modern: CoM 1 is a DOS build and takes the -1. Category: binary reconstruction. |
-| 10 | **F522** | Does CoM 1 have Lightning Resist? The CP 1.60 half is in F798. Low priority. Category: decision. |
+| 10 | **F522** | Does CoM 1 have Lightning Resist? CP 1.60 does not offer it (F798). Low priority. Category: decision. |
 | 11 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. The CP 1.60 half is in F448. Optional, low priority. Category: binary reconstruction. |
 | 12 | **F290** | Resolve the `City_Best_Weapon` bound-versus-`>> 8` contradiction in the evidence. Category: documentation. |
 | 13 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
@@ -164,10 +163,6 @@ dynamic triples, filing each disagreement as a defect, until a run is clean. A l
 user's approval first.
 
 
-## F798 — the CP 1.60 controls MoM 1.31 does not offer
-
-Approved 2026-10-17 by the user in conversation, from F452. Category: **other**. These six are on the CP 1.60 card as unported controls, and MoM 1.31 does not offer them. For each, establish whether CP 1.60's executable reads the state it would write where 1.31 does not; offer and port it if so, otherwise remove it, with a saved-state migration or the stated halt (CLAUDE.md, *Input/output contract*). F450 finds no CP 1.60 unit row with the Doom bit; F412 found no Lightning Resist string.
-
 ## F799 — CP 1.60 Received bonuses
 
 Approved 2026-10-17 by the user in conversation, from F452 and F793. Category: **faithfulness**. CLAUDE.md's Received-bonus paragraph covers CP 1.60. Port the stated contributions' join at CP 1.60's `Calc_Battlefield_Bonuses` (the oracle's hook `0x9A96E`, F793), offer the two controls, and check with the stat and attack oracles. CP 1.60's prayer-source bytes `0xC7B4`/`0xC7B5` are left clear (F793; their reader `160:0x79DDE` is unreconstructed and looks like display code).
@@ -243,7 +238,7 @@ each is re-derived for CoM 1:
 ## F522 — Lightning Resist on CoM 1
 
 Approved 2026-09-30 by the user in conversation, from the parallel-sequence closing block. Category: **decision**. Low priority. From F412: a string search of both installs finds no Lightning Resist; their binaries were not examined. The control's tooltip claims both only because the gating hides it on 1.31 alone.
-Re-scoped 2026-10-17: the CP 1.60 half is in F798.
+Re-scoped 2026-10-17: CP 1.60 does not offer it (F798); the tooltip now hides on MoM 1.31 and CP 1.60.
 
 ## F560 — CoM 1 spell-data writers
 

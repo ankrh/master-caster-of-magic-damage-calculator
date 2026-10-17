@@ -79,8 +79,8 @@
 //   - each owner's `warlord` byte is 1 when the card marks the owning wizard's Warlord retort
 //     and 0 otherwise: `Calc_Unit_Level` tests it `> 0` (131:0x977BA) and is its one located
 //     reader (F505, answer 5);
-//   - a custom card's row carries no Caster bit (`USA_CASTER_MASK`, UC:78-79): the card has no
-//     Caster control (`MOM131_CONTROLS`, `control_tables.js`);
+//   - a custom card's row carries no Caster bit (`USA_CASTER_MASK`, UC:78-79): neither DOS port's
+//     card has a Caster control (`CONTROL_TABLES`, `control_tables.js`);
 //   - fixed city settings determine the preparation city's records (CLAUDE.md, *Rulings*).
 //     Preparation uses grid word 1, selecting none of the terrain tests, save that CP 1.60's,
 //     with no stated city, states water, grid word 0, labelled Ocean

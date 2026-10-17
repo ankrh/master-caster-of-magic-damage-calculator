@@ -1762,15 +1762,15 @@ definePresets({
     },
   },
   hasteMagicRangedHeroRepeatsMoM160: {
-    desc: 'CP 1.60\'s Haste repeat reads the attacker\'s own magic ranged type and repeats it for a hero or a Caster with the mana (160:0x99380..0x993D8), so this hero\'s magical volley repeats. Pending while CP 1.60 heroes and Caster are not ported; the expectation is the JavaScript port\'s 2.000, not taken from the game.',
+    desc: 'CP 1.60\'s Haste repeat reads the attacker\'s own magic ranged type and repeats it for a hero or a Caster with the mana (160:0x99380..0x993D8), so this hero\'s magical volley repeats. Pending while CP 1.60 heroes are not ported; the expectation is the JavaScript port\'s 2.000, not taken from the game.',
     version: V_MOM_CP,
-    a: { toHitMod: 70, identity: { isHero: true }, rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true, caster: true } },
+    a: { toHitMod: 70, identity: { isHero: true }, rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.identity.isHero=true':
-        'Keep. Inert as a consequence of the assertion: CP 1.60\'s repeat admits a hero or a Caster, and this card is both, so removing the hero-ness cannot move the number. Haste is the live half; hasteMagicRangedHeroNoRepeatMoM131 covers the missing repeat on a native 1.31 hero.',
+        'Keep. Inert as a consequence of the assertion: without the hero-ness the custom card\'s 4 ammunition (CLAUDE.md, *Rulings*) takes CP 1.60\'s ammunition branch, which repeats too, so removing it cannot move the number. Haste is the live half; hasteMagicRangedHeroNoRepeatMoM131 covers the missing repeat on a native 1.31 hero.',
     },
   },
   hasteThrownDoubles: {
