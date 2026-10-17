@@ -15,7 +15,7 @@ versions, only its CP 1.60 scope is active.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
-| 2 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453. Category: faithfulness. |
+| 2 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Category: faithfulness. |
 | 3 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
 | 4 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
 | 5 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
@@ -154,7 +154,7 @@ Split 2026-10-17 into F448.1–F448.6 from F789's recommendation; each row's rou
 
 ## F454 — CP 1.60 requests
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. The CP 1.60 requests, following the 1.31 request rows (F403-F407). Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F453.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. The CP 1.60 requests, following the 1.31 request rows (F403-F407). Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29).
 Also (user, 2026-09-29, from F440): cite DOS sources for, or narrow, the PROVENANCE entries this version's pre-port readers use without a cited DOS source (`woundedTopFigureHp`, `damageSpellResolution`, `wallOfFireToHit`, `wallOfFireAreaShape`) when this row retires those readers.
 Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` and `heavenlyLight` globals on CP 1.60 once its readers of city enchantment bytes 6 and 0x15 are confirmed; F485 offered them on 1.31 only.
 Also (user, 2026-09-30, from F468): CoM 1's `CMB_Raise_Dead` (D35) and `F468_Raise_Dead` both start at `0xAB04D`; merge them into one source with `BUILD` branches when CP 1.60 is derived.
@@ -258,7 +258,7 @@ Approved 2026-09-28 by the user in conversation, from the F414 split. Category: 
 
 ## F456 — CoM 1 combat readers
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As F453 for CoM 1. Check with the DOS instruments (`tools/oracle_compare.js`, `tools/attack_compare.js`), once they establish CoM 1's addresses. Needs F455.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As CP 1.60's click port (F453, `9da7f54`) for CoM 1. Check with the DOS instruments (`tools/oracle_compare.js`, `tools/attack_compare.js`), once they establish CoM 1's addresses. Needs F455.
 Also (user, 2026-09-30, from F490): sweep the CoM 1 fixture prose that cites the old DOS readers (`dosDefenseForAttack`, `getBlurChance`, `applyPairToHitModifiers`).
 
 ## F457 — CoM 1 requests
