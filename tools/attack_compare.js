@@ -228,8 +228,10 @@ function compareSide(realm, calc, engine, mode, samples) {
     const variance = realm.distributionStdDev(calc) ** 2;
     const se = Math.sqrt(variance / samples);
     // Means within the enumeration's tolerance agree: a deterministic total's calculated
-    // spread is rounding noise, which would make any rounding difference a large z.
-    const same = Math.abs(out.engineMean - out.calcMean) < 1e-9;
+    // spread is rounding noise, which would make any rounding difference a large z. A valid
+    // PMF's mass is 1 within 1e-9 (INV-1), which moves its mean by up to 1e-9 times its largest
+    // value.
+    const same = Math.abs(out.engineMean - out.calcMean) < 1e-9 * Math.max(1, Math.abs(high));
     out.meanZ = same ? 0 : se > 0 ? (out.engineMean - out.calcMean) / se : Infinity;
     out.worst = Math.max(out.worst, Math.abs(out.meanZ));
     out.fail = fail || out.worst >= Z_LIMIT;
