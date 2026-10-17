@@ -14,10 +14,20 @@ versions, only its CP 1.60 scope is active.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
-| 2 | **F794** | Merge `CMB_Raise_Dead` (D35) and `F468_Raise_Dead` in `combat.c` into one source with `BUILD` branches; CP 1.60 and CoM 1 share the head, and CoM 1 splits off only at `0xAB1C6..0xAB3C3` (`F468.raise-animate-dead.evidence.md`, *CP 1.60 Raise Dead*). Low priority. Category: binary reconstruction. |
-| 3 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
-| 4 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
+| 1 | **F795** | `tools/matrix_node_harness.js` defines no `location`, so since `fd7565c` `matrixInFrame` (`Calculator/ui_matrix.js`) throws and the headless matrix digests fail for every version. Category: other. |
+| 2 | **F796** | An Eternal Night control for MoM 1.31 and CP 1.60, checked against the oracle. Category: faithfulness. |
+| 3 | **F797** | CP 1.60 preparation states the water square when the card's own unit sails, so the loader does not set a sailing transport aside. Category: faithfulness. |
+| 4 | **F798** | Drop Caster, Lightning Resist, Charmed, Cold Immunity, Doom and Combat Summoned from the CP 1.60 card unless CP 1.60's binary gives one a reader 1.31 lacks. Before F270.1. Category: other. |
+| 5 | **F799** | CP 1.60 Received holy bonus and Received resistance to all, under the Ruling now extended to CP 1.60. Category: faithfulness. |
+| 6 | **F800** | CP 1.60's Level control offers base experience as MoM 1.31's does, with a stated saved-state migration. Category: other. |
+| 7 | **F802** | CP 1.60 UI suites: `UI_TEST_VERSION` accepts the active versions, and all eight suites run on CP 1.60. Category: other. |
+| 8 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
+| 9 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
+| 10 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
+| 11 | **F803** | `tools/scan_mom_binary.py`'s `Closure.switch` misses displacements Capstone prints in decimal (why `0xAEB84` is unresolved). Low priority. Category: other. |
+| 12 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
+| 13 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 14 | **F794** | Merge `CMB_Raise_Dead` (D35) and `F468_Raise_Dead` in `combat.c` into one source with `BUILD` branches; CP 1.60 and CoM 1 share the head, and CoM 1 splits off only at `0xAB1C6..0xAB3C3` (`F468.raise-animate-dead.evidence.md`, *CP 1.60 Raise Dead*). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -35,7 +45,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 7 | **F301** | CoM 1's Land Link melee write is ungated where the calculator gates it. |
 | 8 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
 | 9 | **F307** | Locate the Caster-line poison save modifier in the binaries before the Caster-line ports write it in native code (F456, F463, F467). The JavaScript port's `poisonFailProb` (`combat_special_attacks.js`, deleted by F658) applies a universal -1 to the target's resistance on every `com*` build - CoM 1 6.08, CoM2 and Warlord - so the fail probability is `(11 - res)/10` against the MoM line's `(10 - res)/10`. The rule is carried by a code comment with no `PROVENANCE` anchor and no located address, unlike the neighbouring Stoning and Death Gaze paths in the same file, and every existing fixture was authored to agree with it, so none would catch it being wrong. Note the split is MoM line versus Caster line, not DOS versus modern: CoM 1 is a DOS build and takes the -1. Category: binary reconstruction. |
-| 10 | **F522** | Does CoM 1 have Lightning Resist? The CP 1.60 half is in F452. Low priority. Category: decision. |
+| 10 | **F522** | Does CoM 1 have Lightning Resist? The CP 1.60 half is in F798. Low priority. Category: decision. |
 | 11 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. The CP 1.60 half is in F448. Optional, low priority. Category: binary reconstruction. |
 | 12 | **F290** | Resolve the `City_Best_Weapon` bound-versus-`>> 8` contradiction in the evidence. Category: documentation. |
 | 13 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
@@ -158,6 +168,46 @@ combination sweep (`tools/combination_sweep.js`) on CP 1.60 as the 1.31 runs wer
 dynamic triples, filing each disagreement as a defect, until a run is clean. A long run needs the
 user's approval first.
 
+
+## F795 — the Node matrix harness has no `location`
+
+Approved 2026-10-17 by the user in conversation. Category: **other**. From F453: `runMatrixWorkload`, `tools/matrix_native_digest.js` and `tools/native_card_digest.js` fail in matrix mode with `ReferenceError: location is not defined`, because `matrixInFrame` (`Calculator/ui_matrix.js`, near line 291) reads `location` and the Node harness defines none. Make the harness state what the page would, without a compatibility path in page code, and re-run the 1.31 matrix digest.
+
+## F796 — an Eternal Night control for MoM 1.31 and CP 1.60
+
+Approved 2026-10-17 by the user in conversation ("add an eternal night control in both versions"; the oracle has not verified that Eternal Night and the Darkness global are equivalent, and offering Holy Arms beside Holy Weapon but not Eternal Night beside Darkness reads oddly). Category: **faithfulness**. Offer Eternal Night as the owning wizard's global, stated on `players[owner].Globals[OE_ETERNAL_NIGHT]` and read by the port's `Calc_Battlefield_Bonuses` scan (`combat.c`, `131:0x9A8E1`, `160:=`), on both versions' control tables and in the matrix. State it in the oracles' mapping so the game checks it, and add fixtures that pair it with the Darkness global, including beside Heavenly Light, whose True Light the scan tests. Retire `control_tables.js`'s comment that it is not offered.
+
+## F797 — CP 1.60 sailing units state water
+
+Approved 2026-10-17 by the user in conversation, from F452. Category: **faithfulness**. CP 1.60's loader `FUN_75D93` sets aside a sailing, non-flying, non-Non-Corporeal transport wherever `(char)g_C520 != 6` (`F399.combat-start.evidence.md`, *CP 1.60*); preparation states grid word 1, so a roster ship is set aside and F452 left such units unsupported. With no stated city, the card's own Sailing states water (CLAUDE.md, *Rulings*); state `g_C520` = 6 for it and admit the units.
+
+## F798 — the CP 1.60 controls MoM 1.31 does not offer
+
+Approved 2026-10-17 by the user in conversation, from F452. Category: **other**. These six are on the CP 1.60 card as unported controls, and MoM 1.31 does not offer them. For each, establish whether CP 1.60's executable reads the state it would write where 1.31 does not; offer and port it if so, otherwise remove it, with a saved-state migration or the stated halt (CLAUDE.md, *Input/output contract*). F450 finds no CP 1.60 unit row with the Doom bit; F412 found no Lightning Resist string.
+
+## F799 — CP 1.60 Received bonuses
+
+Approved 2026-10-17 by the user in conversation, from F452 and F793. Category: **faithfulness**. CLAUDE.md's Received-bonus paragraph covers CP 1.60. Port the stated contributions' join at CP 1.60's `Calc_Battlefield_Bonuses` (the oracle's hook `0x9A96E`, F793), offer the two controls, and check with the stat and attack oracles. CP 1.60's prayer-source bytes `0xC7B4`/`0xC7B5` are left clear (F793; their reader `160:0x79DDE` is unreconstructed and looks like display code).
+
+## F800 — the CP 1.60 Level control
+
+Approved 2026-10-17 by the user in conversation, from F452. Category: **other**. CP 1.60's Level control still offers Ultra Elite and Champion, which are now unsupported. Offer base experience as 1.31 does, and state the migration of saved states and share links holding the retired values (CLAUDE.md, *Input/output contract*).
+
+## F802 — the CP 1.60 UI suites
+
+Approved 2026-10-17 by the user in conversation. Category: **other**. `tests/helpers.js` accepts one version and requires it to include the page's startup version (`mom_1.31`), so CP 1.60 cannot be selected alone. Accept a list of active versions, apply the TESTS.md wording proposed in `PROPOSALS.md` once the user accepts it, and run all eight suites on CP 1.60, filing what fails.
+
+## F801 — CP 1.60 Zombie Mastery in place
+
+Approved 2026-10-17 by the user in conversation, from F454. Category: **faithfulness**. Port the CP branch of `Post_Combat_Zombie_Mastery_Branch` (`160:0x9C3C3..0x9C55D`; `F778.in-place-conversions.evidence.md`, CP 1.60). Its added Magic and Death Immunity test (`160:0x9C3C9`) reads the battle record of the combat the unit died in, which the port does not hold; bring the options for stating it to the user before porting.
+
+## F803 — decimal switch displacements in the closure tool
+
+Approved 2026-10-17 by the user in conversation, from F448.6. Category: **other**. Low priority. The switch regex matches only `0x…` displacements; accept decimal (`cs:[bx + 8]`), run TESTS.md entry 13, and re-check F508's unresolved `0xAEB84`.
+
+## F804 — the vacuous CP 1.60 Raise Dead fixture
+
+Approved 2026-10-17 by the user in conversation, from F791. Category: **decision**. Low priority. On CP 1.60 the fixture tests only Undead with Dispel Evil, which other fixtures cover.
 ## F449 — CoM 1 records, combat start and click path
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 to
@@ -214,7 +264,7 @@ each is re-derived for CoM 1:
 ## F522 — Lightning Resist on CoM 1
 
 Approved 2026-09-30 by the user in conversation, from the parallel-sequence closing block. Category: **decision**. Low priority. From F412: a string search of both installs finds no Lightning Resist; their binaries were not examined. The control's tooltip claims both only because the gating hides it on 1.31 alone.
-Re-scoped 2026-10-17: the CP 1.60 half is in F452.
+Re-scoped 2026-10-17: the CP 1.60 half is in F798.
 
 ## F560 — CoM 1 spell-data writers
 
