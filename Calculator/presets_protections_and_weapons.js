@@ -48,28 +48,28 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.802, sdDmgToB: 1.205 },
   },
   elementalCastcp160Resist: {
-    desc: 'F272.3 qualified elemental cast: Resist, 3 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(3,0.3),0)] = 2.161144. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'CP 1.60 Resist Elements, cast overland (F272.3-source.evidence.md), adds 3 defense against a Nature attack (Battle_Unit_Defense_Special, 160:0x9A766). Ten Nature magical ranged dice at 30% against three defense dice at 30% (faces 8 to 10 of Random(10), 153/512): 2.153. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: 'mom_cp_1.60.00',
     a: { rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 2.153, sdDmgToB: 1.542 },
   },
   elementalCastcp160Armor: {
-    desc: 'F272.3 qualified elemental cast: Armor, 10 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'CP 1.60 Elemental Armor, cast overland (F272.3-source.evidence.md), adds 10 defense against a Nature attack (Battle_Unit_Defense_Special, 160:0x9A750). Ten Nature magical ranged dice at 30% against ten defense dice at 30% (faces 8 to 10 of Random(10), 153/512): 0.802. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: 'mom_cp_1.60.00',
     a: { rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.803, sdDmgToB: 1.205 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.802, sdDmgToB: 1.205 },
   },
   elementalCastcp160Both: {
-    desc: 'F272.3 qualified elemental cast: Both, 10 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'CP 1.60 Resist Elements and Elemental Armor, both cast overland (F272.3-source.evidence.md): Battle_Unit_Defense_Special adds Elemental Armor\'s 10 and skips Resist Elements (160:0x9A750, jmp at 160:0x9A753), so the result is elementalCastcp160Armor\'s 0.802. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: 'mom_cp_1.60.00',
     a: { rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true, elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.803, sdDmgToB: 1.205 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.802, sdDmgToB: 1.205 },
   },
   elementalCastcom1Resist: {
     desc: 'F272.3 qualified Resist cast on Boars (source roster defense 5, HP 5). Eligible defense 9; four attack dice cannot cross the first figure HP. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent E[max(Binomial(4,0.3)-Binomial(9,0.3),0)] = 0.143582.',
@@ -824,18 +824,18 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   holyWeaponPilotcp160Admitted: {
-    desc: 'Holy Weapon local admission in mom_cp_1.60.00: current source record selects the gate; melee mean 0.4.',
-    version: 'mom_cp_1.60.00',
-    a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:true }, abilities: { holyWeapon:true } },
-    b: { hp:10 },
-    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
-  },
-  holyWeaponPilotcp160Refused: {
-    desc: 'Holy Weapon local refusal in mom_cp_1.60.00: current source record selects the gate; melee mean 0.3.',
+    desc: 'CP 1.60 Holy Weapon on a normal unit is admitted by the overland target screen and stored on the permanent record (160:0xB3718); the relocated BU_Apply_Specials tail raises melee_tohit (160:0x8F1DD), which the normalization moves into tohit (160:0x8F25B): melee 1 at 40% (faces 7 to 10 of Random(10), 204/512) = 0.398. holyWeaponPilotcp160Refused is the same card on a Fantastic row. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: 'mom_cp_1.60.00',
     a: { atk:1, hp:10, identity: { templateId:50, baseRace:'Nature', baseFantastic:false }, abilities: { holyWeapon:true } },
     b: { hp:10 },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
+  },
+  holyWeaponPilotcp160Refused: {
+    desc: 'CP 1.60 Holy Weapon on a Fantastic row is refused by the overland target screen\'s class-15 test (refusal 160:0xB323B, as in 1.31; F404), so it writes nothing and melee 1 stays at 30% (faces 8 to 10 of Random(10), 153/512): 0.299. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: 'mom_cp_1.60.00',
+    a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:true }, abilities: { holyWeapon:true } },
+    b: { hp:10 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   holyWeaponPilotcom1Admitted: {
     desc: 'Holy Weapon local admission in com_6.08: current source record selects the gate; melee mean 4.8.',
@@ -943,39 +943,40 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   holyWeaponMissile: {
-    desc: 'Holy Weapon missile: rtb 1 @ base 30% + HW +10% = 40% vs def 0 → E[dmg]=0.4',
+    desc: 'Holy Weapon missile (CP 1.60): the ranged arm admits a missile (160:0x8F1FB) and raises ranged_tohit (160:0x8F203), and the normalization moves the +1 it shares with melee_tohit into tohit (160:0x8F25B): missile 1 at 40% (faces 7 to 10 of Random(10), 204/512) = 0.398. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     // Held on CP 1.60 by the secondary-slot pairing; see the family note above holyWeaponMelee.
     version: V_MOM_CP,
     a: { rtbType:'missile', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   holyWeaponBoulder: {
-    desc: 'Holy Weapon boulder: rtb 1 @ base 30% + HW +10% = 40% vs def 0 → E[dmg]=0.4',
+    desc: 'Holy Weapon boulder (CP 1.60): as holyWeaponMissile, the ranged arm admits a boulder (160:0x8F1FB) and the normalization moves the +1 into tohit (160:0x8F25B): boulder 1 at 40% (204/512) = 0.398. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     // Held on CP 1.60 by the secondary-slot pairing; see the family note above holyWeaponMelee.
     version: V_MOM_CP,
     a: { rtbType:'boulder', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   holyWeaponNotStoningGaze: {
-    desc: 'Holy Weapon does NOT boost a gaze: rtb 1 gaze(Stoning) @ 30% (no HW bonus) -> E[dmg]=0.3',
+    desc: 'Holy Weapon does not boost a gaze (CP 1.60): gaze 1 at 30% (faces 8 to 10 of Random(10), 153/512) = 0.299. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     // A gaze is a `ranged_type` value, raw 103..105, so `RAT_CLASS` is 10 and the CP 1.60
     // secondary gate `ranged_type == RAT_THROWN || RAT_CLASS(ranged_type) <= RAT_CLASS_MISSILE`
     // (`unitcalc.c`, 160:0x8F1E9/0x8F1FB) excludes it - and the normalization that follows takes
     // its guarded arm, `common = min(melee_tohit, ranged_tohit)` = 0, because the same value is
-    // not `RAT_NONE` (160:0x8F23E). This card is holyWeaponNotMagicRanged with only `rtbType`
-    // changed and the same 0.300 against holyWeaponMissile's 0.400. The defender's Stoning
-    // Immunity keeps the petrify roll out of the number: what is asserted is the gaze's damage.
+    // not `RAT_NONE` (160:0x8F23E). The attacker is holyWeaponNotMagicRanged's with only
+    // `rtbType` changed, clicking in melee so that the gaze fires, and gives the same 0.299
+    // against holyWeaponMissile's 0.398. The defender's Stoning Immunity keeps the petrify roll
+    // out of the number: what is asserted is the gaze's damage.
     version: V_MOM_CP,
     a: { rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { hp:10, abilities: { stoningImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   holyWeaponNotMagicRanged: {
-    desc: 'Holy Weapon does NOT boost magic ranged: rtb 1 magic_c @ 30% (no HW bonus) → E[dmg]=0.3',
+    desc: 'Holy Weapon does not boost a magical ranged attack (CP 1.60): the ranged arm excludes a magic type (160:0x8F1FB) and the normalization takes nothing from melee (160:0x8F23E), so magic 1 stays at 30% (faces 8 to 10 of Random(10), 153/512) = 0.299. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     // Held on CP 1.60 with its three one-field siblings; see the family note above
     // holyWeaponMelee. Its own mean does not move on either build - the claim is an absence - but
     // the vacuity note below calls holyWeaponMissile and holyWeaponBoulder "this card with only
@@ -984,13 +985,13 @@ definePresets({
     version: V_MOM_CP,
     a: { rtbType:'magic_c', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that Holy Weapon reaches no part of a magical ranged attack, and the fixture leaves it nothing else to touch - the card carries no melee for the To Hit half, and the defender no Weapon Immunity for the bypass - so the only feature the fixture adds cannot move the number.',
       'a.ability.holyWeapon':
-        'Keep, and the absence is the rule under test: the secondary threshold is picked per channel, and its ranged arm admits missile, boulder and thrown only, so a magic_c type takes nothing. holyWeaponMissile and holyWeaponBoulder are this card with only rtbType changed and both pin 0.400 against this 0.300, the difference being the +10% this fixture denies.',
+        'Keep, and the absence is the rule under test: the secondary threshold is picked per channel, and its ranged arm admits missile, boulder and thrown only, so a magic_c type takes nothing. holyWeaponMissile and holyWeaponBoulder are this card with only rtbType changed and both pin 0.398 against this 0.299, the difference being the +10% this fixture denies.',
     },
   },
   holyWeaponNotFireBreath: {
@@ -1001,15 +1002,13 @@ definePresets({
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.697, sdDmgToB: 0.670 },
   },
-  // The overland carrier reaches 1.31's consumer, so both channels gain and the mean is 0.800.
   // What this fixture states is **1.31's own secondary arm**, which names its three admitted
   // types outright - `ranged_type == RAT_THROWN || RAT_CLASS(ranged_type) == RAT_CLASS_BOULDER ||
   // RAT_CLASS(ranged_type) == RAT_CLASS_MISSILE`, 131:0x8F1FF/0x8F214/0x8F227 - against
-  // holyWeaponThrownPatched's 1.60 arm, which reaches the same 0.800 through the widened
-  // `RAT_CLASS(ranged_type) <= RAT_CLASS_MISSILE` (160:0x8F1FB) and the normalization block 1.31
-  // does not have. Two builds, two sites, one value: the pair states that the widening did not
-  // change the answer for Thrown, which is what the original "MoM 1.31 bug" claim denied and the
-  // reconstruction does not support.
+  // holyWeaponThrownPatched's 1.60 arm, which admits Thrown through the widened
+  // `RAT_CLASS(ranged_type) <= RAT_CLASS_MISSILE` (160:0x8F1FB) and then moves the +1 into
+  // tohit through the normalization block 1.31 does not have. Both builds raise ranged_tohit for
+  // Thrown; only in CP 1.60 does the thrown attack read it, 0.797 against 0.697.
   holyWeaponThrownMoM: {
     summary: 'Holy Weapon raises melee to-hit but not the Thrown attack\'s to-hit.',
     desc: 'Holy Weapon vs Thrown (MoM 1.31): 1.31\'s `== RAT_THROWN` arm (131:0x8F1FF) raises ranged_tohit, which a thrown attack does not read: `BU_ProcessAttack` adds ranged_tohit to a ranged attack and melee_tohit to melee only. Melee 1 @ 30% + 10% and thrown 1 @ 30% = 0.4 + 0.3 = 0.7; the attack instrument (tools/attack_compare.js) agrees.',
@@ -1019,7 +1018,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.697, sdDmgToB: 0.670 },
   },
   holyWeaponThrownPatched: {
-    desc: 'Holy Weapon vs Thrown (MoM CP 1.60+), through the widened `RAT_CLASS <= RAT_CLASS_MISSILE` arm and the normalization after it: melee 1 @ 40% + thrown 1 @ 40% = 0.8. Its 1.31 pair above reaches the same value through a different site.',
+    desc: 'Holy Weapon vs Thrown (MoM CP 1.60): the widened arm admits Thrown (160:0x8F1FB) and the normalization moves the +1 shared by melee_tohit and ranged_tohit into tohit (160:0x8F25B), which the thrown attack reads too: melee 1 and thrown 1, each at 40% (faces 7 to 10 of Random(10), 204/512) = 0.797, against holyWeaponThrownMoM\'s 0.697. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:1, rtbType:'thrown', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { hp:10 },
@@ -1855,7 +1854,7 @@ definePresets({
     },
   },
   ccDefenseFixed: {
-    desc: 'Chaos Channels Defense (CP 1.60): +3 def (Insecticide fix) → 7 atk 100% hit, def 0+3=3, 100% block → 4 dmg',
+    desc: 'Chaos Channels Defense (CP 1.60): the demon-skin armor adds 3 defense (160:0x8F6E2) once, since CP 1.60 passes the stat recompute\'s BU_Apply_Specials call no mutations (`Reference docs/MoM binary analysis.md`, *BU_Apply_Specials runs twice*), where 1.31 adds it twice (ccDefense131). A DOS card states no To Block modifier, so 7 hits at 100% meet three defense dice at 30% (faces 8 to 10 of Random(10), 153/512): 6.104. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:7, toHitMod:70, hp:10 },
     b: { toBlkMod:70, hp:10, abilities: { ccDefense: true } },
@@ -1893,7 +1892,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   ccFireBreathRejectsPositiveThrownCP: {
-    desc: 'Chaos Channels Fire Breath (CP 1.60): positive base Thrown 3 exceeds the patched ceiling of 0, so the shared slot stays Thrown; Chaos identity still admits the +2 node aura, making melee 3 + Thrown 5 = 8 (7 if wrongly replaced, 4 without Chaos Channels)',
+    desc: 'Chaos Channels Fire Breath (CP 1.60): the base Thrown 3 exceeds the patched ceiling of 0 (160:0xA4E4F..0xA4E5E), so the outcome is one the engine\'s draw never produces for this unit, and by the Rulings the request is refused. The unit stays non-Chaos, so the Chaos node aura gives it nothing: melee 1 + Thrown 3 at 100% = 4. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:3, hp:10, abilities: { ccFireBreath: true } },
     b: { hp:10 },
@@ -1910,12 +1909,12 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   ccFireBreathRecomputeFixedCP: {
-    desc: 'The same fixture on CP 1.60, which zeroes the mutations byte at the second call so the fire-breath block runs once: the Chaos node aura keeps its +2 on the shared slot, giving melee 3 + breath 4 = 7 dmg against 1.31\'s 5.',
+    desc: 'The same fixture on CP 1.60, which passes the stat recompute\'s BU_Apply_Specials call no mutations, so the fire-breath block (160:0x8F728) does not run again after the Chaos node aura: the aura\'s +2 on melee (160:0x8FF6F) and on the breath (160:0x8FF97) stands, giving melee 3 + breath 4 = 7 against 1.31\'s 5. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     nodeAura: 'chaos',
     a: { atk:1, toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
     b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   ccFireBreathCoexistsWithLightningCoM2: {
     // `Caster.exe` $00599EE8 does `firebreath += 4` and writes no other
@@ -2100,14 +2099,14 @@ definePresets({
     },
   },
   luckyEnemyPenaltyRemovedPatched: {
-    desc: 'Lucky Enemy Melee Penalty (MoM CP 1.60): fix — enemy penalty removed. 1 atk 30% vs Lucky → still 0.3',
+    desc: 'Lucky Enemy Melee Penalty (MoM CP 1.60): fix — BU_ProcessAttack\'s melee arm no longer subtracts the defender\'s To Block, which Lucky raises (160:0x8EF8A), from the attacker\'s To Hit (NOPs at 160:0x99C3A..0x99C3B). Melee 1 stays at 30% (faces 8 to 10 of Random(10), 153/512): 0.299. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:1, hp:10 },
     b: { hp:10, abilities: { lucky: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the claim is that CP 1.60 removed the enemy penalty, so the defender\'s Lucky has to move nothing. Its own four writes (131:0x8EF6F, the same in 160, `Reference docs/DOS reconstructed/unitcalc.c`) have nothing to act on here either - the defender never attacks, its Defence 0 rolls no blocking dice, and the fixture makes no resistance roll.',
+        'Inert by construction: the claim is that CP 1.60 removed the enemy penalty, so the defender\'s Lucky has to move nothing. Its own writes (160:0x8EF7A..0x8EF9A, `Reference docs/DOS reconstructed/unitcalc.c`) have nothing to act on here either - the defender never attacks, its Defence 0 rolls no blocking dice, and the fixture makes no resistance roll.',
       'b.ability.lucky':
         'Keep, and the absence is the fix under test: 1.31\'s melee arm of `BU_ProcessAttack` takes the defender\'s To Block, which Lucky raises, off the attacker\'s To Hit, and CP 1.60 replaces that subtraction with two NOPs (160:0x99C3A..0x99C3B, `Reference docs/DOS reconstructed/combat.c`), so the 30% base To Hit stands. luckyEnemyMeleePenalty131 is this fixture with `version` alone changed and pins 0.199. version-dead is a coverage fact rather than a second claim: this is the only mom_cp_1.60.00 preset in the suite that configures `lucky`.',
     },
@@ -2228,7 +2227,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
   blurFixedMoM160: {
-    desc: 'Blur v1.60 (fixed, 10%): 10 atk 100% hit, B has blur — no skip bug, E[dmg]=9.0',
+    desc: 'Blur (CP 1.60), cast on B\'s side: each landed hit is removed on a Random(10) face of 1 (160:0x9A291..0x9A29A), 52/512, and the loop does not skip the hit after a removed one (160:0x9A29D), where 1.31 tests face 10 and skips. 10 hits at 100%, each kept with 460/512: 8.984. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:10, toHitMod:70, hp:10 },
     b: { def:0, hp:100, abilities: { blur: true } },
@@ -2269,18 +2268,18 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
   blurIllImmFixed: {
-    desc: 'Blur v1.60 fixed: attacker illusionImmunity disables blur — E[dmg]=10',
+    desc: 'Blur (CP 1.60) with Illusion Immunity on the attacker: CP 1.60 tests the attacker\'s Illusion Immunity (160:0x9A239..0x9A24C, 0x9A271..0x9A284), where 1.31 tests the defender\'s, so Blur removes nothing and 10 hits at 100% deal 10. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:10, toHitMod:70, hp:10, abilities: { illusionImmunity: true } },
     b: { def:0, hp:100, abilities: { blur: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.blur':
-        'Keep. Inert as a consequence of the assertion: the claim is that CP 1.60 reads Illusion Immunity on the attacker, which is where this fixture puts it, so the defender\'s Blur has to be worth nothing. `getBlurChance` (combat_effects.js) picks the 10% rate and then returns 0 on the attacker\'s Illusion Immunity. The attacker\'s Illusion Immunity is the live half; blurIllImmAtkBugV131 is this fixture with `version` alone changed to 1.31, where the same flag is read on the wrong unit and the Blur survives at 9.083.',
+        'Keep. Inert as a consequence of the assertion: the claim is that CP 1.60 reads Illusion Immunity on the attacker (`BU_ProcessAttack`, native/attack_calls.c), which is where this fixture puts it, so the defender\'s Blur has to be worth nothing. The attacker\'s Illusion Immunity is the live half; blurIllImmAtkBugV131 is the 1.31 arm, where the flag is read on the defender and the Blur survives at 9.086.',
     },
   },
   blurIllImmDefenderFixed: {
-    desc: 'Blur v1.60 fixed: defender illusionImmunity does NOT disable their own blur (correct unit checked) — E[dmg]=9.0',
+    desc: 'Blur (CP 1.60) with Illusion Immunity on the defender: CP 1.60 tests the attacker\'s (160:0x9A239..0x9A24C, 0x9A271..0x9A284), so the defender\'s own does not disable its Blur, and the result is blurFixedMoM160\'s 8.984. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:10, toHitMod:70, hp:10 },
     b: { def:0, hp:100, abilities: { blur: true, illusionImmunity: true } },
@@ -2299,14 +2298,14 @@ definePresets({
     },
   },
   invisToHitMoM: {
-    desc: 'Invisibility in MoM: −10% to-hit penalty (no blur-equivalent): 10 atk 90% hit, def 0 → E[dmg]=9.0',
+    desc: 'Invisibility (CP 1.60): BU_ProcessAttack takes 10% off the attacker\'s To Hit against an invisible defender (160:0x99C89..0x99CC4, as in 1.31), so 10 hits at 90% (faces 2 to 10 of Random(10), 460/512): 8.984. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:10, toHitMod:70, hp:10 },
     b: { def:0, hp:100, abilities: { invisibility: true, enchantment_invisibility: true } },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 8.984, sdDmgToB: 0.955 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact - the key abbreviates the ability, so camelTokens gives `invis`/`to`/`hit`/`mo`/`m` while the candidate\'s only terms are its key and label, `invisibility` and `Invisibility` (`ENCHANTMENT_DEFS`, enchantments.js). The feature is live: on a MoM build `invisGivesBlur` is false (`getBlurChance`, combat_effects.js), so Invisibility acts only as the -10 percentage points `applyPairToHitModifiers` writes (combat_phases.js), gated on `!invisIsCoM`, taking a capped 100% To Hit to 90% for 9.000 where a visible defender takes the full 10.',
+        'Keep. A pure tokenisation artefact - the key abbreviates the ability, so camelTokens gives `invis`/`to`/`hit`/`mo`/`m` while the candidate\'s only terms are its key and label, `invisibility` and `Invisibility` (`ENCHANTMENT_DEFS`, enchantments.js). The feature is live: Invisibility\'s To Hit decrement in `BU_ProcessAttack` (native/attack_calls.c) takes 100% to 90% for 8.984, where a visible defender takes the full 10.',
     },
   },
   blurInvisCoM: {
@@ -2397,14 +2396,14 @@ definePresets({
 
   // --- Cause Fear (v1.60 fixed behavior) ---
   fearAttackerFixed: {
-    desc: 'Cause Fear Attacker (MoM CP 1.60): fix — A fears B normally, no self-fear bug. E[dmgB]=12 (all 4 figs), E[dmgA]=1.5',
+    desc: 'Cause Fear Attacker (MoM CP 1.60): A\'s 4 figures deal 12 at 100%; before B\'s counterattack, A\'s Fear rolls against B\'s one figure (BU_CauseFear(attacker, defender), 160:0x997FB), which fails resistance 5 on faces 6 to 10 of Random(10) (255/512), so B counters 3 with 257/512: 1.506. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { figs:4, atk:3, toHitMod:70, hp:10, abilities: { fear: true, enchantment_fear: true } },
     b: { atk:3, toHitMod:70, hp:20, def:0, res:5 },
     expected: { dmgToA: 1.506, sdDmgToA: 1.500, dmgToB: 12.000, sdDmgToB: 0.000 },
   },
   fearDefenderFixed: {
-    desc: 'Cause Fear Defender (MoM CP 1.60): fix — B defending Fear now works, fears A (50%). E[dmgB]=2.5, E[dmgA]=5',
+    desc: 'Cause Fear Defender (MoM CP 1.60): fix — before A\'s melee, CP 1.60 rolls the defender\'s Fear against the attacker\'s figures (BU_CauseFear(defender, attacker), 160:0x998D6), where 1.31 passes the attacker as the source. A\'s one figure fails resistance 5 with 255/512, so A deals 5 with 257/512: 2.510; B counters 5. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:5, toHitMod:70, hp:10, res:5 },
     b: { atk:5, toHitMod:70, hp:10, def:0, res:5, abilities: { fear: true, enchantment_fear: true } },
@@ -2425,7 +2424,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 2.000 },
   },
   fearDefenderFixedFirstStrike: {
-    desc: 'Cause Fear bilateral + First Strike (MoM CP 1.60): B fears A before FS; A fears B after FS before counter',
+    desc: 'Cause Fear bilateral + First Strike (MoM CP 1.60): B\'s Fear rolls against A before A\'s first strike (160:0x996CA), so A\'s 10 land with 257/512: 5.020. B, if alive, counters after A\'s Fear rolls against it (160:0x997FB): 10 with 255/512 * 257/512 = 2.500. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:10, toHitMod:70, hp:10, res:5, abilities: { firstStrike: true, fear: true, enchantment_fear: true } },
     b: { atk:10, toHitMod:70, hp:10, def:0, res:5, abilities: { fear: true, enchantment_fear: true } },

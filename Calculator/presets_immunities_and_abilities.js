@@ -307,7 +307,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
   },
   weaponImmunityGenericPatched: {
-    desc: 'Weapon Immunity vs Generic unit (MoM CP 1.60): fix — WI applies, def 0→10, 100% block → 0 dmg',
+    desc: 'Weapon Immunity vs a generic Trireme (MoM CP 1.60). Pending while CP 1.60 does not support a sailing transport; the expectation is the JavaScript port\'s, not taken from the game, and is re-taken when the card computes.',
     version: V_MOM_CP,
     aUnitName: 'Trireme',
     b: { atk:0, def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
@@ -333,7 +333,7 @@ definePresets({
     version: V_MOM_CP,
     aUnitName: 'Catapult',
     b: { atk:0, def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.802, sdDmgToB: 1.205 },
   },
 

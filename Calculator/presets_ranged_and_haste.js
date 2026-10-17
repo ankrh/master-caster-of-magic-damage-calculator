@@ -177,7 +177,7 @@ definePresets({
     },
   },
   distPenaltyHeroMoM12: {
-    desc: 'MoM 1.60: hero archer at range 12 → −40% penalty → 60% effective (no hero exemption)',
+    desc: 'MoM CP 1.60: a hero archer at range 12 takes the full −40% penalty, as distPenaltyMoM12 does: BU_ProcessAttack\'s distance block (160:0x99B79..0x99BDC) has no hero test, where CoM 1 skips it for a hero (com1:0x99B64..0x99B77). Pending while CP 1.60 heroes are not ported; the expectation is the JavaScript port\'s 0.600, not taken from the game, and is re-taken when the port computes the card.',
     version: V_MOM_CP,
     a: { toHitMod: 70, identity: { isHero: true }, rtbType:'missile', rtb:1, hp:10 },
     b: { hp:10 },
@@ -185,7 +185,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.490 },
     vacuity: {
       'every-feature-inert':
-        'Inert by design: MoM grants no hero exemption, so the hero takes the full -40. distPenaltyMoM12 differs only in a.unitType and pins 0.598.',
+        'Inert by design: MoM grants no hero exemption, so the hero takes the full -40. distPenaltyMoM12 differs only in a.identity.isHero; its 0.598 is the game\'s, and this pending block\'s 0.600 predates it.',
       'a.identity.isHero=true':
         'Keep, and the absence is the rule under test. Among the DOS builds the hero exemption is CoM 1\'s alone (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*), and this is its MoM arm. distPenaltyHeroCoM12 is the positive arm: the same fixture in CoM pins 1.000 against distPenaltyCoM12\'s 0.700. version-dead is expected here - no other mom_cp_1.60.00 preset makes hero move a number.',
     },
@@ -1683,13 +1683,13 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.391, sdDmgToB: 1.295 },
   },
   hasteCastAdmittedRangedMoM160: {
-    desc: 'The same cast on a second build and a second consumer channel. It does NOT witness the slot allocation - both builds use the one BUE_HASTE bit, so no fixture could, and the single-slot claim is unitcalc.c:107-118\'s. What it pins is that CP 1.60 takes the cast route, through a consumer the melee fixture never reaches: the ranged repeat at 160:0x9935C (combat.c:3743). Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the bit leaves one volley, E = 0.900 at sd 0.794. CoM 1 is the third build the handler covers, and hasteCustomCastCoM1 below is its fixture.',
+    desc: 'The same cast on CP 1.60 and a second consumer channel: the resolver ORs BUE_HASTE 0x0800 into Combat_Effects (160:0x82657), and the ranged repeat tests that bit (160:0x9935C) and, for a missile, takes the ammunition branch (160:0x993F1; the custom card carries 4 by the Ruling). Three missile dice at the ordinary 30% (faces 8 to 10 of Random(10), 153/512), fired twice: 6 dice, 1.793. hasteCustomCastCoM1 below is the CoM 1 fixture.',
     version: V_MOM_CP,
     a: { rtbType: 'missile', rtb: 3, hp: 10,
       identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { haste: true } },
     b: { def: 0, hp: 20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 1.793, sdDmgToB: 1.121 },
   },
   // The third build the DOS Haste handler covers, on a custom card with no
@@ -1762,15 +1762,15 @@ definePresets({
     },
   },
   hasteMagicRangedHeroRepeatsMoM160: {
-    desc: 'MoM CP 1.60 added the missing hero test, so this custom hero\'s magical ranged attack is repeated → 2.0 damage',
+    desc: 'CP 1.60\'s Haste repeat reads the attacker\'s own magic ranged type and repeats it for a hero or a Caster with the mana (160:0x99380..0x993D8), so this hero\'s magical volley repeats. Pending while CP 1.60 heroes and Caster are not ported; the expectation is the JavaScript port\'s 2.000, not taken from the game.',
     version: V_MOM_CP,
     a: { toHitMod: 70, identity: { isHero: true }, rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true, caster: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.identity.isHero=true':
-        'Keep. Inert as a consequence of the assertion: CP 1.60 added the missing hero test, so a hero is repeated exactly like a non-hero and removing the hero-ness cannot move the number - that sameness is the claim. Haste is the live half at delta 1; hasteMagicRangedHeroNoRepeatMoM131 covers the missing repeat on a native 1.31 hero.',
+        'Keep. Inert as a consequence of the assertion: CP 1.60\'s repeat admits a hero or a Caster, and this card is both, so removing the hero-ness cannot move the number. Haste is the live half; hasteMagicRangedHeroNoRepeatMoM131 covers the missing repeat on a native 1.31 hero.',
     },
   },
   hasteThrownDoubles: {
@@ -1843,7 +1843,7 @@ definePresets({
     expected: { dmgToA: 6.891, sdDmgToA: 3.238, dmgToB: 8.091, sdDmgToB: 3.244 },
   },
   hasteComplexThrownDefenderGaze160: {
-    desc: 'Haste FS+Thrown vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.60)',
+    desc: 'Haste FS+Thrown vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM CP 1.60), the CP 1.60 arm of hasteComplexThrownDefenderGaze. The game\'s enumeration does not finish in 30 s; the expectation is the calculator\'s, which the attack instrument\'s 1,000,000-sample run agrees with.',
     version: V_MOM_CP,
     a: { atk:1, rtbType:'thrown', rtb:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, enchantment_immolation: true, fear:true, enchantment_fear: true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { cityPosition: 'wall', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, enchantment_immolation: true, fear:true, enchantment_fear: true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
@@ -1860,7 +1860,7 @@ definePresets({
     expected: { dmgToA: 6.891, sdDmgToA: 3.238, dmgToB: 5.397, sdDmgToB: 3.072 },
   },
   hasteComplexBilateralGaze160: {
-    desc: 'Haste FS+Gaze vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.60)',
+    desc: 'Haste FS+Gaze vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM CP 1.60), the CP 1.60 arm of hasteComplexBilateralGaze. The game\'s enumeration does not finish in 30 s; the expectation is the calculator\'s, which the attack instrument\'s 1,000,000-sample run agrees with.',
     version: V_MOM_CP,
     a: { rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, enchantment_immolation: true, fear:true, enchantment_fear: true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { cityPosition: 'wall', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, enchantment_immolation: true, fear:true, enchantment_fear: true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
@@ -2049,17 +2049,15 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   chaosSurgeChaosChannelsArmorCP: {
-    desc: 'Chaos Surge (CP 1.60) on a unit Chaos Channels\' demon-skin armor made Chaos: melee 5 stays 5 on the reading that the realm test at 160:0x8F138 runs before the realm writes inside the BU_Apply_Specials call at 160:0x8F2A2 and so sees a non-Chaos unit. The same reading at the same MoM 1.31 addresses is contradicted by WIZARDS.EXE, which lands the surge (chaosSurgeChaosChannelsArmorMoM, 7), so this expectation is unchecked against the CP executable. The armor fix that separates CP from 1.31 touches Defense, not this gate.',
+    desc: 'Chaos Surge (CP 1.60, player 0 holds it) on a unit Chaos Channels\' demon-skin armor made Chaos: melee 5 + 2 = 7, as in chaosSurgeChaosChannelsArmorMoM. The battle load\'s constructor fails the realm test (160:0x8F138), but its BU_Apply_Specials call writes race Chaos on the battle record (160:0x8F6FE), so the combat preparation\'s constructor (FUN_6C5C7) passes it and adds the +2 (160:0x8F168). The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:5, toHitMod:70, hp:10, abilities: { ccDefense: true } },
     b: { hp:10 },
     chaosSurgeHeld: true,
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {
-      'every-feature-inert':
-        'Inert by construction: the claim is that the surge cannot see the realm Chaos Channels grants, so neither the grant nor the surge alone can move the melee 5.',
       'combat.chaosSurgeHeld':
-        'Keep, and the absence is the rule under test as the expectation reads it: the realm test at 160:0x8F138 running before the realm writes inside the BU_Apply_Specials call at 160:0x8F2A2 (a reading WIZARDS.EXE contradicts at the same MoM 1.31 addresses; see the description), and the CP armor fix touches Defense, not this gate. chaosSurgeChaosChannelsArmorCoM pins 8.000 on the same card in CoM 1. version-dead is literally true and uninformative here: this is the only mom_cp_1.60.00 preset that configures Chaos Surge at all, so CP\'s positive melee bonus is unasserted.',
+        'Keep: the surge\'s +2 is the claim, and it reaches the unit only through the race Chaos Channels writes (see the description). chaosSurgeChaosChannelsArmorCoM pins 8.000 on the same card in CoM 1. This is the only mom_cp_1.60.00 preset that configures Chaos Surge.',
     },
   },
   chaosSurgeChaosChannelsArmorCoM: {

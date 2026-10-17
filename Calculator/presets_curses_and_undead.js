@@ -126,7 +126,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.494, sdDmgToB: 1.802, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
   },
   righteousnessLifeStealDrain160: {
-    desc: 'MoM 1.60 makes the same Righteousness write as 1.31: Life Steal −30 vs Res 5 drains 1.500',
+    desc: 'Righteousness vs Life Steal −30 (CP 1.60): as in 1.31, Combat_Effective_Resistance adds 30 against a Death attack (160:0x990D5), so resistance 35 − 30 leaves Life Steal a drain of 1.494 HP, healed to A and booked as undeath damage. The melee 1 at 100% meets the defender\'s one defense die at 30% (faces 8 to 10 of Random(10), 153/512): 0.701 regular, 2.195 in all. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 30, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:1, toBlkMod:70, res:5, hp:60, abilities: { righteousness: true } },
@@ -274,7 +274,7 @@ definePresets({
     },
   },
   zeroMeleeAttackerStillCounteredMoM160: {
-    desc: 'The same in MoM CP 1.60, which patches BU_ProcessAttack’s own zero-strength abort out entirely (0x99ED2, 7F→EB): dmgToA 3.0, dmgToB 0.0',
+    desc: 'The same in MoM CP 1.60, which patches BU_ProcessAttack’s own zero-strength abort out entirely (160:0x99ED2, 7F→EB): the zero-melee attacker deals nothing and B\'s counterattack deals its 3 at 100%. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:0, hp:20 },
     b: { atk:3, def:0, toHitMod:70, hp:20 },
@@ -706,7 +706,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
   weaknessThrownFixed160: {
-    desc: 'Weakness thrown (MoM 1.60 fixed): thrown 5 − 2 = 3, melee 5 − 2 = 3 → total 6 dmg',
+    desc: 'Weakness thrown (MoM CP 1.60 fixed): the recompute lowers melee 5 to 3 (160:0x908EA) and the thrown 5 to 3 as well (160:0x90925), so thrown 3 + melee 3 at 100% against no defense = 6. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:5, rtbType:'thrown', rtb:5, toHitMod:70, hp:10, abilities: { weakness: true } },
     b: { atk:0, hp:10 },
@@ -808,12 +808,12 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   mindStormCastDefenseCP160: {
-    desc: 'CP 1.60 reads the battle bit and removes five defense dice, so a 30% attack die faces no defense.',
+    desc: 'CP 1.60 Mind Storm stores its battle bit (160:0x82520) and the recompute takes the defender\'s defense 5 to 0 (160:0x9097E), so one attack die at 30% (faces 8 to 10 of Random(10), 153/512) faces no defense: 0.299. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
     b: { def: 5, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { mindStorm: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   mindStormCastMeleeCoM1: {
     desc: 'CoM 1 reads the battle bit and takes 3 from melee; 8 guaranteed dice become 5.',
@@ -971,12 +971,12 @@ definePresets({
     expected: { dmgToA: 2.391, sdDmgToA: 0.697, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   vertigoCastDefenseCP160: {
-    desc: 'CP 1.60 reads the same BUE_VERTIGO battle bit and removes the sole defense die: one 30% attack die deals 0.300 damage on average.',
+    desc: 'CP 1.60 Vertigo stores BUE_VERTIGO (160:0x822E5) and the recompute takes the defender\'s sole defense die away (160:0x908CE), so one attack die at 30% (faces 8 to 10 of Random(10), 153/512): 0.299. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
     b: { def: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { vertigo: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   vertigoCastNoLocalRebuildCoM1: {
     desc: 'F330. CoM 1 stores BUE_VERTIGO but its named successful continuation has no local rebuild, so the current one-die defense remains at 30% To Block for this click: one 30% attack die deals 0.210 damage on average. The later consumer still reads the stored bit when a recalculation occurs.',
@@ -1104,18 +1104,18 @@ definePresets({
     },
   },
   undeadBypassesWeaponImmunity: {
-    desc: 'Undead normal unit bypasses defender WI: unitType overridden to fantastic_death, WI does not trigger — 5 atk 100% vs def 2 → 4.4',
+    desc: 'Undead (CP 1.60) bypasses the defender\'s Weapon Immunity: Undead makes the attacker Death-race (160:0x8F3E4), and a Fantastic race gets the magic-weapon upgrade (160:0x8F235), so Weapon Immunity does not trigger. 5 hits at 100% against two defense dice at 30% (153/512): 4.402. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:5, toHitMod:70, hp:10, abilities: { undead: true } },
     b: { def:2, hp:10, abilities: { weaponImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.647 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.402, sdDmgToB: 0.647 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: Undead overrides the attacker\'s type to fantastic_death, and a Fantastic attacker is outside Weapon Immunity, so the immunity never triggers. Undead is the live half at delta 2.34 - ablating it restores the immunity and the total falls to 2.06.',
+        'Keep, and the absence is the rule under test: Undead makes the attacker Death-race, whose magic-weapon upgrade bypasses Weapon Immunity, so the immunity never triggers. Undead is the live half: ablating it restores the immunity.',
     },
   },
   undeadTriggersBless: {
-    desc: 'Undead normal unit treated as Death unit: Bless gives blessed defender +3 def — 5 atk 100% vs def 2+3=5 → 3.5',
+    desc: 'Undead (CP 1.60) makes the attacker Death-race (160:0x8F3E4), so its melee is a Death attack and the defender\'s Bless adds 3 defense (160:0x9A6D3): 5 hits at 100% against five defense dice at 30% (153/512): 3.506. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:5, toHitMod:70, hp:10, abilities: { undead: true } },
     b: { def:2, hp:10, abilities: { bless: true } },
@@ -1130,7 +1130,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   undeadPoisonImmunityPatched: {
-    desc: 'Undead grants Poison Immunity (patched): Poison blocked, only physical 1 atk hits',
+    desc: 'Undead grants Poison Immunity (CP 1.60): a Death-race unit gets Death, Poison, Cold and Illusion Immunity (0x00D8, 160:0x8F828) where 1.31 grants Death alone, so the Poison 3 does nothing and only the melee 1 at 100% lands. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, abilities: { undead: true } },
@@ -1141,7 +1141,7 @@ definePresets({
     },
   },
   undeadIllusionImmunityPatched: {
-    desc: 'Undead grants Illusion Immunity (patched): armor not bypassed, 5 atk 100% vs def 6 30% → 3.201',
+    desc: 'Undead grants Illusion Immunity (CP 1.60): the Death-race grant includes Illusion Immunity (0x00D8, 160:0x8F828), so the attacker\'s Illusion does not bypass defense: 5 hits at 100% against six defense dice at 30% (153/512): 3.208. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:5, toHitMod:70, hp:10, abilities: { illusion: true } },
     b: { def:6, hp:10, abilities: { undead: true } },
@@ -2125,7 +2125,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.896, sdDmgToB: 0.793 },
   },
   weaknessCastAdmittedMoM160: {
-    desc: 'CP 1.60 uses the same record-162 Combat_Effects 0x0020 store and the same melee -2 consumer as 1.31. Melee 5 becomes 3 dice at 30%: mean 0.900, sd 0.794.',
+    desc: 'CP 1.60 Weakness stores Combat_Effects 0x0020 (160:0x822E5) and the recompute takes melee 5 to 3 (160:0x908EA): three dice at 30% (faces 8 to 10 of Random(10), 153/512) against no defense: 0.896. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk: 5, hp: 10, abilities: { weakness: true } },
     b: { def: 0, hp: 10 },
@@ -2158,7 +2158,7 @@ definePresets({
   // MoM 1.31's Black Sleep group above states the 1.31 cast. These two rows cover the other DOS builds, whose immediate continuations differ even though all three
   // publish the same battle bit directly to combat.
   blackSleepCastAdmittedMoM160: {
-    desc: 'CP 1.60 record 165 writes BUE_BLACK_SLEEP 0x0040, then runs its local constructor/battlefield continuation. The published bit makes strength 5 exact Doom damage through Defense 5 and suppresses the sleeper counterattack.',
+    desc: 'CP 1.60 Black Sleep stores BUE_BLACK_SLEEP 0x0040 (160:0x822E5) and its continuation (160:0x8236C, 0x8237F). The sleeper\'s strike is automatic damage, so strength 5 deals 5 through Defense 5, and the sleeper does not counterattack. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk: 5, hp: 10 },
     b: { atk: 5, def: 5, hp: 10, abilities: { blackSleep: true } },

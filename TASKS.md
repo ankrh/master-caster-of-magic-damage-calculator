@@ -16,9 +16,8 @@ versions, only its CP 1.60 scope is active.
 |---|---|---|
 | 1 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 | 2 | **F794** | Merge `CMB_Raise_Dead` (D35) and `F468_Raise_Dead` in `combat.c` into one source with `BUILD` branches; CP 1.60 and CoM 1 share the head, and CoM 1 splits off only at `0xAB1C6..0xAB3C3` (`F468.raise-animate-dead.evidence.md`, *CP 1.60 Raise Dead*). Low priority. Category: binary reconstruction. |
-| 3 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Category: faithfulness. |
-| 4 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
-| 5 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
+| 3 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
+| 4 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
 
 ### Later: CoM 1
 
@@ -51,7 +50,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 2 | **F229** | CoM 1 and modern: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 and CP 1.60 are complete. Category: faithfulness. |
 | 3 | **F380** | Bad Moon, Good Moon and Nature Conjunction move from the unit card to the globals frame. Category: other. |
 | 4 | **F381** | Spell Ward (CoM2, Warlord) and Realm Ward (CoM 1) move from the unit card to the globals frame as one combat-city ward select. Category: other. |
-| 5 | **F495** | The CoM 1 and modern distance-1 ranged fixtures, once each version's own distance-1 test is reconstructed (F449, F521). The MoM 1.31 half is done (`b8dad9e`); the CP 1.60 half is in F791. Category: other. |
+| 5 | **F495** | The CoM 1 and modern distance-1 ranged fixtures, once each version's own distance-1 test is reconstructed (F449, F521). The MoM 1.31 and CP 1.60 halves are done. Category: other. |
 | 6 | **F270** | Finish source verification of control descriptions for CoM 1 and the modern versions, including modern Wall of Darkness's missing targeting evidence. The CP 1.60 half is F270.1. Low priority, deliberately late. |
 | 7 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
 | 8 | **Q1** | CoM 1 and modern: Troll roster/manual discrepancies. MoM 1.31 is settled in the binary-analysis findings; CP 1.60 is settled in the same document's *CP 1.60 Troll and Draconian rows*. Category: other. |
@@ -152,25 +151,6 @@ Split 2026-10-17 into F448.1–F448.6 from F789's recommendation; each row's rou
 `F470.spell-adjustment.evidence.md`).
 
 
-## F791 — CP 1.60 fixtures re-baselined
-
-Approved 2026-10-17 by the user in conversation. Category: **faithfulness**. The CP 1.60 fixtures
-were written against the deleted JavaScript port. Re-take each expectation from the attack
-instrument (`tools/attack_compare.js`) on CP 1.60, as `AGENT_WORKFLOW.md` (*Game evidence for a MoM 1.31 fixture*) states for
-1.31; a disagreement is investigated, not re-expected. Includes F495's CP 1.60 half (a
-distance-1 fixture moves to distance 2 unless the ranged/melee switch is its claim) and the sweep
-of fixture prose that cites the old DOS readers (`dosDefenseForAttack`, `getBlurChance`,
-`applyPairToHitModifiers`; user, 2026-09-30, from F490).
-F452 found the CP 1.60 executable gives `chaosSurgeChaosChannelsArmorCP` melee 7 and defense 3
-against the fixture's 5.
-F453 re-took the eight CP 1.60 fixtures its click port computes and no request touches; the hero
-fixture `distPenaltyHeroMoM12` stays pending with its old block while CP 1.60 heroes are
-unsupported.
-F454 re-took 24 more CP 1.60 blocks from the game; their prose still describes the old numbers
-(for example `ccDefenseFixed`, `elementalPairDefenseCP`, `chaosSurgeChaosChannelsArmorCP`), and
-this row rewrites it. The full CP 1.60 run at the default bounds is about 40 minutes and needs the
-user's approval.
-
 ## F792 — CP 1.60 combination sweep
 
 Approved 2026-10-17 by the user in conversation. Category: **faithfulness**. Run
@@ -245,7 +225,7 @@ Re-scoped 2026-10-17: the CP 1.60 half is in F448.
 
 Approved 2026-09-29 by the user in conversation. Category: **other**. At distance 1, 1.31's `Battle_Unit_Attack` makes the click ranged only when the attacker's ranged strength exceeds half its melee, it has a ranged attack, and the defender is not immune to that ranged class (Missile Immunity against missiles, Magic Immunity against magic); otherwise it melees (`Reference docs/DOS reconstructed/combat.c`, 131:0x9AE55..0x9AED6). F410's corrections to the Weapon-over-Missile-Immunity overwrite and to Black Sleep against Missile Immunity rested on distance-1 fixtures that melee'd, and were reversed on 2026-09-29 by restating them at distance 2. Review every fixture with `rangedDist: 1` on every version: move it to distance 2 unless the fixture exists to test the switch itself. Take each 1.31 expectation from the attack instrument. For the other versions, confirm that version's own distance-1 test before relying on it.
 Re-scoped 2026-09-30 by the user: the MoM 1.31 half is done (`b8dad9e`); about 170 fixtures of the other versions remain at distance 1, all pending.
-Re-scoped 2026-10-17: the CP 1.60 half is in F791.
+Re-scoped 2026-10-17: the CP 1.60 half is done (F791).
 
 ## F540 — Warlord Blood Sucker notes
 

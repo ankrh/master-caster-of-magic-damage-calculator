@@ -88,15 +88,15 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.998, sdDmgToB: 2.994, regDmgToB: 0.002, sdRegDmgToB: 0.045, irrDmgToB: 0.996, sdIrrDmgToB: 2.995 },
   },
   elementalPairDefenseCP: {
-    desc: 'Both protections: 20 Nature magical ranged hits; Armor supersedes Resist Elements, 10 blocks. Source: combat.c Battle_Unit_Defense_Special / Combat.ResolutionHelpers.pas GetEffectiveDefense.',
+    desc: 'Both protections (CP 1.60) against 20 Nature magical ranged hits at 100%: Battle_Unit_Defense_Special adds Elemental Armor\'s 10 and skips Resist Elements (160:0x9A750, jmp at 160:0x9A753). A DOS card states no To Block modifier, so the ten defense dice block at 30% (faces 8 to 10 of Random(10), 153/512): 17.012. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: 'mom_cp_1.60.00',
     a: { toHitMod: 70, rtbType:'magic_n', rtb:20, hp:30 },
     b: { def:0, toBlkMod:70, hp:30, abilities: { resistElements:true, elementalArmor:true } },
-    rangedCheck:true, rangedDist:1,
+    rangedCheck:true, rangedDist:2,
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 17.012, sdDmgToB: 1.448 },
   },
   elementalPairResistanceCP: {
-    desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Armor +10 supersedes Resist Elements, 10% failure times 10 HP. Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
+    desc: 'Both protections (CP 1.60) vs Stoning Gaze -1: Combat_Effective_Resistance adds Elemental Armor\'s 10 and skips Resist Elements (160:0x990F5), so resistance 0 + 10 - 1 fails only on a Random(10) face of 10 (51/512), stoning the 10 HP figure: 0.996 irreversible, and the gaze\'s physical 1 adds 0.002 regular. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: 'mom_cp_1.60.00',
     a: { toHitMod: -30, atk:0, rtbType:'gaze_stoning', rtb:1, hp:30, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:1, toBlkMod:70, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
@@ -430,11 +430,11 @@ definePresets({
     },
   },
   immolationNotRangedPatched: {
-    desc: 'Immolation + Ranged (MoM CP 1.60): fix — does NOT fire with ranged → missile only (5@100%, 0def = 5)',
+    desc: 'Immolation + Ranged (MoM CP 1.60): fix — BU_ProcessAttack fires Immolation only on a melee or thrown attack (attack_mode <= am_Melee, 160:0x99D3D..0x99D41), so the missile volley deals its 5 at 100% against no defense and nothing more. The overland Immolation cast is refused on a unit with innate Immolation (160:0xB32A4); the innate ability is what the click reads. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { toHitMod: 70, rtbType:'missile', rtb:5, hp:10, abilities: { immolation: true, enchantment_immolation: true } },
     b: { def:0, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -765,12 +765,12 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   warpRealityChaosRaceCP160: {
-    desc: 'Warp Reality (CP 1.60): scalar `bu->race != rt_Chaos` at 160:0x9077A (= 131:0x9077A) exempts a non-Fantastic Chaos-race attacker; 1 atk at 30% vs 0 def → 0.300.',
+    desc: 'Warp Reality (CP 1.60): the battle race test `bu->race != rt_Chaos` (160:0x9077A, as in 1.31) exempts a non-Fantastic Chaos-race attacker, and only the defender takes the -2 To Hit (160:0x9079D); melee 1 at 30% (faces 8 to 10 of Random(10), 153/512) against no defense: 0.299. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:1, hp:10, identity: { baseFantastic:false, baseRace:'Chaos' } },
     b: { hp:10 },
     warpReality: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   warpRealityChaosRaceCoM1: {
     desc: 'Warp Reality (CoM 1): scalar `bu->race != rt_Chaos` at com1:0x904DF exempts a non-Fantastic Chaos-race attacker; 1 atk at 30% vs 0 def → 0.300.',
@@ -1076,14 +1076,14 @@ definePresets({
     },
   },
   raiseDeadDoesNotOverrideUndeadMoM: {
-    desc: 'Type precedence (MoM): Raise Dead does not make the unit unaligned fantastic, so Undead still gives Dispel Evil the -9 penalty → 11.0 damage',
+    desc: 'CP 1.60 offers no Raise Dead control: the click reads nothing the returned unit\'s writes tell apart (`Reference docs/DOS reconstructed/F468.raise-animate-dead.evidence.md`, *What the click reads, CP 1.60 Raise Dead*), so the mark is cleared and the card is Undead alone. Undead makes the defender Death-race (160:0x8F3E4), so Dispel Evil\'s save takes -4 (160:0x99FA4) and, for the Undead mutation, a further -5 (160:0x99FCB): resistance 7 - 9 always fails, and Dispel Evil adds one figure\'s 10 HP as irreversible damage (160:0x9A00D) beside the melee 1 at 100%: 11. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:7, hp:10, abilities: { undead: true, raiseDead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
     vacuity: {
       'b.ability.raiseDead':
-        'Keep, and the absence is the rule under test: MoM\'s Raise Dead does not make the unit unaligned fantastic, so Undead survives and still gives Dispel Evil its -9. Both other features are live at delta 10, and raiseDeadOverridesUndeadCoM2 is the CoM2 arm where the override does happen.',
+        'Inert because CP 1.60 does not offer the control (see the description): the mark is cleared before the card is prepared. Both other features are live at delta 10, and raiseDeadOverridesUndeadCoM2 is the CoM2 arm where Raise Dead overrides Undead.',
     },
   },
   mysticSurgeOverridesUndeadCoM2: {
@@ -1711,14 +1711,14 @@ definePresets({
     },
   },
   prayerEnemyPenaltyRemovedPatched: {
-    desc: 'Prayer Enemy Melee Penalty (MoM CP 1.60): fix — enemy penalty removed. 1 atk 30% vs Prayer → still 0.3',
+    desc: 'Prayer Enemy Melee Penalty (MoM CP 1.60): fix — BU_ProcessAttack\'s melee arm no longer subtracts the defender\'s To Block, which Prayer raises (160:0x90371), from the attacker\'s To Hit (NOPs at 160:0x99C3A..0x99C3B). Melee 1 stays at 30% (faces 8 to 10 of Random(10), 153/512): 0.299. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:1, hp:10 },
     b: { hp:10, abilities: { prayer: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the claim is that CP 1.60 removed the enemy penalty entirely, so the only feature the fixture adds cannot move the 0.300.',
+        'Inert by construction: the claim is that CP 1.60 removed the enemy penalty entirely, so the only feature the fixture adds cannot move the 0.299.',
       'b.ability.prayer':
         'Keep, and the absence is the rule under test: this is a melee card, where 1.31 does charge the penalty, so the version is the discriminator. version-dead is literally true and uninformative: this is the only mom_cp_1.60.00 preset that configures prayer at all, so CP\'s positive Prayer behaviour is unasserted.',
     },
