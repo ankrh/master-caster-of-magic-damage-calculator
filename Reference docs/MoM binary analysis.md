@@ -1175,7 +1175,12 @@ takes its absolute value at `0x9A14C`, negates at `0x9A152`, and passes the resu
 MoM 1.31 channel correction on this arm. The versioned Tweaker roster states −3, the
 raw generated row preserves `0xFD`, and the calculator roster states magnitude 3,
 which the port consumes as `-Math.abs(A.Spec_Att_Attrib)`. Thus the unmodified 1.31
-Wraith value is −3, not −4; the other builds remain independent questions.
+Wraith value is −3, not −4.
+
+CP 1.60 is the same: its Wraiths row (`Calculator/unit_types_cp160.js`, type 170) also has
+`Spec_Att_Attrib` `0xFD` and Life Steal, `BU_ProcessAttack`'s Life Steal arm
+`0x9A11D..0x9A19D` is byte-identical in the two builds, and the prepared CP 1.60 record carries
+−3 to the save modifier. CoM 1 and the modern builds remain independent questions.
 
 ### Life Steal's healing and temporary-Hits target
 

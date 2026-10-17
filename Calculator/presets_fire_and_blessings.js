@@ -226,24 +226,18 @@ definePresets({
     },
   },
   predefChaosSpawnVsUnicorns: {
-    desc: 'Chaos Spawn vs Unicorns (MoM 1.60): multi-gaze + poison vs resistance-to-all, poison immunity. Type 104 runs both kill loops over the same unreduced four figures, so a figure failing both is charged twice — the gaze publishes 22.172 of the 22.209, and the halved survivor count is what drops the retaliation.',
+    desc: 'Chaos Spawn vs Unicorns (MoM CP 1.60): multi-gaze + poison vs resistance-to-all, poison immunity. Type 104 runs both kill loops over the same unreduced four figures (160:0x99D73..0x99EAE), so a figure failing both is charged twice; the gaze publishes 22.142 of the 22.180. Chaos Spawn\'s Cause Fear rolls against the Unicorns\' figures in the counterattack block (BU_CauseFear(attacker, defender), 160:0x997FB) and takes 0.134 figures off the retaliation on average; with the figures the gaze killed, the retaliation deals 0.434. Enumerated against CP 1.60\'s WIZARDS.EXE (tools/attack_compare.js).',
     version: V_MOM_CP,
     aUnitName: 'Chaos Spawn',
     bUnitName: 'Unicorns',
-    // The Unicorns' Resistance to All (+2) puts record Resistance at 9 rather than 7: against
-    // the gaze's −4, each kill loop fails on 0.5 rather than 0.7 and the destroyed share is
-    // 63.7% rather than 94.2%; the surviving figures retaliate, which is what dmgToA measures.
-    // Unticking the Res. to all consumer gives 0.051 / 23.814.
-    // The stoning and death loops each roll once per
-    // defending figure over the same `Cur_Figures` 4, so S,D ~ Binomial(4, 0.5) independently
-    // and the gaze's published total is E[min(4 + 6·(S+D), 24)] = 5676/256 = 22.171875, with
-    // the melee's single point landing at 0.1029 in the 93/256 of paths the 24 HP pool has
-    // room left in — 22.209 in all. Expected surviving figures fall from 1.0 to 140/256 =
-    // 0.546875, and the retaliation is linear in them: 0.929 × 0.546875 = 0.508.
-    expected: { dmgToA: 0.508, sdDmgToA: 1.142, dmgToB: 22.209, sdDmgToB: 3.467, regDmgToB: 16.037, sdRegDmgToB: 5.975, irrDmgToB: 12.000, sdIrrDmgToB: 6.000 },
+    // The Unicorns' Resistance to All (+2) puts record Resistance at 9: against the gaze's −4,
+    // each kill loop fails on a d10 above 5, faces 6 to 10, 255/512 of Random(10)'s words. The
+    // stoning and death loops each roll once per defending figure over the same `Cur_Figures` 4,
+    // independently, and the surviving figures retaliate, which is what dmgToA measures.
+    expected: { dmgToA: 0.434, sdDmgToA: 1.078, dmgToB: 22.180, sdDmgToB: 3.495, regDmgToB: 16.056, sdRegDmgToB: 6.008, irrDmgToB: 11.953, sdIrrDmgToB: 6.000 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. A roster-integration fixture: everything under test comes through aUnitName and bUnitName, which candidates() does not reach. The comment in the fixture records the number without the Resistance to All consumer, 0.051 / 23.814.',
+        'Keep. A roster-integration fixture: everything under test comes through aUnitName and bUnitName, which candidates() does not reach.',
     },
   },
 

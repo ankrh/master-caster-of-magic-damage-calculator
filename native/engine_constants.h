@@ -34,8 +34,10 @@
 #define UE_RIGHTEOUSNESS                 0x40000000u
 #define UE_INVULNERABILITY               0x80000000u
 
-// `combat.c`:122: the 1.31 Attribs_1 bit that keeps Create Undead's damage regular.
+// `combat.c`:135-136: the Attribs_1 bits that keep Create Undead's damage regular, 1.31's and
+// CP 1.60's (raw 0x0060, 160:0x9A35D).
 #define USA_CREATE_UNDEAD_BLOCK_131      USA_IMMUNITY_MAGIC
+#define USA_CREATE_UNDEAD_BLOCK_LATER    (USA_IMMUNITY_MAGIC|USA_IMMUNITY_DEATH)
 
 #define UA_REGENERATION                  0x2000u
 // The overland target screen's Planar Travel and Wind Walking tests
@@ -149,6 +151,9 @@
 // `wall_of_fire` (F398, *City record*).
 #define CITY_ENCHANT_WALL_OF_FIRE        0x00
 #define CITY_ENCHANT_CLOUD_OF_SHADOW     0x06
+// Index 8, Flying Fortress, which CP 1.60's `BU_Can_Melee_Across_City_Wall` tests at battlefield
+// +0x1586 (`combat.c`, its CP160 arm; 160:0x87D3C).
+#define CITY_ENCHANT_FLYING_FORTRESS     0x08
 #define CITY_ENCHANT_HEAVENLY_LIGHT      0x15
 // Index 0x17, whose byte `0xD89F0` turns into the battlefield's `wall_of_darkness` (F398).
 #define CITY_ENCHANT_WALL_OF_DARKNESS    0x17
@@ -202,8 +207,13 @@
 // `combat.c`:226-228, the MoM ranged distance divisor and the Long Range penalty.
 #define MOM_RANGED_DISTANCE_DIVISOR      3
 #define LONG_RANGE_DISTANCE_PENALTY      1
-// `combat.c`:142, the mana 1.31's Haste ranged repeat needs more than (131:0x993AB).
+// `combat.c`:150, the mana 1.31's Haste ranged repeat needs more than (131:0x993AB), and CP 1.60's
+// at least (160:0x993AB).
 #define MOM_HASTE_MANA_FLOOR             6
+// `combat.c`:71-72: the magic ranged types CP 1.60's Haste ranged repeat tests, unsigned
+// (160:0x99384..0x9938A).
+#define RAT_MAGIC_FIRST                  30
+#define RAT_MAGIC_LAST_EXCL              40
 // `combat.c`:236-237: the d10 rolls' faces and target.
 #define D10_SIDES                        10
 #define ROLL_TARGET_BASE                 8

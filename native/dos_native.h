@@ -164,7 +164,7 @@ static const int32_t UT_IN_PLACE_FANTASTIC_ROWS[2] = {174, 168};
 static const int32_t UT_COMBAT_SUMMON_ROWS[6] = {158, 187, 191, 192, 194, 169};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x32FCB063u
+#define NATIVE_FINGERPRINT 0xD2607163u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -340,12 +340,14 @@ _Static_assert(__builtin_offsetof(AttackCall,invulnerability)==256,"AttackCall.i
 _Static_assert(__builtin_offsetof(AttackCall,blur)==260,"AttackCall.blur");
 
 typedef struct {
+  int32_t made;                          // whether BU_AttackTarget makes the check
   int32_t fears;                         // whether the source causes Fear
   ResistanceRoll roll;                   // the per-figure roll
 } CauseFear;
-_Static_assert(sizeof(CauseFear)==24,"CauseFear size");
-_Static_assert(__builtin_offsetof(CauseFear,fears)==0,"CauseFear.fears");
-_Static_assert(__builtin_offsetof(CauseFear,roll)==4,"CauseFear.roll");
+_Static_assert(sizeof(CauseFear)==28,"CauseFear size");
+_Static_assert(__builtin_offsetof(CauseFear,made)==0,"CauseFear.made");
+_Static_assert(__builtin_offsetof(CauseFear,fears)==4,"CauseFear.fears");
+_Static_assert(__builtin_offsetof(CauseFear,roll)==8,"CauseFear.roll");
 
 typedef struct {
   int32_t record[7];                     // the record words DOS_NATIVE_RECORD_WORDS
@@ -370,9 +372,9 @@ typedef struct {
   int32_t made[5];                       // whether each slot's call is made
   AttackCall call[5];                    // each slot's call
   SpellCall wall_of_fire;                // the Wall of Fire call
-  CauseFear fear;                        // A's Cause Fear check on B
+  CauseFear fear[2];                     // each Cause Fear check by its source, A's then B's
 } AttackTarget;
-_Static_assert(sizeof(AttackTarget)==1504,"AttackTarget size");
+_Static_assert(sizeof(AttackTarget)==1536,"AttackTarget size");
 _Static_assert(__builtin_offsetof(AttackTarget,side)==0,"AttackTarget.side");
 _Static_assert(__builtin_offsetof(AttackTarget,made)==104,"AttackTarget.made");
 _Static_assert(__builtin_offsetof(AttackTarget,call)==124,"AttackTarget.call");

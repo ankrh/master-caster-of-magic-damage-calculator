@@ -221,11 +221,11 @@ definePresets({
   },
   // --- Weapon Immunity (version-specific) ---
   weaponImmunityThrownPatched: {
-    desc: 'Weapon Immunity vs Thrown (MoM CP 1.60): fix — thrown triggers WI (def 0→10), 100% block → all thrown + melee blocked',
+    desc: 'Weapon Immunity vs Thrown (MoM CP 1.60): fix — CP 1.60 tests the thrown type itself (160:0x9922C..0x99235), so a thrown attack without a magic weapon triggers Weapon Immunity and the defense is floored at 10 (160:0x9A66B, 0x9A784). A DOS card states no To Block modifier, so the defense dice block at 30% (faces 8 to 10 of Random(10), 153/512): 10 thrown hits and 1 melee hit deal 7.040.',
     version: V_MOM_CP,
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:10, hp:10 },
     b: { atk:0, def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.040, sdDmgToB: 1.455, regDmgToB: 7.040, sdRegDmgToB: 1.457 },
   },
   weaponImmunityCom2Melee: {
     desc: 'Weapon Immunity Melee (CoM2): normal melee vs WI → def 0+8=8, 100% block → only 8 hits blocked',
@@ -325,16 +325,16 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that a generic hull bypasses Weapon Immunity in 1.31 on the ranged path too, so the only feature the fixture adds cannot move the number. The discriminator is aUnitName, which candidates() does not reach.',
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: a boulder is a physical shot and passes the ranged branch\'s own class test (`Battle_Unit_Attack_Immunities`, native/attack_calls.c), so it is the generic hull\'s `Weapon_Plus1` write in `BU_Construct` (native/unitcalc.c) alone that refuses the marker here. weaponImmunityGenericCatapultPatched is the same card in CP 1.60, where that gate is gone, and pins 0 against this 3.000.',
+        'Keep, and the absence is the rule under test: a boulder is a physical shot and passes the ranged branch\'s own class test (`Battle_Unit_Attack_Immunities`, native/attack_calls.c), so it is the generic hull\'s `Weapon_Plus1` write in `BU_Construct` (native/unitcalc.c) alone that refuses the marker here. weaponImmunityGenericCatapultPatched is the same card in CP 1.60, where that gate is gone, and pins 0.802 against this 2.988.',
     },
   },
   weaponImmunityGenericCatapultPatched: {
-    desc: 'Weapon Immunity vs Generic Catapult boulder (MoM CP 1.60): fix — WI applies, def 0→10, 100% block → 0 dmg',
+    desc: 'Weapon Immunity vs Generic Catapult boulder (MoM CP 1.60): fix — WI applies to the boulder, so the defense is floored at 10 (160:0x9A66B, 0x9A784). A DOS card states no To Block modifier, so the defense dice block at 30% (faces 8 to 10 of Random(10), 153/512), and the boulder deals 0.802.',
     version: V_MOM_CP,
     aUnitName: 'Catapult',
     b: { atk:0, def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.802, sdDmgToB: 1.205 },
   },
 
   // --- Missile Immunity ---
@@ -411,12 +411,12 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.012, sdDmgToB: 1.448 },
   },
   missileImmunityWIOverwriteFixed: {
-    desc: 'WI+MI vs Missile (MoM CP 1.60): Missile Immunity holds beside Weapon Immunity, def=50, and 15 hits are all blocked. CP 1.60 tests Weapon Immunity before Missile Immunity (160:0x9A66B, then 160:0x9A68C), fixing the 1.31 order in which Weapon Immunity overwrites it (missileImmunityWIOverwrite131).',
+    desc: 'WI+MI vs Missile (MoM CP 1.60): Missile Immunity holds beside Weapon Immunity, def=50. CP 1.60 tests Weapon Immunity before Missile Immunity (160:0x9A66B, then 160:0x9A68C), fixing the 1.31 order in which Weapon Immunity overwrites it (missileImmunityWIOverwrite131). A DOS card states no To Block modifier, so the defense dice block at 30% (faces 8 to 10 of Random(10), 153/512), and 15 missile hits leak 1.313.',
     version: V_MOM_CP,
     a: { toHitMod: 70, rtbType:'missile', rtb:15, hp:10 },
     b: { def:0, toBlkMod:70, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
     rangedCheck: true, rangedDist: 2,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.313, sdDmgToB: 1.869 },
   },
   missileImmunityWraithFormOverwrite131: {
     summary: 'Wraith Form\'s Weapon Immunity overrides Missile Immunity: missiles meet defense 10, not 50.',

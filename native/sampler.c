@@ -3,7 +3,7 @@
 // (native/engine.c); its export is native/plan_sample.c's.
 // A roll succeeds where the die's word (random_word) is below its descriptor's words.
 // Sequencing follows the exact solve's steps (native/frontier_steps.c);
-// fear uses the defender record count (combat.c 131:0x9BBE5), not its projected survivors.
+// fear uses its target's record count (combat.c 131:0x9BBE5), not its projected survivors.
 // It keeps its own copies of the record-update arithmetic (alive, remaining, heal) rather than
 // calling the shared routines (native/shared_routines.c; user, 2026-10-06), on the frontier's
 // record layout (native/frontier_state.c), and books pending damage through the frontier's booking
@@ -49,7 +49,8 @@ INLINE void prepare_area(const FrontierArea *area,int called) {
 // click, `side`.
 static void sample_prepare(const NativePlan *plan,const Side side[2]) {
   bin_reset();
-  for(int f=1;f<=side[1].maximum;f++) prepare_count(f,plan->fear_active?plan->fear:0);
+  for(int k=0;k<2;k++) for(int f=1;f<=side[plan->fear_side[k]].maximum;f++)
+    prepare_count(f,plan->fear_active[k]?plan->fear[k]:0);
   prepare_area(&plan->wall,plan->wall_of_fire);
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++) if(slot_sampled(plan,slot)) {
     const FrontierPhase *p=&plan->phase[slot];
@@ -93,21 +94,43 @@ INLINE i64 remaining(const Side *s) {
   }
   return max(0,figures*hp-front);
 }
+// Battle_Unit_Heal's Life Steal heal (native/shared_routines.c). CP 1.60 restores no figure its
+// irreversible damage has destroyed, and turns the healing beyond its standing figures into
+// Extra_Hits and irreversible damage.
 INLINE void heal(Side *s,i64 amount) {
   i64 *r=s->record,*regular=&r[REC_DAMAGE+DMG_REGULAR],*undeath=&r[REC_DAMAGE+DMG_UNDEATH];
   i64 *front=&r[REC_FRONT_FIGURE_DAMAGE];
   i64 hp=r[REC_HITS],surplus=0;
+#if BUILD == MOM131
+  i64 restorable=s->maximum;
+#elif BUILD == CP160
+  if(hp<=0 || hp>255) HALT("heal: Battle_Unit_Heal's figure division leaves its byte.");
+  i64 destroyed=(r[REC_DAMAGE+DMG_IRREVERSIBLE]&255)/hp;
+  i64 restorable=byte_signed(s->maximum-destroyed);
+#endif
   *regular-=amount;
   if(*regular<0) { *undeath=max(0,*undeath+*regular); *regular=0; }
   *front-=amount;
   if(*front<0) {
     surplus=*front; *front=0;
-    while(surplus<0 && r[REC_CUR_FIGURES]<s->maximum) { r[REC_CUR_FIGURES]++; surplus+=hp; }
+    while(surplus<0 && r[REC_CUR_FIGURES]<restorable) { r[REC_CUR_FIGURES]++; surplus+=hp; }
     if(surplus>0) *front=surplus;
   }
+  i64 top=surplus<0?-surplus:surplus,extra=0;
+#if BUILD == MOM131
   // Includes the native positive-remainder Extra_Hits bug, with nonwrapping HP fields. Hits moves
   // with Extra_Hits.
-  i64 extra=(surplus<0?-surplus:surplus)/s->maximum;
+  extra=top/s->maximum;
+#elif BUILD == CP160
+  i64 standing=(s->maximum-destroyed)&255;
+  if(byte_signed(standing)<=byte_signed(top) && standing) {
+    if((top&65535)/standing>255) HALT("heal: Battle_Unit_Heal's Extra_Hits division leaves its byte.");
+    extra=(top&65535)/standing;
+    i64 irreversible=extra*destroyed+(r[REC_DAMAGE+DMG_IRREVERSIBLE]&255);
+    r[REC_DAMAGE+DMG_IRREVERSIBLE]=irreversible>CP160_IRREVERSIBLE_DAMAGE_CAP
+      ?CP160_IRREVERSIBLE_DAMAGE_CAP:irreversible&255;
+  }
+#endif
   r[REC_EXTRA_HITS]+=extra; r[REC_HITS]+=extra;
 }
 // Apply_Battle_Unit_Damage_From_Spell Area arm (131:0x871C6..0x87381), of the call `p` made
@@ -141,7 +164,11 @@ INLINE void strike(const FrontierPhase *p,i64 figures,i64 hp,Side *source,Outcom
   if(a->automatic) conventional=figures*a->strength;
   else if(a->strength>0) for(int f=0;f<figures;f++) {
     int hits=sample_count(rng,a->strength,a->hit);
+#if BUILD == MOM131
     if(a->blur) for(int i=0;i<hits;i++) if(random_word(rng)<(u32)a->blur) hits--;
+#elif BUILD == CP160
+    if(a->blur) for(int i=0;i<hits;) if(random_word(rng)<(u32)a->blur) hits--; else i++;
+#endif
     if(hits>0 && hp<=0)HALT("conventional damage: the target has no positive hits per figure.");
     while(hits>0) {
       i64 net=max(0,hits-sample_count(rng,a->defense,a->block)-a->invulnerability);
@@ -198,7 +225,10 @@ static void sample_run(const NativePlan *plan,u32 seed,int samples,double sum[2]
     start[side].maximum=plan->max_figures[side]; start[side].cap=native_cell.cap[side];
   }
   sample_prepare(plan,start);
-  i64 fear=plan->fear_active?plan->fear:0;
+  // The Cause Fear checks off A's strikes and off B's counterattack (NativePlan, native/plan.c).
+  i64 fear=plan->fear_active[FEAR_STRIKE]?plan->fear[FEAR_STRIKE]:0;
+  i64 counterFear=plan->fear_active[FEAR_COUNTER]?plan->fear[FEAR_COUNTER]:0;
+  int fearSide=plan->fear_side[FEAR_STRIKE],counterFearSide=plan->fear_side[FEAR_COUNTER];
   int refused=plan->black_sleep[0];
   Random rng;
   random_init(&rng,seed);
@@ -232,13 +262,20 @@ static void sample_run(const NativePlan *plan,u32 seed,int samples,double sum[2]
       if(plan->first_strike) {
         int lost=0;
         if(ar[REC_HITS]==0)HALT("First Strike: the attacker has zero hits per figure.");
+#if BUILD == MOM131
         for(int k=0;k<3;k++) lost=sample_word(lost+ar[REC_PENDING+k]/ar[REC_HITS]);
+#elif BUILD == CP160
+        lost=sample_word(sample_word(sample_word(sample_pending(ar))+ar[REC_FRONT_FIGURE_DAMAGE])
+          /ar[REC_HITS]);
+#endif
         figures=max(0,sample_word(ar[REC_CUR_FIGURES]-lost));
-        if(fear) figures=max(0,figures-sample_count(&rng,b.record[REC_CUR_FIGURES],fear));
+        const Side *feared=fearSide?&b:&a;
+        if(fear) figures=max(0,figures-sample_count(&rng,feared->record[REC_CUR_FIGURES],fear));
         phase(plan,SLOT_A_MELEE,&a,&b,&melee,&rng,0,1,figures,1); book(&b,&melee);
       } else figures=0;
       int counterFigures=alive(&b);
-      if(counterFigures>0 && fear) counterFigures=max(0,counterFigures-sample_count(&rng,b.record[REC_CUR_FIGURES],fear));
+      const Side *counterFeared=counterFearSide?&b:&a;
+      if(counterFigures>0 && counterFear) counterFigures=max(0,counterFigures-sample_count(&rng,counterFeared->record[REC_CUR_FIGURES],counterFear));
       phase(plan,SLOT_B_MELEE,&b,&a,&counter,&rng,0,0,counterFigures,0);
       melee=(Outcome){0};
       if(plan->first_strike) {
@@ -246,7 +283,8 @@ static void sample_run(const NativePlan *plan,u32 seed,int samples,double sum[2]
         if(plan->haste[0]) phase(plan,SLOT_A_MELEE,&a,&b,&melee,&rng,0,1,max(0,figures+ar[REC_CUR_FIGURES]-oldFigures),1);
       } else {
         figures=alive(&a);
-        if(figures>0 && fear) figures=max(0,figures-sample_count(&rng,b.record[REC_CUR_FIGURES],fear));
+        const Side *feared=fearSide?&b:&a;
+        if(figures>0 && fear) figures=max(0,figures-sample_count(&rng,feared->record[REC_CUR_FIGURES],fear));
         phase(plan,SLOT_A_MELEE,&a,&b,&melee,&rng,0,1,figures,0);
       }
       book(&a,&counter); book(&b,&melee);

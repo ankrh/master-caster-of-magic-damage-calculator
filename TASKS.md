@@ -15,11 +15,10 @@ versions, only its CP 1.60 scope is active.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
-| 2 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Category: faithfulness. |
-| 3 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453. Category: faithfulness. |
-| 4 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
-| 5 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
-| 6 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
+| 2 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453. Category: faithfulness. |
+| 3 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
+| 4 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
+| 5 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
 
 ### Later: CoM 1
 
@@ -48,8 +47,8 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F226.2** | CoM 1 and modern: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 is complete; the CP 1.60 half is in F453. Category: faithfulness. |
-| 2 | **F229** | CoM 1 and modern: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 is complete; the CP 1.60 half is in F453. Category: faithfulness. |
+| 1 | **F226.2** | CoM 1 and modern: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 and CP 1.60 are complete. Category: faithfulness. |
+| 2 | **F229** | CoM 1 and modern: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 and CP 1.60 are complete. Category: faithfulness. |
 | 3 | **F380** | Bad Moon, Good Moon and Nature Conjunction move from the unit card to the globals frame. Category: other. |
 | 4 | **F381** | Spell Ward (CoM2, Warlord) and Realm Ward (CoM 1) move from the unit card to the globals frame as one combat-city ward select. Category: other. |
 | 5 | **F495** | The CoM 1 and modern distance-1 ranged fixtures, once each version's own distance-1 test is reconstructed (F449, F521). The MoM 1.31 half is done (`b8dad9e`); the CP 1.60 half is in F791. Category: other. |
@@ -57,7 +56,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 7 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
 | 8 | **Q1** | CoM 1 and modern: Troll roster/manual discrepancies. MoM 1.31 is settled in the binary-analysis findings; CP 1.60 is settled in the same document's *CP 1.60 Troll and Draconian rows*. Category: other. |
 | 9 | **Q2** | CoM 1 and modern: Draconian resistance question. MoM 1.31 is settled in the binary-analysis findings; CP 1.60 is settled in the same document's *CP 1.60 Troll and Draconian rows*. Category: other. |
-| 10 | **Q8** | CoM 1 and modern: Wraith Life Steal magnitude. MoM 1.31 is settled in the binary-analysis findings; the CP 1.60 half is in F453. Category: other. |
+| 10 | **Q8** | CoM 1 and modern: Wraith Life Steal magnitude. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
 | 11 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 is settled in the binary-analysis findings; the CP 1.60 half is in F270.1. Category: other. |
 | 12 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
@@ -153,20 +152,6 @@ Split 2026-10-17 into F448.1–F448.6 from F789's recommendation; each row's rou
 `F470.spell-adjustment.evidence.md`).
 
 
-## F453 — CP 1.60 combat readers
-
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Re-scoped 2026-10-06 by the user: CP 1.60's click, attack calls and resolution are `BUILD` branches at the reconstruction's sites in the native port (F648–F658), not JavaScript. The version currently returns unsupported. Check with the attack instrument (`tools/attack_compare.js --version mom_cp_1.60.00`). F452 left the click sites `NOT_PORTED` in the CP 1.60 module (`native/attack_calls.c`) and `dosClickSupported` (`Calculator/dos_card.js`) false for it.
-Includes the CP 1.60 halves of F226.2 (Create Undead damage routing), F229 (Exorcise's
-created-undead penalty) and Q8 (Wraith Life Steal magnitude), and the matrix on CP 1.60.
-Also (from F448.3, `Reference docs/DOS reconstructed/F448.3.cp160-click.evidence.md`): Wind
-Walking no longer makes a unit flying (`0x763C6`); `BU_Can_Melee_Across_City_Wall` refuses a
-non-flying, non-teleporting attacker across the wall box under Flying Fortress (battlefield
-`+0x1586`) and lets Wall Crusher cross like Non-Corporeal; the wall arm and a ranged attack set
-the attacker's movement byte to 0; the redraw draws every effect overlay in a mask. CP 1.60's
-`Random` changes only its feedback taps, so `RANDOM_WORDS` applies to it unchanged under
-the same uniform-word model; whether `Target_Unit_Value` (`0x9B590`) needs its diff pass first
-is F448.7's.
-
 ## F454 — CP 1.60 requests
 
 Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. The CP 1.60 requests, following the 1.31 request rows (F403-F407). Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F453.
@@ -240,6 +225,9 @@ of fixture prose that cites the old DOS readers (`dosDefenseForAttack`, `getBlur
 `applyPairToHitModifiers`; user, 2026-09-30, from F490). Needs F454.
 F452 found the CP 1.60 executable gives `chaosSurgeChaosChannelsArmorCP` melee 7 and defense 3
 against the fixture's 5.
+F453 re-took the eight CP 1.60 fixtures its click port computes and no request touches; the hero
+fixture `distPenaltyHeroMoM12` stays pending with its old block while CP 1.60 heroes are
+unsupported.
 
 ## F792 — CP 1.60 combination sweep
 
@@ -612,7 +600,7 @@ Five native-enumerated fixtures cover the gates, and `runRiderHistogramChecks` i
 Create Undead in its DOS non-normal composition family. Native healing consumes these
 categories in its existing regular-then-undeath order.
 
-For CP 1.60 (within F453), CoM 1 and both modern ports, send the damage Create Undead colours into the
+For CoM 1 and both modern ports (CP 1.60 is done), send the damage Create Undead colours into the
 undead bucket to the extent each engine does it: the whole conventional roll on Caster,
 and each DOS site that tests the flag. Add the corresponding composition rows and check
 affected fixtures and combat healing against each build's source.
@@ -627,7 +615,7 @@ native modifier without another realm gate. Canonical evidence is `combat.c`'s
 `BU_Attack` Dispel Evil block (`0x99F72..0x99FF1`); the existing
 `blackChannelsCastUndeadDispelEvilMoM131` fixture covers the persistent cast mutation.
 
-Verify CP 1.60 (within F453), CoM 1 and both modern builds against their own gates when their ports run.
+Verify CoM 1 and both modern builds (CP 1.60 is done) against their own gates when their ports run.
 The legacy `isCreatedUndeadTarget` predicate requires `fantastic_death`; the modern
 additional penalty gate is `EncUndead` alone (`Combat.ApplyAttack.pas`, `$005B2A85`),
 and the DOS builds test `mutations & 0x20`. Remove any additional realm requirement
@@ -1036,7 +1024,7 @@ Each is one prompt: read the named sources, answer, record the answer where the 
 | Q1 | CoM 1 and modern (CP 1.60 is settled in *CP 1.60 Troll and Draconian rows*): Troll Shaman/Magician roster values versus the manual and possible racial melee modifiers. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Troll roster*. |
 | Q2 | CoM 1 and modern (CP 1.60 is settled in *CP 1.60 Troll and Draconian rows*): apparent Draconian common-unit +1 Resistance. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Draconian resistance*. |
 | Q6 | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
-| Q8 | CoM 1 and modern (CP 1.60 within F453): Wraith Life Steal magnitude. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Wraith Life Steal magnitude*. |
+| Q8 | CoM 1 and modern (CP 1.60 is settled beside the 1.31 answer): Wraith Life Steal magnitude. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Wraith Life Steal magnitude*. |
 | Q12 | CoM 1 and modern (CP 1.60 within F270.1): attack-class terminology. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *Attack-type classification*. |
 | Q19 | CoM 1 Realm Ward helptext's −2 To Hit / −4 Defense / −4 Resistance against the executed `0x90A87..0x90A9B` writes of −2/−3/−3. |
 | Q21 | CoM 1 helptext's retained Endurance/Giant Strength powers against the manual's Teleportation/Inner Fire/Divine Protection replacements. The executed binary matches the manual's package. |

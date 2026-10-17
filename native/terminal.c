@@ -318,7 +318,7 @@ static SolveStatus counter_row(const FrontierStep *s,const FrontierRow *row,int 
   // caller's subtraction.
   // PROVENANCE[resolveFearFigureBounds]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:4d383df2cd78159fb82d9d6d | Reference docs/DOS reconstructed/combat.c@span:10:d37165276cfdf544efc6c269 | Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071
   // ENGINE-CLAIM[resolveFearFigureBounds]
-  int rolled=s->fear->active?(int)row->side[1][REC_CUR_FIGURES]:0;
+  int rolled=s->fear->active?(int)row->side[s->fear->side][REC_CUR_FIGURES]:0;
   SolveStatus status=fear_draws(s->fear,rolled);
   if(status)return status;
   const int64_t *target=row->side[0];
@@ -362,7 +362,7 @@ static SolveStatus counter_row(const FrontierStep *s,const FrontierRow *row,int 
   return s->deferred?SOLVE_OK:card_heal_histories(row,0,0,0,1);
 }
 // A's melee and its Haste repeat with Life Steal on the row `row` (melee_row), from A's `figures`
-// figures, the Fear draws in scratch.fear_pmf of which `rolled` B figures make (none where `mode` is
+// figures, the Fear draws in scratch.fear_pmf of which `rolled` target figures make (none where `mode` is
 // 2), and the riders `present`. Its first strike's heals restore A's figures before its repeat
 // reads them (repeat_heals); the means read the heal paths by their drain groups.
 static SolveStatus melee_heal_row(const FrontierStep *s,const FrontierRow *row,int figures,
@@ -469,7 +469,7 @@ static SolveStatus melee_row(const FrontierStep *s,const FrontierRow *row){
     figures=row->fear_k+(int)row->side[0][REC_CUR_FIGURES]-row->origin_figs;
     if(figures<0)figures=0;
   }
-  int rolled=s->mode==0&&s->fear->active?(int)row->side[1][REC_CUR_FIGURES]:0;
+  int rolled=s->mode==0&&s->fear->active?(int)row->side[s->fear->side][REC_CUR_FIGURES]:0;
   SolveStatus status=fear_draws(s->fear,rolled);
   if(status)return status;
   const int64_t *target=row->side[1];

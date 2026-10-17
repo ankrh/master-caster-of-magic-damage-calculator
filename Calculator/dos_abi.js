@@ -361,7 +361,7 @@ const DOS_NATIVE_CELL_RESULT = DOS_NATIVE_CELL_STRUCTS[3];
 // - DOS_NATIVE_CARD_PHASES: the phases the sequence runs, each at most once, in its order. A
 //   phase's marginal on a side is its damage to that side, capped at the side's remaining HP on
 //   entry to the phase; a side the phase does not strike has none (no bins). The two Cause Fear
-//   records are the figures A's Fear removes, on each side, from the strikes of the record after
+//   records are the figures Cause Fear removes, on each side, from the strikes of the record after
 //   them: the First Strike block's draw, which removes A's own figures, and the exchange's draws,
 //   which remove B's counterattacking figures and, without First Strike, A's.
 // - DOS_NATIVE_CARD_RIDERS: the riders of a phase's strikes, the card's one rider vocabulary, in
@@ -458,11 +458,12 @@ const DOS_NATIVE_CARD_RESULT = (() => {
 //   Fireball call: whether it is made, its exit, its damage kind and, past its exits, its
 //   strength, flags, defense, To Block, automatic damage and Invulnerability); AttackCall (one
 //   BU_ProcessAttack call up to its rolls; `automatic_damage` is -1 where the damage is not
-//   automatic); CauseFear (whether the source causes Fear, and its per-figure roll); AttackSide
-//   (the record words DOS_NATIVE_RECORD_WORDS, Max_Figures, and BU_AttackTarget's tests on the
-//   side: First Strike, Negate First Strike, Haste, Black Sleep and the ranged Haste repeat's
-//   gate); AttackTarget (each side; each slot's call and whether it is made; the Wall of Fire
-//   call; A's Cause Fear check on B).
+//   automatic); CauseFear (whether BU_AttackTarget makes the check, whether the source causes
+//   Fear, and its per-figure roll); AttackSide (the record words DOS_NATIVE_RECORD_WORDS,
+//   Max_Figures, and BU_AttackTarget's tests on the side: First Strike, Negate First Strike,
+//   Haste, Black Sleep and the ranged Haste repeat's gate); AttackTarget (each side; each slot's
+//   call and whether it is made; the Wall of Fire call; each Cause Fear check by its source, A's
+//   on B then B's on A).
 const DOS_NATIVE_ATTACK_EXITS = Object.freeze([['NONE', null],
   ['FIGURES', 'Figs <= 0 (131:0x99A89)'],
   ['FLYING_DEFENDER', 'a flying defender out of reach (131:0x99D2F)'],
@@ -520,6 +521,7 @@ const DOS_NATIVE_CLICK_STRUCTS = (() => {
     word('blur', 'whether Blur negates hits'),
   ] });
   const fear = dosNativeLayout({ name: 'CauseFear', members: [
+    word('made', 'whether BU_AttackTarget makes the check'),
     word('fears', 'whether the source causes Fear'),
     dosNativeStructMember('roll', roll, 'the per-figure roll'),
   ] });
@@ -537,7 +539,7 @@ const DOS_NATIVE_CLICK_STRUCTS = (() => {
     word('made', 'whether each slot\'s call is made', DOS_NATIVE_ATTACK_SLOTS.length),
     dosNativeStructMember('call', call, 'each slot\'s call', DOS_NATIVE_ATTACK_SLOTS.length),
     dosNativeStructMember('wall_of_fire', spell, 'the Wall of Fire call'),
-    dosNativeStructMember('fear', fear, 'A\'s Cause Fear check on B'),
+    dosNativeStructMember('fear', fear, 'each Cause Fear check by its source, A\'s then B\'s', 2),
   ] });
   return Object.freeze([roll, spell, call, fear, side, target]);
 })();

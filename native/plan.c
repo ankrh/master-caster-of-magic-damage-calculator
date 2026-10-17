@@ -71,8 +71,10 @@ typedef struct {
   int32_t thrown;                // A's thrown or breath call
   int32_t gaze[2];               // each side's gaze call
   int32_t wall_of_fire;
-  int32_t fear_active;           // A causes Fear
-  int32_t fear;                  // a B figure's words of failing A's Fear roll
+  // The Cause Fear checks whose failures come off A's strikes (FEAR_STRIKE) and off B's
+  // counterattack (FEAR_COUNTER): whether the check's source causes Fear, a figure's words of
+  // failing its roll, and the side whose record figures roll (its target).
+  int32_t fear_active[2],fear[2],fear_side[2];
   FrontierArea wall;
   FrontierPhase phase[ATTACK_SLOT_COUNT];
   int32_t delivers[ATTACK_SLOT_COUNT]; // each made call delivers (call_delivers)
@@ -83,6 +85,7 @@ typedef struct {
   int32_t click_flags,slot_flags[ATTACK_SLOT_COUNT];
 } NativePlan;
 static NativePlan native_plan;
+enum { FEAR_STRIKE=0, FEAR_COUNTER=1 };
 // Whether native_plan is the last pair's admitted plan.
 static int32_t native_plan_admitted;
 
@@ -202,8 +205,20 @@ static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
   plan->first_strike=!ranged&&t->side[0].first_strike&&!t->side[1].negate_first_strike;
   plan->wall_of_fire=t->wall_of_fire.called;
   plan->wall=spell_area(&t->wall_of_fire,0);
-  plan->fear_active=t->fear.fears;
-  plan->fear=fail_words(&t->fear.roll);
+  // MoM 1.31's one check, A's on B, comes off every melee strike; CP 1.60's B's check on A comes
+  // off A's strikes and A's check on B off the counterattack (BU_AttackTarget,
+  // native/attack_calls.c).
+#if BUILD == MOM131
+  const int check[2]={FEAR_A,FEAR_A};
+#elif BUILD == CP160
+  const int check[2]={FEAR_B,FEAR_A};
+#endif
+  for(int k=0;k<2;k++){
+    const CauseFear *fear=&t->fear[check[k]];
+    plan->fear_active[k]=fear->fears;
+    plan->fear[k]=fail_words(&fear->roll);
+    plan->fear_side[k]=check[k]==FEAR_A?1:0;
+  }
   // A unit one of whose calls drains with Life Steal heals its own record (Battle_Unit_Heal).
   int life_steal[2]={0,0};
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++)if(t->made[slot]){
@@ -232,8 +247,15 @@ static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
     // PROVENANCE[phaseInvulnerability]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:10:7a62d6a6df99730726b1d29b
     // ENGINE-CLAIM[phaseInvulnerability]
     int invulnerability=call_delivers(c)&&c->invulnerability?INVULNERABILITY_DAMAGE_REDUCTION:0;
-    // Blur negates a hit on the top face of Random(D10_SIDES).
-    int blur=call_delivers(c)&&c->blur?random10_words(D10_SIDES,0):0;
+    // Blur negates a hit on one face of Random(D10_SIDES): MoM 1.31's top face (131:0x9A29A),
+    // CP 1.60's face 1 (160:0x9A297).
+#if BUILD == MOM131
+    const int blur_face=D10_SIDES;
+#elif BUILD == CP160
+    const int blur_face=1;
+#endif
+    int blur=call_delivers(c)&&c->blur
+      ?random10_words(blur_face,0)-random10_words(blur_face+1,0):0;
     plan->phase[slot]=plan_phase(t,slot,invulnerability,blur,haste[slot],&heal[source]);
     plan->delivers[slot]=call_delivers(&t->call[slot]);
     plan->slot_flags[slot]=plan_slot_flags(c);
@@ -242,22 +264,28 @@ static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++)
     if(!phase_valid(&plan->phase[slot]))plan->invalid=1;
   if(plan->wall_of_fire&&!area_valid(&plan->wall))plan->invalid=1;
-  if(!words_valid(plan->fear))plan->invalid=1;
+  for(int k=0;k<2;k++)if(!words_valid(plan->fear[k]))plan->invalid=1;
   plan->counterattacks=t->made[SLOT_B_MELEE];
   plan->click_flags=(plan->first_strike?CARD_CLICK_FIRST_STRIKE:0)
     |(plan->haste[0]?CARD_CLICK_HASTE_A:0)|(plan->haste[1]?CARD_CLICK_HASTE_B:0)
     |(plan->counterattacks?CARD_CLICK_COUNTERATTACKS:0)
     |(t->side[0].haste_ranged_repeat?CARD_CLICK_HASTE_RANGED_REPEAT:0);
   // The melee branch dispatches the shared thrown, breath or gaze call on ranged_type >=
-  // RAT_THROWN (131:0x99499), independently of melee strength; the thrown phase runs only for a
-  // positive-strength call, as BU_ProcessAttack aborts the call at 131:0x99ED4 after its
-  // preliminary spell and gaze work.
+  // RAT_THROWN (131:0x99499), independently of melee strength. In MoM 1.31 the thrown phase runs
+  // only for a positive-strength call, as BU_ProcessAttack aborts the call at 131:0x99ED4 after
+  // its preliminary spell and gaze work; CP 1.60 makes no such abort (160:0x99ED2), so the phase
+  // runs for every delivering call.
   // PROVENANCE[resolveThrownAdmission]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:12:71d45ff45a406d63d3b373eb | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
   // ENGINE-CLAIM[resolveThrownAdmission]
   if(t->made[SLOT_A_SHARED]){
     const AttackCall *c=&t->call[SLOT_A_SHARED];
     int type=c->attack_ranged_type;
-    plan->thrown=!ranged&&type>=RAT_THROWN&&type<=RAT_LIGHTNING_BREATH&&call_strength(c)>0
+#if BUILD == MOM131
+    int strikes=call_strength(c)>0;
+#elif BUILD == CP160
+    int strikes=call_delivers(c);
+#endif
+    plan->thrown=!ranged&&type>=RAT_THROWN&&type<=RAT_LIGHTNING_BREATH&&strikes
       &&!plan->black_sleep[0];
   }
   for(int side=0;side<2;side++){
@@ -331,7 +359,9 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
   const int32_t *cap=native_cell.cap;
   const FrontierStep direct={.kind=STEP_DIRECT,.cap={cap[0],cap[1]},.mean=mean};
   if(plan->refused||plan->black_sleep[0])return frontier_run(&direct);
-  const FrontierFear fear={.active=plan->fear_active&&plan->fear>0,.fail=plan->fear};
+  FrontierFear fear[2];
+  for(int k=0;k<2;k++)fear[k]=(FrontierFear){.active=plan->fear_active[k]&&plan->fear[k]>0,
+    .fail=plan->fear[k],.side=plan->fear_side[k]};
   if(plan->ranged){
     status=plan_phase_run(CARD_PHASE_RANGED,&(FrontierStep){.kind=STEP_ATTACK,.source=0,
       .target=1,.phase=&plan->phase[SLOT_A_RANGED]},-1,0);
@@ -355,19 +385,20 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
   // ENGINE-CLAIM[phaseWallOfFireApply]
   if(plan->wall_of_fire&&(status=plan_phase_run(CARD_PHASE_WALL_OF_FIRE,&(FrontierStep){
       .kind=STEP_AREA,.target=0,.immediate=1,.area=&plan->wall},-1,0)))return status;
-  // The card's Cause Fear records: the First Strike block's draw where a B figure can fail it,
-  // which removes A's figures; and the exchange's draws where A's Fear meets a counterattack, or
-  // without First Strike where a B figure can fail it.
+  // The card's Cause Fear records: the First Strike block's draw where a target figure can fail
+  // the check off A's strikes, which removes A's figures; and the exchange's draws where the
+  // counterattack's check meets a counterattack, or without First Strike where a target figure can
+  // fail the check off A's strikes.
   // The FS step's `mode` is the card's only: whether the block has a Haste repeat.
   if(plan->first_strike){
     FrontierPhase first=plan->phase[SLOT_A_MELEE];
     first.attack.haste=0;
     if((status=plan_phase_run(CARD_PHASE_FIRST_STRIKE,&(FrontierStep){.kind=STEP_FIRST_STRIKE,
-        .phase=&first,.fear=&fear,.mode=plan->haste[0]?2:1},CARD_PHASE_FEAR_FIRST_STRIKE,
-        plan->fear_active&&plan->fear>0)))return status;
+        .phase=&first,.fear=&fear[FEAR_STRIKE],.mode=plan->haste[0]?2:1},
+        CARD_PHASE_FEAR_FIRST_STRIKE,fear[FEAR_STRIKE].active)))return status;
   }
-  int exchange_fear=plan->fear_active
-    &&(plan->counterattacks||(!plan->first_strike&&plan->fear>0));
+  int exchange_fear=(plan->fear_active[FEAR_COUNTER]&&plan->counterattacks)
+    ||(!plan->first_strike&&fear[FEAR_STRIKE].active);
   // The exchange: the counterattack, then A's melee and its Haste repeat (native/terminal.c). A
   // click without the counterattack call (a Black-Sleeping defender, BU_AttackTarget) has the zero
   // phase in its slot: no strength, riders, Immolation or Life Steal. The counter keeps its rows
@@ -376,10 +407,11 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
   const FrontierPhase *counter=&plan->phase[SLOT_B_MELEE],*melee=&plan->phase[SLOT_A_MELEE];
   int deferred=card_run&&melee->heal.active,keeps=counter->heal.active||deferred;
   status=plan_phase_run(CARD_PHASE_EXCHANGE,&(FrontierStep){.kind=STEP_COUNTER,.source=1,
-    .target=0,.phase=counter,.fear=&fear,.cap={cap[0],cap[1]},.keeps=keeps,.deferred=deferred,
+    .target=0,.phase=counter,.fear=&fear[FEAR_COUNTER],.cap={cap[0],cap[1]},.keeps=keeps,
+    .deferred=deferred,
     .mean=mean},CARD_PHASE_FEAR_EXCHANGE,exchange_fear);
   if(!status)status=frontier_run(&(FrontierStep){.kind=STEP_MELEE,.source=0,.target=1,
-    .phase=melee,.fear=&fear,.cap={cap[0],cap[1]},
+    .phase=melee,.fear=&fear[FEAR_STRIKE],.cap={cap[0],cap[1]},
     .mode=plan->first_strike?(plan->haste[0]?2:1):0,.deferred=deferred,.mean=mean});
   // The exchange ends the click: its destroyed probabilities are the click's.
   if(!status&&frontier.card)for(int side=0;side<2;side++)

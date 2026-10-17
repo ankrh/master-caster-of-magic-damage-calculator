@@ -35,17 +35,34 @@ static int Battle_Unit_Attack_Immunities(const NativeUnit *attacker,int mode){
     if(RAT_CLASS(type)==RAT_CLASS_MISSILE)immunities|=USA_IMMUNITY_MISSILES;
     if(type==RAT_FIRE_BREATH)immunities|=USA_IMMUNITY_FIRE;
     if(RAT_CLASS(type)==RAT_CLASS_MAGIC)immunities|=USA_IMMUNITY_MAGIC;
+#if BUILD == MOM131
     // 1.31 divides the type by ten again, so RAT_CLASS(type)==RAT_THROWN never holds
     // (131:0x99218, 0x99235).
-    if((RAT_CLASS(type)<RAT_CLASS_MAGIC||RAT_CLASS(type)==RAT_THROWN)
-       &&attacker->battle.Weapon_Plus1==0)immunities|=USA_IMMUNITY_WEAPON;
+    int weapon_class=RAT_CLASS(type)<RAT_CLASS_MAGIC||RAT_CLASS(type)==RAT_THROWN;
+#elif BUILD == CP160
+    // CP 1.60 tests the type itself for Thrown (160:0x9922C..0x99235).
+    int weapon_class=RAT_CLASS(type)<RAT_CLASS_MAGIC||type==RAT_THROWN;
+#endif
+    if(weapon_class&&attacker->battle.Weapon_Plus1==0)immunities|=USA_IMMUNITY_WEAPON;
   }else{
     if(attacker->battle.Weapon_Plus1==0)immunities|=USA_IMMUNITY_WEAPON;
     if(attacker->battle.melee_attack_attributes&ATT_ILLUSIONARY)immunities|=USA_IMMUNITY_ILLUSION;
   }
   return immunities;
 }
-// Battle_Unit_Defense_Special (combat.c:2841; 131:0x9A592..0x9A79D). Each value its `defense`
+// The cause of Battle_Unit_Defense_Special's full override for the immunity bits `matched` its mask
+// test matched. Battle_Unit_Attack_Immunities sets at most one of Missiles, Fire and Magic for one
+// attack type, beside Weapon; Weapon alone is overridden by Weapon Immunity's own branch.
+static int immunity_cause(int matched){
+  switch(matched&~USA_IMMUNITY_WEAPON){
+    case 0:return CAUSE_WEAPON_IMMUNITY_FLOOR;
+    case USA_IMMUNITY_MISSILES:return CAUSE_MISSILE_IMMUNITY_DEFENSE;
+    case USA_IMMUNITY_FIRE:return CAUSE_FIRE_IMMUNITY_DEFENSE;
+    case USA_IMMUNITY_MAGIC:return CAUSE_MAGIC_IMMUNITY_DEFENSE;
+    default:HALT("Battle_Unit_Defense_Special: the immunity mask matched no one known immunity.");
+  }
+}
+// Battle_Unit_Defense_Special (combat.c:2892; 131:0x9A592..0x9A79D). Each value its `defense`
 // local takes after the stored one is traced as a term with its cause (TRACE_TERM). The routine
 // sets its override selector in several branches, the last one taken deciding; `special_cause`
 // carries the cause of the branch that set it, for the value the override returns.
@@ -65,22 +82,28 @@ static int Battle_Unit_Defense_Special(const NativeUnit *defender,int type,int i
     defense+=MOM_LARGE_SHIELD_DEFENSE;
     TRACE_TERM("defense",defense,CAUSE_LARGE_SHIELD,0x9A64F);
   }
+#if BUILD == MOM131
+  // 1.31 tests the whole mask word first and Weapon Immunity second, which then wins.
   if((attribs&immunities)&&type!=RAT_MELEE_CHANNEL){                           // 131:0x9A652..0x9A66C
     special=DEF_SPECIAL_FULL;                                                  // 131:0x9A66E
-    // The immunity the mask matched. Battle_Unit_Attack_Immunities sets at most one of these three
-    // for one attack type, beside Weapon; Weapon alone is overridden at 0x9A68C at once.
-    switch(attribs&immunities&~USA_IMMUNITY_WEAPON){
-      case 0:special_cause=CAUSE_WEAPON_IMMUNITY_FLOOR;break;
-      case USA_IMMUNITY_MISSILES:special_cause=CAUSE_MISSILE_IMMUNITY_DEFENSE;break;
-      case USA_IMMUNITY_FIRE:special_cause=CAUSE_FIRE_IMMUNITY_DEFENSE;break;
-      case USA_IMMUNITY_MAGIC:special_cause=CAUSE_MAGIC_IMMUNITY_DEFENSE;break;
-      default:HALT("Battle_Unit_Defense_Special: the immunity mask matched no one known immunity.");
-    }
+    special_cause=immunity_cause(attribs&immunities);
   }
   if(immunities&attribs&USA_IMMUNITY_WEAPON){
     special=DEF_SPECIAL_WEAPON_IMMUNITY;                                       // 131:0x9A68C
     special_cause=CAUSE_WEAPON_IMMUNITY_FLOOR;
   }
+#elif BUILD == CP160
+  // CP 1.60 tests Weapon Immunity first and the mask second, as a byte, which puts Weapon
+  // Immunity (0x0100) out of its reach (160:0x9A65F..0x9A68C).
+  if(immunities&attribs&USA_IMMUNITY_WEAPON){
+    special=DEF_SPECIAL_WEAPON_IMMUNITY;                                       // 160:0x9A66B
+    special_cause=CAUSE_WEAPON_IMMUNITY_FLOOR;
+  }
+  if((uint8_t)(attribs&immunities)&&type!=RAT_MELEE_CHANNEL){                  // 160:0x9A67D..0x9A68A
+    special=DEF_SPECIAL_FULL;                                                  // 160:0x9A68C
+    special_cause=immunity_cause(attribs&immunities);
+  }
+#endif
   if((attribs&USA_IMMUNITY_MAGIC)&&realm>sbr_NONE&&type!=RAT_MELEE_CHANNEL){
     special=DEF_SPECIAL_FULL;                                                  // 131:0x9A6B2
     special_cause=CAUSE_MAGIC_IMMUNITY_DEFENSE;
@@ -90,7 +113,14 @@ static int Battle_Unit_Defense_Special(const NativeUnit *defender,int type,int i
       defense+=MOM_BLESS_DEFENSE;
       TRACE_TERM("defense",defense,CAUSE_BLESS,0x9A6D3);
     }
-    if((defender->unit.enchantments|defender->battle.enchantments)&UE_RIGHTEOUSNESS){
+#if BUILD == MOM131
+    // 1.31 reads the persistent and the battle record's enchantments (131:0x9A6D6..0x9A720).
+    uint32_t righteousness=defender->unit.enchantments|defender->battle.enchantments;
+#elif BUILD == CP160
+    // CP 1.60 tests the merged set, item enchantments included (160:0x9A6D6..0x9A6DE).
+    uint32_t righteousness=ench;
+#endif
+    if(righteousness&UE_RIGHTEOUSNESS){
       if(type!=RAT_MELEE_CHANNEL){
         special=DEF_SPECIAL_FULL;                                              // 131:0x9A728
         special_cause=CAUSE_RIGHTEOUSNESS_DEFENSE;
@@ -215,10 +245,17 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
     realm=Battle_Unit_Attack_Magic_Realm(type,attacker->battle.race);
     if(type==RAT_LIGHTNING_BREATH)flags|=ATT_ARMOR_PIERCING;
     if(type==RAT_MULTIPLE_GAZE)flags|=ATT_DOOM_DAMAGE;
+#if BUILD == CP160
+    // CP 1.60 adds the ranged To Hit bonus on every call other than melee (160:0x99B71..0x99B76).
+    tohit+=attacker->battle.ranged_tohit;
+#endif
     if(mode==am_Ranged){
       if(!Battle_Unit_Has_Ranged_Attack(type))strength=0;                      // 131:0x99BE1
       else{
+#if BUILD == MOM131
+        // 1.31 adds it on a ranged call alone (131:0x99B82..0x99B87).
         tohit+=attacker->battle.ranged_tohit;
+#endif
         if(RAT_CLASS(type)!=RAT_CLASS_MAGIC){
           int penalty=Range_To_Battle_Unit(at,to)/MOM_RANGED_DISTANCE_DIVISOR;
           if((attacker->battle.Abilities&UA_LONG_RANGE)&&penalty>0)
@@ -230,7 +267,12 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
   }else{
     channel=attacker->battle.melee_attack_attributes;flags|=channel;
     strength=attacker->battle.melee;
-    tohit+=attacker->battle.melee_tohit-block;
+#if BUILD == MOM131
+    tohit+=attacker->battle.melee_tohit-block;                                 // 131:0x99C21..0x99C41
+#elif BUILD == CP160
+    // CP 1.60 loads the defender's To Block and discards it (160:0x99C34..0x99C3B).
+    tohit+=attacker->battle.melee_tohit;
+#endif
     realm=Battle_Unit_Attack_Magic_Realm(RAT_MELEE_CHANNEL,
       attacker->battle.race);
     type=RAT_MELEE_CHANNEL;                                                    // 131:0x99C66
@@ -260,8 +302,14 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
   // each behind its own type and immunity gate.
   // PROVENANCE[resolveGazeBeforeStrength]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:24:6d5d31acad9fd8f1011fcc59 | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
   // ENGINE-CLAIM[resolveGazeBeforeStrength]
+#if BUILD == MOM131
+  int immolates=1;
+#elif BUILD == CP160
+  // CP 1.60 makes the Immolation call on a melee call alone (160:0x99D3D..0x99D41).
+  int immolates=mode<=am_Melee;
+#endif
   if(!(da&USA_IMMUNITY_MAGIC)){                                                // 131:0x99D3F..0x99D47
-    if(attacker->battle.Attribs_2&USA2_IMMOLATION)
+    if(immolates&&(attacker->battle.Attribs_2&USA2_IMMOLATION))
       call.immolation=Apply_Battle_Unit_Damage_From_Spell(defender,
         MOM_IMMOLATION_STRENGTH);                                              // 131:0x99D5E..0x99D70
     if((type==RAT_STONING_GAZE||type==RAT_MULTIPLE_GAZE)&&!(da&USA_IMMUNITY_STONING)){
@@ -284,15 +332,18 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
   // A call that aborts on its strength reaches none of the touch rolls below.
   // PROVENANCE[resolveRangedTouchAdmission]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5 | Reference docs/DOS reconstructed/combat.c@span:23:6cf4a91992e0810411cb9510
   // ENGINE-CLAIM[resolveRangedTouchAdmission]
+#if BUILD == MOM131
   if(strength<=0){call.exit=ATTACK_EXIT_STRENGTH;return call;}                 // 131:0x99ED4
+#endif
+  // CP 1.60 jumps over the abort (160:0x99ED2), so a call of no strength goes on to its rolls.
   int defense=Battle_Unit_Defense_Special(defender,type,immunities,flags,
     realm);
   TRACE_VALUE("defense",defense,0x99EEC);
   if(flags&ATT_ELDRITCH_WEAPON)call.defender_to_block--;                       // 131:0x99EF6
+#if BUILD == MOM131
   if(Battle_Unit_In_City_Wall_Box(to)
       &&!Battle_Unit_In_City_Wall_Box(at)
       &&bt->battlefield->walled){                                              // 131:0x99EFA..0x99F1A
-#if BUILD == MOM131
     if(Combat_Grid_Cell_Has_City_Wall(bt->battlefield,to)){
       defense+=3;
       TRACE_TERM("defense",defense,CAUSE_CITY_WALLS,0x99F49);
@@ -300,10 +351,24 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
       defense+=1;
       TRACE_TERM("defense",defense,CAUSE_CITY_WALLS_NO_INTACT_SEGMENT,0x99F4F);
     }
-#elif BUILD == CP160
-    NOT_PORTED("BU_ProcessAttack's CP 1.60 city-wall defense (160:0x99F14..0x99F8E)");
-#endif
   }
+#elif BUILD == CP160
+  // CP 1.60 tests `walled` against 1, and gives a defender on one of the inner four squares'
+  // corners, as on an intact wall, +3 (160:0x99F14..0x99F8E).
+  if(Battle_Unit_In_City_Wall_Box(to)
+      &&!Battle_Unit_In_City_Wall_Box(at)
+      &&bt->battlefield->walled==1){                                           // 160:0x99F14..0x99F1A
+    if(((to.cgx==WALL_PATCH_X_FIRST||to.cgx==WALL_PATCH_X_LAST)
+        &&(to.cgy==WALL_PATCH_Y_FIRST||to.cgy==WALL_PATCH_Y_LAST))
+       ||Combat_Grid_Cell_Has_City_Wall(bt->battlefield,to)){                  // 160:0x99F7C..0x99F8E, 0x99F3D
+      defense+=3;
+      TRACE_TERM("defense",defense,CAUSE_CITY_WALLS,0x99F48);
+    }else{
+      defense+=1;
+      TRACE_TERM("defense",defense,CAUSE_CITY_WALLS_NO_INTACT_SEGMENT,0x99F4E);
+    }
+  }
+#endif
   call.defense_special=defense;
   if(!(da&USA_IMMUNITY_MAGIC)){                                                // 131:0x99F67..0x99F6D
     if((flags&ATT_DISPEL_EVIL)&&(defender->battle.race==rt_Chaos||defender->battle.race==rt_Death)){
@@ -343,8 +408,13 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
     if(flags&ATT_DESTRUCTION)
       call.destruction=attack_roll(defender,0,sbr_Chaos,DMG_IRREVERSIBLE,ATTACK_ROLL_DESTRUCTION);
   }
+#if BUILD == MOM131
+  int undead_block=USA_CREATE_UNDEAD_BLOCK_131;                                // 131:0x9A35D
+#elif BUILD == CP160
+  int undead_block=USA_CREATE_UNDEAD_BLOCK_LATER;                              // 160:0x9A35D
+#endif
   call.conventional_kind=((attacker->battle.Abilities&UA_CREATE_UNDEAD)
-    &&!(da&USA_CREATE_UNDEAD_BLOCK_131))?DMG_UNDEATH:DMG_REGULAR;
+    &&!(da&undead_block))?DMG_UNDEATH:DMG_REGULAR;
   // Automatic damage supplies the attack strength, halved where the channel's own flag is set,
   // per Figs iteration, and skips the attack and defense rolls (131:0x9A1E6): attack_build
   // (native/frontier_steps.c) books it without rolling.
@@ -359,7 +429,13 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
   const int8_t *CE=bt->combat_enchantments.CE;
   int blur=(controller==bt->DGROUP._combat_attacker_player&&CE[BLUR_ATTKR]>0)
     ||(controller==bt->DGROUP._combat_defender_player&&CE[BLUR_DFNDR]>0);
+#if BUILD == MOM131
+  // 1.31 exempts a defender with Illusions Immunity (131:0x9A239..0x9A24C).
   call.blur=blur&&!(da&USA_IMMUNITY_ILLUSION);
+#elif BUILD == CP160
+  // CP 1.60 exempts an attacker with it (160:0x9A239..0x9A24C, 0x9A271..0x9A284).
+  call.blur=blur&&!(attacker->battle.Attribs_1&USA_IMMUNITY_ILLUSION);
+#endif
   if((attacker->battle.attack_attributes&ATT_POISON)&&!(da&USA_IMMUNITY_POISON)){ // 131:0x9A2D8..0x9A303
     call.poison=attack_roll(defender,0,sbr_NONE,call.conventional_kind,ATTACK_ROLL_POISON);
     call.poison_strength=attacker->battle.Poison_Strength;
@@ -367,11 +443,11 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
   return call;
 }
 
-// BU_CauseFear (combat.c:2800; 131:0x9BB63..0x9BC0E) up to its per-figure roll, which books no
+// BU_CauseFear (combat.c:2844; 131:0x9BB63..0x9BC0E) up to its per-figure roll, which books no
 // damage kind.
 static CauseFear BU_CauseFear(const NativeUnit *source,const NativeUnit *target){
   ROUTINE();
-  CauseFear fear={0};
+  CauseFear fear={.made=1};
   fear.fears=!!((source->battle.Attribs_2&USA2_CAUSE_FEAR)
     ||(merged_enchantments(source)&UE_CLOAK_OF_FEAR));
   if(fear.fears&&!(target->battle.Attribs_1&USA_IMMUNITY_DEATH))
@@ -398,19 +474,27 @@ static SpellCall Check_Wall_Of_Fire_Attack(const ClickBattle *bt,const NativeUni
     MOM_WALL_OF_FIRE_STRENGTH);                                                // 131:0x9EE6C
 }
 
-// BU_AttackTarget's MoM 1.31 Haste repeat gate on a ranged exchange (combat.c:4309-4333,
-// 131:0x9935C..0x993F3): whether the second BU_ProcessAttack call (131:0x9944B) is made. The magic
-// test reads battle unit 3's ranged_type, the index the damage loop leaves (131:0x9936C), which is
-// taken as not magic (CLAUDE.md, Rulings), so the attacker's Caster bits choose the mana branch
-// (131:0x99389) and the rest the ammunition branch. The first volley's call reads neither field,
-// so the gate reads the records as the click finds them. Its stores, mana -= 3
-// (131:0x993BF..0x993D4) and --ammo (131:0x99405..0x9941A), are not made: nothing in the click
-// reads either field again.
+// BU_AttackTarget's Haste repeat gate on a ranged exchange (combat.c:4536-4605): whether the
+// second BU_ProcessAttack call (131:0x9944B) is made. In MoM 1.31 (131:0x9935C..0x993F3) the
+// magic test reads battle unit 3's ranged_type, the index the damage loop leaves (131:0x9936C),
+// which is taken as not magic (CLAUDE.md, Rulings), so the attacker's Caster bits choose the mana
+// branch (131:0x99389) and the rest the ammunition branch. CP 1.60 (160:0x99380..0x993F3) takes
+// the mana branch for an attacker of a magic ranged type that is a hero or has a Caster bit, and
+// the ammunition branch for the rest. The first volley's call reads neither field, so the gate
+// reads the records as the click finds them. Its stores, mana -= 3 (131:0x993BF..0x993D4) and
+// --ammo (131:0x99405..0x9941A), are not made: nothing in the click reads either field again.
 // PROVENANCE[runRangedHasteGate]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:33:ead97363c25b6d39330c2697 | Reference docs/DOS reconstructed/combat.c@span:15:4b623766b55c680f54ba5c36
 // ENGINE-CLAIM[runRangedHasteGate]
 static int haste_ranged_repeat(const NativeUnit *unit){
+#if BUILD == MOM131
   return (unit->battle.Attribs_1&USA_CASTER_MASK)?((unit->battle.mana&255)>MOM_HASTE_MANA_FLOOR)
     :(unit->battle.ammo>1);
+#elif BUILD == CP160
+  int type=unit->battle.ranged_type&255;
+  return type>=RAT_MAGIC_FIRST&&type<RAT_MAGIC_LAST_EXCL
+      &&(unit->unit.Hero_Slot>=0||(unit->battle.Attribs_1&USA_CASTER_MASK))
+    ?((unit->battle.mana&255)>=MOM_HASTE_MANA_FLOOR):(unit->battle.ammo>1);
+#endif
 }
 // One side's record words at the click (record_word) and the tests BU_AttackTarget makes on it:
 // First Strike (131:0x9969A), Negate
@@ -439,8 +523,11 @@ static const struct { int source,mode,counterattack; } ATTACK_SLOTS[ATTACK_SLOT_
   {1,am_Melee,1},               // 131:0x99823, Haste 0x99876
 };
 // AttackTarget holds each side, the calls made by slot, the Wall of Fire call and the Cause Fear
-// check: 1.31 calls BU_CauseFear(attacker, defender) at each of its sites (131:0x996CA, 0x997FB,
-// 0x998D6).
+// checks by source, FEAR_A (A's on B) and FEAR_B (B's on A): 1.31 calls BU_CauseFear(attacker,
+// defender) at each of its sites (131:0x996CA, 0x997FB, 0x998D6); CP 1.60 calls
+// BU_CauseFear(defender, attacker) in the First Strike and ordinary melee blocks (160:0x996CA,
+// 0x998D6) and BU_CauseFear(attacker, defender) in the counterattack block (160:0x997FB).
+enum { FEAR_A=0, FEAR_B=1 };
 static void attack_target_call(const ClickBattle *bt,const Square square[2],AttackTarget *t,
                                int slot){
   int s=ATTACK_SLOTS[slot].source;
@@ -469,7 +556,12 @@ static int BU_AttackTarget(const ClickBattle *bt,ClickAdmission *admission,Attac
   // PROVENANCE[resolveRangedDispatch]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:ace0fbea26a904a3f39c8312 | Reference docs/DOS reconstructed/combat.c@span:14:dba9c213a1a9a62685dcf36b
   // ENGINE-CLAIM[resolveRangedDispatch]
   if(click->ranged){                                                           // 131:0x992D9
-    if(a->battle.ranged<=0||ranged_check!=CHECK_RANGED_VISIBLE){               // 131:0x992EF, 0x992F9
+#if BUILD == MOM131
+    int shoots=a->battle.ranged>0;                                             // 131:0x992EF
+#elif BUILD == CP160
+    int shoots=a->battle.ranged_type>0;                                        // 160:0x992EF
+#endif
+    if(!shoots||ranged_check!=CHECK_RANGED_VISIBLE){                           // 131:0x992F9
       click->query_flags|=QUERY_RANGED_GATE;return 1;
     }
     attack_target_call(bt,admission->square,t,SLOT_A_RANGED);
@@ -494,13 +586,21 @@ static int BU_AttackTarget(const ClickBattle *bt,ClickAdmission *admission,Attac
     // ENGINE-CLAIM[resolveBlackSleep]
     if(!(b->battle.Combat_Effects&BUE_BLACK_SLEEP))                            // 131:0x9975E
       attack_target_call(bt,admission->square,t,SLOT_B_MELEE);
+#if BUILD == MOM131
     // The First Strike, ordinary melee and counterattack each call BU_CauseFear(attacker,
     // defender): the failed defender figures reduce the attacker's melee count too, so the
     // attacker's Death Immunity cannot prevent that self-fear, and the defender is never the
     // source of Fear.
     // PROVENANCE[resolveFearDirections]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071 | Reference docs/DOS reconstructed/combat.c@span:10:d37165276cfdf544efc6c269 | Reference docs/DOS reconstructed/combat.c@span:30:238807295293870e8dd465a8
     // ENGINE-CLAIM[resolveFearDirections]
-    t->fear=BU_CauseFear(a,b);
+    t->fear[FEAR_A]=BU_CauseFear(a,b);
+#elif BUILD == CP160
+    // The counterattack block's check, A's on B, is made where that block runs; the First Strike
+    // or ordinary melee block's, B's on A, on every melee click.
+    if(!(b->battle.Combat_Effects&BUE_BLACK_SLEEP))                            // 160:0x9975E
+      t->fear[FEAR_A]=BU_CauseFear(a,b);                                       // 160:0x997FB
+    t->fear[FEAR_B]=BU_CauseFear(b,a);                                         // 160:0x996CA, 0x998D6
+#endif
   }
   for(int side=0;side<2;side++)
     t->side[side]=attack_side(bt->unit[side],side==0&&click->ranged);

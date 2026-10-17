@@ -148,9 +148,15 @@ static uint32_t merged_enchantments(const NativeUnit *u){
   |UE_RESIST_MAGIC)
 __attribute__((export_name("native_click_enchantments")))
 uint32_t native_click_enchantments(void){return CLICK_ENCHANTMENTS;}
-// Battle_Unit_Is_Flying (combat.c, section F442; 131:0x7635B..0x76455).
+// Battle_Unit_Is_Flying (combat.c, section F442; 131:0x7635B..0x76455). CP 1.60 jumps over Wind
+// Walking's store (160:0x763C6).
+#if BUILD == MOM131
+#define FLYING_ENCHANTMENTS (UE_WIND_WALKING|UE_FLIGHT)
+#elif BUILD == CP160
+#define FLYING_ENCHANTMENTS UE_FLIGHT
+#endif
 static int Battle_Unit_Is_Flying(const NativeUnit *unit){
-  int flying=(merged_enchantments(unit)&(UE_WIND_WALKING|UE_FLIGHT))
+  int flying=(merged_enchantments(unit)&FLYING_ENCHANTMENTS)
     ||(unit->row.Move_Flags&MV_FLYING)||(unit->battle.Move_Flags&MV_FLYING);
   return flying&&!(unit->battle.Combat_Effects&(BUE_WEB|BUE_BLACK_SLEEP)); // 131:0x76434, 0x7644B
 }
@@ -160,12 +166,23 @@ static int BU_Can_Reach_Target(const NativeUnit *attacker,const NativeUnit *defe
   if(Battle_Unit_Is_Flying(defender))return attacker->battle.ranged_type>0;
   return 1;
 }
-// BU_Can_Melee_Across_City_Wall (combat.c, section F442; 131:0x87D3C..0x87E0E).
+// BU_Can_Melee_Across_City_Wall (combat.c, section F442; 131:0x87D3C..0x87E0E). CP 1.60 first
+// refuses, under Flying Fortress, an attacker that neither flies nor teleports across the city's
+// box, and lets Wall Crusher cross as Non-Corporeal does (160:0x87D3C..0x87D9F).
 static int BU_Can_Melee_Across_City_Wall(const ClickBattle *bt,const NativeUnit *attacker,
                                          Square from,Square to){
+#if BUILD == CP160
+  if(bt->battlefield->city_enchantments[CITY_ENCHANT_FLYING_FORTRESS]!=0
+      &&!(attacker->battle.Move_Flags&(MV_FLYING|MV_TELEPORT))
+      &&Battle_Unit_In_City_Wall_Box(from)!=Battle_Unit_In_City_Wall_Box(to))return 0;
+  if(bt->battlefield->walled!=1)return 1;
+  if(attacker->battle.Move_Flags&(MV_FLYING|MV_TELEPORT|MV_MERGING))return 1;
+  if(attacker->battle.Abilities&(UA_NONCORPOREAL|UA_WALL_CRUSHER))return 1;
+#elif BUILD == MOM131
   if(!bt->battlefield->walled)return 1;
   if(attacker->battle.Move_Flags&(MV_FLYING|MV_TELEPORT|MV_MERGING))return 1;
   if(attacker->battle.Abilities&UA_NONCORPOREAL)return 1;
+#endif
   if(!Battle_Unit_In_City_Wall_Box(to))return 1;
   if(Battle_Unit_In_City_Wall_Box(from))return 1;
   if(to.cgx==CITY_GATE_CGX&&to.cgy==CITY_GATE_CGY)return 1;
@@ -181,7 +198,12 @@ static int Check_Attack_Ranged(const ClickBattle *bt,const NativeUnit *attacker,
   if(!((ae&UE_TRUE_SIGHT)||(attacker->battle.Attribs_1&USA_IMMUNITY_ILLUSION))
       &&((de&UE_INVISIBILITY)||(defender->battle.Abilities&UA_INVISIBILITY)))
     result=CHECK_RANGED_INVISIBLE;
-  if(bt->battlefield->wall_of_darkness&&!(ae&UE_TRUE_SIGHT)
+#if BUILD == MOM131
+  int sees_darkness=ae&UE_TRUE_SIGHT;                                          // 131:0x877EC..0x877FA
+#elif BUILD == CP160
+  int sees_darkness=attacker->battle.Attribs_1&USA_IMMUNITY_ILLUSION;          // 160:0x877EC..0x877FC
+#endif
+  if(bt->battlefield->wall_of_darkness&&!sees_darkness
       &&Battle_Unit_In_City_Wall_Box(to)
       &&!Battle_Unit_In_City_Wall_Box(from))
     result=CHECK_RANGED_DARKNESS;

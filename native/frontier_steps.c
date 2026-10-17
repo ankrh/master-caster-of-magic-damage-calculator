@@ -115,8 +115,9 @@ static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32
       chain[e*stride+hp+d]+=block_pmf[b]*chain[(net-hp)*stride+d];
   }
   for(int d=0;d<=strength;d++)single[d]=0;
-  // Blur's loop drops a hit on each Random(10) of 10, its index climbing against that shrinking
-  // bound (131:0x9A28D..0x9A2A8): `neg` is the distribution of the hits it negates among `h`.
+  // MoM 1.31's Blur loop drops a hit on each Random(10) of 10, its index climbing against that
+  // shrinking bound (131:0x9A28D..0x9A2A8): `neg` is the distribution of the hits it negates
+  // among `h`.
   // PROVENANCE[phaseBlurRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:12:094b897d2d91784cc0d1c49b
   // ENGINE-CLAIM[phaseBlurRoll]
   if(a->blur==0){
@@ -125,6 +126,7 @@ static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32
         single[d]+=hit_pmf[h]*chain[h*stride+d];
   }else{
     double blur=words_probability(a->blur);
+#if BUILD == MOM131
     double *prev2=scratch.blur[0].at,*prev1=scratch.blur[1].at,*blur_next=scratch.blur[2].at;
     for(int n=0;n<=stride;n++)
       prev2[n]=prev1[n]=0;
@@ -147,6 +149,24 @@ static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32
           single[d]+=hit_pmf[h]*neg[n]*chain[survived*stride+d];
       }
     }
+#elif BUILD == CP160
+    // CP 1.60's loop rolls once for each hit and negates it on face 1, its index climbing only
+    // past a hit it keeps (160:0x9A28D..0x9A2A8): the hits it negates among `h` are binomial.
+    double *neg=scratch.blur[0].at;
+    for(int n=0;n<=stride;n++)neg[n]=0;
+    neg[0]=1;
+    for(int h=0;h<=strength;h++){
+      if(h>=1){
+        for(int n=h;n>=1;n--)neg[n]=(1-blur)*neg[n]+blur*neg[n-1];
+        neg[0]*=1-blur;
+      }
+      for(int n=0;n<=h;n++)if(neg[n]>0){
+        int survived=h-n;
+        for(int d=0;d<=survived;d++)
+          single[d]+=hit_pmf[h]*neg[n]*chain[survived*stride+d];
+      }
+    }
+#endif
   }
   int span=0;
   work[0]=1;
@@ -638,8 +658,9 @@ static SolveStatus repeat_heals(const FrontierHeal *heal,const int64_t *initial,
 // BU_CauseFear rolls once per figure of its target's record (Cur_Figures, 131:0x9BBE5..
 // 0x9BC33), the click's pending damage not taken off: the callers' `rolled`. Its caller
 // subtracts the failures from a figure count of its own: the counterattack's living figures
-// (131:0x997FB), or, by 1.31's argument order, the attacker's (131:0x996CA, 0x998D6;
-// Reference docs/MoM binary analysis.md, Cause Fear direction and resistance modifier).
+// (131:0x997FB), or the attacker's (131:0x996CA, 0x998D6), whose check is, by 1.31's argument
+// order, the attacker's on the defender (Reference docs/MoM binary analysis.md, Cause Fear
+// direction and resistance modifier), and CP 1.60's the defender's on the attacker.
 // PROVENANCE[touchFearDirection]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:3565f83213f8f4ea716892e9 | Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:13:18a65c391c6e8c8701554dd6 | Reference docs/DOS reconstructed/combat.c@span:34:fcc50c00fd36d0aa28eb44ec
 // ENGINE-CLAIM[touchFearDirection]
 // Failures beyond `figures` leave none: the counterattack's Figs > 0 (131:0x99803), and
@@ -771,15 +792,16 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
   // ENGINE-CLAIM[stateFirstStrikeFigures]
   if(record_first_figures(before->side[0],&first_figures))return SOLVE_NATIVE_GAP;
   int figures=(int)first_figures;if(figures<0)figures=0;
-  // The block stores BU_CauseFear(attacker, defender) in Feared_Figures before it counts the
-  // strike's figures (131:0x996CA).
+  // The block stores BU_CauseFear in Feared_Figures before it counts the strike's figures
+  // (131:0x996CA): MoM 1.31's (attacker, defender), CP 1.60's (defender, attacker), whose rolls
+  // are the target's record figures (`fear->side`).
   // PROVENANCE[phaseFirstStrikeFear]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:17:e1390492fcea3ecd3481da5e
   // ENGINE-CLAIM[phaseFirstStrikeFear]
-  // That defender-based count comes off the attacker's strike figures; on the card it fills the
-  // Cause Fear record opened before the block.
+  // That count comes off the attacker's strike figures; on the card it fills the Cause Fear
+  // record opened before the block.
   // PROVENANCE[resolveFirstStrikeFear]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071
   // ENGINE-CLAIM[resolveFirstStrikeFear]
-  int rolled=fear->active?(int)before->side[1][REC_CUR_FIGURES]:0;
+  int rolled=fear->active?(int)before->side[fear->side][REC_CUR_FIGURES]:0;
   if(rolled<0)return SOLVE_INVALID_DESCRIPTOR;
   SolveStatus status=buffer_fit(scratch.fear_pmf,(int64_t)rolled+1);
   if(status)return status;

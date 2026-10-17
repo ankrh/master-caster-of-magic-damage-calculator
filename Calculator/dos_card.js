@@ -2,7 +2,7 @@
 // context's NativeContext and the prepared units' NativeUnits), the cell result's admission, the
 // card result with its sides and phase rows, and the click's attack calls and their value chains.
 // The module resolves the click of a version whose support table says so (`click`,
-// `dos_translate.js`): MoM 1.31's.
+// `dos_translate.js`): MoM 1.31's and CP 1.60's.
 'use strict';
 
 // Whether the engine module resolves `version`'s click, and the reason a click it does not
@@ -199,7 +199,7 @@ function dosNativeCardRecordRiders(card, j) {
 // label builders (Calculator/card_labels.js). The attack labels name the attack each side takes,
 // by that side. The title names each placed rider, so it names every rider panel beneath it; a
 // gaze kill outside a gaze that makes it halts.
-function dosNativeCardRowLabels(kind, { click, slots }, riders) {
+function dosNativeCardRowLabels(kind, { click, slots }, riders, fearLabel) {
   const kills = {
     stoningGaze: [RAT_STONING_GAZE, RAT_MULTIPLE_GAZE],
     deathGaze: [RAT_MULTIPLE_GAZE, RAT_DEATH_GAZE],
@@ -226,7 +226,7 @@ function dosNativeCardRowLabels(kind, { click, slots }, riders) {
       const attack = rangedAttackName(click.haste_ranged_repeat);
       return { label: phaseTitle(attack, riders), attackLabels: { b: attack } };
     }
-    // native/plan.c makes the thrown row only for a positive-strength call (plan_build).
+    // native/plan.c makes the thrown row only for a call that strikes (plan_build).
     case 'thrown': {
       const attack = thrownAttackName(aShared.type, click.haste_a);
       return { label: phaseTitle(attack, riders), attackLabels: { b: attack } };
@@ -241,11 +241,9 @@ function dosNativeCardRowLabels(kind, { click, slots }, riders) {
     }
     case 'wall_of_fire':
       return { label: 'Wall of Fire', attackLabels: { a: 'Wall of Fire' } };
-    // MoM 1.31's BU_AttackTarget calls BU_CauseFear with A as the source alone, so both records
-    // are A's Cause Fear, whichever side's figures it removes.
     case 'fear_first_strike':
     case 'fear_exchange':
-      return { label: 'Attacker Cause Fear' };
+      return { label: fearLabel(kind) };
     case 'first_strike':
       return { label: phaseTitle(FIRST_STRIKE_ATTACK_NAME, riders),
         attackLabels: { b: FIRST_STRIKE_ATTACK_NAME } };
@@ -427,18 +425,24 @@ function dosNativeCardCalls(run) {
 
 // The click of `run` (dosNativeCardRun) decoded in full, which the card does not publish and the
 // unit checks read: each side's half, with the calls it makes by call name (dosNativeCardCalls),
-// its Cause Fear check, BU_AttackTarget's tests on it, its record at the click and its healing
-// source, and on A the Wall of Fire call. MoM 1.31's BU_AttackTarget calls BU_CauseFear with A as
-// the source alone, so B has no Cause Fear check.
+// the Cause Fear check it is the source of, BU_AttackTarget's tests on it, its record at the click
+// and its healing source, and on A the Wall of Fire call. A check BU_AttackTarget does not make is
+// null: MoM 1.31's makes A's alone.
 function dosNativeCardClick(run) {
-  const { card: { target }, exchange, chains } = run;
+  const { card: { target }, chains } = run;
   const { calls } = dosNativeCardCalls(run);
   const fear = { a: null, b: null };
-  if (exchange && !exchange.ranged) {
-    const roll = target.fear.roll;
-    fear.a = { fears: !!target.fear.fears,
-      roll: roll.reached ? dosNativeRoll(roll, chains.fear) : null };
-  } else if (chains.fear) throw new Error('Native card click: a Cause Fear chain without a check.');
+  // The chains are in the checks' call order, A's before B's.
+  const fearChains = [...chains.fear];
+  ['a', 'b'].forEach((name, k) => {
+    const check = target.fear[k];
+    if (!check.made) return;
+    if (!fearChains.length) throw new Error('Native card click: a Cause Fear check without a call.');
+    const chain = fearChains.shift();
+    fear[name] = { fears: !!check.fears,
+      roll: check.roll.reached ? dosNativeRoll(check.roll, chain) : null };
+  });
+  if (fearChains.length) throw new Error('Native card click: a Cause Fear chain without a check.');
   const wallOfFire = dosNativeSpellCall(target.wall_of_fire, 0, chains.wallOfFire);
   const view = (name, k) => {
     const s = target.side[k];
@@ -513,6 +517,26 @@ function dosNativeRidersWithChains(rows, kind, source, calls, riderChains, black
 const COMBAT_CATEGORY_METRICS = Object.freeze({ regularDamage: 'regular', undeadDamage: 'undead',
   irreversibleDamage: 'irreversible', extraHits: 'extra_hits', healedDamage: 'healed' });
 const COMBAT_CATEGORY_KEYS = Object.freeze(Object.keys(COMBAT_CATEGORY_METRICS));
+
+// The label of a Cause Fear record of kind `kind` (DOS_CARD_FEAR_PHASES), naming the sources of the
+// checks whose draws fill it, from the click's checks (`target.fear`, by source: A's, then B's) and
+// flags. The check whose failures come off A's strikes is B's where BU_AttackTarget makes one
+// (CP 1.60's), else A's (MoM 1.31's, whose one check is A's); the counterattack's is A's. The
+// First Strike record holds the first's draws; the exchange's, the first's where A strikes without
+// First Strike, and the counterattack's where B counterattacks. A check whose source causes no
+// Fear fills none.
+function dosNativeFearLabel(kind, target, click) {
+  const [fearA, fearB] = target.fear;
+  const strike = fearB.made ? { check: fearB, source: 'Defender' }
+    : { check: fearA, source: 'Attacker' };
+  const sources = new Set();
+  if (strike.check.fears && (kind === 'fear_first_strike' || !click.first_strike)) {
+    sources.add(strike.source);
+  }
+  if (kind === 'fear_exchange' && click.counterattacks && fearA.fears) sources.add('Attacker');
+  if (!sources.size) throw new Error(`Native card: a ${kind} record no Cause Fear check fills.`);
+  return [...sources].sort().join(' and ') + ' Cause Fear';
+}
 
 // The phase kinds (DOS_NATIVE_CARD_PHASES) of the Cause Fear records, whose marginals are figures
 // removed rather than damage.
@@ -607,7 +631,8 @@ function dosNativeCardPhases(run) {
   const phases = [];
   kinds.forEach((kind, j) => {
     const { label, attackLabels } = dosNativeCardRowLabels(kind, flags,
-      dosNativeCardRecordRiders(card, j));
+      dosNativeCardRecordRiders(card, j), fearKind => dosNativeFearLabel(fearKind, card.target,
+        flags.click));
     if (DOS_CARD_FEAR_PHASES.includes(kind)) {
       phases.push({ kind, label, sides: { a: { dist: dist(j, 0) }, b: { dist: dist(j, 1) } } });
       return;
@@ -796,7 +821,7 @@ function dosSplitSpellValues(values) {
 // Battle_Unit_Defense_Special call, the resistance chain of each of its
 // Combat_Effective_Resistance queries with the roll and riders the query's ROLL tag names
 // (`{ roll, riders, chain }`), and the defense chain of its Immolation spell call; the defense
-// chain of the Wall of Fire call; and the resistance chain of the attacker's Cause Fear check. A
+// chain of the Wall of Fire call; and the resistance chain of each Cause Fear check, in call order. A
 // call that returns before a figure has no chain for it. The chains have the stat chains' shape
 // (dosValueChain), in `version`.
 function dosNativeClickChains(entries, version) {
@@ -833,7 +858,7 @@ function dosNativeClickChains(entries, version) {
   }
   if (tag) throw new Error('Native click trace: a roll tag tags no query.');
   if (depth !== 0) throw new Error('Native click trace: a routine call does not return.');
-  const chains = { calls: { a: {}, b: {} }, wallOfFire: null, fear: null };
+  const chains = { calls: { a: {}, b: {} }, wallOfFire: null, fear: [] };
   const chainOf = values => (values.length ? dosValueChain(values, version) : null);
   const defense = values => values.filter(entry => entry.quantity === 'defense');
   for (const { routine, slot: code, values, tags } of groups) {
@@ -856,7 +881,7 @@ function dosNativeClickChains(entries, version) {
     } else if (routine === 'Check_Wall_Of_Fire_Attack') {
       chains.wallOfFire = chainOf(defense(spell));
     } else if (routine === 'BU_CauseFear') {
-      chains.fear = dosResistanceChains(values, version)[0] || null;
+      chains.fear.push(dosResistanceChains(values, version)[0] || null);
     } else if (routine !== 'Check_Attack_Ranged' || values.length) {
       throw new Error(`Native click trace: ${routine} is not one of BU_AttackTarget's `
         + 'traced calls.');

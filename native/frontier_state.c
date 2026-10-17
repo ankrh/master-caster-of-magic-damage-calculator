@@ -60,12 +60,21 @@ static SolveStatus record_book(int64_t *record,int64_t normal,int64_t undead,int
   return record_divides_by_zero(record,0)?SOLVE_NATIVE_GAP:SOLVE_OK;
 }
 
-// First Strike's figure read, distinct from BU_ApplyDamage's living count. SOLVE_NATIVE_GAP where
-// it reaches the native signed division by zero.
+// First Strike's figure read, distinct from BU_ApplyDamage's living count: the figures its block's
+// Feared_Figures leaves, before Cause Fear. MoM 1.31 adds each damage kind's pending damage over
+// hits (131:0x996D2..0x996FF); CP 1.60 adds the pending total and the front figure's damage over
+// hits once (160:0x996D2..0x99700). SOLVE_NATIVE_GAP where it reaches the native signed division
+// by zero.
 static SolveStatus record_first_figures(const int64_t *record, int64_t *figures) {
   if (record[REC_HITS] == 0) return SOLVE_NATIVE_GAP;
   int64_t lost = 0;
+#if BUILD == MOM131
   for (int i = REC_PENDING; i < SIDE_WORDS; i++) lost = word(lost + record[i] / record[REC_HITS]);
+#elif BUILD == CP160
+  int64_t damage = 0;
+  for (int i = REC_PENDING; i < SIDE_WORDS; i++) damage = word(damage + record[i]);
+  lost = word(word(damage + record[REC_FRONT_FIGURE_DAMAGE]) / record[REC_HITS]);
+#endif
   *figures = word(record[REC_CUR_FIGURES] - lost);
   return SOLVE_OK;
 }
@@ -116,8 +125,9 @@ typedef struct {
   FrontierKill kill;
   uint32_t riders;
 } FrontierPhase;
-// Cause Fear: whether A causes it, and a B figure's words of failing its roll.
-typedef struct { int32_t active,fail; } FrontierFear;
+// A Cause Fear check: whether it is made with a chance of failing, a target figure's words of
+// failing its roll, and the target, the side whose record figures roll.
+typedef struct { int32_t active,fail,side; } FrontierFear;
 
 // The frontier: two banks of rows. A step reads the current bank and builds the other, hashing its
 // rows as it inserts them. On the means' run a row is keyed on each side's damage as well as its

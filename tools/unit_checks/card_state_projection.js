@@ -247,16 +247,19 @@ function runCardStateProjectionChecks(ctx) {
     ...handBuiltCardState(prefix), ...overrides,
   });
 
-  // Every version either executes the click or names why not, and MoM 1.31 executes this one. A
-  // version with a support table whose click the module does not resolve prepares both cards and
-  // names the click.
+  // Every version either executes the click or names why not; MoM 1.31 and CP 1.60 execute this
+  // one. A version with a support table whose click the module does not resolve prepares both
+  // cards and names the click.
   for (const version of read('ENGINE_VERSIONS')) {
     const click = cardOf(cardState('a'), cardState('b'), handBuiltGlobals(version));
-    if (version === 'mom_1.31') {
-      assertEqual(click.supported, true, 'a plain custom click is inside the MoM 1.31 support table');
-      assertEqual(click.a.hp, 4, "the published attacker carries the card's hit points");
-      assertEqual(click.b.def, 4, 'side b translates and publishes as well as side a');
-    } else if (read('dosSupportTable')(version)) {
+    const table = read('dosSupportTable')(version);
+    if (['mom_1.31', 'mom_cp_1.60.00'].includes(version)) {
+      assertEqual(click.supported, true, `a plain custom click is inside the ${version} support table`);
+      assertEqual(click.a.hp, 4, `${version}'s published attacker carries the card's hit points`);
+      assertEqual(click.b.def, 4, `${version}'s side b translates and publishes as well as side a`);
+    } else if (table && table.click) {
+      throw new Error(`${version}'s support table resolves its click, which this check does not name.`);
+    } else if (table) {
       assertEqual(click.supported, false, `${version}'s click is not ported`);
       assertEqual(JSON.stringify(click.unsupported), JSON.stringify([read('DOS_CLICK_NOT_PORTED')]),
         `${version}'s click names itself as the unsupported input`);

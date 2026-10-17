@@ -129,27 +129,27 @@ definePresets({
   },
   // --- Ranged distance penalty version differences ---
   distPenaltyMoM3: {
-    desc: 'MoM 1.60: range 3 → −10% penalty → 90% effective (penalty kicks in at 3 tiles)',
+    desc: 'MoM CP 1.60: range 3 → −10% penalty (penalty kicks in at 3 tiles), so To Hit 100% falls to faces 2 to 10 of Random(10), 460/512 = 0.898',
     version: V_MOM_CP,
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10 },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 3,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.300 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.898, sdDmgToB: 0.302 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the MoM 3-tile divisor (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*) at its first step; distPenaltyMoM12 differs only in rangedDist and pins 0.600.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the MoM 3-tile divisor (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*) at its first step; distPenaltyMoM12 differs only in rangedDist and pins 0.598.',
     },
   },
   distPenaltyMoM12: {
-    desc: 'MoM 1.60: range 12 → −40% penalty → 60% effective (uncapped per-3-tile penalty)',
+    desc: 'MoM CP 1.60: range 12 → −40% penalty (uncapped per-3-tile penalty), so To Hit 100% falls to faces 5 to 10 of Random(10), 306/512 = 0.598',
     version: V_MOM_CP,
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10 },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 12,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.490 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.598, sdDmgToB: 0.490 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the MoM ladder as uncapped at four steps (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*); distPenaltyMoM3 differs only in rangedDist and pins 0.900.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the MoM ladder as uncapped at four steps (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*); distPenaltyMoM3 differs only in rangedDist and pins 0.898.',
     },
   },
   distPenaltyCoM3: {
@@ -185,7 +185,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.490 },
     vacuity: {
       'every-feature-inert':
-        'Inert by design: MoM grants no hero exemption, so the hero takes the full -40. distPenaltyMoM12 differs only in a.unitType and pins the same 0.600.',
+        'Inert by design: MoM grants no hero exemption, so the hero takes the full -40. distPenaltyMoM12 differs only in a.unitType and pins 0.598.',
       'a.identity.isHero=true':
         'Keep, and the absence is the rule under test. Among the DOS builds the hero exemption is CoM 1\'s alone (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*), and this is its MoM arm. distPenaltyHeroCoM12 is the positive arm: the same fixture in CoM pins 1.000 against distPenaltyCoM12\'s 0.700. version-dead is expected here - no other mom_cp_1.60.00 preset makes hero move a number.',
     },

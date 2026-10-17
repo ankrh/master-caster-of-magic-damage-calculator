@@ -233,15 +233,15 @@ const DOS_SUPPORT_VALUES = Object.freeze({
 // resolves the version's click (`click`), prepares its heroes (`heroes`), runs the conversion a
 // roster card of an in-place row was made by (`inPlaceConversions`; CLAUDE.md, *Rulings*), and
 // prepares a roster unit its loader can set aside as a sailing transport (`sailingTransports`); and
-// it carries the control sections (`dosControlSections`). CP 1.60's click, attack calls and
-// resolution, its requests and conversions, and its heroes are not ported. Its loader sets aside a
-// non-flying sailing transport that is not Non-Corporeal wherever `g_C520` is not 6
-// (`FUN_75D93`, 160:0x761C1..0x76233), outside a city too; whether that can happen on the modelled
-// path awaits a decision, so such a unit is not prepared.
+// it carries the control sections (`dosControlSections`). CP 1.60's requests and conversions, and
+// its heroes, are not ported. Its loader sets aside a non-flying sailing transport that is not
+// Non-Corporeal wherever `g_C520` is not 6 (`FUN_75D93`, 160:0x761C1..0x76233), outside a city
+// too; whether that can happen on the modelled path awaits a decision, so such a unit is not
+// prepared.
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({ ...DOS_SUPPORT_VALUES, click: true, heroes: true,
     inPlaceConversions: true, sailingTransports: true, ...dosControlSections('mom_1.31') }),
-  'mom_cp_1.60.00': Object.freeze({ ...DOS_SUPPORT_VALUES, click: false, heroes: false,
+  'mom_cp_1.60.00': Object.freeze({ ...DOS_SUPPORT_VALUES, click: true, heroes: false,
     inPlaceConversions: false, sailingTransports: false,
     ...dosControlSections('mom_cp_1.60.00') }),
 });

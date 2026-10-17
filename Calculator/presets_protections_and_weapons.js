@@ -1240,16 +1240,16 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.598, sdDmgToB: 0.647 },
   },
   holyArmsEligibleCP160: {
-    desc: 'CP 1.60 Holy Arms grants the battle enchantment during constructor Specials; the later battlefield Specials invocation consumes the copied battle mask. Attack 1 gains +10% To Hit, for mean 0.400.',
+    desc: 'CP 1.60 Holy Arms grants the battle enchantment during constructor Specials; the later battlefield Specials invocation consumes the copied battle mask. Attack 1 gains +10% To Hit, hitting on faces 7 to 10 of Random(10) (204/512), for mean 0.398.',
     version: V_MOM_CP,
     a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:false }, abilities: { holyArms:true } }, b: { hp:100 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   holyArmsRefusedFantasticCP160: {
-    desc: 'CP 1.60 Holy Arms refuses a Fantastic unit before the grant. With no direct Holy Weapon cast, attack 2 remains at 30%, for mean 0.600.',
+    desc: 'CP 1.60 Holy Arms refuses a Fantastic unit before the grant. With no direct Holy Weapon cast, attack 2 remains at 30%, faces 8 to 10 of Random(10) (153/512), for mean 0.598.',
     version: V_MOM_CP,
     a: { atk:2, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { holyArms:true } }, b: { hp:100 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.598, sdDmgToB: 0.647 },
   },
 
   // --- Channel fields on the modern record ---
