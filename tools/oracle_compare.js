@@ -30,9 +30,10 @@
 // Conventions the mapping adopts (each is a choice, not a derivation):
 //   - the conventions are MoM 1.31's, stated on the build's own binaries;
 //   - card a's unit is player 0's and card b's player 1's; card b's side is the strategic
-//     defender (the project CLAUDE.md's Ruling; MoM 1.31 offers no Overland defender control),
-//     so `combat.attacker` is player 0 and `combat.defender` player 1, and the preparation
-//     passes before the click are F399's two for that case, with player 0 as `g_BD8C`;
+//     defender unless the Overland defender control states card a's (the project CLAUDE.md's
+//     Ruling; MoM 1.31 offers no such control), so `combat.attacker` is player 0 and
+//     `combat.defender` player 1, or the reverse, and the preparation passes before the click
+//     are F399's two for card b defending, with player 0 as `g_BD8C`;
 //   - a custom card is one shipped unit-type row (`CUSTOM_ROWS`, one per side and per Fantastic
 //     control) replaced by the card's numbers; `toHitMod` is the row's To_Hit. The row
 //     answers the engine's tests of the type byte as a unit of that kind does (the project
@@ -42,8 +43,8 @@
 //     per-side status pass's test, 131:0x75DF8, 0x75FB4, 0x9E9FA), one of
 //     `Battle_Unit_Is_Summoned_Creature`'s (131:0x9F0B6..0x9F122), a ship or a hero. The
 //     non-Fantastic rows are two Settlers rows, which no 1.31 roster card is. Every row at or
-//     above Magic Spirit's is a roster unit's, so a roster card on the other side's Fantastic
-//     custom row halts the mapping;
+//     above Magic Spirit's is a roster unit's, so a custom card whose row is the other side's
+//     roster card's type takes the other side's row of its kind;
 //   - a custom row's bytes the card does not state are 0 (the oracle zeroes a replaced row),
 //     save Move_Halves, which is `CUSTOM_MOVE_HALVES`. On the paths the oracles emulate, an
 //     unstated byte is read only by the loader's row copy (`Load_Battle_Unit`, 131:0x8EAC1..
@@ -329,8 +330,9 @@ function specFor(state) {
     if (g.perSide[side].eyeOfHeaven) return skip(`${side}: eyeOfHeaven`);
   }
   for (const k of ['hurricane', 'poxHost', 'chaosConjunction']) if (g[k]) return skip(`global ${k}`);
-  // The mapping states card b's side as the strategic defender (conventions above).
-  if (g.strategicDefender === 'a') return skip('strategicDefender a');
+  // The strategic defender is card b's side unless the Overland defender control states card a's
+  // (conventions above).
+  if (g.strategicDefender === 'a') Object.assign(spec.combat, { attacker: 1, defender: 0 });
   if (int(g.blazingEyes || 0, 'blazingEyes')) return skip('global blazingEyes');
 
   const marks = { a: [], b: [] };
@@ -427,12 +429,17 @@ function specFor(state) {
     spec.units.push(unit);
   }
   // A Fantastic custom row overwrites a roster unit's shipped one, so a roster card of that type
-  // would read the other card's numbers.
+  // would read the other card's numbers: the custom card then takes the other side's row of its
+  // kind, which no custom card uses when the other card is a roster card.
   const [ua, ub] = spec.units;
-  for (const [custom, roster] of [[ua, ub], [ub, ua]]) {
+  for (const [custom, roster, side] of [[ua, ub, 'a'], [ub, ua, 'b']]) {
     if (custom.row && !roster.row && roster.type === custom.type) {
-      throw new Error(`specFor: a roster card is unit type ${roster.type}, the row the other `
-        + 'side\'s custom card overwrites; choose another row in CUSTOM_ROWS');
+      const kind = custom.type === CUSTOM_ROWS[side].fantastic ? 'fantastic' : 'normal';
+      custom.type = CUSTOM_ROWS[side === 'a' ? 'b' : 'a'][kind];
+      if (roster.type === custom.type) {
+        throw new Error(`specFor: a roster card is unit type ${roster.type}, the row both `
+          + 'custom rows of its kind overwrite; choose another row in CUSTOM_ROWS');
+      }
     }
   }
   // Each marked spell is a cast the oracle runs through the game's own admission and store, in
