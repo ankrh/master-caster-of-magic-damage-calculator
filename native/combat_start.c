@@ -93,17 +93,11 @@ static void Calc_Battlefield_Bonuses(EngineState *g,int64_t combat_structure){
     PUT_AT(&g->resistance_to_all,value,side,0,CAUSE_INITIAL,0x9A94A);
     PUT_AT(&g->leadership_bonus,value,side,0,CAUSE_INITIAL,0x9A959);
   }
-#if BUILD == MOM131
   apply_received_battlefield_bonuses(g);
-#elif BUILD == CP160
-  // The Received bonuses' Ruling states MoM 1.31's (CLAUDE.md, *Rulings*), and CP 1.60's support
-  // table offers no Received control (Calculator/dos_translate.js).
-  for(int r=0;r<RECEIVED_COUNT;r++)
-    if(g->received_count&&g->received[r])
-      NOT_PORTED("a Received battlefield bonus on CP 1.60, which no Ruling states");
+#if BUILD == CP160
   // 160:0x9A96E: the two prayer-source flag bytes at DS:0xC7B4 are cleared, and a unit that raises
   // its side's resistance maximum sets one (160:0x9AA73, 0x9AB50). No reconstructed routine reads
-  // them, and they are not made.
+  // them, and they are not made; a received contribution sets neither.
 #endif
   for(int64_t unit_i=0;unit_i<D->_combat_total_unit_count;++unit_i){           // 131:0x9A96E,0x9ACCF  160:0x9A975
     Rec_BATTLE_UNIT *bu=engine_battle_unit(g,unit_i);
