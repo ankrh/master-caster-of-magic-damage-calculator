@@ -842,6 +842,15 @@ definePresets({
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.085, sdDmgToB: 1.115 },
   },
+  cityWallInnerSquareRangedCP160: {
+    desc: 'MoM CP 1.60 city walls: a defender on an inner square of intact walls, shot from outside at distance 2, gets 3 defence draws where 1.31 gives 1 (cityWallInnerSquareRanged131: 1.085). CP 1.60\'s BU_ProcessAttack tests walled against 1 (160:0x99F14..0x99F1A) and sends a defender on any of the four inner squares to the +3 arm before Combat_Grid_Cell_Has_City_Wall is asked (160:0x99F7C..0x99F8E, 0x99F48), so 5 draws against 6 missiles: 0.747. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_MOM_CP,
+    cityWalls: 'intact',
+    a: { rtbType:'missile', rtb:6, hp:10 },
+    b: { def:2, hp:10, cityPosition: 'inner' },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.747, sdDmgToB: 1.006 },
+  },
   cityWallInnerSquareMeleeRefused131: {
     version: 'mom_1.31',
     summary: 'Melee from outside the city cannot reach an inner city square, so no attack is made.',
@@ -905,6 +914,15 @@ definePresets({
     b: { def:2, hp:10, cityPosition: 'wall' },
     rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  cityWallOfDarknessIllusionImmunityCP160: {
+    desc: 'MoM CP 1.60 Wall of Darkness: Check_Attack_Ranged lets an attacker with Illusion Immunity see through the wall, where 1.31 tests True Sight (131:0x877EC..0x877FA; 160:0x877EC..0x877FC), so an Illusion-Immune missile unit outside the city shoots a defender on a wall square three squares off, which 1.31 refuses for 0 (cityWallOfDarknessRanged131). The city has no walls, so 6 missiles at To_Hit 30% less 10% for range against 2 defence draws: 0.790. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_MOM_CP,
+    wallOfDarkness: true,
+    a: { rtbType:'missile', rtb:6, hp:10, abilities: { illusionImmunity: true } },
+    b: { def:2, hp:10, cityPosition: 'wall' },
+    rangedCheck: true, rangedDist: 3,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.790, sdDmgToB: 0.932 },
   },
   blazeOfGloryZeroesEnchantmentArmorWarlord: {
     desc: 'Blaze of Glory transfers current Armor and then sets Defense to 0, including enchantment Armor. Iron Skin gives +5 Armor, so defender melee becomes 5 but all 4 incoming hits land. The old surviving-Armor reconstruction blocked every hit.',
@@ -2418,6 +2436,13 @@ definePresets({
     b: { atk: 0, hp: 10, res: 0, abilities: { deathImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000,
       regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 6.000, sdUndDmgToB: 0.000 },
+  },
+  createUndeadDeathImmunityCP160: {
+    desc: 'MoM CP 1.60 Create Undead: every BU_ProcessAttack site that colours damage as undeath tests the target\'s Attribs_1 against 0x60 where 1.31 tests 0x20 (160:0x9A35D, 0x9A3F1, 0x9A460, 0x9A50F), so Death Immunity alone blocks it. Conventional 2 at 100% and Poison 4 failing all four saves at Resistance 0 stay regular damage, 6, where 1.31 makes all 6 undeath (createUndeadDeathImmunityMoM131). The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_MOM_CP,
+    a: { atk: 2, toHitMod: 70, hp: 10, abilities: { createUndead: true }, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    b: { atk: 0, hp: 10, res: 0, abilities: { deathImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000 },
   },
   createUndeadDeathGazeRegularMoM131: {
     summary: 'Death Gaze kills stay regular damage under Create Undead; only the gaze\'s small direct hit becomes undeath.',

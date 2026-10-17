@@ -1788,6 +1788,13 @@ definePresets({
     b: { def:0, res:5, hp:10, abilities: { highPrayer: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.122, sdDmgToB: 0.926 },
   },
+  highPrayerEnemyPenaltyRemovedCP160: {
+    desc: 'High Prayer Enemy Melee Penalty (MoM CP 1.60): fix, as for Prayer (prayerEnemyPenaltyRemovedPatched) — BU_ProcessAttack\'s melee arm no longer subtracts the defender\'s To Block, which High Prayer raises by 1 (131:0x90296, 160:=), from the attacker\'s To Hit (NOPs at 160:0x99C3A..0x99C3B). Melee 1 at To_Hit 100% against High Prayer\'s defense 2 at To Block 40%: 0.362, where 1.31\'s To_Hit 90% gives 0.325 (as in highPrayerResistance). The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_MOM_CP,
+    a: { atk:1, toHitMod:70, hp:10 },
+    b: { hp:10, abilities: { highPrayer: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.362, sdDmgToB: 0.481 },
+  },
   highPrayerToHit: {
     version: 'mom_1.31',
     summary: 'High Prayer adds +10% to-hit to a missile attack, without boosting its strength.',

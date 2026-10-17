@@ -2568,6 +2568,13 @@ definePresets({
     b: { figs: 1, atk: 0, def: 0, hp: 1, level: 'regular', abilities: { crusade: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000, regDmgToB: 15.346, sdRegDmgToB: 1.410 },
   },
+  crusadeUndeadNoHitPointsCP160: {
+    desc: 'MoM CP 1.60: Calc_Unit_Level skips Crusade for an Undead unit as in 1.31 (131:0x97802), and CP 1.60\'s BU_Recompute_Hit_Points has 59 NOP bytes where 1.31 adds Crusade with no Undead test (160:0x8E8C3..0x8E8FD), so Crusade gives an Undead unit no hit point. An Elite (XP 120) Undead custom defender whose owning wizard has the Warlord retort and Crusade is stored Ultra Elite, 3 + 1, and its hit points count that level: 1 + 1 = 2, where 1.31 counts level 5 for 3 (crusadeUndeadHitPointsOnlyMoM131). The attacker\'s 20 melee at To_Hit 100% overwhelms any block. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_MOM_CP,
+    a: { figs: 1, atk: 20, toHitMod: 70, hp: 10 },
+    b: { figs: 1, atk: 0, def: 0, hp: 1, level: 'elite', abilities: { undead: true, warlordRetort: true, crusade: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000, regDmgToB: 15.231, sdRegDmgToB: 1.431 },
+  },
   warlordRetortAddsLevelCP160: {
     desc: 'CP 1.60 Warlord retort: as in warlordRetortAddsLevelMoM131, Calc_Unit_Level adds 1 to the level when the owner\'s warlord byte is positive (131:0x977BA..0x977C1), so an Elite (XP 120) custom attacker fights Ultra Elite: melee 1 + 2 at To_Hit 30% + 20%. The attack instrument agrees (enumerated).',
     version: V_MOM_CP,
