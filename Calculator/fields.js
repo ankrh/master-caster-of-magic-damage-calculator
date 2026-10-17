@@ -139,6 +139,8 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'rangedDist', type: 'num', min: 1, max: 99, off: 2, frame: 'attack', matrix: 'ranged' },
   { key: 'trueLight', type: 'bool', frame: 'battlefield', realm: 'life' },
   { key: 'darkness', type: 'bool', frame: 'battlefield', realm: 'death' },
+  // MoM 1.31 and CP 1.60: whether player 0 holds Eternal Night.
+  { key: 'eternalNightHeld', type: 'bool', frame: 'battlefield', realm: 'death' },
   { key: 'warpReality', type: 'bool', frame: 'battlefield', realm: 'chaos' },
   { key: 'chaosConjunction', type: 'bool', frame: 'battlefield', realm: 'chaos' },
   { key: 'hurricane', type: 'bool', frame: 'battlefield', realm: 'nature' },

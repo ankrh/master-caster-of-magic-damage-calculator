@@ -764,7 +764,8 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze([...new Set(Object.values(DOS_S
 //   dosCreatePreparationContext): strategic_defender, the strategic defender's player; city, wall_of_fire, wall_of_darkness, cloud_of_shadow, heavenly_light: whether the
 //   globals state a city and each city enchantment; walls_word: the word City walls puts on each intact
 //   `walls[]` square at the click (the support table's `cityWalls`), 0 for None; chaos_surge:
-//   whether player 0 holds Chaos Surge, which in CP 1.60 states that some wizard does; node and
+//   whether player 0 holds Chaos Surge, which in CP 1.60 states that some wizard does; eternal_night:
+//   whether player 0 holds Eternal Night; node and
 //   node_type: whether the globals state a node
 //   aura, and its `node_type`.
 // - in_place: for a roster card of a row the game makes from a normal unit in place, the index of
@@ -821,7 +822,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
       max: DOS_LAYOUTS.players.fields.Globals.count - 1 }),
     at('received', 'int32', { count: DOS_NATIVE_RECEIVED_FIELDS.length }),
     ...['city', 'wall_of_fire', 'wall_of_darkness', 'cloud_of_shadow', 'heavenly_light',
-      'chaos_surge', 'node'].map(flag),
+      'chaos_surge', 'eternal_night', 'node'].map(flag),
     at('walls_word', 'uint8', { max: WALLS_CELL_DAMAGED }),
     at('node_type', 'int8'),
     at('in_place', 'int8', { min: -1, max: UT_IN_PLACE_FANTASTIC_ROWS.length - 1 }),

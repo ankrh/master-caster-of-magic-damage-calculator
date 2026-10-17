@@ -73,7 +73,7 @@ const DOS_WRITE_CAUSES = (() => {
     named('famous', 'change', 'Famous retort'),
     named('deathRace', 'change', 'Death creature'),
     named('massInvisibility', 'change', 'Mass Invisibility'),
-    named('eternalNight', 'change', 'Eternal Night'),
+    control('eternalNightHeld'),
     named('leadershipSide', 'change', "Side's Leadership"),
     named('holyBonusSide', 'change', "Side's Holy Bonus"),
     named('resistanceToAllSide', 'change', "Side's Resistance to All"),

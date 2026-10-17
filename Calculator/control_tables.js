@@ -42,7 +42,7 @@
 // A global row may state `applies`, the key of the globals-frame spell (a `globalRequest` row) whose
 // effect it supplies, instead of `tooltip`: its description is then two lines generated from that
 // spell's label, an Applies line referring to the spell's tooltip and a line saying that the two
-// do not stack.
+// do not stack, followed by the row's optional `tooltipAfter` lines.
 //
 // The MoM 1.31 descriptions follow the ported routines: `Combat_Effective_Resistance`,
 // `Battle_Unit_Defense_Special` and `BU_ProcessAttack` (`native/shared_routines.c`,
@@ -179,9 +179,8 @@ const MOM131_CONTROLS = Object.freeze([
 
   // Conditions of the side's owning wizard, stated on `players[owner].Globals[]` (UC:297-303):
   // Holy Arms (UC:2607), Charm of Life (UC:1622), Crusade (`Calc_Unit_Level`, 131:0x977DC;
-  // `BU_Recompute_Hit_Points`, 131:0x8E8C3). Eternal Night, whose one stat read sets the Darkness
-  // slots (CB:3692-3712, 131:0x9A8E1), is not offered: the Darkness global states that end state
-  // however it was reached, so `Globals[OE_ETERNAL_NIGHT]` is stated 0.
+  // `BU_Recompute_Hit_Points`, 131:0x8E8C3). Eternal Night, which applies to the units of both
+  // sides whichever wizard holds it, is a globals-frame control (`eternalNightHeld`, below).
   { key: 'holyArms', label: 'Holy Arms', kind: 'wizardGlobal', index: OE_HOLY_ARMS,
     tooltipBefore: 'Valid targets: normal units.', grants: ['holyWeapon'] },
   { key: 'charmOfLife', label: 'Charm of Life', kind: 'wizardGlobal', index: OE_CHARM_OF_LIFE,
@@ -429,8 +428,14 @@ const MOM131_CONTROLS = Object.freeze([
       + 'more damage than its HP.' },
   { key: 'wallOfDarkness', label: 'Wall of Darkness', kind: 'global',
     tooltip: 'Units outside the city cannot make ranged attacks on units inside.' },
-  { key: 'heavenlyLight', label: 'Heavenly Light', kind: 'global', applies: 'trueLight' },
+  // Heavenly Light's True Light slot is the one Eternal Night's scan tests (131:0x9A8F1).
+  { key: 'heavenlyLight', label: 'Heavenly Light', kind: 'global', applies: 'trueLight',
+    tooltipAfter: 'Blocks Eternal Night.' },
   { key: 'cloudOfShadow', label: 'Cloud of Shadow', kind: 'global', applies: 'darkness' },
+  // Eternal Night: `Calc_Battlefield_Bonuses` sets the Darkness slot of the holder's combat side
+  // (131:0x9A8E1..0x9A936), and `BU_Apply_Battlefield_Effects` reads either slot for every unit,
+  // so the holder changes no number; the control states that player 0 holds it.
+  { key: 'eternalNightHeld', label: 'Eternal Night', kind: 'global', applies: 'darkness' },
   // MoM 1.31 reads player 0's Chaos Surge alone (131:0x8F11C), so the control states whether
   // player 0 holds it.
   { key: 'chaosSurgeHeld', label: 'Chaos Surge', kind: 'global',
@@ -504,7 +509,7 @@ const MOM_CP_CONTROLS = Object.freeze([
     'firstStrike', 'illusion', 'dispelEvil', 'destruction', 'stoningTouch', 'deathTouch',
     'lifeSteal', 'poison', 'holyBonus', 'resistanceToAll', 'holyArms', 'charmOfLife', 'crusade',
     'warlordRetort', 'wallOfFire', 'wallOfDarkness', 'heavenlyLight', 'cloudOfShadow',
-    'chaosSurgeHeld', 'nodeAura', 'rangedCheck', 'rangedDist', 'cityWalls']),
+    'eternalNightHeld', 'chaosSurgeHeld', 'nodeAura', 'rangedCheck', 'rangedDist', 'cityWalls']),
   ...portedMoM131Controls(MOM131_REQUEST_KEYS),
   Object.freeze({ key: 'strategicDefender', label: 'Overland defender', kind: 'global',
     tooltip: CP160_DESCRIPTION_PENDING }),
@@ -515,7 +520,6 @@ const MOM_CP_CONTROLS = Object.freeze([
       ['combatSummoned', 'Combat Summoned'],
       ['enchantment_resistanceToAll', 'Received res. to all'],
       ['enchantment_holyBonus', 'Received holy bonus'],
-      ['eternalNight', 'Eternal Night'],
     ],
     specialFlags: [],
     globals: [],
@@ -904,18 +908,23 @@ function grantsTooltip(row, panel, where) {
   return [row.tooltipBefore, grants, row.tooltipAfter].filter(part => part !== undefined).join('\n');
 }
 
-// An applying global row's description, from the label of the globals-frame spell it applies
-// (`rows`, the table's rows by key).
+// An applying row's description, from the label of the globals-frame spell it applies (`rows`,
+// the table's globals-frame rows by key), and its `tooltipAfter` lines.
 function appliesTooltip(row, rows, where) {
   if (row.tooltip !== undefined) throw new Error(`${where} applies a spell and states a tooltip.`);
   if (row.kind !== 'global') throw new Error(`${where} applies a spell but is no global row.`);
+  if (row.tooltipBefore !== undefined
+      || (row.tooltipAfter !== undefined && (typeof row.tooltipAfter !== 'string' || !row.tooltipAfter))) {
+    throw new Error(`${where} applies a spell and states a line before it, or one that is not text.`);
+  }
   const applied = rows.get(row.applies);
   if (!applied || applied.kind !== 'globalRequest') {
     throw new Error(`${where} applies ${JSON.stringify(row.applies)}, which is no globals-frame `
       + 'spell row.');
   }
-  return `Applies ${applied.label} (see ${applied.label} tooltip).\n`
-    + `Does not stack with ${applied.label}.`;
+  return [`Applies ${applied.label} (see ${applied.label} tooltip).`,
+    `Does not stack with ${applied.label}.`, row.tooltipAfter]
+    .filter(part => part !== undefined).join('\n');
 }
 
 // The version's table by place, each a map from key to row with its tooltip resolved, and each
@@ -957,8 +966,10 @@ function controlTable(version) {
     }
     if (row.applies !== undefined) tooltip = appliesTooltip(row, globalRows, where);
     if (row.grants !== undefined) tooltip = grantsTooltip(row, panelRows, where);
-    else if (row.tooltipBefore !== undefined || row.tooltipAfter !== undefined) {
-      throw new Error(`${where} states lines around a Grants line but grants nothing.`);
+    else if (row.applies === undefined
+        && (row.tooltipBefore !== undefined || row.tooltipAfter !== undefined)) {
+      throw new Error(`${where} states lines around a Grants or Applies line but grants and `
+        + 'applies nothing.');
     }
     if (typeof tooltip !== 'string' || !tooltip) throw new Error(`${where} has no tooltip.`);
     const type = place !== 'panel' ? {}

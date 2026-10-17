@@ -221,6 +221,7 @@ function syntheticFixtures(context, selectedVersions = null) {
           darkness: variant % 3 === 1,
           chaosSurge: 1 + (variant % 4),
           chaosSurgeHeld: variant % 2 === 0,
+          eternalNightHeld: variant % 2 === 1,
           warpReality: true,
           chaosConjunction: true,
           hurricane: true,

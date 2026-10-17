@@ -95,6 +95,8 @@
 //     destroyed in an earlier round (tools/oracle.py, *Cast requests*);
 //   - a marked True Light, Darkness or Warp Reality global is cast by player 0 (the project
 //     CLAUDE.md's Ruling on the globals frame's combat enchantments);
+//   - the Eternal Night global is player 0's `Globals[0]`, as the Chaos Surge global is player 0's
+//     `Globals[0x0A]`;
 //   - where both cards mark one spell, card a's request comes first;
 //   - either roster's Sailing bit states an Ocean square (word 0, F443 terrain evidence)
 //     with no stated city; Sailing with a city is an approved deviation and is skipped.
@@ -316,6 +318,8 @@ function specFor(state) {
     spec.combat.node_type = NODES[g.nodeAura];
   }
   if (g.chaosSurgeHeld) spec.players[0].globals[10] = 1;   // player 0 holds Chaos Surge
+  // player 0 holds Eternal Night (`combat.c`'s PLAYER_GLOBAL_ETERNAL_NIGHT)
+  if (g.eternalNightHeld) spec.players[0].globals[0] = 1;
   if (cityOnSquare(state)) {
     const enchantments = {};
     for (const [k, byte] of Object.entries(CITY_ENCHANTMENTS)) if (g[k]) enchantments[byte] = 1;

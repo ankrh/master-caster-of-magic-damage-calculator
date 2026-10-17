@@ -178,7 +178,7 @@ function installSweep() {
   const TOP_DEFAULTS = {
     trueLight: false, darkness: false, wallOfFire: false, warpReality: false,
     chaosConjunction: false, hurricane: false, poxHost: false,
-    chaosSurge: 0, chaosSurgeHeld: false, nodeAura: 'none',
+    chaosSurge: 0, chaosSurgeHeld: false, eternalNightHeld: false, nodeAura: 'none',
     cityWalls: 'none',
     wallOfDarkness: false, strategicDefender: 'b', realmWard: 'none', spellWard: 'none',
     heavenlyLight: false, cloudOfShadow: false, blazingEyes: 0,

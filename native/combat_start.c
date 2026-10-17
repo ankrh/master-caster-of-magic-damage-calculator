@@ -76,15 +76,15 @@ static void Calc_Battlefield_Bonuses(EngineState *g,int64_t combat_structure){
         &&ce->CE[CE_TRUE_LIGHT_DEFENDER]!=COMBAT_ENCHANTMENT_FROM_CITY){       // 131:0x9A8F1
       if(side==D->_combat_attacker_player){                                    // 131:0x9A8FC
         PUT_AT(ce,CE,CE_DARKNESS_ATTACKER,COMBAT_ENCHANTMENT_FROM_GLOBAL,
-          CAUSE_ETERNAL_NIGHT,0x9A902);
+          CAUSE_ETERNAL_NIGHT_HELD,0x9A902);
       }else if(side==D->_combat_defender_player){                              // 131:0x9A90D
         PUT_AT(ce,CE,CE_DARKNESS_DEFENDER,COMBAT_ENCHANTMENT_FROM_GLOBAL,
-          CAUSE_ETERNAL_NIGHT,0x9A913);
+          CAUSE_ETERNAL_NIGHT_HELD,0x9A913);
       }else{
         PUT_AT(ce,CE,CE_DARKNESS_DEFENDER,COMBAT_ENCHANTMENT_FROM_GLOBAL,
-          CAUSE_ETERNAL_NIGHT,0x9A91E);
+          CAUSE_ETERNAL_NIGHT_HELD,0x9A91E);
         PUT_AT(ce,CE,CE_DARKNESS_ATTACKER,COMBAT_ENCHANTMENT_FROM_GLOBAL,
-          CAUSE_ETERNAL_NIGHT,0x9A927);
+          CAUSE_ETERNAL_NIGHT_HELD,0x9A927);
       }
     }
   }

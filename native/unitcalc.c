@@ -821,7 +821,7 @@ static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
   int32_t light_cause=combat_enchantment_cause(CE[CE_TRUE_LIGHT_ATTACKER],
     CE[CE_TRUE_LIGHT_DEFENDER],CAUSE_TRUE_LIGHT,CAUSE_HEAVENLY_LIGHT,0);
   int32_t dark_cause=combat_enchantment_cause(CE[CE_DARKNESS_ATTACKER],
-    CE[CE_DARKNESS_DEFENDER],CAUSE_DARKNESS,CAUSE_CLOUD_OF_SHADOW,CAUSE_ETERNAL_NIGHT);
+    CE[CE_DARKNESS_DEFENDER],CAUSE_DARKNESS,CAUSE_CLOUD_OF_SHADOW,CAUSE_ETERNAL_NIGHT_HELD);
   if(bu->race==rt_Life){                                                       // 131:0x903A1
     if(true_light){                                                            // 131:0x903AE
       if(bu->melee>0){                                                         // 131:0x903C6

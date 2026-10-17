@@ -164,7 +164,7 @@ static const int32_t UT_IN_PLACE_FANTASTIC_ROWS[2] = {174, 168};
 static const int32_t UT_COMBAT_SUMMON_ROWS[6] = {158, 187, 191, 192, 194, 169};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xD2607163u
+#define NATIVE_FINGERPRINT 0x32E8B906u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -1298,7 +1298,7 @@ enum {
   CAUSE_FAMOUS = 34,
   CAUSE_DEATH_RACE = 35,
   CAUSE_MASS_INVISIBILITY = 36,
-  CAUSE_ETERNAL_NIGHT = 37,
+  CAUSE_ETERNAL_NIGHT_HELD = 37,
   CAUSE_LEADERSHIP_SIDE = 38,
   CAUSE_HOLY_BONUS_SIDE = 39,
   CAUSE_RESISTANCE_TO_ALL_SIDE = 40,
@@ -2046,6 +2046,7 @@ typedef struct {
   uint8_t cloud_of_shadow;               // cloud_of_shadow
   uint8_t heavenly_light;                // heavenly_light
   uint8_t chaos_surge;                   // chaos_surge
+  uint8_t eternal_night;                 // eternal_night
   uint8_t node;                          // node
   uint8_t walls_word;                    // walls_word
   int8_t node_type;                      // node_type
@@ -2078,12 +2079,13 @@ _Static_assert(__builtin_offsetof(NativePreparation,wall_of_darkness)==73,"Nativ
 _Static_assert(__builtin_offsetof(NativePreparation,cloud_of_shadow)==74,"NativePreparation.cloud_of_shadow");
 _Static_assert(__builtin_offsetof(NativePreparation,heavenly_light)==75,"NativePreparation.heavenly_light");
 _Static_assert(__builtin_offsetof(NativePreparation,chaos_surge)==76,"NativePreparation.chaos_surge");
-_Static_assert(__builtin_offsetof(NativePreparation,node)==77,"NativePreparation.node");
-_Static_assert(__builtin_offsetof(NativePreparation,walls_word)==78,"NativePreparation.walls_word");
-_Static_assert(__builtin_offsetof(NativePreparation,node_type)==79,"NativePreparation.node_type");
-_Static_assert(__builtin_offsetof(NativePreparation,in_place)==80,"NativePreparation.in_place");
-_Static_assert(__builtin_offsetof(NativePreparation,request_count)==81,"NativePreparation.request_count");
-_Static_assert(__builtin_offsetof(NativePreparation,requests)==82,"NativePreparation.requests");
+_Static_assert(__builtin_offsetof(NativePreparation,eternal_night)==77,"NativePreparation.eternal_night");
+_Static_assert(__builtin_offsetof(NativePreparation,node)==78,"NativePreparation.node");
+_Static_assert(__builtin_offsetof(NativePreparation,walls_word)==79,"NativePreparation.walls_word");
+_Static_assert(__builtin_offsetof(NativePreparation,node_type)==80,"NativePreparation.node_type");
+_Static_assert(__builtin_offsetof(NativePreparation,in_place)==81,"NativePreparation.in_place");
+_Static_assert(__builtin_offsetof(NativePreparation,request_count)==82,"NativePreparation.request_count");
+_Static_assert(__builtin_offsetof(NativePreparation,requests)==83,"NativePreparation.requests");
 
 typedef struct {
   Rec_DGROUP DGROUP;                     // g.DGROUP

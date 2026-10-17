@@ -14,17 +14,16 @@ versions, only its CP 1.60 scope is active.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F796** | An Eternal Night control for MoM 1.31 and CP 1.60, checked against the oracle. Category: faithfulness. |
-| 2 | **F797** | CP 1.60 preparation states the water square when the card's own unit sails, so the loader does not set a sailing transport aside. Category: faithfulness. |
-| 3 | **F798** | Drop Caster, Lightning Resist, Charmed, Cold Immunity, Doom and Combat Summoned from the CP 1.60 card unless CP 1.60's binary gives one a reader 1.31 lacks. Before F270.1. Category: other. |
-| 4 | **F799** | CP 1.60 Received holy bonus and Received resistance to all, under the Ruling now extended to CP 1.60. Category: faithfulness. |
-| 5 | **F800** | CP 1.60's Level control offers base experience as MoM 1.31's does, with a stated saved-state migration. Category: other. |
-| 6 | **F802** | CP 1.60 UI suites: `UI_TEST_VERSION` accepts the active versions, and all eight suites run on CP 1.60. Category: other. |
-| 7 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
-| 8 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
-| 9 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
-| 10 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
-| 11 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 1 | **F797** | CP 1.60 preparation states the water square when the card's own unit sails, so the loader does not set a sailing transport aside. Category: faithfulness. |
+| 2 | **F798** | Drop Caster, Lightning Resist, Charmed, Cold Immunity, Doom and Combat Summoned from the CP 1.60 card unless CP 1.60's binary gives one a reader 1.31 lacks. Before F270.1. Category: other. |
+| 3 | **F799** | CP 1.60 Received holy bonus and Received resistance to all, under the Ruling now extended to CP 1.60. Category: faithfulness. |
+| 4 | **F800** | CP 1.60's Level control offers base experience as MoM 1.31's does, with a stated saved-state migration. Category: other. |
+| 5 | **F802** | CP 1.60 UI suites: `UI_TEST_VERSION` accepts the active versions, and all eight suites run on CP 1.60. Category: other. |
+| 6 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
+| 7 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
+| 8 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
+| 9 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
+| 10 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -165,10 +164,6 @@ combination sweep (`tools/combination_sweep.js`) on CP 1.60 as the 1.31 runs wer
 dynamic triples, filing each disagreement as a defect, until a run is clean. A long run needs the
 user's approval first.
 
-
-## F796 — an Eternal Night control for MoM 1.31 and CP 1.60
-
-Approved 2026-10-17 by the user in conversation ("add an eternal night control in both versions"; the oracle has not verified that Eternal Night and the Darkness global are equivalent, and offering Holy Arms beside Holy Weapon but not Eternal Night beside Darkness reads oddly). Category: **faithfulness**. Offer Eternal Night as the owning wizard's global, stated on `players[owner].Globals[OE_ETERNAL_NIGHT]` and read by the port's `Calc_Battlefield_Bonuses` scan (`combat.c`, `131:0x9A8E1`, `160:=`), on both versions' control tables and in the matrix. State it in the oracles' mapping so the game checks it, and add fixtures that pair it with the Darkness global, including beside Heavenly Light, whose True Light the scan tests. Retire `control_tables.js`'s comment that it is not offered.
 
 ## F797 — CP 1.60 sailing units state water
 

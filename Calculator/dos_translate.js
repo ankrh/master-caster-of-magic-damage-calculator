@@ -770,6 +770,10 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
         + `${dosOfferedControlLabel('panel', def.uiKey)} is not available in this version`);
     }
   }
+  if (typeof globals.eternalNightHeld !== 'boolean') {
+    throw new Error(`Preparation: eternalNightHeld is ${JSON.stringify(globals.eternalNightHeld)}, `
+      + 'which is not a boolean.');
+  }
   if (typeof globals.chaosSurgeHeld !== 'boolean') {
     throw new Error(`Preparation: chaosSurgeHeld is ${JSON.stringify(globals.chaosSurgeHeld)}, `
       + 'which is not a boolean.');
@@ -797,6 +801,7 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
       cloud_of_shadow: !!globals.cloudOfShadow,
       heavenly_light: !!globals.heavenlyLight,
       chaos_surge: globals.chaosSurgeHeld,
+      eternal_night: globals.eternalNightHeld,
       node: node !== null,
       node_type: node === null ? 0 : node,
     },
