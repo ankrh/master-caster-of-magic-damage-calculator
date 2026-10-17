@@ -208,6 +208,22 @@ and range penalties: see *Weapon Immunity*, *Bless*, *Defence specials* and *Gaz
 below. The field name alone decides none of those classifications. Other builds'
 terminology and modifier gates require their own readers.
 
+**CP 1.60 terminology.** As 1.31's: `Battle_Unit_Has_Ranged_Attack` is identical, and
+`BU_AttackTarget`'s dispatch of types ≥100 and ≥103 (`0x99499`–`0x994C5`, `0x99574`–`0x9962A`)
+lies outside its CP 1.60 clusters ([F789](DOS%20reconstructed/F789.cp160-diff-map.md)). The
+index differs at these readers (the `CP160` branches of `DOS reconstructed/unitcalc.c` and
+`combat.c`); its other rows test the same classes, at sites F789 finds identical or in `CP160`
+arms that keep the test:
+
+| Reader or modifier | CP 1.60 attack classes | CP 1.60 sites |
+|---|---|---|
+| Holy Weapon | boulder, missile, Thrown, and none: the test is `ranged_type / 10 <= 2`, and none's quotient is 0 | `0x8F1E9`–`0x8F1FB` |
+| The ranged To Hit term in `BU_ProcessAttack` | every call but melee (1.31: ranged calls only) | `0x99B71`–`0x99B76` |
+| Weakness | missile and Thrown | `0x90917`–`0x90920` |
+| Weapon Immunity's attack test | melee, boulder, missile and Thrown | `0x9922C`–`0x99235` |
+| Immolation's call | melee calls only (1.31: every call) | `0x99D3D`–`0x99D41` |
+| The ranged click's shot test | `ranged_type > 0` (1.31: `.ranged > 0`) | `0x992EF` |
+
 ### Known anchors
 
 | Thing | Value |

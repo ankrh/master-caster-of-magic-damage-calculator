@@ -15,11 +15,10 @@ versions, only its CP 1.60 scope is active.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F802** | CP 1.60 UI suites: `UI_TEST_VERSION` accepts the active versions, and all eight suites run on CP 1.60. Category: other. |
-| 2 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
-| 3 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
-| 4 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
-| 5 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
-| 6 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 2 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
+| 3 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
+| 4 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
+| 5 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -53,12 +52,12 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 3 | **F380** | Bad Moon, Good Moon and Nature Conjunction move from the unit card to the globals frame. Category: other. |
 | 4 | **F381** | Spell Ward (CoM2, Warlord) and Realm Ward (CoM 1) move from the unit card to the globals frame as one combat-city ward select. Category: other. |
 | 5 | **F495** | The CoM 1 and modern distance-1 ranged fixtures, once each version's own distance-1 test is reconstructed (F449, F521). The MoM 1.31 and CP 1.60 halves are done. Category: other. |
-| 6 | **F270** | Finish source verification of control descriptions for CoM 1 and the modern versions, including modern Wall of Darkness's missing targeting evidence. The CP 1.60 half is F270.1. Low priority, deliberately late. |
+| 6 | **F270** | Finish source verification of control descriptions for CoM 1 and the modern versions, including modern Wall of Darkness's missing targeting evidence. CP 1.60 is done (F270.1). Low priority, deliberately late. |
 | 7 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
 | 8 | **Q1** | CoM 1 and modern: Troll roster/manual discrepancies. MoM 1.31 is settled in the binary-analysis findings; CP 1.60 is settled in the same document's *CP 1.60 Troll and Draconian rows*. Category: other. |
 | 9 | **Q2** | CoM 1 and modern: Draconian resistance question. MoM 1.31 is settled in the binary-analysis findings; CP 1.60 is settled in the same document's *CP 1.60 Troll and Draconian rows*. Category: other. |
 | 10 | **Q8** | CoM 1 and modern: Wraith Life Steal magnitude. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 11 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 is settled in the binary-analysis findings; the CP 1.60 half is in F270.1. Category: other. |
+| 11 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
 | 12 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
 ### Later: the modern versions
@@ -883,9 +882,6 @@ chains sourced from the port's write logs through `formatChainByCause` and
 Use `TOOLTIPS.md` as the wording reference, re-checking claims
 against the current execution path and its sources.
 
-**F270.1**, active: the CP 1.60 descriptions, including the CP 1.60 half of Q12
-(attack-class terminology).
-
 Do not recreate per-control wording snapshots. UI presentation validation follows `TESTS.md`.
 
 ## Roster and documents
@@ -984,7 +980,7 @@ Each is one prompt: read the named sources, answer, record the answer where the 
 | Q2 | CoM 1 and modern (CP 1.60 is settled in *CP 1.60 Troll and Draconian rows*): apparent Draconian common-unit +1 Resistance. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Draconian resistance*. |
 | Q6 | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
 | Q8 | CoM 1 and modern (CP 1.60 is settled beside the 1.31 answer): Wraith Life Steal magnitude. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Wraith Life Steal magnitude*. |
-| Q12 | CoM 1 and modern (CP 1.60 within F270.1): attack-class terminology. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *Attack-type classification*. |
+| Q12 | CoM 1 and modern (CP 1.60 is settled beside the 1.31 answer): attack-class terminology. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *Attack-type classification*. |
 | Q19 | CoM 1 Realm Ward helptext's −2 To Hit / −4 Defense / −4 Resistance against the executed `0x90A87..0x90A9B` writes of −2/−3/−3. |
 | Q21 | CoM 1 helptext's retained Endurance/Giant Strength powers against the manual's Teleportation/Inner Fire/Divine Protection replacements. The executed binary matches the manual's package. |
 | Q26 | The R9-G1a-R3 evidence-scope disagreement. The base, target address/value and constructor linkage are undisputed. |

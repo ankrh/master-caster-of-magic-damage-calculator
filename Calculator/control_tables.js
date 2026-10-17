@@ -476,8 +476,8 @@ function unportedControls({ panel, specialFlags, globals }) {
 }
 
 // CP 1.60's table. CP 1.60 keeps MoM 1.31's records, so a control whose port has started is
-// MoM 1.31's row, the same kind, bits, index, field or request, with CP 1.60's own description,
-// which is not written yet (`CP160_DESCRIPTION_PENDING`): the unit-type bits, the DOS special
+// MoM 1.31's row, the same kind, bits, index, field or request, with CP 1.60's own description
+// (`CP160_DESCRIPTIONS`): the unit-type bits, the DOS special
 // block, the owning wizard's globals and retort, the Received bonuses (CLAUDE.md, *Rulings*), the
 // battlefield settings, with the Overland
 // defender control, which only CP 1.60 offers (CLAUDE.md, *Rulings*), and the Undead marker and
@@ -493,13 +493,202 @@ function unportedControls({ panel, specialFlags, globals }) {
 // summon (`Battle_Unit_Is_Summoned_Creature`, by unit type) and lightning as 1.31's do
 // (`Reference docs/DOS reconstructed/F789.cp160-diff-map.md`;
 // `F412.lightning-resist.evidence.md`).
-const CP160_DESCRIPTION_PENDING = "This version's description of the control is not written yet.";
+//
+// CP 1.60's descriptions, one entry per ported row. `MOM131_DESCRIPTION` keeps MoM 1.31's
+// description, where every routine that decides the described numbers runs the same code in CP
+// 1.60: identical in `F789.cp160-diff-map.md` (among them `Combat_Effective_Resistance`,
+// `CMB_AttackRoll`, `CMB_DefenseRoll`, `Calc_Unit_Level`, `BU_Apply_Level_Bonus`,
+// `Check_Wall_Of_Fire_Attack`, `Apply_Battle_Unit_Damage_From_Spell`, `BU_Can_Reach_Target`,
+// `ChaosChannels_A4EEE`), or differing only in clusters whose `#if BUILD` arms in `native/` leave
+// the described effect as it is. Any other entry is CP 1.60's own, from those arms:
+//   - Battle_Unit_Defense_Special tests Weapon Immunity before the immunity mask, and the mask as
+//     a byte (160:0x9A65F..0x9A68C), and Battle_Unit_Attack_Immunities counts Thrown as a weapon
+//     attack (160:0x9922C);
+//   - the magic-weapon upgrade starts at the first Fantastic race, not at Generic (160:0x8F221);
+//   - BU_ProcessAttack makes no strength abort (160:0x99ED2), subtracts no To Block from melee To
+//     hit (160:0x99C34), adds the ranged To hit on every call but melee (160:0x99B71), makes the
+//     Immolation call on melee calls only (160:0x99D3D), lets Death Immunity block Create Undead
+//     (160:0x9A35D), gives a defender on the inner four squares +3 behind walls (160:0x99F7C), and
+//     rolls Blur once per hit, waived by the attacker's Illusion Immunity (160:0x9A239..0x9A2A8);
+//   - BU_AttackTarget makes the defender's Cause Fear check on the attacker's figures
+//     (160:0x996CA, 0x998D6), and its Haste ranged repeat reads the attacker's own record
+//     (160:0x99380..0x993F3);
+//   - Check_Attack_Ranged lets Illusion Immunity see through Wall of Darkness (160:0x877EC);
+//   - Apply_Specials gives a Death-race unit Poison and Illusion Immunity (160:0x8F817), runs Holy
+//     Weapon in its relocated tail (160:0x8F1C5..0x8F203), and the second call, from
+//     BU_Apply_Battlefield_Effects, passes no mutations (160:0x90A1D), so a Chaos Channels outcome
+//     applies once and later battlefield effects change its breath;
+//   - Weakness compares Thrown raw (160:0x90920), and Black Sleep clears Move_Flags (160:0x90868);
+//   - BU_Recompute_Hit_Points has no Crusade block (160:0x8E8C3..0x8E8FD);
+//   - Apply_Chaos_Channels rejects Fire Breath on a row with any ranged strength (160:0xA4E4F);
+//   - the class-1/15 screen refuses Resist Magic on the Magic Immunity enchantment (160:0xB31D7),
+//     and its helper refuses a Chaos Channels outcome (160:0x986D4). The class-15 spells' refusal
+//     is not stated: their overland requests run before every conversion (CLAUDE.md, *Rulings*),
+//     so it changes no number; Black Channels, itself a conversion, states it;
+//   - BU_Construct reads every player's Chaos Surge (160:0x8F17E), which the control states.
+const MOM131_DESCRIPTION = Symbol('MoM 1.31 description');
+const CP160_DESCRIPTIONS = Object.freeze({
+  fireImmunity: MOM131_DESCRIPTION,
+  stoningImmunity: MOM131_DESCRIPTION,
+  missileImmunity: { tooltip: '50 defense against missile attacks.' },
+  illusionImmunity: { tooltip: 'Blocks Illusion and Invisibility.\n'
+    + "The unit's attacks ignore Blur.\nBlocks Vertigo and Mind Storm.\n"
+    + 'Can make ranged attacks through Wall of Darkness.' },
+  magicImmunity: MOM131_DESCRIPTION,
+  deathImmunity: { tooltip: 'Blocks Death Gaze, Death Touch, Life Steal, Create Undead and '
+    + 'Cause Fear.\nBlocks Weakness and Black Sleep.' },
+  poisonImmunity: MOM131_DESCRIPTION,
+  weaponImmunity: { tooltip: 'At least 10 defense against melee, thrown, missile and boulder '
+    + 'attacks\nfrom units without magical weapons.\n'
+    + 'Fantastic units and heroes have magical weapons.' },
+  lucky: { tooltip: '+10% To hit, +10% To block and +1 resistance.' },
+  fear: { tooltip: 'When the unit attacks in melee, each defending figure makes a resistance\n'
+    + 'check vs Death; each failure keeps a figure out of the counterattack.\n'
+    + 'When the unit is attacked in melee, each attacking figure makes a\n'
+    + 'resistance check vs Death; each failure keeps a figure out of the attack.\n'
+    + 'MoM CP 1.60 bug: figures killed earlier in the click also make the checks.' },
+  immolation: { tooltip: "Each of the unit's melee attacks also makes a strength-4 attack at 30%\n"
+    + 'To hit on every opposing figure; no figure takes more than its HP.\n'
+    + 'MoM CP 1.60 bug: Immolation also strikes figures killed earlier in the\nclick.' },
+  largeShield: MOM131_DESCRIPTION,
+  invisibility: MOM131_DESCRIPTION,
+  createUndead: MOM131_DESCRIPTION,
+  longRange: MOM131_DESCRIPTION,
+  nonCorporeal: MOM131_DESCRIPTION,
+  flying: MOM131_DESCRIPTION,
+  teleporting: MOM131_DESCRIPTION,
+  merging: MOM131_DESCRIPTION,
+  negateFirstStrike: MOM131_DESCRIPTION,
+  armorPiercing: MOM131_DESCRIPTION,
+  firstStrike: MOM131_DESCRIPTION,
+  illusion: MOM131_DESCRIPTION,
+  dispelEvil: { tooltip: 'Against Chaos and Death units, each attacking figure forces a\n'
+    + 'resistance check vs Life at −4; each failure destroys one figure\n'
+    + '(irreversible damage). The check is at −9 against undead units.\n'
+    + "Also applies to the unit's ranged, thrown, breath and gaze attacks." },
+  destruction: { tooltip: 'Each attacking figure forces a resistance check vs Chaos;\n'
+    + 'each failure destroys one figure (irreversible damage).\n'
+    + "Also applies to the unit's ranged, thrown, breath and gaze attacks." },
+  stoningTouch: { tooltip: 'Each attacking figure forces a resistance check vs Nature at −X;\n'
+    + 'each failure destroys one figure (irreversible damage).\n'
+    + "Also applies to the unit's ranged, thrown, breath and gaze attacks." },
+  deathTouch: { tooltip: 'Each attacking figure forces a resistance check vs Death at −X;\n'
+    + 'each failure destroys one figure (regular damage).\n'
+    + "Also applies to the unit's ranged, thrown, breath and gaze attacks." },
+  lifeSteal: { tooltip: 'Each attacking figure forces a resistance check vs Death at −X;\n'
+    + 'each failure deals 1 undeath damage per point the check fails by.\n'
+    + 'The unit heals as much damage as Life Steal deals.\n'
+    + "Also applies to the unit's ranged, thrown, breath and gaze attacks." },
+  poison: { tooltip: 'Each attacking figure forces X resistance checks;\n'
+    + 'each failure deals 1 damage.\n'
+    + "Also applies to the unit's ranged, thrown, breath and gaze attacks." },
+  holyBonus: MOM131_DESCRIPTION,
+  resistanceToAll: MOM131_DESCRIPTION,
+  holyArms: MOM131_DESCRIPTION,
+  charmOfLife: MOM131_DESCRIPTION,
+  crusade: { tooltip: '+1 level for normal units.' },
+  warlordRetort: MOM131_DESCRIPTION,
+  enchantment_holyBonus: MOM131_DESCRIPTION,
+  enchantment_resistanceToAll: MOM131_DESCRIPTION,
+  wallOfFire: MOM131_DESCRIPTION,
+  wallOfDarkness: MOM131_DESCRIPTION,
+  heavenlyLight: MOM131_DESCRIPTION,
+  cloudOfShadow: MOM131_DESCRIPTION,
+  eternalNightHeld: MOM131_DESCRIPTION,
+  chaosSurgeHeld: { tooltip: 'Chaos units: +2 melee, ranged, thrown, breath and gaze strength.' },
+  nodeAura: MOM131_DESCRIPTION,
+  rangedCheck: MOM131_DESCRIPTION,
+  rangedDist: MOM131_DESCRIPTION,
+  cityWalls: { tooltip: 'Units inside the city get +3 defense against attacks from outside it,\n'
+    + 'or +1 on a damaged wall square.\n'
+    + 'Illusion and Armor Piercing do not reduce this bonus.\n'
+    + 'Does not apply to Immolation.' },
+  undead: { tooltip: 'Valid targets: normal units, and Fantastic units other than Death units,\n'
+    + 'Elementals, Phantom Beasts and Phantom Warriors.\n'
+    + 'Makes the unit a Fantastic Death unit with Death, Poison and Illusion\nImmunity.' },
+  enchantment_magicImmunity: { grants: ['magicImmunity'], tooltipAfter: 'Supersedes Resist Magic.' },
+  guardianWind: MOM131_DESCRIPTION,
+  flameBlade: MOM131_DESCRIPTION,
+  eldritchWeapon: MOM131_DESCRIPTION,
+  enchantment_immolation: MOM131_DESCRIPTION,
+  holyWeapon: { tooltip: 'Valid targets: normal units.\n'
+    + '+10% To hit for melee, thrown, missile and boulder attacks.\nGives magical weapons.' },
+  trueSight: { tooltipBefore: 'Valid targets: units without Illusion Immunity.',
+    grants: ['illusionImmunity'] },
+  resistMagic: MOM131_DESCRIPTION,
+  resistElements: MOM131_DESCRIPTION,
+  elementalArmor: MOM131_DESCRIPTION,
+  haste: { tooltip: "Repeats the unit's ranged, thrown, breath and melee attacks and its\n"
+    + 'counterattack.' },
+  bless: MOM131_DESCRIPTION,
+  holyArmor: MOM131_DESCRIPTION,
+  invulnerability: MOM131_DESCRIPTION,
+  ironSkin: MOM131_DESCRIPTION,
+  lionheart: MOM131_DESCRIPTION,
+  heroism: MOM131_DESCRIPTION,
+  enchantment_invisibility: MOM131_DESCRIPTION,
+  enchantment_flying: MOM131_DESCRIPTION,
+  enchantment_waterWalking: MOM131_DESCRIPTION,
+  wraithForm: MOM131_DESCRIPTION,
+  enchantment_fear: MOM131_DESCRIPTION,
+  stoneSkin: MOM131_DESCRIPTION,
+  giantStrength: MOM131_DESCRIPTION,
+  righteousness: MOM131_DESCRIPTION,
+  ccDefense: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome.\n'
+    + '+3 defense.\nThe unit becomes a Fantastic Chaos creature.' },
+  ccFireBreath: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome, and\n'
+    + 'with no ranged or thrown attack.\nGives a strength-2 Fire Breath attack.\n'
+    + 'The unit becomes a Fantastic Chaos creature.\n'
+    + "Level, Chaos Surge and the unit's enchantments do not raise the breath;\n"
+    + 'a node aura, Black Prayer and Mind Storm do change it.' },
+  ccFlight: MOM131_DESCRIPTION,
+  blackChannels: { tooltipBefore: 'Valid targets: normal units without a Chaos Channels outcome, '
+    + 'and\nundead units.\n'
+    + '+2 melee and +1 ranged, thrown, breath and gaze strength.\n'
+    + '+1 defense, +1 resistance and +1 HP.\n'
+    + 'The unit becomes undead: a Fantastic Death unit with Death Immunity.',
+    grants: ['illusionImmunity', 'poisonImmunity'] },
+  berserk: MOM131_DESCRIPTION,
+  prayer: { tooltip: '+10% To hit, +10% To block and +1 resistance.' },
+  highPrayer: { tooltip: '+2 melee, +2 defense, +3 resistance, +10% To hit and +10% To block.\n'
+    + 'Supersedes Prayer.' },
+  metalFires: MOM131_DESCRIPTION,
+  blur: { tooltip: 'Each hit scored on the unit has a 10% chance to be negated.\n'
+    + 'Does not apply to Immolation or Wall of Fire.' },
+  trueLight: MOM131_DESCRIPTION,
+  darkness: MOM131_DESCRIPTION,
+  warpReality: MOM131_DESCRIPTION,
+  webbed: MOM131_DESCRIPTION,
+  blackPrayer: MOM131_DESCRIPTION,
+  mindStorm: MOM131_DESCRIPTION,
+  warpResist: MOM131_DESCRIPTION,
+  weakness: { tooltip: 'Valid targets: resistance < 12.\n'
+    + '−2 melee, −2 thrown and −2 missile strength.' },
+  blackSleep: { tooltip: 'Valid targets: resistance < 12.\n'
+    + 'Cannot attack or counterattack, gaze attacks included.\n'
+    + 'Attacks on the unit hit automatically: no To hit or defense rolls.\n'
+    + 'Blur and Invulnerability do not reduce that damage.\n'
+    + 'Resistance checks against the unit are made as usual.\n'
+    + 'The unit loses Flying.' },
+  shatter: MOM131_DESCRIPTION,
+  vertigo: MOM131_DESCRIPTION,
+  warpAttack: MOM131_DESCRIPTION,
+  warpDefense: MOM131_DESCRIPTION,
+});
+const DESCRIPTION_FIELDS = Object.freeze(['tooltip', 'tooltipBefore', 'tooltipAfter', 'grants',
+  'applies']);
 function portedMoM131Controls(keys) {
   return keys.map(key => {
     const row = MOM131_CONTROLS.find(entry => entry.key === key);
     if (!row) throw new Error(`Control tables: MoM 1.31 has no row '${key}' to port.`);
-    const { applies, grants, tooltipBefore, tooltipAfter, ...rest } = row;
-    return Object.freeze({ ...rest, tooltip: CP160_DESCRIPTION_PENDING });
+    if (!Object.hasOwn(CP160_DESCRIPTIONS, key)) {
+      throw new Error(`Control tables: CP 1.60 states no description for '${key}'.`);
+    }
+    const description = CP160_DESCRIPTIONS[key];
+    if (description === MOM131_DESCRIPTION) return row;
+    const rest = Object.fromEntries(Object.entries(row)
+      .filter(([field]) => !DESCRIPTION_FIELDS.includes(field)));
+    return Object.freeze({ ...rest, ...description });
   });
 }
 // MoM 1.31's Undead marker and request rows, by key, in its table's order.
@@ -516,8 +705,14 @@ const MOM_CP_CONTROLS = Object.freeze([
     'eternalNightHeld', 'chaosSurgeHeld', 'nodeAura', 'rangedCheck', 'rangedDist', 'cityWalls']),
   ...portedMoM131Controls(MOM131_REQUEST_KEYS),
   Object.freeze({ key: 'strategicDefender', label: 'Overland defender', kind: 'global',
-    tooltip: CP160_DESCRIPTION_PENDING }),
+    tooltip: 'The side whose army was attacked on the overland map; it owns the city,\n'
+      + 'if the battle is in one.\nThe Attacker always makes the attack being calculated.' }),
 ]);
+for (const key of Object.keys(CP160_DESCRIPTIONS)) {
+  if (!MOM_CP_CONTROLS.some(row => row.key === key)) {
+    throw new Error(`Control tables: CP 1.60 describes '${key}', which it does not port.`);
+  }
+}
 
 const COM1_CONTROLS = unportedControls({
   panel: [
