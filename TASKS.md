@@ -158,7 +158,13 @@ Approved 2026-10-17 by the user in conversation. Category: **faithfulness**. Run
 combination sweep (`tools/combination_sweep.js`) on CP 1.60 as the 1.31 runs were run, pairs over all marks and then the
 dynamic triples, filing each disagreement as a defect, until a run is clean. A long run needs the
 user's approval first.
-
+Runs of 2026-10-17 (`~/.cache/dos-combination-sweep/mom_cp_1.60.00/`): seed 7, pairs, 97.7% of
+16,830 pairs, attacks 290 of 292 agree; seed 9, dynamic triples, 99.9% of 32,452 triples, 291 of
+294 agree; every record agrees. The disagreements are two port defects in Life Steal's healing:
+CP 1.60 `Battle_Unit_Heal`'s low-byte clear at `160:0x7FE5B` (missing from `native/shared_routines.c`
+and `native/sampler.c`), and `BU_AttackTarget`'s return when Wall of Fire leaves the attacker
+inactive (`131:0x99683`, both builds; missing from `native/plan.c` and `native/sampler.c`). Re-run
+the disagreeing cases, then a clean run, once both are fixed.
 
 ## F802 — the CP 1.60 UI suites
 
