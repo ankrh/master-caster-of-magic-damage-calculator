@@ -156,7 +156,7 @@ Split 2026-10-17 into F448.1–F448.6 from F789's recommendation; each row's rou
 Approved 2026-10-17 by the user in conversation. Category: **faithfulness**. Run
 combination sweep (`tools/combination_sweep.js`) on CP 1.60 as the 1.31 runs were run, pairs over all marks and then the
 dynamic triples, filing each disagreement as a defect, until a run is clean. A long run needs the
-user's approval first. Needs F791.
+user's approval first.
 
 ## F449 — CoM 1 records, combat start and click path
 
