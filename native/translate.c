@@ -129,7 +129,25 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
   g->combat_square.wx=10;
   g->combat_square.wy=10;
   g->combat_square.wp=0;
-  PUT_STATED(&g->grid,square,1,
+  // The combat square's grid word is 1, which selects none of the terrain tests (CLAUDE.md,
+  // *Rulings*), save that in CP 1.60, with no stated city, the card's own Sailing states water:
+  // word 0, Ocean (`Reference docs/DOS reconstructed/F443.terrain-source.evidence.md`). CP
+  // 1.60's loader reads the class `0x9E8C0` makes of the word, 6 on Ocean, and sets a sailing
+  // transport aside on any other (`FUN_75D93`, 160:0x761C8). MoM 1.31's preparation reads the
+  // class only in `Calc_Battlefield_Bonuses`, which tests it against 1 (131:0x9A98F), and
+  // states word 1.
+  int64_t square_word=1;
+#if BUILD == CP160
+  if(!in->city){
+    Rec_unit_types row;
+    engine_unit_type(g,in->unit.type,&row);
+    if(row.Move_Flags&MV_SAILING)square_word=0;
+  }
+#endif
+  if(square_word==0)
+    PUT_STATED(&g->grid,square,0,CAUSE_RULING,
+      CARD_SOURCE(in->card,"Sailing; ruling:with no stated city, Sailing states water"));
+  else PUT_STATED(&g->grid,square,1,
     CAUSE_CONVENTION,"convention:preparation has no opponent-dependent terrain");
   for(int i=0;i<2;i++){
     Rec__UNITS *unit=&g->_UNITS[i];

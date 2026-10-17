@@ -37,9 +37,12 @@ static int ranged_class_fires(int ranged_type){
 //   fixed settings, is the same in every unit, and is the battle's;
 // - DGROUP holds the same words in every unit, except two each preparation leaves for its own
 //   single-unit load and casts: the active unit FUN_6D18C selects (g_C582) and the last target
-//   screen's target type (g_C8A6, Combat_Spell_Target_Screen), which are zero in the battle. The
-//   loader's unit count (_combat_total_unit_count) is a one-unit load's in every unit. The click
-//   reads none of the three;
+//   screen's target type (g_C8A6, Combat_Spell_Target_Screen), which are zero in the battle, and
+//   in CP 1.60 the combat square's class (g_C520, FUN_9E8C0), 6 where the preparation's own card
+//   sails with no stated city and 0 otherwise (translate_unit_state, native/translate.c), which is
+//   6 in the battle where either unit's is: either unit's Sailing states water (CLAUDE.md,
+//   *Rulings*). The loader's unit count (_combat_total_unit_count) is a one-unit load's in every
+//   unit. The click reads none of the four;
 // - the special type word is the same in every unit;
 // - the combat enchantments: the combat start clears them (131:0x7ACA0) and stores the city's at
 //   the defender's slots (131:0x9E8FF, 0x9E91D), and F402 stores a cast at its spell's slot, odd
@@ -68,23 +71,28 @@ static int words_equal(const void *p,const void *q,uint32_t bytes){
 _Static_assert(sizeof(Rec_battlefield)%4==0&&sizeof(Rec_DGROUP)%4==0,"records of whole words");
 
 // Admits the `count` NativeUnits from `first` as the input region's units (native_input_unit,
-// native/boundary.c) once each holds the first's battlefield, DGROUP words beyond g_C582 and g_C8A6,
-// and special type word. Returns 0, or 1 where the units do not lie in the region. dosNativeInputLoad
-// calls it once per load.
+// native/boundary.c) once each holds the first's battlefield, DGROUP words beyond g_C582, g_C8A6
+// and g_C520, a g_C520 of 0 or 6, and special type word. Returns 0, or 1 where the units do not
+// lie in the region. dosNativeInputLoad calls it once per load.
 __attribute__((export_name("native_input_battle")))
 int32_t native_input_battle(int32_t first,uint32_t count){
   input_units=input_unit_count=0;
   if(count>(input_end-input_start)/sizeof(NativeUnit)
       ||(count&&!native_input_at(first,count*(uint32_t)sizeof(NativeUnit))))return 1;
   const NativeUnit *unit=(const NativeUnit *)(uintptr_t)(uint32_t)first;
+  for(uint32_t i=0;i<count;i++)
+    if(unit[i].DGROUP.g_C520!=0&&unit[i].DGROUP.g_C520!=6)
+      HALT("native_input_battle: a preparation's combat square class is neither 0 nor 6.");
   for(uint32_t i=1;i<count;i++){
     if(!words_equal(&unit[0].battlefield,&unit[i].battlefield,sizeof unit[0].battlefield))
       HALT("native_input_battle: two preparations' battlefields differ.");
     Rec_DGROUP x=unit[0].DGROUP,y=unit[i].DGROUP;
     x.g_C582=y.g_C582=0;
     x.g_C8A6=y.g_C8A6=0;
+    x.g_C520=y.g_C520=0;
     if(!words_equal(&x,&y,sizeof x))
-      HALT("native_input_battle: two preparations' DGROUP words differ beyond g_C582 and g_C8A6.");
+      HALT("native_input_battle: two preparations' DGROUP words differ beyond g_C582, g_C8A6 "
+        "and g_C520.");
     if(unit[0].special_type_word!=unit[i].special_type_word)
       HALT("native_input_battle: two preparations' special type words differ.");
   }
@@ -122,6 +130,7 @@ static void click_battle(ClickBattle *bt,const NativeContext *ctx,const NativeUn
   bt->DGROUP=a->DGROUP;
   bt->DGROUP.g_C582=0;
   bt->DGROUP.g_C8A6=0;
+  if(b->DGROUP.g_C520==6)bt->DGROUP.g_C520=6;
   bt->special_type_word=a->special_type_word;
   bt->combat_enchantments=a->combat_enchantments;
   int8_t *CE=bt->combat_enchantments.CE;

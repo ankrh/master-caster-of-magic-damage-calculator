@@ -14,16 +14,15 @@ versions, only its CP 1.60 scope is active.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F797** | CP 1.60 preparation states the water square when the card's own unit sails, so the loader does not set a sailing transport aside. Category: faithfulness. |
-| 2 | **F798** | Drop Caster, Lightning Resist, Charmed, Cold Immunity, Doom and Combat Summoned from the CP 1.60 card unless CP 1.60's binary gives one a reader 1.31 lacks. Before F270.1. Category: other. |
-| 3 | **F799** | CP 1.60 Received holy bonus and Received resistance to all, under the Ruling now extended to CP 1.60. Category: faithfulness. |
-| 4 | **F800** | CP 1.60's Level control offers base experience as MoM 1.31's does, with a stated saved-state migration. Category: other. |
-| 5 | **F802** | CP 1.60 UI suites: `UI_TEST_VERSION` accepts the active versions, and all eight suites run on CP 1.60. Category: other. |
-| 6 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
-| 7 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
-| 8 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
-| 9 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
-| 10 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 1 | **F798** | Drop Caster, Lightning Resist, Charmed, Cold Immunity, Doom and Combat Summoned from the CP 1.60 card unless CP 1.60's binary gives one a reader 1.31 lacks. Before F270.1. Category: other. |
+| 2 | **F799** | CP 1.60 Received holy bonus and Received resistance to all, under the Ruling now extended to CP 1.60. Category: faithfulness. |
+| 3 | **F800** | CP 1.60's Level control offers base experience as MoM 1.31's does, with a stated saved-state migration. Category: other. |
+| 4 | **F802** | CP 1.60 UI suites: `UI_TEST_VERSION` accepts the active versions, and all eight suites run on CP 1.60. Category: other. |
+| 5 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
+| 6 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
+| 7 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
+| 8 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
+| 9 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -164,10 +163,6 @@ combination sweep (`tools/combination_sweep.js`) on CP 1.60 as the 1.31 runs wer
 dynamic triples, filing each disagreement as a defect, until a run is clean. A long run needs the
 user's approval first.
 
-
-## F797 — CP 1.60 sailing units state water
-
-Approved 2026-10-17 by the user in conversation, from F452. Category: **faithfulness**. CP 1.60's loader `FUN_75D93` sets aside a sailing, non-flying, non-Non-Corporeal transport wherever `(char)g_C520 != 6` (`F399.combat-start.evidence.md`, *CP 1.60*); preparation states grid word 1, so a roster ship is set aside and F452 left such units unsupported. With no stated city, the card's own Sailing states water (CLAUDE.md, *Rulings*); state `g_C520` = 6 for it and admit the units.
 
 ## F798 — the CP 1.60 controls MoM 1.31 does not offer
 

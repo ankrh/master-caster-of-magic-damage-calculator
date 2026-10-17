@@ -36,10 +36,12 @@
 //     unit has movement left (CLAUDE.md, *Rulings*, the custom card's `unit_types` row):
 //     `Unit_Moves2` reads it (131:0x985B2) for
 //     `BU_Construct`'s movement store (0x8F2B2), which the click handler tests (0x6D299). Past
-//     `Load_Battle_Unit`'s row copy, the ported routines read no other unstated byte, and the
-//     engine's beyond them only Transport (the loader, 131:0x761CF, for a sailing unit in a city
-//     combat, which the Sailing deviation refuses; `Unit_Moves2`, `Battle_Unit_Moves2`) and the
-//     upkeep byte +0x0C, into a battle-record field the click does not read (131:0x96264).
+//     `Load_Battle_Unit`'s row copy, the ported routines read no other unstated byte save CP
+//     1.60's loader's read of Transport, for a unit that is not Non-Corporeal on a square whose
+//     class is not 6 (160:0x761F7), where 0 sets nothing aside. The engine's beyond them read
+//     only Transport (the 1.31 loader, 131:0x761CF, for a sailing unit in a city combat, which
+//     the Sailing deviation refuses; `Unit_Moves2`, `Battle_Unit_Moves2`) and the upkeep byte
+//     +0x0C, into a battle-record field the click does not read (131:0x96264).
 //     The engine's tests of a type range answer from the card's Fantastic control (CLAUDE.md,
 //     *Rulings*): a non-Fantastic card's row is below Magic Spirit's, and a Fantastic card's at
 //     or above it, which is what `Calc_Unit_Level`'s two tests read (131:0x9764A, 0x977EF): the
@@ -80,9 +82,11 @@
 //   - a custom card's row carries no Caster bit (`USA_CASTER_MASK`, UC:78-79): the card has no
 //     Caster control (`MOM131_CONTROLS`, `control_tables.js`);
 //   - fixed city settings determine the preparation city's records (CLAUDE.md, *Rulings*).
-//     Preparation uses grid word 1, selecting none of the terrain tests. Matchup admission
-//     reads either roster's Sailing bit separately; its water grid word is 0, labelled Ocean
-//     (`Reference docs/DOS reconstructed/F443.terrain-source.evidence.md`).
+//     Preparation uses grid word 1, selecting none of the terrain tests, save that CP 1.60's,
+//     with no stated city, states water, grid word 0, labelled Ocean
+//     (`Reference docs/DOS reconstructed/F443.terrain-source.evidence.md`), where the card's own
+//     unit sails (`translate_unit_state`, native/translate.c). Matchup admission reads either
+//     roster's Sailing bit separately.
 //   - with a city, the combat is the one the strategic attacker's overland move into the city
 //     starts: `g_9284` is 1 and `g_9286` the city's index, as the move writes them
 //     (131:0x73AC2, 0x73AC5; F398, *City record*). The city belongs to the strategic defender;
@@ -233,20 +237,22 @@ const DOS_SUPPORT_VALUES = Object.freeze({
 // resolves the version's click (`click`), prepares its heroes (`heroes`), which of the conversions
 // a roster card of an in-place row was made by it runs, by cause (`inPlaceConversions`,
 // `UT_IN_PLACE_CONVERSION_CAUSES`; CLAUDE.md, *Rulings*), and
-// prepares a roster unit its loader can set aside as a sailing transport (`sailingTransports`); and
-// it carries the control sections (`dosControlSections`). CP 1.60's heroes are not ported, nor is
-// its in-place conversion of a roster Zombies card, whose post-combat branch adds a test of the
-// battle record of the combat the unit died in (`Post_Combat_Zombie_Mastery_Branch`,
-// native/overland.c). Its loader sets aside a non-flying sailing transport that is not
-// Non-Corporeal wherever `g_C520` is not 6 (`FUN_75D93`, 160:0x761C1..0x76233), outside a city
-// too; whether that can happen on the modelled path awaits a decision, so such a unit is not
-// prepared.
+// prepares, in a city combat, a roster unit its loader can set aside there as a sailing transport
+// (`cityTransports`); and it carries the control sections (`dosControlSections`). CP 1.60's heroes
+// are not ported, nor is its in-place conversion of a roster Zombies card, whose post-combat branch
+// adds a test of the battle record of the combat the unit died in
+// (`Post_Combat_Zombie_Mastery_Branch`, native/overland.c). Its loader sets aside a non-flying
+// sailing transport that is not Non-Corporeal wherever `g_C520` is not 6 (`FUN_75D93`,
+// 160:0x761C1..0x76233). With no stated city the card's own Sailing states water, class 6
+// (`translate_unit_state`, native/translate.c), and nothing is set aside; in a city the store is
+// made, and whether a request is admitted on the set-aside unit is not established, so such a
+// unit is not prepared there.
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({ ...DOS_SUPPORT_VALUES, click: true, heroes: true,
-    inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES, sailingTransports: true,
+    inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES, cityTransports: true,
     ...dosControlSections('mom_1.31') }),
   'mom_cp_1.60.00': Object.freeze({ ...DOS_SUPPORT_VALUES, click: true, heroes: false,
-    inPlaceConversions: Object.freeze(['lycanthropy']), sailingTransports: false,
+    inPlaceConversions: Object.freeze(['lycanthropy']), cityTransports: false,
     ...dosControlSections('mom_cp_1.60.00') }),
 });
 
@@ -416,7 +422,8 @@ function dosMappedRowMask(table) {
 // name, DOS_NATIVE_PREPARATION): its `unit_types` row, its `_UNITS` and `_HEROES2` statements, its
 // Damage Taken and its owning wizard's retorts and `Globals[]`; the request controls it marks
 // (`requests`); and the reasons it is unsupported (`reasons`), where the source is not packed.
-function dosTranslateCard(state, table, version, side) {
+// `city` is whether the fixed settings state a city.
+function dosTranslateCard(state, table, version, side, city) {
   const reasons = [];
   const label = side === 'a' ? 'Attacker' : 'Defender';
   const unsupported = text => reasons.push(`${label}: ${text}`);
@@ -539,9 +546,10 @@ function dosTranslateCard(state, table, version, side) {
       unsupported(`${shipped.name}: the conversion that makes the unit is not ported for this `
         + 'version yet');
     }
-    if (!table.sailingTransports && decoded.Transport > 0 && (decoded.Move_Flags & MV_SAILING)
+    if (city && !table.cityTransports && decoded.Transport > 0 && (decoded.Move_Flags & MV_SAILING)
         && !(decoded.Move_Flags & MV_FLYING) && !(decoded.Abilities & UA_NONCORPOREAL)) {
-      unsupported(`${shipped.name}: a sailing transport is not supported in this version yet`);
+      unsupported(`${shipped.name}: a sailing transport in a city battle is not supported in this `
+        + 'version yet');
     }
     // A roster card states its row; a card differing from it would be a different unit. A
     // roster selection and a restore of a saved roster card both state the row itself
@@ -833,7 +841,7 @@ function dosPreparationInput(state, side, context) {
   if (!(side in DOS_CARD_UNIT)) throw new Error(`Preparation: unknown side ${side}.`);
   const version = context.globals.version;
   const table = dosSupportTable(version);
-  const card = dosTranslateCard(state, table, version, side);
+  const card = dosTranslateCard(state, table, version, side, context.preparation.city);
   const unsupported = [...context.globalsUnsupported, ...card.reasons];
   if (unsupported.length) return { supported: false, unsupported };
   const requests = dosOrderedRequests(version, table, card.requests, side, context.globalKeys);
