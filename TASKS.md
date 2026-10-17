@@ -14,20 +14,19 @@ versions, only its CP 1.60 scope is active.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F795** | `tools/matrix_node_harness.js` defines no `location`, so since `fd7565c` `matrixInFrame` (`Calculator/ui_matrix.js`) throws and the headless matrix digests fail for every version. Category: other. |
-| 2 | **F796** | An Eternal Night control for MoM 1.31 and CP 1.60, checked against the oracle. Category: faithfulness. |
-| 3 | **F797** | CP 1.60 preparation states the water square when the card's own unit sails, so the loader does not set a sailing transport aside. Category: faithfulness. |
-| 4 | **F798** | Drop Caster, Lightning Resist, Charmed, Cold Immunity, Doom and Combat Summoned from the CP 1.60 card unless CP 1.60's binary gives one a reader 1.31 lacks. Before F270.1. Category: other. |
-| 5 | **F799** | CP 1.60 Received holy bonus and Received resistance to all, under the Ruling now extended to CP 1.60. Category: faithfulness. |
-| 6 | **F800** | CP 1.60's Level control offers base experience as MoM 1.31's does, with a stated saved-state migration. Category: other. |
-| 7 | **F802** | CP 1.60 UI suites: `UI_TEST_VERSION` accepts the active versions, and all eight suites run on CP 1.60. Category: other. |
-| 8 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
-| 9 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
-| 10 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
-| 11 | **F803** | `tools/scan_mom_binary.py`'s `Closure.switch` misses displacements Capstone prints in decimal (why `0xAEB84` is unresolved). Low priority. Category: other. |
-| 12 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
-| 13 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
-| 14 | **F794** | Merge `CMB_Raise_Dead` (D35) and `F468_Raise_Dead` in `combat.c` into one source with `BUILD` branches; CP 1.60 and CoM 1 share the head, and CoM 1 splits off only at `0xAB1C6..0xAB3C3` (`F468.raise-animate-dead.evidence.md`, *CP 1.60 Raise Dead*). Low priority. Category: binary reconstruction. |
+| 1 | **F796** | An Eternal Night control for MoM 1.31 and CP 1.60, checked against the oracle. Category: faithfulness. |
+| 2 | **F797** | CP 1.60 preparation states the water square when the card's own unit sails, so the loader does not set a sailing transport aside. Category: faithfulness. |
+| 3 | **F798** | Drop Caster, Lightning Resist, Charmed, Cold Immunity, Doom and Combat Summoned from the CP 1.60 card unless CP 1.60's binary gives one a reader 1.31 lacks. Before F270.1. Category: other. |
+| 4 | **F799** | CP 1.60 Received holy bonus and Received resistance to all, under the Ruling now extended to CP 1.60. Category: faithfulness. |
+| 5 | **F800** | CP 1.60's Level control offers base experience as MoM 1.31's does, with a stated saved-state migration. Category: other. |
+| 6 | **F802** | CP 1.60 UI suites: `UI_TEST_VERSION` accepts the active versions, and all eight suites run on CP 1.60. Category: other. |
+| 7 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
+| 8 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
+| 9 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
+| 10 | **F803** | `tools/scan_mom_binary.py`'s `Closure.switch` misses displacements Capstone prints in decimal (why `0xAEB84` is unresolved). Low priority. Category: other. |
+| 11 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
+| 12 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 13 | **F794** | Merge `CMB_Raise_Dead` (D35) and `F468_Raise_Dead` in `combat.c` into one source with `BUILD` branches; CP 1.60 and CoM 1 share the head, and CoM 1 splits off only at `0xAB1C6..0xAB3C3` (`F468.raise-animate-dead.evidence.md`, *CP 1.60 Raise Dead*). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -168,10 +167,6 @@ combination sweep (`tools/combination_sweep.js`) on CP 1.60 as the 1.31 runs wer
 dynamic triples, filing each disagreement as a defect, until a run is clean. A long run needs the
 user's approval first.
 
-
-## F795 — the Node matrix harness has no `location`
-
-Approved 2026-10-17 by the user in conversation. Category: **other**. From F453: `runMatrixWorkload`, `tools/matrix_native_digest.js` and `tools/native_card_digest.js` fail in matrix mode with `ReferenceError: location is not defined`, because `matrixInFrame` (`Calculator/ui_matrix.js`, near line 291) reads `location` and the Node harness defines none. Make the harness state what the page would, without a compatibility path in page code, and re-run the 1.31 matrix digest.
 
 ## F796 — an Eternal Night control for MoM 1.31 and CP 1.60
 

@@ -159,6 +159,9 @@ function loadMatrixRealm(version, { workers } = {}) {
     },
   });
   defineGlobal('window', globalThis);
+  // A fresh page as the dev server serves it (`playwright.config.js`): over http, so the matrix
+  // runs its cells on workers (`matrixInFrame`, `Calculator/ui_matrix.js`), and with no share link.
+  defineGlobal('location', new URL('http://127.0.0.1/index.html'));
   defineGlobal('navigator', { hardwareConcurrency: (workers || os.availableParallelism() - 1) + 1 });
   const blobs = new Map();
   defineGlobal('Blob', class { constructor(parts) { this.text = parts.join(''); } });
