@@ -23,10 +23,9 @@ versions, only its CP 1.60 scope is active.
 | 7 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
 | 8 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
 | 9 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
-| 10 | **F803** | `tools/scan_mom_binary.py`'s `Closure.switch` misses displacements Capstone prints in decimal (why `0xAEB84` is unresolved). Low priority. Category: other. |
-| 11 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
-| 12 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
-| 13 | **F794** | Merge `CMB_Raise_Dead` (D35) and `F468_Raise_Dead` in `combat.c` into one source with `BUILD` branches; CP 1.60 and CoM 1 share the head, and CoM 1 splits off only at `0xAB1C6..0xAB3C3` (`F468.raise-animate-dead.evidence.md`, *CP 1.60 Raise Dead*). Low priority. Category: binary reconstruction. |
+| 10 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
+| 11 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 12 | **F794** | Merge `CMB_Raise_Dead` (D35) and `F468_Raise_Dead` in `combat.c` into one source with `BUILD` branches; CP 1.60 and CoM 1 share the head, and CoM 1 splits off only at `0xAB1C6..0xAB3C3` (`F468.raise-animate-dead.evidence.md`, *CP 1.60 Raise Dead*). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -195,10 +194,6 @@ Approved 2026-10-17 by the user in conversation. Category: **other**. `tests/hel
 ## F801 — CP 1.60 Zombie Mastery in place
 
 Approved 2026-10-17 by the user in conversation, from F454. Category: **faithfulness**. Port the CP branch of `Post_Combat_Zombie_Mastery_Branch` (`160:0x9C3C3..0x9C55D`; `F778.in-place-conversions.evidence.md`, CP 1.60). Its added Magic and Death Immunity test (`160:0x9C3C9`) reads the battle record of the combat the unit died in, which the port does not hold; bring the options for stating it to the user before porting.
-
-## F803 — decimal switch displacements in the closure tool
-
-Approved 2026-10-17 by the user in conversation, from F448.6. Category: **other**. Low priority. The switch regex matches only `0x…` displacements; accept decimal (`cs:[bx + 8]`), run TESTS.md entry 13, and re-check F508's unresolved `0xAEB84`.
 
 ## F804 — the vacuous CP 1.60 Raise Dead fixture
 

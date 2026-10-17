@@ -308,10 +308,10 @@ class Closure:
     def switch(self, a, i, insns, work, base):
         """Follow a Borland `jmp word ptr cs:[bx+d]` switch: a `cmp reg,n` bound table, or a
         value-search loop over `cx` keys at `cs:bx` whose targets sit at `+d`."""
-        m = re.fullmatch(r'word ptr cs:\[bx ([+-]) 0x([0-9a-f]+)\]', i.op_str)
+        m = re.fullmatch(r'word ptr cs:\[bx ([+-]) (0x[0-9a-f]+|[0-9]+)\]', i.op_str)
         if not m:
             return [f'unfollowed jump {i.mnemonic} {i.op_str} at 0x{a:05X}']
-        d = (int(m.group(2), 16) * (1 if m.group(1) == '+' else -1)) & 0xFFFF
+        d = (int(m.group(2), 0) * (1 if m.group(1) == '+' else -1)) & 0xFFFF
         prev = [insns[b] for b in sorted(insns) if a - 40 <= b < a]
 
         def imm(pattern, mnem):
