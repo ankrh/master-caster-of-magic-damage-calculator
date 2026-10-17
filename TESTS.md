@@ -96,6 +96,10 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
   Every engine-write site in the port stands in the routine it names, and names an address
   that routine's reconstruction annotates for that build; and every write states a cause of
   `DOS_WRITE_CAUSES` or hands one through from its caller.
+  A site is collected for each build whose `#if BUILD` arms compile it, with that build's address
+  (`AT(<131>, <160>)`, `native/recorder.c`). A CP 1.60 site also resolves against a comment of the
+  routine that carries a 131 field and no 160 field, in text CP 1.60 compiles: CP 1.60 shares 1.31's
+  addresses there (the reconstruction README's `160:=`).
 
 ## 4. comment-quotations
 

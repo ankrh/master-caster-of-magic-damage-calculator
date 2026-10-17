@@ -103,14 +103,15 @@ Where the calculator cannot know what happened before the click, these rulings d
   not in effect after the last stage is refused, with its last refusal.
 - A card that states an already-converted unit had that conversion run as such a stage. A unit
   marked Undead gets its Undead marker as a conversion after its first stage. A roster unit the
-  game also makes by converting a unit in place (MoM 1.31: Zombies by Zombie Mastery, Werewolves
+  game also makes by converting a unit in place (MoM 1.31 and CP 1.60: Zombies by Zombie Mastery, Werewolves
   by Lycanthropy) was converted from a High Men Spearmen unit, which every such conversion admits
   and whose type no target-screen test refuses; the conversion's own stores then apply. A request
   whose admission before such an implicit conversion would make the conversion's own admission
   fail is taken as cast after it.
-- The card's Undead marker is admitted if either: the unit type isn't Fantastic; or the unit isn't
-  a hero, isn't Death-race, and isn't one of the six combat-summon types. Death-race is the battle
-  race at the marker's stage.
+- The card's Undead marker is admitted if either: the unit type isn't Fantastic and, in CP 1.60,
+  the unit isn't a hero carrying a Chaos Channels outcome; or the unit isn't a hero, isn't
+  Death-race, and isn't one of the six combat-summon types. Death-race is the battle race at the
+  marker's stage.
 - The battle is tactical combat: an engine or script test of whether it is, is taken as true.
 - Doom Mastery is absent: an engine or script test of whether a wizard has it is taken as false.
 - A `.CAS` `IF` condition whose brackets do not balance is read as its author evidently intended:
@@ -155,10 +156,13 @@ Where the calculator cannot know what happened before the click, these rulings d
   Once both sides have a participant, an engine test before the first action that would make a
   side retreat (MoM 1.31: `0x7B750`'s call of `0x9F7B8` at `0x7B81D`, which before the first input
   poll is reached only at `0x6B3EE`, when card A's side is the strategic attacker and no city is
-  on the combat square) is taken as not firing.
+  on the combat square; CP 1.60: the same call, which when no city is on the combat square is
+  reached before the combat loop at `0x6B3EE`, and also at `0x7467B` when card A's side is the
+  strategic attacker) is taken as not firing.
 - The rounds before the click are not simulated: neither the turns that run without player
-  input (in MoM 1.31 the wizard's combat cast `0x831CB`, whose chooser `0xB9B60` can return a
-  spell, and the units' turn `0x8972C`) nor any other action before the click. What was cast or
+  input (in MoM 1.31 and CP 1.60 the wizard's combat cast `0x831CB`, whose chooser `0xB9B60` can
+  return a spell in MoM 1.31, and the units' turn `0x8972C`) nor any other action before the
+  click. What was cast or
   done in them, in whichever round and by whichever side, is stated by the cards' and the
   globals' controls, and a marked effect is applied as a request after the combat loads. Which
   side is the computer player is not known, so a restriction the engine places only on the
@@ -185,9 +189,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   Heroism, Crusade and the owner's Warlord retort (MoM 1.31: the game recomputes it every turn
   and when Crusade or Heroism is cast), not a level left stale by an earlier state.
 - A unit of a Fantastic type row is stated as the game creates it, at level 0 with no weapon
-  quality (MoM 1.31 `Create_Unit`, 131:0x97C9A, 0x97CFC), except that Zombies and Werewolves keep
-  the card's weapon quality, since the game also makes them from a normal unit in place (Zombie
-  Mastery, 131:0x9C441; Lycanthropy, 131:0xADA5A). A unit that Chaos Channels, Black Channels or
+  quality (MoM 1.31 and CP 1.60 `Create_Unit`, 0x97C9A, 0x97CFC), except that Zombies and
+  Werewolves keep the card's weapon quality, since the game also makes them from a normal unit in
+  place (Zombie Mastery, 131:0x9C441, 160:0x9C460; Lycanthropy, 0xADA5A in both). A unit that
+  Chaos Channels, Black Channels or
   Undead makes Fantastic keeps its level and weapons.
 - The grid the click reads (MoM 1.31 `0x6D3EE`'s) is filled from the records at the click, and
   the `Image_Effect` it reads for each unit is the one the redraw pass (MoM 1.31 `0x774FB`)
@@ -218,7 +223,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   strategic defender. In MoM 1.31, which offers no Overland defender control, card B's side is
   the strategic defender.
 
-In MoM 1.31, each Received holy bonus and Received resistance to all control states the strongest contribution supplied by off-card units of that card’s original side. Received resistance to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
+In MoM 1.31 and CP 1.60, each Received holy bonus and Received resistance to all control states the strongest contribution supplied by off-card units of that card’s original side. Received resistance to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
 
 - In every version, city context is fixed before preparing units. A city is present exactly
   when City walls is not None or a city enchantment is selected. City positions alone do not
@@ -343,7 +348,7 @@ dependencies: every source has a `<script src>` tag in `index.html`. The calcula
 DOM references and loads headlessly. `index.html`'s `<script>` tags are the single source manifest,
 and each tag's scope marks whether the source is calculation, page or matrix worker.
 
-`Calculator/units_<version>.js` and `Calculator/unit_types_mom131.js` are build products of the
+`Calculator/units_<version>.js` and `Calculator/unit_types_<build>.js` are build products of the
 generators under `tools/`. A wrong value is fixed in the generator or in its source data, never in
 the output.
 

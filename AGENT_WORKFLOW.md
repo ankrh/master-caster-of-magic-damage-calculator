@@ -143,7 +143,7 @@ Found when rows ran in parallel git worktrees:
 ## Game evidence for a MoM 1.31 fixture
 
 A 1.31 fixture's numbers are checked against the game with
-`node tools/mom131_attack_compare.js <fixture>`. Its default mode enumerates the attack exactly,
+`node tools/attack_compare.js --version mom_1.31 <fixture>`. Its default mode enumerates the attack exactly,
 bounded by 600 seconds, and otherwise samples it 1,000,000 times with the game's own dice.
 
 - Enumerated: the fixture states the instrument's values.
