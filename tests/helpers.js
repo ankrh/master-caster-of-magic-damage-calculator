@@ -8,13 +8,18 @@ const {
   defaultSelectedVersion, evalInContext, gameVersions: allGameVersions, loadCalculatorContext,
 } = require('../tools/calculator_sources');
 
-// Scope is explicit and checked in both test generation and fixture selection.
-const requestedVersion = process.env.UI_TEST_VERSION;
-if (!requestedVersion || (requestedVersion !== 'all' && !allGameVersions().includes(requestedVersion))) {
-  throw new Error('Set UI_TEST_VERSION to a gameVersion option (or all when all versions are authorized).');
+// Scope is explicit and checked in both test generation and fixture selection: one gameVersion
+// option, a comma-separated list of them, or `all` when all versions are authorized.
+const requestedScope = process.env.UI_TEST_VERSION;
+const requestedVersions = requestedScope === 'all' ? allGameVersions()
+  : (requestedScope || '').split(',').map(v => v.trim());
+if (!requestedScope || requestedVersions.some(v => !allGameVersions().includes(v))
+    || new Set(requestedVersions).size !== requestedVersions.length) {
+  throw new Error('Set UI_TEST_VERSION to a gameVersion option, a comma-separated list of distinct '
+    + 'options, or all when all versions are authorized.');
 }
 function gameVersions() {
-  return requestedVersion === 'all' ? allGameVersions() : [requestedVersion];
+  return allGameVersions().filter(v => requestedVersions.includes(v));
 }
 function versionEnabled(version) { return gameVersions().includes(version); }
 if (!versionEnabled(defaultSelectedVersion())) {

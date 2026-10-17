@@ -169,6 +169,9 @@ Approved 2026-10-17 by the user in conversation, from F452. Category: **other**.
 ## F802 — the CP 1.60 UI suites
 
 Approved 2026-10-17 by the user in conversation. Category: **other**. `tests/helpers.js` accepts one version and requires it to include the page's startup version (`mom_1.31`), so CP 1.60 cannot be selected alone. Accept a list of active versions, apply the TESTS.md wording proposed in `PROPOSALS.md` once the user accepts it, and run all eight suites on CP 1.60, filing what fails.
+`tests/helpers.js` now accepts a comma-separated `UI_TEST_VERSION` list (F802, first commit); all
+eight suites pass with `mom_1.31,mom_cp_1.60.00` (78 passed, 4 skipped) on the code before F799 and
+F800. Remaining: the TESTS.md wording once the user accepts it, and a re-run after F800.
 
 ## F801 — CP 1.60 Zombie Mastery in place
 
