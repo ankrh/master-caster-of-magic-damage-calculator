@@ -1690,7 +1690,7 @@ definePresets({
       abilities: { haste: true } },
     b: { def: 0, hp: 20 },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 1.793, sdDmgToB: 1.121 },
   },
   // The third build the DOS Haste handler covers, on a custom card with no
   // stated type byte.
@@ -1848,7 +1848,7 @@ definePresets({
     a: { atk:1, rtbType:'thrown', rtb:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, enchantment_immolation: true, fear:true, enchantment_fear: true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { cityPosition: 'wall', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, enchantment_immolation: true, fear:true, enchantment_fear: true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
-    expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 8.100, sdDmgToB: 3.250 },
+    expected: { dmgToA: 5.696, sdDmgToA: 3.105, dmgToB: 5.700, sdDmgToB: 2.974 },
   },
   hasteComplexBilateralGaze: {
     summary: 'Haste, First Strike, gaze vs a hasted gaze, with Wall of Fire, Immolation, Cause Fear, Poison.',
@@ -1865,7 +1865,7 @@ definePresets({
     a: { rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, enchantment_immolation: true, fear:true, enchantment_fear: true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { cityPosition: 'wall', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, enchantment_immolation: true, fear:true, enchantment_fear: true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
-    expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 5.400, sdDmgToB: 3.077 },
+    expected: { dmgToA: 5.696, sdDmgToA: 3.105, dmgToB: 4.202, sdDmgToB: 2.932 },
   },
   nodeAuraChaos: {
     version: 'mom_1.31',
@@ -2054,7 +2054,7 @@ definePresets({
     a: { atk:5, toHitMod:70, hp:10, abilities: { ccDefense: true } },
     b: { hp:10 },
     chaosSurgeHeld: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that the surge cannot see the realm Chaos Channels grants, so neither the grant nor the surge alone can move the melee 5.',

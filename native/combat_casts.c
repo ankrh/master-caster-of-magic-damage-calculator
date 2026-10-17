@@ -66,28 +66,37 @@ static int64_t Combat_Resistance_Check(EngineState *g,const Rec_BATTLE_UNIT *tar
 
 // --- The class table's target-type bodies -- combat.c, sections F272.3, F325, F322, A32, F471 ---
 // The screen dispatches on the spell's class through the word table at 131:0x86959
-// (131:0x85C29..0x85C47); each body stores the target type in `g_C8A6`.
+// (131:0x85C29..0x85C47); each body stores the target type in `g_C8A6`. In CP 1.60 the bodies of
+// classes 1, 13, 14 and 16 set AL and share the store 160:0x85C66 (F250.4.dos.evidence.md, *CP
+// 1.60 diff pass*); each site names the body's own address.
 static void F272_3_supplied_class1_producer(EngineState *g){
   ROUTINE();
 #if BUILD == MOM131
   PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_OWN_UNIT,CAUSE_TARGET_SCREEN,0x85C67);
 #elif BUILD == CP160
-  NOT_PORTED("the CP 1.60 class-1 target-type producer, whose store is the selector's shared tail "
-    "(160:0x85C60..0x85C66)");
+  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_OWN_UNIT,CAUSE_TARGET_SCREEN,0x85C60);    // AL; store 160:0x85C66
 #endif
 }
 static void F325_class14_target_type(EngineState *g){
   ROUTINE();
-  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,CAUSE_TARGET_SCREEN,0x85C4C);
+  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,CAUSE_TARGET_SCREEN,AT(0x85C4C,0x85C66));
 }
 // Class 13's table word enters the same body as class 14's (F322, *Player target dispatch*).
 static void F322_F323_class13_target_type(EngineState *g){
   ROUTINE();
-  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,CAUSE_TARGET_SCREEN,0x85C4C);
+  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,CAUSE_TARGET_SCREEN,AT(0x85C4C,0x85C66));
 }
-static void A32_class16_target_type(EngineState *g){
+// CP 1.60's class-16 body stores 0x0C for Possession and 0x0B for every other record
+// (160:0x85C52..0x85C58; combat.c, section A32).
+static void A32_class16_target_type(EngineState *g,int64_t spell_idx){
   ROUTINE();
+#if BUILD == MOM131
+  (void)spell_idx;
   PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_NORMAL,CAUSE_TARGET_SCREEN,0x85C55);
+#elif BUILD == CP160
+  PUT(&g->DGROUP,g_C8A6,spell_idx==SPELL_POSSESSION?TARGET_TYPE_UNKNOWN_0C
+    :TARGET_TYPE_ENEMY_NORMAL,CAUSE_TARGET_SCREEN,0x85C55);
+#endif
 }
 // The class-5 body (131:0x85C8E): independent tests on the record, each storing a type; a record
 // none of them tests leaves `g_C8A6` as it was (F471, *The class-5 body*), which the port does not
@@ -103,11 +112,11 @@ static void F471_screen_class_bodies(EngineState *g,int64_t spell_idx){
 }
 
 // What the target screen returns: the target where it returns one, or the address of the site that
-// left its validity clear (JavaScript's `131:<address>`), 0 where it returns the target.
+// left its validity clear (JavaScript's `<build>:<address>`), 0 where it returns the target.
 typedef struct{int64_t target;int64_t refused;}TargetScreen;
 
 // What the resolver and its islands return: whether the effect was stored, and where it was not,
-// the address of the test that left it unstored (JavaScript's `131:<address>`), 0 where it was.
+// the address of the test that left it unstored (JavaScript's `<build>:<address>`), 0 where it was.
 typedef struct{int stored;int64_t site;}Resolution;
 #define RESOLUTION_STORED ((Resolution){.stored=1,.site=0})
 
@@ -129,7 +138,7 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
   }else if(type==SPELL_CLASS_SPECIAL_CURSE){                                   // table slot 13 -> 0x85C4C
     F322_F323_class13_target_type(g);
   }else if(type==SPELL_CLASS_MUNDANE_CURSE){                                   // table slot 16 -> 0x85C55
-    A32_class16_target_type(g);
+    A32_class16_target_type(g,spell_idx);
   }else if(type==SPELL_CLASS_UNKNOWN_05){                                      // table slot 5 -> 0x85C8E
     F471_screen_class_bodies(g,spell_idx);
   }else{
@@ -147,14 +156,38 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
   uint32_t merged=engine_unit(g,bu->unit_idx)->enchantments|bu->item_enchantments|bu->enchantments;
   int64_t T=D->g_C8A6;
   if(bu->controller_idx!=screen_player){                                       // 131:0x85F0F..0x85F14
-    if(T==TARGET_TYPE_ENEMY_UNIT||T==0x02||T==0x1E)DI=ST_TRUE;                 // 131:0x85F2E
+#if BUILD == MOM131
+    if(T==TARGET_TYPE_ENEMY_UNIT||T==TARGET_TYPE_UNKNOWN_02
+        ||T==TARGET_TYPE_UNKNOWN_1E)DI=ST_TRUE;                                // 131:0x85F2E
     if(T==TARGET_TYPE_ENEMY_NORMAL&&bu->race<RACE_FIRST_FANTASTIC){            // 131:0x85F46
       DI=ST_TRUE;                                                              // 131:0x85F4D
     }
+#elif BUILD == CP160
+    // The type's low byte AL (160:0x85F19): 0x1E and 2 set DI, a type from 0x14 leaves for the
+    // refusal tail 0x868C9 with DI clear, and 0x0A sets DI (160:0x85F1C..0x85F2E); then the race
+    // test runs for every type from 0x0B (signed `jl`, 160:0x85F36).
+    int8_t al=(int8_t)T;
+    if(al==TARGET_TYPE_UNKNOWN_1E||al==TARGET_TYPE_UNKNOWN_02){                // 160:0x85F1C..0x85F22
+      DI=ST_TRUE;                                                              // 160:0x85F2E
+    }else if(al>=TARGET_TYPE_OWN_UNIT){                                        // 160:0x85F24..0x85F26
+      return (TargetScreen){.target=-1,.refused=0x85F26};
+    }else if(al==TARGET_TYPE_ENEMY_UNIT){                                      // 160:0x85F2A
+      DI=ST_TRUE;                                                              // 160:0x85F2E
+    }
+    if(T>=TARGET_TYPE_ENEMY_NORMAL&&bu->race<RACE_FIRST_FANTASTIC){            // 160:0x85F31..0x85F46
+      DI=ST_TRUE;                                                              // 160:0x85F4D
+    }
+#endif
     if(spell_idx==SPELL_CREATURE_BINDING||spell_idx==SPELL_BANISH
         ||spell_idx==SPELL_UNKNOWN_7A||spell_idx==SPELL_WARP_WOOD){            // 131:0x85F50..0x8603D, 0x860DA
       NOT_PORTED_VALUE("the target screen's spell %d probe body (131:0x85F55..0x86127)",spell_idx);
     }
+#if BUILD == CP160
+    if(spell_idx==SPELL_DISPEL_EVIL)                                           // 160:0x8603F
+      NOT_PORTED("the target screen's Dispel Evil probe body (160:0x86045)");
+    if(spell_idx==SPELL_LIFE_DRAIN)                                            // 160:0x8613C
+      NOT_PORTED("the target screen's Life Drain arm (160:0x86142 -> 0x862D4)");
+#endif
     // Web's two bodies (`combat.c`, section F662); their refusal message calls are opaque.
     if(spell_idx==SPELL_WEB&&(bu->Abilities&UA_NONCORPOREAL)){                 // 131:0x86094..0x860AD
       CLEAR(0x860AF);
@@ -184,7 +217,8 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
       }
     }
   }else{
-    if(T==TARGET_TYPE_OWN_UNIT||T==0x02||T==0x1E)DI=ST_TRUE;                   // 131:0x8630E
+    if(T==TARGET_TYPE_OWN_UNIT||T==TARGET_TYPE_UNKNOWN_02
+        ||T==TARGET_TYPE_UNKNOWN_1E)DI=ST_TRUE;                                // 131:0x8630E
     if(T==TARGET_TYPE_OWN_NORMAL&&bu->race<RACE_FIRST_FANTASTIC)DI=ST_TRUE;    // 131:0x8632D
     if(T==TARGET_TYPE_OWN_HERO&&engine_unit(g,bu->unit_idx)->Hero_Slot>HERO_SLOT_NONE)
       DI=ST_TRUE;                                                              // 131:0x8635A
@@ -233,7 +267,11 @@ static void F402_Prefix_Tail(EngineState *g,int64_t spell_idx,int64_t arg_0E){
       ||spell_idx==0x95){                                                      // 131:0xAAF27..0xAAF3D
     NOT_PORTED_VALUE("0xAA6DD for record %d (131:0xAAF43)",spell_idx);
   }
+#if BUILD == MOM131
   if(arg_0E==0)return;                                                         // 131:0xAAF57 -> 0xAAE79
+#elif BUILD == CP160
+  (void)arg_0E;                                                                // NOPs, 160:0xAAF57..0xAAF5F
+#endif
   // 131:0xAAF60..0xAB038: the realm switch, 0x1278A, 0x767A0, 0x88174, 0x06DC3 and the
   // 0x0F3BB/0x0F95C loops, opaque calls.
 }
@@ -244,7 +282,8 @@ static void F402_Prefix_Tail(EngineState *g,int64_t spell_idx,int64_t arg_0E){
 // reconstructs (F402_Prefix_Tail); where it sends the class-0x13 spells and records 0x89 and
 // 0xC3 is not ported. 1.31 returns early when `a4` is 0 (131:0xAAE73), which DOS_RESOLVER_ARG_12
 // (both callers of the resolver push 1: 131:0x83CD8 before the call at 0x83CEA; F402, *Callers
-// and arguments*) is not; either way the prefix returns having written nothing the port reads.
+// and arguments*) is not, and CP 1.60 jumps over that test (160:0xAAE73); either way the prefix
+// returns having written nothing the port reads.
 static void Spell_Resolve_Prefix(EngineState *g,int64_t spell_idx){
   ROUTINE();
   int64_t type=spell_field(spell_idx,SPELL_FIELD_TYPE);
@@ -261,7 +300,9 @@ static void Spell_Resolve_Prefix(EngineState *g,int64_t spell_idx){
 // --- F402_Resolve_Combat_Enchantment: the resolver's class-0x0A/0x15 case ---
 // `combat.c`, section F402 (131:0x8277B..0x828E3). The store: `combat_enchantments[]` at the
 // record's slot, the odd byte when the caster's player is not `_combat_attacker_player`, and
-// the rebuild of every status-0 battle unit of both sides with its movement points kept.
+// the rebuild of every status-0 battle unit of both sides with its movement points kept; in
+// CP 1.60, Entangle's less 2 for the caster's enemies (F402.combat-enchantment-store.evidence.md,
+// *CP 1.60*).
 // `caster_player` is the resolver's (131:0x81DCC..0x81DED), and `cause` the cast's (Spell_Resolve).
 // The five records the case sends to the resolver's exit unstored (131:0x82793..0x827BB) are the
 // five the prefix's tail sends to 0xAA6DD, which is not ported (F402_Prefix_Tail), so the port
@@ -294,15 +335,25 @@ static Resolution F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_i
     }
     BU_Construct(g,bu);                                                        // 131:0x82876
     BU_Apply_Battlefield_Effects(g,bu);                                        // 131:0x82890
+#if BUILD == MOM131
     if(moves_matched==1){                                                      // 131:0x82897..0x8289B
       PUT(bu,movement_points,Battle_Unit_Moves2(g,i),CAUSE_MOVEMENT,0x828B6);
     }else{
-#if BUILD == MOM131
       PUT(bu,movement_points,saved_moves,CAUSE_MOVEMENT,0x828CD);
-#elif BUILD == CP160
-      NOT_PORTED("F402_Resolve_Combat_Enchantment's CP 1.60 movement restore (160:0x828BD..0x828CD)");
-#endif
     }
+#elif BUILD == CP160
+    // The flag is not read (160:0x82897..0x828A3): CL is the saved byte, which is the movement
+    // points before the rebuild on both arms above, less 2, floored at 0, for a unit of the
+    // caster's enemies when the spell is Entangle (160:0x828A5..0x828CA).
+    (void)moves_matched;
+    int8_t moves=(int8_t)saved_moves;                                          // 160:0x828B1
+    if((int8_t)bu->controller_idx!=(int8_t)caster_player                       // 160:0x828B4..0x828BB
+        &&spell_idx==SPELL_ENTANGLE){                                          // 160:0x828BD
+      moves=(int8_t)(moves-2);                                                 // 160:0x828C2
+      if(moves<0)moves=0;                                                      // 160:0x828C5..0x828CA
+    }
+    PUT(bu,movement_points,moves,CAUSE_MOVEMENT,0x828CC);
+#endif
   }
   return RESOLUTION_STORED;                                                    // 131:0x828E0 -> 0x82F61
 }
@@ -447,35 +498,51 @@ static void F323_after_successful_black_sleep_store(EngineState *g,int64_t targe
 }
 
 // --- Warp_Creature_Writer(target_idx) -- combat.c, section F250.3 (warp) ---
-// The Warp writer 0428:002A (131:0xAE020). 1.31 draws `Random(3)` (00B0:00D8 at 131:0xAE032)
-// until it draws an outcome whose bit the unit does not carry, and stores that bit. The draw is
-// the random-outcome Ruling's (CLAUDE.md, *Rulings*): `draw` is the outcome the request's control
-// states, 1 Warped Attack, 2 Warped Defense, 3 Warped Resistance, assumed drawn. The loop's reroll
-// of an outcome whose bit the unit carries (131:0xAE066, 0xAE0AA, 0xAE0ED) is not reached: each
-// outcome has a control of its own, so a preparation requests it once; Load_Battle_Unit clears
-// Combat_Effects (131:0x8EAF5); and no other store the port makes sets a warped bit. The port
-// halts there.
+// The Warp writer 0428:002A (131:0xAE020). Its draws are the random-outcome Ruling's (CLAUDE.md,
+// *Rulings*): `draw` is the outcome the request's control states, 1 Warped Attack, 2 Warped
+// Defense, 3 Warped Resistance, assumed drawn. Each outcome has a control of its own, so a
+// preparation requests it once; Load_Battle_Unit clears Combat_Effects (131:0x8EAF5); and no
+// other store the port makes sets a warped bit. So the stated outcome's bit is never set when the
+// writer runs, and the port halts where it would be.
+//   - 1.31 draws `Random(3)` (00B0:00D8 at 131:0xAE032) until it draws an outcome whose bit the
+//     unit does not carry, and stores that bit.
+//   - CP 1.60 never redraws (F250.4.dos.evidence.md, *CP 1.60 diff pass*; combat.c, section
+//     F250.3): Attack where `Random(3)` is 1 and the unit is not Warped Attack; else Defense where
+//     `Random(2)` is 1 and it is not Warped Defense; else Resistance where it is not Warped
+//     Resistance; else a further `Random(2)` chooses Defense or Attack. With the stated outcome's
+//     bit clear, the draws that store it are the first face of `Random(3)` for Attack; another face
+//     and then the first of `Random(2)` for Defense; and another face of each for Resistance.
 static void Warp_Creature_Writer(EngineState *g,int64_t target_idx,int64_t draw){
   ROUTINE();
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
   int64_t bit;
   switch(draw){
-    case 1:bit=BUE_WARPED_ATTACK;break;                                        // 131:0xAE03C..0xAE064
-    case 2:bit=BUE_WARPED_DEFENSE;break;                                       // 131:0xAE041..0xAE0A8
-    case 3:bit=BUE_WARPED_RESIST;break;                                        // 131:0xAE046..0xAE0EB
+    case 1:bit=BUE_WARPED_ATTACK;break;
+    case 2:bit=BUE_WARPED_DEFENSE;break;
+    case 3:bit=BUE_WARPED_RESIST;break;
     default:halt_value(HALT_ERROR,
       "Warp_Creature_Writer: the stated draw %d is not a face of Random(3).",draw);
   }
-  if(bu->Combat_Effects&bit){                                                  // 131:0xAE066, 0xAE0AA, 0xAE0ED
+  if(bu->Combat_Effects&bit){
     halt_value(HALT_ERROR,"Warp_Creature_Writer: the unit already carries the bit of the stated "
       "draw %d.",draw);
   }
   int64_t effects=(int64_t)bu->Combat_Effects|bit;
+#if BUILD == MOM131
+  // 131:0xAE03C..0xAE046: the outcome's arm; its bit test (131:0xAE066, 0xAE0AA, 0xAE0ED).
   switch(draw){
     case 1:PUT(bu,Combat_Effects,effects,CAUSE_WARP_ATTACK,0xAE08E);break;
     case 2:PUT(bu,Combat_Effects,effects,CAUSE_WARP_DEFENSE,0xAE0D2);break;
     default:PUT(bu,Combat_Effects,effects,CAUSE_WARP_RESIST,0xAE115);break;
   }
+#elif BUILD == CP160
+  // 160:0xAE048..0xAE053, 0xAE063..0xAE06E, 0xAE07E: the draws and bit tests of the outcome.
+  switch(draw){
+    case 1:PUT(bu,Combat_Effects,effects,CAUSE_WARP_ATTACK,0xAE05B);break;
+    case 2:PUT(bu,Combat_Effects,effects,CAUSE_WARP_DEFENSE,0xAE076);break;
+    default:PUT(bu,Combat_Effects,effects,CAUSE_WARP_RESIST,0xAE086);break;
+  }
+#endif
 }                                                                              // 131:0xAE11B..0xAE125
 
 // --- F471_Resolve_Class5 -- combat.c, section F471 (the Warp Creature arm: F250.3 warp) ---
@@ -563,7 +630,10 @@ static Resolution Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_
 #if BUILD == MOM131
       PUT(bu,Combat_Effects,(int64_t)bu->Combat_Effects|BUE_HASTE,CAUSE_HASTE,0x8266D);    // 131:0x82657, 0x8265B
 #elif BUILD == CP160
-      NOT_PORTED("Spell_Resolve's CP 1.60 Haste store (F313.D)");
+      PUT(bu,Combat_Effects,(int64_t)bu->Combat_Effects|BUE_HASTE,CAUSE_HASTE,0x82657);
+      // `shl byte [bx+0x07],1`: the movement points doubled, which the continuation's sample
+      // below keeps (F313.D.evidence.md, *Findings* 2).
+      PUT(bu,movement_points,(int64_t)(uint8_t)bu->movement_points<<1,CAUSE_HASTE,0x8265D);
 #endif
     }else{
       // 131:0x82673..0x826B6: the record's mask words ORed into the battle record's enchantments.

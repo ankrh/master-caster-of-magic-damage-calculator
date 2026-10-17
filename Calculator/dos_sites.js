@@ -283,8 +283,8 @@ function noEffectExplanation(message) {
 
 // --- The sites at which a request is refused or left unstored ---
 //
-// Every site at which a MoM 1.31 request's preparation can be refused or left unstored
-// (`refused` or `unstored`, `131:0x<ADDRESS>`, dosNativeOutcomes, `dos_prepare.js`): the combat
+// Every site at which a MoM 1.31 or CP 1.60 request's preparation can be refused or left unstored
+// (`refused` or `unstored`, `<build>:0x<ADDRESS>`, dosNativeOutcomes, `dos_prepare.js`): the combat
 // target screen's (`Combat_Spell_Target_Screen`, native/combat_casts.c), the combat resolver's
 // (`Spell_Resolve` and its islands, native/combat_casts.c) and the overland cast's
 // (`OverlandCast_B29D4`, its picker `Overland_Target_Picker` and `ChaosChannels_A4EEE`,
@@ -295,8 +295,12 @@ function noEffectExplanation(message) {
 // record*. `tools/unit_checks/resolution_steps.js` holds the table to the sites the native code
 // can name.
 
-// One site, as the table's entry: its key, `131:0x<address>`, and the reason.
-const dosOutcomeSite = (address, reason) => [`131:0x${address}`, reason];
+// The version of each build token a site key names.
+const DOS_OUTCOME_SITE_VERSIONS = Object.freeze({ 131: 'mom_1.31', 160: 'mom_cp_1.60.00' });
+// One site of the builds `builds`, every build's by default, as the table's entries: each key,
+// `<build>:0x<address>`, with the reason, a string or a function of the outcome and its version.
+const dosOutcomeSite = (address, reason, builds = Object.keys(DOS_OUTCOME_SITE_VERSIONS)) =>
+  builds.map(build => [`${build}:0x${address}`, reason]);
 // An overland screen test of the unit type's ability (OverlandCast_B29D4): the ability in plain
 // words.
 const dosTypeAbilitySite = (address, ability) => dosOutcomeSite(address,
@@ -313,8 +317,8 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   // class-16 curse admits an enemy unit only when its race is below the first magical realm race
   // (0x0F). Of the classes the port casts through the screen, only class 16's type
   // (TARGET_TYPE_ENEMY_NORMAL) can fail on the enemy unit a curse targets; any other class halts.
-  dosOutcomeSite('8692E', outcome => {
-    const spell = DOS_SPELL_DATA_131[outcome.spell];
+  ...dosOutcomeSite('8692E', (outcome, version) => {
+    const spell = DOS_SPELL_DATA[version][outcome.spell];
     if (!spell || spell.type !== SPELL_CLASS_MUNDANE_CURSE) {
       throw new Error('dosRequestExplanation: the target screen\'s type tests refused spell '
         + `${outcome.spell}, which is not a class-16 curse.`);
@@ -322,73 +326,83 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
     return `${spell.name} targets only units whose race is not a magical realm race, and this `
       + 'unit\'s race is one';
   }),
+  // Combat_Spell_Target_Screen, CP 1.60: on the arm of a unit the caster does not control, a
+  // target type for the caster's own units leaves for the refusal tail (160:0x85F24..0x85F26).
+  ...dosOutcomeSite('85F26', 'this spell targets only its caster\'s own units', ['160']),
   // Combat_Spell_Target_Screen, Web's body: the unit is Non-Corporeal.
-  dosOutcomeSite('860AF', 'Web cannot target a Non-Corporeal unit'),
+  ...dosOutcomeSite('860AF', 'Web cannot target a Non-Corporeal unit'),
   // Combat_Spell_Target_Screen, Web's body: the unit's Web_HP is positive.
-  dosOutcomeSite('86181', 'the unit is already held by a web'),
+  ...dosOutcomeSite('86181', 'the unit is already held by a web'),
   // Combat_Spell_Target_Screen: the unit's Combat_Effects already carry the spell's effect bits.
-  dosOutcomeSite('8620E', 'the unit already has this curse'),
+  ...dosOutcomeSite('8620E', 'the unit already has this curse'),
   // Combat_Spell_Target_Screen: a Sorcery curse on a unit with Illusions Immunity.
-  dosOutcomeSite('86295', 'the unit has Illusion Immunity, which refuses every Sorcery curse'),
+  ...dosOutcomeSite('86295', 'the unit has Illusion Immunity, which refuses every Sorcery curse'),
   // Combat_Spell_Target_Screen: a Death curse on a unit with Death Immunity.
-  dosOutcomeSite('862EA', 'the unit has Death Immunity, which refuses every Death curse'),
+  ...dosOutcomeSite('862EA', 'the unit has Death Immunity, which refuses every Death curse'),
   // Combat_Spell_Target_Screen: the unit's Combat_Effects already carry Haste.
-  dosOutcomeSite('8640B', 'the unit is already hasted'),
+  ...dosOutcomeSite('8640B', 'the unit is already hasted'),
   // Combat_Spell_Target_Screen: the unit's persistent, item or battle enchantments already carry
   // the spell's effect bits.
-  dosOutcomeSite('86487', 'the unit already has this enchantment'),
+  ...dosOutcomeSite('86487', 'the unit already has this enchantment'),
   // Overland_Target_Picker: the picked unit's owner is not the caster's player.
-  dosOutcomeSite('50419', 'an overland spell can target only its caster\'s own units'),
+  ...dosOutcomeSite('50419', 'an overland spell can target only its caster\'s own units'),
   // OverlandCast_B29D4: the unit's enchantments already carry the spell's effect bits.
-  dosOutcomeSite('B30B5', 'the unit already has this enchantment'),
+  ...dosOutcomeSite('B30B5', 'the unit already has this enchantment'),
   // OverlandCast_B29D4: the unit's enchantments carry Iron Skin.
-  dosOutcomeSite('B311D', 'Stone Skin cannot be cast on a unit that has Iron Skin'),
+  ...dosOutcomeSite('B311D', 'Stone Skin cannot be cast on a unit that has Iron Skin'),
   // OverlandCast_B29D4: the unit's enchantments carry Elemental Armor.
-  dosOutcomeSite('B317A', 'Resist Elements cannot be cast on a unit that has Elemental Armor'),
-  // OverlandCast_B29D4: a game bug, reproduced: the test reads Wraith Form's bit (0x20), and its
-  // message names Magic Immunity.
-  dosOutcomeSite('B31D7', 'Resist Magic cannot be cast on a unit that has Wraith Form (a game '
-    + 'bug, reproduced here)'),
-  // OverlandCast_B29D4: the helper 131:0x986BD finds the unit type Fantastic or the unit Undead.
-  dosOutcomeSite('B323B', 'only normal units may have this spell cast on them, and this unit is '
-    + 'Fantastic or Undead'),
+  ...dosOutcomeSite('B317A', 'Resist Elements cannot be cast on a unit that has Elemental Armor'),
+  // OverlandCast_B29D4: in MoM 1.31 a game bug, reproduced: the test reads Wraith Form's bit
+  // (0x20), and its message names Magic Immunity. CP 1.60 reads Magic Immunity's (160:0xB31D7).
+  ...dosOutcomeSite('B31D7', 'Resist Magic cannot be cast on a unit that has Wraith Form (a game '
+    + 'bug, reproduced here)', ['131']),
+  ...dosOutcomeSite('B31D7', 'Resist Magic cannot be cast on a unit that has Magic Immunity',
+    ['160']),
+  // OverlandCast_B29D4: the helper 0x986BD finds the unit type Fantastic or the unit Undead, and
+  // in CP 1.60 also a unit with a Chaos Channels outcome (160:0x986D4).
+  ...dosOutcomeSite('B323B', 'only normal units may have this spell cast on them, and this unit is '
+    + 'Fantastic or Undead', ['131']),
+  ...dosOutcomeSite('B323B', 'only normal units may have this spell cast on them, and this unit is '
+    + 'Fantastic, Undead or Chaos Channeled', ['160']),
   // OverlandCast_B29D4's tests of the unit type's Attribs_2 Immolation and Cause Fear bits,
   // Attribs_1 Illusions Immunity and Magic Immunity bits, and Abilities Plane Shift,
   // Invisibility, Non Corporeal, Wind Walking and Regeneration bits.
-  dosTypeAbilitySite('B32A4', 'Immolation'),
-  dosTypeAbilitySite('B3303', 'Cause Fear'),
-  dosTypeAbilitySite('B3362', 'Illusion Immunity'),
-  dosTypeAbilitySite('B33C1', 'Magic Immunity'),
-  dosTypeAbilitySite('B3421', 'Plane Shift'),
-  dosTypeAbilitySite('B3480', 'Invisibility'),
-  dosTypeAbilitySite('B34E0', 'Non-Corporeal'),
-  dosTypeAbilitySite('B353F', 'Wind Walking'),
-  dosTypeAbilitySite('B359E', 'Regeneration'),
-  // OverlandCast_B29D4: the helper 131:0x986BD finds the unit type Fantastic and the unit is not
-  // Undead.
-  dosOutcomeSite('B35FE', 'only normal units and created undead may have Black Channels cast on '
-    + 'them, and this unit is Fantastic'),
+  ...dosTypeAbilitySite('B32A4', 'Immolation'),
+  ...dosTypeAbilitySite('B3303', 'Cause Fear'),
+  ...dosTypeAbilitySite('B3362', 'Illusion Immunity'),
+  ...dosTypeAbilitySite('B33C1', 'Magic Immunity'),
+  ...dosTypeAbilitySite('B3421', 'Plane Shift'),
+  ...dosTypeAbilitySite('B3480', 'Invisibility'),
+  ...dosTypeAbilitySite('B34E0', 'Non-Corporeal'),
+  ...dosTypeAbilitySite('B353F', 'Wind Walking'),
+  ...dosTypeAbilitySite('B359E', 'Regeneration'),
+  // OverlandCast_B29D4: the helper 0x986BD finds the unit type Fantastic, or in CP 1.60 a Chaos
+  // Channels outcome, and the unit is not Undead.
+  ...dosOutcomeSite('B35FE', 'only normal units and created undead may have Black Channels cast on '
+    + 'them, and this unit is Fantastic', ['131']),
+  ...dosOutcomeSite('B35FE', 'only normal units and created undead may have Black Channels cast on '
+    + 'them, and this unit is Fantastic or Chaos Channeled', ['160']),
   // ChaosChannels_A4EEE: the unit type is Fantastic.
-  dosOutcomeSite('A4F82', 'only normal units may be Chaos Channeled, and this unit is Fantastic'),
+  ...dosOutcomeSite('A4F82', 'only normal units may be Chaos Channeled, and this unit is Fantastic'),
   // ChaosChannels_A4EEE: the unit's mutations carry a Chaos Channels outcome or Undead.
-  dosOutcomeSite('A4F9A', 'the unit is Undead or already has a Chaos Channels outcome (each '
+  ...dosOutcomeSite('A4F9A', 'the unit is Undead or already has a Chaos Channels outcome (each '
     + 'marked outcome is a cast of its own)'),
   // Apply_Chaos_Channels' reroll rejects the stated outcome for the unit's type, so no draw can
   // store it, and the outcome is refused (CLAUDE.md, *Rulings*: a spell with random outcomes):
   // Wings for a flying, or a sailing, unit type; Fire Breath for a unit type whose ranged
   // strength exceeds 3, or whose ranged type is neither none nor thrown.
-  dosOutcomeSite('A4E25', 'Chaos Channels never gives wings to a unit that already flies'),
-  dosOutcomeSite('A4E36', 'Chaos Channels never gives wings to a unit with Sailing'),
-  dosOutcomeSite('A4E5E', 'Chaos Channels never gives Fire Breath to a unit whose ranged '
+  ...dosOutcomeSite('A4E25', 'Chaos Channels never gives wings to a unit that already flies'),
+  ...dosOutcomeSite('A4E36', 'Chaos Channels never gives wings to a unit with Sailing'),
+  ...dosOutcomeSite('A4E5E', 'Chaos Channels never gives Fire Breath to a unit whose ranged '
     + 'strength is above 3'),
-  dosOutcomeSite('A4E71', 'Chaos Channels never gives Fire Breath to a unit with a ranged '
+  ...dosOutcomeSite('A4E71', 'Chaos Channels never gives Fire Breath to a unit with a ranged '
     + 'attack other than a thrown one'),
   // Spell_Resolve's class-14 island F250_MT_fragment_notation rejects every spell but Web on a
   // Magic Immune unit; of the class-14 records the port casts, that is Mind Storm, and any other
   // halts. A unit with Magic Immunity and Mind Storm both marked had Magic Immunity when Mind
   // Storm was attempted (CLAUDE.md, *Rulings*).
-  dosOutcomeSite('8246B', outcome => {
-    const spell = DOS_SPELL_DATA_131[outcome.spell];
+  ...dosOutcomeSite('8246B', (outcome, version) => {
+    const spell = DOS_SPELL_DATA[version][outcome.spell];
     if (!spell || spell.name !== 'Mind Storm') {
       throw new Error('dosRequestExplanation: the class-14 island rejected spell '
         + `${outcome.spell}, which is not Mind Storm.`);
@@ -397,8 +411,8 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   }),
   // Spell_Resolve's class-13/16 island A32_apply_class_16_effect, and its class-5 case
   // F471_Resolve_Class5.
-  dosCurseRollSite('822AD'),
-  dosCurseRollSite('82DA0'),
+  ...dosCurseRollSite('822AD'),
+  ...dosCurseRollSite('82DA0'),
   // The Undead marker's refusals (DOS_NATIVE_RULING_REFUSALS; `undead_marker`, native/prepare.c;
   // CLAUDE.md, *Rulings*: a card that states an already-converted unit). The unit type is
   // Fantastic, and no path that gives a unit the Undead marker admits it
@@ -425,8 +439,8 @@ function dosRequestExplanation(outcome) {
     throw new Error(`dosRequestExplanation: request '${outcome.key}' was refused or left `
       + `unstored at ${site}, which the table does not explain.`);
   }
-  return noEffectExplanation(
-    `No effect: ${typeof reason === 'function' ? reason(outcome) : reason}.`);
+  return noEffectExplanation(`No effect: ${typeof reason === 'function'
+    ? reason(outcome, DOS_OUTCOME_SITE_VERSIONS[site.split(':')[0]]) : reason}.`);
 }
 
 // The condition a card's ability or enchantment control `def` is judged at in `version`:

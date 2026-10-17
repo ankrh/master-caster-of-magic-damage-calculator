@@ -15,9 +15,9 @@ versions, only its CP 1.60 scope is active.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
-| 2 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Category: faithfulness. |
-| 3 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
-| 4 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
+| 2 | **F794** | Merge `CMB_Raise_Dead` (D35) and `F468_Raise_Dead` in `combat.c` into one source with `BUILD` branches; CP 1.60 and CoM 1 share the head, and CoM 1 splits off only at `0xAB1C6..0xAB3C3` (`F468.raise-animate-dead.evidence.md`, *CP 1.60 Raise Dead*). Low priority. Category: binary reconstruction. |
+| 3 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Category: faithfulness. |
+| 4 | **F270.1** | The CP 1.60 control descriptions, source-verified. Category: documentation. |
 | 5 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
 
 ### Later: CoM 1
@@ -152,68 +152,6 @@ Split 2026-10-17 into F448.1–F448.6 from F789's recommendation; each row's rou
 `F470.spell-adjustment.evidence.md`).
 
 
-## F454 — CP 1.60 requests
-
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. The CP 1.60 requests, following the 1.31 request rows (F403-F407). Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29).
-Also (user, 2026-09-29, from F440): cite DOS sources for, or narrow, the PROVENANCE entries this version's pre-port readers use without a cited DOS source (`woundedTopFigureHp`, `damageSpellResolution`, `wallOfFireToHit`, `wallOfFireAreaShape`) when this row retires those readers.
-Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` and `heavenlyLight` globals on CP 1.60 once its readers of city enchantment bytes 6 and 0x15 are confirmed; F485 offered them on 1.31 only.
-Also (user, 2026-09-30, from F468): CoM 1's `CMB_Raise_Dead` (D35) and `F468_Raise_Dead` both start at `0xAB04D`; merge them into one source with `BUILD` branches when CP 1.60 is derived.
-Includes the CP 1.60 halves of the absorbed DOS rows, whose MoM 1.31 halves are ported. F448
-says which of their routines differ; each lead below is re-derived:
-- Vertigo (formerly F330): target-screen admission distinguished from Magic-Immunity resistance
-  failure; MoM 1.31 and CP 1.60 run the constructor and battlefield passes after the cast;
-  whether F324's three common opaque calls affect modelled state (`Reference docs/DOS
-  reconstructed/F324.evidence.md`).
-- Mind Storm (formerly F331): the two-stage admission ledger, target-screen existing-effect and
-  Illusions refusal, then the resolver-local Magic and Illusions guards (`F325.evidence.md`).
-- Haste (formerly F384): the target test `Combat_Effects & 0x0800` (`0x86403`,
-  `F313.D.evidence.md`); whether CP 1.60's `+0x07` doubling reaches a modelled click or admission
-  test.
-- Resist Magic, Invisibility and Magic Immunity (formerly C01.a–c.D): the bits `0x00040000`,
-  `UE_INVISIBILITY 0x00008000` (`unitcalc.c`:2461-2463 is `#if BUILD == CP160`) and
-  `UE_MAGIC_IMMUNITY 0x00080000`, whose record field the curses read as an admission gate.
-- Chaos Channels' three outcomes (formerly C04.c.D): `Apply_Chaos_Channels`, overlay 129 entry 7,
-  `0xA4DEF..0xA4EEE`, `unitcalc.c`:404-480, reconstructed for all three builds.
-- Animate Dead and Raise Dead (formerly C05.b.D and C05.d.D), with F468's question answered for
-  CP 1.60.
-- Eldritch Weapon (formerly C07.c.D), with no CoM 1 half: `BU_Apply_Specials` sets the attack-attribute
-  flag from `UE_ELDRITCH_WEAPON` (`unitcalc.c`:838-843).
-- Immolation (formerly C07.d.D): casts, native carriers and damage consumers.
-Also (from F448.4; `F402.combat-enchantment-store.evidence.md` and `F250.4.dos.evidence.md`, CP
-1.60 sections): CP 1.60's combat-enchantment rebuild keeps every status-0 unit's saved movement
-instead of re-storing `Battle_Unit_Moves2`, and Entangle takes 2 from the caster's enemies
-(`0x82897..0x828D0`), so the port's `F402_Resolve_Combat_Enchantment` (`native/combat_casts.c`)
-needs a `CP160` branch; the prefix's fifth argument is the resolver's save modifier (`0x8277E`);
-the target screen's race test runs from type 0x0B (`0x85F36`); Warp Creature draws `Random(3)` and
-up to two `Random(2)` without redrawing.
-Also (from F448.5; CP 1.60 sections of `F404`, `F404b`, `F516`, `F777` and
-`F778.*.evidence.md`): `0x986BD` refuses any Chaos Channels outcome (`mutations & 0x3C`), so the
-class-15 spells and Black Channels refuse Chaos-Channeled units; Resist Magic tests Magic
-Immunity's own mask (`0xB31D7`); Zombie Mastery's store moved to `0x9C460`, refuses a Magic- or
-Death-Immune battle record (`0x9C3C9`) and adds battle race, controller and `Finished`/`moves2`/
-`Status` stores; Lycanthropy's tests and stores are unchanged; CP 1.60's `_SPELL_DATA` is the
-`SPELLDAT.LBX` image (writer A skipped at `0xD58C2`).
-Also (from F448.6, `F423.first-action.evidence.md`, CP 1.60 section): the computer's cast part
-gains a test at `0x839E4..0x83A2A` (helpers `0x83250`, `0x8327E`) comparing the spell's realm with
-battlefield bytes `+0x1587 + realm` and the node-type code at `+0x14F2`; possibly a ward counter
-for CP 1.60, which would bear on the spell-ward deviation. Whether it restricts only the
-computer's choice (not applied, by the Ruling on the rounds before the click) is not read.
-Also (from F448.8, `F468.raise-animate-dead.evidence.md`, *CP 1.60 Animate Dead*): CP 1.60's
-Animate Dead admits only dead units (status `> 3`, `0xAB4B1`), sets the owner to the caster and
-`wp = 9` for another owner's unit, so F468's owner/controller question does not arise for CP 1.60.
-No CP 1.60 path makes a hero carrying a Chaos Channels outcome Undead (`F777.undead-paths.evidence.md`);
-`undead_marker_refusal` (`native/prepare.c`) refuses it in CP 1.60 if the user accepts the
-Undead-marker Ruling's proposed CP 1.60 clause.
-Also (from F448.9, `F468.raise-animate-dead.evidence.md`, *CP 1.60 Raise Dead*): CP 1.60's Raise
-Dead admits only units killed in this combat (status `> 3`) and writes as 1.31 does; CP 1.60 and
-CoM 1 are byte-identical on `[0xAB04D,0xAB1C6)` and `[0xAB3C3,0xAB474)`, so D35's `160:—` head is
-CP 1.60's code and the merged source splits CoM 1 off only for `0xAB1C6..0xAB3C3`.
-Also (from F452): the request sites F452 left `NOT_PORTED` in the CP 1.60 module
-(`native/combat_casts.c`, `native/overland.c`), the outcome sites' `131:` keys and the
-`DOS_SPELL_DATA_131` reads in `Calculator/dos_sites.js` and `dos_card.js` become per-build; the
-spells, conversions and Received bonuses F452 left unported in CP 1.60's control table are this
-row's.
-
 ## F791 — CP 1.60 fixtures re-baselined
 
 Approved 2026-10-17 by the user in conversation. Category: **faithfulness**. The CP 1.60 fixtures
@@ -222,12 +160,16 @@ instrument (`tools/attack_compare.js`) on CP 1.60, as `AGENT_WORKFLOW.md` (*Game
 1.31; a disagreement is investigated, not re-expected. Includes F495's CP 1.60 half (a
 distance-1 fixture moves to distance 2 unless the ranged/melee switch is its claim) and the sweep
 of fixture prose that cites the old DOS readers (`dosDefenseForAttack`, `getBlurChance`,
-`applyPairToHitModifiers`; user, 2026-09-30, from F490). Needs F454.
+`applyPairToHitModifiers`; user, 2026-09-30, from F490).
 F452 found the CP 1.60 executable gives `chaosSurgeChaosChannelsArmorCP` melee 7 and defense 3
 against the fixture's 5.
 F453 re-took the eight CP 1.60 fixtures its click port computes and no request touches; the hero
 fixture `distPenaltyHeroMoM12` stays pending with its old block while CP 1.60 heroes are
 unsupported.
+F454 re-took 24 more CP 1.60 blocks from the game; their prose still describes the old numbers
+(for example `ccDefenseFixed`, `elementalPairDefenseCP`, `chaosSurgeChaosChannelsArmorCP`), and
+this row rewrites it. The full CP 1.60 run at the default bounds is about 40 minutes and needs the
+user's approval.
 
 ## F792 — CP 1.60 combination sweep
 
@@ -266,9 +208,28 @@ Also (user, 2026-09-30, from F490): sweep the CoM 1 fixture prose that cites the
 Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. The CoM 1 requests, including the CoM 1 halves of the absorbed DOS rows, Focus Magic and Spell Lock (`Reference docs/DOS reconstructed/F326.evidence.md`, `F327.evidence.md`), and the absorbed CoM 1 rows F230, F300 and F301. Decision for the user, carried from F414: F429 moved the defending city's controls to the globals frame, and the `heavenlyLight` global states the city enchantment, so decide where Guardian Spirit's node path belongs (a Guardian Spirit melded with a node gives its defenders Heavenly Light's bonus, `Reference docs/CoM helptext.txt`:901). The modern rows apply the same decision. Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F456.
 Also (user, 2026-09-29, from F440): cite DOS sources for, or narrow, the PROVENANCE entries this version's pre-port readers use without a cited DOS source (`woundedTopFigureHp`, `damageSpellResolution`, `wallOfFireToHit`, `wallOfFireAreaShape`) when this row retires those readers.
 Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on CoM 1 once its reader is confirmed.
-Also the CoM 1 halves of the absorbed DOS rows F454 lists (Vertigo, where CoM 1 has no local
-rebuild after the cast, `F324.evidence.md`; Mind Storm; Haste; Resist Magic, Invisibility and
-Magic Immunity; Chaos Channels; Immolation), each re-derived.
+Also the CoM 1 halves of the absorbed DOS rows; for Vertigo, CoM 1 has no local rebuild after the
+cast (`F324.evidence.md`). The absorbed DOS rows' leads, whose MoM 1.31 and CP 1.60 halves are ported (CP 1.60 in F454);
+each is re-derived for CoM 1:
+- Vertigo (formerly F330): target-screen admission distinguished from Magic-Immunity resistance
+  failure; MoM 1.31 and CP 1.60 run the constructor and battlefield passes after the cast;
+  whether F324's three common opaque calls affect modelled state (`Reference docs/DOS
+  reconstructed/F324.evidence.md`).
+- Mind Storm (formerly F331): the two-stage admission ledger, target-screen existing-effect and
+  Illusions refusal, then the resolver-local Magic and Illusions guards (`F325.evidence.md`).
+- Haste (formerly F384): the target test `Combat_Effects & 0x0800` (`0x86403`,
+  `F313.D.evidence.md`); whether CP 1.60's `+0x07` doubling reaches a modelled click or admission
+  test.
+- Resist Magic, Invisibility and Magic Immunity (formerly C01.a–c.D): the bits `0x00040000`,
+  `UE_INVISIBILITY 0x00008000` (`unitcalc.c`:2461-2463 is `#if BUILD == CP160`) and
+  `UE_MAGIC_IMMUNITY 0x00080000`, whose record field the curses read as an admission gate.
+- Chaos Channels' three outcomes (formerly C04.c.D): `Apply_Chaos_Channels`, overlay 129 entry 7,
+  `0xA4DEF..0xA4EEE`, `unitcalc.c`:404-480, reconstructed for all three builds.
+- Animate Dead and Raise Dead (formerly C05.b.D and C05.d.D), with F468's question answered for
+  CP 1.60.
+- Eldritch Weapon (formerly C07.c.D), with no CoM 1 half: `BU_Apply_Specials` sets the attack-attribute
+  flag from `UE_ELDRITCH_WEAPON` (`unitcalc.c`:838-843).
+- Immolation (formerly C07.d.D): casts, native carriers and damage consumers.
 
 ## F522 — Lightning Resist on CoM 1
 
@@ -925,7 +886,7 @@ Use `TOOLTIPS.md` as the wording reference, re-checking claims
 against the current execution path and its sources.
 
 **F270.1**, active: the CP 1.60 descriptions, including the CP 1.60 half of Q12
-(attack-class terminology). Needs F454.
+(attack-class terminology).
 
 Do not recreate per-control wording snapshots. UI presentation validation follows `TESTS.md`.
 

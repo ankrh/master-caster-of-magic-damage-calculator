@@ -230,19 +230,23 @@ const DOS_SUPPORT_VALUES = Object.freeze({
 });
 
 // Each table also states what the port executes beside the controls: whether the engine module
-// resolves the version's click (`click`), prepares its heroes (`heroes`), runs the conversion a
-// roster card of an in-place row was made by (`inPlaceConversions`; CLAUDE.md, *Rulings*), and
+// resolves the version's click (`click`), prepares its heroes (`heroes`), which of the conversions
+// a roster card of an in-place row was made by it runs, by cause (`inPlaceConversions`,
+// `UT_IN_PLACE_CONVERSION_CAUSES`; CLAUDE.md, *Rulings*), and
 // prepares a roster unit its loader can set aside as a sailing transport (`sailingTransports`); and
-// it carries the control sections (`dosControlSections`). CP 1.60's requests and conversions, and
-// its heroes, are not ported. Its loader sets aside a non-flying sailing transport that is not
+// it carries the control sections (`dosControlSections`). CP 1.60's heroes are not ported, nor is
+// its in-place conversion of a roster Zombies card, whose post-combat branch adds a test of the
+// battle record of the combat the unit died in (`Post_Combat_Zombie_Mastery_Branch`,
+// native/overland.c). Its loader sets aside a non-flying sailing transport that is not
 // Non-Corporeal wherever `g_C520` is not 6 (`FUN_75D93`, 160:0x761C1..0x76233), outside a city
 // too; whether that can happen on the modelled path awaits a decision, so such a unit is not
 // prepared.
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({ ...DOS_SUPPORT_VALUES, click: true, heroes: true,
-    inPlaceConversions: true, sailingTransports: true, ...dosControlSections('mom_1.31') }),
+    inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES, sailingTransports: true,
+    ...dosControlSections('mom_1.31') }),
   'mom_cp_1.60.00': Object.freeze({ ...DOS_SUPPORT_VALUES, click: true, heroes: false,
-    inPlaceConversions: false, sailingTransports: false,
+    inPlaceConversions: Object.freeze(['lycanthropy']), sailingTransports: false,
     ...dosControlSections('mom_cp_1.60.00') }),
 });
 
@@ -531,7 +535,7 @@ function dosTranslateCard(state, table, version, side) {
     type = inPlace < 0 ? templateId : UT_HIGH_MEN_SPEARMEN;
     row = Uint8Array.from(shipped.bytes);
     const decoded = dosDecodeUnitTypeRow(row);
-    if (inPlace >= 0 && !table.inPlaceConversions) {
+    if (inPlace >= 0 && !table.inPlaceConversions.includes(UT_IN_PLACE_CONVERSION_CAUSES[inPlace])) {
       unsupported(`${shipped.name}: the conversion that makes the unit is not ported for this `
         + 'version yet');
     }

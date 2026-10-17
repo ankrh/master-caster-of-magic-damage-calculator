@@ -1077,7 +1077,7 @@ static int64_t BU_Recompute_Hit_Points(EngineState *g,Rec_BATTLE_UNIT *bu){
 // control states, assumed drawn: 1 Wings, 2 Fire Breath, 3 Armor. An option the reroll rejects
 // for the unit's type is one the loop can never store; the port refuses it, storing nothing.
 // Returns 0 when the routine stored, or the address of the test whose rejection refuses the
-// stated draw (JavaScript's `131:<address>`).
+// stated draw (JavaScript's `<build>:<address>`).
 static int32_t Apply_Chaos_Channels(EngineState *g,int64_t unit_idx,int64_t draw){
   ROUTINE();
   if(draw<1||draw>3)HALT("Apply_Chaos_Channels: the stated draw is not a face of Random(3).");

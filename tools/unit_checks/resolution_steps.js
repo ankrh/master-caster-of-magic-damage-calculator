@@ -344,10 +344,46 @@ function runResolutionStepChecks(ctx) {
 // and in native/overland.c, through the `CLEAR` and `FAIL` macros, the overland screen's test
 // tables and `Apply_Chaos_Channels`' returns (native/unitcalc.c); and each `Resolution` that
 // native/combat_casts.c builds, whose initializer states its site. A value it cannot follow halts,
-// so a new kind of refusal or unstored cast cannot pass unseen.
+// so a new kind of refusal or unstored cast cannot pass unseen. Each build's sites are scanned on
+// the sources as that build compiles them, its `#if BUILD` arms kept and the others' dropped, and
+// named by its annotation token (`<build>:0x<ADDRESS>`, dosNativeOutcomes).
 const NATIVE_DIR = path.join(__dirname, '..', '..', 'native');
-const nativeText = file => fs.readFileSync(path.join(NATIVE_DIR, file), 'utf8')
-  .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+// The builds whose request sites the table explains, by the module's BUILD token, with each
+// one's annotation token.
+const REQUEST_SITE_BUILDS = Object.freeze({ MOM131: '131', CP160: '160' });
+// `text` as the build `build` (a BUILD token) compiles it: each `#if`/`#elif` on `BUILD == <token>`
+// conditions joined by `||` keeps its arm where it holds; any other condition halts.
+function buildArms(text, build) {
+  const holds = condition => condition.split('||').map(term => {
+    const m = /^\s*BUILD\s*==\s*([A-Z0-9_]+)\s*$/.exec(term);
+    if (!m) throw new Error(`resolution_steps: the condition '${condition}' is not one the scan reads.`);
+    return m[1] === build;
+  }).some(Boolean);
+  const stack = [];
+  const out = [];
+  for (const line of text.split('\n')) {
+    const directive = /^\s*#\s*(if|elif|else|endif)\b(.*)$/.exec(line);
+    if (!directive) {
+      out.push(stack.every(frame => frame.active) ? line : '');
+      continue;
+    }
+    const [, kind, rest] = directive;
+    if (kind === 'if') {
+      const active = holds(rest);
+      stack.push({ active, taken: active });
+    } else if (kind === 'elif' || kind === 'else') {
+      const frame = stack[stack.length - 1];
+      if (!frame) throw new Error(`resolution_steps: #${kind} without #if.`);
+      frame.active = !frame.taken && (kind === 'else' || holds(rest));
+      frame.taken = frame.taken || frame.active;
+    } else if (!stack.pop()) throw new Error('resolution_steps: #endif without #if.');
+    out.push('');
+  }
+  if (stack.length) throw new Error('resolution_steps: an #if is not closed.');
+  return out.join('\n');
+}
+const nativeText = (file, build) => buildArms(fs.readFileSync(path.join(NATIVE_DIR, file), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''), build);
 // The body of the C function `name` in `text`, braces included.
 function cFunctionBody(text, name) {
   const head = new RegExp(`\\bstatic[^;{}]*\\b${name}\\s*\\([^)]*\\)\\s*\\{`).exec(text);
@@ -359,17 +395,19 @@ function cFunctionBody(text, name) {
   }
   throw new Error(`resolution_steps: ${name}'s body does not close.`);
 }
-// The address literal `literal` as the outcome names it (dosNativeOutcomes, dos_prepare.js).
-const siteOf = literal => `131:0x${parseInt(literal, 16).toString(16).toUpperCase()}`;
-// The last address of each entry of the C table initializer `name` in `text`.
-function cTableSites(text, name) {
+// The address literal `literal` as the outcome of the build whose annotation token is `annotation`
+// names it (dosNativeOutcomes, dos_prepare.js).
+const siteIn = annotation => literal =>
+  `${annotation}:0x${parseInt(literal, 16).toString(16).toUpperCase()}`;
+// The last address of each entry of the C table initializer `name` in `text`, as `siteOf` names it.
+function cTableSites(text, name, siteOf) {
   const table = new RegExp(`\\b${name}\\[\\]\\s*=\\s*\\{([\\s\\S]*?)\\};`).exec(text);
   assert(table, `the native table ${name} is found`);
   return [...table[1].matchAll(/\{[^{}]*?(0x[0-9A-Fa-f]+)\s*\}/g)].map(m => siteOf(m[1]));
 }
 // The values `refused` is assigned in `text`, each as the sites it can carry; `follow` maps an
 // assigned expression that is not an address literal to its sites, or [] for no site.
-function refusedAssignments(text, follow, where) {
+function refusedAssignments(text, follow, where, siteOf) {
   const sites = [];
   for (const [, value] of text.matchAll(/\brefused\s*=(?!=)\s*([A-Za-z_]\w*\s*\(|[^;,}]+)/g)) {
     const expression = value.replace(/\s+/g, '');
@@ -386,7 +424,7 @@ const macroArguments = (text, name) => [...text.replace(/^\s*#define.*$/gm, '')
 // The site of each `Resolution` native/combat_casts.c builds that is not stored. Every one is a
 // designated initializer, `{.stored=1,.site=0}` or `{.stored=0,.site=<address>}`, and no member
 // is assigned elsewhere.
-function nativeUnstoredSites(casts) {
+function nativeUnstoredSites(casts, siteOf) {
   const initializer = /(?:\(Resolution\)|\bResolution\s+\w+\s*=)\s*\{([^}]*)\}/g;
   const sites = [];
   const inits = [...casts.matchAll(initializer)].map(m => m[1].replace(/\s+/g, ''));
@@ -405,8 +443,9 @@ function nativeUnstoredSites(casts) {
   return sites;
 }
 
-function nativeRequestSites() {
-  const prepare = nativeText('prepare.c');
+function nativeRequestSites(build) {
+  const siteOf = siteIn(REQUEST_SITE_BUILDS[build]);
+  const prepare = nativeText('prepare.c', build);
   const stores = [...prepare.matchAll(/outcome_site\[[^\]]*\]\s*=([^;]*);/g)]
     .map(m => m[1].replace(/\s+/g, ''));
   assertEqual(JSON.stringify(stores.sort()), JSON.stringify(['(uint32_t)cast.refused',
@@ -437,23 +476,23 @@ function nativeRequestSites() {
   'the screen, the cast and the resolution are Combat_Spell_Target_Screen\'s, '
     + 'OverlandCast_B29D4\'s and Spell_Resolve\'s');
 
-  const casts = nativeText('combat_casts.c');
+  const casts = nativeText('combat_casts.c', build);
   const screen = cFunctionBody(casts, 'Combat_Spell_Target_Screen');
   const clears = macroArguments(screen, 'CLEAR');
   assert(clears.every(arg => /^0x[0-9A-Fa-f]+$/.test(arg)), 'every CLEAR names an address');
   const screenSites = refusedAssignments(screen,
-    { '(site)': clears.map(siteOf), refused: [], 0: [] }, 'Combat_Spell_Target_Screen');
+    { '(site)': clears.map(siteOf), refused: [], 0: [] }, 'Combat_Spell_Target_Screen', siteOf);
 
-  const overland = nativeText('overland.c');
+  const overland = nativeText('overland.c', build);
   const fails = macroArguments(overland, 'FAIL');
-  const tables = { 'F404_SCREEN_TESTS[i].site': cTableSites(overland, 'F404_SCREEN_TESTS'),
-    'F404_SCREEN_TYPE_TESTS[i].site': cTableSites(overland, 'F404_SCREEN_TYPE_TESTS') };
+  const tables = { 'F404_SCREEN_TESTS[i].site': cTableSites(overland, 'F404_SCREEN_TESTS', siteOf),
+    'F404_SCREEN_TYPE_TESTS[i].site': cTableSites(overland, 'F404_SCREEN_TYPE_TESTS', siteOf) };
   const failSites = fails.flatMap(arg => {
     if (/^0x[0-9A-Fa-f]+$/.test(arg)) return [siteOf(arg)];
     if (arg in tables) return tables[arg];
     throw new Error(`resolution_steps: FAIL(${arg}) names no address the scan can follow.`);
   });
-  const chaos = cFunctionBody(nativeText('unitcalc.c'), 'Apply_Chaos_Channels');
+  const chaos = cFunctionBody(nativeText('unitcalc.c', build), 'Apply_Chaos_Channels');
   const chaosSites = [...chaos.matchAll(/\breturn\s+([^;]+);/g)].map(m => m[1].trim())
     .filter(value => value !== '0').map(value => {
       if (!/^0x[0-9A-Fa-f]+$/.test(value)) {
@@ -462,13 +501,15 @@ function nativeRequestSites() {
       return siteOf(value);
     });
   const overlandSites = refusedAssignments(overland, { failed: failSites, 'pick.refused': [],
-    'cast.refused': [], refused: [], 0: [], 'Apply_Chaos_Channels(': chaosSites }, 'overland.c');
-  return new Set([...screenSites, ...overlandSites, ...nativeUnstoredSites(casts),
+    'cast.refused': [], refused: [], 0: [], 'Apply_Chaos_Channels(': chaosSites }, 'overland.c',
+    siteOf);
+  return new Set([...screenSites, ...overlandSites, ...nativeUnstoredSites(casts, siteOf),
     ...rulingSites]);
 }
 
 function runRequestSiteChecks(ctx) {
-  const native = [...nativeRequestSites()].sort();
+  const native = [...new Set(Object.keys(REQUEST_SITE_BUILDS)
+    .flatMap(build => [...nativeRequestSites(build)]))].sort();
   const table = Object.keys(evalInContext(ctx, 'DOS_REQUEST_REFUSALS')).sort();
   assertEqual(JSON.stringify(table), JSON.stringify(native),
     'the request site table explains exactly the sites the native preparation can name');

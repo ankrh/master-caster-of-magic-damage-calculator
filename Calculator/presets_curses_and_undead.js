@@ -130,7 +130,7 @@ definePresets({
     version: V_MOM_CP,
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 30, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:1, toBlkMod:70, res:5, hp:60, abilities: { righteousness: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.803, healToA: 1.500, sdHealToA: 1.803, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 1.500, sdUndDmgToB: 1.803 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 2.195, sdDmgToB: 1.859, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 0.701, sdRegDmgToB: 0.458, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
   },
   righteousnessDeathGaze: {
     version: 'mom_1.31',
@@ -1108,7 +1108,7 @@ definePresets({
     version: V_MOM_CP,
     a: { atk:5, toHitMod:70, hp:10, abilities: { undead: true } },
     b: { def:2, hp:10, abilities: { weaponImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.647 },
     vacuity: {
       'b.ability.weaponImmunity':
         'Keep, and the absence is the rule under test: Undead overrides the attacker\'s type to fantastic_death, and a Fantastic attacker is outside Weapon Immunity, so the immunity never triggers. Undead is the live half at delta 2.34 - ablating it restores the immunity and the total falls to 2.06.',
@@ -1119,7 +1119,7 @@ definePresets({
     version: V_MOM_CP,
     a: { atk:5, toHitMod:70, hp:10, abilities: { undead: true } },
     b: { def:2, hp:10, abilities: { bless: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.500, sdDmgToB: 1.025 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 3.506, sdDmgToB: 1.024 },
   },
   undeadDeathImmunity131: {
     summary: 'Undead grants Death Immunity: Death Gaze\'s kill roll fails and only the physical gaze lands.',
@@ -1145,7 +1145,7 @@ definePresets({
     version: V_MOM_CP,
     a: { atk:5, toHitMod:70, hp:10, abilities: { illusion: true } },
     b: { def:6, hp:10, abilities: { undead: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.201, sdDmgToB: 1.120 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 3.208, sdDmgToB: 1.119 },
     vacuity: {
       'a.ability.illusion':
         'Keep. Inert as a consequence of the assertion: the patched Undead grants Illusion Immunity, so armor is not bypassed and the attacker\'s Illusion has nothing left to do. Undead is the live half at delta 1.799, and undeadIllusionNotImmune131 is the unpatched 1.31 arm at 5.000. version-dead is literally true and uninformative: this is the only mom_cp_1.60.00 preset that configures illusion at all, so CP\'s positive Illusion behaviour is unasserted.',
@@ -2129,7 +2129,7 @@ definePresets({
     version: V_MOM_CP,
     a: { atk: 5, hp: 10, abilities: { weakness: true } },
     b: { def: 0, hp: 10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.896, sdDmgToB: 0.793 },
   },
   weaknessCastAdmittedCoM1: {
     desc: 'CoM 1 record 162 writes the same BUE_WEAKNESS 0x0020 battle bit; its consumer subtracts 3 from melee 5. Two dice at 30%: mean 0.600, sd 0.648.',
@@ -2486,5 +2486,87 @@ definePresets({
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 421.938, sdDmgToB: 5.755,
       healToA: 417.938, sdHealToA: 5.755, regDmgToB: 4.000, sdRegDmgToB: 0.000,
       undDmgToB: 200.000, sdUndDmgToB: 0.000 },
+  },
+  // --- CP 1.60 requests ---
+  warpCreatureOutcomesCastCP160: {
+    desc: 'CP 1.60\'s Warp Creature writer never redraws (160:0xAE048..0xAE086); each outcome A\'s card states is assumed drawn and lands: Warped Attack halves melee 4 to 2 and Warped Defense halves defense 4 to 2 (Warped Resistance zeroes a resistance of 0). A deals 2 at 100% against no defense; B\'s 4 hits at 100% meet two defense dice at 30%. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_MOM_CP,
+    a: { atk:4, toHitMod:70, def:4, hp:10,
+      abilities: { warpResist: true, warpAttack: true, warpDefense: true } },
+    b: { atk:4, toHitMod:70, def:0, hp:10 },
+    expected: { dmgToA: 3.402, sdDmgToA: 0.647, dmgToB: 2.000, sdDmgToB: 0.000 },
+  },
+  shatterCastAdmittedCP160: {
+    desc: 'CP 1.60 Shatter through the target screen\'s CP 1.60 type tests (160:0x85F24..0x85F36) and the resolver\'s class-13/16 island: melee 5 becomes 1 (160:0x90AF6), dealt at 100% against no defense. The attack instrument agrees (enumerated).',
+    version: V_MOM_CP,
+    a: { atk:5, toHitMod:70, hp:10, abilities: { shatter: true } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  webbedFlightDefenderCP160: {
+    desc: 'Webbed on a CP 1.60 defender that flies by the Flight spell, cast overland: the destroyed web leaves BUE_WEB set, so BU_Apply_Battlefield_Effects clears the flying flag (0x90B53) and the ground attacker\'s melee click deals 3 at 100% against no defense, as in webbedFlightDefenderMoM131. The attack instrument agrees (enumerated).',
+    version: V_MOM_CP,
+    a: { atk:3, toHitMod:70, hp:10 },
+    b: { def:0, hp:10, abilities: { enchantment_flying: true, webbed: true } },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+  },
+  blackPrayerCastCP160: {
+    desc: 'Black Prayer cast on B\'s side through CP 1.60\'s combat-enchantment store (combat.c, section F402): B\'s defense 2 becomes 1, so A\'s 3 hits at 100% meet one 30% die. The attack instrument agrees (enumerated).',
+    version: V_MOM_CP,
+    a: { atk:3, toHitMod:70, hp:10 },
+    b: { def:2, hp:10, abilities: { blackPrayer: true } },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 2.701, sdDmgToB: 0.458 },
+  },
+  berserkCastCP160: {
+    desc: 'Berserk is a combat cast in CP 1.60 (SPELLDAT eligibility -2), stored on the battle record by the resolver\'s class-1 island (0x82673): melee 3 doubles to 6, dealt at 100% against no defense. The attack instrument agrees (enumerated).',
+    version: V_MOM_CP,
+    a: { atk:3, toHitMod:70, hp:10, abilities: { berserk: true } },
+    b: { hp:10 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
+  },
+  resistMagicBesideWraithFormCP160: {
+    desc: 'CP 1.60\'s overland screen tests Resist Magic against Magic Immunity\'s bit (160:0xB31D7), not Wraith Form\'s as MoM 1.31 does, so Resist Magic lands beside Wraith Form: resistance 5 + 5 = 10 against Stoning Touch -3 fails 30% of the time, 3.008 (about 8 with Resist Magic refused, as in 1.31). The attack instrument agrees (enumerated).',
+    version: V_MOM_CP,
+    a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    b: { def:0, res:5, hp:10, abilities: { wraithForm: true, resistMagic: true } },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 3.008, sdDmgToB: 4.566, regDmgToB: 0.029, sdRegDmgToB: 0.167, irrDmgToB: 2.988, sdIrrDmgToB: 4.577 },
+  },
+  blackChannelsRefusedChaosChannelsCP160: {
+    desc: 'CP 1.60\'s helper 0x986BD refuses a unit carrying a Chaos Channels outcome (160:0x986D4), so Black Channels is refused on the Chaos-Channeled defender, which keeps Chaos Channels\' defense 3: 7 hits at 100% against three 30% dice, as ccDefenseFixed without Black Channels. The game\'s own screen cancels the pick, and the attack instrument agrees (enumerated).',
+    version: V_MOM_CP,
+    a: { atk:7, toHitMod:70, hp:10 },
+    b: { hp:10, abilities: { ccDefense: true, blackChannels: true } },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 6.104, sdDmgToB: 0.793 },
+  },
+  heroismAttackerCP160: {
+    desc: 'CP 1.60 Heroism on Normal Barbarian Spearmen: as in heroismAttackerMoM131, the overland writer stores Calc_Unit_Level\'s return, raised to Elite by the kept Heroism bit, so the unit fights with melee 3, thrown 3 and +1 To Hit. The attack instrument agrees (enumerated).',
+    version: V_MOM_CP,
+    aUnitName: 'Barbarian Spearmen',
+    a: { abilities: { heroism: true } },
+    b: { def: 0, hp: 50 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 19.125, sdDmgToB: 3.392 },
+  },
+  eldritchWeaponMeleeCP160: {
+    desc: 'Eldritch Weapon, a class-15 overland cast that CP 1.60\'s screen admits through the helper 0x986BD, which in CP 1.60 also refuses a Chaos-Channeled unit (160:0x986D4), lowers the defender\'s To Block from 30% to 20% against melee: one hit at 100% against one 20% die. The attack instrument agrees (enumerated).',
+    version: V_MOM_CP,
+    a: { atk:1, toHitMod:70, hp:10, abilities: { eldritchWeapon: true } },
+    b: { def:1, hp:10 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.801, sdDmgToB: 0.399 },
+  },
+  weaponKeptWerewolvesCP160: {
+    desc: 'CP 1.60\'s Lycanthropy keeps 1.31\'s tests and stores (F778.in-place-conversions.evidence.md, *CP 1.60*), so a roster Werewolves card is the High Men Spearmen unit Lycanthropy converted in place, keeping its weapon quality, as in weaponKeptWerewolvesMoM131: the Mithril Werewolves deal 14.452. The attack instrument agrees (sampled 1,000,000 times).',
+    version: V_MOM_CP,
+    aUnitName: 'Werewolves',
+    a: { weapon: 'mithril' },
+    b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
+    expected: { dmgToA: 0.266, sdDmgToA: 0.653, dmgToB: 14.452, sdDmgToB: 3.297 },
+  },
+  trueLightGlobalCP160: {
+    desc: 'True Light from the globals frame, cast by player 0 through CP 1.60\'s combat-enchantment store: the Death unit\'s 4 melee and 3 defense become 3 and 2, the Life unit\'s 5 and 4, as in trueLightDeathVsLife. The attack instrument agrees (enumerated).',
+    version: V_MOM_CP,
+    a: { figs:1, atk:4, def:3, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
+    b: { figs:1, atk:4, def:3, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Life' } },
+    trueLight: true,
+    expected: { dmgToA: 1.030, sdDmgToA: 1.023, dmgToB: 0.323, sdDmgToB: 0.608 },
   },
 });

@@ -149,11 +149,12 @@ function dosStageName(stage, admitted) {
 // (run_overland_stages, native/prepare.c), then the combat requests' in theirs (run_requests).
 // Each is the request with its caster, `overland: true` for an overland cast or conversion with
 // `stage`, where conversions were admitted, the stage its outcome is from (dosStageName), and
-// either `stored: true`, or `refused`, the site that refused it (`131:0x<ADDRESS>`, or
-// `ruling:<name>` for a Ruling's refusal, DOS_NATIVE_RULING_REFUSALS), or `stored: false` with
-// `unstored`, the test that left its combat cast unstored (`131:0x<ADDRESS>`). `admitted` are the
-// admitted conversions (dosAdmittedConversions).
-function dosNativeOutcomes(requests, engine, admitted) {
+// either `stored: true`, or `refused`, the site that refused it (`<build>:0x<ADDRESS>`, the
+// build's annotation token `annotation`, dosNativeSiteAnnotation, or `ruling:<name>` for a
+// Ruling's refusal, DOS_NATIVE_RULING_REFUSALS), or `stored: false` with `unstored`, the test
+// that left its combat cast unstored (`<build>:0x<ADDRESS>`). `admitted` are the admitted
+// conversions (dosAdmittedConversions).
+function dosNativeOutcomes(requests, engine, admitted, annotation) {
   const OUTCOME = Object.fromEntries(DOS_NATIVE_REQUEST_OUTCOMES.map((name, code) => [name, code]));
   const overland = [];
   const combat = [];
@@ -168,7 +169,7 @@ function dosNativeOutcomes(requests, engine, admitted) {
           .slice(0, engine.outcome_stage[i])) : null;
     const head = engine.outcome_overland[i]
       ? { ...request, caster, overland: true, ...(stage ? { stage } : {}) } : { ...request, caster };
-    const site = `131:0x${engine.outcome_site[i].toString(16).toUpperCase()}`;
+    const site = `${annotation}:0x${engine.outcome_site[i].toString(16).toUpperCase()}`;
     let outcome;
     if (code === OUTCOME.REFUSED) outcome = { ...head, refused: site };
     else if (code === OUTCOME.RULED_OUT) {
@@ -236,7 +237,8 @@ function dosNativePreparation(state, side, context, { trace = false, engineState
   const admitted = dosAdmittedConversions(input.source.in_place, input.requests, engine,
     context.globals.version);
   const prepared = { supported: !unsupported.length, side, context, unsupported,
-    requests: dosNativeOutcomes(input.requests, engine, admitted), log, terms,
+    requests: dosNativeOutcomes(input.requests, engine, admitted, dosNativeSiteAnnotation(wasm)),
+    log, terms,
     traced: trace, ...(engineState ? { state: engine } : {}) };
   if (unsupported.length) return prepared;
   const stride = DOS_LAYOUTS.unit_types.stride;

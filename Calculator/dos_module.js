@@ -192,8 +192,17 @@ function dosNativeString(wasm, pointer) {
 const DOS_NATIVE_NO_INDEX = -(2n ** 63n);
 
 // The build a site names, by the value of the BUILD token the module is compiled under
-// (native_build; native/engine.c).
+// (native_build; native/engine.c), and the token the reconstruction's annotations name it by
+// (`131:0x<address>`; tools/port_site_audit.js).
 const DOS_NATIVE_SITE_BUILDS = Object.freeze({ 1: 'mom131', 2: 'mom160', 3: 'com1' });
+const DOS_NATIVE_SITE_ANNOTATIONS = Object.freeze({ mom131: '131', mom160: '160', com1: 'com1' });
+
+// The annotation token of the build the module `wasm` is compiled for.
+function dosNativeSiteAnnotation(wasm) {
+  const annotation = DOS_NATIVE_SITE_ANNOTATIONS[DOS_NATIVE_SITE_BUILDS[wasm.native_build()]];
+  if (!annotation) throw new Error(`Native site: the module's build ${wasm.native_build()} names no annotation.`);
+  return annotation;
+}
 
 // The site of a store or value: `<routine>@<build>:0x<ADDRESS>`, the module's build and the
 // address in upper-case hexadecimal, or `stated:<source>`. Each is built once per instance.

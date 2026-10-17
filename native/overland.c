@@ -1,4 +1,5 @@
-// Overland casts: the overland unit-enchantment cast's target screen, picker and writer (MoM 1.31),
+// Overland casts: the overland unit-enchantment cast's target screen, picker and writer (MoM 1.31
+// and CP 1.60),
 // the routines of `Reference docs/DOS reconstructed/overland.c`: the F404 section (the class-1/15
 // case of the overland cast routine 0xB29D4, the helper 0x986BD and the Chaos Channels routine
 // 0xA4EEE), the F404b section (the picker 0x50200) and the F250.3 writer splice (0xB36D9..0xB3766);
@@ -34,21 +35,27 @@
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // --- unit_not_fantastic_or_undead_986BD(unit_idx) -- overland.c, section F404 ---
+// CP 1.60 tests the mutations first, against every Chaos Channels outcome and Undead, and then
+// the type row (F404.target-screen.evidence.md, *CP 1.60*).
 static int64_t unit_not_fantastic_or_undead_986BD(EngineState *g,int64_t unit_idx){
   ROUTINE();
   int64_t result=1;                                                            // 131:0x986C5
   Rec__UNITS *unit=engine_unit(g,unit_idx);
   Rec_unit_types type;
   engine_unit_type(g,unit->type,&type);
-  if((type.Abilities&UA_FANTASTIC)                                             // 131:0x986E1
-      ||(unit->mutations&UM_UNDEAD)){                                          // 131:0x986F5
-    result=0;                                                                  // 131:0x986FC
-  }
+#if BUILD == MOM131
+  int not_normal=(type.Abilities&UA_FANTASTIC)                                 // 131:0x986E1
+    ||(unit->mutations&UM_UNDEAD);                                             // 131:0x986F5
+#elif BUILD == CP160
+  int not_normal=(unit->mutations&DOS_CHAOS_CHANNELS_REFUSED_MUTATIONS)        // 160:0x986D4..0x986DC
+    ||(type.Abilities&UA_FANTASTIC);                                           // 160:0x986E7..0x986FA
+#endif
+  if(not_normal)result=0;                                                      // 131:0x986FC
   return result;                                                               // 131:0x986FE
 }
 
 // What the picker and the screens return: the status, the unit picked, and the address of the site
-// that refused the pick (JavaScript's `131:<address>`), 0 where none did.
+// that refused the pick (JavaScript's `<build>:<address>`), 0 where none did.
 typedef struct{int64_t status;int64_t unit;int64_t refused;}OverlandPick;
 
 // --- Overland_Target_Picker(mode, ...) -- overland.c, section F404b ---
@@ -69,12 +76,17 @@ static OverlandPick Overland_Target_Picker(EngineState *g,int64_t mode,int64_t s
 
 // The class-1/15 screen's tests after the own-mask test, in the routine's order (`Reference
 // docs/DOS reconstructed/F404.target-screen.evidence.md`, *Tests per record*): the record, the
-// persistent enchantment it reads, and the refusing site. Enchantment bit 0x20 is Wraith Form; its
-// message names Magic Immunity (a game bug, kept).
+// persistent enchantment it reads, and the refusing site. In 1.31 Resist Magic's enchantment bit
+// is 0x20, Wraith Form, and its message names Magic Immunity (a game bug, kept); CP 1.60 masks
+// Magic Immunity's own bit (160:0xB31D7; *CP 1.60*).
 static const struct{int32_t spell;uint32_t enchantment;int32_t site;}F404_SCREEN_TESTS[]={
   {SPELL_STONE_SKIN,UE_IRON_SKIN,0xB311D},
   {SPELL_RESIST_ELEMENTS,UE_ELEMENTAL_ARMOR,0xB317A},
+#if BUILD == MOM131
   {SPELL_RESIST_MAGIC,UE_WRAITH_FORM,0xB31D7},
+#elif BUILD == CP160
+  {SPELL_RESIST_MAGIC,UE_MAGIC_IMMUNITY,0xB31D7},
+#endif
 };
 // The screen's tests of the unit type's ability words (F404_SCREEN_TYPE_TESTS): the record, the
 // word, the bit and the refusing site.

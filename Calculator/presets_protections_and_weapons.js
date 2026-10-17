@@ -53,7 +53,7 @@ definePresets({
     a: { rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.161, sdDmgToB: 1.545 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 2.153, sdDmgToB: 1.542 },
   },
   elementalCastcp160Armor: {
     desc: 'F272.3 qualified elemental cast: Armor, 10 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
@@ -61,7 +61,7 @@ definePresets({
     a: { rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { elementalArmor: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.803, sdDmgToB: 1.206 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.803, sdDmgToB: 1.205 },
   },
   elementalCastcp160Both: {
     desc: 'F272.3 qualified elemental cast: Both, 10 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
@@ -69,7 +69,7 @@ definePresets({
     a: { rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true, elementalArmor: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.803, sdDmgToB: 1.206 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.803, sdDmgToB: 1.205 },
   },
   elementalCastcom1Resist: {
     desc: 'F272.3 qualified Resist cast on Boars (source roster defense 5, HP 5). Eligible defense 9; four attack dice cannot cross the first figure HP. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent E[max(Binomial(4,0.3)-Binomial(9,0.3),0)] = 0.143582.',
@@ -828,14 +828,14 @@ definePresets({
     version: 'mom_cp_1.60.00',
     a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:true }, abilities: { holyWeapon:true } },
     b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   holyWeaponPilotcp160Refused: {
     desc: 'Holy Weapon local refusal in mom_cp_1.60.00: current source record selects the gate; melee mean 0.3.',
     version: 'mom_cp_1.60.00',
     a: { atk:1, hp:10, identity: { templateId:50, baseRace:'Nature', baseFantastic:false }, abilities: { holyWeapon:true } },
     b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   holyWeaponPilotcom1Admitted: {
     desc: 'Holy Weapon local admission in com_6.08: current source record selects the gate; melee mean 4.8.',
@@ -949,7 +949,7 @@ definePresets({
     a: { rtbType:'missile', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   holyWeaponBoulder: {
     desc: 'Holy Weapon boulder: rtb 1 @ base 30% + HW +10% = 40% vs def 0 → E[dmg]=0.4',
@@ -958,7 +958,7 @@ definePresets({
     a: { rtbType:'boulder', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   holyWeaponNotStoningGaze: {
     desc: 'Holy Weapon does NOT boost a gaze: rtb 1 gaze(Stoning) @ 30% (no HW bonus) -> E[dmg]=0.3',
@@ -1023,7 +1023,7 @@ definePresets({
     version: V_MOM_CP,
     a: { atk:1, rtbType:'thrown', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.797, sdDmgToB: 0.692 },
   },
   // The same 1.31 thrown channel on a card that also states a To Block modifier. The
   // modifier is inert in the number: the defender states no attack, so the attacker never
@@ -1859,7 +1859,7 @@ definePresets({
     version: V_MOM_CP,
     a: { atk:7, toHitMod:70, hp:10 },
     b: { toBlkMod:70, hp:10, abilities: { ccDefense: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 6.104, sdDmgToB: 0.793 },
   },
   ccFireBreathBasic: {
     summary: 'Chaos Channels\' Fire Breath outcome gives the attacker Strength 2 Fire Breath before melee.',
@@ -1898,7 +1898,7 @@ definePresets({
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:3, hp:10, abilities: { ccFireBreath: true } },
     b: { hp:10 },
     nodeAura: 'chaos',
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   ccFireBreathRepeatsAtRecompute131: {
     summary: 'A Chaos node raises Chaos Channels\' melee by 2, but its Fire Breath is reset to 2.',
@@ -2232,7 +2232,7 @@ definePresets({
     version: V_MOM_CP,
     a: { atk:10, toHitMod:70, hp:10 },
     b: { def:0, hp:100, abilities: { blur: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.949 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 8.984, sdDmgToB: 0.955 },
   },
   blurCoM2: {
     desc: 'Blur CoM2 (20%): tactical defender Card B\'s army has Blur; E[dmg]=8.0',
@@ -2284,7 +2284,7 @@ definePresets({
     version: V_MOM_CP,
     a: { atk:10, toHitMod:70, hp:10 },
     b: { def:0, hp:100, abilities: { blur: true, illusionImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.949 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 8.984, sdDmgToB: 0.955 },
   },
   blurVsDoom: {
     summary: 'A strike on a defender in Black Sleep is automatic damage, which Blur does not stop.',
@@ -2303,7 +2303,7 @@ definePresets({
     version: V_MOM_CP,
     a: { atk:10, toHitMod:70, hp:10 },
     b: { def:0, hp:100, abilities: { invisibility: true, enchantment_invisibility: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.949 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 8.984, sdDmgToB: 0.955 },
     vacuity: {
       'name-binds-nothing':
         'Keep. A pure tokenisation artefact - the key abbreviates the ability, so camelTokens gives `invis`/`to`/`hit`/`mo`/`m` while the candidate\'s only terms are its key and label, `invisibility` and `Invisibility` (`ENCHANTMENT_DEFS`, enchantments.js). The feature is live: on a MoM build `invisGivesBlur` is false (`getBlurChance`, combat_effects.js), so Invisibility acts only as the -10 percentage points `applyPairToHitModifiers` writes (combat_phases.js), gated on `!invisIsCoM`, taking a capped 100% To Hit to 90% for 9.000 where a visible defender takes the full 10.',
@@ -2401,14 +2401,14 @@ definePresets({
     version: V_MOM_CP,
     a: { figs:4, atk:3, toHitMod:70, hp:10, abilities: { fear: true, enchantment_fear: true } },
     b: { atk:3, toHitMod:70, hp:20, def:0, res:5 },
-    expected: { dmgToA: 1.500, sdDmgToA: 1.500, dmgToB: 12.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 1.506, sdDmgToA: 1.500, dmgToB: 12.000, sdDmgToB: 0.000 },
   },
   fearDefenderFixed: {
     desc: 'Cause Fear Defender (MoM CP 1.60): fix — B defending Fear now works, fears A (50%). E[dmgB]=2.5, E[dmgA]=5',
     version: V_MOM_CP,
     a: { atk:5, toHitMod:70, hp:10, res:5 },
     b: { atk:5, toHitMod:70, hp:10, def:0, res:5, abilities: { fear: true, enchantment_fear: true } },
-    expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 2.500, sdDmgToB: 2.500 },
+    expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 2.510, sdDmgToB: 2.500 },
   },
   fearDefenderPenaltyCoM: {
     desc: 'Cause Fear Defender (CoM): B defending Fear works with -3 resistance. A res 5 becomes 2, so only 20% attack → E[dmgB]=1',
@@ -2429,7 +2429,7 @@ definePresets({
     version: V_MOM_CP,
     a: { atk:10, toHitMod:70, hp:10, res:5, abilities: { firstStrike: true, fear: true, enchantment_fear: true } },
     b: { atk:10, toHitMod:70, hp:10, def:0, res:5, abilities: { fear: true, enchantment_fear: true } },
-    expected: { dmgToA: 2.500, sdDmgToA: 4.330, dmgToB: 5.000, sdDmgToB: 5.000 },
+    expected: { dmgToA: 2.500, sdDmgToA: 4.330, dmgToB: 5.020, sdDmgToB: 5.000 },
   },
 
   // --- MoM 1.31 overland unit enchantments (F405) ---

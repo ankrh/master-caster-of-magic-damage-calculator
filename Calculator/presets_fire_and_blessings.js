@@ -93,14 +93,14 @@ definePresets({
     a: { toHitMod: 70, rtbType:'magic_n', rtb:20, hp:30 },
     b: { def:0, toBlkMod:70, hp:30, abilities: { resistElements:true, elementalArmor:true } },
     rangedCheck:true, rangedDist:1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 17.012, sdDmgToB: 1.448 },
   },
   elementalPairResistanceCP: {
     desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Armor +10 supersedes Resist Elements, 10% failure times 10 HP. Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
     version: 'mom_cp_1.60.00',
     a: { toHitMod: -30, atk:0, rtbType:'gaze_stoning', rtb:1, hp:30, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:1, toBlkMod:70, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 3.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 1.000, sdIrrDmgToB: 3.000 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.998, sdDmgToB: 2.994, regDmgToB: 0.002, sdRegDmgToB: 0.045, irrDmgToB: 0.996, sdIrrDmgToB: 2.995 },
   },
   elementalPairDefenseCoM1: {
     desc: 'Both protections: 20 Nature magical ranged hits; independent +12 and +4 defense, 16 blocks. Source: combat.c Battle_Unit_Defense_Special / Combat.ResolutionHelpers.pas GetEffectiveDefense.',

@@ -274,7 +274,10 @@
 // convention): Planar Travel, Wind Walking and Regeneration (F405.spell-eligibility.evidence.md,
 // *Records*); Banish (F423.first-action.evidence.md); Creature Binding, Warp Wood and Healing
 // (`combat.c`, section F471, the `SPL_*` record names); and 0x7A, whose name the reconstruction
-// leaves unresolved (`combat.c`, section P1.3, `P1_3_SPELL_ID_UNKNOWN_7A`).
+// leaves unresolved (`combat.c`, section P1.3, `P1_3_SPELL_ID_UNKNOWN_7A`); and the records CP 1.60's
+// target screen adds tests for, Dispel Evil (`P1_3_SPELL_ID_UNKNOWN_86`, 160:0x8603F), Life Drain
+// (160:0x8613C) and Possession (160:0x85C52; F250.4.dos.evidence.md, *CP 1.60 diff pass*); and
+// Entangle, whose combat enchantment CP 1.60's store reads (`F402_SPL_ENTANGLE`, 160:0x828BD).
 #define SPELL_REGENERATION               0x1F
 #define SPELL_WIND_WALKING               0x3F
 #define SPELL_BANISH                     0x40
@@ -283,6 +286,10 @@
 #define SPELL_UNKNOWN_7A                 0x7A
 #define SPELL_HEALING                    0x7D
 #define SPELL_PLANAR_TRAVEL              0x8A
+#define SPELL_DISPEL_EVIL                0x86
+#define SPELL_LIFE_DRAIN                 0xA7
+#define SPELL_ENTANGLE                   0x21
+#define SPELL_POSSESSION                 0xAC
 #define SPELL_CLASS_UNKNOWN_15           0x15
 
 // `Apply_Chaos_Channels` (`unitcalc.c`:404, F6): the options `Random(3) - 1` draws, Wings, Fire
@@ -304,9 +311,12 @@
 // The target types the class table's bodies store, named as at the top of `combat.c`.
 #define TARGET_TYPE_ENEMY_UNIT           0x0A
 #define TARGET_TYPE_ENEMY_NORMAL         0x0B
+#define TARGET_TYPE_UNKNOWN_0C           0x0C
 #define TARGET_TYPE_OWN_UNIT             0x14
 #define TARGET_TYPE_OWN_NORMAL           0x15
 #define TARGET_TYPE_OWN_HERO             0x17
+#define TARGET_TYPE_UNKNOWN_02           0x02
+#define TARGET_TYPE_UNKNOWN_1E           0x1E
 // The resolver's `arg_12`, which it passes to the prefix as `a4`: both callers of the resolver
 // push 1 (131:0x83CD8 before the call at 0x83CEA; F402, *Callers and arguments*).
 #define DOS_RESOLVER_ARG_12              1

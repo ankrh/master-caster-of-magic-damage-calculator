@@ -1421,6 +1421,7 @@ const TEST_TREE = [
     ],
   },
   { name: 'Version differences tests', subs: [
+      { name: 'CP 1.60 requests', keys: ['warpCreatureOutcomesCastCP160', 'shatterCastAdmittedCP160', 'webbedFlightDefenderCP160', 'blackPrayerCastCP160', 'berserkCastCP160', 'resistMagicBesideWraithFormCP160', 'blackChannelsRefusedChaosChannelsCP160', 'heroismAttackerCP160', 'eldritchWeaponMeleeCP160', 'weaponKeptWerewolvesCP160', 'trueLightGlobalCP160'] },
       { name: 'Bless', keys: ['blessMeleeFromDeath', 'blessMeleeFromDeathCoM2', 'blessMeleeFromChaos', 'blessMeleeFromChaosCoM2', 'blessMagicRangedDefMoM', 'blessMagicRangedNoDefCoM', 'blessMagicRangedNoDefCoM2', 'blessMagicRangedNoDefWarlord', 'blessFireBreathDefMoM', 'blessFireBreathDefCoM', 'blessImmolationDefMoM', 'blessImmolationDefCoM', 'blessResistBonusMoM', 'blessResistBonusCoM2', 'blessResistBonusWarlord'] },
       { name: 'Blood Lust', keys: ['bloodLustThrownCoM1MeleeOnly', 'bloodLustThrownCoM2'] },
       { name: 'Blur', keys: ['blurBasicMoM131', 'blurFixedMoM160', 'blurCoM2', 'blurCoM2CounterOwnSide', 'blurIllImmBugV131', 'blurIllImmDefenderFixed', 'blurIllImmAtkBugV131', 'blurIllImmFixed', 'blurPlusInvisCoM', 'blurPlusInvisCoM2v2', 'blurPlusInvisWarlord'] },

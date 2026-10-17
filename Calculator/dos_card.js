@@ -291,14 +291,14 @@ function dosNativeChainRecord(quantity, realm, chain) {
 
 // A Fireball call (SpellCall) on battle unit `target`, as the card publishes
 // Apply_Battle_Unit_Damage_From_Spell's, with the defense chain
-// `chain` of the call's Battle_Unit_Defense_Special, which an early return makes none of. Null
-// for a call not made.
-function dosNativeSpellCall(spell, target, chain) {
+// `chain` of the call's Battle_Unit_Defense_Special, which an early return makes none of, the
+// spell named by `version`'s SPELLDAT record. Null for a call not made.
+function dosNativeSpellCall(spell, target, chain, version) {
   if (!spell.called) {
     if (chain) throw new Error('Native card click: a spell call not made has a defense chain.');
     return null;
   }
-  const call = { spell: DOS_SPELL_DATA_131[SPELL_FIREBALL].name, target,
+  const call = { spell: DOS_SPELL_DATA[version][SPELL_FIREBALL].name, target,
     damage_kind: spell.damage_kind,
     exit: dosNativeExit(DOS_NATIVE_SPELL_EXITS, spell.exit, 'spell') };
   if (call.exit) {
@@ -336,7 +336,7 @@ function dosNativeRoll(roll, chain) {
 // resistance chain, the one its query's tag names the roll by, on the roll, and the Immolation
 // call's own. An early return states what the routine made before it. Returns the call and, as
 // `riderChains`, each reached roll's chain with the riders its query's tag names.
-function dosNativeAttackCall(c, target, chains) {
+function dosNativeAttackCall(c, target, chains, version) {
   const EXIT = DOS_NATIVE_ATTACK_EXIT;
   const call = { attack_mode: c.attack_mode, counterattack_flag: c.counterattack_flag,
     exit: dosNativeExit(DOS_NATIVE_ATTACK_EXITS, c.exit, 'attack') };
@@ -377,7 +377,8 @@ function dosNativeAttackCall(c, target, chains) {
     throw new Error(`Native card click: the call queried for ${[...queries.keys()]
       .map(code => DOS_NATIVE_ATTACK_ROLLS[code][0]).join(', ')} and reached no such roll.`);
   }
-  const immolation = dosNativeSpellCall(c.immolation, target, chains && chains.immolation);
+  const immolation = dosNativeSpellCall(c.immolation, target, chains && chains.immolation,
+    version);
   if (c.exit === EXIT.STRENGTH) {
     if (lists.riders.length || lists.poison || (chains && chains.defense)) {
       throw new Error('Native card click: a call that returned on its strength reached a roll '
@@ -418,7 +419,7 @@ function dosNativeCardCalls(run) {
       return;
     }
     ({ call: calls[side][call], riderChains: riderChains[side][call] } =
-      dosNativeAttackCall(target.call[slot], side === 'a' ? 1 : 0, traced));
+      dosNativeAttackCall(target.call[slot], side === 'a' ? 1 : 0, traced, run.version));
   });
   return { calls, riderChains };
 }
@@ -443,7 +444,7 @@ function dosNativeCardClick(run) {
       roll: check.roll.reached ? dosNativeRoll(check.roll, chain) : null };
   });
   if (fearChains.length) throw new Error('Native card click: a Cause Fear chain without a check.');
-  const wallOfFire = dosNativeSpellCall(target.wall_of_fire, 0, chains.wallOfFire);
+  const wallOfFire = dosNativeSpellCall(target.wall_of_fire, 0, chains.wallOfFire, run.version);
   const view = (name, k) => {
     const s = target.side[k];
     const record = {};
@@ -542,8 +543,8 @@ function dosNativeFearLabel(kind, target, click) {
 // removed rather than damage.
 const DOS_CARD_FEAR_PHASES = Object.freeze(['fear_first_strike', 'fear_exchange']);
 
-// One `native_card_resolve` of the prepared units `a` and `b`, read back: the card result with
-// its AttackTarget (dosNativeCardRead), whether the pair was refused, the refusal
+// One `native_card_resolve` of the prepared units `a` and `b`, read back: the version, the card
+// result with its AttackTarget (dosNativeCardRead), whether the pair was refused, the refusal
 // (dosClickRefusal) or else the exchange (dosClickExchange), each side's remaining HP at the click
 // (the cell result's caps), and the trace's chains (dosNativeClickChains). The card result
 // (dosNativeCardResult) and the full click decode (dosNativeCardClick) are read from it. A solve
@@ -579,8 +580,8 @@ function dosNativeCardRun(a, b, wasm = dosEngineRoutines(a.context.globals.versi
   const admission = cell.admission();
   const refused = pair === PAIR.REFUSED;
   const refusal = refused ? dosClickRefusal(admission, a.context, a) : null;
-  return { card, refused, refusal, exchange: refusal ? null : dosClickExchange(admission),
-    remainingHp: cell.caps(),
+  return { version: a.context.globals.version, card, refused, refusal,
+    exchange: refusal ? null : dosClickExchange(admission), remainingHp: cell.caps(),
     chains: dosNativeClickChains(trace, a.context.globals.version) };
 }
 
