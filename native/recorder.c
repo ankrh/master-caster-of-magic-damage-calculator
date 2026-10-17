@@ -262,10 +262,22 @@ static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t
   return after;
 }
 
+// A site's address in the build the module is compiled for, where the reconstruction annotates a
+// statement shared by the builds at a different address in each: `a131` in MoM 1.31's, `a160` in
+// CP 1.60's. A site written as a bare literal names the same address in every build that compiles
+// it (`160:=`), and one in a `#if BUILD` arm the arm's build's (tools/port_site_audit.js).
+#if BUILD == MOM131
+#define AT(a131,a160) (a131)
+#elif BUILD == CP160
+#define AT(a131,a160) (a160)
+#else
+#define AT(a131,a160) AT_names_no_address_for_this_BUILD
+#endif
+
 // A store by the enclosing routine of `value` into field `field` of the record `rec` points to,
 // or into its element `index`, for the cause `cause` (CAUSE_*), at the reconstruction's
-// `address` (MoM 1.31). The field is named by its member, and a record type or field the header
-// does not declare does not compile.
+// `address` for the module's build. The field is named by its member, and a record type or field
+// the header does not declare does not compile.
 #define PUT(rec,field,value,cause,address) \
   record_put(&(rec)->head,RECORD_FIELD(rec,field),RECORD_NO_INDEX,(value),__func__,(address),0, \
     (cause))

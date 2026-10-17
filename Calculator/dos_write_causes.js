@@ -124,6 +124,11 @@ const DOS_WRITE_CAUSES = (() => {
       'weakness', 'blackSleep', 'shatter', 'vertigo', 'warpAttack', 'warpDefense', 'warpReality',
       'charmOfLife', 'crusade', 'largeShield', 'armorPiercing', 'magicImmunity',
       'dispelEvil'].map(control),
+    // CP 1.60's own writes: the bonus hit points `BU_HitPoints` returns beside the hits, which
+    // `BU_Construct` stores (160:0x8F2F7), and the to-hit both attack kinds share, which
+    // `BU_Apply_Specials` moves into `tohit` (160:0x8F23A..0x8F266).
+    named('goldHits', 'recompute', 'Bonus hit points'),
+    named('tohitNormalisation', 'change', 'To hit shared by melee and ranged attacks'),
   ];
   const kinds = ['change', 'reset', 'recompute', 'stated', 'inactive'];
   const controls = new Map(MOM131_CONTROLS.map(row => [row.key, row]));

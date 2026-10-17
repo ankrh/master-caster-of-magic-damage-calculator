@@ -15,12 +15,11 @@ versions, only its CP 1.60 scope is active.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
-| 2 | **F452** | CP 1.60 stat side: `CP160` branches on the modelled path, per-build constants and a 1.60 support table. Category: faithfulness. |
-| 3 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Needs F452. Category: faithfulness. |
-| 4 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453. Category: faithfulness. |
-| 5 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
-| 6 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
-| 7 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
+| 2 | **F453** | CP 1.60 click, attack calls and resolution as `BUILD` branches of the native port. Category: faithfulness. |
+| 3 | **F454** | CP 1.60 requests, including the CP 1.60 halves of the absorbed DOS rows. Needs F453. Category: faithfulness. |
+| 4 | **F791** | The CP 1.60 fixture expectations re-taken from the CP 1.60 attack instrument. Needs F454. Category: faithfulness. |
+| 5 | **F270.1** | The CP 1.60 control descriptions, source-verified. Needs F454. Category: documentation. |
+| 6 | **F792** | A clean CP 1.60 combination sweep. Needs F791. Category: faithfulness. |
 
 ### Later: CoM 1
 
@@ -154,45 +153,9 @@ Split 2026-10-17 into F448.1–F448.6 from F789's recommendation; each row's rou
 `F470.spell-adjustment.evidence.md`).
 
 
-## F452 — CP 1.60 stat side
-
-Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 for the
-native port. Category: **faithfulness**. Give the ported routines in `native/` their `CP160`
-branches on the modelled path, at the sites F448 settles in `Reference docs/DOS
-reconstructed/unitcalc.c` and `combat.c`, in the CP 1.60 module `tools/build_native.js` builds. Include the relocated Holy
-Weapon tail in `BU_Apply_Specials`. Add the CP 1.60 constants beside `native/engine_constants.h`'s,
-a `mom_1.60` support table in `Calculator/dos_translate.js`, and lift the 1.31-only reads in
-`Calculator/dos_card.js`, `dos_prepare.js`, `dos_abi.js`, `dos_sites.js` and `dos_heroes.js` (among them
-`DOS_SPELL_DATA_131`, which `DOS_SPELL_DATA` now keys by version). Check with the stat oracle (`tools/oracle_compare.js --version mom_cp_1.60.00`).
-Establish whether 1.60's `Random` has 1.31's residue shape (`MOM131_RANDOM_WORDS`,
-`native/engine_constants.h`; `random10_words`, `native/plan.c`) and weight its dice to match; F448.3 finds only its feedback taps changed, so the 1.31 weights apply unchanged under the same uniform-word model (`F448.3.cp160-click.evidence.md`).
-Also (user, 2026-09-29, from F473): decide whether the Doom control is offered on CP 1.60, from whether F450's 1.60 table carries `ATT_DOOM_DAMAGE` (0x10) on any row, as F473 decided for 1.31. F450 finds no CP 1.60 row sets it. And (from F483): `chaosSurgeChaosChannelsArmorCP` expects 5 on a reading that `WIZARDS.EXE` contradicts at the same 1.31 addresses; check it against the CP executable.
-Also (from F448.1, which the 1.31 port does not model): CP 1.60's hero-ability lookups use the
-unit's persistent `owner_idx`, not the battle `controller_idx`, in both `Calc_Battlefield_Bonuses`
-(`0x9AAE1`; `R6.5d.evidence.md` finding 8) and `Battle_Unit_Moves2` (`0x9F1E3`); and
-`Battle_Unit_Moves2` writes its frame word at `0x9F151` and reorders the movement computation
-(`F662.web.evidence.md`, CP 1.60 section).
-Also (from F448.2a): CP 1.60's combat start differs (`F399.combat-start.evidence.md`, *CP 1.60*):
-one preparation pass, a constant Terror resistance modifier, Death immunity against Terror, the
-loader's changed set-aside test, and `0x7A80A`'s fallback scan by `g_C436`, which also changes
-`F444.player-zero.evidence.md`'s 1.31 reading. Decide before writing the support table whether the
-loader's set-aside test (`status = 3`, now outside a city whenever `(char)g_C520 != 6`) can set
-aside a transport roster unit on the modelled path, which depends on `g_C520` under the stated
-Sailing and city settings.
-Also (from F448.2b; the CP 1.60 sections of `F424`, `F425`, `F426`, `F571` and
-`F572.*.evidence.md`): `0xD8FC8` is always called and clears `walled` (its CP 1.60 slot `+0x14F4`)
-on entry; `0xD89F0`'s `l_1A` test is `+0x42 == 1`; the node lookup moved to `0x7A4C0` (relinked
-overlay 103), stops at the first matching record and compares coordinates by low byte.
-Also (from F522): decide whether CP 1.60 offers Lightning Resist. F412's string search of the
-install found none and its binary was not examined (`F412.lightning-resist.evidence.md`); the
-control's tooltip claims it only because the gating hides it on 1.31 alone.
-Also (from F793): `tools/oracle_compare.js --oracle-only` skips every CP 1.60 card with requests
-until `DOS_REQUEST_ORDER` (`Calculator/dos_translate.js`) has a `mom_cp_1.60.00` entry; the oracle
-itself now runs CP 1.60 casts, received bonuses and attacks (`ESTABLISHED`, `tools/oracle.py`).
-
 ## F453 — CP 1.60 combat readers
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Re-scoped 2026-10-06 by the user: CP 1.60's click, attack calls and resolution are `BUILD` branches at the reconstruction's sites in the native port (F648–F658), not JavaScript. The version currently returns unsupported. Check with the attack instrument (`tools/attack_compare.js --version mom_cp_1.60.00`), whose dice model assumes 1.31's `Random`; decide whether it holds for CP 1.60's changed taps. Needs F452.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Re-scoped 2026-10-06 by the user: CP 1.60's click, attack calls and resolution are `BUILD` branches at the reconstruction's sites in the native port (F648–F658), not JavaScript. The version currently returns unsupported. Check with the attack instrument (`tools/attack_compare.js --version mom_cp_1.60.00`). F452 left the click sites `NOT_PORTED` in the CP 1.60 module (`native/attack_calls.c`) and `dosClickSupported` (`Calculator/dos_card.js`) false for it.
 Includes the CP 1.60 halves of F226.2 (Create Undead damage routing), F229 (Exorcise's
 created-undead penalty) and Q8 (Wraith Life Steal magnitude), and the matrix on CP 1.60.
 Also (from F448.3, `Reference docs/DOS reconstructed/F448.3.cp160-click.evidence.md`): Wind
@@ -200,7 +163,7 @@ Walking no longer makes a unit flying (`0x763C6`); `BU_Can_Melee_Across_City_Wal
 non-flying, non-teleporting attacker across the wall box under Flying Fortress (battlefield
 `+0x1586`) and lets Wall Crusher cross like Non-Corporeal; the wall arm and a ranged attack set
 the attacker's movement byte to 0; the redraw draws every effect overlay in a mask. CP 1.60's
-`Random` changes only its feedback taps, so `MOM131_RANDOM_WORDS` applies to it unchanged under
+`Random` changes only its feedback taps, so `RANDOM_WORDS` applies to it unchanged under
 the same uniform-word model; whether `Target_Unit_Value` (`0x9B590`) needs its diff pass first
 is F448.7's.
 
@@ -260,6 +223,11 @@ Also (from F448.9, `F468.raise-animate-dead.evidence.md`, *CP 1.60 Raise Dead*):
 Dead admits only units killed in this combat (status `> 3`) and writes as 1.31 does; CP 1.60 and
 CoM 1 are byte-identical on `[0xAB04D,0xAB1C6)` and `[0xAB3C3,0xAB474)`, so D35's `160:—` head is
 CP 1.60's code and the merged source splits CoM 1 off only for `0xAB1C6..0xAB3C3`.
+Also (from F452): the request sites F452 left `NOT_PORTED` in the CP 1.60 module
+(`native/combat_casts.c`, `native/overland.c`), the outcome sites' `131:` keys and the
+`DOS_SPELL_DATA_131` reads in `Calculator/dos_sites.js` and `dos_card.js` become per-build; the
+spells, conversions and Received bonuses F452 left unported in CP 1.60's control table are this
+row's.
 
 ## F791 — CP 1.60 fixtures re-baselined
 
@@ -270,6 +238,8 @@ instrument (`tools/attack_compare.js`) on CP 1.60, as `AGENT_WORKFLOW.md` (*Game
 distance-1 fixture moves to distance 2 unless the ranged/melee switch is its claim) and the sweep
 of fixture prose that cites the old DOS readers (`dosDefenseForAttack`, `getBlurChance`,
 `applyPairToHitModifiers`; user, 2026-09-30, from F490). Needs F454.
+F452 found the CP 1.60 executable gives `chaosSurgeChaosChannelsArmorCP` melee 7 and defense 3
+against the fixture's 5.
 
 ## F792 — CP 1.60 combination sweep
 
@@ -354,7 +324,7 @@ Approved 2026-09-28 by the user in conversation. Category: **binary reconstructi
 
 ## F460 — modern records and translator
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Implement the modern records (`unitT`, `BaseUnits`/`Units`, `WizardT`, `CombatdataT`; `Reference docs/Script source/CAS reference/Typedec.pas`), the INI constants as data tables (`Reference docs/CoM2 data tables.md`), a modern translator and a CoM2 support table admitting a plain-unit click. Use `modern_*.js` files for the compiled routines shared by CoM2 and Warlord, whose common executable is identified in `Reference docs/Caster binary/README.md`; their INI data and scripts remain version-specific as CLAUDE.md's *Architecture* requires. The rosters stay on `UNITS.INI`. Establish whether `Caster.exe`'s random generator has a bias like 1.31's `Random` (`MOM131_RANDOM_WORDS`, `native/engine_constants.h`; `random10_words`, `native/plan.c`) and weight the modern dice to match. Needs F459.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Implement the modern records (`unitT`, `BaseUnits`/`Units`, `WizardT`, `CombatdataT`; `Reference docs/Script source/CAS reference/Typedec.pas`), the INI constants as data tables (`Reference docs/CoM2 data tables.md`), a modern translator and a CoM2 support table admitting a plain-unit click. Use `modern_*.js` files for the compiled routines shared by CoM2 and Warlord, whose common executable is identified in `Reference docs/Caster binary/README.md`; their INI data and scripts remain version-specific as CLAUDE.md's *Architecture* requires. The rosters stay on `UNITS.INI`. Establish whether `Caster.exe`'s random generator has a bias like 1.31's `Random` (`RANDOM_WORDS`, `native/engine_constants.h`; `random10_words`, `native/plan.c`) and weight the modern dice to match. Needs F459.
 
 ## F415 — modern city-build rule
 

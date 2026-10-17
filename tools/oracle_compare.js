@@ -325,6 +325,8 @@ function specFor(state) {
     if (g.perSide[side].eyeOfHeaven) return skip(`${side}: eyeOfHeaven`);
   }
   for (const k of ['hurricane', 'poxHost', 'chaosConjunction']) if (g[k]) return skip(`global ${k}`);
+  // The mapping states card b's side as the strategic defender (conventions above).
+  if (g.strategicDefender === 'a') return skip('strategicDefender a');
   if (int(g.blazingEyes || 0, 'blazingEyes')) return skip('global blazingEyes');
 
   const marks = { a: [], b: [] };

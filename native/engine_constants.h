@@ -207,13 +207,15 @@
 // `combat.c`:236-237: the d10 rolls' faces and target.
 #define D10_SIDES                        10
 #define ROLL_TARGET_BASE                 8
-// Every die of the 1.31 attack is `Random(faces)` (131 file 0xFFA8..0x10037). It shifts nine bits
-// out of its 32-bit LFSR at DS:0x7846 into a word (0xFFCF..0x10009) and returns that word mod
-// faces, plus 1 (0x10022..0x10029). The word is taken uniform over 0..511, so a face's chance is
-// the number of words of its residue over 512, and a die whose face count does not divide 512
-// favours its low faces: a d10's 1 and 2 are 52/512 each, its other faces 51/512. The module
-// weights its dice so (native/plan.c).
-#define MOM131_RANDOM_WORDS              512
+// Every die of the attack is `Random(faces)` (file 0xFFA8..0x10037 in both builds). It shifts nine
+// bits out of its 32-bit LFSR at DS:0x7846 into a word (0xFFCF..0x10009) and returns that word mod
+// faces, plus 1 (0x10022..0x10029). CP 1.60 changes only the LFSR's feedback taps
+// (`Reference docs/DOS reconstructed/F448.3.cp160-click.evidence.md`, *Random*), so the
+// word-to-face map is 1.31's. The word is taken uniform over 0..511, so a face's chance is the
+// number of words of its residue over 512, and a die whose face count does not divide 512 favours
+// its low faces: a d10's 1 and 2 are 52/512 each, its other faces 51/512. The module weights its
+// dice so (native/plan.c).
+#define RANDOM_WORDS                     512
 // `combat.c`:261-274: `Battle_Unit_Defense_Special`'s markers and MoM constants.
 #define DEF_SPECIAL_NONE                 0
 #define DEF_SPECIAL_WEAPON_IMMUNITY      1
@@ -236,6 +238,12 @@
 #define DMG_UNDEATH                      1
 #define DMG_IRREVERSIBLE                 2
 #define TEMP_HITS_DISABLED               0
+// `combat.c`:60: the irreversible damage CP 1.60's `Battle_Unit_Heal` leaves at most (160:0x7FEC0).
+#define CP160_IRREVERSIBLE_DAMAGE_CAP    0x00C8
+// `unitcalc.c`:87-88: the Attribs_2 bits CP 1.60's `BU_Construct` copies from the type row, and
+// those it keeps (160:0x8EED8).
+#define USA2_TYPE_IMPORT_MASK            (USA2_IMMOLATION|USA2_CAUSE_FEAR)
+#define USA2_TYPE_IMPORT_KEEP            0x00D7u
 
 // The redraw's Image_Effect (`combat.c`, sections R6.5a and F509): every call of the redraw
 // `0x767A0` near-calls the per-unit pass `0x774FB` at 131:0x767AF (F509, *The pass `0x774FB`*),
@@ -269,11 +277,12 @@
 
 // `Apply_Chaos_Channels` (`unitcalc.c`:404, F6): the options `Random(3) - 1` draws, Wings, Fire
 // Breath and Armor, and the row's Ranged strength above which the reroll rejects Fire Breath
-// (131:0xA4E4F).
+// in each build (`PATCHED_CHAOS_BREATH_RANGED_MAX` in CP 1.60; 131:0xA4E4F, 160:0xA4E4F).
 #define CHAOS_CHANNELS_OPTION_WINGS      0
 #define CHAOS_CHANNELS_OPTION_BREATH     1
 #define CHAOS_CHANNELS_OPTION_ARMOR      2
 #define MOM131_CHAOS_BREATH_RANGED_MAX   3
+#define CP160_CHAOS_BREATH_RANGED_MAX    0
 // `ChaosChannels_A4EEE` (`overland.c`, section F404; 131:0xA4EEE): a pick is refused, and
 // re-picked, when the unit's `mutations` carry a Chaos Channels outcome or Undead (0x3C).
 #define DOS_CHAOS_CHANNELS_REFUSED_MUTATIONS \

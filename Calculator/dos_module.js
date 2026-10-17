@@ -191,13 +191,21 @@ function dosNativeString(wasm, pointer) {
 // A halted store's index for a scalar field (RECORD_NO_INDEX, native/recorder.c).
 const DOS_NATIVE_NO_INDEX = -(2n ** 63n);
 
-// The site of a store or value: `<routine>@<build>:0x<ADDRESS>`, the address in upper-case
-// hexadecimal, or `stated:<source>`. The module ports the build the record layouts collate
-// (DOS_RECORD_LAYOUTS.binary). Each is built once per instance.
+// The build a site names, by the value of the BUILD token the module is compiled under
+// (native_build; native/engine.c).
+const DOS_NATIVE_SITE_BUILDS = Object.freeze({ 1: 'mom131', 2: 'mom160', 3: 'com1' });
+
+// The site of a store or value: `<routine>@<build>:0x<ADDRESS>`, the module's build and the
+// address in upper-case hexadecimal, or `stated:<source>`. Each is built once per instance.
 const DOS_NATIVE_SITE_TEXTS = new WeakMap();
 function dosNativeSite(wasm, stated, site, address) {
   let texts = DOS_NATIVE_SITE_TEXTS.get(wasm);
-  if (!texts) DOS_NATIVE_SITE_TEXTS.set(wasm, texts = new Map());
+  if (!texts) {
+    const build = DOS_NATIVE_SITE_BUILDS[wasm.native_build()];
+    if (!build) throw new Error(`Native site: the module's build ${wasm.native_build()} names no site build.`);
+    DOS_NATIVE_SITE_TEXTS.set(wasm, texts = new Map());
+    texts.build = build;
+  }
   let bySite = texts.get(site);
   if (!bySite) texts.set(site, bySite = new Map());
   const key = stated ? -1 : address;
@@ -205,7 +213,7 @@ function dosNativeSite(wasm, stated, site, address) {
   if (text !== undefined) return text;
   const name = dosNativeString(wasm, site);
   text = stated ? `stated:${name}`
-    : `${name}@${DOS_RECORD_LAYOUTS.binary}:0x${address.toString(16).toUpperCase()}`;
+    : `${name}@${texts.build}:0x${address.toString(16).toUpperCase()}`;
   bySite.set(key, text);
   return text;
 }

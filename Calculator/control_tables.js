@@ -470,53 +470,66 @@ function unportedControls({ panel, specialFlags, globals }) {
   ]);
 }
 
-const MOM_CP_CONTROLS = unportedControls({
-  panel: [
-    ['createUndead', 'Create Undead'], ['destruction', 'Destruction'],
-    ['armorPiercing', 'Armor Piercing'], ['largeShield', 'Large Shield'], ['caster', 'Caster'],
-    ['lightningResist', 'Lightning Resist'], ['fear', 'Cause Fear'], ['longRange', 'Long Range'],
-    ['charmed', 'Charmed'], ['lucky', 'Lucky'], ['coldImmunity', 'Cold Immunity'],
-    ['magicImmunity', 'Magic Immunity'], ['deathImmunity', 'Death Immunity'],
-    ['missileImmunity', 'Missile Immunity'], ['dispelEvil', 'Dispel Evil'],
-    ['doom', 'Doom Damage'], ['negateFirstStrike', 'Negate First Strike'],
-    ['fireImmunity', 'Fire Immunity'], ['nonCorporeal', 'Non-Corporeal'],
-    ['firstStrike', 'First Strike'], ['poisonImmunity', 'Poison Immunity'],
-    ['stoningImmunity', 'Stoning Immunity'], ['illusion', 'Illusion'],
-    ['illusionImmunity', 'Illusion Immunity'], ['immolation', 'Immolation'], ['undead', 'Undead'],
-    ['invisibility', 'Invisibility'], ['weaponImmunity', 'Weapon Immunity'],
-    ['combatSummoned', 'Combat Summoned'], ['enchantment_resistanceToAll', 'Received res. to all'],
-    ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Holy Arms'],
-    ['resistElements', 'Resist Elements'], ['elementalArmor', 'Elemental Armor'],
-    ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['trueSight', 'True Sight'],
-    ['bless', 'Bless'], ['invulnerability', 'Invulnerability'], ['holyWeapon', 'Holy Weapon'],
-    ['lionheart', 'Lionheart'], ['holyArmor', 'Holy Armor'], ['charmOfLife', 'Charm of Life'],
-    ['enchantment_fear', 'Cloak of Fear'], ['animated', 'Animate Dead'],
-    ['blackSleep', 'Black Sleep'], ['blackPrayer', 'Black Prayer'], ['raiseDead', 'Raise Dead'],
-    ['weakness', 'Weakness'], ['wraithForm', 'Wraith Form'], ['eternalNight', 'Eternal Night'],
-    ['ccDefense', 'CC: +Defense'], ['ccFireBreath', 'CC: +Fire Breath'],
-    ['ccFlight', 'CC: +Flight'], ['enchantment_immolation', 'Immolation'],
-    ['flameBlade', 'Flame Blade'], ['shatter', 'Shatter'], ['warpAttack', 'Warp: Attack'],
-    ['warpDefense', 'Warp: Defense'], ['warpResist', 'Warp: Resist'], ['ironSkin', 'Iron Skin'],
-    ['enchantment_invisibility', 'Invisibility'], ['enchantment_magicImmunity', 'Magic Immunity'],
-    ['guardianWind', 'Guardian Wind'], ['blur', 'Blur'], ['resistMagic', 'Resist Magic'],
-    ['haste', 'Haste'], ['vertigo', 'Vertigo'], ['mindStorm', 'Mind Storm'],
-    ['righteousness', 'Righteousness'], ['berserk', 'Berserk (MoM)'],
-    ['blackChannels', 'Black Channels'], ['metalFires', 'Metal Fires'],
-    ['eldritchWeapon', 'Eldritch Weapon'], ['giantStrength', 'Giant Strength'],
-    ['stoneSkin', 'Stone Skin'],
-  ],
-  specialFlags: [
-    ['stoningTouch', 'Stoning Touch'], ['deathTouch', 'Death Touch'], ['lifeSteal', 'Life Steal'],
-    ['poison', 'Poison Touch'], ['holyBonus', 'Holy bonus'], ['resistanceToAll', 'Res. to all'],
-  ],
-  globals: [
-    ['nodeAura', 'Node aura'], ['wallOfFire', 'Wall of Fire'], ['trueLight', 'True Light'],
-    ['darkness', 'Darkness'], ['chaosSurge', 'Chaos Surge enchantments'],
-    ['rangedCheck', 'Ranged attack'], ['rangedDist', 'Ranged attack distance'],
-    ['warpReality', 'Warp Reality'], ['cityWalls', 'City walls'],
-    ['wallOfDarkness', 'Wall of Darkness'], ['strategicDefender', 'Strategic defender'],
-  ],
-});
+// CP 1.60's table. CP 1.60 keeps MoM 1.31's records, so a control whose port has started is
+// MoM 1.31's row, the same kind, bits, index or field, with CP 1.60's own description, which is
+// not written yet (`CP160_DESCRIPTION_PENDING`). They are the stat side's: the unit-type bits, the
+// DOS special block, the owning wizard's globals and retort, and the battlefield settings, with
+// the Overland defender control, which only CP 1.60 offers (CLAUDE.md, *Rulings*). Chaos Surge is
+// MoM 1.31's control: CP 1.60 reads every player's flag (`BU_Construct`, 160:0x8F177), so whether
+// any wizard holds it is all its count can change. The rest, whose port has not started, are
+// unported (`unportedControls`): the spells and conversions, the Received bonuses, which the
+// Ruling states for MoM 1.31 only, and the controls 1.31 does not offer.
+const CP160_DESCRIPTION_PENDING = "This version's description of the control is not written yet.";
+function portedMoM131Controls(keys) {
+  return keys.map(key => {
+    const row = MOM131_CONTROLS.find(entry => entry.key === key);
+    if (!row) throw new Error(`Control tables: MoM 1.31 has no row '${key}' to port.`);
+    const { applies, grants, tooltipBefore, tooltipAfter, ...rest } = row;
+    return Object.freeze({ ...rest, tooltip: CP160_DESCRIPTION_PENDING });
+  });
+}
+const MOM_CP_CONTROLS = Object.freeze([
+  ...portedMoM131Controls(['fireImmunity', 'stoningImmunity', 'missileImmunity',
+    'illusionImmunity', 'magicImmunity', 'deathImmunity', 'poisonImmunity', 'weaponImmunity',
+    'lucky', 'fear', 'immolation', 'largeShield', 'invisibility', 'createUndead', 'longRange',
+    'nonCorporeal', 'flying', 'teleporting', 'merging', 'negateFirstStrike', 'armorPiercing',
+    'firstStrike', 'illusion', 'dispelEvil', 'destruction', 'stoningTouch', 'deathTouch',
+    'lifeSteal', 'poison', 'holyBonus', 'resistanceToAll', 'holyArms', 'charmOfLife', 'crusade',
+    'warlordRetort', 'wallOfFire', 'wallOfDarkness', 'heavenlyLight', 'cloudOfShadow',
+    'chaosSurgeHeld', 'nodeAura', 'rangedCheck', 'rangedDist', 'cityWalls']),
+  Object.freeze({ key: 'strategicDefender', label: 'Overland defender', kind: 'global',
+    tooltip: CP160_DESCRIPTION_PENDING }),
+  ...unportedControls({
+    panel: [
+      ['caster', 'Caster'], ['lightningResist', 'Lightning Resist'], ['charmed', 'Charmed'],
+      ['coldImmunity', 'Cold Immunity'], ['doom', 'Doom Damage'], ['undead', 'Undead'],
+      ['combatSummoned', 'Combat Summoned'],
+      ['enchantment_resistanceToAll', 'Received res. to all'],
+      ['enchantment_holyBonus', 'Received holy bonus'],
+      ['resistElements', 'Resist Elements'], ['elementalArmor', 'Elemental Armor'],
+      ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['trueSight', 'True Sight'],
+      ['bless', 'Bless'], ['invulnerability', 'Invulnerability'], ['holyWeapon', 'Holy Weapon'],
+      ['lionheart', 'Lionheart'], ['holyArmor', 'Holy Armor'],
+      ['enchantment_fear', 'Cloak of Fear'], ['animated', 'Animate Dead'],
+      ['blackSleep', 'Black Sleep'], ['blackPrayer', 'Black Prayer'], ['raiseDead', 'Raise Dead'],
+      ['weakness', 'Weakness'], ['wraithForm', 'Wraith Form'], ['eternalNight', 'Eternal Night'],
+      ['ccDefense', 'CC: +Defense'], ['ccFireBreath', 'CC: +Fire Breath'],
+      ['ccFlight', 'CC: +Flight'], ['enchantment_immolation', 'Immolation'],
+      ['flameBlade', 'Flame Blade'], ['shatter', 'Shatter'], ['warpAttack', 'Warp: Attack'],
+      ['warpDefense', 'Warp: Defense'], ['warpResist', 'Warp: Resist'], ['ironSkin', 'Iron Skin'],
+      ['enchantment_invisibility', 'Invisibility'],
+      ['enchantment_magicImmunity', 'Magic Immunity'],
+      ['guardianWind', 'Guardian Wind'], ['blur', 'Blur'], ['resistMagic', 'Resist Magic'],
+      ['haste', 'Haste'], ['vertigo', 'Vertigo'], ['mindStorm', 'Mind Storm'],
+      ['righteousness', 'Righteousness'], ['berserk', 'Berserk (MoM)'],
+      ['blackChannels', 'Black Channels'], ['metalFires', 'Metal Fires'],
+      ['eldritchWeapon', 'Eldritch Weapon'], ['giantStrength', 'Giant Strength'],
+      ['stoneSkin', 'Stone Skin'],
+    ],
+    specialFlags: [],
+    globals: [['trueLight', 'True Light'], ['darkness', 'Darkness'], ['warpReality', 'Warp Reality']],
+  }),
+]);
 
 const COM1_CONTROLS = unportedControls({
   panel: [

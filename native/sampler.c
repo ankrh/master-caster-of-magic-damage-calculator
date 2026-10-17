@@ -21,12 +21,12 @@ typedef struct { i64 damage[3]; } Outcome;
 #include "sampler_binomial.h"
 // count() has an int32 dice ABI; validate the count and the words before narrowing them.
 INLINE int sample_count(Random *r,i64 n,i64 words) {
-  if(n<0 || n>2147483647 || words<0 || words>MOM131_RANDOM_WORDS)
+  if(n<0 || n>2147483647 || words<0 || words>RANDOM_WORDS)
     HALT("sample_count: a dice count or threshold is outside its range.");
   return count(r,(int)n,(int)words);
 }
 INLINE void prepare_count(i64 n,i64 words) {
-  if(n<0 || n>2147483647 || words<0 || words>MOM131_RANDOM_WORDS)
+  if(n<0 || n>2147483647 || words<0 || words>RANDOM_WORDS)
     HALT("prepare_count: a dice count or threshold is outside its range.");
   bin_prepare((int)n,(int)words);
 }

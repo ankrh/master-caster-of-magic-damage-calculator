@@ -294,12 +294,17 @@ static int64_t loaded_battle_race(EngineState *g,const Rec__UNITS *unit){
 static int64_t Post_Combat_Zombie_Mastery_Branch(EngineState *g,int64_t unit_idx,int32_t cause){
   ROUTINE();
   Rec__UNITS *unit=engine_unit(g,unit_idx);
+#if BUILD == MOM131
   if(!((int8_t)loaded_battle_race(g,unit)<F778_BU_RACE_UNKNOWN_0F))return 0x9C3D0; // 131:0x9C3D0
   if(unit->Hero_Slot!=F778_UNITS_HERO_SLOT_UNKNOWN_FF)return 0x9C3F5;          // 131:0x9C3F5
   PUT(unit,type,UT_ZOMBIES,cause,0x9C441);
   PUT(unit,XP,0,cause,0x9C483);
   PUT(unit,Level,0,cause,0x9C4A4);
   return 0;
+#elif BUILD == CP160
+  (void)unit;(void)cause;
+  NOT_PORTED("Post_Combat_Zombie_Mastery_Branch's CP 1.60 branch (160:0x9C3C3..0x9C55D)");
+#endif
 }
 
 // --- Cast_Lycanthropy -- overland.c, section F778 ---

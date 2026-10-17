@@ -71,11 +71,11 @@ static SolveStatus record_first_figures(const int64_t *record, int64_t *figures)
 }
 
 // The phase descriptors the plan states (native/plan.c) and the steps and the sampler read.
-// A roll's chance is held as its words: how many of Random's MOM131_RANDOM_WORDS equiprobable
+// A roll's chance is held as its words: how many of Random's RANDOM_WORDS equiprobable
 // words make it (random10_words, native/plan.c). The exact steps read the probability
 // words_probability gives; the sampler compares a die's word with the words (native/sampler.c).
-static int words_valid(int32_t words){return words>=0&&words<=MOM131_RANDOM_WORDS;}
-static double words_probability(int32_t words){return (double)words/MOM131_RANDOM_WORDS;}
+static int words_valid(int32_t words){return words>=0&&words<=RANDOM_WORDS;}
+static double words_probability(int32_t words){return (double)words/RANDOM_WORDS;}
 // A joint category outcome: regular, undead and irreversible damage, and its probability.
 typedef struct { int64_t kind[3]; double probability; } FrontierOutcome;
 // Conventional per-figure attack: strength, target defense, Invulnerability's reduction, Haste

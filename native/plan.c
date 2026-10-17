@@ -14,13 +14,13 @@ static NativeCellResult native_cell;
 __attribute__((export_name("native_cell_result_ptr")))
 int32_t native_cell_result_ptr(void){return (int32_t)(uintptr_t)&native_cell;}
 
-// Random(D10_SIDES)'s faces as numerators over its MOM131_RANDOM_WORDS equiprobable words
-// (native/engine_constants.h): face f has (MOM131_RANDOM_WORDS-f)/D10_SIDES+1.
+// Random(D10_SIDES)'s faces as numerators over its RANDOM_WORDS equiprobable words
+// (native/engine_constants.h): face f has (RANDOM_WORDS-f)/D10_SIDES+1.
 // The words of the faces at least `threshold`, or above it when `greater`.
 static int random10_words(int threshold,int greater){
   int count=0;
   for(int face=1;face<=D10_SIDES;face++)if(greater?face>threshold:face>=threshold)
-    count+=(MOM131_RANDOM_WORDS-face)/D10_SIDES+1;
+    count+=(RANDOM_WORDS-face)/D10_SIDES+1;
   return count;
 }
 // CMB_AttackRoll counts a d10 at least ROLL_TARGET_BASE - to_hit, and always counts its top face.
@@ -28,7 +28,7 @@ static int random10_words(int threshold,int greater){
 // ENGINE-CLAIM[phaseHitRoll]
 static int hit_words(int to_hit){
   return random10_words(ROLL_TARGET_BASE-to_hit,0)
-    +(ROLL_TARGET_BASE-to_hit>D10_SIDES?(MOM131_RANDOM_WORDS-D10_SIDES)/D10_SIDES+1:0);
+    +(ROLL_TARGET_BASE-to_hit>D10_SIDES?(RANDOM_WORDS-D10_SIDES)/D10_SIDES+1:0);
 }
 // CMB_DefenseRoll counts a d10 at least ROLL_TARGET_BASE - to_block.
 // Defense below 1 rolls no dice (131:0x98FA6..0x98FC1).

@@ -16,6 +16,11 @@
 __attribute__((export_name("native_fingerprint")))
 uint32_t native_fingerprint(void){return NATIVE_FINGERPRINT;}
 
+// The build the module is compiled for, its BUILD token's value (native/engine.c): the build whose
+// addresses its sites name (AT, native/recorder.c; dosNativeSite, Calculator/dos_module.js).
+__attribute__((export_name("native_build")))
+int32_t native_build(void){return BUILD;}
+
 // Grows linear memory to hold its first `end` bytes; 0 where it cannot.
 static int memory_cover(uint64_t end){
   uint64_t available=(uint64_t)__builtin_wasm_memory_size(0)*65536;

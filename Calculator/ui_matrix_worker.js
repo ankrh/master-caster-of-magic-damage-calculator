@@ -5,9 +5,10 @@
 //
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
 // as the calculator. Unsupported and refused clicks have no number; a refusal returns the
-// engine's explanation for the cell tooltip. A MoM 1.31 cell is
-// computed by the native engine module, exactly or, where the exact solve stops, from samples of
-// the same plan. The worker adopts an instance of the version's module the page compiled
+// engine's explanation for the cell tooltip. A cell of a version whose click the module resolves
+// (`dosClickSupported`) is computed by the native engine module, exactly or, where the exact solve
+// stops, from samples of the same plan; any other version's cell of two prepared units is
+// unsupported. The worker adopts an instance of the version's module the page compiled
 // (`engine` of `prepare` and `initialize`, `dosEngineAdopt`; none where no module serves the
 // version), which its preparation calls too; a module that fails to instantiate fails the matrix.
 //
@@ -24,7 +25,7 @@ function matrixInitialize(message) {
   matrixRows = { a: message.attackers, b: message.defenders };
   opts = message.opts;
   nativeTransport = null;
-  if (opts.version !== 'mom_1.31') return { type: 'ready' };
+  if (!dosClickSupported(opts.version)) return { type: 'ready' };
   try {
     matrixWasm = dosEngineAdopt(opts.version, message.engine);
     nativeCell = dosNativeCellResultReader(matrixWasm);
@@ -78,10 +79,9 @@ self.onmessage = function(e) {
         row.supported ? [] : row.unsupported))];
       return null;
     }
-    // Only MoM 1.31 has a support table, so no other version prepares a unit.
-    if (opts.version !== 'mom_1.31') {
-      throw new Error('Matrix worker: '+opts.version+' prepared a unit, and only MoM 1.31 has an '
-        +'engine module');
+    if (!dosClickSupported(opts.version)) {
+      reasons[index] = [DOS_CLICK_NOT_PORTED];
+      return null;
     }
     const { pair: PAIR, solve: SOLVE } = DOS_NATIVE_STATUS;
     const status = dosNativeCall(matrixWasm, 'native_plan_pair', [

@@ -589,7 +589,8 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
         && dosNativeUnitValue(row.preparation.unit, 'battle.ranged') > 0));
     // The input region every worker loads: the context and the rows' packed units.
     const unit = row => row.preparation.supported ? row.preparation.unit : null;
-    input = [...attackers, ...defenders].some(row => row.preparation.supported)
+    input = dosClickSupported(version)
+      && [...attackers, ...defenders].some(row => row.preparation.supported)
       ? dosNativeInputImage(context, attackers.map(unit), defenders.map(unit)) : null;
   } catch (error) {
     run.release();

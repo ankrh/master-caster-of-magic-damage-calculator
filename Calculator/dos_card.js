@@ -1,8 +1,18 @@
-// One MoM 1.31 click resolved by the native module, decoded: the input region the click reads
-// (the context's NativeContext and the prepared units' NativeUnits), the cell result's admission,
-// the card result with its sides and phase rows, and the click's attack calls and their value
-// chains.
+// One click resolved by the native module, decoded: the input region the click reads (the
+// context's NativeContext and the prepared units' NativeUnits), the cell result's admission, the
+// card result with its sides and phase rows, and the click's attack calls and their value chains.
+// The module resolves the click of a version whose support table says so (`click`,
+// `dos_translate.js`): MoM 1.31's.
 'use strict';
+
+// Whether the engine module resolves `version`'s click, and the reason a click it does not
+// resolve is unsupported.
+function dosClickSupported(version) {
+  const table = dosSupportTable(version);
+  return !!(table && table.click);
+}
+const DOS_CLICK_NOT_PORTED = 'The attack is not calculated for this version yet: its click is '
+  + 'not ported.';
 
 // --- The click's input ---
 
@@ -11,8 +21,9 @@
 // `bUnits` (dosNativeUnitBytes) in order. A row the port does not prepare is null
 // there, and has no struct and a null offset.
 function dosNativeInputImage(context, aUnits, bUnits) {
-  if (!context.supported || context.globals.version !== 'mom_1.31') {
-    throw new Error('Native matrix input requires a supported MoM 1.31 context');
+  if (!context.supported || !dosClickSupported(context.globals.version)) {
+    throw new Error('Native matrix input requires a supported context of a version whose click '
+      + 'the module resolves');
   }
   const units = [...aUnits, ...bUnits].filter(unit => unit !== null);
   const bytes = new Uint8Array(DOS_NATIVE_INPUT_UNITS_START + units.length * DOS_NATIVE_UNIT.size);
@@ -616,8 +627,10 @@ function dosNativeCardPhases(run) {
 }
 
 // The card result of the prepared units `a` and `b` resolved by the engine module
-// (dosNativeCardRun, dosNativeCardResult), or `{ unsupported }`.
+// (dosNativeCardRun, dosNativeCardResult), or `{ unsupported }`, which a version whose click the
+// module does not resolve always is.
 function dosNativeCardResolve(a, b, wasm = dosEngineRoutines(a.context.globals.version)) {
+  if (!dosClickSupported(a.context.globals.version)) return { unsupported: [DOS_CLICK_NOT_PORTED] };
   const run = dosNativeCardRun(a, b, wasm);
   return run.unsupported ? run : dosNativeCardResult(run);
 }

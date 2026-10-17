@@ -1,14 +1,14 @@
-// One card's unit prepared in the MoM 1.31 native module (`native_prepare_unit`,
+// One card's unit prepared in its version's native module (`native_prepare_unit`,
 // `native/prepare.c`, which states the preparation sequence), and the prepared unit as the page
 // and the matrix read it: its records, its packed NativeUnit, its stat view and the stat chains of
 // its write log.
 'use strict';
 
-// The NativeUnit of the supported MoM 1.31 prepared unit `prepared` (dosPrepareUnit), as the
-// module filled it.
+// The NativeUnit of the supported prepared unit `prepared` (dosPrepareUnit), as the module
+// filled it.
 function dosNativeUnitBytes(prepared) {
-  if (!prepared.supported || prepared.context.globals.version !== 'mom_1.31') {
-    throw new Error('Native matrix input: the NativeUnit of a supported MoM 1.31 unit only');
+  if (!prepared.supported) {
+    throw new Error('Native matrix input: the NativeUnit of a supported prepared unit only');
   }
   const bytes = prepared.nativeUnit;
   if (!dosNativeIsBytes(bytes) || bytes.length !== DOS_NATIVE_UNIT.size) {

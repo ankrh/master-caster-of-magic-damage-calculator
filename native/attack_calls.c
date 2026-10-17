@@ -292,6 +292,7 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
   if(Battle_Unit_In_City_Wall_Box(to)
       &&!Battle_Unit_In_City_Wall_Box(at)
       &&bt->battlefield->walled){                                              // 131:0x99EFA..0x99F1A
+#if BUILD == MOM131
     if(Combat_Grid_Cell_Has_City_Wall(bt->battlefield,to)){
       defense+=3;
       TRACE_TERM("defense",defense,CAUSE_CITY_WALLS,0x99F49);
@@ -299,6 +300,9 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
       defense+=1;
       TRACE_TERM("defense",defense,CAUSE_CITY_WALLS_NO_INTACT_SEGMENT,0x99F4F);
     }
+#elif BUILD == CP160
+    NOT_PORTED("BU_ProcessAttack's CP 1.60 city-wall defense (160:0x99F14..0x99F8E)");
+#endif
   }
   call.defense_special=defense;
   if(!(da&USA_IMMUNITY_MAGIC)){                                                // 131:0x99F67..0x99F6D

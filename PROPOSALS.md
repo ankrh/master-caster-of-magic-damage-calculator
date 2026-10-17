@@ -120,3 +120,12 @@ Section: Rulings
 Change: addition
 Text:
 In MoM 1.31 and CP 1.60, each Received holy bonus and Received resistance to all control states
+
+Document: TESTS.md
+Section: 3. citations
+Change: addition
+Text:
+  A site is collected for each build whose `#if BUILD` arms compile it, with that build's address
+  (`AT(<131>, <160>)`, `native/recorder.c`). A CP 1.60 site also resolves against a comment of the
+  routine that carries a 131 field and no 160 field, in text CP 1.60 compiles: CP 1.60 shares 1.31's
+  addresses there (the reconstruction README's `160:=`).

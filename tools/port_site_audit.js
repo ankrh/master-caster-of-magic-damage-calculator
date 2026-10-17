@@ -3,7 +3,7 @@
 
 // The engine port's write-site check, run by `npm run citations`. Every record store the native
 // module makes goes through its recorder (`native/recorder.c`), and every value it traces is
-// listed, with the site `<routine>@mom131:<address>`. A site resolves when the reconstruction of
+// listed, with the site `<routine>@<build>:<address>`. A site resolves when the reconstruction of
 // `<routine>` in `Reference docs/DOS reconstructed/*.c` carries, inside that routine's
 // definition, an address annotation for `<build>` naming `<address>`: a single address, or an
 // address inside an annotated range.
@@ -11,10 +11,12 @@
 // Every routine site in `native/*.c` is collected: each use of a site macro (`PUT`, `PUT_AT`,
 // `PUT_WORD`, `TRACE_VALUE` and the macros built on them, such as `unitcalc.c`'s `ADD` and
 // `OR_BITS`), and each direct `record_put` naming `__func__`, inside a C function. Its site is
-// that function's name, which the macros pass as `__func__`, and its address literal; the function
-// must open its own routine frame (`ROUTINE()` or `ROUTINE_IF`), so that the site names the frame
-// the recorder checks it against while tracing. An address that is not a hexadecimal literal is a
-// site this check cannot read, and fails. Each site must resolve.
+// that function's name, which the macros pass as `__func__`, and its address, for each build the
+// module is compiled for whose `#if BUILD` arms include the store: a hexadecimal literal, the
+// address in every build, or `AT(<131>, <160>)`, each build's. The function must open its own
+// routine frame (`ROUTINE()` or `ROUTINE_IF`), so that the site names the frame the recorder
+// checks it against while tracing. An address of another form is a site this check cannot read,
+// and fails. Each site must resolve.
 //
 // Every store also states its cause (`record_put`'s `cause`; DOS_WRITE_CAUSES,
 // `Calculator/dos_write_causes.js`). A C function or macro in native/ that takes a parameter named
@@ -90,7 +92,12 @@ function blankC(text) {
 // Returns per build a list of [low, high] address ranges.
 const BUILD_TOKEN_RE = /\b((?:131|160|com1)(?:\/(?:131|160|com1))*):/g;
 const ADDRESS_IN_ANNOTATION_RE = /0x([0-9A-Fa-f]+)(?:\.\.0x([0-9A-Fa-f]+))?/g;
-function annotationsIn(commentText) {
+// A comment with a 131 field and no 160 field, in text CP 1.60 compiles (`cp160`), annotates its
+// 131 addresses for 160 too: CP 1.60 is a same-size in-place patch of 1.31, a 1.31 address reads
+// the same place in it outside the overlays it relinked, and the diff pass gives every statement
+// whose CP 1.60 bytes differ a 160 field or a `#if BUILD` arm (`AGENT_WORKFLOW.md`, *Diff pass*;
+// `Reference docs/DOS reconstructed/F789.cp160-diff-map.md`).
+function annotationsIn(commentText, cp160) {
   const found = { 131: [], 160: [], com1: [] };
   const tokens = [...commentText.matchAll(BUILD_TOKEN_RE)];
   tokens.forEach((token, k) => {
@@ -102,7 +109,77 @@ function annotationsIn(commentText) {
       .map(([, low, high]) => [parseInt(low, 16), parseInt(high || low, 16)]);
     for (const build of token[1].split('/')) found[build].push(...ranges);
   });
+  const fields = tokens.flatMap(token => token[1].split('/'));
+  if (cp160 && fields.includes('131') && !fields.includes('160')) found[160].push(...found[131]);
   return found;
+}
+
+// --- `#if BUILD` arms ---
+
+// The build tokens of the `#if BUILD == ...` branches (`native/engine.c`; the reconstruction's
+// README, *One source, three builds*), their values, and the site build each names.
+const BUILD_TOKENS = Object.freeze({ MOM131: 1, CP160: 2, COM1: 3 });
+const SITE_BUILD = Object.freeze({ MOM131: 'mom131', CP160: 'mom160', COM1: 'com1' });
+
+// The value of the preprocessor condition `expression` with BUILD the build `token`: an
+// expression of BUILD, the build tokens, `defined(BUILD)`, comparisons, `!`, `&&`, `||` and
+// parentheses. Any other condition naming BUILD halts: the arms it would select are not read.
+function buildCondition(expression, token, where) {
+  const text = expression.replace(/\bdefined\s*\(\s*BUILD\s*\)/g, '1')
+    .replace(/\bBUILD\b/g, String(BUILD_TOKENS[token]))
+    .replace(/\b(MOM131|CP160|COM1)\b/g, name => String(BUILD_TOKENS[name]));
+  if (!/^[\s\d()!=&|<>]*$/.test(text)) {
+    throw new Error(`port_site_audit: ${where}: the condition ${JSON.stringify(expression)} is `
+      + 'not a BUILD condition this check reads.');
+  }
+  return !!Function(`"use strict"; return (${text});`)();
+}
+
+// For each line of the blanked text `blanked` (comments and strings blanked), the builds of
+// `tokens` whose compilation includes it, as a set: every line outside a `#if BUILD` conditional,
+// and a line inside one of its arms for the builds whose arm it is. A conditional that does not
+// name BUILD, such as an include guard, selects no build: each of its arms includes every build.
+// `where` names the file.
+function buildsByLine(blanked, tokens, where) {
+  const lines = blanked.split('\n');
+  const result = [];
+  const stack = [];
+  const active = () => new Set(tokens.filter(token => stack.every(frame => frame.arm.has(token))));
+  for (let i = 0; i < lines.length; i++) {
+    const at = `${where}:${i + 1}`;
+    let line = lines[i];
+    const first = i;
+    while (/\\\s*$/.test(line) && i + 1 < lines.length) {
+      line = line.replace(/\\\s*$/, ' ') + lines[++i];
+    }
+    const directive = /^\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b(.*)$/.exec(line);
+    if (directive) {
+      const [, kind, rest] = directive;
+      const names = /\bBUILD\b/.test(rest);
+      if (kind === 'if' || kind === 'ifdef' || kind === 'ifndef') {
+        // BUILD is defined in every build: `#ifdef BUILD` takes its arm and `#ifndef BUILD` none.
+        const build = names;
+        const arm = new Set(kind === 'ifndef' && names ? [] : tokens.filter(token =>
+          kind !== 'if' || !build || buildCondition(rest, token, at)));
+        stack.push({ build, arm, taken: new Set(arm) });
+      } else if (kind === 'elif' || kind === 'else') {
+        const frame = stack[stack.length - 1];
+        if (!frame) throw new Error(`port_site_audit: ${at}: #${kind} outside a conditional.`);
+        if (kind === 'elif' && names !== frame.build) {
+          throw new Error(`port_site_audit: ${at}: an #elif mixes BUILD and other conditions.`);
+        }
+        const arm = !frame.build ? new Set(tokens) : new Set(tokens.filter(token =>
+          !frame.taken.has(token) && (kind === 'else' || buildCondition(rest, token, at))));
+        for (const token of arm) frame.taken.add(token);
+        frame.arm = arm;
+      } else if (!stack.pop()) {
+        throw new Error(`port_site_audit: ${at}: #endif outside a conditional.`);
+      }
+    }
+    for (let k = first; k <= i; k++) result.push(active());
+  }
+  if (stack.length) throw new Error(`port_site_audit: ${where}: an #if is never closed.`);
+  return result;
 }
 
 // Every function definition in the reconstruction, by name: the annotations of its whole text,
@@ -113,6 +190,8 @@ function reconstructionIndex() {
   for (const file of fs.readdirSync(reconstructionDir).filter(f => f.endsWith('.c'))) {
     const text = fs.readFileSync(path.join(reconstructionDir, file), 'utf8');
     const { blanked, comments } = blankC(text);
+    const lineBuilds = buildsByLine(blanked, Object.keys(BUILD_TOKENS), file);
+    const lineOf = lineIndexer(text);
     const def = /^[A-Za-z_][^;{}()\n]*?\b([A-Za-z_]\w*)\s*\(/gm;
     let m;
     while ((m = def.exec(blanked))) {
@@ -133,13 +212,28 @@ function reconstructionIndex() {
       entry.files.add(file);
       for (const [s, e] of comments) {
         if (e < m.index || s > end) continue;
-        const found = annotationsIn(text.slice(s, e));
+        const found = annotationsIn(text.slice(s, e), lineBuilds[lineOf(s)].has('CP160'));
         for (const build of Object.keys(found)) entry.ranges[build].push(...found[build]);
       }
       index.set(name, entry);
     }
   }
   return index;
+}
+
+// The 0-based line of an offset into `text`.
+function lineIndexer(text) {
+  const starts = [0];
+  for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1);
+  return offset => {
+    let low = 0;
+    let high = starts.length - 1;
+    while (low < high) {
+      const mid = (low + high + 1) >> 1;
+      if (starts[mid] <= offset) low = mid; else high = mid - 1;
+    }
+    return low;
+  };
 }
 
 // --- The native module: every routine store, attributed to the C function it stands in ---
@@ -158,9 +252,35 @@ function nativeSources() {
     const { blanked } = blankC(text);
     const directives = [...blanked.matchAll(DIRECTIVE_RE)].map(m => m[0]);
     const code = blanked.replace(DIRECTIVE_RE, line => line.replace(/[^\n]/g, ' '));
+    const lineIndex = lineIndexer(text);
+    const lineBuilds = buildsByLine(blanked, NATIVE_BUILDS, `native/${file}`);
     return { rel: `native/${file}`, text, code, directives, functions: cFunctions(code),
-      lineOf: offset => text.slice(0, offset).split('\n').length };
+      lineOf: offset => lineIndex(offset) + 1, buildsAt: offset => lineBuilds[lineIndex(offset)] };
   });
+}
+
+// The builds the engine module is compiled for: each `build` DOS_ENGINE_BUILDS names
+// (`Calculator/dos_module.js`).
+const NATIVE_BUILDS = (() => {
+  const text = fs.readFileSync(path.join(repoRoot, 'Calculator', 'dos_module.js'), 'utf8');
+  const builds = [...new Set([...text.matchAll(/\bbuild:\s*'([A-Z0-9]+)'/g)].map(m => m[1]))];
+  if (!builds.length || builds.some(build => !(build in BUILD_TOKENS))) {
+    throw new Error(`port_site_audit: DOS_ENGINE_BUILDS names ${builds.join(', ') || 'no build'}, `
+      + `not builds of ${Object.keys(BUILD_TOKENS).join(', ')}.`);
+  }
+  return Object.freeze(builds);
+})();
+
+// A site's address argument: a hexadecimal literal, the address in every build, or
+// `AT(<131>, <160>)` (native/recorder.c), each build's.
+const ADDRESS_LITERAL_RE = /^\(?\s*0x([0-9A-Fa-f]+)\s*\)?$/;
+const ADDRESS_PAIR_RE = /^AT\(\s*0x([0-9A-Fa-f]+)\s*,\s*0x([0-9A-Fa-f]+)\s*\)$/;
+function siteAddresses(address) {
+  const literal = ADDRESS_LITERAL_RE.exec(address);
+  if (literal) return { MOM131: literal[1], CP160: literal[1] };
+  const pair = ADDRESS_PAIR_RE.exec(address);
+  if (pair) return { MOM131: pair[1], CP160: pair[2] };
+  return null;
 }
 
 // The top-level comma-separated arguments of the call whose `(` is at `open` in `code`.
@@ -216,7 +336,7 @@ function routineStores(sources, fail) {
   const macros = storeMacros(sources, fail);
   const call = new RegExp(`\\b(${[...macros, 'record_put'].join('|')})\\s*\\(`, 'g');
   const sites = new Map();
-  for (const { rel, code, functions, lineOf } of sources) {
+  for (const { rel, code, functions, lineOf, buildsAt: sourceBuildsAt } of sources) {
     for (const m of code.matchAll(call)) {
       const open = m.index + m[0].length - 1;
       const where = `${rel}:${lineOf(m.index)}`;
@@ -239,15 +359,22 @@ function routineStores(sources, fail) {
           + `${inside.name} opens no routine frame of its own (ROUTINE() or ROUTINE_IF).`);
         continue;
       }
-      const literal = /^\(?\s*0x([0-9A-Fa-f]+)\s*\)?$/.exec(address);
-      if (!literal) {
+      const addresses = siteAddresses(address);
+      if (!addresses) {
         fail(`${where}: ${inside.name}'s ${m[1]} store names the address `
-          + `${JSON.stringify(address)}, which is no hexadecimal literal; its site cannot be read.`);
+          + `${JSON.stringify(address)}, which is no hexadecimal literal or AT pair; its site `
+          + 'cannot be read.');
         continue;
       }
-      const site = `${inside.name}@mom131:0x${literal[1].toUpperCase()}`;
-      if (!sites.has(site)) sites.set(site, []);
-      sites.get(site).push(where);
+      for (const build of sourceBuildsAt(m.index)) {
+        if (!(build in addresses)) {
+          fail(`${where}: ${inside.name}'s ${m[1]} store states no address for ${build}.`);
+          continue;
+        }
+        const site = `${inside.name}@${SITE_BUILD[build]}:0x${addresses[build].toUpperCase()}`;
+        if (!sites.has(site)) sites.set(site, []);
+        sites.get(site).push(where);
+      }
     }
   }
   return sites;

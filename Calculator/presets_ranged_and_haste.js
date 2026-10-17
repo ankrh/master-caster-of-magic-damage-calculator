@@ -2053,13 +2053,13 @@ definePresets({
     version: V_MOM_CP,
     a: { atk:5, toHitMod:70, hp:10, abilities: { ccDefense: true } },
     b: { hp:10 },
-    chaosSurge: 1,
+    chaosSurgeHeld: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that the surge cannot see the realm Chaos Channels grants, so neither the grant nor the surge alone can move the melee 5.',
-      'combat.chaosSurge':
-        'Keep, and the absence is the rule under test as the expectation reads it: the realm test at 160:0x8F138 running before the realm writes inside the BU_Apply_Specials call at 160:0x8F2A2 (a reading WIZARDS.EXE contradicts at the same MoM 1.31 addresses; see the description), and the CP armor fix touches Defense, not this gate. chaosSurgeChaosChannelsArmorCoM pins 8.000 on the same card in CoM 1. version-dead is literally true and uninformative here: this is the only mom_cp_1.60.00 preset that configures chaosSurge at all, so CP\'s positive melee bonus is unasserted.',
+      'combat.chaosSurgeHeld':
+        'Keep, and the absence is the rule under test as the expectation reads it: the realm test at 160:0x8F138 running before the realm writes inside the BU_Apply_Specials call at 160:0x8F2A2 (a reading WIZARDS.EXE contradicts at the same MoM 1.31 addresses; see the description), and the CP armor fix touches Defense, not this gate. chaosSurgeChaosChannelsArmorCoM pins 8.000 on the same card in CoM 1. version-dead is literally true and uninformative here: this is the only mom_cp_1.60.00 preset that configures Chaos Surge at all, so CP\'s positive melee bonus is unasserted.',
     },
   },
   chaosSurgeChaosChannelsArmorCoM: {

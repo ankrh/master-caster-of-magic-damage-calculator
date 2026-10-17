@@ -247,13 +247,21 @@ function runCardStateProjectionChecks(ctx) {
     ...handBuiltCardState(prefix), ...overrides,
   });
 
-  // Every version either executes the click or names why not, and MoM 1.31 executes this one.
+  // Every version either executes the click or names why not, and MoM 1.31 executes this one. A
+  // version with a support table whose click the module does not resolve prepares both cards and
+  // names the click.
   for (const version of read('ENGINE_VERSIONS')) {
     const click = cardOf(cardState('a'), cardState('b'), handBuiltGlobals(version));
     if (version === 'mom_1.31') {
       assertEqual(click.supported, true, 'a plain custom click is inside the MoM 1.31 support table');
       assertEqual(click.a.hp, 4, "the published attacker carries the card's hit points");
       assertEqual(click.b.def, 4, 'side b translates and publishes as well as side a');
+    } else if (read('dosSupportTable')(version)) {
+      assertEqual(click.supported, false, `${version}'s click is not ported`);
+      assertEqual(JSON.stringify(click.unsupported), JSON.stringify([read('DOS_CLICK_NOT_PORTED')]),
+        `${version}'s click names itself as the unsupported input`);
+      assertEqual(click.stats.a.hp, 4, `${version} publishes the prepared attacker's hit points`);
+      assertEqual(click.stats.b.def, 4, `${version} publishes the prepared defender's defense`);
     } else {
       assertEqual(click.supported, false, `${version} has no support table yet`);
       assertEqual(JSON.stringify(click.unsupported), JSON.stringify([`${version} is not ported yet`]),
@@ -267,7 +275,7 @@ function runCardStateProjectionChecks(ctx) {
     for (const rtbType of read('MODERN_SLOT_RANGED_TYPES')) {
       const click = cardOf(cardState('a', { rtbType, rtb: '3' }), cardState('b'),
         handBuiltGlobals(version));
-      const expected = [...(version === 'mom_1.31' ? [] : [`${version} is not ported yet`]),
+      const expected = [...(read('dosSupportTable')(version) ? [] : [`${version} is not ported yet`]),
         `Attacker: Ranged/special ${read('ATTACK_TYPE_LABELS')[rtbType]} is not available in this `
           + 'version'];
       assertEqual(JSON.stringify(click.unsupported), JSON.stringify(expected),
@@ -341,7 +349,7 @@ function runCardStateProjectionChecks(ctx) {
     /Hero: only the game's own heroes can be calculated/, 'a custom hero without a native template');
   refused({}, { hurricane: true }, /^Hurricane is not available in this version$/,
     'a global the port does not execute');
-  refused({}, { strategicDefender: 'a' }, /^Strategic defender is not available in this version$/,
+  refused({}, { strategicDefender: 'a' }, /^Overland defender is not available in this version$/,
     "card a's side as the strategic defender, which MoM 1.31 does not offer");
   // A globals-frame combat enchantment is cast by player 0, card a's wizard (CLAUDE.md,
   // *Rulings*), the strategic attacker: the store takes the even byte (131:0x827D2..0x827DB).

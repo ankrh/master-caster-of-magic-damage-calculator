@@ -289,7 +289,7 @@ const DOS_NATIVE_CONTEXT = dosNativeLayout({ name: 'NativeContext', members: [
   dosNativeField('ranged_check', 'uint8', { about: 'globals.rangedCheck', encode: 'flag' }),
   dosNativeField('ranged_dist', 'int32', { about: 'globals.rangedDist', encode: 'decimal' }),
   dosNativeField('city_position', 'uint8', { about: 'sides.<side>.cityPosition', count: 2,
-    tokens: DOS_SUPPORT_TABLES['mom_1.31'].cityPosition }),
+    tokens: DOS_SUPPORT_VALUES.cityPosition }),
 ] });
 
 // --- The routine area and the cell result ---
@@ -741,8 +741,10 @@ const DOS_NATIVE_SPELL_DATA = (() => {
   const count = Math.max(...versions.flatMap(([, records]) => records.map(({ spell }) => spell))) + 1;
   return Object.freeze({ fields, count, versions: Object.freeze(versions) });
 })();
-const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze(
-  Object.values(DOS_SUPPORT_TABLES['mom_1.31'].receivedBonuses));
+// The received battlefield bonuses' fields, every support table's, in the order the tables
+// state them; a version whose table states none packs zeros (dosTranslateCard).
+const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze([...new Set(Object.values(DOS_SUPPORT_TABLES)
+  .flatMap(table => Object.values(table.receivedBonuses)))]);
 // NativePreparation's members, each packed from the input's source object under its own name
 // (dosPreparationInput):
 // - card: the card's index, 0 for a and 1 for b: its `_UNITS` record and its owner
@@ -760,7 +762,8 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze(
 //   dosCreatePreparationContext): strategic_defender, the strategic defender's player; city, wall_of_fire, wall_of_darkness, cloud_of_shadow, heavenly_light: whether the
 //   globals state a city and each city enchantment; walls_word: the word City walls puts on each intact
 //   `walls[]` square at the click (the support table's `cityWalls`), 0 for None; chaos_surge:
-//   whether player 0 holds Chaos Surge; node and node_type: whether the globals state a node
+//   whether player 0 holds Chaos Surge, which in CP 1.60 states that some wizard does; node and
+//   node_type: whether the globals state a node
 //   aura, and its `node_type`.
 // - in_place: for a roster card of a row the game makes from a normal unit in place, the index of
 //   that row in UT_IN_PLACE_FANTASTIC_ROWS, whose conversion the card's unit, stated as High Men
@@ -787,9 +790,13 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze(
 // builder's location tables at far [0x9CC0], [0x9CC4] and [0x9CC8] hold no record
 // (dos_translate.js, conventions), and have no member.
 const DOS_NATIVE_UNSUPPORTED_BYTES = 64;
-const DOS_NATIVE_PREPARATION_REQUESTS = Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].requests).length
-  + Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].globalRequests).length
-  + Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].mutations).length;
+// The most requests a card's preparation can carry: the most any support table offers.
+const DOS_NATIVE_PREPARATION_REQUESTS = Math.max(...Object.values(DOS_SUPPORT_TABLES).map(table =>
+  Object.keys(table.requests).length + Object.keys(table.globalRequests).length
+  + Object.keys(table.mutations).length));
+// The most owner's `Globals[]` entries a card can mark: the most any support table offers.
+const DOS_NATIVE_PREPARATION_WIZARD_GLOBALS = Math.max(...Object.values(DOS_SUPPORT_TABLES).map(
+  table => Object.keys(table.wizardGlobals).length));
 const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
   const at = (name, type, options = {}) => dosNativeField(name, type, { about: name, ...options });
   const flag = name => at(name, 'uint8', { encode: 'flag' });
@@ -799,7 +806,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     flag('destroyed_web'), at('cause', 'uint8', { min: 1, max: DOS_NATIVE_WRITE_CAUSES.length }),
     flag('conversion'), flag('undead_marker'),
   ] });
-  const wizardGlobals = Object.keys(DOS_SUPPORT_TABLES['mom_1.31'].wizardGlobals).length;
+  const wizardGlobals = DOS_NATIVE_PREPARATION_WIZARD_GLOBALS;
   const input = dosNativeLayout({ name: 'NativePreparation', members: [
     at('card', 'uint8', { max: 1 }), at('strategic_defender', 'uint8', { max: 1 }),
     flag('custom'), at('row', 'uint8', { count: DOS_LAYOUTS.unit_types.stride }),

@@ -144,7 +144,7 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'hurricane', type: 'bool', frame: 'battlefield', realm: 'nature' },
   // The number of wizards holding Chaos Surge.
   { key: 'chaosSurge', type: 'num', min: 0, max: 99, frame: 'battlefield', realm: 'chaos' },
-  // MoM 1.31: whether player 0 holds Chaos Surge.
+  // MoM 1.31: whether player 0 holds Chaos Surge; CP 1.60: whether any wizard does.
   { key: 'chaosSurgeHeld', type: 'bool', frame: 'battlefield', realm: 'chaos' },
   // The number of wizards holding the Blazing Eyes global (Chaos Embrace in Warlord).
   { key: 'blazingEyes', type: 'num', min: 0, max: 14, frame: 'battlefield', realm: 'chaos' },

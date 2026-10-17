@@ -24,11 +24,12 @@
 //     branches for a player other than the human, so the translation (`native/translate.c`)
 //     halts rather than state such a state. Any other read that treats player 0 specially is decided case by case (CLAUDE.md,
 //     *Rulings*). Card a's unit makes the click, as the tactical attacker.
-//     Card b's side is the strategic defender, and card a's the strategic attacker (CLAUDE.md,
-//     *Rulings*; MoM 1.31 offers no Overland defender control): the combat routine's arguments
-//     make `_combat_attacker_player` player 0 and `_combat_defender_player` player 1. The
-//     combat routine's list is the strategic attacker's unit, and the loader finds the strategic
-//     defender's on the square (F399, terms L and S), so the battle units are in that order;
+//     The strategic defender is the side CP 1.60's Overland defender control states, and card
+//     b's in MoM 1.31, which offers no such control (CLAUDE.md, *Rulings*): the combat routine's
+//     arguments make `_combat_attacker_player` the strategic attacker's player and
+//     `_combat_defender_player` the strategic defender's. The combat routine's list is the
+//     strategic attacker's unit, and the loader finds the strategic defender's on the square
+//     (F399, terms L and S), so the battle units are in that order;
 //   - a custom card is a shipped `unit_types` row replaced by the card's row
 //     (`DOS_CUSTOM_UNIT_TYPES`), so the engine's tests of the type byte read a real row index.
 //     The row's bytes the card does not state are 0, save Move_Halves, which is 1 so that the
@@ -198,36 +199,51 @@ function dosRequestOrder(version) {
     curses: Object.freeze(requestRows.filter(row => row.curse).map(keyOf)) });
 }
 
+// The values of the card's and the globals' other fields the DOS support tables state, which
+// MoM 1.31's and CP 1.60's share: CP 1.60 keeps 1.31's records, `TBL_Experience` and ranged types.
+const DOS_SUPPORT_VALUES = Object.freeze({
+  // `_UNITS[].Level` and weapon quality `_UNITS[].mutations & 3` (`unitcalc.c`,
+  // `Calc_Unit_Level` and `BU_Construct`), save for a Fantastic-type unit (conventions above).
+  // The card's Level states the base experience (CLAUDE.md, *Rulings*: the stored level), as
+  // 1.31's control does (`cardLevelOptions`); a level beyond Elite is unsupported.
+  level: Object.freeze({ normal: 0, regular: 1, veteran: 2, elite: 3 }),
+  weapon: Object.freeze({ normal: 0, magic: 1, mithril: 2, adamantium: 3 }),
+  // The shared slot's `ranged_type` (`combat.c`:70-89). A custom card states a class and a
+  // realm for a conventional attack, not a type, so each such token takes one `ranged_type` of
+  // its class and of the realm `Battle_Unit_Attack_Magic_Realm`'s value table gives it.
+  rtbType: Object.freeze({ none: RAT_NONE, boulder: RAT_ROCK, missile: RAT_BOW,
+    magic_c: RAT_FIREBALL, magic_s: RAT_SORCERY, magic_n: RAT_SPRITE, thrown: RAT_THROWN,
+    fire: RAT_FIRE_BREATH, lightning: RAT_LIGHTNING_BREATH, gaze_stoning: RAT_STONING_GAZE,
+    gaze_multiple: RAT_MULTIPLE_GAZE, gaze_death: RAT_DEATH_GAZE }),
+  // The globals' City walls: `null` for none, else the word every outer `walls[]` square holds
+  // at the click, 1 intact or 2 damaged by Wall Crusher (conventions above;
+  // `Reference docs/DOS reconstructed/F413.city-wall-tests.evidence.md`). A card's
+  // City position: outside the city's 4x4, one of its twelve outer squares, one of its inner
+  // four.
+  cityWalls: Object.freeze({ none: null, damaged: WALLS_CELL_DAMAGED,
+    intact: WALLS_CELL_UNKNOWN_1 }),
+  cityPosition: Object.freeze(fieldValues(cardField('cityPosition'))),
+  armor: Object.freeze(['normal']),
+  // `_combat_node_type` 0/1/2 (UC:3336-3346), read off the node table at the combat square.
+  nodeAura: Object.freeze({ none: null, sorcery: CMB_NODE_SORCERY, nature: CMB_NODE_NATURE,
+    chaos: CMB_NODE_CHAOS }),
+});
+
+// Each table also states what the port executes beside the controls: whether the engine module
+// resolves the version's click (`click`), prepares its heroes (`heroes`), runs the conversion a
+// roster card of an in-place row was made by (`inPlaceConversions`; CLAUDE.md, *Rulings*), and
+// prepares a roster unit its loader can set aside as a sailing transport (`sailingTransports`); and
+// it carries the control sections (`dosControlSections`). CP 1.60's click, attack calls and
+// resolution, its requests and conversions, and its heroes are not ported. Its loader sets aside a
+// non-flying sailing transport that is not Non-Corporeal wherever `g_C520` is not 6
+// (`FUN_75D93`, 160:0x761C1..0x76233), outside a city too; whether that can happen on the modelled
+// path awaits a decision, so such a unit is not prepared.
 const DOS_SUPPORT_TABLES = Object.freeze({
-  'mom_1.31': Object.freeze({
-    build: 'mom131',
-// `_UNITS[].Level` and weapon quality `_UNITS[].mutations & 3` (`unitcalc.c`,
-// `Calc_Unit_Level` and `BU_Construct`), save for a Fantastic-type unit (conventions above).
-    // The card's Level control on 1.31 states the base experience (`cardLevelOptions`).
-    level: Object.freeze({ normal: 0, regular: 1, veteran: 2, elite: 3 }),
-    weapon: Object.freeze({ normal: 0, magic: 1, mithril: 2, adamantium: 3 }),
-    // The shared slot's `ranged_type` (`combat.c`:70-89). A custom card states a class and a
-    // realm for a conventional attack, not a type, so each such token takes one `ranged_type` of
-    // its class and of the realm `Battle_Unit_Attack_Magic_Realm`'s value table gives it.
-    rtbType: Object.freeze({ none: RAT_NONE, boulder: RAT_ROCK, missile: RAT_BOW,
-      magic_c: RAT_FIREBALL, magic_s: RAT_SORCERY, magic_n: RAT_SPRITE, thrown: RAT_THROWN,
-      fire: RAT_FIRE_BREATH, lightning: RAT_LIGHTNING_BREATH, gaze_stoning: RAT_STONING_GAZE,
-      gaze_multiple: RAT_MULTIPLE_GAZE, gaze_death: RAT_DEATH_GAZE }),
-    // The globals' City walls: `null` for none, else the word every outer `walls[]` square holds
-// at the click, 1 intact or 2 damaged by Wall Crusher (conventions above;
-// `Reference docs/DOS reconstructed/F413.city-wall-tests.evidence.md`). A card's
-    // City position: outside the city's 4x4, one of its twelve outer squares, one of its inner
-    // four.
-    cityWalls: Object.freeze({ none: null, damaged: WALLS_CELL_DAMAGED,
-      intact: WALLS_CELL_UNKNOWN_1 }),
-    cityPosition: Object.freeze(fieldValues(cardField('cityPosition'))),
-    armor: Object.freeze(['normal']),
-    // `_combat_node_type` 0/1/2 (UC:3336-3346), read off the node table at the combat square.
-    nodeAura: Object.freeze({ none: null, sorcery: CMB_NODE_SORCERY, nature: CMB_NODE_NATURE,
-      chaos: CMB_NODE_CHAOS }),
-    // The control sections (`dosControlSections`).
-    ...dosControlSections('mom_1.31'),
-  }),
+  'mom_1.31': Object.freeze({ ...DOS_SUPPORT_VALUES, click: true, heroes: true,
+    inPlaceConversions: true, sailingTransports: true, ...dosControlSections('mom_1.31') }),
+  'mom_cp_1.60.00': Object.freeze({ ...DOS_SUPPORT_VALUES, click: false, heroes: false,
+    inPlaceConversions: false, sailingTransports: false,
+    ...dosControlSections('mom_cp_1.60.00') }),
 });
 
 // A support table's value maps and lists name values of the fields they translate
@@ -254,7 +270,8 @@ for (const [version, table] of Object.entries(DOS_SUPPORT_TABLES)) {
 
 // The request list (dosRequestOrder). The list, its conversions and why it is in that order are
 // the control table's.
-const DOS_REQUEST_ORDER = Object.freeze({ 'mom_1.31': dosRequestOrder('mom_1.31') });
+const DOS_REQUEST_ORDER = Object.freeze({ 'mom_1.31': dosRequestOrder('mom_1.31'),
+  'mom_cp_1.60.00': dosRequestOrder('mom_cp_1.60.00') });
 
 // The card's shared-slot token for a `ranged_type`: for a conventional attack its class, and for
 // a magic attack the realm `Battle_Unit_Attack_Magic_Realm` gives it (`combat.c`
@@ -401,7 +418,9 @@ function dosTranslateCard(state, table, version, side) {
   const unsupported = text => reasons.push(`${label}: ${text}`);
   const identity = state.identity || {};
   let hero = null;
-  if (identity.isHero) {
+  if (identity.isHero && !table.heroes) {
+    unsupported('Heroes are not ported for this version yet');
+  } else if (identity.isHero) {
     if (!Number.isInteger(identity.heroTypeId) || identity.heroTypeId !== identity.templateId) {
       unsupported("Hero: only the game's own heroes can be calculated");
     } else {
@@ -421,8 +440,13 @@ function dosTranslateCard(state, table, version, side) {
     unsupported(`Armor ${armor} is not available in this version`);
   }
   if (!(state.level in table.level)) {
-    throw new Error(`Preparation: side ${side} states level ${JSON.stringify(state.level)}, `
-      + `which is none of ${Object.keys(table.level).join(', ')}.`);
+    const offered = cardField('level').levelOptions(version);
+    const option = offered.find(([value]) => value === state.level);
+    if (!option) {
+      throw new Error(`Preparation: side ${side} states level ${JSON.stringify(state.level)}, `
+        + `which is none of ${offered.map(([value]) => value).join(', ')}.`);
+    }
+    unsupported(`Level ${option[1]} is not available in this version`);
   }
   if (!(state.weapon in table.weapon)) {
     throw new Error(`Preparation: side ${side} states weapon ${JSON.stringify(state.weapon)}, `
@@ -461,7 +485,10 @@ function dosTranslateCard(state, table, version, side) {
     }
     else if (control.uiKey in table.wizardGlobals) wizardGlobals.push(table.wizardGlobals[control.uiKey]);
     else if (control.uiKey in table.wizardRetorts) retorts[table.wizardRetorts[control.uiKey]] = true;
-    else {
+    else if (/^unported/.test((controlTable(version).panel.get(control.uiKey) || {}).kind)) {
+      unsupported(`${controlTable(version).panel.get(control.uiKey).label} is not ported for this `
+        + 'version yet');
+    } else {
       throw new Error(`Preparation: side ${side} marks '${control.uiKey}', which the `
         + `${version} control table does not offer.`);
     }
@@ -504,9 +531,17 @@ function dosTranslateCard(state, table, version, side) {
     type = inPlace < 0 ? templateId : UT_HIGH_MEN_SPEARMEN;
     row = Uint8Array.from(shipped.bytes);
     const decoded = dosDecodeUnitTypeRow(row);
+    if (inPlace >= 0 && !table.inPlaceConversions) {
+      unsupported(`${shipped.name}: the conversion that makes the unit is not ported for this `
+        + 'version yet');
+    }
+    if (!table.sailingTransports && decoded.Transport > 0 && (decoded.Move_Flags & MV_SAILING)
+        && !(decoded.Move_Flags & MV_FLYING) && !(decoded.Abilities & UA_NONCORPOREAL)) {
+      unsupported(`${shipped.name}: a sailing transport is not supported in this version yet`);
+    }
     // A roster card states its row; a card differing from it would be a different unit. A
     // roster selection and a restore of a saved roster card both state the row itself
-    // (`mom131RosterRowStatement`, `card_state.js`; `savedCardWithRosterStatement`,
+    // (`dosRosterRowStatement`, `card_state.js`; `savedCardWithRosterStatement`,
     // `page_state.js`), so what this comparison guards is a card state neither made: a
     // fixture's own `dosSpecial` beside a roster unit (`presetToCardState`), or a hand-built
     // state.
@@ -620,9 +655,9 @@ function dosTranslateCard(state, table, version, side) {
       damage,
       ...retorts,
       wizard_global_count: wizardGlobals.length,
-      wizard_globals: dosPadded(wizardGlobals, Object.keys(table.wizardGlobals).length, 0,
+      wizard_globals: dosPadded(wizardGlobals, DOS_NATIVE_PREPARATION_WIZARD_GLOBALS, 0,
         'wizard globals'),
-      received: Object.values(table.receivedBonuses).map(field => receivedBonuses[field]),
+      received: DOS_NATIVE_RECEIVED_FIELDS.map(field => receivedBonuses[field] ?? 0),
     },
   };
 }
@@ -695,16 +730,21 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
   }
   // A global the version's control table has no row for is one the port does not execute: it is
   // held to the value the gating clears it to (`applyGlobalVersionGating`, `card_state.js`), and
-  // another value is unsupported. A count is compared as the integer its text states.
+  // another value is unsupported; so is one whose row is unported. A count is compared as the
+  // integer its text states.
   const reasons = [];
   for (const field of GLOBAL_ENCHANTMENT_CONTROL_IDS) {
-    if (globalEnchantmentAllowedForVersion(field, version)) continue;
+    const offered = globalEnchantmentAllowedForVersion(field, version);
+    const unported = offered && controlTable(version).globals.get(field).kind === 'unportedGlobal';
+    if (offered && !unported) continue;
     const row = globalField(field);
     const off = fieldOffValue(row);
     const value = globals[field];
     const isOff = row.type === 'num' ? dosInteger(value, field) === off : value === off;
     if (!isOff) {
-      reasons.push(`${dosOfferedControlLabel('globals', field)} is not available in this version`);
+      reasons.push(unported
+        ? `${controlTable(version).globals.get(field).label} is not ported for this version yet`
+        : `${dosOfferedControlLabel('globals', field)} is not available in this version`);
     }
   }
   const globalKeys = Object.keys(table.globalRequests).filter(field => {
@@ -732,12 +772,19 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
   }
   const node = table.nodeAura[globals.nodeAura];
   const wallsWord = table.cityWalls[globals.cityWalls];
+  // The strategic defender: the Overland defender control's side where the version offers it,
+  // and card b's otherwise (conventions above).
+  const strategicDefender = globalEnchantmentAllowedForVersion('strategicDefender', version)
+    ? globals.strategicDefender : 'b';
+  if (!(strategicDefender in DOS_CARD_UNIT)) {
+    throw new Error(`Preparation: strategic defender ${JSON.stringify(strategicDefender)} is no `
+      + 'side.');
+  }
   return { supported: true, globals: dosCopyPreparedValue(globals),
     sides: { a: { cityPosition: stateA.cityPosition }, b: { cityPosition: stateB.cityPosition } },
     globalsUnsupported: reasons, globalKeys,
     preparation: {
-      // Card b's side is the strategic defender (conventions above).
-      strategic_defender: DOS_CARD_UNIT.b,
+      strategic_defender: DOS_CARD_UNIT[strategicDefender],
       // The city, inferred from the controls that state one (conventions above).
       city: globalsStateCity(globals),
       walls_word: wallsWord ?? 0,
@@ -801,10 +848,12 @@ function dosPreparationInput(state, side, context) {
 // The shipped rows a custom card's row overwrites (conventions above), per Fantastic control:
 // side a's, then side b's. MoM 1.31: two Settlers rows (44, 87) below Magic Spirit's row, which
 // the 1.31 roster (`units_mom.js`) does not offer; Skeletons (165) and Ghouls (166) at or above
-// it, where the roster offers every row (`Unit rosters/MoM 1.31 unit data.txt`).
-const DOS_CUSTOM_UNIT_TYPES = Object.freeze({
-  'mom_1.31': Object.freeze({ normal: Object.freeze([44, 87]), fantastic: Object.freeze([165, 166]) }),
-});
+// it, where the roster offers every row (`Unit rosters/MoM 1.31 unit data.txt`). CP 1.60's table
+// has the same rows at the same indices, and Magic Spirit's at 154 (`CP160_UNIT_TYPES`).
+const DOS_CUSTOM_UNIT_TYPES = (() => {
+  const rows = Object.freeze({ normal: Object.freeze([44, 87]), fantastic: Object.freeze([165, 166]) });
+  return Object.freeze({ 'mom_1.31': rows, 'mom_cp_1.60.00': rows });
+})();
 
 // The shipped `unit_types` table, as bytes and as decoded read-only rows, built once per version,
 // with one zero row after it for the load's two-byte over-copy (`unitcalc.c`, `Load_Battle_Unit`,

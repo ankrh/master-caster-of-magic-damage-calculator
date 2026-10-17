@@ -164,7 +164,7 @@ static const int32_t UT_IN_PLACE_FANTASTIC_ROWS[2] = {174, 168};
 static const int32_t UT_COMBAT_SUMMON_ROWS[6] = {158, 187, 191, 192, 194, 169};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x81CD9195u
+#define NATIVE_FINGERPRINT 0x32FCB063u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -1391,7 +1391,9 @@ enum {
   CAUSE_ARMOR_PIERCING = 129,
   CAUSE_MAGIC_IMMUNITY = 130,
   CAUSE_DISPEL_EVIL = 131,
-  WRITE_CAUSE_END = 132
+  CAUSE_GOLD_HITS = 132,
+  CAUSE_TOHIT_NORMALISATION = 133,
+  WRITE_CAUSE_END = 134
 };
 // The halt message of each inactive cause at its code, and null for every other: a store or
 // term stating an inactive cause halts with it (record_put, trace_term).

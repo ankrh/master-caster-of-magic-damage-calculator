@@ -202,7 +202,8 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
       ||PLAYER0_CHAOS_SURGE_PLAYER!=HUMAN_PLAYER_IDX)
     HALT("Preparation: card a's unit, g_BD8C and the human player are not all player 0, which "
       "the Ruling that card A's side is player 0, the human player, requires.");
-  // 1.31 reads player 0's Chaos Surge byte for the units of both sides (UC:2519-2539).
+  // 1.31 reads player 0's Chaos Surge byte for the units of both sides (UC:2519-2539); CP 1.60
+  // reads every player's (160:0x8F177), so player 0's states that some wizard holds it.
   if(in->chaos_surge)
     PUT_STATED_AT(&g->players[PLAYER0_CHAOS_SURGE_PLAYER],Globals,OE_CHAOS_SURGE,1,
       CAUSE_CHAOS_SURGE_HELD,

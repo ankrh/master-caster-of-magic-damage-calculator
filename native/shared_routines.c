@@ -88,14 +88,23 @@ static SolveStatus BU_ApplyDamage(int64_t *record,const int64_t *damage_types,in
 // Extra_Hits plus the new, on every record the calculator constructs
 // (Reference docs/DOS reconstructed/F659.heal-rebuild.evidence.md); the hits store is the
 // rebuild's, at its last call. The `movement_points` it saves and restores around the rebuild are
-// not on the record. SOLVE_NATIVE_GAP where it would restore a figure of no hits;
-// SOLVE_INVALID_DESCRIPTOR for a negative heal or a unit of no figures.
+// not on the record. CP 1.60 restores no figure its irreversible damage has destroyed, and turns
+// the healing beyond its figures into Extra_Hits and irreversible damage (combat.c, its CP160
+// branches). SOLVE_NATIVE_GAP where it would restore a figure of no hits, or where one of CP 1.60's
+// two divisions would divide by zero or overflow its byte quotient; SOLVE_INVALID_DESCRIPTOR for a
+// negative heal or a unit of no figures.
 static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t healing,
                                     int temp_hits,RecordSink *sink){
   ROUTINE_IF(sink);
   if(healing<0||max_figures<=0)return SOLVE_INVALID_DESCRIPTOR;
   int64_t healable=(uint8_t)record[REC_DAMAGE+DMG_UNDEATH]
     +(uint8_t)record[REC_DAMAGE+DMG_REGULAR];                                  // 131:0x7FCC5..0x7FCF2
+#if BUILD == CP160
+  // The figures the irreversible damage has destroyed: `DIV CL`, its quotient in AL
+  // (160:0x7FCE0..0x7FCEF).
+  if(record[REC_HITS]<=0||record[REC_HITS]>0xFF)return SOLVE_NATIVE_GAP;
+  int64_t destroyed=(uint8_t)record[REC_DAMAGE+DMG_IRREVERSIBLE]/record[REC_HITS];
+#endif
   int64_t top=0;                                                               // 131:0x7FCF2
   if(temp_hits==TEMP_HITS_DISABLED&&healing>healable)healing=healable;         // 131:0x7FCF7..0x7FD05
   int64_t damages[3];
@@ -112,18 +121,38 @@ static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t 
   if(record[REC_FRONT_FIGURE_DAMAGE]<0){                                       // 131:0x7FDC0
     top=record[REC_FRONT_FIGURE_DAMAGE];                                       // 131:0x7FDD7..0x7FDEC
     PUT_WORD(record,sink,REC_FRONT_FIGURE_DAMAGE,0,0x7FDEC);
-    while(top<0&&max_figures>record[REC_CUR_FIGURES]){                         // 131:0x7FE26, 0x7FE2C..0x7FE52
+#if BUILD == MOM131
+    int64_t restorable=max_figures;                                            // 131:0x7FE2C..0x7FE52
+#elif BUILD == CP160
+    int64_t restorable=(int8_t)(uint8_t)(max_figures-destroyed);               // 160:0x7FE2C..0x7FE52
+#endif
+    while(top<0&&restorable>record[REC_CUR_FIGURES]){                          // 131:0x7FE26
       if(record[REC_HITS]<=0)return SOLVE_NATIVE_GAP;
       PUT_WORD(record,sink,REC_CUR_FIGURES,(int8_t)(record[REC_CUR_FIGURES]+1),0x7FE00);
       top+=record[REC_HITS];                                                   // 131:0x7FE11..0x7FE26
     }
-    if(top>0)PUT_WORD(record,sink,REC_FRONT_FIGURE_DAMAGE,top,0x7FE58);       // 131:0x7FE52
+    if(top>0)PUT_WORD(record,sink,REC_FRONT_FIGURE_DAMAGE,top,AT(0x7FE58,0x7FE68));  // 131:0x7FE52
   }
   if(temp_hits==TEMP_HITS_DISABLED&&top<0)top=0;                               // 131:0x7FE6C..0x7FE78
   if(top<0)top=-top;                                                           // 131:0x7FE7D..0x7FE89
   int64_t extra=record[REC_EXTRA_HITS];
+#if BUILD == MOM131
   if(max_figures<=top)                                                         // 131:0x7FE89..0x7FEA0
     PUT_WORD(record,sink,REC_EXTRA_HITS,extra+top/max_figures,0x7FEC8);       // 131:0x7FEA0..0x7FEC8
+#elif BUILD == CP160
+  int64_t standing=(uint8_t)(max_figures-destroyed);                           // 160:0x7FE89..0x7FE9D
+  if((int8_t)standing<=(int8_t)(uint8_t)top&&standing!=0){                     // 160:0x7FE9D, 0x7FEA4
+    // `DIV DL` of the word `top`, its quotient in AL (160:0x7FEA8..0x7FEAE).
+    if((uint16_t)top/standing>0xFF)return SOLVE_NATIVE_GAP;
+    int64_t per_figure=(uint16_t)top/standing;
+    PUT_WORD(record,sink,REC_EXTRA_HITS,extra+per_figure,0x7FEAA);
+    int64_t irreversible=per_figure*destroyed
+      +(uint8_t)record[REC_DAMAGE+DMG_IRREVERSIBLE];                          // 160:0x7FEAE..0x7FEBB
+    if(irreversible>CP160_IRREVERSIBLE_DAMAGE_CAP)                             // 160:0x7FEBB
+      irreversible=CP160_IRREVERSIBLE_DAMAGE_CAP;                              // the low byte, 160:0x7FEC0
+    PUT_WORD(record,sink,REC_DAMAGE+DMG_IRREVERSIBLE,(uint8_t)irreversible,0x7FEC2);
+  }
+#endif
   PUT_WORD(record,sink,REC_HITS,record[REC_HITS]-extra+record[REC_EXTRA_HITS],0x7FF10);
   return SOLVE_OK;
 }

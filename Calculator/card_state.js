@@ -660,8 +660,9 @@ function rosterCardNumber(unit, field, value) {
   return String(value);
 }
 
-// A MoM 1.31 roster card is its binary `unit_types` row, the one the translation loads for the
-// card's template (`dosTranslateCard`, `dos_translate.js`): the numbers, the shared slot's type,
+// A roster card of a version the DOS port supports (a support table, `dos_translate.js`) is its
+// binary `unit_types` row, the one the translation loads for the card's template
+// (`dosTranslateCard`): the numbers, the shared slot's type,
 // and the innate controls and DOS special block the version's support table maps, each
 // read off the row. An ability control the table does not map holds its off value.
 //
@@ -670,7 +671,7 @@ function rosterCardNumber(unit, field, value) {
 // `DOS_SPECIAL_CONSUMERS`), so the magnitude states the same unit. The translation states a
 // consumer in the support table's `specialFlagsPositiveOnly` only for a positive byte, so beside
 // such a consumer the absolute value of a negative byte would state a different unit, and halts.
-function mom131RosterRowStatement(unit, version) {
+function dosRosterRowStatement(unit, version) {
   const source = rosterRecordLabel(unit);
   const table = dosSupportTable(version);
   const shipped = dosShippedUnitTypeRows(version).find(row => row.type === unit.templateId);
@@ -810,7 +811,7 @@ function rosterRecordStatementOf(values, version, source) {
 
 // The card a roster record states (`ROSTER_RECORD_PARTS`).
 function rosterRecordStatement(unit, version) {
-  const record = isMoM131Version(version) ? mom131RosterRowStatement(unit, version)
+  const record = dosSupportTable(version) ? dosRosterRowStatement(unit, version)
     : rosterTextStatement(unit, version);
   return rosterRecordStatementOf({
     abilities: record.abilities,

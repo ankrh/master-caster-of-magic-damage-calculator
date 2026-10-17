@@ -69,7 +69,12 @@ static int64_t Combat_Resistance_Check(EngineState *g,const Rec_BATTLE_UNIT *tar
 // (131:0x85C29..0x85C47); each body stores the target type in `g_C8A6`.
 static void F272_3_supplied_class1_producer(EngineState *g){
   ROUTINE();
+#if BUILD == MOM131
   PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_OWN_UNIT,CAUSE_TARGET_SCREEN,0x85C67);
+#elif BUILD == CP160
+  NOT_PORTED("the CP 1.60 class-1 target-type producer, whose store is the selector's shared tail "
+    "(160:0x85C60..0x85C66)");
+#endif
 }
 static void F325_class14_target_type(EngineState *g){
   ROUTINE();
@@ -292,7 +297,11 @@ static Resolution F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_i
     if(moves_matched==1){                                                      // 131:0x82897..0x8289B
       PUT(bu,movement_points,Battle_Unit_Moves2(g,i),CAUSE_MOVEMENT,0x828B6);
     }else{
+#if BUILD == MOM131
       PUT(bu,movement_points,saved_moves,CAUSE_MOVEMENT,0x828CD);
+#elif BUILD == CP160
+      NOT_PORTED("F402_Resolve_Combat_Enchantment's CP 1.60 movement restore (160:0x828BD..0x828CD)");
+#endif
     }
   }
   return RESOLUTION_STORED;                                                    // 131:0x828E0 -> 0x82F61
@@ -551,7 +560,11 @@ static Resolution Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_
     Spell_Resolve_Prefix(g,spell_idx);                                         // 131:0x8262D..0x82642
     Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
     if(spell_idx==SPELL_HASTE_131){                                            // 131:0x82645..0x82648
+#if BUILD == MOM131
       PUT(bu,Combat_Effects,(int64_t)bu->Combat_Effects|BUE_HASTE,CAUSE_HASTE,0x8266D);    // 131:0x82657, 0x8265B
+#elif BUILD == CP160
+      NOT_PORTED("Spell_Resolve's CP 1.60 Haste store (F313.D)");
+#endif
     }else{
       // 131:0x82673..0x826B6: the record's mask words ORed into the battle record's enchantments.
       uint32_t lo=(uint32_t)spell_field(spell_idx,SPELL_FIELD_EFFECT_LO);

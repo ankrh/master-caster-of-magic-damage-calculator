@@ -539,10 +539,10 @@ static SolveStatus heal_build(const FrontierHeal *heal,const int64_t *initial,in
       for(int i=0;i<SIDE_WORDS;i++)state[i]=prior->state[i];
       // Life Steal's Battle_Unit_Heal(attacker, i, 1) (131:0x9A196).
       if((status=Battle_Unit_Heal(state,heal->max_figures,raw,1,0)))return status;
-      // The face's words of MOM131_RANDOM_WORDS: one more for the faces up to the remainder.
-      double p=prior->probability*(face<=MOM131_RANDOM_WORDS%D10_SIDES
-        ?(double)(MOM131_RANDOM_WORDS/D10_SIDES+1):(double)(MOM131_RANDOM_WORDS/D10_SIDES))
-        /MOM131_RANDOM_WORDS;
+      // The face's words of RANDOM_WORDS: one more for the faces up to the remainder.
+      double p=prior->probability*(face<=RANDOM_WORDS%D10_SIDES
+        ?(double)(RANDOM_WORDS/D10_SIDES+1):(double)(RANDOM_WORDS/D10_SIDES))
+        /RANDOM_WORDS;
       if((status=heal_path_add(next_bank,&next_count,state,prior->raw+raw,p)))return status;
     }
     bank=next_bank;paths=next_count;

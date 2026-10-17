@@ -453,10 +453,9 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   assertEqual(withheld.sort().join(' '), [
     'blazingEyes@com_6.08', 'blazingEyes@mom_1.31', 'blazingEyes@mom_cp_1.60.00',
     'chaosConjunction@com_6.08', 'chaosConjunction@mom_1.31', 'chaosConjunction@mom_cp_1.60.00',
-    'chaosSurge@mom_1.31', 'chaosSurgeHeld@com2_1.05.11', 'chaosSurgeHeld@com2_warlord_1.5.12.9',
-    'chaosSurgeHeld@com_6.08', 'chaosSurgeHeld@mom_cp_1.60.00',
+    'chaosSurge@mom_1.31', 'chaosSurge@mom_cp_1.60.00', 'chaosSurgeHeld@com2_1.05.11',
+    'chaosSurgeHeld@com2_warlord_1.5.12.9', 'chaosSurgeHeld@com_6.08',
     'cloudOfShadow@com2_1.05.11', 'cloudOfShadow@com2_warlord_1.5.12.9', 'cloudOfShadow@com_6.08',
-    'cloudOfShadow@mom_cp_1.60.00', 'heavenlyLight@mom_cp_1.60.00',
     'hurricane@com2_1.05.11', 'hurricane@com_6.08', 'hurricane@mom_1.31', 'hurricane@mom_cp_1.60.00',
     'poxHost@com2_1.05.11', 'poxHost@com_6.08', 'poxHost@mom_1.31', 'poxHost@mom_cp_1.60.00',
     'realmWard@com2_1.05.11', 'realmWard@com2_warlord_1.5.12.9', 'realmWard@mom_1.31',
