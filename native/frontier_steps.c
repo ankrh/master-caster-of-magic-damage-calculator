@@ -802,6 +802,9 @@ static SolveStatus first_strike_row(const FrontierStep *s,const FrontierRow *bef
   // PROVENANCE[resolveFirstStrikeFear]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071
   // ENGINE-CLAIM[resolveFirstStrikeFear]
   int rolled=fear->active?(int)before->side[fear->side][REC_CUR_FIGURES]:0;
+  // A row on which BU_AttackTarget returned after Wall of Fire makes neither the check nor the
+  // strike (131:0x99683  160:0x99683).
+  if(attack_target_returned(before))figures=rolled=0;
   if(rolled<0)return SOLVE_INVALID_DESCRIPTOR;
   SolveStatus status=buffer_fit(scratch.fear_pmf,(int64_t)rolled+1);
   if(status)return status;

@@ -319,6 +319,9 @@ static SolveStatus counter_row(const FrontierStep *s,const FrontierRow *row,int 
   // PROVENANCE[resolveFearFigureBounds]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:4d383df2cd78159fb82d9d6d | Reference docs/DOS reconstructed/combat.c@span:10:d37165276cfdf544efc6c269 | Reference docs/DOS reconstructed/combat.c@span:38:1f59c58e8a9ba05dd711c071
   // ENGINE-CLAIM[resolveFearFigureBounds]
   int rolled=s->fear->active?(int)row->side[s->fear->side][REC_CUR_FIGURES]:0;
+  // A row on which BU_AttackTarget returned after Wall of Fire makes no counterattack
+  // (131:0x99683  160:0x99683): its means and records are A's as the wall left them.
+  if(attack_target_returned(row))figures=rolled=0;
   SolveStatus status=fear_draws(s->fear,rolled);
   if(status)return status;
   const int64_t *target=row->side[0];
@@ -470,6 +473,9 @@ static SolveStatus melee_row(const FrontierStep *s,const FrontierRow *row){
     if(figures<0)figures=0;
   }
   int rolled=s->mode==0&&s->fear->active?(int)row->side[s->fear->side][REC_CUR_FIGURES]:0;
+  // A row on which BU_AttackTarget returned after Wall of Fire makes no melee (131:0x99683
+  // 160:0x99683): its means and records are B's as the wall left them.
+  if(attack_target_returned(row))figures=rolled=0;
   SolveStatus status=fear_draws(s->fear,rolled);
   if(status)return status;
   const int64_t *target=row->side[1];

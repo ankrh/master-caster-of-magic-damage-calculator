@@ -258,36 +258,40 @@ static void sample_run(const NativePlan *plan,u32 seed,int samples,double sum[2]
         int total=sample_word(wallDamage+ar[REC_FRONT_FIGURE_DAMAGE]);
         if(total>0) {i64 hp=ar[REC_HITS];if(!hp)HALT("Wall of Fire: the attacker has zero hits per figure.");ar[REC_CUR_FIGURES]=max(0,byte_signed(ar[REC_CUR_FIGURES]-min(ar[REC_CUR_FIGURES],total/hp)));ar[REC_FRONT_FIGURE_DAMAGE]=total%hp;}
       }
-      i64 figures,oldFigures=ar[REC_CUR_FIGURES];
-      if(plan->first_strike) {
-        int lost=0;
-        if(ar[REC_HITS]==0)HALT("First Strike: the attacker has zero hits per figure.");
+      // BU_AttackTarget returns where the wall left A inactive, with no figure standing
+      // (131:0x99683  160:0x99683): no First Strike, counterattack or melee.
+      if(ar[REC_CUR_FIGURES]>0) {
+        i64 figures,oldFigures=ar[REC_CUR_FIGURES];
+        if(plan->first_strike) {
+          int lost=0;
+          if(ar[REC_HITS]==0)HALT("First Strike: the attacker has zero hits per figure.");
 #if BUILD == MOM131
-        for(int k=0;k<3;k++) lost=sample_word(lost+ar[REC_PENDING+k]/ar[REC_HITS]);
+          for(int k=0;k<3;k++) lost=sample_word(lost+ar[REC_PENDING+k]/ar[REC_HITS]);
 #elif BUILD == CP160
-        lost=sample_word(sample_word(sample_word(sample_pending(ar))+ar[REC_FRONT_FIGURE_DAMAGE])
-          /ar[REC_HITS]);
+          lost=sample_word(sample_word(sample_word(sample_pending(ar))+ar[REC_FRONT_FIGURE_DAMAGE])
+            /ar[REC_HITS]);
 #endif
-        figures=max(0,sample_word(ar[REC_CUR_FIGURES]-lost));
-        const Side *feared=fearSide?&b:&a;
-        if(fear) figures=max(0,figures-sample_count(&rng,feared->record[REC_CUR_FIGURES],fear));
-        phase(plan,SLOT_A_MELEE,&a,&b,&melee,&rng,0,1,figures,1); book(&b,&melee);
-      } else figures=0;
-      int counterFigures=alive(&b);
-      const Side *counterFeared=counterFearSide?&b:&a;
-      if(counterFigures>0 && counterFear) counterFigures=max(0,counterFigures-sample_count(&rng,counterFeared->record[REC_CUR_FIGURES],counterFear));
-      phase(plan,SLOT_B_MELEE,&b,&a,&counter,&rng,0,0,counterFigures,0);
-      melee=(Outcome){0};
-      if(plan->first_strike) {
-        // The First Strike block's Haste repeat, which the melee phase's own Haste leaves out.
-        if(plan->haste[0]) phase(plan,SLOT_A_MELEE,&a,&b,&melee,&rng,0,1,max(0,figures+ar[REC_CUR_FIGURES]-oldFigures),1);
-      } else {
-        figures=alive(&a);
-        const Side *feared=fearSide?&b:&a;
-        if(figures>0 && fear) figures=max(0,figures-sample_count(&rng,feared->record[REC_CUR_FIGURES],fear));
-        phase(plan,SLOT_A_MELEE,&a,&b,&melee,&rng,0,1,figures,0);
+          figures=max(0,sample_word(ar[REC_CUR_FIGURES]-lost));
+          const Side *feared=fearSide?&b:&a;
+          if(fear) figures=max(0,figures-sample_count(&rng,feared->record[REC_CUR_FIGURES],fear));
+          phase(plan,SLOT_A_MELEE,&a,&b,&melee,&rng,0,1,figures,1); book(&b,&melee);
+        } else figures=0;
+        int counterFigures=alive(&b);
+        const Side *counterFeared=counterFearSide?&b:&a;
+        if(counterFigures>0 && counterFear) counterFigures=max(0,counterFigures-sample_count(&rng,counterFeared->record[REC_CUR_FIGURES],counterFear));
+        phase(plan,SLOT_B_MELEE,&b,&a,&counter,&rng,0,0,counterFigures,0);
+        melee=(Outcome){0};
+        if(plan->first_strike) {
+          // The First Strike block's Haste repeat, which the melee phase's own Haste leaves out.
+          if(plan->haste[0]) phase(plan,SLOT_A_MELEE,&a,&b,&melee,&rng,0,1,max(0,figures+ar[REC_CUR_FIGURES]-oldFigures),1);
+        } else {
+          figures=alive(&a);
+          const Side *feared=fearSide?&b:&a;
+          if(figures>0 && fear) figures=max(0,figures-sample_count(&rng,feared->record[REC_CUR_FIGURES],fear));
+          phase(plan,SLOT_A_MELEE,&a,&b,&melee,&rng,0,1,figures,0);
+        }
+        book(&a,&counter); book(&b,&melee);
       }
-      book(&a,&counter); book(&b,&melee);
     }
     i64 da=min(a.cap,max(0,sample_pending(a.record)+wallDamage));
     // Ranged publishes the raw volley before the signed category stores.

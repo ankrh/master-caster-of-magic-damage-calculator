@@ -147,6 +147,15 @@ typedef struct {
   int32_t hist_head[FRONTIER_CARD_HISTORIES]; // the card's run
   int32_t booking_head[2];                   // the card's run
 } FrontierRow;
+// Whether BU_AttackTarget returns after its Wall of Fire call on the row `row`: it tests the
+// attacker's status (131:0x99683  160:0x99683), which BU_ApplyDamage leaves active while a figure
+// stands, and Wall of Fire's burn is the only damage applied to A's record before the test. A
+// returned row makes no First Strike, counterattack or melee: no call strikes and no Cause Fear
+// check is made, so those steps book nothing on it and leave both records as the wall left them.
+static int attack_target_returned(const FrontierRow *row){
+  return row->side[0][REC_CUR_FIGURES]<=0;
+}
+
 typedef struct { int32_t next; int64_t damage; double mass; } FrontierHist;
 typedef struct { int32_t next; int64_t kind[3]; double mass; } FrontierBooking;
 typedef struct {
