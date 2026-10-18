@@ -164,7 +164,7 @@ static const int32_t UT_IN_PLACE_FANTASTIC_ROWS[2] = {174, 168};
 static const int32_t UT_COMBAT_SUMMON_ROWS[6] = {158, 187, 191, 192, 194, 169};
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x4BB51377u
+#define NATIVE_FINGERPRINT 0xA28509EAu
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -1906,6 +1906,7 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
   [67] = {.name = "Mind Storm", .value = {14, 1, -1, 8, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Mind Storm's strength is not stated: no ported read of that record needed it.", "spell_field: Mind Storm's immunities is not stated: no ported read of that record needed it.", "spell_field: Mind Storm's attributes is not stated: no ported read of that record needed it."}},
   [69] = {.name = "Magic Immunity", .value = {1, 1, 2, 0, 8, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Magic Immunity's strength is not stated: no ported read of that record needed it.", "spell_field: Magic Immunity's immunities is not stated: no ported read of that record needed it.", "spell_field: Magic Immunity's attributes is not stated: no ported read of that record needed it."}},
   [70] = {.name = "Haste", .value = {1, 0, -1, 2048, 0, 0, 0, 0}, .unstated = {0, "spell_field: Haste's magic_realm is not stated: no ported read of that record needed it.", 0, 0, 0, "spell_field: Haste's strength is not stated: no ported read of that record needed it.", "spell_field: Haste's immunities is not stated: no ported read of that record needed it.", "spell_field: Haste's attributes is not stated: no ported read of that record needed it."}},
+  [74] = {.name = "Mass Invisibility", .value = {10, 0, -1, 22, 0, 0, 0, 0}, .unstated = {0, "spell_field: Mass Invisibility's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Mass Invisibility's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's strength is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's immunities is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's attributes is not stated: no ported read of that record needed it."}},
   [86] = {.name = "Eldritch Weapon", .value = {15, 2, 0, 0, 32, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Eldritch Weapon's strength is not stated: no ported read of that record needed it.", "spell_field: Eldritch Weapon's immunities is not stated: no ported read of that record needed it.", "spell_field: Eldritch Weapon's attributes is not stated: no ported read of that record needed it."}},
   [88] = {.name = "Shatter", .value = {16, 2, -1, 16, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Shatter's strength is not stated: no ported read of that record needed it.", "spell_field: Shatter's immunities is not stated: no ported read of that record needed it.", "spell_field: Shatter's attributes is not stated: no ported read of that record needed it."}},
   [89] = {.name = "Warp Creature", .value = {5, 2, -1, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, "spell_field: Warp Creature's effect_lo is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's strength is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's immunities is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's attributes is not stated: no ported read of that record needed it."}},
@@ -1956,6 +1957,7 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
   [67] = {.name = "Mind Storm", .value = {14, 1, -1, 8, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Mind Storm's strength is not stated: no ported read of that record needed it.", "spell_field: Mind Storm's immunities is not stated: no ported read of that record needed it.", "spell_field: Mind Storm's attributes is not stated: no ported read of that record needed it."}},
   [69] = {.name = "Magic Immunity", .value = {1, 1, 2, 0, 8, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Magic Immunity's strength is not stated: no ported read of that record needed it.", "spell_field: Magic Immunity's immunities is not stated: no ported read of that record needed it.", "spell_field: Magic Immunity's attributes is not stated: no ported read of that record needed it."}},
   [70] = {.name = "Haste", .value = {1, 0, -1, 2048, 0, 0, 0, 0}, .unstated = {0, "spell_field: Haste's magic_realm is not stated: no ported read of that record needed it.", 0, 0, 0, "spell_field: Haste's strength is not stated: no ported read of that record needed it.", "spell_field: Haste's immunities is not stated: no ported read of that record needed it.", "spell_field: Haste's attributes is not stated: no ported read of that record needed it."}},
+  [74] = {.name = "Mass Invisibility", .value = {10, 0, -1, 22, 0, 0, 0, 0}, .unstated = {0, "spell_field: Mass Invisibility's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Mass Invisibility's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's strength is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's immunities is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's attributes is not stated: no ported read of that record needed it."}},
   [86] = {.name = "Eldritch Weapon", .value = {15, 2, 0, 0, 32, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Eldritch Weapon's strength is not stated: no ported read of that record needed it.", "spell_field: Eldritch Weapon's immunities is not stated: no ported read of that record needed it.", "spell_field: Eldritch Weapon's attributes is not stated: no ported read of that record needed it."}},
   [88] = {.name = "Shatter", .value = {16, 2, -1, 16, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Shatter's strength is not stated: no ported read of that record needed it.", "spell_field: Shatter's immunities is not stated: no ported read of that record needed it.", "spell_field: Shatter's attributes is not stated: no ported read of that record needed it."}},
   [89] = {.name = "Warp Creature", .value = {5, 2, -1, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, "spell_field: Warp Creature's effect_lo is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's strength is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's immunities is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's attributes is not stated: no ported read of that record needed it."}},
@@ -1995,7 +1997,7 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
 enum { RECEIVED_HOLY_BONUS = 0, RECEIVED_RESISTANCE_TO_ALL = 1, RECEIVED_COUNT = 2 };
 // The request, the preparation input, the engine state and the prepared unit
 // (DOS_NATIVE_PREPARATION_STRUCTS).
-#define PREPARATION_REQUESTS 48
+#define PREPARATION_REQUESTS 49
 
 typedef struct {
   uint8_t spell;                         // spell
@@ -2051,9 +2053,9 @@ typedef struct {
   int8_t node_type;                      // node_type
   int8_t in_place;                       // in_place
   uint8_t request_count;                 // request_count
-  NativeRequest requests[48];            // requests
+  NativeRequest requests[49];            // requests
 } NativePreparation;
-_Static_assert(sizeof(NativePreparation)==516,"NativePreparation size");
+_Static_assert(sizeof(NativePreparation)==524,"NativePreparation size");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record)==0,"NativePreparation.hero_record");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record.abilities)==0,"NativePreparation.hero_record.abilities");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record.CastingSkill)==4,"NativePreparation.hero_record.CastingSkill");
@@ -2116,16 +2118,16 @@ typedef struct {
   Rec_BATTLE_UNIT entry_battle;          // g.preparationEntry.battle
   Rec__UNITS entry_unit;                 // g.preparationEntry.unit
   int32_t entry_stated;                  // whether g.preparationEntry is stated
-  uint32_t outcome_site[48];             // the address of the site that refused each request or left it unstored
+  uint32_t outcome_site[49];             // the address of the site that refused each request or left it unstored
   uint16_t special_type_word;            // g.special_type_word
   uint8_t unit_types_bytes[7164];        // g.unit_types_bytes
   uint8_t unsupported[64];               // the preparation's unsupported reason
-  uint8_t outcome[48];                   // each request's outcome, REQUEST_OUTCOME_*
-  int8_t outcome_caster[48];             // each run request's caster player
-  uint8_t outcome_overland[48];          // whether each run request is overland
-  uint8_t outcome_stage[48];             // the number of conversions admitted before each run request's outcome stage
+  uint8_t outcome[49];                   // each request's outcome, REQUEST_OUTCOME_*
+  int8_t outcome_caster[49];             // each run request's caster player
+  uint8_t outcome_overland[49];          // whether each run request is overland
+  uint8_t outcome_stage[49];             // the number of conversions admitted before each run request's outcome stage
 } EngineState;
-_Static_assert(sizeof(EngineState)==15608,"EngineState size");
+_Static_assert(sizeof(EngineState)==15616,"EngineState size");
 _Static_assert(__builtin_offsetof(EngineState,DGROUP)==0,"EngineState.DGROUP");
 _Static_assert(__builtin_offsetof(EngineState,_UNITS)==72,"EngineState._UNITS");
 _Static_assert(__builtin_offsetof(EngineState,BATTLE_UNIT)==144,"EngineState.BATTLE_UNIT");
@@ -2156,13 +2158,13 @@ _Static_assert(__builtin_offsetof(EngineState,entry_battle)==7832,"EngineState.e
 _Static_assert(__builtin_offsetof(EngineState,entry_unit)==7952,"EngineState.entry_unit");
 _Static_assert(__builtin_offsetof(EngineState,entry_stated)==7988,"EngineState.entry_stated");
 _Static_assert(__builtin_offsetof(EngineState,outcome_site)==7992,"EngineState.outcome_site");
-_Static_assert(__builtin_offsetof(EngineState,special_type_word)==8184,"EngineState.special_type_word");
-_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8186,"EngineState.unit_types_bytes");
-_Static_assert(__builtin_offsetof(EngineState,unsupported)==15350,"EngineState.unsupported");
-_Static_assert(__builtin_offsetof(EngineState,outcome)==15414,"EngineState.outcome");
-_Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15462,"EngineState.outcome_caster");
-_Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15510,"EngineState.outcome_overland");
-_Static_assert(__builtin_offsetof(EngineState,outcome_stage)==15558,"EngineState.outcome_stage");
+_Static_assert(__builtin_offsetof(EngineState,special_type_word)==8188,"EngineState.special_type_word");
+_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8190,"EngineState.unit_types_bytes");
+_Static_assert(__builtin_offsetof(EngineState,unsupported)==15354,"EngineState.unsupported");
+_Static_assert(__builtin_offsetof(EngineState,outcome)==15418,"EngineState.outcome");
+_Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15467,"EngineState.outcome_caster");
+_Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15516,"EngineState.outcome_overland");
+_Static_assert(__builtin_offsetof(EngineState,outcome_stage)==15565,"EngineState.outcome_stage");
 
 typedef struct {
   Rec_BATTLE_UNIT battle;                // g.BATTLE_UNIT[0]

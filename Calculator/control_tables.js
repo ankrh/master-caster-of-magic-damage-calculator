@@ -327,7 +327,8 @@ const MOM131_CONTROLS = Object.freeze([
     request: { spell: SPELL_BERSERK, beneficial: true },
     tooltip: 'Doubles melee strength.\nSets defense to 0.' },
   // Combat enchantments: a side spell on the card is its side's (the descriptions of Prayer, High
-  // Prayer, Metal Fires and Blur), and Black Prayer's penalty is the enemy's cast.
+  // Prayer, Metal Fires, Blur and Mass Invisibility), and Black Prayer's penalty is the enemy's
+  // cast.
   { key: 'prayer', label: 'Prayer', kind: 'request',
     request: { spell: SPELL_PRAYER, beneficial: true },
     tooltip: '+10% To hit, +10% To block and +1 resistance.\n'
@@ -349,6 +350,12 @@ const MOM131_CONTROLS = Object.freeze([
       + 'so at most half the hits, rounded up, are negated.\n'
       + "MoM 1.31 bug: the unit's own Illusion Immunity disables Blur, and the\n"
       + "attacker's Illusion Immunity does not." },
+  // Mass Invisibility: the store sets its side's slot (F402, 131:0x827F9), and
+  // `BU_Apply_Battlefield_Effects` ORs the Invisibility enchantment into the battle record of each
+  // unit of that side (131:0x9072B..0x9075D), which every reader of Invisibility tests beside the
+  // persistent record's. It has no target screen (131:0x83C01..0x83C08).
+  { key: 'massInvisibility', label: 'Mass Invisibility', kind: 'request',
+    request: { spell: SPELL_MASS_INVISIBILITY, beneficial: true }, grants: ['invisibility'] },
   { key: 'trueLight', label: 'True Light', kind: 'globalRequest',
     request: { spell: SPELL_TRUE_LIGHT, caster: 0 },
     tooltip: 'Life units: +1 melee, ranged, thrown, breath and gaze strength,\n'
@@ -653,6 +660,7 @@ const CP160_DESCRIPTIONS = Object.freeze({
   metalFires: MOM131_DESCRIPTION,
   blur: { tooltip: 'Each hit scored on the unit has a 10% chance to be negated.\n'
     + 'Does not apply to Immolation or Wall of Fire.' },
+  massInvisibility: MOM131_DESCRIPTION,
   trueLight: MOM131_DESCRIPTION,
   darkness: MOM131_DESCRIPTION,
   warpReality: MOM131_DESCRIPTION,

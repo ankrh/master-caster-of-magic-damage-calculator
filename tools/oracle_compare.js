@@ -89,8 +89,8 @@
 //     requests can change. The combat requests follow every card's stages;
 //   - a cast by player 1 runs through the human player's screens with the two players
 //     relabelled (tools/oracle.py, *Cast requests*, `Casts.relabel`);
-//   - a marked unit enchantment, Haste, Chaos Channels outcome, Prayer, High Prayer, Metal Fires
-//     or Blur is cast by the marked unit's own player, and a marked curse or Black Prayer by the
+//   - a marked unit enchantment, Haste, Chaos Channels outcome, Prayer, High Prayer, Metal Fires,
+//     Blur or Mass Invisibility is cast by the marked unit's own player, and a marked curse or Black Prayer by the
 //     other player; a unit spell targets the marked unit;
 //   - a marked Webbed is a Web cast by the other player, whose web the oracle then states
 //     destroyed in an earlier round (tools/oracle.py, *Cast requests*);
@@ -217,7 +217,8 @@ const SPELLS = {
   ccFlight: ['Chaos Channels', OWN, 1], ccFireBreath: ['Chaos Channels', OWN, 2],
   ccDefense: ['Chaos Channels', OWN, 3],
   metalFires: ['Metal Fires', OWN], prayer: ['Prayer', OWN], highPrayer: ['High Prayer', OWN],
-  blur: ['Blur', OWN], blackPrayer: ['Black Prayer', ENEMY],
+  blur: ['Blur', OWN], massInvisibility: ['Mass Invisibility', OWN],
+  blackPrayer: ['Black Prayer', ENEMY],
 };
 // The requests whose web was destroyed in an earlier round (the oracle's "destroyed_web").
 const DESTROYED_WEB = new Set(['webbed']);

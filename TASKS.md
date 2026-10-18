@@ -14,10 +14,9 @@ versions, only its CP 1.60 scope is active.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F813** | A Mass Invisibility control for MoM 1.31 and CP 1.60, with fixtures pinning where it differs from Invisibility. Category: faithfulness. |
-| 2 | **F814** | A Flying Fortress city-enchantment control for CP 1.60. Category: faithfulness. |
-| 3 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
-| 4 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 1 | **F814** | A Flying Fortress city-enchantment control for CP 1.60. Category: faithfulness. |
+| 2 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
+| 3 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -167,10 +166,6 @@ the disagreeing cases, then a clean run, once both are fixed.
 
 
 
-
-## F813 — Mass Invisibility
-
-Approved 2026-10-18 by the user in conversation, from the spell audit. Category: **faithfulness**. `BU_Apply_Battlefield_Effects` ORs `UE_INVISIBILITY` into the battle record of the caster's side from combat-enchantment slots `0x16`/`0x17` (`unitcalc.c`, `131:0x9072B..0x90776`, `160:=`); `native/unitcalc.c` already reads them (cause `CAUSE_MASS_INVISIBILITY`) but no control states them. Offer it as the side's combat enchantment, in the globals frame if its effect is the same whichever side holds it (CLAUDE.md *Input/output contract*), check it with the oracles, and add fixtures that pin where it differs from the Invisibility spell (its target screen, for example a Magic-Immune unit, and its write cause).
 
 ## F814 — CP 1.60 Flying Fortress
 
