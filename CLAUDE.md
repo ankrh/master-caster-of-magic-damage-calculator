@@ -83,6 +83,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   fails. Resistance rolls that are part of an attack (Poison Touch, Stoning, Death Gaze, Life Steal)
   are modelled exactly, and resistance granted or imposed by a landed effect still modifies the
   stat.
+- A marked effect states that its cast landed: a roll that would have cancelled the cast
+  (Counter Magic, Suppress Magic, Tranquility) is taken as failed. The effect's own admission
+  still applies, and the spell wards' counter is a deviation below.
 - A unit curse whose resistance roll no die can pass, because the target's effective resistance
   plus the spell's resistance modifier leaves no face of the die above it, fails as it does
   against an immunity: the unit cannot have been affected, and the curse is refused.
@@ -173,6 +176,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   at `0x6C6C7`) is taken to leave some, and the click handler's test of them (MoM 1.31
   `0x6D299`) passes unless a ported store leaves none, such as the preparation pass's store for a
   unit in Black Sleep (`0x6C9CF`) or `Battle_Unit_Moves2`'s return while `Web_HP` is positive.
+  Entangle's loss of movement (MoM 1.31 and CP 1.60) is movement, and is not offered.
 - A custom card's unit that has a ranged attack and no Caster flag is stated with 4 ammunition, the
   number the roster's shot-using units carry; a roster unit keeps its own. The engine's ammunition
   tests then run as written.
@@ -256,7 +260,8 @@ named as one when it is proposed, and listed here.
 - **Wall Crusher is not applied to the city-wall defense bonus.** In CoM2 a Wall-Crusher attacker calls `CrushWall` before its own attack resolves, so an intact segment's +3 becomes +1 within the same click. The calculator does not model that transition.
 - **Rust's two resistance rolls are represented as a single control despite being two independent conditions in the binary.**
 - **A spell ward's counter of combat spells is not modelled.** CoM 1's Realm Ward and CoM2's and
-  Warlord's Spell Ward apply only their stat penalties to units of the warded realm. No cast is
+  Warlord's Spell Ward apply only their stat penalties to units of the warded realm; MoM 1.31's
+  and CP 1.60's Spell Ward has no stat effect and is not offered. No cast is
   refused by a ward, although the helptext of each build says the ward counters every combat spell
   of its realm cast in the city unless the caster has researched Spell of Mastery.
 - **Modern Mystic Surge's random draws are not modelled.** The `mysticSurge` mark on CoM2 and
