@@ -463,8 +463,9 @@ async function matrixPrepareRows(groups, context, workers, run, engine) {
   }
 }
 
-// A cell the port does not execute, and a refused attack, has no ratio; the ranged means read the
-// numbered cells only, and the melee sort keys a refused attack too (`meleeMatrixSortRatio`).
+// A cell the port does not execute, and a refused attack, has no ratio; the ranged attacker means
+// read the numbered cells only, and the ranged defender means and the melee sort keys a refused
+// attack too.
 function numberedRatios(values) {
   return values.filter(value => value != null);
 }
@@ -514,8 +515,12 @@ function rangedMatrixAttackerMeanDamage(cells, defenderIndexes) {
     defenderIndexes.map(defenderIndex => cells[defenderIndex].ratio)));
 }
 
+// A defender's ranged sort key: its mean damage, where a refused attack counts as 0 in the
+// defender's favour. A defender with no numbered cell has none, and sorts last.
 function rangedMatrixDefenderMeanDamage(rows, defenderIndex) {
-  return meanMatrixCellValue(numberedRatios(rows.map(row => row.cells[defenderIndex].ratio)));
+  const cells = rows.map(row => row.cells[defenderIndex]);
+  if (!cells.some(cell => cell.ratio != null)) return null;
+  return meanMatrixCellValue(numberedRatios(cells.map(cell => cell.refused ? 0 : cell.ratio)));
 }
 
 function compareMeleeMatrixSortKeys(a, b) {

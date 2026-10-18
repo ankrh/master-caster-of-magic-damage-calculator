@@ -327,16 +327,18 @@ for (const version of portedVersions()) {
           cache.defenders[0].state, matrixGlobals(mode, version)));
         // Either shows a dash with its reason. It leaves the unit without a ranged mean, and a line
         // with no numbered cell without a melee sort key. Beside a numbered cell, a refused attack
-        // counts as a loss for the attacker and a win for the defender.
+        // counts as a loss for the attacker and a win for the defender, and as 0 in a ranged
+        // defender's mean.
         const view = matrixCellPresentation(cell, mode);
         const sortKey = mode === 'ranged' ? rangedMatrixAttackerMeanDamage(cache.rows[0].cells, [0])
           : meleeMatrixAttackerSortKey(cache.rows[0].cells, [0]);
-        const defenderSortKey = mode === 'ranged' ? null
+        const defenderSortKey = mode === 'ranged' ? rangedMatrixDefenderMeanDamage(cache.rows, 0)
           : meleeMatrixDefenderSortKey(cache.rows, 0);
         const numbered = { ratio: 4, refused: false };
         const mixedSortKey = mode === 'ranged' ? null
           : meleeMatrixAttackerSortKey([cell, numbered], [0, 1]);
-        const mixedDefenderSortKey = mode === 'ranged' ? null
+        const mixedDefenderSortKey = mode === 'ranged'
+          ? rangedMatrixDefenderMeanDamage([{ cells: [cell] }, { cells: [numbered] }], 0)
           : meleeMatrixDefenderSortKey([{ cells: [cell] }, { cells: [numbered] }], 0);
         reports.push({ mode, kind, cell, expectedReasons: card.unsupported || null,
           expectedNote: card.supported ? card.result.refusal.message : null,
@@ -362,6 +364,9 @@ for (const version of portedVersions()) {
       } else if (mode === 'melee') {
         expect(mixedSortKey).toEqual({ wins: 1, meanLog: Math.log10(4) });
         expect(mixedDefenderSortKey).toEqual({ wins: 0, meanLog: Math.log10(0.25) });
+      } else {
+        // In the ranged defender mean a refused attack counts as 0, in the defender's favour.
+        expect(mixedDefenderSortKey).toBe(kind === 'refusal' ? 2 : 4);
       }
       if (kind === 'unsupported') {
         expect(cell.ratio).toBeNull();
