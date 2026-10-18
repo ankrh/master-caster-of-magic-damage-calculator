@@ -456,8 +456,7 @@ Each rider that contributes damage inside a combat phase gets its own histogram 
 plotted in HP on one shared axis. Figures killed is a derived label, not a separate quantity. Life
 Steal's healing plots source HP; it is the only rider off the shared axis. Cause Fear is a phase of
 its own, whose histograms plot figures removed. A rider whose gate is false for the matchup is
-omitted; a rider that is gated
-on but lands with probability zero is drawn with all mass at 0.
+omitted; a rider that is gated on but lands with probability zero is drawn with all mass at 0.
 
 Life Steal’s source-HP histogram shows the sum of the HP gained from each heal, measured with pending attack damage applied and remaining HP floored at zero. Each record transition is retained for later calls, subject to the deliberate deviations.
 
