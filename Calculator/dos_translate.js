@@ -24,10 +24,10 @@
 //     branches for a player other than the human, so the translation (`native/translate.c`)
 //     halts rather than state such a state. Any other read that treats player 0 specially is decided case by case (CLAUDE.md,
 //     *Rulings*). Card a's unit makes the click, as the tactical attacker.
-//     The strategic defender is the side CP 1.60's Overland defender control states, and card
-//     b's in MoM 1.31, which offers no such control (CLAUDE.md, *Rulings*): the combat routine's
-//     arguments make `_combat_attacker_player` the strategic attacker's player and
-//     `_combat_defender_player` the strategic defender's. The combat routine's list is the
+//     Card b's side is the strategic defender, and card a's the strategic attacker (CLAUDE.md,
+//     *Rulings*; neither DOS version ported offers an Overland defender control): the combat
+//     routine's arguments make `_combat_attacker_player` player 0 and `_combat_defender_player`
+//     player 1 (`native/prepare.c`). The combat routine's list is the
 //     strategic attacker's unit, and the loader finds the strategic defender's on the square
 //     (F399, terms L and S), so the battle units are in that order;
 //   - a custom card is a shipped `unit_types` row replaced by the card's row
@@ -783,19 +783,10 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
   }
   const node = table.nodeAura[globals.nodeAura];
   const wallsWord = table.cityWalls[globals.cityWalls];
-  // The strategic defender: the Overland defender control's side where the version offers it,
-  // and card b's otherwise (conventions above).
-  const strategicDefender = globalEnchantmentAllowedForVersion('strategicDefender', version)
-    ? globals.strategicDefender : 'b';
-  if (!(strategicDefender in DOS_CARD_UNIT)) {
-    throw new Error(`Preparation: strategic defender ${JSON.stringify(strategicDefender)} is no `
-      + 'side.');
-  }
   return { supported: true, globals: dosCopyPreparedValue(globals),
     sides: { a: { cityPosition: stateA.cityPosition }, b: { cityPosition: stateB.cityPosition } },
     globalsUnsupported: reasons, globalKeys,
     preparation: {
-      strategic_defender: DOS_CARD_UNIT[strategicDefender],
       // The city, inferred from the controls that state one (conventions above).
       city: globalsStateCity(globals),
       walls_word: wallsWord ?? 0,

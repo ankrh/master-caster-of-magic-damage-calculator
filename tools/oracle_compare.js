@@ -30,10 +30,10 @@
 // Conventions the mapping adopts (each is a choice, not a derivation):
 //   - the conventions are MoM 1.31's, stated on the build's own binaries;
 //   - card a's unit is player 0's and card b's player 1's; card b's side is the strategic
-//     defender unless the Overland defender control states card a's (the project CLAUDE.md's
-//     Ruling; MoM 1.31 offers no such control), so `combat.attacker` is player 0 and
-//     `combat.defender` player 1, or the reverse, and the preparation passes before the click
-//     are F399's two for card b defending, with player 0 as `g_BD8C`;
+//     defender (the project CLAUDE.md's Ruling; neither build offers an Overland defender
+//     control), so `combat.attacker` is player 0 and `combat.defender` player 1, and the
+//     preparation passes before the click are F399's two for that case, with player 0 as
+//     `g_BD8C`;
 //   - a custom card is one shipped unit-type row (`CUSTOM_ROWS`, one per side and per Fantastic
 //     control) replaced by the card's numbers; `toHitMod` is the row's To_Hit. The row
 //     answers the engine's tests of the type byte as a unit of that kind does (the project
@@ -330,9 +330,6 @@ function specFor(state) {
     if (g.perSide[side].eyeOfHeaven) return skip(`${side}: eyeOfHeaven`);
   }
   for (const k of ['hurricane', 'poxHost', 'chaosConjunction']) if (g[k]) return skip(`global ${k}`);
-  // The strategic defender is card b's side unless the Overland defender control states card a's
-  // (conventions above).
-  if (g.strategicDefender === 'a') Object.assign(spec.combat, { attacker: 1, defender: 0 });
   if (int(g.blazingEyes || 0, 'blazingEyes')) return skip('global blazingEyes');
 
   const marks = { a: [], b: [] };

@@ -704,9 +704,8 @@ const MOM_CP_CONTROLS = Object.freeze([
     'warlordRetort', 'enchantment_holyBonus', 'enchantment_resistanceToAll', 'wallOfFire', 'wallOfDarkness', 'heavenlyLight', 'cloudOfShadow',
     'eternalNightHeld', 'chaosSurgeHeld', 'nodeAura', 'rangedCheck', 'rangedDist', 'cityWalls']),
   ...portedMoM131Controls(MOM131_REQUEST_KEYS),
-  Object.freeze({ key: 'strategicDefender', label: 'Overland defender', kind: 'global',
-    tooltip: 'The side whose army was attacked on the overland map; it owns the city,\n'
-      + 'if the battle is in one.\nThe Attacker always makes the attack being calculated.' }),
+  // No Overland defender row: card B's side is the strategic defender (CLAUDE.md, *Rulings*;
+  // `dosCreatePreparationContext`, `dos_translate.js`).
 ]);
 for (const key of Object.keys(CP160_DESCRIPTIONS)) {
   if (!MOM_CP_CONTROLS.some(row => row.key === key)) {

@@ -761,7 +761,7 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze([...new Set(Object.values(DOS_S
 //   its order, wizard_global_count of them; received: the card's received battlefield bonuses,
 //   by RECEIVED_<field>.
 // - the fixed settings', the same for every card the context prepares (its `preparation`,
-//   dosCreatePreparationContext): strategic_defender, the strategic defender's player; city, wall_of_fire, wall_of_darkness, cloud_of_shadow, heavenly_light: whether the
+//   dosCreatePreparationContext): city, wall_of_fire, wall_of_darkness, cloud_of_shadow, heavenly_light: whether the
 //   globals state a city and each city enchantment; walls_word: the word City walls puts on each intact
 //   `walls[]` square at the click (the support table's `cityWalls`), 0 for None; chaos_surge:
 //   whether player 0 holds Chaos Surge, which in CP 1.60 states that some wizard does; eternal_night:
@@ -811,7 +811,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
   ] });
   const wizardGlobals = DOS_NATIVE_PREPARATION_WIZARD_GLOBALS;
   const input = dosNativeLayout({ name: 'NativePreparation', members: [
-    at('card', 'uint8', { max: 1 }), at('strategic_defender', 'uint8', { max: 1 }),
+    at('card', 'uint8', { max: 1 }),
     flag('custom'), at('row', 'uint8', { count: DOS_LAYOUTS.unit_types.stride }),
     dosNativeRecord('unit', 'unit', '_UNITS', ['type', 'Level', 'XP', 'mutations']),
     flag('hero'),

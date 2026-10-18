@@ -16,14 +16,13 @@ versions, only its CP 1.60 scope is active.
 |---|---|---|
 | 1 | **F805** | Saved states and share links from before `eternalNightHeld` restore with it off (one-line migration). Category: other. |
 | 2 | **F806** | A CP 1.60 sailing transport in a stated city is prepared with the game's set-aside, so the Sailing-in-a-city deviation refuses the matchup. Category: faithfulness. |
-| 3 | **F807** | Drop CP 1.60's Overland defender control: flipping it moves no number. Category: other. |
-| 4 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
-| 5 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
-| 6 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
-| 7 | **F808** | F423 says the first-action closure has 598 routines; the closure tool counts 584. Low priority. Category: documentation. |
-| 8 | **F809** | The oracle states two preparation passes for CP 1.60, which runs one (`160:0x6B3E3`). Low priority. Category: other. |
-| 9 | **F810** | The UI suites exercise CP 1.60 only in four tests and the preset gate; run the version-agnostic page tests per active version. Category: other. |
-| 10 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 3 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
+| 4 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
+| 5 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
+| 6 | **F808** | F423 says the first-action closure has 598 routines; the closure tool counts 584. Low priority. Category: documentation. |
+| 7 | **F809** | The oracle states two preparation passes for CP 1.60, which runs one (`160:0x6B3E3`). Low priority. Category: other. |
+| 8 | **F810** | The UI suites exercise CP 1.60 only in four tests and the preset gate; run the version-agnostic page tests per active version. Category: other. |
+| 9 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -179,10 +178,6 @@ Approved 2026-10-18 by the user in conversation, from F796. Category: **other**.
 ## F806 — CP 1.60 sailing transports in a city
 
 Approved 2026-10-18 by the user in conversation, from F797. Category: **faithfulness**. CP 1.60's loader sets aside a sailing transport in a city (`status = 3`, `FUN_75D93`, `F399.combat-start.evidence.md` *CP 1.60*); the support table keeps such units unsupported (`cityTransports`, `Calculator/dos_translate.js`). Prepare them faithfully with the set-aside so the Sailing-with-a-stated-city deviation refuses the matchup with its reason, as in every other version. F797 noted that marked requests would then land on a set-aside unit the game could not target; establish what the target screen does with a status-3 unit and follow it.
-
-## F807 — CP 1.60's Overland defender control
-
-Approved 2026-10-18 by the user in conversation, from F270.1. Category: **other**. Flipping the control changed nothing on 658 CP 1.60 fixture cards or 20 targeted probes (F270.1), as F770 found for 1.31. Remove it from CP 1.60's card and globals, let card B's side be the strategic defender as in 1.31 (CLAUDE.md *Rulings*), and handle saved states under the restore rule; if a CLAUDE.md Ruling names the control for CP 1.60, propose the wording.
 
 ## F808 — F423's closure count
 

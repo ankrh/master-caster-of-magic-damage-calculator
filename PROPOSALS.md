@@ -44,3 +44,17 @@ Text:
   Sorcery units, and non-Chaos units). The units with magical weapons are, in MoM 1.31,
   "Fantastic and Generic units (Trireme, Galley, Warship and Catapult)", and in MoM CP 1.60
   "Fantastic units".
+
+Document: CLAUDE.md
+Section: Rulings (the bullet "Card A's unit makes the click and is the tactical attacker")
+Change: deletion
+Text:
+  strategic defender. In MoM 1.31, which offers no Overland defender control, card B's side is
+  the strategic defender.
+
+Document: CLAUDE.md
+Section: Rulings (the bullet "Card A's unit makes the click and is the tactical attacker")
+Change: addition
+Text:
+  strategic defender. In MoM 1.31 and CP 1.60, which offer no Overland defender control, card
+  B's side is the strategic defender.

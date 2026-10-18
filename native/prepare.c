@@ -451,11 +451,11 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   if(level!=g->_UNITS[in->card].Level)
     PUT_STATED(&g->_UNITS[in->card],Level,level,CAUSE_RULING,
       "ruling:the stored level is Calc_Unit_Level of the converted unit");
-  // The combat routine's arguments: the strategic attacker
-  // and defender, and the list of the attacker's units, which holds the card's unit where its side
-  // attacks; the defender's is found by the loader on the square
+  // The combat routine's arguments: the strategic attacker, card a's player, and defender, card
+  // b's (CLAUDE.md, *Rulings*), and the list of the attacker's units, which holds the card's unit
+  // where its side attacks; the defender's is found by the loader on the square
   // (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`, terms L and S).
-  int64_t S=in->strategic_defender,L=1-S;
+  const int64_t L=0,S=1;
   int64_t list[1];
   int64_t count=0;
   if(in->card==L)list[count++]=L;
@@ -477,7 +477,7 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
 // One card's preparation from the input at native_prep_input, traced or not: the engine state it
 // leaves is at native_prep_state. An input outside the ranges JavaScript packs halts.
 static void prepare_input_check(const NativePreparation *in){
-  if(in->card>1||in->strategic_defender>1||in->request_count>PREPARATION_REQUESTS
+  if(in->card>1||in->request_count>PREPARATION_REQUESTS
       ||in->wizard_global_count>sizeof in->wizard_globals||in->in_place<-1
       ||in->in_place>=(int)(sizeof UT_IN_PLACE_FANTASTIC_ROWS/sizeof UT_IN_PLACE_FANTASTIC_ROWS[0]))
     HALT("The preparation input is not one JavaScript packs.");

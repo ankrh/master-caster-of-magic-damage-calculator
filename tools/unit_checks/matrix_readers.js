@@ -463,6 +463,7 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
     'realmWard@com2_1.05.11', 'realmWard@com2_warlord_1.5.12.9', 'realmWard@mom_1.31',
     'realmWard@mom_cp_1.60.00', 'spellWard@com_6.08', 'spellWard@mom_1.31',
     'spellWard@mom_cp_1.60.00', 'strategicDefender@mom_1.31',
+    'strategicDefender@mom_cp_1.60.00',
     'trueLight@com2_1.05.11', 'trueLight@com_6.08',
   ].join(' '), 'the matrix withholds exactly the global/version cells the card rule withholds');
 
