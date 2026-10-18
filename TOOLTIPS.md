@@ -7,8 +7,8 @@ version. A version's ability, enchantment, DOS special-flag and globals-frame de
 control table's (`Calculator/control_tables.js`). Card-condition descriptions are shared with
 matrix rows in `ui_abilities.js`. Do not select sentences by filtering version names from prose.
 
-MoM 1.31 has authored descriptions. Other versions show that combat calculation is not yet
-implemented. The older all-version strings in `Calculator/abilities.js` and
+MoM 1.31 and MoM CP 1.60 have authored descriptions. Other versions show that combat
+calculation is not yet implemented. The older all-version strings in `Calculator/abilities.js` and
 `Calculator/enchantments.js` remain source material for their future ports and F270's
 verification; they are not a second active presentation catalog.
 
@@ -28,9 +28,10 @@ and no more. Lines come in this order:
    roll can land it, as `resistance < N`. The landing roll itself is never described.
 2. The main effect, as a fragment with numbers: `−2 melee and −2 missile strength.`
 3. Each further effect on the numbers.
-4. Bugs, each line starting `MoM 1.31 bug:`, with as many lines as the bugs need. A bug the
-   calculator does not reproduce, because a Ruling decides the value instead, reads
-   `MoM 1.31 bug, not modeled: …`.
+4. Bugs, each line starting with the version's name and `bug:` (`MoM 1.31 bug:`,
+   `MoM CP 1.60 bug:`), with as many lines as the bugs need. A bug the calculator does not
+   reproduce, because a Ruling decides the value instead, reads `MoM 1.31 bug, not modeled: …`
+   (`MoM CP 1.60 bug, not modeled: …`).
 
 A spell that grants an ability says `Grants Flying (see ability tooltip).`, and the ability's
 tooltip carries the description. A spell that grants several abilities names them in one line:

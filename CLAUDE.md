@@ -220,8 +220,8 @@ Where the calculator cannot know what happened before the click, these rulings d
 - Card A's unit makes the click and is the tactical attacker; card B's is the tactical
   defender. Which side is the strategic attacker and which the strategic defender is stated by
   the globals' Overland defender control, and a city on the combat square belongs to the
-  strategic defender. In MoM 1.31, which offers no Overland defender control, card B's side is
-  the strategic defender.
+  strategic defender. In MoM 1.31 and CP 1.60, which offer no Overland defender control, card
+  B's side is the strategic defender.
 
 In MoM 1.31 and CP 1.60, each Received holy bonus and Received resistance to all control states the strongest contribution supplied by off-card units of that card’s original side. Received resistance to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
 

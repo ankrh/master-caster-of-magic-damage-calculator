@@ -16,8 +16,8 @@ versions, only its CP 1.60 scope is active.
 |---|---|---|
 | 1 | **F812** | CP 1.60 `Battle_Unit_Heal`'s low-byte clear (`160:0x7FE5B`) in the port and the sampler. Category: faithfulness. |
 | 2 | **F792** | A clean CP 1.60 combination sweep. Needs F812. Category: faithfulness. |
-| 3 | **F801** | CP 1.60 Zombie Mastery in-place conversion. First decide how the battle record of the combat the unit died in is stated. Category: faithfulness. |
-| 4 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM` or retarget it to MoM 1.31: on CP 1.60, which offers no Raise Dead, it is vacuous. Low priority. Category: decision. |
+| 3 | **F801** | CP 1.60 Zombie Mastery in-place conversion, its immunity test read under the existing Ruling (user, 2026-10-18). Category: faithfulness. |
+| 4 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM`: CP 1.60 and MoM 1.31 offer no Raise Dead, so it is vacuous (user, 2026-10-18). Low priority. Category: decision. |
 | 5 | **F808** | F423 says the first-action closure has 598 routines; the closure tool counts 584. Low priority. Category: documentation. |
 | 6 | **F809** | The oracle states two preparation passes for CP 1.60, which runs one (`160:0x6B3E3`). Low priority. Category: other. |
 | 7 | **F810** | The UI suites exercise CP 1.60 only in four tests and the preset gate; run the version-agnostic page tests per active version. Category: other. |
@@ -188,6 +188,9 @@ Approved 2026-10-18 by the user in conversation, from F802. Category: **other**.
 ## F801 — CP 1.60 Zombie Mastery in place
 
 Approved 2026-10-17 by the user in conversation, from F454. Category: **faithfulness**. Port the CP branch of `Post_Combat_Zombie_Mastery_Branch` (`160:0x9C3C3..0x9C55D`; `F778.in-place-conversions.evidence.md`, CP 1.60). Its added Magic and Death Immunity test (`160:0x9C3C9`) reads the battle record of the combat the unit died in, which the port does not hold; bring the options for stating it to the user before porting.
+User decision, 2026-10-18: read the test under the existing in-place conversion Ruling. The source
+is a plain High Men Spearmen unit whose battle record, built from its type row, carries neither
+immunity, so the test admits; port the CP 1.60 branch's stores natively.
 
 ## F804 — the vacuous CP 1.60 Raise Dead fixture
 
