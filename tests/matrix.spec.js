@@ -325,33 +325,43 @@ for (const version of portedVersions()) {
         const cell = cache.rows[0].cells[0];
         const card = dosNativeCard(portPrepareCards(cache.rows[0].info.state,
           cache.defenders[0].state, matrixGlobals(mode, version)));
-        // Either shows a dash with its reason. It leaves the unit without a ranged mean; in melee an
-        // unsupported cell leaves it without a sort key, and a refused attack counts as a loss for
-        // the attacker and a win for the defender.
+        // Either shows a dash with its reason. It leaves the unit without a ranged mean, and a line
+        // with no numbered cell without a melee sort key. Beside a numbered cell, a refused attack
+        // counts as a loss for the attacker and a win for the defender.
         const view = matrixCellPresentation(cell, mode);
         const sortKey = mode === 'ranged' ? rangedMatrixAttackerMeanDamage(cache.rows[0].cells, [0])
           : meleeMatrixAttackerSortKey(cache.rows[0].cells, [0]);
         const defenderSortKey = mode === 'ranged' ? null
           : meleeMatrixDefenderSortKey(cache.rows, 0);
+        const numbered = { ratio: 4, refused: false };
+        const mixedSortKey = mode === 'ranged' ? null
+          : meleeMatrixAttackerSortKey([cell, numbered], [0, 1]);
+        const mixedDefenderSortKey = mode === 'ranged' ? null
+          : meleeMatrixDefenderSortKey([{ cells: [cell] }, { cells: [numbered] }], 0);
         reports.push({ mode, kind, cell, expectedReasons: card.unsupported || null,
           expectedNote: card.supported ? card.result.refusal.message : null,
-          text: view.text, tooltip: view.tooltip, sortKey, defenderSortKey });
+          text: view.text, tooltip: view.tooltip, sortKey, defenderSortKey, mixedSortKey,
+          mixedDefenderSortKey });
       }
       return reports;
     });
     for (const { mode, kind, cell, expectedReasons, expectedNote, text, tooltip, sortKey,
-      defenderSortKey } of annotations) {
+      defenderSortKey, mixedSortKey, mixedDefenderSortKey } of annotations) {
       expect(cell.unsupported).toEqual(expectedReasons);
       expect(cell.note).toEqual(expectedNote);
       expect(text).toBe('—');
       expect(tooltip).toBe(kind === 'unsupported' ? 'Not computed: ' + expectedReasons.join('; ')
         : expectedNote);
+      expect(sortKey).toBeNull();
+      expect(defenderSortKey).toBeNull();
       if (mode === 'melee' && kind === 'refusal') {
-        expect(sortKey).toEqual({ wins: 0, meanLog: -2 });
-        expect(defenderSortKey).toEqual({ wins: 1, meanLog: 2 });
-      } else {
-        expect(sortKey).toBeNull();
-        expect(defenderSortKey).toBeNull();
+        expect(mixedSortKey.wins).toBe(1);
+        expect(mixedSortKey.meanLog).toBeCloseTo((-2 + Math.log10(4)) / 2, 12);
+        expect(mixedDefenderSortKey.wins).toBe(1);
+        expect(mixedDefenderSortKey.meanLog).toBeCloseTo((2 + Math.log10(0.25)) / 2, 12);
+      } else if (mode === 'melee') {
+        expect(mixedSortKey).toEqual({ wins: 1, meanLog: Math.log10(4) });
+        expect(mixedDefenderSortKey).toEqual({ wins: 0, meanLog: Math.log10(0.25) });
       }
       if (kind === 'unsupported') {
         expect(cell.ratio).toBeNull();

@@ -482,22 +482,22 @@ function meleeMatrixSortRatio(cell) {
 }
 
 // A unit's melee sort key over its cells with a sort ratio: the number of matchups it wins, then
-// its mean capped log ratio. A unit with no such cell has no sort key, and sorts after every unit
-// that has one.
-function meleeMatrixSortKey(values) {
-  if (!values.length) return null;
+// its mean capped log ratio. A unit with no numbered cell, every cell of whose line is refused or
+// not executed, has no sort key, and sorts after every unit that has one.
+function meleeMatrixSortKey(cells, values) {
+  if (!cells.some(cell => cell.ratio != null)) return null;
   const wins = values.filter(value => value > 1).length;
   const meanLog = values.reduce((sum, value) => sum + cappedLog10Ratio(value), 0) / values.length;
   return { wins, meanLog };
 }
 
 function meleeMatrixAttackerSortKey(cells, defenderIndexes) {
-  return meleeMatrixSortKey(numberedRatios(
-    defenderIndexes.map(defenderIndex => meleeMatrixSortRatio(cells[defenderIndex]))));
+  const line = defenderIndexes.map(defenderIndex => cells[defenderIndex]);
+  return meleeMatrixSortKey(line, numberedRatios(line.map(meleeMatrixSortRatio)));
 }
 
 function meleeMatrixDefenderSortKey(rows, defenderIndex) {
-  return meleeMatrixSortKey(numberedRatios(rows.map(row => {
+  return meleeMatrixSortKey(rows.map(row => row.cells[defenderIndex]), numberedRatios(rows.map(row => {
     const attackerRatio = meleeMatrixSortRatio(row.cells[defenderIndex]);
     if (attackerRatio == null) return null;
     return attackerRatio > 0 ? 1 / attackerRatio : Infinity;
