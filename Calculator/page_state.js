@@ -312,6 +312,16 @@ function migratedSavedLevels(blob) {
   return migrated;
 }
 
+// The saved page state `blob` with a globals object that lacks `eternalNightHeld` stating it as
+// false, the migration a saved state or share link from before that control takes (CLAUDE.md,
+// *Input/output contract*). A stated value, whatever it is, is left for the restore's checks.
+function migratedSavedEternalNight(blob) {
+  const globals = blob.globals;
+  if (Object.prototype.toString.call(globals) !== '[object Object]'
+    || 'eternalNightHeld' in globals) return blob;
+  return { ...blob, globals: { ...globals, eternalNightHeld: false } };
+}
+
 // --- The saved form ---
 //
 // A saved card state is the card of roster selection `selection` without its side, which the key
