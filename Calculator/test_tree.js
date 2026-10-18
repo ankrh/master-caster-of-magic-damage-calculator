@@ -1422,7 +1422,7 @@ const TEST_TREE = [
     ],
   },
   { name: 'Version differences tests', subs: [
-      { name: 'CP 1.60 water battles', keys: ['navalMeleeCP160', 'navalShotCP160', 'waterWalkingRefusedCP160', 'waterWalkingCastAttackerCP160'] },
+      { name: 'CP 1.60 water battles', keys: ['navalMeleeCP160', 'navalShotCP160', 'navalCityRefusedCP160', 'navalCityRequestCP160', 'waterWalkingRefusedCP160', 'waterWalkingCastAttackerCP160'] },
       { name: 'CP 1.60 requests', keys: ['warpCreatureOutcomesCastCP160', 'shatterCastAdmittedCP160', 'webbedFlightDefenderCP160', 'blackPrayerCastCP160', 'berserkCastCP160', 'resistMagicBesideWraithFormCP160', 'blackChannelsRefusedChaosChannelsCP160', 'heroismAttackerCP160', 'heroismDefenderVeteranCP160', 'crusadeAddsLevelAttackerCP160', 'crusadeHitPointsCountLevelOnceCP160', 'crusadeUndeadNoHitPointsCP160', 'warlordRetortAddsLevelCP160', 'eldritchWeaponMeleeCP160', 'weaponKeptWerewolvesCP160', 'trueLightGlobalCP160'] },
       { name: 'CP 1.60 Eternal Night', keys: ['darknessGlobalCP160', 'eternalNightGlobalCP160', 'eternalNightBesideDarknessCP160', 'eternalNightHeavenlyLightCP160'] },
       { name: 'Bless', keys: ['blessMeleeFromDeath', 'blessMeleeFromDeathCoM2', 'blessMeleeFromChaos', 'blessMeleeFromChaosCoM2', 'blessMagicRangedDefMoM', 'blessMagicRangedNoDefCoM', 'blessMagicRangedNoDefCoM2', 'blessMagicRangedNoDefWarlord', 'blessFireBreathDefMoM', 'blessFireBreathDefCoM', 'blessImmolationDefMoM', 'blessImmolationDefCoM', 'blessResistBonusMoM', 'blessResistBonusCoM2', 'blessResistBonusWarlord'] },

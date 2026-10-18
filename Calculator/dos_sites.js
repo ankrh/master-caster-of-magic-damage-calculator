@@ -326,6 +326,11 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
     return `${spell.name} targets only units whose race is not a magical realm race, and this `
       + 'unit\'s race is one';
   }),
+  // Combat_Spell_Target_Screen: the grid the screen reads holds a unit only where its status is
+  // 0 (FUN_6D3EE, 131:0x6D606); the CP 1.60 loader sets a sailing transport aside in a city
+  // battle (160:0x76233).
+  ...dosOutcomeSite('6D606', 'the game sets this unit aside from the battle, so no combat spell '
+    + 'can target it'),
   // Combat_Spell_Target_Screen, CP 1.60: on the arm of a unit the caster does not control, a
   // target type for the caster's own units leaves for the refusal tail (160:0x85F24..0x85F26).
   ...dosOutcomeSite('85F26', 'this spell targets only its caster\'s own units', ['160']),

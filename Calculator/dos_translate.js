@@ -236,23 +236,16 @@ const DOS_SUPPORT_VALUES = Object.freeze({
 // Each table also states what the port executes beside the controls: whether the engine module
 // resolves the version's click (`click`), prepares its heroes (`heroes`), which of the conversions
 // a roster card of an in-place row was made by it runs, by cause (`inPlaceConversions`,
-// `UT_IN_PLACE_CONVERSION_CAUSES`; CLAUDE.md, *Rulings*), and
-// prepares, in a city combat, a roster unit its loader can set aside there as a sailing transport
-// (`cityTransports`); and it carries the control sections (`dosControlSections`). CP 1.60's heroes
-// are not ported, nor is its in-place conversion of a roster Zombies card, whose post-combat branch
-// adds a test of the battle record of the combat the unit died in
-// (`Post_Combat_Zombie_Mastery_Branch`, native/overland.c). Its loader sets aside a non-flying
-// sailing transport that is not Non-Corporeal wherever `g_C520` is not 6 (`FUN_75D93`,
-// 160:0x761C1..0x76233). With no stated city the card's own Sailing states water, class 6
-// (`translate_unit_state`, native/translate.c), and nothing is set aside; in a city the store is
-// made, and whether a request is admitted on the set-aside unit is not established, so such a
-// unit is not prepared there.
+// `UT_IN_PLACE_CONVERSION_CAUSES`; CLAUDE.md, *Rulings*); and it carries the control sections
+// (`dosControlSections`). CP 1.60's heroes are not ported, nor is its in-place conversion of a
+// roster Zombies card, whose post-combat branch adds a test of the battle record of the combat the
+// unit died in (`Post_Combat_Zombie_Mastery_Branch`, native/overland.c).
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({ ...DOS_SUPPORT_VALUES, click: true, heroes: true,
-    inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES, cityTransports: true,
+    inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,
     ...dosControlSections('mom_1.31') }),
   'mom_cp_1.60.00': Object.freeze({ ...DOS_SUPPORT_VALUES, click: true, heroes: false,
-    inPlaceConversions: Object.freeze(['lycanthropy']), cityTransports: false,
+    inPlaceConversions: Object.freeze(['lycanthropy']),
     ...dosControlSections('mom_cp_1.60.00') }),
 });
 
@@ -422,8 +415,7 @@ function dosMappedRowMask(table) {
 // name, DOS_NATIVE_PREPARATION): its `unit_types` row, its `_UNITS` and `_HEROES2` statements, its
 // Damage Taken and its owning wizard's retorts and `Globals[]`; the request controls it marks
 // (`requests`); and the reasons it is unsupported (`reasons`), where the source is not packed.
-// `city` is whether the fixed settings state a city.
-function dosTranslateCard(state, table, version, side, city) {
+function dosTranslateCard(state, table, version, side) {
   const reasons = [];
   const label = side === 'a' ? 'Attacker' : 'Defender';
   const unsupported = text => reasons.push(`${label}: ${text}`);
@@ -539,11 +531,6 @@ function dosTranslateCard(state, table, version, side, city) {
     const decoded = dosDecodeUnitTypeRow(row);
     if (inPlace >= 0 && !table.inPlaceConversions.includes(UT_IN_PLACE_CONVERSION_CAUSES[inPlace])) {
       unsupported(`${shipped.name}: the conversion that makes the unit is not ported for this `
-        + 'version yet');
-    }
-    if (city && !table.cityTransports && decoded.Transport > 0 && (decoded.Move_Flags & MV_SAILING)
-        && !(decoded.Move_Flags & MV_FLYING) && !(decoded.Abilities & UA_NONCORPOREAL)) {
-      unsupported(`${shipped.name}: a sailing transport in a city battle is not supported in this `
         + 'version yet');
     }
     // A roster card states its row; a card differing from it would be a different unit. A
@@ -827,7 +814,7 @@ function dosPreparationInput(state, side, context) {
   if (!(side in DOS_CARD_UNIT)) throw new Error(`Preparation: unknown side ${side}.`);
   const version = context.globals.version;
   const table = dosSupportTable(version);
-  const card = dosTranslateCard(state, table, version, side, context.preparation.city);
+  const card = dosTranslateCard(state, table, version, side);
   const unsupported = [...context.globalsUnsupported, ...card.reasons];
   if (unsupported.length) return { supported: false, unsupported };
   const requests = dosOrderedRequests(version, table, card.requests, side, context.globalKeys);

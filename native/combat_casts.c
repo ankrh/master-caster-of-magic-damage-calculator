@@ -147,6 +147,14 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
   int64_t DI=ST_FALSE;
   int64_t refused=0x8692E;
   #define CLEAR(site) do{DI=ST_FALSE;refused=(site);}while(0)
+  // The clicked cell is read from the grid FUN_6D3EE fills (DS 0xC524, 131:0x85E82..0x85E97),
+  // whose unit pass writes a battle unit's index only where its status is 0 (131:0x6D606; CP
+  // 1.60's FUN_6D3EE is 1.31's bytes, F544). A unit the loader set aside, CP 1.60's sailing
+  // transport (status 3, 160:0x76233), is in no cell the pass writes, so no click selects it. The
+  // fill's one other index write, the active unit's at its own square (131:0x6D744), is taken
+  // as not the set-aside unit's.
+  if(selected>=0&&engine_battle_unit(g,selected)->status!=bus_Active)
+    return (TargetScreen){.target=-1,.refused=0x6D606};
   if(!(selected>=0)){                                                          // 131:0x85E9A..0x85E9E
     NOT_PORTED("the target screen's empty-square branch (131:0x8675F)");
   }
