@@ -262,7 +262,7 @@ function renderRiderPanels(container, row, riders, sides) {
 
   const caption = document.createElement('summary');
   caption.className = 'breakdown-rider-caption';
-  caption.textContent = `Riders (${riders.length})`;
+  caption.textContent = `Components (${riders.length})`;
   band.appendChild(caption);
 
   const columns = document.createElement('div');
