@@ -463,12 +463,14 @@ async function matrixPrepareRows(groups, context, workers, run, engine) {
   }
 }
 
-// A cell the port does not execute, and a refused attack, has no ratio; the ranged attacker means
-// read the numbered cells only, and the ranged defender means and the melee sort keys a refused
-// attack too.
-function numberedRatios(values) {
-  return values.filter(value => value != null);
-}
+// A cell the port does not execute, and a refused attack, has no ratio. The rankings read a
+// refused attack by its group (`refusalRanking`, DOS_REFUSAL_RANKING): one with no matchup counts
+// in neither ranking; one whose attacker cannot attack any defender is a loss in the attacker's
+// ranking only; one whose defender cannot be hit is a loss for the attacker and a win for the
+// defender. A unit with no counted cell has no sort key, and sorts after every unit that has one.
+const matrixCellCounted = (cell, groups) => !cell.refused || groups.includes(cell.refusalRanking);
+const MATRIX_ATTACKER_COUNTS = [DOS_REFUSAL_RANKING.ATTACKER, DOS_REFUSAL_RANKING.DEFENDER];
+const MATRIX_DEFENDER_COUNTS = [DOS_REFUSAL_RANKING.DEFENDER];
 
 function cappedLog10Ratio(value) {
   if (value <= 0) return -2;
@@ -476,33 +478,34 @@ function cappedLog10Ratio(value) {
   return clamp(Math.log10(value), -2, 2);
 }
 
-// A melee cell's ratio for the sort keys: a refused attack is a win for the defender, as if the
-// attacker dealt no damage; a cell the port does not execute has none.
-function meleeMatrixSortRatio(cell) {
+// A melee cell's attacker ratio for the sort keys: a counted refused attack is a loss for the
+// attacker, as if it dealt no damage; null for a cell not counted or not executed.
+function meleeMatrixSortRatio(cell, groups) {
+  if (!matrixCellCounted(cell, groups)) return null;
   return cell.refused ? 0 : cell.ratio;
 }
 
-// A unit's melee sort key over its cells with a sort ratio: the number of matchups it wins, then
-// its mean capped log ratio. A unit with no numbered cell, every cell of whose line is refused or
-// not executed, has no sort key, and sorts after every unit that has one.
-function meleeMatrixSortKey(cells, values) {
-  if (!cells.some(cell => cell.ratio != null)) return null;
+// A unit's melee sort key over its counted ratios: the number of matchups it wins, then its mean
+// capped log ratio.
+function meleeMatrixSortKey(values) {
+  if (!values.length) return null;
   const wins = values.filter(value => value > 1).length;
   const meanLog = values.reduce((sum, value) => sum + cappedLog10Ratio(value), 0) / values.length;
   return { wins, meanLog };
 }
 
 function meleeMatrixAttackerSortKey(cells, defenderIndexes) {
-  const line = defenderIndexes.map(defenderIndex => cells[defenderIndex]);
-  return meleeMatrixSortKey(line, numberedRatios(line.map(meleeMatrixSortRatio)));
+  return meleeMatrixSortKey(defenderIndexes
+    .map(defenderIndex => meleeMatrixSortRatio(cells[defenderIndex], MATRIX_ATTACKER_COUNTS))
+    .filter(value => value != null));
 }
 
 function meleeMatrixDefenderSortKey(rows, defenderIndex) {
-  return meleeMatrixSortKey(rows.map(row => row.cells[defenderIndex]), numberedRatios(rows.map(row => {
-    const attackerRatio = meleeMatrixSortRatio(row.cells[defenderIndex]);
+  return meleeMatrixSortKey(rows.map(row => {
+    const attackerRatio = meleeMatrixSortRatio(row.cells[defenderIndex], MATRIX_DEFENDER_COUNTS);
     if (attackerRatio == null) return null;
     return attackerRatio > 0 ? 1 / attackerRatio : Infinity;
-  })));
+  }).filter(value => value != null));
 }
 
 function meanMatrixCellValue(values) {
@@ -510,17 +513,19 @@ function meanMatrixCellValue(values) {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-function rangedMatrixAttackerMeanDamage(cells, defenderIndexes) {
-  return meanMatrixCellValue(numberedRatios(
-    defenderIndexes.map(defenderIndex => cells[defenderIndex].ratio)));
+// A ranged mean over the counted cells, a counted refused attack as 0 damage.
+function rangedMatrixMeanDamage(cells, groups) {
+  return meanMatrixCellValue(cells.filter(cell => matrixCellCounted(cell, groups))
+    .map(cell => (cell.refused ? 0 : cell.ratio)).filter(value => value != null));
 }
 
-// A defender's ranged sort key: its mean damage, where a refused attack counts as 0 in the
-// defender's favour. A defender with no numbered cell has none, and sorts last.
+function rangedMatrixAttackerMeanDamage(cells, defenderIndexes) {
+  return rangedMatrixMeanDamage(defenderIndexes.map(defenderIndex => cells[defenderIndex]),
+    MATRIX_ATTACKER_COUNTS);
+}
+
 function rangedMatrixDefenderMeanDamage(rows, defenderIndex) {
-  const cells = rows.map(row => row.cells[defenderIndex]);
-  if (!cells.some(cell => cell.ratio != null)) return null;
-  return meanMatrixCellValue(numberedRatios(cells.map(cell => cell.refused ? 0 : cell.ratio)));
+  return rangedMatrixMeanDamage(rows.map(row => row.cells[defenderIndex]), MATRIX_DEFENDER_COUNTS);
 }
 
 function compareMeleeMatrixSortKeys(a, b) {
@@ -616,6 +621,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       note: null,
       sampled: false,
       refused: false,
+      refusalRanking: null,
     })),
   }));
   const cache = {
@@ -663,10 +669,11 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
         const start = nextCell;
         const count = Math.min(MATRIX_CELL_BATCH_SIZE, totalCells - start);
         nextCell += count;
-        const { ratios, reasons, notes, sampled, refused } =
+        const { ratios, reasons, notes, sampled, refused, rankings } =
           await matrixWorkerRequest(worker, { type: 'cells', start, count }, run);
         if (ratios.length !== count || reasons.length !== count || notes.length !== count
-            || sampled.length !== count || refused.length !== count) {
+            || sampled.length !== count || refused.length !== count
+            || rankings.length !== count) {
           throw new Error('Matrix worker returned an unexpected cell batch.');
         }
         for (let i = 0; i < count; i++) {
@@ -678,6 +685,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
           cell.note = notes[i];
           cell.sampled = sampled[i];
           cell.refused = refused[i];
+          cell.refusalRanking = rankings[i];
         }
         completedCells += count;
         if (onProgress) onProgress(completedCells, totalCells);
@@ -821,7 +829,7 @@ function currentMatrixView() {
       ? rangedMatrixDefenderMeanDamage(matrixRows, defenderIndex)
       : meleeMatrixDefenderSortKey(matrixRows, defenderIndex),
   }));
-  // A unit without a sort key, every cell of whose line has no number, goes last.
+  // A unit without a sort key, no cell of whose line is counted, goes last.
   const keyless = (a, b) => (a.sortKey === null) - (b.sortKey === null);
   if (sortAttackers) {
     matrixRows.sort((a, b) => keyless(a, b) || compareMeleeMatrixSortKeys(b.sortKey, a.sortKey)

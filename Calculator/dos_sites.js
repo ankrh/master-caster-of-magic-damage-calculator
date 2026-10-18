@@ -28,19 +28,26 @@ const DOS_CITY_POSITION_NAMES = Object.freeze({ outside: 'outside the city',
 // One site: its code's name (SITE_<name>); the click status it reports (DOS_NATIVE_CLICK_STATUS),
 // null for one the admission does not report as its site; the engine site it names, or null for a
 // code a ruling or deviation names; the test the card names; whether it decides the exchange
-// (`exchange`); and for a refusal its message and detail, from the admission and the context the
-// pair was prepared under.
+// (`exchange`); for a refusal its message and detail, from the admission and the context the
+// pair was prepared under; and the matrix rankings' group of the refusal (`ranking`,
+// DOS_REFUSAL_RANKING), null for a site no matchup query refuses at.
 function dosClickSite(name, status, site, test, explanation = {}) {
   return Object.freeze({ name, status, site, test, wall: false, exchange: false, refusal: null,
-    detail: null, ...explanation });
+    detail: null, ranking: null, ...explanation });
 }
+
+// The matrix rankings' groups of a refusal (ui_matrix.js): no matchup, which neither ranking
+// counts; the attacker cannot attack any defender, a loss in the attacker's ranking only; and the
+// defender cannot be hit, a loss for the attacker and a win for the defender.
+const DOS_REFUSAL_RANKING = Object.freeze({ MATCHUP: 'matchup', ATTACKER: 'attacker',
+  DEFENDER: 'defender' });
 
 // A test of the click handler `Combat_Click_Grid_Square` after which it makes no
 // `Battle_Unit_Attack` call: why in plain words, or a function of the refusal's arguments
 // (dosClickRefusal) stating them, and in the engine's.
-function dosClickHandlerSite(address, plain, why) {
+function dosClickHandlerSite(address, ranking, plain, why) {
   return dosClickSite(address, 'STOPPED', `Combat_Click_Grid_Square@mom131:0x${address}`,
-    'Combat_Click_Grid_Square', {
+    'Combat_Click_Grid_Square', { ranking,
       refusal: (...args) => 'Attack refused: '
         + `${typeof plain === 'function' ? plain(...args) : plain}.`,
       detail: (...args) => `Refused by Combat_Click_Grid_Square (131:0x${address}): `
@@ -51,9 +58,9 @@ function dosClickHandlerSite(address, plain, why) {
 // and why, in plain words and in the engine's. A click it makes the other kind of attack than the
 // Ranged attack control states is converted, and refused (CLAUDE.md, *Rulings*).
 const dosAttackKind = ranged => (ranged ? 'ranged' : 'melee');
-function dosExchangeSite(address, plain, why) {
+function dosExchangeSite(address, ranking, plain, why) {
   return dosClickSite(address, 'ATTACK', `Battle_Unit_Attack@mom131:0x${address}`,
-    'Battle_Unit_Attack', { exchange: true,
+    'Battle_Unit_Attack', { exchange: true, ranking,
       refusal: ({ click }) => 'Attack refused: the game would make this '
         + `${dosAttackKind(!click.ranged)} attack a ${dosAttackKind(click.ranged)} attack, `
         + `because ${plain}.`,
@@ -67,7 +74,7 @@ function dosExchangeSite(address, plain, why) {
 // `BU_AttackTarget` call.
 function dosWallSite(address, plain, why) {
   return dosClickSite(address, 'WALL', `Battle_Unit_Attack@mom131:0x${address}`,
-    'Battle_Unit_Attack', { wall: true,
+    'Battle_Unit_Attack', { wall: true, ranking: DOS_REFUSAL_RANKING.DEFENDER,
       refusal: () => `No attack on either unit: ${plain}, so neither unit takes damage.`,
       detail: () => `Battle_Unit_Attack's wall arm (131:0x${address}): ${why}. It makes no `
         + 'BU_AttackTarget call.' });
@@ -76,7 +83,8 @@ function dosWallSite(address, plain, why) {
 // A combat-entry test that leaves a side without a combat participant, or the deviation that
 // refuses the matchup.
 function dosEntrySite(name, site, test, message, detail) {
-  return dosClickSite(name, 'ENTRY', site, test, { refusal: () => message, detail: () => detail });
+  return dosClickSite(name, 'ENTRY', site, test, { ranking: DOS_REFUSAL_RANKING.MATCHUP,
+    refusal: () => message, detail: () => detail });
 }
 
 // The cause that left the attacker no movement, for the click handler's movement test
@@ -106,28 +114,28 @@ const DOS_LOADER_EXCLUDES_DETAIL = 'The combat loader excludes the special trans
 
 const DOS_CLICK_SITES = Object.freeze([
   dosClickSite('NONE', null, null, null),
-  dosClickHandlerSite('6D3C1', 'the Attacker cannot see the Defender: it is invisible, and no '
+  dosClickHandlerSite('6D3C1', DOS_REFUSAL_RANKING.DEFENDER, 'the Attacker cannot see the Defender: it is invisible, and no '
     + 'unit on the Attacker\'s side has Illusion Immunity or stands next to it',
   'the target square holds no unit: the defender is invisible and no '
     + 'unit of the attacker\'s side has Illusion Immunity or stands within one square of it, so '
     + 'the redraw gives it Image_Effect 5 (131:0x7BF54) and the grid fill FUN_6D3EE writes no '
     + 'index on its square (131:0x6D61B)'),
-  dosClickHandlerSite('6D1F3', 'the target is on the Attacker\'s own side',
+  dosClickHandlerSite('6D1F3', null, 'the target is on the Attacker\'s own side',
     'the target unit is on the attacker\'s side'),
-  dosClickHandlerSite('6D209', 'the target is not an active unit in the battle',
+  dosClickHandlerSite('6D209', null, 'the target is not an active unit in the battle',
     'the target unit\'s battle status is not 0'),
-  dosClickHandlerSite('6D299', (admission, context, attacker) => {
+  dosClickHandlerSite('6D299', DOS_REFUSAL_RANKING.ATTACKER, (admission, context, attacker) => {
     const cause = dosMovementStoreCause(attacker);
     return `the Attacker has no movement left${cause ? ` (${cause})` : ''}`;
   },
     'the attacker has no movement points left'),
-  dosClickHandlerSite('6D2ED', 'the wall square is not next to the Attacker, and the Attacker '
+  dosClickHandlerSite('6D2ED', DOS_REFUSAL_RANKING.ATTACKER, 'the wall square is not next to the Attacker, and the Attacker '
     + 'has no missile, boulder or magical ranged attack',
   'the target wall square is not adjacent, and the attacker has no '
     + 'boulder, missile or magic ranged attack'),
   // A melee click is made with a missile, boulder or magic attacker's shots spent (CLAUDE.md,
   // *Rulings*), so its ranged attack cannot reach the flier.
-  dosClickHandlerSite('6D30F', (admission, context) => (context.globals.rangedCheck
+  dosClickHandlerSite('6D30F', DOS_REFUSAL_RANKING.DEFENDER, (admission, context) => (context.globals.rangedCheck
     ? 'the Defender is flying, and the Attacker neither flies nor has a ranged, thrown, breath or '
       + 'gaze attack'
     : 'the Defender is flying, and in melee only an Attacker that flies or has a thrown, breath '
@@ -137,7 +145,7 @@ const DOS_CLICK_SITES = Object.freeze([
   // CP 1.60's `BU_Can_Melee_Across_City_Wall` refuses under Flying Fortress before its wall tests
   // (160:0x87D3C..0x87D6A), and an attacker those spare, flying or teleporting, the wall tests
   // spare too; so under Flying Fortress the refusal is Flying Fortress's.
-  dosClickHandlerSite('6D36A', (admission, context) => (context.globals.flyingFortress
+  dosClickHandlerSite('6D36A', DOS_REFUSAL_RANKING.DEFENDER, (admission, context) => (context.globals.flyingFortress
     ? 'Flying Fortress stops a melee attack between a unit inside the city and one outside by an '
       + 'Attacker that neither flies nor teleports, and the Attacker has no missile, boulder or '
       + 'magical ranged attack'
@@ -151,13 +159,14 @@ const DOS_CLICK_SITES = Object.freeze([
     : 'BU_Can_Melee_Across_City_Wall (131:0x87D2D) finds the defender on '
       + 'an intact city wall the attacker cannot strike across from outside, and the attacker has '
       + 'no boulder, missile or magic ranged attack to shoot with')),
-  dosClickHandlerSite('6D3A9', 'the Defender is not next to the Attacker, and the Attacker has '
+  dosClickHandlerSite('6D3A9', DOS_REFUSAL_RANKING.ATTACKER, 'the Defender is not next to the Attacker, and the Attacker has '
     + 'no missile, boulder or magical ranged attack',
   'the defender is not adjacent, and the attacker has no boulder, '
     + 'missile or magic ranged attack'),
   // `Battle_Unit_Attack` refuses a ranged attack beyond distance 1 that `Check_Attack_Ranged`
   // does not report visible.
   dosClickSite('9ADD0', 'REFUSED', 'Battle_Unit_Attack@mom131:0x9ADD0', 'Battle_Unit_Attack', {
+    ranking: DOS_REFUSAL_RANKING.DEFENDER,
     refusal: ({ click }) => {
       const why = DOS_CHECK_RANGED_REASONS[click.rangedCheck];
       if (!why) {
@@ -168,21 +177,21 @@ const DOS_CLICK_SITES = Object.freeze([
     },
     detail: ({ click }) => 'Refused by Battle_Unit_Attack (131:0x9ADD0), testing '
       + `Check_Attack_Ranged (131:0x876C0), which returns ${click.rangedCheck}.` }),
-  dosExchangeSite('9AE23', 'the Defender is more than one square away',
+  dosExchangeSite('9AE23', null, 'the Defender is more than one square away',
     'the defender is more than one square away'),
-  dosExchangeSite('9AE55', 'next to the Defender, the Attacker\'s ranged strength is not more '
+  dosExchangeSite('9AE55', DOS_REFUSAL_RANKING.ATTACKER, 'next to the Defender, the Attacker\'s ranged strength is not more '
     + 'than half its melee strength',
   'at distance 1 the attacker\'s ranged strength does not exceed half its melee strength'),
-  dosExchangeSite('9AE5C', 'next to the Defender, the Attacker has no missile, boulder or '
+  dosExchangeSite('9AE5C', DOS_REFUSAL_RANKING.ATTACKER, 'next to the Defender, the Attacker has no missile, boulder or '
     + 'magical ranged attack',
   'at distance 1 the attacker has no boulder, missile or magic ranged attack'),
-  dosExchangeSite('9AE8E', 'the Defender is next to the Attacker and has Missile Immunity',
+  dosExchangeSite('9AE8E', DOS_REFUSAL_RANKING.DEFENDER, 'the Defender is next to the Attacker and has Missile Immunity',
     'at distance 1 the defender has Missile Immunity'),
-  dosExchangeSite('9AEC0', 'the Defender is next to the Attacker and has Magic Immunity',
+  dosExchangeSite('9AEC0', DOS_REFUSAL_RANKING.DEFENDER, 'the Defender is next to the Attacker and has Magic Immunity',
     'at distance 1 the defender has Magic Immunity'),
-  dosExchangeSite('9AEE1', 'the Defender is next to the Attacker, which cannot see it',
+  dosExchangeSite('9AEE1', DOS_REFUSAL_RANKING.DEFENDER, 'the Defender is next to the Attacker, which cannot see it',
     'at distance 1 Check_Attack_Ranged does not report the defender visible'),
-  dosExchangeSite('9AECF', 'the Attacker\'s ranged strength is more than half its melee '
+  dosExchangeSite('9AECF', null, 'the Attacker\'s ranged strength is more than half its melee '
     + 'strength, its attack is a missile, boulder or magical ranged one, and the adjacent '
     + 'Defender is neither immune to it nor unseen',
   'at distance 1 the attacker shoots, since its ranged strength exceeds half its melee '
@@ -221,6 +230,7 @@ const DOS_CLICK_SITES = Object.freeze([
   // attacker has no ranged strength, and one the click's own `Check_Attack_Ranged` does not
   // report visible halts.
   dosClickSite('RANGED_GATE', null, 'BU_AttackTarget@mom131:0x992EF', 'BU_AttackTarget', {
+    ranking: DOS_REFUSAL_RANKING.ATTACKER,
     refusal: ({ click }) => {
       if (click.rangedCheck !== CHECK_RANGED_VISIBLE) {
         throw new Error('dosClickRefusal: the ranged gate refused a click whose '
@@ -233,12 +243,14 @@ const DOS_CLICK_SITES = Object.freeze([
   // No pair of squares of the City positions' kinds lies at the click's distance (CLAUDE.md,
   // *Rulings*: positions).
   dosClickSite('CITY_POSITIONS', 'POSITION', null, 'city positions', {
+    ranking: DOS_REFUSAL_RANKING.MATCHUP,
     refusal: (admission, { globals, sides }) => `Attack refused: no square `
       + `${DOS_CITY_POSITION_NAMES[sides.a.cityPosition]} lies ${dosClickDistance(globals)} squares `
       + `from one ${DOS_CITY_POSITION_NAMES[sides.b.cityPosition]}.`,
     detail: () => 'The City positions ruling (CLAUDE.md, *Rulings*: positions).' }),
   // With no city, no pair of combat grid squares realizes the distance.
   dosClickSite('GRID_DISTANCE', 'POSITION', null, 'combat grid distance', {
+    ranking: DOS_REFUSAL_RANKING.MATCHUP,
     refusal: (admission, { globals }) => 'Attack refused: no two squares of the combat grid lie '
       + `at distance ${dosClickDistance(globals)}; the most the grid allows is `
       + `${Math.max(COMBAT_GRID_WIDTH - 1, COMBAT_GRID_ROWS - 1)}.`,
@@ -252,7 +264,7 @@ const DOS_CLICK_SITE = Object.freeze(Object.fromEntries(
 // The refusal the decoded admission `admission` (dosNativeAdmissionResult) reports, explained, for
 // a pair prepared under `context` (dosCreatePreparationContext), whose attacker's preparation is
 // `attacker` where the caller has it (dosPrepareUnit): the test, the site, whether it is the wall
-// arm's, the message and its detail; null where the admission reports none.
+// arm's, the message, its detail and its ranking group; null where the admission reports none.
 function dosClickRefusal(admission, context, attacker = null) {
   if (admission.refusal === null) return null;
   const entry = DOS_CLICK_SITES[admission.refusal];
@@ -260,7 +272,8 @@ function dosClickRefusal(admission, context, attacker = null) {
     throw new Error(`dosClickRefusal: site code ${admission.refusal} explains no refusal.`);
   }
   return { test: entry.test, site: entry.site, ...(entry.wall ? { wall: true } : {}),
-    message: entry.refusal(admission, context, attacker), detail: entry.detail(admission, context) };
+    message: entry.refusal(admission, context, attacker), detail: entry.detail(admission, context),
+    ranking: entry.ranking };
 }
 
 // The exchange the admitted click `admission` makes: whether `Battle_Unit_Attack` passes

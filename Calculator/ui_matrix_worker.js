@@ -5,7 +5,7 @@
 //
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
 // as the calculator. Unsupported and refused clicks have no number; a refusal returns the
-// engine's explanation for the cell tooltip. A cell of a version whose click the module resolves
+// engine's explanation for the cell tooltip and its group for the rankings (DOS_REFUSAL_RANKING). A cell of a version whose click the module resolves
 // (`dosClickSupported`) is computed by the native engine module, exactly or, where the exact solve
 // stops, from samples of the same plan; any other version's cell of two prepared units is
 // unsupported. The worker adopts an instance of the version's module the page compiled
@@ -67,6 +67,7 @@ self.onmessage = function(e) {
   const notes = new Array(count).fill(null);
   const sampled = new Array(count).fill(false);
   const refused = new Array(count).fill(false);
+  const rankings = new Array(count).fill(null);
   const ratio = (meanA, meanB, aRemHP, bRemHP) => {
     const pctB = bRemHP > 0 ? meanB / bRemHP : 0;
     if (isRanged) return pctB;
@@ -93,7 +94,10 @@ self.onmessage = function(e) {
     if (status === PAIR.REFUSED) {
       const refusal = dosClickRefusal(nativeCell.admission(), matrixContext);
       if (!refusal) throw new Error('Native refusal lacks an explanation');
+      if (!refusal.ranking) throw new Error('Native refusal at '+refusal.test
+        +' has no matrix ranking group: '+refusal.message);
       refused[index] = true;
+      rankings[index] = refusal.ranking;
       notes[index] = refusal.message;
       return null;
     }
@@ -127,5 +131,6 @@ self.onmessage = function(e) {
     const defender = matrixRows.b[defenderIndex];
     return nativeRatio(index, attackerIndex, defenderIndex, attacker, defender);
   });
-  self.postMessage({ id, type: 'cells', start, count, ratios, reasons, notes, sampled, refused });
+  self.postMessage({ id, type: 'cells', start, count, ratios, reasons, notes, sampled, refused,
+    rankings });
 };

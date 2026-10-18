@@ -325,57 +325,68 @@ for (const version of portedVersions()) {
         const cell = cache.rows[0].cells[0];
         const card = dosNativeCard(portPrepareCards(cache.rows[0].info.state,
           cache.defenders[0].state, matrixGlobals(mode, version)));
-        // Either shows a dash with its reason. It leaves the unit without a ranged mean, and a line
-        // with no numbered cell without a melee sort key. Beside a numbered cell, a refused attack
-        // counts as a loss for the attacker and a win for the defender, and as 0 in a ranged
-        // defender's mean.
+        // Either shows a dash with its reason. Black Sleep leaves the attacker no movement, a
+        // refusal of the group whose attacker cannot attack any defender.
         const view = matrixCellPresentation(cell, mode);
         const sortKey = mode === 'ranged' ? rangedMatrixAttackerMeanDamage(cache.rows[0].cells, [0])
           : meleeMatrixAttackerSortKey(cache.rows[0].cells, [0]);
         const defenderSortKey = mode === 'ranged' ? rangedMatrixDefenderMeanDamage(cache.rows, 0)
           : meleeMatrixDefenderSortKey(cache.rows, 0);
-        const numbered = { ratio: 4, refused: false };
-        const mixedSortKey = mode === 'ranged' ? null
-          : meleeMatrixAttackerSortKey([cell, numbered], [0, 1]);
-        const mixedDefenderSortKey = mode === 'ranged'
-          ? rangedMatrixDefenderMeanDamage([{ cells: [cell] }, { cells: [numbered] }], 0)
-          : meleeMatrixDefenderSortKey([{ cells: [cell] }, { cells: [numbered] }], 0);
         reports.push({ mode, kind, cell, expectedReasons: card.unsupported || null,
           expectedNote: card.supported ? card.result.refusal.message : null,
-          text: view.text, tooltip: view.tooltip, sortKey, defenderSortKey, mixedSortKey,
-          mixedDefenderSortKey });
+          text: view.text, tooltip: view.tooltip, sortKey, defenderSortKey });
       }
       return reports;
     });
     for (const { mode, kind, cell, expectedReasons, expectedNote, text, tooltip, sortKey,
-      defenderSortKey, mixedSortKey, mixedDefenderSortKey } of annotations) {
+      defenderSortKey } of annotations) {
       expect(cell.unsupported).toEqual(expectedReasons);
       expect(cell.note).toEqual(expectedNote);
       expect(text).toBe('—');
       expect(tooltip).toBe(kind === 'unsupported' ? 'Not computed: ' + expectedReasons.join('; ')
         : expectedNote);
-      expect(sortKey).toBeNull();
       expect(defenderSortKey).toBeNull();
-      if (mode === 'melee' && kind === 'refusal') {
-        expect(mixedSortKey.wins).toBe(1);
-        expect(mixedSortKey.meanLog).toBeCloseTo((-2 + Math.log10(4)) / 2, 12);
-        expect(mixedDefenderSortKey.wins).toBe(1);
-        expect(mixedDefenderSortKey.meanLog).toBeCloseTo((2 + Math.log10(0.25)) / 2, 12);
-      } else if (mode === 'melee') {
-        expect(mixedSortKey).toEqual({ wins: 1, meanLog: Math.log10(4) });
-        expect(mixedDefenderSortKey).toEqual({ wins: 0, meanLog: Math.log10(0.25) });
-      } else {
-        // In the ranged defender mean a refused attack counts as 0, in the defender's favour.
-        expect(mixedDefenderSortKey).toBe(kind === 'refusal' ? 2 : 4);
-      }
       if (kind === 'unsupported') {
+        expect(sortKey).toBeNull();
         expect(cell.ratio).toBeNull();
         expect(cell.unsupported.join(' ')).toContain('Damage Taken 100');
       } else {
+        expect(sortKey).toEqual(mode === 'ranged' ? 0 : { wins: 0, meanLog: -2 });
         expect(cell.ratio).toBeNull();
         expect(cell.refused).toBe(true);
+        expect(cell.refusalRanking).toBe('attacker');
         expect(cell.note).toContain('Attack refused');
       }
+    }
+    // Each refusal group, alone in a unit's line and beside a numbered cell: no matchup counts in
+    // neither ranking; an attacker that cannot attack any defender loses in its own ranking only;
+    // a defender that cannot be hit is the attacker's loss and the defender's win.
+    const groupKeys = await page.evaluate(() => Object.fromEntries(
+      ['matchup', 'attacker', 'defender'].map(group => {
+        const refused = { ratio: null, refused: true, refusalRanking: group };
+        const numbered = { ratio: 4, refused: false, refusalRanking: null };
+        const keys = line => ({
+          meleeAttacker: meleeMatrixAttackerSortKey(line, line.map((_, i) => i)),
+          meleeDefender: meleeMatrixDefenderSortKey(line.map(cell => ({ cells: [cell] })), 0),
+          rangedAttacker: rangedMatrixAttackerMeanDamage(line, line.map((_, i) => i)),
+          rangedDefender: rangedMatrixDefenderMeanDamage(line.map(cell => ({ cells: [cell] })), 0),
+        });
+        return [group, { alone: keys([refused]), mixed: keys([refused, numbered]) }];
+      })));
+    const log4 = Math.log10(4);
+    for (const [group, { alone, mixed }] of Object.entries(groupKeys)) {
+      const attackerCounts = group !== 'matchup';
+      const defenderCounts = group === 'defender';
+      expect(alone.meleeAttacker).toEqual(attackerCounts ? { wins: 0, meanLog: -2 } : null);
+      expect(alone.rangedAttacker).toBe(attackerCounts ? 0 : null);
+      expect(alone.meleeDefender).toEqual(defenderCounts ? { wins: 1, meanLog: 2 } : null);
+      expect(alone.rangedDefender).toBe(defenderCounts ? 0 : null);
+      expect(mixed.meleeAttacker.wins).toBe(1);
+      expect(mixed.meleeAttacker.meanLog).toBeCloseTo(attackerCounts ? (-2 + log4) / 2 : log4, 12);
+      expect(mixed.rangedAttacker).toBe(attackerCounts ? 2 : 4);
+      expect(mixed.meleeDefender.wins).toBe(defenderCounts ? 1 : 0);
+      expect(mixed.meleeDefender.meanLog).toBeCloseTo(defenderCounts ? (2 - log4) / 2 : -log4, 12);
+      expect(mixed.rangedDefender).toBe(defenderCounts ? 2 : 4);
     }
     expectNoConsoleErrors(errors);
   });
@@ -589,6 +600,7 @@ test('matrix cell batches retain identities out of order, discard late replies a
             notes: Array.from({ length: message.count }, (_, i) => 'note ' + (message.start + i)),
             sampled: new Array(message.count).fill(false),
             refused: new Array(message.count).fill(false),
+            rankings: new Array(message.count).fill(null),
           } });
         }, message.start === 0 ? 30 : 0);
       }
