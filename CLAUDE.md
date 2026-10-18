@@ -46,6 +46,13 @@ Out of scope: movement, ammunition spent across clicks (what a card carries at t
 by the Rulings), multi-round combat, positioning, army resolution, overland play, and regeneration.
 Hero equipment comes after everything else works.
 
+Some spells are not offered because the user can already state their effect on an attack
+(user, 2026-10-18). In MoM 1.31 and CP 1.60: Warp Wood and Mana Leak only remove a unit's ranged
+attack, which the Ranged attack control states; Terror only stops a unit acting, so the attack is
+not made; Confusion's outcomes only stop a unit acting or move it to the other side, which the
+cards state by where the unit is placed. Black Sleep is offered because it also changes the
+damage the unit takes.
+
 Game bugs are reproduced faithfully, except where a deliberate deviation below says otherwise. The source of truth for formulas and sequence is the binaries, `WIZARDS.EXE` and `CASTER.EXE`. Gaps in the reconstructed source are filled as `TASKS.md` rows, by the method *Working on tasks* names.
 
 ## Sources and authority
