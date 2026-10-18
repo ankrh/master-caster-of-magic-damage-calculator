@@ -351,7 +351,7 @@ for (const version of portedVersions()) {
         expect(cell.ratio).toBeNull();
         expect(cell.unsupported.join(' ')).toContain('Damage Taken 100');
       } else {
-        expect(sortKey).toEqual(mode === 'ranged' ? 0 : { wins: 0, meanLog: -2 });
+        expect(sortKey).toEqual(mode === 'ranged' ? 0 : { winShare: 0, meanLog: -2 });
         expect(cell.ratio).toBeNull();
         expect(cell.refused).toBe(true);
         expect(cell.refusalRanking).toBe('attacker');
@@ -374,17 +374,23 @@ for (const version of portedVersions()) {
         return [group, { alone: keys([refused]), mixed: keys([refused, numbered]) }];
       })));
     const log4 = Math.log10(4);
+    // The melee key ranks by the share of counted matchups won, a ratio of exactly 1 as half a
+    // win: an attacker with ratios 1 and 4 has won 1.5 of 2.
+    const tied = await page.evaluate(() => meleeMatrixAttackerSortKey(
+      [{ ratio: 1, refused: false }, { ratio: 4, refused: false }], [0, 1]));
+    expect(tied.winShare).toBe(0.75);
+    expect(tied.meanLog).toBeCloseTo(log4 / 2, 12);
     for (const [group, { alone, mixed }] of Object.entries(groupKeys)) {
       const attackerCounts = group !== 'matchup';
       const defenderCounts = group === 'defender';
-      expect(alone.meleeAttacker).toEqual(attackerCounts ? { wins: 0, meanLog: -2 } : null);
+      expect(alone.meleeAttacker).toEqual(attackerCounts ? { winShare: 0, meanLog: -2 } : null);
       expect(alone.rangedAttacker).toBe(attackerCounts ? 0 : null);
-      expect(alone.meleeDefender).toEqual(defenderCounts ? { wins: 1, meanLog: 2 } : null);
+      expect(alone.meleeDefender).toEqual(defenderCounts ? { winShare: 1, meanLog: 2 } : null);
       expect(alone.rangedDefender).toBe(defenderCounts ? 0 : null);
-      expect(mixed.meleeAttacker.wins).toBe(1);
+      expect(mixed.meleeAttacker.winShare).toBe(attackerCounts ? 0.5 : 1);
       expect(mixed.meleeAttacker.meanLog).toBeCloseTo(attackerCounts ? (-2 + log4) / 2 : log4, 12);
       expect(mixed.rangedAttacker).toBe(attackerCounts ? 2 : 4);
-      expect(mixed.meleeDefender.wins).toBe(defenderCounts ? 1 : 0);
+      expect(mixed.meleeDefender.winShare).toBe(defenderCounts ? 0.5 : 0);
       expect(mixed.meleeDefender.meanLog).toBeCloseTo(defenderCounts ? (2 - log4) / 2 : -log4, 12);
       expect(mixed.rangedDefender).toBe(defenderCounts ? 2 : 4);
     }

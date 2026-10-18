@@ -485,13 +485,13 @@ function meleeMatrixSortRatio(cell, groups) {
   return cell.refused ? 0 : cell.ratio;
 }
 
-// A unit's melee sort key over its counted ratios: the number of matchups it wins, then its mean
-// capped log ratio.
+// A unit's melee sort key over its counted ratios: the share of those matchups it wins, a ratio
+// of exactly 1 as half a win, then its mean capped log ratio.
 function meleeMatrixSortKey(values) {
   if (!values.length) return null;
-  const wins = values.filter(value => value > 1).length;
+  const wins = values.reduce((sum, value) => sum + (value > 1 ? 1 : value === 1 ? 0.5 : 0), 0);
   const meanLog = values.reduce((sum, value) => sum + cappedLog10Ratio(value), 0) / values.length;
-  return { wins, meanLog };
+  return { winShare: wins / values.length, meanLog };
 }
 
 function meleeMatrixAttackerSortKey(cells, defenderIndexes) {
@@ -530,7 +530,7 @@ function rangedMatrixDefenderMeanDamage(rows, defenderIndex) {
 
 function compareMeleeMatrixSortKeys(a, b) {
   if (a && b && typeof a === 'object' && typeof b === 'object') {
-    if (a.wins !== b.wins) return a.wins < b.wins ? -1 : 1;
+    if (a.winShare !== b.winShare) return a.winShare < b.winShare ? -1 : 1;
     if (a.meanLog !== b.meanLog) return a.meanLog < b.meanLog ? -1 : 1;
     return 0;
   }
