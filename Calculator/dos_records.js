@@ -491,7 +491,7 @@ const TBL_EXPERIENCE = Object.freeze([0, 20, 60, 120, 200, 300, 450, 600, 1000])
 // stores the row over the unit's `_UNITS[].type` and writes XP 0 and Level 0, but not `mutations`
 // or `enchantments`, so the unit keeps its weapon quality and its enchantments. Zombies, 0xAE:
 // the post-combat routine's Zombie Mastery branch (`Post_Combat_Zombie_Mastery_Branch`,
-// 131:0x9C441). Werewolves, 0xA8, SPELLDAT record 173's word +0x20: Lycanthropy
+// 131:0x9C441, 160:0x9C460). Werewolves, 0xA8, SPELLDAT record 173's word +0x20: Lycanthropy
 // (`Cast_Lycanthropy`, 131:0xADA5A) (`Reference docs/DOS reconstructed/
 // F778.in-place-conversions.evidence.md`). The binary's other byte stores of `_UNITS[].type` are
 // `Create_Unit`'s (131:0x97BEA) and 131:0x5F2FF, which restores the type read at 131:0x5F2C1

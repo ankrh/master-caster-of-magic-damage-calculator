@@ -117,6 +117,13 @@
 #define F778_UNITS_TYPE_UNKNOWN_23       0x23
 #define F778_UA_UNKNOWN_0001             0x0001u
 #define F778_LYCANTHROPY_REFUSED_MUTATIONS 0x3Cu
+// CP 1.60's additions to the Zombie Mastery branch (`combat.c`, section F778): the battle record's
+// Attribs_1 low-byte bits that refuse, raw 0x60 (160:0x9C3C9), and the `_UNITS` stores of
+// `Finished` (0x9C465), `moves2` (0x9C46A) and `Status` (0x9C46F).
+#define F778_BU_ATTRIBS1_REFUSE_LOW_BYTE (USA_IMMUNITY_MAGIC|USA_IMMUNITY_DEATH)
+#define F778_UNITS_FINISHED_SET          1
+#define F778_UNITS_MOVES2_CLEAR          0
+#define F778_UNITS_STATUS_UNKNOWN_0      0
 #define bus_Active                       0
 #define BU_TARGET_NONE                   (-1)
 #define BU_PICTURE_UNASSIGNED            (-1)

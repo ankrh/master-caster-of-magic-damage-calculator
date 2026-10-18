@@ -237,15 +237,13 @@ const DOS_SUPPORT_VALUES = Object.freeze({
 // resolves the version's click (`click`), prepares its heroes (`heroes`), which of the conversions
 // a roster card of an in-place row was made by it runs, by cause (`inPlaceConversions`,
 // `UT_IN_PLACE_CONVERSION_CAUSES`; CLAUDE.md, *Rulings*); and it carries the control sections
-// (`dosControlSections`). CP 1.60's heroes are not ported, nor is its in-place conversion of a
-// roster Zombies card, whose post-combat branch adds a test of the battle record of the combat the
-// unit died in (`Post_Combat_Zombie_Mastery_Branch`, native/overland.c).
+// (`dosControlSections`). CP 1.60's heroes are not ported.
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({ ...DOS_SUPPORT_VALUES, click: true, heroes: true,
     inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,
     ...dosControlSections('mom_1.31') }),
   'mom_cp_1.60.00': Object.freeze({ ...DOS_SUPPORT_VALUES, click: true, heroes: false,
-    inPlaceConversions: Object.freeze(['lycanthropy']),
+    inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,
     ...dosControlSections('mom_cp_1.60.00') }),
 });
 

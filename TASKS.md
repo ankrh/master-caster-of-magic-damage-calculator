@@ -15,11 +15,10 @@ versions, only its CP 1.60 scope is active.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
-| 2 | **F801** | CP 1.60 Zombie Mastery in-place conversion, its immunity test read under the existing Ruling (user, 2026-10-18). Category: faithfulness. |
-| 3 | **F808** | F423 says the first-action closure has 598 routines; the closure tool counts 584. Low priority. Category: documentation. |
-| 4 | **F809** | The oracle states two preparation passes for CP 1.60, which runs one (`160:0x6B3E3`). Low priority. Category: other. |
-| 5 | **F810** | The UI suites exercise CP 1.60 only in four tests and the preset gate; run the version-agnostic page tests per active version. Category: other. |
-| 6 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 2 | **F808** | F423 says the first-action closure has 598 routines; the closure tool counts 584. Low priority. Category: documentation. |
+| 3 | **F809** | The oracle states two preparation passes for CP 1.60, which runs one (`160:0x6B3E3`). Low priority. Category: other. |
+| 4 | **F810** | The UI suites exercise CP 1.60 only in four tests and the preset gate; run the version-agnostic page tests per active version. Category: other. |
+| 5 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -180,13 +179,6 @@ Approved 2026-10-18 by the user in conversation, from F792. Category: **other**.
 ## F810 — per-version UI coverage
 
 Approved 2026-10-18 by the user in conversation, from F802. Category: **other**. Many tests in invariants, modifier-traces and version-gating set `mom_1.31` explicitly. Parametrise those that test version-dependent page behaviour over the active versions.
-## F801 — CP 1.60 Zombie Mastery in place
-
-Approved 2026-10-17 by the user in conversation, from F454. Category: **faithfulness**. Port the CP branch of `Post_Combat_Zombie_Mastery_Branch` (`160:0x9C3C3..0x9C55D`; `F778.in-place-conversions.evidence.md`, CP 1.60). Its added Magic and Death Immunity test (`160:0x9C3C9`) reads the battle record of the combat the unit died in, which the port does not hold; bring the options for stating it to the user before porting.
-User decision, 2026-10-18: read the test under the existing in-place conversion Ruling. The source
-is a plain High Men Spearmen unit whose battle record, built from its type row, carries neither
-immunity, so the test admits; port the CP 1.60 branch's stores natively.
-
 ## F449 — CoM 1 records, combat start and click path
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 to

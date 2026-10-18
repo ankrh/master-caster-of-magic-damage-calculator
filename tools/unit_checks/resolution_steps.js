@@ -559,7 +559,9 @@ function runRequestSiteChecks(ctx) {
 // --- The hold-back before an implicit conversion (run_overland_stage, native/prepare.c) ---
 //
 // No MoM 1.31 request can make an implicit conversion's admission fail: the in-place
-// conversions' tests read only what the conversions themselves write. The mechanism is checked
+// conversions' tests read only what the conversions themselves write. In CP 1.60 one can: Magic
+// Immunity, whose enchantment the battle record would carry, refuses Zombie Mastery's immunity
+// test (160:0x9C3C9; cpMagicImmunityHoldBackProbe). The mechanism is checked in 1.31
 // on a probe input: a Chaos Channels outcome packed as an ordinary first-stage request, whose
 // mutation makes Lycanthropy's test (131:0xAD939) and Zombie Mastery's race test (0x9C3D0)
 // refuse. Traced, on the roster card `name` of side a: the request's outcome, the unit and the
@@ -588,7 +590,44 @@ function holdBackProbe(ctx, name) {
   return run(name);
 }
 
+// CP 1.60's roster card `name` of side a marked with Magic Immunity, prepared traced: the
+// request's outcome, the unit and the trace's routine entries.
+function cpMagicImmunityHoldBackProbe(ctx, name) {
+  const run = evalInContext(ctx, `name => {
+    const version = 'mom_cp_1.60.00';
+    const state = applyVersionGating(applyRosterUnit(presetDefaultCardState('a', version),
+      rosterRecordsForVersion(version).find(r => r.name === name), version), version);
+    state.abilities = { ...state.abilities, enchantment_magicImmunity: true };
+    const context = dosCreatePreparationContext(state, presetDefaultCardState('b', version),
+      ${JSON.stringify(portGlobals131({ version: 'mom_cp_1.60.00' }))});
+    const input = dosPreparationInput(state, 'a', context);
+    const i = input.requests.findIndex(request => request.key === 'magicImmunity');
+    const wasm = dosEngineRoutines(version);
+    const bytes = dosNativePreparationBytes(input.source);
+    new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
+    dosNativeCall(wasm, 'native_prepare_unit', [1]);
+    const engine = dosNativeEngineState(wasm, DOS_NATIVE_PREPARED_PARTS);
+    return { outcome: DOS_NATIVE_REQUEST_OUTCOMES[engine.outcome[i]],
+      stage: engine.outcome_stage[i],
+      unit: engine._UNITS[engine.BATTLE_UNIT[0].unit_idx],
+      entered: dosNativeTrace(wasm).filter(e => e.kind === 'ENTER').map(e => e.routine) };
+  }`);
+  return run(name);
+}
+
 function runConversionHoldBackChecks(ctx) {
+  const zombies = cpMagicImmunityHoldBackProbe(ctx, 'Zombies');
+  assert(zombies.outcome === 'STORED' && zombies.stage === 1 && zombies.unit.type === 0xAE
+    && (zombies.unit.enchantments & 0x00080000) !== 0,
+  'CP 1.60: Magic Immunity on a roster Zombies card is held back past Zombie Mastery, whose '
+    + 'immunity test (160:0x9C3C9) it would refuse, and stored after it');
+  assertEqual(zombies.entered.filter(r => r === 'Post_Combat_Zombie_Mastery_Branch').length, 1,
+    'CP 1.60: the trials of Post_Combat_Zombie_Mastery_Branch leave no trace');
+  const spearmen = cpMagicImmunityHoldBackProbe(ctx, 'High Men Spearmen');
+  assert(spearmen.outcome === 'STORED' && spearmen.stage === 0,
+    'CP 1.60: on High Men Spearmen, with no implicit conversion, Magic Immunity is stored in the '
+      + 'first stage');
+
   const count = (list, routine) => list.filter(name => name === routine).length;
   const plain = holdBackProbe(ctx, 'High Men Spearmen');
   assert(plain.outcome === 'STORED' && plain.stage === 0 && (plain.unit.mutations & 0x04),

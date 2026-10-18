@@ -269,11 +269,14 @@ static void overland_writer_splice(EngineState *g,int64_t spell_idx,int64_t unit
 //     0xAD9DF..0xADA3F, 0xADA87), whose effects are not reconstructed and which no ported
 //     routine reads back;
 //   - Zombie Mastery's tests and stores of the earlier combat's state: the tests are taken as
-//     passed (Post_Combat_Zombie_Mastery_Branch); its stores of `owner_idx` (0x9C464) and
-//     `wx`/`wy`/`wp` (0x9C4C7..0x9C50A), which the translation states as the card's side and the
-//     combat square, the battle record's `Cur_Figures`, `Max_Figures`, `front_figure_damage` and
-//     `status` (0x9C51E..0x9C555), a record of that combat which the combat that loads the unit
-//     replaces, and the routine's own counters (0x9C41F, 0x9C423, 0x9C55A).
+//     passed (Post_Combat_Zombie_Mastery_Branch); its stores of `owner_idx` (131:0x9C464,
+//     160:0x9C477) and `wx`/`wy`/`wp` (131:0x9C4C7..0x9C50A, 160:0x9C4BF..0x9C502), which the
+//     translation states as the card's side and the combat square, the battle record's
+//     `Cur_Figures`, `Max_Figures`, `front_figure_damage` and `status` (131:0x9C51E..0x9C555,
+//     160:0x9C516..0x9C53B) and CP 1.60's `race` and `controller_idx` (160:0x9C437, 0x9C531), a
+//     record of that combat which the combat that loads the unit replaces, and the routine's own
+//     counters and frame words (131:0x9C41F, 0x9C423, 0x9C55A; 160:0x9C41F, 0x9C423, 0x9C427,
+//     0x9C540).
 
 // The race a combat that loads the unit `unit` gives its battle record: Load_Battle_Unit copies
 // its type row's (131:0x8EAEA), and BU_Apply_Specials overwrites it with Death for the Undead
@@ -292,31 +295,61 @@ static int64_t loaded_battle_race(EngineState *g,const Rec__UNITS *unit){
   return race;
 }
 
+#if BUILD == CP160
+// The Magic and Death Immunity bits of the battle record a combat that loads the unit `unit` gives
+// it: Load_Battle_Unit copies its type row's Attribs_1 and BU_Construct copies the row's low byte
+// again (160:0x8EEEF); BU_Apply_Specials adds Magic Immunity for the enchantment (0x8F564) and
+// Death Immunity for the Death race (160:0x8F817), the race loaded_battle_race states
+// (native/unitcalc.c). No other ported routine stores either bit. A hero's item enchantments, which
+// BU_Construct adds to the enchantments it passes (0x8F005), carry no Magic Immunity bit the port
+// states.
+static uint32_t loaded_battle_magic_death_immunity(EngineState *g,const Rec__UNITS *unit){
+  Rec_unit_types row;
+  engine_unit_type(g,unit->type,&row);
+  uint32_t attribs=row.Attribs_1;
+  if(unit->enchantments&UE_MAGIC_IMMUNITY)attribs|=USA_IMMUNITY_MAGIC;
+  if(loaded_battle_race(g,unit)==rt_Death)attribs|=USA_IMMUNITY_DEATH;
+  return attribs&(USA_IMMUNITY_MAGIC|USA_IMMUNITY_DEATH);
+}
+#endif
+
 // --- Post_Combat_Zombie_Mastery_Branch -- combat.c, section F778 ---
 // The branch of the post-combat routine 0x9BCE0 that makes a dead unit Zombies, on the unit
 // `unit_idx`, with the conversion's `cause`. Its tests, in order: the winning player's
-// `Globals[2]`, Zombie Mastery, positive (131:0x9C3A2); the battle record's status 4 (0x9C3B9); its
-// signed race below 0x0F (0x9C3D0); the unit's `Hero_Slot` 0xFF (0x9C3F5); and the winner's count
-// of units below 9 (0x9C3FF). The first, second and last read the state of the combat the unit
-// died in, which the calculator does not hold, and are taken as passed: the Ruling states that
-// the conversion admitted the unit (CLAUDE.md, *Rulings*: a card that states an already-converted
-// unit). The race is the one that combat's battle record held, loaded from the unit's records
-// (loaded_battle_race). A failing test writes nothing and returns its address; an admitted unit
-// gets the row over its type, XP 0 and Level 0, and the branch returns 0.
+// `Globals[2]`, Zombie Mastery, positive (131:0x9C3A2); the battle record's status 4 (0x9C3B9);
+// in CP 1.60 only, the low byte of the battle record's Attribs_1 carrying neither Magic nor Death
+// Immunity (160:0x9C3C9); its signed race below 0x0F (0x9C3D0); the unit's `Hero_Slot` 0xFF
+// (0x9C3F5); and the winner's count of units below 9 (0x9C3FF). The first, second and last read
+// the state of the combat the unit died in, which the calculator does not hold, and are taken as
+// passed: the Ruling states that the conversion admitted the unit (CLAUDE.md, *Rulings*: a card
+// that states an already-converted unit). The immunity bits and the race are the ones that
+// combat's battle record held, loaded from the unit's records (loaded_battle_magic_death_immunity,
+// loaded_battle_race): for the Ruling's High Men Spearmen, a record built from its type row, which
+// carries neither immunity. A failing test writes
+// nothing and returns its address; an admitted unit gets the row over its type, in CP 1.60 also
+// `Finished` 1, `moves2` 0 and `Status` 0, then XP 0 and Level 0, and the branch returns 0.
 static int64_t Post_Combat_Zombie_Mastery_Branch(EngineState *g,int64_t unit_idx,int32_t cause){
   ROUTINE();
   Rec__UNITS *unit=engine_unit(g,unit_idx);
-#if BUILD == MOM131
+#if BUILD == CP160
+  if(loaded_battle_magic_death_immunity(g,unit)&F778_BU_ATTRIBS1_REFUSE_LOW_BYTE)
+    return 0x9C3C9;                                                            // 160:0x9C3C9
+#endif
   if(!((int8_t)loaded_battle_race(g,unit)<F778_BU_RACE_UNKNOWN_0F))return 0x9C3D0; // 131:0x9C3D0
   if(unit->Hero_Slot!=F778_UNITS_HERO_SLOT_UNKNOWN_FF)return 0x9C3F5;          // 131:0x9C3F5
+#if BUILD == MOM131
   PUT(unit,type,UT_ZOMBIES,cause,0x9C441);
   PUT(unit,XP,0,cause,0x9C483);
   PUT(unit,Level,0,cause,0x9C4A4);
-  return 0;
 #elif BUILD == CP160
-  (void)unit;(void)cause;
-  NOT_PORTED("Post_Combat_Zombie_Mastery_Branch's CP 1.60 branch (160:0x9C3C3..0x9C55D)");
+  PUT(unit,type,UT_ZOMBIES,cause,0x9C460);
+  PUT(unit,Finished,F778_UNITS_FINISHED_SET,cause,0x9C465);
+  PUT(unit,moves2,F778_UNITS_MOVES2_CLEAR,cause,0x9C46A);
+  PUT(unit,Status,F778_UNITS_STATUS_UNKNOWN_0,cause,0x9C46F);
+  PUT(unit,XP,0,cause,0x9C47B);
+  PUT(unit,Level,0,cause,0x9C49C);
 #endif
+  return 0;
 }
 
 // --- Cast_Lycanthropy -- overland.c, section F778 ---
