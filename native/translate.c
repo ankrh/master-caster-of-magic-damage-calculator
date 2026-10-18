@@ -100,6 +100,7 @@ static void engine_state_new(EngineState *g,const NativePreparation *in){
   RECORD_INIT(&g->leadership_bonus,0);
   RECORD_INIT(&g->grid,0);
   g->received_count=0;
+  g->ally_wind_walking=0;
   g->node_count=g->city_count=0;
   g->special_type_word=0x00BE;
   RECORD_INIT(&g->entry_battle,0);
@@ -164,6 +165,10 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     g->received_count=1;
     g->received_owner=i;
     for(int r=0;r<RECEIVED_COUNT;r++)g->received[r]=in->received[r];
+    // Another unit of the card's original side holds Wind Walking (control_tables.js, the ally
+    // row); FUN_9E979's water test reads it beside the card's own unit (match_prepared_units,
+    // native/click_admission.c).
+    g->ally_wind_walking=in->ally_wind_walking;
     // A roster card of an in-place row states the High Men Spearmen unit its conversion makes it
     // from (Calculator/dos_translate.js, conventions; in_place_conversion, native/prepare.c).
     if(in->in_place>=0)

@@ -430,12 +430,17 @@ static int match_prepared_units(const ClickBattle *bt,ClickAdmission *admission)
     return admission_refused(admission,CLICK_ENTRY,u->battle.controller_idx
       ==bt->DGROUP._combat_attacker_player?SITE_75E39:SITE_75FF5);
   }
-  // FUN_9E979's water participation test of the loaded units.
+  // FUN_9E979's water participation test of each side's loaded units (combat.c; 131:0x9E979): a
+  // side any of whose units has Wind Walking, as its ability or its persistent enchantment, or
+  // is of the special type, takes part whole (0x9E9A1..0x9EA28); otherwise each of its units with
+  // no transport, flying or swimming is excluded (0x9EA39..0x9EA99). A card's side is its unit
+  // and, where the card states one, another unit holding Wind Walking (the ally row,
+  // `control_tables.js`), of which the test reads nothing else.
   if(water){
     const NativeUnit *units[2]={a,b};
     for(int i=0;i<2;i++){
       const NativeUnit *u=units[i];
-      int wind=(u->entry_battle.Abilities&UA_WIND_WALKING)
+      int wind=u->ally_wind_walking||(u->entry_battle.Abilities&UA_WIND_WALKING)
         ||(u->entry_unit.enchantments&UE_WIND_WALKING)||u->entry_unit.type==special;
       if(!wind&&u->entry_battle.UNKNOWN_12==0
          &&!(u->entry_battle.Move_Flags&(MV_SWIMMING|MV_FLYING)))

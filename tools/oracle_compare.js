@@ -113,6 +113,12 @@
 //   - Received Holy Bonus and Received Resistance to All state original-side off-card maxima
 //     after every native clear, before its provider scan and Holy Bonus fold (CLAUDE.md,
 //     Rulings). The packet supplies those integers without another combat participant.
+//   - an ally control states a third unit of the card's player, after the two cards' units: a
+//     High Men Spearmen unit (`ALLY_ROW`, a shipped row no custom card replaces, with no ability
+//     a combat-start pass reads) at level 0, undamaged, carrying the effect in its persistent
+//     enchantments (`ALLIES`). The game's water test (0x9E979) reads it as one of its side's units.
+//     The attack instrument has three battle slots, so a case where both cards state an ally is
+//     skipped.
 //
 // Where the game's combat-entry end test (0x7B750) ends the combat with both cards' units in one
 // battle, as when the water-entry pass excludes a unit that cannot enter an Ocean square, the
@@ -219,6 +225,7 @@ const SPELLS = {
   ccDefense: ['Chaos Channels', OWN, 3],
   metalFires: ['Metal Fires', OWN], prayer: ['Prayer', OWN], highPrayer: ['High Prayer', OWN],
   blur: ['Blur', OWN], massInvisibility: ['Mass Invisibility', OWN],
+  windWalking: ['Wind Walking', OWN],
   blackPrayer: ['Black Prayer', ENEMY],
 };
 // The requests whose web was destroyed in an earlier round (the oracle's "destroyed_web").
@@ -233,6 +240,11 @@ const MUTATIONS = { undead: 0x20 };
 const PLAYER_GLOBALS = { holyArms: 19, charmOfLife: 21, crusade: 0x11 };
 // The owning wizard's retorts: the player record byte each states.
 const PLAYER_RETORTS = { warlordRetort: 'warlord' };
+// The ally controls: the persistent enchantment bit the ally unit carries (see the header), Wind
+// Walking's 0x00010000 (`combat.c`'s UNITS_ENCH_UNKNOWN_00010000, 131:0x9E9CD), on a unit of
+// `ALLY_ROW`.
+const ALLIES = { allyWindWalking: 0x00010000 };
+const ALLY_ROW = SPEARMEN_ROW;
 const IGNORED = new Set(['marionettePrimary']);
 const NODES = { none: -1, sorcery: 0, nature: 1, chaos: 2 };
 
@@ -341,6 +353,7 @@ function specFor(state) {
 
   const marks = { a: [], b: [] };
   const staged = {};
+  const allies = [];
   for (const side of ['a', 'b']) {
     const c = state[side];
     const id = c.identity;
@@ -428,6 +441,9 @@ function specFor(state) {
       else if (k in MUTATIONS) unit.mutations |= MUTATIONS[k];
       else if (k in PLAYER_GLOBALS) spec.players[OWNER[side]].globals[PLAYER_GLOBALS[k]] = 1;
       else if (k in PLAYER_RETORTS) spec.players[OWNER[side]][PLAYER_RETORTS[k]] = 1;
+      else if (k in ALLIES) allies.push({ owner: OWNER[side], level: 0, xp: 0, weapon: 0,
+        mutations: 0, enchantments: ALLIES[k], damage: 0,
+        battle: { enchantments: 0, combat_effects: 0 }, type: ALLY_ROW });
       else return skip(`${side}: request ${k}`);
     }
     spec.units.push(unit);
@@ -446,6 +462,10 @@ function specFor(state) {
       }
     }
   }
+  if (allies.length > 1) {
+    return skip('both cards state an ally: the attack instrument has three battle slots');
+  }
+  spec.units.push(...allies);
   // Each marked spell is a cast the oracle runs through the game's own admission and store, in
   // the request order (see the header).
   const order = realmRef.DOS_REQUEST_ORDER[realmRef.version];

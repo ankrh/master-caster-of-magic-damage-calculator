@@ -79,7 +79,7 @@ const DOS_NATIVE_VALUES = Object.freeze({
   SPELL_CLASS_UNKNOWN_05, SPELL_CLASS_UNKNOWN_0F, SPELL_CLASS_UNKNOWN_0A, SPELL_CLASS_SPECIAL_CURSE,
   SPELL_CLASS_MENTAL_CURSE, SPELL_CLASS_MUNDANE_CURSE, SPELL_STONE_SKIN, SPELL_RESIST_ELEMENTS,
   SPELL_RESIST_MAGIC, SPELL_IMMOLATION, SPELL_CLOAK_OF_FEAR, SPELL_TRUE_SIGHT, SPELL_MAGIC_IMMUNITY,
-  SPELL_INVISIBILITY, SPELL_WRAITH_FORM, SPELL_CHAOS_CHANNELS, SPELL_BLACK_CHANNELS, SPELL_HEROISM,
+  SPELL_INVISIBILITY, SPELL_WIND_WALKING, SPELL_WRAITH_FORM, SPELL_CHAOS_CHANNELS, SPELL_BLACK_CHANNELS, SPELL_HEROISM,
   SPELL_FIREBALL, BLUR_ATTKR, BLUR_DFNDR,
   ...Object.fromEntries(DOS_NATIVE_REQUEST_OUTCOMES.map((name, code) =>
     [`REQUEST_OUTCOME_${name}`, code])),
@@ -747,6 +747,10 @@ const DOS_NATIVE_SPELL_DATA = (() => {
 // state them; a version whose table states none packs zeros (dosTranslateCard).
 const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze([...new Set(Object.values(DOS_SUPPORT_TABLES)
   .flatMap(table => Object.values(table.receivedBonuses)))]);
+// The flags the ally rows of every support table are packed as, in the order the tables state
+// them; a version whose table states none packs them false (dosTranslateCard).
+const DOS_NATIVE_ALLY_MEMBERS = Object.freeze([...new Set(Object.values(DOS_SUPPORT_TABLES)
+  .flatMap(table => Object.values(table.allies)))]);
 // NativePreparation's members, each packed from the input's source object under its own name
 // (dosPreparationInput):
 // - card: the card's index, 0 for a and 1 for b: its `_UNITS` record and its owner
@@ -759,7 +763,8 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze([...new Set(Object.values(DOS_S
 // - damage: the card's Damage Taken, applied at the click (`clickDamage`); warlord: the owning
 //   wizard's Warlord retort (the support table's retort row names this member); wizard_globals: the owner's `Globals[]` indices the card marks, in
 //   its order, wizard_global_count of them; received: the card's received battlefield bonuses,
-//   by RECEIVED_<field>.
+//   by RECEIVED_<field>; each of DOS_NATIVE_ALLY_MEMBERS: whether the card states that another
+//   unit of its original side holds that effect (ally_wind_walking: Wind Walking).
 // - the fixed settings', the same for every card the context prepares (its `preparation`,
 //   dosCreatePreparationContext): city, wall_of_fire, wall_of_darkness, cloud_of_shadow,
 //   heavenly_light, flying_fortress: whether the globals state a city and each city
@@ -781,7 +786,8 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze([...new Set(Object.values(DOS_S
 // none is stated; the node rows and city rows stated, node_count and city_count of them; the
 // combat square; the word the loader compares unit types with (`special_type_word`); the
 // received battlefield bonuses, received_count of them: player received_owner's values, by
-// RECEIVED_<field>; the `unit_types` table's bytes, a custom card's row in place; the loader's
+// RECEIVED_<field>; each ally flag the translation states, by its NativePreparation name; the
+// `unit_types` table's bytes, a custom card's row in place; the loader's
 // snapshot of the last unit it loaded, its battle record `entry_battle` and persistent record
 // `entry_unit` as copies, each keeping its own instance, where `entry_stated` is 1; the reason
 // the card's Damage Taken is unsupported, NUL-terminated text, empty where it is supported; and by
@@ -821,6 +827,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     at('wizard_globals', 'uint8', { count: wizardGlobals,
       max: DOS_LAYOUTS.players.fields.Globals.count - 1 }),
     at('received', 'int32', { count: DOS_NATIVE_RECEIVED_FIELDS.length }),
+    ...DOS_NATIVE_ALLY_MEMBERS.map(flag),
     ...['city', 'wall_of_fire', 'wall_of_darkness', 'cloud_of_shadow', 'heavenly_light',
       'flying_fortress', 'chaos_surge', 'eternal_night', 'node'].map(flag),
     at('walls_word', 'uint8', { max: WALLS_CELL_DAMAGED }),
@@ -851,6 +858,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     word('received_count', 'g.receivedBattlefieldBonuses.length'),
     word('received_owner', 'g.receivedBattlefieldBonuses[0].owner'),
     word('received', 'g.receivedBattlefieldBonuses[0].values', DOS_NATIVE_RECEIVED_FIELDS.length),
+    ...DOS_NATIVE_ALLY_MEMBERS.map(name => word(name, `the card's ${name}`)),
     dosNativeField('unit_types_bytes', 'uint8', { about: 'g.unit_types_bytes',
       count: (DOS_NATIVE_UNIT_TYPE_TABLE.rowCount + 1) * DOS_NATIVE_UNIT_TYPE_TABLE.stride }),
     record('entry_battle', 'BATTLE_UNIT', 'g.preparationEntry.battle'),
@@ -874,9 +882,9 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
   // A supported unit's records as its preparation leaves them (native_unit_fill,
   // native/prepare.c), whole: its battle record, its persistent record, its owner's `_HEROES2`
   // record of its type where it is a hero (zero for any other unit), its `unit_types` row, the
-  // loader's snapshot, the battle-wide records, and the word the loader compares unit types
-  // with. The click makes one battle of two units' battle-wide records (native_input_battle,
-  // click_battle, native/click_admission.c).
+  // loader's snapshot, the battle-wide records, the word the loader compares unit types
+  // with, and the ally flags the translation states. The click makes one battle of two units'
+  // battle-wide records (native_input_battle, click_battle, native/click_admission.c).
   const unit = dosNativeLayout({ name: 'NativeUnit', members: [
     record('battle', 'BATTLE_UNIT', 'g.BATTLE_UNIT[0]'),
     record('unit', '_UNITS', 'g._UNITS[battle.unit_idx]'),
@@ -888,6 +896,8 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     ...['battlefield', 'DGROUP', 'combat_enchantments'].map(family =>
       record(family, family, `g.${family}`)),
     dosNativeField('special_type_word', 'uint16', { about: 'g.special_type_word' }),
+    ...DOS_NATIVE_ALLY_MEMBERS.map(name => dosNativeField(name, 'uint8',
+      { about: `the card's ${name}`, encode: 'flag' })),
   ] });
   return Object.freeze([request, input, state, unit]);
 })();

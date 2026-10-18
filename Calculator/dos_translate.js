@@ -157,7 +157,7 @@ const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
 // The support table's control sections, each a view of the version's control table by control
 // key: the innate row bits, the DOS special block's flags and those stated only for a positive
 // byte, the mutation bits, the owning wizard's globals and retorts, the received
-// bonuses, and the requests and global requests the port executes.
+// bonuses, the allies' effects, and the requests and global requests the port executes.
 function dosControlSections(version) {
   const rows = CONTROL_TABLES[version];
   const of = kind => rows.filter(row => row.kind === kind);
@@ -172,6 +172,7 @@ function dosControlSections(version) {
     wizardGlobals: byKey('wizardGlobal', row => row.index),
     wizardRetorts: byKey('retort', row => row.byte),
     receivedBonuses: byKey('receivedBonus', row => row.field),
+    allies: byKey('ally', row => row.member),
     requests: byKey('request', row => Object.freeze({ ...row.request })),
     globalRequests: byKey('globalRequest', row => Object.freeze({ ...row.request })),
   };
@@ -411,8 +412,9 @@ function dosMappedRowMask(table) {
 
 // One card's unit as NativePreparation's members the card states (`source`, each member by its
 // name, DOS_NATIVE_PREPARATION): its `unit_types` row, its `_UNITS` and `_HEROES2` statements, its
-// Damage Taken and its owning wizard's retorts and `Globals[]`; the request controls it marks
-// (`requests`); and the reasons it is unsupported (`reasons`), where the source is not packed.
+// Damage Taken, its owning wizard's retorts and `Globals[]`, and what its allies hold; the
+// request controls it marks (`requests`); and the reasons it is unsupported (`reasons`), where
+// the source is not packed.
 function dosTranslateCard(state, table, version, side) {
   const reasons = [];
   const label = side === 'a' ? 'Attacker' : 'Defender';
@@ -462,6 +464,9 @@ function dosTranslateCard(state, table, version, side) {
   // Each retort row names the NativePreparation flag its byte is packed as.
   const retorts = Object.fromEntries(Object.values(table.wizardRetorts).map(member =>
     [member, false]));
+  // Each ally row names the NativePreparation flag it is packed as, false where the version's
+  // table has no such row.
+  const allies = Object.fromEntries(DOS_NATIVE_ALLY_MEMBERS.map(member => [member, false]));
   const requests = [];
   const receivedBonuses = {};
   for (const [uiKey, field] of Object.entries(table.receivedBonuses)) {
@@ -481,6 +486,7 @@ function dosTranslateCard(state, table, version, side) {
     }
     else if (control.uiKey in table.wizardGlobals) wizardGlobals.push(table.wizardGlobals[control.uiKey]);
     else if (control.uiKey in table.wizardRetorts) retorts[table.wizardRetorts[control.uiKey]] = true;
+    else if (control.uiKey in table.allies) allies[table.allies[control.uiKey]] = true;
     else if (/^unported/.test((controlTable(version).panel.get(control.uiKey) || {}).kind)) {
       unsupported(`${controlTable(version).panel.get(control.uiKey).label} is not ported for this `
         + 'version yet');
@@ -646,6 +652,7 @@ function dosTranslateCard(state, table, version, side) {
         : { abilities: 0, CastingSkill: 0 },
       damage,
       ...retorts,
+      ...allies,
       wizard_global_count: wizardGlobals.length,
       wizard_globals: dosPadded(wizardGlobals, DOS_NATIVE_PREPARATION_WIZARD_GLOBALS, 0,
         'wizard globals'),

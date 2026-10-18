@@ -430,6 +430,7 @@ static void native_unit_fill(EngineState *g,NativeUnit *out){
   out->DGROUP=g->DGROUP;
   out->combat_enchantments=g->combat_enchantments;
   out->special_type_word=g->special_type_word;
+  out->ally_wind_walking=(uint8_t)g->ally_wind_walking;
 }
 
 // The preparation after the translation: the stored level, the overland stages, the combat

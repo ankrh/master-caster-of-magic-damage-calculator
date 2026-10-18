@@ -633,7 +633,8 @@ function dosPreparedRequestOutcomes(a, b) {
 // - Of the `unit_types` row, its movement flags (Battle_Unit_Is_Flying, match_prepared_units).
 // - Of the loader's snapshot, what FUN_9E979's water participation test reads
 //   (match_prepared_units): the battle record's Abilities, UNKNOWN_12 and Move_Flags, and the
-//   persistent record's type and its enchantment bits the click tests, Wind Walking among them.
+//   persistent record's type and its enchantment bits the click tests, Wind Walking among them;
+//   and the ally flags, which the same test reads (DOS_NATIVE_ALLY_MEMBERS).
 // - Of the battlefield, its walls and wall flags; of DGROUP, the words match_prepared_units,
 //   click_image_effect and the city-wall tests read; of the combat enchantments, Blur's two
 //   slots (BU_ProcessAttack); and the special type word. The click zeroes the two DGROUP words
@@ -670,6 +671,7 @@ function dosClickReadUnit(prepared) {
       '_combat_defender_player'].map(word => [word, read(`DGROUP.${word}`)])),
     blur: [CE[BLUR_ATTKR], CE[BLUR_DFNDR]],
     special_type_word: read('special_type_word'),
+    allies: DOS_NATIVE_ALLY_MEMBERS.map(name => read(name)),
   };
 }
 

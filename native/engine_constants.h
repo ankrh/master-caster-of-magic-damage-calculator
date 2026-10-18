@@ -278,7 +278,7 @@
 // --- `SPELLDAT.LBX` records and the cast routines ---
 
 // Record indices no JavaScript reads (the others are Calculator/dos_records.js's, by the same
-// convention): Planar Travel, Wind Walking and Regeneration (F405.spell-eligibility.evidence.md,
+// convention): Planar Travel and Regeneration (F405.spell-eligibility.evidence.md,
 // *Records*); Banish (F423.first-action.evidence.md); Creature Binding, Warp Wood and Healing
 // (`combat.c`, section F471, the `SPL_*` record names); and 0x7A, whose name the reconstruction
 // leaves unresolved (`combat.c`, section P1.3, `P1_3_SPELL_ID_UNKNOWN_7A`); and the records CP 1.60's
@@ -286,7 +286,6 @@
 // (160:0x8613C) and Possession (160:0x85C52; F250.4.dos.evidence.md, *CP 1.60 diff pass*); and
 // Entangle, whose combat enchantment CP 1.60's store reads (`F402_SPL_ENTANGLE`, 160:0x828BD).
 #define SPELL_REGENERATION               0x1F
-#define SPELL_WIND_WALKING               0x3F
 #define SPELL_BANISH                     0x40
 #define SPELL_CREATURE_BINDING           0x49
 #define SPELL_WARP_WOOD                  0x51

@@ -580,6 +580,9 @@ const DOS_BATTLE_UNIT_SLOTS = 36;
 //     their realm byte only to choose its display calls' arguments, which the port does not make.
 //     Mass Invisibility's eligibility byte, 0xFF in both builds' SPELLDAT.LBX (record 0x4A at file
 //     0xC8C), is read from the file: F405 lists only the records it names.
+//   - 63, Wind Walking: read from both builds' SPELLDAT.LBX (record 0x3F at file 0xB00), which
+//     F405 does not list: class 1, Sorcery, eligibility 1, and the word +0x22 0x0001, the
+//     persistent record's `UE_WIND_WALKING` (`native/engine_constants.h`).
 //   - The unit enchantments the card offers, Chaos Channels (93), and every record's
 //     eligibility: F405.spell-eligibility.evidence.md, *Records* (read from SPELLDAT.LBX; the
 //     class and mask agree with F404.target-screen.evidence.md, *Tests per record*).
@@ -621,6 +624,7 @@ const SPELL_RESIST_MAGIC = 0x29;
 const SPELL_GUARDIAN_WIND = 0x2C;
 const SPELL_FLIGHT = 0x38;
 const SPELL_INVISIBILITY = 0x3E;
+const SPELL_WIND_WALKING = 0x3F;
 const SPELL_MAGIC_IMMUNITY = 0x45;
 const SPELL_ELDRITCH_WEAPON = 0x56;
 const SPELL_CHAOS_CHANNELS = 0x5D;
@@ -704,6 +708,8 @@ const DOS_SPELL_DATA_131 = Object.freeze({
     magic_realm: sbr_Sorcery, eligibility: 2, effect_lo: 0x0000, effect_hi: 0x0002 }),
   [SPELL_INVISIBILITY]: Object.freeze({ name: 'Invisiblity', type: SPELL_CLASS_UNIT_ENCHANTMENT,
     magic_realm: sbr_Sorcery, eligibility: 0, effect_lo: 0x8000, effect_hi: 0x0000 }),
+  [SPELL_WIND_WALKING]: Object.freeze({ name: 'Wind Walking', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Sorcery, eligibility: 1, effect_lo: 0x0000, effect_hi: 0x0001 }),
   [SPELL_MAGIC_IMMUNITY]: Object.freeze({ name: 'Magic Immunity', type: SPELL_CLASS_UNIT_ENCHANTMENT,
     magic_realm: sbr_Sorcery, eligibility: 2, effect_lo: 0x0000, effect_hi: 0x0008 }),
   [SPELL_ELDRITCH_WEAPON]: Object.freeze({ name: 'Eldritch Weapon', type: SPELL_CLASS_UNKNOWN_0F,

@@ -109,7 +109,7 @@ function generator(seed) {
 function markUniverse(core) {
   const marks = [];
   for (const row of core.CONTROL_TABLES[core.version]) {
-    if (['request', 'mutation', 'wizardGlobal', 'retort', 'receivedBonus', 'innate',
+    if (['request', 'mutation', 'wizardGlobal', 'retort', 'receivedBonus', 'ally', 'innate',
       'specialFlag'].includes(row.kind)) {
       for (const side of ['a', 'b']) {
         marks.push({ id: `${side}.${row.key}`, side, key: row.key, kind: row.kind,

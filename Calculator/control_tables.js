@@ -28,6 +28,8 @@
 //   wizardGlobal   `index`: the owning wizard's `Globals[]` entry;
 //   retort         `byte`: the owning wizard's `players[]` byte;
 //   receivedBonus  `field`: the side maximum the value joins;
+//   ally           `member`: the NativePreparation flag stating that another unit of the card's
+//                  original side holds an effect the engine reads off any unit of that side;
 //   request        `request`, `curse`: a marked spell's cast, and whether it is a curse, cast by
 //                  the enemy and run last;
 //   globalRequest  `request`: the cast of a globals-frame combat enchantment;
@@ -199,6 +201,13 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'enchantment_resistanceToAll', label: 'Received resistance to all', kind: 'receivedBonus',
     field: 'resistance_to_all',
     tooltip: "The strongest Resistance to All or Prayermaster among the units of\nthis army (see Resistance to All)." },
+  // Another unit of the card's original side holds Wind Walking: `FUN_9E979`'s water test exempts
+  // the whole side when any of its units does (combat.c, 131:0x9E9A1..0x9EA28), and reads nothing
+  // else of that unit (`match_prepared_units`, `native/click_admission.c`).
+  { key: 'allyWindWalking', label: 'Ally has Wind Walking', kind: 'ally',
+    member: 'ally_wind_walking',
+    tooltip: 'Another unit of this army has Wind Walking: the unit can take part in\n'
+      + 'water combat.' },
 
   // The request list: the marked spells a click attempts, in the order it attempts them within a
   // stage (CLAUDE.md, *Rulings*: marked effects are admitted in stages). The calculator has no cast
@@ -278,6 +287,18 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'enchantment_waterWalking', label: 'Water Walking', kind: 'request',
     request: { spell: SPELL_WATER_WALKING, beneficial: true },
     tooltip: 'Can take part in water combat.' },
+  // Wind Walking: the overland writer stores `UE_WIND_WALKING` on the persistent record, which
+  // `FUN_9E979`'s water test reads (131:0x9E9CD), and MoM 1.31's `Battle_Unit_Is_Flying` beside
+  // Flight (131:0x763BE), which CP 1.60 skips (160:0x763C6). The overland screen refuses a unit
+  // type with the ability (131:0xB353F).
+  { key: 'windWalking', label: 'Wind Walking', kind: 'request',
+    request: { spell: SPELL_WIND_WALKING, beneficial: true },
+    tooltip: 'Valid targets: units without innate Wind Walking.\n'
+      + 'Can take part in water combat.\n'
+      + 'MoM 1.31 bug: the unit counts as flying. Opponents that neither fly nor\n'
+      + 'have a thrown, breath or gaze attack cannot melee the unit.\n'
+      + 'MoM 1.31 bug: the unit can melee flying units, but its melee attack\n'
+      + 'deals them no damage, and they still counterattack.' },
   { key: 'wraithForm', label: 'Wraith Form', kind: 'request',
     request: { spell: SPELL_WRAITH_FORM, beneficial: true },
     tooltipBefore: 'Valid targets: units without Non-Corporeal.',
@@ -595,6 +616,7 @@ const CP160_DESCRIPTIONS = Object.freeze({
   warlordRetort: MOM131_DESCRIPTION,
   enchantment_holyBonus: MOM131_DESCRIPTION,
   enchantment_resistanceToAll: MOM131_DESCRIPTION,
+  allyWindWalking: MOM131_DESCRIPTION,
   wallOfFire: MOM131_DESCRIPTION,
   wallOfDarkness: MOM131_DESCRIPTION,
   heavenlyLight: MOM131_DESCRIPTION,
@@ -634,6 +656,8 @@ const CP160_DESCRIPTIONS = Object.freeze({
   enchantment_invisibility: MOM131_DESCRIPTION,
   enchantment_flying: MOM131_DESCRIPTION,
   enchantment_waterWalking: MOM131_DESCRIPTION,
+  windWalking: { tooltip: 'Valid targets: units without innate Wind Walking.\n'
+    + 'Can take part in water combat.' },
   wraithForm: MOM131_DESCRIPTION,
   enchantment_fear: MOM131_DESCRIPTION,
   stoneSkin: MOM131_DESCRIPTION,
@@ -707,7 +731,8 @@ const MOM_CP_CONTROLS = Object.freeze([
     'nonCorporeal', 'flying', 'teleporting', 'merging', 'negateFirstStrike', 'armorPiercing',
     'firstStrike', 'illusion', 'dispelEvil', 'destruction', 'stoningTouch', 'deathTouch',
     'lifeSteal', 'poison', 'holyBonus', 'resistanceToAll', 'holyArms', 'charmOfLife', 'crusade',
-    'warlordRetort', 'enchantment_holyBonus', 'enchantment_resistanceToAll', 'wallOfFire', 'wallOfDarkness', 'heavenlyLight', 'cloudOfShadow',
+    'warlordRetort', 'enchantment_holyBonus', 'enchantment_resistanceToAll', 'allyWindWalking',
+    'wallOfFire', 'wallOfDarkness', 'heavenlyLight', 'cloudOfShadow',
     'eternalNightHeld', 'chaosSurgeHeld', 'nodeAura', 'rangedCheck', 'rangedDist', 'cityWalls']),
   // Flying Fortress, city enchantment index 8, which CP 1.60's `BU_Can_Melee_Across_City_Wall`
   // reads at battlefield +0x1586 (160:0x87D3C..0x87D6A; `native/click_admission.c`). MoM 1.31
@@ -982,7 +1007,7 @@ const CONTROL_CONVERSIONS = Object.freeze({
 // frame.
 const CONTROL_KIND_PLACES = Object.freeze({
   innate: 'panel', mutation: 'panel', wizardGlobal: 'panel', retort: 'panel',
-  receivedBonus: 'panel', request: 'panel', unportedPanel: 'panel',
+  receivedBonus: 'panel', ally: 'panel', request: 'panel', unportedPanel: 'panel',
   specialFlag: 'specialFlags', unportedSpecialFlag: 'specialFlags',
   global: 'globals', globalRequest: 'globals', unportedGlobal: 'globals',
 });
@@ -997,7 +1022,7 @@ const UNIT_RECORD_KINDS = Object.freeze(['mutation']);
 // def's type.
 const CONTROL_KIND_TYPES = Object.freeze({
   innate: 'bool', mutation: 'bool', wizardGlobal: 'bool', retort: 'bool',
-  request: 'bool', receivedBonus: 'num',
+  request: 'bool', receivedBonus: 'num', ally: 'bool',
 });
 
 // The DOS special block's flags, by key: each DOS version's special-flag rows, in its table's
