@@ -96,9 +96,9 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'lucky', label: 'Lucky', kind: 'innate', bit: ['Attribs_1', USA_LUCKY],
     tooltip: "+10% To hit, +10% To block and +1 resistance.\nMoM 1.31 bug: opponents' melee attacks on the unit also get −10% To hit." },
   { key: 'fear', label: 'Cause Fear', kind: 'innate', bit: ['Attribs_2', USA2_CAUSE_FEAR],
-    tooltip: "When the unit attacks in melee, each defending figure makes a resistance\ncheck vs Death; each failure keeps a figure out of the counterattack.\nMoM 1.31 bug: the defenders check again, and each failure also keeps\none of the attacker's figures out of the melee attack.\nMoM 1.31 bug: figures killed earlier in the click also make the checks.\nMoM 1.31 bug: Cause Fear has no effect when the unit defends." },
+    tooltip: "When the unit attacks in melee, each defending figure makes a resistance\ncheck vs Death; each failure keeps a figure out of the counterattack.\nMoM 1.31 bug: the defenders check again, and each failure also keeps\none of the attacker's figures out of the melee attack.\nMoM 1.31 bug: figures killed in earlier phases also make the checks.\nMoM 1.31 bug: Cause Fear has no effect when the unit defends." },
   { key: 'immolation', label: 'Immolation', kind: 'innate', bit: ['Attribs_2', USA2_IMMOLATION],
-    tooltip: "Each of the unit's melee attacks also makes a strength-4 attack at 30%\nTo hit on every opposing figure; no figure takes more than its HP.\nMoM 1.31 bug: Immolation also triggers on ranged, thrown, breath and\ngaze attacks.\nMoM 1.31 bug: Immolation also strikes figures killed earlier in the click.\nMoM 1.31 bug: Immolation does nothing on an attack lowered to\nstrength 0." },
+    tooltip: "Each of the unit's melee attacks also makes a strength-4 attack at 30%\nTo hit on every opposing figure; no figure takes more than its HP.\nMoM 1.31 bug: Immolation also triggers on ranged, thrown, breath and\ngaze attacks.\nMoM 1.31 bug: Immolation also strikes figures killed in earlier phases.\nMoM 1.31 bug: Immolation does nothing on an attack lowered to\nstrength 0." },
   { key: 'largeShield', label: 'Large Shield', kind: 'innate', bit: ['Abilities', UA_LARGE_SHIELD],
     tooltip: "+2 defense, except against melee." },
   { key: 'invisibility', label: 'Invisibility', kind: 'innate', bit: ['Abilities', UA_INVISIBILITY],
@@ -542,14 +542,12 @@ const CP160_DESCRIPTIONS = Object.freeze({
     + 'attacks\nfrom units without magical weapons.\n'
     + 'Fantastic units and heroes have magical weapons.' },
   lucky: { tooltip: '+10% To hit, +10% To block and +1 resistance.' },
-  fear: { tooltip: 'When the unit attacks in melee, each defending figure makes a resistance\n'
-    + 'check vs Death; each failure keeps a figure out of the counterattack.\n'
-    + 'When the unit is attacked in melee, each attacking figure makes a\n'
-    + 'resistance check vs Death; each failure keeps a figure out of the attack.\n'
-    + 'MoM CP 1.60 bug: figures killed earlier in the click also make the checks.' },
+  fear: { tooltip: 'In melee, each opposing figure makes a resistance check vs Death;\n'
+    + 'each failure keeps that figure from attacking.\n'
+    + 'MoM CP 1.60 bug: figures killed in earlier phases also make the checks.' },
   immolation: { tooltip: "Each of the unit's melee attacks also makes a strength-4 attack at 30%\n"
     + 'To hit on every opposing figure; no figure takes more than its HP.\n'
-    + 'MoM CP 1.60 bug: Immolation also strikes figures killed earlier in the\nclick.' },
+    + 'MoM CP 1.60 bug: Immolation also strikes figures killed in earlier\nphases.' },
   largeShield: MOM131_DESCRIPTION,
   invisibility: MOM131_DESCRIPTION,
   createUndead: MOM131_DESCRIPTION,
