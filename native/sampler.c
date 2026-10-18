@@ -95,8 +95,9 @@ INLINE i64 remaining(const Side *s) {
   return max(0,figures*hp-front);
 }
 // Battle_Unit_Heal's Life Steal heal (native/shared_routines.c). CP 1.60 restores no figure its
-// irreversible damage has destroyed, and turns the healing beyond its standing figures into
-// Extra_Hits and irreversible damage.
+// irreversible damage has destroyed, clears the low byte of a positive remainder once it is stored
+// (160:0x7FE5B), and turns the healing beyond its standing figures into Extra_Hits and
+// irreversible damage.
 INLINE void heal(Side *s,i64 amount) {
   i64 *r=s->record,*regular=&r[REC_DAMAGE+DMG_REGULAR],*undeath=&r[REC_DAMAGE+DMG_UNDEATH];
   i64 *front=&r[REC_FRONT_FIGURE_DAMAGE];
@@ -114,7 +115,12 @@ INLINE void heal(Side *s,i64 amount) {
   if(*front<0) {
     surplus=*front; *front=0;
     while(surplus<0 && r[REC_CUR_FIGURES]<restorable) { r[REC_CUR_FIGURES]++; surplus+=hp; }
-    if(surplus>0) *front=surplus;
+    if(surplus>0) {
+      *front=surplus;
+#if BUILD == CP160
+      surplus&=~(i64)255;
+#endif
+    }
   }
   i64 top=surplus<0?-surplus:surplus,extra=0;
 #if BUILD == MOM131

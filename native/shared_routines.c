@@ -88,11 +88,12 @@ static SolveStatus BU_ApplyDamage(int64_t *record,const int64_t *damage_types,in
 // Extra_Hits plus the new, on every record the calculator constructs
 // (Reference docs/DOS reconstructed/F659.heal-rebuild.evidence.md); the hits store is the
 // rebuild's, at its last call. The `movement_points` it saves and restores around the rebuild are
-// not on the record. CP 1.60 restores no figure its irreversible damage has destroyed, and turns
-// the healing beyond its figures into Extra_Hits and irreversible damage (combat.c, its CP160
-// branches). SOLVE_NATIVE_GAP where it would restore a figure of no hits, or where one of CP 1.60's
-// two divisions would divide by zero or overflow its byte quotient; SOLVE_INVALID_DESCRIPTOR for a
-// negative heal or a unit of no figures.
+// not on the record. CP 1.60 restores no figure its irreversible damage has destroyed, clears the
+// low byte of a positive remainder once it is stored as front_figure_damage, so that remainder
+// adds no Extra_Hits, and turns the healing beyond its figures into Extra_Hits and irreversible
+// damage (combat.c, its CP160 branches). SOLVE_NATIVE_GAP where it would restore a figure of no
+// hits, or where one of CP 1.60's two divisions would divide by zero or overflow its byte quotient;
+// SOLVE_INVALID_DESCRIPTOR for a negative heal or a unit of no figures.
 static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t healing,
                                     int temp_hits,RecordSink *sink){
   ROUTINE_IF(sink);
@@ -131,7 +132,12 @@ static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t 
       PUT_WORD(record,sink,REC_CUR_FIGURES,(int8_t)(record[REC_CUR_FIGURES]+1),0x7FE00);
       top+=record[REC_HITS];                                                   // 131:0x7FE11..0x7FE26
     }
-    if(top>0)PUT_WORD(record,sink,REC_FRONT_FIGURE_DAMAGE,top,AT(0x7FE58,0x7FE68));  // 131:0x7FE52
+    if(top>0){                                                                 // 131:0x7FE52
+      PUT_WORD(record,sink,REC_FRONT_FIGURE_DAMAGE,top,AT(0x7FE58,0x7FE68));
+#if BUILD == CP160
+      top&=~(int64_t)0xFF;                    // the local's low byte, cleared (160:0x7FE5B)
+#endif
+    }
   }
   if(temp_hits==TEMP_HITS_DISABLED&&top<0)top=0;                               // 131:0x7FE6C..0x7FE78
   if(top<0)top=-top;                                                           // 131:0x7FE7D..0x7FE89

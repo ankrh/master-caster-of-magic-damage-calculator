@@ -14,14 +14,13 @@ versions, only its CP 1.60 scope is active.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F812** | CP 1.60 `Battle_Unit_Heal`'s low-byte clear (`160:0x7FE5B`) in the port and the sampler. Category: faithfulness. |
-| 2 | **F792** | A clean CP 1.60 combination sweep. Needs F812. Category: faithfulness. |
-| 3 | **F801** | CP 1.60 Zombie Mastery in-place conversion, its immunity test read under the existing Ruling (user, 2026-10-18). Category: faithfulness. |
-| 4 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM`: CP 1.60 and MoM 1.31 offer no Raise Dead, so it is vacuous (user, 2026-10-18). Low priority. Category: decision. |
-| 5 | **F808** | F423 says the first-action closure has 598 routines; the closure tool counts 584. Low priority. Category: documentation. |
-| 6 | **F809** | The oracle states two preparation passes for CP 1.60, which runs one (`160:0x6B3E3`). Low priority. Category: other. |
-| 7 | **F810** | The UI suites exercise CP 1.60 only in four tests and the preset gate; run the version-agnostic page tests per active version. Category: other. |
-| 8 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 1 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
+| 2 | **F801** | CP 1.60 Zombie Mastery in-place conversion, its immunity test read under the existing Ruling (user, 2026-10-18). Category: faithfulness. |
+| 3 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM`: CP 1.60 and MoM 1.31 offer no Raise Dead, so it is vacuous (user, 2026-10-18). Low priority. Category: decision. |
+| 4 | **F808** | F423 says the first-action closure has 598 routines; the closure tool counts 584. Low priority. Category: documentation. |
+| 5 | **F809** | The oracle states two preparation passes for CP 1.60, which runs one (`160:0x6B3E3`). Low priority. Category: other. |
+| 6 | **F810** | The UI suites exercise CP 1.60 only in four tests and the preset gate; run the version-agnostic page tests per active version. Category: other. |
+| 7 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -171,9 +170,6 @@ the disagreeing cases, then a clean run, once both are fixed.
 
 
 
-## F812 — CP 1.60's `Battle_Unit_Heal` low-byte clear
-
-Approved 2026-10-18 by the user in conversation, from F792. Category: **faithfulness**. CP 1.60 clears the positive post-restoration remainder's low byte after storing `front_figure_damage` (`combat.c`, `Battle_Unit_Heal`, CP160 arm, `160:0x7FE5B`), which removes 1.31's surplus-healing bug. `native/shared_routines.c` (`Battle_Unit_Heal`) and `native/sampler.c` (`heal()`) lack it. F792's `sweep7_172`, `sweep7_234`, `sweep9_050` and `sweep9_075` are the leads; a scratch build with the clear made all four agree. Add CP 1.60 fixtures, then re-run F792's disagreeing cases.
 ## F808 — F423's closure count
 
 Approved 2026-10-18 by the user in conversation, from F803. Category: **documentation**. Low priority. The difference is probably the eight `lcall [0xE8A8]` callbacks F423 closed by hand; establish it and correct the count.

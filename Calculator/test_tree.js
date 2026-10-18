@@ -67,7 +67,7 @@ const TEST_TREE = [
         'lifeStealIntegerHitsCounterMoM131', 'lifeStealIntegerHitsDeathTouchMoM131',
         'lifeStealIntegerHitsFreshTouchMoM131', 'lifeStealIntegerHitsFreshTouchHasteMoM131',
         'lifeStealIntegerHitsGazeMoM131', 'lifeStealIntegerHitsGazeImmolationMoM131',
-        'lifeStealFirstStrikeExtraHitsMoM131', 'lifeStealCounterExtraHitsMoM131', 'lifeStealRestoresFigureMoM131',
+        'lifeStealFirstStrikeExtraHitsMoM131', 'lifeStealCounterExtraHitsMoM131', 'lifeStealRestoresFigureMoM131', 'lifeStealRestoresFigureCP160', 'lifeStealHasteRestoresFigureCP160',
         'lifeStealHasteRestoresFigureMoM131', 'lifeStealRangedHasteRestoresFigureMoM131', 'lifeStealHasteGazeCounterFiguresMoM131', 'lifeStealFirstStrikeHasteGazeFiguresMoM131', 'lifeStealFirstStrikeHasteFearFiguresMoM131',
         'lifeStealCounterHealsHasteRepeatTargetMoM131', 'lifeStealCounterHasteFiguresMoM131', 'lifeStealHealUnderCounterDamageMoM131',
         'totalCapAfterCounterHealMoM131', 'totalCapFirstStrikeHasteHealMoM131'] },
