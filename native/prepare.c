@@ -58,9 +58,11 @@ static void unsupported_append_decimal(EngineState *g,int64_t value){
 // (CLAUDE.md, *Rulings*). It is applied as regular damage through the engine's own `BU_ApplyDamage`
 // (`combat.c`, section R6.2f). Damage that leaves no figure standing would take the routine into
 // its elimination tail, which is not ported: the unit could not make or receive the click, and the
-// card is unsupported with that reason.
+// card is unsupported with that reason. A unit the loader sets aside (CP 1.60 160:0x76233) is not
+// a participant, and its Damage Taken is not applied (CLAUDE.md, *Rulings*).
 static void apply_card_damage(EngineState *g,const NativePreparation *in){
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,CARD_BATTLE_UNIT);
+  if(bu->status!=bus_Active)return;
   int64_t damage=in->damage;
   if(damage>=(int64_t)bu->Cur_Figures*bu->hits-bu->front_figure_damage){       // 131:0x8747E, 0x87518
     unsupported_append(g,in->card?"Defender: Damage Taken ":"Attacker: Damage Taken ");

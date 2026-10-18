@@ -331,6 +331,15 @@ definePresets({
     cityWalls: 'intact',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
+  navalCityDamageTakenCP160: {
+    summary: 'Damage Taken on CP 1.60 ships in a city battle is not applied: the game sets the ships aside.',
+    desc: 'As navalCityRefusedCP160, with Damage Taken stated on both ships. The loader sets each ship aside (status 3, 160:0x76233); a set-aside unit is not a participant, and its Damage Taken is not applied (CLAUDE.md, Rulings). The matchup is refused by the Sailing-with-a-city deviation, with zero damage to both sides.',
+    version: V_MOM_CP,
+    aUnitName: 'Galley', bUnitName: 'Trireme',
+    a: { cityPosition: 'inner', dmg: 3 }, b: { cityPosition: 'wall', dmg: 2 },
+    cityWalls: 'intact',
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
   waterWalkingRefusedCP160: {
     summary: 'A Trireme means a CP 1.60 water battle; a walking defender that can\'t fly or swim can\'t take part.',
     desc: 'As waterWalkingRefused131, on MoM CP 1.60: the Trireme\'s Sailing states water and the loader keeps it, but the walking defender has no transport, Flying or Swimming, so the water participation test excludes it (`FUN_9E979`) and combat ends before the click, with zero damage to both sides. Enumerated with tools/attack_compare.js against WIZARDS.EXE.',
