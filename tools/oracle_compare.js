@@ -32,8 +32,8 @@
 //   - card a's unit is player 0's and card b's player 1's; card b's side is the strategic
 //     defender (the project CLAUDE.md's Ruling; neither build offers an Overland defender
 //     control), so `combat.attacker` is player 0 and `combat.defender` player 1, and the
-//     preparation passes before the click are F399's two for that case, with player 0 as
-//     `g_BD8C`;
+//     preparation passes before the click are the build's for that case (`PASSES`), with
+//     player 0 as `g_BD8C`;
 //   - a custom card is one shipped unit-type row (`CUSTOM_ROWS`, one per side and per Fantastic
 //     control) replaced by the card's numbers; `toHitMod` is the row's To_Hit. The row
 //     answers the engine's tests of the type byte as a unit of that kind does (the project
@@ -155,6 +155,10 @@ const HERO_LEVELS = { hero: 0, myrmidon: 1, captain: 2, commander: 3, champion: 
 const EXPERIENCE_131 = [0, 20, 60, 120, 200, 300, 450, 600, 1000];
 const TBL_EXPERIENCE = { 'mom_1.31': EXPERIENCE_131, 'mom_cp_1.60.00': EXPERIENCE_131 };
 const WEAPONS = { normal: 0, magic: 1, mithril: 2, adamantium: 3 };
+// The preparation passes before the first input in the header's case, by build
+// (F399.combat-start.evidence.md): 1.31 runs two (`0x6B389`, `0x6B3E3`); CP 1.60 runs one in
+// every case (*CP 1.60*, `0x6B3E3..0x6B3E7`).
+const PASSES = { 'mom_1.31': 2, 'mom_cp_1.60.00': 1 };
 
 // Innate (template) abilities: [row field, bit].
 const INNATE = {
@@ -252,6 +256,7 @@ let realmRef = null;
 function useRealm({ realm, context }, version) {
   if (!realm.VERSION_DATA[version]) throw new Error(`--version ${version} is no calculator version`);
   if (!TBL_EXPERIENCE[version]) throw new Error(`--version ${version}: no TBL_Experience stated`);
+  if (!PASSES[version]) throw new Error(`--version ${version}: no preparation passes stated`);
   realmRef = { ...realm, version, ...bindings(context, ['abilityUiDefs', 'cardStateAbilityUiKey',
     'versionGatedClearedValue', 'DOS_REQUEST_ORDER', 'MV_SAILING',
     'dosPreparedRequestOutcomes', 'UT_IN_PLACE_FANTASTIC_ROWS', 'SPELL_MAGIC_SPIRIT']) };
@@ -311,7 +316,7 @@ function specFor(state) {
   if (water && cityOnSquare(state)) return skip('approved deviation: Sailing with a stated city');
   const spec = { combat: { attacker: 0, defender: 1,
     structure: water ? 6 : 0, square: water ? 0 : 1,
-    node_type: -1, combat_enchantments: {}, passes: 2,
+    node_type: -1, combat_enchantments: {}, passes: PASSES[realmRef.version],
     received_bonuses: [] },
     players: [{ globals: {}, warlord: 0 }, { globals: {}, warlord: 0 }], units: [] };
   if (g.nodeAura && g.nodeAura !== 'none') {
