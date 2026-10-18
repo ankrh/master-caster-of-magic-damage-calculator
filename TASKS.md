@@ -15,10 +15,9 @@ versions, only its CP 1.60 scope is active.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
-| 2 | **F808** | F423 says the first-action closure has 598 routines; the closure tool counts 584. Low priority. Category: documentation. |
-| 3 | **F809** | The oracle states two preparation passes for CP 1.60, which runs one (`160:0x6B3E3`). Low priority. Category: other. |
-| 4 | **F810** | The UI suites exercise CP 1.60 only in four tests and the preset gate; run the version-agnostic page tests per active version. Category: other. |
-| 5 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 2 | **F809** | The oracle states two preparation passes for CP 1.60, which runs one (`160:0x6B3E3`). Low priority. Category: other. |
+| 3 | **F810** | The UI suites exercise CP 1.60 only in four tests and the preset gate; run the version-agnostic page tests per active version. Category: other. |
+| 4 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -167,10 +166,6 @@ inactive (`131:0x99683`, both builds; missing from `native/plan.c` and `native/s
 the disagreeing cases, then a clean run, once both are fixed.
 
 
-
-## F808 — F423's closure count
-
-Approved 2026-10-18 by the user in conversation, from F803. Category: **documentation**. Low priority. The difference is probably the eight `lcall [0xE8A8]` callbacks F423 closed by hand; establish it and correct the count.
 
 ## F809 — the oracle's CP 1.60 preparation passes
 
