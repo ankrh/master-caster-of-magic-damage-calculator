@@ -307,8 +307,8 @@ const MOM131_CONTROLS = Object.freeze([
       + 'with no ranged attack or a thrown attack of strength 3 or less.\n'
       + 'Gives a strength-2 Fire Breath attack, replacing any thrown attack.\n'
       + 'The unit becomes a Fantastic Chaos creature.\n'
-      + 'The breath stays at 2: bonuses that would raise its strength, such as\n'
-      + 'level, do not apply.\n'
+      + 'MoM 1.31 bug: the breath stays at 2; bonuses that would raise its\n'
+      + 'strength, such as level, do not apply.\n'
       + 'MoM 1.31 bug: a node aura, Black Prayer and Mind Storm do not change\n'
       + 'the breath strength either.' },
   { key: 'ccFlight', label: 'Chaos Channels: +Flight', kind: 'request',
@@ -637,8 +637,9 @@ const CP160_DESCRIPTIONS = Object.freeze({
   ccFireBreath: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome, and\n'
     + 'with no ranged or thrown attack.\nGives a strength-2 Fire Breath attack.\n'
     + 'The unit becomes a Fantastic Chaos creature.\n'
-    + "Level, Chaos Surge and the unit's enchantments do not raise the breath;\n"
-    + 'a node aura, Black Prayer and Mind Storm do change it.' },
+    + 'A node aura, Black Prayer and Mind Storm change the breath strength.\n'
+    + "MoM CP 1.60 bug: level, Chaos Surge and the unit's enchantments do not\n"
+    + 'raise the breath.' },
   ccFlight: MOM131_DESCRIPTION,
   blackChannels: { tooltipBefore: 'Valid targets: normal units without a Chaos Channels outcome, '
     + 'and\nundead units.\n'
