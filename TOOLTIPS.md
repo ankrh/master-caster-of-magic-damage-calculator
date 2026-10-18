@@ -80,6 +80,8 @@ control that misbehaves.
   "Fantastic and Generic units (Trireme, Galley, Warship and Catapult)", and in MoM CP 1.60
   "Fantastic units".
 - "Blocks X" means the whole effect; its rolls are not mentioned.
+- The parts of one attack are its phases, as the page's Breakdown numbers them; a tooltip
+  says "in earlier phases", never "earlier in the click".
 - A capability reads `Can …` (`Can melee flying units.`), not a bare verb.
 - "It" is used only where its referent is unmistakable. The first reference to the unit is
   "the unit", and a spell, ability or enchantment is called by its name (`Cause Fear has no

@@ -43,7 +43,7 @@ function dosClickHandlerSite(address, plain, why) {
     'Combat_Click_Grid_Square', {
       refusal: (...args) => 'Attack refused: '
         + `${typeof plain === 'function' ? plain(...args) : plain}.`,
-      detail: () => `Refused by the click handler Combat_Click_Grid_Square (131:0x${address}): `
+      detail: () => `Refused by Combat_Click_Grid_Square (131:0x${address}): `
         + `${why}.` });
 }
 
@@ -57,9 +57,9 @@ function dosExchangeSite(address, plain, why) {
       refusal: ({ click }) => 'Attack refused: the game would make this '
         + `${dosAttackKind(!click.ranged)} attack a ${dosAttackKind(click.ranged)} attack, `
         + `because ${plain}.`,
-      detail: ({ click }) => `Battle_Unit_Attack (131:0x${address}) would make the click a `
+      detail: ({ click }) => `Battle_Unit_Attack (131:0x${address}) would make the attack a `
         + `${dosAttackKind(click.ranged)} exchange: ${why}. The Ranged attack control states a `
-        + `${dosAttackKind(!click.ranged)} attack, so the click is refused (CLAUDE.md, `
+        + `${dosAttackKind(!click.ranged)} attack, so the attack is refused (CLAUDE.md, `
         + '*Rulings*).' });
 }
 
@@ -108,14 +108,14 @@ const DOS_CLICK_SITES = Object.freeze([
   dosClickSite('NONE', null, null, null),
   dosClickHandlerSite('6D3C1', 'the Attacker cannot see the Defender: it is invisible, and no '
     + 'unit on the Attacker\'s side has Illusion Immunity or stands next to it',
-  'the clicked cell holds no unit: the defender is invisible and no '
+  'the target square holds no unit: the defender is invisible and no '
     + 'unit of the attacker\'s side has Illusion Immunity or stands within one square of it, so '
     + 'the redraw gives it Image_Effect 5 (131:0x7BF54) and the grid fill FUN_6D3EE writes no '
     + 'index on its square (131:0x6D61B)'),
   dosClickHandlerSite('6D1F3', 'the target is on the Attacker\'s own side',
-    'the clicked unit is on the attacker\'s side'),
+    'the target unit is on the attacker\'s side'),
   dosClickHandlerSite('6D209', 'the target is not an active unit in the battle',
-    'the clicked unit\'s battle status is not 0'),
+    'the target unit\'s battle status is not 0'),
   dosClickHandlerSite('6D299', (admission, context, attacker) => {
     const cause = dosMovementStoreCause(attacker);
     return `the Attacker has no movement left${cause ? ` (${cause})` : ''}`;
@@ -123,7 +123,7 @@ const DOS_CLICK_SITES = Object.freeze([
     'the attacker has no movement points left'),
   dosClickHandlerSite('6D2ED', 'the wall square is not next to the Attacker, and the Attacker '
     + 'has no missile, boulder or magical ranged attack',
-  'the clicked wall square is not adjacent, and the attacker has no '
+  'the target wall square is not adjacent, and the attacker has no '
     + 'boulder, missile or magic ranged attack'),
   // A melee click is made with a missile, boulder or magic attacker's shots spent (CLAUDE.md,
   // *Rulings*), so its ranged attack cannot reach the flier.
@@ -177,14 +177,14 @@ const DOS_CLICK_SITES = Object.freeze([
   'at distance 1 the attacker shoots, since its ranged strength exceeds half its melee '
     + 'strength, its attack is a boulder, missile or magic one, and the defender is neither '
     + 'immune to it nor unseen'),
-  dosWallSite('9B20E', 'the click targets the city wall, and the Attacker has no Wall Crusher',
+  dosWallSite('9B20E', 'the attack targets the city wall, and the Attacker has no Wall Crusher',
     'the attacker has no Wall Crusher ability'),
-  dosWallSite('9B229', 'the click targets the city wall, and the Attacker\'s side owns the city',
+  dosWallSite('9B229', 'the attack targets the city wall, and the Attacker\'s side owns the city',
     'the attacker is controlled by the strategic defender'),
-  dosWallSite('9B23B', 'the click targets the city wall, and that wall segment is not intact',
-    'the clicked segment is not an intact city wall'),
-  dosWallSite('9B28F', 'the click targets the wall, not the hidden unit standing on it',
-    'the click targets the wall, not the hidden unit standing on it'),
+  dosWallSite('9B23B', 'the attack targets the city wall, and that wall segment is not intact',
+    'the target segment is not an intact city wall'),
+  dosWallSite('9B28F', 'the attack targets the wall, not the hidden unit standing on it',
+    'the attack targets the wall, not the hidden unit standing on it'),
   dosEntrySite('SAILING_CITY', null, 'Sailing with a stated city', 'Attack refused: the '
     + 'calculator does not model a unit with Sailing in a city battle (city walls or a city '
     + 'enchantment is set).', 'A deliberate deviation: Sailing with a stated city refuses the '
@@ -197,7 +197,7 @@ const DOS_CLICK_SITES = Object.freeze([
     + 'combat participant.'),
   dosEntrySite('7B750', 'FUN_7B750@mom131:0x7B750', 'Combat_Ended', 'Attack refused: the battle '
     + 'is over before the attack, because one side has no unit left to fight.', 'The native '
-    + 'end-of-combat test leaves no opposing participants before the click (131:0x7B750).'),
+    + 'end-of-combat test leaves no opposing participants before the attack (131:0x7B750).'),
   dosEntrySite('75FF5', 'FUN_75D93@mom131:0x75FF5', 'FUN_75D93', DOS_LOADER_EXCLUDES,
     DOS_LOADER_EXCLUDES_DETAIL),
   // `BU_AttackTarget`'s ranged gate (`combat.c`:4251-4270), which the module reports in the
