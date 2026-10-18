@@ -1153,17 +1153,6 @@ definePresets({
         'Keep, and the absence is the rule under test: the refusal makes a marked Raise Dead inert on a permanently Fantastic CoM 1 card, so ablating the mark must not move the number. The live halves are a.ability.eternalNight and a.dosSpecial.poison; dropping the race refusal (com1:0xAB0A3) moves this card to 2.800.',
     },
   },
-  raiseDeadDoesNotOverrideUndeadMoM: {
-    desc: 'CP 1.60 offers no Raise Dead control: the click reads nothing the returned unit\'s writes tell apart (`Reference docs/DOS reconstructed/F468.raise-animate-dead.evidence.md`, *What the click reads, CP 1.60 Raise Dead*), so the mark is cleared and the card is Undead alone. Undead makes the defender Death-race (160:0x8F3E4), so Dispel Evil\'s save takes -4 (160:0x99FA4) and, for the Undead mutation, a further -5 (160:0x99FCB): resistance 7 - 9 always fails, and Dispel Evil adds one figure\'s 10 HP as irreversible damage (160:0x9A00D) beside the melee 1 at 100%: 11. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
-    version: V_MOM_CP,
-    a: { atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
-    b: { figs:2, def:0, res:7, hp:10, abilities: { undead: true, raiseDead: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
-    vacuity: {
-      'b.ability.raiseDead':
-        'Inert because CP 1.60 does not offer the control (see the description): the mark is cleared before the card is prepared. Both other features are live at delta 10, and raiseDeadOverridesUndeadCoM2 is the CoM2 arm where Raise Dead overrides Undead.',
-    },
-  },
   mysticSurgeOverridesUndeadCoM2: {
     desc: 'Type precedence (CoM2): Mystic Surge makes the unit unaligned fantastic, overriding Undead, so Exorcise −4 loses the created-undead −3; its own −2 resistance leaves res 7 at effective 1, pFail=0.9, and its +2 defense cuts the physical hit to 0.49 → 9.49 (11.0 without Mystic Surge)',
     version: V_COM2,

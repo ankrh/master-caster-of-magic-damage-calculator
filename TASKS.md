@@ -16,11 +16,10 @@ versions, only its CP 1.60 scope is active.
 |---|---|---|
 | 1 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
 | 2 | **F801** | CP 1.60 Zombie Mastery in-place conversion, its immunity test read under the existing Ruling (user, 2026-10-18). Category: faithfulness. |
-| 3 | **F804** | Delete `raiseDeadDoesNotOverrideUndeadMoM`: CP 1.60 and MoM 1.31 offer no Raise Dead, so it is vacuous (user, 2026-10-18). Low priority. Category: decision. |
-| 4 | **F808** | F423 says the first-action closure has 598 routines; the closure tool counts 584. Low priority. Category: documentation. |
-| 5 | **F809** | The oracle states two preparation passes for CP 1.60, which runs one (`160:0x6B3E3`). Low priority. Category: other. |
-| 6 | **F810** | The UI suites exercise CP 1.60 only in four tests and the preset gate; run the version-agnostic page tests per active version. Category: other. |
-| 7 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 3 | **F808** | F423 says the first-action closure has 598 routines; the closure tool counts 584. Low priority. Category: documentation. |
+| 4 | **F809** | The oracle states two preparation passes for CP 1.60, which runs one (`160:0x6B3E3`). Low priority. Category: other. |
+| 5 | **F810** | The UI suites exercise CP 1.60 only in four tests and the preset gate; run the version-agnostic page tests per active version. Category: other. |
+| 6 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -188,9 +187,6 @@ User decision, 2026-10-18: read the test under the existing in-place conversion 
 is a plain High Men Spearmen unit whose battle record, built from its type row, carries neither
 immunity, so the test admits; port the CP 1.60 branch's stores natively.
 
-## F804 — the vacuous CP 1.60 Raise Dead fixture
-
-Approved 2026-10-17 by the user in conversation, from F791. Category: **decision**. Low priority. On CP 1.60 the fixture tests only Undead with Dispel Evil, which other fixtures cover.
 ## F449 — CoM 1 records, combat start and click path
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 to
