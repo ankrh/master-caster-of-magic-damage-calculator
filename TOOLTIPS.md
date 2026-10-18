@@ -75,8 +75,9 @@ control that misbehaves.
 
 - Units are named with the game's terms, even where the engine's test differs slightly: normal,
   normal non-hero, hero, Fantastic, undead, and the realm units (Life, Death, Chaos, Nature and
-  Sorcery units, and non-Chaos units). The units with magical weapons are "Fantastic and Generic
-  units (Trireme, Galley, Warship and Catapult)".
+  Sorcery units, and non-Chaos units). The units with magical weapons are, in MoM 1.31,
+  "Fantastic and Generic units (Trireme, Galley, Warship and Catapult)", and in MoM CP 1.60
+  "Fantastic units".
 - "Blocks X" means the whole effect; its rolls are not mentioned.
 - A capability reads `Can …` (`Can melee flying units.`), not a bare verb.
 - "It" is used only where its referent is unmistakable. The first reference to the unit is

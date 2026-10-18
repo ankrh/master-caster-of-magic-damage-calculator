@@ -30,21 +30,6 @@ Text:
    `MoM CP 1.60 bug:`), with as many lines as the bugs need. A bug the calculator does not
    reproduce, because a Ruling decides the value instead, reads `MoM 1.31 bug, not modeled: …`.
 
-Document: TOOLTIPS.md
-Section: Control tooltips, Vocabulary (first bullet)
-Change: deletion
-Text:
-  Sorcery units, and non-Chaos units). The units with magical weapons are "Fantastic and Generic
-  units (Trireme, Galley, Warship and Catapult)".
-
-Document: TOOLTIPS.md
-Section: Control tooltips, Vocabulary (first bullet)
-Change: addition
-Text:
-  Sorcery units, and non-Chaos units). The units with magical weapons are, in MoM 1.31,
-  "Fantastic and Generic units (Trireme, Galley, Warship and Catapult)", and in MoM CP 1.60
-  "Fantastic units".
-
 Document: CLAUDE.md
 Section: Rulings (the bullet "Card A's unit makes the click and is the tactical attacker")
 Change: deletion

@@ -166,7 +166,7 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Each attacking figure forces a resistance check vs Death at −X;\neach failure destroys one figure (regular damage).\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Death Touch does nothing on an attack lowered to\nstrength 0." },
   { key: 'lifeSteal', label: 'Life Steal', kind: 'specialFlag',
     bit: ['attack_attributes', ATT_LIFE_STEAL],
-    tooltip: "Each attacking figure forces a resistance check vs Death at −X;\neach failure deals 1 undeath damage per point the check fails by.\nThe unit heals as much damage as Life Steal deals.\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Life Steal does nothing on an attack lowered to\nstrength 0." },
+    tooltip: "Each attacking figure forces a resistance check vs Death at −X;\neach failure deals 1 undeath damage per point the check fails by.\nThe unit heals as much damage as Life Steal deals.\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Life Steal does nothing on an attack lowered to\nstrength 0.\nMoM 1.31 bug: when Life Steal heals a dead figure back only partly, the\ndamage left on it is also added as extra HP, divided among the figures." },
   { key: 'poison', label: 'Poison Touch', kind: 'specialFlag',
     bit: ['attack_attributes', ATT_POISON], positiveOnly: true,
     tooltip: "Each attacking figure forces X resistance checks;\neach failure deals 1 damage.\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Poison Touch does nothing on an attack lowered to\nstrength 0." },
