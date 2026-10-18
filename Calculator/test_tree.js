@@ -38,6 +38,7 @@ const TEST_TREE = [
       { name: 'First Strike', keys: ['firstStrikeKillsBeforeCounter', 'firstStrikeCountIgnoresFrontFigureMoM131', 'negateFirstStrike', 'firstStrikeMultiFig', 'firstStrikeNoKillUnchanged', 'firstStrikeIgnoredOnRanged'] },
       { name: 'Flight', keys: ['flightCastDefenderMoM131', 'flightCastAttackerReachesFlierMoM131', 'flightCastWallOfFireMoM131', 'flightCastWaterCombatMoM131'] },
       { name: 'Flying', keys: ['innateFlyingDefenderMoM131', 'innateFlyingAttackerReachesFlierMoM131', 'innateFlyingWallOfFireMoM131'] },
+      { name: 'Flying Fortress', keys: ['flyingFortressMeleeRefusedCP160', 'flyingFortressMeleeOutwardRefusedCP160', 'flyingFortressFlyingAttackerCP160', 'flyingFortressTeleportingAttackerCP160', 'flyingFortressMergingRefusedCP160', 'flyingFortressBothInsideCP160'] },
       { name: 'Giant Strength', keys: ['giantStrengthMelee', 'giantStrengthThrown', 'giantStrengthZeroMelee', 'giantStrengthNotMissile'] },
       { name: 'Guardian Wind', keys: ['guardianWindBlocksMissile', 'gliderGuardianWindPresenceWarlord', 'otherTemplateNoGuardianWindWarlord'] },
       { name: 'Haste', keys: ['hasteMeleeDoubles', 'hasteRangedDoubles', 'hasteMagicRangedDoublesNoCaster', 'hasteThrownDoubles', 'hasteGazeNotDoubled', 'hasteCounterDoublesMoM', 'hasteFirstStrikeSecondConcurrent'] },

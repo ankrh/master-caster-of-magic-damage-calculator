@@ -273,8 +273,8 @@ function customCardIdentityOffence(prefix, identity) {
 }
 
 // The page state a saved state restores as. A Level its version retires is first converted
-// (`migratedSavedLevels`, `page_state.js`), and a missing Eternal Night control restores as off
-// (`migratedSavedEternalNight`, `page_state.js`). Each roster card then takes the fields its record
+// (`migratedSavedLevels`, `page_state.js`), and a missing later globals control restores as off
+// (`migratedSavedGlobals`, `page_state.js`). Each roster card then takes the fields its record
 // states from the record (`savedCardWithRosterStatement`, `page_state.js`); its format, version
 // and values are then checked before the state is made (`assertCalculatorStateWritable`), and the
 // matrix rows are restored through the matrix's own reader (`restoreMatrixPropertyState`) under
@@ -295,7 +295,7 @@ function restoredPageState(blob) {
       + `build does not offer (${offeredVersions.join(', ')}).`);
   }
   const version = blob.version;
-  blob = migratedSavedEternalNight(migratedSavedLevels(blob));
+  blob = migratedSavedGlobals(migratedSavedLevels(blob));
   const selections = isPlainStateObject(blob.selections) ? blob.selections : {};
   const cards = {
     a: savedCardWithRosterStatement(blob.a, selections.a, version),

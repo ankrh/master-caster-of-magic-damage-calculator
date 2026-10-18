@@ -261,6 +261,9 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
       CAUSE_CONVENTION,"convention:the city is on the combat square");
     PUT_STATED(city,unknown_14,1,CAUSE_CONVENTION,"convention:the city record's byte +0x14 is 1");
     PUT_STATED(city,city_walls,in->walls_word?1:-1,CAUSE_GLOBALS,"globals:city walls");
+#if BUILD == MOM131
+    if(in->flying_fortress)HALT("MoM 1.31 offers no Flying Fortress.");
+#endif
     for(int k=0;k<(int)(sizeof city->city_enchantments/sizeof city->city_enchantments[0]);k++){
       if(k==CITY_ENCHANT_WALL_OF_FIRE)
         PUT_STATED_AT(city,city_enchantments,k,in->wall_of_fire?1:0,
@@ -274,6 +277,12 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
       else if(k==CITY_ENCHANT_HEAVENLY_LIGHT)
         PUT_STATED_AT(city,city_enchantments,k,in->heavenly_light?1:0,
           CAUSE_GLOBALS,"globals:heavenly light");
+#if BUILD == CP160
+      // Only CP 1.60 offers Flying Fortress (`control_tables.js`); a 1.31 card states none.
+      else if(k==CITY_ENCHANT_FLYING_FORTRESS)
+        PUT_STATED_AT(city,city_enchantments,k,in->flying_fortress?1:0,
+          CAUSE_GLOBALS,"globals:flying fortress");
+#endif
       else PUT_STATED_AT(city,city_enchantments,k,0,
         CAUSE_CONVENTION,"convention:the city has no other enchantment");
     }

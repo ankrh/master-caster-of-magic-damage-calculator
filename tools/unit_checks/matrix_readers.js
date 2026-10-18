@@ -458,6 +458,8 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
     'cloudOfShadow@com2_1.05.11', 'cloudOfShadow@com2_warlord_1.5.12.9', 'cloudOfShadow@com_6.08',
     'eternalNightHeld@com2_1.05.11', 'eternalNightHeld@com2_warlord_1.5.12.9',
     'eternalNightHeld@com_6.08',
+    'flyingFortress@com2_1.05.11', 'flyingFortress@com2_warlord_1.5.12.9',
+    'flyingFortress@com_6.08', 'flyingFortress@mom_1.31',
     'hurricane@com2_1.05.11', 'hurricane@com_6.08', 'hurricane@mom_1.31', 'hurricane@mom_cp_1.60.00',
     'poxHost@com2_1.05.11', 'poxHost@com_6.08', 'poxHost@mom_1.31', 'poxHost@mom_cp_1.60.00',
     'realmWard@com2_1.05.11', 'realmWard@com2_warlord_1.5.12.9', 'realmWard@mom_1.31',

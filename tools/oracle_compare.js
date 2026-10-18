@@ -104,9 +104,10 @@
 //     Otherwise square word 1 selects no terrain predicate;
 //   - the square holds a city exactly when fixed settings state one (the project CLAUDE.md's Ruling
 //     on the combat square: city walls other than None or a city enchantment; `cityOnSquare`), and then the battlefield's `city_enchantments[]` are stated:
-//     Cloud of Shadow's byte 0x06 and Heavenly Light's 0x15, 1 when marked, which the builder
-//     copies from the city record (F425). Those two bytes are the only battlefield words the stat
-//     protocol reads (`Calc_Battlefield_Bonuses`, 131:0x9A8B3, 0x9A8C8), and it takes structure
+//     Cloud of Shadow's byte 0x06, Heavenly Light's 0x15 and CP 1.60's Flying Fortress 0x08, 1
+//     when marked, which the builder copies from the city record (F425). Of these the stat
+//     protocol reads only Cloud of Shadow's and Heavenly Light's, the only battlefield words it
+//     reads (`Calc_Battlefield_Bonuses`, 131:0x9A8B3, 0x9A8C8), and it takes structure
 //     6 on Ocean and 0 otherwise (0x9E8C0, F443). The walls, Wall of Fire, Wall of Darkness and the
 //     cards' squares are stated by `tools/attack_compare.js` for the attack.
 //   - Received Holy Bonus and Received Resistance to All state original-side off-card maxima
@@ -188,7 +189,7 @@ const RAT_THROWN = 100;                    // combat.c RAT_THROWN
 const CUSTOM_AMMO = 4;                    // project CLAUDE.md, *Rulings*
 const CUSTOM_MOVE_HALVES = 1;             // project CLAUDE.md, *Rulings*
 // The battlefield's city_enchantments[] bytes the globals' city enchantments state (see the header).
-const CITY_ENCHANTMENTS = { cloudOfShadow: '0x06', heavenlyLight: '0x15' };
+const CITY_ENCHANTMENTS = { cloudOfShadow: '0x06', flyingFortress: '0x08', heavenlyLight: '0x15' };
 // Requests: the SPELLDAT.LBX record cast (by its name there, 1.31's spelling), whether it
 // addresses the marked unit's own side or the enemy's, and the Random(3) face it is answered with
 // where the effect is drawn: Warp Creature's writer stores Warped Attack, Defense, Resistance on

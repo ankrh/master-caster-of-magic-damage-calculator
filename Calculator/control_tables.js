@@ -486,16 +486,16 @@ function unportedControls({ panel, specialFlags, globals }) {
 // MoM 1.31's row, the same kind, bits, index, field or request, with CP 1.60's own description
 // (`CP160_DESCRIPTIONS`): the unit-type bits, the DOS special
 // block, the owning wizard's globals and retort, the Received bonuses (CLAUDE.md, *Rulings*), the
-// battlefield settings, with the Overland
-// defender control, which only CP 1.60 offers (CLAUDE.md, *Rulings*), and the Undead marker and
-// every request, in 1.31's request order (`MOM131_REQUEST_KEYS`). Chaos Surge is MoM 1.31's control:
+// battlefield settings, the Undead marker and every request, in 1.31's request order (`MOM131_REQUEST_KEYS`). Chaos Surge is MoM 1.31's control:
 // CP 1.60 reads every player's flag (`BU_Construct`, 160:0x8F177), so whether any wizard holds it
 // is all its count can change. Animate Dead and Raise Dead are not offered: as in 1.31, nothing
 // either writes is read on the click's path that a card does not state otherwise
 // (`Reference docs/DOS reconstructed/F468.raise-animate-dead.evidence.md`, *What the click reads,
 // CP 1.60* and *What the click reads, CP 1.60 Raise Dead*), and a version offers controls only for
 // what changes its calculated numbers (CLAUDE.md, *Input/output contract*). CP 1.60
-// offers none of the controls 1.31 does not: its reconstructed routines read Caster, Cold Immunity,
+// offers one control 1.31 does not, Flying Fortress, which its click reads and 1.31's does not
+// (`BU_Can_Melee_Across_City_Wall`, 160:0x87D3C). It offers no other: its reconstructed routines
+// read Caster, Cold Immunity,
 // Charmed (`HSA_CHARMED`), Doom Damage (`ATT_DOOM_DAMAGE`, on no CP 1.60 unit row), a combat
 // summon (`Battle_Unit_Is_Summoned_Creature`, by unit type) and lightning as 1.31's do
 // (`Reference docs/DOS reconstructed/F789.cp160-diff-map.md`;
@@ -709,6 +709,12 @@ const MOM_CP_CONTROLS = Object.freeze([
     'lifeSteal', 'poison', 'holyBonus', 'resistanceToAll', 'holyArms', 'charmOfLife', 'crusade',
     'warlordRetort', 'enchantment_holyBonus', 'enchantment_resistanceToAll', 'wallOfFire', 'wallOfDarkness', 'heavenlyLight', 'cloudOfShadow',
     'eternalNightHeld', 'chaosSurgeHeld', 'nodeAura', 'rangedCheck', 'rangedDist', 'cityWalls']),
+  // Flying Fortress, city enchantment index 8, which CP 1.60's `BU_Can_Melee_Across_City_Wall`
+  // reads at battlefield +0x1586 (160:0x87D3C..0x87D6A; `native/click_admission.c`). MoM 1.31
+  // reads it only in the movement map, so only CP 1.60 offers it.
+  { key: 'flyingFortress', label: 'Flying Fortress', kind: 'global',
+    tooltip: 'Units that neither fly nor teleport cannot make melee attacks from\n'
+      + 'outside the city on units inside, or from inside on units outside.' },
   ...portedMoM131Controls(MOM131_REQUEST_KEYS),
   // No Overland defender row: card B's side is the strategic defender (CLAUDE.md, *Rulings*;
   // `dosCreatePreparationContext`, `dos_translate.js`).

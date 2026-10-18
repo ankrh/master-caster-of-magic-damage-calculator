@@ -181,7 +181,7 @@ function installSweep() {
     chaosSurge: 0, chaosSurgeHeld: false, eternalNightHeld: false, nodeAura: 'none',
     cityWalls: 'none',
     wallOfDarkness: false, strategicDefender: 'b', realmWard: 'none', spellWard: 'none',
-    heavenlyLight: false, cloudOfShadow: false, blazingEyes: 0,
+    heavenlyLight: false, cloudOfShadow: false, flyingFortress: false, blazingEyes: 0,
     eternalNight: undefined,
   };
   const UNIT_FIELD_DEFAULTS = {

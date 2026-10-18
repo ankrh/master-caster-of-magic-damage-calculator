@@ -160,6 +160,7 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'wallOfDarkness', type: 'bool', frame: 'city', realm: 'death', city: true },
   { key: 'heavenlyLight', type: 'bool', frame: 'city', realm: 'life', city: true },
   { key: 'cloudOfShadow', type: 'bool', frame: 'city', realm: 'death', city: true },
+  { key: 'flyingFortress', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
   // The defending city's wards.
   { key: 'realmWard', type: 'select', frame: 'city', options: WARD_REALM_OPTIONS, city: true },
   { key: 'spellWard', type: 'select', frame: 'city', options: WARD_REALM_OPTIONS, city: true },

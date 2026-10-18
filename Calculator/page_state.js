@@ -312,14 +312,20 @@ function migratedSavedLevels(blob) {
   return migrated;
 }
 
-// The saved page state `blob` with a globals object that lacks `eternalNightHeld` stating it as
-// false, the migration a saved state or share link from before that control takes (CLAUDE.md,
-// *Input/output contract*). A stated value, whatever it is, is left for the restore's checks.
-function migratedSavedEternalNight(blob) {
+// The globals controls added after saved states were first kept: a saved state or share link from
+// before one restores with it at its off value (CLAUDE.md, *Input/output contract*).
+const SAVED_GLOBALS_ADDED = Object.freeze(['eternalNightHeld', 'flyingFortress']);
+
+// The saved page state `blob` with each of `SAVED_GLOBALS_ADDED` its globals object lacks stated
+// at its off value (`fieldOffValue`, `fields.js`). A stated value, whatever it is, is left for the
+// restore's checks.
+function migratedSavedGlobals(blob) {
   const globals = blob.globals;
-  if (Object.prototype.toString.call(globals) !== '[object Object]'
-    || 'eternalNightHeld' in globals) return blob;
-  return { ...blob, globals: { ...globals, eternalNightHeld: false } };
+  if (Object.prototype.toString.call(globals) !== '[object Object]') return blob;
+  const missing = SAVED_GLOBALS_ADDED.filter(key => !(key in globals));
+  if (!missing.length) return blob;
+  return { ...blob, globals: { ...globals, ...Object.fromEntries(missing.map(key =>
+    [key, fieldControlValue(globalField(key), fieldOffValue(globalField(key)))])) } };
 }
 
 // --- The saved form ---

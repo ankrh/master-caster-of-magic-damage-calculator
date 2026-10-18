@@ -41,6 +41,7 @@ function handBuiltGlobals(version) {
     chaosConjunction: false,
     hurricane: false, poxHost: false, blazingEyes: '0', cityWalls: 'none', wallOfDarkness: false,
     strategicDefender: 'b', realmWard: 'none', spellWard: 'none', heavenlyLight: false,
+    flyingFortress: false,
     perSide: {
       a: { eternalNight: false, eyeOfHeaven: false },
       b: { eternalNight: false, eyeOfHeaven: false },

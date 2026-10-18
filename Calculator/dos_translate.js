@@ -779,6 +779,7 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
       wall_of_darkness: !!globals.wallOfDarkness,
       cloud_of_shadow: !!globals.cloudOfShadow,
       heavenly_light: !!globals.heavenlyLight,
+      flying_fortress: !!globals.flyingFortress,
       chaos_surge: globals.chaosSurgeHeld,
       eternal_night: globals.eternalNightHeld,
       node: node !== null,

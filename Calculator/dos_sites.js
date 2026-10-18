@@ -43,8 +43,8 @@ function dosClickHandlerSite(address, plain, why) {
     'Combat_Click_Grid_Square', {
       refusal: (...args) => 'Attack refused: '
         + `${typeof plain === 'function' ? plain(...args) : plain}.`,
-      detail: () => `Refused by Combat_Click_Grid_Square (131:0x${address}): `
-        + `${why}.` });
+      detail: (...args) => `Refused by Combat_Click_Grid_Square (131:0x${address}): `
+        + `${typeof why === 'function' ? why(...args) : why}.` });
 }
 
 // A statement of `Battle_Unit_Attack` that decides which exchange it passes `BU_AttackTarget`,
@@ -134,12 +134,23 @@ const DOS_CLICK_SITES = Object.freeze([
       + 'or gaze attack can reach it'),
   'BU_Can_Reach_Target (131:0x7645F) finds the defender flying, and '
     + 'the attacker neither flying nor with any ranged, thrown, breath or gaze attack'),
-  dosClickHandlerSite('6D36A', 'the Defender stands on an intact city wall the Attacker cannot '
-    + 'strike across from outside, and the Attacker has no missile, boulder or magical ranged '
-    + 'attack',
-  'BU_Can_Melee_Across_City_Wall (131:0x87D2D) finds the defender on '
-    + 'an intact city wall the attacker cannot strike across from outside, and the attacker has '
-    + 'no boulder, missile or magic ranged attack to shoot with'),
+  // CP 1.60's `BU_Can_Melee_Across_City_Wall` refuses under Flying Fortress before its wall tests
+  // (160:0x87D3C..0x87D6A), and an attacker those spare, flying or teleporting, the wall tests
+  // spare too; so under Flying Fortress the refusal is Flying Fortress's.
+  dosClickHandlerSite('6D36A', (admission, context) => (context.globals.flyingFortress
+    ? 'Flying Fortress stops a melee attack between a unit inside the city and one outside by an '
+      + 'Attacker that neither flies nor teleports, and the Attacker has no missile, boulder or '
+      + 'magical ranged attack'
+    : 'the Defender stands on an intact city wall the Attacker cannot strike across from outside, '
+      + 'and the Attacker has no missile, boulder or magical ranged attack'),
+  (admission, context) => (context.globals.flyingFortress
+    ? 'BU_Can_Melee_Across_City_Wall (160:0x87D3C..0x87D6A) finds Flying Fortress (city '
+      + 'enchantment 8) on the battlefield, the attacker neither flying nor teleporting, and one '
+      + 'unit inside the city\'s 4x4 and the other outside it, and the attacker has no boulder, '
+      + 'missile or magic ranged attack to shoot with'
+    : 'BU_Can_Melee_Across_City_Wall (131:0x87D2D) finds the defender on '
+      + 'an intact city wall the attacker cannot strike across from outside, and the attacker has '
+      + 'no boulder, missile or magic ranged attack to shoot with')),
   dosClickHandlerSite('6D3A9', 'the Defender is not next to the Attacker, and the Attacker has '
     + 'no missile, boulder or magical ranged attack',
   'the defender is not adjacent, and the attacker has no boulder, '

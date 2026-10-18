@@ -43,7 +43,7 @@ const MATRIX_GATE_SITE_COUNT = 3;
 // The globals whose availability is version-dependent. Named rather than derived so a global
 // silently losing its restriction is visible here.
 const GATED_GLOBAL_FIELDS = ['trueLight', 'hurricane', 'poxHost', 'heavenlyLight', 'cloudOfShadow',
-  'chaosSurgeHeld', 'eternalNightHeld'];
+  'chaosSurgeHeld', 'eternalNightHeld', 'flyingFortress'];
 
 // An active value for each control type, so a gated def has something to be cleared *from*.
 function activeValueFor(def) {
@@ -87,7 +87,7 @@ function globalsWithEveryEnchantmentOn(version) {
     chaosSurgeHeld: true, eternalNightHeld: true, rangedCheck: false, rangedDist: 1, warpReality: true, chaosConjunction: true,
     hurricane: true, poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
     strategicDefender: 'a', realmWard: 'chaos', spellWard: 'chaos', heavenlyLight: true,
-    cloudOfShadow: true,
+    cloudOfShadow: true, flyingFortress: true,
     perSide: {
       a: { eternalNight: false, eyeOfHeaven: false },
       b: { eternalNight: false, eyeOfHeaven: false },
