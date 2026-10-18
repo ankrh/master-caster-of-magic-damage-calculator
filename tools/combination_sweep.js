@@ -41,14 +41,32 @@
 // figures and, at the share FOCUS_ATTACKS, a thrown, breath or gaze attack. --fragile-share is the
 // share of sides that keep at most FRAGILE_LEFT of their total HP.
 //
+// --anchor NAME (ANCHOR_SETS) restricts the covered combinations to those with at least one mark
+// of that set's keys present in the version; the marks are drawn as without it, each covering
+// candidate starting from an uncovered anchored combination. With --focus, the covered combinations
+// are those of the focus marks with an anchor among them. The summary then reports anchored
+// combinations.
+//
+// --roster-unit NAME deals that non-hero roster unit on the share --roster-unit-share (default 0.5)
+// of sides, drawn per case before the other unit draws; an attacker making a ranged click it cannot
+// make is drawn as usual. The summary reports how many sides it was dealt on. Without it, no draw is
+// made for it.
+//
+// --replay DIR runs DIR/cases.json's cases as stored instead of generating any, and writes to
+// --out, by default DIR (its cases.json is then left as it is). The generation options are
+// ignored; --focus, --anchor and --strength still choose the combinations the coverage line counts
+// over the stored marks against today's marks, and the stored mark ids the version no longer offers
+// are listed. With --plan it states each case to the applier and reports those it refuses.
+//
 // --plan generates the cases and prints the coverage after each tenth of them, without
-// running any.
+// running any; with --out, it also writes cases.json there.
 //
 // Usage: node tools/combination_sweep.js --version mom_1.31|mom_cp_1.60.00
 //          [--seed N] [--cases N] [--heavy N] [--hours H]
 //          [--seconds S] [--samples N] [--roster-share X] [--ranged-share X] [--city-share X]
 //          [--side-marks LO,HI] [--global-marks LO,HI] [--focus NAME] [--strength 2|3]
-//          [--background-marks LO,HI] [--fragile-share X] [--out DIR]
+//          [--background-marks LO,HI] [--fragile-share X] [--anchor NAME]
+//          [--roster-unit NAME [--roster-unit-share X]] [--replay DIR] [--out DIR]
 //          [--cache DIR | --no-cache] [--plan]
 // Requires python with unicorn on PATH (see tools/oracle.py).
 
@@ -83,6 +101,12 @@ const FOCUS_SETS = {
     'stoningTouch', 'deathTouch', 'undead', 'haste', 'enchantment_immolation', 'enchantment_fear',
     'webbed', 'blackSleep', 'ccFireBreath', 'resistMagic', 'blackPrayer', 'wraithForm',
     'cityWalls', 'wallOfFire']),
+};
+// --anchor: named sets of control keys, any of which a covered combination must contain.
+// `newControls`: Eternal Night, Mass Invisibility, Flying Fortress, Wind Walking, Ally has Wind Walking.
+const ANCHOR_SETS = {
+  newControls: new Set(['eternalNightHeld', 'massInvisibility', 'flyingFortress', 'windWalking',
+    'allyWindWalking']),
 };
 const FOCUS_ATTACKS = 0.6;        // --focus: a custom side's share with a thrown, breath or gaze
 const FRAGILE_LEFT = 0.3;         // --fragile-share: the most of its total HP a fragile side keeps
@@ -151,11 +175,15 @@ const pick = (rand, list) => list[Math.floor(rand() * list.length)];
 // otherwise a custom card's numbers. With `ranged`, a unit the
 // Ranged attack control can click with: a roster unit with a missile, boulder or magic ranged
 // attack, or a custom card with one of those types.
-function drawUnit(rand, core, draw, ranged, roster) {
+// With `pinned`, the roster unit --roster-unit names.
+function drawUnit(rand, core, draw, ranged, roster, pinned = false) {
   const levels = core.fieldValues(core.cardField('level'), core.version);
   const weapons = core.fieldValues(core.cardField('weapon'));
   const unit = { level: pick(rand, levels), weapon: pick(rand, weapons) };
-  if (roster) {
+  if (pinned) {
+    unit.unitName = draw.rosterUnit.name;
+    unit.total = draw.rosterUnit.figures * draw.rosterUnit.hp;
+  } else if (roster) {
     const deck = ranged ? core.rangedRoster : core.roster;
     const least = Math.min(...deck.map(u => draw.usage.get(u.name) || 0));
     const record = pick(rand, deck.filter(u => (draw.usage.get(u.name) || 0) === least));
@@ -278,6 +306,31 @@ function universeCombos(universe, k) {
   return out;
 }
 
+// The combinations of `markable` a run covers, `draw.strength` at a time: those of the focus marks
+// (all marks without --focus) that, with --anchor, have an anchor mark among them.
+function coverage(markable, draw) {
+  const inFocus = m => !draw.focus || draw.focus.has(m.key);
+  const anchored = key => !draw.anchor || key.split('|').some(id => draw.anchor.has(id));
+  const all = universeCombos(markable.filter(inFocus), draw.strength).filter(p => anchored(p.key));
+  const covers = marks => combos(marks.filter(inFocus), draw.strength).filter(anchored);
+  return { inFocus, all, covers };
+}
+
+// The cases of `dir`/cases.json, and their coverage against today's marks `universe`; a stored mark
+// id the version no longer has (`unknown`) covers nothing.
+function replay(dir, universe, draw, version) {
+  const cases = JSON.parse(fs.readFileSync(path.join(dir, 'cases.json'), 'utf8'));
+  for (const c of cases) {
+    if (c.preset.version !== version) throw new Error(`--replay: ${c.name} is a ${c.preset.version} case`);
+  }
+  const byId = new Map(universe.map(m => [m.id, m]));
+  const unknown = new Set(cases.flatMap(c => c.marks).filter(id => !byId.has(id)));
+  const { all, covers } = coverage(universe, draw);
+  const covered = new Set(cases.flatMap(c => covers(c.marks.filter(id => byId.has(id))
+    .map(id => byId.get(id)))));
+  return { cases, covered: covered.size, universePairs: all.length, unknown };
+}
+
 // `draw`: { rosterShare, rangedShare } (rangedShare null: the Ranged attack control is a mark like
 // the others).
 function generate(core, universe, seed, count, heavy, sizes, draw, onCase) {
@@ -289,9 +342,7 @@ function generate(core, universe, seed, count, heavy, sizes, draw, onCase) {
     : universe.filter(m => m.key !== 'rangedCheck');
   // The combinations covered are of the focus marks (all marks without --focus), `draw.strength`
   // at a time; the others are background, drawn `sizes.background` per side.
-  const inFocus = m => !draw.focus || draw.focus.has(m.key);
-  const all = universeCombos(markable.filter(inFocus), draw.strength);
-  const covers = marks => combos(marks.filter(inFocus), draw.strength);
+  const { inFocus, all, covers } = coverage(markable, draw);
   for (let n = 0; n < count; n++) {
     if (onCase) onCase(n, covered.size);
     const isHeavy = n >= count - heavy;
@@ -301,11 +352,15 @@ function generate(core, universe, seed, count, heavy, sizes, draw, onCase) {
     const ranged = draw.rangedShare === null ? undefined : rand() < draw.rangedShare;
     const roster = { a: rand() < draw.rosterShare, b: rand() < draw.rosterShare };
     const city = draw.cityShare === null ? undefined : rand() < draw.cityShare;
+    // --roster-unit: drawn only when given, so that runs without it generate as before.
+    const pinned = !draw.rosterUnit ? { a: false, b: false }
+      : { a: rand() < draw.rosterUnitShare && !(ranged && !draw.rosterUnitRanged),
+        b: rand() < draw.rosterUnitShare };
     const cityMarks = markable.filter(m => m.city === 'states');
     let best = null;
     for (let c = 0; c < (isHeavy ? 1 : CANDIDATES); c++) {
-      const units = { a: drawUnit(rand, core, draw, ranged, roster.a),
-        b: drawUnit(rand, core, draw, false, roster.b) };
+      const units = { a: drawUnit(rand, core, draw, ranged, roster.a, pinned.a),
+        b: drawUnit(rand, core, draw, false, roster.b, pinned.b) };
       const pool = eligible(markable, units).filter(m => city !== false || !m.city);
       // A covering candidate starts from a combination no case has marked yet that its units can
       // carry (AETG).
@@ -357,8 +412,9 @@ function main() {
   const hours = Number(option(args, '--hours', '1'));
   const seconds = option(args, '--seconds', '120');
   const version = versionOption(args);
-  const out = option(args, '--out', path.join(os.homedir(), '.cache', 'dos-combination-sweep',
-    version, `seed-${seed}`));
+  const replayDir = option(args, '--replay', null);
+  const out = option(args, '--out', replayDir ?? path.join(os.homedir(), '.cache',
+    'dos-combination-sweep', version, `seed-${seed}`));
   const passed = ['--version', version, '--seconds', seconds];
   const samples = option(args, '--samples', undefined);
   if (samples !== undefined) passed.push('--samples', samples);
@@ -405,19 +461,57 @@ function main() {
   }
   const strength = Number(option(args, '--strength', '2'));
   if (strength !== 2 && strength !== 3) throw new Error(`--strength ${strength}`);
+  const anchorName = option(args, '--anchor', null);
+  if (anchorName !== null && !ANCHOR_SETS[anchorName]) throw new Error(`--anchor ${anchorName}`);
+  // The anchor marks are those of the set's keys the version offers; a set none of whose keys it
+  // offers is refused.
+  const anchor = anchorName === null ? null
+    : new Set(universe.filter(m => ANCHOR_SETS[anchorName].has(m.key)).map(m => m.id));
+  if (anchor && !anchor.size) throw new Error(`--anchor ${anchorName}: no mark in ${version}`);
+  const unitName = option(args, '--roster-unit', null);
+  const rosterUnit = unitName === null ? null : core.roster.find(u => u.name === unitName);
+  if (unitName !== null && !rosterUnit) throw new Error(`--roster-unit ${unitName}: no non-hero roster unit`);
+  if (unitName === null && args.includes('--roster-unit-share')) {
+    throw new Error('--roster-unit-share without --roster-unit');
+  }
   const draw = { rosterShare: share('--roster-share', '0.5'),
     rangedShare: share('--ranged-share', null), cityShare: share('--city-share', null),
-    fragileShare: share('--fragile-share', '0'), focus, strength };
-  const what = strength === 2 ? 'pairs' : 'triples';
-  const { cases, covered, universePairs } = generate(core, universe, seed, count, heavy, sizes, draw,
-    plan ? (n, size) => { if (n && n % step === 0) console.log(`${n} cases: ${size} ${what}`); } : null);
-  if (plan) {
-    console.log(`${count} cases (${heavy} heavy): ${covered} of ${universePairs} ${what} `
-      + `(${(100 * covered / universePairs).toFixed(1)}%)`);
-    return;
+    fragileShare: share('--fragile-share', '0'), focus, strength, anchor, rosterUnit,
+    rosterUnitShare: rosterUnit && share('--roster-unit-share', '0.5'),
+    rosterUnitRanged: rosterUnit && core.rangedRoster.includes(rosterUnit) };
+  const what = (anchor ? 'anchored ' : '') + (strength === 2 ? 'pairs' : 'triples');
+  if (anchor) console.log(`anchor marks: ${[...anchor].sort().join(' ')}`);
+  const replayed = replayDir === null ? null : replay(replayDir, universe, draw, version);
+  const { cases, covered, universePairs } = replayed
+    || generate(core, universe, seed, count, heavy, sizes, draw,
+      plan ? (n, size) => { if (n && n % step === 0) console.log(`${n} cases: ${size} ${what}`); } : null);
+  if (replayed) {
+    console.log(`replaying ${cases.length} cases of ${path.join(replayDir, 'cases.json')}; coverage `
+      + `against today's marks` + (replayed.unknown.size
+      ? `, ${replayed.unknown.size} stored mark ids no longer offered: ${[...replayed.unknown].join(' ')}` : ''));
   }
-  fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(path.join(out, 'cases.json'), JSON.stringify(cases, null, 1));
+  const dealt = rosterUnit && cases.reduce((s, c) => s + ['a', 'b']
+    .filter(side => c.preset[`${side}UnitName`] === rosterUnit.name).length, 0);
+  if (plan) {
+    console.log(`${cases.length} cases (${cases.filter(c => c.kind === 'heavy').length} heavy): `
+      + `${covered} of ${universePairs} ${what} (${(100 * covered / universePairs).toFixed(1)}%)`
+      + (rosterUnit ? `; ${rosterUnit.name} on ${dealt} of ${2 * cases.length} sides` : ''));
+    // A replay states each case to the applier, which runs no oracle.
+    if (replayed) {
+      const invalid = [];
+      for (const c of cases) {
+        try { realm.presetToCardState(c.name, c.preset); } catch (err) { invalid.push(`${c.name}: ${err.message}`); }
+      }
+      console.log(`applier: ${cases.length - invalid.length} of ${cases.length} cases load`);
+      for (const line of invalid) console.log(`  ${line}`);
+    }
+    if (option(args, '--out', null) === null) return;
+  }
+  if (!replayed || path.resolve(out) !== path.resolve(replayDir)) {
+    fs.mkdirSync(out, { recursive: true });
+    fs.writeFileSync(path.join(out, 'cases.json'), JSON.stringify(cases, null, 1));
+  }
+  if (plan) return;
 
   const started = Date.now();
   const results = [];
@@ -487,6 +581,7 @@ function main() {
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));
   summary(version, results, cases, covered, universePairs, what, universe, out,
     (Date.now() - started) / 1000);
+  if (rosterUnit) console.log(`${rosterUnit.name} dealt on ${dealt} of ${2 * cases.length} sides`);
 }
 
 function verdict(r) {
