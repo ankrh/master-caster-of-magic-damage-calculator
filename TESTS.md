@@ -9,13 +9,14 @@ for page behavior.
 
 ## UI test scope and validation
 
-Entries 5–12 are active for MoM 1.31. Other versions remain paused until the user resumes
-them. Runs must select 1.31 cases and shared page behavior exercised with 1.31; tests that
-iterate over versions or fixtures must scope those inputs too. A filtered run must report
-its coverage and skips. Unscoped `npm run test:ui` and `npm run test:all` remain paused while
+Entries 5–12 are active for MoM 1.31 and CP 1.60. Other versions remain paused until the user
+resumes them. Runs must select active versions' cases and shared page behavior exercised with
+them; tests that iterate over versions or fixtures must scope those inputs too. A filtered run
+must report its coverage and skips. Unscoped `npm run test:ui` and `npm run test:all` remain paused while
 they include other versions.
 
-Set `UI_TEST_VERSION=mom_1.31` before running entries 5–12. In PowerShell:
+Set `UI_TEST_VERSION` before running entries 5–12, to `mom_1.31` or to a comma-separated list
+of active versions that includes it (`mom_1.31,mom_cp_1.60.00`). In PowerShell:
 
 ```powershell
 $env:UI_TEST_VERSION = 'mom_1.31'
@@ -27,8 +28,9 @@ scope halts. `UI_TEST_VERSION=all` is reserved for when all versions are authori
 
 Select validation from what changed:
 
-- Executable code, calculation data, or test changes run `npm test`. Changes affecting the
-  MoM 1.31 page, including its calculated output, also run the relevant active UI suites.
+- Executable code, calculation data, or test changes run `npm test`. Changes affecting an
+  active version's page, including its calculated output, also run the relevant active UI
+  suites with that version selected.
   Run all eight active UI suites when establishing the baseline or when the impact spans
   the page. A check left paused is reported as unvalidated, not as passing.
 - A change to the DOS derivation tools (`tools/scan_mom_binary.py`,
