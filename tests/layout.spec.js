@@ -2,7 +2,7 @@
 // tooltip behaviour. Nothing here asserts a number.
 const { test, expect } = require('@playwright/test');
 const {
-  expectClickExecuted, expectNoConsoleErrors, gameVersions, openCalculator, setValue,
+  expectClickExecuted, expectNoConsoleErrors, gameVersions, openCalculator, portedVersions, setValue,
 } = require('./helpers');
 
 // --- Layout invariants ---
@@ -135,154 +135,169 @@ function expectClaimedLayout(s, width) {
   }
 }
 
-test('the page columns follow the cards\' minimum width, and every card fits its content', async ({ page }) => {
-  const errors = await openCalculator(page);
-  // Every ability and enchantment row shown on both cards: the widest content a card carries.
-  await page.evaluate(() => {
-    document.querySelectorAll('.toggle-abil-btn').forEach(btn => {
-      if (btn.textContent === 'Show all') btn.click();
+for (const version of VERSIONS) {
+  test(`the page columns follow the cards' minimum width, and every card fits its content (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    await setValue(page, 'gameVersion', version);
+    // Every ability and enchantment row shown on both cards: the widest content a card carries.
+    await page.evaluate(() => {
+      document.querySelectorAll('.toggle-abil-btn').forEach(btn => {
+        if (btn.textContent === 'Show all') btn.click();
+      });
     });
-  });
 
-  for (const width of [360, 390, 700, 900, 1100, 1280, 1500, 1920]) {
-    await setWidth(page, width);
-    expectClaimedLayout(await layoutState(page), width);
-  }
-
-  // Either side of each threshold: the window width whose container is exactly the threshold,
-  // and one pixel narrower.
-  await setWidth(page, 1500);
-  const wide = await layoutState(page);
-  const chrome = wide.inner - wide.container;
-  for (const threshold of [wide.threeAt, wide.twoAt]) {
-    for (const width of [Math.ceil(threshold + chrome), Math.ceil(threshold + chrome) - 1]) {
+    for (const width of [360, 390, 700, 900, 1100, 1280, 1500, 1920]) {
       await setWidth(page, width);
-      const state = await layoutState(page);
-      // The phone chrome is narrower; the claim is read from the container either way.
-      expectClaimedLayout(state, width);
+      expectClaimedLayout(await layoutState(page), width);
     }
-  }
-  await setWidth(page, Math.ceil(wide.threeAt + chrome));
-  const three = await layoutState(page);
-  expect(three.container, 'three columns claimed at their threshold').toBeGreaterThanOrEqual(three.threeAt);
-  expect(Math.abs(three.a.top - three.results.top), 'three columns at their threshold').toBeLessThanOrEqual(2);
 
-  expectNoConsoleErrors(errors);
-});
+    // Either side of each threshold: the window width whose container is exactly the threshold,
+    // and one pixel narrower.
+    await setWidth(page, 1500);
+    const wide = await layoutState(page);
+    const chrome = wide.inner - wide.container;
+    for (const threshold of [wide.threeAt, wide.twoAt]) {
+      for (const width of [Math.ceil(threshold + chrome), Math.ceil(threshold + chrome) - 1]) {
+        await setWidth(page, width);
+        const state = await layoutState(page);
+        // The phone chrome is narrower; the claim is read from the container either way.
+        expectClaimedLayout(state, width);
+      }
+    }
+    await setWidth(page, Math.ceil(wide.threeAt + chrome));
+    const three = await layoutState(page);
+    expect(three.container, 'three columns claimed at their threshold').toBeGreaterThanOrEqual(three.threeAt);
+    expect(Math.abs(three.a.top - three.results.top), 'three columns at their threshold').toBeLessThanOrEqual(2);
+
+    expectNoConsoleErrors(errors);
+  });
+}
 
 // The results strip is always shown, states the totals panels' published means or that no numbers
 // are computed, and a click on it brings the results into view. At 1100px the results stand below
 // the two cards.
-test('the results strip states the means and brings the results into view', async ({ page }) => {
-  const errors = await openCalculator(page);
-  await page.setViewportSize({ width: 1100, height: 800 });
-  const strip = page.locator('#resultsStrip');
-  const resultsInView = () => page.evaluate(() => {
-    const r = document.querySelector('.results-area').getBoundingClientRect();
-    return r.bottom > 0 && r.top < window.innerHeight;
+for (const version of portedVersions()) {
+  test(`the results strip states the means and brings the results into view (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    await setValue(page, 'gameVersion', version);
+    await page.setViewportSize({ width: 1100, height: 800 });
+    const strip = page.locator('#resultsStrip');
+    const resultsInView = () => page.evaluate(() => {
+      const r = document.querySelector('.results-area').getBoundingClientRect();
+      return r.bottom > 0 && r.top < window.innerHeight;
+    });
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(await resultsInView(), 'results start below the fold at 1100x800, under the cards').toBe(false);
+    await expect(strip).toBeVisible();
+    const means = await page.evaluate(() => ['distA', 'distB']
+      .map(id => document.querySelector(`#${id} > .dist-header .avg`).textContent));
+    for (const mean of means) await expect(strip).toContainText(mean);
+
+    await strip.click();
+    await expect.poll(resultsInView).toBe(true);
+    await expect(strip).toBeVisible();
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(strip).toBeVisible();
+    await setValue(page, 'aDmg', '100');
+    await expect(strip).toHaveText(/Not computed yet/);
+    await setValue(page, 'aDmg', '0');
+    await expect(strip).toContainText(means[0]);
+    // Black Sleep leaves the attacker no movement, so the engine refuses the click.
+    await setValue(page, 'aAbil_blackSleep', true);
+    await expect(strip).toHaveText(/Attack refused/);
+    await setValue(page, 'aAbil_blackSleep', false);
+    expectNoConsoleErrors(errors);
   });
-
-  await page.evaluate(() => window.scrollTo(0, 0));
-  expect(await resultsInView(), 'results start below the fold at 1100x800, under the cards').toBe(false);
-  await expect(strip).toBeVisible();
-  const means = await page.evaluate(() => ['distA', 'distB']
-    .map(id => document.querySelector(`#${id} > .dist-header .avg`).textContent));
-  for (const mean of means) await expect(strip).toContainText(mean);
-
-  await strip.click();
-  await expect.poll(resultsInView).toBe(true);
-  await expect(strip).toBeVisible();
-
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(strip).toBeVisible();
-  await setValue(page, 'aDmg', '100');
-  await expect(strip).toHaveText(/Not computed yet/);
-  await setValue(page, 'aDmg', '0');
-  await expect(strip).toContainText(means[0]);
-  // Black Sleep leaves the attacker no movement, so the engine refuses the click.
-  await setValue(page, 'aAbil_blackSleep', true);
-  await expect(strip).toHaveText(/Attack refused/);
-  await setValue(page, 'aAbil_blackSleep', false);
-  expectNoConsoleErrors(errors);
-});
+}
 
 // A marked control with no effect carries a "no effect" mark whose own tooltip, by pointer or
 // keyboard, gives the reason in one plain sentence, naming no engine routine or address: for a
 // refused or unstored request, why; for any other, that the attack's results are the same
 // without it. The control's tooltip does not, and the
 // control stays enabled and undimmed. A card the port does not prepare shows no mark.
-test('a ticked control with no effect is marked and stays enabled', async ({ page }) => {
-  const errors = await openCalculator(page);
-  await page.setViewportSize({ width: 1280, height: 800 });
-  const item = id => page.locator(`#${id}`).locator('xpath=ancestor::*[contains(@class, "abil-item")][1]');
-  const mark = id => item(id).locator('.no-effect-mark');
+for (const version of portedVersions()) {
+  test(`a ticked control with no effect is marked and stays enabled (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    await setValue(page, 'gameVersion', version);
+    const ids = await page.evaluate(version => Object.fromEntries(
+      ['Hell Hounds', 'Barbarian Bowmen'].map(name =>
+        [name, String(loadUnitDatabase(version).find(unit => unit.name === name).id)])), version);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const item = id => page.locator(`#${id}`).locator('xpath=ancestor::*[contains(@class, "abil-item")][1]');
+    const mark = id => item(id).locator('.no-effect-mark');
 
-  // Holy Weapon on Hell Hounds: the target screen refuses it.
-  await setValue(page, 'aUnit', '142');
-  await setValue(page, 'aAbil_holyWeapon', true);
-  await expect(mark('aAbil_holyWeapon')).toBeVisible();
-  // Vertigo on Barbarian Bowmen with Resist Magic: no die passes the roll, so nothing is stored.
-  await setValue(page, 'bUnit', '42');
-  await setValue(page, 'bAbil_resistMagic', true);
-  await setValue(page, 'bAbil_vertigo', true);
-  await expect(mark('bAbil_vertigo')).toBeVisible();
-  await expect(mark('bAbil_resistMagic')).toHaveCount(0);
-  await expect(page.locator('#bAbil_vertigo')).toBeEnabled();
-  expect(await item('bAbil_vertigo').evaluate(el => getComputedStyle(el).opacity)).toBe('1');
+    // Holy Weapon on Hell Hounds: the target screen refuses it.
+    await setValue(page, 'aUnit', ids['Hell Hounds']);
+    await setValue(page, 'aAbil_holyWeapon', true);
+    await expect(mark('aAbil_holyWeapon')).toBeVisible();
+    // Vertigo on Barbarian Bowmen with Resist Magic: no die passes the roll, so nothing is stored.
+    await setValue(page, 'bUnit', ids['Barbarian Bowmen']);
+    await setValue(page, 'bAbil_resistMagic', true);
+    await setValue(page, 'bAbil_vertigo', true);
+    await expect(mark('bAbil_vertigo')).toBeVisible();
+    await expect(mark('bAbil_resistMagic')).toHaveCount(0);
+    await expect(page.locator('#bAbil_vertigo')).toBeEnabled();
+    expect(await item('bAbil_vertigo').evaluate(el => getComputedStyle(el).opacity)).toBe('1');
 
-  const tip = page.locator('#tt');
-  await item('aAbil_holyWeapon').scrollIntoViewIfNeeded();
-  await page.waitForTimeout(900);
-  await item('aAbil_holyWeapon').locator('.row-name').hover();
-  await expect(tip).toBeVisible();
-  await expect(tip).not.toContainText('No effect');
-  await mark('aAbil_holyWeapon').hover();
-  await expect(tip).toHaveText('No effect: only normal units may have this spell cast on them, '
-    + 'and this unit is Fantastic or Undead.');
-  // A click on the mark leaves its checkbox ticked.
-  await mark('aAbil_holyWeapon').click();
-  await expect(page.locator('#aAbil_holyWeapon')).toBeChecked();
-  await mark('bAbil_vertigo').focus();
-  await expect(tip).toContainText('No effect: no roll of the die can let this curse land');
+    const tip = page.locator('#tt');
+    await item('aAbil_holyWeapon').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+    await item('aAbil_holyWeapon').locator('.row-name').hover();
+    await expect(tip).toBeVisible();
+    await expect(tip).not.toContainText('No effect');
+    await mark('aAbil_holyWeapon').hover();
+    // CP 1.60's normal-unit test also refuses a Chaos Channels outcome (`dos_sites.js`, B323B).
+    const notNormal = { 'mom_1.31': 'Fantastic or Undead',
+      'mom_cp_1.60.00': 'Fantastic, Undead or Chaos Channeled' }[version];
+    await expect(tip).toHaveText('No effect: only normal units may have this spell cast on them, '
+      + `and this unit is ${notNormal}.`);
+    // A click on the mark leaves its checkbox ticked.
+    await mark('aAbil_holyWeapon').click();
+    await expect(page.locator('#aAbil_holyWeapon')).toBeChecked();
+    await mark('bAbil_vertigo').focus();
+    await expect(tip).toContainText('No effect: no roll of the die can let this curse land');
 
-  await setValue(page, 'bAbil_resistMagic', false);
-  await expect(mark('bAbil_vertigo')).toHaveCount(0);
-  await setValue(page, 'bAbil_resistMagic', true);
-  await expect(mark('bAbil_vertigo')).toBeVisible();
+    await setValue(page, 'bAbil_resistMagic', false);
+    await expect(mark('bAbil_vertigo')).toHaveCount(0);
+    await setValue(page, 'bAbil_resistMagic', true);
+    await expect(mark('bAbil_vertigo')).toBeVisible();
 
-  // Holy Arms on Hell Hounds is admitted and changes nothing; True Light changes neither card.
-  await setValue(page, 'aAbil_holyArms', true);
-  await mark('aAbil_holyArms').focus();
-  await expect(tip).toContainText('No effect on this attack: its results are the same without '
-    + 'Holy Arms.');
-  await setValue(page, 'trueLight', true);
-  const globalMark = page.locator('#trueLightField .no-effect-mark');
-  await globalMark.focus();
-  await expect(tip).toHaveText('No effect on this attack: its results are the same without '
-    + 'True Light.');
-  await setValue(page, 'trueLight', false);
-  await expect(globalMark).toHaveCount(0);
+    // Holy Arms on Hell Hounds is admitted and changes nothing; True Light changes neither card.
+    await setValue(page, 'aAbil_holyArms', true);
+    await mark('aAbil_holyArms').focus();
+    await expect(tip).toContainText('No effect on this attack: its results are the same without '
+      + 'Holy Arms.');
+    await setValue(page, 'trueLight', true);
+    const globalMark = page.locator('#trueLightField .no-effect-mark');
+    await globalMark.focus();
+    await expect(tip).toHaveText('No effect on this attack: its results are the same without '
+      + 'True Light.');
+    await setValue(page, 'trueLight', false);
+    await expect(globalMark).toHaveCount(0);
 
-  // Marks of this attack, judged after the page renders: Guardian Wind on the defender of a unit
-  // with no missile attack, and city walls no square of the click crosses.
-  await setValue(page, 'bAbil_guardianWind', true);
-  await mark('bAbil_guardianWind').focus();
-  await expect(tip).toContainText('No effect on this attack: its results are the same without '
-    + 'Guardian Wind.');
-  await setValue(page, 'cityWalls', 'intact');
-  const wallMark = page.locator('#cityWallsField .no-effect-mark');
-  await wallMark.focus();
-  await expect(tip).toContainText('its results are the same with City walls at None.');
-  await setValue(page, 'cityWalls', 'none');
-  await expect(wallMark).toHaveCount(0);
-  await expect(mark('bAbil_guardianWind')).toBeVisible();
+    // Marks of this attack, judged after the page renders: Guardian Wind on the defender of a unit
+    // with no missile attack, and city walls no square of the click crosses.
+    await setValue(page, 'bAbil_guardianWind', true);
+    await mark('bAbil_guardianWind').focus();
+    await expect(tip).toContainText('No effect on this attack: its results are the same without '
+      + 'Guardian Wind.');
+    await setValue(page, 'cityWalls', 'intact');
+    const wallMark = page.locator('#cityWallsField .no-effect-mark');
+    await wallMark.focus();
+    await expect(tip).toContainText('its results are the same with City walls at None.');
+    await setValue(page, 'cityWalls', 'none');
+    await expect(wallMark).toHaveCount(0);
+    await expect(mark('bAbil_guardianWind')).toBeVisible();
 
-  // Card b unprepared (its stated damage is unsupported): its marks go, card a's stay.
-  await setValue(page, 'bDmg', '100');
-  await expect(page.locator('#panelB .no-effect-mark')).toHaveCount(0);
-  await expect(mark('aAbil_holyWeapon')).toBeVisible();
-  expectNoConsoleErrors(errors);
-});
+    // Card b unprepared (its stated damage is unsupported): its marks go, card a's stay.
+    await setValue(page, 'bDmg', '100');
+    await expect(page.locator('#panelB .no-effect-mark')).toHaveCount(0);
+    await expect(mark('aAbil_holyWeapon')).toBeVisible();
+    expectNoConsoleErrors(errors);
+  });
+}
 
 // --- Touch tooltips ---
 

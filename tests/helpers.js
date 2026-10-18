@@ -22,6 +22,13 @@ function gameVersions() {
   return allGameVersions().filter(v => requestedVersions.includes(v));
 }
 function versionEnabled(version) { return gameVersions().includes(version); }
+// The selected versions the engine port executes: those with a support table
+// (`DOS_SUPPORT_TABLES`, `dos_translate.js`). A test that computes a click, reads its traces or
+// drives the DOS controls runs once for each.
+const supportedVersions = evalInContext(loadCalculatorContext(), 'Object.keys(DOS_SUPPORT_TABLES)');
+function portedVersions() {
+  return gameVersions().filter(v => supportedVersions.includes(v));
+}
 if (!versionEnabled(defaultSelectedVersion())) {
   throw new Error('UI_TEST_VERSION must include the page startup version; other versions may not execute even during setup.');
 }
@@ -165,5 +172,5 @@ async function setValue(page, id, value) {
 }
 
 module.exports = {
-  openCalculator, expectNoConsoleErrors, expectClickExecuted, setValue, gameVersions, versionEnabled, scopedPresetNames, installVersionScope,
+  openCalculator, expectNoConsoleErrors, expectClickExecuted, setValue, gameVersions, versionEnabled, portedVersions, scopedPresetNames, installVersionScope,
 };

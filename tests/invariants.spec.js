@@ -6,7 +6,8 @@
 // cannot see is a gap here, to be widened here.
 const { test, expect } = require('@playwright/test');
 const {
-  expectClickExecuted, expectNoConsoleErrors, gameVersions, versionEnabled, installVersionScope, openCalculator, setValue,
+  expectClickExecuted, expectNoConsoleErrors, gameVersions, versionEnabled, portedVersions, installVersionScope,
+  openCalculator, setValue,
 } = require('./helpers');
 
 // --- Result invariants ---
@@ -22,8 +23,8 @@ async function selectCustom(page) {
 
 // On a version whose support table executes a custom melee matchup: a click the port does not
 // execute renders no distribution to check.
-async function midMatchup(page) {
-  await setValue(page, 'gameVersion', 'mom_1.31');
+async function midMatchup(page, version) {
+  await setValue(page, 'gameVersion', version);
   await selectCustom(page);
   await setValue(page, 'aFigs', '6');
   await setValue(page, 'aAtk', '7');
@@ -43,73 +44,80 @@ async function distProbs(page, panelId) {
   }, panelId);
 }
 
-test('rendered distribution is a valid probability distribution', async ({ page }) => {
-  const errors = await openCalculator(page);
-  await midMatchup(page);
-  await expectClickExecuted(page, 'the custom mid-size matchup');
+for (const version of portedVersions()) {
+  test(`rendered distribution is a valid probability distribution (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    await midMatchup(page, version);
+    await expectClickExecuted(page, 'the custom mid-size matchup');
 
-  for (const panelId of ['distA', 'distB']) {
-    const probs = await distProbs(page, panelId);
-    expect(probs.length, `${panelId} renders rows`).toBeGreaterThan(1);
-    for (const p of probs) {
-      expect(p).toBeGreaterThanOrEqual(0);
-      expect(p).toBeLessThanOrEqual(1);
+    for (const panelId of ['distA', 'distB']) {
+      const probs = await distProbs(page, panelId);
+      expect(probs.length, `${panelId} renders rows`).toBeGreaterThan(1);
+      for (const p of probs) {
+        expect(p).toBeGreaterThanOrEqual(0);
+        expect(p).toBeLessThanOrEqual(1);
+      }
+      const sum = probs.reduce((a, b) => a + b, 0);
+      // One-decimal percentage rounding across many rows -> loose tolerance.
+      expect(sum, `${panelId} probabilities sum to ~1`).toBeGreaterThan(0.95);
+      expect(sum, `${panelId} probabilities sum to ~1`).toBeLessThan(1.05);
     }
-    const sum = probs.reduce((a, b) => a + b, 0);
-    // One-decimal percentage rounding across many rows -> loose tolerance.
-    expect(sum, `${panelId} probabilities sum to ~1`).toBeGreaterThan(0.95);
-    expect(sum, `${panelId} probabilities sum to ~1`).toBeLessThan(1.05);
-  }
-  expectNoConsoleErrors(errors);
-});
+    expectNoConsoleErrors(errors);
+  });
+}
 
-test('swap button is involutive and exchanges the two sides', async ({ page }) => {
-  const errors = await openCalculator(page);
+for (const version of portedVersions()) {
+  test(`swap button is involutive and exchanges the two sides (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
 
-  // Asymmetric configuration.
-  await setValue(page, 'gameVersion', 'mom_1.31');
-  await selectCustom(page);
-  await setValue(page, 'aAtk', '9');
-  await setValue(page, 'aFigs', '4');
-  await setValue(page, 'bDef', '6');
-  await setValue(page, 'bHP', '12');
-  await setValue(page, 'aAbil_firstStrike', true);
-  await setValue(page, 'aCityPosition', 'wall');
-  await setValue(page, 'aDosSpecial', '3');
-  await setValue(page, 'aDosFlag_poison', true);
+    // Asymmetric configuration.
+    await setValue(page, 'gameVersion', version);
+    await selectCustom(page);
+    await setValue(page, 'aAtk', '9');
+    await setValue(page, 'aFigs', '4');
+    await setValue(page, 'bDef', '6');
+    await setValue(page, 'bHP', '12');
+    await setValue(page, 'aAbil_firstStrike', true);
+    await setValue(page, 'aCityPosition', 'wall');
+    await setValue(page, 'aDosSpecial', '3');
+    await setValue(page, 'aDosFlag_poison', true);
 
-  const before = await page.evaluate(() => collectState());
-  const aAtk0 = await page.locator('#aAtk').inputValue();
-  const bDef0 = await page.locator('#bDef').inputValue();
-  // MoM 1.31 offers no Overland defender control: card B's side is the strategic defender.
-  await expect(page.locator('#strategicDefenderField')).toBeHidden();
-  await expect(page.locator('#strategicDefender')).toHaveValue('b');
+    const before = await page.evaluate(() => collectState());
+    const aAtk0 = await page.locator('#aAtk').inputValue();
+    const bDef0 = await page.locator('#bDef').inputValue();
+    // A version without the Overland defender control keeps card B's side the strategic defender
+    // across a swap; where it is offered, the side it names follows its unit (`pageStateSwap`).
+    const offered = await page.evaluate(
+      v => globalEnchantmentAllowedForVersion('strategicDefender', v), version);
+    if (!offered) await expect(page.locator('#strategicDefenderField')).toBeHidden();
+    await expect(page.locator('#strategicDefender')).toHaveValue('b');
 
-  await page.click('#swapBtn');
+    await page.click('#swapBtn');
 
-  // One swap actually exchanges sides: firstStrike moved to defender, stats swapped, and card
-  // B's side is still the strategic defender.
-  await expect(page.locator('#bAbil_firstStrike')).toBeChecked();
-  await expect(page.locator('#aAbil_firstStrike')).not.toBeChecked();
-  expect(await page.locator('#bAtk').inputValue()).toBe(aAtk0);
-  expect(await page.locator('#aDef').inputValue()).toBe(bDef0);
-  await expect(page.locator('#bCityPosition')).toHaveValue('wall');
-  await expect(page.locator('#aCityPosition')).toHaveValue('outside');
-  await expect(page.locator('#bDosSpecial')).toHaveValue('3');
-  await expect(page.locator('#bDosFlag_poison')).toBeChecked();
-  await expect(page.locator('#aDosFlag_poison')).not.toBeChecked();
-  await expect(page.locator('#strategicDefender')).toHaveValue('b');
+    // One swap actually exchanges sides: firstStrike moved to defender, stats swapped, and the
+    // strategic defender is card B's side or followed its unit.
+    await expect(page.locator('#bAbil_firstStrike')).toBeChecked();
+    await expect(page.locator('#aAbil_firstStrike')).not.toBeChecked();
+    expect(await page.locator('#bAtk').inputValue()).toBe(aAtk0);
+    expect(await page.locator('#aDef').inputValue()).toBe(bDef0);
+    await expect(page.locator('#bCityPosition')).toHaveValue('wall');
+    await expect(page.locator('#aCityPosition')).toHaveValue('outside');
+    await expect(page.locator('#bDosSpecial')).toHaveValue('3');
+    await expect(page.locator('#bDosFlag_poison')).toBeChecked();
+    await expect(page.locator('#aDosFlag_poison')).not.toBeChecked();
+    await expect(page.locator('#strategicDefender')).toHaveValue(offered ? 'a' : 'b');
 
-  const once = await page.evaluate(() => collectState());
-  expect(once, 'a single swap changes state').not.toEqual(before);
+    const once = await page.evaluate(() => collectState());
+    expect(once, 'a single swap changes state').not.toEqual(before);
 
-  // Involution: swapping again returns to the original state.
-  await page.click('#swapBtn');
-  const twice = await page.evaluate(() => collectState());
-  expect(twice).toEqual(before);
+    // Involution: swapping again returns to the original state.
+    await page.click('#swapBtn');
+    const twice = await page.evaluate(() => collectState());
+    expect(twice).toEqual(before);
 
-  expectNoConsoleErrors(errors);
-});
+    expectNoConsoleErrors(errors);
+  });
+}
 
 // --- Persistence ---
 test('collecting the saved state preserves the live page and transient interaction', async ({ page }) => {
@@ -204,106 +212,110 @@ function storedState(page) {
   });
 }
 
-test('page state survives a reload via localStorage', async ({ browser }) => {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  const errors = await openPersistent(page);
+for (const version of portedVersions()) {
+  test(`page state survives a reload via localStorage (${version})`, async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const errors = await openPersistent(page);
 
-  // A spread of control kinds distinct from defaults, on custom cards, whose stat and innate
-  // controls are their own.
-  await setValue(page, 'gameVersion', 'mom_1.31');
-  await selectCustom(page);
-  await setValue(page, 'aAtk', '11');
-  await setValue(page, 'bDef', '6');
-  await setValue(page, 'aAbil_firstStrike', true);
-  await setValue(page, 'aRtbType', 'missile');
-  await setValue(page, 'aRtb', '5');
-  await setValue(page, 'rangedCheck', true);
-  await setValue(page, 'matrixAttackerNameFilter', 'Life\nBears');
+    // A spread of control kinds distinct from defaults, on custom cards, whose stat and innate
+    // controls are their own.
+    await setValue(page, 'gameVersion', version);
+    await selectCustom(page);
+    await setValue(page, 'aAtk', '11');
+    await setValue(page, 'bDef', '6');
+    await setValue(page, 'aAbil_firstStrike', true);
+    await setValue(page, 'aRtbType', 'missile');
+    await setValue(page, 'aRtb', '5');
+    await setValue(page, 'rangedCheck', true);
+    await setValue(page, 'matrixAttackerNameFilter', 'Life\nBears');
 
-  const state = await page.evaluate(() => collectState());
+    const state = await page.evaluate(() => collectState());
 
-  // Wait for the debounced save (~250ms) to land *this* state in localStorage. Waiting on the
-  // blob's existence alone returns on any earlier write: the debounce runs 250ms after the last
-  // change, so a stall during setup lands a state holding only the edits made so far, and the
-  // reload below would restore that instead of the state under test. Requiring the stored state
-  // to equal the one just collected still fails if a write is genuinely lost — the wait times out.
-  await page.waitForFunction((expected) => {
-    const raw = localStorage.getItem(PAGE_STATE_KEY);
-    if (!raw) return false;
-    try { return canonicalState(JSON.parse(lzDecode(raw))) === canonicalState(expected); }
-    catch (err) { return false; }
-  }, state);
+    // Wait for the debounced save (~250ms) to land *this* state in localStorage. Waiting on the
+    // blob's existence alone returns on any earlier write: the debounce runs 250ms after the last
+    // change, so a stall during setup lands a state holding only the edits made so far, and the
+    // reload below would restore that instead of the state under test. Requiring the stored state
+    // to equal the one just collected still fails if a write is genuinely lost — the wait times out.
+    await page.waitForFunction((expected) => {
+      const raw = localStorage.getItem(PAGE_STATE_KEY);
+      if (!raw) return false;
+      try { return canonicalState(JSON.parse(lzDecode(raw))) === canonicalState(expected); }
+      catch (err) { return false; }
+    }, state);
 
-  // Real reload: the persistent opener never installed a localStorage-clearing
-  // init script, so the state is read back on load.
-  await page.reload();
-  await page.waitForFunction(() => window.calculatorReady === true);
+    // Real reload: the persistent opener never installed a localStorage-clearing
+    // init script, so the state is read back on load.
+    await page.reload();
+    await page.waitForFunction(() => window.calculatorReady === true);
 
-  const state2 = await page.evaluate(() => collectState());
-  expect(state2).toEqual(state);
+    const state2 = await page.evaluate(() => collectState());
+    expect(state2).toEqual(state);
 
-  // DOM spot-checks: guards against collectState/applyState colluding to ignore a control.
-  await expect(page.locator('#gameVersion')).toHaveValue('mom_1.31');
-  await expect(page.locator('#aAtk')).toHaveValue('11');
-  await expect(page.locator('#bDef')).toHaveValue('6');
-  await expect(page.locator('#aAbil_firstStrike')).toBeChecked();
-  await expect(page.locator('#rangedCheck')).toBeChecked();
-  await expect(page.locator('#matrixAttackerNameFilter')).toHaveValue('Life\nBears');
+    // DOM spot-checks: guards against collectState/applyState colluding to ignore a control.
+    await expect(page.locator('#gameVersion')).toHaveValue(version);
+    await expect(page.locator('#aAtk')).toHaveValue('11');
+    await expect(page.locator('#bDef')).toHaveValue('6');
+    await expect(page.locator('#aAbil_firstStrike')).toBeChecked();
+    await expect(page.locator('#rangedCheck')).toBeChecked();
+    await expect(page.locator('#matrixAttackerNameFilter')).toHaveValue('Life\nBears');
 
-  expectNoConsoleErrors(errors);
-  await context.close();
-});
+    expectNoConsoleErrors(errors);
+    await context.close();
+  });
+}
 
-test('Reset returns state to a truly-fresh-page blob', async ({ browser, context }) => {
-  // A truly fresh page (cleared localStorage) — the reference blob.
-  const freshPage = await context.newPage();
-  const freshErrors = await openCalculator(freshPage);
-  const freshBlob = await freshPage.evaluate(() => collectState());
+for (const version of portedVersions()) {
+  test(`Reset returns state to a truly-fresh-page blob from ${version}`, async ({ browser, context }) => {
+    // A truly fresh page (cleared localStorage) — the reference blob.
+    const freshPage = await context.newPage();
+    const freshErrors = await openCalculator(freshPage);
+    const freshBlob = await freshPage.evaluate(() => collectState());
 
-  // A separate context we mutate, then Reset.
-  const dirtyCtx = await browser.newContext();
-  const page = await dirtyCtx.newPage();
-  const errors = await openPersistent(page);
+    // A separate context we mutate, then Reset.
+    const dirtyCtx = await browser.newContext();
+    const page = await dirtyCtx.newPage();
+    const errors = await openPersistent(page);
 
-  // The colour scheme is the viewer's preference, not calculator state: a stored scheme the build
-  // does not offer is discarded, a chosen one survives Reset, and the saved state the Reset
-  // comparison below reads does not carry it.
-  await page.evaluate(() => localStorage.setItem(COLOUR_SCHEME_KEY, 'retired-scheme'));
-  await page.reload();
-  await page.waitForFunction(() => window.calculatorReady === true);
-  const defaultScheme = await page.evaluate(() => DEFAULT_COLOUR_SCHEME);
-  await expect(page.locator('html')).toHaveAttribute('data-scheme', defaultScheme);
-  expect(await page.evaluate(() => localStorage.getItem(COLOUR_SCHEME_KEY))).toBeNull();
-  const otherScheme = await page.evaluate(
-    () => COLOUR_SCHEMES.find(scheme => scheme.id !== DEFAULT_COLOUR_SCHEME).id);
-  await page.selectOption('#colourScheme', otherScheme);
+    // The colour scheme is the viewer's preference, not calculator state: a stored scheme the build
+    // does not offer is discarded, a chosen one survives Reset, and the saved state the Reset
+    // comparison below reads does not carry it.
+    await page.evaluate(() => localStorage.setItem(COLOUR_SCHEME_KEY, 'retired-scheme'));
+    await page.reload();
+    await page.waitForFunction(() => window.calculatorReady === true);
+    const defaultScheme = await page.evaluate(() => DEFAULT_COLOUR_SCHEME);
+    await expect(page.locator('html')).toHaveAttribute('data-scheme', defaultScheme);
+    expect(await page.evaluate(() => localStorage.getItem(COLOUR_SCHEME_KEY))).toBeNull();
+    const otherScheme = await page.evaluate(
+      () => COLOUR_SCHEMES.find(scheme => scheme.id !== DEFAULT_COLOUR_SCHEME).id);
+    await page.selectOption('#colourScheme', otherScheme);
 
-  await setValue(page, 'gameVersion', 'mom_1.31');
-  await selectCustom(page);
-  await setValue(page, 'aAtk', '13');
-  await setValue(page, 'bRes', '9');
-  await setValue(page, 'aAbil_firstStrike', true);
-  await setValue(page, 'matrixDefenderNameFilter', 'Bears');
+    await setValue(page, 'gameVersion', version);
+    await selectCustom(page);
+    await setValue(page, 'aAtk', '13');
+    await setValue(page, 'bRes', '9');
+    await setValue(page, 'aAbil_firstStrike', true);
+    await setValue(page, 'matrixDefenderNameFilter', 'Bears');
 
-  const dirty = await page.evaluate(() => collectState());
-  expect(dirty).not.toEqual(freshBlob); // sanity: we actually changed something
+    const dirty = await page.evaluate(() => collectState());
+    expect(dirty).not.toEqual(freshBlob); // sanity: we actually changed something
 
-  await page.click('#resetBtn');
-  await page.waitForFunction(() => window.calculatorReady === true);
+    await page.click('#resetBtn');
+    await page.waitForFunction(() => window.calculatorReady === true);
 
-  const afterReset = await page.evaluate(() => collectState());
-  expect(afterReset).toEqual(freshBlob);
-  await expect(page.locator('#gameVersion')).toHaveValue('mom_1.31');
-  await expect(page.locator('#matrixDefenderNameFilter')).toHaveValue('');
-  await expect(page.locator('html')).toHaveAttribute('data-scheme', otherScheme);
-  await expect(page.locator('#colourScheme')).toHaveValue(otherScheme);
-  expect(await page.evaluate(() => localStorage.getItem(COLOUR_SCHEME_KEY))).toBe(otherScheme);
+    const afterReset = await page.evaluate(() => collectState());
+    expect(afterReset).toEqual(freshBlob);
+    await expect(page.locator('#gameVersion')).toHaveValue(freshBlob.version);
+    await expect(page.locator('#matrixDefenderNameFilter')).toHaveValue('');
+    await expect(page.locator('html')).toHaveAttribute('data-scheme', otherScheme);
+    await expect(page.locator('#colourScheme')).toHaveValue(otherScheme);
+    expect(await page.evaluate(() => localStorage.getItem(COLOUR_SCHEME_KEY))).toBe(otherScheme);
 
-  expectNoConsoleErrors(freshErrors);
-  expectNoConsoleErrors(errors);
-  await dirtyCtx.close();
-});
+    expectNoConsoleErrors(freshErrors);
+    expectNoConsoleErrors(errors);
+    await dirtyCtx.close();
+  });
+}
 
 // Seed a saved state that is valid except for the stated paths, then reload through the real
 // init path. The state is written from an init script so the outgoing page's debounced save
@@ -334,23 +346,27 @@ async function reloadWithSavedBlob(page, version, edits, mutation) {
 // A saved value its control does not offer halts the restore, and the state is discarded rather
 // than restored with a control the user never chose (CLAUDE.md, *Input/output contract*). `beam`
 // on the DOS shared-slot select and `magic_c` on the modern ranged select are real selections an
-// earlier build retired; the others are values no build offered.
+// earlier build retired; the others are values no build offered. The rows whose offered set is the
+// version's (the shared-slot types, a global's options, the roster, a matrix row's options) run
+// for each ported version; the others test parsing that no version changes.
+const perPortedVersion = (label, ...rest) => portedVersions().map(version =>
+  [`${label} (${version})`, version, ...rest]);
 for (const [label, version, edits, path, value, reported] of [
   ['modern ranged projectile', 'com2_1.05.11',
     { aUnit: 'custom', aModernRangedType: 'missile', aModernRanged: '5' },
     ['a', 'modernAttacks', 'rangedType'], 'magic_c', ['aModernRangedType', 'magic_c']],
-  ['DOS shared-slot type', 'mom_1.31', { aUnit: 'custom', aRtbType: 'missile', aRtb: '5' },
-    ['a', 'rtbType'], 'beam', ['side a', 'beam']],
-  ['global select value', 'mom_1.31', {}, ['globals', 'cityWalls'], 'crumbled',
-    ['#cityWalls', 'crumbled']],
-  ['roster selection', 'mom_1.31', {}, ['selections', 'b'], '99999', ['#bUnit', '99999']],
+  ...perPortedVersion('DOS shared-slot type', { aUnit: 'custom', aRtbType: 'missile', aRtb: '5' },
+    ['a', 'rtbType'], 'beam', ['side a', 'beam']),
+  ...perPortedVersion('global select value', {}, ['globals', 'cityWalls'], 'crumbled',
+    ['#cityWalls', 'crumbled']),
+  ...perPortedVersion('roster selection', {}, ['selections', 'b'], '99999', ['#bUnit', '99999']),
   ['card number', 'mom_1.31', { aUnit: 'custom' }, ['a', 'atk'], '7.5', ['#aAtk', '7.5']],
   ['card To hit off its step', 'mom_1.31', { aUnit: 'custom' }, ['a', 'toHitMod'], '15',
     ['#aToHitMod="15"', 'multiples of 10']],
   ['checkbox value', 'mom_1.31', { aUnit: 'custom' }, ['a', 'abilities', 'firstStrike'], 'yes',
     ['abilities.firstStrike', 'yes']],
-  ['matrix row value', 'mom_1.31', {}, ['matrix', 'global'],
-    [{ key: 'nodeAura', enabled: true, value: 'life' }], ['global nodeAura="life"']],
+  ...perPortedVersion('matrix row value', {}, ['matrix', 'global'],
+    [{ key: 'nodeAura', enabled: true, value: 'life' }], ['global nodeAura="life"']),
   ['matrix name filter', 'mom_1.31', {}, ['matrixNameFilters'], { attacker: 'Life\r\nBears' },
     ['#matrixAttackerNameFilter', 'Life\\r\\nBears']],
 ]) {
@@ -408,64 +424,65 @@ test('a saved state ignores keys this build does not have', async ({ browser }) 
 // for them: a state saved before an innate control existed (MoM 1.31 Flying), or holding a
 // stale value, restores as a selection of the unit states the card now, through localStorage
 // and through a share link, and its click computes. The saved form carries none of them.
-test('a restored roster card takes its locked fields from its record', async ({ browser }) => {
-  test.skip(!versionEnabled('mom_1.31'), 'MoM 1.31 coverage is not selected');
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  const errors = await openPersistent(page);
-  await setValue(page, 'gameVersion', 'mom_1.31');
-  const ids = await page.evaluate(() => Object.fromEntries(['Chaos Spawn', 'Gorgons'].map(name =>
-    [name, String(loadUnitDatabase('mom_1.31').find(unit => unit.name === name).id)])));
-  await setValue(page, 'aUnit', ids['Chaos Spawn']);
-  await setValue(page, 'bUnit', ids.Gorgons);
-  await setValue(page, 'aDmg', '3');
-  await setValue(page, 'wallOfFire', true);
-  const expected = await page.evaluate(() => ({ a: pageState.a, b: pageState.b,
-    saved: collectState() }));
-  expect(expected.a.abilities.flying, 'the Chaos Spawn row states Flying').toBe(true);
-  expect(Object.keys(expected.saved.a).sort()).toEqual(
-    ['abilities', 'armor', 'cityPosition', 'dmg', 'hero', 'level', 'weapon']);
-
-  // An earlier build's saved form: each card carrying its locked fields, card a's without the
-  // Flying row and with a Melee its row does not state.
-  const older = await page.evaluate(() => {
-    const blob = collectState();
-    for (const side of ['a', 'b']) {
-      const { prefix: _side, ...card } = pageState[side];
-      blob[side] = { ...card, abilities: { ...card.abilities } };
-    }
-    delete blob.a.abilities.flying;
-    blob.a.atk = String(Number(blob.a.atk) + 1);
-    return blob;
-  });
-  const encoded = await page.evaluate((blob) => lzEncode(JSON.stringify(blob)), older);
-
-  const check = async (target, label) => {
-    const restored = await target.evaluate(() => ({ a: pageState.a, b: pageState.b,
+for (const version of portedVersions()) {
+  test(`a restored roster card takes its locked fields from its record (${version})`, async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const errors = await openPersistent(page);
+    await setValue(page, 'gameVersion', version);
+    const ids = await page.evaluate(version => Object.fromEntries(['Chaos Spawn', 'Gorgons'].map(name =>
+      [name, String(loadUnitDatabase(version).find(unit => unit.name === name).id)])), version);
+    await setValue(page, 'aUnit', ids['Chaos Spawn']);
+    await setValue(page, 'bUnit', ids.Gorgons);
+    await setValue(page, 'aDmg', '3');
+    await setValue(page, 'wallOfFire', true);
+    const expected = await page.evaluate(() => ({ a: pageState.a, b: pageState.b,
       saved: collectState() }));
-    expect(restored, label).toEqual(expected);
-    await expect(target.locator('#aAbil_flying')).toBeChecked();
-    await expect(target.locator('#aAtk')).toHaveValue(expected.a.atk);
-    await expectClickExecuted(target, label);
-  };
+    expect(expected.a.abilities.flying, 'the Chaos Spawn row states Flying').toBe(true);
+    expect(Object.keys(expected.saved.a).sort()).toEqual(
+      ['abilities', 'armor', 'cityPosition', 'dmg', 'hero', 'level', 'weapon']);
 
-  await page.addInitScript((value) => {
-    if (sessionStorage.getItem('seeded')) return;
-    sessionStorage.setItem('seeded', '1');
-    localStorage.setItem('pageState_v2', value);
-  }, encoded);
-  await page.reload();
-  await page.waitForFunction(() => window.calculatorReady === true);
-  await check(page, 'restored from localStorage');
+    // An earlier build's saved form: each card carrying its locked fields, card a's without the
+    // Flying row and with a Melee its row does not state.
+    const older = await page.evaluate(() => {
+      const blob = collectState();
+      for (const side of ['a', 'b']) {
+        const { prefix: _side, ...card } = pageState[side];
+        blob[side] = { ...card, abilities: { ...card.abilities } };
+      }
+      delete blob.a.abilities.flying;
+      blob.a.atk = String(Number(blob.a.atk) + 1);
+      return blob;
+    });
+    const encoded = await page.evaluate((blob) => lzEncode(JSON.stringify(blob)), older);
 
-  const page2 = await context.newPage();
-  const errors2 = await openPersistent(page2, '/#s=' + encoded);
-  await check(page2, 'restored from a share link');
+    const check = async (target, label) => {
+      const restored = await target.evaluate(() => ({ a: pageState.a, b: pageState.b,
+        saved: collectState() }));
+      expect(restored, label).toEqual(expected);
+      await expect(target.locator('#aAbil_flying')).toBeChecked();
+      await expect(target.locator('#aAtk')).toHaveValue(expected.a.atk);
+      await expectClickExecuted(target, label);
+    };
 
-  expectNoConsoleErrors(errors);
-  expectNoConsoleErrors(errors2);
-  await context.close();
-});
+    await page.addInitScript((value) => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('pageState_v2', value);
+    }, encoded);
+    await page.reload();
+    await page.waitForFunction(() => window.calculatorReady === true);
+    await check(page, 'restored from localStorage');
+
+    const page2 = await context.newPage();
+    const errors2 = await openPersistent(page2, '/#s=' + encoded);
+    await check(page2, 'restored from a share link');
+
+    expectNoConsoleErrors(errors);
+    expectNoConsoleErrors(errors2);
+    await context.close();
+  });
+}
 
 // A state in a format this build does not restore — every state saved before card states — is
 // reported and discarded: a stored one is removed, and a share link falls back to the
@@ -615,43 +632,45 @@ test('an undefined special-unit key throws while a version-disallowed one still 
 });
 
 // --- Share link ---
-test('share link restores the full calculator state', async ({ page, context }) => {
-  const errors = await openCalculator(page);
+for (const version of portedVersions()) {
+  test(`share link restores the full calculator state (${version})`, async ({ page, context }) => {
+    const errors = await openCalculator(page);
 
-  // Build a state that differs from the defaults across several control
-  // kinds: version select, stat inputs, ability checkbox, a global toggle. The cards are custom,
-  // so their stat and innate controls are their own.
-  await setValue(page, 'gameVersion', 'mom_1.31');
-  await selectCustom(page);
-  await setValue(page, 'aAtk', '9');
-  await setValue(page, 'bDef', '7');
-  await setValue(page, 'aAbil_firstStrike', true);
-  await setValue(page, 'aRtbType', 'missile');
-  await setValue(page, 'aRtb', '4');
-  await setValue(page, 'rangedCheck', true);
-  await setValue(page, 'matrixDefenderNameFilter', 'Bears');
+    // Build a state that differs from the defaults across several control
+    // kinds: version select, stat inputs, ability checkbox, a global toggle. The cards are custom,
+    // so their stat and innate controls are their own.
+    await setValue(page, 'gameVersion', version);
+    await selectCustom(page);
+    await setValue(page, 'aAtk', '9');
+    await setValue(page, 'bDef', '7');
+    await setValue(page, 'aAbil_firstStrike', true);
+    await setValue(page, 'aRtbType', 'missile');
+    await setValue(page, 'aRtb', '4');
+    await setValue(page, 'rangedCheck', true);
+    await setValue(page, 'matrixDefenderNameFilter', 'Bears');
 
-  const state = await page.evaluate(() => collectState());
-  const shareUrl = await page.evaluate(
-    () => '/#s=' + LZString.compressToEncodedURIComponent(JSON.stringify(collectState())));
+    const state = await page.evaluate(() => collectState());
+    const shareUrl = await page.evaluate(
+      () => '/#s=' + LZString.compressToEncodedURIComponent(JSON.stringify(collectState())));
 
-  // Load the link in a fresh page (fresh localStorage via openCalculator).
-  const page2 = await context.newPage();
-  const errors2 = await openCalculator(page2, shareUrl);
+    // Load the link in a fresh page (fresh localStorage via openCalculator).
+    const page2 = await context.newPage();
+    const errors2 = await openCalculator(page2, shareUrl);
 
-  // Fixpoint: re-serializing the restored state must reproduce the original.
-  const state2 = await page2.evaluate(() => collectState());
-  expect(state2).toEqual(state);
+    // Fixpoint: re-serializing the restored state must reproduce the original.
+    const state2 = await page2.evaluate(() => collectState());
+    expect(state2).toEqual(state);
 
-  // And the DOM actually reflects it (guards against collectState/applyState
-  // agreeing with each other while both ignoring a control).
-  await expect(page2.locator('#gameVersion')).toHaveValue('mom_1.31');
-  await expect(page2.locator('#aAtk')).toHaveValue('9');
-  await expect(page2.locator('#bDef')).toHaveValue('7');
-  await expect(page2.locator('#aAbil_firstStrike')).toBeChecked();
-  await expect(page2.locator('#rangedCheck')).toBeChecked();
-  await expect(page2.locator('#matrixDefenderNameFilter')).toHaveValue('Bears');
+    // And the DOM actually reflects it (guards against collectState/applyState
+    // agreeing with each other while both ignoring a control).
+    await expect(page2.locator('#gameVersion')).toHaveValue(version);
+    await expect(page2.locator('#aAtk')).toHaveValue('9');
+    await expect(page2.locator('#bDef')).toHaveValue('7');
+    await expect(page2.locator('#aAbil_firstStrike')).toBeChecked();
+    await expect(page2.locator('#rangedCheck')).toBeChecked();
+    await expect(page2.locator('#matrixDefenderNameFilter')).toHaveValue('Bears');
 
-  expectNoConsoleErrors(errors);
-  expectNoConsoleErrors(errors2);
-});
+    expectNoConsoleErrors(errors);
+    expectNoConsoleErrors(errors2);
+  });
+}

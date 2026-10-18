@@ -8,7 +8,9 @@
 //     in a version where it exists, then switching to a version where it's
 //     hidden, must yield the same result as never enabling it.
 const { test, expect } = require('@playwright/test');
-const { openCalculator, expectNoConsoleErrors, setValue, gameVersions, versionEnabled } = require('./helpers');
+const {
+  openCalculator, expectNoConsoleErrors, setValue, gameVersions, versionEnabled, portedVersions,
+} = require('./helpers');
 
 const VERSIONS = gameVersions();
 
@@ -75,106 +77,121 @@ async function configureMatchup(page) {
 
 const meanB = page => page.locator('#distB .dist-header .avg').innerText();
 
-// A carried Supernatural mark must be cleared when MoM 1.31 gating runs. Seed the
-// control directly so this destination-version test never executes the paused source version.
-test('a hidden ability does not leak into the result', async ({ page }) => {
-  const errors = await openCalculator(page);
-  await setValue(page, 'gameVersion', 'mom_1.31');
-  await configureMatchup(page);
-  const off = await meanB(page);
+// The ability each destination version hides, asked of the app's own gating.
+async function expectGated(page, key, version) {
+  expect(await page.evaluate(([key, version]) => abilityVersionGated(
+    abilityUiDefs().find(def => (def.uiKey || def.key) === key), version), [key, version]),
+  `${version} hides ${key}`).toBe(true);
+}
 
-  // Seed a carried hidden value into the page state, as a switch from a version offering it would
-  // leave it, without executing a paused version.
-  await page.evaluate(() => {
-    pageState = { ...pageState,
-      a: { ...pageState.a, abilities: { ...pageState.a.abilities, supernatural: true } } };
-    renderControls(pageState);
+// A carried Supernatural mark must be cleared when the destination version's gating runs. Seed
+// the control directly so this destination-version test never executes a paused source version.
+for (const version of portedVersions()) {
+  test(`a hidden ability does not leak into the result (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    await setValue(page, 'gameVersion', version);
+    await expectGated(page, 'supernatural', version);
+    await configureMatchup(page);
+    const off = await meanB(page);
+
+    // Seed a carried hidden value into the page state, as a switch from a version offering it would
+    // leave it, without executing a paused version.
+    await page.evaluate(() => {
+      pageState = { ...pageState,
+        a: { ...pageState.a, abilities: { ...pageState.a.abilities, supernatural: true } } };
+      renderControls(pageState);
+    });
+    await expect(page.locator('#aAbil_supernatural')).toBeChecked();
+
+    await setValue(page, 'gameVersion', version);
+    await configureMatchup(page);
+    expect(await page.locator('#aAbil_supernatural').isChecked()).toBe(false);
+    expect(await page.evaluate(() => collectCardState('a').abilities.supernatural)).toBe(false);
+    expect(await meanB(page)).toEqual(off);
+
+    // Mutation sanity: the value the switch cleared would have moved the click, had it survived.
+    const leaked = await page.evaluate(() => {
+      const state = collectCardState('a');
+      state.abilities.supernatural = true;
+      const clean = readCardClick();
+      try {
+        const click = dosNativeCard(portPrepareCards(state, collectCardState('b'), collectGlobals()));
+        return { halted: false, same: JSON.stringify(click.unsupported || null)
+          === JSON.stringify(clean.unsupported || null) && click.supported === clean.supported };
+      } catch (err) {
+        return { halted: true, same: false };
+      }
+    });
+    expect(leaked.halted || !leaked.same, 'a carried Merging would reach the port').toBe(true);
+
+    expectNoConsoleErrors(errors);
   });
-  await expect(page.locator('#aAbil_supernatural')).toBeChecked();
-
-  await setValue(page, 'gameVersion', 'mom_1.31');
-  await configureMatchup(page);
-  expect(await page.locator('#aAbil_supernatural').isChecked()).toBe(false);
-  expect(await page.evaluate(() => collectCardState('a').abilities.supernatural)).toBe(false);
-  expect(await meanB(page)).toEqual(off);
-
-  // Mutation sanity: the value the switch cleared would have moved the click, had it survived.
-  const leaked = await page.evaluate(() => {
-    const state = collectCardState('a');
-    state.abilities.supernatural = true;
-    const clean = readCardClick();
-    try {
-      const click = dosNativeCard(portPrepareCards(state, collectCardState('b'), collectGlobals()));
-      return { halted: false, same: JSON.stringify(click.unsupported || null)
-        === JSON.stringify(clean.unsupported || null) && click.supported === clean.supported };
-    } catch (err) {
-      return { halted: true, same: false };
-    }
-  });
-  expect(leaked.halted || !leaked.same, 'a carried Merging would reach the port').toBe(true);
-
-  expectNoConsoleErrors(errors);
-});
+}
 
 // The same claim for a **numeric** control, which is the half the bool case cannot make: the
 // page's clearing pass must not leave a `num`/`numcheck` value in place when the version hides the
 // control. Exorcise is a `numcheck` offered in CoM 1 and hidden in both MoM builds.
-test('a carried hidden numeric ability is cleared on version application', async ({ page }) => {
-  const errors = await openCalculator(page);
-  await setValue(page, 'gameVersion', 'mom_1.31');
-  await configureMatchup(page);
-  const off = await meanB(page);
+for (const version of portedVersions()) {
+  test(`a carried hidden numeric ability is cleared on version application (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    await setValue(page, 'gameVersion', version);
+    await expectGated(page, 'exorcise', version);
+    await configureMatchup(page);
+    const off = await meanB(page);
 
-  // Seed the carried numeric value before the version clearing pass.
-  await setValue(page, 'aAbil_exorcise_on', true);
-  await setValue(page, 'aAbil_exorcise', '-4');
-  expect(await page.locator('#aAbil_exorcise').inputValue()).toEqual('-4');
+    // Seed the carried numeric value before the version clearing pass.
+    await setValue(page, 'aAbil_exorcise_on', true);
+    await setValue(page, 'aAbil_exorcise', '-4');
+    expect(await page.locator('#aAbil_exorcise').inputValue()).toEqual('-4');
 
-  // The control is unticked by the switch, the card still computes, and nothing reaches the
-  // console.
-  await setValue(page, 'gameVersion', 'mom_1.31');
-  expect(await page.locator('#aAbil_exorcise_on').isChecked()).toBe(false);
-  expect(await page.evaluate(() => collectCardState('a').abilities.exorcise)).toBeNull();
-  expect(await meanB(page)).toEqual(off);
+    // The control is unticked by the switch, the card still computes, and nothing reaches the
+    // console.
+    await setValue(page, 'gameVersion', version);
+    expect(await page.locator('#aAbil_exorcise_on').isChecked()).toBe(false);
+    expect(await page.evaluate(() => collectCardState('a').abilities.exorcise)).toBeNull();
+    expect(await meanB(page)).toEqual(off);
 
-  expectNoConsoleErrors(errors);
-});
-
-test('a hidden enchantment does not leak into the matrix', async ({ page }) => {
-  const errors = await openCalculator(page);
-
-  // The card is protected by `applyVersionGating` (`card_state.js`) clearing version-hidden
-  // controls, so its readers need no version test. The matrix has no equivalent cleaning step: switching version only
-  // hides a row, and nothing clears the matrix rows (`pageState.matrix`). The filter therefore has to hold in
-  // the reader, which is what `matrixEnchantmentValue` is for. Eye of Heaven is Warlord-only and
-  // reaches the click's globals as `perSide` (`matrixGlobals`), so a carried value would
-  // reach DOS matrix runs.
-  const ask = () => page.evaluate(() => ({
-    active: matrixHasActiveEnchantment('b', 'eyeOfHeaven'),
-    applied: Object.prototype.hasOwnProperty.call(matrixEnchantmentRows('b'), 'eyeOfHeaven'),
-  }));
-
-  await page.evaluate(() => {
-    pageState.matrix.b = pageState.matrix.b.filter(r => r.key !== 'eyeOfHeaven');
-    pageState.matrix.b.push({ key: 'eyeOfHeaven', enabled: true, value: true });
+    expectNoConsoleErrors(errors);
   });
+}
 
-  // Warlord offers the row, so it must read active here — otherwise the DOS assertion below
-  // would pass on a row that was never live in the first place.
-  expect(await page.evaluate(() => pageState.matrix.b.some(row => row.key === 'eyeOfHeaven' && row.enabled))).toBe(true);
+for (const version of portedVersions()) {
+  test(`a hidden enchantment does not leak into the matrix (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
 
-  await setValue(page, 'gameVersion', 'mom_1.31');
+    // The card is protected by `applyVersionGating` (`card_state.js`) clearing version-hidden
+    // controls, so its readers need no version test. The matrix has no equivalent cleaning step: switching version only
+    // hides a row, and nothing clears the matrix rows (`pageState.matrix`). The filter therefore has to hold in
+    // the reader, which is what `matrixEnchantmentValue` is for. Eye of Heaven is Warlord-only and
+    // reaches the click's globals as `perSide` (`matrixGlobals`), so a carried value would
+    // reach DOS matrix runs.
+    const ask = () => page.evaluate(() => ({
+      active: matrixHasActiveEnchantment('b', 'eyeOfHeaven'),
+      applied: Object.prototype.hasOwnProperty.call(matrixEnchantmentRows('b'), 'eyeOfHeaven'),
+    }));
 
-  // The row is still stored: it is the reader's filter that must refuse it, not a cleanup step.
-  // If this ever goes false the test below stops proving anything.
-  const stillStored = await page.evaluate(() =>
-    pageState.matrix.b.some(r => r.key === 'eyeOfHeaven' && r.enabled));
-  expect(stillStored).toBe(true);
+    await page.evaluate(() => {
+      pageState.matrix.b = pageState.matrix.b.filter(r => r.key !== 'eyeOfHeaven');
+      pageState.matrix.b.push({ key: 'eyeOfHeaven', enabled: true, value: true });
+    });
 
-  expect(await ask()).toEqual({ active: false, applied: false });
+    // Warlord offers the row, so it must read active here — otherwise the DOS assertion below
+    // would pass on a row that was never live in the first place.
+    expect(await page.evaluate(() => pageState.matrix.b.some(row => row.key === 'eyeOfHeaven' && row.enabled))).toBe(true);
 
-  expectNoConsoleErrors(errors);
-});
+    await setValue(page, 'gameVersion', version);
+
+    // The row is still stored: it is the reader's filter that must refuse it, not a cleanup step.
+    // If this ever goes false the test below stops proving anything.
+    const stillStored = await page.evaluate(() =>
+      pageState.matrix.b.some(r => r.key === 'eyeOfHeaven' && r.enabled));
+    expect(stillStored).toBe(true);
+
+    expect(await ask()).toEqual({ active: false, applied: false });
+
+    expectNoConsoleErrors(errors);
+  });
+}
 
 test('the matrix reader gates on control-table membership', async ({ page }) => {
   const errors = await openCalculator(page);
@@ -270,34 +287,36 @@ test('the matrix reader gates on control-table membership', async ({ page }) => 
   expectNoConsoleErrors(errors);
 });
 
-test('gaze inputs follow the selected engine record shape', async ({ page }) => {
-  const errors = await openCalculator(page);
+for (const version of portedVersions()) {
+  test(`gaze inputs follow the selected engine record shape (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
 
-  // The synthetic cross-version control is gone entirely. DOS exposes gaze types in
-  // the shared secondary-attack selector and binds roster strength into that slot.
-  await expect(page.locator('#aAbil_gazeRanged')).toHaveCount(0);
-  await setValue(page, 'gameVersion', 'mom_1.31');
-  await page.evaluate(() => {
-    const gorgons = (unitDatabases[V_MOM_131] || []).find(u => u.name === 'Gorgons');
-    if (!gorgons) throw new Error('MoM Gorgons not found');
-    const select = document.getElementById('aUnit');
-    select.value = String(gorgons.id);
-    select.dispatchEvent(new Event('change', { bubbles: true }));
+    // The synthetic cross-version control is gone entirely. DOS exposes gaze types in
+    // the shared secondary-attack selector and binds roster strength into that slot.
+    await expect(page.locator('#aAbil_gazeRanged')).toHaveCount(0);
+    await setValue(page, 'gameVersion', version);
+    await page.evaluate((version) => {
+      const gorgons = (unitDatabases[version] || []).find(u => u.name === 'Gorgons');
+      if (!gorgons) throw new Error(`${version} Gorgons not found`);
+      const select = document.getElementById('aUnit');
+      select.value = String(gorgons.id);
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }, version);
+    await expect(page.locator('#aRtbType')).toHaveValue('gaze_stoning');
+    await expect(page.locator('#aRtb')).toHaveValue('1');
+    await expect(page.locator('#aRtbType')).toBeVisible();
+    await expect(page.locator('#aModern_stoningGaze')).toBeHidden();
+
+    // Modern engines hide the DOS union and expose the independent gaze field instead.
+    if (versionEnabled('com2_1.05.11')) {
+      await setValue(page, 'gameVersion', 'com2_1.05.11');
+      await expect(page.locator('#aRtbType')).toBeHidden();
+      await expect(page.locator('#aModern_stoningGaze')).toBeVisible();
+    }
+
+    expectNoConsoleErrors(errors);
   });
-  await expect(page.locator('#aRtbType')).toHaveValue('gaze_stoning');
-  await expect(page.locator('#aRtb')).toHaveValue('1');
-  await expect(page.locator('#aRtbType')).toBeVisible();
-  await expect(page.locator('#aModern_stoningGaze')).toBeHidden();
-
-  // Modern engines hide the DOS union and expose the independent gaze field instead.
-  if (versionEnabled('com2_1.05.11')) {
-    await setValue(page, 'gameVersion', 'com2_1.05.11');
-    await expect(page.locator('#aRtbType')).toBeHidden();
-    await expect(page.locator('#aModern_stoningGaze')).toBeVisible();
-  }
-
-  expectNoConsoleErrors(errors);
-});
+}
 
 test('reform controls stay editable on predefined Warlord units', async ({ page }) => {
   test.skip(!versionEnabled('com2_warlord_1.5.12.9'), 'Warlord coverage remains paused');

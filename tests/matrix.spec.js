@@ -4,7 +4,9 @@
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { test, expect } = require('@playwright/test');
-const { expectNoConsoleErrors, openCalculator, gameVersions, versionEnabled } = require('./helpers');
+const {
+  expectNoConsoleErrors, openCalculator, gameVersions, versionEnabled, portedVersions, setValue,
+} = require('./helpers');
 
 // --- Matrix drawers ---
 const MATRIX_ROSTER_LIMIT = 40;
@@ -200,166 +202,169 @@ async function openMeleeMatrix(page) {
   expect(overflows, 'trimmed matrix must still overflow for the scroll assertions to mean anything').toBe(true);
 }
 
-test('each roster row is prepared once, and the name filters can exclude every row', async ({ page }) => {
-  const errors = await openCalculator(page);
-  await useSmallRoster(page);
-  await page.evaluate(() => {
-    const NativeWorker = Worker;
-    window.preparationCalls = [];
-    window.Worker = class extends NativeWorker {
-      postMessage(message) {
-        if (message.type === 'prepare') window.preparationCalls.push(message);
-        super.postMessage(message);
-      }
-    };
-    window.restorePreparationProbe = () => {
+for (const version of portedVersions()) {
+  test(`each roster row is prepared once, and the name filters can exclude every row (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    await setValue(page, 'gameVersion', version);
+    await useSmallRoster(page);
+    await page.evaluate(() => {
+      const NativeWorker = Worker;
+      window.preparationCalls = [];
+      window.Worker = class extends NativeWorker {
+        postMessage(message) {
+          if (message.type === 'prepare') window.preparationCalls.push(message);
+          super.postMessage(message);
+        }
+      };
+      window.restorePreparationProbe = () => {
+        discardMatrixWorkers();
+        window.Worker = NativeWorker;
+      };
+    });
+    for (const mode of ['melee', 'ranged']) {
+      await page.evaluate(() => { window.preparationCalls.length = 0; });
+      await page.click(`#${mode}MatrixBtn`);
+      await page.waitForSelector('#matrixTableWrap table');
+      const counts = await page.evaluate(() => {
+        const messages = window.preparationCalls;
+        const items = messages.flatMap(message => message.items);
+        return { contexts: new Set(messages.map(message => message.context)).size,
+          calls: items.length,
+          distinct: new Set(items.map(item => item.side + ':' + JSON.stringify(item.state))).size };
+      });
+      expect(counts.contexts).toBe(1);
+      expect(counts.calls).toBe(2 * MATRIX_ROSTER_LIMIT);
+      expect(counts.distinct).toBe(counts.calls);
+      await page.fill('#matrixAttackerNameFilter', 'no roster name matches this');
+      await page.fill('#matrixDefenderNameFilter', 'no roster name matches this');
+      await expect(page.locator('#matrixTableWrap tbody tr')).toHaveCount(0);
+      await expect(page.locator('#matrixTableWrap thead th')).toHaveCount(1);
+      const csv = await page.evaluate(() => buildMatrixCsv());
+      expect(csv.split('\r\n')).toEqual(['Attacker / Defender']);
+      await page.fill('#matrixAttackerNameFilter', '');
+      await page.fill('#matrixDefenderNameFilter', '');
+      await page.click('#matrixClose');
+    }
+    await page.evaluate(() => {
+      window.restorePreparationProbe();
+      delete window.restorePreparationProbe;
+      delete window.preparationCalls;
+    });
+    const healingTransport = await page.evaluate(async () => {
+      Object.defineProperty(navigator, 'hardwareConcurrency', { value: 1 });
+      const version = document.getElementById('gameVersion').value;
+      // Wraiths carry Life Steal, whose healing the cells transport.
+      unitDatabases[version] = rosterRecordsForVersion(version)
+        .filter(u => ['Wraiths', 'High Men Spearmen'].includes(u.name));
+      for (const side of ['a', 'b']) populateUnitDropdown(side + 'Unit', unitDatabases[version]);
+      const NativeWorker = Worker;
+      const initializations = [];
+      const dispatchKeys = [];
+      window.Worker = class extends NativeWorker {
+        postMessage(message) {
+          if (message.type === 'initialize') initializations.push(message);
+          else if (message.start !== undefined) dispatchKeys.push(Object.keys(message));
+          super.postMessage(message);
+        }
+      };
+      const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), 'melee');
       discardMatrixWorkers();
       window.Worker = NativeWorker;
-    };
-  });
-  for (const mode of ['melee', 'ranged']) {
-    await page.evaluate(() => { window.preparationCalls.length = 0; });
-    await page.click(`#${mode}MatrixBtn`);
-    await page.waitForSelector('#matrixTableWrap table');
-    const counts = await page.evaluate(() => {
-      const messages = window.preparationCalls;
-      const items = messages.flatMap(message => message.items);
-      return { contexts: new Set(messages.map(message => message.context)).size,
-        calls: items.length,
-        distinct: new Set(items.map(item => item.side + ':' + JSON.stringify(item.state))).size };
+      const globals = matrixGlobals('melee', version);
+      let maxDifference = 0;
+      let annotationsMatch = true;
+      for (const row of cache.rows) for (const [index, defender] of cache.defenders.entries()) {
+        const card = dosNativeCard(portPrepareCards(row.info.state, defender.state, globals));
+        if (!card.supported) {
+          annotationsMatch &&= JSON.stringify(row.cells[index].unsupported) === JSON.stringify(card.unsupported);
+          continue;
+        }
+        const { refusal, sides } = card.result;
+        const note = refusal ? refusal.message : null;
+        annotationsMatch &&= row.cells[index].note === note;
+        const share = ({ damage, remainingHp }) =>
+          remainingHp > 0 ? expectedDamage(damage) / remainingHp : 0;
+        const a = share(sides.a);
+        const b = share(sides.b);
+        // A refused attack has no ratio.
+        const ratio = refusal ? null : a === 0 ? (b > 0 ? Infinity : 1) : b / a;
+        const actual = row.cells[index].ratio;
+        annotationsMatch &&= row.cells[index].refused === !!refusal;
+        if (actual !== ratio) maxDifference = Math.max(maxDifference, Math.abs(actual - ratio));
+      }
+      // The worker receives the packed input region and each row's support, not a prepared unit.
+      const [initialization] = initializations;
+      const rows = [...initialization.attackers, ...initialization.defenders];
+      return { maxDifference, annotationsMatch, initializations: initializations.length, dispatchKeys,
+        initializationKeys: Object.keys(initialization).sort().join(','),
+        packedInput: initialization.input.bytes instanceof ArrayBuffer
+          && rows.some(row => row.supported),
+        supportOnly: rows.every(row => row.supported
+          ? Object.keys(row).join(',') === 'supported'
+          : Object.keys(row).join(',') === 'supported,unsupported') };
     });
-    expect(counts.contexts).toBe(1);
-    expect(counts.calls).toBe(2 * MATRIX_ROSTER_LIMIT);
-    expect(counts.distinct).toBe(counts.calls);
-    await page.fill('#matrixAttackerNameFilter', 'no roster name matches this');
-    await page.fill('#matrixDefenderNameFilter', 'no roster name matches this');
-    await expect(page.locator('#matrixTableWrap tbody tr')).toHaveCount(0);
-    await expect(page.locator('#matrixTableWrap thead th')).toHaveCount(1);
-    const csv = await page.evaluate(() => buildMatrixCsv());
-    expect(csv.split('\r\n')).toEqual(['Attacker / Defender']);
-    await page.fill('#matrixAttackerNameFilter', '');
-    await page.fill('#matrixDefenderNameFilter', '');
-    await page.click('#matrixClose');
-  }
-  await page.evaluate(() => {
-    window.restorePreparationProbe();
-    delete window.restorePreparationProbe;
-    delete window.preparationCalls;
-  });
-  const healingTransport = await page.evaluate(async () => {
-    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 1 });
-    const version = document.getElementById('gameVersion').value;
-    // Wraiths carry Life Steal, whose healing the cells transport.
-    unitDatabases[version] = rosterRecordsForVersion(version)
-      .filter(u => ['Wraiths', 'High Men Spearmen'].includes(u.name));
-    for (const side of ['a', 'b']) populateUnitDropdown(side + 'Unit', unitDatabases[version]);
-    const NativeWorker = Worker;
-    const initializations = [];
-    const dispatchKeys = [];
-    window.Worker = class extends NativeWorker {
-      postMessage(message) {
-        if (message.type === 'initialize') initializations.push(message);
-        else if (message.start !== undefined) dispatchKeys.push(Object.keys(message));
-        super.postMessage(message);
+    expect(healingTransport.initializations).toBe(1);
+    expect(healingTransport.initializationKeys).toBe('attackers,context,defenders,engine,id,input,opts,type');
+    expect(healingTransport.packedInput).toBe(true);
+    expect(healingTransport.supportOnly).toBe(true);
+    expect(healingTransport.annotationsMatch).toBe(true);
+    expect(healingTransport.dispatchKeys.every(keys => keys.sort().join(',') === 'count,id,start,type')).toBe(true);
+    expect(healingTransport.maxDifference).toBeLessThan(1e-9);
+    const annotations = await page.evaluate(async () => {
+      const version = document.getElementById('gameVersion').value;
+      // One unit with a missile attack, so the ranged matrix has an attacker too.
+      unitDatabases[version] = rosterRecordsForVersion(version)
+        .filter(u => u.name === 'High Men Bowmen');
+      for (const side of ['a', 'b']) populateUnitDropdown(side + 'Unit', unitDatabases[version]);
+      const reports = [];
+      for (const mode of ['melee', 'ranged']) for (const kind of ['unsupported', 'refusal']) {
+        pageState = { ...pageState, matrix: { a: kind === 'unsupported'
+          ? [{ key: 'damageTaken', enabled: true, value: 100 }]
+          : [{ key: 'blackSleep', enabled: true, value: true }], b: [], global: [] } };
+        const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), mode);
+        const cell = cache.rows[0].cells[0];
+        const card = dosNativeCard(portPrepareCards(cache.rows[0].info.state,
+          cache.defenders[0].state, matrixGlobals(mode, version)));
+        // Either shows a dash with its reason. It leaves the unit without a ranged mean; in melee an
+        // unsupported cell leaves it without a sort key, and a refused attack counts as a loss for
+        // the attacker and a win for the defender.
+        const view = matrixCellPresentation(cell, mode);
+        const sortKey = mode === 'ranged' ? rangedMatrixAttackerMeanDamage(cache.rows[0].cells, [0])
+          : meleeMatrixAttackerSortKey(cache.rows[0].cells, [0]);
+        const defenderSortKey = mode === 'ranged' ? null
+          : meleeMatrixDefenderSortKey(cache.rows, 0);
+        reports.push({ mode, kind, cell, expectedReasons: card.unsupported || null,
+          expectedNote: card.supported ? card.result.refusal.message : null,
+          text: view.text, tooltip: view.tooltip, sortKey, defenderSortKey });
       }
-    };
-    const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), 'melee');
-    discardMatrixWorkers();
-    window.Worker = NativeWorker;
-    const globals = matrixGlobals('melee', version);
-    let maxDifference = 0;
-    let annotationsMatch = true;
-    for (const row of cache.rows) for (const [index, defender] of cache.defenders.entries()) {
-      const card = dosNativeCard(portPrepareCards(row.info.state, defender.state, globals));
-      if (!card.supported) {
-        annotationsMatch &&= JSON.stringify(row.cells[index].unsupported) === JSON.stringify(card.unsupported);
-        continue;
+      return reports;
+    });
+    for (const { mode, kind, cell, expectedReasons, expectedNote, text, tooltip, sortKey,
+      defenderSortKey } of annotations) {
+      expect(cell.unsupported).toEqual(expectedReasons);
+      expect(cell.note).toEqual(expectedNote);
+      expect(text).toBe('—');
+      expect(tooltip).toBe(kind === 'unsupported' ? 'Not computed: ' + expectedReasons.join('; ')
+        : expectedNote);
+      if (mode === 'melee' && kind === 'refusal') {
+        expect(sortKey).toEqual({ wins: 0, meanLog: -2 });
+        expect(defenderSortKey).toEqual({ wins: 1, meanLog: 2 });
+      } else {
+        expect(sortKey).toBeNull();
+        expect(defenderSortKey).toBeNull();
       }
-      const { refusal, sides } = card.result;
-      const note = refusal ? refusal.message : null;
-      annotationsMatch &&= row.cells[index].note === note;
-      const share = ({ damage, remainingHp }) =>
-        remainingHp > 0 ? expectedDamage(damage) / remainingHp : 0;
-      const a = share(sides.a);
-      const b = share(sides.b);
-      // A refused attack has no ratio.
-      const ratio = refusal ? null : a === 0 ? (b > 0 ? Infinity : 1) : b / a;
-      const actual = row.cells[index].ratio;
-      annotationsMatch &&= row.cells[index].refused === !!refusal;
-      if (actual !== ratio) maxDifference = Math.max(maxDifference, Math.abs(actual - ratio));
+      if (kind === 'unsupported') {
+        expect(cell.ratio).toBeNull();
+        expect(cell.unsupported.join(' ')).toContain('Damage Taken 100');
+      } else {
+        expect(cell.ratio).toBeNull();
+        expect(cell.refused).toBe(true);
+        expect(cell.note).toContain('Attack refused');
+      }
     }
-    // The worker receives the packed input region and each row's support, not a prepared unit.
-    const [initialization] = initializations;
-    const rows = [...initialization.attackers, ...initialization.defenders];
-    return { maxDifference, annotationsMatch, initializations: initializations.length, dispatchKeys,
-      initializationKeys: Object.keys(initialization).sort().join(','),
-      packedInput: initialization.input.bytes instanceof ArrayBuffer
-        && rows.some(row => row.supported),
-      supportOnly: rows.every(row => row.supported
-        ? Object.keys(row).join(',') === 'supported'
-        : Object.keys(row).join(',') === 'supported,unsupported') };
+    expectNoConsoleErrors(errors);
   });
-  expect(healingTransport.initializations).toBe(1);
-  expect(healingTransport.initializationKeys).toBe('attackers,context,defenders,engine,id,input,opts,type');
-  expect(healingTransport.packedInput).toBe(true);
-  expect(healingTransport.supportOnly).toBe(true);
-  expect(healingTransport.annotationsMatch).toBe(true);
-  expect(healingTransport.dispatchKeys.every(keys => keys.sort().join(',') === 'count,id,start,type')).toBe(true);
-  expect(healingTransport.maxDifference).toBeLessThan(1e-9);
-  const annotations = await page.evaluate(async () => {
-    const version = document.getElementById('gameVersion').value;
-    // One unit with a missile attack, so the ranged matrix has an attacker too.
-    unitDatabases[version] = rosterRecordsForVersion(version)
-      .filter(u => u.name === 'High Men Bowmen');
-    for (const side of ['a', 'b']) populateUnitDropdown(side + 'Unit', unitDatabases[version]);
-    const reports = [];
-    for (const mode of ['melee', 'ranged']) for (const kind of ['unsupported', 'refusal']) {
-      pageState = { ...pageState, matrix: { a: kind === 'unsupported'
-        ? [{ key: 'damageTaken', enabled: true, value: 100 }]
-        : [{ key: 'blackSleep', enabled: true, value: true }], b: [], global: [] } };
-      const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), mode);
-      const cell = cache.rows[0].cells[0];
-      const card = dosNativeCard(portPrepareCards(cache.rows[0].info.state,
-        cache.defenders[0].state, matrixGlobals(mode, version)));
-      // Either shows a dash with its reason. It leaves the unit without a ranged mean; in melee an
-      // unsupported cell leaves it without a sort key, and a refused attack counts as a loss for
-      // the attacker and a win for the defender.
-      const view = matrixCellPresentation(cell, mode);
-      const sortKey = mode === 'ranged' ? rangedMatrixAttackerMeanDamage(cache.rows[0].cells, [0])
-        : meleeMatrixAttackerSortKey(cache.rows[0].cells, [0]);
-      const defenderSortKey = mode === 'ranged' ? null
-        : meleeMatrixDefenderSortKey(cache.rows, 0);
-      reports.push({ mode, kind, cell, expectedReasons: card.unsupported || null,
-        expectedNote: card.supported ? card.result.refusal.message : null,
-        text: view.text, tooltip: view.tooltip, sortKey, defenderSortKey });
-    }
-    return reports;
-  });
-  for (const { mode, kind, cell, expectedReasons, expectedNote, text, tooltip, sortKey,
-    defenderSortKey } of annotations) {
-    expect(cell.unsupported).toEqual(expectedReasons);
-    expect(cell.note).toEqual(expectedNote);
-    expect(text).toBe('—');
-    expect(tooltip).toBe(kind === 'unsupported' ? 'Not computed: ' + expectedReasons.join('; ')
-      : expectedNote);
-    if (mode === 'melee' && kind === 'refusal') {
-      expect(sortKey).toEqual({ wins: 0, meanLog: -2 });
-      expect(defenderSortKey).toEqual({ wins: 1, meanLog: 2 });
-    } else {
-      expect(sortKey).toBeNull();
-      expect(defenderSortKey).toBeNull();
-    }
-    if (kind === 'unsupported') {
-      expect(cell.ratio).toBeNull();
-      expect(cell.unsupported.join(' ')).toContain('Damage Taken 100');
-    } else {
-      expect(cell.ratio).toBeNull();
-      expect(cell.refused).toBe(true);
-      expect(cell.note).toContain('Attack refused');
-    }
-  }
-  expectNoConsoleErrors(errors);
-});
+}
 
 // Ratio of the matrix table wrap width to the whole modal panel width.
 function wrapRatio(page) {
@@ -615,29 +620,32 @@ test('matrix cell batches retain identities out of order, discard late replies a
 
 // Chrome gives the workers of a page opened from a file no source to import, so that page computes
 // the matrix in a frame on its own thread (`matrixFrameWorker`). Its cells are the workers'.
-test('a page opened from a file computes the matrix the workers compute over http', async ({ page, context }) => {
-  test.setTimeout(90000);
-  const matrixCells = async (target, url) => {
-    const errors = await openCalculator(target, url);
-    const report = await target.evaluate(async () => {
-      const originalRows = predefinedMatrixUnitRows;
-      predefinedMatrixUnitRows = (...args) => originalRows(...args).slice(0, 16);
-      // No deadline, so that no cell's exactness depends on the thread's speed.
-      const options = matrixCombatOptions;
-      matrixCombatOptions = mode => ({ ...options(mode), exactTimeoutMs: undefined });
-      document.getElementById('matrixModal').classList.add('is-open');
-      const completed = await renderMatrixSnapshot();
-      return { completed, inFrame: matrixInFrame(), cells: matrixCache.rows.map(row =>
-        row.cells.map(cell => [cell.ratio, cell.refused, cell.sampled])) };
-    });
-    expectNoConsoleErrors(errors);
-    return report;
-  };
-  const file = await matrixCells(page,
-    pathToFileURL(path.join(__dirname, '..', 'index.html')).href);
-  const http = await matrixCells(await context.newPage(), '/');
-  expect([file.completed, file.inFrame, http.completed, http.inFrame])
-    .toEqual([true, true, true, false]);
-  expect(file.cells.flat().some(([ratio]) => typeof ratio === 'number')).toBe(true);
-  expect(file.cells).toEqual(http.cells);
-});
+for (const version of portedVersions()) {
+  test(`a page opened from a file computes the matrix the workers compute over http (${version})`, async ({ page, context }) => {
+    test.setTimeout(90000);
+    const matrixCells = async (target, url) => {
+      const errors = await openCalculator(target, url);
+      await setValue(target, 'gameVersion', version);
+      const report = await target.evaluate(async () => {
+        const originalRows = predefinedMatrixUnitRows;
+        predefinedMatrixUnitRows = (...args) => originalRows(...args).slice(0, 16);
+        // No deadline, so that no cell's exactness depends on the thread's speed.
+        const options = matrixCombatOptions;
+        matrixCombatOptions = mode => ({ ...options(mode), exactTimeoutMs: undefined });
+        document.getElementById('matrixModal').classList.add('is-open');
+        const completed = await renderMatrixSnapshot();
+        return { completed, inFrame: matrixInFrame(), cells: matrixCache.rows.map(row =>
+          row.cells.map(cell => [cell.ratio, cell.refused, cell.sampled])) };
+      });
+      expectNoConsoleErrors(errors);
+      return report;
+    };
+    const file = await matrixCells(page,
+      pathToFileURL(path.join(__dirname, '..', 'index.html')).href);
+    const http = await matrixCells(await context.newPage(), '/');
+    expect([file.completed, file.inFrame, http.completed, http.inFrame])
+      .toEqual([true, true, true, false]);
+    expect(file.cells.flat().some(([ratio]) => typeof ratio === 'number')).toBe(true);
+    expect(file.cells).toEqual(http.cells);
+  });
+}

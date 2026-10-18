@@ -655,6 +655,13 @@ function formatChainByCause(chain) {
     while (end + 1 < steps.length && steps[end + 1].label === steps[k].label) end++;
     const { entry, label } = steps[k];
     const after = steps[end].entry.to;
+    // A cause whose consecutive writes leave the value where they found it is not a change
+    // (CLAUDE.md, *Input/output contract*): CP 1.60's to-hit normalisation moving the melee To hit
+    // into the generic one leaves the melee chance as it was. The write log keeps both writes.
+    if (after === before) {
+      k = end + 1;
+      continue;
+    }
     const cause = DOS_WRITE_CAUSES[dosWriteCauseCode(entry.cause) - 1];
     let amount = '';
     if ((entry.causeKind === 'change' || entry.entering) && !cause.bound

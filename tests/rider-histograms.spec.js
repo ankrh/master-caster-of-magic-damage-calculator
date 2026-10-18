@@ -19,15 +19,22 @@
 // control renamed or version-gated fails here rather than being silently bypassed.
 const { test, expect } = require('@playwright/test');
 const {
-  openCalculator, expectClickExecuted, expectNoConsoleErrors, setValue,
+  openCalculator, expectClickExecuted, expectNoConsoleErrors, setValue, portedVersions,
 } = require('./helpers');
 
-async function preset(page, key) {
-  const missing = await page.evaluate((k) => {
+// Applies a shipped fixture, or with `version` its cards and globals restated under that version
+// through the same harness door, for the checks whose riders are the version's engine output.
+async function preset(page, key, version) {
+  const missing = await page.evaluate(([k, version]) => {
     if (!PRESETS[k]) return k;
-    applyPreset(k);
+    if (version) {
+      PRESETS[`${k}@${version}`] = { ...PRESETS[k], version };
+      applyPreset(`${k}@${version}`);
+    } else {
+      applyPreset(k);
+    }
     return null;
-  }, key);
+  }, [key, version]);
   expect(missing, 'the fixture preset still exists').toBeNull();
   // A fixture the engine port does not execute draws no rider, so every check below would fail
   // on an absence rather than on the rule it states.
@@ -122,151 +129,165 @@ test('a rider band opens from its caption and stays open', async ({ page }) => {
   expectNoConsoleErrors(errors);
 });
 
-test('a gated-on rider that cannot land is drawn with all its mass at 0', async ({ page }) => {
-  const errors = await openCalculator(page);
-  // stoningHighRes: Stoning -3 against Res 13 leaves effective Res 10, which no petrify roll
-  // can fail. The rider is placed, so it draws, and its row's title names it.
-  await preset(page, 'stoningHighRes');
-  const rows = await riderRows(page);
-  const stoning = rows.flatMap(row => row.riders)
-    .filter(rider => rider.key === 'stoningTouch');
-  expect(stoning, 'the placed rider still draws a panel').toHaveLength(1);
-  const titled = rows.filter(row => row.riders.some(rider => rider.key === 'stoningTouch'));
-  expect(titled.map(row => row.label), 'the row title names the rider whose roll is made')
-    .toEqual([expect.stringContaining('Stoning Touch')]);
-  expect(stoning[0].name).toBe('Stoning Touch');
-  expect(stoning[0].side).toBe('b');
-  expect(stoning[0].quantity).toBe('targetHp');
-  // All of its mass sits at 0, and the panel shows that rather than being suppressed.
-  expect(stoning[0].bins).toEqual([{ value: '0', chance: '100.0%' }]);
-  expectNoConsoleErrors(errors);
-});
+for (const version of portedVersions()) {
+  test(`a gated-on rider that cannot land is drawn with all its mass at 0 (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    // stoningHighRes: Stoning -3 against Res 13 leaves effective Res 10, which no petrify roll
+    // can fail. The rider is placed, so it draws, and its row's title names it.
+    await preset(page, 'stoningHighRes', version);
+    const rows = await riderRows(page);
+    const stoning = rows.flatMap(row => row.riders)
+      .filter(rider => rider.key === 'stoningTouch');
+    expect(stoning, 'the placed rider still draws a panel').toHaveLength(1);
+    const titled = rows.filter(row => row.riders.some(rider => rider.key === 'stoningTouch'));
+    expect(titled.map(row => row.label), 'the row title names the rider whose roll is made')
+      .toEqual([expect.stringContaining('Stoning Touch')]);
+    expect(stoning[0].name).toBe('Stoning Touch');
+    expect(stoning[0].side).toBe('b');
+    expect(stoning[0].quantity).toBe('targetHp');
+    // All of its mass sits at 0, and the panel shows that rather than being suppressed.
+    expect(stoning[0].bins).toEqual([{ value: '0', chance: '100.0%' }]);
+    expectNoConsoleErrors(errors);
+  });
+}
 
-test('a rider whose gate is false is omitted while a reachable one still draws', async ({ page }) => {
-  const errors = await openCalculator(page);
-  // magicImmunityPoisonTouch: the defender's Magic Immunity makes `ApplyAttack` skip the
-  // Stoning Touch block outright, while Poison sits outside that gate and still rolls. Ticking
-  // the DOS Stoning Touch flag arms the same shared special value the Poison rider reads, so
-  // the two riders differ only in reachability — the omission cannot be blamed on the value.
-  await preset(page, 'magicImmunityPoisonTouch');
-  await setValue(page, 'aDosFlag_stoningTouch', true);
-  await expectClickExecuted(page, 'magicImmunityPoisonTouch with the Stoning Touch flag');
-  const riders = (await riderRows(page)).flatMap(row => row.riders);
-  const keys = riders.map(rider => rider.key);
-  expect(keys, 'the reachable rider draws').toContain('poison');
-  expect(keys, 'an unreachable rider emits no key and draws no panel').not.toContain('stoningTouch');
-  expectNoConsoleErrors(errors);
-});
+for (const version of portedVersions()) {
+  test(`a rider whose gate is false is omitted while a reachable one still draws (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    // magicImmunityPoisonTouch: the defender's Magic Immunity makes `ApplyAttack` skip the
+    // Stoning Touch block outright, while Poison sits outside that gate and still rolls. Ticking
+    // the DOS Stoning Touch flag arms the same shared special value the Poison rider reads, so
+    // the two riders differ only in reachability — the omission cannot be blamed on the value.
+    await preset(page, 'magicImmunityPoisonTouch', version);
+    await setValue(page, 'aDosFlag_stoningTouch', true);
+    await expectClickExecuted(page, 'magicImmunityPoisonTouch with the Stoning Touch flag');
+    const riders = (await riderRows(page)).flatMap(row => row.riders);
+    const keys = riders.map(rider => rider.key);
+    expect(keys, 'the reachable rider draws').toContain('poison');
+    expect(keys, 'an unreachable rider emits no key and draws no panel').not.toContain('stoningTouch');
+    expectNoConsoleErrors(errors);
+  });
+}
 
-test('the melee base-roll slot is labelled with the row\'s own attack', async ({ page }) => {
-  const errors = await openCalculator(page);
-  // poisonThrown gives a Thrown row and a melee+counter row. The resolver calls the base-roll
-  // slot `melee` in all three places; the page has to name each after its own phase.
-  await preset(page, 'poisonThrown');
-  const named = {};
-  for (const row of await riderRows(page)) {
-    for (const rider of row.riders) {
-      if (rider.key === 'melee') named[row.label + ' | ' + rider.side] = rider.name;
+for (const version of portedVersions()) {
+  test(`the melee base-roll slot is labelled with the row's own attack (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    // poisonThrown gives a Thrown row and a melee+counter row. The resolver calls the base-roll
+    // slot `melee` in all three places; the page has to name each after its own phase.
+    await preset(page, 'poisonThrown', version);
+    const named = {};
+    for (const row of await riderRows(page)) {
+      for (const rider of row.riders) {
+        if (rider.key === 'melee') named[row.label + ' | ' + rider.side] = rider.name;
+      }
     }
-  }
-  const entries = Object.entries(named);
-  const thrown = entries.find(([label]) => label.startsWith('Thrown'));
-  expect(thrown, 'the Thrown row has a base-roll slot').toBeTruthy();
-  expect(thrown[1]).toBe('Thrown');
-  const melee = entries.find(([label]) => /^Melee/.test(label) && label.endsWith('| b'));
-  expect(melee, 'the melee row has a base-roll slot on the defender side').toBeTruthy();
-  expect(melee[1]).toBe('Melee');
-  const counter = entries.find(([label]) => /^Melee/.test(label) && label.endsWith('| a'));
-  expect(counter, 'the counter half names the counter-attack').toBeTruthy();
-  expect(counter[1]).toBe('Counter-attack');
-  expectNoConsoleErrors(errors);
-});
+    const entries = Object.entries(named);
+    const thrown = entries.find(([label]) => label.startsWith('Thrown'));
+    expect(thrown, 'the Thrown row has a base-roll slot').toBeTruthy();
+    expect(thrown[1]).toBe('Thrown');
+    const melee = entries.find(([label]) => /^Melee/.test(label) && label.endsWith('| b'));
+    expect(melee, 'the melee row has a base-roll slot on the defender side').toBeTruthy();
+    expect(melee[1]).toBe('Melee');
+    const counter = entries.find(([label]) => /^Melee/.test(label) && label.endsWith('| a'));
+    expect(counter, 'the counter half names the counter-attack').toBeTruthy();
+    expect(counter[1]).toBe('Counter-attack');
+    expectNoConsoleErrors(errors);
+  });
+}
 
-test('Life Steal healing is drawn off the shared target-HP axis', async ({ page }) => {
-  const errors = await openCalculator(page);
-  await preset(page, 'lifeStealBasic');
-  const riders = (await riderRows(page)).flatMap(row => row.riders);
-  const drain = riders.find(rider => rider.key === 'lifeSteal');
-  const heal = riders.find(rider => rider.key === 'lifeStealHeal');
-  expect(drain, 'the drain is on the shared target-HP axis').toBeTruthy();
-  expect(drain.quantity).toBe('targetHp');
-  expect(drain.side).toBe('b');
-  expect(heal, 'the healing is its own histogram').toBeTruthy();
-  expect(heal.quantity).toBe('sourceHp');
-  expect(heal.side).toBe('a');
-  expect(heal.name).toBe('Life Steal healing');
-  // Nothing about the target's HP scale may leak onto it: not the column heading, not the
-  // "% HP" denominator, not the "destroyed" line, and not a figure-kill tick — each of those
-  // would read as a statement about damage to the defender.
-  const offAxis = await page.evaluate(() => [...document.querySelectorAll(
-    '#breakdownGrid .rider-panel[data-rider-quantity="sourceHp"]')].map(panel => ({
-    header: panel.querySelector('thead th:first-child').textContent.trim(),
-    hpPct: panel.querySelectorAll('.hp-pct').length,
-    destroyed: /destroyed/.test(panel.querySelector('.dist-header').textContent),
-    skulls: [...panel.querySelectorAll('.dmg-cell')].filter(td => td.textContent.includes('☠')).length,
-  })));
-  expect(offAxis).toHaveLength(1);
-  expect(offAxis[0]).toEqual({ header: 'HP change', hpPct: 0, destroyed: false, skulls: 0 });
-  expectNoConsoleErrors(errors);
-});
+for (const version of portedVersions()) {
+  test(`Life Steal healing is drawn off the shared target-HP axis (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    await preset(page, 'lifeStealBasic', version);
+    const riders = (await riderRows(page)).flatMap(row => row.riders);
+    const drain = riders.find(rider => rider.key === 'lifeSteal');
+    const heal = riders.find(rider => rider.key === 'lifeStealHeal');
+    expect(drain, 'the drain is on the shared target-HP axis').toBeTruthy();
+    expect(drain.quantity).toBe('targetHp');
+    expect(drain.side).toBe('b');
+    expect(heal, 'the healing is its own histogram').toBeTruthy();
+    expect(heal.quantity).toBe('sourceHp');
+    expect(heal.side).toBe('a');
+    expect(heal.name).toBe('Life Steal healing');
+    // Nothing about the target's HP scale may leak onto it: not the column heading, not the
+    // "% HP" denominator, not the "destroyed" line, and not a figure-kill tick — each of those
+    // would read as a statement about damage to the defender.
+    const offAxis = await page.evaluate(() => [...document.querySelectorAll(
+      '#breakdownGrid .rider-panel[data-rider-quantity="sourceHp"]')].map(panel => ({
+      header: panel.querySelector('thead th:first-child').textContent.trim(),
+      hpPct: panel.querySelectorAll('.hp-pct').length,
+      destroyed: /destroyed/.test(panel.querySelector('.dist-header').textContent),
+      skulls: [...panel.querySelectorAll('.dmg-cell')].filter(td => td.textContent.includes('☠')).length,
+    })));
+    expect(offAxis).toHaveLength(1);
+    expect(offAxis[0]).toEqual({ header: 'HP change', hpPct: 0, destroyed: false, skulls: 0 });
+    expectNoConsoleErrors(errors);
+  });
+}
 
-test('figures killed is a tick on the HP axis, not a second quantity', async ({ page }) => {
-  const errors = await openCalculator(page);
-  // stoningTouchBasic petrifies a 10-HP single-figure defender, so the shared axis reaches its
-  // one kill threshold and the derived label appears there — the same machinery whose absence
-  // the off-axis test above asserts for Life Steal's healing.
-  await preset(page, 'stoningTouchBasic');
-  const ticks = await page.evaluate(() => [...document.querySelectorAll(
-    '#breakdownGrid .rider-panel[data-rider-key="stoningTouch"] .dmg-cell')]
-    .filter(td => td.textContent.includes('☠')).map(td => td.textContent.trim()));
-  expect(ticks, 'the kill threshold is marked on the HP axis').toEqual(['10 ☠']);
-  // And it is a label on the HP axis, not a separate figures column.
-  const columns = await page.evaluate(() => [...document.querySelectorAll(
-    '#breakdownGrid .rider-panel[data-rider-key="stoningTouch"] thead th')]
-    .map(th => th.textContent.trim()));
-  expect(columns).toEqual(['Damage', 'Chance']);
-  expectNoConsoleErrors(errors);
-});
+for (const version of portedVersions()) {
+  test(`figures killed is a tick on the HP axis, not a second quantity (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    // stoningTouchBasic petrifies a 10-HP single-figure defender, so the shared axis reaches its
+    // one kill threshold and the derived label appears there — the same machinery whose absence
+    // the off-axis test above asserts for Life Steal's healing.
+    await preset(page, 'stoningTouchBasic', version);
+    const ticks = await page.evaluate(() => [...document.querySelectorAll(
+      '#breakdownGrid .rider-panel[data-rider-key="stoningTouch"] .dmg-cell')]
+      .filter(td => td.textContent.includes('☠')).map(td => td.textContent.trim()));
+    expect(ticks, 'the kill threshold is marked on the HP axis').toEqual(['10 ☠']);
+    // And it is a label on the HP axis, not a separate figures column.
+    const columns = await page.evaluate(() => [...document.querySelectorAll(
+      '#breakdownGrid .rider-panel[data-rider-key="stoningTouch"] thead th')]
+      .map(th => th.textContent.trim()));
+    expect(columns).toEqual(['Damage', 'Chance']);
+    expectNoConsoleErrors(errors);
+  });
+}
 
-test('the ranged volley draws its riders even though it draws no phase row', async ({ page }) => {
-  const errors = await openCalculator(page);
-  // A ranged resolution's one phase row is the volley, whose panels would repeat the totals, so
-  // the grid holds its rider band and no phase row. Without it the volley's riders have no home.
-  await preset(page, 'poisonRanged');
-  const report = await page.evaluate(() => ({
-    ranged: document.getElementById('rangedCheck').checked,
-    heading: (document.querySelector('#breakdownGrid .breakdown-heading') || {}).textContent,
-    riders: [...document.querySelectorAll('#breakdownGrid .rider-panel')].map(panel => ({
-      key: panel.dataset.riderKey,
-      side: panel.dataset.riderSide,
-      name: (panel.querySelector('.rider-name') || {}).textContent,
-    })),
-  }));
-  expect(report.ranged, 'the fixture is in ranged mode').toBe(true);
-  expect(report.heading).toBe('Rider breakdown');
-  expect(report.riders.map(rider => rider.key)).toContain('poison');
-  const base = report.riders.find(rider => rider.key === 'melee');
-  expect(base, 'the volley draws its base-roll slot').toBeTruthy();
-  expect(base.side).toBe('b');
-  expect(base.name, 'named after the volley, not "Melee"').toBe('Ranged');
-  expectNoConsoleErrors(errors);
-});
+for (const version of portedVersions()) {
+  test(`the ranged volley draws its riders even though it draws no phase row (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    // A ranged resolution's one phase row is the volley, whose panels would repeat the totals, so
+    // the grid holds its rider band and no phase row. Without it the volley's riders have no home.
+    await preset(page, 'poisonRanged', version);
+    const report = await page.evaluate(() => ({
+      ranged: document.getElementById('rangedCheck').checked,
+      heading: (document.querySelector('#breakdownGrid .breakdown-heading') || {}).textContent,
+      riders: [...document.querySelectorAll('#breakdownGrid .rider-panel')].map(panel => ({
+        key: panel.dataset.riderKey,
+        side: panel.dataset.riderSide,
+        name: (panel.querySelector('.rider-name') || {}).textContent,
+      })),
+    }));
+    expect(report.ranged, 'the fixture is in ranged mode').toBe(true);
+    expect(report.heading).toBe('Rider breakdown');
+    expect(report.riders.map(rider => rider.key)).toContain('poison');
+    const base = report.riders.find(rider => rider.key === 'melee');
+    expect(base, 'the volley draws its base-roll slot').toBeTruthy();
+    expect(base.side).toBe('b');
+    expect(base.name, 'named after the volley, not "Melee"').toBe('Ranged');
+    expectNoConsoleErrors(errors);
+  });
+}
 
-test('a phase that places no rider draws no rider band', async ({ page }) => {
-  const errors = await openCalculator(page);
-  // Wall of Fire is not an `ApplyAttack` call, so it places no riders in any version.
-  await preset(page, 'stoningTouchBasic');
-  await setValue(page, 'bCityPosition', 'wall');
-  await setValue(page, 'wallOfFire', true);
-  await expectClickExecuted(page, 'stoningTouchBasic with Wall of Fire');
-  const rows = await riderRows(page);
-  const wall = rows.find(row => row.label === 'Wall of Fire');
-  expect(wall, 'the Wall of Fire row is drawn').toBeTruthy();
-  expect(wall.riders, 'and carries no rider panels').toEqual([]);
-  expect(wall.hasBand, 'and no rider band at all').toBe(false);
-  expect(rows.some(row => row !== wall && row.hasBand), 'the melee row does have one').toBe(true);
-  expectNoConsoleErrors(errors);
-});
+for (const version of portedVersions()) {
+  test(`a phase that places no rider draws no rider band (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    // Wall of Fire is not an `ApplyAttack` call, so it places no riders in any version.
+    await preset(page, 'stoningTouchBasic', version);
+    await setValue(page, 'bCityPosition', 'wall');
+    await setValue(page, 'wallOfFire', true);
+    await expectClickExecuted(page, 'stoningTouchBasic with Wall of Fire');
+    const rows = await riderRows(page);
+    const wall = rows.find(row => row.label === 'Wall of Fire');
+    expect(wall, 'the Wall of Fire row is drawn').toBeTruthy();
+    expect(wall.riders, 'and carries no rider panels').toEqual([]);
+    expect(wall.hasBand, 'and no rider band at all').toBe(false);
+    expect(rows.some(row => row !== wall && row.hasBand), 'the melee row does have one').toBe(true);
+    expectNoConsoleErrors(errors);
+  });
+}
 
 test('the rider band stacks rather than overflowing at phone width', async ({ page }) => {
   const errors = await openCalculator(page);

@@ -15,8 +15,7 @@ versions, only its CP 1.60 scope is active.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
-| 2 | **F810** | The UI suites exercise CP 1.60 only in four tests and the preset gate; run the version-agnostic page tests per active version. Category: other. |
-| 3 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 2 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -166,9 +165,6 @@ the disagreeing cases, then a clean run, once both are fixed.
 
 
 
-## F810 — per-version UI coverage
-
-Approved 2026-10-18 by the user in conversation, from F802. Category: **other**. Many tests in invariants, modifier-traces and version-gating set `mom_1.31` explicitly. Parametrise those that test version-dependent page behaviour over the active versions.
 ## F449 — CoM 1 records, combat start and click path
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 to
