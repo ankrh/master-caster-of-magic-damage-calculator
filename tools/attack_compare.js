@@ -104,8 +104,9 @@ const ALLY_CELLS = [[20, 21], [0, 21], [20, 0]];
 //   - where the game's click makes the other kind of exchange than the Ranged attack control
 //     states (the oracle's `click_ranged`), the project CLAUDE.md's Ranged attack Ruling refuses
 //     the click, and the card is held to that refusal in the same way;
-//   - an ally unit `specFor` adds (its ally controls) stands on the first of `ALLY_CELLS` that
-//     neither card's unit stands on, away from both and from the city's 4x4.
+//   - each ally unit `specFor` adds (its ally controls) stands on the first of `ALLY_CELLS` that
+//     neither card's unit nor an earlier ally stands on, away from both cards' units and from the
+//     city's 4x4.
 // Returns a skip reason, { ruling } for a matchup the Ruling refuses, or nothing.
 function attackState(state, spec) {
   const ranged = !!state.globals.rangedCheck;
@@ -140,9 +141,9 @@ function attackState(state, spec) {
   }
   spec.attack = { attacker: 0, defender: 1, click: 1 };
   if (!ranged) spec.attack.spend_shots = 1;
-  // Each pair with the ally units' squares after it.
-  const withAllies = pair => [...pair, ...spec.units.slice(2).map(() => ALLY_CELLS
-    .find(([x, y]) => !pair.some(([px, py]) => px === x && py === y)))];
+  // Each pair with the ally units' squares after it, each on its own square.
+  const withAllies = pair => spec.units.slice(2).reduce((cells, _ally) => [...cells, ALLY_CELLS
+    .find(([x, y]) => !cells.some(([px, py]) => px === x && py === y))], pair);
   if (candidates) spec.attack.cell_candidates = candidates.map(withAllies);
   else spec.attack.cells = withAllies(cells);
   return null;

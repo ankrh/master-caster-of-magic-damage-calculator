@@ -41,8 +41,10 @@ Beside the two arrays:
     (`Apply_Battle_Unit_Damage_From_Spell`, 0x87036) read them.
 
 1.31's Haste repeat gate reads battle unit 3's `ranged_type` (131:0x9936C, the index the damage
-loop leaves). The battle-unit table has four slots, and slot 3, past the spec's units, is stated
-with `ranged_type` RAT_NONE: not magic, the project CLAUDE.md's Ruling on that read.
+loop leaves, NUM_DAMAGE_TYPES whatever the unit count). Slot 3 is stated with `ranged_type`
+RAT_NONE: not magic, the project CLAUDE.md's Ruling on that read. With up to three units it is
+past them and outside `_combat_total_unit_count`; a fourth unit takes slot 4, and slot 3 is then
+`oracle.prepare`'s vacant slot (`oracle.VACANT_RECORD`), in every build.
 
 The click's conventions: the handler reads the combat grid through the near row pointers at
 DS:0xC524. Its native filler0x6D3EE runs after the redraw's Image_Effect pass on every
@@ -510,10 +512,10 @@ def far_pointer(m, ds_off):
 
 
 def setup(spec, exe, version):
-    if len(spec['units']) > HASTE_STALE_SLOT:
-        raise SystemExit(f'unit {HASTE_STALE_SLOT} would be the Haste gate\'s stale slot, which '
-                         'this instrument states')
-    m, bu_base, trace = oracle.prepare(spec, exe, version, AttackMachine, bu_slots=BU_SLOTS)
+    m, bu_base, trace = oracle.prepare(spec, exe, version, AttackMachine, bu_slots=BU_SLOTS,
+                                       vacant=HASTE_STALE_SLOT)
+    slots = m.slots
+    count = max(slots) + 1
     oracle.load_spell_table(m)
     m.w8(bu_base + oracle.BU_STRIDE * HASTE_STALE_SLOT + oracle.BU_FIELDS['ranged_type'][0],
          RAT_NONE)
@@ -524,8 +526,7 @@ def setup(spec, exe, version):
     if m.entry_ended != -1:
         # No click or redraw is reached after the first-input end test ends combat.
         m.watch_attack(bu_base, att, dfn)
-        units = [oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * i)
-                 for i in range(len(spec['units']))]
+        units = [oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * slot) for slot in slots]
         for u in units:
             u.pop('_raw')
         return m, (att, dfn, None), units, trace, bu_base, []
@@ -535,7 +536,7 @@ def setup(spec, exe, version):
             off, size, _ = oracle.BU_FIELDS[name]
             if size != 1:
                 raise SystemExit(f'unit {i}: adjust {name!r} is not a one-byte field')
-            lin = bu_base + oracle.BU_STRIDE * i + off
+            lin = bu_base + oracle.BU_STRIDE * slots[i] + off
             m.w8(lin, m.mu.mem_read(lin, 1)[0] + oracle.num(delta))
 
     click = oracle.num(a.get('click', 0))
@@ -556,12 +557,11 @@ def setup(spec, exe, version):
             m.mu.mem_write(bf + oracle.BF_WORDS[name][0], data)
         m.w16(m.ds(0xD152), 0)                 #0xD89F0's reset0xD8FAA
         trace.append('FUN_D8FC8 terrain0; FUN_DB3C8; native click gridfill')
-    n_units = len(spec['units'])
     if click:
-        for i in range(n_units):
-            unit = oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * i)
+        for slot in slots:
+            unit = oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * slot)
             if unit['movement_points'] > 0:
-                m.w8(bu_base + oracle.BU_STRIDE * i + oracle.BU_FIELDS['movement_points'][0], 1)
+                m.w8(bu_base + oracle.BU_STRIDE * slot + oracle.BU_FIELDS['movement_points'][0], 1)
         # The loader's g_C436 (0x76086..0x760A3), which 0x7BE3B reads (0x7BF20).
         attacker = m.r16(m.ds(oracle.DS_ATTACKER))
         m.w16(m.ds(DS_G_C436), attacker if attacker == m.r16(m.ds(DS_G_BD8C))
@@ -569,13 +569,13 @@ def setup(spec, exe, version):
 
     def place(cells):
         for i, cell in enumerate(cells):
-            bu = bu_base + oracle.BU_STRIDE * i
+            bu = bu_base + oracle.BU_STRIDE * slots[i]
             m.w16(bu + 0x44, oracle.num(cell[0]))
             m.w16(bu + 0x46, oracle.num(cell[1]))
         m.w16(bu_att + 0x48, m.r16(bu_def + 0x44))   # 0x9AEE6..0x9AF2A
         m.w16(bu_att + 0x4A, m.r16(bu_def + 0x46))
         if click:
-            m.redraw(bu_base, n_units)
+            m.redraw(bu_base, count)
     candidates = a.get('cell_candidates')
     if candidates is None:
         candidates = [a.get('cells', [])]
@@ -599,18 +599,17 @@ def setup(spec, exe, version):
         place(c)
         if not click:
             break
-        ranged = m.click(att, dfn, bu_base, len(spec['units']))
+        ranged = m.click(att, dfn, bu_base, count)
         if ranged is not None:
             cells = c
             break
     if cells is not c:
         place(cells)
-        ranged = m.click(att, dfn, bu_base, len(spec['units']))
+        ranged = m.click(att, dfn, bu_base, count)
     if getattr(m, 'wall_dispatch', False):
         trace.append('wall-dispatch-only: native stop at 0x9B1F4; no wall/resource/renderer effects executed; zero unit damage composed from F549/F572/F579')
     m.watch_attack(bu_base, att, dfn)
-    units = [oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * i)
-             for i in range(len(spec['units']))]
+    units = [oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * slot) for slot in slots]
     for u in units:
         u.pop('_raw')
     return m, (att, dfn, ranged), units, trace, bu_base, cells
@@ -742,11 +741,11 @@ def publish(pmfs, se_n=None):
 
 
 # -- modes ------------------------------------------------------------------------------------
-def census(m, bu_base, n_units):
+def census(m, bu_base):
     """Label every non-stack byte the attack reads or writes by table and field."""
-    tables = [('battle unit', bu_base, oracle.BU_STRIDE * max(n_units, BU_SLOTS),
+    tables = [('battle unit', bu_base, oracle.BU_STRIDE * max(max(m.slots) + 1, BU_SLOTS),
                oracle.BU_STRIDE),
-              ('_UNITS', far_pointer(m, oracle.DS_UNITS), oracle.UNIT_STRIDE * n_units,
+              ('_UNITS', far_pointer(m, oracle.DS_UNITS), oracle.UNIT_STRIDE * len(m.slots),
                oracle.UNIT_STRIDE),
               ('combat_enchantments', far_pointer(m, oracle.DS_COMBAT_ENCH), 0x40, 0),
               ('battlefield', far_pointer(m, oracle.DS_BATTLEFIELD), 0x1600, 0)]
@@ -789,7 +788,7 @@ def run_log(spec, exe, version, seed):
                 'grid_fill': getattr(m, 'grid_fill', None), 'click': 'no BU_AttackTarget call'}
     m.w32(m.ds(SEED), seed)
     m.watch_draws(values=True)
-    seen, hooks = census(m, bu_base, len(spec['units']))
+    seen, hooks = census(m, bu_base)
     r = m.attack(att, dfn, ranged)
     for h in hooks:
         m.mu.hook_del(h)

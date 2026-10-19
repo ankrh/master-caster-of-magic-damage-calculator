@@ -113,12 +113,12 @@
 //   - Received Holy Bonus and Received Resistance to All state original-side off-card maxima
 //     after every native clear, before its provider scan and Holy Bonus fold (CLAUDE.md,
 //     Rulings). The packet supplies those integers without another combat participant.
-//   - an ally control states a third unit of the card's player, after the two cards' units: a
-//     High Men Spearmen unit (`ALLY_ROW`, a shipped row no custom card replaces, with no ability
-//     a combat-start pass reads) at level 0, undamaged, carrying the effect in its persistent
-//     enchantments (`ALLIES`). The game's water test (0x9E979) reads it as one of its side's units.
-//     The attack instrument has three battle slots, so a case where both cards state an ally is
-//     skipped.
+//   - an ally control states a unit of the card's player, after the two cards' units, card a's
+//     first: a High Men Spearmen unit (`ALLY_ROW`, a shipped row no custom card replaces, with no
+//     ability a combat-start pass reads) at level 0, undamaged, carrying the effect in its
+//     persistent enchantments (`ALLIES`). The game's water test (0x9E979) reads it as one of its
+//     side's units. The attack instrument places a fourth unit past the Haste gate's stale slot
+//     (tools/attack_oracle.py).
 //
 // Where the game's combat-entry end test (0x7B750) ends the combat with both cards' units in one
 // battle, as when the water-entry pass excludes a unit that cannot enter an Ocean square, the
@@ -461,9 +461,6 @@ function specFor(state) {
           + 'custom rows of its kind overwrite; choose another row in CUSTOM_ROWS');
       }
     }
-  }
-  if (allies.length > 1) {
-    return skip('both cards state an ally: the attack instrument has three battle slots');
   }
   spec.units.push(...allies);
   // Each marked spell is a cast the oracle runs through the game's own admission and store, in

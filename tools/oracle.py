@@ -264,6 +264,14 @@ for _name, (_off, _width, _sign, _count) in _BU['fields'].items():
         BU_FIELDS[_name if _count == 1 else f'{_name}[{_k}]'] = (
             _off + _k * _width, _width, _sign == 's')
 UNIT_FIELD = {name: (off, width) for name, (off, width, _s, _c) in _UNITS_L['fields'].items()}
+# A vacant battle slot (`prepare`) over zeros: status BUS_GONE (combat.c), which every loop over the
+# battle units that reads the slot's other fields tests first (131:0x6D414, 0x6D606, 0x7B770,
+# 0x7BDC0, 0x7BF6B, 0x82813, 0x9A985 read its status), and a controller that is no player's, so the
+# water test's loops, which read controller_idx before status (0x9E9AE, 0x9EA46; combat.c FUN_9E979),
+# skip it. 1.31's resolver also ORs its enchantment words through an unwritten index
+# (0x81DF0..0x81E4A, F313.D), which only the class-14 guard reads. These are the reads of a vacant
+# slot 3 on the both-ally sweep cases of both builds.
+VACANT_RECORD = {'status': 6, 'controller_idx': 0x7F}
 
 
 def num(v):
@@ -723,8 +731,11 @@ def spell_index(records, spell):
 class Casts:
     """The spec's requests, each through the game's own admission and store (see above)."""
 
-    def __init__(self, m, requests, unit_base, bu_base, n_units):
-        self.m, self.unit_base, self.bu_base, self.n_units = m, unit_base, bu_base, n_units
+    def __init__(self, m, requests, unit_base, bu_base, slots):
+        self.m, self.unit_base, self.bu_base, self.slots = m, unit_base, bu_base, slots
+        # A target is both a `_UNITS` index and a battle index (the target screen's return, the
+        # picker's cell): only a unit whose battle slot is its own index can be one.
+        n_units = next((i for i, slot in enumerate(slots) if slot != i), len(slots))
         records = load_spell_table(m)
         self.requests = []
         for k, r in enumerate(requests):
@@ -848,9 +859,9 @@ class Casts:
         m.mu.mem_write(p0, r1)
         m.mu.mem_write(p1, r0)
         flips = [self.unit_base + UNIT_STRIDE * i + UNIT_FIELD['owner_idx'][0]
-                 for i in range(self.n_units)]
-        flips += [self.bu_base + BU_STRIDE * i + BU_FIELDS['controller_idx'][0]
-                  for i in range(self.n_units)]
+                 for i in range(len(self.slots))]
+        flips += [self.bu_base + BU_STRIDE * slot + BU_FIELDS['controller_idx'][0]
+                  for slot in self.slots]
         for lin in flips:
             v = m.mu.mem_read(lin, 1)[0]
             if v not in (0, 1):
@@ -1094,17 +1105,28 @@ def hero_starting_record(hero_type, extra, version):
     return bits, skill
 
 
-def prepare(spec, exe, version, machine=Machine, bu_slots=1):
+def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
     """Build the stated engine state on build `version`'s `exe` and run the stat protocol; returns
-    (machine, bu_base, trace). The battle-unit table has room for at least `bu_slots` records; the
-    ones past the spec's units are zero and outside `_combat_total_unit_count`."""
+    (machine, bu_base, trace). Unit i is `_UNITS[i]` and battle unit `m.slots[i]`, which is i
+    unless `vacant` is a battle index below the spec's unit count: then that slot is vacant, inside
+    `_combat_total_unit_count`, and the units from it on take the next slots. A vacant record is
+    VACANT_RECORD over zeros. The battle-unit table has room for at least `bu_slots` records; the
+    ones past the count are zero."""
     m = machine(exe, version)
     units = spec['units']
+    if vacant is not None and vacant < len(units):
+        m.slots = [i if i < vacant else i + 1 for i in range(len(units))]
+    else:
+        m.slots, vacant = list(range(len(units))), None
+    n_battle = m.slots[-1] + 1 if units else 0
     combat = spec.get('combat', {})
     players = spec.get('players', [{}, {}])
     far = lambda lin: (lin & 0xF, lin >> 4)  # noqa: E731  (offset, segment) push order
 
-    bu_base = m.alloc(BU_STRIDE * max(len(units), bu_slots), DS_BATTLE_UNITS)
+    bu_base = m.alloc(BU_STRIDE * max(n_battle, bu_slots), DS_BATTLE_UNITS)
+    if vacant is not None:
+        for name, value in VACANT_RECORD.items():
+            m.w8(bu_base + BU_STRIDE * vacant + BU_FIELDS[name][0], value & 0xFF)
     ce = m.alloc(0x40, DS_COMBAT_ENCH)
     hero_banks = [m.alloc(_HERO['stride'] * _HERO['rows'], DS_HEROES + 4 * p)
                   for p in range(len(players))]
@@ -1145,7 +1167,7 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1):
     m.w16(m.ds(DS_NUM_PLAYERS), len(players))
     m.w16(m.ds(DS_ATTACKER), num(combat.get('attacker', 0)))
     m.w16(m.ds(DS_DEFENDER), num(combat.get('defender', 1)))
-    m.w16(m.ds(DS_BU_COUNT), len(units))
+    m.w16(m.ds(DS_BU_COUNT), n_battle)
     m.w16(m.ds(DS_NODE_TYPE), num(combat.get('node_type', -1)))
     for p, player in enumerate(players):
         for idx, v in player.get('globals', {}).items():
@@ -1211,7 +1233,7 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1):
             trace.append('Calc_Unit_Level(%d) stored in Level' % i)
     casts = None
     if spec.get('requests'):
-        casts = Casts(m, spec['requests'], unit_base, bu_base, len(units))
+        casts = Casts(m, spec['requests'], unit_base, bu_base, m.slots)
         trace.extend(casts.run(overland=True))
         # The stored level at the click (the module docstring): a conversion that changes
         # Calc_Unit_Level's return, such as the Undead marker, which takes Crusade out of it
@@ -1224,8 +1246,8 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1):
             if level != m.mu.mem_read(level_at, 1)[0]:
                 m.w8(level_at, level)
                 trace.append('Calc_Unit_Level(%d) stored in Level after the overland casts' % i)
-    for i in range(len(units)):
-        m.call(LOAD_BATTLE_UNIT, i, *far(bu_base + BU_STRIDE * i))
+    for i, slot in enumerate(m.slots):
+        m.call(LOAD_BATTLE_UNIT, i, *far(bu_base + BU_STRIDE * slot))
     trace.append('Load_Battle_Unit x%d' % len(units))
     # The loader's two per-side calls (0x76242, 0x7624B), through 0x87823's call
     # at 0x8782E. The grid is sampled at (0,0,0): the stated word is Ocean (0)
@@ -1240,7 +1262,7 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1):
             entry, join = ((0x75DF8, 0x75E3E)
                            if num(u.get('owner', 0)) == m.r16(m.ds(DS_ATTACKER))
                            else (0x75FB4, 0x75FFA))
-            m.w16(m.ds(DS_BU_COUNT), i)
+            m.w16(m.ds(DS_BU_COUNT), m.slots[i])
             # A matching branch falls through into this join: it need not start a
             # translation block, so use Machine's instruction hook even when an
             # attack machine overrides hook_at with a block hook.
@@ -1249,7 +1271,7 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1):
                 m.call(entry)
             finally:
                 m.mu.hook_del(stop)
-        m.w16(m.ds(DS_BU_COUNT), len(units))
+        m.w16(m.ds(DS_BU_COUNT), n_battle)
         trace.append('outer loader special-type status tests x%d' % len(units))
         grid = m.alloc(2 * 2 * 0x12C0, LAYOUTS['grid']['pointer'])
         m.w16(grid, num(combat['square']))
@@ -1262,7 +1284,7 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1):
     ench_off = _BU['fields']['enchantments'][0]
     effects_off = _BU['fields']['Combat_Effects'][0]
     for i, u in enumerate(units):
-        bu = bu_base + BU_STRIDE * i
+        bu = bu_base + BU_STRIDE * m.slots[i]
         battle = u.get('battle', {})
         cur = struct.unpack('<I', m.mu.mem_read(bu + ench_off, 4))[0]
         m.w32(bu + ench_off, cur | num(battle.get('enchantments', 0)))
@@ -1276,7 +1298,7 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1):
     for _ in range(num(combat.get('passes', 2))):
         m.call(CALC_BATTLEFIELD_BONUSES, structure)
         active = 0
-        for i in range(len(units)):
+        for i in range(n_battle):
             if m.mu.mem_read(bu_base + BU_STRIDE * i + BU_FIELDS['status'][0], 1)[0] != 0:
                 continue                         # preparation's status gate, 0x6C67E..0x6C692
             m.call(BU_CONSTRUCT, *far(bu_base + BU_STRIDE * i))
@@ -1307,7 +1329,7 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1):
         damage = num(u.get('damage', 0))
         if not damage:
             continue
-        bu = bu_base + BU_STRIDE * i
+        bu = bu_base + BU_STRIDE * m.slots[i]
         hit_points = (m.mu.mem_read(bu + BU_FIELDS['Cur_Figures'][0], 1)[0]
                       * m.mu.mem_read(bu + BU_FIELDS['hits'][0], 1)[0]
                       - m.mu.mem_read(bu + BU_FIELDS['front_figure_damage'][0], 1)[0])
@@ -1315,7 +1337,7 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1):
             raise SystemExit(f'unit {i}: damage {damage} leaves no figure standing')
         for k, v in enumerate((damage, 0, 0)):
             m.w16(m.ds(DS_DAMAGE_ARRAY + 2 * k), v)
-        m.call(BU_APPLY_DAMAGE, i, DS_DAMAGE_ARRAY)
+        m.call(BU_APPLY_DAMAGE, m.slots[i], DS_DAMAGE_ARRAY)
         trace.append('BU_ApplyDamage(%d): Damage Taken %d' % (i, damage))
     return m, bu_base, trace
 
@@ -1333,10 +1355,7 @@ def read_battle_unit(m, bu):
 
 def run(spec, exe, version):
     m, bu_base, trace = prepare(spec, exe, version)
-    units = spec['units']
-    out = []
-    for i in range(len(units)):
-        out.append(read_battle_unit(m, bu_base + BU_STRIDE * i))
+    out = [read_battle_unit(m, bu_base + BU_STRIDE * slot) for slot in m.slots]
     res = {'protocol': trace, 'overlays_loaded': sorted(m.ovl_seg), 'units': out}
     if spec.get('requests'):
         res['casts'] = m.casts
