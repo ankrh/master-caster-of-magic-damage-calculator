@@ -85,8 +85,9 @@
 //     Weapon: the oracle starts from that unit, and its stated in-place conversion and stated
 //     Undead marker are the oracle's (tools/oracle.py, *Cast requests*), at their places in
 //     the stages. A request whose admission before an implicit conversion would make that
-//     conversion's admission fail is not held back: the stated conversions run no tests the
-//     requests can change. The combat requests follow every card's stages;
+//     conversion's admission fail is held back to the stage after it, by the conversion's own
+//     test (tools/oracle.py, *Cast requests*, the hold-back). The combat requests follow every
+//     card's stages;
 //   - a cast by player 1 runs through the human player's screens with the two players
 //     relabelled (tools/oracle.py, *Cast requests*, `Casts.relabel`);
 //   - a marked unit enchantment, Haste, Chaos Channels outcome, Prayer, High Prayer, Metal Fires,

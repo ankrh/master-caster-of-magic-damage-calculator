@@ -121,7 +121,8 @@ import sys
 
 from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, UC_HOOK_INTR, UC_HOOK_CODE, UC_HOOK_MEM_READ
 from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DS,
-                               UC_X86_REG_ES, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS)
+                               UC_X86_REG_ES, UC_X86_REG_IP, UC_X86_REG_SI, UC_X86_REG_SP,
+                               UC_X86_REG_SS)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from resolve_dos_overlays import Overlays  # noqa: E402
@@ -186,6 +187,17 @@ ESTABLISHED = {
         # `jl` (0x9A96C) in both builds; CP 1.60 then clears its prayer-source bytes at 0x9A970
         # (combat.c, R6.5d.evidence.md).
         0x9A96E: 'the received-bonus hook: after every side-array clear, before the scan',
+        # Zombie Mastery's tests (IN_PLACE_TESTS): in [0x9C398,0x9C55D) CP 1.60's bytes differ
+        # from 1.31's only at 0x9C3C3..0x9C3CF and within 0x9C41E..0x9C55C, its stores, so its
+        # tests start and end at 1.31's addresses; 0x9C3C9 is CP 1.60's own immunity test
+        # (F778.in-place-conversions.evidence.md, *CP 1.60*; combat.c, F778).
+        0x9C398: "Zombie Mastery branch head; the status-5 branch before it is CP 1.60's own",
+        0x9C3A2: "Zombie Mastery's Globals test, 1.31's bytes",
+        0x9C3B9: "Zombie Mastery's status test, 1.31's bytes; the nop fill follows",
+        0x9C3C9: "CP 1.60's Magic/Death Immunity test (test byte es:[bx+0x18], 0x60)",
+        0x9C3D0: "Zombie Mastery's race test, 1.31's bytes",
+        0x9C55D: "the branch's loop increment, where its refusals jump; the stores before it are "
+                 "CP 1.60's own",
     },
 }
 
@@ -550,13 +562,20 @@ class Machine:
 # (project CLAUDE.md, *Rulings*: a card that states an already-converted unit):
 #   - {"stated": "in_place", "target", "type"}: the stores Zombie Mastery's post-combat branch
 #     (131:0x9C441, 0x9C483, 0x9C4A4) and Lycanthropy (0xADA5A, 0xADA6B, 0xADA7E) make when they
-#     admit the unit: the row over its type, XP 0 and Level 0. Their tests are not run: the Ruling
-#     states that the conversion admitted the unit;
+#     admit the unit: the row over its type, XP 0 and Level 0. The conversion's own tests run
+#     first (`in_place_refusal`), and a refusal halts: the Ruling states that the conversion
+#     admitted the unit;
 #   - {"stated": "undead_marker", "target"}: the Undead marker, admitted where the Ruling's rule
 #     admits it on the record as it stands: the type row isn't Fantastic, or the unit isn't a hero,
 #     its battle race isn't Death and its type is none of COMBAT_SUMMON_ROWS. The battle race is
 #     the row's, or Chaos where a Chaos Channels mutation makes it Chaos (BU_Apply_Specials,
 #     131:0x8F6FE, 0x8F71B, 0x8F738). An admitted marker ORs UM_UNDEAD into `mutations`.
+# The hold-back (project CLAUDE.md, *Rulings*: a request whose admission before such an implicit
+# conversion would make the conversion's own admission fail is taken as cast after it): an
+# overland request that a stated conversion of its target follows is cast, and where it stores
+# and one of those conversions that admitted the target before it now refuses it, by the test
+# `stated_refusal` runs, every write it made is taken back and it is refused ("held back for"
+# the conversion). Its run in the stage after the conversion is its next attempt.
 #
 # A "destroyed_web" request states, after a combat cast that set BUE_WEB, what the preparation
 # pass of a round after the web broke leaves (the calculator's convention for its Webbed control,
@@ -686,6 +705,25 @@ UM_UNDEAD = 0x20
 UE_BLACK_CHANNELS = 0x0010        # enchantments
 RT_CHAOS, RT_DEATH = 18, 20
 HERO_SLOT_NONE = 0xFF
+# The stated in-place conversions' own tests (see *Cast requests*;
+# `Reference docs/DOS reconstructed/F778.in-place-conversions.evidence.md`): for each conversion,
+# the row it stores, the first instruction of its tests, the test instructions in order (a
+# build's own where its tests differ), the instruction reached once every test admits the unit,
+# and the instructions a refusal goes to.
+ZOMBIES_ROW = 0xAE                # Zombie Mastery's type store (131:0x9C441, 160:0x9C460)
+IN_PLACE_TESTS = {
+    'Zombie Mastery': {
+        'entry': 0x9C398,         # the branch's head: bx = [bp+6] * 0x4C8, its player's record
+        'tests': {'mom_1.31': (0x9C3A2, 0x9C3B9, 0x9C3D0, 0x9C3F5, 0x9C3FF),
+                  'mom_cp_1.60.00': (0x9C3A2, 0x9C3B9, 0x9C3C9, 0x9C3D0, 0x9C3F5, 0x9C3FF)},
+        'admitted': 0x9C408, 'refused': (0x9C55D,)},        # the loop increment
+    'Lycanthropy': {
+        'entry': 0xAD895,         # after the picker returned its pick in [bp-2] (0xAD883)
+        'tests': {'mom_1.31': (0xAD8A2, 0xAD8F4, 0xAD939),
+                  'mom_cp_1.60.00': (0xAD8A2, 0xAD8F4, 0xAD939)},
+        'admitted': 0xAD970, 'refused': (0xAD8A9, 0xAD8FC, 0xAD940)},   # each refusal's message
+}
+BUS_DEAD = 4                      # combat.c BUS_DEAD: the status Zombie Mastery converts from
 NULL_PAGE = 0x10000               # linear 0..0xFFFF: below the load module
 PICKER_COLUMNS = 12               # the cell table's row: 12 words (F404b, 10x12)
 
@@ -921,6 +959,11 @@ class Casts:
                                         'target': r['target'], 'refused': refused}
                     trace.append(f"{r['name']}: " + (f'refused ({refused})' if refused else 'stored'))
                     continue
+                # The stated conversions still to run on the request's target (see *Cast
+                # requests*: the hold-back), and what refuses each before the request.
+                pending = [p for p in self.requests[k + 1:]
+                           if 'stated' in p and p['target'] == r['target']] if overland else []
+                refusing = [self.stated_refusal(p) for p in pending]
                 snap = self.snapshot()
                 before = self.combat_effects(r['target']) if self.outcome_draws else None
                 answers = []
@@ -940,6 +983,12 @@ class Casts:
                     if answers is None:
                         refused = 'no draw'
                         break
+                if not refused and pending:
+                    made = [p['name'] for p, was in zip(pending, refusing)
+                            if not was and self.stated_refusal(p)]
+                    if made:
+                        self.restore(snap)
+                        refused = f'held back for {made[0]}'
                 out = {key: self.cast[key] for key in ('spell', 'name', 'overland', 'target',
                                                        'caster', 'draw', 'events', 'randoms',
                                                        'calls')}
@@ -1039,11 +1088,32 @@ class Casts:
         m = self.m
         rec = self.unit_base + UNIT_STRIDE * r['target']
         field = lambda name: rec + UNIT_FIELD[name][0]  # noqa: E731
+        refused = self.stated_refusal(r)
         if r['stated'] == 'in_place':
+            if refused:
+                raise SystemExit(f'stated in_place: {refused} refuses unit {r["target"]}, which '
+                                 'the Ruling states the conversion admitted')
             m.w8(field('type'), num(r['type']))
             m.w16(field('XP'), 0)
             m.w8(field('Level'), 0)
             return None
+        if not refused:
+            m.w8(field('mutations'), m.mu.mem_read(field('mutations'), 1)[0] | UM_UNDEAD)
+        return refused
+
+    def stated_refusal(self, r):
+        """What refuses the stated conversion `r` on its target's records as they stand, which it
+        leaves as they are: for an in-place conversion its own test that refuses the unit, for
+        the Undead marker the Ruling's rule; None where it admits the unit."""
+        if r['stated'] == 'in_place':
+            snap = self.snapshot()
+            try:
+                return self.in_place_refusal(r['target'], num(r['type']))
+            finally:
+                self.restore(snap)
+        m = self.m
+        rec = self.unit_base + UNIT_STRIDE * r['target']
+        field = lambda name: rec + UNIT_FIELD[name][0]  # noqa: E731
         unit_type = m.mu.mem_read(field('type'), 1)[0]
         mutations = m.mu.mem_read(field('mutations'), 1)[0]
         enchantments = struct.unpack('<I', m.mu.mem_read(field('enchantments'), 4))[0]
@@ -1061,8 +1131,68 @@ class Casts:
                 return 'Death race'
             if unit_type in COMBAT_SUMMON_ROWS:
                 return 'combat summon'
-        m.w8(field('mutations'), mutations | UM_UNDEAD)
         return None
+
+    def in_place_refusal(self, target, row):
+        """The in-place conversion that stores `row`, its tests (IN_PLACE_TESTS) run by the game
+        on unit `target`'s records: the address of the test that refuses it, or None. Zombie
+        Mastery's read the battle record of the combat the unit died in, which the game's
+        Load_Battle_Unit builds here from the unit's records into its battle slot; the tests of
+        that combat's state, the winner's Zombie Mastery, the record's dead status and the
+        winner's unit count, are stated passed (the unit's owner holds Zombie Mastery, the status
+        is BUS_DEAD, the count is 0). Lycanthropy's read the picked unit's own records. The
+        records are left changed: the caller restores them."""
+        m = self.m
+        records = load_spell_table(m)
+        word20 = lambda name: struct.unpack_from(  # noqa: E731
+            '<H', records, spell_index(records, name) * SPELLDAT_STRIDE + 0x20)[0]
+        unit = self.unit_base + UNIT_STRIDE * target
+        if row == ZOMBIES_ROW:
+            tests, slot = IN_PLACE_TESTS['Zombie Mastery'], self.slots[target]
+            bu = self.bu_base + BU_STRIDE * slot
+            m.call(LOAD_BATTLE_UNIT, target, bu & 0xF, bu >> 4)
+            owner = m.mu.mem_read(unit + UNIT_FIELD['owner_idx'][0], 1)[0]
+            m.w8(m.ds(DS_PLAYER_GLOBALS + owner * PLAYER_STRIDE + word20('Zombie Mastery')), 1)
+            m.w8(bu + BU_FIELDS['status'][0], BUS_DEAD)
+            return self.run_tests(tests, si=slot, frame={6: owner, -8: 0})
+        if row == word20('Lycanthropy') & 0xFF:      # its store's row (0xADA48, 0xADA5A)
+            return self.run_tests(IN_PLACE_TESTS['Lycanthropy'], si=0, frame={-2: target})
+        raise SystemExit(f'stated in_place: row {row} is the row of no in-place conversion')
+
+    def run_tests(self, tests, si, frame):
+        """Run a routine's test instructions `tests` (IN_PLACE_TESTS) from their first, with SI
+        and the frame words {bp offset: word} stated, until every test admits or one refuses:
+        returns None, or the address of the test that refused, as a hex string."""
+        m = self.m
+        reached, ended = [], []
+
+        def stop(how):
+            ended.append(how)
+            m.paused = True
+            m.mu.emu_stop()
+        hooks = [Machine.hook_at(m, m.lin(t), lambda t=t: reached.append(t))
+                 for t in tests['tests'][m.version]]
+        hooks.append(Machine.hook_at(m, m.lin(tests['admitted']), lambda: stop('admitted')))
+        hooks += [Machine.hook_at(m, m.lin(fa), lambda: stop('refused')) for fa in tests['refused']]
+        seg, off = m.code_address(tests['entry'])
+        ss, sp = m.stack
+        bp = sp - 0x40
+        for disp, word in frame.items():
+            m.w16(ss * 16 + bp + disp, word)
+        for reg, v in ((UC_X86_REG_SS, ss), (UC_X86_REG_SP, bp - 0x40), (UC_X86_REG_BP, bp),
+                       (UC_X86_REG_DS, m.dgroup), (UC_X86_REG_ES, m.dgroup),
+                       (UC_X86_REG_SI, si), (UC_X86_REG_CS, seg)):
+            m.mu.reg_write(reg, v)
+        try:
+            m.run_from(seg * 16 + off, what=f'the tests at {tests["entry"]:#x}')
+        finally:
+            for h in hooks:
+                m.mu.hook_del(h)
+        if not ended:
+            raise RuntimeError(f'the tests at {tests["entry"]:#x} neither admitted nor refused')
+        if ended[0] == 'admitted':
+            return None
+        return f'{reached[-1]:#x}'
 
 
 def hero_starting_record(hero_type, extra, version):
