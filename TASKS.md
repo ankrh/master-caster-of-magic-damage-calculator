@@ -147,6 +147,12 @@ Exaltation, Stasis, Lycanthropy, Flying and Wind Walking, the Warlord and Alchem
 Orihalcon and Nightshade weapon qualities, Blur's scope, and Chaos Surge's stacking. Absorbs the
 CoM 1 halves of F380 (Bad Moon and Nature Conjunction to the globals frame), F381 (the ward to
 the globals frame as a combat-city ward select) and F522 (whether CoM 1 has Lightning Resist).
+Decided by the user, 2026-10-20: Combat Summoned stays (CoM 1's combat-summon loader,
+`combat.c`:2504–2533, makes the unit Fantastic and sets some races); Exaltation is offered once
+its routine is reconstructed; Eternal Night is a card control for the owner plus a globals count
+of other holders; the Overland defender control stays, since Flying Fortress, Guardian, Heavenly
+Light and Wall of Fire read the strategic defender; Terror is a curse control whose cower roll is
+taken as passed. Open: the ward's frame and name, Chaos Surge as a count.
 
 ## F818 — Rulings for CoM 1
 
