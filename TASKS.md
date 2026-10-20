@@ -18,26 +18,25 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
-| 2 | **F449.2** | CoM 1 combat entry, battlefield builder and walls, and combat start (F424, F425, F426, F399). Category: binary reconstruction. |
-| 3 | **F449.3** | CoM 1 click handler (F442). Category: binary reconstruction. |
-| 4 | **F449.4** | CoM 1 player-zero reads (F444). Needs F449.2, F449.3. Category: binary reconstruction. |
-| 5 | **F449.5c** | CoM 1 `Calc_Unit_Level` with its experience table, `Create_Unit` and `Apply_Chaos_Channels`. Category: binary reconstruction. |
-| 6 | **F449.5d** | CoM 1 attack resolution: `BU_AttackTarget`, `BU_ProcessAttack`, `BU_ApplyDamage`, `Battle_Unit_Defense_Special`, the immunity, resistance and roll helpers, `BU_CauseFear`, `Battle_Unit_Heal`, `Target_Unit_Value` and `Random`. Category: binary reconstruction. |
-| 7 | **F449.5e** | CoM 1 combat spell resolution: `Spell_Resolve`, its prefix, the F402 and F471 routines, `A32_apply_class_16_effect`, `Spell_Resistance_Modifier` and `Warp_Creature_Writer`. Category: binary reconstruction. |
-| 8 | **F449.5f** | CoM 1 combat target screens: F313, F322–F325, the A32 fragments, the F250.4 slices and F662. Category: binary reconstruction. |
-| 9 | **F449.5h** | CoM 1 movement, terrain and walls: `Battle_Unit_Moves2`, `Unit_Moves2`, `FUN_9E8C0`, `Check_Wall_Of_Fire_Attack` and `FUN_9F7B8`. Category: binary reconstruction. |
-| 10 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Category: binary reconstruction. |
-| 11 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
-| 12 | **F450.1** | `unit_types` build product for CoM 1 from its own `WIZARDS.EXE`, and the roster against it. Needs F449.1. Category: other. |
-| 13 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F450.1, F818. Category: faithfulness. |
-| 14 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 15 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 16 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 17 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 18 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 19 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
-| 20 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 21 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 2 | **F449.3** | CoM 1 click handler (F442), with the grid-fill fragment `0x6C5C0` and the placement routine `0x87823` (F449.2). Category: binary reconstruction. |
+| 3 | **F449.4** | CoM 1 player-zero reads (F444). Needs F449.2, F449.3. Category: binary reconstruction. |
+| 4 | **F449.5c** | CoM 1 `Calc_Unit_Level` with its experience table, `Create_Unit` and `Apply_Chaos_Channels`. Category: binary reconstruction. |
+| 5 | **F449.5d** | CoM 1 attack resolution: `BU_AttackTarget`, `BU_ProcessAttack`, `BU_ApplyDamage`, `Battle_Unit_Defense_Special`, the immunity, resistance and roll helpers, `BU_CauseFear`, `Battle_Unit_Heal`, `Target_Unit_Value` and `Random`. Category: binary reconstruction. |
+| 6 | **F449.5e** | CoM 1 combat spell resolution: `Spell_Resolve`, its prefix, the F402 and F471 routines, `A32_apply_class_16_effect`, `Spell_Resistance_Modifier` and `Warp_Creature_Writer`. Category: binary reconstruction. |
+| 7 | **F449.5f** | CoM 1 combat target screens: F313, F322–F325, the A32 fragments, the F250.4 slices and F662. Category: binary reconstruction. |
+| 8 | **F449.5h** | CoM 1 movement, terrain and walls: `Battle_Unit_Moves2`, `Unit_Moves2`, `FUN_9E8C0`, `Check_Wall_Of_Fire_Attack` and `FUN_9F7B8`. Category: binary reconstruction. |
+| 9 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Category: binary reconstruction. |
+| 10 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
+| 11 | **F450.1** | `unit_types` build product for CoM 1 from its own `WIZARDS.EXE`, and the roster against it. Needs F449.1. Category: other. |
+| 12 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F450.1, F818. Category: faithfulness. |
+| 13 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
+| 14 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 15 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 16 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 17 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 18 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
+| 19 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 20 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
@@ -173,6 +172,12 @@ the combat-summon loader; Chaos Surge as a count, replacing the player-0 Ruling;
 other holders; Exaltation narrowing the bonus-HP deviation; "Realm Ward" renamed Spell Ward in
 the spell-ward deviation; the strategic-defender Ruling with CoM 1 offering the control.
 F816's map lists the *Rulings* addresses that have no CoM 1 match.
+From F449.2 (`F399.combat-start.evidence.md`, *CoM 1*): CoM 1's first preparation pass acts
+before the click (the fortress lightning bolt; Cloud of Shadow's Mana Leak, Black Prayer and
+Terror on the attacker, `0x9E8C0`; Uranus' Blessing's Counter Magic), so the rounds-before-the-click
+Ruling needs a CoM 1 form; `0x85546` joins its turns without player input; the forced-retreat arm
+cannot fire before the first action. CoM 1's counterparts of the Rulings' combat-start addresses
+are tabled there.
 CoM 1 has five more side maxima (the hero auras) that an off-card hero could supply, so the
 received-bonus Ruling and controls need extending (F449.5b).
 CoM 1's Lycanthropy clears the weapon quality and five enchantments (`com1:0xADA71`, `0xADA77`;
