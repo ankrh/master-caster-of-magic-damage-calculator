@@ -19,17 +19,16 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
 | 2 | **F449.3** | Finish the Method B unit F449.3 left open (`FUN_75B58`, the fragment `0x6C5C0`, `0x9E544`; packet and GPT derivation in `.reviews/F449.3/`); the diff-pass reading is merged (`F449.3.com1-click.evidence.md`). Category: binary reconstruction. |
-| 3 | **F449.4** | CoM 1 player-zero reads (F444). Needs F449.2, F449.3. Category: binary reconstruction. |
-| 4 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
-| 5 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
-| 6 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 7 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 8 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 9 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 10 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 11 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
-| 12 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 13 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 3 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
+| 4 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
+| 5 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
+| 6 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 7 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 8 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 9 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 10 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
+| 11 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 12 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
@@ -160,7 +159,8 @@ Fantastic race, Incarnation); Mystic Surge's random grants (`F328.evidence.md`);
 Werewolves keep weapon quality; Exaltation against the bonus-HP deviation; Supreme Light's
 attacker first-turn exception; Invisibility revealed by an off-card Illusion-immune unit; the
 received holy bonus and resistance controls against CoM 1's hero auras. Answers from F449.1–F449.4
-are inputs where a Ruling cites an address.
+are inputs where a Ruling cites an address; F449.4 lists the seven player-0 and strategic-side
+Rulings with their CoM 1 sites in `F444.player-zero.evidence.md`, *CoM 1*.
 From the control-set decisions: Terror's cower roll taken as passed; the Demon's random grant in
 the combat-summon loader; Chaos Surge as a count, replacing the player-0 Ruling; Eternal Night's
 other holders; Exaltation narrowing the bonus-HP deviation; "Realm Ward" renamed Spell Ward in
