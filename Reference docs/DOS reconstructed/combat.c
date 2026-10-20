@@ -1811,10 +1811,13 @@ static int16_t A32_ai_shatter_candidate(int16_t spell_idx, int16_t battle_unit_i
 /* Combat_Spell_Target_Screen class dispatch is 131:0x85C29..0x85C4C 160:= com1:=;
    the class-16 body (ledger row "human class-16 target type") stores type 11 for Shatter.
    CP 1.60's body stores 0x0C for record 0xAC Possession instead (cmp si,0xAC; mov al,0x0C
-   160:0x85C52..0x85C58), then 11 or 0x0C through the common store at 160:0x85C66..0x85C68. */
+   160:0x85C52..0x85C58), then 11 or 0x0C through the common store at 160:0x85C66..0x85C68.
+   CoM 1 has CP 1.60's body except the Possession arm's immediate, 0x0B (com1:0x85C58): every
+   class-16 record, Possession included, stores 11 through the common store. */
 static int16_t A32_class16_target_type(void)
 {
-    return TARGET_TYPE_ENEMY_NORMAL;               /* 131:0x85C55..0x85C5E 160:0x85C50..0x85C70 com1:= */
+    return TARGET_TYPE_ENEMY_NORMAL;               /* 131:0x85C55..0x85C5E 160:0x85C50..0x85C70
+                                                       com1:0x85C50..0x85C5A,0x85C66..0x85C68 */
 }
 
 /* Shatter-only projection under its dispatched type 11, not a generic target
@@ -1827,7 +1830,7 @@ static int16_t A32_human_shatter_target(int16_t target_type, int16_t battle_unit
     if (bu->controller_idx == 0)
         return ST_FALSE;                            /* 131:0x85F0F..0x85F19 160:= com1:= */
     if (target_type != TARGET_TYPE_ENEMY_NORMAL)
-        return ST_FALSE;
+        return ST_FALSE;                            /* 131:0x85F31..0x85F36 160:= com1:= */
     return (int8_t)bu->race < RACE_FIRST_FANTASTIC;
                                                     /* 131:0x85F46..0x85F50 160:= com1:= */
 }
@@ -7607,16 +7610,16 @@ L85C60:
 }
 
 /* ===========================================================================
- * F662 -- MoM 1.31 and CP 1.60 player target screen, the two spell-index-5 (Web) bodies that
+ * F662 -- MoM 1.31, CP 1.60 and CoM 1 player target screen, the two spell-index-5 (Web) bodies that
  * the F250.4/P1.3 splice above leaves at EXIT_TO(0x86099) and FALLTHROUGH_TO(0x08616C).
- * Method B merge for MoM 1.31; CP 1.60's bytes are 1.31's over both bodies (F448 diff pass).
+ * Method B merge for MoM 1.31; CP 1.60's and CoM 1's bytes are 1.31's over both bodies (F448
+ * and F449.5f diff passes); CoM 1's record 5 is Web, class 14.
  * Ledgers, trace and conditions: F662.web.evidence.md.
  * SI is the live spell index, DI the live admission flag tested at 0x868C9, and
  * [bp-0x0C] the selected battle-unit index. The far calls are opaque whole-state
  * transitions; their operands are listed in push order. A refusal is the DI = 0 store;
  * that DI is still 0 at 0x868C9 assumes the opaque calls between preserve it.
  * ======================================================================== */
-#if (BUILD == MOM131) || (BUILD == CP160)
 #define F662_UA_NONCORPOREAL        0x0800  /* BATTLE_UNIT.Abilities; unitcalc.c UA_NONCORPOREAL; refusal text MESSAGE.LBX 0x47; test 131:0x860A7 */
 #define F662_SPELL_WEB              0x0005  /* SPELLDAT record 5 "Web"; cmp si,5 131:0x86094, 0x86167 */
 #define F662_MESSAGE_LBX_NAME       0x5B40  /* DS string "message" 131:0x860C4 */
@@ -7634,45 +7637,44 @@ L85C60:
 void F662_target_screen_web_bodies(void)
 {
 L86094:
-    if (SI != F662_SPELL_WEB)                                       /* 131:0x86094..0x86097  160:= */
+    if (SI != F662_SPELL_WEB)                                       /* 131:0x86094..0x86097  160:=  com1:= */
         goto L860DA;
     if ((_battle_units[(int16_t)F662_FRAME_WORD(-0x0C)].Abilities & F662_UA_NONCORPOREAL) == 0)
-        goto L860DA;                                                /* 131:0x86099..0x860AD  160:= */
-    DI = 0;                                                         /* 131:0x860AF  160:= */
+        goto L860DA;                                                /* 131:0x86099..0x860AD  160:=  com1:= */
+    DI = 0;                                                         /* 131:0x860AF  160:=  com1:= */
     opaque_far_call(0x0050, 0x09FF, F662_MESSAGE_REC_SIZE, F662_MESSAGE_ARG_UNKNOWN_1,
                     F662_MESSAGE_REC_NONCORP_WEB, F250_4_BUFFER_C7FC,
-                    F662_MESSAGE_ENTRY_0, F662_MESSAGE_LBX_NAME);   /* 131:0x860B1..0x860CD, call 0x860C8  160:= */
-    opaque_far_call(0x04A8, 0x002A, F250_4_BUFFER_C7FC);           /* 131:0x860D0..0x860D9, call 0x860D4  160:= */
+                    F662_MESSAGE_ENTRY_0, F662_MESSAGE_LBX_NAME);   /* 131:0x860B1..0x860CD, call 0x860C8  160:=  com1:= */
+    opaque_far_call(0x04A8, 0x002A, F250_4_BUFFER_C7FC);           /* 131:0x860D0..0x860D9, call 0x860D4  160:=  com1:= */
     /* falls through to the spell-0x51 probe at 0x860DA (P1.3 splice above) */
 L860DA:
     ;
 
 L86167:
     /* Reached from the class filter for SPELLDAT +0x15 = 0x0D, 0x10 or 0x0E. */
-    if (SI != F662_SPELL_WEB)                                       /* 131:0x86167..0x8616A  160:= */
+    if (SI != F662_SPELL_WEB)                                       /* 131:0x86167..0x8616A  160:=  com1:= */
         goto L861DE;
-    if ((int8_t)_battle_units[(int16_t)F662_FRAME_WORD(-0x0C)].Web_HP > 0) { /* 131:0x8616C..0x8617F  160:= */
-        DI = 0;                                                     /* 131:0x86181  160:= */
+    if ((int8_t)_battle_units[(int16_t)F662_FRAME_WORD(-0x0C)].Web_HP > 0) { /* 131:0x8616C..0x8617F  160:=  com1:= */
+        DI = 0;                                                     /* 131:0x86181  160:=  com1:= */
         opaque_far_call(0x0048, 0x00E1,
                         F662_DS_WORD(DS_SPELL_DATA_TABLE + 2),
                         (uint16_t)(F662_DS_WORD(DS_SPELL_DATA_TABLE) + SI * F250_4_SPELL_STRIDE),
                         F662_ARG_UNKNOWN_0,
-                        F662_FRAME_ADDR(F662_NAME_BUFFER_BP));          /* 131:0x86183..0x861A1, call 0x8619C  160:= */
+                        F662_FRAME_ADDR(F662_NAME_BUFFER_BP));          /* 131:0x86183..0x861A1, call 0x8619C  160:=  com1:= */
         opaque_far_call(0x0000, 0x3C37, F250_4_DATA_5B48,
-                        F250_4_BUFFER_C7FC);                        /* 131:0x861A4..0x861B2, call 0x861AC  160:= */
+                        F250_4_BUFFER_C7FC);                        /* 131:0x861A4..0x861B2, call 0x861AC  160:=  com1:= */
         opaque_far_call(0x0000, 0x3BFE, F662_FRAME_ADDR(F662_NAME_BUFFER_BP),
-                        F250_4_BUFFER_C7FC);                        /* 131:0x861B3..0x861C1, call 0x861BB  160:= */
+                        F250_4_BUFFER_C7FC);                        /* 131:0x861B3..0x861C1, call 0x861BB  160:=  com1:= */
         opaque_far_call(0x0000, 0x3BFE, F250_4_DATA_5B5F,
-                        F250_4_BUFFER_C7FC);                        /* 131:0x861C2..0x861D0, call 0x861CA  160:= */
-        opaque_far_call(0x04A8, 0x002A, F250_4_BUFFER_C7FC);       /* 131:0x861D1..0x861DA, call 0x861D5  160:= */
+                        F250_4_BUFFER_C7FC);                        /* 131:0x861C2..0x861D0, call 0x861CA  160:=  com1:= */
+        opaque_far_call(0x04A8, 0x002A, F250_4_BUFFER_C7FC);       /* 131:0x861D1..0x861DA, call 0x861D5  160:=  com1:= */
     }
     /* Both outcomes skip the existing-effect test and the realm tests at 0x861DE..0x862F6. */
-    goto L862F6;                                                    /* 131:0x861DB; 0x862F6 -> 0x8675C -> 0x868C9  160:= */
+    goto L862F6;                                                    /* 131:0x861DB; 0x862F6 -> 0x8675C -> 0x868C9  160:=  com1:= */
 L861DE:     /* C3 in the splice above */
 L862F6:     /* the join, 0x862F6 -> 0x8675C */
     ;
 }
-#endif
 
 /* ===========================================================================
  * F313.D -- DOS Haste named player cast (MoM 1.31, CP 1.60, CoM 1).
@@ -8234,7 +8236,7 @@ static int16_t F313_player_selector_fragments(int16_t spell_idx /* SI */)
 #else
     al = TARGET_TYPE_OWN_UNIT;                                /* 131:—  160:0x85C60  com1:0x85C60 */
     goto Producer_Store;                                      /* 131:—  160:0x85C62  com1:0x85C62 */
-Producer_Entry_85C64:   /* not Haste; class 15's table word (0x86977, 0x03B4) targets it in CP 1.60 */
+Producer_Entry_85C64:   /* not Haste; class 15's table word (0x86977, 0x03B4) targets it in CP 1.60 and CoM 1 */
     al = TARGET_TYPE_OWN_NORMAL;                              /* 131:—  160:0x85C64  com1:0x85C64 */
 Producer_Store:
     g_C8A6 = (uint8_t)al;                                     /* 131:—  160:0x85C66  com1:0x85C66 */
@@ -11313,78 +11315,146 @@ extern struct s_UNIT far *_UNITS;                 /* DS:0x9EC2, stride 0x20 (F39
 #define UNKNOWN_0370_002A_ARG3       0x00   /* 0x82C9B xor ax, ax */
 
 /* Target screen 0x85BF7, class dispatch (context 0x85C29..0x85C47), cases 0 and 5. The
- * function name is notation, naming the fragment; the screen is one routine. */
+ * function name is notation, naming the fragment; the screen is one routine.
+ * CoM 1 (F449.5f, F449.5f.com1-target-screen.evidence.md) rewrote both bodies into AL stores
+ * with one common store at their end, keeping 1.31's slots 0 and 5 (0x85C79, 0x85C8E). The
+ * indirect jump at 0x85C47 leaves AX = the class index (0x85C36..0x85C3A), so a class-5 record
+ * no test names stores type 5; 1.31 and CP 1.60 leave g_C8A6 unchanged for it. Its record
+ * compares name CoM 1's records: */
+#if BUILD == COM1
+#define F449_5F_COM1_SPL_STASIS        0x44   /* CoM 1 record 68 "Stasis", class 5; com1:0x85CCB */
+#define F449_5F_COM1_SPL_EXALTATION    0x94   /* CoM 1 record 148 "Exaltation", class 5; com1:0x85C99 */
+#define F449_5F_COM1_SPL_HEROIC_HEART  0xCC   /* CoM 1 record 204 "Heroic Heart", class 5; com1:0x85CFA */
+/* SPL_WORD_OF_RECALL (0x2F) is CoM 1 record 47 "Focus Magic", class 1, which never dispatches
+ * here: the compare at com1:0x85D02 is 1.31's record number and never fires. */
+#endif
 static void F471_screen_class_bodies(int16_t spell_idx)
 {
-    switch (_SPELL_DATA[spell_idx].class_id /* +0x15 */) {    /* context: 131:0x85C29  160:= */
+#if BUILD == MOM131 || BUILD == CP160
+    switch (_SPELL_DATA[spell_idx].class_id /* +0x15 */) {    /* context: 131:0x85C29  160:=  com1:— */
     /* other slots: read-only context; slots 2,3,6-11,17,19-21 store nothing */
 
     case SPELL_CLASS_UNKNOWN_00:                                   /* table slot 0 -> 0x85C79 */
-        if (_combat_attacker_player == COMBAT_ATTACKER_PLAYER_UNKNOWN_0000)  /* 131:0x85C79  160:= */
-            g_C8A6 = TARGET_TYPE_UNKNOWN_04;                       /* 131:0x85C80 (jmp 0x85C8E at 0x85C86)  160:= */
+        if (_combat_attacker_player == COMBAT_ATTACKER_PLAYER_UNKNOWN_0000)  /* 131:0x85C79  160:=  com1:— */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_04;                       /* 131:0x85C80 (jmp 0x85C8E at 0x85C86)  160:=  com1:— */
         else
-            g_C8A6 = TARGET_TYPE_UNKNOWN_05;                       /* 131:0x85C88  160:= */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_05;                       /* 131:0x85C88  160:=  com1:— */
         /* falls through into the class-5 tests */
 
     case SPELL_CLASS_UNKNOWN_05:                                   /* table slot 5 -> 0x85C8E */
         /* An untested record leaves g_C8A6 at its runtime value on entry
            (the image value is TARGET_TYPE_UNKNOWN_00; the first-run value is unresolved). */
-        if (spell_idx == SPL_HEALING)                              /* 131:0x85C8E  160:= */
-            g_C8A6 = TARGET_TYPE_OWN_UNIT;                         /* 131:0x85C93  160:= */
+        if (spell_idx == SPL_HEALING)                              /* 131:0x85C8E  160:=  com1:— */
+            g_C8A6 = TARGET_TYPE_OWN_UNIT;                         /* 131:0x85C93  160:=  com1:— */
 
-        if (spell_idx == SPL_RAISE_DEAD                            /* 131:0x85C99  160:= */
-         || spell_idx == SPL_ANIMATE_DEAD)                         /* 131:0x85C9F  160:= */
+        if (spell_idx == SPL_RAISE_DEAD                            /* 131:0x85C99  160:=  com1:— */
+         || spell_idx == SPL_ANIMATE_DEAD)                         /* 131:0x85C9F  160:=  com1:— */
         {
-            if (_combat_attacker_player == COMBAT_ATTACKER_PLAYER_UNKNOWN_0000)  /* 131:0x85CA5  160:= */
-                g_C8A6 = TARGET_TYPE_UNKNOWN_04;                   /* 131:0x85CAC  160:= */
+            if (_combat_attacker_player == COMBAT_ATTACKER_PLAYER_UNKNOWN_0000)  /* 131:0x85CA5  160:=  com1:— */
+                g_C8A6 = TARGET_TYPE_UNKNOWN_04;                   /* 131:0x85CAC  160:=  com1:— */
             else
-                g_C8A6 = TARGET_TYPE_UNKNOWN_05;                   /* 131:0x85CB4  160:= */
+                g_C8A6 = TARGET_TYPE_UNKNOWN_05;                   /* 131:0x85CB4  160:=  com1:— */
         }
 
-        if (spell_idx == SPL_WARP_CREATURE                         /* 131:0x85CBA  160:= */
-         || spell_idx == SPL_CREATURE_BINDING                      /* 131:0x85CBF  (record is class 13)  160:= */
-         || spell_idx == SPL_WARP_WOOD)                            /* 131:0x85CC4  160:= */
-            g_C8A6 = TARGET_TYPE_ENEMY_UNIT;                     /* 131:0x85CC9  160:= */
+        if (spell_idx == SPL_WARP_CREATURE                         /* 131:0x85CBA  160:=  com1:— */
+         || spell_idx == SPL_CREATURE_BINDING                      /* 131:0x85CBF  (record is class 13)  160:=  com1:— */
+         || spell_idx == SPL_WARP_WOOD)                            /* 131:0x85CC4  160:=  com1:— */
+            g_C8A6 = TARGET_TYPE_ENEMY_UNIT;                     /* 131:0x85CC9  160:=  com1:— */
 
-        if (spell_idx == SPL_EARTH_TO_MUD                          /* 131:0x85CCF  160:= */
-         || spell_idx == SPL_CRACKS_CALL)                          /* 131:0x85CD4  160:= */
-            g_C8A6 = TARGET_TYPE_UNKNOWN_02;                       /* 131:0x85CD9  160:= */
+        if (spell_idx == SPL_EARTH_TO_MUD                          /* 131:0x85CCF  160:=  com1:— */
+         || spell_idx == SPL_CRACKS_CALL)                          /* 131:0x85CD4  160:=  com1:— */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_02;                       /* 131:0x85CD9  160:=  com1:— */
 
-        if (spell_idx == SPL_MAGIC_VORTEX)                         /* 131:0x85CDF  160:= */
-            g_C8A6 = TARGET_TYPE_UNKNOWN_01;                       /* 131:0x85CE4  160:= */
+        if (spell_idx == SPL_MAGIC_VORTEX)                         /* 131:0x85CDF  160:=  com1:— */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_01;                       /* 131:0x85CE4  160:=  com1:— */
 
-        if (spell_idx == SPL_DISRUPT)                              /* 131:0x85CEA  160:= */
-            g_C8A6 = TARGET_TYPE_UNKNOWN_03;                       /* 131:0x85CEF  160:= */
+        if (spell_idx == SPL_DISRUPT)                              /* 131:0x85CEA  160:=  com1:— */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_03;                       /* 131:0x85CEF  160:=  com1:— */
 
-        if (spell_idx == SPL_RECALL_HERO)                          /* 131:0x85CF5  160:= */
-            g_C8A6 = TARGET_TYPE_OWN_HERO;                       /* 131:0x85CFB  160:= */
+        if (spell_idx == SPL_RECALL_HERO)                          /* 131:0x85CF5  160:=  com1:— */
+            g_C8A6 = TARGET_TYPE_OWN_HERO;                       /* 131:0x85CFB  160:=  com1:— */
 
-        if (spell_idx == SPL_WORD_OF_RECALL)                       /* 131:0x85D01  160:= */
-            g_C8A6 = TARGET_TYPE_OWN_UNIT;                         /* 131:0x85D06  160:= */
-        break;                                                     /* 131:0x85D0C (jmp 0x85D0E)  160:= */
+        if (spell_idx == SPL_WORD_OF_RECALL)                       /* 131:0x85D01  160:=  com1:— */
+            g_C8A6 = TARGET_TYPE_OWN_UNIT;                         /* 131:0x85D06  160:=  com1:— */
+        break;                                                     /* 131:0x85D0C (jmp 0x85D0E)  160:=  com1:— */
     }
+#else /* BUILD == COM1 */
+    uint8_t al = _SPELL_DATA[spell_idx].class_id;  /* AX = cbw(class); 131:—  160:—  com1:0x85C36..0x85C3A */
+
+    switch (al) {                                                  /* jmp cs:[bx+0x10A9] 131:—  160:—  com1:0x85C47 */
+    case SPELL_CLASS_UNKNOWN_00:                                   /* table slot 0 -> 0x85C79 */
+        if (_combat_attacker_player == COMBAT_ATTACKER_PLAYER_UNKNOWN_0000)  /* 131:—  160:—  com1:0x85C79 */
+            al = TARGET_TYPE_UNKNOWN_04;                           /* 131:—  160:—  com1:0x85C80 (jmp 0x85C8E at 0x85C86) */
+        else
+            al = TARGET_TYPE_UNKNOWN_05;                           /* 131:—  160:—  com1:0x85C88 */
+        /* NOPs 0x85C8A..0x85C93; falls through into the class-5 tests */
+
+    case SPELL_CLASS_UNKNOWN_05:                                   /* table slot 5 -> 0x85C8E, inside the NOPs; AL = 5 */
+        if (spell_idx == SPL_HEALING                               /* 131:—  160:—  com1:0x85C94 */
+         || spell_idx == F449_5F_COM1_SPL_EXALTATION)              /* 131:—  160:—  com1:0x85C99 */
+            al = TARGET_TYPE_OWN_UNIT;                             /* 131:—  160:—  com1:0x85C9F */
+
+        if (spell_idx == SPL_RAISE_DEAD                            /* 131:—  160:—  com1:0x85CA1 */
+         || spell_idx == SPL_ANIMATE_DEAD)                         /* 131:—  160:—  com1:0x85CA7 */
+        {
+            if (_combat_attacker_player == COMBAT_ATTACKER_PLAYER_UNKNOWN_0000)  /* 131:—  160:—  com1:0x85CAD */
+                al = TARGET_TYPE_UNKNOWN_04;                       /* 131:—  160:—  com1:0x85CB4 */
+            else
+                al = TARGET_TYPE_UNKNOWN_05;                       /* 131:—  160:—  com1:0x85CB8 */
+        }
+
+        if (spell_idx == SPL_WARP_CREATURE                         /* 131:—  160:—  com1:0x85CBA */
+         || spell_idx == SPL_CREATURE_BINDING                      /* class-13 record; 131:—  160:—  com1:0x85CBF */
+         || spell_idx == SPL_WARP_WOOD)                            /* 131:—  160:—  com1:0x85CC4 */
+            al = TARGET_TYPE_ENEMY_UNIT;                           /* 131:—  160:—  com1:0x85CC9 */
+
+        if (spell_idx == F449_5F_COM1_SPL_STASIS)                  /* 131:—  160:—  com1:0x85CCB */
+            al = TARGET_TYPE_ENEMY_UNIT;                           /* 131:—  160:—  com1:0x85CD0 */
+        /* NOPs 0x85CD2..0x85CDF */
+
+        if (spell_idx == SPL_EARTH_TO_MUD                          /* 131:—  160:—  com1:0x85CE0 */
+         || spell_idx == SPL_CRACKS_CALL)                          /* 131:—  160:—  com1:0x85CE5 */
+            al = TARGET_TYPE_UNKNOWN_02;                           /* 131:—  160:—  com1:0x85CEA */
+
+        if (spell_idx == SPL_MAGIC_VORTEX)                         /* 131:—  160:—  com1:0x85CEC */
+            al = TARGET_TYPE_UNKNOWN_01;                           /* 131:—  160:—  com1:0x85CF1 */
+
+        if (spell_idx == SPL_DISRUPT)                              /* 131:—  160:—  com1:0x85CF3 */
+            al = TARGET_TYPE_UNKNOWN_03;                           /* 131:—  160:—  com1:0x85CF8 */
+
+        if (spell_idx == F449_5F_COM1_SPL_HEROIC_HEART)            /* 131:—  160:—  com1:0x85CFA */
+            al = TARGET_TYPE_OWN_HERO;                             /* 131:—  160:—  com1:0x85D00 */
+
+        if (spell_idx == SPL_WORD_OF_RECALL)                       /* never true; 131:—  160:—  com1:0x85D02 */
+            al = TARGET_TYPE_OWN_UNIT;                             /* 131:—  160:—  com1:0x85D07 */
+
+        g_C8A6 = al;                                               /* xor ah,ah; word store
+                                                                      131:—  160:—  com1:0x85D09..0x85D0B */
+        break;                                                     /* falls into 0x85D0E */
+    }
+#endif
 }
 
 /* Target screen 0x85BF7, validity region: statements outside the F250.4/P1.3 splice. */
     /* ... [0x85E82,0x85F0F): set S ... */
 
-    if (_battle_units[unit].controller_idx != CONTROLLER_IDX_PLAYER_0)   /* 131:0x85F0F  160:= */
+    if (_battle_units[unit].controller_idx != CONTROLLER_IDX_PLAYER_0)   /* 131:0x85F0F  160:=  com1:= */
     {
         /* ... [0x85F19,0x85F31): set S (0x0A / 0x02 / 0x1E -> done = 1; CP 1.60 also leaves
-               for 0x868C9 on a type >= 0x14) ... */
+               for 0x868C9 on a type >= 0x14; CoM 1 has 1.31's word compares) ... */
 
 #if BUILD == CP160
         /* types 0x0B..0x13, of which the class bodies store 0x0B and Possession's 0x0C */
-        if (g_C8A6 >= TARGET_TYPE_ENEMY_NORMAL                          /* signed jl 131:—  160:0x85F31..0x85F36 */
+        if (g_C8A6 >= TARGET_TYPE_ENEMY_NORMAL                          /* signed jl 131:—  160:0x85F31..0x85F36  com1:— */
 #else
-        if (g_C8A6 == TARGET_TYPE_ENEMY_NORMAL                          /* jne 131:0x85F31..0x85F36  160:— */
+        if (g_C8A6 == TARGET_TYPE_ENEMY_NORMAL                          /* jne 131:0x85F31..0x85F36  160:—  com1:0x85F31..0x85F36 */
 #endif
-         && _battle_units[unit].race < BU_RACE_UNKNOWN_0F)               /* 131:0x85F46  160:= */
-            done = 1;                                                   /* 131:0x85F4D  160:= */
+         && _battle_units[unit].race < BU_RACE_UNKNOWN_0F)               /* 131:0x85F46  160:=  com1:= */
+            done = 1;                                                   /* 131:0x85F4D  160:=  com1:= */
 
         /* ... [0x85F50,0x862F9): set S ... */
     }
-    else                                                                /* 131:0x85F16 (jmp 0x862F9)  160:= */
+    else                                                                /* 131:0x85F16 (jmp 0x862F9)  160:=  com1:= */
     {
         /* ... [0x862F9,0x8675C): set S ... */
     }
