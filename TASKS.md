@@ -20,22 +20,20 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 1 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
 | 2 | **F449.3** | CoM 1 click handler (F442), with the grid-fill fragment `0x6C5C0` and the placement routine `0x87823` (F449.2). Category: binary reconstruction. |
 | 3 | **F449.4** | CoM 1 player-zero reads (F444). Needs F449.2, F449.3. Category: binary reconstruction. |
-| 4 | **F449.5c** | CoM 1 `Calc_Unit_Level` with its experience table, `Create_Unit` and `Apply_Chaos_Channels`. Category: binary reconstruction. |
-| 5 | **F449.5d** | CoM 1 attack resolution: `BU_AttackTarget`, `BU_ProcessAttack`, `BU_ApplyDamage`, `Battle_Unit_Defense_Special`, the immunity, resistance and roll helpers, `BU_CauseFear`, `Battle_Unit_Heal`, `Target_Unit_Value` and `Random`. Category: binary reconstruction. |
-| 6 | **F449.5e** | CoM 1 combat spell resolution: `Spell_Resolve`, its prefix, the F402 and F471 routines, `A32_apply_class_16_effect`, `Spell_Resistance_Modifier` and `Warp_Creature_Writer`. Category: binary reconstruction. |
-| 7 | **F449.5f** | CoM 1 combat target screens: F313, F322–F325, the A32 fragments, the F250.4 slices and F662. Category: binary reconstruction. |
-| 8 | **F449.5h** | CoM 1 movement, terrain and walls: `Battle_Unit_Moves2`, `Unit_Moves2`, `FUN_9E8C0`, `Check_Wall_Of_Fire_Attack` and `FUN_9F7B8`. Category: binary reconstruction. |
-| 9 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Category: binary reconstruction. |
-| 10 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
-| 11 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
-| 12 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 13 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 14 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 15 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 16 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 17 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
-| 18 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 19 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 4 | **F449.5e** | CoM 1 combat spell resolution: `Spell_Resolve`, its prefix, the F402 and F471 routines, `A32_apply_class_16_effect`, `Spell_Resistance_Modifier` and `Warp_Creature_Writer`. Category: binary reconstruction. |
+| 5 | **F449.5f** | CoM 1 combat target screens: F313, F322–F325, the A32 fragments, the F250.4 slices and F662. Category: binary reconstruction. |
+| 6 | **F449.5h** | CoM 1 movement, terrain and walls: `Battle_Unit_Moves2`, `Unit_Moves2`, `FUN_9E8C0`, `Check_Wall_Of_Fire_Attack` and `FUN_9F7B8`. Category: binary reconstruction. |
+| 7 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Category: binary reconstruction. |
+| 8 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
+| 9 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
+| 10 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
+| 11 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 12 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 13 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 14 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 15 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
+| 16 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 17 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
@@ -145,7 +143,8 @@ F455.1–F457 implement it as each control's effect becomes supported. Re-derive
   Invisibility; globals Flying Fortress and Cloud of Shadow.
 - Add once reconstructed: Terror (F449.2), as a curse control whose cower roll is taken as
   passed; Orihalcon (F290); Wind Walking, Water Walking and the ally control (F449.2); Stasis
-  (F449.3); Supernatural, Raise Dead and Exaltation (F449.5d, F449.5e).
+  (F449.3); Raise Dead and Exaltation (F449.5e). Supernatural has no attack effect in CoM 1
+  (F449.5d: its one resolver test is dead), so by the offering rule it is not offered.
 - Bad Moon and Nature Conjunction move to the globals frame.
 - The ward: five globals checkboxes, one per realm, labelled Spell Ward.
 - Chaos Surge: a globals count of holders, 0–5.
@@ -214,7 +213,9 @@ aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
   the constructor, `BU_Apply_Specials` with its CoM 1 Holy Weapon tail, and the level bonus with
   `com1_level_bonus_table`. Confirm against the binary that Land Link's melee write has no
   attack test between `com1:0x8F765` and `0x8F76C`, and that its ranged arm admits every ranged
-  type above Thrown (`unitcalc.c`:1513–1523); F449.5a confirmed both. Correct the comment at
+  type above Thrown (`unitcalc.c`:1513–1523); F449.5a confirmed both. CoM 1's `Calc_Unit_Level` and
+  `native/translate.c`'s `fantastic_row` take the immediate bound `0x97`, and `TBL_EXPERIENCE` CoM 1's
+  values (`F449.5c.com1-level-creation.evidence.md`). Correct the comment at
   `native/unitcalc.c`:183–186: CP 1.60's `Attribs_2` import is a byte store (F449.5a).
 - **F455.2**: the recompute and battlefield effects (`F449.5b.com1-battlefield.evidence.md`), including `Eternal_Night_Penalty_0x90B11`,
   Supreme Light (`unitcalc.c`:4494–4512) and the ward penalty.
@@ -224,7 +225,7 @@ aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
 
 ## F456 — CoM 1 combat readers
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As CP 1.60's click port (F453, `9da7f54`) for CoM 1, with the CoM 1 half of F226.2 (Create Undead damage routing). Check with the DOS instruments once F819 lands. Needs F455.3.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As CP 1.60's click port (F453, `9da7f54`) for CoM 1, with the CoM 1 half of F226.2 (Create Undead damage routing). Every difference from CP 1.60's port, `Random`'s 8192-word draw included, is in `F449.5d.com1-attack.evidence.md`. Check with the DOS instruments once F819 lands. Needs F455.3.
 Also (user, 2026-09-30, from F490): sweep the CoM 1 fixture prose that cites the old DOS readers (`dosDefenseForAttack`, `getBlurChance`, `applyPairToHitModifiers`).
 
 ## F457 — CoM 1 requests
