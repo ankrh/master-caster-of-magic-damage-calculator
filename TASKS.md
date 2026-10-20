@@ -17,7 +17,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
+| 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
 | 2 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
 | 3 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
 | 4 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
