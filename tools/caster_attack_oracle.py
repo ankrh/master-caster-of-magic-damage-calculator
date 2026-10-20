@@ -1,0 +1,755 @@
+# INSTRUMENT: attack damage of a modern version (CoM2 1.05.11, Warlord 1.5.12.9; draw log, exact enumeration, seeded sampling) computed by Caster.exe's own PerformMeleeAttack / PerformRangedAttack under CPU emulation. Read by whoever ports a modern attack and checks its PMF against the game.
+"""Run Caster.exe's own attack routine over a stated engine state, with every die under control.
+
+The counterpart of `attack_oracle.py` for `Caster.exe`. The version, the machine and the engine
+state (units, wizards, map, combat entry, overland and combat requests) are `caster_oracle.py`'s
+(`Oracle.run`), with its conventions and its answers to the requests' draws. Then, each step the
+game's own routine unless marked CONVENTION:
+  1. CONVENTION the routine: `@Combat@PerformMeleeAttack(au, du)` ($5B35A4) or
+     `@Combat@PerformRangedAttack(au, du)` ($5B3338), as the spec's "attack" names, is called
+     directly. Which of the two a click makes is chosen by `@Ui@HumanAttackType` ($6D20AC, called
+     by `@Ui@CombatattackOrderByHuman` at $6D27B2), which `TASKS.md` F521 has not reconstructed.
+  2. `@Castercore@SetCombatAttackerandDefender(au, du)` ($64C474) writes `CAAttackerunit^`
+     (`[$708534]`) and `CADefenderunit^` (`[$709588]`), as `CombatattackOrderByHuman` does before
+     either attack ($6D27D0, $6D27ED). `PerformRangedAttack` passes `CAAttackerunit^` to
+     `CrushWall` ($5B334B) and `Dealdamage` books its accumulators by them ($5B4422, $5B445B).
+     CONVENTION: the human order's call; the AI's orders write the same two globals
+     (`@Aicombat@AiCombatUnitOrders` $549B96, $549BA0).
+  3. The routine runs to its return. CONVENTION: where `PerformMeleeAttack` reaches its call of
+     `CombatGetMoveMatrix` ($5B3EC1; only for a living attacker of owner 0,
+     `Combat.PerformAttacks.pas`), the run ends before that call: it computes movement, which is
+     out of scope ("ended before CombatGetMoveMatrix" says so).
+A city cannot be stated (`caster_oracle.py` cannot write `CityT`): a spec with "city" halts.
+
+Results. Nothing is capped. Per side ("attacker" is card unit `attack.attacker`):
+  - "<side> total", "<side> irrecoverable", "<side> undead", "<side> normal": the change the
+    attack made to the side's `BaseUnits` `Totaldamage`, `Irrecoverabledamage` and `Undeaddamage`,
+    the fields `@Combat@Dealdamage` ($5B41C0) adds to; normal is the total's change less the other
+    two. A heal (`Combatheal`) inside the attack is in the same change.
+  - "<side> record <field>": those three fields, `bonushp` and `dead` as the attack leaves them.
+  - "CAattdamage", "CAdefdamage": `Dealdamage`'s per-click accumulators (`[$708BEC]^`,
+    `[$7081D0]^`), which `PerformMeleeAttack` clears ($5B35B1) and `PerformRangedAttack` does not.
+  - "phase <site>[#n] <attack type> <attacker|defender>": each `@Combat@ApplyAttack` ($5B1970) call,
+    keyed by its call site (the n-th call there after the first), its result's total;
+    "... by category" its (irrecoverable, undead, normal) result (`inferred_AttackResultT`). This is
+    the damage the call computed, before `Dealdamage`; the dealt damage is the side's totals.
+  - "joint (to defender, to attacker)".
+
+Draws. Every `@System@Random(n)` ($40495C) is the game's
+`RandSeed := RandSeed * $08088405 + 1; Result := (n * RandSeed) shr 32` (`F347.evidence.md`,
+*Warp Creature's outcome domain*), `RandSeed` at $6F0008. Its value v, 0 <= v < n, comes from the
+`RandSeed` values s with `v * 2^32 <= n * s < (v + 1) * 2^32`; the update is a bijection of the
+2^32 seeds, so over a uniform seed v has weight
+    (ceil((v + 1) * 2^32 / n) - ceil(v * 2^32 / n)) / 2^32,
+which is the 'game' weighting (`face_weight`). `Random(0)` is 0 with weight 1; a negative n
+(read as `Cardinal(n)` by the game) halts an enumeration. An answered draw returns v in EAX and
+EDX, as the game's `mul`/`mov eax,edx` leaves them, and does not advance `RandSeed`.
+
+Modes:
+  log        the game's own generator, `RandSeed` stated by --seed, one run: each draw's range,
+             value, caller and the `ApplyAttack` call it happened in; each `ApplyAttack` call's
+             arguments and result; each `Dealdamage` call's arguments; and the results.
+  enumerate  every face of every draw, weighted by `face_weight`. The run pauses at each Random
+             entry, and at the routine's closing `RecalculateUnits` call ($5B3E4F melee, $5B3599
+             ranged), and paused states that are equal are merged: the CPU registers (at a draw,
+             less EDX and the flags, which Random writes before reading), every byte that differs
+             from the attack's start except the dead stack below ESP, and the phase bookkeeping.
+             This takes the compiled code not to read the stack below ESP, as `attack_oracle.py`
+             takes the DOS code. A merged state runs on with one of its members' dead stack.
+             Equal states run on identically, so the cost is the number of distinct
+             states at each pause times the faces, not the product of all faces. --seconds
+             bounds the wall time; the states paused at one pause are run by --jobs processes.
+  sample     --samples runs from the attack's start, in --jobs parts, each with the game's own
+             generator: part i seeds `RandSeed` with `attack_oracle.sample_seed(--seed, i)` and
+             carries it over between its runs. Each probability carries its standard error.
+  auto       enumerate bounded by --seconds; where that does not finish, sample.
+
+Cache. enumerate, sample and auto results are cached, one file per key, outside the repository:
+--cache DIR, else $CASTER_ATTACK_ORACLE_CACHE, else ~/.cache/caster-attack-oracle; --no-cache
+neither reads nor writes it. The key is the sha256 of the spec, the mode and the arguments the
+mode reads, and `fingerprint(version)`: the version, the sha256 of each Python source under tools/
+this process has imported, the executable's md5, the sha256 of each file of the version's virtual
+install, and unicorn's version. An enumeration that exceeds --seconds is cached as that outcome, so
+auto goes straight to its sample; no other error is cached. An entry is written to a temporary file
+renamed into place, and records its wall time.
+
+Usage:
+    python tools/caster_attack_oracle.py --version com2_1.05.11|com2_warlord_1.5.12.9 spec.json|-
+        [--mode log|enumerate|sample|auto] [--samples N] [--seed S] [--seconds S] [--jobs N]
+        [--cache DIR | --no-cache]
+    python tools/caster_attack_oracle.py --version ... --fingerprint
+
+Spec: `caster_oracle.py`'s, with "combat", plus
+    "attack": {"kind": "melee" | "ranged", "attacker": 0, "defender": 1}
+(unit indices into "units"). A spec's own draws are the requests' (`caster_oracle.py`).
+
+Requires numpy, beside `caster_oracle.py`'s unicorn, pefile and capstone.
+"""
+import argparse
+import hashlib
+import json
+import math
+import multiprocessing
+import os
+import pickle
+import struct
+import sys
+import threading
+import time
+import zlib
+from collections import defaultdict
+
+import numpy as np
+from unicorn import UcError, UC_HOOK_MEM_WRITE
+from unicorn.x86_const import (UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX, UC_X86_REG_EDX,
+                               UC_X86_REG_ESI, UC_X86_REG_EDI, UC_X86_REG_EBP, UC_X86_REG_ESP,
+                               UC_X86_REG_EIP, UC_X86_REG_EFLAGS)
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import caster_machine as cm  # noqa: E402
+import caster_oracle as co  # noqa: E402
+from attack_oracle import add, publish, sample_seed  # noqa: E402
+
+ROUTINES = {'melee': '@Combat@PerformMeleeAttack', 'ranged': '@Combat@PerformRangedAttack'}
+CLOSING_RECALCULATE = {'melee': 0x5B3E4F, 'ranged': 0x5B3599}   # `call RecalculateUnits`
+MOVE_MATRIX_CALL = 0x5B3EC1                                     # `call CombatGetMoveMatrix`
+SET_ATTACKER_AND_DEFENDER = '@Castercore@SetCombatAttackerandDefender'
+RANDOM = '@System@Random'
+RANDOM_RESULT = 0x404974       # `pop ebx`: the result is in EAX
+RANDSEED = 0x6F0008            # @System@RandSeed, read and written at $0040495F, $0040496A
+APPLY_ATTACK = '@Combat@ApplyAttack'
+APPLY_ATTACK_RETURN = 0x5B329A  # `ret 10h`, its one return
+DEALDAMAGE = '@Combat@Dealdamage'
+P_CA_ATTDAMAGE, P_CA_DEFDAMAGE = 0x708BEC, 0x7081D0
+ATTACK_TYPES = {1: 'ranged', 2: 'melee', 3: 'fire breath', 4: 'lightning breath', 5: 'thrown',
+                6: 'doom gaze', 7: 'death gaze', 8: 'stoning gaze'}   # AT* constants
+DAMAGE = ('Totaldamage', 'Irrecoverabledamage', 'Undeaddamage')
+RECORD = DAMAGE + ('bonushp', 'dead')
+KEY_REGS = (UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX, UC_X86_REG_ESI, UC_X86_REG_EDI,
+            UC_X86_REG_EBP, UC_X86_REG_ESP, UC_X86_REG_EIP, UC_X86_REG_EDX, UC_X86_REG_EFLAGS)
+# At Random's entry EDX and the flags are dead: `xor ebx,ebx` ($40495D) and `imul edx,...`
+# ($40495F) write them before anything reads them, and an answered draw writes EDX.
+LIVE_AT_DRAW = len(KEY_REGS) - 2
+STACK_LOW = cm.STACK_TOP - cm.STACK_SIZE
+RUN_SECONDS = 120              # one run (to the next pause or the end) longer than this halts
+PAGE = cm.PAGE
+
+
+def s32(v):
+    return struct.unpack('<i', struct.pack('<I', v & 0xFFFFFFFF))[0]
+
+
+def face_weight(v, n):
+    """P(Random(n) = v) over a uniform RandSeed (the module docstring)."""
+    if n == 0:
+        return 1.0
+    cdiv = lambda a: -(-a // n)  # noqa: E731
+    return (cdiv((v + 1) << 32) - cdiv(v << 32)) / (1 << 32)
+
+
+def faces(n):
+    """The faces of Random(n) an enumeration branches on; None for a negative n."""
+    return None if n < 0 else max(n, 1)
+
+
+class Attack:
+    """The machine at the attack's start, with its hooks and its phase bookkeeping."""
+
+    def __init__(self, spec, version, start=None):
+        if spec.get('city') is not None:
+            raise SystemExit('a city cannot be stated (caster_oracle.py cannot write CityT)')
+        a = spec.get('attack')
+        if not a or a.get('kind') not in ROUTINES:
+            raise SystemExit('"attack": {"kind": "melee" | "ranged", "attacker": i, "defender": j}')
+        if not spec.get('combat'):
+            raise SystemExit('an attack needs "combat"')
+        self.version, self.kind = version, a['kind']
+        m, snap = start or co.machine(version)
+        m.restore(snap)
+        self.m = m
+        o = self.oracle = co.Oracle(m)
+        try:
+            slots = o.run(spec)
+        finally:
+            m.uc.hook_del(o.random_hook)
+        for c in o.casts:
+            c.pop('_draws', None)
+        n = len(slots)
+        ai, di = co.num(a['attacker']), co.num(a['defender'])
+        if not (0 <= ai < n and 0 <= di < n and ai != di):
+            raise SystemExit(f'attack: attacker {ai} and defender {di} are not two of the {n} units')
+        self.au, self.du = slots[ai], slots[di]
+        o.call(SET_ATTACKER_AND_DEFENDER, eax=self.au, edx=self.du)
+        o.trace.append(f'CONVENTION {ROUTINES[self.kind]}({self.au}, {self.du}) is called directly')
+        self.before = {s: self.record(u) for s, u in self.sides()}
+        self.script = None          # None: the game's own Random; else a list of answers
+        self.pause = False          # pause at each Random entry and at the closing recalculation
+        self.resuming = False       # the next pause point is the one the state stopped at
+        self.paused = None          # (faces, site) of a paused draw; (1, 'recalculate') there
+        self.reset_log()
+        sym = m.sym
+        self.random_at = sym.addr(RANDOM)
+        m.hook_code(self.random_at, self._random_entry)
+        m.hook_code(RANDOM_RESULT, self._random_result)
+        m.hook_code(sym.addr(APPLY_ATTACK), self._apply_entry)
+        m.hook_code(APPLY_ATTACK_RETURN, self._apply_return)
+        m.hook_code(sym.addr(DEALDAMAGE), self._deal_entry)
+        m.hook_code(CLOSING_RECALCULATE[self.kind], self._closing)
+        m.hook_code(MOVE_MATRIX_CALL, self._move_matrix)
+        # The call, as `Machine.call` makes one, stopped at its first instruction.
+        esp = cm.STACK_TOP - 0x100 - 4
+        m.w32(esp, cm.SENTINEL)
+        uc = m.uc
+        for r, v in ((UC_X86_REG_ESP, esp), (UC_X86_REG_EBP, 0), (UC_X86_REG_EAX, self.au),
+                     (UC_X86_REG_EDX, self.du), (UC_X86_REG_ECX, 0)):
+            uc.reg_write(r, v)
+        self.begin = sym.addr(ROUTINES[self.kind])
+        uc.reg_write(UC_X86_REG_EIP, self.begin)
+        self.base = m.snapshot()
+        self.base_pages = {p: np.frombuffer(b, np.uint8) for p, b in self.base[0].items()}
+        self.base_digest = hashlib.blake2b(b''.join(
+            p.to_bytes(4, 'little') + b for p, b in sorted(self.base[0].items()))).digest()
+        # Pages written since memory last equalled `base`; None when not tracked.
+        self.dirty = set()
+        self.write_hook = None
+        self.track(True)
+        machine_write = m.write
+
+        def write(addr, b):         # import handlers write through Machine.write
+            if self.dirty is not None:
+                self.dirty.update(range(addr & ~(PAGE - 1), addr + len(b), PAGE))
+            machine_write(addr, b)
+        m.write = write
+        self.deadline, self.timed_out = None, False
+        self.lock = threading.Lock()
+        threading.Thread(target=self._watchdog, daemon=True).start()
+
+    def sides(self):
+        return (('attacker', self.au), ('defender', self.du))
+
+    def record(self, slot):
+        return {f: co.read_field(self.m, self.oracle.base(slot), f) for f in RECORD}
+
+    # dirty pages ----------------------------------------------------------------------------
+    def _written(self, uc, access, addr, size, value, user):
+        self.dirty.add(addr & ~(PAGE - 1))
+        self.dirty.add((addr + size - 1) & ~(PAGE - 1))
+
+    def track(self, on):
+        """Record the pages each write touches, or stop (the closing recalculation's writes are
+        many, and it is followed by a full restore)."""
+        if on and self.write_hook is None:
+            self.write_hook = self.m.uc.hook_add(UC_HOOK_MEM_WRITE, self._written)
+        elif not on and self.write_hook is not None:
+            self.m.uc.hook_del(self.write_hook)
+            self.write_hook = None
+            self.dirty = None
+
+    def base_page(self, p):
+        b = self.base_pages.get(p)
+        if b is None:
+            b = self.base_pages[p] = np.frombuffer(self.m._initial(p), np.uint8)
+        return b
+
+    def to_base(self):
+        """Memory and context as at the attack's start."""
+        if self.dirty is None:
+            self.m.restore(self.base)
+        else:
+            for p in self.dirty:
+                self.m.uc.mem_write(p, self.base_page(p).tobytes())
+            self.m.uc.context_restore(self.base[1])
+        self.dirty = set()
+        self.track(True)
+
+    # hooks ----------------------------------------------------------------------------------
+    def reset_log(self):
+        self.draws, self.phases, self.pending, self.dealt = [], [], [], []
+        self.counts = {}            # site -> ApplyAttack calls booked on this path
+        self.depth = 0              # draws on this path
+        self.move_matrix = False
+
+    def _watchdog(self):
+        while True:
+            time.sleep(0.25)
+            with self.lock:
+                if self.deadline is not None and time.monotonic() > self.deadline:
+                    self.deadline, self.timed_out = None, True
+                    self.m.uc.emu_stop()
+
+    def _stop(self, why):
+        self.paused = why
+        self.m.uc.emu_stop()
+
+    def _random_entry(self, uc, addr, size, user):
+        m = self.m
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        ret = m.u32(esp)
+        n = s32(uc.reg_read(UC_X86_REG_EAX))
+        site = m.sym.name(ret)
+        if self.script is not None and faces(n) is None:
+            m.halt = f'Random({n}) at {site} draws over Cardinal({n}) faces, too many to enumerate'
+            uc.emu_stop()
+            return
+        if self.pause and not self.resuming:
+            self._stop((faces(n), site))
+            return
+        self.resuming = False
+        current = self.phases[self.pending[-1]]['site'] if self.pending else None
+        if self.script is None:
+            self.draws.append({'range': n, 'site': site, 'phase': current})
+            return
+        if not self.script:
+            m.halt = f'Random({n}) at {site}: no scripted answer'
+            uc.emu_stop()
+            return
+        v = self.script.pop(0)
+        if not 0 <= v < faces(n):
+            m.halt = f'scripted draw {v} is outside Random({n}) at {site}'
+            uc.emu_stop()
+            return
+        self.depth += 1
+        self.draws.append({'range': n, 'value': v, 'site': site, 'phase': current})
+        uc.reg_write(UC_X86_REG_EAX, v)
+        uc.reg_write(UC_X86_REG_EDX, v)
+        uc.reg_write(UC_X86_REG_ESP, esp + 4)
+        uc.reg_write(UC_X86_REG_EIP, ret)
+
+    def _random_result(self, uc, addr, size, user):
+        self.depth += 1
+        if self.draws and 'value' not in self.draws[-1]:
+            self.draws[-1]['value'] = uc.reg_read(UC_X86_REG_EAX)
+
+    def _apply_entry(self, uc, addr, size, user):
+        m = self.m
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        ret, ptr, simul, counter, figs = struct.unpack('<5I', m.read(esp, 20))
+        au, du, at = uc.reg_read(UC_X86_REG_EAX), uc.reg_read(UC_X86_REG_EDX), \
+            uc.reg_read(UC_X86_REG_ECX)
+        self.pending.append(len(self.phases))
+        self.phases.append({'site': ret - 5, 'type': ATTACK_TYPES.get(at, at), 'attacker': au,
+                            'defender': du, 'figs': s32(figs), 'counter': counter & 0xFF,
+                            'simul': simul & 0xFF, '_ptr': ptr})
+
+    def _apply_return(self, uc, addr, size, user):
+        p = self.phases[self.pending.pop()]
+        ptr = self.m.u32(uc.reg_read(UC_X86_REG_ESP) + 4)
+        if ptr != p['_ptr']:
+            self.m.halt = 'ApplyAttack returned to another call than the one in progress'
+            uc.emu_stop()
+            return
+        p['result'] = list(struct.unpack('<3i', self.m.read(ptr, 12)))
+
+    def _deal_entry(self, uc, addr, size, user):
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        irrec, overland = struct.unpack('<iI', self.m.read(esp + 4, 8))
+        self.dealt.append({'site': self.m.u32(esp) - 5, 'unit': uc.reg_read(UC_X86_REG_EAX),
+                           'normal': s32(uc.reg_read(UC_X86_REG_EDX)),
+                           'undead': s32(uc.reg_read(UC_X86_REG_ECX)), 'irrecoverable': irrec,
+                           'overland': overland & 0xFF})
+
+    def _closing(self, uc, addr, size, user):
+        if self.pause and not self.resuming:
+            self._stop((1, 'recalculate'))
+            return
+        self.resuming = False
+        self.track(False)
+
+    def _move_matrix(self, uc, addr, size, user):
+        self.move_matrix = True
+        uc.emu_stop()
+
+    # running --------------------------------------------------------------------------------
+    def run(self, pc):
+        """Run from `pc` to a pause (True) or the end (False)."""
+        m, uc = self.m, self.m.uc
+        m.halt, self.paused = None, None
+        with self.lock:
+            self.deadline, self.timed_out = time.monotonic() + RUN_SECONDS, False
+        try:
+            uc.emu_start(pc, cm.SENTINEL)
+        except UcError as e:
+            if m.halt is None:
+                m.halt = '%s at %s' % (e, m.sym.name(uc.reg_read(UC_X86_REG_EIP)))
+        finally:
+            with self.lock:
+                self.deadline = None
+        if self.timed_out:
+            m.halt = f'a run did not end within {RUN_SECONDS} s'
+        if m.halt:
+            raise cm.Halt(m.halt + '\n  stack: ' + ' <- '.join(m.backtrace()[:14]))
+        if self.paused:
+            return True
+        eip = uc.reg_read(UC_X86_REG_EIP)
+        if eip != cm.SENTINEL and not self.move_matrix:
+            raise cm.Halt(f'stopped at {m.sym.name(eip)}')
+        if self.pending:
+            raise cm.Halt('an ApplyAttack call did not return')
+        return False
+
+    # results --------------------------------------------------------------------------------
+    def leaf_keys(self):
+        m = self.m
+        keys = {}
+        totals = {}
+        for side, u in self.sides():
+            r = self.record(u)
+            d = {f: r[f] - self.before[side][f] for f in DAMAGE}
+            totals[side] = d['Totaldamage']
+            keys[f'{side} total'] = d['Totaldamage']
+            keys[f'{side} irrecoverable'] = d['Irrecoverabledamage']
+            keys[f'{side} undead'] = d['Undeaddamage']
+            keys[f'{side} normal'] = d['Totaldamage'] - d['Irrecoverabledamage'] - d['Undeaddamage']
+            for f in RECORD:
+                keys[f'{side} record {f}'] = r[f]
+        keys['CAattdamage'] = m.i32(m.u32(P_CA_ATTDAMAGE))
+        keys['CAdefdamage'] = m.i32(m.u32(P_CA_DEFDAMAGE))
+        keys['ended before CombatGetMoveMatrix'] = int(self.move_matrix)
+        keys['joint (to defender, to attacker)'] = (totals['defender'], totals['attacker'])
+        return keys
+
+    def phase_name(self, p, n):
+        side = 'attacker' if p['attacker'] == self.au else \
+            'defender' if p['attacker'] == self.du else f"unit {p['attacker']}"
+        return f"phase {p['site']:#x}{'#%d' % n if n else ''} {p['type']} {side}"
+
+    def book_phases(self, pmfs, w):
+        """Book each returned ApplyAttack call of the path so far with weight `w`, and keep only
+        the calls in progress."""
+        keep = []
+        for k, p in enumerate(self.phases):
+            if 'result' in p:
+                n = self.counts.get(p['site'], 0)
+                self.counts[p['site']] = n + 1
+                key = self.phase_name(p, n)
+                pmfs[key][sum(p['result'])] += w
+                pmfs[key + ' by category'][tuple(p['result'])] += w
+            else:
+                keep.append(k)
+        self.pending = [keep.index(k) for k in self.pending]
+        self.phases = [self.phases[k] for k in keep]
+
+    # paused states --------------------------------------------------------------------------
+    def paused_state(self):
+        """(key, state) of the paused machine. Equal keys run on identically and report
+        identically: the registers, every byte that differs from `base` except the dead stack
+        below ESP, the calls in progress and the calls booked at each site. At a draw, the
+        registers Random writes before it reads them are left out (LIVE_AT_DRAW)."""
+        m, uc = self.m, self.m.uc
+        regs = [uc.reg_read(r) for r in KEY_REGS]
+        esp = regs[6]
+        if self.paused[1] != 'recalculate':
+            regs = regs[:LIVE_AT_DRAW]
+        pages = sorted(self.dirty if self.dirty is not None else m.mapped)
+        h = hashlib.blake2b(digest_size=16)
+        h.update(repr((self.paused, [{k: v for k, v in p.items() if k != '_ptr'} for p in self.phases],
+                       self.pending, sorted(self.counts.items()))).encode())
+        h.update(struct.pack('<%dI' % len(regs), *regs))
+        diffs = []
+        for p in pages:
+            cur = np.frombuffer(bytes(uc.mem_read(p, PAGE)), np.uint8)
+            at = np.flatnonzero(cur != self.base_page(p)).astype(np.uint32)
+            if not len(at):
+                continue
+            vals = cur[at]
+            diffs.append((p, at.tobytes(), vals.tobytes()))
+            live = ~((p + at >= STACK_LOW) & (p + at < esp))
+            h.update(struct.pack('<I', p))
+            h.update(at[live].tobytes())
+            h.update(vals[live].tobytes())
+        book = (self.phases, self.pending, self.counts, self.depth)
+        state = zlib.compress(pickle.dumps((uc.context_save(), diffs, book, self.paused)), 1)
+        return h.digest(), state
+
+    def resume(self, state, value):
+        """Run the paused `state` on, its draw answered `value`; True when it paused again."""
+        ctx, diffs, book, paused = pickle.loads(zlib.decompress(state))
+        self.to_base()
+        uc = self.m.uc
+        for p, at, vals in diffs:
+            page = self.base_page(p).copy()
+            page[np.frombuffer(at, np.uint32)] = np.frombuffer(vals, np.uint8)
+            uc.mem_write(p, page.tobytes())
+            self.dirty.add(p)
+        uc.context_restore(ctx)
+        phases, pending, counts, self.depth = book
+        self.draws, self.dealt, self.move_matrix = [], [], False
+        self.phases, self.pending, self.counts = phases, pending, dict(counts)
+        self.resuming = True
+        self.script = [] if paused[1] == 'recalculate' else [value]
+        return self.run(uc.reg_read(UC_X86_REG_EIP))
+
+    def expand(self, items):
+        """Run every face of each (state, weight) in `items`: the distinct paused states reached,
+        as (key, [state, weight, depth]), the finished paths' and booked phases' weights by key,
+        and the number of runs."""
+        reached, runs = {}, 0
+        pmfs = defaultdict(lambda: defaultdict(float))
+        for state, w0, _depth in items:
+            n, _site = pickle.loads(zlib.decompress(state))[3]
+            for v in range(n):
+                w = w0 if _site == 'recalculate' else w0 * face_weight(v, n)
+                paused = self.resume(state, v)
+                runs += 1
+                self.book_phases(pmfs, w)
+                if paused:
+                    key, nxt = self.paused_state()
+                    if key in reached:
+                        reached[key][1] += w
+                        reached[key][2] = max(reached[key][2], self.depth)
+                    else:
+                        reached[key] = [nxt, w, self.depth]
+                else:
+                    add(pmfs, self.leaf_keys(), w)
+                    self.leaves.append(self.depth)
+        return list(reached.items()), {k: dict(v) for k, v in pmfs.items()}, runs
+
+
+# -- modes --------------------------------------------------------------------------------------
+
+def header(at):
+    o = at.oracle
+    return {'version': at.version, 'protocol': o.trace, 'casts': o.casts,
+            'attack': {'kind': at.kind, 'attacker slot': at.au, 'defender slot': at.du,
+                       'before': at.before}}
+
+
+def run_log(spec, version, seed):
+    at = Attack(spec, version)
+    at.m.w32(RANDSEED, seed)
+    at.run(at.begin)
+    out = header(at)
+    phases = [{**{k: v for k, v in p.items() if k != '_ptr'}, 'site': f"{p['site']:#x}"}
+              for p in at.phases]
+    for d in at.draws:
+        d['phase'] = None if d['phase'] is None else f"{d['phase']:#x}"
+    for d in at.dealt:
+        d['site'] = at.m.sym.name(d['site'])
+    out.update({'seed': seed, 'draws': at.draws, 'phases': phases, 'dealt': at.dealt,
+                'results': at.leaf_keys()})
+    out['results']['joint (to defender, to attacker)'] = list(
+        out['results']['joint (to defender, to attacker)'])
+    return out
+
+
+_worker = None
+
+
+def _start_worker(spec, version, digest):
+    global _worker
+    _worker = Attack(spec, version)
+    _worker.pause, _worker.script, _worker.leaves = True, [], []
+    if _worker.base_digest != digest:
+        raise RuntimeError('a worker built a different machine from the spec')
+
+
+def _expand(items):
+    _worker.leaves = []
+    reached, part, runs = _worker.expand(items)
+    return reached, part, runs, max(_worker.leaves, default=0)
+
+
+def run_enumerate(spec, version, seconds, jobs):
+    """Raises SystemExit when the enumeration exceeds `seconds` (None: no bound)."""
+    started = time.monotonic()
+    at = Attack(spec, version)
+    at.pause, at.script, at.leaves = True, [], []
+    pmfs = defaultdict(lambda: defaultdict(float))
+    runs, deepest, most, pauses = 1, 0, 1, 0
+    layer = {}
+    paused = at.run(at.begin)
+    at.book_phases(pmfs, 1.0)
+    if paused:
+        key, state = at.paused_state()
+        layer[key] = [state, 1.0, at.depth]
+    else:
+        add(pmfs, at.leaf_keys(), 1.0)
+    pool = None
+    try:
+        while layer:
+            pauses += 1
+            most = max(most, len(layer))
+            print(f'pause {pauses}: {len(layer)} states, {runs} runs so far', file=sys.stderr,
+                  flush=True)
+            items = list(layer.values())
+            chunks_n = min(len(items), jobs * 8)
+            cuts = [len(items) * i // chunks_n for i in range(chunks_n + 1)]
+            chunks = [items[a:b] for a, b in zip(cuts, cuts[1:])]
+            if jobs > 1 and len(items) > 1:
+                if pool is None:
+                    pool = multiprocessing.Pool(jobs, _start_worker, (spec, version, at.base_digest))
+                results = pool.imap(_expand, chunks)
+            else:
+                def local(chunk):
+                    at.leaves = []
+                    r = at.expand(chunk)
+                    return (*r, max(at.leaves, default=0))
+                results = map(local, chunks)
+            following = {}
+            for reached, part, n, leaf_depth in results:
+                runs += n
+                deepest = max(deepest, leaf_depth)
+                for key, (state, w, depth) in reached:
+                    if key in following:
+                        following[key][1] += w
+                        following[key][2] = max(following[key][2], depth)
+                    else:
+                        following[key] = [state, w, depth]
+                for k, pmf in part.items():
+                    for v, x in pmf.items():
+                        pmfs[k][v] += x
+                if seconds is not None and time.monotonic() - started > seconds:
+                    raise SystemExit(f'enumeration exceeds --seconds {seconds}')
+            layer = following
+    finally:
+        if pool is not None:
+            pool.terminate()
+    total = sum(pmfs['defender total'].values())
+    if abs(total - 1) > 1e-9:
+        raise RuntimeError(f'enumerated mass {total}, not 1')
+    out = header(at)
+    out.update({'runs': runs, 'pauses': pauses, 'most_draws_on_a_path': deepest,
+                'most_distinct_states_at_one_pause': most,
+                'weights': 'game: each face v of Random(n) weighted by its share of the 2^32 '
+                           'RandSeed values (face_weight)',
+                'game': publish(pmfs)})
+    return out
+
+
+def _sample_part(args):
+    spec, version, samples, seed = args
+    at = Attack(spec, version)
+    pmfs = defaultdict(lambda: defaultdict(int))
+    deepest = 0
+    for _ in range(samples):
+        at.to_base()
+        at.reset_log()
+        at.m.w32(RANDSEED, seed)
+        at.run(at.begin)
+        seed = at.m.u32(RANDSEED)
+        deepest = max(deepest, at.depth)
+        at.book_phases(pmfs, 1)
+        add(pmfs, at.leaf_keys(), 1)
+    return {k: dict(v) for k, v in pmfs.items()}, seed, deepest, header(at)
+
+
+def run_sample(spec, version, samples, seed, jobs):
+    n = max(1, min(jobs, samples))
+    parts = [(spec, version, samples // n + (i < samples % n), sample_seed(seed, i))
+             for i in range(n)]
+    if n > 1:
+        with multiprocessing.Pool(n) as pool:
+            results = pool.map(_sample_part, parts)
+    else:
+        results = [_sample_part(parts[0])]
+    pmfs = defaultdict(lambda: defaultdict(int))
+    for part, *_ in results:
+        for k, pmf in part.items():
+            for v, c in pmf.items():
+                pmfs[k][v] += c
+    out = results[0][3]
+    out.update({'samples': samples, 'seed': seed, 'parts': n,
+                'final_seeds': [r[1] for r in results],
+                'most_draws_on_a_path': max(r[2] for r in results),
+                'note': 'each pmf entry is [p, standard error sqrt(p(1-p)/N)]',
+                'sampled': publish(pmfs, samples)})
+    return out
+
+
+# -- cache --------------------------------------------------------------------------------------
+
+def fingerprint(version):
+    """What a result depends on beside the spec and the arguments (the module docstring)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
+    sources = {}
+    for mod in list(sys.modules.values()):
+        f = getattr(mod, '__file__', None)
+        if f and os.path.dirname(os.path.abspath(f)) == here:
+            sources[os.path.basename(f)] = sha(open(f, 'rb').read())
+    files, _ini = cm.game_files(version)
+    return {'version': version, 'sources': dict(sorted(sources.items())),
+            'Caster.exe md5': cm.identity()[1],
+            'virtual install': {k: sha(v) for k, v in sorted(files.items())},
+            'unicorn': sys.modules['unicorn'].__version__}
+
+
+def cache_dir(arg):
+    return arg or os.environ.get('CASTER_ATTACK_ORACLE_CACHE') or os.path.join(
+        os.path.expanduser('~'), '.cache', 'caster-attack-oracle')
+
+
+def cache_key(spec, version, mode, args):
+    h = hashlib.sha256()
+    h.update(json.dumps([spec, mode, args, fingerprint(version)], sort_keys=True).encode())
+    return h.hexdigest()
+
+
+def cached(directory, spec, version, mode, args, compute):
+    """`compute()`, or its cached result; an enumeration over its time bound is cached as
+    {"exceeds": message}."""
+    path = None
+    if directory:
+        path = os.path.join(directory, cache_key(spec, version, mode, args) + '.json')
+        if os.path.exists(path):
+            return json.load(open(path))
+    t = time.monotonic()
+    try:
+        res = compute()
+    except SystemExit as e:
+        if mode != 'enumerate' or 'exceeds --seconds' not in str(e):
+            raise
+        res = {'exceeds': str(e)}
+    res['wall seconds'] = round(time.monotonic() - t, 3)
+    if path:
+        os.makedirs(directory, exist_ok=True)
+        tmp = f'{path}.{os.getpid()}.tmp'
+        with open(tmp, 'w') as f:
+            json.dump(res, f)
+        os.replace(tmp, path)
+    return res
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('spec', nargs='?')
+    ap.add_argument('--version', required=True, choices=co.VERSIONS)
+    ap.add_argument('--fingerprint', action='store_true')
+    ap.add_argument('--mode', choices=('log', 'enumerate', 'sample', 'auto'), default='log')
+    ap.add_argument('--samples', type=int, help='default 2000; 1000000 in auto')
+    ap.add_argument('--seed', type=lambda s: int(s, 0), default=0x12345678)
+    ap.add_argument('--seconds', type=float, help='bound an enumeration (default 600 in auto)')
+    ap.add_argument('--jobs', type=int, default=os.cpu_count())
+    ap.add_argument('--cache', help='the cache directory (the module docstring)')
+    ap.add_argument('--no-cache', action='store_true')
+    a = ap.parse_args()
+    if a.fingerprint:
+        print(json.dumps(fingerprint(a.version), indent=1))
+        return
+    if a.spec is None:
+        ap.error('a spec is required')
+    spec = json.load(sys.stdin if a.spec == '-' else open(a.spec))
+    directory = None if a.no_cache else cache_dir(a.cache)
+    try:
+        if a.mode == 'log':
+            res = run_log(spec, a.version, a.seed)
+        else:
+            seconds = a.seconds if a.seconds is not None or a.mode != 'auto' else 600.0
+            samples = a.samples or (1000000 if a.mode == 'auto' else 2000)
+            res = None
+            if a.mode in ('enumerate', 'auto'):
+                res = cached(directory, spec, a.version, 'enumerate', {'seconds': seconds},
+                             lambda: run_enumerate(spec, a.version, seconds, a.jobs))
+                if 'exceeds' in res and a.mode == 'enumerate':
+                    raise SystemExit(res['exceeds'])
+            if a.mode == 'sample' or (a.mode == 'auto' and 'exceeds' in res):
+                res = cached(directory, spec, a.version, 'sample',
+                             {'samples': samples, 'seed': a.seed, 'jobs': a.jobs},
+                             lambda: run_sample(spec, a.version, samples, a.seed, a.jobs))
+    except cm.Halt as err:
+        res = {'version': a.version, 'error': f'Halt: {err}'}
+    print(json.dumps(res, indent=1))
+
+
+if __name__ == '__main__':
+    main()
