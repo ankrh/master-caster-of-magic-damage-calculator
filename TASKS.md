@@ -17,29 +17,35 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F817** | The CoM 1 control set: which controls CoM 1 offers, and in which frame. Category: decision. |
-| 2 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
-| 3 | **F449.1** | CoM 1 records (F398). Category: binary reconstruction. |
-| 4 | **F449.2** | CoM 1 combat entry, battlefield builder and walls, and combat start (F424, F425, F426, F399). Category: binary reconstruction. |
-| 5 | **F449.3** | CoM 1 click handler (F442). Category: binary reconstruction. |
-| 6 | **F449.4** | CoM 1 player-zero reads (F444). Needs F449.2, F449.3. Category: binary reconstruction. |
-| 7 | **F449.5** | The rest of the evidence the port cites, for CoM 1; split from the CoM 1 diff map before starting. Category: binary reconstruction. |
-| 8 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Category: binary reconstruction. |
-| 9 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5. Category: other. |
-| 10 | **F450.1** | `unit_types` build product for CoM 1 from its own `WIZARDS.EXE`, and the roster against it. Needs F449.1. Category: other. |
-| 11 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F450.1, F817, F818. Category: faithfulness. |
-| 12 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 13 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 14 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 15 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 16 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 17 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
-| 18 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 19 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 1 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
+| 2 | **F449.1** | CoM 1 records (F398). Category: binary reconstruction. |
+| 3 | **F449.2** | CoM 1 combat entry, battlefield builder and walls, and combat start (F424, F425, F426, F399). Category: binary reconstruction. |
+| 4 | **F449.3** | CoM 1 click handler (F442). Category: binary reconstruction. |
+| 5 | **F449.4** | CoM 1 player-zero reads (F444). Needs F449.2, F449.3. Category: binary reconstruction. |
+| 6 | **F449.5a** | CoM 1 unit constructor family: `BU_Construct`, `BU_Apply_Specials`, `BU_Apply_Level_Bonus`, `BU_HitPoints` and the hit-point recompute. Category: binary reconstruction. |
+| 7 | **F449.5b** | CoM 1 `BU_Apply_Battlefield_Effects`, `Calc_Battlefield_Bonuses` and `Load_Battle_Unit`. Category: binary reconstruction. |
+| 8 | **F449.5c** | CoM 1 `Calc_Unit_Level` with its experience table, `Create_Unit` and `Apply_Chaos_Channels`. Category: binary reconstruction. |
+| 9 | **F449.5d** | CoM 1 attack resolution: `BU_AttackTarget`, `BU_ProcessAttack`, `BU_ApplyDamage`, `Battle_Unit_Defense_Special`, the immunity, resistance and roll helpers, `BU_CauseFear`, `Battle_Unit_Heal`, `Target_Unit_Value` and `Random`. Category: binary reconstruction. |
+| 10 | **F449.5e** | CoM 1 combat spell resolution: `Spell_Resolve`, its prefix, the F402 and F471 routines, `A32_apply_class_16_effect`, `Spell_Resistance_Modifier` and `Warp_Creature_Writer`. Category: binary reconstruction. |
+| 11 | **F449.5f** | CoM 1 combat target screens: F313, F322–F325, the A32 fragments, the F250.4 slices and F662. Category: binary reconstruction. |
+| 12 | **F449.5g** | CoM 1 overland casts and in-place conversions: `OverlandCast_B29D4`, the overland writer splice, the target picker, Lycanthropy, the Zombie Mastery branch and `0x986BD`. Category: binary reconstruction. |
+| 13 | **F449.5h** | CoM 1 movement, terrain and walls: `Battle_Unit_Moves2`, `Unit_Moves2`, `FUN_9E8C0`, `Check_Wall_Of_Fire_Attack` and `FUN_9F7B8`. Category: binary reconstruction. |
+| 14 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Category: binary reconstruction. |
+| 15 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
+| 16 | **F450.1** | `unit_types` build product for CoM 1 from its own `WIZARDS.EXE`, and the roster against it. Needs F449.1. Category: other. |
+| 17 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F450.1, F818. Category: faithfulness. |
+| 18 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
+| 19 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 20 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 21 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 22 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 23 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
+| 24 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 25 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
-The CoM 1 halves of F226.2 and F229 are in F456 and F457; of F380, F381 and F522 in F817; of
+The CoM 1 halves of F226.2 and F229 are in F456 and F457; of F380, F381 and F522 in *CoM 1 control set*; of
 F495 in F820; of F270 in F270.2; of Q1, Q2 and Q8 in F450.1.
 
 | # | Subtask | Next outcome |
@@ -134,25 +140,26 @@ F495 in F820; of F270 in F270.2; of Q1, Q2 and Q8 in F450.1.
 | 5 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 | 6 | **M3** | CP 1.60 and CoM 1 Destruction distributions, after their hero progression. |
 
-## F817 — CoM 1 control set
+## CoM 1 control set
 
-Approved 2026-10-20 by the user in conversation. Category: **decision**. `COM1_CONTROLS`
-(`Calculator/control_tables.js`) is inherited from the deleted JavaScript port. Settle, for the
-user's decision, which controls CoM 1 offers and in which frame, from CoM 1's `SPELLDAT.LBX`, the
-helptext and the manual (`Reference docs/CoM1manual.HTML`), applying CLAUDE.md's rule that a
-version offers controls only for what changes its calculated numbers and its rule for the globals
-frame (*Input/output contract*). Leads, unverified: Terror's To Hit penalty, Cloud of Shadow (user,
-2026-09-29, from F485), Flying Fortress, Mass Invisibility, Uranus' Blessing, Consecration,
-Exaltation, Stasis, Lycanthropy, Flying and Wind Walking, the Warlord and Alchemy retorts, the
-Orihalcon and Nightshade weapon qualities, Blur's scope, and Chaos Surge's stacking. Absorbs the
-CoM 1 halves of F380 (Bad Moon and Nature Conjunction to the globals frame), F381 (the ward to
-the globals frame as a combat-city ward select) and F522 (whether CoM 1 has Lightning Resist).
-Decided by the user, 2026-10-20: Combat Summoned stays (CoM 1's combat-summon loader,
-`combat.c`:2504–2533, makes the unit Fantastic and sets some races); Exaltation is offered once
-its routine is reconstructed; Eternal Night is a card control for the owner plus a globals count
-of other holders; the Overland defender control stays, since Flying Fortress, Guardian, Heavenly
-Light and Wall of Fire read the strategic defender; Terror is a curse control whose cower roll is
-taken as passed. Open: the ward's frame and name, Chaos Surge as a count.
+Decided by the user 2026-10-20 (F817), from `COM1_CONTROLS` (`Calculator/control_tables.js`);
+F455.1–F457 implement it as each control's effect becomes supported. Re-derive each effect.
+- Drop: Lightning Resist, Cold Immunity, Charmed (returns with heroes).
+- Keep Combat Summoned: CoM 1's combat-summon loader (`combat.c`:2504–2533) makes the unit
+  Fantastic, sets some races and gives the Demon a random grant.
+- Add: Flying, Teleporting, Merging, Flight, Web, Heroism, Crusade, the Warlord retort, Mass
+  Invisibility; globals Flying Fortress and Cloud of Shadow.
+- Add once reconstructed: Terror (F449.2), as a curse control whose cower roll is taken as
+  passed; Orihalcon (F290); Wind Walking, Water Walking and the ally control (F449.2); Stasis
+  (F449.3); Supernatural, Raise Dead and Exaltation (F449.5d, F449.5e).
+- Bad Moon and Nature Conjunction move to the globals frame.
+- The ward: five globals checkboxes, one per realm, labelled Spell Ward.
+- Chaos Surge: a globals count of holders, 0–5.
+- Eternal Night: a card control for the owner, plus a globals count (0–3) of other holders.
+- The Overland defender control stays.
+- Not offered, because another control already states the outcome or the Rulings take the cast as
+  landed: Uranus' Blessing, Alchemy, Altar of Battle, Consecration, Herb Mastery, Gate of Hades,
+  Mana Leak, Entangle, Counter Magic, Heroic Heart, Lycanthropy, Nightshade.
 
 ## F818 — Rulings for CoM 1
 
@@ -165,15 +172,20 @@ Werewolves keep weapon quality; Exaltation against the bonus-HP deviation; Supre
 attacker first-turn exception; Invisibility revealed by an off-card Illusion-immune unit; the
 received holy bonus and resistance controls against CoM 1's hero auras. Answers from F449.1–F449.4
 are inputs where a Ruling cites an address.
+From the control-set decisions: Terror's cower roll taken as passed; the Demon's random grant in
+the combat-summon loader; Chaos Surge as a count, replacing the player-0 Ruling; Eternal Night's
+other holders; Exaltation narrowing the bonus-HP deviation; "Realm Ward" renamed Spell Ward in
+the spell-ward deviation; the strategic-defender Ruling with CoM 1 offering the control.
+F816's map lists the *Rulings* addresses that have no CoM 1 match.
 
 ## F449 — CoM 1 records, combat start and click path
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 to
-CoM 1 alone; split 2026-10-20 into F449.1–F449.5. Category: **binary reconstruction**, by diff
+CoM 1 alone; split 2026-10-20 into F449.1–F449.5h. Category: **binary reconstruction**, by diff
 pass or Method B per routine (`CLAUDE.md`, *Methods*), from the CoM 1 diff map (`F816.com1-diff-map.md`). Establish CoM 1's record
 layouts (F449.1: F398), combat entry, battlefield builder, walls and combat-start schedule
 (F449.2: F424, F425, F426, F399), click handler (F449.3: F442), player-zero reads (F449.4: F444),
-then the rest of the evidence the native port cites (F449.5), all under `Reference docs/DOS
+then the rest of the evidence the native port cites (F449.5a–F449.5h, split 2026-10-20 from the map), all under `Reference docs/DOS
 reconstructed/`, as `com1:` annotations or stated divergences. Where a CLAUDE.md Ruling cites a
 1.31 address, name CoM 1's counterpart or its absence. `unitcalc.c`:1064's `com1:=` is wrong: the
 statement is at `com1:0x97E1F` (F816).
@@ -183,7 +195,7 @@ statement is at `com1:0x97E1F` (F816).
 Approved 2026-10-20 by the user in conversation. Category: **other**. As F793 for CP 1.60:
 `tools/oracle.py` and `tools/attack_oracle.py` run CoM 1's `WIZARDS.EXE`, using the addresses
 the CoM 1 diff map and F449 establish, so `tools/oracle_compare.js` and `tools/attack_compare.js` check the CoM 1
-port. Needs F449.1–F449.5.
+port. Needs F449.1–F449.5h.
 
 ## F450.1 — CoM 1 unit types
 
@@ -215,7 +227,7 @@ Also (user, 2026-09-30, from F490): sweep the CoM 1 fixture prose that cites the
 
 ## F457 — CoM 1 requests
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Split by request family before starting, against the controls F817 settles. The CoM 1 requests, including the CoM 1 halves of the absorbed DOS rows, Focus Magic and Spell Lock (`Reference docs/DOS reconstructed/F326.evidence.md`, `F327.evidence.md`), and the CoM 1 half of F229 (the created-undead Exorcise penalty). Decision for the user, carried from F414: F429 moved the defending city's controls to the globals frame, and the `heavenlyLight` global states the city enchantment, so decide where Guardian Spirit's node path belongs (a Guardian Spirit melded with a node gives its defenders Heavenly Light's bonus, `Reference docs/CoM helptext.txt`:901). The modern rows apply the same decision. Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F456.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Split by request family before starting, against *CoM 1 control set*. The CoM 1 requests, including the CoM 1 halves of the absorbed DOS rows, Focus Magic and Spell Lock (`Reference docs/DOS reconstructed/F326.evidence.md`, `F327.evidence.md`), and the CoM 1 half of F229 (the created-undead Exorcise penalty). Decision for the user, carried from F414: F429 moved the defending city's controls to the globals frame, and the `heavenlyLight` global states the city enchantment, so decide where Guardian Spirit's node path belongs (a Guardian Spirit melded with a node gives its defenders Heavenly Light's bonus, `Reference docs/CoM helptext.txt`:901). The modern rows apply the same decision. Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F456.
 Also (user, 2026-09-29, from F440): cite DOS sources for, or narrow, the PROVENANCE entries this version's pre-port readers use without a cited DOS source (`woundedTopFigureHp`, `damageSpellResolution`, `wallOfFireToHit`, `wallOfFireAreaShape`) when this row retires those readers.
 Also the CoM 1 halves of the absorbed DOS rows; for Vertigo, CoM 1 has no local rebuild after the
 cast (`F324.evidence.md`). The absorbed DOS rows' leads, whose MoM 1.31 and CP 1.60 halves are ported (CP 1.60 in F454);
@@ -476,12 +488,12 @@ Approved 2026-09-24 by the user in conversation ("we choose to make it a global 
 ## F380 — Moon and Conjunction globals to the globals frame
 
 Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **other**. F338 filing 1 (`Reference docs/Globals-frame control census.md`). `badMoon` (CoM 1, CoM2, Warlord), `goodMoon` (CoM2, Warlord) and `natureConjunction` (CoM 1, CoM2, Warlord) apply to every unit of the matching realm with no owner test. Move them off the unit card into the globals frame and the matrix's global inputs, following F339's shape (`c2a4325`) and U02's shared version gate (`7e168ef`). Re-derive every claim.
-Re-scoped 2026-10-20: the CoM 1 half is in F817.
+Re-scoped 2026-10-20: the CoM 1 half is decided in *CoM 1 control set*.
 
 ## F381 — spell wards to the globals frame
 
 Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **other**. F338 filing 2. Spell Ward (CoM2, Warlord) and Realm Ward (CoM 1) apply their penalties to every unit of the warded realm fighting in the city, with no owner test. Replace the per-card controls with one globals-frame combat-city ward select and matrix global. The ward's counter of combat spells stays unmodelled (CLAUDE.md, Deliberate deviations); the tooltip says so. Re-derive every claim.
-Re-scoped 2026-10-20: the CoM 1 half is in F817.
+Re-scoped 2026-10-20: the CoM 1 half is decided in *CoM 1 control set*.
 
 ## F382 — Pillar of Faith range and floor
 
@@ -683,7 +695,7 @@ Category: **binary reconstruction**. Re-scoped 2026-10-20 by the user from docum
 `City_Best_Weapon` is commented as bounded to `{0,1,2,3}` by assignments at 1.31 addresses
 (`B9.evidence.md:41`, `unitcalc.c`:1053), yet CoM 1's `Create_Unit` sets `UE_ORIHALCON` when
 `best_weapon >> 8` is non-zero (`com1:0x97DEE`..`0x97DF2`), which that bound makes dead.
-Reconstruct CoM 1's own `City_Best_Weapon` and correct the losing reading; F817 needs it to state
+Reconstruct CoM 1's own `City_Best_Weapon` and correct the losing reading; *CoM 1 control set* needs it to state
 the weapon qualities CoM 1 can create.
 
 ### F293 — The modern group-15 permanent-Fantastic refusal is unwitnessed
