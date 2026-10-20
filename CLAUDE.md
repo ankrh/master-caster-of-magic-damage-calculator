@@ -478,7 +478,9 @@ INV-6. **State round-trip.** Serialize → load → serialize is a fixpoint, and
 review, a Claude agent and a GPT agent split the work: one implements, the other reviews, and the
 implementer revises once. Binary reconstruction uses Method B, two independent derivations, except
 that the CP 1.60 differences inside a routine already reconstructed for MoM 1.31 are reconciled by
-a diff pass, one agent amending that reconstruction (user, 2026-10-17). Both procedures are in
+a diff pass, one agent amending that reconstruction (user, 2026-10-17), and so are the CoM 1
+differences inside such a routine where the main agent judges a diff pass sufficient (user,
+2026-10-20). Both procedures are in
 `AGENT_WORKFLOW.md`. The preferred agents are Claude Opus 5.5 on medium
 effort and GPT-6 Sol on medium reasoning.
 

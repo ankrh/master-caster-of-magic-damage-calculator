@@ -31,20 +31,22 @@ evidence, written by the main agent: `Reference docs/DOS reconstructed/<PACKAGE>
 `WIZARDS.EXE`, `Reference docs/Caster binary/<PACKAGE>.evidence.md` for `CASTER.EXE`. It records the
 binary's hash, the address ranges and the extraction commands, so a packet can be regenerated.
 
-## Diff pass: CP 1.60 against a MoM 1.31 reconstruction
+## Diff pass: CP 1.60 or CoM 1 against a MoM 1.31 reconstruction
 
 CP 1.60's `WIZARDS.EXE` is a same-size, in-place patch of MoM 1.31's, so a 1.31 address reads
 the same place in both builds, except inside the overlays CP 1.60 relinked
 (`Reference docs/DOS reconstructed/F789.cp160-diff-map.md`), where a routine is found through
-its export slot.
+its export slot. CoM 1's differences are located by its own diff map in the same directory. For
+CoM 1 the main agent chooses, per routine, between a diff pass and Method B, from how much of the
+routine differs and whether its differences are moved code, in-place patches or rewritten logic.
 
-1. The main agent gives one Claude agent a routine's existing 1.31 reconstruction, the CP 1.60
+1. The main agent gives one Claude agent a routine's existing 1.31 reconstruction, the build's
    byte clusters that differ inside it or in the data it reads, the disassembly of each cluster
    in both builds, and both binaries' paths and hashes.
 2. The agent amends the reconstruction in place, following its annotation and `BUILD` branch
    conventions (`Reference docs/DOS reconstructed/README.md`), and records each difference and
    its addresses in the routine's evidence file.
-3. A cluster the agent cannot read with confidence, and a site where the CP 1.60 oracle
+3. A cluster the agent cannot read with confidence, and a site where the build's oracle
    contradicts the amended reading, is reconstructed under Method B.
 
 ## Launchers and prompts
