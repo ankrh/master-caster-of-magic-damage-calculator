@@ -337,25 +337,25 @@
 #define BU_ATTRIBS2_HOLY_BONUS               0x80
 #define PRAYER_SOURCE_DEFENDER_SLOT          0
 #define PRAYER_SOURCE_OTHER_SLOT             1
-#define COM1_SPFX_GROUP_UNKNOWN_0             0
-#define COM1_SPFX_GROUP_UNKNOWN_1             1
-#define COM1_SPFX_GROUP_UNKNOWN_2             2
-#define COM1_SPFX_GROUP_UNKNOWN_3             3
-#define COM1_SPFX_GROUP_UNKNOWN_4             4
-#define COM1_SPFX_GROUP_BYTES                 7
+/* CoM 1 hero-aura groups (COM1_AURA_*, dos_globals.h). Each is named for the CoM helptext
+ * ability whose formula and consumer its arithmetic matches (F449.5b): group 0 ammunition
+ * (com1:0x6C855), 1 ranged, 2 Fantastic To Hit/To Block, 3 defense (BU_Apply_Battlefield_Effects
+ * com1:0x90B96..0x90BD5), 4 movement (Battle_Unit_Moves2 com1:0x9F201). */
 #define COM1_SPFX_BLOCK_BYTES                 0x23
-#define COM1_HERO_BYTE_03_UNKNOWN_40          0x40
-#define COM1_HERO_BYTE_04_UNKNOWN_02          0x02
-#define COM1_HERO_BYTE_04_UNKNOWN_10          0x10
-#define COM1_HERO_BYTE_0B_UNKNOWN_08          0x08
-#define COM1_HERO_BYTE_0B_UNKNOWN_10          0x10
-#define COM1_HERO_BYTE_0B_UNKNOWN_20          0x20
-#define COM1_HERO_BYTE_0B_UNKNOWN_40          0x40
+/* Hero-template bytes: +0x03 and +0x04 are bytes 1 and 2 of the abilities dword at +0x02;
+ * +0x0B is a separate byte. */
+#define COM1_HERO_BYTE_03_GUIDING_BEACON      0x40 /* abilities 0x00004000 */
+#define COM1_HERO_BYTE_04_SOUL_LINKER         0x02 /* abilities 0x00020000 */
+#define COM1_HERO_BYTE_04_SOUL_LINKER2        0x10 /* abilities 0x00100000 */
+#define COM1_HERO_BYTE_0B_SUPPLY_COMMANDER    0x08
+#define COM1_HERO_BYTE_0B_DIVINE_BARRIER      0x10
+#define COM1_HERO_BYTE_0B_DIVINE_BARRIER2     0x20
+#define COM1_HERO_BYTE_0B_LOGISTICS           0x40
 
 #define DSEG_BATTLEFIELD_LEADERSHIP_PTR       0xC896
 #define DSEG_BATTLEFIELD_RESIST_PRAYER_PTR    0xC89A
 #define DSEG_PRAYER_SOURCE_FLAGS              0xC7B4
-#define DSEG_COM1_SPFX_MAXIMA                 0x3AAC
+#define DSEG_COM1_SPFX_MAXIMA                 DS_COM1_HERO_AURA_MAXIMA
 
 #define R6_5D_PLAYER_GLOBAL(player, index) \
     (*(int8_t *)(DSEG_PLAYER_GLOBALS_0 + (uint16_t)(player) * PLAYER_RECORD_BYTES + (index)))
@@ -4080,7 +4080,7 @@ com1_after_toblock_helper:
                                          131:—  160:0x9AAFD  com1:— */
                 v = (int16_t)(v + ((uint16_t)v >> 1));
                                       /* 131:—  160:0x9AB02  com1:— */
-            if (v > battlefield_resist_prayer_max[controller]) { /* 131:0x9AA6E  160:=  com1:0x9AA72 */
+            if (v > battlefield_resist_prayer_max[controller]) {
                                       /* 131:—  160:0x9AB06  com1:— */
                 battlefield_resist_prayer_max[controller] = v;
                                       /* 131:—  160:0x9AB4D  com1:— */
@@ -4113,7 +4113,7 @@ com1_after_toblock_helper:
                         | ((uint8_t)level_plus_one >> 1));
                                       /* INC AX then SHR AL only; 131:—  160:—
                                          com1:0x9AAE7..0x9AAED */
-            if (v > battlefield_resist_prayer_max[controller]) { /* 131:0x9AA6E  160:=  com1:0x9AA72 */
+            if (v > battlefield_resist_prayer_max[controller]) {
                                       /* 131:—  160:—  com1:0x9AAF0 */
                 battlefield_resist_prayer_max[controller] = v;
                                       /* 131:—  160:—  com1:0x9AB02 */
@@ -4123,67 +4123,67 @@ com1_after_toblock_helper:
             }
         }
 
-        if (((uint8_t __far *)hero)[3] & COM1_HERO_BYTE_03_UNKNOWN_40) {
+        if (((uint8_t __far *)hero)[3] & COM1_HERO_BYTE_03_GUIDING_BEACON) {
                                       /* 131:—  160:—  com1:0x9AB14 */
             int8_t v = (int8_t)(level_plus_one / 3);
                                       /* signed byte IDIV DL; 131:—  160:—  com1:0x9AB1B */
-            if (v > com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_1][controller])
+            if (v > com1_spfx_max[COM1_AURA_GUIDING_BEACON][controller])
                                       /* 131:—  160:—  com1:0x9AB22 */
-                com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_1][controller] = v;
+                com1_spfx_max[COM1_AURA_GUIDING_BEACON][controller] = v;
                                       /* 131:—  160:—  com1:0x9AB28 */
         }
-        if (((uint8_t __far *)hero)[4] & COM1_HERO_BYTE_04_UNKNOWN_02) {
+        if (((uint8_t __far *)hero)[4] & COM1_HERO_BYTE_04_SOUL_LINKER) {
                                       /* 131:—  160:—  com1:0x9AB2C */
             int8_t v = (int8_t)(level_plus_one / 2);
                                       /* signed byte IDIV DL; 131:—  160:—  com1:0x9AB33 */
-            if (v > com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_2][controller])
+            if (v > com1_spfx_max[COM1_AURA_SOUL_LINKER][controller])
                                       /* 131:—  160:—  com1:0x9AB3A */
-                com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_2][controller] = v;
+                com1_spfx_max[COM1_AURA_SOUL_LINKER][controller] = v;
                                       /* 131:—  160:—  com1:0x9AB40 */
         }
-        if (((uint8_t __far *)hero)[4] & COM1_HERO_BYTE_04_UNKNOWN_10) {
+        if (((uint8_t __far *)hero)[4] & COM1_HERO_BYTE_04_SOUL_LINKER2) {
                                       /* 131:—  160:—  com1:0x9AB44 */
             int16_t product = (int16_t)(int8_t)(uint8_t)level_plus_one * 3;
             int8_t v = (int8_t)(product / 4);
                                       /* signed byte IMUL then IDIV; 131:—  160:—
                                          com1:0x9AB4B..0x9AB54 */
-            if (v > com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_2][controller])
+            if (v > com1_spfx_max[COM1_AURA_SOUL_LINKER][controller])
                                       /* 131:—  160:—  com1:0x9AB56 */
-                com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_2][controller] = v;
+                com1_spfx_max[COM1_AURA_SOUL_LINKER][controller] = v;
                                       /* 131:—  160:—  com1:0x9AB5C */
         }
-        if (((uint8_t __far *)hero)[0x0B] & COM1_HERO_BYTE_0B_UNKNOWN_08) {
+        if (((uint8_t __far *)hero)[0x0B] & COM1_HERO_BYTE_0B_SUPPLY_COMMANDER) {
                                       /* 131:—  160:—  com1:0x9AB60 */
-            if (2 > com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_0][controller])
+            if (2 > com1_spfx_max[COM1_AURA_SUPPLY_COMMANDER][controller])
                                       /* 131:—  160:—  com1:0x9AB67 */
-                com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_0][controller] = 2;
+                com1_spfx_max[COM1_AURA_SUPPLY_COMMANDER][controller] = 2;
                                       /* 131:—  160:—  com1:0x9AB70 */
         }
-        if (((uint8_t __far *)hero)[0x0B] & COM1_HERO_BYTE_0B_UNKNOWN_10) {
+        if (((uint8_t __far *)hero)[0x0B] & COM1_HERO_BYTE_0B_DIVINE_BARRIER) {
                                       /* 131:—  160:—  com1:0x9AB74 */
             int8_t v = (int8_t)(level_plus_one / 3);
                                       /* 131:—  160:—  com1:0x9AB7B */
-            if (v > com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_3][controller])
+            if (v > com1_spfx_max[COM1_AURA_DIVINE_BARRIER][controller])
                                       /* 131:—  160:—  com1:0x9AB82 */
-                com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_3][controller] = v;
+                com1_spfx_max[COM1_AURA_DIVINE_BARRIER][controller] = v;
                                       /* 131:—  160:—  com1:0x9AB88 */
         }
-        if (((uint8_t __far *)hero)[0x0B] & COM1_HERO_BYTE_0B_UNKNOWN_20) {
+        if (((uint8_t __far *)hero)[0x0B] & COM1_HERO_BYTE_0B_DIVINE_BARRIER2) {
                                       /* 131:—  160:—  com1:0x9AB8C */
             int8_t v = (int8_t)(level_plus_one / 2);
                                       /* 131:—  160:—  com1:0x9AB93 */
-            if (v > com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_3][controller])
+            if (v > com1_spfx_max[COM1_AURA_DIVINE_BARRIER][controller])
                                       /* 131:—  160:—  com1:0x9AB9A */
-                com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_3][controller] = v;
+                com1_spfx_max[COM1_AURA_DIVINE_BARRIER][controller] = v;
                                       /* 131:—  160:—  com1:0x9ABA0 */
         }
-        if (((uint8_t __far *)hero)[0x0B] & COM1_HERO_BYTE_0B_UNKNOWN_40) {
+        if (((uint8_t __far *)hero)[0x0B] & COM1_HERO_BYTE_0B_LOGISTICS) {
                                       /* 131:—  160:—  com1:0x9ABA4 */
             int8_t v = (int8_t)(level_plus_one / 2);
                                       /* 131:—  160:—  com1:0x9ABAB */
-            if (v > com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_4][controller])
+            if (v > com1_spfx_max[COM1_AURA_LOGISTICS][controller])
                                       /* 131:—  160:—  com1:0x9ABB2 */
-                com1_spfx_max[COM1_SPFX_GROUP_UNKNOWN_4][controller] = v;
+                com1_spfx_max[COM1_AURA_LOGISTICS][controller] = v;
                                       /* 131:—  160:—  com1:0x9ABB8 */
         }
 
@@ -4194,7 +4194,7 @@ com1_after_toblock_helper:
                         | (uint8_t)(half + (half >> 1)));
                                       /* AL-only shifts/add preserve AH; 131:—  160:—
                                          com1:0x9ABD3..0x9ABDC */
-            if (v > battlefield_resist_prayer_max[controller]) { /* 131:0x9AA6E  160:=  com1:0x9AA72 */
+            if (v > battlefield_resist_prayer_max[controller]) {
                                       /* 131:—  160:—  com1:0x9ABE3 */
                 battlefield_resist_prayer_max[controller] = v;
                                       /* 131:—  160:—  com1:0x9ABF5 */
@@ -4238,6 +4238,8 @@ com1_after_spfx_mana_helper:
     }
 
 #if BUILD == COM1
+    /* CoM 1 ends every call by rebuilding every battle unit, whatever its status, with
+       BU_Construct and BU_Apply_Battlefield_Effects; nothing saves movement around it. */
     goto com1_relocated_battle_unit_tail;
                                       /* near JMP outside the extent; 131:—  160:—
                                          com1:0x9ACFE */

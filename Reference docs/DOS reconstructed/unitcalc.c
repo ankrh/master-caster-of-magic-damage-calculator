@@ -16,6 +16,7 @@
  */
 
 #include "MOM_DAT.h"
+#include "dos_globals.h"
 
 /*
  * Field-scoped symbolic values used by the landed reconstruction. The raw values stay here so a
@@ -98,10 +99,15 @@
 #define MV_FLYING                 0x0008
 #define MV_TELEPORT               0x0010
 #define MV_MERGING                0x0080
-#define MV_UNKNOWN_0100           0x0100 /* CoM 1 Supreme Light write; read meaning untraced */
-#define MV_UNKNOWN_0200           0x0200 /* CoM 1 item-power write; read meaning untraced */
+#define MV_COM1_REGENERATES       0x0100 /* CoM 1: set by Supreme Light (com1:0x90A57); the
+                                            post-combat pass takes it as Regeneration
+                                            (com1:0x9BFFA); F449.5b */
+#define MV_UNKNOWN_0200           0x0200 /* CoM 1 item-power write (com1:0x8E2E7); read at
+                                            com1:0x855A2, which spends bu+0x1B on random
+                                            summoning spells; ability name not established */
 #define MV_LAND_LINK              0x0060 /* CoM 1 aggregate; component meanings not yet decoded */
-#define MV_UNKNOWN_0400           0x0400 /* CoM 1: meaning not established */
+#define MV_COM1_TERROR            0x0400 /* CoM 1: set on the enemies of a Terror holder before
+                                            their cower roll (com1:0x6C73D); F449.5b */
 #define MV_UNKNOWN_0800           0x0800 /* CoM 1 Moves2: halve a changed movement maximum */
 #define MV_UNKNOWN_1000           0x1000 /* CoM 1 Moves2: suppress current-movement carry-over */
 
@@ -302,6 +308,12 @@
 #define OE_WIND_MASTERY                 0x04
 #define OE_CRUSADE                      0x11
 #define OE_CHARM_OF_LIFE                0x15
+/* CoM 1 per-side hero-aura maxima that the recompute's relocated tail reads (com1:0x90B96,
+   0x90BB0, 0x90BBC); Calc_Battlefield_Bonuses writes them (combat.c). */
+#define COM1_AURA_MAX(group)  ((int8_t *)(DS_COM1_HERO_AURA_MAXIMA + (group) * COM1_AURA_GROUP_BYTES))
+#define guiding_beacon_max              COM1_AURA_MAX(COM1_AURA_GUIDING_BEACON)  /* DS:0x3AB3 */
+#define soul_linker_max                 COM1_AURA_MAX(COM1_AURA_SOUL_LINKER)     /* DS:0x3ABA */
+#define divine_barrier_max              COM1_AURA_MAX(COM1_AURA_DIVINE_BARRIER)  /* DS:0x3AC1 */
 
 /* Item weapon types at _ITEMS[].type (+0x21). */
 #define it_Sword                        0
@@ -314,8 +326,8 @@
 #define it_Shield                       7
 
 /* Hero-template ability word at record +0x02. */
-#define HSA_UNKNOWN_AMMO_00000004        0x00000004UL
-#define HSA_UNKNOWN_AMMO_00000020        0x00000020UL
+#define HSA_COM1_CAPACITY                0x00000004UL /* CoM 1; named from helptext (F449.5b) */
+#define HSA_COM1_CAPACITY2               0x00000020UL /* CoM 1 Super Capacity */
 #define HSA_BLADEMASTER                  0x00000040UL
 #define HSA_BLADEMASTER2                 0x00000080UL
 #define HSA_MIGHT                        0x00008000UL
@@ -328,8 +340,8 @@
 #define HSA_AGILITY                      0x80000000UL
 #define HA_CONSTITUTION                 0x1000
 #define HA_SUPER_CONSTITUTION           0x2000
-#define COM1_HERO_AMMO_FACTOR_04             2
-#define COM1_HERO_AMMO_FACTOR_20             3
+#define COM1_HERO_AMMO_FACTOR_CAPACITY       2
+#define COM1_HERO_AMMO_FACTOR_CAPACITY2      3
 #define COM1_HERO_AMMO_DIVISOR                4
 
 #define UA_LARGESHIELD                  0x0002
@@ -2591,7 +2603,8 @@ void __far Load_Battle_Unit(int16_t unit_idx, struct s_BATTLE_UNIT __far *bu)
     bu->Gold_Melee = bu->Gold_Ranged = bu->Gold_Defense = bu->Gold_Resist = 0;
     bu->Gold_Hits = bu->Grey_Melee = bu->Grey_Ranged = bu->Grey_Defense = 0;
     bu->Grey_Resist = 0;
-    /* Unlike both MoM builds, CoM initializes this cache/sentinel byte. com1:0x8EB57 */
+    /* Unlike both MoM builds, CoM initializes this byte. In CoM 1 it is Battle_Unit_Moves2's
+       movement cache, which 0xFF marks unset (com1:0x9F299..0x9F2A4). com1:0x8EB57 */
     bu->Grey_Hits = BU_GREY_HITS_UNINITIALIZED;
     /* com1:0x8EB67 */
     bu->bufpi = BU_PICTURE_UNASSIGNED;
@@ -2624,10 +2637,10 @@ void __far Load_Battle_Unit(int16_t unit_idx, struct s_BATTLE_UNIT __far *bu)
             /* The first bit wins if both are set. Branches land at the shared arithmetic or the
                factor increment. com1:0x8EBD0 jne 0x8EBE3,
                com1:0x8EBD7 jne 0x8EBE2 */
-            if (abilities & HSA_UNKNOWN_AMMO_00000004)
-                factor = COM1_HERO_AMMO_FACTOR_04;
-            else if (abilities & HSA_UNKNOWN_AMMO_00000020)
-                factor = COM1_HERO_AMMO_FACTOR_20;
+            if (abilities & HSA_COM1_CAPACITY)
+                factor = COM1_HERO_AMMO_FACTOR_CAPACITY;
+            else if (abilities & HSA_COM1_CAPACITY2)
+                factor = COM1_HERO_AMMO_FACTOR_CAPACITY2;
 
             if (factor != 0) {
                 /* Full signed arithmetic idiom: `mov al,Level; cbw; inc ax; imul cx;
@@ -2647,8 +2660,9 @@ void __far Load_Battle_Unit(int16_t unit_idx, struct s_BATTLE_UNIT __far *bu)
         /* CoM retains the copied low Move_Flags byte but clears its high byte. com1:0x8EC08 */
         *((uint8_t __far *)bu + BU_OFF_MOVE_FLAGS_HI) = 0;
         /* Signed Level is an unchecked index into cs:0x018B; values 0..8 map to the quoted table.
-           This discards the high byte of the unit type's imported Attribs_2 word. No reader of
-           battle-unit +0x1B was located, so the table values remain semantically UNKNOWN.
+           This discards the high byte of the unit type's imported Attribs_2 word. Its reader,
+           com1:0x855B2, spends it on random summoning spells for a unit with MV_UNKNOWN_0200;
+           the table's meaning is not established (F449.5b).
            com1:0x8EC0D,0x8EC12, com1:0x8EC17; table com1:0x8DD5B */
         bu->Unused_1Bh = com1_unknown_1b_by_level[level];
     }
@@ -4173,13 +4187,16 @@ after_prayer:
         bu->Grey_Resist += 2;                          /* 131:—  160:—  com1:0x90563 */
     }
 
-    if (bu->Move_Flags & MV_UNKNOWN_0400)              /* 131:—  160:—  com1:0x9056B -> 0x90576 */
+    /* Terror's -1 To Hit, whether or not the unit cowered. */
+    if (bu->Move_Flags & MV_COM1_TERROR)               /* 131:—  160:—  com1:0x9056B -> 0x90576 */
         bu->tohit--;                                   /* 131:—  160:—  com1:0x90572 */
 
     {   int16_t guardian = 1;                          /* 131:—  160:—  com1:0x9057C */
         if (*((uint8_t __far *)&players[bu->controller_idx] + COM1_PLAYER_GUARDIAN_OFF) == 0)
                                                         /* 131:—  160:—  com1:0x90582..0x9058E; DS:0x9F34 */
             guardian = 0;                              /* 131:—  160:—  com1:0x90590 */
+        /* `cmp byte [0x9284],1` reads the low byte only; the controller is zero-extended
+           (`xor ah,ah` at 0x9057A) before the word compare with the defender. */
         if (_combat_environ == 1
             && bu->controller_idx == _combat_defender_player
             && guardian != 0) {                        /* 131:—  160:—  com1:0x90595,0x905A6 -> 0x905A8/0x905B8 */
@@ -4195,6 +4212,10 @@ after_prayer:
     goto com1_relocated_tail_0x90B8E;
 
 com1_reentry_0x905BB:
+    /* No reload: 0x905BB reads +0x35 through the ES:BX Battle_Unit_Moves2 returned with, its
+       BU_From_DI result &_battle_units[index] (com1:0x9F294, or 0x9F138 on its early exit).
+       That is `bu` because the tail computed index from bu's offset. `cmp al,[0xC584]` compares
+       the low byte of the defender word only. */
     if (bu->controller_idx == _combat_defender_player  /* 131:—  160:—  com1:0x905BB -> 0x905C8/0x9064B */
         && battlefield->city_enchantments[CITY_ENCHANT_HEAVENLY_LIGHT] != 0) {
                                                         /* raw battlefield +0x1593; 131:—  160:—  com1:0x905C8 -> 0x905D6/0x9064B */
@@ -4518,7 +4539,7 @@ cp160_after_006A:
             }
             bu->defense += bu->resist / 3;              /* signed idiv; com1:0x90A46..0x90A4F */
             bu->Gold_Defense += bu->resist / 3;         /* com1:0x90A53 */
-            bu->Move_Flags |= MV_UNKNOWN_0100;          /* byte OR at +0x17; com1:0x90A57 */
+            bu->Move_Flags |= MV_COM1_REGENERATES;      /* byte OR at +0x17; com1:0x90A57 */
         }
     }
 
@@ -4580,10 +4601,12 @@ cp160_after_006A:
 #if BUILD == COM1
 com1_relocated_tail_0x90B8E:
     /* Entered from 0x905B8 in the same frame, before Heavenly Light. */
+    /* The side-wide hero-aura maxima Calc_Battlefield_Bonuses stores (com1:0x9AB14..0x9ABB8). */
     di = (uint8_t)bu->controller_idx;                    /* com1:0x90B8E..0x90B94 */
     cl = guiding_beacon_max[di];                         /* DS:0x3AB3; com1:0x90B96 */
     if (bu->ranged_type > 0 && bu->ranged_type < RAT_THROWN) {
-                                                        /* com1:0x90B9A -> 0x90BA8/0x90BB0 */
+                                                        /* signed; not gated on bu->ranged;
+                                                           com1:0x90B9A -> 0x90BA8/0x90BB0 */
         bu->ranged += cl;                                /* com1:0x90BA8 */
         bu->Gold_Ranged += cl;                           /* com1:0x90BAC */
     }
@@ -4592,10 +4615,13 @@ com1_relocated_tail_0x90B8E:
     bu->Gold_Defense += cl;                              /* com1:0x90BB8 */
     cl = soul_linker_max[di];                            /* DS:0x3ABA; com1:0x90BBC */
     if (bu->Abilities & UA_FANTASTIC) {                  /* com1:0x90BC0 -> 0x90BC9/0x90BD9 */
-        bu->tohit += cl / 2;                             /* com1:0x90BC9..0x90BCD */
-        bu->toblock += cl / 2;                           /* com1:0x90BD1 */
-        bu->tohit += cl % 2;                             /* com1:0x90BD5 */
+        /* `xor ah,ah; mov cl,2; idiv cl`: the byte is zero-extended, AL = v/2, AH = v%2. */
+        bu->tohit += (uint8_t)cl / 2;                    /* com1:0x90BC9..0x90BCD */
+        bu->toblock += (uint8_t)cl / 2;                  /* com1:0x90BD1 */
+        bu->tohit += (uint8_t)cl % 2;                    /* com1:0x90BD5 */
     }
+    /* Far 03E0:003E resolves to 0x9F12D in CoM 1. Its result in AX is discarded (pop cx at
+       0x90BEE); it stores movement_points (+0x07) and the movement cache (+0x6D). */
     Battle_Unit_Moves2((int16_t)(((uint16_t)bu - (uint16_t)_battle_units) / 0x6E));
                                                         /* call com1:0x90BE9; setup 0x90BD9..0x90BEE */
     /* com1:0x90BEF..0x90BFD — fourteen nops. */
