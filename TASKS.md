@@ -20,17 +20,16 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 1 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
 | 2 | **F449.3** | Finish the Method B unit F449.3 left open (`FUN_75B58`, the fragment `0x6C5C0`, `0x9E544`; packet and GPT derivation in `.reviews/F449.3/`); the diff-pass reading is merged (`F449.3.com1-click.evidence.md`). Category: binary reconstruction. |
 | 3 | **F449.4** | CoM 1 player-zero reads (F444). Needs F449.2, F449.3. Category: binary reconstruction. |
-| 4 | **F449.5h** | CoM 1 movement, terrain and walls: `Battle_Unit_Moves2`, `Unit_Moves2`, `FUN_9E8C0`, `Check_Wall_Of_Fire_Attack` and `FUN_9F7B8`. Category: binary reconstruction. |
-| 5 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
-| 6 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
-| 7 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 8 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 9 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 10 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 11 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 12 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
-| 13 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 14 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 4 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
+| 5 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
+| 6 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
+| 7 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 8 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 9 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 10 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 11 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
+| 12 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 13 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
@@ -167,6 +166,9 @@ the combat-summon loader; Chaos Surge as a count, replacing the player-0 Ruling;
 other holders; Exaltation narrowing the bonus-HP deviation; "Realm Ward" renamed Spell Ward in
 the spell-ward deviation; the strategic-defender Ruling with CoM 1 offering the control.
 F816's map lists the *Rulings* addresses that have no CoM 1 match.
+From F449.5h: the movement-left Ruling's `0x9F151` has no CoM 1 counterpart; what can leave no
+movement in CoM 1 is the webbed return, the preparation pass's zero store for Black Sleep or Stasis
+(`0x6C9DC`), Entangle's clamp and the movement catch-up adjustment.
 From F290: Uranus' Blessing gives any unit built in the city weapon quality 1–3 and Orihalcon with
 no building or race condition, and Evil Presence cancels the Alchemists' Guild route; the
 built-in-city Ruling needs a CoM 1 form.
@@ -225,7 +227,9 @@ aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
   `native/translate.c`'s `fantastic_row` take the immediate bound `0x97`, and `TBL_EXPERIENCE` CoM 1's
   values (`F449.5c.com1-level-creation.evidence.md`). Correct the comment at
   `native/unitcalc.c`:183–186: CP 1.60's `Attribs_2` import is a byte store (F449.5a).
-- **F455.2**: the recompute and battlefield effects (`F449.5b.com1-battlefield.evidence.md`), including `Eternal_Night_Penalty_0x90B11`,
+- **F455.2**: the recompute and battlefield effects (`F449.5b.com1-battlefield.evidence.md`; the
+  recompute's `Battle_Unit_Moves2` call writes `movement_points` and `+0x6D`, so
+  `native/combat_start.c`'s "writes nothing" is false for CoM 1, `F449.5h.com1-movement-walls.evidence.md`), including `Eternal_Night_Penalty_0x90B11`,
   Supreme Light (`unitcalc.c`:4494–4512) and the ward penalty.
 - **F455.3**: `BU_UnitLoadToBattle`'s summon conversions, and the all-slot rebuild (the cast-exit
   bridge in `P1.1.evidence.md`) in `combat.c`. `com1_hero_mana_table` and
@@ -233,7 +237,7 @@ aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
 
 ## F456 — CoM 1 combat readers
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As CP 1.60's click port (F453, `9da7f54`) for CoM 1, with the CoM 1 half of F226.2 (Create Undead damage routing). Every difference from CP 1.60's port, `Random`'s 8192-word draw included, is in `F449.5d.com1-attack.evidence.md`. Check with the DOS instruments once F819 lands. Needs F455.3.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As CP 1.60's click port (F453, `9da7f54`) for CoM 1, with the CoM 1 half of F226.2 (Create Undead damage routing). Every difference from CP 1.60's port, `Random`'s 8192-word draw included, is in `F449.5d.com1-attack.evidence.md`. Wall of Fire's defender-controller exemption and strength 10, and `0x9E8C0`'s CoM 1 city stores and node helper, are in `F449.5h.com1-movement-walls.evidence.md`. Check with the DOS instruments once F819 lands. Needs F455.3.
 Also (user, 2026-09-30, from F490): sweep the CoM 1 fixture prose that cites the old DOS readers (`dosDefenseForAttack`, `getBlurChance`, `applyPairToHitModifiers`).
 
 ## F457 — CoM 1 requests
