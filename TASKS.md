@@ -21,17 +21,16 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 2 | **F449.3** | Finish the Method B unit F449.3 left open (`FUN_75B58`, the fragment `0x6C5C0`, `0x9E544`; packet and GPT derivation in `.reviews/F449.3/`); the diff-pass reading is merged (`F449.3.com1-click.evidence.md`). Category: binary reconstruction. |
 | 3 | **F449.4** | CoM 1 player-zero reads (F444). Needs F449.2, F449.3. Category: binary reconstruction. |
 | 4 | **F449.5h** | CoM 1 movement, terrain and walls: `Battle_Unit_Moves2`, `Unit_Moves2`, `FUN_9E8C0`, `Check_Wall_Of_Fire_Attack` and `FUN_9F7B8`. Category: binary reconstruction. |
-| 5 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Category: binary reconstruction. |
-| 6 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
-| 7 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
-| 8 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 9 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 10 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 11 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 12 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 13 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
-| 14 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 15 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 5 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
+| 6 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
+| 7 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
+| 8 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 9 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 10 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 11 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 12 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
+| 13 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 14 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
@@ -140,7 +139,7 @@ F455.1–F457 implement it as each control's effect becomes supported. Re-derive
 - Add: Flying, Teleporting, Merging, Flight, Web, Heroism, Crusade, the Warlord retort, Mass
   Invisibility; globals Flying Fortress and Cloud of Shadow.
 - Add once reconstructed: Terror (F449.2), as a curse control whose cower roll is taken as
-  passed; Orihalcon (F290); Wind Walking, Water Walking and the ally control (F449.2); Stasis
+  passed; Orihalcon, a mark valid only with weapon quality 1–3 (`F290.com1-best-weapon.evidence.md`); Wind Walking, Water Walking and the ally control (F449.2); Stasis
   (F449.3); Raise Dead and Exaltation (F449.5e). Supernatural has no attack effect in CoM 1
   (F449.5d: its one resolver test is dead), so by the offering rule it is not offered.
 - Bad Moon and Nature Conjunction move to the globals frame.
@@ -168,6 +167,9 @@ the combat-summon loader; Chaos Surge as a count, replacing the player-0 Ruling;
 other holders; Exaltation narrowing the bonus-HP deviation; "Realm Ward" renamed Spell Ward in
 the spell-ward deviation; the strategic-defender Ruling with CoM 1 offering the control.
 F816's map lists the *Rulings* addresses that have no CoM 1 match.
+From F290: Uranus' Blessing gives any unit built in the city weapon quality 1–3 and Orihalcon with
+no building or race condition, and Evil Presence cancels the Alchemists' Guild route; the
+built-in-city Ruling needs a CoM 1 form.
 From F449.5e: Terror's request stores only its combat-enchantment slot (its mark and cower roll
 come from the preparation pass); Stasis can be cast overland or in combat, and the overland-cast
 Ruling would make it the overland form; every combat cast exits through an all-unit rebuild.
@@ -696,16 +698,6 @@ stating both own and enemy Eternal Night takes a −2 Ranged the engine skips. A
 Settle `ETERNALNIGHTCOUNT`'s population as part of the fix — whether it counts all wizards or
 opponents only is not established in the files read so far, though the `HASGLOBAL` guard the fix
 turns on is unambiguous. Expect preset movement.
-
-### F290 — CoM 1's `City_Best_Weapon` and its Orihalcon test
-
-Category: **binary reconstruction**. Re-scoped 2026-10-20 by the user from documentation.
-
-`City_Best_Weapon` is commented as bounded to `{0,1,2,3}` by assignments at 1.31 addresses
-(`B9.evidence.md:41`, `unitcalc.c`:1053), yet CoM 1's `Create_Unit` sets `UE_ORIHALCON` when
-`best_weapon >> 8` is non-zero (`com1:0x97DEE`..`0x97DF2`), which that bound makes dead.
-Reconstruct CoM 1's own `City_Best_Weapon` and correct the losing reading; *CoM 1 control set* needs it to state
-the weapon qualities CoM 1 can create.
 
 ### F293 — The modern group-15 permanent-Fantastic refusal is unwitnessed
 

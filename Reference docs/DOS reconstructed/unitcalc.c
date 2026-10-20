@@ -992,6 +992,139 @@ void far Player_Globals_Clear_E0CC8(int16_t player)                       /* 131
 }                                                                         /* 131:0xE0F87 */
 
 /* ===========================================================================================
+ * City_Best_Weapon(city) and its square collector City_Catchment_Squares (0xC008C)      [F290]
+ *
+ * Overlay 161 slot 26 (far 0x508:0xA2), raw extent 0xED297..0xED393 in every build; sole caller
+ * Create_Unit 0x97DD6. Low byte: weapon quality 0..3, stored in the unit's mutations. High byte:
+ * 0, or in CoM 1 1 when an examined square holds Orihalcon (Create_Unit sets UE_ORIHALCON).
+ * CP 1.60's bytes differ at 0xED2B0..0xED2E3 and are not reconstructed (`160:?`); 0xC008C
+ * (overlay 142 slot 0) is byte-identical in all three builds. Ledgers in
+ * F290.com1-best-weapon.evidence.md.
+ * =========================================================================================== */
+
+/* _CITIES[] fields read here: wx +0x0F, wy +0x10, wp +0x11, bldg_status[] +0x1F,
+   enchantments[] +0x43 (stride 0x72 at far [0x9CBC]). */
+#define BLDG_ALCHEMISTS_GUILD            19     /* bldg_status +0x32 = 0x1F + 19 */
+#define CITY_ENCHANT_COM1_URANUS_BLESS   0x04   /* enchantments +0x47; 1.31 index 4 is Cursed
+                                                   Lands, not read here (DGROUP 0x1EE4 name table) */
+#define CITY_ENCHANT_NONE                0x00   /* only the zero test is made: com1:0xED2B4, 0xED2CC */
+
+/* Overland byte maps [plane][y][x] at far [0x9CB8] and [0x9CB4]. */
+#define WORLD_WIDTH                      60     /* 0x3C */
+#define WORLD_HEIGHT                     40     /* 0x28 */
+#define WORLD_PLANE_SIZE                 0x960
+#define CATCHMENT_RADIUS                 2      /* dy, dx -2..2 (0xFFFE..2); outer rows -1..1 */
+#define MAPFLAG_CORRUPTION               0x20   /* [0x9CB4] byte; survey 131:0x7012E/0x7014F,
+                                                   com1:0x7018D -> 0x705AA/0x705B6 "Corruption" */
+#define MAPSPECIAL_MINERAL_MASK_131      0x0F   /* 1.31 survey 0x701A4 masks the same way */
+#define MAPSPECIAL_MITHRIL               0x06   /* survey 0x7071F "Mithril Ore" */
+#define MAPSPECIAL_ADAMANTIUM            0x07   /* survey 0x70738 "Adamantium Ore" */
+#define MAPSPECIAL_COM1_ORIHALCON        0x10   /* com1 survey 0x701AB "Orihalcon Ore" */
+extern uint8_t far *g_9CB8;             /* far DS:0x9CB8, terrain specials */
+extern uint8_t far *g_9CB4;             /* far DS:0x9CB4, square flags */
+#define MAP_SPECIAL(p, y, x) (g_9CB8[(p) * WORLD_PLANE_SIZE + (y) * WORLD_WIDTH + (x)])
+#define MAP_FLAGS(p, y, x)   (g_9CB4[(p) * WORLD_PLANE_SIZE + (y) * WORLD_WIDTH + (x)])
+
+/* City_Best_Weapon's word: low byte a weapon quality (UM_WEAPON_QUALITY_MASK), high byte CoM 1's
+   Orihalcon flag. */
+#define WQ_NORMAL                        0
+#define WQ_MAGIC                         UM_MAGIC_WEAPONS
+#define WQ_MITHRIL                       2
+#define WQ_ADAMANTIUM                    3
+#define CBW_LO_MASK                      0x00FF
+#define CBW_COM1_ORIHALCON               0x0100 /* byte [bp-7] = 1: com1:0xED37A */
+
+/* Lists the city's 21 catchment squares not flagged as corrupted. xs/ys are near (DS) arrays. */
+int16_t __far City_Catchment_Squares(int16_t wx, int16_t wy, int16_t wp,
+                                     int16_t near *xs, int16_t near *ys)
+{
+    int16_t count, dy, y, dx, dx_lo, dx_hi, x;
+
+    count = 0;                                       /* 131:0xC0094  160:=  com1:= */
+    for (dy = -CATCHMENT_RADIUS; dy <= CATCHMENT_RADIUS; dy++) {
+                                                     /* 131:0xC0099  160:=  com1:=; test
+                                                        131:0xC014F, increment 131:0xC014E */
+        y = wy + dy;                                 /* 131:0xC009F  160:=  com1:= */
+        if (y < 0)                                   /* 131:0xC00A7  160:=  com1:= */
+            continue;                                /* 131:0xC00AD  160:=  com1:= */
+        if (y >= WORLD_HEIGHT)                       /* 131:0xC00B0  160:=  com1:= */
+            continue;                                /* 131:0xC00B6  160:=  com1:= */
+        dx_lo = -CATCHMENT_RADIUS;                   /* 131:0xC00B9  160:=  com1:= */
+        dx_hi = CATCHMENT_RADIUS;                    /* 131:0xC00BE  160:=  com1:= */
+        if (dy == -CATCHMENT_RADIUS || dy == CATCHMENT_RADIUS) {
+                                                     /* 131:0xC00C3  160:=  com1:= */
+            dx_lo = -(CATCHMENT_RADIUS - 1);         /* 131:0xC00CD  160:=  com1:= */
+            dx_hi = CATCHMENT_RADIUS - 1;            /* 131:0xC00D2  160:=  com1:= */
+        }
+        /* row pointer into g_9CB4: 131:0xC00D7  160:=  com1:= */
+        for (dx = dx_lo; dx <= dx_hi; dx++) {        /* 131:0xC00FB  160:=  com1:=; test
+                                                        131:0xC0146, increment 131:0xC0143 */
+            x = wx + dx;                             /* 131:0xC0103  160:=  com1:= */
+            if (x < 0)                               /* 131:0xC010B  160:=  com1:= */
+                x += WORLD_WIDTH;                    /* 131:0xC010F  160:=  com1:= */
+            if (x >= WORLD_WIDTH)                    /* 131:0xC0112  160:=  com1:= */
+                x -= WORLD_WIDTH;                    /* 131:0xC0117  160:=  com1:= */
+            if (MAP_FLAGS(wp, y, x) & MAPFLAG_CORRUPTION) /* 131:0xC011A  160:=  com1:= */
+                continue;                            /* 131:0xC0123  160:=  com1:= */
+            xs[count] = x;                           /* 131:0xC0125  160:=  com1:= */
+            ys[count] = y;                           /* 131:0xC0131  160:=  com1:= */
+            count++;                                 /* 131:0xC0140  160:=  com1:= */
+        }
+    }
+    return count;                                    /* 131:0xC0157  160:=  com1:= */
+}
+
+int16_t __far City_Best_Weapon(int16_t city)
+{
+    int16_t result;                                  /* [bp-8]; CoM 1 writes its bytes apart */
+    int16_t xs[25], ys[25], count, i, wp;
+    uint8_t sq;
+
+    result = WQ_NORMAL;                              /* 131:0xED2A2  160:?  com1:= */
+#if BUILD == COM1
+    if (_CITIES[city].enchantments[CITY_ENCHANT_COM1_URANUS_BLESS] == CITY_ENCHANT_NONE) {
+                                                     /* 131:—  160:?  com1:0xED2A7, 0xED2B4 */
+        if (!CITY_BUILDING_PRESENT(_CITIES[city].bldg_status[BLDG_ALCHEMISTS_GUILD]))
+                                                     /* 131:—  160:?  com1:0xED2BB, 0xED2C2 */
+            goto done;                               /* 131:—  160:?  com1:0xED2C9 */
+        if (_CITIES[city].enchantments[CITY_ENCHANT_EVIL_PRESENCE] != CITY_ENCHANT_NONE)
+                                                     /* 131:—  160:?  com1:0xED2CC */
+            goto done;                               /* 131:—  160:?  com1:0xED2D1, via 0xED2C9 */
+    }
+#else
+    if (!CITY_BUILDING_PRESENT(_CITIES[city].bldg_status[BLDG_ALCHEMISTS_GUILD]))
+                                                     /* 131:0xED2A7, 0xED2B4, 0xED2C8  160:?
+                                                        com1:— */
+        goto done;                                   /* 131:0xED2CF  160:?  com1:— */
+#endif
+    result = WQ_MAGIC;                               /* 131:0xED2D2  160:?  com1:0xED2DF */
+    wp = _CITIES[city].wp;                           /* 131:0xED2D7  160:?  com1:0xED2E4 */
+    count = City_Catchment_Squares(_CITIES[city].wx, _CITIES[city].wy, wp, xs, ys);
+                                                     /* call 131:0xED31D  160:?  com1:= */
+    for (i = 0; i < count; i++) {                    /* 131:0xED328  160:?  com1:=; test
+                                                        131:0xED383, increment 131:0xED382 */
+        sq = MAP_SPECIAL(wp, ys[i], xs[i]);          /* 131:0xED32C  160:?  com1:= */
+#if BUILD == COM1
+        if (sq == MAPSPECIAL_ADAMANTIUM)             /* 131:—  160:?  com1:0xED360 */
+            result = (result & ~CBW_LO_MASK) | WQ_ADAMANTIUM; /* 131:—  160:?  com1:0xED364 */
+        if (sq == MAPSPECIAL_MITHRIL && (result & CBW_LO_MASK) != WQ_ADAMANTIUM)
+                                                     /* 131:—  160:?  com1:0xED368 */
+            result = (result & ~CBW_LO_MASK) | WQ_MITHRIL; /* 131:—  160:?  com1:0xED372 */
+        if (sq == MAPSPECIAL_COM1_ORIHALCON)         /* 131:—  160:?  com1:0xED376 */
+            result |= CBW_COM1_ORIHALCON;            /* 131:—  160:?  com1:0xED37A */
+#else
+        sq &= MAPSPECIAL_MINERAL_MASK_131;           /* 131:0xED360  160:?  com1:— */
+        if (sq == MAPSPECIAL_ADAMANTIUM)             /* 131:0xED366  160:?  com1:— */
+            result = WQ_ADAMANTIUM;                  /* 131:0xED36C  160:?  com1:— */
+        if (sq == MAPSPECIAL_MITHRIL && result != WQ_ADAMANTIUM) /* 131:0xED371  160:?  com1:— */
+            result = WQ_MITHRIL;                     /* 131:0xED37D  160:?  com1:— */
+#endif
+    }
+done:
+    return result;                                   /* 131:0xED388  160:?  com1:= */
+}
+
+/* ===========================================================================================
  * Create_Unit(unit_type, owner_idx, wx, wy, wp, city_or_seed)                             [B9]
  *
  * Overlay 121 entry 0, raw extent 0x97B30..0x9801A. Appends one 0x20-byte `_UNITS[]` record
@@ -1146,7 +1279,7 @@ int16_t __far Create_Unit(int16_t unit_type, int16_t owner_idx,
 #endif
 
     {
-        /* Bounded to 0..3 by its four assignments at raw 0xED2A2..0xED37D. */
+        /* Low byte 0..3 in every build; CoM 1 sets the high byte for Orihalcon (F290). */
         int16_t best_weapon = City_Best_Weapon(city); /* call 131:0x97DD6  160:=  com1:= */
         _UNITS[_units].mutations = (uint8_t)best_weapon; /* 131:0x97DEA  160:=  com1:= */
 #if BUILD == COM1
