@@ -65,7 +65,7 @@ static Rec_s_HERO *engine_hero_record(EngineState *g,int64_t owner,int64_t type)
 // The hero slot `slot` of player `player`: the one the translation states, the player's first,
 // or a halt.
 // ENGINE-CLAIM[heroOwnedSlotSelection]
-// PROVENANCE[heroOwnedSlotSelection]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:5:26fec5d68950e111203f9328
+// PROVENANCE[heroOwnedSlotSelection]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:5:9c235ef00a34c653bbb11d51
 static Rec_hero_slots *engine_hero_slot(EngineState *g,int64_t player,int64_t slot){
   if(g->hero_slot_player<0||player!=g->hero_slot_player||slot!=0)
     HALT("players[].Heroes: no stated slot of that index for that player.");
@@ -176,7 +176,7 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
         "ruling:the unit was converted from High Men Spearmen");
     else PUT_STATED(unit,type,in->unit.type,CAUSE_CARD,CARD_SOURCE(i,"unit"));
     // ENGINE-CLAIM[heroStartingRecords]
-    // PROVENANCE[heroStartingRecords]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/hero_init.c@span:40:f0957da00c011197b3f42b75 | Reference docs/DOS reconstructed/hero_init.c@span:21:9a5863f28579719269130aac | Reference docs/DOS reconstructed/unitcalc.c@span:11:63eb8b20ff754ea52b5d541b
+    // PROVENANCE[heroStartingRecords]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/hero_init.c@span:40:f0957da00c011197b3f42b75 | Reference docs/DOS reconstructed/hero_init.c@span:21:9a5863f28579719269130aac | Reference docs/DOS reconstructed/unitcalc.c@span:11:34fc78dbe1e4aa8118059ac4
     PUT_STATED(unit,Hero_Slot,in->hero?0:HERO_SLOT_NONE,CAUSE_CARD,CARD_SOURCE(i,"hero identity"));
     if(in->hero){
       PUT_STATED(&g->hero,abilities,in->hero_record.abilities,CAUSE_CARD,

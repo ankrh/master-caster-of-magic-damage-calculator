@@ -4,7 +4,7 @@
 
 // The native base-XP bands are already consumed by Calc_Unit_Level (unitcalc.c, F486).
 // ENGINE-CLAIM[heroRankStartingState]
-// PROVENANCE[heroRankStartingState]: VERIFIED versions=mom_1.31; sources=TABLE=Reference docs/DOS reconstructed/hero_init.c@span:11:709ba270a0d13fa62315ed7f | Reference docs/DOS reconstructed/hero_init.c@span:11:cab12e87b47037824de49b65 | Reference docs/DOS reconstructed/unitcalc.c@span:8:a19894886f6fa60a8c89964b
+// PROVENANCE[heroRankStartingState]: VERIFIED versions=mom_1.31; sources=TABLE=Reference docs/DOS reconstructed/hero_init.c@span:11:709ba270a0d13fa62315ed7f | Reference docs/DOS reconstructed/hero_init.c@span:11:cab12e87b47037824de49b65 | Reference docs/DOS reconstructed/unitcalc.c@span:8:afeef021b53bc6f3027dd609
 const DOS_HERO_RANKS = Object.freeze([
   ['hero', 'Hero'], ['myrmidon', 'Myrmidon'], ['captain', 'Captain'],
   ['commander', 'Commander'], ['champion', 'Champion'], ['lord', 'Lord'],
