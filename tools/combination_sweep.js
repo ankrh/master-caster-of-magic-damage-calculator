@@ -5,8 +5,8 @@
 // to the realm's in-memory corpus under a generated name, never to the corpus files. It is then
 // compared as a fixture of the build --version names is: its records and admissions by
 // tools/oracle_compare.js (`compareFixtures`), and its attack distributions by tools/attack_compare.js
-// (`compareFixture`, auto mode, enumeration bounded by --seconds, then sampled --samples times,
-// that tool's default where not given).
+// (`compareFixture`, auto mode, enumeration bounded by --seconds, then sampled --samples times
+// with --oracle-seed as its --seed, that tool's defaults where not given).
 //
 // The marks are the build's control table's rows (`CONTROL_TABLES`): on each side its requests,
 // curses included, its mutation, wizard globals, retort and received bonuses, and on a custom side
@@ -63,7 +63,8 @@
 //
 // Usage: node tools/combination_sweep.js --version mom_1.31|mom_cp_1.60.00
 //          [--seed N] [--cases N] [--heavy N] [--hours H]
-//          [--seconds S] [--samples N] [--roster-share X] [--ranged-share X] [--city-share X]
+//          [--seconds S] [--samples N] [--oracle-seed S] [--roster-share X] [--ranged-share X]
+//          [--city-share X]
 //          [--side-marks LO,HI] [--global-marks LO,HI] [--focus NAME] [--strength 2|3]
 //          [--background-marks LO,HI] [--fragile-share X] [--anchor NAME]
 //          [--roster-unit NAME [--roster-unit-share X]] [--replay DIR] [--out DIR]
@@ -418,6 +419,8 @@ function main() {
   const passed = ['--version', version, '--seconds', seconds];
   const samples = option(args, '--samples', undefined);
   if (samples !== undefined) passed.push('--samples', samples);
+  const oracleSeed = option(args, '--oracle-seed', undefined);
+  if (oracleSeed !== undefined) passed.push('--seed', oracleSeed);
   if (args.includes('--no-cache')) passed.push('--no-cache');
   const cache = option(args, '--cache', undefined);
   if (cache !== undefined) passed.push('--cache', cache);
