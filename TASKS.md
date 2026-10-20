@@ -20,20 +20,18 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 1 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
 | 2 | **F449.3** | Finish the Method B unit F449.3 left open (`FUN_75B58`, the fragment `0x6C5C0`, `0x9E544`; packet and GPT derivation in `.reviews/F449.3/`); the diff-pass reading is merged (`F449.3.com1-click.evidence.md`). Category: binary reconstruction. |
 | 3 | **F449.4** | CoM 1 player-zero reads (F444). Needs F449.2, F449.3. Category: binary reconstruction. |
-| 4 | **F449.5e** | CoM 1 combat spell resolution: `Spell_Resolve`, its prefix, the F402 and F471 routines, `A32_apply_class_16_effect`, `Spell_Resistance_Modifier` and `Warp_Creature_Writer`. Category: binary reconstruction. |
-| 5 | **F449.5f** | CoM 1 combat target screens: F313, F322–F325, the A32 fragments, the F250.4 slices and F662. Category: binary reconstruction. |
-| 6 | **F449.5h** | CoM 1 movement, terrain and walls: `Battle_Unit_Moves2`, `Unit_Moves2`, `FUN_9E8C0`, `Check_Wall_Of_Fire_Attack` and `FUN_9F7B8`. Category: binary reconstruction. |
-| 7 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Category: binary reconstruction. |
-| 8 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
-| 9 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
-| 10 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 11 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 12 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 13 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 14 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 15 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
-| 16 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 17 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 4 | **F449.5h** | CoM 1 movement, terrain and walls: `Battle_Unit_Moves2`, `Unit_Moves2`, `FUN_9E8C0`, `Check_Wall_Of_Fire_Attack` and `FUN_9F7B8`. Category: binary reconstruction. |
+| 5 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Category: binary reconstruction. |
+| 6 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
+| 7 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
+| 8 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
+| 9 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 10 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 11 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 12 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 13 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
+| 14 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 15 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
@@ -170,6 +168,9 @@ the combat-summon loader; Chaos Surge as a count, replacing the player-0 Ruling;
 other holders; Exaltation narrowing the bonus-HP deviation; "Realm Ward" renamed Spell Ward in
 the spell-ward deviation; the strategic-defender Ruling with CoM 1 offering the control.
 F816's map lists the *Rulings* addresses that have no CoM 1 match.
+From F449.5e: Terror's request stores only its combat-enchantment slot (its mark and cower roll
+come from the preparation pass); Stasis can be cast overland or in combat, and the overland-cast
+Ruling would make it the overland form; every combat cast exits through an all-unit rebuild.
 From F449.3 (`F449.3.com1-click.evidence.md`): an attacker with Teleporting or Merging and movement
 left skips the path grid, so a no-city distance-1 melee click onto square (1,0) is a move, not an
 attack; CoM 1 spends ammunition, never mana, on every ranged click, so the spent-shots and
@@ -235,7 +236,7 @@ Also (user, 2026-09-30, from F490): sweep the CoM 1 fixture prose that cites the
 
 ## F457 — CoM 1 requests
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Split by request family before starting, against *CoM 1 control set*. The CoM 1 requests, including the CoM 1 halves of the absorbed DOS rows, Focus Magic and Spell Lock (`Reference docs/DOS reconstructed/F326.evidence.md`, `F327.evidence.md`), and the CoM 1 half of F229 (the created-undead Exorcise penalty). The CoM 1 overland admissions and stores to port are in the *CoM 1* sections of `F404.target-screen.evidence.md`, `F404b.target-picker.evidence.md`, `F778.in-place-conversions.evidence.md` and D37 (F449.5g). Decision for the user, carried from F414: F429 moved the defending city's controls to the globals frame, and the `heavenlyLight` global states the city enchantment, so decide where Guardian Spirit's node path belongs (a Guardian Spirit melded with a node gives its defenders Heavenly Light's bonus, `Reference docs/CoM helptext.txt`:901). The modern rows apply the same decision. Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F456.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Split by request family before starting, against *CoM 1 control set*. The CoM 1 requests, including the CoM 1 halves of the absorbed DOS rows, Focus Magic and Spell Lock (`Reference docs/DOS reconstructed/F326.evidence.md`, `F327.evidence.md`), and the CoM 1 half of F229 (the created-undead Exorcise penalty). CoM 1's combat book omits Focus Magic, Spell Lock, Blood Lust, Endurance, Holy Armor, Land Linking, Chaos Channels, Water Walking and Wind Walking (SPELLDAT `+0x18 = 1`), so their requests take the overland writer, not F326/F327/F329's combat path; each combat-castable control's record, class, store and continuation is in `F449.5e.com1-spell-resolution.evidence.md`, and each combat curse's admission gates in `F449.5f.com1-target-screen.evidence.md`. The CoM 1 overland admissions and stores to port are in the *CoM 1* sections of `F404.target-screen.evidence.md`, `F404b.target-picker.evidence.md`, `F778.in-place-conversions.evidence.md` and D37 (F449.5g). Decision for the user, carried from F414: F429 moved the defending city's controls to the globals frame, and the `heavenlyLight` global states the city enchantment, so decide where Guardian Spirit's node path belongs (a Guardian Spirit melded with a node gives its defenders Heavenly Light's bonus, `Reference docs/CoM helptext.txt`:901). The modern rows apply the same decision. Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F456.
 Also (user, 2026-09-29, from F440): cite DOS sources for, or narrow, the PROVENANCE entries this version's pre-port readers use without a cited DOS source (`woundedTopFigureHp`, `damageSpellResolution`, `wallOfFireToHit`, `wallOfFireAreaShape`) when this row retires those readers.
 Also the CoM 1 halves of the absorbed DOS rows; for Vertigo, CoM 1 has no local rebuild after the
 cast (`F324.evidence.md`). The absorbed DOS rows' leads, whose MoM 1.31 and CP 1.60 halves are ported (CP 1.60 in F454);
