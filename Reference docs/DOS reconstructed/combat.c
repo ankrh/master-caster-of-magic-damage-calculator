@@ -15619,8 +15619,10 @@ void FUN_6B110_idle(void)
  * Update_Move_Map_City_Area_Restrictions 0x9E544 (far 03E0:006B; D28's name), and the path grid
  * FUN_DC12F (far 04D8:0025). Read as evidence and not re-derived: Unit_Moves2 0x98494 (R6.5c,
  * unitcalc.c), Battle_Unit_In_City_Wall_Box 0x9EFE3 and Combat_Grid_Cell_Has_City_Wall 0x9F046
- * (F413), _fmemcpy 0x10336 (D41). Only MoM 1.31 was derived, so each annotation carries only its
- * 131 field. Globals keep the names D28 and F535 gave them: move_cost_map (near pointer at
+ * (F413), _fmemcpy 0x10336 (D41). F544 derived MoM 1.31; the CP 1.60 branches are F823's diff
+ * pass and the CoM 1 branches F449.3's, each carrying its own build's fields. A statement outside a
+ * BUILD branch is the same bytes at its 131 address in every build (F823 and F449.3 list the
+ * build differences). Globals keep the names D28 and F535 gave them: move_cost_map (near pointer at
  * DS:0xD148), path_cost (DS:0xD146), path_length (DS:0xD142), vortices (far pointer at
  * DS:0xD14E, struct s_D28_VORTEX), g_D152; g_D144 is the near pointer at DS:0xD144. Not
  * standalone compilable C. Findings, premises, open questions and ledgers:
@@ -15712,30 +15714,30 @@ extern int16_t __far Unit_Moves2(int16_t unit_idx);                          /* 
 /* far 0310:005C */
 int16_t __far FUN_75B58(int16_t battle_unit_idx)
 {
-#if BUILD == COM1
-    /* Rewritten in place. CP 1.60's bytes are the same through the RETF (160:0x75BB7), but
-       its BUILD branch here is not written: F544 derived only 1.31. One record pointer is kept
-       from com1:0x75B69. After the RETF (com1:0x75BB7), the NOPs com1:0x75BB8..0x75BD8 are
-       unreachable; com1:0x75BD9..0x75BE3 (LCALL 01D8:005C and an SI/DI epilogue) is another
-       routine's exit tail, entered by the JMP at com1:0x75109. */
-    if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_08)    /* com1:0x75B6B com1:0x75B70 */
-        return F544_MOVE_KIND_UNKNOWN_2;                                    /* com1:0x75B72 */
-    if (_battle_units[battle_unit_idx].Abilities & F544_UA_NON_CORPOREAL)  /* byte +0x1D & 8; com1:0x75B77 com1:0x75B7C */
-        return F544_MOVE_KIND_NONE;                                         /* com1:0x75B7E */
-    if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_04) {  /* com1:0x75B82 com1:0x75B87 */
+#if BUILD == CP160 || BUILD == COM1
+    /* Rewritten in place, with the same bytes in CP 1.60 and CoM 1 through the RETF
+       (F823, F449.3). One record pointer is kept from 0x75B69. After the RETF (0x75BB7), CP 1.60
+       has NOPs to 0x75BE3 and no branch enters them. CoM 1's NOPs end at 0x75BD8;
+       com1:0x75BD9..0x75BE3 (LCALL 01D8:005C and an SI/DI epilogue) is another routine's exit
+       tail, entered by the JMP at com1:0x75109 (CP 1.60 keeps 1.31's epilogue there). */
+    if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_08)    /* 160:0x75B6B com1:0x75B6B 160:0x75B70 com1:0x75B70 */
+        return F544_MOVE_KIND_UNKNOWN_2;                                    /* 160:0x75B72 com1:0x75B72 */
+    if (_battle_units[battle_unit_idx].Abilities & F544_UA_NON_CORPOREAL)  /* byte +0x1D & 8; 160:0x75B77 com1:0x75B77 160:0x75B7C com1:0x75B7C */
+        return F544_MOVE_KIND_NONE;                                         /* 160:0x75B7E com1:0x75B7E */
+    if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_04) {  /* 160:0x75B82 com1:0x75B82 160:0x75B87 com1:0x75B87 */
         if ((_battle_units[battle_unit_idx].Move_Flags
              & (F544_MV_UNKNOWN_20 | F544_MV_UNKNOWN_40))
-            == (F544_MV_UNKNOWN_20 | F544_MV_UNKNOWN_40))                   /* raw 0x60; com1:0x75B8D com1:0x75B8F com1:0x75B91 */
+            == (F544_MV_UNKNOWN_20 | F544_MV_UNKNOWN_40))                   /* raw 0x60; 160:0x75B8D com1:0x75B8D 160:0x75B8F com1:0x75B8F 160:0x75B91 com1:0x75B91 */
             return F544_MOVE_KIND_NONE;                                     /* JE 0x75B7E */
-        return F544_MOVE_KIND_UNKNOWN_5;                                    /* com1:0x75B93 */
+        return F544_MOVE_KIND_UNKNOWN_5;                                    /* 160:0x75B93 com1:0x75B93 */
     }
-    if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_02)    /* com1:0x75B98 com1:0x75B9D */
-        return F544_MOVE_KIND_UNKNOWN_4;                                    /* com1:0x75B9F */
+    if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_02)    /* 160:0x75B98 com1:0x75B98 160:0x75B9D com1:0x75B9D */
+        return F544_MOVE_KIND_UNKNOWN_4;                                    /* 160:0x75B9F com1:0x75B9F */
     if ((_battle_units[battle_unit_idx].Move_Flags
          & (F544_MV_UNKNOWN_20 | F544_MV_UNKNOWN_40))
-        == (F544_MV_UNKNOWN_20 | F544_MV_UNKNOWN_40))                       /* com1:0x75BA8 com1:0x75BAA com1:0x75BAC */
-        return F544_MOVE_KIND_UNKNOWN_3;                                    /* com1:0x75BAE; its JE com1:0x75BB1 is always taken */
-    return F544_MOVE_KIND_DEFAULT;                                          /* com1:0x75BB3 */
+        == (F544_MV_UNKNOWN_20 | F544_MV_UNKNOWN_40))                       /* 160:0x75BA8 com1:0x75BA8 160:0x75BAA com1:0x75BAA 160:0x75BAC com1:0x75BAC */
+        return F544_MOVE_KIND_UNKNOWN_3;                                    /* 160:0x75BAE com1:0x75BAE; its JE 160:0x75BB1 com1:0x75BB1 is always taken */
+    return F544_MOVE_KIND_DEFAULT;                                          /* 160:0x75BB3 com1:0x75BB3 */
 #else
     if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_08)    /* 131:0x75B6B 131:0x75B70 */
         return F544_MOVE_KIND_UNKNOWN_2;                                    /* 131:0x75B72 */
@@ -15777,7 +15779,8 @@ void Set_Movement_Cost_Map(int16_t battle_unit_idx)
                               131:0x6CB8D 131:0x6CB90 131:0x6CB92 131:0x6CB97 */
 #if BUILD == CP160 || BUILD == COM1
     /* The table's first word is 0x063B, the case-2 stub (160:0x6CC68 com1:0x6CC68; 1.31:
-       0x061C), so kind 0 copies +0x906. CoM 1's FUN_75B58 returns kind 0 (F449.3). */
+       0x061C), so kind 0 copies +0x906. CP 1.60's and CoM 1's FUN_75B58 return kind 0 (F823,
+       F449.3). */
     case F544_MOVE_KIND_DEFAULT:
         _fmemcpy(move_cost_map, &F544_BF_B(F544_BF_GRID_0738), F544_GRID_CELLS); /* 131:0x6CB9C 131:0x6CBB0 */
         break;                                                              /* 131:0x6CBB8 */
@@ -15813,18 +15816,21 @@ void Set_Movement_Cost_Map(int16_t battle_unit_idx)
     }
 }
 
-#if BUILD == COM1
-/* CoM 1's Update_Move_Map_City_Area_Restrictions (F449.3) */
-#define F544_COST_COM1_OPEN_0       0       /* mov byte [bx],0 at com1:0x9E7A2 */
-#define F544_COST_COM1_UNKNOWN_2    2       /* mov byte [bx],2 at com1:0x9E8BA; meaning open */
-#define F544_TARGET_NONE            0xFF    /* +0x43 target_battle_unit_idx; cmp al,0xFF at com1:0x9E76B */
-#define F544_CALLER_WORD_NONE       (-1)    /* cmp bx,-1; jle at com1:0x9E894 */
-#define F544_COM1_SCAN_ROWS         15      /* 0x0F at com1:0x9E7F2: rows 0..14 only */
+#if BUILD == CP160 || BUILD == COM1
+/* CP 1.60's and CoM 1's Update_Move_Map_City_Area_Restrictions (F823, F449.3) */
+#define F544_COST_OPEN_0            0       /* mov byte [bx],0 at 160:0x9E7A3 com1:0x9E7A2 */
+#define F544_FF_SCAN_ROWS           15      /* 0x0F at 160:0x9E7F2 com1:0x9E7F2: rows 0..14 only */
 #define F544_IN_BOX(x, y)           ((x) >= F544_BOX_LEFT && (y) >= F544_BOX_TOP \
                                      && (x) <= F544_BOX_LEFT + F544_BOX_LAST     \
                                      && (y) <= F544_BOX_TOP + F544_BOX_LAST)
-                                            /* near helper com1:0x9E7FF..0x9E816, CX 0 or 1;
-                                               tests com1:0x9E804 com1:0x9E809 com1:0x9E80E com1:0x9E813 */
+                                            /* near helper 160:0x9E7FF com1:0x9E7FF..0x9E816, CX 0 or 1;
+                                               tests 160:0x9E804 com1:0x9E804 160:0x9E809 com1:0x9E809
+                                               160:0x9E80E com1:0x9E80E 160:0x9E813 com1:0x9E813 */
+#endif
+#if BUILD == COM1
+#define F544_COST_COM1_UNKNOWN_2    2       /* mov byte [bx],2 at com1:0x9E8BA; meaning open */
+#define F544_TARGET_NONE            0xFF    /* +0x43 target_battle_unit_idx; cmp al,0xFF at com1:0x9E76B */
+#define F544_CALLER_WORD_NONE       (-1)    /* cmp bx,-1; jle at com1:0x9E894 */
 /* The word at the calling routine's frame +0xC, read through the caller's saved BP
    (com1:0x9E889..0x9E893): not an argument of this routine. */
 extern int16_t F544_CALLER_FRAME_WORD_0C;
@@ -15836,61 +15842,68 @@ void __far Update_Move_Map_City_Area_Restrictions(int16_t battle_unit_idx)
     int16_t x;   /* di */
     int16_t y;   /* si */
 
+#if BUILD == CP160 || BUILD == COM1
+    /* CP 1.60 and CoM 1 rewrite the routine in place from 0x9E5AD, with the same bytes up to the
+       inside-box pass's exit (0x9E6E0) and from the Flying Fortress scan (0x9E7A6) on; the
+       four corner writes are 1.31's bytes. CoM 1 alone replaces overlay 124 slot 17 (far
+       03E0:0075, body com1:0x9E81B) with new code and puts the inside-box branch's
+       continuation at com1:0x9E875, past that slot body; CP 1.60's slot 17 is 1.31's body.
+       The two builds' Wall Crusher tests differ (tail). */
+    int16_t inside, own_inside;                                    /* dx/cx at 160:0x9E7D0 com1:0x9E7D0 */
 #if BUILD == COM1
-    /* CoM 1 rewrites the routine in place from com1:0x9E5AD, and overlay 124 slot 17
-       (far 03E0:0075, body com1:0x9E81B) is new code; the inside-box branch's continuation is
-       at com1:0x9E875, past that slot body. The four corner writes are 1.31's bytes. */
-    int16_t inside, own_inside, k;                                 /* dx/cx at com1:0x9E7D0 */
+    int16_t k;
     int16_t caller_word;                                           /* bx at com1:0x9E890 */
+#endif
 
-    if (battlefield->walled == BF_WALLED_TRUE) {                                       /* com1:0x9E54D com1:0x9E553 */
-        if (battlefield->walls[0] == F544_WALL_UNKNOWN_1)                              /* com1:0x9E559 com1:0x9E55F */
-            move_cost_map[F544_CELL(5, 10)] = F544_COST_BLOCKED;                       /* com1:0x9E565 */
-        if (battlefield->walls[3] == F544_WALL_UNKNOWN_1)                              /* com1:0x9E56E com1:0x9E574 */
-            move_cost_map[F544_CELL(8, 10)] = F544_COST_BLOCKED;                       /* com1:0x9E57A */
-        if (battlefield->walls[12] == F544_WALL_UNKNOWN_1)                             /* com1:0x9E583 com1:0x9E589 */
-            move_cost_map[F544_CELL(5, 13)] = F544_COST_BLOCKED;                       /* com1:0x9E58F */
-        if (battlefield->walls[15] == F544_WALL_UNKNOWN_1)                             /* com1:0x9E598 com1:0x9E59E */
-            move_cost_map[F544_CELL(8, 13)] = F544_COST_BLOCKED;                       /* com1:0x9E5A4 */
+    if (battlefield->walled == BF_WALLED_TRUE) {                                       /* 160:0x9E54D com1:0x9E54D 160:0x9E553 com1:0x9E553 */
+        if (battlefield->walls[0] == F544_WALL_UNKNOWN_1)                              /* 160:0x9E559 com1:0x9E559 160:0x9E55F com1:0x9E55F */
+            move_cost_map[F544_CELL(5, 10)] = F544_COST_BLOCKED;                       /* 160:0x9E565 com1:0x9E565 */
+        if (battlefield->walls[3] == F544_WALL_UNKNOWN_1)                              /* 160:0x9E56E com1:0x9E56E 160:0x9E574 com1:0x9E574 */
+            move_cost_map[F544_CELL(8, 10)] = F544_COST_BLOCKED;                       /* 160:0x9E57A com1:0x9E57A */
+        if (battlefield->walls[12] == F544_WALL_UNKNOWN_1)                             /* 160:0x9E583 com1:0x9E583 160:0x9E589 com1:0x9E589 */
+            move_cost_map[F544_CELL(5, 13)] = F544_COST_BLOCKED;                       /* 160:0x9E58F com1:0x9E58F */
+        if (battlefield->walls[15] == F544_WALL_UNKNOWN_1)                             /* 160:0x9E598 com1:0x9E598 160:0x9E59E com1:0x9E59E */
+            move_cost_map[F544_CELL(8, 13)] = F544_COST_BLOCKED;                       /* 160:0x9E5A4 com1:0x9E5A4 */
     }
-    if (F544_BF_W(F544_BF_UNKNOWN_14F2) != F544_BF14F2_UNKNOWN_0)                     /* 1.31 tests != 2; com1:0x9E5AD com1:0x9E5B3 */
-        move_cost_map[F544_CELL(6, 11)] = F544_COST_BLOCKED;                           /* com1:0x9E5B9 */
+    if (F544_BF_W(F544_BF_UNKNOWN_14F2) != F544_BF14F2_UNKNOWN_0)                     /* 1.31 tests != 2; 160:0x9E5AD com1:0x9E5AD 160:0x9E5B3 com1:0x9E5B3 */
+        move_cost_map[F544_CELL(6, 11)] = F544_COST_BLOCKED;                           /* 160:0x9E5B9 com1:0x9E5B9 */
 
     if (_battle_units[battle_unit_idx].Move_Flags
-        & (F544_MV_UNKNOWN_08 | F544_MV_UNKNOWN_10 | F544_MV_UNKNOWN_80))             /* raw 0x98; com1:0x9E5CC com1:0x9E5D1 com1:0x9E5D3 */
+        & (F544_MV_UNKNOWN_08 | F544_MV_UNKNOWN_10 | F544_MV_UNKNOWN_80))             /* raw 0x98; 160:0x9E5CC com1:0x9E5CC 160:0x9E5D1 com1:0x9E5D1 160:0x9E5D3 com1:0x9E5D3 */
         goto tail;
-    if (_battle_units[battle_unit_idx].Abilities & F544_UA_NON_CORPOREAL)             /* com1:0x9E5D6 com1:0x9E5DC com1:0x9E5DE */
+    if (_battle_units[battle_unit_idx].Abilities & F544_UA_NON_CORPOREAL)             /* 160:0x9E5D6 com1:0x9E5D6 160:0x9E5DC com1:0x9E5DC 160:0x9E5DE com1:0x9E5DE */
         goto tail;
-    if (battlefield->walled != BF_WALLED_TRUE)    /* city_enchantments[8] no longer admits; com1:0x9E5E5 com1:0x9E5EB com1:0x9E5ED */
+    if (battlefield->walled != BF_WALLED_TRUE)    /* city_enchantments[8] no longer admits; 160:0x9E5E5 com1:0x9E5E5 160:0x9E5EB com1:0x9E5EB 160:0x9E5ED com1:0x9E5ED */
         goto tail;
-    if (Battle_Unit_In_City_Wall_Box(battle_unit_idx)) {          /* push cs; call; com1:0x9E5F5 com1:0x9E5F9 com1:0x9E5FB */
-        for (x = 0; x < F544_BOX_SIZE; x++) {                                         /* com1:0x9E600 com1:0x9E6D7 com1:0x9E6DB */
-            for (y = 0; y < F544_BOX_SIZE; y++) {                                     /* com1:0x9E605 com1:0x9E6CE com1:0x9E6D2 */
-                if (x == F544_BOX_LAST && y == F544_BOX_SKIP_ROW)                     /* com1:0x9E60A com1:0x9E60D com1:0x9E60F com1:0x9E612 */
-                    continue;   /* the city_enchantments[8] compare at com1:0x9E618 is followed by
-                                   NOP NOP and JMP com1:0x9E620: always skipped */
-                if (battlefield->walls[y * F544_BOX_SIZE + x] != F544_WALL_UNKNOWN_1) /* com1:0x9E635 com1:0x9E63B */
-                    continue;   /* likewise com1:0x9E641..0x9E649 */
-                if (x == 0) {                                                         /* com1:0x9E64C com1:0x9E64E */
-                    move_cost_map[F544_CELL(F544_BOX_LEFT - 1, F544_BOX_TOP + y)] = F544_COST_BLOCKED; /* com1:0x9E660 */
-                    if (y == 0)                                                       /* com1:0x9E664 com1:0x9E666 */
-                        move_cost_map[F544_CELL(4, 9)] = F544_COST_BLOCKED;           /* com1:0x9E66C */
-                    if (y == F544_BOX_LAST)                                           /* com1:0x9E671 com1:0x9E674 */
-                        move_cost_map[F544_CELL(4, 14)] = F544_COST_BLOCKED;          /* com1:0x9E67A */
+    if (Battle_Unit_In_City_Wall_Box(battle_unit_idx)) {          /* push cs; call; 160:0x9E5F5 com1:0x9E5F5 160:0x9E5F9 com1:0x9E5F9 160:0x9E5FB com1:0x9E5FB */
+        for (x = 0; x < F544_BOX_SIZE; x++) {                                         /* 160:0x9E600 com1:0x9E600 160:0x9E6D7 com1:0x9E6D7 160:0x9E6DB com1:0x9E6DB */
+            for (y = 0; y < F544_BOX_SIZE; y++) {                                     /* 160:0x9E605 com1:0x9E605 160:0x9E6CE com1:0x9E6CE 160:0x9E6D2 com1:0x9E6D2 */
+                if (x == F544_BOX_LAST && y == F544_BOX_SKIP_ROW)                     /* 160:0x9E60A com1:0x9E60A 160:0x9E60D com1:0x9E60D 160:0x9E60F com1:0x9E60F 160:0x9E612 com1:0x9E612 */
+                    continue;   /* the city_enchantments[8] compare at 160:0x9E618 com1:0x9E618 is followed by
+                                   NOP NOP and JMP 160:0x9E620 com1:0x9E620: always skipped */
+                if (battlefield->walls[y * F544_BOX_SIZE + x] != F544_WALL_UNKNOWN_1) /* 160:0x9E635 com1:0x9E635 160:0x9E63B com1:0x9E63B */
+                    continue;   /* likewise 160:0x9E641 com1:0x9E641..0x9E649 */
+                if (x == 0) {                                                         /* 160:0x9E64C com1:0x9E64C 160:0x9E64E com1:0x9E64E */
+                    move_cost_map[F544_CELL(F544_BOX_LEFT - 1, F544_BOX_TOP + y)] = F544_COST_BLOCKED; /* 160:0x9E660 com1:0x9E660 */
+                    if (y == 0)                                                       /* 160:0x9E664 com1:0x9E664 160:0x9E666 com1:0x9E666 */
+                        move_cost_map[F544_CELL(4, 9)] = F544_COST_BLOCKED;           /* 160:0x9E66C com1:0x9E66C */
+                    if (y == F544_BOX_LAST)                                           /* 160:0x9E671 com1:0x9E671 160:0x9E674 com1:0x9E674 */
+                        move_cost_map[F544_CELL(4, 14)] = F544_COST_BLOCKED;          /* 160:0x9E67A com1:0x9E67A */
                 }
-                if (y == 0)                                                           /* com1:0x9E67F com1:0x9E681 */
-                    move_cost_map[F544_CELL(F544_BOX_LEFT, 9) + x] = F544_COST_BLOCKED; /* com1:0x9E687 */
-                if (x == F544_BOX_LAST) {                                             /* com1:0x9E68C com1:0x9E68F */
-                    move_cost_map[F544_CELL(F544_BOX_LEFT + 4, F544_BOX_TOP + y)] = F544_COST_BLOCKED; /* com1:0x9E6A1 */
-                    if (y == 0)                                                       /* com1:0x9E6A5 com1:0x9E6A7 */
-                        move_cost_map[F544_CELL(9, 9)] = F544_COST_BLOCKED;           /* com1:0x9E6AD */
-                    if (y == F544_BOX_LAST)                                           /* com1:0x9E6B2 com1:0x9E6B5 */
-                        move_cost_map[F544_CELL(9, 14)] = F544_COST_BLOCKED;          /* com1:0x9E6BB */
+                if (y == 0)                                                           /* 160:0x9E67F com1:0x9E67F 160:0x9E681 com1:0x9E681 */
+                    move_cost_map[F544_CELL(F544_BOX_LEFT, 9) + x] = F544_COST_BLOCKED; /* 160:0x9E687 com1:0x9E687 */
+                if (x == F544_BOX_LAST) {                                             /* 160:0x9E68C com1:0x9E68C 160:0x9E68F com1:0x9E68F */
+                    move_cost_map[F544_CELL(F544_BOX_LEFT + 4, F544_BOX_TOP + y)] = F544_COST_BLOCKED; /* 160:0x9E6A1 com1:0x9E6A1 */
+                    if (y == 0)                                                       /* 160:0x9E6A5 com1:0x9E6A5 160:0x9E6A7 com1:0x9E6A7 */
+                        move_cost_map[F544_CELL(9, 9)] = F544_COST_BLOCKED;           /* 160:0x9E6AD com1:0x9E6AD */
+                    if (y == F544_BOX_LAST)                                           /* 160:0x9E6B2 com1:0x9E6B2 160:0x9E6B5 com1:0x9E6B5 */
+                        move_cost_map[F544_CELL(9, 14)] = F544_COST_BLOCKED;          /* 160:0x9E6BB com1:0x9E6BB */
                 }
-                if (y == F544_BOX_LAST)                                               /* com1:0x9E6C0 com1:0x9E6C3 */
-                    move_cost_map[F544_CELL(F544_BOX_LEFT, 14) + x] = F544_COST_BLOCKED; /* com1:0x9E6C9 */
+                if (y == F544_BOX_LAST)                                               /* 160:0x9E6C0 com1:0x9E6C0 160:0x9E6C3 com1:0x9E6C3 */
+                    move_cost_map[F544_CELL(F544_BOX_LEFT, 14) + x] = F544_COST_BLOCKED; /* 160:0x9E6C9 com1:0x9E6C9 */
             }
         }
+#if BUILD == COM1
         /* JMP com1:0x9E6F6 -> JMP com1:0x9E875 */
         if ((int8_t)_battle_units[battle_unit_idx].controller_idx != 0) {            /* com1:0x9E881 com1:0x9E885 com1:0x9E887 */
             /* POP CX/DX/AX and push them back (com1:0x9E889..0x9E88E) to fetch the saved BP;
@@ -15907,18 +15920,22 @@ void __far Update_Move_Map_City_Area_Restrictions(int16_t battle_unit_idx)
             }
         }
         goto tail;                                                                    /* com1:0x9E8BD */
+#else
+        goto tail;                                                                    /* JMP 0x9E74A; 160:0x9E6E0 */
+#endif
     }
-    for (x = 0; x < F544_BOX_SIZE; x++) {                                             /* com1:0x9E6E2 com1:0x9E744 com1:0x9E748 */
-        for (y = 0; y < F544_BOX_SIZE; y++) {                                         /* com1:0x9E6E6 com1:0x9E73E com1:0x9E742 */
-            if (x == F544_BOX_LAST && y == F544_BOX_SKIP_ROW)                         /* com1:0x9E6EA com1:0x9E6ED com1:0x9E6EF com1:0x9E6F2 */
-                continue;                                                             /* com1:0x9E6F4 */
-            if (battlefield->walls[y * F544_BOX_SIZE + x] != F544_WALL_UNKNOWN_1)     /* com1:0x9E714 com1:0x9E71A */
-                continue;   /* the compare at com1:0x9E720 is followed by JMP com1:0x9E726 */
-            move_cost_map[F544_CELL(F544_BOX_LEFT + x, F544_BOX_TOP + y)] = F544_COST_BLOCKED; /* com1:0x9E73A */
+    for (x = 0; x < F544_BOX_SIZE; x++) {                                             /* 160:0x9E6E2 com1:0x9E6E2 160:0x9E744 com1:0x9E744 160:0x9E748 com1:0x9E748 */
+        for (y = 0; y < F544_BOX_SIZE; y++) {                                         /* 160:0x9E6E6 com1:0x9E6E6 160:0x9E73E com1:0x9E73E 160:0x9E742 com1:0x9E742 */
+            if (x == F544_BOX_LAST && y == F544_BOX_SKIP_ROW)                         /* 160:0x9E6EA com1:0x9E6EA 160:0x9E6ED com1:0x9E6ED 160:0x9E6EF com1:0x9E6EF 160:0x9E6F2 com1:0x9E6F2 */
+                continue;   /* the compare at 160:0x9E6F8 is followed by NOP NOP; 160:0x9E700 com1:0x9E6F4 */
+            if (battlefield->walls[y * F544_BOX_SIZE + x] != F544_WALL_UNKNOWN_1)     /* 160:0x9E714 com1:0x9E714 160:0x9E71A com1:0x9E71A */
+                continue;   /* the compare at 160:0x9E720 com1:0x9E720 is followed by JMP 160:0x9E726 com1:0x9E726 */
+            move_cost_map[F544_CELL(F544_BOX_LEFT + x, F544_BOX_TOP + y)] = F544_COST_BLOCKED; /* 160:0x9E73A com1:0x9E73A */
         }
     }
 
 tail:
+#if BUILD == COM1
     if ((_battle_units[battle_unit_idx].Abilities & F544_UA_WALL_CRUSHER)            /* com1:0x9E758 com1:0x9E75E */
         && (int8_t)_battle_units[battle_unit_idx].controller_idx != 0                 /* com1:0x9E760 com1:0x9E765 */
         && _battle_units[battle_unit_idx].target_battle_unit_idx != F544_TARGET_NONE) { /* com1:0x9E767 com1:0x9E76B com1:0x9E76D */
@@ -15927,22 +15944,35 @@ tail:
         y = _battle_units[_battle_units[battle_unit_idx].target_battle_unit_idx].cgy; /* com1:0x9E77D */
         if (x >= F544_BOX_LEFT && x <= F544_BOX_LEFT + F544_BOX_LAST                  /* com1:0x9E781 com1:0x9E784 com1:0x9E786 com1:0x9E789 */
             && y >= F544_BOX_TOP && y <= F544_BOX_TOP + F544_BOX_LAST)                /* com1:0x9E78B com1:0x9E78E com1:0x9E790 com1:0x9E793 */
-            move_cost_map[F544_CELL(x, y)] = F544_COST_COM1_OPEN_0;                   /* com1:0x9E7A2 */
+            move_cost_map[F544_CELL(x, y)] = F544_COST_OPEN_0;                        /* com1:0x9E7A2 */
     }
-    if (F544_CE8 != 0                                                                 /* com1:0x9E7AA com1:0x9E7B0 */
+#elif BUILD == CP160
+    /* No test of the target index against 0xFF: XOR AH,AH and a word IMUL by 0x6E
+       (160:0x9E76B..0x9E770). The target's square qualifies when it lies on one of the four
+       lines through the box's edges, anywhere on the grid, not only in the box. */
+    if ((_battle_units[battle_unit_idx].Abilities & F544_UA_WALL_CRUSHER)            /* 160:0x9E758 160:0x9E75E */
+        && (int8_t)_battle_units[battle_unit_idx].controller_idx != 0) {              /* 160:0x9E760 160:0x9E765 */
+        x = _battle_units[(uint8_t)_battle_units[battle_unit_idx].target_battle_unit_idx].cgx; /* 160:0x9E767 160:0x9E778 */
+        y = _battle_units[(uint8_t)_battle_units[battle_unit_idx].target_battle_unit_idx].cgy; /* 160:0x9E77C */
+        if (x == F544_BOX_LEFT || x == F544_BOX_LEFT + F544_BOX_LAST                  /* 160:0x9E780 160:0x9E783 160:0x9E785 160:0x9E788 */
+            || y == F544_BOX_TOP || y == F544_BOX_TOP + F544_BOX_LAST)                /* 160:0x9E78A 160:0x9E78D 160:0x9E78F 160:0x9E792 160:0x9E794 */
+            move_cost_map[F544_CELL(x, y)] = F544_COST_OPEN_0;                        /* 160:0x9E7A3 */
+    }
+#endif
+    if (F544_CE8 != 0                                                                 /* 160:0x9E7AA com1:0x9E7AA 160:0x9E7B0 com1:0x9E7B0 */
         && !(_battle_units[battle_unit_idx].Move_Flags
-             & (F544_MV_UNKNOWN_08 | F544_MV_UNKNOWN_10))) {                          /* raw 0x18; com1:0x9E7BE com1:0x9E7C3 */
-        /* near helper com1:0x9E7FF: CX = 1 when 5 <= SI <= 8 and 10 <= DI <= 13, else 0 */
+             & (F544_MV_UNKNOWN_08 | F544_MV_UNKNOWN_10))) {                          /* raw 0x18; 160:0x9E7BE com1:0x9E7BE 160:0x9E7C3 com1:0x9E7C3 */
+        /* near helper 160:0x9E7FF com1:0x9E7FF: CX = 1 when 5 <= SI <= 8 and 10 <= DI <= 13, else 0 */
         own_inside = F544_IN_BOX(_battle_units[battle_unit_idx].cgx,
-                                 _battle_units[battle_unit_idx].cgy);                 /* com1:0x9E7C5 com1:0x9E7C9 com1:0x9E7CD com1:0x9E7D0 */
-        for (x = 0; x < F544_GRID_W; x++)                                             /* com1:0x9E7D2 com1:0x9E7F7 com1:0x9E7FB */
-            for (y = 0; y < F544_COM1_SCAN_ROWS; y++) {                           /* com1:0x9E7D4 com1:0x9E7F1 com1:0x9E7F5 */
-                inside = F544_IN_BOX(x, y);                                           /* com1:0x9E7D6 */
-                if (inside != own_inside)                                             /* com1:0x9E7D9 com1:0x9E7DB */
-                    move_cost_map[F544_CELL(x, y)] = F544_COST_BLOCKED;               /* com1:0x9E7EC */
+                                 _battle_units[battle_unit_idx].cgy);                 /* 160:0x9E7C5 com1:0x9E7C5 160:0x9E7C9 com1:0x9E7C9 160:0x9E7CD com1:0x9E7CD 160:0x9E7D0 com1:0x9E7D0 */
+        for (x = 0; x < F544_GRID_W; x++)                                             /* 160:0x9E7D2 com1:0x9E7D2 160:0x9E7F7 com1:0x9E7F7 160:0x9E7FB com1:0x9E7FB */
+            for (y = 0; y < F544_FF_SCAN_ROWS; y++) {                             /* 160:0x9E7D4 com1:0x9E7D4 160:0x9E7F1 com1:0x9E7F1 160:0x9E7F5 com1:0x9E7F5 */
+                inside = F544_IN_BOX(x, y);                                           /* 160:0x9E7D6 com1:0x9E7D6 */
+                if (inside != own_inside)                                             /* 160:0x9E7D9 com1:0x9E7D9 160:0x9E7DB com1:0x9E7DB */
+                    move_cost_map[F544_CELL(x, y)] = F544_COST_BLOCKED;               /* 160:0x9E7EC com1:0x9E7EC */
             }
     }
-    return;                                                                           /* com1:0x9E817 */
+    return;                                                                           /* 160:0x9E817 com1:0x9E817 */
 #else
     if (battlefield->walled == BF_WALLED_TRUE) {                                       /* 131:0x9E54D 131:0x9E553 */
         if (battlefield->walls[0] == F544_WALL_UNKNOWN_1)                              /* 131:0x9E559 131:0x9E55F */

@@ -17,18 +17,17 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F823** | CP 1.60's `0x9E544` and `FUN_75B58` are rewritten (CoM-like, F449.3), but CP 1.60's port relies on F544's 1.31-only derivation: diff-pass them for CP 1.60 and confirm or correct the port's unblocking-write gates. Category: binary reconstruction. |
-| 2 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
-| 3 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
-| 4 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 5 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 6 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 7 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 8 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 9 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
-| 10 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 11 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
-| 12 | **F822** | Complete F444's MoM 1.31 player-zero table: the target-type test `0x85C79`/`0x85CA5`, F404's human/non-human split, F404b's `g_BD8C` picker test, and tests of a loaded `[0xC584]`/`[0xC586]` against zero, which F444's method missed (F449.4). Low priority. Category: binary reconstruction. |
+| 1 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
+| 2 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
+| 3 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
+| 4 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 5 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 6 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 7 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 8 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
+| 9 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 10 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 11 | **F822** | Complete F444's MoM 1.31 player-zero table: the target-type test `0x85C79`/`0x85CA5`, F404's human/non-human split, F404b's `g_BD8C` picker test, and tests of a loaded `[0xC584]`/`[0xC586]` against zero, which F444's method missed (F449.4). Low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
