@@ -325,6 +325,59 @@ Draconian Resistance bases in the table above. `BU_Construct` loads Resistance a
 `160:0x8EE84`; the block CP 1.60 changed after it, `0x8EE90`–`0x8EEFE`, re-copies type-table
 attribute bytes and adds no racial modifier (`DOS reconstructed/unitcalc.c`, `BU_Construct`).
 
+### CoM 1 Troll and Draconian rows
+
+CoM 1's `unit_types` is `Calculator/unit_types_com1.js`, read by `tools/generate_dos_unit_types.py`
+from the CoM 1 binary identity above. `Unit rosters/CoM 6.08 unit data.txt` agrees with it on every
+row: every numeric column, `RangedType` (`+0x04`), `Race` (`+0x0D`), and every flag label of the
+Movement, Immunities, Attributes, Abilities and Attacks columns, each of which is exactly one bit of
+`+0x18`, `+0x1A`, `+0x1C`, `+0x1E` or `+0x20`. `Calculator/units_com.js` is that file parsed by
+`tools/parse_tweaker_unit_data.py`. The export carries no column for `+0x19` or `+0x1D`, the bytes
+F449.1 found CoM 1 adding.
+
+**Trolls (Q1).** CoM 1 has a Troll Magicians row, type 129 (`0x81`, file `0x2A860`). The other
+Troll (`race = 0x0D`) rows are War Trolls 132, War Mammoths 145, and Spearmen, Swordsmen,
+Halberdiers and Shaman, 147–150. The manual's *New unit : Troll Magicians* is this row.
+
+| Type | Unit | Melee | Ranged (type) | Ammo | Def | Res | Moves | HP | Figures | `Spec_Att_Attrib` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 129 | Magicians | 4 | 7 (31) | 4 | 2 | 8 | 2 | 4 | 4 | 1 |
+| 150 | Shaman | 4 | 3 (35) | 4 | 3 | 6 | 2 | 4 | 4 | 2 |
+
+Both carry Regeneration (`Abilities` `0x2000`). The Shaman also has Healer, Purify and the Healing
+Spell; the Magicians have Caster 20 and Missile Immunity. Troll Spearmen, Swordsmen and Halberdiers
+have melee 4/5/7, against 2/3/5 for most other races. The manual's racial "+2 Melee" is therefore
+already in the table, as in 1.31. The CoM 1 arms of `BU_Construct` load melee at `com1:0x8EF12`
+and add no racial term (F449.5a). The manual gives Trolls "Regeneration 1", but the Shaman's
+shared byte is 2 and every other Troll row's is 1. The binary rules.
+
+**Draconians (Q2).** Resistance is stored in `+0x08`: Spearmen 4, Swordsmen 5, Halberdiers 6,
+Bowmen 5, Saints 7, Magicians 9 (types 66–71), Doom Drakes 7, Air Ship 8, and the Draconian hero 6.
+Barbarian, Beastmen, Gnoll, Klackon and Orc Spearmen/Swordsmen/Halberdiers have 2–3/3–4/5, so the
+apparent +1 is in the table. The manual lists no Draconian resistance bonus. `BU_Construct` loads
+Resistance at `com1:0x8EED7` with no racial term.
+
+**Leads, as the CoM 1 rows state them:**
+- Paladins (113) have Illusion and Death Immunity, Holy Bonus (byte 1), Armor Piercing and First
+  Strike, and no Magic Immunity, as the manual says. The Paladin hero (28) has Illusion Immunity
+  only; 1.31 gives both rows Magic Immunity.
+- Demon Lord (173) has `Attribs_1` `0x1800`, as in 1.31. The two bits are a count of the summons
+  left. The summon handler (`com1:0x87BF8`, 1.31 `0x87BC2`) masks `0x1800`; at `0x0800` it clears the
+  bit, and at `0x1000` it clears that bit and sets `0x0800`. The Tweaker's *Summon Demons 1* and
+  *2* are these bits. CoM 1 adds a test before the handler (`com1:0x87BC2..0x87BF5`): it counts
+  the battle units of the summoner's controller whose `status` is 0, and skips the summon when the
+  count is 9 or more.
+- Doom Bat (161) has Doom (`attack_attributes` `0x0010`), Immolation (`Attribs_2` `0x08`) and
+  Flying. Its Resistance is 10 where the manual says 9.
+- Night Stalker (167) has Invisibility (`Abilities` `0x0040`), which the manual's stat line omits.
+  It also has Weapon Immunity, and a Death Gaze (type 105) of strength 0 with byte −3.
+- Angel (177) flies: `Move_Flags` `0x08` and `Attribs_1` `0x0200`. The manual's stat line omits
+  this. It sets both caster bits, `0x6000`, for which `BU_Construct` stores 20 (`com1:0x8EF45..0x8EF5B`;
+  the manual says Caster 24).
+- Row `0x25` is Catapult, the type `BU_Construct`'s CoM 1 block tests at `com1:0x8EEA4`. That
+  block's `== 9` test is of `_UNITS[].+0x02`, not of this table, and no Catapult byte is 9. Its
+  meaning remains with F818.
+
 ### CoM 1 Zombies type-table binding
 
 R9-G1a-R3 locates the full CoM 1 `unit_types` record base at `DS:0x019C` / raw `0x2963C`, with a
@@ -1201,7 +1254,15 @@ Wraith value is −3, not −4.
 CP 1.60 is the same: its Wraiths row (`Calculator/unit_types_cp160.js`, type 170) also has
 `Spec_Att_Attrib` `0xFD` and Life Steal, `BU_ProcessAttack`'s Life Steal arm
 `0x9A11D..0x9A19D` is byte-identical in the two builds, and the prepared CP 1.60 record carries
-−3 to the save modifier. CoM 1 and the modern builds remain independent questions.
+−3 to the save modifier. The modern builds remain independent questions.
+
+CoM 1's Wraiths row (`Calculator/unit_types_com1.js`, type 170, file `0x2AE24`) also has
+`Spec_Att_Attrib` `0xFD` and Life Steal. The row has no Poison bit, so the battle loader's poison
+block (`com1:0x8EC69`) keeps the byte. CoM 1's Life Steal arm loads it at `com1:0x9A146`, takes
+its absolute value and negates it (`0x9A14C`, `0x9A152`). It then subtracts 2 more when the
+Illusion bit is set in the attack's flags at `[bp-0x16]` (`0x9A154..0x9A15B`), before
+`Combat_Resistance_Check` at `0x9A179`. Wraiths have no Illusion attack, so their unmodified
+CoM 1 value is −3 as well.
 
 ### Life Steal's healing and temporary-Hits target
 

@@ -3,15 +3,15 @@
 The binary's path and md5 are read from their single home, `Reference docs/MoM binary
 analysis.md`, *The binaries*, and a hash mismatch stops the run. Each row is the 0x24 bytes the
 engine indexes, unchanged; the field layout is `Reference docs/DOS reconstructed/
-F398.records.evidence.md`, *unit_types*. The table ends where a row's name pointer stops
+F398.records.evidence.md`, *unit_types*, with CoM 1's divergences in
+`F449.1.com1-records.evidence.md`, *unit_types*. The table ends where a row's name pointer stops
 addressing a printable NUL-terminated string in the data segment; any other row count stops the
 run.
 
 Usage:
     python tools/generate_dos_unit_types.py <version> [--exe WIZARDS.EXE]
 
-<version> is a key of VERSIONS. CoM 1 is not one: it keeps 1.31's record layout but not its
-offsets (`MoM binary analysis.md`, *The binaries*).
+<version> is a key of VERSIONS.
 """
 import hashlib
 import json
@@ -28,12 +28,15 @@ BINARIES_DOC = os.path.join(ROOT, 'Reference docs', 'MoM binary analysis.md')
 VERSIONS = {
     'mom_1.31': ('MoM 1.31', 'MOM131'),
     'mom_cp_1.60.00': ('MoM CP 1.60', 'CP160'),
+    'com_6.08': ('CoM 1', 'COM1'),
 }
 
 # The MZ header's 0x2A0 paragraphs and DGROUP paragraph 0x26AA (`mov dx, 0x26AA` at the entry
 # point, file 0x2A00) put DS:0 at file 0x294A0; the table is DS:0x019C, stride 0x24 (MoM binary
 # analysis.md, Known anchors). CP 1.60 is a same-size, in-place patch of 1.31 with the same header
-# and entry point (both checked below), so the same offsets read its table.
+# and entry point (both checked below), so the same offsets read its table. CoM 1 moves 1.31's code
+# but has the same header and entry point, and keeps the table at DS:0x019C with 198 rows
+# (`F449.1.com1-records.evidence.md`, *Strides, bases and counts*).
 HEADER_PARAGRAPHS = 0x2A0
 ENTRY = 0x2A00
 ENTRY_BYTES = bytes([0xBA, 0xAA, 0x26])  # mov dx, 0x26AA

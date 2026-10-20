@@ -27,21 +27,20 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 8 | **F449.5h** | CoM 1 movement, terrain and walls: `Battle_Unit_Moves2`, `Unit_Moves2`, `FUN_9E8C0`, `Check_Wall_Of_Fire_Attack` and `FUN_9F7B8`. Category: binary reconstruction. |
 | 9 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Category: binary reconstruction. |
 | 10 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
-| 11 | **F450.1** | `unit_types` build product for CoM 1 from its own `WIZARDS.EXE`, and the roster against it. Needs F449.1. Category: other. |
-| 12 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F450.1, F818. Category: faithfulness. |
-| 13 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 14 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 15 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 16 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 17 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 18 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
-| 19 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 20 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 11 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
+| 12 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
+| 13 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 14 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 15 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 16 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 17 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
+| 18 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 19 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
 The CoM 1 halves of F226.2 and F229 are in F456 and F457; of F380, F381 and F522 in *CoM 1 control set*; of
-F495 in F820; of F270 in F270.2; of Q1, Q2 and Q8 in F450.1.
+F495 in F820; of F270 in F270.2.
 
 | # | Subtask | Next outcome |
 |---|---|---|
@@ -202,19 +201,14 @@ Approved 2026-10-20 by the user in conversation. Category: **other**. As F793 fo
 the CoM 1 diff map and F449 establish, so `tools/oracle_compare.js` and `tools/attack_compare.js` check the CoM 1
 port. Needs F449.1–F449.5h.
 
-## F450.1 — CoM 1 unit types
-
-Approved 2026-09-28 by the user in conversation as part of F450; split out 2026-10-17. Category:
-**other**. The CoM 1 `unit_types` table, from `tools/generate_dos_unit_types.py`. Also the CoM 1
-halves of Q1, Q2 and Q8 (*Open evidence questions*), settled against that table as CP 1.60's
-were. Needs F449.1.
-
 ## F455 — CoM 1 stat side
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; split 2026-10-20 into
 F455.1–F455.3. Category: **faithfulness**. As F452 for CoM 1, from F449.5a's evidence (`F449.5a.com1-constructor.evidence.md`) and its successors, including that build's constant
 aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
-- **F455.1**: the `BUILD == COM1` native build, its wasm module, CoM 1's record layouts in
+- **F455.1**: the `BUILD == COM1` native build, its wasm module, `com_6.08`'s entries in
+  `DOS_SHIPPED_UNIT_TYPES` and `DOS_CUSTOM_UNIT_TYPES` (`Calculator/dos_translate.js`; the table
+  `Calculator/unit_types_com1.js` is generated, F450.1), CoM 1's record layouts in
   `Calculator/dos_records.js` (the divergences in `F449.1.com1-records.evidence.md`) and an empty
   support table, then
   the constructor, `BU_Apply_Specials` with its CoM 1 Holy Weapon tail, and the level bonus with
@@ -975,9 +969,9 @@ Each is one prompt: read the named sources, answer, record the answer where the 
 
 | id | Question |
 |---|---|
-| Q1 | Modern (CoM 1 is in F450.1; CP 1.60 is settled in *CP 1.60 Troll and Draconian rows*): Troll Shaman/Magician roster values versus the manual and possible racial melee modifiers. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Troll roster*. |
-| Q2 | Modern (CoM 1 is in F450.1; CP 1.60 is settled in *CP 1.60 Troll and Draconian rows*): apparent Draconian common-unit +1 Resistance. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Draconian resistance*. |
-| Q8 | Modern (CoM 1 is in F450.1; CP 1.60 is settled beside the 1.31 answer): Wraith Life Steal magnitude. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Wraith Life Steal magnitude*. |
+| Q1 | Modern (CoM 1 and CP 1.60 are settled in *CoM 1 Troll and Draconian rows* and *CP 1.60 Troll and Draconian rows*): Troll Shaman/Magician roster values versus the manual and possible racial melee modifiers. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Troll roster*. |
+| Q2 | Modern (CoM 1 and CP 1.60 are settled in *CoM 1 Troll and Draconian rows* and *CP 1.60 Troll and Draconian rows*): apparent Draconian common-unit +1 Resistance. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Draconian resistance*. |
+| Q8 | Modern (CP 1.60 and CoM 1 are settled beside the 1.31 answer): Wraith Life Steal magnitude. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Wraith Life Steal magnitude*. |
 | Q12 | CoM 1 and modern (CP 1.60 is settled beside the 1.31 answer): attack-class terminology. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *Attack-type classification*. |
 | Q26 | The R9-G1a-R3 evidence-scope disagreement. The base, target address/value and constructor linkage are undisputed. |
 | Q28 | Source settled: race and Fantastic are independent fields (`Units.RecalculateUnits.pas`:221-226, `combat.c`:112, :143-149), and native Warlord/DOS paths can produce Fantastic with an existing mundane race. Race-only readers see the mundane/no-realm value; the calculator's `fantastic_arcane` token is a compatibility deviation. Restricting the pair or changing affected consumers needs a separate task. |
