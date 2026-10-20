@@ -143,6 +143,26 @@ const DOS_WRITE_CAUSES = (() => {
     named('focusMagic', 'change', 'Focus Magic'),
     named('orihalcon', 'change', 'Orihalcon'),
     named('survivalInstinct', 'change', 'Survival Instinct'),
+    // CoM 1's own writes in its recompute, Calc_Battlefield_Bonuses and combat start (`unitcalc.c`,
+    // R6.1c, R6.1d; `combat.c`, R6.5d, F399, F424, F426).
+    named('badMoon', 'change', 'Bad Moon'),
+    named('natureConjunction', 'change', 'Nature Conjunction'),
+    named('blazingMarch', 'change', 'Blazing March'),
+    named('terror', 'change', 'Terror'),
+    named('guardianRetort', 'change', 'Guardian retort'),
+    named('guidingBeaconAura', 'change', 'Guiding Beacon aura'),
+    named('divineBarrierAura', 'change', 'Divine Barrier aura'),
+    named('soulLinkerAura', 'change', 'Soul Linker aura'),
+    named('supplyCommanderAura', 'change', 'Supply Commander aura'),
+    named('supremeLight', 'change', 'Supreme Light'),
+    named('spellWard', 'change', 'Spell Ward'),
+    named('tacticianRetort', 'change', 'Tactician retort'),
+    named('tohitFloor', 'change', 'Floor at -20% To hit', { bound: true }),
+    named('flyingFortress', 'change', 'Flying Fortress'),
+    named('uranusBlessing', 'change', "Uranus' Blessing"),
+    named('guardianNode', 'change', 'Guardian Spirit node'),
+    named('stasis', 'change', 'Stasis'),
+    named('herbMastery', 'change', 'Herb Mastery'),
   ];
   const kinds = ['change', 'reset', 'recompute', 'stated', 'inactive'];
   const controls = new Map(MOM131_CONTROLS.map(row => [row.key, row]));

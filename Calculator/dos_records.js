@@ -318,8 +318,14 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
 // `+0x1B` is a signed byte the loader stores (D41's name); `Grey_Hits` is read as signed, the
 // loader's -1 sentinel (`com1:0x8EB57`); `_UNITS.in_tower` is the byte at `+0x13`, and `+0x14` a
 // word with no stated reader; `unit_types` `+0x19` and `+0x1D` are signed bytes the loader copies
-// into the battle record. The node fields `+0x03`, `+0x2E` and `+0x2F` wait for a port of the
-// combat-entry node loop (`com1:0x9EDD2..0x9EE15`) that reads them; `_CITIES` is unchanged.
+// into the battle record. The combat-entry node loop (`com1:0x9EDD2..0x9EE15`) reads the node
+// fields `+0x03`, the owner, and `+0x2E`, the flags; `+0x2F` waits for a port that reads it;
+// `_CITIES` is unchanged. The recompute reads the Guardian and Tactician retorts, player bytes
+// `+0x6A` and `+0x67` (com1:0x90582, 0x90AAC), and the DGROUP's five per-side hero-aura maxima at
+// `0x3AAC`, which Calc_Battlefield_Bonuses keeps (F449.5b, *Hero auras*); and the events table at
+// far `[0x9998]`, Bad Moon's and the Conjunction of Nature's status words (com1:0x90374, 0x9038C),
+// a family 1.31's layouts do not state. A family a binary adds states its record's `pointer` and
+// `fields`; a family it amends, its fields alone.
 const DOS_RECORD_LAYOUT_DIVERGENCES = /* DOS-RECORD-LAYOUT-DIVERGENCES:BEGIN */ {
   "com1": {
     "BATTLE_UNIT": [
@@ -327,6 +333,24 @@ const DOS_RECORD_LAYOUT_DIVERGENCES = /* DOS-RECORD-LAYOUT-DIVERGENCES:BEGIN */ 
       {"name": "Unused_1Bh", "offset": "0x1B", "width": 1, "sign": "s"},
       {"name": "Grey_Hits", "offset": "0x6D", "width": 1, "sign": "s"}
     ],
+    "players": [
+      {"name": "tactician", "offset": "0x067", "width": 1, "sign": null},
+      {"name": "guardian", "offset": "0x06A", "width": 1, "sign": null}
+    ],
+    "DGROUP": [
+      {"name": "hero_aura_maxima", "offset": "0x3AAC", "width": 1, "sign": "s", "count": 35}
+    ],
+    "nodes": [
+      {"name": "owner_idx", "offset": "0x03", "width": 1, "sign": null},
+      {"name": "flags", "offset": "0x2E", "width": 1, "sign": "bits"}
+    ],
+    "events": {
+      "pointer": "0x9998",
+      "fields": [
+        {"name": "Bad_Moon", "offset": "0x50", "width": 2, "sign": null},
+        {"name": "Conjunction_Nature", "offset": "0x58", "width": 2, "sign": null}
+      ]
+    },
     "_UNITS": [
       {"name": "in_tower", "offset": "0x13", "width": 1, "sign": null},
       {"name": "unknown_14", "offset": "0x14", "width": 2, "sign": null}
@@ -343,8 +367,9 @@ const DOS_VERSION_RECORD_BINARY = Object.freeze({ 'mom_1.31': 'mom131',
   'mom_cp_1.60.00': 'mom131', 'com_6.08': 'com1' });
 
 // Each binary's layouts with their hex strings read once into numbers, keyed by family and field
-// name: 1.31's, and each other binary's, 1.31's with its divergences. A field overlapping another,
-// or outside its record's stride, halts.
+// name: 1.31's, and each other binary's, 1.31's with its divergences. Every binary has every family
+// some binary lays out, with no fields where it states none. A field overlapping another, or
+// outside its record's stride, halts.
 const DOS_BINARY_LAYOUTS = (() => {
   const read = (family, field) => {
     if (![1, 2, 4].includes(field.width)) {
@@ -352,9 +377,20 @@ const DOS_BINARY_LAYOUTS = (() => {
     }
     return Object.freeze({ ...field, offset: parseInt(field.offset, 16) });
   };
+  // The families a binary adds to 1.31's: each divergence that states a record, not a field list.
+  const added = {};
+  for (const divergences of Object.values(DOS_RECORD_LAYOUT_DIVERGENCES)) {
+    for (const [family, entry] of Object.entries(divergences)) {
+      if (Array.isArray(entry)) continue;
+      if (DOS_RECORD_LAYOUTS[family]) {
+        throw new Error(`DOS record layouts: ${family} is 1.31's, and a divergence amends its fields.`);
+      }
+      added[family] = { ...entry, fields: [] };
+    }
+  }
   const layouts = (divergences) => {
     const out = {};
-    for (const [family, layout] of Object.entries(DOS_RECORD_LAYOUTS)) {
+    for (const [family, layout] of Object.entries({ ...DOS_RECORD_LAYOUTS, ...added })) {
       if (family === 'binary') continue;
       const fields = {};
       for (const field of layout.fields) {
@@ -363,7 +399,10 @@ const DOS_BINARY_LAYOUTS = (() => {
         }
         fields[field.name] = read(family, field);
       }
-      for (const field of divergences[family] || []) fields[field.name] = read(family, field);
+      const entry = divergences[family];
+      for (const field of (Array.isArray(entry) ? entry : entry ? entry.fields : [])) {
+        fields[field.name] = read(family, field);
+      }
       const stride = layout.stride ? parseInt(layout.stride, 16) : null;
       const owner = new Map();
       for (const field of Object.values(fields)) {
@@ -421,9 +460,10 @@ function dosDecodeField(bytes, base, field) {
   return value;
 }
 
-// A `unit_types` row as a read-only record, decoded from the raw 0x24-byte row.
-function dosDecodeUnitTypeRow(bytes) {
-  const layout = DOS_LAYOUTS.unit_types;
+// A `unit_types` row of `version` as a read-only record, decoded from the raw 0x24-byte row by
+// the version's layout.
+function dosDecodeUnitTypeRow(bytes, version) {
+  const layout = dosVersionLayouts(version).unit_types;
   if (!bytes || bytes.length !== layout.stride) {
     throw new Error(`dosDecodeUnitTypeRow: a unit_types row is ${layout.stride} bytes, not `
       + `${bytes && bytes.length}.`);

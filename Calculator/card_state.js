@@ -679,7 +679,7 @@ function dosRosterRowStatement(unit, version) {
     throw new Error(`${source} names template ${JSON.stringify(unit.templateId)}, which the `
       + `${version} unit_types table does not have.`);
   }
-  const row = dosDecodeUnitTypeRow(Uint8Array.from(shipped.bytes));
+  const row = dosDecodeUnitTypeRow(Uint8Array.from(shipped.bytes), version);
   const abilities = {};
   const dosSpecial = emptyDosSpecialBlock();
   for (const def of abilityUiDefs()) {

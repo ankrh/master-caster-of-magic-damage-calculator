@@ -1,4 +1,4 @@
-// INSTRUMENT: DOS battle records (MoM 1.31, MoM CP 1.60), the engine port's beside WIZARDS.EXE's own routines (tools/oracle.py). Read by whoever checks a DOS build's port against its binary.
+// INSTRUMENT: DOS battle records (MoM 1.31, MoM CP 1.60, CoM 1), the engine port's beside WIZARDS.EXE's own routines (tools/oracle.py). Read by whoever checks a DOS build's port against its binary.
 'use strict';
 
 // For every fixture of the build --version names, map each card onto that build's engine state,
@@ -138,9 +138,13 @@ const path = require('path');
 const { prepareRealm } = require('./preset_evaluation');
 const { bindings } = require('./calculator_sources');
 
-// The custom rows (see the header): Barbarian Settlers and Gnoll Settlers, below Magic Spirit's
-// row; Skeletons and Ghouls, at or above it.
-const CUSTOM_ROWS = { a: { normal: 44, fantastic: 165 }, b: { normal: 87, fantastic: 166 } };
+// The custom rows (see the header), by build: two Settlers rows below Magic Spirit's row (CoM 1:
+// below its bound 0x97, where row 87 is Gladiators and row 53 Settlers); Skeletons and Ghouls, at or
+// above it.
+const CUSTOM_ROWS_131 = { a: { normal: 44, fantastic: 165 }, b: { normal: 87, fantastic: 166 } };
+const CUSTOM_ROWS_BY_VERSION = { 'mom_1.31': CUSTOM_ROWS_131, 'mom_cp_1.60.00': CUSTOM_ROWS_131,
+  'com_6.08': { a: { normal: 44, fantastic: 165 }, b: { normal: 53, fantastic: 166 } } };
+let CUSTOM_ROWS = null;
 // High Men Spearmen's row, the unit an in-place row's card was converted from (see the header).
 const SPEARMEN_ROW = 0x68;
 const OWNER = { a: 0, b: 1 };
@@ -159,10 +163,6 @@ const RANGED_TYPES = { none: 0xFF, boulder: 10, missile: 20, magic_c: 31, magic_
 const LEVELS = { normal: 0, regular: 1, veteran: 2, elite: 3 };
 const HERO_LEVELS = { hero: 0, myrmidon: 1, captain: 2, commander: 3, champion: 4,
   lord: 5, grand_lord: 6, super_hero: 7, demigod: 8 };
-// `TBL_Experience[0..8]`, DS 0x1D74 (F486.calc-unit-level.evidence.md, *Data*), by build.
-const EXPERIENCE_131 = [0, 20, 60, 120, 200, 300, 450, 600, 1000];
-const TBL_EXPERIENCE = { 'mom_1.31': EXPERIENCE_131, 'mom_cp_1.60.00': EXPERIENCE_131,
-  'com_6.08': [0, 30, 80, 180, 300, 550, 900, 1400, 2000] };   // F816.com1-diff-map.md, *Data*
 const WEAPONS = { normal: 0, magic: 1, mithril: 2, adamantium: 3 };
 // The preparation passes before the first input in the header's case, by build
 // (F399.combat-start.evidence.md): 1.31 runs two (`0x6B389`, `0x6B3E3`); CP 1.60 runs one in
@@ -271,11 +271,18 @@ let realmRef = null;
 // beside its bindings, and the request order (the mapping does not take translated engine state).
 function useRealm({ realm, context }, version) {
   if (!realm.VERSION_DATA[version]) throw new Error(`--version ${version} is no calculator version`);
-  if (!TBL_EXPERIENCE[version]) throw new Error(`--version ${version}: no TBL_Experience stated`);
   if (!PASSES[version]) throw new Error(`--version ${version}: no preparation passes stated`);
+  if (!CUSTOM_ROWS_BY_VERSION[version]) throw new Error(`--version ${version}: no custom rows stated`);
+  CUSTOM_ROWS = CUSTOM_ROWS_BY_VERSION[version];
+  // `TBL_Experience[0..8]`, DS 0x1D74, by version: its one code home, `DOS_TBL_EXPERIENCE`
+  // (`Calculator/dos_records.js`; F486.calc-unit-level.evidence.md, *Data*; F449.5c).
   realmRef = { ...realm, version, ...bindings(context, ['abilityUiDefs', 'cardStateAbilityUiKey',
     'versionGatedClearedValue', 'DOS_REQUEST_ORDER', 'MV_SAILING',
-    'dosPreparedRequestOutcomes', 'UT_IN_PLACE_FANTASTIC_ROWS', 'SPELL_MAGIC_SPIRIT']) };
+    'dosPreparedRequestOutcomes', 'UT_IN_PLACE_FANTASTIC_ROWS', 'SPELL_MAGIC_SPIRIT',
+    'DOS_TBL_EXPERIENCE']) };
+  if (!realmRef.DOS_TBL_EXPERIENCE[version]) {
+    throw new Error(`--version ${version}: no TBL_Experience stated`);
+  }
 }
 
 // The --version option of `args`, which every tool sharing this mapping requires.
@@ -286,8 +293,10 @@ function versionOption(args) {
 }
 
 // Magic Spirit's unit-type row: SPELLDAT record 201's word +0x20, the bound `Calc_Unit_Level`'s
-// type gate reads (131:0x97654; F505, answer 3), as the build's SPELLDAT.LBX states it.
+// type gate reads (131:0x97654; F505, answer 3), as the build's SPELLDAT.LBX states it. CoM 1's
+// gate compares with the immediate 0x97 instead (com1:0x97656; F449.5c).
 function magicSpiritRow() {
+  if (realmRef.version === 'com_6.08') return 0x97;
   return int(buildFacts().spells[realmRef.SPELL_MAGIC_SPIRIT].word20,
     "Magic Spirit's SPELLDAT word +0x20");
 }
@@ -363,7 +372,8 @@ function specFor(state) {
       return skip(`${side}: no predefined native hero type`);
     }
     if (c.armor !== 'normal') return skip(`${side}: armor ${c.armor}`);
-    const experience = TBL_EXPERIENCE[realmRef.version];
+    if (!(c.level in LEVELS)) return skip(`${side}: level ${c.level}`);
+    const experience = realmRef.DOS_TBL_EXPERIENCE[realmRef.version];
     const unit = { owner: OWNER[side], level: LEVELS[c.level],
       xp: experience[LEVELS[c.level]], weapon: WEAPONS[c.weapon],
       mutations: 0, enchantments: 0, damage: int(c.dmg, 'dmg'),

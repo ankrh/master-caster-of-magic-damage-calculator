@@ -52,16 +52,14 @@ __attribute__((always_inline)) static inline void record_store(int64_t *record,R
   record_store((record),(sink),(word),(value),__func__,(address))
 
 // BU_ApplyDamage (combat.c:3296; 131:0x8739D..0x87518) of `damage_types` on `record`, whose
-// unit's status is or is not bus_Active, up to the return of a unit left with a figure standing.
+// unit's status is or is not bus_Active, up to the return of a unit left with a figure standing,
+// which CoM 1 runs at 1.31's addresses (com1:=).
 // Whether the elimination tail (131:0x8751B..0x876B5) follows is its caller's: a record left with
 // no figure is the one it sets aside. SOLVE_NATIVE_GAP where it reaches the signed division by
 // zero hits (131:0x8747E).
 static SolveStatus BU_ApplyDamage(int64_t *record,const int64_t *damage_types,int active,
                                   RecordSink *sink){
   ROUTINE_IF(sink);
-#if BUILD == COM1
-  NOT_PORTED("BU_ApplyDamage for CoM 1");
-#else
   int64_t total=0;
   for(int i=0;i<3;i++)total=word(total+damage_types[i]);                       // 131:0x873AF
   if(total<=0)return SOLVE_OK;                                                 // 131:0x873B7
@@ -83,7 +81,6 @@ static SolveStatus BU_ApplyDamage(int64_t *record,const int64_t *damage_types,in
     PUT_WORD(record,sink,REC_FRONT_FIGURE_DAMAGE,total%hits,0x87500);
   }
   return SOLVE_OK;                                                             // 131:0x87518
-#endif
 }
 
 // Battle_Unit_Heal (combat.c:3649; 131:0x7FCC2..0x7FF3D) of `record` by `healing`, for a unit of
@@ -97,13 +94,13 @@ static SolveStatus BU_ApplyDamage(int64_t *record,const int64_t *damage_types,in
 // adds no Extra_Hits, and turns the healing beyond its figures into Extra_Hits and irreversible
 // damage (combat.c, its CP160 branches). SOLVE_NATIVE_GAP where it would restore a figure of no
 // hits, or where one of CP 1.60's two divisions would divide by zero or overflow its byte quotient;
-// SOLVE_INVALID_DESCRIPTOR for a negative heal or a unit of no figures.
+// SOLVE_INVALID_DESCRIPTOR for a negative heal or a unit of no figures. CoM 1 restores figures as
+// 1.31 does, stores a positive remainder as CP 1.60 does, and turns the healing beyond its figures
+// into Extra_Hits up to COM1_EXTRA_HITS_CAP (combat.c, its COM1 branches). Its rebuild is taken to
+// move only `hits`, as in 1.31; F659 established that for 1.31's routines only.
 static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t healing,
                                     int temp_hits,RecordSink *sink){
   ROUTINE_IF(sink);
-#if BUILD == COM1
-  NOT_PORTED("Battle_Unit_Heal for CoM 1");
-#else
   if(healing<0||max_figures<=0)return SOLVE_INVALID_DESCRIPTOR;
   int64_t healable=(uint8_t)record[REC_DAMAGE+DMG_UNDEATH]
     +(uint8_t)record[REC_DAMAGE+DMG_REGULAR];                                  // 131:0x7FCC5..0x7FCF2
@@ -129,8 +126,8 @@ static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t 
   if(record[REC_FRONT_FIGURE_DAMAGE]<0){                                       // 131:0x7FDC0
     top=record[REC_FRONT_FIGURE_DAMAGE];                                       // 131:0x7FDD7..0x7FDEC
     PUT_WORD(record,sink,REC_FRONT_FIGURE_DAMAGE,0,0x7FDEC);
-#if BUILD == MOM131
-    int64_t restorable=max_figures;                                            // 131:0x7FE2C..0x7FE52
+#if BUILD == MOM131 || BUILD == COM1
+    int64_t restorable=max_figures;                                            // 131:0x7FE2C..0x7FE52  com1:=
 #elif BUILD == CP160
     int64_t restorable=(int8_t)(uint8_t)(max_figures-destroyed);               // 160:0x7FE2C..0x7FE52
 #endif
@@ -140,9 +137,9 @@ static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t 
       top+=record[REC_HITS];                                                   // 131:0x7FE11..0x7FE26
     }
     if(top>0){                                                                 // 131:0x7FE52
-      PUT_WORD(record,sink,REC_FRONT_FIGURE_DAMAGE,top,AT(0x7FE58,0x7FE68));
-#if BUILD == CP160
-      top&=~(int64_t)0xFF;                    // the local's low byte, cleared (160:0x7FE5B)
+      PUT_WORD(record,sink,REC_FRONT_FIGURE_DAMAGE,top,AT(0x7FE58,0x7FE68,0x7FE68));
+#if BUILD == CP160 || BUILD == COM1
+      top&=~(int64_t)0xFF;                    // the local's low byte, cleared (160:0x7FE5B  com1:0x7FE5B)
 #endif
     }
   }
@@ -165,10 +162,18 @@ static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t 
       irreversible=CP160_IRREVERSIBLE_DAMAGE_CAP;                              // the low byte, 160:0x7FEC0
     PUT_WORD(record,sink,REC_DAMAGE+DMG_IRREVERSIBLE,(uint8_t)irreversible,0x7FEC2);
   }
+#elif BUILD == COM1
+  // A signed compare with the figures, a signed quotient of the zero-extended figures, and the
+  // byte's signed sum capped (com1:0x7FE89..0x7FECA).
+  if((int8_t)max_figures<=top){                                                // com1:0x7FE9E..0x7FEA0
+    int64_t per_figure=top/(uint8_t)max_figures;                               // com1:0x7FEA0..0x7FEBB
+    int64_t new_extra=(int8_t)extra+per_figure;                                // com1:0x7FEBB..0x7FEC2
+    if(new_extra>=COM1_EXTRA_HITS_CAP)new_extra=COM1_EXTRA_HITS_CAP;           // com1:0x7FEC2, 0x7FEC7
+    PUT_WORD(record,sink,REC_EXTRA_HITS,(int8_t)new_extra,0x7FECA);
+  }
 #endif
   PUT_WORD(record,sink,REC_HITS,record[REC_HITS]-extra+record[REC_EXTRA_HITS],0x7FF10);
   return SOLVE_OK;
-#endif
 }
 
 // --- The combat grid ---

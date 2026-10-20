@@ -99,6 +99,18 @@ static void engine_state_new(EngineState *g,const NativePreparation *in){
   RECORD_INIT(&g->resistance_to_all,0);
   RECORD_INIT(&g->leadership_bonus,0);
   RECORD_INIT(&g->grid,0);
+  RECORD_INIT(&g->events,0);
+#if BUILD == COM1
+  // The Bad Moon and Conjunction of Nature controls are not ported (COM1_CONTROLS,
+  // Calculator/control_tables.js), so the support table states neither active.
+  PUT_STATED(&g->events,Bad_Moon,0,CAUSE_CONVENTION,"convention:no event is active");
+  PUT_STATED(&g->events,Conjunction_Nature,0,CAUSE_CONVENTION,"convention:no event is active");
+  // Nor are the Guardian and Tactician retort controls: no player holds either.
+  for(int i=0;i<(int)(sizeof g->players/sizeof g->players[0]);i++){
+    PUT_STATED(&g->players[i],guardian,0,CAUSE_CONVENTION,"convention:no Guardian retort");
+    PUT_STATED(&g->players[i],tactician,0,CAUSE_CONVENTION,"convention:no Tactician retort");
+  }
+#endif
   g->received_count=0;
   g->ally_wind_walking=0;
   g->node_count=g->city_count=0;
@@ -131,14 +143,14 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
   g->combat_square.wy=10;
   g->combat_square.wp=0;
   // The combat square's grid word is 1, which selects none of the terrain tests (CLAUDE.md,
-  // *Rulings*), save that in CP 1.60, with no stated city, the card's own Sailing states water:
-  // word 0, Ocean (`Reference docs/DOS reconstructed/F443.terrain-source.evidence.md`). CP
-  // 1.60's loader reads the class `0x9E8C0` makes of the word, 6 on Ocean, and sets a sailing
-  // transport aside on any other (`FUN_75D93`, 160:0x761C8). MoM 1.31's preparation reads the
-  // class only in `Calc_Battlefield_Bonuses`, which tests it against 1 (131:0x9A98F), and
-  // states word 1.
+  // *Rulings*), save that in CP 1.60 and CoM 1, with no stated city, the card's own Sailing states
+  // water: word 0, Ocean (`Reference docs/DOS reconstructed/F443.terrain-source.evidence.md`).
+  // Their loaders read the class `0x9E8C0` makes of the word, 6 on Ocean, and set a sailing
+  // transport aside on any other (`FUN_75D93`, 160:0x761C8, com1:0x761C8). MoM 1.31's preparation
+  // reads the class only in `Calc_Battlefield_Bonuses`, which tests it against 1 (131:0x9A98F),
+  // and states word 1.
   int64_t square_word=1;
-#if BUILD == CP160
+#if BUILD == CP160 || BUILD == COM1
   if(!in->city){
     Rec_unit_types row;
     engine_unit_type(g,in->unit.type,&row);
@@ -253,6 +265,9 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     PUT_STATED(row,node_type,in->node_type,CAUSE_NODE_AURA,"globals:node aura");
     PUT_STATED(row,unknown_00,0,CAUSE_CONVENTION,"convention:the node is not on the combat square");
     PUT_STATED(row,unknown_01,0,CAUSE_CONVENTION,"convention:the node is not on the combat square");
+#if BUILD == COM1
+    PUT_STATED(row,flags,0,CAUSE_CONVENTION,"convention:the node is no Guardian node");
+#endif
     g->node_count++;
   }
   if(!in->city){

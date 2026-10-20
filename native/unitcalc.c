@@ -4,8 +4,9 @@
 // (the engine state `g` first), control flow, call order and the reconstruction's address
 // annotation for each statement in the module's build (AT, native/recorder.c); every record store
 // goes through the recorder at that address. CP 1.60 keeps 1.31's record layouts; CoM 1's are
-// its own (DOS_BINARY_LAYOUTS). In CoM 1 the constructor family (BU_Construct and its callees)
-// and Calc_Unit_Level are ported; every other routine halts as not ported there. Predefined
+// its own (DOS_BINARY_LAYOUTS). In CoM 1 the loader, the constructor family (BU_Construct and its
+// callees), the recompute (BU_Apply_Battlefield_Effects, BU_Recompute_Hit_Points) and
+// Calc_Unit_Level are ported; the hero arms and the request writers halt as not ported. Predefined
 // heroes require a complete native starting-talent outcome, stated by Calculator/dos_heroes.js.
 // Hero equipment remains deferred, and an equipped slot halts where its unported item path would
 // run. Movement is out of scope (CLAUDE.md, *Purpose and scope*): the movement stores these
@@ -50,12 +51,11 @@ static int64_t side_index(int64_t controller,int64_t count){
 
 static void BU_Construct(EngineState *g,Rec_BATTLE_UNIT *bu);
 
-// Load_Battle_Unit(unit_idx, bu) -- unitcalc.c:1995 [D41].
+// Load_Battle_Unit(unit_idx, bu) -- unitcalc.c:1995 [D41]. CoM 1 runs its own block between the
+// row copy's clears and the damage loop (com1:0x8EB3A..0x8EC17) and its own damage snapshot
+// (com1:0x8ECA9..0x8ECFF); the rest is 1.31's statements at CoM 1's addresses.
 static void Load_Battle_Unit(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT *bu){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("Load_Battle_Unit for CoM 1");
-#else
   Rec__UNITS *unit=engine_unit(g,unit_idx);
   // `_fmemcpy(bu, &unit_types[_UNITS[unit_idx].type].Melee, 0x24)`: the row's bytes from +0x02,
   // including the two-byte over-copy into Combat_Effects that the next store clears. Each battle
@@ -73,17 +73,50 @@ static void Load_Battle_Unit(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT *bu
       CAUSE_UNIT_TYPE);
   }
   PUT(bu,Combat_Effects,0,CAUSE_INITIAL,0x8EAF5);
-  PUT(bu,melee_tohit,0,CAUSE_INITIAL,0x8EAFE);
-  PUT(bu,ranged_tohit,0,CAUSE_INITIAL,0x8EB06);
-  PUT(bu,tohit,0,CAUSE_INITIAL,0x8EB0E);
-  PUT(bu,toblock,0,CAUSE_INITIAL,0x8EB16);
-  PUT(bu,Weapon_Plus1,0,CAUSE_INITIAL,0x8EB1E);
-  PUT(bu,melee_attack_attributes,0,CAUSE_INITIAL,0x8EB26);
-  PUT(bu,ranged_attack_attributes,0,CAUSE_INITIAL,0x8EB2F);
-  PUT(bu,item_enchantments,0,CAUSE_INITIAL,0x8EB3E);
-  PUT(bu,Extra_Hits,0,CAUSE_INITIAL,0x8EB47);
-  PUT(bu,unit_idx,unit_idx,CAUSE_PERSISTENT_UNIT,0x8EB4F);
-  PUT(bu,Web_HP,0,CAUSE_INITIAL,0x8EB56);
+  PUT(bu,melee_tohit,0,CAUSE_INITIAL,AT(0x8EAFE,0x8EAFE,0x8EAFB));
+  PUT(bu,ranged_tohit,0,CAUSE_INITIAL,AT(0x8EB06,0x8EB06,0x8EB00));
+  PUT(bu,tohit,0,CAUSE_INITIAL,AT(0x8EB0E,0x8EB0E,0x8EB05));
+  PUT(bu,toblock,0,CAUSE_INITIAL,AT(0x8EB16,0x8EB16,0x8EB0A));
+  PUT(bu,Weapon_Plus1,0,CAUSE_INITIAL,AT(0x8EB1E,0x8EB1E,0x8EB0F));
+  PUT(bu,melee_attack_attributes,0,CAUSE_INITIAL,AT(0x8EB26,0x8EB26,0x8EB14));
+  PUT(bu,ranged_attack_attributes,0,CAUSE_INITIAL,AT(0x8EB2F,0x8EB2F,0x8EB1A));
+  PUT(bu,item_enchantments,0,CAUSE_INITIAL,AT(0x8EB3E,0x8EB3E,0x8EB26));
+  PUT(bu,Extra_Hits,0,CAUSE_INITIAL,AT(0x8EB47,0x8EB47,0x8EB2C));
+  PUT(bu,unit_idx,unit_idx,CAUSE_PERSISTENT_UNIT,AT(0x8EB4F,0x8EB4F,0x8EB31));
+  PUT(bu,Web_HP,0,CAUSE_INITIAL,AT(0x8EB56,0x8EB56,0x8EB35));
+#if BUILD == COM1
+  // Word stores clear the accumulators two at a time (com1:0x8EB3A..0x8EB52), and the movement
+  // cache `+0x6D` takes Battle_Unit_Moves2's unset mark, -1 (com1:0x8EB57).
+  PUT(bu,Gold_Melee,0,CAUSE_INITIAL,0x8EB3A);
+  PUT(bu,Gold_Ranged,0,CAUSE_INITIAL,0x8EB3A);
+  PUT(bu,Gold_Defense,0,CAUSE_INITIAL,0x8EB40);
+  PUT(bu,Gold_Resist,0,CAUSE_INITIAL,0x8EB40);
+  PUT(bu,Gold_Hits,0,CAUSE_INITIAL,0x8EB46);
+  PUT(bu,Grey_Melee,0,CAUSE_INITIAL,0x8EB46);
+  PUT(bu,Grey_Ranged,0,CAUSE_INITIAL,0x8EB4C);
+  PUT(bu,Grey_Defense,0,CAUSE_INITIAL,0x8EB4C);
+  PUT(bu,Grey_Resist,0,CAUSE_INITIAL,0x8EB52);
+  PUT(bu,Grey_Hits,-1,CAUSE_INITIAL,0x8EB57);
+  PUT(bu,bufpi,BU_PICTURE_UNASSIGNED,CAUSE_INITIAL,0x8EB67);
+  PUT(bu,status,bus_Active,CAUSE_INITIAL,0x8EB6D);
+  // The table of `Unused_1Bh` by level (com1:0x8DD5B, read through cs:0x018B at com1:0x8EC12):
+  // the item-power summons' budget its one reader spends (com1:0x85546, F449.5b).
+  static const int8_t com1_unknown_1b_by_level[9]={0x0A,0x0D,0x11,0x15,0x1C,0x24,0x2C,0x37,0x42};
+  // The owner and the Level are read here and kept (com1:0x8EB7E, 0x8EB82).
+  int64_t owner=unit->owner_idx;
+  int64_t level=unit->Level;
+  if(unit->enchantments&UE_FOCUS_MAGIC){                                       // com1:0x8EB87
+    if(bu->ammo<=COM1_FOCUS_MAGIC_AMMO_FLOOR)                                  // com1:0x8EB94, signed
+      PUT(bu,ammo,COM1_FOCUS_MAGIC_AMMO_FLOOR,CAUSE_FOCUS_MAGIC,0x8EB9B);
+  }
+  if(unit->Hero_Slot>HERO_SLOT_NONE&&owner>PLAYER_NONE)                        // com1:0x8EBA2, 0x8EBB3
+    NOT_PORTED("Load_Battle_Unit's CoM 1 hero ammunition (com1:0x8EBB8..0x8EBFC)");
+  PUT(bu,controller_idx,owner,CAUSE_PERSISTENT_UNIT,0x8EC04);
+  PUT(bu,Move_Flags,bu->Move_Flags&0x00FFu,CAUSE_INITIAL,0x8EC08);              // high byte
+  if(level<0||level>=(int64_t)sizeof com1_unknown_1b_by_level)
+    HALT("Load_Battle_Unit: CoM 1's level table is read past its nine bytes (com1:0x8EC12).");
+  PUT(bu,Unused_1Bh,com1_unknown_1b_by_level[level],CAUSE_UNIT_LEVEL,0x8EC17);
+#else
   PUT(bu,Gold_Melee,0,CAUSE_INITIAL,0x8EB5E);
   PUT(bu,Gold_Ranged,0,CAUSE_INITIAL,0x8EB66);
   PUT(bu,Gold_Defense,0,CAUSE_INITIAL,0x8EB6E);
@@ -96,21 +129,44 @@ static void Load_Battle_Unit(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT *bu
   PUT(bu,bufpi,BU_PICTURE_UNASSIGNED,CAUSE_INITIAL,0x8EBA6);
   PUT(bu,status,bus_Active,CAUSE_INITIAL,0x8EBAF);
   PUT(bu,controller_idx,unit->owner_idx,CAUSE_PERSISTENT_UNIT,0x8EBC7);
-  for(int i=0;i<BATTLE_DAMAGE_KIND_COUNT;++i)PUT_AT(bu,damage,i,0,CAUSE_INITIAL,0x8EBCF);
-  PUT(bu,enchantments,0,CAUSE_INITIAL,0x8EBE8);
-  PUT(bu,Suppression,0,CAUSE_INITIAL,0x8EBF1);
-  PUT(bu,mana_max,0,CAUSE_INITIAL,0x8EBF9);
-  PUT(bu,Item_Charges,0,CAUSE_INITIAL,0x8EC01);
-  PUT(bu,target_battle_unit_idx,BU_TARGET_NONE,CAUSE_INITIAL,0x8EC09);
-  PUT(bu,Poison_Strength,0,CAUSE_INITIAL,0x8EC11);
-  // 131:0x8EC16..0x8EC20: `bu->upkeep = Unit_Upkeep_0x961F3(unit_idx)`. The callee is not
-  // reconstructed and nothing modelled reads upkeep, so this store is not made.
-  if(bu->attack_attributes&ATT_POISON){                                        // 131:0x8EC27
-    PUT(bu,Poison_Strength,bu->Spec_Att_Attrib,CAUSE_POISON,0x8EC39);
-    if(bu->ranged_type!=RAT_MULTIPLE_GAZE)PUT(bu,Spec_Att_Attrib,0,CAUSE_POISON,0x8EC4A);   // 131:0x8EC40
+#endif
+  for(int i=0;i<BATTLE_DAMAGE_KIND_COUNT;++i)
+    PUT_AT(bu,damage,i,0,CAUSE_INITIAL,AT(0x8EBCF,0x8EBCF,0x8EC25));
+  PUT(bu,enchantments,0,CAUSE_INITIAL,AT(0x8EBE8,0x8EBE8,0x8EC39));
+  PUT(bu,Suppression,0,CAUSE_INITIAL,AT(0x8EBF1,0x8EBF1,0x8EC3F));
+  PUT(bu,mana_max,0,CAUSE_INITIAL,AT(0x8EBF9,0x8EBF9,0x8EC44));
+  PUT(bu,Item_Charges,0,CAUSE_INITIAL,AT(0x8EC01,0x8EC01,0x8EC49));
+  PUT(bu,target_battle_unit_idx,BU_TARGET_NONE,CAUSE_INITIAL,AT(0x8EC09,0x8EC09,0x8EC4E));
+  PUT(bu,Poison_Strength,0,CAUSE_INITIAL,AT(0x8EC11,0x8EC11,0x8EC53));
+  // 131:0x8EC16..0x8EC20 (com1:0x8EC58..0x8EC62): `bu->upkeep = Unit_Upkeep_0x961F3(unit_idx)`.
+  // The callee is not reconstructed and nothing modelled reads upkeep, so this store is not made.
+  if(bu->attack_attributes&ATT_POISON){                                        // 131:0x8EC27  com1:0x8EC69
+    PUT(bu,Poison_Strength,bu->Spec_Att_Attrib,CAUSE_POISON,AT(0x8EC39,0x8EC39,0x8EC7B));
+    if(bu->ranged_type!=RAT_MULTIPLE_GAZE)                                     // 131:0x8EC40  com1:0x8EC82
+      PUT(bu,Spec_Att_Attrib,0,CAUSE_POISON,AT(0x8EC4A,0x8EC4A,0x8EC8C));
   }
-  BU_Construct(g,bu);                                                          // 131:0x8EC57
-  PUT(bu,mana,bu->mana_max,CAUSE_INITIAL,0x8EC66);
+  BU_Construct(g,bu);                                                          // 131:0x8EC57  com1:0x8EC99
+  PUT(bu,mana,bu->mana_max,CAUSE_INITIAL,AT(0x8EC66,0x8EC66,0x8ECA5));
+#if BUILD == COM1
+  // The persistent record's Damage and moves2_max are read while it is current (com1:0x8ECB5,
+  // 0x8ECB9). `bu` is a battle unit of `[0x922A]`, never the display buffer `[0x9226]` it is
+  // compared with (com1:0x8ECC4..0x8ECD4; F475, F739), so the moves2_max store (com1:0x8ECD6) is
+  // not reached.
+  int64_t damage=unit->Damage;
+  PUT_AT(bu,damage,0,damage,CAUSE_PERSISTENT_UNIT,0x8ECC0);
+  // `cbw; idiv byte [bu+0x10]`: signed 16-by-8 division, quotient AL, remainder AH (com1:0x8ECDA).
+  if(!bu->hits)HALT("Load_Battle_Unit: the unit's hits are 0, which its Damage is divided by "
+    "(com1:0x8ECDD).");
+  int64_t quotient=damage/bu->hits;
+  if(quotient<-128||quotient>127)HALT("Load_Battle_Unit: CoM 1's byte division overflows its "
+    "quotient (com1:0x8ECDD).");
+  PUT(bu,front_figure_damage,damage%bu->hits,CAUSE_PERSISTENT_UNIT,0x8ECE1);
+  PUT(bu,Cur_Figures,(int8_t)(bu->Max_Figures-quotient),CAUSE_PERSISTENT_UNIT,0x8ECEB);
+  if(bu->Cur_Figures<=0){                                                      // com1:0x8ECEF, 0x8ECF2
+    PUT(bu,Cur_Figures,1,CAUSE_PERSISTENT_UNIT,0x8ECF4);
+    PUT(bu,front_figure_damage,(int64_t)bu->hits-1,CAUSE_PERSISTENT_UNIT,0x8ECFF);  // `dec dl`
+  }
+#else
   PUT_AT(bu,damage,0,unit->Damage,CAUSE_PERSISTENT_UNIT,0x8EC7D);
   // Two signed divide idioms, `cbw / cwd / idiv bx`: C's truncating `/` and `%`.
   if(!bu->hits)HALT("Load_Battle_Unit: the unit's hits are 0, which its Damage is divided by "
@@ -124,29 +180,29 @@ static void Load_Battle_Unit(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT *bu
     PUT(bu,front_figure_damage,(int64_t)bu->hits-1,CAUSE_PERSISTENT_UNIT,0x8ECE8);  // `dec dl`
   }
 #endif
-  PUT(bu,Atk_FigLoss,0,CAUSE_INITIAL,AT(0x8ECDB,0x8ECFF));
-  PUT(bu,Confusion_State,0,CAUSE_INITIAL,AT(0x8ECE4,0x8ED05));
-  PUT(bu,gibs,0,CAUSE_INITIAL,AT(0x8ECEC,0x8ED0A));
-  PUT(bu,Unknown_5A,0,CAUSE_INITIAL,AT(0x8ECF5,0x8ED10));
-  PUT(bu,Unknown_5A,0,CAUSE_INITIAL,AT(0x8ECFE,0x8ED16));
-  PUT(bu,Melee_Anim,0,CAUSE_INITIAL,AT(0x8ED07,0x8ED1C));
-  PUT(bu,outline_magic_realm,0,CAUSE_INITIAL,AT(0x8ED10,0x8ED22));
-  PUT(bu,move_anim_ctr,0,CAUSE_INITIAL,AT(0x8ED19,0x8ED28));
-  PUT(bu,Moving,0,CAUSE_INITIAL,AT(0x8ED22,0x8ED2E));
-  PUT(bu,action,0,CAUSE_INITIAL,AT(0x8ED2B,0x8ED34));
-  PUT(bu,Always_Animate,0,CAUSE_INITIAL,AT(0x8ED34,0x8ED3A));
-  PUT(bu,Image_Effect,0,CAUSE_INITIAL,AT(0x8ED3D,0x8ED40));
-  PUT(bu,Move_Bob,0,CAUSE_INITIAL,0x8ED46);
+#endif
+  PUT(bu,Atk_FigLoss,0,CAUSE_INITIAL,AT(0x8ECDB,0x8ECFF,0x8ED30));
+  PUT(bu,Confusion_State,0,CAUSE_INITIAL,AT(0x8ECE4,0x8ED05,0x8ED34));
+  PUT(bu,gibs,0,CAUSE_INITIAL,AT(0x8ECEC,0x8ED0A,0x8ED38));
+  PUT(bu,Unknown_5A,0,CAUSE_INITIAL,AT(0x8ECF5,0x8ED10,0x8ED3C));
+  PUT(bu,Unknown_5A,0,CAUSE_INITIAL,AT(0x8ECFE,0x8ED16,0x8ED40));
+  PUT(bu,Melee_Anim,0,CAUSE_INITIAL,AT(0x8ED07,0x8ED1C,0x8ED44));
+  PUT(bu,outline_magic_realm,0,CAUSE_INITIAL,AT(0x8ED10,0x8ED22,0x8ED48));
+  PUT(bu,move_anim_ctr,0,CAUSE_INITIAL,AT(0x8ED19,0x8ED28,0x8ED4C));
+  PUT(bu,Moving,0,CAUSE_INITIAL,AT(0x8ED22,0x8ED2E,0x8ED50));
+  PUT(bu,action,0,CAUSE_INITIAL,AT(0x8ED2B,0x8ED34,0x8ED54));
+  PUT(bu,Always_Animate,0,CAUSE_INITIAL,AT(0x8ED34,0x8ED3A,0x8ED58));
+  PUT(bu,Image_Effect,0,CAUSE_INITIAL,AT(0x8ED3D,0x8ED40,0x8ED5C));
+  PUT(bu,Move_Bob,0,CAUSE_INITIAL,AT(0x8ED46,0x8ED46,0x8ED60));
   // ENGINE-CLAIM[heroEmptyItemCharges]
   // PROVENANCE[heroEmptyItemCharges]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:28:2dd56ea47e0b7e9184477867
-  if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 131:0x8ED5D
+  if(unit->Hero_Slot>HERO_SLOT_NONE){                                          // 131:0x8ED5D  com1:0x8ED75
     // D41: the first equipped item supplies charges only for a signed item index > -1.
     // HeroSlot_Create_Unit_AC2B6 initializes each empty slot to -1 (F505, 131:0xAC396).
     // 131:0x8ED92..0x8ED97
     if(engine_hero_slot(g,unit->owner_idx,unit->Hero_Slot)->Items[0]>ITEM_SLOT_EMPTY)
       NOT_PORTED("Load_Battle_Unit's equipped-item charge read (131:0x8ED99..0x8EDF3)");
   }
-#endif
 }
 
 static void BU_Apply_Level_Bonus(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT *bu);
@@ -1152,6 +1208,17 @@ static HitPoints BU_HitPoints(EngineState *g,int64_t si){
 }
 
 static int64_t BU_Recompute_Hit_Points(EngineState *g,Rec_BATTLE_UNIT *bu);
+#if BUILD == COM1
+static int64_t Battle_Unit_Moves2(EngineState *g,int64_t bu_idx);
+// CoM 1's per-side hero-aura maximum of group `group` (COM1_AURA_*) for side `side`: the byte
+// `0x3AAC + 7 * group + side` Calc_Battlefield_Bonuses keeps (`DGROUP.hero_aura_maxima`;
+// F449.5b, *Hero auras*), or a halt for a side past the group's seven.
+static int64_t com1_aura_max(const EngineState *g,int64_t group,int64_t side){
+  if(group<0||group>=COM1_AURA_GROUPS||side<0||side>=COM1_AURA_GROUP_BYTES)
+    HALT("A CoM 1 hero-aura maximum has no byte for that group and side.");
+  return g->DGROUP.hero_aura_maxima[group*COM1_AURA_GROUP_BYTES+side];
+}
+#endif
 
 // The cause of the True Light or the Darkness BU_Apply_Battlefield_Effects applies, from the
 // pair's combat-enchantment bytes, the attacker's where both are set: a byte
@@ -1168,16 +1235,15 @@ static int32_t combat_enchantment_cause(int8_t attacker,int8_t defender,int32_t 
   return cause;
 }
 
-// BU_Apply_Battlefield_Effects(bu) -- unitcalc.c:3318 [R6.1c/R6.1d].
+// BU_Apply_Battlefield_Effects(bu) -- unitcalc.c:3318 [R6.1c/R6.1d]. CoM 1 rewrites the second
+// half of R6.1c (com1:0x90374..0x905B8) and runs the tail it relocated to com1:0x90B8E, the hero
+// auras and Battle_Unit_Moves2, before its Heavenly Light block (com1:0x905BB) and R6.1d.
 static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("BU_Apply_Battlefield_Effects for CoM 1");
-#else
   const Rec_DGROUP *D=&g->DGROUP;
   const int8_t *CE=g->combat_enchantments.CE;
-  int64_t si=bu->unit_idx;                                                     // 131:0x8FF11
-  int node_match=0;                                                            // 131:0x8FF1B
+  int64_t si=bu->unit_idx;                                                     // 131:0x8FF11  com1:=
+  int node_match=0;                                                            // 131:0x8FF1B  com1:=
   if(D->_combat_node_type==CMB_NODE_SORCERY&&bu->race==rt_Sorcery){            // 131:0x8FF20, 0x8FF2A
     node_match=1;                                                              // 131:0x8FF31
   }else if(D->_combat_node_type==CMB_NODE_CHAOS&&bu->race==rt_Chaos){          // 131:0x8FF38, 0x8FF42
@@ -1210,10 +1276,23 @@ static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
     ADD(ranged,SIDE_VALUE(g->leadership_bonus,controller)/2,CAUSE_LEADERSHIP_SIDE,0x90075);
     ADD(Gold_Ranged,SIDE_VALUE(g->leadership_bonus,controller)/2,CAUSE_LEADERSHIP_SIDE,0x9009D);
   }
+#if BUILD == COM1
+  // The side's Holy Bonus also raises a ranged attack (com1:0x900C5..0x900F3).
+  int64_t holy=LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller));                 // com1:0x900C5
+  if(bu->melee>0){                                                             // com1:0x900D8
+    ADD(melee,holy,CAUSE_HOLY_BONUS_SIDE,0x900E1);
+    ADD(Gold_Melee,holy,CAUSE_HOLY_BONUS_SIDE,0x900E4);
+  }
+  if(bu->ranged>0){                                                            // com1:0x900E8
+    ADD(ranged,holy,CAUSE_HOLY_BONUS_SIDE,0x900EF);
+    ADD(Gold_Ranged,holy,CAUSE_HOLY_BONUS_SIDE,0x900F3);
+  }
+#else
   if(bu->melee>0){                                                             // 131:0x900C5
     ADD(melee,LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller)),CAUSE_HOLY_BONUS_SIDE,0x900CE);
     ADD(Gold_Melee,LOW_BYTE(SIDE_VALUE(g->holy_bonus,controller)),CAUSE_HOLY_BONUS_SIDE,0x900EF);
   }
+#endif
   ADD(resist,LOW_BYTE(SIDE_VALUE(g->resistance_to_all,controller)),
     CAUSE_RESISTANCE_TO_ALL_SIDE,0x90112);
   ADD(Gold_Resist,LOW_BYTE(SIDE_VALUE(g->resistance_to_all,controller)),
@@ -1246,25 +1325,167 @@ static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
       ADD(melee,2,CAUSE_HIGH_PRAYER,0x902CF);
       ADD(Gold_Melee,2,CAUSE_HIGH_PRAYER,0x902DD);
     }
-    ADD(resist,2,CAUSE_HIGH_PRAYER,0x902ED);
-    ADD(Gold_Resist,2,CAUSE_HIGH_PRAYER,0x902FD);
-    ADD(defense,2,CAUSE_HIGH_PRAYER,0x9030D);
-    ADD(Gold_Defense,2,CAUSE_HIGH_PRAYER,0x9031D);
+    ADD(resist,2,CAUSE_HIGH_PRAYER,AT(0x902ED,0x902ED,0x902F0));
+    ADD(Gold_Resist,2,CAUSE_HIGH_PRAYER,AT(0x902FD,0x902FD,0x902F5));
+    ADD(defense,2,CAUSE_HIGH_PRAYER,AT(0x9030D,0x9030D,0x902FA));
+    ADD(Gold_Defense,2,CAUSE_HIGH_PRAYER,AT(0x9031D,0x9031D,0x902FF));
     prayed=1;                                                                  // 131:0x9032D -> 0x903A1
   }
   if(!prayed&&((CE[CE_PRAYER_ATTACKER]==CE_PRAYER_ON&&is_attacker)
       ||(CE[CE_PRAYER_DEFENDER]==CE_PRAYER_ON&&is_defender))){                 // 131:0x9032F
+#if BUILD == COM1
+    ADD(tohit,1,CAUSE_PRAYER,0x90364);
+    ADD(resist,1,CAUSE_PRAYER,0x90368);
+    ADD(toblock,1,CAUSE_PRAYER,0x9036C);
+    ADD(Gold_Resist,1,CAUSE_PRAYER,0x90370);
+#else
     ADD(tohit,1,CAUSE_PRAYER,0x90361);
     ADD(toblock,1,CAUSE_PRAYER,0x90371);
     ADD(resist,1,CAUSE_PRAYER,0x90381);
     ADD(Gold_Resist,1,CAUSE_PRAYER,0x90391);
+#endif
   }
-  int true_light=CE[CE_TRUE_LIGHT_ATTACKER]!=0||CE[CE_TRUE_LIGHT_DEFENDER]!=0;
-  int darkness=CE[CE_DARKNESS_ATTACKER]!=0||CE[CE_DARKNESS_DEFENDER]!=0;
-  int32_t light_cause=combat_enchantment_cause(CE[CE_TRUE_LIGHT_ATTACKER],
-    CE[CE_TRUE_LIGHT_DEFENDER],CAUSE_TRUE_LIGHT,CAUSE_HEAVENLY_LIGHT,0);
   int32_t dark_cause=combat_enchantment_cause(CE[CE_DARKNESS_ATTACKER],
     CE[CE_DARKNESS_DEFENDER],CAUSE_DARKNESS,CAUSE_CLOUD_OF_SHADOW,CAUSE_ETERNAL_NIGHT_HELD);
+  int darkness=CE[CE_DARKNESS_ATTACKER]!=0||CE[CE_DARKNESS_DEFENDER]!=0;
+#if BUILD == COM1
+  (void)mutations;
+  // The events table's Bad Moon and Conjunction of Nature (far [0x9998] +0x50, +0x58).
+  if(g->events.Bad_Moon==EVENT_ACTIVE){                                        // com1:0x90374
+    ADD(resist,-2,CAUSE_BAD_MOON,0x90382);
+    ADD(Grey_Resist,2,CAUSE_BAD_MOON,0x90387);
+  }
+  if(g->events.Conjunction_Nature==EVENT_ACTIVE){                              // com1:0x9038C
+    if(bu->race>=RACE_FIRST_FANTASTIC&&bu->race!=rt_Death){                    // com1:0x90306
+      ADD(resist,2,CAUSE_NATURE_CONJUNCTION,0x90317);
+      ADD(Gold_Resist,2,CAUSE_NATURE_CONJUNCTION,0x9031C);
+      ADD(defense,2,CAUSE_NATURE_CONJUNCTION,0x90321);
+      ADD(Gold_Defense,2,CAUSE_NATURE_CONJUNCTION,0x90326);
+    }
+  }
+  // com1:0x9039A..0x903C1: the merged enchantments, which the Blazing March block's dead test
+  // reads (com1:0x9040A..0x9041A).
+  // Blazing March, CoM 1's Metal Fires slots: its Fantastic and Flame Blade tests are dead (an
+  // unconditional jump at com1:0x90405, nops at 0x90418), and Thrown takes nothing (0x9045C).
+  if((CE[CE_BLAZING_MARCH_ATTACKER]!=0&&is_attacker)
+      ||(CE[CE_BLAZING_MARCH_DEFENDER]!=0&&!is_attacker)){                     // com1:0x903C4..0x903F7
+    if(bu->melee>0){                                                           // com1:0x9041A
+      ADD(melee,3,CAUSE_BLAZING_MARCH,0x90426);
+      ADD(Gold_Melee,3,CAUSE_BLAZING_MARCH,0x90434);
+    }
+    if(RAT_CLASS(bu->ranged_type)==RAT_CLASS_MISSILE){                         // com1:0x90441, 0x90452
+      ADD(ranged,3,CAUSE_BLAZING_MARCH,0x90461);
+      ADD(Gold_Ranged,3,CAUSE_BLAZING_MARCH,0x90471);
+    }
+    if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,CAUSE_BLAZING_MARCH,0x9048B); // com1:0x9047E
+  }
+  if((CE[CE_MASS_INVISIBILITY_ATTACKER]!=0&&is_attacker)
+      ||(CE[CE_MASS_INVISIBILITY_DEFENDER]!=0&&!is_attacker))                  // com1:0x90490..0x904C0
+    OR_BITS(Abilities,UA_INVISIBILITY,CAUSE_MASS_INVISIBILITY,0x904C5);
+  if((CE[CE_WARP_REALITY_ATTACKER]!=0||CE[CE_WARP_REALITY_DEFENDER]!=0)
+      &&bu->race!=rt_Chaos)                                                    // com1:0x904DF..0x904FD
+    ADD(tohit,-2,CAUSE_WARP_REALITY,0x90502);
+  if((CE[CE_BLACK_PRAYER_ATTACKER]!=0&&!is_attacker)
+      ||(CE[CE_BLACK_PRAYER_DEFENDER]!=0&&is_attacker)){                       // com1:0x9050F..0x90542
+    ADD(melee,-1,CAUSE_BLACK_PRAYER,0x90547);
+    ADD(ranged,-1,CAUSE_BLACK_PRAYER,0x9054A);
+    ADD(defense,-1,CAUSE_BLACK_PRAYER,0x9054E);
+    ADD(resist,-2,CAUSE_BLACK_PRAYER,0x90552);
+    ADD(Grey_Melee,1,CAUSE_BLACK_PRAYER,0x90557);
+    ADD(Grey_Ranged,1,CAUSE_BLACK_PRAYER,0x9055B);
+    ADD(Grey_Defense,1,CAUSE_BLACK_PRAYER,0x9055F);
+    ADD(Grey_Resist,2,CAUSE_BLACK_PRAYER,0x90563);
+  }
+  // Terror's mark (the preparation pass's, com1:0x6C73D) takes 1 To Hit whether or not the unit
+  // cowered.
+  if(bu->Move_Flags&MV_COM1_TERROR)ADD(tohit,-1,CAUSE_TERROR,0x90572);        // com1:0x9056B
+  // The Guardian retort (player byte +0x6A) of a city's defender. `cmp byte [0x9284],1` reads
+  // `g_9284`'s low byte only; the controller is zero-extended (com1:0x9057A).
+  int guardian=1;                                                              // com1:0x9057C
+  if(engine_player(g,(uint8_t)bu->controller_idx)->guardian==0)guardian=0;     // com1:0x90582..0x90590
+  if((uint8_t)D->g_9284==1
+      &&(uint8_t)bu->controller_idx==D->_combat_defender_player
+      &&guardian!=0){                                                          // com1:0x90595, 0x905A6
+    ADD(tohit,1,CAUSE_GUARDIAN_RETORT,0x905A8);
+    ADD(resist,1,CAUSE_GUARDIAN_RETORT,0x905AC);
+    ADD(toblock,1,CAUSE_GUARDIAN_RETORT,0x905B0);
+    ADD(Gold_Resist,1,CAUSE_GUARDIAN_RETORT,0x905B4);
+  }
+  // com1:0x905B8 jumps to the relocated tail at com1:0x90B8E, in this frame: the side's hero-aura
+  // maxima Calc_Battlefield_Bonuses keeps, indexed by the unsigned controller (com1:0x90B8E).
+  int64_t side=(uint8_t)bu->controller_idx;
+  int64_t cl=com1_aura_max(g,COM1_AURA_GUIDING_BEACON,side);                    // com1:0x90B96
+  if(bu->ranged_type>0&&bu->ranged_type<RAT_THROWN){                           // com1:0x90B9A, signed
+    ADD(ranged,cl,CAUSE_GUIDING_BEACON_AURA,0x90BA8);
+    ADD(Gold_Ranged,cl,CAUSE_GUIDING_BEACON_AURA,0x90BAC);
+  }
+  cl=com1_aura_max(g,COM1_AURA_DIVINE_BARRIER,side);                            // com1:0x90BB0
+  ADD(defense,cl,CAUSE_DIVINE_BARRIER_AURA,0x90BB4);
+  ADD(Gold_Defense,cl,CAUSE_DIVINE_BARRIER_AURA,0x90BB8);
+  cl=com1_aura_max(g,COM1_AURA_SOUL_LINKER,side);                               // com1:0x90BBC
+  if(bu->Abilities&UA_FANTASTIC){                                              // com1:0x90BC0
+    // `xor ah,ah; mov cl,2; idiv cl`: the byte zero-extended, AL its half and AH its remainder.
+    ADD(tohit,(uint8_t)cl/2,CAUSE_SOUL_LINKER_AURA,0x90BC9);
+    ADD(toblock,(uint8_t)cl/2,CAUSE_SOUL_LINKER_AURA,0x90BD1);
+    ADD(tohit,(uint8_t)cl%2,CAUSE_SOUL_LINKER_AURA,0x90BD5);
+  }
+  // The far call 03E0:003E is Battle_Unit_Moves2, of the battle unit `bu` is (its index from bu's
+  // offset); its return is discarded (com1:0x90BD9..0x90BEE). It stores movement_points and the
+  // movement cache +0x6D.
+  Battle_Unit_Moves2(g,bu-g->BATTLE_UNIT);                                     // com1:0x90BE9
+  // com1:0x90BFD returns to 0x905BB, which reads the controller through the ES:BX
+  // Battle_Unit_Moves2 returned with, `bu`'s; `cmp al,[0xC584]` compares its low byte.
+  if((uint8_t)bu->controller_idx==(uint8_t)D->_combat_defender_player
+      &&g->battlefield.city_enchantments[CITY_ENCHANT_HEAVENLY_LIGHT]!=0){     // com1:0x905BB, 0x905C8
+    int64_t weapon=engine_unit(g,si)->mutations;                               // com1:0x905D6
+    if(engine_unit(g,si)->type>=COM1_UNITTYPE_NORMAL_CEILING)                  // com1:0x905E7
+      weapon=UM_MAGIC_WEAPONS;                                                 // com1:0x905EE
+    if(bu->melee>0){                                                           // com1:0x905F3
+      ADD(melee,1,CAUSE_HEAVENLY_LIGHT,0x905F9);
+      ADD(Gold_Melee,1,CAUSE_HEAVENLY_LIGHT,0x905FC);
+      if(!(weapon&UM_WEAPON_QUALITY_MASK))ADD(melee_tohit,1,CAUSE_HEAVENLY_LIGHT,0x90605);  // com1:0x90600
+    }
+    if(bu->ranged>0){                                                          // com1:0x90609
+      ADD(ranged,1,CAUSE_HEAVENLY_LIGHT,0x90610);
+      ADD(Gold_Ranged,1,CAUSE_HEAVENLY_LIGHT,0x90614);
+      if(!(weapon&UM_WEAPON_QUALITY_MASK)
+          &&(bu->ranged_type==RAT_THROWN||bu->ranged_type<RAT_MAGIC_FIRST))    // com1:0x90618, 0x90629
+        ADD(ranged_tohit,1,CAUSE_HEAVENLY_LIGHT,0x9062B);
+    }
+    ADD(defense,1,CAUSE_HEAVENLY_LIGHT,0x9062F);
+    ADD(resist,1,CAUSE_HEAVENLY_LIGHT,0x90633);
+    ADD(Gold_Defense,1,CAUSE_HEAVENLY_LIGHT,0x90637);
+    ADD(Gold_Resist,1,CAUSE_HEAVENLY_LIGHT,0x9063B);
+    if(bu->Weapon_Plus1==0)PUT(bu,Weapon_Plus1,1,CAUSE_HEAVENLY_LIGHT,0x90646); // com1:0x9063F
+  }
+  // com1:0x9064B: R6.1d. Vertigo and Weakness take more, Mind Storm less melee.
+  if(bu->Combat_Effects&BUE_VERTIGO){                                          // com1:0x90651
+    ADD(tohit,-3,CAUSE_VERTIGO,0x90659);
+    ADD(toblock,-1,CAUSE_VERTIGO,0x9065E);
+  }
+  if(bu->Combat_Effects&BUE_WEAKNESS){                                         // com1:0x90662
+    ADD(melee,-3,CAUSE_WEAKNESS,0x9066A);
+    ADD(Grey_Melee,3,CAUSE_WEAKNESS,0x90675);
+    // A unit with no ranged attack is of class 0, which passes (RAT_CLASS of RAT_NONE).
+    if(RAT_CLASS(bu->ranged_type)<=RAT_CLASS_MAGIC||bu->ranged_type==RAT_THROWN){  // com1:0x9067F, 0x906A0
+      ADD(ranged,-3,CAUSE_WEAKNESS,0x906A5);
+      ADD(Grey_Ranged,3,CAUSE_WEAKNESS,0x906B5);
+    }
+  }
+  if(bu->Combat_Effects&BUE_MIND_STORM){                                       // com1:0x906C5
+    ADD(melee,-3,CAUSE_MIND_STORM,0x906CD);
+    ADD(ranged,-5,CAUSE_MIND_STORM,0x906D1);
+    ADD(defense,-5,CAUSE_MIND_STORM,0x906D6);
+    ADD(resist,-5,CAUSE_MIND_STORM,0x906DB);
+    ADD(Grey_Melee,3,CAUSE_MIND_STORM,0x906E0);
+    ADD(Grey_Ranged,5,CAUSE_MIND_STORM,0x906E5);
+    ADD(Grey_Defense,5,CAUSE_MIND_STORM,0x906EA);
+    ADD(Grey_Resist,5,CAUSE_MIND_STORM,0x906EF);
+  }
+#else
+  int true_light=CE[CE_TRUE_LIGHT_ATTACKER]!=0||CE[CE_TRUE_LIGHT_DEFENDER]!=0;
+  int32_t light_cause=combat_enchantment_cause(CE[CE_TRUE_LIGHT_ATTACKER],
+    CE[CE_TRUE_LIGHT_DEFENDER],CAUSE_TRUE_LIGHT,CAUSE_HEAVENLY_LIGHT,0);
   if(bu->race==rt_Life){                                                       // 131:0x903A1
     if(true_light){                                                            // 131:0x903AE
       if(bu->melee>0){                                                         // 131:0x903C6
@@ -1386,15 +1607,33 @@ static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
     ADD(Grey_Ranged,5,CAUSE_MIND_STORM,0x909AE);
     ADD(Grey_Resist,5,CAUSE_MIND_STORM,0x909BE);
   }
-  // The battle-only enchantments: bits the battle record carries and the permanent one does not.
-  // 131:0x909CB..0x90A09
-  ench=(engine_unit(g,bu->unit_idx)->enchantments^bu->enchantments)&bu->enchantments;
-#if BUILD == MOM131
-  BU_Apply_Specials(g,bu,ench,mutations);                                      // 131:0x90A1D
-#elif BUILD == CP160
-  (void)mutations;
-  BU_Apply_Specials(g,bu,ench,0);                                              // 160:0x90A1D
 #endif
+  // The battle-only enchantments: bits the battle record carries and the permanent one does not.
+  // 131:0x909CB..0x90A09  com1:0x906F4..0x9072F
+  uint32_t battle_only=(engine_unit(g,bu->unit_idx)->enchantments^bu->enchantments)
+    &bu->enchantments;
+#if BUILD == MOM131
+  BU_Apply_Specials(g,bu,battle_only,mutations);                               // 131:0x90A1D
+#else
+  (void)mutations;
+  BU_Apply_Specials(g,bu,battle_only,0);                                       // 160:0x90A1D  com1:0x90743
+#endif
+#if BUILD == COM1
+  if(bu->Combat_Effects&BUE_WARPED_ATTACK){                                    // com1:0x9074C
+    int64_t old_melee=bu->melee;                                               // com1:0x90754
+    PUT(bu,melee,old_melee>>1,CAUSE_WARP_ATTACK,0x9075B);                      // `sar`
+    ADD(Grey_Melee,old_melee-bu->melee,CAUSE_WARP_ATTACK,0x90760);
+    int64_t old_ranged=bu->ranged;                                             // com1:0x90764
+    PUT(bu,ranged,old_ranged>>1,CAUSE_WARP_ATTACK,0x9076E);
+    ADD(Grey_Ranged,old_ranged-bu->ranged,CAUSE_WARP_ATTACK,0x90772);
+  }
+  if(bu->Combat_Effects&BUE_WARPED_DEFENSE){                                   // com1:0x90776
+    int64_t old_defense=bu->defense;
+    int64_t third=old_defense/3;                                               // signed `idiv` com1:0x90785
+    ADD(Grey_Defense,old_defense-third,CAUSE_WARP_DEFENSE,0x9078D);
+    PUT(bu,defense,third,CAUSE_WARP_DEFENSE,0x90791);
+  }
+#else
   if(bu->Combat_Effects&BUE_WARPED_ATTACK){                                    // 131:0x90A26
     int64_t half=((int64_t)bu->melee+1)/2;
     ADD(Grey_Melee,half,CAUSE_WARP_ATTACK,0x90A31);
@@ -1404,19 +1643,29 @@ static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
     ADD(Grey_Defense,((int64_t)bu->defense+1)/2,CAUSE_WARP_DEFENSE,0x90A74);
     ADD(defense,-(((int64_t)bu->defense+1)/2),CAUSE_WARP_DEFENSE,0x90A92);
   }
-  if(bu->Combat_Effects&BUE_WARPED_RESIST){                                    // 131:0x90AB0
-    ADD(Grey_Resist,bu->resist,CAUSE_WARP_RESIST,0x90ABB);
-    PUT(bu,resist,0,CAUSE_WARP_RESIST,0x90AC9);
+#endif
+  if(bu->Combat_Effects&BUE_WARPED_RESIST){                                    // 131:0x90AB0  com1:0x90795
+    ADD(Grey_Resist,bu->resist,CAUSE_WARP_RESIST,AT(0x90ABB,0x90ABB,0x9079D));
+    PUT(bu,resist,0,CAUSE_WARP_RESIST,AT(0x90AC9,0x90AC9,0x907A5));
   }
-  if(bu->Combat_Effects&BUE_SHATTER){                                          // 131:0x90AD1
-#if BUILD == MOM131
+#if BUILD == COM1
+  // Black Sleep clears the Move_Flags low byte (com1:0x907AD), and Flying Fortress lets the city's
+  // defenders fly (com1:0x907BF).
+  if(bu->Combat_Effects&BUE_BLACK_SLEEP)
+    PUT(bu,Move_Flags,bu->Move_Flags&0xFF00u,CAUSE_BLACK_SLEEP,0x907B5);
+  if(bu->controller_idx==D->_combat_defender_player
+      &&g->battlefield.city_enchantments[CITY_ENCHANT_FLYING_FORTRESS]!=0)
+    OR_BITS(Move_Flags,MV_FLYING,CAUSE_FLYING_FORTRESS,0x907D4);
+#endif
+  if(bu->Combat_Effects&BUE_SHATTER){                                          // 131:0x90AD1  com1:0x907DC
+#if BUILD == MOM131 || BUILD == COM1
     if(bu->melee>1){
-      PUT(bu,melee,1,CAUSE_SHATTER,0x90AE5);
-      PUT(bu,Grey_Melee,(int64_t)bu->melee-1,CAUSE_SHATTER,0x90AF0);
+      PUT(bu,melee,1,CAUSE_SHATTER,AT(0x90AE5,0x90AE5,0x907F0));
+      PUT(bu,Grey_Melee,(int64_t)bu->melee-1,CAUSE_SHATTER,AT(0x90AF0,0x90AF0,0x907FB));
     }
     if(bu->ranged>1){
-      PUT(bu,ranged,1,CAUSE_SHATTER,0x90B07);
-      PUT(bu,Grey_Ranged,(int64_t)bu->ranged-1,CAUSE_SHATTER,0x90B0F);
+      PUT(bu,ranged,1,CAUSE_SHATTER,AT(0x90B07,0x90B07,0x90812));
+      PUT(bu,Grey_Ranged,(int64_t)bu->ranged-1,CAUSE_SHATTER,AT(0x90B0F,0x90B0F,0x9081A));
     }
 #elif BUILD == CP160
     if(bu->melee>1){                                                           // 160:0x90ADC
@@ -1430,23 +1679,109 @@ static void BU_Apply_Battlefield_Effects(EngineState *g,Rec_BATTLE_UNIT *bu){
     }
 #endif
   }
-  if(bu->melee<0)PUT(bu,melee,0,CAUSE_FLOOR_AT_ZERO,0x90B28);                                      // 131:0x90B1F
-  if(bu->ranged<0)PUT(bu,ranged,0,CAUSE_FLOOR_AT_ZERO,0x90B39);                                    // 131:0x90B2F
-  if(bu->defense<0)PUT(bu,defense,0,CAUSE_FLOOR_AT_ZERO,0x90B4B);                                  // 131:0x90B41
+#if BUILD == COM1
+  if((bu->Combat_Effects&BUE_WEB)&&(bu->Move_Flags&MV_FLYING))                 // com1:0x9082A
+    PUT(bu,Move_Flags,bu->Move_Flags^MV_FLYING,CAUSE_WEBBED,0x9083F);
+  // Darkness, on either side's slot, lowers Life and raises Death (com1:0x9084F, 0x908F0).
+  if(bu->race==rt_Life&&darkness){                                             // com1:0x9084F
+    ADD(melee,-1,dark_cause,0x90872);
+    ADD(Grey_Melee,1,dark_cause,0x90880);
+    ADD(ranged,-1,dark_cause,0x90890);
+    ADD(Grey_Ranged,1,dark_cause,0x908A0);
+    ADD(resist,-1,dark_cause,0x908B0);
+    ADD(Grey_Resist,1,dark_cause,0x908C0);
+    ADD(defense,-1,dark_cause,0x908D0);
+    ADD(Grey_Defense,1,dark_cause,0x908E0);
+  }
+  if(bu->race==rt_Death&&darkness){                                            // com1:0x908F0
+    if(bu->melee>0){                                                           // com1:0x9091A
+      ADD(melee,1,dark_cause,0x9091F);
+      ADD(Gold_Melee,1,dark_cause,0x9092D);
+    }
+    if(bu->ranged>0){                                                          // com1:0x90942
+      ADD(ranged,1,dark_cause,0x90947);
+      ADD(Gold_Ranged,1,dark_cause,0x90957);
+    }
+    ADD(resist,1,dark_cause,0x90967);
+    ADD(Gold_Resist,1,dark_cause,0x90971);
+    ADD(defense,1,dark_cause,0x9097B);
+    ADD(Gold_Defense,1,dark_cause,0x90985);
+  }
+  // Supreme Light, CoM 1's True Light slots, on an active unit of the caster's side, with no
+  // first-turn test (com1:0x90992..0x909D8): a magic ranged attack, a Life race, mana, the
+  // persistent Focus Magic or a magic ranged row.
+  if(bu->status==bus_Active                                                    // com1:0x90992
+      &&((CE[CE_SUPREME_LIGHT_ATTACKER]!=0&&is_attacker)
+        ||(CE[CE_SUPREME_LIGHT_DEFENDER]!=0&&!is_attacker))){                  // com1:0x909A4..0x909D6
+    Rec_unit_types row;
+    engine_unit_type(g,engine_unit(g,bu->unit_idx)->type,&row);
+    if((bu->ranged_type>RAT_MAGIC_FIRST&&bu->ranged_type<RAT_THROWN)           // com1:0x909DB, 0x909E2
+        ||bu->race==rt_Life                                                    // com1:0x909EB
+        ||bu->mana_max!=0                                                      // com1:0x909F2
+        ||(engine_unit(g,bu->unit_idx)->enchantments&UE_FOCUS_MAGIC)           // com1:0x90A07
+        ||(row.ranged_type>=RAT_MAGIC_FIRST&&row.ranged_type<RAT_THROWN)){     // com1:0x90A1B, 0x90A22
+      ADD(melee,2,CAUSE_SUPREME_LIGHT,0x90A2C);                                // ungated
+      ADD(Gold_Melee,2,CAUSE_SUPREME_LIGHT,0x90A30);
+      if(bu->ranged>0){                                                        // com1:0x90A35
+        ADD(ranged,2,CAUSE_SUPREME_LIGHT,0x90A3C);
+        ADD(Gold_Ranged,2,CAUSE_SUPREME_LIGHT,0x90A41);
+      }
+      int64_t third=(int64_t)bu->resist/3;                                     // signed `idiv cl` com1:0x90A4D
+      ADD(defense,third,CAUSE_SUPREME_LIGHT,0x90A4F);
+      ADD(Gold_Defense,third,CAUSE_SUPREME_LIGHT,0x90A53);
+      OR_BITS(Move_Flags,MV_COM1_REGENERATES,CAUSE_SUPREME_LIGHT,0x90A57);
+    }
+  }
+  // The Spell Ward of the unit's realm: city enchantment 9 + race - Nature, for a realm race
+  // other than no realm's (com1:0x90A64..0x90A7F).
+  if(bu->race!=rt_Fantastic_No_Realm&&bu->race>RACE_FIRST_FANTASTIC){          // com1:0x90A64, 0x90A69
+    int64_t ward=CITY_ENCHANT_WARD_FIRST+(int64_t)(uint8_t)(bu->race-rt_Nature); // com1:0x90A70
+    if(ward>=(int64_t)(sizeof g->battlefield.city_enchantments
+        /sizeof g->battlefield.city_enchantments[0]))
+      HALT("BU_Apply_Battlefield_Effects: CoM 1's ward test reads past the city enchantments.");
+    if(g->battlefield.city_enchantments[ward]!=0){                             // com1:0x90A7F
+      ADD(tohit,-2,CAUSE_SPELL_WARD,0x90A87);
+      ADD(defense,-3,CAUSE_SPELL_WARD,0x90A8C);
+      ADD(resist,-3,CAUSE_SPELL_WARD,0x90A91);
+      ADD(Grey_Defense,3,CAUSE_SPELL_WARD,0x90A96);
+      ADD(Grey_Resist,3,CAUSE_SPELL_WARD,0x90A9B);
+    }
+  }
+  // The Tactician retort (player byte +0x67) of the unsigned controller; a hero takes more.
+  if(engine_player(g,(uint8_t)bu->controller_idx)->tactician!=0){              // com1:0x90AA0..0x90AB2
+    ADD(defense,1,CAUSE_TACTICIAN_RETORT,0x90AB4);
+    ADD(Gold_Defense,1,CAUSE_TACTICIAN_RETORT,0x90AB8);
+    if(engine_unit(g,si)->Hero_Slot>HERO_SLOT_NONE){                           // com1:0x90ACB
+      ADD(defense,1,CAUSE_TACTICIAN_RETORT,0x90AD4);
+      ADD(Gold_Defense,1,CAUSE_TACTICIAN_RETORT,0x90AD8);
+      ADD(melee,2,CAUSE_TACTICIAN_RETORT,0x90ADC);
+      ADD(Gold_Melee,2,CAUSE_TACTICIAN_RETORT,0x90AE0);
+      if(bu->ranged_type>RAT_NONE){                                            // com1:0x90AE5
+        ADD(ranged,2,CAUSE_TACTICIAN_RETORT,0x90AEC);
+        ADD(Gold_Ranged,2,CAUSE_TACTICIAN_RETORT,0x90AF1);
+      }
+      ADD(resist,2,CAUSE_TACTICIAN_RETORT,0x90AF6);
+      ADD(Gold_Resist,2,CAUSE_TACTICIAN_RETORT,0x90AFB);
+    }
+  }
+  if(bu->tohit<COM1_TOHIT_FLOOR)PUT(bu,tohit,COM1_TOHIT_FLOOR,CAUSE_TOHIT_FLOOR,0x90B07);  // com1:0x90B00
+  // com1:0x90B0F jumps over the near helper at com1:0x90B11 (Eternal_Night_Penalty_0x90B11).
+#endif
+  if(bu->melee<0)PUT(bu,melee,0,CAUSE_FLOOR_AT_ZERO,AT(0x90B28,0x90B28,0x90B4D));  // 131:0x90B1F  com1:0x90B44
+  if(bu->ranged<0)PUT(bu,ranged,0,CAUSE_FLOOR_AT_ZERO,AT(0x90B39,0x90B39,0x90B5E)); // 131:0x90B2F  com1:0x90B54
+  if(bu->defense<0)PUT(bu,defense,0,CAUSE_FLOOR_AT_ZERO,AT(0x90B4B,0x90B4B,0x90B70));  // 131:0x90B41  com1:0x90B66
+#if BUILD == MOM131 || BUILD == CP160
   if((bu->Combat_Effects&BUE_WEB)&&(bu->Move_Flags&MV_FLYING))                 // 131:0x90B53
     PUT(bu,Move_Flags,bu->Move_Flags^MV_FLYING,CAUSE_WEBBED,0x90B68);
-  PUT(bu,hits,BU_Recompute_Hit_Points(g,bu),CAUSE_HIT_POINTS,0x90B81);
 #endif
+  PUT(bu,hits,BU_Recompute_Hit_Points(g,bu),CAUSE_HIT_POINTS,0x90B81);         // com1:=
 }
 
 // BU_Recompute_Hit_Points(bu) -- unitcalc.c:1654 [R6.1g].
 // Each change of `hits`, and of `level`, is traced as a term with its cause (TRACE_TERM).
 static int64_t BU_Recompute_Hit_Points(EngineState *g,Rec_BATTLE_UNIT *bu){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("BU_Recompute_Hit_Points for CoM 1");
-#else
-  int64_t si=bu->unit_idx;                                                     // 131:0x8E858..0x8E85F
+  int64_t si=bu->unit_idx;                                                     // 131:0x8E858..0x8E85F  com1:=
   Rec__UNITS *unit=engine_unit(g,si);
   int64_t level=unit->Level;                                                   // 131:0x8E86F..0x8E874
   uint32_t ench=unit->enchantments|bu->enchantments|bu->item_enchantments;     // 131:0x8E884..0x8E89E
@@ -1464,10 +1799,25 @@ static int64_t BU_Recompute_Hit_Points(EngineState *g,Rec_BATTLE_UNIT *bu){
     }
   }
 #endif
-  // CP 1.60 fills the Crusade block with NOPs (160:0x8E8C3..0x8E8FD).
+  // CP 1.60 and CoM 1 fill the Crusade block with NOPs (160:0x8E8C3..0x8E8FD, com1:=).
   engine_unit_type(g,unit->type,&type);
-  int64_t hits=type.Hits;                                                      // 131:0x8E8FE..0x8E91D
+  int64_t hits=type.Hits;                                                      // 131:0x8E8FE..0x8E91D  com1:=
   TRACE_TERM("hits",hits,CAUSE_UNIT_TYPE,0x8E91D);
+#if BUILD == COM1
+  // CoM 1 fills the Black Channels block with NOPs (com1:0x8E91F..0x8E92F). Lion Heart's share is
+  // 8 over the battle record's figures, unsigned, and only the battle record's own Lion Heart adds
+  // it to Gold_Hits.
+  if(ench&UE_LION_HEART){                                                      // com1:0x8E930, 0x8E93E
+    if((uint8_t)bu->Max_Figures==0)
+      HALT("BU_Recompute_Hit_Points: Lion Heart divides by the record's 0 figures (com1:0x8E946).");
+    int64_t share=(COM1_LION_HEART_HITS_PER_UNIT/(uint8_t)bu->Max_Figures)&0xFF;  // `div byte` com1:0x8E943..0x8E94A
+    hits+=share;                                                               // com1:0x8E94C
+    TRACE_TERM("hits",hits,CAUSE_LIONHEART,0x8E94C);
+    if(bu->enchantments&UE_LION_HEART)ADD(Gold_Hits,share,CAUSE_LIONHEART,0x8E95E);  // com1:0x8E956, 0x8E95C
+  }
+  if(unit->Hero_Slot>HERO_SLOT_NONE)                                           // com1:0x8E970
+    NOT_PORTED("BU_Recompute_Hit_Points's CoM 1 hero arm (com1:0x8E97A..0x8EA3A)");
+#else
   if(ench&UE_BLACK_CHANNELS){                                                  // 131:0x8E91F
     hits++;                                                                    // 131:0x8E92F
     TRACE_TERM("hits",hits,CAUSE_BLACK_CHANNELS,0x8E92F);
@@ -1500,6 +1850,7 @@ static int64_t BU_Recompute_Hit_Points(EngineState *g,Rec_BATTLE_UNIT *bu){
     if(level>1){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8EA2D);}     // 131:0x8EA2D..0x8EA33
     if(level>3){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8EA34);}     // 131:0x8EA34..0x8EA3A
   }
+#endif
   if(level>2){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8EA3B);}       // 131:0x8EA3B
   if(level>4){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8EA42);}       // 131:0x8EA42
   if(level>5){hits++;TRACE_TERM("hits",hits,CAUSE_LEVEL_BONUS,0x8EA49);}       // 131:0x8EA49
@@ -1515,7 +1866,6 @@ static int64_t BU_Recompute_Hit_Points(EngineState *g,Rec_BATTLE_UNIT *bu){
   TRACE_TERM("hits",hits,CAUSE_EXTRA_HITS,0x8EA9F);
   ADD(Gold_Hits,bu->Extra_Hits,CAUSE_EXTRA_HITS,0x8EAA1);
   return hits;                                                                 // 131:0x8EAAF
-#endif
 }
 
 // Apply_Chaos_Channels(unit_idx) -- unitcalc.c:404 [F6].

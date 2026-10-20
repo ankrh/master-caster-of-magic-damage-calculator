@@ -62,10 +62,11 @@ typedef struct {
   NativeUnit spent_attacker;
 } ClickBattle;
 
-// Whether the `bytes` bytes at `p` and `q`, 4-aligned, are the same.
+// Whether the `bytes` bytes at `p` and `q`, 4-aligned, are the same. They are read as bytes,
+// which may alias any record's members, so a member stored just before is read as stored.
 static int words_equal(const void *p,const void *q,uint32_t bytes){
-  const uint32_t *x=p,*y=q;
-  for(uint32_t i=0;i<bytes/4;i++)if(x[i]!=y[i])return 0;
+  const unsigned char *x=p,*y=q;
+  for(uint32_t i=0;i<bytes;i++)if(x[i]!=y[i])return 0;
   return 1;
 }
 _Static_assert(sizeof(Rec_battlefield)%4==0&&sizeof(Rec_DGROUP)%4==0,"records of whole words");
@@ -86,7 +87,11 @@ int32_t native_input_battle(int32_t first,uint32_t count){
   for(uint32_t i=1;i<count;i++){
     if(!words_equal(&unit[0].battlefield,&unit[i].battlefield,sizeof unit[0].battlefield))
       HALT("native_input_battle: two preparations' battlefields differ.");
-    Rec_DGROUP x=unit[0].DGROUP,y=unit[i].DGROUP;
+    // Copied whole, padding included, which the units' fill leaves as its zeroed record's
+    // (native_unit_fill, native/prepare.c): a member-wise copy leaves a local's padding undefined.
+    Rec_DGROUP x,y;
+    __builtin_memcpy(&x,&unit[0].DGROUP,sizeof x);
+    __builtin_memcpy(&y,&unit[i].DGROUP,sizeof y);
     x.g_C582=y.g_C582=0;
     x.g_C8A6=y.g_C8A6=0;
     x.g_C520=y.g_C520=0;

@@ -40,7 +40,7 @@ function handBuiltGlobals(version) {
     chaosSurgeHeld: false, eternalNightHeld: false, rangedCheck: false, rangedDist: '1', warpReality: false,
     chaosConjunction: false,
     hurricane: false, poxHost: false, blazingEyes: '0', cityWalls: 'none', wallOfDarkness: false,
-    strategicDefender: 'b', realmWard: 'none', spellWard: 'none', heavenlyLight: false,
+    strategicDefender: 'b', realmWard: 'none', spellWard: 'none', heavenlyLight: false, cloudOfShadow: false,
     flyingFortress: false,
     perSide: {
       a: { eternalNight: false, eyeOfHeaven: false },
@@ -63,7 +63,8 @@ function nativeTranslation(context, state, side, preparationContext) {
   const bytes = prepared.state.unit_types_bytes;
   const decode = read('dosDecodeUnitTypeRow');
   const unit_types = Array.from({ length: bytes.length / stride - 1 },
-    (_, type) => decode(bytes.subarray(type * stride, (type + 1) * stride)));
+    (_, type) => decode(bytes.subarray(type * stride, (type + 1) * stride),
+      preparationContext.globals.version));
   const input = read('dosPreparationInput')(state, side, preparationContext);
   return { supported: prepared.supported, g: { ...prepared.state, unit_types },
     damage: input.source.damage };
@@ -313,7 +314,7 @@ function runCardStateProjectionChecks(ctx) {
   assertEqual(`${swapped.a.unit.type}/${swapped.b.unit.type}`, '165/165',
     'a custom row identity never changes with the opposing roster identity');
   assertEqual(JSON.stringify(swapped.b.row),
-    JSON.stringify(read('dosDecodeUnitTypeRow')(read('MOM131_UNIT_TYPES')[165].bytes)),
+    JSON.stringify(read('dosDecodeUnitTypeRow')(read('MOM131_UNIT_TYPES')[165].bytes, 'mom_1.31')),
     'the roster preparation keeps its own type row');
   for (const [field, expected] of [['Melee', 5], ['Defense', 3], ['Resist', 7], ['Hits', 9],
     ['Figures', 4], ['Ranged', 2], ['ranged_type', 20], ['To_Hit', 3], ['race', 16],

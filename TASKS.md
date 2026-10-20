@@ -18,14 +18,13 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
-| 2 | **F455.2** | CoM 1 recompute and battlefield effects. Category: faithfulness. |
-| 3 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 4 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 5 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 6 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 7 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
-| 8 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 9 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 2 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild; the special units Catapult, Golem and Zombies. Category: faithfulness. |
+| 3 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 4 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 5 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 6 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
+| 7 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 8 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
@@ -227,6 +226,10 @@ aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
   recompute's `Battle_Unit_Moves2` call writes `movement_points` and `+0x6D`, so
   `native/combat_start.c`'s "writes nothing" is false for CoM 1, `F449.5h.com1-movement-walls.evidence.md`), including `Eternal_Night_Penalty_0x90B11`,
   Supreme Light (`unitcalc.c`:4494–4512) and the ward penalty.
+- F455.2 is done: CoM 1 cards prepare through CoM 1's own combat start (support table
+  `preparation: true`; Levels Normal–Elite). `FUN_85546` is modelled from F399's reading, not a
+  reconstruction. CoM 1's innate and special-flag row bits are borrowed from MoM 1.31's control rows
+  (`dosCom1RowBitSections`) until `COM1_CONTROLS` gets its own rows.
 - **F455.3**: `BU_UnitLoadToBattle`'s summon conversions, and the all-slot rebuild (the cast-exit
   bridge in `P1.1.evidence.md`) in `combat.c`. `com1_hero_mana_table` and
   `Set_Mana_Max_From_Table` are hero work and wait with F41.

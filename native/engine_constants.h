@@ -417,3 +417,64 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_131[][2] = {
 #define COM1_LION_HEART_HITS_PER_UNIT    8
 // The `players[].Globals[]` index Survival Instinct is read at (DS:0xA363, com1:0x8F277).
 #define OE_SURVIVAL_INSTINCT             0x17
+// The constants CoM 1's recompute, Calc_Battlefield_Bonuses, the loader, Battle_Unit_Moves2 and
+// the combat start test (`unitcalc.c`, R6.1c, R6.1d, R6.1g, D41; `combat.c`, R6.5d, F399, F424,
+// F425, F426; `F449.5b.com1-battlefield.evidence.md`, `F449.5h.com1-movement-walls.evidence.md`).
+#define PLAYER_NONE                      (-1)
+#define COM1_FOCUS_MAGIC_AMMO_FLOOR      4
+// The `Move_Flags` high byte's bits: post-combat regeneration, which Supreme Light sets
+// (com1:0x90A57); the item power the summons of com1:0x85546 test (com1:0x8E2E7); Terror's mark
+// (com1:0x6C73D); and Battle_Unit_Moves2's halving and carry-over suppression (com1:0x9F2B5..0x9F2C3).
+#define MV_COM1_REGENERATES              0x0100u
+#define MV_UNKNOWN_0200                  0x0200u
+#define MV_COM1_TERROR                   0x0400u
+#define MV_UNKNOWN_0800                  0x0800u
+#define MV_UNKNOWN_1000                  0x1000u
+// CoM 1's combat-enchantment slots that reuse 1.31's (unitcalc.c:236-244), Entangle's, and those
+// FUN_9E8C0's city block stores, with Counter Magic's value 50 (com1:0x9E8FD..0x9E91D).
+#define CE_SUPREME_LIGHT_ATTACKER        CE_TRUE_LIGHT_ATTACKER
+#define CE_SUPREME_LIGHT_DEFENDER        CE_TRUE_LIGHT_DEFENDER
+#define CE_BLAZING_MARCH_ATTACKER        CE_METAL_FIRES_ATTACKER
+#define CE_BLAZING_MARCH_DEFENDER        CE_METAL_FIRES_DEFENDER
+#define CE_ENTANGLE_ATTACKER             0x18
+#define CE_ENTANGLE_DEFENDER             0x19
+#define CE_COM1_TERROR_DEFENDER          0x11
+#define CE_COM1_COUNTER_MAGIC_DEFENDER   0x15
+#define CE_COM1_MANA_LEAK_DEFENDER       0x1B
+#define CE_COM1_COUNTER_MAGIC_CITY       0x32
+// City record enchantment indices from +0x43: Uranus' Blessing's (+0x47, com1:0x9E912); the
+// battlefield's first Spell Ward, Nature's, of five by realm race (com1:0x90A75..0x90A7D).
+#define CITY_ENCHANT_URANUS_BLESSING     0x04
+#define CITY_ENCHANT_WARD_FIRST          0x09
+// The events table's status of an active event (far [0x9998], com1:0x90378, 0x90390).
+#define EVENT_ACTIVE                     2
+// The hero-aura groups Calc_Battlefield_Bonuses keeps at DS 0x3AAC, seven bytes each
+// (DS_COM1_HERO_AURA_MAXIMA, `dos_globals.h`; F449.5b, *Hero auras*).
+#define COM1_AURA_SUPPLY_COMMANDER       0
+#define COM1_AURA_GUIDING_BEACON         1
+#define COM1_AURA_SOUL_LINKER            2
+#define COM1_AURA_DIVINE_BARRIER         3
+#define COM1_AURA_LOGISTICS              4
+#define COM1_AURA_GROUPS                 5
+#define COM1_AURA_GROUP_BYTES            7
+// The recompute's floor of To Hit (com1:0x90B00..0x90B07).
+#define COM1_TOHIT_FLOOR                 (-2)
+// The `players[].Globals[]` index the preparation pass's healing reads (DS 0xA355; lead: Herb
+// Mastery; com1:0x6CACB).
+#define OE_HERB_MASTERY                  0x09
+// The battlefield location code of the builder's kind 3 (F426), which the pass tests
+// (com1:0x6C598); the pass count Supply Commander's ammunition waits for (com1:0x6C83B); the end
+// test's pass limit (com1:0x7B7FC).
+#define COM1_BF_LOCATION_FORTRESS        3
+#define COM1_PASS_COUNT_SECOND           2
+#define COM1_PASS_LIMIT                  25
+// The unit types whose regeneration the pass's healing gives no Herb Mastery or Regeneration
+// enchantment (com1:0x6CAB4, 0x6CAB9): CoM 1's Hydra and Behemoth rows.
+#define COM1_UT_HYDRA                    0xA3
+#define COM1_UT_BEHEMOTH                 0xBC
+// The node flag the Guardian node helper tests (+0x2E & 2, com1:0x9EDE1), and the node rows it
+// scans (com1:0x9EE1B).
+#define NF_GUARDIAN                      0x02u
+#define COM1_NODE_ROWS                   0x1E
+// Battle_Unit_Heal's cap of Extra_Hits (combat.c:61; com1:0x7FEC2).
+#define COM1_EXTRA_HITS_CAP              0x5A

@@ -239,14 +239,11 @@ const DOS_SUPPORT_VALUES = Object.freeze({
 // (`heroes`), which of the conversions a roster card of an in-place row was made by it runs, by
 // cause (`inPlaceConversions`, `UT_IN_PLACE_CONVERSION_CAUSES`; CLAUDE.md, *Rulings*); and it
 // carries the control sections (`dosControlSections`). CP 1.60's heroes are not ported. CoM 1's
-// table is empty: its module runs the constructor family (`BU_Construct` and its callees) and
-// `Calc_Unit_Level`, but not the loader or the combat start a preparation runs them from, so it
-// prepares no unit and executes no control (TASKS.md, F455).
-const DOS_EMPTY_CONTROL_SECTIONS = Object.freeze({ innate: Object.freeze({}),
-  specialFlags: Object.freeze({}), specialFlagsPositiveOnly: Object.freeze([]),
-  mutations: Object.freeze({}), wizardGlobals: Object.freeze({}), wizardRetorts: Object.freeze({}),
-  receivedBonuses: Object.freeze({}), allies: Object.freeze({}), requests: Object.freeze({}),
-  globalRequests: Object.freeze({}) });
+// module prepares a unit through the combat start (TASKS.md, F455), but resolves no click; its
+// control table's rows are all unported (`COM1_CONTROLS`), so a marked control is unsupported,
+// save the row bits (dosCom1RowBitSections). Its card's Level states the base experience Normal to Elite,
+// the levels `Calc_Unit_Level`'s XP loop reaches (`com1:0x97689`, F449.5c); Ultra Elite and
+// Champion need the Warlord retort and Crusade, whose controls are not ported.
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: true, click: true, heroes: true,
     inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,
@@ -255,8 +252,9 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     heroes: false,
     inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,
     ...dosControlSections('mom_cp_1.60.00') }),
-  'com_6.08': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: false, click: false,
-    heroes: false, inPlaceConversions: Object.freeze([]), ...DOS_EMPTY_CONTROL_SECTIONS }),
+  'com_6.08': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: true, click: false,
+    heroes: false, inPlaceConversions: Object.freeze([]), ...dosControlSections('com_6.08'),
+    ...dosCom1RowBitSections() }),
 });
 
 // A support table's value maps and lists name values of the fields they translate
@@ -281,10 +279,26 @@ for (const [version, table] of Object.entries(DOS_SUPPORT_TABLES)) {
   assertSupportTableVocabulary(version, table);
 }
 
+// CoM 1's row-bit sections: the innate rows and DOS special block flags of MoM 1.31's control table
+// (`MOM131_CONTROLS`) whose keys CoM 1's control table offers, each the same `unit_types` bit. CoM
+// 1 keeps 1.31's `unit_types` fields (`F449.1.com1-records.evidence.md`), and these bits agree
+// with the CoM 1 roster text on every non-hero roster unit. They state the unit's own row, which
+// the ported constructor and recompute read; COM1_CONTROLS still lists them unported, so their
+// descriptions are not yet CoM 1's (TASKS.md, F270.2).
+function dosCom1RowBitSections() {
+  const offered = new Set(CONTROL_TABLES['com_6.08'].map(row => row.key));
+  const rows = MOM131_CONTROLS.filter(row => offered.has(row.key));
+  const byKey = kind => Object.freeze(Object.fromEntries(rows.filter(row => row.kind === kind)
+    .map(row => [row.key, Object.freeze([...row.bit])])));
+  return { innate: byKey('innate'), specialFlags: byKey('specialFlag'),
+    specialFlagsPositiveOnly: Object.freeze(rows.filter(row => row.kind === 'specialFlag'
+      && row.positiveOnly).map(row => row.key)) };
+}
+
 // The request list (dosRequestOrder). The list, its conversions and why it is in that order are
 // the control table's.
 const DOS_REQUEST_ORDER = Object.freeze({ 'mom_1.31': dosRequestOrder('mom_1.31'),
-  'mom_cp_1.60.00': dosRequestOrder('mom_cp_1.60.00') });
+  'mom_cp_1.60.00': dosRequestOrder('mom_cp_1.60.00'), 'com_6.08': dosRequestOrder('com_6.08') });
 
 // The card's shared-slot token for a `ranged_type`: for a conventional attack its class, and for
 // a magic attack the realm `Battle_Unit_Attack_Magic_Realm` gives it (`combat.c`
@@ -458,8 +472,12 @@ function dosTranslateCard(state, table, version, side) {
     unsupported(`Armor ${armor} is not available in this version`);
   }
   if (!(state.level in table.level)) {
-    throw new Error(`Preparation: side ${side} states level ${JSON.stringify(state.level)}, `
-      + `which is none of ${Object.keys(table.level).join(', ')}.`);
+    if (!fieldValues(cardField('level'), version).includes(state.level)) {
+      throw new Error(`Preparation: side ${side} states level ${JSON.stringify(state.level)}, `
+        + `which is none of ${Object.keys(table.level).join(', ')}.`);
+    }
+    const [, label] = cardLevelOptions(version).find(([value]) => value === state.level);
+    unsupported(`Level ${label} is not ported for this version yet`);
   }
   if (!(state.weapon in table.weapon)) {
     throw new Error(`Preparation: side ${side} states weapon ${JSON.stringify(state.weapon)}, `
@@ -476,8 +494,9 @@ function dosTranslateCard(state, table, version, side) {
   // The marked controls, by what the engine state makes of each.
   const innateKeys = [];
   const wizardGlobals = [];
-  // Each retort row names the NativePreparation flag its byte is packed as.
-  const retorts = Object.fromEntries(Object.values(table.wizardRetorts).map(member =>
+  // Each retort row names the NativePreparation flag its byte is packed as; the Warlord retort's
+  // flag, `warlord`, is false where the version's table has no such row.
+  const retorts = Object.fromEntries(['warlord', ...Object.values(table.wizardRetorts)].map(member =>
     [member, false]));
   // Each ally row names the NativePreparation flag it is packed as, false where the version's
   // table has no such row.
@@ -510,7 +529,17 @@ function dosTranslateCard(state, table, version, side) {
         + `${version} control table does not offer.`);
     }
   }
-  const stated = dosStatedRowBits(state, table, innateKeys);
+  // A DOS special block flag the version's control table offers unported is unsupported.
+  const special = { ...state.dosSpecial, flags: { ...(state.dosSpecial.flags || {}) } };
+  for (const [key, on] of Object.entries(special.flags)) {
+    if (!on || key in table.specialFlags) continue;
+    const row = controlTable(version).specialFlags.get(key);
+    if (row && row.kind === 'unportedSpecialFlag') {
+      unsupported(`${row.label} is not ported for this version yet`);
+      special.flags[key] = false;
+    }
+  }
+  const stated = dosStatedRowBits({ ...state, dosSpecial: special }, table, innateKeys);
 
 // The DOS unit-type layout has no To Block field
 // (`Reference docs/DOS reconstructed/F398.records.evidence.md`, *`unit_types`*).
@@ -547,7 +576,7 @@ function dosTranslateCard(state, table, version, side) {
     inPlace = UT_IN_PLACE_FANTASTIC_ROWS.indexOf(templateId);
     type = inPlace < 0 ? templateId : UT_HIGH_MEN_SPEARMEN;
     row = Uint8Array.from(shipped.bytes);
-    const decoded = dosDecodeUnitTypeRow(row);
+    const decoded = dosDecodeUnitTypeRow(row, version);
     if (inPlace >= 0 && !table.inPlaceConversions.includes(UT_IN_PLACE_CONVERSION_CAUSES[inPlace])) {
       unsupported(`${shipped.name}: the conversion that makes the unit is not ported for this `
         + 'version yet');
@@ -602,7 +631,7 @@ function dosTranslateCard(state, table, version, side) {
     // The shipped row the card's replaces is the side's (`DOS_CUSTOM_UNIT_TYPES`).
     type = DOS_CUSTOM_UNIT_TYPES[version][identity.baseFantastic ? 'fantastic' : 'normal']
       [DOS_CARD_UNIT[side]];
-    const layout = DOS_LAYOUTS.unit_types;
+    const layout = dosVersionLayouts(version).unit_types;
     if (!(identity.baseRace in DOS_RACE_BYTES)) {
       throw new Error(`Preparation: side ${side} states base race `
         + `${JSON.stringify(identity.baseRace)}, which has no DOS race byte.`);
@@ -658,7 +687,7 @@ function dosTranslateCard(state, table, version, side) {
     source: {
       card: DOS_CARD_UNIT[side],
       custom: !roster,
-      row: roster ? new Array(DOS_LAYOUTS.unit_types.stride).fill(0) : Array.from(row),
+      row: roster ? new Array(dosVersionLayouts(version).unit_types.stride).fill(0) : Array.from(row),
       unit: { type, Level: level, XP: xp, mutations: table.weapon[state.weapon] },
       in_place: inPlace,
       hero: !!hero,
@@ -880,14 +909,14 @@ const DOS_CUSTOM_UNIT_TYPES = (() => {
 const DOS_UNIT_TYPE_TABLES = {};
 function dosUnitTypeTable(version) {
   if (!DOS_UNIT_TYPE_TABLES[version]) {
-    const stride = DOS_LAYOUTS.unit_types.stride;
+    const stride = dosVersionLayouts(version).unit_types.stride;
     const shipped = dosShippedUnitTypeRows(version);
     const rowCount = shipped.length;
     const bytes = new Uint8Array((rowCount + 1) * stride);
     for (const r of shipped) bytes.set(r.bytes, r.type * stride);
     const rows = [];
     for (let t = 0; t < rowCount; t++) {
-      rows[t] = dosDecodeUnitTypeRow(bytes.subarray(t * stride, (t + 1) * stride));
+      rows[t] = dosDecodeUnitTypeRow(bytes.subarray(t * stride, (t + 1) * stride), version);
     }
     DOS_UNIT_TYPE_TABLES[version] = Object.freeze({ bytes, rows: Object.freeze(rows) });
   }

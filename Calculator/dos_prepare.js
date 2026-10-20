@@ -193,21 +193,22 @@ function dosNativeOutcomes(requests, engine, admitted, annotation) {
   return [...overland, ...combat];
 }
 
-// The records a prepared unit keeps (dosPrepareUnit), from the engine state
+// The records a prepared unit of `version` keeps (dosPrepareUnit), from the engine state
 // `engine` (dosNativeEngineState) a supported preparation left and its unit's `unit_types` row
 // bytes `rowBytes`: the battle record and the key its log entries name it by (`battleKey`,
 // dosNativeRecordKey), its persistent record and its `unit_types` row. Each record carries its
-// layout as a non-enumerable member, `__layout`.
-function dosNativePreparedRecords(engine, rowBytes) {
+// version's layout (dosVersionLayouts) as a non-enumerable member, `__layout`.
+function dosNativePreparedRecords(engine, rowBytes, version) {
+  const layouts = dosVersionLayouts(version);
   const laid = (family, record) => Object.defineProperty(record, '__layout',
-    { value: DOS_LAYOUTS[family], enumerable: false });
+    { value: layouts[family], enumerable: false });
   const units = engine._UNITS.map(record => laid('_UNITS', record));
   const battle = laid('BATTLE_UNIT', engine.BATTLE_UNIT[0]);
   const unit = units[battle.unit_idx];
   if (!unit) throw new Error(`Native preparation: the battle unit's unit_idx ${battle.unit_idx} `
     + 'names no unit record.');
   return { battle, battleKey: dosNativeRecordKey('BATTLE_UNIT', 0), unit,
-    row: dosDecodeUnitTypeRow(rowBytes) };
+    row: dosDecodeUnitTypeRow(rowBytes, version) };
 }
 
 // The engine-state members a prepared unit is read from (dosNativeOutcomes,
@@ -241,7 +242,8 @@ function dosNativePreparation(state, side, context, { trace = false, engineState
     log, terms,
     traced: trace, ...(engineState ? { state: engine } : {}) };
   if (unsupported.length) return prepared;
-  const stride = DOS_LAYOUTS.unit_types.stride;
+  const version = context.globals.version;
+  const stride = dosVersionLayouts(version).unit_types.stride;
   const type = engine._UNITS[engine.BATTLE_UNIT[0].unit_idx]?.type;
   if (!Number.isInteger(type)) throw new Error('Native preparation: the battle unit names no unit.');
   const rowAt = wasm.native_prep_state() + dosNativeEngineStateMember('unit_types_bytes').offset
@@ -249,7 +251,7 @@ function dosNativePreparation(state, side, context, { trace = false, engineState
   const at = wasm.native_prep_unit();
   return { ...prepared,
     ...dosNativePreparedRecords(engine, new Uint8Array(wasm.memory.buffer.slice(rowAt,
-      rowAt + stride))),
+      rowAt + stride)), version),
     nativeUnit: new Uint8Array(wasm.memory.buffer.slice(at, at + DOS_NATIVE_UNIT.size)) };
 }
 

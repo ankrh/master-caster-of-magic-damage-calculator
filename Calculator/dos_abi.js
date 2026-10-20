@@ -592,7 +592,7 @@ const DOS_NATIVE_ATTACK_TARGET = DOS_NATIVE_CLICK_STRUCTS[DOS_NATIVE_CLICK_STRUC
 //   field its binary lays out.
 const DOS_NATIVE_RECORD_FAMILIES = Object.freeze(['DGROUP', '_UNITS', 'BATTLE_UNIT', 'players',
   's_HERO', 'hero_slots', 'battlefield', 'combat_enchantments', 'holy_bonus', 'resistance_to_all',
-  'leadership_bonus', 'grid', 'nodes', '_CITIES', 'unit_types']);
+  'leadership_bonus', 'grid', 'nodes', '_CITIES', 'unit_types', 'events']);
 const DOS_NATIVE_FIELD_STORES = Object.freeze(['SIGNED', 'UNSIGNED', 'UNRESOLVED', 'INTEGER',
   'ABSENT']);
 // Every field of `family` any binary lays out, in DOS_NATIVE_RECORD_STRUCTS's order.
@@ -833,7 +833,7 @@ const DOS_NATIVE_ALLY_MEMBERS = Object.freeze([...new Set(Object.values(DOS_SUPP
 //   names an outcome by its request's index.
 // EngineState holds the records the translation makes, each the instance of its family its
 // index names (RecordHead): DGROUP, the two `_UNITS`, the battle records, the players, the
-// battlefield records and the grid; `_HEROES2`'s one record, `hero`, player hero_owner's of type
+// battlefield records, the grid and the events table; `_HEROES2`'s one record, `hero`, player hero_owner's of type
 // hero_type, and the hero slot `hero_slot`, player hero_slot_player's first, each player -1 where
 // none is stated; the node rows and city rows stated, node_count and city_count of them; the
 // combat square; the word the loader compares unit types with (`special_type_word`); the
@@ -898,7 +898,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     record('hero', 's_HERO', 'g._HEROES2[hero_owner][hero_type]'),
     record('hero_slot', 'hero_slots', 'g.players[hero_slot_player].Heroes[0]'),
     ...['battlefield', 'combat_enchantments', 'holy_bonus', 'resistance_to_all',
-      'leadership_bonus', 'grid'].map(family => record(family, family, `g.${family}`)),
+      'leadership_bonus', 'grid', 'events'].map(family => record(family, family, `g.${family}`)),
     record('nodes', 'nodes', 'g.nodes', 1), record('_CITIES', '_CITIES', 'g._CITIES', 1),
     word('node_count', 'g.nodes.length'), word('city_count', 'g._CITIES.length'),
     word('hero_owner', "the player of g._HEROES2's record, or -1"),
