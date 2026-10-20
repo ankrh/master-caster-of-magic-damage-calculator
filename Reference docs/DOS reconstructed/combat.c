@@ -152,7 +152,6 @@
 #define COM1_HASTE_MANA_FLOOR       10 /* unreachable arm */
 #define COM1_HASTE_MANA_COST        5  /* unreachable arm */
 #define COM1_FIRST_STRIKE_HP_CEILING 25
-#define UE_BERSERK                  0x00000004UL
 #define UE_CLOAK_OF_FEAR            0x00000008UL
 #define UE_RESIST_ELEMENTS          0x00000200UL
 #define UE_ELEMENTAL_ARMOR          0x00000400UL
@@ -416,7 +415,6 @@ extern void __far Load_Battle_Unit(int16_t unit_idx,
                                    struct s_BATTLE_UNIT __far *bu);
 extern int16_t __far Battle_Unit_Pict_Open(void);
 extern int16_t __far Combat_Figure_Load(int16_t unit_type, int16_t figure_slot);
-extern int16_t __far Random(int16_t faces);
 extern int16_t __far CMB_AttackRoll(int16_t strength, int16_t to_hit);
 extern int16_t __far CMB_DefenseRoll(int16_t defense, int16_t to_block);
 extern int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
@@ -2341,8 +2339,6 @@ static void F327_store_spell_lock(int16_t battle_unit_idx)
 #define F328_SPELL_MYSTIC_SURGE                 0x005E
 #define F328_UE_MYSTIC_SURGE                    0x00200000UL
 
-extern int16_t __far Random(uint16_t argument);
-
 static uint16_t F328_x86_shl16(uint16_t value, uint8_t count)
 {
     count &= 0x1F;
@@ -2415,7 +2411,6 @@ static void F328_store_mystic_surge(int16_t battle_unit_idx)
  * ======================================================================== */
 #if BUILD == COM1
 #define F329_SPELL_BLOOD_LUST                    0x00B3
-#define F329_UE_BLOOD_LUST                       0x00000004UL
 
 static int16_t F329_player_blood_lust_admission(
     int16_t battle_unit_idx,
@@ -2428,7 +2423,7 @@ static int16_t F329_player_blood_lust_admission(
         return ST_FALSE;                       /* 131:— / 160:— / com1:0x85E94..0x85EA0 */
     if (raw_35 != 0)
         return ST_FALSE;                       /* 131:— / 160:— / com1:0x85F0F..0x86164 */
-    if ((persistent_low | item_low | battle_low) & F329_UE_BLOOD_LUST)
+    if ((persistent_low | item_low | battle_low) & UE_BLOOD_LUST)
         return ST_FALSE;                       /* 131:— / 160:— / com1:0x86468..0x86487 */
     return ST_TRUE;                            /* 131:— / 160:— / com1:0x862F9..0x8630E */
 }
@@ -5028,9 +5023,6 @@ attacker_haste_repeat:
 }                                     /* 131:0x999C3..0x999C8  160:0x999C3..0x999C8
                                          com1:0x999C3..0x999C8 */
 
-#if BUILD == COM1
-#define UE_BLOOD_LUST               UE_BERSERK /* CoM 1 reuses the bit, raw 0x00000004 */
-#endif
 void __far BU_ProcessAttack(int16_t attacker_battle_unit_idx,
                             int16_t Figs,
                             int16_t defender_battle_unit_idx,
@@ -11304,11 +11296,12 @@ extern struct s_UNIT far *_UNITS;                 /* DS:0x9EC2, stride 0x20 (F39
 #define BF_WALLS_UNKNOWN_02          0x02   /* word store at battlefield +0x1558 + ..., 0x82EC9 */
 #define BF_WALLS_CGX_BASE            5      /* 0x82EC2 add 0xFFFB; F398 walls[cgy-10][cgx-5] */
 #define BF_WALLS_CGY_BASE            10     /* 0x82EB2 add 0xFFF6 */
-/* CoM 1's class-5 case tests these records where MoM tests SPL_WALL_OF_STONE (0x03), and
- * before SPL_WARP_WOOD; the names are CoM 1's SPELLDAT record names (F449.5e). */
-#define COM1_SPL_STASIS              0x44   /* rec 68;  com1:0x82B84, 0x82BAD */
-#define COM1_SPL_HEROIC_HEART        0xCC   /* rec 204; com1:0x82BB5 */
-#define COM1_SPL_EXALTATION          0x94   /* rec 148; com1:0x82BC0 */
+/* CoM 1's class-5 records. The resolver's class-5 case tests them where MoM tests
+ * SPL_WALL_OF_STONE (0x03), and before SPL_WARP_WOOD (F449.5e); the target screen's class-5
+ * body tests them too (F449.5f). The names are CoM 1's SPELLDAT record names. */
+#define COM1_SPL_STASIS              0x44   /* rec 68;  com1:0x82B84, 0x82BAD, 0x85CCB */
+#define COM1_SPL_HEROIC_HEART        0xCC   /* rec 204; com1:0x82BB5, 0x85CFA */
+#define COM1_SPL_EXALTATION          0x94   /* rec 148; com1:0x82BC0, 0x85C99 */
 #define COM1_HEROIC_HEART_HEALING    3      /* mov cx,3 com1:0x82C27 */
 #define COM1_EXALTATION_HEALING      8      /* mov cx,8 com1:0x82C21 */
 #define COM1_EXALTATION_TEMP_HITS    1      /* push 1 com1:0x82C1E: Battle_Unit_Heal's surplus arm */
@@ -11323,14 +11316,9 @@ extern struct s_UNIT far *_UNITS;                 /* DS:0x9EC2, stride 0x20 (F39
  * with one common store at their end, keeping 1.31's slots 0 and 5 (0x85C79, 0x85C8E). The
  * indirect jump at 0x85C47 leaves AX = the class index (0x85C36..0x85C3A), so a class-5 record
  * no test names stores type 5; 1.31 and CP 1.60 leave g_C8A6 unchanged for it. Its record
- * compares name CoM 1's records: */
-#if BUILD == COM1
-#define F449_5F_COM1_SPL_STASIS        0x44   /* CoM 1 record 68 "Stasis", class 5; com1:0x85CCB */
-#define F449_5F_COM1_SPL_EXALTATION    0x94   /* CoM 1 record 148 "Exaltation", class 5; com1:0x85C99 */
-#define F449_5F_COM1_SPL_HEROIC_HEART  0xCC   /* CoM 1 record 204 "Heroic Heart", class 5; com1:0x85CFA */
-/* SPL_WORD_OF_RECALL (0x2F) is CoM 1 record 47 "Focus Magic", class 1, which never dispatches
- * here: the compare at com1:0x85D02 is 1.31's record number and never fires. */
-#endif
+ * compares name CoM 1's records (COM1_SPL_*, above). SPL_WORD_OF_RECALL (0x2F) is CoM 1
+ * record 47 "Focus Magic", class 1, which never dispatches here: the compare at
+ * com1:0x85D02 is 1.31's record number and never fires. */
 static void F471_screen_class_bodies(int16_t spell_idx)
 {
 #if BUILD == MOM131 || BUILD == CP160
@@ -11394,7 +11382,7 @@ static void F471_screen_class_bodies(int16_t spell_idx)
 
     case SPELL_CLASS_UNKNOWN_05:                                   /* table slot 5 -> 0x85C8E, inside the NOPs; AL = 5 */
         if (spell_idx == SPL_HEALING                               /* 131:—  160:—  com1:0x85C94 */
-         || spell_idx == F449_5F_COM1_SPL_EXALTATION)              /* 131:—  160:—  com1:0x85C99 */
+         || spell_idx == COM1_SPL_EXALTATION)                      /* 131:—  160:—  com1:0x85C99 */
             al = TARGET_TYPE_OWN_UNIT;                             /* 131:—  160:—  com1:0x85C9F */
 
         if (spell_idx == SPL_RAISE_DEAD                            /* 131:—  160:—  com1:0x85CA1 */
@@ -11411,7 +11399,7 @@ static void F471_screen_class_bodies(int16_t spell_idx)
          || spell_idx == SPL_WARP_WOOD)                            /* 131:—  160:—  com1:0x85CC4 */
             al = TARGET_TYPE_ENEMY_UNIT;                           /* 131:—  160:—  com1:0x85CC9 */
 
-        if (spell_idx == F449_5F_COM1_SPL_STASIS)                  /* 131:—  160:—  com1:0x85CCB */
+        if (spell_idx == COM1_SPL_STASIS)                          /* 131:—  160:—  com1:0x85CCB */
             al = TARGET_TYPE_ENEMY_UNIT;                           /* 131:—  160:—  com1:0x85CD0 */
         /* NOPs 0x85CD2..0x85CDF */
 
@@ -11425,7 +11413,7 @@ static void F471_screen_class_bodies(int16_t spell_idx)
         if (spell_idx == SPL_DISRUPT)                              /* 131:—  160:—  com1:0x85CF3 */
             al = TARGET_TYPE_UNKNOWN_03;                           /* 131:—  160:—  com1:0x85CF8 */
 
-        if (spell_idx == F449_5F_COM1_SPL_HEROIC_HEART)            /* 131:—  160:—  com1:0x85CFA */
+        if (spell_idx == COM1_SPL_HEROIC_HEART)                    /* 131:—  160:—  com1:0x85CFA */
             al = TARGET_TYPE_OWN_HERO;                             /* 131:—  160:—  com1:0x85D00 */
 
         if (spell_idx == SPL_WORD_OF_RECALL)                       /* never true; 131:—  160:—  com1:0x85D02 */
@@ -13211,7 +13199,6 @@ int16_t far abs(int16_t v);                          /* |v|; |-32768| = -32768 (
 long    far res_0x02FFE_lmul(long a, long b);        /* low 32 bits of a*b (far 0000:05FE)       */
 long    far res_0x03034_ldiv(long a, long b);        /* signed a/b (far 0000:0634); b==0 faults
                                                         at 0x30D2                                 */
-int16_t far Random(int16_t range);                   /* 1..range for range 20                     */
 void    far FUN_6D3EE(void);
 int16_t far FUN_81353(int16_t s);
 int16_t far FUN_82FA1(int16_t p);

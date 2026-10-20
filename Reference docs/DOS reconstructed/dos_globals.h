@@ -1,5 +1,5 @@
-/* Raw DS slot offsets shared by the DOS reconstructions. A slot read uses the
- * then-live DS; these constants do not assert that an opaque callee preserves it. */
+/* Definitions shared by more than one DOS reconstruction source. Raw DS slot offsets: a slot
+ * read uses the then-live DS; these constants do not assert that an opaque callee preserves it. */
 #ifndef DOS_GLOBALS_H
 #define DOS_GLOBALS_H
 
@@ -18,5 +18,12 @@
 #define COM1_AURA_DIVINE_BARRIER    3
 #define COM1_AURA_LOGISTICS         4
 #define COM1_AURA_GROUP_BYTES       7
+
+/* _UNITS[].enchantments, item_enchantments and BATTLE_UNIT.enchantments bit 2. */
+#define UE_BERSERK           0x00000004UL
+#define UE_BLOOD_LUST        UE_BERSERK      /* CoM 1 alias, raw 0x00000004 */
+
+/* Reconstructed in combat.c. */
+extern int16_t __far Random(int16_t faces);
 
 #endif

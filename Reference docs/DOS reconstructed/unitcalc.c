@@ -28,8 +28,7 @@
 /* _UNITS[].enchantments, item_enchantments and BATTLE_UNIT.enchantments (32-bit). */
 #define UE_IMMOLATION             0x00000001UL
 #define UE_GUARDIAN_WIND          0x00000002UL
-#define UE_BERSERK                0x00000004UL
-#define UE_BLOOD_LUST             UE_BERSERK       /* CoM 1 alias */
+/* UE_BERSERK, UE_BLOOD_LUST (0x00000004): dos_globals.h */
 #define UE_CLOAK_OF_FEAR          0x00000008UL
 #define UE_BLACK_CHANNELS         0x00000010UL
 #define UE_ANIMATED               UE_BLACK_CHANNELS /* CoM 1 alias */
@@ -2046,7 +2045,7 @@ void __far BU_Apply_Item_Powers(int16_t item, struct s_BATTLE_UNIT __far *bu)
         acc |= UE_RESIST_ELEMENTS;                    /* 131:0x8E18F  160:=  com1:0x8E162 */
     if (_ITEMS[item].Powers & IP_ELEMENTAL_ARMOR)     /* 131:0x8E1B1  160:=  com1:0x8E184 */
         acc |= UE_ELEMENTAL_ARMOR;                    /* 131:0x8E1C8  160:=  com1:0x8E19B */
-    if (_ITEMS[item].Powers & IP_ENDURANCE)           /* 131:0x8E1EA  160:=  com1:0x8E1BD */
+    if (_ITEMS[item].Powers & IP_MOVEMENT_PLUS_TWO_INPUT) /* 131:0x8E1EA  160:=  com1:0x8E1BD */
         acc |= UE_ENDURANCE;                          /* 131:0x8E201  160:=  com1:0x8E1D4 */
     if (_ITEMS[item].Powers & IP_INVISIBILITY)        /* 131:0x8E223  160:=  com1:0x8E1F6 */
         acc |= UE_INVISIBILITY;                       /* 131:0x8E23A  160:=  com1:0x8E20D */

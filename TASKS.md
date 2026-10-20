@@ -29,7 +29,6 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 10 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
 | 11 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 | 12 | **F822** | Complete F444's MoM 1.31 player-zero table: the target-type test `0x85C79`/`0x85CA5`, F404's human/non-human split, F404b's `g_BD8C` picker test, and tests of a loaded `[0xC584]`/`[0xC586]` against zero, which F444's method missed (F449.4). Low priority. Category: binary reconstruction. |
-| 13 | **F824** | One home each for `Random`'s three `extern` declarations in `combat.c`, Blood Lust's three names (`unitcalc.c` `UE_BLOOD_LUST`, `F329_UE_BLOOD_LUST`, the `combat.c` alias), F449.5f's `F449_5F_COM1_SPL_*` against the resolver's `COM1_SPL_UNKNOWN_44/94/CC`, and a CoM 1 alias for `unitcalc.c`'s `IP_ENDURANCE` bit `0x2000` (Teleportation in CoM 1). Category: documentation. |
 
 ### Later: the modern versions
 
