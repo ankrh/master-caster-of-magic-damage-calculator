@@ -27,7 +27,6 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 8 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
 | 9 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
 | 10 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
-| 11 | **F822** | Complete F444's MoM 1.31 player-zero table: the target-type test `0x85C79`/`0x85CA5`, F404's human/non-human split, F404b's `g_BD8C` picker test, and tests of a loaded `[0xC584]`/`[0xC586]` against zero, which F444's method missed (F449.4). Low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
