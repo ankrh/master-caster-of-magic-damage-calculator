@@ -14,8 +14,7 @@ versions, only its CP 1.60 scope is active.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F792** | A clean CP 1.60 combination sweep. Category: faithfulness. |
-| 2 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
+| 1 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
 
 ### Later: CoM 1
 
@@ -147,24 +146,6 @@ differing, amend its 1.31 reconstruction for CP 1.60 with a diff pass (`AGENT_WO
 Split 2026-10-17 into F448.1–F448.6 from F789's recommendation; each row's routines and clusters are in `Reference docs/DOS reconstructed/F789.cp160-diff-map.md`, and the CP 1.60 address of a routine in a relinked overlay is found through its export slot there. Includes F560's CP 1.60 half: the `jmp 0xD58DA` over
 `_SPELL_DATA` writer A at `0xD58C2` (`F516.spell-data-writer.evidence.md`,
 `F470.spell-adjustment.evidence.md`).
-
-
-## F792 — CP 1.60 combination sweep
-
-Approved 2026-10-17 by the user in conversation. Category: **faithfulness**. Run
-combination sweep (`tools/combination_sweep.js`) on CP 1.60 as the 1.31 runs were run, pairs over all marks and then the
-dynamic triples, filing each disagreement as a defect, until a run is clean. A long run needs the
-user's approval first.
-Runs of 2026-10-17 (`~/.cache/dos-combination-sweep/mom_cp_1.60.00/`): seed 7, pairs, 97.7% of
-16,830 pairs, attacks 290 of 292 agree; seed 9, dynamic triples, 99.9% of 32,452 triples, 291 of
-294 agree; every record agrees. The disagreements are two port defects in Life Steal's healing:
-CP 1.60 `Battle_Unit_Heal`'s low-byte clear at `160:0x7FE5B` (missing from `native/shared_routines.c`
-and `native/sampler.c`), and `BU_AttackTarget`'s return when Wall of Fire leaves the attacker
-inactive (`131:0x99683`, both builds; missing from `native/plan.c` and `native/sampler.c`). Re-run
-the disagreeing cases, then a clean run, once both are fixed.
-
-
-
 
 
 ## F449 — CoM 1 records, combat start and click path
