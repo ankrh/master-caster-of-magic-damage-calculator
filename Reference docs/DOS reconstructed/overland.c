@@ -589,9 +589,11 @@ void overland_writer_com1(Machine *m)
  * [0xB4057,0xB4068) and the Chaos Channels routine 0xA4EEE (far 0408:0048). The permanent writer
  * [0xB36D9,0xB3766) that follows the screen is the F250.3 splice above.
  * Source-shaped C, not the machine notation above, and not standalone compilable; its constants
- * carry the F404_ prefix. Only MoM 1.31 was examined, so each annotation carries only its 131
- * field. The picker 0x50200 (far 0230:0020) is called here as Overland_Target_Picker; its body is the
- * F404b section below (Overland_Target_Picker).
+ * carry the F404_ prefix. MoM 1.31 was derived; CP 1.60 (F448.5) and CoM 1 (F449.5g) are diff
+ * passes. CoM 1 keeps every routine here at 1.31's address and differs only at its `com1:`
+ * annotations; every other 131 address is also its CoM 1 address (`com1:=`). The picker 0x50200
+ * (far 0230:0020) is called here as Overland_Target_Picker; its body is the F404b section below
+ * (Overland_Target_Picker).
  * Findings, context, open questions and ledgers: F404.target-screen.evidence.md.
  * ======================================================================== */
 /* ===== Types (layouts: F398.records.evidence.md); explicit padding places every field at its offset ===== */
@@ -604,7 +606,7 @@ struct s_UNIT {                          /* _UNITS[], far ptr DS 0x9EC2, stride 
     unsigned char type;                  /* +0x05  131:0xB3297 */
     unsigned char pad_06[0x0C];          /* +0x06..+0x11 (Level +0x0C etc.; not read here) */
     signed char   Draw_Priority;         /* +0x12  F398 name; F404b: signed rank of a map cell's occupant 131:0x4DE36, 0x4DE65, 0x4DE95 */
-    unsigned char pad_13;                /* +0x13 */
+    unsigned char UNKNOWN_13;            /* +0x13  CoM 1 compares it with 1 where 1.31 compares in_tower: com1:0x4DD92, 0x5ED70 */
     int           in_tower;              /* +0x14  F398 name; F404b: 131:0x5ED70, 0x4DD92 */
     unsigned char pad_16;                /* +0x16 */
     unsigned char mutations;             /* +0x17  131:0x986F5, 0xB35FE, 0xA4F9A */
@@ -646,7 +648,7 @@ extern char str_6A8C[];  /* DS 0x6A8C "That unit already has "                  
 extern char str_6AA3[];  /* DS 0x6AA3 " cast on it"                                    */
 extern char str_6AAF[];  /* DS 0x6AAF "Only normal units may have "                    */
 extern char str_6ACB[];  /* DS 0x6ACB " cast on them"                                  */
-extern char str_6AD9[];  /* DS 0x6AD9 "Only normal units and created undead may have " */
+extern char str_6AD9[];  /* DS 0x6AD9 "Only normal units and created undead may have " (CoM 1: "Sharpshooter", not pushed) */
 extern char str_66E5[];  /* DS 0x66E5 "message"                                        */
 extern char str_66ED[];  /* DS 0x66ED "Chaos Channels"                                 */
 
@@ -672,14 +674,24 @@ extern char str_66ED[];  /* DS 0x66ED "Chaos Channels"                          
 #define F404_SPL_CLOAK_OF_FEAR         0xA4   /* 131:0xB32E3 */
 #define F404_SPL_BLACK_CHANNELS        0xAF   /* 131:0xB35DE */
 #define F404_SPL_WRAITH_FORM           0xB5   /* 131:0xB34C0 */
+/* The record indices above are 1.31's; CoM 1 compares the same immediates, and its SPELLDAT.LBX
+   holds other spells at some of them (F404.target-screen.evidence.md, *CoM 1*). The record the
+   0xB35DE test names: */
+#if BUILD == COM1
+#define F404_SPL_B35DE_TEST            F404_SPL_CHAOS_CHANNELS /* cmp di,0x5D com1:0xB35DE; a class-5 record, so the test never passes in this case */
+#else
+#define F404_SPL_B35DE_TEST            F404_SPL_BLACK_CHANNELS
+#endif
+#define F404_COM1_UT_NORMAL_CEILING    0x97   /* unsigned _UNITS.type bound, cmp es:[bx+5],0x97 com1:0xB323A;
+                                                 the CoM 1 normal/fantastic cut (R6.1a.evidence.md, Q18) */
 
 /* _UNITS[].enchantments (names = executable table at 0x2D13E) */
 #define F404_UE_WRAITH_FORM            0x00000020UL   /* table 0x2D170; and dx,0x20 / and ax,0  131:0xB31D7 */
 #define F404_UE_ELEMENTAL_ARMOR        0x00000400UL   /* table 0x2D198; and dx,0x400 / and ax,0 131:0xB317A */
 #define F404_UE_IRON_SKIN              0x00001000UL   /* table 0x2D1B6; and dx,0x1000 / and ax,0 131:0xB311D */
 #define F404_UE_MAGIC_IMMUNITY         0x00080000UL   /* SPELLDAT record 0x45 'Magic Immunity' +0x20 mask;
-                                                         and dx,0 / and ax,8  160:0xB31D7 */
-#if BUILD == CP160
+                                                         and dx,0 / and ax,8  160:0xB31D7  com1:0xB31D7 */
+#if BUILD == CP160 || BUILD == COM1
 #define F404_UE_RESIST_MAGIC_REFUSE    F404_UE_MAGIC_IMMUNITY
 #else
 #define F404_UE_RESIST_MAGIC_REFUSE    F404_UE_WRAITH_FORM
@@ -690,9 +702,9 @@ extern char str_66ED[];  /* DS 0x66ED "Chaos Channels"                          
 #define F404_UM_CHAOS_CHANNELS_WINGS   0x08   /* unitcalc.c name; component of raw aggregate 0x3C at 131:0xA4F9A */
 #define F404_UM_CHAOS_CHANNELS_BREATH  0x10   /* unitcalc.c name; component of raw aggregate 0x3C at 131:0xA4F9A */
 #define F404_UM_UNDEAD                 0x20   /* unitcalc.c name; 131:0x986F5, 0xB35FE; component of 0x3C at 0xA4F9A */
-#if BUILD == CP160
+#if BUILD == CP160 || BUILD == COM1
 #define F404_UM_NOT_NORMAL             (F404_UM_CHAOS_CHANNELS_ARMOR | F404_UM_CHAOS_CHANNELS_WINGS                                         | F404_UM_CHAOS_CHANNELS_BREATH | F404_UM_UNDEAD)
-                                              /* raw 0x3C: and al,0x3C 160:0x986D8 */
+                                              /* raw 0x3C: and al,0x3C 160:0x986D8  com1:0x986D8 */
 #else
 #define F404_UM_NOT_NORMAL             F404_UM_UNDEAD
 #endif
@@ -743,23 +755,27 @@ void far Release_Block(int);                                 /* 0040:0250 -> 0x0
 void far Apply_Chaos_Channels(int unit_idx);                 /* near "push cs; call 0xA4DEF"; AX not read */
 
 /* ================================================================== */
-/* 0x986BD, far 03C8:0048. Called at 131:0xB3235 and 131:0xB35E7, and in both builds at
+/* 0x986BD, far 03C8:0048. Called at 131:0xB3235 and 131:0xB35E7, and in all three builds at
    0xB034E (outside the cast routine, not read). CP 1.60 tests the mutations first, against
-   all four outcome bits, and then the type row; one LES (0x986CE) serves both reads. */
-int far unit_not_fantastic_or_undead_986BD(int unit_idx)                  /* SI, 131:0x986C2  160:= */
+   all four outcome bits, and then the type row; one LES (0x986CE) serves both reads. CoM 1's
+   bytes are CP 1.60's; CoM 1 calls it at com1:0xB35E7, in a block its case never enters, and
+   not at 0xB3235. */
+int far unit_not_fantastic_or_undead_986BD(int unit_idx)                  /* SI, 131:0x986C2  160:=  com1:0x986C2 */
 {
     int result;                                                            /* DI */
-    result = 1;                                                            /* 131:0x986C5  160:= */
+    result = 1;                                                            /* 131:0x986C5  160:=  com1:0x986C5 */
 #if BUILD == MOM131
     if ((unit_types[_UNITS[unit_idx].type].Abilities & F404_UA_FANTASTIC) != 0  /* 131:0x986E1 */
      || (_UNITS[unit_idx].mutations & F404_UM_NOT_NORMAL) != 0)                 /* 131:0x986F5 */
 #else
-    if ((_UNITS[unit_idx].mutations & F404_UM_NOT_NORMAL) != 0                  /* 160:0x986D4 0x986D8 cmp 0x986DA, jne 0x986DC ->0x986FC */
+    if ((_UNITS[unit_idx].mutations & F404_UM_NOT_NORMAL) != 0                  /* 160:0x986D4 0x986D8 cmp 0x986DA, jne 0x986DC ->0x986FC
+                                                                                    com1:0x986D4 0x986D8 0x986DA 0x986DC */
      || (unit_types[_UNITS[unit_idx].type].Abilities & F404_UA_FANTASTIC) != 0) /* 160:0x986E7 0x986F4, je 0x986FA ->0x986FE;
-                                                                                    0x986DE..0x986E6 nop */
+                                                                                    0x986DE..0x986E6 nop
+                                                                                    com1:0x986E7 0x986F4 0x986FA */
 #endif
-        result = 0;                                                        /* 131:0x986FC  160:= */
-    return result;                                                         /* 131:0x986FE  160:= */
+        result = 0;                                                        /* 131:0x986FC  160:=  com1:0x986FC */
+    return result;                                                         /* 131:0x986FE  160:=  com1:0x986FE */
 }
 
 /* ================================================================== */
@@ -865,7 +881,10 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB3137, 131:0xB314E */
                         FUN_CF636(g_C7FC);                                 /* 131:0xB3156, 0xB315A */
                     }
-                    /* Resist Elements vs Elemental Armor */
+                    /* Resist Elements vs Elemental Armor. CoM 1 keeps the compare (com1:0xB3160) and
+                       replaces its jne with jmp 0xB31BD (com1:0xB3163): no pick is refused here, and
+                       [0xB3165,0xB31BD) is unreachable (no branch in the routine targets it). */
+#if BUILD == MOM131 || BUILD == CP160
                     if (spell_idx == F404_SPL_RESIST_ELEMENTS                   /* 131:0xB3160 */
                      && (_UNITS[unit_idx].enchantments & F404_UE_ELEMENTAL_ARMOR) != 0) { /* 131:0xB317A */
                         local_16 = 0;                                      /* 131:0xB3185 */
@@ -876,10 +895,13 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB3194, 131:0xB31AB */
                         FUN_CF636(g_C7FC);                                 /* 131:0xB31B3, 0xB31B7 */
                     }
+#else
+                    /* cmp di,2 com1:0xB3160; jmp 0xB31BD com1:0xB3163 */
+#endif
                     /* Resist Magic vs enchantment 0x20 (Wraith Form in table 0x2D13E, not Magic Immunity);
-                       CP 1.60: vs Magic Immunity's own mask */
-                    if (spell_idx == F404_SPL_RESIST_MAGIC                      /* 131:0xB31BD  160:= */
-                     && (_UNITS[unit_idx].enchantments & F404_UE_RESIST_MAGIC_REFUSE) != 0) { /* 131:0xB31D7  160:= */
+                       CP 1.60 and CoM 1: vs Magic Immunity's own mask */
+                    if (spell_idx == F404_SPL_RESIST_MAGIC                      /* 131:0xB31BD  160:=  com1:= */
+                     && (_UNITS[unit_idx].enchantments & F404_UE_RESIST_MAGIC_REFUSE) != 0) { /* 131:0xB31D7  160:=  com1:0xB31D7 */
                         local_16 = 0;                                      /* 131:0xB31E1 */
                         FUN_4A5D0();                                       /* 131:0xB31E6 */
                         FUN_B16B3();                                       /* 131:0xB31EB */
@@ -888,7 +910,16 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB31F0, 131:0xB3207 */
                         FUN_CF636(g_C7FC);                                 /* 131:0xB320F, 0xB3213 */
                     }
-                    /* class 15 (or record 0x5D, unreachable here): normal units only */
+                    /* class 15 (or record 0x5D, unreachable here): normal units only.
+                       CoM 1 tests the type byte against its normal ceiling instead of calling the
+                       helper, and refuses through the 0xB35DE block's message body (com1:0xB3605),
+                       skipping the tests in between; [0xB3246,0xB3285) is unreachable. */
+#if BUILD == COM1
+                    if (_SPELL_DATA[spell_idx].byte_15 == F404_SD_CLASS_UNKNOWN_0F /* com1:0xB3226, jne 0xB322B ->0xB3285 */
+                     && _UNITS[unit_idx].type >= F404_COM1_UT_NORMAL_CEILING) {    /* com1:0xB322D 0xB323A unsigned, jb 0xB323F ->0xB3285 */
+                        goto refuse_only_normal;                                   /* com1:0xB3243 jmp 0xB3605; 0xB3241..0xB3242 nop */
+                    }
+#else
                     if ((_SPELL_DATA[spell_idx].byte_15 == F404_SD_CLASS_UNKNOWN_0F /* 131:0xB3226 */
                          || spell_idx == F404_SPL_CHAOS_CHANNELS)               /* 131:0xB322D */
                      && unit_not_fantastic_or_undead_986BD(unit_idx) == 0) { /* 131:0xB3235, 131:0xB323B */
@@ -900,6 +931,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         FUN_065FE(g_C7FC, str_6ACB);                       /* 131:0xB326C, 0xB3274 */
                         FUN_CF636(g_C7FC);                                 /* 131:0xB327B, 0xB327F */
                     }
+#endif
                     /* Immolation vs Attribs_2 Immolation */
                     if (spell_idx == F404_SPL_IMMOLATION                        /* 131:0xB3285 */
                      && (unit_types[_UNITS[unit_idx].type].Attribs_2 & F404_USA2_IMMOLATION) != 0) { /* 131:0xB32A4 */
@@ -999,17 +1031,26 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB35B5, 131:0xB35CC */
                         FUN_CF636(g_C7FC);                                 /* 131:0xB35D4, 0xB35D8 */
                     }
-                    /* Black Channels: normal units and Undead-mutated units only */
-                    if (spell_idx == F404_SPL_BLACK_CHANNELS                    /* 131:0xB35DE */
-                     && unit_not_fantastic_or_undead_986BD(unit_idx) == 0  /* 131:0xB35E7, 131:0xB35ED */
-                     && (_UNITS[unit_idx].mutations & F404_UM_UNDEAD) == 0) {   /* 131:0xB35FE */
-                        local_16 = 0;                                      /* 131:0xB3605 */
-                        FUN_4A5D0();                                       /* 131:0xB360A */
-                        FUN_B16B3();                                       /* 131:0xB360F */
+                    /* Black Channels: normal units and Undead-mutated units only. CoM 1 compares
+                       record 0x5D, which never reaches this case, and its body is the class-15
+                       refusal's target, with the "Only normal units may have " text. */
+                    if (spell_idx == F404_SPL_B35DE_TEST                        /* 131:0xB35DE  com1:0xB35DE */
+                     && unit_not_fantastic_or_undead_986BD(unit_idx) == 0  /* 131:0xB35E7, 131:0xB35ED  com1:0xB35E7 */
+                     && (_UNITS[unit_idx].mutations & F404_UM_UNDEAD) == 0) {   /* 131:0xB35FE  com1:0xB35FE */
+#if BUILD == COM1
+                    refuse_only_normal:                                    /* com1:0xB3605, from 0xB3243 */
+#endif
+                        local_16 = 0;                                      /* 131:0xB3605  com1:0xB3605 */
+                        FUN_4A5D0();                                       /* 131:0xB360A  com1:0xB360A */
+                        FUN_B16B3();                                       /* 131:0xB360F  com1:0xB360F */
+#if BUILD == COM1
+                        strcpy(g_C7FC, str_6AAF);                          /* com1:0xB3614, 0xB361C */
+#else
                         strcpy(g_C7FC, str_6AD9);                          /* 131:0xB3614, 0xB361C */
-                        FUN_065FE(g_C7FC, local_30);                       /* 131:0xB3623, 0xB362B */
-                        FUN_065FE(g_C7FC, str_6ACB);                       /* 131:0xB3632, 0xB363A */
-                        FUN_CF636(g_C7FC);                                 /* 131:0xB3641, 0xB3645 */
+#endif
+                        FUN_065FE(g_C7FC, local_30);                       /* 131:0xB3623, 0xB362B  com1:0xB3623, 0xB362B */
+                        FUN_065FE(g_C7FC, str_6ACB);                       /* 131:0xB3632, 0xB363A  com1:0xB3632, 0xB363A */
+                        FUN_CF636(g_C7FC);                                 /* 131:0xB3641, 0xB3645  com1:0xB3641, 0xB3645 */
                     }
                 }
             }
@@ -1051,7 +1092,10 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
  * 0x5F637, the city collector 0x4533A (far 01D8:002A), the picker segment's result helpers
  * [0x50DE8,0x50F0A) and abs 0x02CC8 (far 0000:02C8).
  * Source-shaped C, not standalone compilable; constants carry the F404B_ prefix and each
- * annotation only its 131 field. It shares struct s_UNIT and _UNITS with the F404 section above.
+ * annotation only its 131 field, except where CP 1.60 (F448.5) or CoM 1 (F449.5g) differs. CoM 1
+ * keeps 1.31's bytes and addresses everywhere here except its `com1:` sites: the entity codes,
+ * the in-tower byte and the [0xC072] field's call; it has none of CP 1.60's changes.
+ * It shares struct s_UNIT and _UNITS with the F404 section above.
  * Findings, open questions and ledgers: F404b.target-picker.evidence.md.
  * ======================================================================== */
 
@@ -1061,6 +1105,9 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
 #if BUILD == CP160
 #define F404B_ENTITY_CITY_BASE        0x1000  /* 160:0x503FE, 0x507B7, 0x4E0F2; subtracted as 0xF000 at 0x5045B, 0x508F3 */
 #define F404B_ENTITY_UNKNOWN7_BASE    0x2000  /* 160:0x503B0, 0x50450, 0x508E6, 0x4E22E; subtracted as 0xE000 at 0x50527 */
+#elif BUILD == COM1
+#define F404B_ENTITY_CITY_BASE        3000    /* raw 0x0BB8: com1:0x503FE, 0x507B7, 0x4E0F2; subtracted as 0xF448 at 0x5045B, 0x508F3 */
+#define F404B_ENTITY_UNKNOWN7_BASE    4000    /* raw 0x0FA0: com1:0x503B0, 0x50450, 0x508E6, 0x4E22E; subtracted as 0xF060 at 0x50527 */
 #else
 #define F404B_ENTITY_CITY_BASE        1000    /* raw 0x03E8: 0x503FE, 0x507B7, 0x4E0F2; subtracted as 0xFC18 at 0x5045B, 0x508F3 */
 #define F404B_ENTITY_UNKNOWN7_BASE    1100    /* raw 0x044C: 0x503B0, 0x50450, 0x508E6, 0x4E22E; subtracted as 0xFBB4 at 0x50527 */
@@ -1194,8 +1241,11 @@ extern int16_t g_pick_cancel_field;        /* [0xC174] (0x50B7F) */
 extern int16_t g_C072;                     /* 7th field id built by 0x446DA (0x447CF) */
 extern int16_t g_974C, g_974A, g_9744, g_9742; /* UNKNOWN */
 extern int16_t g_9C8E, g_C13E, g_C170, g_C172, g_C144, g_C142, g_C140; /* UNKNOWN */
+#if BUILD == CP160 || BUILD == COM1
+extern int16_t g_999C;                     /* [0x999C] UNKNOWN; CP 1.60 zeroes the word for the pick and restores it
+                                              (160:0x50221, 0x50A3B); CoM 1 zeroes its low byte on a [0xC072] click (com1:0x50337) */
+#endif
 #if BUILD == CP160
-extern int16_t g_999C;                     /* [0x999C] UNKNOWN; zeroed for the pick and restored (160:0x50221, 0x50A3B) */
 #define F404B_KEY_STRING_84AA         0x84AA  /* DS string, CP 1.60 data; push 160:0x506FA */
 #define F404B_KEY_STRING_854D         0x854D  /* DS string, CP 1.60 data; push 160:0x50706 */
 #define F404B_43FE0_ARG_UNKNOWN_FFFF  (-1)    /* push 0xFFFF 160:0x50715 */
@@ -1248,7 +1298,11 @@ void Build_Cell_Entities(int16_t view_x, int16_t view_y, int16_t plane)
             != F404B_6D9A2_PASS)                                  /* 131:0x4DD68 131:0x4DD6B */
             continue;
         if (_UNITS[i].wp != plane                                 /* 131:0x4DD70 131:0x4DD84 */
+#if BUILD == COM1
+         && _UNITS[i].UNKNOWN_13 != F404B_IN_TOWER_SET)           /* byte +0x13: com1:0x4DD92, jne 0x4DD97 */
+#else
          && _UNITS[i].in_tower != F404B_IN_TOWER_SET)             /* 131:0x4DD86 131:0x4DD97 */
+#endif
             continue;
         row_map = _UNITS[i].wy;                                   /* 131:0x4DD9C */
         if (row_map < view_y)                                     /* 131:0x4DDB0 */
@@ -1401,7 +1455,11 @@ int16_t Unit_Stack_Popup(int16_t unit, int16_t with_rows, int16_t anchor_x, int1
         if (_UNITS[i].owner_idx != _UNITS[g_popup_unit].owner_idx) /* 131:0x5ED19 131:0x5ED3B */
             continue;
         if (_UNITS[i].wp != _UNITS[g_popup_unit].wp               /* 131:0x5ED40 131:0x5ED62 */
+#if BUILD == COM1
+         && _UNITS[i].UNKNOWN_13 != F404B_IN_TOWER_SET)           /* byte +0x13: com1:0x5ED70, jne 0x5ED75 */
+#else
          && _UNITS[i].in_tower != F404B_IN_TOWER_SET)             /* 131:0x5ED64 131:0x5ED75 */
+#endif
             continue;
         if (_UNITS[i].wx != _UNITS[g_popup_unit].wx)              /* 131:0x5ED77 131:0x5ED97 */
             continue;
@@ -1554,7 +1612,7 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
 
     g_9C8E = F404B_9C8E_PICKER_ENTRY;                             /* 131:0x50208 */
     g_C13E = g_9F1C[g_BD8C].UNKNOWN_00;                           /* 131:0x5020E */
-#if BUILD == MOM131
+#if BUILD == MOM131 || BUILD == COM1
     g_C170 = 0;                                                   /* 131:0x5021F */
     g_C172 = 0;                                                   /* 131:0x50225 */
 #else
@@ -1588,7 +1646,7 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
         FUN_07246();                                              /* 131:0x502D8 */
         FUN_1E9D3();                                              /* 131:0x502DD */
         Pick_Fields_50AB2();                                      /* 131:0x502E3 131:0x502E4 */
-#if BUILD == MOM131
+#if BUILD == MOM131 || BUILD == COM1
         dead_10 = F404B_FIELD_NONE;                               /* 131:0x502E7 */
         dead_12 = F404B_FIELD_NONE;                               /* 131:0x502EC */
         dead_14 = F404B_FIELD_NONE;                               /* 131:0x502F1 */
@@ -1612,7 +1670,13 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
         }
         if (field == g_C072) {                                    /* 131:0x5031E */
             FUN_071FF();                                          /* 131:0x50327 */
+#if BUILD == COM1
+            /* push imm16 forms; the byte store follows the four pushes */
+            *(uint8_t *)&g_999C = 0;                              /* com1:0x50337 */
+            FUN_45BD4(0, &g_view_x, &g_view_y, &g_view_plane);    /* com1:0x5032C 0x50335 0x5033C  01D8:0075, opaque */
+#else
             FUN_45BD4(g_BD8C, &g_view_x, &g_view_y, &g_view_plane); /* 131:0x5032C 131:0x5033C  01D8:0075, opaque */
+#endif
             FUN_D24E0();                                          /* 131:0x50344 */
             FUN_4A5FE();                                          /* 131:0x50349 */
             FUN_22515();                                          /* 131:0x5034E */
@@ -1767,7 +1831,7 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
             }
         }
 
-#if BUILD == MOM131                                               /* 160: jmp 0x5077E at 0x506F7 */
+#if BUILD == MOM131 || BUILD == COM1                                               /* 160: jmp 0x5077E at 0x506F7 */
         if (abs(field) == g_pick_field_973E) {                 /* 131:0x506F7 131:0x506FA 131:0x50700 */
             FUN_071FF();                                          /* 131:0x50706 */
             FUN_4E61C(&screen_x, &screen_y,                       /* 131:0x5070B 131:0x5072F  0220:002A, opaque */
@@ -1788,7 +1852,7 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
         if (-g_pick_map_field == field) {                         /* 131:0x5077E; else jmp 131:0x50788 ->0x509EF  160:0x50788 ->0x509E1 */
             entity = g_964C_cell_entity[g_grid_row][g_grid_col];  /* 131:0x5078B */
             if (entity == F404B_NONE) {                           /* 131:0x507A1; jmp 131:0x507A6 ->0x509D6  160:0x507A6 ->0x509E1 */
-#if BUILD == MOM131
+#if BUILD == MOM131 || BUILD == COM1
                 g_974C += g_grid_col - F404B_GRID_HALF_COLS;      /* 131:0x509D6 */
                 g_974A += g_grid_row - F404B_GRID_HALF_ROWS;      /* 131:0x509E0 */
                 FUN_4D970();                                      /* 131:0x509EA */
@@ -1892,7 +1956,7 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
     FUN_1A147();                                                  /* 131:0x50A2C */
     FUN_22515();                                                  /* 131:0x50A31 */
     FUN_1E9D3();                                                  /* 131:0x50A36 */
-#if BUILD == MOM131
+#if BUILD == MOM131 || BUILD == COM1
     FUN_0B2A7();                                                  /* 131:0x50A3B */
 #else
     g_999C = saved_999C;                                          /* pop 160:0x50A3B; 0x50A3F nop */
@@ -3385,13 +3449,15 @@ continuation_62E70:
  * MoM 1.31: Method B merge, body adopted from the revised Claude derivation and checked against
  * the revised GPT derivation, which agree on every test, call path and store. CP 1.60: F448.5
  * diff pass; only the calls around the animation and the routine's first and last calls differ,
- * and every test and store stands. Ledgers, provenance and conditions:
+ * and every test and store stands. CoM 1: F449.5g diff pass; its bytes are CP 1.60's, at the same
+ * addresses, except [0xADA71,0xADA7E), which adds two stores after XP, and 0xADA8C, a pop with
+ * no push (com1: annotations). Ledgers, provenance and conditions:
  * F778.in-place-conversions.evidence.md. Opaque far calls are written
  * FUN_<resolved target>(operands in PUSH ORDER): the first operand listed is pushed first,
  * the reverse of cdecl parameter order. SI and DI surviving the callees is a condition on the
  * trace (evidence file, *Conditions*).
  * ======================================================================== */
-#if (BUILD == MOM131 || BUILD == CP160)
+#if (BUILD == MOM131 || BUILD == CP160 || BUILD == COM1)
 #define F778_SPELL_LYCANTHROPY        0xAD   /* SPELLDAT record 173 'Lycanthropy'; 0xE1330 table entry 31 */
 #define F778_PLAYER_IDX_PICKER_PATH   0      /* player index that calls the picker 0x50200 (0xAD856) */
 #define F778_UNITS_TYPE_UNKNOWN_23    0x23   /* unsigned bound on _UNITS.type (0xAD8A2) */
@@ -3413,7 +3479,15 @@ continuation_62E70:
 #define F778_MSG_REFUSE_UNKNOWN_3E    0x3E   /* type < F778_UNITS_TYPE_UNKNOWN_23 */
 #define F778_MSG_REFUSE_UNKNOWN_3F    0x3F   /* Abilities & F778_UA_UNKNOWN_0001 */
 #define F778_MSG_REFUSE_UNKNOWN_40    0x40   /* mutations & 0x3C */
-#if BUILD == CP160
+#if BUILD == COM1
+#define F778_UE_HIGH_KEEP_COM1        0xD66F /* and word es:[bx+0x1A],0xD66F com1:0xADA71: clears high-word bits 0x2990,
+                                                enchantments 0x00100000 Flame Blade, 0x00800000 Holy Weapon,
+                                                0x01000000 Heroism, 0x08000000 Orihalcon, 0x20000000 Holy Armor
+                                                (CoM 1 table 0x2D13E names) */
+#define F778_UM_KEEP_COM1             0xFC   /* and byte es:[bx+0x17],0xFC com1:0xADA77: clears the weapon-quality
+                                                bits 0x03 (unitcalc.c UM_WEAPON_QUALITY_MASK) */
+#endif
+#if BUILD == CP160 || BUILD == COM1
 #define F778_BDB8_UNKNOWN_1           1      /* cmp word [0xBDB8],1 160:0xAD9A7; also tested by other spell
                                                 routines in both builds (e.g. 0xB2D4E) */
 extern int16_t g_BDB8;                       /* DS:0xBDB8, UNKNOWN; no direct store in CP 1.60 (1.31: 0xA07FA) */
@@ -3501,7 +3575,7 @@ int16_t Cast_Lycanthropy(int16_t player_idx /* [bp+6] -> DI */)
                           (int16_t)(int8_t)_UNITS[unit_idx].wx) != 0))    /* 160:0xAD9D2 02E0:0025, push order; 160:0xAD9DA */
 #endif
         {
-#if BUILD == CP160
+#if BUILD == CP160 || BUILD == COM1
             FUN_4A5D0();                                                  /* 131:—  160:0xAD9DF 0200:0020 */
 #endif
             FUN_B1D29(F778_SPELL_LYCANTHROPY);                            /* 131:0xAD9EF 0430:0052  160:= */
@@ -3513,14 +3587,28 @@ int16_t Cast_Lycanthropy(int16_t player_idx /* [bp+6] -> DI */)
         }
         _UNITS[unit_idx].type =
             (uint8_t)_SPELL_DATA[F778_SPELL_LYCANTHROPY].field_20;        /* 131:0xADA48 131:0xADA5A (0xA8 shipped)  160:= */
-        _UNITS[unit_idx].XP    = 0;                                       /* 131:0xADA6B  160:= */
+        _UNITS[unit_idx].XP    = 0;                                       /* 131:0xADA6B  160:=  com1:0xADA6B */
+#if BUILD == COM1
+        /* ES:BX is still the _UNITS record from com1:0xADA65; 0xADA7C..0xADA7D nop */
+        *((uint16_t *)&_UNITS[unit_idx].enchantments + 1) &= F778_UE_HIGH_KEEP_COM1; /* word +0x1A, com1:0xADA71 */
+        _UNITS[unit_idx].mutations &= F778_UM_KEEP_COM1;                  /* com1:0xADA77 */
+        _UNITS[unit_idx].Level = 0;                                       /* com1:0xADA7E, same ES:BX, no reload */
+#else
         _UNITS[unit_idx].Level = 0;                                       /* 131:0xADA7E  160:= */
+#endif
     }
 #if BUILD == MOM131
     FUN_07CF0(g_998E);                                                    /* 131:0xADA87 0040:0250 */
 #else
-    FUN_4A5D0();                                                          /* 160:0xADA87 0200:0020; 0xADA83..0xADA86 nop */
+    FUN_4A5D0();                                                          /* 160:0xADA87 0200:0020; 0xADA83..0xADA86 nop  com1:0xADA87 */
 #endif
-    return result;                                                        /* 131:0xADA8D  160:= */
+#if BUILD == COM1
+    /* com1:0xADA8C pop cx with no matching push (1.31's push [0x998E] at 0xADA83 is nop): the
+       epilogue's pops are shifted by one word. CX takes the saved DI, DI the saved SI and SI the
+       local [bp-0xC]; mov sp,bp then restores SP, so the return address is intact. The caller
+       0xB29D4 returns from com1:0xB4110 with DI = its own SI rather than 0xAD (its next reads of
+       DI: com1:0xB4119, 0xB4130, and the tail's 0xB20D5). */
+#endif
+    return result;                                                        /* 131:0xADA8D  160:=  com1:0xADA8D */
 }
 #endif

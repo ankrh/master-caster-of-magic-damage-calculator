@@ -27,20 +27,19 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 8 | **F449.5d** | CoM 1 attack resolution: `BU_AttackTarget`, `BU_ProcessAttack`, `BU_ApplyDamage`, `Battle_Unit_Defense_Special`, the immunity, resistance and roll helpers, `BU_CauseFear`, `Battle_Unit_Heal`, `Target_Unit_Value` and `Random`. Category: binary reconstruction. |
 | 9 | **F449.5e** | CoM 1 combat spell resolution: `Spell_Resolve`, its prefix, the F402 and F471 routines, `A32_apply_class_16_effect`, `Spell_Resistance_Modifier` and `Warp_Creature_Writer`. Category: binary reconstruction. |
 | 10 | **F449.5f** | CoM 1 combat target screens: F313, F322–F325, the A32 fragments, the F250.4 slices and F662. Category: binary reconstruction. |
-| 11 | **F449.5g** | CoM 1 overland casts and in-place conversions: `OverlandCast_B29D4`, the overland writer splice, the target picker, Lycanthropy, the Zombie Mastery branch and `0x986BD`. Category: binary reconstruction. |
-| 12 | **F449.5h** | CoM 1 movement, terrain and walls: `Battle_Unit_Moves2`, `Unit_Moves2`, `FUN_9E8C0`, `Check_Wall_Of_Fire_Attack` and `FUN_9F7B8`. Category: binary reconstruction. |
-| 13 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Category: binary reconstruction. |
-| 14 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
-| 15 | **F450.1** | `unit_types` build product for CoM 1 from its own `WIZARDS.EXE`, and the roster against it. Needs F449.1. Category: other. |
-| 16 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F450.1, F818. Category: faithfulness. |
-| 17 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 18 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 19 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 20 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 21 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 22 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
-| 23 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 24 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 11 | **F449.5h** | CoM 1 movement, terrain and walls: `Battle_Unit_Moves2`, `Unit_Moves2`, `FUN_9E8C0`, `Check_Wall_Of_Fire_Attack` and `FUN_9F7B8`. Category: binary reconstruction. |
+| 12 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Category: binary reconstruction. |
+| 13 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
+| 14 | **F450.1** | `unit_types` build product for CoM 1 from its own `WIZARDS.EXE`, and the roster against it. Needs F449.1. Category: other. |
+| 15 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F450.1, F818. Category: faithfulness. |
+| 16 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
+| 17 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 18 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 19 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 20 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 21 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
+| 22 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 23 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
