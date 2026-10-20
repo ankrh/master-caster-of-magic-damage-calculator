@@ -52,7 +52,7 @@
 // entry records the run's wall time, which the per-fixture progress lines on stderr repeat for a
 // cached result too.
 //
-// Usage: node tools/attack_compare.js --version mom_1.31|mom_cp_1.60.00 fixtureName ... | --all
+// Usage: node tools/attack_compare.js --version mom_1.31|mom_cp_1.60.00|com_6.08 fixtureName ... | --all
 //          [--mode auto|enumerate|sample] [--samples N] [--seconds S] [--seed S] [--max-runs N]
 //          [--cache DIR | --no-cache] [--json]
 // Requires python with unicorn on PATH (see tools/oracle.py).

@@ -1,4 +1,4 @@
-# INSTRUMENT: attack damage of a DOS build (MoM 1.31, MoM CP 1.60; draw log, exact enumeration, seeded sampling) computed by its WIZARDS.EXE's own BU_AttackTarget under CPU emulation. Read by whoever implements a new kind of DOS damage and checks its PMF against the game.
+# INSTRUMENT: attack damage of a DOS build (MoM 1.31, MoM CP 1.60, CoM 1; draw log, exact enumeration, seeded sampling) computed by its WIZARDS.EXE's own BU_AttackTarget under CPU emulation. Read by whoever implements a new kind of DOS damage and checks its PMF against the game.
 """Run a DOS build's own attack resolution, `BU_AttackTarget` (131:0x99292), over a stated state.
 
 The build (--version), the engine state and the stat protocol, with its cast requests, are
@@ -67,7 +67,9 @@ returns (9-bit LFSR output mod faces) + 1 (0xFFC7..0x10029), so the game's own d
 uniform when 512 is not a multiple of faces. The 'game' weighting takes each 9-bit output as
 uniform over 0..511, a model of the LFSR rather than a reading of it. CP 1.60's Random keeps
 1.31's output stage (nine shifts, the modulus, the +1) and has other feedback taps
-(0xFFD8..0xFFE9); its log and sample modes run its own LFSR.
+(0xFFD8..0xFFE9); its log and sample modes run its own LFSR. CoM 1's Random has CP 1.60's taps and
+draws 13 bits (`mov cx,0xD` at com1:0xFFCF): its output is mod faces of a 13-bit word, and its
+'game' weighting takes each 13-bit output as uniform over 0..8191 (`RANDOM_BITS`).
 
 Modes:
   log        the game's own LFSR (seeded by --seed), one run: every Random call's faces,
@@ -91,12 +93,12 @@ The enumerate and sample modes also key each side's battle record as the attack 
 (`record_keys`).
 
 Usage:
-    python tools/attack_oracle.py --version mom_1.31|mom_cp_1.60.00 spec.json|-
+    python tools/attack_oracle.py --version mom_1.31|mom_cp_1.60.00|com_6.08 spec.json|-
         [--mode log|enumerate|sample]
         [--samples N] [--seed S] [--dice game|uniform] [--max-runs N] [--seconds S]
         [--no-merge] [--jobs N]
         [--exe WIZARDS.EXE]
-    python tools/attack_oracle.py --version mom_1.31|mom_cp_1.60.00 --fingerprint
+    python tools/attack_oracle.py --version mom_1.31|mom_cp_1.60.00|com_6.08 --fingerprint
 
 --fingerprint prints what a result depends on beside the spec and the arguments: the version, the
 sha256 of each Python source under tools/ this process has imported, of the record layouts as
@@ -169,8 +171,12 @@ DS_G_C436 = oracle.LAYOUTS['DGROUP']['fields']['g_C436'][0]
 BU_PROCESS_ATTACK = 0x999C9
 RANDOM = 0xFFA8
 RANDOM_EXIT = 0x10032          # the epilogue, which the `jmp` at 0x10030 enters with the result in AX
+# Builds that reach RANDOM_EXIT by falling through, so that no translation block starts there:
+# it is hooked per instruction (`watch_draws`). CoM 1: `nop; pop cx` at 0x10030, 0x10031.
+RANDOM_EXIT_FALLS_THROUGH = {'com_6.08'}
 SEED = 0x7846                  # DGROUP dword read and written by Random (0xFFC7, 0x10018)
-RANDOM_BITS = 9                # `loop` count at 0xFFCF
+RANDOM_BITS = {'mom_1.31': 9, 'mom_cp_1.60.00': 9,    # `loop` count at 0xFFCF
+               'com_6.08': 13}                       # com1:0xFFCF `mov cx,0xD` (F449.5d, *Random*)
 NULL_PAGE = 0x10000            # linear 0..0xFFFF: the interrupt table and below the load module
 RANDOM_INT = 0x60              # the scripted Random's interrupt; the attack path raises none
 STACK_LIMIT = 0xE000           # DGROUP 0xE000..0xFFFF is zero in the file; the stack lives here
@@ -203,6 +209,10 @@ PHASE_SITES = {
     0x99823: 'defender melee counter', 0x99876: 'defender counter repeat (Haste)',
     0x99939: 'attacker melee', 0x9999D: 'attacker melee repeat (Haste)',
 }
+# The sites a build does not have. CoM 1's defender counter is not repeated for Haste: `jmp
+# 0x998C1` at com1:0x99849 passes 1.31's call at 0x99876, whose bytes are the start of
+# Calc_Battlefield_Bonuses' relocated tail 0x99874 (F449.5d, F449.5b).
+PHASE_SITES_ABSENT = {'com_6.08': {0x99876}}
 # Registers a state paused at Random's entry is keyed by. Borland C treats AX-DX, ES and the flags
 # as scratch across a far call, and Random returns in AX, so only these are live there. The
 # return address is on the stack, which is keyed.
@@ -259,7 +269,9 @@ class AttackMachine(oracle.Machine):
             self.hook_at(self.random_lin, self._random_entry)
         if values and 'exit' not in self.watching:
             self.watching.add('exit')
-            self.hook_at(self.lin(RANDOM_EXIT), self._random_return)
+            hook = (oracle.Machine.hook_at if self.version in RANDOM_EXIT_FALLS_THROUGH
+                    else AttackMachine.hook_at)
+            hook(self, self.lin(RANDOM_EXIT), self._random_return)
 
     def load_overlay(self, k):
         self.addresses.clear()
@@ -484,7 +496,8 @@ class AttackMachine(oracle.Machine):
         self.hook_at(self.lin(HEAL_RETURN), self._heal_return)
         self.hook_at(self.lin(BU_PROCESS_ATTACK), self._process_attack_entry)
         for site in PHASE_SITES:
-            self.hook_at(self.lin(site + 3), self._process_attack_return)
+            if site not in PHASE_SITES_ABSENT.get(self.version, ()):
+                self.hook_at(self.lin(site + 3), self._process_attack_return)
         self.hook_at(self.lin(WALL_OF_FIRE_APPLY), self._wall_of_fire_apply)
 
     def outputs(self):
@@ -652,9 +665,9 @@ def resume_point(m):
 
 
 # -- distributions ----------------------------------------------------------------------------
-def game_weight(value, faces):
-    """P(Random(faces) == value) if the 9-bit LFSR output is uniform over 0..511."""
-    n = 1 << RANDOM_BITS
+def game_weight(value, faces, version):
+    """P(Random(faces) == value) if the build's LFSR output word (RANDOM_BITS) is uniform."""
+    n = 1 << RANDOM_BITS[version]
     return len(range(value - 1, n, faces)) / n
 
 
@@ -930,7 +943,7 @@ class Enumerator:
                 self.resume(state, value)
                 runs += 1
                 faces = m.draws[0]['faces']
-                wu, wg = wu0 / faces, wg0 * game_weight(value, faces)
+                wu, wg = wu0 / faces, wg0 * game_weight(value, faces, m.version)
                 self.book_phases(pmfs, wu, wg)
                 if m.paused:
                     key, nxt = self.paused_state()
@@ -1056,7 +1069,7 @@ def run_enumerate(spec, exe, version, max_runs, merge, jobs, seconds=None):
             faces = [d['faces'] for d in m.draws]
             draws_deep = max(draws_deep, len(values))
             leaf(math.prod(1 / f for f in faces),
-                 math.prod(game_weight(v, f) for v, f in zip(values, faces)))
+                 math.prod(game_weight(v, f, m.version) for v, f in zip(values, faces)))
             # Odometer: advance the last draw not at its top face; drop the ones after it.
             k = len(values) - 1
             while k >= 0 and values[k] == faces[k]:
@@ -1146,7 +1159,8 @@ def fingerprint(version):
     return {'version': version, 'sources': dict(sorted(sources.items())),
             'record layouts': sha(json.dumps(oracle.LAYOUTS, sort_keys=True).encode()),
             'WIZARDS.EXE md5': md5(oracle.binary(version, 'exe')[0]),
-            'MAGIC.EXE md5': md5(oracle.binary(version, 'magic')[0]),
+            'MAGIC.EXE md5': (md5(oracle.binary(version, 'magic')[0])
+                              if oracle.VERSIONS[version]['magic'] else None),
             'SPELLDAT.LBX md5': md5(oracle.binary(version, 'spells')[0]),
             'unicorn': sys.modules['unicorn'].__version__}
 

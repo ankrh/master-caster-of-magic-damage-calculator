@@ -1,4 +1,4 @@
-# INSTRUMENT: battle-unit stats of a DOS build (MoM 1.31, MoM CP 1.60) computed by its WIZARDS.EXE itself under CPU emulation. Read by whoever checks a DOS fixture's derived stats against the game.
+# INSTRUMENT: battle-unit stats of a DOS build (MoM 1.31, MoM CP 1.60, CoM 1) computed by its WIZARDS.EXE itself under CPU emulation. Read by whoever checks a DOS fixture's derived stats against the game.
 """Run a DOS build's own battle-unit stat routines over a stated engine state.
 
 This executes the game's code, not a reconstruction of it. The build is named by --version
@@ -52,8 +52,10 @@ patch of 1.31 that relinks some overlays (`Reference docs/MoM binary analysis.md
 binaries*; `Reference docs/DOS reconstructed/F789.cp160-diff-map.md`, *Overlays CP 1.60
 relinked*), so such an address is the same code in both, reached the same way. A build also uses
 the addresses its row of ESTABLISHED lists, each with the evidence that it is that build's
-counterpart. A run that would call, hook or read any other address halts, naming it. The
-protocol is 1.31's.
+counterpart. CoM 1 keeps 1.31's overlay bases and sizes but two
+(`Reference docs/DOS reconstructed/F816.com1-diff-map.md`, *Layout*) and rewrites many routines
+in place behind 1.31's entries, which its ESTABLISHED row lists. A run that would call, hook or
+read any other address halts, naming it. The protocol is 1.31's, except where CoM 1's is stated.
 
 Protocol. The calls the MoM 1.31 combat-start schedule makes on the stat path
 before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`):
@@ -72,7 +74,15 @@ before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evi
      `BU_Construct` (0x8EDFD, called at 0x6C6A7) and `BU_Apply_Battlefield_Effects`
      (0x8FF09, called at 0x6C6C0). The pass's other calls are gated on combat
      enchantments that are zero there (F399, *Census*) or write movement and
-     action state the stat routines do not read;
+     action state the stat routines do not read.
+     CoM 1 (COM1_PASS; F399, *CoM 1*) runs one pass before the first action in every case,
+     so `passes` is 1 and another count halts. After each active unit's two calls the pass
+     runs `Battle_Unit_Moves2` (called at com1:0x6C6C8), clears `Move_Flags`' 0x0800 and
+     0x1000 (0x6C6DD), stores the movement (0x6C6EA) and calls
+     `Calc_Battlefield_Bonuses(structure)` (0x6CA8E), whose CoM 1 tail rebuilds every battle
+     unit. The branches it gates on combat enchantments run in CoM 1's first pass, so a
+     stated slot of COM1_PASS_GATES halts. Its healing, stop and confusion branches are not
+     run, as in 1.31;
   5. when combat.square is stated, the end test (0x7B750, at 0x6B3EE), with the
      out-of-scope retreat answered no; only a continuing combat runs the combat
      requests, each through the target screen and the resolver;
@@ -86,7 +96,7 @@ Block penalty, damage) are not run; `to_hit_*` below are only the stored
 fields.
 
 Usage:
-    python tools/oracle.py --version mom_1.31|mom_cp_1.60.00 spec.json|- [--exe WIZARDS.EXE] [--raw]
+    python tools/oracle.py --version mom_1.31|mom_cp_1.60.00|com_6.08 spec.json|- [--exe WIZARDS.EXE] [--raw]
 
 A JSON list of specs runs as a batch and prints a list of results.
 
@@ -147,6 +157,8 @@ VERSIONS = {
                  'magic': 'MoM 1.31 new-game initialization'},
     'mom_cp_1.60.00': {'exe': 'MoM CP 1.60', 'spells': 'MoM CP 1.60 spell table',
                        'magic': 'MoM CP 1.60 new-game initialization'},
+    # The binaries table has no CoM 1 MAGIC.EXE row: a CoM 1 hero halts (`binary`).
+    'com_6.08': {'exe': 'CoM 1', 'spells': 'CoM 1 spell table', 'magic': None},
 }
 BASE_VERSION = 'mom_1.31'   # the build whose addresses this module states
 TRUST_WINDOW = 16
@@ -199,6 +211,68 @@ ESTABLISHED = {
         0x9C55D: "the branch's loop increment, where its refusals jump; the stores before it are "
                  "CP 1.60's own",
     },
+    # CoM 1 keeps every overlay body's base and size but 147's and 164's
+    # (F816.com1-diff-map.md, *Layout*); these are its routines rewritten in place behind 1.31's
+    # entries, or 1.31's code in an overlay whose other slots moved.
+    'com_6.08': {
+        # Overlay 116: 1.31's base, size and export slots; every routine starts at 1.31's
+        # address and is rewritten in place (F449.5a.com1-constructor.evidence.md, *Layout*;
+        # F449.5b.com1-battlefield.evidence.md).
+        0x8EDFD: 'BU_Construct, overlay 116 slot 6 (F449.5a, *Layout*)',
+        0x8FF09: 'BU_Apply_Battlefield_Effects, overlay 116 slot 8 entry (F449.5b)',
+        # Calc_Battlefield_Bonuses: 0x9A96E is the `xor si,si` after the clear loop's `jl`
+        # (com1:0x9A96C), which in CoM 1 also clears the five hero-aura groups; 0x9A970 then
+        # clears the prayer-source bytes, as in CP 1.60, and the scan starts at 0x9A975
+        # (F449.5b, *Rulings addresses*).
+        0x9A96E: 'the received-bonus hook: after every side-array clear, before the scan',
+        # FUN_9E979 is identical at 1.31's address, [0x9E979,0x9EAAF) (F816, *Identical at
+        # 1.31's address*); the bytes before it are the preceding routine's epilogue.
+        0x9E979: 'FUN_9E979 entry, overlay 124 slot 37; its body is 1.31\'s bytes',
+        # The outer loader's special-type status blocks (see `prepare`) are 1.31's bytes from 16
+        # before to 16 after; overlay 98's slot 47 alone moved, to 0x74638 (F399, *CoM 1*), and
+        # the blocks are entered directly, not through a slot.
+        0x75DF8: "attacker block of the loader's status test, 1.31's bytes (F399, *CoM 1*)",
+        0x75E3E: "its join, 1.31's bytes", 0x75FB4: "defender block, 1.31's bytes",
+        0x75FFA: "its join, 1.31's bytes",
+        # Battle_Unit_Moves2, overlay 124 slot 62 (far 03E0:003E), rewritten in place behind
+        # 1.31's entry (`MoM binary analysis.md`, its CoM 1 row; unitcalc.c, R6.1g).
+        0x9F12D: 'Battle_Unit_Moves2 entry, overlay 124 slot 62',
+        # Random: 1.31's entry and frame, which also saves CX (com1:0xFFB0, popped at 0x10031),
+        # and a 13-bit draw (0xFFCF) through CP 1.60's taps (F816, *Other differences*).
+        0xFFA8: 'Random entry, resident; its argument and far return are where 1.31 has them',
+        # The cast routines (see *Cast requests*).
+        0xB29D4: 'overland cast routine entry, far 0438:0034, 1.31\'s target (F404, *CoM 1*); '
+                 'the frame grows to 0x32 (0xB29DA)',
+        0xB48BC: 'the overland routine\'s end: its jump table follows, 1.31\'s from 0xB48C4 '
+                 '(F404, *CoM 1*)',
+        0x81DBE: 'resolver entry, far 0378:0048; CoM 1 jumps from 0x81DC9 to the island 0x82039 '
+                 'and back to 0x81DCC (F449.5e, *The resolver*)',
+        0x82F70: "the resolver's end: the class table at 0x82F71 is 1.31's; CoM 1's exit "
+                 '0x82F6B jumps to the Calc_Battlefield_Bonuses call at 0x82A9C (F449.5e)',
+        0x85BF7: 'combat target screen entry, overlay 113 slot 2; frame sub sp,0x2A (F449.5f)',
+        0x86958: "combat target screen's retf; its class table follows (F449.5f)",
+        0x5EC80: "Unit_Stack_Popup entry; the bytes before it are data (F404b, *CoM 1*)",
+        0x767A0: 'a redraw stub, far 0318:0020, the slot the resolver exit calls (F449.5e)',
+        0xB1D29: 'a display stub, far 0430:0052; the changed bytes before it are the routine '
+                 'before it',
+        0xDB9DC: 'mouse-to-square entry; the changed byte before it is the routine before it',
+        # The attack (attack_oracle.py). Overlay 91's slots 0 and 1 moved to the pass's new
+        # entry 0x6C580 (F399, *CoM 1*); the click handler and the grid fill, entered directly,
+        # are 1.31's bytes but for the fill's 0x6D695 (F449.3.com1-click.evidence.md).
+        0x6D1AB: 'Combat_Click_Grid_Square, identical at 1.31\'s address (F449.3)',
+        0x6D3EE: "the grid fill FUN_6D3EE; CoM 1 differs only at 0x6D695 (F449.3)",
+        0x99292: "BU_AttackTarget entry, called at com1:0x9AF40 as in 1.31; frame sub sp,0x14 "
+                 "(1.31 0x12), one more local, the First Strike flag (F449.5d)",
+        0x999C9: "BU_ProcessAttack entry; frame sub sp,0x34 (1.31 0x2E), the marker [bp-0x30] "
+                 "among the new locals (F449.5d); its seven arguments are 1.31's",
+        0x9EE71: "Check_Wall_Of_Fire_Attack: the return of the call 0x9EE6C that fills [bp-6], "
+                 "which BU_ApplyDamage (0x9EE79) then reads, as in 1.31; CoM 1 pushes 0x0A where "
+                 "1.31 pushes 0 (0x9EE60)",
+        0xD8FC8: 'battlefield layout builder entry; CP 1.60\'s bytes, which clear walled on entry '
+                 '(F426.battlefield-walls.evidence.md, *CoM 1*)',
+        0x10032: "Random's exit: AX holds the result from 0x1002D; CoM 1 enters it by falling "
+                 'through the `pop cx` at 0x10031, not by a jump (attack_oracle.RANDOM_EXIT)',
+    },
 }
 
 
@@ -206,6 +280,8 @@ def binary(version, kind='exe'):
     """(path, md5) of the build's file `kind` ('exe', 'spells' or 'magic')."""
     if version not in VERSIONS:
         raise SystemExit(f'version {version!r} is none of {sorted(VERSIONS)}')
+    if VERSIONS[version][kind] is None:
+        raise SystemExit(f'{version}: the binaries table states no {kind} file')
     return binaries_row(VERSIONS[version][kind])
 
 
@@ -236,6 +312,14 @@ WATER_SIDE_STATUS = 0x9E979
 COMBAT_ENDED = 0x7B750
 BU_APPLY_DAMAGE = 0x87389         # far; (battle unit, near pointer to the three damage kinds)
 DS_DAMAGE_ARRAY = 0xFF20          # DGROUP: the damage kinds the Damage Taken call passes
+BATTLE_UNIT_MOVES2 = 0x9F12D      # far 03E0:003E
+# The builds whose preparation pass is CoM 1's (the module docstring, *Protocol*), and the
+# combat-enchantment slots that gate a branch of that pass the oracle does not run: 0x1A/0x1B
+# (0x87E1D, called at com1:0x6C5EE), 0x12/0x13 (0xAE3E9, 0x6C5F7..0x6C607 and
+# 0x6C608..0x6C61C), 0x08/0x09 (0xAE126, 0x6C61D..0x6C646) and 0x10/0x11 (Terror,
+# 0x6C6F4..0x6C73D). No other slot is read on [0x6C5EE,0x6CB5F) (F399, *CoM 1*).
+COM1_PASS = {'com_6.08'}
+COM1_PASS_GATES = (0x08, 0x09, 0x10, 0x11, 0x12, 0x13, 0x1A, 0x1B)
 
 LAYOUTS = dos_record_layouts.load()
 _BU, _UNITS_L, _UT = LAYOUTS['BATTLE_UNIT'], LAYOUTS['_UNITS'], LAYOUTS['unit_types']
@@ -243,8 +327,13 @@ _PL, _BF, _DG = LAYOUTS['players'], LAYOUTS['battlefield'], LAYOUTS['DGROUP']
 _HERO, _HERO_SLOT = LAYOUTS['s_HERO'], LAYOUTS['hero_slots']
 
 # DGROUP offsets: the far-pointer words and scalar words the layouts state, and the two tables
-# F398 does not collate (items).
+# F398 does not collate (items, and the events record).
 DS_ITEMS, DS_HEROES = 0x9136, _HERO['pointer']
+# The events record, zeroed: no event is active. CoM 1's BU_Apply_Battlefield_Effects compares
+# its words +0x50 (Bad Moon) and +0x58 (Conjunction Nature) with 2 (com1:0x90374..0x90395;
+# unitcalc.c, R6.1d COM1); no `les bx,[0x9998]` site in either build is followed by an offset
+# above +0x62, a word.
+DS_EVENTS, EVENTS_SIZE = 0x9998, 0x64
 DS_BATTLE_UNITS, DS_COMBAT_ENCH = _BU['pointer'], LAYOUTS['combat_enchantments']['pointer']
 DS_BATTLEFIELD, DS_UNITS = _BF['pointer'], _UNITS_L['pointer']
 DS_PLAYER_GLOBALS = _PL['base'] + _PL['fields']['Globals'][0]
@@ -624,7 +713,6 @@ CURSE_DIE = 10                    # the curse Ruling's face
 OVERLAND_CAST = 0xB29D4           # far 0438:0034
 TARGET_SCREEN = 0x85BF7           # far 0388:002A
 SPELL_RESOLVE = 0x81DBE           # far 0378:0048
-BATTLE_UNIT_MOVES2 = 0x9F12D      # far 03E0:003E
 BUE_WEB = 0x1000                  # Combat_Effects: Web's effect word (SPELLDAT record 5 +0x20)
 DS_PLAYER_SPELL = 0x9F1C          # player word: the spell being cast (131:0xB2A03)
 DS_GRID_ROWS = 0xC524             # the combat grid's near row pointers (F442)
@@ -723,6 +811,11 @@ IN_PLACE_TESTS = {
                   'mom_cp_1.60.00': (0xAD8A2, 0xAD8F4, 0xAD939)},
         'admitted': 0xAD970, 'refused': (0xAD8A9, 0xAD8FC, 0xAD940)},   # each refusal's message
 }
+# Builds whose stated conversions this module does not state. CoM 1's Lycanthropy also clears
+# weapon quality and five enchantment bits (com1:0xADA71, 0xADA77), its Zombie Mastery stores
+# more than 1.31's three fields (F778.in-place-conversions.evidence.md, *CoM 1*), and
+# COMBAT_SUMMON_ROWS is 1.31's SPELLDAT; CoM 1's Rulings are F818's.
+STATED_UNSTATED = {'com_6.08'}
 BUS_DEAD = 4                      # combat.c BUS_DEAD: the status Zombie Mastery converts from
 NULL_PAGE = 0x10000               # linear 0..0xFFFF: below the load module
 PICKER_COLUMNS = 12               # the cell table's row: 12 words (F404b, 10x12)
@@ -778,6 +871,9 @@ class Casts:
         self.requests = []
         for k, r in enumerate(requests):
             if 'stated' in r:
+                if m.version in STATED_UNSTATED:
+                    raise SystemExit(f'request {k}: {m.version} states no stated conversion '
+                                     '(STATED_UNSTATED)')
                 if r['stated'] not in ('in_place', 'undead_marker'):
                     raise SystemExit(f'request {k}: no stated conversion {r["stated"]!r}')
                 if not 0 <= num(r['target']) < n_units:
@@ -1265,6 +1361,7 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
     m.alloc(0x32 * 4, DS_ITEMS)
     for p in (DS_LEADERSHIP, DS_RESIST_PRAYER, DS_HOLY_BONUS):
         m.alloc(0x20, p)
+    m.alloc(EVENTS_SIZE, DS_EVENTS)
 
     # CLAUDE.md, Rulings: original-side off-card maxima, supplied after each native clear,
     # before the participating provider scan and the final Holy Bonus fold. No extra units.
@@ -1423,19 +1520,40 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
     for idx, v in combat.get('combat_enchantments', {}).items():
         m.w8(ce + num(idx), num(v))
     structure = num(combat.get('structure', 0))
+    com1_pass = m.version in COM1_PASS
+    passes = num(combat.get('passes', 1 if com1_pass else 2))
+    if com1_pass:
+        if passes != 1:
+            raise SystemExit(f'{m.version} runs one preparation pass before the first action, '
+                             f'not {passes} (F399, *CoM 1*)')
+        unrun = sorted(num(k) for k, v in combat.get('combat_enchantments', {}).items()
+                       if num(v) and num(k) in COM1_PASS_GATES)
+        if unrun:
+            raise SystemExit(f'{m.version}: combat enchantment(s) {[hex(k) for k in unrun]} gate '
+                             "a preparation-pass branch the oracle does not run (COM1_PASS_GATES)")
     m.call(CALC_BATTLEFIELD_BONUSES, structure)
     trace.append('Calc_Battlefield_Bonuses')
-    for _ in range(num(combat.get('passes', 2))):
+    for _ in range(passes):
         m.call(CALC_BATTLEFIELD_BONUSES, structure)
         active = 0
         for i in range(n_battle):
             if m.mu.mem_read(bu_base + BU_STRIDE * i + BU_FIELDS['status'][0], 1)[0] != 0:
                 continue                         # preparation's status gate, 0x6C67E..0x6C692
-            m.call(BU_CONSTRUCT, *far(bu_base + BU_STRIDE * i))
-            m.call(BU_APPLY_BATTLEFIELD_EFFECTS, *far(bu_base + BU_STRIDE * i))
+            bu = bu_base + BU_STRIDE * i
+            m.call(BU_CONSTRUCT, *far(bu))
+            m.call(BU_APPLY_BATTLEFIELD_EFFECTS, *far(bu))
+            if com1_pass:
+                moves = m.call(BATTLE_UNIT_MOVES2, i)                     # com1:0x6C6C8
+                # +0x17, Move_Flags' high byte in CoM 1 (F449.1.com1-records.evidence.md)
+                flags = bu + BU_FIELDS['Move_Flags'][0] + 1
+                m.w8(flags, m.mu.mem_read(flags, 1)[0] & 0xE7)           # com1:0x6C6DD
+                m.w8(bu + BU_FIELDS['movement_points'][0], moves & 0xFF)  # com1:0x6C6EA
+                m.call(CALC_BATTLEFIELD_BONUSES, structure)               # com1:0x6CA8E
             active += 1
         trace.append('pass: Calc_Battlefield_Bonuses, then BU_Construct and '
-                     'BU_Apply_Battlefield_Effects x%d' % active)
+                     'BU_Apply_Battlefield_Effects x%d' % active
+                     + (', each followed by Battle_Unit_Moves2 and Calc_Battlefield_Bonuses'
+                        if com1_pass else ''))
     m.entry_ended = -1
     if 'square' in combat:
         # The first-input end test (0x6B3EE). State the pass count and the active

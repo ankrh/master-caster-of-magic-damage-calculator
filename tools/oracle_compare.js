@@ -128,7 +128,7 @@
 // request has its records not compared: it is reported as ended at combat entry, with the end test's return, and the
 // attack instrument checks the matchup's refusal.
 //
-// Usage: node tools/oracle_compare.js --version mom_1.31|mom_cp_1.60.00 [fixtureName ...] [--all]
+// Usage: node tools/oracle_compare.js --version mom_1.31|mom_cp_1.60.00|com_6.08 [fixtureName ...] [--all]
 //          [--json] [--oracle-only]
 //   default prints disagreements and a skip census; --all prints every compared fixture.
 // Requires python with unicorn on PATH (see tools/oracle.py).
@@ -161,12 +161,13 @@ const HERO_LEVELS = { hero: 0, myrmidon: 1, captain: 2, commander: 3, champion: 
   lord: 5, grand_lord: 6, super_hero: 7, demigod: 8 };
 // `TBL_Experience[0..8]`, DS 0x1D74 (F486.calc-unit-level.evidence.md, *Data*), by build.
 const EXPERIENCE_131 = [0, 20, 60, 120, 200, 300, 450, 600, 1000];
-const TBL_EXPERIENCE = { 'mom_1.31': EXPERIENCE_131, 'mom_cp_1.60.00': EXPERIENCE_131 };
+const TBL_EXPERIENCE = { 'mom_1.31': EXPERIENCE_131, 'mom_cp_1.60.00': EXPERIENCE_131,
+  'com_6.08': [0, 30, 80, 180, 300, 550, 900, 1400, 2000] };   // F816.com1-diff-map.md, *Data*
 const WEAPONS = { normal: 0, magic: 1, mithril: 2, adamantium: 3 };
 // The preparation passes before the first input in the header's case, by build
 // (F399.combat-start.evidence.md): 1.31 runs two (`0x6B389`, `0x6B3E3`); CP 1.60 runs one in
-// every case (*CP 1.60*, `0x6B3E3..0x6B3E7`).
-const PASSES = { 'mom_1.31': 2, 'mom_cp_1.60.00': 1 };
+// every case (*CP 1.60*, `0x6B3E3..0x6B3E7`), and so does CoM 1 (*CoM 1*).
+const PASSES = { 'mom_1.31': 2, 'mom_cp_1.60.00': 1, 'com_6.08': 1 };
 
 // Innate (template) abilities: [row field, bit].
 const INNATE = {
@@ -280,7 +281,7 @@ function useRealm({ realm, context }, version) {
 // The --version option of `args`, which every tool sharing this mapping requires.
 function versionOption(args) {
   const i = args.indexOf('--version');
-  if (i === -1 || !args[i + 1]) throw new Error('--version is required: mom_1.31 or mom_cp_1.60.00');
+  if (i === -1 || !args[i + 1]) throw new Error('--version is required: mom_1.31, mom_cp_1.60.00 or com_6.08');
   return args[i + 1];
 }
 

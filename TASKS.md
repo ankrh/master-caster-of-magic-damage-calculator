@@ -20,18 +20,17 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 1 | **F823** | CP 1.60's `0x9E544` and `FUN_75B58` are rewritten (CoM-like, F449.3), but CP 1.60's port relies on F544's 1.31-only derivation: diff-pass them for CP 1.60 and confirm or correct the port's unblocking-write gates. Category: binary reconstruction. |
 | 2 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
 | 3 | **F449.3** | Finish the Method B unit F449.3 left open (`FUN_75B58`, the fragment `0x6C5C0`, `0x9E544`; packet and GPT derivation in `.reviews/F449.3/`); the diff-pass reading is merged (`F449.3.com1-click.evidence.md`). Category: binary reconstruction. |
-| 4 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5h. Category: other. |
-| 5 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
-| 6 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 7 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 8 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 9 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 10 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 11 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
-| 12 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 13 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
-| 14 | **F822** | Complete F444's MoM 1.31 player-zero table: the target-type test `0x85C79`/`0x85CA5`, F404's human/non-human split, F404b's `g_BD8C` picker test, and tests of a loaded `[0xC584]`/`[0xC586]` against zero, which F444's method missed (F449.4). Low priority. Category: binary reconstruction. |
-| 15 | **F824** | One home each for `Random`'s three `extern` declarations in `combat.c`, Blood Lust's three names (`unitcalc.c` `UE_BLOOD_LUST`, `F329_UE_BLOOD_LUST`, the `combat.c` alias), F449.5f's `F449_5F_COM1_SPL_*` against the resolver's `COM1_SPL_UNKNOWN_44/94/CC`, and a CoM 1 alias for `unitcalc.c`'s `IP_ENDURANCE` bit `0x2000` (Teleportation in CoM 1). After F449.3. Category: documentation. |
+| 4 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
+| 5 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
+| 6 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 7 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 8 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 9 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 10 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
+| 11 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 12 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 13 | **F822** | Complete F444's MoM 1.31 player-zero table: the target-type test `0x85C79`/`0x85CA5`, F404's human/non-human split, F404b's `g_BD8C` picker test, and tests of a loaded `[0xC584]`/`[0xC586]` against zero, which F444's method missed (F449.4). Low priority. Category: binary reconstruction. |
+| 14 | **F824** | One home each for `Random`'s three `extern` declarations in `combat.c`, Blood Lust's three names (`unitcalc.c` `UE_BLOOD_LUST`, `F329_UE_BLOOD_LUST`, the `combat.c` alias), F449.5f's `F449_5F_COM1_SPL_*` against the resolver's `COM1_SPL_UNKNOWN_44/94/CC`, and a CoM 1 alias for `unitcalc.c`'s `IP_ENDURANCE` bit `0x2000` (Teleportation in CoM 1). After F449.3. Category: documentation. |
 
 ### Later: the modern versions
 
@@ -206,13 +205,6 @@ reconstructed/`, as `com1:` annotations or stated divergences. Where a CLAUDE.md
 1.31 address, name CoM 1's counterpart or its absence. `unitcalc.c`:1064's `com1:=` is wrong: the
 statement is at `com1:0x97E1F` (F816).
 
-## F819 — CoM 1 oracle
-
-Approved 2026-10-20 by the user in conversation. Category: **other**. As F793 for CP 1.60:
-`tools/oracle.py` and `tools/attack_oracle.py` run CoM 1's `WIZARDS.EXE`, using the addresses
-the CoM 1 diff map and F449 establish, so `tools/oracle_compare.js` and `tools/attack_compare.js` check the CoM 1
-port. Needs F449.1–F449.5h.
-
 ## F455 — CoM 1 stat side
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; split 2026-10-20 into
@@ -240,7 +232,7 @@ aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
 
 ## F456 — CoM 1 combat readers
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As CP 1.60's click port (F453, `9da7f54`) for CoM 1, with the CoM 1 half of F226.2 (Create Undead damage routing). Every difference from CP 1.60's port, `Random`'s 8192-word draw included, is in `F449.5d.com1-attack.evidence.md`. Wall of Fire's defender-controller exemption and strength 10, and `0x9E8C0`'s CoM 1 city stores and node helper, are in `F449.5h.com1-movement-walls.evidence.md`. Check with the DOS instruments once F819 lands. Needs F455.3.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As CP 1.60's click port (F453, `9da7f54`) for CoM 1, with the CoM 1 half of F226.2 (Create Undead damage routing). Every difference from CP 1.60's port, `Random`'s 8192-word draw included, is in `F449.5d.com1-attack.evidence.md`. Wall of Fire's defender-controller exemption and strength 10, and `0x9E8C0`'s CoM 1 city stores and node helper, are in `F449.5h.com1-movement-walls.evidence.md`. Check with the DOS instruments (`tools/oracle_compare.js`, `tools/attack_compare.js`, which run CoM 1 since F819; stated conversions halt there until F818's Rulings). Needs F455.3.
 Also (user, 2026-09-30, from F490): sweep the CoM 1 fixture prose that cites the old DOS readers (`dosDefenseForAttack`, `getBlurChance`, `applyPairToHitModifiers`).
 
 ## F457 — CoM 1 requests
