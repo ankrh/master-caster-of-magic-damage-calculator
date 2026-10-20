@@ -18,6 +18,7 @@
 const DOS_ENGINE_BUILDS = Object.freeze({
   'mom_1.31': Object.freeze({ build: 'MOM131', text: () => DOS_ENGINE_WASM_MOM131 }),
   'mom_cp_1.60.00': Object.freeze({ build: 'CP160', text: () => DOS_ENGINE_WASM_CP160 }),
+  'com_6.08': Object.freeze({ build: 'COM1', text: () => DOS_ENGINE_WASM_COM1 }),
 });
 
 // Whether a module serves `version`.
@@ -195,7 +196,25 @@ const DOS_NATIVE_NO_INDEX = -(2n ** 63n);
 // (native_build; native/engine.c), and the token the reconstruction's annotations name it by
 // (`131:0x<address>`; tools/port_site_audit.js).
 const DOS_NATIVE_SITE_BUILDS = Object.freeze({ 1: 'mom131', 2: 'mom160', 3: 'com1' });
+// The value of each build token (native/engine.c), which native_build returns.
+const DOS_NATIVE_BUILD_NUMBERS = Object.freeze({ MOM131: 1, CP160: 2, COM1: 3 });
 const DOS_NATIVE_SITE_ANNOTATIONS = Object.freeze({ mom131: '131', mom160: '160', com1: 'com1' });
+
+// The binary whose record layouts the module `wasm` holds its records by
+// (DOS_VERSION_RECORD_BINARY, dos_records.js): the version its build serves'.
+function dosNativeRecordBinary(wasm) {
+  const build = DOS_NATIVE_SITE_BUILDS[wasm.native_build()];
+  const version = Object.keys(DOS_ENGINE_BUILDS).find(served =>
+    DOS_NATIVE_SITE_BUILDS[DOS_NATIVE_BUILD_NUMBERS[DOS_ENGINE_BUILDS[served].build]] === build);
+  if (!version) throw new Error(`Native records: the module's build ${wasm.native_build()} serves no version.`);
+  return DOS_VERSION_RECORD_BINARY[version];
+}
+// The field descriptor `code` of DOS_NATIVE_RECORD_FIELDS as the module `wasm` lays it out
+// (dosNativeRecordFieldIn), or undefined for a code past them.
+function dosNativeModuleField(wasm, code) {
+  const field = DOS_NATIVE_RECORD_FIELDS[code];
+  return field && dosNativeRecordFieldIn(field, dosNativeRecordBinary(wasm));
+}
 
 // The annotation token of the build the module `wasm` is compiled for.
 function dosNativeSiteAnnotation(wasm) {
@@ -245,7 +264,7 @@ function dosNativeHaltError(wasm, halt) {
   }
   if (halt.kind !== KIND.ERROR) throw new Error(`Native halt: kind ${halt.kind} is not declared.`);
   if (halt.field < 0) return new Error(`Native halt: ${message}`);
-  const field = DOS_NATIVE_RECORD_FIELDS[halt.field];
+  const field = dosNativeModuleField(wasm, halt.field);
   const index = halt.index === DOS_NATIVE_NO_INDEX ? '' : `[${halt.index}]`;
   const site = halt.site ? dosNativeSite(wasm, halt.stated, halt.site, halt.address) : 'no site';
   const frame = halt.frame ? dosNativeString(wasm, halt.frame) : 'no routine frame';
@@ -371,7 +390,7 @@ function dosNativeTrace(wasm) {
       frames.pop();
       trace.push({ kind: 'LEAVE', routine });
     } else if (e.kind === KIND.STORE || e.kind === KIND.STATED) {
-      const field = DOS_NATIVE_RECORD_FIELDS[e.field];
+      const field = dosNativeModuleField(wasm, e.field);
       if (!field) throw new Error(`Native trace: field descriptor ${e.field} is not declared.`);
       const at = frame();
       const cause = dosWriteCauseOfCode(e.cause);
@@ -411,9 +430,9 @@ function dosNativeLog(wasm) {
   return { log, terms };
 }
 
-// The record of family `family` at `pointer` of `wasm`'s memory: `record`, a plain object of its
-// layout's fields in their order (DOS_RECORD_LAYOUTS), an array field as an array; and its
-// `instance`. A record whose head names another family halts.
+// The record of family `family` at `pointer` of `wasm`'s memory: `record`, a plain object of the
+// fields its binary lays out, in their order (dosNativeRecordBinary, DOS_BINARY_LAYOUTS), an array
+// field as an array; and its `instance`. A record whose head names another family halts.
 function dosNativeRecordRead(wasm, pointer, family) {
   const f = DOS_NATIVE_RECORD_FAMILIES.indexOf(family);
   if (f < 0) throw new Error(`Native record: no record family '${family}'.`);
@@ -423,6 +442,7 @@ function dosNativeRecordRead(wasm, pointer, family) {
     throw new Error(`Native record: the record at ${pointer} is not a ${family} record.`);
   }
   const record = {};
-  for (const name of Object.keys(DOS_LAYOUTS[family].fields)) record[name] = read[name];
+  const layout = DOS_BINARY_LAYOUTS[dosNativeRecordBinary(wasm)][family];
+  for (const name of Object.keys(layout.fields)) record[name] = read[name];
   return { record, instance: read.head.instance };
 }

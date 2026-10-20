@@ -18,15 +18,14 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
-| 2 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
-| 3 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 4 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 5 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 6 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 7 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 8 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
-| 9 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 10 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 2 | **F455.2** | CoM 1 recompute and battlefield effects. Category: faithfulness. |
+| 3 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 4 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 5 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 6 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 7 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
+| 8 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 9 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
@@ -219,6 +218,10 @@ aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
   `native/translate.c`'s `fantastic_row` take the immediate bound `0x97`, and `TBL_EXPERIENCE` CoM 1's
   values (`F449.5c.com1-level-creation.evidence.md`). Correct the comment at
   `native/unitcalc.c`:183–186: CP 1.60's `Attribs_2` import is a byte store (F449.5a).
+- F455.1 is done: the COM1 module builds, CoM 1 has its record-layout divergences block in
+  `dos_records.js`, an empty support table (which prepares nothing), and the constructor family,
+  `Calc_Unit_Level` and the Eternal Night helper; 63 unported routines halt NOT_PORTED in CoM 1, and the
+  click files are not compiled for it.
 - **F455.2**: the recompute and battlefield effects (`F449.5b.com1-battlefield.evidence.md`; the
   recompute's `Battle_Unit_Moves2` call writes `movement_points` and `+0x6D`, so
   `native/combat_start.c`'s "writes nothing" is false for CoM 1, `F449.5h.com1-movement-walls.evidence.md`), including `Eternal_Night_Penalty_0x90B11`,

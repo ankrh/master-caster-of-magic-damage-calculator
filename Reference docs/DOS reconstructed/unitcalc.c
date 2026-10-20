@@ -3362,7 +3362,7 @@ void BU_Construct(struct s_BATTLE_UNIT far *bu)
     /* com1:0x8F0F0, head/back-edge 0x8F102 / 0x8F106 jl 0x8F0F2 */
     for (di = 0; di < num_players; di++)
         /* com1:0x8F0F9 -> 0x8F101 */
-        if (players[di].chaos_surge > 0)
+        if (players[di].chaos_surge != 0)                  /* `cmp 0`/`je`, com1:0x8F0F9 */
             cx++;                                          /* com1:0x8F100 */
     /* com1:0x8F108 -> 0x8F142 */
     if (cx != 0) {

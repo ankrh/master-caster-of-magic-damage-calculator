@@ -12,8 +12,10 @@
 // `PUT_WORD`, `TRACE_VALUE` and the macros built on them, such as `unitcalc.c`'s `ADD` and
 // `OR_BITS`), and each direct `record_put` naming `__func__`, inside a C function. Its site is
 // that function's name, which the macros pass as `__func__`, and its address, for each build the
-// module is compiled for whose `#if BUILD` arms include the store: a hexadecimal literal, the
-// address in every build, or `AT(<131>, <160>)`, each build's. The function must open its own
+// module is compiled for whose `#if BUILD` arms include the store, and whose `#if BUILD` arms of
+// `native/engine.c` include its file: a hexadecimal literal, the address in every build, or
+// `AT(<131>, <160>, <com1>)`, each build's; `AT(<131>, <160>)` names no CoM 1 address, and does
+// not compile in CoM 1's module (native/recorder.c). The function must open its own
 // routine frame (`ROUTINE()` or `ROUTINE_IF`), so that the site names the frame the recorder
 // checks it against while tracing. An address of another form is a site this check cannot read,
 // and fails. Each site must resolve.
@@ -244,19 +246,42 @@ const PROBE_FUNCTIONS = new Set(['Probe_Store', 'native_probe_store']);
 
 // The module's C sources: every C file under native/ (the generated header declares no store),
 // with its preprocessor lines, continuations included, blanked out of the code the stores are
-// read from, and listed apart.
+// read from, and listed apart. A line's builds are those whose arms include it and whose arms of
+// the unity build's `#include` of its file include that (fileBuilds).
 const DIRECTIVE_RE = /^[ \t]*#(?:[^\n]*\\\n)*[^\n]*/gm;
 function nativeSources() {
+  const included = fileBuilds();
   return fs.readdirSync(nativeDir).filter(f => f.endsWith('.c')).sort().map(file => {
     const text = fs.readFileSync(path.join(nativeDir, file), 'utf8');
     const { blanked } = blankC(text);
     const directives = [...blanked.matchAll(DIRECTIVE_RE)].map(m => m[0]);
     const code = blanked.replace(DIRECTIVE_RE, line => line.replace(/[^\n]/g, ' '));
     const lineIndex = lineIndexer(text);
-    const lineBuilds = buildsByLine(blanked, NATIVE_BUILDS, `native/${file}`);
+    const builds = included.get(file) || new Set(NATIVE_BUILDS);
+    const lineBuilds = buildsByLine(blanked, NATIVE_BUILDS, `native/${file}`)
+      .map(set => new Set([...set].filter(build => builds.has(build))));
     return { rel: `native/${file}`, text, code, directives, functions: cFunctions(code),
       lineOf: offset => lineIndex(offset) + 1, buildsAt: offset => lineBuilds[lineIndex(offset)] };
   });
+}
+
+// The builds whose module compiles each file the unity build (native/engine.c) includes: those
+// whose `#if BUILD` arms include its `#include` line. A file it does not include is compiled by
+// none.
+function fileBuilds() {
+  const rel = 'native/engine.c';
+  const text = fs.readFileSync(path.join(nativeDir, 'engine.c'), 'utf8');
+  const { blanked } = blankC(text);
+  const lineBuilds = buildsByLine(blanked, NATIVE_BUILDS, rel);
+  const builds = new Map();
+  text.split('\n').forEach((line, i) => {
+    const m = /^\s*#\s*include\s+"([^"]+\.c)"/.exec(line);
+    if (m) builds.set(m[1], lineBuilds[i]);
+  });
+  for (const file of fs.readdirSync(nativeDir).filter(f => f.endsWith('.c') && f !== 'engine.c')) {
+    if (!builds.has(file)) builds.set(file, new Set());
+  }
+  return builds;
 }
 
 // The builds the engine module is compiled for: each `build` DOS_ENGINE_BUILDS names
@@ -272,14 +297,15 @@ const NATIVE_BUILDS = (() => {
 })();
 
 // A site's address argument: a hexadecimal literal, the address in every build, or
-// `AT(<131>, <160>)` (native/recorder.c), each build's.
+// `AT(<131>, <160>, <com1>)` (native/recorder.c), each build's; `AT(<131>, <160>)` names none
+// for CoM 1.
 const ADDRESS_LITERAL_RE = /^\(?\s*0x([0-9A-Fa-f]+)\s*\)?$/;
-const ADDRESS_PAIR_RE = /^AT\(\s*0x([0-9A-Fa-f]+)\s*,\s*0x([0-9A-Fa-f]+)\s*\)$/;
+const ADDRESS_AT_RE = /^AT\(\s*0x([0-9A-Fa-f]+)\s*,\s*0x([0-9A-Fa-f]+)\s*(?:,\s*0x([0-9A-Fa-f]+)\s*)?\)$/;
 function siteAddresses(address) {
   const literal = ADDRESS_LITERAL_RE.exec(address);
-  if (literal) return { MOM131: literal[1], CP160: literal[1] };
-  const pair = ADDRESS_PAIR_RE.exec(address);
-  if (pair) return { MOM131: pair[1], CP160: pair[2] };
+  if (literal) return { MOM131: literal[1], CP160: literal[1], COM1: literal[1] };
+  const at = ADDRESS_AT_RE.exec(address);
+  if (at) return { MOM131: at[1], CP160: at[2], ...(at[3] ? { COM1: at[3] } : {}) };
   return null;
 }
 
@@ -362,7 +388,7 @@ function routineStores(sources, fail) {
       const addresses = siteAddresses(address);
       if (!addresses) {
         fail(`${where}: ${inside.name}'s ${m[1]} store names the address `
-          + `${JSON.stringify(address)}, which is no hexadecimal literal or AT pair; its site `
+          + `${JSON.stringify(address)}, which is no hexadecimal literal or AT; its site `
           + 'cannot be read.');
         continue;
       }

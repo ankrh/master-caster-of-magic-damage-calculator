@@ -6,7 +6,9 @@
 // by tools/build_native.js, which ships each as Calculator/dos_engine_<build>.wasm.js; the
 // builds and the versions they serve are DOS_ENGINE_BUILDS (Calculator/dos_module.js).
 // A unity build: each layer is included once, in this order, into this one translation unit,
-// so its static state and helpers stay internal and later layers read earlier ones directly.
+// so its static state and helpers stay internal and later layers read earlier ones directly. A
+// layer included under a `#if BUILD` condition is compiled only for those builds
+// (tools/port_site_audit.js reads the conditions).
 
 // The build tokens of the reconstruction's `#if BUILD == ...` branches, in its 131 / 160 / com1
 // order (Reference docs/DOS reconstructed/README.md, *One source, three builds*). A branch tests
@@ -28,6 +30,10 @@
 #include "combat_casts.c"
 #include "overland.c"
 #include "prepare.c"
+// The click: its admission, attack calls, plan, solver and sampler. CoM 1's is not ported
+// (TASKS.md, F456), and its module carries none of it; the page states no CoM 1 click
+// (DOS_SUPPORT_TABLES, Calculator/dos_translate.js).
+#if BUILD == MOM131 || BUILD == CP160
 #include "click_admission.c"
 #include "attack_calls.c"
 #include "frontier_state.c"
@@ -38,4 +44,5 @@
 #include "plan.c"
 #include "sampler.c"
 #include "plan_sample.c"
+#endif
 #include "probes.c"

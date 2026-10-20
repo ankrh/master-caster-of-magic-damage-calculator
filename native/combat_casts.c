@@ -53,6 +53,9 @@ static int64_t curse_roll(int64_t resistance){
 static int64_t Combat_Resistance_Check(EngineState *g,const Rec_BATTLE_UNIT *target,
     int64_t resistance_modifier,int64_t magic_realm,int64_t (*roll)(int64_t)){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Combat_Resistance_Check for CoM 1");
+#else
   const Rec__UNITS *unit=engine_unit(g,target->unit_idx);
   int64_t resistance=Combat_Effective_Resistance_Record(target,unit,record_hero(g,unit),
     magic_realm);                                                              // 131:0x98FDB, 0x98FE2
@@ -62,6 +65,7 @@ static int64_t Combat_Resistance_Check(EngineState *g,const Rec_BATTLE_UNIT *tar
     halt_value(HALT_ERROR,"Combat_Resistance_Check: the stated die %d is not a d10 face.",die);
   if(die>resistance)return die-resistance;                                     // 131:0x98FFB..0x99001
   return 0;                                                                    // 131:0x99005
+#endif
 }
 
 // --- The class table's target-type bodies -- combat.c, sections F272.3, F325, F322, A32, F471 ---
@@ -71,25 +75,40 @@ static int64_t Combat_Resistance_Check(EngineState *g,const Rec_BATTLE_UNIT *tar
 // 1.60 diff pass*); each site names the body's own address.
 static void F272_3_supplied_class1_producer(EngineState *g){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("F272_3_supplied_class1_producer for CoM 1");
+#else
 #if BUILD == MOM131
   PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_OWN_UNIT,CAUSE_TARGET_SCREEN,0x85C67);
 #elif BUILD == CP160
   PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_OWN_UNIT,CAUSE_TARGET_SCREEN,0x85C60);    // AL; store 160:0x85C66
 #endif
+#endif
 }
 static void F325_class14_target_type(EngineState *g){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("F325_class14_target_type for CoM 1");
+#else
   PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,CAUSE_TARGET_SCREEN,AT(0x85C4C,0x85C66));
+#endif
 }
 // Class 13's table word enters the same body as class 14's (F322, *Player target dispatch*).
 static void F322_F323_class13_target_type(EngineState *g){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("F322_F323_class13_target_type for CoM 1");
+#else
   PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,CAUSE_TARGET_SCREEN,AT(0x85C4C,0x85C66));
+#endif
 }
 // CP 1.60's class-16 body stores 0x0C for Possession and 0x0B for every other record
 // (160:0x85C52..0x85C58; combat.c, section A32).
 static void A32_class16_target_type(EngineState *g,int64_t spell_idx){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("A32_class16_target_type for CoM 1");
+#else
 #if BUILD == MOM131
   (void)spell_idx;
   PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_NORMAL,CAUSE_TARGET_SCREEN,0x85C55);
@@ -97,18 +116,23 @@ static void A32_class16_target_type(EngineState *g,int64_t spell_idx){
   PUT(&g->DGROUP,g_C8A6,spell_idx==SPELL_POSSESSION?TARGET_TYPE_UNKNOWN_0C
     :TARGET_TYPE_ENEMY_NORMAL,CAUSE_TARGET_SCREEN,0x85C55);
 #endif
+#endif
 }
 // The class-5 body (131:0x85C8E): independent tests on the record, each storing a type; a record
 // none of them tests leaves `g_C8A6` as it was (F471, *The class-5 body*), which the port does not
 // state, so only the tested records are ported.
 static void F471_screen_class_bodies(EngineState *g,int64_t spell_idx){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("F471_screen_class_bodies for CoM 1");
+#else
   if(spell_idx!=SPELL_WARP_CREATURE)                                           // 131:0x85CBA
     NOT_PORTED_VALUE("the target screen's class-5 body for record %d (131:0x85C8E..0x85D0C)",
       spell_idx);
   // Records 125, 137 and 195 fail their tests (131:0x85C8E, 0x85C99, 0x85C9F).
   PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,CAUSE_TARGET_SCREEN,0x85CC9);
   // Records 1, 11, 105, 82, 205 and 47 fail theirs (131:0x85CCF..0x85D01).
+#endif
 }
 
 // What the target screen returns: the target where it returns one, or the address of the site that
@@ -129,6 +153,9 @@ typedef struct{int stored;int64_t site;}Resolution;
 static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,int64_t selected,
                                                int64_t screen_player){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Combat_Spell_Target_Screen for CoM 1");
+#else
   Rec_DGROUP *D=&g->DGROUP;
   int64_t type=spell_field(spell_idx,SPELL_FIELD_TYPE);                        // 131:0x85C29..0x85C3A
   if(type==SPELL_CLASS_UNIT_ENCHANTMENT){                                      // table slot 1 -> 0x85C67
@@ -258,6 +285,7 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
   // returns to the input loop (131:0x85D68), where the player picks again or cancels.
   if(DI==ST_FALSE)return (TargetScreen){.target=-1,.refused=refused};
   return (TargetScreen){.target=selected,.refused=0};                          // 131:0x86935..0x8694E
+#endif
 }
 
 // --- F402_Prefix_Tail(arg_06, arg_08, spell_idx, caster_player, arg_0E, caster_idx) ---
@@ -270,6 +298,9 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
 // ignored (131:0x82790).
 static void F402_Prefix_Tail(EngineState *g,int64_t spell_idx,int64_t arg_0E){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("F402_Prefix_Tail for CoM 1");
+#else
   (void)g;
   if(spell_idx==0x6D||spell_idx==0x96||spell_idx==0xC2||spell_idx==0x73
       ||spell_idx==0x95){                                                      // 131:0xAAF27..0xAAF3D
@@ -282,6 +313,7 @@ static void F402_Prefix_Tail(EngineState *g,int64_t spell_idx,int64_t arg_0E){
 #endif
   // 131:0xAAF60..0xAB038: the realm switch, 0x1278A, 0x767A0, 0x88174, 0x06DC3 and the
   // 0x0F3BB/0x0F95C loops, opaque calls.
+#endif
 }
 
 // --- Spell_Resolve_Prefix(a0, a1, spell_idx, a3, a4, a5) -- combat.c, section F313.D ---
@@ -294,6 +326,9 @@ static void F402_Prefix_Tail(EngineState *g,int64_t spell_idx,int64_t arg_0E){
 // returns having written nothing the port reads.
 static void Spell_Resolve_Prefix(EngineState *g,int64_t spell_idx){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Spell_Resolve_Prefix for CoM 1");
+#else
   int64_t type=spell_field(spell_idx,SPELL_FIELD_TYPE);
   if(type==SPELL_CLASS_UNKNOWN_0A||type==SPELL_CLASS_UNKNOWN_15){              // 131:0xAAE29, 0xAAE40
     F402_Prefix_Tail(g,spell_idx,DOS_RESOLVER_ARG_12);
@@ -303,6 +338,7 @@ static void Spell_Resolve_Prefix(EngineState *g,int64_t spell_idx){
     NOT_PORTED("the resolver prefix's class-0x13, 0x89 and 0xC3 arms (131:0xAAE57..0xAAE6A)");
   }
   // 131:0xAAE7E..0xAAF1A: the prefix's animation callees, opaque calls.
+#endif
 }
 
 // --- F402_Resolve_Combat_Enchantment: the resolver's class-0x0A/0x15 case ---
@@ -318,6 +354,9 @@ static void Spell_Resolve_Prefix(EngineState *g,int64_t spell_idx){
 static Resolution F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_idx,
                                                   int64_t caster_player,int32_t cause){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("F402_Resolve_Combat_Enchantment for CoM 1");
+#else
   Rec_DGROUP *D=&g->DGROUP;
   Spell_Resolve_Prefix(g,spell_idx);                                           // 131:0x8277B..0x82790
   if(spell_idx==0x6D||spell_idx==0x96||spell_idx==0xC2||spell_idx==0x73
@@ -364,6 +403,7 @@ static Resolution F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_i
 #endif
   }
   return RESOLUTION_STORED;                                                    // 131:0x828E0 -> 0x82F61
+#endif
 }
 
 // --- F250_MT_fragment_notation: the class-14 island -- combat.c, section F250.3 ---
@@ -380,6 +420,9 @@ static Resolution F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_i
 static Resolution F250_MT_fragment_notation(EngineState *g,int64_t spell_idx,int64_t target_idx,
                                             int32_t cause){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("F250_MT_fragment_notation for CoM 1");
+#else
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
   if((bu->Attribs_1&USA_IMMUNITY_MAGIC)&&spell_idx!=SPELL_WEB){                // 131:0x8245E..0x82469
     // 131:0x8246B -> 0x8261B..0x82625: 00E0:001A, 0318:0020, 0008:0503, opaque calls.
@@ -421,6 +464,7 @@ static Resolution F250_MT_fragment_notation(EngineState *g,int64_t spell_idx,int
     PUT(bu,movement_points,local_16,CAUSE_MOVEMENT,0x82615);
   }
   return RESOLUTION_STORED;                                                    // 131:0x82619 -> 0x8262A
+#endif
 }
 
 // --- The Webbed control's destroyed web ---
@@ -445,12 +489,16 @@ static void state_destroyed_web(EngineState *g,int64_t target_idx){
 // (DOS_SPELL_ADJUSTMENTS_131, native/engine_constants.h, which cites each test).
 static int64_t Spell_Resistance_Modifier(EngineState *g,int64_t spell_idx){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Spell_Resistance_Modifier for CoM 1");
+#else
   (void)g;
   int64_t adjustment=0;                                                        // 131:0x84DFE
   for(int i=0;i<(int)(sizeof DOS_SPELL_ADJUSTMENTS_131/sizeof DOS_SPELL_ADJUSTMENTS_131[0]);i++){
     if(spell_idx==DOS_SPELL_ADJUSTMENTS_131[i][0])adjustment=DOS_SPELL_ADJUSTMENTS_131[i][1];
   }
   return adjustment;                                                           // 131:0x84EA7
+#endif
 }
 
 // --- The class-13/16 island -- combat.c, sections A32, F322, F323 and F324 ---
@@ -462,6 +510,9 @@ static int64_t Spell_Resistance_Modifier(EngineState *g,int64_t spell_idx){
 static Resolution A32_apply_class_16_effect(EngineState *g,int64_t spell_idx,int64_t target_idx,
                                             int64_t resistance_modifier,int32_t cause){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("A32_apply_class_16_effect for CoM 1");
+#else
   Rec_BATTLE_UNIT *target=engine_battle_unit(g,target_idx);
   Spell_Resolve_Prefix(g,spell_idx);                                           // 131:0x82256..0x8226E
   int64_t realm=spell_field(spell_idx,SPELL_FIELD_MAGIC_REALM);                // 131:0x8226E..0x8227F
@@ -474,12 +525,16 @@ static Resolution A32_apply_class_16_effect(EngineState *g,int64_t spell_idx,int
   PUT(target,Combat_Effects,(int64_t)target->Combat_Effects
     |spell_field(spell_idx,SPELL_FIELD_EFFECT_LO),cause,0x822E5);                    // 131:0x822B2..0x822E5
   return RESOLUTION_STORED;
+#endif
 }
 
 // The common tail after a class-13/16 store (131:0x82384..0x8244E): the three calls, then the
 // rebuild with byte +0x07 kept around it.
 static void F322_F323_after_successful_class13_common_tail(EngineState *g,int64_t target_idx){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("F322_F323_after_successful_class13_common_tail for CoM 1");
+#else
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
   // 131:0x82384..0x8238E: 00E0:001A, 0318:0020, 0008:0503, opaque calls.
   int64_t saved_movement=Battle_Unit_Moves2(g,target_idx);                     // 131:0x82393..0x8239A
@@ -492,6 +547,7 @@ static void F322_F323_after_successful_class13_common_tail(EngineState *g,int64_
   }else{
     PUT(bu,movement_points,saved_movement,CAUSE_MOVEMENT,0x82439);
   }
+#endif
 }
 
 // Black Sleep's stores before the common tail. The reconstruction names word +0x54 `status`; the
@@ -499,10 +555,14 @@ static void F322_F323_after_successful_class13_common_tail(EngineState *g,int64_
 // (`Reference docs/DOS reconstructed/F323.evidence.md`, *Result*, gives the raw offsets).
 static void F323_after_successful_black_sleep_store(EngineState *g,int64_t target_idx){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("F323_after_successful_black_sleep_store for CoM 1");
+#else
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
   PUT(bu,action,4,CAUSE_BLACK_SLEEP,0x8236C);                                                    // 131:0x8235F..0x8236C
   PUT(bu,movement_points,0,CAUSE_BLACK_SLEEP,0x8237F);                                           // 131:0x82372..0x8237F
   F322_F323_after_successful_class13_common_tail(g,target_idx);                // 131:0x82384..0x8244E
+#endif
 }
 
 // --- Warp_Creature_Writer(target_idx) -- combat.c, section F250.3 (warp) ---
@@ -522,6 +582,9 @@ static void F323_after_successful_black_sleep_store(EngineState *g,int64_t targe
 //     and then the first of `Random(2)` for Defense; and another face of each for Resistance.
 static void Warp_Creature_Writer(EngineState *g,int64_t target_idx,int64_t draw){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Warp_Creature_Writer for CoM 1");
+#else
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
   int64_t bit;
   switch(draw){
@@ -596,6 +659,7 @@ static Resolution F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t t
   // Records 205, 47, 105, 1, 11, 82, 137 and 195 fail their tests (131:0x82E53..0x82EEA), and
   // the case ends at the resolver's exit (131:0x82EFD).
   return resolved;
+#endif
 }
 
 // --- Spell_Resolve(spell_idx, target_idx, arg_0A, ...) -- combat.c, section F313.D ---
@@ -615,6 +679,9 @@ static Resolution F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t t
 static Resolution Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_idx,int64_t arg_0A,
                                 int64_t draw,int32_t cause){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Spell_Resolve for CoM 1");
+#else
   if(arg_0A<DOS_CASTER_WIZARD_BASE){                                           // 131:0x81DCC..0x81DD0
     NOT_PORTED("a battle unit's cast (131:0x81DDA)");
   }
@@ -690,4 +757,5 @@ static Resolution Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_
   }
   // 131:0x82F61, 0x82F66: 0318:0020, 0008:0503, opaque calls.
   return resolved;
+#endif
 }

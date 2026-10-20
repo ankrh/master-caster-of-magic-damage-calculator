@@ -9,7 +9,8 @@ const DOS_HERO_RANKS = Object.freeze([
   ['hero', 'Hero'], ['myrmidon', 'Myrmidon'], ['captain', 'Captain'],
   ['commander', 'Commander'], ['champion', 'Champion'], ['lord', 'Lord'],
   ['grand_lord', 'Grand Lord'], ['super_hero', 'Super Hero'], ['demigod', 'Demi-God'],
-].map(([id, label], level) => Object.freeze({ id, label, level, xp: TBL_EXPERIENCE[level] })));
+].map(([id, label], level) => Object.freeze({ id, label, level,
+  xp: DOS_TBL_EXPERIENCE['mom_1.31'][level] })));
 
 // ENGINE-CLAIM[heroTalentTooltips]
 // PROVENANCE[heroTalentTooltips]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/unitcalc.c@span:19:a83a69595e12e8ead794af5f | Reference docs/DOS reconstructed/unitcalc.c@span:29:d668ec3b5679aa3975f5a496 | Reference docs/DOS reconstructed/unitcalc.c@span:16:051c05a8b71da49f707a6702 | Reference docs/DOS reconstructed/unitcalc.c@span:21:28e86a1fcb3997ce6456fea4 | Reference docs/DOS reconstructed/unitcalc.c@span:26:bdd5381b7eb0e71abd8e68ca | Reference docs/DOS reconstructed/unitcalc.c@span:36:97f80c7d68f359ed5a8d030d | Reference docs/DOS reconstructed/unitcalc.c@span:22:c19db6c807806a57198a556d | Reference docs/DOS reconstructed/unitcalc.c@span:27:bbf75e252540096b897ea713 | Reference docs/DOS reconstructed/unitcalc.c@span:32:9e155c400dbe87e32f750c81 | Reference docs/DOS reconstructed/combat.c@span:39:0441b7aa1c947fa8f579103f | Reference docs/DOS reconstructed/combat.c@span:10:02d283b80305b6ea93d014a3 | Reference docs/DOS reconstructed/combat.c@span:12:301fb2a357f43bdd14a845ea

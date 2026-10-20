@@ -1,4 +1,4 @@
-// The MoM 1.31 engine constants only the module's C reads, under the reconstructions' names with
+// The engine constants only the module's C reads, under the reconstructions' names with
 // their raw values: `unitcalc.c`:26-160 and `combat.c`:52-300 unless noted. A constant JavaScript
 // also reads is declared in Calculator/dos_records.js and reaches C through the generated header
 // (DOS_NATIVE_FLAGS, DOS_NATIVE_VALUES, Calculator/dos_abi.js); tools/build_native.js halts on a
@@ -370,3 +370,50 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_131[][2] = {
 #define DOS_PICK_OWN_UNIT_STACK          0
 #define DOS_PICK_RESULT_CANCEL           0
 #define F404_STATUS_CHOSEN               1
+
+// --- CoM 1 ---
+//
+// The constants CoM 1's constructor family and `Calc_Unit_Level` test (`unitcalc.c`:26-208,
+// R6.1a, R6.1b, R6.1f; `Reference docs/DOS reconstructed/F449.5a.com1-constructor.evidence.md`,
+// `F449.5c.com1-level-creation.evidence.md`). A bit CoM 1 reuses for another effect is the
+// reconstruction's alias of 1.31's bit (README, *One source, three builds*).
+#define UE_PATH_FINDING                  0x00000080u
+#define UE_ENDURANCE                     0x00002000u
+#define UE_BLOOD_LUST                    UE_BERSERK          /* raw 0x00000004 */
+#define UE_ANIMATED                      UE_BLACK_CHANNELS   /* raw 0x00000010 */
+#define UE_LAND_LINK                     UE_PATH_FINDING     /* raw 0x00000080 */
+#define UE_FOCUS_MAGIC                   UE_STONE_SKIN       /* raw 0x00000800 */
+#define UE_MYSTIC_SURGE                  UE_ELDRITCH_WEAPON  /* raw 0x00200000 */
+#define UE_ORIHALCON                     UE_GIANT_STRENGTH   /* raw 0x08000000 */
+#define UE_SHADOW_ATTACK                 UE_RIGHTEOUSNESS    /* raw 0x40000000 */
+#define ATT_MYSTIC_SURGE                 ATT_ELDRITCH_WEAPON /* raw 0x4000 */
+// `Attribs_1` bit 0x8000, which Mystic Surge clears (com1:0x8F7B7); its meaning is not established.
+#define USA_UNKNOWN_8000                 0x8000u
+// `Abilities` bit 0x0020, which the Undead block clears (com1:0x8F4CB).
+#define UA_CREATEOUTPOST                 0x0020u
+// The `Move_Flags` bits Land Link sets (com1:0x8F790); their meanings are not decoded.
+#define MV_LAND_LINK                     0x0060u
+#define UM_MAGIC_WEAPONS                 0x01u
+#define rt_Fantastic_No_Realm            0x15
+// The magic ranged type Focus Magic gives a unit with ammunition and no magic or special ranged
+// attack (com1:0x8F840); its subtype's name in CoM 1 is not established.
+#define RAT_MAGIC_TYPE_34                34
+// The unit types CoM 1's constructor family names, and the bound its type tests compare with:
+// every row below it is non-Fantastic, Settlers 0x97 included (F449.5c).
+#define COM1_UT_CATAPULT                 0x25
+#define COM1_UT_APPRENTICES              0x3E
+#define COM1_UT_GOLEM                    0x51
+#define COM1_UT_ZOMBIES                  UT_ZOMBIES          /* raw 0xAE */
+#define COM1_UT_ANGEL                    0xB1
+#define COM1_UT_DJINN                    0xC3
+#define COM1_UNITTYPE_NORMAL_CEILING     0x97
+// The Catapult block's `_UNITS[].wp` value (com1:0x8EEA8); what 9 means there is not established.
+#define COM1_CATAPULT_MAGIC_WP           9
+// `BU_Apply_Level_Bonus`'s table walk (com1:0x8FA80..0x8FAC8): five rows of seven columns, each
+// column a battle record byte from `+0x00`.
+#define COM1_LEVEL_TABLE_ROWS            5
+#define COM1_LEVEL_TABLE_STRIDE          7
+// Lion Heart's per-figure hit points are this over the row's figures (com1:0x8E6B3, 0x8E6B6).
+#define COM1_LION_HEART_HITS_PER_UNIT    8
+// The `players[].Globals[]` index Survival Instinct is read at (DS:0xA363, com1:0x8F277).
+#define OE_SURVIVAL_INSTINCT             0x17

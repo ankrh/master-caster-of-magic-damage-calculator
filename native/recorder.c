@@ -186,6 +186,8 @@ static void record_member_write(unsigned char *at,const RecordField *f,int64_t v
 // unresolved signedness is read unsigned there; a value outside [0, half), which that reading and
 // the field's member would disagree on, halts.
 static int64_t field_decode(const unsigned char *at,const RecordField *f){
+  if(f->store==FIELD_STORE_ABSENT)
+    HALT("A decoded field is one the module's binary does not lay out.");
   int64_t value=0;
   for(int32_t b=f->width-1;b>=0;b--)value=value*256+at[b];
   int64_t half=INT64_C(1)<<(8*f->width-1);
@@ -218,8 +220,9 @@ __attribute__((noreturn)) static void record_refuse(const char *message,int32_t 
 // its message.
 // The value is wrapped to the field's width and read back signed or unsigned; a field of
 // unresolved signedness halts on any value outside [0, half); a field of the integer-HP deviation
-// holds the integer itself, the int32 the field's member holds, outside which the store halts. A record of another
-// family than the field's, an index outside the field's array and an index on a scalar halt.
+// holds the integer itself, the int32 the field's member holds, outside which the store halts. A
+// record of another family than the field's, a field the module's binary does not lay out, an
+// index outside the field's array and an index on a scalar halt.
 static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t value,
                             const char *site,int64_t address,int stated,int32_t cause){
   #define REFUSE(message) record_refuse((message),field,index,value,site,address,stated)
@@ -231,6 +234,7 @@ static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t
   if(tracing&&!stated&&(!frame_depth||frames[frame_depth-1]!=site))
     REFUSE("the site's routine is not the innermost routine frame");
   if(!record||record->family!=f->family)REFUSE("the target is not a record of the field's family");
+  if(f->store==FIELD_STORE_ABSENT)REFUSE("the module's binary does not lay out the field");
   int bits=8*f->width;
   int64_t half=INT64_C(1)<<(bits-1),after=value;
   switch(f->store){
@@ -264,14 +268,21 @@ static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t
 
 // A site's address in the build the module is compiled for, where the reconstruction annotates a
 // statement shared by the builds at a different address in each: `a131` in MoM 1.31's, `a160` in
-// CP 1.60's. A site written as a bare literal names the same address in every build that compiles
-// it (`160:=`), and one in a `#if BUILD` arm the arm's build's (tools/port_site_audit.js).
+// CP 1.60's and `acom1` in CoM 1's, `AT(a131,a160,acom1)`; a statement CoM 1 does not compile names
+// two, `AT(a131,a160)`, which does not compile in CoM 1's module. A site written as a bare literal
+// names the same address in every build that compiles it (`160:=`, `com1:=`), and one in a
+// `#if BUILD` arm the arm's build's (tools/port_site_audit.js).
+#define AT_PICK_(_1,_2,_3,name,...) name
+#define AT(...) AT_PICK_(__VA_ARGS__,AT3_,AT2_,AT1_)(__VA_ARGS__)
 #if BUILD == MOM131
-#define AT(a131,a160) (a131)
+#define AT2_(a131,a160) (a131)
+#define AT3_(a131,a160,acom1) (a131)
 #elif BUILD == CP160
-#define AT(a131,a160) (a160)
-#else
-#define AT(a131,a160) AT_names_no_address_for_this_BUILD
+#define AT2_(a131,a160) (a160)
+#define AT3_(a131,a160,acom1) (a160)
+#elif BUILD == COM1
+#define AT2_(a131,a160) AT_names_no_CoM_1_address
+#define AT3_(a131,a160,acom1) (acom1)
 #endif
 
 // A store by the enclosing routine of `value` into field `field` of the record `rec` points to,

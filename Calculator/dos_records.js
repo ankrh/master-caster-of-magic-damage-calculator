@@ -7,7 +7,9 @@
 // census access reaches are absent here, so a store to one does not compile in the native
 // module's recorder (`native/recorder.c`). This file is the
 // single code home for those layouts: `tools/oracle.py` and `tools/scan_mom_binary.py` read
-// the block between the two `DOS-RECORD-LAYOUTS` markers below as JSON, so it stays JSON.
+// the block between the two `DOS-RECORD-LAYOUTS` markers below as JSON, so it stays JSON. CoM 1's
+// divergences from it are a second JSON block (`DOS-RECORD-LAYOUT-DIVERGENCES`), which those tools
+// do not read.
 //
 // A field states its offset, its width in bytes, its signedness and, for an array, its count.
 // Signedness is F398's column: `s` signed, `u` unsigned, `bits` a flag set (unsigned), and `null`
@@ -309,32 +311,101 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
   }
 } /* DOS-RECORD-LAYOUTS:END */;
 
-// The layouts with their hex strings read once into numbers, keyed by field name.
-const DOS_LAYOUTS = (() => {
-  const out = {};
-  for (const [family, layout] of Object.entries(DOS_RECORD_LAYOUTS)) {
-    if (family === 'binary') continue;
-    const fields = {};
-    for (const field of layout.fields) {
-      if (fields[field.name]) {
-        throw new Error(`DOS_RECORD_LAYOUTS: ${family} names the field '${field.name}' twice.`);
-      }
-      if (![1, 2, 4].includes(field.width)) {
-        throw new Error(`DOS_RECORD_LAYOUTS: ${family}.${field.name} has width ${field.width}.`);
-      }
-      fields[field.name] = Object.freeze({ ...field, offset: parseInt(field.offset, 16) });
-    }
-    out[family] = Object.freeze({ family, fields: Object.freeze(fields),
-      stride: layout.stride ? parseInt(layout.stride, 16) : null });
+// CoM 1's divergences from the MoM 1.31 layouts above
+// (`Reference docs/DOS reconstructed/F449.1.com1-records.evidence.md`, *Differences
+// dos_records.js must apply for CoM 1*), by binary and family: each field CoM 1 states, replacing
+// 1.31's of the same name or added beside 1.31's. `BATTLE_UNIT.Move_Flags` is a flag word;
+// `+0x1B` is a signed byte the loader stores (D41's name); `Grey_Hits` is read as signed, the
+// loader's -1 sentinel (`com1:0x8EB57`); `_UNITS.in_tower` is the byte at `+0x13`, and `+0x14` a
+// word with no stated reader; `unit_types` `+0x19` and `+0x1D` are signed bytes the loader copies
+// into the battle record. The node fields `+0x03`, `+0x2E` and `+0x2F` wait for a port of the
+// combat-entry node loop (`com1:0x9EDD2..0x9EE15`) that reads them; `_CITIES` is unchanged.
+const DOS_RECORD_LAYOUT_DIVERGENCES = /* DOS-RECORD-LAYOUT-DIVERGENCES:BEGIN */ {
+  "com1": {
+    "BATTLE_UNIT": [
+      {"name": "Move_Flags", "offset": "0x16", "width": 2, "sign": "bits"},
+      {"name": "Unused_1Bh", "offset": "0x1B", "width": 1, "sign": "s"},
+      {"name": "Grey_Hits", "offset": "0x6D", "width": 1, "sign": "s"}
+    ],
+    "_UNITS": [
+      {"name": "in_tower", "offset": "0x13", "width": 1, "sign": null},
+      {"name": "unknown_14", "offset": "0x14", "width": 2, "sign": null}
+    ],
+    "unit_types": [
+      {"name": "unknown_19", "offset": "0x19", "width": 1, "sign": "s"},
+      {"name": "unknown_1D", "offset": "0x1D", "width": 1, "sign": "s"}
+    ]
   }
-  return Object.freeze(out);
-})();
+} /* DOS-RECORD-LAYOUT-DIVERGENCES:END */;
 
-// Deliberate HP deviation (CLAUDE.md): these fields hold their calculated integers, while the
-// layout keeps the binary's width for decoding game evidence. The native records and the recorder
-// type and store them so (dosNativeRecord, DOS_NATIVE_RECORD_FIELDS, `dos_abi.js`).
-function dosIntegerHPField(family, fieldName) {
-  return DOS_RECORD_LAYOUTS.binary === 'mom131' && family === 'BATTLE_UNIT'
+// The binary whose records each DOS version's engine lays out: CP 1.60 keeps 1.31's records.
+const DOS_VERSION_RECORD_BINARY = Object.freeze({ 'mom_1.31': 'mom131',
+  'mom_cp_1.60.00': 'mom131', 'com_6.08': 'com1' });
+
+// Each binary's layouts with their hex strings read once into numbers, keyed by family and field
+// name: 1.31's, and each other binary's, 1.31's with its divergences. A field overlapping another,
+// or outside its record's stride, halts.
+const DOS_BINARY_LAYOUTS = (() => {
+  const read = (family, field) => {
+    if (![1, 2, 4].includes(field.width)) {
+      throw new Error(`DOS record layouts: ${family}.${field.name} has width ${field.width}.`);
+    }
+    return Object.freeze({ ...field, offset: parseInt(field.offset, 16) });
+  };
+  const layouts = (divergences) => {
+    const out = {};
+    for (const [family, layout] of Object.entries(DOS_RECORD_LAYOUTS)) {
+      if (family === 'binary') continue;
+      const fields = {};
+      for (const field of layout.fields) {
+        if (fields[field.name]) {
+          throw new Error(`DOS_RECORD_LAYOUTS: ${family} names the field '${field.name}' twice.`);
+        }
+        fields[field.name] = read(family, field);
+      }
+      for (const field of divergences[family] || []) fields[field.name] = read(family, field);
+      const stride = layout.stride ? parseInt(layout.stride, 16) : null;
+      const owner = new Map();
+      for (const field of Object.values(fields)) {
+        const end = field.offset + field.width * (field.count || 1);
+        if (stride !== null && end > stride) {
+          throw new Error(`DOS record layouts: ${family}.${field.name} passes the stride.`);
+        }
+        for (let byte = field.offset; byte < end; byte++) {
+          if (owner.has(byte)) {
+            throw new Error(`DOS record layouts: ${family}.${field.name} overlaps `
+              + `${owner.get(byte)}.`);
+          }
+          owner.set(byte, field.name);
+        }
+      }
+      out[family] = Object.freeze({ family, fields: Object.freeze(fields), stride });
+    }
+    for (const family of Object.keys(divergences)) {
+      if (!out[family]) throw new Error(`DOS record layouts: no family '${family}'.`);
+    }
+    return Object.freeze(out);
+  };
+  return Object.freeze({ [DOS_RECORD_LAYOUTS.binary]: layouts({}),
+    ...Object.fromEntries(Object.entries(DOS_RECORD_LAYOUT_DIVERGENCES)
+      .map(([binary, divergences]) => [binary, layouts(divergences)])) });
+})();
+// MoM 1.31's layouts, which every field name and the native records' order are first taken from.
+const DOS_LAYOUTS = DOS_BINARY_LAYOUTS[DOS_RECORD_LAYOUTS.binary];
+
+// The layouts of `version`'s records.
+function dosVersionLayouts(version) {
+  const binary = DOS_VERSION_RECORD_BINARY[version];
+  if (!binary) throw new Error(`dosVersionLayouts: no record layouts for ${version}.`);
+  return DOS_BINARY_LAYOUTS[binary];
+}
+
+// Deliberate HP deviation (CLAUDE.md): these fields of `binary`'s records hold their calculated
+// integers, while the layout keeps the binary's width for decoding game evidence. The native
+// records and the recorder type and store them so (dosNativeRecord, DOS_NATIVE_RECORD_FIELDS,
+// `dos_abi.js`). The deviation names MoM 1.31's fields, which CP 1.60's records keep.
+function dosIntegerHPField(binary, family, fieldName) {
+  return binary === 'mom131' && family === 'BATTLE_UNIT'
     && ['hits', 'Extra_Hits', 'front_figure_damage'].includes(fieldName);
 }
 
@@ -482,10 +553,15 @@ const HA_LUCKY = 0x08000000;
 const HA_CHARMED = 0x10000000;
 const HA_NOBLE = 0x20000000;
 const HA_AGILITY = 0x80000000;
-// `unitcalc.c`, section F486 (`Calc_Unit_Level`, F486.calc-unit-level.evidence.md): the
-// experience thresholds at DS 0x1D74 (`TBL_Experience`, the file image's words; no instruction
-// writes them).
-const TBL_EXPERIENCE = Object.freeze([0, 20, 60, 120, 200, 300, 450, 600, 1000]);
+// `unitcalc.c`, section F486 (`Calc_Unit_Level`, F486.calc-unit-level.evidence.md): each
+// version's experience thresholds at DS 0x1D74 (`TBL_Experience`, the file image's words; no
+// instruction writes them). CP 1.60 keeps 1.31's; CoM 1's are its own
+// (`F449.5c.com1-level-creation.evidence.md`, *`Calc_Unit_Level`*).
+const DOS_TBL_EXPERIENCE = (() => {
+  const mom = Object.freeze([0, 20, 60, 120, 200, 300, 450, 600, 1000]);
+  return Object.freeze({ 'mom_1.31': mom, 'mom_cp_1.60.00': mom,
+    'com_6.08': Object.freeze([0, 30, 80, 180, 300, 550, 900, 1400, 2000]) });
+})();
 // The Fantastic unit-type rows the game also makes from a normal unit in place, in the order of
 // the conversions that make them (`in_place_conversion`, `native/prepare.c`): each conversion
 // stores the row over the unit's `_UNITS[].type` and writes XP 0 and Level 0, but not `mutations`
@@ -756,9 +832,12 @@ const DOS_SPELL_DATA_131 = Object.freeze({
 // Each DOS version's stated SPELLDAT records. CP 1.60's `SPELLDAT.LBX` differs from 1.31's only at
 // record +0x13 (`AI_Group`) and +0x14 (`AI_Value`), which no record above states
 // (F789.cp160-diff-map.md, *Data*), so its stated records are 1.31's bytes.
+// CoM 1 states no record yet: its ported reads of SPELLDAT are none, `Calc_Unit_Level`'s type gate
+// being an immediate there (F449.5c, *`Calc_Unit_Level`*).
 const DOS_SPELL_DATA = Object.freeze({
   'mom_1.31': DOS_SPELL_DATA_131,
   'mom_cp_1.60.00': DOS_SPELL_DATA_131,
+  'com_6.08': Object.freeze({}),
 });
 
 // The movement points `Battle_Unit_Moves2`'s movement computation is taken to return, and a custom

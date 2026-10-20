@@ -65,6 +65,9 @@ static void apply_received_battlefield_bonuses(EngineState *g){
 // Calc_Battlefield_Bonuses(combat_structure) -- combat.c:3678 [R6.5d].
 static void Calc_Battlefield_Bonuses(EngineState *g,int64_t combat_structure){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Calc_Battlefield_Bonuses for CoM 1");
+#else
   Rec_DGROUP *D=&g->DGROUP;
   Rec_combat_enchantments *ce=&g->combat_enchantments;
   if(g->battlefield.city_enchantments[CITY_ENCHANT_CLOUD_OF_SHADOW]>0)         // 131:0x9A8B3
@@ -194,6 +197,7 @@ static void Calc_Battlefield_Bonuses(EngineState *g,int64_t combat_structure){
       SIDE_VALUE(g->resistance_to_all,side)+SIDE_VALUE(g->holy_bonus,side),
         CAUSE_HOLY_BONUS_SIDE,0x9ACDD);
   }
+#endif
 }
 
 // FUN_ED6A5(a, b, c) -- combat.c, section F424: classifies a square's grid word. The grid word is
@@ -201,6 +205,9 @@ static void Calc_Battlefield_Bonuses(EngineState *g,int64_t combat_structure){
 // that square on the ported path.
 static int64_t FUN_ED6A5(EngineState *g,int64_t a,int64_t b,int64_t c){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_ED6A5 for CoM 1");
+#else
   int64_t t=combat_square_word(g,a,b,c)%0x2FA;                                 // 131:0xED6A8..0xED6D1
   if(t>=0x25A)return 0;                                                        // 131:0xED6D3..0xED6DB
   if(t>0x1D8)return 1;                                                         // 131:0xED6DD..0xED6E3
@@ -211,11 +218,15 @@ static int64_t FUN_ED6A5(EngineState *g,int64_t a,int64_t b,int64_t c){
   if(t>0xA1)return 0;                                                          // 131:0xED705..0xED70B
   if(t==1)return 0;                                                            // 131:0xED70D..0xED712
   return 1;                                                                    // 131:0xED714
+#endif
 }
 
 // FUN_9E8C0(a, b, c, d) -- combat.c, section F424: the combat-start classifier.
 static int64_t FUN_9E8C0(EngineState *g,int64_t a,int64_t b,int64_t c,int64_t d){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_9E8C0 for CoM 1");
+#else
   Rec_DGROUP *D=&g->DGROUP;
   int64_t r=0;                                                                 // 131:0x9E8C5
   if(FUN_ED6A5(g,a,b,c)!=0)r=6;                                                // 131:0x9E8C7..0x9E8DC
@@ -236,6 +247,7 @@ static int64_t FUN_9E8C0(EngineState *g,int64_t a,int64_t b,int64_t c,int64_t d)
   if(t==0xA9)r=3;                                                              // 131:0x9E95F..0x9E965
   if(t==0xAA)r=4;                                                              // 131:0x9E968..0x9E96E
   return r;                                                                    // 131:0x9E971
+#endif
 }
 
 // FUN_7A46B() -- combat.c, section F424: the node lookup that sets _combat_node_type, overlay 103's
@@ -243,6 +255,9 @@ static int64_t FUN_9E8C0(EngineState *g,int64_t a,int64_t b,int64_t c,int64_t d)
 // a later row is not stated.
 static void FUN_7A46B(EngineState *g){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_7A46B for CoM 1");
+#else
   Rec_DGROUP *D=&g->DGROUP;
 #if BUILD == CP160
   // CP 1.60 compares the coordinates as low bytes, reads the count unsigned, scans each row's
@@ -280,6 +295,7 @@ static void FUN_7A46B(EngineState *g){
   }
   PUT(D,_combat_node_type,found,found==-1?CAUSE_COMBAT_SETUP:CAUSE_NODE_AURA,0x7A506);
 #endif
+#endif
 }
 
 // FUN_7AB77() -- combat.c, section F424: battle memory setup. The allocations are the records the
@@ -287,14 +303,21 @@ static void FUN_7A46B(EngineState *g){
 // write picture handles and nothing modelled.
 static void FUN_7AB77(EngineState *g){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_7AB77 for CoM 1");
+#else
   for(int si=0;si<CE_CLEARED_BYTES;si++)                                       // 131:0x7AC96..0x7ACA8
     PUT_AT(&g->combat_enchantments,CE,si,0,CAUSE_INITIAL,0x7ACA0);
+#endif
 }
 
 // FUN_75D93(count, list) -- combat.c, section F399: the combat unit loader. Returns the count of
 // the defender's units it loaded.
 static int64_t FUN_75D93(EngineState *g,int64_t count,const int64_t *list){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_75D93 for CoM 1");
+#else
   Rec_DGROUP *D=&g->DGROUP;
   for(int si=0;si<DOS_BATTLE_UNIT_SLOTS;si++){                                 // 131:0x75D98..0x75DC5
     PUT(&g->BATTLE_UNIT[si],status,6,CAUSE_INITIAL,0x75DA9);
@@ -402,14 +425,19 @@ static int64_t FUN_75D93(EngineState *g,int64_t count,const int64_t *list){
   // 131:0x76256..0x762ED: player words +0x4C / +0x52 / +0x56 copied or cleared; nothing
   // modelled reads them.
   return di;                                                                   // 131:0x762F3
+#endif
 }
 
 // FUN_6D18C(idx) -- combat.c, section F399: active-unit select.
 static void FUN_6D18C(EngineState *g,int64_t idx){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_6D18C for CoM 1");
+#else
   Rec_DGROUP *D=&g->DGROUP;
   PUT(engine_battle_unit(g,D->g_C582),Moving,0,CAUSE_INITIAL,0x6D19D);
   PUT(D,g_C582,idx,CAUSE_COMBAT_SETUP,0x6D1A6);
+#endif
 }
 
 // Battle_Unit_Moves2(bu_idx) -- unitcalc.c (F662); 03E0:003E, 131:0x9F12D. It writes nothing and
@@ -420,13 +448,20 @@ static void FUN_6D18C(EngineState *g,int64_t idx){
 // DOS_MOVEMENT_LEFT (CLAUDE.md, *Rulings*: the attacker has movement left).
 static int64_t Battle_Unit_Moves2(EngineState *g,int64_t bu_idx){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Battle_Unit_Moves2 for CoM 1");
+#else
   if(engine_battle_unit(g,bu_idx)->Web_HP>0)return 0;                          // 131:0x9F138..0x9F14E
   return DOS_MOVEMENT_LEFT;                                                    // 131:0x9F151..0x9F3DC
+#endif
 }
 
 // FUN_6C5C7() -- combat.c, section F399: the all-unit preparation pass.
 static void FUN_6C5C7(EngineState *g){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_6C5C7 for CoM 1");
+#else
   Rec_DGROUP *D=&g->DGROUP;
   const int8_t *CE=g->combat_enchantments.CE;
   PUT(D,g_C8B0,(int64_t)D->g_C8B0+1,CAUSE_COMBAT_SETUP,0x6C5D4);
@@ -484,11 +519,15 @@ static void FUN_6C5C7(EngineState *g){
         CAUSE_REGENERATION);                                                   // 131:0x6CB31..0x6CB4D
     }
   }
+#endif
 }
 
 // FUN_7B750() -- combat.c, section F399: the end-of-combat test.
 static int64_t FUN_7B750(EngineState *g){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_7B750 for CoM 1");
+#else
   Rec_DGROUP *D=&g->DGROUP;
   int64_t di=0;                                                                // 131:0x7B758
   int64_t l_2=0;                                                               // 131:0x7B75A
@@ -515,6 +554,7 @@ static int64_t FUN_7B750(EngineState *g){
   // The click is stated, so the combat reached it: the side did not retreat here, which is the
   // answer that returns -1 (CLAUDE.md, *Rulings*: a retreat test before the first action).
   return -1;                                                                   // 131:0x7B894
+#endif
 }
 
 // FUN_7464F(side) -- combat.c, section F399: one side's non-input turn. The turn's actions are the
@@ -522,11 +562,15 @@ static int64_t FUN_7B750(EngineState *g){
 // action of the combat (CLAUDE.md, *Purpose and scope*).
 static void FUN_7464F(EngineState *g,int64_t side){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_7464F for CoM 1");
+#else
   // 131:0x74656..0x74673: where `side` is not g_C436, an opaque call (FUN_831CB).
   (void)side;
   FUN_7B750(g);                                                                // 131:0x7467B
   // 131:0x74683..0x74687: where its return is -1, two opaque calls, FUN_744A0 (131:0x7468A;
   // DGROUP lists only) and FUN_8972C (131:0x7468E; the side's turn).
+#endif
 }
 
 // --- The battlefield builder: combat.c, sections F425 and F426 ---
@@ -581,6 +625,9 @@ static int64_t wall_index(int64_t row,int64_t col){return row*4+col;}
 // Each reads the grid word of the square, which the translation states for the combat square.
 static int64_t FUN_ECC94(EngineState *g,int64_t x,int64_t y,int64_t layer){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_ECC94 for CoM 1");
+#else
   if(x<0)x+=60;                                                                // 131:0xECC9F, 0xECCA3
   if(x>=60)x-=60;                                                              // 131:0xECCA6, 0xECCAB
   if(y<0)return 0;                                                             // 131:0xECCAE, 0xECCB2
@@ -593,6 +640,7 @@ static int64_t FUN_ECC94(EngineState *g,int64_t x,int64_t y,int64_t layer){
   if(t>0xC4)return 0;                                                          // 131:0xECD06
   if(t>0xB8)return 1;                                                          // 131:0xECD0E, 0xECD14
   return 0;                                                                    // 131:0xECD19
+#endif
 }
 
 // ENGINE-CLAIM[portSquarePredicateReadOrder]
@@ -603,59 +651,87 @@ static int64_t FUN_ECC94(EngineState *g,int64_t x,int64_t y,int64_t layer){
 // outside the four, the byte is then never read.
 static int64_t FUN_ED62B(EngineState *g,int64_t x,int64_t y,int64_t layer){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_ED62B for CoM 1");
+#else
   int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xED636
   if(t!=0xA3&&t!=0xB7&&t!=0xB8&&t!=0xA9){                                      // 131:0xED682..0xED694
     return 0;                                                                  // 131:0xED69F
   }
   NOT_PORTED("FUN_ED62B's [0x9CB0] grid byte (131:0xED65F..0xED67C), which the translation does "
     "not state");
+#endif
 }
 
 static int64_t FUN_ED8B7(EngineState *g,int64_t x,int64_t y,int64_t layer){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_ED8B7 for CoM 1");
+#else
   int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xED8BA
   if(t==0xAB)return 1;                                                         // 131:0xED8E5, 0xED8EB
   if(t>0x112&&t<0x124)return 1;                                                // 131:0xED8F0, 0xED8F6, 0xED8FC
   return 0;                                                                    // 131:0xED8FE
+#endif
 }
 
 static int64_t FUN_ED904(EngineState *g,int64_t x,int64_t y,int64_t layer){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_ED904 for CoM 1");
+#else
   int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xED907
   if(t==0xA4||t==0xAA||t==0xB3)return 1;                                       // 131:0xED932..0xED944
   if(t>0x102&&t<0x113)return 1;                                                // 131:0xED949, 0xED94F, 0xED955
   return 0;                                                                    // 131:0xED957
+#endif
 }
 
 static int64_t FUN_ED95D(EngineState *g,int64_t x,int64_t y,int64_t layer){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_ED95D for CoM 1");
+#else
   int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xED960
   if(t>0x123&&t<0x1C4)return 1;                                                // 131:0xED98B, 0xED991, 0xED997
   if(t==0xA5||t==0xAE||t==0xAF||t==0xB0)return 1;                              // 131:0xED99C..0xED9B4
   return 0;                                                                    // 131:0xED9B6
+#endif
 }
 
 static int64_t FUN_ED9BC(EngineState *g,int64_t x,int64_t y,int64_t layer){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_ED9BC for CoM 1");
+#else
   int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xED9BF
   if(t==0xA7||t==0xB5||t==0xB6)return 1;                                       // 131:0xED9EA..0xED9FC
   if(t>0x25A)return 1;                                                         // 131:0xEDA01, 0xEDA07
   return 0;                                                                    // 131:0xEDA09
+#endif
 }
 
 static int64_t FUN_EDA0F(EngineState *g,int64_t x,int64_t y,int64_t layer){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_EDA0F for CoM 1");
+#else
   int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xEDA12
   if(t==0xA6||t==0xB1||t==0xB2)return 1;                                       // 131:0xEDA3D..0xEDA4F
   return 0;                                                                    // 131:0xEDA54
+#endif
 }
 
 static int64_t FUN_EDA5A(EngineState *g,int64_t x,int64_t y,int64_t layer){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_EDA5A for CoM 1");
+#else
   int64_t t=combat_square_word(g,x,y,layer)%0x2FA;                             // 131:0xEDA5D
   if(t==0xA2||t==0xAC||t==0xAD                                                 // 131:0xEDA88..0xEDA94
       ||t==0xB4||t==0xA8)return 1;                                             // 131:0xEDA9A..0xEDAA6
   return 0;                                                                    // 131:0xEDAAB
+#endif
 }
 
 static void FUN_D8FC8(EngineState *g,int64_t arg06,int64_t arg08,const int64_t *arg0A,
@@ -665,6 +741,9 @@ static void FUN_D8FC8(EngineState *g,int64_t arg06,int64_t arg08,const int64_t *
 // FUN_D89F0(x, y, layer) -- combat.c, section F425: the battlefield builder.
 static void FUN_D89F0(EngineState *g,int64_t x,int64_t y,int64_t layer){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_D89F0 for CoM 1");
+#else
   Rec_DGROUP *D=&g->DGROUP;
   Rec_battlefield *bf=&g->battlefield;
   // 131:0xD89FB: `g_9272 = 0`; not made.
@@ -806,6 +885,7 @@ static void FUN_D89F0(EngineState *g,int64_t x,int64_t y,int64_t layer){
   PUT(D,g_D152,0,CAUSE_INITIAL,0xD8FAA);
   // 131:0xD8FB0..0xD8FB6: the generator state is restored.
   // 131:0xD8FBD: an opaque call (FUN_F2840).
+#endif
 }
 
 // FUN_D8FC8(arg06 .. arg1C) -- combat.c, section F426: the walls and the layout. Parameters are
@@ -814,6 +894,9 @@ static void FUN_D8FC8(EngineState *g,int64_t arg06,int64_t arg08,const int64_t *
   int64_t arg0C,int64_t arg0E,const int64_t *arg10,int64_t arg12,int64_t arg14,int64_t arg16,
   int64_t arg18,int64_t arg1A,int64_t arg1C){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_D8FC8 for CoM 1");
+#else
   (void)arg0A;(void)arg0C;(void)arg10;(void)arg12;(void)arg14;(void)arg16;
   Rec_battlefield *bf=&g->battlefield;
   // 131:0xD8FD0: the slot count `+0x14F4 = 0`; not made.
@@ -908,6 +991,7 @@ static void FUN_D8FC8(EngineState *g,int64_t arg06,int64_t arg08,const int64_t *
   // 131:0xD98DB..0xD9908: `+0xE70 = 0` and `+0x10CA = 0` on both arms; not made.
   // 131:0xD98DB: where `arg0E` is not 0, opaque calls of FUN_D994E (131:0xD9917) and FUN_D9D83
   // (131:0xD9924).
+#endif
 }
 
 // FUN_6B110(p6, p8, pA, pC, pE, p10, p12) -- combat.c, section F399: the combat routine from its
@@ -916,6 +1000,9 @@ static void FUN_D8FC8(EngineState *g,int64_t arg06,int64_t arg08,const int64_t *
 static void FUN_6B110(EngineState *g,int64_t p6,int64_t p8,const int64_t *pA,int64_t pC,
                       int64_t pE,int64_t p10,int64_t p12){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("FUN_6B110 for CoM 1");
+#else
   Rec_DGROUP *D=&g->DGROUP;
   PUT(D,g_C8B0,0,CAUSE_COMBAT_SETUP,0x6B118);
   PUT(D,g_C408,0,CAUSE_COMBAT_SETUP,0x6B11E);
@@ -966,4 +1053,5 @@ static void FUN_6B110(EngineState *g,int64_t p6,int64_t p8,const int64_t *pA,int
   // click's admission derives the end-of-combat test and the redraw's and the fill's
   // clicked-cell result on its stated squares (native/click_admission.c), and card A's unit
   // makes the click (CLAUDE.md, *Rulings*).
+#endif
 }

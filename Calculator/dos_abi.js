@@ -89,8 +89,11 @@ const DOS_NATIVE_VALUES = Object.freeze({
 // The engine's constant tables both the JavaScript and the module's C read, each from its home
 // (dos_records.js); tools/build_native.js declares each to C as a static const int32_t array of
 // the same name.
-const DOS_NATIVE_ARRAYS = Object.freeze({ TBL_EXPERIENCE, UT_IN_PLACE_FANTASTIC_ROWS,
-  UT_COMBAT_SUMMON_ROWS });
+const DOS_NATIVE_ARRAYS = Object.freeze({ UT_IN_PLACE_FANTASTIC_ROWS, UT_COMBAT_SUMMON_ROWS });
+// The constant tables whose values differ by version, each by version, from its home
+// (dos_records.js); tools/build_native.js declares each to C under each build's `#if BUILD`, as
+// the table of the versions that build serves.
+const DOS_NATIVE_BUILD_ARRAYS = Object.freeze({ TBL_EXPERIENCE: DOS_TBL_EXPERIENCE });
 
 // --- The admission's codes ---
 //
@@ -182,21 +185,37 @@ function dosNativeField(name, type, { about, count = null, encode = null, tokens
     min: min ?? DOS_NATIVE_TYPES[type].min, max: max ?? DOS_NATIVE_TYPES[type].max });
 }
 
+// The binaries whose record layouts the native records hold (DOS_BINARY_LAYOUTS, dos_records.js).
+const DOS_NATIVE_RECORD_BINARIES = Object.freeze(Object.keys(DOS_BINARY_LAYOUTS));
+
 // The fields `fields` of the engine record `family`, as a member group named `name`, each field
-// holding `<about>.<field>`.
+// holding `<about>.<field>`. A field is typed to hold what a store into it can leave in every
+// binary that lays it out: its widest width, signed where any binary's signedness is signed or
+// unresolved, and an int32 where any binary holds it as an integer (dosIntegerHPField). Its
+// signedness may not be signed in one binary and unsigned in another.
 function dosNativeRecord(name, about, family, fields) {
-  const layout = DOS_LAYOUTS[family];
   return Object.freeze({ name, members: fields.map(field => {
-    const stated = layout.fields[field];
-    if (!stated) throw new Error(`Native layout: ${family} has no field ${field}`);
-    const options = { about: `${about}.${field}`, count: stated.count || null };
-    if (dosIntegerHPField(family, field)) return dosNativeField(field, 'int32', options);
+    const stated = DOS_NATIVE_RECORD_BINARIES.map(binary => [binary,
+      DOS_BINARY_LAYOUTS[binary][family].fields[field]]).filter(([, entry]) => entry);
+    if (!stated.length) throw new Error(`Native layout: ${family} has no field ${field}`);
+    const counts = new Set(stated.map(([, entry]) => entry.count || null));
+    if (counts.size > 1) throw new Error(`Native layout: ${family}.${field}'s count differs by binary.`);
+    const options = { about: `${about}.${field}`, count: stated[0][1].count || null };
+    if (stated.some(([binary]) => dosIntegerHPField(binary, family, field))) {
+      return dosNativeField(field, 'int32', options);
+    }
+    const signs = stated.map(([, entry]) => entry.sign);
+    const signed = signs.some(sign => sign === 's' || sign === null);
+    if (signed && signs.some(sign => sign === 'u' || sign === 'bits')) {
+      throw new Error(`Native layout: ${family}.${field} is signed in one binary and unsigned in another.`);
+    }
     // An unresolved signedness holds only the values both readings agree on.
-    if (stated.sign === null) options.min = 0;
-    return dosNativeField(field,
-      `${stated.sign === 's' || stated.sign === null ? 'int' : 'uint'}${8 * stated.width}`, options);
+    if (signs.every(sign => sign === null)) options.min = 0;
+    const width = Math.max(...stated.map(([, entry]) => entry.width));
+    return dosNativeField(field, `${signed ? 'int' : 'uint'}${8 * width}`, options);
   }) });
 }
+
 
 // A member named `name` holding one, or `count`, of the laid-out struct `struct`, a C typedef
 // (DOS_NATIVE_CLICK_STRUCTS); `about` names what it holds.
@@ -556,20 +575,36 @@ const DOS_NATIVE_ATTACK_TARGET = DOS_NATIVE_CLICK_STRUCTS[DOS_NATIVE_CLICK_STRUC
 // - DOS_NATIVE_FIELD_STORES: how a field's store narrows a value, FIELD_STORE_<name>: wrapped to
 //   its width and read back signed or unsigned (`bits` is unsigned), held only on [0, half) for an
 //   unresolved signedness, and held as an integer for the integer-HP deviation
-//   (dosIntegerHPField, dos_records.js).
+//   (dosIntegerHPField, dos_records.js); ABSENT, a field the module's binary does not lay out,
+//   which a store halts on.
 // - DOS_NATIVE_RECORD_STRUCTS: RecordHead (the record's family and its instance within the
 //   family, the identity its log entries carry), then one struct per family, Rec_<family>: its
-//   head at offset 0, then every field of its layout (DOS_RECORD_LAYOUTS) typed as
-//   dosNativeRecord types it.
+//   head at offset 0, then every field any binary's layout states (DOS_BINARY_LAYOUTS): MoM
+//   1.31's in its order, then each other binary's own, typed as dosNativeRecord types it. Every
+//   build's module shares the structs.
 // - DOS_NATIVE_RECORD_FIELD: RecordField, one field's descriptor, which also names the field's
-//   offset in the engine's own record (`layout_offset`, DOS_RECORD_LAYOUTS), where a routine
-//   copying raw bytes reads it; DOS_NATIVE_RECORD_FIELDS, the descriptors of every family's
-//   fields, families in their order and each family's fields in its layout's, which the header
-//   states as the table RECORD_FIELDS and a store names by index.
+//   offset in the engine's own record (`layout_offset`), where a routine copying raw bytes reads
+//   it; DOS_NATIVE_RECORD_FIELDS, the fields, families in their order and each family's fields in
+//   its struct's, which a store names by index: each with its member's offset, element size and
+//   count, and by binary its width, store and layout offset (`binaries`; width 0 and the store
+//   ABSENT where the binary does not lay it out, dosNativeRecordFieldIn). The header states each
+//   build's descriptors as the table RECORD_FIELDS, under its `#if BUILD`, and the index of each
+//   field its binary lays out.
 const DOS_NATIVE_RECORD_FAMILIES = Object.freeze(['DGROUP', '_UNITS', 'BATTLE_UNIT', 'players',
   's_HERO', 'hero_slots', 'battlefield', 'combat_enchantments', 'holy_bonus', 'resistance_to_all',
   'leadership_bonus', 'grid', 'nodes', '_CITIES', 'unit_types']);
-const DOS_NATIVE_FIELD_STORES = Object.freeze(['SIGNED', 'UNSIGNED', 'UNRESOLVED', 'INTEGER']);
+const DOS_NATIVE_FIELD_STORES = Object.freeze(['SIGNED', 'UNSIGNED', 'UNRESOLVED', 'INTEGER',
+  'ABSENT']);
+// Every field of `family` any binary lays out, in DOS_NATIVE_RECORD_STRUCTS's order.
+function dosNativeRecordFieldNames(family) {
+  const names = [];
+  for (const binary of DOS_NATIVE_RECORD_BINARIES) {
+    for (const name of Object.keys(DOS_BINARY_LAYOUTS[binary][family].fields)) {
+      if (!names.includes(name)) names.push(name);
+    }
+  }
+  return names;
+}
 const DOS_NATIVE_RECORD_STRUCTS = (() => {
   const word = (name, about) => dosNativeField(name, 'int32', { about });
   const head = dosNativeLayout({ name: 'RecordHead', members: [
@@ -577,7 +612,7 @@ const DOS_NATIVE_RECORD_STRUCTS = (() => {
     word('instance', 'the record\'s index among its family\'s'),
   ] });
   const records = DOS_NATIVE_RECORD_FAMILIES.map(family => {
-    const fields = Object.keys(DOS_LAYOUTS[family].fields);
+    const fields = dosNativeRecordFieldNames(family);
     if (fields.includes('head')) throw new Error(`Native records: ${family} has a field head.`);
     const struct = dosNativeLayout({ name: `Rec_${family}`, members: [
       dosNativeStructMember('head', head, 'the record\'s family and instance'),
@@ -591,20 +626,37 @@ const DOS_NATIVE_RECORD_STRUCTS = (() => {
 })();
 const DOS_NATIVE_RECORD_FIELD = dosNativeLayout({ name: 'RecordField', members: [
   ['family', 'its family, RECORD_*'], ['offset', 'its member\'s offset in Rec_<family>'],
-  ['width', 'its width in bytes, which a store wraps to'],
+  ['width', 'its width in bytes, which a store wraps to; 0 where the build does not lay it out'],
   ['bytes', 'its member\'s element size in bytes'], ['store', 'its store, FIELD_STORE_*'],
   ['count', 'its element count, 0 for a scalar'],
   ['layout_offset', 'its offset in the engine\'s record'],
 ].map(([name, about]) => dosNativeField(name, 'int32', { about })) });
 const DOS_NATIVE_RECORD_FIELDS = Object.freeze(DOS_NATIVE_RECORD_FAMILIES.flatMap((family, f) =>
-  Object.values(DOS_LAYOUTS[family].fields).map(field => {
-    const member = DOS_NATIVE_RECORD_STRUCTS[f + 1].members.find(({ name }) => name === field.name);
-    const store = dosIntegerHPField(family, field.name) ? 'INTEGER' : field.sign === null
-      ? 'UNRESOLVED' : field.sign === 's' ? 'SIGNED' : 'UNSIGNED';
-    return Object.freeze({ family, name: field.name, offset: member.offset, width: field.width,
-      bytes: DOS_NATIVE_TYPES[member.type].bytes, store, count: field.count || 0,
-      layout_offset: field.offset });
+  dosNativeRecordFieldNames(family).map(name => {
+    const member = DOS_NATIVE_RECORD_STRUCTS[f + 1].members.find(entry => entry.name === name);
+    const binaries = Object.freeze(Object.fromEntries(DOS_NATIVE_RECORD_BINARIES.map(binary => {
+      const field = DOS_BINARY_LAYOUTS[binary][family].fields[name];
+      if (!field) return [binary, Object.freeze({ width: 0, store: 'ABSENT', layout_offset: 0 })];
+      const store = dosIntegerHPField(binary, family, name) ? 'INTEGER' : field.sign === null
+        ? 'UNRESOLVED' : field.sign === 's' ? 'SIGNED' : 'UNSIGNED';
+      return [binary, Object.freeze({ width: field.width, store, layout_offset: field.offset })];
+    })));
+    return Object.freeze({ family, name, offset: member.offset,
+      bytes: DOS_NATIVE_TYPES[member.type].bytes, count: member.count || 0, binaries });
   })));
+// The field `field` of DOS_NATIVE_RECORD_FIELDS as binary `binary` lays it out: its family, name,
+// member offset, element size and count, and that binary's width, store and layout offset.
+function dosNativeRecordFieldIn(field, binary) {
+  const stated = field.binaries[binary];
+  if (!stated) throw new Error(`Native records: no binary '${binary}' lays out the records.`);
+  return { family: field.family, name: field.name, offset: field.offset, bytes: field.bytes,
+    count: field.count, ...stated };
+}
+// Each DOS version's field descriptors, its binary's (DOS_VERSION_RECORD_BINARY), as
+// [version, descriptors]: the header's RECORD_FIELDS of the build serving that version.
+const DOS_NATIVE_RECORD_FIELD_TABLES = Object.freeze(Object.entries(DOS_VERSION_RECORD_BINARY)
+  .map(([version, binary]) => Object.freeze([version, Object.freeze(DOS_NATIVE_RECORD_FIELDS
+    .map(field => Object.freeze(dosNativeRecordFieldIn(field, binary))))])));
 
 // The trace and the halt (native/recorder.c), which every export that can halt leaves, the
 // preparation's and the click's alike. tools/build_native.js declares the two tables to C as enums
@@ -920,7 +972,7 @@ const DOS_NATIVE_INPUT_UNITS_START = Math.ceil(DOS_NATIVE_CONTEXT.size / DOS_NAT
 const DOS_NATIVE_DECLARATIONS = Object.freeze({
   types: DOS_NATIVE_TYPES, input: Object.freeze([DOS_NATIVE_CONTEXT]),
   statuses: DOS_NATIVE_STATUS, flags: DOS_NATIVE_FLAGS, values: DOS_NATIVE_VALUES,
-  arrays: DOS_NATIVE_ARRAYS,
+  arrays: DOS_NATIVE_ARRAYS, buildArrays: DOS_NATIVE_BUILD_ARRAYS,
   clicks: DOS_NATIVE_CLICK_STATUS, sites: DOS_NATIVE_SITES, queries: DOS_NATIVE_QUERY,
   recordWords: DOS_NATIVE_RECORD_WORDS, pendingWords: DOS_NATIVE_PENDING_WORDS,
   slots: DOS_NATIVE_ATTACK_SLOTS, routineStructs: DOS_NATIVE_ROUTINE_STRUCTS,
@@ -933,7 +985,7 @@ const DOS_NATIVE_DECLARATIONS = Object.freeze({
   cardIndex: DOS_NATIVE_CARD_INDEX, card: DOS_NATIVE_CARD_RESULT,
   recordFamilies: DOS_NATIVE_RECORD_FAMILIES, fieldStores: DOS_NATIVE_FIELD_STORES,
   recordStructs: DOS_NATIVE_RECORD_STRUCTS, recordField: DOS_NATIVE_RECORD_FIELD,
-  recordFields: DOS_NATIVE_RECORD_FIELDS, haltKinds: DOS_NATIVE_HALT_KINDS,
+  recordFields: DOS_NATIVE_RECORD_FIELD_TABLES, haltKinds: DOS_NATIVE_HALT_KINDS,
   traceKinds: DOS_NATIVE_TRACE_KINDS, runStructs: DOS_NATIVE_RUN_STRUCTS,
   writeCauses: DOS_NATIVE_WRITE_CAUSES,
   unitTypes: DOS_NATIVE_UNIT_TYPE_TABLE, spellData: DOS_NATIVE_SPELL_DATA,

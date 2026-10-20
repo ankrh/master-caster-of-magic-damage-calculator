@@ -18,12 +18,12 @@ int32_t native_prep_state(void){return (int32_t)(uintptr_t)&prep_state;}
 // --- The tables ---
 
 // Decodes the engine's raw bytes `bytes` of a record into the record `rec`, whose head names its
-// family and instance: each field from its offset in the engine's record (layout_offset), as
-// field_decode (native/recorder.c) reads it.
+// family and instance: each field the module's binary lays out from its offset in the engine's
+// record (layout_offset), as field_decode (native/recorder.c) reads it.
 static void record_decode(RecordHead *rec,const unsigned char *bytes){
   for(int32_t i=0;i<RECORD_FIELD_COUNT;i++){
     const RecordField *f=&RECORD_FIELDS[i];
-    if(f->family!=rec->family)continue;
+    if(f->family!=rec->family||f->store==FIELD_STORE_ABSENT)continue;
     for(int32_t e=0;e<(f->count?f->count:1);e++)
       record_member_write((unsigned char *)rec+f->offset+e*f->bytes,f,
         field_decode(bytes+f->layout_offset+e*f->width,f));
@@ -193,10 +193,15 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     }
     // A unit of a type at or above Magic Spirit's row is stated as the game creates every unit of
     // such a type, whatever the card's Level and Weapon state (Calculator/dos_translate.js,
-    // conventions): level 0, XP 0 and no weapon quality. The bound is the SPELLDAT word
-    // `Calc_Unit_Level`'s type gate reads (131:0x97654), which keeps such a type's stored level.
+    // conventions): level 0, XP 0 and no weapon quality. The bound is the one `Calc_Unit_Level`'s
+    // type gate compares with, which keeps such a type's stored level: the SPELLDAT word it reads
+    // (131:0x97654), and in CoM 1 its immediate (com1:0x97656; F449.5c).
+#if BUILD == COM1
+    int fantastic_row=!in->hero&&in->unit.type>=COM1_UNITTYPE_NORMAL_CEILING;
+#else
     int fantastic_row=!in->hero
       &&in->unit.type>=spell_field(SPELL_MAGIC_SPIRIT,SPELL_FIELD_EFFECT_LO);
+#endif
     if(fantastic_row){
       PUT_STATED(unit,Level,0,CAUSE_CONVENTION,"convention:a Fantastic-type unit is at level 0");
       PUT_STATED(unit,XP,0,CAUSE_CONVENTION,"convention:a Fantastic-type unit is at level 0");

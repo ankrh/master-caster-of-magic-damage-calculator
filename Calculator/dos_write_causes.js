@@ -129,6 +129,20 @@ const DOS_WRITE_CAUSES = (() => {
     // `BU_Apply_Specials` moves into `tohit` (160:0x8F23A..0x8F266).
     named('goldHits', 'recompute', 'Bonus hit points'),
     named('tohitNormalisation', 'change', 'To hit shared by melee and ranged attacks'),
+    // CoM 1's own writes in its constructor family (`unitcalc.c`, R6.1a and R6.1b): the type
+    // tests of Zombies, Golem and Catapult, which are no control, and the effects of the CoM 1
+    // spells and globals, named as CoM 1's control table names them (`COM1_CONTROLS`).
+    named('zombiesToBlock', 'change', 'Zombies'),
+    named('golemResistElements', 'change', 'Golem'),
+    named('catapultWeapon', 'change', 'Catapult'),
+    named('endurance', 'change', 'Endurance'),
+    named('bloodLust', 'change', 'Blood Lust'),
+    named('animated', 'change', 'Animated'),
+    named('mysticSurge', 'change', 'Mystic Surge'),
+    named('landLinking', 'change', 'Land Linking'),
+    named('focusMagic', 'change', 'Focus Magic'),
+    named('orihalcon', 'change', 'Orihalcon'),
+    named('survivalInstinct', 'change', 'Survival Instinct'),
   ];
   const kinds = ['change', 'reset', 'recompute', 'stated', 'inactive'];
   const controls = new Map(MOM131_CONTROLS.map(row => [row.key, row]));

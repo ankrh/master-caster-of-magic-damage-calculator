@@ -235,17 +235,28 @@ const DOS_SUPPORT_VALUES = Object.freeze({
 });
 
 // Each table also states what the port executes beside the controls: whether the engine module
-// resolves the version's click (`click`), prepares its heroes (`heroes`), which of the conversions
-// a roster card of an in-place row was made by it runs, by cause (`inPlaceConversions`,
-// `UT_IN_PLACE_CONVERSION_CAUSES`; CLAUDE.md, *Rulings*); and it carries the control sections
-// (`dosControlSections`). CP 1.60's heroes are not ported.
+// prepares the version's units (`preparation`), resolves its click (`click`), prepares its heroes
+// (`heroes`), which of the conversions a roster card of an in-place row was made by it runs, by
+// cause (`inPlaceConversions`, `UT_IN_PLACE_CONVERSION_CAUSES`; CLAUDE.md, *Rulings*); and it
+// carries the control sections (`dosControlSections`). CP 1.60's heroes are not ported. CoM 1's
+// table is empty: its module runs the constructor family (`BU_Construct` and its callees) and
+// `Calc_Unit_Level`, but not the loader or the combat start a preparation runs them from, so it
+// prepares no unit and executes no control (TASKS.md, F455).
+const DOS_EMPTY_CONTROL_SECTIONS = Object.freeze({ innate: Object.freeze({}),
+  specialFlags: Object.freeze({}), specialFlagsPositiveOnly: Object.freeze([]),
+  mutations: Object.freeze({}), wizardGlobals: Object.freeze({}), wizardRetorts: Object.freeze({}),
+  receivedBonuses: Object.freeze({}), allies: Object.freeze({}), requests: Object.freeze({}),
+  globalRequests: Object.freeze({}) });
 const DOS_SUPPORT_TABLES = Object.freeze({
-  'mom_1.31': Object.freeze({ ...DOS_SUPPORT_VALUES, click: true, heroes: true,
+  'mom_1.31': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: true, click: true, heroes: true,
     inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,
     ...dosControlSections('mom_1.31') }),
-  'mom_cp_1.60.00': Object.freeze({ ...DOS_SUPPORT_VALUES, click: true, heroes: false,
+  'mom_cp_1.60.00': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: true, click: true,
+    heroes: false,
     inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,
     ...dosControlSections('mom_cp_1.60.00') }),
+  'com_6.08': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: false, click: false,
+    heroes: false, inPlaceConversions: Object.freeze([]), ...DOS_EMPTY_CONTROL_SECTIONS }),
 });
 
 // A support table's value maps and lists name values of the fields they translate
@@ -300,8 +311,11 @@ function dosRangedTypeToken(rangedType) {
   throw new Error(`dosRangedTypeToken: ranged_type ${rangedType} has no card token.`);
 }
 
+// The support table of `version`, or null where the port prepares none of its units: a version
+// with no table, and one whose table is empty (`preparation`), executes no input.
 function dosSupportTable(version) {
-  return DOS_SUPPORT_TABLES[version] || null;
+  const table = DOS_SUPPORT_TABLES[version];
+  return table && table.preparation ? table : null;
 }
 
 // Each version's shipped `unit_types` table, the build product of tools/generate_dos_unit_types.py
@@ -309,6 +323,7 @@ function dosSupportTable(version) {
 const DOS_SHIPPED_UNIT_TYPES = Object.freeze({
   'mom_1.31': MOM131_UNIT_TYPES,
   'mom_cp_1.60.00': CP160_UNIT_TYPES,
+  'com_6.08': COM1_UNIT_TYPES,
 });
 
 // The raw rows of a version's shipped `unit_types` table.
@@ -636,7 +651,7 @@ function dosTranslateCard(state, table, version, side) {
   }
   // The XP the card's base experience states (conventions above).
   const level = hero && hero.supported ? hero.rank.level : table.level[state.level];
-  const xp = hero && hero.supported ? hero.rank.xp : TBL_EXPERIENCE[level];
+  const xp = hero && hero.supported ? hero.rank.xp : DOS_TBL_EXPERIENCE[version][level];
   return {
     reasons,
     requests,
@@ -845,10 +860,18 @@ function dosPreparationInput(state, side, context) {
 // side a's, then side b's. MoM 1.31: two Settlers rows (44, 87) below Magic Spirit's row, which
 // the 1.31 roster (`units_mom.js`) does not offer; Skeletons (165) and Ghouls (166) at or above
 // it, where the roster offers every row (`Unit rosters/MoM 1.31 unit data.txt`). CP 1.60's table
-// has the same rows at the same indices, and Magic Spirit's at 154 (`CP160_UNIT_TYPES`).
+// has the same rows at the same indices, and Magic Spirit's at 154 (`CP160_UNIT_TYPES`). CoM 1:
+// two Settlers rows (44, 53) below the type bound `0x97` its routines compare with (`com1:0x97656`,
+// `0x8F170`, `0x8F8B6`; F449.5a, F449.5c), which the CoM 1 roster (`units_com.js`) does not offer;
+// Skeletons (165) and Ghouls (166) at or above it (`COM1_UNIT_TYPES`). None is a row the CoM 1
+// constructor family tests for equality (Zombies 0xAE, Golem 0x51, Catapult 0x25, and the mana
+// table's Angel 0xB1, Apprentices 0x3E and Djinn 0xC3; `com1:0x8EE28`, `0x8EE37`, `0x8EEA4`,
+// `0x8F3A7`).
 const DOS_CUSTOM_UNIT_TYPES = (() => {
   const rows = Object.freeze({ normal: Object.freeze([44, 87]), fantastic: Object.freeze([165, 166]) });
-  return Object.freeze({ 'mom_1.31': rows, 'mom_cp_1.60.00': rows });
+  return Object.freeze({ 'mom_1.31': rows, 'mom_cp_1.60.00': rows,
+    'com_6.08': Object.freeze({ normal: Object.freeze([44, 53]),
+      fantastic: Object.freeze([165, 166]) }) });
 })();
 
 // The shipped `unit_types` table, as bytes and as decoded read-only rows, built once per version,

@@ -59,6 +59,9 @@ __attribute__((always_inline)) static inline void record_store(int64_t *record,R
 static SolveStatus BU_ApplyDamage(int64_t *record,const int64_t *damage_types,int active,
                                   RecordSink *sink){
   ROUTINE_IF(sink);
+#if BUILD == COM1
+  NOT_PORTED("BU_ApplyDamage for CoM 1");
+#else
   int64_t total=0;
   for(int i=0;i<3;i++)total=word(total+damage_types[i]);                       // 131:0x873AF
   if(total<=0)return SOLVE_OK;                                                 // 131:0x873B7
@@ -80,6 +83,7 @@ static SolveStatus BU_ApplyDamage(int64_t *record,const int64_t *damage_types,in
     PUT_WORD(record,sink,REC_FRONT_FIGURE_DAMAGE,total%hits,0x87500);
   }
   return SOLVE_OK;                                                             // 131:0x87518
+#endif
 }
 
 // Battle_Unit_Heal (combat.c:3649; 131:0x7FCC2..0x7FF3D) of `record` by `healing`, for a unit of
@@ -97,6 +101,9 @@ static SolveStatus BU_ApplyDamage(int64_t *record,const int64_t *damage_types,in
 static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t healing,
                                     int temp_hits,RecordSink *sink){
   ROUTINE_IF(sink);
+#if BUILD == COM1
+  NOT_PORTED("Battle_Unit_Heal for CoM 1");
+#else
   if(healing<0||max_figures<=0)return SOLVE_INVALID_DESCRIPTOR;
   int64_t healable=(uint8_t)record[REC_DAMAGE+DMG_UNDEATH]
     +(uint8_t)record[REC_DAMAGE+DMG_REGULAR];                                  // 131:0x7FCC5..0x7FCF2
@@ -161,6 +168,7 @@ static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t 
 #endif
   PUT_WORD(record,sink,REC_HITS,record[REC_HITS]-extra+record[REC_EXTRA_HITS],0x7FF10);
   return SOLVE_OK;
+#endif
 }
 
 // --- The combat grid ---
@@ -168,23 +176,34 @@ static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t 
 // Range_To_Battle_Unit (combat.c:2776; 131:0x9B53F..0x9B585) between two units' squares.
 static int Range_To_Battle_Unit(Square first,Square second){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Range_To_Battle_Unit for CoM 1");
+#else
   int dx=first.cgx-second.cgx,dy=first.cgy-second.cgy;
   if(dx<0)dx=-dx;                                                              // 131:0x9B53F
   if(dy<0)dy=-dy;                                                              // 131:0x9B56D
   return dx>dy?dx:dy;                                                          // 131:0x9B57C..0x9B585
+#endif
 }
 // Battle_Unit_In_City_Wall_Box (combat.c:3063; 131:0x9EFF6..0x9F045) of a unit on `s`: whether
 // the square is in the city's 4x4.
 static int Battle_Unit_In_City_Wall_Box(Square s){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Battle_Unit_In_City_Wall_Box for CoM 1");
+#else
   return s.cgx>=CITY_WALL_BOX_CGX_FIRST&&s.cgx<=CITY_WALL_BOX_CGX_LAST
     &&s.cgy>=CITY_WALL_BOX_CGY_FIRST&&s.cgy<=CITY_WALL_BOX_CGY_LAST;
+#endif
 }
 // Combat_Grid_Cell_Has_City_Wall (combat.c:4394; 131:0x9F051..0x9F0AE) on the battlefield `bf`:
 // whether `s`, a square of the 4x4 other than the inner four, carries an intact wall. It tests the
 // 4x4 itself rather than calling Battle_Unit_In_City_Wall_Box.
 static int Combat_Grid_Cell_Has_City_Wall(const Rec_battlefield *bf,Square s){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Combat_Grid_Cell_Has_City_Wall for CoM 1");
+#else
   if(bf->walled!=ST_TRUE)return 0;                                             // 131:0x9F05D
   if(s.cgx<CITY_WALL_BOX_CGX_FIRST||s.cgx>CITY_WALL_BOX_CGX_LAST
      ||s.cgy<CITY_WALL_BOX_CGY_FIRST||s.cgy>CITY_WALL_BOX_CGY_LAST)return 0;  // 131:0x9F05F..0x9F071
@@ -193,6 +212,7 @@ static int Combat_Grid_Cell_Has_City_Wall(const Rec_battlefield *bf,Square s){
   // int16_t[4][4], row stride 8, column stride 2 (131:0x9F087..0x9F0A5).
   return bf->walls[(s.cgy-CITY_WALL_BOX_CGY_FIRST)*4+s.cgx-CITY_WALL_BOX_CGX_FIRST]
     ==WALLS_CELL_UNKNOWN_1;                                                    // 131:0x9F0A7
+#endif
 }
 
 // --- A target's resistance ---
@@ -205,6 +225,9 @@ static int Combat_Grid_Cell_Has_City_Wall(const Rec_battlefield *bf,Square s){
 static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantments,
                                        int hero_charmed,int realm){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Combat_Effective_Resistance for CoM 1");
+#else
   int resistance=resist;
   TRACE_VALUE("resistance",resistance,0x9903C);
   if(hero_charmed){                                                            // 131:0x9905A..0x990A4
@@ -237,6 +260,7 @@ static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantme
     TRACE_TERM("resistance",resistance,CAUSE_RESIST_MAGIC,0x99143);
   }
   return resistance;                                                           // 131:0x99146
+#endif
 }
 
 // --- On the engine state's battle records ---

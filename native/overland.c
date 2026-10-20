@@ -39,6 +39,9 @@
 // the type row (F404.target-screen.evidence.md, *CP 1.60*).
 static int64_t unit_not_fantastic_or_undead_986BD(EngineState *g,int64_t unit_idx){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("unit_not_fantastic_or_undead_986BD for CoM 1");
+#else
   int64_t result=1;                                                            // 131:0x986C5
   Rec__UNITS *unit=engine_unit(g,unit_idx);
   Rec_unit_types type;
@@ -52,6 +55,7 @@ static int64_t unit_not_fantastic_or_undead_986BD(EngineState *g,int64_t unit_id
 #endif
   if(not_normal)result=0;                                                      // 131:0x986FC
   return result;                                                               // 131:0x986FE
+#endif
 }
 
 // What the picker and the screens return: the status, the unit picked, and the address of the site
@@ -66,12 +70,16 @@ typedef struct{int64_t status;int64_t unit;int64_t refused;}OverlandPick;
 static OverlandPick Overland_Target_Picker(EngineState *g,int64_t mode,int64_t selected,
                                            int64_t screen_player){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Overland_Target_Picker for CoM 1");
+#else
   if(mode!=DOS_PICK_OWN_UNIT_STACK)
     NOT_PORTED_VALUE("the overland picker's mode %d (131:0x5041B..0x50AA4)",mode);
   if(engine_unit(g,selected)->owner_idx!=screen_player){                       // 131:0x50404, 0x50419
     return (OverlandPick){.status=DOS_PICK_RESULT_CANCEL,.unit=-1,.refused=0x50419};
   }
   return (OverlandPick){.status=F404_STATUS_CHOSEN,.unit=selected,.refused=0}; // 131:0x50430
+#endif
 }
 
 // The class-1/15 screen's tests after the own-mask test, in the routine's order (`Reference
@@ -129,6 +137,9 @@ typedef struct{int stored;int64_t refused;}OverlandCast;
 static OverlandCast OverlandCast_B29D4(EngineState *g,int64_t spell_idx,int64_t selected,
                                        int64_t player_idx,int64_t draw,int32_t cause){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("OverlandCast_B29D4 for CoM 1");
+#else
   int64_t type=spell_field(spell_idx,SPELL_FIELD_TYPE);                        // 131:0xB2C82..0xB2CA0
   int64_t status;
   int64_t refused=0;
@@ -211,6 +222,7 @@ static OverlandCast OverlandCast_B29D4(EngineState *g,int64_t spell_idx,int64_t 
   }
   if(refused)return (OverlandCast){.stored=0,.refused=refused};
   return (OverlandCast){.stored=stored,.refused=0};
+#endif
 }
 
 // --- ChaosChannels_A4EEE(player_idx) -- overland.c, section F404 ---
@@ -220,6 +232,9 @@ static OverlandCast OverlandCast_B29D4(EngineState *g,int64_t spell_idx,int64_t 
 static OverlandPick ChaosChannels_A4EEE(EngineState *g,int64_t player_idx,int64_t selected,
                                         int64_t draw){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("ChaosChannels_A4EEE for CoM 1");
+#else
   OverlandPick pick=Overland_Target_Picker(g,DOS_PICK_OWN_UNIT_STACK,selected,
     player_idx);                                                               // 131:0xA4F59
   if(pick.status!=F404_STATUS_CHOSEN)return pick;
@@ -235,6 +250,7 @@ static OverlandPick ChaosChannels_A4EEE(EngineState *g,int64_t player_idx,int64_
   // 131:0xA4FC8..0xA503A: the human post-pick calls.
   int64_t refused=Apply_Chaos_Channels(g,pick.unit,draw);                      // 131:0xA5040, 0xA5044
   return (OverlandPick){.status=F404_STATUS_CHOSEN,.unit=pick.unit,.refused=refused}; // 131:0xA5048
+#endif
 }
 
 // --- overland_writer_splice -- overland.c, section F250.3 ---
@@ -243,6 +259,9 @@ static OverlandPick ChaosChannels_A4EEE(EngineState *g,int64_t player_idx,int64_
 static void overland_writer_splice(EngineState *g,int64_t spell_idx,int64_t unit_idx,
                                    int32_t cause){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("overland_writer_splice for CoM 1");
+#else
   Rec__UNITS *unit=engine_unit(g,unit_idx);
   uint32_t lo=(uint32_t)spell_field(spell_idx,SPELL_FIELD_EFFECT_LO);
   uint32_t hi=(uint32_t)spell_field(spell_idx,SPELL_FIELD_EFFECT_HI);
@@ -255,6 +274,7 @@ static void overland_writer_splice(EngineState *g,int64_t spell_idx,int64_t unit
   if(spell_idx==SPELL_BLACK_CHANNELS){                                         // 131:0xB373C
     PUT(unit,mutations,unit->mutations|UM_UNDEAD,CAUSE_BLACK_CHANNELS,0xB3762);
   }
+#endif
 }
 
 // --- The conversions that make a unit in place (`Reference docs/DOS reconstructed/
@@ -330,6 +350,9 @@ static uint32_t loaded_battle_magic_death_immunity(EngineState *g,const Rec__UNI
 // `Finished` 1, `moves2` 0 and `Status` 0, then XP 0 and Level 0, and the branch returns 0.
 static int64_t Post_Combat_Zombie_Mastery_Branch(EngineState *g,int64_t unit_idx,int32_t cause){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Post_Combat_Zombie_Mastery_Branch for CoM 1");
+#else
   Rec__UNITS *unit=engine_unit(g,unit_idx);
 #if BUILD == CP160
   if(loaded_battle_magic_death_immunity(g,unit)&F778_BU_ATTRIBS1_REFUSE_LOW_BYTE)
@@ -350,6 +373,7 @@ static int64_t Post_Combat_Zombie_Mastery_Branch(EngineState *g,int64_t unit_idx
   PUT(unit,Level,0,cause,0x9C49C);
 #endif
   return 0;
+#endif
 }
 
 // --- Cast_Lycanthropy -- overland.c, section F778 ---
@@ -368,6 +392,9 @@ static int64_t Post_Combat_Zombie_Mastery_Branch(EngineState *g,int64_t unit_idx
 static int64_t Cast_Lycanthropy(EngineState *g,int64_t player_idx,int64_t selected,
                                 int32_t cause){
   ROUTINE();
+#if BUILD == COM1
+  NOT_PORTED("Cast_Lycanthropy for CoM 1");
+#else
   OverlandPick pick=Overland_Target_Picker(g,DOS_PICK_OWN_UNIT_STACK,selected,
     player_idx);                                                               // 131:0xAD883
   if(pick.status!=F404_STATUS_CHOSEN)return pick.refused;                      // 131:0xAD88D
@@ -382,4 +409,5 @@ static int64_t Cast_Lycanthropy(EngineState *g,int64_t player_idx,int64_t select
   PUT(unit,XP,0,cause,0xADA6B);
   PUT(unit,Level,0,cause,0xADA7E);
   return 0;
+#endif
 }

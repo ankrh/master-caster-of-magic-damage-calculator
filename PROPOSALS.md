@@ -335,3 +335,16 @@ Section: Deliberate deviations, end of the bullet "Only total Damage Taken is a 
 Change: addition
 Text:
 A request can still write them before the click, as CoM 1's Exaltation writes Bonus HP.
+
+Document: TESTS.md
+Section: 3. citations
+Change: deletion
+Text:
+  (`AT(<131>, <160>)`, `native/recorder.c`). A CP 1.60 site also resolves against a comment of the
+
+Document: TESTS.md
+Section: 3. citations
+Change: addition
+Text:
+  (`AT(<131>, <160>[, <com1>])`, `native/recorder.c`), and only for the builds whose `native/engine.c`
+  includes the site's file. A CP 1.60 site also resolves against a comment of the
