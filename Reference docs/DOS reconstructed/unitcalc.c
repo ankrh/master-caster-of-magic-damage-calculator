@@ -85,7 +85,7 @@
 #define USA2_IMMOLATION           0x08
 #define USA2_CAUSE_FEAR           0x20
 #define USA2_TYPE_IMPORT_MASK     (USA2_IMMOLATION | USA2_CAUSE_FEAR) /* raw 0x0028 */
-#define USA2_TYPE_IMPORT_KEEP     0x00D7 /* exact word mask; also clears the high byte */
+#define USA2_TYPE_IMPORT_KEEP     0xD7   /* byte mask: `and byte es:[bx+0x1A],0xD7`; +0x1B untouched */
 
 /* BATTLE_UNIT.Abilities (16-bit). */
 #define UA_FANTASTIC              0x0001
@@ -340,6 +340,7 @@
 #define BU_OFF_MOVE_FLAGS_HI      0x17
 #define BU_OFF_ATTRIBS_1_LO       0x18
 #define BU_OFF_ATTRIBS_1_HI       0x19
+#define BU_OFF_ATTRIBS_2_LO       0x1A
 #define ITEM_EMBED_SPELL_COUNT_LOW_OFFSET 0x2C
 
 /* MoM 1.31's unindexed Chaos Surge read: player 0's byte, repeated inside the player loop. */
@@ -2896,7 +2897,8 @@ void BU_Construct(struct s_BATTLE_UNIT far *bu)
                                           but the quality read below re-reads +0x17 */
 #endif
 
-    /* 131:0x8EEA8  160:0x8EE84  com1:0x8EE92 */
+    /* 131:0x8EEA8  160:0x8EE84  com1:0x8EED7 -- CoM 1 reads the type at com1:0x8EE9E, before the
+       Catapult block, and stores resist at com1:0x8EEDE, inside the attribute push sequence. */
     bu->resist = unit_types[_UNITS[si].type].Resist;
 
 #if BUILD == CP160 || BUILD == COM1
@@ -2906,9 +2908,11 @@ void BU_Construct(struct s_BATTLE_UNIT far *bu)
     /* Type-table attribute re-copy, absent from 1.31. Values are pushed at
        160:0x8EEB0/0x8EEB5/0x8EEBA/0x8EEBF/0x8EEC4, com1:0x8EEBE/0x8EEC3/0x8EEC8/0x8EECD/0x8EED2
        and popped in reverse, which is why the stores read bottom-up here. */
-    /* 131:—  160:0x8EED8  com1:0x8EEE6 */
-    bu->Attribs_2 = (bu->Attribs_2 & USA2_TYPE_IMPORT_KEEP)
-                  | (unit_types[type].Attribs_2 & USA2_TYPE_IMPORT_MASK);
+    /* 131:—  160:0x8EED8  com1:0x8EEE6 -- byte `and`/`or` (`26 80 67 1a d7`, `26 08 47 1a`);
+       the byte at +0x1B is not written. */
+    *((uint8_t far *)bu + BU_OFF_ATTRIBS_2_LO) =
+        (*((uint8_t far *)bu + BU_OFF_ATTRIBS_2_LO) & USA2_TYPE_IMPORT_KEEP)
+        | (unit_types[type].Attribs_2 & USA2_TYPE_IMPORT_MASK);
                                                             /* raw keep mask 0xD7 / copy mask 0x28 */
     /* 131:—  160:0x8EEE5  com1:0x8EEF3 */
     *((uint8_t far *)bu + BU_OFF_ATTRIBS_1_HI) =
@@ -2928,6 +2932,8 @@ void BU_Construct(struct s_BATTLE_UNIT far *bu)
     *((uint8_t far *)bu + BU_OFF_MOVE_FLAGS_LO) = unit_types[type].Move_Flags_lo;
 #endif
 
+    /* Both builds load defense then melee and store melee first (160:0x8EF0B/0x8EF0F,
+       com1:0x8EF19/0x8EF1D); the fields are disjoint. */
     /* 131:0x8EECC  160:0x8EEFF  com1:0x8EF0D */
     bu->defense = unit_types[_UNITS[si].type].Defense;
     /* 131:0x8EEF0  160:0x8EF04  com1:0x8EF12 */
@@ -3203,7 +3209,7 @@ magic_weapon_upgrade:
 
 #if BUILD == COM1
     /* 131:—  160:—  com1:0x8F277 -> 0x8F2A3 */
-    if (players[bu->controller_idx].survival_instinct > 0  /* DS:0xA363; [bx-0x5C9D] */
+    if (players[bu->controller_idx].survival_instinct != 0 /* DS:0xA363; [bx-0x5C9D]; `cmp 0`/`je` */
         /* com1:0x8F27F -> 0x8F2A3 */
         && bu->race >= RACE_FIRST_FANTASTIC) {
         bu->resist += 2;                                   /* com1:0x8F286 */
