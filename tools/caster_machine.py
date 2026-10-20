@@ -135,7 +135,11 @@ class Machine:
             raise SystemExit(f'{path}: md5 is not the README identity table\'s {md5}')
         self.path = path
         self.sym = Symbols(path)
-        self.pe = pefile.PE(data=data, fast_load=False)
+        # Only the imports and TLS are read; a full parse costs about a second per process.
+        self.pe = pefile.PE(data=data, fast_load=True)
+        self.pe.parse_data_directories(directories=[
+            pefile.DIRECTORY_ENTRY['IMAGE_DIRECTORY_ENTRY_IMPORT'],
+            pefile.DIRECTORY_ENTRY['IMAGE_DIRECTORY_ENTRY_TLS']])
         self.base = self.pe.OPTIONAL_HEADER.ImageBase
         self.image_end = self.base + self.pe.OPTIONAL_HEADER.SizeOfImage
         self.text_end = self.base + max(s.VirtualAddress + s.Misc_VirtualSize for s in self.pe.sections

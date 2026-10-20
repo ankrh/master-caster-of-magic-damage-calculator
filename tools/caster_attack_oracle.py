@@ -19,6 +19,24 @@ game's own routine unless marked CONVENTION:
      `CombatGetMoveMatrix` ($5B3EC1; only for a living attacker of owner 0,
      `Combat.PerformAttacks.pas`), the run ends before that call: it computes movement, which is
      out of scope ("ended before CombatGetMoveMatrix" says so).
+  4. The run ends at the routine's closing `RecalculateUnits(True, -1, -1, -1)` call ($5B3E4F
+     melee, $5B3599 ranged) unless something reported can depend on it, which is when either:
+       - the spec reports "all", the attack is melee and the attacker's `BaseUnits.dead` is 0:
+         the `CombatGetMoveMatrix` gate after the call reads the recalculated `Units.owner`;
+       - `UnitRecalculateEnabled` (`[$709AF8]^`) is set, the version's `MASTER.CAS` defines
+         `EncTacticalRetreat`, and a unit the recalculation visits (not `dead`, `incombat`) has
+         that flag in its `BaseUnits.CombatEnchantmentFlags`: `UnitCalc.CAS` then deals it 1000
+         damage (Warlord `UnitCalc.CAS`:1638, :1648).
+     Otherwise the call writes nothing reported. Every memory operand of the compiled routine
+     ($599920..$5A7A70) and its compiled callees with a `BaseUnits` displacement writes only
+     `PandoraBoxBudget`, `OverlandEnchantmentFlags`, `EnchantmentFlags`, `race`, `Fantastic`,
+     `attackflags`, `experience`, `level` and `combatmovesleft`, and `Totaldamage` and
+     `Overdamage` only when `Iscombat` is false (`Units.RecalculateUnits.pas`:774, :2669..:2684);
+     none calls `Random` or names `RandSeed` or a `Dealdamage` accumulator. CoM2's unit scripts are
+     disabled (`MODDING.INI` `UnitRecalculateEnabled=0`). Warlord's `UnitCalcPre.CAS` and
+     `UnitCalc.CAS` write no damage, `dead` or `bonushp` field and no accumulator except through
+     that `DEALCOMBATDAMAGE`; their only `RND` draws are in the first-turn terrain blocks, whose
+     `MASTER.CAS` switches only `EnterCombat.CAS` sets, which this instrument does not run.
 A city cannot be stated (`caster_oracle.py` cannot write `CityT`): a spec with "city" halts.
 
 Results. Nothing is capped. Per side ("attacker" is card unit `attack.attacker`):
@@ -34,6 +52,8 @@ Results. Nothing is capped. Per side ("attacker" is card unit `attack.attacker`)
     "... by category" its (irrecoverable, undead, normal) result (`inferred_AttackResultT`). This is
     the damage the call computed, before `Dealdamage`; the dealt damage is the side's totals.
   - "joint (to defender, to attacker)".
+A spec whose "attack" has "report": "damage" reports every key above except "ended before
+CombatGetMoveMatrix"; "report": "all", the default, reports them all.
 
 Draws. Every `@System@Random(n)` ($40495C) is the game's
 `RandSeed := RandSeed * $08088405 + 1; Result := (n * RandSeed) shr 32` (`F347.evidence.md`,
@@ -48,10 +68,11 @@ EDX, as the game's `mul`/`mov eax,edx` leaves them, and does not advance `RandSe
 Modes:
   log        the game's own generator, `RandSeed` stated by --seed, one run: each draw's range,
              value, caller and the `ApplyAttack` call it happened in; each `ApplyAttack` call's
-             arguments and result; each `Dealdamage` call's arguments; and the results.
+             arguments and result; each `Dealdamage` call's arguments; whether the closing
+             `RecalculateUnits` ran (step 4); and the results.
   enumerate  every face of every draw, weighted by `face_weight`. The run pauses at each Random
-             entry, and at the routine's closing `RecalculateUnits` call ($5B3E4F melee, $5B3599
-             ranged), and paused states that are equal are merged: the CPU registers (at a draw,
+             entry, and at the routine's closing `RecalculateUnits` call where step 4 runs it,
+             and paused states that are equal are merged: the CPU registers (at a draw,
              less EDX and the flags, which Random writes before reading), every byte that differs
              from the attack's start except the dead stack below ESP, and the phase bookkeeping.
              This takes the compiled code not to read the stack below ESP, as `attack_oracle.py`
@@ -80,7 +101,7 @@ Usage:
     python tools/caster_attack_oracle.py --version ... --fingerprint
 
 Spec: `caster_oracle.py`'s, with "combat", plus
-    "attack": {"kind": "melee" | "ranged", "attacker": 0, "defender": 1}
+    "attack": {"kind": "melee" | "ranged", "attacker": 0, "defender": 1, "report": "all" | "damage"}
 (unit indices into "units"). A spec's own draws are the requests' (`caster_oracle.py`).
 
 Requires numpy, beside `caster_oracle.py`'s unicorn, pefile and capstone.
@@ -92,6 +113,7 @@ import math
 import multiprocessing
 import os
 import pickle
+import re
 import struct
 import sys
 import threading
@@ -111,7 +133,9 @@ import caster_oracle as co  # noqa: E402
 from attack_oracle import add, publish, sample_seed  # noqa: E402
 
 ROUTINES = {'melee': '@Combat@PerformMeleeAttack', 'ranged': '@Combat@PerformRangedAttack'}
+REPORTS = ('all', 'damage')
 CLOSING_RECALCULATE = {'melee': 0x5B3E4F, 'ranged': 0x5B3599}   # `call RecalculateUnits`
+P_RECALCULATE_ENABLED = 0x709AF8   # ^UnitRecalculateEnabled, read at $59A002 and $5A65B2
 MOVE_MATRIX_CALL = 0x5B3EC1                                     # `call CombatGetMoveMatrix`
 SET_ATTACKER_AND_DEFENDER = '@Castercore@SetCombatAttackerandDefender'
 RANDOM = '@System@Random'
@@ -130,9 +154,13 @@ KEY_REGS = (UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX, UC_X86_REG_ESI, UC_X
 # At Random's entry EDX and the flags are dead: `xor ebx,ebx` ($40495D) and `imul edx,...`
 # ($40495F) write them before anything reads them, and an answered draw writes EDX.
 LIVE_AT_DRAW = len(KEY_REGS) - 2
+ENTRY_REGS = (UC_X86_REG_ESP, UC_X86_REG_EAX)
 STACK_LOW = cm.STACK_TOP - cm.STACK_SIZE
 RUN_SECONDS = 120              # one run (to the next pause or the end) longer than this halts
 PAGE = cm.PAGE
+# The stack page holding the attack's starting ESP takes most of a run's writes. It is restored
+# and compared on every run instead of being tracked write by write.
+TOP_STACK_PAGE = (cm.STACK_TOP - 1) & ~(PAGE - 1)
 
 
 def s32(v):
@@ -163,7 +191,9 @@ class Attack:
             raise SystemExit('"attack": {"kind": "melee" | "ranged", "attacker": i, "defender": j}')
         if not spec.get('combat'):
             raise SystemExit('an attack needs "combat"')
-        self.version, self.kind = version, a['kind']
+        if a.get('report', 'all') not in REPORTS:
+            raise SystemExit(f'"report" is one of {REPORTS}')
+        self.version, self.kind, self.report = version, a['kind'], a.get('report', 'all')
         m, snap = start or co.machine(version)
         m.restore(snap)
         self.m = m
@@ -182,8 +212,13 @@ class Attack:
         o.call(SET_ATTACKER_AND_DEFENDER, eax=self.au, edx=self.du)
         o.trace.append(f'CONVENTION {ROUTINES[self.kind]}({self.au}, {self.du}) is called directly')
         self.before = {s: self.record(u) for s, u in self.sides()}
+        master = m.win.files.get(cm.resolve(cm.GAME_DIR + '\\MASTER.CAS'), b'')
+        found = re.search(rb'\bEncTacticalRetreat\s*=\s*(\d+)\s*;', master, re.I)
+        self.retreat_flag = int(found.group(1)) if found else None
         self.script = None          # None: the game's own Random; else a list of answers
-        self.pause = False          # pause at each Random entry and at the closing recalculation
+        self.log = False            # record the game's own draws (log mode)
+        self.sites = {}             # return address -> its TD32 name
+        self.pause = False          # pause at each Random entry and at a closing recalculation
         self.resuming = False       # the next pause point is the one the state stopped at
         self.paused = None          # (faces, site) of a paused draw; (1, 'recalculate') there
         self.reset_log()
@@ -198,6 +233,7 @@ class Attack:
         m.hook_code(MOVE_MATRIX_CALL, self._move_matrix)
         # The call, as `Machine.call` makes one, stopped at its first instruction.
         esp = cm.STACK_TOP - 0x100 - 4
+        assert esp & ~(PAGE - 1) == TOP_STACK_PAGE
         m.w32(esp, cm.SENTINEL)
         uc = m.uc
         for r, v in ((UC_X86_REG_ESP, esp), (UC_X86_REG_EBP, 0), (UC_X86_REG_EAX, self.au),
@@ -209,9 +245,10 @@ class Attack:
         self.base_pages = {p: np.frombuffer(b, np.uint8) for p, b in self.base[0].items()}
         self.base_digest = hashlib.blake2b(b''.join(
             p.to_bytes(4, 'little') + b for p, b in sorted(self.base[0].items()))).digest()
-        # Pages written since memory last equalled `base`; None when not tracked.
-        self.dirty = set()
-        self.write_hook = None
+        # Pages written since memory last equalled `base`, and TOP_STACK_PAGE; None when not
+        # tracked.
+        self.dirty = {TOP_STACK_PAGE}
+        self.write_hooks = None
         self.track(True)
         machine_write = m.write
 
@@ -236,13 +273,18 @@ class Attack:
         self.dirty.add((addr + size - 1) & ~(PAGE - 1))
 
     def track(self, on):
-        """Record the pages each write touches, or stop (the closing recalculation's writes are
-        many, and it is followed by a full restore)."""
-        if on and self.write_hook is None:
-            self.write_hook = self.m.uc.hook_add(UC_HOOK_MEM_WRITE, self._written)
-        elif not on and self.write_hook is not None:
-            self.m.uc.hook_del(self.write_hook)
-            self.write_hook = None
+        """Record the pages each write outside TOP_STACK_PAGE touches, or stop (the closing
+        recalculation's writes are many, and it is followed by a full restore)."""
+        uc = self.m.uc
+        if on and self.write_hooks is None:
+            self.write_hooks = [
+                uc.hook_add(UC_HOOK_MEM_WRITE, self._written, begin=0, end=TOP_STACK_PAGE - 1),
+                uc.hook_add(UC_HOOK_MEM_WRITE, self._written, begin=TOP_STACK_PAGE + PAGE,
+                            end=0xFFFFFFFF)]
+        elif not on and self.write_hooks is not None:
+            for h in self.write_hooks:
+                uc.hook_del(h)
+            self.write_hooks = None
             self.dirty = None
 
     def base_page(self, p):
@@ -259,7 +301,7 @@ class Attack:
             for p in self.dirty:
                 self.m.uc.mem_write(p, self.base_page(p).tobytes())
             self.m.uc.context_restore(self.base[1])
-        self.dirty = set()
+        self.dirty = {TOP_STACK_PAGE}
         self.track(True)
 
     # hooks ----------------------------------------------------------------------------------
@@ -268,6 +310,8 @@ class Attack:
         self.counts = {}            # site -> ApplyAttack calls booked on this path
         self.depth = 0              # draws on this path
         self.move_matrix = False
+        self.closed = False         # the run ended at the closing RecalculateUnits call
+        self.closing = None         # why that call ran (closing_needed)
 
     def _watchdog(self):
         while True:
@@ -282,11 +326,15 @@ class Attack:
         self.m.uc.emu_stop()
 
     def _random_entry(self, uc, addr, size, user):
+        if self.script is None and not self.log:
+            return
         m = self.m
-        esp = uc.reg_read(UC_X86_REG_ESP)
-        ret = m.u32(esp)
-        n = s32(uc.reg_read(UC_X86_REG_EAX))
-        site = m.sym.name(ret)
+        esp, eax = uc.reg_read_batch(ENTRY_REGS)
+        ret = struct.unpack('<I', uc.mem_read(esp, 4))[0]
+        n = s32(eax)
+        site = self.sites.get(ret)
+        if site is None:
+            site = self.sites[ret] = m.sym.name(ret)
         if self.script is not None and faces(n) is None:
             m.halt = f'Random({n}) at {site} draws over Cardinal({n}) faces, too many to enumerate'
             uc.emu_stop()
@@ -310,10 +358,8 @@ class Attack:
             return
         self.depth += 1
         self.draws.append({'range': n, 'value': v, 'site': site, 'phase': current})
-        uc.reg_write(UC_X86_REG_EAX, v)
-        uc.reg_write(UC_X86_REG_EDX, v)
-        uc.reg_write(UC_X86_REG_ESP, esp + 4)
-        uc.reg_write(UC_X86_REG_EIP, ret)
+        uc.reg_write_batch(((UC_X86_REG_EAX, v), (UC_X86_REG_EDX, v), (UC_X86_REG_ESP, esp + 4)))
+        uc.reg_write(UC_X86_REG_EIP, ret)   # not batched: a batched EIP write does not redirect the run
 
     def _random_result(self, uc, addr, size, user):
         self.depth += 1
@@ -348,12 +394,34 @@ class Attack:
                            'undead': s32(uc.reg_read(UC_X86_REG_ECX)), 'irrecoverable': irrec,
                            'overland': overland & 0xFF})
 
+    def closing_needed(self):
+        """Why the closing RecalculateUnits must run (step 4 of the module docstring), or None."""
+        m, o = self.m, self.oracle
+        if self.kind == 'melee' and self.report == 'all' and not self.record(self.au)['dead']:
+            return 'the attacker is alive and CombatGetMoveMatrix\'s gate reads its owner'
+        if self.retreat_flag is None or not m.read(m.u32(P_RECALCULATE_ENABLED), 1)[0]:
+            return None
+        for u in range(1, o.maxunits() + 1):
+            b = o.base(u)
+            if co.read_field(m, b, 'dead') or not co.read_field(m, b, 'incombat'):
+                continue
+            if co.read_field(m, b, 'CombatEnchantmentFlags').get(self.retreat_flag):
+                return f'slot {u} has EncTacticalRetreat, which UnitCalc.CAS answers with damage'
+        return None
+
     def _closing(self, uc, addr, size, user):
-        if self.pause and not self.resuming:
-            self._stop((1, 'recalculate'))
+        if self.resuming:
+            self.resuming = False
+            self.track(False)
             return
-        self.resuming = False
-        self.track(False)
+        self.closing = self.closing_needed()
+        if self.closing is None:
+            self.closed = True
+            uc.emu_stop()
+        elif self.pause:
+            self._stop((1, 'recalculate'))
+        else:
+            self.track(False)
 
     def _move_matrix(self, uc, addr, size, user):
         self.move_matrix = True
@@ -381,7 +449,7 @@ class Attack:
         if self.paused:
             return True
         eip = uc.reg_read(UC_X86_REG_EIP)
-        if eip != cm.SENTINEL and not self.move_matrix:
+        if eip != cm.SENTINEL and not self.move_matrix and not self.closed:
             raise cm.Halt(f'stopped at {m.sym.name(eip)}')
         if self.pending:
             raise cm.Halt('an ApplyAttack call did not return')
@@ -404,7 +472,8 @@ class Attack:
                 keys[f'{side} record {f}'] = r[f]
         keys['CAattdamage'] = m.i32(m.u32(P_CA_ATTDAMAGE))
         keys['CAdefdamage'] = m.i32(m.u32(P_CA_DEFDAMAGE))
-        keys['ended before CombatGetMoveMatrix'] = int(self.move_matrix)
+        if self.report == 'all':
+            keys['ended before CombatGetMoveMatrix'] = int(self.move_matrix)
         keys['joint (to defender, to attacker)'] = (totals['defender'], totals['attacker'])
         return keys
 
@@ -431,12 +500,13 @@ class Attack:
 
     # paused states --------------------------------------------------------------------------
     def paused_state(self):
-        """(key, state) of the paused machine. Equal keys run on identically and report
+        """(key, diffs) of the paused machine. Equal keys run on identically and report
         identically: the registers, every byte that differs from `base` except the dead stack
         below ESP, the calls in progress and the calls booked at each site. At a draw, the
-        registers Random writes before it reads them are left out (LIVE_AT_DRAW)."""
+        registers Random writes before it reads them are left out (LIVE_AT_DRAW). `diffs` is
+        every byte that differs from `base`, by page."""
         m, uc = self.m, self.m.uc
-        regs = [uc.reg_read(r) for r in KEY_REGS]
+        regs = list(uc.reg_read_batch(KEY_REGS))
         esp = regs[6]
         if self.paused[1] != 'recalculate':
             regs = regs[:LIVE_AT_DRAW]
@@ -457,24 +527,26 @@ class Attack:
             h.update(struct.pack('<I', p))
             h.update(at[live].tobytes())
             h.update(vals[live].tobytes())
-        book = (self.phases, self.pending, self.counts, self.depth)
-        state = zlib.compress(pickle.dumps((uc.context_save(), diffs, book, self.paused)), 1)
-        return h.digest(), state
+        return h.digest(), diffs
 
-    def resume(self, state, value):
-        """Run the paused `state` on, its draw answered `value`; True when it paused again."""
-        ctx, diffs, book, paused = pickle.loads(zlib.decompress(state))
+    def pack(self, diffs):
+        """The paused machine as a state `expand` resumes: its context, `diffs` (from
+        `paused_state`), its phase bookkeeping and the pause."""
+        book = pickle.dumps((self.phases, self.pending, self.counts, self.depth))
+        return zlib.compress(pickle.dumps((self.m.uc.context_save(), diffs, book, self.paused)), 1)
+
+    def resume(self, ctx, pages, book, paused, value):
+        """Run a paused state on (its context, its pages as {page: bytes}, its pickled
+        bookkeeping and its pause), its draw answered `value`; True when it paused again."""
         self.to_base()
         uc = self.m.uc
-        for p, at, vals in diffs:
-            page = self.base_page(p).copy()
-            page[np.frombuffer(at, np.uint32)] = np.frombuffer(vals, np.uint8)
-            uc.mem_write(p, page.tobytes())
-            self.dirty.add(p)
+        for p, b in pages.items():
+            uc.mem_write(p, b)
+        self.dirty.update(pages)
         uc.context_restore(ctx)
-        phases, pending, counts, self.depth = book
-        self.draws, self.dealt, self.move_matrix = [], [], False
-        self.phases, self.pending, self.counts = phases, pending, dict(counts)
+        phases, pending, counts, self.depth = pickle.loads(book)
+        self.draws, self.dealt, self.move_matrix, self.closed = [], [], False, False
+        self.phases, self.pending, self.counts = phases, pending, counts
         self.resuming = True
         self.script = [] if paused[1] == 'recalculate' else [value]
         return self.run(uc.reg_read(UC_X86_REG_EIP))
@@ -486,19 +558,25 @@ class Attack:
         reached, runs = {}, 0
         pmfs = defaultdict(lambda: defaultdict(float))
         for state, w0, _depth in items:
-            n, _site = pickle.loads(zlib.decompress(state))[3]
+            ctx, diffs, book, paused = pickle.loads(zlib.decompress(state))
+            pages = {}
+            for p, at, vals in diffs:
+                page = self.base_page(p).copy()
+                page[np.frombuffer(at, np.uint32)] = np.frombuffer(vals, np.uint8)
+                pages[p] = page.tobytes()
+            n, site = paused
             for v in range(n):
-                w = w0 if _site == 'recalculate' else w0 * face_weight(v, n)
-                paused = self.resume(state, v)
+                w = w0 if site == 'recalculate' else w0 * face_weight(v, n)
+                again = self.resume(ctx, pages, book, paused, v)
                 runs += 1
                 self.book_phases(pmfs, w)
-                if paused:
+                if again:
                     key, nxt = self.paused_state()
                     if key in reached:
                         reached[key][1] += w
                         reached[key][2] = max(reached[key][2], self.depth)
                     else:
-                        reached[key] = [nxt, w, self.depth]
+                        reached[key] = [self.pack(nxt), w, self.depth]
                 else:
                     add(pmfs, self.leaf_keys(), w)
                     self.leaves.append(self.depth)
@@ -516,6 +594,7 @@ def header(at):
 
 def run_log(spec, version, seed):
     at = Attack(spec, version)
+    at.log = True
     at.m.w32(RANDSEED, seed)
     at.run(at.begin)
     out = header(at)
@@ -526,6 +605,7 @@ def run_log(spec, version, seed):
     for d in at.dealt:
         d['site'] = at.m.sym.name(d['site'])
     out.update({'seed': seed, 'draws': at.draws, 'phases': phases, 'dealt': at.dealt,
+                'closing RecalculateUnits': 'not run' if at.closed else f'run: {at.closing}',
                 'results': at.leaf_keys()})
     out['results']['joint (to defender, to attacker)'] = list(
         out['results']['joint (to defender, to attacker)'])
@@ -560,8 +640,8 @@ def run_enumerate(spec, version, seconds, jobs):
     paused = at.run(at.begin)
     at.book_phases(pmfs, 1.0)
     if paused:
-        key, state = at.paused_state()
-        layer[key] = [state, 1.0, at.depth]
+        key, diffs = at.paused_state()
+        layer[key] = [at.pack(diffs), 1.0, at.depth]
     else:
         add(pmfs, at.leaf_keys(), 1.0)
     pool = None
