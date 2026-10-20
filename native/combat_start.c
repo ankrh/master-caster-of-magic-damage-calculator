@@ -596,7 +596,7 @@ static int64_t FUN_ECC94(EngineState *g,int64_t x,int64_t y,int64_t layer){
 }
 
 // ENGINE-CLAIM[portSquarePredicateReadOrder]
-// PROVENANCE[portSquarePredicateReadOrder]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:13:fc826e7f635f9180733916fa
+// PROVENANCE[portSquarePredicateReadOrder]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:13:04395d81d38b0eac9d5dd201
 // `combat.c`, F425 square predicate `FUN_ED62B`: the routine tests the `[0x9CB0]` byte before
 // the residue. Both tests only read, so testing the residue first returns the same answer; the
 // port tests it first because the translation does not state the `[0x9CB0]` grid. For a residue
