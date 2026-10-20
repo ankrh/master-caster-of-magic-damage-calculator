@@ -11,7 +11,8 @@ Usage:
     scan_mom_binary.py find  WIZARDS.EXE 0x04 0x24 0x25   # co-occurrence clusters
     scan_mom_binary.py dis   WIZARDS.EXE 0x99A63 0xD0     # disassemble a range
     scan_mom_binary.py census WIZARDS.EXE [BU|UNITS|UT|PL|BF|CITY] [--sites]
-                                  # every access to a record's fields, with widths
+                                  # every access to a record's fields, with widths; the build
+                                  # (1.31, CP 1.60, CoM 1) is told by the file's md5
     scan_mom_binary.py writes WIZARDS.EXE 0x9E979 [...] [--stop 0x8EDFD,...]
                                   # combat-state writes in each root's call closure
 
@@ -135,11 +136,29 @@ CENSUS_DS = {'UT': (LAYOUTS['unit_types']['base'], LAYOUTS['unit_types']['stride
                     hex(LAYOUTS['unit_types']['stride'])),
              'PL': (LAYOUTS['players']['base'], LAYOUTS['players']['stride'],
                     hex(LAYOUTS['players']['stride']))}
-# Routines taking a far BATTLE_UNIT* argument: (start, end, [bp+n] of the pointer).
-CENSUS_BU_ARG = [
+# Routines taking a far BATTLE_UNIT* argument, per build: (start, end, [bp+n] of the pointer).
+# All are in overlay 116, whose entries and export slots CoM 1 keeps. CoM 1's
+# BU_Apply_Battlefield_Effects also runs a same-frame tail at 0x90B8E..0x90C00, where 1.31 has
+# another routine (unitcalc.c, R6.1c/R6.1d header; F449.1). CP 1.60 uses 1.31's table.
+_BU_ARG_131 = [
     (0x8DBD0, 0x8E039, 8), (0x8E039, 0x8E4C4, 8), (0x8E850, 0x8EAB9, 6), (0x8EAB9, 0x8EDFD, 8),
     (0x8EDFD, 0x8F310, 6), (0x8F310, 0x8F881, 6), (0x8F881, 0x8FF09, 8), (0x8FF09, 0x90B8E, 6),
 ]
+CENSUS_BU_ARG = {'mom131': _BU_ARG_131, 'mom160': _BU_ARG_131,
+                 'com1': _BU_ARG_131[:-1] + [(0x8FF09, 0x90C00, 6)]}
+
+
+def census_build(data):
+    """The build key of a WIZARDS.EXE, from the md5s in `MoM binary analysis.md`."""
+    import hashlib
+    from dos_diff_map import binaries
+    keys = {'exe131': 'mom131', 'exe160': 'mom160', 'execom1': 'com1'}
+    md5 = hashlib.md5(data).hexdigest()
+    for build in ('cp160', 'com1'):
+        for key, h in binaries(build)[1].items():
+            if h == md5 and key in keys:
+                return keys[key]
+    sys.exit(f'census: md5 {md5} is no WIZARDS.EXE in MoM binary analysis.md, *The binaries*')
 SIGNED_JCC = ('jl', 'jle', 'jg', 'jge')
 UNSIGNED_JCC = ('jb', 'jbe', 'ja', 'jae')
 
@@ -162,11 +181,12 @@ def census_code_ranges(path):
 def census(data, path):
     """{(record, disp): [(addr, mnemonic, operand text, width, next mnemonic, next text)]}."""
     from capstone import CS_ARCH_X86, CS_MODE_16, Cs
-    from capstone.x86 import (X86_OP_MEM, X86_OP_REG, X86_REG_BP, X86_REG_BX, X86_REG_DS,
-                              X86_REG_ES, X86_REG_INVALID)
+    from capstone.x86 import (X86_OP_IMM, X86_OP_MEM, X86_OP_REG, X86_REG_BP, X86_REG_BX,
+                              X86_REG_DS, X86_REG_ES, X86_REG_INVALID)
     md = Cs(CS_ARCH_X86, CS_MODE_16)
     md.detail = True
-    hits = {}
+    bu_arg = CENSUS_BU_ARG[census_build(data)]
+    hits, helpers = {}, {}
     for start, size in census_code_ranges(path):
         insns, pos, end = [], start, start + size
         while pos < end:
@@ -198,16 +218,45 @@ def census(data, path):
                 if m.base == X86_REG_INVALID:
                     cur = CENSUS_FAR.get(m.disp & 0xFFFF)
                 elif m.base == X86_REG_BP and any(lo <= insn.address < hi and m.disp == n
-                                                  for lo, hi, n in CENSUS_BU_ARG):
+                                                  for lo, hi, n in bu_arg):
                     cur = 'BU'
                 else:
                     cur = None
             elif (ops and ops[0].type == X86_OP_REG and ops[0].reg == X86_REG_BX
                   and insn.mnemonic not in ('add', 'cmp', 'test', 'push')):
                 cur = None
+            elif insn.mnemonic == 'call' and ops[0].type == X86_OP_IMM:
+                if ops[0].imm not in helpers:
+                    helpers[ops[0].imm] = pointer_helper(data, ops[0].imm, md)
+                cur = helpers[ops[0].imm]
             elif insn.mnemonic in ('call', 'lcall', 'ret', 'retf', 'jmp', 'ljmp'):
                 cur = None
     return hits
+
+
+def pointer_helper(data, entry, md):
+    """The census record a near helper leaves in es:bx, or None.
+
+    CoM 1's patches call near helpers that index a far record and return, such as
+    `imul 0x6E / les bx,[0x922A] / add bx,ax / ret` at com1:0x9F2D4 (F449.1). A helper counts when
+    it reaches its `ret` within eight instructions, with no branch, its last `les bx` loading a
+    census pointer and only `add bx,reg` after it. 1.31's compiled code has none; CP 1.60's
+    patches have a few."""
+    from capstone.x86 import X86_OP_REG, X86_REG_BX, X86_REG_INVALID
+    rec = None
+    for k, insn in enumerate(md.disasm(data[entry:entry + 48], entry)):
+        ops = insn.operands
+        if insn.mnemonic == 'ret' and not ops:
+            return rec
+        if k >= 7 or insn.mnemonic.startswith(('j', 'call', 'lcall', 'loop', 'ret', 'iret')):
+            return None
+        if insn.mnemonic == 'les' and ops[0].reg == X86_REG_BX:
+            m = ops[1].mem
+            rec = CENSUS_FAR.get(m.disp & 0xFFFF) if m.base == X86_REG_INVALID else None
+        elif ops and ops[0].type == X86_OP_REG and ops[0].reg == X86_REG_BX and not (
+                insn.mnemonic == 'add' and ops[1].type == X86_OP_REG):
+            rec = None
+    return None
 
 
 def census_report(data, path, want, sites):

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from capstone import CS_ARCH_X86, CS_MODE_16, Cs
 
-from tools.scan_mom_binary import FIELDS
+from tools.scan_mom_binary import FIELDS, pointer_helper
 from tools.split_dos_derivation import extract_build_text
 from tools.verify_dos_derivation import named_write
 
@@ -114,6 +114,23 @@ com1: 0x200D ->0x2010
         self.assertEqual(0, original.returncode, original.stdout + original.stderr)
         self.assertEqual(1, patched.returncode, patched.stdout + patched.stderr)
         self.assertIn('01017', patched.stdout)
+
+
+class CensusPointerHelperTests(unittest.TestCase):
+    def setUp(self):
+        self.md = Cs(CS_ARCH_X86, CS_MODE_16)
+        self.md.detail = True
+
+    def test_helper_that_indexes_a_census_record_sets_it(self):
+        # com1:0x9F2D4: mov ax,di / mov dx,0x6E / imul dx / les bx,[0x922A] / add bx,ax / ret
+        helper = bytes.fromhex('8B C7 BA 6E 00 F7 EA C4 1E 2A 92 03 D8 C3')
+        self.assertEqual('BU', pointer_helper(helper, 0, self.md))
+
+    def test_branch_or_later_bx_write_is_not_a_helper(self):
+        branchy = bytes.fromhex('C4 1E 2A 92 74 00 C3')            # les / je / ret
+        overwritten = bytes.fromhex('C4 1E 2A 92 8B DE C3')        # les / mov bx,si / ret
+        self.assertIsNone(pointer_helper(branchy, 0, self.md))
+        self.assertIsNone(pointer_helper(overwritten, 0, self.md))
 
 
 class NamedWriteTests(unittest.TestCase):
