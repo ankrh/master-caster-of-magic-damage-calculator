@@ -13,30 +13,29 @@ awkward CoM 1 calculator code; name such a row to the user before starting it. F
 versions, only its CoM 1 scope is active.
 
 CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary analysis.md`,
-*The binaries*), so F789's CP 1.60 diff map does not carry over to it; F816 maps CoM 1's.
+*The binaries*), so F789's CP 1.60 diff map does not carry over to it; CoM 1's is `Reference docs/DOS reconstructed/F816.com1-diff-map.md`.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F816** | The CoM 1 diff map: F789's instrument generalised to CoM 1 and run. Category: binary reconstruction. |
-| 2 | **F817** | The CoM 1 control set: which controls CoM 1 offers, and in which frame. Category: decision. |
-| 3 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
-| 4 | **F449.1** | CoM 1 records (F398). Needs F816. Category: binary reconstruction. |
-| 5 | **F449.2** | CoM 1 combat entry, battlefield builder and walls, and combat start (F424, F425, F426, F399). Needs F816. Category: binary reconstruction. |
-| 6 | **F449.3** | CoM 1 click handler (F442). Needs F816. Category: binary reconstruction. |
-| 7 | **F449.4** | CoM 1 player-zero reads (F444). Needs F449.2, F449.3. Category: binary reconstruction. |
-| 8 | **F449.5** | The rest of the evidence the port cites, for CoM 1; split from F816's map before starting. Needs F816. Category: binary reconstruction. |
-| 9 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Needs F816. Category: binary reconstruction. |
-| 10 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5. Category: other. |
-| 11 | **F450.1** | `unit_types` build product for CoM 1 from its own `WIZARDS.EXE`, and the roster against it. Needs F449.1. Category: other. |
-| 12 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F450.1, F817, F818. Category: faithfulness. |
-| 13 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 14 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 15 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 16 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 17 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 18 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
-| 19 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 20 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 1 | **F817** | The CoM 1 control set: which controls CoM 1 offers, and in which frame. Category: decision. |
+| 2 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
+| 3 | **F449.1** | CoM 1 records (F398). Category: binary reconstruction. |
+| 4 | **F449.2** | CoM 1 combat entry, battlefield builder and walls, and combat start (F424, F425, F426, F399). Category: binary reconstruction. |
+| 5 | **F449.3** | CoM 1 click handler (F442). Category: binary reconstruction. |
+| 6 | **F449.4** | CoM 1 player-zero reads (F444). Needs F449.2, F449.3. Category: binary reconstruction. |
+| 7 | **F449.5** | The rest of the evidence the port cites, for CoM 1; split from the CoM 1 diff map before starting. Category: binary reconstruction. |
+| 8 | **F290** | CoM 1's `City_Best_Weapon` and its Orihalcon test. Category: binary reconstruction. |
+| 9 | **F819** | The oracle and attack instrument run CoM 1. Needs F449.1–F449.5. Category: other. |
+| 10 | **F450.1** | `unit_types` build product for CoM 1 from its own `WIZARDS.EXE`, and the roster against it. Needs F449.1. Category: other. |
+| 11 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F450.1, F817, F818. Category: faithfulness. |
+| 12 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
+| 13 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 14 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 15 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 16 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 17 | **F821** | CoM 1 sweep against the oracle. Needs F819, F820. Category: other. |
+| 18 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 19 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
@@ -135,19 +134,6 @@ F495 in F820; of F270 in F270.2; of Q1, Q2 and Q8 in F450.1.
 | 5 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 | 6 | **M3** | CP 1.60 and CoM 1 Destruction distributions, after their hero progression. |
 
-## F816 — CoM 1 diff map
-
-Approved 2026-10-20 by the user in conversation. Category: **binary reconstruction**. Generalise
-`tools/cp160_diff_map.py` so it maps CoM 1's `WIZARDS.EXE` and `SPELLDAT.LBX` against MoM 1.31's
-by routine, overlay export and data table, as F789 did for CP 1.60, and record a run beside
-`F789.cp160-diff-map.md`. A same-address byte diff of the two executables, measured 2026-10-20 in
-32 KB windows, differs in 0–30% of bytes up to `0xD0000` and in 41–62% from `0xD8000` to
-`0xF0000`: establish where CoM 1's code sits at 1.31's address, where it moved, and which overlays
-it relinked. Classify each routine the native port cites (`tools/port_site_audit.js`) by how far
-it differs, so the main agent can choose between a diff pass and Method B for it (`CLAUDE.md`,
-*Methods*), and size F449.5. Correct `Reference docs/MoM binary analysis.md`, *The binaries*, if
-the map contradicts it.
-
 ## F817 — CoM 1 control set
 
 Approved 2026-10-20 by the user in conversation. Category: **decision**. `COM1_CONTROLS`
@@ -178,18 +164,19 @@ are inputs where a Ruling cites an address.
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 to
 CoM 1 alone; split 2026-10-20 into F449.1–F449.5. Category: **binary reconstruction**, by diff
-pass or Method B per routine (`CLAUDE.md`, *Methods*), from F816's map. Establish CoM 1's record
+pass or Method B per routine (`CLAUDE.md`, *Methods*), from the CoM 1 diff map (`F816.com1-diff-map.md`). Establish CoM 1's record
 layouts (F449.1: F398), combat entry, battlefield builder, walls and combat-start schedule
 (F449.2: F424, F425, F426, F399), click handler (F449.3: F442), player-zero reads (F449.4: F444),
 then the rest of the evidence the native port cites (F449.5), all under `Reference docs/DOS
 reconstructed/`, as `com1:` annotations or stated divergences. Where a CLAUDE.md Ruling cites a
-1.31 address, name CoM 1's counterpart or its absence.
+1.31 address, name CoM 1's counterpart or its absence. `unitcalc.c`:1064's `com1:=` is wrong: the
+statement is at `com1:0x97E1F` (F816).
 
 ## F819 — CoM 1 oracle
 
 Approved 2026-10-20 by the user in conversation. Category: **other**. As F793 for CP 1.60:
 `tools/oracle.py` and `tools/attack_oracle.py` run CoM 1's `WIZARDS.EXE`, using the addresses
-F816 and F449 establish, so `tools/oracle_compare.js` and `tools/attack_compare.js` check the CoM 1
+the CoM 1 diff map and F449 establish, so `tools/oracle_compare.js` and `tools/attack_compare.js` check the CoM 1
 port. Needs F449.1–F449.5.
 
 ## F450.1 — CoM 1 unit types

@@ -36,10 +36,15 @@ differ in how far they drift from 1.31's addresses:
   instrument in [F789](DOS%20reconstructed/F789.cp160-diff-map.md)). Diffing the two localises
   what the community patch actually changed: a "1.31 does X, 1.60 fixed it" claim is false if the
   region implementing X is byte-identical.
-- **CoM 1 keeps the layout but not the offsets.** Same `BATTLE_UNIT` offsets and
-  `BU_ProcessAttack` still at `0x999C9`, but a larger frame (`sub sp,0x34` vs `0x2E`) and
-  internals shifted by tens of bytes. Patched regions are recognisable by `nop` padding.
-  Re-locate rather than assuming MoM's addresses.
+- **CoM 1 keeps the layout, and most offsets, but patches far more.** The load module,
+  segment table and every overlay body keep 1.31's base and size, except overlay 147 (CP 1.60's
+  smaller body) and the last overlay, 164, whose body CoM 1 extends by the file's extra 5,000
+  bytes. Routine entries stay at 1.31's addresses (`BU_ProcessAttack` at `0x999C9`, with a
+  larger frame, `sub sp,0x34` vs `0x2E`), except where an export slot was redirected; inside a
+  patched block the following code shifts by a few to a few hundred bytes. In many overlays
+  CoM 1 carries CP 1.60's bytes, including its relink of overlays 103, 128, 140, 147 and 148.
+  So a 1.31 offset must be mapped, not assumed:
+  [F816](DOS%20reconstructed/F816.com1-diff-map.md) aligns the two builds and maps it.
 
 CoM2 and Warlord are a different engine entirely (`Caster.exe`) and none of this applies to them.
 

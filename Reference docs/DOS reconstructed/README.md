@@ -25,7 +25,8 @@ vocabulary matches.
 | `unitview.c` | MoM 1.31 unit statistics window: its stat rows and their icon drawers |
 | `<ID>.evidence.md` | One item's coverage ledgers, counts, findings and any `disputed` rows |
 | `R6.version-differences.md` | Merged three-build difference index and overlay-aware call closure |
-| `F789.cp160-diff-map.md` | Every MoM 1.31 → CP 1.60 byte difference in `WIZARDS.EXE` and `SPELLDAT.LBX` by routine, overlay export and data table; the overlays CP 1.60 relinked; the *Rulings* addresses (instrument `tools/cp160_diff_map.py`) |
+| `F789.cp160-diff-map.md` | Every MoM 1.31 → CP 1.60 byte difference in `WIZARDS.EXE` and `SPELLDAT.LBX` by routine, overlay export and data table; the overlays CP 1.60 relinked; the *Rulings* addresses (instrument `tools/dos_diff_map.py`) |
+| `F816.com1-diff-map.md` | MoM 1.31 → CoM 1 alignment of `WIZARDS.EXE` and `SPELLDAT.LBX`: CoM 1's layout, how far each reconstructed routine differs, the port's write sites and the *Rulings* addresses at their CoM 1 offsets, and the data tables (instrument `tools/dos_diff_map.py`) |
 | `F448.3.cp160-click.evidence.md` | CP 1.60 diff pass over the click and resolution: each F789 cluster's disposition, `Random`'s changed LFSR feedback and how a die is drawn, and the newly read blocks in `Battle_Unit_Is_Flying`, `BU_Can_Melee_Across_City_Wall`, `Battle_Unit_Attack` and the redraw pass `0x774FB`/`0x7BFC0` (source in `combat.c`) |
 | `F250.4.dos.evidence.md` | Player-target Vertigo/Mind Storm Illusion refusal; bounded `combat.c` splice; every CP 1.60 difference in the combat target screen |
 | `F324.evidence.md` | Vertigo record 53 live binding, complete named player admission/refusal and immediate successful-store continuation |
@@ -142,12 +143,13 @@ fixed order `131 / 160 / com1`:
 
 - `0x8F332` — the address in that build. Always written `0x` + 4–6 hex digits; that is the form
   `verify_dos_derivation.py` scans for, so an annotation in any other form is not a citation.
-- `=` — same address as 1.31. Common, because CP 1.60 is a same-size in-place patch and shares
-  1.31's addresses. CoM 1 is rebased, so it is nearly always a distinct number.
+- `=` — same address as 1.31. Common in both builds: CP 1.60 is a same-size in-place patch, and
+  CoM 1 keeps 1.31's overlay layout, so outside its patched blocks a statement keeps 1.31's
+  address ([F816](F816.com1-diff-map.md)).
 - `—` — the build does not execute this statement.
 
-**Do not rely on CoM 1's addresses being distinct.** They usually are, because CoM 1 is rebased —
-but not always: in `BU_Apply_Specials` CoM 1's copy occupies 1.31's exact `0x8F310`–`0x8F881`.
+**Do not rely on a build's addresses being distinct from 1.31's, or equal to them.** Inside a
+CoM 1 patched block the following statements shift by a few to a few hundred bytes.
 `verify_dos_derivation.py` therefore scopes annotations and inventory rows to the selected build
 before constructing its citation set. `split_dos_derivation.py` exposes the same extractor as a
 CLI when a reviewer wants to inspect the exact per-build citation list.
