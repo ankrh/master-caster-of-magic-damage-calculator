@@ -9228,7 +9228,8 @@ void FUN_7A80A(int side)                                         /* 131:0x7A80A 
  * 0x9E979 and the lookup 0x7A46B. Only MoM 1.31 was examined, so each annotation
  * carries only its 131 field, except the lookup's CP160 branch (CP 1.60's body at
  * 0x7A4C0, overlay 103's relinked slot 5). F449.2 added CoM 1: com1 fields throughout, the
- * COM1 branch of 0x9E8C0, and the lookup's CP 1.60 body, which CoM 1 shares. Notation as in F399: _battle_units[] is the battle-unit array (far
+ * COM1 branch of 0x9E8C0, and the lookup's CP 1.60 body, which CoM 1 shares; F449.5h checked
+ * 0x9E8C0 and 0x9E979 (F449.5h.com1-movement-walls.evidence.md). Notation as in F399: _battle_units[] is the battle-unit array (far
  * [0x922A]), _UNITS[] the unit array (far [0x9EC2]), combat_enchantments[] the byte block at far
  * [0x922E], g_XXXX the DGROUP word at 0xXXXX (_combat_node_type for 0xC7C2); F398 field
  * names are labels. These routines read grid, _CITIES, _NODES and _SPELL_DATA
@@ -9367,11 +9368,11 @@ int FUN_ED6A5(int a, int b, int c)                               /* 131:0xED6A5 
     return 1;                                                    /* 131:0xED714, 131:0xED717  com1:= */
 }                                                                /* 131:0xED719..0xED71A  com1:= */
 
-/* ovl124 slot 0: far-called from 0x6B227 with d = 0 and from 0x7EA52 with d = 1 */
+/* ovl124 slot 0: far-called from 0x6B227 (com1:0x6B1ED) with d = 0 and from 0x7EA52 with d = 1 */
 int FUN_9E8C0(int a, int b, int c, int d)                        /* 131:0x9E8C0  com1:= */
 {
     int r;  /* si */
-    int t;  /* di */
+    int t;  /* di; CoM 1 keeps the residue in dx */
 
     r = 0;                                                       /* 131:0x9E8C5  com1:= */
     if (FUN_ED6A5(a, b, c) != 0)                                 /* 131:0x9E8C7..0x9E8DA, 131:0x9E8D0  com1:= */
@@ -9404,6 +9405,8 @@ int FUN_9E8C0(int a, int b, int c, int d)                        /* 131:0x9E8C0 
         r = E8C0_RET_UNKNOWN_3;                                  /* 131:—  160:—  com1:0x9E963 */
     if (t == E8C0_RESIDUE_UNKNOWN_AA)                            /* 131:—  160:—  com1:0x9E966..0x9E96A */
         r = E8C0_RET_UNKNOWN_4;                                  /* 131:—  160:—  com1:0x9E96C */
+    /* Every call, city or not: a Guardian node on the combat square owned by [0xC584] writes the
+       battlefield's Heavenly Light byte. The helper clobbers DI, which this routine saves. */
     com1_apply_guardian_node_heavenly_light();                   /* near call; 131:—  160:—  com1:0x9E96F */
     return r;                                                    /* nop; 131:—  160:—  com1:0x9E973 */
 #else
@@ -12755,31 +12758,48 @@ void far FUN_BBB4E(void)
 #define F430_9EAAF_RET_UNKNOWN_4        4
 #define F430_9EAAF_RET_UNKNOWN_5        5
 
-/* 0x9F7B8(side): 1 when 0x9EAAF(side) == 0 and side has a hero or only flagged units */
-int16_t FUN_9F7B8(int16_t side)                                       /* 131:0x9F7B8 */
+#define F430_COM1_BU14_UNKNOWN_2        0x02   /* BATTLE_UNIT +0x14, signed "<= 2": com1:0x9F865 */
+
+/* 0x9F7B8(side): 1 when 0x9EAAF(side) == 0 and side has a hero or only flagged units;
+ * CoM 1: and only flagged units, of which it has at least one */
+int16_t FUN_9F7B8(int16_t side)                                       /* 131:0x9F7B8  com1:= */
 {
     int16_t ratio_class;                        /* [bp-2] */
-    int16_t hero_count = 0;                     /* di      131:0x9F7C0 */
-    int16_t flagged    = 0;                     /* [bp-4]  131:0x9F7C2 */
-    int16_t count      = 0;                     /* [bp-6]  131:0x9F7C7 */
+    int16_t hero_count = 0;                     /* di      131:0x9F7C0  com1:— (di is count) */
+    int16_t flagged    = 0;                     /* [bp-4]  131:0x9F7C2  com1:= */
+    int16_t count      = 0;                     /* [bp-6]  131:0x9F7C7; com1: di, zeroed com1:0x9F7C0;
+                                                   [bp-6] is still cleared at com1:0x9F7C7 and not read */
     int16_t i;                                  /* si */
 
-#if BUILD == CP160
+#if BUILD == CP160 || BUILD == COM1
     /* the result stays in ax; [bp-2] is not written */
-    ratio_class = FUN_9EAAF(side);                                    /* 131:—  160:0x9F7CC..0x9F7D3, jmp 0x9F7FB at 160:0x9F7D4 */
-    if ((uint8_t)g_C79A != 0)                                         /* cmp byte [0xC79A],0: 131:—  160:0x9F7FB..0x9F800 */
-        return 0;                                                     /* 131:—  160:0x9F800 -> 0x9F7DD -> 0x9F891 */
-    if (ratio_class != F430_9EAAF_RET_UNKNOWN_0)                      /* jmp 0x9F7D7, or ax,ax: 131:—  160:0x9F802, 160:0x9F7D9..0x9F7DB */
-        return 0;                                                     /* 131:—  160:0x9F7DD -> 0x9F891 */
+    ratio_class = FUN_9EAAF(side);                                    /* 131:—  160:0x9F7CC..0x9F7D3, call 0x9F7D0, jmp 0x9F7FB at 160:0x9F7D4
+                                                                         com1:0x9F7CC..0x9F7D3, call 0x9F7D0, jmp 0x9F7FB at com1:0x9F7D4 */
+    if ((uint8_t)g_C79A != 0)                                         /* cmp byte [0xC79A],0: 131:—  160:0x9F7FB..0x9F800  com1:0x9F7FB..0x9F800 */
+        return 0;                                                     /* 131:—  160:0x9F800 -> 0x9F7DD -> 0x9F891  com1:0x9F800 -> 0x9F7DD */
+    if (ratio_class != F430_9EAAF_RET_UNKNOWN_0)                      /* jmp 0x9F7D7, or ax,ax: 131:—  160:0x9F802, 160:0x9F7D9..0x9F7DB
+                                                                         com1:0x9F802, com1:0x9F7D9..0x9F7DB */
+        return 0;                                                     /* 131:—  160:0x9F7DD -> 0x9F891  com1:0x9F7DD */
 #else
     ratio_class = FUN_9EAAF(side);                                    /* 131:0x9F7CC..0x9F7D4, push cs; call 0x9F7D0 */
     if (ratio_class != F430_9EAAF_RET_UNKNOWN_0)                      /* 131:0x9F7D7 */
         return 0;                                                     /* 131:0x9F7DD -> 0x9F891 */
 #endif
-    for (i = 0; i < _combat_total_unit_count; i++) {                  /* 131:0x9F7E0, 0x9F876, 0x9F877 */
-        if ((_battle_units[i].status == F430_BUS_UNKNOWN_0             /* 131:0x9F7F2 */
-          || _battle_units[i].status == F430_BUS_UNKNOWN_3)            /* 131:0x9F806 */
-         && _battle_units[i].controller_idx == side) {                 /* 131:0x9F81A..0x9F822 */
+    for (i = 0; i < _combat_total_unit_count; i++) {                  /* 131:0x9F7E0, 0x9F876, 0x9F877  com1:= */
+        if ((_battle_units[i].status == F430_BUS_UNKNOWN_0             /* 131:0x9F7F2  com1:= */
+          || _battle_units[i].status == F430_BUS_UNKNOWN_3)            /* 131:0x9F806  com1:=; reached by
+                                                                         jmp 0x9F806 at com1:0x9F7F9, no reload */
+         && _battle_units[i].controller_idx == side) {                 /* 131:0x9F81A..0x9F822  com1:= */
+#if BUILD == COM1
+            count++;                                                  /* inc di: com1:0x9F824 */
+            (void)(_UNITS[_battle_units[i].unit_idx].Hero_Slot
+                    > F430_HERO_SLOT_UNKNOWN_FF);                     /* tested, no effect: jle 0x9F84A over
+                                                                         the nop at 0x9F849; com1:0x9F834..0x9F847 */
+            if ((_battle_units[i].Abilities & F430_ABL_UNKNOWN_0020)   /* jne 0x9F873: com1:0x9F857..0x9F85D */
+             || (_battle_units[i].UNKNOWN_14 <= F430_COM1_BU14_UNKNOWN_2   /* jg 0x9F876: com1:0x9F865..0x9F86A */
+              && _battle_units[i].UNKNOWN_14 > F430_BU14_UNKNOWN_0))   /* jle 0x9F876: com1:0x9F86C..0x9F871 */
+                flagged++;                                            /* com1:0x9F873 */
+#else
             count++;                                                  /* 131:0x9F824 */
             if (_UNITS[_battle_units[i].unit_idx].Hero_Slot
                     > F430_HERO_SLOT_UNKNOWN_FF)                      /* 131:0x9F834..0x9F847 */
@@ -12787,33 +12807,70 @@ int16_t FUN_9F7B8(int16_t side)                                       /* 131:0x9
             if ((_battle_units[i].Abilities & F430_ABL_UNKNOWN_0020)   /* 131:0x9F857 */
              || _battle_units[i].UNKNOWN_14 > F430_BU14_UNKNOWN_0)     /* 131:0x9F86C */
                 flagged++;                                            /* 131:0x9F873 */
+#endif
         }
     }
+#if BUILD == COM1
+    if (count == 0)                                                   /* or di,di; je 0x9F891: com1:0x9F880..0x9F882 */
+        return 0;                                                     /* com1:0x9F891 */
+    if (count == flagged)                                             /* com1:0x9F884..0x9F88A */
+        return 1;                                                     /* com1:0x9F88C */
+    return 0;                                                         /* com1:0x9F891 */
+#else
     if (hero_count > 0                                                /* 131:0x9F880 */
      || count == flagged)                                             /* 131:0x9F884..0x9F88A */
         return 1;                                                     /* 131:0x9F88C */
     return 0;                                                         /* 131:0x9F891 */
+#endif
 }
 
-/* 0x9EAAF(side): compares side's counted strength with every other controller's */
-int16_t FUN_9EAAF(int16_t side)                                       /* 131:0x9EAAF */
+/* 0x9EAAF(side): compares side's counted strength with every other controller's.
+ * CP 1.60 and CoM 1 (byte-identical here, F449.5h) also count a unit whose Confusion_State is
+ * CONFUSION_SWITCHED_SIDES for the other group, and never skip the 1.31 untargeted units. */
+int16_t FUN_9EAAF(int16_t side)                                       /* 131:0x9EAAF  com1:= */
 {
-    int16_t own_strength   = 0;                 /* di      131:0x9EAB7 */
-    int16_t enemy_strength = 0;                 /* [bp-2]  131:0x9EAB9 */
+    int16_t own_strength   = 0;                 /* di      131:0x9EAB7  com1:= */
+    int16_t enemy_strength = 0;                 /* [bp-2]  131:0x9EAB9  com1:= */
     int16_t result;                             /* [bp-4] */
     int16_t strength;                           /* [bp-6] */
-    int16_t own_attack     = 0;                 /* [bp-8]  131:0x9EABE */
-    int16_t enemy_attack   = 0;                 /* [bp-0A] 131:0x9EAC3 */
+    int16_t own_attack     = 0;                 /* [bp-8]  131:0x9EABE  com1:= */
+    int16_t enemy_attack   = 0;                 /* [bp-0A] 131:0x9EAC3  com1:= */
     int16_t i;                                  /* si */
 
-    for (i = 0; i < _combat_total_unit_count; i++) {                  /* 131:0x9EAC8, 0x9EB96, 0x9EB97 */
-        if (_battle_units[i].status != F430_BUS_UNKNOWN_0)             /* 131:0x9EADA */
-            continue;                                                 /* 131:0x9EAE1 */
+    for (i = 0; i < _combat_total_unit_count; i++) {                  /* 131:0x9EAC8, 0x9EB96, 0x9EB97  com1:= */
+        if (_battle_units[i].status != F430_BUS_UNKNOWN_0)             /* 131:0x9EADA  com1:= */
+            continue;                                                 /* 131:0x9EAE1  com1:= */
+#if BUILD == CP160 || BUILD == COM1
+        /* The [0xC51C] and +0x43 tests still run, then `jmp 0x9EB16` replaces 1.31's jne
+           (160:0x9EAFD  com1:0x9EAFD): no unit is skipped, and the controller test is
+           unreachable (160:0x9EAFF..0x9EB13  com1:0x9EAFF..0x9EB13, je at 0x9EB11). */
+        (void)(g_C51C >= F430_C51C_TARGET_TEST_FROM                   /* jl 0x9EB16: 160:0x9EAE4..0x9EAE9  com1:0x9EAE4..0x9EAE9 */
+            && _battle_units[i].target_battle_unit_idx == F430_TARGET_BU_UNKNOWN_FF); /* 160:0x9EAF8..0x9EAFD  com1:0x9EAF8..0x9EAFD */
+#else
         if (g_C51C >= F430_C51C_TARGET_TEST_FROM                      /* 131:0x9EAE4 */
          && _battle_units[i].target_battle_unit_idx == F430_TARGET_BU_UNKNOWN_FF   /* 131:0x9EAF8 */
          && _battle_units[i].controller_idx != F430_CONTROLLER_IDX_UNKNOWN_0)      /* 131:0x9EB0C */
             continue;                                                 /* 131:0x9EB13 */
-        strength = FUN_BB9DF(i);                                      /* 131:0x9EB16..0x9EB1D, lcall 0x9EB17 */
+#endif
+        strength = FUN_BB9DF(i);                                      /* 131:0x9EB16..0x9EB1D, lcall 0x9EB17  com1:= */
+#if BUILD == CP160 || BUILD == COM1
+        /* ES:BX stays on the record loaded at 160:0x9EB20  com1:0x9EB20 for every field read below. */
+        if (_battle_units[i].controller_idx == side) {                 /* 160:0x9EB20..0x9EB35  com1:0x9EB20..0x9EB35 */
+            own_strength += strength;                                 /* 160:0x9EB37  com1:0x9EB37 */
+            own_attack += _battle_units[i].melee + _battle_units[i].ranged;     /* 160:0x9EB3A..0x9EB47  com1:0x9EB3A..0x9EB47 */
+            if (_battle_units[i].Confusion_State == CONFUSION_SWITCHED_SIDES) { /* jne 0x9EB5A: 160:0x9EB4A..0x9EB4F  com1:0x9EB4A..0x9EB4F */
+                enemy_attack += _battle_units[i].melee + _battle_units[i].ranged; /* the same dx; 160:0x9EB51  com1:0x9EB51 */
+                enemy_strength += strength;                           /* 160:0x9EB54..0x9EB57  com1:0x9EB54..0x9EB57 */
+            }                                                         /* ten nops 0x9EB5A..0x9EB63; jmp 0x9EB96 at 160:0x9EB64  com1:0x9EB64 */
+        } else {
+            enemy_strength += strength;                               /* 160:0x9EB66..0x9EB69  com1:0x9EB66..0x9EB69 */
+            enemy_attack += _battle_units[i].melee + _battle_units[i].ranged;   /* 160:0x9EB6C..0x9EB79  com1:0x9EB6C..0x9EB79 */
+            if (_battle_units[i].Confusion_State == CONFUSION_SWITCHED_SIDES) { /* jne 0x9EB89: 160:0x9EB7C..0x9EB81  com1:0x9EB7C..0x9EB81 */
+                own_attack += _battle_units[i].melee + _battle_units[i].ranged; /* the same dx; 160:0x9EB83  com1:0x9EB83 */
+                own_strength += strength;                             /* 160:0x9EB86  com1:0x9EB86 */
+            }                                                         /* thirteen nops 0x9EB89..0x9EB95 */
+        }
+#else
         if (_battle_units[i].controller_idx == side) {                 /* 131:0x9EB2D..0x9EB35 */
             own_strength += strength;                                 /* 131:0x9EB37 */
             own_attack += _battle_units[i].melee + _battle_units[i].ranged;     /* 131:0x9EB47..0x9EB61 */
@@ -12821,24 +12878,26 @@ int16_t FUN_9EAAF(int16_t side)                                       /* 131:0x9
             enemy_strength += strength;                               /* 131:0x9EB66 */
             enemy_attack += _battle_units[i].melee + _battle_units[i].ranged;   /* 131:0x9EB79..0x9EB93 */
         }
+#endif
     }
-    if (own_strength == 0 || own_attack == 0)                         /* 131:0x9EBA0, 0x9EBA4 */
-        return F430_9EAAF_RET_UNKNOWN_0;                              /* 131:0x9EBAA */
-    if (enemy_strength == 0 || enemy_attack == 0)                     /* 131:0x9EBAE, 0x9EBB4 */
-        return F430_9EAAF_RET_UNKNOWN_5;                              /* 131:0x9EBBA */
-    if (enemy_strength / own_strength > 3)                            /* 131:0x9EBBF..0x9EBC8 */
-        result = F430_9EAAF_RET_UNKNOWN_0;                            /* 131:0x9EBCA */
-    else if (enemy_strength / own_strength > 2)                       /* 131:0x9EBD1..0x9EBDA */
-        result = F430_9EAAF_RET_UNKNOWN_1;                            /* 131:0x9EBDC */
-    else if (enemy_strength * 2 >= own_strength * 3)                  /* 131:0x9EBE3..0x9EBF3 */
-        result = F430_9EAAF_RET_UNKNOWN_2;                            /* 131:0x9EBF5 */
-    else if (own_strength / enemy_strength > 3)                       /* 131:0x9EBFC..0x9EC05 */
-        result = F430_9EAAF_RET_UNKNOWN_5;                            /* 131:0x9EC07 */
-    else if (own_strength / enemy_strength > 2)                       /* 131:0x9EC0E..0x9EC17 */
-        result = F430_9EAAF_RET_UNKNOWN_4;                            /* 131:0x9EC19 */
+    if (own_strength == 0 || own_attack == 0)                         /* 131:0x9EBA0, 0x9EBA4  com1:= */
+        return F430_9EAAF_RET_UNKNOWN_0;                              /* 131:0x9EBAA  com1:= */
+    if (enemy_strength == 0 || enemy_attack == 0)                     /* 131:0x9EBAE, 0x9EBB4  com1:= */
+        return F430_9EAAF_RET_UNKNOWN_5;                              /* 131:0x9EBBA  com1:= */
+    if (enemy_strength / own_strength > 3)                            /* 131:0x9EBBF..0x9EBC8  com1:= */
+        result = F430_9EAAF_RET_UNKNOWN_0;                            /* 131:0x9EBCA  com1:= */
+    else if (enemy_strength / own_strength > 2)                       /* 131:0x9EBD1..0x9EBDA  com1:= */
+        result = F430_9EAAF_RET_UNKNOWN_1;                            /* 131:0x9EBDC  com1:= */
+    else if (own_strength * 4 < enemy_strength * 3)                   /* imul 3, shl 2, cmp dx,ax / jge;
+                                                                         131:0x9EBE3..0x9EBF3  com1:= */
+        result = F430_9EAAF_RET_UNKNOWN_2;                            /* 131:0x9EBF5  com1:= */
+    else if (own_strength / enemy_strength > 3)                       /* 131:0x9EBFC..0x9EC05  com1:= */
+        result = F430_9EAAF_RET_UNKNOWN_5;                            /* 131:0x9EC07  com1:= */
+    else if (own_strength / enemy_strength > 2)                       /* 131:0x9EC0E..0x9EC17  com1:= */
+        result = F430_9EAAF_RET_UNKNOWN_4;                            /* 131:0x9EC19  com1:= */
     else
-        result = F430_9EAAF_RET_UNKNOWN_3;                            /* 131:0x9EC20 */
-    return result;                                                    /* 131:0x9EC25 */
+        result = F430_9EAAF_RET_UNKNOWN_3;                            /* 131:0x9EC20  com1:= */
+    return result;                                                    /* 131:0x9EC25  com1:= */
 }
 
 /* 0xBB9DF(bu_idx): a battle unit's strength score */

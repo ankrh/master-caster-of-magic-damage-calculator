@@ -2452,7 +2452,8 @@ int16_t __far Unit_Moves2(int16_t unit_idx)
             /* CoM still reads and compares the signed byte, then 0x98669: EB 1E skips the
                retained owner comparison and balance writes on every iteration. */
             (void)(players[player_idx].Globals[OE_WIND_MASTERY] > 0);
-            goto wind_mastery_next_player;
+                                                  /* com1:0x9865B..0x98668 */
+            goto wind_mastery_next_player;       /* com1:0x98669 EB1E */
 #else
             if (players[player_idx].Globals[OE_WIND_MASTERY] <= 0)
                 goto wind_mastery_next_player;   /* 131:0x98669 7E1E  160:= */
@@ -2657,7 +2658,7 @@ int16_t __far Battle_Unit_Moves2(int16_t bu_idx)
     struct s_UNIT __far *u;
     uint32_t ench;
     int16_t item_moves = 0;                    /* com1:0x9F16C */
-    uint8_t item_endurance = 0;                /* com1:0x9F171 */
+    uint8_t item_movement_bit = 0;             /* com1:0x9F171 */
     int16_t moves2, k;
 
     if (bu->Web_HP > 0)                        /* com1:0x9F13B/0x9F140 */
@@ -2679,9 +2680,9 @@ int16_t __far Battle_Unit_Moves2(int16_t bu_idx)
                 continue;
             /* Record indexing truncates the accepted word item index to signed byte before
                multiplying by the 50-byte stride: com1:0x9F1B9 `B8 3200`, 0x9F1BC `F6 2F`. */
-            if (_ITEMS[(int8_t)item].Powers & IP_ENDURANCE)
+            if (_ITEMS[(int8_t)item].Powers & IP_MOVEMENT_PLUS_TWO_INPUT)
                                                 /* com1:0x9F1C4/0x9F1CA */
-                item_endurance = 1;             /* com1:0x9F1CC */
+                item_movement_bit = 1;          /* com1:0x9F1CC */
             item_moves += (int8_t)_ITEMS[(int8_t)item].moves2;
                                                 /* com1:0x9F1D0..0x9F1D5 */
         }
@@ -2705,7 +2706,7 @@ int16_t __far Battle_Unit_Moves2(int16_t bu_idx)
         if (u->mutations & UM_CHAOS_CHANNELS_WINGS) /* com1:0x9F220/0x9F225 */
             moves2 = 4;                         /* com1:0x9F227 */
     }
-    if (item_endurance || (ench & UE_ENDURANCE))/* com1:0x9F22A/0x9F22E/0x9F235 */
+    if (item_movement_bit || (ench & UE_ENDURANCE))/* com1:0x9F22A/0x9F22E/0x9F235 */
         moves2 += 2;                            /* com1:0x9F237 */
 
     bu = BU_From_DI_0x9F2D4(bu_idx);            /* call com1:0x9F23A */
