@@ -19,7 +19,10 @@ versioned sources (`FILE_SETS`), never the user's own game install:
 Startup runs the program entry through `@Sysinit@@InitExe`, skipping the initialization of every
 `@Vcl@` unit at `@System@InitUnits`' call site (no window, device context or screen exists), then
 `@Init@GameInitialize`, which reads every INI and `.CAS` file the game loads. A machine after
-startup can be snapshotted and restored, so a run pays the startup once.
+startup can be snapshotted and restored, so a run pays the startup once. `boot_cached` keeps the
+post-startup machine on disk, outside the repository: $CASTER_MACHINE_CACHE, else
+~/.cache/caster-machine. An entry is keyed by the version, the executable's md5, this file and
+every file of the version's virtual install, so a change to any of them boots afresh.
 
 Known limits: no structured exception dispatch (`RaiseException` halts), no threads, and a run
 that reaches GUI, sound or rendering code halts at its first import.
@@ -27,9 +30,11 @@ that reaches GUI, sound or rendering code halts at its first import.
 import collections
 import hashlib
 import os
+import pickle
 import struct
 import sys
 import time
+import zlib
 
 import pefile
 from unicorn import (Uc, UcError, UC_ARCH_X86, UC_MODE_32, UC_PROT_ALL, UC_HOOK_CODE, UC_HOOK_INTR,
@@ -97,11 +102,14 @@ def identity():
 
 
 class Symbols:
-    """Address -> `procedure+offset` from the executable's TD32 symbols."""
+    """Address -> `procedure+offset` from the executable's TD32 symbols, and its typed constants."""
 
     def __init__(self, path):
         c = Caster(path)
         self.procs = c.procs
+        self.consts = {}
+        for name, value in c.consts:
+            self.consts.setdefault(name, value)
         self.rows = sorted((va, plen, name) for name, (va, _fo, plen, _mod) in c.procs.items())
         self.starts = [r[0] for r in self.rows]
 
@@ -156,10 +164,17 @@ class Machine:
         self.uc.mem_map(page, PAGE, UC_PROT_ALL)
         self.mapped.add(page)
         if self.base <= page < self.image_end:
+            self.uc.mem_write(page, self._initial(page))
+
+    def _initial(self, page):
+        """A page's contents when first mapped: the image's section bytes, else zeros."""
+        b = bytearray(PAGE)
+        if self.base <= page < self.image_end:
             for va, raw in self.secs:
                 lo, hi = max(va, page), min(va + len(raw), page + PAGE)
                 if lo < hi:
-                    self.uc.mem_write(lo, raw[lo - va:hi - va])
+                    b[lo - page:hi - page] = raw[lo - va:hi - va]
+        return bytes(b)
 
     def _lazy(self, uc, access, addr, size, value, user):
         if addr < PAGE or addr >= 0x80000000:
@@ -201,8 +216,9 @@ class Machine:
 
     def restore(self, snap):
         pages, ctx, heap = snap
+        # A page first mapped after the snapshot returns to what mapping it wrote.
         for p in self.mapped - set(pages):
-            self.uc.mem_write(p, bytes(PAGE))
+            self.uc.mem_write(p, self._initial(p))
         for p, b in pages.items():
             self.uc.mem_write(p, b)
         self.uc.context_restore(ctx)
@@ -834,3 +850,78 @@ def boot(version, path=None):
     if m.win.missing:
         raise Halt(f'{version}: the game asked for files the virtual install lacks: {sorted(m.win.missing)}')
     return m
+
+
+# The post-startup cache ----------------------------------------------------------------------------
+
+CACHE_FORMAT = 2
+
+
+def cache_dir():
+    return os.environ.get('CASTER_MACHINE_CACHE') or os.path.join(os.path.expanduser('~'), '.cache',
+                                                                 'caster-machine')
+
+
+def _cache_key(version, md5):
+    h = hashlib.sha256()
+    h.update(f'{CACHE_FORMAT}\0{version}\0{md5}\0'.encode())
+    h.update(open(os.path.abspath(__file__), 'rb').read())
+    files, _ini = game_files(version)
+    for k in sorted(files):
+        h.update(k.encode() + b'\0' + hashlib.sha256(files[k]).digest())
+    return h.hexdigest()
+
+
+def _save(m, path):
+    pages, ctx, heap = m.snapshot()
+    state = {
+        'mapped': sorted(pages),
+        'pages': {p: zlib.compress(b, 1) for p, b in pages.items() if any(b)},
+        'ctx': ctx, 'heap': heap, 'next_stub': m.next_stub,
+        'dynamic': list(m.win.dynamic.items()),
+        'win': {k: getattr(m.win, k) for k in ('tls', 'last_error', 'handles', 'next_handle', 'libs')},
+        'boot_seconds': m.boot_seconds, 'skipped_inits': m.skipped_inits,
+    }
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + '.%d.tmp' % os.getpid()
+    with open(tmp, 'wb') as f:
+        pickle.dump(state, f, protocol=pickle.HIGHEST_PROTOCOL)
+    os.replace(tmp, path)
+
+
+def _load(version, path, exe):
+    state = pickle.load(open(path, 'rb'))
+    m = Machine(exe)
+    files, ini = game_files(version)
+    m.win = Win(m, files, ini)
+    m.version = version
+    for name, a in state['dynamic']:
+        n, v = DYNAMIC[name]
+        m.imports[a] = 'dynamic!' + name
+        m.handlers['dynamic!' + name] = (lambda v, n: lambda m2: (v, n))(v, n)
+        m.win.dynamic[name] = a
+    m.next_stub = state['next_stub']
+    for k, v in state['win'].items():
+        setattr(m.win, k, v)
+    for p in state['mapped']:
+        m._map(p)
+        b = state['pages'].get(p)
+        m.uc.mem_write(p, zlib.decompress(b) if b is not None else bytes(PAGE))
+    m.uc.context_restore(state['ctx'])
+    m.heap = state['heap']
+    m.boot_seconds = state['boot_seconds']
+    m.skipped_inits = state['skipped_inits']
+    return m
+
+
+def boot_cached(version, path=None):
+    """`boot(version)`, from the on-disk cache when it holds this version's post-startup machine
+    (see the module docstring). Returns the machine and whether it came from the cache."""
+    default, md5 = identity()
+    exe = path or default
+    entry = os.path.join(cache_dir(), '%s-%s.pickle' % (version, _cache_key(version, md5)[:20]))
+    if os.path.exists(entry):
+        return _load(version, entry, exe), True
+    m = boot(version, exe)
+    _save(m, entry)
+    return m, False

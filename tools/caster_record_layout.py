@@ -125,6 +125,14 @@ UNITT = [
 
 SUB = {'ItemT': ITEMT, 'AttackFlagsT': ATTACKFLAGS}
 
+# Signedness, which the B/W/D kinds above do not carry (Typedec.pas `unitT`): every D is
+# `integer` and every W `smallint` except `sound : word`; a B is `boolean` or `byte` except these
+# `shortint` fields.
+UNITT_SHORTINT = {'maxcharges', 'chargesleft', 'ResistToAll', 'HolyBonus', 'regeneration',
+                  'overlandcommand', 'level', 'owner', 'combatattacksdone', 'webleft',
+                  'confusioneffect', 'Neutrallock', 'eotheal', 'eothealperc'}
+UNITT_WORD = {'sound'}
+
 
 def measure(fields):
     """-> (size, align, [(path, offset, elemsize, count)]) for one record."""
