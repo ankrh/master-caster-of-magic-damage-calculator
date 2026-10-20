@@ -175,6 +175,8 @@ the combat-summon loader; Chaos Surge as a count, replacing the player-0 Ruling;
 other holders; Exaltation narrowing the bonus-HP deviation; "Realm Ward" renamed Spell Ward in
 the spell-ward deviation; the strategic-defender Ruling with CoM 1 offering the control.
 F816's map lists the *Rulings* addresses that have no CoM 1 match.
+CoM 1's Lycanthropy clears the weapon quality and five enchantments (`com1:0xADA71`, `0xADA77`;
+F449.5g), so the Werewolves half of the weapon-quality Ruling does not hold for CoM 1.
 
 ## F449 — CoM 1 records, combat start and click path
 
@@ -226,7 +228,7 @@ Also (user, 2026-09-30, from F490): sweep the CoM 1 fixture prose that cites the
 
 ## F457 — CoM 1 requests
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Split by request family before starting, against *CoM 1 control set*. The CoM 1 requests, including the CoM 1 halves of the absorbed DOS rows, Focus Magic and Spell Lock (`Reference docs/DOS reconstructed/F326.evidence.md`, `F327.evidence.md`), and the CoM 1 half of F229 (the created-undead Exorcise penalty). Decision for the user, carried from F414: F429 moved the defending city's controls to the globals frame, and the `heavenlyLight` global states the city enchantment, so decide where Guardian Spirit's node path belongs (a Guardian Spirit melded with a node gives its defenders Heavenly Light's bonus, `Reference docs/CoM helptext.txt`:901). The modern rows apply the same decision. Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F456.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Split by request family before starting, against *CoM 1 control set*. The CoM 1 requests, including the CoM 1 halves of the absorbed DOS rows, Focus Magic and Spell Lock (`Reference docs/DOS reconstructed/F326.evidence.md`, `F327.evidence.md`), and the CoM 1 half of F229 (the created-undead Exorcise penalty). The CoM 1 overland admissions and stores to port are in the *CoM 1* sections of `F404.target-screen.evidence.md`, `F404b.target-picker.evidence.md`, `F778.in-place-conversions.evidence.md` and D37 (F449.5g). Decision for the user, carried from F414: F429 moved the defending city's controls to the globals frame, and the `heavenlyLight` global states the city enchantment, so decide where Guardian Spirit's node path belongs (a Guardian Spirit melded with a node gives its defenders Heavenly Light's bonus, `Reference docs/CoM helptext.txt`:901). The modern rows apply the same decision. Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F456.
 Also (user, 2026-09-29, from F440): cite DOS sources for, or narrow, the PROVENANCE entries this version's pre-port readers use without a cited DOS source (`woundedTopFigureHp`, `damageSpellResolution`, `wallOfFireToHit`, `wallOfFireAreaShape`) when this row retires those readers.
 Also the CoM 1 halves of the absorbed DOS rows; for Vertigo, CoM 1 has no local rebuild after the
 cast (`F324.evidence.md`). The absorbed DOS rows' leads, whose MoM 1.31 and CP 1.60 halves are ported (CP 1.60 in F454);
