@@ -2605,6 +2605,75 @@ void __near com1_apply_toblock_cap(void)
 }
 #endif
 
+/* Random(faces), resident [0xFFA8,0x10038), the d10 and d100 of every roll above (reached
+ * through far 00B0:00D8). A 32-bit LFSR shifts RANDOM_WORD_BITS fresh bits into a word,
+ * first bit most significant, and the face is that word mod faces, plus 1. F448.3 (*Random*)
+ * reads the 1.31 and CP 1.60 feedback; F449.5d the CoM 1 build and how its dice are weighted. */
+#define RANDOM_STATE_LO        (*(uint16_t __near *)0x7846) /* SI while drawing */
+#define RANDOM_STATE_HI        (*(uint16_t __near *)0x7848) /* DI while drawing */
+#define RANDOM_ZERO_FACES_MSG  ((const char __near *)0x7862) /* "RND no 0's" */
+#define RANDOM_ZERO_STATE      0x30BE                       /* MOV SI,0x30BE at 0x10015 */
+#if BUILD == COM1
+#define RANDOM_WORD_BITS       13                           /* B9 0D 00 at com1:0xFFCF */
+#else
+#define RANDOM_WORD_BITS       9                            /* B9 09 00 at 131:0xFFCF  160:= */
+#endif
+extern void __far FUN_07689(const char __near *message);  /* far 04B5:0139; F516 */
+
+int16_t __far Random(int16_t faces)
+{
+    uint16_t word;                    /* [bp-4] */
+    uint32_t state;                   /* DI:SI */
+    uint16_t feedback;                /* AX bit 0 */
+    int16_t  bits;                    /* CX */
+
+#if BUILD == COM1
+    /* PUSH CX at com1:0xFFB0 and POP CX at com1:0x10031 keep the caller's CX. */
+#endif
+    if (faces == 0)                   /* CMP [BP+6],0 / JNE ->0xFFC0;
+                                         131:0xFFB0..0xFFB4  160:=  com1:0xFFB1..0xFFB5 */
+        FUN_07689(RANDOM_ZERO_FACES_MSG);
+                                      /* MOV AX,0x7862 / PUSH AX at 131:0xFFB6  160:=;
+                                         PUSH 0x7862 at com1:0xFFB7;
+                                         lcall 04B5:0139 at 131:0xFFBA  160:=  com1:= */
+    word = 0;                         /* 131:0xFFC0  160:=  com1:= */
+    state = ((uint32_t)RANDOM_STATE_HI << 16) | RANDOM_STATE_LO;
+                                      /* 131:0xFFC7..0xFFCB  160:=  com1:= */
+    for (bits = RANDOM_WORD_BITS; bits != 0; --bits) {
+                                      /* MOV CX at 131:0xFFCF  160:=  com1:=;
+                                         LOOP ->0xFFD2 at 131:0x10009  160:=  com1:= */
+#if BUILD == MOM131
+        feedback = (uint16_t)(state ^ state >> 1 ^ state >> 2 ^ state >> 4 ^ state >> 6
+                              ^ state >> 31) & 1;
+                                      /* SHR DX / RCR BX pairs with XOR AX,BX after shifts
+                                         1, 2, 4 and 6, then XOR AL,DH for bit 31;
+                                         131:0xFFD2..0xFFFA  160:—  com1:— */
+#else
+        feedback = (uint16_t)(state ^ state >> 10 ^ state >> 30 ^ state >> 31) & 1;
+                                      /* SHR BX,0xA / XOR, SHR DX,0xE / XOR, SHR DX,1 / XOR;
+                                         131:—  160:0xFFD2..0xFFE6  com1:0xFFD2..0xFFE6;
+                                         JMP ->0xFFFC at 160:0xFFE8  com1:0xFFE8 leaves 1.31's
+                                         taps at 0xFFEA..0xFFFB unreachable */
+#endif
+        word = (uint16_t)(word << 1) | feedback;
+                                      /* MOV DX,AX / SHR DX,1 / RCL [BP-4],1;
+                                         131:0xFFFC..0x10000  160:=  com1:= */
+        state = state >> 1 | (uint32_t)feedback << 31;
+                                      /* SHR AX,1 / RCR DI,1 / RCR SI,1;
+                                         131:0x10003..0x10007  160:=  com1:= */
+    }
+    if (state == 0)                   /* CMP SI,0 / JNE, CMP DI,0 / JNE ->0x10018;
+                                         131:0x1000B..0x10013  160:=  com1:= */
+        state = RANDOM_ZERO_STATE;    /* 131:0x10015  160:=  com1:= */
+    RANDOM_STATE_LO = (uint16_t)state;          /* 131:0x10018  160:=  com1:= */
+    RANDOM_STATE_HI = (uint16_t)(state >> 16);  /* 131:0x1001C  160:=  com1:= */
+    return (int16_t)word % faces + 1; /* CWD / IDIV [BP+6] / INC DX: word is below 2^13, so
+                                         the signed division is the unsigned one;
+                                         131:0x10022..0x1002D  160:=  com1:=; then JMP ->0x10032
+                                         at 131:0x10030  160:=, NOP at com1:0x10030 */
+}                                     /* epilogue 131:0x10032..0x10037  160:=;
+                                         POP CX at com1:0x10031, epilogue com1:0x10032..0x10037 */
+
 int16_t __far Combat_Resistance_Check(struct s_BATTLE_UNIT target,
                                       int16_t resistance_modifier,
                                       int16_t magic_realm)
@@ -4872,6 +4941,9 @@ attacker_haste_repeat:
 }                                     /* 131:0x999C3..0x999C8  160:0x999C3..0x999C8
                                          com1:0x999C3..0x999C8 */
 
+#if BUILD == COM1
+#define UE_BLOOD_LUST               UE_BERSERK /* CoM 1 reuses the bit, raw 0x00000004 */
+#endif
 void __far BU_ProcessAttack(int16_t attacker_battle_unit_idx,
                             int16_t Figs,
                             int16_t defender_battle_unit_idx,
@@ -5085,10 +5157,12 @@ ranged_channel_done:
                                       /* 131:0x99C51, store 0x99C55  160:=  com1:0x99C21, 0x99C25 */
 
 #if BUILD == COM1
-        if (((_battle_units[attacker_battle_unit_idx].enchantments & UE_BERSERK)
+        /* Blood Lust: the battle record's and the persistent record's enchantments, not the
+         * item enchantments; the defender's race below the first Fantastic race. */
+        if (((_battle_units[attacker_battle_unit_idx].enchantments & UE_BLOOD_LUST)
                                       /* 131:—  160:—  com1:0x99C28..0x99C2D */
              || (_UNITS[_battle_units[attacker_battle_unit_idx].unit_idx].enchantments
-                 & UE_BERSERK))       /* 131:—  160:—  com1:0x99C2F..0x99C41 */
+                 & UE_BLOOD_LUST))    /* 131:—  160:—  com1:0x99C2F..0x99C41 */
             && (int8_t)_battle_units[defender_battle_unit_idx].race < RACE_FIRST_FANTASTIC)
                                       /* 131:—  160:—  com1:0x99C43..0x99C53 */
             attack_strength <<= 1;    /* 131:—  160:—  com1:0x99C55 */
@@ -13234,7 +13308,9 @@ int16_t FUN_6D74C(int16_t u)
  * F507 -- MoM 1.31 0x9B590 (overlay 122 slot 12, far 03D0:005C), a target score, and its only
  * direct caller 0x89ED6 (overlay 114 slot 6, far 0390:003E), a target chooser, whole: F507
  * derived its entry [0x89ED6,0x89EFD) and candidate loop [0x8A26B,0x8A6F6), F511 the whole
- * routine. Only MoM 1.31 was derived, so each annotation carries only its 131 field. Notation
+ * routine. Only MoM 1.31 was derived, so each annotation carries only its 131 field; CoM 1's
+ * 0x9B590 is a separate COM1 body (F449.5d.com1-attack.evidence.md), and CP 1.60's is not
+ * derived. Notation
  * as in section F399: _battle_units[] is the battle-unit array (far [0x922A], stride 0x6E), _UNITS the
  * unit array (far [0x9EC2], stride 0x20), battlefield the far pointer [0x9274], and
  * _combat_defender_player / _combat_total_unit_count the words at 0xC584 / 0xC588; field names
@@ -13296,6 +13372,286 @@ void    Apply_Battle_Unit_Damage_From_Spell(int16_t spell, int16_t bu, int16_t *
                        int16_t strength);                /* 0388:0039,
                                                             0x87036 */
 
+#if BUILD == COM1
+/* ---- CoM 1's 0x9B590(attacker, defender, mode) ----
+ * Same entry, frame base and caller (far 0x8A518 in 0x89ED6, the only direct caller) as 1.31,
+ * with the 1.31 attack-minus-defence score replaced by the mean of twenty BU_ProcessAttack
+ * runs, rescaled bonuses, and a target store, an Auto_Move_Unit call and a path search before
+ * the reach terms. The three near helpers share this frame and the caller's ES:BX. */
+#define COM1_TUV_ESTIMATE_CALLS     20      /* CMP CX,0x14 at com1:0x9B624; MOV CX,0x14 at 0x9B62D */
+#define COM1_TUV_KILL_BONUS         4       /* com1:0x9B64C */
+#define COM1_TUV_RESIDUAL_FLOOR     3       /* com1:0x9B64F; its JGE and the next one share a target */
+#define COM1_TUV_LOW_FLOOR          1       /* com1:0x9B659 */
+#define COM1_TUV_SCORE_LOW          (-40)   /* raw 0xFFD8, com1:0x9B65E */
+#define COM1_TUV_UA_WALL_CRUSHER    0x0008  /* Abilities; name->mask record 0x2CFB8 */
+#define COM1_TUV_UA_MELD_WITH_NODE  0x0400  /* Abilities; name->mask record 0x2CFF0 */
+#define COM1_TUV_MOVE_FLAGS_GROUND  (MV_FLYING | MV_TELEPORT | MV_MERGING) /* raw byte 0x98 */
+#define COM1_TUV_MOVE_FLAGS_JUMP    (MV_TELEPORT | MV_MERGING)             /* raw byte 0x90 */
+#define COM1_TUV_FIRE_IMMUNE        (USA_IMMUNITY_FIRE | USA_IMMUNITY_MAGIC) /* raw byte 0x21 */
+#define COM1_TUV_FIRE_BASE          10      /* MOV AL,0x0A at com1:0x9BA08 */
+#define COM1_TUV_FIRE_DIVISOR       3       /* MOV CL,3 at com1:0x9BA0F */
+#define COM1_TUV_PATH_NONE          (-1)    /* signed byte 0xFF, com1:0x9BA84 */
+#define COM1_TUV_REACH_FAR          100     /* MOV AL,0x64 at com1:0x9BAAE */
+#define COM1_TUV_REACH_JUMP_FLOOR   2       /* com1:0x9BAAA */
+/* D28 declares these for MoM 1.31 and CP 1.60 only; CoM 1's bodies are not read here. */
+#define COM1_TUV_PATH_COST          (*(uint8_t __near * __near *)0xD146) /* D28's path_cost */
+extern int16_t __far Auto_Move_Unit(int16_t battle_unit_idx, int16_t dst_cgx, int16_t dst_cgy,
+                                    int16_t target_battle_unit_idx, int16_t max_x,
+                                    int16_t max_y);            /* 0390:0048 ->0x8A90D */
+extern void __far Combat_Move_Path_Find(int16_t arg0, int16_t arg1, int16_t dst_cgx,
+                                        int16_t dst_cgy);      /* 04D8:0020 ->0xDBC80 */
+
+/* [0x9B6D0,0x9B728): the defender's trait terms; BX is the defender's record (com1:0x9BAE5). */
+static void __near com1_tuv_defender_traits(struct s_BATTLE_UNIT __far *bu, int16_t *score)
+{
+    if (bu->Abilities & UA_REGENERATION)
+                                      /* byte TEST +0x1D,0x20; JE ->0x9B6DB; com1:0x9B6D0..0x9B6D5 */
+        *score -= 3;                  /* com1:0x9B6D7 */
+    if (bu->Move_Flags & MV_FLYING)   /* JE ->0x9B6E6; com1:0x9B6DB..0x9B6E0 */
+        *score += 2;                  /* com1:0x9B6E2 */
+    if ((int8_t)bu->ranged_type >= RAT_THROWN
+                                      /* JL ->0x9B6F8; com1:0x9B6E6..0x9B6EB */
+     && (int8_t)bu->ranged_type <= RAT_LIGHTNING_BREATH)
+                                      /* JG ->0x9B6F8; com1:0x9B6ED..0x9B6F2 */
+        *score += 2;                  /* com1:0x9B6F4 */
+    if (bu->attack_attributes & ATT_FIRST_STRIKE)
+                                      /* byte TEST +0x1E,2; JE ->0x9B703; com1:0x9B6F8..0x9B6FD */
+        *score += 2;                  /* com1:0x9B6FF */
+    struct s_UNIT __far *unit = &_UNITS[bu->unit_idx];
+                                      /* BX now the unit record; com1:0x9B703..0x9B70F */
+    if ((int8_t)unit->Hero_Slot > HERO_SLOT_NONE)
+                                      /* JLE ->0x9B71C; com1:0x9B711..0x9B716 */
+        *score += 4;                  /* com1:0x9B718 */
+    if ((int8_t)unit->wp == UNIT_WP_GONE)
+                                      /* JNE ->0x9B727; com1:0x9B71C..0x9B721 */
+        *score -= 3;                  /* com1:0x9B723 */
+}                                     /* RET com1:0x9B727 */
+
+/* [0x9B90E,0x9B928): BX is the defender's record (com1:0x9BAB9's helper call). */
+static void __near com1_tuv_gone_penalty(struct s_BATTLE_UNIT __far *bu, int16_t *score)
+{
+    if ((int8_t)_UNITS[bu->unit_idx].wp == UNIT_WP_GONE)
+                                      /* com1:0x9B90E..0x9B91A; JNE ->0x9B927 at 0x9B921 */
+        *score -= 17;                 /* SUB [BP-6],0x11 at com1:0x9B923 */
+}                                     /* RET com1:0x9B927 */
+
+/* [0x9B5E7,0x9B5F3) is &_battle_units[AX] into ES:BX (clobbers DX); [0x9B760,0x9B76E) the same
+ * for DI. Both are written below as the address they return. */
+
+int16_t __far Target_Unit_Value(int16_t attacker_idx, /* [bp+6] -> si, com1:0x9B598 */
+                             int16_t defender_idx,   /* [bp+8] -> di, com1:0x9B59B */
+                             int16_t mode)           /* [bp+0xA] */
+{
+    int16_t score;                    /* [bp-0x06] */
+    int16_t estimate_sum;             /* [bp-0x16] */
+    int16_t attacker_abilities;       /* [bp-0x1E] */
+    int16_t estimate[NUM_DAMAGE_TYPES]; /* [bp-0x24] */
+    int16_t call_i;                   /* CX, pushed around the far call */
+    int16_t estimate_mean;
+    int16_t defender_hp;
+    uint8_t __near *path_cell;
+    int16_t path_steps;
+    int8_t  reach;
+    struct s_BATTLE_UNIT __far *attacker = &_battle_units[attacker_idx];
+    struct s_BATTLE_UNIT __far *defender = &_battle_units[defender_idx];
+
+    /* frame SUB SP,0x26 at com1:0x9B593 (1.31: 0x1C) */
+    estimate_sum = 0;                 /* com1:0x9B59E */
+    if ((defender->Move_Flags & MV_FLYING)
+                                      /* JE ->0x9B5E5; com1:0x9B5A3..0x9B5B5 */
+     && !(attacker->Move_Flags & MV_FLYING)
+                                      /* JNE ->0x9B5E5; com1:0x9B5B7..0x9B5C9 */
+     && (uint8_t)mode == F507_MODE_MELEE
+                                      /* byte CMP; JNE ->0x9B5E5; com1:0x9B5CB..0x9B5CF;
+                                         seven NOPs com1:0x9B5D1..0x9B5D7 */
+     && (int8_t)attacker->ranged_type < RAT_THROWN)
+                                      /* JGE ->0x9B5E5; com1:0x9B5D8..0x9B5DD */
+        return F507_SCORE_UNKNOWN_M200;
+                                      /* com1:0x9B5DF; JMP ->0x9BAFD at com1:0x9B5E2 */
+                                      /* JMP ->0x9B5F3 at com1:0x9B5E5 over the address helper */
+
+    /* The estimate: BU_ProcessAttack's three damage words, summed over twenty calls made as the
+       attacker's own attack (counterattack flag 0) with no SpFx. Its rolls draw on Random. */
+    call_i = 0;                       /* XOR CX,CX at com1:0x9B5F3 */
+    do {
+        BU_ProcessAttack(attacker_idx, (int8_t)attacker->Cur_Figures, defender_idx, mode,
+                         estimate, BU_PA_OWN_ATTACK, ST_FALSE);
+                                      /* PUSH CX at com1:0x9B5F5; pushes 0x9B5F6..0x9B60D,
+                                         address helper call com1:0x9B604;
+                                         lcall 03D0:003E ->0x999C9 at com1:0x9B60E;
+                                         ADD SP,0x0E / POP CX at com1:0x9B613..0x9B616 */
+        estimate_sum += estimate[0] + estimate[1] + estimate[2];
+                                      /* com1:0x9B617..0x9B620 */
+        ++call_i;                     /* com1:0x9B623 */
+    } while (call_i < COM1_TUV_ESTIMATE_CALLS);
+                                      /* JL ->0x9B5F5 at com1:0x9B624..0x9B627 */
+
+    estimate_mean = estimate_sum / COM1_TUV_ESTIMATE_CALLS;
+                                      /* CWD / IDIV CX; com1:0x9B629..0x9B630 */
+    /* The defender's HP: the low byte of Cur_Figures * hits (signed byte IMUL) minus the front
+       figure's damage, as a byte, sign-extended. */
+    defender_hp = (int8_t)((uint8_t)((int8_t)defender->Cur_Figures * (int8_t)defender->hits)
+                           - (uint8_t)defender->front_figure_damage);
+                                      /* address helper call com1:0x9B635;
+                                         IMUL BYTE / SUB AL / CBW at com1:0x9B638..0x9B645 */
+    if (estimate_mean >= defender_hp) /* JL ->0x9B64F; com1:0x9B648..0x9B64A */
+        estimate_mean += COM1_TUV_KILL_BONUS; /* com1:0x9B64C */
+    if (estimate_mean < COM1_TUV_RESIDUAL_FLOOR
+                                      /* JGE ->0x9B661; com1:0x9B64F..0x9B652;
+                                         five NOPs com1:0x9B654..0x9B658 */
+     && estimate_mean < COM1_TUV_LOW_FLOOR)
+                                      /* JGE ->0x9B661; com1:0x9B659..0x9B65C */
+        estimate_mean = COM1_TUV_SCORE_LOW; /* com1:0x9B65E */
+    score = estimate_mean;            /* com1:0x9B661 */
+    /* NOPs com1:0x9B664..0x9B6CD; JMP ->0x9B728 at com1:0x9B6CE over com1_tuv_defender_traits;
+       NOPs com1:0x9B728..0x9B736; JMP ->0x9B7C3 at com1:0x9B737, which lands in the NOP run
+       com1:0x9B76E..0x9B7E2. [0x9B73A,0x9B760), whose JMP at com1:0x9B75E leads into the same
+       run, has no predecessor. */
+
+    if (Battle_Unit_Has_Ranged_Attack(defender_idx) != 0)
+                                      /* PUSH DI / NOP / PUSH CS / CALL ->0x9BB03 at com1:0x9B7E6;
+                                         JE ->0x9B80C at com1:0x9B7EC */
+        score += (int8_t)defender->ranged / 4 + 3;
+                                      /* signed IDIV 4; com1:0x9B7EE..0x9B809 */
+    if (defender->Combat_Effects & BUE_CONFUSION)
+                                      /* TEST then JLE, which is JE here; com1:0x9B80C..0x9B81F */
+        score -= 10;                  /* com1:0x9B821 */
+
+    if (F507_BF_W(F507_BF_UNKNOWN_14F2) >= F507_BF14F2_UNKNOWN_9
+                                      /* JL ->0x9B86F; com1:0x9B825..0x9B82F */
+     && score > 0                     /* JLE ->0x9B86F; com1:0x9B831..0x9B835 */
+     && attacker_idx < F507_BU_IDX_UNKNOWN_40
+                                      /* JGE ->0x9B86F; com1:0x9B837..0x9B83A */
+     && (int8_t)attacker->controller_idx == _combat_defender_player
+                                      /* JNE ->0x9B86F; com1:0x9B83C..0x9B852 */
+     && (defender->Abilities & COM1_TUV_UA_MELD_WITH_NODE))
+                                      /* JE ->0x9B86F; com1:0x9B854..0x9B867 */
+        score += 20;                  /* com1:0x9B869; JMP ->0x9B89A at com1:0x9B86D */
+    /* NOPs com1:0x9B86F..0x9B899: 1.31's else arm (its -10) is gone. */
+
+    if ((int8_t)attacker->target_battle_unit_idx == defender_idx)
+                                      /* signed byte read; JNE ->0x9B8B4; com1:0x9B89A..0x9B8AE */
+        score += 2;                   /* com1:0x9B8B0 */
+
+    if ((g_C8B4 & G_C8B4_WALLED)      /* JNE ->0x9B8BF, else JMP ->0x9B9CE; com1:0x9B8B4..0x9B8BC */
+     && mode == F507_MODE_MELEE       /* JE ->0x9B8C8, else JMP ->0x9B9CE; com1:0x9B8BF..0x9B8C5 */
+     && (int8_t)attacker->controller_idx == _combat_attacker_player
+                                      /* JE ->0x9B8E3 at com1:0x9B8DE, else JMP ->0x9B9CE;
+                                         com1:0x9B8C8..0x9B8E0 */
+     && !(attacker->Move_Flags & COM1_TUV_MOVE_FLAGS_GROUND)) {
+                                      /* byte TEST; JE ->0x9B8FA, else JMP ->0x9B9CE;
+                                         com1:0x9B8E3..0x9B8F7, JE at com1:0x9B8F5 */
+        attacker_abilities = attacker->Abilities;
+                                      /* store [bp-0x1E]; com1:0x9B8FA..0x9B8FE */
+        if (!(attacker->Abilities & UA_NONCORPOREAL)) {
+                                      /* JE ->0x9B90C, else JMP ->0x9B9CE; com1:0x9B901..0x9B909;
+                                         JMP ->0x9B94D at com1:0x9B90C over com1_tuv_gone_penalty
+                                         and the NOPs com1:0x9B928..0x9B94C */
+            if (Combat_Grid_Cell_Has_City_Wall(defender->cgx, defender->cgy) > 0) {
+                                      /* pushes com1:0x9B94D..0x9B95E; lcall 03E0:0057 at
+                                         com1:0x9B962; JLE ->0x9B9A0 at com1:0x9B96B */
+                if (attacker_abilities & COM1_TUV_UA_WALL_CRUSHER)
+                                      /* byte TEST [bp-0x1E],8; JNE ->0x9B99C; com1:0x9B96D..0x9B971;
+                                         one NOP com1:0x9B973 */
+                    score += 5;       /* com1:0x9B99C */
+                else if (defender->cgx == F507_CGX_UNKNOWN_8
+                                      /* JNE ->0x9B995; com1:0x9B974..0x9B986;
+                                         six NOPs com1:0x9B988..0x9B98D */
+                      && defender->cgy == F507_CGY_UNKNOWN_12)
+                                      /* JE ->0x9B99C; com1:0x9B98E..0x9B993 */
+                    score += 5;       /* com1:0x9B99C */
+                else
+                    score -= 5;       /* com1:0x9B995; one NOP com1:0x9B999;
+                                         JMP ->0x9B9A0 at com1:0x9B99A */
+            }
+            if ((defender->cgx == F507_CGX_UNKNOWN_6 || defender->cgx == F507_CGX_UNKNOWN_7)
+                                      /* JE ->0x9B9BB at com1:0x9B9B2 / JNE ->0x9B9CE;
+                                         com1:0x9B9A0..0x9B9B9 */
+             && (defender->cgy == F507_CGY_UNKNOWN_11 || defender->cgy == F507_CGY_UNKNOWN_12))
+                                      /* JE ->0x9B9C9 / JNE ->0x9B9CE; com1:0x9B9BB..0x9B9C7 */
+                score -= 5;           /* com1:0x9B9C9; one NOP com1:0x9B9CD */
+        }
+    }
+
+    /* A walking attacker of the attacking side whose per-figure HP is below (10 - its defence)
+       / 3 scores -200 against a defender inside the wall box from outside it. */
+    if ((g_C8B4 & G_C8B4_WALL_OF_FIRE)
+                                      /* JNE ->0x9B9D9, else JMP ->0x9BA39; com1:0x9B9CE..0x9B9D6 */
+     && mode == F507_MODE_MELEE       /* JE ->0x9B9E2, else JMP ->0x9BA39; com1:0x9B9D9..0x9B9DF */
+     && (int8_t)attacker->controller_idx == _combat_attacker_player
+                                      /* JNE ->0x9BA39; com1:0x9B9E2..0x9B9F8 */
+     && !(attacker->Move_Flags & COM1_TUV_MOVE_FLAGS_GROUND)
+                                      /* byte TEST; JNE ->0x9BA39; com1:0x9B9FA..0x9B9FF */
+     && !(attacker->Attribs_1 & COM1_TUV_FIRE_IMMUNE)
+                                      /* byte TEST; JNE ->0x9BA39; com1:0x9BA01..0x9BA06 */
+     && (int8_t)((int8_t)(COM1_TUV_FIRE_BASE - (uint8_t)attacker->defense)
+                 / COM1_TUV_FIRE_DIVISOR) > (int8_t)attacker->hits
+                                      /* MOV AL,10 / SUB AL / CBW / IDIV CL (quotient AL) /
+                                         CMP AL; JLE ->0x9BA39; com1:0x9BA08..0x9BA17 */
+     && Battle_Unit_In_City_Wall_Box(defender_idx) == 1
+                                      /* lcall 03E0:0052 at com1:0x9BA1A; JNE ->0x9BA39 at 0x9BA23 */
+     && Battle_Unit_In_City_Wall_Box(attacker_idx) == 0)
+                                      /* lcall 03E0:0052 at com1:0x9BA26; JNE ->0x9BA39 at 0x9BA2E;
+                                         four NOPs com1:0x9BA30..0x9BA33 */
+        score = F507_SCORE_UNKNOWN_M200; /* com1:0x9BA34 */
+
+    attacker->target_battle_unit_idx = (int8_t)defender_idx;
+                                      /* byte store; com1:0x9BA39..0x9BA46 */
+    (void)Auto_Move_Unit(attacker_idx, 0, 0, defender_idx, 0, 0);
+                                      /* pushes com1:0x9BA4A..0x9BA51; lcall 0390:0048 ->0x8A90D
+                                         at com1:0x9BA52; ADD SP,0x0C at 0x9BA57; result unread.
+                                         CoM 1's 0x8A90D at these arguments is not read here. */
+    Combat_Move_Path_Find(attacker_idx, attacker_idx, defender->cgx, defender->cgy);
+                                      /* address helper call com1:0x9BA5A; PUSH cgy, PUSH cgx,
+                                         PUSH SI, PUSH SI at com1:0x9BA5D..0x9BA66; lcall 04D8:0020
+                                         ->0xDBC80 at com1:0x9BA67; ADD SP,4 at 0x9BA6C. CoM 1's
+                                         Auto_Move_Unit pushes SI twice there as well (com1:0x8AA31);
+                                         1.31 pushes the unit's cgx and cgy (131:0x8AA3E..0x8AA4F) */
+    path_cell = &COM1_TUV_PATH_COST[defender->cgy * COMBAT_GRID_WIDTH + defender->cgx];
+                                      /* POP CX / POP BX recover cgx and cgy; IMUL 0x15, ADD,
+                                         ADD [0xD146]; com1:0x9BA6F..0x9BA7C */
+
+    if ((uint8_t)mode == F507_MODE_MELEE) {
+                                      /* byte CMP; JNE ->0x9BADE; com1:0x9BA7E..0x9BA82 */
+        if ((int8_t)*path_cell <= COM1_TUV_PATH_NONE)
+                                      /* CMP BYTE [BX],0xFF; JG ->0x9BA8E; com1:0x9BA84..0x9BA87 */
+            score = F507_SCORE_UNKNOWN_M200; /* com1:0x9BA89 */
+        path_steps = (int8_t)*path_cell; /* MOV AL,[BX] / CBW / PUSH AX; com1:0x9BA8E..0x9BA91 */
+        reach = (int8_t)attacker->movement_points;
+                                      /* com1:0x9BA92..0x9BA9F */
+        if ((attacker->Move_Flags & COM1_TUV_MOVE_FLAGS_JUMP)
+                                      /* byte TEST; JE ->0x9BAB0; com1:0x9BAA3..0x9BAA8 */
+         && reach > COM1_TUV_REACH_JUMP_FLOOR)
+                                      /* signed; JLE ->0x9BAB0; com1:0x9BAAA..0x9BAAC */
+            reach = COM1_TUV_REACH_FAR;
+                                      /* com1:0x9BAAE; three NOPs com1:0x9BAB0..0x9BAB2 */
+        if (path_steps > reach) {     /* CBW / POP DX / CMP DX,AX; JLE ->0x9BAC1;
+                                         com1:0x9BAB3..0x9BAB7 */
+            com1_tuv_gone_penalty(defender, &score);
+                                      /* address helper call com1:0x9BAB9; CALL ->0x9B90E at
+                                         com1:0x9BABC; JMP ->0x9BADE at com1:0x9BABF */
+        } else {
+            if ((int8_t)attacker->ranged_type >= RAT_THROWN)
+                                      /* BX is still the attacker; JL ->0x9BACC;
+                                         com1:0x9BAC1..0x9BAC6 */
+                score += 12;          /* com1:0x9BAC8 */
+            if (*(int16_t __far *)&defender->damage[DMG_REGULAR] != 0)
+                                      /* the word at +0x36: damage[DMG_REGULAR] and
+                                         damage[DMG_UNDEATH]; address helper call com1:0x9BACC;
+                                         JE ->0x9BADA; com1:0x9BACF..0x9BAD4 */
+                score += 5;           /* com1:0x9BAD6 */
+            score += 6;               /* com1:0x9BADA */
+        }
+    }
+
+    if (defender->Combat_Effects & BUE_BLACK_SLEEP)
+                                      /* JE ->0x9BAF7; com1:0x9BADE..0x9BAF1 */
+        score += 12;                  /* com1:0x9BAF3 */
+    com1_tuv_defender_traits(defender, &score);
+                                      /* CALL ->0x9B6D0 at com1:0x9BAF7 */
+    return score;                     /* com1:0x9BAFA; epilogue com1:0x9BAFD..0x9BB02 */
+}
+#else /* BUILD != COM1 */
 /* ---- 0x9B590(attacker, defender, mode): a score for attacking defender ---- */
 int16_t __far Target_Unit_Value(int16_t attacker_idx, /* [bp+6] -> si, 0x9B598 */
                              int16_t defender_idx,   /* [bp+8] -> di, 0x9B59B */
@@ -13430,6 +13786,7 @@ int16_t __far Target_Unit_Value(int16_t attacker_idx, /* [bp+6] -> si, 0x9B598 *
     }
     return score;                     /* 131:0x9BAF7, JMP 0x9B5E2 at 0x9BAFA -> JMP 0x9BAFD */
 }
+#endif /* BUILD != COM1 */
 
 extern int16_t g_BD92;                 /* compared with 1000, 0x89F19 */
 extern void far *g_9136;               /* far ptr; 0x32-byte records, byte +0x2B read at 0x8A1B3 */

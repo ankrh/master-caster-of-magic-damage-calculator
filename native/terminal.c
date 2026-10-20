@@ -381,7 +381,7 @@ static SolveStatus melee_heal_row(const FrontierStep *s,const FrontierRow *row,i
     // A's first strike, its outcomes kept on the card for its repeat's.
     // The counter's Life Steal heals B's record (131:0x9A196) before A's strike and its repeat
     // (131:0x9999D) reach it, so their target is B as the counter left it.
-    // PROVENANCE[stateCounterHealBeforeRepeat]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891
+    // PROVENANCE[stateCounterHealBeforeRepeat]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090 | Reference docs/DOS reconstructed/combat.c@span:16:a44e46010c0702d17ff09f04
     // ENGINE-CLAIM[stateCounterHealBeforeRepeat]
     StrikeRead first;
     if((status=strike_read(a,target,k,1,&first))||
@@ -465,7 +465,7 @@ static SolveStatus melee_row(const FrontierStep *s,const FrontierRow *row){
   // After a First Strike with Haste, A's repeat reads Cur_Figures again and takes off the First
   // Strike's Feared_Figures (131:0x9996C..0x9999D): the draw the row retained, plus the figures
   // the First Strike's heals restored to A's record.
-  // PROVENANCE[stateFirstStrikeFearReuse]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
+  // PROVENANCE[stateFirstStrikeFearReuse]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:16:a44e46010c0702d17ff09f04 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
   // ENGINE-CLAIM[stateFirstStrikeFearReuse]
   if(s->mode==2){
     if(row->fear_k<0||row->origin_figs<0)return SOLVE_INVALID_DESCRIPTOR;

@@ -637,7 +637,7 @@ static SolveStatus repeat_heals(const FrontierHeal *heal,const int64_t *initial,
   // pending damage's figures before the heals: it strikes with the first strike's
   // figures plus those the heals restored. The counterattacker's repeat passes the first
   // strike's Figs again (131:0x99876), so B's repeats add no restored figure.
-  // PROVENANCE[touchRepeatFigures]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:25:4b8c2cb9632aad1e9a281891 | Reference docs/DOS reconstructed/combat.c@span:16:639009db4ac0e6e81124ebaf | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
+  // PROVENANCE[touchRepeatFigures]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:16:a44e46010c0702d17ff09f04 | Reference docs/DOS reconstructed/combat.c@span:16:639009db4ac0e6e81124ebaf | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
   // ENGINE-CLAIM[touchRepeatFigures]
   int second_figures=repeat
     ?figures+(int)first->state[REC_CUR_FIGURES]-(int)initial[REC_CUR_FIGURES]:0;
