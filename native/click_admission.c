@@ -259,7 +259,7 @@ static void Battle_Unit_Attack(const ClickBattle *bt,const NativeUnit *attacker,
                                const NativeUnit *defender,Square to,CombatClick *click){
   // A wall-cell byte sends the click to the wall arm (combat.c, section F549), which makes no
   // BU_AttackTarget call; match_prepared_units seeks a pair whose click is a unit attack.
-  // PROVENANCE[runWallCellArm]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:24:d26d6c4e3e54fc96408b3bc9
+  // PROVENANCE[runWallCellArm]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:17:78d073b4667e953473fca306
   // ENGINE-CLAIM[runWallCellArm]
   if(click->clicked_cell==CMB_GRID_WALL_CELL){                               // 131:0x9AD2C
     click->status=CLICK_WALL;

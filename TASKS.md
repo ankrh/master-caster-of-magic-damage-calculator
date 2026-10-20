@@ -18,7 +18,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
-| 2 | **F449.3** | CoM 1 click handler (F442), with the grid-fill fragment `0x6C5C0` and the placement routine `0x87823` (F449.2). Category: binary reconstruction. |
+| 2 | **F449.3** | Finish the Method B unit F449.3 left open (`FUN_75B58`, the fragment `0x6C5C0`, `0x9E544`; packet and GPT derivation in `.reviews/F449.3/`); the diff-pass reading is merged (`F449.3.com1-click.evidence.md`). Category: binary reconstruction. |
 | 3 | **F449.4** | CoM 1 player-zero reads (F444). Needs F449.2, F449.3. Category: binary reconstruction. |
 | 4 | **F449.5e** | CoM 1 combat spell resolution: `Spell_Resolve`, its prefix, the F402 and F471 routines, `A32_apply_class_16_effect`, `Spell_Resistance_Modifier` and `Warp_Creature_Writer`. Category: binary reconstruction. |
 | 5 | **F449.5f** | CoM 1 combat target screens: F313, F322–F325, the A32 fragments, the F250.4 slices and F662. Category: binary reconstruction. |
@@ -170,6 +170,11 @@ the combat-summon loader; Chaos Surge as a count, replacing the player-0 Ruling;
 other holders; Exaltation narrowing the bonus-HP deviation; "Realm Ward" renamed Spell Ward in
 the spell-ward deviation; the strategic-defender Ruling with CoM 1 offering the control.
 F816's map lists the *Rulings* addresses that have no CoM 1 match.
+From F449.3 (`F449.3.com1-click.evidence.md`): an attacker with Teleporting or Merging and movement
+left skips the path grid, so a no-city distance-1 melee click onto square (1,0) is a move, not an
+attack; CoM 1 spends ammunition, never mana, on every ranged click, so the spent-shots and
+caster-ammunition Rulings need CoM 1 forms (and where a caster's ammunition comes from); the
+Ruling's `0x9B38C` is unreachable in CoM 1 and the ordinary last-shot stores are in the continuation.
 From F449.2 (`F399.combat-start.evidence.md`, *CoM 1*): CoM 1's first preparation pass acts
 before the click (the fortress lightning bolt; Cloud of Shadow's Mana Leak, Black Prayer and
 Terror on the attacker, `0x9E8C0`; Uranus' Blessing's Counter Magic), so the rounds-before-the-click
