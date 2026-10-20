@@ -35,6 +35,11 @@
 // written to --out (default ~/.cache/dos-combination-sweep/<version>/seed-<seed>); the attack
 // oracle's cache (attack_compare.js) makes a rerun of the same seed resume.
 //
+// A sampled attack comparison flags any bin past its limit, so over many sampled cases a few
+// agreeing ones are flagged by chance. A sampled attack disagreement is therefore sampled once
+// more with another oracle seed (RECHECK_SEEDS), and the case disagrees only if that sample
+// disagrees too; the summary counts the cases re-sampled and those the second sample cleared.
+//
 // --focus NAME (FOCUS_SETS) restricts the covered combinations to that set's marks, --strength
 // at a time (2, pairs, or 3, triples): each side draws --side-marks of them and then
 // --background-marks of the others, which are not counted; a custom side then has several
@@ -78,6 +83,9 @@ const { prepareRealm } = require('./preset_evaluation');
 const { bindings } = require('./calculator_sources');
 const { versionOption, useRealm, compareFixtures } = require('./oracle_compare');
 const { compareFixture } = require('./attack_compare');
+
+// The oracle seeds a sampled disagreement is re-sampled with: the first that is not the run's.
+const RECHECK_SEEDS = ['1', '2'];
 
 const CANDIDATES = 30;            // covering: random candidates per case
 const COVER_MARKS = [7, 10];      // covering: marks per side, inclusive range (--side-marks)
@@ -549,7 +557,23 @@ function main() {
         }
       }
       if (!result.pending && !result.skip) {
-        const a = compareFixture(realm, c.name, passed);
+        let a = compareFixture(realm, c.name, passed);
+        if (a.method === 'sample' && !a.error && !a.agree) {
+          const seed = RECHECK_SEEDS.find(x => x !== oracleSeed);
+          const recheck = [...passed];
+          const at = recheck.indexOf('--seed');
+          if (at >= 0) recheck[at + 1] = seed;
+          else recheck.push('--seed', seed);
+          const again = compareFixture(realm, c.name, recheck);
+          if (again.method !== 'sample') {
+            throw new Error(`${c.name}: the re-sample with oracle seed ${seed} ran as ${again.method}`);
+          }
+          result.resampled = { seed, firstDiff: Object.fromEntries(Object.entries(a.sides)
+            .filter(([, x]) => x.fail).map(([side, x]) => [side, { calcMean: x.calcMean,
+              engineMean: x.engineMean, worst: x.worst }])) };
+          again.timing = { ...again.timing, seconds: a.timing.seconds + again.timing.seconds };
+          a = again;
+        }
         if (a.skip) result.attackSkip = a.skip;
         else {
           result.method = a.method;
@@ -596,7 +620,8 @@ function verdict(r) {
     : r.recordsAgree ? 'records agree' : 'RECORDS DISAGREE'];
   if (r.attackError) parts.push('attack ERROR');
   else if (r.attackAgree !== undefined) {
-    parts.push(r.attackAgree && r.attackRecordsAgree ? 'attack agree' : 'ATTACK DISAGREES');
+    parts.push((r.attackAgree && r.attackRecordsAgree ? 'attack agree' : 'ATTACK DISAGREES')
+      + (r.resampled ? ` (re-sampled with oracle seed ${r.resampled.seed})` : ''));
   }
   if (r.method) parts.push(r.method);
   return parts.join(', ');
@@ -618,7 +643,9 @@ function summary(version, results, cases, covered, universePairs, what, universe
   console.log(`attack: compared ${compared.length}; agree ${count(r => r.attackAgree && r.attackRecordsAgree)}; `
     + `disagree ${count(r => r.attackAgree === false || r.attackRecordsAgree === false)}; oracle errors `
     + `${count(r => r.attackError)}; refused by the City positions Ruling ${count(r => r.ruling)}; `
-    + `enumeration timeouts ${sampled.length} of ${count(r => r.method && r.method !== 'ruling')}`);
+    + `enumeration timeouts ${sampled.length} of ${count(r => r.method && r.method !== 'ruling')}; `
+    + `sampled disagreements re-sampled ${count(r => r.resampled)}, cleared by the re-sample `
+    + `${count(r => r.resampled && r.attackAgree)}`);
   const secs = compared.filter(r => !r.ruling).map(r => r.oracleSeconds).sort((x, y) => x - y);
   if (secs.length) {
     console.log(`oracle seconds per compared case: median ${secs[secs.length >> 1].toFixed(1)}, `
