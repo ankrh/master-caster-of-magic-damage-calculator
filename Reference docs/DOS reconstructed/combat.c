@@ -15728,8 +15728,9 @@ int16_t __far FUN_75B58(int16_t battle_unit_idx)
 #if BUILD == COM1
     /* Rewritten in place. CP 1.60's bytes are the same through the RETF (160:0x75BB7), but
        its BUILD branch here is not written: F544 derived only 1.31. One record pointer is kept
-       from com1:0x75B69. The bytes com1:0x75BB8..0x75BE3 after the RETF are unreachable,
-       among them a far call at com1:0x75BD9. */
+       from com1:0x75B69. After the RETF (com1:0x75BB7), the NOPs com1:0x75BB8..0x75BD8 are
+       unreachable; com1:0x75BD9..0x75BE3 (LCALL 01D8:005C and an SI/DI epilogue) is another
+       routine's exit tail, entered by the JMP at com1:0x75109. */
     if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_08)    /* com1:0x75B6B com1:0x75B70 */
         return F544_MOVE_KIND_UNKNOWN_2;                                    /* com1:0x75B72 */
     if (_battle_units[battle_unit_idx].Abilities & F544_UA_NON_CORPOREAL)  /* byte +0x1D & 8; com1:0x75B77 com1:0x75B7C */
@@ -15906,8 +15907,10 @@ void __far Update_Move_Map_City_Area_Restrictions(int16_t battle_unit_idx)
         /* JMP com1:0x9E6F6 -> JMP com1:0x9E875 */
         if ((int8_t)_battle_units[battle_unit_idx].controller_idx != 0) {            /* com1:0x9E881 com1:0x9E885 com1:0x9E887 */
             /* POP CX/DX/AX and push them back (com1:0x9E889..0x9E88E) to fetch the saved BP;
-               XCHG BP,AX reads the word at the caller's frame +0xC (com1:0x9E88F..0x9E893).
-               What that word is depends on the caller (open question). */
+               XCHG BP,AX reads the word at the caller's frame +0xC (com1:0x9E88F..0x9E893),
+               a far caller's fourth argument word. 0x8A6F6 and 0x8A90D compare it with their
+               battle-unit loop index and skip that unit (com1:0x8A70C, com1:0x8A93C); 0x6CC78
+               and 0x6D3EE never reference theirs (open question). */
             caller_word = F544_CALLER_FRAME_WORD_0C;                                  /* com1:0x9E890 */
             if (caller_word > F544_CALLER_WORD_NONE) {                                /* signed; com1:0x9E894 com1:0x9E897 */
                 k = _battle_units[caller_word].cgy * F544_GRID_W

@@ -19,18 +19,17 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 |---|---|---|
 | 1 | **F823** | CP 1.60's `0x9E544` and `FUN_75B58` are rewritten (CoM-like, F449.3), but CP 1.60's port relies on F544's 1.31-only derivation: diff-pass them for CP 1.60 and confirm or correct the port's unblocking-write gates. Category: binary reconstruction. |
 | 2 | **F818** | The Rulings and deviations for CoM 1. Category: decision. |
-| 3 | **F449.3** | Finish the Method B unit F449.3 left open (`FUN_75B58`, the fragment `0x6C5C0`, `0x9E544`; packet and GPT derivation in `.reviews/F449.3/`); the diff-pass reading is merged (`F449.3.com1-click.evidence.md`). Category: binary reconstruction. |
-| 4 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
-| 5 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
-| 6 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
-| 7 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
-| 8 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 9 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 10 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
-| 11 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 12 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
-| 13 | **F822** | Complete F444's MoM 1.31 player-zero table: the target-type test `0x85C79`/`0x85CA5`, F404's human/non-human split, F404b's `g_BD8C` picker test, and tests of a loaded `[0xC584]`/`[0xC586]` against zero, which F444's method missed (F449.4). Low priority. Category: binary reconstruction. |
-| 14 | **F824** | One home each for `Random`'s three `extern` declarations in `combat.c`, Blood Lust's three names (`unitcalc.c` `UE_BLOOD_LUST`, `F329_UE_BLOOD_LUST`, the `combat.c` alias), F449.5f's `F449_5F_COM1_SPL_*` against the resolver's `COM1_SPL_UNKNOWN_44/94/CC`, and a CoM 1 alias for `unitcalc.c`'s `IP_ENDURANCE` bit `0x2000` (Teleportation in CoM 1). After F449.3. Category: documentation. |
+| 3 | **F455.1** | CoM 1 build plumbing, constructor, specials and level bonus. Needs F818. Category: faithfulness. |
+| 4 | **F455.2** | CoM 1 recompute and battlefield effects. Needs F455.1. Category: faithfulness. |
+| 5 | **F455.3** | CoM 1 loader, summon conversions and the all-slot rebuild. Needs F455.2. Category: faithfulness. |
+| 6 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Needs F455.3. Category: faithfulness. |
+| 7 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
+| 8 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 9 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
+| 10 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 11 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 12 | **F822** | Complete F444's MoM 1.31 player-zero table: the target-type test `0x85C79`/`0x85CA5`, F404's human/non-human split, F404b's `g_BD8C` picker test, and tests of a loaded `[0xC584]`/`[0xC586]` against zero, which F444's method missed (F449.4). Low priority. Category: binary reconstruction. |
+| 13 | **F824** | One home each for `Random`'s three `extern` declarations in `combat.c`, Blood Lust's three names (`unitcalc.c` `UE_BLOOD_LUST`, `F329_UE_BLOOD_LUST`, the `combat.c` alias), F449.5f's `F449_5F_COM1_SPL_*` against the resolver's `COM1_SPL_UNKNOWN_44/94/CC`, and a CoM 1 alias for `unitcalc.c`'s `IP_ENDURANCE` bit `0x2000` (Teleportation in CoM 1). Category: documentation. |
 
 ### Later: the modern versions
 
