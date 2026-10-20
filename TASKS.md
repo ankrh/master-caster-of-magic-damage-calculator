@@ -6,20 +6,14 @@
 
 Execution order, one row per subtask. Dependencies precede the work they unblock.
 
-CP 1.60, without heroes, is the version under development (user, 2026-10-16). MoM 1.31 is
-done apart from its heroes; a 1.31 defect found meanwhile is filed and goes first. Work on
-another version starts only when the user instructs it, unless it blocks or makes awkward
-CP 1.60 calculator code; name such a row to the user before starting it. For a row spanning
-versions, only its CP 1.60 scope is active.
-
-| # | Subtask | Next outcome |
-|---|---|---|
-| 1 | **F448.7** | Diff pass, only if a later row needs it: `FUN_74699` (`0x746F5..0x74723` and the new `0x74621` code), the retreat-strength callees `FUN_9EAAF` and `FUN_BB9DF`, the caller of the new `0x760C0` helper near `0x75C49`, the combat loop body's differing clusters (`0x6B486..0x6BFE0`), and `Target_Unit_Value` (`0x9B590`, 146 differing bytes; cited by `native/attack_calls.c`). Low priority. Category: binary reconstruction. |
-
-### Later: CoM 1
+CoM 1, without heroes, is the version under development (user, 2026-10-20). MoM 1.31 and
+CP 1.60 are done apart from their heroes; a defect found in either meanwhile is filed and goes
+first. Work on another version starts only when the user instructs it, unless it blocks or makes
+awkward CoM 1 calculator code; name such a row to the user before starting it. For a row spanning
+versions, only its CoM 1 scope is active.
 
 CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary analysis.md`,
-*The binaries*), so F789's diff map does not carry over to it.
+*The binaries*), so F789's CP 1.60 diff map does not carry over to it.
 
 | # | Subtask | Next outcome |
 |---|---|---|
@@ -33,7 +27,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 8 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
 | 9 | **F307** | Locate the Caster-line poison save modifier in the binaries before the Caster-line ports write it in native code (F456, F463, F467). The JavaScript port's `poisonFailProb` (`combat_special_attacks.js`, deleted by F658) applies a universal -1 to the target's resistance on every `com*` build - CoM 1 6.08, CoM2 and Warlord - so the fail probability is `(11 - res)/10` against the MoM line's `(10 - res)/10`. The rule is carried by a code comment with no `PROVENANCE` anchor and no located address, unlike the neighbouring Stoning and Death Gaze paths in the same file, and every existing fixture was authored to agree with it, so none would catch it being wrong. Note the split is MoM line versus Caster line, not DOS versus modern: CoM 1 is a DOS build and takes the -1. Category: binary reconstruction. |
 | 10 | **F522** | Does CoM 1 have Lightning Resist? CP 1.60 does not offer it (F798). Low priority. Category: decision. |
-| 11 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. The CP 1.60 half is in F448. Optional, low priority. Category: binary reconstruction. |
+| 11 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 | 12 | **F290** | Resolve the `City_Best_Weapon` bound-versus-`>> 8` contradiction in the evidence. Category: documentation. |
 | 13 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
 | 14 | **Q19** | CoM 1 Realm Ward helptext against the executed −2/−3/−3 writes. |
@@ -137,21 +131,10 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 5 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 | 6 | **M3** | CP 1.60 and CoM 1 Destruction distributions, after their hero progression. |
 
-## F448 — CP 1.60 diff pass
-
-Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 by the
-user from a Method B extension of the 1.31 evidence to a diff pass over F789's map. Category:
-**binary reconstruction**. For each routine or data table the port runs that F789 marks as
-differing, amend its 1.31 reconstruction for CP 1.60 with a diff pass (`AGENT_WORKFLOW.md`, *Diff pass*).
-Split 2026-10-17 into F448.1–F448.6 from F789's recommendation; each row's routines and clusters are in `Reference docs/DOS reconstructed/F789.cp160-diff-map.md`, and the CP 1.60 address of a routine in a relinked overlay is found through its export slot there. Includes F560's CP 1.60 half: the `jmp 0xD58DA` over
-`_SPELL_DATA` writer A at `0xD58C2` (`F516.spell-data-writer.evidence.md`,
-`F470.spell-adjustment.evidence.md`).
-
-
 ## F449 — CoM 1 records, combat start and click path
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 to
-CoM 1 alone, CP 1.60 going through F789 and F448. Category: **binary reconstruction** (Method B).
+CoM 1 alone. Category: **binary reconstruction** (Method B).
 CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary analysis.md`,
 *The binaries*). Establish CoM 1's record layouts and combat-start schedule (F398, F399, F424),
 battlefield builder and walls (F425, F426), click handler (F442) and player-zero reads (F444),
@@ -208,8 +191,7 @@ Re-scoped 2026-10-17: CP 1.60 does not offer it (F798); the tooltip now hides on
 
 ## F560 — CoM 1 spell-data writers
 
-Approved 2026-10-01 by the user in conversation, from the sequence closing block. Category: **binary reconstruction**. Optional, low priority. From F516: the CoM 1 order of the two `_SPELL_DATA` writers and its header skip, and CP 1.60's `jmp 0xD58DA` over writer A at `0xD58C2`; `F470.spell-adjustment.evidence.md` still lists the CoM 1 half open.
-Re-scoped 2026-10-17: the CP 1.60 half is in F448.
+Approved 2026-10-01 by the user in conversation, from the sequence closing block. Category: **binary reconstruction**. Optional, low priority. From F516: the CoM 1 order of the two `_SPELL_DATA` writers and its header skip; `F470.spell-adjustment.evidence.md` still lists the CoM 1 half open.
 
 ## F495 — Ranged fixtures at distance 1 move to distance 2 unless the ranged/melee switch is their claim
 
