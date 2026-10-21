@@ -1331,10 +1331,10 @@ function presetToCardState(name, preset, options = {}) {
   // controls it wrote. A roster side keeps the record's identity, which is why the page's loop
   // skips it.
 
-  // The fixture's own level, weapon and Damage Taken. `applyRosterUnit` states no loadout, so a
-  // roster side's Level, Weapon and Armor start from the custom default's (`UNIT_DEFAULTS`), as a
-  // custom side's do in `presetCustomCardState`. `applyPreset` writes the fixture's own for both
-  // paths, so a roster fixture can state a level, or a wounded roster unit.
+  // The fixture's own level, weapon, armor and Damage Taken. `applyRosterUnit` states no loadout,
+  // so a roster side's Level, Weapon and Armor start from the custom default's (`UNIT_DEFAULTS`),
+  // as a custom side's do in `presetCustomCardState`. `applyPreset` writes the fixture's own for
+  // both paths, so a roster fixture can state a level, an armor, or a wounded roster unit.
   for (const prefix of ['a', 'b']) {
     const fixture = preset[prefix];
     if (preset[prefix + 'UnitName']) {
@@ -1345,6 +1345,7 @@ function presetToCardState(name, preset, options = {}) {
       : defaultCardHeroState();
     if (fixture && fixture.level) states[prefix].level = String(fixture.level);
     if (fixture && fixture.weapon) states[prefix].weapon = String(fixture.weapon);
+    if (fixture && fixture.armor) states[prefix].armor = String(fixture.armor);
     if (fixture && fixture.dmg !== undefined) states[prefix].dmg = String(fixture.dmg);
   }
 

@@ -2220,6 +2220,68 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
 
+  orihalconResistanceCoM1: {
+    desc: 'Orihalcon (CoM 1): the card states that `City_Best_Weapon` granted the unit Orihalcon beside its Magic weapons, which `Create_Unit` stores as UE_ORIHALCON (com1:0x97DEE..0x97DF2); `BU_Apply_Specials` then adds +1 resistance (com1:0x8F853, 0x8F85E). Resistance 6 against the Death Gaze: 4.179, where resistance 5 without Orihalcon takes 5.149. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own attack, enumerated).',
+    version: V_COM,
+    a: { rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    b: { res:5, hp:10, weapon:'magic', armor:'orihalcon' },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.179, sdDmgToB: 4.765, regDmgToB: 4.299, sdRegDmgToB: 4.920 },
+  },
+  orihalconMagicRangedCoM1: {
+    desc: 'Orihalcon (CoM 1): a magical ranged attack, `ranged_type` 30..99 signed, gets +2 strength (com1:0x8F866..0x8F879), so Fireball 2 becomes 4 at 100% against Defense 0 → 4.000; without Orihalcon, 2.000. Expectations from `tools/attack_compare.js`.',
+    version: V_COM,
+    a: { figs:1, atk:0, hp:10, rtbType:'magic_c', rtb:2, toHitMod:70, weapon:'magic', armor:'orihalcon' },
+    b: { atk:0, def:0, hp:20 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  orihalconRefusedNormalWeaponCoM1: {
+    desc: 'Orihalcon (CoM 1) is refused on a unit with Normal weapons: `City_Best_Weapon` sets its Orihalcon byte only inside the loop that also gives a weapon quality (com1:0xED2DF, 0xED376), so no unit has Orihalcon without one (CLAUDE.md, *Rulings*). The card is orihalconMagicRangedCoM1 at Weapon Normal, and its Fireball stays 2 → 2.000, where Orihalcon would give 4.000. Expectations from `tools/attack_compare.js`.',
+    version: V_COM,
+    a: { figs:1, atk:0, hp:10, rtbType:'magic_c', rtb:2, toHitMod:70, armor:'orihalcon' },
+    b: { atk:0, def:0, hp:20 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+    vacuity: {
+      'a.armor=orihalcon':
+        'Keep, and the absence is the rule under test: the mark is refused on a unit with no weapon quality, so it moves nothing. `BU_Apply_Specials` tests only the enchantment bit (com1:0x8F853), so stating the bit regardless would give 4.000, which orihalconMagicRangedCoM1 pins with Magic weapons.',
+    },
+  },
+  orihalconRefusedFantasticCoM1: {
+    desc: 'Orihalcon (CoM 1) is refused on a Fantastic unit: the game creates such a unit with no weapon quality (CLAUDE.md, *Rulings*), since only city production passes `Create_Unit` a city (com1:0xBC908) and no city lists a row of a realm race (com1:0x423FA..0x42412), so the card’s Adamantium and Orihalcon both go. The Chaos Fireball stays 2 → 2.000, where Orihalcon would give 4.000. Expectations from `tools/attack_compare.js`.',
+    version: V_COM,
+    a: { figs:1, atk:0, hp:10, rtbType:'magic_c', rtb:2, toHitMod:70, weapon:'adamantium', armor:'orihalcon', identity: { baseRace:'Chaos', baseFantastic:true } },
+    b: { atk:0, def:0, hp:20 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+    vacuity: {
+      'a.armor=orihalcon':
+        'Keep, and the absence is the rule under test: a Fantastic-type unit has no weapon quality, so the Orihalcon mark is refused and moves nothing. The Fantastic identity is the live half: without it the same card has Adamantium and Orihalcon, and its Fireball deals 4.000.',
+      'a.weapon=adamantium':
+        'Keep: a Fantastic-type unit has no weapon quality whatever the card states, and the DOS material body does not reach a magical ranged attack in any case.',
+    },
+  },
+  orihalconWerewolvesClearedCoM1: {
+    desc: 'Werewolves (CoM 1) lose Orihalcon: the card states High Men Spearmen with Magic weapons and Orihalcon, made Werewolves by Lycanthropy (CLAUDE.md, *Rulings*), whose CoM 1 stores clear five enchantments, Orihalcon among them, and the weapon quality (com1:0xADA71, 0xADA77). Resistance stays 4 against the Stoning Gaze: 18.094, as without Orihalcon; kept, it would be 15.098. Expectations from `tools/attack_compare.js`.',
+    version: V_COM,
+    a: { rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    bUnitName: 'Werewolves',
+    b: { weapon:'magic', armor:'orihalcon' },
+    expected: { dmgToA: 6.549, sdDmgToA: 3.069, dmgToB: 18.094, sdDmgToB: 5.998, regDmgToA: 7.201, sdRegDmgToA: 4.069, regDmgToB: 0.103, sdRegDmgToB: 0.304, irrDmgToB: 17.996, sdIrrDmgToB: 6.000 },
+    vacuity: {
+      'b.armor=orihalcon':
+        'Keep, and the absence is the rule under test: Lycanthropy clears the bit (com1:0xADA71), so the mark moves nothing. Kept through the conversion it would raise resistance to 5, for 15.098; orihalconZombiesKeptCoM1 is the in-place conversion that keeps it.',
+    },
+  },
+  orihalconZombiesKeptCoM1: {
+    desc: 'Zombies (CoM 1) keep Orihalcon: the card states High Men Spearmen with Magic weapons and Orihalcon, made Zombies by Zombie Mastery (CLAUDE.md, *Rulings*), whose stores leave the enchantments and weapon quality (com1:0x9C45B..0x9C49C). Resistance 3 + 1 against the Stoning Gaze: 10.944, where without Orihalcon 12.732. Expectations from `tools/attack_compare.js`.',
+    version: V_COM,
+    a: { rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    bUnitName: 'Zombies',
+    b: { weapon:'magic', armor:'orihalcon' },
+    expected: { dmgToA: 4.736, sdDmgToA: 2.704, dmgToB: 10.944, sdDmgToB: 3.603, regDmgToA: 0.000, sdRegDmgToA: 0.000, undDmgToA: 4.801, sdUndDmgToA: 2.856, regDmgToB: 0.154, sdRegDmgToB: 0.361, irrDmgToB: 10.797, sdIrrDmgToB: 3.600 },
+  },
+
   // --- Reinforce Magic ---
   reinforceMagicResistanceCoM2: {
     desc: 'Reinforce Magic (CoM2): all units gain +2 resistance, so Death Gaze vs res 5 becomes res 7 → 3 dmg',

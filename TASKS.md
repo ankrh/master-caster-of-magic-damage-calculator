@@ -18,7 +18,6 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F821** | CoM 1 sweep against the oracle: the sweep covers CoM 1 and a bounded run agrees (its one defect fixed); the full run (about 4 h) awaits the user's approval. Category: other. |
-| 2 | **F840** | Port Orihalcon for CoM 1: the card's Orihalcon mark (`UE_ORIHALCON`, set by `Create_Unit` from `City_Best_Weapon`'s high byte, F290), its battle effect (`com1:0x8F853..0x8F87E`), and its refusals (weapon quality None, Fantastic rows, Werewolves). Approved 2026-10-21. Category: faithfulness. |
 
 ### Later: the modern versions
 
@@ -128,7 +127,7 @@ F455.1–F457 implement it as each control's effect becomes supported. Re-derive
 - Add: Flying, Teleporting, Merging, Flight, Web, Heroism, Crusade, the Warlord retort, Mass
   Invisibility; globals Flying Fortress and Cloud of Shadow.
 - Add once reconstructed: Terror (F449.2), as a curse control whose cower roll is taken as
-  passed; Orihalcon, a mark valid only with weapon quality 1–3 (`F290.com1-best-weapon.evidence.md`); Wind Walking, Water Walking and the ally control (F449.2); Raise Dead
+  passed; Wind Walking, Water Walking and the ally control (F449.2); Raise Dead
   and Exaltation (F449.5e). Stasis is not offered (user, 2026-10-21): it only stops the unit acting. Supernatural has no attack effect in CoM 1
   (F449.5d: its one resolver test is dead), so by the offering rule it is not offered.
 - Bad Moon and Nature Conjunction move to the globals frame.

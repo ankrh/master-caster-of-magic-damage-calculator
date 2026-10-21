@@ -595,8 +595,9 @@ const MOM131_CONDITION_TOOLTIPS = {
 // quality block (com1:0x8F02F..0x8F0D2) gives melee To hit where melee is positive and ranged To hit
 // to a missile, boulder or Thrown type, which every call other than melee adds (com1:0x99B49);
 // Lycanthropy clears the weapon quality (com1:0xADA77) and Zombie Mastery keeps it; Orihalcon gives
-// +1 resistance and +2 magical ranged strength (com1:0x8F853..0x8F879) and is not in the support
-// table's armor; a type with the Fantastic bit or a race from Arcane up gets magical weapons
+// +1 resistance and +2 magical ranged strength (com1:0x8F853..0x8F879), is refused on a unit with
+// no weapon quality (`native/translate.c`) and is cleared by Lycanthropy (com1:0xADA71) and by
+// Raise Dead's and Animate Dead's stores (com1:0xAB32A, 0xAB724); a type with the Fantastic bit or a race from Arcane up gets magical weapons
 // (com1:0x8F1DB..0x8F1FA), and no race grants Death Immunity.
 const COM1_CONDITION_TOOLTIPS = Object.freeze({
   Level: 'Regular:     +1 melee/ranged, +1 resistance\n'
@@ -618,7 +619,9 @@ const COM1_CONDITION_TOOLTIPS = Object.freeze({
     + 'Has no effect on Fantastic units except Zombies.\n'
     + 'Units made Fantastic by a spell keep their weapons.',
   Armor: 'Orihalcon: +1 resistance and +2 magical ranged strength.\n'
-    + 'Orihalcon is not yet supported on CoM 6.08.',
+    + 'Only with Magic, Mithril or Adamantium weapons.\n'
+    + 'Has no effect on Fantastic units except Zombies.\n'
+    + 'Raise Dead and Animate Dead remove it.',
   CityPosition: MOM131_CONDITION_TOOLTIPS.CityPosition,
   Dmg: MOM131_CONDITION_TOOLTIPS.Dmg,
   BaseRace: "The unit's race or realm, before Undead or a spell changes the race.\n"

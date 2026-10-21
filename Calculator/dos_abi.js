@@ -822,7 +822,8 @@ const DOS_NATIVE_SUMMON_MEMBERS = Object.freeze([...new Set(['combat_summoned',
 // - custom: whether the card's row replaces the shipped row of its type (DOS_CUSTOM_UNIT_TYPES);
 //   row: that row's bytes, zero for a roster card.
 // - unit: the `_UNITS` fields the card states (its type, level, XP and, in `mutations`, its weapon
-//   quality); hero: whether
+//   quality); orihalcon: whether the card's Armor states that `City_Best_Weapon` granted the
+//   unit Orihalcon (CoM 1's support table alone offers it); hero: whether
 //   the card is a hero, and hero_record its `_HEROES2` record's fields, zero for another card.
 // - damage: the card's Damage Taken, applied at the click (`clickDamage`); warlord: the owning
 //   wizard's Warlord, Tactician and Guardian retorts (the support table's retort rows name these members); wizard_globals: the owner's `Globals[]` indices the card marks, in
@@ -889,7 +890,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     at('card', 'uint8', { max: 1 }),
     flag('custom'), at('row', 'uint8', { count: DOS_LAYOUTS.unit_types.stride }),
     dosNativeRecord('unit', 'unit', '_UNITS', ['type', 'Level', 'XP', 'mutations']),
-    flag('hero'),
+    flag('orihalcon'), flag('hero'),
     dosNativeRecord('hero_record', 'hero_record', 's_HERO', ['abilities', 'CastingSkill']),
     at('damage', 'int32', { min: 0 }), flag('warlord'), flag('tactician'), flag('guardian'),
     ...DOS_NATIVE_SUMMON_MEMBERS.map(flag),

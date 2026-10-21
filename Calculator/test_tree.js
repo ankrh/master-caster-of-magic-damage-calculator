@@ -954,6 +954,12 @@ const TEST_TREE = [
           'orihalconResBonusCoM2',
           'orihalconNoMissileBonusCoM2',
           'orihalconFocusMagicConvertedCoM2',
+          'orihalconResistanceCoM1',
+          'orihalconMagicRangedCoM1',
+          'orihalconRefusedNormalWeaponCoM1',
+          'orihalconRefusedFantasticCoM1',
+          'orihalconWerewolvesClearedCoM1',
+          'orihalconZombiesKeptCoM1',
         ],
       },
       {

@@ -77,6 +77,10 @@
 //     calculator's translation convention (`Calculator/dos_translate.js`); a row the game also
 //     makes from a normal unit in place (`UT_IN_PLACE_FANTASTIC_ROWS`, the realm's binding of
 //     `Calculator/dos_records.js`'s list) keeps the card's weapon, as the conversion leaves it;
+//   - a CoM 1 card's Armor Orihalcon is `UE_ORIHALCON` (`_UNITS` enchantments 0x08000000), which
+//     `Create_Unit` sets beside a weapon quality from `City_Best_Weapon`'s high byte
+//     (com1:0x97DEE..0x97DF2, F290): stated only where the unit, as this mapping states it, has
+//     a weapon quality and is no hero (the project CLAUDE.md's Ruling on the Orihalcon mark);
 //   - staged admission (the project CLAUDE.md's Rulings: marked effects are admitted in stages; a
 //     card that states an already-converted unit). Each card's overland requests (by SPELLDAT's
 //     eligibility, as the oracle tells overland from combat) that are no conversion run once, and
@@ -183,6 +187,8 @@ const LEVELS = { normal: 0, regular: 1, veteran: 2, elite: 3 };
 const HERO_LEVELS = { hero: 0, myrmidon: 1, captain: 2, commander: 3, champion: 4,
   lord: 5, grand_lord: 6, super_hero: 7, demigod: 8 };
 const WEAPONS = { normal: 0, magic: 1, mithril: 2, adamantium: 3 };
+// CoM 1's Orihalcon bit of the `_UNITS` enchantments (see the header).
+const UE_ORIHALCON = 0x08000000;
 // The preparation passes before the first input in the header's case, by build
 // (F399.combat-start.evidence.md): 1.31 runs two (`0x6B389`, `0x6B3E3`); CP 1.60 runs one in
 // every case (*CP 1.60*, `0x6B3E3..0x6B3E7`), and so does CoM 1 (*CoM 1*).
@@ -454,7 +460,9 @@ function specFor(state) {
     if (id.isHero && (!Number.isInteger(id.heroTypeId) || id.heroTypeId !== id.templateId)) {
       return skip(`${side}: no predefined native hero type`);
     }
-    if (c.armor !== 'normal') return skip(`${side}: armor ${c.armor}`);
+    if (c.armor !== 'normal' && !(com1 && c.armor === 'orihalcon')) {
+      return skip(`${side}: armor ${c.armor}`);
+    }
     if (!(c.level in LEVELS)) return skip(`${side}: level ${c.level}`);
     const experience = realmRef.DOS_TBL_EXPERIENCE[realmRef.version];
     const unit = { owner: OWNER[side], level: LEVELS[c.level],
@@ -560,6 +568,7 @@ function specFor(state) {
       unit.xp = 0;
       unit.weapon = 0;
     }
+    if (c.armor === 'orihalcon' && unit.weapon > 0 && !id.isHero) unit.enchantments |= UE_ORIHALCON;
     for (const k of marked) {
       if (spellOf(k)) marks[side].push(k);
       else if (k in MUTATIONS) unit.mutations |= MUTATIONS[k];

@@ -205,6 +205,10 @@ function drawUnit(rand, core, draw, ranged, roster, pinned = false) {
   const levels = core.fieldValues(core.cardField('level'), core.version).filter(l => l in ported);
   const weapons = core.fieldValues(core.cardField('weapon'));
   const unit = { level: pick(rand, levels), weapon: pick(rand, weapons) };
+  // The Armor values the table ports, drawn only where it ports more than Normal (CoM 1's
+  // Orihalcon), so that the other builds' draws are unchanged.
+  const armors = core.dosSupportTable(core.version).armor;
+  unit.armor = armors.length > 1 ? pick(rand, armors) : 'normal';
   if (pinned) {
     unit.unitName = draw.rosterUnit.name;
     unit.total = draw.rosterUnit.figures * draw.rosterUnit.hp;
@@ -278,7 +282,7 @@ function fixture(core, rand, units, marks, ranged) {
   const preset = { version: core.version, summary: 'combination sweep case' };
   for (const side of ['a', 'b']) {
     const u = units[side];
-    const card = { level: u.level, weapon: u.weapon, dmg: u.dmg, abilities: {} };
+    const card = { level: u.level, weapon: u.weapon, armor: u.armor, dmg: u.dmg, abilities: {} };
     if (u.unitName) preset[`${side}UnitName`] = u.unitName;
     else {
       for (const key of [...Object.keys(CUSTOM_RANGES), 'toHitMod', 'rtbType', 'identity']) {

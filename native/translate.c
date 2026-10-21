@@ -288,6 +288,23 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
       PUT_STATED(unit,mutations,0,CAUSE_CONVENTION,
         "convention:a Fantastic-type unit has no weapon quality");
     else PUT_STATED(unit,mutations,in->unit.mutations,CAUSE_CARD,CARD_SOURCE(i,"weapon"));
+    // The card's Armor Orihalcon states that `City_Best_Weapon` granted the unit Orihalcon, which
+    // `Create_Unit` stores beside the weapon quality (com1:0xED376, 0x97DEE..0x97DF2; F290). The
+    // grant is made only inside the gated loop that also gives a weapon quality, so the mark is
+    // refused on a unit stated with none (CLAUDE.md, *Rulings*): a Fantastic-type, combat-summoned
+    // or Normal-weapon unit, whose weapon quality is stated 0 above, and a hero, whose creation
+    // passes no city (com1:0xAC2C4).
+#if BUILD == COM1
+    if(in->orihalcon){
+      if(!in->hero&&(unit->mutations&UM_WEAPON_QUALITY_MASK))
+        PUT_STATED(unit,enchantments,unit->enchantments|UE_ORIHALCON,CAUSE_CARD,
+          CARD_SOURCE(i,"armor"));
+      else PUT_STATED(unit,enchantments,unit->enchantments,CAUSE_RULING,
+        "ruling:Orihalcon is granted only with a weapon quality");
+    }
+#else
+    if(in->orihalcon)HALT("Translation: the card states Orihalcon, which this build has not.");
+#endif
     PUT_STATED(unit,Damage,0,CAUSE_RULING,"ruling:the unit enters the combat undamaged");
     // The side's wizard is the unit's owner, player `i`.
     for(int k=0;k<in->wizard_global_count;k++)

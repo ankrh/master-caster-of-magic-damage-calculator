@@ -95,6 +95,14 @@
 //     (`native/prepare.c`). The combat start therefore loads no unit, and its all-unit rebuilds
 //     (com1:0x99874) rebuild the vacant battle slot 0, whose stale record is not established:
 //     it is stated as the summoned unit's, which the summon then loads into it;
+//   - a CoM 1 card's Armor Orihalcon states that `City_Best_Weapon` granted the unit Orihalcon,
+//     which `Create_Unit` stores as `UE_ORIHALCON` (com1:0xED376, 0x97DEE..0x97DF2; F290), with
+//     the weapon quality the card states (CLAUDE.md, *Rulings*). The grant is made only with a
+//     weapon quality, on the city path that only city production takes (com1:0xBC908; every other
+//     caller passes no city), so the mark is refused on a unit stated with none: a Fantastic-type
+//     unit, a combat-summoned one, a hero and one whose Weapon is Normal (`native/translate.c`).
+//     A Werewolves card's unit, stated as High Men Spearmen, keeps it until Lycanthropy's own
+//     stores clear it (com1:0xADA71);
 //   - each owner's `warlord` byte is 1 when the card marks the owning wizard's Warlord retort
 //     and 0 otherwise: `Calc_Unit_Level` tests it `> 0` (131:0x977BA) and is its one located
 //     reader (F505, answer 5); CoM 1's `tactician` and `guardian` bytes likewise for its
@@ -264,6 +272,8 @@ const DOS_SUPPORT_VALUES = Object.freeze({
   cityWalls: Object.freeze({ none: null, damaged: WALLS_CELL_DAMAGED,
     intact: WALLS_CELL_UNKNOWN_1 }),
   cityPosition: Object.freeze(fieldValues(cardField('cityPosition'))),
+  // The card's Armor: `orihalcon` states that `City_Best_Weapon` granted the unit Orihalcon,
+  // which only CoM 1's table offers (conventions above).
   armor: Object.freeze(['normal']),
   // `_combat_node_type` 0/1/2 (UC:3336-3346), read off the node table at the combat square.
   nodeAura: Object.freeze({ none: null, sorcery: CMB_NODE_SORCERY, nature: CMB_NODE_NATURE,
@@ -290,6 +300,7 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     ...dosControlSections('mom_cp_1.60.00') }),
   'com_6.08': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: true, click: true,
     heroes: false, inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,
+    armor: Object.freeze(['normal', 'orihalcon']),
     ...dosControlSections('com_6.08') }),
 });
 
@@ -760,6 +771,7 @@ function dosTranslateCard(state, table, version, side) {
       custom: !roster,
       row: roster ? new Array(dosVersionLayouts(version).unit_types.stride).fill(0) : Array.from(row),
       unit: { type, Level: level, XP: xp, mutations: table.weapon[state.weapon] },
+      orihalcon: state.armor === 'orihalcon',
       in_place: inPlace,
       hero: !!hero,
       hero_record: hero && hero.supported
