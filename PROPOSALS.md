@@ -429,11 +429,6 @@ Text:
 - In CoM 1, a card marked Raise Dead or Animate Dead states a unit killed by regular damage in
   this combat after the combat-start passes and returned by that spell (`com1:0xAB04D`,
   `0xAB474`). The target the engine takes for a caster other than player 0 (`DS:0x4995`,
-  `DS:0x4997`) is the card's unit. The card's Damage Taken counts the damage the return leaves,
-  less the hit points the unit regained after it; a Damage Taken below what the engine can
-  restore before the click refuses the request. Animate Dead leaves no damage (`com1:0xAB669`,
-  `0xAB680`). After Raise Dead the unit can regain, in each preparation pass from the second to
-  the 25th (`0x7B7FC`), 2 hit points (its controller's Herb Mastery, or a Regeneration cast after
-  the return), or its Spec_Att_Attrib if it has the Regeneration ability and that is more
-  (`0x6CAB4..0x6CB4D`); a unit whose attack has Life Steal (`0x9A196`), or that casts Life Drain
-  or Syphon Life (`0xAE648`), can regain all of it.
+  `DS:0x4997`) is the card's unit. The card's Damage Taken is the unit's damage at the click,
+  whatever the return left (user, 2026-10-21): damage below it was healed after the return, which
+  `Battle_Unit_Heal` applies, and damage above it was taken after the return.
