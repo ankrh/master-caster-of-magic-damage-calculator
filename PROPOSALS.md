@@ -20,3 +20,35 @@ Change: addition
 Text:
   Animate Dead does not recompute the unit's stored level, so a unit it returns keeps the level
   it had before it died (`com1:0xAB474..0xAB842`; Raise Dead stores it again, `com1:0xAB3A6`).
+
+Document: CLAUDE.md
+Section: Purpose and scope, the paragraph beginning "In CoM 1 (user, 2026-10-20 and 2026-10-21)"
+Change: deletion
+Text:
+or the Rulings take the cast as landed. Stasis is not offered, because it only stops the unit
+acting, so the attack is not made. Terror is offered, because it also lowers the unit's To Hit.
+
+Document: CLAUDE.md
+Section: Purpose and scope, the paragraph beginning "In CoM 1 (user, 2026-10-20 and 2026-10-21)", in place of the text deleted above
+Change: addition
+Text:
+or the Rulings take the cast as landed. Stasis is not offered, because it only stops the unit
+acting, so the attack is not made. Warp Wood only removes a unit's ranged attack, which the
+Ranged attack control states. Confusion's outcomes only stop a unit acting or move it to the
+other side, and Possession and Creature Binding only move it to the other side, which the cards
+state by where the unit is placed. Terror is offered, because it also lowers the unit's To Hit.
+
+Document: CLAUDE.md
+Section: Rulings, bullet beginning "A city wall segment the engine marks damaged"
+Change: deletion
+Text:
+- A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
+  Crusher. Damaged city walls are walls whose every segment is damaged.
+
+Document: CLAUDE.md
+Section: Rulings, in place of the bullet deleted above
+Change: addition
+Text:
+- A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
+  Crusher, or in CoM 1 also by Disrupt or Cracks Call (`com1:0x82EC9`), which store the same value.
+  Damaged city walls are walls whose every segment is damaged.

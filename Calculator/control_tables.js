@@ -1088,7 +1088,8 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'counterattack.' },
   mysticSurge: { tooltip: "The unit's attacks give the target −10% To block.\n"
     + '+2 defense and −2 resistance.\nThe unit becomes a Fantastic unit of no realm.\n'
-    + "Not modeled: Mystic Surge's random extra enchantments." },
+    + 'Its random extra enchantments are taken to add nothing: mark any the\n'
+    + 'unit got with their own controls.' },
   exaltation: { tooltip: 'Valid targets: units that are not undead, Zombies, Skeletons, raised or\n'
     + 'Mystic Surged.\n'
     + 'Each figure gets extra HP: 8 divided by the figure count, rounded down.' },
@@ -1192,7 +1193,9 @@ const COM1_DESCRIPTIONS = Object.freeze({
   heavenlyLight: { tooltip: "Units of the city's army: +1 melee, ranged, thrown, breath and "
     + 'gaze\nstrength, +1 defense and +1 resistance.\n'
     + 'Normal units with Normal weapons: +10% To hit for melee, thrown, missile\n'
-    + 'and boulder attacks.\nGives magical weapons.' },
+    + 'and boulder attacks.\nGives magical weapons.\n'
+    + "Also stands for a node melded with the defenders' Guardian Spirit,\n"
+    + 'which gives the same bonus; the combat is then treated as in a city.' },
   cloudOfShadow: { tooltip: 'Applies Darkness (see Darkness tooltip).\n'
     + 'The attacking army: Black Prayer and Terror (see their tooltips).\n'
     + 'Does not stack with Darkness, Black Prayer or Terror.' },

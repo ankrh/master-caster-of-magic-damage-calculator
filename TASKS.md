@@ -139,11 +139,10 @@ F455.1–F457 implement it as each control's effect becomes supported. Re-derive
   landed: Uranus' Blessing, Alchemy, Altar of Battle, Consecration, Herb Mastery, Gate of Hades,
   Mana Leak, Entangle, Counter Magic, Heroic Heart, Lycanthropy, Nightshade.
 
-Open decision for the user: where Guardian Spirit's node path belongs. A Guardian Spirit melded
-with a node gives its defenders Heavenly Light's bonus (`Reference docs/CoM helptext.txt`:901);
-CoM 1 writes battlefield Heavenly Light from a Guardian node owned by the defender
-(`0x9EDD2..0x9EE15`, F449.1/F449.5h); no control states a node today. The modern rows apply the
-same decision.
+Guardian Spirit's node path (user, 2026-10-21): no node control; the Heavenly Light global's
+tooltip says it also stands for a node melded with the defenders' Guardian Spirit. CoM 1 writes
+battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
+apply the same decision.
 
 ## F449 — CoM 1 records, combat start and click path
 
