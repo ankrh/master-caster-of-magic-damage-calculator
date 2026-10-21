@@ -2240,9 +2240,10 @@ definePresets({
 
   // --- Guardian ---
   guardianToHitCoM: {
-    desc: 'Guardian (CoM): +10% To Hit, so atk 1 at base 30% becomes 40% → 0.4 dmg',
+    desc: "The Guardian retort (CoM 1) works only for the defender of a city: BU_Apply_Battlefield_Effects adds 1 To Hit, 1 Resistance and 1 To Block when `g_9284`'s low byte is 1 and the unit's controller is the combat defender (com1:0x9057C..0x905B0; Reference docs/DOS reconstructed/F449.5b.com1-battlefield.evidence.md). Intact walls state the city, and the Overland defender control makes A's side its defender; both units stand outside. A's melee 1 at 30% + 10% to hit against Defense 0 deals 0.400. The attack instrument (tools/attack_compare.js) agrees (enumerated). With no city, or with A's side the strategic attacker, the retort writes nothing and the card deals 0.300.",
     version: V_COM,
-    a: { atk:1, toHitMod:0, hp:10, abilities: { guardian: true } },
+    strategicDefender: 'a', cityWalls: 'intact',
+    a: { atk:1, hp:10, abilities: { guardian: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
   },
@@ -2263,11 +2264,11 @@ definePresets({
 
   // --- Tactician ---
   tacticianNormalDefenseCoM: {
-    desc: 'Tactician (CoM): non-hero unit gets +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
+    desc: "The Tactician retort (CoM 1) adds 1 Defense to every unit its wizard controls, city or not, and more to a hero (com1:0x90AA0..0x90AD4). B's Defense 0 becomes 1: 5 melee hits at 100% to hit against one die blocking about 30% of the time deal 4.700. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the retort the card deals 5.000.",
     version: V_COM,
     a: { atk:5, toHitMod:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { tactician: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+    b: { def:0, hp:10, abilities: { tactician: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.700, sdDmgToB: 0.458 },
   },
   tacticianHeroAttackCoM2: {
     desc: 'Tactician (CoM2): hero gets +2 melee attack. atk 1 becomes 3 → 3 dmg',

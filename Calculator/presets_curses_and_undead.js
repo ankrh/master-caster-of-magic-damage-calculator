@@ -330,33 +330,33 @@ definePresets({
     },
   },
   divineBarrierAuraCoM: {
-    desc: 'CoM 1 Divine Barrier side maximum adds 5 Defense: 8 certain hits against 7 certain blocks deal 1.',
+    desc: "The Divine Barrier aura (CoM 1) received by B's side adds its side maximum, 5, to Defense (com1:0x90BB0..0x90BB4; Reference docs/DOS reconstructed/F449.5b.com1-battlefield.evidence.md, *Hero auras*). Defense 2 + 5 = 7 dice blocking about 30% each leave 8 melee hits at 100% to hit at 5.900. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the aura the 2 dice leave 7.400.",
     version: V_COM,
     a: { atk:8, toHitMod:70, hp:10 },
-    b: { atk:0, def:2, toBlkMod:70, hp:10, abilities: { divineBarrierAura:5 } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
+    b: { atk:0, def:2, hp:10, abilities: { divineBarrierAura:5 } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.900, sdDmgToB: 1.212 },
   },
   soulLinkerAuraToHitCoM: {
-    desc: 'CoM 1 Soul Linker value 5 gives a Fantastic unit ceil(5/2)=3 To Hit points: 10 dice at 33% deal 3.3 mean damage.',
+    desc: "The Soul Linker aura (CoM 1) of value 5 on a Fantastic unit adds `v/2 + v%2` = 3 To Hit, written as 2 then 1 (com1:0x90BC9, 0x90BD5), and `v/2` = 2 To Block (com1:0x90BD1; Reference docs/DOS reconstructed/F449.5b.com1-battlefield.evidence.md, *Hero auras*). A's 10 melee dice hit at 30% + 30% = 60% against Defense 0, for 5.999. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the aura they deal 3.000.",
     version: V_COM,
     a: { atk:10, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { soulLinkerAura:5 } },
     b: { atk:0, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.3, sdDmgToB: 1.487 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.999, sdDmgToB: 1.549 },
   },
   soulLinkerAuraToBlockCoM: {
-    desc: 'CoM 1 Soul Linker value 5 gives a Fantastic unit floor(5/2)=2 To Block points: one shield blocks at 32%, leaving 9.68 mean damage.',
+    desc: "The Soul Linker aura (CoM 1) of value 5 on a Fantastic unit adds `v/2` = 2 To Block (com1:0x90BD1; Reference docs/DOS reconstructed/F449.5b.com1-battlefield.evidence.md, *Hero auras*), so B's one Defense die blocks at 30% + 20% = 50%. 10 melee hits at 100% to hit deal 9.500. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the aura the die blocks at 30%, for 9.700.",
     version: V_COM,
     a: { atk:10, toHitMod:70, hp:10 },
     b: { atk:0, def:1, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { soulLinkerAura:5 } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.68, sdDmgToB: 0.466 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.500, sdDmgToB: 0.500 },
   },
   realmWardCoM: {
-    desc: 'CoM 1 matching Chaos Realm Ward removes 3 Defense: 8 certain hits against 3 certain blocks deal 5.',
-    realmWard: 'chaos',
+    desc: "CoM 1's Realm Ward, stated by the Spell Ward: Chaos checkbox (Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), takes 2 To Hit, 3 Defense and 3 Resistance from a unit of the warded realm (city enchantment 9 + race - Nature, com1:0x90A70..0x90A91). B's Chaos Defense 6 becomes 3: 8 melee hits at 100% to hit against 3 dice blocking about 30% each deal 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward the 6 dice leave 6.200.",
+    spellWardChaos: true,
     version: V_COM,
     a: { atk:8, toHitMod:70, hp:10 },
-    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5, sdDmgToB: 0.000 },
+    b: { atk:0, def:6, res:7, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.100, sdDmgToB: 0.794 },
   },
 
   // --- CoM 2 Spell Ward ---
@@ -672,11 +672,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5, sdDmgToB: 0.000 },
   },
   warpDefenseBeforeSupremeLightCoM: {
-    desc: 'CoM 1 Warp Defense (0x90776) runs before Supreme Light (0x90A4F): armor 9 → floor(9/3)=3, then + floor(res 9/3)=3 → 6. Atk 8 at 100% hit/block → 8−6=2. Adding first would give floor(12/3)=4 and 4 damage.',
+    desc: "CoM 1's recompute runs Warp Creature's Defense outcome (com1:0x90776..0x90791) before Supreme Light (com1:0x90A4F; Reference docs/DOS reconstructed/F449.5b.com1-battlefield.evidence.md): Defense 9 / 3 = 3, then Supreme Light adds Resistance 9 / 3 = 3, for 6. 8 melee hits at 100% to hit against 6 dice blocking about 30% each deal 6.200. Supreme Light's +2 melee is ungated (com1:0x90A2C), so B counters with 2 dice at 30% against Defense 0, for 0.600. The attack instrument (tools/attack_compare.js) agrees (enumerated). Adding before dividing would give 12 / 3 = 4 Defense and 6.800.",
     version: V_COM,
     a: { atk:8, toHitMod:70, hp:10 },
-    b: { def:9, res:9, toBlkMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { warpDefense: true, supremeLight: true } },
-    expected: { dmgToA: 0.600, sdDmgToA: 0.648, dmgToB: 2.000, sdDmgToB: 0.000 },
+    b: { def:9, res:9, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { warpDefense: true, supremeLight: true } },
+    expected: { dmgToA: 0.600, sdDmgToA: 0.648, dmgToB: 6.200, sdDmgToB: 1.122 },
   },
 
   // --- Weakness ---
@@ -1221,11 +1221,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   warpDefenseSignedBeforeSupremeLightCoM: {
-    desc: 'CoM 1 Mind Storm makes Defense -4; Warp Defense truncates -4/3 to -1 before Supreme Light adds 5, ending at 4. Supreme Light\'s melee write is unconditional where its ranged write is positivity-gated (R6.1d evidence, 0x90A29..0x90A5C), so B\'s deliberately 0 melee becomes 2 and counters for 0.6 at the default 30% To Hit — the same 0.600 the sibling warpDefenseBeforeSupremeLightCoM asserts.',
+    desc: "CoM 1's Warp Defense divides a negative Defense with a signed `idiv` (com1:0x90785), truncating toward 0, before Supreme Light adds (com1:0x90A4F). Mind Storm takes B's Defense 1 to -4 and its Resistance 14 to 9; Warp Creature's cast lands, since Resistance 9 with its -5 modifier leaves faces of the die above it (com1:0x82D9C..0x82DA0; Reference docs/DOS reconstructed/F457.2.com1-combat-requests.evidence.md). -4 / 3 = -1, and Supreme Light's 9 / 3 = 3 ends at 2. 8 melee hits at 100% to hit against 2 dice blocking about 30% each deal 7.400. The attack instrument (tools/attack_compare.js) agrees (enumerated). A floored division would end at 1, for 7.700; adding first, (-4 + 3) / 3 = 0, for 8.000. Mind Storm's -3 melee leaves Supreme Light's +2 at -1, floored to 0, so B does not counter.",
     version: V_COM,
     a: { atk:8, toHitMod:70, hp:10 },
-    b: { atk:0, def:1, res:20, toBlkMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { mindStorm:true, warpDefense:true, supremeLight:true } },
-    expected: { dmgToA: 0.600, sdDmgToA: 0.648, dmgToB: 4, sdDmgToB: 0.000 },
+    b: { atk:0, def:1, res:14, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { mindStorm:true, warpDefense:true, supremeLight:true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.400, sdDmgToB: 0.648 },
   },
   warpDefenseSignedBeforeTacticianCoM: {
     desc: 'CoM 1 Mind Storm makes Defense -4; Warp Defense truncates -4/3 to -1 before hero Tactician adds 2, ending at 1.',
@@ -1263,15 +1263,14 @@ definePresets({
   // --- Blazing March ---
   // CoM 1's Blazing March: every other Blazing March card in the corpus is CoM2's or Warlord's, so
   // this row alone carries the com1:0x903C4..0x90490 block the DOS schedule positions in
-  // `BU_Apply_Battlefield_Effects`. The Galley is the CoM 1 roster's single-figure unit with a
-  // melee attack and no abilities of its own to interfere.
+  // `BU_Apply_Battlefield_Effects`. A custom card carries it: the roster's Galley sails, and with
+  // no city its combat ends at entry.
   blazingMarchMeleeCoM1: {
-    desc: 'Blazing March on CoM 1, cast on A\'s side. The block at com1:0x903C4 tests combat_enchantments[CE_BLAZING_MARCH_ATTACKER/DEFENDER] — the side, never a unit record — and adds 3 to a positive melee, so the Galley\'s 14 becomes 17. Seventeen dice at the ordinary 30% To Hit against 0 defence dice: E = 17*0.3 = 5.100. Without the block the same card is 14 dice at E = 4.200.',
+    desc: "Blazing March (CoM 1), cast on A's side: the block tests the side's combat enchantment slot, never a unit record, and adds 3 to a positive melee (com1:0x903C4..0x90426; Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), so the custom unit's 14 becomes 17. Seventeen dice at 30% to hit against Defense 0 deal 5.099. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without Blazing March the 14 dice deal 4.199.",
     version: V_COM,
-    aUnitName: 'Galley',
-    a: { abilities: { blazingMarch: true } },
+    a: { figs:1, atk:14, hp:10, abilities: { blazingMarch: true } },
     b: { def: 0, hp: 100 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.100, sdDmgToB: 1.889 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.099, sdDmgToB: 1.889 },
   },
   blazingMarchMeleeCoM2: {
     desc: 'Blazing March +3 melee in CoM2: base 2 atk → 5, 100% hit vs 0 def → 5.0',
@@ -2034,15 +2033,15 @@ definePresets({
     nodeAura: 'chaos',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
-  eternalNightAfterSupremeLightCoM1: {
-    desc: 'CoM 1 Eternal Night applies after Supreme Light: its Darkness side first makes Life res 10 → 9, Supreme Light reads 9 for +3 defense, then Eternal Night applies its separate −1 resistance. Missile 8 vs final defense 5 deals 3; merging the penalty into Darkness would make Supreme Light read 8 and deal 4.',
+  eternalNightBeforeSupremeLightCoM1: {
+    desc: "CoM 1 takes Eternal Night's Resistance penalty in BU_Construct (com1:0x8F2A3, 0x90B11..0x90B31), before BU_Apply_Battlefield_Effects, so Supreme Light reads it. A's wizard holds Eternal Night: B's Life Resistance 10 loses 1 to the penalty and 1 to its Darkness (com1:0x908B0), and Darkness takes 1 Defense (com1:0x908D0). Supreme Light then adds 8 / 3 = 2 (com1:0x90A4F; Reference docs/DOS reconstructed/F449.5b.com1-battlefield.evidence.md), so Defense 3 - 1 + 2 = 4. The missile 8 at 100% to hit against 4 dice blocking about 30% each deals 6.800. The attack instrument (tools/attack_compare.js) agrees (enumerated). If the penalty came after Supreme Light, it would read 9 and add 3, for 6.500.",
     version: V_COM,
     a: { toHitMod: 70, figs:1, atk:0, rtbType:'missile', rtb:8, hp:20,
       abilities: { eternalNight: true } },
-    b: { figs:1, atk:0, def:3, res:10, toBlkMod:70, hp:20, identity: { baseFantastic: true, baseRace: 'Life' },
+    b: { figs:1, atk:0, def:3, res:10, hp:20, identity: { baseFantastic: true, baseRace: 'Life' },
       abilities: { supremeLight: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.800, sdDmgToB: 0.916 },
   },
   zombiesToBlockByUnitTypeCoM: {
     desc: 'CoM 1 Zombies (roster template 174, `COM1_UT_ZOMBIES` 0xAE): the constructor patch at com1:0x8EE28 starts To Block one D10 step low (-10 percentage points). The gate is the record’s own unit type compared against 174, so this is the corpus’s witness that 174 is what CoM 1 calls Zombies: a wrong id leaves the six figures blocking at the unpenalised rate and drops the melee mean to 4.282.',

@@ -1198,7 +1198,7 @@ const TEST_TREE = [
           'supremeLightSkipsBlazedRangedWarlord',
           'levelBonusAfterUpgradedExplosiveWarlord',
           'holyArmorThresholdBeforeNodeAuraCoM2',
-          'eternalNightAfterSupremeLightCoM1',
+          'eternalNightBeforeSupremeLightCoM1',
           'zombiesToBlockByUnitTypeCoM',
           'golemResistElementsByUnitTypeCoM2',
           'golemElementalIntrinsicCoM1',

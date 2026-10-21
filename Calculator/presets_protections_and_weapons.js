@@ -769,11 +769,11 @@ definePresets({
 
   // --- Holy Weapon ---
   f277SummonBeforeSurvival: {
-    desc: 'CoM summon caller runs after constructor Survival Instinct: mundane custom Catapult keeps only its source Magic Weapons +10% hit; two dice at 40% give mean 0.8 (unitcalc.c 8EEAF/8F277, combat.c 75D65).',
+    desc: "Authored, not instrument-checked: the attack instrument cannot map Combat Summoned. Derivation: a Catapult made on plane 9 gets magic weapons (com1:0x8EEA4..0x8EEAF), +10% melee To Hit (com1:0x8F05E). The summon loader writes race Nature (com1:0x75D65) and the Fantastic bit; the resolver's exit then rebuilds every battle unit through Calc_Battlefield_Bonuses, whose BU_Construct copies Abilities from the type row again (com1:0x8EF02), so the Fantastic bit is lost, but leaves the race (Reference docs/DOS reconstructed/F455.3.com1-summon.evidence.md, *The arrival call and the exit*). That BU_Construct's Survival Instinct tests only the controller's wizard global and race >= 15 (com1:0x8F277, 0x8F27F; Reference docs/DOS reconstructed/F449.5a.com1-constructor.evidence.md), so the summoned Catapult takes its +10% To Hit, +2 Resistance and +1 Defense. Two melee dice at 30% + 10% + 10% = 50% against Defense 0 deal 1.000. If the rebuild ran before the race write, Survival Instinct would miss and the card would deal 0.800.",
     version: 'com_6.08',
     a: { atk:2, hp:10, identity:{specialUnit:'catapult',baseRace:'High Men',baseFantastic:false}, abilities:{combatSummoned:true,survivalInstinct:true} },
     b: { hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.707 },
   },
   f277SummonThenHolyWeapon: {
     desc: 'CoM Holy Weapon after summon reruns constructor: Nature race survives, template Fantastic is recopied false, Survival Instinct adds 10%, then second Specials adds Holy Weapon 10%; two dice at 60% give mean 1.2.',
@@ -1169,14 +1169,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000 },
   },
   heavenlyLightTypeCutoffCoM: {
-    desc: 'CoM 1 persistent type cutoff: Boars (template 152) still receive Heavenly Light\'s +1 melee and Magic Weapon package, but type >= 151 substitutes Magic Weapons into the local quality test and withholds only the +10% To Hit increment. Three figures attack at strength 7 and 40% base To Hit, for mean 8.400.',
+    desc: "Heavenly Light (CoM 1) on the city's defender: Boars (template 152) still get its +1 melee, +1 Defense, +1 Resistance and magic weapon, but a unit type of 151 or more reads Magic Weapons into the block's weapon-quality test (com1:0x905E7..0x905EE), which then withholds the +10% To Hit (com1:0x90600..0x90605). Three figures attack at strength 6 + 1 = 7 and their own 40% To Hit against Defense 0, for 8.398. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the type cutoff the Boars would hit at 50%, for 10.500.",
     heavenlyLight: true,
     strategicDefender: 'a',
     version: V_COM,
     aUnitName: 'Boars',
     a: { },
     b: { hp:100 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.400, sdDmgToB: 2.245 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.398, sdDmgToB: 2.245 },
   },
   heavenlyLightCustomFantasticCutoffCoM: {
     desc: 'Approved custom-unit fallback for the same CoM 1 source gate: without a template id, Fantastic withholds only Heavenly Light\'s To Hit increment. The rest of the package still changes attack 2 to 3, producing 0.900 at 30%.',
@@ -2320,11 +2320,11 @@ definePresets({
     },
   },
   blurPlusInvisCoM: {
-    desc: 'Blur + Invisibility CoM combined 30% (no to-hit penalty): 10 atk 100% hit → E[dmg]=7.0',
+    desc: "Blur and Invisibility together (CoM 1): after the attack roll each hit is removed when `Random(100)` is at most 30, the chance for a defender with both, against 20 for either alone, and Invisibility costs no To Hit (com1:0x9A216..0x9A292, 0x99C89..0x99CC6; Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md). The Invisibility cast sets `Abilities` 0x40. 10 melee hits at 100% to hit against Defense 0 deal 6.997. The attack instrument (tools/attack_compare.js) agrees (enumerated). Either spell alone leaves about 8.",
     version: V_COM,
     a: { atk:10, toHitMod:70, hp:10 },
-    b: { def:0, hp:100, abilities: { blur: true, invisibility: true, enchantment_invisibility: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 1.449 },
+    b: { def:0, hp:100, abilities: { blur: true, enchantment_invisibility: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.997, sdDmgToB: 1.450 },
   },
   blurPlusInvisCoM2v2: {
     desc: 'Card B army Blur + Card B Invisibility CoM2 combined 30%: 10 atk 100% hit → E[dmg]=7.0',
