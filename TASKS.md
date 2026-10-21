@@ -18,7 +18,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
-| 2 | **F821** | CoM 1 sweep against the oracle. Category: other. |
+| 2 | **F821** | CoM 1 sweep against the oracle: the sweep covers CoM 1 and a bounded run agrees (its one defect fixed); the full run (about 4 h) awaits the user's approval. Category: other. |
 
 ### Later: the modern versions
 

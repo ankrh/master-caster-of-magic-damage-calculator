@@ -112,12 +112,11 @@ typedef struct {
 } FrontierArea;
 // Life Steal's heal of its source, a unit of `max_figures` figures, and its drain.
 typedef struct { int32_t max_figures,eff_res,active; } FrontierHeal;
-// A gaze call's Stoning and Death kill loops, their failed-roll words, and Doom damage.
+// A gaze call's Stoning and Death kill loops and their failed-roll words.
 typedef struct {
   int32_t kill_fail;
   int32_t kill_hp,kill_kind;
   int32_t death_fail;
-  int32_t doom_strength;
 } FrontierKill;
 // One attack call's descriptors, and the riders it places (CARD_RIDER_* bits), which only the
 // card reads (native/card_sink.c); a call not made places none.

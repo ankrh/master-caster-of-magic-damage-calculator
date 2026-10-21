@@ -392,7 +392,7 @@ const DOS_NATIVE_CELL_RESULT = DOS_NATIVE_CELL_STRUCTS[3];
 // - DOS_NATIVE_CARD_RIDERS: the riders of a phase's strikes, the card's one rider vocabulary, in
 //   the page's display order, which is also the order a phase row's title names them in. Each
 //   record has a distribution per rider for each striking side: its strikes' uncapped damage
-//   booked by that rider (`melee` the base roll, with Multiple Gaze's Doom; `lifeSteal` the raw
+//   booked by that rider (`melee` the base roll, automatic damage included; `lifeSteal` the raw
 //   drain), or `lifeStealHeal`, the HP its heals restored to the striking side, each heal
 //   measured with that side's pending damage applied. A row that does not make the strike folds
 //   in at 0. `rider_present` marks, per record j and striking side s at 2 * j + s, the riders its

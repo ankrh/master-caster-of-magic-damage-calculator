@@ -1423,6 +1423,34 @@ definePresets({
     b: { atk:5, hp:10, abilities: { doom: true } },
     expected: { dmgToA: 2.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
+  doomStoningGazeCoM1: {
+    version: V_COM,
+    summary: 'A Stoning Gaze from a unit with Doom Damage deals automatic damage, halved, in the gaze phase.',
+    desc: 'Doom on a Stoning Gaze (CoM 1): BU_ProcessAttack starts the call\'s flags from the attacker\'s attack_attributes, which carry the innate Doom bit (com1:0x99AA1), and a gaze call adds its ranged channel\'s to them (com1:0x99AE3). Only Multiple Gaze and Black Sleep set the full-strength marker (com1:0x99B37, 0x99EC9), so the gaze\'s 3 is automatic damage (com1:0x9A1E6) halved to 1 per figure (com1:0x9A1ED..0x9A201). Resistance 10 leaves the Stoning roll no failing face, and def 10 does not apply to automatic damage: 1 to A, and A\'s 1 lands on B. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without Doom the gaze rolls 3 hits against def 10 for 0.561 (doomStoningGazeAbsentCoM1).',
+    a: { atk:1, toHitMod:70, def:10, res:10, hp:30 },
+    b: { atk:0, def:0, hp:10, rtb:3, toHitMod:70, rtbType:'gaze_stoning', abilities: { doom: true }, dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    rangedCheck: false,
+    expected: { dmgToA: 1.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  doomStoningGazeAbsentCoM1: {
+    version: V_COM,
+    summary: 'Without Doom Damage the same Stoning Gaze rolls its strength against defense.',
+    desc: 'The sibling of doomStoningGazeCoM1 without Doom: the gaze call has no automatic-damage flag, so its 3 hits at 100% meet A\'s 10 defense dice for 0.561 to A, against doomStoningGazeCoM1\'s automatic 1. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    a: { atk:1, toHitMod:70, def:10, res:10, hp:30 },
+    b: { atk:0, def:0, hp:10, rtb:3, toHitMod:70, rtbType:'gaze_stoning', dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    rangedCheck: false,
+    expected: { dmgToA: 0.561, sdDmgToA: 0.811, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  doomStoningGazeMinotaursCoM1: {
+    version: V_COM,
+    summary: 'Doom on a Stoning Gaze kills Minotaurs figures before they strike.',
+    desc: 'Minotaurs click a 3-figure custom unit with Stoning Gaze 8 and Doom (CoM 1). The gaze phase deals automatic damage halved to 4 per gazing figure, 12 regular, beside the Stoning rolls (com1:0x99AA1, 0x9A1E6..0x9A201; doomStoningGazeCoM1), so fewer Minotaurs strike; the Doom counterattack adds 4 per figure, 12, and the two fill the Minotaurs\' 24 HP: 24.000 to A and 2.534 to B. The attack instrument (tools/attack_compare.js) agrees (enumerated); the port that read only the Stoning kills in the gaze phase gave 16.387 and 6.314.',
+    aUnitName: 'Minotaurs',
+    a: { level:'regular', weapon:'normal' },
+    b: { level:'normal', weapon:'mithril', figs:3, atk:9, def:6, res:4, hp:4, rtb:8, toHitMod:-20, rtbType:'gaze_stoning', identity: { baseRace:'High Men', baseFantastic:true }, abilities: { doom: true }, dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    rangedCheck: false,
+    expected: { dmgToA: 24.000, sdDmgToA: 0.000, dmgToB: 2.534, sdDmgToB: 2.270, irrDmgToA: 4.799, sdIrrDmgToA: 6.788 },
+  },
 
   // --- Holy Bonus ---
   holyBonusMeleeAtk: {

@@ -26,7 +26,7 @@ static SolveStatus step_check(const FrontierStep *s){
     case STEP_GAZE:{
       const FrontierKill *k=&s->phase->kill;
       return sides&&words_valid(k->kill_fail)&&words_valid(k->death_fail)&&
-        k->doom_strength>=0&&k->kill_hp>0&&k->kill_kind>=0&&k->kill_kind<=2&&
+        k->kill_hp>0&&k->kill_kind>=0&&k->kill_kind<=2&&
         !s->phase->attack.haste?SOLVE_OK:SOLVE_INVALID_DESCRIPTOR;
     }
     case STEP_COUNTER:

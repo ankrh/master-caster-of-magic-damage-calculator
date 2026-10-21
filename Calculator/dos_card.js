@@ -470,9 +470,8 @@ function dosNativeCardClick(run) {
 // (`riderChains`, dosNativeCardCalls); on the base-roll slot, after them, the call's defense
 // chain, which an automatic-damage call, or a gaze that makes no conventional roll, does not
 // consult; and on Immolation the defense chain of the first of the striking side's calls to make a
-// defense-rolled Immolation call. `calls` are the click's calls (dosNativeCardCalls) and
-// `blackSleep` each side's Black Sleep test, by side.
-function dosNativeRowChains(kind, source, calls, riderChains, blackSleep) {
+// defense-rolled Immolation call. `calls` are the click's calls (dosNativeCardCalls).
+function dosNativeRowChains(kind, source, calls, riderChains) {
   const own = calls[source];
   const delivers = call => !!call && call.exit === null;
   const firstImmolation = [own.shared, own.melee, own.ranged]
@@ -489,14 +488,11 @@ function dosNativeRowChains(kind, source, calls, riderChains, blackSleep) {
       if (riders & (1 << r)) add(key, chain);
     });
   }
-  let consults = delivers(call) && call.automatic_damage === null;
-  if (kind === 'gaze_a' || kind === 'gaze_b') {
-    // A gaze consults Defense where it has a conventional strength and its target is not
-    // asleep: Black Sleep makes its damage automatic (131:0x99EBD), and Multiple Gaze's is
-    // automatic already.
-    consults = delivers(call) && call.attack_ranged_type !== RAT_MULTIPLE_GAZE
-      && call.attack_strength > 0 && !blackSleep[source === 'a' ? 'b' : 'a'];
-  }
+  // A gaze also needs a strength to make a conventional roll. Its damage is automatic, as any
+  // call's is, by the attacker's Doom, Multiple Gaze (131:0x99B55..0x99B61) or the target's Black
+  // Sleep (131:0x99EBD).
+  const consults = delivers(call) && call.automatic_damage === null
+    && (!(kind === 'gaze_a' || kind === 'gaze_b') || call.attack_strength > 0);
   if (consults) add('melee', call.defenseChain);
   if (immolation) chains.immolation = [immolation];
   return chains;
@@ -505,9 +501,9 @@ function dosNativeRowChains(kind, source, calls, riderChains, blackSleep) {
 // The rider rows `rows` of side `source`'s strikes in a card row of kind `kind`, each with its
 // hover chains where it has any (dosNativeRowChains), and the side they are about, the strikes'
 // target.
-function dosNativeRidersWithChains(rows, kind, source, calls, riderChains, blackSleep) {
+function dosNativeRidersWithChains(rows, kind, source, calls, riderChains) {
   if (!rows.length) return rows;
-  const chains = dosNativeRowChains(kind, source, calls, riderChains, blackSleep);
+  const chains = dosNativeRowChains(kind, source, calls, riderChains);
   const subject = source === 'a' ? 'b' : 'a';
   return rows.map(row => chains[row.key] && chains[row.key].length
     ? { ...row, chains: chains[row.key], chainSubject: subject } : row);
@@ -626,8 +622,6 @@ function dosNativeCardPhases(run) {
   if (!kinds.length) return [];
   const flags = dosNativeCardFlags(card);
   const { calls, riderChains } = dosNativeCardCalls(run);
-  const blackSleep = { a: !!card.target.side[0].black_sleep,
-    b: !!card.target.side[1].black_sleep };
   const { CARD_DIST_PHASE, CARD_DESTROYED_PHASE } = DOS_NATIVE_CARD_INDEX;
   const destroyed = (j, k) => card.destroyed[CARD_DESTROYED_PHASE + 2 * j + k];
   const dist = (j, k) => card.dists[CARD_DIST_PHASE + 2 * j + k] || [1];
@@ -641,7 +635,7 @@ function dosNativeCardPhases(run) {
       return;
     }
     const sideRows = (source, k) => dosNativeRidersWithChains(dosNativeCardRiderRows(card, j, k),
-      kind, source, calls, riderChains, blackSleep);
+      kind, source, calls, riderChains);
     const riders = [...sideRows('a', 0), ...sideRows('b', 1)];
     if (kind === 'exchange' && !flags.click.first_strike && !phases.length && !flags.click.haste_a
         && !(flags.click.haste_b && flags.click.counterattacks)

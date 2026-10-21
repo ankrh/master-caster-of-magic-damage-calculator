@@ -125,13 +125,14 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
   const AttackCall *c=&t->call[slot];
   int source=ATTACK_SLOTS[slot].source,target=1-source;
   int delivers=call_delivers(c),gaze=is_gaze_slot(t,slot);
-  int strength=call_strength(c),doom=gaze&&c->attack_ranged_type==RAT_MULTIPLE_GAZE;
+  int strength=call_strength(c);
   int hits=t->side[target].record[REC_HITS];
   FrontierPhase p={0};
   // Conventional damage is rolled inside BU_ProcessAttack's Figs loop (131:0x99F5A..0x9A57E).
-  // Automatic damage jumps over the attack rolls, Blur and defense (131:0x9A1E6..0x9A204); the
-  // target's Black Sleep sets that flag (131:0x99EBD), which a gaze's `automatic` reads. The gaze
-  // kill loops run before the Figs loop and consult no defense (`kill` below).
+  // Automatic damage jumps over the attack rolls, Blur and defense (131:0x9A1E6..0x9A204). A gaze
+  // call's flag is set as any other call's: by the attacker's stored Doom, Multiple Gaze's Doom
+  // (131:0x99B55..0x99B61) or the target's Black Sleep (131:0x99EBD). The gaze kill loops run
+  // before the Figs loop and consult no defense (`kill` below).
   // PROVENANCE[specialGazeDefense]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:9:ee1d0f982653e516a3df4f34 | Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f | Reference docs/DOS reconstructed/combat.c@span:8:4e0df464ad8b118f7ed4ea7f | Reference docs/DOS reconstructed/combat.c@span:21:3e9f31946819e33ed233f503 | Reference docs/DOS reconstructed/combat.c@span:22:efa05d08bbd825b91ac3fa5b | Reference docs/DOS reconstructed/combat.c@span:12:094b897d2d91784cc0d1c49b | Reference docs/DOS reconstructed/combat.c@span:10:3044c1148946b222eed83c0b | Reference docs/DOS reconstructed/combat.c@span:20:c906572ff36f0d0682bbcc6c
   // ENGINE-CLAIM[specialGazeDefense]
   // An automatic call's base roll consults no defense, so the card shows no defense chain on it
@@ -139,11 +140,11 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
   // PROVENANCE[resolveMeleeDoomChain]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:27:f6697023a16d91f1f637a58f
   // ENGINE-CLAIM[resolveMeleeDoomChain]
   p.attack=(FrontierAttack){
-    .strength=doom?0:strength,
+    .strength=strength,
     .defense=delivers?(c->defense_special>0?c->defense_special:0):0,
     .invulnerability=invulnerability,.haste=gaze?0:haste,
     .kind=delivers?c->conventional_kind:0,
-    .automatic=gaze?t->side[target].black_sleep:delivers&&c->automatic_damage>=0,
+    .automatic=delivers&&c->automatic_damage>=0,
     .hit=delivers?hit_words(c->to_hit):0,
     .block=delivers?block_words(c->defender_to_block):0,
     .blur=blur,
@@ -183,8 +184,7 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
   p.kill=(FrontierKill){
     .kill_fail=delivers?fail_words(&c->stoning_gaze):0,
     .kill_hp=hits,.kill_kind=DMG_IRREVERSIBLE,
-    .death_fail=delivers?fail_words(&c->death_gaze):0,
-    .doom_strength=doom?strength:0};
+    .death_fail=delivers?fail_words(&c->death_gaze):0};
   // The riders the call places: its base roll, its Immolation call, a gaze's kill loops where
   // reached, and the rolls a delivering call reaches, Poison where it rolls; each roll's riders
   // are ATTACK_ROLL_RIDERS'.
@@ -357,8 +357,7 @@ static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
     const AttackCall *c=&t->call[slot];
     int type=c->attack_ranged_type;
     if(type<RAT_STONING_GAZE)continue;
-    int strength=call_delivers(c)?(type==RAT_MULTIPLE_GAZE?c->automatic_damage:c->attack_strength)
-      :0;
+    int strength=call_strength(c);
     plan->gaze[side]=!plan->black_sleep[side]&&(gaze_kill_loops(type)||strength>0);
   }
 }

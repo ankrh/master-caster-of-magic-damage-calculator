@@ -197,8 +197,8 @@ INLINE i64 area_damage(const FrontierArea *p,int called,const Side *target,Rando
   }
   return max(0,sample_word(total-front));
 }
-// `figures` figures of the call `p` strike `target`: its Immolation call and gaze kill loops, its
-// Doom damage (gaze_row, native/frontier_steps.c), its conventional attack, its touch riders and
+// `figures` figures of the call `p` strike `target`: its Immolation call and gaze kill loops
+// (gaze_row, native/frontier_steps.c), its conventional or automatic attack, its touch riders and
 // Life Steal's drain.
 INLINE void strike(const FrontierPhase *p,i64 figures,i64 hp,Side *source,Outcome *out,Random *rng,const Side *target) {
   const FrontierAttack *a=&p->attack;
@@ -208,7 +208,6 @@ INLINE void strike(const FrontierPhase *p,i64 figures,i64 hp,Side *source,Outcom
   i64 targets=max(0,target->record[REC_CUR_FIGURES]);
   if(k->kill_fail) out->damage[2]+=sample_count(rng,targets,k->kill_fail)*hp;
   if(k->death_fail) out->damage[0]+=sample_count(rng,targets,k->death_fail)*hp;
-  out->damage[a->kind]+=figures*k->doom_strength;
   i64 conventional=0;
   if(a->automatic) conventional=figures*a->strength;
   else if(a->strength>0) for(int f=0;f<figures;f++) {
