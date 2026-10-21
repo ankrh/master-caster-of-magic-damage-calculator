@@ -13,7 +13,8 @@ const { evalInContext } = require('../calculator_sources');
 function handBuiltCardState(prefix) {
   return {
     prefix,
-    abilities: { enchantment_holyBonus: 0, enchantment_resistanceToAll: 0 },
+    abilities: { enchantment_holyBonus: 0, enchantment_resistanceToAll: 0, guidingBeaconAura: 0,
+      divineBarrierAura: 0, soulLinkerAura: 0 },
     dosSpecial: { magnitude: 0, flags: {
       stoningTouch: false, deathTouch: false, lifeSteal: false,
       poison: false, holyBonus: false, resistanceToAll: false,
@@ -40,8 +41,8 @@ function handBuiltGlobals(version) {
     chaosSurgeHeld: false, eternalNightHeld: false, rangedCheck: false, rangedDist: '1', warpReality: false,
     chaosConjunction: false,
     hurricane: false, poxHost: false, blazingEyes: '0', cityWalls: 'none', wallOfDarkness: false,
-    strategicDefender: 'b', realmWard: 'none', spellWard: 'none', heavenlyLight: false, cloudOfShadow: false,
-    flyingFortress: false,
+    strategicDefender: 'b', spellWard: 'none', heavenlyLight: false, cloudOfShadow: false,
+    flyingFortress: false, eternalNightOthers: '0', badMoon: false, natureConjunction: false, spellWardNature: false, spellWardSorcery: false, spellWardChaos: false, spellWardLife: false, spellWardDeath: false,
     perSide: {
       a: { eternalNight: false, eyeOfHeaven: false },
       b: { eternalNight: false, eyeOfHeaven: false },

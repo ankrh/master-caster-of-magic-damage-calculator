@@ -142,9 +142,14 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'darkness', type: 'bool', frame: 'battlefield', realm: 'death' },
   // MoM 1.31 and CP 1.60: whether player 0 holds Eternal Night.
   { key: 'eternalNightHeld', type: 'bool', frame: 'battlefield', realm: 'death' },
+  // CoM 1: the number of players who own neither card's side and hold Eternal Night.
+  { key: 'eternalNightOthers', type: 'num', min: 0, max: 3, frame: 'battlefield', realm: 'death' },
   { key: 'warpReality', type: 'bool', frame: 'battlefield', realm: 'chaos' },
   { key: 'chaosConjunction', type: 'bool', frame: 'battlefield', realm: 'chaos' },
   { key: 'hurricane', type: 'bool', frame: 'battlefield', realm: 'nature' },
+  // CoM 1's Bad Moon and Conjunction of Nature events.
+  { key: 'badMoon', type: 'bool', frame: 'battlefield', realm: 'death' },
+  { key: 'natureConjunction', type: 'bool', frame: 'battlefield', realm: 'nature' },
   // The number of wizards holding Chaos Surge.
   { key: 'chaosSurge', type: 'num', min: 0, max: 99, frame: 'battlefield', realm: 'chaos' },
   // MoM 1.31: whether player 0 holds Chaos Surge; CP 1.60: whether any wizard does.
@@ -161,8 +166,12 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'heavenlyLight', type: 'bool', frame: 'city', realm: 'life', city: true },
   { key: 'cloudOfShadow', type: 'bool', frame: 'city', realm: 'death', city: true },
   { key: 'flyingFortress', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
-  // The defending city's wards.
-  { key: 'realmWard', type: 'select', frame: 'city', options: WARD_REALM_OPTIONS, city: true },
+  // The defending city's wards: CoM 1's, one per realm, and the modern versions' one ward.
+  { key: 'spellWardNature', type: 'bool', frame: 'city', realm: 'nature', city: true },
+  { key: 'spellWardSorcery', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
+  { key: 'spellWardChaos', type: 'bool', frame: 'city', realm: 'chaos', city: true },
+  { key: 'spellWardLife', type: 'bool', frame: 'city', realm: 'life', city: true },
+  { key: 'spellWardDeath', type: 'bool', frame: 'city', realm: 'death', city: true },
   { key: 'spellWard', type: 'select', frame: 'city', options: WARD_REALM_OPTIONS, city: true },
   { key: 'strategicDefender', type: 'select', frame: 'city',
     options: [['b', "Defender's side"], ['a', "Attacker's side"]], matrix: 'city' },

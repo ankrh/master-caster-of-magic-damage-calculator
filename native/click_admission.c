@@ -41,15 +41,18 @@ static int ranged_class_fires(int ranged_type){
 //   in CP 1.60 the combat square's class (g_C520, FUN_9E8C0), 6 where the preparation's own card
 //   sails with no stated city and 0 otherwise (translate_unit_state, native/translate.c), which is
 //   6 in the battle where either unit's is: either unit's Sailing states water (CLAUDE.md,
-//   *Rulings*). The loader's unit count (_combat_total_unit_count) is a one-unit load's in every
-//   unit. The click reads none of the four;
+//   *Rulings*), and in CoM 1 the hero-aura maxima, of which each preparation holds its own side's
+//   received auras (apply_received_battlefield_bonuses, native/combat_start.c) and the battle the
+//   larger byte of the two. The loader's unit count (_combat_total_unit_count) is a one-unit
+//   load's in every unit. The click reads none of the four;
 // - the special type word is the same in every unit;
 // - the combat enchantments: the combat start clears them (131:0x7ACA0) and stores the city's at
 //   the defender's slots (131:0x9E8FF, 0x9E91D), and F402 stores a cast at its spell's slot, odd
 //   where its caster is not _combat_attacker_player (131:0x827D2..0x827F9). Each preparation runs
 //   its own card's requests and the marked globals' (dosOrderedRequests,
 //   Calculator/dos_translate.js), so the battle's slot holds what either of its two units stored:
-//   a city's or a global's store is in both alike, a card's request in its own preparation's alone.
+//   a city's or a global's store is in both alike, a card's request in its own preparation's alone,
+//   and where a card's request overwrote a city's or a global's store, the request's value.
 // native_input_battle checks the first three once per load, across the region's units, and
 // click_battle takes the union of the fourth for each pair. Any other disagreement halts.
 typedef struct {
@@ -72,8 +75,8 @@ static int words_equal(const void *p,const void *q,uint32_t bytes){
 _Static_assert(sizeof(Rec_battlefield)%4==0&&sizeof(Rec_DGROUP)%4==0,"records of whole words");
 
 // Admits the `count` NativeUnits from `first` as the input region's units (native_input_unit,
-// native/boundary.c) once each holds the first's battlefield, DGROUP words beyond g_C582, g_C8A6
-// and g_C520, a g_C520 of 0 or 6, and special type word. Returns 0, or 1 where the units do not
+// native/boundary.c) once each holds the first's battlefield, DGROUP words beyond g_C582, g_C8A6,
+// g_C520 and CoM 1's hero-aura maxima, a g_C520 of 0 or 6, and special type word. Returns 0, or 1 where the units do not
 // lie in the region. dosNativeInputLoad calls it once per load.
 __attribute__((export_name("native_input_battle")))
 int32_t native_input_battle(int32_t first,uint32_t count){
@@ -95,9 +98,13 @@ int32_t native_input_battle(int32_t first,uint32_t count){
     x.g_C582=y.g_C582=0;
     x.g_C8A6=y.g_C8A6=0;
     x.g_C520=y.g_C520=0;
+#if BUILD == COM1
+    __builtin_memset(x.hero_aura_maxima,0,sizeof x.hero_aura_maxima);
+    __builtin_memset(y.hero_aura_maxima,0,sizeof y.hero_aura_maxima);
+#endif
     if(!words_equal(&x,&y,sizeof x))
-      HALT("native_input_battle: two preparations' DGROUP words differ beyond g_C582, g_C8A6 "
-        "and g_C520.");
+      HALT("native_input_battle: two preparations' DGROUP words differ beyond g_C582, g_C8A6, "
+        "g_C520 and CoM 1's hero-aura maxima.");
     if(unit[0].special_type_word!=unit[i].special_type_word)
       HALT("native_input_battle: two preparations' special type words differ.");
   }
@@ -126,6 +133,16 @@ static void spend_shots(ClickBattle *bt){
   #undef SPENT_SHOTS
   bt->unit[CELL_ATTACKER]=spent;
 }
+// Whether the combat-enchantment byte `value` is one the fixed settings store, rather than a
+// cast's: a city enchantment's or an overland global's origin (COMBAT_ENCHANTMENT_FROM_CITY,
+// COMBAT_ENCHANTMENT_FROM_GLOBAL), or in CoM 1 Uranus' Blessing's Counter Magic
+// (CE_COM1_COUNTER_MAGIC_CITY, com1:0x9E91D).
+static int combat_enchantment_fixed_origin(int8_t value){
+#if BUILD == COM1
+  if(value==CE_COM1_COUNTER_MAGIC_CITY)return 1;
+#endif
+  return value==COMBAT_ENCHANTMENT_FROM_CITY||value==COMBAT_ENCHANTMENT_FROM_GLOBAL;
+}
 // The battle of card A's prepared unit `a` and card B's `b`, units of the input region, under
 // `ctx`. On a melee click (the Ranged attack control unticked) by an attacker whose ranged attack
 // is one the game spends (Battle_Unit_Has_Ranged_Attack: a missile, boulder or magic type), the
@@ -140,13 +157,30 @@ static void click_battle(ClickBattle *bt,const NativeContext *ctx,const NativeUn
   bt->DGROUP.g_C582=0;
   bt->DGROUP.g_C8A6=0;
   if(b->DGROUP.g_C520==6)bt->DGROUP.g_C520=6;
+#if BUILD == COM1
+  // CoM 1's hero-aura maxima: each preparation states its own side's (the received auras,
+  // apply_received_battlefield_bonuses, native/combat_start.c), so the battle's byte of each
+  // group and side is the larger of the two units'.
+  for(int k=0;k<(int)sizeof bt->DGROUP.hero_aura_maxima;k++)
+    if(b->DGROUP.hero_aura_maxima[k]>bt->DGROUP.hero_aura_maxima[k])
+      bt->DGROUP.hero_aura_maxima[k]=b->DGROUP.hero_aura_maxima[k];
+#endif
   bt->special_type_word=a->special_type_word;
   bt->combat_enchantments=a->combat_enchantments;
   int8_t *CE=bt->combat_enchantments.CE;
   const int8_t *CE_b=b->combat_enchantments.CE;
+  // Where the two differ in a slot both hold, one preparation's request overwrote the value the
+  // fixed settings left there in both, a city's or a global's origin (FUN_9E8C0,
+  // Calc_Battlefield_Bonuses), as the resolver's store overwrites it in the game
+  // (F402_Resolve_Combat_Enchantment): the battle holds the request's value.
   for(int i=0;i<(int)(sizeof bt->combat_enchantments.CE);i++){
-    if(CE[i]&&CE_b[i]&&CE[i]!=CE_b[i])
-      HALT("click_battle: the two preparations store different combat enchantments in one slot.");
+    if(CE[i]&&CE_b[i]&&CE[i]!=CE_b[i]){
+      int fixed_a=combat_enchantment_fixed_origin(CE[i]),fixed_b=combat_enchantment_fixed_origin(CE_b[i]);
+      if(fixed_a==fixed_b)
+        HALT("click_battle: the two preparations store different combat enchantments in one slot.");
+      if(fixed_a)CE[i]=CE_b[i];
+      continue;
+    }
     if(!CE[i])CE[i]=CE_b[i];
   }
   if(!ctx->ranged_check&&Battle_Unit_Has_Ranged_Attack(a->battle.ranged_type))spend_shots(bt);

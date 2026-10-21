@@ -1177,12 +1177,29 @@ function presetGlobals(preset, version, states) {
     }
   }
   const globals = { version };
+  const wards = presetRetiredRealmWard(preset);
   for (const field of GLOBAL_FIELDS) {
-    const stated = preset[field.key];
+    const stated = field.key in wards ? wards[field.key] : preset[field.key];
     globals[field.key] = presetFieldValue(field,
       stated === undefined ? fieldOffValue(field) : stated, `Preset globals for ${version}`);
   }
   return { ...globals, perSide };
+}
+
+// The retired CoM 1 `realmWard` select, one realm or 'none', and its migration: the Spell Ward
+// checkbox of that realm (`spellWardNature` and the others, `GLOBAL_FIELDS`), which replaces it
+// (TASKS.md, *CoM 1 control set*). A fixture stating both halts.
+const RETIRED_REALM_WARD = Object.freeze({ nature: 'spellWardNature', sorcery: 'spellWardSorcery',
+  chaos: 'spellWardChaos', life: 'spellWardLife', death: 'spellWardDeath' });
+function presetRetiredRealmWard(preset) {
+  const realm = preset.realmWard;
+  if (realm === undefined || realm === 'none') return {};
+  const key = RETIRED_REALM_WARD[realm];
+  if (!key) throw new Error(`Preset: realmWard ${JSON.stringify(realm)} names no realm.`);
+  if (preset[key] !== undefined) {
+    throw new Error(`Preset: realmWard ${realm} and its replacement ${key} are both stated.`);
+  }
+  return { [key]: true };
 }
 
 // The side an `eternalNight` fixture names. The page reads the token as a two-valued one — the

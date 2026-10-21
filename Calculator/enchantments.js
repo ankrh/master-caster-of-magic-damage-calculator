@@ -77,6 +77,7 @@ const ENCHANTMENT_DEFS = [
   { key: 'focusMagic', type: 'bool', match: 'FocusMagic', group: 'Enchantments', realm: 'sorcery' },
   { key: 'spellLock', type: 'bool', match: 'SpellLock', group: 'Enchantments', realm: 'sorcery' },
   { key: 'stasis', type: 'bool', group: 'Enchantments', realm: 'sorcery' },
+  { key: 'terror', type: 'bool', group: 'Enchantments', realm: 'death' },
   // Enchantments — CoM2 & Warlord — select first, then bools interleaved for life → death → chaos → sorcery
   { key: 'discipline', type: 'select', options: [['none','None'],['overland','Overland'],['combat','Combat']], match: 'Discipline', group: 'Enchantments', realm: 'life' },
   { key: 'disciplineWarlord', calcKey: 'discipline', type: 'select', options: [['none','None'],['overland','Overland'],['combat','Combat']], match: 'Discipline', group: 'Enchantments', realm: 'arcane' },

@@ -18058,3 +18058,80 @@ static void Post_Combat_Zombie_Mastery_Branch(int16_t player_idx, int16_t bu_idx
                                                                         CP 1.60 also &[bp-0x24]
    }                                                                                   */
 #endif
+
+/* ===========================================================================================
+   Section F457.3: FUN_87E1D, the preparation pass's combat-enchantment drain on one side's units
+   (called at 131:0x6C5EE  160:=  com1:=). Method B (F457.3.com1-mana-leak.evidence.md): two
+   independent derivations of CoM 1's bytes, reciprocal reviews and revisions, merged here with no
+   disagreement. MoM 1.31's and CP 1.60's bytes are the same over [0x87E1D,0x88041); CoM 1 differs
+   only at 0x87F60 and 0x87F62..0x87F63. Lead (not established by the bytes): Mana Leak, whose
+   SPELLDAT slot is 0x1A (F402.combat-enchantment-store.evidence.md).
+   Every unit access re-forms its address: low word of i*0x6E added to BX, no carry into ES.
+   PLAYER_W25C(k): the DS word players[k]+0x25C, [k*0x4C8 - 0x5EDA]; its meaning is not
+   established.
+   =========================================================================================== */
+#define F4573_CE_DRAIN_ATTACKER_SLOT   0x1A   /* es:[bx+0x1A]  131:0x87E28 */
+#define F4573_CE_DRAIN_DEFENDER_SLOT   0x1B   /* es:[bx+0x1B]  131:0x87E37, 0x87E47 */
+#define F4573_TARGET_NONE              (-1)   /* mov si,0xFFFF  131:0x87E21 */
+#define F4573_TARGET_BOTH_SIDES        0x29A  /* mov si,0x29A   131:0x87E3E, cmp 131:0x87E8B */
+#define F4573_TARGET_NO_PLAYER         5      /* cmp si,5       131:0x87FC7 */
+#define F4573_MANA_DRAIN               5      /* cmp 5 / add al,0xFB  131:0x87EA1, 0x87EB9 */
+#define F4573_RANGED_CLASS_MAGIC       3      /* cmp ax,3 after idiv by 10  131:0x87EFA */
+#define F4573_STRIP_MANA_FLOOR_131     3      /* cmp byte [bx+0x40],3  131:0x87F5D (immediate 0x87F60) */
+#define F4573_PLAYER_W25C_DRAIN        5      /* sub word [bx-0x5EDA],5  131:0x87FA1 */
+
+void far FUN_87E1D(void)                                         /* 131:0x87E1D  160:=  com1:= */
+{
+    int16_t target = F4573_TARGET_NONE;                          /* SI; 131:0x87E21  160:=  com1:= */
+    int16_t i;                                                   /* CX */
+
+    if ((int8_t)combat_enchantments[F4573_CE_DRAIN_ATTACKER_SLOT] > 0) {          /* 131:0x87E24..0x87E2D  160:=  com1:= */
+        target = _combat_defender_player;                        /* 131:0x87E2F  160:=  com1:= */
+        if ((int8_t)combat_enchantments[F4573_CE_DRAIN_DEFENDER_SLOT] > 0)        /* 131:0x87E33..0x87E3C  160:=  com1:= */
+            target = F4573_TARGET_BOTH_SIDES;                    /* 131:0x87E3E  160:=  com1:= */
+    } else if ((int8_t)combat_enchantments[F4573_CE_DRAIN_DEFENDER_SLOT] > 0) {   /* 131:0x87E43..0x87E4C  160:=  com1:= */
+        target = _combat_attacker_player;                        /* 131:0x87E4E  160:=  com1:= */
+    }
+    if (target < 0) return;                                      /* signed; 131:0x87E52..0x87E56  160:=  com1:= */
+
+    for (i = 0; i < _combat_total_unit_count; i++) {             /* 131:0x87E59, 0x87F88, 0x87F89..0x87F8F (signed)  160:=  com1:= */
+        if (_battle_units[i].status != 0) continue;              /* 131:0x87E5E..0x87E72  160:=  com1:0x87E5E..0x87E72, je 0x87E70 */
+        if ((int16_t)(int8_t)_battle_units[i].controller_idx != target              /* cbw; 131:0x87E75..0x87E89  160:=  com1:= */
+            && target != F4573_TARGET_BOTH_SIDES) continue;      /* 131:0x87E8B..0x87E91  160:=  com1:= */
+        if ((uint8_t)_battle_units[i].mana >= F4573_MANA_DRAIN)  /* unsigned jb; 131:0x87E94..0x87EA6  160:=  com1:= */
+            _battle_units[i].mana = (uint8_t)(_battle_units[i].mana - F4573_MANA_DRAIN);  /* 131:0x87EB5..0x87ECA  160:=  com1:= */
+        else
+            _battle_units[i].mana = 0;                           /* 131:0x87EDD  160:=  com1:= */
+        if ((int16_t)(int8_t)_battle_units[i].ranged_type / 10 != F4573_RANGED_CLASS_MAGIC)  /* cbw; cwd; idiv; 131:0x87EE2..0x87EFF  160:=  com1:= */
+            continue;                                            /* je 0x87EFD; 131:0x87EFA..0x87EFF  160:=  com1:= */
+        if ((int8_t)_battle_units[i].ammo > 0)                   /* signed jle; 131:0x87F02..0x87F14  160:=  com1:= */
+            _battle_units[i].ammo = (uint8_t)(_battle_units[i].ammo - 1);  /* 131:0x87F23..0x87F38  160:=  com1:= */
+        if (_battle_units[i].ammo != 0) continue;                /* re-read; 131:0x87F3C..0x87F4E  160:=  com1:= */
+#if BUILD == MOM131 || BUILD == CP160
+        if ((uint8_t)_battle_units[i].mana >= F4573_STRIP_MANA_FLOOR_131) continue;  /* unsigned jae; 131:0x87F50..0x87F62  160:= */
+#elif BUILD == COM1
+        /* cmp byte [bx+0x40],5 with its flags unread (immediate 0x05 at com1:0x87F60), then
+           nop; nop: the strip follows whatever the mana  com1:0x87F50..0x87F63 */
+#endif
+        _battle_units[i].ranged_type = RAT_NONE;                 /* raw 0xFF; 131:0x87F71  160:=  com1:= */
+        _battle_units[i].ranged = 0;                             /* 131:0x87F83  160:=  com1:= */
+    }
+
+    if (target < num_players) {                                  /* signed; 131:0x87F92..0x87F96  160:=  com1:= */
+        PLAYER_W25C(target) = (int16_t)((uint16_t)PLAYER_W25C(target) - F4573_PLAYER_W25C_DRAIN);  /* 131:0x87FA1  160:=  com1:= */
+        if (PLAYER_W25C(target) < 0) PLAYER_W25C(target) = 0;    /* 131:0x87FA6..0x87FBF  160:=  com1:= */
+        return;                                                  /* 131:0x87FC5  160:=  com1:= */
+    }
+    if (target == F4573_TARGET_NO_PLAYER) return;                /* 131:0x87FC7..0x87FCA  160:=  com1:= */
+    /* both sides (target 0x29A, or any target >= num_players but 5) */
+    if (_combat_attacker_player < num_players)                   /* 131:0x87FCC..0x87FD3  160:=  com1:= */
+        PLAYER_W25C(_combat_attacker_player) =
+            (int16_t)((uint16_t)PLAYER_W25C(_combat_attacker_player) - F4573_PLAYER_W25C_DRAIN);  /* 131:0x87FDF  160:=  com1:= */
+    if (PLAYER_W25C(_combat_attacker_player) < 0)                /* not under the bound; 131:0x87FE4..0x87FF3  160:=  com1:= */
+        PLAYER_W25C(_combat_attacker_player) = 0;                /* 131:0x87FFF  160:=  com1:= */
+    if (_combat_defender_player < num_players)                   /* 131:0x88005..0x8800C  160:=  com1:= */
+        PLAYER_W25C(_combat_defender_player) =
+            (int16_t)((uint16_t)PLAYER_W25C(_combat_defender_player) - F4573_PLAYER_W25C_DRAIN);  /* 131:0x88018  160:=  com1:= */
+    if (PLAYER_W25C(_combat_defender_player) < 0)                /* 131:0x8801D..0x8802C  160:=  com1:= */
+        PLAYER_W25C(_combat_defender_player) = 0;                /* 131:0x88038  160:=  com1:= */
+}                                                                /* 131:0x8803E..0x88040  160:=  com1:= */

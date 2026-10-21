@@ -101,15 +101,25 @@ static void engine_state_new(EngineState *g,const NativePreparation *in){
   RECORD_INIT(&g->grid,0);
   RECORD_INIT(&g->events,0);
 #if BUILD == COM1
-  // The Bad Moon and Conjunction of Nature controls are not ported (COM1_CONTROLS,
-  // Calculator/control_tables.js), so the support table states neither active.
-  PUT_STATED(&g->events,Bad_Moon,0,CAUSE_CONVENTION,"convention:no event is active");
-  PUT_STATED(&g->events,Conjunction_Nature,0,CAUSE_CONVENTION,"convention:no event is active");
-  // Nor are the Guardian and Tactician retort controls: no player holds either.
+  // The Bad Moon and Conjunction of Nature events, which the globals state (dos_translate.js,
+  // `bad_moon`, `nature_conjunction`); BU_Apply_Battlefield_Effects tests each against
+  // EVENT_ACTIVE (com1:0x90374, 0x9038C).
+  PUT_STATED(&g->events,Bad_Moon,in->bad_moon?EVENT_ACTIVE:0,CAUSE_BAD_MOON,
+    in->bad_moon?"globals:Bad Moon":"globals:no Bad Moon");
+  PUT_STATED(&g->events,Conjunction_Nature,in->nature_conjunction?EVENT_ACTIVE:0,
+    CAUSE_NATURE_CONJUNCTION,
+    in->nature_conjunction?"globals:Nature Conjunction":"globals:no Nature Conjunction");
+  // The Guardian and Tactician retorts are the card's owner's (translate_unit_state); no other
+  // player holds either.
   for(int i=0;i<(int)(sizeof g->players/sizeof g->players[0]);i++){
     PUT_STATED(&g->players[i],guardian,0,CAUSE_CONVENTION,"convention:no Guardian retort");
     PUT_STATED(&g->players[i],tactician,0,CAUSE_CONVENTION,"convention:no Tactician retort");
   }
+#else
+  if(in->bad_moon||in->nature_conjunction||in->tactician||in->guardian||in->spell_wards
+      ||in->strategic_defender_a)
+    HALT("Translation: only CoM 1 offers Bad Moon, Nature Conjunction, the Tactician and Guardian "
+      "retorts, the Spell Ward checkboxes and the Overland defender control.");
 #endif
   g->received_count=0;
   g->ally_wind_walking=0;
@@ -124,7 +134,16 @@ static void engine_state_new(EngineState *g,const NativePreparation *in){
   __builtin_memset(g->outcome_overland,0,sizeof g->outcome_overland);
   __builtin_memset(g->outcome_site,0,sizeof g->outcome_site);
   __builtin_memset(g->outcome_stage,0,sizeof g->outcome_stage);
-  PUT_STATED(&g->DGROUP,num_players,2,CAUSE_CONVENTION,"convention:two players");
+  // Two players take part, and more where the globals state further players holding Chaos Surge
+  // or Eternal Night (dosHolderPlayers, Calculator/dos_translate.js): the players below the
+  // highest holder's index.
+  int64_t players=2;
+  for(int p=0;p<(int)(sizeof g->players/sizeof g->players[0]);p++)
+    if(((in->chaos_surge_players|in->eternal_night_players)>>p)&1){if(p+1>players)players=p+1;}
+  if(players==2)
+    PUT_STATED(&g->DGROUP,num_players,2,CAUSE_CONVENTION,"convention:two players");
+  else PUT_STATED(&g->DGROUP,num_players,players,CAUSE_GLOBALS,
+    "globals:the players holding Chaos Surge or Eternal Night");
   PUT_STATED(&g->DGROUP,g_BD92,2,CAUSE_CONVENTION,"convention:two units");
   PUT_STATED(&g->DGROUP,g_709C,0,CAUSE_CONVENTION,"convention:g_709C holds its file-image 0");
   PUT_STATED(&g->battlefield,walled,0,
@@ -253,6 +272,12 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     }
     PUT_STATED(&g->players[i],warlord,in->warlord?1:0,CAUSE_CARD,
       CARD_SOURCE(i,"owning wizard's Warlord retort"));
+#if BUILD == COM1
+    PUT_STATED(&g->players[i],tactician,in->tactician?1:0,CAUSE_CARD,
+      CARD_SOURCE(i,"owning wizard's Tactician retort"));
+    PUT_STATED(&g->players[i],guardian,in->guardian?1:0,CAUSE_CARD,
+      CARD_SOURCE(i,"owning wizard's Guardian retort"));
+#endif
     if(in->unit.mutations&~UM_WEAPON_QUALITY_MASK)
       HALT("Translation: the card states mutations other than its weapon quality.");
     if(in->combat_summoned)
@@ -273,17 +298,33 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
       ||PLAYER0_CHAOS_SURGE_PLAYER!=HUMAN_PLAYER_IDX)
     HALT("Preparation: card a's unit, g_BD8C and the human player are not all player 0, which "
       "the Ruling that card A's side is player 0, the human player, requires.");
-  // 1.31 reads player 0's Chaos Surge byte for the units of both sides (UC:2519-2539); CP 1.60
-  // reads every player's (160:0x8F177), so player 0's states that some wizard holds it.
-  if(in->chaos_surge)
-    PUT_STATED_AT(&g->players[PLAYER0_CHAOS_SURGE_PLAYER],Globals,OE_CHAOS_SURGE,1,
-      CAUSE_CHAOS_SURGE_HELD,
-      "globals:player 0 holds Chaos Surge");
-  // Eternal Night sets the Darkness slot of its holder's combat side, which every unit reads
-  // (Calc_Battlefield_Bonuses, 131:0x9A8E1; BU_Apply_Battlefield_Effects), so player 0 holds it.
-  if(in->eternal_night)
-    PUT_STATED_AT(&g->players[HUMAN_PLAYER_IDX],Globals,OE_ETERNAL_NIGHT,1,
-      CAUSE_ETERNAL_NIGHT_HELD,"globals:player 0 holds Eternal Night");
+  // The players holding Chaos Surge and Eternal Night (dosHolderPlayers,
+  // Calculator/dos_translate.js). 1.31 reads player 0's Chaos Surge byte for the units of both
+  // sides (UC:2519-2539) and CP 1.60 every player's (160:0x8F177), so their control states player
+  // 0's; CoM 1 counts the holders (com1:0x8F0F2..0x8F106). Eternal Night sets the Darkness slot
+  // of its holder's combat side, which every unit reads (Calc_Battlefield_Bonuses, 131:0x9A8E1;
+  // BU_Apply_Battlefield_Effects), and in CoM 1 also costs each unit of another side 1 resistance
+  // (Eternal_Night_Penalty_0x90B11).
+  for(int p=0;p<(int)(sizeof g->players/sizeof g->players[0]);p++){
+#if BUILD == COM1
+    if((in->chaos_surge_players>>p)&1)
+      PUT_STATED_AT(&g->players[p],Globals,OE_CHAOS_SURGE,1,CAUSE_CHAOS_SURGE_HELD,
+        "globals:the count of players holding Chaos Surge");
+    if((in->eternal_night_players>>p)&1)
+      PUT_STATED_AT(&g->players[p],Globals,OE_ETERNAL_NIGHT,1,CAUSE_ETERNAL_NIGHT_HELD,
+        p<2?CARD_SOURCE(p,"Eternal Night; the owning wizard holds Eternal Night")
+          :"globals:the count of other players holding Eternal Night");
+#else
+    if(p!=PLAYER0_CHAOS_SURGE_PLAYER&&(((in->chaos_surge_players|in->eternal_night_players)>>p)&1))
+      HALT("Translation: in MoM 1.31 and CP 1.60 only player 0 holds Chaos Surge or Eternal Night.");
+    if((in->chaos_surge_players>>p)&1)
+      PUT_STATED_AT(&g->players[p],Globals,OE_CHAOS_SURGE,1,CAUSE_CHAOS_SURGE_HELD,
+        "globals:player 0 holds Chaos Surge");
+    if((in->eternal_night_players>>p)&1)
+      PUT_STATED_AT(&g->players[p],Globals,OE_ETERNAL_NIGHT,1,CAUSE_ETERNAL_NIGHT_HELD,
+        "globals:player 0 holds Eternal Night");
+#endif
+  }
   if(in->node){
     if(g->node_count>=(int32_t)(sizeof g->nodes/sizeof g->nodes[0]))
       HALT("The engine state holds no further node row.");
@@ -320,6 +361,14 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
 #if BUILD == MOM131
     if(in->flying_fortress)HALT("MoM 1.31 offers no Flying Fortress.");
 #endif
+#if BUILD == COM1
+    // CoM 1's Spell Wards: city enchantment CITY_ENCHANT_WARD_FIRST + realm race - Nature, the
+    // byte BU_Apply_Battlefield_Effects tests (com1:0x90A70..0x90A7F), a bit of `spell_wards` per
+    // realm in race order (DOS_SPELL_WARD_REALMS).
+    int ward_first=CITY_ENCHANT_WARD_FIRST,ward_count=5;
+#else
+    int ward_first=-1,ward_count=0;
+#endif
     for(int k=0;k<(int)(sizeof city->city_enchantments/sizeof city->city_enchantments[0]);k++){
       if(k==CITY_ENCHANT_WALL_OF_FIRE)
         PUT_STATED_AT(city,city_enchantments,k,in->wall_of_fire?1:0,
@@ -333,8 +382,11 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
       else if(k==CITY_ENCHANT_HEAVENLY_LIGHT)
         PUT_STATED_AT(city,city_enchantments,k,in->heavenly_light?1:0,
           CAUSE_GLOBALS,"globals:heavenly light");
-#if BUILD == CP160
-      // Only CP 1.60 offers Flying Fortress (`control_tables.js`); a 1.31 card states none.
+      else if(k>=ward_first&&k<ward_first+ward_count)
+        PUT_STATED_AT(city,city_enchantments,k,((in->spell_wards>>(k-ward_first))&1)?1:0,
+          CAUSE_SPELL_WARD,"globals:spell ward");
+#if BUILD == CP160 || BUILD == COM1
+      // CP 1.60 and CoM 1 offer Flying Fortress (`control_tables.js`); a 1.31 card states none.
       else if(k==CITY_ENCHANT_FLYING_FORTRESS)
         PUT_STATED_AT(city,city_enchantments,k,in->flying_fortress?1:0,
           CAUSE_GLOBALS,"globals:flying fortress");

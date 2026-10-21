@@ -136,8 +136,10 @@ function runMatrixRosterParityChecks() {
     return { count: received_count, owner: received_owner, values: Object.fromEntries(
       receivedFields.map((field, r) => [field, received[r]])) };
   })), JSON.stringify([
-    { count: 1, owner: 0, values: { holy_bonus: 7, resistance_to_all: 8 } },
-    { count: 1, owner: 1, values: { holy_bonus: 2, resistance_to_all: 3 } },
+    { count: 1, owner: 0, values: { holy_bonus: 7, resistance_to_all: 8, guiding_beacon: 0,
+      divine_barrier: 0, soul_linker: 0 } },
+    { count: 1, owner: 1, values: { holy_bonus: 2, resistance_to_all: 3, guiding_beacon: 0,
+      divine_barrier: 0, soul_linker: 0 } },
   ]), 'matrix received values retain each card original side');
   evalInContext(context, 'pageState.matrix = { a: [], b: [], global: [] };');
 
@@ -451,22 +453,33 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   }
   // The live set of withheld cells, named so a rule change says which cell moved.
   assertEqual(withheld.sort().join(' '), [
-    'blazingEyes@com_6.08', 'blazingEyes@mom_1.31', 'blazingEyes@mom_cp_1.60.00',
-    'chaosConjunction@com_6.08', 'chaosConjunction@mom_1.31', 'chaosConjunction@mom_cp_1.60.00',
-    'chaosSurge@mom_1.31', 'chaosSurge@mom_cp_1.60.00', 'chaosSurgeHeld@com2_1.05.11',
-    'chaosSurgeHeld@com2_warlord_1.5.12.9', 'chaosSurgeHeld@com_6.08',
-    'cloudOfShadow@com2_1.05.11', 'cloudOfShadow@com2_warlord_1.5.12.9', 'cloudOfShadow@com_6.08',
+    'badMoon@com2_1.05.11', 'badMoon@com2_warlord_1.5.12.9', 'badMoon@mom_1.31',
+    'badMoon@mom_cp_1.60.00', 'blazingEyes@com_6.08', 'blazingEyes@mom_1.31',
+    'blazingEyes@mom_cp_1.60.00', 'chaosConjunction@com_6.08', 'chaosConjunction@mom_1.31',
+    'chaosConjunction@mom_cp_1.60.00', 'chaosSurge@mom_1.31', 'chaosSurge@mom_cp_1.60.00',
+    'chaosSurgeHeld@com2_1.05.11', 'chaosSurgeHeld@com2_warlord_1.5.12.9',
+    'chaosSurgeHeld@com_6.08', 'cloudOfShadow@com2_1.05.11', 'cloudOfShadow@com2_warlord_1.5.12.9',
     'eternalNightHeld@com2_1.05.11', 'eternalNightHeld@com2_warlord_1.5.12.9',
-    'eternalNightHeld@com_6.08',
-    'flyingFortress@com2_1.05.11', 'flyingFortress@com2_warlord_1.5.12.9',
-    'flyingFortress@com_6.08', 'flyingFortress@mom_1.31',
-    'hurricane@com2_1.05.11', 'hurricane@com_6.08', 'hurricane@mom_1.31', 'hurricane@mom_cp_1.60.00',
-    'poxHost@com2_1.05.11', 'poxHost@com_6.08', 'poxHost@mom_1.31', 'poxHost@mom_cp_1.60.00',
-    'realmWard@com2_1.05.11', 'realmWard@com2_warlord_1.5.12.9', 'realmWard@mom_1.31',
-    'realmWard@mom_cp_1.60.00', 'spellWard@com_6.08', 'spellWard@mom_1.31',
-    'spellWard@mom_cp_1.60.00', 'strategicDefender@mom_1.31',
-    'strategicDefender@mom_cp_1.60.00',
-    'trueLight@com2_1.05.11', 'trueLight@com_6.08',
+    'eternalNightHeld@com_6.08', 'eternalNightOthers@com2_1.05.11',
+    'eternalNightOthers@com2_warlord_1.5.12.9', 'eternalNightOthers@mom_1.31',
+    'eternalNightOthers@mom_cp_1.60.00', 'flyingFortress@com2_1.05.11',
+    'flyingFortress@com2_warlord_1.5.12.9', 'flyingFortress@mom_1.31', 'hurricane@com2_1.05.11',
+    'hurricane@com_6.08', 'hurricane@mom_1.31', 'hurricane@mom_cp_1.60.00',
+    'natureConjunction@com2_1.05.11', 'natureConjunction@com2_warlord_1.5.12.9',
+    'natureConjunction@mom_1.31', 'natureConjunction@mom_cp_1.60.00', 'poxHost@com2_1.05.11',
+    'poxHost@com_6.08', 'poxHost@mom_1.31', 'poxHost@mom_cp_1.60.00', 'spellWard@com_6.08',
+    'spellWard@mom_1.31', 'spellWard@mom_cp_1.60.00', 'spellWardChaos@com2_1.05.11',
+    'spellWardChaos@com2_warlord_1.5.12.9', 'spellWardChaos@mom_1.31',
+    'spellWardChaos@mom_cp_1.60.00', 'spellWardDeath@com2_1.05.11',
+    'spellWardDeath@com2_warlord_1.5.12.9', 'spellWardDeath@mom_1.31',
+    'spellWardDeath@mom_cp_1.60.00', 'spellWardLife@com2_1.05.11',
+    'spellWardLife@com2_warlord_1.5.12.9', 'spellWardLife@mom_1.31',
+    'spellWardLife@mom_cp_1.60.00', 'spellWardNature@com2_1.05.11',
+    'spellWardNature@com2_warlord_1.5.12.9', 'spellWardNature@mom_1.31',
+    'spellWardNature@mom_cp_1.60.00', 'spellWardSorcery@com2_1.05.11',
+    'spellWardSorcery@com2_warlord_1.5.12.9', 'spellWardSorcery@mom_1.31',
+    'spellWardSorcery@mom_cp_1.60.00', 'strategicDefender@mom_1.31',
+    'strategicDefender@mom_cp_1.60.00', 'trueLight@com2_1.05.11', 'trueLight@com_6.08',
   ].join(' '), 'the matrix withholds exactly the global/version cells the card rule withholds');
 
   const restored = read('restoreMatrixPropertyState')({

@@ -40,9 +40,16 @@ The engine state is crafted, so a result is only as good as the state stated:
 * Predefined heroes state native template talents plus extra talent steps. Equipment is empty.
 * With "requests", SPELLDAT.LBX's records are the spell table (*Cast requests*).
 * combat.received_bonuses states {owner, holy_bonus, resistance_to_all} for each original
-  side, as integer card values -50..50. At 0x9A96E, after every native side-array clear,
+  side, as integer card values -50..50, and on CoM 1 also guiding_beacon, soul_linker and
+  divine_barrier, its hero-aura groups 1, 2 and 3 (DS 0x3AAC + 7 * group + side; F449.5b,
+  *Hero auras*), integers 0..99. At 0x9A96E, after every native side-array clear,
   the inputs join those maxima before the native provider scan and Holy Bonus fold
   (CLAUDE.md, Rulings). They add no participants or other state.
+* combat.city states a city on the combat square: `g_9284` is 1, as the strategic attacker's
+  overland move into it leaves it, and 0 otherwise.
+* A player's "tactician" and "guardian" are CoM 1's retort bytes (`players` +0x067, +0x06A, the
+  layouts' CoM 1 divergences in `Calculator/dos_records.js`), and "events" states CoM 1's Bad
+  Moon and Conjunction of Nature words (+0x50, +0x58 of the events record) active, 2.
 
 Every code address below is MoM 1.31's. Another build uses one only where its bytes from
 TRUST_WINDOW before the address to TRUST_WINDOW after it are 1.31's and, for an address in an
@@ -80,9 +87,12 @@ before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evi
      runs `Battle_Unit_Moves2` (called at com1:0x6C6C8), clears `Move_Flags`' 0x0800 and
      0x1000 (0x6C6DD), stores the movement (0x6C6EA) and calls
      `Calc_Battlefield_Bonuses(structure)` (0x6CA8E), whose CoM 1 tail rebuilds every battle
-     unit. The branches it gates on combat enchantments run in CoM 1's first pass, so a
-     stated slot of COM1_PASS_GATES halts. Its healing, stop and confusion branches are not
-     run, as in 1.31;
+     unit. The branches it gates on combat enchantments run in CoM 1's first pass: the drain
+     0x87E1D (slots 0x1A/0x1B), which the protocol calls first, the game's own routine, and
+     Terror's mark (slots 0x10/0x11, com1:0x6C73D), which it makes after a unit's movement store,
+     its cower roll taken as resisted (the project CLAUDE.md, *Rulings*, as F818 proposes it); a
+     stated slot of COM1_PASS_GATES' others halts. Its healing, stop and confusion branches are
+     not run, as in 1.31;
   5. when combat.square is stated, the end test (0x7B750, at 0x6B3EE), with the
      out-of-scope retreat answered no; only a continuing combat runs the combat
      requests, each through the target screen and the resolver;
@@ -126,6 +136,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 
@@ -319,7 +330,10 @@ BATTLE_UNIT_MOVES2 = 0x9F12D      # far 03E0:003E
 # 0x6C608..0x6C61C), 0x08/0x09 (0xAE126, 0x6C61D..0x6C646) and 0x10/0x11 (Terror,
 # 0x6C6F4..0x6C73D). No other slot is read on [0x6C5EE,0x6CB5F) (F399, *CoM 1*).
 COM1_PASS = {'com_6.08'}
-COM1_PASS_GATES = (0x08, 0x09, 0x10, 0x11, 0x12, 0x13, 0x1A, 0x1B)
+COM1_PASS_GATES = (0x08, 0x09, 0x12, 0x13)
+COM1_DRAIN = 0x87E1D                       # combat.c, section F457.3; called at com1:0x6C5EE
+COM1_TERROR_SLOTS = (0x10, 0x11)           # the defender's units, the attacker's (com1:0x6C6F4)
+COM1_TERROR_MARK = 0x04                    # `or byte [bx+0x17],4`, Move_Flags 0x0400 (com1:0x6C73D)
 
 LAYOUTS = dos_record_layouts.load()
 _BU, _UNITS_L, _UT = LAYOUTS['BATTLE_UNIT'], LAYOUTS['_UNITS'], LAYOUTS['unit_types']
@@ -334,10 +348,30 @@ DS_ITEMS, DS_HEROES = 0x9136, _HERO['pointer']
 # unitcalc.c, R6.1d COM1); no `les bx,[0x9998]` site in either build is followed by an offset
 # above +0x62, a word.
 DS_EVENTS, EVENTS_SIZE = 0x9998, 0x64
+EVENT_WORDS = {'bad_moon': 0x50, 'nature_conjunction': 0x58}
+EVENT_ACTIVE = 2
 DS_BATTLE_UNITS, DS_COMBAT_ENCH = _BU['pointer'], LAYOUTS['combat_enchantments']['pointer']
 DS_BATTLEFIELD, DS_UNITS = _BF['pointer'], _UNITS_L['pointer']
 DS_PLAYER_GLOBALS = _PL['base'] + _PL['fields']['Globals'][0]
 DS_PLAYER_WARLORD = _PL['base'] + _PL['fields']['warlord'][0]
+
+
+def _com1_divergence(family):
+    """CoM 1's amended fields of record `family`, name -> offset, from the layouts' single home's
+    divergence block (`Calculator/dos_records.js`)."""
+    text = open(dos_record_layouts.RECORDS_JS, encoding='utf-8').read()
+    match = re.search(r'/\* DOS-RECORD-LAYOUT-DIVERGENCES:BEGIN \*/(.*?)/\* '
+                      r'DOS-RECORD-LAYOUT-DIVERGENCES:END \*/', text, re.S)
+    if not match:
+        raise SystemExit('Calculator/dos_records.js: no DOS-RECORD-LAYOUT-DIVERGENCES block')
+    return {f['name']: int(f['offset'], 16) for f in json.loads(match.group(1))['com1'][family]}
+
+
+COM1_PLAYER_RETORTS = {name: _PL['base'] + off
+                       for name, off in _com1_divergence('players').items()}
+DS_COM1_HERO_AURAS = _com1_divergence('DGROUP')['hero_aura_maxima']
+COM1_AURA_GROUPS = {'guiding_beacon': 1, 'soul_linker': 2, 'divine_barrier': 3}
+COM1_AURA_GROUP_BYTES = 7
 PLAYER_STRIDE = _PL['stride']
 DS_NUM_PLAYERS = _DG['fields']['num_players'][0]
 DS_DEFENDER = _DG['fields']['_combat_defender_player'][0]
@@ -894,6 +928,7 @@ class Casts:
                 'class': rec[SPELL_CLASS], 'target': None if target is None else num(target),
                 'caster': num(r['caster']), 'draw': r.get('draw'),
                 'destroyed_web': bool(r.get('destroyed_web')),
+                'terror_mark': bool(r.get('terror_mark')),
                 'overland': r.get('overland',
                                   eligibility > -1 and eligibility != ELIGIBILITY_NO_BOOK)})
         self.outcomes = [None] * len(requests)
@@ -988,8 +1023,8 @@ class Casts:
         words, the two hero banks, and each side-maxima table's two entries; and the side the
         received bonuses join (`Machine.relabelled`). Its own inverse."""
         m = self.m
-        if m.r16(m.ds(DS_NUM_PLAYERS)) != 2:
-            raise RuntimeError('relabel: the state has other than two players')
+        if m.r16(m.ds(DS_NUM_PLAYERS)) < 2:
+            raise RuntimeError('relabel: the state has fewer than two players')
         p0, p1 = m.ds(_PL['base']), m.ds(_PL['base'] + PLAYER_STRIDE)
         r0, r1 = bytes(m.mu.mem_read(p0, PLAYER_STRIDE)), bytes(m.mu.mem_read(p1, PLAYER_STRIDE))
         m.mu.mem_write(p0, r1)
@@ -1172,6 +1207,15 @@ class Casts:
             square = (m.r16(m.ds(REQUEST_SQUARE)), m.r16(m.ds(REQUEST_SQUARE + 2)))
         self.call(SPELL_RESOLVE, cast['spell'], target, CASTER_WIZARD_BASE + cast['caster'],
                   square[0], square[1], 0, 1)
+        if cast['terror_mark']:
+            # A marked Terror states the preparation pass's mark and its rebuild (the module
+            # docstring), on every unit the pass marks.
+            ce = m.r16(m.ds(DS_COMBAT_ENCH)) + 16 * m.r16(m.ds(DS_COMBAT_ENCH + 2))
+            for slot in self.slots:
+                bu = self.bu_base + BU_STRIDE * slot
+                if m.mu.mem_read(bu + BU_FIELDS['status'][0], 1)[0] == 0:
+                    terror_mark(m, ce, bu)
+            self.call(CALC_BATTLEFIELD_BONUSES, m.structure)
         if cast['destroyed_web']:
             bu = self.bu_base + BU_STRIDE * cast['target']
             if m.r16(bu + BU_FIELDS['Combat_Effects'][0]) & BUE_WEB:
@@ -1349,9 +1393,13 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
     n_battle = m.slots[-1] + 1 if units else 0
     combat = spec.get('combat', {})
     players = spec.get('players', [{}, {}])
-    far = lambda lin: (lin & 0xF, lin >> 4)  # noqa: E731  (offset, segment) push order
 
     bu_base = m.alloc(BU_STRIDE * max(n_battle, bu_slots), DS_BATTLE_UNITS)
+    # A battle record's far pointer as the game forms one, `&_battle_units[slot]`: the table's
+    # segment, and its offset plus the record's. CoM 1's recompute takes the record's index from
+    # that offset's difference with the table's (com1:0x90BD9..0x90BE6), so a pointer normalised
+    # to another segment names another record there.
+    far_bu = lambda slot: ((bu_base & 0xF) + BU_STRIDE * slot, bu_base >> 4)  # noqa: E731
     if vacant is not None:
         for name, value in VACANT_RECORD.items():
             m.w8(bu_base + BU_STRIDE * vacant + BU_FIELDS[name][0], value & 0xFF)
@@ -1374,6 +1422,13 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
         for field in ('holy_bonus', 'resistance_to_all'):
             if type(entry[field]) is not int or not -50 <= entry[field] <= 50:
                 raise ValueError('received_bonuses is outside the card integer range')
+        for field in COM1_AURA_GROUPS:
+            if field not in entry:
+                continue
+            if m.version not in COM1_PASS:
+                raise ValueError(f'received_bonuses: {field} is a CoM 1 hero aura')
+            if type(entry[field]) is not int or not 0 <= entry[field] <= 99:
+                raise ValueError('received_bonuses is outside the card integer range')
 
     def apply_received_bonuses():
         for entry in received:
@@ -1387,10 +1442,21 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
                     current -= 0x10000
                 if candidate > current:
                     m.w16(slot, candidate)
+            for field, group in COM1_AURA_GROUPS.items():
+                if not entry.get(field):
+                    continue
+                side = num(entry['owner']) ^ m.relabelled
+                at = m.ds(DS_COM1_HERO_AURAS + COM1_AURA_GROUP_BYTES * group + side)
+                current = m.mu.mem_read(at, 1)[0]
+                if current >= 0x80:
+                    current -= 0x100
+                if num(entry[field]) > current:
+                    m.w8(at, num(entry[field]))
 
     # The native clear stores 0 in each maximum (combat.c, 131:0x9A93B, 0x9A94A), which a zero
     # contribution never exceeds: only a non-zero one is joined.
-    if any(entry[field] for entry in received for field in ('holy_bonus', 'resistance_to_all')):
+    if any(entry.get(field) for entry in received
+           for field in ('holy_bonus', 'resistance_to_all', *COM1_AURA_GROUPS)):
         Machine.hook_at(m, m.lin(0x9A96E), apply_received_bonuses)
 
     m.w16(m.ds(DS_NUM_PLAYERS), len(players))
@@ -1398,11 +1464,27 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
     m.w16(m.ds(DS_DEFENDER), num(combat.get('defender', 1)))
     m.w16(m.ds(DS_BU_COUNT), n_battle)
     m.w16(m.ds(DS_NODE_TYPE), num(combat.get('node_type', -1)))
+    # A stated city: the strategic attacker's overland move into it (the project CLAUDE.md,
+    # *Rulings*: city context), whose `g_9284` CoM 1's Guardian block reads (com1:0x90595).
+    m.w16(m.ds(_DG['fields']['g_9284'][0]), 1 if combat.get('city') else 0)
     for p, player in enumerate(players):
         for idx, v in player.get('globals', {}).items():
             m.w8(m.ds(DS_PLAYER_GLOBALS + p * PLAYER_STRIDE + num(idx)), num(v))
         if 'warlord' in player:
             m.w8(m.ds(DS_PLAYER_WARLORD + p * PLAYER_STRIDE), num(player['warlord']))
+        for name, base in COM1_PLAYER_RETORTS.items():
+            if name in player:
+                if m.version not in COM1_PASS:
+                    raise SystemExit(f'player {p}: {name} is a CoM 1 retort')
+                m.w8(m.ds(base + p * PLAYER_STRIDE), num(player[name]))
+    events = m.r16(m.ds(DS_EVENTS)) + 16 * m.r16(m.ds(DS_EVENTS + 2))
+    for name, on in spec.get('events', {}).items():
+        if name not in EVENT_WORDS:
+            raise SystemExit(f'event {name!r} not in {sorted(EVENT_WORDS)}')
+        if m.version not in COM1_PASS:
+            raise SystemExit(f'event {name!r}: only CoM 1 reads the events record')
+        if on:
+            m.w16(events + EVENT_WORDS[name], EVENT_ACTIVE)
     for idx, v in combat.get('city_enchantments', {}).items():
         m.w8(bf + CITY_ENCHANTMENTS + num(idx), num(v))
     for name, v in spec.get('battlefield', {}).items():
@@ -1476,7 +1558,7 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
                 m.w8(level_at, level)
                 trace.append('Calc_Unit_Level(%d) stored in Level after the overland casts' % i)
     for i, slot in enumerate(m.slots):
-        m.call(LOAD_BATTLE_UNIT, i, *far(bu_base + BU_STRIDE * slot))
+        m.call(LOAD_BATTLE_UNIT, i, *far_bu(slot))
     trace.append('Load_Battle_Unit x%d' % len(units))
     # The loader's two per-side calls (0x76242, 0x7624B), through 0x87823's call
     # at 0x8782E. The grid is sampled at (0,0,0): the stated word is Ocean (0)
@@ -1535,21 +1617,27 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
                              "a preparation-pass branch the oracle does not run (COM1_PASS_GATES)")
     m.call(CALC_BATTLEFIELD_BONUSES, structure)
     trace.append('Calc_Battlefield_Bonuses')
+    m.structure = structure
+    ce_byte = lambda slot: m.mu.mem_read(ce + slot, 1)[0]  # noqa: E731
     for _ in range(passes):
+        if com1_pass and (ce_byte(0x1A) or ce_byte(0x1B)):
+            m.call(COM1_DRAIN)                                            # com1:0x6C5EE
+            trace.append('FUN_87E1D')
         m.call(CALC_BATTLEFIELD_BONUSES, structure)
         active = 0
         for i in range(n_battle):
             if m.mu.mem_read(bu_base + BU_STRIDE * i + BU_FIELDS['status'][0], 1)[0] != 0:
                 continue                         # preparation's status gate, 0x6C67E..0x6C692
             bu = bu_base + BU_STRIDE * i
-            m.call(BU_CONSTRUCT, *far(bu))
-            m.call(BU_APPLY_BATTLEFIELD_EFFECTS, *far(bu))
+            m.call(BU_CONSTRUCT, *far_bu(i))
+            m.call(BU_APPLY_BATTLEFIELD_EFFECTS, *far_bu(i))
             if com1_pass:
                 moves = m.call(BATTLE_UNIT_MOVES2, i)                     # com1:0x6C6C8
                 # +0x17, Move_Flags' high byte in CoM 1 (F449.1.com1-records.evidence.md)
                 flags = bu + BU_FIELDS['Move_Flags'][0] + 1
                 m.w8(flags, m.mu.mem_read(flags, 1)[0] & 0xE7)           # com1:0x6C6DD
                 m.w8(bu + BU_FIELDS['movement_points'][0], moves & 0xFF)  # com1:0x6C6EA
+                terror_mark(m, ce, bu)                                    # com1:0x6C6F4..0x6C73D
                 m.call(CALC_BATTLEFIELD_BONUSES, structure)               # com1:0x6CA8E
             active += 1
         trace.append('pass: Calc_Battlefield_Bonuses, then BU_Construct and '
@@ -1592,11 +1680,41 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
     return m, bu_base, trace
 
 
+def terror_mark(m, ce, bu):
+    """CoM 1's preparation pass on the battle record at `bu`: Terror's mark on a unit of the side
+    opposed to a holder of slot 0x10 (the defender's units) or 0x11 (the attacker's), set before
+    the cower roll, which is taken as resisted (com1:0x6C6F4..0x6C73D; the module docstring)."""
+    controller = m.mu.mem_read(bu + BU_FIELDS['controller_idx'][0], 1)[0]
+    defender, attacker = m.r16(m.ds(DS_DEFENDER)), m.r16(m.ds(DS_ATTACKER))
+    held = lambda slot: m.mu.mem_read(ce + slot, 1)[0] != 0  # noqa: E731
+    if ((held(COM1_TERROR_SLOTS[0]) and controller == defender)
+            or (held(COM1_TERROR_SLOTS[1]) and controller == attacker)):
+        flags = bu + BU_FIELDS['Move_Flags'][0] + 1
+        m.w8(flags, m.mu.mem_read(flags, 1)[0] | COM1_TERROR_MARK)
+
+
+def _com1_battle_fields():
+    """BU_FIELDS with CoM 1's amended battle-record fields (the layouts' CoM 1 divergences in
+    `Calculator/dos_records.js`), among them its word Move_Flags (F449.1)."""
+    text = open(dos_record_layouts.RECORDS_JS, encoding='utf-8').read()
+    match = re.search(r'/\* DOS-RECORD-LAYOUT-DIVERGENCES:BEGIN \*/(.*?)/\* '
+                      r'DOS-RECORD-LAYOUT-DIVERGENCES:END \*/', text, re.S)
+    fields = dict(BU_FIELDS)
+    for f in json.loads(match.group(1))['com1']['BATTLE_UNIT']:
+        fields[f['name']] = (int(f['offset'], 16), f['width'], f['sign'] == 's')
+    return fields
+
+
+COM1_BU_FIELDS = _com1_battle_fields()
+
+
 def read_battle_unit(m, bu):
-    """The BU_FIELDS of the battle record at linear address `bu`, plus its raw bytes."""
+    """The BU_FIELDS of the battle record at linear address `bu` (CoM 1's, COM1_BU_FIELDS, on
+    CoM 1), plus its raw bytes."""
     raw = bytes(m.mu.mem_read(bu, BU_STRIDE))
     rec = {}
-    for name, (off, size, signed) in BU_FIELDS.items():
+    fields = COM1_BU_FIELDS if m.version in COM1_PASS else BU_FIELDS
+    for name, (off, size, signed) in fields.items():
         fmt = {1: 'b', 2: 'h', 4: 'i'}[size]
         rec[name] = struct.unpack_from('<' + (fmt if signed else fmt.upper()), raw, off)[0]
     rec['_raw'] = raw.hex()

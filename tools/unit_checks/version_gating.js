@@ -43,7 +43,8 @@ const MATRIX_GATE_SITE_COUNT = 3;
 // The globals whose availability is version-dependent. Named rather than derived so a global
 // silently losing its restriction is visible here.
 const GATED_GLOBAL_FIELDS = ['trueLight', 'hurricane', 'poxHost', 'heavenlyLight', 'cloudOfShadow',
-  'chaosSurgeHeld', 'eternalNightHeld', 'flyingFortress'];
+  'chaosSurgeHeld', 'eternalNightHeld', 'flyingFortress', 'badMoon', 'natureConjunction',
+  'spellWardNature', 'spellWardSorcery', 'spellWardChaos', 'spellWardLife', 'spellWardDeath'];
 
 // An active value for each control type, so a gated def has something to be cleared *from*.
 function activeValueFor(def) {
@@ -86,8 +87,10 @@ function globalsWithEveryEnchantmentOn(version) {
     nodeAura: 'none', wallOfFire: true, trueLight: true, darkness: true, chaosSurge: '2',
     chaosSurgeHeld: true, eternalNightHeld: true, rangedCheck: false, rangedDist: 1, warpReality: true, chaosConjunction: true,
     hurricane: true, poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
-    strategicDefender: 'a', realmWard: 'chaos', spellWard: 'chaos', heavenlyLight: true,
-    cloudOfShadow: true, flyingFortress: true,
+    strategicDefender: 'a', spellWard: 'chaos', heavenlyLight: true,
+    cloudOfShadow: true, flyingFortress: true, eternalNightOthers: '2', badMoon: true,
+    natureConjunction: true, spellWardNature: true, spellWardSorcery: true, spellWardChaos: true,
+    spellWardLife: true, spellWardDeath: true,
     perSide: {
       a: { eternalNight: false, eyeOfHeaven: false },
       b: { eternalNight: false, eyeOfHeaven: false },
@@ -311,7 +314,10 @@ function runVersionGateDivergenceChecks(ctx) {
       ? '2' : '0', `the Chaos Surge holder count survives exactly where the version has it (${version})`);
     assertEqual(gated.blazingEyes, globalEnchantmentAllowedForVersion('blazingEyes', version)
       ? '2' : '0', `the Blazing Eyes holder count survives exactly where the version has it (${version})`);
-    for (const ward of ['realmWard', 'spellWard']) {
+    assertEqual(gated.eternalNightOthers,
+      globalEnchantmentAllowedForVersion('eternalNightOthers', version) ? '2' : '0',
+      `the Eternal Night count of other holders survives exactly where the version has it (${version})`);
+    for (const ward of ['spellWard']) {
       assertEqual(gated[ward], globalEnchantmentAllowedForVersion(ward, version) ? 'chaos' : 'none',
         `a city ward survives exactly where the version has it (${version}|${ward})`);
     }

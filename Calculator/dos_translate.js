@@ -25,9 +25,10 @@
 //     halts rather than state such a state. Any other read that treats player 0 specially is decided case by case (CLAUDE.md,
 //     *Rulings*). Card a's unit makes the click, as the tactical attacker.
 //     Card b's side is the strategic defender, and card a's the strategic attacker (CLAUDE.md,
-//     *Rulings*; neither DOS version ported offers an Overland defender control): the combat
-//     routine's arguments make `_combat_attacker_player` player 0 and `_combat_defender_player`
-//     player 1 (`native/prepare.c`). The combat routine's list is the
+//     *Rulings*), save where CoM 1's Overland defender control (`strategicDefender`) states card
+//     a's: the combat routine's arguments make `_combat_attacker_player` player 0 and
+//     `_combat_defender_player` player 1, or the reverse (`native/prepare.c`). The combat
+//     routine's list is the
 //     strategic attacker's unit, and the loader finds the strategic defender's on the square
 //     (F399, terms L and S), so the battle units are in that order;
 //   - a custom card is a shipped `unit_types` row replaced by the card's row
@@ -95,7 +96,9 @@
 //     it is stated as the summoned unit's, which the summon then loads into it;
 //   - each owner's `warlord` byte is 1 when the card marks the owning wizard's Warlord retort
 //     and 0 otherwise: `Calc_Unit_Level` tests it `> 0` (131:0x977BA) and is its one located
-//     reader (F505, answer 5);
+//     reader (F505, answer 5); CoM 1's `tactician` and `guardian` bytes likewise for its
+//     Tactician and Guardian retorts, which `BU_Apply_Battlefield_Effects` tests `!= 0`
+//     (com1:0x90AA0, 0x90582), and no other player holds a retort;
 //   - a custom card's row carries no Caster bit (`USA_CASTER_MASK`, UC:78-79): neither DOS port's
 //     card has a Caster control (`CONTROL_TABLES`, `control_tables.js`);
 //   - fixed city settings determine the preparation city's records (CLAUDE.md, *Rulings*).
@@ -149,11 +152,20 @@
 //   - the word at far [0x912C]+0x62C, which the loader compares with each unit's type (F399,
 //     schedule row 2), is SPELLDAT record 43's +0x20, 0x00BE, Floating Island's type
 //     (`F430.retreat-test.evidence.md`); matchup admission excludes that transport;
-//   - two players take part (`num_players` 2); preparation loads one actual unit;
+//   - two players take part (`num_players` 2), and more where the globals state more players
+//     holding Chaos Surge or Eternal Night (`dosHolderPlayers`): the players below the highest
+//     holder's index, which hold nothing else; preparation loads one actual unit;
+//   - in CoM 1 the Bad Moon and Conjunction of Nature controls state those events active, the
+//     events table's status words EVENT_ACTIVE (com1:0x90374, 0x9038C), and every other event
+//     inactive;
 //   - the card's Damage Taken is the damage the unit has at the click, and the unit enters the
 //     combat undamaged (CLAUDE.md, *Rulings*): `_UNITS[].Damage` is 0, and preparation
 //     (`apply_card_damage`, `native/prepare.c`) applies the card's damage after the combat-start
 //     passes.
+
+// The owning wizard's retorts NativePreparation packs, each a `players[]` byte a support table's
+// retort row can name (`DOS_NATIVE_PREPARATION`, dos_abi.js).
+const DOS_NATIVE_RETORT_MEMBERS = Object.freeze(['warlord', 'tactician', 'guardian']);
 
 // Each card's `_UNITS` index, which is also its owner's player (conventions above).
 const DOS_CARD_UNIT = Object.freeze({ a: 0, b: 1 });
@@ -192,6 +204,7 @@ function dosControlSections(version) {
     receivedBonuses: byKey('receivedBonus', row => row.field),
     allies: byKey('ally', row => row.member),
     summons: Object.freeze(of('summon').map(row => row.key)),
+    perSide: Object.freeze(of('perSide').map(row => row.key)),
     requests: byKey('request', row => Object.freeze({ ...row.request })),
     globalRequests: byKey('globalRequest', row => Object.freeze({ ...row.request })),
   };
@@ -260,10 +273,12 @@ const DOS_SUPPORT_VALUES = Object.freeze({
 // carries the control sections (`dosControlSections`). CP 1.60's heroes are not ported. CoM 1's
 // module prepares a unit through the combat start and resolves its click; of its control
 // table's rows (`COM1_CONTROLS`) the unit-type bits, the DOS special block, Combat Summoned, the
-// overland unit enchantments and the combat unit spells are ported, and a marked control of any
-// other row is unsupported. Its card's Level states the base experience Normal to Elite, the levels
-// `Calc_Unit_Level`'s XP loop reaches (`com1:0x97689`, F449.5c); Ultra Elite and Champion need the
-// Warlord retort and Crusade, whose controls are not ported.
+// overland unit enchantments, the combat spells and enchantments, the owning wizard's globals and
+// retorts, Eternal Night, the received side maxima, the ally and every globals-frame row are
+// ported, and a marked control of any other row is unsupported. Its card's Level states the base
+// experience Normal to Elite, the levels `Calc_Unit_Level`'s XP loop reaches (`com1:0x97689`,
+// F449.5c); Ultra Elite and Champion are reached only through the Warlord retort and Crusade,
+// which the card states by their own controls.
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: true, click: true, heroes: true,
     inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,
@@ -505,10 +520,15 @@ function dosTranslateCard(state, table, version, side) {
   // The marked controls, by what the engine state makes of each.
   const innateKeys = [];
   const wizardGlobals = [];
-  // Each retort row names the NativePreparation flag its byte is packed as; the Warlord retort's
-  // flag, `warlord`, is false where the version's table has no such row.
-  const retorts = Object.fromEntries(['warlord', ...Object.values(table.wizardRetorts)].map(member =>
-    [member, false]));
+  // Each retort row names the NativePreparation flag its byte is packed as
+  // (DOS_NATIVE_RETORT_MEMBERS), false where the version's table has no such row.
+  const retorts = Object.fromEntries(DOS_NATIVE_RETORT_MEMBERS.map(member => [member, false]));
+  for (const member of Object.values(table.wizardRetorts)) {
+    if (!DOS_NATIVE_RETORT_MEMBERS.includes(member)) {
+      throw new Error(`Preparation: the ${version} retort row names '${member}', which no `
+        + 'NativePreparation member packs.');
+    }
+  }
   // Each ally row names the NativePreparation flag it is packed as, false where the version's
   // table has no such row.
   const allies = Object.fromEntries(DOS_NATIVE_ALLY_MEMBERS.map(member => [member, false]));
@@ -527,6 +547,8 @@ function dosTranslateCard(state, table, version, side) {
   for (const control of dosMarkedControls(state, version)) {
     if (control.uiKey in table.innate) innateKeys.push(control.uiKey);
     else if (control.uiKey in table.receivedBonuses) continue;
+    // A per-side effect travels in the globals' `perSide`, which the context reads.
+    else if (table.perSide.includes(control.uiKey)) continue;
     else if (control.uiKey in table.requests || control.uiKey in table.mutations) {
       requests.push(control);
     }
@@ -813,8 +835,10 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
   // held to the value the gating clears it to (`applyGlobalVersionGating`, `card_state.js`), and
   // another value is unsupported; so is one whose row is unported. A count is compared as the
   // integer its text states.
+  // Every global field is checked, so that an unported row of a field every version offers is
+  // named too.
   const reasons = [];
-  for (const field of GLOBAL_ENCHANTMENT_CONTROL_IDS) {
+  for (const field of REQUIRED_GLOBAL_FIELDS.filter(key => key !== 'version')) {
     const offered = globalEnchantmentAllowedForVersion(field, version);
     const unported = offered && controlTable(version).globals.get(field).kind === 'unportedGlobal';
     if (offered && !unported) continue;
@@ -857,6 +881,7 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
   }
   const node = table.nodeAura[globals.nodeAura];
   const wallsWord = table.cityWalls[globals.cityWalls];
+  const holders = dosHolderPlayers(version, globals, reasons);
   return { supported: true, globals: dosCopyPreparedValue(globals),
     sides: { a: { cityPosition: stateA.cityPosition }, b: { cityPosition: stateB.cityPosition } },
     globalsUnsupported: reasons, globalKeys,
@@ -869,13 +894,54 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
       cloud_of_shadow: !!globals.cloudOfShadow,
       heavenly_light: !!globals.heavenlyLight,
       flying_fortress: !!globals.flyingFortress,
-      chaos_surge: globals.chaosSurgeHeld,
-      eternal_night: globals.eternalNightHeld,
+      chaos_surge_players: holders.chaosSurge,
+      eternal_night_players: holders.eternalNight,
+      spell_wards: DOS_SPELL_WARD_REALMS.reduce((bits, field, bit) =>
+        bits | (globals[field] ? 1 << bit : 0), 0),
+      bad_moon: !!globals.badMoon,
+      nature_conjunction: !!globals.natureConjunction,
+      strategic_defender_a: globals.strategicDefender === 'a',
       node: node !== null,
       node_type: node === null ? 0 : node,
     },
     click: { ranged_check: globals.rangedCheck, ranged_dist: globals.rangedDist,
       city_position: [stateA.cityPosition, stateB.cityPosition] } };
+}
+
+// The Spell Ward globals in race order, Nature to Death: CoM 1's city enchantment
+// CITY_ENCHANT_WARD_FIRST + race - Nature for each (native/translate.c).
+const DOS_SPELL_WARD_REALMS = Object.freeze(['spellWardNature', 'spellWardSorcery',
+  'spellWardChaos', 'spellWardLife', 'spellWardDeath']);
+
+// The players holding Chaos Surge and Eternal Night, as bit sets over the players, under the
+// version's controls (CLAUDE.md, *Rulings*). MoM 1.31 and CP 1.60 state whether player 0 holds
+// each (`chaosSurgeHeld`, `eternalNightHeld`). CoM 1 states Chaos Surge as the number of its
+// holders, players 0 upward, which `BU_Construct` only counts; and Eternal Night as each card
+// owner's own (`perSide`, the card's Eternal Night control: player 0 for card a, 1 for card b)
+// and the number of other players holding it, players 2 upward. A Chaos Surge count past the
+// five wizards the players table holds besides the neutral player is unsupported, a reason
+// appended to `reasons`.
+const DOS_CHAOS_SURGE_HOLDERS_MAX = 5;
+function dosHolderPlayers(version, globals, reasons) {
+  const offered = field => globalEnchantmentAllowedForVersion(field, version);
+  let chaosSurge = globals.chaosSurgeHeld && offered('chaosSurgeHeld') ? 1 : 0;
+  let eternalNight = globals.eternalNightHeld && offered('eternalNightHeld') ? 1 : 0;
+  if (offered('chaosSurge')) {
+    const count = dosInteger(globals.chaosSurge, 'chaosSurge');
+    if (count > DOS_CHAOS_SURGE_HOLDERS_MAX) {
+      reasons.push(`${controlTable(version).globals.get('chaosSurge').label} ${count} is more `
+        + `than the ${DOS_CHAOS_SURGE_HOLDERS_MAX} wizards of this version`);
+    } else chaosSurge = (1 << count) - 1;
+  }
+  if (DOS_SUPPORT_TABLES[version].perSide.includes('eternalNight')) {
+    const perSide = globals.perSide || {};
+    if ((perSide.a || {}).eternalNight) eternalNight |= 1;
+    if ((perSide.b || {}).eternalNight) eternalNight |= 2;
+  }
+  if (offered('eternalNightOthers')) {
+    eternalNight |= ((1 << dosInteger(globals.eternalNightOthers, 'eternalNightOthers')) - 1) << 2;
+  }
+  return { chaosSurge, eternalNight };
 }
 
 // `list` padded with `filler` to `count` elements; a longer list halts.

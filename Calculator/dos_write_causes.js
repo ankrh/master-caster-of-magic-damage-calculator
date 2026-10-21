@@ -10,7 +10,8 @@
 // (dosNativeTrace, `dos_module.js`).
 //
 // A cause that is a MoM 1.31 page control is named by that control's key and carries no label of
-// its own: its display name is the control's label (`control_tables.js`). Any other cause but an
+// its own: its display name is the control's label (`control_tables.js`), or, in a version that
+// states the same fact by another control (`CONTROL_CAUSE_ALIASES`), that control's. Any other cause but an
 // inactive one has its display name here, and may have a second one for the write log (`logLabel`), which names the
 // engine state the display name leaves out. Each cause has a kind:
 //   change     the write moves the field for this cause;
@@ -239,11 +240,18 @@ function dosWriteCauseCode(key) {
 // The display name of the cause `key` in `version`: a control's label in that version's table,
 // or the list's own; in the write log (`log`), the list's write-log name where it has one. An
 // inactive cause, which no write that completes states, halts.
+// The control causes a version names by another of its controls, by version: CoM 1 states who
+// holds Eternal Night by the card's Eternal Night control and the globals' count, and Chaos Surge
+// by its holder count (`COM1_CONTROLS`), where MoM 1.31 has one global for each.
+const CONTROL_CAUSE_ALIASES = Object.freeze({
+  'com_6.08': Object.freeze({ eternalNightHeld: 'eternalNight', chaosSurgeHeld: 'chaosSurge' }),
+});
 function dosWriteCauseLabel(key, version, { log = false } = {}) {
   const cause = DOS_WRITE_CAUSES[dosWriteCauseCode(key) - 1];
   if (cause.kind === 'inactive') throw new Error(`dosWriteCauseLabel: '${key}' is inactive.`);
   if (!cause.control) return log && cause.logLabel ? cause.logLabel : cause.label;
-  const row = CONTROL_TABLES[version] && CONTROL_TABLES[version].find(entry => entry.key === key);
+  const rowKey = (CONTROL_CAUSE_ALIASES[version] || {})[key] || key;
+  const row = CONTROL_TABLES[version] && CONTROL_TABLES[version].find(entry => entry.key === rowKey);
   if (!row) throw new Error(`dosWriteCauseLabel: ${version} has no control '${key}'.`);
   return row.label;
 }

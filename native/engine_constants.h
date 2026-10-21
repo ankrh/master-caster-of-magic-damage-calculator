@@ -327,6 +327,19 @@
 #define SPELL_HEROIC_HEART_COM1          0xCC
 #define SPELL_SYPHON_LIFE_COM1           0xAF
 #define SPELL_MYSTIC_SURGE_COM1          0x5E
+// The CoM 1 class-0x0A/0x15 case (F402, its COM1 arms; F449.5e): Counter Magic, record 0x33, stores
+// 0x46 (com1:0x827DE, 0x827EA), and from record 0xBB on no record is stored (com1:0x827A4; the
+// prefix's tail, com1:0xAAF32).
+#define SPELL_COUNTER_MAGIC_COM1         0x33
+#define F402_COM1_COUNTER_MAGIC_VALUE    0x46
+#define F402_COM1_NO_STORE_FIRST         0xBB
+// FUN_87E1D (combat.c, section F457.3): the target that names both sides (131:0x87E3E), the mana
+// a unit loses (131:0x87EA1), the ranged class whose ammunition it takes (131:0x87EFA), and 1.31's
+// and CP 1.60's mana floor of the ranged strip (131:0x87F5D).
+#define F4573_TARGET_BOTH_SIDES          0x29A
+#define F4573_MANA_DRAIN                 5
+#define F4573_RANGED_CLASS_MAGIC         3
+#define F4573_STRIP_MANA_FLOOR_131       3
 
 // `Apply_Chaos_Channels` (`unitcalc.c`:404, F6): the options `Random(3) - 1` draws, Wings, Fire
 // Breath and Armor, and the row's Ranged strength above which the reroll rejects Fire Breath
@@ -494,8 +507,6 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_COM1[][2] = {
 #define COM1_LEVEL_TABLE_STRIDE          7
 // Lion Heart's per-figure hit points are this over the row's figures (com1:0x8E6B3, 0x8E6B6).
 #define COM1_LION_HEART_HITS_PER_UNIT    8
-// The `players[].Globals[]` index Survival Instinct is read at (DS:0xA363, com1:0x8F277).
-#define OE_SURVIVAL_INSTINCT             0x17
 // The constants CoM 1's recompute, Calc_Battlefield_Bonuses, the loader, Battle_Unit_Moves2 and
 // the combat start test (`unitcalc.c`, R6.1c, R6.1d, R6.1g, D41; `combat.c`, R6.5d, F399, F424,
 // F425, F426; `F449.5b.com1-battlefield.evidence.md`, `F449.5h.com1-movement-walls.evidence.md`).

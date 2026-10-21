@@ -32,6 +32,9 @@
 //                  original side holds an effect the engine reads off any unit of that side;
 //   summon         the card's unit was summoned during the combat (CoM 1's Combat Summoned;
 //                  `combat_summoned`, `native/prepare.c`);
+//   perSide        a battlefield effect the card's owning wizard holds, which both sides'
+//                  preparations read: it travels in `globals.perSide` (`CROSS_SIDE_ENCHANTMENT_KEYS`,
+//                  `card_state.js`; `dosHolderPlayers`, `dos_translate.js`);
 //   request        `request`, `curse`: a marked spell's cast, and whether it is a curse, cast by
 //                  the enemy and run last;
 //   globalRequest  `request`: the cast of a globals-frame combat enchantment;
@@ -761,8 +764,9 @@ for (const key of Object.keys(CP160_DESCRIPTIONS)) {
 // card control is a number with a check, which the corpus states, and an innate row would make it
 // a checkbox (F820 re-baselines the fixtures). Combat Summoned
 // states that the unit was summoned during the combat (kind `summon`). The overland unit
-// enchantments and the combat unit spells are requests (`COM1_OVERLAND_ENCHANTMENTS`,
-// `COM1_COMBAT_REQUESTS`). The other rows are
+// enchantments and the combat spells and enchantments are requests (`COM1_OVERLAND_ENCHANTMENTS`,
+// `COM1_COMBAT_REQUESTS`); the wizard, received, ally and globals rows are
+// `COM1_WIZARD_CONTROLS` and `COM1_GLOBALS`. The other rows are
 // unported. The control set is the user's (TASKS.md, *CoM 1 control set*): Lightning Resist, Cold
 // Immunity and Charmed are dropped, and Supernatural, which has no attack effect in CoM 1, is not
 // offered. The descriptions are placeholders until F270.2 writes them.
@@ -811,16 +815,35 @@ const COM1_OVERLAND_ENCHANTMENTS = Object.freeze([
 // CoM 1's combat unit spells, each a combat cast through the combat target screen and the
 // resolver (`Combat_Spell_Target_Screen`, `Spell_Resolve`, native/combat_casts.c;
 // F449.5e.com1-spell-resolution.evidence.md, *The control set's combat-castable spells*): Haste on
-// its caster's own unit, and the curses, cast by the enemy, in MOM131_CONTROLS' order (see its
-// comment on the curses), with Stasis after Black Sleep, whose stores it shares (com1:0x82360).
+// its caster's own unit; the combat enchantments, class 10, which have no target screen and store
+// their side's slot (`F402_Resolve_Combat_Enchantment`): a card's Prayer, High Prayer, Blur,
+// Blazing March, Supreme Light and Mass Invisibility its own side's, cast by its own side, and the
+// globals' Darkness and Warp Reality cast by player 0 (CLAUDE.md, *Rulings*), which CoM 1's
+// battlefield routines read without a side test (F449.5b); and the curses, cast by the enemy, in
+// MOM131_CONTROLS' order (see its comment on the curses), with Black Prayer after Webbed and Terror
+// after it, neither rolling resistance, and Stasis after Black Sleep, whose stores it shares
+// (com1:0x82360). Terror's request is its slot's store, and the preparation pass's mark it states
+// (`state_terror_mark`, native/prepare.c; CLAUDE.md, *Rulings*, as F818 proposes it).
 // Stasis can also be cast overland, on a map square, and is a combat cast (`request_is_overland`,
 // native/prepare.c; CLAUDE.md, *Rulings*, as F818 proposes it). Webbed states Web cast and its web
 // destroyed since, as in MoM 1.31 (`state_destroyed_web`, native/combat_casts.c). A Warp Creature
 // outcome states the `Random(3)` face its writer draws (CoM 1's writer is CP 1.60's,
-// `Warp_Creature_Writer`).
+// `Warp_Creature_Writer`). Record 0x66, Metal Fires' in 1.31, is Blazing March in CoM 1.
 const COM1_COMBAT_REQUESTS = Object.freeze([
   { key: 'haste', label: 'Haste', spell: SPELL_HASTE_COM1, beneficial: true },
+  { key: 'prayer', label: 'Prayer', spell: SPELL_PRAYER, beneficial: true },
+  { key: 'highPrayer', label: 'High Prayer', spell: SPELL_HIGH_PRAYER, beneficial: true },
+  { key: 'blur', label: 'Blur', spell: SPELL_BLUR_COM1, beneficial: true },
+  { key: 'blazingMarch', label: 'Blazing March', spell: SPELL_METAL_FIRES, beneficial: true },
+  { key: 'supremeLight', label: 'Supreme Light', spell: SPELL_SUPREME_LIGHT_COM1,
+    beneficial: true },
+  { key: 'massInvisibility', label: 'Mass Invisibility', spell: SPELL_MASS_INVISIBILITY,
+    beneficial: true },
+  { key: 'darkness', label: 'Darkness', spell: SPELL_DARKNESS, global: true },
+  { key: 'warpReality', label: 'Warp Reality', spell: SPELL_WARP_REALITY_COM1, global: true },
   { key: 'webbed', label: 'Webbed', spell: SPELL_WEB, destroyedWeb: true },
+  { key: 'blackPrayer', label: 'Black Prayer', spell: SPELL_BLACK_PRAYER },
+  { key: 'terror', label: 'Terror', spell: SPELL_TERROR_COM1 },
   { key: 'mindStorm', label: 'Mind Storm', spell: SPELL_MIND_STORM },
   { key: 'warpResist', label: 'Warp: Resist', spell: SPELL_WARP_CREATURE, draw: 3 },
   { key: 'weakness', label: 'Weakness', spell: SPELL_WEAKNESS },
@@ -830,11 +853,71 @@ const COM1_COMBAT_REQUESTS = Object.freeze([
   { key: 'vertigo', label: 'Vertigo', spell: SPELL_VERTIGO },
   { key: 'warpAttack', label: 'Warp: Attack', spell: SPELL_WARP_CREATURE, draw: 1 },
   { key: 'warpDefense', label: 'Warp: Defense', spell: SPELL_WARP_CREATURE, draw: 2 },
-].map(({ key, label, spell, beneficial = false, draw, destroyedWeb }) => ({ key, label,
-  kind: 'request', ...(beneficial ? {} : { curse: true }),
-  request: Object.freeze({ spell, beneficial, ...(draw ? { draw } : {}),
-    ...(destroyedWeb ? { destroyedWeb } : {}) }),
-  tooltip: COM1_PENDING_SPELL_TOOLTIP })));
+].map(({ key, label, spell, beneficial = false, draw, destroyedWeb, global }) => (global
+  ? { key, label, kind: 'globalRequest', request: Object.freeze({ spell, caster: 0 }),
+    tooltip: COM1_PENDING_SPELL_TOOLTIP }
+  : { key, label, kind: 'request', ...(beneficial ? {} : { curse: true }),
+    request: Object.freeze({ spell, beneficial, ...(draw ? { draw } : {}),
+      ...(destroyedWeb ? { destroyedWeb } : {}) }),
+    tooltip: COM1_PENDING_SPELL_TOOLTIP })));
+// CoM 1's other ported card controls: the owning wizard's globals (`Globals[]`, read by
+// `BU_Construct`, `BU_Apply_Specials`, `BU_HitPoints` and `Calc_Unit_Level`, native/unitcalc.c)
+// and retorts (`players[]` bytes: Warlord, read by `Calc_Unit_Level`; Tactician +0x67 and Guardian
+// +0x6A, read by `BU_Apply_Battlefield_Effects`), stated on the card's owner; Eternal Night, which
+// states that the card's owning wizard holds it (CLAUDE.md, *Rulings*, as F818 proposes it) and
+// which every preparation reads for both sides (`perSide`; `dosHolderPlayers`, dos_translate.js);
+// the received side maxima (CLAUDE.md, *Rulings*, as F818 proposes them), each hero aura one of
+// CoM 1's own groups of `Calc_Battlefield_Bonuses` (F449.5b, *Hero auras*); and the Ally has Wind
+// Walking control.
+const COM1_WIZARD_CONTROLS = Object.freeze([
+  ...[
+    ['holyArms', 'Holy Arms', OE_HOLY_ARMS],
+    ['charmOfLife', 'Charm of Life', OE_CHARM_OF_LIFE],
+    ['crusade', 'Crusade', OE_CRUSADE],
+    ['survivalInstinct', 'Survival Instinct', OE_SURVIVAL_INSTINCT],
+  ].map(([key, label, index]) => ({ key, label, kind: 'wizardGlobal', index,
+    tooltip: COM1_PENDING_SPELL_TOOLTIP })),
+  ...[
+    ['warlordRetort', 'Warlord retort', 'warlord'],
+    ['tactician', 'Tactician retort', 'tactician'],
+    ['guardian', 'Guardian retort', 'guardian'],
+  ].map(([key, label, byte]) => ({ key, label, kind: 'retort', byte,
+    tooltip: COM1_PENDING_TOOLTIP })),
+  { key: 'eternalNight', label: 'Eternal Night', kind: 'perSide',
+    tooltip: COM1_PENDING_SPELL_TOOLTIP },
+  ...[
+    ['enchantment_holyBonus', 'Received holy bonus', 'holy_bonus'],
+    ['enchantment_resistanceToAll', 'Received res. to all', 'resistance_to_all'],
+    ['guidingBeaconAura', 'Guiding Beacon aura', 'guiding_beacon'],
+    ['divineBarrierAura', 'Divine Barrier aura', 'divine_barrier'],
+    ['soulLinkerAura', 'Soul Linker aura', 'soul_linker'],
+  ].map(([key, label, field]) => ({ key, label, kind: 'receivedBonus', field,
+    tooltip: 'The strongest such contribution among the other units of this army.\n'
+      + 'Its CoM 1 effects are not yet described.' })),
+  { key: 'allyWindWalking', label: 'Ally has Wind Walking', kind: 'ally',
+    member: 'ally_wind_walking',
+    tooltip: 'Another unit of this army has Wind Walking: the unit can take part in\n'
+      + 'water combat.' },
+]);
+// CoM 1's globals-frame settings, each read by its field (`dosCreatePreparationContext`,
+// dos_translate.js; native/translate.c): the attack's, the node aura, the city's walls and
+// enchantments, Spell Ward one checkbox per realm (TASKS.md, *CoM 1 control set*), Chaos Surge as
+// the count of its holders and Eternal Night as the count of holders other than the cards' owners
+// (CLAUDE.md, *Rulings*, as F818 proposes them), the Bad Moon and Conjunction of Nature events,
+// and the Overland defender control.
+const COM1_GLOBALS = Object.freeze([
+  ['rangedCheck', 'Ranged attack'], ['rangedDist', 'Ranged attack distance'],
+  ['nodeAura', 'Node aura'], ['chaosSurge', 'Chaos Surge holders'],
+  ['eternalNightOthers', 'Eternal Night, other holders'], ['badMoon', 'Bad Moon'],
+  ['natureConjunction', 'Nature Conjunction'], ['cityWalls', 'City walls'],
+  ['wallOfFire', 'Wall of Fire'], ['wallOfDarkness', 'Wall of Darkness'],
+  ['heavenlyLight', 'Heavenly Light'], ['cloudOfShadow', 'Cloud of Shadow'],
+  ['flyingFortress', 'Flying Fortress'],
+  ['spellWardNature', 'Spell Ward: Nature'], ['spellWardSorcery', 'Spell Ward: Sorcery'],
+  ['spellWardChaos', 'Spell Ward: Chaos'], ['spellWardLife', 'Spell Ward: Life'],
+  ['spellWardDeath', 'Spell Ward: Death'], ['strategicDefender', 'Strategic defender'],
+].map(([key, label]) => Object.freeze({ key, label, kind: 'global',
+  tooltip: 'Its CoM 1 effects are not yet described.' })));
 const COM1_CONTROLS = Object.freeze([
   ...[
     ['fireImmunity', 'Fire Immunity', 'Attribs_1', USA_IMMUNITY_FIRE],
@@ -870,35 +953,17 @@ const COM1_CONTROLS = Object.freeze([
       + 'Its CoM 1 effects are not yet described.' },
   ...COM1_OVERLAND_ENCHANTMENTS,
   ...COM1_COMBAT_REQUESTS,
+  ...COM1_WIZARD_CONTROLS,
+  ...COM1_GLOBALS,
   ...unportedControls({
     panel: [
       ['caster', 'Caster'], ['exorcise', 'Exorcise'],
-      ['enchantment_resistanceToAll', 'Received res. to all'],
-      ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Holy Arms'],
-      ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['charmOfLife', 'Charm of Life'],
-      ['animated', 'Animate Dead'],
-      ['blackPrayer', 'Black Prayer'], ['raiseDead', 'Raise Dead'],
-      ['eternalNight', 'Eternal Night'],
+      ['animated', 'Animate Dead'], ['raiseDead', 'Raise Dead'],
       ['undead', 'Undead'], ['ccDefense', 'CC: +Defense'], ['ccFireBreath', 'CC: +Fire Breath'],
-      ['ccFlight', 'CC: +Flight'],
-      ['blur', 'Blur'],
-      ['guardian', 'Guardian retort'], ['tactician', 'Tactician retort'],
-      ['supremeLight', 'Supreme Light'],
-      ['mysticSurge', 'Mystic Surge'], ['blazingMarch', 'Blazing March'],
-      ['survivalInstinct', 'Survival Instinct'],
-      ['guidingBeaconAura', 'Guiding Beacon aura'], ['divineBarrierAura', 'Divine Barrier aura'],
-      ['soulLinkerAura', 'Soul Linker aura'], ['badMoon', 'Bad Moon'],
-      ['natureConjunction', 'Nature Conjunction'],
+      ['ccFlight', 'CC: +Flight'], ['mysticSurge', 'Mystic Surge'],
     ],
     specialFlags: [],
-    globals: [
-      ['nodeAura', 'Node aura'], ['wallOfFire', 'Wall of Fire'], ['darkness', 'Darkness'],
-      ['chaosSurge', 'Chaos Surge enchantments'], ['rangedCheck', 'Ranged attack'],
-      ['rangedDist', 'Ranged attack distance'], ['warpReality', 'Warp Reality'],
-      ['cityWalls', 'City walls'], ['wallOfDarkness', 'Wall of Darkness'],
-      ['strategicDefender', 'Strategic defender'], ['realmWard', 'Realm Ward'],
-      ['heavenlyLight', 'Heavenly Light'],
-    ],
+    globals: [],
   }),
   ...[
     ['stoningTouch', 'Stoning Touch', ATT_STONING_TOUCH],
@@ -1118,7 +1183,7 @@ const CONTROL_CONVERSIONS = Object.freeze({
 // frame.
 const CONTROL_KIND_PLACES = Object.freeze({
   innate: 'panel', mutation: 'panel', wizardGlobal: 'panel', retort: 'panel',
-  receivedBonus: 'panel', ally: 'panel', summon: 'panel', request: 'panel',
+  receivedBonus: 'panel', ally: 'panel', summon: 'panel', request: 'panel', perSide: 'panel',
   unportedPanel: 'panel',
   specialFlag: 'specialFlags', unportedSpecialFlag: 'specialFlags',
   global: 'globals', globalRequest: 'globals', unportedGlobal: 'globals',
@@ -1134,7 +1199,7 @@ const UNIT_RECORD_KINDS = Object.freeze(['mutation']);
 // def's type.
 const CONTROL_KIND_TYPES = Object.freeze({
   innate: 'bool', mutation: 'bool', wizardGlobal: 'bool', retort: 'bool',
-  request: 'bool', receivedBonus: 'num', ally: 'bool', summon: 'bool',
+  request: 'bool', receivedBonus: 'num', ally: 'bool', summon: 'bool', perSide: 'bool',
 });
 
 // The DOS special block's flags, by key: each DOS version's special-flag rows, in its table's

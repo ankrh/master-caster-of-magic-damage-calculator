@@ -58,7 +58,27 @@ static void apply_received_battlefield_bonuses(EngineState *g){
           PUT_STATED_AT(&g->resistance_to_all,value,owner,value,
             CAUSE_ENCHANTMENT_RESISTANCE_TO_ALL,CARD_SOURCE(owner,
             "Received res. to all; ruling:off-card side maximum"));
-      }else HALT("A received battlefield bonus names no record.");
+      }
+#if BUILD == COM1
+      // CoM 1's hero auras: each side's maximum of its group (F449.5b, *Hero auras*), the byte
+      // com1_aura_max reads.
+      else if(r==RECEIVED_GUIDING_BEACON||r==RECEIVED_SOUL_LINKER||r==RECEIVED_DIVINE_BARRIER){
+        int64_t group=r==RECEIVED_GUIDING_BEACON?COM1_AURA_GUIDING_BEACON
+          :r==RECEIVED_SOUL_LINKER?COM1_AURA_SOUL_LINKER:COM1_AURA_DIVINE_BARRIER;
+        int32_t cause=r==RECEIVED_GUIDING_BEACON?CAUSE_GUIDING_BEACON_AURA
+          :r==RECEIVED_SOUL_LINKER?CAUSE_SOUL_LINKER_AURA:CAUSE_DIVINE_BARRIER_AURA;
+        if(owner<0||owner>=COM1_AURA_GROUP_BYTES)
+          HALT("A received hero aura names no side of its group.");
+        if(value>com1_aura_max(g,group,owner))
+          PUT_STATED_AT(&g->DGROUP,hero_aura_maxima,group*COM1_AURA_GROUP_BYTES+owner,value,cause,
+            CARD_SOURCE(owner,"Received hero aura; ruling:off-card side maximum"));
+      }
+#else
+      else if(r==RECEIVED_GUIDING_BEACON||r==RECEIVED_SOUL_LINKER||r==RECEIVED_DIVINE_BARRIER){
+        if(value!=0)HALT("A received hero aura is stated outside CoM 1.");
+      }
+#endif
+      else HALT("A received battlefield bonus names no record.");
     }
   }
 }
@@ -639,6 +659,48 @@ static int64_t Battle_Unit_Moves2(EngineState *g,int64_t bu_idx){
 #endif
 }
 
+// FUN_87E1D() -- combat.c, section F457.3: the drain of combat-enchantment slots 0x1A/0x1B (lead:
+// Mana Leak) on the opposing side's status-0 units, which the pass calls first: 5 mana, and for a
+// magic ranged type one ammunition, the attack itself going with the last (in 1.31 and CP 1.60
+// only below 3 mana). Its stores to the players' word +0x25C (131:0x87FA1..0x88038) are not made:
+// no ported routine reads it.
+static void FUN_87E1D(EngineState *g){
+  ROUTINE();
+  Rec_DGROUP *D=&g->DGROUP;
+  const int8_t *CE=g->combat_enchantments.CE;
+  int64_t target=-1;                                                           // 131:0x87E21  com1:=
+  if(CE[0x1A]>0){                                                              // 131:0x87E24..0x87E2D  com1:=
+    target=D->_combat_defender_player;                                         // 131:0x87E2F  com1:=
+    if(CE[0x1B]>0)target=F4573_TARGET_BOTH_SIDES;                              // 131:0x87E33..0x87E3E  com1:=
+  }else if(CE[0x1B]>0){                                                        // 131:0x87E43..0x87E4C  com1:=
+    target=D->_combat_attacker_player;                                         // 131:0x87E4E  com1:=
+  }
+  if((int16_t)target<0)return;                                                 // 131:0x87E52..0x87E56  com1:=
+  // The drain's cause is its slot's holder: CoM 1's Cloud of Shadow stores the defender's slot
+  // (FUN_9E8C0, com1:0x9E901); no control casts the spell, whose cast halts here.
+  int32_t cause=combat_enchantment_cause(CE[0x1A],CE[0x1B],0,CAUSE_CLOUD_OF_SHADOW,0);
+  for(int64_t i=0;i<D->_combat_total_unit_count;i++){                          // 131:0x87E59, 0x87F88..0x87F8F
+    Rec_BATTLE_UNIT *bu=engine_battle_unit(g,i);
+    if(bu->status!=0)continue;                                                 // 131:0x87E5E..0x87E72
+    if((int16_t)(int8_t)bu->controller_idx!=(int16_t)target
+        &&target!=F4573_TARGET_BOTH_SIDES)continue;                            // 131:0x87E75..0x87E91
+    if((uint8_t)bu->mana>=F4573_MANA_DRAIN)                                    // 131:0x87E94..0x87EA6
+      PUT(bu,mana,(uint8_t)(bu->mana-F4573_MANA_DRAIN),cause,0x87ECA);
+    else PUT(bu,mana,0,cause,0x87EDD);
+    if((int16_t)(int8_t)bu->ranged_type/10!=F4573_RANGED_CLASS_MAGIC)continue; // 131:0x87EE2..0x87EFF
+    if((int8_t)bu->ammo>0)                                                     // 131:0x87F02..0x87F14
+      PUT(bu,ammo,(uint8_t)(bu->ammo-1),cause,0x87F38);
+    if(bu->ammo!=0)continue;                                                   // 131:0x87F3C..0x87F4E
+#if BUILD == MOM131 || BUILD == CP160
+    if((uint8_t)bu->mana>=F4573_STRIP_MANA_FLOOR_131)continue;                 // 131:0x87F50..0x87F62
+#endif
+    // CoM 1 makes the compare and leaves its flags unread (com1:0x87F5D..0x87F63).
+    PUT(bu,ranged_type,RAT_NONE,cause,0x87F71);
+    PUT(bu,ranged,0,cause,0x87F83);
+  }
+  // 131:0x87F92..0x88038: the players' word +0x25C, not made (above).
+}
+
 // FUN_6C5C7() -- combat.c, section F399: the all-unit preparation pass. CoM 1 enters it at its
 // own prologue, com1:0x6C580 (F399, *CoM 1*, *The pass*).
 static void FUN_6C5C7(EngineState *g){
@@ -664,7 +726,7 @@ static void FUN_6C5C7(EngineState *g){
 #endif
   // CP 1.60 fills the `g_C430` store with NOPs (160:0x6C5E8..0x6C5ED), and CoM 1 makes none.
   // 131:0x6C5EE: 0x87E1D acts only when CE[0x1A] or CE[0x1B] is positive (F399, *One pass*).
-  if(CE[0x1A]>0||CE[0x1B]>0)NOT_PORTED("FUN_87E1D (131:0x6C5EE)");
+  FUN_87E1D(g);                                                                // 131:0x6C5EE  com1:=
   if(CE[0x12]!=0)NOT_PORTED("FUN_AE3E9 (131:0x6C602)");
   if(CE[0x13]!=0)NOT_PORTED("FUN_AE3E9 (131:0x6C617)");
   if(CE[0x08]!=0)NOT_PORTED("FUN_AE126 (131:0x6C62C)");

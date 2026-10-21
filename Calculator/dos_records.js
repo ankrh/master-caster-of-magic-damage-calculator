@@ -645,6 +645,8 @@ const CMB_GRID_MOVE_TARGET = -1;
 const OE_CRUSADE = 0x11;
 const OE_HOLY_ARMS = 0x13;
 const OE_CHARM_OF_LIFE = 0x15;
+// The `players[].Globals[]` index CoM 1 reads Survival Instinct at (DS:0xA363, com1:0x8F277).
+const OE_SURVIVAL_INSTINCT = 0x17;
 
 // `combat.c`:30-31 and 220-222: the engine's true word, and what `Check_Attack_Ranged` returns.
 const ST_TRUE = 1;
@@ -777,6 +779,10 @@ const SPELL_WRAITH_FORM_COM1 = 0xA8;
 const SPELL_BLOOD_LUST_COM1 = 0xB3;
 const SPELL_STASIS_COM1 = 0x44;
 const SPELL_HASTE_COM1 = 0x4D;
+const SPELL_BLUR_COM1 = 0x30;
+const SPELL_WARP_REALITY_COM1 = 0x75;
+const SPELL_SUPREME_LIGHT_COM1 = 0x98;
+const SPELL_TERROR_COM1 = 0xB5;
 const SPELL_CLASS_UNIT_ENCHANTMENT = 0x01;
 const SPELL_CLASS_UNKNOWN_05 = 0x05;
 const SPELL_CLASS_UNKNOWN_0F = 0x0F;
@@ -904,7 +910,13 @@ const DOS_SPELL_DATA_131 = Object.freeze({
 //     F449.5e.com1-spell-resolution.evidence.md, *The control set's combat-castable spells*,
 //     whose record, class and store columns these bytes agree with): the class, the realm, which
 //     the screen's immunity tests and the resistance check read, the eligibility, and the effect
-//     words the screen's existing-effect test and the resolver's stores read.
+//     words the screen's existing-effect test and the resolver's stores read;
+//   - the combat enchantments the card and the globals offer, each of class 10, which the
+//     resolver's class-10/21 case reads (`F402_Resolve_Combat_Enchantment`, native/combat_casts.c;
+//     F449.5e, *The control set's combat-castable spells*, whose record and slot columns these
+//     bytes agree with): the class, the eligibility, which makes each a combat cast, and the
+//     effect word +0x20, the attacker's slot. CoM 1's record 0x66 is Blazing March, at Metal
+//     Fires' 1.31 index.
 // Their other fields are read by no ported routine; `Calc_Unit_Level`'s type gate is an
 // immediate in CoM 1 (F449.5c, *`Calc_Unit_Level`*).
 const DOS_SPELL_DATA = Object.freeze({
@@ -1010,6 +1022,26 @@ const DOS_SPELL_DATA = Object.freeze({
       magic_realm: sbr_Death, eligibility: -1, effect_lo: 0x0020, effect_hi: 0x0000 }),
     [SPELL_BLACK_SLEEP]: Object.freeze({ name: 'Black Sleep', type: SPELL_CLASS_SPECIAL_CURSE,
       magic_realm: sbr_Death, eligibility: -1, effect_lo: 0x0040, effect_hi: 0x0000 }),
+    [SPELL_BLUR_COM1]: Object.freeze({ name: 'Blur', type: SPELL_CLASS_UNKNOWN_0A,
+      magic_realm: null, eligibility: -2, effect_lo: 0x001C, effect_hi: null }),
+    [SPELL_MASS_INVISIBILITY]: Object.freeze({ name: 'Mass Invisibility', type: SPELL_CLASS_UNKNOWN_0A,
+      magic_realm: null, eligibility: -1, effect_lo: 0x0016, effect_hi: null }),
+    [SPELL_METAL_FIRES]: Object.freeze({ name: 'Blazing March', type: SPELL_CLASS_UNKNOWN_0A,
+      magic_realm: null, eligibility: -1, effect_lo: 0x000A, effect_hi: null }),
+    [SPELL_WARP_REALITY_COM1]: Object.freeze({ name: 'Warp Reality', type: SPELL_CLASS_UNKNOWN_0A,
+      magic_realm: null, eligibility: -1, effect_lo: 0x0004, effect_hi: null }),
+    [SPELL_PRAYER]: Object.freeze({ name: 'Prayer', type: SPELL_CLASS_UNKNOWN_0A,
+      magic_realm: null, eligibility: -1, effect_lo: 0x000C, effect_hi: null }),
+    [SPELL_HIGH_PRAYER]: Object.freeze({ name: 'High Prayer', type: SPELL_CLASS_UNKNOWN_0A,
+      magic_realm: null, eligibility: -1, effect_lo: 0x000E, effect_hi: null }),
+    [SPELL_SUPREME_LIGHT_COM1]: Object.freeze({ name: 'Supreme Light', type: SPELL_CLASS_UNKNOWN_0A,
+      magic_realm: null, eligibility: -1, effect_lo: 0x0000, effect_hi: null }),
+    [SPELL_DARKNESS]: Object.freeze({ name: 'Darkness', type: SPELL_CLASS_UNKNOWN_0A,
+      magic_realm: null, eligibility: -1, effect_lo: 0x0002, effect_hi: null }),
+    [SPELL_BLACK_PRAYER]: Object.freeze({ name: 'Black Prayer', type: SPELL_CLASS_UNKNOWN_0A,
+      magic_realm: null, eligibility: -1, effect_lo: 0x0006, effect_hi: null }),
+    [SPELL_TERROR_COM1]: Object.freeze({ name: 'Terror', type: SPELL_CLASS_UNKNOWN_0A,
+      magic_realm: null, eligibility: -1, effect_lo: 0x0010, effect_hi: null }),
   }),
 });
 

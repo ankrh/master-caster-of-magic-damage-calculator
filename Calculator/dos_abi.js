@@ -74,7 +74,7 @@ const DOS_NATIVE_VALUES = Object.freeze({
   CHECK_RANGED_INVISIBLE, CHECK_RANGED_DARKNESS, COMBAT_GRID_WIDTH, COMBAT_GRID_ROWS,
   CMB_GRID_MOVE_TARGET,
   WALLS_CELL_UNKNOWN_1, WALLS_CELL_DAMAGED, DOS_BATTLE_UNIT_SLOTS, RAT_NONE, OE_CRUSADE,
-  OE_HOLY_ARMS, OE_CHARM_OF_LIFE, SPELL_MAGIC_SPIRIT, SPELL_LYCANTHROPY, CMB_NODE_SORCERY,
+  OE_HOLY_ARMS, OE_CHARM_OF_LIFE, OE_SURVIVAL_INSTINCT, SPELL_MAGIC_SPIRIT, SPELL_LYCANTHROPY, CMB_NODE_SORCERY,
   CMB_NODE_NATURE, CMB_NODE_CHAOS, DOS_MOVEMENT_LEFT, SPELL_WEB, SPELL_VERTIGO, SPELL_HASTE_131, SPELL_SHATTER,
   SPELL_WARP_CREATURE, SPELL_WEAKNESS, SPELL_BLACK_SLEEP, SPELL_CLASS_UNIT_ENCHANTMENT,
   SPELL_CLASS_UNKNOWN_05, SPELL_CLASS_UNKNOWN_0F, SPELL_CLASS_UNKNOWN_0A, SPELL_CLASS_SPECIAL_CURSE,
@@ -82,7 +82,7 @@ const DOS_NATIVE_VALUES = Object.freeze({
   SPELL_RESIST_MAGIC, SPELL_IMMOLATION, SPELL_CLOAK_OF_FEAR, SPELL_TRUE_SIGHT, SPELL_MAGIC_IMMUNITY,
   SPELL_INVISIBILITY, SPELL_WIND_WALKING, SPELL_WRAITH_FORM, SPELL_CHAOS_CHANNELS, SPELL_BLACK_CHANNELS, SPELL_HEROISM,
   SPELL_FIREBALL, SPELL_HASTE_COM1, SPELL_STASIS_COM1, SPELL_WRAITH_FORM_COM1,
-  SPELL_FOCUS_MAGIC_COM1, BLUR_ATTKR, BLUR_DFNDR,
+  SPELL_FOCUS_MAGIC_COM1, SPELL_TERROR_COM1, BLUR_ATTKR, BLUR_DFNDR,
   ...Object.fromEntries(DOS_NATIVE_REQUEST_OUTCOMES.map((name, code) =>
     [`REQUEST_OUTCOME_${name}`, code])),
   ...Object.fromEntries(DOS_NATIVE_RULING_REFUSALS.map((name, code) =>
@@ -815,7 +815,7 @@ const DOS_NATIVE_ALLY_MEMBERS = Object.freeze([...new Set(Object.values(DOS_SUPP
 //   quality); hero: whether
 //   the card is a hero, and hero_record its `_HEROES2` record's fields, zero for another card.
 // - damage: the card's Damage Taken, applied at the click (`clickDamage`); warlord: the owning
-//   wizard's Warlord retort (the support table's retort row names this member); wizard_globals: the owner's `Globals[]` indices the card marks, in
+//   wizard's Warlord, Tactician and Guardian retorts (the support table's retort rows name these members); wizard_globals: the owner's `Globals[]` indices the card marks, in
 //   its order, wizard_global_count of them; received: the card's received battlefield bonuses,
 //   by RECEIVED_<field>; each of DOS_NATIVE_ALLY_MEMBERS: whether the card states that another
 //   unit of its original side holds that effect (ally_wind_walking: Wind Walking); combat_summoned:
@@ -824,11 +824,12 @@ const DOS_NATIVE_ALLY_MEMBERS = Object.freeze([...new Set(Object.values(DOS_SUPP
 // - the fixed settings', the same for every card the context prepares (its `preparation`,
 //   dosCreatePreparationContext): city, wall_of_fire, wall_of_darkness, cloud_of_shadow,
 //   heavenly_light, flying_fortress: whether the globals state a city and each city
-//   enchantment; walls_word: the word City walls puts on each intact `walls[]` square at the click (the support table's `cityWalls`), 0 for None; chaos_surge:
-//   whether player 0 holds Chaos Surge, which in CP 1.60 states that some wizard does; eternal_night:
-//   whether player 0 holds Eternal Night; node and
-//   node_type: whether the globals state a node
-//   aura, and its `node_type`.
+//   enchantment; walls_word: the word City walls puts on each intact `walls[]` square at the click (the support table's `cityWalls`), 0 for None;
+//   chaos_surge_players, eternal_night_players: the players holding Chaos Surge and Eternal
+//   Night, a bit per player (dosHolderPlayers, `dos_translate.js`); spell_wards: the city's
+//   Spell Wards, a bit per realm of DOS_SPELL_WARD_REALMS; bad_moon, nature_conjunction: whether
+//   those events are active; strategic_defender_a: whether card a's side is the strategic
+//   defender; node and node_type: whether the globals state a node aura, and its `node_type`.
 // - in_place: for a roster card of a row the game makes from a normal unit in place, the index of
 //   that row in UT_IN_PLACE_FANTASTIC_ROWS, whose conversion the card's unit, stated as High Men
 //   Spearmen, undergoes in preparation; -1 for any other card.
@@ -878,14 +879,19 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     dosNativeRecord('unit', 'unit', '_UNITS', ['type', 'Level', 'XP', 'mutations']),
     flag('hero'),
     dosNativeRecord('hero_record', 'hero_record', 's_HERO', ['abilities', 'CastingSkill']),
-    at('damage', 'int32', { min: 0 }), flag('warlord'), flag('combat_summoned'),
+    at('damage', 'int32', { min: 0 }), flag('warlord'), flag('tactician'), flag('guardian'),
+    flag('combat_summoned'),
     at('wizard_global_count', 'uint8', { max: wizardGlobals }),
     at('wizard_globals', 'uint8', { count: wizardGlobals,
       max: DOS_LAYOUTS.players.fields.Globals.count - 1 }),
     at('received', 'int32', { count: DOS_NATIVE_RECEIVED_FIELDS.length }),
     ...DOS_NATIVE_ALLY_MEMBERS.map(flag),
     ...['city', 'wall_of_fire', 'wall_of_darkness', 'cloud_of_shadow', 'heavenly_light',
-      'flying_fortress', 'chaos_surge', 'eternal_night', 'node'].map(flag),
+      'flying_fortress', 'node', 'bad_moon', 'nature_conjunction',
+      'strategic_defender_a'].map(flag),
+    at('chaos_surge_players', 'uint8', { max: (1 << DOS_PLAYERS) - 1 }),
+    at('eternal_night_players', 'uint8', { max: (1 << DOS_PLAYERS) - 1 }),
+    at('spell_wards', 'uint8', { max: (1 << DOS_SPELL_WARD_REALMS.length) - 1 }),
     at('walls_word', 'uint8', { max: WALLS_CELL_DAMAGED }),
     at('node_type', 'int8'),
     at('in_place', 'int8', { min: -1, max: UT_IN_PLACE_FANTASTIC_ROWS.length - 1 }),

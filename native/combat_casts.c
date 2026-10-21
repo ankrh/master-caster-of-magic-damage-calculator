@@ -355,10 +355,16 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
 // ignored (131:0x82790).
 static void F402_Prefix_Tail(EngineState *g,int64_t spell_idx,int64_t arg_0E){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("F402_Prefix_Tail for CoM 1");
-#else
   (void)g;
+#if BUILD == COM1
+  // CoM 1 sends records 0x6D, 0x96, 0x73, 0x95 and every record from 0xBB on to 0xAA6DD
+  // (com1:0xAAF27..0xAAF41), and has no zero-argument test (jne 0xAAF60, com1:0xAAF41).
+  (void)arg_0E;
+  if(spell_idx==0x6D||spell_idx==0x96||spell_idx>=F402_COM1_NO_STORE_FIRST||spell_idx==0x73
+      ||spell_idx==0x95){                                                      // com1:0xAAF27..0xAAF41
+    NOT_PORTED_VALUE("0xAA6DD for record %d (com1:0xAAF43)",spell_idx);
+  }
+#else
   if(spell_idx==0x6D||spell_idx==0x96||spell_idx==0xC2||spell_idx==0x73
       ||spell_idx==0x95){                                                      // 131:0xAAF27..0xAAF3D
     NOT_PORTED_VALUE("0xAA6DD for record %d (131:0xAAF43)",spell_idx);
@@ -368,9 +374,9 @@ static void F402_Prefix_Tail(EngineState *g,int64_t spell_idx,int64_t arg_0E){
 #elif BUILD == CP160
   (void)arg_0E;                                                                // NOPs, 160:0xAAF57..0xAAF5F
 #endif
+#endif
   // 131:0xAAF60..0xAB038: the realm switch, 0x1278A, 0x767A0, 0x88174, 0x06DC3 and the
   // 0x0F3BB/0x0F95C loops, opaque calls.
-#endif
 }
 
 // --- Spell_Resolve_Prefix(a0, a1, spell_idx, a3, a4, a5) -- combat.c, section F313.D ---
@@ -410,7 +416,23 @@ static Resolution F402_Resolve_Combat_Enchantment(EngineState *g,int64_t spell_i
                                                   int64_t caster_player,int32_t cause){
   ROUTINE();
 #if BUILD == COM1
-  NOT_PORTED("F402_Resolve_Combat_Enchantment for CoM 1");
+  // CoM 1 (F449.5e.com1-spell-resolution.evidence.md, *The resolver*, class 10/21): the prefix
+  // with the save modifier, no store for the records the prefix's tail halts for, the slot store
+  // (Counter Magic's value 0x46), and a jump to the resolver's exit, whose all-unit rebuild
+  // replaces 1.31's loop (Spell_Resolve_Exit).
+  Rec_DGROUP *D=&g->DGROUP;
+  Spell_Resolve_Prefix(g,spell_idx);                                           // com1:0x8277B..0x8278B
+  if(spell_idx==0x6D||spell_idx==0x96||spell_idx>=F402_COM1_NO_STORE_FIRST||spell_idx==0x73
+      ||spell_idx==0x95){                                                      // com1:0x82793..0x827BB
+    HALT("F402_Resolve_Combat_Enchantment: a record the prefix's tail halts for reached the "
+      "case's exit test.");
+  }
+  int64_t slot=spell_field(spell_idx,SPELL_FIELD_EFFECT_LO);                   // com1:0x827BE..0x827CF
+  if(caster_player!=D->_combat_attacker_player)slot+=1;                        // com1:0x827D2..0x827DB
+  if(spell_idx==SPELL_COUNTER_MAGIC_COM1)                                      // com1:0x827DE
+    PUT_AT(&g->combat_enchantments,CE,slot,F402_COM1_COUNTER_MAGIC_VALUE,cause,0x827ED);
+  else PUT_AT(&g->combat_enchantments,CE,slot,1,cause,0x827F9);                // com1:0x827F2..0x827F9
+  return RESOLUTION_STORED;                                                    // com1:0x827FD, 0x82802 -> 0x828E0
 #else
   Rec_DGROUP *D=&g->DGROUP;
   Spell_Resolve_Prefix(g,spell_idx);                                           // 131:0x8277B..0x82790

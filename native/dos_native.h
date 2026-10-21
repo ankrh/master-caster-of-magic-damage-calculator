@@ -115,6 +115,7 @@
 #define OE_CRUSADE 17
 #define OE_HOLY_ARMS 19
 #define OE_CHARM_OF_LIFE 21
+#define OE_SURVIVAL_INSTINCT 23
 #define SPELL_MAGIC_SPIRIT 201
 #define SPELL_LYCANTHROPY 173
 #define CMB_NODE_SORCERY 0
@@ -153,6 +154,7 @@
 #define SPELL_STASIS_COM1 68
 #define SPELL_WRAITH_FORM_COM1 168
 #define SPELL_FOCUS_MAGIC_COM1 47
+#define SPELL_TERROR_COM1 181
 #define BLUR_ATTKR 28
 #define BLUR_DFNDR 29
 #define REQUEST_OUTCOME_NOT_RUN 0
@@ -181,7 +183,7 @@ static const int32_t TBL_EXPERIENCE[9] = {0, 30, 80, 180, 300, 550, 900, 1400, 2
 #endif
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x29151314u
+#define NATIVE_FINGERPRINT 0xA17FDBEDu
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -2777,6 +2779,7 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
   [41] = {.name = "Resist Magic", .value = {1, 1, 2, 0, 4, 0, 0, 0, 8}, .unstated = {0, 0, 0, 0, 0, "spell_field: Resist Magic's strength is not stated: no ported read of that record needed it.", "spell_field: Resist Magic's immunities is not stated: no ported read of that record needed it.", "spell_field: Resist Magic's attributes is not stated: no ported read of that record needed it.", 0}},
   [44] = {.name = "Guardian Wind", .value = {1, 1, 2, 2, 0, 0, 0, 0, 6}, .unstated = {0, 0, 0, 0, 0, "spell_field: Guardian Wind's strength is not stated: no ported read of that record needed it.", "spell_field: Guardian Wind's immunities is not stated: no ported read of that record needed it.", "spell_field: Guardian Wind's attributes is not stated: no ported read of that record needed it.", 0}},
   [47] = {.name = "Focus Magic", .value = {1, 1, 1, 2048, 0, 0, 0, 0, 80}, .unstated = {0, 0, 0, 0, 0, "spell_field: Focus Magic's strength is not stated: no ported read of that record needed it.", "spell_field: Focus Magic's immunities is not stated: no ported read of that record needed it.", "spell_field: Focus Magic's attributes is not stated: no ported read of that record needed it.", 0}},
+  [48] = {.name = "Blur", .value = {10, 0, -2, 28, 0, 0, 0, 0, 0}, .unstated = {0, "spell_field: Blur's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Blur's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Blur's strength is not stated: no ported read of that record needed it.", "spell_field: Blur's immunities is not stated: no ported read of that record needed it.", "spell_field: Blur's attributes is not stated: no ported read of that record needed it.", "spell_field: Blur's casting_cost is not stated: no ported read of that record needed it."}},
   [53] = {.name = "Vertigo", .value = {13, 1, -1, 1, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Vertigo's strength is not stated: no ported read of that record needed it.", "spell_field: Vertigo's immunities is not stated: no ported read of that record needed it.", "spell_field: Vertigo's attributes is not stated: no ported read of that record needed it.", "spell_field: Vertigo's casting_cost is not stated: no ported read of that record needed it."}},
   [54] = {.name = "Spell Lock", .value = {1, 1, 1, 16384, 0, 0, 0, 0, 100}, .unstated = {0, 0, 0, 0, 0, "spell_field: Spell Lock's strength is not stated: no ported read of that record needed it.", "spell_field: Spell Lock's immunities is not stated: no ported read of that record needed it.", "spell_field: Spell Lock's attributes is not stated: no ported read of that record needed it.", 0}},
   [56] = {.name = "Flight", .value = {1, 1, 2, 0, 2, 0, 0, 0, 22}, .unstated = {0, 0, 0, 0, 0, "spell_field: Flight's strength is not stated: no ported read of that record needed it.", "spell_field: Flight's immunities is not stated: no ported read of that record needed it.", "spell_field: Flight's attributes is not stated: no ported read of that record needed it.", 0}},
@@ -2785,32 +2788,41 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
   [67] = {.name = "Mind Storm", .value = {14, 1, -1, 8, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Mind Storm's strength is not stated: no ported read of that record needed it.", "spell_field: Mind Storm's immunities is not stated: no ported read of that record needed it.", "spell_field: Mind Storm's attributes is not stated: no ported read of that record needed it.", "spell_field: Mind Storm's casting_cost is not stated: no ported read of that record needed it."}},
   [68] = {.name = "Stasis", .value = {5, 1, 2, 1024, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Stasis's strength is not stated: no ported read of that record needed it.", "spell_field: Stasis's immunities is not stated: no ported read of that record needed it.", "spell_field: Stasis's attributes is not stated: no ported read of that record needed it.", "spell_field: Stasis's casting_cost is not stated: no ported read of that record needed it."}},
   [69] = {.name = "Magic Immunity", .value = {1, 1, 2, 0, 8, 0, 0, 0, 36}, .unstated = {0, 0, 0, 0, 0, "spell_field: Magic Immunity's strength is not stated: no ported read of that record needed it.", "spell_field: Magic Immunity's immunities is not stated: no ported read of that record needed it.", "spell_field: Magic Immunity's attributes is not stated: no ported read of that record needed it.", 0}},
+  [74] = {.name = "Mass Invisibility", .value = {10, 0, -1, 22, 0, 0, 0, 0, 0}, .unstated = {0, "spell_field: Mass Invisibility's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Mass Invisibility's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's strength is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's immunities is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's attributes is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's casting_cost is not stated: no ported read of that record needed it."}},
   [77] = {.name = "Haste", .value = {1, 1, -1, 0, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Haste's strength is not stated: no ported read of that record needed it.", "spell_field: Haste's immunities is not stated: no ported read of that record needed it.", "spell_field: Haste's attributes is not stated: no ported read of that record needed it.", "spell_field: Haste's casting_cost is not stated: no ported read of that record needed it."}},
   [86] = {.name = "Flame Blade", .value = {15, 2, 0, 0, 16, 0, 0, 0, 10}, .unstated = {0, 0, 0, 0, 0, "spell_field: Flame Blade's strength is not stated: no ported read of that record needed it.", "spell_field: Flame Blade's immunities is not stated: no ported read of that record needed it.", "spell_field: Flame Blade's attributes is not stated: no ported read of that record needed it.", 0}},
   [88] = {.name = "Shatter", .value = {16, 2, -1, 16, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Shatter's strength is not stated: no ported read of that record needed it.", "spell_field: Shatter's immunities is not stated: no ported read of that record needed it.", "spell_field: Shatter's attributes is not stated: no ported read of that record needed it.", "spell_field: Shatter's casting_cost is not stated: no ported read of that record needed it."}},
   [89] = {.name = "Warp Creature", .value = {5, 2, -1, 0, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Warp Creature's strength is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's immunities is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's attributes is not stated: no ported read of that record needed it.", "spell_field: Warp Creature's casting_cost is not stated: no ported read of that record needed it."}},
   [96] = {.name = "Fireball", .value = {0, 2, 0, 0, 0, 12, 33, 4096, 0}, .unstated = {"spell_field: Fireball's type is not stated: no ported read of that record needed it.", 0, "spell_field: Fireball's eligibility is not stated: no ported read of that record needed it.", "spell_field: Fireball's effect_lo is not stated: no ported read of that record needed it.", "spell_field: Fireball's effect_hi is not stated: no ported read of that record needed it.", 0, 0, 0, "spell_field: Fireball's casting_cost is not stated: no ported read of that record needed it."}},
   [99] = {.name = "Immolation", .value = {1, 2, 0, 1, 0, 0, 0, 0, 12}, .unstated = {0, 0, 0, 0, 0, "spell_field: Immolation's strength is not stated: no ported read of that record needed it.", "spell_field: Immolation's immunities is not stated: no ported read of that record needed it.", "spell_field: Immolation's attributes is not stated: no ported read of that record needed it.", 0}},
+  [102] = {.name = "Blazing March", .value = {10, 0, -1, 10, 0, 0, 0, 0, 0}, .unstated = {0, "spell_field: Blazing March's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Blazing March's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Blazing March's strength is not stated: no ported read of that record needed it.", "spell_field: Blazing March's immunities is not stated: no ported read of that record needed it.", "spell_field: Blazing March's attributes is not stated: no ported read of that record needed it.", "spell_field: Blazing March's casting_cost is not stated: no ported read of that record needed it."}},
+  [117] = {.name = "Warp Reality", .value = {10, 0, -1, 4, 0, 0, 0, 0, 0}, .unstated = {0, "spell_field: Warp Reality's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Warp Reality's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Warp Reality's strength is not stated: no ported read of that record needed it.", "spell_field: Warp Reality's immunities is not stated: no ported read of that record needed it.", "spell_field: Warp Reality's attributes is not stated: no ported read of that record needed it.", "spell_field: Warp Reality's casting_cost is not stated: no ported read of that record needed it."}},
   [121] = {.name = "Bless", .value = {1, 3, 2, 0, 512, 0, 0, 0, 7}, .unstated = {0, 0, 0, 0, 0, "spell_field: Bless's strength is not stated: no ported read of that record needed it.", "spell_field: Bless's immunities is not stated: no ported read of that record needed it.", "spell_field: Bless's attributes is not stated: no ported read of that record needed it.", 0}},
   [123] = {.name = "Endurance", .value = {1, 3, 1, 8192, 0, 0, 0, 0, 60}, .unstated = {0, 0, 0, 0, 0, "spell_field: Endurance's strength is not stated: no ported read of that record needed it.", "spell_field: Endurance's immunities is not stated: no ported read of that record needed it.", "spell_field: Endurance's attributes is not stated: no ported read of that record needed it.", 0}},
   [124] = {.name = "Holy Weapon", .value = {15, 3, 0, 0, 128, 0, 0, 0, 8}, .unstated = {0, 0, 0, 0, 0, "spell_field: Holy Weapon's strength is not stated: no ported read of that record needed it.", "spell_field: Holy Weapon's immunities is not stated: no ported read of that record needed it.", "spell_field: Holy Weapon's attributes is not stated: no ported read of that record needed it.", 0}},
   [126] = {.name = "Holy Armor", .value = {15, 3, 1, 0, 8192, 0, 0, 0, 50}, .unstated = {0, 0, 0, 0, 0, "spell_field: Holy Armor's strength is not stated: no ported read of that record needed it.", "spell_field: Holy Armor's immunities is not stated: no ported read of that record needed it.", "spell_field: Holy Armor's attributes is not stated: no ported read of that record needed it.", 0}},
   [130] = {.name = "Heroism", .value = {15, 3, 0, 0, 256, 0, 0, 0, 15}, .unstated = {0, 0, 0, 0, 0, "spell_field: Heroism's strength is not stated: no ported read of that record needed it.", "spell_field: Heroism's immunities is not stated: no ported read of that record needed it.", "spell_field: Heroism's attributes is not stated: no ported read of that record needed it.", 0}},
   [131] = {.name = "True Sight", .value = {1, 3, 2, 0, 64, 0, 0, 0, 15}, .unstated = {0, 0, 0, 0, 0, "spell_field: True Sight's strength is not stated: no ported read of that record needed it.", "spell_field: True Sight's immunities is not stated: no ported read of that record needed it.", "spell_field: True Sight's attributes is not stated: no ported read of that record needed it.", 0}},
+  [140] = {.name = "Prayer", .value = {10, 0, -1, 12, 0, 0, 0, 0, 0}, .unstated = {0, "spell_field: Prayer's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Prayer's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Prayer's strength is not stated: no ported read of that record needed it.", "spell_field: Prayer's immunities is not stated: no ported read of that record needed it.", "spell_field: Prayer's attributes is not stated: no ported read of that record needed it.", "spell_field: Prayer's casting_cost is not stated: no ported read of that record needed it."}},
   [141] = {.name = "Lionheart", .value = {1, 3, 0, 0, 1024, 0, 0, 0, 36}, .unstated = {0, 0, 0, 0, 0, "spell_field: Lionheart's strength is not stated: no ported read of that record needed it.", "spell_field: Lionheart's immunities is not stated: no ported read of that record needed it.", "spell_field: Lionheart's attributes is not stated: no ported read of that record needed it.", 0}},
   [143] = {.name = "Invulnerability", .value = {1, 3, 0, 0, 32768, 0, 0, 0, 30}, .unstated = {0, 0, 0, 0, 0, "spell_field: Invulnerability's strength is not stated: no ported read of that record needed it.", "spell_field: Invulnerability's immunities is not stated: no ported read of that record needed it.", "spell_field: Invulnerability's attributes is not stated: no ported read of that record needed it.", 0}},
+  [151] = {.name = "High Prayer", .value = {10, 0, -1, 14, 0, 0, 0, 0, 0}, .unstated = {0, "spell_field: High Prayer's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: High Prayer's effect_hi is not stated: no ported read of that record needed it.", "spell_field: High Prayer's strength is not stated: no ported read of that record needed it.", "spell_field: High Prayer's immunities is not stated: no ported read of that record needed it.", "spell_field: High Prayer's attributes is not stated: no ported read of that record needed it.", "spell_field: High Prayer's casting_cost is not stated: no ported read of that record needed it."}},
+  [152] = {.name = "Supreme Light", .value = {10, 0, -1, 0, 0, 0, 0, 0, 0}, .unstated = {0, "spell_field: Supreme Light's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Supreme Light's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Supreme Light's strength is not stated: no ported read of that record needed it.", "spell_field: Supreme Light's immunities is not stated: no ported read of that record needed it.", "spell_field: Supreme Light's attributes is not stated: no ported read of that record needed it.", "spell_field: Supreme Light's casting_cost is not stated: no ported read of that record needed it."}},
   [162] = {.name = "Weakness", .value = {13, 4, -1, 32, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Weakness's strength is not stated: no ported read of that record needed it.", "spell_field: Weakness's immunities is not stated: no ported read of that record needed it.", "spell_field: Weakness's attributes is not stated: no ported read of that record needed it.", "spell_field: Weakness's casting_cost is not stated: no ported read of that record needed it."}},
   [164] = {.name = "Cloak of Fear", .value = {1, 4, 0, 8, 0, 0, 0, 0, 12}, .unstated = {0, 0, 0, 0, 0, "spell_field: Cloak of Fear's strength is not stated: no ported read of that record needed it.", "spell_field: Cloak of Fear's immunities is not stated: no ported read of that record needed it.", "spell_field: Cloak of Fear's attributes is not stated: no ported read of that record needed it.", 0}},
   [165] = {.name = "Black Sleep", .value = {13, 4, -1, 64, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Black Sleep's strength is not stated: no ported read of that record needed it.", "spell_field: Black Sleep's immunities is not stated: no ported read of that record needed it.", "spell_field: Black Sleep's attributes is not stated: no ported read of that record needed it.", "spell_field: Black Sleep's casting_cost is not stated: no ported read of that record needed it."}},
   [168] = {.name = "Wraith Form", .value = {1, 4, 0, 32, 0, 0, 0, 0, 13}, .unstated = {0, 0, 0, 0, 0, "spell_field: Wraith Form's strength is not stated: no ported read of that record needed it.", "spell_field: Wraith Form's immunities is not stated: no ported read of that record needed it.", "spell_field: Wraith Form's attributes is not stated: no ported read of that record needed it.", 0}},
+  [169] = {.name = "Darkness", .value = {10, 0, -1, 2, 0, 0, 0, 0, 0}, .unstated = {0, "spell_field: Darkness's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Darkness's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Darkness's strength is not stated: no ported read of that record needed it.", "spell_field: Darkness's immunities is not stated: no ported read of that record needed it.", "spell_field: Darkness's attributes is not stated: no ported read of that record needed it.", "spell_field: Darkness's casting_cost is not stated: no ported read of that record needed it."}},
+  [174] = {.name = "Black Prayer", .value = {10, 0, -1, 6, 0, 0, 0, 0, 0}, .unstated = {0, "spell_field: Black Prayer's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Black Prayer's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Black Prayer's strength is not stated: no ported read of that record needed it.", "spell_field: Black Prayer's immunities is not stated: no ported read of that record needed it.", "spell_field: Black Prayer's attributes is not stated: no ported read of that record needed it.", "spell_field: Black Prayer's casting_cost is not stated: no ported read of that record needed it."}},
   [179] = {.name = "Blood Lust", .value = {1, 4, 1, 4, 0, 0, 0, 0, 50}, .unstated = {0, 0, 0, 0, 0, "spell_field: Blood Lust's strength is not stated: no ported read of that record needed it.", "spell_field: Blood Lust's immunities is not stated: no ported read of that record needed it.", "spell_field: Blood Lust's attributes is not stated: no ported read of that record needed it.", 0}},
+  [181] = {.name = "Terror", .value = {10, 0, -1, 16, 0, 0, 0, 0, 0}, .unstated = {0, "spell_field: Terror's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Terror's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Terror's strength is not stated: no ported read of that record needed it.", "spell_field: Terror's immunities is not stated: no ported read of that record needed it.", "spell_field: Terror's attributes is not stated: no ported read of that record needed it.", "spell_field: Terror's casting_cost is not stated: no ported read of that record needed it."}},
 };
 #else
 #error "No SPELLDAT table is stated for this BUILD"
 #endif
 
 // The received battlefield bonuses' records (DOS_NATIVE_RECEIVED_FIELDS).
-enum { RECEIVED_HOLY_BONUS = 0, RECEIVED_RESISTANCE_TO_ALL = 1, RECEIVED_COUNT = 2 };
+enum { RECEIVED_HOLY_BONUS = 0, RECEIVED_RESISTANCE_TO_ALL = 1, RECEIVED_GUIDING_BEACON = 2, RECEIVED_DIVINE_BARRIER = 3, RECEIVED_SOUL_LINKER = 4, RECEIVED_COUNT = 5 };
 // The request, the preparation input, the engine state and the prepared unit
 // (DOS_NATIVE_PREPARATION_STRUCTS).
 #define PREPARATION_REQUESTS 50
@@ -2843,7 +2855,7 @@ typedef struct {
     int8_t CastingSkill;                 // hero_record.CastingSkill
   } hero_record;
   int32_t damage;                        // damage
-  int32_t received[2];                   // received
+  int32_t received[5];                   // received
   struct {
     int16_t XP;                          // unit.XP
     uint8_t type;                        // unit.type
@@ -2855,9 +2867,11 @@ typedef struct {
   uint8_t row[36];                       // row
   uint8_t hero;                          // hero
   uint8_t warlord;                       // warlord
+  uint8_t tactician;                     // tactician
+  uint8_t guardian;                      // guardian
   uint8_t combat_summoned;               // combat_summoned
   uint8_t wizard_global_count;           // wizard_global_count
-  uint8_t wizard_globals[3];             // wizard_globals
+  uint8_t wizard_globals[4];             // wizard_globals
   uint8_t ally_wind_walking;             // ally_wind_walking
   uint8_t city;                          // city
   uint8_t wall_of_fire;                  // wall_of_fire
@@ -2865,49 +2879,59 @@ typedef struct {
   uint8_t cloud_of_shadow;               // cloud_of_shadow
   uint8_t heavenly_light;                // heavenly_light
   uint8_t flying_fortress;               // flying_fortress
-  uint8_t chaos_surge;                   // chaos_surge
-  uint8_t eternal_night;                 // eternal_night
   uint8_t node;                          // node
+  uint8_t bad_moon;                      // bad_moon
+  uint8_t nature_conjunction;            // nature_conjunction
+  uint8_t strategic_defender_a;          // strategic_defender_a
+  uint8_t chaos_surge_players;           // chaos_surge_players
+  uint8_t eternal_night_players;         // eternal_night_players
+  uint8_t spell_wards;                   // spell_wards
   uint8_t walls_word;                    // walls_word
   int8_t node_type;                      // node_type
   int8_t in_place;                       // in_place
   uint8_t request_count;                 // request_count
   NativeRequest requests[50];            // requests
 } NativePreparation;
-_Static_assert(sizeof(NativePreparation)==536,"NativePreparation size");
+_Static_assert(sizeof(NativePreparation)==556,"NativePreparation size");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record)==0,"NativePreparation.hero_record");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record.abilities)==0,"NativePreparation.hero_record.abilities");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record.CastingSkill)==4,"NativePreparation.hero_record.CastingSkill");
 _Static_assert(__builtin_offsetof(NativePreparation,damage)==8,"NativePreparation.damage");
 _Static_assert(__builtin_offsetof(NativePreparation,received)==12,"NativePreparation.received");
-_Static_assert(__builtin_offsetof(NativePreparation,unit)==20,"NativePreparation.unit");
-_Static_assert(__builtin_offsetof(NativePreparation,unit.XP)==20,"NativePreparation.unit.XP");
-_Static_assert(__builtin_offsetof(NativePreparation,unit.type)==22,"NativePreparation.unit.type");
-_Static_assert(__builtin_offsetof(NativePreparation,unit.Level)==23,"NativePreparation.unit.Level");
-_Static_assert(__builtin_offsetof(NativePreparation,unit.mutations)==24,"NativePreparation.unit.mutations");
-_Static_assert(__builtin_offsetof(NativePreparation,card)==26,"NativePreparation.card");
-_Static_assert(__builtin_offsetof(NativePreparation,custom)==27,"NativePreparation.custom");
-_Static_assert(__builtin_offsetof(NativePreparation,row)==28,"NativePreparation.row");
-_Static_assert(__builtin_offsetof(NativePreparation,hero)==64,"NativePreparation.hero");
-_Static_assert(__builtin_offsetof(NativePreparation,warlord)==65,"NativePreparation.warlord");
-_Static_assert(__builtin_offsetof(NativePreparation,combat_summoned)==66,"NativePreparation.combat_summoned");
-_Static_assert(__builtin_offsetof(NativePreparation,wizard_global_count)==67,"NativePreparation.wizard_global_count");
-_Static_assert(__builtin_offsetof(NativePreparation,wizard_globals)==68,"NativePreparation.wizard_globals");
-_Static_assert(__builtin_offsetof(NativePreparation,ally_wind_walking)==71,"NativePreparation.ally_wind_walking");
-_Static_assert(__builtin_offsetof(NativePreparation,city)==72,"NativePreparation.city");
-_Static_assert(__builtin_offsetof(NativePreparation,wall_of_fire)==73,"NativePreparation.wall_of_fire");
-_Static_assert(__builtin_offsetof(NativePreparation,wall_of_darkness)==74,"NativePreparation.wall_of_darkness");
-_Static_assert(__builtin_offsetof(NativePreparation,cloud_of_shadow)==75,"NativePreparation.cloud_of_shadow");
-_Static_assert(__builtin_offsetof(NativePreparation,heavenly_light)==76,"NativePreparation.heavenly_light");
-_Static_assert(__builtin_offsetof(NativePreparation,flying_fortress)==77,"NativePreparation.flying_fortress");
-_Static_assert(__builtin_offsetof(NativePreparation,chaos_surge)==78,"NativePreparation.chaos_surge");
-_Static_assert(__builtin_offsetof(NativePreparation,eternal_night)==79,"NativePreparation.eternal_night");
-_Static_assert(__builtin_offsetof(NativePreparation,node)==80,"NativePreparation.node");
-_Static_assert(__builtin_offsetof(NativePreparation,walls_word)==81,"NativePreparation.walls_word");
-_Static_assert(__builtin_offsetof(NativePreparation,node_type)==82,"NativePreparation.node_type");
-_Static_assert(__builtin_offsetof(NativePreparation,in_place)==83,"NativePreparation.in_place");
-_Static_assert(__builtin_offsetof(NativePreparation,request_count)==84,"NativePreparation.request_count");
-_Static_assert(__builtin_offsetof(NativePreparation,requests)==85,"NativePreparation.requests");
+_Static_assert(__builtin_offsetof(NativePreparation,unit)==32,"NativePreparation.unit");
+_Static_assert(__builtin_offsetof(NativePreparation,unit.XP)==32,"NativePreparation.unit.XP");
+_Static_assert(__builtin_offsetof(NativePreparation,unit.type)==34,"NativePreparation.unit.type");
+_Static_assert(__builtin_offsetof(NativePreparation,unit.Level)==35,"NativePreparation.unit.Level");
+_Static_assert(__builtin_offsetof(NativePreparation,unit.mutations)==36,"NativePreparation.unit.mutations");
+_Static_assert(__builtin_offsetof(NativePreparation,card)==38,"NativePreparation.card");
+_Static_assert(__builtin_offsetof(NativePreparation,custom)==39,"NativePreparation.custom");
+_Static_assert(__builtin_offsetof(NativePreparation,row)==40,"NativePreparation.row");
+_Static_assert(__builtin_offsetof(NativePreparation,hero)==76,"NativePreparation.hero");
+_Static_assert(__builtin_offsetof(NativePreparation,warlord)==77,"NativePreparation.warlord");
+_Static_assert(__builtin_offsetof(NativePreparation,tactician)==78,"NativePreparation.tactician");
+_Static_assert(__builtin_offsetof(NativePreparation,guardian)==79,"NativePreparation.guardian");
+_Static_assert(__builtin_offsetof(NativePreparation,combat_summoned)==80,"NativePreparation.combat_summoned");
+_Static_assert(__builtin_offsetof(NativePreparation,wizard_global_count)==81,"NativePreparation.wizard_global_count");
+_Static_assert(__builtin_offsetof(NativePreparation,wizard_globals)==82,"NativePreparation.wizard_globals");
+_Static_assert(__builtin_offsetof(NativePreparation,ally_wind_walking)==86,"NativePreparation.ally_wind_walking");
+_Static_assert(__builtin_offsetof(NativePreparation,city)==87,"NativePreparation.city");
+_Static_assert(__builtin_offsetof(NativePreparation,wall_of_fire)==88,"NativePreparation.wall_of_fire");
+_Static_assert(__builtin_offsetof(NativePreparation,wall_of_darkness)==89,"NativePreparation.wall_of_darkness");
+_Static_assert(__builtin_offsetof(NativePreparation,cloud_of_shadow)==90,"NativePreparation.cloud_of_shadow");
+_Static_assert(__builtin_offsetof(NativePreparation,heavenly_light)==91,"NativePreparation.heavenly_light");
+_Static_assert(__builtin_offsetof(NativePreparation,flying_fortress)==92,"NativePreparation.flying_fortress");
+_Static_assert(__builtin_offsetof(NativePreparation,node)==93,"NativePreparation.node");
+_Static_assert(__builtin_offsetof(NativePreparation,bad_moon)==94,"NativePreparation.bad_moon");
+_Static_assert(__builtin_offsetof(NativePreparation,nature_conjunction)==95,"NativePreparation.nature_conjunction");
+_Static_assert(__builtin_offsetof(NativePreparation,strategic_defender_a)==96,"NativePreparation.strategic_defender_a");
+_Static_assert(__builtin_offsetof(NativePreparation,chaos_surge_players)==97,"NativePreparation.chaos_surge_players");
+_Static_assert(__builtin_offsetof(NativePreparation,eternal_night_players)==98,"NativePreparation.eternal_night_players");
+_Static_assert(__builtin_offsetof(NativePreparation,spell_wards)==99,"NativePreparation.spell_wards");
+_Static_assert(__builtin_offsetof(NativePreparation,walls_word)==100,"NativePreparation.walls_word");
+_Static_assert(__builtin_offsetof(NativePreparation,node_type)==101,"NativePreparation.node_type");
+_Static_assert(__builtin_offsetof(NativePreparation,in_place)==102,"NativePreparation.in_place");
+_Static_assert(__builtin_offsetof(NativePreparation,request_count)==103,"NativePreparation.request_count");
+_Static_assert(__builtin_offsetof(NativePreparation,requests)==104,"NativePreparation.requests");
 
 typedef struct {
   Rec_DGROUP DGROUP;                     // g.DGROUP
@@ -2937,7 +2961,7 @@ typedef struct {
   } combat_square;
   int32_t received_count;                // g.receivedBattlefieldBonuses.length
   int32_t received_owner;                // g.receivedBattlefieldBonuses[0].owner
-  int32_t received[2];                   // g.receivedBattlefieldBonuses[0].values
+  int32_t received[5];                   // g.receivedBattlefieldBonuses[0].values
   int32_t ally_wind_walking;             // the card's ally_wind_walking
   Rec_BATTLE_UNIT entry_battle;          // g.preparationEntry.battle
   Rec__UNITS entry_unit;                 // g.preparationEntry.unit
@@ -2951,7 +2975,7 @@ typedef struct {
   uint8_t outcome_overland[50];          // whether each run request is overland
   uint8_t outcome_stage[50];             // the number of conversions admitted before each run request's outcome stage
 } EngineState;
-_Static_assert(sizeof(EngineState)==15836,"EngineState size");
+_Static_assert(sizeof(EngineState)==15848,"EngineState size");
 _Static_assert(__builtin_offsetof(EngineState,DGROUP)==0,"EngineState.DGROUP");
 _Static_assert(__builtin_offsetof(EngineState,_UNITS)==108,"EngineState._UNITS");
 _Static_assert(__builtin_offsetof(EngineState,BATTLE_UNIT)==188,"EngineState.BATTLE_UNIT");
@@ -2979,18 +3003,18 @@ _Static_assert(__builtin_offsetof(EngineState,combat_square.wp)==8012,"EngineSta
 _Static_assert(__builtin_offsetof(EngineState,received_count)==8016,"EngineState.received_count");
 _Static_assert(__builtin_offsetof(EngineState,received_owner)==8020,"EngineState.received_owner");
 _Static_assert(__builtin_offsetof(EngineState,received)==8024,"EngineState.received");
-_Static_assert(__builtin_offsetof(EngineState,ally_wind_walking)==8032,"EngineState.ally_wind_walking");
-_Static_assert(__builtin_offsetof(EngineState,entry_battle)==8036,"EngineState.entry_battle");
-_Static_assert(__builtin_offsetof(EngineState,entry_unit)==8160,"EngineState.entry_unit");
-_Static_assert(__builtin_offsetof(EngineState,entry_stated)==8200,"EngineState.entry_stated");
-_Static_assert(__builtin_offsetof(EngineState,outcome_site)==8204,"EngineState.outcome_site");
-_Static_assert(__builtin_offsetof(EngineState,special_type_word)==8404,"EngineState.special_type_word");
-_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8406,"EngineState.unit_types_bytes");
-_Static_assert(__builtin_offsetof(EngineState,unsupported)==15570,"EngineState.unsupported");
-_Static_assert(__builtin_offsetof(EngineState,outcome)==15634,"EngineState.outcome");
-_Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15684,"EngineState.outcome_caster");
-_Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15734,"EngineState.outcome_overland");
-_Static_assert(__builtin_offsetof(EngineState,outcome_stage)==15784,"EngineState.outcome_stage");
+_Static_assert(__builtin_offsetof(EngineState,ally_wind_walking)==8044,"EngineState.ally_wind_walking");
+_Static_assert(__builtin_offsetof(EngineState,entry_battle)==8048,"EngineState.entry_battle");
+_Static_assert(__builtin_offsetof(EngineState,entry_unit)==8172,"EngineState.entry_unit");
+_Static_assert(__builtin_offsetof(EngineState,entry_stated)==8212,"EngineState.entry_stated");
+_Static_assert(__builtin_offsetof(EngineState,outcome_site)==8216,"EngineState.outcome_site");
+_Static_assert(__builtin_offsetof(EngineState,special_type_word)==8416,"EngineState.special_type_word");
+_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8418,"EngineState.unit_types_bytes");
+_Static_assert(__builtin_offsetof(EngineState,unsupported)==15582,"EngineState.unsupported");
+_Static_assert(__builtin_offsetof(EngineState,outcome)==15646,"EngineState.outcome");
+_Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15696,"EngineState.outcome_caster");
+_Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15746,"EngineState.outcome_overland");
+_Static_assert(__builtin_offsetof(EngineState,outcome_stage)==15796,"EngineState.outcome_stage");
 
 typedef struct {
   Rec_BATTLE_UNIT battle;                // g.BATTLE_UNIT[0]

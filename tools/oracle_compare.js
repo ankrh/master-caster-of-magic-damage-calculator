@@ -31,8 +31,8 @@
 // Conventions the mapping adopts (each is a choice, not a derivation):
 //   - the conventions are MoM 1.31's, stated on the build's own binaries;
 //   - card a's unit is player 0's and card b's player 1's; card b's side is the strategic
-//     defender (the project CLAUDE.md's Ruling; neither build offers an Overland defender
-//     control), so `combat.attacker` is player 0 and `combat.defender` player 1, and the
+//     defender (the project CLAUDE.md's Ruling), save where CoM 1's Overland defender control
+//     states card a's, so `combat.attacker` is player 0 and `combat.defender` player 1, and the
 //     preparation passes before the click are the build's for that case (`PASSES`), with
 //     player 0 as `g_BD8C`;
 //   - a custom card is one shipped unit-type row (`CUSTOM_ROWS`, one per side and per Fantastic
@@ -100,7 +100,17 @@
 //   - a marked True Light, Darkness or Warp Reality global is cast by player 0 (the project
 //     CLAUDE.md's Ruling on the globals frame's combat enchantments);
 //   - the Eternal Night global is player 0's `Globals[0]`, as the Chaos Surge global is player 0's
-//     `Globals[0x0A]`;
+//     `Globals[0x0A]`; in CoM 1 (the project CLAUDE.md's Rulings, as F818 proposes them) a card's
+//     Eternal Night is its owner's `Globals[0]`, the globals' count of other holders players 2
+//     upward's, and the Chaos Surge count players 0 upward's, the state holding as many players
+//     as the highest of them needs;
+//   - CoM 1's combat-start classifier (0x9E8C0), which the protocol does not run, stores Cloud of
+//     Shadow's combat enchantments, slots 0x1B, 0x07 and 0x11 at 2 (com1:0x9E901..0x9E90B):
+//     the mapping states them; its Spell Wards are city enchantment bytes 0x09..0x0D, in race
+//     order from Nature (com1:0x90A70); its Bad Moon and Conjunction of Nature are the events
+//     record's words; its Tactician and Guardian retorts the owner's player bytes;
+//   - a marked Terror is a cast by the other player whose preparation-pass mark the oracle then
+//     states (tools/oracle.py, `terror_mark`);
 //   - where both cards mark one spell, card a's request comes first;
 //   - either roster's Sailing bit states an Ocean square (word 0, F443 terrain evidence)
 //     with no stated city; Sailing with a city is an approved deviation and is skipped.
@@ -113,9 +123,10 @@
 //     reads (`Calc_Battlefield_Bonuses`, 131:0x9A8B3, 0x9A8C8), and it takes structure
 //     6 on Ocean and 0 otherwise (0x9E8C0, F443). The walls, Wall of Fire, Wall of Darkness and the
 //     cards' squares are stated by `tools/attack_compare.js` for the attack.
-//   - Received Holy Bonus and Received Resistance to All state original-side off-card maxima
-//     after every native clear, before its provider scan and Holy Bonus fold (CLAUDE.md,
-//     Rulings). The packet supplies those integers without another combat participant.
+//   - Received Holy Bonus and Received Resistance to All, and CoM 1's received hero auras, state
+//     original-side off-card maxima after every native clear, before its provider scan and Holy
+//     Bonus fold (CLAUDE.md, Rulings). The packet supplies those integers without another
+//     combat participant.
 //   - an ally control states a unit of the card's player, after the two cards' units, card a's
 //     first: a High Men Spearmen unit (`ALLY_ROW`, a shipped row no custom card replaces, with no
 //     ability a combat-start pass reads) at level 0, undamaged, carrying the effect in its
@@ -200,7 +211,11 @@ const RAT_THROWN = 100;                    // combat.c RAT_THROWN
 const CUSTOM_AMMO = 4;                    // project CLAUDE.md, *Rulings*
 const CUSTOM_MOVE_HALVES = 1;             // project CLAUDE.md, *Rulings*
 // The battlefield's city_enchantments[] bytes the globals' city enchantments state (see the header).
-const CITY_ENCHANTMENTS = { cloudOfShadow: '0x06', flyingFortress: '0x08', heavenlyLight: '0x15' };
+const CITY_ENCHANTMENTS = { cloudOfShadow: '0x06', flyingFortress: '0x08', heavenlyLight: '0x15',
+  spellWardNature: '0x09', spellWardSorcery: '0x0A', spellWardChaos: '0x0B', spellWardLife: '0x0C',
+  spellWardDeath: '0x0D' };
+// CoM 1's Cloud of Shadow's combat enchantments (see the header).
+const COM1_CLOUD_OF_SHADOW_SLOTS = { '0x1B': 2, '0x07': 2, '0x11': 2 };
 // Requests: the SPELLDAT.LBX record cast (by its name there, 1.31's spelling), whether it
 // addresses the marked unit's own side or the enemy's, and the Random(3) face it is answered with
 // where the effect is drawn: Warp Creature's writer stores Warped Attack, Defense, Resistance on
@@ -241,8 +256,12 @@ const BUILD_SPELLS = {
     bloodLust: ['Blood Lust', OWN], landLinking: ['Land Linking', OWN],
     focusMagic: ['Focus Magic', OWN], spellLock: ['Spell Lock', OWN],
     stasis: ['Stasis', ENEMY],
+    blazingMarch: ['Blazing March', OWN], supremeLight: ['Supreme Light', OWN],
+    terror: ['Terror', ENEMY],
   },
 };
+// The requests whose preparation-pass mark the oracle states (the oracle's "terror_mark").
+const TERROR_MARK = new Set(['terror']);
 // A build's requests that the calculator's Rulings make combat casts although their record can
 // also be cast overland (the project CLAUDE.md, *Rulings*, as F818 proposes it for CoM 1's
 // Stasis; `request_is_overland`, native/prepare.c): each is sent to the oracle with
@@ -263,9 +282,14 @@ const CONVERSIONS = new Set([...CHAOS_CHANNELS, 'blackChannels']);
 const GLOBAL_SPELLS = { trueLight: 'True Light', darkness: 'Darkness', warpReality: 'Warp Reality' };
 const GLOBAL_CASTER = 0;
 const MUTATIONS = { undead: 0x20 };
-const PLAYER_GLOBALS = { holyArms: 19, charmOfLife: 21, crusade: 0x11 };
+const PLAYER_GLOBALS = { holyArms: 19, charmOfLife: 21, crusade: 0x11, survivalInstinct: 0x17 };
 // The owning wizard's retorts: the player record byte each states.
-const PLAYER_RETORTS = { warlordRetort: 'warlord' };
+const PLAYER_RETORTS = { warlordRetort: 'warlord', tactician: 'tactician', guardian: 'guardian' };
+// CoM 1's received hero auras: the oracle's received_bonuses field each states.
+const RECEIVED_AURAS = { guidingBeaconAura: 'guiding_beacon', soulLinkerAura: 'soul_linker',
+  divineBarrierAura: 'divine_barrier' };
+// The cross-side controls a card's owning wizard holds, each its player's `Globals[]` index.
+const PER_SIDE_GLOBALS = { eternalNight: 0 };
 // The ally controls: the persistent enchantment bit the ally unit carries (see the header), Wind
 // Walking's 0x00010000 (`combat.c`'s UNITS_ENCH_UNKNOWN_00010000, 131:0x9E9CD), on a unit of
 // `ALLY_ROW`.
@@ -354,7 +378,7 @@ function cityOnSquare(state) {
   // Independent input mapping for the native oracle, deliberately separate from the port.
   return (g.cityWalls || 'none') !== 'none' || !!(g.wallOfFire || g.wallOfDarkness
     || Object.keys(CITY_ENCHANTMENTS).some(key => g[key]))
-    || (g.realmWard || 'none') !== 'none' || (g.spellWard || 'none') !== 'none';
+    || (g.spellWard || 'none') !== 'none';
 }
 
 // Returns { spec } or { skip: reason }.
@@ -375,10 +399,39 @@ function specFor(state) {
   if (g.chaosSurgeHeld) spec.players[0].globals[10] = 1;   // player 0 holds Chaos Surge
   // player 0 holds Eternal Night (`combat.c`'s PLAYER_GLOBAL_ETERNAL_NIGHT)
   if (g.eternalNightHeld) spec.players[0].globals[0] = 1;
+  const com1 = realmRef.version === 'com_6.08';
+  const player = p => {
+    while (spec.players.length <= p) spec.players.push({ globals: {} });
+    return spec.players[p];
+  };
+  if (com1) {
+    for (let p = 0; p < int(g.chaosSurge || 0, 'chaosSurge'); p++) player(p).globals[10] = 1;
+    for (let k = 0; k < int(g.eternalNightOthers || 0, 'eternalNightOthers'); k++) {
+      player(2 + k).globals[0] = 1;
+    }
+    for (const side of ['a', 'b']) {
+      for (const [k, index] of Object.entries(PER_SIDE_GLOBALS)) {
+        if (g.perSide[side][k]) player(OWNER[side]).globals[index] = 1;
+      }
+    }
+    const events = {};
+    if (g.badMoon) events.bad_moon = 1;
+    if (g.natureConjunction) events.nature_conjunction = 1;
+    if (Object.keys(events).length) spec.events = events;
+    if (g.strategicDefender === 'a') {
+      spec.combat.attacker = 1;
+      spec.combat.defender = 0;
+    }
+  } else if (int(g.chaosSurge || 0, 'chaosSurge') || g.badMoon || g.natureConjunction
+      || int(g.eternalNightOthers || 0, 'eternalNightOthers')) {
+    return skip('a CoM 1 global on another build');
+  }
   if (cityOnSquare(state)) {
+    spec.combat.city = 1;
     const enchantments = {};
     for (const [k, byte] of Object.entries(CITY_ENCHANTMENTS)) if (g[k]) enchantments[byte] = 1;
     spec.combat.city_enchantments = enchantments;
+    if (com1 && g.cloudOfShadow) Object.assign(spec.combat.combat_enchantments, COM1_CLOUD_OF_SHADOW_SLOTS);
   }
   for (const side of ['a', 'b']) {
     if (g.perSide[side].eyeOfHeaven) return skip(`${side}: eyeOfHeaven`);
@@ -411,11 +464,18 @@ function specFor(state) {
       return skip(`${side}: level ${c.level} / weapon ${c.weapon}`);
     }
     const innate = markedKeys(c, 'ability');
-    spec.combat.received_bonuses.push({ owner: OWNER[side],
+    const received = { owner: OWNER[side],
       holy_bonus: int(c.abilities.enchantment_holyBonus, `${side}:Received holy bonus`),
-      resistance_to_all: int(c.abilities.enchantment_resistanceToAll, `${side}:Received res. to all`) });
+      resistance_to_all: int(c.abilities.enchantment_resistanceToAll, `${side}:Received res. to all`) };
+    if (com1) {
+      for (const [k, field] of Object.entries(RECEIVED_AURAS)) {
+        received[field] = int(c.abilities[k] || 0, `${side}:${k}`);
+      }
+    }
+    spec.combat.received_bonuses.push(received);
     const marked = markedKeys(c, 'enchantment').filter(k => !IGNORED.has(k)
-      && k !== 'holyBonus' && k !== 'resistanceToAll');
+      && k !== 'holyBonus' && k !== 'resistanceToAll' && !(com1 && k in RECEIVED_AURAS)
+      && !(com1 && k in PER_SIDE_GLOBALS));
     // The oracle's protocol loads every unit at the combat start, and CoM 1's combat summon loads
     // its unit after it (BU_UnitLoadToBattle, combat.c, R9-G1a-R1), which the protocol does not run.
     if (marked.includes('combatSummoned')) return skip(`${side}: combatSummoned`);
@@ -534,6 +594,7 @@ function specFor(state) {
         caster: addresses === OWN ? OWNER[side] : 1 - OWNER[side], key: k, side };
       if (draw !== undefined) request.draw = draw;
       if (DESTROYED_WEB.has(k)) request.destroyed_web = true;
+      if (TERROR_MARK.has(k)) request.terror_mark = true;
       if (isCombatCast(k)) request.overland = false;
       requests.push(request);
     }

@@ -96,6 +96,30 @@ static int request_is_overland(int64_t spell){
   return eligibility>=0&&eligibility!=DOS_ELIGIBILITY_NO_BOOK;
 }
 
+#if BUILD == COM1
+// A marked Terror states that the opposing side holds Terror and that the preparation pass has
+// marked the unit (CLAUDE.md, *Rulings*, as F818 proposes it): Terror's store is its
+// combat-enchantment slot only (F402_Resolve_Combat_Enchantment), and its mark is the pass's,
+// which sets `Move_Flags` MV_COM1_TERROR on each status-0 unit of the side opposed to the slot's
+// holder before its cower roll, taken as resisted (FUN_6C5C7, com1:0x6C6F4..0x6C73D), and then
+// rebuilds every unit through `Calc_Battlefield_Bonuses` (com1:0x6CA8E), from which the mark's
+// To Hit penalty applies. The mark is stated with the request's cause; the rebuild is the
+// engine's own.
+static void state_terror_mark(EngineState *g,int32_t cause){
+  Rec_DGROUP *D=&g->DGROUP;
+  const int8_t *CE=g->combat_enchantments.CE;
+  for(int64_t si=0;si<D->_combat_total_unit_count;si++){
+    Rec_BATTLE_UNIT *bu=engine_battle_unit(g,si);
+    if(bu->status!=0)continue;
+    if((CE[0x10]!=0&&bu->controller_idx==D->_combat_defender_player)
+        ||(CE[0x11]!=0&&bu->controller_idx==D->_combat_attacker_player))
+      PUT_STATED(bu,Move_Flags,bu->Move_Flags|MV_COM1_TERROR,cause,
+        "ruling:a marked Terror states the preparation pass's mark (com1:0x6C73D)");
+  }
+  Calc_Battlefield_Bonuses(g,D->g_C520);
+}
+#endif
+
 // The request `request`, the input's request `r`: a cast by one side's wizard on one card's unit,
 // in the request list's order (dosOrderedRequests, Calculator/dos_translate.js). The caster is the
 // target's own side for a beneficial spell and the other side for a curse, and the target screen
@@ -140,6 +164,9 @@ static void run_request(EngineState *g,const NativePreparation *in,int r,
     DOS_CASTER_WIZARD_BASE+caster,request->draw,request->cause);
   if(resolved.stored){
     if(request->destroyed_web)state_destroyed_web(g,screen.target);
+#if BUILD == COM1
+    if(request->spell==SPELL_TERROR_COM1)state_terror_mark(g,request->cause);
+#endif
     g->outcome[r]=REQUEST_OUTCOME_STORED;
     return;
   }
@@ -463,11 +490,12 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   if(level!=g->_UNITS[in->card].Level)
     PUT_STATED(&g->_UNITS[in->card],Level,level,CAUSE_RULING,
       "ruling:the stored level is Calc_Unit_Level of the converted unit");
-  // The combat routine's arguments: the strategic attacker, card a's player, and defender, card
-  // b's (CLAUDE.md, *Rulings*), and the list of the attacker's units, which holds the card's unit
-  // where its side attacks; the defender's is found by the loader on the square
+  // The combat routine's arguments: the strategic attacker and defender, card b's side the
+  // defender unless the globals' Overland defender control states card a's (CLAUDE.md, *Rulings*;
+  // only CoM 1 offers it, native/translate.c), and the list of the attacker's units, which holds
+  // the card's unit where its side attacks; the defender's is found by the loader on the square
   // (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`, terms L and S).
-  const int64_t L=0,S=1;
+  const int64_t L=in->strategic_defender_a?1:0,S=1-L;
   int64_t list[1];
   int64_t count=0;
   // A unit summoned during the combat is not on the attacker's list: it does not exist yet.
