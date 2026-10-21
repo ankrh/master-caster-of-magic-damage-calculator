@@ -550,14 +550,31 @@ function refreshControlLabels(version) {
   }
 }
 
-// Card conditions have one description for both cards and matrix rows: MoM 1.31's, CoM 6.08's
-// (below), and the unported text in the other versions.
+// Card conditions have one description for both cards and matrix rows: MoM 1.31's, MoM CP 1.60's
+// and CoM 6.08's (below), and the unported text in the other versions. The Level and Weapon
+// descriptions are column tables, which the monospace tooltip aligns.
+// The weapon quality table, the same in the three DOS builds: the block adds quality − 1 to melee
+// where melee is positive, to the ranged strength of a missile, boulder or Thrown type and to
+// defense, and 1 to `melee_tohit` and `ranged_tohit` on the same tests (131:0x8F035..0x8F10F,
+// 160:0x8F048..0x8F10F, com1:0x8F02F..0x8F0D2); Magic, Mithril and Adamantium are qualities 1..3
+// (`DOS_SUPPORT_VALUES`, dos_translate.js), and each stores `Weapon_Plus1`.
+const DOS_WEAPON_TABLE = '            To hit  Strength  Defense\n'
+  + 'Magic:      +10%    —         —\n'
+  + 'Mithril:    +10%    +1        +1\n'
+  + 'Adamantium: +10%    +2        +2\n';
+// MoM 1.31's: the normal ladder of `BU_Apply_Level_Bonus` (131:0x8FA80..0x8FB3B) raises the one
+// ranged strength every ranged, thrown, breath and gaze type stores, and `tohit`, which every
+// attack reads; `BU_HitPoints` adds 1 HP above level 2 and above level 4 (131:0x8E7EE, 0x8E7F5).
+// Only the ranged call adds `ranged_tohit` (131:0x99B82..0x99B87), so a Thrown attack loses the
+// weapon's To hit.
 const MOM131_CONDITION_TOOLTIPS = {
-  Level: 'Regular:     +1 melee/ranged, +1 resistance\n'
-    + 'Veteran:     +1 melee/ranged, +2 resistance, +1 defense\n'
-    + 'Elite:       +2 melee/ranged, +3 resistance, +1 defense, +1 HP, +10% To hit\n'
-    + 'Ultra Elite: +2 melee/ranged, +4 resistance, +2 defense, +1 HP, +20% To hit\n'
-    + 'Champion:    +3 melee/ranged, +5 resistance, +2 defense, +2 HP, +30% To hit\n'
+  Level: '             Melee,\n'
+    + '             ranged  Resistance  Defense  HP  To hit\n'
+    + 'Regular:     +1      +1          —        —   —\n'
+    + 'Veteran:     +1      +2          +1       —   —\n'
+    + 'Elite:       +2      +3          +1       +1  +10%\n'
+    + 'Ultra Elite: +2      +4          +2       +1  +20%\n'
+    + 'Champion:    +3      +5          +2       +2  +30%\n'
     + '"Ranged" includes thrown, breath and gaze strength.\n'
     + 'Warlord and Crusade each add a level (see their tooltips).\n'
     + 'Has no effect on Fantastic units, which the game creates at level 0.\n'
@@ -567,15 +584,13 @@ const MOM131_CONDITION_TOOLTIPS = {
     + '+1 resistance and +1 HP.\n'
     + 'Myrmidon, Commander, Lord and Super Hero: also +1 defense.\n'
     + 'Captain, Lord and Demi-God: also +10% To hit.',
-  Weapon: 'Magic:      +10% To hit\n'
-    + 'Mithril:    +10% To hit, +1 melee/ranged, +1 defense\n'
-    + 'Adamantium: +10% To hit, +2 melee/ranged, +2 defense\n'
+  Weapon: DOS_WEAPON_TABLE
     + 'All three give magical weapons.\n'
-    + '"Ranged" here means only thrown, missile and boulder attacks.\n'
-    + 'MoM 1.31 bug: thrown attacks do not get the +10% To hit.\n'
+    + 'To hit and strength: melee, thrown, missile and boulder attacks only.\n'
     + 'Has no effect on Fantastic units except Zombies and Werewolves.\n'
     + 'Units made Fantastic by Chaos Channels, Black Channels or Undead keep\n'
-    + 'their weapons.',
+    + 'their weapons.\n'
+    + 'MoM 1.31 bug: thrown attacks do not get the +10% To hit.',
   CityPosition: 'Where the unit stands in a city combat: outside the city, on one of the\n'
     + "twelve wall squares along the city's edge, or on one of the four inner\n"
     + 'squares.\n'
@@ -612,9 +627,7 @@ const COM1_CONDITION_TOOLTIPS = Object.freeze({
     + 'reach Ultra Elite and Champion.\n'
     + 'Has no effect on Fantastic units, which the game creates at level 0.\n'
     + 'Units made Fantastic by a spell keep their level.',
-  Weapon: 'Magic:      +10% To hit\n'
-    + 'Mithril:    +10% To hit, +1 strength, +1 defense\n'
-    + 'Adamantium: +10% To hit, +2 strength, +2 defense\n'
+  Weapon: DOS_WEAPON_TABLE
     + 'All three give magical weapons.\n'
     + 'To hit and strength: melee, thrown, missile and boulder attacks only.\n'
     + 'Has no effect on Fantastic units except Zombies.\n'
@@ -642,9 +655,7 @@ const COM1_CONDITION_TOOLTIPS = Object.freeze({
 // Damage are 1.31's: the CLAUDE.md *Rulings* state them for every DOS version.
 const CP160_CONDITION_TOOLTIPS = Object.freeze({
   Level: MOM131_CONDITION_TOOLTIPS.Level,
-  Weapon: 'Magic:      +10% To hit\n'
-    + 'Mithril:    +10% To hit, +1 strength, +1 defense\n'
-    + 'Adamantium: +10% To hit, +2 strength, +2 defense\n'
+  Weapon: DOS_WEAPON_TABLE
     + 'All three give magical weapons.\n'
     + 'To hit and strength: melee, thrown, missile and boulder attacks only.\n'
     + 'Has no effect on Fantastic units except Zombies and Werewolves.\n'
@@ -732,25 +743,32 @@ function rangedSpecialTooltip(control, version) {
 }
 
 // The identity and chance rows' descriptions, keyed by the `data-card-row-tooltip` of the row's
-// label (`cardPanelHtml`, `ui_card.js`): MoM 1.31's own, MoM CP 1.60's own, and the one the other
-// versions share. CP 1.60's chances (`DOS_STAT_CHAINS`, dos_prepare.js) are 1.31's records read
-// by its own `BU_ProcessAttack`: melee adds `melee_tohit` and no defender To Block (160:0x99C34),
-// every other call adds `ranged_tohit` (160:0x99B71), so no attack uses `tohit` alone; the type's
-// To hit enters `tohit` (160:0x8EE1F) and `CMB_DefenseRoll` is identical. Its heroes are not
-// ported (`DOS_SUPPORT_TABLES`, dos_translate.js). `CARD_ROW_MOM131` keeps MoM 1.31's text.
+// label (`cardPanelHtml`, `ui_card.js`): MoM 1.31's own, MoM CP 1.60's own, CoM 6.08's own, and
+// the one the other versions share. CP 1.60's chances (`DOS_STAT_CHAINS`, dos_prepare.js) are
+// 1.31's records read by its own `BU_ProcessAttack`: melee adds `melee_tohit` and no defender To
+// Block (160:0x99C34), every other call adds `ranged_tohit` (160:0x99B71), so no attack uses
+// `tohit` alone; the type's To hit enters `tohit` (160:0x8EE1F) and `CMB_DefenseRoll` is identical. Its heroes are not
+// ported (`DOS_SUPPORT_TABLES`, dos_translate.js). CoM 1's chances are CP 1.60's: melee adds
+// `melee_tohit` and no defender To Block (com1:0x99C0A..0x99C11), every other call adds
+// `ranged_tohit` (com1:0x99B49..0x99B4E), and the type's To hit enters `tohit` (com1:0x8EE47). Its
+// `CMB_DefenseRoll` lowers the block threshold by To Block for the first 15 dice alone
+// (`COM1_TOBLOCK_DIE_LIMIT`, com1:0x9A8CA..0x9A8CF; F449.5d), and its heroes are not ported.
+// `CARD_ROW_MOM131` keeps MoM 1.31's text, `CARD_ROW_CP160` MoM CP 1.60's.
 const CARD_ROW_MOM131 = Symbol('MoM 1.31 card-row description');
+const CARD_ROW_CP160 = Symbol('MoM CP 1.60 card-row description');
 const CARD_ROW_TOOLTIPS = Object.freeze({
   BaseHero: { mom131: 'The unit is a hero.',
     cp160: 'Not yet supported on MoM CP 1.60: a card that marks it shows no result.',
+    com1: 'Not yet supported on CoM 6.08: a card that marks it shows no result.',
     other: 'States that the base unit is a hero.\n'
       + 'Hero, Fantastic, and race/realm are tested separately.' },
   BaseFantastic: { mom131: 'The unit is a Fantastic creature.',
-    cp160: CARD_ROW_MOM131,
+    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131,
     other: 'States that the base unit is Fantastic.\n'
       + 'Hero, Fantastic, and race/realm are tested separately.' },
   ToHitMod: { mom131: "The unit type's To hit, added to the 30% chance per die to score a hit\n"
       + 'with every attack.',
-    cp160: CARD_ROW_MOM131,
+    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131,
     other: "The unit's To hit: the bonus, in steps of 10%, its unit type adds to the\n"
       + 'chance per die to score a hit. MoM 1.31 & 1.60 and CoM 1 keep one value for\n'
       + "every attack; the three rows below each start from the game's fixed 30%." },
@@ -758,6 +776,7 @@ const CARD_ROW_TOOLTIPS = Object.freeze({
     cp160: 'The chance per die to score a hit before each attack adds its own bonus:\n'
       + 'melee attacks use To hit, melee, and ranged, thrown, breath and gaze\n'
       + 'attacks use To hit, ranged.',
+    com1: CARD_ROW_CP160,
     other: 'The chance per die to score a hit before any per-attack bonus.\n'
       + "Base: the game's fixed 30%.\n"
       + 'Modified: with the To hit bonus above and every modifier the game applies\n'
@@ -768,7 +787,7 @@ const CARD_ROW_TOOLTIPS = Object.freeze({
       + "ranged distance, the defender's To Block in MoM 1.31 melee, and the\n"
       + "defender's invisibility in MoM 1.31 & 1.60." },
   ToHitMelee: { mom131: 'The chance per die to score a hit with melee attacks.',
-    cp160: CARD_ROW_MOM131,
+    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131,
     other: 'The melee chance per die to score a hit.\n'
       + "Base: the game's fixed 30%.\n"
       + 'Modified: with the To hit bonus above and every modifier the game applies\n'
@@ -777,6 +796,7 @@ const CARD_ROW_TOOLTIPS = Object.freeze({
   ToHitRtb: { mom131: 'The chance per die to score a hit with ranged attacks.',
     cp160: 'The chance per die to score a hit with ranged, thrown, breath and gaze\n'
       + 'attacks.',
+    com1: CARD_ROW_CP160,
     other: "The conventional ranged attack's chance per die to score a hit:\n"
       + 'missile, boulder and magic ranged attacks.\n'
       + "Base: the game's fixed 30%.\n"
@@ -787,6 +807,8 @@ const CARD_ROW_TOOLTIPS = Object.freeze({
       + 'MoM 1.60 and CoM 1: thrown, breath and gaze attacks use this chance too.' },
   ToBlkMod: { mom131: 'The chance per defense die to block a hit.',
     cp160: CARD_ROW_MOM131,
+    com1: 'The chance per defense die to block a hit, for the first 15 dice;\n'
+      + 'each further die blocks at 30%.',
     other: 'Base 30% + modifier = chance per defense die to perform a block.\n'
       + "CoM 2 & Warlord: the unit's To Block, editable.\n"
       + 'MoM 1.31 & 1.60 and CoM 1: a unit has no To block of its own; the base is\n'
@@ -798,8 +820,11 @@ function cardRowTooltip(key, version) {
     throw new Error(`cardRowTooltip: ${JSON.stringify(key)} is not a described card row.`);
   }
   const row = CARD_ROW_TOOLTIPS[key];
+  const resolve = text => text === CARD_ROW_CP160 ? resolve(row.cp160)
+    : text === CARD_ROW_MOM131 ? row.mom131 : text;
   if (isMoM131Version(version)) return row.mom131;
-  if (isMoMCPVersion(version)) return row.cp160 === CARD_ROW_MOM131 ? row.mom131 : row.cp160;
+  if (isMoMCPVersion(version)) return resolve(row.cp160);
+  if (isCoM1Version(version)) return resolve(row.com1);
   return row.other;
 }
 
