@@ -57,7 +57,10 @@ In CoM 1 (user, 2026-10-20 and 2026-10-21), Uranus' Blessing, Alchemy, Altar of 
 Consecration, Herb Mastery, Gate of Hades, Mana Leak, Counter Magic, Heroic Heart, Lycanthropy
 and Nightshade are not offered, because another control already states their outcome
 or the Rulings take the cast as landed. Stasis is not offered, because it only stops the unit
-acting, so the attack is not made. Terror is offered, because it also lowers the unit's To Hit.
+acting, so the attack is not made. Warp Wood only removes a unit's ranged attack, which the
+Ranged attack control states. Confusion's outcomes only stop a unit acting or move it to the
+other side, and Possession and Creature Binding only move it to the other side, which the cards
+state by where the unit is placed. Terror is offered, because it also lowers the unit's To Hit.
 
 Game bugs are reproduced faithfully, except where a deliberate deviation below says otherwise. The source of truth for formulas and sequence is the binaries, `WIZARDS.EXE` and `CASTER.EXE`. Gaps in the reconstructed source are filled as `TASKS.md` rows, by the method *Working on tasks* names.
 
@@ -137,12 +140,25 @@ Where the calculator cannot know what happened before the click, these rulings d
   such conversion admits and whose type no target-screen test refuses; the conversion's own stores
   then apply. A request whose admission before such an implicit conversion would make the
   conversion's own admission fail is taken as cast after it.
+  A card marked Combat Summoned states the unit as the combat summon's `Create_Unit` makes it;
+  no in-place conversion is stated.
 - In CoM 1, a card marked Raise Dead or Animate Dead states a unit killed by regular damage in
   this combat after the combat-start passes and returned by that spell (`com1:0xAB04D`,
   `0xAB474`). The target the engine takes for a caster other than player 0 (`DS:0x4995`,
   `DS:0x4997`) is the card's unit. The card's Damage Taken is the unit's damage at the click,
   whatever the return left (user, 2026-10-21): damage below it was healed after the return, which
   `Battle_Unit_Heal` applies, and damage above it was taken after the return.
+  Animate Dead does not recompute the unit's stored level, so a unit it returns keeps the level
+  it had before it died (`com1:0xAB474..0xAB842`; Raise Dead stores it again, `com1:0xAB3A6`).
+- In CoM 1, the Animated earlier control states a unit that Animate Dead returned in an earlier
+  combat and that survived it. It is a conversion of the overland stages, after the Undead
+  marker: its stage makes the return's persistent stores, `_UNITS.enchantments` set to
+  `UE_ANIMATED` alone and the Undead mutation (`com1:0xAB724`, `0xAB782`), with the unit owned by
+  the card's side and not on the combat-summon plane, and none of its battle-record stores. It is
+  admitted where the return admits a unit: one not Undead, not a hero and not Combat Summoned
+  (`com1:0xAB52B..0xAB53F`). The unit then loads as any unit does: the overland requests of the
+  stage after it are cast on the animated unit, its stored level is recomputed by the stored-level
+  Ruling, and its Damage Taken is ordinary.
 - The returned unit is killed by its remaining hit points as regular damage through
   `BU_ApplyDamage`. The square its caster clicks is one the screen's no-unit arm admits on the
   caster's half, and the screen's test of whether player 0 attacks is a test of the caster's side.
@@ -282,7 +298,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   control states. Thrown, breath and gaze attacks are unaffected. A ranged click keeps the
   ammunition and mana the rulings above state.
 - A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
-  Crusher. Damaged city walls are walls whose every segment is damaged.
+  Crusher, or in CoM 1 also by Disrupt or Cracks Call (`com1:0x82EC9`), which store the same value.
+  Damaged city walls are walls whose every segment is damaged.
 - Card A's unit makes the click and is the tactical attacker; card B's is the tactical
   defender. Which side is the strategic attacker and which the strategic defender is stated by
   the globals' Overland defender control, and a city on the combat square belongs to the
