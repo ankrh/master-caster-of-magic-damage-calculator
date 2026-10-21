@@ -2468,6 +2468,9 @@ int16_t __far BU_UnitLoadToBattle(int16_t battle_unit_idx, int16_t player_idx,
                                         /* 131:-- 160:-- com1:0x75D27..0x75D36 */
             grant_word = 0;            /* DEC AX leaves zero on the taken edge */
         else {
+            /* The lost draw skips only the grant and the Fantastic OR below; the unit is loaded,
+               its one caller FUN_75BE4 counts it, and the arrival activates it. -1 reaches only
+               the Demon Lord's arrival animation (F837.com1-demon-draw.evidence.md). */
             result = -1;               /* 131:-- 160:-- com1:0x75D38 */
             goto battlefield_tail;     /* 131:-- 160:-- com1:0x75D3B */
         }
@@ -2514,19 +2517,24 @@ static void FUN_760C0(int si);     /* the near helper, section F399 (CP 1.60 and
 /* The `wp` value tested, F468_UNITS_WP_UNKNOWN_09 (section F468), is the plane the class-0
    case's Create_Unit passes (com1:0x82F07). */
 
-void __far FUN_75BE4(int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy)
+/* The routine sets no return value, but AX survives from the loader on the load path: neither
+   `add sp,0xA` (com1:0x75C06) nor `inc word [0xC588]` (com1:0x75C09) touches it. The Demon Lord's
+   summon reads it (FUN_87BAA, com1:0x87D15, section F837); the class-0 case does not. */
+int16_t __far FUN_75BE4(int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy)
 {
     int16_t slot;                     /* SI */
+    int16_t loaded;                   /* AX after the loader */
                                       /* prologue com1:0x75BE4..0x75BE8; DI = player_idx at
                                          com1:0x75BE9 */
     if (_combat_total_unit_count < BATTLE_UNIT_APPEND_LIMIT) {
                                       /* 131:? 160:? com1:0x75BEC..0x75BF1 */
 load_at_end:
-        BU_UnitLoadToBattle(_combat_total_unit_count, player_idx, unit_idx, cgx, cgy);
+        loaded = BU_UnitLoadToBattle(_combat_total_unit_count, player_idx, unit_idx, cgx, cgy);
                                       /* `nop; push cs; call near 0x75C69`:
-                                         131:? 160:? com1:0x75BF3..0x75C06, call 0x75C03 */
+                                         131:? 160:? com1:0x75BF3..0x75C06, call 0x75C03;
+                                         0 or -1 (the Demon's lost draw, com1:0x75D38) */
         _combat_total_unit_count++;   /* 131:? 160:? com1:0x75C09 */
-        return;                       /* jmp 0x75C65, com1:0x75C0D */
+        return loaded;                /* jmp 0x75C65, com1:0x75C0D */
     }
     for (slot = 0;                    /* 131:? 160:? com1:0x75C0F; jmp 0x75C5F at com1:0x75C11 */
          slot < _combat_total_unit_count;
@@ -2536,14 +2544,108 @@ load_at_end:
                                       /* 131:? 160:? com1:0x75C13..0x75C25 */
             && _UNITS[_battle_units[slot].unit_idx].wp == F468_UNITS_WP_UNKNOWN_09) {
                                       /* 131:? 160:? com1:0x75C27..0x75C47 */
-            FUN_760C0(slot);          /* near, SI live: 131:? 160:? com1:0x75C49 */
+            FUN_760C0(slot);          /* near, SI live: 131:? 160:? com1:0x75C49. It uncounts
+                                         the last record and copies it over `slot`
+                                         (com1:0x760C0..0x760E7), so the load below lands in
+                                         the freed last slot (F837) */
             goto load_at_end;         /* jmp 0x75BF3, com1:0x75C4C */
         }
     }
     /* [0x75C4E, 0x75C5E) is FUN_7464F's tail, which its CoM 1 entry jumps to (com1:0x74695):
        `lcall 0380:0039` (FUN_85546), `mov sp,bp; pop bp; retf`, seven NOPs. */
-    return;                           /* epilogue com1:0x75C65..0x75C68 */
+    /* Nothing loaded: AX is the scan's last product, `slot * 0x6E` (com1:0x75C18) or
+       `_battle_units[slot].unit_idx << 5` (com1:0x75C3A); even, so never -1 (F837). */
+    return loaded;                    /* not a result; epilogue com1:0x75C65..0x75C68 */
 }
+
+/* ===========================================================================
+ * FUN_87BAA -- overlay 113 slot 9 (far 0388:004D), [0x87BAA, 0x87D2D); section F837 (Method B;
+ * F837.com1-demon-draw.evidence.md). The Demon Lord's summon of a Demon; its one caller is the
+ * unit-turn spell choice (com1:0x832E5). CoM 1 only here: MoM 1.31 differs at 0x87BC2..0x87C66
+ * and 0x87D13..0x87D14, and CP 1.60 in 157 bytes of the extent; neither is reconstructed.
+ * ======================================================================== */
+#define F837_OWN_IDLE_LIMIT         9      /* cmp ax,9 / jl, com1:0x87BF0 */
+#define F837_SUMMONS_MASK           0x1800 /* Attribs_1 bits 11-12, com1:0x87BFC */
+#define F837_SUMMONS_ONE            0x0800
+#define F837_SUMMONS_TWO            0x1000
+#define F837_MOVE_COST              4      /* sub al,4, com1:0x87C5C */
+#define F837_DEMON                  0xA9   /* com1:0x87C88 */
+#define F837_SUMMON_PLANE           9      /* com1:0x87C6B */
+#define F837_CREATE_ARG             2000   /* com1:0x87C67 */
+/* F468_Post_Raise (0428:0066 -> 0xAF380), _combat_attacker_player (DS:0xC586) and
+   _combat_grid_rows (DS:0xC524) are declared at the top of this file; Random (00B0:00D8,
+   0x0FFA8, 1..faces) is defined below. */
+extern int16_t __far Create_Unit(int16_t unit_type, int16_t owner_idx, int16_t wx, int16_t wy,
+                                 int16_t wp, int16_t city_or_seed);   /* 03C8:0020 -> 0x97B30 */
+extern int16_t _units;                                /* DS:0xBD92 */
+
+void __far FUN_87BAA(int16_t bu_idx)  /* [bp+6] -> SI, com1:0x87BB2; 131:= */
+{
+    int16_t own_idle;                 /* AX */
+    int16_t i;                        /* CX */
+    int16_t summons;                  /* [bp-2] */
+    int16_t cgx;                      /* DI */
+    int16_t cgy;                      /* [bp-4] */
+    int16_t loaded;                   /* AX from FUN_75BE4 */
+    int8_t moves;
+    struct s_BATTLE_UNIT __far *bu = &_battle_units[bu_idx];
+                                      /* prologue com1:0x87BAA..0x87BB1; com1:0x87BB5..0x87BC0;
+                                         131:= */
+    int8_t ctl = bu->controller_idx;  /* byte, com1:0x87BC2; 131: 0x87BC2 starts the bit step */
+
+    /* Bottom-tested and inclusive: it reads record [count], one past the last, and counts the
+       summoner itself when its status is 0. */
+    own_idle = 0;                     /* com1:0x87BC6..0x87BD0 */
+    i = 0;
+    do {
+        if (_battle_units[i].controller_idx == ctl
+                                      /* byte equality, com1:0x87BD2..0x87BD5 */
+            && _battle_units[i].status == 0)
+                                      /* byte equality, com1:0x87BD7..0x87BDC */
+            own_idle++;               /* com1:0x87BDE; six NOPs com1:0x87BDF..0x87BE4 */
+    } while (++i <= _combat_total_unit_count);
+                                      /* signed `jle`, com1:0x87BE5..0x87BED */
+    if (own_idle >= F837_OWN_IDLE_LIMIT)
+        return;                       /* signed, com1:0x87BEF..0x87BF5 (jmp 0x87D27) */
+
+    /* One summon used: 0x1800 -> 0x1000 -> 0x0800 -> 0, and 0 -> 0x0800. Same result as
+       1.31's sequence at 131:0x87BC2..0x87C63. */
+    summons = bu->Attribs_1 & F837_SUMMONS_MASK;      /* word, com1:0x87BF8..0x87BFF */
+    if (summons == F837_SUMMONS_ONE)                  /* com1:0x87C02 */
+        bu->Attribs_1 ^= F837_SUMMONS_ONE;            /* word store com1:0x87C2C */
+    else if (summons == F837_SUMMONS_TWO) {           /* com1:0x87C32 */
+        bu->Attribs_1 ^= F837_SUMMONS_TWO;            /* word store com1:0x87C40 */
+        bu->Attribs_1 |= F837_SUMMONS_ONE;            /* word store com1:0x87C54 */
+    } else
+        bu->Attribs_1 ^= F837_SUMMONS_ONE;            /* word store com1:0x87C54 */
+
+    moves = (int8_t)bu->movement_points;              /* +0x07, com1:0x87C58 */
+    bu->movement_points = (moves >= F837_MOVE_COST) ? moves - F837_MOVE_COST : 0;
+                                      /* signed byte, com1:0x87C5C..0x87C62; NOP com1:0x87C66;
+                                         131: no such store */
+
+    Create_Unit(F837_DEMON, (int16_t)bu->controller_idx, 0, 0, F837_SUMMON_PLANE,
+                F837_CREATE_ARG);     /* result not read; com1:0x87C67..0x87C91; 131:= */
+
+    do {                              /* com1:0x87C94; 131:= */
+        if ((int16_t)bu->controller_idx == _combat_attacker_player)
+                                                      /* com1:0x87C94..0x87CAA */
+            cgx = 14 - Random(3);                     /* 11..13, com1:0x87CAC..0x87CBB */
+        else
+            cgx = Random(3) + 7;                      /* 8..10, com1:0x87CBF..0x87CCC */
+        cgy = Random(3) + 8;                          /* 9..11, com1:0x87CCE..0x87CDB */
+    } while (_combat_grid_rows[cgy][cgx] >= 0);
+                                      /* signed byte, no other exit; com1:0x87CDE..0x87CEC */
+
+    loaded = FUN_75BE4((int16_t)bu->controller_idx, _units - 1, cgx, cgy);
+                                      /* com1:0x87CEE..0x87D0F; 131:= */
+    /* 1.31 passes 0 here (`xor ax,ax`, 131:0x87D13); CoM 1 NOPs it out, so the animation gets
+       the loader's 0, or -1 for a Demon that lost its draw. Either value takes the "summon
+       demon" message (0x882A0); -1 also takes 0xAF380's animated-cast arm. No battle record
+       differs (F837). */
+    F468_Post_Raise(_combat_total_unit_count - 1, cgx, cgy, loaded, bu_idx);
+                                      /* com1:0x87D12..0x87D24; NOPs com1:0x87D13..0x87D14 */
+}                                     /* epilogue com1:0x87D27..0x87D2C; 131:= */
 #endif
 
 /* R6.2d shared resolution helpers. */
@@ -7653,7 +7755,7 @@ L862F6:     /* the join, 0x862F6 -> 0x8675C */
 extern int16_t _units;                  /* DS:0xBD92 */
 extern int16_t __far Create_Unit(int16_t unit_type, int16_t owner_idx, int16_t wx, int16_t wy,
                                  int16_t wp, int16_t city_or_seed); /* 03C8:0020 -> 0x97B30 */
-extern void __far FUN_75BE4(int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy);
+extern int16_t __far FUN_75BE4(int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy);
                                         /* 0310:0061 -> 0x75BE4 */
 #endif
 #define SPELLDAT_CLASS_UNKNOWN_01 0x01  /* Haste; 0x863D2; table word 0x82F73 */
@@ -8034,7 +8136,9 @@ Class1_Join:
                                                                    131:?  160:?  com1:0x82F04..0x82F21, store 0x82F29 */
         if (created == CREATE_UNIT_CREATED)                     /* 131:?  160:?  com1:0x82F2C..0x82F30 */
         {
-            FUN_75BE4(ctrl_idx, _units - 1, arg_0C, arg_0E);    /* 131:?  160:?  com1:0x82F32..0x82F40 */
+            FUN_75BE4(ctrl_idx, _units - 1, arg_0C, arg_0E);    /* 131:?  160:?  com1:0x82F32..0x82F40;
+                                                                   its AX (the loader's 0 or -1) is
+                                                                   not read (F837) */
             /* The arrival animation, on the last battle slot whether or not FUN_75BE4 loaded the
                unit (its capped search can load none). */
             F468_Post_Raise(_combat_total_unit_count - 1, arg_0C, arg_0E,

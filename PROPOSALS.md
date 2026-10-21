@@ -1,15 +1,6 @@
 <!-- Tier: channel. Agents append; only the user merges, edits or deletes. -->
 
 Document: CLAUDE.md
-Section: Rulings, new bullet after the one beginning "A spell whose effect is one of several outcomes drawn at random"
-Change: addition
-Text:
-- In CoM 1, each draw of Mystic Surge's grant loop (`com1:0x80DEF`) is taken to select Mystic
-  Surge's own enchantment bit, so the loop grants nothing beyond it; an enchantment a draw could
-  grant is stated by its own control. A Combat Summoned Demon has the combat-summon loader's
-  grant (`0x75D3D..0x75D4D`), which its draw (`0x75D27`) is taken to give.
-
-Document: CLAUDE.md
 Section: Rulings, bullet beginning "Marked effects are admitted in stages"
 Change: deletion
 Text:
@@ -429,3 +420,14 @@ Consecration, Herb Mastery, Gate of Hades, Mana Leak, Entangle, Counter Magic, H
 Lycanthropy and Nightshade are not offered, because another control already states their outcome
 or the Rulings take the cast as landed. Stasis is not offered, because it only stops the unit
 acting, so the attack is not made. Terror is offered, because it also lowers the unit's To Hit.
+
+Document: CLAUDE.md
+Section: Rulings, new bullet after the one beginning "A spell whose effect is one of several outcomes drawn at random"
+Change: addition
+Text:
+- In CoM 1, each draw of Mystic Surge's grant loop (`com1:0x80DEF`) is taken to select Mystic
+  Surge's own enchantment bit, so the loop grants nothing beyond it; an enchantment a draw could
+  grant is stated by its own control. A Combat Summoned Demon's draw in the combat-summon loader
+  (`com1:0x75D27`) is such an outcome: the card states whether the Demon drew the grant
+  (`0x75D3D..0x75D4D`: save modifier −4, Life Steal and Death Touch, no Caster 40) or kept its
+  row's Caster 40; either way it is loaded, counted and active.
