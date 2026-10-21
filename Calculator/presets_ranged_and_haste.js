@@ -1653,12 +1653,12 @@ definePresets({
     version: V_COM,
     a: { atk:30, rtbType:'thrown', rtb:6, toHitMod:70, hp:10, abilities: { firstStrike: true } },
     b: { atk:1, toHitMod:70, hp:30 },
-    expected: { dmgToA: 1, sdDmgToA: 0.000, dmgToB: 30, sdDmgToB: 0.000 },
+    expected: { dmgToA: 1, sdDmgToA: 0.000, dmgToB: 30, sdDmgToB: 0.000, regDmgToB: 36.000, sdRegDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the CoM cap suspends First Strike for this fixture, so the ability has no effect left to remove.',
       'a.ability.firstStrike':
-        'Keep, and the absence is the rule under test. The cutoff reads the top figure\'s HP at the start of the exchange, so the 6 pending Thrown damage does not drop the 30-HP figure under CoM\'s 24 and B still counters for 1. firstStrikeCapRemovedThrownCoM2 runs the same shape in CoM2, where the cap is gone, and pins dmgToA 0. version-dead is expected - firstStrikeCapCoM is the only other com_6.08 First Strike preset and it asserts the same suspension.',
+        'Keep, and the absence is the rule under test. BU_AttackTarget grants First Strike only while the defender\'s `(int8)(hits - front_figure_damage)` is below 25. It reads that from the record after the thrown call (com1:0x996A8..0x996B2), and the thrown damage is still pending, not on the record. So the 30-HP figure stays above the cutoff, First Strike is suspended, and B counters for 1. Counting the pending damage would leave 24 and A would strike first, for dmgToA 0. The regular-damage record holds the uncapped 6 + 30 = 36. firstStrikeCapRemovedThrownCoM2 runs the same shape in CoM2, where the cap is gone, and pins dmgToA 0. version-dead is expected - firstStrikeCapCoM is the only other com_6.08 First Strike preset and it asserts the same suspension.',
     },
   },
   firstStrikeCapRemovedThrownCoM2: {

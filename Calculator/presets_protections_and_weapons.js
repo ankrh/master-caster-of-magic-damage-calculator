@@ -469,16 +469,16 @@ definePresets({
 
   // --- Supernatural ---
   supernaturalFormulaCoM: {
-    desc: 'Supernatural (CoM): the roster trait has no combat effect; 9 melee fully blocked deals 0 damage',
+    desc: 'Supernatural (CoM 1): no attack effect. 9 melee at 100% to hit against 20 Defense dice at 30% each: the damage is 9 less the blocks, floored at 0, for 3.073; no minimum raises it.',
     version: V_COM,
     a: { atk:9, toHitMod:70, hp:10, abilities: { supernatural: true } },
-    b: { def:9, toBlkMod:70, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
+    b: { def:20, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.073, sdDmgToB: 1.904 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the claim is that CoM 1 preserves the roster trait but runs no live test on it, so the only feature the fixture adds cannot move the number.',
+        'Inert by construction: the claim is that CoM 1 keeps the Supernatural bit ($2000) but its attack never acts on it, so the only feature the fixture adds cannot move the number.',
       'a.ability.supernatural':
-        'Keep, and the absence is the rule under test: the version test is made twice, independently. `supernaturalMinDamageFn` returns no callback outside `com2_`, and `supernaturalMinDamageForHits` computes the minimum only for `com2_` and otherwise returns 0 (both combat_abilities.js), so CoM 1 has no blocked-attack minimum and all 9 blocked hits deal 0. Widening either guard alone still leaves this at 0; widen both and the same fixture reads Round(9 x 34/100) = 3 for 3.000. version-dead is expected - this is the only com_6.08 preset that configures Supernatural, its three live arms all being com2_1.05.11: supernaturalFormulaCoM2, supernaturalMagicImmunityRangedCoM2 and supernaturalFireBreathFireImmunityCoM2.',
+        'Keep, and the absence is the rule under test. CoM 1 has a minimum-damage floor of sar(hits - 5, 1) after the first Defense roll (com1:0x9984B, applied at 0x9985B), but it is gated on the Destruction bit $0020 (com1:0x99861), and the resolver\'s only $2000 test is dead (com1:0x99D58, jumped over at 0x99D5D) (Reference docs/DOS reconstructed/D38.evidence.md, F449.5d.com1-attack.evidence.md *Supernatural*). If Supernatural reached that floor, 9 hits would deal at least 2 and the mean would be about 3.41. The 20 Defense is what makes the floor visible: it leaves a damage of 0 or 1 about a quarter of the time. version-dead is expected: this is the only com_6.08 preset that configures Supernatural; its three live arms are all com2_1.05.11 (supernaturalFormulaCoM2, supernaturalMagicImmunityRangedCoM2 and supernaturalFireBreathFireImmunityCoM2).',
     },
   },
   supernaturalFormulaCoM2: {
@@ -2114,14 +2114,14 @@ definePresets({
 
   // --- Defense Rollover (wounded top figure) ---
   defRolloverWoundedCoM: {
-    desc: 'MoM/CoM: top fig wounded (1/2 HP); rollover at fullHP=2, net 2 hits fullHP threshold → no fresh roll → E=2.000',
+    desc: 'CoM 1: wounded top figure (1 of 2 HP). 3 hits at 100% less a 30% Defense die. The spill takes the figure\'s full 2 HP off the strike while its old 1 damage stays in the running total, so only the strike\'s remainder meets the next figure\'s fresh die: 3 land with probability 0.49, else 2. E = 2.490',
     version: V_COM,
     a: { figs: 1, atk: 3, toHitMod: 70, def: 0, hp: 20 },
-    b: { figs: 2, hp: 2, dmg: 1, def: 1, toBlkMod: 70, atk: 0 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000, regDmgToB: 3.000, sdRegDmgToB: 0.000 },
+    b: { figs: 2, hp: 2, dmg: 1, def: 1, atk: 0 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.490, sdDmgToB: 0.500, regDmgToB: 3.490, sdRegDmgToB: 0.500 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. Nothing to ablate by construction, because the rule is a numeric state rather than a feature: the fixture states only figs/atk/toHitMod/def/hp/dmg/toBlkMod, and none of those is an ability, one of `candidates()`\' unit or identity fields, or a combat global (tools/preset_vacuity_sweep.js). What decides the number is `b`\'s `dmg: 1` against a 2x2 pool. The DOS engines are handed no top-figure threshold - `isCoM2 ? woundedTopFigHP(cap, b.hp) : undefined` (combat_phases.js, for every channel and both sides) - so the chain rolls over at the full 2 HP (engine.js): 3 hits less 1 block is exactly 2, the boundary is reached with nothing left to carry, and the total is 2. defRolloverWoundedCoM2 states the same units on CoM 2, with `hitChance` for `toHitMod` as ui_state.js requires, and pins 1.000.',
+        'Keep. Nothing to ablate by construction, because the rule is a numeric state rather than a feature: the fixture states only figs/atk/toHitMod/def/hp/dmg, and none of those is an ability, one of `candidates()`\' unit or identity fields, or a combat global (tools/preset_vacuity_sweep.js). What decides the number is `b`\'s `dmg: 1` against a 2x2 pool. BU_ProcessAttack adds the front figure\'s damage to the running total (com1:0x9A3AB). It runs the figure loop while the figure\'s full hits are at most strike plus total (0x9A4CE..0x9A4E6). Each pass takes the full 2 hits off the strike (0x9A3B4) and rolls Defense again on what the strike has left (0x9A4A7); the overflow held in the total meets no die. With 3 unblocked hits the strike keeps 1, which the second die blocks 30% of the time. With 2 hits after a block, the strike keeps 0. So the total is 3 with probability 0.7 x 0.7 and otherwise 2. Two other models give different numbers: one Defense roll for the whole strike gives 2.700, and a fresh die on the whole overflow at the remaining 1 HP gives 2.400. The regular-damage record includes the 1 damage the figure already had.',
     },
   },
   defRolloverWoundedCoM2: {
@@ -2188,13 +2188,13 @@ definePresets({
   },
 
   // --- Large Shield (CoM/CoM2: +3) ---
-  largeShieldCom2Ranged: {
-    desc: 'Large Shield Ranged (CoM): missile 4 (100% hit) vs def 1+3=4 (100% block) → 0',
+  largeShieldRangedCoM1: {
+    desc: 'Large Shield Ranged (CoM 1): +3 Defense (com1:0x9A64F). Missile 4 at 100% to hit against Defense 1+3 = 4 at 30% a die: 4 - 1.2 = 2.800 (MoM\'s +2 would give 3.100, no shield 3.700)',
     a: { toHitMod: 70, rtbType:'missile', rtb:4, hp:10 },
-    b: { def:1, toBlkMod:70, hp:10, abilities: { largeShield: true } },
+    b: { def:1, hp:10, abilities: { largeShield: true } },
     rangedCheck: true, rangedDist: 1,
     version: V_COM,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.916 },
   },
 
   // --- Blur ---

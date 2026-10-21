@@ -1455,7 +1455,7 @@ const TEST_TREE = [
       { name: 'Holy Weapon', keys: ['holyWeaponThrownMoM', 'holyWeaponThrownPatched', 'holyWeaponThrownFlatPathMoM131'] },
       { name: 'Immolation', keys: ['dualSourceImmolationCoM2', 'dualSourceImmolationWarlord', 'immolationRangedMoM', 'immolationNotRangedPatched', 'immolationNotRangedCoM', 'immolationMoMStrength', 'immolationEnchantmentCastMoM131', 'doomBatVsBarbarianSpearmenMoM131', 'immolationCoMStrength10', 'immolationWithThrown', 'immolationNotThrownCoM2'] },
       { name: 'Invisibility', keys: ['invisToHitMoM', 'blurInvisCoM'] },
-      { name: 'Large Shield', keys: ['largeShieldRangedMissile', 'largeShieldCom2Ranged'] },
+      { name: 'Large Shield', keys: ['largeShieldRangedMissile', 'largeShieldRangedCoM1'] },
       { name: 'Land Linking', keys: ['raiseDeadBeforeLandLinkingCoM', 'landLinkingRangedCoM', 'landLinkingRangedCoM2'] },
       { name: 'Lionheart', keys: ['lionheartHpMoM', 'lionheartHpCoM2', 'lionheartHpUnflooredCoM2', 'lionheartThrownMoM', 'lionheartThrownCoM2'] },
       { name: 'Heroism', keys: ['heroismAttackerMoM131', 'heroismDefenderVeteranMoM131', 'heroismCustomAttackerMoM131', 'heroismCustomDefenderVeteranMoM131', 'heroismWarlordAttackerMoM131', 'heroismEliteCrusadeWarlordDefenderMoM131'] },

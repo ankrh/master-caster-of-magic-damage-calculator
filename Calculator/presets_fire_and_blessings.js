@@ -295,14 +295,14 @@ definePresets({
     },
   },
   predefPhantomWarriorsVsGreatDrakeCoM: {
-    desc: 'Phantom Warriors vs Great Drake (CoM): roster Illusion zeroes defense 11 → 7 figs x 3 melee x 30% = 6.300 (0.321 if the roster token fails to match)',
+    desc: 'Phantom Warriors vs Great Drake (CoM 1): the melee click is refused. The roster Great Drake flies, and Phantom Warriors neither flies nor has a thrown, breath or gaze attack, so BU_Can_Reach_Target fails in the click handler and neither side takes damage. Illusion is never reached.',
     version: V_COM,
     aUnitName: 'Phantom Warriors',
     bUnitName: 'Great Drake',
-    expected: { dmgToB: 6.300, sdDmgToB: 2.100, regDmgToA: 7.000, sdRegDmgToA: 0.001 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The CoM 1 arm of the roster-wiring coverage; the discriminator is aUnitName together with the version, neither of which candidates() reaches. A failed token match gives 0.321 against this 6.300.',
+        'Keep only until a replacement exists. The click is refused, so this fixture pins only that the roster Great Drake\'s Flight reaches the reach test. It no longer covers the roster Illusion token it was written for: a failed token match gives the same 0.',
     },
   },
 

@@ -1925,12 +1925,12 @@ definePresets({
     },
   },
   holyBonusReachesThrownCoM1: {
-    desc: 'CoM 1 writes Holy Bonus to the one shared `.ranged` slot of the DOS engines, so the same Thrown attack the CoM2 aura skips does take it. Melee 1 + 4 = 5 is fully blocked by 5 defense; thrown 6 + 4 = 10 for 10 − 5 = 5 (writing the narrow CoM2 ranged field would leave the thrown at 6, for 1).',
+    desc: 'CoM 1 adds Holy Bonus to the one shared `ranged` field of the DOS battle record (BU_Apply_Battlefield_Effects, com1:0x900EF), as well as to melee (0x900E1), so the same Thrown attack the CoM2 aura skips does take it. All at 100% to hit against 5 Defense dice at 30% each (1.5 blocked on average): melee 1 + 4 = 5 for 3.5, thrown 6 + 4 = 10 for 8.5, total 12.001. If the thrown kept its 6 it would deal 4.5, for 8.0 in all.',
     version: V_COM,
     a: { figs:1, atk:1, rtbType:'thrown', rtb:6, toHitMod:70, hp:20,
       abilities: { }, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
-    b: { figs:1, atk:0, def:5, toBlkMod:70, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+    b: { figs:1, atk:0, def:5, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.001, sdDmgToB: 1.449 },
   },
   holyBonusReachesMissileCoM2: {
     desc: 'Control for the Thrown case: a conventional ranged attack does take the Holy Bonus aura. Missile 6 + 4 = 10 − 2 def = 8.',
