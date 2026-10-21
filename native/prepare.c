@@ -76,7 +76,7 @@ static void unsupported_append_decimal(EngineState *g,int64_t value){
 // a participant, and its Damage Taken is not applied (CLAUDE.md, *Rulings*).
 //
 // In CoM 1 the card's Damage Taken is the unit's damage at the click, whatever a return left
-// (CLAUDE.md, *Rulings*, as PROPOSALS.md proposes it): damage above what the unit's
+// (CLAUDE.md, *Rulings*): damage above what the unit's
 // figures hold was taken after the return, and is applied as above; damage below it was healed
 // after the return, and the difference is one `Battle_Unit_Heal` of it with `temp_hits` 0, the
 // heal every returned unit can receive (Herb Mastery or a combat Regeneration, the preparation

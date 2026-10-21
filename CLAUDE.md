@@ -53,6 +53,12 @@ not made; Confusion's outcomes only stop a unit acting or move it to the other s
 cards state by where the unit is placed. Black Sleep is offered because it also changes the
 damage the unit takes.
 
+In CoM 1 (user, 2026-10-20 and 2026-10-21), Uranus' Blessing, Alchemy, Altar of Battle,
+Consecration, Herb Mastery, Gate of Hades, Mana Leak, Entangle, Counter Magic, Heroic Heart,
+Lycanthropy and Nightshade are not offered, because another control already states their outcome
+or the Rulings take the cast as landed. Stasis is not offered, because it only stops the unit
+acting, so the attack is not made. Terror is offered, because it also lowers the unit's To Hit.
+
 Game bugs are reproduced faithfully, except where a deliberate deviation below says otherwise. The source of truth for formulas and sequence is the binaries, `WIZARDS.EXE` and `CASTER.EXE`. Gaps in the reconstructed source are filled as `TASKS.md` rows, by the method *Working on tasks* names.
 
 ## Sources and authority
@@ -101,27 +107,52 @@ Where the calculator cannot know what happened before the click, these rulings d
   engine's draw can never produce for the unit, such as Chaos Channels' Wings on a flying unit, is
   refused, as the engine's own reroll would refuse it. Marking two outcomes of one spell states two
   casts, each admitted against the records the earlier one left.
+- In CoM 1, each draw of Mystic Surge's grant loop (`com1:0x80DEF`) is taken to select Mystic
+  Surge's own enchantment bit, so the loop grants nothing beyond it; an enchantment a draw could
+  grant is stated by its own control. A Combat Summoned Demon's draw in the combat-summon loader
+  (`com1:0x75D27`) is such an outcome: the card states whether the Demon drew the grant
+  (`0x75D3D..0x75D4D`: save modifier −4, Life Steal and Death Touch, no Caster 40) or kept its
+  row's Caster 40; either way it is loaded, counted and active.
 - A spell that can be cast in combat but not overland is modelled as a combat cast.
 - A spell that can also be cast overland is modelled as an overland cast, stored on the
   persistent unit record before the combat loads.
 - Marked effects are admitted in stages. A conversion is an effect that can change whether
   another request is admitted (MoM 1.31: Chaos Channels, Black Channels, Lycanthropy, Zombie
-  Mastery and the game's other undead conversions); each version declares its conversions and
-  their order. The overland requests run once on the unit before any conversion, and after each
-  conversion they all run once more. The combat then loads and its requests run, curses last,
-  after every conversion. A request's effect is the one its last admitting stage left; a request
-  not in effect after the last stage is refused, with its last refusal.
+  Mastery and the game's other undead conversions; CoM 1: Chaos Channels, Lycanthropy, Zombie
+  Mastery, the game's undead conversions, and Raise Dead and Animate Dead); each version declares
+  its conversions and their order. The overland requests run once on the unit before any
+  conversion, and after each conversion they all run once more. The combat then loads and its
+  requests run, curses last, after every conversion. In CoM 1 Raise Dead and Animate Dead are
+  conversions of the combat stage and run before its other requests; after one of them, a request
+  for a spell that can be cast in combat runs again as a combat cast, and the overland requests do
+  not run again. A request's effect is the one its last admitting stage left; a request not in
+  effect after the last stage is refused, with its last refusal.
+- In CoM 1 Blood Lust is an undead conversion after the Chaos Channels outcomes and the Undead
+  marker; its stage states the Undead mutation the constructor stores on the persistent record
+  (`com1:0x8F4AC`), as a build of the unit after the cast leaves it.
 - A card that states an already-converted unit had that conversion run as such a stage. A unit
   marked Undead gets its Undead marker as a conversion after its first stage. A roster unit the
-  game also makes by converting a unit in place (MoM 1.31 and CP 1.60: Zombies by Zombie Mastery, Werewolves
-  by Lycanthropy) was converted from a High Men Spearmen unit, which every such conversion admits
-  and whose type no target-screen test refuses; the conversion's own stores then apply. A request
-  whose admission before such an implicit conversion would make the conversion's own admission
-  fail is taken as cast after it.
+  game also makes by converting a unit in place (MoM 1.31, CP 1.60 and CoM 1: Zombies by Zombie
+  Mastery, Werewolves by Lycanthropy) was converted from a High Men Spearmen unit, which every
+  such conversion admits and whose type no target-screen test refuses; the conversion's own stores
+  then apply. A request whose admission before such an implicit conversion would make the
+  conversion's own admission fail is taken as cast after it.
+- In CoM 1, a card marked Raise Dead or Animate Dead states a unit killed by regular damage in
+  this combat after the combat-start passes and returned by that spell (`com1:0xAB04D`,
+  `0xAB474`). The target the engine takes for a caster other than player 0 (`DS:0x4995`,
+  `DS:0x4997`) is the card's unit. The card's Damage Taken is the unit's damage at the click,
+  whatever the return left (user, 2026-10-21): damage below it was healed after the return, which
+  `Battle_Unit_Heal` applies, and damage above it was taken after the return.
+- The returned unit is killed by its remaining hit points as regular damage through
+  `BU_ApplyDamage`. The square its caster clicks is one the screen's no-unit arm admits on the
+  caster's half, and the screen's test of whether player 0 attacks is a test of the caster's side.
+  Player 0's unit list picks the card's unit, and is cancelled when it lists none. After a return,
+  a stored overland unit enchantment that cannot be cast in combat is refused: the return cleared
+  it (`com1:0xAB32A`, `0xAB724`).
 - The card's Undead marker is admitted if either: the unit type isn't Fantastic and, in CP 1.60,
   the unit isn't a hero carrying a Chaos Channels outcome; or the unit isn't a hero, isn't
   Death-race, and isn't one of the six combat-summon types. Death-race is the battle race at the
-  marker's stage.
+  marker's stage. In CoM 1 it is admitted on every unit that is not Combat Summoned.
 - The battle is tactical combat: an engine or script test of whether it is, is taken as true.
 - Doom Mastery is absent: an engine or script test of whether a wizard has it is taken as false.
 - A `.CAS` `IF` condition whose brackets do not balance is read as its author evidently intended:
@@ -140,22 +171,33 @@ Where the calculator cannot know what happened before the click, these rulings d
 - In the DOS versions card A's side is player 0, the human player. An engine read that tests
   whether a unit, or the strategic attacker, is the human's takes card A's side as the human's
   (MoM 1.31: the active unit and the combat-start passes on `g_BD8C`, `Battle_Unit_Attack`'s
-  `0x9AD1F`); the target screen follows the target-screen Ruling instead. The Chaos Surge control
-  states that player 0 has Chaos Surge, since MoM 1.31 reads player 0's flag for units of both
-  sides (`0x8F11C`) and CP 1.60 every player's (`0x8F177`). The other reads of player 0 change nothing the calculator publishes and are
-  not modelled beyond the ported routines (`Reference docs/DOS reconstructed/F444.player-zero.evidence.md`).
+  `0x9AD1F`); the target screen follows the target-screen Ruling instead. In MoM 1.31 and
+  CP 1.60 the Chaos Surge control states that player 0 has Chaos Surge, since MoM 1.31 reads
+  player 0's flag for units of both sides (`0x8F11C`) and CP 1.60 every player's (`0x8F177`). In
+  CoM 1 it states how many players hold Chaos Surge, 0 to 5, which `BU_Construct` counts
+  (`com1:0x8F0F2..0x8F106`). The other reads of player 0 change nothing the calculator publishes
+  and are not modelled beyond the ported routines
+  (`Reference docs/DOS reconstructed/F444.player-zero.evidence.md`).
+- In CoM 1 a card's Eternal Night control states that the wizard of the card's original side
+  holds Eternal Night, and the globals' Eternal Night count, 0 to 3, states how many players who
+  own neither card's side hold it (`com1:0x90B11`).
 - A DOS combat enchantment the globals frame states for the whole battlefield rather than for one
-  card's side (in MoM 1.31: True Light, Darkness and Warp Reality) is cast by player 0, the wizard
-  of card A's side.
+  card's side (in MoM 1.31: True Light, Darkness and Warp Reality; in CoM 1: Darkness and Warp
+  Reality) is cast by player 0, the wizard of card A's side.
 - A grant made when a unit is built in a city applies only if some city could have built both the
   unit and the granting building: a city of the unit's race, or of any race for a generic unit,
   where neither the unit's required buildings nor the granting building, nor any of their
   prerequisites, is forbidden to that race. The version's own race and building data decide this.
   Where a script tests a unit's type id, a custom card is matched by its type id, not its name.
+  In CoM 1 a city with Uranus' Blessing grants weapon quality and Orihalcon whatever its race and
+  buildings (`City_Best_Weapon`, `com1:0xED2B4`). The Orihalcon mark states that
+  `City_Best_Weapon` granted Orihalcon with the unit's weapon quality (`0xED376`), and is refused
+  on a unit created with none.
 - A custom card's unit answers an engine test of its unit-type row against a range of rows
   (MoM 1.31 `Calc_Unit_Level`'s tests against Magic Spirit's row, `0x97654` and `0x977EF`) from
   its Fantastic control: a non-Fantastic custom card is below the first summoned creature's row,
-  a Fantastic one at or above it.
+  a Fantastic one at or above it. In CoM 1 these tests compare with row `0x97` (`com1:0x97656`,
+  `0x977EF`), and a non-Fantastic custom card is below it.
 - The `wallOfFire` global states that the city on the combat square has Wall of Fire; whether
   the click crosses the wall and burns the attacker is the engine's own test of the units'
   squares. Warlord's Wall of Fire has a second, separately stated effect: the per-unit
@@ -171,22 +213,29 @@ Where the calculator cannot know what happened before the click, these rulings d
   strategic attacker) is taken as not firing.
 - The rounds before the click are not simulated: neither the turns that run without player
   input (in MoM 1.31 and CP 1.60 the wizard's combat cast `0x831CB`, whose chooser `0xB9B60` can
-  return a spell in MoM 1.31, and the units' turn `0x8972C`) nor any other action before the
-  click. What was cast or
-  done in them, in whichever round and by whichever side, is stated by the cards' and the
-  globals' controls, and a marked effect is applied as a request after the combat loads. Which
-  side is the computer player is not known, so a restriction the engine places only on the
-  computer's choice of spell or target is not applied; the spell's own admission is.
+  return a spell in MoM 1.31, and the units' turn `0x8972C`; CoM 1 adds the item-power summons
+  of `com1:0x85546`) nor any other action before the click. What was cast or done in them, in
+  whichever round and by whichever side, is stated by the cards' and the globals' controls, and a
+  marked effect is applied as a request after the combat loads. Which side is the computer player
+  is not known, so a restriction the engine places only on the computer's choice of spell or
+  target is not applied; the spell's own admission is. CoM 1's combat-start pass acts on the units
+  before the first action (`com1:0x6C580`: Cloud of Shadow's Mana Leak and Terror, from
+  `0x9E8C0`); it is a combat-start pass, not a round before the click, and runs.
+- In CoM 1 every Terror cower roll before the click (`com1:0x6C763`) is taken as resisted, so
+  Terror stops no unit. A marked Terror states that the opposing side holds Terror (combat
+  enchantment `0x10`/`0x11`) and that the preparation pass has marked the unit (`0x6C73D`).
 - The attacker has movement left at the click. Movement is out of scope, so an engine movement
   computation whose result is not established (MoM 1.31 `Battle_Unit_Moves2`'s ordinary path,
   `0x9F151`, whose Endurance term reads an unwritten frame word; stored by the preparation pass
   at `0x6C6C7`) is taken to leave some, and the click handler's test of them (MoM 1.31
   `0x6D299`) passes unless a ported store leaves none, such as the preparation pass's store for a
-  unit in Black Sleep (`0x6C9CF`) or `Battle_Unit_Moves2`'s return while `Web_HP` is positive.
-  Entangle's loss of movement (MoM 1.31 and CP 1.60) is movement, and is not offered.
-- A custom card's unit that has a ranged attack and no Caster flag is stated with 4 ammunition, the
-  number the roster's shot-using units carry; a roster unit keeps its own. The engine's ammunition
-  tests then run as written.
+  unit in Black Sleep (`0x6C9CF`; in CoM 1 also Stasis, `com1:0x6C9B4`) or
+  `Battle_Unit_Moves2`'s return while `Web_HP` is positive. Entangle's loss of movement (MoM 1.31,
+  CP 1.60 and CoM 1) is movement, and is not offered.
+- A custom card's unit that has a ranged attack and no Caster flag (in CoM 1, which spends
+  ammunition on every ranged click, any custom card's unit that has a ranged attack) is stated
+  with 4 ammunition, the number the roster's shot-using units carry; a roster unit keeps its own.
+  The engine's ammunition tests then run as written.
 - A custom card's `unit_types` row is zero in every byte the card does not state, except
   `Move_Halves`, which is 1, so that the attacker has movement left (MoM 1.31 `Unit_Moves2`
   reads it at `0x985B2`).
@@ -196,17 +245,20 @@ Where the calculator cannot know what happened before the click, these rulings d
   before the click, such as MoM 1.31's preparation-pass Regeneration (`Battle_Unit_Heal` at
   `0x6CB4D`), does not reduce it. The unit is taken to enter the combat undamaged and to have
   received the card's damage during the combat, after the combat-start passes and before the click.
-  A unit the loader sets aside (CP 1.60: a non-flying sailing transport in a stated city,
-  `160:0x76233`) is not a participant, and its Damage Taken is not applied.
+  The combat requests are taken as cast before that damage, so CoM 1's Exaltation
+  (`Battle_Unit_Heal(t, 8, 1)`, `com1:0x82B84`) heals none of it. A unit the loader sets aside
+  (CP 1.60: a non-flying sailing transport in a stated city, `160:0x76233`; CoM 1: the same
+  test, `com1:0x76233`) is not a participant, and its Damage Taken is not applied.
 - A unit's stored level at the click is `Calc_Unit_Level` of the card's stated base experience,
   Heroism, Crusade and the owner's Warlord retort (MoM 1.31: the game recomputes it every turn
   and when Crusade or Heroism is cast), not a level left stale by an earlier state.
 - A unit of a Fantastic type row is stated as the game creates it, at level 0 with no weapon
-  quality (MoM 1.31 and CP 1.60 `Create_Unit`, 0x97C9A, 0x97CFC), except that Zombies and
-  Werewolves keep the card's weapon quality, since the game also makes them from a normal unit in
-  place (Zombie Mastery, 131:0x9C441, 160:0x9C460; Lycanthropy, 0xADA5A in both). A unit that
-  Chaos Channels, Black Channels or
-  Undead makes Fantastic keeps its level and weapons.
+  quality (MoM 1.31 and CP 1.60 `Create_Unit`, 0x97C9A, 0x97CFC; CoM 1 0x97CF5, 0x97D1B), except
+  that Zombies, and in MoM 1.31 and CP 1.60 Werewolves, keep the card's weapon quality, since the
+  game also makes them from a normal unit in place (Zombie Mastery, 131:0x9C441, 160:0x9C460,
+  com1:0x9C460; Lycanthropy, 0xADA5A in all three, whose CoM 1 form clears the weapon quality at
+  com1:0xADA77). A unit that Chaos Channels, Black Channels or Undead makes Fantastic keeps its
+  level and weapons.
 - The grid the click reads (MoM 1.31 `0x6D3EE`'s) is filled from the records at the click, and
   the `Image_Effect` it reads for each unit is the one the redraw pass (MoM 1.31 `0x774FB`)
   computes from those records, the units' squares included. The game's fill reads whichever
@@ -224,10 +276,11 @@ Where the calculator cannot know what happened before the click, these rulings d
 - A melee click is made by an attacker whose shots are spent. When the Ranged attack control is
   unticked and the attacker's ranged attack is one the game spends (MoM 1.31
   `Battle_Unit_Has_Ranged_Attack`: a missile, boulder or magic ranged type), the click is made
-  with the record the game's last-shot stores leave (MoM 1.31 `0x9B38C`/`0x9B3EC`): no ranged
-  type, ranged strength 0, and no ammunition or mana. The engine's own choice of exchange then
-  makes the melee attack the control states. Thrown, breath and gaze attacks are unaffected. A
-  ranged click keeps the ammunition and mana the rulings above state.
+  with the record the game's last-shot stores leave (MoM 1.31 `0x9B38C`/`0x9B3EC`; CoM 1
+  `com1:0x9B135`/`0x9B147` and `0x9B3EC`): no ranged type, ranged strength 0, and no ammunition
+  or, outside CoM 1, mana. The engine's own choice of exchange then makes the melee attack the
+  control states. Thrown, breath and gaze attacks are unaffected. A ranged click keeps the
+  ammunition and mana the rulings above state.
 - A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
   Crusher. Damaged city walls are walls whose every segment is damaged.
 - Card A's unit makes the click and is the tactical attacker; card B's is the tactical
@@ -236,9 +289,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   strategic defender. In MoM 1.31 and CP 1.60, which offer no Overland defender control, card
   B's side is the strategic defender.
 
-In MoM 1.31 and CP 1.60, each Received holy bonus and Received resistance to all control states the strongest contribution supplied by off-card units of that card’s original side. Received resistance to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
+In MoM 1.31, CP 1.60 and CoM 1, each Received holy bonus and Received resistance to all control, and in CoM 1 each Guiding Beacon aura, Divine Barrier aura and Soul Linker aura control, states the strongest contribution supplied by off-card units of that card’s original side. Received resistance to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
 
-In MoM 1.31 and CP 1.60, the Ally has Wind Walking control states that another unit of the card's original side holds Wind Walking. The engine's water participation test (MoM 1.31 `FUN_9E979`) reads that unit as one of the side's units; it supplies no other state and is not a combat participant.
+In MoM 1.31, CP 1.60 and CoM 1, the Ally has Wind Walking control states that another unit of the card's original side holds Wind Walking. The engine's water participation test (MoM 1.31 `FUN_9E979`) reads that unit as one of the side's units; it supplies no other state and is not a combat participant.
 
 - In every version, city context is fixed before preparing units. A city is present exactly
   when City walls is not None or a city enchantment is selected. City positions alone do not
@@ -249,16 +302,21 @@ In MoM 1.31 and CP 1.60, the Ally has Wind Walking control states that another u
   Sailing, the combat square's terrain selects no special rule: an engine test of its terrain
   class (MoM 1.31 `0xED6A5`, and `0x9E8C0`'s grid-word tests) takes the answer that selects
   none. A city combat is the strategic attacker's overland move into the city
-  (MoM 1.31: `g_9284` 1, `g_9286` the city's index).
+  (MoM 1.31: `g_9284` 1, `g_9286` the city's index). The stated city has no `[0x9CC8]` record,
+  so the battlefield is never of the builder's kind 3 (CoM 1: the fortress's lightning,
+  `com1:0xAE3E9`, does not strike).
 
 - In every version, City positions describe placement within an independently stated city;
-  they do not establish city combat. With no city, position selections are ignored. With a
+  they do not establish city combat. With no city, position selections are ignored, and the
+  units stand at the click's distance on a pair of squares on which the engine allows the attack
+  wherever such a pair exists; if none exists, both sides deal zero damage with a reason. With a
   city, each card states Outside, Wall or Inner, and each engine routine decides whether
   that position matters to its effect. The units stand at the click's distance on a pair
   of squares of those kinds on which the engine allows the attack wherever such a pair
   exists, including native gate and ability exceptions. If no compatible pair exists,
-  both sides deal zero damage with a reason. In MoM 1.31, Wall names the twelve boundary
-  squares of the city's 4x4 and Inner its four inner squares, whether walls are present or not.
+  both sides deal zero damage with a reason. In the DOS versions, Wall names the twelve
+  boundary squares of the city's 4x4 and Inner its four inner squares, whether walls are present
+  or not.
 
 ## Deliberate deviations
 
@@ -267,11 +325,11 @@ preferred, even when it is the more expensive of the two. A choice made against 
 named as one when it is proposed, and listed here.
 
 - **MoM 1.31 HP fields do not wrap.** The calculator retains `hits`, `Extra_Hits` and `front_figure_damage` as integers, without eight-bit wrapping or signed-byte reinterpretation. Life Steal follows the native healing, figure restoration and surplus-healing calculation, but these three fields retain their integer results through subsequent recalculations and attacks. Other record fields retain their native widths. This intentionally avoids negative HP, healing-induced damage and damage-loop cycles caused by these fields overflowing in the game.
-- **Only total Damage Taken is a starting-state input.** Irrecoverable/Irreversible Damage, Undeath Damage and Bonus HP/Extra Hits are exact internal state but are not exposed on the card or matrix, which start from Regular damage with zero bonus and no explicit override.
+- **Only total Damage Taken is a starting-state input.** Irrecoverable/Irreversible Damage, Undeath Damage and Bonus HP/Extra Hits are exact internal state but are not exposed on the card or matrix, which start from Regular damage with zero bonus and no explicit override. A request can still write them before the click, as CoM 1's Exaltation writes Bonus HP.
 - **Wall Crusher is not applied to the city-wall defense bonus.** In CoM2 a Wall-Crusher attacker calls `CrushWall` before its own attack resolves, so an intact segment's +3 becomes +1 within the same click. The calculator does not model that transition.
 - **Rust's two resistance rolls are represented as a single control despite being two independent conditions in the binary.**
-- **A spell ward's counter of combat spells is not modelled.** CoM 1's Realm Ward and CoM2's and
-  Warlord's Spell Ward apply only their stat penalties to units of the warded realm; MoM 1.31's
+- **A spell ward's counter of combat spells is not modelled.** CoM 1's, CoM2's and Warlord's Spell
+  Ward apply only their stat penalties to units of the warded realm; MoM 1.31's
   and CP 1.60's Spell Ward has no stat effect and is not offered. No cast is
   refused by a ward, although the helptext of each build says the ward counters every combat spell
   of its realm cast in the city unless the caster has researched Spell of Mastery.

@@ -17,8 +17,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
-| 2 | **F821** | CoM 1 sweep against the oracle: the sweep covers CoM 1 and a bounded run agrees (its one defect fixed); the full run (about 4 h) awaits the user's approval. Category: other. |
+| 1 | **F821** | CoM 1 sweep against the oracle: the sweep covers CoM 1 and a bounded run agrees (its one defect fixed); the full run (about 4 h) awaits the user's approval. Category: other. |
 
 ### Later: the modern versions
 
@@ -140,52 +139,11 @@ F455.1–F457 implement it as each control's effect becomes supported. Re-derive
   landed: Uranus' Blessing, Alchemy, Altar of Battle, Consecration, Herb Mastery, Gate of Hades,
   Mana Leak, Entangle, Counter Magic, Heroic Heart, Lycanthropy, Nightshade.
 
-## F818 — Rulings for CoM 1
-
-Approved 2026-10-20 by the user in conversation. Category: **decision**. For each CLAUDE.md
-Ruling and deviation scoped to MoM 1.31 and CP 1.60 or citing their addresses, propose its CoM 1
-form or its absence, through `PROPOSALS.md`. Leads from the manual, unverified: the conversions
-CoM 1 declares and their order (Blood Lust, Animate Dead, Mystic Surge, Raise Dead's no-realm
-Fantastic race, Incarnation); Mystic Surge's random grants (`F328.evidence.md`); whether
-Werewolves keep weapon quality; Exaltation against the bonus-HP deviation; Supreme Light's
-attacker first-turn exception; Invisibility revealed by an off-card Illusion-immune unit; the
-received holy bonus and resistance controls against CoM 1's hero auras. Answers from F449.1–F449.4
-are inputs where a Ruling cites an address; F449.4 lists the seven player-0 and strategic-side
-Rulings with their CoM 1 sites in `F444.player-zero.evidence.md`, *CoM 1*.
-From the control-set decisions: Terror's cower roll taken as passed; the Demon's random grant in
-the combat-summon loader; Chaos Surge as a count, replacing the player-0 Ruling; Eternal Night's
-other holders; Exaltation narrowing the bonus-HP deviation; "Realm Ward" renamed Spell Ward in
-the spell-ward deviation; the strategic-defender Ruling with CoM 1 offering the control.
-F816's map lists the *Rulings* addresses that have no CoM 1 match.
-From F449.5h: the movement-left Ruling's `0x9F151` has no CoM 1 counterpart; what can leave no
-movement in CoM 1 is the webbed return, the preparation pass's zero store for Black Sleep or Stasis
-(`0x6C9DC`), Entangle's clamp and the movement catch-up adjustment.
-From F290: Uranus' Blessing gives any unit built in the city weapon quality 1–3 and Orihalcon with
-no building or race condition, and Evil Presence cancels the Alchemists' Guild route; the
-built-in-city Ruling needs a CoM 1 form.
-From F449.5e: Terror's request stores only its combat-enchantment slot (its mark and cower roll
-come from the preparation pass); every combat cast exits through an all-unit rebuild.
-From F449.3 (`F449.3.com1-click.evidence.md`): an attacker with Teleporting or Merging and movement
-left skips the path grid, so a no-city distance-1 melee click onto square (1,0) is a move, not an
-attack; CoM 1 spends ammunition, never mana, on every ranged click, so the spent-shots and
-caster-ammunition Rulings need CoM 1 forms (and where a caster's ammunition comes from); the
-Ruling's `0x9B38C` is unreachable in CoM 1 and the ordinary last-shot stores are in the continuation.
-From F449.2 (`F399.combat-start.evidence.md`, *CoM 1*): CoM 1's first preparation pass acts
-before the click (the fortress lightning bolt; Cloud of Shadow's Mana Leak, Black Prayer and
-Terror on the attacker, `0x9E8C0`; Uranus' Blessing's Counter Magic), so the rounds-before-the-click
-Ruling needs a CoM 1 form; `0x85546` joins its turns without player input; the forced-retreat arm
-cannot fire before the first action. CoM 1's counterparts of the Rulings' combat-start addresses
-are tabled there.
-CoM 1 has five more side maxima (the hero auras) that an off-card hero could supply, so the
-received-bonus Ruling and controls need extending (F449.5b).
-CoM 1's Lycanthropy clears the weapon quality and five enchantments (`com1:0xADA71`, `0xADA77`;
-F449.5g), so the Werewolves half of the weapon-quality Ruling does not hold for CoM 1.
-
-Decision for the user, carried from F414 and F457: where Guardian Spirit's node path belongs. A
-Guardian Spirit melded with a node gives its defenders Heavenly Light's bonus (`Reference
-docs/CoM helptext.txt`:901); CoM 1 writes battlefield Heavenly Light from a Guardian node owned by the
-defender (`0x9EDD2..0x9EE15`, F449.1/F449.5h); no control states a node today. The modern rows apply
-the same decision.
+Open decision for the user: where Guardian Spirit's node path belongs. A Guardian Spirit melded
+with a node gives its defenders Heavenly Light's bonus (`Reference docs/CoM helptext.txt`:901);
+CoM 1 writes battlefield Heavenly Light from a Guardian node owned by the defender
+(`0x9EDD2..0x9EE15`, F449.1/F449.5h); no control states a node today. The modern rows apply the
+same decision.
 
 ## F449 — CoM 1 records, combat start and click path
 
@@ -321,7 +279,7 @@ CoM2 card beside `tools/caster_attack_oracle.py`.
 
 ## F464 — CoM2 requests
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. The CoM2 requests through `ValidUnitSpellTarget` (`F264.1.evidence.md`), `CombatSpellEffect` (`F250.2.combat.reconstruction.md`) and the overland store (`F250.2.overland-store.reconstruction.md`), all under `Reference docs/Caster binary/`. Resolves the absorbed modern rows that concern CoM2, applying F818's Guardian Spirit decision. Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F463.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. The CoM2 requests through `ValidUnitSpellTarget` (`F264.1.evidence.md`), `CombatSpellEffect` (`F250.2.combat.reconstruction.md`) and the overland store (`F250.2.overland-store.reconstruction.md`), all under `Reference docs/Caster binary/`. Resolves the absorbed modern rows that concern CoM2, applying the Guardian Spirit decision (*CoM 1 control set*). Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F463.
 Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on CoM2 once its reader is confirmed.
 
 ## F465 — Warlord stat side

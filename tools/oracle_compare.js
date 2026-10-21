@@ -63,8 +63,8 @@
 //   - a custom row with a ranged attack (`Battle_Unit_Has_Ranged_Attack`'s test, a ranged_type
 //     above 0 and below Thrown, `combat.c`:2802-2807) carries 4 ammunition, and every other custom
 //     row none (the project CLAUDE.md's Ruling on a custom card's ammunition, which in the MoM
-//     builds, whose custom rows carry no Caster flag, is every such row, and in CoM 1 is F818's
-//     proposed form, PROPOSALS.md); a roster row keeps its own;
+//     builds, whose custom rows carry no Caster flag, is every such row, as it is in CoM 1); a roster
+//     row keeps its own;
 //   - a roster card is its own unexpanded row (`templateId` is the type index);
 //   - the card's Level is the unit's base experience: its XP is the least of that level's band,
 //     `TBL_Experience[level]` (F486, *Data*; CP 1.60's nine words there are 1.31's), and the oracle stores `Calc_Unit_Level`'s return in

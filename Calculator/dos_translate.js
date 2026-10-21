@@ -724,8 +724,7 @@ function dosTranslateCard(state, table, version, side) {
     // A ranged attack is `Battle_Unit_Has_Ranged_Attack`'s (`combat.c`:2802-2807); the row
     // carries 4 ammunition for it (CLAUDE.md, *Rulings*): in MoM 1.31 and CP 1.60 it carries no
     // Caster bit (conventions above), and CoM 1, which spends ammunition on every ranged click,
-    // gives 4 to any custom card's ranged attack (F818's proposed form of the Ruling,
-    // PROPOSALS.md).
+    // gives 4 to any custom card's ranged attack.
     values.ammo = values.ranged_type > RAT_RANGED_FLOOR && values.ranged_type < RAT_THROWN
       ? DOS_CUSTOM_AMMO : 0;
     row = new Uint8Array(layout.stride);

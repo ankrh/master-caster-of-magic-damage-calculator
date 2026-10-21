@@ -9,14 +9,14 @@ for page behavior.
 
 ## UI test scope and validation
 
-Entries 5–12 are active for MoM 1.31 and CP 1.60. Other versions remain paused until the user
-resumes them. Runs must select active versions' cases and shared page behavior exercised with
+Entries 5–12 are active for MoM 1.31, CP 1.60 and CoM 1. Other versions remain paused until the
+user resumes them. Runs must select active versions' cases and shared page behavior exercised with
 them; tests that iterate over versions or fixtures must scope those inputs too. A filtered run
 must report its coverage and skips. Unscoped `npm run test:ui` and `npm run test:all` remain paused while
 they include other versions.
 
 Set `UI_TEST_VERSION` before running entries 5–12, to `mom_1.31` or to a comma-separated list
-of active versions that includes it (`mom_1.31,mom_cp_1.60.00`). In PowerShell:
+of active versions that includes it (`mom_1.31,mom_cp_1.60.00,com_6.08`). In PowerShell:
 
 ```powershell
 $env:UI_TEST_VERSION = 'mom_1.31'
@@ -98,8 +98,11 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
   Every engine-write site in the port stands in the routine it names, and names an address
   that routine's reconstruction annotates for that build; and every write states a cause of
   `DOS_WRITE_CAUSES` or hands one through from its caller.
+  Every engine site the click's admission names a refusal or an exchange by (`DOS_CLICK_SITES`)
+  resolves the same way, in each build the module is compiled for.
   A site is collected for each build whose `#if BUILD` arms compile it, with that build's address
-  (`AT(<131>, <160>)`, `native/recorder.c`). A CP 1.60 site also resolves against a comment of the
+  (`AT(<131>, <160>[, <com1>])`, `native/recorder.c`), and only for the builds whose
+  `native/engine.c` includes the site's file. A CP 1.60 site also resolves against a comment of the
   routine that carries a 131 field and no 160 field, in text CP 1.60 compiles: CP 1.60 shares 1.31's
   addresses there (the reconstruction README's `160:=`).
 

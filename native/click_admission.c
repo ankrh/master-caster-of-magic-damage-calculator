@@ -118,7 +118,7 @@ int32_t native_input_battle(int32_t first,uint32_t count){
 // 0x9B39E, 0x9B3FE), with no ammunition or mana (CLAUDE.md, *Rulings*: a melee click is made by an
 // attacker whose shots are spent). CoM 1 spends ammunition, never mana, on a ranged click, and its
 // last-shot stores are the continuation's (com1:0x9B135, 0x9B147; the wall arm's 0x9B3EC), so its
-// attacker keeps its mana (F818's proposed form of the Ruling, PROPOSALS.md). The prepared unit,
+// attacker keeps its mana (CLAUDE.md, *Rulings*). The prepared unit,
 // which the card shows, keeps its shots (CLAUDE.md, *Deliberate deviations*).
 static void spend_shots(ClickBattle *bt){
   NativeUnit *spent=&bt->spent_attacker;
@@ -469,7 +469,7 @@ static int city_square_pairs(int position_a,int position_b,int distance,SquarePa
 // The no-city pairs at the native distance. In CoM 1 the defender also stands below the attacker
 // where the grid has the rows, so that a Teleporting or Merging attacker, for which the defender
 // on (1,0) is a move target (direct_clicked_cell), has a pair on which the engine allows the
-// attack (F818's proposed form of the City positions Ruling, PROPOSALS.md).
+// attack (CLAUDE.md, *Rulings*, City positions).
 static int open_square_pair(int distance,SquarePair *pairs){
   int count=0;
   if(distance>=1&&distance<COMBAT_GRID_WIDTH)pairs[count++]=(SquarePair){{0,0},{distance,0}};
