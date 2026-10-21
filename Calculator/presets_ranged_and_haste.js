@@ -1210,8 +1210,9 @@ definePresets({
     // The tick is the measuring instrument, not a configuration slip: a typed slot left at
     // strength 0 carries no conventional ranged attack, and the expected 0 assumes the engine's
     // click then makes the melee exchange. Hand the slot the Holy Bonus 2 this fixture says it
-    // must not take and the volley fires for 2. CoM 1's click is not ported, so the fallback is
-    // unverified until it is.
+    // must not take and the volley fires for 2. The game's click makes it the melee exchange
+    // (Battle_Unit_Attack, 131:0x9AE55, com1:=), which the Ranged attack Ruling refuses
+    // (CLAUDE.md), and `tools/attack_compare.js` agrees.
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {

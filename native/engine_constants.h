@@ -189,6 +189,10 @@
 // `combat.c`, section F544: the fill's background byte 0xFE (131:0x6D56C), as the handler reads
 // it sign-extended.
 #define CMB_GRID_BACKGROUND              (-2)
+// The cell CoM 1's grid-fill fragment leaves a move target whatever its cost: its index equals
+// the path grid's reachable mark 1 (F544_PATH_REACHABLE; com1:0x6C5D0..0x6C5D7). The move-target
+// byte itself is CMB_GRID_MOVE_TARGET (Calculator/dos_records.js).
+#define F544_PATH_REACHABLE_CELL         1
 
 // --- Overland enchantments ---
 
@@ -231,8 +235,15 @@
 // word-to-face map is 1.31's. The word is taken uniform over 0..511, so a face's chance is the
 // number of words of its residue over 512, and a die whose face count does not divide 512 favours
 // its low faces: a d10's 1 and 2 are 52/512 each, its other faces 51/512. The module weights its
-// dice so (native/plan.c).
-#define RANDOM_WORDS                     512
+// dice so (native/plan.c). CoM 1 shifts thirteen bits (com1:0xFFCF), so its words are 0..8191, a
+// d10's 1 and 2 are 820/8192 each and its other faces 819/8192
+// (`Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md`, *Random*).
+#if BUILD == COM1
+#define RANDOM_BITS                      13
+#else
+#define RANDOM_BITS                      9
+#endif
+#define RANDOM_WORDS                     (1<<RANDOM_BITS)
 // `combat.c`:261-274: `Battle_Unit_Defense_Special`'s markers and MoM constants.
 #define DEF_SPECIAL_NONE                 0
 #define DEF_SPECIAL_WEAPON_IMMUNITY      1
@@ -498,3 +509,44 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_131[][2] = {
 #define COM1_NODE_ROWS                   0x1E
 // Battle_Unit_Heal's cap of Extra_Hits (combat.c:61; com1:0x7FEC2).
 #define COM1_EXTRA_HITS_CAP              0x5A
+// The constants CoM 1's click and attack routines test (`combat.c`:150-318, R6.2a-f, R6.5b;
+// `Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md`, *Differences from CP 1.60*;
+// `F449.5h.com1-movement-walls.evidence.md`, finding 8): the ranged distance divisor
+// (com1:0x99BB0); Immolation's and Wall of Fire's strengths (com1:0x99D50, 0x9EE60); the dice of
+// CMB_DefenseRoll that To Block lowers (com1:0x9A8CA); the defense below which Destruction floors
+// the damage (com1:0x9985B); the chances, on a d100, Invisibility, Blur and both remove a hit with
+// (com1:0x9A22B, 0x9A251, 0x9A262); Destruction's irreversible damage (com1:0x9A1E0); the
+// automatic-damage marker's full-strength bit (com1:0x9A1ED); the defender hit points below which
+// First Strike strikes first (com1:0x9969C..0x996B2); `Battle_Unit_Defense_Special`'s values
+// (com1:0x9A64F, 0x9A6D9, 0x9A750, 0x9A766, 0x9A77F, 0x9A78D); the save modifiers of Dispel
+// Evil (com1:0x99FA4, 0x99FBE), Cause Fear (com1:0x9BBF0), Poison (com1:0x9A30F) and the
+// channel bit's Life Steal (com1:0x9A15A); and the ranged type the spell-damage routine asks
+// the defense with (com1:0x871B6).
+#define UE_SPELL_LOCK                    0x00004000u
+#define COM1_RANGED_DISTANCE_DIVISOR     4
+#define COM1_IMMOLATION_STRENGTH         10
+#define COM1_WALL_OF_FIRE_STRENGTH       10
+#define COM1_TOBLOCK_DIE_LIMIT           15
+#define COM1_DESTRUCTION_FLOOR_GATE      80
+#define COM1_DESTRUCTION_FLOOR_BASE      5
+#define COM1_D100_SIDES                  100
+#define COM1_INVISIBILITY_CHANCE         20
+#define COM1_BLUR_CHANCE                 20
+#define COM1_STACKED_BLUR_CHANCE         30
+#define COM1_DESTRUCTION_DAMAGE          100
+#define COM1_ATTACK_MARKER_FULL          0x0001
+#define COM1_FIRST_STRIKE_HP_CEILING     25
+#define COM1_DEFENSE_SPECIAL_VALUE       100
+#define COM1_WEAPON_IMMUNITY_BONUS       8
+#define COM1_LARGE_SHIELD_DEFENSE        3
+#define COM1_BLESS_DEFENSE               5
+#define COM1_BLESS_RESISTANCE            5
+#define COM1_ELEMENTAL_ARMOR_DEFENSE     12
+#define COM1_RESIST_ELEMENTS_DEFENSE     4
+#define COM1_RESIST_ELEMENTS_RESISTANCE  4
+#define COM1_DISPEL_EVIL_SAVE            (-3)
+#define COM1_DISPEL_EVIL_UNDEAD_SAVE     (-3)
+#define COM1_CAUSE_FEAR_SAVE             (-3)
+#define COM1_POISON_SAVE                 (-1)
+#define COM1_LIFE_STEAL_CHANNEL_SAVE     (-2)
+#define SPELL_DAMAGE_RANGED_TYPE_COM1    0x27

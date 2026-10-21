@@ -30,10 +30,7 @@
 #include "combat_casts.c"
 #include "overland.c"
 #include "prepare.c"
-// The click: its admission, attack calls, plan, solver and sampler. CoM 1's is not ported
-// (TASKS.md, F456), and its module carries none of it; the page states no CoM 1 click
-// (DOS_SUPPORT_TABLES, Calculator/dos_translate.js).
-#if BUILD == MOM131 || BUILD == CP160
+// The click: its admission, attack calls, plan, solver and sampler.
 #include "click_admission.c"
 #include "attack_calls.c"
 #include "frontier_state.c"
@@ -44,5 +41,4 @@
 #include "plan.c"
 #include "sampler.c"
 #include "plan_sample.c"
-#endif
 #include "probes.c"

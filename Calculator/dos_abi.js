@@ -72,6 +72,7 @@ const DOS_NATIVE_VALUES = Object.freeze({
   RAT_DEATH_GAZE, sbr_NONE, sbr_Nature, sbr_Sorcery, sbr_Chaos, sbr_Life, sbr_Death, sbr_Arcane,
   MOM_LARGE_SHIELD_DEFENSE, BU_DAMAGE_CEILING, ST_TRUE, CHECK_RANGED_VISIBLE,
   CHECK_RANGED_INVISIBLE, CHECK_RANGED_DARKNESS, COMBAT_GRID_WIDTH, COMBAT_GRID_ROWS,
+  CMB_GRID_MOVE_TARGET,
   WALLS_CELL_UNKNOWN_1, WALLS_CELL_DAMAGED, DOS_BATTLE_UNIT_SLOTS, RAT_NONE, OE_CRUSADE,
   OE_HOLY_ARMS, OE_CHARM_OF_LIFE, SPELL_MAGIC_SPIRIT, SPELL_LYCANTHROPY, CMB_NODE_SORCERY,
   CMB_NODE_NATURE, CMB_NODE_CHAOS, DOS_MOVEMENT_LEFT, SPELL_WEB, SPELL_VERTIGO, SPELL_HASTE_131, SPELL_SHATTER,
@@ -952,6 +953,8 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     dosNativeField('special_type_word', 'uint16', { about: 'g.special_type_word' }),
     ...DOS_NATIVE_ALLY_MEMBERS.map(name => dosNativeField(name, 'uint8',
       { about: `the card's ${name}`, encode: 'flag' })),
+    dosNativeField('combat_summoned', 'uint8', { about: 'the card\'s combat_summoned',
+      encode: 'flag' }),
   ] });
   return Object.freeze([request, input, state, unit]);
 })();

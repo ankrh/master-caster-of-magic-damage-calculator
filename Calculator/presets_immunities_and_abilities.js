@@ -1908,8 +1908,9 @@ definePresets({
     // The tick is what makes "falls back to melee" observable: arm 1 creates no ranged attack, so
     // the click asks for one the record does not carry, and the expected 5 assumes the engine's
     // click then makes the melee exchange with the gaze. On arm 3 the slot holds a created
-    // attack, the volley fires instead of the gaze and the number is 3. CoM 1's click is not
-    // ported, so the fallback is unverified until it is.
+    // attack, the volley fires instead of the gaze and the number is 3. CoM 1's Focus Magic
+    // request is not ported yet (F457), so the fallback is unverified until it is; the Ranged
+    // attack Ruling refuses a ranged click the engine makes a melee exchange (CLAUDE.md).
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },

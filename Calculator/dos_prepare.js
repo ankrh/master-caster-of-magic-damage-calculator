@@ -526,8 +526,8 @@ function dosPreparedStatView(prepared) {
     def: bu.defense,
     res: bu.resist,
     hp: bu.hits,
-    rangedType: dosConventionalRangedType(bu.ranged_type) ? dosRangedTypeToken(bu.ranged_type)
-      : 'none',
+    rangedType: dosConventionalRangedType(bu.ranged_type)
+      ? dosRangedTypeToken(bu.ranged_type, prepared.context.globals.version) : 'none',
     // The record's race, by its `DOS_RACE_BYTES` name, and its Fantastic bit.
     race: DOS_RACE_NAMES[bu.race],
     fantastic: !!(bu.Abilities & UA_FANTASTIC),
@@ -636,7 +636,11 @@ function dosPreparedRequestOutcomes(a, b) {
 // - Of the loader's snapshot, what FUN_9E979's water participation test reads
 //   (match_prepared_units): the battle record's Abilities, UNKNOWN_12 and Move_Flags, and the
 //   persistent record's type and its enchantment bits the click tests, Wind Walking among them;
-//   and the ally flags, which the same test reads (DOS_NATIVE_ALLY_MEMBERS).
+//   and the ally flags, which the same test reads (DOS_NATIVE_ALLY_MEMBERS); and whether the
+//   unit was summoned during the combat, which the special-type test reads.
+// - Of the persistent record's enchantments apart, the bits it tests: CoM 1's Blood Lust reads the
+//   battle and persistent records only, and its Spell Lock the persistent record alone
+//   (BU_ProcessAttack, native/attack_calls.c).
 // - Of the battlefield, its walls and wall flags; of DGROUP, the words match_prepared_units,
 //   click_image_effect and the city-wall tests read; of the combat enchantments, Blur's two
 //   slots (BU_ProcessAttack); and the special type word. The click zeroes the two DGROUP words
@@ -661,7 +665,8 @@ function dosClickReadUnit(prepared) {
   return {
     battle,
     enchantments: ((unit.enchantments | enchantments) & tested) >>> 0,
-    unit: { type: unit.type, mutations: unit.mutations, Hero_Slot: unit.Hero_Slot },
+    unit: { type: unit.type, mutations: unit.mutations, Hero_Slot: unit.Hero_Slot,
+      enchantments: (unit.enchantments & tested) >>> 0 },
     charmed: (read('hero.abilities') & HA_CHARMED) !== 0,
     rowMoveFlags: read('row.Move_Flags'),
     entry: { Abilities: entryBattle.Abilities, UNKNOWN_12: entryBattle.UNKNOWN_12,
@@ -674,6 +679,7 @@ function dosClickReadUnit(prepared) {
     blur: [CE[BLUR_ATTKR], CE[BLUR_DFNDR]],
     special_type_word: read('special_type_word'),
     allies: DOS_NATIVE_ALLY_MEMBERS.map(name => read(name)),
+    combatSummoned: read('combat_summoned'),
   };
 }
 

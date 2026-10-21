@@ -18,16 +18,15 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
-| 2 | **F456** | CoM 1 click, attack calls and resolution as `BUILD` branches of the native port. Category: faithfulness. |
-| 3 | **F457** | CoM 1 requests; split by request family before starting. Needs F456. Category: faithfulness. |
-| 4 | **F820** | CoM 1 fixtures re-baselined, and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 5 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
-| 6 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 7 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 2 | **F457** | CoM 1 requests; split by request family before starting. Category: faithfulness. |
+| 3 | **F820** | CoM 1 fixtures re-baselined (six already stale since F456: `firstStrikeCapIgnoresThrownCoM`, `supernaturalFormulaCoM`, `defRolloverWoundedCoM`, `largeShieldCom2Ranged`, `predefPhantomWarriorsVsGreatDrakeCoM`, `holyBonusReachesThrownCoM1`; Create Undead routing fixtures; `focusMagicDoomGazeCoM`), and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 4 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
+| 5 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 6 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
-The CoM 1 halves of F226.2 and F229 are in F456 and F457; of F380, F381 and F522 in *CoM 1 control set*; of
+The CoM 1 half of F226.2 is done (F456) and of F229 is in F457; of F380, F381 and F522 in *CoM 1 control set*; of
 F495 in F820; of F270 in F270.2.
 
 | # | Subtask | Next outcome |
@@ -234,11 +233,6 @@ aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
 - **F455.3**: `BU_UnitLoadToBattle`'s summon conversions, and the all-slot rebuild (the cast-exit
   bridge in `P1.1.evidence.md`) in `combat.c`. `com1_hero_mana_table` and
   `Set_Mana_Max_From_Table` are hero work and wait with F41.
-
-## F456 — CoM 1 combat readers
-
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As CP 1.60's click port (F453, `9da7f54`) for CoM 1, with the CoM 1 half of F226.2 (Create Undead damage routing). Every difference from CP 1.60's port, `Random`'s 8192-word draw included, is in `F449.5d.com1-attack.evidence.md`. Wall of Fire's defender-controller exemption and strength 10, and `0x9E8C0`'s CoM 1 city stores and node helper, are in `F449.5h.com1-movement-walls.evidence.md`. Check with the DOS instruments (`tools/oracle_compare.js`, `tools/attack_compare.js`, which run CoM 1 since F819; stated conversions halt there until F818's Rulings). Needs F455.3.
-Also (user, 2026-09-30, from F490): sweep the CoM 1 fixture prose that cites the old DOS readers (`dosDefenseForAttack`, `getBlurChance`, `applyPairToHitModifiers`).
 
 ## F457 — CoM 1 requests
 
@@ -642,7 +636,7 @@ Five native-enumerated fixtures cover the gates, and `runRiderHistogramChecks` i
 Create Undead in its DOS non-normal composition family. Native healing consumes these
 categories in its existing regular-then-undeath order.
 
-For both modern ports (CP 1.60 is done; CoM 1 is in F456), send the damage Create Undead colours into the
+For both modern ports (CP 1.60 and CoM 1 are done), send the damage Create Undead colours into the
 undead bucket to the extent each engine does it: the whole conventional roll on Caster,
 and each DOS site that tests the flag. Add the corresponding composition rows and check
 affected fixtures and combat healing against each build's source.

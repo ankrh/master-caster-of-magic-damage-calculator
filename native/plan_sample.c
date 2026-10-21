@@ -17,6 +17,7 @@ __attribute__((export_name("native_plan_sample")))
 void native_plan_sample(int32_t samples){
   if(!native_plan_admitted)HALT("native_plan_sample: the last pair is not admitted, so no plan is current.");
   if(native_plan.invalid)HALT("native_plan_sample: the plan holds a descriptor its build cannot take.");
+  if(native_plan.gap)HALT("native_plan_sample: the plan is a native gap.");
   if(samples<1||samples>PLAN_SAMPLE_LIMIT)
     halt_value(HALT_ERROR,"native_plan_sample: %d samples is outside 1..PLAN_SAMPLE_LIMIT.",samples);
   trace_begin(0);

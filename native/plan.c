@@ -14,15 +14,24 @@ static NativeCellResult native_cell;
 __attribute__((export_name("native_cell_result_ptr")))
 int32_t native_cell_result_ptr(void){return (int32_t)(uintptr_t)&native_cell;}
 
-// Random(D10_SIDES)'s faces as numerators over its RANDOM_WORDS equiprobable words
-// (native/engine_constants.h): face f has (RANDOM_WORDS-f)/D10_SIDES+1.
-// The words of the faces at least `threshold`, or above it when `greater`.
+// Random(faces)'s faces as numerators over its RANDOM_WORDS equiprobable words
+// (native/engine_constants.h): face f has (RANDOM_WORDS-f)/faces+1.
+// The words of Random(D10_SIDES)'s faces at least `threshold`, or above it when `greater`.
 static int random10_words(int threshold,int greater){
   int count=0;
   for(int face=1;face<=D10_SIDES;face++)if(greater?face>threshold:face>=threshold)
     count+=(RANDOM_WORDS-face)/D10_SIDES+1;
   return count;
 }
+#if BUILD == COM1
+// The words of Random(100)'s faces up to `chance` (com1:0x9A282..0x9A28A).
+static int random100_words(int chance){
+  int count=0;
+  for(int face=1;face<=chance&&face<=COM1_D100_SIDES;face++)
+    count+=(RANDOM_WORDS-face)/COM1_D100_SIDES+1;
+  return count;
+}
+#endif
 // CMB_AttackRoll counts a d10 at least ROLL_TARGET_BASE - to_hit, and always counts its top face.
 // PROVENANCE[phaseHitRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:21:881150149b6fcaddd2698f7b
 // ENGINE-CLAIM[phaseHitRoll]
@@ -35,6 +44,16 @@ static int hit_words(int to_hit){
 // PROVENANCE[phaseBlockRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:23:7cfe6bf43ec5e2a8156d7fa8
 // ENGINE-CLAIM[phaseBlockRoll]
 static int block_words(int to_block){return random10_words(ROLL_TARGET_BASE-to_block,0);}
+// A defense die's block words from CoM 1's sixteenth on, where To Block does not lower the
+// threshold (com1:0x9A8CA); in the other builds every die's, `block_words`.
+static int block_tail_words(int to_block){
+#if BUILD == COM1
+  (void)to_block;
+  return block_words(0);
+#else
+  return block_words(to_block);
+#endif
+}
 // Combat_Resistance_Check fails when the d10 exceeds resistance plus the save modifier.
 // PROVENANCE[phaseResistanceRoll]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:15:0156ae3b61d6f7c5b6a5f25f
 // ENGINE-CLAIM[phaseResistanceRoll]
@@ -61,7 +80,8 @@ static FrontierArea spell_area(const SpellCall *spell,int enclosing_exit){
     .defense=exit?0:(spell->defense>0?spell->defense:0),
     .invulnerability=spell->invulnerability,.automatic=spell->automatic,.exit=exit,
     .hit=!spell->called||exit?0:hit_words(0),
-    .block=!spell->called||exit?0:block_words(spell->to_block)};
+    .block=!spell->called||exit?0:block_words(spell->to_block),
+    .block_tail=!spell->called||exit?0:block_tail_words(spell->to_block)};
 }
 
 typedef struct {
@@ -80,6 +100,7 @@ typedef struct {
   int32_t delivers[ATTACK_SLOT_COUNT]; // each made call delivers (call_delivers)
   int32_t refused;               // a refused click's plan: its records alone
   int32_t invalid;               // a descriptor holds a value its build cannot take
+  int32_t gap;                   // a test the plan states once can differ by row (plan_build)
   int32_t counterattacks;        // B's counterattack call is made
   // The card's flags (CARD_CLICK_*, CARD_SLOT_*).
   int32_t click_flags,slot_flags[ATTACK_SLOT_COUNT];
@@ -125,7 +146,14 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
     .automatic=gaze?t->side[target].black_sleep:delivers&&c->automatic_damage>=0,
     .hit=delivers?hit_words(c->to_hit):0,
     .block=delivers?block_words(c->defender_to_block):0,
-    .blur=blur};
+    .blur=blur,
+    .block_tail=delivers?block_tail_words(c->defender_to_block):0,
+#if BUILD == COM1
+    // Destruction's floor needs a defense below 80 (com1:0x9985B..0x99866).
+    .floor=delivers&&(c->attack_flags&ATT_DESTRUCTION)
+      &&c->defense_special<COM1_DESTRUCTION_FLOOR_GATE,
+#endif
+  };
   p.touch=(FrontierTouch){
     .poison_strength=delivers?c->poison_strength:0,
     .poison_kind=delivers&&c->poison.reached?c->conventional_kind:0,
@@ -133,7 +161,11 @@ static FrontierPhase plan_phase(const AttackTarget *t,int slot,int invulnerabili
     .stoning_fail=delivers?fail_words(&c->stoning_touch):0,
     .death_fail=delivers?fail_words(&c->death_touch):0,
     .dispel_fail=delivers?fail_words(&c->dispel_evil):0,
-    .destruction_fail=delivers?fail_words(&c->destruction):0};
+    .destruction_fail=delivers?fail_words(&c->destruction):0,
+#if BUILD == COM1
+    .destruction_damage=COM1_DESTRUCTION_DAMAGE,                               // com1:0x9A1E0
+#endif
+  };
   p.area_active=c->immolation.called;
   p.area=spell_area(&c->immolation,!delivers);
   int drain=c->life_steal.resistance+c->life_steal.save_modifier;
@@ -203,6 +235,19 @@ static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
   // PROVENANCE[resolveFirstStrike]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:33:417d660211acc935e88cba0f
   // ENGINE-CLAIM[resolveFirstStrike]
   plan->first_strike=!ranged&&t->side[0].first_strike&&!t->side[1].negate_first_strike;
+#if BUILD == COM1
+  // CoM 1 also needs the defender's (int8)(hits - front_figure_damage) below 25, read from its
+  // record after the shared calls (com1:0x9969C..0x996B2): the record at the click, which only B's
+  // own gaze call's Life Steal heal changes before the test. Where that heal can, the plan's one
+  // test would not hold on every row: the plan is a native gap.
+  if(plan->first_strike){
+    const int32_t *br=t->side[1].record;
+    int8_t remaining=(int8_t)((int8_t)br[REC_HITS]-(int8_t)br[REC_FRONT_FIGURE_DAMAGE]);
+    if(remaining>=COM1_FIRST_STRIKE_HP_CEILING)plan->first_strike=0;
+    else if(t->made[SLOT_B_SHARED]&&call_delivers(&t->call[SLOT_B_SHARED])
+        &&t->call[SLOT_B_SHARED].life_steal.reached)plan->gap=1;
+  }
+#endif
   plan->wall_of_fire=t->wall_of_fire.called;
   plan->wall=spell_area(&t->wall_of_fire,0);
   // MoM 1.31's one check, A's on B, comes off every melee strike; CP 1.60's B's check on A comes
@@ -210,7 +255,7 @@ static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
   // native/attack_calls.c).
 #if BUILD == MOM131
   const int check[2]={FEAR_A,FEAR_A};
-#elif BUILD == CP160
+#elif BUILD == CP160 || BUILD == COM1
   const int check[2]={FEAR_B,FEAR_A};
 #endif
   for(int k=0;k<2;k++){
@@ -231,11 +276,17 @@ static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
   }
   // Haste repeats the ranged volley after its resource gate (haste_ranged_repeat), repeats the
   // thrown or breath call (a gaze call has none: plan_phase), and repeats both the melee and the
-  // counterattack, A's through the First Strike block where A strikes first.
+  // counterattack, A's through the First Strike block where A strikes first. CoM 1's
+  // counterattack has no repeat (com1:0x99849).
   // PROVENANCE[resolveHaste]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:29:0141d4ddac75745296b8cd29 | Reference docs/DOS reconstructed/combat.c@span:15:a4b4bd5d8020c411ecdd2061 | Reference docs/DOS reconstructed/combat.c@span:14:096d6fd9d6459b1e8f5e50b4 | Reference docs/DOS reconstructed/combat.c@span:14:2c609f3c6e8913b5edf87c34
   // ENGINE-CLAIM[resolveHaste]
+#if BUILD == COM1
+  const int counter_haste=0;
+#else
+  const int counter_haste=plan->haste[1];
+#endif
   int haste[ATTACK_SLOT_COUNT]={t->side[0].haste_ranged_repeat,plan->haste[0],0,
-    plan->haste[0]&&!plan->first_strike,plan->haste[1]};
+    plan->haste[0]&&!plan->first_strike,counter_haste};
   for(int slot=0;slot<ATTACK_SLOT_COUNT;slot++){
     int source=ATTACK_SLOTS[slot].source;
     // A call not made is the phase of no strikes.
@@ -248,14 +299,19 @@ static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
     // ENGINE-CLAIM[phaseInvulnerability]
     int invulnerability=call_delivers(c)&&c->invulnerability?INVULNERABILITY_DAMAGE_REDUCTION:0;
     // Blur negates a hit on one face of Random(D10_SIDES): MoM 1.31's top face (131:0x9A29A),
-    // CP 1.60's face 1 (160:0x9A297).
+    // CP 1.60's face 1 (160:0x9A297). CoM 1's call states its chance, which Random(100) at most
+    // meets (com1:0x9A288).
 #if BUILD == MOM131
     const int blur_face=D10_SIDES;
 #elif BUILD == CP160
     const int blur_face=1;
 #endif
+#if BUILD == COM1
+    int blur=call_delivers(c)&&c->blur?random100_words(c->blur):0;
+#else
     int blur=call_delivers(c)&&c->blur
       ?random10_words(blur_face,0)-random10_words(blur_face+1,0):0;
+#endif
     plan->phase[slot]=plan_phase(t,slot,invulnerability,blur,haste[slot],&heal[source]);
     plan->delivers[slot]=call_delivers(&t->call[slot]);
     plan->slot_flags[slot]=plan_slot_flags(c);
@@ -273,8 +329,8 @@ static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
   // The melee branch dispatches the shared thrown, breath or gaze call on ranged_type >=
   // RAT_THROWN (131:0x99499), independently of melee strength. In MoM 1.31 the thrown phase runs
   // only for a positive-strength call, as BU_ProcessAttack aborts the call at 131:0x99ED4 after
-  // its preliminary spell and gaze work; CP 1.60 makes no such abort (160:0x99ED2), so the phase
-  // runs for every delivering call.
+  // its preliminary spell and gaze work; CP 1.60 and CoM 1 make no such abort (160:0x99ED2
+  // com1:=), so the phase runs for every delivering call.
   // PROVENANCE[resolveThrownAdmission]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:12:71d45ff45a406d63d3b373eb | Reference docs/DOS reconstructed/combat.c@span:22:55099a577b99cec484ad62e5
   // ENGINE-CLAIM[resolveThrownAdmission]
   if(t->made[SLOT_A_SHARED]){
@@ -282,7 +338,7 @@ static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
     int type=c->attack_ranged_type;
 #if BUILD == MOM131
     int strikes=call_strength(c)>0;
-#elif BUILD == CP160
+#elif BUILD == CP160 || BUILD == COM1
     int strikes=call_delivers(c);
 #endif
     plan->thrown=!ranged&&type>=RAT_THROWN&&type<=RAT_LIGHTNING_BREATH&&strikes
@@ -352,6 +408,7 @@ static SolveStatus plan_phase_run(int kind,const FrontierStep *s,int fear,int op
 // records.
 static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,double mean[2]){
   if(plan->invalid)return SOLVE_INVALID_DESCRIPTOR;
+  if(plan->gap)return SOLVE_NATIVE_GAP;
   mean[0]=mean[1]=0;
   SolveStatus status=frontier_start(plan->seed,deadline,card_run);
   if(status)return status;

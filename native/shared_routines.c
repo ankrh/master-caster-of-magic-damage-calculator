@@ -39,10 +39,32 @@ __attribute__((noinline)) static void record_sink_store(RecordSink *sink,int wor
     site,address,0,sink->cause);
   sink->stores++;
 }
+// The value `value` leaves in record word `word` once narrowed as its field's store narrows it
+// (record_put, native/recorder.c): CoM 1's binary keeps its HP fields at their own widths, which
+// the integer-HP deviation names for MoM 1.31's alone (dosIntegerHPField,
+// Calculator/dos_records.js), so its words wrap as the record does. The other builds' stores narrow
+// at each site.
+#if BUILD == COM1
+static int64_t record_word_narrow(int word,int64_t value){
+  const RecordField *f=&RECORD_FIELDS[RECORD_WORDS[word].field];
+  int64_t half=INT64_C(1)<<(8*f->width-1);
+  switch(f->store){
+    case FIELD_STORE_SIGNED:{
+      int64_t after=(int64_t)((uint64_t)value&(((uint64_t)half<<1)-1));
+      return after>=half?after-(half<<1):after;
+    }
+    case FIELD_STORE_UNSIGNED:return (int64_t)((uint64_t)value&(((uint64_t)half<<1)-1));
+    default:return value;
+  }
+}
+#endif
 // A store of `value` into word `word` of `record` by the routine `site` at `address`, and into
 // the sink's battle record where there is one.
 __attribute__((always_inline)) static inline void record_store(int64_t *record,RecordSink *sink,
     int word,int64_t value,const char *site,int64_t address){
+#if BUILD == COM1
+  value=record_word_narrow(word,value);
+#endif
   record[word]=value;
   if(sink)record_sink_store(sink,word,value,site,address);
 }
@@ -177,38 +199,29 @@ static SolveStatus Battle_Unit_Heal(int64_t *record,int64_t max_figures,int64_t 
 }
 
 // --- The combat grid ---
+//
+// The three routines are byte-identical in the three builds (combat.c, their `com1:=` fields).
 
 // Range_To_Battle_Unit (combat.c:2776; 131:0x9B53F..0x9B585) between two units' squares.
 static int Range_To_Battle_Unit(Square first,Square second){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("Range_To_Battle_Unit for CoM 1");
-#else
   int dx=first.cgx-second.cgx,dy=first.cgy-second.cgy;
   if(dx<0)dx=-dx;                                                              // 131:0x9B53F
   if(dy<0)dy=-dy;                                                              // 131:0x9B56D
   return dx>dy?dx:dy;                                                          // 131:0x9B57C..0x9B585
-#endif
 }
 // Battle_Unit_In_City_Wall_Box (combat.c:3063; 131:0x9EFF6..0x9F045) of a unit on `s`: whether
 // the square is in the city's 4x4.
 static int Battle_Unit_In_City_Wall_Box(Square s){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("Battle_Unit_In_City_Wall_Box for CoM 1");
-#else
   return s.cgx>=CITY_WALL_BOX_CGX_FIRST&&s.cgx<=CITY_WALL_BOX_CGX_LAST
     &&s.cgy>=CITY_WALL_BOX_CGY_FIRST&&s.cgy<=CITY_WALL_BOX_CGY_LAST;
-#endif
 }
 // Combat_Grid_Cell_Has_City_Wall (combat.c:4394; 131:0x9F051..0x9F0AE) on the battlefield `bf`:
 // whether `s`, a square of the 4x4 other than the inner four, carries an intact wall. It tests the
 // 4x4 itself rather than calling Battle_Unit_In_City_Wall_Box.
 static int Combat_Grid_Cell_Has_City_Wall(const Rec_battlefield *bf,Square s){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("Combat_Grid_Cell_Has_City_Wall for CoM 1");
-#else
   if(bf->walled!=ST_TRUE)return 0;                                             // 131:0x9F05D
   if(s.cgx<CITY_WALL_BOX_CGX_FIRST||s.cgx>CITY_WALL_BOX_CGX_LAST
      ||s.cgy<CITY_WALL_BOX_CGY_FIRST||s.cgy>CITY_WALL_BOX_CGY_LAST)return 0;  // 131:0x9F05F..0x9F071
@@ -217,7 +230,6 @@ static int Combat_Grid_Cell_Has_City_Wall(const Rec_battlefield *bf,Square s){
   // int16_t[4][4], row stride 8, column stride 2 (131:0x9F087..0x9F0A5).
   return bf->walls[(s.cgy-CITY_WALL_BOX_CGY_FIRST)*4+s.cgx-CITY_WALL_BOX_CGX_FIRST]
     ==WALLS_CELL_UNKNOWN_1;                                                    // 131:0x9F0A7
-#endif
 }
 
 // --- A target's resistance ---
@@ -226,13 +238,11 @@ static int Combat_Grid_Cell_Has_City_Wall(const Rec_battlefield *bf,Square s){
 // whose record holds `resist` and `attribs` (Attribs_1), whose merged enchantment set is
 // `enchantments`, and which is or is not a hero with Charmed. The engine passes the target by
 // value; nothing here writes it. Each value its `resistance` local takes after the stored one is
-// traced as a term with its cause (TRACE_TERM).
+// traced as a term with its cause (TRACE_TERM). CoM 1 gives Elemental Armor nothing, Resist
+// Elements +4 against Nature alone and Bless +5 (combat.c, its COM1 branches).
 static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantments,
                                        int hero_charmed,int realm){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("Combat_Effective_Resistance for CoM 1");
-#else
   int resistance=resist;
   TRACE_VALUE("resistance",resistance,0x9903C);
   if(hero_charmed){                                                            // 131:0x9905A..0x990A4
@@ -247,6 +257,14 @@ static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantme
     resistance+=30;
     TRACE_TERM("resistance",resistance,CAUSE_RIGHTEOUSNESS,0x990D5);
   }
+#if BUILD == COM1
+  // CoM 1 jumps over Elemental Armor (com1:0x990F3) and tests Resist Elements against Nature alone,
+  // the Chaos compare's jump a NOP field (com1:0x990DC..0x990E2).
+  if(realm==sbr_Nature&&(enchantments&UE_RESIST_ELEMENTS)){                    // com1:0x99109
+    resistance+=COM1_RESIST_ELEMENTS_RESISTANCE;
+    TRACE_TERM("resistance",resistance,CAUSE_RESIST_ELEMENTS,0x9910B);
+  }
+#else
   if(realm==sbr_Chaos||realm==sbr_Nature){                                     // 131:0x990D8..0x990E2
     if(enchantments&UE_ELEMENTAL_ARMOR){                                       // 131:0x990F3
       resistance+=10;
@@ -256,8 +274,13 @@ static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantme
       TRACE_TERM("resistance",resistance,CAUSE_RESIST_ELEMENTS,0x9910B);
     }
   }
+#endif
   if((enchantments&UE_BLESS)&&(realm==sbr_Chaos||realm==sbr_Death)){           // 131:0x9911C..0x99128
+#if BUILD == COM1
+    resistance+=COM1_BLESS_RESISTANCE;
+#else
     resistance+=3;
+#endif
     TRACE_TERM("resistance",resistance,CAUSE_BLESS,0x9912A);
   }
   if((enchantments&UE_RESIST_MAGIC)&&realm>=sbr_Nature){                       // 131:0x9913B, 0x99141
@@ -265,7 +288,6 @@ static int Combat_Effective_Resistance(int resist,int attribs,uint32_t enchantme
     TRACE_TERM("resistance",resistance,CAUSE_RESIST_MAGIC,0x99143);
   }
   return resistance;                                                           // 131:0x99146
-#endif
 }
 
 // --- On the engine state's battle records ---

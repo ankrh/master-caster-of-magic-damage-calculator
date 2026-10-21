@@ -272,7 +272,7 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     heroes: false,
     inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,
     ...dosControlSections('mom_cp_1.60.00') }),
-  'com_6.08': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: true, click: false,
+  'com_6.08': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: true, click: true,
     heroes: false, inPlaceConversions: Object.freeze([]), ...dosControlSections('com_6.08') }),
 });
 
@@ -303,14 +303,16 @@ for (const [version, table] of Object.entries(DOS_SUPPORT_TABLES)) {
 const DOS_REQUEST_ORDER = Object.freeze({ 'mom_1.31': dosRequestOrder('mom_1.31'),
   'mom_cp_1.60.00': dosRequestOrder('mom_cp_1.60.00'), 'com_6.08': dosRequestOrder('com_6.08') });
 
-// The card's shared-slot token for a `ranged_type`: for a conventional attack its class, and for
-// a magic attack the realm `Battle_Unit_Attack_Magic_Realm` gives it (`combat.c`
-// 131:0x9A7A9..0x9A84D); Thrown, the two Breaths and the three gazes by type (`combat.c`:84-89).
+// The card's shared-slot token for a `ranged_type` in `version`: for a conventional attack its
+// class, and for a magic attack the realm `Battle_Unit_Attack_Magic_Realm` gives it (`combat.c`
+// 131:0x9A7A9..0x9A84D; CoM 1 makes Ice Bolt, 34, Sorcery, com1:0x9A82F); Thrown, the two Breaths
+// and the three gazes by type (`combat.c`:84-89).
 const DOS_SPECIAL_RANGED_TOKENS = Object.freeze({ [RAT_THROWN]: 'thrown',
   [RAT_FIRE_BREATH]: 'fire', [RAT_LIGHTNING_BREATH]: 'lightning',
   [RAT_STONING_GAZE]: 'gaze_stoning', [RAT_MULTIPLE_GAZE]: 'gaze_multiple',
   [RAT_DEATH_GAZE]: 'gaze_death' });
-function dosRangedTypeToken(rangedType) {
+function dosRangedTypeToken(rangedType, version) {
+  if (!DOS_SUPPORT_TABLES[version]) throw new Error(`dosRangedTypeToken: ${version} is no DOS version.`);
   if (rangedType === RAT_NONE) return 'none';
   if (rangedType in DOS_SPECIAL_RANGED_TOKENS) return DOS_SPECIAL_RANGED_TOKENS[rangedType];
   const cls = RAT_CLASS(rangedType);
@@ -321,6 +323,7 @@ function dosRangedTypeToken(rangedType) {
 // PROVENANCE[translateRangedRealms]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:35:cf4ab0cdb857e3fc2fb98537 | Reference docs/DOS reconstructed/combat.c@span:22:e75af0ad84433181ba29fac1
 // `Battle_Unit_Attack_Magic_Realm` maps 1.31 types 30, 31, 33 and 36 to Chaos, 32 to Sorcery,
 // and 34, 35, 37 and 38 to Nature.
+    if (version === 'com_6.08' && rangedType === 34) return 'magic_s';
     if ([30, 31, 33, 36].includes(rangedType)) return 'magic_c';
     if (rangedType === 32) return 'magic_s';
     if ([34, 35, 37, 38].includes(rangedType)) return 'magic_n';
@@ -603,7 +606,7 @@ function dosTranslateCard(state, table, version, side) {
     // `page_state.js`), so what this comparison guards is a card state neither made: a
     // fixture's own `dosSpecial` beside a roster unit (`presetToCardState`), or a hand-built
     // state.
-    if (dosRangedTypeToken(decoded.ranged_type) !== state.rtbType) {
+    if (dosRangedTypeToken(decoded.ranged_type, version) !== state.rtbType) {
       unsupported(`ranged type '${state.rtbType}' differs from the ${shipped.name} row's `
         + `${decoded.ranged_type}`);
     }

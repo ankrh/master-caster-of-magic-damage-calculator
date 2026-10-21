@@ -97,6 +97,8 @@ const ALLY_CELLS = [[20, 21], [0, 21], [20, 0]];
 //     Fire or Wall of Darkness lies between two squares outside the 4x4, and the distance is
 //     the click's, so every pair gets the game's decision on the first (checked on 26 sweep
 //     cases, 20 pairs spread over each candidate list, every decision equal to the first's);
+//   - with no city, CoM 1's candidates are b along x, then along y, at the click's distance, b
+//     along y alone for a Teleporting or Merging attacker at distance 1;
 //   - where no pair of squares realizes the positions or the distance, the game has no click to
 //     run: the project CLAUDE.md's City positions Ruling refuses the matchup, with zero damage to
 //     both sides. This instrument's own geometry decides that, and the calculator's card is held
@@ -138,6 +140,15 @@ function attackState(state, spec) {
       wall_of_fire: gl.wallOfFire ? 1 : 0, wall_of_darkness: gl.wallOfDarkness ? 1 : 0 };
   } else if (dist > 21) {
     return { ruling: `no native grid pair realizes distance ${dist}` };
+  } else if (gl.version === 'com_6.08') {
+    // CoM 1 makes the defender on (1,0) a move target for a Teleporting or Merging attacker
+    // (F449.3, *The grid fill*), so the no-city pairs are the defender along x, then along y,
+    // the first on which the click attacks (open_square_pair, native/click_admission.c). For such
+    // an attacker at distance 1 the first pair is left out: the game's click on it moves the unit,
+    // which the oracle cannot run (it halts on the move's INT 0x21).
+    const moves = ['teleporting', 'merging'].some(key => state.a.abilities && state.a.abilities[key]);
+    candidates = [...(dist < 21 && !(moves && dist === 1) ? [[[0, 0], [dist, 0]]] : []),
+      [[0, 0], [0, dist]]];
   }
   spec.attack = { attacker: 0, defender: 1, click: 1 };
   if (!ranged) spec.attack.spend_shots = 1;

@@ -637,6 +637,10 @@ const WALLS_CELL_DAMAGED = 2;
 // battlefield grid writer clamps to (F426, *Callee battlefield writes*, 131:0xDB876..0xDB890).
 const COMBAT_GRID_WIDTH = 21;
 const COMBAT_GRID_ROWS = 22;
+// The grid fill's move-target byte 0xFF (`combat.c`, section F544, 131:0x6D6FD) as the click
+// handler reads it sign-extended: the byte CoM 1's fill leaves on a defender's square that a
+// Teleporting or Merging attacker can move to (F449.3, *The grid fill*).
+const CMB_GRID_MOVE_TARGET = -1;
 
 const OE_CRUSADE = 0x11;
 const OE_HOLY_ARMS = 0x13;
@@ -872,12 +876,20 @@ const DOS_SPELL_DATA_131 = Object.freeze({
 // Each DOS version's stated SPELLDAT records. CP 1.60's `SPELLDAT.LBX` differs from 1.31's only at
 // record +0x13 (`AI_Group`) and +0x14 (`AI_Value`), which no record above states
 // (F789.cp160-diff-map.md, *Data*), so its stated records are 1.31's bytes.
-// CoM 1 states no record yet: its ported reads of SPELLDAT are none, `Calc_Unit_Level`'s type gate
-// being an immediate there (F449.5c, *`Calc_Unit_Level`*).
+// CoM 1 states the one record its ported reads need, Fireball's, which the click's Immolation and
+// Wall of Fire calls read (`Apply_Battle_Unit_Damage_From_Spell`, native/attack_calls.c): its
+// `SPELLDAT.LBX` (md5 b57bfafec2566306b25ac74bce1bd770) record 0x60 at +0x17 (realm 2, Chaos),
+// +0x20 (strength 12), +0x21 (immunities 0x21) and +0x22 (attributes 0x1000). Its other fields
+// are read by no ported routine; `Calc_Unit_Level`'s type gate is an immediate in CoM 1 (F449.5c,
+// *`Calc_Unit_Level`*).
 const DOS_SPELL_DATA = Object.freeze({
   'mom_1.31': DOS_SPELL_DATA_131,
   'mom_cp_1.60.00': DOS_SPELL_DATA_131,
-  'com_6.08': Object.freeze({}),
+  'com_6.08': Object.freeze({
+    [SPELL_FIREBALL]: Object.freeze({ name: 'Fireball', type: null, magic_realm: sbr_Chaos,
+      eligibility: null, effect_lo: null, effect_hi: null, strength: 12,
+      immunities: USA_IMMUNITY_FIRE | USA_IMMUNITY_MAGIC, attributes: ATT_AREA }),
+  }),
 });
 
 // The movement points `Battle_Unit_Moves2`'s movement computation is taken to return, and a custom

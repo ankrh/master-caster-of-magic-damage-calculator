@@ -109,8 +109,10 @@ int32_t native_input_battle(int32_t first,uint32_t count){
 // Makes the battle's attacker a copy of the prepared attacker with its shots spent, as the
 // last-shot stores leave the record (no ranged type, 131:0x9B38C, 0x9B3EC; ranged strength 0,
 // 0x9B39E, 0x9B3FE), with no ammunition or mana (CLAUDE.md, *Rulings*: a melee click is made by an
-// attacker whose shots are spent). The prepared unit, which the card shows, keeps its shots
-// (CLAUDE.md, *Deliberate deviations*).
+// attacker whose shots are spent). CoM 1 spends ammunition, never mana, on a ranged click, and its
+// last-shot stores are the continuation's (com1:0x9B135, 0x9B147; the wall arm's 0x9B3EC), so its
+// attacker keeps its mana (F818's proposed form of the Ruling, PROPOSALS.md). The prepared unit,
+// which the card shows, keeps its shots (CLAUDE.md, *Deliberate deviations*).
 static void spend_shots(ClickBattle *bt){
   NativeUnit *spent=&bt->spent_attacker;
   *spent=*bt->unit[CELL_ATTACKER];
@@ -118,7 +120,9 @@ static void spend_shots(ClickBattle *bt){
   PUT_STATED(&spent->battle,ranged_type,RAT_NONE,CAUSE_RULING,SPENT_SHOTS);
   PUT_STATED(&spent->battle,ranged,0,CAUSE_RULING,SPENT_SHOTS);
   PUT_STATED(&spent->battle,ammo,0,CAUSE_RULING,SPENT_SHOTS);
+#if BUILD == MOM131 || BUILD == CP160
   PUT_STATED(&spent->battle,mana,0,CAUSE_RULING,SPENT_SHOTS);
+#endif
   #undef SPENT_SHOTS
   bt->unit[CELL_ATTACKER]=spent;
 }
@@ -157,16 +161,24 @@ static uint32_t merged_enchantments(const NativeUnit *u){
 // Battle_Unit_Defense_Special's, BU_ProcessAttack's and BU_CauseFear's (native/attack_calls.c), and
 // Combat_Effective_Resistance's (native/shared_routines.c). Two preparations whose enchantments
 // differ only in other bits are the same to the click (dosClickReadUnit, Calculator/dos_prepare.js).
+// CoM 1's BU_ProcessAttack also tests Blood Lust and Spell Lock (com1:0x99C28..0x99C41,
+// 0x99FC2).
+#if BUILD == COM1
+#define CLICK_ENCHANTMENTS (UE_FLIGHT|UE_WIND_WALKING|UE_TRUE_SIGHT|UE_INVISIBILITY|UE_BLESS\
+  |UE_CLOAK_OF_FEAR|UE_ELEMENTAL_ARMOR|UE_RESIST_ELEMENTS|UE_INVULNERABILITY|UE_RIGHTEOUSNESS\
+  |UE_RESIST_MAGIC|UE_BLOOD_LUST|UE_SPELL_LOCK)
+#else
 #define CLICK_ENCHANTMENTS (UE_FLIGHT|UE_WIND_WALKING|UE_TRUE_SIGHT|UE_INVISIBILITY|UE_BLESS\
   |UE_CLOAK_OF_FEAR|UE_ELEMENTAL_ARMOR|UE_RESIST_ELEMENTS|UE_INVULNERABILITY|UE_RIGHTEOUSNESS\
   |UE_RESIST_MAGIC)
+#endif
 __attribute__((export_name("native_click_enchantments")))
 uint32_t native_click_enchantments(void){return CLICK_ENCHANTMENTS;}
-// Battle_Unit_Is_Flying (combat.c, section F442; 131:0x7635B..0x76455). CP 1.60 jumps over Wind
-// Walking's store (160:0x763C6).
+// Battle_Unit_Is_Flying (combat.c, section F442; 131:0x7635B..0x76455). CP 1.60 and CoM 1 jump
+// over Wind Walking's store (160:0x763C6  com1:=).
 #if BUILD == MOM131
 #define FLYING_ENCHANTMENTS (UE_WIND_WALKING|UE_FLIGHT)
-#elif BUILD == CP160
+#elif BUILD == CP160 || BUILD == COM1
 #define FLYING_ENCHANTMENTS UE_FLIGHT
 #endif
 static int Battle_Unit_Is_Flying(const NativeUnit *unit){
@@ -182,10 +194,11 @@ static int BU_Can_Reach_Target(const NativeUnit *attacker,const NativeUnit *defe
 }
 // BU_Can_Melee_Across_City_Wall (combat.c, section F442; 131:0x87D3C..0x87E0E). CP 1.60 first
 // refuses, under Flying Fortress, an attacker that neither flies nor teleports across the city's
-// box, and lets Wall Crusher cross as Non-Corporeal does (160:0x87D3C..0x87D9F).
+// box, and lets Wall Crusher cross as Non-Corporeal does (160:0x87D3C..0x87D9F); CoM 1's bytes are
+// CP 1.60's (F449.3.com1-click.evidence.md).
 static int BU_Can_Melee_Across_City_Wall(const ClickBattle *bt,const NativeUnit *attacker,
                                          Square from,Square to){
-#if BUILD == CP160
+#if BUILD == CP160 || BUILD == COM1
   if(bt->battlefield->city_enchantments[CITY_ENCHANT_FLYING_FORTRESS]!=0
       &&!(attacker->battle.Move_Flags&(MV_FLYING|MV_TELEPORT))
       &&Battle_Unit_In_City_Wall_Box(from)!=Battle_Unit_In_City_Wall_Box(to))return 0;
@@ -214,8 +227,8 @@ static int Check_Attack_Ranged(const ClickBattle *bt,const NativeUnit *attacker,
     result=CHECK_RANGED_INVISIBLE;
 #if BUILD == MOM131
   int sees_darkness=ae&UE_TRUE_SIGHT;                                          // 131:0x877EC..0x877FA
-#elif BUILD == CP160
-  int sees_darkness=attacker->battle.Attribs_1&USA_IMMUNITY_ILLUSION;          // 160:0x877EC..0x877FC
+#elif BUILD == CP160 || BUILD == COM1
+  int sees_darkness=attacker->battle.Attribs_1&USA_IMMUNITY_ILLUSION;          // 160:0x877EC..0x877FC  com1:=
 #endif
   if(bt->battlefield->wall_of_darkness&&!sees_darkness
       &&Battle_Unit_In_City_Wall_Box(to)
@@ -246,6 +259,16 @@ static int direct_clicked_cell(const ClickBattle *bt,const NativeUnit *attacker,
                                const NativeUnit *defender,const CombatClick *click,Square from,
                                Square to){
   if(from.cgx==to.cgx&&from.cgy==to.cgy)return CELL_ATTACKER;
+#if BUILD == COM1
+  // CoM 1's grid fill skips the path grid for an active unit of move kind 6 or 7 (FUN_6D8B4:
+  // Teleporting or Merging) with movement left, and makes every cell whose move cost is not
+  // blocked a move target; a blocked cell keeps its own index, which makes cell 1, square (1,0),
+  // a move target whatever stands on it (com1:0x6D68E..0x6D695, 0x6C5C0..0x6C5E5; F449.3, *The
+  // grid fill*). Each unit's square is blocked, so the defender's is the move target on (1,0)
+  // alone.
+  if((attacker->battle.Move_Flags&(MV_TELEPORT|MV_MERGING))&&attacker->battle.movement_points>0
+      &&to.cgy*COMBAT_GRID_WIDTH+to.cgx==F544_PATH_REACHABLE_CELL)return CMB_GRID_MOVE_TARGET;
+#endif
   if(defender->battle.status==bus_Active&&click->image_effect[1]!=F509_IE_INVISIBLE_HIDDEN)
     return CELL_DEFENDER;
   if(bt->battlefield->walled
@@ -403,11 +426,19 @@ static int city_square_pairs(int position_a,int position_b,int distance,SquarePa
   }
   return count;
 }
-// The no-city pair at the native distance.
+// The no-city pairs at the native distance. In CoM 1 the defender also stands below the attacker
+// where the grid has the rows, so that a Teleporting or Merging attacker, for which the defender
+// on (1,0) is a move target (direct_clicked_cell), has a pair on which the engine allows the
+// attack (F818's proposed form of the City positions Ruling, PROPOSALS.md).
 static int open_square_pair(int distance,SquarePair *pairs){
-  if(distance>=1&&distance<COMBAT_GRID_WIDTH){pairs[0]=(SquarePair){{0,0},{distance,0}};return 1;}
-  if(distance==COMBAT_GRID_ROWS-1){pairs[0]=(SquarePair){{0,0},{0,distance}};return 1;}
-  return 0;
+  int count=0;
+  if(distance>=1&&distance<COMBAT_GRID_WIDTH)pairs[count++]=(SquarePair){{0,0},{distance,0}};
+#if BUILD == COM1
+  if(distance>=1&&distance<COMBAT_GRID_ROWS)pairs[count++]=(SquarePair){{0,0},{0,distance}};
+#else
+  if(!count&&distance==COMBAT_GRID_ROWS-1)pairs[count++]=(SquarePair){{0,0},{0,distance}};
+#endif
+  return count;
 }
 
 static int admission_refused(ClickAdmission *admission,int status,int site){
@@ -428,10 +459,14 @@ static int match_prepared_units(const ClickBattle *bt,ClickAdmission *admission)
   int distance=ctx->ranged_check?ctx->ranged_dist:1;
   int water=(a->row.Move_Flags|b->row.Move_Flags)&MV_SAILING;
   if(city&&water)return admission_refused(admission,CLICK_ENTRY,SITE_SAILING_CITY);
-  // FUN_75D93 excludes the special type (131:0x75DF8..0x75E39, 0x75FB4..0x75FF5).
+  // FUN_75D93 excludes the special type (131:0x75DF8..0x75E39, 0x75FB4..0x75FF5). A unit summoned
+  // during the combat is loaded by FUN_75BE4, which makes no such test
+  // (F455.3.com1-summon.evidence.md, *For later rows*).
   int special=bt->special_type_word;
-  if(a->unit.type==special||b->unit.type==special){
-    const NativeUnit *u=a->unit.type==special?a:b;
+  int special_a=a->unit.type==special&&!a->combat_summoned;
+  int special_b=b->unit.type==special&&!b->combat_summoned;
+  if(special_a||special_b){
+    const NativeUnit *u=special_a?a:b;
     return admission_refused(admission,CLICK_ENTRY,u->battle.controller_idx
       ==bt->DGROUP._combat_attacker_player?SITE_75E39:SITE_75FF5);
   }

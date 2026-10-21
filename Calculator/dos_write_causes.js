@@ -165,6 +165,14 @@ const DOS_WRITE_CAUSES = (() => {
     named('herbMastery', 'change', 'Herb Mastery'),
     // CoM 1's combat-summon loader (`combat.c`, R9-G1a-R1) and the record its summon creates.
     named('combatSummoned', 'change', 'Combat Summoned'),
+    // CoM 1's own terms of a rider's effective defense and save modifier (`combat.c`, R6.2c,
+    // R6.2e, R6.5b): Weapon Immunity's +8, the 2 more off Life Steal's save where the attack
+    // channel has bit 0x40, whose meaning is not established, and the modifiers Poison and Cause
+    // Fear pass.
+    named('weaponImmunityDefense', 'change', 'Weapon Immunity'),
+    named('lifeStealChannel', 'change', 'Attack channel bit 0x40'),
+    named('poisonSave', 'change', 'Poison'),
+    named('causeFearSave', 'change', 'Cause Fear'),
   ];
   const kinds = ['change', 'reset', 'recompute', 'stated', 'inactive'];
   const controls = new Map(MOM131_CONTROLS.map(row => [row.key, row]));

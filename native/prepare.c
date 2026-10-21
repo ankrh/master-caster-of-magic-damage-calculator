@@ -413,7 +413,8 @@ static int run_overland_stages(EngineState *g,const NativePreparation *in){
 // BATTLE_UNIT[CARD_BATTLE_UNIT]; its persistent record, that record's `unit_idx`'s; its owner's
 // `_HEROES2` record of its type where it is a hero (record_hero), zero for any other unit; its
 // `unit_types` row; the loader's snapshot; the battlefield, DGROUP and combat-enchantment records;
-// and the special type word. The padding is zero. JavaScript reads it at native_prep_unit.
+// the special type word; the ally flags; and whether the card's unit was summoned during the
+// combat, which prepare_unit states. The padding is zero. JavaScript reads it at native_prep_unit.
 static NativeUnit prep_unit;
 __attribute__((export_name("native_prep_unit")))
 int32_t native_prep_unit(void){return (int32_t)(uintptr_t)&prep_unit;}
@@ -485,7 +486,10 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   run_requests(g,in,stage);
   apply_card_damage(g,in);
   if(g->unsupported[0])__builtin_memset(&prep_unit,0,sizeof prep_unit);
-  else native_unit_fill(g,&prep_unit);
+  else{
+    native_unit_fill(g,&prep_unit);
+    prep_unit.combat_summoned=in->combat_summoned;
+  }
 }
 
 // One card's preparation from the input at native_prep_input, traced or not: the engine state it

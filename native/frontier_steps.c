@@ -9,6 +9,29 @@ static void binomial(int n,double p,double *out){
   for(int die=0;die<n;die++)for(int k=die+1;k>=0;k--)
     out[k]=out[k]*(1-p)+(k?out[k-1]*p:0);
 }
+// CMB_DefenseRoll's blocks of `defense` dice, each blocking on `block` words, in `out`, `defense` + 1
+// entries: in CoM 1 To Block lowers the threshold of the first COM1_TOBLOCK_DIE_LIMIT dice alone,
+// and each later die blocks on `block_tail` words (com1:0x98FB5, 0x9A8CA..0x9A8CF).
+static void defense_pmf(int defense,int32_t block,int32_t block_tail,double *out){
+#if BUILD == COM1
+  int near=defense<COM1_TOBLOCK_DIE_LIMIT?defense:COM1_TOBLOCK_DIE_LIMIT;
+  binomial(near,words_probability(block),out);
+  for(int k=near+1;k<=defense;k++)out[k]=0;
+  double p=words_probability(block_tail);
+  for(int die=near;die<defense;die++)for(int k=die+1;k>=0;k--)
+    out[k]=out[k]*(1-p)+(k?out[k-1]*p:0);
+#else
+  (void)block_tail;
+  binomial(defense,words_probability(block),out);
+#endif
+}
+#if BUILD == COM1
+// The Destruction floor of an attack roll of `hits`: `sar(hits - 5, 1)` (com1:0x9984E..0x99853).
+static int destruction_floor(int hits){
+  int v=hits-COM1_DESTRUCTION_FLOOR_BASE;
+  return v>=0?v/2:-((1-v)/2);
+}
+#endif
 // Merges `out` into the `*count` outcomes of `list`.
 static SolveStatus outcome_add(Outcomes *list,int32_t *count,const FrontierOutcome *out){
   for(int n=0;n<*count;n++){
@@ -28,7 +51,8 @@ static SolveStatus outcome_add(Outcomes *list,int32_t *count,const FrontierOutco
 // An Area spell call the build reaches only where it does not exit.
 static int area_valid(const FrontierArea *a){
   return a->exit||(a->strength>=0&&a->defense>=0&&a->invulnerability>=0&&a->invulnerability<=1&&
-    a->automatic>=0&&a->automatic<=1&&words_valid(a->hit)&&words_valid(a->block));
+    a->automatic>=0&&a->automatic<=1&&words_valid(a->hit)&&words_valid(a->block)&&
+    words_valid(a->block_tail));
 }
 // An attack call's strike, Immolation call where it makes one, and heal where it drains.
 static int phase_valid(const FrontierPhase *p){
@@ -37,6 +61,7 @@ static int phase_valid(const FrontierPhase *p){
   return a->strength>=0&&a->defense>=0&&a->invulnerability>=0&&a->haste>=0&&a->haste<=1&&
     a->automatic>=0&&a->automatic<=1&&a->kind>=DMG_REGULAR&&a->kind<=DMG_UNDEATH&&
     words_valid(a->hit)&&words_valid(a->block)&&words_valid(a->blur)&&
+    words_valid(a->block_tail)&&a->floor>=0&&a->floor<=1&&t->destruction_damage>=0&&
     t->poison_strength>=0&&t->poison_kind>=DMG_REGULAR&&t->poison_kind<=DMG_UNDEATH&&
     words_valid(t->poison_fail)&&words_valid(t->stoning_fail)&&
     words_valid(t->death_fail)&&words_valid(t->dispel_fail)&&
@@ -101,7 +126,7 @@ static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32
   double *hit_pmf=scratch.hit_pmf.at,*block_pmf=scratch.block_pmf.at,
     *single=scratch.single.at,*chain=scratch.chain.at;
   binomial(strength,words_probability(a->hit),hit_pmf);
-  binomial(a->defense,words_probability(a->block),block_pmf);
+  defense_pmf(a->defense,a->block,a->block_tail,block_pmf);
   for(int e=0;e<=strength;e++)for(int d=0;d<=strength;d++)chain[e*stride+d]=0;
   chain[0]=1;
   // Invulnerability subtracts its 2 after each conventional defense roll (131:0x9A2C9); the
@@ -168,6 +193,42 @@ static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32
     }
 #endif
   }
+#if BUILD == COM1
+  // CoM 1 (com1:0x9A20E..0x9A2CD): the roll `h` sets Destruction's floor, sar(h - 5, 1); each of
+  // the `h` hits is removed with the Blur and Invisibility chance, Random(100) at most it, so the
+  // hits removed are binomial; the first defense roll and Invulnerability's 2 follow, then the
+  // floor where `floor`, then the floor at zero. A figure-spill roll (`chain`) has no floor.
+  if(a->blur||a->floor){
+    for(int d=0;d<=strength;d++)single[d]=0;
+    double blur=words_probability(a->blur);
+    double *neg=scratch.blur[0].at;
+    for(int n=0;n<=stride;n++)neg[n]=0;
+    neg[0]=1;
+    for(int h=0;h<=strength;h++){
+      if(h>=1){
+        for(int n=h;n>=1;n--)neg[n]=(1-blur)*neg[n]+blur*neg[n-1];
+        neg[0]*=1-blur;
+      }
+      int floor=destruction_floor(h);
+      for(int n=0;n<=h;n++)if(neg[n]>0){
+        int survived=h-n;
+        if(!a->floor){
+          for(int d=0;d<=survived;d++)
+            single[d]+=hit_pmf[h]*neg[n]*chain[survived*stride+d];
+          continue;
+        }
+        for(int b=0;b<=a->defense;b++){
+          int net=survived-b-a->invulnerability;
+          if(net<floor)net=floor;                                             // com1:0x99870
+          if(net<0)net=0;
+          double w=hit_pmf[h]*neg[n]*block_pmf[b];
+          if(net<hp)single[net]+=w;
+          else for(int d=0;d<=net-hp;d++)single[hp+d]+=w*chain[(net-hp)*stride+d];
+        }
+      }
+    }
+  }
+#endif
   int span=0;
   work[0]=1;
   for(int f=0;f<strikes;f++){
@@ -214,7 +275,8 @@ static SolveStatus touch_build(const FrontierAttack *a,const FrontierTouch *t,in
     // damage, local_damage[2] (131:0x9A19E..0x9A1E3).
     // PROVENANCE[touchDestructionBucket]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:18:d984b6fe4bcab360dc644748
     // ENGINE-CLAIM[touchDestructionBucket]
-    (status=touch_component(count,bank,DMG_IRREVERSIBLE,target_hp,strikes,
+    (status=touch_component(count,bank,DMG_IRREVERSIBLE,
+      t->destruction_damage?t->destruction_damage:target_hp,strikes,
       t->destruction_fail,ATTACK_ROLL_DESTRUCTION)))
     return status;
   return SOLVE_OK;
@@ -249,7 +311,7 @@ static SolveStatus area_build(const FrontierArea *a,const int64_t *target,int32_
     if(a->automatic)area_single[a->strength]=1;
     else{
       binomial(a->strength,words_probability(a->hit),hit_pmf);
-      binomial(a->defense,words_probability(a->block),block_pmf);
+      defense_pmf(a->defense,a->block,a->block_tail,block_pmf);
       for(int h=0;h<=a->strength;h++)for(int b=0;b<=a->defense;b++){
         int net=h-b-(a->invulnerability?INVULNERABILITY_DAMAGE_REDUCTION:0);if(net<0)net=0;
         area_single[net]+=hit_pmf[h]*block_pmf[b];
@@ -316,7 +378,7 @@ static SolveStatus area_build(const FrontierArea *a,const int64_t *target,int32_
     return SOLVE_OK;
   }
   binomial(a->strength,words_probability(a->hit),hit_pmf);
-  binomial(a->defense,words_probability(a->block),block_pmf);
+  defense_pmf(a->defense,a->block,a->block_tail,block_pmf);
   int64_t outcomes=figures*a->strength+1;
   if((status=buffer_fit(scratch.dist,outcomes))||(status=buffer_fit(scratch.work,outcomes))||
     (status=buffer_fit(scratch.next,outcomes)))return status;
@@ -401,14 +463,16 @@ static int strike_phase_same(const FrontierPhase *x,const FrontierPhase *y){
   const FrontierArea *e=&x->area,*f=&y->area;
   return a->strength==b->strength&&a->defense==b->defense&&
     a->invulnerability==b->invulnerability&&a->kind==b->kind&&a->automatic==b->automatic&&
-    a->hit==b->hit&&a->block==b->block&&a->blur==b->blur&&
+    a->hit==b->hit&&a->block==b->block&&a->blur==b->blur&&a->block_tail==b->block_tail&&
+    a->floor==b->floor&&
     t->poison_strength==u->poison_strength&&t->poison_kind==u->poison_kind&&
     t->poison_fail==u->poison_fail&&t->stoning_fail==u->stoning_fail&&
     t->death_fail==u->death_fail&&t->dispel_fail==u->dispel_fail&&
-    t->destruction_fail==u->destruction_fail&&x->area_active==y->area_active&&
+    t->destruction_fail==u->destruction_fail&&t->destruction_damage==u->destruction_damage&&
+    x->area_active==y->area_active&&
     (!x->area_active||(e->strength==f->strength&&e->defense==f->defense&&
       e->invulnerability==f->invulnerability&&e->automatic==f->automatic&&e->exit==f->exit&&
-      e->hit==f->hit&&e->block==f->block));
+      e->hit==f->hit&&e->block==f->block&&e->block_tail==f->block_tail));
 }
 // The index of `p`'s strike among the run's distinct strike phases, which it joins where new.
 static SolveStatus strike_phase_index(const FrontierPhase *p,int64_t *index){

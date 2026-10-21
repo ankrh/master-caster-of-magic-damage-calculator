@@ -114,12 +114,22 @@ const DOS_LOADER_EXCLUDES_DETAIL = 'The combat loader excludes the special trans
 
 const DOS_CLICK_SITES = Object.freeze([
   dosClickSite('NONE', null, null, null),
-  dosClickHandlerSite('6D3C1', DOS_REFUSAL_RANKING.DEFENDER, 'the Attacker cannot see the Defender: it is invisible, and no '
-    + 'unit on the Attacker\'s side has Illusion Immunity or stands next to it',
-  'the target square holds no unit: the defender is invisible and no '
-    + 'unit of the attacker\'s side has Illusion Immunity or stands within one square of it, so '
-    + 'the redraw gives it Image_Effect 5 (131:0x7BF54) and the grid fill FUN_6D3EE writes no '
-    + 'index on its square (131:0x6D61B)'),
+  // The clicked cell is the fill's background for an unseen defender, or in CoM 1 its move
+  // target for a Teleporting or Merging attacker (direct_clicked_cell, native/click_admission.c).
+  dosClickHandlerSite('6D3C1', DOS_REFUSAL_RANKING.DEFENDER, admission => (
+    admission.click.clickedCell === CMB_GRID_MOVE_TARGET
+      ? 'the click would move the Attacker onto the Defender\'s square, which the game lets a '
+        + 'Teleporting or Merging unit move to'
+      : 'the Attacker cannot see the Defender: it is invisible, and no unit on the Attacker\'s '
+        + 'side has Illusion Immunity or stands next to it'),
+  admission => (admission.click.clickedCell === CMB_GRID_MOVE_TARGET
+    ? 'the target square is a move target: CoM 1\'s grid fill makes every cell whose move cost '
+      + 'is not blocked, and cell 1, a move target for an active unit of move kind 6 or 7 with '
+      + 'movement left (com1:0x6D695, 0x6C5C0..0x6C5E5)'
+    : 'the target square holds no unit: the defender is invisible and no '
+      + 'unit of the attacker\'s side has Illusion Immunity or stands within one square of it, so '
+      + 'the redraw gives it Image_Effect 5 (131:0x7BF54) and the grid fill FUN_6D3EE writes no '
+      + 'index on its square (131:0x6D61B)')),
   dosClickHandlerSite('6D1F3', null, 'the target is on the Attacker\'s own side',
     'the target unit is on the attacker\'s side'),
   dosClickHandlerSite('6D209', null, 'the target is not an active unit in the battle',

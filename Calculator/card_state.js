@@ -710,7 +710,7 @@ function dosRosterRowStatement(unit, version) {
     hp: String(row.Hits),
     figs: String(row.Figures),
     rtb: String(row.Ranged),
-    rtbType: dosRangedTypeToken(row.ranged_type),
+    rtbType: dosRangedTypeToken(row.ranged_type, version),
     // The row's one To_Hit, in the card's percentage points (`dosTranslateCard`).
     toHitMod: String(10 * row.To_Hit),
     // A DOS unit type has no To block (`applyVersionGating`).

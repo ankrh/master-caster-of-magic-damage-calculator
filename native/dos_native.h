@@ -107,6 +107,7 @@
 #define CHECK_RANGED_DARKNESS 2
 #define COMBAT_GRID_WIDTH 21
 #define COMBAT_GRID_ROWS 22
+#define CMB_GRID_MOVE_TARGET (-1)
 #define WALLS_CELL_UNKNOWN_1 1
 #define WALLS_CELL_DAMAGED 2
 #define DOS_BATTLE_UNIT_SLOTS 36
@@ -176,7 +177,7 @@ static const int32_t TBL_EXPERIENCE[9] = {0, 30, 80, 180, 300, 550, 900, 1400, 2
 #endif
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x51BF34DBu
+#define NATIVE_FINGERPRINT 0x677A0E48u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -1956,7 +1957,11 @@ enum {
   CAUSE_STASIS = 162,
   CAUSE_HERB_MASTERY = 163,
   CAUSE_COMBAT_SUMMONED = 164,
-  WRITE_CAUSE_END = 165
+  CAUSE_WEAPON_IMMUNITY_DEFENSE = 165,
+  CAUSE_LIFE_STEAL_CHANNEL = 166,
+  CAUSE_POISON_SAVE = 167,
+  CAUSE_CAUSE_FEAR_SAVE = 168,
+  WRITE_CAUSE_END = 169
 };
 // The halt message of each inactive cause at its code, and null for every other: a store or
 // term stating an inactive cause halts with it (record_put, trace_term).
@@ -2758,6 +2763,7 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
 #elif BUILD == COM1
 // com_6.08
 static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
+  [96] = {.name = "Fireball", .value = {0, 2, 0, 0, 0, 12, 33, 4096}, .unstated = {"spell_field: Fireball's type is not stated: no ported read of that record needed it.", 0, "spell_field: Fireball's eligibility is not stated: no ported read of that record needed it.", "spell_field: Fireball's effect_lo is not stated: no ported read of that record needed it.", "spell_field: Fireball's effect_hi is not stated: no ported read of that record needed it.", 0, 0, 0}},
 };
 #else
 #error "No SPELLDAT table is stated for this BUILD"
@@ -2958,6 +2964,7 @@ typedef struct {
   Rec_combat_enchantments combat_enchantments; // g.combat_enchantments
   uint16_t special_type_word;            // g.special_type_word
   uint8_t ally_wind_walking;             // the card's ally_wind_walking
+  uint8_t combat_summoned;               // the card's combat_summoned
 } NativeUnit;
 _Static_assert(sizeof(NativeUnit)==3392,"NativeUnit size");
 _Static_assert(__builtin_offsetof(NativeUnit,battle)==0,"NativeUnit.battle");
@@ -2971,3 +2978,4 @@ _Static_assert(__builtin_offsetof(NativeUnit,DGROUP)==3240,"NativeUnit.DGROUP");
 _Static_assert(__builtin_offsetof(NativeUnit,combat_enchantments)==3348,"NativeUnit.combat_enchantments");
 _Static_assert(__builtin_offsetof(NativeUnit,special_type_word)==3388,"NativeUnit.special_type_word");
 _Static_assert(__builtin_offsetof(NativeUnit,ally_wind_walking)==3390,"NativeUnit.ally_wind_walking");
+_Static_assert(__builtin_offsetof(NativeUnit,combat_summoned)==3391,"NativeUnit.combat_summoned");

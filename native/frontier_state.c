@@ -63,14 +63,14 @@ static SolveStatus record_book(int64_t *record,int64_t normal,int64_t undead,int
 // First Strike's figure read, distinct from BU_ApplyDamage's living count: the figures its block's
 // Feared_Figures leaves, before Cause Fear. MoM 1.31 adds each damage kind's pending damage over
 // hits (131:0x996D2..0x996FF); CP 1.60 adds the pending total and the front figure's damage over
-// hits once (160:0x996D2..0x99700). SOLVE_NATIVE_GAP where it reaches the native signed division
-// by zero.
+// hits once (160:0x996D2..0x99700), as CoM 1 does (com1:=). SOLVE_NATIVE_GAP where it reaches the
+// native signed division by zero.
 static SolveStatus record_first_figures(const int64_t *record, int64_t *figures) {
   if (record[REC_HITS] == 0) return SOLVE_NATIVE_GAP;
   int64_t lost = 0;
 #if BUILD == MOM131
   for (int i = REC_PENDING; i < SIDE_WORDS; i++) lost = word(lost + record[i] / record[REC_HITS]);
-#elif BUILD == CP160
+#elif BUILD == CP160 || BUILD == COM1
   int64_t damage = 0;
   for (int i = REC_PENDING; i < SIDE_WORDS; i++) damage = word(damage + record[i]);
   lost = word(word(damage + record[REC_FRONT_FIGURE_DAMAGE]) / record[REC_HITS]);
@@ -89,21 +89,26 @@ static double words_probability(int32_t words){return (double)words/RANDOM_WORDS
 typedef struct { int64_t kind[3]; double probability; } FrontierOutcome;
 // Conventional per-figure attack: strength, target defense, Invulnerability's reduction, Haste
 // repeat, native damage category (0 regular, 1 undead), automatic damage, and the hit, block and
-// Blur words. A strike's overflow reads the hits of the target's record on its row.
+// Blur words; in CoM 1 also the block words of a defense die from the sixteenth on, which To Block
+// does not lower (`block_tail`, com1:0x9A8CA), and whether Destruction raises the first defense
+// roll's damage to its floor (`floor`, com1:0x9985B). A strike's overflow reads the hits of the
+// target's record on its row. CoM 1's `blur` words are a hit's chance of being removed.
 typedef struct {
   int32_t strength, defense, invulnerability, haste, kind,automatic;
-  int32_t hit, block, blur;
+  int32_t hit, block, blur, block_tail, floor;
 } FrontierAttack;
 // The independent touch riders: Poison's strength and category, and each rider's failed-roll
-// words.
+// words; and the damage a failed Destruction save books, 0 for the target's hits (CoM 1's 100,
+// com1:0x9A1E0).
 typedef struct {
   int32_t poison_strength,poison_kind;
-  int32_t poison_fail,stoning_fail,death_fail,dispel_fail,destruction_fail;
+  int32_t poison_fail,stoning_fail,death_fail,dispel_fail,destruction_fail,destruction_damage;
 } FrontierTouch;
-// An Area spell call: Immolation, Fireball or Wall of Fire, with its hit and block words.
+// An Area spell call: Immolation, Fireball or Wall of Fire, with its hit and block words, and in
+// CoM 1 the block words of a defense die from the sixteenth on (`block_tail`).
 typedef struct {
   int32_t strength, defense, invulnerability, automatic, exit;
-  int32_t hit, block;
+  int32_t hit, block, block_tail;
 } FrontierArea;
 // Life Steal's heal of its source, a unit of `max_figures` figures, and its drain.
 typedef struct { int32_t max_figures,eff_res,active; } FrontierHeal;

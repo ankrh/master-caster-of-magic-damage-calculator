@@ -40,9 +40,27 @@ INLINE int slot_sampled(const NativePlan *plan,int slot) {
   if(slot==SLOT_B_SHARED) return plan->gaze[1];
   return slot==SLOT_A_MELEE || slot==SLOT_B_MELEE;
 }
+// CMB_DefenseRoll's dice, `defense` of them, split as CoM 1's To Block splits them
+// (defense_pmf, native/frontier_steps.c): the first COM1_TOBLOCK_DIE_LIMIT on `block` words and
+// the rest on `tail` words; in the other builds every die on `block`.
+INLINE i64 defense_near(i64 defense) {
+#if BUILD == COM1
+  return defense<COM1_TOBLOCK_DIE_LIMIT?defense:COM1_TOBLOCK_DIE_LIMIT;
+#else
+  return defense;
+#endif
+}
+INLINE void prepare_defense(i64 defense,i64 block,i64 tail) {
+  i64 near=defense_near(defense);
+  prepare_count(near,block); prepare_count(defense-near,tail);
+}
+INLINE i64 defense_count(Random *r,i64 defense,i64 block,i64 tail) {
+  i64 near=defense_near(defense);
+  return sample_count(r,near,block)+(defense>near?sample_count(r,defense-near,tail):0);
+}
 INLINE void prepare_area(const FrontierArea *area,int called) {
   if(!area_strikes(area,called)) return;
-  prepare_count(area->strength,area->hit); prepare_count(area->defense,area->block);
+  prepare_count(area->strength,area->hit); prepare_defense(area->defense,area->block,area->block_tail);
 }
 
 // Prepares the binomial tables the dice counts of `plan`'s click use, from its sides at the
@@ -57,7 +75,7 @@ static void sample_prepare(const NativePlan *plan,const Side side[2]) {
     const FrontierAttack *a=&p->attack;
     const FrontierTouch *t=&p->touch;
     int source=ATTACK_SLOTS[slot].source;
-    prepare_count(a->strength,a->hit); prepare_count(a->defense,a->block);
+    prepare_count(a->strength,a->hit); prepare_defense(a->defense,a->block,a->block_tail);
     prepare_area(&p->area,p->area_active);
     for(int f=1;f<=side[1-source].maximum;f++) {
       prepare_count(f,p->kill.kill_fail); prepare_count(f,p->kill.death_fail);
@@ -97,7 +115,31 @@ INLINE i64 remaining(const Side *s) {
 // Battle_Unit_Heal's Life Steal heal (native/shared_routines.c). CP 1.60 restores no figure its
 // irreversible damage has destroyed, clears the low byte of a positive remainder once it is stored
 // (160:0x7FE5B), and turns the healing beyond its standing figures into Extra_Hits and
-// irreversible damage.
+// irreversible damage. CoM 1 restores figures as 1.31 does, clears the remainder's low byte as
+// CP 1.60 does, caps Extra_Hits at COM1_EXTRA_HITS_CAP, and keeps its HP fields at their bytes.
+#if BUILD == COM1
+INLINE void heal(Side *s,i64 amount) {
+  i64 *r=s->record,*regular=&r[REC_DAMAGE+DMG_REGULAR],*undeath=&r[REC_DAMAGE+DMG_UNDEATH];
+  i64 *front=&r[REC_FRONT_FIGURE_DAMAGE];
+  i64 hp=r[REC_HITS],surplus=0;
+  *regular-=amount;
+  if(*regular<0) { *undeath=max(0,*undeath+*regular); *regular=0; }
+  *front=byte_signed(*front-amount);
+  if(*front<0) {
+    surplus=*front; *front=0;
+    while(surplus<0 && r[REC_CUR_FIGURES]<s->maximum) { r[REC_CUR_FIGURES]++; surplus+=hp; }
+    if(surplus>0) { *front=byte_signed(surplus); surplus&=~(i64)255; }
+  }
+  i64 top=surplus<0?-surplus:surplus,old=r[REC_EXTRA_HITS];
+  if(byte_signed(s->maximum)<=top) {
+    if(!(s->maximum&255)) HALT("heal: Battle_Unit_Heal's Extra_Hits division divides by 0 figures.");
+    i64 extra=byte_signed(old)+top/(s->maximum&255);
+    if(extra>=COM1_EXTRA_HITS_CAP) extra=COM1_EXTRA_HITS_CAP;
+    r[REC_EXTRA_HITS]=byte_signed(extra);
+  }
+  r[REC_HITS]=byte_signed(r[REC_HITS]-old+r[REC_EXTRA_HITS]);
+}
+#else
 INLINE void heal(Side *s,i64 amount) {
   i64 *r=s->record,*regular=&r[REC_DAMAGE+DMG_REGULAR],*undeath=&r[REC_DAMAGE+DMG_UNDEATH];
   i64 *front=&r[REC_FRONT_FIGURE_DAMAGE];
@@ -139,6 +181,7 @@ INLINE void heal(Side *s,i64 amount) {
 #endif
   r[REC_EXTRA_HITS]+=extra; r[REC_HITS]+=extra;
 }
+#endif
 // Apply_Battle_Unit_Damage_From_Spell Area arm (131:0x871C6..0x87381), of the call `p` made
 // where `called`.
 INLINE i64 area_damage(const FrontierArea *p,int called,const Side *target,Random *rng) {
@@ -147,7 +190,7 @@ INLINE i64 area_damage(const FrontierArea *p,int called,const Side *target,Rando
   i64 hp=r[REC_HITS],front=r[REC_FRONT_FIGURE_DAMAGE],debt=front,total=0;
   i64 invuln=p->invulnerability?INVULNERABILITY_DAMAGE_REDUCTION:0;
   for(int f=0;f<r[REC_CUR_FIGURES];f++) {
-    i64 value=p->automatic?p->strength:max(0,sample_count(rng,p->strength,p->hit)-sample_count(rng,p->defense,p->block)-invuln);
+    i64 value=p->automatic?p->strength:max(0,sample_count(rng,p->strength,p->hit)-defense_count(rng,p->defense,p->block,p->block_tail)-invuln);
     if(f==0 && debt>=0) {value=sample_word(value+debt);debt=0;}
     if(debt<0) {debt=sample_word(debt+value);value=max(0,debt);if(debt>0) debt=0;}
     total=sample_word(total+min(hp,value));
@@ -169,15 +212,31 @@ INLINE void strike(const FrontierPhase *p,i64 figures,i64 hp,Side *source,Outcom
   i64 conventional=0;
   if(a->automatic) conventional=figures*a->strength;
   else if(a->strength>0) for(int f=0;f<figures;f++) {
-    int hits=sample_count(rng,a->strength,a->hit);
+    int hits=sample_count(rng,a->strength,a->hit),rolled=hits;
 #if BUILD == MOM131
     if(a->blur) for(int i=0;i<hits;i++) if(random_word(rng)<(u32)a->blur) hits--;
-#elif BUILD == CP160
+#elif BUILD == CP160 || BUILD == COM1
+    // CoM 1 rolls once for each of the roll's hits, as CP 1.60 does (com1:0x9A276..0x9A290).
     if(a->blur) for(int i=0;i<hits;) if(random_word(rng)<(u32)a->blur) hits--; else i++;
+#endif
+#if BUILD == COM1
+    // The first defense roll is made whatever the hits left, and Destruction raises its damage to
+    // its floor, sar(roll - 5, 1), before the floor at zero (com1:0x9A2B1..0x9A2CD).
+    if(hp<=0)HALT("conventional damage: the target has no positive hits per figure.");
+    i64 net=hits-defense_count(rng,a->defense,a->block,a->block_tail)-a->invulnerability;
+    if(a->floor) {
+      i64 v=rolled-COM1_DESTRUCTION_FLOOR_BASE,floor=v>=0?v/2:-((1-v)/2);
+      if(net<floor) net=floor;
+    }
+    net=max(0,net);
+    if(net<hp) { conventional+=net; continue; }
+    conventional+=hp; hits=(int)(net-hp);
+#else
+    (void)rolled;
 #endif
     if(hits>0 && hp<=0)HALT("conventional damage: the target has no positive hits per figure.");
     while(hits>0) {
-      i64 net=max(0,hits-sample_count(rng,a->defense,a->block)-a->invulnerability);
+      i64 net=max(0,hits-defense_count(rng,a->defense,a->block,a->block_tail)-a->invulnerability);
       if(net<hp) { conventional+=net; break; }
       conventional+=hp; hits=net-hp;
     }
@@ -193,7 +252,8 @@ INLINE void strike(const FrontierPhase *p,i64 figures,i64 hp,Side *source,Outcom
     heal(source,amount);
     out->damage[1]+=amount;
   }
-  if(t->destruction_fail>0) out->damage[2]+=sample_count(rng,figures,t->destruction_fail)*hp;
+  if(t->destruction_fail>0) out->damage[2]+=sample_count(rng,figures,t->destruction_fail)
+    *(t->destruction_damage?t->destruction_damage:hp);
 }
 // The call in `slot` of `plan` by `source` on `target`, into `out`: `forcedFigures` figures where
 // that is not negative, else the source's living figures, then the call's Haste repeat unless
@@ -273,7 +333,7 @@ static void sample_run(const NativePlan *plan,u32 seed,int samples,double sum[2]
           if(ar[REC_HITS]==0)HALT("First Strike: the attacker has zero hits per figure.");
 #if BUILD == MOM131
           for(int k=0;k<3;k++) lost=sample_word(lost+ar[REC_PENDING+k]/ar[REC_HITS]);
-#elif BUILD == CP160
+#elif BUILD == CP160 || BUILD == COM1
           lost=sample_word(sample_word(sample_word(sample_pending(ar))+ar[REC_FRONT_FIGURE_DAMAGE])
             /ar[REC_HITS]);
 #endif

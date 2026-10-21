@@ -522,10 +522,10 @@ const COMBAT_CATEGORY_KEYS = Object.freeze(Object.keys(COMBAT_CATEGORY_METRICS))
 // The label of a Cause Fear record of kind `kind` (DOS_CARD_FEAR_PHASES), naming the sources of the
 // checks whose draws fill it, from the click's checks (`target.fear`, by source: A's, then B's) and
 // flags. The check whose failures come off A's strikes is B's where BU_AttackTarget makes one
-// (CP 1.60's), else A's (MoM 1.31's, whose one check is A's); the counterattack's is A's. The
-// First Strike record holds the first's draws; the exchange's, the first's where A strikes without
-// First Strike, and the counterattack's where B counterattacks. A check whose source causes no
-// Fear fills none.
+// (CP 1.60's and CoM 1's), else A's (MoM 1.31's, whose one check is A's); the counterattack's is
+// A's. The First Strike record holds the first's draws; the exchange's, the first's where A
+// strikes without First Strike, and the counterattack's where B counterattacks. A check whose
+// source causes no Fear fills none.
 function dosNativeFearLabel(kind, target, click) {
   const [fearA, fearB] = target.fear;
   const strike = fearB.made ? { check: fearB, source: 'Defender' }
@@ -567,10 +567,12 @@ function dosNativeCardRun(a, b, wasm = dosEngineRoutines(a.context.globals.versi
       + 'calculator has.'] };
   }
   // The engine's record arithmetic reaches a signed division by zero hits, or a Life Steal
-  // restore of a figure of no hits.
+  // restore of a figure of no hits; or in CoM 1 the defender's own Life Steal gaze can change the
+  // First Strike test the plan states once (plan_build, native/plan.c).
   if (card.status === SOLVE.NATIVE_GAP) {
     return { unsupported: ['This attack would divide by zero hit points per figure, or Life Steal '
-      + 'would restore a figure of no hit points; the calculator cannot compute it.'] };
+      + 'would restore a figure of no hit points, or the Defender\'s Life Steal gaze could change '
+      + 'whether the Attacker strikes first; the calculator cannot compute it.'] };
   }
   if (card.status !== SOLVE.OK) {
     const name = Object.keys(SOLVE).find(key => SOLVE[key] === card.status);
