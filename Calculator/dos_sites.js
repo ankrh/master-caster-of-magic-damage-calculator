@@ -570,12 +570,9 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
       + 'the combat'],
   ].map(([name, plain]) => [`ruling:${name}`, `no game path makes this unit undead: ${plain}`]),
   // CoM 1's returns (`run_combat_stage`, native/prepare.c; CLAUDE.md, *Rulings*, as F818
-  // proposes them): the return cleared an enchantment only an overland cast gives, and the card's
-  // Damage Taken is below the damage the return leaves.
+  // proposes them): the return cleared an enchantment only an overland cast gives.
   ['ruling:RETURN_CLEARED', 'the unit was killed and returned, which cleared this enchantment, '
     + 'and it can be cast only overland'],
-  ['ruling:RETURN_DAMAGE', 'the unit\'s Damage Taken is less than the damage the return leaves '
-    + 'it with'],
 ]));
 
 // The explanation, `{ message }`, of the request outcome `outcome` (dosNativeOutcomes) that was

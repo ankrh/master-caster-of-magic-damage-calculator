@@ -1072,14 +1072,14 @@ const COM1_DESCRIPTIONS = Object.freeze({
     grants: ['flying'] },
 
   raiseDead: { tooltip: 'Valid targets: normal units not Combat Summoned.\n'
-    + 'The unit died earlier in the combat and returns with half its figures,\n'
-    + 'rounded up; with an odd count its front figure has lost half its HP.\n'
-    + 'Damage Taken must be at least the damage this leaves.\n'
+    + 'The unit died earlier in the combat and was returned.\n'
+    + "Damage Taken is the unit's damage at the click, after the return.\n"
     + 'The unit becomes a Fantastic unit of no realm.\n'
     + COM1_RETURN_ENCHANTMENTS_LINE },
   // A Grants line naming three abilities passes a line's 75 characters, so it is written out.
   animated: { tooltip: 'Valid targets: units neither undead nor Combat Summoned.\n'
     + 'The unit died earlier in the combat and returns undead: a Fantastic Death\nunit.\n'
+    + "Damage Taken is the unit's damage at the click, after the return.\n"
     + '+1 melee and +1 ranged, thrown, breath and gaze strength.\n'
     + '+1 defense and +10% To hit.\n'
     + 'Grants Weapon Immunity, Death Immunity and Illusion Immunity (see ability\n'

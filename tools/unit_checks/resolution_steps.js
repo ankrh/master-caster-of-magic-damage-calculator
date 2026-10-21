@@ -448,15 +448,14 @@ function nativeRequestSites(build) {
   const stores = [...prepare.matchAll(/outcome_site\[[^\]]*\]\s*=([^;]*);/g)]
     .map(m => m[1].replace(/\s+/g, ''));
   // CoM 1's combat stage also restores a return's own site after taking its stores back
-  // (`site`), and names its two Rulings' refusals (`run_combat_stage`, prepare_unit).
-  const returnStores = build === 'COM1'
-    ? ['RULING_REFUSAL_RETURN_CLEARED', 'RULING_REFUSAL_RETURN_DAMAGE', 'site'] : [];
+  // (`site`), and names its Ruling's refusal (`run_combat_stage`).
+  const returnStores = build === 'COM1' ? ['RULING_REFUSAL_RETURN_CLEARED', 'site'] : [];
   assertEqual(JSON.stringify(stores.sort()), JSON.stringify(['(uint32_t)cast.refused',
     '(uint32_t)refusal', '(uint32_t)resolved.site', '(uint32_t)screen.refused', '0',
     ...returnStores]),
   'a request\'s site is the screen\'s, the overland cast\'s, the resolver\'s, the Undead '
     + 'marker\'s or a CoM 1 return\'s refusal, and a stored overland request\'s none');
-  const returnRulings = build === 'COM1' ? ['ruling:RETURN_CLEARED', 'ruling:RETURN_DAMAGE'] : [];
+  const returnRulings = build === 'COM1' ? ['ruling:RETURN_CLEARED'] : [];
   // The Undead marker's refusals: each RULING_REFUSAL_<name> its admission returns, which
   // `undead_marker` stores as its `refusal` and dosNativeOutcomes names `ruling:<name>`.
   const marker = cFunctionBody(prepare, 'undead_marker');

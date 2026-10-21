@@ -115,7 +115,10 @@ before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evi
      (0x87389) as regular damage: the unit entered the combat undamaged and
      received it after the combat start and before the click (the project
      CLAUDE.md's Ruling on Damage Taken). A damage that leaves no figure standing
-     halts: the routine's elimination tail (0x8752F) is not run.
+     halts: the routine's elimination tail (0x8752F) is not run. In CoM 1, a unit
+     whose figures a return left holding more damage is instead healed the
+     difference by the game's `Battle_Unit_Heal` (0x7FCBA) with temp_hits 0 (see
+     *CoM 1's returns* below).
 Combat-time rules outside these routines (to-hit assembly, the defender To
 Block penalty, damage) are not run; `to_hit_*` below are only the stored
 fields.
@@ -366,6 +369,7 @@ CALC_UNIT_LEVEL = 0x9761F
 WATER_SIDE_STATUS = 0x9E979
 COMBAT_ENDED = 0x7B750
 BU_APPLY_DAMAGE = 0x87389         # far; (battle unit, near pointer to the three damage kinds)
+BATTLE_UNIT_HEAL = 0x7FCBA        # far 0370:002A; (battle unit, healing, temp_hits)
 DS_DAMAGE_ARRAY = 0xFF20          # DGROUP: the damage kinds the Damage Taken call passes
 BATTLE_UNIT_MOVES2 = 0x9F12D      # far 03E0:003E
 # CoM 1's combat summon (the module docstring, step 4a): the slot placement, far 0310:0061; the
@@ -768,9 +772,10 @@ class Machine:
 # target words and the list stated below; a return that returns nothing is taken back. A request
 # with "after_return": true runs only after a return of its target stored: a record of
 # eligibility 1 is refused ("return cleared"), any other is cast as a combat cast ("rerun"). A
-# unit's "damage" in CoM 1 is its Damage Taken in all, of which the damage its figures already hold
-# is subtracted; a return whose damage exceeds it is refused ("return damage") and the combat
-# casts run again without it.
+# unit's "damage" in CoM 1 is its damage at the click: where its figures already hold more, the
+# difference is healed by one call of the game's own Battle_Unit_Heal (BATTLE_UNIT_HEAL) with
+# temp_hits 0 (`run_combat_stage` and `apply_card_damage`, native/prepare.c), and where they hold
+# less, the rest is applied as below.
 #
 # A "destroyed_web" request states, after a combat cast that set BUE_WEB, what the preparation
 # pass of a round after the web broke leaves (the calculator's convention for its Webbed control,
@@ -1049,7 +1054,7 @@ class Casts:
                 'overland': r.get('overland',
                                   eligibility > -1 and eligibility != ELIGIBILITY_NO_BOOK)})
         self.outcomes = [None] * len(requests)
-        self.returned, self.excluded = set(), set()
+        self.returned = set()
         # Scripted callees: file offset -> the answer, given the cast in progress.
         self.scripts = {
             0x1E187: lambda: SCREEN_GRID_FIELD, 0x1DB79: lambda: SCREEN_CANCEL_FIELD,
@@ -1216,11 +1221,6 @@ class Casts:
         try:
             for k, r in enumerate(self.requests):
                 if r['overland'] != overland:
-                    continue
-                if k in self.excluded:
-                    self.outcomes[k] = {'name': r['name'], 'refused': 'return damage',
-                                        'overland': False}
-                    trace.append(f"{r['name']}: refused (return damage)")
                     continue
                 if r.get('after_return'):
                     if r['target'] not in self.returned:
@@ -1930,34 +1930,24 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
         rd = lambda name: m.mu.mem_read(bu + BU_FIELDS[name][0], 1)[0]  # noqa: E731
         return (rd('Max_Figures') - rd('Cur_Figures')) * rd('hits') + rd('front_figure_damage')
     if casts and m.entry_ended == -1:
-        # CoM 1: the card's Damage Taken counts the damage a return leaves, and one below it
-        # refuses the return; the combat requests then run again without it (the project
-        # CLAUDE.md, *Rulings*, as F818 proposes it; `run_combat_stage`, native/prepare.c).
-        snap = casts.snapshot()
-        while True:
-            casts.returned = set()
-            for k, r in enumerate(casts.requests):
-                if not r['overland']:
-                    casts.outcomes[k] = None
-            run_trace = casts.run(overland=False)
-            over = [k for k, r in enumerate(casts.requests)
-                    if r.get('return') and casts.outcomes[k] and not casts.outcomes[k]['refused']
-                    and not casts.outcomes[k].get('unstored')
-                    and held(r['target']) > num(units[r['target']].get('damage', 0))]
-            if not over:
-                break
-            casts.restore(snap)
-            casts.excluded.add(over[-1])
-        trace.extend(run_trace)
+        trace.extend(casts.run(overland=False))
     if casts:
         m.casts = casts.outcomes
     for i, u in enumerate(units):
         damage = num(u.get('damage', 0))
+        bu = bu_base + BU_STRIDE * m.slots[i]
         if m.version == 'com_6.08':
             damage -= held(i)
+            if damage < 0:
+                m.call(BATTLE_UNIT_HEAL, m.slots[i], -damage, 0)
+                trace.append('Battle_Unit_Heal(%d, %d, 0): Damage Taken %d'
+                             % (i, -damage, num(u.get('damage', 0))))
+                if held(i) != num(u.get('damage', 0)):
+                    raise SystemExit(f'unit {i}: the heal leaves {held(i)} damage, not the '
+                                     f"Damage Taken {num(u.get('damage', 0))}")
+                continue
         if not damage:
             continue
-        bu = bu_base + BU_STRIDE * m.slots[i]
         hit_points = (m.mu.mem_read(bu + BU_FIELDS['Cur_Figures'][0], 1)[0]
                       * m.mu.mem_read(bu + BU_FIELDS['hits'][0], 1)[0]
                       - m.mu.mem_read(bu + BU_FIELDS['front_figure_damage'][0], 1)[0])

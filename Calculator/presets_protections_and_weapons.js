@@ -148,7 +148,7 @@ definePresets({
   },
   // --- Land Linking ---
   raiseDeadClearsLandLinkingCoM: {
-    desc: "Land Linking (CoM 1) does not survive a return. Raise Dead clears the unit's persistent enchantments (com1:0xAB324..0xAB32A), and Land Linking cannot be cast in combat, so the request is refused (CLAUDE.md, *Rulings*, as F818 proposes the return Rulings). The raised unit is Fantastic of no realm (com1:0xAB2B8), so a surviving Land Linking would reach the block at com1:0x8F75C and give +2 melee, 3.000. Damage Taken 5 is the damage the return leaves one figure of 10 hits (com1:0xAB254..0xAB25E), so the return is admitted. Melee 1 at 100% against Defense 0 deals 1.000. The attack instrument (tools/attack_compare.js) agrees (enumerated).",
+    desc: "Land Linking (CoM 1) does not survive a return. Raise Dead clears the unit's persistent enchantments (com1:0xAB324..0xAB32A), and Land Linking cannot be cast in combat, so the request is refused (CLAUDE.md, *Rulings*, as F818 proposes the return Rulings). The raised unit is Fantastic of no realm (com1:0xAB2B8), so a surviving Land Linking would reach the block at com1:0x8F75C and give +2 melee, 3.000. Damage Taken 5 is the damage the return leaves one figure of 10 hits (com1:0xAB254..0xAB25E), so neither a heal nor further damage is applied, and the record keeps the 10 regular damage the unit died of (regDmgToA). Melee 1 at 100% against Defense 0 deals 1.000. The attack instrument (tools/attack_compare.js) agrees (enumerated).",
     version: V_COM,
     a: { atk:1, toHitMod:70, hp:10, dmg:5, abilities: { landLinking: true, raiseDead: true } },
     b: { hp:10 },

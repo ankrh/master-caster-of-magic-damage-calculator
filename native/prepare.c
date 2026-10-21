@@ -74,12 +74,37 @@ static void unsupported_append_decimal(EngineState *g,int64_t value){
 // its elimination tail, which is not ported: the unit could not make or receive the click, and the
 // card is unsupported with that reason. A unit the loader sets aside (CP 1.60 160:0x76233) is not
 // a participant, and its Damage Taken is not applied (CLAUDE.md, *Rulings*).
+//
+// In CoM 1 the card's Damage Taken is the unit's damage at the click, whatever a return left
+// (CLAUDE.md, *Rulings*, as PROPOSALS.md proposes it): damage above what the unit's
+// figures hold was taken after the return, and is applied as above; damage below it was healed
+// after the return, and the difference is one `Battle_Unit_Heal` of it with `temp_hits` 0, the
+// heal every returned unit can receive (Herb Mastery or a combat Regeneration, the preparation
+// pass's arms, com1:0x6CAD3..0x6CB4D; `Reference docs/DOS reconstructed/F839.com1-returned-healing.evidence.md`).
+// With `temp_hits` 0 each heal is capped at the healable damage kinds and lowers them by what it
+// heals, and the figures and front-figure damage it leaves state the damage less the heal, floored
+// at 0, so several heals of `temp_hits` 0 leave what one heal of their sum leaves. Where that cap
+// leaves more damage than the card states (healable damage kinds below the figures' damage, as
+// BU_ApplyDamage's 200 per kind can leave them, com1:0x87409), only an uncapped heal reaches it,
+// and the card is unsupported with that reason.
 static void apply_card_damage(EngineState *g,const NativePreparation *in){
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,CARD_BATTLE_UNIT);
   if(bu->status!=bus_Active)return;
-  // The damage a return left counts toward the card's (run_combat_stage).
   int64_t held=battle_damage(bu);
-  if(held>in->damage)HALT("apply_card_damage: the unit holds more damage than its card states.");
+  if(held>in->damage){
+#if BUILD == COM1
+    Battle_Unit_Heal_Record(g,CARD_BATTLE_UNIT,held-in->damage,TEMP_HITS_DISABLED,
+      CAUSE_DAMAGE_TAKEN);
+    if(battle_damage(bu)!=in->damage){
+      unsupported_append(g,in->card?"Defender: Damage Taken ":"Attacker: Damage Taken ");
+      unsupported_append_decimal(g,in->damage);
+      unsupported_append(g," is below what the returned unit's ordinary healing can reach");
+    }
+    return;
+#else
+    HALT("apply_card_damage: the unit holds more damage than its card states.");
+#endif
+  }
   int64_t damage=in->damage-held;
   if(damage==0)return;
   if(damage>=(int64_t)bu->Cur_Figures*bu->hits-bu->front_figure_damage){       // 131:0x8747E, 0x87518
@@ -233,8 +258,8 @@ static void run_requests(EngineState *g,const NativePreparation *in,int stage){
 #if BUILD == COM1
 // --- CoM 1's combat stage: the returns ---
 //
-// The engine state a return and the combat stage start from (run_combat_stage, prepare_unit).
-static EngineState trial_return,trial_combat;
+// The engine state a return starts from (run_combat_stage).
+static EngineState trial_return;
 //
 // Raise Dead and Animate Dead are conversions of the combat stage and run before its other
 // requests (CLAUDE.md, *Rulings*, as F818 proposes it). A card marking one states a unit killed by
@@ -246,13 +271,12 @@ static EngineState trial_return,trial_combat;
 // the persistent record (com1:0xAB32A, 0xAB724), are in effect only as combat casts: each request
 // for such a spell that can be cast in combat runs again as one, and each that cannot and was
 // stored is refused by the Ruling (RULING_REFUSAL_RETURN_CLEARED); the overland requests do not
-// run again. The combat requests then run once. Returns the index of the last stored return, -1
-// where none was; `skip` is the bit set of returns the card's damage refuses, which are not cast.
-static int run_combat_stage(EngineState *g,const NativePreparation *in,int stage,uint64_t skip){
+// run again. The combat requests then run once.
+static void run_combat_stage(EngineState *g,const NativePreparation *in,int stage){
   int last=-1;
   for(int r=0;r<in->request_count;r++){
     const NativeRequest *request=&in->requests[r];
-    if(!request_is_return(request)||(skip>>r&1))continue;
+    if(!request_is_return(request))continue;
     trial_return=*g;
     int32_t mark=trace_mark();
     Rec_BATTLE_UNIT *bu=engine_battle_unit(g,CARD_BATTLE_UNIT);
@@ -295,7 +319,6 @@ static int run_combat_stage(EngineState *g,const NativePreparation *in,int stage
     }
   }
   run_requests(g,in,stage);
-  return last;
 }
 #endif
 
@@ -653,27 +676,7 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   // native/combat_casts.c; native/translate.c).
   if(in->combat_summoned)
     Spell_Resolve_Summon_Case(g,engine_unit(g,in->card)->owner_idx,in->card,in->demon_lost_draw);
-  // The combat stage. The card's Damage Taken counts the damage a return leaves, and one below it
-  // refuses the return (CLAUDE.md, *Rulings*, as F818 proposes it): the stage then runs again from
-  // its start without that return, which the Ruling refuses (RULING_REFUSAL_RETURN_DAMAGE).
-  trial_combat=*g;
-  int32_t combat_mark=trace_mark();
-  uint64_t refused_returns=0;
-  for(;;){
-    int last=run_combat_stage(g,in,stage,refused_returns);
-    if(last<0||battle_damage(engine_battle_unit(g,CARD_BATTLE_UNIT))<=in->damage)break;
-    refused_returns|=UINT64_C(1)<<last;
-    *g=trial_combat;
-    trace_rewind(combat_mark);
-  }
-  for(int r=0;r<in->request_count;r++){
-    if(!(refused_returns>>r&1))continue;
-    g->outcome[r]=REQUEST_OUTCOME_RULED_OUT;
-    g->outcome_site[r]=RULING_REFUSAL_RETURN_DAMAGE;
-    g->outcome_stage[r]=(uint8_t)(stage+1);
-    g->outcome_overland[r]=0;
-    g->outcome_caster[r]=(int8_t)in->requests[r].side;
-  }
+  run_combat_stage(g,in,stage);
 #else
   run_requests(g,in,stage);
 #endif

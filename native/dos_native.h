@@ -171,7 +171,6 @@
 #define RULING_REFUSAL_UNDEAD_DEATH_RACE 2
 #define RULING_REFUSAL_UNDEAD_COMBAT_SUMMON 3
 #define RULING_REFUSAL_RETURN_CLEARED 4
-#define RULING_REFUSAL_RETURN_DAMAGE 5
 
 // The engine constant tables (DOS_NATIVE_ARRAYS).
 static const int32_t UT_IN_PLACE_FANTASTIC_ROWS[2] = {174, 168};
@@ -190,7 +189,7 @@ static const int32_t TBL_EXPERIENCE[9] = {0, 30, 80, 180, 300, 550, 900, 1400, 2
 #endif
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x368B3981u
+#define NATIVE_FINGERPRINT 0xF964BDABu
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist

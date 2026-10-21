@@ -63,11 +63,11 @@ const DOS_NATIVE_REQUEST_OUTCOMES = Object.freeze(['NOT_RUN', 'STORED', 'NOT_STO
 // of a combat-summon type (CLAUDE.md, *Rulings*: a card that states an already-converted unit;
 // `undead_marker`, native/prepare.c); and CoM 1's of a return and what it clears (CLAUDE.md,
 // *Rulings*, as F818 proposes them; `run_combat_stage`, native/prepare.c): an overland unit
-// enchantment that cannot be cast in combat, which a return cleared, and a return that leaves more
-// damage than the card's Damage Taken. The outcome's site names it as `ruling:<name>`
+// enchantment that cannot be cast in combat, which a return cleared. The outcome's site names it
+// as `ruling:<name>`
 // (dosNativeOutcomes, `dos_prepare.js`).
 const DOS_NATIVE_RULING_REFUSALS = Object.freeze(['UNDEAD_HERO', 'UNDEAD_DEATH_RACE',
-  'UNDEAD_COMBAT_SUMMON', 'RETURN_CLEARED', 'RETURN_DAMAGE']);
+  'UNDEAD_COMBAT_SUMMON', 'RETURN_CLEARED']);
 const DOS_NATIVE_VALUES = Object.freeze({
   RACE_FIRST_FANTASTIC, rt_Chaos, rt_Death, RAT_RANGED_FLOOR, RAT_CLASS_DIVISOR, RAT_CLASS_BOULDER,
   RAT_CLASS_MISSILE, RAT_CLASS_MAGIC, RAT_ROCK, RAT_BOW, RAT_FIREBALL, RAT_SORCERY, RAT_SPRITE,
