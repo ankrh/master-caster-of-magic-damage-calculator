@@ -79,20 +79,21 @@ before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evi
      attacker is the player in `g_BD8C` and its first action follows two passes):
      `Calc_Battlefield_Bonuses(structure)` (0x6C65C), then each active unit's
      `BU_Construct` (0x8EDFD, called at 0x6C6A7) and `BU_Apply_Battlefield_Effects`
-     (0x8FF09, called at 0x6C6C0). The pass's other calls are gated on combat
-     enchantments that are zero there (F399, *Census*) or write movement and
-     action state the stat routines do not read.
+     (0x8FF09, called at 0x6C6C0). Of the branches the pass gates on combat
+     enchantments, which are zero there in the game (F399, *Census*), the drain
+     0x87E1D (slots 0x1A/0x1B, called at 0x6C5EE) is run first, the game's own
+     routine; a stated slot of the others (PASS_GATES) halts. The pass's other
+     calls write movement and action state the stat routines do not read.
      CoM 1 (COM1_PASS; F399, *CoM 1*) runs one pass before the first action in every case,
      so `passes` is 1 and another count halts. After each active unit's two calls the pass
      runs `Battle_Unit_Moves2` (called at com1:0x6C6C8), clears `Move_Flags`' 0x0800 and
      0x1000 (0x6C6DD), stores the movement (0x6C6EA) and calls
      `Calc_Battlefield_Bonuses(structure)` (0x6CA8E), whose CoM 1 tail rebuilds every battle
-     unit. The branches it gates on combat enchantments run in CoM 1's first pass: the drain
-     0x87E1D (slots 0x1A/0x1B), which the protocol calls first, the game's own routine, and
-     Terror's mark (slots 0x10/0x11, com1:0x6C73D), which it makes after a unit's movement store,
-     its cower roll taken as resisted (the project CLAUDE.md, *Rulings*, as F818 proposes it); a
-     stated slot of COM1_PASS_GATES' others halts. Its healing, stop and confusion branches are
-     not run, as in 1.31;
+     unit. The branches it gates on combat enchantments run in CoM 1's first pass: the drain,
+     as in 1.31, and Terror's mark (slots 0x10/0x11, com1:0x6C73D), which it makes after a unit's
+     movement store, its cower roll taken as resisted (the project CLAUDE.md, *Rulings*, as F818
+     proposes it); a stated slot of PASS_GATES' others halts. Its healing, stop and confusion
+     branches are not run, as in 1.31;
   5. when combat.square is stated, the end test (0x7B750, at 0x6B3EE), with the
      out-of-scope retreat answered no; only a continuing combat runs the combat
      requests, each through the target screen and the resolver;
@@ -348,14 +349,24 @@ COMBAT_ENDED = 0x7B750
 BU_APPLY_DAMAGE = 0x87389         # far; (battle unit, near pointer to the three damage kinds)
 DS_DAMAGE_ARRAY = 0xFF20          # DGROUP: the damage kinds the Damage Taken call passes
 BATTLE_UNIT_MOVES2 = 0x9F12D      # far 03E0:003E
-# The builds whose preparation pass is CoM 1's (the module docstring, *Protocol*), and the
-# combat-enchantment slots that gate a branch of that pass the oracle does not run: 0x1A/0x1B
-# (0x87E1D, called at com1:0x6C5EE), 0x12/0x13 (0xAE3E9, 0x6C5F7..0x6C607 and
-# 0x6C608..0x6C61C), 0x08/0x09 (0xAE126, 0x6C61D..0x6C646) and 0x10/0x11 (Terror,
-# 0x6C6F4..0x6C73D). No other slot is read on [0x6C5EE,0x6CB5F) (F399, *CoM 1*).
+# The builds whose preparation pass is CoM 1's (the module docstring, *Protocol*).
 COM1_PASS = {'com_6.08'}
-COM1_PASS_GATES = (0x08, 0x09, 0x12, 0x13)
-COM1_DRAIN = 0x87E1D                       # combat.c, section F457.3; called at com1:0x6C5EE
+# The preparation pass's combat-enchantment-gated branches (combat.c, FUN_6C5C7; F399, *One
+# pass*, *CoM 1*): 0x1A/0x1B, the drain 0x87E1D (131:0x6C5EE  160:=  com1:=), which the oracle
+# runs in every build; 0x12/0x13, 0xAE3E9 (131:0x6C5F3..0x6C617  com1:=); 0x08/0x09, 0xAE126
+# (131:0x6C61D..0x6C641  com1:=); 0x10/0x11, Terror (131:0x6C6F4..0x6C7B2  com1:=); and in 1.31
+# and CP 1.60 0x18/0x19, Entangle (131:0x6C7B7..0x6C858), which CoM 1 nops (com1:0x6C7B7..
+# 0x6C82D). PASS_GATES are the slots per build whose branch the oracle does not run; a spec
+# stating one halts. CoM 1's Terror mark is run (`terror_mark`).
+PASS_BRANCHES = {0x08: 'FUN_AE126', 0x09: 'FUN_AE126', 0x10: 'Terror', 0x11: 'Terror',
+                 0x12: 'FUN_AE3E9', 0x13: 'FUN_AE3E9', 0x18: 'Entangle', 0x19: 'Entangle'}
+PASS_GATES = {
+    'mom_1.31': (0x08, 0x09, 0x10, 0x11, 0x12, 0x13, 0x18, 0x19),
+    'mom_cp_1.60.00': (0x08, 0x09, 0x10, 0x11, 0x12, 0x13, 0x18, 0x19),
+    'com_6.08': (0x08, 0x09, 0x12, 0x13),
+}
+DRAIN = 0x87E1D                            # combat.c, section F457.3; 131:0x6C5EE  160:=  com1:=
+DRAIN_SLOTS = (0x1A, 0x1B)
 COM1_TERROR_SLOTS = (0x10, 0x11)           # the defender's units, the attacker's (com1:0x6C6F4)
 COM1_TERROR_MARK = 0x04                    # `or byte [bx+0x17],4`, Move_Flags 0x0400 (com1:0x6C73D)
 
@@ -1791,18 +1802,19 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
         if passes != 1:
             raise SystemExit(f'{m.version} runs one preparation pass before the first action, '
                              f'not {passes} (F399, *CoM 1*)')
-        unrun = sorted(num(k) for k, v in combat.get('combat_enchantments', {}).items()
-                       if num(v) and num(k) in COM1_PASS_GATES)
-        if unrun:
-            raise SystemExit(f'{m.version}: combat enchantment(s) {[hex(k) for k in unrun]} gate '
-                             "a preparation-pass branch the oracle does not run (COM1_PASS_GATES)")
+    unrun = sorted(num(k) for k, v in combat.get('combat_enchantments', {}).items()
+                   if num(v) and num(k) in PASS_GATES[m.version])
+    if unrun:
+        raise SystemExit(f'{m.version}: combat enchantment slot(s) '
+                         + ', '.join(f'{k:#04x} ({PASS_BRANCHES[k]})' for k in unrun)
+                         + ' gate a preparation-pass branch the oracle does not run (PASS_GATES)')
     m.call(CALC_BATTLEFIELD_BONUSES, structure)
     trace.append('Calc_Battlefield_Bonuses')
     m.structure = structure
     ce_byte = lambda slot: m.mu.mem_read(ce + slot, 1)[0]  # noqa: E731
     for _ in range(passes):
-        if com1_pass and (ce_byte(0x1A) or ce_byte(0x1B)):
-            m.call(COM1_DRAIN)                                            # com1:0x6C5EE
+        if any(ce_byte(slot) for slot in DRAIN_SLOTS):
+            m.call(DRAIN)                                            # 131:0x6C5EE  com1:=
             trace.append('FUN_87E1D')
         m.call(CALC_BATTLEFIELD_BONUSES, structure)
         active = 0
