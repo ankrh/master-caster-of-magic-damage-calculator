@@ -18,11 +18,14 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
-| 2 | **F457** | CoM 1 requests; split by request family before starting. Category: faithfulness. |
-| 3 | **F820** | CoM 1 fixtures re-baselined (six already stale since F456: `firstStrikeCapIgnoresThrownCoM`, `supernaturalFormulaCoM`, `defRolloverWoundedCoM`, `largeShieldCom2Ranged`, `predefPhantomWarriorsVsGreatDrakeCoM`, `holyBonusReachesThrownCoM1`; Create Undead routing fixtures; `focusMagicDoomGazeCoM`), and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 4 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
-| 5 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 6 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 2 | **F457.1** | CoM 1 overland unit enchantments through the overland writer (the class-1/15 case: the 30 records `F404.target-screen.evidence.md` *CoM 1* lists, and the overland-only Focus Magic, Spell Lock, Blood Lust, Endurance, Holy Armor, Land Linking, Water Walking and Wind Walking). Category: faithfulness. |
+| 3 | **F457.2** | CoM 1 combat unit enchantments and curses (resolver classes 13/14/16 and 5: Vertigo, Mind Storm, Black Sleep, Weakness, Shatter, Warp Creature, Haste, Stasis, Web; the admission gates in `F449.5f.com1-target-screen.evidence.md`). Category: faithfulness. |
+| 4 | **F457.3** | CoM 1 combat enchantments and globals (classes 10/21: Prayer, High Prayer, Black Prayer, Blur, Terror, Darkness, Warp Reality, Supreme Light, Blazing March; the Chaos Surge and Eternal Night counts; Survival Instinct, Crusade, Holy Arms, Charm of Life; the five Spell Ward checkboxes; Bad Moon and Nature Conjunction to the globals frame). Category: faithfulness. |
+| 5 | **F457.4** | CoM 1 conversions and returns (Chaos Channels, Lycanthropy, Zombie Mastery, the Undead marker, Blood Lust's undead store, Mystic Surge, Raise Dead, Animate Dead, Exaltation), in the stages F818's proposal states, with F229's CoM 1 half. Category: faithfulness. |
+| 6 | **F820** | CoM 1 fixtures re-baselined (six already stale since F456: `firstStrikeCapIgnoresThrownCoM`, `supernaturalFormulaCoM`, `defRolloverWoundedCoM`, `largeShieldCom2Ranged`, `predefPhantomWarriorsVsGreatDrakeCoM`, `holyBonusReachesThrownCoM1`; Create Undead routing fixtures; `focusMagicDoomGazeCoM`), and the UI suites resumed for CoM 1. Needs F457. Category: other. |
+| 7 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
+| 8 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 9 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
