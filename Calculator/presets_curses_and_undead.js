@@ -2286,18 +2286,18 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 16.700, sdDmgToB: 1.520 },
   },
   golemElementalArmorCoM1: {
-    desc: 'CoM1 roster Golem, armor protection. Twenty certain magic hits meet defense 7 plus intrinsic Resist Elements +4 and independently cast Elemental Armor +12. Defense dice block at 30%.',
+    desc: 'CoM1 roster Golem, armor protection. Twenty certain magic hits meet Defense 7, plus Resist Elements\' 4 from the Golem\'s own grant (BU_Construct sets the bit in item_enchantments for the Golem type, com1:0x8EE37..0x8EE40) and the cast Elemental Armor\'s 12, which Battle_Unit_Defense_Special adds independently (com1:0x9A733..0x9A766; Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md). The 23 Defense dice block at about 30% each: 13.102 (16.701 without Elemental Armor). The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_COM, rangedCheck:true, rangedDist:1,
     a: { figs:1, atk:0, hp:20, toHitMod:70, rtb:20, rtbType:'magic_n' },
     bUnitName:'Golem', b: { abilities: { elementalArmor:true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13.100, sdDmgToB: 2.198 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13.102, sdDmgToB: 2.198 },
   },
   golemElementalBothCoM1: {
-    desc: 'CoM1 roster Golem, both requested protections. Twenty certain magic hits meet defense 7 plus intrinsic Resist Elements +4 and independently cast Elemental Armor +12. Defense dice block at 30%. The additional Resist Elements request is refused by CoM1 item occupancy; its intrinsic defense contribution remains single.',
+    desc: 'CoM1 roster Golem, both requested protections. The cast Resist Elements lands: the overland writer stores it on the persistent record (com1:0xB3718; Reference docs/DOS reconstructed/F457.1.com1-overland-requests.evidence.md). It is the same bit the Golem\'s own grant sets (com1:0x8EE40), and Battle_Unit_Defense_Special tests the bit once (com1:0x9A766), so twenty certain magic hits meet Defense 7 + 4 + 12 as with Elemental Armor alone, blocked about 30% a die: 13.102. The attack instrument (tools/attack_compare.js) agrees (enumerated). A second +4 would leave 27 dice, for about 11.9.',
     version: V_COM, rangedCheck:true, rangedDist:1,
     a: { figs:1, atk:0, hp:20, toHitMod:70, rtb:20, rtbType:'magic_n' },
     bUnitName:'Golem', b: { abilities: { resistElements:true, elementalArmor:true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13.100, sdDmgToB: 2.198 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13.102, sdDmgToB: 2.198 },
   },
   golemElementalArmorCoM2: {
     desc: 'CoM2 roster Golem, armor protection. Twenty certain magic hits meet defense 7 plus intrinsic Resist Elements +4 and independently cast Elemental Armor +12. Defense dice block at 30%.',

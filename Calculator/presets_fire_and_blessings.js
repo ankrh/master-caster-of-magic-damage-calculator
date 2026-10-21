@@ -141,19 +141,19 @@ definePresets({
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.998, sdDmgToB: 2.994, regDmgToB: 0.002, sdRegDmgToB: 0.045, irrDmgToB: 0.996, sdIrrDmgToB: 2.995 },
   },
   elementalPairDefenseCoM1: {
-    desc: 'Both protections: 20 Nature magical ranged hits; independent +12 and +4 defense, 16 blocks. Source: combat.c Battle_Unit_Defense_Special / Combat.ResolutionHelpers.pas GetEffectiveDefense.',
+    desc: 'Both protections (CoM 1) against 20 Nature magical ranged hits at 100%: Battle_Unit_Defense_Special adds Elemental Armor\'s 12 and Resist Elements\' 4 independently, for every type from 30 up other than Thrown, whatever the realm (com1:0x9A733..0x9A766; Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md, *Battle_Unit_Defense_Special*). A DOS card states no To Block modifier, so the 16 Defense dice block at about 30% each: 15.201. The attack instrument (tools/attack_compare.js) agrees (enumerated). Elemental Armor alone, as CP 1.60 takes it, gives 16.401; Resist Elements alone 18.800.',
     version: 'com_6.08',
     a: { toHitMod: 70, rtbType:'magic_n', rtb:20, hp:30 },
-    b: { def:0, toBlkMod:70, hp:30, abilities: { resistElements:true, elementalArmor:true } },
+    b: { def:0, hp:30, abilities: { resistElements:true, elementalArmor:true } },
     rangedCheck:true, rangedDist:1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.201, sdDmgToB: 1.833 },
   },
   elementalPairResistanceCoM1: {
-    desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Resist Elements +4 alone, 70% failure times 10 HP. Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
+    desc: 'Both protections (CoM 1) vs Stoning Gaze -1: Combat_Effective_Resistance jumps over Elemental Armor (com1:0x990F3) and adds Resist Elements\' 4 against Nature alone (0x99109; Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md, *Combat_Effective_Resistance*), so resistance 0 + 4 - 1 = 3 fails 70% of the time, stoning the 10 HP figure: 6.998 irreversible. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without Resist Elements the figure is stoned every time, for 10; MoM\'s Elemental Armor +10 would leave no failing face.',
     version: 'com_6.08',
     a: { toHitMod: -30, atk:0, rtbType:'gaze_stoning', rtb:1, hp:30, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    b: { atk:0, def:1, toBlkMod:70, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 7.000, sdIrrDmgToB: 4.583 },
+    b: { atk:0, def:1, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.998, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.015, irrDmgToB: 6.998, sdIrrDmgToB: 4.583 },
   },
   elementalPairDefenseCoM2: {
     desc: 'Both protections: 20 magical ranged hits; independent +12 and +4 defense; modern 16th block die at 30%. Source: combat.c Battle_Unit_Defense_Special / Combat.ResolutionHelpers.pas GetEffectiveDefense.',
@@ -443,15 +443,11 @@ definePresets({
     expected: { dmgToB: 4.000, sdDmgToB: 1.449 },
   },
   elemArmorImmolationCoM: {
-    desc: 'CoM 1 Elemental Armor covers Immolation: melee 1 is blocked by base def 1; immolation str 10 is fully blocked by def 1+12 at 100% To Block → 0',
+    desc: 'CoM 1 Elemental Armor covers Immolation: Battle_Unit_Defense_Special adds its 12 for every type from 30 up other than Thrown (com1:0x9A733..0x9A750), which takes in the spell routine\'s type 39 (Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md). Melee 1 at 100% to hit meets Defense 1, blocked about 30% of the time, for 0.700. Immolation\'s strength 10 (com1:0x99D43..0x99D70) at 30% to hit meets Defense 1 + 12, for 0.485. Total 1.185; the attack instrument (tools/attack_compare.js) agrees (enumerated). Without Elemental Armor the Immolation deals 2.708, for 3.408.',
     version: V_COM,
     a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true, enchantment_immolation: true } },
-    b: { def:1, toBlkMod:70, hp:20, abilities: { elementalArmor: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-    vacuity: {
-      'a.ability.immolation':
-        'Keep. Inert as a consequence of the assertion: CoM 1\'s Elemental Armor covers immolation, and def 1 + 12 at a 100% To Block blocks all ten points, so the strength cannot move a zero. Elemental Armor is the live half at delta 2.028.',
-    },
+    b: { def:1, hp:20, abilities: { elementalArmor: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.185, sdDmgToB: 1.075 },
   },
   immolationAtkZeroNoFire: {
     version: 'mom_1.31',
@@ -574,16 +570,12 @@ definePresets({
     expected: { dmgToA: 3.000, sdDmgToA: 1.449, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   resistElementsWallOfFireCoM: {
-    desc: 'CoM 1 Resist Elements covers Wall of Fire: str 10 is fully blocked by def 6+4 at 100% To Block; melee 1 is blocked by defender def 1 → 0',
+    desc: 'CoM 1 Resist Elements covers Wall of Fire: Battle_Unit_Defense_Special adds its 4 for every type from 30 up other than Thrown, whatever the realm (com1:0x9A733..0x9A766; Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md). Crossing the wall, A takes its strength 10 (Reference docs/DOS reconstructed/F456.com1-click-port.evidence.md) at 30% to hit against Defense 6 + 4, blocked about 30% a die, for 0.803 (1.465 without Resist Elements). A\'s melee 1 at 100% to hit meets the defender\'s Defense 1, for 0.700. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_COM,
-    a: { atk:1, toHitMod:70, def:6, toBlkMod:70, hp:20, abilities: { resistElements: true } },
-    b: { cityPosition: 'wall', atk:0, def:1, toBlkMod:70, hp:10 },
+    a: { atk:1, toHitMod:70, def:6, hp:20, abilities: { resistElements: true } },
+    b: { cityPosition: 'wall', atk:0, def:1, hp:10 },
     wallOfFire: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-    vacuity: {
-      'combat.wallOfFire':
-        'Keep. Inert as a consequence of the assertion: CoM 1\'s Resist Elements covers the wall, and def 6 + 4 at a 100% To Block stops all ten points, so the wall\'s presence cannot move a zero. Resist Elements is the live half at delta 0.012, the residue being the melee the defender\'s own def 1 otherwise blocks.',
-    },
+    expected: { dmgToA: 0.803, sdDmgToA: 1.206, dmgToB: 0.700, sdDmgToB: 0.458 },
   },
   wallOfFireWarlordStrength: {
     desc: 'Wall of Fire Warlord: single figure str 12 @ 60% vs 0 def → mean 7.2 dmg to A',
@@ -1475,11 +1467,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.104, sdDmgToB: 0.793 },
   },
   blessFireBreathDefCoM: {
-    desc: 'CoM 1 Bless +5 def vs Fire Breath: breath is ranged_type 101, the one attack class its defense half still covers. Breath 7 − 5 = 2, melee 1 − 0 = 1 → 3 dmg (5 in MoM)',
+    desc: 'CoM 1 Bless +5 Defense vs Fire Breath: Battle_Unit_Defense_Special adds it to Chaos and Death attacks of a ranged type above 39 (com1:0x9A6D3..0x9A6D9; Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md), and Fire Breath is type 101. Breath 7 at 100% to hit meets Defense 0 + 5, blocked about 30% a die, for 5.500; the melee 1 meets Defense 0, for 1. Total 6.500, against 8.000 without Bless and MoM 1.31\'s 7.104 for its +3 (blessFireBreathDefMoM). The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_COM,
     a: { atk:1, rtbType:'fire', rtb:7, toHitMod:70, hp:10 },
-    b: { atk:0, def:0, toBlkMod:70, hp:10, abilities: { bless: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+    b: { atk:0, def:0, hp:10, abilities: { bless: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.500, sdDmgToB: 1.025 },
   },
   blessImmolationDefMoM: {
     summary: 'Bless adds +3 defense against Immolation, which counts as Chaos, but not against normal melee.',
@@ -1490,14 +1482,14 @@ definePresets({
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 3.195, sdDmgToB: 0.897 },
   },
   blessImmolationDefCoM: {
-    desc: 'CoM 1 Bless gives NO def bonus vs Immolation — a channel exclusion, not an inert fixture: CoM 1 gates the Bless arm on ranged_type > 39 and the spell-damage helper passes exactly 39. Immolation def stays 1 vs strength 10 at 100% block → 2.028, plus melee 3 − 1 = 2 → 4.028 (a +5 here would leave 2.012)',
+    desc: 'CoM 1 Bless gives no Defense against Immolation, a channel exclusion: the Bless arm needs a ranged type above 39 (com1:0x9A6D3..0x9A6D9), and Immolation is the spell routine\'s type 39 (Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md). Melee 3 at 100% to hit meets Defense 1, blocked about 30% of the time, for 2.700; Immolation\'s strength 10 at 30% to hit meets the same Defense 1, for 2.708. Total 5.408; the attack instrument (tools/attack_compare.js) agrees (enumerated). A +5 on the Immolation would leave it 1.465, for 4.165.',
     version: V_COM,
     a: { atk:3, toHitMod:70, hp:10, abilities: { immolation: true, enchantment_immolation: true } },
-    b: { atk:0, def:1, toBlkMod:70, hp:20, abilities: { bless: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.028, sdDmgToB: 1.399 },
+    b: { atk:0, def:1, hp:20, abilities: { bless: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.408, sdDmgToB: 1.570 },
     vacuity: {
       'b.ability.bless':
-        'Keep, and the absence is the rule under test - a channel exclusion, not an inert fixture: CoM 1 gates the Bless arm on ranged_type > 39 and the spell-damage helper passes exactly 39. Immolation is the live half at delta 2.028, and blessImmolationDefMoM carries the MoM arm where the +3 does land.',
+        'Keep, and the absence is the rule under test - a channel exclusion, not an inert fixture: CoM 1 gates the Bless arm on a ranged type above 39 and the spell routine passes exactly 39. Immolation is the live half at delta 2.708, and blessImmolationDefMoM carries the MoM arm where the +3 does land.',
     },
   },
   blessResistBonusWarlord: {

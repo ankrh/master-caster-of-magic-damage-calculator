@@ -1855,14 +1855,18 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
-  focusMagicFollowsLionheartCoM: {
-    desc: 'Ordered Focus Magic (CoM 1): Lionheart is com1:0x8F660 and Focus Magic com1:0x8F7E6, so the +3 reads the still-Missile type and lands — missile 2 + 3 = 5 — and the later conversion retypes that 5 to magic_s, which Missile Immunity does not stop: 5.0. Reading the converted type at Lionheart\'s position would leave 2, raised to the branch minimum of 3; without Focus Magic the missile 5 is stopped outright for 0.',
+  focusMagicRetypeBlocksLionheartCoM: {
+    desc: 'Focus Magic\'s retype outlives the recalculation and stops Lionheart (CoM 1). Load_Battle_Unit copies the type row\'s missile type 20 (com1:0x8EAEA); each later BU_Construct pass resets the ranged strength (0x8EF21) but not the type. On the first BU_Apply_Specials pass Lionheart adds 3 to the missile 2 (0x8F69D, 0x8F6D1) and Focus Magic retypes the slot to magic 34 (0x8F840). Each Calc_Battlefield_Bonuses pass then rebuilds the strength to 2 on a record still typed 34, so Lionheart\'s missile test fails and Focus Magic raises the 2 to its minimum of 3 (0x8F845, 0x8F84C) (Reference docs/DOS reconstructed/F449.5a.com1-constructor.evidence.md, *BU_Apply_Specials*). The click fires magic 3 at 100% through Missile Immunity: 3.000. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated. A type reset with the strength would let Lionheart land on every pass, for 5; without Focus Magic the missile click is refused at Missile Immunity.',
     version: V_COM,
     a: { toHitMod: 70, rtbType:'missile', rtb:2, hp:10,
       abilities: { lionheart: true, focusMagic: true } },
     b: { hp:10, abilities: { missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+    vacuity: {
+      'a.ability.lionheart':
+        'Keep, and the absence is the rule under test: Lionheart\'s ranged +3 is lost because the record it tests at the click\'s passes is still typed 34 from the first pass. Removing Lionheart leaves the same 3; a port that reset ranged_type in BU_Construct would read 5 here.',
+    },
   },
   focusMagicGrantsRangedCoM2: {
     desc: 'Focus Magic (CoM2): no qualifying attack grants strength-3 magic ranged; at base 30% To Hit that averages 0.9 dmg',
@@ -1897,22 +1901,16 @@ definePresets({
   // strength in the shared RTB slot while CoM2 keeps it in the ability row — so each half states
   // the same unit in its own engine's notation. Selecting the type-104 slot also arms the stoning
   // and death kill loops in the DOS build, so the defender's Resistance is put out of their reach
-  // and only the doom strength is left to measure. Both engines reach `+3` on the gaze, so the
+  // and only the doom strength is left to measure. Both engines add 3 to the gaze, so the
   // difference the pair measures is **what else the block does**, which ranged mode exposes.
   focusMagicDoomGazeCoM: {
-    desc: 'Focus Magic (CoM 1): one three-way branch, and a doom-gaze template takes its first arm — the unit type\'s ranged type 104 satisfies `>= 30 and <> 100` (com1:0x8F825/0x8F829) — so the gaze goes 2 → 5 and **no ranged attack is created**. Ranged mode at 100% To Hit therefore falls back to melee and only the gaze lands, for 5.0. The paired focusMagicDoomGazeCoM2 runs the same unit on the engine whose gaze clause and ranged-creation branch are independent tests, so there the created strength-3 magic attack fires and the gaze does not, for 3.0. Removing Focus Magic leaves 2 here; retyping the slot as arm 3 would leaves the gaze at 2 and fires a created 3.',
+    desc: 'Focus Magic (CoM 1) creates no ranged attack for a doom-gaze unit, so a ranged click is refused. The type row\'s ranged type 104 is at least 30 and not Thrown (com1:0x8F825, 0x8F829), so Focus Magic adds 3 to the slot, making the gaze 5 (0x8F82D), and does not take the retyping arm (0x8F840) (Reference docs/DOS reconstructed/F449.5a.com1-constructor.evidence.md, *BU_Apply_Specials*). At distance 1 the unit has no missile, boulder or magic ranged attack, so Battle_Unit_Attack would make the click a melee exchange, and the Ranged attack Ruling (CLAUDE.md) refuses it: neither side takes damage. The attack instrument (tools/attack_compare.js) agrees. A ranged attack created beside the gaze, as in the paired focusMagicDoomGazeCoM2, would fire for 3. Without Focus Magic the click is refused in the same way, so this fixture does not show the gaze\'s +3 (a melee click shows it: 5 with Focus Magic, 2 without).',
     version: V_COM,
     a: { toHitMod: 70, rtbType:'gaze_multiple', rtb:2, hp:10,
       abilities: { focusMagic: true } },
     b: { def:0, res:50, hp:10 },
-    // The tick is what makes "falls back to melee" observable: arm 1 creates no ranged attack, so
-    // the click asks for one the record does not carry, and the expected 5 assumes the engine's
-    // click then makes the melee exchange with the gaze. On arm 3 the slot holds a created
-    // attack, the volley fires instead of the gaze and the number is 3. CoM 1's Focus Magic
-    // request is not ported yet (F457), so the fallback is unverified until it is; the Ranged
-    // attack Ruling refuses a ranged click the engine makes a melee exchange (CLAUDE.md).
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   focusMagicDoomGazeCoM2: {
     desc: 'Focus Magic (CoM2): the doomgaze +3 test ($0059A66D) and the ranged-creation branch ($0059A790) are independent tests that both run (Units.RecalculateUnits.pas:873-910), so a doom-gaze unit gains the strength-3 magic ranged attack as well. Ranged mode at 100% To Hit fires that attack and the gaze does not, for 3.0 — against the 5.0 the CoM 1 member of this pair reports for the same unit, whose single branch spends itself on the gaze and creates nothing. Without Focus Magic there is no ranged attack, the exchange falls back to melee and the bare gaze deals 2.0. The gaze half alone is focusMagicDoomGazeBoostCoM2.',

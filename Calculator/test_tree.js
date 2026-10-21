@@ -630,7 +630,7 @@ const TEST_TREE = [
           'focusMagicDoomGazeBoostCoM2',
           'focusMagicDoomGazeRangedBranchCoM2',
           'focusMagicCreatedRangedNoLevelBonusCoM2',
-          'focusMagicFollowsLionheartCoM',
+          'focusMagicRetypeBlocksLionheartCoM',
           'focusMagicGrantsRangedCoM2',
           'focusMagicMagicRangedCoM2',
           'focusMagicMagicalRangedIgnoresLiveStrengthWarlord',
