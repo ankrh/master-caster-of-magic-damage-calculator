@@ -21,7 +21,9 @@
 //     `enchantments.js`). The globals frame's controls take their field's type.
 //
 // Row kinds and their fields:
-//   innate         `bit`: the `unit_types` row field and bit the control states;
+//   innate         `bit`: the `unit_types` row field and bit the control states, and `mask`, where
+//                  stated, the bits of that field any one of which marks a roster card's control
+//                  (by default the bit);
 //   mutation       `bits`: the `_UNITS[].mutations` bits a conversion stores (`CONTROL_CONVERSIONS`),
 //                  and `realm`: the enchantment subgroup the card shows it under (`placeAbilityItems`);
 //   specialFlag    `bit`, `positiveOnly`: a DOS special block flag;
@@ -759,15 +761,18 @@ for (const key of Object.keys(CP160_DESCRIPTIONS)) {
 // each innate and special-flag row states the bit the CoM 1 roster's label of that ability is
 // (`Unit rosters/CoM 6.08 unit data.txt`, which agrees with `unit_types_com1.js` on every flag
 // label, each one bit; `MoM binary analysis.md`, *CoM 1 Troll and Draconian rows*). The roster's
-// "Automatic Damage" is Doom Damage (`ATT_DOOM_DAMAGE`). Exorcise, the bit 1.31 names Dispel Evil
-// (`ATT_DISPEL_EVIL`; `tools/parse_tweaker_unit_data.py`, COM_TOKEN_RENAMES), stays unported: its
-// card control is a number with a check, which the corpus states, and an innate row would make it
-// a checkbox (F820 re-baselines the fixtures). Combat Summoned
+// "Automatic Damage" is Doom Damage (`ATT_DOOM_DAMAGE`), and its Exorcise is the bit 1.31 names
+// Dispel Evil (`ATT_DISPEL_EVIL`; `tools/parse_tweaker_unit_data.py`, COM_TOKEN_RENAMES). Caster
+// is the one row of two bits, `USA_CASTER_20` and `USA_CASTER_40` (`mask`): `BU_Construct` stores
+// a `mana_max` of 20 or 40 from them (com1:0x8EF45..0x8EF5B), and its readers on the click's path
+// test only `mana_max != 0` (Supreme Light, com1:0x909F2; Focus Magic's +15, com1:0x8F7EF, which
+// nothing on the path reads), so which bit a row carries changes no number. A roster card's
+// control is marked where its row carries either bit, and a custom card that marks it states
+// `USA_CASTER_20` (`dosTranslateCard`, dos_translate.js). Combat Summoned
 // states that the unit was summoned during the combat (kind `summon`). The overland unit
 // enchantments and the combat spells and enchantments are requests (`COM1_OVERLAND_ENCHANTMENTS`,
 // `COM1_COMBAT_REQUESTS`), the conversions `COM1_CONVERSION_ROWS`; the wizard, received, ally and
-// globals rows are `COM1_WIZARD_CONTROLS` and `COM1_GLOBALS`. The other rows are
-// unported. The control set is the user's (TASKS.md, *CoM 1 control set*): Lightning Resist, Cold
+// globals rows are `COM1_WIZARD_CONTROLS` and `COM1_GLOBALS`. The control set is the user's (TASKS.md, *CoM 1 control set*): Lightning Resist, Cold
 // Immunity and Charmed are dropped, and Supernatural, which has no attack effect in CoM 1, is not
 // offered. Each row's description is `COM1_DESCRIPTIONS`' (`com1Described`).
 // CoM 1's overland unit enchantments, each a request on its caster's own unit with its CoM 1
@@ -945,7 +950,6 @@ const COM1_RETURN_ENCHANTMENTS_LINE = 'It keeps only the enchantments that can b
 const COM1_SPELL_WARD_TOOLTIP = realm => `${realm} units: −20% To hit, −3 defense and `
   + `−3 resistance.\n${COM1_TOHIT_FLOOR_LINE}\n`
   + `Not modeled: Spell Ward's counter of ${realm} spells cast in the combat.`;
-const COM1_NOT_SUPPORTED_TOOLTIP = 'Not yet supported on CoM 6.08: a card that marks it shows no result.';
 const COM1_DESCRIPTIONS = Object.freeze({
   fireImmunity: { tooltip: '100 defense against Fire Breath, Immolation and Wall of Fire.' },
   stoningImmunity: { tooltip: 'Blocks Stoning Gaze and Stoning Touch.' },
@@ -1219,10 +1223,11 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + '+X resistance.\nOnly the army\'s highest value is applied (see Received holy bonus).' },
   resistanceToAll: { tooltip: "+X resistance.\nOnly the army's highest value is applied (see "
     + 'Received res. to all).' },
-
-  // The rows CoM 1 offers but its port does not execute (`unportedControls`).
-  caster: { tooltip: COM1_NOT_SUPPORTED_TOOLTIP },
-  exorcise: { tooltip: COM1_NOT_SUPPORTED_TOOLTIP },
+  caster: { tooltip: 'The unit has mana (see Supreme Light tooltip).' },
+  exorcise: { tooltip: 'Against Fantastic units, each attacking figure forces a resistance check '
+    + 'vs\nLife at −3; each failure destroys one figure (irreversible damage).\n'
+    + 'The check is at −6 against undead units.\n'
+    + "Also applies to the unit's ranged, thrown, breath and gaze attacks." },
 });
 // A CoM 1 row with its description.
 function com1Described(row) {
@@ -1258,7 +1263,10 @@ const COM1_CONTROLS = Object.freeze([
     ['doom', 'Doom Damage', 'attack_attributes', ATT_DOOM_DAMAGE],
     ['destruction', 'Destruction', 'attack_attributes', ATT_DESTRUCTION],
     ['illusion', 'Illusion', 'attack_attributes', ATT_ILLUSIONARY],
+    ['exorcise', 'Exorcise', 'attack_attributes', ATT_DISPEL_EVIL],
   ].map(([key, label, field, bit]) => ({ key, label, kind: 'innate', bit: [field, bit] })),
+  { key: 'caster', label: 'Caster', kind: 'innate', bit: ['Attribs_1', USA_CASTER_20],
+    mask: USA_CASTER_MASK },
   // The combat-summon loader's conversions (`BU_UnitLoadToBattle`, `native/combat_start.c`).
   { key: 'combatSummoned', label: 'Combat Summoned', kind: 'summon' },
   ...COM1_OVERLAND_ENCHANTMENTS,
@@ -1266,13 +1274,6 @@ const COM1_CONTROLS = Object.freeze([
   ...COM1_COMBAT_REQUESTS,
   ...COM1_WIZARD_CONTROLS,
   ...COM1_GLOBALS,
-  ...unportedControls({
-    panel: [
-      ['caster', 'Caster'], ['exorcise', 'Exorcise'],
-    ],
-    specialFlags: [],
-    globals: [],
-  }),
   ...[
     ['stoningTouch', 'Stoning Touch', ATT_STONING_TOUCH],
     ['deathTouch', 'Death Touch', ATT_DEATH_TOUCH],

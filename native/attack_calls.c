@@ -483,17 +483,18 @@ static AttackCall BU_ProcessAttack(const ClickBattle *bt,const NativeUnit *attac
   if(!(da&USA_IMMUNITY_MAGIC)){                                                // 131:0x99F67..0x99F6D
 #if BUILD == COM1
     // CoM 1's Dispel Evil: a defender of a Fantastic race, save -3 and -3 more for Undead, and no
-    // roll where the persistent record has Spell Lock (com1:0x99F96..0x99FC7).
+    // roll where the persistent record has Spell Lock (com1:0x99F96..0x99FC7). The save is stored
+    // before the Spell Lock test; its terms are traced only where the roll they modify is made.
     if((flags&ATT_DISPEL_EVIL)&&defender->battle.race>=RACE_FIRST_FANTASTIC){  // com1:0x99F96..0x99F9B
-      int save=COM1_DISPEL_EVIL_SAVE;
-      TRACE_TERM("save_modifier",save,CAUSE_DISPEL_EVIL,0x99FA4);
-      if(defender->unit.mutations&UM_UNDEAD){                                  // com1:0x99FB7
-        save+=COM1_DISPEL_EVIL_UNDEAD_SAVE;
-        TRACE_TERM("save_modifier",save,CAUSE_UNDEAD,0x99FBE);
-      }
-      if(!(defender->unit.enchantments&UE_SPELL_LOCK))                         // com1:0x99FC2..0x99FC7
+      int save=COM1_DISPEL_EVIL_SAVE;                                          // com1:0x99FA4
+      int undead=!!(defender->unit.mutations&UM_UNDEAD);                       // com1:0x99FB7
+      if(undead)save+=COM1_DISPEL_EVIL_UNDEAD_SAVE;                            // com1:0x99FBE
+      if(!(defender->unit.enchantments&UE_SPELL_LOCK)){                        // com1:0x99FC2..0x99FC7
+        TRACE_TERM("save_modifier",COM1_DISPEL_EVIL_SAVE,CAUSE_DISPEL_EVIL,0x99FA4);
+        if(undead)TRACE_TERM("save_modifier",save,CAUSE_UNDEAD,0x99FBE);
         call.dispel_evil=attack_roll(defender,save,sbr_Life,DMG_IRREVERSIBLE,
           ATTACK_ROLL_DISPEL_EVIL);
+      }
     }
 #else
     if((flags&ATT_DISPEL_EVIL)&&(defender->battle.race==rt_Chaos||defender->battle.race==rt_Death)){

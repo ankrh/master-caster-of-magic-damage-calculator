@@ -651,6 +651,9 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_COM1[][2] = {
 #define COM1_RESIST_ELEMENTS_RESISTANCE  4
 #define COM1_DISPEL_EVIL_SAVE            (-3)
 #define COM1_DISPEL_EVIL_UNDEAD_SAVE     (-3)
+// FUN_85546's least `+0x1B` budget of a unit that summons, a signed byte compare (com1:0x855B6;
+// F831.com1-item-summons.evidence.md).
+#define COM1_ITEM_SUMMON_BUDGET_MIN      3
 #define COM1_CAUSE_FEAR_SAVE             (-3)
 #define COM1_POISON_SAVE                 (-1)
 #define COM1_LIFE_STEAL_CHANNEL_SAVE     (-2)

@@ -100,8 +100,10 @@
 //     reader (F505, answer 5); CoM 1's `tactician` and `guardian` bytes likewise for its
 //     Tactician and Guardian retorts, which `BU_Apply_Battlefield_Effects` tests `!= 0`
 //     (com1:0x90AA0, 0x90582), and no other player holds a retort;
-//   - a custom card's row carries no Caster bit (`USA_CASTER_MASK`, UC:78-79): neither DOS port's
-//     card has a Caster control (`CONTROL_TABLES`, `control_tables.js`);
+//   - a custom card's row carries no Caster bit (`USA_CASTER_MASK`, UC:78-79) in MoM 1.31 and
+//     CP 1.60, whose cards have no Caster control, and in CoM 1 carries `USA_CASTER_20` where the
+//     card marks Caster: its one-control row of two bits, of which the click's path reads only
+//     whether the `mana_max` they give is 0 (`COM1_CONTROLS`, `control_tables.js`);
 //   - fixed city settings determine the preparation city's records (CLAUDE.md, *Rulings*).
 //     Preparation uses grid word 1, selecting none of the terrain tests, save that CP 1.60's,
 //     with no stated city, states water, grid word 0, labelled Ocean
@@ -185,7 +187,8 @@ const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
   'Fantastic, no realm': 21 });
 
 // The support table's control sections, each a view of the version's control table by control
-// key: the innate row bits, the DOS special block's flags and those stated only for a positive
+// key: the innate rows' `[field, bit, mask]` (the bit a custom card states, and the bits any one
+// of which marks a roster card's control), the DOS special block's flags and those stated only for a positive
 // byte, the mutation bits, the owning wizard's globals and retorts, the received
 // bonuses, the allies' effects, the controls stating that the unit was summoned during the combat
 // (`summons`), and the requests and global requests the port executes.
@@ -195,7 +198,7 @@ function dosControlSections(version) {
   const byKey = (kind, value) =>
     Object.freeze(Object.fromEntries(of(kind).map(row => [row.key, value(row)])));
   return {
-    innate: byKey('innate', row => Object.freeze([...row.bit])),
+    innate: byKey('innate', row => Object.freeze([...row.bit, row.mask ?? row.bit[1]])),
     specialFlags: byKey('specialFlag', row => Object.freeze([...row.bit])),
     specialFlagsPositiveOnly: Object.freeze(of('specialFlag').filter(row => row.positiveOnly)
       .map(row => row.key)),
@@ -272,11 +275,8 @@ const DOS_SUPPORT_VALUES = Object.freeze({
 // (`heroes`), which of the conversions a roster card of an in-place row was made by it runs, by
 // cause (`inPlaceConversions`, `UT_IN_PLACE_CONVERSION_CAUSES`; CLAUDE.md, *Rulings*); and it
 // carries the control sections (`dosControlSections`). CP 1.60's heroes are not ported. CoM 1's
-// module prepares a unit through the combat start and resolves its click; of its control
-// table's rows (`COM1_CONTROLS`) the unit-type bits, the DOS special block, Combat Summoned, the
-// overland unit enchantments, the combat spells and enchantments, the owning wizard's globals and
-// retorts, Eternal Night, the received side maxima, the ally and every globals-frame row are
-// ported, and a marked control of any other row is unsupported. Its card's Level states the base
+// module prepares a unit through the combat start and resolves its click, and every row of its
+// control table (`COM1_CONTROLS`) is ported. Its card's Level states the base
 // experience Normal to Elite, the levels `Calc_Unit_Level`'s XP loop reaches (`com1:0x97689`,
 // F449.5c); Ultra Elite and Champion are reached only through the Warlord retort and Crusade,
 // which the card states by their own controls.
@@ -453,12 +453,10 @@ function dosStatedRowBits(state, table, innateKeys) {
   return { bits, Spec_Att_Attrib: signed };
 }
 
-// The fields and bits the translation states, for comparing a roster row with its card.
-function dosMappedRowMask(table) {
+// The fields and bits the DOS special block states, for comparing a roster row with its card.
+function dosSpecialRowMask(table) {
   const mask = { Attribs_1: 0, Attribs_2: 0, Abilities: 0, attack_attributes: 0, Move_Flags: 0 };
-  for (const [field, bit] of [...Object.values(table.innate), ...Object.values(table.specialFlags)]) {
-    mask[field] |= bit;
-  }
+  for (const [field, bit] of Object.values(table.specialFlags)) mask[field] |= bit;
   return mask;
 }
 
@@ -645,8 +643,17 @@ function dosTranslateCard(state, table, version, side) {
         unsupported(`${field} ${value} differs from the ${shipped.name} row's ${decoded[field]}`);
       }
     }
-    const mask = dosMappedRowMask(table);
-    for (const [field, bits] of Object.entries(stated.bits)) {
+    // Each innate control is marked exactly where the row carries one of its bits
+    // (`dosRosterRowStatement`, `card_state.js`), and the special block states its bits.
+    for (const [key, [field, , bits]] of Object.entries(table.innate)) {
+      if (innateKeys.includes(key) !== !!(decoded[field] & bits)) {
+        unsupported(`the card's ${controlTable(version).panel.get(key).label} differs from the `
+          + `${shipped.name} row's ${field}`);
+      }
+    }
+    const specialBits = dosStatedRowBits({ ...state, dosSpecial: specialBlock }, table, []).bits;
+    const mask = dosSpecialRowMask(table);
+    for (const [field, bits] of Object.entries(specialBits)) {
       const differs = ((decoded[field] & 0xFFFF) ^ bits) & mask[field];
       if (differs) {
         unsupported(`the card's ${field} 0x${bits.toString(16).toUpperCase()} differs from the `
@@ -712,9 +719,11 @@ function dosTranslateCard(state, table, version, side) {
     // The row's movement is some movement left (conventions above), as `Battle_Unit_Moves2`'s
     // movement computation is taken to return (`DOS_MOVEMENT_LEFT`, `dos_records.js`).
     values.Move_Halves = DOS_MOVEMENT_LEFT;
-    // A ranged attack is `Battle_Unit_Has_Ranged_Attack`'s (`combat.c`:2802-2807); the row,
-    // which carries no Caster bit (conventions above), carries 4 ammunition for it (CLAUDE.md,
-    // *Rulings*).
+    // A ranged attack is `Battle_Unit_Has_Ranged_Attack`'s (`combat.c`:2802-2807); the row
+    // carries 4 ammunition for it (CLAUDE.md, *Rulings*): in MoM 1.31 and CP 1.60 it carries no
+    // Caster bit (conventions above), and CoM 1, which spends ammunition on every ranged click,
+    // gives 4 to any custom card's ranged attack (F818's proposed form of the Ruling,
+    // PROPOSALS.md).
     values.ammo = values.ranged_type > RAT_RANGED_FLOOR && values.ranged_type < RAT_THROWN
       ? DOS_CUSTOM_AMMO : 0;
     row = new Uint8Array(layout.stride);

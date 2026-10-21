@@ -874,18 +874,23 @@ static int64_t FUN_7B750(EngineState *g){
 }
 
 #if BUILD == COM1
-// FUN_85546() -- CoM 1 overlay 112 slot 5, read in F399 (*CoM 1*, *The non-input turn*), not
-// reconstructed: its item-power summons act on a unit with `Move_Flags` 0x0200, status at most 0
-// and `+0x1B` at least 3, and it then calls Calc_Battlefield_Bonuses (com1:0x85589). Only the
-// item power at com1:0x8E2E7, a hero's, sets that flag; the summons are not ported.
+// FUN_85546() -- combat.c, section F831 (com1:0x85546, overlay 112 slot 5;
+// F831.com1-item-summons.evidence.md): the item-power summon pass. A do-while over the battle
+// units, battle unit 0 read before the count is tested, the count re-read on each pass; a unit with
+// `Move_Flags` 0x0200, a signed status at most 0 and a signed `+0x1B` at least 3 draws and casts a
+// summon. Only the hero item power at com1:0x8E2E7 sets that flag, so the summons are not ported.
+// It then calls Calc_Battlefield_Bonuses (com1:0x85585..0x85589).
 static void FUN_85546(EngineState *g){
   ROUTINE();
-  for(int64_t si=0;si<g->DGROUP._combat_total_unit_count;si++){
-    const Rec_BATTLE_UNIT *bu=engine_battle_unit(g,si);
-    if((bu->Move_Flags&MV_UNKNOWN_0200)&&bu->status<=0&&bu->Unused_1Bh>=3)     // com1:0x855A2..0x855B2
+  int64_t di=0;                                                                // com1:0x8559D
+  do{
+    const Rec_BATTLE_UNIT *bu=engine_battle_unit(g,di);
+    if((bu->Move_Flags&MV_UNKNOWN_0200)                                        // com1:0x855A2..0x855A7
+        &&(int8_t)bu->status<=bus_Active                                       // com1:0x855A9..0x855AE
+        &&(int8_t)bu->Unused_1Bh>=COM1_ITEM_SUMMON_BUDGET_MIN)                 // com1:0x855B0..0x855B9
       NOT_PORTED("FUN_85546's item-power summons (com1:0x855BB..0x85614)");
-  }
-  Calc_Battlefield_Bonuses(g,g->DGROUP.g_C520);                                // com1:0x85589
+  }while(++di<(int16_t)g->DGROUP._combat_total_unit_count);                    // com1:0x85618..0x8561D
+  Calc_Battlefield_Bonuses(g,g->DGROUP.g_C520);                                // com1:0x85585..0x85589
 }
 #endif
 

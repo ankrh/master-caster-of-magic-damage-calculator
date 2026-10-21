@@ -225,7 +225,7 @@ function runVersionGateDivergenceChecks(ctx) {
   // built from a preset states only what the preset sets, and inventing a cleared entry for the
   // rest turns "this control is absent" into "this control is present and off", which for a
   // `numcheck` the engine tests with `!= null` is a different unit. The second turns an inactive
-  // `numcheck` (`null`) into `0` — for CoM 1 `exorcise` that is the difference between no rider at
+  // `numcheck` (`null`) into `0` — for the modern `exorcise` that is the difference between no rider at
   // all and a rider at strength zero, and it changes combat results. Neither is reachable from the
   // states above, so both are built here.
   //

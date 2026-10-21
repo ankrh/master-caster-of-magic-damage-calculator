@@ -130,8 +130,8 @@ for (const version of portedVersions()) {
 
 // The same claim for a **numeric** control, which is the half the bool case cannot make: the
 // page's clearing pass must not leave a `num`/`numcheck` value in place when the version hides the
-// control. Exorcise is a `numcheck` offered in CoM 1 and hidden in both MoM builds; CoM 1, which
-// offers it, is asked of Stoning Gaze, a `numcheck` the modern versions offer and every DOS
+// control. Exorcise is a `numcheck` the modern versions offer and both MoM builds hide; CoM 1, where
+// it is a checkbox, is asked of Stoning Gaze, a `numcheck` the modern versions offer and every DOS
 // version hides (its gaze is the shared attack slot's type there).
 const HIDDEN_NUMERIC = { 'com_6.08': 'stoningGaze' };
 for (const version of portedVersions()) {

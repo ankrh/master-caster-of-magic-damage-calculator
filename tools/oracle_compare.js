@@ -58,12 +58,14 @@
 //     `Unit_Moves2`'s return in movement_points (0x8F2B2), which the click handler tests `> 0`
 //     (0x6D299; the project CLAUDE.md's Ruling that the attacker has movement left), so a
 //     positive Move_Halves is the one non-zero statement the click needs;
-//   - a custom card's Caster is `USA_CASTER_20` (0x2000), the bit two of the three 1.31 Caster
-//     rows carry; the card has one control where the engine has two bits;
+//   - a custom card's Caster (CoM 1's; the MoM builds have none) is `USA_CASTER_20` (0x2000),
+//     the calculator's translation convention: the card has one control where the engine has two
+//     bits (`COM1_CONTROLS`, `Calculator/control_tables.js`);
 //   - a custom row with a ranged attack (`Battle_Unit_Has_Ranged_Attack`'s test, a ranged_type
-//     above 0 and below Thrown, `combat.c`:2802-2807) and no Caster flag (USA_CASTER_20 |
-//     USA_CASTER_40, `combat.c`:139-140) carries 4 ammunition, and every other custom row none
-//     (the project CLAUDE.md's Ruling on a custom card's ammunition); a roster row keeps its own;
+//     above 0 and below Thrown, `combat.c`:2802-2807) carries 4 ammunition, and every other custom
+//     row none (the project CLAUDE.md's Ruling on a custom card's ammunition, which in the MoM
+//     builds, whose custom rows carry no Caster flag, is every such row, and in CoM 1 is F818's
+//     proposed form, PROPOSALS.md); a roster row keeps its own;
 //   - a roster card is its own unexpanded row (`templateId` is the type index);
 //   - the card's Level is the unit's base experience: its XP is the least of that level's band,
 //     `TBL_Experience[level]` (F486, *Data*; CP 1.60's nine words there are 1.31's), and the oracle stores `Calc_Unit_Level`'s return in
@@ -196,6 +198,8 @@ const INNATE = {
   armorPiercing: ['attack_attributes', 0x0001], firstStrike: ['attack_attributes', 0x0002],
   destruction: ['attack_attributes', 0x0020],
   illusion: ['attack_attributes', 0x0040], dispelEvil: ['attack_attributes', 0x0800],
+  exorcise: ['attack_attributes', 0x0800], // CoM 1's name of ATT_DISPEL_EVIL
+  caster: ['Attribs_1', 0x2000],           // USA_CASTER_20 (see the header)
   doom: ['attack_attributes', 0x0010],     // combat.c ATT_DOOM_DAMAGE
   flying: ['Move_Flags', 0x0008],          // combat.c MV_FLYING
   teleporting: ['Move_Flags', 0x0010],     // combat.c MV_TELEPORT
@@ -518,7 +522,6 @@ function specFor(state) {
         row[field] |= bit;
       }
       const ranged = row.ranged_type > 0 && row.ranged_type < RAT_THROWN;
-      // A custom row carries no Caster bit: the card has no Caster control.
       row.ammo = ranged ? CUSTOM_AMMO : 0;
       unit.type = CUSTOM_ROWS[side][id.baseFantastic ? 'fantastic' : 'normal'];
       // A CoM 1 card naming a special unit replaces that type's row, whose type tests read it.

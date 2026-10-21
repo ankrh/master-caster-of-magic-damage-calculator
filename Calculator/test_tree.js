@@ -598,6 +598,9 @@ const TEST_TREE = [
           'exorciseFantasticWarlord',
           'exorciseNonFantasticImmuneWarlord',
           'exorciseUndeadExtraPenaltyWarlord',
+          'exorciseFantasticCoM1',
+          'exorciseUndeadCoM1',
+          'exorciseNormalRaceCoM1',
         ],
       },
       {
@@ -1235,7 +1238,7 @@ const TEST_TREE = [
       {
         name: 'Spell Lock',
         keys: [
-          'spellLockBattleCastDoesNotBlockExorciseCoM',
+          'spellLockBlocksExorciseCoM1',
         ],
       },
       {
@@ -1248,6 +1251,8 @@ const TEST_TREE = [
       {
         name: 'Supreme Light',
         keys: [
+          'casterSupremeLightCoM1',
+          'casterDemonSupremeLightCoM1',
           'supremeLightLifeCreatureMeleeCoM',
           'supremeLightCasterRangedCoM2',
           'supremeLightDefenseFromResistanceCoM2',

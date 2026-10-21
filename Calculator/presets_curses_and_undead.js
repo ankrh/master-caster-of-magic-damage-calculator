@@ -601,6 +601,24 @@ definePresets({
     b: { atk:0, def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
+  // CoM 1's Caster: BU_Construct stores mana_max 40 or 20 from the row's Caster bits
+  // (com1:0x8EF45..0x8EF5B), and Supreme Light's gate admits a unit whose mana_max is not 0
+  // (com1:0x909F2).
+  casterSupremeLightCoM1: {
+    desc: 'CoM 1 Supreme Light on a custom High Men unit with no ranged attack: the Caster control states USA_CASTER_20, so BU_Construct stores mana_max 20 (com1:0x8EF59..0x8EF5B) and the gate of Supreme Light admits the unit (com1:0x909F2), adding 2 melee (com1:0x90A2C). Three dice at 100% against Defense 0 deal 3.000; without Caster the gate refuses the unit and the one die deals 1.000. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_COM,
+    a: { atk:1, toHitMod:70, hp:10, abilities: { caster: true, supremeLight: true } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+  },
+  casterDemonSupremeLightCoM1: {
+    desc: 'The roster Demon carries only USA_CASTER_40 (in the Attribs_1 of its row), which the Caster control states as marked; BU_Construct stores mana_max 40 (com1:0x8EF4F..0x8EF5B), and with no ranged attack and a Death race the Demon passes the gate of Supreme Light on its mana alone (com1:0x909F2): melee 14 becomes 16. Sixteen dice at 40% To hit against Defense 0 deal 6.398, against 5.599 for fourteen. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_COM,
+    aUnitName: 'Demon',
+    a: { abilities: { supremeLight: true } },
+    b: { def:0, hp:100 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.398, sdDmgToB: 1.960 },
+  },
   // The pair below witnesses the DOS Shatter cast and its target class:
   // `shatterBeforeSupremeLightCoM` above is the only other DOS Shatter card, and it states a To
   // Hit override and carries no established race. Neither card here carries a To Hit or To Block
@@ -1296,12 +1314,37 @@ definePresets({
     b: { figs:2, def:0, res:7, hp:10, abilities: { animated: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.040, sdDmgToB: 0.197, regDmgToB: 0.040, sdRegDmgToB: 0.197, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
-  spellLockBattleCastDoesNotBlockExorciseCoM: {
-    desc: 'CoM 1 casts Spell Lock into BATTLE_UNIT.enchantments, while Exorcise reads only the persistent _UNITS[].enchantments bit. The new battle flag therefore refuses a duplicate cast but does not block Exorcise: one figure is banished for 10 and the 1-point physical hit also lands, totaling 11.000.',
+  // CoM 1's Exorcise, the attack attribute 1.31 names Dispel Evil (ATT_DISPEL_EVIL), in
+  // BU_ProcessAttack: a defender whose race is Fantastic (race >= 15), save -3 and -3 more for an
+  // Undead persistent record, and no roll where the persistent record has Spell Lock
+  // (com1:0x99F96..0x99FC7; F449.5d.com1-attack.evidence.md).
+  spellLockBlocksExorciseCoM1: {
+    desc: 'CoM 1 casts Spell Lock overland, onto the persistent _UNITS[].enchantments bit (0x4000) that Exorcise tests (com1:0x99FC2..0x99FC7), so the Fantastic Nature defender at resistance 0 makes no resistance check and only the 1-point physical hit lands: 1.000. The attack instrument (tools/attack_compare.js) agrees (enumerated). exorciseFantasticCoM1 is the same attack without Spell Lock.',
     version: V_COM,
-    a: { figs:1, atk:1, toHitMod:70, hp:10, abilities: { exorcise: 1 } },
+    a: { figs:1, atk:1, toHitMod:70, hp:10, abilities: { exorcise: true } },
     b: { identity: { baseFantastic: true, baseRace: 'Nature' }, figs:2, def:0, res:0, hp:10, abilities: { spellLock:true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  exorciseFantasticCoM1: {
+    desc: 'CoM 1 Exorcise against a Fantastic Nature defender at resistance 5: the save is -3 (com1:0x99FA4), so the check fails on 8 faces of 10 and one 10-HP figure is destroyed as irreversible damage, beside the 1-point physical hit. The -4 of 1.31 would fail on 9. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_COM,
+    a: { figs:1, atk:1, toHitMod:70, hp:10, abilities: { exorcise: true } },
+    b: { identity: { baseFantastic: true, baseRace: 'Nature' }, figs:2, def:0, res:5, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.998, sdDmgToB: 4.001, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 7.998, sdIrrDmgToB: 4.001 },
+  },
+  exorciseUndeadCoM1: {
+    desc: 'CoM 1 Exorcise against an Undead defender (the Undead marker makes it a Fantastic Death unit with UM_UNDEAD on the persistent record) at resistance 8: the save is -3 and -3 more for Undead (com1:0x99FB7..0x99FBE), effective 2, so the check fails on 8 faces of 10, as exorciseFantasticCoM1 at resistance 5. Without the Undead term it would fail on 5. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_COM,
+    a: { figs:1, atk:1, toHitMod:70, hp:10, abilities: { exorcise: true } },
+    b: { figs:2, def:0, res:8, hp:10, abilities: { undead: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.998, sdDmgToB: 4.001, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 7.998, sdIrrDmgToB: 4.001 },
+  },
+  exorciseNormalRaceCoM1: {
+    desc: 'CoM 1 Exorcise tests the race of the defender, not its Fantastic flag (race >= 15, com1:0x99F96..0x99F9B): a Fantastic custom card of the High Men race makes no resistance check even at resistance 0, and only the 1-point physical hit lands: 1.000. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_COM,
+    a: { figs:1, atk:1, toHitMod:70, hp:10, abilities: { exorcise: true } },
+    b: { identity: { baseFantastic: true, baseRace: 'High Men' }, figs:2, def:0, res:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
 
   // --- Blazing March ---

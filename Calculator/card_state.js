@@ -685,8 +685,9 @@ function dosRosterRowStatement(unit, version) {
   for (const def of abilityUiDefs()) {
     if (!rosterRecordStatesAbility(def, version)) continue;
     const uiKey = cardStateAbilityUiKey(def);
+    // An innate control is marked where the row carries any of its bits (`dosControlSections`).
     const bit = table.innate[uiKey];
-    const marked = !!bit && !!(row[bit[0]] & bit[1]);
+    const marked = !!bit && !!(row[bit[0]] & bit[2]);
     // On a DOS card the special block, not the control, carries the shared byte.
     abilities[uiKey] = marked ? controlMarkedValue(def, controlType(def, version))
       : versionGatedClearedValue(def, version);
