@@ -600,13 +600,14 @@ const MOM131_CONDITION_TOOLTIPS = {
 // Raise Dead's and Animate Dead's stores (com1:0xAB32A, 0xAB724); a type with the Fantastic bit or a race from Arcane up gets magical weapons
 // (com1:0x8F1DB..0x8F1FA), and no race grants Death Immunity.
 const COM1_CONDITION_TOOLTIPS = Object.freeze({
-  Level: 'Regular:     +1 melee/ranged, +1 resistance\n'
-    + 'Veteran:     +2 melee/ranged, +1 resistance, +1 defense\n'
-    + 'Elite:       +2 melee/ranged, +2 resistance, +2 defense, +1 HP\n'
-    + 'Ultra Elite: +3 melee/ranged, +2 resistance, +3 defense, +1 HP\n'
-    + 'Champion:    +3 melee/ranged, +2 resistance, +3 defense, +2 HP, +10% To hit\n'
+  Level: '             Melee,  Thrown,\n'
+    + '             ranged  breath, gaze  Resistance  Defense  HP  To hit\n'
+    + 'Regular:     +1      —             +1          —        —   —\n'
+    + 'Veteran:     +2      +1            +1          +1       —   —\n'
+    + 'Elite:       +2      +1            +2          +2       +1  —\n'
+    + 'Ultra Elite: +3      +1            +2          +3       +1  —\n'
+    + 'Champion:    +3      +1            +2          +3       +2  +10%\n'
     + '"Ranged" here means missile, boulder and magical ranged strength.\n'
-    + 'Thrown, breath and gaze strength: +1 from Veteran up.\n'
     + 'Warlord and Crusade each add a level (see their tooltips); only they\n'
     + 'reach Ultra Elite and Champion.\n'
     + 'Has no effect on Fantastic units, which the game creates at level 0.\n'

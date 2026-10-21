@@ -2284,7 +2284,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.899, sdDmgToB: 0.922 },
   },
   natureConjunctionCoM1FantasticResistance: {
-    desc: "Nature Conjunction (CoM 1), the globals' event (stated since F457.3, Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), adds 2 Resistance as well as 2 Defense to a unit whose running race is Fantastic and not Death (com1:0x90306; the Resistance store at 0x90317, the Defense one at 0x90321). This card is the Resistance half's witness, read through a save. Resistance 5 + 2 = 7, and with the poison save modifier of -1 (com1:0x9A30F; Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md) each of the 4 poison points is lost about 40% of the time, for 1.600; the melee 1 at 100% to hit gets through Defense 1 + 2, three dice blocking about 30% each, about 34% of the time, for 0.343. Total 1.943. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the Resistance store the poison takes 2.400, for 2.743. The Defense half is pinned by natureConjunctionCoM1ReadsLiveRaceByte.",
+    desc: "Green Conjunction (CoM 1), the globals' event (stated since F457.3, Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), adds 2 Resistance as well as 2 Defense to a unit whose running race is Fantastic and not Death (com1:0x90306; the Resistance store at 0x90317, the Defense one at 0x90321). This card is the Resistance half's witness, read through a save. Resistance 5 + 2 = 7, and with the poison save modifier of -1 (com1:0x9A30F; Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md) each of the 4 poison points is lost about 40% of the time, for 1.600; the melee 1 at 100% to hit gets through Defense 1 + 2, three dice blocking about 30% each, about 34% of the time, for 0.343. Total 1.943. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the Resistance store the poison takes 2.400, for 2.743. The Defense half is pinned by natureConjunctionCoM1ReadsLiveRaceByte.",
     version: V_COM,
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     natureConjunction: true,
@@ -2292,7 +2292,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.943, sdDmgToB: 1.089 },
   },
   natureConjunctionCoM1DeathExcluded: {
-    desc: "Nature Conjunction (CoM 1), the globals' event (stated since F457.3, Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), excludes the Death race (`bu->race != rt_Death`, com1:0x90306), which the CoM2 block does not. A Fantastic Death defender keeps Defense 3: 10 melee hits at 100% to hit against 3 dice blocking about 30% each deal 9.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). The CoM2 rule, which tests base Fantastic and nothing else, would add 2 Defense and leave 8.500.",
+    desc: "Green Conjunction (CoM 1), the globals' event (stated since F457.3, Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), excludes the Death race (`bu->race != rt_Death`, com1:0x90306), which the CoM2 block does not. A Fantastic Death defender keeps Defense 3: 10 melee hits at 100% to hit against 3 dice blocking about 30% each deal 9.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). The CoM2 rule, which tests base Fantastic and nothing else, would add 2 Defense and leave 8.500.",
     version: V_COM,
     a: { figs:1, atk:10, toHitMod:70, hp:20 },
     natureConjunction: true,
@@ -2308,7 +2308,7 @@ definePresets({
     },
   },
   natureConjunctionCoM1ReadsLiveRaceByte: {
-    desc: "Nature Conjunction (CoM 1), the globals' event (stated since F457.3, Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), compares the running `bu->race` with RACE_FIRST_FANTASTIC (com1:0x90306), not a Fantastic flag, so a Nature-race unit whose Fantastic bit is clear is admitted: race byte 16 is at least 15 and is not 20. Defense 3 + 2 = 5 dice blocking about 30% each leave 10 melee hits at 100% to hit at 8.500. The attack instrument (tools/attack_compare.js) agrees (enumerated). The modern pair read the permanent `B.Fantastic`, false here, and would leave 9.100; this card separates the two families' reads.",
+    desc: "Green Conjunction (CoM 1), the globals' event (stated since F457.3, Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), compares the running `bu->race` with RACE_FIRST_FANTASTIC (com1:0x90306), not a Fantastic flag, so a Nature-race unit whose Fantastic bit is clear is admitted: race byte 16 is at least 15 and is not 20. Defense 3 + 2 = 5 dice blocking about 30% each leave 10 melee hits at 100% to hit at 8.500. The attack instrument (tools/attack_compare.js) agrees (enumerated). The modern pair read the permanent `B.Fantastic`, false here, and would leave 9.100; this card separates the two families' reads.",
     version: V_COM,
     a: { figs:1, atk:10, toHitMod:70, hp:20 },
     natureConjunction: true,
@@ -2316,7 +2316,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.500, sdDmgToB: 1.025 },
   },
   natureConjunctionCoM1NoAttackWrite: {
-    desc: "Nature Conjunction (CoM 1), the globals' event, writes Resistance and Defense only — com1:0x90317..0x90326 is four stores and none of them is an attack. A Fantastic Nature attacker keeps melee 10, so 10 hits at 100% vs def 0 deal 10.000. The attack instrument (tools/attack_compare.js) agrees (enumerated). The CoM2 block's `+2` to positive current melee would make it 12.000.",
+    desc: "Green Conjunction (CoM 1), the globals' event, writes Resistance and Defense only — com1:0x90317..0x90326 is four stores and none of them is an attack. A Fantastic Nature attacker keeps melee 10, so 10 hits at 100% vs def 0 deal 10.000. The attack instrument (tools/attack_compare.js) agrees (enumerated). The CoM2 block's `+2` to positive current melee would make it 12.000.",
     version: V_COM,
     a: { figs:1, atk:10, toHitMod:70, hp:20, identity: { baseFantastic: true, baseRace: 'Nature' } },
     natureConjunction: true,

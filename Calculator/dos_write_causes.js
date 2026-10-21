@@ -149,7 +149,7 @@ const DOS_WRITE_CAUSES = (() => {
     // CoM 1's own writes in its recompute, Calc_Battlefield_Bonuses and combat start (`unitcalc.c`,
     // R6.1c, R6.1d; `combat.c`, R6.5d, F399, F424, F426).
     named('badMoon', 'change', 'Bad Moon'),
-    named('natureConjunction', 'change', 'Nature Conjunction'),
+    named('natureConjunction', 'change', 'Green Conjunction'),
     named('blazingMarch', 'change', 'Blazing March'),
     named('terror', 'change', 'Terror'),
     named('guardianRetort', 'change', 'Guardian retort'),

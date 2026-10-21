@@ -931,7 +931,7 @@ const TEST_TREE = [
         ],
       },
       {
-        name: 'Nature Conjunction',
+        name: 'Green Conjunction',
         keys: [
           'natureConjunctionCoM1FantasticResistance',
           'natureConjunctionCoM1DeathExcluded',

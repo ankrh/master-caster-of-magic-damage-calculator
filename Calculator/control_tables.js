@@ -764,7 +764,7 @@ for (const key of Object.keys(CP160_DESCRIPTIONS)) {
 // each innate and special-flag row states the bit the CoM 1 roster's label of that ability is
 // (`Unit rosters/CoM 6.08 unit data.txt`, which agrees with `unit_types_com1.js` on every flag
 // label, each one bit; `MoM binary analysis.md`, *CoM 1 Troll and Draconian rows*). The roster's
-// "Automatic Damage" is Doom Damage (`ATT_DOOM_DAMAGE`), and its Exorcise is the bit 1.31 names
+// "Automatic Damage" is Doom (`ATT_DOOM_DAMAGE`), and its Exorcise is the bit 1.31 names
 // Dispel Evil (`ATT_DISPEL_EVIL`; `tools/parse_tweaker_unit_data.py`, COM_TOKEN_RENAMES). Caster
 // is the one row of two bits, `USA_CASTER_20` and `USA_CASTER_40` (`mask`): `BU_Construct` stores
 // a `mana_max` of 20 or 40 from them (com1:0x8EF45..0x8EF5B), and its readers on the click's path
@@ -917,13 +917,13 @@ const COM1_WIZARD_CONTROLS = Object.freeze([
 // dos_translate.js; native/translate.c): the attack's, the node aura, the city's walls and
 // enchantments, Spell Ward one checkbox per realm (TASKS.md, *CoM 1 control set*), Chaos Surge as
 // the count of its holders and Eternal Night as the count of holders other than the cards' owners
-// (CLAUDE.md, *Rulings*, as F818 proposes them), the Bad Moon and Conjunction of Nature events,
+// (CLAUDE.md, *Rulings*, as F818 proposes them), the Bad Moon and Green Conjunction events,
 // and the Overland defender control.
 const COM1_GLOBALS = Object.freeze([
   ['rangedCheck', 'Ranged attack'], ['rangedDist', 'Ranged attack distance'],
   ['nodeAura', 'Node aura'], ['chaosSurge', 'Chaos Surge holders'],
   ['eternalNightOthers', 'Eternal Night, other holders'], ['badMoon', 'Bad Moon'],
-  ['natureConjunction', 'Nature Conjunction'], ['cityWalls', 'City walls'],
+  ['natureConjunction', 'Green Conjunction'], ['cityWalls', 'City walls'],
   ['wallOfFire', 'Wall of Fire'], ['wallOfDarkness', 'Wall of Darkness'],
   ['heavenlyLight', 'Heavenly Light'], ['cloudOfShadow', 'Cloud of Shadow'],
   ['flyingFortress', 'Flying Fortress'],
@@ -1265,7 +1265,7 @@ const COM1_CONTROLS = Object.freeze([
     ['merging', 'Merging', 'Move_Flags', MV_MERGING],
     ['armorPiercing', 'Armor Piercing', 'attack_attributes', ATT_ARMOR_PIERCING],
     ['firstStrike', 'First Strike', 'attack_attributes', ATT_FIRST_STRIKE],
-    ['doom', 'Doom Damage', 'attack_attributes', ATT_DOOM_DAMAGE],
+    ['doom', 'Doom', 'attack_attributes', ATT_DOOM_DAMAGE],
     ['destruction', 'Destruction', 'attack_attributes', ATT_DESTRUCTION],
     ['illusion', 'Illusion', 'attack_attributes', ATT_ILLUSIONARY],
     ['exorcise', 'Exorcise', 'attack_attributes', ATT_DISPEL_EVIL],
