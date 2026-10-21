@@ -1,15 +1,6 @@
 <!-- Tier: channel. Agents append; only the user merges, edits or deletes. -->
 
 Document: CLAUDE.md
-Section: Purpose and scope, new paragraph after the one beginning "Some spells are not offered"
-Change: addition
-Text:
-In CoM 1 (user, 2026-10-20), Uranus' Blessing, Alchemy, Altar of Battle, Consecration, Herb
-Mastery, Gate of Hades, Mana Leak, Entangle, Counter Magic, Heroic Heart, Lycanthropy and
-Nightshade are not offered, because another control already states their outcome or the Rulings
-take the cast as landed. Terror is offered, because it also lowers the unit's To Hit.
-
-Document: CLAUDE.md
 Section: Rulings, new bullet after the one beginning "A spell whose effect is one of several outcomes drawn at random"
 Change: addition
 Text:
@@ -17,21 +8,6 @@ Text:
   Surge's own enchantment bit, so the loop grants nothing beyond it; an enchantment a draw could
   grant is stated by its own control. A Combat Summoned Demon has the combat-summon loader's
   grant (`0x75D3D..0x75D4D`), which its draw (`0x75D27`) is taken to give.
-
-Document: CLAUDE.md
-Section: Rulings
-Change: deletion
-Text:
-- A spell that can also be cast overland is modelled as an overland cast, stored on the
-  persistent unit record before the combat loads.
-
-Document: CLAUDE.md
-Section: Rulings, in place of the bullet deleted above
-Change: addition
-Text:
-- A spell that can also be cast overland is modelled as an overland cast, stored on the
-  persistent unit record before the combat loads, except CoM 1's Stasis, which targets a map
-  square overland and is modelled as a combat cast.
 
 Document: CLAUDE.md
 Section: Rulings, bullet beginning "Marked effects are admitted in stages"
@@ -443,3 +419,13 @@ Change: addition
 Text:
   Every engine site the click's admission names a refusal or an exchange by (`DOS_CLICK_SITES`)
   resolves the same way, in each build the module is compiled for.
+
+Document: CLAUDE.md
+Section: Purpose and scope, new paragraph after the one beginning "Some spells are not offered"
+Change: addition
+Text:
+In CoM 1 (user, 2026-10-20 and 2026-10-21), Uranus' Blessing, Alchemy, Altar of Battle,
+Consecration, Herb Mastery, Gate of Hades, Mana Leak, Entangle, Counter Magic, Heroic Heart,
+Lycanthropy and Nightshade are not offered, because another control already states their outcome
+or the Rulings take the cast as landed. Stasis is not offered, because it only stops the unit
+acting, so the attack is not made. Terror is offered, because it also lowers the unit's To Hit.

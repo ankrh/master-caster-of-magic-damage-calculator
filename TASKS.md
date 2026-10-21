@@ -129,8 +129,8 @@ F455.1–F457 implement it as each control's effect becomes supported. Re-derive
 - Add: Flying, Teleporting, Merging, Flight, Web, Heroism, Crusade, the Warlord retort, Mass
   Invisibility; globals Flying Fortress and Cloud of Shadow.
 - Add once reconstructed: Terror (F449.2), as a curse control whose cower roll is taken as
-  passed; Orihalcon, a mark valid only with weapon quality 1–3 (`F290.com1-best-weapon.evidence.md`); Wind Walking, Water Walking and the ally control (F449.2); Stasis
-  (F449.3); Raise Dead and Exaltation (F449.5e). Supernatural has no attack effect in CoM 1
+  passed; Orihalcon, a mark valid only with weapon quality 1–3 (`F290.com1-best-weapon.evidence.md`); Wind Walking, Water Walking and the ally control (F449.2); Raise Dead
+  and Exaltation (F449.5e). Stasis is not offered (user, 2026-10-21): it only stops the unit acting. Supernatural has no attack effect in CoM 1
   (F449.5d: its one resolver test is dead), so by the offering rule it is not offered.
 - Bad Moon and Nature Conjunction move to the globals frame.
 - The ward: five globals checkboxes, one per realm, labelled Spell Ward.
@@ -165,8 +165,7 @@ From F290: Uranus' Blessing gives any unit built in the city weapon quality 1–
 no building or race condition, and Evil Presence cancels the Alchemists' Guild route; the
 built-in-city Ruling needs a CoM 1 form.
 From F449.5e: Terror's request stores only its combat-enchantment slot (its mark and cower roll
-come from the preparation pass); Stasis can be cast overland or in combat, and the overland-cast
-Ruling would make it the overland form; every combat cast exits through an all-unit rebuild.
+come from the preparation pass); every combat cast exits through an all-unit rebuild.
 From F449.3 (`F449.3.com1-click.evidence.md`): an attacker with Teleporting or Merging and movement
 left skips the path grid, so a no-city distance-1 melee click onto square (1,0) is a move, not an
 attack; CoM 1 spends ammunition, never mana, on every ranged click, so the spent-shots and

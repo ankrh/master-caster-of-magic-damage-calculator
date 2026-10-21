@@ -190,7 +190,7 @@ static const int32_t TBL_EXPERIENCE[9] = {0, 30, 80, 180, 300, 550, 900, 1400, 2
 #endif
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xDAB09248u
+#define NATIVE_FINGERPRINT 0x001BFEAAu
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -1968,16 +1968,15 @@ enum {
   CAUSE_FLYING_FORTRESS = 160,
   CAUSE_URANUS_BLESSING = 161,
   CAUSE_GUARDIAN_NODE = 162,
-  CAUSE_STASIS = 163,
-  CAUSE_HERB_MASTERY = 164,
-  CAUSE_EXALTATION = 165,
-  CAUSE_RAISE_DEAD = 166,
-  CAUSE_COMBAT_SUMMONED = 167,
-  CAUSE_WEAPON_IMMUNITY_DEFENSE = 168,
-  CAUSE_LIFE_STEAL_CHANNEL = 169,
-  CAUSE_POISON_SAVE = 170,
-  CAUSE_CAUSE_FEAR_SAVE = 171,
-  WRITE_CAUSE_END = 172
+  CAUSE_HERB_MASTERY = 163,
+  CAUSE_EXALTATION = 164,
+  CAUSE_RAISE_DEAD = 165,
+  CAUSE_COMBAT_SUMMONED = 166,
+  CAUSE_WEAPON_IMMUNITY_DEFENSE = 167,
+  CAUSE_LIFE_STEAL_CHANNEL = 168,
+  CAUSE_POISON_SAVE = 169,
+  CAUSE_CAUSE_FEAR_SAVE = 170,
+  WRITE_CAUSE_END = 171
 };
 // The halt message of each inactive cause at its code, and null for every other: a store or
 // term stating an inactive cause halts with it (record_put, trace_term).
@@ -2795,7 +2794,6 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
   [62] = {.name = "Invisibility", .value = {1, 1, 0, 32768, 0, 0, 0, 0, 30}, .unstated = {0, 0, 0, 0, 0, "spell_field: Invisibility's strength is not stated: no ported read of that record needed it.", "spell_field: Invisibility's immunities is not stated: no ported read of that record needed it.", "spell_field: Invisibility's attributes is not stated: no ported read of that record needed it.", 0}},
   [63] = {.name = "Wind Walking", .value = {1, 1, 1, 0, 1, 0, 0, 0, 200}, .unstated = {0, 0, 0, 0, 0, "spell_field: Wind Walking's strength is not stated: no ported read of that record needed it.", "spell_field: Wind Walking's immunities is not stated: no ported read of that record needed it.", "spell_field: Wind Walking's attributes is not stated: no ported read of that record needed it.", 0}},
   [67] = {.name = "Mind Storm", .value = {14, 1, -1, 8, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Mind Storm's strength is not stated: no ported read of that record needed it.", "spell_field: Mind Storm's immunities is not stated: no ported read of that record needed it.", "spell_field: Mind Storm's attributes is not stated: no ported read of that record needed it.", "spell_field: Mind Storm's casting_cost is not stated: no ported read of that record needed it."}},
-  [68] = {.name = "Stasis", .value = {5, 1, 2, 1024, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Stasis's strength is not stated: no ported read of that record needed it.", "spell_field: Stasis's immunities is not stated: no ported read of that record needed it.", "spell_field: Stasis's attributes is not stated: no ported read of that record needed it.", "spell_field: Stasis's casting_cost is not stated: no ported read of that record needed it."}},
   [69] = {.name = "Magic Immunity", .value = {1, 1, 2, 0, 8, 0, 0, 0, 36}, .unstated = {0, 0, 0, 0, 0, "spell_field: Magic Immunity's strength is not stated: no ported read of that record needed it.", "spell_field: Magic Immunity's immunities is not stated: no ported read of that record needed it.", "spell_field: Magic Immunity's attributes is not stated: no ported read of that record needed it.", 0}},
   [74] = {.name = "Mass Invisibility", .value = {10, 0, -1, 22, 0, 0, 0, 0, 0}, .unstated = {0, "spell_field: Mass Invisibility's magic_realm is not stated: no ported read of that record needed it.", 0, 0, "spell_field: Mass Invisibility's effect_hi is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's strength is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's immunities is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's attributes is not stated: no ported read of that record needed it.", "spell_field: Mass Invisibility's casting_cost is not stated: no ported read of that record needed it."}},
   [77] = {.name = "Haste", .value = {1, 1, -1, 0, 0, 0, 0, 0, 0}, .unstated = {0, 0, 0, 0, 0, "spell_field: Haste's strength is not stated: no ported read of that record needed it.", "spell_field: Haste's immunities is not stated: no ported read of that record needed it.", "spell_field: Haste's attributes is not stated: no ported read of that record needed it.", "spell_field: Haste's casting_cost is not stated: no ported read of that record needed it."}},
@@ -2840,7 +2838,7 @@ static const SpellRecord SPELL_DATA[SPELL_DATA_COUNT] = {
 enum { RECEIVED_HOLY_BONUS = 0, RECEIVED_RESISTANCE_TO_ALL = 1, RECEIVED_GUIDING_BEACON = 2, RECEIVED_DIVINE_BARRIER = 3, RECEIVED_SOUL_LINKER = 4, RECEIVED_COUNT = 5 };
 // The request, the preparation input, the engine state and the prepared unit
 // (DOS_NATIVE_PREPARATION_STRUCTS).
-#define PREPARATION_REQUESTS 55
+#define PREPARATION_REQUESTS 54
 
 typedef struct {
   uint8_t spell;                         // spell
@@ -2905,9 +2903,9 @@ typedef struct {
   int8_t node_type;                      // node_type
   int8_t in_place;                       // in_place
   uint8_t request_count;                 // request_count
-  NativeRequest requests[55];            // requests
+  NativeRequest requests[54];            // requests
 } NativePreparation;
-_Static_assert(sizeof(NativePreparation)==600,"NativePreparation size");
+_Static_assert(sizeof(NativePreparation)==592,"NativePreparation size");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record)==0,"NativePreparation.hero_record");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record.abilities)==0,"NativePreparation.hero_record.abilities");
 _Static_assert(__builtin_offsetof(NativePreparation,hero_record.CastingSkill)==4,"NativePreparation.hero_record.CastingSkill");
@@ -2981,16 +2979,16 @@ typedef struct {
   Rec_BATTLE_UNIT entry_battle;          // g.preparationEntry.battle
   Rec__UNITS entry_unit;                 // g.preparationEntry.unit
   int32_t entry_stated;                  // whether g.preparationEntry is stated
-  uint32_t outcome_site[55];             // the address of the site that refused each request or left it unstored
+  uint32_t outcome_site[54];             // the address of the site that refused each request or left it unstored
   uint16_t special_type_word;            // g.special_type_word
   uint8_t unit_types_bytes[7164];        // g.unit_types_bytes
   uint8_t unsupported[64];               // the preparation's unsupported reason
-  uint8_t outcome[55];                   // each request's outcome, REQUEST_OUTCOME_*
-  int8_t outcome_caster[55];             // each run request's caster player
-  uint8_t outcome_overland[55];          // whether each run request is overland
-  uint8_t outcome_stage[55];             // the number of conversions admitted before each run request's outcome stage
+  uint8_t outcome[54];                   // each request's outcome, REQUEST_OUTCOME_*
+  int8_t outcome_caster[54];             // each run request's caster player
+  uint8_t outcome_overland[54];          // whether each run request is overland
+  uint8_t outcome_stage[54];             // the number of conversions admitted before each run request's outcome stage
 } EngineState;
-_Static_assert(sizeof(EngineState)==15888,"EngineState size");
+_Static_assert(sizeof(EngineState)==15880,"EngineState size");
 _Static_assert(__builtin_offsetof(EngineState,DGROUP)==0,"EngineState.DGROUP");
 _Static_assert(__builtin_offsetof(EngineState,_UNITS)==108,"EngineState._UNITS");
 _Static_assert(__builtin_offsetof(EngineState,BATTLE_UNIT)==188,"EngineState.BATTLE_UNIT");
@@ -3023,13 +3021,13 @@ _Static_assert(__builtin_offsetof(EngineState,entry_battle)==8048,"EngineState.e
 _Static_assert(__builtin_offsetof(EngineState,entry_unit)==8172,"EngineState.entry_unit");
 _Static_assert(__builtin_offsetof(EngineState,entry_stated)==8212,"EngineState.entry_stated");
 _Static_assert(__builtin_offsetof(EngineState,outcome_site)==8216,"EngineState.outcome_site");
-_Static_assert(__builtin_offsetof(EngineState,special_type_word)==8436,"EngineState.special_type_word");
-_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8438,"EngineState.unit_types_bytes");
-_Static_assert(__builtin_offsetof(EngineState,unsupported)==15602,"EngineState.unsupported");
-_Static_assert(__builtin_offsetof(EngineState,outcome)==15666,"EngineState.outcome");
-_Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15721,"EngineState.outcome_caster");
-_Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15776,"EngineState.outcome_overland");
-_Static_assert(__builtin_offsetof(EngineState,outcome_stage)==15831,"EngineState.outcome_stage");
+_Static_assert(__builtin_offsetof(EngineState,special_type_word)==8432,"EngineState.special_type_word");
+_Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8434,"EngineState.unit_types_bytes");
+_Static_assert(__builtin_offsetof(EngineState,unsupported)==15598,"EngineState.unsupported");
+_Static_assert(__builtin_offsetof(EngineState,outcome)==15662,"EngineState.outcome");
+_Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15716,"EngineState.outcome_caster");
+_Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15770,"EngineState.outcome_overland");
+_Static_assert(__builtin_offsetof(EngineState,outcome_stage)==15824,"EngineState.outcome_stage");
 
 typedef struct {
   Rec_BATTLE_UNIT battle;                // g.BATTLE_UNIT[0]

@@ -13,7 +13,7 @@
 // support table admits: class 1 for Haste (F313.D), class 14 for Mind Storm and Web (F250.3,
 // F325, F662), classes 13 and 16 for Weakness, Black Sleep, Vertigo and Shatter (A32, F322, F323,
 // F324), class 5 for Warp Creature (F250.3 warp, F471), and class 0x0A for the combat
-// enchantments (F402); in CoM 1, classes 1, 13, 14, 16 and 5, with Stasis
+// enchantments (F402); in CoM 1, classes 1, 13, 14, 16 and 5
 // (F449.5e.com1-spell-resolution.evidence.md, F449.5f.com1-target-screen.evidence.md), each of
 // whose cases leaves through the exit's all-unit rebuild (Spell_Resolve_Exit). The caster's routine (131:0x831CB, not reconstructed) sends a class-0x0A or
 // 0x15 spell to the resolver without the target screen, with the target argument 0x63
@@ -730,7 +730,7 @@ static int64_t Spell_Resistance_Modifier(EngineState *g,int64_t spell_idx){
 // nothing. `cause` is the cast's (Spell_Resolve). Returns the resolution, unstored at the check's
 // test (131:0x822AD) where no face of the curse Ruling's die passes it (curse_roll). CoM 1's
 // island is 1.31's bytes from its prefix call (com1:0x82256..0x82274) to its store, and CoM 1's
-// class-5 case also enters it for Stasis (com1:0x82BB2).
+// class-5 case also enters it for Stasis (com1:0x82BB2), an arm not ported.
 static Resolution A32_apply_class_16_effect(EngineState *g,int64_t spell_idx,int64_t target_idx,
                                             int64_t resistance_modifier,int32_t cause){
   ROUTINE();
@@ -1033,8 +1033,9 @@ static Resolution F468_Animate_Dead(EngineState *g,int64_t player,int64_t ai_tar
 // rebuild with byte +0x07 kept around it, which runs either way (F471, *The resolver's class-5
 // case*). `draw` is the writer's die (Warp_Creature_Writer). Returns the resolution, unstored at
 // the check's test (131:0x82DA0) where no face of the curse Ruling's die passes it (curse_roll).
-// CoM 1's case (F449.5e, *The resolver*) sends Stasis to the class-13/16 island, without its own
-// prefix call, for the cast's `cause`, and has no rebuild after the writer.
+// CoM 1's case (F449.5e, *The resolver*) has no rebuild after the writer. Its Stasis arm, which
+// sends Stasis to the class-13/16 island without its own prefix call (com1:0x82B84..0x82BB2), is
+// not ported: CoM 1 does not offer Stasis.
 static Resolution F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t target_idx,
                                       int64_t resistance_modifier,int64_t draw,int64_t caster_player,
                                       int64_t ai_target,int32_t cause){
@@ -1047,16 +1048,9 @@ static Resolution F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t t
   if(spell_idx==SPELL_ANIMATE_DEAD)                                            // com1:0x82EEA
     return F468_Animate_Dead(g,caster_player,ai_target,cause);                 // com1:0x82EF6
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
-  if(spell_idx!=SPELL_STASIS_COM1)                                             // com1:0x82B84
-    Spell_Resolve_Prefix(g,spell_idx);                                         // com1:0x82B95..0x82BAA
-  if(spell_idx==SPELL_STASIS_COM1){                                            // com1:0x82BAD
-    // jmp 0x82256 (com1:0x82BB2): the island's prefix, check and store, then its post-store arm,
-    // and the island's exit to the resolver's (com1:0x8244E).
-    Resolution resolved=A32_apply_class_16_effect(g,spell_idx,target_idx,resistance_modifier,
-      cause);
-    if(resolved.stored)F449_5e_class13_16_post_store(g,spell_idx,target_idx,cause);
-    return resolved;
-  }
+  if(spell_idx==SPELL_STASIS_COM1)                                             // com1:0x82B84
+    NOT_PORTED("the resolver's class-5 Stasis arm (com1:0x82B84..0x82BB2)");
+  Spell_Resolve_Prefix(g,spell_idx);                                           // com1:0x82B95..0x82BAA
   // Heroic Heart, Exaltation and Healing share one call of Battle_Unit_Heal (com1:0x82BB5..0x82CA3,
   // F449.5e, *The resolver*): heal 3 with the clamp, 8 with the surplus arm, 5 with the clamp.
   // The case then runs 1.31's record tests, which none of them passes, to the resolver's exit.

@@ -23,8 +23,7 @@
 //
 // Each marked spell is a request the oracle casts through the game's own admission and store
 // (tools/oracle.py, *Cast requests*): an overland cast before the combat loads, or a
-// combat cast after the preparation passes, as the spell's SPELLDAT record decides, save the
-// requests a Ruling makes combat casts (`COMBAT_CASTS`), which the request states. Beside the
+// combat cast after the preparation passes, as the spell's SPELLDAT record decides. Beside the
 // records, each request's admission is compared: whether the port's screens refused it and the
 // engine's did.
 //
@@ -259,7 +258,6 @@ const BUILD_SPELLS = {
     invisibility: ['Invisibility', OWN], endurance: ['Endurance', OWN],
     bloodLust: ['Blood Lust', OWN], landLinking: ['Land Linking', OWN],
     focusMagic: ['Focus Magic', OWN], spellLock: ['Spell Lock', OWN],
-    stasis: ['Stasis', ENEMY],
     blazingMarch: ['Blazing March', OWN], supremeLight: ['Supreme Light', OWN],
     terror: ['Terror', ENEMY],
     mysticSurge: ['Mystic Surge', OWN], exaltation: ['Exaltation', OWN],
@@ -268,12 +266,6 @@ const BUILD_SPELLS = {
 };
 // The requests whose preparation-pass mark the oracle states (the oracle's "terror_mark").
 const TERROR_MARK = new Set(['terror']);
-// A build's requests that the calculator's Rulings make combat casts although their record can
-// also be cast overland (the project CLAUDE.md, *Rulings*, as F818 proposes it for CoM 1's
-// Stasis; `request_is_overland`, native/prepare.c): each is sent to the oracle with
-// `"overland": false`.
-const COMBAT_CASTS = { 'com_6.08': new Set(['stasis']) };
-const isCombatCast = k => !!(COMBAT_CASTS[realmRef.version] && COMBAT_CASTS[realmRef.version].has(k));
 // The request `k`'s entry for the build --version names (SPELLS, BUILD_SPELLS), or undefined.
 function spellOf(k) {
   const own = BUILD_SPELLS[realmRef.version];
@@ -597,7 +589,6 @@ function specFor(state) {
       if (draw !== undefined) request.draw = draw;
       if (DESTROYED_WEB.has(k)) request.destroyed_web = true;
       if (TERROR_MARK.has(k)) request.terror_mark = true;
-      if (isCombatCast(k)) request.overland = false;
       if (RETURNS.has(k) && realmRef.version === 'com_6.08') request.return = true;
       requests.push(request);
     }

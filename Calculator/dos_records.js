@@ -1020,8 +1020,6 @@ const DOS_SPELL_DATA = Object.freeze({
       magic_realm: sbr_Sorcery, eligibility: -1, effect_lo: 0x0001, effect_hi: 0x0000 }),
     [SPELL_MIND_STORM]: Object.freeze({ name: 'Mind Storm', type: SPELL_CLASS_MENTAL_CURSE,
       magic_realm: sbr_Sorcery, eligibility: -1, effect_lo: 0x0008, effect_hi: 0x0000 }),
-    [SPELL_STASIS_COM1]: Object.freeze({ name: 'Stasis', type: SPELL_CLASS_UNKNOWN_05,
-      magic_realm: sbr_Sorcery, eligibility: 2, effect_lo: 0x0400, effect_hi: 0x0000 }),
     [SPELL_HASTE_COM1]: Object.freeze({ name: 'Haste', type: SPELL_CLASS_UNIT_ENCHANTMENT,
       magic_realm: sbr_Sorcery, eligibility: -1, effect_lo: 0x0000, effect_hi: 0x0000 }),
     [SPELL_SHATTER]: Object.freeze({ name: 'Shatter', type: SPELL_CLASS_MUNDANE_CURSE,

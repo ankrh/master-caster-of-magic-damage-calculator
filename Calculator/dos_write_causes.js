@@ -164,7 +164,6 @@ const DOS_WRITE_CAUSES = (() => {
     named('flyingFortress', 'change', 'Flying Fortress'),
     named('uranusBlessing', 'change', "Uranus' Blessing"),
     named('guardianNode', 'change', 'Guardian Spirit node'),
-    named('stasis', 'change', 'Stasis'),
     named('herbMastery', 'change', 'Herb Mastery'),
     named('exaltation', 'change', 'Exaltation'),
     named('raiseDead', 'change', 'Raise Dead'),

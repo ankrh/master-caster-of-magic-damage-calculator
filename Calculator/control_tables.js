@@ -840,11 +840,9 @@ const COM1_CONVERSION_ROWS = Object.freeze([
 // globals' Darkness and Warp Reality cast by player 0 (CLAUDE.md, *Rulings*), which CoM 1's
 // battlefield routines read without a side test (F449.5b); and the curses, cast by the enemy, in
 // MOM131_CONTROLS' order (see its comment on the curses), with Black Prayer after Webbed and Terror
-// after it, neither rolling resistance, and Stasis after Black Sleep, whose stores it shares
-// (com1:0x82360). Terror's request is its slot's store, and the preparation pass's mark it states
-// (`state_terror_mark`, native/prepare.c; CLAUDE.md, *Rulings*, as F818 proposes it).
-// Stasis can also be cast overland, on a map square, and is a combat cast (`request_is_overland`,
-// native/prepare.c; CLAUDE.md, *Rulings*, as F818 proposes it). Webbed states Web cast and its web
+// after it, neither rolling resistance. Terror's request is its slot's store, and the preparation
+// pass's mark it states (`state_terror_mark`, native/prepare.c; CLAUDE.md, *Rulings*, as F818
+// proposes it). Webbed states Web cast and its web
 // destroyed since, as in MoM 1.31 (`state_destroyed_web`, native/combat_casts.c). A Warp Creature
 // outcome states the `Random(3)` face its writer draws (CoM 1's writer is CP 1.60's,
 // `Warp_Creature_Writer`). Record 0x66, Metal Fires' in 1.31, is Blazing March in CoM 1.
@@ -871,7 +869,6 @@ const COM1_COMBAT_REQUESTS = Object.freeze([
   { key: 'warpResist', label: 'Warp: Resist', spell: SPELL_WARP_CREATURE, draw: 3 },
   { key: 'weakness', label: 'Weakness', spell: SPELL_WEAKNESS },
   { key: 'blackSleep', label: 'Black Sleep', spell: SPELL_BLACK_SLEEP },
-  { key: 'stasis', label: 'Stasis', spell: SPELL_STASIS_COM1 },
   { key: 'shatter', label: 'Shatter', spell: SPELL_SHATTER },
   { key: 'vertigo', label: 'Vertigo', spell: SPELL_VERTIGO },
   { key: 'warpAttack', label: 'Warp: Attack', spell: SPELL_WARP_CREATURE, draw: 1 },
@@ -961,7 +958,7 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'Blocks Stoning Gaze, Death Gaze, Stoning Touch, Death Touch, Life Steal,\n'
     + "Exorcise, Destruction's resistance checks, Create Undead, Immolation and\n"
     + 'Wall of Fire.\n'
-    + 'Blocks Weakness, Black Sleep, Stasis, Shatter, Warp Creature, Vertigo,\n'
+    + 'Blocks Weakness, Black Sleep, Shatter, Warp Creature, Vertigo,\n'
     + 'Mind Storm and Cause Fear.' },
   deathImmunity: { tooltip: 'Blocks Death Gaze, Death Touch, Life Steal, Create Undead and '
     + 'Cause Fear.\nBlocks Black Sleep.' },
@@ -1121,8 +1118,6 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'Blur, Invisibility and Invulnerability do not reduce that damage.\n'
     + 'Resistance checks against the unit are made as usual.\n'
     + 'The unit loses Flying.' },
-  stasis: { tooltip: 'Valid targets: resistance < 15.\n'
-    + 'The unit cannot make the attack; as the defender it fights as usual.' },
   shatter: { tooltip: 'Valid targets: normal units with resistance < 12.\n'
     + 'Melee, ranged, thrown, breath and gaze strength above 1 becomes 1.' },
   vertigo: { tooltip: 'Valid targets: resistance < 14.\n−30% To hit and −10% To block.\n'

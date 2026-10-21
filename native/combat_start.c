@@ -781,11 +781,13 @@ static void FUN_6C5C7(EngineState *g){
 #endif
     if(bu->Web_HP>0)NOT_PORTED("the pass's web reduction (131:0x6C874..0x6C9A2)");
 #if BUILD == COM1
-    // Black Sleep or Stasis, CoM 1's `0x0400` (com1:0x6C9B4).
+    // Black Sleep or Stasis, CoM 1's `0x0400` (com1:0x6C9B4). CoM 1 does not offer Stasis, and
+    // no request stores its bit.
     if(bu->Combat_Effects&(BUE_BLACK_SLEEP|BUE_UNKNOWN_0400)){                  // com1:0x6C9A7..0x6C9BA
-      int32_t stop_cause=(bu->Combat_Effects&BUE_BLACK_SLEEP)?CAUSE_BLACK_SLEEP:CAUSE_STASIS;
-      PUT(bu,action,4,stop_cause,0x6C9C9);
-      PUT(bu,movement_points,0,stop_cause,0x6C9CF);
+      if(!(bu->Combat_Effects&BUE_BLACK_SLEEP))
+        HALT("prepare: Combat_Effects bit 0x0400, Stasis's, is set, and no CoM 1 request stores it.");
+      PUT(bu,action,4,CAUSE_BLACK_SLEEP,0x6C9C9);
+      PUT(bu,movement_points,0,CAUSE_BLACK_SLEEP,0x6C9CF);
     }
 #else
     if(bu->Combat_Effects&BUE_BLACK_SLEEP){                                    // 131:0x6C9A7..0x6C9BA

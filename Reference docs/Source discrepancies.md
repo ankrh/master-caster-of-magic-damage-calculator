@@ -549,7 +549,8 @@ Destruction description carries the floor.
   refuses a click it would make; no attack routine reads the Stasis bit, so the unit still
   counterattacks and takes damage as usual.
 
-**Resolved (binary).** Stasis stops the unit's own attack only.
+**Resolved (binary).** Stasis stops the unit's own attack only. CoM 1 does not offer it
+(user, 2026-10-21): it moves no calculated number.
 
 ## 23. CoM 1 First Strike — the 24 limit
 
