@@ -19,7 +19,6 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
 | 2 | **F821** | CoM 1 sweep against the oracle. Category: other. |
-| 3 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
@@ -242,10 +241,6 @@ aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
 Approved 2026-10-20 by the user in conversation. Category: **other**. As F792 for CP 1.60: the
 combination sweep (`tools/combination_sweep.js`) over CoM 1 against the oracle, each
 disagreement filed. Ask before runs longer than a few minutes.
-
-## F560 — CoM 1 spell-data writers
-
-Approved 2026-10-01 by the user in conversation, from the sequence closing block. Category: **binary reconstruction**. Optional, low priority. From F516: the CoM 1 order of the two `_SPELL_DATA` writers and its header skip; `F470.spell-adjustment.evidence.md` still lists the CoM 1 half open.
 
 ## F495 — Ranged fixtures at distance 1 move to distance 2 unless the ranged/melee switch is their claim
 
