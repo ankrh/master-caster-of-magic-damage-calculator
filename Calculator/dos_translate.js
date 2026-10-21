@@ -259,9 +259,9 @@ const DOS_SUPPORT_VALUES = Object.freeze({
 // cause (`inPlaceConversions`, `UT_IN_PLACE_CONVERSION_CAUSES`; CLAUDE.md, *Rulings*); and it
 // carries the control sections (`dosControlSections`). CP 1.60's heroes are not ported. CoM 1's
 // module prepares a unit through the combat start and resolves its click; of its control
-// table's rows (`COM1_CONTROLS`) the unit-type bits, the DOS special block, Combat Summoned and
-// the overland unit enchantments are ported, and a marked control of any other row is
-// unsupported. Its card's Level states the base experience Normal to Elite, the levels
+// table's rows (`COM1_CONTROLS`) the unit-type bits, the DOS special block, Combat Summoned, the
+// overland unit enchantments and the combat unit spells are ported, and a marked control of any
+// other row is unsupported. Its card's Level states the base experience Normal to Elite, the levels
 // `Calc_Unit_Level`'s XP loop reaches (`com1:0x97689`, F449.5c); Ultra Elite and Champion need the
 // Warlord retort and Crusade, whose controls are not ported.
 const DOS_SUPPORT_TABLES = Object.freeze({

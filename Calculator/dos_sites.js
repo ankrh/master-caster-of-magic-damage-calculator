@@ -345,9 +345,9 @@ const dosTypeAbilitySite = (address, ability, builds) => dosOutcomeSite(address,
 // The resolver's resistance check against a curse (Combat_Resistance_Check, 131:0x98FCB): no face
 // of the curse Ruling's d10 exceeds the unit's resistance plus the spell's modifier, so the check
 // returns no margin and the island stores nothing (curse_roll, native/combat_casts.c).
-const dosCurseRollSite = address => dosOutcomeSite(address,
+const dosCurseRollSite = (address, builds) => dosOutcomeSite(address,
   'no roll of the die can let this curse land: the unit\'s resistance to it, with the spell\'s '
-    + 'modifier, is 10 or more');
+    + 'modifier, is 10 or more', builds);
 
 const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   // Combat_Spell_Target_Screen: no target-type test admits the unit (131:0x85F0F..0x8635A); a
@@ -362,30 +362,39 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
     }
     return `${spell.name} targets only units whose race is not a magical realm race, and this `
       + 'unit\'s race is one';
-  }),
+  }, DOS_ALL_OUTCOME_BUILDS),
   // Combat_Spell_Target_Screen: the grid the screen reads holds a unit only where its status is
   // 0 (FUN_6D3EE, 131:0x6D606); the CP 1.60 loader sets a sailing transport aside in a city
   // battle (160:0x76233).
   ...dosOutcomeSite('6D606', 'the game sets this unit aside from the battle, so no combat spell '
-    + 'can target it'),
+    + 'can target it', DOS_ALL_OUTCOME_BUILDS),
   // Combat_Spell_Target_Screen, CP 1.60: on the arm of a unit the caster does not control, a
   // target type for the caster's own units leaves for the refusal tail (160:0x85F24..0x85F26).
   ...dosOutcomeSite('85F26', 'this spell targets only its caster\'s own units', ['160']),
   // Combat_Spell_Target_Screen, Web's body: the unit is Non-Corporeal.
-  ...dosOutcomeSite('860AF', 'Web cannot target a Non-Corporeal unit'),
+  ...dosOutcomeSite('860AF', 'Web cannot target a Non-Corporeal unit', DOS_ALL_OUTCOME_BUILDS),
   // Combat_Spell_Target_Screen, Web's body: the unit's Web_HP is positive.
-  ...dosOutcomeSite('86181', 'the unit is already held by a web'),
+  ...dosOutcomeSite('86181', 'the unit is already held by a web', DOS_ALL_OUTCOME_BUILDS),
   // Combat_Spell_Target_Screen: the unit's Combat_Effects already carry the spell's effect bits.
-  ...dosOutcomeSite('8620E', 'the unit already has this curse'),
+  ...dosOutcomeSite('8620E', 'the unit already has this curse', DOS_ALL_OUTCOME_BUILDS),
   // Combat_Spell_Target_Screen: a Sorcery curse on a unit with Illusions Immunity.
-  ...dosOutcomeSite('86295', 'the unit has Illusion Immunity, which refuses every Sorcery curse'),
+  ...dosOutcomeSite('86295', 'the unit has Illusion Immunity, which refuses every Sorcery curse',
+    ['131', '160']),
+  // CoM 1 skips the test for Creature Binding (com1:0x8626D).
+  ...dosOutcomeSite('86295', 'the unit has Illusion Immunity, which refuses this Sorcery curse',
+    ['com1']),
   // Combat_Spell_Target_Screen: a Death curse on a unit with Death Immunity.
-  ...dosOutcomeSite('862EA', 'the unit has Death Immunity, which refuses every Death curse'),
+  ...dosOutcomeSite('862EA', 'the unit has Death Immunity, which refuses every Death curse',
+    ['131', '160']),
+  // CoM 1 skips the test for Weakness (com1:0x86272), and makes it for Life Drain and Syphon Life
+  // (com1:0x8613C, 0x86150).
+  ...dosOutcomeSite('862EA', 'the unit has Death Immunity, which refuses this Death spell',
+    ['com1']),
   // Combat_Spell_Target_Screen: the unit's Combat_Effects already carry Haste.
-  ...dosOutcomeSite('8640B', 'the unit is already hasted'),
+  ...dosOutcomeSite('8640B', 'the unit is already hasted', DOS_ALL_OUTCOME_BUILDS),
   // Combat_Spell_Target_Screen: the unit's persistent, item or battle enchantments already carry
   // the spell's effect bits.
-  ...dosOutcomeSite('86487', 'the unit already has this enchantment'),
+  ...dosOutcomeSite('86487', 'the unit already has this enchantment', DOS_ALL_OUTCOME_BUILDS),
   // Overland_Target_Picker: the picked unit's owner is not the caster's player.
   ...dosOutcomeSite('50419', 'an overland spell can target only its caster\'s own units',
     DOS_ALL_OUTCOME_BUILDS),
@@ -461,11 +470,15 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
         + `${outcome.spell}, which is not Mind Storm.`);
     }
     return 'Mind Storm fails against a unit with Magic Immunity';
-  }),
+  }, DOS_ALL_OUTCOME_BUILDS),
+  // CoM 1's class-14 island rejects a Chaos or Death spell on a unit whose enchantments carry
+  // Shadow Attack (com1:0x82496..0x824A6); no class-14 record the card offers is either.
+  ...dosOutcomeSite('824A6', 'this Chaos or Death curse fails against a unit with Shadow Attack',
+    ['com1']),
   // Spell_Resolve's class-13/16 island A32_apply_class_16_effect, and its class-5 case
   // F471_Resolve_Class5.
-  ...dosCurseRollSite('822AD'),
-  ...dosCurseRollSite('82DA0'),
+  ...dosCurseRollSite('822AD', DOS_ALL_OUTCOME_BUILDS),
+  ...dosCurseRollSite('82DA0', DOS_ALL_OUTCOME_BUILDS),
   // The Undead marker's refusals (DOS_NATIVE_RULING_REFUSALS; `undead_marker`, native/prepare.c;
   // CLAUDE.md, *Rulings*: a card that states an already-converted unit). The unit type is
   // Fantastic, and no path that gives a unit the Undead marker admits it

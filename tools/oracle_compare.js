@@ -23,7 +23,8 @@
 //
 // Each marked spell is a request the oracle casts through the game's own admission and store
 // (tools/oracle.py, *Cast requests*): an overland cast before the combat loads, or a
-// combat cast after the preparation passes, as the spell's SPELLDAT record decides. Beside the
+// combat cast after the preparation passes, as the spell's SPELLDAT record decides, save the
+// requests a Ruling makes combat casts (`COMBAT_CASTS`), which the request states. Beside the
 // records, each request's admission is compared: whether the port's screens refused it and the
 // engine's did.
 //
@@ -239,8 +240,15 @@ const BUILD_SPELLS = {
     invisibility: ['Invisibility', OWN], endurance: ['Endurance', OWN],
     bloodLust: ['Blood Lust', OWN], landLinking: ['Land Linking', OWN],
     focusMagic: ['Focus Magic', OWN], spellLock: ['Spell Lock', OWN],
+    stasis: ['Stasis', ENEMY],
   },
 };
+// A build's requests that the calculator's Rulings make combat casts although their record can
+// also be cast overland (the project CLAUDE.md, *Rulings*, as F818 proposes it for CoM 1's
+// Stasis; `request_is_overland`, native/prepare.c): each is sent to the oracle with
+// `"overland": false`.
+const COMBAT_CASTS = { 'com_6.08': new Set(['stasis']) };
+const isCombatCast = k => !!(COMBAT_CASTS[realmRef.version] && COMBAT_CASTS[realmRef.version].has(k));
 // The request `k`'s entry for the build --version names (SPELLS, BUILD_SPELLS), or undefined.
 function spellOf(k) {
   const own = BUILD_SPELLS[realmRef.version];
@@ -526,6 +534,7 @@ function specFor(state) {
         caster: addresses === OWN ? OWNER[side] : 1 - OWNER[side], key: k, side };
       if (draw !== undefined) request.draw = draw;
       if (DESTROYED_WEB.has(k)) request.destroyed_web = true;
+      if (isCombatCast(k)) request.overland = false;
       requests.push(request);
     }
   }
@@ -568,7 +577,8 @@ function buildFacts() {
 // in-place conversion (`converted`, the row it makes) and whether it is marked Undead.
 function stagedRequests(requests, staged, conversions) {
   const records = buildFacts().byName;
-  const overland = request => request.side !== null && records[request.spell].overland;
+  const overland = request => request.side !== null && records[request.spell].overland
+    && request.overland !== false;
   const out = [];
   for (const side of ['a', 'b']) {
     const own = requests.filter(request => request.side === side && overland(request));
@@ -680,7 +690,8 @@ function compareFixtures(realm, names, oracleOnly) {
     if (!job.prepared) { report.push({ name: job.name, oracle: res.units }); return; }
     const ended = (res.protocol || []).find(step => /^FUN_7B750: /.test(step));
     const combatRequests = (job.spec.requests || [])
-      .some(request => request.spell && !buildFacts().byName[request.spell].overland);
+      .some(request => request.spell && (!buildFacts().byName[request.spell].overland
+        || request.overland === false));
     if (combatRequests && ended && ended !== 'FUN_7B750: -1') {
       report.push({ name: job.name, ended: `combat entry ended the combat (${ended})` });
       return;

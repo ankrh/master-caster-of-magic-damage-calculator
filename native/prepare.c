@@ -86,8 +86,12 @@ static void apply_card_damage(EngineState *g,const NativePreparation *in){
 // A spell that can also be cast overland is an overland cast (CLAUDE.md, *Rulings*): a request is
 // one when its record is in the overland spellbook, its signed eligibility non-negative and not
 // DOS_ELIGIBILITY_NO_BOOK (`Reference docs/DOS reconstructed/F405.spell-eligibility.evidence.md`,
-// *The spellbook builder*).
+// *The spellbook builder*). CoM 1's Stasis, whose overland cast targets a map square, is a combat
+// cast (CLAUDE.md, *Rulings*, as F818 proposes it).
 static int request_is_overland(int64_t spell){
+#if BUILD == COM1
+  if(spell==SPELL_STASIS_COM1)return 0;
+#endif
   int64_t eligibility=spell_field(spell,SPELL_FIELD_ELIGIBILITY);
   return eligibility>=0&&eligibility!=DOS_ELIGIBILITY_NO_BOOK;
 }
@@ -104,7 +108,8 @@ static int request_is_overland(int64_t spell){
 // unit stands in battle unit CARD_BATTLE_UNIT, and a request on the other card's side has no
 // target: no other unit is present during preparation. A request the screen
 // refuses writes nothing, and its outcome names the site that left the screen's validity clear;
-// one the resolver does not store names the test that left it unstored (Resolution). A stored
+// one the resolver does not store names the test that left it unstored (Resolution); CoM 1's
+// resolver then still runs its exit's all-unit rebuild (Spell_Resolve_Exit). A stored
 // request marked `destroyed_web` (the Webbed control) is then given its destroyed web
 // (state_destroyed_web). The outcome is stated at `r`, from the stage `stage`
 // (run_overland_stages).

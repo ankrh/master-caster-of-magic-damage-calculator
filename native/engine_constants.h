@@ -308,6 +308,25 @@
 #define SPELL_ENTANGLE                   0x21
 #define SPELL_POSSESSION                 0xAC
 #define SPELL_CLASS_UNKNOWN_15           0x15
+// The records the class-5 bodies of the target screen and the resolver compare (`combat.c`,
+// section F471, the `SPL_*` and `COM1_SPL_*` names; F449.5f.com1-target-screen.evidence.md,
+// *Class bodies and target types*): Earth to Mud, Cracks Call, Disrupt, Magic Vortex, Raise Dead
+// and Animate Dead, which both builds hold at these indices, and CoM 1's Exaltation and Heroic
+// Heart; and the records CoM 1's target screen sends to its Death Immunity test (com1:0x8613C,
+// 0x86150), Life Drain and Syphon Life, and the one whose resolver arm calls 0x80DEF
+// (com1:0x82678), Mystic Surge; and Confusion, whose outcomes CoM 1's class-13/16 island draws
+// at the cast (com1:0x822F4).
+#define SPELL_CONFUSION                  0x2E
+#define SPELL_EARTH_TO_MUD               0x01
+#define SPELL_CRACKS_CALL                0x0B
+#define SPELL_DISRUPT                    0x52
+#define SPELL_MAGIC_VORTEX               0x69
+#define SPELL_RAISE_DEAD                 0x89
+#define SPELL_ANIMATE_DEAD               0xC3
+#define SPELL_EXALTATION_COM1            0x94
+#define SPELL_HEROIC_HEART_COM1          0xCC
+#define SPELL_SYPHON_LIFE_COM1           0xAF
+#define SPELL_MYSTIC_SURGE_COM1          0x5E
 
 // `Apply_Chaos_Channels` (`unitcalc.c`:404, F6): the options `Random(3) - 1` draws, Wings, Fire
 // Breath and Armor, and the row's Ranged strength above which the reroll rejects Fire Breath
@@ -332,7 +351,11 @@
 #define TARGET_TYPE_OWN_UNIT             0x14
 #define TARGET_TYPE_OWN_NORMAL           0x15
 #define TARGET_TYPE_OWN_HERO             0x17
+#define TARGET_TYPE_UNKNOWN_01           0x01
 #define TARGET_TYPE_UNKNOWN_02           0x02
+#define TARGET_TYPE_UNKNOWN_03           0x03
+#define TARGET_TYPE_UNKNOWN_04           0x04
+#define TARGET_TYPE_UNKNOWN_05           0x05
 #define TARGET_TYPE_UNKNOWN_1E           0x1E
 // The resolver's `arg_12`, which it passes to the prefix as `a4`: both callers of the resolver
 // push 1 (131:0x83CD8 before the call at 0x83CEA; F402, *Callers and arguments*).
@@ -369,6 +392,31 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_131[][2] = {
   {0x44, -5},                  // 131:0x84E8F, Stasis
   {SPELL_CREATURE_BINDING, -2},// 131:0x84E97
   {0x4B, -3},                  // 131:0x84E9F, Great Unsummoning
+};
+// CoM 1's values: its routine tests the same records in the same order, each named here as CoM 1's
+// SPELLDAT.LBX names it, and stores CoM 1's value (combat.c, section F470, its COM1 arms; the
+// value's store address).
+static const int32_t DOS_SPELL_ADJUSTMENTS_COM1[][2] = {
+  {SPELL_SHATTER, -2},         // com1:0x84E00, 0x84E05
+  {SPELL_WARP_CREATURE, -5},   // com1:0x84E08, 0x84E0D
+  {SPELL_WEAKNESS, -7},        // com1:0x84E10, 0x84E16
+  {SPELL_BLACK_SLEEP, -2},     // com1:0x84E19, 0x84E1F
+  {0xAC, -3},                  // com1:0x84E22, 0x84E28 Possession
+  {0xBB, -1},                  // com1:0x84E2B, 0x84E31 Wave of Despair
+  {0xA8, -2},                  // com1:0x84E34, 0x84E3A Wraith Form
+  {0xB6, 0},                   // com1:0x84E3D, 0x84E43 Gate of Hades
+  {0xC0, -5},                  // com1:0x84E46, 0x84E4C Annihilate
+  {0xC2, -2},                  // com1:0x84E4F, 0x84E55 Massacre
+  {0xC7, 0},                   // com1:0x84E58, 0x84E5E Final Wave
+  {0x86, -1},                  // com1:0x84E61, 0x84E67 Exorcise
+  {0x96, -2},                  // com1:0x84E6A, 0x84E70 Holy Word
+  {0x16, -3},                  // com1:0x84E73, 0x84E78 Petrify
+  {SPELL_VERTIGO, -4},         // com1:0x84E7B, 0x84E80
+  {SPELL_BANISH, -4},          // com1:0x84E83, 0x84E88
+  {0x2E, -2},                  // com1:0x84E8B, 0x84E90 Confusion
+  {SPELL_STASIS_COM1, -5},     // com1:0x84E93, 0x84E98
+  {SPELL_CREATURE_BINDING, -4},// com1:0x84E9B, 0x84EA0
+  {0x4B, -3},                  // com1:0x84EA3, 0x84EA8 Great Unsummoning
 };
 
 // The SPELLDAT eligibility of a record in no spellbook (F405.spell-eligibility.evidence.md, *The

@@ -761,7 +761,8 @@ for (const key of Object.keys(CP160_DESCRIPTIONS)) {
 // card control is a number with a check, which the corpus states, and an innate row would make it
 // a checkbox (F820 re-baselines the fixtures). Combat Summoned
 // states that the unit was summoned during the combat (kind `summon`). The overland unit
-// enchantments are requests (`COM1_OVERLAND_ENCHANTMENTS`). The other rows are
+// enchantments and the combat unit spells are requests (`COM1_OVERLAND_ENCHANTMENTS`,
+// `COM1_COMBAT_REQUESTS`). The other rows are
 // unported. The control set is the user's (TASKS.md, *CoM 1 control set*): Lightning Resist, Cold
 // Immunity and Charmed are dropped, and Supernatural, which has no attack effect in CoM 1, is not
 // offered. The descriptions are placeholders until F270.2 writes them.
@@ -807,6 +808,33 @@ const COM1_OVERLAND_ENCHANTMENTS = Object.freeze([
   ['spellLock', 'Spell Lock', SPELL_SPELL_LOCK],
 ].map(([key, label, spell]) => ({ key, label, kind: 'request',
   request: Object.freeze({ spell, beneficial: true }), tooltip: COM1_PENDING_SPELL_TOOLTIP })));
+// CoM 1's combat unit spells, each a combat cast through the combat target screen and the
+// resolver (`Combat_Spell_Target_Screen`, `Spell_Resolve`, native/combat_casts.c;
+// F449.5e.com1-spell-resolution.evidence.md, *The control set's combat-castable spells*): Haste on
+// its caster's own unit, and the curses, cast by the enemy, in MOM131_CONTROLS' order (see its
+// comment on the curses), with Stasis after Black Sleep, whose stores it shares (com1:0x82360).
+// Stasis can also be cast overland, on a map square, and is a combat cast (`request_is_overland`,
+// native/prepare.c; CLAUDE.md, *Rulings*, as F818 proposes it). Webbed states Web cast and its web
+// destroyed since, as in MoM 1.31 (`state_destroyed_web`, native/combat_casts.c). A Warp Creature
+// outcome states the `Random(3)` face its writer draws (CoM 1's writer is CP 1.60's,
+// `Warp_Creature_Writer`).
+const COM1_COMBAT_REQUESTS = Object.freeze([
+  { key: 'haste', label: 'Haste', spell: SPELL_HASTE_COM1, beneficial: true },
+  { key: 'webbed', label: 'Webbed', spell: SPELL_WEB, destroyedWeb: true },
+  { key: 'mindStorm', label: 'Mind Storm', spell: SPELL_MIND_STORM },
+  { key: 'warpResist', label: 'Warp: Resist', spell: SPELL_WARP_CREATURE, draw: 3 },
+  { key: 'weakness', label: 'Weakness', spell: SPELL_WEAKNESS },
+  { key: 'blackSleep', label: 'Black Sleep', spell: SPELL_BLACK_SLEEP },
+  { key: 'stasis', label: 'Stasis', spell: SPELL_STASIS_COM1 },
+  { key: 'shatter', label: 'Shatter', spell: SPELL_SHATTER },
+  { key: 'vertigo', label: 'Vertigo', spell: SPELL_VERTIGO },
+  { key: 'warpAttack', label: 'Warp: Attack', spell: SPELL_WARP_CREATURE, draw: 1 },
+  { key: 'warpDefense', label: 'Warp: Defense', spell: SPELL_WARP_CREATURE, draw: 2 },
+].map(({ key, label, spell, beneficial = false, draw, destroyedWeb }) => ({ key, label,
+  kind: 'request', ...(beneficial ? {} : { curse: true }),
+  request: Object.freeze({ spell, beneficial, ...(draw ? { draw } : {}),
+    ...(destroyedWeb ? { destroyedWeb } : {}) }),
+  tooltip: COM1_PENDING_SPELL_TOOLTIP })));
 const COM1_CONTROLS = Object.freeze([
   ...[
     ['fireImmunity', 'Fire Immunity', 'Attribs_1', USA_IMMUNITY_FIRE],
@@ -841,6 +869,7 @@ const COM1_CONTROLS = Object.freeze([
     tooltip: 'The unit was summoned during the combat.\n'
       + 'Its CoM 1 effects are not yet described.' },
   ...COM1_OVERLAND_ENCHANTMENTS,
+  ...COM1_COMBAT_REQUESTS,
   ...unportedControls({
     panel: [
       ['caster', 'Caster'], ['exorcise', 'Exorcise'],
@@ -848,12 +877,11 @@ const COM1_CONTROLS = Object.freeze([
       ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Holy Arms'],
       ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['charmOfLife', 'Charm of Life'],
       ['animated', 'Animate Dead'],
-      ['blackSleep', 'Black Sleep'], ['blackPrayer', 'Black Prayer'], ['raiseDead', 'Raise Dead'],
-      ['weakness', 'Weakness'], ['eternalNight', 'Eternal Night'],
+      ['blackPrayer', 'Black Prayer'], ['raiseDead', 'Raise Dead'],
+      ['eternalNight', 'Eternal Night'],
       ['undead', 'Undead'], ['ccDefense', 'CC: +Defense'], ['ccFireBreath', 'CC: +Fire Breath'],
-      ['ccFlight', 'CC: +Flight'], ['shatter', 'Shatter'], ['warpAttack', 'Warp: Attack'],
-      ['warpDefense', 'Warp: Defense'], ['warpResist', 'Warp: Resist'],
-      ['blur', 'Blur'], ['haste', 'Haste'], ['vertigo', 'Vertigo'], ['mindStorm', 'Mind Storm'],
+      ['ccFlight', 'CC: +Flight'],
+      ['blur', 'Blur'],
       ['guardian', 'Guardian retort'], ['tactician', 'Tactician retort'],
       ['supremeLight', 'Supreme Light'],
       ['mysticSurge', 'Mystic Surge'], ['blazingMarch', 'Blazing March'],

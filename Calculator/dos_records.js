@@ -775,6 +775,8 @@ const SPELL_FLAME_BLADE_COM1 = 0x56;
 const SPELL_ENDURANCE = 0x7B;
 const SPELL_WRAITH_FORM_COM1 = 0xA8;
 const SPELL_BLOOD_LUST_COM1 = 0xB3;
+const SPELL_STASIS_COM1 = 0x44;
+const SPELL_HASTE_COM1 = 0x4D;
 const SPELL_CLASS_UNIT_ENCHANTMENT = 0x01;
 const SPELL_CLASS_UNKNOWN_05 = 0x05;
 const SPELL_CLASS_UNKNOWN_0F = 0x0F;
@@ -896,7 +898,13 @@ const DOS_SPELL_DATA_131 = Object.freeze({
 //     mask and eligibility columns these bytes agree with): its class (+0x15), realm (+0x17),
 //     eligibility (+0x18), casting cost (+0x1A), which the spell-load helper reads for the common
 //     exit's thresholds (com1:0xB2AFD; F250.3.overland.evidence.md, *CoM 1 check*), and the effect
-//     words (+0x20, +0x22), the mask the screen tests and the writer ORs.
+//     words (+0x20, +0x22), the mask the screen tests and the writer ORs;
+//   - the combat spells the card offers that the combat target screen and resolver read
+//     (`Combat_Spell_Target_Screen`, `Spell_Resolve`, native/combat_casts.c;
+//     F449.5e.com1-spell-resolution.evidence.md, *The control set's combat-castable spells*,
+//     whose record, class and store columns these bytes agree with): the class, the realm, which
+//     the screen's immunity tests and the resistance check read, the eligibility, and the effect
+//     words the screen's existing-effect test and the resolver's stores read.
 // Their other fields are read by no ported routine; `Calc_Unit_Level`'s type gate is an
 // immediate in CoM 1 (F449.5c, *`Calc_Unit_Level`*).
 const DOS_SPELL_DATA = Object.freeze({
@@ -984,6 +992,24 @@ const DOS_SPELL_DATA = Object.freeze({
     [SPELL_BLOOD_LUST_COM1]: Object.freeze({ name: 'Blood Lust',
       type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Death, eligibility: 1,
       casting_cost: 50, effect_lo: 0x0004, effect_hi: 0x0000 }),
+    [SPELL_WEB]: Object.freeze({ name: 'Web', type: SPELL_CLASS_MENTAL_CURSE,
+      magic_realm: sbr_Nature, eligibility: -2, effect_lo: 0x1000, effect_hi: 0x0000 }),
+    [SPELL_VERTIGO]: Object.freeze({ name: 'Vertigo', type: SPELL_CLASS_SPECIAL_CURSE,
+      magic_realm: sbr_Sorcery, eligibility: -1, effect_lo: 0x0001, effect_hi: 0x0000 }),
+    [SPELL_MIND_STORM]: Object.freeze({ name: 'Mind Storm', type: SPELL_CLASS_MENTAL_CURSE,
+      magic_realm: sbr_Sorcery, eligibility: -1, effect_lo: 0x0008, effect_hi: 0x0000 }),
+    [SPELL_STASIS_COM1]: Object.freeze({ name: 'Stasis', type: SPELL_CLASS_UNKNOWN_05,
+      magic_realm: sbr_Sorcery, eligibility: 2, effect_lo: 0x0400, effect_hi: 0x0000 }),
+    [SPELL_HASTE_COM1]: Object.freeze({ name: 'Haste', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+      magic_realm: sbr_Sorcery, eligibility: -1, effect_lo: 0x0000, effect_hi: 0x0000 }),
+    [SPELL_SHATTER]: Object.freeze({ name: 'Shatter', type: SPELL_CLASS_MUNDANE_CURSE,
+      magic_realm: sbr_Chaos, eligibility: -1, effect_lo: 0x0010, effect_hi: 0x0000 }),
+    [SPELL_WARP_CREATURE]: Object.freeze({ name: 'Warp Creature', type: SPELL_CLASS_UNKNOWN_05,
+      magic_realm: sbr_Chaos, eligibility: -1, effect_lo: 0x0000, effect_hi: 0x0000 }),
+    [SPELL_WEAKNESS]: Object.freeze({ name: 'Weakness', type: SPELL_CLASS_SPECIAL_CURSE,
+      magic_realm: sbr_Death, eligibility: -1, effect_lo: 0x0020, effect_hi: 0x0000 }),
+    [SPELL_BLACK_SLEEP]: Object.freeze({ name: 'Black Sleep', type: SPELL_CLASS_SPECIAL_CURSE,
+      magic_realm: sbr_Death, eligibility: -1, effect_lo: 0x0040, effect_hi: 0x0000 }),
   }),
 });
 

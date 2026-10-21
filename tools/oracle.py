@@ -781,6 +781,7 @@ BUILD_SCRIPTS = {
 # 0xAE086.
 OUTCOME_DRAWS = {
     'mom_cp_1.60.00': {0xAE037: (0x0080, 0x0100, 0x0200)},
+    'com_6.08': {0xAE037: (0x0080, 0x0100, 0x0200)},     # CP 1.60's writer (F457.2)
 }
 # The stated Undead marker's rule (see *Cast requests*). The types `Battle_Unit_Is_Summoned_Creature`
 # names (131:0x9F0B2..0x9F122): SPELLDAT's unit-type words of Fire Elemental, Earth Elemental,
@@ -893,7 +894,8 @@ class Casts:
                 'class': rec[SPELL_CLASS], 'target': None if target is None else num(target),
                 'caster': num(r['caster']), 'draw': r.get('draw'),
                 'destroyed_web': bool(r.get('destroyed_web')),
-                'overland': eligibility > -1 and eligibility != ELIGIBILITY_NO_BOOK})
+                'overland': r.get('overland',
+                                  eligibility > -1 and eligibility != ELIGIBILITY_NO_BOOK)})
         self.outcomes = [None] * len(requests)
         # Scripted callees: file offset -> the answer, given the cast in progress.
         self.scripts = {
