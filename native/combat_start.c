@@ -84,12 +84,25 @@ static void apply_received_battlefield_bonuses(EngineState *g){
 }
 
 #if BUILD == COM1
+// Whether the preparation has loaded no battle unit. A combat that reaches the click had an active
+// unit on each side at its first-input end test (FUN_7B750 at 131:0x6B3EE, com1:=; a result other
+// than -1 skips the combat loop), so from the combat start on its count is at least 2 and a
+// do-while over the battle units reads loaded units only. A preparation loads none only for a unit
+// summoned during the combat, whose slot FUN_75BE4 appends at the count (com1:0x75BF3..0x75C09),
+// past every slot the combat start reaches; the slots below it are other units', which the card's
+// preparation does not state. Such a do-while's first pass, which the game makes on one of those
+// units, is then not made (F841.com1-summon-vacant-slot.evidence.md).
+static int com1_no_battle_unit_loaded(const EngineState *g){
+  return g->DGROUP._combat_total_unit_count==0;
+}
+
 // com1_relocated_battle_unit_tail() -- combat.c, section R6.5d: the tail CoM 1's
 // Calc_Battlefield_Bonuses jumps to (com1:0x9ACFE -> 0x99874), in its frame. It rebuilds every
 // battle unit below the count, whatever its status, the first even with none, and saves no
 // movement around the rebuild.
 static void com1_relocated_battle_unit_tail(EngineState *g){
   ROUTINE();
+  if(com1_no_battle_unit_loaded(g))return;
   int64_t index=0;                                                             // com1:0x99874
   do{
     Rec_BATTLE_UNIT *bu=engine_battle_unit(g,index);                           // com1:0x99876..0x9987F
@@ -888,11 +901,12 @@ static int64_t FUN_7B750(EngineState *g){
 // units, battle unit 0 read before the count is tested, the count re-read on each pass; a unit with
 // `Move_Flags` 0x0200, a signed status at most 0 and a signed `+0x1B` at least 3 draws and casts a
 // summon. Only the hero item power at com1:0x8E2E7 sets that flag, so the summons are not ported.
-// It then calls Calc_Battlefield_Bonuses (com1:0x85585..0x85589).
+// With no battle unit loaded, its first pass is not made (com1_no_battle_unit_loaded). It then
+// calls Calc_Battlefield_Bonuses (com1:0x85585..0x85589).
 static void FUN_85546(EngineState *g){
   ROUTINE();
   int64_t di=0;                                                                // com1:0x8559D
-  do{
+  if(!com1_no_battle_unit_loaded(g))do{
     const Rec_BATTLE_UNIT *bu=engine_battle_unit(g,di);
     if((bu->Move_Flags&MV_UNKNOWN_0200)                                        // com1:0x855A2..0x855A7
         &&(int8_t)bu->status<=bus_Active                                       // com1:0x855A9..0x855AE

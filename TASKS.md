@@ -18,7 +18,6 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F821** | CoM 1 sweep against the oracle: the sweep covers CoM 1 and a bounded run agrees (its one defect fixed); the full run (about 4 h) awaits the user's approval. Category: other. |
-| 2 | **F841** | A Combat Summoned card's empty battle slot at combat start: establish whether anything CoM 1's combat-start rebuild of that slot writes survives the summon's load or reaches the click; if not, the port skips the slot instead of rebuilding F455.3's all-zero record (which halts on Lionheart's 8 ÷ figures, against INV-5); if something does, state it faithfully or report the combination unsupported. Approved 2026-10-21. Category: faithfulness. |
 
 ### Later: the modern versions
 
@@ -187,8 +186,7 @@ aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
   `preparation: true`; Levels Normal–Elite). `FUN_85546` is reconstructed in F831.
 - F455.3 is done: the combat summon (Combat Summoned control, kind `summon`), the cast exit's
   all-unit rebuild, roster Catapult and Golem, and `COM1_CONTROLS`' own innate and special-flag rows.
-  A summoned card's vacant battle slot 0 is taken to name the summoned unit at combat start's rebuilds
-  (a convention; the slot's stale contents are not established).
+  No combat-start rebuild reaches a summoned unit's slot (F841).
 - **F455.3**: `BU_UnitLoadToBattle`'s summon conversions, and the all-slot rebuild (the cast-exit
   bridge in `P1.1.evidence.md`) in `combat.c`. `com1_hero_mana_table` and
   `Set_Mana_Max_From_Table` are hero work and wait with F41.

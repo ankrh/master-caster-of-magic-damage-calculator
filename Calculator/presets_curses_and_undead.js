@@ -640,6 +640,20 @@ definePresets({
     b: { def:0, hp:100, res:13 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.398, sdDmgToB: 1.960 },
   },
+  // A Combat Summoned unit's slot is not rebuilt before the summon loads it
+  // (`Reference docs/DOS reconstructed/F841.com1-summon-vacant-slot.evidence.md`).
+  combatSummonedLionheartCoM1: {
+    desc: 'A Combat Summoned CoM 1 unit with Lionheart. In the game the summon appends the unit past every battle slot the combat start rebuilds (FUN_75BE4, com1:0x75BF3..0x75C09), so no rebuild divides Lionheart\'s 8 hit points by a record\'s figures before Load_Battle_Unit has copied them; the port makes no combat-start rebuild with no unit loaded. Loaded, the unit has 2 figures of 2 + 8 / 2 = 6 hit points (com1:0x8E943..0x8E94C) and melee 2 + 3 (com1:0x8F682). At 100% against Defense 0 it deals 10, and B\'s counterattack deals 20 regular damage, published capped at A\'s 12 hit points. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated. Without Lionheart both are 4.',
+    version: V_COM,
+    a: { figs:2, atk:2, toHitMod:70, def:0, hp:2, abilities: { combatSummoned: true, lionheart: true } },
+    b: { atk:20, toHitMod:70, def:0, hp:20 },
+    expected: { dmgToA: 12.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000,
+      regDmgToA: 20.000, sdRegDmgToA: 0.000 },
+    vacuity: {
+      'a.ability.combatSummoned':
+        'Keep, and the absence is the rule under test: an ordinary unit loads at the combat start and Lionheart reads its loaded figures, for the same 10 and 12. The fixture witnesses that Combat Summoned with Lionheart computes at all; a port that rebuilt the unloaded slot would halt on its 0 figures.',
+    },
+  },
   // The pair below witnesses the DOS Shatter cast and its target class:
   // `shatterBeforeSupremeLightCoM` above is the only other DOS Shatter card, and it states a To
   // Hit override and carries no established race. Neither card here carries a To Hit or To Block

@@ -194,17 +194,14 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
     // `Create_Unit(type, owner, 0, 0, UNITS_WP_COMBAT_SUMMON, CREATE_UNIT_NO_CITY)`
     // (com1:0x82F04..0x82F21): its square is (0, 0) on plane 9 (unitcalc.c, Create_Unit,
     // com1:0x97B7B, 0x97B81, 0x97C31), so the combat start does not load it; preparation runs the
-    // case after the combat start (native/prepare.c). The vacant battle slot the combat start's
-    // rebuilds read before it is loaded there is stated as its own (the conventions in
-    // Calculator/dos_translate.js).
+    // case after the combat start (native/prepare.c). No combat-start rebuild reaches its slot
+    // (com1_no_battle_unit_loaded, native/combat_start.c).
     if(in->combat_summoned){
       if(in->hero)HALT("Translation: a hero card states Combat Summoned.");
       PUT_STATED(unit,wx,0,CAUSE_COMBAT_SUMMONED,CARD_SOURCE(i,"Combat Summoned; Create_Unit"));
       PUT_STATED(unit,wy,0,CAUSE_COMBAT_SUMMONED,CARD_SOURCE(i,"Combat Summoned; Create_Unit"));
       PUT_STATED(unit,wp,UNITS_WP_COMBAT_SUMMON,CAUSE_COMBAT_SUMMONED,
         CARD_SOURCE(i,"Combat Summoned; Create_Unit"));
-      PUT_STATED(&g->BATTLE_UNIT[0],unit_idx,i,CAUSE_CONVENTION,
-        "convention:the vacant battle slot is the summoned unit's");
     }else
 #else
     if(in->combat_summoned||in->demon_lost_draw)

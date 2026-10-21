@@ -1478,7 +1478,7 @@ const TEST_TREE = [
       { name: 'Invisibility', keys: ['invisToHitMoM', 'blurInvisCoM'] },
       { name: 'Large Shield', keys: ['largeShieldRangedMissile', 'largeShieldRangedCoM1'] },
       { name: 'Land Linking', keys: ['raiseDeadClearsLandLinkingCoM', 'landLinkingFantasticMeleeCoM', 'landLinkingRangedCoM', 'landLinkingRangedCoM2'] },
-      { name: 'Lionheart', keys: ['lionheartHpMoM', 'lionheartHpCoM2', 'lionheartHpUnflooredCoM2', 'lionheartThrownMoM', 'lionheartThrownCoM2'] },
+      { name: 'Lionheart', keys: ['lionheartHpMoM', 'lionheartHpCoM2', 'lionheartHpUnflooredCoM2', 'lionheartThrownMoM', 'lionheartThrownCoM2', 'combatSummonedLionheartCoM1'] },
       { name: 'Heroism', keys: ['heroismAttackerMoM131', 'heroismDefenderVeteranMoM131', 'heroismCustomAttackerMoM131', 'heroismCustomDefenderVeteranMoM131', 'heroismWarlordAttackerMoM131', 'heroismEliteCrusadeWarlordDefenderMoM131'] },
       { name: 'Crusade and Warlord retort', keys: ['crusadeAddsLevelAttackerMoM131', 'crusadeHitPointsCountLevelTwiceMoM131', 'crusadeUndeadHitPointsOnlyMoM131', 'warlordRetortAddsLevelMoM131'] },
       { name: 'Magic Immunity', keys: ['magicImmunityFireBreathMoM', 'magicImmunityFireBreathCoM'] },

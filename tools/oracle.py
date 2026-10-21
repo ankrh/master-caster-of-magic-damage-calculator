@@ -97,8 +97,10 @@ before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evi
   4a. CoM 1: a unit stating "summoned" was summoned during the combat (the calculator's Combat
      Summoned: the resolver's class-0 case after its Create_Unit, native/prepare.c). Its
      `_UNITS` record is on Create_Unit's plane 9 at square (0, 0) (com1:0x82F04..0x82F21).
-     Steps 1 and 2 leave it out, and its battle slot is the vacant record (VACANT_RECORD), its
-     `unit_idx` the unit's, through step 4. Then, in unit order, the game's slot placement FUN_75BE4 (com1:0x75BE4,
+     Steps 1 and 2 leave it out, and its battle slot is the vacant record (VACANT_RECORD)
+     through step 4, which makes no BU_Construct or BU_Apply_Battlefield_Effects on it: in the
+     game the summon appends the unit past every slot the combat start rebuilds
+     (F841.com1-summon-vacant-slot.evidence.md). Then, in unit order, the game's slot placement FUN_75BE4 (com1:0x75BE4,
      far 0310:0061) loads it, run with `_combat_total_unit_count` at the unit's own slot so
      that the append (com1:0x75BF3..0x75C09) loads it there; the slots are this oracle's
      convention, as the port's single-unit preparation's are, and the count is then the
@@ -1637,10 +1639,19 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
             raise SystemExit(f'unit {i}: a summoned unit states no hero and no battle state')
         for name, value in VACANT_RECORD.items():
             m.w8(bu_base + BU_STRIDE * m.slots[i] + BU_FIELDS[name][0], value & 0xFF)
-        # CoM 1's all-unit rebuild (com1:0x99874) rebuilds it whatever its status: its unit is
-        # the summoned one, as the port states it (`native/translate.c`).
-        off, width, _signed = BU_FIELDS['unit_idx']
-        (m.w8 if width == 1 else m.w16)(bu_base + BU_STRIDE * m.slots[i] + off, i)
+    # In the game the summon appends the unit at the count (com1:0x75BF3..0x75C09), past every slot
+    # the combat start rebuilds (F841.com1-summon-vacant-slot.evidence.md); this oracle's slot sits
+    # inside the count, where CoM 1's all-unit rebuild (com1:0x99874) would rebuild it whatever its
+    # status. Until the summon, each rebuild of a summoned unit's slot returns at its entry.
+    summon_skips = []
+    if summoned:
+        unloaded = {far_bu(m.slots[i]) for i in summoned}
+        def skip_unloaded():
+            offset, segment = (w & 0xFFFF for w in m.entry_args(2))
+            if (offset, segment) in unloaded:
+                m.far_return(0)
+        summon_skips = [Machine.hook_at(m, m.lin(entry), skip_unloaded)
+                        for entry in (BU_CONSTRUCT, BU_APPLY_BATTLEFIELD_EFFECTS)]
     ce = m.alloc(0x40, DS_COMBAT_ENCH)
     hero_banks = [m.alloc(_HERO['stride'] * _HERO['rows'], DS_HEROES + 4 * p)
                   for p in range(len(players))]
@@ -1890,6 +1901,8 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
                      'BU_Apply_Battlefield_Effects x%d' % active
                      + (', each followed by Battle_Unit_Moves2 and Calc_Battlefield_Bonuses'
                         if com1_pass else ''))
+    for h in summon_skips:
+        m.mu.hook_del(h)
     for i in summoned:
         def demon_draw(i=i):
             faces, site = m.entry_args(1)[0], m.return_site()

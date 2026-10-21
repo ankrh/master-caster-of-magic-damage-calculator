@@ -92,9 +92,10 @@
 //     persistent record is at (0, 0) on plane 9, at level 0 with XP 0 and no weapon quality,
 //     whatever the card's Level and Weapon state, as Create_Unit's no-city path leaves it
 //     (F449.5c); preparation then runs the case's placement and exit after the combat start
-//     (`native/prepare.c`). The combat start therefore loads no unit, and its all-unit rebuilds
-//     (com1:0x99874) rebuild the vacant battle slot 0, whose stale record is not established:
-//     it is stated as the summoned unit's, which the summon then loads into it;
+//     (`native/prepare.c`). The combat start therefore loads no unit; in the game the summon
+//     appends the unit past every slot the combat start rebuilds, so the port makes no
+//     combat-start rebuild with no unit loaded (`com1_no_battle_unit_loaded`,
+//     `native/combat_start.c`; F841.com1-summon-vacant-slot.evidence.md);
 //   - a CoM 1 card's Armor Orihalcon states that `City_Best_Weapon` granted the unit Orihalcon,
 //     which `Create_Unit` stores as `UE_ORIHALCON` (com1:0xED376, 0x97DEE..0x97DF2; F290), with
 //     the weapon quality the card states (CLAUDE.md, *Rulings*). The grant is made only with a
