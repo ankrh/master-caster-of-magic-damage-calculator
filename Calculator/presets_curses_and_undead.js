@@ -307,7 +307,7 @@ definePresets({
     },
   },
 
-  // --- CoM 1 side maxima and Realm Ward ---
+  // --- CoM 1 side maxima and Spell Ward ---
   guidingBeaconAuraCoM: {
     desc: 'CoM 1 Guiding Beacon side maximum adds 5 to conventional Ranged: 3 becomes 8.',
     version: V_COM,
@@ -351,7 +351,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.500, sdDmgToB: 0.500 },
   },
   spellWardChaosCoM1: {
-    desc: "CoM 1's Realm Ward, stated by the Spell Ward: Chaos checkbox (Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), takes 2 To Hit, 3 Defense and 3 Resistance from a unit of the warded realm (city enchantment 9 + race - Nature, com1:0x90A70..0x90A91). B's Chaos Defense 6 becomes 3: 8 melee hits at 100% to hit against 3 dice blocking about 30% each deal 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward the 6 dice leave 6.200.",
+    desc: "CoM 1's Spell Ward, stated by its Chaos checkbox (Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), takes 2 To Hit, 3 Defense and 3 Resistance from a unit of the warded realm (city enchantment 9 + race - Nature, com1:0x90A70..0x90A91). B's Chaos Defense 6 becomes 3: 8 melee hits at 100% to hit against 3 dice blocking about 30% each deal 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward the 6 dice leave 6.200.",
     spellWardChaos: true,
     version: V_COM,
     a: { atk:8, toHitMod:70, hp:10 },
@@ -359,7 +359,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.100, sdDmgToB: 0.794 },
   },
   spellWardNatureCoM1: {
-    desc: "CoM 1's Realm Ward, the Spell Ward: Nature checkbox: as spellWardChaosCoM1 for the Nature byte (city enchantment 9 + race - Nature, com1:0x90A70..0x90A91). B's Nature Defense 6 becomes 3, and 8 melee hits at 100% to hit deal 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward, 6.200.",
+    desc: "CoM 1's Spell Ward, its Nature checkbox: as spellWardChaosCoM1 for the Nature byte (city enchantment 9 + race - Nature, com1:0x90A70..0x90A91). B's Nature Defense 6 becomes 3, and 8 melee hits at 100% to hit deal 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward, 6.200.",
     spellWardNature: true,
     version: V_COM,
     a: { atk:8, toHitMod:70, hp:10 },
@@ -367,7 +367,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.100, sdDmgToB: 0.794 },
   },
   spellWardSorceryCoM1: {
-    desc: "CoM 1's Realm Ward, the Spell Ward: Sorcery checkbox: as spellWardChaosCoM1 for the Sorcery byte (com1:0x90A70..0x90A91). B's Sorcery Defense 6 becomes 3: 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward, 6.200.",
+    desc: "CoM 1's Spell Ward, its Sorcery checkbox: as spellWardChaosCoM1 for the Sorcery byte (com1:0x90A70..0x90A91). B's Sorcery Defense 6 becomes 3: 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward, 6.200.",
     spellWardSorcery: true,
     version: V_COM,
     a: { atk:8, toHitMod:70, hp:10 },
@@ -375,7 +375,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.100, sdDmgToB: 0.794 },
   },
   spellWardLifeCoM1: {
-    desc: "CoM 1's Realm Ward, the Spell Ward: Life checkbox: as spellWardChaosCoM1 for the Life byte (com1:0x90A70..0x90A91). B's Life Defense 6 becomes 3: 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward, 6.200.",
+    desc: "CoM 1's Spell Ward, its Life checkbox: as spellWardChaosCoM1 for the Life byte (com1:0x90A70..0x90A91). B's Life Defense 6 becomes 3: 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward, 6.200.",
     spellWardLife: true,
     version: V_COM,
     a: { atk:8, toHitMod:70, hp:10 },
@@ -383,7 +383,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.100, sdDmgToB: 0.794 },
   },
   spellWardDeathCoM1: {
-    desc: "CoM 1's Realm Ward, the Spell Ward: Death checkbox: as spellWardChaosCoM1 for the Death byte (com1:0x90A70..0x90A91). B's Death Defense 6 becomes 3: 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward, 6.200.",
+    desc: "CoM 1's Spell Ward, its Death checkbox: as spellWardChaosCoM1 for the Death byte (com1:0x90A70..0x90A91). B's Death Defense 6 becomes 3: 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward, 6.200.",
     spellWardDeath: true,
     version: V_COM,
     a: { atk:8, toHitMod:70, hp:10 },
@@ -391,7 +391,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.100, sdDmgToB: 0.794 },
   },
   spellWardDeathWrongRealmCoM1: {
-    desc: "CoM 1's Realm Ward takes nothing from a unit of another realm: the Death ward is city enchantment 9 + Death - Nature, and a Life unit reads the Life byte (com1:0x90A70..0x90A91), so B keeps Defense 6 and 8 melee hits at 100% to hit deal 6.200. The attack instrument (tools/attack_compare.js) agrees (enumerated). Reading any ward would give 7.100.",
+    desc: "CoM 1's Spell Ward takes nothing from a unit of another realm: the Death ward is city enchantment 9 + Death - Nature, and a Life unit reads the Life byte (com1:0x90A70..0x90A91), so B keeps Defense 6 and 8 melee hits at 100% to hit deal 6.200. The attack instrument (tools/attack_compare.js) agrees (enumerated). Reading any ward would give 7.100.",
     spellWardDeath: true,
     version: V_COM,
     a: { atk:8, toHitMod:70, hp:10 },

@@ -1043,7 +1043,7 @@ const TEST_TREE = [
         ],
       },
       {
-        name: 'Realm Ward',
+        name: 'Spell Ward',
         keys: [
           'spellWardChaosCoM1',
           'spellWardNatureCoM1',

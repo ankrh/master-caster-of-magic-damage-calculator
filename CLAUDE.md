@@ -54,8 +54,8 @@ cards state by where the unit is placed. Black Sleep is offered because it also 
 damage the unit takes.
 
 In CoM 1 (user, 2026-10-20 and 2026-10-21), Uranus' Blessing, Alchemy, Altar of Battle,
-Consecration, Herb Mastery, Gate of Hades, Mana Leak, Entangle, Counter Magic, Heroic Heart,
-Lycanthropy and Nightshade are not offered, because another control already states their outcome
+Consecration, Herb Mastery, Gate of Hades, Mana Leak, Counter Magic, Heroic Heart, Lycanthropy
+and Nightshade are not offered, because another control already states their outcome
 or the Rulings take the cast as landed. Stasis is not offered, because it only stops the unit
 acting, so the attack is not made. Terror is offered, because it also lowers the unit's To Hit.
 

@@ -588,7 +588,7 @@ in CoM 1, and CoM 1's same-frame tail `0x90B8E`–`0x90BFF`. The shared C is in
   persistent Focus Magic, or magical base ranged. It adds melee unconditionally, gates only its
   ranged write on a positive stat, reads live signed `Resistance / 3`, and sets unidentified
   `Move_Flags 0x0100` (`0x90992`–`0x90A5B`).
-- CoM 1 Realm Wards execute −2 To Hit, −3 Defense and −3 Resistance, conflicting with shipped
+- CoM 1 Spell Wards execute −2 To Hit, −3 Defense and −3 Resistance, conflicting with shipped
   helptext's −2/−4/−4. Tactician then grants +1 Defense to all controlled units and a total
   +2 Defense plus +2 melee/ranged/Resistance to heroes (`0x90A5C`–`0x90AFF`).
 - The constructor-called near helper at `0x90B11` applies one cumulative Eternal Night
