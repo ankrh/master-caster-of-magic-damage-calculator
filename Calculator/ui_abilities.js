@@ -628,22 +628,52 @@ const COM1_CONDITION_TOOLTIPS = Object.freeze({
   BaseRace: "The unit's race or realm, before Undead or a spell changes the race.\n"
     + 'Units of a realm, or Fantastic with no realm, have magical weapons.',
 });
+// MoM CP 1.60's, from what its port runs (native/unitcalc.c, native/attack_calls.c,
+// native/translate.c; `Reference docs/DOS reconstructed/F789.cp160-diff-map.md`). The Level is
+// 1.31's: `BU_Apply_Level_Bonus` and `Calc_Unit_Level` are identical, and `BU_HitPoints` and
+// `BU_Recompute_Hit_Points` differ outside their level terms (the missing Crusade block,
+// 160:0x8E8C3..0x8E8FD, is Crusade's). The weapon quality block gives melee To hit where melee is
+// positive and ranged To hit to a missile, boulder or Thrown type (160:0x8F053..0x8F0EC); the to-hit
+// normalisation moves their common part into `tohit` (160:0x8F23A..0x8F266), and every call other
+// than melee adds the ranged To hit (160:0x99B71), so Thrown takes it. Lycanthropy and Zombie
+// Mastery keep the weapon quality (CLAUDE.md, *Rulings*). A Death-race unit gets Death, Poison,
+// Cold and Illusion Immunity (160:0x8F817; Cold Immunity is not offered), and a Fantastic unit or
+// one of a race from Arcane up gets magical weapons (160:0x8F216, 0x8F221). City position and
+// Damage are 1.31's: the CLAUDE.md *Rulings* state them for every DOS version.
+const CP160_CONDITION_TOOLTIPS = Object.freeze({
+  Level: MOM131_CONDITION_TOOLTIPS.Level,
+  Weapon: 'Magic:      +10% To hit\n'
+    + 'Mithril:    +10% To hit, +1 strength, +1 defense\n'
+    + 'Adamantium: +10% To hit, +2 strength, +2 defense\n'
+    + 'All three give magical weapons.\n'
+    + 'To hit and strength: melee, thrown, missile and boulder attacks only.\n'
+    + 'Has no effect on Fantastic units except Zombies and Werewolves.\n'
+    + 'Units made Fantastic by Chaos Channels, Black Channels or Undead keep\n'
+    + 'their weapons.',
+  CityPosition: MOM131_CONDITION_TOOLTIPS.CityPosition,
+  Dmg: MOM131_CONDITION_TOOLTIPS.Dmg,
+  BaseRace: "The unit's race or realm, before Undead or a spell changes the race.\n"
+    + 'Death units have Death, Poison and Illusion Immunity.\n'
+    + 'Units of a realm, or Fantastic with no realm, have magical weapons.',
+});
 // A version's condition descriptions, or none where its port does not run them.
 function conditionTooltipTable(version) {
   if (isMoM131Version(version)) return MOM131_CONDITION_TOOLTIPS;
+  if (isMoMCPVersion(version)) return CP160_CONDITION_TOOLTIPS;
   if (isCoM1Version(version)) return COM1_CONDITION_TOOLTIPS;
   return null;
 }
 const CONDITION_TOOLTIP_KEYS = Object.freeze([...new Set([
-  ...Object.keys(MOM131_CONDITION_TOOLTIPS), ...Object.keys(COM1_CONDITION_TOOLTIPS)])]);
+  ...Object.keys(MOM131_CONDITION_TOOLTIPS), ...Object.keys(CP160_CONDITION_TOOLTIPS),
+  ...Object.keys(COM1_CONDITION_TOOLTIPS)])]);
 function conditionControlTooltip(key, version) {
   const table = conditionTooltipTable(version);
   if (!table) return UNPORTED_CONTROL_TOOLTIP;
   return table[key] || '';
 }
 
-// The Ranged/special type and strength rows' descriptions: MoM 1.31 and CoM 6.08 give each row
-// their own, and the other versions share one.
+// The Ranged/special type and strength rows' descriptions: MoM 1.31, MoM CP 1.60 and CoM 6.08
+// give each row their own, and the other versions share one.
 const MOM131_RANGED_SPECIAL_TOOLTIPS = Object.freeze({
   RtbType: "The unit's ranged, thrown, breath or gaze attack type.\n"
     + 'Thrown and breath attacks are made only when the unit attacks in melee.\n'
@@ -672,6 +702,21 @@ const COM1_RANGED_SPECIAL_TOOLTIPS = Object.freeze({
     + 'gaze strength in damage, with no To hit or defense rolls.',
   Rtb: MOM131_RANGED_SPECIAL_TOOLTIPS.Rtb,
 });
+// MoM CP 1.60's (native/attack_calls.c, native/plan.c): 1.31's, without its strength abort
+// (160:0x99ED2), so every call goes on to its rolls and the thrown phase runs at any strength
+// (`plan_build`). The dispatch, the gaze loops, Multiple Gaze's Doom at full strength and the
+// lightning breath's Armor Piercing run 1.31's code (131:0x99499, 0x99D73..0x99ED4, 0x9A1E6).
+const CP160_RANGED_SPECIAL_TOOLTIPS = Object.freeze({
+  RtbType: "The unit's ranged, thrown, breath or gaze attack type.\n"
+    + 'Thrown and breath attacks are made only when the unit attacks in melee.\n'
+    + 'Lightning breath has Armor Piercing.\n'
+    + 'Stoning or Death Gaze: each opposing figure makes a resistance check\n'
+    + 'vs Nature or Death at −X (the Special value); each failure destroys one\n'
+    + 'figure. The gaze also makes a hidden attack at the gaze strength.\n'
+    + 'Multiple Gaze: Stoning, Death and Doom gaze. Doom gaze deals the gaze\n'
+    + 'strength in damage, with no To hit or defense rolls.',
+  Rtb: MOM131_RANGED_SPECIAL_TOOLTIPS.Rtb,
+});
 const RANGED_SPECIAL_TOOLTIP = "The unit's ranged, thrown, breath or gaze attack: its type and strength.\n"
   + 'MoM 1.31 & 1.60 and CoM 1 store one attack strength for all of them.\n'
   + "The separate Special value sets the gazes' save modifier.";
@@ -681,25 +726,38 @@ function rangedSpecialTooltip(control, version) {
     throw new Error(`rangedSpecialTooltip: ${JSON.stringify(control)} is not a Ranged/special row.`);
   }
   if (isMoM131Version(version)) return MOM131_RANGED_SPECIAL_TOOLTIPS[control];
+  if (isMoMCPVersion(version)) return CP160_RANGED_SPECIAL_TOOLTIPS[control];
   if (isCoM1Version(version)) return COM1_RANGED_SPECIAL_TOOLTIPS[control];
   return RANGED_SPECIAL_TOOLTIP;
 }
 
 // The identity and chance rows' descriptions, keyed by the `data-card-row-tooltip` of the row's
-// label (`cardPanelHtml`, `ui_card.js`): MoM 1.31's own, and the one the other versions share.
+// label (`cardPanelHtml`, `ui_card.js`): MoM 1.31's own, MoM CP 1.60's own, and the one the other
+// versions share. CP 1.60's chances (`DOS_STAT_CHAINS`, dos_prepare.js) are 1.31's records read
+// by its own `BU_ProcessAttack`: melee adds `melee_tohit` and no defender To Block (160:0x99C34),
+// every other call adds `ranged_tohit` (160:0x99B71), so no attack uses `tohit` alone; the type's
+// To hit enters `tohit` (160:0x8EE1F) and `CMB_DefenseRoll` is identical. Its heroes are not
+// ported (`DOS_SUPPORT_TABLES`, dos_translate.js). `CARD_ROW_MOM131` keeps MoM 1.31's text.
+const CARD_ROW_MOM131 = Symbol('MoM 1.31 card-row description');
 const CARD_ROW_TOOLTIPS = Object.freeze({
   BaseHero: { mom131: 'The unit is a hero.',
+    cp160: 'Not yet supported on MoM CP 1.60: a card that marks it shows no result.',
     other: 'States that the base unit is a hero.\n'
       + 'Hero, Fantastic, and race/realm are tested separately.' },
   BaseFantastic: { mom131: 'The unit is a Fantastic creature.',
+    cp160: CARD_ROW_MOM131,
     other: 'States that the base unit is Fantastic.\n'
       + 'Hero, Fantastic, and race/realm are tested separately.' },
   ToHitMod: { mom131: "The unit type's To hit, added to the 30% chance per die to score a hit\n"
       + 'with every attack.',
+    cp160: CARD_ROW_MOM131,
     other: "The unit's To hit: the bonus, in steps of 10%, its unit type adds to the\n"
       + 'chance per die to score a hit. MoM 1.31 & 1.60 and CoM 1 keep one value for\n'
       + "every attack; the three rows below each start from the game's fixed 30%." },
   ToHitGen: { mom131: 'The chance per die to score a hit with thrown, breath and gaze attacks.',
+    cp160: 'The chance per die to score a hit before each attack adds its own bonus:\n'
+      + 'melee attacks use To hit, melee, and ranged, thrown, breath and gaze\n'
+      + 'attacks use To hit, ranged.',
     other: 'The chance per die to score a hit before any per-attack bonus.\n'
       + "Base: the game's fixed 30%.\n"
       + 'Modified: with the To hit bonus above and every modifier the game applies\n'
@@ -710,12 +768,15 @@ const CARD_ROW_TOOLTIPS = Object.freeze({
       + "ranged distance, the defender's To Block in MoM 1.31 melee, and the\n"
       + "defender's invisibility in MoM 1.31 & 1.60." },
   ToHitMelee: { mom131: 'The chance per die to score a hit with melee attacks.',
+    cp160: CARD_ROW_MOM131,
     other: 'The melee chance per die to score a hit.\n'
       + "Base: the game's fixed 30%.\n"
       + 'Modified: with the To hit bonus above and every modifier the game applies\n'
       + "to the unit's melee To hit in combat. MoM 1.31 subtracts the defender's\n"
       + 'To Block in the attack; it is not included.' },
   ToHitRtb: { mom131: 'The chance per die to score a hit with ranged attacks.',
+    cp160: 'The chance per die to score a hit with ranged, thrown, breath and gaze\n'
+      + 'attacks.',
     other: "The conventional ranged attack's chance per die to score a hit:\n"
       + 'missile, boulder and magic ranged attacks.\n'
       + "Base: the game's fixed 30%.\n"
@@ -725,6 +786,7 @@ const CARD_ROW_TOOLTIPS = Object.freeze({
       + 'MoM 1.31: thrown, breath and gaze attacks use To hit, generic.\n'
       + 'MoM 1.60 and CoM 1: thrown, breath and gaze attacks use this chance too.' },
   ToBlkMod: { mom131: 'The chance per defense die to block a hit.',
+    cp160: CARD_ROW_MOM131,
     other: 'Base 30% + modifier = chance per defense die to perform a block.\n'
       + "CoM 2 & Warlord: the unit's To Block, editable.\n"
       + 'MoM 1.31 & 1.60 and CoM 1: a unit has no To block of its own; the base is\n'
@@ -735,7 +797,10 @@ function cardRowTooltip(key, version) {
   if (!Object.hasOwn(CARD_ROW_TOOLTIPS, key)) {
     throw new Error(`cardRowTooltip: ${JSON.stringify(key)} is not a described card row.`);
   }
-  return CARD_ROW_TOOLTIPS[key][isMoM131Version(version) ? 'mom131' : 'other'];
+  const row = CARD_ROW_TOOLTIPS[key];
+  if (isMoM131Version(version)) return row.mom131;
+  if (isMoMCPVersion(version)) return row.cp160 === CARD_ROW_MOM131 ? row.mom131 : row.cp160;
+  return row.other;
 }
 
 // Each control's description is `version`'s.

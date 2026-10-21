@@ -501,10 +501,11 @@ function buildModernSpecialCard(prefix) {
 // and the version's control table (`control_tables.js`) with its citations. This file builds the
 // controls and marshals their state into it.
 
-// MoM 1.31's and CoM 6.08's: the X their consumers' descriptions and the gaze rows' name
-// (`COM1_DESCRIPTIONS`, control_tables.js; `rangedSpecialTooltip`, ui_abilities.js).
+// MoM 1.31's, MoM CP 1.60's and CoM 6.08's: the X their consumers' descriptions and the gaze
+// rows' name (`CP160_DESCRIPTIONS`, `COM1_DESCRIPTIONS`, control_tables.js;
+// `rangedSpecialTooltip`, ui_abilities.js).
 function dosSpecialControlTooltip(version) {
-  if (!isMoM131Version(version) && !isCoM1Version(version)) return UNPORTED_CONTROL_TOOLTIP;
+  if (!isDOSVersion(version)) return UNPORTED_CONTROL_TOOLTIP;
   return 'X in the tooltips of the abilities below and of the gazes.';
 }
 
