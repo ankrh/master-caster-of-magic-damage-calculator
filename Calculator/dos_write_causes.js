@@ -131,7 +131,8 @@ const DOS_WRITE_CAUSES = (() => {
     named('tohitNormalisation', 'change', 'To hit shared by melee and ranged attacks'),
     // CoM 1's own writes in its constructor family (`unitcalc.c`, R6.1a and R6.1b): the type
     // tests of Zombies, Golem and Catapult, which are no control, and the effects of the CoM 1
-    // spells and globals, named as CoM 1's control table names them (`COM1_CONTROLS`).
+    // spells and globals, named as CoM 1's control table names them (`COM1_CONTROLS`), which are
+    // also the causes of those spells' requests (Spell Lock's, the overland writer's store).
     named('zombiesToBlock', 'change', 'Zombies'),
     named('golemResistElements', 'change', 'Golem'),
     named('catapultWeapon', 'change', 'Catapult'),
@@ -141,6 +142,7 @@ const DOS_WRITE_CAUSES = (() => {
     named('mysticSurge', 'change', 'Mystic Surge'),
     named('landLinking', 'change', 'Land Linking'),
     named('focusMagic', 'change', 'Focus Magic'),
+    named('spellLock', 'change', 'Spell Lock'),
     named('orihalcon', 'change', 'Orihalcon'),
     named('survivalInstinct', 'change', 'Survival Instinct'),
     // CoM 1's own writes in its recompute, Calc_Battlefield_Bonuses and combat start (`unitcalc.c`,

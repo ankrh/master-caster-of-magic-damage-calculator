@@ -258,12 +258,12 @@ const DOS_SUPPORT_VALUES = Object.freeze({
 // (`heroes`), which of the conversions a roster card of an in-place row was made by it runs, by
 // cause (`inPlaceConversions`, `UT_IN_PLACE_CONVERSION_CAUSES`; CLAUDE.md, *Rulings*); and it
 // carries the control sections (`dosControlSections`). CP 1.60's heroes are not ported. CoM 1's
-// module prepares a unit through the combat start (TASKS.md, F455), but resolves no click; of its
-// control table's rows (`COM1_CONTROLS`) the unit-type bits, the DOS special block and Combat
-// Summoned are ported, and a marked control of any other row is unsupported. Its card's Level
-// states the base experience Normal to Elite, the levels `Calc_Unit_Level`'s XP loop reaches
-// (`com1:0x97689`, F449.5c); Ultra Elite and Champion need the Warlord retort and Crusade, whose
-// controls are not ported.
+// module prepares a unit through the combat start and resolves its click; of its control
+// table's rows (`COM1_CONTROLS`) the unit-type bits, the DOS special block, Combat Summoned and
+// the overland unit enchantments are ported, and a marked control of any other row is
+// unsupported. Its card's Level states the base experience Normal to Elite, the levels
+// `Calc_Unit_Level`'s XP loop reaches (`com1:0x97689`, F449.5c); Ultra Elite and Champion need the
+// Warlord retort and Crusade, whose controls are not ported.
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: true, click: true, heroes: true,
     inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,

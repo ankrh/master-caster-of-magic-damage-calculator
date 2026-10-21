@@ -550,3 +550,24 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_131[][2] = {
 #define COM1_POISON_SAVE                 (-1)
 #define COM1_LIFE_STEAL_CHANNEL_SAVE     (-2)
 #define SPELL_DAMAGE_RANGED_TYPE_COM1    0x27
+// The constants CoM 1's overland cast routine tests (`overland.c`, sections F250.3 and F404;
+// `Reference docs/DOS reconstructed/F404.target-screen.evidence.md`, *CoM 1*;
+// `F250.3.overland.evidence.md`, *CoM 1 check*): the spell-load helper's records whose cost it
+// multiplies by 3 rather than 5, and the eligibility bytes for which it multiplies
+// (com1:0xB2B04..0xB2B2B); the common exit's two cost thresholds (com1:0xB481B, 0xB20C6), the
+// `Globals[]` index of the byte its loop scans in each other player (DS 0xA353, com1:0xB482C),
+// and the record its continuation excludes and the one it recasts (com1:0xB20D5, 0xB20DA). The
+// byte the continuation tests in the caster, DS 0xA354 (com1:0xB20CE), is OE_NATURES_WRATH's.
+#define COM1_COST_TRIPLE_RECORD_BF       0xBF
+#define COM1_COST_TRIPLE_RECORD_B2       0xB2
+#define COM1_COST_TRIPLE_RECORD_57       0x57
+#define COM1_COST_MULTIPLIER             5
+#define COM1_COST_MULTIPLIER_TRIPLE      3
+#define COM1_COST_ELIGIBILITY_0          0
+#define COM1_COST_ELIGIBILITY_2          2
+#define COM1_COST_ELIGIBILITY_3          3
+#define COM1_EXIT_SCAN_COST_FLOOR        0x12D
+#define COM1_EXIT_RECAST_COST_FLOOR      0x172
+#define OE_UNKNOWN_07                    0x07
+#define COM1_EXIT_EXCLUDED_SPELL         0x22
+#define COM1_EXIT_RECAST_SPELL           0x1A

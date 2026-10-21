@@ -760,12 +760,53 @@ for (const key of Object.keys(CP160_DESCRIPTIONS)) {
 // (`ATT_DISPEL_EVIL`; `tools/parse_tweaker_unit_data.py`, COM_TOKEN_RENAMES), stays unported: its
 // card control is a number with a check, which the corpus states, and an innate row would make it
 // a checkbox (F820 re-baselines the fixtures). Combat Summoned
-// states that the unit was summoned during the combat (kind `summon`). The other rows are
+// states that the unit was summoned during the combat (kind `summon`). The overland unit
+// enchantments are requests (`COM1_OVERLAND_ENCHANTMENTS`). The other rows are
 // unported. The control set is the user's (TASKS.md, *CoM 1 control set*): Lightning Resist, Cold
 // Immunity and Charmed are dropped, and Supernatural, which has no attack effect in CoM 1, is not
 // offered. The descriptions are placeholders until F270.2 writes them.
 const COM1_PENDING_TOOLTIP = "The unit type's own ability bit.\n"
   + 'Its CoM 1 effects are not yet described.';
+const COM1_PENDING_SPELL_TOOLTIP = 'The spell, cast on the unit.\n'
+  + 'Its CoM 1 effects are not yet described.';
+// CoM 1's overland unit enchantments, each a request on its caster's own unit with its CoM 1
+// SPELLDAT record (dos_records.js), in the request list's order: MOM131_CONTROLS' order (see its
+// comment on the list) for the spells both versions offer, then CoM 1's own. Each record's
+// eligibility makes it an overland cast (`request_is_overland`, `native/prepare.c`; CLAUDE.md,
+// *Rulings*): the spells CoM 1's combat book also holds are cast overland, and Endurance, Blood
+// Lust, Land Linking, Focus Magic, Spell Lock, Holy Armor, Water Walking and Wind Walking can be
+// cast only overland (eligibility 1). Each runs the overland cast routine's class-1/15 case and
+// the writer (`OverlandCast_B29D4`, native/overland.c; `Reference docs/DOS reconstructed/
+// F404.target-screen.evidence.md`, *CoM 1*). Blood Lust's request is its enchantment store.
+const COM1_OVERLAND_ENCHANTMENTS = Object.freeze([
+  ['enchantment_magicImmunity', 'Magic Immunity', SPELL_MAGIC_IMMUNITY],
+  ['guardianWind', 'Guardian Wind', SPELL_GUARDIAN_WIND],
+  ['flameBlade', 'Flame Blade', SPELL_FLAME_BLADE_COM1],
+  ['enchantment_immolation', 'Immolation', SPELL_IMMOLATION],
+  ['holyWeapon', 'Holy Weapon', SPELL_HOLY_WEAPON],
+  ['trueSight', 'True Sight', SPELL_TRUE_SIGHT],
+  ['resistMagic', 'Resist Magic', SPELL_RESIST_MAGIC],
+  ['resistElements', 'Resist Elements', SPELL_RESIST_ELEMENTS],
+  ['elementalArmor', 'Elemental Armor', SPELL_ELEMENTAL_ARMOR],
+  ['bless', 'Bless', SPELL_BLESS],
+  ['holyArmor', 'Holy Armor', SPELL_HOLY_ARMOR],
+  ['invulnerability', 'Invulnerability', SPELL_INVULNERABILITY],
+  ['ironSkin', 'Iron Skin', SPELL_IRON_SKIN],
+  ['lionheart', 'Lionheart', SPELL_LIONHEART],
+  ['heroism', 'Heroism', SPELL_HEROISM],
+  ['enchantment_invisibility', 'Invisibility', SPELL_INVISIBILITY],
+  ['enchantment_flying', 'Flight', SPELL_FLIGHT],
+  ['enchantment_waterWalking', 'Water Walking', SPELL_WATER_WALKING],
+  ['windWalking', 'Wind Walking', SPELL_WIND_WALKING],
+  ['wraithForm', 'Wraith Form', SPELL_WRAITH_FORM_COM1],
+  ['enchantment_fear', 'Cloak of Fear', SPELL_CLOAK_OF_FEAR],
+  ['endurance', 'Endurance', SPELL_ENDURANCE],
+  ['bloodLust', 'Blood Lust', SPELL_BLOOD_LUST_COM1],
+  ['landLinking', 'Land Linking', SPELL_LAND_LINKING_COM1],
+  ['focusMagic', 'Focus Magic', SPELL_FOCUS_MAGIC_COM1],
+  ['spellLock', 'Spell Lock', SPELL_SPELL_LOCK],
+].map(([key, label, spell]) => ({ key, label, kind: 'request',
+  request: Object.freeze({ spell, beneficial: true }), tooltip: COM1_PENDING_SPELL_TOOLTIP })));
 const COM1_CONTROLS = Object.freeze([
   ...[
     ['fireImmunity', 'Fire Immunity', 'Attribs_1', USA_IMMUNITY_FIRE],
@@ -799,31 +840,24 @@ const COM1_CONTROLS = Object.freeze([
   { key: 'combatSummoned', label: 'Combat Summoned', kind: 'summon',
     tooltip: 'The unit was summoned during the combat.\n'
       + 'Its CoM 1 effects are not yet described.' },
+  ...COM1_OVERLAND_ENCHANTMENTS,
   ...unportedControls({
     panel: [
       ['caster', 'Caster'], ['exorcise', 'Exorcise'],
       ['enchantment_resistanceToAll', 'Received res. to all'],
       ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Holy Arms'],
-      ['resistElements', 'Resist Elements'], ['elementalArmor', 'Elemental Armor'],
-      ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['trueSight', 'True Sight'],
-      ['bless', 'Bless'], ['invulnerability', 'Invulnerability'], ['holyWeapon', 'Holy Weapon'],
-      ['lionheart', 'Lionheart'], ['holyArmor', 'Holy Armor'], ['charmOfLife', 'Charm of Life'],
-      ['enchantment_fear', 'Cloak of Fear'], ['animated', 'Animate Dead'],
+      ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['charmOfLife', 'Charm of Life'],
+      ['animated', 'Animate Dead'],
       ['blackSleep', 'Black Sleep'], ['blackPrayer', 'Black Prayer'], ['raiseDead', 'Raise Dead'],
-      ['weakness', 'Weakness'], ['wraithForm', 'Wraith Form'], ['eternalNight', 'Eternal Night'],
+      ['weakness', 'Weakness'], ['eternalNight', 'Eternal Night'],
       ['undead', 'Undead'], ['ccDefense', 'CC: +Defense'], ['ccFireBreath', 'CC: +Fire Breath'],
-      ['ccFlight', 'CC: +Flight'], ['enchantment_immolation', 'Immolation'],
-      ['flameBlade', 'Flame Blade'], ['shatter', 'Shatter'], ['warpAttack', 'Warp: Attack'],
-      ['warpDefense', 'Warp: Defense'], ['warpResist', 'Warp: Resist'], ['ironSkin', 'Iron Skin'],
-      ['enchantment_invisibility', 'Invisibility'],
-      ['enchantment_magicImmunity', 'Magic Immunity'],
-      ['guardianWind', 'Guardian Wind'], ['blur', 'Blur'], ['resistMagic', 'Resist Magic'],
-      ['haste', 'Haste'], ['vertigo', 'Vertigo'], ['mindStorm', 'Mind Storm'],
+      ['ccFlight', 'CC: +Flight'], ['shatter', 'Shatter'], ['warpAttack', 'Warp: Attack'],
+      ['warpDefense', 'Warp: Defense'], ['warpResist', 'Warp: Resist'],
+      ['blur', 'Blur'], ['haste', 'Haste'], ['vertigo', 'Vertigo'], ['mindStorm', 'Mind Storm'],
       ['guardian', 'Guardian retort'], ['tactician', 'Tactician retort'],
-      ['supremeLight', 'Supreme Light'], ['endurance', 'Endurance'], ['bloodLust', 'Blood Lust'],
+      ['supremeLight', 'Supreme Light'],
       ['mysticSurge', 'Mystic Surge'], ['blazingMarch', 'Blazing March'],
-      ['survivalInstinct', 'Survival Instinct'], ['landLinking', 'Land Linking'],
-      ['focusMagic', 'Focus Magic'], ['spellLock', 'Spell Lock'],
+      ['survivalInstinct', 'Survival Instinct'],
       ['guidingBeaconAura', 'Guiding Beacon aura'], ['divineBarrierAura', 'Divine Barrier aura'],
       ['soulLinkerAura', 'Soul Linker aura'], ['badMoon', 'Bad Moon'],
       ['natureConjunction', 'Nature Conjunction'],

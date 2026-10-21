@@ -232,6 +232,20 @@ const SPELLS = {
   windWalking: ['Wind Walking', OWN],
   blackPrayer: ['Black Prayer', ENEMY],
 };
+// A build's own requests, and its spelling of a record whose 1.31 name it does not carry, by its
+// SPELLDAT.LBX: CoM 1's unit enchantments 1.31 does not offer, and its "Invisibility".
+const BUILD_SPELLS = {
+  'com_6.08': {
+    invisibility: ['Invisibility', OWN], endurance: ['Endurance', OWN],
+    bloodLust: ['Blood Lust', OWN], landLinking: ['Land Linking', OWN],
+    focusMagic: ['Focus Magic', OWN], spellLock: ['Spell Lock', OWN],
+  },
+};
+// The request `k`'s entry for the build --version names (SPELLS, BUILD_SPELLS), or undefined.
+function spellOf(k) {
+  const own = BUILD_SPELLS[realmRef.version];
+  return own && Object.hasOwn(own, k) ? own[k] : SPELLS[k];
+}
 // The requests whose web was destroyed in an earlier round (the oracle's "destroyed_web").
 const DESTROYED_WEB = new Set(['webbed']);
 // The marked conversions (see the header): Chaos Channels' outcomes and Black Channels.
@@ -459,7 +473,7 @@ function specFor(state) {
       unit.weapon = 0;
     }
     for (const k of marked) {
-      if (k in SPELLS) marks[side].push(k);
+      if (spellOf(k)) marks[side].push(k);
       else if (k in MUTATIONS) unit.mutations |= MUTATIONS[k];
       else if (k in PLAYER_GLOBALS) spec.players[OWNER[side]].globals[PLAYER_GLOBALS[k]] = 1;
       else if (k in PLAYER_RETORTS) spec.players[OWNER[side]][PLAYER_RETORTS[k]] = 1;
@@ -507,7 +521,7 @@ function specFor(state) {
     }
     for (const side of ['a', 'b']) {
       if (!marks[side].includes(k)) continue;
-      const [spell, addresses, draw] = SPELLS[k];
+      const [spell, addresses, draw] = spellOf(k);
       const request = { spell, target: UNIT[side],
         caster: addresses === OWN ? OWNER[side] : 1 - OWNER[side], key: k, side };
       if (draw !== undefined) request.draw = draw;

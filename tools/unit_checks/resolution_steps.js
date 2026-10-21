@@ -350,7 +350,7 @@ function runResolutionStepChecks(ctx) {
 const NATIVE_DIR = path.join(__dirname, '..', '..', 'native');
 // The builds whose request sites the table explains, by the module's BUILD token, with each
 // one's annotation token.
-const REQUEST_SITE_BUILDS = Object.freeze({ MOM131: '131', CP160: '160' });
+const REQUEST_SITE_BUILDS = Object.freeze({ MOM131: '131', CP160: '160', COM1: 'com1' });
 // `text` as the build `build` (a BUILD token) compiles it: each `#if`/`#elif` on `BUILD == <token>`
 // conditions joined by `||` keeps its arm where it holds; any other condition halts.
 function buildArms(text, build) {

@@ -1,5 +1,5 @@
-// Overland casts: the overland unit-enchantment cast's target screen, picker and writer (MoM 1.31
-// and CP 1.60),
+// Overland casts: the overland unit-enchantment cast's target screen, picker and writer (MoM 1.31,
+// CP 1.60 and CoM 1),
 // the routines of `Reference docs/DOS reconstructed/overland.c`: the F404 section (the class-1/15
 // case of the overland cast routine 0xB29D4, the helper 0x986BD and the Chaos Channels routine
 // 0xA4EEE), the F404b section (the picker 0x50200) and the F250.3 writer splice (0xB36D9..0xB3766);
@@ -16,7 +16,10 @@
 // the target screen): the routine's tests of whether its player argument is the human
 // (`[bp+6] == 0`, 131:0xB3041, 0xB367B; 0xA4EF9, 0xA4FC4) take the human branch, and the picker's
 // `g_BD8C` is the caster's player. The later reads of the caster's player (the common exit's
-// scan, 0xB4832) use the side the card states.
+// scan, 0xB4832) use the side the card states. CoM 1's writer makes one more such test, of the
+// player argument's low byte (com1:0xB3731), whose branch for another player stores
+// `_UNITS[].Status` 0 for a unit type with `Abilities` bit 0x0020 (com1:0xB3737..0xB374A): it
+// takes the human branch, which stores nothing.
 //
 // Not ported, and why nothing modelled depends on it:
 //   - the routine's prologue and three pre-screen loops ([0xB29D4,0xB2C82), F404, *Context*).
@@ -29,19 +32,21 @@
 //     0xB1A03, 0xB1D29, 0xB1D9F, 0xCF636, 0x08C3F, 0x06637, 0x065FE, 0x07CC2, 0x07CF0), whose
 //     behaviour F404 does not reconstruct and which no ported routine reads back;
 //   - the common exit's three clears of the caster's wizard words `0x9F18`, `0x9F1A`, `0x9F1C`
-//     (131:0xB4886..0xB48B0), which F398 does not collate and no ported routine reads.
+//     (131:0xB4886..0xB48B0), which F398 does not collate and no ported routine reads, and CoM 1's
+//     call after them (com1:0xB48B1, 0x6DA79), whose behaviour F250.3 does not reconstruct;
+//   - CoM 1's one pre-screen loop (com1:0xB2A3E..0xB2AE9; F404, *CoM 1*, *Context*): for another
+//     player whose `Globals[5]` (DS 0xA351) is positive it cancels a Drain Power or Spell Blast
+//     cast, or adds to that player's word DS 0xA20E; no card control states another player's
+//     `Globals[5]`, and no request casts Drain Power or Spell Blast.
 // A refusal re-picks (F404, *The class-1/15 human loop*); the player picks the request's target
 // again or cancels, so a refused request writes nothing, and its outcome names the refusing site.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // --- unit_not_fantastic_or_undead_986BD(unit_idx) -- overland.c, section F404 ---
 // CP 1.60 tests the mutations first, against every Chaos Channels outcome and Undead, and then
-// the type row (F404.target-screen.evidence.md, *CP 1.60*).
+// the type row (F404.target-screen.evidence.md, *CP 1.60*); CoM 1's bytes are CP 1.60's (*CoM 1*).
 static int64_t unit_not_fantastic_or_undead_986BD(EngineState *g,int64_t unit_idx){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("unit_not_fantastic_or_undead_986BD for CoM 1");
-#else
   int64_t result=1;                                                            // 131:0x986C5
   Rec__UNITS *unit=engine_unit(g,unit_idx);
   Rec_unit_types type;
@@ -49,13 +54,12 @@ static int64_t unit_not_fantastic_or_undead_986BD(EngineState *g,int64_t unit_id
 #if BUILD == MOM131
   int not_normal=(type.Abilities&UA_FANTASTIC)                                 // 131:0x986E1
     ||(unit->mutations&UM_UNDEAD);                                             // 131:0x986F5
-#elif BUILD == CP160
+#elif BUILD == CP160 || BUILD == COM1
   int not_normal=(unit->mutations&DOS_CHAOS_CHANNELS_REFUSED_MUTATIONS)        // 160:0x986D4..0x986DC
     ||(type.Abilities&UA_FANTASTIC);                                           // 160:0x986E7..0x986FA
 #endif
   if(not_normal)result=0;                                                      // 131:0x986FC
   return result;                                                               // 131:0x986FE
-#endif
 }
 
 // What the picker and the screens return: the status, the unit picked, and the address of the site
@@ -66,38 +70,42 @@ typedef struct{int64_t status;int64_t unit;int64_t refused;}OverlandPick;
 // Mode DOS_PICK_OWN_UNIT_STACK, the one both screen callers pass (131:0xB3074, 0xA4F56). The
 // picker returns 1 with the clicked unit only when its `owner_idx` equals `g_BD8C`
 // (131:0x50404..0x50430); a click on any other unit admits nothing, and the player cancels
-// (131:0x50314). `screen_player` is `g_BD8C` (the target-screen Ruling).
+// (131:0x50314). `screen_player` is `g_BD8C` (the target-screen Ruling). CoM 1's picker is 1.31's
+// for this mode (F404b.target-picker.evidence.md, *CoM 1*).
 static OverlandPick Overland_Target_Picker(EngineState *g,int64_t mode,int64_t selected,
                                            int64_t screen_player){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("Overland_Target_Picker for CoM 1");
-#else
   if(mode!=DOS_PICK_OWN_UNIT_STACK)
     NOT_PORTED_VALUE("the overland picker's mode %d (131:0x5041B..0x50AA4)",mode);
   if(engine_unit(g,selected)->owner_idx!=screen_player){                       // 131:0x50404, 0x50419
     return (OverlandPick){.status=DOS_PICK_RESULT_CANCEL,.unit=-1,.refused=0x50419};
   }
   return (OverlandPick){.status=F404_STATUS_CHOSEN,.unit=selected,.refused=0}; // 131:0x50430
-#endif
 }
 
 // The class-1/15 screen's tests after the own-mask test, in the routine's order (`Reference
 // docs/DOS reconstructed/F404.target-screen.evidence.md`, *Tests per record*): the record, the
 // persistent enchantment it reads, and the refusing site. In 1.31 Resist Magic's enchantment bit
-// is 0x20, Wraith Form, and its message names Magic Immunity (a game bug, kept); CP 1.60 masks
-// Magic Immunity's own bit (160:0xB31D7; *CP 1.60*).
+// is 0x20, Wraith Form, and its message names Magic Immunity (a game bug, kept); CP 1.60 and CoM 1
+// mask Magic Immunity's own bit (160:0xB31D7, com1:0xB31D7; *CP 1.60*, *CoM 1*). CoM 1 never
+// refuses Resist Elements: its compare's branch is a jump past the test (com1:0xB3163). Each test
+// names its record by 1.31's index, which CoM 1 compares too; CoM 1's record 7 is Fairy Dust, of
+// class 4, which never reaches this case.
 static const struct{int32_t spell;uint32_t enchantment;int32_t site;}F404_SCREEN_TESTS[]={
   {SPELL_STONE_SKIN,UE_IRON_SKIN,0xB311D},
+#if BUILD == MOM131 || BUILD == CP160
   {SPELL_RESIST_ELEMENTS,UE_ELEMENTAL_ARMOR,0xB317A},
+#endif
 #if BUILD == MOM131
   {SPELL_RESIST_MAGIC,UE_WRAITH_FORM,0xB31D7},
-#elif BUILD == CP160
+#elif BUILD == CP160 || BUILD == COM1
   {SPELL_RESIST_MAGIC,UE_MAGIC_IMMUNITY,0xB31D7},
 #endif
 };
 // The screen's tests of the unit type's ability words (F404_SCREEN_TYPE_TESTS): the record, the
-// word, the bit and the refusing site.
+// word, the bit and the refusing site. CoM 1 compares the same records by 1.31's index, at the
+// same sites: its record 0x8A is Sanctify, which the Plane Shift test refuses, and its record 0xB5
+// Terror, of class 10, which never reaches this case (*CoM 1*).
 enum{TYPE_WORD_ATTRIBS_1,TYPE_WORD_ATTRIBS_2,TYPE_WORD_ABILITIES};
 static const struct{int32_t spell;int32_t word;uint32_t bit;int32_t site;}F404_SCREEN_TYPE_TESTS[]={
   {SPELL_IMMOLATION,TYPE_WORD_ATTRIBS_2,USA2_IMMOLATION,0xB32A4},
@@ -129,6 +137,29 @@ static OverlandPick ChaosChannels_A4EEE(EngineState *g,int64_t player_idx,int64_
 // 0 where none did.
 typedef struct{int stored;int64_t refused;}OverlandCast;
 
+#if BUILD == COM1
+// --- OverlandCast_Cost_B2AEC(spell_idx) -- CoM 1's spell-load helper 0xB2AEC ---
+// CoM 1's cast routine loads its spell through a near helper (com1:0xB2A03), which also stores
+// in the frame word [bp-0x32] the record's casting cost (+0x1A), times 5, or 3 for records 0xBF,
+// 0xB2 and 0x57, when its eligibility byte is 0, 2 or 3, and the cost itself otherwise
+// (F404.target-screen.evidence.md, *CoM 1*, *Context*; the reading is in
+// F457.1.com1-overland-requests.evidence.md); the common exit compares the word with its
+// thresholds. Returns the word, the signed 16-bit low half of the product (`imul cx`,
+// com1:0xB2B2D).
+static int64_t OverlandCast_Cost_B2AEC(int64_t spell_idx){
+  int64_t cost=spell_field(spell_idx,SPELL_FIELD_CASTING_COST);                // com1:0xB2AFD
+  int64_t multiplier=COM1_COST_MULTIPLIER;                                     // com1:0xB2B01
+  if(spell_idx==COM1_COST_TRIPLE_RECORD_BF||spell_idx==COM1_COST_TRIPLE_RECORD_B2
+      ||spell_idx==COM1_COST_TRIPLE_RECORD_57)                                 // com1:0xB2B04..0xB2B13
+    multiplier=COM1_COST_MULTIPLIER_TRIPLE;                                    // com1:0xB2B15
+  int64_t eligibility=spell_field(spell_idx,SPELL_FIELD_ELIGIBILITY);
+  if(eligibility==COM1_COST_ELIGIBILITY_0||eligibility==COM1_COST_ELIGIBILITY_2
+      ||eligibility==COM1_COST_ELIGIBILITY_3)                                  // com1:0xB2B18..0xB2B2B
+    cost=(int16_t)(uint16_t)(cost*multiplier);                                 // com1:0xB2B2D
+  return cost;                                                                 // com1:0xB2B2F
+}
+#endif
+
 // --- OverlandCast_B29D4(player_idx) -- overland.c, section F404, and its common exit ---
 // The class-1/15 case and the class-5 case's Chaos Channels call, for a request: `spell_idx` is
 // the player word the routine loads (131:0xB2A03), `selected` the unit the player clicks, and
@@ -138,8 +169,8 @@ static OverlandCast OverlandCast_B29D4(EngineState *g,int64_t spell_idx,int64_t 
                                        int64_t player_idx,int64_t draw,int32_t cause){
   ROUTINE();
 #if BUILD == COM1
-  NOT_PORTED("OverlandCast_B29D4 for CoM 1");
-#else
+  int64_t cost=OverlandCast_Cost_B2AEC(spell_idx);                             // com1:0xB2A03
+#endif
   int64_t type=spell_field(spell_idx,SPELL_FIELD_TYPE);                        // 131:0xB2C82..0xB2CA0
   int64_t status;
   int64_t refused=0;
@@ -153,7 +184,8 @@ static OverlandCast OverlandCast_B29D4(EngineState *g,int64_t spell_idx,int64_t 
     }else{                                                                     // 131:0xB3082
       int64_t u=pick.unit;
       Rec__UNITS *unit=engine_unit(g,u);
-      // Every test runs; the first that fails names the refusal.
+      // Every test runs; the first that fails names the refusal. CoM 1's class-15 refusal skips
+      // the tests after it (com1:0xB3243), none of which a class-15 record fails.
       int64_t failed=0;
       #define FAIL(site) do{if(!failed)failed=(site);}while(0)
       int64_t lo=spell_field(spell_idx,SPELL_FIELD_EFFECT_LO);
@@ -165,11 +197,20 @@ static OverlandCast OverlandCast_B29D4(EngineState *g,int64_t spell_idx,int64_t 
         if(spell_idx==F404_SCREEN_TESTS[i].spell
             &&(unit->enchantments&F404_SCREEN_TESTS[i].enchantment))FAIL(F404_SCREEN_TESTS[i].site);
       }
+#if BUILD == COM1
+      // CoM 1 tests the class alone, and then the unit's type against the normal/fantastic cut,
+      // unsigned (com1:0xB3226, 0xB323A); the test reads no mutation.
+      if(type==SPELL_CLASS_UNKNOWN_0F                                          // com1:0xB3226
+          &&(uint8_t)unit->type>=COM1_UNITTYPE_NORMAL_CEILING){                // com1:0xB323A
+        FAIL(0xB323A);
+      }
+#else
       if((type==SPELL_CLASS_UNKNOWN_0F                                         // 131:0xB3226
           ||spell_idx==SPELL_CHAOS_CHANNELS)                                   // 131:0xB322D
           &&unit_not_fantastic_or_undead_986BD(g,u)==0){                       // 131:0xB3235
         FAIL(0xB323B);
       }
+#endif
       for(int i=0;i<(int)(sizeof F404_SCREEN_TYPE_TESTS/sizeof F404_SCREEN_TYPE_TESTS[0]);i++){
         if(spell_idx!=F404_SCREEN_TYPE_TESTS[i].spell)continue;
         Rec_unit_types row;
@@ -177,7 +218,13 @@ static OverlandCast OverlandCast_B29D4(EngineState *g,int64_t spell_idx,int64_t 
         if(type_word(&row,F404_SCREEN_TYPE_TESTS[i].word)&F404_SCREEN_TYPE_TESTS[i].bit)
           FAIL(F404_SCREEN_TYPE_TESTS[i].site);
       }
+      // Black Channels' block; CoM 1's names record 0x5D, Chaos Channels, whose class 5 never
+      // reaches this case (com1:0xB35DE).
+#if BUILD == COM1
+      if(spell_idx==SPELL_CHAOS_CHANNELS                                       // com1:0xB35DE
+#else
       if(spell_idx==SPELL_BLACK_CHANNELS                                       // 131:0xB35DE
+#endif
           &&unit_not_fantastic_or_undead_986BD(g,u)==0                         // 131:0xB35E7
           &&!(unit->mutations&UM_UNDEAD)){                                     // 131:0xB35FE
         FAIL(0xB35FE);
@@ -202,6 +249,33 @@ static OverlandCast OverlandCast_B29D4(EngineState *g,int64_t spell_idx,int64_t 
     halt_values(HALT_NOT_PORTED,
       "the overland cast routine's class %d case for record %d (131:0xB2CA0)",type,spell_idx);
   }
+#if BUILD == COM1
+  // CoM 1's common exit (com1:0xB480C..0xB487F) and its continuation (com1:0xB20C6..0xB20E8),
+  // with the status 1 (F250.3.overland.evidence.md, *CoM 1 check*): for a cost word of at least
+  // COM1_EXIT_SCAN_COST_FLOOR, each player but the caster whose `Globals[7]` (DS 0xA353) is
+  // positive is given a unit (0xA6BD1, Create_Unit and 0x979A2, com1:0xB4838..0xB4872), the loop's
+  // first pass running before its count test; then, for a cost word of at least
+  // COM1_EXIT_RECAST_COST_FLOOR, a caster whose `Globals[8]` (DS 0xA354) is nonzero casts record
+  // 0x1A, unless the spell is record 0x22, by a jump back into the routine (com1:0xB20DA..0xB20E5).
+  // Neither is ported.
+  if(status==F404_STATUS_CHOSEN){                                              // com1:0xB480C
+    if(cost>=COM1_EXIT_SCAN_COST_FLOOR){                                       // com1:0xB481B
+      int64_t p=0;                                                             // com1:0xB4823
+      do{
+        if(engine_player(g,p)->Globals[OE_UNKNOWN_07]>0                         // com1:0xB482C
+            &&p!=player_idx){                                                  // com1:0xB4833
+          NOT_PORTED("the overland cast exit's unit for another player (com1:0xB4838..0xB4872)");
+        }
+        p++;                                                                   // com1:0xB4878
+      }while(p<g->DGROUP.num_players);                                         // com1:0xB4879
+    }
+    if(cost>=COM1_EXIT_RECAST_COST_FLOOR                                       // com1:0xB20C6
+        &&engine_player(g,player_idx)->Globals[OE_NATURES_WRATH]!=0            // com1:0xB20CE
+        &&spell_idx!=COM1_EXIT_EXCLUDED_SPELL){                                // com1:0xB20D5
+      NOT_PORTED("the overland cast exit's recast of record 0x1A (com1:0xB20DA..0xB20E5)");
+    }
+  }
+#else
   // The common exit (131:0xB480C..0xB4885): with the status 1, a player other than the caster
   // whose Nature's Wrath byte (`Globals[8]`, DS 0xA354) is positive, and a Chaos or Death spell
   // (+0x17 2 or 4), the exit calls 0xA6061, which is not reconstructed.
@@ -220,9 +294,9 @@ static OverlandCast OverlandCast_B29D4(EngineState *g,int64_t spell_idx,int64_t 
       }
     }
   }
+#endif
   if(refused)return (OverlandCast){.stored=0,.refused=refused};
   return (OverlandCast){.stored=stored,.refused=0};
-#endif
 }
 
 // --- ChaosChannels_A4EEE(player_idx) -- overland.c, section F404 ---
@@ -256,21 +330,29 @@ static OverlandPick ChaosChannels_A4EEE(EngineState *g,int64_t player_idx,int64_
 // --- overland_writer_splice -- overland.c, section F250.3 ---
 // The permanent writer (131:0xB36D9..0xB3766): the record's mask words ORed into the unit's
 // `enchantments` for the cast's `cause`, Heroism's level call, and Black Channels' Undead mutation.
+// CoM 1's writer (com1:0xB36D9..0xB3766; F250.3.overland.evidence.md, *CoM 1 check*) has the same
+// mask store and Heroism call, stores the level through the unit pointer it saved across the call
+// (com1:0xB372D), has no Undead store, and then tests whether the caster is the human
+// (com1:0xB3731): the human branch, which the cast takes (see the top of this file), stores
+// nothing more.
 static void overland_writer_splice(EngineState *g,int64_t spell_idx,int64_t unit_idx,
                                    int32_t cause){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("overland_writer_splice for CoM 1");
-#else
   Rec__UNITS *unit=engine_unit(g,unit_idx);
   uint32_t lo=(uint32_t)spell_field(spell_idx,SPELL_FIELD_EFFECT_LO);
   uint32_t hi=(uint32_t)spell_field(spell_idx,SPELL_FIELD_EFFECT_HI);
   uint32_t mask=lo|(hi<<16);                                                   // 131:0xB36FE..0xB3710
   PUT(unit,enchantments,(int64_t)(unit->enchantments|mask),cause,0xB3718);
   if(spell_idx==SPELL_HEROISM){                                                // 131:0xB371C
+#if BUILD == COM1
+    // The call's AX, stored as its low byte (com1:0xB3726, 0xB372D).
+    PUT(unit,Level,Calc_Unit_Level(g,unit_idx),CAUSE_HEROISM,0xB372D);
+#else
     // The call's AX, stored as its low byte (131:0xB3725, 0xB3738).
     PUT(unit,Level,Calc_Unit_Level(g,unit_idx),CAUSE_HEROISM,0xB3738);
+#endif
   }
+#if BUILD == MOM131 || BUILD == CP160
   if(spell_idx==SPELL_BLACK_CHANNELS){                                         // 131:0xB373C
     PUT(unit,mutations,unit->mutations|UM_UNDEAD,CAUSE_BLACK_CHANNELS,0xB3762);
   }

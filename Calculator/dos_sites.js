@@ -330,15 +330,18 @@ function noEffectExplanation(message) {
 // can name.
 
 // The version of each build token a site key names.
-const DOS_OUTCOME_SITE_VERSIONS = Object.freeze({ 131: 'mom_1.31', 160: 'mom_cp_1.60.00' });
-// One site of the builds `builds`, every build's by default, as the table's entries: each key,
-// `<build>:0x<address>`, with the reason, a string or a function of the outcome and its version.
-const dosOutcomeSite = (address, reason, builds = Object.keys(DOS_OUTCOME_SITE_VERSIONS)) =>
+const DOS_OUTCOME_SITE_VERSIONS = Object.freeze({ 131: 'mom_1.31', 160: 'mom_cp_1.60.00',
+  com1: 'com_6.08' });
+// One site of the builds `builds`, MoM 1.31's and CP 1.60's by default, as the table's entries:
+// each key, `<build>:0x<address>`, with the reason, a string or a function of the outcome and its
+// version. A CoM 1 site is listed where CoM 1's port can refuse a request there.
+const dosOutcomeSite = (address, reason, builds = ['131', '160']) =>
   builds.map(build => [`${build}:0x${address}`, reason]);
+const DOS_ALL_OUTCOME_BUILDS = Object.freeze(['131', '160', 'com1']);
 // An overland screen test of the unit type's ability (OverlandCast_B29D4): the ability in plain
 // words.
-const dosTypeAbilitySite = (address, ability) => dosOutcomeSite(address,
-  `the unit already has ${ability} of its own`);
+const dosTypeAbilitySite = (address, ability, builds) => dosOutcomeSite(address,
+  `the unit already has ${ability} of its own`, builds);
 // The resolver's resistance check against a curse (Combat_Resistance_Check, 131:0x98FCB): no face
 // of the curse Ruling's d10 exceeds the unit's resistance plus the spell's modifier, so the check
 // returns no margin and the island stores nothing (curse_roll, native/combat_casts.c).
@@ -384,11 +387,14 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   // the spell's effect bits.
   ...dosOutcomeSite('86487', 'the unit already has this enchantment'),
   // Overland_Target_Picker: the picked unit's owner is not the caster's player.
-  ...dosOutcomeSite('50419', 'an overland spell can target only its caster\'s own units'),
+  ...dosOutcomeSite('50419', 'an overland spell can target only its caster\'s own units',
+    DOS_ALL_OUTCOME_BUILDS),
   // OverlandCast_B29D4: the unit's enchantments already carry the spell's effect bits.
-  ...dosOutcomeSite('B30B5', 'the unit already has this enchantment'),
-  // OverlandCast_B29D4: the unit's enchantments carry Iron Skin.
+  ...dosOutcomeSite('B30B5', 'the unit already has this enchantment', DOS_ALL_OUTCOME_BUILDS),
+  // OverlandCast_B29D4: the unit's enchantments carry Iron Skin. CoM 1 runs the test for its
+  // record 7, Fairy Dust, whose class never reaches the screen.
   ...dosOutcomeSite('B311D', 'Stone Skin cannot be cast on a unit that has Iron Skin'),
+  ...dosOutcomeSite('B311D', 'this spell cannot be cast on a unit that has Iron Skin', ['com1']),
   // OverlandCast_B29D4: the unit's enchantments carry Elemental Armor.
   ...dosOutcomeSite('B317A', 'Resist Elements cannot be cast on a unit that has Elemental Armor'),
   // OverlandCast_B29D4: in MoM 1.31 a game bug, reproduced: the test reads Wraith Form's bit
@@ -396,31 +402,39 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   ...dosOutcomeSite('B31D7', 'Resist Magic cannot be cast on a unit that has Wraith Form (a game '
     + 'bug, reproduced here)', ['131']),
   ...dosOutcomeSite('B31D7', 'Resist Magic cannot be cast on a unit that has Magic Immunity',
-    ['160']),
+    ['160', 'com1']),
   // OverlandCast_B29D4: the helper 0x986BD finds the unit type Fantastic or the unit Undead, and
   // in CP 1.60 also a unit with a Chaos Channels outcome (160:0x986D4).
   ...dosOutcomeSite('B323B', 'only normal units may have this spell cast on them, and this unit is '
     + 'Fantastic or Undead', ['131']),
   ...dosOutcomeSite('B323B', 'only normal units may have this spell cast on them, and this unit is '
     + 'Fantastic, Undead or Chaos Channeled', ['160']),
+  // OverlandCast_B29D4, CoM 1: the class-15 test finds the unit's type at or above the
+  // normal/fantastic cut 0x97 (com1:0xB323A).
+  ...dosOutcomeSite('B323A', 'only normal units may have this spell cast on them, and this unit\'s '
+    + 'type is not a normal unit type', ['com1']),
   // OverlandCast_B29D4's tests of the unit type's Attribs_2 Immolation and Cause Fear bits,
   // Attribs_1 Illusions Immunity and Magic Immunity bits, and Abilities Plane Shift,
-  // Invisibility, Non Corporeal, Wind Walking and Regeneration bits.
-  ...dosTypeAbilitySite('B32A4', 'Immolation'),
-  ...dosTypeAbilitySite('B3303', 'Cause Fear'),
-  ...dosTypeAbilitySite('B3362', 'Illusion Immunity'),
-  ...dosTypeAbilitySite('B33C1', 'Magic Immunity'),
-  ...dosTypeAbilitySite('B3421', 'Plane Shift'),
-  ...dosTypeAbilitySite('B3480', 'Invisibility'),
-  ...dosTypeAbilitySite('B34E0', 'Non-Corporeal'),
-  ...dosTypeAbilitySite('B353F', 'Wind Walking'),
-  ...dosTypeAbilitySite('B359E', 'Regeneration'),
+  // Invisibility, Non Corporeal, Wind Walking and Regeneration bits. CoM 1 refuses at the same
+  // sites (F404.target-screen.evidence.md, *CoM 1*).
+  ...dosTypeAbilitySite('B32A4', 'Immolation', DOS_ALL_OUTCOME_BUILDS),
+  ...dosTypeAbilitySite('B3303', 'Cause Fear', DOS_ALL_OUTCOME_BUILDS),
+  ...dosTypeAbilitySite('B3362', 'Illusion Immunity', DOS_ALL_OUTCOME_BUILDS),
+  ...dosTypeAbilitySite('B33C1', 'Magic Immunity', DOS_ALL_OUTCOME_BUILDS),
+  ...dosTypeAbilitySite('B3421', 'Plane Shift', DOS_ALL_OUTCOME_BUILDS),
+  ...dosTypeAbilitySite('B3480', 'Invisibility', DOS_ALL_OUTCOME_BUILDS),
+  ...dosTypeAbilitySite('B34E0', 'Non-Corporeal', DOS_ALL_OUTCOME_BUILDS),
+  ...dosTypeAbilitySite('B353F', 'Wind Walking', DOS_ALL_OUTCOME_BUILDS),
+  ...dosTypeAbilitySite('B359E', 'Regeneration', DOS_ALL_OUTCOME_BUILDS),
   // OverlandCast_B29D4: the helper 0x986BD finds the unit type Fantastic, or in CP 1.60 a Chaos
   // Channels outcome, and the unit is not Undead.
   ...dosOutcomeSite('B35FE', 'only normal units and created undead may have Black Channels cast on '
     + 'them, and this unit is Fantastic', ['131']),
   ...dosOutcomeSite('B35FE', 'only normal units and created undead may have Black Channels cast on '
     + 'them, and this unit is Fantastic or Chaos Channeled', ['160']),
+  // CoM 1's block names record 0x5D, Chaos Channels, whose class never reaches the screen.
+  ...dosOutcomeSite('B35FE', 'only normal units and created undead may have this spell cast on '
+    + 'them, and this unit is Fantastic or Chaos Channeled', ['com1']),
   // ChaosChannels_A4EEE: the unit type is Fantastic.
   ...dosOutcomeSite('A4F82', 'only normal units may be Chaos Channeled, and this unit is Fantastic'),
   // ChaosChannels_A4EEE: the unit's mutations carry a Chaos Channels outcome or Undead.

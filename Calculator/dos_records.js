@@ -766,6 +766,15 @@ const SPELL_CLOAK_OF_FEAR = 0xA4;
 const SPELL_BLACK_CHANNELS = 0xAF;
 const SPELL_BERSERK = 0xB3;
 const SPELL_WRAITH_FORM = 0xB5;
+// The records CoM 1's `SPELLDAT.LBX` holds at another index than MoM 1.31's, or that 1.31's
+// records the port states do not name; the index is CoM 1's (DOS_SPELL_DATA, below).
+const SPELL_LAND_LINKING_COM1 = 0x10;
+const SPELL_FOCUS_MAGIC_COM1 = 0x2F;
+const SPELL_SPELL_LOCK = 0x36;
+const SPELL_FLAME_BLADE_COM1 = 0x56;
+const SPELL_ENDURANCE = 0x7B;
+const SPELL_WRAITH_FORM_COM1 = 0xA8;
+const SPELL_BLOOD_LUST_COM1 = 0xB3;
 const SPELL_CLASS_UNIT_ENCHANTMENT = 0x01;
 const SPELL_CLASS_UNKNOWN_05 = 0x05;
 const SPELL_CLASS_UNKNOWN_0F = 0x0F;
@@ -876,12 +885,20 @@ const DOS_SPELL_DATA_131 = Object.freeze({
 // Each DOS version's stated SPELLDAT records. CP 1.60's `SPELLDAT.LBX` differs from 1.31's only at
 // record +0x13 (`AI_Group`) and +0x14 (`AI_Value`), which no record above states
 // (F789.cp160-diff-map.md, *Data*), so its stated records are 1.31's bytes.
-// CoM 1 states the one record its ported reads need, Fireball's, which the click's Immolation and
-// Wall of Fire calls read (`Apply_Battle_Unit_Damage_From_Spell`, native/attack_calls.c): its
-// `SPELLDAT.LBX` (md5 b57bfafec2566306b25ac74bce1bd770) record 0x60 at +0x17 (realm 2, Chaos),
-// +0x20 (strength 12), +0x21 (immunities 0x21) and +0x22 (attributes 0x1000). Its other fields
-// are read by no ported routine; `Calc_Unit_Level`'s type gate is an immediate in CoM 1 (F449.5c,
-// *`Calc_Unit_Level`*).
+// CoM 1 states the records its ported reads need, from its `SPELLDAT.LBX` (md5
+// b57bfafec2566306b25ac74bce1bd770; record i at file 0x224 + i*0x24, as 1.31's):
+//   - 0x60, Fireball, which the click's Immolation and Wall of Fire calls read
+//     (`Apply_Battle_Unit_Damage_From_Spell`, native/attack_calls.c): +0x17 (realm 2, Chaos),
+//     +0x20 (strength 12), +0x21 (immunities 0x21) and +0x22 (attributes 0x1000);
+//   - the unit enchantments the card offers, each a record of class 1 or 15 that the overland
+//     cast routine's class-1/15 case reads (`OverlandCast_B29D4`, native/overland.c;
+//     F404.target-screen.evidence.md, *What the class-1/15 case admits in CoM 1*, whose class,
+//     mask and eligibility columns these bytes agree with): its class (+0x15), realm (+0x17),
+//     eligibility (+0x18), casting cost (+0x1A), which the spell-load helper reads for the common
+//     exit's thresholds (com1:0xB2AFD; F250.3.overland.evidence.md, *CoM 1 check*), and the effect
+//     words (+0x20, +0x22), the mask the screen tests and the writer ORs.
+// Their other fields are read by no ported routine; `Calc_Unit_Level`'s type gate is an
+// immediate in CoM 1 (F449.5c, *`Calc_Unit_Level`*).
 const DOS_SPELL_DATA = Object.freeze({
   'mom_1.31': DOS_SPELL_DATA_131,
   'mom_cp_1.60.00': DOS_SPELL_DATA_131,
@@ -889,6 +906,84 @@ const DOS_SPELL_DATA = Object.freeze({
     [SPELL_FIREBALL]: Object.freeze({ name: 'Fireball', type: null, magic_realm: sbr_Chaos,
       eligibility: null, effect_lo: null, effect_hi: null, strength: 12,
       immunities: USA_IMMUNITY_FIRE | USA_IMMUNITY_MAGIC, attributes: ATT_AREA }),
+    [SPELL_RESIST_ELEMENTS]: Object.freeze({ name: 'Resist Elements',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Nature, eligibility: 2,
+      casting_cost: 5, effect_lo: 0x0200, effect_hi: 0x0000 }),
+    [SPELL_WATER_WALKING]: Object.freeze({ name: 'Water Walking',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Nature, eligibility: 1,
+      casting_cost: 20, effect_lo: 0x0100, effect_hi: 0x0000 }),
+    [SPELL_LAND_LINKING_COM1]: Object.freeze({ name: 'Land Linking',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Nature, eligibility: 1,
+      casting_cost: 50, effect_lo: 0x0080, effect_hi: 0x0000 }),
+    [SPELL_ELEMENTAL_ARMOR]: Object.freeze({ name: 'Elemental Armor',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Nature, eligibility: 2,
+      casting_cost: 18, effect_lo: 0x0400, effect_hi: 0x0000 }),
+    [SPELL_IRON_SKIN]: Object.freeze({ name: 'Iron Skin',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Nature, eligibility: 0,
+      casting_cost: 24, effect_lo: 0x1000, effect_hi: 0x0000 }),
+    [SPELL_RESIST_MAGIC]: Object.freeze({ name: 'Resist Magic',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Sorcery, eligibility: 2,
+      casting_cost: 8, effect_lo: 0x0000, effect_hi: 0x0004 }),
+    [SPELL_GUARDIAN_WIND]: Object.freeze({ name: 'Guardian Wind',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Sorcery, eligibility: 2,
+      casting_cost: 6, effect_lo: 0x0002, effect_hi: 0x0000 }),
+    [SPELL_FOCUS_MAGIC_COM1]: Object.freeze({ name: 'Focus Magic',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Sorcery, eligibility: 1,
+      casting_cost: 80, effect_lo: 0x0800, effect_hi: 0x0000 }),
+    [SPELL_SPELL_LOCK]: Object.freeze({ name: 'Spell Lock',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Sorcery, eligibility: 1,
+      casting_cost: 100, effect_lo: 0x4000, effect_hi: 0x0000 }),
+    [SPELL_FLIGHT]: Object.freeze({ name: 'Flight',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Sorcery, eligibility: 2,
+      casting_cost: 22, effect_lo: 0x0000, effect_hi: 0x0002 }),
+    [SPELL_INVISIBILITY]: Object.freeze({ name: 'Invisibility',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Sorcery, eligibility: 0,
+      casting_cost: 30, effect_lo: 0x8000, effect_hi: 0x0000 }),
+    [SPELL_WIND_WALKING]: Object.freeze({ name: 'Wind Walking',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Sorcery, eligibility: 1,
+      casting_cost: 200, effect_lo: 0x0000, effect_hi: 0x0001 }),
+    [SPELL_MAGIC_IMMUNITY]: Object.freeze({ name: 'Magic Immunity',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Sorcery, eligibility: 2,
+      casting_cost: 36, effect_lo: 0x0000, effect_hi: 0x0008 }),
+    [SPELL_FLAME_BLADE_COM1]: Object.freeze({ name: 'Flame Blade',
+      type: SPELL_CLASS_UNKNOWN_0F, magic_realm: sbr_Chaos, eligibility: 0,
+      casting_cost: 10, effect_lo: 0x0000, effect_hi: 0x0010 }),
+    [SPELL_IMMOLATION]: Object.freeze({ name: 'Immolation',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Chaos, eligibility: 0,
+      casting_cost: 12, effect_lo: 0x0001, effect_hi: 0x0000 }),
+    [SPELL_BLESS]: Object.freeze({ name: 'Bless',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Life, eligibility: 2,
+      casting_cost: 7, effect_lo: 0x0000, effect_hi: 0x0200 }),
+    [SPELL_ENDURANCE]: Object.freeze({ name: 'Endurance',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Life, eligibility: 1,
+      casting_cost: 60, effect_lo: 0x2000, effect_hi: 0x0000 }),
+    [SPELL_HOLY_WEAPON]: Object.freeze({ name: 'Holy Weapon',
+      type: SPELL_CLASS_UNKNOWN_0F, magic_realm: sbr_Life, eligibility: 0,
+      casting_cost: 8, effect_lo: 0x0000, effect_hi: 0x0080 }),
+    [SPELL_HOLY_ARMOR]: Object.freeze({ name: 'Holy Armor',
+      type: SPELL_CLASS_UNKNOWN_0F, magic_realm: sbr_Life, eligibility: 1,
+      casting_cost: 50, effect_lo: 0x0000, effect_hi: 0x2000 }),
+    [SPELL_HEROISM]: Object.freeze({ name: 'Heroism',
+      type: SPELL_CLASS_UNKNOWN_0F, magic_realm: sbr_Life, eligibility: 0,
+      casting_cost: 15, effect_lo: 0x0000, effect_hi: 0x0100 }),
+    [SPELL_TRUE_SIGHT]: Object.freeze({ name: 'True Sight',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Life, eligibility: 2,
+      casting_cost: 15, effect_lo: 0x0000, effect_hi: 0x0040 }),
+    [SPELL_LIONHEART]: Object.freeze({ name: 'Lionheart',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Life, eligibility: 0,
+      casting_cost: 36, effect_lo: 0x0000, effect_hi: 0x0400 }),
+    [SPELL_INVULNERABILITY]: Object.freeze({ name: 'Invulnerability',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Life, eligibility: 0,
+      casting_cost: 30, effect_lo: 0x0000, effect_hi: 0x8000 }),
+    [SPELL_CLOAK_OF_FEAR]: Object.freeze({ name: 'Cloak of Fear',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Death, eligibility: 0,
+      casting_cost: 12, effect_lo: 0x0008, effect_hi: 0x0000 }),
+    [SPELL_WRAITH_FORM_COM1]: Object.freeze({ name: 'Wraith Form',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Death, eligibility: 0,
+      casting_cost: 13, effect_lo: 0x0020, effect_hi: 0x0000 }),
+    [SPELL_BLOOD_LUST_COM1]: Object.freeze({ name: 'Blood Lust',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Death, eligibility: 1,
+      casting_cost: 50, effect_lo: 0x0004, effect_hi: 0x0000 }),
   }),
 });
 
