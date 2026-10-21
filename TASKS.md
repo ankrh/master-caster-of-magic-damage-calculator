@@ -19,6 +19,12 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
 | 2 | **F821** | CoM 1 sweep against the oracle: the sweep covers CoM 1 and a bounded run agrees (its one defect fixed); the full run (about 4 h) awaits the user's approval. Category: other. |
+| 3 | **F834** | CoM 1 refusal labels name CoM 1 addresses: `Calculator/dos_sites.js` and the generated `native/dos_native.h` label click-stop sites `@mom131:` for every build, and `native/click_admission.c` annotates the exchange choice with 131 sites only. Approved 2026-10-21. Category: other. |
+| 4 | **F832** | CoM 1's condition and special-row tooltips (Level, Weapon, City position, Damage Taken, Base race, special values, ranged/special type), gated on `isMoM131Version` in `ui_abilities.js`/`ui_card.js`, and the unported rows' misleading text. Approved 2026-10-21. Category: documentation. |
+| 5 | **F836** | The oracle halts on a stated combat-enchantment slot that gates a pre-click pass branch in every build, as it does for CoM 1 (`COM1_PASS_GATES`); MoM 1.31 and CP 1.60 now skip them silently. Approved 2026-10-21. Category: other. |
+| 6 | **F831** | Reconstruct CoM 1's `FUN_85546` (item-power summons and its unconditional `Calc_Battlefield_Bonuses`), which the port models from F399's reading, then port it faithfully. Approved 2026-10-21. Category: binary reconstruction. |
+| 7 | **F833** | Port Caster and Exorcise for CoM 1 as innate rows, re-baselining the fixtures that state them (e.g. `spellLockBattleCastDoesNotBlockExorciseCoM`). Approved 2026-10-21. Category: faithfulness. |
+| 8 | **F835** | Move the `UE_`, `IP_` and `MV_` constant tables `combat.c` and `unitcalc.c` each define into `dos_globals.h`, one home each. After F831's reconstruction. Approved 2026-10-21. Category: documentation. |
 
 ### Later: the modern versions
 
