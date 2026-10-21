@@ -26,7 +26,9 @@ game's own routine unless marked CONVENTION:
        - `UnitRecalculateEnabled` (`[$709AF8]^`) is set, the version's `MASTER.CAS` defines
          `EncTacticalRetreat`, and a unit the recalculation visits (not `dead`, `incombat`) has
          that flag in its `BaseUnits.CombatEnchantmentFlags`: `UnitCalc.CAS` then deals it 1000
-         damage (Warlord `UnitCalc.CAS`:1638, :1648).
+         damage (Warlord `UnitCalc.CAS`:1638, :1648). The recalculations of `caster_oracle.py`'s
+         combat entry already deal it, so a unit stated with the flag starts the attack dead,
+         and the rule fires only for one that survives 1000 damage.
      Otherwise the call writes nothing reported. Every memory operand of the compiled routine
      ($599920..$5A7A70) and its compiled callees with a `BaseUnits` displacement writes only
      `PandoraBoxBudget`, `OverlandEnchantmentFlags`, `EnchantmentFlags`, `race`, `Fantastic`,
@@ -34,9 +36,15 @@ game's own routine unless marked CONVENTION:
      `Overdamage` only when `Iscombat` is false (`Units.RecalculateUnits.pas`:774, :2669..:2684);
      none calls `Random` or names `RandSeed` or a `Dealdamage` accumulator. CoM2's unit scripts are
      disabled (`MODDING.INI` `UnitRecalculateEnabled=0`). Warlord's `UnitCalcPre.CAS` and
-     `UnitCalc.CAS` write no damage, `dead` or `bonushp` field and no accumulator except through
-     that `DEALCOMBATDAMAGE`; their only `RND` draws are in the first-turn terrain blocks, whose
-     `MASTER.CAS` switches only `EnterCombat.CAS` sets, which this instrument does not run.
+     `UnitCalc.CAS`, tactical-combat code included (`EnterCombat.CAS` raises `TACTICALCOMBAT`,
+     `caster_oracle.py` step 8), write no damage, `dead` or `bonushp` field and no accumulator
+     except through that `DEALCOMBATDAMAGE`. The tactical-combat code's other `BaseUnits` writes
+     (`UnitCalc.CAS`:478..:1210 and after :1471; `UnitCalcPre.CAS`:1430, :1705..:1793) are
+     `ChargesLeft` (`UnitCalc.CAS`:1597..:1634), the first-turn `EncLiftedShip` clear (:682) and
+     Frenzy's `EncNoHeal` (:523), none reported. Their only `RND` draws are in `UnitCalc.CAS`'s first-turn
+     combat-map blocks (:712..:990), each behind a `MASTER.CAS` switch only `EnterCombat.CAS`
+     raises and the block itself lowers; `caster_oracle.py`'s recalculation after the script
+     reaches them first, and halts there on a draw.
 A city cannot be stated (`caster_oracle.py` cannot write `CityT`): a spec with "city" halts.
 
 Results. Nothing is capped. Per side ("attacker" is card unit `attack.attacker`):

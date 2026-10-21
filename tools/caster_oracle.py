@@ -50,9 +50,29 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      stated combat enchantments are written to the combat state `[$70969C]^`, side s
      (`CGDefender` 1, `CGAttacker` 2) element k at `+ s*$190 - $190 + (k-1)*4`
      (`Units.RecalculateUnits.pas`, `inferred_CombatStateT`). The game's own combat
-     initialization, `@Preparecombat@CombatInitialize` ($594D4C), is not run: on this state it
-     leaves CoM2's target off its square and halts Warlord in a script error. Then
+     initialization, `@Preparecombat@CombatInitialize` ($594D4C), is not run as a whole: on this
+     state it leaves CoM2's target off its square and halts Warlord in a script error. Then
      `RecalculateUnits(True, -1, -1, -1)`, the call `CombatSpellEffect`'s tail makes ($5CBBDC).
+     Then the EnterCombat script, which is `CombatInitialize`'s last call, after its own
+     `RecalculateUnits(True, -1, -1, -1)` ($594F9C): `@Scripts@RunScript([$70A260]^, True)`
+     ($594FCF..$594FD8; `[$70A260]^` is the name `GameInitialize` reads from `MODDING.INI`'s
+     `EnterCombat` key, $6352D6..$6352FA). `CombatInitialize` exports no script variable to it.
+     CoM2's `EnterCombat.CAS` is comment-only. Before it, CONVENTION the map's unit tables are
+     current, as the game keeps them: `@Map@RefreshUnitsOnMapStatus(True)` ($5D8FB0, which the
+     game calls after loading a game and at the end of each turn) rebuilds the tile unit lists
+     the script's `NOFUNITSONTILE` and `UNITONTILE` read, and writes each unit's `otherplanex`
+     and `otherplaney`. CONVENTION, CLAUDE.md's Ruling that the battle is tactical combat: the
+     script's own test of it, Warlord `EnterCombat.CAS`:27 `IF (SCORINGOPTION(SStrategicCombat)=0)
+     %AND ( (A=0) %OR (D=0) )`, is taken as true. The condition is evaluated as written
+     (`@Scripts@EvaluateBoolean` $58347C, the `IF` handler's) and its result replaced by 1 on
+     return; the script's other reads of `A`, `D` and the scoring options are untouched, and
+     every later test of tactical combat reads the `TACTICALCOMBAT` switch the script raises. A
+     script with no such test runs unchanged; a test found other than once halts. Then
+     CONVENTION `RecalculateUnits(True, -1, -1, -1)`, so that the records reflect the script:
+     where the game next recalculates before a click is not reconstructed (F459). No round is
+     run after entry, so the scripts read the first turn as `EnterCombat.CAS` leaves it
+     (`COMBATTURN` 0, `COMBATACTIVESIDE` 1 under the Ruling); `CombatEndTurn.CAS` is not run.
+     The units the script's per-unit loop visits are those on the combat tile's overland stack.
      The combat tile defaults to the first unit's overland tile.
   9. Combat requests, each: `TargetIndex` (`[$70802C]^`) is the target and the casting player
      `[$7084BC]^` the caster wizard (`@Spells@MainCaster` $5C328C returns it when nonnegative);
@@ -70,7 +90,11 @@ returns `max(Random(10) + 1 - resistance, 0)`, `CoM2 binary - resolution helpers
 with its top face, `range - 1`: CONVENTION, the modern counterpart of the DOS Ruling that a curse
 landed; whether any face lands is still the routine's own arithmetic. Every other draw takes the
 request's next `draws` value, and a draw with none left halts, naming its caller. A draw outside
-a request halts.
+a request halts. Warlord's `EnterCombat.CAS` draws none. `UnitCalc.CAS`'s first-turn combat-map
+blocks (:712..:990) draw `RND` when a terrain switch the script raises from its
+`GETTERRAIN`/`CLIMATE` reads is set (a hill, volcano, chaos node, river, wet, frozen or corrupted
+combat tile); a run that reaches one halts. `GETTERRAIN` does not read the `LandType` step 3
+writes (a stated hill tile's `T=LTHill` test is false), so no stated map raises them.
 
 A halted run (a Delphi range or overflow error, an unimplemented import, an unanswered draw)
 reports its message and the call chain instead of records.
@@ -109,6 +133,7 @@ Requires: pip install unicorn pefile capstone (measured with unicorn 2.1.4).
 import argparse
 import json
 import os
+import re
 import struct
 import sys
 
@@ -141,6 +166,7 @@ P_COMBAT_X = 0x7089E4
 P_COMBAT_Y = 0x7086D8
 P_COMBAT_PLANE = 0x708324
 P_COMBAT_STATE = 0x70969C
+P_ENTER_COMBAT = 0x70A260      # the EnterCombat script's name (MODDING.INI), stored at $6352FA
 SIDE_STRIDE = 0x190
 SIDES = {'defender': 1, 'attacker': 2}
 COMBAT_ENCHANTMENTS = 100
@@ -150,6 +176,20 @@ DEFAULT_TILE = (0, 10, 10)     # plane, x, y
 MAP = 0x13D6400                # LandType of tile (plane, x, y) at + plane*MAP_PLANE + x*MAP_X + y*MAP_Y
 MAP_PLANE, MAP_X, MAP_Y = 0x249F00, 0x2EE0, 0x3C
 LT_GRASSLAND = 4
+
+# The script interpreter (`@Scripts@GetNext` $5826B0, `@Scripts@RunScript` $582C14): the loaded
+# scripts are records of stride $5C from `[$708234]`, script j (1-based) at + (j-1)*$5C, its text
+# at the pointer + $54 and its length at + $58; the running script's index is at $1A6CFA04, the
+# call level at $1A8EFC20 and the level's text position at $1A6CFB10 + level*4.
+P_SCRIPTS = 0x708234
+P_SCRIPT_COUNT = 0x708A88
+SCRIPT_STRIDE = 0x5C
+CURRENT_SCRIPT, SCRIPT_LEVEL, SCRIPT_POSITION = 0x1A6CFA04, 0x1A8EFC20, 0x1A6CFB10
+# `@Scripts@EvaluateBoolean` ($58347C), the IF handler's condition (its one call, `@Scripts@Run`
+# $58A4CE): `mov esp,ebp` after `sete al` ($5834C8), its result in AL.
+EVALUATE_BOOLEAN_RESULT = 0x5834CB
+# Warlord `EnterCombat.CAS`:27, the script's test of whether the battle is tactical.
+TACTICAL_TEST = b'(SCORINGOPTION(SStrategicCombat)=0) %AND ( (A=0) %OR (D=0) ) THEN'
 
 UNIT_FIELDS = {n: (o, s, c) for n, o, s, c in layout.flatten(layout.UNITT)}
 WIZARD_FIELDS = {n: (o, s, c) for n, o, s, c in layout.wizard_flat()}
@@ -210,6 +250,7 @@ class Oracle:
         self.trace = []
         self.cast = None
         self.casts = []
+        self.entering = False
         rr_va, _fo, rr_len, _mod = m.sym.procs['@Units@ResistanceRoll']
         self.resistance_roll = (rr_va, rr_va + rr_len)
         self.random_hook = m.hook_code(m.sym.addr('@System@Random'), self.random)
@@ -247,7 +288,8 @@ class Oracle:
         site = m.sym.name(ret)
         cast = self.cast
         if cast is None:
-            m.halt = f'Random({rng}) outside a request, called from {site}'
+            m.halt = f'Random({rng}) outside a request, called from {site}' + (
+                ' while EnterCombat runs' if self.entering else '')
             uc.emu_stop()
             return
         if self.resistance_roll[0] <= ret < self.resistance_roll[1]:
@@ -400,6 +442,64 @@ class Oracle:
         self.trace.append('CONVENTION combat entry: combat tile, players, incombat, squares, '
                           'combat enchantments')
         self.recalculate(True)
+        self.call('@Map@RefreshUnitsOnMapStatus', eax=1)
+        self.enter_combat_script()
+        self.recalculate(True)
+
+    def script_name(self, j):
+        raw = self.m.read(self.g(P_SCRIPTS) + (j - 1) * SCRIPT_STRIDE, 32)
+        return raw[1:1 + raw[0]].decode('latin-1')
+
+    def script_text(self, j):
+        rec = self.g(P_SCRIPTS) + (j - 1) * SCRIPT_STRIDE
+        return self.m.read(self.m.u32(rec + 0x54), self.m.i32(rec + 0x58))
+
+    def enter_combat_script(self):
+        """`RunScript([$70A260]^, True)`, as `CombatInitialize` ends ($594FCF..$594FD8), with the
+        tactical-combat test taken as true (the module docstring, step 8)."""
+        m = self.m
+        name = m.u32(self.g(P_ENTER_COMBAT))
+        # The loaded script RunScript runs: the record whose name equals the string (its loop,
+        # $582C5A..$582C79). The interpreter rewrites keywords in the text in place as it runs
+        # them, keeping their positions, so the test is found before the run.
+        script = caster_machine.wstr(m, name)
+        found = [k for k in range(1, m.i32(self.g(P_SCRIPT_COUNT)) + 1)
+                 if self.script_name(k) == script]
+        if len(found) > 1:
+            raise SystemExit(f'EnterCombat: {len(found)} loaded scripts are named {script!r}')
+        test = re.compile(rb'\s+'.join(re.escape(t) for t in TACTICAL_TEST.split()))
+        text = self.script_text(found[0]) if found else b''
+        starts = [t.start() for t in test.finditer(text)]
+        if len(starts) > 1:
+            raise SystemExit(f'EnterCombat: {script!r} holds the tactical-combat test '
+                             f'{len(starts)} times')
+        pending, taken = [], []
+
+        def entry(uc, addr, size, user):
+            at = m.i32(SCRIPT_POSITION + 4 * m.i32(SCRIPT_LEVEL))
+            pending.append(bool(starts) and m.i32(CURRENT_SCRIPT) == found[0] and
+                           at <= starts[0] and not text[at:starts[0]].strip())
+
+        def result(uc, addr, size, user):
+            if pending.pop():
+                eax = uc.reg_read(UC_X86_REG_EAX)
+                taken.append(eax & 0xFF)
+                uc.reg_write(UC_X86_REG_EAX, (eax & ~0xFF) | 1)
+        hooks = [m.hook_code(m.sym.addr('@Scripts@EvaluateBoolean'), entry),
+                 m.hook_code(EVALUATE_BOOLEAN_RESULT, result)]
+        self.entering = True
+        try:
+            self.call('@Scripts@RunScript', eax=name, edx=1)
+        finally:
+            self.entering = False
+            for h in hooks:
+                m.uc.hook_del(h)
+        if pending or len(taken) != len(starts):
+            raise SystemExit(f'EnterCombat: the tactical-combat test of {script!r} was evaluated '
+                             f'{len(taken)} times, not {len(starts)}')
+        self.trace.append(f'CONVENTION EnterCombat ({script!r}): ' + (
+            f'its tactical-combat test evaluated {taken[0]}, taken as 1' if taken
+            else 'the script has no tactical-combat test'))
 
     def tile(self, plane, x, y):
         return self.gd + MAP + plane * MAP_PLANE + x * MAP_X + y * MAP_Y
