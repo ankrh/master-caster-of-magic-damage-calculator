@@ -481,6 +481,18 @@ function updateArmorVisibility(prefix, state) {
   if (armorLabel) armorLabel.classList.toggle('version-hidden', noArmor);
 }
 
+// The Hero row of side `prefix` under the page state `state`. A version whose support table says
+// its port prepares no heroes (`heroes`, `DOS_SUPPORT_TABLES`, dos_translate.js) does not offer
+// it, and a card there that states a hero is unsupported (`dosTranslateCard`). The row still
+// shows while the card states one, which a version switch, a saved state, a share link or a
+// fixture can bring, so that the hero the card is refused for is shown and can be unticked.
+function updateHeroIdentityVisibility(prefix, state) {
+  const table = dosSupportTable(state.version);
+  const offered = !table || table.heroes || state[prefix].identity.isHero;
+  document.getElementById(prefix + 'BaseHero').closest('.card-row')
+    .classList.toggle('version-hidden', !offered);
+}
+
 // The DOM half of the version gating and the record shapes, under the page state `state`: which
 // engine family's attack and To-Hit rows show, which ability controls are hidden for the version
 // (`abilityVersionGated`) or locked by a roster record, and which globals show. No value is
@@ -504,6 +516,7 @@ function updateTypeVisibility(state) {
   updateModernSpecialDuplicates(modern);
 
   for (const prefix of ['a', 'b']) {
+    updateHeroIdentityVisibility(prefix, state);
     // A roster (non-custom) unit locks the ability rows its record states
     // (`rosterRecordStatesAbility`, `card_state.js`): they are disabled, with the same native
     // styling as the version-gated ones, and keep the record's values.
@@ -684,7 +697,7 @@ function conditionControlTooltip(key, version) {
 }
 
 // The Ranged/special type and strength rows' descriptions: MoM 1.31, MoM CP 1.60 and CoM 6.08
-// give each row their own, and the other versions share one.
+// give each row their own, and the other versions show the unported text.
 const MOM131_RANGED_SPECIAL_TOOLTIPS = Object.freeze({
   RtbType: "The unit's ranged, thrown, breath or gaze attack type.\n"
     + 'Thrown and breath attacks are made only when the unit attacks in melee.\n'
@@ -728,9 +741,6 @@ const CP160_RANGED_SPECIAL_TOOLTIPS = Object.freeze({
     + 'strength in damage, with no To hit or defense rolls.',
   Rtb: MOM131_RANGED_SPECIAL_TOOLTIPS.Rtb,
 });
-const RANGED_SPECIAL_TOOLTIP = "The unit's ranged, thrown, breath or gaze attack: its type and strength.\n"
-  + 'MoM 1.31 & 1.60 and CoM 1 store one attack strength for all of them.\n'
-  + "The separate Special value sets the gazes' save modifier.";
 // `control` is the row's control id without its side prefix: 'RtbType' or 'Rtb'.
 function rangedSpecialTooltip(control, version) {
   if (!Object.hasOwn(MOM131_RANGED_SPECIAL_TOOLTIPS, control)) {
@@ -739,13 +749,13 @@ function rangedSpecialTooltip(control, version) {
   if (isMoM131Version(version)) return MOM131_RANGED_SPECIAL_TOOLTIPS[control];
   if (isMoMCPVersion(version)) return CP160_RANGED_SPECIAL_TOOLTIPS[control];
   if (isCoM1Version(version)) return COM1_RANGED_SPECIAL_TOOLTIPS[control];
-  return RANGED_SPECIAL_TOOLTIP;
+  return UNPORTED_CONTROL_TOOLTIP;
 }
 
 // The identity and chance rows' descriptions, keyed by the `data-card-row-tooltip` of the row's
-// label (`cardPanelHtml`, `ui_card.js`): MoM 1.31's own, MoM CP 1.60's own, CoM 6.08's own, and
-// the one the other versions share. CP 1.60's chances (`DOS_STAT_CHAINS`, dos_prepare.js) are
-// 1.31's records read by its own `BU_ProcessAttack`: melee adds `melee_tohit` and no defender To
+// label (`cardPanelHtml`, `ui_card.js`): MoM 1.31's own, MoM CP 1.60's own and CoM 6.08's
+// own, and the unported text in the other versions. CP 1.60's chances (`DOS_STAT_CHAINS`,
+// dos_prepare.js) are 1.31's records read by its own `BU_ProcessAttack`: melee adds `melee_tohit` and no defender To
 // Block (160:0x99C34), every other call adds `ranged_tohit` (160:0x99B71), so no attack uses
 // `tohit` alone; the type's To hit enters `tohit` (160:0x8EE1F) and `CMB_DefenseRoll` is identical. Its heroes are not
 // ported (`DOS_SUPPORT_TABLES`, dos_translate.js). CoM 1's chances are CP 1.60's: melee adds
@@ -759,61 +769,27 @@ const CARD_ROW_CP160 = Symbol('MoM CP 1.60 card-row description');
 const CARD_ROW_TOOLTIPS = Object.freeze({
   BaseHero: { mom131: 'The unit is a hero.',
     cp160: 'Not yet supported on MoM CP 1.60: a card that marks it shows no result.',
-    com1: 'Not yet supported on CoM 6.08: a card that marks it shows no result.',
-    other: 'States that the base unit is a hero.\n'
-      + 'Hero, Fantastic, and race/realm are tested separately.' },
+    com1: 'Not yet supported on CoM 6.08: a card that marks it shows no result.' },
   BaseFantastic: { mom131: 'The unit is a Fantastic creature.',
-    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131,
-    other: 'States that the base unit is Fantastic.\n'
-      + 'Hero, Fantastic, and race/realm are tested separately.' },
+    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131 },
   ToHitMod: { mom131: "The unit type's To hit, added to the 30% chance per die to score a hit\n"
       + 'with every attack.',
-    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131,
-    other: "The unit's To hit: the bonus, in steps of 10%, its unit type adds to the\n"
-      + 'chance per die to score a hit. MoM 1.31 & 1.60 and CoM 1 keep one value for\n'
-      + "every attack; the three rows below each start from the game's fixed 30%." },
+    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131 },
   ToHitGen: { mom131: 'The chance per die to score a hit with thrown, breath and gaze attacks.',
     cp160: 'The chance per die to score a hit before each attack adds its own bonus:\n'
       + 'melee attacks use To hit, melee, and ranged, thrown, breath and gaze\n'
       + 'attacks use To hit, ranged.',
-    com1: CARD_ROW_CP160,
-    other: 'The chance per die to score a hit before any per-attack bonus.\n'
-      + "Base: the game's fixed 30%.\n"
-      + 'Modified: with the To hit bonus above and every modifier the game applies\n'
-      + "to the unit's To hit in combat.\n"
-      + 'MoM 1.31: thrown, breath and gaze attacks use this chance.\n'
-      + 'MoM 1.60 and CoM 1 add the ranged To hit to them; see To hit, ranged.\n'
-      + "Each attack's own modifiers are the attack's and are not included: the\n"
-      + "ranged distance, the defender's To Block in MoM 1.31 melee, and the\n"
-      + "defender's invisibility in MoM 1.31 & 1.60." },
+    com1: CARD_ROW_CP160 },
   ToHitMelee: { mom131: 'The chance per die to score a hit with melee attacks.',
-    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131,
-    other: 'The melee chance per die to score a hit.\n'
-      + "Base: the game's fixed 30%.\n"
-      + 'Modified: with the To hit bonus above and every modifier the game applies\n'
-      + "to the unit's melee To hit in combat. MoM 1.31 subtracts the defender's\n"
-      + 'To Block in the attack; it is not included.' },
+    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131 },
   ToHitRtb: { mom131: 'The chance per die to score a hit with ranged attacks.',
     cp160: 'The chance per die to score a hit with ranged, thrown, breath and gaze\n'
       + 'attacks.',
-    com1: CARD_ROW_CP160,
-    other: "The conventional ranged attack's chance per die to score a hit:\n"
-      + 'missile, boulder and magic ranged attacks.\n'
-      + "Base: the game's fixed 30%.\n"
-      + 'Modified: with the To hit bonus above and every modifier the game applies\n'
-      + "to the unit's ranged To hit in combat. The ranged distance penalty is the\n"
-      + "attack's and is not included.\n"
-      + 'MoM 1.31: thrown, breath and gaze attacks use To hit, generic.\n'
-      + 'MoM 1.60 and CoM 1: thrown, breath and gaze attacks use this chance too.' },
+    com1: CARD_ROW_CP160 },
   ToBlkMod: { mom131: 'The chance per defense die to block a hit.',
     cp160: CARD_ROW_MOM131,
     com1: 'The chance per defense die to block a hit, for the first 15 dice;\n'
-      + 'each further die blocks at 30%.',
-    other: 'Base 30% + modifier = chance per defense die to perform a block.\n'
-      + "CoM 2 & Warlord: the unit's To Block, editable.\n"
-      + 'MoM 1.31 & 1.60 and CoM 1: a unit has no To block of its own; the base is\n'
-      + '30%, and Modified is the chance with every modifier applied.\n'
-      + 'MoM 1.31: Lucky, Prayer and High Prayer raise it.' },
+      + 'each further die blocks at 30%.' },
 });
 function cardRowTooltip(key, version) {
   if (!Object.hasOwn(CARD_ROW_TOOLTIPS, key)) {
@@ -825,7 +801,7 @@ function cardRowTooltip(key, version) {
   if (isMoM131Version(version)) return row.mom131;
   if (isMoMCPVersion(version)) return resolve(row.cp160);
   if (isCoM1Version(version)) return resolve(row.com1);
-  return row.other;
+  return UNPORTED_CONTROL_TOOLTIP;
 }
 
 // Each control's description is `version`'s.
