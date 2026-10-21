@@ -26,6 +26,9 @@
 //                  (by default the bit);
 //   mutation       `bits`: the `_UNITS[].mutations` bits a conversion stores (`CONTROL_CONVERSIONS`),
 //                  and `realm`: the enchantment subgroup the card shows it under (`placeAbilityItems`);
+//                  `animated`, where true: the conversion is CoM 1's Animated earlier, whose stage
+//                  also sets `_UNITS[].enchantments` to Animate Dead's bit alone
+//                  (`animated_earlier`, `native/prepare.c`);
 //   specialFlag    `bit`, `positiveOnly`: a DOS special block flag;
 //   wizardGlobal   `index`: the owning wizard's `Globals[]` entry;
 //   retort         `byte`: the owning wizard's `players[]` byte;
@@ -820,11 +823,15 @@ const COM1_OVERLAND_ENCHANTMENTS = Object.freeze([
   request: Object.freeze({ spell, beneficial: true }) })));
 // CoM 1's marked conversions besides Blood Lust (CONTROL_CONVERSIONS): the Undead marker, a
 // persistent mutation as in MoM 1.31 (its CoM 1 admission is `undead_marker_refusal`'s,
-// native/prepare.c), and Chaos Channels' three outcomes, each an overland cast of record 93 whose
+// native/prepare.c); Animated earlier, a unit Animate Dead returned in an earlier combat, whose
+// stage makes the return's persistent stores (CLAUDE.md, *Rulings*; `animated_earlier`,
+// native/prepare.c); and Chaos Channels' three outcomes, each an overland cast of record 93 whose
 // `Random(3)` face the control states (`Apply_Chaos_Channels`, native/unitcalc.c; CoM 1's
 // eligibility 1 makes it an overland cast only).
 const COM1_CONVERSION_ROWS = Object.freeze([
   { key: 'undead', label: 'Undead', kind: 'mutation', bits: UM_UNDEAD, realm: 'death' },
+  { key: 'animatedEarlier', label: 'Animated earlier', kind: 'mutation', bits: UM_UNDEAD,
+    animated: true },
   ...[
     ['ccDefense', 'CC: +Defense', 3], ['ccFireBreath', 'CC: +Fire Breath', 2],
     ['ccFlight', 'CC: +Flight', 1],
@@ -1062,6 +1069,17 @@ const COM1_DESCRIPTIONS = Object.freeze({
 
   undead: { tooltipBefore: 'Valid targets: units not Combat Summoned.\n'
     + 'Makes the unit a Fantastic Death unit.', grants: ['deathImmunity', 'illusionImmunity'] },
+  // A Grants line naming three abilities passes a line's 75 characters, so it is written out.
+  animatedEarlier: { tooltip: 'Valid targets: units that are not undead, heroes or Combat '
+    + 'Summoned.\n'
+    + 'Animate Dead returned the unit in an earlier combat, which it survived.\n'
+    + 'The unit is undead: a Fantastic Death unit.\n'
+    + '+1 melee and +1 ranged, thrown, breath and gaze strength.\n'
+    + '+1 defense and +10% To hit.\n'
+    + 'Grants Weapon Immunity, Death Immunity and Illusion Immunity (see ability\n'
+    + 'tooltips).\n'
+    + 'Crusade gives the unit no level.\n'
+    + 'Enchantments marked here are taken as cast on the unit after the animation.' },
   ccDefense: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome.\n'
     + '+3 defense.\nThe unit becomes a Fantastic Chaos creature.' },
   ccFireBreath: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome, and\n'
@@ -1502,6 +1520,8 @@ const CONTROL_TABLES = Object.freeze({
 //   - the Chaos Channels outcomes first, for the same reason (its screen, 1.31's bytes, refuses
 //     0x3C, com1:0xA4F9A);
 //   - the Undead marker, which CoM 1 admits on any unit not Combat Summoned (undead_marker_refusal);
+//   - Animated earlier after the Undead marker (CLAUDE.md, *Rulings*), whose admission refuses
+//     an Undead unit (animated_earlier_refusal, native/prepare.c), so no order admits both;
 //   - Blood Lust last, whose cast admits an Undead unit (`F329.evidence.md`) and whose
 //     constructor block makes the unit Undead (com1:0x8F4AC), which the marker would halt on and
 //     Chaos Channels refuses.
@@ -1510,7 +1530,8 @@ const CONTROL_TABLES = Object.freeze({
 const CONTROL_CONVERSIONS = Object.freeze({
   [V_MOM_131]: Object.freeze(['ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'blackChannels']),
   [V_MOM_CP]: Object.freeze(['ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'blackChannels']),
-  [V_COM]: Object.freeze(['ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'bloodLust']),
+  [V_COM]: Object.freeze(['ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'animatedEarlier',
+    'bloodLust']),
 });
 
 // Where each kind's controls are: the card's ability panels, the DOS special block, the globals

@@ -338,7 +338,8 @@ function runResolutionStepChecks(ctx) {
 // A static enumeration of every address the native preparation can store as the site of a request
 // it did not apply. `run_request` and `run_overland_request` (native/prepare.c) store only the
 // target screen's and the overland cast's `refused` and the combat resolver's `site`, and
-// `undead_marker` its Ruling's `refusal`, a RULING_REFUSAL_<name> named `ruling:<name>`. The scan
+// `undead_marker` its Ruling's `refusal`, a RULING_REFUSAL_<name> named `ruling:<name>`, and CoM 1's
+// `animated_earlier` the address of the Animate Dead test its admission returns. The scan
 // follows each value a `refused` takes in native/combat_casts.c's `Combat_Spell_Target_Screen`
 // and in native/overland.c, through the `CLEAR` and `FAIL` macros, the overland screen's test
 // tables and `Apply_Chaos_Channels`' returns (native/unitcalc.c); and each `Resolution` that
@@ -448,14 +449,36 @@ function nativeRequestSites(build) {
   const stores = [...prepare.matchAll(/outcome_site\[[^\]]*\]\s*=([^;]*);/g)]
     .map(m => m[1].replace(/\s+/g, ''));
   // CoM 1's combat stage also restores a return's own site after taking its stores back
-  // (`site`), and names its Ruling's refusal (`run_combat_stage`).
-  const returnStores = build === 'COM1' ? ['RULING_REFUSAL_RETURN_CLEARED', 'site'] : [];
+  // (`site`), and names its Ruling's refusal (`run_combat_stage`); its Animated earlier names
+  // the test its admission returns (`animated_earlier`, `refused`).
+  const returnStores = build === 'COM1'
+    ? ['(uint32_t)refused', 'RULING_REFUSAL_RETURN_CLEARED', 'site'] : [];
   assertEqual(JSON.stringify(stores.sort()), JSON.stringify(['(uint32_t)cast.refused',
     '(uint32_t)refusal', '(uint32_t)resolved.site', '(uint32_t)screen.refused', '0',
-    ...returnStores]),
+    ...returnStores].sort()),
   'a request\'s site is the screen\'s, the overland cast\'s, the resolver\'s, the Undead '
-    + 'marker\'s or a CoM 1 return\'s refusal, and a stored overland request\'s none');
+    + 'marker\'s, a CoM 1 return\'s or Animated earlier\'s refusal, and a stored overland '
+    + 'request\'s none');
   const returnRulings = build === 'COM1' ? ['ruling:RETURN_CLEARED'] : [];
+  // CoM 1's Animated earlier: each address its admission returns, which `animated_earlier`
+  // stores as its `refused`.
+  const animatedSites = [];
+  if (build === 'COM1') {
+    const stage = cFunctionBody(prepare, 'animated_earlier');
+    const assignedRefusal = [...stage.matchAll(/\brefused\s*=(?!=)\s*([^;]+);/g)]
+      .map(m => m[1].replace(/\s+/g, ''));
+    assertEqual(JSON.stringify(assignedRefusal), JSON.stringify(['animated_earlier_refusal(g,in)']),
+      'Animated earlier\'s refusal is its admission\'s');
+    const animatedAdmission = cFunctionBody(prepare, 'animated_earlier_refusal');
+    for (const [, value] of animatedAdmission.matchAll(/\breturn\s+([^;]+);/g)) {
+      if (value.trim() === '0') continue;
+      if (!/^0x[0-9A-Fa-f]+$/.test(value.trim())) {
+        throw new Error(`resolution_steps: animated_earlier_refusal returns ${value}, which the `
+          + 'refusal-site scan cannot follow.');
+      }
+      animatedSites.push(siteOf(value.trim()));
+    }
+  }
   // The Undead marker's refusals: each RULING_REFUSAL_<name> its admission returns, which
   // `undead_marker` stores as its `refusal` and dosNativeOutcomes names `ruling:<name>`.
   const marker = cFunctionBody(prepare, 'undead_marker');
@@ -513,7 +536,7 @@ function nativeRequestSites(build) {
     'cast.refused': [], refused: [], 0: [], 'Apply_Chaos_Channels(': chaosSites }, 'overland.c',
     siteOf);
   return new Set([...screenSites, ...overlandSites, ...nativeUnstoredSites(casts, siteOf),
-    ...rulingSites, ...returnRulings]);
+    ...rulingSites, ...returnRulings, ...animatedSites]);
 }
 
 function runRequestSiteChecks(ctx) {

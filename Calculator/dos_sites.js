@@ -374,8 +374,9 @@ function noEffectExplanation(message) {
 // target screen's (`Combat_Spell_Target_Screen`, native/combat_casts.c), the combat resolver's
 // (`Spell_Resolve` and its islands, native/combat_casts.c) and the overland cast's
 // (`OverlandCast_B29D4`, its picker `Overland_Target_Picker` and `ChaosChannels_A4EEE`,
-// native/overland.c, and `Apply_Chaos_Channels`, native/unitcalc.c); and the Undead marker's
-// Ruling's refusals (`ruling:<name>`, DOS_NATIVE_RULING_REFUSALS; `undead_marker`,
+// native/overland.c, and `Apply_Chaos_Channels`, native/unitcalc.c); CoM 1's Animated earlier's,
+// which are Animate Dead's candidate tests (`animated_earlier_refusal`, native/prepare.c); and
+// the Undead marker's Ruling's refusals (`ruling:<name>`, DOS_NATIVE_RULING_REFUSALS; `undead_marker`,
 // native/prepare.c). Each entry is the reason in plain words, a string or a function of the
 // outcome. The overland screen's tests are those of F404.target-screen.evidence.md, *Tests per
 // record*. `tools/unit_checks/resolution_steps.js` holds the table to the sites the native code
@@ -554,6 +555,12 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
     + 'that died of regular damage, and not one summoned during the combat', ['com1']),
   ...dosOutcomeSite('AB5E5', 'Animate Dead returns only a dead unit that is not undead, not a hero '
     + 'and not summoned during the combat, nor a Magic Immune unit of the other side', ['com1']),
+  // CoM 1's Animated earlier, admitted where Animate Dead's candidate tests admit the unit
+  // (`animated_earlier_refusal`, native/prepare.c; F468_Animate_Dead, com1:0xAB52B..0xAB53F).
+  ...dosOutcomeSite('AB52B', 'Animate Dead does not return an undead unit', ['com1']),
+  ...dosOutcomeSite('AB533', 'Animate Dead does not return a hero', ['com1']),
+  ...dosOutcomeSite('AB53A', 'Animate Dead does not return a unit summoned during the combat',
+    ['com1']),
   // Spell_Resolve's class-13/16 island A32_apply_class_16_effect, and its class-5 case
   // F471_Resolve_Class5.
   ...dosCurseRollSite('822AD', DOS_ALL_OUTCOME_BUILDS),

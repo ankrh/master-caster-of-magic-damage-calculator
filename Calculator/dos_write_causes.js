@@ -140,6 +140,7 @@ const DOS_WRITE_CAUSES = (() => {
     named('endurance', 'change', 'Endurance'),
     named('bloodLust', 'change', 'Blood Lust'),
     named('animated', 'change', 'Animated'),
+    named('animatedEarlier', 'change', 'Animated earlier'),
     named('mysticSurge', 'change', 'Mystic Surge'),
     named('landLinking', 'change', 'Land Linking'),
     named('focusMagic', 'change', 'Focus Magic'),

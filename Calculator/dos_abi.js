@@ -759,10 +759,11 @@ const DOS_NATIVE_WRITE_CAUSES = Object.freeze(DOS_WRITE_CAUSES.map(cause => Obje
 //   RECEIVED_<field>, by which a preparation input's and the engine state's `received` hold their
 //   values.
 // - DOS_NATIVE_PREPARATION_STRUCTS: NativeRequest (one request as dosOrderedRequests lists it: its
-//   spell, 0 for the Undead marker; the side it targets, 0 for card a's and 1 for card b's, or -1
-//   for a marked global; whether it is beneficial; a global's caster player, or -1; the stated
-//   draw, or -1; whether a stored web is destroyed; the cause its control is, CAUSE_*, which its
-//   cast's writes state; whether it is a conversion, and whether it is the Undead marker);
+//   spell, 0 for the Undead marker and for CoM 1's Animated earlier; the side it targets, 0 for
+//   card a's and 1 for card b's, or -1 for a marked global; whether it is beneficial; a global's
+//   caster player, or -1; the stated draw, or -1; whether a stored web is destroyed; the cause its
+//   control is, CAUSE_*, which its cast's writes state; whether it is a conversion, whether it is
+//   the Undead marker, and whether it is CoM 1's Animated earlier);
 //   NativePreparation (one card's preparation input, below); EngineState
 //   (the engine state the translation states and preparation leaves, native/translate.c, below);
 //   NativeUnit (the prepared unit the click reads, below).
@@ -883,7 +884,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     at('spell', 'uint8'), at('side', 'int8', { min: -1, max: 1 }), flag('beneficial'),
     at('caster', 'int8', { min: -1, max: DOS_PLAYERS - 1 }), at('draw', 'int8', { min: -1 }),
     flag('destroyed_web'), at('cause', 'uint8', { min: 1, max: DOS_NATIVE_WRITE_CAUSES.length }),
-    flag('conversion'), flag('undead_marker'),
+    flag('conversion'), flag('undead_marker'), flag('animated_earlier'),
   ] });
   const wizardGlobals = DOS_NATIVE_PREPARATION_WIZARD_GLOBALS;
   const input = dosNativeLayout({ name: 'NativePreparation', members: [

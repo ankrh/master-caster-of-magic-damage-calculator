@@ -246,7 +246,8 @@ static void run_request(EngineState *g,const NativePreparation *in,int r,
 static void run_requests(EngineState *g,const NativePreparation *in,int stage){
   for(int r=0;r<in->request_count;r++){
     const NativeRequest *request=&in->requests[r];
-    if(request->undead_marker||request_is_overland(request->spell))continue;
+    if(request->undead_marker||request->animated_earlier||request_is_overland(request->spell))
+      continue;
 #if BUILD == COM1
     if(request_is_return(request))continue;
 #endif
@@ -305,7 +306,8 @@ static void run_combat_stage(EngineState *g,const NativePreparation *in,int stag
   if(last>=0){
     for(int r=0;r<in->request_count;r++){
       const NativeRequest *request=&in->requests[r];
-      if(request->undead_marker||!request_is_overland(request->spell))continue;
+      if(request->undead_marker||request->animated_earlier||!request_is_overland(request->spell))
+        continue;
       int64_t type=spell_field(request->spell,SPELL_FIELD_TYPE);
       if(type!=SPELL_CLASS_UNIT_ENCHANTMENT&&type!=SPELL_CLASS_UNKNOWN_0F)continue;
       int64_t eligibility=spell_field(request->spell,SPELL_FIELD_ELIGIBILITY);
@@ -481,6 +483,62 @@ static void state_blood_lust_undead(EngineState *g,const NativePreparation *in,
   PUT_STATED(unit,mutations,unit->mutations|UM_UNDEAD,request->cause,
     "ruling:Blood Lust's stage states the constructor's Undead store (com1:0x8F4AC)");
 }
+
+// Animated earlier's refusal of the card's unit as its records stand: the address of the test of
+// Animate Dead's candidate loop that refuses it, 0 where the loop admits it (CLAUDE.md, *Rulings*:
+// the Animated earlier control is admitted where the return admits a unit). The loop refuses an
+// Undead unit, a hero and a unit on the combat-summon plane (F468_Animate_Dead,
+// native/combat_casts.c; com1:0xAB52B, 0xAB533, 0xAB53A); a unit summoned during the combat
+// (Combat Summoned), which is created after these stages, is refused at the plane's test. The
+// loop's other tests read a dead unit's battle record, which the stage does not state.
+static int64_t animated_earlier_refusal(EngineState *g,const NativePreparation *in){
+  const Rec__UNITS *unit=engine_unit(g,in->card);
+  if(unit->mutations&UM_UNDEAD)return 0xAB52B;
+  if(unit->Hero_Slot!=HERO_SLOT_NONE)return 0xAB533;
+  if(in->combat_summoned||unit->wp==UNITS_WP_COMBAT_SUMMON)return 0xAB53A;
+  return 0;
+}
+
+// Animated earlier (the card's Animated earlier control; CLAUDE.md, *Rulings*), a conversion of
+// the overland stages after the Undead marker (CONTROL_CONVERSIONS, Calculator/control_tables.js):
+// a unit Animate Dead returned in an earlier combat, which survived it. An admitted stage makes
+// the return's persistent stores, the enchantments Animate Dead's bit alone and the Undead
+// mutation (com1:0xAB724, 0xAB782), with its control's cause; the unit is the card side's own and
+// not on the combat-summon plane, as the translation states it, so the return's owner and plane
+// stores (com1:0xAB72A..0xAB73F) change nothing, and none of its battle-record stores is made.
+// The enchantments the earlier stages stored are gone, so the overland requests those stages
+// stored are no longer in effect: their outcomes are cleared, and the stage after this one, which
+// casts them on the animated unit, states them again. A refused stage writes nothing, and its
+// outcome names the refusing test (animated_earlier_refusal). The outcome is stated at `r`, from
+// the stage `stage`. Returns whether the stage stored.
+static int animated_earlier(EngineState *g,const NativePreparation *in,int r,
+                            const NativeRequest *request,int stage){
+  if(r<0||r>=PREPARATION_REQUESTS)HALT("A request's index is past the outcomes.");
+  if(request->side!=in->card)
+    HALT("animated_earlier: the request names no unit of the translation.");
+  int64_t refused=animated_earlier_refusal(g,in);
+  g->outcome_caster[r]=-1;
+  g->outcome_overland[r]=1;
+  g->outcome_stage[r]=(uint8_t)stage;
+  if(refused){
+    g->outcome[r]=REQUEST_OUTCOME_REFUSED;
+    g->outcome_site[r]=(uint32_t)refused;
+    return 0;
+  }
+  Rec__UNITS *unit=engine_unit(g,in->card);
+  if(unit->owner_idx!=in->card)HALT("animated_earlier: the unit is not owned by the card's side.");
+  PUT_STATED(unit,enchantments,UE_ANIMATED,request->cause,
+    "ruling:Animated earlier's stage makes the return's enchantment store (com1:0xAB724)");
+  PUT_STATED(unit,mutations,unit->mutations|UM_UNDEAD,request->cause,
+    "ruling:Animated earlier's stage makes the return's Undead store (com1:0xAB782)");
+  for(int k=0;k<in->request_count;k++){
+    const NativeRequest *other=&in->requests[k];
+    if(other->conversion||!request_is_overland(other->spell))continue;
+    if(g->outcome[k]==REQUEST_OUTCOME_STORED)g->outcome[k]=REQUEST_OUTCOME_NOT_RUN;
+  }
+  g->outcome[r]=REQUEST_OUTCOME_STORED;
+  return 1;
+}
 #endif
 
 // --- The hold-back before an implicit conversion ---
@@ -583,7 +641,11 @@ static int run_overland_stages(EngineState *g,const NativePreparation *in){
     if(request->undead_marker){
       admitted=undead_marker(g,in,r,request,stage);
       ran=1u<<IMPLICIT_UNDEAD_MARKER;
-    }else if(request_is_overland(request->spell)){
+    }
+#if BUILD == COM1
+    else if(request->animated_earlier)admitted=animated_earlier(g,in,r,request,stage);
+#endif
+    else if(request_is_overland(request->spell)){
       admitted=run_overland_request(g,in,r,request,stage);
 #if BUILD == COM1
       if(admitted&&request->spell==SPELL_BLOOD_LUST_COM1)state_blood_lust_undead(g,in,request);

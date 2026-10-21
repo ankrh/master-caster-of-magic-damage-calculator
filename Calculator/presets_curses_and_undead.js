@@ -1330,6 +1330,30 @@ definePresets({
     b: { def:0, hp:10, abilities: { animated: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.040, sdDmgToB: 0.197, regDmgToB: 10.040, sdRegDmgToB: 0.197 },
   },
+  // CoM 1's Animated earlier (CLAUDE.md, *Rulings*): a conversion of the overland stages after the
+  // Undead marker, whose stage makes Animate Dead's persistent stores (`animated_earlier`,
+  // native/prepare.c).
+  animatedEarlierCrusadeLevelDroppedCoM1: {
+    desc: "CoM 1: a Regular unit animated in an earlier combat gets no level from its owner's Crusade. The stage makes it Undead, and Calc_Unit_Level gives an Undead unit no Crusade level (com1:0x97802), so the stored level is Regular's: melee 5 + 1 Regular + 1 Animated = 7 at 100% to hit against Defense 0, 7.000. The Animate Dead mark, a return in this combat, keeps the Crusade level it had while alive, for 8.000 (F842.com1-earlier-animated.evidence.md). The attack instrument (tools/attack_compare.js) agrees (enumerated).",
+    version: V_COM,
+    a: { figs:1, atk:5, toHitMod:70, hp:10, level:'regular', abilities: { animatedEarlier: true, crusade: true } },
+    b: { atk:0, def:0, hp:50 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
+  },
+  animatedEarlierKeepsEnduranceCoM1: {
+    desc: "CoM 1: a unit animated in an earlier combat keeps Endurance, an overland-only enchantment cast on it after the animation, which the Animate Dead mark's return clears (com1:0xAB724). Defense 0 + 1 Animated + 2 Endurance = 3 dice against 3 melee at 30% to hit: 0.046 to the animated unit, against 0.081 with the mark (F842.com1-earlier-animated.evidence.md). Flame Blade's +3 melee: 3 + 3 + 1 = 7 at 100% to hit against Defense 2, 6.400. The attack instrument (tools/attack_compare.js) agrees (enumerated).",
+    version: V_COM,
+    a: { figs:1, atk:3, toHitMod:70, hp:10, abilities: { animatedEarlier: true, flameBlade: true, endurance: true } },
+    b: { atk:3, def:2, hp:50 },
+    expected: { dmgToA: 0.046, sdDmgToA: 0.244, dmgToB: 6.400, sdDmgToB: 0.648 },
+  },
+  animatedEarlierRefusedOnUndeadCoM1: {
+    desc: "CoM 1: Animated earlier is refused on a unit the Undead marker, the conversion before it, has made Undead: Animate Dead's candidate loop skips an Undead unit (com1:0xAB52B). The unit is as Undead alone leaves it, with no Animated +1 melee, +1 defense or +10% To hit: melee 3 at 100% to hit against Defense 2, 2.400, and 3 melee at 30% against Defense 0, 0.900. The attack instrument (tools/attack_compare.js) agrees (enumerated).",
+    version: V_COM,
+    a: { figs:1, atk:3, toHitMod:70, hp:10, abilities: { undead: true, animatedEarlier: true } },
+    b: { atk:3, def:2, hp:50 },
+    expected: { dmgToA: 0.900, sdDmgToA: 0.794, dmgToB: 2.400, sdDmgToB: 0.648 },
+  },
   animatedBreathBonusCoM2: {
     desc: 'Animated grants +1 thrown strength in CoM2: 1 thrown → 2, 100% hit vs 0 def → 2.0, against 1.0 without it. Base melee is 0 so the thrown channel is measured alone, and the defender holds 10 hit points: at the earlier 1 melee against a 2 HP defender the pool clipped 3 to 2 and printed the same 2.0 with the bonus removed.',
     version: V_COM2,

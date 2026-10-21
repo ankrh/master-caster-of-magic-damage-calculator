@@ -199,7 +199,7 @@ const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
 // The support table's control sections, each a view of the version's control table by control
 // key: the innate rows' `[field, bit, mask]` (the bit a custom card states, and the bits any one
 // of which marks a roster card's control), the DOS special block's flags and those stated only for a positive
-// byte, the mutation bits, the owning wizard's globals and retorts, the received
+// byte, the mutation rows' bits and whether each is Animated earlier (`animated`), the owning wizard's globals and retorts, the received
 // bonuses, the allies' effects, the controls stating how the unit was summoned during the combat,
 // each the NativePreparation flag it is packed as (`summons`), and the requests and global requests the port executes.
 function dosControlSections(version) {
@@ -212,7 +212,7 @@ function dosControlSections(version) {
     specialFlags: byKey('specialFlag', row => Object.freeze([...row.bit])),
     specialFlagsPositiveOnly: Object.freeze(of('specialFlag').filter(row => row.positiveOnly)
       .map(row => row.key)),
-    mutations: byKey('mutation', row => row.bits),
+    mutations: byKey('mutation', row => Object.freeze({ bits: row.bits, animated: !!row.animated })),
     wizardGlobals: byKey('wizardGlobal', row => row.index),
     wizardRetorts: byKey('retort', row => row.byte),
     receivedBonuses: byKey('receivedBonus', row => row.field),
@@ -795,9 +795,10 @@ function dosTranslateCard(state, table, version, side) {
 // One unit's requests, in the request list's order (DOS_REQUEST_ORDER): its card's `{ key,
 // control, side, conversion, spell, beneficial }` from the request controls `controls` it marks
 // (dosTranslateCard), with `draw` for a Warp Creature or Chaos Channels outcome; its card's
-// Undead marker, `{ key, control, side, conversion: true, undeadMarker: true }`, from its
-// mutation control, which states no other bits; and a marked global's `{ key, control, side:
-// null, conversion, spell, caster }`. `control` is the request's row key in the version's control
+// Undead marker, `{ key, control, side, conversion: true, undeadMarker: true }`, and CoM 1's
+// Animated earlier, `{ key, control, side, conversion: true, animatedEarlier: true }`, from their
+// mutation controls, each of which states the Undead bit and no other; and a marked global's
+// `{ key, control, side: null, conversion, spell, caster }`. `control` is the request's row key in the version's control
 // table, and `conversion` whether the request is one of its conversions.
 function dosOrderedRequests(version, table, controls, side, globalKeys) {
   const order = DOS_REQUEST_ORDER[version];
@@ -817,11 +818,13 @@ function dosOrderedRequests(version, table, controls, side, globalKeys) {
     const control = controls.find(marked => marked.key === key);
     if (!control) continue;
     if (control.uiKey in table.mutations) {
-      if (table.mutations[control.uiKey] !== UM_UNDEAD) {
+      const mutation = table.mutations[control.uiKey];
+      if (mutation.bits !== UM_UNDEAD) {
         throw new Error(`Preparation: the ${version} mutation '${control.uiKey}' states bits `
           + 'other than the Undead marker bit.');
       }
-      requests.push({ key, control: control.uiKey, side, conversion, undeadMarker: true });
+      requests.push({ key, control: control.uiKey, side, conversion,
+        ...(mutation.animated ? { animatedEarlier: true } : { undeadMarker: true }) });
     } else {
       requests.push({ key, control: control.uiKey, side, conversion,
         ...table.requests[control.uiKey] });
@@ -1011,8 +1014,10 @@ function dosPreparationInput(state, side, context) {
       cause: dosWriteCauseCode(request.control),
       conversion: request.conversion,
       undead_marker: request.undeadMarker ?? false,
+      animated_earlier: request.animatedEarlier ?? false,
     })), DOS_NATIVE_PREPARATION_REQUESTS, { spell: 0, side: 0, beneficial: false, caster: 0,
-      draw: 0, destroyed_web: false, cause: 1, conversion: false, undead_marker: false },
+      draw: 0, destroyed_web: false, cause: 1, conversion: false, undead_marker: false,
+      animated_earlier: false },
     'requests') } };
 }
 

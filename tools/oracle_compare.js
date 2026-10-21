@@ -86,7 +86,8 @@
 //     eligibility, as the oracle tells overland from combat) that are no conversion run once, and
 //     once more after each of its conversions, in the declared conversion order
 //     (`DOS_REQUEST_ORDER`): its in-place conversion, its Chaos Channels outcomes, its Undead
-//     marker, its Black Channels. They run once more after a conversion that is refused too, which
+//     marker, its Black Channels; in CoM 1 its Animated earlier, the oracle's stated conversion of
+//     that name, and Blood Lust. They run once more after a conversion that is refused too, which
 //     stores nothing, so that run refuses what the one before it refused. A roster card of an
 //     in-place row was converted from High Men Spearmen (`SPEARMEN_ROW`) at the card's Level and
 //     Weapon: the oracle starts from that unit, and its stated in-place conversion and stated
@@ -307,6 +308,9 @@ const IGNORED = new Set(['marionettePrimary']);
 // loader's Demon `Random(4)` (com1:0x75D27): 1 gives the grant, and 2 stands for the faces that
 // withhold it, whose writes are the same (F837.com1-demon-draw.evidence.md).
 const SUMMON_KEYS = new Set(['combatSummoned', 'demonNoGrant']);
+// CoM 1's Animated earlier control: a conversion the card states its unit had, the oracle's
+// stated "animated_earlier" (tools/oracle.py), not a cast.
+const ANIMATED_EARLIER = 'animatedEarlier';
 const DEMON_GRANT_FACE = 1;
 const DEMON_LOST_FACE = 2;
 const NODES = { none: -1, sorcery: 0, nature: 1, chaos: 2 };
@@ -491,7 +495,8 @@ function specFor(state) {
     const enchantments = markedKeys(c, 'enchantment');
     const marked = enchantments.filter(k => !IGNORED.has(k)
       && k !== 'holyBonus' && k !== 'resistanceToAll' && !(com1 && k in RECEIVED_AURAS)
-      && !(com1 && k in PER_SIDE_GLOBALS) && !(com1 && SUMMON_KEYS.has(k)));
+      && !(com1 && k in PER_SIDE_GLOBALS) && !(com1 && SUMMON_KEYS.has(k))
+      && !(com1 && k === ANIMATED_EARLIER));
     // CoM 1's Combat Summoned is the oracle's combat summon, its Demon draw the stated face (see
     // the header).
     const summoned = com1 && enchantments.includes('combatSummoned');
@@ -503,6 +508,13 @@ function specFor(state) {
     // RULING_REFUSAL_UNDEAD_COMBAT_SUMMON) is the port's, which the oracle's stated marker does not
     // take.
     if (summoned && staged[side].undead) return skip(`${side}: Undead on a combat-summoned unit`);
+    // CoM 1's Animated earlier is the oracle's stated conversion of that name, at its place in
+    // the stages (`ANIMATED_EARLIER`). A combat-summoned unit, which the oracle creates after the
+    // stages, is refused by the port at Animate Dead's plane test, which no stated record reads.
+    staged[side].animatedEarlier = com1 && enchantments.includes(ANIMATED_EARLIER);
+    if (summoned && staged[side].animatedEarlier) {
+      return skip(`${side}: Animated earlier on a combat-summoned unit`);
+    }
     if (id.templateId !== null && id.templateId !== undefined) {
       unit.type = int(id.templateId, 'templateId');
     } else {
@@ -601,7 +613,8 @@ function specFor(state) {
   if (!order) {
     const requested = marks.a.length || marks.b.length
       || Object.keys(GLOBAL_SPELLS).some(k => g[k])
-      || ['a', 'b'].some(side => staged[side].undead || staged[side].converted !== undefined);
+      || ['a', 'b'].some(side => staged[side].undead || staged[side].animatedEarlier
+        || staged[side].converted !== undefined);
     if (requested) return skip(`no request order declared for ${realmRef.version}`);
     return { spec };
   }
@@ -684,6 +697,9 @@ function stagedRequests(requests, staged, conversions) {
       if (key === 'undead') {
         if (!staged[side].undead) continue;
         out.push({ stated: 'undead_marker', target: UNIT[side], key, side });
+      } else if (key === ANIMATED_EARLIER) {
+        if (!staged[side].animatedEarlier) continue;
+        out.push({ stated: 'animated_earlier', target: UNIT[side], key, side });
       } else {
         const conversion = requests.find(request => request.side === side && request.key === key);
         if (!conversion) continue;
@@ -747,13 +763,26 @@ function compareSide(port, engine) {
 // admitted, as the port's outcome is: a later run's own-mask refusal of a request in effect does
 // not count (`run_overland_request`, native/prepare.c). The stated in-place conversion is no
 // request of the port's, which halts where it would be refused, and is not compared.
+// An admitted Animated earlier sets the enchantments to Animate Dead's bit alone, so a run of its
+// side's overland requests before it is no longer in effect (`animated_earlier`,
+// native/prepare.c), and does not count.
 function compareCasts(portRequests, requests, casts) {
   const runs = new Map();
+  const animated = {};
+  requests.forEach((request, k) => {
+    if (request.stated === 'animated_earlier' && casts[k] && !casts[k].refused) {
+      animated[request.side] = k;
+    }
+  });
   requests.forEach((request, k) => {
     if (request.stated === 'in_place' || request.stated === 'blood_lust_undead') return;
     const id = `${request.key} ${request.side}`;
     if (!runs.has(id)) runs.set(id, { request, casts: [] });
-    if (casts[k]) runs.get(id).casts.push(casts[k]);
+    const conversion = realmRef.DOS_REQUEST_ORDER[realmRef.version].conversions
+      .includes(request.key);
+    const cleared = !request.stated && !conversion && casts[k] && casts[k].overland
+      && k < animated[request.side];
+    if (casts[k] && !cleared) runs.get(id).casts.push(casts[k]);
   });
   return [...runs.values()].map(({ request, casts: made }) => {
     const port = portRequests.find(r => r.key === request.key && r.side === request.side);

@@ -24,6 +24,7 @@ const ENCHANTMENT_DEFS = [
   { key: 'charmOfLife', type: 'bool', match: 'CharmOfLife', group: 'Enchantments', realm: 'life' },
   { key: 'fear', type: 'bool', match: 'CauseFear', group: 'Enchantments', realm: 'death' },
   { key: 'animated', type: 'bool', match: 'Animated', group: 'Enchantments', realm: 'death' },
+  { key: 'animatedEarlier', type: 'bool', group: 'Enchantments', realm: 'death' },
   { key: 'blackSleep', type: 'bool', match: 'BlackSleep', group: 'Enchantments', realm: 'death' },
   { key: 'blackPrayer', type: 'bool', match: 'BlackPrayer', group: 'Enchantments', realm: 'death' },
   { key: 'raiseDead', type: 'bool', match: 'RaiseDead', group: 'Enchantments', realm: 'death' },

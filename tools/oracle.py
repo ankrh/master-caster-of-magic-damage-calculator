@@ -974,6 +974,14 @@ COM1_LYCANTHROPY_KEPT_ENCHANTMENTS, COM1_LYCANTHROPY_KEPT_MUTATIONS = 0xD66FFFFF
 # Blood Lust block stores on the persistent record (com1:0x8F4AC) on a unit whose enchantments
 # carry Blood Lust (0x00000004), as a build of the unit after the cast leaves it.
 UE_BLOOD_LUST_COM1 = 0x00000004
+# CoM 1's Animated earlier (the project CLAUDE.md, *Rulings*): {"stated": "animated_earlier",
+# "target"} states a unit Animate Dead returned in an earlier combat, which survived it. It is
+# admitted where Animate Dead's candidate loop admits the unit's persistent record: not Undead,
+# not a hero and not on the combat-summon plane (com1:0xAB52B, 0xAB533, 0xAB53A); an admitted
+# stage makes the return's persistent stores, `enchantments` Animate Dead's bit alone and the
+# Undead mutation (com1:0xAB724, 0xAB782). The unit is already its own side's, so the return's
+# owner and plane stores change nothing.
+UE_ANIMATED_COM1 = 0x00000010
 BUS_DEAD = 4                      # combat.c BUS_DEAD: the status Zombie Mastery converts from
 NULL_PAGE = 0x10000               # linear 0..0xFFFF: below the load module
 PICKER_COLUMNS = 12               # the cell table's row: 12 words (F404b, 10x12)
@@ -1029,9 +1037,11 @@ class Casts:
         self.requests = []
         for k, r in enumerate(requests):
             if 'stated' in r:
-                if r['stated'] == 'blood_lust_undead' and m.version != 'com_6.08':
-                    raise SystemExit(f'request {k}: blood_lust_undead is a CoM 1 conversion')
-                if r['stated'] not in ('in_place', 'undead_marker', 'blood_lust_undead'):
+                if (r['stated'] in ('blood_lust_undead', 'animated_earlier')
+                        and m.version != 'com_6.08'):
+                    raise SystemExit(f'request {k}: {r["stated"]} is a CoM 1 conversion')
+                if r['stated'] not in ('in_place', 'undead_marker', 'blood_lust_undead',
+                                       'animated_earlier'):
                     raise SystemExit(f'request {k}: no stated conversion {r["stated"]!r}')
                 if not 0 <= num(r['target']) < n_units:
                     raise SystemExit(f'request {k}: target {r["target"]} is not a unit')
@@ -1438,6 +1448,11 @@ class Casts:
                 m.w8(field('mutations'), m.mu.mem_read(field('mutations'), 1)[0] | UM_UNDEAD)
             return None
         refused = self.stated_refusal(r)
+        if r['stated'] == 'animated_earlier':
+            if not refused:
+                m.mu.mem_write(field('enchantments'), struct.pack('<I', UE_ANIMATED_COM1))
+                m.w8(field('mutations'), m.mu.mem_read(field('mutations'), 1)[0] | UM_UNDEAD)
+            return refused
         if r['stated'] == 'in_place':
             if refused:
                 raise SystemExit(f'stated in_place: {refused} refuses unit {r["target"]}, which '
@@ -1466,6 +1481,16 @@ class Casts:
         the Undead marker the Ruling's rule; None where it admits the unit. Blood Lust's stated
         store admits every unit."""
         if r['stated'] == 'blood_lust_undead':
+            return None
+        if r['stated'] == 'animated_earlier':
+            m = self.m
+            rec = self.unit_base + UNIT_STRIDE * r['target']
+            if m.mu.mem_read(rec + UNIT_FIELD['mutations'][0], 1)[0] & UM_UNDEAD:
+                return 'undead'
+            if m.mu.mem_read(rec + UNIT_FIELD['Hero_Slot'][0], 1)[0] != HERO_SLOT_NONE:
+                return 'hero'
+            if m.mu.mem_read(rec + UNIT_FIELD['wp'][0], 1)[0] == UNITS_WP_COMBAT_SUMMON:
+                return 'combat summon'
             return None
         if r['stated'] == 'in_place':
             snap = self.snapshot()
