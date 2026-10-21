@@ -316,7 +316,11 @@ static void click_stopped(CombatClick *click,int site){
   click->status=CLICK_STOPPED;click->site=site;
 }
 // Battle_Unit_Attack (combat.c, section F442), to its BU_AttackTarget call (131:0x9AF40). The
-// ranged block is the pair's Check_Attack_Ranged (131:0x9AD5E), which direct_click states.
+// ranged block is the pair's Check_Attack_Ranged (131:0x9AD5E), which direct_click states. Every
+// address here is each build's (160:=  com1:=): the three builds' bytes are identical over
+// [0x9AD04,0x9AF46) and the wall arm's tests [0x9B1F4,0x9B2BF) (F449.3.com1-click.evidence.md).
+// The SITE_* codes are named by 1.31's addresses; each build's label is DOS_CLICK_SITES'
+// (Calculator/dos_sites.js).
 static void Battle_Unit_Attack(const ClickBattle *bt,const NativeUnit *attacker,
                                const NativeUnit *defender,Square to,CombatClick *click){
   // A wall-cell byte sends the click to the wall arm (combat.c, section F549), which makes no
@@ -351,7 +355,9 @@ static void Battle_Unit_Attack(const ClickBattle *bt,const NativeUnit *attacker,
     click->ranged=0;
   }
 }
-// Combat_Click_Grid_Square (combat.c, section F442) on the defender's square.
+// Combat_Click_Grid_Square (combat.c, section F442) on the defender's square. Every address here
+// is each build's (160:=  com1:=): the three builds' bytes are identical over [0x6D1AB,0x6D3EE)
+// (F449.3.com1-click.evidence.md).
 static void Combat_Click_Grid_Square(const ClickBattle *bt,const NativeUnit *attacker,
                                      const NativeUnit *defender,Square from,Square to,
                                      CombatClick *click){
@@ -493,8 +499,8 @@ static int match_prepared_units(const ClickBattle *bt,ClickAdmission *admission)
   int distance=ctx->ranged_check?ctx->ranged_dist:1;
   int water=(a->row.Move_Flags|b->row.Move_Flags)&MV_SAILING;
   if(city&&water)return admission_refused(admission,CLICK_ENTRY,SITE_SAILING_CITY);
-  // FUN_75D93 excludes the special type (131:0x75DF8..0x75E39, 0x75FB4..0x75FF5). A unit summoned
-  // during the combat is loaded by FUN_75BE4, which makes no such test
+  // FUN_75D93 excludes the special type (131:0x75DF8..0x75E39, 0x75FB4..0x75FF5  160:=  com1:=).
+  // A unit summoned during the combat is loaded by FUN_75BE4, which makes no such test
   // (F455.3.com1-summon.evidence.md, *For later rows*).
   int special=bt->special_type_word;
   int special_a=a->unit.type==special&&!a->combat_summoned;

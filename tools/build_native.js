@@ -193,8 +193,10 @@ function nativeHeader(declarations, fingerprint, builds) {
   out.push('', "// The click's status (DOS_NATIVE_CLICK_STATUS).",
     `enum { ${clicks.map((name, code) => `CLICK_${name} = ${code}`).join(', ')} };`,
     '', "// The admission's site codes (DOS_NATIVE_SITES).", 'enum {',
-    ...sites.map(([name, site], code) => site
-      ? `${`  SITE_${name} = ${code},`.padEnd(26)}// ${site}` : `  SITE_${name} = ${code},`),
+    ...sites.map(([name, labels], code) => labels
+      ? `${`  SITE_${name} = ${code},`.padEnd(26)}// ${labels[0].split('@')[0]}: `
+        + labels.map(label => label.split('@')[1]).join(', ')
+      : `  SITE_${name} = ${code},`),
     '};', '', "// BU_AttackTarget's tests on the admitted click (DOS_NATIVE_QUERY).",
     `enum { ${Object.entries(queries).map(([name, value]) => `QUERY_${name} = ${value}`).join(', ')} };`);
   // The shared routines' record words, then the pending words after them, each field named at its

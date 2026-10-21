@@ -18,7 +18,9 @@
 // not compile in CoM 1's module (native/recorder.c). The function must open its own
 // routine frame (`ROUTINE()` or `ROUTINE_IF`), so that the site names the frame the recorder
 // checks it against while tracing. An address of another form is a site this check cannot read,
-// and fails. Each site must resolve.
+// and fails. Each site must resolve. So must every engine site the click's admission names a
+// refusal or an exchange by (DOS_CLICK_SITES, `Calculator/dos_sites.js`), in each build the
+// module is compiled for.
 //
 // Every store also states its cause (`record_put`'s `cause`; DOS_WRITE_CAUSES,
 // `Calculator/dos_write_causes.js`). A C function or macro in native/ that takes a parameter named
@@ -500,6 +502,32 @@ function cFunctions(blanked) {
   return functions;
 }
 
+// --- The click's sites ---
+
+// The engine sites the click's admission reports (DOS_NATIVE_SITES, `Calculator/dos_abi.js`,
+// from DOS_CLICK_SITES, `Calculator/dos_sites.js`), which the card and the matrix name a refusal
+// or an exchange by (site -> [where]): each code's label in each build the module is compiled
+// for. `fail` is told of a code that names no label for one of those builds.
+function clickSites(fail) {
+  const { loadCalculatorContext, bindings } = require('./calculator_sources');
+  const { DOS_NATIVE_SITES } = bindings(loadCalculatorContext(), ['DOS_NATIVE_SITES']);
+  const sites = new Map();
+  DOS_NATIVE_SITES.forEach(([name, labels]) => {
+    if (!labels) return;
+    const where = `DOS_CLICK_SITES ${name}`;
+    for (const build of NATIVE_BUILDS) {
+      const label = labels.find(text => SITE_RE.exec(text)?.[2] === SITE_BUILD[build]);
+      if (!label) {
+        fail(`${where}: names no site for ${SITE_BUILD[build]}.`);
+        continue;
+      }
+      if (!sites.has(label)) sites.set(label, []);
+      sites.get(label).push(where);
+    }
+  });
+  return sites;
+}
+
 // --- The collector as a library ---
 
 // The routine sites of `native/` (site -> [file:line, ...]). A site the collector cannot read
@@ -520,8 +548,9 @@ function main() {
   const list = process.argv.includes('--list');
   const index = reconstructionIndex();
   const sites = routineStores(nativeSources(), fail);
+  const clicks = clickSites(fail);
   let resolved = 0;
-  for (const [site, where] of [...sites].sort()) {
+  for (const [site, where] of [...sites, ...clicks].sort()) {
     const [, routine, build, address] = SITE_RE.exec(site);
     const entry = index.get(routine);
     if (!entry) {
@@ -539,8 +568,8 @@ function main() {
     if (list) console.log(`${site}  ${where.join(', ')}`);
   }
   const causes = causeArguments(nativeSources(), fail);
-  console.log(`port_site_audit: ${sites.size} sites, ${resolved} resolved; ${causes} cause `
-    + 'arguments.');
+  console.log(`port_site_audit: ${sites.size} store sites and ${clicks.size} click sites, `
+    + `${resolved} resolved; ${causes} cause arguments.`);
   if (failures.length) {
     for (const message of failures) console.error(`  FAIL ${message}`);
     console.error(`port_site_audit: ${failures.length} failure(s).`);

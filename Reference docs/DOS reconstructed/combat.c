@@ -10851,6 +10851,7 @@ void __far Combat_Click_Grid_Square(int16_t battle_unit_idx, int16_t cgx, int16_
     int16_t dist_x, dist_y;                                       /* [bp-2], [bp-4] */
     int16_t unused_06;                                            /* [bp-6], never read */
     int16_t ranged_class;                                         /* [bp-8] */
+    /* com1:0x6D1AB..0x6D3ED: every statement at its 1.31 address (F449.3). */
 
     target_idx = (int8_t)_combat_grid_rows[cgy][cgx];             /* byte, cbw; 131:0x6D1B6 */
 
@@ -10943,6 +10944,8 @@ int16_t __far Battle_Unit_Attack(int16_t attacker_idx, int16_t defender_idx,
     ranged_block = Check_Attack_Ranged(attacker_idx, defender_idx);  /* 0388:0043; 131:0x9AD5E */
     ranged_attack = Range_To_Battle_Unit(attacker_idx, defender_idx); /* 131:0x9AD6C */
 
+    /* com1:0x9AD04..0x9AF45, 0x9B1F4..0x9B2BE: every statement of the routine above
+       BU_AttackTarget's call, and of the wall arm's tests, at its 1.31 address (F449.3). */
     if (ranged_attack > 1) {                                      /* signed JG; 131:0x9AD74 */
         if (ranged_block == CHECK_RANGED_VISIBLE)                 /* 131:0x9AD7D */
             ranged_attack = ST_TRUE;                              /* 131:0x9AE23 */

@@ -109,14 +109,16 @@ const DOS_NATIVE_BUILD_ARRAYS = Object.freeze({ TBL_EXPERIENCE: DOS_TBL_EXPERIEN
 // - DOS_NATIVE_CLICK_STATUS: the click's status, CLICK_<name>. CONVERTED is a click
 //   Battle_Unit_Attack makes the other kind of attack than the Ranged attack control states,
 //   which the ruling on that control refuses (CLAUDE.md, *Rulings*).
-// - DOS_NATIVE_SITES: the site code, SITE_<name>, and the engine site it names, or null for a
-//   code named by a ruling or deviation: the site table's (DOS_CLICK_SITES, `dos_sites.js`).
+// - DOS_NATIVE_SITES: the site code, SITE_<name>, and the engine site it names in each site build
+//   (dosEngineSiteLabel), or null for a code named by a ruling or deviation: the site table's
+//   (DOS_CLICK_SITES, `dos_sites.js`).
 // - DOS_NATIVE_QUERY: the query flags, QUERY_<name>, which BU_AttackTarget's tests on the admitted
 //   click set.
 const DOS_NATIVE_CLICK_STATUS = Object.freeze(['ATTACK', 'STOPPED', 'WALL', 'REFUSED', 'POSITION',
   'ENTRY', 'CONVERTED']);
 const DOS_NATIVE_SITES = Object.freeze(DOS_CLICK_SITES.map(({ name, site }) =>
-  Object.freeze([name, site])));
+  Object.freeze([name, site && Object.freeze(Object.keys(site.addresses)
+    .map(build => dosEngineSiteLabel(site, build)))])));
 const DOS_NATIVE_QUERY = Object.freeze({ RANGED_GATE: 1, WALL_OF_FIRE: 2 });
 
 // --- The battle record words ---

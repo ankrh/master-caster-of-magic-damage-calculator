@@ -436,3 +436,10 @@ Change: addition
 Text:
 A control a version with authored descriptions offers but its port does not yet execute reads
 `Not yet supported on <version>: a card that marks it shows no result.`
+
+Document: TESTS.md
+Section: 3. citations (after "...or hands one through from its caller.")
+Change: addition
+Text:
+  Every engine site the click's admission names a refusal or an exchange by (`DOS_CLICK_SITES`)
+  resolves the same way, in each build the module is compiled for.

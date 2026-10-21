@@ -200,10 +200,17 @@ const DOS_NATIVE_SITE_BUILDS = Object.freeze({ 1: 'mom131', 2: 'mom160', 3: 'com
 const DOS_NATIVE_BUILD_NUMBERS = Object.freeze({ MOM131: 1, CP160: 2, COM1: 3 });
 const DOS_NATIVE_SITE_ANNOTATIONS = Object.freeze({ mom131: '131', mom160: '160', com1: 'com1' });
 
+// The site build of the module `wasm` (DOS_NATIVE_SITE_BUILDS).
+function dosNativeSiteBuild(wasm) {
+  const build = DOS_NATIVE_SITE_BUILDS[wasm.native_build()];
+  if (!build) throw new Error(`Native site: the module's build ${wasm.native_build()} names no site build.`);
+  return build;
+}
+
 // The binary whose record layouts the module `wasm` holds its records by
 // (DOS_VERSION_RECORD_BINARY, dos_records.js): the version its build serves'.
 function dosNativeRecordBinary(wasm) {
-  const build = DOS_NATIVE_SITE_BUILDS[wasm.native_build()];
+  const build = dosNativeSiteBuild(wasm);
   const version = Object.keys(DOS_ENGINE_BUILDS).find(served =>
     DOS_NATIVE_SITE_BUILDS[DOS_NATIVE_BUILD_NUMBERS[DOS_ENGINE_BUILDS[served].build]] === build);
   if (!version) throw new Error(`Native records: the module's build ${wasm.native_build()} serves no version.`);
@@ -218,9 +225,7 @@ function dosNativeModuleField(wasm, code) {
 
 // The annotation token of the build the module `wasm` is compiled for.
 function dosNativeSiteAnnotation(wasm) {
-  const annotation = DOS_NATIVE_SITE_ANNOTATIONS[DOS_NATIVE_SITE_BUILDS[wasm.native_build()]];
-  if (!annotation) throw new Error(`Native site: the module's build ${wasm.native_build()} names no annotation.`);
-  return annotation;
+  return DOS_NATIVE_SITE_ANNOTATIONS[dosNativeSiteBuild(wasm)];
 }
 
 // The site of a store or value: `<routine>@<build>:0x<ADDRESS>`, the module's build and the
@@ -229,8 +234,7 @@ const DOS_NATIVE_SITE_TEXTS = new WeakMap();
 function dosNativeSite(wasm, stated, site, address) {
   let texts = DOS_NATIVE_SITE_TEXTS.get(wasm);
   if (!texts) {
-    const build = DOS_NATIVE_SITE_BUILDS[wasm.native_build()];
-    if (!build) throw new Error(`Native site: the module's build ${wasm.native_build()} names no site build.`);
+    const build = dosNativeSiteBuild(wasm);
     DOS_NATIVE_SITE_TEXTS.set(wasm, texts = new Map());
     texts.build = build;
   }

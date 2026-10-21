@@ -98,7 +98,7 @@ function dosNativeCellResultReader(wasm) {
   return {
     // The admission's words in its layout's order.
     admissionWords: () => leaves(admission()),
-    admission: () => dosNativeAdmissionResult(admission()),
+    admission: () => dosNativeAdmissionResult(admission(), dosNativeSiteBuild(wasm)),
     ranged: reader('admission.click.ranged'),
     caps: reader('cap'),
     sampleSeed: reader('sample_seed'),
@@ -107,11 +107,13 @@ function dosNativeCellResultReader(wasm) {
 }
 
 // The native plan leaves its admission (ClickAdmission) in the cell result, decoded by the
-// site table (DOS_CLICK_SITES, `dos_sites.js`): `refusal`, the code of the site whose refusal it
-// reports, or null for an attack that reaches BU_AttackTarget's calls; the units' squares where a
-// candidate pair exists; and the click on them. A converted click reports the exchange site that
-// converted it. A site that reports another status than the click's halts.
-function dosNativeAdmissionResult(admission) {
+// site table (DOS_CLICK_SITES, `dos_sites.js`) for the site build `build` of the module that made
+// it (dosNativeSiteBuild, `dos_module.js`): the build; `refusal`, the code of the site whose
+// refusal it reports, or null for an attack that reaches BU_AttackTarget's calls; the units'
+// squares where a candidate pair exists; and the click on them, with its site in that build. A
+// converted click reports the exchange site that converted it. A site that reports another status
+// than the click's halts.
+function dosNativeAdmissionResult(admission, build) {
   const { click: { status, site: code, ranged, ranged_check: rangedCheck,
     clicked_cell: clickedCell, image_effect: imageEffects, distance, target,
     intact_wall: intactWall, query_flags: queryFlags }, square,
@@ -124,10 +126,10 @@ function dosNativeAdmissionResult(admission) {
   }
   const refusal = queryFlags & DOS_NATIVE_QUERY.RANGED_GATE ? DOS_CLICK_SITE.RANGED_GATE
     : clickStatus === 'ATTACK' ? null : code;
-  return { refusal,
+  return { build, refusal,
     squares: candidateCount ? { a: [square[0].cgx, square[0].cgy],
       b: [square[1].cgx, square[1].cgy] } : null,
-    click: { code, site: entry.site, ranged: !!ranged, rangedCheck, clickedCell,
+    click: { code, site: dosClickSiteLabel(entry, build), ranged: !!ranged, rangedCheck, clickedCell,
       imageEffects, distance, target: [target.cgx, target.cgy],
       intactWall: !!intactWall, wallOfFire: !!(queryFlags & DOS_NATIVE_QUERY.WALL_OF_FIRE),
       candidateCount } };

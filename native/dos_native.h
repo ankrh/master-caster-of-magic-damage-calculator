@@ -190,7 +190,7 @@ static const int32_t TBL_EXPERIENCE[9] = {0, 30, 80, 180, 300, 550, 900, 1400, 2
 #endif
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x344103B6u
+#define NATIVE_FINGERPRINT 0xDAB09248u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -214,32 +214,32 @@ enum { CLICK_ATTACK = 0, CLICK_STOPPED = 1, CLICK_WALL = 2, CLICK_REFUSED = 3, C
 // The admission's site codes (DOS_NATIVE_SITES).
 enum {
   SITE_NONE = 0,
-  SITE_6D3C1 = 1,         // Combat_Click_Grid_Square@mom131:0x6D3C1
-  SITE_6D1F3 = 2,         // Combat_Click_Grid_Square@mom131:0x6D1F3
-  SITE_6D209 = 3,         // Combat_Click_Grid_Square@mom131:0x6D209
-  SITE_6D299 = 4,         // Combat_Click_Grid_Square@mom131:0x6D299
-  SITE_6D2ED = 5,         // Combat_Click_Grid_Square@mom131:0x6D2ED
-  SITE_6D30F = 6,         // Combat_Click_Grid_Square@mom131:0x6D30F
-  SITE_6D36A = 7,         // Combat_Click_Grid_Square@mom131:0x6D36A
-  SITE_6D3A9 = 8,         // Combat_Click_Grid_Square@mom131:0x6D3A9
-  SITE_9ADD0 = 9,         // Battle_Unit_Attack@mom131:0x9ADD0
-  SITE_9AE23 = 10,        // Battle_Unit_Attack@mom131:0x9AE23
-  SITE_9AE55 = 11,        // Battle_Unit_Attack@mom131:0x9AE55
-  SITE_9AE5C = 12,        // Battle_Unit_Attack@mom131:0x9AE5C
-  SITE_9AE8E = 13,        // Battle_Unit_Attack@mom131:0x9AE8E
-  SITE_9AEC0 = 14,        // Battle_Unit_Attack@mom131:0x9AEC0
-  SITE_9AEE1 = 15,        // Battle_Unit_Attack@mom131:0x9AEE1
-  SITE_9AECF = 16,        // Battle_Unit_Attack@mom131:0x9AECF
-  SITE_9B20E = 17,        // Battle_Unit_Attack@mom131:0x9B20E
-  SITE_9B229 = 18,        // Battle_Unit_Attack@mom131:0x9B229
-  SITE_9B23B = 19,        // Battle_Unit_Attack@mom131:0x9B23B
-  SITE_9B28F = 20,        // Battle_Unit_Attack@mom131:0x9B28F
+  SITE_6D3C1 = 1,         // Combat_Click_Grid_Square: mom131:0x6D3C1, mom160:0x6D3C1, com1:0x6D3C1
+  SITE_6D1F3 = 2,         // Combat_Click_Grid_Square: mom131:0x6D1F3, mom160:0x6D1F3, com1:0x6D1F3
+  SITE_6D209 = 3,         // Combat_Click_Grid_Square: mom131:0x6D209, mom160:0x6D209, com1:0x6D209
+  SITE_6D299 = 4,         // Combat_Click_Grid_Square: mom131:0x6D299, mom160:0x6D299, com1:0x6D299
+  SITE_6D2ED = 5,         // Combat_Click_Grid_Square: mom131:0x6D2ED, mom160:0x6D2ED, com1:0x6D2ED
+  SITE_6D30F = 6,         // Combat_Click_Grid_Square: mom131:0x6D30F, mom160:0x6D30F, com1:0x6D30F
+  SITE_6D36A = 7,         // Combat_Click_Grid_Square: mom131:0x6D36A, mom160:0x6D36A, com1:0x6D36A
+  SITE_6D3A9 = 8,         // Combat_Click_Grid_Square: mom131:0x6D3A9, mom160:0x6D3A9, com1:0x6D3A9
+  SITE_9ADD0 = 9,         // Battle_Unit_Attack: mom131:0x9ADD0, mom160:0x9ADD0, com1:0x9ADD0
+  SITE_9AE23 = 10,        // Battle_Unit_Attack: mom131:0x9AE23, mom160:0x9AE23, com1:0x9AE23
+  SITE_9AE55 = 11,        // Battle_Unit_Attack: mom131:0x9AE55, mom160:0x9AE55, com1:0x9AE55
+  SITE_9AE5C = 12,        // Battle_Unit_Attack: mom131:0x9AE5C, mom160:0x9AE5C, com1:0x9AE5C
+  SITE_9AE8E = 13,        // Battle_Unit_Attack: mom131:0x9AE8E, mom160:0x9AE8E, com1:0x9AE8E
+  SITE_9AEC0 = 14,        // Battle_Unit_Attack: mom131:0x9AEC0, mom160:0x9AEC0, com1:0x9AEC0
+  SITE_9AEE1 = 15,        // Battle_Unit_Attack: mom131:0x9AEE1, mom160:0x9AEE1, com1:0x9AEE1
+  SITE_9AECF = 16,        // Battle_Unit_Attack: mom131:0x9AECF, mom160:0x9AECF, com1:0x9AECF
+  SITE_9B20E = 17,        // Battle_Unit_Attack: mom131:0x9B20E, mom160:0x9B20E, com1:0x9B20E
+  SITE_9B229 = 18,        // Battle_Unit_Attack: mom131:0x9B229, mom160:0x9B229, com1:0x9B229
+  SITE_9B23B = 19,        // Battle_Unit_Attack: mom131:0x9B23B, mom160:0x9B23B, com1:0x9B23B
+  SITE_9B28F = 20,        // Battle_Unit_Attack: mom131:0x9B28F, mom160:0x9B28F, com1:0x9B28F
   SITE_SAILING_CITY = 21,
-  SITE_75E39 = 22,        // FUN_75D93@mom131:0x75E39
-  SITE_9EA99 = 23,        // FUN_9E979@mom131:0x9EA99
-  SITE_7B750 = 24,        // FUN_7B750@mom131:0x7B750
-  SITE_75FF5 = 25,        // FUN_75D93@mom131:0x75FF5
-  SITE_RANGED_GATE = 26,  // BU_AttackTarget@mom131:0x992EF
+  SITE_75E39 = 22,        // FUN_75D93: mom131:0x75E39, mom160:0x75E39, com1:0x75E39
+  SITE_9EA99 = 23,        // FUN_9E979: mom131:0x9EA99, mom160:0x9EA99, com1:0x9EA99
+  SITE_7B750 = 24,        // FUN_7B750: mom131:0x7B750, mom160:0x7B750, com1:0x7B750
+  SITE_75FF5 = 25,        // FUN_75D93: mom131:0x75FF5, mom160:0x75FF5, com1:0x75FF5
+  SITE_RANGED_GATE = 26,  // BU_AttackTarget: mom131:0x992EF, mom160:0x992EF, com1:0x992EF
   SITE_CITY_POSITIONS = 27,
   SITE_GRID_DISTANCE = 28,
 };

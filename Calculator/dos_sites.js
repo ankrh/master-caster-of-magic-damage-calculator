@@ -3,15 +3,27 @@
 // The sites at which a request is refused or left unstored and their explanations follow the
 // click's (DOS_REQUEST_REFUSALS).
 //
-// The sites that decide a MoM 1.31 click's admission (native/click_admission.c), one table by site
+// The sites that decide a DOS click's admission (native/click_admission.c), one table by site
 // code, the formatter of the refusal the card and the matrix explain the click with
-// (dosClickRefusal), and the admitted click's exchange (dosClickExchange). tools/build_native.js declares the codes to C as
-// SITE_<name> in the table's order (DOS_NATIVE_SITES, `dos_abi.js`); dosNativeAdmissionResult
-// (`dos_card.js`) decodes the cell result's words by it.
+// (dosClickRefusal), and the admitted click's exchange (dosClickExchange). tools/build_native.js
+// declares the codes to C as SITE_<name> in the table's order (DOS_NATIVE_SITES, `dos_abi.js`);
+// dosNativeAdmissionResult (`dos_card.js`) decodes the cell result's words by it, for the build
+// of the module that made the click (`admission.build`).
 //
 // Each explanation has a `message` in plain words, which the page and the matrix show, and a
-// `detail` naming the engine routine and address, which the page shows on hover.
+// `detail` naming the engine routine and address, which the page shows on hover. A site, and
+// every address a detail names, is the click's build's: `<routine>@<build>:0x<address>` with the
+// build named as dosNativeSite (`dos_module.js`) names it, and `<annotation>:0x<address>` in a
+// detail. tools/port_site_audit.js resolves each site, for each build, in the reconstruction.
 'use strict';
+
+// The reconstruction's annotation token of the site build `build` (DOS_NATIVE_SITE_ANNOTATIONS,
+// `dos_module.js`), by which a detail cites the build's addresses.
+function dosSiteAnnotation(build) {
+  const annotation = DOS_NATIVE_SITE_ANNOTATIONS[build];
+  if (!annotation) throw new Error(`dosSiteAnnotation: ${build} is no site build.`);
+  return annotation;
+}
 
 // Why `Check_Attack_Ranged` (131:0x876C0) does not report the defender visible, by its return.
 const DOS_CHECK_RANGED_REASONS = Object.freeze({
@@ -26,14 +38,36 @@ const DOS_CITY_POSITION_NAMES = Object.freeze({ outside: 'outside the city',
   wall: 'on a wall square', inner: 'on an inner square' });
 
 // One site: its code's name (SITE_<name>); the click status it reports (DOS_NATIVE_CLICK_STATUS),
-// null for one the admission does not report as its site; the engine site it names, or null for a
-// code a ruling or deviation names; the test the card names; whether it decides the exchange
-// (`exchange`); for a refusal its message and detail, from the admission and the context the
-// pair was prepared under; and the matrix rankings' group of the refusal (`ranking`,
-// DOS_REFUSAL_RANKING), null for a site no matchup query refuses at.
+// null for one the admission does not report as its site; the engine site it names
+// (dosEngineSite), or null for a code a ruling or deviation names; the test the card names;
+// whether it decides the exchange (`exchange`); for a refusal its message and detail, from the
+// admission and the context the pair was prepared under; and the matrix rankings' group of the
+// refusal (`ranking`, DOS_REFUSAL_RANKING), null for a site no matchup query refuses at.
 function dosClickSite(name, status, site, test, explanation = {}) {
   return Object.freeze({ name, status, site, test, wall: false, exchange: false, refusal: null,
     detail: null, ranking: null, ...explanation });
+}
+
+// An engine site: its routine, and the statement's address in each site build
+// (DOS_NATIVE_SITE_BUILDS, `dos_module.js`). Every site the table names is at one address in the
+// three builds, whose bytes are identical over Combat_Click_Grid_Square [0x6D1AB,0x6D3EE),
+// Battle_Unit_Attack [0x9AD04,0x9AF46) and its wall arm's tests [0x9B1F4,0x9B2BF)
+// (F449.3.com1-click.evidence.md for CoM 1), FUN_9E979 [0x9E979,0x9EAA0) and FUN_7B750's entry;
+// FUN_75D93's exclusions keep their addresses (131:0x75E2B..0x75E39, 0x75FE7..0x75FF5  com1:=),
+// and BU_AttackTarget's ranged gate is at one address (131:0x992EF  160:0x992EF
+// com1:0x992EF).
+function dosEngineSite(routine, address) {
+  return Object.freeze({ routine,
+    addresses: Object.freeze({ mom131: address, mom160: address, com1: address }) });
+}
+// The label of the engine site `site` (dosEngineSite) in the site build `build`:
+// `<routine>@<build>:0x<address>`.
+function dosEngineSiteLabel(site, build) {
+  const address = site.addresses[build];
+  if (!address) {
+    throw new Error(`dosEngineSiteLabel: ${site.routine} states no address for ${build}.`);
+  }
+  return `${site.routine}@${build}:0x${address}`;
 }
 
 // The matrix rankings' groups of a refusal (ui_matrix.js): no matchup, which neither ranking
@@ -46,11 +80,12 @@ const DOS_REFUSAL_RANKING = Object.freeze({ MATCHUP: 'matchup', ATTACKER: 'attac
 // `Battle_Unit_Attack` call: why in plain words, or a function of the refusal's arguments
 // (dosClickRefusal) stating them, and in the engine's.
 function dosClickHandlerSite(address, ranking, plain, why) {
-  return dosClickSite(address, 'STOPPED', `Combat_Click_Grid_Square@mom131:0x${address}`,
+  return dosClickSite(address, 'STOPPED', dosEngineSite('Combat_Click_Grid_Square', address),
     'Combat_Click_Grid_Square', { ranking,
       refusal: (...args) => 'Attack refused: '
         + `${typeof plain === 'function' ? plain(...args) : plain}.`,
-      detail: (...args) => `Refused by Combat_Click_Grid_Square (131:0x${address}): `
+      detail: (...args) => 'Refused by Combat_Click_Grid_Square '
+        + `(${dosSiteAnnotation(args[0].build)}:0x${address}): `
         + `${typeof why === 'function' ? why(...args) : why}.` });
 }
 
@@ -59,32 +94,33 @@ function dosClickHandlerSite(address, ranking, plain, why) {
 // Ranged attack control states is converted, and refused (CLAUDE.md, *Rulings*).
 const dosAttackKind = ranged => (ranged ? 'ranged' : 'melee');
 function dosExchangeSite(address, ranking, plain, why) {
-  return dosClickSite(address, 'ATTACK', `Battle_Unit_Attack@mom131:0x${address}`,
+  return dosClickSite(address, 'ATTACK', dosEngineSite('Battle_Unit_Attack', address),
     'Battle_Unit_Attack', { exchange: true, ranking,
       refusal: ({ click }) => 'Attack refused: the game would make this '
         + `${dosAttackKind(!click.ranged)} attack a ${dosAttackKind(click.ranged)} attack, `
         + `because ${plain}.`,
-      detail: ({ click }) => `Battle_Unit_Attack (131:0x${address}) would make the attack a `
-        + `${dosAttackKind(click.ranged)} exchange: ${why}. The Ranged attack control states a `
-        + `${dosAttackKind(!click.ranged)} attack, so the attack is refused (CLAUDE.md, `
+      detail: ({ build, click }) => `Battle_Unit_Attack (${dosSiteAnnotation(build)}:0x`
+        + `${address}) would make the attack a ${dosAttackKind(click.ranged)} exchange: ${why}. `
+        + `The Ranged attack control states a ${dosAttackKind(!click.ranged)} attack, so the attack is refused (CLAUDE.md, `
         + '*Rulings*).' });
 }
 
 // A statement of `Battle_Unit_Attack`'s wall arm (combat.c, section F549), which makes no
 // `BU_AttackTarget` call.
 function dosWallSite(address, plain, why) {
-  return dosClickSite(address, 'WALL', `Battle_Unit_Attack@mom131:0x${address}`,
+  return dosClickSite(address, 'WALL', dosEngineSite('Battle_Unit_Attack', address),
     'Battle_Unit_Attack', { wall: true, ranking: DOS_REFUSAL_RANKING.DEFENDER,
       refusal: () => `No attack on either unit: ${plain}, so neither unit takes damage.`,
-      detail: () => `Battle_Unit_Attack's wall arm (131:0x${address}): ${why}. It makes no `
-        + 'BU_AttackTarget call.' });
+      detail: ({ build }) => `Battle_Unit_Attack's wall arm (${dosSiteAnnotation(build)}:0x`
+        + `${address}): ${why}. It makes no BU_AttackTarget call.` });
 }
 
 // A combat-entry test that leaves a side without a combat participant, or the deviation that
-// refuses the matchup.
+// refuses the matchup; its detail a string, or a function of the build's annotation token.
 function dosEntrySite(name, site, test, message, detail) {
   return dosClickSite(name, 'ENTRY', site, test, { ranking: DOS_REFUSAL_RANKING.MATCHUP,
-    refusal: () => message, detail: () => detail });
+    refusal: () => message, detail: ({ build }) => (typeof detail === 'function'
+      ? detail(dosSiteAnnotation(build)) : detail) });
 }
 
 // The cause that left the attacker no movement, for the click handler's movement test
@@ -109,8 +145,8 @@ function dosClickDistance(globals) {
 
 const DOS_LOADER_EXCLUDES = 'Attack refused: the game leaves this unit out of the battle, so '
   + 'one side has no unit to fight.';
-const DOS_LOADER_EXCLUDES_DETAIL = 'The combat loader excludes the special transport unit '
-  + '(131:0x75E39 or 0x75FF5), leaving a side without a combat participant.';
+const DOS_LOADER_EXCLUDES_DETAIL = at => 'The combat loader excludes the special transport '
+  + `unit (${at}:0x75E39 or 0x75FF5), leaving a side without a combat participant.`;
 
 const DOS_CLICK_SITES = Object.freeze([
   dosClickSite('NONE', null, null, null),
@@ -128,8 +164,9 @@ const DOS_CLICK_SITES = Object.freeze([
       + 'movement left (com1:0x6D695, 0x6C5C0..0x6C5E5)'
     : 'the target square holds no unit: the defender is invisible and no '
       + 'unit of the attacker\'s side has Illusion Immunity or stands within one square of it, so '
-      + 'the redraw gives it Image_Effect 5 (131:0x7BF54) and the grid fill FUN_6D3EE writes no '
-      + 'index on its square (131:0x6D61B)')),
+      + `the redraw gives it Image_Effect 5 (${dosSiteAnnotation(admission.build)}:0x7BF54) and `
+      + 'the grid fill FUN_6D3EE writes no index on its square '
+      + `(${dosSiteAnnotation(admission.build)}:0x6D61B)`)),
   dosClickHandlerSite('6D1F3', null, 'the target is on the Attacker\'s own side',
     'the target unit is on the attacker\'s side'),
   dosClickHandlerSite('6D209', null, 'the target is not an active unit in the battle',
@@ -150,8 +187,9 @@ const DOS_CLICK_SITES = Object.freeze([
       + 'gaze attack'
     : 'the Defender is flying, and in melee only an Attacker that flies or has a thrown, breath '
       + 'or gaze attack can reach it'),
-  'BU_Can_Reach_Target (131:0x7645F) finds the defender flying, and '
-    + 'the attacker neither flying nor with any ranged, thrown, breath or gaze attack'),
+  admission => `BU_Can_Reach_Target (${dosSiteAnnotation(admission.build)}:0x7645F) finds the `
+    + 'defender flying, and the attacker neither flying nor with any ranged, thrown, breath or '
+    + 'gaze attack'),
   // CP 1.60's `BU_Can_Melee_Across_City_Wall` refuses under Flying Fortress before its wall tests
   // (160:0x87D3C..0x87D6A), and an attacker those spare, flying or teleporting, the wall tests
   // spare too; so under Flying Fortress the refusal is Flying Fortress's.
@@ -162,11 +200,12 @@ const DOS_CLICK_SITES = Object.freeze([
     : 'the Defender stands on an intact city wall the Attacker cannot strike across from outside, '
       + 'and the Attacker has no missile, boulder or magical ranged attack'),
   (admission, context) => (context.globals.flyingFortress
-    ? 'BU_Can_Melee_Across_City_Wall (160:0x87D3C..0x87D6A) finds Flying Fortress (city '
-      + 'enchantment 8) on the battlefield, the attacker neither flying nor teleporting, and one '
+    ? `BU_Can_Melee_Across_City_Wall (${dosSiteAnnotation(admission.build)}:0x87D3C..0x87D6A) `
+      + 'finds Flying Fortress (city enchantment 8) on the battlefield, the attacker neither flying nor teleporting, and one '
       + 'unit inside the city\'s 4x4 and the other outside it, and the attacker has no boulder, '
       + 'missile or magic ranged attack to shoot with'
-    : 'BU_Can_Melee_Across_City_Wall (131:0x87D2D) finds the defender on '
+    : `BU_Can_Melee_Across_City_Wall (${dosSiteAnnotation(admission.build)}:0x87D2D) finds the `
+      + 'defender on '
       + 'an intact city wall the attacker cannot strike across from outside, and the attacker has '
       + 'no boulder, missile or magic ranged attack to shoot with')),
   dosClickHandlerSite('6D3A9', DOS_REFUSAL_RANKING.ATTACKER, 'the Defender is not next to the Attacker, and the Attacker has '
@@ -175,7 +214,8 @@ const DOS_CLICK_SITES = Object.freeze([
     + 'missile or magic ranged attack'),
   // `Battle_Unit_Attack` refuses a ranged attack beyond distance 1 that `Check_Attack_Ranged`
   // does not report visible.
-  dosClickSite('9ADD0', 'REFUSED', 'Battle_Unit_Attack@mom131:0x9ADD0', 'Battle_Unit_Attack', {
+  dosClickSite('9ADD0', 'REFUSED', dosEngineSite('Battle_Unit_Attack', '9ADD0'),
+    'Battle_Unit_Attack', {
     ranking: DOS_REFUSAL_RANKING.DEFENDER,
     refusal: ({ click }) => {
       const why = DOS_CHECK_RANGED_REASONS[click.rangedCheck];
@@ -185,8 +225,9 @@ const DOS_CLICK_SITES = Object.freeze([
       }
       return `Attack refused: the Attacker cannot see the Defender to shoot at it: ${why}.`;
     },
-    detail: ({ click }) => 'Refused by Battle_Unit_Attack (131:0x9ADD0), testing '
-      + `Check_Attack_Ranged (131:0x876C0), which returns ${click.rangedCheck}.` }),
+    detail: ({ build, click }) => `Refused by Battle_Unit_Attack (${dosSiteAnnotation(build)}:`
+      + `0x9ADD0), testing Check_Attack_Ranged (${dosSiteAnnotation(build)}:0x876C0), which `
+      + `returns ${click.rangedCheck}.` }),
   dosExchangeSite('9AE23', null, 'the Defender is more than one square away',
     'the defender is more than one square away'),
   dosExchangeSite('9AE55', DOS_REFUSAL_RANKING.ATTACKER, 'next to the Defender, the Attacker\'s ranged strength is not more '
@@ -219,16 +260,17 @@ const DOS_CLICK_SITES = Object.freeze([
     + 'calculator does not model a unit with Sailing in a city battle (city walls or a city '
     + 'enchantment is set).', 'A deliberate deviation: Sailing with a stated city refuses the '
     + 'matchup (CLAUDE.md, deliberate deviations).'),
-  dosEntrySite('75E39', 'FUN_75D93@mom131:0x75E39', 'FUN_75D93', DOS_LOADER_EXCLUDES,
+  dosEntrySite('75E39', dosEngineSite('FUN_75D93', '75E39'), 'FUN_75D93', DOS_LOADER_EXCLUDES,
     DOS_LOADER_EXCLUDES_DETAIL),
-  dosEntrySite('9EA99', 'FUN_9E979@mom131:0x9EA99', 'FUN_9E979', 'Attack refused: a unit here '
-    + 'cannot take part in a battle on water, so one side has no unit to fight.', 'The loaded '
-    + 'unit fails the native water-participation test (131:0x9E979), leaving a side without a '
-    + 'combat participant.'),
-  dosEntrySite('7B750', 'FUN_7B750@mom131:0x7B750', 'Combat_Ended', 'Attack refused: the battle '
-    + 'is over before the attack, because one side has no unit left to fight.', 'The native '
-    + 'end-of-combat test leaves no opposing participants before the attack (131:0x7B750).'),
-  dosEntrySite('75FF5', 'FUN_75D93@mom131:0x75FF5', 'FUN_75D93', DOS_LOADER_EXCLUDES,
+  dosEntrySite('9EA99', dosEngineSite('FUN_9E979', '9EA99'), 'FUN_9E979', 'Attack refused: a '
+    + 'unit here cannot take part in a battle on water, so one side has no unit to fight.',
+  at => `The loaded unit fails the native water-participation test (${at}:0x9E979), leaving a `
+    + 'side without a combat participant.'),
+  dosEntrySite('7B750', dosEngineSite('FUN_7B750', '7B750'), 'Combat_Ended', 'Attack refused: '
+    + 'the battle is over before the attack, because one side has no unit left to fight.',
+  at => 'The native end-of-combat test leaves no opposing participants before the attack '
+    + `(${at}:0x7B750).`),
+  dosEntrySite('75FF5', dosEngineSite('FUN_75D93', '75FF5'), 'FUN_75D93', DOS_LOADER_EXCLUDES,
     DOS_LOADER_EXCLUDES_DETAIL),
   // `BU_AttackTarget`'s ranged gate (`combat.c`:4251-4270), which the module reports in the
   // query flags, not as the click's site: a ranged exchange whose attacker has no `ranged`
@@ -239,7 +281,8 @@ const DOS_CLICK_SITES = Object.freeze([
   // `Check_Attack_Ranged` reports the defender visible, so a click the gate refuses is one whose
   // attacker has no ranged strength, and one the click's own `Check_Attack_Ranged` does not
   // report visible halts.
-  dosClickSite('RANGED_GATE', null, 'BU_AttackTarget@mom131:0x992EF', 'BU_AttackTarget', {
+  dosClickSite('RANGED_GATE', null, dosEngineSite('BU_AttackTarget', '992EF'),
+    'BU_AttackTarget', {
     ranking: DOS_REFUSAL_RANKING.ATTACKER,
     refusal: ({ click }) => {
       if (click.rangedCheck !== CHECK_RANGED_VISIBLE) {
@@ -248,8 +291,8 @@ const DOS_CLICK_SITES = Object.freeze([
       }
       return 'Attack refused: the Attacker has no ranged strength.';
     },
-    detail: () => 'Refused by BU_AttackTarget (131:0x992EF): the attacker has no ranged '
-      + 'strength.' }),
+    detail: ({ build }) => `Refused by BU_AttackTarget (${dosSiteAnnotation(build)}:0x992EF): `
+      + 'the attacker has no ranged strength.' }),
   // No pair of squares of the City positions' kinds lies at the click's distance (CLAUDE.md,
   // *Rulings*: positions).
   dosClickSite('CITY_POSITIONS', 'POSITION', null, 'city positions', {
@@ -264,37 +307,46 @@ const DOS_CLICK_SITES = Object.freeze([
     refusal: (admission, { globals }) => 'Attack refused: no two squares of the combat grid lie '
       + `at distance ${dosClickDistance(globals)}; the most the grid allows is `
       + `${Math.max(COMBAT_GRID_WIDTH - 1, COMBAT_GRID_ROWS - 1)}.`,
-    detail: () => `Columns 0..${COMBAT_GRID_WIDTH - 1} and rows 0..${COMBAT_GRID_ROWS - 1} `
-      + '(Range_To_Battle_Unit, 131:0x9B53F..0x9B585; grid bounds, 131:0xDB876..0xDB890) '
+    detail: ({ build }) => `Columns 0..${COMBAT_GRID_WIDTH - 1} and rows `
+      + `0..${COMBAT_GRID_ROWS - 1} (Range_To_Battle_Unit, ${dosSiteAnnotation(build)}:`
+      + `0x9B53F..0x9B585; grid bounds, ${dosSiteAnnotation(build)}:0xDB876..0xDB890) `
       + '(CLAUDE.md, *Rulings*: positions).' }),
 ]);
 const DOS_CLICK_SITE = Object.freeze(Object.fromEntries(
   DOS_CLICK_SITES.map(({ name }, code) => [name, code])));
 
+// The label of the table entry `entry`'s engine site in the site build `build`
+// (dosEngineSiteLabel), or null for an entry a ruling or deviation names.
+function dosClickSiteLabel(entry, build) {
+  return entry.site ? dosEngineSiteLabel(entry.site, build) : null;
+}
+
 // The refusal the decoded admission `admission` (dosNativeAdmissionResult) reports, explained, for
 // a pair prepared under `context` (dosCreatePreparationContext), whose attacker's preparation is
-// `attacker` where the caller has it (dosPrepareUnit): the test, the site, whether it is the wall
-// arm's, the message, its detail and its ranking group; null where the admission reports none.
+// `attacker` where the caller has it (dosPrepareUnit): the test, the site in the admission's
+// build, whether it is the wall arm's, the message, its detail and its ranking group; null where
+// the admission reports none.
 function dosClickRefusal(admission, context, attacker = null) {
   if (admission.refusal === null) return null;
   const entry = DOS_CLICK_SITES[admission.refusal];
   if (!entry || !entry.refusal) {
     throw new Error(`dosClickRefusal: site code ${admission.refusal} explains no refusal.`);
   }
-  return { test: entry.test, site: entry.site, ...(entry.wall ? { wall: true } : {}),
+  return { test: entry.test, site: dosClickSiteLabel(entry, admission.build),
+    ...(entry.wall ? { wall: true } : {}),
     message: entry.refusal(admission, context, attacker), detail: entry.detail(admission, context),
     ranking: entry.ranking };
 }
 
 // The exchange the admitted click `admission` makes: whether `Battle_Unit_Attack` passes
 // `BU_AttackTarget` its ranged flag, which is the kind of attack the Ranged attack control
-// states, and the statement that decided it.
+// states, and the statement that decided it, in the admission's build.
 function dosClickExchange(admission) {
   const entry = DOS_CLICK_SITES[admission.click.code];
   if (!entry || !entry.exchange) {
     throw new Error(`dosClickExchange: site code ${admission.click.code} decides no exchange.`);
   }
-  return { ranged: admission.click.ranged, site: entry.site };
+  return { ranged: admission.click.ranged, site: dosClickSiteLabel(entry, admission.build) };
 }
 
 // --- The no-effect marks' explanations ---
