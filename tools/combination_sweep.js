@@ -1,4 +1,4 @@
-// INSTRUMENT: DOS combination sweep (MoM 1.31, MoM CP 1.60), seeded cases that mark many effects at once, each compared with the build's WIZARDS.EXE by both DOS instruments. Read by whoever runs F784 and diagnoses its disagreements.
+// INSTRUMENT: DOS combination sweep (MoM 1.31, MoM CP 1.60, CoM 1), seeded cases that mark many effects at once, each compared with the build's executable by both DOS instruments. Read by whoever runs a sweep row (F792, F821) and diagnoses its disagreements.
 'use strict';
 
 // Each case is a fixture-shaped object (the preset applier's input, `presetToCardState`) added
@@ -11,8 +11,10 @@
 // The marks are the build's control table's rows (`CONTROL_TABLES`): on each side its requests,
 // curses included, its mutation, wizard globals, retort and received bonuses, and on a custom side
 // its innate abilities and DOS special flags; in the globals, the global requests and settings,
-// each select setting by value, and each side's City position by value. A side is a non-hero
-// roster unit or a custom unit with random numbers, Level, Weapon and Damage Taken.
+// each select setting by value, each number setting NUM_GLOBALS names by value, and each side's
+// City position by value; a row of a kind UNDRAWN_KINDS names is never marked. A side is a non-hero
+// roster unit or a custom unit with random numbers, a Level the support table ports, Weapon and
+// Damage Taken.
 //
 // Two kinds of case, in this order:
 //   - covering: each is the best of CANDIDATES random cases, each starting from a pair of marks no
@@ -66,7 +68,7 @@
 // --plan generates the cases and prints the coverage after each tenth of them, without
 // running any; with --out, it also writes cases.json there.
 //
-// Usage: node tools/combination_sweep.js --version mom_1.31|mom_cp_1.60.00
+// Usage: node tools/combination_sweep.js --version mom_1.31|mom_cp_1.60.00|com_6.08
 //          [--seed N] [--cases N] [--heavy N] [--hours H]
 //          [--seconds S] [--samples N] [--oracle-seed S] [--roster-share X] [--ranged-share X]
 //          [--city-share X]
@@ -117,6 +119,13 @@ const ANCHOR_SETS = {
   newControls: new Set(['eternalNightHeld', 'massInvisibility', 'flyingFortress', 'windWalking',
     'allyWindWalking']),
 };
+// The number globals the sweep draws, each a mark per value: CoM 1's holder counts, Chaos Surge
+// 1..5 (TASKS.md, *CoM 1 control set*: "a globals count of holders, 0–5") and Eternal Night's other
+// holders 1..3 (its field's range).
+const NUM_GLOBALS = { chaosSurge: [1, 5], eternalNightOthers: [1, 3] };
+// The row kinds the sweep never marks, each with its reason: the oracle's protocol loads every unit
+// at the combat start and does not run CoM 1's combat-summon load (oracle_compare.js skips it).
+const UNDRAWN_KINDS = { summon: 'the oracle cannot state a unit summoned during the combat' };
 const FOCUS_ATTACKS = 0.6;        // --focus: a custom side's share with a thrown, breath or gaze
 const FRAGILE_LEFT = 0.3;         // --fragile-share: the most of its total HP a fragile side keeps
 
@@ -142,8 +151,9 @@ function generator(seed) {
 function markUniverse(core) {
   const marks = [];
   for (const row of core.CONTROL_TABLES[core.version]) {
-    if (['request', 'mutation', 'wizardGlobal', 'retort', 'receivedBonus', 'ally', 'innate',
-      'specialFlag'].includes(row.kind)) {
+    if (row.kind in UNDRAWN_KINDS) continue;
+    if (['request', 'mutation', 'wizardGlobal', 'retort', 'receivedBonus', 'ally', 'perSide',
+      'innate', 'specialFlag'].includes(row.kind)) {
       for (const side of ['a', 'b']) {
         marks.push({ id: `${side}.${row.key}`, side, key: row.key, kind: row.kind,
           customOnly: row.kind === 'innate' || row.kind === 'specialFlag' });
@@ -160,6 +170,14 @@ function markUniverse(core) {
         for (const value of core.fieldValues(field).filter(v => v !== off)) {
           marks.push({ id: `g.${row.key}=${value}`, side: null, key: row.key, kind: row.kind, value,
             city });
+        }
+      } else if (field.type === 'num' && NUM_GLOBALS[row.key]) {
+        const [lo, hi] = NUM_GLOBALS[row.key];
+        if (lo < Math.max(1, field.min) || hi > field.max) {
+          throw new Error(`markUniverse: NUM_GLOBALS ${row.key} ${lo}..${hi} is outside its field`);
+        }
+        for (let value = lo; value <= hi; value++) {
+          marks.push({ id: `g.${row.key}=${value}`, side: null, key: row.key, kind: row.kind, value });
         }
       } else {
         throw new Error(`markUniverse: global ${row.key} is a ${field.type} control the sweep `
@@ -186,7 +204,10 @@ const pick = (rand, list) => list[Math.floor(rand() * list.length)];
 // attack, or a custom card with one of those types.
 // With `pinned`, the roster unit --roster-unit names.
 function drawUnit(rand, core, draw, ranged, roster, pinned = false) {
-  const levels = core.fieldValues(core.cardField('level'), core.version);
+  // The Levels the build's support table ports (`DOS_SUPPORT_TABLES`): CoM 1's control also offers
+  // Ultra Elite and Champion, which its table names unsupported.
+  const ported = core.dosSupportTable(core.version).level;
+  const levels = core.fieldValues(core.cardField('level'), core.version).filter(l => l in ported);
   const weapons = core.fieldValues(core.cardField('weapon'));
   const unit = { level: pick(rand, levels), weapon: pick(rand, weapons) };
   if (pinned) {
@@ -437,7 +458,8 @@ function main() {
   const { realm, context } = prepared;
   useRealm(prepared, version);
   const core = bindings(context, ['CONTROL_TABLES', 'VERSION_DATA', 'versionBaseRaces',
-    'fieldValues', 'cardField', 'globalField', 'DOS_RANGED_TYPES', 'THROWN_TYPES', 'GAZE_TYPES']);
+    'fieldValues', 'cardField', 'globalField', 'DOS_RANGED_TYPES', 'THROWN_TYPES', 'GAZE_TYPES',
+    'dosSupportTable']);
   core.DOS_ATTACK_TYPES = [...core.DOS_RANGED_TYPES, ...core.THROWN_TYPES, ...core.GAZE_TYPES];
   core.version = version;
   core.roster = Object.values(core.VERSION_DATA[version]).filter(u => !u.isHero);
