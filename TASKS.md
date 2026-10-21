@@ -20,7 +20,6 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
 | 2 | **F821** | CoM 1 sweep against the oracle: the sweep covers CoM 1 and a bounded run agrees (its one defect fixed); the full run (about 4 h) awaits the user's approval. Category: other. |
 | 3 | **F837** | What CoM 1 does with the combat-summon loader's −1 return for a Demon that loses its d4 draw (`BU_UnitLoadToBattle`, `com1:0x75D27..0x75D3B`): whether a Caster 40 Demon remains on the field. If it does, the card states which outcome was drawn, as Chaos Channels' outcomes are stated, and F818's Demon proposal is replaced. Approved 2026-10-21. Category: binary reconstruction. |
-| 4 | **F835** | Move the `UE_`, `IP_` and `MV_` constant tables `combat.c` and `unitcalc.c` each define into `dos_globals.h`, one home each. After F831's reconstruction. Approved 2026-10-21. Category: documentation. |
 
 ### Later: the modern versions
 

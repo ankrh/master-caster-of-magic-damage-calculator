@@ -66,85 +66,13 @@
 #define BU_PA_OWN_ATTACK            0
 #define BU_PA_COUNTERATTACK         1
 
-#define RAT_CLASS(value)            ((value) / 10)
-#define RAT_CLASS_MAGIC             3
-#define RAT_MAGIC_FIRST             30
-#define RAT_MAGIC_LAST_EXCL         40
-/* A stored ranged_type byte of 0xFF means no ranged attack: every non-ranged 1.31 unit_types row
-   stores it, and the engine tests and writes it as 0xFF (131:0x8F437, 0x9B0D5). Layouts:
-   F398.records.evidence.md. */
-#define RAT_NONE                    (-1)
-/* BU_ProcessAttack's attack_ranged_type key for its melee channel, pushed as 0 at 131:0x99C59
-   and stored at 0x99C66; Battle_Unit_Attack_Magic_Realm's value table at 0x9A857 starts with it. */
-#define RAT_MELEE_CHANNEL           0
-/* Battle_Unit_Has_Ranged_Attack's signed lower bound (`cmp byte [bx+2],0 / jle`, 131:0x9BB19); RAT_NONE
-   and RAT_MELEE_CHANNEL both fail it. */
-#define RAT_RANGED_FLOOR            0
-#define RAT_ROCK                    10
-#define RAT_CANNON                  11
-#define RAT_BOW                     20
-#define RAT_SLING                   21
-#define RAT_UNKNOWN                 22
-#define RAT_LIGHTNING               30
-#define RAT_FIREBALL                31
-#define RAT_SORCERY                 32
-#define RAT_DEATH_BOLT              33
-#define RAT_ICE_BOLT                34
-#define RAT_PRIEST_SHAMAN           35
-#define RAT_DROW                    36
-#define RAT_SPRITE                  37
-#define RAT_NATURE_BOLT             38
-#define RAT_THROWN                  100
-#define RAT_FIRE_BREATH             101
-#define RAT_LIGHTNING_BREATH        102
-#define RAT_STONING_GAZE            103
-#define RAT_MULTIPLE_GAZE           104
-#define RAT_DEATH_GAZE              105
+/* The RAT_, BUE_, ATT_, USA_, USA2_, UA_, UE_, MV_, race, CITY_ENCHANT_, CE_ and HSA_ tables,
+   HUMAN_PLAYER_IDX and HERO_SLOT_NONE are in dos_globals.h. */
 
-#define BUE_BLACK_SLEEP             0x0040
-#define BUE_HASTE                   0x0800
-#define ATT_ARMOR_PIERCING          0x0001
-#define ATT_FIRST_STRIKE            0x0002
-#define ATT_DOOM_DAMAGE             0x0010
-#define ATT_AUTOMATIC_DAMAGE        ATT_DOOM_DAMAGE
-#define ATT_POISON                  0x0004
-#define ATT_LIFE_STEAL              0x0008
-#define ATT_DESTRUCTION             0x0020
-#define ATT_ILLUSIONARY             0x0040
-#define ATT_STONING_TOUCH           0x0080
-#define ATT_DEATH_TOUCH             0x0200
-#define ATT_DISPEL_EVIL             0x0800
-#define ATT_ELDRITCH_WEAPON         0x4000
-#define ATT_DAMAGE_LIMIT            0x2000
-#define ATT_SUPERNATURAL            0x2000
-#define ATT_AREA                    0x1000
-#define ATT_WARP_LIGHTNING          0x8000
-#define USA_IMMUNITY_STONING        0x0002
-#define USA_IMMUNITY_FIRE           0x0001
-#define USA_IMMUNITY_MISSILES       0x0004
-#define USA_IMMUNITY_ILLUSION       0x0008
-#define USA_IMMUNITY_MAGIC          0x0020
-#define USA_IMMUNITY_DEATH          0x0040
-#define USA_IMMUNITY_POISON         0x0080
-#define USA_IMMUNITY_WEAPON         0x0100
-#define USA_UNKNOWN_0200            0x0200
-#define USA_UNKNOWN_8000            0x8000
-#define USA_HIGH_BYTE(value)        ((uint8_t)(((value) >> 8) & 0xFF))
 #define COM1_DEMON_ATTRIBS_1_HIGH   \
     USA_HIGH_BYTE(USA_IMMUNITY_WEAPON | USA_UNKNOWN_0200 | USA_UNKNOWN_8000) /* raw 0x83 */
 #define USA_CREATE_UNDEAD_BLOCK_131 USA_IMMUNITY_MAGIC       /* raw 0x0020 */
 #define USA_CREATE_UNDEAD_BLOCK_LATER (USA_IMMUNITY_MAGIC | USA_IMMUNITY_DEATH) /* raw 0x0060 */
-#define USA2_IMMOLATION             0x08
-#define USA2_CAUSE_FEAR             0x20
-#define UA_INVISIBILITY             0x0040
-#define UA_FANTASTIC                0x0001
-#define UA_LARGE_SHIELD             0x0002
-#define UA_CREATE_UNDEAD            0x0080
-#define UA_LONG_RANGE               0x0100
-#define UA_NEGATE_FIRST_STRIKE      0x8000
-#define USA_CASTER_20               0x2000
-#define USA_CASTER_40               0x4000
-#define USA_CASTER_MASK             (USA_CASTER_20 | USA_CASTER_40) /* raw 0x6000 */
 
 #define RANGED_ATTACK_REFUSED       (-5)
 #define MOM_HASTE_MANA_FLOOR        6
@@ -152,29 +80,6 @@
 #define COM1_HASTE_MANA_FLOOR       10 /* unreachable arm */
 #define COM1_HASTE_MANA_COST        5  /* unreachable arm */
 #define COM1_FIRST_STRIKE_HP_CEILING 25
-#define UE_CLOAK_OF_FEAR            0x00000008UL
-#define UE_RESIST_ELEMENTS          0x00000200UL
-#define UE_ELEMENTAL_ARMOR          0x00000400UL
-#define UE_INVISIBILITY             0x00008000UL
-#define UE_SPELL_LOCK               0x00004000UL
-#define UE_RESIST_MAGIC             0x00040000UL
-#define UE_BLESS                    0x02000000UL
-#define UE_TRUE_SIGHT               0x00400000UL
-#define UE_RIGHTEOUSNESS            0x40000000UL
-#define UE_INVULNERABILITY          0x80000000UL
-#define MV_FLYING                   0x0008
-#define MV_TELEPORT                 0x0010
-#define MV_MERGING                  0x0080
-#define MV_UNKNOWN_0800             0x0800 /* CoM 1 Moves2: halve changed movement maximum */
-#define MV_UNKNOWN_1000             0x1000 /* CoM 1 Moves2: suppress movement carry-over */
-#define RACE_FIRST_FANTASTIC        0x0F
-#define RACE_REALM_BIAS             0x10
-#define RACE_CHAOS                  0x12
-#define RACE_NATURE                 0x10
-#define RACE_LIFE                   0x13
-#define RACE_DEATH                  0x14
-#define rt_Fantastic_No_Realm       0x15
-#define HERO_SLOT_NONE              (-1)
 #define SPELL_FIREBALL              0x60
 #define SPELL_SHATTER               0x58
 #define SPELL_VERTIGO               0x35
@@ -212,9 +117,6 @@
 #define TARGET_TYPE_OWN_HERO     0x17  /* 0x86330: controller_idx == 0 arm, Hero_Slot (_UNITS +6) > -1 -> DI = 1;
                                           0x86330 / com1 0x86345 */
 #define TARGET_TYPE_UNKNOWN_1E   0x1E  /* 0x85E34 square scan; 0x85F27 / 0x86307 set DI = 1 */
-#define BUE_WEAKNESS                0x0020
-#define BUE_VERTIGO                 0x0001
-#define BUE_SHATTER                 0x0010
 #define COM1_SHATTER_CONFLICT_MASK  0x0052
 #define SPELL_RECORD_CLASS_OFFSET   0x15
 #define SPELL_RECORD_EFFECT_OFFSET  0x20
@@ -249,7 +151,6 @@
 /* g_C8B4 bits, set by 0x8972C from the battlefield (MoM 1.31 and CP 1.60) */
 #define G_C8B4_WALLED               0x0001 /* 0x897C3..0x897C9: walled == 1 */
 #define G_C8B4_WALL_OF_FIRE         0x0002 /* 0x897ED..0x897F3: wall_of_fire == 1 */
-#define HUMAN_PLAYER_IDX            0
 #define FIGURE_SLOT_MAP_BYTES       0x0012
 #define COM1_DEMON_SLOT_FLOOR       0x0013
 #define COM1_DEMON_GRANT_DICE       4
@@ -266,13 +167,6 @@
 #define MOM_RANGED_DISTANCE_DIVISOR 3
 #define COM1_RANGED_DISTANCE_DIVISOR 4
 #define LONG_RANGE_DISTANCE_PENALTY 1
-#define HSA_CHARMED                 0x10000000UL
-#define HSA_LEADERSHIP              0x00000001UL
-#define HSA_LEADERSHIP2             0x00000002UL
-#define HSA_PRAYERMASTER            0x01000000UL
-#define HSA_PRAYERMASTER2           0x02000000UL
-#define HSA_LEADERSHIP_MASK_LO      0x0003
-#define HSA_PRAYERMASTER_MASK_HI    0x0300
 #define D10_SIDES                   10
 #define ROLL_TARGET_BASE            8
 #define COM1_TOBLOCK_DIE_LIMIT      15
@@ -318,7 +212,6 @@
 #define COM1_WALL_OF_FIRE_STRENGTH      10
 #define NUM_NODES                       30
 #define NF_GUARDIAN                     0x02
-#define CITY_ENCHANT_HEAVENLY_LIGHT     0x15
 
 /* R6.5d battlefield aggregation constants and exact DOS data-segment locations. */
 #define COMBAT_STRUCTURE_CITY               0x0001
@@ -326,10 +219,6 @@
 #define PLAYER_RECORD_BYTES                 0x04C8
 #define DSEG_PLAYER_GLOBALS_0                0xA34C
 #define PLAYER_GLOBAL_ETERNAL_NIGHT          0x00
-#define CITY_ENCHANT_CLOUD_OF_SHADOW         0x06
-#define CE_TRUE_LIGHT_DEFENDER               0x01
-#define CE_DARKNESS_ATTACKER                 0x02
-#define CE_DARKNESS_DEFENDER                 0x03
 #define COMBAT_ENCHANTMENT_FROM_CITY         0x02
 #define COMBAT_ENCHANTMENT_FROM_GLOBAL       0x03
 #define BU_ATTRIBS2_RESIST_ALL               0x40
@@ -1022,23 +911,11 @@ void __far Sort_Battle_Unit_Indices_By_Movement_Points(int16_t *indices,
 #define BUS_FLEE                             0x02
 #define BUS_UNINVOLVED                       0x03
 #define BUS_OVERFLOW_REPROCESS               0x0C
-#define BUE_CONFUSION                        0x0002
-#define BUE_CREATURE_BINDING                 0x2000
-#define BUE_POSSESSION                       0x4000
-#define UA_CREATE_OUTPOST                    0x0020
-#define UA_NONCORPOREAL                      0x0800
-#define UA_REGENERATION                      0x2000
 #define ATTRIB1_REJECT_MASK                  0x0060
 #define ATTRIB1_UNDEAD_MARK                  0x0040
-#define UM_UNDEAD                            0x20
-#define UE_REGENERATION_LOW                  0x00000040UL
-#define UE_MYSTIC_SURGE                      0x00200000UL
-#define RACE_ARCANE_BOUND                    0x0F
-#define COM1_UNITTYPE_NORMAL_CEILING         0x97 /* R6.1a, Q18 */
 #define UNITTYPE_GARGOYLES                   0x9C
 #define UNITTYPE_ZOMBIES                     0xAE
 #define NEUTRAL_PLAYER                       5
-#define HUMAN_PLAYER                         0
 #define UNDEAD_DIRECT_ATTRIBUTE_SKILL_GATE   0x00F0
 #define MAX_STACK_AFTER_CONVERSION           10
 #define MAX_RECOVERED_ITEMS                  18
@@ -1078,7 +955,7 @@ void far End_Of_Combat(int16_t winner, int16_t *item_count,
     /* 131:—  160:—  com1:0x9BCFF */ GOLD_REWARD = 0;
 
     /* 131:—  160:—  com1:0x9BD05 */
-    if (winner < HUMAN_PLAYER || winner > NEUTRAL_PLAYER)
+    if (winner < HUMAN_PLAYER_IDX || winner > NEUTRAL_PLAYER)
         /* 131:—  160:—  com1:0x9BD11 */
         for (i = 0; i < COMBAT_UNIT_COUNT; ++i)
             /* 131:—  160:—  com1:0x9BD15 */
@@ -1144,8 +1021,8 @@ void far End_Of_Combat(int16_t winner, int16_t *item_count,
         if (_battle_units[i].status <= BUS_DEAD || _battle_units[i].status == BUS_FLEE ||
             _battle_units[i].status == BUS_RECALLED) {
             /* 131:—  160:—  com1:0x9BFED */
-            if ((_battle_units[i].Move_Flags & 0x0100) || (_battle_units[i].Abilities & UA_REGENERATION) ||
-                (enchantments & UE_REGENERATION_LOW)) {
+            if ((_battle_units[i].Move_Flags & MV_COM1_REGENERATES) || (_battle_units[i].Abilities & UA_REGENERATION) ||
+                (enchantments & UE_REGENERATION)) {
                 /* 131:—  160:—  com1:0x9C016 */
                 if (_battle_units[i].controller_idx == winner && _battle_units[i].status != BUS_RECALLED)
                     /* 131:—  160:—  com1:0x9C02D */ _battle_units[i].status = BUS_ACTIVE;
@@ -1158,12 +1035,12 @@ void far End_Of_Combat(int16_t winner, int16_t *item_count,
 
         /* 131:—  160:—  com1:0x9C083 */
         if (_battle_units[i].status != BUS_UNINVOLVED) {
-            if (_battle_units[i].controller_idx == HUMAN_PLAYER)
+            if (_battle_units[i].controller_idx == HUMAN_PLAYER_IDX)
                 /* 131:—  160:—  com1:0x9C098 */ human_strength += _battle_units[i].cost;
             if (_battle_units[i].status != BUS_ACTIVE) {
                 /* 131:—  160:—  com1:0x9C0AC */
                 int16_t lost = (_battle_units[i].status == BUS_FLEE) ? _battle_units[i].cost / 2 : _battle_units[i].cost;
-                if (_battle_units[i].controller_idx != HUMAN_PLAYER)
+                if (_battle_units[i].controller_idx != HUMAN_PLAYER_IDX)
                     /* 131:—  160:—  com1:0x9C0B2 */ enemy_lost_strength += lost;
                 else
                     /* 131:—  160:—  com1:0x9C0BC */ human_lost_strength += lost;
@@ -1232,7 +1109,7 @@ reprocess_overflow:
 
         /* 131:—  160:—  com1:0x9C398 */
         if (PLAYER(winner)->Globals[PLAYER_GLOBAL_ZOMBIE_MASTERY] > 0 && _battle_units[i].status == BUS_DEAD &&
-            !(_battle_units[i].Attribs_1 & ATTRIB1_REJECT_MASK) && _battle_units[i].race < RACE_ARCANE_BOUND &&
+            !(_battle_units[i].Attribs_1 & ATTRIB1_REJECT_MASK) && _battle_units[i].race < RACE_FIRST_FANTASTIC &&
             _UNITS[_battle_units[i].unit_idx].Hero_Slot == -1) {
             /* Raw 0x9C3FF comparison with 9 is followed by unconditional JMP 0x9C408. */
             if (_battle_units[i].controller_idx != winner) {
@@ -1280,13 +1157,13 @@ reprocess_overflow:
                 /* 131:—  160:—  com1:0x9C5B3 */ PLAYER(COMBAT_DEFENDER)->fame = MAX(0, PLAYER(COMBAT_DEFENDER)->fame);
             }
             /* 131:—  160:—  com1:0x9C5D4 */
-            if (COMBAT_DEFENDER == HUMAN_PLAYER)
+            if (COMBAT_DEFENDER == HUMAN_PLAYER_IDX)
                 /* 131:—  160:—  com1:0x9C5DB */ GUI_MULTIPURPOSE_INT -= CITY(COMBAT_ENV_INDEX)->size;
 
             /* One call at 0x9C600; 0x9C603 tests its inherited-SI result. */
             /* 131:—  160:—  com1:0x9C600 */
             if (bp_helper_city_requires_automatic_raze()) RAZE_CITY = 1;
-            else if (winner == HUMAN_PLAYER) {
+            else if (winner == HUMAN_PLAYER_IDX) {
                 /* 131:—  160:—  com1:0x9C615 */
                 if (MAGIC_SET_RAZE_CITY == 1 && Raze_City_Prompt(DS_5EA6) == 0)
                     /* 131:—  160:—  com1:0x9C62C */ RAZE_CITY = 1;
@@ -1297,7 +1174,7 @@ reprocess_overflow:
             if (!RAZE_CITY) {
                 /* 131:—  160:—  com1:0x9C658 */ GOLD_REWARD = MAX(0, CITY(COMBAT_ENV_INDEX)->size - 2);
                 /* 131:—  160:—  com1:0x9C67E */ PLAYER(winner)->fame += GOLD_REWARD;
-                /* 131:—  160:—  com1:0x9C694 */ if (winner == HUMAN_PLAYER) GUI_MULTIPURPOSE_INT += GOLD_REWARD;
+                /* 131:—  160:—  com1:0x9C694 */ if (winner == HUMAN_PLAYER_IDX) GUI_MULTIPURPOSE_INT += GOLD_REWARD;
                 /* 131:—  160:—  com1:0x9C6A1 */ GOLD_REWARD = 0;
                 /* 131:—  160:—  com1:0x9C6AC */
                 if (UNKNOWN_WORD_912A == 0) {
@@ -1310,7 +1187,7 @@ reprocess_overflow:
             } else {
                 /* CoM raw adds, rather than subtracts, both summary and fame. */
                 /* 131:—  160:—  com1:0x9C705 */ GOLD_REWARD = CITY(COMBAT_ENV_INDEX)->size;
-                /* 131:—  160:—  com1:0x9C71B */ if (winner == HUMAN_PLAYER) GUI_MULTIPURPOSE_INT += GOLD_REWARD;
+                /* 131:—  160:—  com1:0x9C71B */ if (winner == HUMAN_PLAYER_IDX) GUI_MULTIPURPOSE_INT += GOLD_REWARD;
                 /* 131:—  160:—  com1:0x9C728 */ PLAYER(winner)->fame += GOLD_REWARD;
                 /* 131:—  160:—  com1:0x9C73A */ PLAYER(winner)->fame = MAX(0, PLAYER(winner)->fame);
                 /* 131:—  160:—  com1:0x9C747 */ GOLD_REWARD = 0;
@@ -1439,7 +1316,7 @@ reprocess_overflow:
         if (!remove && _UNITS[_battle_units[i].unit_idx].owner_idx == NEUTRAL_PLAYER) {
             if (COMBAT_ENVIRONMENT != 0) {
                 if (COMBAT_ENVIRONMENT != 1) remove = true;
-                else if (_battle_units[i].race >= RACE_ARCANE_BOUND && winner == NEUTRAL_PLAYER) remove = true;
+                else if (_battle_units[i].race >= RACE_FIRST_FANTASTIC && winner == NEUTRAL_PLAYER) remove = true;
             }
         }
 
@@ -1461,7 +1338,7 @@ reprocess_overflow:
                 else {
                     /* 131:—  160:—  com1:0x9CC93 */ diplomatic_value += Random(5);
                     /* 131:—  160:—  com1:0x9CCA0 */
-                    if (_battle_units[i].Construction > 0 || (_battle_units[i].Abilities & UA_CREATE_OUTPOST))
+                    if (_battle_units[i].Construction > 0 || (_battle_units[i].Abilities & UA_CREATEOUTPOST))
                         /* 131:—  160:—  com1:0x9CCC9 */ diplomatic_value += Random(20);
                 }
             }
@@ -1489,7 +1366,7 @@ reprocess_overflow:
                 if (_battle_units[i].controller_idx != winner) {
                     int16_t fame_loss = (_UNITS[_battle_units[i].unit_idx].Level + 1) / 2;
                     /* 131:—  160:—  com1:0x9CF29 */
-                    if (_battle_units[i].controller_idx == HUMAN_PLAYER) GUI_MULTIPURPOSE_INT -= fame_loss;
+                    if (_battle_units[i].controller_idx == HUMAN_PLAYER_IDX) GUI_MULTIPURPOSE_INT -= fame_loss;
                     /* 131:—  160:—  com1:0x9CF67 */ PLAYER(_battle_units[i].controller_idx)->fame -= fame_loss;
                 }
             }
@@ -1517,7 +1394,7 @@ reprocess_overflow:
     }
 
     /* 131:—  160:—  com1:0x9D17C */
-    if (COMBAT_DEFENDER != HUMAN_PLAYER && COMBAT_DEFENDER != NEUTRAL_PLAYER &&
+    if (COMBAT_DEFENDER != HUMAN_PLAYER_IDX && COMBAT_DEFENDER != NEUTRAL_PLAYER &&
         COMBAT_ATTACKER != NEUTRAL_PLAYER)
         /* 131:—  160:—  com1:0x9D191 */
         Change_Relations(-diplomatic_value, COMBAT_ATTACKER, COMBAT_DEFENDER,
@@ -1541,24 +1418,24 @@ reprocess_overflow:
 
     /* 131:—  160:—  com1:0x9D29C */
     if (winner != NEUTRAL_PLAYER && experience >= FAME_XP_THRESHOLD) {
-        /* 131:—  160:—  com1:0x9D2AE */ if (winner == HUMAN_PLAYER) ++GUI_MULTIPURPOSE_INT;
+        /* 131:—  160:—  com1:0x9D2AE */ if (winner == HUMAN_PLAYER_IDX) ++GUI_MULTIPURPOSE_INT;
         /* 131:—  160:—  com1:0x9D2B8 */ ++PLAYER(winner)->fame;
         /* 131:—  160:—  com1:0x9D2D7 */
         if (winner == COMBAT_ATTACKER) {
             /* 131:—  160:—  com1:0x9D2E0 */
             if (PLAYER(COMBAT_DEFENDER)->fame > 20) {
-                /* 131:—  160:—  com1:0x9D2F1 */ if (COMBAT_DEFENDER == HUMAN_PLAYER) --GUI_MULTIPURPOSE_INT;
+                /* 131:—  160:—  com1:0x9D2F1 */ if (COMBAT_DEFENDER == HUMAN_PLAYER_IDX) --GUI_MULTIPURPOSE_INT;
                 /* 131:—  160:—  com1:0x9D2FC */ --PLAYER(COMBAT_DEFENDER)->fame;
             }
         } else if (PLAYER(COMBAT_ATTACKER)->fame > 20) { /* com1:0x9D30C */
-            /* 131:—  160:—  com1:0x9D31D */ if (COMBAT_ATTACKER == HUMAN_PLAYER) --GUI_MULTIPURPOSE_INT;
+            /* 131:—  160:—  com1:0x9D31D */ if (COMBAT_ATTACKER == HUMAN_PLAYER_IDX) --GUI_MULTIPURPOSE_INT;
             /* 131:—  160:—  com1:0x9D328 */ --PLAYER(COMBAT_ATTACKER)->fame;
         }
     }
-    /* 131:—  160:—  com1:0x9D336 */ if (winner == HUMAN_PLAYER) GUI_MULTIPURPOSE_INT += rare_foe;
+    /* 131:—  160:—  com1:0x9D336 */ if (winner == HUMAN_PLAYER_IDX) GUI_MULTIPURPOSE_INT += rare_foe;
     /* 131:—  160:—  com1:0x9D343 */ PLAYER(winner)->fame += rare_foe;
     /* 131:—  160:—  com1:0x9D354 */
-    if (COMBAT_ATTACKER == HUMAN_PLAYER || COMBAT_DEFENDER == HUMAN_PLAYER)
+    if (COMBAT_ATTACKER == HUMAN_PLAYER_IDX || COMBAT_DEFENDER == HUMAN_PLAYER_IDX)
         /* 131:—  160:—  com1:0x9D362 */ Combat_Results_Scroll();
 
     /* 131:—  160:—  com1:0x9D367 */
@@ -1571,7 +1448,7 @@ reprocess_overflow:
             /* 131:—  160:—  com1:0x9D3B3 */ bp_helper_add_experience_to_unit(experience);
 
     /* 131:—  160:—  com1:0x9D3F9 */
-    if (COMBAT_ATTACKER == HUMAN_PLAYER || COMBAT_DEFENDER == HUMAN_PLAYER) {
+    if (COMBAT_ATTACKER == HUMAN_PLAYER_IDX || COMBAT_DEFENDER == HUMAN_PLAYER_IDX) {
         /* 131:—  160:—  com1:0x9D40A */
         if (zombies > 0) {
             /* 131:—  160:—  com1:0x9D410 */ itoa(zombies, temp_buffer, 10);
@@ -1586,7 +1463,7 @@ reprocess_overflow:
             /* 131:—  160:—  com1:0x9D481 */ strcpy(GUI_NEAR_MSG, temp_buffer);
             /* 131:—  160:—  com1:0x9D490 */ strcat(GUI_NEAR_MSG, undead > 1 ? DS_5F09 : DS_5F2D);
             /* 131:—  160:—  com1:0x9D4AA */
-            if (winner == HUMAN_PLAYER) strcat(GUI_NEAR_MSG, DS_5F51);
+            if (winner == HUMAN_PLAYER_IDX) strcat(GUI_NEAR_MSG, DS_5F51);
             else if (winner == NEUTRAL_PLAYER)
                 /* 131:—  160:—  com1:0x9D4EF */ strcat(GUI_NEAR_MSG, undead > 1 ? DS_5F56 : DS_5F66);
             else {
@@ -1598,7 +1475,7 @@ reprocess_overflow:
         }
     }
     /* 131:—  160:—  com1:0x9D519 */
-    if (COMBAT_ATTACKER != HUMAN_PLAYER)
+    if (COMBAT_ATTACKER != HUMAN_PLAYER_IDX)
         /* 131:—  160:—  com1:0x9D520 */ Set_Mouse_List(MOUSE_LIST_REPLACE, DS_0106);
 }
 
@@ -1608,7 +1485,7 @@ static near void bp_helper_add_experience_to_unit(int16_t amount_in_ax)
 {
     /* inherited BX = current s_UNIT, BP = End_Of_Combat frame */
     /* 131:—  160:—  com1:0x9BE04 */
-    if (winner != HUMAN_PLAYER && UNIT_IN_BX->Hero_Slot > -1)
+    if (winner != HUMAN_PLAYER_IDX && UNIT_IN_BX->Hero_Slot > -1)
         /* 131:—  160:—  com1:0x9BE11 */ amount_in_ax = (amount_in_ax * DIFFICULTY) >> 1;
     /* 131:—  160:—  com1:0x9BE1B */ UNIT_IN_BX->XP += amount_in_ax;
     /* 131:—  160:—  com1:0x9BE1F */ return;
@@ -2171,7 +2048,6 @@ static void F324_after_successful_vertigo_store(int16_t battle_unit_idx)
  * F325.evidence.md. This helper states the named target-screen result only.
  * ======================================================================== */
 #define F325_SPELL_MIND_STORM       0x0043
-#define F325_BUE_MIND_STORM         0x0008
 
 static int16_t F325_class14_target_type(int16_t spell_class)
 {
@@ -2208,7 +2084,7 @@ static int16_t F325_player_mind_storm_target_screen(int16_t battle_unit_idx)
                                                   /* 131:0x85F19..0x85F2E
                                                      160:0x85F19..0x85F2E
                                                      com1:0x85F19..0x85F2E */
-    if (bu->Combat_Effects & F325_BUE_MIND_STORM)
+    if (bu->Combat_Effects & BUE_MIND_STORM)
         return ST_FALSE;                       /* 131:0x861DE..0x8620E
                                                    160:0x861DE..0x8620E
                                                    com1:0x861DE..0x8620E */
@@ -2232,7 +2108,6 @@ static int16_t F325_player_mind_storm_target_screen(int16_t battle_unit_idx)
 #if BUILD == COM1
 #define F326_SPELL_FOCUS_MAGIC              0x002F
 #define SPELL_CLASS_UNIT_ENCHANTMENT   0x01
-#define F326_UE_FOCUS_MAGIC                 0x00000800UL
 
 static int16_t F326_focus_magic_target_type(int16_t spell_class)
 {
@@ -2261,7 +2136,7 @@ static int16_t F326_player_focus_magic_admission(int16_t battle_unit_idx)
     enchantments = _UNITS[bu->unit_idx].enchantments
                  | bu->item_enchantments
                  | bu->enchantments;          /* 131:— 160:— com1:0x85EB1..0x85F0C */
-    if (enchantments & F326_UE_FOCUS_MAGIC)
+    if (enchantments & UE_FOCUS_MAGIC)
         return ST_FALSE;                       /* 131:— 160:— com1:0x86468..0x86487 */
     return ST_TRUE;
 }
@@ -2274,7 +2149,7 @@ static void F326_store_focus_magic(int16_t battle_unit_idx)
     struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
     uint16_t __far *words = (uint16_t __far *)&bu->enchantments;
     uint16_t high = words[1];                  /* 131:— 160:— com1:0x82680..0x8269D */
-    uint16_t low = words[0] | (uint16_t)F326_UE_FOCUS_MAGIC;
+    uint16_t low = words[0] | (uint16_t)UE_FOCUS_MAGIC;
                                                 /* 131:— 160:— com1:0x82684..0x82698 */
 
     words[1] = high;                           /* 131:— 160:— com1:0x826A1..0x826B1 */
@@ -2291,7 +2166,6 @@ static void F326_store_focus_magic(int16_t battle_unit_idx)
  * ======================================================================== */
 #if BUILD == COM1
 #define F327_SPELL_LOCK                         0x0036
-#define F327_UE_SPELL_LOCK                      0x00004000UL
 
 static int16_t F327_player_spell_lock_admission(int16_t battle_unit_idx)
 {
@@ -2311,7 +2185,7 @@ static int16_t F327_player_spell_lock_admission(int16_t battle_unit_idx)
     enchantments = _UNITS[bu->unit_idx].enchantments
                  | bu->item_enchantments
                  | bu->enchantments;          /* 131:— / 160:— / com1:0x85EB1..0x85F0C */
-    if (enchantments & F327_UE_SPELL_LOCK)
+    if (enchantments & UE_SPELL_LOCK)
         return ST_FALSE;                       /* 131:— / 160:— / com1:0x86468..0x86487 */
     return ST_TRUE;                            /* 131:— / 160:— / com1:0x862F9..0x8630E */
 }
@@ -2321,7 +2195,7 @@ static void F327_store_spell_lock(int16_t battle_unit_idx)
     struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
     uint16_t __far *words = (uint16_t __far *)&bu->enchantments;
     uint16_t high = words[1];                  /* 131:— / 160:— / com1:0x82680..0x8269D */
-    uint16_t low = words[0] | (uint16_t)F327_UE_SPELL_LOCK;
+    uint16_t low = words[0] | (uint16_t)UE_SPELL_LOCK;
                                                 /* 131:— / 160:— / com1:0x82684..0x82698 */
 
     words[1] = high;                           /* 131:— / 160:— / com1:0x826A1..0x826B1 */
@@ -2337,7 +2211,6 @@ static void F327_store_spell_lock(int16_t battle_unit_idx)
  * ======================================================================== */
 #if BUILD == COM1
 #define F328_SPELL_MYSTIC_SURGE                 0x005E
-#define F328_UE_MYSTIC_SURGE                    0x00200000UL
 
 static uint16_t F328_x86_shl16(uint16_t value, uint8_t count)
 {
@@ -6584,11 +6457,8 @@ p1_exit_82A9C:
  * F250.3 Warp Creature writer 0428:002A (VROOMM entry 133 slot 2 -> 0xAE020 in every build),
  * called from the resolver's class-5 case (F471_Resolve_Class5, section F471).
  * F250.3.warp.evidence.md owns scope, raw-byte provenance and existing-callee joins.
- * Not standalone compilable C. BUE names match unitcalc.c.
+ * Not standalone compilable C. BUE names are dos_globals.h's.
  * ===================================================================================== */
-#define BUE_WARPED_ATTACK   0x0080
-#define BUE_WARPED_DEFENSE  0x0100
-#define BUE_WARPED_RESIST   0x0200
 #define F250_W_RETRY_ATTACK  (-1)   /* raw 0xFFFF */
 #define F250_W_RETRY_DEFENSE (-2)   /* raw 0xFFFE; also 1.31's initial marker (0xAE028) */
 #define F250_W_RETRY_RESIST  (-3)   /* raw 0xFFFD */
@@ -7296,7 +7166,7 @@ L85EA3:
 #endif
     /* Existing controller context, joined on the actual ES:BX from above. */
 L85F0F:
-    CMP8(R8(ES, BX + P1_3_BU_CONTROLLER_IDX), HUMAN_PLAYER);  /*131:0x85F0F 160:= com1:=*/
+    CMP8(R8(ES, BX + P1_3_BU_CONTROLLER_IDX), HUMAN_PLAYER_IDX);  /*131:0x85F0F 160:= com1:=*/
     if (!ZF) goto L85F19;  /*131:0x85F14 160:= com1:=*/
     goto L862F9;  /*131:0x85F16 160:= com1:=*/
 
@@ -7658,7 +7528,6 @@ L85C60:
  * transitions; their operands are listed in push order. A refusal is the DI = 0 store;
  * that DI is still 0 at 0x868C9 assumes the opaque calls between preserve it.
  * ======================================================================== */
-#define F662_UA_NONCORPOREAL        0x0800  /* BATTLE_UNIT.Abilities; unitcalc.c UA_NONCORPOREAL; refusal text MESSAGE.LBX 0x47; test 131:0x860A7 */
 #define F662_SPELL_WEB              0x0005  /* SPELLDAT record 5 "Web"; cmp si,5 131:0x86094, 0x86167 */
 #define F662_MESSAGE_LBX_NAME       0x5B40  /* DS string "message" 131:0x860C4 */
 #define F662_MESSAGE_ENTRY_0        0x0000  /* push 0 131:0x860C1 */
@@ -7677,8 +7546,8 @@ void F662_target_screen_web_bodies(void)
 L86094:
     if (SI != F662_SPELL_WEB)                                       /* 131:0x86094..0x86097  160:=  com1:= */
         goto L860DA;
-    if ((_battle_units[(int16_t)F662_FRAME_WORD(-0x0C)].Abilities & F662_UA_NONCORPOREAL) == 0)
-        goto L860DA;                                                /* 131:0x86099..0x860AD  160:=  com1:= */
+    if ((_battle_units[(int16_t)F662_FRAME_WORD(-0x0C)].Abilities & UA_NONCORPOREAL) == 0)
+        goto L860DA;                                                /* 131:0x86099..0x860AD, test 0x860A7  160:=  com1:= */
     DI = 0;                                                         /* 131:0x860AF  160:=  com1:= */
     opaque_far_call(0x0050, 0x09FF, F662_MESSAGE_REC_SIZE, F662_MESSAGE_ARG_UNKNOWN_1,
                     F662_MESSAGE_REC_NONCORP_WEB, F250_4_BUFFER_C7FC,
@@ -7820,7 +7689,6 @@ extern void __far FUN_75BE4(int16_t player_idx, int16_t unit_idx, int16_t cgx, i
 /* ---- DS:C8A6 target-type codes: TARGET_TYPE_* (top of file) ---- */
 
 /* ---- F313_BATTLE_UNIT.Combat_Effects (+0x22) ---- */
-#define CE_HASTE 0x0800   /* 131:0x8265B  160/com1:0x82657; test 0x86403 */
 
 /* ---- non-Haste selector values ---- */
 #define BU_UNKNOWN_0B_LIMIT_0F       0x0F   /* 0x86326 */
@@ -8099,10 +7967,10 @@ void far Spell_Resolve(int spell_idx, int target_idx, int arg_0A,
         {
 #if BUILD == MOM131
             ce_ax = ((F313_BATTLE_UNIT far *)_battle_units)[target_idx].Combat_Effects;    /* 131:0x82657  160:—  com1:— */
-            ce_ax |= CE_HASTE;                                  /* 131:0x8265B  160:—  com1:— */
+            ce_ax |= BUE_HASTE;                                  /* 131:0x8265B  160:—  com1:— */
             ((F313_BATTLE_UNIT far *)_battle_units)[target_idx].Combat_Effects = ce_ax;    /* 131:0x8266D  160:—  com1:— */
 #else
-            ((F313_BATTLE_UNIT far *)_battle_units)[target_idx].Combat_Effects |= CE_HASTE; /* 131:—  160:0x82657  com1:0x82657 */
+            ((F313_BATTLE_UNIT far *)_battle_units)[target_idx].Combat_Effects |= BUE_HASTE; /* 131:—  160:0x82657  com1:0x82657 */
 #if BUILD == CP160
             ((F313_BATTLE_UNIT far *)_battle_units)[target_idx].move_byte_07 <<= 1;        /* 131:—  160:0x8265D  com1:— */
 #endif
@@ -8392,7 +8260,7 @@ Producer_Store:
     if (spell_idx == spl_Haste)
     {
         /* 131:0x86403  160:=  com1:= */
-        if ((((F313_BATTLE_UNIT far *)_battle_units)[sel_target_idx].Combat_Effects & CE_HASTE) != 0)
+        if ((((F313_BATTLE_UNIT far *)_battle_units)[sel_target_idx].Combat_Effects & BUE_HASTE) != 0)
         {
             sel_ok = ST_FALSE;                                /* 131:0x8640B  160:=  com1:= */
             FUN_08211((int)name_buf, 0,
@@ -8621,7 +8489,7 @@ static void FUN_6B7D5(void)                                      /* 131:—  160
  * COM1 branch (section F544, F449.3). */
 #define F449_BF_LOCATION_FORTRESS       3        /* BF +0x14F2 == 3: arg06 case 3 (F426); cmp ...,3: com1:0x6C598 */
 #define F449_MV_HI_CLEARED_EACH_PASS    0xE7     /* and byte +0x17,0xE7: clears MV_UNKNOWN_0800|MV_UNKNOWN_1000; com1:0x6C6DD */
-#define F449_MV_HI_TERROR_MARK          0x04     /* or byte +0x17,4: MV_COM1_TERROR (unitcalc.c), tohit -1 in
+#define F449_MV_HI_TERROR_MARK          0x04     /* or byte +0x17,4: MV_COM1_TERROR (dos_globals.h), tohit -1 in
                                                     BU_Apply_Battlefield_Effects com1:0x9056B; com1:0x6C73D */
 #define F449_COM1_TERROR_RESIST_MOD     (-3)     /* mov ax,0xFFFD: com1:0x6C763 */
 #define F449_PASS_COUNT_SECOND          2        /* cmp byte [0xC51C],2: com1:0x6C83B */
@@ -9336,9 +9204,8 @@ void FUN_7A80A(int side)                                         /* 131:0x7A80A 
 #define CE_IDX_UNKNOWN_3              3       /* es:[bx+3]: 131:0x9E91D */
 #define CE_VAL_UNKNOWN_2              2       /* byte immediate: 131:0x9E8FF, 0x9E91D */
 /* CoM 1 0x9E8C0: city +0x49 (Cloud of Shadow) and +0x47 (lead: Uranus' Blessing, CoM helptext.txt:426);
- * combat_enchantments slots named as unitcalc.c's CE_ list and F399's pass reads them */
+ * combat_enchantments slots named as dos_globals.h's CE_ list and F399's pass reads them */
 #define T9CBC_OFF_UNKNOWN_47           0x47    /* signed byte > 0: com1:0x9E912 */
-#define CE_COM1_BLACK_PRAYER_DEFENDER  0x07    /* es:[bx+7]: com1:0x9E906 */
 #define CE_COM1_TERROR_DEFENDER        0x11    /* es:[bx+0x11]: com1:0x9E90B; the pass's Terror on L's units */
 #define CE_COM1_COUNTER_MAGIC_DEFENDER 0x15    /* es:[bx+0x15]: com1:0x9E91D */
 #define CE_COM1_MANA_LEAK_DEFENDER     0x1B    /* es:[bx+0x1B]: com1:0x9E901; 0x87E1D's side L */
@@ -9456,7 +9323,7 @@ int FUN_9E8C0(int a, int b, int c, int d)                        /* 131:0x9E8C0 
         /* the record pointer is kept on the stack (push es/bx, com1:0x9E8F4) across the stores */
         if (((signed char far *)_CITIES)[g_9286 * T9CBC_STRIDE + T9CBC_OFF_UNKNOWN_49] > 0) {  /* 131:—  160:—  com1:0x9E8E6..0x9E8FB */
             combat_enchantments[CE_COM1_MANA_LEAK_DEFENDER] = CE_VAL_UNKNOWN_2;   /* 131:—  160:—  com1:0x9E8FD..0x9E901 */
-            combat_enchantments[CE_COM1_BLACK_PRAYER_DEFENDER] = CE_VAL_UNKNOWN_2; /* 131:—  160:—  com1:0x9E906 */
+            combat_enchantments[CE_BLACK_PRAYER_DEFENDER] = CE_VAL_UNKNOWN_2; /* 131:—  160:—  com1:0x9E906 */
             combat_enchantments[CE_COM1_TERROR_DEFENDER] = CE_VAL_UNKNOWN_2;      /* 131:—  160:—  com1:0x9E90B */
         }
         if (((signed char far *)_CITIES)[g_9286 * T9CBC_STRIDE + T9CBC_OFF_UNKNOWN_47] > 0)  /* 131:—  160:—  com1:0x9E910..0x9E917 */
@@ -10685,12 +10552,6 @@ walls:                                                            /* case 1 join
                                               calls the move routine 0x6CC78 */
 #define BU_STATUS_UNKNOWN_0         0      /* status +0x34 compared with 0 at 0x6D209 */
 #define CLICK_LOCAL_UNKNOWN_FFFE    (-2)   /* raw 0xFFFE; dead store at 0x6D287 */
-#define UE_WIND_WALKING             0x00010000UL /* exe name->mask record 0x2D1DE */
-#define UE_FLIGHT                   0x00020000UL /* exe name->mask record 0x2D1E8 */
-#define UT_MOVE_FLYING              0x0008 /* unit_types[].Move_Flags (+0x18; DS 0x19C+0x18 = 0x1B4) */
-#define BUE_WEB                     0x1000 /* exe name->mask record 0x2D2F6 */
-#define RAT_CLASS_BOULDER           1
-#define RAT_CLASS_MISSILE           2
 #define BF_WALLED_TRUE              1      /* battlefield->walled holds 0 or 1 (evidence, Writers) */
 #define CITY_GATE_CGX               8      /* 0x87DC5; (8,12) is the city's gate, as the user identified it (2026-09-28) */
 #define CITY_GATE_CGY               12     /* raw 0x0C; 0x87DD9 */
@@ -10784,12 +10645,6 @@ int16_t __far BU_Can_Reach_Target(int16_t attacker_idx, int16_t defender_idx)
 
 /* far 0388:0052; called at 0x6D325. Returns ST_FALSE for exactly one conjunction; CP 1.60
    adds a second. CoM 1's [0x87D2D,0x87E1D) is byte-identical to CP 1.60's (F449.3). */
-#if BUILD == CP160 || BUILD == COM1
-/* city_enchantments[] index: battlefield +0x157E + 8 = raw +0x1586. The name is unitcalc.c's
-   CITY_ENCHANT_FLYING_FORTRESS (R6.1d); F544 leaves the same index UNKNOWN_8. */
-#define CITY_ENCHANT_FLYING_FORTRESS    0x08
-#define UA_WALL_CRUSHER                 0x0008 /* Abilities; exe name->mask record 0x2CFB8 */
-#endif
 int16_t __far BU_Can_Melee_Across_City_Wall(int16_t attacker_idx, int16_t defender_idx)
 {
 #if BUILD == CP160 || BUILD == COM1
@@ -11987,13 +11842,8 @@ int16_t F402_Prefix_Tail(int16_t arg_06, int16_t arg_08, int16_t spell_idx,
 #define F468_BUS_RAISE_ANIMATION       4      /* same raw value, stored only for the animation: 131:0xAF4AC */
 #define F468_BUS_DEAD_UNDEATH          5      /* damage[1] > damage[2] && damage[1] >= damage[0], wp != 9: 131:0x87650 */
 #define F468_BUS_UNRETURNABLE          6      /* 131:0x875B9, 0x8763C; both spells refuse it */
-#define F468_RACE_FIRST_FANTASTIC      0x0F   /* cmp byte +0x0B, 0x0F / jge 131:0xAB0BB */
-#define F468_RT_DEATH                  0x14   /* cmp byte +0x0B, 0x14 131:0xAB4DF */
-#define F468_USA_IMMUNITY_MAGIC        0x0020 /* test word +0x18, 0x20 131:0xAB4F6 */
-#define F468_HERO_SLOT_NONE            (-1)   /* cmp byte _UNITS +6, 0xFF 131:0xAB533 */
 #define F468_UNITS_WP_UNKNOWN_09       9      /* _UNITS +2; written 131:0x8755B when Battle_Unit_Is_Summoned_Creature(si) != 0;
                                                  meaning not established */
-#define F468_UM_UNDEAD                 0x20   /* or al, 0x20 131:0xAB763 */
 #define F468_BUS_LAST_LIVE             3      /* cmp byte +0x34, 3 / jg 160:0xAB08A, 0xAB4B1; the elimination
                                                  tail leaves 4, 5 or 6 (160:0x87523) */
 #define F468_NAME_BUFFERS              0x83E0 /* near DS address of 16-byte name buffers, mov ax 160:0xAB0D2, 0xAB54B */
@@ -12075,7 +11925,7 @@ void __far F468_Raise_Dead(int16_t player, int16_t caster, int16_t cgx, int16_t 
 #if BUILD == CP160 || BUILD == COM1
         if (!((int8_t)_battle_units[di].status > F468_BUS_LAST_LIVE)) continue;    /* signed, 131:—  160:0xAB08A..0xAB091  com1:0xAB08A..0xAB091 */
         if ((int8_t)_battle_units[di].controller_idx != player) continue;          /* pointer kept, 131:—  160:0xAB094..0xAB09C  com1:0xAB094..0xAB09C */
-        if ((int8_t)_battle_units[di].race >= F468_RACE_FIRST_FANTASTIC) continue; /* signed, 131:—  160:0xAB09E..0xAB0A3  com1:0xAB09E..0xAB0A3 */
+        if ((int8_t)_battle_units[di].race >= RACE_FIRST_FANTASTIC) continue; /* signed, 131:—  160:0xAB09E..0xAB0A3  com1:0xAB09E..0xAB0A3 */
         if (_battle_units[di].status == F468_BUS_UNRETURNABLE) continue;           /* 131:—  160:0xAB0A5..0xAB0AA  com1:0xAB0A5..0xAB0AA */
         if (_battle_units[di].status == F468_BUS_LAST_LIVE) continue;              /* never true after the
                                                                        first test; 131:—  160:0xAB0AC..0xAB0B1  com1:0xAB0AC..0xAB0B1 */
@@ -12086,7 +11936,7 @@ void __far F468_Raise_Dead(int16_t player, int16_t caster, int16_t cgx, int16_t 
 #else
         if (!((int8_t)_battle_units[di].status > F468_BUS_ACTIVE)) continue;       /* signed, 131:0xAB08A..0xAB091  160:—  com1:— */
         if ((int8_t)_battle_units[di].controller_idx != player) continue;          /* 131:0xAB0A1..0xAB0AB  160:—  com1:— */
-        if ((int8_t)_battle_units[di].race >= F468_RACE_FIRST_FANTASTIC) continue; /* signed, 131:0xAB0BB..0xAB0C2  160:—  com1:— */
+        if ((int8_t)_battle_units[di].race >= RACE_FIRST_FANTASTIC) continue; /* signed, 131:0xAB0BB..0xAB0C2  160:—  com1:— */
         if (_battle_units[di].status == F468_BUS_UNRETURNABLE) continue;           /* 131:0xAB0D2..0xAB0D7  160:—  com1:— */
         if (_UNITS[_battle_units[di].unit_idx].wp == F468_UNITS_WP_UNKNOWN_09) continue; /* 131:0xAB0E6..0xAB0F9  160:—  com1:— */
 #endif
@@ -12230,7 +12080,6 @@ void com1_raise_dead_dispatch_fragment(int16_t spell_idx, int16_t player_idx,
  * candidate, narrows the column of the square it draws for a caster not the attacker, and hands
  * the unit's owner to the caster. Its reloads of a record pointer the next test already holds
  * are nopped. */
-#define F468_COM1_UE_ANIMATED          0x0010 /* _UNITS +0x18 low word store com1:0xAB724; UE_ANIMATED (unitcalc.c) */
 extern int16_t com1_ai_animate_dead_target;  /* DS:0x4997; read com1:0xAB5C0; producer not located */
 
 void __far F468_Animate_Dead(int16_t player, int16_t caster)
@@ -12261,15 +12110,15 @@ void __far F468_Animate_Dead(int16_t player, int16_t caster)
 #endif
 #if BUILD == COM1
         /* no Death-race test: NOPs 131:—  160:—  com1:0xAB4D2..0xAB4E0 */
-        if ((_battle_units[di].Attribs_1 & F468_USA_IMMUNITY_MAGIC)                /* 131:—  160:—  com1:0xAB4EE..0xAB4F4 */
+        if ((_battle_units[di].Attribs_1 & USA_IMMUNITY_MAGIC)                /* 131:—  160:—  com1:0xAB4EE..0xAB4F4 */
             && (int8_t)_battle_units[di].controller_idx != player) continue;       /* 131:—  160:—  com1:0xAB503..0xAB50D */
-        if (_UNITS[_battle_units[di].unit_idx].mutations & F468_UM_UNDEAD) continue; /* 131:—  160:—  com1:0xAB510..0xAB530 */
-        if (_UNITS[_battle_units[di].unit_idx].Hero_Slot != F468_HERO_SLOT_NONE) continue; /* 131:—  160:—  com1:0xAB533..0xAB538 */
+        if (_UNITS[_battle_units[di].unit_idx].mutations & UM_UNDEAD) continue; /* 131:—  160:—  com1:0xAB510..0xAB530 */
+        if (_UNITS[_battle_units[di].unit_idx].Hero_Slot != HERO_SLOT_NONE) continue; /* 131:—  160:—  com1:0xAB533..0xAB538 */
 #else
-        if (_battle_units[di].race == F468_RT_DEATH) continue;                     /* 131:0xAB4DF..0xAB4E6  160:=  com1:— */
-        if ((_battle_units[di].Attribs_1 & F468_USA_IMMUNITY_MAGIC)                /* 131:0xAB4F6..0xAB4FC  160:=  com1:— */
+        if (_battle_units[di].race == rt_Death) continue;                     /* 131:0xAB4DF..0xAB4E6  160:=  com1:— */
+        if ((_battle_units[di].Attribs_1 & USA_IMMUNITY_MAGIC)                /* 131:0xAB4F6..0xAB4FC  160:=  com1:— */
             && (int8_t)_battle_units[di].controller_idx != player) continue;       /* 131:0xAB50B..0xAB515  160:=  com1:— */
-        if (_UNITS[_battle_units[di].unit_idx].Hero_Slot != F468_HERO_SLOT_NONE) continue; /* 131:0xAB518..0xAB538  160:=  com1:— */
+        if (_UNITS[_battle_units[di].unit_idx].Hero_Slot != HERO_SLOT_NONE) continue; /* 131:0xAB518..0xAB538  160:=  com1:— */
 #endif
 #if BUILD == CP160 || BUILD == COM1
         if (_UNITS[_battle_units[di].unit_idx].wp == F468_UNITS_WP_UNKNOWN_09) continue;   /* pointer kept, 131:—  160:0xAB53A..0xAB53F  com1:0xAB53A..0xAB53F */
@@ -12351,7 +12200,7 @@ Draw_Square:
 #if BUILD == CP160 || BUILD == COM1
     _battle_units[si].action = 0;                                    /* pointer kept, 131:—  160:0xAB70A  com1:0xAB70A */
 #if BUILD == COM1
-    _UNITS[_battle_units[si].unit_idx].enchantments = F468_COM1_UE_ANIMATED;
+    _UNITS[_battle_units[si].unit_idx].enchantments = UE_ANIMATED;
                                                                     /* hi 0 at 0xAB71E, lo 0x0010 at 0xAB724; 131:—  160:—  com1:0xAB710..0xAB724 */
 #else
     _UNITS[_battle_units[si].unit_idx].enchantments = 0;             /* hi 0xAB71E, lo 0xAB724; 131:—  160:0xAB710..0xAB724  com1:— */
@@ -12366,7 +12215,7 @@ Draw_Square:
     _UNITS[_battle_units[si].unit_idx].enchantments = 0;             /* hi 0xAB738, lo 0xAB73E; 131:0xAB71D..0xAB73E  160:—  com1:— */
     /* _UNITS.owner_idx is not written. */
 #endif
-    _UNITS[_battle_units[si].unit_idx].mutations |= F468_UM_UNDEAD;  /* byte; 131:0xAB744..0xAB782  160:=  com1:= */
+    _UNITS[_battle_units[si].unit_idx].mutations |= UM_UNDEAD;  /* byte; 131:0xAB744..0xAB782, or al,0x20 0xAB763  160:=  com1:= */
     _battle_units[si].cgx = cgx;                                     /* 131:0xAB786..0xAB796  160:=  com1:= */
     _battle_units[si].cgy = cgy;                                     /* 131:0xAB79A..0xAB7AA  160:=  com1:= */
     _battle_units[si].bufpi = Combat_Figure_Load(_UNITS[_battle_units[si].unit_idx].type,
@@ -12901,7 +12750,6 @@ void far FUN_BBB4E(void)
 #define F430_ABL_UNKNOWN_0020           0x0020 /* Abilities +0x1C: 131:0x9F857 */
 #define F430_BU14_UNKNOWN_0             0x00   /* BATTLE_UNIT +0x14, signed "> 0": 131:0x9F86C */
 #define F430_HERO_SLOT_UNKNOWN_FF       (-1)   /* _UNITS +0x06 Hero_Slot, raw byte 0xFF, signed: 131:0x9F842 */
-#define F430_RAT_NONE                   (-1)   /* F398 RAT_NONE; pushed as 0xFFFF 131:0xBBA2C */
 #define F430_RANGED_TYPE_UNKNOWN_0      0x00   /* ranged_type +0x02: 131:0x9BB19 */
 #define F430_RANGED_TYPE_UNKNOWN_100    0x64   /* 131:0xBB9F7, 0x9BB2D */
 #define F430_RANGED_TYPE_UNKNOWN_103    0x67   /* 131:0x80238 */
@@ -13078,7 +12926,7 @@ int16_t FUN_BB9DF(int16_t bu_idx)                                     /* 131:0xB
         rt_arg = _battle_units[bu_idx].ranged_type;                    /* 131:0xBBA20 */
     } else {
         magic_ranged = 0;                                             /* 131:0xBBA27 */
-        rt_arg = F430_RAT_NONE;                                       /* 131:0xBBA2C */
+        rt_arg = RAT_NONE;                                       /* 131:0xBBA2C */
     }
     strength = FUN_800CA(_battle_units[bu_idx].melee,                  /* 131:0xBBA78 */
                          magic_ranged,                                /* 131:0xBBA68 */
@@ -13875,7 +13723,6 @@ int16_t FUN_6D74C(int16_t u)
 #define F507_MODE_MELEE                 0
 #define F507_MODE_RANGED                1
 #define F507_RAT_CLASS_DIVISOR          10       /* signed idiv, 0x9B6F5..0x9B6F9 */
-#define F507_RAT_CLASS_MAGIC            3        /* 0x9B6FB */
 #define F507_UA_UNKNOWN_0400            0x0400   /* Abilities, 0x9B861 */
 #define F507_UA_UNKNOWN_0800            0x0800   /* Abilities, 0x9B907 (this file names 0x0800
                                                     only inside a CoM 1 block) */
@@ -13931,7 +13778,6 @@ void    Apply_Battle_Unit_Damage_From_Spell(int16_t spell, int16_t bu, int16_t *
 #define COM1_TUV_RESIDUAL_FLOOR     3       /* com1:0x9B64F; its JGE and the next one share a target */
 #define COM1_TUV_LOW_FLOOR          1       /* com1:0x9B659 */
 #define COM1_TUV_SCORE_LOW          (-40)   /* raw 0xFFD8, com1:0x9B65E */
-#define COM1_TUV_UA_WALL_CRUSHER    0x0008  /* Abilities; name->mask record 0x2CFB8 */
 #define COM1_TUV_UA_MELD_WITH_NODE  0x0400  /* Abilities; name->mask record 0x2CFF0 */
 #define COM1_TUV_MOVE_FLAGS_GROUND  (MV_FLYING | MV_TELEPORT | MV_MERGING) /* raw byte 0x98 */
 #define COM1_TUV_MOVE_FLAGS_JUMP    (MV_TELEPORT | MV_MERGING)             /* raw byte 0x90 */
@@ -14098,7 +13944,7 @@ int16_t __far Target_Unit_Value(int16_t attacker_idx, /* [bp+6] -> si, com1:0x9B
             if (Combat_Grid_Cell_Has_City_Wall(defender->cgx, defender->cgy) > 0) {
                                       /* pushes com1:0x9B94D..0x9B95E; lcall 03E0:0057 at
                                          com1:0x9B962; JLE ->0x9B9A0 at com1:0x9B96B */
-                if (attacker_abilities & COM1_TUV_UA_WALL_CRUSHER)
+                if (attacker_abilities & UA_WALL_CRUSHER)
                                       /* byte TEST [bp-0x1E],8; JNE ->0x9B99C; com1:0x9B96D..0x9B971;
                                          one NOP com1:0x9B973 */
                     score += 5;       /* com1:0x9B99C */
@@ -14242,7 +14088,7 @@ int16_t __far Target_Unit_Value(int16_t attacker_idx, /* [bp+6] -> si, 0x9B598 *
         attack_ranged_type = (int8_t)_battle_units[attacker_idx].ranged_type;      /* 131:0x9B6B9..0x9B6CB */
         to_hit += (int8_t)_battle_units[attacker_idx].ranged_tohit;                /* 131:0x9B6CE..0x9B6E0 */
         if ((int8_t)_battle_units[attacker_idx].ranged_type / F507_RAT_CLASS_DIVISOR
-                != F507_RAT_CLASS_MAGIC) {                              /* 131:0x9B6E3..0x9B6FE */
+                != RAT_CLASS_MAGIC) {                              /* 131:0x9B6E3..0x9B6FE, immediate 3 at 0x9B6FB */
             distance_penalty = Range_To_Battle_Unit(attacker_idx, defender_idx)
                                / F507_RANGE_DIVISOR;                    /* 131:0x9B700..0x9B70E, call 0x9B703 */
             if ((_battle_units[attacker_idx].Abilities & UA_LONG_RANGE)            /* 131:0x9B711..0x9B724 */
@@ -14607,7 +14453,6 @@ void __far FUN_7C12F(int16_t bu_idx);
  */
 #define F572_ACTIVE_UNIT_NONE 0xFFFF
 #define F572_ICON_LINK_NONE 0xFFFF
-#define F572_HERO_SLOT_NONE (-1)
 #define F572_STAT_ICON_NONE (-1)
 #define F572_VIDEO_SEGMENT_BASE 0xA000
 #define F572_STRUCTURE_UNKNOWN_5 5
@@ -15215,7 +15060,7 @@ uint16_t __far FUN_76D57(void)
     L16(-0x10)=SX8(UR8(L16(-0x0C),F572_UNIT_FIELD_owner_idx));      /*  131:0x76EEB */
     L16(-2)=SX8(UR8(L16(-0x0C),F572_UNIT_FIELD_Hero_Slot));         /*  131:0x76F00 */
 
-    if (L16(-2)!=F572_WORD(F572_HERO_SLOT_NONE)) { /* 131:0x76F03, 131:0x76F07 */
+    if (L16(-2)!=F572_WORD(HERO_SLOT_NONE)) { /* 131:0x76F03, 131:0x76F07 */
         t=F572_WORD(0x9F42 /* 131:0x76F09, 131:0x76F0F, 131:0x76F18, 131:0x76F1B, 131:0x76F1D, 131:0x76F21 */
               +F572_WORD(L16(-0x10)*PLAYER_RECORD_BYTES)
               +F572_WORD(L16(-2)*0x1C));
@@ -15660,7 +15505,7 @@ int16_t __far FUN_7BFC0(int16_t bu_idx)                           /* cx = [bp+6]
         return 1;                                                 /* 131:0x7C06F..0x7C072 */
     if (_battle_units[bu_idx].Combat_Effects & F509_BUE_WHIRLWIND)           /* 131:0x7C074..0x7C087 */
         return 2;                                                 /* 131:0x7C089..0x7C08C */
-    if (_battle_units[bu_idx].Combat_Effects & F325_BUE_MIND_STORM)          /* 131:0x7C08E..0x7C0A1 */
+    if (_battle_units[bu_idx].Combat_Effects & BUE_MIND_STORM)          /* 131:0x7C08E..0x7C0A1 */
         return 3;                                                 /* 131:0x7C0A3..0x7C0A6 */
     if (_battle_units[bu_idx].Combat_Effects & BUE_SHATTER)                  /* 131:0x7C0A8..0x7C0BB */
         return 4;                                                 /* 131:0x7C0BD..0x7C0C0 */
@@ -15844,14 +15689,12 @@ extern const int16_t g_70E8[8];  /* DS:0x70E8 {-1000,20,-1000,-22,-21,21,-1,-100
 /* ---- BATTLE_UNIT ---- */
 #define F544_IMAGE_EFFECT_UNKNOWN_5 5       /* +0x60; F509: written only at 0x7BF54 */
 #define F544_MV_UNKNOWN_02          0x02    /* Move_Flags +0x16; 131:0x75BD1 */
-#define F544_MV_UNKNOWN_04          0x04    /* 131:0x75B86; unitcalc.c names it MV_SWIMMING */
-#define F544_MV_UNKNOWN_08          0x08    /* 131:0x75B6B, 0x9E5CC; unitcalc.c MV_FLYING */
-#define F544_MV_UNKNOWN_10          0x10    /* 131:0x6D8C7, 0x9E5E4; unitcalc.c MV_TELEPORT */
+#define F544_MV_UNKNOWN_04          0x04    /* 131:0x75B86; dos_globals.h names it MV_SWIMMING */
+#define F544_MV_UNKNOWN_08          0x08    /* 131:0x75B6B, 0x9E5CC; dos_globals.h MV_FLYING */
+#define F544_MV_UNKNOWN_10          0x10    /* 131:0x6D8C7, 0x9E5E4; dos_globals.h MV_TELEPORT */
 #define F544_MV_UNKNOWN_20          0x20    /* 131:0x75BA1 */
 #define F544_MV_UNKNOWN_40          0x40    /* 131:0x75BB9 */
-#define F544_MV_UNKNOWN_80          0x80    /* 131:0x6D8E0, 0x9E5FC; unitcalc.c MV_MERGING */
-#define F544_UA_WALL_CRUSHER        0x0008  /* Abilities; exe name->mask record 0x2CFB8 */
-#define F544_UA_NON_CORPOREAL       0x0800  /* Abilities; exe name->mask record 0x2CFF8 */
+#define F544_MV_UNKNOWN_80          0x80    /* 131:0x6D8E0, 0x9E5FC; dos_globals.h MV_MERGING */
 #define F544_UA_MASK_0              0x0000  /* test word ...,0 at 131:0x9E7A2: always zero */
 
 /* ---- move kinds: FUN_75B58 / FUN_6D8B4 returns, Set_Movement_Cost_Map's switch ---- */
@@ -15900,7 +15743,7 @@ int16_t __far FUN_75B58(int16_t battle_unit_idx)
        tail, entered by the JMP at com1:0x75109 (CP 1.60 keeps 1.31's epilogue there). */
     if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_08)    /* 160:0x75B6B com1:0x75B6B 160:0x75B70 com1:0x75B70 */
         return F544_MOVE_KIND_UNKNOWN_2;                                    /* 160:0x75B72 com1:0x75B72 */
-    if (_battle_units[battle_unit_idx].Abilities & F544_UA_NON_CORPOREAL)  /* byte +0x1D & 8; 160:0x75B77 com1:0x75B77 160:0x75B7C com1:0x75B7C */
+    if (_battle_units[battle_unit_idx].Abilities & UA_NONCORPOREAL)  /* byte +0x1D & 8; 160:0x75B77 com1:0x75B77 160:0x75B7C com1:0x75B7C */
         return F544_MOVE_KIND_NONE;                                         /* 160:0x75B7E com1:0x75B7E */
     if (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_04) {  /* 160:0x75B82 com1:0x75B82 160:0x75B87 com1:0x75B87 */
         if ((_battle_units[battle_unit_idx].Move_Flags
@@ -16049,7 +15892,7 @@ void __far Update_Move_Map_City_Area_Restrictions(int16_t battle_unit_idx)
     if (_battle_units[battle_unit_idx].Move_Flags
         & (F544_MV_UNKNOWN_08 | F544_MV_UNKNOWN_10 | F544_MV_UNKNOWN_80))             /* raw 0x98; 160:0x9E5CC com1:0x9E5CC 160:0x9E5D1 com1:0x9E5D1 160:0x9E5D3 com1:0x9E5D3 */
         goto tail;
-    if (_battle_units[battle_unit_idx].Abilities & F544_UA_NON_CORPOREAL)             /* 160:0x9E5D6 com1:0x9E5D6 160:0x9E5DC com1:0x9E5DC 160:0x9E5DE com1:0x9E5DE */
+    if (_battle_units[battle_unit_idx].Abilities & UA_NONCORPOREAL)             /* 160:0x9E5D6 com1:0x9E5D6 160:0x9E5DC com1:0x9E5DC 160:0x9E5DE com1:0x9E5DE */
         goto tail;
     if (battlefield->walled != BF_WALLED_TRUE)    /* city_enchantments[8] no longer admits; 160:0x9E5E5 com1:0x9E5E5 160:0x9E5EB com1:0x9E5EB 160:0x9E5ED com1:0x9E5ED */
         goto tail;
@@ -16114,7 +15957,7 @@ void __far Update_Move_Map_City_Area_Restrictions(int16_t battle_unit_idx)
 
 tail:
 #if BUILD == COM1
-    if ((_battle_units[battle_unit_idx].Abilities & F544_UA_WALL_CRUSHER)            /* com1:0x9E758 com1:0x9E75E */
+    if ((_battle_units[battle_unit_idx].Abilities & UA_WALL_CRUSHER)            /* com1:0x9E758 com1:0x9E75E */
         && (int8_t)_battle_units[battle_unit_idx].controller_idx != 0                 /* com1:0x9E760 com1:0x9E765 */
         && _battle_units[battle_unit_idx].target_battle_unit_idx != F544_TARGET_NONE) { /* com1:0x9E767 com1:0x9E76B com1:0x9E76D */
         /* MOV DL,0x6E / IMUL DL: an 8-bit signed product of the target index (com1:0x9E76F) */
@@ -16128,7 +15971,7 @@ tail:
     /* No test of the target index against 0xFF: XOR AH,AH and a word IMUL by 0x6E
        (160:0x9E76B..0x9E770). The target's square qualifies when it lies on one of the four
        lines through the box's edges, anywhere on the grid, not only in the box. */
-    if ((_battle_units[battle_unit_idx].Abilities & F544_UA_WALL_CRUSHER)            /* 160:0x9E758 160:0x9E75E */
+    if ((_battle_units[battle_unit_idx].Abilities & UA_WALL_CRUSHER)            /* 160:0x9E758 160:0x9E75E */
         && (int8_t)_battle_units[battle_unit_idx].controller_idx != 0) {              /* 160:0x9E760 160:0x9E765 */
         x = _battle_units[(uint8_t)_battle_units[battle_unit_idx].target_battle_unit_idx].cgx; /* 160:0x9E767 160:0x9E778 */
         y = _battle_units[(uint8_t)_battle_units[battle_unit_idx].target_battle_unit_idx].cgy; /* 160:0x9E77C */
@@ -16168,7 +16011,7 @@ tail:
     if ((_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_08)              /* 131:0x9E5CC 131:0x9E5D1 131:0x9E5D3 */
         || (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_10)           /* 131:0x9E5E4 131:0x9E5E9 131:0x9E5EB */
         || (_battle_units[battle_unit_idx].Move_Flags & F544_MV_UNKNOWN_80)           /* 131:0x9E5FC 131:0x9E601 131:0x9E603 */
-        || (_battle_units[battle_unit_idx].Abilities & F544_UA_NON_CORPOREAL)         /* 131:0x9E614 131:0x9E61A 131:0x9E61C */
+        || (_battle_units[battle_unit_idx].Abilities & UA_NONCORPOREAL)         /* 131:0x9E614 131:0x9E61A 131:0x9E61C */
         || (battlefield->walled != BF_WALLED_TRUE                                     /* 131:0x9E623 131:0x9E629 */
             && F544_CE8 == 0)) {                                                      /* 131:0x9E62F 131:0x9E635 131:0x9E637 */
         /* nothing: every exit jumps to the tail at 0x9E794 */
@@ -16390,7 +16233,7 @@ void __far FUN_6D3EE(void)
 
     if (battlefield->walled == BF_WALLED_TRUE                                       /* 131:0x6D582 131:0x6D588 */
         && _battle_units[g_C582].controller_idx == _combat_attacker_player          /* 131:0x6D59D 131:0x6D5A1 */
-        && (_battle_units[g_C582].Abilities & F544_UA_WALL_CRUSHER)) {              /* 131:0x6D5B1 131:0x6D5B7 */
+        && (_battle_units[g_C582].Abilities & UA_WALL_CRUSHER)) {              /* 131:0x6D5B1 131:0x6D5B7 */
         for (row = 0; row < F544_GRID_H; row++)                             /* 131:0x6D5B9 131:0x6D5EC 131:0x6D5EF */
             for (i = 0; i < F544_GRID_W; i++)                               /* 131:0x6D5BD 131:0x6D5E5 131:0x6D5E9 */
                 if (Combat_Grid_Cell_Has_City_Wall(i, row)
@@ -18383,7 +18226,7 @@ static void F457_4_target_screen_probe_bodies(int16_t spell_idx)
 #if BUILD == COM1
 extern int16_t g_BD92;                       /* DS:0xBD92 */
 
-#define F831_MV_HI_UNKNOWN_02        0x02    /* BATTLE_UNIT +0x17 bit: MV_UNKNOWN_0200 >> 8 (unitcalc.c) */
+#define F831_MV_HI_UNKNOWN_02        0x02    /* BATTLE_UNIT +0x17 bit: MV_UNKNOWN_0200 >> 8 (dos_globals.h) */
 #define F831_BUDGET_MIN              3       /* signed byte compare, com1:0x855B6 */
 #define F831_SPELL_DRAW_FACES        0xD6    /* Random(214): SPELLDAT records 1..214, com1:0x855BB */
 #define F831_SPELL_CLASS_SUMMON      0x00    /* SPELLDAT +0x15, com1:0x855CF; 0x80330 table index 0 */

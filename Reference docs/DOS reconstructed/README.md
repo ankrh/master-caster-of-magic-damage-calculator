@@ -20,7 +20,7 @@ vocabulary matches.
 | `unitcalc.c` | Overland `Create_Unit`; battle-unit constructor, stat recompute, `BU_Apply_Specials`, and their callees |
 | `combat.c` | Combat dispatch, target admission, spell resolution, `BU_AttackTarget`, and `BU_ProcessAttack` |
 | `overland.c` | Overland spell writer and post-store dispatch continuations |
-| `dos_globals.h` | Shared raw DS slot constants; machine-state accesses retain their live DS |
+| `dos_globals.h` | Everything more than one source defines: raw DS slot constants (machine-state accesses retain their live DS), the record field-bit and value tables, `Random`'s prototype |
 | `spelldat.c` | Source-shaped `SPELLDAT.LBX` records materialized by dedicated table-reconstruction items |
 | `unitview.c` | MoM 1.31 unit statistics window: its stat rows and their icon drawers |
 | `<ID>.evidence.md` | One item's coverage ledgers, counts, findings and any `disputed` rows |
@@ -220,7 +220,9 @@ byte-backed note; do not change `Within` to express exclusive CFG ownership.
 
 Check once per build. While deriving, everything is in one derivation file; once
 merged, the ledgers are in the evidence markdown and the annotations are in the `.c`, so pass
-both — comma-separated, no spaces — or the merged artifact appears to cite nothing:
+both — comma-separated, no spaces — or the merged artifact appears to cite nothing. Add
+`dos_globals.h` when the routine's constants are shared, since their definition comments cite
+sites too:
 
 ```bash
 python tools/verify_dos_derivation.py "<WIZARDS.EXE>" "<doc.md>" mom131

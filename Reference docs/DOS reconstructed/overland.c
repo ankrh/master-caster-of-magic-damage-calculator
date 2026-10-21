@@ -26,8 +26,6 @@
 #define F250_OL_SPELL_MASK_HIGH 0x22
 #define F250_OL_SPELL_TAIL_KIND 0x17
 #define F250_OL_TYPE_ABILITIES_TABLE 0x01BA
-#define F250_OL_UA_CREATEOUTPOST 0x20
-#define F250_OL_UM_UNDEAD 0x20
 #define F250_OL_SPELL_HEROISM 0x0082
 /* MoM 1.31 / CP 1.60 only; read at the 0xB373C compare below, annotated `com1:-`.
  * SPELLDAT.LBX record 0xAF is literally named "Black Channels" in both builds, with mask
@@ -284,7 +282,7 @@ static void overland_writer_splice(Machine *m, Build build)
             m->bx = m->ax;
 
             test8(m, r8(m, m->ds, off16((u32)m->bx + F250_OL_TYPE_ABILITIES_TABLE)),
-                  F250_OL_UA_CREATEOUTPOST); /* 131:— 160:— com1:0xB3743 */
+                  UA_CREATEOUTPOST); /* 131:— 160:— com1:0xB3743 */
             if (!eq(m))
                 w8(m, m->es, off16((u32)m->si + F250_OL_UNIT_STATUS), 0);
         }
@@ -319,7 +317,7 @@ static void overland_writer_splice(Machine *m, Build build)
         m->bx = add16(m, m->bx, m->ax);
 
         set_al(m, r8(m, m->es, off16((u32)m->bx + F250_OL_UNIT_MUTATIONS)));
-        set_al(m, or8(m, al(m), F250_OL_UM_UNDEAD));
+        set_al(m, or8(m, al(m), UM_UNDEAD));
 
         m->dx = frame16(m, F250_OL_LOCAL_UNIT);
         set_cl(m, 5);
@@ -653,7 +651,6 @@ extern char str_66E5[];  /* DS 0x66E5 "message"                                 
 extern char str_66ED[];  /* DS 0x66ED "Chaos Channels"                                 */
 
 /* ===== Symbolic constants (raw value = the instruction's immediate) ===== */
-#define F404_HUMAN_PLAYER_IDX          0      /* cmp [bp+6],0 131:0xB3041, 0xB367B; or di,di 0xA4EF9, 0xA4FC4 */
 #define F404_STATUS_CHOSEN             1      /* cmp [bp-0x14],1 131:0xB3082, 0xB3651, 0xB3672; cmp si,1 0xA4F63, 0xA4FBC */
 #define F404_SD_CLASS_UNKNOWN_01       0x01   /* jump table 0xB48C4 index 1 -> 0xB3041 */
 #define F404_SD_CLASS_UNKNOWN_05       0x05   /* jump table 0xB48C4 index 5 -> 0xB3F65 */
@@ -682,46 +679,25 @@ extern char str_66ED[];  /* DS 0x66ED "Chaos Channels"                          
 #else
 #define F404_SPL_B35DE_TEST            F404_SPL_BLACK_CHANNELS
 #endif
-#define F404_COM1_UT_NORMAL_CEILING    0x97   /* unsigned _UNITS.type bound, cmp es:[bx+5],0x97 com1:0xB323A;
-                                                 the CoM 1 normal/fantastic cut (R6.1a.evidence.md, Q18) */
 
-/* _UNITS[].enchantments (names = executable table at 0x2D13E) */
-#define F404_UE_WRAITH_FORM            0x00000020UL   /* table 0x2D170; and dx,0x20 / and ax,0  131:0xB31D7 */
-#define F404_UE_ELEMENTAL_ARMOR        0x00000400UL   /* table 0x2D198; and dx,0x400 / and ax,0 131:0xB317A */
-#define F404_UE_IRON_SKIN              0x00001000UL   /* table 0x2D1B6; and dx,0x1000 / and ax,0 131:0xB311D */
-#define F404_UE_MAGIC_IMMUNITY         0x00080000UL   /* SPELLDAT record 0x45 'Magic Immunity' +0x20 mask;
-                                                         and dx,0 / and ax,8  160:0xB31D7  com1:0xB31D7 */
+/* The UE_, UM_, UA_ and USA2_ masks are dos_globals.h's. The Resist Magic arm's refusal mask:
+   and dx,0x20 / and ax,0 131:0xB31D7; and dx,0 / and ax,8 160:0xB31D7 com1:0xB31D7. */
 #if BUILD == CP160 || BUILD == COM1
-#define F404_UE_RESIST_MAGIC_REFUSE    F404_UE_MAGIC_IMMUNITY
+#define F404_UE_RESIST_MAGIC_REFUSE    UE_MAGIC_IMMUNITY
 #else
-#define F404_UE_RESIST_MAGIC_REFUSE    F404_UE_WRAITH_FORM
+#define F404_UE_RESIST_MAGIC_REFUSE    UE_WRAITH_FORM
 #endif
 
-/* _UNITS[].mutations (unitcalc.c names) */
-#define F404_UM_CHAOS_CHANNELS_ARMOR   0x04   /* unitcalc.c name; component of raw aggregate 0x3C at 131:0xA4F9A */
-#define F404_UM_CHAOS_CHANNELS_WINGS   0x08   /* unitcalc.c name; component of raw aggregate 0x3C at 131:0xA4F9A */
-#define F404_UM_CHAOS_CHANNELS_BREATH  0x10   /* unitcalc.c name; component of raw aggregate 0x3C at 131:0xA4F9A */
-#define F404_UM_UNDEAD                 0x20   /* unitcalc.c name; 131:0x986F5, 0xB35FE; component of 0x3C at 0xA4F9A */
 #if BUILD == CP160 || BUILD == COM1
-#define F404_UM_NOT_NORMAL             (F404_UM_CHAOS_CHANNELS_ARMOR | F404_UM_CHAOS_CHANNELS_WINGS                                         | F404_UM_CHAOS_CHANNELS_BREATH | F404_UM_UNDEAD)
+#define F404_UM_NOT_NORMAL             (UM_CHAOS_CHANNELS_ARMOR | UM_CHAOS_CHANNELS_WINGS                                         | UM_CHAOS_CHANNELS_BREATH | UM_UNDEAD)
                                               /* raw 0x3C: and al,0x3C 160:0x986D8  com1:0x986D8 */
 #else
-#define F404_UM_NOT_NORMAL             F404_UM_UNDEAD
+#define F404_UM_NOT_NORMAL             UM_UNDEAD
 #endif
 
-/* unit_types[].Abilities (executable's Abilities table, file 0x2CFA8) */
-#define F404_UA_FANTASTIC              0x0001 /* unitcalc.c name (the table has no 0x0001 row); 131:0x986E1, 0xA4F82 */
-#define F404_UA_PLANE_SHIFT            0x0004 /* table 0x2CFB0; 131:0xB3421 */
-#define F404_UA_INVISIBILITY           0x0040 /* table 0x2CFD0; 131:0xB3480 */
-#define F404_UA_NONCORPOREAL           0x0800 /* table 0x2CFF8; 131:0xB34E0 */
-#define F404_UA_WIND_WALKING           0x1000 /* table 0x2D000; 131:0xB353F */
-#define F404_UA_REGENERATION           0x2000 /* table 0x2D008; 131:0xB359E */
 /* unit_types[].Attribs_1 (executable's Attribs_1 table, file 0x2D020) */
 #define F404_UTA1_ILLUSIONS_IMMUNITY   0x0008 /* table 0x2D050; 131:0xB3362 */
 #define F404_UTA1_MAGIC_IMMUNITY       0x0020 /* table 0x2D060; 131:0xB33C1 */
-/* unit_types[].Attribs_2 (unitcalc.c names; the same masks and names as table rows 0x2D088, 0x2D090, whose group the executable does not label) */
-#define F404_USA2_IMMOLATION           0x08   /* 131:0xB32A4 */
-#define F404_USA2_CAUSE_FEAR           0x20   /* 131:0xB3303 */
 
 /* MESSAGE.LBX entry 0 */
 #define F404_MESSAGE_LBX_ENTRY_0                  0     /* xor ax,ax push 131:0xB3147 */
@@ -765,12 +741,12 @@ int far unit_not_fantastic_or_undead_986BD(int unit_idx)                  /* SI,
     int result;                                                            /* DI */
     result = 1;                                                            /* 131:0x986C5  160:=  com1:0x986C5 */
 #if BUILD == MOM131
-    if ((unit_types[_UNITS[unit_idx].type].Abilities & F404_UA_FANTASTIC) != 0  /* 131:0x986E1 */
+    if ((unit_types[_UNITS[unit_idx].type].Abilities & UA_FANTASTIC) != 0  /* 131:0x986E1 */
      || (_UNITS[unit_idx].mutations & F404_UM_NOT_NORMAL) != 0)                 /* 131:0x986F5 */
 #else
     if ((_UNITS[unit_idx].mutations & F404_UM_NOT_NORMAL) != 0                  /* 160:0x986D4 0x986D8 cmp 0x986DA, jne 0x986DC ->0x986FC
                                                                                     com1:0x986D4 0x986D8 0x986DA 0x986DC */
-     || (unit_types[_UNITS[unit_idx].type].Abilities & F404_UA_FANTASTIC) != 0) /* 160:0x986E7 0x986F4, je 0x986FA ->0x986FE;
+     || (unit_types[_UNITS[unit_idx].type].Abilities & UA_FANTASTIC) != 0) /* 160:0x986E7 0x986F4, je 0x986FA ->0x986FE;
                                                                                     0x986DE..0x986E6 nop
                                                                                     com1:0x986E7 0x986F4 0x986FA */
 #endif
@@ -787,7 +763,7 @@ int far ChaosChannels_A4EEE(int player_idx)                               /* DI,
     int out_6, out_8, out_A, out_C;      /* [bp-0x06..-0x0C], not read here */
     int result;                          /* SI */
 
-    if (player_idx == F404_HUMAN_PLAYER_IDX) {                                  /* 131:0xA4EF9 */
+    if (player_idx == HUMAN_PLAYER_IDX) {                                  /* 131:0xA4EF9 */
         refused_before = 0;                                                /* 131:0xA4F00 */
         do {
             if (refused_before == 1) {                                     /* 131:0xA4F05 */
@@ -801,17 +777,17 @@ int far ChaosChannels_A4EEE(int player_idx)                               /* DI,
             result = Overland_Target_Picker(F404_PICKER_ARG_UNKNOWN_0, &unit_idx, &out_6, &out_8,
                                    &out_A, &out_C, str_66ED);              /* 131:0xA4F3E, 131:0xA4F59, 131:0xA4F61 */
         } while (result == F404_STATUS_CHOSEN                                   /* 131:0xA4F63 */
-              && ((unit_types[_UNITS[unit_idx].type].Abilities & F404_UA_FANTASTIC) != 0 /* 131:0xA4F82 */
+              && ((unit_types[_UNITS[unit_idx].type].Abilities & UA_FANTASTIC) != 0 /* 131:0xA4F82 */
                || (_UNITS[unit_idx].mutations
-                   & (F404_UM_CHAOS_CHANNELS_ARMOR | F404_UM_CHAOS_CHANNELS_WINGS
-                      | F404_UM_CHAOS_CHANNELS_BREATH | F404_UM_UNDEAD)) != 0));     /* raw mask 0x3C; 131:0xA4F9A */
+                   & (UM_CHAOS_CHANNELS_ARMOR | UM_CHAOS_CHANNELS_WINGS
+                      | UM_CHAOS_CHANNELS_BREATH | UM_UNDEAD)) != 0));     /* raw mask 0x3C; 131:0xA4F9A */
     } else {
         result = FUN_E1330(F404_PICKER_ARG_UNKNOWN_0, &unit_idx,
                                F404_SPL_CHAOS_CHANNELS, player_idx);            /* 131:0xA4FA6, 131:0xA4FB2, 131:0xA4FBA */
     }
 
     if (result == F404_STATUS_CHOSEN) {                                         /* 131:0xA4FBC */
-        if (player_idx == F404_HUMAN_PLAYER_IDX) {                              /* 131:0xA4FC4 */
+        if (player_idx == HUMAN_PLAYER_IDX) {                              /* 131:0xA4FC4 */
             FUN_4A5D0();                                                   /* 131:0xA4FC8 */
             Mark_Block(g_998E);                                            /* 131:0xA4FCD, 0xA4FD1 */
             g_C9F0 = 1;                                                    /* 131:0xA4FD7 */
@@ -851,7 +827,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
 
     case F404_SD_CLASS_UNKNOWN_01:
     case F404_SD_CLASS_UNKNOWN_0F:                    /* table indices 1 and 15 -> 0xB3041 */
-        if (player_idx == F404_HUMAN_PLAYER_IDX) {                              /* 131:0xB3041 */
+        if (player_idx == HUMAN_PLAYER_IDX) {                              /* 131:0xB3041 */
             local_16 = 0;                                                  /* 131:0xB304A */
             local_14 = 1;                                                  /* 131:0xB304F */
             while (local_16 == 0 && local_14 == F404_STATUS_CHOSEN) {           /* 131:0xB364B, 131:0xB3651 */
@@ -872,7 +848,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                     }
                     /* Stone Skin vs Iron Skin */
                     if (spell_idx == F404_SPL_STONE_SKIN                        /* 131:0xB3103 */
-                     && (_UNITS[unit_idx].enchantments & F404_UE_IRON_SKIN) != 0) { /* 131:0xB311D */
+                     && (_UNITS[unit_idx].enchantments & UE_IRON_SKIN) != 0) { /* 131:0xB311D */
                         local_16 = 0;                                      /* 131:0xB3128 */
                         FUN_4A5D0();                                       /* 131:0xB312D */
                         FUN_B16B3();                                       /* 131:0xB3132 */
@@ -886,7 +862,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                        [0xB3165,0xB31BD) is unreachable (no branch in the routine targets it). */
 #if BUILD == MOM131 || BUILD == CP160
                     if (spell_idx == F404_SPL_RESIST_ELEMENTS                   /* 131:0xB3160 */
-                     && (_UNITS[unit_idx].enchantments & F404_UE_ELEMENTAL_ARMOR) != 0) { /* 131:0xB317A */
+                     && (_UNITS[unit_idx].enchantments & UE_ELEMENTAL_ARMOR) != 0) { /* 131:0xB317A */
                         local_16 = 0;                                      /* 131:0xB3185 */
                         FUN_4A5D0();                                       /* 131:0xB318A */
                         FUN_B16B3();                                       /* 131:0xB318F */
@@ -916,7 +892,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                        skipping the tests in between; [0xB3246,0xB3285) is unreachable. */
 #if BUILD == COM1
                     if (_SPELL_DATA[spell_idx].byte_15 == F404_SD_CLASS_UNKNOWN_0F /* com1:0xB3226, jne 0xB322B ->0xB3285 */
-                     && _UNITS[unit_idx].type >= F404_COM1_UT_NORMAL_CEILING) {    /* com1:0xB322D 0xB323A unsigned, jb 0xB323F ->0xB3285 */
+                     && _UNITS[unit_idx].type >= COM1_UNITTYPE_NORMAL_CEILING) {    /* com1:0xB322D 0xB323A unsigned, jb 0xB323F ->0xB3285 */
                         goto refuse_only_normal;                                   /* com1:0xB3243 jmp 0xB3605; 0xB3241..0xB3242 nop */
                     }
 #else
@@ -934,7 +910,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
 #endif
                     /* Immolation vs Attribs_2 Immolation */
                     if (spell_idx == F404_SPL_IMMOLATION                        /* 131:0xB3285 */
-                     && (unit_types[_UNITS[unit_idx].type].Attribs_2 & F404_USA2_IMMOLATION) != 0) { /* 131:0xB32A4 */
+                     && (unit_types[_UNITS[unit_idx].type].Attribs_2 & USA2_IMMOLATION) != 0) { /* 131:0xB32A4 */
                         local_16 = 0;                                      /* 131:0xB32AB */
                         FUN_4A5D0();                                       /* 131:0xB32B0 */
                         FUN_B16B3();                                       /* 131:0xB32B5 */
@@ -945,7 +921,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                     }
                     /* Cloak of Fear vs Attribs_2 Cause Fear */
                     if (spell_idx == F404_SPL_CLOAK_OF_FEAR                     /* 131:0xB32E3 */
-                     && (unit_types[_UNITS[unit_idx].type].Attribs_2 & F404_USA2_CAUSE_FEAR) != 0) { /* 131:0xB3303 */
+                     && (unit_types[_UNITS[unit_idx].type].Attribs_2 & USA2_CAUSE_FEAR) != 0) { /* 131:0xB3303 */
                         local_16 = 0;                                      /* 131:0xB330A */
                         FUN_4A5D0();                                       /* 131:0xB330F */
                         FUN_B16B3();                                       /* 131:0xB3314 */
@@ -978,7 +954,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                     }
                     /* Planar Travel vs Plane Shift */
                     if (spell_idx == F404_SPL_PLANAR_TRAVEL                     /* 131:0xB3401 */
-                     && (unit_types[_UNITS[unit_idx].type].Abilities & F404_UA_PLANE_SHIFT) != 0) { /* 131:0xB3421 */
+                     && (unit_types[_UNITS[unit_idx].type].Abilities & UA_PLANE_SHIFT) != 0) { /* 131:0xB3421 */
                         local_16 = 0;                                      /* 131:0xB3429 */
                         FUN_4A5D0();                                       /* 131:0xB342E */
                         FUN_B16B3();                                       /* 131:0xB3433 */
@@ -989,7 +965,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                     }
                     /* Invisibility vs Invisibility ability */
                     if (spell_idx == F404_SPL_INVISIBILITY                      /* 131:0xB3461 */
-                     && (unit_types[_UNITS[unit_idx].type].Abilities & F404_UA_INVISIBILITY) != 0) { /* 131:0xB3480 */
+                     && (unit_types[_UNITS[unit_idx].type].Abilities & UA_INVISIBILITY) != 0) { /* 131:0xB3480 */
                         local_16 = 0;                                      /* 131:0xB3488 */
                         FUN_4A5D0();                                       /* 131:0xB348D */
                         FUN_B16B3();                                       /* 131:0xB3492 */
@@ -1000,7 +976,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                     }
                     /* Wraith Form vs Non Corporeal */
                     if (spell_idx == F404_SPL_WRAITH_FORM                       /* 131:0xB34C0 */
-                     && (unit_types[_UNITS[unit_idx].type].Abilities & F404_UA_NONCORPOREAL) != 0) { /* 131:0xB34E0 */
+                     && (unit_types[_UNITS[unit_idx].type].Abilities & UA_NONCORPOREAL) != 0) { /* 131:0xB34E0 */
                         local_16 = 0;                                      /* 131:0xB34E8 */
                         FUN_4A5D0();                                       /* 131:0xB34ED */
                         FUN_B16B3();                                       /* 131:0xB34F2 */
@@ -1011,7 +987,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                     }
                     /* Wind Walking vs Wind Walking ability */
                     if (spell_idx == F404_SPL_WIND_WALKING                      /* 131:0xB3520 */
-                     && (unit_types[_UNITS[unit_idx].type].Abilities & F404_UA_WIND_WALKING) != 0) { /* 131:0xB353F */
+                     && (unit_types[_UNITS[unit_idx].type].Abilities & UA_WIND_WALKING) != 0) { /* 131:0xB353F */
                         local_16 = 0;                                      /* 131:0xB3547 */
                         FUN_4A5D0();                                       /* 131:0xB354C */
                         FUN_B16B3();                                       /* 131:0xB3551 */
@@ -1022,7 +998,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                     }
                     /* Regeneration vs Regeneration ability */
                     if (spell_idx == F404_SPL_REGENERATION                      /* 131:0xB357F */
-                     && (unit_types[_UNITS[unit_idx].type].Abilities & F404_UA_REGENERATION) != 0) { /* 131:0xB359E */
+                     && (unit_types[_UNITS[unit_idx].type].Abilities & UA_REGENERATION) != 0) { /* 131:0xB359E */
                         local_16 = 0;                                      /* 131:0xB35A6 */
                         FUN_4A5D0();                                       /* 131:0xB35AB */
                         FUN_B16B3();                                       /* 131:0xB35B0 */
@@ -1036,7 +1012,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                        refusal's target, with the "Only normal units may have " text. */
                     if (spell_idx == F404_SPL_B35DE_TEST                        /* 131:0xB35DE  com1:0xB35DE */
                      && unit_not_fantastic_or_undead_986BD(unit_idx) == 0  /* 131:0xB35E7, 131:0xB35ED  com1:0xB35E7 */
-                     && (_UNITS[unit_idx].mutations & F404_UM_UNDEAD) == 0) {   /* 131:0xB35FE  com1:0xB35FE */
+                     && (_UNITS[unit_idx].mutations & UM_UNDEAD) == 0) {   /* 131:0xB35FE  com1:0xB35FE */
 #if BUILD == COM1
                     refuse_only_normal:                                    /* com1:0xB3605, from 0xB3243 */
 #endif
@@ -1059,7 +1035,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                                      spell_idx, player_idx);               /* 131:0xB365C, 131:0xB3667, 131:0xB366F */
         }
         if (local_14 == F404_STATUS_CHOSEN) {                                   /* 131:0xB3672 (else jmp 0xB3766 at 0xB3678) */
-            if (player_idx == F404_HUMAN_PLAYER_IDX) {                          /* 131:0xB367B */
+            if (player_idx == HUMAN_PLAYER_IDX) {                          /* 131:0xB367B */
                 FUN_4A5D0();                                               /* 131:0xB3681 */
                 FUN_B1D29(spell_idx);                                      /* 131:0xB3686, 0xB3687 */
                 FUN_B1A03(spell_idx);                                      /* 131:0xB368D, 0xB368E */
