@@ -926,7 +926,7 @@ const COM1_GLOBALS = Object.freeze([
   ['spellWardChaos', 'Spell Ward: Chaos'], ['spellWardLife', 'Spell Ward: Life'],
   ['spellWardDeath', 'Spell Ward: Death'], ['strategicDefender', 'Strategic defender'],
 ].map(([key, label]) => ({ key, label, kind: 'global' })));
-// CoM 1's descriptions, one entry per offered row but the unported ones (`com1Described`). Each
+// CoM 1's descriptions, one entry per offered row (`com1Described`). Each ported row's entry
 // states what CoM 1's port runs: the `COM1` arms of the constructor family, the recompute and
 // `Calc_Unit_Level` (native/unitcalc.c; F449.5a, F449.5b, F449.5c), of `Calc_Battlefield_Bonuses`,
 // `FUN_9E8C0`, the preparation pass and `BU_UnitLoadToBattle` (native/combat_start.c; F399,
@@ -945,6 +945,7 @@ const COM1_RETURN_ENCHANTMENTS_LINE = 'It keeps only the enchantments that can b
 const COM1_SPELL_WARD_TOOLTIP = realm => `${realm} units: −20% To hit, −3 defense and `
   + `−3 resistance.\n${COM1_TOHIT_FLOOR_LINE}\n`
   + `Not modeled: Spell Ward's counter of ${realm} spells cast in the combat.`;
+const COM1_NOT_SUPPORTED_TOOLTIP = 'Not yet supported on CoM 6.08: a card that marks it shows no result.';
 const COM1_DESCRIPTIONS = Object.freeze({
   fireImmunity: { tooltip: '100 defense against Fire Breath, Immolation and Wall of Fire.' },
   stoningImmunity: { tooltip: 'Blocks Stoning Gaze and Stoning Touch.' },
@@ -1218,10 +1219,13 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + '+X resistance.\nOnly the army\'s highest value is applied (see Received holy bonus).' },
   resistanceToAll: { tooltip: "+X resistance.\nOnly the army's highest value is applied (see "
     + 'Received res. to all).' },
+
+  // The rows CoM 1 offers but its port does not execute (`unportedControls`).
+  caster: { tooltip: COM1_NOT_SUPPORTED_TOOLTIP },
+  exorcise: { tooltip: COM1_NOT_SUPPORTED_TOOLTIP },
 });
-// A CoM 1 row with its description; an unported row keeps its own.
+// A CoM 1 row with its description.
 function com1Described(row) {
-  if (row.kind.startsWith('unported')) return Object.freeze(row);
   if (!Object.hasOwn(COM1_DESCRIPTIONS, row.key)) {
     throw new Error(`Control tables: CoM 1 states no description for '${row.key}'.`);
   }

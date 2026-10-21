@@ -95,8 +95,8 @@ const CARD_PANEL_HEADINGS = Object.freeze({ a: 'Attacker', b: 'Defender' });
 // (`CARD_FIELDS`); the identity controls' options are the version's (`populateBaseRaceOptions`,
 // `populateSpecialUnitOptions`, `ui_units.js`), as are the Level's (`populateLevelOptions`) and
 // the hero rank's (`buildHeroControls`). A row's description is its label's `data-tooltip`; Base
-// race / realm, City position, Level, Hero rank, Weapon Type and Damage Taken take theirs from the
-// condition descriptions, the Ranged/special type and strength theirs from
+// race / realm, City position, Level, Hero rank, Weapon Type, Armor and Damage Taken take theirs
+// from the condition descriptions, the Ranged/special type and strength theirs from
 // `rangedSpecialTooltip`, and Hero, Fantastic and the chance rows theirs from `cardRowTooltip`
 // (`refreshControlTooltips`, `ui_abilities.js`).
 const CARD_BASE_HEADING_TOOLTIP = 'The unit type’s own value, before any modifier.\n'
@@ -193,7 +193,7 @@ function cardPanelHtml(p) {
   row('', `<label for="${p}HeroRank" class="version-hidden">Hero rank</label>`
     + `<select id="${p}HeroRank" class="version-hidden" disabled></select>`, '', null, true)}${
   select('weapon', 'Weapon')}${
-  select('armor', 'Armor', 'Disregarded for fantastic units and heroes.&#10;&#10;Orihalcon: +1 resistance, +2 magic ranged attack.')}${
+  select('armor', 'Armor')}${
   row('', label('dmg', 'Damage'), control('dmg'))}${
   select('cityPosition', 'Position')}
     </div>
@@ -501,8 +501,10 @@ function buildModernSpecialCard(prefix) {
 // and the version's control table (`control_tables.js`) with its citations. This file builds the
 // controls and marshals their state into it.
 
+// MoM 1.31's and CoM 6.08's: the X their consumers' descriptions and the gaze rows' name
+// (`COM1_DESCRIPTIONS`, control_tables.js; `rangedSpecialTooltip`, ui_abilities.js).
 function dosSpecialControlTooltip(version) {
-  if (!isMoM131Version(version)) return UNPORTED_CONTROL_TOOLTIP;
+  if (!isMoM131Version(version) && !isCoM1Version(version)) return UNPORTED_CONTROL_TOOLTIP;
   return 'X in the tooltips of the abilities below and of the gazes.';
 }
 

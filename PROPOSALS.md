@@ -429,3 +429,10 @@ Section: UI test scope and validation
 Change: addition
 Text:
 of active versions that includes it (`mom_1.31,mom_cp_1.60.00,com_6.08`). In PowerShell:
+
+Document: TOOLTIPS.md
+Section: Tooltip style guide, second paragraph (after the sentence on authored descriptions)
+Change: addition
+Text:
+A control a version with authored descriptions offers but its port does not yet execute reads
+`Not yet supported on <version>: a card that marks it shows no result.`

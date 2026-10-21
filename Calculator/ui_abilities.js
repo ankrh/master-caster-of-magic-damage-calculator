@@ -550,7 +550,8 @@ function refreshControlLabels(version) {
   }
 }
 
-// Card conditions have one description for both cards and matrix rows.
+// Card conditions have one description for both cards and matrix rows: MoM 1.31's, CoM 6.08's
+// (below), and the unported text in the other versions.
 const MOM131_CONDITION_TOOLTIPS = {
   Level: 'Regular:     +1 melee/ranged, +1 resistance\n'
     + 'Veteran:     +1 melee/ranged, +2 resistance, +1 defense\n'
@@ -584,13 +585,61 @@ const MOM131_CONDITION_TOOLTIPS = {
   BaseRace: "The unit's race or realm, before Undead or a spell changes the race.\n"
     + 'Death units have Death Immunity.',
 };
+// CoM 6.08's, from what its port runs (native/unitcalc.c, native/overland.c, native/translate.c;
+// `Reference docs/DOS reconstructed/` F449.5a, F449.5c, F290): the Level states the base
+// experience, Normal to Elite, and the stored level adds Warlord and Crusade (`DOS_SUPPORT_TABLES`,
+// dos_translate.js); `BU_Apply_Level_Bonus` walks its five-row table (com1:0x8FACA), whose ranged
+// column a Thrown, breath or gaze type takes at the second step alone (com1:0x8FA9F..0x8FAA9), and
+// stores level 0 for a type at or above row 0x97 without Heroism (com1:0x8F8E3..0x8F8EE);
+// `BU_HitPoints` adds 1 HP above level 2 and above level 4 (com1:0x8E759, 0x8E760); the weapon
+// quality block (com1:0x8F02F..0x8F0D2) gives melee To hit where melee is positive and ranged To hit
+// to a missile, boulder or Thrown type, which every call other than melee adds (com1:0x99B49);
+// Lycanthropy clears the weapon quality (com1:0xADA77) and Zombie Mastery keeps it; Orihalcon gives
+// +1 resistance and +2 magical ranged strength (com1:0x8F853..0x8F879) and is not in the support
+// table's armor; a type with the Fantastic bit or a race from Arcane up gets magical weapons
+// (com1:0x8F1DB..0x8F1FA), and no race grants Death Immunity.
+const COM1_CONDITION_TOOLTIPS = Object.freeze({
+  Level: 'Regular:     +1 melee/ranged, +1 resistance\n'
+    + 'Veteran:     +2 melee/ranged, +1 resistance, +1 defense\n'
+    + 'Elite:       +2 melee/ranged, +2 resistance, +2 defense, +1 HP\n'
+    + 'Ultra Elite: +3 melee/ranged, +2 resistance, +3 defense, +1 HP\n'
+    + 'Champion:    +3 melee/ranged, +2 resistance, +3 defense, +2 HP, +10% To hit\n'
+    + '"Ranged" here means missile, boulder and magical ranged strength.\n'
+    + 'Thrown, breath and gaze strength: +1 from Veteran up.\n'
+    + 'Warlord and Crusade each add a level (see their tooltips); only they\n'
+    + 'reach Ultra Elite and Champion.\n'
+    + 'Has no effect on Fantastic units, which the game creates at level 0.\n'
+    + 'Units made Fantastic by a spell keep their level.',
+  Weapon: 'Magic:      +10% To hit\n'
+    + 'Mithril:    +10% To hit, +1 strength, +1 defense\n'
+    + 'Adamantium: +10% To hit, +2 strength, +2 defense\n'
+    + 'All three give magical weapons.\n'
+    + 'To hit and strength: melee, thrown, missile and boulder attacks only.\n'
+    + 'Has no effect on Fantastic units except Zombies.\n'
+    + 'Units made Fantastic by a spell keep their weapons.',
+  Armor: 'Orihalcon: +1 resistance and +2 magical ranged strength.\n'
+    + 'Orihalcon is not yet supported on CoM 6.08.',
+  CityPosition: MOM131_CONDITION_TOOLTIPS.CityPosition,
+  Dmg: MOM131_CONDITION_TOOLTIPS.Dmg,
+  BaseRace: "The unit's race or realm, before Undead or a spell changes the race.\n"
+    + 'Units of a realm, or Fantastic with no realm, have magical weapons.',
+});
+// A version's condition descriptions, or none where its port does not run them.
+function conditionTooltipTable(version) {
+  if (isMoM131Version(version)) return MOM131_CONDITION_TOOLTIPS;
+  if (isCoM1Version(version)) return COM1_CONDITION_TOOLTIPS;
+  return null;
+}
+const CONDITION_TOOLTIP_KEYS = Object.freeze([...new Set([
+  ...Object.keys(MOM131_CONDITION_TOOLTIPS), ...Object.keys(COM1_CONDITION_TOOLTIPS)])]);
 function conditionControlTooltip(key, version) {
-  if (!isMoM131Version(version)) return UNPORTED_CONTROL_TOOLTIP;
-  return MOM131_CONDITION_TOOLTIPS[key] || '';
+  const table = conditionTooltipTable(version);
+  if (!table) return UNPORTED_CONTROL_TOOLTIP;
+  return table[key] || '';
 }
 
-// The Ranged/special type and strength rows' descriptions: MoM 1.31 gives each row its own, and
-// the other versions share one.
+// The Ranged/special type and strength rows' descriptions: MoM 1.31 and CoM 6.08 give each row
+// their own, and the other versions share one.
 const MOM131_RANGED_SPECIAL_TOOLTIPS = Object.freeze({
   RtbType: "The unit's ranged, thrown, breath or gaze attack type.\n"
     + 'Thrown and breath attacks are made only when the unit attacks in melee.\n'
@@ -605,6 +654,20 @@ const MOM131_RANGED_SPECIAL_TOOLTIPS = Object.freeze({
     + "Gaze, this is the gaze's hidden attack strength. For Multiple Gaze,\n"
     + 'this is the Doom gaze strength.',
 });
+// CoM 6.08's (native/attack_calls.c, native/plan.c): a Multiple Gaze call's automatic damage is
+// its full strength (com1:0x99B37, 0x9A1ED..0x9A201), and no call aborts on its strength, so a
+// Stoning or Death Gaze runs its checks at any strength (com1:0x99ED2; `plan_phase`).
+const COM1_RANGED_SPECIAL_TOOLTIPS = Object.freeze({
+  RtbType: "The unit's ranged, thrown, breath or gaze attack type.\n"
+    + 'Thrown and breath attacks are made only when the unit attacks in melee.\n'
+    + 'Lightning breath has Armor Piercing.\n'
+    + 'Stoning or Death Gaze: each opposing figure makes a resistance check\n'
+    + 'vs Nature or Death at −X (the Special value); each failure destroys one\n'
+    + 'figure. The gaze also makes a hidden attack at the gaze strength.\n'
+    + 'Multiple Gaze: Stoning, Death and Doom gaze. Doom gaze deals the full\n'
+    + 'gaze strength in damage, with no To hit or defense rolls.',
+  Rtb: MOM131_RANGED_SPECIAL_TOOLTIPS.Rtb,
+});
 const RANGED_SPECIAL_TOOLTIP = "The unit's ranged, thrown, breath or gaze attack: its type and strength.\n"
   + 'MoM 1.31 & 1.60 and CoM 1 store one attack strength for all of them.\n'
   + "The separate Special value sets the gazes' save modifier.";
@@ -613,7 +676,9 @@ function rangedSpecialTooltip(control, version) {
   if (!Object.hasOwn(MOM131_RANGED_SPECIAL_TOOLTIPS, control)) {
     throw new Error(`rangedSpecialTooltip: ${JSON.stringify(control)} is not a Ranged/special row.`);
   }
-  return isMoM131Version(version) ? MOM131_RANGED_SPECIAL_TOOLTIPS[control] : RANGED_SPECIAL_TOOLTIP;
+  if (isMoM131Version(version)) return MOM131_RANGED_SPECIAL_TOOLTIPS[control];
+  if (isCoM1Version(version)) return COM1_RANGED_SPECIAL_TOOLTIPS[control];
+  return RANGED_SPECIAL_TOOLTIP;
 }
 
 // The identity and chance rows' descriptions, keyed by the `data-card-row-tooltip` of the row's
@@ -705,7 +770,7 @@ function refreshControlTooltips(version) {
     write(document.querySelector(`label[for="${key}"]`)
       || (control && control.closest('label')), text);
   }
-  for (const key of Object.keys(MOM131_CONDITION_TOOLTIPS)) {
+  for (const key of CONDITION_TOOLTIP_KEYS) {
     const text = conditionControlTooltip(key, version);
     for (const prefix of ['a', 'b']) {
       write(document.getElementById(prefix + key), text);
