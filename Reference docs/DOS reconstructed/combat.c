@@ -8896,7 +8896,7 @@ void FUN_744A0(void)                                             /* 131:0x744A0 
 
 /* ovl98 slot 3: one side's non-input turn. CoM 1's slot 3 leads to a new entry at 0x74638 that
  * rejoins the 1.31 body at 0x74659 and leaves through a tail at 0x75C4E. FUN_85546 (overlay 112
- * slot 5, 1.31's slot 5 is 0x854F9) is read in F399.combat-start.evidence.md, *CoM 1*. */
+ * slot 5, 1.31's slot 5 is 0x854F9) is section F831's. */
 void FUN_7464F(int side)                                         /* 131:0x7464F  com1:0x74638 */
 {
     int r;  /* [bp-2] */
@@ -18368,4 +18368,233 @@ static void F457_4_target_screen_probe_bodies(int16_t spell_idx)
 #undef F457_4_PROBE
     /* 0x8675C: jmp 0x868C9, the validity tail */
 }
+#endif
+
+/* ===========================================================================
+ * F831 -- CoM 1 FUN_85546 (overlay 112 slot 5, far 0380:0039, [0x85546,0x8562E)), the
+ * item-power summon pass of a side's non-input turn (FUN_7464F: com1:0x74650 and the tail
+ * com1:0x75C4E), and the part of 0x80330 (overlay 111 slot 0, far 0378:0020) it reaches: the
+ * context helper com1:0x8156A (A32_com1_prepare_ai_context, section A32), the class-0 arm
+ * com1:0x81247 and the frameless square scorer FUN_EFB62 (overlay 162 slot 23, far 0510:0093,
+ * [0xEFB62,0xEFD47)). Method B: F831.com1-item-summons.evidence.md. CoM 1 only: MoM 1.31's and
+ * CP 1.60's slot 5 is 0x854F9, another routine. Spell_Resolve's class-0 case is section F455.3's.
+ * Fields with no established meaning are named by offset. Not standalone compilable C.
+ * ======================================================================== */
+#if BUILD == COM1
+extern int16_t g_BD92;                       /* DS:0xBD92 */
+
+#define F831_MV_HI_UNKNOWN_02        0x02    /* BATTLE_UNIT +0x17 bit: MV_UNKNOWN_0200 >> 8 (unitcalc.c) */
+#define F831_BUDGET_MIN              3       /* signed byte compare, com1:0x855B6 */
+#define F831_SPELL_DRAW_FACES        0xD6    /* Random(214): SPELLDAT records 1..214, com1:0x855BB */
+#define F831_SPELL_CLASS_SUMMON      0x00    /* SPELLDAT +0x15, com1:0x855CF; 0x80330 table index 0 */
+#define F831_UT_EXCLUDED_BE          0xBE    /* SPELLDAT +0x20 == unit type 190 redraws, com1:0x855DC */
+#define F831_COST_DIVISOR            10      /* unit_types +0x0A / 10, signed, com1:0x855ED */
+#define F831_CHARGE_EXTRA            5       /* com1:0x855F6 */
+#define F831_BUDGET_KEEP_ABOVE       2       /* signed byte compare, com1:0x8560D */
+#define F831_RESOLVE_TARGET_63       0x63    /* Spell_Resolve's target_idx, com1:0x85573 */
+#define F831_RESOLVE_ARG10_64        0x64    /* com1:0x8556A */
+#define F831_RESOLVE_ARG12_01        1       /* com1:0x85568 */
+#define F831_TARGET_FOUND_63         0x63    /* 0x80330's return when a square was chosen, com1:0xEFD0F */
+#define F831_TARGET_NONE             (-1)    /* com1:0x8033D, 0xEFB62 */
+#define F831_TRY_FAILED              0xFFFF  /* CX, com1:0x85581 */
+#define F831_G_BD92_REFUSE           0x7D0   /* 2000 (1.31's arm compares 1000), com1:0x81247 */
+#define F831_OWN_ACTIVE_LIMIT        9       /* signed, com1:0x81290 */
+#define F831_GRID_X_END              0x15    /* com1:0xEFD28 */
+#define F831_GRID_Y_END              0x16    /* com1:0xEFD1F */
+#define F831_DIAG_SPREAD             9       /* com1:0xEFB6F, 0xEFB77 (0xFFF7) */
+#define F831_DIAG_SUM_MIN            0x0B    /* com1:0xEFB83 */
+#define F831_DIAG_SUM_MAX            0x1D    /* com1:0xEFB8B */
+#define F831_SIDE_SPLIT_X            0x0B    /* com1:0xEFB9C, 0xEFBA6 */
+#define F831_DIST_INIT               0x50    /* com1:0xEFC25, 0xEFD00 */
+#define F831_SCORE_ENCH_ADJ          0x64    /* com1:0xEFC7B */
+#define F831_SCORE_HERO_ADJ          0x32    /* com1:0xEFCC0 */
+#define F831_SCORE_CL_CLOBBER        5       /* `mov cl,5`, the _UNITS shift count, com1:0xEFC9D */
+#define F831_ADJ_MAX                 1       /* com1:0xEFC6E, 0xEFC76, 0xEFCB3, 0xEFCBB */
+#define F831_BU1C_UNKNOWN_40         0x40    /* low byte of BATTLE_UNIT +0x1C, com1:0xEFC60 */
+#define F831_BU16_UNKNOWN_08         0x08    /* BATTLE_UNIT +0x16 low byte, com1:0xEFC90 */
+#define F831_SPELL_0C                0x0C    /* record 12, Construct Catapult (SPELLDAT name) */
+#define F831_SPELL_42                0x42    /* record 66, Air Elemental */
+#define F831_SPELL_A3                0xA3    /* record 163, Zombies */
+#define F831_SPELL_BF                0xBF    /* record 191, Summon Demon */
+#define F831_BF_14F2                 0x14F2  /* battlefield words, com1:0xEFBB2..0xEFC18 */
+#define F831_BF_1556                 0x1556
+#define F831_BF_1558                 0x1558
+#define F831_BF_155E                 0x155E
+#define F831_BF_1570                 0x1570
+#define F831_BF_1576                 0x1576
+#define F831_BF_W(off)  (*(int16_t __far *)((uint8_t __far *)battlefield + (off)))
+#define F831_BU_B(bu, off) (*((uint8_t __far *)(bu) + (off)))
+
+/* FUN_80330's frame on the class-0 path. [bp+8] enters as the caster's battle-unit index and
+ * A32_com1_prepare_ai_context replaces it with that unit's controller (com1:0x81591, 0x81615).
+ * The x/y pointers are DS-relative near pointers into FUN_85546's frame. FUN_EFB62 has no
+ * prologue and runs on this frame. */
+struct F831_Frame80330 {
+    int16_t  spell;            /* [bp+6] */
+    int16_t  player;           /* [bp+8] */
+    int16_t *px, *py;          /* [bp+0xA], [bp+0xC] */
+    int16_t  best;             /* [bp-2] */
+    uint8_t  enemy_flag;       /* [bp-4], low byte */
+    int16_t  result;           /* [bp-6] */
+    int16_t  own;              /* [bp-8] */
+};
+
+/* Near helpers com1:0xEFD31 (x against +0x44) and com1:0xEFD3C (y against +0x46): a 16-bit
+ * difference, negated when its signed value is below zero. */
+static int16_t F831_dist16(int16_t a, int16_t b)
+{
+    int16_t r = (int16_t)(a - b);                 /* com1:0xEFD31..0xEFD33, 0xEFD3C..0xEFD3E */
+    if (r < 0) r = (int16_t)-r;                   /* jge, neg: com1:0xEFD37..0xEFD39, 0xEFD42..0xEFD44 */
+    return r;
+}
+
+/* FUN_EFB62: the summon square. The first strictly best square, x-major then y, is written
+ * through px/py; the score is signed 16-bit against -1. */
+void __far FUN_EFB62(struct F831_Frame80330 *f)
+{
+    int16_t x, y, score, mind, u;                 /* SI, DI, CX, DX; u on the stack */
+
+    f->best = F831_TARGET_NONE;                                   /* com1:0xEFB62 */
+    for (x = 0; x < F831_GRID_X_END; x++) {                       /* com1:0xEFB67; 0xEFD27..0xEFD2D */
+        for (y = 0; y < F831_GRID_Y_END; y++) {                   /* com1:0xEFB69; 0xEFD1E..0xEFD24 */
+            if ((int16_t)(x - y) > F831_DIAG_SPREAD) continue;    /* com1:0xEFB6B..0xEFB74 */
+            if ((int16_t)(x - y) < -F831_DIAG_SPREAD) continue;   /* com1:0xEFB77..0xEFB7C */
+            if ((int16_t)(x + y) < F831_DIAG_SUM_MIN) continue;   /* com1:0xEFB7F..0xEFB88 */
+            if ((int16_t)(x + y) > F831_DIAG_SUM_MAX) continue;   /* com1:0xEFB8B..0xEFB90 */
+            if (f->player != _combat_attacker_player) {           /* DS:0xC586, com1:0xEFB93..0xEFB9A */
+                if (x >= F831_SIDE_SPLIT_X) continue;             /* com1:0xEFB9C..0xEFBA4 */
+            } else {
+                if (x < F831_SIDE_SPLIT_X) continue;              /* com1:0xEFBA6..0xEFBAB */
+            }
+            if (F831_BF_W(F831_BF_14F2) != 0 && x == 6 && y == 11) continue;       /* com1:0xEFBAE..0xEFBC4 */
+            if (F831_BF_W(F831_BF_1556) == 1) {                                     /* com1:0xEFBC7..0xEFBCD */
+                if (x == 5 && y == 10 && F831_BF_W(F831_BF_1558) == 1) continue;   /* com1:0xEFBCF..0xEFBE1 */
+                if (x == 8 && y == 10 && F831_BF_W(F831_BF_155E) == 1) continue;   /* com1:0xEFBE4..0xEFBF6 */
+                if (x == 5 && y == 13 && F831_BF_W(F831_BF_1570) == 1) continue;   /* com1:0xEFBF9..0xEFC0B */
+                if (x == 8 && y == 13 && F831_BF_W(F831_BF_1576) == 1) continue;   /* com1:0xEFC0E..0xEFC20 */
+            }
+            score = 0;                                            /* com1:0xEFC23 */
+            mind = F831_DIST_INIT;                                /* com1:0xEFC25 */
+            f->enemy_flag = 0;                                    /* com1:0xEFC28 */
+            u = 0;                                                /* com1:0xEFC2C */
+            do {                                                  /* do-while, count re-read */
+                struct s_BATTLE_UNIT __far *bu = &_battle_units[u];               /* com1:0xEFC2E..0xEFC3B */
+                if ((int8_t)bu->status != BUS_ACTIVE) continue;                   /* com1:0xEFC3C..0xEFC43 */
+                if (x == bu->cgx && y == bu->cgy) goto next_square;               /* occupied, either side: com1:0xEFC46..0xEFC53 */
+                if ((int8_t)bu->controller_idx == f->player) continue;            /* com1:0xEFC56..0xEFC5E */
+                if (F831_BU_B(bu, 0x1C) & F831_BU1C_UNKNOWN_40) {                 /* com1:0xEFC60..0xEFC65 */
+                    f->enemy_flag = 1;                                            /* com1:0xEFC67 */
+                    if (F831_dist16(x, bu->cgx) <= F831_ADJ_MAX
+                        && F831_dist16(y, bu->cgy) <= F831_ADJ_MAX)
+                        score += F831_SCORE_ENCH_ADJ;                             /* com1:0xEFC6B..0xEFC7B */
+                }
+                if ((uint8_t)f->spell != F831_SPELL_42 && (uint8_t)f->spell != F831_SPELL_BF
+                    && (uint8_t)f->spell != F831_SPELL_0C                         /* byte [bp+6]: com1:0xEFC7E..0xEFC8E */
+                    && (F831_BU_B(bu, 0x16) & F831_BU16_UNKNOWN_08))              /* com1:0xEFC90..0xEFC95 */
+                    continue;
+                /* The _UNITS shift count is loaded into CL, the score's low byte: a reproduced
+                   game bug (com1:0xEFC9D). */
+                score = (int16_t)((score & 0xFF00) | F831_SCORE_CL_CLOBBER);
+                if ((int8_t)_UNITS[bu->unit_idx].Hero_Slot > HERO_SLOT_NONE      /* com1:0xEFC99..0xEFCAE */
+                    && F831_dist16(x, bu->cgx) <= F831_ADJ_MAX
+                    && F831_dist16(y, bu->cgy) <= F831_ADJ_MAX)
+                    score += F831_SCORE_HERO_ADJ;                                 /* com1:0xEFCB0..0xEFCC0 */
+                {
+                    int16_t dx_ = F831_dist16(x, bu->cgx);                        /* com1:0xEFCC3..0xEFCC7 */
+                    int16_t d = F831_dist16(y, bu->cgy);                          /* com1:0xEFCC9 */
+                    if (!(d > dx_)) d = dx_;                                      /* signed max: com1:0xEFCCC..0xEFCD0 */
+                    if (!(d > mind)) mind = d;                                    /* signed min: com1:0xEFCD3..0xEFCD7 */
+                }
+            } while (++u < _combat_total_unit_count);                             /* com1:0xEFCDB..0xEFCE3 */
+            if (((uint8_t)f->spell == F831_SPELL_A3 && f->enemy_flag == 1)        /* com1:0xEFCE6..0xEFCF2 */
+                || (uint8_t)f->spell == F831_SPELL_0C)                            /* com1:0xEFCF4..0xEFCF8 */
+                score = mind;                                                     /* xor cx,cx; add cx,dx: com1:0xEFCFA..0xEFCFC */
+            else
+                score = (int16_t)(score + (F831_DIST_INIT - mind));               /* com1:0xEFD00..0xEFD05 */
+            if (score > f->best) {                                                /* signed: com1:0xEFD07..0xEFD0A */
+                f->best = score;                                                  /* com1:0xEFD0C */
+                f->result = F831_TARGET_FOUND_63;                                 /* com1:0xEFD0F */
+                *f->px = x;                                                       /* com1:0xEFD14..0xEFD17 */
+                *f->py = y;                                                       /* com1:0xEFD19..0xEFD1C */
+            }
+        next_square: ;
+        }
+    }
+}                                                                                 /* retf: com1:0xEFD30 */
+
+/* 0x80330's CoM 1 class-0 arm (table word 0x0F17 at file 0x81323 -> 0x81247), entered after
+ * A32_com1_prepare_ai_context (com1:0x80338) and result = -1 (com1:0x8033D). It leaves through
+ * the common exit com1:0x81316 (jmp 0x8112A, jmp 0x8131C). */
+static int16_t F831_80330_class0_arm(struct F831_Frame80330 *f)
+{
+    int16_t j;
+
+    if (g_BD92 == F831_G_BD92_REFUSE)                             /* com1:0x81247..0x8124F */
+        return f->result;
+    f->own = 0;                                                   /* com1:0x81252 */
+    for (j = 0; j < _combat_total_unit_count; j++)                /* test first: com1:0x81257..0x81259, 0x81289..0x8128E */
+        if ((int8_t)_battle_units[j].controller_idx == f->player  /* com1:0x8125B..0x81270 */
+            && (int8_t)_battle_units[j].status == BUS_ACTIVE)     /* com1:0x81272..0x81284 */
+            f->own++;                                             /* com1:0x81286 */
+    if (f->own >= F831_OWN_ACTIVE_LIMIT)                          /* com1:0x81290..0x81294 */
+        return f->result;
+    /* 1.31's `_combat_total_unit_count >= 36` refusal (131:0x81296) is gone in CoM 1;
+       FUN_75BE4 applies the slot limit (section F455.3). */
+    FUN_EFB62(f);                                                 /* far, same BP: com1:0x81296 */
+    return f->result;                                             /* com1:0x812A0, 0x81316 */
+}
+
+/* FUN_85546. Frame: [bp-2] y, [bp-4] x, [bp-6] spell; DI the battle unit, CX the budget.
+ * The redraw loop has no draw limit. */
+void __far FUN_85546(void)
+{
+    int16_t y, x, spell;          /* [bp-2], [bp-4], [bp-6] */
+    int16_t di = 0;               /* com1:0x8559D */
+    uint16_t cx;
+
+    do {                          /* do-while: battle unit 0 is read even with no units */
+        struct s_BATTLE_UNIT __far *bu = &_battle_units[di];      /* near helper com1:0x85622..0x8562D, called at 0x8559F */
+        if (!(F831_BU_B(bu, 0x17) & F831_MV_HI_UNKNOWN_02))       /* com1:0x855A2..0x855A7 */
+            goto next;
+        if ((int8_t)bu->status > BUS_ACTIVE)                      /* signed: com1:0x855A9..0x855AE */
+            goto next;
+        cx = (uint8_t)bu->Unused_1Bh;                             /* ch = 0: com1:0x855B0..0x855B2 */
+        if ((int8_t)cx < F831_BUDGET_MIN)                         /* cmp cl,3; jl: com1:0x855B6..0x855B9 */
+            goto next;
+        for (;;) {                                                /* each rejection redraws at com1:0x855BB */
+            int16_t ut, cost, charge, r;
+            uint8_t budget, dl;
+            spell = Random(F831_SPELL_DRAW_FACES);                /* near helper com1:0x85548; Random keeps CX: com1:0x855BB..0x855C1 */
+            if (((F313_SPELL_DATA far *)_SPELL_DATA)[spell].spell_class != F831_SPELL_CLASS_SUMMON)
+                continue;                                         /* byte: com1:0x855C4..0x855D4 */
+            ut = (uint8_t)_SPELL_DATA[spell].unit_type;           /* +0x20, zero-extended: com1:0x855D6..0x855DA */
+            if (ut == F831_UT_EXCLUDED_BE)                        /* com1:0x855DC..0x855DF */
+                continue;
+            cost = (int16_t)(UNIT_TYPE_TABLE[ut].cost / F831_COST_DIVISOR); /* word DS:0x1A6+0x24*ut, cwd/idiv: com1:0x855E1..0x855F0 */
+            if (cost > (int16_t)cx)                               /* signed word: com1:0x855F2..0x855F4 */
+                continue;
+            charge = (int16_t)(cost + F831_CHARGE_EXTRA);         /* com1:0x855F6 */
+            budget = (uint8_t)cx;                                 /* push cx: com1:0x855F9 */
+            /* near helper com1:0x85550..0x85584, on FUN_85546's frame */
+            r = FUN_80330(spell, di, &x, &y);                     /* com1:0x85550..0x85560 */
+            if (r == F831_TARGET_FOUND_63)                        /* com1:0x85563..0x85566 */
+                Spell_Resolve(spell, F831_RESOLVE_TARGET_63, di, x, y,
+                              F831_RESOLVE_ARG10_64, F831_RESOLVE_ARG12_01);   /* AX ignored, CX restored: com1:0x85568..0x8557F */
+            else
+                cx = F831_TRY_FAILED;                             /* com1:0x85580..0x85584 */
+            bu = &_battle_units[di];                              /* com1:0x85601 */
+            dl = budget;                                          /* the pushed budget, not a re-read; pop dx: com1:0x85605 */
+            if (cx != F831_TRY_FAILED) {                          /* com1:0x85606..0x85609 */
+                dl = (uint8_t)(dl - (uint8_t)charge);             /* byte sub: com1:0x8560B */
+                if (!((int8_t)dl > F831_BUDGET_KEEP_ABOVE))       /* signed: com1:0x8560D..0x85610 */
+                    dl = 0;                                       /* com1:0x85612 */
+            }
+            bu->Unused_1Bh = dl;                                  /* success and failure: com1:0x85614 */
+            break;
+        }
+    next:
+        ;
+    } while (++di < _combat_total_unit_count);                    /* signed, re-read: com1:0x85618..0x8561D */
+    Calc_Battlefield_Bonuses(g_C520);                             /* com1:0x8561F -> 0x85585..0x85589 */
+}                                                                 /* pop cx; pop di; pop si; retf: com1:0x8558E..0x85594 */
 #endif

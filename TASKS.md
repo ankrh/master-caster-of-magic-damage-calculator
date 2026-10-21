@@ -19,7 +19,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
 | 2 | **F821** | CoM 1 sweep against the oracle: the sweep covers CoM 1 and a bounded run agrees (its one defect fixed); the full run (about 4 h) awaits the user's approval. Category: other. |
-| 3 | **F831** | Reconstruct CoM 1's `FUN_85546` (item-power summons and its unconditional `Calc_Battlefield_Bonuses`), which the port models from F399's reading, then port it faithfully. Approved 2026-10-21. Category: binary reconstruction. |
+| 3 | **F831** | Port half: cite `F831.com1-item-summons.evidence.md` in `native/combat_start.c` and make the gate compares signed bytes (nothing numeric changes for non-hero cards). Approved 2026-10-21. Category: faithfulness. |
 | 4 | **F833** | Port Caster and Exorcise for CoM 1 as innate rows, re-baselining the fixtures that state them (e.g. `spellLockBattleCastDoesNotBlockExorciseCoM`). Approved 2026-10-21. Category: faithfulness. |
 | 5 | **F835** | Move the `UE_`, `IP_` and `MV_` constant tables `combat.c` and `unitcalc.c` each define into `dos_globals.h`, one home each. After F831's reconstruction. Approved 2026-10-21. Category: documentation. |
 
@@ -229,8 +229,7 @@ aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
   `native/combat_start.c`'s "writes nothing" is false for CoM 1, `F449.5h.com1-movement-walls.evidence.md`), including `Eternal_Night_Penalty_0x90B11`,
   Supreme Light (`unitcalc.c`:4494–4512) and the ward penalty.
 - F455.2 is done: CoM 1 cards prepare through CoM 1's own combat start (support table
-  `preparation: true`; Levels Normal–Elite). `FUN_85546` is modelled from F399's reading, not a
-  reconstruction.
+  `preparation: true`; Levels Normal–Elite). `FUN_85546` is reconstructed in F831.
 - F455.3 is done: the combat summon (Combat Summoned control, kind `summon`), the cast exit's
   all-unit rebuild, roster Catapult and Golem, and `COM1_CONTROLS`' own innate and special-flag rows.
   A summoned card's vacant battle slot 0 is taken to name the summoned unit at combat start's rebuilds
