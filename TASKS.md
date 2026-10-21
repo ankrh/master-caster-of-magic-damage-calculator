@@ -18,7 +18,6 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F821** | CoM 1 sweep against the oracle: the sweep covers CoM 1 and a bounded run agrees (its one defect fixed); the full run (about 4 h) awaits the user's approval. Category: other. |
-| 2 | **F843** | A roster Zombies or Werewolves card marked Combat Summoned is created as the summon creates it, with no implicit Spearmen conversion: today a normal-units-only request admitted on the Spearmen (Holy Weapon, Flame Blade) survives onto the Zombies, which the game's summon never allows (oracle comparison, 2026-10-21). Approved 2026-10-21. Category: faithfulness. |
 
 ### Later: the modern versions
 

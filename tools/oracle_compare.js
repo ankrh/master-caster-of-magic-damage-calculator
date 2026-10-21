@@ -115,7 +115,8 @@
 //     order from Nature (com1:0x90A70); its Bad Moon and Conjunction of Nature are the events
 //     record's words; its Tactician and Guardian retorts the owner's player bytes;
 //   - a CoM 1 card marking Combat Summoned is the oracle's combat summon (tools/oracle.py, step
-//     4a), at Level 0, XP 0 and weapon 0, `Create_Unit`'s stores for the class-0 case's
+//     4a) of the card's own row, an in-place row's with no conversion stated, at Level 0, XP 0
+//     and weapon 0, `Create_Unit`'s stores for the class-0 case's
 //     no-city unit (com1:0x97CF5, 0x97CFA, 0x97D1B; F449.5c), and its Demon draw is face 2
 //     where Demon: no grant is marked and face 1 otherwise; Demon: no grant without Combat
 //     Summoned states nothing;
@@ -548,13 +549,11 @@ function specFor(state) {
       }
       unit.row = row;
     }
-    // A roster card of an in-place row starts as the unit it was converted from, which its stated
-    // conversion makes the row; any other Fantastic-type unit is as `Create_Unit` makes it (see the
-    // header).
+    // A combat-summoned unit is as its summon's `Create_Unit` makes it, an in-place row's
+    // included; any other roster card of an in-place row starts as the unit it was converted
+    // from, which its stated conversion makes the row; any other Fantastic-type unit is as
+    // `Create_Unit` makes it (see the header).
     if (summoned) {
-      if (realmRef.UT_IN_PLACE_FANTASTIC_ROWS.includes(unit.type) && !unit.row) {
-        return skip(`${side}: a combat-summoned unit of an in-place row`);
-      }
       unit.level = 0;
       unit.xp = 0;
       unit.weapon = 0;

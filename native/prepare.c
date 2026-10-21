@@ -693,7 +693,10 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
 static void prepare_input_check(const NativePreparation *in){
   if(in->card>1||in->request_count>PREPARATION_REQUESTS
       ||in->wizard_global_count>sizeof in->wizard_globals||in->in_place<-1
-      ||in->in_place>=(int)(sizeof UT_IN_PLACE_FANTASTIC_ROWS/sizeof UT_IN_PLACE_FANTASTIC_ROWS[0]))
+      ||in->in_place>=(int)(sizeof UT_IN_PLACE_FANTASTIC_ROWS/sizeof UT_IN_PLACE_FANTASTIC_ROWS[0])
+      // A combat-summoned unit is as its summon's Create_Unit makes it, with no in-place
+      // conversion (Calculator/dos_translate.js, conventions).
+      ||(in->combat_summoned&&in->in_place>=0))
     HALT("The preparation input is not one JavaScript packs.");
 }
 __attribute__((export_name("native_prepare_unit")))

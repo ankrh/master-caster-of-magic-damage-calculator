@@ -654,6 +654,26 @@ definePresets({
         'Keep, and the absence is the rule under test: an ordinary unit loads at the combat start and Lionheart reads its loaded figures, for the same 10 and 12. The fixture witnesses that Combat Summoned with Lionheart computes at all; a port that rebuilt the unloaded slot would halt on its 0 figures.',
     },
   },
+  // A Combat Summoned roster Zombies card states the unit the summon's Create_Unit makes, with no
+  // in-place conversion (Zombie Mastery) stated before it.
+  zombiesCombatSummonedHolyWeaponRefusedCoM1: {
+    desc: 'A Combat Summoned roster Zombies card is the unit the class-0 summon creates, `Create_Unit(type, owner, 0, 0, 9, 2000)` (com1:0x82F04..0x82F21; F455.3.com1-summon.evidence.md): a Zombies row from the start, with no High Men Spearmen for Zombie Mastery to convert. Holy Weapon, cast overland on that Fantastic row, is refused by the target screen (com1:0xB323A), so the Zombies deal 6.652, as without it, all undeath damage from their Create Undead. Admitted on a Spearmen before an in-place conversion it would survive onto the Zombies and raise their To Hit, for 8.758. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.',
+    version: V_COM,
+    aUnitName: 'Zombies',
+    a: { abilities: { combatSummoned: true, holyWeapon: true } },
+    b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
+    expected: { dmgToA: 1.287, sdDmgToA: 1.112, dmgToB: 6.652, sdDmgToB: 2.472,
+      regDmgToB: 0, sdRegDmgToB: 0, undDmgToB: 6.652, sdUndDmgToB: 2.472 },
+  },
+  zombiesCombatSummonedFlameBladeRefusedCoM1: {
+    desc: 'As zombiesCombatSummonedHolyWeaponRefusedCoM1 for Flame Blade, which the target screen likewise refuses on the summoned Zombies row (com1:0xB323A): the Zombies deal 6.652. Admitted on a Spearmen before an in-place conversion it would raise their melee to 7, for 13.368. The record and attack instruments agree, the attack enumerated.',
+    version: V_COM,
+    aUnitName: 'Zombies',
+    a: { abilities: { combatSummoned: true, flameBlade: true } },
+    b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
+    expected: { dmgToA: 1.287, sdDmgToA: 1.112, dmgToB: 6.652, sdDmgToB: 2.472,
+      regDmgToB: 0, sdRegDmgToB: 0, undDmgToB: 6.652, sdUndDmgToB: 2.472 },
+  },
   // The pair below witnesses the DOS Shatter cast and its target class:
   // `shatterBeforeSupremeLightCoM` above is the only other DOS Shatter card, and it states a To
   // Hit override and carries no established race. Neither card here carries a To Hit or To Block

@@ -76,7 +76,8 @@
 //     Men Spearmen unit (`UT_HIGH_MEN_SPEARMEN`) at the card's Level and Weapon, which the row's
 //     conversion then makes the card's unit (CLAUDE.md, *Rulings*: a card that states an
 //     already-converted unit; `in_place_conversion`, `native/prepare.c`): its stores leave the
-//     card's weapon quality at level 0 and XP 0;
+//     card's weapon quality at level 0 and XP 0. A card marking Combat Summoned states no in-place
+//     conversion: its unit is the row itself, as the summon's `Create_Unit` makes it (below);
 //   - a CoM 1 custom card naming a special unit (`unittypeIdsForVersion`, `card_state.js`: Golem,
 //     Catapult, Zombies) is that type's shipped row replaced by the card's row, so the type tests
 //     of the CoM 1 constructor family and its callers (Golem 0x51, Catapult 0x25, Zombies 0xAE;
@@ -614,7 +615,8 @@ function dosTranslateCard(state, table, version, side) {
   let row = null;
   let type;
   // A roster row the game also makes from a normal unit in place is stated as that unit, High
-  // Men Spearmen, which the row's conversion makes the card's unit (conventions above).
+  // Men Spearmen, which the row's conversion makes the card's unit, unless the card marks Combat
+  // Summoned, which states the row as the summon creates it (conventions above).
   let inPlace = -1;
   if (roster) {
     const shipped = dosShippedUnitTypeRows(version).find(r => r.type === templateId);
@@ -628,7 +630,7 @@ function dosTranslateCard(state, table, version, side) {
         + `${JSON.stringify(identity.specialUnit)} (type ${special}) beside roster template `
         + `${templateId}.`);
     }
-    inPlace = UT_IN_PLACE_FANTASTIC_ROWS.indexOf(templateId);
+    inPlace = summons.combat_summoned ? -1 : UT_IN_PLACE_FANTASTIC_ROWS.indexOf(templateId);
     type = inPlace < 0 ? templateId : UT_HIGH_MEN_SPEARMEN;
     row = Uint8Array.from(shipped.bytes);
     const decoded = dosDecodeUnitTypeRow(row, version);

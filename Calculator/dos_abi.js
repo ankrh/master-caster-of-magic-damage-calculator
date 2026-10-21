@@ -845,7 +845,7 @@ const DOS_NATIVE_SUMMON_MEMBERS = Object.freeze([...new Set(['combat_summoned',
 //   defender; node and node_type: whether the globals state a node aura, and its `node_type`.
 // - in_place: for a roster card of a row the game makes from a normal unit in place, the index of
 //   that row in UT_IN_PLACE_FANTASTIC_ROWS, whose conversion the card's unit, stated as High Men
-//   Spearmen, undergoes in preparation; -1 for any other card.
+//   Spearmen, undergoes in preparation; -1 for any other card, and for a combat-summoned one.
 // - requests: the card's requests and the marked globals' (dosOrderedRequests), request_count of
 //   them, in the request list's order, the rest zero requests; a request's key stays in JavaScript, which
 //   names an outcome by its request's index.
