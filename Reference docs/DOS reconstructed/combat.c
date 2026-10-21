@@ -12616,17 +12616,19 @@ int far FUN_831CB(int a, int arg2, int arg3, int arg4)
         if (F423_BU(a)[F423_BU_UNKNOWN_1A] & F511_ATTRIBS_2_UNKNOWN_10) { si = F423_SPELL_ID_05; l_1A = F423_L1A_UNKNOWN_1; } /* 131:0x8328A..0x832A2, je 0x8329D */
         if (F423_BU(a)[F423_BU_UNKNOWN_1A] & F511_ATTRIBS_2_UNKNOWN_01) { si = F423_SPELL_ID_7D; l_1A = F423_L1A_UNKNOWN_1; } /* 131:0x832A7..0x832BF, je 0x832BA */
         if (F423_W(F423_BU(a) + F423_BU_WORD_UNKNOWN_18) & F511_ATTRIBS_1_UNKNOWN_1800) {             /* 131:0x832C4..0x832D8 */
-#if BUILD == CP160
-            if (F423_G(F423_DSADDR_UNKNOWN_BD92) >= F448_6_BD92_LIMIT_CP160)     /* 131:—  160:0x832DA..0x832E0 */
+#if BUILD == CP160 || BUILD == COM1
+            /* cmp word [0xBD92], 0x7D0 (81 3E 92 BD D0 07) in both builds */
+            if (F423_G(F423_DSADDR_UNKNOWN_BD92) >= F448_6_BD92_LIMIT_CP160)     /* 131:—  160:0x832DA..0x832E0  com1:0x832DA..0x832E0 */
 #else
-            if (F423_G(F423_DSADDR_UNKNOWN_BD92) >= F511_BD92_LIMIT)                  /* 131:0x832DA..0x832E0 */
+            if (F423_G(F423_DSADDR_UNKNOWN_BD92) >= F511_BD92_LIMIT)                  /* 131:0x832DA..0x832E0  160:—  com1:— */
 #endif
                 return F423_RET_UNKNOWN_0;                                        /* 131:0x83306, 0x83321..0x83323 */
             FUN_87BAA(a);                                                    /* 131:0x832E2..0x832EA, call 0x832E5 */
-#if BUILD == CP160
-            /* 131:—  160:0x832EB..0x832FD: nop; no +0x07 store */
+#if BUILD == CP160 || BUILD == COM1
+            /* nineteen nop (0x90) bytes, identical in both builds: no +0x07 store.
+               131:—  160:0x832EB..0x832FD  com1:0x832EB..0x832FD */
 #else
-            F423_BU(a)[F423_BU_UNKNOWN_07] = 0;                                        /* 131:0x832EB..0x832F9 */
+            F423_BU(a)[F423_BU_UNKNOWN_07] = 0;                                        /* 131:0x832EB..0x832F9  160:—  com1:— */
 #endif
             return F423_RET_UNKNOWN_1;                                            /* 131:0x832FE..0x83301 */
             /* 131:0x83304 jmp 0x83308: unreachable */
@@ -18544,4 +18546,172 @@ void __far FUN_85546(void)
     } while (++di < _combat_total_unit_count);                    /* signed, re-read: com1:0x85618..0x8561D */
     Calc_Battlefield_Bonuses(g_C520);                             /* com1:0x8561F -> 0x85585..0x85589 */
 }                                                                 /* pop cx; pop di; pop si; retf: com1:0x8558E..0x85594 */
+#endif
+
+/* ===========================================================================
+ * F839 -- CoM 1: the three heal calls outside the routines reconstructed elsewhere, as far as
+ * they decide which battle unit Battle_Unit_Heal (0370:002A) heals:
+ *   - Mass Healing (record 0x95), the heal loop of 0xAA6DD (overlay 131 slot 3, far 0418:002F),
+ *     [0xAA8DA, 0xAA93A) with its pointer helper [0xAA729, 0xAA737);
+ *   - Life Drain (0xA7) and Syphon Life (0xAF), 0xAE597 (overlay 133 slot 5, far 0428:0039),
+ *     whole, [0xAE597, 0xAE656), called only at com1:0x81FE2;
+ *   - Apocalypse (0x73, 1.31's Call Chaos), the outcome draw of 0xAFE51 (overlay 133 slot 0,
+ *     far 0428:0020) [0xAFE51, 0xAFF49) and the outcome applier 0xB02BC, [0xB02BC, 0xB0435).
+ * Method B: F839.com1-returned-healing.evidence.md, which also gives the frame loops that run
+ * these between the draw and the call. MoM 1.31's and CP 1.60's routines at these addresses
+ * were not read; annotations carry com1 only. Fields with no established meaning are named by
+ * offset. Not standalone compilable C.
+ * ======================================================================== */
+#if BUILD == COM1
+#define F839_SPELL_APOCALYPSE        0x73   /* cmp di com1:0xAA6E8 */
+#define F839_SPELL_MASS_HEALING      0x95   /* cmp di com1:0xAA8DA */
+#define F839_SPELL_SYPHON_LIFE       0xAF   /* cmp di com1:0xAE5C3; resolver com1:0x81FF0 */
+#define F839_RACE_UNKNOWN_15         0x15   /* battle race byte +0x0B: com1:0xAA8F8, 0xB0323;
+                                               Raise Dead's store com1:0xAB2B8 (rt_Fantastic_No_Realm) */
+#define F839_UT_ZOMBIES              0xAE   /* _UNITS +0x05: com1:0xAA90E */
+#define F839_UT_SKELETONS            0xA5   /* _UNITS +0x05: com1:0xAA915 */
+#define F839_MASS_HEAL_AMOUNT        5      /* push com1:0xAA926 */
+#define F839_DRAIN_BASE              5      /* mov ax com1:0xAE5C0 */
+#define F839_DRAIN_SYPHON_EXTRA      6      /* add ax com1:0xAE5C9 */
+#define F839_DRAIN_RESIST_ARG        4      /* push com1:0xAE5DD */
+#define F839_FIRST_WIZARD_CASTER     0x14   /* cmp com1:0xAE61A; 0x13/jle com1:0xAFE5A; add 0xFFEC com1:0xAFE63 */
+#define F839_DRAWN_NONE              0xFF   /* outcome byte, com1:0xAFEC0 */
+#define F839_OUTCOME_LAST            7      /* cmp bx com1:0xB0304 */
+#define F839_APOCALYPSE_HEAL_AMOUNT  8      /* push com1:0xB032D */
+/* F839_TIMING(outcome): the dec/je chain com1:0xAFEF8..0xAFF23 written as one expression, not a
+   routine; _DI: the caller's DI register. */
+
+/* One Apocalypse candidate's 4-byte row in 0xAFE51's frame, [bp-0xAC + 4*unit]. */
+struct F839_apocalypse_row {
+    int8_t outcome;    /* +0: Random(8) - 1, or F839_DRAWN_NONE */
+    int8_t trigger;    /* +1: the frame the outcome is applied on (com1:0xB01AC) */
+    int8_t start;      /* +2: Random(5) - 1 */
+    int8_t end;        /* +3 */
+};
+
+/* 0xAA6DD's Mass Healing heal, run on the animation's midpoint frame (com1:0xAA8A6). player is
+ * [bp+6], the caster's player; spell [bp+8] in DI. */
+static void F839_mass_healing_heal(int16_t player, int16_t spell)
+{
+    int16_t si;
+    if (spell != F839_SPELL_MASS_HEALING)                       /* com1:0xAA8DA..0xAA8DE */
+        return;                                                 /* jne 0xAA93A */
+    for (si = 0; si < _combat_total_unit_count; si++) {         /* com1:0xAA8E0, 0xAA8E2 -> 0xAA934..0xAA938 (signed), 0xAA933 */
+        struct s_BATTLE_UNIT __far *bu = &_battle_units[si];    /* near helper com1:0xAA729..0xAA736, call 0xAA8E4 */
+        if ((int8_t)bu->controller_idx != player) continue;     /* cbw, word compare: com1:0xAA8E7..0xAA8EF */
+        if ((int8_t)bu->status != BUS_ACTIVE) continue;         /* com1:0xAA8F1..0xAA8F6 */
+        if ((int8_t)bu->race == F839_RACE_UNKNOWN_15) continue; /* com1:0xAA8F8..0xAA8FD */
+        if (_UNITS[bu->unit_idx].type == F839_UT_ZOMBIES) continue;   /* stride 0x20: com1:0xAA8FF..0xAA913 */
+        if (_UNITS[bu->unit_idx].type == F839_UT_SKELETONS) continue; /* com1:0xAA915..0xAA91A */
+        if (_UNITS[bu->unit_idx].mutations & UM_UNDEAD) continue;     /* test 0x20: com1:0xAA91C..0xAA921 */
+        Battle_Unit_Heal(si, F839_MASS_HEAL_AMOUNT, TEMP_HITS_DISABLED);
+                                                                /* xor ax,ax com1:0xAA923; call 0xAA92B; add sp 0xAA930 */
+    }
+}
+
+/* Life Drain / Syphon Life, far 0428:0039. Called once, at com1:0x81FE2, with the resolver's
+ * si (the target), &[bp-0x14], [bp+0x0A] (the caster), [bp+0x10] and [bp-0x0A]
+ * (com1:0x81FD4..0x81FE1). DI is not loaded here: it is the resolver's spell record (pushed
+ * com1:0xAE59E, read com1:0xAE5C3). */
+void __far FUN_AE597(int16_t target, int16_t *damage_types, int16_t caster,
+                     int16_t unused_0C, int16_t modifier)
+{
+    int16_t i, si, drained;
+    si = unused_0C;                                             /* dead store, com1:0xAE59F */
+    for (i = 0; i < NUM_DAMAGE_TYPES; i++)                      /* com1:0xAE5A2, 0xAE5A7 -> 0xAE5BA..0xAE5BE */
+        damage_types[i] = 0;                                    /* com1:0xAE5A9..0xAE5B7 */
+    si = F839_DRAIN_BASE;                                       /* com1:0xAE5C0 */
+    if (_DI == F839_SPELL_SYPHON_LIFE)                          /* com1:0xAE5C3..0xAE5C7 */
+        si += F839_DRAIN_SYPHON_EXTRA;                          /* com1:0xAE5C9; nine nop com1:0xAE5CC..0xAE5D4 */
+    if (si < 0) si = 0;                                         /* never true; com1:0xAE5D5..0xAE5DB */
+    drained = Combat_Resistance_Check(_battle_units[target],    /* by value, 0x6E bytes via 0000:0787 com1:0xAE5EB..0xAE601 */
+                                      modifier - si,            /* com1:0xAE5E1..0xAE5E8 */
+                                      F839_DRAIN_RESIST_ARG);   /* com1:0xAE5DD; call 03D0:002A com1:0xAE606 */
+    if (drained <= 0)                                           /* signed: com1:0xAE60E..0xAE612 */
+        return;
+    damage_types[DMG_UNDEATH] = drained;                        /* com1:0xAE614..0xAE617 */
+    if (caster >= F839_FIRST_WIZARD_CASTER) {                   /* signed: com1:0xAE61A..0xAE61E */
+        /* The wizard's dword at DS:0x4188 + 0x4C8*caster gains a product with 0: nop nop, mov dx,0,
+           imul dx; add/adc com1:0xAE620..0xAE63A. No effect. */
+        return;                                                 /* com1:0xAE63E */
+    }
+    Battle_Unit_Heal(caster, drained, 1);                       /* no field of the caster read;
+                                                                   com1:0xAE640..0xAE645, call 0xAE648 */
+}                                                               /* com1:0xAE650..0xAE655 */
+
+/* Apocalypse's draw, far 0428:0020, called once, at com1:0xAA6F3, as (caster, 0x73). Only its
+ * draw loop is given: the outcome of every unit not on the caster's side and active now. */
+void __far FUN_AFE51(int16_t caster, int16_t spell)
+{
+    struct F839_apocalypse_row row[];                           /* from [bp-0xAC], one per battle unit; bound not established */
+    int16_t player, di;
+    int8_t  longest;                                            /* [bp-4] low byte */
+    if (caster > F839_FIRST_WIZARD_CASTER - 1)                  /* signed: com1:0xAFE5A..0xAFE5E */
+        player = caster - F839_FIRST_WIZARD_CASTER;             /* com1:0xAFE60..0xAFE66 */
+    else
+        player = (int8_t)_battle_units[caster].controller_idx;  /* cbw: com1:0xAFE68..0xAFE7A */
+    /* store com1:0xAFE7B; display calls 0040:0222, 0040:037C(g_998E, 0x3F2): calls com1:0xAFE83, com1:0xAFE8D */
+    di = 0; longest = 0;                                        /* com1:0xAFE94..0xAFE96; seven nop 0xAFE99..0xAFE9F */
+    do {
+        struct F839_apocalypse_row *r = &row[di];               /* com1:0xAFEA0..0xAFEA9 */
+        if ((int8_t)_battle_units[di].controller_idx == player  /* cbw: com1:0xAFEAB..0xAFEBE */
+         || (int8_t)_battle_units[di].status != BUS_ACTIVE) {   /* com1:0xAFEC6..0xAFECB */
+            r->outcome = (int8_t)F839_DRAWN_NONE;               /* com1:0xAFEC0 */
+            continue;                                           /* jmp 0xAFF40 com1:0xAFEC3 */
+        }
+        int16_t start = Random(5) - 1;                          /* call com1:0xAFECF; com1:0xAFECD..0xAFED6 */
+        int16_t outcome = Random(8) - 1;                        /* call com1:0xAFEDA; com1:0xAFED8..0xAFEE0 */
+        r->outcome = (int8_t)outcome;                           /* com1:0xAFEE1 */
+        r->start = (int8_t)start;                               /* com1:0xAFEE4 */
+        if (spell == 0) {                                       /* never: the caller passes 0x73; com1:0xAFEE7..0xAFEEB */
+            FUN_B02BC(di, outcome);                             /* push cs; call com1:0xAFEF1; com1:0xAFEED..0xAFEF5 */
+            continue;
+        }
+        /* timing word by a dec/je chain on the outcome: 0x0708, 0x090C (outcome 1), 0x0E12,
+           0x0E12 (the 3-byte nop 0xAFF0B..0xAFF0D drops outcome 3's own), 0x0B10, 0x0608, 0x0C0F,
+           0x080A; je com1:0xAFEFD, com1:0xAFF03, com1:0xAFF09, com1:0xAFF0F, com1:0xAFF15, com1:0xAFF1B,
+           com1:0xAFF21; com1:0xAFEF8..0xAFF23 */
+        uint16_t t = F839_TIMING(outcome);
+        if ((int8_t)(t & 0xFF) > longest) longest = (int8_t)t;  /* signed byte: com1:0xAFF26..0xAFF2B */
+        r->trigger = (int8_t)((t >> 8) + start);                /* com1:0xAFF32, 0xAFF34 */
+        r->end = (int8_t)((t & 0xFF) + start - 1);              /* com1:0xAFF2E, 0xAFF30, 0xAFF37 */
+        /* six nop com1:0xAFF3A..0xAFF3F */
+    } while (++di < _combat_total_unit_count);                  /* signed: com1:0xAFF40..0xAFF45 */
+    /* The frame loop [0xB0068, 0xB02AC) applies each row's nonzero outcome on its trigger frame
+       through FUN_B02BC (call com1:0xB01B8); outcome 0 ORs +0x22 bit 0x02 (com1:0xB0155); the
+       post loop com1:0xB0006 applies outcome 0 only. Neither re-tests the unit's side or status.
+       F839.com1-returned-healing.evidence.md. */
+}
+
+/* Apocalypse's applier, near (called with push cs) from FUN_AFE51 only. */
+void __far FUN_B02BC(int16_t bu_idx, uint16_t outcome)
+{
+    /* si = bu_idx com1:0xB02C3; bx = outcome com1:0xB02C6; jmp 0xB0304 com1:0xB02C9.
+       [0xB02CB, 0xB0304) is unreachable: a side test (com1:0xB02D5..0xB02DF), a status test
+       (com1:0xB02EF..0xB02F6) and a word-array read of the outcome (com1:0xB02F9..0xB0302). */
+    if (outcome > F839_OUTCOME_LAST)                            /* unsigned: com1:0xB0304..0xB0309 */
+        return;
+    switch (outcome) {                                          /* jmp cs:[bx+0x2415], table file 0xB0435: com1:0xB030C..0xB030E */
+    case 0: goto L_AE0BB;                                       /* com1:0xB0313 */
+    case 1:                                                     /* table word 0x22F6, com1:0xB0437 */
+        if ((int8_t)_battle_units[bu_idx].race != F839_RACE_UNKNOWN_15)    /* com1:0xB0316..0xB0328 */
+            Battle_Unit_Heal(bu_idx, F839_APOCALYPSE_HEAL_AMOUNT, 1);      /* com1:0xB032A..0xB0331, call 0xB0332 */
+        break;                                                  /* com1:0xB033A */
+    case 2:                                                     /* com1:0xB033D..0xB036F */
+        if (FUN_986BD(_battle_units[bu_idx].unit_idx))          /* 03C8:0048 com1:0xB034E */
+            Apply_Chaos_Channels(_battle_units[bu_idx].unit_idx);   /* 0408:0043 com1:0xB0369 */
+        break;
+    case 3:                                                     /* com1:0xB0372..0xB03AB */
+        if (Combat_Resistance_Check(_battle_units[bu_idx], -15, 2) > 0)    /* copy call com1:0xB038F; call com1:0xB0394; com1:0xB0372..0xB03A3 */
+            FUN_AE020(bu_idx);                                  /* com1:0xB03A7 */
+        break;
+    case 4: case 5: case 6: case 7:                             /* com1:0xB03AD..0xB0424: 0388:0039 (call com1:0xB03BA)
+                                                                   with records 0x53, 0x65, 0x68, then 0388:003E (call
+                                                                   com1:0xB03C7); case 7: copy call com1:0xB0403,
+                                                                   0x9900D (call com1:0xB0408) below 0x0D (jge com1:0xB0413)
+                                                                   gives 200 irreversible through 0388:003E */
+        break;
+    }
+    /* ten nop com1:0xB0426..0xB042F */
+}                                                               /* com1:0xB0430..0xB0434 */
 #endif

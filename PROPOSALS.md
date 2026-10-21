@@ -38,16 +38,6 @@ Text:
   Werewolves by Lycanthropy)
 
 Document: CLAUDE.md
-Section: Rulings, new bullet after the one beginning "A card that states an already-converted unit"
-Change: addition
-Text:
-- In CoM 1, a card marked Raise Dead or Animate Dead states a unit killed by regular damage in
-  this combat after the combat-start passes and returned by that spell (`com1:0xAB04D`,
-  `0xAB474`). The target the engine takes for a caster other than player 0 (`DS:0x4995`,
-  `DS:0x4997`) is the card's unit. The card's Damage Taken counts the damage the return leaves,
-  and a Damage Taken below it refuses the request.
-
-Document: CLAUDE.md
 Section: Rulings, end of the bullet beginning "The card's Undead marker is admitted if either"
 Change: addition
 Text:
@@ -431,3 +421,19 @@ Text:
   (`com1:0x75D27`) is such an outcome: the card states whether the Demon drew the grant
   (`0x75D3D..0x75D4D`: save modifier −4, Life Steal and Death Touch, no Caster 40) or kept its
   row's Caster 40; either way it is loaded, counted and active.
+
+Document: CLAUDE.md
+Section: Rulings, new bullet after the one beginning "A card that states an already-converted unit"
+Change: addition
+Text:
+- In CoM 1, a card marked Raise Dead or Animate Dead states a unit killed by regular damage in
+  this combat after the combat-start passes and returned by that spell (`com1:0xAB04D`,
+  `0xAB474`). The target the engine takes for a caster other than player 0 (`DS:0x4995`,
+  `DS:0x4997`) is the card's unit. The card's Damage Taken counts the damage the return leaves,
+  less the hit points the unit regained after it; a Damage Taken below what the engine can
+  restore before the click refuses the request. Animate Dead leaves no damage (`com1:0xAB669`,
+  `0xAB680`). After Raise Dead the unit can regain, in each preparation pass from the second to
+  the 25th (`0x7B7FC`), 2 hit points (its controller's Herb Mastery, or a Regeneration cast after
+  the return), or its Spec_Att_Attrib if it has the Regeneration ability and that is more
+  (`0x6CAB4..0x6CB4D`); a unit whose attack has Life Steal (`0x9A196`), or that casts Life Drain
+  or Syphon Life (`0xAE648`), can regain all of it.
