@@ -84,7 +84,8 @@
 //     card's stats. Its Fantastic control must agree with the type row's Fantastic bit, which in
 //     CoM 1 is the side of the `0x97` bound the row is on (F449.5c), or the type-range Ruling could
 //     not be met, and the card is unsupported. Zombies is made only by Zombie Mastery in place
-//     (CLAUDE.md, *Rulings*), which is not ported for CoM 1, so a Zombies card is unsupported. A
+//     (CLAUDE.md, *Rulings*), whose Ruling states a roster card's original unit, High Men
+//     Spearmen, and no custom card's, so a custom Zombies card is unsupported. A
 //     roster card's special unit is its own template's;
 //   - a CoM 1 card marking Combat Summoned states a unit the resolver's class-0 case created
 //     during the combat, `Create_Unit(type, owner, 0, 0, 9, 2000)` (com1:0x82F04..0x82F21): its
@@ -288,7 +289,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,
     ...dosControlSections('mom_cp_1.60.00') }),
   'com_6.08': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: true, click: true,
-    heroes: false, inPlaceConversions: Object.freeze([]), ...dosControlSections('com_6.08') }),
+    heroes: false, inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,
+    ...dosControlSections('com_6.08') }),
 });
 
 // A support table's value maps and lists name values of the fields they translate
@@ -681,8 +683,8 @@ function dosTranslateCard(state, table, version, side) {
       }
       type = special;
       if (UT_IN_PLACE_FANTASTIC_ROWS.includes(special)) {
-        unsupported(`special unit ${shipped.name}: the conversion that makes the unit is not `
-          + 'ported for this version yet');
+        unsupported(`special unit ${shipped.name}: a custom card of a unit the game makes by `
+          + 'converting another in place cannot be calculated; choose the roster unit');
       } else if (!!(dosDecodeUnitTypeRow(Uint8Array.from(shipped.bytes), version).Abilities
           & UA_FANTASTIC) !== !!identity.baseFantastic) {
         unsupported(`special unit ${shipped.name}: its type row is `

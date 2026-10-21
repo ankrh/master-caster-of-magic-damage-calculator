@@ -1875,12 +1875,10 @@ static int64_t BU_Recompute_Hit_Points(EngineState *g,Rec_BATTLE_UNIT *bu){
 // control states, assumed drawn: 1 Wings, 2 Fire Breath, 3 Armor. An option the reroll rejects
 // for the unit's type is one the loop can never store; the port refuses it, storing nothing.
 // Returns 0 when the routine stored, or the address of the test whose rejection refuses the
-// stated draw (JavaScript's `<build>:<address>`).
+// stated draw (JavaScript's `<build>:<address>`). CoM 1's routine is CP 1.60's but that its Wings
+// option is never rejected for Sailing (F449.5c.com1-level-creation.evidence.md).
 static int32_t Apply_Chaos_Channels(EngineState *g,int64_t unit_idx,int64_t draw){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("Apply_Chaos_Channels for CoM 1");
-#else
   if(draw<1||draw>3)HALT("Apply_Chaos_Channels: the stated draw is not a face of Random(3).");
   Rec__UNITS *unit=engine_unit(g,unit_idx);
   Rec_unit_types type;
@@ -1888,13 +1886,17 @@ static int32_t Apply_Chaos_Channels(EngineState *g,int64_t unit_idx,int64_t draw
   int64_t option=draw-1;                                                       // 131:0xA4E14..0xA4E18
   if(option==CHAOS_CHANNELS_OPTION_WINGS){                                     // 131:0xA4E21
     if(type.Move_Flags&MV_FLYING)return 0xA4E25;                               // -> 0xA4E47
+#if BUILD == MOM131 || BUILD == CP160
     if(type.Move_Flags&MV_SAILING)return 0xA4E36;                              // -> 0xA4E47
+#endif
+    // CoM 1 tests Sailing and jumps past the invalidation whatever it finds (com1:0xA4E36,
+    // 0xA4E45).
   }
   if(option==CHAOS_CHANNELS_OPTION_BREATH){                                    // 131:0xA4E4A
 #if BUILD == MOM131
     if(type.Ranged>MOM131_CHAOS_BREATH_RANGED_MAX)return 0xA4E5E;              // 0xA4E4F -> 0xA4E82
-#elif BUILD == CP160
-    if(type.Ranged>CP160_CHAOS_BREATH_RANGED_MAX)return 0xA4E5E;               // 160:0xA4E4F -> 0xA4E82
+#else
+    if(type.Ranged>CP160_CHAOS_BREATH_RANGED_MAX)return 0xA4E5E;               // 160:0xA4E4F -> 0xA4E82  com1:=
 #endif
     if(type.ranged_type!=RAT_NONE                                              // 131:0xA4E60
         &&type.ranged_type!=RAT_THROWN)return 0xA4E71;                         // -> 0xA4E82
@@ -1907,7 +1909,6 @@ static int32_t Apply_Chaos_Channels(EngineState *g,int64_t unit_idx,int64_t draw
     :CAUSE_CC_DEFENSE;
   PUT(unit,mutations,unit->mutations|bit,option_cause,0xA4EBA);
   return 0;
-#endif
 }
 
 // Calc_Unit_Level(unit_idx) -- unitcalc.c, section F486.

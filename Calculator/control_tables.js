@@ -765,8 +765,8 @@ for (const key of Object.keys(CP160_DESCRIPTIONS)) {
 // a checkbox (F820 re-baselines the fixtures). Combat Summoned
 // states that the unit was summoned during the combat (kind `summon`). The overland unit
 // enchantments and the combat spells and enchantments are requests (`COM1_OVERLAND_ENCHANTMENTS`,
-// `COM1_COMBAT_REQUESTS`); the wizard, received, ally and globals rows are
-// `COM1_WIZARD_CONTROLS` and `COM1_GLOBALS`. The other rows are
+// `COM1_COMBAT_REQUESTS`), the conversions `COM1_CONVERSION_ROWS`; the wizard, received, ally and
+// globals rows are `COM1_WIZARD_CONTROLS` and `COM1_GLOBALS`. The other rows are
 // unported. The control set is the user's (TASKS.md, *CoM 1 control set*): Lightning Resist, Cold
 // Immunity and Charmed are dropped, and Supernatural, which has no attack effect in CoM 1, is not
 // offered. The descriptions are placeholders until F270.2 writes them.
@@ -782,7 +782,9 @@ const COM1_PENDING_SPELL_TOOLTIP = 'The spell, cast on the unit.\n'
 // Lust, Land Linking, Focus Magic, Spell Lock, Holy Armor, Water Walking and Wind Walking can be
 // cast only overland (eligibility 1). Each runs the overland cast routine's class-1/15 case and
 // the writer (`OverlandCast_B29D4`, native/overland.c; `Reference docs/DOS reconstructed/
-// F404.target-screen.evidence.md`, *CoM 1*). Blood Lust's request is its enchantment store.
+// F404.target-screen.evidence.md`, *CoM 1*). Blood Lust's request is its enchantment store, and a
+// conversion (CONTROL_CONVERSIONS) whose stage states the constructor's Undead store
+// (`state_blood_lust_undead`, native/prepare.c).
 const COM1_OVERLAND_ENCHANTMENTS = Object.freeze([
   ['enchantment_magicImmunity', 'Magic Immunity', SPELL_MAGIC_IMMUNITY],
   ['guardianWind', 'Guardian Wind', SPELL_GUARDIAN_WIND],
@@ -812,9 +814,27 @@ const COM1_OVERLAND_ENCHANTMENTS = Object.freeze([
   ['spellLock', 'Spell Lock', SPELL_SPELL_LOCK],
 ].map(([key, label, spell]) => ({ key, label, kind: 'request',
   request: Object.freeze({ spell, beneficial: true }), tooltip: COM1_PENDING_SPELL_TOOLTIP })));
+// CoM 1's marked conversions besides Blood Lust (CONTROL_CONVERSIONS): the Undead marker, a
+// persistent mutation as in MoM 1.31 (its CoM 1 admission is `undead_marker_refusal`'s,
+// native/prepare.c), and Chaos Channels' three outcomes, each an overland cast of record 93 whose
+// `Random(3)` face the control states (`Apply_Chaos_Channels`, native/unitcalc.c; CoM 1's
+// eligibility 1 makes it an overland cast only).
+const COM1_CONVERSION_ROWS = Object.freeze([
+  { key: 'undead', label: 'Undead', kind: 'mutation', bits: UM_UNDEAD, realm: 'death',
+    tooltip: COM1_PENDING_SPELL_TOOLTIP },
+  ...[
+    ['ccDefense', 'CC: +Defense', 3], ['ccFireBreath', 'CC: +Fire Breath', 2],
+    ['ccFlight', 'CC: +Flight', 1],
+  ].map(([key, label, draw]) => ({ key, label, kind: 'request',
+    request: Object.freeze({ spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw }),
+    tooltip: COM1_PENDING_SPELL_TOOLTIP })),
+]);
 // CoM 1's combat unit spells, each a combat cast through the combat target screen and the
 // resolver (`Combat_Spell_Target_Screen`, `Spell_Resolve`, native/combat_casts.c;
-// F449.5e.com1-spell-resolution.evidence.md, *The control set's combat-castable spells*): Haste on
+// F449.5e.com1-spell-resolution.evidence.md, *The control set's combat-castable spells*): the
+// returns, Raise Dead and Animate Dead, on its caster's own unit, killed and returned (the combat
+// stage's conversions, `run_combat_stage`, native/prepare.c; CLAUDE.md, *Rulings*, as F818
+// proposes them); Haste, Mystic Surge, whose grant draws select its own bit, and Exaltation on
 // its caster's own unit; the combat enchantments, class 10, which have no target screen and store
 // their side's slot (`F402_Resolve_Combat_Enchantment`): a card's Prayer, High Prayer, Blur,
 // Blazing March, Supreme Light and Mass Invisibility its own side's, cast by its own side, and the
@@ -830,7 +850,11 @@ const COM1_OVERLAND_ENCHANTMENTS = Object.freeze([
 // outcome states the `Random(3)` face its writer draws (CoM 1's writer is CP 1.60's,
 // `Warp_Creature_Writer`). Record 0x66, Metal Fires' in 1.31, is Blazing March in CoM 1.
 const COM1_COMBAT_REQUESTS = Object.freeze([
+  { key: 'raiseDead', label: 'Raise Dead', spell: SPELL_RAISE_DEAD, beneficial: true },
+  { key: 'animated', label: 'Animate Dead', spell: SPELL_ANIMATE_DEAD, beneficial: true },
   { key: 'haste', label: 'Haste', spell: SPELL_HASTE_COM1, beneficial: true },
+  { key: 'mysticSurge', label: 'Mystic Surge', spell: SPELL_MYSTIC_SURGE_COM1, beneficial: true },
+  { key: 'exaltation', label: 'Exaltation', spell: SPELL_EXALTATION_COM1, beneficial: true },
   { key: 'prayer', label: 'Prayer', spell: SPELL_PRAYER, beneficial: true },
   { key: 'highPrayer', label: 'High Prayer', spell: SPELL_HIGH_PRAYER, beneficial: true },
   { key: 'blur', label: 'Blur', spell: SPELL_BLUR_COM1, beneficial: true },
@@ -952,15 +976,13 @@ const COM1_CONTROLS = Object.freeze([
     tooltip: 'The unit was summoned during the combat.\n'
       + 'Its CoM 1 effects are not yet described.' },
   ...COM1_OVERLAND_ENCHANTMENTS,
+  ...COM1_CONVERSION_ROWS,
   ...COM1_COMBAT_REQUESTS,
   ...COM1_WIZARD_CONTROLS,
   ...COM1_GLOBALS,
   ...unportedControls({
     panel: [
       ['caster', 'Caster'], ['exorcise', 'Exorcise'],
-      ['animated', 'Animate Dead'], ['raiseDead', 'Raise Dead'],
-      ['undead', 'Undead'], ['ccDefense', 'CC: +Defense'], ['ccFireBreath', 'CC: +Fire Breath'],
-      ['ccFlight', 'CC: +Flight'], ['mysticSurge', 'Mystic Surge'],
     ],
     specialFlags: [],
     globals: [],
@@ -1174,9 +1196,19 @@ const CONTROL_TABLES = Object.freeze({
 // CP 1.60's are 1.31's in the same order. Its Black Channels also refuses a unit with a Chaos
 // Channels outcome (160:0x986D4), so no order admits both, and the order's other reasons stand
 // (`Reference docs/DOS reconstructed/F404.target-screen.evidence.md`, *CP 1.60*).
+// CoM 1's (CLAUDE.md, *Rulings*, as F818 proposes them) follow its in-place conversion too:
+//   - the Chaos Channels outcomes first, for the same reason (its screen, 1.31's bytes, refuses
+//     0x3C, com1:0xA4F9A);
+//   - the Undead marker, which CoM 1 admits on any unit not Combat Summoned (undead_marker_refusal);
+//   - Blood Lust last, whose cast admits an Undead unit (`F329.evidence.md`) and whose
+//     constructor block makes the unit Undead (com1:0x8F4AC), which the marker would halt on and
+//     Chaos Channels refuses.
+// Raise Dead and Animate Dead are the combat stage's conversions (run_combat_conversions,
+// native/prepare.c), not overland ones, and are not listed here.
 const CONTROL_CONVERSIONS = Object.freeze({
   [V_MOM_131]: Object.freeze(['ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'blackChannels']),
   [V_MOM_CP]: Object.freeze(['ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'blackChannels']),
+  [V_COM]: Object.freeze(['ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'bloodLust']),
 });
 
 // Where each kind's controls are: the card's ability panels, the DOS special block, the globals

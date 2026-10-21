@@ -783,6 +783,10 @@ const SPELL_BLUR_COM1 = 0x30;
 const SPELL_WARP_REALITY_COM1 = 0x75;
 const SPELL_SUPREME_LIGHT_COM1 = 0x98;
 const SPELL_TERROR_COM1 = 0xB5;
+const SPELL_MYSTIC_SURGE_COM1 = 0x5E;
+const SPELL_RAISE_DEAD = 0x89;
+const SPELL_EXALTATION_COM1 = 0x94;
+const SPELL_ANIMATE_DEAD = 0xC3;
 const SPELL_CLASS_UNIT_ENCHANTMENT = 0x01;
 const SPELL_CLASS_UNKNOWN_05 = 0x05;
 const SPELL_CLASS_UNKNOWN_0F = 0x0F;
@@ -916,7 +920,13 @@ const DOS_SPELL_DATA_131 = Object.freeze({
 //     F449.5e, *The control set's combat-castable spells*, whose record and slot columns these
 //     bytes agree with): the class, the eligibility, which makes each a combat cast, and the
 //     effect word +0x20, the attacker's slot. CoM 1's record 0x66 is Blazing March, at Metal
-//     Fires' 1.31 index.
+//     Fires' 1.31 index;
+//   - the conversions and returns (F457.4): Chaos Channels 93 (class 5, eligibility 1), which the
+//     overland routine's class-5 case sends to its screen; Mystic Surge 94 (class 1, high word
+//     0x0020, its own enchantment bit, which the grant draws are taken to select); Raise Dead 137,
+//     Exaltation 148 and Animate Dead 195 (class 5, combat casts), which the screen's class-5 body
+//     and the resolver's class-5 case compare by index; and Lycanthropy 173, whose word +0x20 the
+//     in-place conversion stores (com1:0xADA48, as 1.31's).
 // Their other fields are read by no ported routine; `Calc_Unit_Level`'s type gate is an
 // immediate in CoM 1 (F449.5c, *`Calc_Unit_Level`*).
 const DOS_SPELL_DATA = Object.freeze({
@@ -1042,6 +1052,21 @@ const DOS_SPELL_DATA = Object.freeze({
       magic_realm: null, eligibility: -1, effect_lo: 0x0006, effect_hi: null }),
     [SPELL_TERROR_COM1]: Object.freeze({ name: 'Terror', type: SPELL_CLASS_UNKNOWN_0A,
       magic_realm: null, eligibility: -1, effect_lo: 0x0010, effect_hi: null }),
+    [SPELL_CHAOS_CHANNELS]: Object.freeze({ name: 'Chaos Channels', type: SPELL_CLASS_UNKNOWN_05,
+      magic_realm: sbr_Chaos, eligibility: 1, casting_cost: 50, effect_lo: 0x0000,
+      effect_hi: 0x0000 }),
+    [SPELL_MYSTIC_SURGE_COM1]: Object.freeze({ name: 'Mystic Surge',
+      type: SPELL_CLASS_UNIT_ENCHANTMENT, magic_realm: sbr_Chaos, eligibility: -1,
+      effect_lo: 0x0000, effect_hi: 0x0020 }),
+    [SPELL_RAISE_DEAD]: Object.freeze({ name: 'Raise Dead', type: SPELL_CLASS_UNKNOWN_05,
+      magic_realm: sbr_Life, eligibility: -2, effect_lo: 0x0000, effect_hi: 0x0000 }),
+    [SPELL_EXALTATION_COM1]: Object.freeze({ name: 'Exaltation', type: SPELL_CLASS_UNKNOWN_05,
+      magic_realm: sbr_Life, eligibility: -1, effect_lo: 0x0000, effect_hi: 0x0000 }),
+    [SPELL_LYCANTHROPY]: Object.freeze({ name: 'Lycanthropy', type: SPELL_CLASS_UNKNOWN_05,
+      magic_realm: sbr_Death, eligibility: 1, casting_cost: 105, effect_lo: 0x00A8,
+      effect_hi: 0x0000 }),
+    [SPELL_ANIMATE_DEAD]: Object.freeze({ name: 'Animate Dead', type: SPELL_CLASS_UNKNOWN_05,
+      magic_realm: sbr_Death, eligibility: -2, effect_lo: 0x004C, effect_hi: 0x0000 }),
   }),
 });
 

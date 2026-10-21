@@ -10,7 +10,8 @@
 // from (run_overland_stages, through native/overland.c), then the combat start (FUN_6B110,
 // native/combat_start.c) and the damaged city walls on the battlefield it built, then, for a CoM 1
 // unit summoned during the combat, the summon, then the combat
-// requests (run_requests, through native/combat_casts.c), and then the card's Damage Taken is
+// requests (run_requests, through native/combat_casts.c; in CoM 1 the combat stage,
+// run_combat_stage, whose returns come first), and then the card's Damage Taken is
 // applied to its unit; the records as they stand are the click's state. Which of the combat
 // requests and the damage comes first is a convention: both fall after the combat start and
 // before the click (CLAUDE.md, *Architecture* and *Rulings*), and taking the damage last leaves
@@ -24,16 +25,26 @@
 #define CARD_BATTLE_UNIT 0
 
 // The total damage the battle record `bu` holds: its damage kinds' sum, which must agree with its
-// figures, front-figure damage and no extra hits; a record that does not halts, as the readers
-// take one total (dosBattleDamage, Calculator/dos_prepare.js, reads the decoded record alike).
+// figures and front-figure damage; a record that does not halts, as the readers take one total
+// (dosBattleDamage, Calculator/dos_prepare.js, reads the decoded record alike). In MoM 1.31 and
+// CP 1.60 no request writes extra hits before the click, and a record holding them halts. CoM 1's
+// total is the one its figures state, the hit points its standing figures have lost: its
+// Exaltation writes extra hits (Battle_Unit_Heal's surplus arm), which `hits` holds
+// (BU_HitPoints, 131:0x8EA97, com1:=), and its returns restore figures without writing the damage
+// kinds, which keep the damage the unit died of (F468_Raise_Dead, F468_Animate_Dead;
+// D35.evidence.md).
 static int64_t battle_damage(const Rec_BATTLE_UNIT *bu){
+  int64_t figured=((int64_t)bu->Max_Figures-bu->Cur_Figures)*bu->hits+bu->front_figure_damage;
+#if BUILD == COM1
+  return figured;
+#else
   int64_t total=0;
   for(int i=0;i<BATTLE_DAMAGE_KIND_COUNT;i++)total+=bu->damage[i]&0xFF;
-  if(((int64_t)bu->Max_Figures-bu->Cur_Figures)*bu->hits+bu->front_figure_damage!=total
-      ||bu->Extra_Hits!=0)
+  if(figured!=total||bu->Extra_Hits!=0)
     HALT("battle_damage: the record holds damage beside figures, front-figure damage and extra "
       "hits that disagree with it; the readers take one total.");
   return total;
+#endif
 }
 
 // Appends `text` to the engine state's unsupported reason.
@@ -66,7 +77,11 @@ static void unsupported_append_decimal(EngineState *g,int64_t value){
 static void apply_card_damage(EngineState *g,const NativePreparation *in){
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,CARD_BATTLE_UNIT);
   if(bu->status!=bus_Active)return;
-  int64_t damage=in->damage;
+  // The damage a return left counts toward the card's (run_combat_stage).
+  int64_t held=battle_damage(bu);
+  if(held>in->damage)HALT("apply_card_damage: the unit holds more damage than its card states.");
+  int64_t damage=in->damage-held;
+  if(damage==0)return;
   if(damage>=(int64_t)bu->Cur_Figures*bu->hits-bu->front_figure_damage){       // 131:0x8747E, 0x87518
     unsupported_append(g,in->card?"Defender: Damage Taken ":"Attacker: Damage Taken ");
     unsupported_append_decimal(g,damage);
@@ -76,7 +91,7 @@ static void apply_card_damage(EngineState *g,const NativePreparation *in){
   int64_t damage_types[3]={0,0,0};
   damage_types[DMG_REGULAR]=damage;
   BU_ApplyDamage_Record(g,CARD_BATTLE_UNIT,damage_types,CAUSE_DAMAGE_TAKEN);
-  if(battle_damage(bu)!=damage)
+  if(battle_damage(bu)!=in->damage)
     HALT("apply_card_damage: BU_ApplyDamage left the record holding other damage than its card "
       "states.");
 }
@@ -120,6 +135,25 @@ static void state_terror_mark(EngineState *g,int32_t cause){
 }
 #endif
 
+#if BUILD == COM1
+// Whether the request is a return, Raise Dead or Animate Dead, a conversion of the combat stage
+// (run_combat_stage).
+static int request_is_return(const NativeRequest *request){
+  return request->spell==SPELL_RAISE_DEAD||request->spell==SPELL_ANIMATE_DEAD;
+}
+// The square a return's caster `caster` clicks, which holds no unit: the click states the units'
+// squares, and preparation none (CLAUDE.md, *Rulings*: City positions), so the clicked square is
+// a convention, one the screen's no-unit arm admits on the caster's half of the battlefield
+// (F457_4_target_screen_no_unit_arm): RETURN_SQUARE_ATTACKER where the caster's side attacks, of a
+// column of 11 or more, and RETURN_SQUARE_OTHER otherwise, each inside the arm's bounds and off the
+// city's corners and the square (6, 11).
+static Square return_clicked_square(EngineState *g,int64_t caster){
+  if(g->DGROUP._combat_attacker_player==caster)
+    return (Square){.cgx=RETURN_SQUARE_ATTACKER_CGX,.cgy=RETURN_SQUARE_CGY};
+  return (Square){.cgx=RETURN_SQUARE_OTHER_CGX,.cgy=RETURN_SQUARE_CGY};
+}
+#endif
+
 // The request `request`, the input's request `r`: a cast by one side's wizard on one card's unit,
 // in the request list's order (dosOrderedRequests, Calculator/dos_translate.js). The caster is the
 // target's own side for a beneficial spell and the other side for a curse, and the target screen
@@ -141,10 +175,12 @@ static void run_request(EngineState *g,const NativePreparation *in,int r,
                         const NativeRequest *request,int stage){
   if(r<0||r>=PREPARATION_REQUESTS)HALT("A request's index is past the outcomes.");
   g->outcome_stage[r]=(uint8_t)stage;
+  g->outcome_overland[r]=0;
   int64_t type=spell_field(request->spell,SPELL_FIELD_TYPE);
   int enchantment=type==SPELL_CLASS_UNKNOWN_0A||type==SPELL_CLASS_UNKNOWN_15;
   int64_t caster=request->caster;
   int64_t target=-1;
+  Square clicked={0};
   if(request->side<0){
     if(!enchantment)HALT("run_request: a marked global is not a combat enchantment.");
   }else{
@@ -152,8 +188,16 @@ static void run_request(EngineState *g,const NativePreparation *in,int r,
     int64_t owner=request->side;
     caster=request->beneficial?owner:1-owner;
   }
+#if BUILD == COM1
+  // A return's square holds no unit: the one the request states (return_clicked_square).
+  if(request_is_return(request)){
+    if(request->side!=in->card)HALT("run_request: a return names no unit of the translation.");
+    clicked=return_clicked_square(g,caster);
+    target=-1;
+  }
+#endif
   TargetScreen screen=enchantment?(TargetScreen){.target=DOS_NO_TARGET,.refused=0}
-    :Combat_Spell_Target_Screen(g,request->spell,target,caster);
+    :Combat_Spell_Target_Screen(g,request->spell,target,caster,clicked);
   g->outcome_caster[r]=(int8_t)caster;
   if(screen.refused){
     g->outcome[r]=REQUEST_OUTCOME_REFUSED;
@@ -161,7 +205,7 @@ static void run_request(EngineState *g,const NativePreparation *in,int r,
     return;
   }
   Resolution resolved=Spell_Resolve(g,request->spell,screen.target,
-    DOS_CASTER_WIZARD_BASE+caster,request->draw,request->cause);
+    DOS_CASTER_WIZARD_BASE+caster,request->draw,CARD_BATTLE_UNIT,request->cause);
   if(resolved.stored){
     if(request->destroyed_web)state_destroyed_web(g,screen.target);
 #if BUILD == COM1
@@ -182,10 +226,82 @@ static void run_requests(EngineState *g,const NativePreparation *in,int stage){
   for(int r=0;r<in->request_count;r++){
     const NativeRequest *request=&in->requests[r];
     if(request->undead_marker||request_is_overland(request->spell))continue;
+#if BUILD == COM1
+    if(request_is_return(request))continue;
+#endif
     if(request->conversion)HALT("run_requests: a combat request is a conversion.");
     run_request(g,in,r,request,stage);
   }
 }
+
+#if BUILD == COM1
+// --- CoM 1's combat stage: the returns ---
+//
+// The engine state a return and the combat stage start from (run_combat_stage, prepare_unit).
+static EngineState trial_return,trial_combat;
+//
+// Raise Dead and Animate Dead are conversions of the combat stage and run before its other
+// requests (CLAUDE.md, *Rulings*, as F818 proposes it). A card marking one states a unit killed by
+// regular damage in this combat after the combat-start passes and returned by that spell: the
+// unit takes its remaining hit points as regular damage through BU_ApplyDamage, whose elimination
+// tail sets it aside dead, and the return is then cast on it (run_request). A return the screen
+// or the routine refuses states nothing, and the unit is as it was before the kill. After a
+// stored return, the overland unit enchantments (class 1 and 15), which the return cleared from
+// the persistent record (com1:0xAB32A, 0xAB724), are in effect only as combat casts: each request
+// for such a spell that can be cast in combat runs again as one, and each that cannot and was
+// stored is refused by the Ruling (RULING_REFUSAL_RETURN_CLEARED); the overland requests do not
+// run again. The combat requests then run once. Returns the index of the last stored return, -1
+// where none was; `skip` is the bit set of returns the card's damage refuses, which are not cast.
+static int run_combat_stage(EngineState *g,const NativePreparation *in,int stage,uint64_t skip){
+  int last=-1;
+  for(int r=0;r<in->request_count;r++){
+    const NativeRequest *request=&in->requests[r];
+    if(!request_is_return(request)||(skip>>r&1))continue;
+    trial_return=*g;
+    int32_t mark=trace_mark();
+    Rec_BATTLE_UNIT *bu=engine_battle_unit(g,CARD_BATTLE_UNIT);
+    if(bu->status==bus_Active){
+      int64_t kill[3]={0,0,0};
+      kill[DMG_REGULAR]=(int64_t)bu->Cur_Figures*bu->hits-bu->front_figure_damage;
+      BU_ApplyDamage_Record(g,CARD_BATTLE_UNIT,kill,request->cause);
+    }
+    run_request(g,in,r,request,stage+1);
+    if(g->outcome[r]!=REQUEST_OUTCOME_STORED){
+      uint8_t outcome=g->outcome[r];
+      uint32_t site=g->outcome_site[r];
+      int8_t caster=g->outcome_caster[r];
+      *g=trial_return;
+      trace_rewind(mark);
+      g->outcome[r]=outcome;
+      g->outcome_site[r]=site;
+      g->outcome_caster[r]=caster;
+      g->outcome_stage[r]=(uint8_t)(stage+1);
+      g->outcome_overland[r]=0;
+      continue;
+    }
+    stage++;
+    last=r;
+  }
+  if(last>=0){
+    for(int r=0;r<in->request_count;r++){
+      const NativeRequest *request=&in->requests[r];
+      if(request->undead_marker||!request_is_overland(request->spell))continue;
+      int64_t type=spell_field(request->spell,SPELL_FIELD_TYPE);
+      if(type!=SPELL_CLASS_UNIT_ENCHANTMENT&&type!=SPELL_CLASS_UNKNOWN_0F)continue;
+      int64_t eligibility=spell_field(request->spell,SPELL_FIELD_ELIGIBILITY);
+      if(eligibility!=DOS_ELIGIBILITY_OVERLAND_ONLY)run_request(g,in,r,request,stage);
+      else if(g->outcome[r]==REQUEST_OUTCOME_STORED){
+        g->outcome[r]=REQUEST_OUTCOME_RULED_OUT;
+        g->outcome_site[r]=RULING_REFUSAL_RETURN_CLEARED;
+        g->outcome_stage[r]=(uint8_t)stage;
+        g->outcome_overland[r]=0;
+      }
+    }
+  }
+  run_requests(g,in,stage);
+  return last;
+}
+#endif
 
 // --- The overland requests: each marked cast through the overland target screen and writer ---
 //
@@ -282,12 +398,19 @@ static void in_place_conversion(EngineState *g,const NativePreparation *in){
 // native/overland.c): the type's, or Chaos where a Chaos Channels outcome makes it Chaos
 // (BU_Apply_Specials, 131:0x8F6FE, 0x8F71B, 0x8F738). Undead and Black Channels, whose Death race
 // (0x8F3E4, 0x8F4A1) would decide it, follow the marker in the conversions' order
-// (CONTROL_CONVERSIONS, Calculator/control_tables.js), and halt here.
+// (CONTROL_CONVERSIONS, Calculator/control_tables.js), and halt here; in CoM 1 Blood Lust, whose
+// Undead store follows the marker, and Animate Dead, whose `UE_ANIMATED` is Black Channels' bit.
 static int64_t undead_marker_refusal(EngineState *g,const NativePreparation *in){
   const Rec__UNITS *unit=engine_unit(g,in->card);
   if((unit->mutations&UM_UNDEAD)||(unit->enchantments&UE_BLACK_CHANNELS))
     HALT("undead_marker: the unit is already Undead or has Black Channels, which follow the "
       "marker.");
+#if BUILD == COM1
+  // In CoM 1 the marker is admitted on every unit that is not Combat Summoned (CLAUDE.md,
+  // *Rulings*, as F818 proposes it).
+  if(in->combat_summoned)return RULING_REFUSAL_UNDEAD_COMBAT_SUMMON;
+  return 0;
+#endif
   Rec_unit_types row;
   engine_unit_type(g,unit->type,&row);
   if(!(row.Abilities&UA_FANTASTIC))return 0;
@@ -325,6 +448,21 @@ static int undead_marker(EngineState *g,const NativePreparation *in,int r,
   g->outcome[r]=REQUEST_OUTCOME_STORED;
   return 1;
 }
+
+#if BUILD == COM1
+// Blood Lust, a conversion in CoM 1 (CONTROL_CONVERSIONS, Calculator/control_tables.js): its cast
+// stores only its enchantment bit, and the constructor's Blood Lust block makes the unit Undead on
+// its persistent record (`BU_Apply_Specials`, com1:0x8F4AC) the next time it builds the unit. The
+// conversion's stage states that store, as a build of the unit between the cast and the later
+// stages leaves it (CLAUDE.md, *Rulings*: marked effects are admitted in stages), so that the later
+// overland requests and the stored level read the Undead unit the click's records hold.
+static void state_blood_lust_undead(EngineState *g,const NativePreparation *in,
+                                    const NativeRequest *request){
+  Rec__UNITS *unit=engine_unit(g,in->card);
+  PUT_STATED(unit,mutations,unit->mutations|UM_UNDEAD,request->cause,
+    "ruling:Blood Lust's stage states the constructor's Undead store (com1:0x8F4AC)");
+}
+#endif
 
 // --- The hold-back before an implicit conversion ---
 //
@@ -426,9 +564,12 @@ static int run_overland_stages(EngineState *g,const NativePreparation *in){
     if(request->undead_marker){
       admitted=undead_marker(g,in,r,request,stage);
       ran=1u<<IMPLICIT_UNDEAD_MARKER;
-    }else if(request_is_overland(request->spell))
+    }else if(request_is_overland(request->spell)){
       admitted=run_overland_request(g,in,r,request,stage);
-    else HALT("run_overland_stages: a conversion is a combat request.");
+#if BUILD == COM1
+      if(admitted&&request->spell==SPELL_BLOOD_LUST_COM1)state_blood_lust_undead(g,in,request);
+#endif
+    }else HALT("run_overland_stages: a conversion is a combat request.");
     pending&=~ran;
     int retry=admitted||(held&ran);
     held&=~ran;
@@ -515,8 +656,30 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   // by its owner, runs on the unit its Create_Unit made (Spell_Resolve_Summon_Case,
   // native/combat_casts.c; native/translate.c).
   if(in->combat_summoned)Spell_Resolve_Summon_Case(g,engine_unit(g,in->card)->owner_idx,in->card);
-#endif
+  // The combat stage. The card's Damage Taken counts the damage a return leaves, and one below it
+  // refuses the return (CLAUDE.md, *Rulings*, as F818 proposes it): the stage then runs again from
+  // its start without that return, which the Ruling refuses (RULING_REFUSAL_RETURN_DAMAGE).
+  trial_combat=*g;
+  int32_t combat_mark=trace_mark();
+  uint64_t refused_returns=0;
+  for(;;){
+    int last=run_combat_stage(g,in,stage,refused_returns);
+    if(last<0||battle_damage(engine_battle_unit(g,CARD_BATTLE_UNIT))<=in->damage)break;
+    refused_returns|=UINT64_C(1)<<last;
+    *g=trial_combat;
+    trace_rewind(combat_mark);
+  }
+  for(int r=0;r<in->request_count;r++){
+    if(!(refused_returns>>r&1))continue;
+    g->outcome[r]=REQUEST_OUTCOME_RULED_OUT;
+    g->outcome_site[r]=RULING_REFUSAL_RETURN_DAMAGE;
+    g->outcome_stage[r]=(uint8_t)(stage+1);
+    g->outcome_overland[r]=0;
+    g->outcome_caster[r]=(int8_t)in->requests[r].side;
+  }
+#else
   run_requests(g,in,stage);
+#endif
   apply_card_damage(g,in);
   if(g->unsupported[0])__builtin_memset(&prep_unit,0,sizeof prep_unit);
   else{

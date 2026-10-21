@@ -348,3 +348,22 @@ Change: addition
 Text:
   (`AT(<131>, <160>[, <com1>])`, `native/recorder.c`), and only for the builds whose `native/engine.c`
   includes the site's file. A CP 1.60 site also resolves against a comment of the
+
+Document: CLAUDE.md
+Section: Rulings (after F818's proposed CoM 1 conversions clause)
+Change: addition
+Text:
+- In CoM 1 Blood Lust is an undead conversion after the Chaos Channels outcomes and the Undead
+  marker; its stage states the Undead mutation the constructor stores on the persistent record
+  (`com1:0x8F4AC`), as a build of the unit after the cast leaves it.
+
+Document: CLAUDE.md
+Section: Rulings (after F818's proposed Raise Dead / Animate Dead bullet)
+Change: addition
+Text:
+- The returned unit is killed by its remaining hit points as regular damage through
+  `BU_ApplyDamage`. The square its caster clicks is one the screen's no-unit arm admits on the
+  caster's half, and the screen's test of whether player 0 attacks is a test of the caster's side.
+  Player 0's unit list picks the card's unit, and is cancelled when it lists none. After a return,
+  a stored overland unit enchantment that cannot be cast in combat is refused: the return cleared
+  it (`com1:0xAB32A`, `0xAB724`).

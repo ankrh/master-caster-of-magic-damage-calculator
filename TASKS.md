@@ -18,15 +18,14 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
-| 2 | **F457.4** | CoM 1 conversions and returns (Chaos Channels, Lycanthropy, Zombie Mastery, the Undead marker, Blood Lust's undead store, Mystic Surge, Raise Dead, Animate Dead, Exaltation), in the stages F818's proposal states, with F229's CoM 1 half. Category: faithfulness. |
-| 3 | **F820** | CoM 1 fixtures re-baselined (six already stale since F456: `firstStrikeCapIgnoresThrownCoM`, `supernaturalFormulaCoM`, `defRolloverWoundedCoM`, `largeShieldCom2Ranged`, `predefPhantomWarriorsVsGreatDrakeCoM`, `holyBonusReachesThrownCoM1`; Create Undead routing fixtures; `focusMagicDoomGazeCoM`), and the UI suites resumed for CoM 1. Needs F457. Category: other. |
-| 4 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
-| 5 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 6 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 2 | **F820** | The rest of the CoM 1 fixture re-baseline (the stale ones re-baselined row by row since F456; eight after F457.4; Create Undead routing fixtures; `predefPhantomWarriorsVsGreatDrakeCoM`'s replacement; the remaining `toBlkMod` and dead-input sweep), and the UI suites resumed for CoM 1. Category: other. |
+| 3 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
+| 4 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
+| 5 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
-The CoM 1 half of F226.2 is done (F456) and of F229 is in F457; of F380, F381 and F522 in *CoM 1 control set*; of
+The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and F522 in *CoM 1 control set*; of
 F495 in F820; of F270 in F270.2.
 
 | # | Subtask | Next outcome |
@@ -186,6 +185,12 @@ received-bonus Ruling and controls need extending (F449.5b).
 CoM 1's Lycanthropy clears the weapon quality and five enchantments (`com1:0xADA71`, `0xADA77`;
 F449.5g), so the Werewolves half of the weapon-quality Ruling does not hold for CoM 1.
 
+Decision for the user, carried from F414 and F457: where Guardian Spirit's node path belongs. A
+Guardian Spirit melded with a node gives its defenders Heavenly Light's bonus (`Reference
+docs/CoM helptext.txt`:901); CoM 1 writes battlefield Heavenly Light from a Guardian node owned by the
+defender (`0x9EDD2..0x9EE15`, F449.1/F449.5h); no control states a node today. The modern rows apply
+the same decision.
+
 ## F449 — CoM 1 records, combat start and click path
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 to
@@ -233,33 +238,6 @@ aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
 - **F455.3**: `BU_UnitLoadToBattle`'s summon conversions, and the all-slot rebuild (the cast-exit
   bridge in `P1.1.evidence.md`) in `combat.c`. `com1_hero_mana_table` and
   `Set_Mana_Max_From_Table` are hero work and wait with F41.
-
-## F457 — CoM 1 requests
-
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Split by request family before starting, against *CoM 1 control set*. The CoM 1 requests, including the CoM 1 halves of the absorbed DOS rows, Focus Magic and Spell Lock (`Reference docs/DOS reconstructed/F326.evidence.md`, `F327.evidence.md`), and the CoM 1 half of F229 (the created-undead Exorcise penalty). CoM 1's combat book omits Focus Magic, Spell Lock, Blood Lust, Endurance, Holy Armor, Land Linking, Chaos Channels, Water Walking and Wind Walking (SPELLDAT `+0x18 = 1`), so their requests take the overland writer, not F326/F327/F329's combat path; each combat-castable control's record, class, store and continuation is in `F449.5e.com1-spell-resolution.evidence.md`, and each combat curse's admission gates in `F449.5f.com1-target-screen.evidence.md`. The CoM 1 overland admissions and stores to port are in the *CoM 1* sections of `F404.target-screen.evidence.md`, `F404b.target-picker.evidence.md`, `F778.in-place-conversions.evidence.md` and D37 (F449.5g). Decision for the user, carried from F414: F429 moved the defending city's controls to the globals frame, and the `heavenlyLight` global states the city enchantment, so decide where Guardian Spirit's node path belongs (a Guardian Spirit melded with a node gives its defenders Heavenly Light's bonus, `Reference docs/CoM helptext.txt`:901). The modern rows apply the same decision. Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F456.
-Also (user, 2026-09-29, from F440): cite DOS sources for, or narrow, the PROVENANCE entries this version's pre-port readers use without a cited DOS source (`woundedTopFigureHp`, `damageSpellResolution`, `wallOfFireToHit`, `wallOfFireAreaShape`) when this row retires those readers.
-Also the CoM 1 halves of the absorbed DOS rows; for Vertigo, CoM 1 has no local rebuild after the
-cast (`F324.evidence.md`). The absorbed DOS rows' leads, whose MoM 1.31 and CP 1.60 halves are ported (CP 1.60 in F454);
-each is re-derived for CoM 1:
-- Vertigo (formerly F330): target-screen admission distinguished from Magic-Immunity resistance
-  failure; MoM 1.31 and CP 1.60 run the constructor and battlefield passes after the cast;
-  whether F324's three common opaque calls affect modelled state (`Reference docs/DOS
-  reconstructed/F324.evidence.md`).
-- Mind Storm (formerly F331): the two-stage admission ledger, target-screen existing-effect and
-  Illusions refusal, then the resolver-local Magic and Illusions guards (`F325.evidence.md`).
-- Haste (formerly F384): the target test `Combat_Effects & 0x0800` (`0x86403`,
-  `F313.D.evidence.md`); whether CP 1.60's `+0x07` doubling reaches a modelled click or admission
-  test.
-- Resist Magic, Invisibility and Magic Immunity (formerly C01.a–c.D): the bits `0x00040000`,
-  `UE_INVISIBILITY 0x00008000` (`unitcalc.c`:2461-2463 is `#if BUILD == CP160`) and
-  `UE_MAGIC_IMMUNITY 0x00080000`, whose record field the curses read as an admission gate.
-- Chaos Channels' three outcomes (formerly C04.c.D): `Apply_Chaos_Channels`, overlay 129 entry 7,
-  `0xA4DEF..0xA4EEE`, `unitcalc.c`:404-480, reconstructed for all three builds.
-- Animate Dead and Raise Dead (formerly C05.b.D and C05.d.D), with F468's question answered for
-  CP 1.60.
-- Eldritch Weapon (formerly C07.c.D), with no CoM 1 half: `BU_Apply_Specials` sets the attack-attribute
-  flag from `UE_ELDRITCH_WEAPON` (`unitcalc.c`:838-843).
-- Immolation (formerly C07.d.D): casts, native carriers and damage consumers.
 
 ## F820 — CoM 1 fixtures and UI suites
 
@@ -371,7 +349,7 @@ CoM2 card beside `tools/caster_attack_oracle.py`.
 
 ## F464 — CoM2 requests
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. The CoM2 requests through `ValidUnitSpellTarget` (`F264.1.evidence.md`), `CombatSpellEffect` (`F250.2.combat.reconstruction.md`) and the overland store (`F250.2.overland-store.reconstruction.md`), all under `Reference docs/Caster binary/`. Resolves the absorbed modern rows that concern CoM2, applying F457's Guardian Spirit decision. Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F463.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. The CoM2 requests through `ValidUnitSpellTarget` (`F264.1.evidence.md`), `CombatSpellEffect` (`F250.2.combat.reconstruction.md`) and the overland store (`F250.2.overland-store.reconstruction.md`), all under `Reference docs/Caster binary/`. Resolves the absorbed modern rows that concern CoM2, applying F818's Guardian Spirit decision. Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F463.
 Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on CoM2 once its reader is confirmed.
 
 ## F465 — Warlord stat side
@@ -651,7 +629,7 @@ native modifier without another realm gate. Canonical evidence is `combat.c`'s
 `BU_Attack` Dispel Evil block (`0x99F72..0x99FF1`); the existing
 `blackChannelsCastUndeadDispelEvilMoM131` fixture covers the persistent cast mutation.
 
-Verify both modern builds (CP 1.60 is done; CoM 1 is in F457) against their own gates when their ports run.
+Verify both modern builds (CP 1.60 and CoM 1 are done) against their own gates when their ports run.
 The legacy `isCreatedUndeadTarget` predicate requires `fantastic_death`; the modern
 additional penalty gate is `EncUndead` alone (`Combat.ApplyAttack.pas`, `$005B2A85`),
 and the DOS builds test `mutations & 0x20`. Remove any additional realm requirement

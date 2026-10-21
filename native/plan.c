@@ -216,8 +216,15 @@ static void plan_seed(NativePlan *plan,const AttackSide side[2]){
   for(int k=0;k<2;k++){
     const AttackSide *s=&side[k];
     for(int i=0;i<REC_WORDS;i++)plan->seed[k][i]=s->record[i];
+#if BUILD == COM1
+    // CoM 1's total is the one the figures state (battle_damage, native/prepare.c): a return
+    // restores figures and leaves the damage kinds as the unit died with them.
+    int damage=(int)((s->max_figures-s->record[REC_CUR_FIGURES])*s->record[REC_HITS]
+      +s->record[REC_FRONT_FIGURE_DAMAGE]);
+#else
     int damage=(s->record[REC_DAMAGE+DMG_REGULAR]&255)+(s->record[REC_DAMAGE+DMG_UNDEATH]&255)
       +(s->record[REC_DAMAGE+DMG_IRREVERSIBLE]&255);
+#endif
     int cap=s->max_figures*s->record[REC_HITS]-damage;
     native_cell.cap[k]=cap>0?cap:0;
     plan->max_figures[k]=s->max_figures;

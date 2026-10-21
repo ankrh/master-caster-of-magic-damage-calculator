@@ -444,21 +444,26 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   // CoM 1's block names record 0x5D, Chaos Channels, whose class never reaches the screen.
   ...dosOutcomeSite('B35FE', 'only normal units and created undead may have this spell cast on '
     + 'them, and this unit is Fantastic or Chaos Channeled', ['com1']),
-  // ChaosChannels_A4EEE: the unit type is Fantastic.
-  ...dosOutcomeSite('A4F82', 'only normal units may be Chaos Channeled, and this unit is Fantastic'),
+  // ChaosChannels_A4EEE: the unit type is Fantastic. CoM 1's screen is 1.31's (F404, *CoM 1*).
+  ...dosOutcomeSite('A4F82', 'only normal units may be Chaos Channeled, and this unit is Fantastic',
+    DOS_ALL_OUTCOME_BUILDS),
   // ChaosChannels_A4EEE: the unit's mutations carry a Chaos Channels outcome or Undead.
   ...dosOutcomeSite('A4F9A', 'the unit is Undead or already has a Chaos Channels outcome (each '
-    + 'marked outcome is a cast of its own)'),
+    + 'marked outcome is a cast of its own)', DOS_ALL_OUTCOME_BUILDS),
   // Apply_Chaos_Channels' reroll rejects the stated outcome for the unit's type, so no draw can
   // store it, and the outcome is refused (CLAUDE.md, *Rulings*: a spell with random outcomes):
   // Wings for a flying, or a sailing, unit type; Fire Breath for a unit type whose ranged
   // strength exceeds 3, or whose ranged type is neither none nor thrown.
-  ...dosOutcomeSite('A4E25', 'Chaos Channels never gives wings to a unit that already flies'),
+  ...dosOutcomeSite('A4E25', 'Chaos Channels never gives wings to a unit that already flies',
+    DOS_ALL_OUTCOME_BUILDS),
   ...dosOutcomeSite('A4E36', 'Chaos Channels never gives wings to a unit with Sailing'),
   ...dosOutcomeSite('A4E5E', 'Chaos Channels never gives Fire Breath to a unit whose ranged '
-    + 'strength is above 3'),
+    + 'strength is above 3', ['131']),
+  // CP 1.60's and CoM 1's bound is 0 (160:0xA4E4F, com1:=; F449.5c).
+  ...dosOutcomeSite('A4E5E', 'Chaos Channels never gives Fire Breath to a unit that has a ranged '
+    + 'strength', ['160', 'com1']),
   ...dosOutcomeSite('A4E71', 'Chaos Channels never gives Fire Breath to a unit with a ranged '
-    + 'attack other than a thrown one'),
+    + 'attack other than a thrown one', DOS_ALL_OUTCOME_BUILDS),
   // Spell_Resolve's class-14 island F250_MT_fragment_notation rejects every spell but Web on a
   // Magic Immune unit; of the class-14 records the port casts, that is Mind Storm, and any other
   // halts. A unit with Magic Immunity and Mind Storm both marked had Magic Immunity when Mind
@@ -475,6 +480,28 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   // Shadow Attack (com1:0x82496..0x824A6); no class-14 record the card offers is either.
   ...dosOutcomeSite('824A6', 'this Chaos or Death curse fails against a unit with Shadow Attack',
     ['com1']),
+  // CoM 1's combat target screen, the heal refusal of Heroic Heart, Healing and Exaltation
+  // (com1:0x86368..0x863A0; MESSAGE.LBX 0x4A).
+  ...dosOutcomeSite('863A0', 'Exaltation cannot heal an undead unit, Zombies, Skeletons, or a '
+    + 'unit surged or raised into a Fantastic unit of no realm', ['com1']),
+  // CoM 1's combat target screen, the own arm's probe bodies (F457.4.com1-returns.evidence.md):
+  // the unit's battle record already carries the ability the enchantment grants.
+  ...['864FE', '86544', '8658B', '865D1', '86618', '8665E', '866A5', '866EB', '86731']
+    .flatMap(address => dosOutcomeSite(address, 'the unit already has the ability this spell '
+      + 'gives', ['com1'])),
+  // CoM 1's combat target screen, the no-unit arm a return's square goes to
+  // (F457_4_target_screen_no_unit_arm, native/combat_casts.c).
+  ...dosOutcomeSite('86783', 'the spell targets no square', ['com1']),
+  ...['8678E', '86799'].flatMap(address => dosOutcomeSite(address, 'the square is not on the '
+    + 'caster\'s half of the battlefield', ['com1'])),
+  ...dosOutcomeSite('867DB', 'an invisible unit stands on the square', ['com1']),
+  ...dosOutcomeSite('86896', 'the square is outside the battlefield or blocked by the city',
+    ['com1']),
+  // CoM 1's returns (F468_Raise_Dead, F468_Animate_Dead): no dead unit the routine admits.
+  ...dosOutcomeSite('AB1B8', 'Raise Dead returns only a non-Fantastic unit of its caster\'s side '
+    + 'that died of regular damage, and not one summoned during the combat', ['com1']),
+  ...dosOutcomeSite('AB5E5', 'Animate Dead returns only a dead unit that is not undead, not a hero '
+    + 'and not summoned during the combat, nor a Magic Immune unit of the other side', ['com1']),
   // Spell_Resolve's class-13/16 island A32_apply_class_16_effect, and its class-5 case
   // F471_Resolve_Class5.
   ...dosCurseRollSite('822AD', DOS_ALL_OUTCOME_BUILDS),
@@ -487,8 +514,16 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   ...[['UNDEAD_HERO', 'the unit is a Fantastic hero'],
     ['UNDEAD_DEATH_RACE', 'the unit is a Fantastic Death unit'],
     ['UNDEAD_COMBAT_SUMMON', 'the unit is a Fantastic unit of a combat-summoned type (an '
-      + 'Elemental, Phantom Beast, Phantom Warriors or Demon)'],
+      + 'Elemental, Phantom Beast, Phantom Warriors or Demon), or in CoM 1 was summoned during '
+      + 'the combat'],
   ].map(([name, plain]) => [`ruling:${name}`, `no game path makes this unit undead: ${plain}`]),
+  // CoM 1's returns (`run_combat_stage`, native/prepare.c; CLAUDE.md, *Rulings*, as F818
+  // proposes them): the return cleared an enchantment only an overland cast gives, and the card's
+  // Damage Taken is below the damage the return leaves.
+  ['ruling:RETURN_CLEARED', 'the unit was killed and returned, which cleared this enchantment, '
+    + 'and it can be cast only overland'],
+  ['ruling:RETURN_DAMAGE', 'the unit\'s Damage Taken is less than the damage the return leaves '
+    + 'it with'],
 ]));
 
 // The explanation, `{ message }`, of the request outcome `outcome` (dosNativeOutcomes) that was

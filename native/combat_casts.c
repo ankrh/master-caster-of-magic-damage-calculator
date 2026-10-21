@@ -81,6 +81,14 @@ static void F272_3_supplied_class1_producer(EngineState *g){
   PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_OWN_UNIT,CAUSE_TARGET_SCREEN,0x85C60);    // AL; store 0x85C66
 #endif
 }
+#if BUILD == COM1
+// Class 15's table word enters the producer's second AL store, type 0x15 (160:0x85C64, com1:=;
+// `combat.c`, section F313.D).
+static void F313_player_selector_fragments(EngineState *g){
+  ROUTINE();
+  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_OWN_NORMAL,CAUSE_TARGET_SCREEN,0x85C64);    // AL; store 0x85C66
+}
+#endif
 static void F325_class14_target_type(EngineState *g){
   ROUTINE();
   PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,CAUSE_TARGET_SCREEN,AT(0x85C4C,0x85C66,0x85C66));
@@ -111,14 +119,16 @@ static void A32_class16_target_type(EngineState *g,int64_t spell_idx){
 // state, so only the tested records are ported. CoM 1's body (F449.5f, *Class bodies and target
 // types*) sets AL in each test and stores it once at its end; AL enters holding the class index,
 // so a record no test names stores type 5, which admits no unit.
-static void F471_screen_class_bodies(EngineState *g,int64_t spell_idx){
+static void F471_screen_class_bodies(EngineState *g,int64_t spell_idx,int64_t screen_player){
   ROUTINE();
 #if BUILD == COM1
   int64_t al=SPELL_CLASS_UNKNOWN_05;                                           // com1:0x85C36..0x85C3A
   if(spell_idx==SPELL_HEALING||spell_idx==SPELL_EXALTATION_COM1)               // com1:0x85C94, 0x85C99
     al=TARGET_TYPE_OWN_UNIT;                                                   // com1:0x85C9F
+  // The test of whether player 0, the screen's, attacks is the test of whether the caster's side
+  // does (CLAUDE.md, *Rulings*: the target screen).
   if(spell_idx==SPELL_RAISE_DEAD||spell_idx==SPELL_ANIMATE_DEAD){              // com1:0x85CA1, 0x85CA7
-    al=g->DGROUP._combat_attacker_player==0?TARGET_TYPE_UNKNOWN_04            // com1:0x85CAD, 0x85CB4
+    al=g->DGROUP._combat_attacker_player==screen_player?TARGET_TYPE_UNKNOWN_04 // com1:0x85CAD, 0x85CB4
       :TARGET_TYPE_UNKNOWN_05;                                                 // com1:0x85CB8
   }
   if(spell_idx==SPELL_WARP_CREATURE||spell_idx==SPELL_CREATURE_BINDING
@@ -133,6 +143,7 @@ static void F471_screen_class_bodies(EngineState *g,int64_t spell_idx){
   if(spell_idx==SPELL_FOCUS_MAGIC_COM1)al=TARGET_TYPE_OWN_UNIT;                // com1:0x85D02, 0x85D07
   PUT(&g->DGROUP,g_C8A6,al,CAUSE_TARGET_SCREEN,0x85D09);                      // com1:0x85D09..0x85D0B
 #else
+  (void)screen_player;
   if(spell_idx!=SPELL_WARP_CREATURE)                                           // 131:0x85CBA
     NOT_PORTED_VALUE("the target screen's class-5 body for record %d (131:0x85C8E..0x85D0C)",
       spell_idx);
@@ -151,21 +162,87 @@ typedef struct{int64_t target;int64_t refused;}TargetScreen;
 typedef struct{int stored;int64_t site;}Resolution;
 #define RESOLUTION_STORED ((Resolution){.stored=1,.site=0})
 
+#if BUILD == COM1
+// --- F457_4_target_screen_no_unit_arm -- combat.c, sections P1.3 and F457.4 ---
+// The screen's arm for a clicked square that holds no unit (the cell's negative byte, 0x85EA0 ->
+// 0x8675F), CoM 1's bytes [0x8675F,0x86898), which are CP 1.60's (F457.4.com1-returns.evidence.md,
+// Method B): target types 1 and 2 admit the square (0x8675F..0x86770, P1.3); type 5 then admits a
+// clicked column below 11, and type 4 one of 11 or more (signed, 0x86775..0x86799), where an active
+// unit on the square refuses it (0x867A7..0x867DB, the "invisible unit" message), and so does a
+// square outside the signed 16-bit bounds -9 <= column - row <= 9 and 11 <= column + row <= 29
+// (0x86808..0x8682C), the square (6, 11) where the battlefield's `unknown_14F2` is nonzero
+// (0x8682E..0x86842), or a corner of a walled city's 4x4 whose wall segment is 1
+// (0x86844..0x86892), each at 0x86896. The screen's validity enters the arm clear (0x85D63; the
+// input loop's handle-equality store 0x85DCB is taken as not made, as the input loop is not
+// ported), so a square the arm does not enter is refused, at the dispatch's jump. Returns the
+// result 0x63, no unit, where the square is admitted.
+static TargetScreen F457_4_target_screen_no_unit_arm(EngineState *g,Square clicked){
+  ROUTINE();
+  const Rec_DGROUP *D=&g->DGROUP;
+  int64_t T=D->g_C8A6;
+  int64_t DI=ST_FALSE,refused=0;
+  if(T==TARGET_TYPE_UNKNOWN_01||T==TARGET_TYPE_UNKNOWN_02)DI=ST_TRUE;          // 131:0x8675F..0x8676D
+  int8_t t=(int8_t)(uint8_t)T;                                                 // the byte compares
+  int16_t col=(int16_t)clicked.cgx,row=(int16_t)clicked.cgy;
+  int enters=0;
+  if(t==TARGET_TYPE_UNKNOWN_05){                                               // 160:0x86775  com1:=
+    if(col<F457_4_SPLIT_COLUMN)enters=1;else refused=0x8678E;                  // 160:0x86786..0x8678E  com1:=
+  }else if(t==TARGET_TYPE_UNKNOWN_04){                                         // 160:0x8677C  com1:=
+    if(col>=F457_4_SPLIT_COLUMN)enters=1;else refused=0x86799;                 // 160:0x86791..0x86799  com1:=
+  }else refused=0x86783;                                                       // 160:0x86783  com1:=
+  if(enters){
+    DI=ST_TRUE;                                                                // 160:0x8679C  com1:=
+    for(int64_t i=0;i<D->_combat_total_unit_count&&DI!=ST_FALSE;i++){          // 160:0x867A4..0x867AF  com1:=
+      const Rec_BATTLE_UNIT *bu=engine_battle_unit(g,i);
+      if(bu->status==bus_Active&&bu->cgx==col&&bu->cgy==row){                  // 160:0x867B1..0x867D9  com1:=
+        DI=ST_FALSE;refused=0x867DB;                                           // 160:0x867DB  com1:=
+      }
+    }
+    int16_t diff=(int16_t)(uint16_t)((uint16_t)col-(uint16_t)row);            // 160:0x86808..0x86814  com1:=
+    int16_t sum=(int16_t)(uint16_t)((uint16_t)diff+(uint16_t)row+(uint16_t)row); // 160:0x86820..0x86822  com1:=
+    const Rec_battlefield *bf=&g->battlefield;
+    int refuse=diff>F457_4_DIFF_MAX||diff<F457_4_DIFF_MIN                      // 160:0x86816..0x8681E  com1:=
+      ||sum<F457_4_SUM_MIN||sum>F457_4_SUM_MAX;                                // 160:0x86824..0x8682C  com1:=
+    if(!refuse&&bf->unknown_14F2!=0&&col==F457_4_14F2_COL&&row==F457_4_14F2_ROW) // 160:0x8682E..0x86842  com1:=
+      refuse=1;
+    // The four corners of the city's 4x4, each with its own `walls[]` word (the 4x4's row-major
+    // index), tested in the order (5,10), (8,10), (5,13), (8,13).
+    if(!refuse&&bf->walled==ST_TRUE                                            // 160:0x86844..0x8684A  com1:=
+        &&(col==CITY_WALL_BOX_CGX_FIRST||col==CITY_WALL_BOX_CGX_LAST)
+        &&(row==CITY_WALL_BOX_CGY_FIRST||row==CITY_WALL_BOX_CGY_LAST)
+        &&bf->walls[(row-CITY_WALL_BOX_CGY_FIRST)*4+col-CITY_WALL_BOX_CGX_FIRST]
+          ==WALLS_CELL_UNKNOWN_1)                                              // 160:0x8684C..0x86892  com1:=
+      refuse=1;
+    if(refuse){                                                                // 160:0x86896  com1:=
+      if(DI!=ST_FALSE)refused=0x86896;
+      DI=ST_FALSE;
+    }
+  }
+  if(DI==ST_FALSE)return (TargetScreen){.target=-1,.refused=refused};
+  return (TargetScreen){.target=DOS_NO_TARGET,.refused=0};                     // 131:0x86770, 0x8679F; 0x8694E
+}
+#endif
+
 // Combat_Spell_Target_Screen(spell_idx, selected, screen_player) -- the player's target screen from
 // its class dispatch to its return, `combat.c` sections F250.4, P1.3 and F313.D
 // (`F250_4_supplied_player_target_slices`, `F313_player_selector_fragments`), for the classes
 // ported. The screen's input loop (131:0x85D0E..0x85E82) is not ported: the square the player
-// clicks holds the request's target, `selected`. The screen writes no record but the target type;
+// clicks holds the request's target, `selected`, or, for a request on no unit, is `clicked`
+// (F457_4_target_screen_no_unit_arm). The screen writes no record but the target type;
 // its validity is the live register DI, clear on entry (P1.3, *Result*). CoM 1's screen is 1.31's
 // but for the differences F449.5f.com1-target-screen.evidence.md tables (*Every CoM 1 difference
 // in the screen*), which the COM1 arms below carry.
 static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,int64_t selected,
-                                               int64_t screen_player){
+                                               int64_t screen_player,Square clicked){
   ROUTINE();
   Rec_DGROUP *D=&g->DGROUP;
   int64_t type=spell_field(spell_idx,SPELL_FIELD_TYPE);                        // 131:0x85C29..0x85C3A
   if(type==SPELL_CLASS_UNIT_ENCHANTMENT){                                      // table slot 1 -> 0x85C67
     F272_3_supplied_class1_producer(g);
+#if BUILD == COM1
+  }else if(type==SPELL_CLASS_UNKNOWN_0F){                                      // table slot 15 -> 0x85C64
+    F313_player_selector_fragments(g);
+#endif
   }else if(type==SPELL_CLASS_MENTAL_CURSE){                                    // table slot 14 -> 0x85C4C
     F325_class14_target_type(g);
   }else if(type==SPELL_CLASS_SPECIAL_CURSE){                                   // table slot 13 -> 0x85C4C
@@ -173,7 +250,7 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
   }else if(type==SPELL_CLASS_MUNDANE_CURSE){                                   // table slot 16 -> 0x85C55
     A32_class16_target_type(g,spell_idx);
   }else if(type==SPELL_CLASS_UNKNOWN_05){                                      // table slot 5 -> 0x85C8E
-    F471_screen_class_bodies(g,spell_idx);
+    F471_screen_class_bodies(g,spell_idx,screen_player);
   }else{
     NOT_PORTED_VALUE("the target screen's class %d body (131:0x85C47)",type);
   }
@@ -189,7 +266,12 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
   if(selected>=0&&engine_battle_unit(g,selected)->status!=bus_Active)
     return (TargetScreen){.target=-1,.refused=0x6D606};
   if(!(selected>=0)){                                                          // 131:0x85E9A..0x85E9E
+#if BUILD == COM1
+    return F457_4_target_screen_no_unit_arm(g,clicked);                        // 131:0x85EA0 -> 0x8675F
+#else
+    (void)clicked;
     NOT_PORTED("the target screen's empty-square branch (131:0x8675F)");
+#endif
   }
   const Rec_BATTLE_UNIT *bu=engine_battle_unit(g,selected);
   // 131:0x85EA3..0x85EFE: the merged enchantment words into [bp-0x10]/[bp-0x12], the unit's
@@ -298,7 +380,12 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
       DI=ST_TRUE;                                                              // com1:0x86345..0x86353
     if(spell_idx==SPELL_HEROIC_HEART_COM1||spell_idx==SPELL_HEALING
         ||spell_idx==SPELL_EXALTATION_COM1){                                   // com1:0x86357..0x86362
-      NOT_PORTED("the target screen's healing refusal block (com1:0x86368..0x863C4)");
+      // The heal refusal: a battle race of Fantastic of no realm, a Zombies or Skeletons type, or
+      // the Undead mutation (com1:0x86368..0x8639E); its message calls are opaque.
+      const Rec__UNITS *unit=engine_unit(g,bu->unit_idx);
+      if(bu->race==rt_Fantastic_No_Realm||unit->type==COM1_UT_ZOMBIES
+          ||unit->type==COM1_UT_SKELETONS||(unit->mutations&UM_UNDEAD))        // com1:0x86376..0x86399
+        CLEAR(0x863A0);
     }
 #else
     if(T==TARGET_TYPE_OWN_NORMAL&&bu->race<RACE_FIRST_FANTASTIC)DI=ST_TRUE;    // 131:0x8632D
@@ -326,14 +413,42 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
 #endif
         if((merged&lo)|((merged>>16)&hi)){                                     // 131:0x86475..0x86485
           CLEAR(0x86487);
-        }else if(spell_idx==SPELL_IMMOLATION||spell_idx==SPELL_CLOAK_OF_FEAR
-            ||spell_idx==SPELL_TRUE_SIGHT||spell_idx==SPELL_MAGIC_IMMUNITY
-            ||spell_idx==SPELL_PLANAR_TRAVEL||spell_idx==SPELL_INVISIBILITY
-            ||spell_idx==wraith_form||spell_idx==SPELL_WIND_WALKING
-            ||spell_idx==SPELL_REGENERATION){
-          // 131:0x864E4..0x86719: each record's probe body, which is not reconstructed.
-          NOT_PORTED_VALUE("the target screen's spell %d probe body (131:0x864E4..0x8675B)",
-            spell_idx);
+        }else{
+#if BUILD == COM1
+          // CoM 1's probe bodies (combat.c, section F457.4; F457.4.com1-returns.evidence.md,
+          // Method B): each record's test of the target's battle record, whose bit refuses the
+          // unit, "That unit already has that special ability" (MESSAGE.LBX record 0x57). Every
+          // test runs.
+          if(spell_idx==SPELL_IMMOLATION&&(bu->Attribs_2&USA2_IMMOLATION))
+            CLEAR(0x864FE);                                                    // com1:0x864E4..0x864FC
+          if(spell_idx==SPELL_CLOAK_OF_FEAR&&(bu->Attribs_2&USA2_CAUSE_FEAR))
+            CLEAR(0x86544);                                                    // com1:0x86529..0x86542
+          if(spell_idx==SPELL_TRUE_SIGHT&&(bu->Attribs_1&USA_IMMUNITY_ILLUSION))
+            CLEAR(0x8658B);                                                    // com1:0x8656F..0x86589
+          if(spell_idx==SPELL_MAGIC_IMMUNITY&&(bu->Attribs_1&USA_IMMUNITY_MAGIC))
+            CLEAR(0x865D1);                                                    // com1:0x865B6..0x865CF
+          if(spell_idx==SPELL_PLANAR_TRAVEL&&(bu->Abilities&UA_PLANE_SHIFT))
+            CLEAR(0x86618);                                                    // com1:0x865FC..0x86616
+          if(spell_idx==SPELL_INVISIBILITY&&(bu->Abilities&UA_INVISIBILITY))
+            CLEAR(0x8665E);                                                    // com1:0x86643..0x8665C
+          if(spell_idx==SPELL_WRAITH_FORM_COM1&&(bu->Abilities&UA_NONCORPOREAL))
+            CLEAR(0x866A5);                                                    // com1:0x86689..0x866A3
+          if(spell_idx==SPELL_WIND_WALKING&&(bu->Abilities&UA_WIND_WALKING))
+            CLEAR(0x866EB);                                                    // com1:0x866D0..0x866E9
+          if(spell_idx==SPELL_REGENERATION&&(bu->Abilities&UA_REGENERATION))
+            CLEAR(0x86731);                                                    // com1:0x86716..0x8672F
+          (void)wraith_form;
+#else
+          if(spell_idx==SPELL_IMMOLATION||spell_idx==SPELL_CLOAK_OF_FEAR
+              ||spell_idx==SPELL_TRUE_SIGHT||spell_idx==SPELL_MAGIC_IMMUNITY
+              ||spell_idx==SPELL_PLANAR_TRAVEL||spell_idx==SPELL_INVISIBILITY
+              ||spell_idx==wraith_form||spell_idx==SPELL_WIND_WALKING
+              ||spell_idx==SPELL_REGENERATION){
+            // 131:0x864E4..0x86719: each record's probe body, which is not reconstructed.
+            NOT_PORTED_VALUE("the target screen's spell %d probe body (131:0x864E4..0x8675B)",
+              spell_idx);
+          }
+#endif
         }
       }
     }
@@ -344,6 +459,23 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
   if(DI==ST_FALSE)return (TargetScreen){.target=-1,.refused=refused};
   return (TargetScreen){.target=selected,.refused=0};                          // 131:0x86935..0x8694E
 }
+
+#if BUILD == COM1
+// --- F328_mystic_random_grants(battle_record) -- combat.c, section F328 ---
+// Mystic Surge's grant loop, the resolver's near call 0x80DEF (com1:0x8267D) before its class-1
+// store. Each pass draws `Random(31) - 1` through the wrapper 0x80DE3 and ORs the bit it selects
+// into the battle record's enchantments (low word, below 15), Combat_Effects (15) or the
+// enchantments' high word (above 15), then repeats while `Random(100)` is at most 70. Each grant
+// draw is taken to select Mystic Surge's own bit, the high word's 0x0020 (CLAUDE.md, *Rulings*, as
+// F818 proposes it): the draw 22, less 1 and less 16, is bit 5 (com1:0x80DF5, 0x80E0A..0x80E17).
+// Every pass then makes the same store, so the number of passes the continuation draw allows
+// changes nothing, and one pass is made.
+static void F328_mystic_random_grants(EngineState *g,Rec_BATTLE_UNIT *bu,int32_t cause){
+  ROUTINE();
+  (void)g;
+  PUT(bu,enchantments,(int64_t)(bu->enchantments|UE_MYSTIC_SURGE),cause,0x80E19);   // com1:0x80E17..0x80E1B
+}
+#endif
 
 // --- F402_Prefix_Tail(arg_06, arg_08, spell_idx, caster_player, arg_0E, caster_idx) ---
 // `combat.c`, section F402: the prefix's tail for classes 0x0A and 0x15 (131:0xAAF27..0xAB03A).
@@ -730,6 +862,171 @@ static void Warp_Creature_Writer(EngineState *g,int64_t target_idx,int64_t draw)
 #endif
 }                                                                              // 131:0xAE11B..0xAE125
 
+#if BUILD == COM1
+// --- The returns: Raise Dead and Animate Dead -- combat.c, section F468, its COM1 branches ---
+//
+// Each routine scans the battle units for a dead one it admits, takes the one the player picks or
+// the one the computer's target word names, restores it and runs its arrival animation
+// (F468_Post_Raise). Not made, and why nothing modelled reads them: the squares the routines and
+// the animation write (`cgx`, `cgy`, `target_cgx`, `target_cgy`; com1:0xAB289..0xAB29E,
+// 0xAB796, 0xAB7AA, 0xAF471, 0xAF475), which the click states (CLAUDE.md, *Rulings*: City
+// positions), with the random square loop that draws them for a computer caster
+// (com1:0xAB1C7..0xAB213, 0xAB5EE..0xAB63A); the picture handle `bufpi` (com1:0xAB401, 0xAB7EC),
+// which no ported routine reads; and the display, sound and list calls (0xF2840, 0x1278A,
+// 0x767A0, 0x6DC3, 0x127E3, 0x883E4, 0xF2D72; F468, *Binding*), whose writes are display fields
+// (F468, *What each writes*). The computer's target words DS:0x4995 and DS:0x4997, whose
+// producers are not located, are the card's unit (CLAUDE.md, *Rulings*, as F818 proposes it):
+// `ai_target` here. Player 0's list (0xCF89D) is taken to return the card's unit where it is a
+// candidate, as the target screen's click holds the request's target, and to be cancelled where
+// no unit is listed (F468, *Open questions* 2).
+
+// F468_Post_Raise(bu_idx, cgx, cgy, spell_idx, caster) -- CoM 1's arrival animation 0xAF380,
+// rewritten in place (F457.4.com1-returns.evidence.md, diff pass): its record writes are the
+// target square, not made, and `status` 4 for the animation (com1:0xAF493), back to 0 at its frame
+// 14 (com1:0xAF4E2); its callees 0x7A50E and 0x88174 are 1.31's, whose writes are display fields
+// (F468, *What each writes*).
+static void F468_Post_Raise(EngineState *g,int64_t bu_idx,int32_t cause){
+  ROUTINE();
+  Rec_BATTLE_UNIT *bu=engine_battle_unit(g,bu_idx);
+  PUT(bu,status,F468_BUS_RAISE_ANIMATION,cause,0xAF493);
+  PUT(bu,status,bus_Active,cause,0xAF4E2);                                     // frame 14, com1:0xAF4DA
+}
+
+// The candidate a return takes, from its `count` candidates `candidates`, for the caster player
+// `player`: the computer's target word `ai_target` for a player other than 0, else the list's
+// pick, the card's unit where it is a candidate; -1 where the player's list is cancelled.
+static int64_t F468_return_pick(const int64_t *candidates,int64_t count,int64_t player,
+                                int64_t ai_target){
+  if(player!=HUMAN_PLAYER_IDX)return ai_target;
+  for(int64_t k=0;k<count;k++)if(candidates[k]==ai_target)return ai_target;
+  return -1;
+}
+
+// F468_Raise_Dead(player, caster, cgx, cgy) -- com1:0xAB04D. Admits a dead unit of the caster's
+// player: status above 3 and neither 6 nor 3, a race below the first Fantastic, and a persistent
+// record not on the combat-summon plane (com1:0xAB08A..0xAB0C6). A computer caster takes the unit
+// at DS:0x4995 when there is any candidate (com1:0xAB15E..0xAB164, 0xAB215); player 0 takes its
+// sole candidate, or the list's pick. The unit gets half its figures, rounded up, with front
+// damage of half its hits for an odd count (com1:0xAB23B..0xAB25E); its battle enchantments,
+// combat effects and the movement bits 0x1800 cleared, the race Fantastic of no realm, Attribs_1
+// bit 0x8000 cleared, the movement cache reset; its persistent enchantments cleared and its level
+// recomputed; then status 0, the rebuild and the arrival. Returns the resolution, unstored at
+// the pick test (com1:0xAB1B8) where no unit is taken.
+static Resolution F468_Raise_Dead(EngineState *g,int64_t player,int64_t ai_target,int32_t cause){
+  ROUTINE();
+  Rec_DGROUP *D=&g->DGROUP;
+  int64_t candidates[F468_RAISE_DEAD_CANDIDATES],count=0;
+  for(int64_t di=0;di<D->_combat_total_unit_count;di++){                       // com1:0xAB078
+    const Rec_BATTLE_UNIT *c=engine_battle_unit(g,di);
+    if(!((int8_t)c->status>F468_BUS_LAST_LIVE))continue;                       // com1:0xAB08A..0xAB091
+    if((int8_t)c->controller_idx!=player)continue;                             // com1:0xAB094..0xAB09C
+    if((int8_t)c->race>=RACE_FIRST_FANTASTIC)continue;                         // com1:0xAB09E..0xAB0A3
+    if(c->status==F468_BUS_UNRETURNABLE)continue;                              // com1:0xAB0A5..0xAB0AA
+    if(c->status==F468_BUS_LAST_LIVE)continue;                                 // com1:0xAB0AC..0xAB0B1
+    if(engine_unit(g,c->unit_idx)->wp==UNITS_WP_COMBAT_SUMMON)continue;        // com1:0xAB0B3..0xAB0C6
+    if(count>=F468_RAISE_DEAD_CANDIDATES)
+      HALT("F468_Raise_Dead: a ninth candidate overwrites the routine's locals (com1:0xAB0FB).");
+    candidates[count++]=di;                                                    // com1:0xAB0FB..0xAB105
+  }
+  int64_t si=-1;
+  if(count>0){                                                                 // com1:0xAB158..0xAB15C
+    if(player!=HUMAN_PLAYER_IDX)si=ai_target;                                  // com1:0xAB15E, 0xAB215
+    else if(count==1)si=candidates[0];                                         // com1:0xAB16B, 0xAB222
+    else si=F468_return_pick(candidates,count,player,ai_target);               // com1:0xAB19E
+  }
+  if(si<0)return (Resolution){.stored=0,.site=0xAB1B8};                       // com1:0xAB1B8..0xAB1BE
+  Rec_BATTLE_UNIT *bu=engine_battle_unit(g,si);
+  int8_t figures=(int8_t)bu->Max_Figures;                                      // com1:0xAB23B
+  if((figures&1)==0){                                                          // com1:0xAB23F..0xAB241
+    PUT(bu,Cur_Figures,(int8_t)(figures>>1),cause,0xAB245);
+    PUT(bu,front_figure_damage,0,cause,0xAB249);
+  }else{
+    PUT(bu,Cur_Figures,(int8_t)((int8_t)(figures+1)>>1),cause,0xAB254);
+    PUT(bu,front_figure_damage,(int8_t)bu->hits>>1,cause,0xAB25E);
+  }
+  PUT(bu,Combat_Effects,0,cause,0xAB26F);
+  PUT(bu,Move_Flags,bu->Move_Flags&~(uint32_t)(MV_UNKNOWN_0800|MV_UNKNOWN_1000),cause,0xAB275);
+  PUT(bu,enchantments,0,cause,0xAB280);                                        // com1:0xAB27A..0xAB280
+  PUT(bu,move_anim_ctr,0,cause,0xAB2A2);
+  PUT(bu,Web_HP,0,cause,0xAB2A8);
+  PUT(bu,Confusion_State,0,cause,0xAB2AD);
+  PUT(bu,outline_magic_realm,0,cause,0xAB2B2);
+  PUT(bu,race,rt_Fantastic_No_Realm,cause,0xAB2B8);
+  PUT(bu,Attribs_1,bu->Attribs_1&~(uint32_t)USA_UNKNOWN_8000,cause,0xAB2BD);
+  PUT(bu,Grey_Hits,GREY_HITS_UNINITIALIZED,cause,0xAB2C2);
+  PUT(bu,Atk_FigLoss,0,cause,0xAB2C7);
+  PUT(bu,Moving,0,cause,0xAB2CD);
+  PUT(bu,action,0,cause,0xAB2D3);
+  Rec__UNITS *unit=engine_unit(g,bu->unit_idx);
+  PUT(unit,enchantments,0,cause,0xAB32A);                                      // com1:0xAB324..0xAB32A
+  PUT(unit,Level,(int8_t)Calc_Unit_Level(g,bu->unit_idx),cause,0xAB3A6);       // com1:0xAB393
+  PUT(bu,status,bus_Active,cause,0xAB412);
+  BU_Construct(g,bu);                                                          // com1:0xAB429
+  BU_Apply_Battlefield_Effects(g,bu);                                          // com1:0xAB442
+  F468_Post_Raise(g,si,cause);                                                 // com1:0xAB457
+  return RESOLUTION_STORED;
+}
+
+// F468_Animate_Dead(player, caster) -- com1:0xAB474. Admits a dead unit of either side, status
+// above 3 and not 6, unless it has Magic Immunity and another controller, is Undead, is a hero or
+// is on the combat-summon plane (com1:0xAB4B1..0xAB53F). A computer caster takes the unit at
+// DS:0x4997 (com1:0xAB5BA..0xAB5C4); player 0 the list's pick, the list open whatever the count.
+// The unit becomes the caster's, at full figures, its battle enchantments, combat effects,
+// movement bits 0x1800, web and confusion cleared and its movement cache reset; its persistent
+// enchantments are Animate Dead's bit alone, an owner other than the caster moves it to the
+// combat-summon plane and makes the caster its owner, and it is Undead; then status 0, the
+// rebuild and the arrival. Returns the resolution, unstored at the pick test (com1:0xAB5E5) where
+// player 0's list is cancelled.
+static Resolution F468_Animate_Dead(EngineState *g,int64_t player,int64_t ai_target,
+                                    int32_t cause){
+  ROUTINE();
+  Rec_DGROUP *D=&g->DGROUP;
+  int64_t candidates[F468_ANIMATE_DEAD_CANDIDATES],count=0;
+  for(int64_t di=0;di<D->_combat_total_unit_count;di++){                       // com1:0xAB49F
+    const Rec_BATTLE_UNIT *c=engine_battle_unit(g,di);
+    const Rec__UNITS *u=engine_unit(g,c->unit_idx);
+    if(!((int8_t)c->status>F468_BUS_LAST_LIVE))continue;                       // com1:0xAB4B1..0xAB4B8
+    if(c->status==F468_BUS_UNRETURNABLE)continue;                              // com1:0xAB4C8..0xAB4CF
+    if((c->Attribs_1&USA_IMMUNITY_MAGIC)&&(int8_t)c->controller_idx!=player)continue; // com1:0xAB4EE..0xAB50D
+    if(u->mutations&UM_UNDEAD)continue;                                        // com1:0xAB52B
+    if(u->Hero_Slot!=HERO_SLOT_NONE)continue;                                  // com1:0xAB533
+    if(u->wp==UNITS_WP_COMBAT_SUMMON)continue;                                 // com1:0xAB53A
+    if(count>=F468_ANIMATE_DEAD_CANDIDATES)
+      HALT("F468_Animate_Dead: an eighteenth candidate overwrites the routine's locals "
+        "(com1:0xAB55C).");
+    candidates[count++]=di;                                                    // com1:0xAB55C..0xAB566
+  }
+  int64_t si=F468_return_pick(candidates,count,player,ai_target);              // com1:0xAB5BA..0xAB5E2
+  if(si<0)return (Resolution){.stored=0,.site=0xAB5E5};                       // com1:0xAB5E5..0xAB5EB
+  Rec_BATTLE_UNIT *bu=engine_battle_unit(g,si);
+  PUT(bu,controller_idx,(int8_t)player,cause,0xAB665);
+  PUT(bu,Cur_Figures,bu->Max_Figures,cause,0xAB66D);
+  PUT(bu,Move_Flags,bu->Move_Flags&~(uint32_t)(MV_UNKNOWN_0800|MV_UNKNOWN_1000),cause,0xAB671);
+  PUT(bu,Grey_Hits,GREY_HITS_UNINITIALIZED,cause,0xAB676);
+  PUT(bu,front_figure_damage,0,cause,0xAB68D);
+  PUT(bu,Combat_Effects,0,cause,0xAB69F);
+  PUT(bu,enchantments,0,cause,0xAB6B8);                                        // com1:0xAB6B2..0xAB6B8
+  PUT(bu,move_anim_ctr,0,cause,0xAB6CB);
+  PUT(bu,outline_magic_realm,0,cause,0xAB6DE);
+  PUT(bu,Atk_FigLoss,0,cause,0xAB6F1);
+  PUT(bu,Web_HP,0,cause,0xAB6F7);
+  PUT(bu,Confusion_State,0,cause,0xAB6FC);
+  PUT(bu,Moving,0,cause,0xAB704);
+  PUT(bu,action,0,cause,0xAB70A);
+  Rec__UNITS *unit=engine_unit(g,bu->unit_idx);
+  PUT(unit,enchantments,UE_ANIMATED,cause,0xAB724);                            // com1:0xAB71E..0xAB724
+  if(unit->owner_idx!=player)                                                  // com1:0xAB72A..0xAB735
+    PUT(unit,wp,UNITS_WP_COMBAT_SUMMON,cause,0xAB737);
+  PUT(unit,owner_idx,(int8_t)player,cause,0xAB73F);
+  PUT(unit,mutations,unit->mutations|UM_UNDEAD,cause,0xAB782);
+  PUT(bu,status,bus_Active,cause,0xAB7FD);
+  BU_Construct(g,bu);                                                          // com1:0xAB814
+  BU_Apply_Battlefield_Effects(g,bu);                                          // com1:0xAB82D
+  F468_Post_Raise(g,si,cause);                                                 // com1:0xAB842
+  return RESOLUTION_STORED;
+}
+#endif
+
 // --- F471_Resolve_Class5 -- combat.c, section F471 (the Warp Creature arm: F250.3 warp) ---
 // `F471_Resolve_Class5` is the resolver's class-5 case (131:0x82B84) as far as record 89 runs it:
 // the prefix, the resistance check, the writer when the check's margin is above 0, and the
@@ -739,13 +1036,17 @@ static void Warp_Creature_Writer(EngineState *g,int64_t target_idx,int64_t draw)
 // CoM 1's case (F449.5e, *The resolver*) sends Stasis to the class-13/16 island, without its own
 // prefix call, for the cast's `cause`, and has no rebuild after the writer.
 static Resolution F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t target_idx,
-                                      int64_t resistance_modifier,int64_t draw,int32_t cause){
+                                      int64_t resistance_modifier,int64_t draw,int64_t caster_player,
+                                      int64_t ai_target,int32_t cause){
   ROUTINE();
-  Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
 #if BUILD == COM1
-  if(spell_idx==SPELL_RAISE_DEAD||spell_idx==SPELL_ANIMATE_DEAD){              // com1:0x82B89, 0x82B8F
-    NOT_PORTED_VALUE("the resolver's class-5 case for record %d (com1:0x82ED0..0x82EF6)",spell_idx);
-  }
+  // Raise Dead and Animate Dead skip the prefix and every test before 1.31's arms at 0x82ED0 and
+  // 0x82EEA, which call them with the caster's player (com1:0x82B89..0x82B93, 0x82ED0..0x82EF6).
+  if(spell_idx==SPELL_RAISE_DEAD)                                              // com1:0x82ED0
+    return F468_Raise_Dead(g,caster_player,ai_target,cause);                   // com1:0x82EE2
+  if(spell_idx==SPELL_ANIMATE_DEAD)                                            // com1:0x82EEA
+    return F468_Animate_Dead(g,caster_player,ai_target,cause);                 // com1:0x82EF6
+  Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
   if(spell_idx!=SPELL_STASIS_COM1)                                             // com1:0x82B84
     Spell_Resolve_Prefix(g,spell_idx);                                         // com1:0x82B95..0x82BAA
   if(spell_idx==SPELL_STASIS_COM1){                                            // com1:0x82BAD
@@ -756,9 +1057,25 @@ static Resolution F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t t
     if(resolved.stored)F449_5e_class13_16_post_store(g,spell_idx,target_idx,cause);
     return resolved;
   }
-  (void)cause;
-  if(spell_idx!=SPELL_WARP_CREATURE){                                          // com1:0x82BB5..0x82D5E
-    NOT_PORTED_VALUE("the resolver's class-5 case for record %d (com1:0x82BB5..0x82EFD)",
+  // Heroic Heart, Exaltation and Healing share one call of Battle_Unit_Heal (com1:0x82BB5..0x82CA3,
+  // F449.5e, *The resolver*): heal 3 with the clamp, 8 with the surplus arm, 5 with the clamp.
+  // The case then runs 1.31's record tests, which none of them passes, to the resolver's exit.
+  int64_t heal=-1,temp_hits=TEMP_HITS_DISABLED;
+  if(spell_idx==SPELL_HEROIC_HEART_COM1){                                      // com1:0x82BB5
+    heal=COM1_HEROIC_HEART_HEALING;                                            // com1:0x82BBB, 0x82C27
+  }else if(spell_idx==SPELL_EXALTATION_COM1){                                  // com1:0x82BC0
+    heal=COM1_EXALTATION_HEALING;temp_hits=COM1_EXALTATION_TEMP_HITS;          // com1:0x82C1E, 0x82C21
+  }else if(spell_idx==SPELL_WARP_WOOD){                                        // com1:0x82BCD
+    NOT_PORTED("the resolver's Warp Wood stores (com1:0x82BE2, 0x82BE7)");
+  }else if(spell_idx==SPELL_HEALING){                                          // com1:0x82C96
+    heal=COM1_HEALING_HEALING;                                                 // com1:0x82C9B, 0x82C9E
+  }
+  if(heal>=0){
+    Battle_Unit_Heal_Record(g,target_idx,heal,temp_hits,cause);                // com1:0x82CA1..0x82CA3
+    return RESOLUTION_STORED;
+  }
+  if(spell_idx!=SPELL_WARP_CREATURE){                                          // com1:0x82CAB..0x82D5E
+    NOT_PORTED_VALUE("the resolver's class-5 case for record %d (com1:0x82CAB..0x82EFD)",
       spell_idx);
   }
   int64_t realm=spell_field(spell_idx,SPELL_FIELD_MAGIC_REALM);                // com1:0x82D61..0x82D72
@@ -774,7 +1091,8 @@ static Resolution F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t t
   // (com1:0x82EFD).
   return resolved;
 #else
-  (void)cause;
+  (void)cause;(void)caster_player;(void)ai_target;
+  Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
   if(spell_idx==0x03||spell_idx==0x89||spell_idx==0xC3){                       // 131:0x82B84..0x82B8F
     NOT_PORTED_VALUE("the resolver's class-5 case for record %d (131:0x82BAD)",spell_idx);
   }
@@ -849,7 +1167,8 @@ static void Spell_Resolve_Summon_Case(EngineState *g,int64_t ctrl_idx,int64_t un
 // (DOS_CASTER_WIZARD_BASE plus a player: 131:0x81DCC, 0x81DD2; a smaller value is a battle unit
 // casting). The other arguments are not taken: they feed the prefix's opaque animation or Counter
 // Magic's store, which is not ported, and `arg_12` is DOS_RESOLVER_ARG_12. `draw` is the Warp
-// writer's die, which the random-outcome Ruling states (Warp_Creature_Writer). The target is read
+// writer's die, which the random-outcome Ruling states (Warp_Creature_Writer), and `ai_target`
+// the battle unit a return takes for a computer caster (F468_Raise_Dead). The target is read
 // only by the islands that read it: a class-0x0A/0x15 cast's is DOS_NO_TARGET. `cause` is the
 // cast's, its request's control (NativeRequest), which the stores of the spell's own effect state.
 // Returns the resolution: an island's, where the effect was not stored the test that left it
@@ -859,7 +1178,7 @@ static void Spell_Resolve_Summon_Case(EngineState *g,int64_t ctrl_idx,int64_t un
 // and each of its cases leaves through the exit's all-unit rebuild (Spell_Resolve_Exit) instead of
 // rebuilding its target.
 static Resolution Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_idx,int64_t arg_0A,
-                                int64_t draw,int32_t cause){
+                                int64_t draw,int64_t ai_target,int32_t cause){
   ROUTINE();
 #if BUILD == COM1
   // com1:0x81DC9 -> 0x82039..0x82043: a negative target goes to the exit; a request's target is
@@ -884,7 +1203,11 @@ static Resolution Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_
   if(type>0x17){                                                               // 131:0x81F60..0x81F63
     halt_value(HALT_ERROR,"Spell_Resolve: the stated record's class %d is past the class table "
       "(131:0x81F65).",type);
-  }else if(type==SPELL_CLASS_UNIT_ENCHANTMENT){                                // table word 0x82F73 -> 0x8262D
+  }else if(type==SPELL_CLASS_UNIT_ENCHANTMENT
+#if BUILD == COM1
+      ||type==SPELL_CLASS_UNKNOWN_0F                                           // com1: slot 15 -> 0x8262D
+#endif
+      ){                                                                       // table word 0x82F73 -> 0x8262D
     Spell_Resolve_Prefix(g,spell_idx);                                         // 131:0x8262D..0x82642
     Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
 #if BUILD == COM1
@@ -892,7 +1215,7 @@ static Resolution Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_
       PUT(bu,Combat_Effects,(int64_t)bu->Combat_Effects|BUE_HASTE,CAUSE_HASTE,0x82657);
     }else{
       if(spell_idx==SPELL_MYSTIC_SURGE_COM1)                                   // com1:0x82678
-        NOT_PORTED("Mystic Surge's grants (0x80DEF, com1:0x8267D)");
+        F328_mystic_random_grants(g,bu,cause);                                 // com1:0x8267D
       // com1:0x82680..0x826B6: the record's mask words ORed into the battle record's enchantments.
       uint32_t lo=(uint32_t)spell_field(spell_idx,SPELL_FIELD_EFFECT_LO);
       uint32_t hi=(uint32_t)spell_field(spell_idx,SPELL_FIELD_EFFECT_HI);
@@ -948,7 +1271,8 @@ static Resolution Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_
     resolved=A32_apply_class_16_effect(g,spell_idx,target_idx,local_0A,cause);
     if(resolved.stored)F449_5e_class13_16_post_store(g,spell_idx,target_idx,cause); // 131:0x822E9
   }else if(type==SPELL_CLASS_UNKNOWN_05){                                      // table slot 5 -> 0x82B84
-    resolved=F471_Resolve_Class5(g,spell_idx,target_idx,local_0A,draw,cause);
+    resolved=F471_Resolve_Class5(g,spell_idx,target_idx,local_0A,draw,
+      arg_0A-DOS_CASTER_WIZARD_BASE,ai_target,cause);
   }else if(type==SPELL_CLASS_UNKNOWN_0A
       ||type==SPELL_CLASS_UNKNOWN_15){                                         // table slots 10, 21 -> 0x8277B
     resolved=F402_Resolve_Combat_Enchantment(g,spell_idx,arg_0A-DOS_CASTER_WIZARD_BASE,cause);

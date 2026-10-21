@@ -303,12 +303,10 @@ static OverlandCast OverlandCast_B29D4(EngineState *g,int64_t spell_idx,int64_t 
 // The screen for record 93 (131:0xA4EEE): a pick is refused, and re-picked, when the unit's type
 // is Fantastic or its `mutations` carry a Chaos Channels outcome or Undead (0x3C). Returns the
 // status, and the refusing site when the pick is refused or the stated draw cannot be stored.
+// CoM 1's routine and its call [0xB4057,0xB4068) are 1.31's bytes (F404, *CoM 1*).
 static OverlandPick ChaosChannels_A4EEE(EngineState *g,int64_t player_idx,int64_t selected,
                                         int64_t draw){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("ChaosChannels_A4EEE for CoM 1");
-#else
   OverlandPick pick=Overland_Target_Picker(g,DOS_PICK_OWN_UNIT_STACK,selected,
     player_idx);                                                               // 131:0xA4F59
   if(pick.status!=F404_STATUS_CHOSEN)return pick;
@@ -324,7 +322,6 @@ static OverlandPick ChaosChannels_A4EEE(EngineState *g,int64_t player_idx,int64_
   // 131:0xA4FC8..0xA503A: the human post-pick calls.
   int64_t refused=Apply_Chaos_Channels(g,pick.unit,draw);                      // 131:0xA5040, 0xA5044
   return (OverlandPick){.status=F404_STATUS_CHOSEN,.unit=pick.unit,.refused=refused}; // 131:0xA5048
-#endif
 }
 
 // --- overland_writer_splice -- overland.c, section F250.3 ---
@@ -390,14 +387,40 @@ static int64_t loaded_battle_race(EngineState *g,const Rec__UNITS *unit){
   Rec_unit_types row;
   engine_unit_type(g,unit->type,&row);
   int64_t race=row.race;
+#if BUILD == COM1
+  // CoM 1's BU_Apply_Specials stores the race in this order: Chaos for the Wings and Breath
+  // outcomes (com1:0x8F46F, 0x8F48C), Death for Blood Lust, Undead and Animate Dead (0x8F49A,
+  // 0x8F4BC, 0x8F50B), Chaos for the Armor outcome (0x8F757), and Fantastic of no realm for
+  // Mystic Surge (0x8F79E) (native/unitcalc.c, its COM1 arms).
+  if(unit->mutations&(UM_CHAOS_CHANNELS_WINGS|UM_CHAOS_CHANNELS_BREATH))race=rt_Chaos;
+  if(unit->enchantments&(UE_BLOOD_LUST|UE_ANIMATED))race=rt_Death;
+  if(unit->mutations&UM_UNDEAD)race=rt_Death;
+  if(unit->mutations&UM_CHAOS_CHANNELS_ARMOR)race=rt_Chaos;
+  if(unit->enchantments&UE_MYSTIC_SURGE)race=rt_Fantastic_No_Realm;
+#else
   if(unit->mutations&UM_UNDEAD)race=rt_Death;
   if(unit->enchantments&UE_BLACK_CHANNELS)race=rt_Death;
   if(unit->mutations&(UM_CHAOS_CHANNELS_ARMOR|UM_CHAOS_CHANNELS_WINGS|UM_CHAOS_CHANNELS_BREATH))
     race=rt_Chaos;
+#endif
   return race;
 }
 
-#if BUILD == CP160
+#if BUILD == COM1
+// The Magic and Death Immunity bits of the battle record a combat that loads the unit `unit` gives
+// it in CoM 1: the type row's Attribs_1, Death Immunity for Blood Lust, Undead and Animate Dead
+// (com1:0x8F4C6, 0x8F515) and Magic Immunity for the enchantment (0x8F552); CoM 1 gives the Death
+// race no immunity of its own (native/unitcalc.c, its COM1 arms).
+static uint32_t loaded_battle_magic_death_immunity(EngineState *g,const Rec__UNITS *unit){
+  Rec_unit_types row;
+  engine_unit_type(g,unit->type,&row);
+  uint32_t attribs=row.Attribs_1;
+  if(unit->enchantments&UE_MAGIC_IMMUNITY)attribs|=USA_IMMUNITY_MAGIC;
+  if((unit->enchantments&(UE_BLOOD_LUST|UE_ANIMATED))||(unit->mutations&UM_UNDEAD))
+    attribs|=USA_IMMUNITY_DEATH;
+  return attribs&(USA_IMMUNITY_MAGIC|USA_IMMUNITY_DEATH);
+}
+#elif BUILD == CP160
 // The Magic and Death Immunity bits of the battle record a combat that loads the unit `unit` gives
 // it: Load_Battle_Unit copies its type row's Attribs_1 and BU_Construct copies the row's low byte
 // again (160:0x8EEEF); BU_Apply_Specials adds Magic Immunity for the enchantment (0x8F564) and
@@ -415,6 +438,25 @@ static uint32_t loaded_battle_magic_death_immunity(EngineState *g,const Rec__UNI
 }
 #endif
 
+#if BUILD == COM1
+// --- End_Of_Combat -- combat.c, section D37 ---
+// CoM 1's post-combat routine, whose Zombie Mastery branch is D37's (F778, *CoM 1*): only that
+// branch's stores on the persistent record `unit` are ported, in its order (com1:0x9C45B..0x9C49C),
+// for the conversion's `cause`; its stores of `owner_idx` and `wx`/`wy`/`wp` are the translation's
+// statements (see the notes above).
+static void End_Of_Combat(EngineState *g,Rec__UNITS *unit,int32_t cause){
+  ROUTINE();
+  (void)g;
+  PUT(unit,Sight_Range,COM1_ZOMBIES_SIGHT_RANGE,cause,0x9C45B);
+  PUT(unit,type,UT_ZOMBIES,cause,0x9C460);
+  PUT(unit,Finished,F778_UNITS_FINISHED_SET,cause,0x9C465);
+  PUT(unit,moves2,F778_UNITS_MOVES2_CLEAR,cause,0x9C46A);
+  PUT(unit,Status,F778_UNITS_STATUS_UNKNOWN_0,cause,0x9C46F);
+  PUT(unit,XP,0,cause,0x9C47B);
+  PUT(unit,Level,0,cause,0x9C49C);
+}
+#endif
+
 // --- Post_Combat_Zombie_Mastery_Branch -- combat.c, section F778 ---
 // The branch of the post-combat routine 0x9BCE0 that makes a dead unit Zombies, on the unit
 // `unit_idx`, with the conversion's `cause`. Its tests, in order: the winning player's
@@ -429,16 +471,16 @@ static uint32_t loaded_battle_magic_death_immunity(EngineState *g,const Rec__UNI
 // loaded_battle_race): for the Ruling's High Men Spearmen, a record built from its type row, which
 // carries neither immunity. A failing test writes
 // nothing and returns its address; an admitted unit gets the row over its type, in CP 1.60 also
-// `Finished` 1, `moves2` 0 and `Status` 0, then XP 0 and Level 0, and the branch returns 0.
+// `Finished` 1, `moves2` 0 and `Status` 0, then XP 0 and Level 0, and the branch returns 0. CoM 1's
+// branch is D37's (`combat.c`, the CoM 1 `End_Of_Combat`; F778, *CoM 1*): CP 1.60's tests without
+// the count cap, and CP 1.60's stores with `Sight_Range` 1 before the type; its battle-record
+// stores (race Death, hits 3, com1:0x9C42A, 0x9C43C) are that combat's record.
 static int64_t Post_Combat_Zombie_Mastery_Branch(EngineState *g,int64_t unit_idx,int32_t cause){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("Post_Combat_Zombie_Mastery_Branch for CoM 1");
-#else
   Rec__UNITS *unit=engine_unit(g,unit_idx);
-#if BUILD == CP160
+#if BUILD == CP160 || BUILD == COM1
   if(loaded_battle_magic_death_immunity(g,unit)&F778_BU_ATTRIBS1_REFUSE_LOW_BYTE)
-    return 0x9C3C9;                                                            // 160:0x9C3C9
+    return 0x9C3C9;                                                            // 160:0x9C3C9  com1:=
 #endif
   if(!((int8_t)loaded_battle_race(g,unit)<F778_BU_RACE_UNKNOWN_0F))return 0x9C3D0; // 131:0x9C3D0
   if(unit->Hero_Slot!=F778_UNITS_HERO_SLOT_UNKNOWN_FF)return 0x9C3F5;          // 131:0x9C3F5
@@ -453,9 +495,10 @@ static int64_t Post_Combat_Zombie_Mastery_Branch(EngineState *g,int64_t unit_idx
   PUT(unit,Status,F778_UNITS_STATUS_UNKNOWN_0,cause,0x9C46F);
   PUT(unit,XP,0,cause,0x9C47B);
   PUT(unit,Level,0,cause,0x9C49C);
+#elif BUILD == COM1
+  End_Of_Combat(g,unit,cause);
 #endif
   return 0;
-#endif
 }
 
 // --- Cast_Lycanthropy -- overland.c, section F778 ---
@@ -470,13 +513,13 @@ static int64_t Post_Combat_Zombie_Mastery_Branch(EngineState *g,int64_t unit_idx
 // re-picks (0xAD8D7, 0xAD92A, 0xAD96E): the player picks the same unit again or cancels, so a
 // refused cast writes nothing and returns the refusing site's address. An admitted pick
 // (0xAD970) gets the low byte of SPELLDAT record 173's word +0x20 over its type (read at
-// 0xADA48), XP 0 and Level 0, and the routine returns 0.
+// 0xADA48), XP 0 and Level 0, and the routine returns 0. CoM 1's tests are 1.31's at 1.31's
+// addresses; between XP and Level it also clears five enchantments and the weapon quality
+// (F778.in-place-conversions.evidence.md, *CoM 1*). Its pop with no push (com1:0xADA8C) leaves the
+// return intact.
 static int64_t Cast_Lycanthropy(EngineState *g,int64_t player_idx,int64_t selected,
                                 int32_t cause){
   ROUTINE();
-#if BUILD == COM1
-  NOT_PORTED("Cast_Lycanthropy for CoM 1");
-#else
   OverlandPick pick=Overland_Target_Picker(g,DOS_PICK_OWN_UNIT_STACK,selected,
     player_idx);                                                               // 131:0xAD883
   if(pick.status!=F404_STATUS_CHOSEN)return pick.refused;                      // 131:0xAD88D
@@ -489,7 +532,13 @@ static int64_t Cast_Lycanthropy(EngineState *g,int64_t player_idx,int64_t select
   uint8_t type=(uint8_t)spell_field(SPELL_LYCANTHROPY,SPELL_FIELD_EFFECT_LO);
   PUT(unit,type,type,cause,0xADA5A);
   PUT(unit,XP,0,cause,0xADA6B);
+#if BUILD == COM1
+  // Through the same unit pointer: the enchantments' high word ANDed with
+  // COM1_LYCANTHROPY_KEPT_ENCHANTMENTS_HI, which clears Flame Blade, Holy Weapon, Heroism, Orihalcon
+  // and Holy Armor, and the weapon-quality bits of `mutations` (com1:0xADA71, 0xADA77).
+  PUT(unit,enchantments,unit->enchantments&COM1_LYCANTHROPY_KEPT_ENCHANTMENTS,cause,0xADA71);
+  PUT(unit,mutations,unit->mutations&~(uint32_t)UM_WEAPON_QUALITY_MASK,cause,0xADA77);
+#endif
   PUT(unit,Level,0,cause,0xADA7E);
   return 0;
-#endif
 }

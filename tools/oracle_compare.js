@@ -258,6 +258,8 @@ const BUILD_SPELLS = {
     stasis: ['Stasis', ENEMY],
     blazingMarch: ['Blazing March', OWN], supremeLight: ['Supreme Light', OWN],
     terror: ['Terror', ENEMY],
+    mysticSurge: ['Mystic Surge', OWN], exaltation: ['Exaltation', OWN],
+    raiseDead: ['Raise Dead', OWN], animated: ['Animate Dead', OWN],
   },
 };
 // The requests whose preparation-pass mark the oracle states (the oracle's "terror_mark").
@@ -275,9 +277,6 @@ function spellOf(k) {
 }
 // The requests whose web was destroyed in an earlier round (the oracle's "destroyed_web").
 const DESTROYED_WEB = new Set(['webbed']);
-// The marked conversions (see the header): Chaos Channels' outcomes and Black Channels.
-const CHAOS_CHANNELS = new Set(['ccFlight', 'ccFireBreath', 'ccDefense']);
-const CONVERSIONS = new Set([...CHAOS_CHANNELS, 'blackChannels']);
 // The globals cast as combat enchantments, by player 0.
 const GLOBAL_SPELLS = { trueLight: 'True Light', darkness: 'Darkness', warpReality: 'Warp Reality' };
 const GLOBAL_CASTER = 0;
@@ -596,6 +595,7 @@ function specFor(state) {
       if (DESTROYED_WEB.has(k)) request.destroyed_web = true;
       if (TERROR_MARK.has(k)) request.terror_mark = true;
       if (isCombatCast(k)) request.overland = false;
+      if (RETURNS.has(k) && realmRef.version === 'com_6.08') request.return = true;
       requests.push(request);
     }
   }
@@ -620,6 +620,7 @@ function buildFacts() {
     "    name = rec[:o.SPELL_NAME_LEN].split(b'\\0')[0].decode('latin-1')",
     "    e = struct.unpack_from('<b', rec, o.SPELL_ELIGIBILITY)[0]",
     "    spells.append({'name': name, 'overland': e > -1 and e != o.ELIGIBILITY_NO_BOOK,",
+    "                   'class': rec[o.SPELL_CLASS], 'eligibility': e,",
     "                   'word20': struct.unpack_from('<H', rec, 0x20)[0]})",
     "rows = [row['Move_Flags'] for row in o.shipped_unit_types(sys.argv[1])]",
     "print(json.dumps({'spells': spells, 'moveFlags': rows}))"].join('\n');
@@ -643,7 +644,7 @@ function stagedRequests(requests, staged, conversions) {
   const out = [];
   for (const side of ['a', 'b']) {
     const own = requests.filter(request => request.side === side && overland(request));
-    const plain = own.filter(request => !CONVERSIONS.has(request.key));
+    const plain = own.filter(request => !conversions.includes(request.key));
     const stage = () => out.push(...plain.map(request => ({ ...request })));
     stage();
     if (staged[side].converted !== undefined) {
@@ -660,13 +661,36 @@ function stagedRequests(requests, staged, conversions) {
         if (!conversion) continue;
         if (!overland(conversion)) throw new Error(`stagedRequests: conversion ${key} is a combat cast`);
         out.push(conversion);
+        // CoM 1's Blood Lust stage states the constructor's Undead store (the oracle's
+        // "blood_lust_undead"; `state_blood_lust_undead`, native/prepare.c).
+        if (key === 'bloodLust' && realmRef.version === 'com_6.08') {
+          out.push({ stated: 'blood_lust_undead', target: UNIT[side], key: 'bloodLustUndead', side });
+        }
       }
       stage();
     }
   }
-  out.push(...requests.filter(request => !overland(request)));
+  // CoM 1's returns run first in the combat stage; after one stores, each overland unit
+  // enchantment of its side (class 1 or 15) runs again as a combat cast, or, cast only overland,
+  // is cleared (the oracle's "after_return"; `run_combat_stage`, native/prepare.c).
+  const combat = requests.filter(request => !overland(request));
+  const returns = combat.filter(request => RETURNS.has(request.key));
+  out.push(...returns);
+  for (const side of ['a', 'b']) {
+    if (!returns.some(request => request.side === side)) continue;
+    const seen = new Set();
+    for (const request of requests) {
+      if (request.side !== side || !overland(request) || seen.has(request.key)) continue;
+      if (![1, 15].includes(records[request.spell].class)) continue;
+      seen.add(request.key);
+      out.push({ ...request, overland: false, after_return: true });
+    }
+  }
+  out.push(...combat.filter(request => !RETURNS.has(request.key)));
   return out;
 }
+// CoM 1's returns, the combat stage's conversions (the oracle's "return").
+const RETURNS = new Set(['raiseDead', 'animated']);
 
 // The port's prepared battle record for side `side`, as the oracle names its fields.
 function portRecord(prepared, side) {
@@ -698,14 +722,17 @@ function compareSide(port, engine) {
 function compareCasts(portRequests, requests, casts) {
   const runs = new Map();
   requests.forEach((request, k) => {
-    if (request.stated === 'in_place') return;
+    if (request.stated === 'in_place' || request.stated === 'blood_lust_undead') return;
     const id = `${request.key} ${request.side}`;
     if (!runs.has(id)) runs.set(id, { request, casts: [] });
     if (casts[k]) runs.get(id).casts.push(casts[k]);
   });
   return [...runs.values()].map(({ request, casts: made }) => {
     const port = portRequests.find(r => r.key === request.key && r.side === request.side);
-    const cast = made.find(c => !c.refused) || made[made.length - 1];
+    // A run after a return supersedes the overland ones (`run_combat_stage`, native/prepare.c).
+    const after = made.filter(c => c.rerun || c.cleared);
+    const cast = after.length ? after[after.length - 1]
+      : made.find(c => !c.refused) || made[made.length - 1];
     if (!port || !cast) {
       return { what: request.side === null ? `${request.key} (global)`
         : `${request.key} on ${request.side}`, port: port ? 'reached' : 'not reached',

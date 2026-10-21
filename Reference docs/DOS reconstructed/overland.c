@@ -3586,7 +3586,7 @@ int16_t Cast_Lycanthropy(int16_t player_idx /* [bp+6] -> DI */)
             FUN_B16B3();                                                  /* 131:0xADA3F 0430:0039  160:= */
         }
         _UNITS[unit_idx].type =
-            (uint8_t)_SPELL_DATA[F778_SPELL_LYCANTHROPY].field_20;        /* 131:0xADA48 131:0xADA5A (0xA8 shipped)  160:= */
+            (uint8_t)_SPELL_DATA[F778_SPELL_LYCANTHROPY].field_20;        /* 131:0xADA48 131:0xADA5A (0xA8 shipped)  160:=  com1:0xADA48, 0xADA5A */
         _UNITS[unit_idx].XP    = 0;                                       /* 131:0xADA6B  160:=  com1:0xADA6B */
 #if BUILD == COM1
         /* ES:BX is still the _UNITS record from com1:0xADA65; 0xADA7C..0xADA7D nop */

@@ -166,6 +166,8 @@ const DOS_WRITE_CAUSES = (() => {
     named('guardianNode', 'change', 'Guardian Spirit node'),
     named('stasis', 'change', 'Stasis'),
     named('herbMastery', 'change', 'Herb Mastery'),
+    named('exaltation', 'change', 'Exaltation'),
+    named('raiseDead', 'change', 'Raise Dead'),
     // CoM 1's combat-summon loader (`combat.c`, R9-G1a-R1) and the record its summon creates.
     named('combatSummoned', 'change', 'Combat Summoned'),
     // CoM 1's own terms of a rider's effective defense and save modifier (`combat.c`, R6.2c,

@@ -61,10 +61,13 @@ const DOS_NATIVE_REQUEST_OUTCOMES = Object.freeze(['NOT_RUN', 'STORED', 'NOT_STO
 // The refusals a Ruling makes of a request (REQUEST_OUTCOME_RULED_OUT), RULING_REFUSAL_<name>,
 // numbered from 1: the Undead marker's, of a Fantastic unit that is a hero, is Death-race, or is
 // of a combat-summon type (CLAUDE.md, *Rulings*: a card that states an already-converted unit;
-// `undead_marker`, native/prepare.c). The outcome's site names it as `ruling:<name>`
+// `undead_marker`, native/prepare.c); and CoM 1's of a return and what it clears (CLAUDE.md,
+// *Rulings*, as F818 proposes them; `run_combat_stage`, native/prepare.c): an overland unit
+// enchantment that cannot be cast in combat, which a return cleared, and a return that leaves more
+// damage than the card's Damage Taken. The outcome's site names it as `ruling:<name>`
 // (dosNativeOutcomes, `dos_prepare.js`).
 const DOS_NATIVE_RULING_REFUSALS = Object.freeze(['UNDEAD_HERO', 'UNDEAD_DEATH_RACE',
-  'UNDEAD_COMBAT_SUMMON']);
+  'UNDEAD_COMBAT_SUMMON', 'RETURN_CLEARED', 'RETURN_DAMAGE']);
 const DOS_NATIVE_VALUES = Object.freeze({
   RACE_FIRST_FANTASTIC, rt_Chaos, rt_Death, RAT_RANGED_FLOOR, RAT_CLASS_DIVISOR, RAT_CLASS_BOULDER,
   RAT_CLASS_MISSILE, RAT_CLASS_MAGIC, RAT_ROCK, RAT_BOW, RAT_FIREBALL, RAT_SORCERY, RAT_SPRITE,
@@ -82,7 +85,8 @@ const DOS_NATIVE_VALUES = Object.freeze({
   SPELL_RESIST_MAGIC, SPELL_IMMOLATION, SPELL_CLOAK_OF_FEAR, SPELL_TRUE_SIGHT, SPELL_MAGIC_IMMUNITY,
   SPELL_INVISIBILITY, SPELL_WIND_WALKING, SPELL_WRAITH_FORM, SPELL_CHAOS_CHANNELS, SPELL_BLACK_CHANNELS, SPELL_HEROISM,
   SPELL_FIREBALL, SPELL_HASTE_COM1, SPELL_STASIS_COM1, SPELL_WRAITH_FORM_COM1,
-  SPELL_FOCUS_MAGIC_COM1, SPELL_TERROR_COM1, BLUR_ATTKR, BLUR_DFNDR,
+  SPELL_FOCUS_MAGIC_COM1, SPELL_TERROR_COM1, SPELL_BLOOD_LUST_COM1, SPELL_MYSTIC_SURGE_COM1,
+  SPELL_RAISE_DEAD, SPELL_EXALTATION_COM1, SPELL_ANIMATE_DEAD, BLUR_ATTKR, BLUR_DFNDR,
   ...Object.fromEntries(DOS_NATIVE_REQUEST_OUTCOMES.map((name, code) =>
     [`REQUEST_OUTCOME_${name}`, code])),
   ...Object.fromEntries(DOS_NATIVE_RULING_REFUSALS.map((name, code) =>

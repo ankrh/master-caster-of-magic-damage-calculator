@@ -447,10 +447,16 @@ function nativeRequestSites(build) {
   const prepare = nativeText('prepare.c', build);
   const stores = [...prepare.matchAll(/outcome_site\[[^\]]*\]\s*=([^;]*);/g)]
     .map(m => m[1].replace(/\s+/g, ''));
+  // CoM 1's combat stage also restores a return's own site after taking its stores back
+  // (`site`), and names its two Rulings' refusals (`run_combat_stage`, prepare_unit).
+  const returnStores = build === 'COM1'
+    ? ['RULING_REFUSAL_RETURN_CLEARED', 'RULING_REFUSAL_RETURN_DAMAGE', 'site'] : [];
   assertEqual(JSON.stringify(stores.sort()), JSON.stringify(['(uint32_t)cast.refused',
-    '(uint32_t)refusal', '(uint32_t)resolved.site', '(uint32_t)screen.refused', '0']),
-  'a request\'s site is the screen\'s, the overland cast\'s, the resolver\'s or the Undead '
-    + 'marker\'s refusal, and a stored overland request\'s none');
+    '(uint32_t)refusal', '(uint32_t)resolved.site', '(uint32_t)screen.refused', '0',
+    ...returnStores]),
+  'a request\'s site is the screen\'s, the overland cast\'s, the resolver\'s, the Undead '
+    + 'marker\'s or a CoM 1 return\'s refusal, and a stored overland request\'s none');
+  const returnRulings = build === 'COM1' ? ['ruling:RETURN_CLEARED', 'ruling:RETURN_DAMAGE'] : [];
   // The Undead marker's refusals: each RULING_REFUSAL_<name> its admission returns, which
   // `undead_marker` stores as its `refusal` and dosNativeOutcomes names `ruling:<name>`.
   const marker = cFunctionBody(prepare, 'undead_marker');
@@ -481,6 +487,11 @@ function nativeRequestSites(build) {
   assert(clears.every(arg => /^0x[0-9A-Fa-f]+$/.test(arg)), 'every CLEAR names an address');
   const screenSites = refusedAssignments(screen,
     { '(site)': clears.map(siteOf), refused: [], 0: [] }, 'Combat_Spell_Target_Screen', siteOf);
+  // CoM 1's no-unit arm, which the screen returns for a clicked square that holds no unit.
+  if (build === 'COM1') {
+    screenSites.push(...refusedAssignments(cFunctionBody(casts, 'F457_4_target_screen_no_unit_arm'),
+      { refused: [], 0: [] }, 'F457_4_target_screen_no_unit_arm', siteOf));
+  }
 
   const overland = nativeText('overland.c', build);
   const fails = macroArguments(overland, 'FAIL');
@@ -503,7 +514,7 @@ function nativeRequestSites(build) {
     'cast.refused': [], refused: [], 0: [], 'Apply_Chaos_Channels(': chaosSites }, 'overland.c',
     siteOf);
   return new Set([...screenSites, ...overlandSites, ...nativeUnstoredSites(casts, siteOf),
-    ...rulingSites]);
+    ...rulingSites, ...returnRulings]);
 }
 
 function runRequestSiteChecks(ctx) {

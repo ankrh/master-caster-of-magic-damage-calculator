@@ -380,8 +380,14 @@ static void card_publish(SolveStatus status,const int32_t seed[2][SIDE_WORDS],
   for(int side=0;side<2;side++){
     native_card.figures[side]=max_figures[side];
     native_card.hits[side]=seed[side][REC_HITS];
+#if BUILD == COM1
+    // CoM 1's total is the one the figures state (battle_damage, native/prepare.c).
+    native_card.damage[side]=(max_figures[side]-seed[side][REC_CUR_FIGURES])*seed[side][REC_HITS]
+      +seed[side][REC_FRONT_FIGURE_DAMAGE];
+#else
     native_card.damage[side]=(seed[side][REC_DAMAGE+DMG_REGULAR]&255)
       +(seed[side][REC_DAMAGE+DMG_UNDEATH]&255)+(seed[side][REC_DAMAGE+DMG_IRREVERSIBLE]&255);
+#endif
   }
   for(int i=0;i<CARD_DIST_COUNT;i++){
     native_card.dist_low[i]=(int32_t)card.dist[i].low;

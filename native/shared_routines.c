@@ -20,7 +20,9 @@ static int64_t word(int64_t value){
 // record of the engine state, the routine's sink names that record and the cause its caller
 // states for the call, and each store is made on the record too, through the recorder at the
 // routine's site, for that cause; the solver and the sampler pass no sink.
-typedef struct { Rec_BATTLE_UNIT *bu; int32_t cause; int stores; } RecordSink;
+// In CoM 1 a sink also names the engine state `g` the record is in, which the elimination tail
+// reads (BU_ApplyDamage).
+typedef struct { Rec_BATTLE_UNIT *bu; int32_t cause; int stores; EngineState *g; } RecordSink;
 
 // The value record word `word` (REC_*) holds in the battle record `bu`: its field's
 // (RECORD_WORDS).
@@ -73,12 +75,23 @@ __attribute__((always_inline)) static inline void record_store(int64_t *record,R
 #define PUT_WORD(record,sink,word,value,address) \
   record_store((record),(sink),(word),(value),__func__,(address))
 
+static void Calc_Battlefield_Bonuses(EngineState *g,int64_t combat_structure);
+static void record_routine_load(const Rec_BATTLE_UNIT *bu,int64_t *words);
+
 // BU_ApplyDamage (combat.c:3296; 131:0x8739D..0x87518) of `damage_types` on `record`, whose
 // unit's status is or is not bus_Active, up to the return of a unit left with a figure standing,
 // which CoM 1 runs at 1.31's addresses (com1:=).
 // Whether the elimination tail (131:0x8751B..0x876B5) follows is its caller's: a record left with
 // no figure is the one it sets aside. SOLVE_NATIVE_GAP where it reaches the signed division by
-// zero hits (131:0x8747E).
+// zero hits (131:0x8747E). In CoM 1, on a battle record of an engine state (a sink naming one), the
+// tail runs (com1:0x87523..0x876B5): status 4 and no figures; the eliminated side's winner, whose
+// word `_combat_winner` (DS:0xC972) no ported routine reads, and the summon test, whose result CoM 1
+// does not read, are not computed; `Calc_Battlefield_Bonuses`, whose tail rebuilds every unit
+// (com1:0x87540), after which the words are reloaded from the record; and the status by the
+// damage kinds: 6 where irreversible damage is the most, 5 where undeath damage is (6 on the
+// combat-summon plane), 4 where regular damage is, unsigned (com1:0x87560..0x876B0). Its call of
+// `Update_Sees_Illusions` (com1:0x876B5) writes the two reveal words the click derives itself
+// (native/click_admission.c).
 static SolveStatus BU_ApplyDamage(int64_t *record,const int64_t *damage_types,int active,
                                   RecordSink *sink){
   ROUTINE_IF(sink);
@@ -102,6 +115,27 @@ static SolveStatus BU_ApplyDamage(int64_t *record,const int64_t *damage_types,in
     PUT_WORD(record,sink,REC_CUR_FIGURES,(int8_t)(record[REC_CUR_FIGURES]-lost),0x874D3);
     PUT_WORD(record,sink,REC_FRONT_FIGURE_DAMAGE,total%hits,0x87500);
   }
+#if BUILD == COM1
+  if(sink&&sink->g&&record[REC_CUR_FIGURES]<=0){                               // com1:0x87504..0x87516
+    Rec_BATTLE_UNIT *bu=sink->bu;
+    EngineState *g=sink->g;
+    PUT(bu,status,BUS_DEAD,sink->cause,0x87523);
+    PUT_WORD(record,sink,REC_CUR_FIGURES,0,0x87528);
+    Calc_Battlefield_Bonuses(g,g->DGROUP.g_C520);                              // com1:0x87540
+    record_routine_load(bu,record);
+    uint8_t regular=(uint8_t)bu->damage[DMG_REGULAR],undeath=(uint8_t)bu->damage[DMG_UNDEATH],
+      irreversible=(uint8_t)bu->damage[DMG_IRREVERSIBLE];
+    if(irreversible>=undeath&&irreversible>=regular){                          // com1:0x87560..0x875AA
+      PUT(bu,status,BUS_GONE,sink->cause,0x875B9);
+    }else if(undeath>irreversible&&undeath>=regular){                          // com1:0x875C1..0x8760B
+      if(engine_unit(g,bu->unit_idx)->wp==UNITS_WP_COMBAT_SUMMON)              // com1:0x8760D..0x8762D
+        PUT(bu,status,BUS_GONE,sink->cause,0x8763C);
+      else PUT(bu,status,BUS_DRAINED,sink->cause,0x87650);
+    }else if(regular>irreversible&&regular>undeath){                           // com1:0x87657..0x876A1
+      PUT(bu,status,BUS_DEAD,sink->cause,0x876B0);
+    }
+  }
+#endif
   return SOLVE_OK;                                                             // 131:0x87518
 }
 
@@ -330,19 +364,22 @@ static void Battle_Unit_Heal_Record(EngineState *g,int64_t idx,int64_t healing,i
 // BU_ApplyDamage(battle_unit_idx, damage_types) -- combat.c:3296 [R6.2f], on BATTLE_UNIT[idx],
 // for the cause `cause`.
 // The tail that eliminates a unit (131:0x8751B..0x876B5:
-// `Eliminated_Opponent`, the summon test and the status by damage kind) is not ported.
+// `Eliminated_Opponent`, the summon test and the status by damage kind) is ported for CoM 1 alone
+// (BU_ApplyDamage).
 static void BU_ApplyDamage_Record(EngineState *g,int64_t idx,const int64_t *damage_types,
                                   int32_t cause){
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,idx);
   int64_t words[REC_WORDS];
   record_routine_load(bu,words);
-  RecordSink sink={.bu=bu,.cause=cause};
+  RecordSink sink={.bu=bu,.cause=cause,.g=g};
   // The gap: the signed division by zero hits (131:0x8747E).
   record_routine_check(bu,words,BU_ApplyDamage(words,damage_types,bu->status==bus_Active,&sink),
     "Damage to a unit with 0 hit points per figure cannot be calculated");
+#if BUILD == MOM131 || BUILD == CP160
   // A call that returned before its stores (131:0x873B7, 0x873CE) makes no figure test.
   if(!sink.stores||bu->Cur_Figures>0)return;                                   // 131:0x87518
   NOT_PORTED("BU_ApplyDamage's elimination tail (131:0x8751B..0x876B5)");
+#endif
 }
 
 // --- On a unit's records ---

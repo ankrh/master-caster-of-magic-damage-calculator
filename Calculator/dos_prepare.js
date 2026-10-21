@@ -500,12 +500,16 @@ function dosStatChains(run, key, bu, unit, row, version, stages = new Map()) {
   return chains;
 }
 
-// The damage a battle record holds, and a check that its figure count and front-figure damage
-// say the same: the stat view publishes the one total.
-function dosBattleDamage(bu) {
+// The damage a battle record of `version` holds: the stat view publishes the one total. In
+// MoM 1.31 and CP 1.60, the damage kinds' sum, checked against the figure count and front-figure
+// damage, with no extra hits; in CoM 1, the total the figures state (`battle_damage`,
+// native/prepare.c), which its Exaltation's extra hits and its returns' restored figures leave
+// apart from the damage kinds.
+function dosBattleDamage(bu, version) {
+  const figured = (bu.Max_Figures - bu.Cur_Figures) * bu.hits + bu.front_figure_damage;
+  if (version === 'com_6.08') return figured;
   const total = bu.damage.reduce((sum, kind) => sum + (kind & 0xFF), 0);
-  if ((bu.Max_Figures - bu.Cur_Figures) * bu.hits + bu.front_figure_damage !== total
-      || bu.Extra_Hits !== 0) {
+  if (figured !== total || bu.Extra_Hits !== 0) {
     throw new Error(`dosBattleDamage: the record holds damage ${total} beside ${bu.Cur_Figures} of `
       + `${bu.Max_Figures} figures, ${bu.front_figure_damage} front-figure damage and `
       + `${bu.Extra_Hits} extra hits; the readers take one total.`);
@@ -533,7 +537,7 @@ function dosPreparedStatView(prepared) {
     fantastic: !!(bu.Abilities & UA_FANTASTIC),
     // The persistent unit's type byte.
     unittype: prepared.unit.type,
-    dmg: dosBattleDamage(bu),
+    dmg: dosBattleDamage(bu, prepared.context.globals.version),
     modifierTraces: prepared.modifierTraces,
   };
 }

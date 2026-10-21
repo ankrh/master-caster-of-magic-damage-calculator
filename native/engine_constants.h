@@ -124,6 +124,10 @@
 #define F778_UNITS_FINISHED_SET          1
 #define F778_UNITS_MOVES2_CLEAR          0
 #define F778_UNITS_STATUS_UNKNOWN_0      0
+// CoM 1's additions (F778, *CoM 1*; D37): Lycanthropy's AND of the enchantments' high word with
+// raw 0xD66F (com1:0xADA71), and Zombie Mastery's store of `_UNITS.Sight_Range` (com1:0x9C45B).
+#define COM1_LYCANTHROPY_KEPT_ENCHANTMENTS 0xD66FFFFFu
+#define COM1_ZOMBIES_SIGHT_RANGE         1
 #define bus_Active                       0
 #define BU_TARGET_NONE                   (-1)
 #define BU_PICTURE_UNASSIGNED            (-1)
@@ -310,23 +314,62 @@
 #define SPELL_CLASS_UNKNOWN_15           0x15
 // The records the class-5 bodies of the target screen and the resolver compare (`combat.c`,
 // section F471, the `SPL_*` and `COM1_SPL_*` names; F449.5f.com1-target-screen.evidence.md,
-// *Class bodies and target types*): Earth to Mud, Cracks Call, Disrupt, Magic Vortex, Raise Dead
-// and Animate Dead, which both builds hold at these indices, and CoM 1's Exaltation and Heroic
-// Heart; and the records CoM 1's target screen sends to its Death Immunity test (com1:0x8613C,
-// 0x86150), Life Drain and Syphon Life, and the one whose resolver arm calls 0x80DEF
-// (com1:0x82678), Mystic Surge; and Confusion, whose outcomes CoM 1's class-13/16 island draws
+// *Class bodies and target types*): Earth to Mud, Cracks Call, Disrupt, Magic Vortex, and CoM 1's
+// Heroic Heart (Raise Dead, Animate Dead, Exaltation and Mystic Surge are `dos_records.js`'s);
+// and the record CoM 1's target screen sends to its Death Immunity test (com1:0x8613C,
+// 0x86150) beside Life Drain, Syphon Life; and Confusion, whose outcomes CoM 1's class-13/16
+// island draws
 // at the cast (com1:0x822F4).
 #define SPELL_CONFUSION                  0x2E
 #define SPELL_EARTH_TO_MUD               0x01
 #define SPELL_CRACKS_CALL                0x0B
 #define SPELL_DISRUPT                    0x52
 #define SPELL_MAGIC_VORTEX               0x69
-#define SPELL_RAISE_DEAD                 0x89
-#define SPELL_ANIMATE_DEAD               0xC3
-#define SPELL_EXALTATION_COM1            0x94
 #define SPELL_HEROIC_HEART_COM1          0xCC
 #define SPELL_SYPHON_LIFE_COM1           0xAF
-#define SPELL_MYSTIC_SURGE_COM1          0x5E
+// CoM 1's class-5 heal call (`combat.c`, section F471, its COM1 arms; F449.5e): Battle_Unit_Heal's
+// healing for Heroic Heart, Exaltation and Healing (com1:0x82C27, 0x82C21, 0x82C9E), and
+// Exaltation's third argument 1, the surplus arm (com1:0x82C1E). The target screen's refusal of
+// a heal on a unit of the battle race Fantastic of no realm, of the Zombies or Skeletons type, or
+// with the Undead mutation (com1:0x86368..0x863A0; MESSAGE.LBX record 0x4A).
+#define COM1_HEROIC_HEART_HEALING        3
+#define COM1_EXALTATION_HEALING          8
+#define COM1_EXALTATION_TEMP_HITS        1
+#define COM1_HEALING_HEALING             5
+#define COM1_UT_SKELETONS                0xA5
+// The combat target screen's no-unit arm (CP 1.60 and CoM 1, F457.4.com1-returns.evidence.md):
+// the column that splits types 5 and 4 (160:0x86789, 0x86794), the bounds of the signed 16-bit
+// column less row and column plus row (0x86816, 0x8681B, 0x86824, 0x86829), and the square the
+// battlefield's `unknown_14F2` refuses (0x8683A, 0x8683F).
+#define F457_4_SPLIT_COLUMN              11
+#define F457_4_DIFF_MAX                  9
+#define F457_4_DIFF_MIN                  (-9)
+#define F457_4_SUM_MIN                   11
+#define F457_4_SUM_MAX                   29
+#define F457_4_14F2_COL                  6
+#define F457_4_14F2_ROW                  11
+// The returns (`combat.c`, section F468, its COM1 branches): the statuses their scans test (3, the
+// last a live unit has; 6, which neither returns; com1:0xAB08A, 0xAB0A5, 0xAB4C8), the animation's
+// status 4 (com1:0xAB493), the movement cache's reset byte (`Grey_Hits` 0xFF, com1:0xAB2C2), and
+// the size of each routine's candidate array, which it does not bound (Raise Dead's 8 words at
+// [bp-0x14], Animate Dead's 17 at [bp-0x2A]).
+#define F468_BUS_LAST_LIVE               3
+#define F468_BUS_UNRETURNABLE            6
+#define F468_BUS_RAISE_ANIMATION         4
+#define GREY_HITS_UNINITIALIZED          (-1)
+// The statuses the elimination tail stores (`combat.c`, BU_ApplyDamage, R6.2f; F468, *Admission*):
+// 4 for a unit killed mostly by regular damage, 5 by undeath damage, 6 by irreversible damage or
+// by undeath damage on the combat-summon plane (131:0x876B0, 0x87650, 0x875B9, 0x8763C).
+#define BUS_DEAD                         4
+#define BUS_DRAINED                      5
+#define BUS_GONE                         6
+#define F468_RAISE_DEAD_CANDIDATES       8
+#define F468_ANIMATE_DEAD_CANDIDATES     17
+// The square a return's caster clicks, a convention (return_clicked_square, native/prepare.c):
+// column 12 on the attacker's half and 9 on the other, row 10.
+#define RETURN_SQUARE_ATTACKER_CGX       12
+#define RETURN_SQUARE_OTHER_CGX          9
+#define RETURN_SQUARE_CGY                10
 // The CoM 1 class-0x0A/0x15 case (F402, its COM1 arms; F449.5e): Counter Magic, record 0x33, stores
 // 0x46 (com1:0x827DE, 0x827EA), and from record 0xBB on no record is stored (com1:0x827A4; the
 // prefix's tail, com1:0xAAF32).
@@ -436,6 +479,9 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_COM1[][2] = {
 // spellbook builder*): a request is an overland cast when its record's signed eligibility is
 // non-negative and not this (CLAUDE.md, *Rulings*).
 #define DOS_ELIGIBILITY_NO_BOOK          5
+// The eligibility of a record only the overland spellbook lists (F405.spell-eligibility.evidence.md,
+// *The spellbook builder*: the combat book admits neither 1 nor 5).
+#define DOS_ELIGIBILITY_OVERLAND_ONLY    1
 // `Overland_Target_Picker` (`overland.c`, section F404b): mode 0, the one both screen callers pass
 // (131:0xB3074, 0xA4F56); the picker's cancel result; and the status it returns with the clicked
 // unit when its `owner_idx` equals `g_BD8C` (131:0x50404..0x50430).

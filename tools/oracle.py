@@ -283,6 +283,30 @@ ESTABLISHED = {
                  '(F426.battlefield-walls.evidence.md, *CoM 1*)',
         0x10032: "Random's exit: AX holds the result from 0x1002D; CoM 1 enters it by falling "
                  'through the `pop cx` at 0x10031, not by a jump (attack_oracle.RANDOM_EXIT)',
+        # Zombie Mastery's tests (IN_PLACE_TESTS): CoM 1's branch is CP 1.60's at CP 1.60's
+        # addresses, its count test a `cmp` followed by `jmp 0x9C408`, and its refusals jump to
+        # the loop increment 0x9C55D (F778.in-place-conversions.evidence.md, *CoM 1*; D37).
+        0x9C398: "Zombie Mastery branch head (D37)",
+        0x9C3A2: "Zombie Mastery's Globals test", 0x9C3B9: "its status test",
+        0x9C3C9: "its Magic/Death Immunity test, CP 1.60's", 0x9C3D0: "its race test",
+        0x9C3F5: "its Hero_Slot test", 0x9C3FF: "its count compare, followed by jmp 0x9C408",
+        0x9C408: "the branch's stores", 0x9C55D: "the branch's loop increment",
+        # Lycanthropy's tests: CP 1.60's bytes at its addresses, 1.31's tests (F778, *CoM 1*).
+        0xAD895: "Lycanthropy after its pick (F778, *CoM 1*)", 0xAD8A2: "its type test",
+        0xAD8A9: "its type refusal's message", 0xAD8F4: "its Fantastic test",
+        0xAD8FC: "its Fantastic refusal's message", 0xAD939: "its mutations test",
+        0xAD940: "its mutations refusal's message", 0xAD970: "its admitted pick",
+        # Chaos Channels' screen and its call: 1.31's bytes (F404, *CoM 1*).
+        0xA4EEE: "Chaos Channels' screen, far 0408:0048 (F404, *CoM 1*)",
+        0xA5052: "the screen's end",
+        # The returns (F468; D35; F449.5e): Raise Dead and Animate Dead at 1.31's entries, patched
+        # in place, and the arrival animation, rewritten in place behind 1.31's entry
+        # (F457.4.com1-returns.evidence.md).
+        0xAB04D: "Raise Dead entry, far 0418:0048 (D35)", 0xAB850: "Animate Dead's end",
+        0xAF380: "the arrival animation's entry, far 0428:0066, rewritten in place (F457.4)",
+        0xAF5D2: "the arrival animation's end, its retf at 0xAF5D1",
+        0x7A50E: "the arrival's unit redraw, far 0338:003E, which CoM 1's slot resolves to "
+                 "(resolve_dos_overlays.py); a display stub",
     },
 }
 
@@ -700,6 +724,17 @@ class Machine:
 # `stated_refusal` runs, every write it made is taken back and it is refused ("held back for"
 # the conversion). Its run in the stage after the conversion is its next attempt.
 #
+# CoM 1's returns (the project CLAUDE.md, *Rulings*, as F818 proposes them): a request with
+# "return": true (Raise Dead, Animate Dead) kills its target by its remaining hit points as regular
+# damage through the game's BU_ApplyDamage, whose elimination tail runs, and is cast through the
+# screen on an empty square (RETURN_SQUARES) and the resolver, whose returns read the computer's
+# target words and the list stated below; a return that returns nothing is taken back. A request
+# with "after_return": true runs only after a return of its target stored: a record of
+# eligibility 1 is refused ("return cleared"), any other is cast as a combat cast ("rerun"). A
+# unit's "damage" in CoM 1 is its Damage Taken in all, of which the damage its figures already hold
+# is subtracted; a return whose damage exceeds it is refused ("return damage") and the combat
+# casts run again without it.
+#
 # A "destroyed_web" request states, after a combat cast that set BUE_WEB, what the preparation
 # pass of a round after the web broke leaves (the calculator's convention for its Webbed control,
 # `state_destroyed_web`, native/combat_casts.c): Web_HP 0 (the pass's floor, 131:0x6C97B), action 0 (0x6C6EE), and
@@ -728,9 +763,17 @@ class Machine:
 # its body. Every one is a draw, sound, message, text-load, field or input call of the screens
 # (F404, F404b, P1.3), or the resolver prefix and the redraws whose writes F313.D, F322 and F402
 # find to be display fields only; no stat, attack or admission routine reads what they write. A
-# stub answers only a call made from the cast routines listed in CAST_ROUTINES; a call from
+# stub answers only a call made from the cast routines listed in CAST_ROUTINES (and a build's
+# BUILD_CAST_ROUTINES); a call from
 # anywhere else halts.
 
+# CoM 1's Mystic Surge grant loop 0x80DEF (F328), whose draws its wrapper 0x80DE3 makes, both
+# returning at 0x80DEB: each grant draw, Random(31), is taken to select Mystic Surge's own
+# enchantment bit, high word 0x0020 (face 22: `dec al` gives 21, less 16 is bit 5; 0x80DF5,
+# 0x80E0A..0x80E19), so the loop grants nothing beyond it (the project CLAUDE.md, *Rulings*, as
+# F818 proposes it); the continuation draw, Random(100), is answered 100, which ends the loop
+# (`cmp ax,0x46; jle`, 0x80E2C), since a repeat grants the same bit.
+MYSTIC_SURGE_DRAWS = {'com_6.08': {0x80DEB: {31: 22, 100: 100}}}
 SPELL_DATA_POINTER = 0x912C       # DS far pointer to the live SPELLDAT records
 SPELLDAT_FIRST = 0x224            # record 0 in SPELLDAT.LBX (entry 0 at 0x220, its 4-byte header)
 SPELLDAT_COUNT, SPELLDAT_STRIDE = 0xD7, 0x24
@@ -767,6 +810,11 @@ CAST_ROUTINES = {
     'picker': (0x50200, 0x50A85), 'target screen': (0x85BF7, 0x86958),
     'resolver': (0x81DBE, 0x82F70),
 }
+# A build's own cast routines: CoM 1's returns, Raise Dead and Animate Dead, and their arrival
+# animation (F468; D35; F457.4.com1-returns.evidence.md), which only its requests reach.
+BUILD_CAST_ROUTINES = {
+    'com_6.08': {'returns': (0xAB04D, 0xAB850), 'arrival': (0xAF380, 0xAF5D2)},
+}
 # Stubbed callees, by file offset (far selector, or the near call site in the picker's segment).
 STUBS = {
     # shared by the screens: redraw, refresh, delay, text load into DS 0xC7FC, message boxes
@@ -798,6 +846,15 @@ STUBS = {
 # read.
 BUILD_STUBS = {
     'mom_cp_1.60.00': {0x43FE0: '01C8:004D'},
+    # CoM 1's returns and their arrival animation (BUILD_CAST_ROUTINES): draws, picture handles,
+    # sounds, the unit's redraw and the screen redraws, whose writes are display fields (F468,
+    # *What each writes*; F457.4.com1-returns.evidence.md)
+    'com_6.08': {
+        0xF2840: '0518:0025', 0x127E3: '00E0:0073', 0x883E4: '0388:0061 Battle_Unit_Pict_Open',
+        0xF2D72: '0518:0039 Combat_Figure_Load', 0xDB8CE: '04D0:0052', 0x2467B: '0130:076B',
+        0x08283: '0050:0043', 0x7A50E: '0338:003E', 0x88174: '0388:005C', 0x13176: '00F0:0056',
+        0x1312F: '00F0:000F', 0x17775: '0108:07E5', 0x0B250: '0070:01C0', 0x15FD4: '00F0:2EB4',
+        0x1530B: '00F0:21EB'},
 }
 # A build's own scripted callees: file offset -> {return site: answer}. CP 1.60's key-field call
 # 0x1DF57 (0120:4EF7) returns the new field's id, the field counter DS 0xE8A2 before its
@@ -817,6 +874,18 @@ OUTCOME_DRAWS = {
     'mom_cp_1.60.00': {0xAE037: (0x0080, 0x0100, 0x0200)},
     'com_6.08': {0xAE037: (0x0080, 0x0100, 0x0200)},     # CP 1.60's writer (F457.2)
 }
+# CoM 1's returns (see *Cast requests*): the square each return's caster clicks, which holds no
+# unit, a convention the calculator states (`return_clicked_square`, native/prepare.c): column 12
+# where the caster's side attacks, 9 otherwise, row 10; the faces the square draws of a computer
+# caster are answered with (their return sites in Raise Dead, com1:0xAB1D4..0xAB1F8, and Animate
+# Dead, 0xAB5FB..0xAB61F), which draw the same squares; the computer's target words DS:0x4995 and
+# DS:0x4997, which state the card's unit (the project CLAUDE.md, *Rulings*, as F818 proposes it);
+# and player 0's unit list 0xCF89D (far 04A8:003E), which picks the card's unit, the first
+# candidate, or is cancelled when it lists none.
+RETURN_SQUARES = {'attacker': (12, 10), 'other': (9, 10)}
+RETURN_SQUARE_DRAWS = {0xAB1D9: 2, 0xAB1ED: 1, 0xAB1FD: 2, 0xAB600: 2, 0xAB614: 1, 0xAB624: 2}
+DS_RAISE_DEAD_TARGET, DS_ANIMATE_DEAD_TARGET = 0x4995, 0x4997
+RETURN_LIST = 0xCF89D
 # The stated Undead marker's rule (see *Cast requests*). The types `Battle_Unit_Is_Summoned_Creature`
 # names (131:0x9F0B2..0x9F122): SPELLDAT's unit-type words of Fire Elemental, Earth Elemental,
 # Phantom Beast, Phantom Warriors and Air Elemental, and Demon
@@ -838,19 +907,29 @@ IN_PLACE_TESTS = {
     'Zombie Mastery': {
         'entry': 0x9C398,         # the branch's head: bx = [bp+6] * 0x4C8, its player's record
         'tests': {'mom_1.31': (0x9C3A2, 0x9C3B9, 0x9C3D0, 0x9C3F5, 0x9C3FF),
-                  'mom_cp_1.60.00': (0x9C3A2, 0x9C3B9, 0x9C3C9, 0x9C3D0, 0x9C3F5, 0x9C3FF)},
+                  'mom_cp_1.60.00': (0x9C3A2, 0x9C3B9, 0x9C3C9, 0x9C3D0, 0x9C3F5, 0x9C3FF),
+                  'com_6.08': (0x9C3A2, 0x9C3B9, 0x9C3C9, 0x9C3D0, 0x9C3F5, 0x9C3FF)},
         'admitted': 0x9C408, 'refused': (0x9C55D,)},        # the loop increment
     'Lycanthropy': {
         'entry': 0xAD895,         # after the picker returned its pick in [bp-2] (0xAD883)
         'tests': {'mom_1.31': (0xAD8A2, 0xAD8F4, 0xAD939),
-                  'mom_cp_1.60.00': (0xAD8A2, 0xAD8F4, 0xAD939)},
+                  'mom_cp_1.60.00': (0xAD8A2, 0xAD8F4, 0xAD939),
+                  'com_6.08': (0xAD8A2, 0xAD8F4, 0xAD939)},
         'admitted': 0xAD970, 'refused': (0xAD8A9, 0xAD8FC, 0xAD940)},   # each refusal's message
 }
-# Builds whose stated conversions this module does not state. CoM 1's Lycanthropy also clears
-# weapon quality and five enchantment bits (com1:0xADA71, 0xADA77), its Zombie Mastery stores
-# more than 1.31's three fields (F778.in-place-conversions.evidence.md, *CoM 1*), and
-# COMBAT_SUMMON_ROWS is 1.31's SPELLDAT; CoM 1's Rulings are F818's.
-STATED_UNSTATED = {'com_6.08'}
+# CoM 1's in-place stores beyond the row, XP and Level (F778.in-place-conversions.evidence.md,
+# *CoM 1*; D37): Zombie Mastery's `_UNITS` Sight_Range 1, Finished 1, moves2 0 and Status 0
+# (com1:0x9C45B, 0x9C465, 0x9C46A, 0x9C46F), and Lycanthropy's AND of the enchantments with
+# 0xD66FFFFF and of the mutations with 0xFC (com1:0xADA71, 0xADA77). CoM 1's Undead marker is
+# admitted on every unit not Combat Summoned (the project CLAUDE.md, *Rulings*, as F818 proposes
+# it), which the mapping never states here.
+COM1_ZOMBIE_STORES = {'Sight_Range': 1, 'Finished': 1, 'moves2': 0, 'Status': 0}
+COM1_LYCANTHROPY_KEPT_ENCHANTMENTS, COM1_LYCANTHROPY_KEPT_MUTATIONS = 0xD66FFFFF, 0xFC
+# CoM 1's Blood Lust conversion (the project CLAUDE.md, *Rulings*: marked effects are admitted
+# in stages): {"stated": "blood_lust_undead", "target"} states the Undead bit the constructor's
+# Blood Lust block stores on the persistent record (com1:0x8F4AC) on a unit whose enchantments
+# carry Blood Lust (0x00000004), as a build of the unit after the cast leaves it.
+UE_BLOOD_LUST_COM1 = 0x00000004
 BUS_DEAD = 4                      # combat.c BUS_DEAD: the status Zombie Mastery converts from
 NULL_PAGE = 0x10000               # linear 0..0xFFFF: below the load module
 PICKER_COLUMNS = 12               # the cell table's row: 12 words (F404b, 10x12)
@@ -906,10 +985,9 @@ class Casts:
         self.requests = []
         for k, r in enumerate(requests):
             if 'stated' in r:
-                if m.version in STATED_UNSTATED:
-                    raise SystemExit(f'request {k}: {m.version} states no stated conversion '
-                                     '(STATED_UNSTATED)')
-                if r['stated'] not in ('in_place', 'undead_marker'):
+                if r['stated'] == 'blood_lust_undead' and m.version != 'com_6.08':
+                    raise SystemExit(f'request {k}: blood_lust_undead is a CoM 1 conversion')
+                if r['stated'] not in ('in_place', 'undead_marker', 'blood_lust_undead'):
                     raise SystemExit(f'request {k}: no stated conversion {r["stated"]!r}')
                 if not 0 <= num(r['target']) < n_units:
                     raise SystemExit(f'request {k}: target {r["target"]} is not a unit')
@@ -929,15 +1007,20 @@ class Casts:
                 'caster': num(r['caster']), 'draw': r.get('draw'),
                 'destroyed_web': bool(r.get('destroyed_web')),
                 'terror_mark': bool(r.get('terror_mark')),
+                'return': bool(r.get('return')), 'after_return': bool(r.get('after_return')),
+                'eligibility': eligibility,
                 'overland': r.get('overland',
                                   eligibility > -1 and eligibility != ELIGIBILITY_NO_BOOK)})
         self.outcomes = [None] * len(requests)
+        self.returned, self.excluded = set(), set()
         # Scripted callees: file offset -> the answer, given the cast in progress.
         self.scripts = {
             0x1E187: lambda: SCREEN_GRID_FIELD, 0x1DB79: lambda: SCREEN_CANCEL_FIELD,
             0xDB9DC: lambda: self.square[0], 0xDBA05: lambda: self.square[1],
             0x1FC38: self.event, 0x5EC80: lambda: self.cast['target'],
         }
+        if m.version in BUILD_CAST_ROUTINES:
+            self.scripts[RETURN_LIST] = lambda: 0 if m.entry_args(1)[0] > 0 else 0xFFFF
         for fa, by_site in BUILD_SCRIPTS.get(m.version, {}).items():
             self.scripts[fa] = lambda fa=fa, by_site=by_site: self.by_site(fa, by_site)
         self.outcome_draws = OUTCOME_DRAWS.get(m.version, {})
@@ -952,7 +1035,8 @@ class Casts:
     # -- hooks ----------------------------------------------------------------------------------
     def install(self):
         m = self.m
-        for lo, hi in CAST_ROUTINES.values():
+        self.routines = {**CAST_ROUTINES, **BUILD_CAST_ROUTINES.get(m.version, {})}
+        for lo, hi in self.routines.values():
             m.established(lo)
             m.established(hi)
         self.hooks = [m.hook_at(m.lin(RANDOM), self.random)]
@@ -970,7 +1054,7 @@ class Casts:
     def answer(self, fa):
         m = self.m
         site = m.return_site()
-        if not any(lo <= site < hi for lo, hi in CAST_ROUTINES.values()):
+        if not any(lo <= site < hi for lo, hi in self.routines.values()):
             raise RuntimeError(f'{fa:#x} called from {site:#x}, outside the cast routines: '
                                'its stub or script does not answer it')
         self.cast['calls'].append(f'{fa:#x}<-{site:#x}')
@@ -993,6 +1077,14 @@ class Casts:
             k = len(cast['answered'])                 # the run's answers, then 1s (`answers_after`)
             value = cast['answers'][k] if k < len(cast['answers']) else 1
             cast['answered'].append((site, faces, value))
+        elif cast.get('return') and site in RETURN_SQUARE_DRAWS:
+            value = RETURN_SQUARE_DRAWS[site]
+        elif site in MYSTIC_SURGE_DRAWS.get(m.version, {}):
+            draws = MYSTIC_SURGE_DRAWS[m.version][site]
+            if faces not in draws:
+                raise RuntimeError(f'{cast["name"]}: Random({faces}) at {site:#x} is no draw of '
+                                   "Mystic Surge's grant loop")
+            value = draws[faces]
         elif faces == CURSE_DIE:
             value = CURSE_DIE
         elif faces == 3 and cast['draw'] is not None and not cast['drawn']:
@@ -1086,6 +1178,26 @@ class Casts:
             for k, r in enumerate(self.requests):
                 if r['overland'] != overland:
                     continue
+                if k in self.excluded:
+                    self.outcomes[k] = {'name': r['name'], 'refused': 'return damage',
+                                        'overland': False}
+                    trace.append(f"{r['name']}: refused (return damage)")
+                    continue
+                if r.get('after_return'):
+                    if r['target'] not in self.returned:
+                        continue
+                    if r['eligibility'] == 1:
+                        self.outcomes[k] = {'name': r['name'], 'refused': 'return cleared',
+                                            'cleared': True, 'overland': False}
+                        trace.append(f"{r['name']}: cleared by the return")
+                        continue
+                if r.get('return'):
+                    self.outcomes[k] = self.cast_return(k, r)
+                    trace.append(f"combat return {r['name']}: "
+                                 + (f"refused ({self.outcomes[k]['refused']})"
+                                    if self.outcomes[k]['refused']
+                                    else self.outcomes[k].get('unstored', 'returned')))
+                    continue
                 if 'stated' in r:
                     refused = self.stated(r)
                     self.outcomes[k] = {'stated': r['stated'], 'name': r['name'], 'overland': True,
@@ -1126,6 +1238,8 @@ class Casts:
                                                        'caster', 'draw', 'events', 'randoms',
                                                        'calls')}
                 out['refused'] = refused
+                if r.get('after_return'):
+                    out['rerun'] = True
                 self.outcomes[k] = out
                 trace.append(f"{'overland' if overland else 'combat'} cast {r['name']}: "
                              + (f'refused ({refused})' if refused else 'admitted'))
@@ -1133,6 +1247,34 @@ class Casts:
             self.remove()
             m.stack = stack
         return trace
+
+    def cast_return(self, k, r):
+        """A return (see *Cast requests*): the target killed by its remaining hit points as
+        regular damage, through the game's BU_ApplyDamage and its elimination tail, then cast;
+        where nothing returns it, every write is taken back."""
+        m = self.m
+        snap = self.snapshot()
+        bu = self.bu_base + BU_STRIDE * self.slots[r['target']]
+        rd = lambda name: m.mu.mem_read(bu + BU_FIELDS[name][0], 1)[0]  # noqa: E731
+        if rd('status') == 0:
+            remaining = rd('Cur_Figures') * rd('hits') - rd('front_figure_damage')
+            for j, v in enumerate((remaining, 0, 0)):
+                m.w16(m.ds(DS_DAMAGE_ARRAY + 2 * j), v)
+            self.call(BU_APPLY_DAMAGE, self.slots[r['target']], DS_DAMAGE_ARRAY)
+        self.cast = dict(r, events=0, randoms=[], calls=[], drawn=False, reroll=False,
+                         answers=[], answered=[])
+        refused = self.combat()
+        returned = not refused and rd('status') == 0
+        if returned:
+            self.returned.add(r['target'])
+        else:
+            self.restore(snap)
+        out = {key: self.cast[key] for key in ('spell', 'name', 'overland', 'target', 'caster',
+                                               'events', 'randoms', 'calls')}
+        out['refused'] = refused
+        if not refused and not returned:
+            out['unstored'] = 'nothing returned'
+        return out
 
     def combat_effects(self, target):
         """The battle record's Combat_Effects of unit `target`, or None for no target."""
@@ -1187,6 +1329,25 @@ class Casts:
         m, cast = self.m, self.cast
         if cast['class'] in NO_TARGET_CLASSES:
             target, square = NO_TARGET, (0, 0)
+        elif cast.get('return'):
+            # The caster's own side attacks or not; the screen runs relabelled, so the test of
+            # player 0 reads the caster's side (the target-screen Ruling).
+            attacks = m.r16(m.ds(DS_ATTACKER)) == cast['caster']
+            self.square = square = RETURN_SQUARES['attacker' if attacks else 'other']
+            for r in range(GRID_ROWS):
+                row = REQUEST_GRID + GRID_WIDTH * r
+                m.w16(m.ds(DS_GRID_ROWS + 2 * r), row)
+                m.mu.mem_write(m.ds(row), bytes([GRID_EMPTY]) * GRID_WIDTH)
+            self.first_event, self.cancel_event = SCREEN_GRID_FIELD, SCREEN_CANCEL_FIELD
+            target = self.relabelled_call(TARGET_SCREEN, cast['spell'], REQUEST_SQUARE,
+                                          REQUEST_SQUARE + 2)
+            if target == SCREEN_CANCELLED:
+                return 'target screen'
+            if target != NO_TARGET:
+                raise RuntimeError(f'{cast["name"]}: the screen returned {target}')
+            slot = self.slots[cast['target']]
+            m.w16(m.ds(DS_RAISE_DEAD_TARGET), slot)
+            m.w16(m.ds(DS_ANIMATE_DEAD_TARGET), slot)
         else:
             if cast['target'] is None:
                 raise SystemExit(f'{cast["name"]}: a unit-targeted request names its target')
@@ -1230,6 +1391,11 @@ class Casts:
         m = self.m
         rec = self.unit_base + UNIT_STRIDE * r['target']
         field = lambda name: rec + UNIT_FIELD[name][0]  # noqa: E731
+        if r['stated'] == 'blood_lust_undead':
+            ench = struct.unpack('<I', m.mu.mem_read(field('enchantments'), 4))[0]
+            if ench & UE_BLOOD_LUST_COM1:
+                m.w8(field('mutations'), m.mu.mem_read(field('mutations'), 1)[0] | UM_UNDEAD)
+            return None
         refused = self.stated_refusal(r)
         if r['stated'] == 'in_place':
             if refused:
@@ -1237,6 +1403,16 @@ class Casts:
                                  'the Ruling states the conversion admitted')
             m.w8(field('type'), num(r['type']))
             m.w16(field('XP'), 0)
+            if m.version == 'com_6.08':
+                if num(r['type']) == ZOMBIES_ROW:
+                    for name, value in COM1_ZOMBIE_STORES.items():
+                        m.w8(field(name), value)
+                else:
+                    ench = struct.unpack('<I', m.mu.mem_read(field('enchantments'), 4))[0]
+                    m.mu.mem_write(field('enchantments'), struct.pack(
+                        '<I', ench & COM1_LYCANTHROPY_KEPT_ENCHANTMENTS))
+                    m.w8(field('mutations'), m.mu.mem_read(field('mutations'), 1)[0]
+                         & COM1_LYCANTHROPY_KEPT_MUTATIONS)
             m.w8(field('Level'), 0)
             return None
         if not refused:
@@ -1246,7 +1422,10 @@ class Casts:
     def stated_refusal(self, r):
         """What refuses the stated conversion `r` on its target's records as they stand, which it
         leaves as they are: for an in-place conversion its own test that refuses the unit, for
-        the Undead marker the Ruling's rule; None where it admits the unit."""
+        the Undead marker the Ruling's rule; None where it admits the unit. Blood Lust's stated
+        store admits every unit."""
+        if r['stated'] == 'blood_lust_undead':
+            return None
         if r['stated'] == 'in_place':
             snap = self.snapshot()
             try:
@@ -1262,6 +1441,8 @@ class Casts:
         if mutations & UM_UNDEAD or enchantments & UE_BLACK_CHANNELS:
             raise SystemExit('stated undead_marker: the unit is already Undead or has Black '
                              'Channels, which follow the marker in the conversions\' order')
+        if m.version == 'com_6.08':
+            return None
         row = m.ds(DS_UNIT_TYPES + unit_type * UNIT_TYPE_STRIDE)
         if m.mu.mem_read(row + ROW_FIELDS['Abilities'][0], 1)[0] & UA_FANTASTIC:
             race = m.mu.mem_read(row + ROW_FIELDS['race'][0], 1)[0]
@@ -1659,12 +1840,37 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
             m.mu.hook_del(retreat)
         m.entry_ended = ended if ended < 0x8000 else ended - 0x10000
         trace.append('FUN_7B750: %d' % m.entry_ended)
+    def held(i):
+        """The damage unit i's figures have lost: (Max_Figures - Cur_Figures) * hits + front."""
+        bu = bu_base + BU_STRIDE * m.slots[i]
+        rd = lambda name: m.mu.mem_read(bu + BU_FIELDS[name][0], 1)[0]  # noqa: E731
+        return (rd('Max_Figures') - rd('Cur_Figures')) * rd('hits') + rd('front_figure_damage')
     if casts and m.entry_ended == -1:
-        trace.extend(casts.run(overland=False))
+        # CoM 1: the card's Damage Taken counts the damage a return leaves, and one below it
+        # refuses the return; the combat requests then run again without it (the project
+        # CLAUDE.md, *Rulings*, as F818 proposes it; `run_combat_stage`, native/prepare.c).
+        snap = casts.snapshot()
+        while True:
+            casts.returned = set()
+            for k, r in enumerate(casts.requests):
+                if not r['overland']:
+                    casts.outcomes[k] = None
+            run_trace = casts.run(overland=False)
+            over = [k for k, r in enumerate(casts.requests)
+                    if r.get('return') and casts.outcomes[k] and not casts.outcomes[k]['refused']
+                    and not casts.outcomes[k].get('unstored')
+                    and held(r['target']) > num(units[r['target']].get('damage', 0))]
+            if not over:
+                break
+            casts.restore(snap)
+            casts.excluded.add(over[-1])
+        trace.extend(run_trace)
     if casts:
         m.casts = casts.outcomes
     for i, u in enumerate(units):
         damage = num(u.get('damage', 0))
+        if m.version == 'com_6.08':
+            damage -= held(i)
         if not damage:
             continue
         bu = bu_base + BU_STRIDE * m.slots[i]
