@@ -507,11 +507,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.805, sdDmgToB: 0.915 },
   },
   warpDefenseThirdCoM: {
-    desc: 'Warp Defense CoM: def 9 → floor(9/3)=3, atk 5 100% hit 100% block → 5−3=2 dmg',
+    desc: 'Warp Creature\'s Defense outcome (CoM 1) divides Defense by 3. The combat cast calls Warp_Creature_Writer (com1:0x82DA0; Reference docs/DOS reconstructed/F457.2.com1-combat-requests.evidence.md), the resolver\'s exit rebuilds every battle unit through Calc_Battlefield_Bonuses (F449.5e.com1-spell-resolution.evidence.md, *Exit*), and the recompute stores defense / 3 (com1:0x9077E..0x90791; F449.5b.com1-battlefield.evidence.md, *Port write sites*), so Defense 9 becomes 3. Five melee hits at 100% to hit meet 3 Defense dice blocking about 30% each: 4.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). MoM 1.31\'s halving leaves 4 dice, for 3.805 (warpDefenseHalfMoM); without Warp Creature the 9 dice leave 2.331.',
     version: V_COM,
     a: { atk:5, toHitMod:70, hp:10 },
-    b: { def:9, toBlkMod:70, hp:10, abilities: { warpDefense: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+    b: { def:9, hp:10, abilities: { warpDefense: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.100, sdDmgToB: 0.794 },
   },
   warpResistSetsToZero: {
     version: 'mom_1.31',
@@ -978,13 +978,13 @@ definePresets({
       abilities: { vertigo: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
-  vertigoCastNoLocalRebuildCoM1: {
-    desc: 'F330. CoM 1 stores BUE_VERTIGO but its named successful continuation has no local rebuild, so the current one-die defense remains at 30% To Block for this click: one 30% attack die deals 0.210 damage on average. The later consumer still reads the stored bit when a recalculation occurs.',
+  vertigoCastExitRebuildCoM1: {
+    desc: 'Vertigo cast in combat (CoM 1) lowers To Block in the same click. The class-13 store ORs BUE_VERTIGO 0x0001 into Combat_Effects (F449.5e.com1-spell-resolution.evidence.md), and although the case itself rebuilds nothing, the resolver\'s exit rebuilds every battle unit through Calc_Battlefield_Bonuses (*Exit*, com1:0x82F61), whose recompute takes 3 from tohit and 1 from toblock (com1:0x90659, 0x9065E) and leaves Defense alone (Reference docs/DOS reconstructed/F449.5b.com1-battlefield.evidence.md, *Port write sites*). One attack die at 30% to hit meets the defender\'s one Defense die blocking about 20%: 0.240. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the rebuild, or without Vertigo, the die blocks at 30%, for 0.210; MoM 1.31\'s Defense loss gives 0.299 (vertigoCastDefenseMoM131).',
     version: V_COM,
     a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
     b: { def: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { vertigo: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.210, sdDmgToB: 0.407 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.240, sdDmgToB: 0.427 },
   },
   vertigoCastResistedMagicImmunityMoM131: {
     summary: 'Vertigo fails on a Magic Immune Sky Drake; its melee and breath keep full to-hit.',
@@ -1034,13 +1034,13 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.250, sdDmgToB: 0.433 },
   },
-  vertigoRangedNoLocalRebuildCoM1: {
-    desc: 'F330. CoM 1 stores BUE_VERTIGO but performs no local recalculation on the named cast continuation, so the current ranged hit chance remains 50% for this click and missile 1 vs 0 defense deals 0.500 damage. A later recalculation consumes the bit and subtracts 30 percentage points.',
+  vertigoRangedExitRebuildCoM1: {
+    desc: 'Vertigo cast in combat (CoM 1) lowers a ranged attack\'s To Hit by 30 points in the same click: the resolver\'s exit rebuilds every battle unit through Calc_Battlefield_Bonuses (F449.5e.com1-spell-resolution.evidence.md, *Exit*), and the recompute takes 3 from tohit (com1:0x90659; Reference docs/DOS reconstructed/F449.5b.com1-battlefield.evidence.md, *Port write sites*). To Hit 50% (toHitMod 20) becomes 20%, so missile 1 against Defense 0 deals 0.200. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without Vertigo, or without the rebuild, the shot deals 0.500; MoM 1.31\'s -20 would leave 0.299 (vertigoRangedHitMoM).',
     version: V_COM,
     a: { rtbType:'missile', rtb:1, toHitMod:20, hp:10, abilities: { vertigo: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.500, sdDmgToB: 0.500 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.400 },
   },
   vertigoDefenseMoM: {
     summary: 'Vertigo lowers the defender\'s defense by 1, removing its only defense point.',
@@ -1058,11 +1058,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.070, sdDmgToB: 0.255 },
   },
   vertigoDefenseCoM: {
-    desc: 'CoM Vertigo: -1 to defend, not defense. Defender keeps 1 die but blocks at 90%, so 1 guaranteed hit deals 0.1 dmg',
+    desc: 'CoM 1 Vertigo lowers To Block, not Defense: the recompute takes 1 from toblock (com1:0x9065E) and has no counterpart of MoM 1.31\'s Defense loss (Reference docs/DOS reconstructed/F449.5b.com1-battlefield.evidence.md, *Port write sites*). One melee hit at 100% to hit meets the one Defense die, now blocking about 20%: 0.800. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without Vertigo the die blocks about 30%, for 0.700; MoM 1.31\'s Defense loss gives 1.000 (vertigoDefenseMoM).',
     version: V_COM,
     a: { atk:1, toHitMod:70, hp:10 },
-    b: { def:1, toBlkMod:70, hp:10, abilities: { vertigo: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.100, sdDmgToB: 0.300 },
+    b: { def:1, hp:10, abilities: { vertigo: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.400 },
   },
   vertigoImmolationDefenseMoM: {
     summary: 'Vertigo\'s lower defense also counts against Immolation damage.',
@@ -1082,12 +1082,12 @@ definePresets({
     expected: { dmgToA: 1.494, sdDmgToA: 1.024, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   vertigoWallOfFireDefenseCoM: {
-    desc: 'CoM Vertigo directly reduces Wall of Fire To Block to 90%: strength 10 at 30% To Hit vs 1 defense = 2.125 dmg',
+    desc: 'CoM 1 Vertigo on an attacker crossing Wall of Fire: the recompute takes 1 from its toblock and 3 from its tohit (com1:0x9065E, 0x90659; Reference docs/DOS reconstructed/F449.5b.com1-battlefield.evidence.md, *Port write sites*). The wall\'s strength 10 (Reference docs/DOS reconstructed/F456.com1-click-port.evidence.md) at 30% to hit meets A\'s one Defense die, now blocking about 20%: 2.805 (2.708 without Vertigo). A\'s melee 1, at 70% to hit instead of 100%, meets the defender\'s Defense 1 blocking about 30%: 0.490 (0.700 without Vertigo). The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_COM,
-    a: { atk:1, toHitMod:70, def:1, toBlkMod:70, hp:20, abilities: { vertigo: true } },
-    b: { cityPosition: 'wall', def:1, toBlkMod:70, hp:20 },
+    a: { atk:1, toHitMod:70, def:1, hp:20, abilities: { vertigo: true } },
+    b: { cityPosition: 'wall', def:1, hp:20 },
     wallOfFire: true,
-    expected: { dmgToA: 2.125, sdDmgToA: 1.434, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 2.805, sdDmgToA: 1.491, dmgToB: 0.490, sdDmgToB: 0.500 },
   },
 
   // --- Undead ---
