@@ -122,10 +122,10 @@ Where the calculator cannot know what happened before the click, these rulings d
 - Marked effects are admitted in stages. A conversion is an effect that can change whether
   another request is admitted (MoM 1.31: Chaos Channels, Black Channels, Lycanthropy, Zombie
   Mastery and the game's other undead conversions; CoM 1: Chaos Channels, Lycanthropy, Zombie
-  Mastery, the game's undead conversions, and Raise Dead and Animate Dead); each version declares
-  its conversions and their order. The overland requests run once on the unit before any
-  conversion, and after each conversion they all run once more. The combat then loads and its
-  requests run, curses last, after every conversion. In CoM 1 Raise Dead and Animate Dead are
+  Mastery, the game's undead conversions, Animated earlier, and Raise Dead and Animate Dead); each
+  version declares its conversions and their order. The overland requests run once on the unit
+  before any conversion, and after each conversion they all run once more. The combat then loads
+  and its requests run, curses last, after every conversion. In CoM 1 Raise Dead and Animate Dead are
   conversions of the combat stage and run before its other requests; after one of them, a request
   for a spell that can be cast in combat runs again as a combat cast, and the overland requests do
   not run again. A request's effect is the one its last admitting stage left; a request not in
@@ -150,6 +150,12 @@ Where the calculator cannot know what happened before the click, these rulings d
   `Battle_Unit_Heal` applies, and damage above it was taken after the return.
   Animate Dead does not recompute the unit's stored level, so a unit it returns keeps the level
   it had before it died (`com1:0xAB474..0xAB842`; Raise Dead stores it again, `com1:0xAB3A6`).
+- The returned unit is killed by its remaining hit points as regular damage through
+  `BU_ApplyDamage`. The square its caster clicks is one the screen's no-unit arm admits on the
+  caster's half, and the screen's test of whether player 0 attacks is a test of the caster's side.
+  Player 0's unit list picks the card's unit, and is cancelled when it lists none. After a return,
+  a stored overland unit enchantment that cannot be cast in combat is refused: the return cleared
+  it (`com1:0xAB32A`, `0xAB724`).
 - In CoM 1, the Animated earlier control states a unit that Animate Dead returned in an earlier
   combat and that survived it. It is a conversion of the overland stages, after the Undead
   marker: its stage makes the return's persistent stores, `_UNITS.enchantments` set to
@@ -159,12 +165,6 @@ Where the calculator cannot know what happened before the click, these rulings d
   (`com1:0xAB52B..0xAB53F`). The unit then loads as any unit does: the overland requests of the
   stage after it are cast on the animated unit, its stored level is recomputed by the stored-level
   Ruling, and its Damage Taken is ordinary.
-- The returned unit is killed by its remaining hit points as regular damage through
-  `BU_ApplyDamage`. The square its caster clicks is one the screen's no-unit arm admits on the
-  caster's half, and the screen's test of whether player 0 attacks is a test of the caster's side.
-  Player 0's unit list picks the card's unit, and is cancelled when it lists none. After a return,
-  a stored overland unit enchantment that cannot be cast in combat is refused: the return cleared
-  it (`com1:0xAB32A`, `0xAB724`).
 - The card's Undead marker is admitted if either: the unit type isn't Fantastic and, in CP 1.60,
   the unit isn't a hero carrying a Chaos Channels outcome; or the unit isn't a hero, isn't
   Death-race, and isn't one of the six combat-summon types. Death-race is the battle race at the
