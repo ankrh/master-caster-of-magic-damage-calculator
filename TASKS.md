@@ -18,6 +18,8 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F821** | CoM 1 sweep against the oracle: the sweep covers CoM 1 and a bounded run agrees (its one defect fixed); the full run (about 4 h) awaits the user's approval. Category: other. |
+| 2 | **F841** | A Combat Summoned card's empty battle slot at combat start: establish whether anything CoM 1's combat-start rebuild of that slot writes survives the summon's load or reaches the click; if not, the port skips the slot instead of rebuilding F455.3's all-zero record (which halts on Lionheart's 8 ÷ figures, against INV-5); if something does, state it faithfully or report the combination unsupported. Approved 2026-10-21. Category: faithfulness. |
+| 3 | **F842** | Whether a unit animated in an earlier combat (loaded with persistent `UE_ANIMATED` and the Undead mutation) reaches the click in the same state as one the Animate Dead mark returns in this combat; if not, a way for the card to state the earlier-animated unit. Approved 2026-10-21. Category: faithfulness. |
 
 ### Later: the modern versions
 
