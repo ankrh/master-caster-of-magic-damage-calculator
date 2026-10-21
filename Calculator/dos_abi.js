@@ -816,7 +816,9 @@ const DOS_NATIVE_ALLY_MEMBERS = Object.freeze([...new Set(Object.values(DOS_SUPP
 //   wizard's Warlord retort (the support table's retort row names this member); wizard_globals: the owner's `Globals[]` indices the card marks, in
 //   its order, wizard_global_count of them; received: the card's received battlefield bonuses,
 //   by RECEIVED_<field>; each of DOS_NATIVE_ALLY_MEMBERS: whether the card states that another
-//   unit of its original side holds that effect (ally_wind_walking: Wind Walking).
+//   unit of its original side holds that effect (ally_wind_walking: Wind Walking); combat_summoned:
+//   whether the card's unit was summoned during the combat (the support table's `summons`), which
+//   preparation runs as the combat-summon case (native/prepare.c).
 // - the fixed settings', the same for every card the context prepares (its `preparation`,
 //   dosCreatePreparationContext): city, wall_of_fire, wall_of_darkness, cloud_of_shadow,
 //   heavenly_light, flying_fortress: whether the globals state a city and each city
@@ -874,7 +876,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     dosNativeRecord('unit', 'unit', '_UNITS', ['type', 'Level', 'XP', 'mutations']),
     flag('hero'),
     dosNativeRecord('hero_record', 'hero_record', 's_HERO', ['abilities', 'CastingSkill']),
-    at('damage', 'int32', { min: 0 }), flag('warlord'),
+    at('damage', 'int32', { min: 0 }), flag('warlord'), flag('combat_summoned'),
     at('wizard_global_count', 'uint8', { max: wizardGlobals }),
     at('wizard_globals', 'uint8', { count: wizardGlobals,
       max: DOS_LAYOUTS.players.fields.Globals.count - 1 }),

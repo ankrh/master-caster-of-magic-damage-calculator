@@ -44,7 +44,8 @@
 //     `Battle_Unit_Is_Summoned_Creature`'s (131:0x9F0B6..0x9F122), a ship or a hero. The
 //     non-Fantastic rows are two Settlers rows, which no 1.31 roster card is. Every row at or
 //     above Magic Spirit's is a roster unit's, so a custom card whose row is the other side's
-//     roster card's type takes the other side's row of its kind;
+//     roster card's type takes the other side's row of its kind. A CoM 1 card naming a special
+//     unit replaces that unit type's row instead;
 //   - a custom row's bytes the card does not state are 0 (the oracle zeroes a replaced row),
 //     save Move_Halves, which is `CUSTOM_MOVE_HALVES`. On the paths the oracles emulate, an
 //     unstated byte is read only by the loader's row copy (`Load_Battle_Unit`, 131:0x8EAC1..
@@ -183,6 +184,7 @@ const INNATE = {
   armorPiercing: ['attack_attributes', 0x0001], firstStrike: ['attack_attributes', 0x0002],
   destruction: ['attack_attributes', 0x0020],
   illusion: ['attack_attributes', 0x0040], dispelEvil: ['attack_attributes', 0x0800],
+  doom: ['attack_attributes', 0x0010],     // combat.c ATT_DOOM_DAMAGE
   flying: ['Move_Flags', 0x0008],          // combat.c MV_FLYING
   teleporting: ['Move_Flags', 0x0010],     // combat.c MV_TELEPORT
   merging: ['Move_Flags', 0x0080],         // combat.c MV_MERGING
@@ -279,7 +281,7 @@ function useRealm({ realm, context }, version) {
   realmRef = { ...realm, version, ...bindings(context, ['abilityUiDefs', 'cardStateAbilityUiKey',
     'versionGatedClearedValue', 'DOS_REQUEST_ORDER', 'MV_SAILING',
     'dosPreparedRequestOutcomes', 'UT_IN_PLACE_FANTASTIC_ROWS', 'SPELL_MAGIC_SPIRIT',
-    'DOS_TBL_EXPERIENCE']) };
+    'DOS_TBL_EXPERIENCE', 'unittypeIdsForVersion']) };
   if (!realmRef.DOS_TBL_EXPERIENCE[version]) {
     throw new Error(`--version ${version}: no TBL_Experience stated`);
   }
@@ -392,6 +394,9 @@ function specFor(state) {
       resistance_to_all: int(c.abilities.enchantment_resistanceToAll, `${side}:Received res. to all`) });
     const marked = markedKeys(c, 'enchantment').filter(k => !IGNORED.has(k)
       && k !== 'holyBonus' && k !== 'resistanceToAll');
+    // The oracle's protocol loads every unit at the combat start, and CoM 1's combat summon loads
+    // its unit after it (BU_UnitLoadToBattle, combat.c, R9-G1a-R1), which the protocol does not run.
+    if (marked.includes('combatSummoned')) return skip(`${side}: combatSummoned`);
     // Undead is a mutation of the permanent record (UM_UNDEAD), on a roster card as on a custom one,
     // which the marker's stage states (see the header).
     staged[side] = { undead: innate.some(k => k in MUTATIONS) };
@@ -435,6 +440,11 @@ function specFor(state) {
       // A custom row carries no Caster bit: the card has no Caster control.
       row.ammo = ranged ? CUSTOM_AMMO : 0;
       unit.type = CUSTOM_ROWS[side][id.baseFantastic ? 'fantastic' : 'normal'];
+      // A CoM 1 card naming a special unit replaces that type's row, whose type tests read it.
+      if (id.specialUnit && id.specialUnit !== 'none') {
+        unit.type = int(realmRef.unittypeIdsForVersion(realmRef.version)[id.specialUnit],
+          `${side} special unit ${id.specialUnit}`);
+      }
       unit.row = row;
     }
     // A roster card of an in-place row starts as the unit it was converted from, which its stated

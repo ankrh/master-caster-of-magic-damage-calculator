@@ -375,8 +375,8 @@ Resistance at `com1:0x8EED7` with no racial term.
   this. It sets both caster bits, `0x6000`, for which `BU_Construct` stores 20 (`com1:0x8EF45..0x8EF5B`;
   the manual says Caster 24).
 - Row `0x25` is Catapult, the type `BU_Construct`'s CoM 1 block tests at `com1:0x8EEA4`. That
-  block's `== 9` test is of `_UNITS[].+0x02`, not of this table, and no Catapult byte is 9. Its
-  meaning remains with F818.
+  block's `== 9` test is of `_UNITS[].+0x02`, the plane, which is 9 for a unit the combat summon
+  creates (`F455.3.com1-summon.evidence.md`).
 
 ### CoM 1 Zombies type-table binding
 

@@ -30,6 +30,8 @@
 //   receivedBonus  `field`: the side maximum the value joins;
 //   ally           `member`: the NativePreparation flag stating that another unit of the card's
 //                  original side holds an effect the engine reads off any unit of that side;
+//   summon         the card's unit was summoned during the combat (CoM 1's Combat Summoned;
+//                  `combat_summoned`, `native/prepare.c`);
 //   request        `request`, `curse`: a marked spell's cast, and whether it is a curse, cast by
 //                  the enemy and run last;
 //   globalRequest  `request`: the cast of a globals-frame combat enchantment;
@@ -750,58 +752,105 @@ for (const key of Object.keys(CP160_DESCRIPTIONS)) {
   }
 }
 
-const COM1_CONTROLS = unportedControls({
-  panel: [
-    ['createUndead', 'Create Undead'], ['exorcise', 'Exorcise'], ['destruction', 'Destruction'],
-    ['armorPiercing', 'Armor Piercing'], ['largeShield', 'Large Shield'], ['caster', 'Caster'],
-    ['lightningResist', 'Lightning Resist'], ['fear', 'Cause Fear'], ['longRange', 'Long Range'],
-    ['charmed', 'Charmed'], ['lucky', 'Lucky'], ['coldImmunity', 'Cold Immunity'],
-    ['magicImmunity', 'Magic Immunity'], ['deathImmunity', 'Death Immunity'],
-    ['missileImmunity', 'Missile Immunity'], ['doom', 'Doom Damage'],
-    ['negateFirstStrike', 'Negate First Strike'], ['fireImmunity', 'Fire Immunity'],
-    ['nonCorporeal', 'Non-Corporeal'], ['firstStrike', 'First Strike'],
-    ['poisonImmunity', 'Poison Immunity'], ['stoningImmunity', 'Stoning Immunity'],
-    ['illusion', 'Illusion'], ['supernatural', 'Supernatural'],
-    ['illusionImmunity', 'Illusion Immunity'], ['immolation', 'Immolation'], ['undead', 'Undead'],
-    ['invisibility', 'Invisibility'], ['weaponImmunity', 'Weapon Immunity'],
-    ['combatSummoned', 'Combat Summoned'], ['enchantment_resistanceToAll', 'Received res. to all'],
-    ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Holy Arms'],
-    ['resistElements', 'Resist Elements'], ['elementalArmor', 'Elemental Armor'],
-    ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['trueSight', 'True Sight'],
-    ['bless', 'Bless'], ['invulnerability', 'Invulnerability'], ['holyWeapon', 'Holy Weapon'],
-    ['lionheart', 'Lionheart'], ['holyArmor', 'Holy Armor'], ['charmOfLife', 'Charm of Life'],
-    ['enchantment_fear', 'Cloak of Fear'], ['animated', 'Animate Dead'],
-    ['blackSleep', 'Black Sleep'], ['blackPrayer', 'Black Prayer'], ['raiseDead', 'Raise Dead'],
-    ['weakness', 'Weakness'], ['wraithForm', 'Wraith Form'], ['eternalNight', 'Eternal Night'],
-    ['ccDefense', 'CC: +Defense'], ['ccFireBreath', 'CC: +Fire Breath'],
-    ['ccFlight', 'CC: +Flight'], ['enchantment_immolation', 'Immolation'],
-    ['flameBlade', 'Flame Blade'], ['shatter', 'Shatter'], ['warpAttack', 'Warp: Attack'],
-    ['warpDefense', 'Warp: Defense'], ['warpResist', 'Warp: Resist'], ['ironSkin', 'Iron Skin'],
-    ['enchantment_invisibility', 'Invisibility'], ['enchantment_magicImmunity', 'Magic Immunity'],
-    ['guardianWind', 'Guardian Wind'], ['blur', 'Blur'], ['resistMagic', 'Resist Magic'],
-    ['haste', 'Haste'], ['vertigo', 'Vertigo'], ['mindStorm', 'Mind Storm'],
-    ['guardian', 'Guardian retort'], ['tactician', 'Tactician retort'],
-    ['supremeLight', 'Supreme Light'], ['endurance', 'Endurance'], ['bloodLust', 'Blood Lust'],
-    ['mysticSurge', 'Mystic Surge'], ['blazingMarch', 'Blazing March'],
-    ['survivalInstinct', 'Survival Instinct'], ['landLinking', 'Land Linking'],
-    ['focusMagic', 'Focus Magic'], ['spellLock', 'Spell Lock'],
-    ['guidingBeaconAura', 'Guiding Beacon aura'], ['divineBarrierAura', 'Divine Barrier aura'],
-    ['soulLinkerAura', 'Soul Linker aura'], ['badMoon', 'Bad Moon'],
-    ['natureConjunction', 'Nature Conjunction'],
-  ],
-  specialFlags: [
-    ['stoningTouch', 'Stoning Touch'], ['deathTouch', 'Death Touch'], ['lifeSteal', 'Life Steal'],
-    ['poison', 'Poison Touch'], ['holyBonus', 'Holy bonus'], ['resistanceToAll', 'Res. to all'],
-  ],
-  globals: [
-    ['nodeAura', 'Node aura'], ['wallOfFire', 'Wall of Fire'], ['darkness', 'Darkness'],
-    ['chaosSurge', 'Chaos Surge enchantments'], ['rangedCheck', 'Ranged attack'],
-    ['rangedDist', 'Ranged attack distance'], ['warpReality', 'Warp Reality'],
-    ['cityWalls', 'City walls'], ['wallOfDarkness', 'Wall of Darkness'],
-    ['strategicDefender', 'Strategic defender'], ['realmWard', 'Realm Ward'],
-    ['heavenlyLight', 'Heavenly Light'],
-  ],
-});
+// CoM 1's table. CoM 1 keeps 1.31's `unit_types` fields (`F449.1.com1-records.evidence.md`), and
+// each innate and special-flag row states the bit the CoM 1 roster's label of that ability is
+// (`Unit rosters/CoM 6.08 unit data.txt`, which agrees with `unit_types_com1.js` on every flag
+// label, each one bit; `MoM binary analysis.md`, *CoM 1 Troll and Draconian rows*). The roster's
+// "Automatic Damage" is Doom Damage (`ATT_DOOM_DAMAGE`). Exorcise, the bit 1.31 names Dispel Evil
+// (`ATT_DISPEL_EVIL`; `tools/parse_tweaker_unit_data.py`, COM_TOKEN_RENAMES), stays unported: its
+// card control is a number with a check, which the corpus states, and an innate row would make it
+// a checkbox (F820 re-baselines the fixtures). Combat Summoned
+// states that the unit was summoned during the combat (kind `summon`). The other rows are
+// unported. The control set is the user's (TASKS.md, *CoM 1 control set*): Lightning Resist, Cold
+// Immunity and Charmed are dropped, and Supernatural, which has no attack effect in CoM 1, is not
+// offered. The descriptions are placeholders until F270.2 writes them.
+const COM1_PENDING_TOOLTIP = "The unit type's own ability bit.\n"
+  + 'Its CoM 1 effects are not yet described.';
+const COM1_CONTROLS = Object.freeze([
+  ...[
+    ['fireImmunity', 'Fire Immunity', 'Attribs_1', USA_IMMUNITY_FIRE],
+    ['stoningImmunity', 'Stoning Immunity', 'Attribs_1', USA_IMMUNITY_STONING],
+    ['missileImmunity', 'Missile Immunity', 'Attribs_1', USA_IMMUNITY_MISSILES],
+    ['illusionImmunity', 'Illusion Immunity', 'Attribs_1', USA_IMMUNITY_ILLUSION],
+    ['magicImmunity', 'Magic Immunity', 'Attribs_1', USA_IMMUNITY_MAGIC],
+    ['deathImmunity', 'Death Immunity', 'Attribs_1', USA_IMMUNITY_DEATH],
+    ['poisonImmunity', 'Poison Immunity', 'Attribs_1', USA_IMMUNITY_POISON],
+    ['weaponImmunity', 'Weapon Immunity', 'Attribs_1', USA_IMMUNITY_WEAPON],
+    ['lucky', 'Lucky', 'Attribs_1', USA_LUCKY],
+    ['fear', 'Cause Fear', 'Attribs_2', USA2_CAUSE_FEAR],
+    ['immolation', 'Immolation', 'Attribs_2', USA2_IMMOLATION],
+    ['largeShield', 'Large Shield', 'Abilities', UA_LARGE_SHIELD],
+    ['invisibility', 'Invisibility', 'Abilities', UA_INVISIBILITY],
+    ['createUndead', 'Create Undead', 'Abilities', UA_CREATE_UNDEAD],
+    ['longRange', 'Long Range', 'Abilities', UA_LONG_RANGE],
+    ['nonCorporeal', 'Non-Corporeal', 'Abilities', UA_NONCORPOREAL],
+    ['negateFirstStrike', 'Negate First Strike', 'Abilities', UA_NEGATE_FIRST_STRIKE],
+    ['flying', 'Flying', 'Move_Flags', MV_FLYING],
+    ['teleporting', 'Teleporting', 'Move_Flags', MV_TELEPORT],
+    ['merging', 'Merging', 'Move_Flags', MV_MERGING],
+    ['armorPiercing', 'Armor Piercing', 'attack_attributes', ATT_ARMOR_PIERCING],
+    ['firstStrike', 'First Strike', 'attack_attributes', ATT_FIRST_STRIKE],
+    ['doom', 'Doom Damage', 'attack_attributes', ATT_DOOM_DAMAGE],
+    ['destruction', 'Destruction', 'attack_attributes', ATT_DESTRUCTION],
+    ['illusion', 'Illusion', 'attack_attributes', ATT_ILLUSIONARY],
+  ].map(([key, label, field, bit]) => ({ key, label, kind: 'innate', bit: [field, bit],
+    tooltip: COM1_PENDING_TOOLTIP })),
+  // The combat-summon loader's conversions (`BU_UnitLoadToBattle`, `native/combat_start.c`).
+  { key: 'combatSummoned', label: 'Combat Summoned', kind: 'summon',
+    tooltip: 'The unit was summoned during the combat.\n'
+      + 'Its CoM 1 effects are not yet described.' },
+  ...unportedControls({
+    panel: [
+      ['caster', 'Caster'], ['exorcise', 'Exorcise'],
+      ['enchantment_resistanceToAll', 'Received res. to all'],
+      ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Holy Arms'],
+      ['resistElements', 'Resist Elements'], ['elementalArmor', 'Elemental Armor'],
+      ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['trueSight', 'True Sight'],
+      ['bless', 'Bless'], ['invulnerability', 'Invulnerability'], ['holyWeapon', 'Holy Weapon'],
+      ['lionheart', 'Lionheart'], ['holyArmor', 'Holy Armor'], ['charmOfLife', 'Charm of Life'],
+      ['enchantment_fear', 'Cloak of Fear'], ['animated', 'Animate Dead'],
+      ['blackSleep', 'Black Sleep'], ['blackPrayer', 'Black Prayer'], ['raiseDead', 'Raise Dead'],
+      ['weakness', 'Weakness'], ['wraithForm', 'Wraith Form'], ['eternalNight', 'Eternal Night'],
+      ['undead', 'Undead'], ['ccDefense', 'CC: +Defense'], ['ccFireBreath', 'CC: +Fire Breath'],
+      ['ccFlight', 'CC: +Flight'], ['enchantment_immolation', 'Immolation'],
+      ['flameBlade', 'Flame Blade'], ['shatter', 'Shatter'], ['warpAttack', 'Warp: Attack'],
+      ['warpDefense', 'Warp: Defense'], ['warpResist', 'Warp: Resist'], ['ironSkin', 'Iron Skin'],
+      ['enchantment_invisibility', 'Invisibility'],
+      ['enchantment_magicImmunity', 'Magic Immunity'],
+      ['guardianWind', 'Guardian Wind'], ['blur', 'Blur'], ['resistMagic', 'Resist Magic'],
+      ['haste', 'Haste'], ['vertigo', 'Vertigo'], ['mindStorm', 'Mind Storm'],
+      ['guardian', 'Guardian retort'], ['tactician', 'Tactician retort'],
+      ['supremeLight', 'Supreme Light'], ['endurance', 'Endurance'], ['bloodLust', 'Blood Lust'],
+      ['mysticSurge', 'Mystic Surge'], ['blazingMarch', 'Blazing March'],
+      ['survivalInstinct', 'Survival Instinct'], ['landLinking', 'Land Linking'],
+      ['focusMagic', 'Focus Magic'], ['spellLock', 'Spell Lock'],
+      ['guidingBeaconAura', 'Guiding Beacon aura'], ['divineBarrierAura', 'Divine Barrier aura'],
+      ['soulLinkerAura', 'Soul Linker aura'], ['badMoon', 'Bad Moon'],
+      ['natureConjunction', 'Nature Conjunction'],
+    ],
+    specialFlags: [],
+    globals: [
+      ['nodeAura', 'Node aura'], ['wallOfFire', 'Wall of Fire'], ['darkness', 'Darkness'],
+      ['chaosSurge', 'Chaos Surge enchantments'], ['rangedCheck', 'Ranged attack'],
+      ['rangedDist', 'Ranged attack distance'], ['warpReality', 'Warp Reality'],
+      ['cityWalls', 'City walls'], ['wallOfDarkness', 'Wall of Darkness'],
+      ['strategicDefender', 'Strategic defender'], ['realmWard', 'Realm Ward'],
+      ['heavenlyLight', 'Heavenly Light'],
+    ],
+  }),
+  ...[
+    ['stoningTouch', 'Stoning Touch', ATT_STONING_TOUCH],
+    ['deathTouch', 'Death Touch', ATT_DEATH_TOUCH],
+    ['lifeSteal', 'Life Steal', ATT_LIFE_STEAL],
+  ].map(([key, label, bit]) => ({ key, label, kind: 'specialFlag',
+    bit: ['attack_attributes', bit], tooltip: COM1_PENDING_TOOLTIP })),
+  ...[
+    ['poison', 'Poison Touch', 'attack_attributes', ATT_POISON],
+    ['holyBonus', 'Holy bonus', 'Attribs_2', BU_ATTRIBS2_HOLY_BONUS],
+    ['resistanceToAll', 'Res. to all', 'Attribs_2', BU_ATTRIBS2_RESIST_ALL],
+  ].map(([key, label, field, bit]) => ({ key, label, kind: 'specialFlag', bit: [field, bit],
+    positiveOnly: true, tooltip: COM1_PENDING_TOOLTIP })),
+].map(row => Object.freeze(row)));
 
 const COM2_CONTROLS = unportedControls({
   panel: [
@@ -1007,7 +1056,8 @@ const CONTROL_CONVERSIONS = Object.freeze({
 // frame.
 const CONTROL_KIND_PLACES = Object.freeze({
   innate: 'panel', mutation: 'panel', wizardGlobal: 'panel', retort: 'panel',
-  receivedBonus: 'panel', ally: 'panel', request: 'panel', unportedPanel: 'panel',
+  receivedBonus: 'panel', ally: 'panel', summon: 'panel', request: 'panel',
+  unportedPanel: 'panel',
   specialFlag: 'specialFlags', unportedSpecialFlag: 'specialFlags',
   global: 'globals', globalRequest: 'globals', unportedGlobal: 'globals',
 });
@@ -1022,7 +1072,7 @@ const UNIT_RECORD_KINDS = Object.freeze(['mutation']);
 // def's type.
 const CONTROL_KIND_TYPES = Object.freeze({
   innate: 'bool', mutation: 'bool', wizardGlobal: 'bool', retort: 'bool',
-  request: 'bool', receivedBonus: 'num', ally: 'bool',
+  request: 'bool', receivedBonus: 'num', ally: 'bool', summon: 'bool',
 });
 
 // The DOS special block's flags, by key: each DOS version's special-flag rows, in its table's

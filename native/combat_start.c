@@ -490,6 +490,87 @@ static int64_t FUN_75D93(EngineState *g,int64_t count,const int64_t *list){
   return di;                                                                   // 131:0x762F3
 }
 
+#if BUILD == COM1
+// The Demon's draw in BU_UnitLoadToBattle, `Random(COM1_DEMON_GRANT_DICE) == 1`
+// (com1:0x75D27..0x75D36), below battle slot COM1_DEMON_SLOT_FLOOR: taken as the face that gives
+// the grant (CLAUDE.md, *Rulings*, as F818 proposes it).
+static int64_t demon_grant_draw(void){return 1;}
+
+// BU_UnitLoadToBattle(battle_unit_idx, player_idx, unit_idx, cgx, cgy) -- combat.c, section
+// R9-G1a-R1 (com1:0x75C69..0x75D92): the loader of a unit created during the combat into battle
+// slot `battle_unit_idx` under player `player_idx`, with CoM 1's combat-summon conversions: every
+// unit it loads is made Fantastic, Paladins Life and Centaurs and Catapults Nature, and a Demon
+// gets its grant. Returns 0, or -1 where the Demon's draw withholds the grant and the conversions.
+// The squares `cgx` and `cgy` are not taken: the click states the units' squares (CLAUDE.md,
+// *Rulings*).
+static int64_t BU_UnitLoadToBattle(EngineState *g,int64_t battle_unit_idx,int64_t player_idx,
+                                   int64_t unit_idx){
+  ROUTINE();
+  Rec_BATTLE_UNIT *bu=engine_battle_unit(g,battle_unit_idx);
+  Load_Battle_Unit(g,unit_idx,bu);                                             // com1:0x75C8A
+  PUT(bu,controller_idx,player_idx,CAUSE_COMBAT_SETUP,0x75C9E);
+  // com1:0x75CA2..0x75CB7: cgx, target_cgx, cgy and target_cgy from the squares; not made.
+  // One `rep stosw` clears the five words from +0x4C (com1:0x75CB8..0x75CBE).
+  PUT(bu,move_anim_ctr,0,CAUSE_INITIAL,0x75CB8);
+  PUT(bu,Atk_FigLoss,0,CAUSE_INITIAL,0x75CB8);
+  PUT(bu,outline_magic_realm,0,CAUSE_INITIAL,0x75CB8);
+  PUT(bu,Moving,0,CAUSE_INITIAL,0x75CB8);
+  PUT(bu,action,0,CAUSE_INITIAL,0x75CB8);
+  // com1:0x75CBF..0x75D1A: the free picture slot and `bufpi = Combat_Figure_Load(type, slot)`,
+  // the figure picture; not modelled, as in FUN_75D93.
+  int64_t unit_type=(uint8_t)engine_unit(g,unit_idx)->type;                    // com1:0x75CF8..0x75D0A
+  int64_t result;
+  if(unit_type==COM1_UT_DEMON){                                                // com1:0x75D1B..0x75D1F
+    // From slot COM1_DEMON_SLOT_FLOOR the grant needs no draw and its word is the figure picture,
+    // which is not modelled (com1:0x75D21..0x75D25).
+    if(battle_unit_idx>=COM1_DEMON_SLOT_FLOOR)
+      NOT_PORTED("BU_UnitLoadToBattle's Demon grant from battle slot 19 (com1:0x75D25)");
+    if(demon_grant_draw()!=1){                                                 // com1:0x75D27..0x75D36
+      result=-1;                                                               // com1:0x75D38
+      goto battlefield_tail;                                                   // com1:0x75D3B
+    }
+    PUT(bu,Spec_Att_Attrib,COM1_DEMON_SAVE_MODIFIER,CAUSE_COMBAT_SUMMONED,0x75D3D);
+    PUT(bu,Attribs_1,(bu->Attribs_1&0x00FFu)|((uint32_t)COM1_DEMON_ATTRIBS_1_HIGH<<8),
+      CAUSE_COMBAT_SUMMONED,0x75D42);                                          // high byte
+    PUT(bu,attack_attributes,bu->attack_attributes|ATT_LIFE_STEAL|ATT_DEATH_TOUCH,
+      CAUSE_COMBAT_SUMMONED,0x75D47);                                          // raw 0x0208
+    // One word store over mana_max and mana: the draw's taken edge leaves 0 (com1:0x75D35).
+    PUT(bu,mana_max,0,CAUSE_COMBAT_SUMMONED,0x75D4D);
+    PUT(bu,mana,0,CAUSE_COMBAT_SUMMONED,0x75D4D);
+  }
+  if(unit_type==COM1_UT_PALADINS)                                              // com1:0x75D51..0x75D54
+    PUT(bu,race,rt_Life,CAUSE_COMBAT_SUMMONED,0x75D56);
+  if(unit_type==COM1_UT_CENTAURS||unit_type==COM1_UT_CATAPULT)                 // com1:0x75D5B..0x75D63
+    PUT(bu,race,rt_Nature,CAUSE_COMBAT_SUMMONED,0x75D65);
+  result=0;                                                                    // com1:0x75D6A
+  PUT(bu,Abilities,bu->Abilities|UA_FANTASTIC,CAUSE_COMBAT_SUMMONED,0x75D6C);
+battlefield_tail:
+  BU_Apply_Battlefield_Effects(g,bu);                                          // com1:0x75D84
+  return result;                                                               // com1:0x75D8B
+}
+
+// FUN_75BE4(player_idx, unit_idx, cgx, cgy) -- combat.c, section F455.3 (com1:0x75BE4..0x75C68,
+// far 0310:0061): the battle-slot placement of a unit created during the combat. Below
+// COM1_BATTLE_UNIT_APPEND_LIMIT battle units it loads `unit_idx` into the next slot and counts
+// it; at the limit it reuses the slot of a summoned unit that is no longer active, which is not
+// ported. The squares are not taken (BU_UnitLoadToBattle). The loaded records are the summoned
+// unit's participation records, which the snapshot keeps for the matchup query, as FUN_75D93's
+// does for a unit the combat start loads.
+static void FUN_75BE4(EngineState *g,int64_t player_idx,int64_t unit_idx){
+  ROUTINE();
+  Rec_DGROUP *D=&g->DGROUP;
+  if(D->_combat_total_unit_count>=COM1_BATTLE_UNIT_APPEND_LIMIT)               // com1:0x75BEC..0x75BF1
+    NOT_PORTED("FUN_75BE4's reuse of a summoned unit's battle slot (com1:0x75C0F..0x75C63)");
+  int64_t slot=D->_combat_total_unit_count;
+  BU_UnitLoadToBattle(g,slot,player_idx,unit_idx);                             // com1:0x75BF3..0x75C06
+  PUT(D,_combat_total_unit_count,(int64_t)D->_combat_total_unit_count+1,
+    CAUSE_COMBAT_SETUP,0x75C09);
+  g->entry_battle=*engine_battle_unit(g,slot);
+  g->entry_unit=*engine_unit(g,unit_idx);
+  g->entry_stated=1;
+}
+#endif
+
 // FUN_6D18C(idx) -- combat.c, section F399: active-unit select.
 static void FUN_6D18C(EngineState *g,int64_t idx){
   ROUTINE();

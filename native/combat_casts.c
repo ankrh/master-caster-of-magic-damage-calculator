@@ -662,6 +662,37 @@ static Resolution F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t t
 #endif
 }
 
+#if BUILD == COM1
+// --- CoM 1's cast exit and the resolver's class-0 case -- combat.c, sections F313.D, P1.1, F455.3
+//
+// Spell_Resolve_Exit(): the resolver's exit, which every CoM 1 case leaves through (F449.5e,
+// *The resolver*): the two opaque calls 0318:0020 (0x767A0) and 0008:0503 (0x6DC3)
+// (com1:0x82F61, 0x82F66), which write no field a ported routine reads (the census at the head
+// of this file; F455.3.com1-summon.evidence.md for CoM 1), and the jump to
+// `Calc_Battlefield_Bonuses(g_C520)` (com1:0x82F6B -> 0x82A9C, 0x82AA0; P1.1), whose CoM 1 tail
+// rebuilds every battle unit (com1_relocated_battle_unit_tail, native/combat_start.c).
+static void Spell_Resolve_Exit(EngineState *g){
+  ROUTINE();
+  Calc_Battlefield_Bonuses(g,g->DGROUP.g_C520);                                // com1:0x82AA0
+}
+
+// Spell_Resolve_Summon_Case(ctrl_idx, unit_idx): the resolver's class-0 case (com1:0x82EFF..
+// 0x82F5F) from its test of Create_Unit's return, for the unit `unit_idx` the case's
+// `Create_Unit(type, ctrl_idx, 0, 0, UNITS_WP_COMBAT_SUMMON, CREATE_UNIT_NO_CITY)` made
+// (com1:0x82F04..0x82F21), which the translation states (native/translate.c), and then the
+// exit. The case's `g_C51E = 0` (com1:0x82EFF) is not made: nothing modelled reads it. The
+// arrival call `0xAF380(count - 1, cgx, cgy, spell, caster)` (com1:0x82F57) writes the unit's
+// target square, the redraw's display fields and its status, 4 and then 0 again, which it
+// already holds (F455.3.com1-summon.evidence.md, *The arrival call*); none is read before the
+// click, which states the squares and whose redraw computes the display fields (CLAUDE.md,
+// *Rulings*), so it is not made.
+static void Spell_Resolve_Summon_Case(EngineState *g,int64_t ctrl_idx,int64_t unit_idx){
+  ROUTINE();
+  FUN_75BE4(g,ctrl_idx,unit_idx);                                              // com1:0x82F32..0x82F45
+  Spell_Resolve_Exit(g);                                                       // com1:0x82F5F -> 0x82F61
+}
+#endif
+
 // --- Spell_Resolve(spell_idx, target_idx, arg_0A, ...) -- combat.c, section F313.D ---
 // The resolver 0378:0048 (131:0x81DBE): its prologue, class dispatch, the class-1 island (Haste's
 // store and the enchantment store), the class-13/16 island, the class-14 island, the class-5 case

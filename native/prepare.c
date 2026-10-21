@@ -8,7 +8,8 @@
 // is still card a's first action. The unit's stored level is stated first, then the marked
 // overland requests and conversions run in their stages on the persistent records the combat loads
 // from (run_overland_stages, through native/overland.c), then the combat start (FUN_6B110,
-// native/combat_start.c) and the damaged city walls on the battlefield it built, then the combat
+// native/combat_start.c) and the damaged city walls on the battlefield it built, then, for a CoM 1
+// unit summoned during the combat, the summon, then the combat
 // requests (run_requests, through native/combat_casts.c), and then the card's Damage Taken is
 // applied to its unit; the records as they stand are the click's state. Which of the combat
 // requests and the damage comes first is a convention: both fall after the combat start and
@@ -17,7 +18,9 @@
 // (native_unit_fill).
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
-// The battle unit the card's unit loads into: the combat routine loads it first, alone.
+// The battle unit the card's unit loads into: the combat routine loads it first, alone, and a
+// unit summoned during the combat is the first the summon loads (FUN_75BE4,
+// native/combat_start.c), into a combat that loaded none.
 #define CARD_BATTLE_UNIT 0
 
 // The total damage the battle record `bu` holds: its damage kinds' sum, which must agree with its
@@ -461,7 +464,8 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   const int64_t L=0,S=1;
   int64_t list[1];
   int64_t count=0;
-  if(in->card==L)list[count++]=L;
+  // A unit summoned during the combat is not on the attacker's list: it does not exist yet.
+  if(in->card==L&&!in->combat_summoned)list[count++]=L;
   FUN_6B110(g,L,S,list,count,g->combat_square.wx,g->combat_square.wy,g->combat_square.wp);
   // Damaged city walls are walls whose every segment Wall Crusher damaged, the `walls[]` word 2
   // (CLAUDE.md, *Rulings*), before the click: each segment the builder (FUN_D8FC8) left intact is
@@ -471,6 +475,13 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
       if(g->battlefield.walls[i]==WALLS_CELL_UNKNOWN_1)
         PUT_STATED_AT(&g->battlefield,walls,i,WALLS_CELL_DAMAGED,CAUSE_CITY_WALLS,
           "ruling:damaged city walls are walls whose every segment is damaged");
+#if BUILD == COM1
+  // A unit summoned during the combat (CoM 1's Combat Summoned) is summoned after the combat
+  // start and before the combat requests, which may target it: the resolver's class-0 case, cast
+  // by its owner, runs on the unit its Create_Unit made (Spell_Resolve_Summon_Case,
+  // native/combat_casts.c; native/translate.c).
+  if(in->combat_summoned)Spell_Resolve_Summon_Case(g,engine_unit(g,in->card)->owner_idx,in->card);
+#endif
   run_requests(g,in,stage);
   apply_card_damage(g,in);
   if(g->unsupported[0])__builtin_memset(&prep_unit,0,sizeof prep_unit);

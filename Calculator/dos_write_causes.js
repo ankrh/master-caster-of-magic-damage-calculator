@@ -163,6 +163,8 @@ const DOS_WRITE_CAUSES = (() => {
     named('guardianNode', 'change', 'Guardian Spirit node'),
     named('stasis', 'change', 'Stasis'),
     named('herbMastery', 'change', 'Herb Mastery'),
+    // CoM 1's combat-summon loader (`combat.c`, R9-G1a-R1) and the record its summon creates.
+    named('combatSummoned', 'change', 'Combat Summoned'),
   ];
   const kinds = ['change', 'reset', 'recompute', 'stated', 'inactive'];
   const controls = new Map(MOM131_CONTROLS.map(row => [row.key, row]));
