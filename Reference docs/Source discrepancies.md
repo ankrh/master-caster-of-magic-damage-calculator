@@ -1,19 +1,22 @@
 # Source discrepancies — manual vs helptext vs script
 
-Where the three Warlord sources disagree about a mechanic. Each entry quotes all three so the
-conflict can be judged without re-deriving it.
+Where the sources disagree about a mechanic. Each entry quotes every source so the conflict can
+be judged without re-deriving it.
 
-**Scope is Warlord only.** A three-way comparison is impossible for MoM, CoM and CoM2, because
-those versions ship their combat scripts as empty stubs and resolve mechanics inside
-`Caster.exe` (see the root `CLAUDE.md`). Two-way conflicts in those versions and unresolved
-mechanic questions belong in `Engine verification evidence.md`, and open work in `TASKS.md`; this
-file is specifically the evidence register for *script-vs-prose* conflicts.
+**Scope.** Warlord's script-against-prose conflicts (§1–§16), where a three-way comparison is
+possible, and, for the versions that ship no combat scripts, the conflicts between the executable
+and its shipped prose that a control description had to settle (§17 onward: CoM2 §17, CoM 1
+§18–§27). Unresolved mechanic questions belong in `Engine verification evidence.md`, and open
+work in `TASKS.md`.
 
 Sources cited:
 - **Manual** — `Warlord manual v1.5.12.9.html`, by PDF-page anchor; verify visual details
-  against `Warlord_Manual v1.5.12.9.pdf`.
+  against `Warlord_Manual v1.5.12.9.pdf`. For CoM 1, `CoM1manual.HTML`, by line.
 - **Helptext** — `Unit rosters/Warlord mod unit data/HELP.TXT`, by entry (`#Spell X` / `#UA X`).
+  For CoM 1, `CoM helptext.txt`, by line.
 - **Script** — `Script source/Warlord 1.5.12.9/`, by `file:line`.
+- **Binary** — for CoM 1, `WIZARDS.EXE` (`MoM binary analysis.md`, *The binaries*), by `com1:`
+  address, through the reconstructions under `DOS reconstructed/`.
 
 **The script wins on contested behaviour** — it is what executes. Two caveats:
 `MASTER.CAS`'s trailing `:comments:` are *not* script, and have been wrong every time they were
@@ -38,6 +41,17 @@ file shows.
 | 14 | Stoning/Death Touch — magical-ranged delivery | manual and helptext state a blanket exclusion | resolved (script/dispatcher record placement) |
 | 15 | Clockwork Tinmen — destroying mechanical units | manual, helptext *and* the calculator; the roster and the spell table disagree with all three | resolved (roster/spell table) |
 | 16 | Ballistics Training — Ranged To-Hit amount | manual (stale since v1.5.12.8) | resolved (script/helptext) |
+| 17 | CoM2 Bless — defense against breath and gaze | CoM2 helptext | resolved (binary) |
+| 18 | CoM 1 High Prayer — attack and To Hit | manual (+3 attack); helptext `:2615` (+2 To Hit) | resolved (binary) |
+| 19 | CoM 1 Spell Ward — stat penalties | manual (−4/−4) | resolved (binary) |
+| 20 | CoM 1 item powers — Endurance/Giant Strength replacements | helptext retains the old powers; manual's Inner Fire +1 attack | resolved (binary) |
+| 21 | CoM 1 Supernatural — damage floor | helptext | resolved (binary) |
+| 22 | CoM 1 Stasis — a defender in stasis | helptext | resolved (binary) |
+| 23 | CoM 1 First Strike — the 24 limit | helptext | resolved (binary) |
+| 24 | CoM 1 Bless — defense against spells and touch | helptext | resolved (binary) |
+| 25 | CoM 1 Haste — the counterattack | helptext | resolved (binary) |
+| 26 | CoM 1 Blur and Invisibility — what is negated | helptext | resolved (binary) |
+| 27 | CoM 1 Wind Walking — in combat | helptext | resolved (binary) |
 
 The table's `Status` column records the durable **source-resolution outcome**, not project work
 state. Any calculator or documentation follow-up is tracked in `TASKS.md`.
@@ -473,6 +487,129 @@ that set. The CoM 2 helptext welds that true clause to a false defense clause.
 **Resolved (binary).** Bless gives no defense against breath or gaze. The calculator's gate is
 already correct and F211's tooltip stands; nothing moved. Whether the missing `or isbreath` is an
 engine bug rather than a design choice is **H2**.
+
+## 18. CoM 1 High Prayer — attack and To Hit
+
+- **Manual** `CoM1manual.HTML:8727`: *"+1 To Defend, +1 To hit, 3 attack, 3 resistance"*, and
+  2 defense.
+- **Helptext** `CoM helptext.txt:1060`: attack and defense +2, resistance +3, *"+1 to hit and to
+  defend"*. `:2615`, the enchantment's unit-view entry, has attack, *"ability to hit"* and defense
+  *"all increased by 2"*, and To Hit and To Block +10% besides.
+- **Binary** `BU_Apply_Battlefield_Effects`, `com1:0x9024E..0x902FF` (`native/unitcalc.c`): To
+  Hit +1, To Block +1, resistance +1 and +2, melee +2 (where positive) and defense +2.
+
+**Resolved (binary).** +2 melee, +2 defense, +3 resistance, +10% To Hit and +10% To Block. The
+manual's +3 attack and `:2615`'s +2 To Hit are both wrong; `:1060` is right.
+
+## 19. CoM 1 Spell Ward — stat penalties
+
+- **Manual** `CoM1manual.HTML:10202`: Fantastic creatures of the realm *"lose -2 To Hit, 4
+  defense and 4 resistance"*.
+- **Helptext** `CoM helptext.txt:503`: *"-2 To Hit penalty, -3 defense penalty, and -3 resistance
+  penalty"*.
+- **Binary** `BU_Apply_Battlefield_Effects`, `com1:0x90A64..0x90A9B`: for a realm race other than
+  no realm's, the ward of `9 + race − Nature` gives To Hit −2, defense −3, resistance −3.
+
+**Resolved (binary).** The helptext is right and the manual is the outlier. (The former Q19
+named the helptext as the −4 source; the −4 is the manual's.) The ward's counter of combat spells
+is a deliberate deviation in `CLAUDE.md` and is not modelled.
+
+## 20. CoM 1 item powers — Endurance and Giant Strength replaced
+
+- **Manual** `CoM1manual.HTML:15941`, `:15952`, `:15958`: new item powers Teleportation (replacing
+  Endurance), Inner Fire (*"Replaces the removed Giant Strength"*, with Immolation, Cold and Fire
+  Immunity *"and +1 attack"*) and Divine Protection (Lucky and Death Immunity).
+- **Helptext** `CoM helptext.txt:2183`, `:2492` (Endurance) and `:2519` (Giant Strength) keep
+  the old powers and name none of the three new ones.
+- **Binary** (`DOS reconstructed/R6.1e.evidence.md`, `R6.1g.evidence.md`): the old bits grant the
+  teleport movement bit, Fire and Cold Immunity with Immolation, and Death Immunity with Lucky
+  (`com1:0x8DD11..0x8DD59`); both of Giant Strength's attack blocks are NOP-filled, and the
+  item-power helper never tests Inner Fire's bit.
+
+**Resolved (binary).** The manual's replacements, without Inner Fire's +1 attack, which nothing
+implements. Hero equipment is not yet a calculator input, so no control describes these powers.
+
+## 21. CoM 1 Supernatural — damage floor
+
+- **Helptext** `CoM helptext.txt:3285`: an attack dealing 7 or more *"will deal a minimal amount
+  of (base damage-5)/2 damage"*.
+- **Binary** (`DOS reconstructed/F449.5d.com1-attack.evidence.md`, *Supernatural*): the resolver's
+  one Supernatural test is dead (`EB 14` at `com1:0x99D5D`); the floor `sar(h − 5, 1)` of the
+  attack roll's hits is Destruction's (`com1:0x9984B`, applied below defense 80 at `0x9985B`).
+
+**Resolved (binary).** Supernatural changes nothing at the click and is not offered; the
+Destruction description carries the floor.
+
+## 22. CoM 1 Stasis — a defender in stasis
+
+- **Helptext** `CoM helptext.txt:475`: in combat the target *"cannot act for the remainder of
+  combat"*; `:2456` *"This unit cannot act."*
+- **Binary** (`DOS reconstructed/F457.2.com1-combat-requests.evidence.md`, *Port decisions*): the
+  preparation pass's stop store leaves the unit no movement (`com1:0x6C9B4..0x6C9DC`), which
+  refuses a click it would make; no attack routine reads the Stasis bit, so the unit still
+  counterattacks and takes damage as usual.
+
+**Resolved (binary).** Stasis stops the unit's own attack only.
+
+## 23. CoM 1 First Strike — the 24 limit
+
+- **Helptext** `CoM helptext.txt:2087`: the unit may *"deal up to 24 of its damage"* before
+  hand-to-hand attacks.
+- **Binary** `BU_AttackTarget`, `com1:0x996A8..0x996B2` (`F449.5d`): First Strike applies only
+  when the defender's `(int8)(hits − front_figure_damage)` is below 25; the strike's damage is not
+  capped.
+
+**Resolved (binary).** First Strike works in full against a target whose front figure has less
+than 25 HP left, and not at all otherwise.
+
+## 24. CoM 1 Bless — defense against spells and touch
+
+- **Helptext** `CoM helptext.txt:845`: +5 defense and resistance *"against all Chaos or Death
+  realm spells, breath, gaze or touch attacks"*; `:2219`, `:2480` likewise.
+- **Binary** `Battle_Unit_Defense_Special`, `com1:0x9A6D3..0x9A6D7` (`F449.5d`): the +5 defense
+  needs an attack type above 39, so the damage-spell routine's type 39 (`com1:0x871B6`), melee,
+  missile and magical ranged attacks are excluded. The resistance half (`com1:0x9912A`) holds for
+  every Chaos and Death roll, the touches' among them.
+
+**Resolved (binary).** +5 defense against Chaos and Death breath and gaze attacks only; +5
+resistance against Chaos and Death.
+
+## 25. CoM 1 Haste — the counterattack
+
+- **Helptext** `CoM helptext.txt:538`: Haste doubles the *"number of attacks (both melee and
+  ranged)"*; `:2270` likewise.
+- **Binary** `BU_AttackTarget` (`F449.5d`): the defender's Haste repeat of its counterattack is
+  gone (`JMP 0x998C1` at `com1:0x99849`).
+
+**Resolved (binary).** Haste repeats the unit's own attacks, not its counterattack.
+
+## 26. CoM 1 Blur and Invisibility — what is negated
+
+- **Helptext** `CoM helptext.txt:335`: *"20% chance that each point of damage done to the target
+  unit will miss"* (Blur); `:433`, `:2000`: *"20% chance for each hit to miss"* (Invisibility).
+- **Binary** `BU_ProcessAttack`, `com1:0x9A216..0x9A292` (`F449.5d`): after the attack roll and
+  before the defense roll, each hit is removed where `Random(100)` is at most the chance (20, or
+  30 for both), unless the attacker has Illusions Immunity.
+
+**Resolved (binary).** Hits, before defense, as the Invisibility entry says; Blur's *"point of
+damage"* is loose.
+
+## 27. CoM 1 Wind Walking — in combat
+
+- **Helptext** `CoM helptext.txt:440`, `:2018`, `:2192`: *"Does not work in combat."*
+- **Binary**: Wind Walking does not make a unit flying for `BU_Can_Reach_Target` (`JMP` at
+  `com1:0x763C6`, `DOS reconstructed/F449.3.com1-click.evidence.md`), but the combat entry's
+  water test (`0x9E979`, byte-identical to 1.31's, `F449.5h`) still lets the side of a unit with
+  it take part in water combat.
+
+**Resolved (binary).** The Wind Walking description states the water combat effect alone.
+
+**CoM 1 checks with no discrepancy.** Weakness: `CoM helptext.txt:1135` says Death Immunity has
+no effect on it, and the target screen skips both realm tests for it (`com1:0x86272`). Mass
+Invisibility: `:2627` (*"As invisibility"*) agrees with the store, which sets the Invisibility
+ability bit (`com1:0x904C5`). Terror: `:1266` (resist at −3, −1 To Hit whether or not the unit
+cowers) agrees with the preparation pass (`com1:0x6C73D`, `0x6C763`) and the recompute
+(`com1:0x9056B`).
 
 ## Script checks with no calculator discrepancy
 

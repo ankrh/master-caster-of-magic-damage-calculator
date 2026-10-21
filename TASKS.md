@@ -20,8 +20,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
 | 2 | **F820** | The rest of the CoM 1 fixture re-baseline (the stale ones re-baselined row by row since F456; eight after F457.4; Create Undead routing fixtures; `predefPhantomWarriorsVsGreatDrakeCoM`'s replacement; the remaining `toBlkMod` and dead-input sweep), and the UI suites resumed for CoM 1. Category: other. |
 | 3 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
-| 4 | **F270.2** | CoM 1 control descriptions. Needs F820. Category: documentation. |
-| 5 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 4 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
@@ -251,18 +250,6 @@ that `TESTS.md` resumes the UI suites for CoM 1.
 Approved 2026-10-20 by the user in conversation. Category: **other**. As F792 for CP 1.60: the
 combination sweep (`tools/combination_sweep.js`) over CoM 1 against the oracle, each
 disagreement filed. Ask before runs longer than a few minutes.
-
-## F270.2 — CoM 1 control descriptions
-
-Approved 2026-10-20 by the user in conversation. Category: **documentation**. As F270.1 for
-CP 1.60: CoM 1's control descriptions in `Calculator/control_tables.js`, source-verified against
-the port, with `TOOLTIPS.md` as the wording reference. Where the helptext or manual disagrees with
-the binary, the description states the binary and the disagreement goes to `Reference
-docs/Source discrepancies.md`. Leads: High Prayer's +3 attack text against +2 (formerly Q6); the
-ward helptext's −2 To Hit, −4 Defense, −4 Resistance against the executed `0x90A87..0x90A9B`
-writes of −2/−3/−3 (formerly Q19); the helptext's retained Endurance and Giant Strength powers
-against the manual's Teleportation, Inner Fire and Divine Protection, which the binary matches
-(formerly Q21).
 
 ## F560 — CoM 1 spell-data writers
 

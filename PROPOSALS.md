@@ -367,3 +367,41 @@ Text:
   Player 0's unit list picks the card's unit, and is cancelled when it lists none. After a return,
   a stored overland unit enchantment that cannot be cast in combat is refused: the return cleared
   it (`com1:0xAB32A`, `0xAB724`).
+
+Document: TOOLTIPS.md
+Section: Tooltip style guide, second paragraph
+Change: deletion
+Text:
+MoM 1.31 and MoM CP 1.60 have authored descriptions. Other versions show that combat
+
+Document: TOOLTIPS.md
+Section: Tooltip style guide, second paragraph
+Change: addition
+Text:
+MoM 1.31, MoM CP 1.60 and CoM 6.08 have authored descriptions. Other versions show that combat
+
+Document: TOOLTIPS.md
+Section: Control tooltips, Layout, item 4
+Change: deletion
+Text:
+   `MoM CP 1.60 bug:`), with as many lines as the bugs need. A bug the calculator does not
+
+Document: TOOLTIPS.md
+Section: Control tooltips, Layout, item 4
+Change: addition
+Text:
+   `MoM CP 1.60 bug:`, `CoM 6.08 bug:`), with as many lines as the bugs need. A bug the calculator does not
+
+Document: TOOLTIPS.md
+Section: Vocabulary, first bullet
+Change: deletion
+Text:
+  "Fantastic and Generic units (Trireme, Galley, Warship and Catapult)", and in MoM CP 1.60
+  "Fantastic units".
+
+Document: TOOLTIPS.md
+Section: Vocabulary, first bullet
+Change: addition
+Text:
+  "Fantastic and Generic units (Trireme, Galley, Warship and Catapult)", and in MoM CP 1.60 and CoM 6.08
+  "Fantastic units".
