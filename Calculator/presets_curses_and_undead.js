@@ -129,7 +129,7 @@ definePresets({
     desc: 'Righteousness vs Life Steal −30 (CP 1.60): as in 1.31, Combat_Effective_Resistance adds 30 against a Death attack (160:0x990D5), so resistance 35 − 30 leaves Life Steal a drain of 1.494 HP, healed to A and booked as undeath damage. The melee 1 at 100% meets the defender\'s one defense die at 30% (faces 8 to 10 of Random(10), 153/512): 0.701 regular, 2.195 in all. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 30, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
-    b: { atk:0, def:1, toBlkMod:70, res:5, hp:60, abilities: { righteousness: true } },
+    b: { atk:0, def:1, res:5, hp:60, abilities: { righteousness: true } },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 2.195, sdDmgToB: 1.859, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 0.701, sdRegDmgToB: 0.458, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
   },
   righteousnessDeathGaze: {
@@ -313,7 +313,7 @@ definePresets({
     version: V_COM,
     a: { toHitMod: 70, atk:0, rtbType:'missile', rtb:3, hp:10, abilities: { guidingBeaconAura:5 } },
     b: { atk:0, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8, sdDmgToB: 0.000 },
   },
   guidingBeaconExcludesThrownCoM: {
@@ -350,13 +350,57 @@ definePresets({
     b: { atk:0, def:1, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { soulLinkerAura:5 } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.500, sdDmgToB: 0.500 },
   },
-  realmWardCoM: {
+  spellWardChaosCoM1: {
     desc: "CoM 1's Realm Ward, stated by the Spell Ward: Chaos checkbox (Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), takes 2 To Hit, 3 Defense and 3 Resistance from a unit of the warded realm (city enchantment 9 + race - Nature, com1:0x90A70..0x90A91). B's Chaos Defense 6 becomes 3: 8 melee hits at 100% to hit against 3 dice blocking about 30% each deal 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward the 6 dice leave 6.200.",
     spellWardChaos: true,
     version: V_COM,
     a: { atk:8, toHitMod:70, hp:10 },
     b: { atk:0, def:6, res:7, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.100, sdDmgToB: 0.794 },
+  },
+  spellWardNatureCoM1: {
+    desc: "CoM 1's Realm Ward, the Spell Ward: Nature checkbox: as spellWardChaosCoM1 for the Nature byte (city enchantment 9 + race - Nature, com1:0x90A70..0x90A91). B's Nature Defense 6 becomes 3, and 8 melee hits at 100% to hit deal 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward, 6.200.",
+    spellWardNature: true,
+    version: V_COM,
+    a: { atk:8, toHitMod:70, hp:10 },
+    b: { atk:0, def:6, res:7, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.100, sdDmgToB: 0.794 },
+  },
+  spellWardSorceryCoM1: {
+    desc: "CoM 1's Realm Ward, the Spell Ward: Sorcery checkbox: as spellWardChaosCoM1 for the Sorcery byte (com1:0x90A70..0x90A91). B's Sorcery Defense 6 becomes 3: 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward, 6.200.",
+    spellWardSorcery: true,
+    version: V_COM,
+    a: { atk:8, toHitMod:70, hp:10 },
+    b: { atk:0, def:6, res:7, hp:10, identity: { baseFantastic: true, baseRace: 'Sorcery' } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.100, sdDmgToB: 0.794 },
+  },
+  spellWardLifeCoM1: {
+    desc: "CoM 1's Realm Ward, the Spell Ward: Life checkbox: as spellWardChaosCoM1 for the Life byte (com1:0x90A70..0x90A91). B's Life Defense 6 becomes 3: 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward, 6.200.",
+    spellWardLife: true,
+    version: V_COM,
+    a: { atk:8, toHitMod:70, hp:10 },
+    b: { atk:0, def:6, res:7, hp:10, identity: { baseFantastic: true, baseRace: 'Life' } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.100, sdDmgToB: 0.794 },
+  },
+  spellWardDeathCoM1: {
+    desc: "CoM 1's Realm Ward, the Spell Ward: Death checkbox: as spellWardChaosCoM1 for the Death byte (com1:0x90A70..0x90A91). B's Death Defense 6 becomes 3: 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward, 6.200.",
+    spellWardDeath: true,
+    version: V_COM,
+    a: { atk:8, toHitMod:70, hp:10 },
+    b: { atk:0, def:6, res:7, hp:10, identity: { baseFantastic: true, baseRace: 'Death' } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.100, sdDmgToB: 0.794 },
+  },
+  spellWardDeathWrongRealmCoM1: {
+    desc: "CoM 1's Realm Ward takes nothing from a unit of another realm: the Death ward is city enchantment 9 + Death - Nature, and a Life unit reads the Life byte (com1:0x90A70..0x90A91), so B keeps Defense 6 and 8 melee hits at 100% to hit deal 6.200. The attack instrument (tools/attack_compare.js) agrees (enumerated). Reading any ward would give 7.100.",
+    spellWardDeath: true,
+    version: V_COM,
+    a: { atk:8, toHitMod:70, hp:10 },
+    b: { atk:0, def:6, res:7, hp:10, identity: { baseFantastic: true, baseRace: 'Life' } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.200, sdDmgToB: 1.122 },
+    vacuity: {
+      'combat.spellWardDeath':
+        'Keep, and the absence is the rule under test: the ward reads only the byte of the unit\'s own realm.',
+    },
   },
 
   // --- CoM 2 Spell Ward ---
@@ -495,7 +539,7 @@ definePresets({
     version: V_COM,
     a: { toHitMod: 70, rtbType:'missile', rtb:5, hp:10, abilities: { warpAttack: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   warpDefenseHalfMoM: {
@@ -638,7 +682,7 @@ definePresets({
     version: V_COM,
     darkness: true,
     a: { atk:4, toHitMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Death' }, abilities: { warpAttack: true } },
-    b: { atk:0, def:0, toBlkMod:70, hp:10 },
+    b: { atk:0, def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   gazeLevelLadderMoM: {
@@ -756,7 +800,7 @@ definePresets({
     version: V_COM,
     a: { toHitMod: 70, rtbType:'boulder', rtb:5, hp:10, abilities: { weakness: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   weaknessMagicRangedNotAffectedMoM: {
@@ -779,7 +823,7 @@ definePresets({
     version: V_COM,
     a: { toHitMod: 70, rtbType:'magic_c', rtb:5, hp:10, abilities: { weakness: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   weaknessBreathNotAffectedCoM2: {
@@ -1039,7 +1083,7 @@ definePresets({
     version: V_COM,
     a: { rtbType:'missile', rtb:1, toHitMod:20, hp:10, abilities: { vertigo: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.400 },
   },
   vertigoDefenseMoM: {
@@ -1189,29 +1233,29 @@ definePresets({
 
   // --- Animate Dead ---
   animatedBypassesWeaponImmunityCoM: {
-    desc: 'Animated normal unit in CoM becomes fantastic_death and gains +1 attack: 5 atk → 6 vs def 2 with defender Weapon Immunity bypassed → 5.4',
+    desc: "Animated normal unit in CoM becomes fantastic_death and gains +1 attack: 5 atk → 6 vs def 2 with defender Weapon Immunity bypassed → 5.4. The animated unit's record keeps the regular damage it died of, all 10 of its hit points: Animate Dead restores its figures and writes no damage kind (com1:0xAB474..0xAB782), and the category reads the record. The attack instrument (tools/attack_compare.js) agrees (enumerated), records included.",
     version: V_COM,
     a: { atk:5, toHitMod:70, hp:10, abilities: { animated: true } },
     b: { def:2, hp:10, abilities: { weaponImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.400, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.400, sdDmgToB: 0.648, regDmgToA: 10.000, sdRegDmgToA: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
         'Keep, and the absence is the rule under test: Animated makes the attacker fantastic_death, and a Fantastic attacker is outside Weapon Immunity. Animated is the live half at delta 3.34, carrying both the bypass and its +1 attack. version-dead is literally true and uninformative: the only other com_6.08 preset that configures weaponImmunity, heavenlyLightMagicWeaponCoM, is also an absence claim, so CoM 1\'s positive Weapon Immunity behaviour is unasserted.',
     },
   },
   animatedAttackAndToHitCoM: {
-    desc: 'Animated grants +1 attack and +10% To Hit in CoM: 1 atk at +20% base becomes 2 atk at 60% vs 0 def → 1.2',
+    desc: "Animated grants +1 attack and +10% To Hit in CoM: 1 atk at +20% base becomes 2 atk at 60% vs 0 def → 1.2. The animated unit's record keeps the regular damage it died of, all 10 of its hit points: Animate Dead restores its figures and writes no damage kind (com1:0xAB474..0xAB782), and the category reads the record. The attack instrument (tools/attack_compare.js) agrees (enumerated), records included.",
     version: V_COM,
     a: { atk:1, toHitMod:20, hp:10, abilities: { animated: true } },
     b: { def:0, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.693 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.693, regDmgToA: 10.000, sdRegDmgToA: 0.000 },
   },
   animatedGrantsWeaponImmunityCoM: {
-    desc: 'Animated grants Weapon Immunity in CoM: normal 1-attack attacker only deals damage if all 9 defense dice fail → 0.040',
+    desc: "Animated grants Weapon Immunity in CoM: normal 1-attack attacker only deals damage if all 9 defense dice fail → 0.040. The animated unit's record keeps the regular damage it died of, all 10 of its hit points: Animate Dead restores its figures and writes no damage kind (com1:0xAB474..0xAB782), and the category reads the record. The attack instrument (tools/attack_compare.js) agrees (enumerated), records included.",
     version: V_COM,
     a: { atk:1, toHitMod:70, hp:10 },
     b: { def:0, hp:10, abilities: { animated: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.040, sdDmgToB: 0.197 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.040, sdDmgToB: 0.197, regDmgToB: 10.040, sdRegDmgToB: 0.197 },
   },
   animatedBreathBonusCoM2: {
     desc: 'Animated grants +1 thrown strength in CoM2: 1 thrown → 2, 100% hit vs 0 def → 2.0, against 1.0 without it. Base melee is 0 so the thrown channel is measured alone, and the defender holds 10 hit points: at the earlier 1 melee against a 2 HP defender the pool clipped 3 to 2 and printed the same 2.0 with the bonus removed.',
@@ -1228,11 +1272,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.400, sdDmgToB: 0.648 },
   },
   warpDefenseSignedBeforeTacticianCoM: {
-    desc: 'CoM 1 Mind Storm makes Defense -4; Warp Defense truncates -4/3 to -1 before hero Tactician adds 2, ending at 1.',
+    desc: 'CoM 1 Mind Storm makes Defense -4; Warp Defense truncates -4/3 to -1 before hero Tactician adds 2, ending at 1. Three melee hits at 100% meet that one Defense die, which blocks on faces 8 to 10 of Random(10), 153/512 under the game\'s 9-bit weighting: 3 - 153/512 = 2.701, spread 0.458. Pending until CoM 1 heroes are ported, so the numbers are authored from this arithmetic, not generated.',
     version: V_COM,
     a: { atk:3, toHitMod:70, hp:10 },
-    b: { identity: { isHero: true }, atk:0, def:1, toBlkMod:70, hp:10, abilities: { mindStorm:true, warpDefense:true, tactician:true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2, sdDmgToB: 0.000 },
+    b: { identity: { isHero: true }, atk:0, def:1, hp:10, abilities: { mindStorm:true, warpDefense:true, tactician:true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.701, sdDmgToB: 0.458 },
   },
   animatedDoomGazeUnchangedCoM2: {
     desc: 'Animated (CoM2) boosts ordinary secondary attacks but not independent Gaze fields: Doom Gaze 5 stays 5.',
@@ -2040,15 +2084,15 @@ definePresets({
       abilities: { eternalNight: true } },
     b: { figs:1, atk:0, def:3, res:10, hp:20, identity: { baseFantastic: true, baseRace: 'Life' },
       abilities: { supremeLight: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.800, sdDmgToB: 0.916 },
   },
   zombiesToBlockByUnitTypeCoM: {
-    desc: 'CoM 1 Zombies (roster template 174, `COM1_UT_ZOMBIES` 0xAE): the constructor patch at com1:0x8EE28 starts To Block one D10 step low (-10 percentage points). The gate is the record’s own unit type compared against 174, so this is the corpus’s witness that 174 is what CoM 1 calls Zombies: a wrong id leaves the six figures blocking at the unpenalised rate and drops the melee mean to 4.282.',
+    desc: 'CoM 1 Zombies (roster template 174, `COM1_UT_ZOMBIES` 0xAE): the constructor patch at com1:0x8EE28 starts To Block one D10 step low (-10 percentage points). The gate is the record’s own unit type compared against 174, so this is the corpus’s witness that 174 is what CoM 1 calls Zombies: a wrong id leaves the six figures blocking at the unpenalised rate and drops the melee mean to 4.282. The roster Zombies carry Create Undead, so their counterattack is undeath damage. The attack instrument (tools/attack_compare.js) agrees (enumerated), records included.',
     version: V_COM,
     a: { figs:1, atk:6, toHitMod:70, hp:20 },
     bUnitName: 'Zombies',
-    expected: { dmgToA: 9.600, sdDmgToA: 2.400, dmgToB: 4.819, sdDmgToB: 0.933 },
+    expected: { dmgToA: 9.598, sdDmgToA: 2.400, dmgToB: 4.819, sdDmgToB: 0.933, regDmgToA: 0.000, sdRegDmgToA: 0.000, undDmgToA: 9.598, sdUndDmgToA: 2.400 },
   },
   // Both Catapult cards state a base race. The value is `Generic`, the race this build's
   // CoM 1 roster gives unit type 37 (`Unit rosters/CoM 6.08 unit data.txt`:39), so a custom card
@@ -2279,21 +2323,21 @@ definePresets({
   },
   golemElementalIntrinsicCoM1: {
     desc: 'CoM1 roster Golem, intrinsic protection. Twenty certain magic hits meet defense 7 plus intrinsic Resist Elements +4. Defense dice block at 30%.',
-    version: V_COM, rangedCheck:true, rangedDist:1,
+    version: V_COM, rangedCheck:true, rangedDist: 2,
     a: { figs:1, atk:0, hp:20, toHitMod:70, rtb:20, rtbType:'magic_n' },
     bUnitName:'Golem', b: { abilities: {} },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 16.700, sdDmgToB: 1.520 },
   },
   golemElementalArmorCoM1: {
     desc: 'CoM1 roster Golem, armor protection. Twenty certain magic hits meet Defense 7, plus Resist Elements\' 4 from the Golem\'s own grant (BU_Construct sets the bit in item_enchantments for the Golem type, com1:0x8EE37..0x8EE40) and the cast Elemental Armor\'s 12, which Battle_Unit_Defense_Special adds independently (com1:0x9A733..0x9A766; Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md). The 23 Defense dice block at about 30% each: 13.102 (16.701 without Elemental Armor). The attack instrument (tools/attack_compare.js) agrees (enumerated).',
-    version: V_COM, rangedCheck:true, rangedDist:1,
+    version: V_COM, rangedCheck:true, rangedDist: 2,
     a: { figs:1, atk:0, hp:20, toHitMod:70, rtb:20, rtbType:'magic_n' },
     bUnitName:'Golem', b: { abilities: { elementalArmor:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13.102, sdDmgToB: 2.198 },
   },
   golemElementalBothCoM1: {
     desc: 'CoM1 roster Golem, both requested protections. The cast Resist Elements lands: the overland writer stores it on the persistent record (com1:0xB3718; Reference docs/DOS reconstructed/F457.1.com1-overland-requests.evidence.md). It is the same bit the Golem\'s own grant sets (com1:0x8EE40), and Battle_Unit_Defense_Special tests the bit once (com1:0x9A766), so twenty certain magic hits meet Defense 7 + 4 + 12 as with Elemental Armor alone, blocked about 30% a die: 13.102. The attack instrument (tools/attack_compare.js) agrees (enumerated). A second +4 would leave 27 dice, for about 11.9.',
-    version: V_COM, rangedCheck:true, rangedDist:1,
+    version: V_COM, rangedCheck:true, rangedDist: 2,
     a: { figs:1, atk:0, hp:20, toHitMod:70, rtb:20, rtbType:'magic_n' },
     bUnitName:'Golem', b: { abilities: { resistElements:true, elementalArmor:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13.102, sdDmgToB: 2.198 },

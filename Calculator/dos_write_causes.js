@@ -246,7 +246,8 @@ function dosWriteCauseCode(key) {
 // holds Eternal Night by the card's Eternal Night control and the globals' count, and Chaos Surge
 // by its holder count (`COM1_CONTROLS`), where MoM 1.31 has one global for each.
 const CONTROL_CAUSE_ALIASES = Object.freeze({
-  'com_6.08': Object.freeze({ eternalNightHeld: 'eternalNight', chaosSurgeHeld: 'chaosSurge' }),
+  'com_6.08': Object.freeze({ eternalNightHeld: 'eternalNight', chaosSurgeHeld: 'chaosSurge',
+    dispelEvil: 'exorcise' }),
 });
 function dosWriteCauseLabel(key, version, { log = false } = {}) {
   const cause = DOS_WRITE_CAUSES[dosWriteCauseCode(key) - 1];

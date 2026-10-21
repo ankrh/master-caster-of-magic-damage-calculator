@@ -221,9 +221,13 @@ for (const version of portedVersions()) {
   test(`a ticked control with no effect is marked and stays enabled (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
     await setValue(page, 'gameVersion', version);
-    const ids = await page.evaluate(version => Object.fromEntries(
-      ['Hell Hounds', 'Barbarian Bowmen'].map(name =>
-        [name, String(loadUnitDatabase(version).find(unit => unit.name === name).id)])), version);
+    // A normal unit that Resist Magic leaves no die of Vertigo's roll to fail: Barbarian Bowmen in
+    // the MoM builds; in CoM 1, whose Vertigo lands on them, Hammerhands.
+    const resistant = version === 'com_6.08' ? 'Hammerhands' : 'Barbarian Bowmen';
+    const ids = await page.evaluate(([version, resistant]) => Object.fromEntries(
+      ['Hell Hounds', resistant].map(name =>
+        [name, String(loadUnitDatabase(version).find(unit => unit.name === name).id)])),
+    [version, resistant]);
     await page.setViewportSize({ width: 1280, height: 800 });
     const item = id => page.locator(`#${id}`).locator('xpath=ancestor::*[contains(@class, "abil-item")][1]');
     const mark = id => item(id).locator('.no-effect-mark');
@@ -232,8 +236,8 @@ for (const version of portedVersions()) {
     await setValue(page, 'aUnit', ids['Hell Hounds']);
     await setValue(page, 'aAbil_holyWeapon', true);
     await expect(mark('aAbil_holyWeapon')).toBeVisible();
-    // Vertigo on Barbarian Bowmen with Resist Magic: no die passes the roll, so nothing is stored.
-    await setValue(page, 'bUnit', ids['Barbarian Bowmen']);
+    // Vertigo on that unit with Resist Magic: no die passes the roll, so nothing is stored.
+    await setValue(page, 'bUnit', ids[resistant]);
     await setValue(page, 'bAbil_resistMagic', true);
     await setValue(page, 'bAbil_vertigo', true);
     await expect(mark('bAbil_vertigo')).toBeVisible();
@@ -248,11 +252,13 @@ for (const version of portedVersions()) {
     await expect(tip).toBeVisible();
     await expect(tip).not.toContainText('No effect');
     await mark('aAbil_holyWeapon').hover();
-    // CP 1.60's normal-unit test also refuses a Chaos Channels outcome (`dos_sites.js`, B323B).
-    const notNormal = { 'mom_1.31': 'Fantastic or Undead',
-      'mom_cp_1.60.00': 'Fantastic, Undead or Chaos Channeled' }[version];
+    // CP 1.60's normal-unit test also refuses a Chaos Channels outcome, and CoM 1's tests the unit
+    // type (`dos_sites.js`, B323B, B323A).
+    const notNormal = { 'mom_1.31': 'this unit is Fantastic or Undead',
+      'mom_cp_1.60.00': 'this unit is Fantastic, Undead or Chaos Channeled',
+      'com_6.08': "this unit's type is not a normal unit type" }[version];
     await expect(tip).toHaveText('No effect: only normal units may have this spell cast on them, '
-      + `and this unit is ${notNormal}.`);
+      + `and ${notNormal}.`);
     // A click on the mark leaves its checkbox ticked.
     await mark('aAbil_holyWeapon').click();
     await expect(page.locator('#aAbil_holyWeapon')).toBeChecked();
@@ -264,17 +270,21 @@ for (const version of portedVersions()) {
     await setValue(page, 'bAbil_resistMagic', true);
     await expect(mark('bAbil_vertigo')).toBeVisible();
 
-    // Holy Arms on Hell Hounds is admitted and changes nothing; True Light changes neither card.
+    // Holy Arms on Hell Hounds is admitted and changes nothing; a battlefield global changes
+    // neither card: True Light, or in CoM 1, which has none, the Life ward, which reaches only Life
+    // units.
     await setValue(page, 'aAbil_holyArms', true);
     await mark('aAbil_holyArms').focus();
     await expect(tip).toContainText('No effect on this attack: its results are the same without '
       + 'Holy Arms.');
-    await setValue(page, 'trueLight', true);
-    const globalMark = page.locator('#trueLightField .no-effect-mark');
+    const [global, globalLabel] = version === 'com_6.08' ? ['spellWardLife', 'Spell Ward: Life']
+      : ['trueLight', 'True Light'];
+    await setValue(page, global, true);
+    const globalMark = page.locator(`#${global}Field .no-effect-mark`);
     await globalMark.focus();
     await expect(tip).toHaveText('No effect on this attack: its results are the same without '
-      + 'True Light.');
-    await setValue(page, 'trueLight', false);
+      + `${globalLabel}.`);
+    await setValue(page, global, false);
     await expect(globalMark).toHaveCount(0);
 
     // Marks of this attack, judged after the page renders: Guardian Wind on the defender of a unit

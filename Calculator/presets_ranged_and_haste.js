@@ -2143,15 +2143,17 @@ definePresets({
     },
   },
   darknessDeathArmStaysScalarChaosChannelsUndeadNoHealCoM: {
-    desc: 'Darkness (CoM 1): the control for darknessDeathArmReachesChaosChannelsUndeadNoHealCoM2. CoM 1\'s Death arm is `bu->race == rt_Death` at com1:0x908F0 and has no classifier helper, so a Chaos-Channelled Undead unit re-tagged No Heal by Raise Dead is not Death there: atk 1 stays 1, 100% To Hit against Defense 0 -> 1.000. Paying the arm would give 2.000.',
+    desc: 'Darkness (CoM 1): the control for darknessDeathArmReachesChaosChannelsUndeadNoHealCoM2. CoM 1\'s Death arm is `bu->race == rt_Death` at com1:0x908F0 and has no classifier helper, and Chaos Channels\' Chaos overwrites Undead\'s Death, so a Chaos-Channelled Undead unit is not Death there: atk 1 stays 1, 100% To Hit against Defense 0 -> 1.000. Raise Dead is refused: F468_Raise_Dead lists no unit of a Fantastic race (com1:0xAB0A3), and Chaos is. The attack instrument (tools/attack_compare.js) agrees (enumerated). Paying the arm would give 2.000, which the same card without Chaos Channels takes.',
     version: V_COM,
     a: { atk:1, toHitMod:70, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
     b: { atk:0, hp:10 },
     darkness: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
-      'every-feature-inert':
-        'Inert by construction: the claim is that none of the three abilities makes this unit Death in CoM 1, so the Darkness block has nothing to pay, and removing the block or any one of the abilities leaves the same 1.000.',
+      'a.ability.undead':
+        'Keep, and the absence is the rule under test: Chaos Channels\' Chaos overwrites Undead\'s Death, so the Undead flag cannot make this unit Death in CoM 1. Chaos Channels is live: without it the unit is Death and takes the arm\'s +1 (2.000).',
+      'combat.darkness':
+        'Keep, and the absence is the rule under test: the unit is Chaos, so the Darkness Death arm has nothing to pay.',
     },
   },
   trueLightDeathVsLife: {
@@ -2261,6 +2263,14 @@ definePresets({
     b: { def:1, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.499, sdDmgToB: 1.025 },
   },
+  eternalNightOthersStackCoM1: {
+    desc: "Eternal Night (CoM 1) held by two players who own neither card's side (the globals' count): the helper runs once for each holder other than the unit's controller (com1:0x8F2A3, 0x90B11..0x90B31), so B, of a race other than Death, loses 1 Resistance to each, and 5 becomes 3. With CoM 1's poison save modifier of -1 (com1:0x9A30F) each of the 4 poison points is lost about 80% of the time, 3.2, and melee 1 at 100% against Defense 0 adds 1: 4.199. The attack instrument (tools/attack_compare.js) agrees (enumerated). One holder leaves 3.799, none 3.399.",
+    version: V_COM,
+    eternalNightOthers: 2,
+    a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    b: { def:0, res:5, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.199, sdDmgToB: 0.800 },
+  },
 
   // --- CoM 1's two astronomical events ---
   // `unitcalc.c:3537-3552` compiles both where MoM 1.31/1.60 keep True Light and Darkness, so the
@@ -2288,6 +2298,14 @@ definePresets({
     natureConjunction: true,
     b: { def:3, hp:20, identity: { baseFantastic: true, baseRace: 'Death' } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.100, sdDmgToB: 0.794 },
+    vacuity: {
+      'every-feature-inert':
+        'Inert by construction: the claim is that the event excludes this unit, so neither the event nor the race moves the 9.100.',
+      'combat.natureConjunction':
+        'Keep, and the absence is the rule under test: the event excludes the Death race (com1:0x90306), so it adds no Defense here.',
+      'b.identity.baseRace=Death':
+        'Keep: the sweep ablates the race to Barbarian, whose race byte is below RACE_FIRST_FANTASTIC, which the event excludes as well. natureConjunctionCoM1ReadsLiveRaceByte is the admitted arm.',
+    },
   },
   natureConjunctionCoM1ReadsLiveRaceByte: {
     desc: "Nature Conjunction (CoM 1), the globals' event (stated since F457.3, Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), compares the running `bu->race` with RACE_FIRST_FANTASTIC (com1:0x90306), not a Fantastic flag, so a Nature-race unit whose Fantastic bit is clear is admitted: race byte 16 is at least 15 and is not 20. Defense 3 + 2 = 5 dice blocking about 30% each leave 10 melee hits at 100% to hit at 8.500. The attack instrument (tools/attack_compare.js) agrees (enumerated). The modern pair read the permanent `B.Fantastic`, false here, and would leave 9.100; this card separates the two families' reads.",
@@ -2298,12 +2316,20 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.500, sdDmgToB: 1.025 },
   },
   natureConjunctionCoM1NoAttackWrite: {
-    desc: "Nature Conjunction (CoM 1) writes Resistance and Defense only — com1:0x90317..0x90326 is four stores and none of them is an attack. A Fantastic attacker carrying the event keeps melee 10, so 10 hits at 100% vs def 0 deal 10.000. The CoM2 block's `+2` to positive current melee would make it 12.000.",
+    desc: "Nature Conjunction (CoM 1), the globals' event, writes Resistance and Defense only — com1:0x90317..0x90326 is four stores and none of them is an attack. A Fantastic Nature attacker keeps melee 10, so 10 hits at 100% vs def 0 deal 10.000. The attack instrument (tools/attack_compare.js) agrees (enumerated). The CoM2 block's `+2` to positive current melee would make it 12.000.",
     version: V_COM,
-    a: { figs:1, atk:10, toHitMod:70, hp:20, identity: { baseFantastic: true, baseRace: 'Nature' },
-      abilities: { natureConjunction: true } },
+    a: { figs:1, atk:10, toHitMod:70, hp:20, identity: { baseFantastic: true, baseRace: 'Nature' } },
+    natureConjunction: true,
     b: { def:0, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
+    vacuity: {
+      'every-feature-inert':
+        'Inert by construction: the claim is that the event writes no attack, so neither the event nor the race that admits the unit to it can move the 10.000.',
+      'combat.natureConjunction':
+        'Keep, and the absence is the rule under test: the event writes Resistance and Defense only, and the defender has neither in play.',
+      'a.identity.baseRace=Nature':
+        'Keep: the race only admits the unit to the event, which writes no attack.',
+    },
   },
   eternalNightDoubleDarknessCoM2: {
     desc: 'Eternal Night (CoM2): Death unit gets doubled Darkness attack bonus. atk 1 -> 3',
@@ -2342,18 +2368,14 @@ definePresets({
     },
   },
   eternalNightEnemyResistanceStaysScalarChaosChannelsUndeadNoHealCoM: {
-    desc: 'Eternal Night (CoM 1): the control for eternalNightEnemyResistanceExemptsChaosChannelsUndeadNoHealCoM2. CoM 1\'s block is `bu->race != rt_Death` at com1:0x90B2A and has no classifier helper, so a Chaos-Channelled Undead unit re-tagged No Heal by Raise Dead is not Death there and takes the -1: res 5 - 1 = 4. Its Darkness block is `bu->race == rt_Death` at com1:0x908F0 and pays nothing. Poison 4 at CoM\'s -1 save: 4 x (11 - 4)/10 = 2.800. Melee 1 against Defense 1 + 3 (Chaos Channels) at 100% To Block adds nothing. Exempting the unit would give res 5, 2.400.',
+    desc: "Eternal Night (CoM 1): the control for eternalNightEnemyResistanceExemptsChaosChannelsUndeadNoHealCoM2. CoM 1's block is `bu->race != rt_Death` at com1:0x90B2A and has no classifier helper, and Chaos Channels' armor writes the Chaos realm over Undead's Death, so the unit is not Death there and takes the -1: res 5 - 1 = 4. Its Darkness block is `bu->race == rt_Death` at com1:0x908F0 and pays nothing. Raise Dead is never admitted: F468_Raise_Dead skips a candidate whose race is Fantastic (com1:0xAB0A3), and Chaos is, so the CoM2 No Heal re-tag has no CoM 1 counterpart. Poison 4 at CoM's -1 save fails about 70% of the time; melee 1 against Defense 1 + 3 (Chaos Channels), four dice each blocking about 30%, gets through about 24% of the time: 3.040. The attack instrument (tools/attack_compare.js) agrees (enumerated). Exempting the unit would give res 5 and 2.640.",
     version: V_COM,
     a: { atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true}, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.917 },
+    b: { def:1, res:5, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.040, sdDmgToB: 1.011 },
     vacuity: {
-      'b.ability.ccDefense':
-        'Keep, and the absence is the rule under test: CoM 1 has no `ChaosChannel(u) and EncUndead` arm, so Chaos Channels cannot make this unit Death and the -1 lands either way. Its +3 Defense is behind a 100% To Block and moves nothing. The live halves are a.ability.eternalNight (delta 0.4) and a.dosSpecial.poison (delta 2.8).',
       'b.ability.undead':
-        'Keep, and the absence is the rule under test: CoM 1 reads the scalar realm alone, so the Undead flag cannot make this unit Death and the -1 lands either way.',
-      'b.ability.raiseDead':
-        'Keep, and the absence is the rule under test: in CoM 1 the Chaos Channels armor block overrides Undead, so without Raise Dead the unit is Chaos rather than Death and still takes the -1; the fixture pins that no reading of these three abilities exempts it.',
+        "Keep, and the absence is the rule under test: CoM 1 reads the scalar realm alone, and Chaos Channels' Chaos overwrites Undead's Death, so the Undead flag cannot make this unit Death and the -1 lands either way. Chaos Channels is live: without it the unit is Death, exempt and paid Darkness' +1 Defense and +1 Resistance, for 2.490.",
     },
   },
   eternalNightEnemyPoorSightWarlord: {

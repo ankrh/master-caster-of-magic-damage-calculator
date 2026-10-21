@@ -192,6 +192,9 @@ test('keyboard focus shows and refreshes the changes by cause; Enter switches to
 for (const version of portedVersions()) {
   test(`every calculated stat on both cards shows its changes by cause and its write log (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
+    // Tall enough that both cards' outputs stand inside the viewport: CoM 1's cards carry more
+    // controls, and a hover that has to scroll the page to its output closes the tooltip it opens.
+    await page.setViewportSize({ width: 1280, height: 1200 });
     await applySyntheticPreset(page, 'modifierTracesLevelled', { ...LEVELLED_CARDS, version });
 
     const report = await page.evaluate(outputs => {
@@ -254,16 +257,21 @@ for (const version of portedVersions()) {
     // and Mithril one more after it: the log keeps each call, and the changes by cause name each
     // once. The card states the level, so no cause of it is named. MoM 1.31 makes three calls; CP
     // 1.60 runs no second preparation pass (`Reference docs/DOS reconstructed/combat.c`:8316,
-    // 160:0x6B3E3), so it makes two.
-    const constructCalls = { 'mom_1.31': 3, 'mom_cp_1.60.00': 2 }[version];
+    // 160:0x6B3E3), so it makes two. CoM 1 makes six: its combat start rebuilds through
+    // `Calc_Battlefield_Bonuses`' relocated tail and the cast exit (`FUN_85546`), and its ladder
+    // writes each step at 0x8FABE.
+    const constructCalls = { 'mom_1.31': 3, 'mom_cp_1.60.00': 2, 'com_6.08': 6 }[version];
+    const ladderSite = version === 'com_6.08' ? '0x8FABE' : '0x8FAA8';
     const melee = report.rows.find(row => row.id === 'aAtkMod');
     expect(melee.text).toBe('6');
-    expect(melee.log).toContain('BU_Apply_Level_Bonus (call 1):\n  0x8FAA8 Elite level: 3 → 4');
+    expect(melee.log).toContain(`BU_Apply_Level_Bonus (call 1):\n  ${ladderSite} Elite level: 3 → 4`);
     expect(melee.log).toContain(`BU_Construct (call ${constructCalls})`);
     expect(melee.log).not.toContain(`BU_Construct (call ${constructCalls + 1})`);
     expect(melee.tooltip.split('\n').map(line => line.replace(/ +/g, ' '))).toEqual([
       'Editable base 3', '+2 Elite level → 5', '+1 Weapon material → 6']);
-    expect(report.rows.find(row => row.id === 'bAtkMod').text).toBe('5');
+    // Veteran adds one melee in the MoM builds and two in CoM 1's ladder.
+    expect(report.rows.find(row => row.id === 'bAtkMod').text)
+      .toBe(version === 'com_6.08' ? '6' : '5');
 
     // Pointer hover shows the changes by cause, on both cards; a click on the output switches it
     // to the write log.
@@ -316,11 +324,15 @@ for (const version of portedVersions()) {
     expect(cells.aToHitMeleeMod.tooltip).toEqual([
       'Base 30%', "+20% Unit's To hit → 50%", '+10% Weapon material → 60%']);
     expect(cells.aToHitMeleeMod.log[0]).toBe('Base: 30%');
-    expect(cells.aToHitMeleeMod.log).toContain(" 0x8EE1F Unit's To hit: 30% → 50%");
-    if (version === 'mom_cp_1.60.00') {
+    // CoM 1's constructor and normalisation stand at their own addresses.
+    const toHitSite = version === 'com_6.08' ? '0x8EE47' : '0x8EE1F';
+    expect(cells.aToHitMeleeMod.log).toContain(` ${toHitSite} Unit's To hit: 30% → 50%`);
+    const normalisation = { 'mom_cp_1.60.00': ['0x8F257', '0x8F25B'],
+      'com_6.08': ['0x8F21C', '0x8F220'] }[version];
+    if (normalisation) {
       expect(cells.aToHitMeleeMod.log).toEqual(expect.arrayContaining([
-        ' 0x8F257 To hit shared by melee and ranged attacks: 60% → 50%',
-        ' 0x8F25B To hit shared by melee and ranged attacks: 50% → 60%']));
+        ` ${normalisation[0]} To hit shared by melee and ranged attacks: 60% → 50%`,
+        ` ${normalisation[1]} To hit shared by melee and ranged attacks: 50% → 60%`]));
     }
     // In MoM 1.31 the generic chance is the To hit alone: Mithril's melee To hit is not in it. CP
     // 1.60's to-hit normalisation moves the melee To hit of a unit with no ranged attack into it
@@ -329,11 +341,13 @@ for (const version of portedVersions()) {
       'mom_1.31': ['50%', ['Base 30%', "+20% Unit's To hit → 50%"]],
       'mom_cp_1.60.00': ['60%', ['Base 30%', "+20% Unit's To hit → 50%",
         '+10% To hit shared by melee and ranged attacks → 60%']],
+      'com_6.08': ['60%', ['Base 30%', "+20% Unit's To hit → 50%",
+        '+10% To hit shared by melee and ranged attacks → 60%']],
     }[version];
     expect(cells.aToHitGenDisp.text).toBe(generic[0]);
     expect(cells.aToHitGenDisp.tooltip).toEqual(generic[1]);
     expect(cells.aToHitGenDisp.log[0]).toBe('Base: 30%');
-    expect(cells.aToHitGenDisp.log).toContain(" 0x8EE1F Unit's To hit: 30% → 50%");
+    expect(cells.aToHitGenDisp.log).toContain(` ${toHitSite} Unit's To hit: 30% → 50%`);
     expect(cells.aToHitRtbDisp.text).toBe(generic[0]);
     expect(cells.aToHitRtbDisp.tooltip).toEqual(generic[1]);
     // A unit with To hit 0 and nothing else has no such line: nothing moved its chances from the
@@ -349,6 +363,9 @@ for (const version of portedVersions()) {
 for (const version of portedVersions()) {
   test(`a click the port does not execute shows no chain, and a visible chain follows the click (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
+    // Tall enough that both cards' outputs stand inside the viewport: CoM 1's cards carry more
+    // controls, and a hover that has to scroll the page to its output closes the tooltip it opens.
+    await page.setViewportSize({ width: 1280, height: 1200 });
     await applySyntheticPreset(page, 'modifierTracesLevelled', { ...LEVELLED_CARDS, version });
 
     const output = page.locator('#aAtkMod');
@@ -446,9 +463,11 @@ for (const version of portedVersions()) {
     expect(chains['deathTouch|b']).toContain('Effective Resistance (defender) vs Death');
     expect(chains['poison|b']).toContain('Effective Resistance (defender), realm-less roll');
     // Poison's load clears the shared Special value, so no roll has a save modifier, and the
-    // stored value reaches each roll unchanged: it is the chain's last line.
+    // stored value reaches each roll unchanged: it is the chain's last line. CoM 1's Poison passes
+    // its own -1 as the modifier (com1:0x9A30F), the one change after the stored value.
     for (const key of ['stoningTouch|b', 'deathTouch|b', 'poison|b']) {
-      expect(chains[key].split('\n').at(-1), key).toBe('Stored value 8');
+      const last = version === 'com_6.08' && key === 'poison|b' ? '-1 Poison → 7' : 'Stored value 8';
+      expect(chains[key].split('\n').at(-1), key).toBe(last);
     }
 
     // The base-roll slot is scored against Defense, not resistance, and says so, with the wall
@@ -461,7 +480,8 @@ for (const version of portedVersions()) {
     // One level down, the write log names the routine and address of each term, with its cause:
     // the +1 arm is `++defense_special` in MoM 1.31 and `defense_special += 1` a byte earlier in
     // CP 1.60 (`Reference docs/DOS reconstructed/combat.c`:5295, 5314).
-    const wallSite = { 'mom_1.31': '0x99F4F', 'mom_cp_1.60.00': '0x99F4E' }[version];
+    const wallSite = { 'mom_1.31': '0x99F4F', 'mom_cp_1.60.00': '0x99F4E',
+      'com_6.08': '0x99F4E' }[version];
     const logs = await riderChainTooltips(page, true);
     expect(logs['melee|b']).toContain('Stored value: 4');
     expect(logs['melee|b'].split('\n').slice(-2)).toEqual(['BU_ProcessAttack:',

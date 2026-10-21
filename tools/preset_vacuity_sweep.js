@@ -174,14 +174,12 @@ function installSweep() {
   const PROBE_KEY = '__vacuitySweepProbe__';
 
   // Defaults a feature is ablated *to*. A value equal to its default is not a feature the preset
-  // configured, so it is not a candidate.
+  // configured, so it is not a candidate. The globals are every field of the globals frame but the
+  // attack's own (Ranged attack and distance), each at its off value (`GLOBAL_FIELDS`,
+  // `fieldOffValue`, `fields.js`); `eternalNight` is the preset's side token.
   const TOP_DEFAULTS = {
-    trueLight: false, darkness: false, wallOfFire: false, warpReality: false,
-    chaosConjunction: false, hurricane: false, poxHost: false,
-    chaosSurge: 0, chaosSurgeHeld: false, eternalNightHeld: false, nodeAura: 'none',
-    cityWalls: 'none',
-    wallOfDarkness: false, strategicDefender: 'b', realmWard: 'none', spellWard: 'none',
-    heavenlyLight: false, cloudOfShadow: false, flyingFortress: false, blazingEyes: 0,
+    ...Object.fromEntries(GLOBAL_FIELDS.filter(field => field.frame !== 'attack')
+      .map(field => [field.key, fieldOffValue(field)])),
     eternalNight: undefined,
   };
   const UNIT_FIELD_DEFAULTS = {

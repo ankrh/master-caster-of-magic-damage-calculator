@@ -18,9 +18,8 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
-| 2 | **F820** | The rest of the CoM 1 fixture re-baseline (the stale ones re-baselined row by row since F456; eight after F457.4; Create Undead routing fixtures; `predefPhantomWarriorsVsGreatDrakeCoM`'s replacement; the remaining `toBlkMod` and dead-input sweep), and the UI suites resumed for CoM 1. Category: other. |
-| 3 | **F821** | CoM 1 sweep against the oracle. Needs F820. Category: other. |
-| 4 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
+| 2 | **F821** | CoM 1 sweep against the oracle. Category: other. |
+| 3 | **F560** | The CoM 1 half of F516: the two `_SPELL_DATA` writers' order and header skip. Optional, low priority. Category: binary reconstruction. |
 
 ### Later: the modern versions
 
@@ -237,13 +236,6 @@ aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
 - **F455.3**: `BU_UnitLoadToBattle`'s summon conversions, and the all-slot rebuild (the cast-exit
   bridge in `P1.1.evidence.md`) in `combat.c`. `com1_hero_mana_table` and
   `Set_Mana_Max_From_Table` are hero work and wait with F41.
-
-## F820 — CoM 1 fixtures and UI suites
-
-Approved 2026-10-20 by the user in conversation. Category: **other**. As F791 for CP 1.60: the
-CoM 1 fixtures re-baselined against the port, including F495's CoM 1 half (the distance-1 ranged
-fixtures, against CoM 1's own distance-1 test from F449.3). Then propose, through `PROPOSALS.md`,
-that `TESTS.md` resumes the UI suites for CoM 1.
 
 ## F821 — CoM 1 sweep
 

@@ -129,7 +129,7 @@ definePresets({
     desc: 'Both protections (CP 1.60) against 20 Nature magical ranged hits at 100%: Battle_Unit_Defense_Special adds Elemental Armor\'s 10 and skips Resist Elements (160:0x9A750, jmp at 160:0x9A753). A DOS card states no To Block modifier, so the ten defense dice block at 30% (faces 8 to 10 of Random(10), 153/512): 17.012. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: 'mom_cp_1.60.00',
     a: { toHitMod: 70, rtbType:'magic_n', rtb:20, hp:30 },
-    b: { def:0, toBlkMod:70, hp:30, abilities: { resistElements:true, elementalArmor:true } },
+    b: { def:0, hp:30, abilities: { resistElements:true, elementalArmor:true } },
     rangedCheck:true, rangedDist:2,
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 17.012, sdDmgToB: 1.448 },
   },
@@ -137,7 +137,7 @@ definePresets({
     desc: 'Both protections (CP 1.60) vs Stoning Gaze -1: Combat_Effective_Resistance adds Elemental Armor\'s 10 and skips Resist Elements (160:0x990F5), so resistance 0 + 10 - 1 fails only on a Random(10) face of 10 (51/512), stoning the 10 HP figure: 0.996 irreversible, and the gaze\'s physical 1 adds 0.002 regular. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: 'mom_cp_1.60.00',
     a: { toHitMod: -30, atk:0, rtbType:'gaze_stoning', rtb:1, hp:30, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    b: { atk:0, def:1, toBlkMod:70, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
+    b: { atk:0, def:1, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 0.998, sdDmgToB: 2.994, regDmgToB: 0.002, sdRegDmgToB: 0.045, irrDmgToB: 0.996, sdIrrDmgToB: 2.995 },
   },
   elementalPairDefenseCoM1: {
@@ -145,7 +145,7 @@ definePresets({
     version: 'com_6.08',
     a: { toHitMod: 70, rtbType:'magic_n', rtb:20, hp:30 },
     b: { def:0, hp:30, abilities: { resistElements:true, elementalArmor:true } },
-    rangedCheck:true, rangedDist:1,
+    rangedCheck:true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.201, sdDmgToB: 1.833 },
   },
   elementalPairResistanceCoM1: {
@@ -294,15 +294,15 @@ definePresets({
         'Keep. Roster-wiring coverage: the roster\'s Illusion token must reach the ability; a custom-stat fixture cannot detect a broken roster-token match. The discriminator is aUnitName, which candidates() does not reach.',
     },
   },
-  predefPhantomWarriorsVsGreatDrakeCoM: {
-    desc: 'Phantom Warriors vs Great Drake (CoM 1): the melee click is refused. The roster Great Drake flies, and Phantom Warriors neither flies nor has a thrown, breath or gaze attack, so BU_Can_Reach_Target fails in the click handler and neither side takes damage. Illusion is never reached.',
+  predefPhantomWarriorsVsStoneGiantCoM: {
+    desc: 'Phantom Warriors vs Stone Giant (CoM 1): the roster\'s Illusionary attack token reaches the attack, so the Stone Giant\'s 12 Defense blocks nothing. Seven figures of melee 3 at 30% To Hit deal 6.298; the same card without Illusion deals 0.240. The Stone Giant\'s counterattack of 20 melee nearly always destroys all seven one-hit-point figures: 6.914. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_COM,
     aUnitName: 'Phantom Warriors',
-    bUnitName: 'Great Drake',
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    bUnitName: 'Stone Giant',
+    expected: { dmgToA: 6.914, sdDmgToA: 0.392, dmgToB: 6.298, sdDmgToB: 2.100, regDmgToA: 9.998, sdRegDmgToA: 2.236 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep only until a replacement exists. The click is refused, so this fixture pins only that the roster Great Drake\'s Flight reaches the reach test. It no longer covers the roster Illusion token it was written for: a failed token match gives the same 0.',
+        'Keep. Roster-wiring coverage: the roster\'s Illusion token must reach the ability; a custom-stat fixture cannot detect a broken roster-token match. The discriminator is aUnitName, which candidates() does not reach.',
     },
   },
 
@@ -399,9 +399,9 @@ definePresets({
   immolationNotRangedCoM: {
     desc: 'Immolation + Ranged (CoM): does NOT fire with ranged → missile only (5 100% hit, 0 def = 5 dmg)',
     version: V_COM,
-    a: { toHitMod: 70, rtbType:'missile', rtb:5, hp:10, abilities: { immolation: true, enchantment_immolation: true } },
+    a: { toHitMod: 70, rtbType:'missile', rtb:5, hp:10, abilities: { immolation: true, enchantment_immolation: false } },
     b: { def:0, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -438,14 +438,14 @@ definePresets({
   immolationCoMStrength10: {
     desc: 'Immolation Strength (CoM): strength 10 — 1atk 100% + imm(10)@30% vs 0def 20HP → 1 + 3 = 4',
     version: V_COM,
-    a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true, enchantment_immolation: true } },
+    a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true, enchantment_immolation: false } },
     b: { def:0, hp:20 },
     expected: { dmgToB: 4.000, sdDmgToB: 1.449 },
   },
   elemArmorImmolationCoM: {
     desc: 'CoM 1 Elemental Armor covers Immolation: Battle_Unit_Defense_Special adds its 12 for every type from 30 up other than Thrown (com1:0x9A733..0x9A750), which takes in the spell routine\'s type 39 (Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md). Melee 1 at 100% to hit meets Defense 1, blocked about 30% of the time, for 0.700. Immolation\'s strength 10 (com1:0x99D43..0x99D70) at 30% to hit meets Defense 1 + 12, for 0.485. Total 1.185; the attack instrument (tools/attack_compare.js) agrees (enumerated). Without Elemental Armor the Immolation deals 2.708, for 3.408.',
     version: V_COM,
-    a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true, enchantment_immolation: true } },
+    a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true, enchantment_immolation: false } },
     b: { def:1, hp:20, abilities: { elementalArmor: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.185, sdDmgToB: 1.075 },
   },
@@ -689,7 +689,7 @@ definePresets({
     desc: 'Magic Immunity vs Fire Breath (CoM): MI no longer blocks breath (CoM v2.3) — fire breath 4 + melee 1 = 5 dmg',
     version: V_COM,
     a: { atk:1, toHitMod:70, rtbType:'fire', rtb:4, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true } },
+    b: { def:0, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1101,15 +1101,15 @@ definePresets({
     },
   },
   ccDefenseOverridesUndeadCoM1: {
-    desc: 'Type precedence (CoM 1): the same two blocks are reordered — Undead\'s Death realm at com1:0x8F4BC, demon-skin armor\'s Chaos realm at com1:0x8F757 — so Chaos still wins and Darkness gives nothing. Defence 2 + armor 3 = 5; 12 certain hits against 5 certain blocks deal 7 (Death would take Darkness\' +1 and leave 6).',
+    desc: 'Type precedence (CoM 1): the same two blocks are reordered — Undead\'s Death realm at com1:0x8F4BC, demon-skin armor\'s Chaos realm at com1:0x8F757 — so Chaos still wins and Darkness gives nothing. Defense 2 + armor 3 = 5 dice, each blocking about 30%, against 12 hits at 100%: 10.500. The attack instrument (tools/attack_compare.js) agrees (enumerated). A Death unit would take Darkness\' +1 Defense, 6 dice, and about 10.2.',
     version: V_COM,
     darkness: true,
     a: { atk:12, toHitMod:70, hp:10 },
-    b: { atk:0, def:2, res:5, toBlkMod:70, hp:10, abilities: { undead: true, ccDefense: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
+    b: { atk:0, def:2, res:5, hp:20, abilities: { undead: true, ccDefense: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.500, sdDmgToB: 1.025 },
     vacuity: {
       'b.ability.undead':
-        'Keep, and the absence is the rule under test: CoM 1 orders Undead\'s Death realm at com1:0x8F4BC before demon-skin armor\'s Chaos realm at com1:0x8F757, so Chaos wins and the unit is not Death. combat.darkness is inert for the same reason and by the same claim - a Death unit would take its +1 and leave 6 instead of 7. Chaos Channels is the live half at delta 2.',
+        'Keep, and the absence is the rule under test: CoM 1 orders Undead\'s Death realm at com1:0x8F4BC before demon-skin armor\'s Chaos realm at com1:0x8F757, so Chaos wins and the unit is not Death. combat.darkness is inert for the same reason and by the same claim - a Death unit would take its +1 Defense, 6 dice instead of 5. Chaos Channels is live: without it the unit is Death, with Defense 2 + 1, for 11.100.',
     },
   },
   raiseDeadOverridesUndeadCoM2: {
@@ -1135,14 +1135,14 @@ definePresets({
     },
   },
   raiseDeadRefusedOnPermanentFantasticCoM: {
-    desc: 'The CoM 1 Raise Dead race refusal: `F468_Raise_Dead` skips any candidate whose `bu->race >= RACE_FIRST_FANTASTIC` (com1:0xAB0A3), so a permanently Fantastic unit could never have been raised and the request is refused. The card keeps its Death realm, and CoM 1 reads that realm scalar twice: the Eternal Night enemy-resistance block is `bu->race != rt_Death` at com1:0x90B2A, so a Death unit is exempt and keeps res 5; the Darkness block is `bu->race == rt_Death` at com1:0x908F0 and pays it +1 Attack, +1 Defense and +1 Resistance. So res 5 + 1 = 6, and Poison 4 at CoM\'s -1 save gives 4 x (11 - 6)/10 = 2.000. Melee 1 against Defense 1 + 1 (Darkness) behind a 100% To Block adds nothing. Without the refusal the unit would be re-tagged No Heal, lose the exemption and the Darkness bonus, and pay 4 x (11 - 4)/10 = 2.800 - which is what eternalNightEnemyResistanceStaysScalarChaosChannelsUndeadNoHealCoM measures on a card whose realm is not permanent. The delta this fixture pins is 0.800.',
+    desc: 'The CoM 1 Raise Dead race refusal: `F468_Raise_Dead` skips any candidate whose `bu->race >= RACE_FIRST_FANTASTIC` (com1:0xAB0A3), so a permanently Fantastic unit could never have been raised and the request is refused. The card keeps its Death realm, and CoM 1 reads that realm scalar twice: the Eternal Night enemy-resistance block is `bu->race != rt_Death` at com1:0x90B2A, so a Death unit is exempt and keeps res 5; the Darkness block is `bu->race == rt_Death` at com1:0x908F0 and pays it +1 Attack, +1 Defense and +1 Resistance. So res 5 + 1 = 6, and Poison 4 at CoM\'s -1 save fails about half the time, about 2.0; melee 1 against Defense 1 + 1 (Darkness), two dice each blocking about 30%, adds about 0.49: 2.490. The attack instrument (tools/attack_compare.js) agrees (enumerated). Damage Taken 10 is the damage a return leaves one figure of 20 hits (com1:0xAB254..0xAB25E), so only the race test refuses it. Admitted, as on the same card of a normal race, the return makes the unit Fantastic of no realm (com1:0xAB2B8), which loses the exemption and the Darkness bonus and takes 3.499.',
     version: V_COM,
     a: { atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true}, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Death' }, abilities: { raiseDead: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
+    b: { def:1, res:5, hp:20, dmg:10, identity: { baseFantastic: true, baseRace: 'Death' }, abilities: { raiseDead: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.490, sdDmgToB: 1.118, regDmgToB: 12.490, sdRegDmgToB: 1.118 },
     vacuity: {
       'b.ability.raiseDead':
-        'Keep, and the absence is the rule under test: the refusal makes a marked Raise Dead inert on a permanently Fantastic CoM 1 card, so ablating the mark must not move the number. The live halves are a.ability.eternalNight and a.dosSpecial.poison; dropping the race refusal (com1:0xAB0A3) moves this card to 2.800.',
+        'Keep, and the absence is the rule under test: the race refusal (com1:0xAB0A3) leaves F468_Raise_Dead no candidate on a permanently Fantastic CoM 1 card, so ablating the mark must not move the number. The live halves are a.ability.eternalNight and a.dosSpecial.poison.',
     },
   },
   mysticSurgeOverridesUndeadCoM2: {
@@ -1405,8 +1405,8 @@ definePresets({
     desc: 'CoM 1 Bless gives NO def bonus vs Chaos magical ranged: its defense half needs ranged_type > 39, which excludes every conventional ranged type. 7 hits − 0 = 7 dmg (4 in MoM)',
     version: V_COM,
     a: { toHitMod: 70, rtbType:'magic_c', rtb:7, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { bless: true } },
-    rangedCheck: true, rangedDist: 1,
+    b: { def:0, hp:10, abilities: { bless: true } },
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1484,7 +1484,7 @@ definePresets({
   blessImmolationDefCoM: {
     desc: 'CoM 1 Bless gives no Defense against Immolation, a channel exclusion: the Bless arm needs a ranged type above 39 (com1:0x9A6D3..0x9A6D9), and Immolation is the spell routine\'s type 39 (Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md). Melee 3 at 100% to hit meets Defense 1, blocked about 30% of the time, for 2.700; Immolation\'s strength 10 at 30% to hit meets the same Defense 1, for 2.708. Total 5.408; the attack instrument (tools/attack_compare.js) agrees (enumerated). A +5 on the Immolation would leave it 1.465, for 4.165.',
     version: V_COM,
-    a: { atk:3, toHitMod:70, hp:10, abilities: { immolation: true, enchantment_immolation: true } },
+    a: { atk:3, toHitMod:70, hp:10, abilities: { immolation: true, enchantment_immolation: false } },
     b: { atk:0, def:1, hp:20, abilities: { bless: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.408, sdDmgToB: 1.570 },
     vacuity: {

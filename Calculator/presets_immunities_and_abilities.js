@@ -224,7 +224,7 @@ definePresets({
     desc: 'Weapon Immunity vs Thrown (MoM CP 1.60): fix — CP 1.60 tests the thrown type itself (160:0x9922C..0x99235), so a thrown attack without a magic weapon triggers Weapon Immunity and the defense is floored at 10 (160:0x9A66B, 0x9A784). A DOS card states no To Block modifier, so the defense dice block at 30% (faces 8 to 10 of Random(10), 153/512): 10 thrown hits and 1 melee hit deal 7.040.',
     version: V_MOM_CP,
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:10, hp:10 },
-    b: { atk:0, def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
+    b: { atk:0, def:0, hp:10, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.040, sdDmgToB: 1.455, regDmgToB: 7.040, sdRegDmgToB: 1.457 },
   },
   weaponImmunityCom2Melee: {
@@ -488,7 +488,7 @@ definePresets({
     desc: 'Weapon Immunity vs Generic Catapult boulder (MoM CP 1.60): fix — WI applies to the boulder, so the defense is floored at 10 (160:0x9A66B, 0x9A784). A DOS card states no To Block modifier, so the defense dice block at 30% (faces 8 to 10 of Random(10), 153/512), and the boulder deals 0.802.',
     version: V_MOM_CP,
     aUnitName: 'Catapult',
-    b: { atk:0, def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
+    b: { atk:0, def:0, hp:10, abilities: { weaponImmunity: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.802, sdDmgToB: 1.205 },
   },
@@ -570,7 +570,7 @@ definePresets({
     desc: 'WI+MI vs Missile (MoM CP 1.60): Missile Immunity holds beside Weapon Immunity, def=50. CP 1.60 tests Weapon Immunity before Missile Immunity (160:0x9A66B, then 160:0x9A68C), fixing the 1.31 order in which Weapon Immunity overwrites it (missileImmunityWIOverwrite131). A DOS card states no To Block modifier, so the defense dice block at 30% (faces 8 to 10 of Random(10), 153/512), and 15 missile hits leak 1.313.',
     version: V_MOM_CP,
     a: { toHitMod: 70, rtbType:'missile', rtb:15, hp:10 },
-    b: { def:0, toBlkMod:70, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
+    b: { def:0, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.313, sdDmgToB: 1.869 },
   },
@@ -1063,6 +1063,22 @@ definePresets({
     a: { atk:6, def:2, hp:10, cityPosition: 'wall' },
     b: { atk:6, def:2, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  flyingFortressMeleeRefusedCoM1: {
+    desc: "CoM 1 Flying Fortress, whose BU_Can_Melee_Across_City_Wall bytes are CP 1.60's (com1:0x87D3C..0x87DA1; Reference docs/DOS reconstructed/F449.3.com1-click.evidence.md): with battlefield city enchantment 8 set, an attacker with neither MV_FLYING nor MV_TELEPORT cannot melee across the city's box, so a ground attacker outside and a defender on a wall square have no pair of squares on which the attack is made, and the matchup deals nothing to either side (City positions Ruling). The attack instrument (tools/attack_compare.js) agrees (enumerated). Without Flying Fortress no city is stated and each side deals 1.298.",
+    version: V_COM,
+    flyingFortress: true,
+    a: { atk:6, def:2, hp:10 },
+    b: { atk:6, def:2, hp:10, cityPosition: 'wall' },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  flyingFortressFlyingAttackerCoM1: {
+    desc: "CoM 1 Flying Fortress spares an attacker with MV_FLYING (com1:0x87D3C..0x87DA1): as flyingFortressMeleeRefusedCoM1 with a flying attacker, the melee and the counterattack are made, 6 attacks against 2 Defense dice each way, 1.298 each. The city has no walls, so no defence bonus. The attack instrument (tools/attack_compare.js) agrees (enumerated).",
+    version: V_COM,
+    flyingFortress: true,
+    a: { atk:6, def:2, hp:10, abilities: { flying: true, enchantment_flying: false } },
+    b: { atk:6, def:2, hp:10, cityPosition: 'wall' },
+    expected: { dmgToA: 1.298, sdDmgToA: 1.147, dmgToB: 1.298, sdDmgToB: 1.147 },
   },
   flyingFortressFlyingAttackerCP160: {
     desc: 'MoM CP 1.60 Flying Fortress spares an attacker with MV_FLYING (160:0x87D3C..0x87D6A): as flyingFortressMeleeRefusedCP160 with a flying attacker, the melee and the counterattack are made, 6 attacks against 2 defence draws each way. The city has no walls, so no defence bonus. The attack instrument agrees.',
@@ -1861,7 +1877,7 @@ definePresets({
     a: { toHitMod: 70, rtbType:'missile', rtb:2, hp:10,
       abilities: { lionheart: true, focusMagic: true } },
     b: { hp:10, abilities: { missileImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.lionheart':
@@ -1958,7 +1974,7 @@ definePresets({
     version: V_COM,
     a: { toHitMod: 70, rtbType:'thrown', rtb:0, hp:10, abilities: { focusMagic: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   focusMagicFloorsTypelessSlotCoM: {
@@ -1966,7 +1982,7 @@ definePresets({
     version: V_COM,
     a: { toHitMod: 70, rtbType:'none', rtb:4, hp:10, abilities: { focusMagic: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
 
@@ -2615,6 +2631,43 @@ definePresets({
     a: { atk: 2, toHitMod: 70, hp: 10, abilities: { createUndead: true }, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { atk: 0, hp: 10, res: 0, abilities: { deathImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000 },
+  },
+  createUndeadConventionalCoM1: {
+    desc: 'CoM 1 Create Undead colours the conventional roll as undeath, as 1.31 does (createUndeadConventionalMoM131): melee 7 at 100% against no defense crosses two whole figures of 3 hits and damages the third for 1, all undeath. The routing tests the attacker\'s Abilities 0x80 and the target\'s Attribs_1 against 0x60, CP 1.60\'s mask (com1:0x9A35D..0x9A363). The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_COM,
+    a: { atk: 7, toHitMod: 70, hp: 10, abilities: { createUndead: true } },
+    b: { figs: 3, atk: 0, hp: 3 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 7.000, sdUndDmgToB: 0.000 },
+    vacuity: {
+      'every-feature-inert':
+        'Keep: the one feature moves the damage category, not the total.',
+      'a.ability.createUndead':
+        'Keep: Create Undead moves the damage category, not the total, and the category pairs carry the claim.',
+    },
+  },
+  createUndeadPoisonCoM1: {
+    desc: 'CoM 1 Create Undead also colours Poison: four Poison rolls at CoM\'s -1 save against Resistance 0 all fail, giving four undeath damage. A magic weapon bypasses Weapon Immunity, but Invulnerability absorbs the one conventional die. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_COM,
+    a: { atk: 1, toHitMod: 70, weapon: 'magic', hp: 10, abilities: { createUndead: true }, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    b: { atk: 0, hp: 10, res: 0, abilities: { invulnerability: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 4.000, sdUndDmgToB: 0.000 },
+    vacuity: {
+      'a.ability.createUndead':
+        'Keep: Create Undead moves the damage category, not the total, and the category pairs carry the claim.',
+    },
+  },
+  createUndeadDeathImmunityCoM1: {
+    desc: 'CoM 1 Create Undead, as CP 1.60\'s (createUndeadDeathImmunityCP160): the routing tests the target\'s Attribs_1 against 0x60 (com1:0x9A35D..0x9A363), so Death Immunity alone blocks it. Conventional 2 at 100% and Poison 4 failing all four saves at Resistance 0 stay regular damage, 6, where 1.31 makes all 6 undeath (createUndeadDeathImmunityMoM131). The attack instrument (tools/attack_compare.js) agrees (enumerated).',
+    version: V_COM,
+    a: { atk: 2, toHitMod: 70, hp: 10, abilities: { createUndead: true }, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    b: { atk: 0, hp: 10, res: 0, abilities: { deathImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
+    vacuity: {
+      'a.ability.createUndead':
+        'Keep: Create Undead moves the damage category, not the total, and the category pairs carry the claim.',
+      'b.ability.deathImmunity':
+        'Keep: Death Immunity moves the damage category, not the total; without it the 6 is undeath.',
+    },
   },
   createUndeadDeathGazeRegularMoM131: {
     summary: 'Death Gaze kills stay regular damage under Create Undead; only the gaze\'s small direct hit becomes undeath.',

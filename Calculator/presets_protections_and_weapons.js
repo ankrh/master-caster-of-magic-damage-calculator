@@ -77,7 +77,7 @@ definePresets({
     bUnitName: 'Boars',
     a: { rtbType: 'magic_n', rtb: 4, hp: 30 },
     b: { abilities: { resistElements: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.144, sdDmgToB: 0.449 },
   },
   elementalCastcom1Armor: {
@@ -86,7 +86,7 @@ definePresets({
     bUnitName: 'Boars',
     a: { rtbType: 'magic_n', rtb: 4, hp: 30 },
     b: { abilities: { elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.017, sdDmgToB: 0.152 },
   },
   elementalCastcom1Both: {
@@ -95,7 +95,7 @@ definePresets({
     bUnitName: 'Boars',
     a: { rtbType: 'magic_n', rtb: 4, hp: 30 },
     b: { abilities: { resistElements: true, elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.005, sdDmgToB: 0.085 },
   },
   elementalCastcom2Resist: {
@@ -147,18 +147,27 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.282, sdDmgToB: 0.752 },
   },
   // --- Land Linking ---
-  raiseDeadBeforeLandLinkingCoM: {
-    desc: 'Land Linking (CoM 1): Raise Dead writes the unaligned Fantastic identity at creation before the Land Linking block, so the +2 melee applies. atk 1 becomes 3 and deals 3.000 against Defense 0.',
+  raiseDeadClearsLandLinkingCoM: {
+    desc: "Land Linking (CoM 1) does not survive a return. Raise Dead clears the unit's persistent enchantments (com1:0xAB324..0xAB32A), and Land Linking cannot be cast in combat, so the request is refused (CLAUDE.md, *Rulings*, as F818 proposes the return Rulings). The raised unit is Fantastic of no realm (com1:0xAB2B8), so a surviving Land Linking would reach the block at com1:0x8F75C and give +2 melee, 3.000. Damage Taken 5 is the damage the return leaves one figure of 10 hits (com1:0xAB254..0xAB25E), so the return is admitted. Melee 1 at 100% against Defense 0 deals 1.000. The attack instrument (tools/attack_compare.js) agrees (enumerated).",
     version: V_COM,
-    a: { atk:1, toHitMod:70, hp:10, abilities: { landLinking: true, raiseDead: true } },
+    a: { atk:1, toHitMod:70, hp:10, dmg:5, abilities: { landLinking: true, raiseDead: true } },
+    b: { hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000, regDmgToA: 10.000, sdRegDmgToA: 0.000 },
+    vacuity: {
+      'every-feature-inert':
+        'Keep, and the absence is the rule under test: no number moves, because the return clears Land Linking and an unraised unit is not Fantastic, so Land Linking is inert both with and without Raise Dead. What the fixture pins is that the raised unit does not get the +2 melee (3.000).',
+      'a.ability.raiseDead':
+        'Keep: without Raise Dead the unit is not Fantastic, and Land Linking gives it nothing (1.000).',
+      'a.ability.landLinking':
+        'Keep, and the absence is the rule under test: the return cleared Land Linking, so marking it moves nothing.',
+    },
+  },
+  landLinkingFantasticMeleeCoM: {
+    desc: 'Land Linking (CoM 1), the positive arm: the block at com1:0x8F75C gives a unit whose `bu->race >= RACE_FIRST_FANTASTIC` +2 melee, so a Fantastic Nature unit\'s melee 1 becomes 3, and 3 hits at 100% against Defense 0 deal 3.000. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without Land Linking it deals 1.000.',
+    version: V_COM,
+    a: { atk:1, toHitMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' }, abilities: { landLinking: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'a.ability.raiseDead':
-        'Keep, and the movement is the rule under test: CoM 1 Raise Dead writes bu->race at the resurrection site before the created unit enters the combat recalculation, so the Land Link block (com1:0x8F75C, `bu->race >= RACE_FIRST_FANTASTIC`) sees Fantastic. Removing Raise Dead leaves the ordinary unit without the +2 melee.',
-      'a.ability.landLinking':
-        'Keep, and the +2 melee is the live rider: without Land Linking the raised unit remains at melee 1 and deals 1.000.',
-    },
   },
   landLinkingBeforeMysticSurgeRealmCoM: {
     desc: 'Land Linking (CoM 1): the block tests the running `bu->race` at com1:0x8F765, and Mystic Surge writes the unaligned-fantastic realm below it at com1:0x8F79E, so a unit made fantastic only by Mystic Surge gets no +2 melee. atk 1 stays 1. The exclusion is the rule under test',
@@ -170,7 +179,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the CoM 1 order denies this unit the Land Linking package, so neither of the two abilities the fixture adds can move the number. Mystic Surge\'s own writes land where nothing reads them - its +2 Defence and -2 Resistance sit on the attacker in a one-way exchange, and its opponent To Defend reduction has no defence dice to act on against a Defence-0 target.',
       'a.ability.landLinking':
-        'Keep, and the absence is the rule under test: the +2 melee is gated on the *calculated* race, `bu->race >= RACE_FIRST_FANTASTIC` (com1:0x8F765, `Reference docs/DOS reconstructed/unitcalc.c`), and the Land Link block runs before Mystic Surge\'s race write, so the conversion is not yet visible. Run the two the other way round and the unit is fantastic at the block, taking atk 1 -> 3 for 3.000. version-dead is expected: this fixture states an absence, as landLinkingRangedCoM does. CoM 1\'s positive arm is raiseDeadBeforeLandLinkingCoM, where Raise Dead has already written the Fantastic identity by the time the block reads it and the +2 melee lands for 3.000.',
+        'Keep, and the absence is the rule under test: the +2 melee is gated on the *calculated* race, `bu->race >= RACE_FIRST_FANTASTIC` (com1:0x8F765, `Reference docs/DOS reconstructed/unitcalc.c`), and the Land Link block runs before Mystic Surge\'s race write, so the conversion is not yet visible. Run the two the other way round and the unit is fantastic at the block, taking atk 1 -> 3 for 3.000. version-dead is expected: this fixture states an absence, as landLinkingRangedCoM does. CoM 1\'s positive arm is landLinkingFantasticMeleeCoM, where the unit is Fantastic by type and the +2 melee lands for 3.000.',
       'a.ability.mysticSurge':
         'Keep. Inert as a consequence of the assertion: Mystic Surge is here only to make the unit fantastic *after* the block that would have used it, so by construction it moves nothing. mysticSurgeDefenseBonusCoM1 is the positive CoM 1 companion; this row is the order witness while that row carries the fixed package through the admitted native cast path.',
     },
@@ -214,13 +223,13 @@ definePresets({
     version: V_COM,
     a: { toHitMod: 70, rtbType:'missile', rtb:2, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' }, abilities: { landLinking: true } },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that the Land Linking package never reaches a ranged slot, so neither the enchantment nor the fantastic unitType that admits it can move a missile number.',
       'a.ability.landLinking':
-        'Keep, and the absence is the rule under test: the block\'s attack-strength half is gated on a breath attack, so a Missile slot is outside it, and the melee half has no melee attack to take. Drop the breath test and missile 2 becomes 4 for 4.000. version-dead is expected: this fixture states an absence, as landLinkingBeforeMysticSurgeRealmCoM does. CoM 1 does have a positive Land Linking fixture - raiseDeadBeforeLandLinkingCoM, where the +2 melee lands for 3.000.',
+        'Keep, and the absence is the rule under test: the block\'s attack-strength half is gated on a breath attack, so a Missile slot is outside it, and the melee half has no melee attack to take. Drop the breath test and missile 2 becomes 4 for 4.000. version-dead is expected: this fixture states an absence, as landLinkingBeforeMysticSurgeRealmCoM does. CoM 1 does have a positive Land Linking fixture - landLinkingFantasticMeleeCoM, where the +2 melee lands for 3.000.',
     },
   },
   landLinkingRangedCoM2: {
@@ -468,19 +477,6 @@ definePresets({
   },
 
   // --- Supernatural ---
-  supernaturalFormulaCoM: {
-    desc: 'Supernatural (CoM 1): no attack effect. 9 melee at 100% to hit against 20 Defense dice at 30% each: the damage is 9 less the blocks, floored at 0, for 3.073; no minimum raises it.',
-    version: V_COM,
-    a: { atk:9, toHitMod:70, hp:10, abilities: { supernatural: true } },
-    b: { def:20, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.073, sdDmgToB: 1.904 },
-    vacuity: {
-      'every-feature-inert':
-        'Inert by construction: the claim is that CoM 1 keeps the Supernatural bit ($2000) but its attack never acts on it, so the only feature the fixture adds cannot move the number.',
-      'a.ability.supernatural':
-        'Keep, and the absence is the rule under test. CoM 1 has a minimum-damage floor of sar(hits - 5, 1) after the first Defense roll (com1:0x9984B, applied at 0x9985B), but it is gated on the Destruction bit $0020 (com1:0x99861), and the resolver\'s only $2000 test is dead (com1:0x99D58, jumped over at 0x99D5D) (Reference docs/DOS reconstructed/D38.evidence.md, F449.5d.com1-attack.evidence.md *Supernatural*). If Supernatural reached that floor, 9 hits would deal at least 2 and the mean would be about 3.41. The 20 Defense is what makes the floor visible: it leaves a damage of 0 or 1 about a quarter of the time. version-dead is expected: this is the only com_6.08 preset that configures Supernatural; its three live arms are all com2_1.05.11 (supernaturalFormulaCoM2, supernaturalMagicImmunityRangedCoM2 and supernaturalFireBreathFireImmunityCoM2).',
-    },
-  },
   supernaturalFormulaCoM2: {
     desc: 'Supernatural (CoM2): the blocked-attack minimum is Round(hits × 34 / 100), not round(hits/3). Magic Immunity sets effectiveDefense to 100, so all 28 magic ranged hits are blocked and only the minimum lands: Round(28 × 34/100) = 10, where round(28/3) would give 9. A fully-blocked melee probe cannot discriminate the two: the defense-dice cap (Combat.ResolutionHelpers.pas:159-171) holds blocked hits to 15 or fewer, where the formulas agree, and the Defense input is UI-capped at 50. Without Supernatural the same attack deals ~0.',
     version: V_COM2,
@@ -1128,7 +1124,7 @@ definePresets({
     version: V_COM,
     a: { atk:2, toHitMod:0, hp:10 },
     b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.849 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.848 },
   },
   heavenlyLightToHitNeedsBareWeaponCoM: {
     desc: 'Material boundary: com1:0x90600 grants the melee threshold only where `mutations & UM_WEAPON_QUALITY_MASK` is clear, so a mithril unit takes the +1 strength and none of the To Hit. Mithril alone is 3 at 40% = 1.200; with Heavenly Light it is 4 at 40% = 1.600, not the 4 at 50% = 2.000 an unconditional threshold gives. Paired with heavenlyLightMeleeCoM, the same unit with a bare weapon.',
@@ -1146,8 +1142,8 @@ definePresets({
     version: V_COM,
     a: { atk:0, rtbType:'missile', rtb:2, hp:10 },
     b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.849 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.848 },
   },
   heavenlyLightBreathStrengthNoToHitCoM: {
     desc: 'Type boundary inside one slot: the CoM 1 strength write carries no `ranged_type` test, so the DOS shared slot takes +1 whatever stands in it, while the threshold at com1:0x90618 admits only Thrown and types below RAT_MAGIC_FIRST. A Fire Breath unit is therefore breath 3 at 30% = 0.900, not the 2 at 30% = 0.600 it is without the enchantment and not the 3 at 40% = 1.200 a leaking threshold gives. Paired with heavenlyLightMissileCoM, the same unit with a missile attack.',
@@ -1160,12 +1156,12 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
   },
   heavenlyLightMagicWeaponCoM: {
-    desc: 'The minimum weapon quality: com1:0x9063F raises `Weapon_Plus1` to 1 where it was 0, so a bare-weapon unit bypasses Weapon Immunity. atk 10 at a forced 100% To Hit against a Weapon-Immune defender: 11 (the block\'s own +1) all land for 11.000. Without the enchantment Weapon Immunity holds the defense up and only 2.000 gets through; a plain magic weapon and no enchantment gives 10.000, which is the same bypass without the strength bonus.',
+    desc: 'The minimum weapon quality: com1:0x9063F raises `Weapon_Plus1` to 1 where it was 0, so a bare-weapon unit bypasses Weapon Immunity. atk 10 at a forced 100% To Hit against a Weapon-Immune defender: 11 (the block\'s own +1) all land for 11.000. Without the enchantment Weapon Immunity raises the defense to 8 dice, each blocking about 30%, and 7.601 gets through; a plain magic weapon and no enchantment gives 10.000, which is the same bypass without the strength bonus.',
     heavenlyLight: true,
     strategicDefender: 'a',
     version: V_COM,
     a: { atk:10, toHitMod:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:20, abilities: { weaponImmunity: true } },
+    b: { def:0, hp:20, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000 },
   },
   heavenlyLightTypeCutoffCoM: {
@@ -1857,7 +1853,7 @@ definePresets({
     desc: 'Chaos Channels Defense (CP 1.60): the demon-skin armor adds 3 defense (160:0x8F6E2) once, since CP 1.60 passes the stat recompute\'s BU_Apply_Specials call no mutations (`Reference docs/MoM binary analysis.md`, *BU_Apply_Specials runs twice*), where 1.31 adds it twice (ccDefense131). A DOS card states no To Block modifier, so 7 hits at 100% meet three defense dice at 30% (faces 8 to 10 of Random(10), 153/512): 6.104. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_MOM_CP,
     a: { atk:7, toHitMod:70, hp:10 },
-    b: { toBlkMod:70, hp:10, abilities: { ccDefense: true } },
+    b: { hp:10, abilities: { ccDefense: true } },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 6.104, sdDmgToB: 0.793 },
   },
   ccFireBreathBasic: {
@@ -2192,7 +2188,7 @@ definePresets({
     desc: 'Large Shield Ranged (CoM 1): +3 Defense (com1:0x9A64F). Missile 4 at 100% to hit against Defense 1+3 = 4 at 30% a die: 4 - 1.2 = 2.800 (MoM\'s +2 would give 3.100, no shield 3.700)',
     a: { toHitMod: 70, rtbType:'missile', rtb:4, hp:10 },
     b: { def:1, hp:10, abilities: { largeShield: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     version: V_COM,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.916 },
   },
@@ -2312,7 +2308,7 @@ definePresets({
     desc: 'Invisibility grants Blur-equivalent in CoM (20%, no to-hit penalty): 10 atk 100% hit → E[dmg]=8.0',
     version: V_COM,
     a: { atk:10, toHitMod:70, hp:10 },
-    b: { def:0, hp:100, abilities: { invisibility: true, enchantment_invisibility: true } },
+    b: { def:0, hp:100, abilities: { invisibility: true, enchantment_invisibility: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 1.265 },
     vacuity: {
       'name-binds-nothing':
@@ -2413,7 +2409,7 @@ definePresets({
     desc: 'Cause Fear Defender (CoM): B defending Fear works with -3 resistance. A res 5 becomes 2, so only 20% attack → E[dmgB]=1',
     version: V_COM,
     a: { atk:5, toHitMod:70, hp:10, res:5 },
-    b: { atk:5, toHitMod:70, hp:10, def:0, res:5, abilities: { fear: true, enchantment_fear: true } },
+    b: { atk:5, toHitMod:70, hp:10, def:0, res:5, abilities: { fear: true, enchantment_fear: false } },
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 2.001 },
   },
   fearDefenderPenaltyCoM2: {

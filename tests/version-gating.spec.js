@@ -130,25 +130,29 @@ for (const version of portedVersions()) {
 
 // The same claim for a **numeric** control, which is the half the bool case cannot make: the
 // page's clearing pass must not leave a `num`/`numcheck` value in place when the version hides the
-// control. Exorcise is a `numcheck` offered in CoM 1 and hidden in both MoM builds.
+// control. Exorcise is a `numcheck` offered in CoM 1 and hidden in both MoM builds; CoM 1, which
+// offers it, is asked of Stoning Gaze, a `numcheck` the modern versions offer and every DOS
+// version hides (its gaze is the shared attack slot's type there).
+const HIDDEN_NUMERIC = { 'com_6.08': 'stoningGaze' };
 for (const version of portedVersions()) {
   test(`a carried hidden numeric ability is cleared on version application (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
     await setValue(page, 'gameVersion', version);
-    await expectGated(page, 'exorcise', version);
+    const key = HIDDEN_NUMERIC[version] || 'exorcise';
+    await expectGated(page, key, version);
     await configureMatchup(page);
     const off = await meanB(page);
 
     // Seed the carried numeric value before the version clearing pass.
-    await setValue(page, 'aAbil_exorcise_on', true);
-    await setValue(page, 'aAbil_exorcise', '-4');
-    expect(await page.locator('#aAbil_exorcise').inputValue()).toEqual('-4');
+    await setValue(page, `aAbil_${key}_on`, true);
+    await setValue(page, `aAbil_${key}`, '-4');
+    expect(await page.locator(`#aAbil_${key}`).inputValue()).toEqual('-4');
 
     // The control is unticked by the switch, the card still computes, and nothing reaches the
     // console.
     await setValue(page, 'gameVersion', version);
-    expect(await page.locator('#aAbil_exorcise_on').isChecked()).toBe(false);
-    expect(await page.evaluate(() => collectCardState('a').abilities.exorcise)).toBeNull();
+    expect(await page.locator(`#aAbil_${key}_on`).isChecked()).toBe(false);
+    expect(await page.evaluate(key => collectCardState('a').abilities[key], key)).toBeNull();
     expect(await meanB(page)).toEqual(off);
 
     expectNoConsoleErrors(errors);
@@ -295,15 +299,17 @@ for (const version of portedVersions()) {
     // the shared secondary-attack selector and binds roster strength into that slot.
     await expect(page.locator('#aAbil_gazeRanged')).toHaveCount(0);
     await setValue(page, 'gameVersion', version);
-    await page.evaluate((version) => {
+    // The roster's own strength: 1 in the MoM builds, 0 in CoM 1's.
+    const strength = await page.evaluate((version) => {
       const gorgons = (unitDatabases[version] || []).find(u => u.name === 'Gorgons');
       if (!gorgons) throw new Error(`${version} Gorgons not found`);
       const select = document.getElementById('aUnit');
       select.value = String(gorgons.id);
       select.dispatchEvent(new Event('change', { bubbles: true }));
+      return gorgons.ranged;
     }, version);
     await expect(page.locator('#aRtbType')).toHaveValue('gaze_stoning');
-    await expect(page.locator('#aRtb')).toHaveValue('1');
+    await expect(page.locator('#aRtb')).toHaveValue(String(strength));
     await expect(page.locator('#aRtbType')).toBeVisible();
     await expect(page.locator('#aModern_stoningGaze')).toBeHidden();
 

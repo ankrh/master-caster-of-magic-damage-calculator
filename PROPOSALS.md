@@ -405,3 +405,27 @@ Change: addition
 Text:
   "Fantastic and Generic units (Trireme, Galley, Warship and Catapult)", and in MoM CP 1.60 and CoM 6.08
   "Fantastic units".
+
+Document: TESTS.md
+Section: UI test scope and validation
+Change: deletion
+Text:
+Entries 5–12 are active for MoM 1.31 and CP 1.60. Other versions remain paused until the user
+
+Document: TESTS.md
+Section: UI test scope and validation
+Change: addition
+Text:
+Entries 5–12 are active for MoM 1.31, CP 1.60 and CoM 1. Other versions remain paused until the user
+
+Document: TESTS.md
+Section: UI test scope and validation
+Change: deletion
+Text:
+of active versions that includes it (`mom_1.31,mom_cp_1.60.00`). In PowerShell:
+
+Document: TESTS.md
+Section: UI test scope and validation
+Change: addition
+Text:
+of active versions that includes it (`mom_1.31,mom_cp_1.60.00,com_6.08`). In PowerShell:
