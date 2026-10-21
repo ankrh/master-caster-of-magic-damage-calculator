@@ -996,8 +996,8 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'down, unless the target has 100 defense against the attack.\n'
     + "Also applies to the unit's ranged, thrown, breath and gaze attacks." },
   illusion: { tooltip: "The target has defense 0 against the unit's attacks." },
-  combatSummoned: { tooltip: "The unit was summoned during the combat: the card's Level is "
-    + 'ignored,\nand the unit has magical weapons.\n'
+  combatSummoned: { tooltip: "The unit was summoned during the combat: the card's Level and "
+    + 'Weapon\nare ignored, and the unit has magical weapons.\n'
     + 'Paladins become Life units, and Centaurs and Catapults Nature units.\n'
     + 'Catapults get Magic weapons.\n'
     + 'A Demon gets Death Touch and Life Steal at −4.' },
