@@ -52,3 +52,10 @@ Text:
 - A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
   Crusher, or in CoM 1 also by Disrupt or Cracks Call (`com1:0x82EC9`), which store the same value.
   Damaged city walls are walls whose every segment is damaged.
+
+Document: CLAUDE.md
+Section: Rulings, end of the bullet beginning "A card that states an already-converted unit"
+Change: addition
+Text:
+  A card marked Combat Summoned states the unit as the combat summon's `Create_Unit` makes it;
+  no in-place conversion is stated.
