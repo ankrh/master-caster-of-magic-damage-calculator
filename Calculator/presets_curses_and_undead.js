@@ -767,9 +767,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8, sdDmgToB: 0.000 },
   },
   gazeLevelLadderCoM: {
-    desc: 'CoM 1 skips the .ranged level step for ranged_type >= 100 on every row but Veteran (0x8FA9A), so a Champion gaze gains only +1: 5+1=6.',
+    desc: 'CoM 1 skips the .ranged level step for ranged_type >= 100 on every row but Veteran (0x8FA9A), so a Champion gaze (Elite experience with the owner\'s Warlord retort and Crusade) gains only +1: 5+1=6. The attack instrument agrees (enumerated).',
     version: V_COM,
-    a: { toHitMod: 70, rtbType:'gaze_stoning', rtb:5, atk:0, hp:10, level:'champion', abilities: {  } },
+    a: { toHitMod: 70, rtbType:'gaze_stoning', rtb:5, atk:0, hp:10, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     b: { atk:0, def:0, hp:20, abilities: { stoningImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000 },
   },
@@ -782,9 +782,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 0.000 },
   },
   doomGazeLevelLadderCoM: {
-    desc: 'CoM 1 gives the same Doom Gaze only the Veteran step: 4+1=5.',
+    desc: 'CoM 1 gives the same Champion Doom Gaze only the Veteran step: 4+1=5. The attack instrument agrees (enumerated).',
     version: V_COM,
-    a: { rtbType:'gaze_multiple', rtb:4, hp:10, level:'champion' },
+    a: { rtbType:'gaze_multiple', rtb:4, hp:10, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     b: { def:10, res:10, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5, sdDmgToB: 0.000 },
   },

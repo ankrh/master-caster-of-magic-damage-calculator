@@ -73,19 +73,20 @@ function numberEntryPrompt(range) {
 const WARD_REALM_OPTIONS = Object.freeze([['none', 'None'], ['nature', 'Nature'],
   ['sorcery', 'Sorcery'], ['chaos', 'Chaos'], ['life', 'Life'], ['death', 'Death']]);
 
-// The Level control's options, as `[value, label]`, under a version. MoM 1.31's and CP 1.60's
-// control states the base experience the XP bands give a normal unit, Recruit to Elite: the stored
-// level is `Calc_Unit_Level` of it, Heroism, Crusade and the owner's Warlord retort (CLAUDE.md,
-// *Rulings*), and the last two are their own controls there. The other versions' control states
+// The Level control's options, as `[value, label]`, under a version. A DOS version's control
+// states the base experience the XP bands give a normal unit, Recruit to Elite: the stored level
+// is `Calc_Unit_Level` of it, Heroism, Crusade and the owner's Warlord retort (CLAUDE.md,
+// *Rulings*), and the last two are their own controls there. The modern versions' control states
 // the level.
 const CARD_LEVEL_OPTIONS = Object.freeze([['normal', 'Normal'], ['regular', 'Regular'],
   ['veteran', 'Veteran'], ['elite', 'Elite'], ['ultra_elite', 'Ultra Elite'],
   ['champion', 'Champion']]);
 const BASE_EXPERIENCE_OPTIONS = 4;
 function cardLevelOptions(version) {
-  return isMoMVersion(version) ? CARD_LEVEL_OPTIONS.slice(0, BASE_EXPERIENCE_OPTIONS)
-    // WIZARDS.EXE DS:3F46's first pointer names Recruit at file 0x2D973
-    // (F41.1-labels.evidence.md); the saved-state key remains `normal`.
+  return isDOSVersion(version) ? CARD_LEVEL_OPTIONS.slice(0, BASE_EXPERIENCE_OPTIONS)
+    // MoM 1.31's WIZARDS.EXE DS:3F46's first pointer names Recruit at file 0x2D973
+    // (F41.1-labels.evidence.md), and CoM 1's names it Recruit too; the saved-state key remains
+    // `normal`.
     .map(([value, label], index) => [value, index === 0 ? 'Recruit' : label])
     : CARD_LEVEL_OPTIONS.slice();
 }

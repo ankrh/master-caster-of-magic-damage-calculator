@@ -256,7 +256,7 @@ const DOS_SUPPORT_VALUES = Object.freeze({
   // `_UNITS[].Level` and weapon quality `_UNITS[].mutations & 3` (`unitcalc.c`,
   // `Calc_Unit_Level` and `BU_Construct`), save for a Fantastic-type unit (conventions above).
   // The card's Level states the base experience (CLAUDE.md, *Rulings*: the stored level), as
-  // the control does under MoM 1.31 and CP 1.60 (`cardLevelOptions`).
+  // the control does under the DOS versions (`cardLevelOptions`).
   level: Object.freeze({ normal: 0, regular: 1, veteran: 2, elite: 3 }),
   weapon: Object.freeze({ normal: 0, magic: 1, mithril: 2, adamantium: 3 }),
   // The shared slot's `ranged_type` (`combat.c`:70-89). A custom card states a class and a
