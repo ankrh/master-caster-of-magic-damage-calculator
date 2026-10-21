@@ -1146,10 +1146,12 @@ static void Spell_Resolve_Exit(EngineState *g){
 // target square, the redraw's display fields and its status, 4 and then 0 again, which it
 // already holds (F455.3.com1-summon.evidence.md, *The arrival call*); none is read before the
 // click, which states the squares and whose redraw computes the display fields (CLAUDE.md,
-// *Rulings*), so it is not made.
-static void Spell_Resolve_Summon_Case(EngineState *g,int64_t ctrl_idx,int64_t unit_idx){
+// *Rulings*), so it is not made. `demon_lost` states the loader's Demon draw (demon_grant_draw,
+// native/combat_start.c).
+static void Spell_Resolve_Summon_Case(EngineState *g,int64_t ctrl_idx,int64_t unit_idx,
+                                      int demon_lost){
   ROUTINE();
-  FUN_75BE4(g,ctrl_idx,unit_idx);                                              // com1:0x82F32..0x82F45
+  FUN_75BE4(g,ctrl_idx,unit_idx,demon_lost);                                   // com1:0x82F32..0x82F45
   Spell_Resolve_Exit(g);                                                       // com1:0x82F5F -> 0x82F61
 }
 #endif

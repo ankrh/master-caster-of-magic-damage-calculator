@@ -811,6 +811,10 @@ const DOS_NATIVE_RECEIVED_FIELDS = Object.freeze([...new Set(Object.values(DOS_S
 // them; a version whose table states none packs them false (dosTranslateCard).
 const DOS_NATIVE_ALLY_MEMBERS = Object.freeze([...new Set(Object.values(DOS_SUPPORT_TABLES)
   .flatMap(table => Object.values(table.allies)))]);
+// The flags the summon rows of every support table are packed as, likewise; preparation and the
+// click read `combat_summoned` by name, so every build's packing has it.
+const DOS_NATIVE_SUMMON_MEMBERS = Object.freeze([...new Set(['combat_summoned',
+  ...Object.values(DOS_SUPPORT_TABLES).flatMap(table => Object.values(table.summons))])]);
 // NativePreparation's members, each packed from the input's source object under its own name
 // (dosPreparationInput):
 // - card: the card's index, 0 for a and 1 for b: its `_UNITS` record and its owner
@@ -824,9 +828,11 @@ const DOS_NATIVE_ALLY_MEMBERS = Object.freeze([...new Set(Object.values(DOS_SUPP
 //   wizard's Warlord, Tactician and Guardian retorts (the support table's retort rows name these members); wizard_globals: the owner's `Globals[]` indices the card marks, in
 //   its order, wizard_global_count of them; received: the card's received battlefield bonuses,
 //   by RECEIVED_<field>; each of DOS_NATIVE_ALLY_MEMBERS: whether the card states that another
-//   unit of its original side holds that effect (ally_wind_walking: Wind Walking); combat_summoned:
-//   whether the card's unit was summoned during the combat (the support table's `summons`), which
-//   preparation runs as the combat-summon case (native/prepare.c).
+//   unit of its original side holds that effect (ally_wind_walking: Wind Walking); each of
+//   DOS_NATIVE_SUMMON_MEMBERS, the support table's `summons`: combat_summoned, whether the card's
+//   unit was summoned during the combat, which preparation runs as the combat-summon case
+//   (native/prepare.c), and demon_lost_draw, whether the combat-summon loader's Demon draw is
+//   stated as a face that withholds the grant (BU_UnitLoadToBattle, native/combat_start.c).
 // - the fixed settings', the same for every card the context prepares (its `preparation`,
 //   dosCreatePreparationContext): city, wall_of_fire, wall_of_darkness, cloud_of_shadow,
 //   heavenly_light, flying_fortress: whether the globals state a city and each city
@@ -886,7 +892,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     flag('hero'),
     dosNativeRecord('hero_record', 'hero_record', 's_HERO', ['abilities', 'CastingSkill']),
     at('damage', 'int32', { min: 0 }), flag('warlord'), flag('tactician'), flag('guardian'),
-    flag('combat_summoned'),
+    ...DOS_NATIVE_SUMMON_MEMBERS.map(flag),
     at('wizard_global_count', 'uint8', { max: wizardGlobals }),
     at('wizard_globals', 'uint8', { count: wizardGlobals,
       max: DOS_LAYOUTS.players.fields.Globals.count - 1 }),

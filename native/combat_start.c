@@ -512,9 +512,14 @@ static int64_t FUN_75D93(EngineState *g,int64_t count,const int64_t *list){
 
 #if BUILD == COM1
 // The Demon's draw in BU_UnitLoadToBattle, `Random(COM1_DEMON_GRANT_DICE) == 1`
-// (com1:0x75D27..0x75D36), below battle slot COM1_DEMON_SLOT_FLOOR: taken as the face that gives
-// the grant (CLAUDE.md, *Rulings*, as F818 proposes it).
-static int64_t demon_grant_draw(void){return 1;}
+// (com1:0x75D27..0x75D36), below battle slot COM1_DEMON_SLOT_FLOOR: the face the card states
+// (CLAUDE.md, *Rulings*, as F818 proposes it: a drawn outcome is stated by its control). `lost`
+// states the outcome that withholds the grant, any face but COM1_DEMON_GRANT_FACE; the loader
+// writes the same for each of them (F837.com1-demon-draw.evidence.md), so it is stated as
+// COM1_DEMON_LOST_FACE.
+static int64_t demon_grant_draw(int lost){
+  return lost?COM1_DEMON_LOST_FACE:COM1_DEMON_GRANT_FACE;
+}
 
 // BU_UnitLoadToBattle(battle_unit_idx, player_idx, unit_idx, cgx, cgy) -- combat.c, section
 // R9-G1a-R1 (com1:0x75C69..0x75D92): the loader of a unit created during the combat into battle
@@ -522,9 +527,9 @@ static int64_t demon_grant_draw(void){return 1;}
 // unit it loads is made Fantastic, Paladins Life and Centaurs and Catapults Nature, and a Demon
 // gets its grant. Returns 0, or -1 where the Demon's draw withholds the grant and the conversions.
 // The squares `cgx` and `cgy` are not taken: the click states the units' squares (CLAUDE.md,
-// *Rulings*).
+// *Rulings*). `demon_lost` states the Demon's draw (demon_grant_draw).
 static int64_t BU_UnitLoadToBattle(EngineState *g,int64_t battle_unit_idx,int64_t player_idx,
-                                   int64_t unit_idx){
+                                   int64_t unit_idx,int demon_lost){
   ROUTINE();
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,battle_unit_idx);
   Load_Battle_Unit(g,unit_idx,bu);                                             // com1:0x75C8A
@@ -545,7 +550,7 @@ static int64_t BU_UnitLoadToBattle(EngineState *g,int64_t battle_unit_idx,int64_
     // which is not modelled (com1:0x75D21..0x75D25).
     if(battle_unit_idx>=COM1_DEMON_SLOT_FLOOR)
       NOT_PORTED("BU_UnitLoadToBattle's Demon grant from battle slot 19 (com1:0x75D25)");
-    if(demon_grant_draw()!=1){                                                 // com1:0x75D27..0x75D36
+    if(demon_grant_draw(demon_lost)!=COM1_DEMON_GRANT_FACE){                   // com1:0x75D27..0x75D36
       result=-1;                                                               // com1:0x75D38
       goto battlefield_tail;                                                   // com1:0x75D3B
     }
@@ -573,16 +578,18 @@ battlefield_tail:
 // far 0310:0061): the battle-slot placement of a unit created during the combat. Below
 // COM1_BATTLE_UNIT_APPEND_LIMIT battle units it loads `unit_idx` into the next slot and counts
 // it; at the limit it reuses the slot of a summoned unit that is no longer active, which is not
-// ported. The squares are not taken (BU_UnitLoadToBattle). The loaded records are the summoned
-// unit's participation records, which the snapshot keeps for the matchup query, as FUN_75D93's
-// does for a unit the combat start loads.
-static void FUN_75BE4(EngineState *g,int64_t player_idx,int64_t unit_idx){
+// ported. The squares are not taken (BU_UnitLoadToBattle), and `demon_lost` is the loader's stated
+// Demon draw. The loader's return is not read here: AX keeps it on return, and neither caller's
+// use of it writes a record (F837.com1-demon-draw.evidence.md, *Callers*). The loaded records are
+// the summoned unit's participation records, which the snapshot keeps for the matchup query, as
+// FUN_75D93's does for a unit the combat start loads.
+static void FUN_75BE4(EngineState *g,int64_t player_idx,int64_t unit_idx,int demon_lost){
   ROUTINE();
   Rec_DGROUP *D=&g->DGROUP;
   if(D->_combat_total_unit_count>=COM1_BATTLE_UNIT_APPEND_LIMIT)               // com1:0x75BEC..0x75BF1
     NOT_PORTED("FUN_75BE4's reuse of a summoned unit's battle slot (com1:0x75C0F..0x75C63)");
   int64_t slot=D->_combat_total_unit_count;
-  BU_UnitLoadToBattle(g,slot,player_idx,unit_idx);                             // com1:0x75BF3..0x75C06
+  BU_UnitLoadToBattle(g,slot,player_idx,unit_idx,demon_lost);                  // com1:0x75BF3..0x75C06
   PUT(D,_combat_total_unit_count,(int64_t)D->_combat_total_unit_count+1,
     CAUSE_COMBAT_SETUP,0x75C09);
   g->entry_battle=*engine_battle_unit(g,slot);

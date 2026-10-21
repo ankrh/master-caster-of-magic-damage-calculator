@@ -619,6 +619,27 @@ definePresets({
     b: { def:0, hp:100 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.398, sdDmgToB: 1.960 },
   },
+  // The Combat Summoned Demon's two outcomes of the combat-summon loader's `Random(4)`
+  // (com1:0x75D27; `Reference docs/DOS reconstructed/F837.com1-demon-draw.evidence.md`), each
+  // stated by the Demon: no grant control, on the card above.
+  demonSummonGrantCoM1: {
+    desc: 'A Combat Summoned roster Demon whose summoning draw gave the grant (Demon: no grant unmarked): the loader stores save modifier -4, Attribs_1 high byte 0x83, which clears Caster 40, Life Steal and Death Touch, and mana 0 (com1:0x75D3D..0x75D4D). With no mana, no ranged attack and a Death race, the Demon fails the gate of Supreme Light (com1:0x909F2), so melee stays 14: fourteen dice at 40% against Defense 0, 5.6. Death Touch and Life Steal roll against resistance 13 - 4 = 9: a d10 of 10 fails, which the engine\'s d10 shows with probability 0.09998. Death Touch then destroys the 100-HP figure; otherwise melee and Life Steal\'s 1 point land: 0.1 * 100 + 0.9 * (5.6 + 0.1) = 15.13, 15.126 with the engine\'s die. Life Steal\'s 1 point is Undeath damage and heals the Demon by 1 extra hit. The kept draw is demonSummonNoGrantCoM1. The record instrument (tools/oracle_compare.js), which runs the game\'s own combat-summon load with the draw answered 1, and the attack instrument (tools/attack_compare.js) agree (enumerated).',
+    version: V_COM,
+    aUnitName: 'Demon',
+    a: { abilities: { combatSummoned: true, supremeLight: true } },
+    b: { def:0, hp:100, res:13 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.126, sdDmgToB: 28.342,
+      healToA: 0.100, sdHealToA: 0.300, regDmgToB: 15.596, sdRegDmgToB: 30.053,
+      undDmgToB: 0.100, sdUndDmgToB: 0.300 },
+  },
+  demonSummonNoGrantCoM1: {
+    desc: 'The same card with Demon: no grant marked, the draw of 2 to 4: the loader returns -1 before the grant (com1:0x75D36..0x75D3B), so the Demon keeps its row\'s Attribs_1 0x434C, Caster 40, and mana 40 (BU_Construct, com1:0x8EF4F..0x8EF5B), save 0 and no Life Steal or Death Touch. Its mana admits it to Supreme Light (com1:0x909F2): melee 14 becomes 16, and sixteen dice at 40% against Defense 0 deal 6.398, as casterDemonSupremeLightCoM1. The grant would give 15.126 (demonSummonGrantCoM1). The record instrument (tools/oracle_compare.js), with the draw answered 2, and the attack instrument (tools/attack_compare.js) agree (enumerated).',
+    version: V_COM,
+    aUnitName: 'Demon',
+    a: { abilities: { combatSummoned: true, demonNoGrant: true, supremeLight: true } },
+    b: { def:0, hp:100, res:13 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.398, sdDmgToB: 1.960 },
+  },
   // The pair below witnesses the DOS Shatter cast and its target class:
   // `shatterBeforeSupremeLightCoM` above is the only other DOS Shatter card, and it states a To
   // Hit override and carries no established race. Neither card here carries a To Hit or To Block

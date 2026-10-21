@@ -207,7 +207,8 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
         "convention:the vacant battle slot is the summoned unit's");
     }else
 #else
-    if(in->combat_summoned)HALT("Translation: only CoM 1 offers Combat Summoned.");
+    if(in->combat_summoned||in->demon_lost_draw)
+      HALT("Translation: only CoM 1 offers Combat Summoned and Demon: no grant.");
 #endif
     {
       PUT_STATED(unit,wx,g->combat_square.wx,CAUSE_CONVENTION,"convention:combat square");

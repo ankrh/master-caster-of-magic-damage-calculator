@@ -9,12 +9,11 @@
 // with --oracle-seed as its --seed, that tool's defaults where not given).
 //
 // The marks are the build's control table's rows (`CONTROL_TABLES`): on each side its requests,
-// curses included, its mutation, wizard globals, retort and received bonuses, and on a custom side
-// its innate abilities and DOS special flags; in the globals, the global requests and settings,
-// each select setting by value, each number setting NUM_GLOBALS names by value, and each side's
-// City position by value; a row of a kind UNDRAWN_KINDS names is never marked. A side is a non-hero
-// roster unit or a custom unit with random numbers, a Level the support table ports, Weapon and
-// Damage Taken.
+// curses included, its mutation, wizard globals, retort, received bonuses, ally and summon rows,
+// and on a custom side its innate abilities and DOS special flags; in the globals, the global
+// requests and settings, each select setting by value, each number setting NUM_GLOBALS names by
+// value, and each side's City position by value. A side is a non-hero roster unit or a custom
+// unit with random numbers, a Level the support table ports, Weapon and Damage Taken.
 //
 // Two kinds of case, in this order:
 //   - covering: each is the best of CANDIDATES random cases, each starting from a pair of marks no
@@ -123,9 +122,6 @@ const ANCHOR_SETS = {
 // 1..5 (TASKS.md, *CoM 1 control set*: "a globals count of holders, 0–5") and Eternal Night's other
 // holders 1..3 (its field's range).
 const NUM_GLOBALS = { chaosSurge: [1, 5], eternalNightOthers: [1, 3] };
-// The row kinds the sweep never marks, each with its reason: the oracle's protocol loads every unit
-// at the combat start and does not run CoM 1's combat-summon load (oracle_compare.js skips it).
-const UNDRAWN_KINDS = { summon: 'the oracle cannot state a unit summoned during the combat' };
 const FOCUS_ATTACKS = 0.6;        // --focus: a custom side's share with a thrown, breath or gaze
 const FRAGILE_LEFT = 0.3;         // --fragile-share: the most of its total HP a fragile side keeps
 
@@ -151,9 +147,8 @@ function generator(seed) {
 function markUniverse(core) {
   const marks = [];
   for (const row of core.CONTROL_TABLES[core.version]) {
-    if (row.kind in UNDRAWN_KINDS) continue;
-    if (['request', 'mutation', 'wizardGlobal', 'retort', 'receivedBonus', 'ally', 'perSide',
-      'innate', 'specialFlag'].includes(row.kind)) {
+    if (['request', 'mutation', 'wizardGlobal', 'retort', 'receivedBonus', 'ally', 'summon',
+      'perSide', 'innate', 'specialFlag'].includes(row.kind)) {
       for (const side of ['a', 'b']) {
         marks.push({ id: `${side}.${row.key}`, side, key: row.key, kind: row.kind,
           customOnly: row.kind === 'innate' || row.kind === 'specialFlag' });

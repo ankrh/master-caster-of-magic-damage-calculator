@@ -542,6 +542,8 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_COM1[][2] = {
 #define COM1_UT_CENTAURS                 0x36
 #define COM1_DEMON_SLOT_FLOOR            0x13
 #define COM1_DEMON_GRANT_DICE            4
+#define COM1_DEMON_GRANT_FACE            1                   /* com1:0x75D35..0x75D36 */
+#define COM1_DEMON_LOST_FACE             2                   /* any of 2..4 */
 #define COM1_DEMON_SAVE_MODIFIER         (-4)                /* raw byte 0xFC */
 #define USA_UNKNOWN_0200                 0x0200u
 #define COM1_DEMON_ATTRIBS_1_HIGH        \

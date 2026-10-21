@@ -651,7 +651,8 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   // start and before the combat requests, which may target it: the resolver's class-0 case, cast
   // by its owner, runs on the unit its Create_Unit made (Spell_Resolve_Summon_Case,
   // native/combat_casts.c; native/translate.c).
-  if(in->combat_summoned)Spell_Resolve_Summon_Case(g,engine_unit(g,in->card)->owner_idx,in->card);
+  if(in->combat_summoned)
+    Spell_Resolve_Summon_Case(g,engine_unit(g,in->card)->owner_idx,in->card,in->demon_lost_draw);
   // The combat stage. The card's Damage Taken counts the damage a return leaves, and one below it
   // refuses the return (CLAUDE.md, *Rulings*, as F818 proposes it): the stage then runs again from
   // its start without that return, which the Ruling refuses (RULING_REFUSAL_RETURN_DAMAGE).

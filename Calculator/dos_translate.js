@@ -190,8 +190,8 @@ const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
 // key: the innate rows' `[field, bit, mask]` (the bit a custom card states, and the bits any one
 // of which marks a roster card's control), the DOS special block's flags and those stated only for a positive
 // byte, the mutation bits, the owning wizard's globals and retorts, the received
-// bonuses, the allies' effects, the controls stating that the unit was summoned during the combat
-// (`summons`), and the requests and global requests the port executes.
+// bonuses, the allies' effects, the controls stating how the unit was summoned during the combat,
+// each the NativePreparation flag it is packed as (`summons`), and the requests and global requests the port executes.
 function dosControlSections(version) {
   const rows = CONTROL_TABLES[version];
   const of = kind => rows.filter(row => row.kind === kind);
@@ -207,7 +207,7 @@ function dosControlSections(version) {
     wizardRetorts: byKey('retort', row => row.byte),
     receivedBonuses: byKey('receivedBonus', row => row.field),
     allies: byKey('ally', row => row.member),
-    summons: Object.freeze(of('summon').map(row => row.key)),
+    summons: byKey('summon', row => row.member),
     perSide: Object.freeze(of('perSide').map(row => row.key)),
     requests: byKey('request', row => Object.freeze({ ...row.request })),
     globalRequests: byKey('globalRequest', row => Object.freeze({ ...row.request })),
@@ -532,7 +532,9 @@ function dosTranslateCard(state, table, version, side) {
   // Each ally row names the NativePreparation flag it is packed as, false where the version's
   // table has no such row.
   const allies = Object.fromEntries(DOS_NATIVE_ALLY_MEMBERS.map(member => [member, false]));
-  let combatSummoned = false;
+  // Each summon row names the NativePreparation flag it is packed as, false where the version's
+  // table has no such row.
+  const summons = Object.fromEntries(DOS_NATIVE_SUMMON_MEMBERS.map(member => [member, false]));
   const requests = [];
   const receivedBonuses = {};
   for (const [uiKey, field] of Object.entries(table.receivedBonuses)) {
@@ -555,7 +557,7 @@ function dosTranslateCard(state, table, version, side) {
     else if (control.uiKey in table.wizardGlobals) wizardGlobals.push(table.wizardGlobals[control.uiKey]);
     else if (control.uiKey in table.wizardRetorts) retorts[table.wizardRetorts[control.uiKey]] = true;
     else if (control.uiKey in table.allies) allies[table.allies[control.uiKey]] = true;
-    else if (table.summons.includes(control.uiKey)) combatSummoned = true;
+    else if (control.uiKey in table.summons) summons[table.summons[control.uiKey]] = true;
     else if (/^unported/.test((controlTable(version).panel.get(control.uiKey) || {}).kind)) {
       unsupported(`${controlTable(version).panel.get(control.uiKey).label} is not ported for this `
         + 'version yet');
@@ -767,7 +769,7 @@ function dosTranslateCard(state, table, version, side) {
       damage,
       ...retorts,
       ...allies,
-      combat_summoned: combatSummoned,
+      ...summons,
       wizard_global_count: wizardGlobals.length,
       wizard_globals: dosPadded(wizardGlobals, DOS_NATIVE_PREPARATION_WIZARD_GLOBALS, 0,
         'wizard globals'),

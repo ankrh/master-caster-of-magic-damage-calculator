@@ -32,8 +32,11 @@
 //   receivedBonus  `field`: the side maximum the value joins;
 //   ally           `member`: the NativePreparation flag stating that another unit of the card's
 //                  original side holds an effect the engine reads off any unit of that side;
-//   summon         the card's unit was summoned during the combat (CoM 1's Combat Summoned;
-//                  `combat_summoned`, `native/prepare.c`);
+//   summon         `member`: the NativePreparation flag stating how the card's unit was summoned
+//                  during the combat: `combat_summoned`, that it was (CoM 1's Combat Summoned;
+//                  `native/prepare.c`), and `demon_lost_draw`, that a Demon's draw in the
+//                  combat-summon loader withheld the grant (`BU_UnitLoadToBattle`,
+//                  `native/combat_start.c`);
 //   perSide        a battlefield effect the card's owning wizard holds, which both sides'
 //                  preparations read: it travels in `globals.perSide` (`CROSS_SIDE_ENCHANTMENT_KEYS`,
 //                  `card_state.js`; `dosHolderPlayers`, `dos_translate.js`);
@@ -1001,7 +1004,11 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'Weapon\nare ignored, and the unit has magical weapons.\n'
     + 'Paladins become Life units, and Centaurs and Catapults Nature units.\n'
     + 'Catapults get Magic weapons.\n'
-    + 'A Demon gets Death Touch and Life Steal at −4.' },
+    + 'A Demon gets Death Touch and Life Steal at −4 and loses its mana, unless\n'
+    + 'Demon: no grant is marked.' },
+  demonNoGrant: { tooltip: 'Only for a Combat Summoned Demon.\n'
+    + "The Demon's summoning did not give it Death Touch or Life Steal, and it\n"
+    + 'keeps its mana.' },
 
   enchantment_magicImmunity: {
     tooltipBefore: 'Valid targets: units without innate Magic Immunity.',
@@ -1262,8 +1269,13 @@ const COM1_CONTROLS = Object.freeze([
   ].map(([key, label, field, bit]) => ({ key, label, kind: 'innate', bit: [field, bit] })),
   { key: 'caster', label: 'Caster', kind: 'innate', bit: ['Attribs_1', USA_CASTER_20],
     mask: USA_CASTER_MASK },
-  // The combat-summon loader's conversions (`BU_UnitLoadToBattle`, `native/combat_start.c`).
-  { key: 'combatSummoned', label: 'Combat Summoned', kind: 'summon' },
+  // The combat-summon loader's conversions (`BU_UnitLoadToBattle`, `native/combat_start.c`), and
+  // the face of its Demon's `Random(4)` (com1:0x75D27): marked, a face other than 1, which
+  // withholds the grant; unmarked, 1, which gives it (CLAUDE.md, *Rulings*, as F818 proposes it:
+  // the card states the drawn outcome). It moves no number on a unit the loader does not load as a
+  // Demon below battle slot 0x13.
+  { key: 'combatSummoned', label: 'Combat Summoned', kind: 'summon', member: 'combat_summoned' },
+  { key: 'demonNoGrant', label: 'Demon: no grant', kind: 'summon', member: 'demon_lost_draw' },
   ...COM1_OVERLAND_ENCHANTMENTS,
   ...COM1_CONVERSION_ROWS,
   ...COM1_COMBAT_REQUESTS,

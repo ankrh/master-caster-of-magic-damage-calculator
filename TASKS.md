@@ -19,8 +19,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 |---|---|---|
 | 1 | **F818** | The Rulings and deviations for CoM 1: drafted in `PROPOSALS.md` (2026-10-21), awaiting the user. The port rows code to the proposals meanwhile. Category: decision. |
 | 2 | **F821** | CoM 1 sweep against the oracle: the sweep covers CoM 1 and a bounded run agrees (its one defect fixed); the full run (about 4 h) awaits the user's approval. Category: other. |
-| 3 | **F838** | A Combat Summoned Demon's d4 outcome on the card (F837): a control stating whether the Demon drew the combat-summon loader's grant (save −4, Life Steal and Death Touch, no Caster 40) or kept its row's Caster 40; `demon_grant_draw` (`native/combat_start.c`) answers from it. Approved 2026-10-21. Category: faithfulness. |
-| 4 | **F839** | Whether a unit Raise Dead or Animate Dead returned can heal before the click in CoM 1 (the preparation pass's healing arms in `FUN_6C5C7`'s CoM 1 branch, Life Steal's heal), so F818's Damage Taken proposal for returns says which units may state less damage than the return left. Approved 2026-10-21. Category: binary reconstruction. |
+| 3 | **F839** | Whether a unit Raise Dead or Animate Dead returned can heal before the click in CoM 1 (the preparation pass's healing arms in `FUN_6C5C7`'s CoM 1 branch, Life Steal's heal), so F818's Damage Taken proposal for returns says which units may state less damage than the return left. Approved 2026-10-21. Category: binary reconstruction. |
 
 ### Later: the modern versions
 

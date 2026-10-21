@@ -110,6 +110,11 @@
 //     the mapping states them; its Spell Wards are city enchantment bytes 0x09..0x0D, in race
 //     order from Nature (com1:0x90A70); its Bad Moon and Conjunction of Nature are the events
 //     record's words; its Tactician and Guardian retorts the owner's player bytes;
+//   - a CoM 1 card marking Combat Summoned is the oracle's combat summon (tools/oracle.py, step
+//     4a), at Level 0, XP 0 and weapon 0, `Create_Unit`'s stores for the class-0 case's
+//     no-city unit (com1:0x97CF5, 0x97CFA, 0x97D1B; F449.5c), and its Demon draw is face 2
+//     where Demon: no grant is marked and face 1 otherwise; Demon: no grant without Combat
+//     Summoned states nothing;
 //   - a marked Terror is a cast by the other player whose preparation-pass mark the oracle then
 //     states (tools/oracle.py, `terror_mark`);
 //   - where both cards mark one spell, card a's request comes first;
@@ -291,6 +296,12 @@ const PER_SIDE_GLOBALS = { eternalNight: 0 };
 const ALLIES = { allyWindWalking: 0x00010000 };
 const ALLY_ROW = SPEARMEN_ROW;
 const IGNORED = new Set(['marionettePrimary']);
+// CoM 1's combat summon (tools/oracle.py, step 4a): its two controls, and the faces of the
+// loader's Demon `Random(4)` (com1:0x75D27): 1 gives the grant, and 2 stands for the faces that
+// withhold it, whose writes are the same (F837.com1-demon-draw.evidence.md).
+const SUMMON_KEYS = new Set(['combatSummoned', 'demonNoGrant']);
+const DEMON_GRANT_FACE = 1;
+const DEMON_LOST_FACE = 2;
 const NODES = { none: -1, sorcery: 0, nature: 1, chaos: 2 };
 
 // The BATTLE_UNIT fields compared: the stat and attack fields the stat routines write, and their
@@ -468,15 +479,21 @@ function specFor(state) {
       }
     }
     spec.combat.received_bonuses.push(received);
-    const marked = markedKeys(c, 'enchantment').filter(k => !IGNORED.has(k)
+    const enchantments = markedKeys(c, 'enchantment');
+    const marked = enchantments.filter(k => !IGNORED.has(k)
       && k !== 'holyBonus' && k !== 'resistanceToAll' && !(com1 && k in RECEIVED_AURAS)
-      && !(com1 && k in PER_SIDE_GLOBALS));
-    // The oracle's protocol loads every unit at the combat start, and CoM 1's combat summon loads
-    // its unit after it (BU_UnitLoadToBattle, combat.c, R9-G1a-R1), which the protocol does not run.
-    if (marked.includes('combatSummoned')) return skip(`${side}: combatSummoned`);
+      && !(com1 && k in PER_SIDE_GLOBALS) && !(com1 && SUMMON_KEYS.has(k)));
+    // CoM 1's Combat Summoned is the oracle's combat summon, its Demon draw the stated face (see
+    // the header).
+    const summoned = com1 && enchantments.includes('combatSummoned');
+    if (summoned && id.isHero) return skip(`${side}: a combat-summoned hero`);
     // Undead is a mutation of the permanent record (UM_UNDEAD), on a roster card as on a custom one,
     // which the marker's stage states (see the header).
     staged[side] = { undead: innate.some(k => k in MUTATIONS) };
+    // The Ruling that refuses a combat-summoned unit's Undead marker (the port's
+    // RULING_REFUSAL_UNDEAD_COMBAT_SUMMON) is the port's, which the oracle's stated marker does not
+    // take.
+    if (summoned && staged[side].undead) return skip(`${side}: Undead on a combat-summoned unit`);
     if (id.templateId !== null && id.templateId !== undefined) {
       unit.type = int(id.templateId, 'templateId');
     } else {
@@ -526,7 +543,16 @@ function specFor(state) {
     // A roster card of an in-place row starts as the unit it was converted from, which its stated
     // conversion makes the row; any other Fantastic-type unit is as `Create_Unit` makes it (see the
     // header).
-    if (realmRef.UT_IN_PLACE_FANTASTIC_ROWS.includes(unit.type) && !unit.row) {
+    if (summoned) {
+      if (realmRef.UT_IN_PLACE_FANTASTIC_ROWS.includes(unit.type) && !unit.row) {
+        return skip(`${side}: a combat-summoned unit of an in-place row`);
+      }
+      unit.level = 0;
+      unit.xp = 0;
+      unit.weapon = 0;
+      unit.summoned = { demon_draw: enchantments.includes('demonNoGrant') ? DEMON_LOST_FACE
+        : DEMON_GRANT_FACE };
+    } else if (realmRef.UT_IN_PLACE_FANTASTIC_ROWS.includes(unit.type) && !unit.row) {
       staged[side].converted = unit.type;
       unit.type = SPEARMEN_ROW;
     } else if (unit.type >= magicSpiritRow()) {

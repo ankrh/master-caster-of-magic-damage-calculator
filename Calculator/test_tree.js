@@ -1253,6 +1253,8 @@ const TEST_TREE = [
         keys: [
           'casterSupremeLightCoM1',
           'casterDemonSupremeLightCoM1',
+          'demonSummonGrantCoM1',
+          'demonSummonNoGrantCoM1',
           'supremeLightLifeCreatureMeleeCoM',
           'supremeLightCasterRangedCoM2',
           'supremeLightDefenseFromResistanceCoM2',
