@@ -18,6 +18,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F821** | CoM 1 sweep against the oracle: the sweep covers CoM 1 and a bounded run agrees (its one defect fixed); the full run (about 4 h) awaits the user's approval. Category: other. |
+| 2 | **F840** | Port Orihalcon for CoM 1: the card's Orihalcon mark (`UE_ORIHALCON`, set by `Create_Unit` from `City_Best_Weapon`'s high byte, F290), its battle effect (`com1:0x8F853..0x8F87E`), and its refusals (weapon quality None, Fantastic rows, Werewolves). Approved 2026-10-21. Category: faithfulness. |
 
 ### Later: the modern versions
 
