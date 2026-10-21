@@ -52,8 +52,8 @@ Results. Nothing is capped. Per side ("attacker" is card unit `attack.attacker`)
     "... by category" its (irrecoverable, undead, normal) result (`inferred_AttackResultT`). This is
     the damage the call computed, before `Dealdamage`; the dealt damage is the side's totals.
   - "joint (to defender, to attacker)".
-A spec whose "attack" has "report": "damage" reports every key above except "ended before
-CombatGetMoveMatrix"; "report": "all", the default, reports them all.
+A spec's "attack" "report" is "damage", the default, which reports every key above except "ended
+before CombatGetMoveMatrix", or "all", which reports them all.
 
 Draws. Every `@System@Random(n)` ($40495C) is the game's
 `RandSeed := RandSeed * $08088405 + 1; Result := (n * RandSeed) shr 32` (`F347.evidence.md`,
@@ -101,7 +101,7 @@ Usage:
     python tools/caster_attack_oracle.py --version ... --fingerprint
 
 Spec: `caster_oracle.py`'s, with "combat", plus
-    "attack": {"kind": "melee" | "ranged", "attacker": 0, "defender": 1, "report": "all" | "damage"}
+    "attack": {"kind": "melee" | "ranged", "attacker": 0, "defender": 1, "report": "damage" | "all"}
 (unit indices into "units"). A spec's own draws are the requests' (`caster_oracle.py`).
 
 Requires numpy, beside `caster_oracle.py`'s unicorn, pefile and capstone.
@@ -191,9 +191,9 @@ class Attack:
             raise SystemExit('"attack": {"kind": "melee" | "ranged", "attacker": i, "defender": j}')
         if not spec.get('combat'):
             raise SystemExit('an attack needs "combat"')
-        if a.get('report', 'all') not in REPORTS:
+        if a.get('report', 'damage') not in REPORTS:
             raise SystemExit(f'"report" is one of {REPORTS}')
-        self.version, self.kind, self.report = version, a['kind'], a.get('report', 'all')
+        self.version, self.kind, self.report = version, a['kind'], a.get('report', 'damage')
         m, snap = start or co.machine(version)
         m.restore(snap)
         self.m = m
