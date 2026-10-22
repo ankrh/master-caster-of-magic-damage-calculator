@@ -98,8 +98,9 @@ before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evi
      Summoned: the resolver's class-0 case after its Create_Unit, native/prepare.c). Its
      `_UNITS` record is on Create_Unit's plane 9 at square (0, 0) (com1:0x82F04..0x82F21).
      Steps 1 and 2 leave it out, and its battle slot is the vacant record (VACANT_RECORD)
-     through step 4, which makes no BU_Construct or BU_Apply_Battlefield_Effects on it: in the
-     game the summon appends the unit past every slot the combat start rebuilds
+     until its own summon, on which neither step 4 nor an earlier unit's summon makes
+     BU_Construct or BU_Apply_Battlefield_Effects: in the game the summon appends the unit past
+     every slot the combat start and the earlier summons rebuild
      (F841.com1-summon-vacant-slot.evidence.md). Then, in unit order, the game's slot placement FUN_75BE4 (com1:0x75BE4,
      far 0310:0061) loads it, run with `_combat_total_unit_count` at the unit's own slot so
      that the append (com1:0x75BF3..0x75C09) loads it there; the slots are this oracle's
@@ -150,8 +151,8 @@ the screens admitted, else "target screen", "pick cancelled", "no pick" or
 Requires: pip install unicorn (measured with unicorn 2.1.4). Two quirks of that
 version shape the code: without a per-instruction hook, the CS:IP written by
 the INT 3Fh hook is not honoured; and a UC_HOOK_MEM_READ whose range covers the
-stack segment makes `retf` return to a wrong address, so a read tracer must
-exclude STACK_SEG.
+stack makes `retf` return to a wrong address, so a read tracer must exclude
+the stack, DGROUP below STACK_TOP.
 """
 import argparse
 import hashlib
@@ -359,7 +360,10 @@ LS = 0x1000          # load segment
 DGROUP_REL = 0x26AA  # `mov dx, 0x26AA` at the entry point
 OVL_BASE = 0x4800    # overlay pool
 HEAP = 0x8000        # crafted far tables
-STACK_SEG = 0x9000
+HEAP_END = 0x9000
+# The stack, in DGROUP as the game's (SS = DS): its routines pass near pointers to stack locals
+# and read them through DS (Battle_Unit_Heal's store loop, 131:0x7FD77..0x7FD7C).
+STACK_TOP = 0xFF00
 SENT_SEG = 0xF000    # far-return sentinel
 
 # Raw file offsets of the routines (131; another build's: the module docstring).
@@ -512,7 +516,7 @@ class Machine:
         self.restart_at = None                      # (CS, IP) an interrupt hook asks run_from() to restart at
         self.paused = False                         # a hook stopped the run on purpose
         self.heap_next = HEAP * 16
-        self.stack = (STACK_SEG, 0xFFF0)            # (SS, initial SP) for call()
+        self.stack = (self.dgroup, STACK_TOP)       # (SS, initial SP) for call()
 
     # -- memory -------------------------------------------------------------
     def r16(self, lin): return struct.unpack('<H', self.mu.mem_read(lin, 2))[0]
@@ -524,7 +528,7 @@ class Machine:
     def alloc(self, size, ds_ptr):
         lin = self.heap_next
         self.heap_next = (lin + size + 15) & ~15
-        if self.heap_next > STACK_SEG * 16:
+        if self.heap_next > HEAP_END * 16:
             raise RuntimeError('heap exhausted')
         self.mu.mem_write(lin, b'\0' * size)
         self.mu.mem_write(self.ds(ds_ptr), struct.pack('<HH', lin & 0xF, lin >> 4))
@@ -838,7 +842,6 @@ BUE_WEB = 0x1000                  # Combat_Effects: Web's effect word (SPELLDAT 
 DS_PLAYER_SPELL = 0x9F1C          # player word: the spell being cast (131:0xB2A03)
 DS_GRID_ROWS = 0xC524             # the combat grid's near row pointers (F442)
 GRID_ROWS, GRID_WIDTH, GRID_EMPTY = 22, 21, 0xFE
-REQUEST_STACK_TOP = 0xFF00        # the stack in DGROUP, as the game's (SS = DS)
 REQUEST_GRID = 0xE000             # the stated grid rows, below the stack
 REQUEST_SQUARE = 0xFF10           # the screen's two out-words, the clicked square
 # The picker's stated fields and cell (F404b, *Argument 0*).
@@ -1228,7 +1231,6 @@ class Casts:
     def run(self, overland):
         m = self.m
         trace = []
-        stack, m.stack = m.stack, (m.dgroup, REQUEST_STACK_TOP)
         self.install()
         try:
             for k, r in enumerate(self.requests):
@@ -1296,7 +1298,6 @@ class Casts:
                              + (f'refused ({refused})' if refused else 'admitted'))
         finally:
             self.remove()
-            m.stack = stack
         return trace
 
     def cast_return(self, k, r):
@@ -1667,10 +1668,15 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
     # In the game the summon appends the unit at the count (com1:0x75BF3..0x75C09), past every slot
     # the combat start rebuilds (F841.com1-summon-vacant-slot.evidence.md); this oracle's slot sits
     # inside the count, where CoM 1's all-unit rebuild (com1:0x99874) would rebuild it whatever its
-    # status. Until the summon, each rebuild of a summoned unit's slot returns at its entry.
+    # status. Until its own summon, each rebuild of a summoned unit's slot returns at its entry,
+    # also in the rebuilds an earlier unit's summon makes. The vacant slot is no slot of the game's,
+    # whose units are contiguous, so every rebuild of it returns at its entry, for the machine's
+    # life.
     summon_skips = []
-    if summoned:
-        unloaded = {far_bu(m.slots[i]) for i in summoned}
+    unloaded = {far_bu(m.slots[i]) for i in summoned}
+    if vacant is not None:
+        unloaded.add(far_bu(vacant))
+    if unloaded:
         def skip_unloaded():
             offset, segment = (w & 0xFFFF for w in m.entry_args(2))
             if (offset, segment) in unloaded:
@@ -1926,9 +1932,8 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
                      'BU_Apply_Battlefield_Effects x%d' % active
                      + (', each followed by Battle_Unit_Moves2 and Calc_Battlefield_Bonuses'
                         if com1_pass else ''))
-    for h in summon_skips:
-        m.mu.hook_del(h)
     for i in summoned:
+        unloaded.discard(far_bu(m.slots[i]))
         def demon_draw(i=i):
             faces, site = m.entry_args(1)[0], m.return_site()
             if site != SUMMON_DEMON_DRAW_SITE or faces != SUMMON_DEMON_DICE:
@@ -1947,6 +1952,9 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
         m.call(CALC_BATTLEFIELD_BONUSES, structure)                    # com1:0x82F5F -> 0x82A9C
         trace.append('FUN_75BE4(%d), demon draw %d; Calc_Battlefield_Bonuses'
                      % (i, units[i]['summoned']['demon_draw']))
+    if vacant is None:
+        for h in summon_skips:
+            m.mu.hook_del(h)
     m.entry_ended = -1
     if 'square' in combat:
         # The first-input end test (0x6B3EE). State the pass count and the active

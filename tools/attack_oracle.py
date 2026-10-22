@@ -3,11 +3,10 @@
 
 The build (--version), the engine state and the stat protocol, with its cast requests, are
 `oracle.py`'s (`prepare`), and so is the rule by which another build uses this module's 1.31
-addresses (`Machine.established`). They are run on a machine
-that differs in two ways. The stack is in DGROUP (SS = DS), as in the game: `BU_AttackTarget`
-passes near pointers to its stack locals to `BU_ProcessAttack`, which writes through DS. And
-there is no per-instruction hook: when an overlay is first entered its stub's 5-byte `INT 3Fh`
-thunks are overwritten with far jumps (`EA off seg`) into the loaded body and the run restarts
+addresses (`Machine.established`), and so is its stack, in DGROUP (SS = DS) as in the game:
+`BU_AttackTarget` passes near pointers to its stack locals to `BU_ProcessAttack`, which writes
+through DS. They are run on a machine that differs in one way: there is no per-instruction
+hook. When an overlay is first entered its stub's 5-byte `INT 3Fh` thunks are overwritten with far jumps (`EA off seg`) into the loaded body and the run restarts
 at the thunk, so only a handful of addresses are hooked, each where a translation block starts
 (`AttackMachine.hook_at`).
 
@@ -180,7 +179,6 @@ RANDOM_BITS = {'mom_1.31': 9, 'mom_cp_1.60.00': 9,    # `loop` count at 0xFFCF
 NULL_PAGE = 0x10000            # linear 0..0xFFFF: the interrupt table and below the load module
 RANDOM_INT = 0x60              # the scripted Random's interrupt; the attack path raises none
 STACK_LIMIT = 0xE000           # DGROUP 0xE000..0xFFFF is zero in the file; the stack lives here
-STACK_TOP = 0xFF00
 OUT_DEFENDER, OUT_ATTACKER = 0xFF00, 0xFF08
 DAMAGE_TYPES = ('regular', 'undeath', 'irreversible')   # combat.c DMG_*
 BU_DAMAGE_CEILING = 200                                # combat.c BU_DAMAGE_CEILING
@@ -229,7 +227,6 @@ class AttackMachine(oracle.Machine):
         self.addresses = {}         # linear -> file address, cleared when an overlay loads
         super().__init__(path, version)
         self.mu.hook_del(self.step_hook)
-        self.stack = (self.dgroup, STACK_TOP)
         self.script = None          # None: the game's LFSR; else a list of answers
         self.patched = False        # Random's entry is `int RANDOM_INT; retf`
         self.merge = False          # pause at every Random entry
