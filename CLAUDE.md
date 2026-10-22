@@ -240,6 +240,13 @@ Where the calculator cannot know what happened before the click, these rulings d
 - In CoM 1 every Terror cower roll before the click (`com1:0x6C763`) is taken as resisted, so
   Terror stops no unit. A marked Terror states that the opposing side holds Terror (combat
   enchantment `0x10`/`0x11`) and that the preparation pass has marked the unit (`0x6C73D`).
+- In CoM 1 the battle records at the click are those one more all-unit rebuild
+  (`Calc_Battlefield_Bonuses`, `com1:0x99874`) leaves after the last request's: the combat is
+  taken to have recalculated its units once more before the click, as each round's preparation
+  pass (`com1:0x6C580`) and each computer player's turn do. So a unit's race that Mystic Surge
+  stores late in the rebuild (`com1:0x8F79E`) is the race every read of the rebuild sees,
+  Survival Instinct's (`com1:0x8F27F`) among them. A click made in the same turn as the last
+  cast, with nothing rebuilding the units in between, is not modelled.
 - The attacker has movement left at the click. Movement is out of scope, so an engine movement
   computation whose result is not established (MoM 1.31 `Battle_Unit_Moves2`'s ordinary path,
   `0x9F151`, whose Endurance term reads an unwritten frame word; stored by the preparation pass
