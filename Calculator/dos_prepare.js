@@ -348,6 +348,10 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, v
   let loaded = running;
   const entries = [];
   let modified = false;
+  // A reset that leaves the value where it stands writes no change, but a rebuild follows it: the
+  // next entry is marked `afterReset`, so the steps it repeats are kept once (chainStepsByCause,
+  // `ui_card.js`).
+  let afterReset = false;
   for (const position of writes) {
     const entry = log[position];
     if (entry.index !== undefined) {
@@ -361,12 +365,16 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, v
       else loaded = value;
       entries.push({ site: term.site, stack: term.stack, calls: term.calls, term: true,
         cause: term.cause, causeKind: term.causeKind, ...staged(term.cause), ...(level ? { level } : {}),
-        from: running, to: value });
+        ...(afterReset ? { afterReset } : {}), from: running, to: value });
+      afterReset = false;
       running = value;
     }
     held[entry.field] = entry.after;
     const value = spec.read(held);
-    if (value === running) continue;
+    if (value === running) {
+      if (entry.causeKind === 'reset') afterReset = true;
+      continue;
+    }
     if (position > loadEnd) modified = true;
     else loaded = value;
     const entering = spec.entering && entry.cause === spec.entering.cause
@@ -374,7 +382,9 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, v
     entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls,
       cause: entry.cause, causeKind: entry.causeKind, ...staged(entry.cause),
       ...(entering ? { entering: spec.entering.label } : {}),
-      ...(levels.has(position) ? { level: levels.get(position) } : {}), from: running, to: value });
+      ...(levels.has(position) ? { level: levels.get(position) } : {}),
+      ...(afterReset && entry.causeKind !== 'reset' ? { afterReset } : {}), from: running, to: value });
+    afterReset = false;
     running = value;
   }
   const result = spec.read(bu);

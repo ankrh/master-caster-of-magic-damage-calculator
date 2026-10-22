@@ -606,13 +606,24 @@ function chainCauseLabel(entry, chain, log = false) {
 // rebuild repeats with the same cause and value are kept once, so a routine that resets a value
 // and rebuilds it to the same result adds nothing. A step the rebuild does not repeat is gone from
 // the value, and the steps it builds instead follow. A reset to a value the steps never held is a
-// step of its own.
+// step of its own. An entry marked `afterReset` (dosStatChain) follows a reset that left the value
+// where it stood: that reset returns the value to the earliest step holding it, and where that is
+// the last step, or no step holds it, it truncates nothing and leaves the expected steps as they
+// were.
 function chainStepsByCause(chain) {
   let steps = [];
   let expected = [];
   const valueAfter = k => (k < 0 ? chain.base : steps[k].entry.to);
   for (const entry of chain.entries) {
     const label = chainCauseLabel(entry, chain);
+    if (entry.afterReset) {
+      let k = -1;
+      while (k < steps.length && valueAfter(k) !== entry.from) k++;
+      if (k < steps.length - 1) {
+        expected = steps.slice(k + 1);
+        steps = steps.slice(0, k + 1);
+      }
+    }
     if (entry.causeKind === 'reset') {
       let k = -1;
       while (k < steps.length && valueAfter(k) !== entry.to) k++;

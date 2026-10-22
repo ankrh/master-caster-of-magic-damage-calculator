@@ -757,7 +757,7 @@ const TEST_TREE = [
         keys: [
           'raiseDeadClearsLandLinkingCoM',
           'landLinkingFantasticMeleeCoM',
-          'landLinkingBeforeMysticSurgeRealmCoM',
+          'landLinkingAfterMysticSurgeRealmCoM',
           'landLinkingFantasticBreathCoM2',
           'landLinkingFantasticDefenseCoM2',
           'landLinkingFantasticMeleeCoM2',
@@ -908,6 +908,7 @@ const TEST_TREE = [
         name: 'Mystic Surge',
         keys: [
           'mysticSurgeDefenseBonusCoM1',
+          'mysticSurgeThenSurvivalInstinctCoM1',
           'mysticSurgeDefenseBonusCoM2',
           'mysticSurgeDefenseBonusWarlord',
           'mysticSurgeBesideChaosChannelsDefenseWarlord',

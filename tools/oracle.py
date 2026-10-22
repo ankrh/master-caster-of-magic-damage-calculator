@@ -114,6 +114,9 @@ before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evi
   5. when combat.square is stated, the end test (0x7B750, at 0x6B3EE), with the
      out-of-scope retreat answered no; only a continuing combat runs the combat
      requests, each through the target screen and the resolver;
+  5a. CoM 1, in a continuing combat: one more `Calc_Battlefield_Bonuses(structure)`, whose tail
+     rebuilds every battle unit (com1:0x99874): the project CLAUDE.md's Ruling that the records
+     at the click are those one more all-unit rebuild leaves after the last request's;
   6. each unit's "damage", its Damage Taken, through the game's `BU_ApplyDamage`
      (0x87389) as regular damage: the unit entered the combat undamaged and
      received it after the combat start and before the click (the project
@@ -1979,6 +1982,13 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
         trace.extend(casts.run(overland=False))
     if casts:
         m.casts = casts.outcomes
+    if m.version == 'com_6.08' and m.entry_ended == -1:
+        # 5a. CoM 1's battle records at the click are those one more all-unit rebuild leaves
+        # after the last request's (the project CLAUDE.md, *Rulings*): one more
+        # `Calc_Battlefield_Bonuses(structure)`, whose tail rebuilds every battle unit
+        # (com1:0x9ACFE -> 0x99874), as each round's preparation pass makes it (com1:0x6CA8E).
+        m.call(CALC_BATTLEFIELD_BONUSES, structure)
+        trace.append('Calc_Battlefield_Bonuses: the Ruling\'s rebuild before the click')
     for i, u in enumerate(units):
         damage = num(u.get('damage', 0))
         bu = bu_base + BU_STRIDE * m.slots[i]

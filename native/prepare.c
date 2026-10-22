@@ -11,8 +11,9 @@
 // native/combat_start.c) and the damaged city walls on the battlefield it built, then, for a CoM 1
 // unit summoned during the combat, the summon, then the combat
 // requests (run_requests, through native/combat_casts.c; in CoM 1 the combat stage,
-// run_combat_stage, whose returns come first), and then the card's Damage Taken is
-// applied to its unit; the records as they stand are the click's state. Which of the combat
+// run_combat_stage, whose returns come first, then the Ruling's one more all-unit rebuild,
+// Ruling_Rebuild_Before_Click), and then the card's Damage Taken is applied to its unit; the
+// records as they stand are the click's state. Which of the combat
 // requests and the damage comes first is a convention: both fall after the combat start and
 // before the click (CLAUDE.md, *Architecture* and *Rulings*), and taking the damage last leaves
 // the unit with the card's damage at the click. A supported unit is then packed for the click
@@ -321,6 +322,20 @@ static void run_combat_stage(EngineState *g,const NativePreparation *in,int stag
     }
   }
   run_requests(g,in,stage);
+}
+
+// The battle records at the click are those one more all-unit rebuild leaves after the last
+// request's (CLAUDE.md, *Rulings*): one more `Calc_Battlefield_Bonuses`, whose CoM 1 tail rebuilds
+// every battle unit (com1:0x9ACFE -> 0x99874; com1_relocated_battle_unit_tail,
+// native/combat_start.c), as each round's preparation pass makes it (com1:0x6CA8E). Its own frame
+// is this Ruling's, so the call has its own position and trace entry. It runs on every card:
+// where no combat request reached the resolver, the last rebuild was the combat start's, and one
+// more reads the same records and rebuilds them to the same values. It runs before the card's
+// Damage Taken, as the combat requests do (CLAUDE.md, *Rulings*: Damage Taken); the rebuild
+// writes none of the damage kinds, figures or front-figure damage.
+static void Ruling_Rebuild_Before_Click(EngineState *g){
+  ROUTINE();
+  Calc_Battlefield_Bonuses(g,g->DGROUP.g_C520);
 }
 #endif
 
@@ -694,8 +709,8 @@ static void native_unit_fill(EngineState *g,NativeUnit *out){
 }
 
 // The preparation after the translation: the stored level, the overland stages, the combat
-// start, the combat requests and the damage; then, for a supported unit, its NativeUnit, and a
-// zero NativeUnit for one whose Damage Taken is unsupported.
+// start, the combat requests, in CoM 1 one more all-unit rebuild, and the damage; then, for a
+// supported unit, its NativeUnit, and a zero NativeUnit for one whose Damage Taken is unsupported.
 static void prepare_unit(EngineState *g,const NativePreparation *in){
   // The stored level at the click is `Calc_Unit_Level` of the card's base experience, Crusade and
   // the owner's Warlord retort, as the translation states them (CLAUDE.md, *Rulings*); for a
@@ -739,6 +754,7 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   if(in->combat_summoned)
     Spell_Resolve_Summon_Case(g,engine_unit(g,in->card)->owner_idx,in->card,in->demon_lost_draw);
   run_combat_stage(g,in,stage);
+  Ruling_Rebuild_Before_Click(g);
 #else
   run_requests(g,in,stage);
 #endif

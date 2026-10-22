@@ -257,10 +257,11 @@ for (const version of portedVersions()) {
     // and Mithril one more after it: the log keeps each call, and the changes by cause name each
     // once. The card states the level, so no cause of it is named. MoM 1.31 makes three calls; CP
     // 1.60 runs no second preparation pass (`Reference docs/DOS reconstructed/combat.c`:8316,
-    // 160:0x6B3E3), so it makes two. CoM 1 makes six: its combat start rebuilds through
-    // `Calc_Battlefield_Bonuses`' relocated tail and the cast exit (`FUN_85546`), and its ladder
-    // writes each step at 0x8FABE.
-    const constructCalls = { 'mom_1.31': 3, 'mom_cp_1.60.00': 2, 'com_6.08': 6 }[version];
+    // 160:0x6B3E3), so it makes two. CoM 1 makes seven: its combat start rebuilds through
+    // `Calc_Battlefield_Bonuses`' relocated tail and the cast exit (`FUN_85546`), the Ruling's
+    // rebuild before the click makes one more (`Ruling_Rebuild_Before_Click`, native/prepare.c),
+    // and its ladder writes each step at 0x8FABE.
+    const constructCalls = { 'mom_1.31': 3, 'mom_cp_1.60.00': 2, 'com_6.08': 7 }[version];
     const ladderSite = version === 'com_6.08' ? '0x8FABE' : '0x8FAA8';
     const melee = report.rows.find(row => row.id === 'aAtkMod');
     expect(melee.text).toBe('6');

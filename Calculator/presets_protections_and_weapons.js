@@ -169,20 +169,12 @@ definePresets({
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
-  landLinkingBeforeMysticSurgeRealmCoM: {
-    desc: 'Land Linking (CoM 1): the block tests the running `bu->race` at com1:0x8F765, and Mystic Surge writes the unaligned-fantastic realm below it at com1:0x8F79E, so a unit made fantastic only by Mystic Surge gets no +2 melee. atk 1 stays 1. The exclusion is the rule under test',
+  landLinkingAfterMysticSurgeRealmCoM: {
+    desc: 'Land Linking (CoM 1) beside Mystic Surge. The block tests the running `bu->race` at com1:0x8F765, and Mystic Surge writes the unaligned-fantastic realm below it at com1:0x8F79E, so the cast\'s own rebuild leaves the unit without the +2 melee. The records at the click are those one more all-unit rebuild leaves (CLAUDE.md, *Rulings*), whose Land Link test sees the stored race: melee 1 + 2 = 3, and 3 certain hits against Defense 0 deal 3.000. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the further rebuild it deals 1.000.',
     version: V_COM,
     a: { atk:1, toHitMod:70, hp:10, abilities: { landLinking: true, mysticSurge: true } },
     b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'every-feature-inert':
-        'Inert by construction: the claim is that the CoM 1 order denies this unit the Land Linking package, so neither of the two abilities the fixture adds can move the number. Mystic Surge\'s own writes land where nothing reads them - its +2 Defence and -2 Resistance sit on the attacker in a one-way exchange, and its opponent To Defend reduction has no defence dice to act on against a Defence-0 target.',
-      'a.ability.landLinking':
-        'Keep, and the absence is the rule under test: the +2 melee is gated on the *calculated* race, `bu->race >= RACE_FIRST_FANTASTIC` (com1:0x8F765, `Reference docs/DOS reconstructed/unitcalc.c`), and the Land Link block runs before Mystic Surge\'s race write, so the conversion is not yet visible. Run the two the other way round and the unit is fantastic at the block, taking atk 1 -> 3 for 3.000. version-dead is expected: this fixture states an absence, as landLinkingRangedCoM does. CoM 1\'s positive arm is landLinkingFantasticMeleeCoM, where the unit is Fantastic by type and the +2 melee lands for 3.000.',
-      'a.ability.mysticSurge':
-        'Keep. Inert as a consequence of the assertion: Mystic Surge is here only to make the unit fantastic *after* the block that would have used it, so by construction it moves nothing. mysticSurgeDefenseBonusCoM1 is the positive CoM 1 companion; this row is the order witness while that row carries the fixed package through the admitted native cast path.',
-    },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   landLinkingFantasticMeleeCoM2: {
     desc: 'Land Linking (CoM2): fantastic creature gets +2 melee. atk 1 to 3, 100% hit vs 0 def gives 3 dmg',
@@ -229,7 +221,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the Land Linking package never reaches a ranged slot, so neither the enchantment nor the fantastic unitType that admits it can move a missile number.',
       'a.ability.landLinking':
-        'Keep, and the absence is the rule under test: the block\'s attack-strength half is gated on a breath attack, so a Missile slot is outside it, and the melee half has no melee attack to take. Drop the breath test and missile 2 becomes 4 for 4.000. version-dead is expected: this fixture states an absence, as landLinkingBeforeMysticSurgeRealmCoM does. CoM 1 does have a positive Land Linking fixture - landLinkingFantasticMeleeCoM, where the +2 melee lands for 3.000.',
+        'Keep, and the absence is the rule under test: the block\'s attack-strength half is gated on a breath attack, so a Missile slot is outside it, and the melee half has no melee attack to take. Drop the breath test and missile 2 becomes 4 for 4.000. version-dead is expected: this fixture states an absence. CoM 1 does have positive Land Linking fixtures - landLinkingFantasticMeleeCoM and landLinkingAfterMysticSurgeRealmCoM, where the +2 melee lands for 3.000.',
     },
   },
   landLinkingRangedCoM2: {
@@ -432,6 +424,13 @@ definePresets({
     a: { atk:5, toHitMod:70, hp:10 },
     b: { def:0, hp:10, abilities: { mysticSurge: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
+  },
+  mysticSurgeThenSurvivalInstinctCoM1: {
+    desc: 'CoM 1 Mystic Surge beside Survival Instinct. Mystic Surge stores the unaligned-fantastic race late in the rebuild (com1:0x8F79E), after Survival Instinct\'s race test (com1:0x8F27F), so the cast\'s own rebuild leaves the unit without the Survival Instinct package. The records at the click are those one more all-unit rebuild leaves (CLAUDE.md, *Rulings*), whose race test sees the stored race: Defense 0 + 2 (Mystic Surge) + 1 (Survival Instinct) = 3. Five certain hits against three 30% defense dice deal 4.1. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the further rebuild the Defense is 2, for 4.4 (mysticSurgeDefenseBonusCoM1).',
+    version: V_COM,
+    a: { atk:5, toHitMod:70, hp:10 },
+    b: { def:0, hp:10, abilities: { mysticSurge: true, survivalInstinct: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.100, sdDmgToB: 0.794 },
   },
   mysticSurgeDefenseBonusCoM2: {
     desc: 'Mystic Surge (CoM2): surged defender gets +2 defense. 5 atk 100% hit vs 2 def at 30% block → 4.4 dmg',
