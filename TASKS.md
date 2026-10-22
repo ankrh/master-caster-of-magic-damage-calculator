@@ -17,7 +17,6 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F845** | CoM 1 hover chains: a rebuild's repeated steps are kept once even where the rebuild makes no reset, as for race, which `BU_Construct` never resets: today the race chain of a unit with Undead and a Chaos Channels outcome gains one "Undead → Death, CC → Chaos" pair per rebuild (19 in `ccDefenseOverridesUndeadCoM1`). The chain follows the write order (CLAUDE.md, *Input/output contract*); only the duplication goes. Approved 2026-10-22. Category: other. |
 
 ### Later: the modern versions
 

@@ -609,7 +609,7 @@ function chainCauseLabel(entry, chain, log = false) {
 // step of its own. An entry marked `afterReset` (dosStatChain) follows a reset that left the value
 // where it stood: that reset returns the value to the earliest step holding it, and where that is
 // the last step, or no step holds it, it truncates nothing and leaves the expected steps as they
-// were.
+// were. A rebuild that makes no reset is kept once too (chainRepeatsKeptOnce).
 function chainStepsByCause(chain) {
   let steps = [];
   let expected = [];
@@ -642,7 +642,41 @@ function chainStepsByCause(chain) {
     }
     steps.push({ entry, label });
   }
-  return steps;
+  return chainRepeatsKeptOnce(steps);
+}
+
+// `steps` with each run that repeats the run just before it kept once. A run repeats the one
+// before it when it holds the same steps, each with the same cause and value, and its first step
+// was written by a later call of the routine that wrote the earlier run's first step (the last
+// routine of each entry's `stack`, and its serial in `calls`): a rebuild that makes those writes
+// again without resetting the value first, as `BU_Construct` never resets `race`. A rebuild that
+// repeats only part of a run is a change and stays.
+function chainRepeatsKeptOnce(steps) {
+  const kept = [];
+  const same = (a, b) => a.label === b.label && a.entry.to === b.entry.to;
+  const writer = ({ entry }) => (entry.stack && entry.calls
+    ? { routine: entry.stack[entry.stack.length - 1], call: entry.calls[entry.calls.length - 1] }
+    : null);
+  for (let k = 0; k < steps.length;) {
+    let run = 0;
+    for (let length = 1; length <= kept.length && k + length <= steps.length; length++) {
+      const earlier = kept.slice(kept.length - length);
+      const first = writer(earlier[0]);
+      const again = writer(steps[k]);
+      if (first && again && first.routine === again.routine && first.call !== again.call
+          && earlier.every((step, j) => same(step, steps[k + j]))) {
+        run = length;
+        break;
+      }
+    }
+    if (run) {
+      k += run;
+    } else {
+      kept.push(steps[k]);
+      k++;
+    }
+  }
+  return kept;
 }
 
 // A chain's tooltip shows no result line of its own: its last value is the displayed result. Halts
