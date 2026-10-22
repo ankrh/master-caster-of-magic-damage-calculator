@@ -111,12 +111,31 @@ const FOCUS_SETS = {
     'stoningTouch', 'deathTouch', 'undead', 'haste', 'enchantment_immolation', 'enchantment_fear',
     'webbed', 'blackSleep', 'ccFireBreath', 'resistMagic', 'blackPrayer', 'wraithForm',
     'cityWalls', 'wallOfFire']),
+  // CoM 1's: `dynamic`'s mechanics under CoM 1's keys (Exorcise for Dispel Evil, no Black
+  // Channels), with CoM 1's own that change a unit during the attack or gate it (Doom, Terror,
+  // Lionheart, Exaltation) and its conversions (Animated earlier, Raise Dead, Animate Dead, Blood
+  // Lust).
+  dynamicCom1: new Set(['firstStrike', 'negateFirstStrike', 'immolation', 'fear', 'createUndead',
+    'armorPiercing', 'destruction', 'exorcise', 'doom', 'fireImmunity', 'stoningImmunity',
+    'deathImmunity', 'poisonImmunity', 'magicImmunity', 'weaponImmunity', 'lifeSteal', 'poison',
+    'stoningTouch', 'deathTouch', 'undead', 'haste', 'enchantment_immolation', 'enchantment_fear',
+    'webbed', 'blackSleep', 'ccFireBreath', 'resistMagic', 'blackPrayer', 'wraithForm', 'terror',
+    'lionheart', 'exaltation', 'animatedEarlier', 'raiseDead', 'animated', 'bloodLust',
+    'cityWalls', 'wallOfFire']),
 };
 // --anchor: named sets of control keys, any of which a covered combination must contain.
 // `newControls`: Eternal Night, Mass Invisibility, Flying Fortress, Wind Walking, Ally has Wind Walking.
 const ANCHOR_SETS = {
   newControls: new Set(['eternalNightHeld', 'massInvisibility', 'flyingFortress', 'windWalking',
     'allyWindWalking']),
+  // `com1New`: the controls CoM 1 offers and neither MoM 1.31 nor CP 1.60 does.
+  com1New: new Set(['doom', 'exorcise', 'caster', 'combatSummoned', 'demonNoGrant', 'endurance',
+    'bloodLust', 'landLinking', 'focusMagic', 'spellLock', 'animatedEarlier', 'raiseDead',
+    'animated', 'mysticSurge', 'exaltation', 'blazingMarch', 'supremeLight', 'terror',
+    'survivalInstinct', 'tactician', 'guardian', 'eternalNight', 'guidingBeaconAura',
+    'divineBarrierAura', 'soulLinkerAura', 'chaosSurge', 'eternalNightOthers', 'badMoon',
+    'natureConjunction', 'spellWardNature', 'spellWardSorcery', 'spellWardChaos',
+    'spellWardLife', 'spellWardDeath', 'strategicDefender']),
 };
 // The number globals the sweep draws, each a mark per value: CoM 1's holder counts, Chaos Surge
 // 1..5 (TASKS.md, *CoM 1 control set*: "a globals count of holders, 0–5") and Eternal Night's other
