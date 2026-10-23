@@ -232,6 +232,44 @@ static void plan_seed(NativePlan *plan,const AttackSide side[2]){
     plan->black_sleep[k]=s->black_sleep;
   }
 }
+#if BUILD == COM1
+// Whether the Life Steal heals of B's gaze call `c` (com1:0x99635) can change CoM 1's First
+// Strike test of B's record `br`, (int8)((int8)hits - (int8)front_figure_damage) < 25
+// (com1:0x9969C..0x996B2), for a B of `max_figures` figures. The call heals B once per figure of
+// its Figs loop, at most the record's Cur_Figures (com1:0x995CA..0x9961A), by the margin
+// Combat_Resistance_Check returns, Random(10) less the drain resistance, at most 10 less it
+// (com1:0x98FF1..0x99001, Battle_Unit_Heal at 0x9A196): `total` bounds the healing. Each
+// Battle_Unit_Heal(B, h, 1) (combat.c; com1:0x7FCC2..0x7FF3D) moves R = hits - front_figure_damage
+// as follows, given 0 <= Extra_Hits' signed byte <= COM1_EXTRA_HITS_CAP and front_figure_damage
+// >= 0, which its stores keep:
+// - h <= front_figure_damage: front_figure_damage falls by h and hits is unchanged (0x7FD99), so
+//   R rises by h;
+// - otherwise front_figure_damage is cleared (0x7FDEC) and figures are restored while
+//   Cur_Figures < Max_Figures (0x7FE00). Where they leave a remainder of at least 0, it is
+//   front_figure_damage, at most hits (0x7FE68), and its low-byte clear (0x7FE5B) leaves no
+//   Extra_Hits for hits <= 255: R falls to between 0 and hits. Where the excess outlasts the
+//   figures, Extra_Hits rises by it divided by the figures, capped at COM1_EXTRA_HITS_CAP
+//   (0x7FEA0..0x7FECA), and hits by the same (0x7FF10): R, now hits, rises by at most h and
+//   does not fall.
+// So R ends within [R, R + total], or [min(R, 0), R + total] where a heal can restore a figure:
+// the healing must exceed front_figure_damage, and a figure must be missing. Where hits + total
+// and front_figure_damage fit a signed byte, the test's casts change no value of R, and the
+// test's outcome is fixed when the range lies on one side of 25.
+static int com1_first_strike_heal_moves(const int32_t *br,int max_figures,const AttackCall *c){
+  int drain=c->life_steal.resistance+c->life_steal.save_modifier;
+  int64_t per_call=drain<D10_SIDES?D10_SIDES-drain:0;
+  int64_t figures=br[REC_CUR_FIGURES]>0?br[REC_CUR_FIGURES]:0;
+  int64_t total=figures*per_call;
+  if(total==0)return 0;
+  int64_t hits=br[REC_HITS],front=br[REC_FRONT_FIGURE_DAMAGE],extra=br[REC_EXTRA_HITS];
+  if(hits<1||front<0||front>INT8_MAX||hits+total>INT8_MAX
+     ||extra<INT8_MIN||extra>COM1_EXTRA_HITS_CAP)return 1;
+  int64_t remaining=hits-front;
+  int restores=total>front&&br[REC_CUR_FIGURES]<max_figures;
+  int64_t low=restores&&remaining>0?0:remaining,high=remaining+total;
+  return !(high<COM1_FIRST_STRIKE_HP_CEILING||low>=COM1_FIRST_STRIKE_HP_CEILING);
+}
+#endif
 // Build the plan from the admitted click's BU_AttackTarget calls.
 static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
   NativePlan *plan=&native_plan;
@@ -245,14 +283,16 @@ static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
 #if BUILD == COM1
   // CoM 1 also needs the defender's (int8)(hits - front_figure_damage) below 25, read from its
   // record after the shared calls (com1:0x9969C..0x996B2): the record at the click, which only B's
-  // own gaze call's Life Steal heal changes before the test. Where that heal can, the plan's one
-  // test would not hold on every row: the plan is a native gap.
+  // own gaze call's Life Steal heal changes before the test. Where that heal can change the
+  // test's outcome (com1_first_strike_heal_moves), the plan's one test would not hold on every
+  // row: the plan is a native gap.
   if(plan->first_strike){
     const int32_t *br=t->side[1].record;
     int8_t remaining=(int8_t)((int8_t)br[REC_HITS]-(int8_t)br[REC_FRONT_FIGURE_DAMAGE]);
-    if(remaining>=COM1_FIRST_STRIKE_HP_CEILING)plan->first_strike=0;
-    else if(t->made[SLOT_B_SHARED]&&call_delivers(&t->call[SLOT_B_SHARED])
-        &&t->call[SLOT_B_SHARED].life_steal.reached)plan->gap=1;
+    const AttackCall *gaze=&t->call[SLOT_B_SHARED];
+    if(t->made[SLOT_B_SHARED]&&call_delivers(gaze)&&gaze->life_steal.reached
+        &&com1_first_strike_heal_moves(br,bt->unit[1]->battle.Max_Figures,gaze))plan->gap=1;
+    else if(remaining>=COM1_FIRST_STRIKE_HP_CEILING)plan->first_strike=0;
   }
 #endif
   plan->wall_of_fire=t->wall_of_fire.called;

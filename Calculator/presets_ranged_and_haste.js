@@ -1668,6 +1668,27 @@ definePresets({
     b: { atk:1, hitChance:70, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 30, sdDmgToB: 0.000 },
   },
+  firstStrikeVsGazeLifeStealCoM1: {
+    desc: 'CoM 1: the Defender’s Life Steal gaze heals it before the First Strike test, but not across it. B’s Stoning Gaze counter (com1:0x99635) drains at most 10 − (5 − 1) = 6 from its one figure, which raises B’s 5 hits through Extra_Hits to at most 11 (Battle_Unit_Heal, com1:0x7FEA0..0x7FF10), still below the 25 that `(int8)(hits − front_figure_damage)` must stay under (com1:0x9969C..0x996B2): A strikes first on every roll, and its 6 kills B before B counters wherever the heal left B 6 hits or fewer. Without First Strike A would take 7.997. Expectations from `tools/attack_compare.js` (CASTER.EXE’s own BU_AttackTarget, enumerated).',
+    version: V_COM,
+    a: { atk:6, toHitMod:70, hp:10, res:5, abilities: { firstStrike: true } },
+    b: { atk:2, def:0, res:4, hp:5, rtbType:'gaze_stoning', rtb:1, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
+    expected: { dmgToA: 7.457, sdDmgToA: 3.852, dmgToB: 2.001, sdDmgToB: 2.450, regDmgToA: 0.780, sdRegDmgToA: 0.777, undDmgToA: 3.779, sdUndDmgToA: 3.278, irrDmgToA: 5.999, sdIrrDmgToA: 4.899, regDmgToB: 2.401, sdRegDmgToB: 2.940, healToB: 3.779, sdHealToB: 3.278 },
+  },
+  firstStrikeGazeLifeStealRaisesHitsCoM1: {
+    desc: 'CoM 1, pending: the Defender’s Life Steal gaze can lift it over the First Strike cutoff. B’s one 20-hit figure drains 4 to 13 against A’s Resistance 0 at −3 (com1:0x99635), and Battle_Unit_Heal raises its hits by the drain through Extra_Hits (com1:0x7FEA0..0x7FF10). On a drain of 4, `(int8)(hits − front_figure_damage)` is 24 and A strikes first; on any other it is 25 or more and the exchange is simultaneous (com1:0x9969C..0x996B2). The plan states one First Strike outcome for every roll, so the card is a native gap. Expectations from `tools/attack_compare.js` (CASTER.EXE’s own BU_AttackTarget, enumerated).',
+    version: V_COM,
+    a: { atk:3, hp:10, res:0, abilities: { firstStrike: true, stoningImmunity: true } },
+    b: { atk:2, def:0, res:4, hp:20, rtbType:'gaze_stoning', rtb:1, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
+    expected: { dmgToA: 9.982, sdDmgToA: 0.157, dmgToB: 0.513, sdDmgToB: 0.747, regDmgToA: 0.900, sdRegDmgToA: 0.794, undDmgToA: 16.998, sdUndDmgToA: 4.062, healToB: 16.998, sdHealToB: 4.062 },
+  },
+  firstStrikeGazeLifeStealRestoresFigureCoM1: {
+    desc: 'CoM 1, pending: the Defender’s Life Steal gaze can drop it under the First Strike cutoff. B holds Damage Taken 30: one of its two 30-hit figures standing, unhurt, so `(int8)(hits − front_figure_damage)` is 30 at the click. A drain of 1 to 6 (A’s Resistance 5 at −1, com1:0x99635) passes front_figure_damage, and Battle_Unit_Heal restores the dead figure with only the excess as its hit points (com1:0x7FDEC..0x7FE68), leaving the test 1 to 6, so A strikes first (com1:0x9969C..0x996B2); a drain of 0 leaves 30 and the exchange simultaneous. The plan states one First Strike outcome for every roll, so the card is a native gap. Expectations from `tools/attack_compare.js` (CASTER.EXE’s own BU_AttackTarget, enumerated).',
+    version: V_COM,
+    a: { atk:3, hp:10, res:5, abilities: { firstStrike: true, stoningImmunity: true } },
+    b: { figs:2, atk:2, def:0, res:4, hp:30, dmg:30, rtbType:'gaze_stoning', rtb:1, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
+    expected: { dmgToA: 5.834, sdDmgToA: 3.395, dmgToB: 0.900, sdDmgToB: 0.794, regDmgToA: 1.206, sdRegDmgToA: 0.966, undDmgToA: 5.269, sdUndDmgToA: 4.087, healToB: 5.269, sdHealToB: 4.087 },
+  },
 
   // --- Haste ---
   hasteMeleeDoubles: {
