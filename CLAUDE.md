@@ -448,7 +448,8 @@ named deliberate deviation are each carried by fixtures, not by a suite of their
 The calculator is a single static page. No build step, no bundler, no framework, no runtime
 dependencies: every source has a `<script src>` tag in `index.html`. The calculation layer holds no
 DOM references and loads headlessly. `index.html`'s `<script>` tags are the single source manifest,
-and each tag's scope marks whether the source is calculation, page or matrix worker.
+and each tag's scope marks whether the source is calculation, page or the page's workers (matrix
+and card).
 
 `Calculator/units_<version>.js` and `Calculator/unit_types_<build>.js` are build products of the
 generators under `tools/`. A wrong value is fixed in the generator or in its source data, never in
