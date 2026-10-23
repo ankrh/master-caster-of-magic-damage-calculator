@@ -12,8 +12,13 @@
 //   globals             the globals frame's fields (`GLOBAL_FIELDS`, `fields.js`), as the controls
 //                       hold them; the version and `perSide` are stated elsewhere
 //                       (`pageStateGlobals`);
-//   matrix              the matrix's property rows: `{ a, b, global }`;
-//   matrixNameFilters   the matrix's two name filters, `{ attacker, defender }`.
+//   matrix              the matrix's property rows: `{ a, b, global }`, and `sort`,
+//                       `{ attackers, defenders }`, while a sort checkbox is unticked;
+//   matrixNameFilters   the matrix's two name filters, `{ attacker, defender }`;
+//   held                the values of the controls the version does not offer, kept for a switch
+//                       to a version that offers them (`pageStateSetVersion`): `{ a, b, globals }`,
+//                       each card's `{ abilities, armor? }` and the globals by key. No calculation
+//                       reads it.
 //
 // Every transition ends with the gating pass (`pageStateGated`).
 
@@ -71,6 +76,12 @@ function pageStateNoEffectMarks(state, prepared) {
   return dosNoEffectMarks(state.a, state.b, pageStateGlobals(state), prepared);
 }
 
+// The facts each card has at the click that its controls do not state (`dosGrantedAbilities`,
+// `dos_card.js`), given the state's traced preparation `prepared` (`pageStatePrepare`).
+function pageStateGrantedAbilities(state, prepared) {
+  return ['a', 'b'].flatMap(side => dosGrantedAbilities(state[side], prepared[side]));
+}
+
 // The judgements of the state's controls whose effect on its attack the page decides by computing
 // its card again without them (`dosMatchupNoEffectJudgements`, `dos_card.js`), given its card
 // `card` (`dosNativeCard`) and its no-effect marks `marks` (`pageStateNoEffectMarks`).
@@ -96,7 +107,71 @@ function defaultPageState(version) {
   return {
     version, selections, a: cards.a, b: cards.b, globals: globalsFrameFields(globals),
     matrix: defaultMatrixState(), matrixNameFilters: { attacker: '', defender: '' },
+    held: emptyHeldState(),
   };
+}
+
+// --- The held values ---
+//
+// A version switch keeps the value of each control the new version does not offer, and a later
+// switch to a version that offers it again restores it. The gating pass clears the control on the
+// card (`applyVersionGating`, `applyGlobalVersionGating`), so the calculation never reads a held
+// value (INV-2): it stands in `held` until a version offers its control. A held key is always one
+// the state's version does not offer.
+
+function emptyHeldState() {
+  return { a: { abilities: {} }, b: { abilities: {} }, globals: {} };
+}
+
+// `card`, of roster selection `selection`, switched from `from` to `to`, with the held values
+// `held` of its side: the card with each held value of a control `to` offers restored, and the
+// side's held values after the switch, which add each control `to` does not offer that the card
+// marks. A row the card's roster record states is the record's, and is not held. The Armor of a
+// version without armor quality is held likewise.
+function cardHeldAcrossVersions(card, held, selection, from, to) {
+  const abilities = { ...card.abilities };
+  const kept = {};
+  for (const abil of abilityUiDefs()) {
+    const key = cardStateAbilityUiKey(abil);
+    if (!abilityVersionGated(abil, to)) {
+      if (key in held.abilities) abilities[key] = held.abilities[key];
+      continue;
+    }
+    if (key in held.abilities) {
+      kept[key] = held.abilities[key];
+    } else if (key in abilities && abilities[key] !== versionGatedClearedValue(abil, from)
+        && !(selection !== 'custom' && rosterRecordStatesAbility(abil, from))) {
+      kept[key] = abilities[key];
+    }
+  }
+  const next = { ...card, abilities };
+  const keptSide = { abilities: kept };
+  if (versionHasArmorQuality(to)) {
+    if (held.armor !== undefined) next.armor = held.armor;
+  } else if (held.armor !== undefined) {
+    keptSide.armor = held.armor;
+  } else if (card.armor !== fieldOffValue(cardField('armor'))) {
+    keptSide.armor = card.armor;
+  }
+  return { card: next, held: keptSide };
+}
+
+// The globals frame's fields `globals` switched to `to`, with the held values `held`: the fields
+// with each held value of a control `to` offers restored where `to`'s control offers the value,
+// and the held values after the switch.
+function globalsHeldAcrossVersions(globals, held, to) {
+  const next = { ...globals };
+  const kept = {};
+  for (const field of GLOBAL_FIELDS) {
+    const { key } = field;
+    if (globalEnchantmentAllowedForVersion(key, to)) {
+      if (key in held && !fieldValueOffence(field, held[key], to)) next[key] = held[key];
+      continue;
+    }
+    if (key in held) kept[key] = held[key];
+    else if (next[key] !== fieldControlValue(field, fieldOffValue(field))) kept[key] = next[key];
+  }
+  return { globals: next, held: kept };
 }
 
 // The record a roster selection names, in the version's roster. Halts where it names none.
@@ -110,7 +185,8 @@ function pageStateRosterRecord(selection, version) {
 
 // The card a side holds once `selection` is made under `version`. A roster selection states the
 // record over the card (`applyRosterUnit`). A custom selection keeps the card's numbers and
-// abilities and its four editable identity fields, the special unit clamped to the version; it
+// abilities and its four editable identity fields, the special unit clamped to the ones a custom
+// card of the version offers (`specialUnitCustomAllowed`); it
 // names no roster template and no display name.
 function cardForSelection(card, selection, version) {
   if (selection !== 'custom') {
@@ -124,7 +200,7 @@ function cardForSelection(card, selection, version) {
     isHero: !!held.isHero,
     baseFantastic: !!held.baseFantastic,
     baseRace: held.baseRace,
-    specialUnit: specialUnitAllowed(version, held.specialUnit, `Card ${card.prefix} identity`)
+    specialUnit: specialUnitCustomAllowed(version, held.specialUnit, `Card ${card.prefix} identity`)
       ? (held.specialUnit || 'none') : 'none',
   };
   return { ...card, identity };
@@ -158,20 +234,29 @@ function carriedSelection(selection, from, version) {
 // (`data.js`) carries it. A Level the new version retires is converted (`migratedCardLevel`),
 // its Warlord retort and Crusade marked; the matrix's level rows
 // likewise (`migratedMatrixLevel`). Each side is then selected again under the new version, which
-// restates a roster card from its record and keeps every enchantment.
+// restates a roster card from its record, and keeps its Damage Taken. The values of the controls
+// the new version does not offer are held, and held values of the controls it offers are restored
+// (`cardHeldAcrossVersions`, `globalsHeldAcrossVersions`).
 function pageStateSetVersion(state, version) {
-  const next = { ...state, version, selections: { ...state.selections } };
+  const held = {};
+  const next = { ...state, version, selections: { ...state.selections }, held };
   for (const side of ['a', 'b']) {
+    const kept = cardHeldAcrossVersions(state[side], state.held[side], state.selections[side],
+      state.version, version);
+    held[side] = kept.held;
     const selection = carriedSelection(state.selections[side], state.version, version);
-    const card = migratedCardLevel(state[side], version);
+    const card = migratedCardLevel(kept.card, version);
     if (!fieldValues(cardField('level'), version).includes(card.level)) {
       throw new Error(`Page state: Level ${JSON.stringify(card.level)} is not one ${version} offers.`);
     }
     const carried = { ...card,
       identity: { ...card.identity, baseRace: carriedBaseRace(card.identity.baseRace, version) } };
     next.selections[side] = selection;
-    next[side] = cardForSelection(carried, selection, version);
+    next[side] = { ...cardForSelection(carried, selection, version), dmg: card.dmg };
   }
+  const globals = globalsHeldAcrossVersions(state.globals, state.held.globals, version);
+  next.globals = globalsInVersionRange(globals.globals, version);
+  held.globals = globals.held;
   next.matrix = migratedMatrixLevel(state.matrix, version);
   return pageStateGated(next);
 }
@@ -186,19 +271,25 @@ function pageStateEditGlobals(state, globals) {
   return pageStateGated({ ...state, globals: globalsFrameFields(globals) });
 }
 
-// Each card's state and roster selection move to the other side. The Overland defender names a
-// card, so where the version offers it the side it names follows its unit; a version without it
-// keeps card B's side the strategic defender (CLAUDE.md, *Rulings*). The city globals stay as
-// they are.
+// Each card's state, roster selection and held values move to the other side. The Overland
+// defender names a card, so where the version offers it the side it names follows its unit, and a
+// held one follows it too; a version without it keeps card B's side the strategic defender
+// (CLAUDE.md, *Rulings*). The city globals stay as they are.
 function pageStateSwap(state) {
   const followed = globalEnchantmentAllowedForVersion('strategicDefender', state.version);
+  const otherSide = side => (side === 'a' ? 'b' : 'a');
+  const heldGlobals = { ...state.held.globals };
+  if ('strategicDefender' in heldGlobals) {
+    heldGlobals.strategicDefender = otherSide(heldGlobals.strategicDefender);
+  }
   return pageStateGated({
     ...state,
     selections: { a: state.selections.b, b: state.selections.a },
     a: { ...state.b, prefix: 'a' },
     b: { ...state.a, prefix: 'b' },
     globals: { ...state.globals, ...(followed ? {
-      strategicDefender: state.globals.strategicDefender === 'a' ? 'b' : 'a' } : {}) },
+      strategicDefender: otherSide(state.globals.strategicDefender) } : {}) },
+    held: { a: state.held.b, b: state.held.a, globals: heldGlobals },
   });
 }
 
@@ -219,7 +310,8 @@ function pageStateSwapMatrixSides(state) {
 
 // A preset fixture applied over the page (`presetToCardState`, `card_state.js`, with the page's
 // cards as its base). A fixture naming a roster unit selects its record. A fixture of another
-// version switches the matrix's level rows as a version switch does.
+// version switches the matrix's level rows as a version switch does. A fixture states the whole
+// state, so no value stays held.
 function pageStateApplyPreset(state, name, preset) {
   const applied = presetToCardState(name, preset, { base: { a: state.a, b: state.b } });
   const selections = {};
@@ -238,6 +330,7 @@ function pageStateApplyPreset(state, name, preset) {
     globals: globalsFrameFields(applied.globals),
     matrix: applied.version === state.version ? state.matrix
       : migratedMatrixLevel(state.matrix, applied.version),
+    held: emptyHeldState(),
   });
 }
 
@@ -310,6 +403,30 @@ function migratedSavedLevels(blob) {
   }
   if (isObject(blob.matrix)) migrated.matrix = migratedMatrixLevel(blob.matrix, blob.version);
   return migrated;
+}
+
+// `globals` with each number field above the highest value `version`'s control offers
+// (`fieldNumberRange`, `fields.js`) stated at that value. The one such field is CoM 1's Chaos
+// Surge holders, whose count beyond its five wizards states that every wizard holds it.
+function globalsInVersionRange(globals, version) {
+  const next = { ...globals };
+  for (const field of GLOBAL_FIELDS) {
+    if (field.type !== 'num') continue;
+    const { max } = fieldNumberRange(field, version);
+    const value = numberControlEntry(field, next[field.key]);
+    if (value !== null && value > max) next[field.key] = String(max);
+  }
+  return next;
+}
+
+// The saved page state `blob` with its globals in the range its version's controls offer
+// (`globalsInVersionRange`): the migration of a saved state or share link from before CoM 1's
+// Chaos Surge holders offered 0 to 5 (CLAUDE.md, *Input/output contract*). A part that is not a
+// saved object is left for the restore's checks.
+function migratedSavedGlobalRanges(blob) {
+  if (Object.prototype.toString.call(blob.globals) !== '[object Object]'
+      || typeof blob.version !== 'string') return blob;
+  return { ...blob, globals: globalsInVersionRange(blob.globals, blob.version) };
 }
 
 // The globals controls added after saved states were first kept: a saved state or share link from

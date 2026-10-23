@@ -569,9 +569,17 @@ h1 {
   grid-column: 2 / 4;
   min-width: 0;
 }
-.abil-item > .no-effect-mark {
+.abil-item > .no-effect-mark,
+.abil-item > .granted-mark,
+.special-row > .granted-mark {
   grid-column: 4;
   justify-self: end;
+}
+/* A number row's name wraps rather than running under its number field, which a mark in the last
+   column narrows the name's cell for. */
+.abil-num-row > .row-name-wide > label {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 /* The column headings of the stat rows. */
 .card-col-heads .col-head {
@@ -724,6 +732,18 @@ h1 {
 }
 .presets-inner button .preset-expected {
   color: var(--muted);
+}
+.preset-all-versions {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  margin-bottom: 0.6rem;
+  cursor: pointer;
+}
+.presets-inner button .preset-pending-note {
+  color: var(--down);
+  cursor: help;
 }
 .page-layout {
   /* The bottom padding keeps the page's end clear of the results strip. */
@@ -1447,10 +1467,130 @@ select:disabled[data-tooltip] {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+/* The cells that show no plain value, each styled apart and each drawn the same way in the
+   header's legend (`renderMatrixNote`): a refused attack, an unsupported cell (hatched), a melee
+   cell where neither side deals damage, and a calculation error. */
 .matrix-table td.matrix-cell-unsupported,
-.matrix-table td.matrix-cell-refused {
+.matrix-table td.matrix-cell-refused,
+.matrix-table td.matrix-cell-nodamage,
+.matrix-legend-swatch.matrix-cell-unsupported,
+.matrix-legend-swatch.matrix-cell-refused,
+.matrix-legend-swatch.matrix-cell-nodamage {
   color: var(--muted);
   font-weight: 400;
+}
+.matrix-table td.matrix-cell-refused,
+.matrix-legend-swatch.matrix-cell-refused {
+  background: var(--panel);
+}
+.matrix-table td.matrix-cell-unsupported,
+.matrix-legend-swatch.matrix-cell-unsupported {
+  background: repeating-linear-gradient(45deg, var(--panel) 0 5px,
+    color-mix(in srgb, var(--muted) 30%, var(--panel)) 5px 7px);
+}
+.matrix-table td.matrix-cell-nodamage,
+.matrix-legend-swatch.matrix-cell-nodamage {
+  background: var(--bg);
+  font-style: italic;
+}
+.matrix-table td.matrix-cell-error,
+.matrix-legend-swatch.matrix-cell-error {
+  background: color-mix(in srgb, var(--down) 18%, var(--panel));
+  color: var(--down);
+  font-weight: 700;
+}
+.matrix-legend-swatch.matrix-cell-sampled {
+  background: #fff;
+  color: #1d2438;
+  font-weight: 700;
+}
+.matrix-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.85rem;
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+.matrix-legend-item {
+  white-space: nowrap;
+}
+.matrix-legend-hint {
+  white-space: normal;
+}
+.matrix-legend-swatch {
+  display: inline-block;
+  min-width: 1.6rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--border);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* The rows and cells whose calculation halted (`renderMatrixErrors`). */
+.matrix-status {
+  flex: 0 0 auto;
+  padding: 0.45rem 1rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--down);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+/* A matrix global row's no-effect mark (`matrixWallBoxNoEffect`), drawn as the card's. */
+.matrix-no-effect-mark {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  padding: 0 0.3em;
+  border: 1px solid currentColor;
+  border-radius: 0.6em;
+  color: var(--down);
+  white-space: nowrap;
+  cursor: help;
+}
+/* A phone: the drawer overlays the matrix instead of pushing it, and the name column narrows,
+   truncating a long name, whose header tooltip carries it whole. */
+@media (max-width: 600px) {
+  .matrix-side {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+  }
+  .matrix-side.open .matrix-side-inner {
+    box-shadow: 6px 0 18px var(--shadow-soft);
+  }
+  .matrix-table th,
+  .matrix-table td {
+    padding: 0.45rem 0.4rem;
+  }
+  .matrix-table td {
+    min-width: 2.2rem;
+  }
+  .matrix-table tbody th {
+    min-width: 0;
+  }
+  .matrix-table tbody th > span {
+    display: block;
+    max-width: 6rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .matrix-table thead th:first-child,
+  .matrix-corner-header {
+    min-width: 6.8rem;
+    width: 6.8rem;
+  }
+  .matrix-corner-attacker,
+  .matrix-corner-defender {
+    font-size: 0.85rem;
+  }
+  .matrix-legend {
+    gap: 0.15rem 0.6rem;
+    font-size: 0.72rem;
+  }
+  .matrix-legend-hint {
+    display: none;
+  }
 }
 .combat-state-summary {
   border-top: 1px solid var(--border);
@@ -1505,6 +1645,14 @@ select:disabled[data-tooltip] {
   letter-spacing: 0.05em;
   padding: 0.3rem 0.5rem;
   border-bottom: 1px solid var(--border);
+}
+/* The column heads stay in view while the panel scrolls, which it opens doing: centred on its mean
+   (`settleDistScroll`, ui.js). Above the chance bars, on the panel's own surface. */
+.dist-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel);
 }
 .dist-table th:first-child { text-align: left; }
 .dist-table th:last-child { text-align: right; }
@@ -1776,6 +1924,26 @@ select:disabled[data-tooltip] {
     column-count: 2;
     column-gap: 1rem;
   }
+}
+/* A row whose unit has its fact at the attack though no control states it (`renderGrantedMarks`,
+   ui.js): marked, at full strength, and shown while its panel hides inactive rows. */
+.granted-mark {
+  font-size: var(--card-small);
+  line-height: 1.2;
+  padding: 0 0.3em;
+  border: 1px solid currentColor;
+  border-radius: 0.6em;
+  color: var(--up);
+  white-space: nowrap;
+  cursor: help;
+}
+.abil-item.abil-granted.abil-hidden:not(.abil-version-gated),
+.special-row.abil-granted.abil-hidden { display: grid; }
+.abil-grid.abil-hidden:has(.abil-granted),
+.abil-subgroup.abil-hidden:has(.abil-granted) { display: block; }
+.abilities-content.locked .group-abilities .abil-item.abil-granted:not(.abil-active):has(:disabled),
+.roster-locked .special-row.abil-granted:has(input[type="checkbox"]:disabled:not(:checked)) {
+  opacity: 1;
 }
 /* A marked control with no effect (`renderNoEffectMarks`); the control is not dimmed. */
 .no-effect-mark {

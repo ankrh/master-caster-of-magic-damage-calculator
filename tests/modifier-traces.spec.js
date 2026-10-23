@@ -382,8 +382,8 @@ for (const version of portedVersions()) {
     await expect(tip).toBeVisible();
     await expect(tip).toHaveText(updated + TO_LOG);
 
-    // Damage eliminating the starting unit is unsupported: no calculated value or chain,
-    // the open tooltip closes, and the results area names the input that kept the click out.
+    // Damage eliminating the starting unit leaves no attack: no calculated value or chain, the
+    // open tooltip closes, and the results area says the unit has no hit points left.
     await setValue(page, 'aDmg', '100');
     for (const id of Object.values(STAT_OUTPUTS).map(([suffix]) => suffix)) {
       for (const side of ['a', 'b']) {
@@ -394,8 +394,9 @@ for (const version of portedVersions()) {
       }
     }
     await expect(tip).toBeHidden();
-    await expect(page.locator('#breakdownGrid .unsupported-click')).toContainText('Not computed yet.');
-    await expect(page.locator('#breakdownGrid .unsupported-click')).toContainText('Damage Taken 100 leaves no figure standing');
+    await expect(page.locator('#breakdownGrid .unsupported-click')).toContainText('No attack.');
+    await expect(page.locator('#breakdownGrid .unsupported-click')).toContainText(
+      'The Attacker has no hit points left: Damage Taken 100 destroys every figure.');
     await expect(page.locator('#distA')).toBeEmpty();
     await expect(page.locator('#distB')).toBeEmpty();
 

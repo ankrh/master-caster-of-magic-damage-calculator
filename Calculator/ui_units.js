@@ -315,6 +315,9 @@ function populateSpecialUnitOptions(prefix, version, preferred) {
     const option = document.createElement('option');
     option.value = def.key;
     option.textContent = def.label;
+    // A roster-only key shows on its roster card's locked select, and a custom card cannot pick it
+    // (`specialUnitCustomAllowed`, `card_state.js`).
+    if (def.rosterOnly) option.hidden = option.disabled = true;
     select.appendChild(option);
   }
   select.value = specialUnitAllowed(version, current, `#${prefix}SpecialUnit`) ? current : 'none';

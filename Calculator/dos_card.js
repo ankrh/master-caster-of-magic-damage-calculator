@@ -565,12 +565,12 @@ function dosNativeCardRun(a, b, wasm = dosEngineRoutines(a.context.globals.versi
       + 'calculator has.'] };
   }
   // The engine's record arithmetic reaches a signed division by zero hits, or a Life Steal
-  // restore of a figure of no hits; or in CoM 1 the defender's own Life Steal gaze can change the
-  // First Strike test the plan states once (plan_build, native/plan.c).
+  // restore of a figure of no hits, both of which need a unit of 0 hits per figure, since no
+  // ported store lowers `hits` during the click; or in CoM 1 the defender's own Life Steal gaze
+  // can change the First Strike test the plan states once (plan_build, native/plan.c), which is
+  // reported before the click runs. The reason names the cause the records leave possible.
   if (card.status === SOLVE.NATIVE_GAP) {
-    return { unsupported: ['This attack would divide by zero hit points per figure, or Life Steal '
-      + 'would restore a figure of no hit points, or the Defender\'s Life Steal gaze could change '
-      + 'whether the Attacker strikes first; the calculator cannot compute it.'] };
+    return { unsupported: [dosNativeGapReason(a, b)] };
   }
   if (card.status !== SOLVE.OK) {
     const name = Object.keys(SOLVE).find(key => SOLVE[key] === card.status);
@@ -583,6 +583,21 @@ function dosNativeCardRun(a, b, wasm = dosEngineRoutines(a.context.globals.versi
   return { version: a.context.globals.version, card, refused, refusal,
     exchange: refusal ? null : dosClickExchange(admission), remainingHp: cell.caps(),
     chains: dosNativeClickChains(trace, a.context.globals.version) };
+}
+
+// Why the click of the prepared units `a` and `b` reached a native gap (dosNativeCardRun), in plain
+// words: a unit of 0 hits per figure, the CoM 1 First Strike test, or in CoM 1 with such a unit
+// either.
+function dosNativeGapReason(a, b) {
+  const noHits = [a, b].filter(unit => unit.battle.hits === 0)
+    .map(unit => (unit.side === 'a' ? 'the Attacker' : 'the Defender'));
+  const zero = noHits.length ? `${noHits.join(' and ')} ${noHits.length === 1 ? 'has' : 'have'} `
+    + '0 hit points per figure' : null;
+  const gaze = 'the Defender\'s Life Steal gaze can heal the Defender before the game tests '
+    + 'whether the Attacker strikes first';
+  const com1 = a.context.globals.version === 'com_6.08';
+  const why = zero && com1 ? `${zero}, or ${gaze}` : zero || gaze;
+  return `${why[0].toUpperCase()}${why.slice(1)}.`;
 }
 
 // The card result of `run` (dosNativeCardRun), what the page renders: the refusal, the exchange,
@@ -743,6 +758,55 @@ function dosMatchupNoEffectJudgements(stateA, stateB, globals, card, marks) {
       () => [stateA, stateB, { ...globals, [key]: fieldControlValue(field, off) }]));
   }
   return judgements;
+}
+
+// --- The abilities a unit has at the click that its card does not state ---
+//
+// A spell, a mutation or a summon can give a unit an ability or a special-value effect that no
+// control of its card states, such as Guardian Wind's Missile Immunity or a Combat Summoned
+// Demon's Life Steal (com1:0x75D47). The card shows each such fact beside the control that would
+// state it (`renderGrantedMarks`, `ui.js`), read off the prepared battle record; no control is
+// changed or disabled.
+
+// The facts prepared unit `prepared` (dosPrepareUnit) has at the click that card `state` does not
+// state, each `{ side, kind, control, cause, value? }`: `kind` 'ability' for an innate row of the
+// version's support table whose bits (`mask`) the battle record carries while the card's control
+// is off; 'specialFlag' for a DOS special block flag likewise; 'specialValue' for a battle
+// record's `Spec_Att_Attrib` that a logged change moved off the card's special value, with that
+// value. `cause` is the display name (dosWriteCauseLabel) of the last logged write that set the
+// bit or the value, or null where the preparation is untraced. An unprepared unit has none.
+function dosGrantedAbilities(state, prepared) {
+  if (!prepared.supported) return [];
+  const version = prepared.context.globals.version;
+  const table = dosSupportTable(version);
+  const { battle, battleKey, side } = prepared;
+  const writes = (prepared.log || []).filter(entry => entry.record === battleKey);
+  const causeOf = (field, set) => {
+    const write = writes.findLast(entry => entry.field === field && set(entry));
+    return write ? dosWriteCauseLabel(write.cause, version) : null;
+  };
+  const bitCause = (field, mask) => causeOf(field,
+    entry => !(entry.before & mask) && (entry.after & mask));
+  const granted = [];
+  for (const [key, [field, , mask]] of Object.entries(table.innate)) {
+    const def = abilityUiDefs().find(entry => cardStateAbilityUiKey(entry) === key);
+    if (!def || !(battle[field] & mask)) continue;
+    if (state.abilities[key] !== versionGatedClearedValue(def, version)) continue;
+    granted.push({ side, kind: 'ability', control: key, cause: bitCause(field, mask) });
+  }
+  for (const [key, [field, bit]] of Object.entries(table.specialFlags)) {
+    if (!(battle[field] & bit) || state.dosSpecial.flags[key]) continue;
+    granted.push({ side, kind: 'specialFlag', control: key, cause: bitCause(field, bit) });
+  }
+  const magnitude = state.dosSpecial.magnitude;
+  const stated = magnitude >= 0x80 ? magnitude - 0x100 : magnitude;
+  const change = writes.findLast(entry => entry.field === 'Spec_Att_Attrib'
+    && entry.causeKind === 'change' && entry.before !== entry.after);
+  if (change && battle.Spec_Att_Attrib !== stated) {
+    granted.push({ side, kind: 'specialValue', control: 'DosSpecial',
+      cause: dosWriteCauseLabel(change.cause, version), value: battle.Spec_Att_Attrib });
+  }
+  return granted;
 }
 
 // --- The click's value chains ---

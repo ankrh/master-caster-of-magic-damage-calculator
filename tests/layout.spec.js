@@ -201,7 +201,7 @@ for (const version of portedVersions()) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(strip).toBeVisible();
     await setValue(page, 'aDmg', '100');
-    await expect(strip).toHaveText(/Not computed yet/);
+    await expect(strip).toHaveText(/No hit points left/);
     await setValue(page, 'aDmg', '0');
     await expect(strip).toContainText(means[0]);
     // Black Sleep leaves the attacker no movement, so the engine refuses the click.

@@ -265,6 +265,45 @@ for (const version of portedVersions()) {
   });
 }
 
+// The values of controls a version does not offer are held across a switch and a reload, and a
+// switch back restores them; Damage Taken is kept. Needs two ported versions that differ in their
+// controls: CoM 1 offers Blood Lust, Chaos Surge holders and the Overland defender, MoM 1.31 none.
+test('a version switch holds the controls it hides, across a reload', async ({ browser }) => {
+  test.skip(!versionEnabled('com_6.08'), 'needs CoM 6.08 beside MoM 1.31');
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors = await openPersistent(page);
+  await setValue(page, 'gameVersion', 'com_6.08');
+  await setValue(page, 'aAbil_bloodLust', true);
+  await setValue(page, 'chaosSurge', '3');
+  await setValue(page, 'cityWalls', 'intact');
+  await setValue(page, 'strategicDefender', 'a');
+  await setValue(page, 'aDmg', '2');
+  const before = await page.evaluate(() => collectState());
+
+  await setValue(page, 'gameVersion', 'mom_1.31');
+  await expect(page.locator('#aDmg')).toHaveValue('2');
+  const hidden = await page.evaluate(() => ({ abilities: pageState.a.abilities.bloodLust,
+    chaosSurge: pageState.globals.chaosSurge, held: collectState().held }));
+  expect(hidden).toEqual({ abilities: false, chaosSurge: '0', held: {
+    a: { abilities: { bloodLust: true } }, globals: { chaosSurge: '3', strategicDefender: 'a' } } });
+
+  const saved = await page.evaluate(() => collectState());
+  await page.waitForFunction((expected) => {
+    const raw = localStorage.getItem(PAGE_STATE_KEY);
+    try { return !!raw && canonicalState(JSON.parse(lzDecode(raw))) === canonicalState(expected); }
+    catch (err) { return false; }
+  }, saved);
+  await page.reload();
+  await page.waitForFunction(() => window.calculatorReady === true);
+  expect(await page.evaluate(() => collectState())).toEqual(saved);
+
+  await setValue(page, 'gameVersion', 'com_6.08');
+  expect(await page.evaluate(() => collectState())).toEqual(before);
+  expectNoConsoleErrors(errors);
+  await context.close();
+});
+
 for (const version of portedVersions()) {
   test(`Reset returns state to a truly-fresh-page blob from ${version}`, async ({ browser, context }) => {
     // A truly fresh page (cleared localStorage) — the reference blob.

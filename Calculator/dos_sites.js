@@ -11,7 +11,8 @@
 // of the module that made the click (`admission.build`).
 //
 // Each explanation has a `message` in plain words, which the page and the matrix show, and a
-// `detail` naming the engine routine and address, which the page shows on hover. A site, and
+// `detail` naming the engine routine and address, which the resolution checks read
+// (`tools/unit_checks/resolution_steps.js`). A site, and
 // every address a detail names, is the click's build's: `<routine>@<build>:0x<address>` with the
 // build named as dosNativeSite (`dos_module.js`) names it, and `<annotation>:0x<address>` in a
 // detail. tools/port_site_audit.js resolves each site, for each build, in the reconstruction.
@@ -297,9 +298,12 @@ const DOS_CLICK_SITES = Object.freeze([
   // *Rulings*: positions).
   dosClickSite('CITY_POSITIONS', 'POSITION', null, 'city positions', {
     ranking: DOS_REFUSAL_RANKING.MATCHUP,
-    refusal: (admission, { globals, sides }) => `Attack refused: no square `
-      + `${DOS_CITY_POSITION_NAMES[sides.a.cityPosition]} lies ${dosClickDistance(globals)} squares `
-      + `from one ${DOS_CITY_POSITION_NAMES[sides.b.cityPosition]}.`,
+    refusal: (admission, { globals, sides }) => {
+      const distance = dosClickDistance(globals);
+      return `Attack refused: no square ${DOS_CITY_POSITION_NAMES[sides.a.cityPosition]} lies `
+        + `${distance} ${distance === 1 ? 'square' : 'squares'} from one `
+        + `${DOS_CITY_POSITION_NAMES[sides.b.cityPosition]}.`;
+    },
     detail: () => 'The City positions ruling (CLAUDE.md, *Rulings*: positions).' }),
   // With no city, no pair of combat grid squares realizes the distance.
   dosClickSite('GRID_DISTANCE', 'POSITION', null, 'combat grid distance', {

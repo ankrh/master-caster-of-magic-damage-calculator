@@ -18,7 +18,8 @@ const CARD_CALCULATING_DELAY_MS = 200;
 // Makes `next` the page's state: its cards prepared once (`pageStatePrepare`), traced for the stat
 // chains; its matrix rows normalised for the open matrix mode (`normalMatrixState`,
 // `ui_matrix_properties.js`); then rendered, with its no-effect marks (`pageStateNoEffectMarks`,
-// `page_state.js`), and saved. The card is computed from the same page state (`dosNativeCard`,
+// `page_state.js`) and the facts its cards have that their controls do not state
+// (`pageStateGrantedAbilities`), and saved. The card is computed from the same page state (`dosNativeCard`,
 // `dos_card.js`): where the stat views are prepared and the module resolves the version's
 // click, in the card's worker (`cardWorkerRequest`, `ui_card_worker.js`), which prepares the cards
 // again as this commit did; else here, where it costs nothing. Until the worker answers, the
@@ -32,10 +33,11 @@ function commitPageState(next) {
   const run = ++pageCardRun;
   cardWorkerSupersede(run);
   const marks = pageStateNoEffectMarks(next, prepared);
+  const granted = pageStateGrantedAbilities(next, prepared);
   const stats = portPreparedStats(prepared);
   const inWorker = stats.supported && dosClickSupported(next.version);
   pageCard = inWorker ? { pending: true, supported: false, stats } : dosNativeCard(prepared);
-  renderPage(pageState, pageCard, marks);
+  renderPage(pageState, pageCard, marks, granted);
   scheduleSaveState();
   const rendered = readCardClick();
   if (!inWorker) {
@@ -162,7 +164,8 @@ function applyPreset(name) {
 //
 // The saved state is the page state (`page_state.js`) without its derived parts: the version,
 // each card's roster selection and saved card state (`savedCardState`), the globals frame's
-// fields, the matrix property rows and the matrix's non-empty name filters. A roster card's saved
+// fields, the matrix property rows, the matrix's non-empty name filters and the held values where
+// any is held (`savedHeldState`). A roster card's saved
 // state carries none of the fields its record states, the ones its selection locks: a restore
 // takes them from the record (`savedCardWithRosterStatement`), and ignores any a saved state
 // carries.
@@ -193,7 +196,91 @@ function collectState() {
     globals: { ...state.globals },
     matrix: savedMatrixState(state.matrix),
     ...(Object.keys(matrixNameFilters).length ? { matrixNameFilters } : {}),
+    ...savedHeldState(state.held),
   };
+}
+
+// The saved form of the held values (`held`, `page_state.js`): `{ held }` with each part that
+// holds a value, or nothing where none is held.
+function savedHeldState(held) {
+  const saved = {};
+  for (const side of ['a', 'b']) {
+    const card = held[side];
+    const part = { ...(Object.keys(card.abilities).length ? { abilities: { ...card.abilities } } : {}),
+      ...(card.armor !== undefined ? { armor: card.armor } : {}) };
+    if (Object.keys(part).length) saved[side] = part;
+  }
+  if (Object.keys(held.globals).length) saved.globals = { ...held.globals };
+  return Object.keys(saved).length ? { held: saved } : {};
+}
+
+// The held values a saved state's `held` restores as under `version` (`savedHeldState`); a state
+// without one holds none. A key this build does not have, or one of a control `version` offers,
+// which no saved state holds, is ignored. A value no version's control offers halts: an ability's
+// must be its control's value at a type some version gives it (`abilityHeldValueOffence`), the
+// Armor's and a global's one their fields offer (`fieldValueOffence`, `fields.js`).
+function restoredHeldState(saved, version, source) {
+  const held = emptyHeldState();
+  if (saved === undefined) return held;
+  const offences = [];
+  if (!isPlainStateObject(saved)) {
+    throw new TypeError(`${source} holds ${describeStatedValue(saved)}, which is not an object.`);
+  }
+  for (const side of ['a', 'b']) {
+    const part = saved[side];
+    if (part === undefined) continue;
+    if (!isPlainStateObject(part) || (part.abilities !== undefined
+        && !isPlainStateObject(part.abilities))) {
+      offences.push(`held.${side}=${describeStatedValue(part)} (an object of held abilities)`);
+      continue;
+    }
+    for (const abil of abilityUiDefs()) {
+      const key = cardStateAbilityUiKey(abil);
+      if (!part.abilities || !(key in part.abilities) || !abilityVersionGated(abil, version)) continue;
+      const offence = abilityHeldValueOffence(abil, part.abilities[key]);
+      if (offence) offences.push(`held.${side}.abilities.${key}=${offence}`);
+      else held[side].abilities[key] = part.abilities[key];
+    }
+    if (part.armor !== undefined && !versionHasArmorQuality(version)) {
+      const offence = fieldValueOffence(cardField('armor'), part.armor, version,
+        `held.${side}.armor`);
+      if (offence) offences.push(offence);
+      else held[side].armor = part.armor;
+    }
+  }
+  if (saved.globals !== undefined) {
+    if (!isPlainStateObject(saved.globals)) {
+      offences.push(`held.globals=${describeStatedValue(saved.globals)} (an object)`);
+    } else {
+      for (const field of GLOBAL_FIELDS) {
+        if (!(field.key in saved.globals) || globalEnchantmentAllowedForVersion(field.key, version)) {
+          continue;
+        }
+        const offence = fieldValueOffence(field, saved.globals[field.key], undefined,
+          `held.globals.${field.key}`);
+        if (offence) offences.push(offence);
+        else held.globals[field.key] = saved.globals[field.key];
+      }
+    }
+  }
+  if (offences.length) {
+    throw new TypeError(`${source} holds values this build does not offer: ${offences.join('; ')}.`);
+  }
+  return held;
+}
+
+// Why a held value of ability control `abil` is not one its control offers at any type a version
+// gives it (`controlType`, `ability_gating.js`), or null: a tick's boolean, a select's option, an
+// unticked number's null or a number in its range (`abilityNumberRange`).
+function abilityHeldValueOffence(abil, value) {
+  if (typeof value === 'boolean' || value === null) return null;
+  if (typeof value === 'string' && (abil.options || []).some(([option]) => option === value)) {
+    return null;
+  }
+  if (typeof value === 'number' && numberControlEntry(abilityNumberRange(abil), value) !== null) {
+    return null;
+  }
+  return describeStatedValue(value);
 }
 
 // The value checks of a restore, run before any state is made from it. A check the restored card
@@ -231,7 +318,7 @@ function assertCalculatorStateWritable(state, version, source) {
   if (!isPlainStateObject(state.globals)) {
     offenders.push('globals (not an object)');
   } else {
-    offenders.push(...globalsValueOffences(state.globals));
+    offenders.push(...globalsValueOffences(state.globals, version));
   }
   offenders.push(...matrixNameFilterOffences(state.matrixNameFilters));
   const offeredUnits = ['custom',
@@ -331,12 +418,14 @@ function customCardIdentityOffence(prefix, identity) {
 }
 
 // The page state a saved state restores as. A Level its version retires is first converted
-// (`migratedSavedLevels`, `page_state.js`), and a missing later globals control restores as off
-// (`migratedSavedGlobals`, `page_state.js`). Each roster card then takes the fields its record
-// states from the record (`savedCardWithRosterStatement`, `page_state.js`); its format, version
-// and values are then checked before the state is made (`assertCalculatorStateWritable`), and the
+// (`migratedSavedLevels`, `page_state.js`), a missing later globals control restores as off
+// (`migratedSavedGlobals`, `page_state.js`), and a global above its version's range at the
+// highest value it offers (`migratedSavedGlobalRanges`, `page_state.js`). Each roster card then
+// takes the fields its record states from the record (`savedCardWithRosterStatement`,
+// `page_state.js`); its format, version
+// and values are then checked before the state is made (`assertCalculatorStateWritable`), the
 // matrix rows are restored through the matrix's own reader (`restoreMatrixPropertyState`) under
-// the restored version.
+// the restored version, and the held values through `restoredHeldState`.
 function restoredPageState(blob) {
   const source = 'Saved page state';
   if (!isPlainStateObject(blob) || blob.v !== PAGE_STATE_VERSION) {
@@ -353,7 +442,7 @@ function restoredPageState(blob) {
       + `build does not offer (${offeredVersions.join(', ')}).`);
   }
   const version = blob.version;
-  blob = migratedSavedGlobals(migratedSavedLevels(blob));
+  blob = migratedSavedGlobalRanges(migratedSavedGlobals(migratedSavedLevels(blob)));
   const selections = isPlainStateObject(blob.selections) ? blob.selections : {};
   const cards = {
     a: savedCardWithRosterStatement(blob.a, selections.a, version),
@@ -369,6 +458,7 @@ function restoredPageState(blob) {
     globals: globalsFrameFields(blob.globals),
     matrix: restoreMatrixPropertyState(blob.matrix, version),
     matrixNameFilters: { attacker: filters.attacker || '', defender: filters.defender || '' },
+    held: restoredHeldState(blob.held, version, source),
   });
 }
 

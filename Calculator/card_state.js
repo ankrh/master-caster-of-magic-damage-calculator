@@ -58,10 +58,13 @@ function crossSideEnchantmentDefs() {
 // below state the two ways a card comes to have one.
 
 // The special-unit vocabulary: the `Special unit` selector's rows and their version scope.
+// `rosterOnly` marks a key only the roster record of its unit states: a custom card of a unit the
+// game makes by converting another in place cannot be calculated (`dosTranslateCard`,
+// `dos_translate.js`), so a custom card does not offer it (`specialUnitCustomAllowed`).
 const SPECIAL_UNIT_DEFS = [
   { key: 'golem', label: 'Golem', versions: ['com_', 'com2_'] },
   { key: 'chosen', label: 'Chosen / Avatar', versions: ['com2_'] },
-  { key: 'zombies', label: 'Zombies', versions: ['com_6.08'] },
+  { key: 'zombies', label: 'Zombies', versions: ['com_6.08'], rosterOnly: true },
   { key: 'catapult', label: 'Catapult', versions: ['com_6.08'] },
   { key: 'nightGoblins', label: 'Night Goblins', versions: ['com2_warlord'] },
 ];
@@ -217,9 +220,10 @@ function createCustomUnitIdentity(version, values = {}) {
 
 // The identity a caller states with the four editable identity fields and nothing else: no source
 // roster, so no template or hero-type id, a base race the version offers (`versionBaseRaces`,
-// `data.js`), and the special-unit key clamped to the selected version the way the `Special unit`
-// selector clamps it. A race the version does not offer halts, as `setIdentityControls`
-// (`ui_units.js`) halts on writing it to the `Base race / realm` select.
+// `data.js`), and the special-unit key clamped to the selected version and to the keys a custom
+// card offers the way the `Special unit` selector clamps it (`specialUnitCustomAllowed`). A race
+// the version does not offer halts, as `setIdentityControls` (`ui_units.js`) halts on writing it
+// to the `Base race / realm` select.
 //
 // The clamp belongs here because the card state is what the controls hold, and the controls hold
 // the clamped key: `populateSpecialUnitOptions` and `setIdentityControls` (`ui_units.js`) both run
@@ -235,7 +239,7 @@ function customCardIdentity(values, version, source) {
     isHero: !!stated.isHero,
     baseFantastic: !!stated.baseFantastic,
     baseRace: offeredBaseRace(stated.baseRace, version, source),
-    specialUnit: specialUnitAllowed(version, stated.specialUnit, source)
+    specialUnit: specialUnitCustomAllowed(version, stated.specialUnit, source)
       ? (stated.specialUnit || 'none') : 'none',
     ...(typeof stated.name === 'string' && stated.name ? { name: stated.name } : {}),
   };
@@ -490,6 +494,15 @@ function specialUnitAllowed(version, key, context) {
   return def ? specialUnitScopedToVersion(version, def) : true;
 }
 
+// Whether a custom card under `version` offers special-unit key `key`: one `specialUnitAllowed`
+// allows that is not `rosterOnly`. A custom card holding a `rosterOnly` key, as a roster card's
+// identity carried to custom or a state saved before the key was roster-only does, states none:
+// that card was never calculated.
+function specialUnitCustomAllowed(version, key, context) {
+  const def = specialUnitDef(key, context);
+  return specialUnitAllowed(version, key, context) && !(def && def.rosterOnly);
+}
+
 // The shared slot's token for a projectile a record states, checked against the vocabulary the
 // select's `<option>` list is built from (`SHARED_SLOT_ATTACK_TYPES`, `data.js`). A token the slot
 // does not offer is a caller error rather than something to write blank.
@@ -624,14 +637,16 @@ const DOS_SPECIAL_ABILITY_KEYS = [
 // projection supplies one, and the special-unit key clamped through `customCardIdentity` so that a
 // roster-stated card and a control-stated card are clamped by one rule rather than two.
 //
-// The clamp is inert on the roster — every answer `specialUnitForRoster` gives is guarded by a
-// version test at least as narrow as that key's own `versions` entry.
+// The version clamp is inert on the roster — every answer `specialUnitForRoster` gives is guarded
+// by a version test at least as narrow as that key's own `versions` entry — and a roster card
+// keeps a key only its roster record states (`rosterOnly`), which the custom clamp would drop.
 function rosterCardIdentity(unit, version) {
   const stated = { ...createRosterUnitIdentity(version, unit), name: unit.name };
   return {
     ...customCardIdentity(stated, version, `Base identity from ${rosterRecordLabel(unit)}`),
     templateId: stated.templateId,
     heroTypeId: stated.heroTypeId,
+    specialUnit: stated.specialUnit,
   };
 }
 

@@ -525,28 +525,47 @@ function renderCombatStateSummary(container, prefix, dists, version) {
 // The renderer of the page state and its card (`renderPage`), the one listener of the
 // calculator's controls, and the boot.
 
-// The results area when the engine port does not execute the click: the inputs that kept it
-// out, and no distribution.
+// A reason the card is not computed that states a unit with no hit points left: its Damage Taken
+// leaves no figure standing (`apply_card_damage`, native/prepare.c). It is a matchup with no
+// attack, not an input the port does not execute yet, and the page says so in its own words.
+const NO_HIT_POINTS_REASON = /^(Attacker|Defender): Damage Taken (\d+) leaves no figure standing$/;
+function noHitPointsMessage(reason) {
+  const [, side, damage] = NO_HIT_POINTS_REASON.exec(reason);
+  return `The ${side} has no hit points left: Damage Taken ${damage} destroys every figure. `
+    + 'Lower Damage Taken to calculate the attack.';
+}
+
+// The results area and the results strip when the card is not computed, `unsupported` being the
+// reasons: a unit with no hit points left (`NO_HIT_POINTS_REASON`), and the inputs the port does
+// not execute yet; no distribution.
 function renderUnsupportedClick(unsupported) {
-  const message = '<div class="unsupported-click"><strong>Not computed yet.</strong> '
-    + 'The calculator does not support these inputs yet:<ul>'
-    + unsupported.map(reason => `<li>${escHtmlAttr(reason)}</li>`).join('') + '</ul></div>';
+  const dead = unsupported.filter(reason => NO_HIT_POINTS_REASON.test(reason));
+  const pending = unsupported.filter(reason => !NO_HIT_POINTS_REASON.test(reason));
+  let message = '';
+  if (dead.length) {
+    message += '<div class="unsupported-click"><strong>No attack.</strong> '
+      + dead.map(reason => escHtmlAttr(noHitPointsMessage(reason))).join(' ') + '</div>';
+  }
+  if (pending.length) {
+    message += '<div class="unsupported-click"><strong>Not computed yet.</strong> '
+      + 'The calculator does not support these inputs yet:<ul>'
+      + pending.map(reason => `<li>${escHtmlAttr(reason)}</li>`).join('') + '</ul></div>';
+  }
   for (const id of ['distA', 'distB']) {
     const panel = document.getElementById(id);
     if (panel) panel.innerHTML = '';
   }
   const grid = document.getElementById('breakdownGrid');
   if (grid) grid.innerHTML = message;
+  renderResultsStrip(pending.length ? 'unsupported' : 'no-hit-points');
 }
 
-// The results area when the engine refuses the click: the test that refused it, in plain words,
-// with the engine site on hover. The totals above it are the refused attack's, no damage to
-// either side.
+// The results area when the engine refuses the click: the test that refused it, in plain words.
+// The totals above it are the refused attack's, no damage to either side.
 function renderRefusedClick(refusal) {
   const grid = document.getElementById('breakdownGrid');
   if (grid) {
-    grid.innerHTML = `<div class="unsupported-click" data-tooltip="${escHtmlAttr(refusal.detail)}">`
-      + `${escHtmlAttr(refusal.message)}</div>`;
+    grid.innerHTML = `<div class="unsupported-click">${escHtmlAttr(refusal.message)}</div>`;
   }
 }
 
@@ -557,14 +576,16 @@ function pageCardStats(card) {
 }
 
 // The results strip's text for the outcome `outcome` of the rendered click: 'unsupported',
-// 'refused', 'failed', 'calculating', or 'computed', where it states the two means as the totals
-// panels published them.
+// 'no-hit-points', 'refused', 'failed', 'calculating', or 'computed', where it states the two
+// means as the totals panels published them.
 function renderResultsStrip(outcome) {
   const strip = document.getElementById('resultsStrip');
   if (!strip) return;
   let summary;
   if (outcome === 'unsupported') {
     summary = '<span class="results-strip-note">Not computed yet</span>';
+  } else if (outcome === 'no-hit-points') {
+    summary = '<span class="results-strip-note">No hit points left</span>';
   } else if (outcome === 'calculating') {
     summary = '<span class="results-strip-note">Calculating…</span>';
   } else if (outcome === 'failed') {
@@ -637,7 +658,6 @@ function renderResults(state, card) {
     updateModifiedDisplay('a', null);
     updateModifiedDisplay('b', null);
     renderUnsupportedClick(card.unsupported);
-    renderResultsStrip('unsupported');
     return;
   }
 
@@ -652,7 +672,6 @@ function renderResults(state, card) {
   }
   if (!card.supported) {
     renderUnsupportedClick(card.unsupported);
-    renderResultsStrip('unsupported');
     return;
   }
   const { result } = card;
@@ -688,6 +707,10 @@ function renderControls(state) {
     populateUnitDropdown('aUnit', units);
     populateUnitDropdown('bUnit', units);
     rebuildAbilityItemsForVersion(state.version);
+    // A global number field's range under the version (`fieldNumberRange`, `fields.js`).
+    for (const field of GLOBAL_FIELDS.filter(row => row.type === 'num')) {
+      document.getElementById(field.key).max = String(fieldNumberRange(field, state.version).max);
+    }
   }
   writeGlobalsToControls(state.globals);
   writeMatrixNameFilters(state.matrixNameFilters);
@@ -701,6 +724,7 @@ function renderControls(state) {
     refreshControlLabels(state.version);
     refreshControlTooltips(state.version);
     renderedVersion = state.version;
+    refreshPresetList();
   }
   updateTypeVisibility(state);
   updateAbilityVisibility();
@@ -733,10 +757,49 @@ function renderNoEffectMarks(marks) {
   for (const mark of removed) refreshVisibleTooltipForElement(mark);
 }
 
-// The whole page for the page state `state`, its card `card` and its no-effect marks `marks`.
-function renderPage(state, card, marks) {
+// The facts `granted` the cards have at the attack that their controls do not state
+// (`dosGrantedAbilities`, `dos_card.js`): each control's row, an ability item or a DOS special
+// block row, carries a "granted" mark, focusable, whose tooltip names the fact and its cause, and
+// stays shown while its panel hides inactive rows (`abil-granted`). The control stays as it is.
+function renderGrantedMarks(granted) {
+  for (const mark of document.querySelectorAll('.granted-mark')) mark.remove();
+  for (const row of document.querySelectorAll('.abil-granted')) row.classList.remove('abil-granted');
+  const version = pageState.version;
+  for (const fact of granted) {
+    let row;
+    let text;
+    if (fact.kind === 'ability') {
+      row = document.getElementById(abilityControlId(fact.side, { uiKey: fact.control }))
+        ?.closest('.abil-item');
+      const def = abilityUiDefs().find(entry => entry.uiKey === fact.control);
+      text = `the unit has ${controlLabel(def, version)} at the attack`;
+    } else if (fact.kind === 'specialFlag') {
+      row = document.getElementById(`${fact.side}DosFlag_${fact.control}`)?.closest('.special-row');
+      text = `the unit has ${dosSpecialFlagLabel(fact.control, version)} at the attack`;
+    } else {
+      row = document.getElementById(`${fact.side}DosSpecial`)?.closest('.special-row');
+      text = `the unit's Special value is ${String(fact.value).replace('-', '−')} at the attack`;
+    }
+    if (!row) {
+      throw new Error(`renderGrantedMarks: ${fact.kind} '${fact.control}' on side ${fact.side} `
+        + 'has no row.');
+    }
+    const tip = fact.cause ? `Granted by ${fact.cause}: ${text}.`
+      : `Granted: ${text}, though no control of the card states it.`;
+    row.classList.add('abil-granted');
+    row.insertAdjacentHTML('beforeend', '<span class="granted-mark" tabindex="0" '
+      + `data-tooltip="${escHtmlAttr(tip)}">granted</span>`);
+    // A click on the mark reads it; it does not toggle the checkbox its item labels.
+    row.lastElementChild.addEventListener('click', e => e.preventDefault());
+  }
+}
+
+// The whole page for the page state `state`, its card `card`, its no-effect marks `marks` and the
+// facts its cards have that their controls do not state, `granted`.
+function renderPage(state, card, marks, granted) {
   renderControls(state);
   renderNoEffectMarks(marks);
+  renderGrantedMarks(granted);
   if (state.matrix !== renderedMatrix || state.version !== renderedMatrixVersion) {
     renderAllMatrixPropLists();
     renderedMatrix = state.matrix;
@@ -799,19 +862,41 @@ function onCalculatorControl(event) {
   dispatchPageState(edit());
 }
 
+// The Test Cases drawer's list: one button per fixture, filtered to the selected version unless
+// All versions is ticked, and by the search terms (`refreshPresetList`). A fixture the card does not
+// compute is marked pending (`markPresetPending`): one the page applied without a result, and,
+// when the drawer opens, each listed fixture whose preparation the port does not execute
+// (`presetPendingReasons`).
+let refreshPresetList = () => {};
+
+// The reasons the card does not compute fixture `name`, read off its preparation as a fixture of
+// its own (`presetToCardState`, `card_state.js`; `portPrepareCards`, `dos_prepare.js`), or null
+// where it prepares and its version's click is ported. A click the engine module cannot resolve
+// shows only once the fixture is applied.
+function presetPendingReasons(name) {
+  const preset = PRESETS[name];
+  if (!dosClickSupported(preset.version)) return [DOS_CLICK_NOT_PORTED];
+  const state = presetToCardState(name, preset);
+  const stats = portPreparedStats(portPrepareCards(state.a, state.b, state.globals));
+  return stats.supported ? null : stats.unsupported;
+}
+
 // Generate preset buttons as a flat, filterable list
 function buildPresetButtons() {
   const container = document.getElementById('presetButtons');
   const searchEl = document.getElementById('presetSearch');
+  const allVersionsEl = document.getElementById('presetAllVersions');
 
-  // A fixture with a `summary` shows it, and its `desc`, the engine rationale, in the hover.
-  // A fixture without one shows its `desc`, split at the first colon into title and detail.
   function makeButton(name) {
     const preset = PRESETS[name];
     const exp = preset.expected;
     const expLine = exp ? `${exp.dmgToA != null ? `E[A]=${exp.dmgToA.toFixed(3)}` : ''}${exp.dmgToA != null && exp.dmgToB != null ? ' ' : ''}${exp.dmgToB != null ? `E[B]=${exp.dmgToB.toFixed(3)}` : ''}` : '';
     const btn = document.createElement('button');
-    btn.onclick = () => { applyPreset(name); };
+    btn.onclick = () => {
+      applyPreset(name).then(card => {
+        if (!card.supported) markPresetPending(name, card.unsupported);
+      }, () => {});
+    };
     if (preset.summary) {
       btn.append(preset.summary);
       btn.dataset.tooltip = preset.desc;
@@ -896,21 +981,62 @@ function buildPresetButtons() {
           combatStateTokens(preset),
         ].join(' ').toLowerCase();
         container.appendChild(btn);
-        presetIndex.push({ key, button: btn, haystack });
+        presetIndex.push({ key, button: btn, haystack, version: preset.version });
       }
     }
+  }
+
+  // A fixture marked pending, with its reasons on hover. Each fixture is marked once.
+  const pendingMarked = new Set();
+  function markPresetPending(name, reasons) {
+    if (pendingMarked.has(name)) return;
+    pendingMarked.add(name);
+    const entry = presetIndex.find(item => item.key === name);
+    if (!entry) return;
+    const note = document.createElement('small');
+    note.className = 'preset-pending-note';
+    note.textContent = 'Pending: not computed yet';
+    note.dataset.tooltip = reasons.join('\n');
+    entry.button.classList.add('preset-pending');
+    entry.button.append(document.createElement('br'), note);
+  }
+
+  // The listed fixtures' preparations, a few per task so the page stays responsive, each judged
+  // once (`presetPendingReasons`). A fixture whose preparation halts is left unmarked: applying it
+  // reports the error.
+  const judged = new Set();
+  let judging = null;
+  function judgePending() {
+    if (judging) return;
+    const queue = presetIndex.filter(item => item.button.style.display !== 'none'
+      && !judged.has(item.key));
+    const step = () => {
+      for (const item of queue.splice(0, 8)) {
+        judged.add(item.key);
+        let reasons = null;
+        try { reasons = presetPendingReasons(item.key); } catch (err) { reasons = null; }
+        if (reasons) markPresetPending(item.key, reasons);
+      }
+      judging = queue.length ? setTimeout(step, 0) : null;
+    };
+    judging = setTimeout(step, 0);
   }
 
   function applyFilter() {
     const q = searchEl.value.toLowerCase();
     const tokens = q.split(',').map(t => t.trim()).filter(Boolean);
-    for (const { button, haystack } of presetIndex) {
-      const visible = tokens.every(t => haystack.includes(t));
+    const version = pageState ? pageState.version : null;
+    for (const { button, haystack, version: presetVersion } of presetIndex) {
+      const visible = (allVersionsEl.checked || presetVersion === version)
+        && tokens.every(t => haystack.includes(t));
       button.style.display = visible ? '' : 'none';
     }
+    if (document.getElementById('presetsDrawer').classList.contains('open')) judgePending();
   }
 
-  if (searchEl) searchEl.addEventListener('input', applyFilter);
+  searchEl.addEventListener('input', applyFilter);
+  allVersionsEl.addEventListener('change', applyFilter);
+  refreshPresetList = applyFilter;
 }
 
 // --- Shared tooltip presentation ---
@@ -1214,6 +1340,7 @@ function initPresetsDrawer() {
     drawer.classList.add('open');
     overlay.classList.add('active');
     toggle.setAttribute('aria-expanded', 'true');
+    refreshPresetList();
   }
   function close() {
     drawer.classList.remove('open');

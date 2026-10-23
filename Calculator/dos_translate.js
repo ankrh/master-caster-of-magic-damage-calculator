@@ -57,7 +57,7 @@
 //     reads only which threshold band the XP is in, so every XP of the band gives its result.
 //     `_UNITS[].Level` is stated as the same level; preparation (`prepare_unit`,
 //     `native/prepare.c`) stores `Calc_Unit_Level`'s return, the stored level at the click
-//     (CLAUDE.md, *Rulings*);
+//     (CLAUDE.md, *Rulings*), save on a CoM 1 Combat Summoned unit (below);
 //   - a unit of a type at or above Magic Spirit's row (a roster unit's own row, or a
 //     Fantastic custom card's), is stated as the game creates every unit of such a type, whatever
 //     the card's Level and Weapon state (`native/translate.c`): `_UNITS[].Level` 0, XP 0 and
@@ -92,7 +92,9 @@
 //     during the combat, `Create_Unit(type, owner, 0, 0, 9, 2000)` (com1:0x82F04..0x82F21): its
 //     persistent record is at (0, 0) on plane 9, at level 0 with XP 0 and no weapon quality,
 //     whatever the card's Level and Weapon state, as Create_Unit's no-city path leaves it
-//     (F449.5c); preparation then runs the case's placement and exit after the combat start
+//     (F449.5c). No `Calc_Unit_Level` store reaches it before the click, so preparation keeps
+//     that level 0, which only `BU_Apply_Level_Bonus`'s Heroism floor raises (com1:0x8F8EE;
+//     CLAUDE.md, *Rulings*). Preparation then runs the case's placement and exit after the combat start
 //     (`native/prepare.c`). The combat start therefore loads no unit; in the game the summon
 //     appends the unit past every slot the combat start rebuilds, so the port makes no
 //     combat-start rebuild with no unit loaded (`com1_no_battle_unit_loaded`,
@@ -706,13 +708,12 @@ function dosTranslateCard(state, table, version, side) {
       }
       type = special;
       if (UT_IN_PLACE_FANTASTIC_ROWS.includes(special)) {
-        unsupported(`special unit ${shipped.name}: a custom card of a unit the game makes by `
-          + 'converting another in place cannot be calculated; choose the roster unit');
+        unsupported(`special unit ${shipped.name} cannot be calculated on a custom card: choose `
+          + `the ${shipped.name} roster unit`);
       } else if (!!(dosDecodeUnitTypeRow(Uint8Array.from(shipped.bytes), version).Abilities
           & UA_FANTASTIC) !== !!identity.baseFantastic) {
-        unsupported(`special unit ${shipped.name}: its type row is `
-          + `${identity.baseFantastic ? 'not ' : ''}Fantastic, and the card's Fantastic control `
-          + 'states the type tests otherwise');
+        unsupported(`special unit ${shipped.name} is ${identity.baseFantastic ? 'not ' : ''}a `
+          + `Fantastic unit: ${identity.baseFantastic ? 'untick' : 'tick'} Fantastic to calculate it`);
       }
     }
     const layout = dosVersionLayouts(version).unit_types;

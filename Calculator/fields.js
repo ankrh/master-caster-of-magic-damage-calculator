@@ -27,6 +27,8 @@
 //
 // Global row fields:
 //   frame   the globals frame's row that shows it (`GLOBALS_FRAME_ROWS`, `ui_card.js`);
+//   maxIn   a number field's highest value by version, where a version's control offers fewer than
+//           `max` (`fieldNumberRange`);
 //   realm   the realm whose colour the frame gives the label;
 //   city    marking the field off its off value states a city on the combat square (CLAUDE.md,
 //           *Rulings*; `globalsStateCity`, `card_state.js`);
@@ -70,8 +72,10 @@ function numberEntryPrompt(range) {
     : `Enter a multiple of ${range.step} from ${range.min} to ${range.max}.`;
 }
 
-const WARD_REALM_OPTIONS = Object.freeze([['none', 'None'], ['nature', 'Nature'],
-  ['sorcery', 'Sorcery'], ['chaos', 'Chaos'], ['life', 'Life'], ['death', 'Death']]);
+// The realms in the card's realm group order (Life, Death, Chaos, Nature, Sorcery), which the
+// Spell Ward controls follow.
+const WARD_REALM_OPTIONS = Object.freeze([['none', 'None'], ['life', 'Life'], ['death', 'Death'],
+  ['chaos', 'Chaos'], ['nature', 'Nature'], ['sorcery', 'Sorcery']]);
 
 // The Level control's options, as `[value, label]`, under a version. A DOS version's control
 // states the base experience the XP bands give a normal unit, Recruit to Elite: the stored level
@@ -119,6 +123,13 @@ function fieldRow(row) {
     if (!Number.isInteger(row.min) || !Number.isInteger(row.max) || row.min > row.max) {
       throw new Error(`${where} states no integer range.`);
     }
+    if (row.maxIn !== undefined) {
+      if (row.step !== undefined || !Object.values(row.maxIn).every(max => Number.isInteger(max)
+        && max >= Math.max(row.min, row.off ?? row.min) && max < row.max)) {
+        throw new Error(`${where} states a version's highest value outside its range.`);
+      }
+      row.maxIn = Object.freeze({ ...row.maxIn });
+    }
     if (row.step !== undefined && !(Number.isInteger(row.step) && row.step > 0
       && row.min % row.step === 0 && row.max % row.step === 0)) {
       throw new Error(`${where} states a step its range does not end on.`);
@@ -151,8 +162,9 @@ const GLOBAL_FIELDS = Object.freeze([
   // CoM 1's Bad Moon and Conjunction of Nature events.
   { key: 'badMoon', type: 'bool', frame: 'battlefield', realm: 'death' },
   { key: 'natureConjunction', type: 'bool', frame: 'battlefield', realm: 'nature' },
-  // The number of wizards holding Chaos Surge.
-  { key: 'chaosSurge', type: 'num', min: 0, max: 99, frame: 'battlefield', realm: 'chaos' },
+  // The number of wizards holding Chaos Surge; CoM 1's control states 0 to 5 (CLAUDE.md, *Rulings*).
+  { key: 'chaosSurge', type: 'num', min: 0, max: 99, maxIn: { 'com_6.08': 5 }, frame: 'battlefield',
+    realm: 'chaos' },
   // MoM 1.31: whether player 0 holds Chaos Surge; CP 1.60: whether any wizard does.
   { key: 'chaosSurgeHeld', type: 'bool', frame: 'battlefield', realm: 'chaos' },
   // The number of wizards holding the Blazing Eyes global (Chaos Embrace in Warlord).
@@ -167,12 +179,13 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'heavenlyLight', type: 'bool', frame: 'city', realm: 'life', city: true },
   { key: 'cloudOfShadow', type: 'bool', frame: 'city', realm: 'death', city: true },
   { key: 'flyingFortress', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
-  // The defending city's wards: CoM 1's, one per realm, and the modern versions' one ward.
-  { key: 'spellWardNature', type: 'bool', frame: 'city', realm: 'nature', city: true },
-  { key: 'spellWardSorcery', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
-  { key: 'spellWardChaos', type: 'bool', frame: 'city', realm: 'chaos', city: true },
+  // The defending city's wards: CoM 1's, one per realm in the card's realm group order, and the
+  // modern versions' one ward.
   { key: 'spellWardLife', type: 'bool', frame: 'city', realm: 'life', city: true },
   { key: 'spellWardDeath', type: 'bool', frame: 'city', realm: 'death', city: true },
+  { key: 'spellWardChaos', type: 'bool', frame: 'city', realm: 'chaos', city: true },
+  { key: 'spellWardNature', type: 'bool', frame: 'city', realm: 'nature', city: true },
+  { key: 'spellWardSorcery', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
   { key: 'spellWard', type: 'select', frame: 'city', options: WARD_REALM_OPTIONS, city: true },
   { key: 'strategicDefender', type: 'select', frame: 'city',
     options: [['b', "Defender's side"], ['a', "Attacker's side"]], matrix: 'city' },
@@ -235,6 +248,14 @@ function registryRow(rows, key, what) {
 function globalField(key) { return registryRow(GLOBAL_FIELDS, key, 'globalField'); }
 function cardField(key) { return registryRow(CARD_FIELDS, key, 'cardField'); }
 
+// A number field's range, `{ min, max, step }`, under `version` where one is given: its control
+// offers the integers from `min` to the version's highest value (`maxIn`), else to `max`.
+function fieldNumberRange(field, version) {
+  const max = version && field.maxIn && Object.hasOwn(field.maxIn, version)
+    ? field.maxIn[version] : field.max;
+  return { min: field.min, max, ...(field.step !== undefined ? { step: field.step } : {}) };
+}
+
 // The values a field's control offers, in its order; a level's under `version` where one is given.
 function fieldValues(field, version) {
   if (field.type === 'bool') return [false, true];
@@ -262,7 +283,8 @@ function fieldControlValue(field, value) {
 
 // Why `value` is not one the field's control offers, or null where it is: a boolean for a tick,
 // one of a select's values, a value a number field's range offers (`numberControlEntry`). A level
-// is checked against `version`'s options where one is given. The offence names the field as `name`.
+// and a number are checked against `version`'s options and range (`fieldNumberRange`) where one
+// is given. The offence names the field as `name`.
 function fieldValueOffence(field, value, version, name = field.key) {
   if (field.type === 'bool') {
     return typeof value === 'boolean' ? null
@@ -273,15 +295,16 @@ function fieldValueOffence(field, value, version, name = field.key) {
     return typeof value === 'string' && offered.includes(value) ? null
       : `${name}=${describeStatedValue(value)} (offered: ${offered.join(', ')})`;
   }
-  return numberControlEntry(field, value) !== null ? null
-    : `${name}=${describeStatedValue(value)} (offered: ${numberRangeText(field)})`;
+  const range = fieldNumberRange(field, version);
+  return numberControlEntry(range, value) !== null ? null
+    : `${name}=${describeStatedValue(value)} (offered: ${numberRangeText(range)})`;
 }
 
 // The offences of a globals object's fields, one per field whose value its control does not offer,
-// each naming its control `#<key>`. A field the object lacks is an offence too: every globals
-// object states every field.
-function globalsValueOffences(globals) {
-  return GLOBAL_FIELDS.map(field => fieldValueOffence(field, globals[field.key], undefined,
+// under `version` where one is given, each naming its control `#<key>`. A field the object lacks
+// is an offence too: every globals object states every field.
+function globalsValueOffences(globals, version) {
+  return GLOBAL_FIELDS.map(field => fieldValueOffence(field, globals[field.key], version,
     '#' + field.key)).filter(offence => offence !== null);
 }
 
