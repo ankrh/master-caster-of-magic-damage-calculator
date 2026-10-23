@@ -161,9 +161,11 @@ Editable base               1
 - After a reset and rebuild, a step the rebuild does not repeat is gone, and a reset to a value
   the chain never held is its own line.
 - A level-bonus line names the level the log holds at the write, on the hero or normal ladder,
-  and, when the level's last write is a change, that write's cause in parentheses. A Hit Points
-  level term names the level the routine computes it at, with the cause that raised it there
-  (`Heroism`, `Crusade`); a level past the ladder's top is `Level N`.
+  and in parentheses the causes that raised the level there, in the engine's order
+  (`Champion level (Heroism, Warlord retort, Crusade)`); a level reached from experience alone
+  names none. A Hit Points level term names the level the routine computes it at, with the
+  causes of the stored level and those the routine adds; a level past the ladder's top is
+  `Level N`.
 - No line names an engine routine or address.
 
 A button in the tooltip (`Show write log`), a click on the output, or Enter or Space while it has

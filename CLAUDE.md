@@ -418,7 +418,8 @@ For matrix means, the solver may compute the required expectations directly from
 exact native transition kernels rather than materializing full joint and marginal distributions.
 State aggregation and variable elimination must preserve every distinction that can affect a
 later transition or requested output, including correlations, phase order and native arithmetic.
-A matrix cell that does not resolve exactly within the deadline is sampled and marked as an estimate.
+A matrix cell that does not resolve exactly within the deadline is sampled, and is shown and
+exported as an exact cell is (user, 2026-10-23).
 
 Damage is applied in phases, e.g. thrown, breath, gaze, first strike, counterattack. Damage is not
 truncated within a combat phase: the per-rider accumulators, the per-category accumulators and the
