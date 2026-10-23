@@ -517,15 +517,25 @@ static void BU_Apply_Level_Bonus(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT
 #elif BUILD == COM1
   // Heroism's floor is 3, and below the type bound one more for the owner's Warlord retort and
   // one more for its Crusade; the floored level, or 0 for a type at or above the bound, is stored
-  // on the persistent record (com1:0x8F8EE).
+  // on the persistent record (com1:0x8F8EE). Where the floor raises the level, its steps are
+  // traced as terms with their causes (TRACE_TERM); otherwise the store leaves the level as it was.
   if((unit->enchantments&UE_HEROISM)||(bu->enchantments&UE_HEROISM)){          // com1:0x8F89C, 0x8F8A4
     int64_t cx=UNIT_LEVEL_HEROISM;                                             // com1:0x8F8B3
+    int warlord=0,crusade=0;
     if(unit->type<COM1_UNITTYPE_NORMAL_CEILING){                               // com1:0x8F8B6, unsigned
       const Rec_players *owner=engine_player(g,unit->owner_idx);               // com1:0x8F8BD
-      if(owner->warlord>0)cx++;                                                // com1:0x8F8CA, 0x8F8D1
-      if(owner->Globals[OE_CRUSADE]>0)cx++;                                    // com1:0x8F8D2, 0x8F8D9
+      warlord=owner->warlord>0;                                                // com1:0x8F8CA
+      if(warlord)cx++;                                                         // com1:0x8F8D1
+      crusade=owner->Globals[OE_CRUSADE]>0;                                    // com1:0x8F8D2
+      if(crusade)cx++;                                                         // com1:0x8F8D9
     }
-    if(si<cx)si=cx;                                                            // com1:0x8F8DB, 0x8F8DF
+    if(si<cx){                                                                 // com1:0x8F8DB
+      si=cx;                                                                   // com1:0x8F8DF
+      int64_t floor=UNIT_LEVEL_HEROISM;
+      TRACE_TERM("level",floor,CAUSE_HEROISM,0x8F8B3);
+      if(warlord)TRACE_TERM("level",++floor,CAUSE_WARLORD_RETORT,0x8F8D1);
+      if(crusade)TRACE_TERM("level",++floor,CAUSE_CRUSADE,0x8F8D9);
+    }
     PUT(unit,Level,si,CAUSE_HEROISM,0x8F8EE);
   }else if(unit->type>=COM1_UNITTYPE_NORMAL_CEILING){                          // com1:0x8F8E3
     si=0;                                                                      // com1:0x8F8EA
@@ -859,21 +869,21 @@ static void BU_Apply_Specials(EngineState *g,Rec_BATTLE_UNIT *bu,uint32_t ench,i
   }
   if(ench&UE_ANIMATED){                                                        // com1:0x8F4D0
     if(bu->melee>0){                                                           // com1:0x8F4DE
-      ADD(melee,1,CAUSE_ANIMATED,0x8F4E4);
-      ADD(Gold_Melee,1,CAUSE_ANIMATED,0x8F4E7);
+      ADD(melee,1,CAUSE_ANIMATED_ENCHANTMENT,0x8F4E4);
+      ADD(Gold_Melee,1,CAUSE_ANIMATED_ENCHANTMENT,0x8F4E7);
     }
     if(bu->ranged_type!=RAT_NONE){                                             // com1:0x8F4EB
-      ADD(ranged,1,CAUSE_ANIMATED,0x8F4F2);
-      ADD(Gold_Ranged,1,CAUSE_ANIMATED,0x8F4F6);
+      ADD(ranged,1,CAUSE_ANIMATED_ENCHANTMENT,0x8F4F2);
+      ADD(Gold_Ranged,1,CAUSE_ANIMATED_ENCHANTMENT,0x8F4F6);
     }
-    ADD(defense,1,CAUSE_ANIMATED,0x8F4FA);
-    ADD(Gold_Defense,1,CAUSE_ANIMATED,0x8F4FE);
-    ADD(tohit,1,CAUSE_ANIMATED,0x8F502);
-    OR_BITS(Attribs_1,USA_IMMUNITY_WEAPON,CAUSE_ANIMATED,0x8F506);
-    PUT(bu,race,rt_Death,CAUSE_ANIMATED,0x8F50B);
-    OR_BITS(Abilities,UA_FANTASTIC,CAUSE_ANIMATED,0x8F510);
+    ADD(defense,1,CAUSE_ANIMATED_ENCHANTMENT,0x8F4FA);
+    ADD(Gold_Defense,1,CAUSE_ANIMATED_ENCHANTMENT,0x8F4FE);
+    ADD(tohit,1,CAUSE_ANIMATED_ENCHANTMENT,0x8F502);
+    OR_BITS(Attribs_1,USA_IMMUNITY_WEAPON,CAUSE_ANIMATED_ENCHANTMENT,0x8F506);
+    PUT(bu,race,rt_Death,CAUSE_ANIMATED_ENCHANTMENT,0x8F50B);
+    OR_BITS(Abilities,UA_FANTASTIC,CAUSE_ANIMATED_ENCHANTMENT,0x8F510);
     OR_BITS(Attribs_1,USA_IMMUNITY_DEATH|USA_IMMUNITY_COLD|USA_IMMUNITY_ILLUSION,
-      CAUSE_ANIMATED,0x8F515);                                                 // raw 0x0058
+      CAUSE_ANIMATED_ENCHANTMENT,0x8F515);                                                 // raw 0x0058
   }
   if(ench&UE_GUARDIAN_WIND)OR_BITS(Attribs_1,USA_IMMUNITY_MISSILES,CAUSE_GUARDIAN_WIND,0x8F531);   // com1:0x8F51A
   if(ench&UE_MAGIC_IMMUNITY)OR_BITS(Attribs_1,USA_IMMUNITY_MAGIC,
@@ -1919,6 +1929,8 @@ static int32_t Apply_Chaos_Channels(EngineState *g,int64_t unit_idx,int64_t draw
 // `UT_MAGIC_SPIRIT` (131:0x977EF), not with that word. CoM 1 compares the type with the immediate
 // `COM1_UNITTYPE_NORMAL_CEILING` at both (com1:0x97656, signed; 0x977EF, unsigned), and reads its
 // own `TBL_EXPERIENCE` (F449.5c).
+// Each change of the local `level` is traced as a term with its cause (TRACE_TERM), from the
+// experience level on; a type at or above the bound traces none.
 static int64_t Calc_Unit_Level(EngineState *g,int64_t unit_idx){
   ROUTINE();
   Rec__UNITS *unit=engine_unit(g,unit_idx);
@@ -1935,6 +1947,9 @@ static int64_t Calc_Unit_Level(EngineState *g,int64_t unit_idx){
       for(int i=UNIT_LEVEL_NORMAL_XP_END;i<UNIT_LEVEL_HERO_XP_END;i++){        // 131:0x976A2..0x976D1
         if(unit->XP>=TBL_EXPERIENCE[i])level=i;                                // 131:0x976B5..0x976C7
       }
+    }
+    TRACE_TERM("level",level,CAUSE_UNIT_LEVEL,0x97683);
+    if(unit->Hero_Slot>HERO_SLOT_NONE){
       int64_t cap=TBL_EXPERIENCE[UNIT_LEVEL_HERO_XP_END-1];
       if(unit->XP>=cap)PUT(unit,XP,cap,CAUSE_EXPERIENCE_CAP,0x976F8);                               // 131:0x976DF..0x976E7
     }else{
@@ -1943,9 +1958,14 @@ static int64_t Calc_Unit_Level(EngineState *g,int64_t unit_idx){
     }
     if(level>=UNIT_LEVEL_HEROISM&&(unit->enchantments&UE_HEROISM))             // 131:0x97727..0x97749
       PUT(unit,enchantments,unit->enchantments^UE_HEROISM,CAUSE_HEROISM,0x97775);
-    if((unit->enchantments&UE_HEROISM)&&level<UNIT_LEVEL_HEROISM)              // 131:0x97785..0x9779B
+    if((unit->enchantments&UE_HEROISM)&&level<UNIT_LEVEL_HEROISM){             // 131:0x97785..0x9779B
       level=UNIT_LEVEL_HEROISM;                                                // 131:0x9779D
-    if(engine_player(g,unit->owner_idx)->warlord>0)level++;                    // 131:0x977BA, 0x977C1
+      TRACE_TERM("level",level,CAUSE_HEROISM,0x9779D);
+    }
+    if(engine_player(g,unit->owner_idx)->warlord>0){                           // 131:0x977BA
+      level++;                                                                 // 131:0x977C1
+      TRACE_TERM("level",level,CAUSE_WARLORD_RETORT,0x977C1);
+    }
     if(engine_player(g,unit->owner_idx)->Globals[OE_CRUSADE]>0                 // 131:0x977DC
 #if BUILD == COM1
         &&unit->type<COM1_UNITTYPE_NORMAL_CEILING                              // com1:0x977EF
@@ -1954,9 +1974,13 @@ static int64_t Calc_Unit_Level(EngineState *g,int64_t unit_idx){
 #endif
         &&!(unit->mutations&UM_UNDEAD)){                                       // 131:0x97802
       level++;                                                                 // 131:0x97809
+      TRACE_TERM("level",level,CAUSE_CRUSADE,0x97809);
     }
   }
-  if(level>UNIT_LEVEL_MAX)level=UNIT_LEVEL_MAX;                                // 131:0x9780C..0x97812
+  if(level>UNIT_LEVEL_MAX){                                                    // 131:0x9780C
+    level=UNIT_LEVEL_MAX;                                                      // 131:0x97812
+    TRACE_TERM("level",level,CAUSE_LEVEL_CAP,0x97812);
+  }
   return level;                                                                // 131:0x97817
 }
 

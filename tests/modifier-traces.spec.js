@@ -56,7 +56,7 @@ test('the chain formatters: changes by cause, and the write log grouped under it
     const write = (address, calls, cause, causeKind, from, to, extra = {}) => ({
       site: `Inner@mom131:${address}`, stack: ['Outer', 'Inner'], calls, cause, causeKind, from, to,
       ...extra });
-    const elite = { level: { value: 3, hero: false, cause: 'heroism', causeKind: 'change' } };
+    const elite = { level: { value: 3, hero: false, contributors: [{ cause: 'heroism' }] } };
     // Two constructions: the second resets the value and rebuilds it to the same result.
     const rebuilt = { version: 'mom_1.31', base: 1, result: 4, entries: [
       write('0x10', [1, 2], 'unitType', 'reset', 0, 1),
@@ -88,7 +88,7 @@ test('the chain formatters: changes by cause, and the write log grouped under it
       lost: formatChainByCause(lost),
       percent: formatChainByCause({ version: 'mom_1.31', unit: 'percent', base: 30, result: 40,
         entries: [write('0x30', [1, 2], 'levelBonus', 'change', 30, 40,
-          { level: { value: 1, hero: true, cause: 'card', causeKind: 'stated' } })] }),
+          { level: { value: 1, hero: true, contributors: [] } })] }),
       log: formatWriteChainTooltip(rebuilt),
       repeated: formatWriteChainTooltip(plain),
       single: formatWriteChainTooltip({ ...plain, result: 3, entries: plain.entries.slice(0, 1) }),

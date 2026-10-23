@@ -278,7 +278,7 @@ const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
 // stat where it was is not a transform and is left out. It ends on the value the record holds at
 // the click, which is the displayed result. A write of the experience level bonus also carries the
 // persistent record's `Level` as the log has it when the write is made, which `BU_Apply_Level_Bonus`
-// reads (`unitcalc.c` 131:0x8F889), with the cause of the last logged write to it, and whether the
+// reads (`unitcalc.c` 131:0x8F889), with its contributors (dosLevelContributors), and whether the
 // unit is a hero (`Hero_Slot`), whose ladder that level names a rank of. A write of the
 // constructor's Undead block (cause `undead`) carries the cause of the logged write that set the
 // persistent record's Undead mutation (`mutation`): the marker's, or a spell's or return's that
@@ -290,6 +290,8 @@ const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
 // that computed it traced with their causes (TRACE_TERM, native/recorder.c), the first of them
 // the `unit_types` value. A level-bonus term carries the level the routine's local holds at it:
 // the call's last `level` term before it, or else the persistent `Level` as for a write.
+// A level, stored or local, carries its contributors: the causes of the `level` terms of the call
+// that computed it, in the engine's order (dosLevelContributors).
 // The `Gold_*`/`Grey_*` accumulators are read by no chain: the game's one reader is the unit view,
 // `unitview.c` (`Reference docs/DOS reconstructed/F782.gold-grey-signedness.evidence.md`).
 const DOS_STAT_CHAINS = Object.freeze({
@@ -413,6 +415,22 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, undead, expan
     ...(spec.fixedBase ? { baseLabel: 'Base' } : {}), base, entries, result, modified };
 }
 
+// The level causes that are floors (`Calc_Unit_Level`, 131:0x9779D; `BU_HitPoints`, 0x8E6AA;
+// `BU_Recompute_Hit_Points`, 0x8E8BE; CoM 1's `BU_Apply_Level_Bonus`, com1:0x8F8B3): the level
+// they set replaces what the causes before them raised it to.
+const DOS_LEVEL_FLOOR_CAUSES = new Set(['heroism']);
+
+// The contributors of a level after its `level` term `term`, from `contributors` before it, each
+// `{ cause, stage? }`: a term that is no change (the experience level, `unitLevel`) starts the
+// list empty, a floor starts it with its own cause, and any other change adds its cause once.
+function dosLevelContributors(contributors, term, staged) {
+  if (term.causeKind !== 'change') return [];
+  const contributor = { cause: term.cause, ...staged(term.cause) };
+  if (DOS_LEVEL_FLOOR_CAUSES.has(term.cause)) return [contributor];
+  return contributors.some(entry => entry.cause === term.cause) ? contributors
+    : [...contributors, contributor];
+}
+
 // Every displayed stat's chain in `version` for the battle record `bu`, whose log entries name it
 // by `key` (dosNativeRecordKey), and its persistent record `unit`, or none when the preparation ran
 // untraced. One pass over the log finds the record's loading call, each displayed stat's writes,
@@ -421,7 +439,11 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, undead, expan
 // (`terms`, DOS_STAT_CHAINS) the terms of its call (`run.terms`, dosNativeLog): the one traced
 // call made from the store's own routine call that no earlier store took, whose last term of the
 // total is the stored value. A store with no such call, and a call whose total no store takes,
-// halt.
+// halt. A store of the persistent `Level` takes the last traced `level` call made from its own
+// routine call, or traced by that call itself, whose last term must be the stored value; earlier
+// such calls, and a `Calc_Unit_Level` call whose return nothing stores (`prepare_unit`,
+// native/prepare.c), are dropped. A store that traced no call keeps the level's contributors
+// where it leaves the value as it was, and otherwise names its own cause where it is a change.
 function dosStatChains(run, key, bu, unit, row, version, stages = new Map()) {
   if (!run.traced) return {};
   const staged = cause => (stages.has(cause) ? { stage: stages.get(cause) } : {});
@@ -447,6 +469,8 @@ function dosStatChains(run, key, bu, unit, row, version, stages = new Map()) {
     .map(spec => [spec.terms.store, spec.terms.quantity]));
   // The traced calls whose terms no store has taken yet, by their call serial.
   const pending = new Map();
+  const sameCalls = (x, y) => x.length === y.length && x.every((id, k) => id === y[k]);
+  const levelOnly = call => call.terms.every(term => term.quantity === 'level');
   let next = 0;
   for (let position = 0; position <= log.length; position++) {
     for (; next < run.terms.length && run.terms[next].position === position; next++) {
@@ -462,8 +486,8 @@ function dosStatChains(run, key, bu, unit, row, version, stages = new Map()) {
     const entry = log[position];
     if (totals.has(entry.cause)) {
       const quantity = totals.get(entry.cause);
-      const calls = [...pending].filter(([, call]) => call.calls.length === entry.calls.length
-        && call.calls.every((id, k) => id === entry.calls[k]));
+      const calls = [...pending].filter(([, call]) => sameCalls(call.calls, entry.calls)
+        && call.terms.some(term => term.quantity === quantity));
       const traced = calls.length === 1
         ? calls[0][1].terms.filter(term => term.quantity === quantity) : [];
       if (!traced.length || traced[traced.length - 1].value !== entry.after) {
@@ -480,8 +504,9 @@ function dosStatChains(run, key, bu, unit, row, version, stages = new Map()) {
             if (term.quantity !== 'level') {
               throw new Error(`dosStatChains: ${term.site} traces a term of ${term.quantity}.`);
             }
-            local = { value: term.value, hero, local: true, cause: term.cause,
-              causeKind: term.causeKind, ...staged(term.cause) };
+            local = { value: term.value, hero, local: true,
+              contributors: dosLevelContributors(
+                (local || level || { contributors: [] }).contributors, term, staged) };
             return [];
           }
           if (term.cause !== 'levelBonus') return [{ term }];
@@ -494,8 +519,22 @@ function dosStatChains(run, key, bu, unit, row, version, stages = new Map()) {
       }
     }
     if (entry.record === unitKey && entry.field === 'Level') {
-      level = { value: entry.after, hero, cause: entry.cause, causeKind: entry.causeKind,
-        ...staged(entry.cause) };
+      const calls = [...pending].filter(([serial, call]) => levelOnly(call)
+        && (sameCalls(call.calls, entry.calls) || sameCalls([...call.calls, serial], entry.calls)));
+      if (calls.length) {
+        const [, call] = calls[calls.length - 1];
+        for (const [serial] of calls) pending.delete(serial);
+        if (call.terms[call.terms.length - 1].value !== entry.after) {
+          throw new Error(`dosStatChains: the Level store at ${entry.site} takes ${entry.after}, `
+            + 'and its traced level call does not end on it.');
+        }
+        level = { value: entry.after, hero,
+          contributors: call.terms.reduce((list, term) => dosLevelContributors(list, term, staged),
+            []) };
+      } else if (!level || entry.after !== entry.before) {
+        level = { value: entry.after, hero, contributors: entry.causeKind === 'change'
+          ? [{ cause: entry.cause, ...staged(entry.cause) }] : [] };
+      }
     }
     if (entry.record === unitKey && entry.field === 'mutations'
         && (entry.after & UM_UNDEAD) && !(entry.before & UM_UNDEAD)) {
@@ -524,6 +563,7 @@ function dosStatChains(run, key, bu, unit, row, version, stages = new Map()) {
   if (loadCall === undefined) {
     throw new Error('dosStatChains: the battle record has no traced loading call.');
   }
+  for (const [serial, call] of pending) if (levelOnly(call)) pending.delete(serial);
   if (next !== run.terms.length || pending.size) {
     throw new Error('dosStatChains: a traced total is taken by no store.');
   }

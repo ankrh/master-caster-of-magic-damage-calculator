@@ -51,6 +51,7 @@ const DOS_WRITE_CAUSES = (() => {
     // Changes no page control states.
     named('levelBonus', 'change', 'Experience level bonus'),
     named('experienceCap', 'change', 'Experience cap', { bound: true }),
+    named('levelCap', 'change', 'Level cap', { bound: true }),
     named('weaponQuality', 'change', 'Weapon material'),
     named('fantasticWeapon', 'change', 'Magic weapon of a Fantastic or generic unit'),
     named('heroWeapon', 'change', 'Magic weapon of a hero'),
@@ -123,7 +124,7 @@ const DOS_WRITE_CAUSES = (() => {
       'righteousness', 'ccDefense', 'ccFireBreath', 'ccFlight', 'blackChannels', 'berserk', 'prayer', 'highPrayer', 'metalFires',
       'blur', 'trueLight', 'darkness', 'webbed', 'blackPrayer', 'mindStorm', 'warpResist',
       'weakness', 'blackSleep', 'shatter', 'vertigo', 'warpAttack', 'warpDefense', 'warpReality',
-      'charmOfLife', 'crusade', 'largeShield', 'armorPiercing', 'magicImmunity',
+      'charmOfLife', 'crusade', 'warlordRetort', 'largeShield', 'armorPiercing', 'magicImmunity',
       'dispelEvil'].map(control),
     // CP 1.60's own writes: the bonus hit points `BU_HitPoints` returns beside the hits, which
     // `BU_Construct` stores (160:0x8F2F7), and the to-hit both attack kinds share, which
@@ -139,7 +140,10 @@ const DOS_WRITE_CAUSES = (() => {
     named('catapultWeapon', 'change', 'Catapult'),
     named('endurance', 'change', 'Endurance'),
     named('bloodLust', 'change', 'Blood Lust'),
-    named('animated', 'change', 'Animated'),
+    // Animate Dead's request, which makes the return's writes, and the `UE_ANIMATED` block of the
+    // constructor, which the enchantment it stores selects.
+    named('animated', 'change', 'Animate Dead'),
+    named('animatedEnchantment', 'change', 'Animated'),
     named('animatedEarlier', 'change', 'Animated earlier'),
     named('mysticSurge', 'change', 'Mystic Surge'),
     named('landLinking', 'change', 'Land Linking'),
