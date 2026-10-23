@@ -77,6 +77,32 @@ function dosEngineSiteLabel(site, build) {
 const DOS_REFUSAL_RANKING = Object.freeze({ MATCHUP: 'matchup', ATTACKER: 'attacker',
   DEFENDER: 'defender' });
 
+// --- Invalid matchups ---
+//
+// An invalid matchup is one that cannot be set up, as opposed to an attack the engine refuses
+// once both units stand on the battlefield: a refusal of the no-matchup group (the combat-entry
+// tests, dosEntrySite, and the placements of the City positions and the grid distance), and a
+// unit whose Damage Taken leaves it no figure. The card and the matrix name it apart from a
+// refused attack and from an input the port does not compute yet.
+const dosInvalidMatchupMessage = plain => `Invalid matchup: ${plain}.`;
+
+// Whether the refusal `refusal` (dosClickRefusal) is an invalid matchup.
+function dosRefusalIsInvalidMatchup(refusal) {
+  return refusal.ranking === DOS_REFUSAL_RANKING.MATCHUP;
+}
+
+// The unsupported reason `apply_card_damage` (native/prepare.c) states for Damage Taken that
+// leaves no figure standing: the unit could not make or receive the click.
+const DOS_NO_HIT_POINTS_REASON = /^(Attacker|Defender): Damage Taken (\d+) leaves no figure standing$/;
+
+// The invalid matchup the preparation's unsupported reason `reason` states, in plain words, or
+// null for a reason that is an input the port does not compute yet.
+function dosInvalidMatchupReason(reason) {
+  const match = DOS_NO_HIT_POINTS_REASON.exec(reason);
+  return match ? `the ${match[1]} has no hit points left: Damage Taken ${match[2]} destroys `
+    + 'every figure' : null;
+}
+
 // A test of the click handler `Combat_Click_Grid_Square` after which it makes no
 // `Battle_Unit_Attack` call: why in plain words, or a function of the refusal's arguments
 // (dosClickRefusal) stating them, and in the engine's.
@@ -117,10 +143,10 @@ function dosWallSite(address, plain, why) {
 }
 
 // A combat-entry test that leaves a side without a combat participant, or the deviation that
-// refuses the matchup; its detail a string, or a function of the build's annotation token.
-function dosEntrySite(name, site, test, message, detail) {
+// refuses the matchup, an invalid matchup: why in plain words; its detail a string, or a function of the build's annotation token.
+function dosEntrySite(name, site, test, plain, detail) {
   return dosClickSite(name, 'ENTRY', site, test, { ranking: DOS_REFUSAL_RANKING.MATCHUP,
-    refusal: () => message, detail: ({ build }) => (typeof detail === 'function'
+    refusal: () => dosInvalidMatchupMessage(plain), detail: ({ build }) => (typeof detail === 'function'
       ? detail(dosSiteAnnotation(build)) : detail) });
 }
 
@@ -144,8 +170,8 @@ function dosClickDistance(globals) {
   return globals.rangedCheck ? dosInteger(globals.rangedDist, 'Ranged attack distance') : 1;
 }
 
-const DOS_LOADER_EXCLUDES = 'Attack refused: the game leaves this unit out of the battle, so '
-  + 'one side has no unit to fight.';
+const DOS_LOADER_EXCLUDES = 'the game leaves this unit out of the battle, so one side has no '
+  + 'unit to fight';
 const DOS_LOADER_EXCLUDES_DETAIL = at => 'The combat loader excludes the special transport '
   + `unit (${at}:0x75E39 or 0x75FF5), leaving a side without a combat participant.`;
 
@@ -257,18 +283,18 @@ const DOS_CLICK_SITES = Object.freeze([
     'the target segment is not an intact city wall'),
   dosWallSite('9B28F', 'the attack targets the wall, not the hidden unit standing on it',
     'the attack targets the wall, not the hidden unit standing on it'),
-  dosEntrySite('SAILING_CITY', null, 'Sailing with a stated city', 'Attack refused: the '
-    + 'calculator does not model a unit with Sailing in a city battle (city walls or a city '
-    + 'enchantment is set).', 'A deliberate deviation: Sailing with a stated city refuses the '
+  dosEntrySite('SAILING_CITY', null, 'Sailing with a stated city', 'the calculator does not '
+    + 'model a unit with Sailing in a city battle (city walls or a city enchantment is set)',
+  'A deliberate deviation: Sailing with a stated city refuses the '
     + 'matchup (CLAUDE.md, deliberate deviations).'),
   dosEntrySite('75E39', dosEngineSite('FUN_75D93', '75E39'), 'FUN_75D93', DOS_LOADER_EXCLUDES,
     DOS_LOADER_EXCLUDES_DETAIL),
-  dosEntrySite('9EA99', dosEngineSite('FUN_9E979', '9EA99'), 'FUN_9E979', 'Attack refused: a '
-    + 'unit here cannot take part in a battle on water, so one side has no unit to fight.',
+  dosEntrySite('9EA99', dosEngineSite('FUN_9E979', '9EA99'), 'FUN_9E979', 'a unit here '
+    + 'cannot take part in a battle on water, so one side has no unit to fight',
   at => `The loaded unit fails the native water-participation test (${at}:0x9E979), leaving a `
     + 'side without a combat participant.'),
-  dosEntrySite('7B750', dosEngineSite('FUN_7B750', '7B750'), 'Combat_Ended', 'Attack refused: '
-    + 'the battle is over before the attack, because one side has no unit left to fight.',
+  dosEntrySite('7B750', dosEngineSite('FUN_7B750', '7B750'), 'Combat_Ended', 'the battle is '
+    + 'over before the attack, because one side has no unit left to fight',
   at => 'The native end-of-combat test leaves no opposing participants before the attack '
     + `(${at}:0x7B750).`),
   dosEntrySite('75FF5', dosEngineSite('FUN_75D93', '75FF5'), 'FUN_75D93', DOS_LOADER_EXCLUDES,
@@ -300,17 +326,17 @@ const DOS_CLICK_SITES = Object.freeze([
     ranking: DOS_REFUSAL_RANKING.MATCHUP,
     refusal: (admission, { globals, sides }) => {
       const distance = dosClickDistance(globals);
-      return `Attack refused: no square ${DOS_CITY_POSITION_NAMES[sides.a.cityPosition]} lies `
-        + `${distance} ${distance === 1 ? 'square' : 'squares'} from one `
-        + `${DOS_CITY_POSITION_NAMES[sides.b.cityPosition]}.`;
+      return dosInvalidMatchupMessage(`no square ${DOS_CITY_POSITION_NAMES[sides.a.cityPosition]} `
+        + `lies ${distance} ${distance === 1 ? 'square' : 'squares'} from one `
+        + `${DOS_CITY_POSITION_NAMES[sides.b.cityPosition]}`);
     },
     detail: () => 'The City positions ruling (CLAUDE.md, *Rulings*: positions).' }),
   // With no city, no pair of combat grid squares realizes the distance.
   dosClickSite('GRID_DISTANCE', 'POSITION', null, 'combat grid distance', {
     ranking: DOS_REFUSAL_RANKING.MATCHUP,
-    refusal: (admission, { globals }) => 'Attack refused: no two squares of the combat grid lie '
-      + `at distance ${dosClickDistance(globals)}; the most the grid allows is `
-      + `${Math.max(COMBAT_GRID_WIDTH - 1, COMBAT_GRID_ROWS - 1)}.`,
+    refusal: (admission, { globals }) => dosInvalidMatchupMessage('no two squares of the combat '
+      + `grid lie at distance ${dosClickDistance(globals)}; the most the grid allows is `
+      + `${Math.max(COMBAT_GRID_WIDTH - 1, COMBAT_GRID_ROWS - 1)}`),
     detail: ({ build }) => `Columns 0..${COMBAT_GRID_WIDTH - 1} and rows `
       + `0..${COMBAT_GRID_ROWS - 1} (Range_To_Battle_Unit, ${dosSiteAnnotation(build)}:`
       + `0x9B53F..0x9B585; grid bounds, ${dosSiteAnnotation(build)}:0xDB876..0xDB890) `

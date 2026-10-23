@@ -601,8 +601,11 @@ function dosTranslateCard(state, table, version, side) {
     throw new Error(`Preparation: side ${side} states To hit ${toHit}, which no DOS card offers.`);
   }
   const damage = dosInteger(state.dmg, `side ${side} Damage Taken`);
-  if (damage < 0) {
-    throw new Error(`Preparation: side ${side} states Damage Taken ${damage}.`);
+  // A DOS card's Damage Taken control offers at most the 200 `BU_ApplyDamage` saturates the
+  // regular-damage byte at (131:0x873F8; `CARD_FIELDS`, `fields.js`).
+  if (damage < 0 || damage > BU_DAMAGE_CEILING) {
+    throw new Error(`Preparation: side ${side} states Damage Taken ${damage}, which no DOS card `
+      + 'offers.');
   }
 
   const roster = identity.templateId !== null && identity.templateId !== undefined;
@@ -736,13 +739,6 @@ function dosTranslateCard(state, table, version, side) {
     }
     if (values.Hits < 1) unsupported(`Hit Points ${values.Hits}`);
     if (values.Figures < 1) unsupported(`Figures ${values.Figures}`);
-  }
-  // `BU_ApplyDamage` saturates the regular-damage byte at 200 and still takes the figures off the
-  // whole amount (131:0x873F8, 0x8747E), and the combat readers take the unit's damage from the
-  // one total.
-  if (damage > BU_DAMAGE_CEILING) {
-    unsupported(`Damage Taken ${damage} is more than the ${BU_DAMAGE_CEILING} the game can `
-      + 'store for a unit in combat');
   }
   // The XP the card's base experience states (conventions above).
   const level = hero && hero.supported ? hero.rank.level : table.level[state.level];

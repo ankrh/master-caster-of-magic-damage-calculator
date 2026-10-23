@@ -350,6 +350,14 @@ function assertCalculatorStateWritable(state, version, source) {
       // The projection writes checkboxes as booleans; their stated types are checked above.
       const el = document.getElementById(id);
       if (el && el.type === 'checkbox') continue;
+      // A field whose range depends on the version is checked against the restored version's,
+      // not the one its control was last rendered for (`fieldNumberRange`, `fields.js`).
+      const ranged = CARD_FIELDS.find(field => field.maxIn && field.control === suffix);
+      if (ranged) {
+        const offence = fieldValueOffence(ranged, value, version, '#' + id);
+        if (offence) offenders.push(offence);
+        continue;
+      }
       offeredBy(id, value);
     }
   }
@@ -419,11 +427,11 @@ function customCardIdentityOffence(prefix, identity) {
 
 // The page state a saved state restores as. A Level its version retires is first converted
 // (`migratedSavedLevels`, `page_state.js`), a missing later globals control restores as off
-// (`migratedSavedGlobals`, `page_state.js`), and a global above its version's range at the
-// highest value it offers (`migratedSavedGlobalRanges`, `page_state.js`). Each roster card then
-// takes the fields its record states from the record (`savedCardWithRosterStatement`,
-// `page_state.js`); its format, version
-// and values are then checked before the state is made (`assertCalculatorStateWritable`), the
+// (`migratedSavedGlobals`, `page_state.js`), and a global, a card number or a matrix row above its
+// version's range at the highest value it offers (`migratedSavedRanges`, `page_state.js`). Each
+// roster card then takes the fields its record states from the record
+// (`savedCardWithRosterStatement`, `page_state.js`); its format, version and values are then
+// checked before the state is made (`assertCalculatorStateWritable`), the
 // matrix rows are restored through the matrix's own reader (`restoreMatrixPropertyState`) under
 // the restored version, and the held values through `restoredHeldState`.
 function restoredPageState(blob) {
@@ -442,7 +450,7 @@ function restoredPageState(blob) {
       + `build does not offer (${offeredVersions.join(', ')}).`);
   }
   const version = blob.version;
-  blob = migratedSavedGlobalRanges(migratedSavedGlobals(migratedSavedLevels(blob)));
+  blob = migratedSavedRanges(migratedSavedGlobals(migratedSavedLevels(blob)));
   const selections = isPlainStateObject(blob.selections) ? blob.selections : {};
   const cards = {
     a: savedCardWithRosterStatement(blob.a, selections.a, version),

@@ -71,7 +71,9 @@ async function renderMatrixSnapshot() {
 let matrixDisplayRun = null;
 let matrixDisplayTiming = null;
 
-// The header's note: what a cell's value is, and a legend of the cells that show no plain value.
+// The header's note: what a cell's value is, and a legend of the cells that show no plain value,
+// but for a cell not computed yet (`?`), which a released calculator does not show (user,
+// 2026-10-24).
 function renderMatrixNote(noteEl, isRangedMatrix) {
   const value = document.createElement('div');
   value.textContent = isRangedMatrix
@@ -81,8 +83,8 @@ function renderMatrixNote(noteEl, isRangedMatrix) {
   legend.className = 'matrix-legend';
   const items = [
     ...(isRangedMatrix ? [] : [['matrix-cell-nodamage', '0/0', 'neither side deals damage']]),
+    ['matrix-cell-invalid', '—', 'invalid matchup'],
     ['matrix-cell-refused', '—', 'attack refused'],
-    ['matrix-cell-unsupported', '—', 'not computed'],
   ];
   for (const [className, mark, text] of items) {
     const item = document.createElement('span');
@@ -838,18 +840,28 @@ function matrixCellNoDamage(cell, mode) {
   return (meanA === 0 || aRemHP <= 0) && (meanB === 0 || bRemHP <= 0);
 }
 
-// A refused attack and an unsupported cell show a dash, styled apart, with the engine's refusal
-// or the reasons the port does not execute it as the tooltip; a cell whose calculation halted
-// shows `!` with its error. A computed cell's tooltip is built when it is first hovered
-// (`matrixComputedCellTooltip`), so it is not carried here.
+// An invalid matchup (`dosRefusalIsInvalidMatchup`, `dosInvalidMatchupReason`, `dos_sites.js`)
+// and a refused attack show a dash, the invalid matchup hatched, with the engine's refusal or the
+// invalid matchup's reason as the tooltip; a cell the port does not compute yet shows `?` with the
+// reasons. A cell whose calculation halted shows `!` with its error. A computed cell's tooltip is
+// built when it is first hovered (`matrixComputedCellTooltip`), so it is not carried here.
 function matrixCellPresentation(cell, mode) {
-  if (cell.error) return { className: 'matrix-cell matrix-cell-error',
-    text: '!', tooltip: cell.error, background: '', color: '' };
-  if (cell.refused) return { className: 'matrix-cell matrix-cell-refused',
-    text: '—', tooltip: cell.note, background: '', color: '' };
-  if (cell.ratio === null) return { className: 'matrix-cell matrix-cell-unsupported',
-    text: '—', tooltip: 'Not computed: ' + (cell.unsupported || []).join('; '),
-    background: '', color: '' };
+  const view = (kind, text, tooltip) => ({ className: `matrix-cell matrix-cell-${kind}`, text,
+    tooltip, background: '', color: '' });
+  if (cell.error) return view('error', '!', cell.error);
+  if (cell.refused) {
+    return view(dosRefusalIsInvalidMatchup({ ranking: cell.refusalRanking }) ? 'invalid'
+      : 'refused', '—', cell.note);
+  }
+  if (cell.ratio === null) {
+    const reasons = cell.unsupported || [];
+    const invalid = reasons.map(dosInvalidMatchupReason).filter(Boolean);
+    const pending = reasons.filter(reason => !dosInvalidMatchupReason(reason));
+    const notComputed = pending.length ? 'Not computed yet: ' + pending.join('; ') : null;
+    if (!invalid.length) return view('unsupported', '?', notComputed);
+    return view('invalid', '—', [dosInvalidMatchupMessage(invalid.join('; ')), notComputed]
+      .filter(Boolean).join('\n'));
+  }
   // A cell estimated from samples is shown as an exact one is (user, 2026-10-23).
   if (matrixCellNoDamage(cell, mode)) return { className: 'matrix-cell matrix-cell-nodamage',
     text: '0/0', tooltip: null, background: '', color: '' };
@@ -1017,8 +1029,8 @@ function currentMatrixView() {
   return { matrixRows, matrixCols };
 }
 
-// The matrix as the page shows it, one grid of values, which stay numbers: an unsupported cell, a
-// refused attack and a calculation error are empty, and a melee cell in which neither side deals
+// The matrix as the page shows it, one grid of values, which stay numbers: an invalid matchup, a
+// refused attack, a cell not computed yet and a calculation error are empty, and a melee cell in which neither side deals
 // damage is `0/0`. A cell estimated from samples is exported as an exact one is.
 function buildMatrixCsv() {
   const { matrixRows, matrixCols } = currentMatrixView();

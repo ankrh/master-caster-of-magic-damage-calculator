@@ -221,7 +221,10 @@ for (const version of portedVersions()) {
     await expect(page.locator(`#matrixTableWrap th[data-def-idx="${indexes.spearmenB}"]`))
       .not.toHaveAttribute('data-tooltip');
     await expect(page.locator('.matrix-legend')).toContainText('neither side deals damage');
-    await expect(page.locator('.matrix-legend')).toContainText('not computed');
+    for (const item of ['invalid matchup', 'attack refused']) {
+      await expect(page.locator('.matrix-legend')).toContainText(item);
+    }
+    await expect(page.locator('.matrix-legend')).not.toContainText('not computed');
     const csv = await page.evaluate(() => buildMatrixCsv());
     expect(csv).toContain('0/0');
     expectNoConsoleErrors(errors);
@@ -464,16 +467,17 @@ for (const version of portedVersions()) {
         .filter(u => u.name === 'High Men Bowmen');
       for (const side of ['a', 'b']) populateUnitDropdown(side + 'Unit', unitDatabases[version]);
       const reports = [];
-      for (const mode of ['melee', 'ranged']) for (const kind of ['unsupported', 'refusal']) {
-        pageState = { ...pageState, matrix: { a: kind === 'unsupported'
+      for (const mode of ['melee', 'ranged']) for (const kind of ['invalid', 'refusal']) {
+        pageState = { ...pageState, matrix: { a: kind === 'invalid'
           ? [{ key: 'damageTaken', enabled: true, value: 100 }]
           : [{ key: 'blackSleep', enabled: true, value: true }], b: [], global: [] } };
         const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), mode);
         const cell = cache.rows[0].cells[0];
         const card = dosNativeCard(portPrepareCards(cache.rows[0].info.state,
           cache.defenders[0].state, matrixGlobals(mode, version)));
-        // Either shows a dash with its reason. Black Sleep leaves the attacker no movement, a
-        // refusal of the group whose attacker cannot attack any defender.
+        // Either shows a dash with its reason: Damage Taken 100 leaves the attacker no figure, an
+        // invalid matchup; Black Sleep leaves the attacker no movement, a refusal of the group
+        // whose attacker cannot attack any defender.
         const view = matrixCellPresentation(cell, mode);
         const sortKey = mode === 'ranged' ? rangedMatrixAttackerMeanDamage(cache.rows[0].cells, [0])
           : meleeMatrixAttackerSortKey(cache.rows[0].cells, [0]);
@@ -481,19 +485,21 @@ for (const version of portedVersions()) {
           : meleeMatrixDefenderSortKey(cache.rows, 0);
         reports.push({ mode, kind, cell, expectedReasons: card.unsupported || null,
           expectedNote: card.supported ? card.result.refusal.message : null,
-          text: view.text, tooltip: view.tooltip, sortKey, defenderSortKey });
+          text: view.text, tooltip: view.tooltip, className: view.className, sortKey,
+          defenderSortKey });
       }
       return reports;
     });
-    for (const { mode, kind, cell, expectedReasons, expectedNote, text, tooltip, sortKey,
-      defenderSortKey } of annotations) {
+    for (const { mode, kind, cell, expectedReasons, expectedNote, text, tooltip, className,
+      sortKey, defenderSortKey } of annotations) {
       expect(cell.unsupported).toEqual(expectedReasons);
       expect(cell.note).toEqual(expectedNote);
       expect(text).toBe('—');
-      expect(tooltip).toBe(kind === 'unsupported' ? 'Not computed: ' + expectedReasons.join('; ')
-        : expectedNote);
+      expect(className).toBe(`matrix-cell matrix-cell-${kind === 'invalid' ? 'invalid' : 'refused'}`);
+      expect(tooltip).toBe(kind === 'invalid' ? 'Invalid matchup: the Attacker has no hit points '
+        + 'left: Damage Taken 100 destroys every figure.' : expectedNote);
       expect(defenderSortKey).toBeNull();
-      if (kind === 'unsupported') {
+      if (kind === 'invalid') {
         expect(sortKey).toBeNull();
         expect(cell.ratio).toBeNull();
         expect(cell.unsupported.join(' ')).toContain('Damage Taken 100');
@@ -520,6 +526,15 @@ for (const version of portedVersions()) {
         });
         return [group, { alone: keys([refused]), mixed: keys([refused, numbered]) }];
       })));
+    // A refusal of the no-matchup group is an invalid matchup, hatched like a unit with no hit
+    // points; a cell the port does not compute yet shows `?` with its reasons.
+    const views = await page.evaluate(() => [
+      { ratio: null, refused: true, refusalRanking: 'matchup', note: 'Invalid matchup: x.' },
+      { ratio: null, refused: false, unsupported: ['Some input'] },
+    ].map(cell => matrixCellPresentation(cell, 'melee')));
+    expect(views.map(({ className, text, tooltip }) => [className, text, tooltip])).toEqual([
+      ['matrix-cell matrix-cell-invalid', '—', 'Invalid matchup: x.'],
+      ['matrix-cell matrix-cell-unsupported', '?', 'Not computed yet: Some input']]);
     const log4 = Math.log10(4);
     // The melee key ranks by the share of counted matchups won, a ratio of exactly 1 as half a
     // win: an attacker with ratios 1 and 4 has won 1.5 of 2.

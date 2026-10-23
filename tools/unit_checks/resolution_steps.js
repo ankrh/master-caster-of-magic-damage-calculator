@@ -195,12 +195,16 @@ function runResolutionStepChecks(ctx) {
   'MoM 1.31: a shot Wall of Darkness hides is refused on Check_Attack_Ranged, with no call');
   assert(zeroDamage(unseen),
     'MoM 1.31: the refused click publishes its refusal and no damage to either side');
+  assert(!ctx.dosRefusalIsInvalidMatchup(unseen.refusal)
+    && unseen.refusal.message.startsWith('Attack refused: '),
+  'MoM 1.31: a refusal once both units stand on the battlefield is a refused attack');
   // A saved/offered distance remains stated even when native squares cannot realize it.
   // Numeric fixtures cannot see whether the refusal carries its geometry sources.
   const impossible = portClick131(ctx, { hp: 10, rtbType: 'magic_c', rtb: 1 }, { hp: 10 },
     { rangedCheck: true, rangedDist: '99' }).result;
   assert(impossible.refusal
-    && /distance 99/.test(impossible.refusal.message)
+    && ctx.dosRefusalIsInvalidMatchup(impossible.refusal)
+    && /^Invalid matchup: .*distance 99/.test(impossible.refusal.message)
     && /Range_To_Battle_Unit.*0x9B53F.*0x9B585/.test(impossible.refusal.detail)
     && /grid bounds.*0xDB876.*0xDB890/.test(impossible.refusal.detail)
     && zeroDamage(impossible),

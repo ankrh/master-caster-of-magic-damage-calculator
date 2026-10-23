@@ -386,8 +386,9 @@ function runCardStateProjectionChecks(ctx) {
   'BU_ApplyDamage@mom131:0x8743F 0>89', 'the one damage write is the ported BU_ApplyDamage');
   refused({ figs: '2', hp: '5', dmg: '10' }, {}, /Attacker: Damage Taken 10 leaves no figure standing/,
     'Damage Taken of the whole unit');
-  refused({ figs: '9', hp: '30', dmg: '201' }, {}, /Damage Taken 201 is more than the 200/,
-    "Damage Taken beyond the battle record's damage byte");
+  assert(haltsWith(() => cardOf(cardState('a', { figs: '9', hp: '30', dmg: '201' }), cardState('b'),
+    handBuiltGlobals('mom_1.31')), /Damage Taken 201, which no DOS card offers/),
+  "Damage Taken beyond the 200 a DOS card's control offers halts");
   // The innate controls state the row's bits; a roster card's controls must agree with its row.
   const innate = translate(cardState('a', { abilities: { ...cardState('a').abilities,
     firstStrike: true, magicImmunity: true, largeShield: true, undead: true } }), 'a',

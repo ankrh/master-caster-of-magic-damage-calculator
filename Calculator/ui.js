@@ -525,26 +525,18 @@ function renderCombatStateSummary(container, prefix, dists, version) {
 // The renderer of the page state and its card (`renderPage`), the one listener of the
 // calculator's controls, and the boot.
 
-// A reason the card is not computed that states a unit with no hit points left: its Damage Taken
-// leaves no figure standing (`apply_card_damage`, native/prepare.c). It is a matchup with no
-// attack, not an input the port does not execute yet, and the page says so in its own words.
-const NO_HIT_POINTS_REASON = /^(Attacker|Defender): Damage Taken (\d+) leaves no figure standing$/;
-function noHitPointsMessage(reason) {
-  const [, side, damage] = NO_HIT_POINTS_REASON.exec(reason);
-  return `The ${side} has no hit points left: Damage Taken ${damage} destroys every figure. `
-    + 'Lower Damage Taken to calculate the attack.';
-}
-
 // The results area and the results strip when the card is not computed, `unsupported` being the
-// reasons: a unit with no hit points left (`NO_HIT_POINTS_REASON`), and the inputs the port does
-// not execute yet; no distribution.
+// reasons: the invalid matchups among them, a unit with no hit points left
+// (`dosInvalidMatchupReason`, `dos_sites.js`), and the inputs the port does not execute yet; no
+// distribution. An invalid matchup has no attack whatever else is not computed yet, so the strip
+// names it.
 function renderUnsupportedClick(unsupported) {
-  const dead = unsupported.filter(reason => NO_HIT_POINTS_REASON.test(reason));
-  const pending = unsupported.filter(reason => !NO_HIT_POINTS_REASON.test(reason));
+  const invalid = unsupported.map(dosInvalidMatchupReason).filter(Boolean);
+  const pending = unsupported.filter(reason => !dosInvalidMatchupReason(reason));
   let message = '';
-  if (dead.length) {
-    message += '<div class="unsupported-click"><strong>No attack.</strong> '
-      + dead.map(reason => escHtmlAttr(noHitPointsMessage(reason))).join(' ') + '</div>';
+  if (invalid.length) {
+    message += '<div class="unsupported-click"><strong>Invalid matchup:</strong> '
+      + escHtmlAttr(invalid.join('; ')) + '. Lower Damage Taken to calculate the attack.</div>';
   }
   if (pending.length) {
     message += '<div class="unsupported-click"><strong>Not computed yet.</strong> '
@@ -557,11 +549,13 @@ function renderUnsupportedClick(unsupported) {
   }
   const grid = document.getElementById('breakdownGrid');
   if (grid) grid.innerHTML = message;
-  renderResultsStrip(pending.length ? 'unsupported' : 'no-hit-points');
+  renderResultsStrip(invalid.length ? 'invalid' : 'unsupported');
 }
 
-// The results area when the engine refuses the click: the test that refused it, in plain words.
-// The totals above it are the refused attack's, no damage to either side.
+// The results area when the engine refuses the click, or refuses the matchup as invalid
+// (`dosRefusalIsInvalidMatchup`, `dos_sites.js`): the test that refused it, in plain words, which
+// names which of the two it is. The totals above it are the refused attack's, no damage to either
+// side.
 function renderRefusedClick(refusal) {
   const grid = document.getElementById('breakdownGrid');
   if (grid) {
@@ -576,16 +570,16 @@ function pageCardStats(card) {
 }
 
 // The results strip's text for the outcome `outcome` of the rendered click: 'unsupported',
-// 'no-hit-points', 'refused', 'failed', 'calculating', or 'computed', where it states the two
-// means as the totals panels published them.
+// 'invalid', 'refused', 'failed', 'calculating', or 'computed', where it states the two means as
+// the totals panels published them.
 function renderResultsStrip(outcome) {
   const strip = document.getElementById('resultsStrip');
   if (!strip) return;
   let summary;
   if (outcome === 'unsupported') {
     summary = '<span class="results-strip-note">Not computed yet</span>';
-  } else if (outcome === 'no-hit-points') {
-    summary = '<span class="results-strip-note">No hit points left</span>';
+  } else if (outcome === 'invalid') {
+    summary = '<span class="results-strip-note">Invalid matchup</span>';
   } else if (outcome === 'calculating') {
     summary = '<span class="results-strip-note">Calculating…</span>';
   } else if (outcome === 'failed') {
@@ -690,7 +684,8 @@ function renderResults(state, card) {
     { showSkulls: true, firstFigRem: bFirstFigRem, pDestroy: b.destroyed });
   renderCombatStateSummary(document.getElementById('distA'), 'a', a.categories, state.version);
   renderCombatStateSummary(document.getElementById('distB'), 'b', b.categories, state.version);
-  renderResultsStrip(result.refusal ? 'refused' : 'computed');
+  renderResultsStrip(!result.refusal ? 'computed'
+    : dosRefusalIsInvalidMatchup(result.refusal) ? 'invalid' : 'refused');
 }
 
 // The version the controls' option lists, labels and descriptions were last rendered for.
@@ -707,9 +702,15 @@ function renderControls(state) {
     populateUnitDropdown('aUnit', units);
     populateUnitDropdown('bUnit', units);
     rebuildAbilityItemsForVersion(state.version);
-    // A global number field's range under the version (`fieldNumberRange`, `fields.js`).
+    // A number field's range under the version (`fieldNumberRange`, `fields.js`).
     for (const field of GLOBAL_FIELDS.filter(row => row.type === 'num')) {
       document.getElementById(field.key).max = String(fieldNumberRange(field, state.version).max);
+    }
+    for (const field of CARD_FIELDS.filter(row => row.maxIn)) {
+      for (const prefix of ['a', 'b']) {
+        document.getElementById(prefix + field.control).max =
+          String(fieldNumberRange(field, state.version).max);
+      }
     }
   }
   writeGlobalsToControls(state.globals);

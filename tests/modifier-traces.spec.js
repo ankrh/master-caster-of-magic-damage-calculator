@@ -383,7 +383,7 @@ for (const version of portedVersions()) {
     await expect(tip).toHaveText(updated + TO_LOG);
 
     // Damage eliminating the starting unit leaves no attack: no calculated value or chain, the
-    // open tooltip closes, and the results area says the unit has no hit points left.
+    // open tooltip closes, and the results area names the invalid matchup.
     await setValue(page, 'aDmg', '100');
     for (const id of Object.values(STAT_OUTPUTS).map(([suffix]) => suffix)) {
       for (const side of ['a', 'b']) {
@@ -394,9 +394,9 @@ for (const version of portedVersions()) {
       }
     }
     await expect(tip).toBeHidden();
-    await expect(page.locator('#breakdownGrid .unsupported-click')).toContainText('No attack.');
-    await expect(page.locator('#breakdownGrid .unsupported-click')).toContainText(
-      'The Attacker has no hit points left: Damage Taken 100 destroys every figure.');
+    await expect(page.locator('#breakdownGrid .unsupported-click')).toHaveText(
+      'Invalid matchup: the Attacker has no hit points left: Damage Taken 100 destroys every '
+      + 'figure. Lower Damage Taken to calculate the attack.');
     await expect(page.locator('#distA')).toBeEmpty();
     await expect(page.locator('#distB')).toBeEmpty();
 

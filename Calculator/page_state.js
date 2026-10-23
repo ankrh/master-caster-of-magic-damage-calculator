@@ -236,7 +236,9 @@ function carriedSelection(selection, from, version) {
 // likewise (`migratedMatrixLevel`). Each side is then selected again under the new version, which
 // restates a roster card from its record, and keeps its Damage Taken. The values of the controls
 // the new version does not offer are held, and held values of the controls it offers are restored
-// (`cardHeldAcrossVersions`, `globalsHeldAcrossVersions`).
+// (`cardHeldAcrossVersions`, `globalsHeldAcrossVersions`). A number above the highest value the
+// new version offers is stated at that value (`globalsInVersionRange`, `cardInVersionRange`,
+// `matrixInVersionRange`).
 function pageStateSetVersion(state, version) {
   const held = {};
   const next = { ...state, version, selections: { ...state.selections }, held };
@@ -252,12 +254,13 @@ function pageStateSetVersion(state, version) {
     const carried = { ...card,
       identity: { ...card.identity, baseRace: carriedBaseRace(card.identity.baseRace, version) } };
     next.selections[side] = selection;
-    next[side] = { ...cardForSelection(carried, selection, version), dmg: card.dmg };
+    next[side] = cardInVersionRange({ ...cardForSelection(carried, selection, version),
+      dmg: card.dmg }, version);
   }
   const globals = globalsHeldAcrossVersions(state.globals, state.held.globals, version);
   next.globals = globalsInVersionRange(globals.globals, version);
   held.globals = globals.held;
-  next.matrix = migratedMatrixLevel(state.matrix, version);
+  next.matrix = matrixInVersionRange(migratedMatrixLevel(state.matrix, version), version);
   return pageStateGated(next);
 }
 
@@ -419,14 +422,52 @@ function globalsInVersionRange(globals, version) {
   return next;
 }
 
-// The saved page state `blob` with its globals in the range its version's controls offer
-// (`globalsInVersionRange`): the migration of a saved state or share link from before CoM 1's
-// Chaos Surge holders offered 0 to 5 (CLAUDE.md, *Input/output contract*). A part that is not a
-// saved object is left for the restore's checks.
-function migratedSavedGlobalRanges(blob) {
-  if (Object.prototype.toString.call(blob.globals) !== '[object Object]'
-      || typeof blob.version !== 'string') return blob;
-  return { ...blob, globals: globalsInVersionRange(blob.globals, blob.version) };
+// `card` with each card number field above the highest value `version`'s control offers
+// (`fieldNumberRange`, `fields.js`) stated at that value. The one such field is a DOS version's
+// Damage Taken, at most 200: a card stating more was unsupported before its control was capped,
+// and is clamped to 200, the whole of a unit the game can store damage for.
+function cardInVersionRange(card, version) {
+  let next = card;
+  for (const field of CARD_FIELDS.filter(row => row.maxIn && !row.record)) {
+    const { max } = fieldNumberRange(field, version);
+    const value = numberControlEntry(field, card[field.key]);
+    if (value !== null && value > max) next = { ...next, [field.key]: String(max) };
+  }
+  return next;
+}
+
+// The matrix's rows with each side's row of a card number field above the highest value
+// `version`'s control offers stated at that value, as the card's is (`cardInVersionRange`).
+function matrixInVersionRange(matrix, version) {
+  let next = matrix;
+  for (const field of CARD_FIELDS.filter(row => row.maxIn && row.matrix)) {
+    const { max } = fieldNumberRange(field, version);
+    for (const box of ['a', 'b']) {
+      if (!Array.isArray(next[box])) continue;
+      const rows = next[box].map(row => (row && row.key === field.matrix.key
+        && typeof row.value === 'number' && numberControlEntry(field, row.value) !== null
+        && row.value > max ? { ...row, value: max } : row));
+      if (rows.some((row, i) => row !== next[box][i])) next = { ...next, [box]: rows };
+    }
+  }
+  return next;
+}
+
+// The saved page state `blob` with its globals, cards and matrix rows in the range its version's
+// controls offer (`globalsInVersionRange`, `cardInVersionRange`, `matrixInVersionRange`): the
+// migration of a saved state or share link from before CoM 1's Chaos Surge holders offered 0 to 5,
+// and from before a DOS version's Damage Taken offered 0 to 200 (CLAUDE.md, *Input/output
+// contract*). A part that is not a saved object is left for the restore's checks.
+function migratedSavedRanges(blob) {
+  const isObject = value => Object.prototype.toString.call(value) === '[object Object]';
+  if (typeof blob.version !== 'string') return blob;
+  const migrated = { ...blob };
+  if (isObject(blob.globals)) migrated.globals = globalsInVersionRange(blob.globals, blob.version);
+  for (const side of ['a', 'b']) {
+    if (isObject(blob[side])) migrated[side] = cardInVersionRange(blob[side], blob.version);
+  }
+  if (isObject(blob.matrix)) migrated.matrix = matrixInVersionRange(blob.matrix, blob.version);
+  return migrated;
 }
 
 // The globals controls added after saved states were first kept: a saved state or share link from

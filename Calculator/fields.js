@@ -27,8 +27,6 @@
 //
 // Global row fields:
 //   frame   the globals frame's row that shows it (`GLOBALS_FRAME_ROWS`, `ui_card.js`);
-//   maxIn   a number field's highest value by version, where a version's control offers fewer than
-//           `max` (`fieldNumberRange`);
 //   realm   the realm whose colour the frame gives the label;
 //   city    marking the field off its off value states a city on the combat square (CLAUDE.md,
 //           *Rulings*; `globalsStateCity`, `card_state.js`);
@@ -36,6 +34,9 @@
 //           ranged matrix requires and the melee matrix omits; `city`, a row the user does not
 //           add, shown exactly while the matrix states a city; false, not a matrix row (the matrix
 //           mode states it).
+// Global and card row fields:
+//   maxIn   a number field's highest value by version, where a version's control offers fewer than
+//           `max` (`fieldNumberRange`);
 // Card row fields:
 //   control       the card control's id after the side prefix;
 //   step          where present, the number field offers only the multiples of it in its range;
@@ -208,7 +209,11 @@ const CARD_FIELDS = Object.freeze([
     options: [['outside', 'Outside the city'], ['wall', 'Inside, wall square'],
       ['inner', 'Inside, inner square']],
     matrix: { key: 'cityPosition', label: 'City position' } },
+  // A DOS version's Damage Taken is at most the 200 `BU_ApplyDamage` saturates a damage kind at
+  // (BU_DAMAGE_CEILING, `dos_records.js`, which loads after this file; the translation halts on
+  // more, `dosPreparationInput`, `dos_translate.js`).
   { key: 'dmg', control: 'Dmg', type: 'num', min: 0, max: 999,
+    maxIn: Object.fromEntries(SCOPE_DOS.map(version => [version, 200])),
     matrix: { key: 'damageTaken', label: 'Damage taken' } },
   { key: 'figs', control: 'Figs', type: 'num', min: 1, max: 9 },
   { key: 'atk', control: 'Atk', type: 'num', min: 0, max: 50 },

@@ -593,8 +593,8 @@ function dosNativeGapReason(a, b) {
     .map(unit => (unit.side === 'a' ? 'the Attacker' : 'the Defender'));
   const zero = noHits.length ? `${noHits.join(' and ')} ${noHits.length === 1 ? 'has' : 'have'} `
     + '0 hit points per figure' : null;
-  const gaze = 'the Defender\'s Life Steal gaze can heal the Defender before the game tests '
-    + 'whether the Attacker strikes first';
+  const gaze = 'the Defender\'s Life Steal, carried by its gaze attack, can change whether the '
+    + 'Attacker strikes first';
   const com1 = a.context.globals.version === 'com_6.08';
   const why = zero && com1 ? `${zero}, or ${gaze}` : zero || gaze;
   return `${why[0].toUpperCase()}${why.slice(1)}.`;

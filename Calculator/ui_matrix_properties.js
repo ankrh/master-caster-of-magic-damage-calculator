@@ -137,8 +137,7 @@ function matrixCardFieldDef(field, version) {
     label: field.matrix.label,
     type: field.type,
     ...(field.type === 'select' ? { options: field.levelOptions ? field.levelOptions(version)
-      : field.options } : { min: field.min, max: field.max,
-      ...(field.step !== undefined ? { step: field.step } : {}) }),
+      : field.options } : fieldNumberRange(field, version)),
     field,
   };
 }
