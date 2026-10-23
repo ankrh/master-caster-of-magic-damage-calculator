@@ -23,6 +23,7 @@ async function selectCustom(page) {
       el.value = 'custom';
       el.dispatchEvent(new Event('change'));
     }
+    return readCardClick().then(() => undefined);
   });
 }
 
@@ -110,10 +111,10 @@ for (const version of portedVersions()) {
     expect(await meanB(page)).toEqual(off);
 
     // Mutation sanity: the value the switch cleared would have moved the click, had it survived.
-    const leaked = await page.evaluate(() => {
+    const leaked = await page.evaluate(async () => {
       const state = collectCardState('a');
       state.abilities.supernatural = true;
-      const clean = readCardClick();
+      const clean = await readCardClick();
       try {
         const click = dosNativeCard(portPrepareCards(state, collectCardState('b'), collectGlobals()));
         return { halted: false, same: JSON.stringify(click.unsupported || null)

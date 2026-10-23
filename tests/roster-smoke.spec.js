@@ -19,7 +19,7 @@ for (const version of VERSIONS) {
     // Drive selection the way the combobox does (set the hidden #aUnit value and
     // dispatch a real 'change'), inside one evaluate loop to avoid per-unit
     // Playwright round-trips. unitComboboxData holds the picker's flat list.
-    const report = await page.evaluate(() => {
+    const report = await page.evaluate(async () => {
       const list = (typeof unitComboboxData !== 'undefined' && unitComboboxData['a']) || [];
       const hidden = document.getElementById('aUnit');
       const db = unitDatabases[document.getElementById('gameVersion').value] || [];
@@ -48,7 +48,7 @@ for (const version of VERSIONS) {
         // converts, where they started. A click the port does not execute publishes no record,
         // and must name why.
         const identity = pageState.a.identity;
-        const click = readCardClick();
+        const click = await readCardClick();
         if (click.supported) {
           supported += 1;
           const traces = click.a.modifierTraces;

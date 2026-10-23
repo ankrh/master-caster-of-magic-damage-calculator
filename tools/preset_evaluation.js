@@ -98,7 +98,7 @@ function prepareRealm(startVersion) {
 // (`dosNativeTrace`).
 function resolvePreset(realm, name, preset, options) {
   const state = realm.presetToCardState(name, preset, options);
-  // Traced, as the card runs it (`readCardClick`, `ui_card.js`), so a chain that throws is a
+  // Traced, as the card runs it (`readCardClick`, `ui_state.js`), so a chain that throws is a
   // failure here exactly as it is a console error there.
   const prepared = realm.portPrepareCards(state.a, state.b, state.globals, { trace: true });
   const card = realm.dosNativeCard(prepared);

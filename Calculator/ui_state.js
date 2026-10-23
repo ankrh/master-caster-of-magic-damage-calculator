@@ -4,47 +4,100 @@
 // the share link and localStorage. `runTests` runs the PRESETS suite.
 
 // The page's one store: the state the controls show and the card computed from it. Both change
-// only in `commitPageState`.
+// only in `commitPageState`, and the card again when its worker answers (`commitPageCard`).
 let pageState = null;
 let pageCard = null;
+// The commit whose card the page computes; a later commit supersedes it.
+let pageCardRun = 0;
+// The callers waiting for the page's card (`readCardClick`).
+let pageCardWaiters = [];
+// How long the result panels show the card they last rendered before they show that it is being
+// calculated, in milliseconds: a card that answers sooner renders without a flash.
+const CARD_CALCULATING_DELAY_MS = 200;
 
 // Makes `next` the page's state: its cards prepared once (`pageStatePrepare`), traced for the stat
 // chains; its matrix rows normalised for the open matrix mode (`normalMatrixState`,
-// `ui_matrix_properties.js`); the card computed from that preparation (`dosNativeCard`,
-// `dos_card.js`); then rendered, with its no-effect marks (`pageStateNoEffectMarks`,
-// `page_state.js`), and saved; then its controls with no effect on this attack judged after it
-// (`judgeMatchupNoEffect`).
+// `ui_matrix_properties.js`); then rendered, with its no-effect marks (`pageStateNoEffectMarks`,
+// `page_state.js`), and saved. The card is computed from the same page state (`dosNativeCard`,
+// `dos_card.js`): where the stat views are prepared and the module resolves the version's
+// click, in the card's worker (`cardWorkerRequest`, `ui_card_worker.js`), which prepares the cards
+// again as this commit did; else here, where it costs nothing. Until the worker answers, the
+// page's card is pending: the stat views render now, and the result panels when it answers
+// (`commitPageCard`). Returns the page's card once it is rendered (`readCardClick`); a card whose
+// calculation fails rejects it, which a caller that does not wait for it leaves to the page as an
+// unhandled rejection.
 function commitPageState(next) {
   const prepared = pageStatePrepare(next, { trace: true });
   pageState = { ...next, matrix: normalMatrixState(next.matrix, next.version, activeMatrixMode) };
-  pageCard = dosNativeCard(prepared);
+  const run = ++pageCardRun;
+  cardWorkerSupersede(run);
   const marks = pageStateNoEffectMarks(next, prepared);
+  const stats = portPreparedStats(prepared);
+  const inWorker = stats.supported && dosClickSupported(next.version);
+  pageCard = inWorker ? { pending: true, supported: false, stats } : dosNativeCard(prepared);
   renderPage(pageState, pageCard, marks);
   scheduleSaveState();
-  judgeMatchupNoEffect(pageStateMatchupNoEffectJudgements(next, pageCard, marks), marks);
+  const rendered = readCardClick();
+  if (!inWorker) {
+    settlePageCardWaiters();
+    return rendered;
+  }
+  setTimeout(() => {
+    if (run === pageCardRun && pageCard.pending) renderCardCalculating();
+  }, CARD_CALCULATING_DELAY_MS);
+  const engine = dosEngineServes(next.version) ? dosEngineModule(next.version) : null;
+  Promise.resolve(engine)
+    .then(module => cardWorkerRequest({ type: 'card', state: next, marks, engine: module }, run))
+    .then(reply => {
+      if (run !== pageCardRun) return;
+      commitPageCard(reply.unsupported
+        ? { supported: false, unsupported: reply.unsupported, stats }
+        : { supported: true, prepared, a: stats.a, b: stats.b, result: reply.result });
+      judgeMatchupNoEffect(run, reply.id, reply.judgements, marks);
+    }, error => {
+      if (run !== pageCardRun) return;
+      commitPageCard({ supported: false, failed: error.message, stats });
+      settlePageCardWaiters(error);
+    });
+  return rendered;
 }
 
-// The run of judgements the last commit started (`judgeMatchupNoEffect`).
-let matchupNoEffectRun = 0;
+// The card the worker computed for the page's state: rendered, and handed to the callers waiting
+// for it.
+function commitPageCard(card) {
+  pageCard = card;
+  renderResults(pageState, card);
+  if (!card.failed) settlePageCardWaiters();
+}
 
-// Judges `judgements` (`pageStateMatchupNoEffectJudgements`, `page_state.js`) one per task, after
-// the page is rendered: each computes the card once more, which for an expensive attack takes as
-// long as the page's own card, so the result shows while they run. Each mark found is rendered
-// beside the marks `marks` and those found before it (`renderNoEffectMarks`, `ui.js`). A later
-// commit stops the run.
-function judgeMatchupNoEffect(judgements, marks) {
-  const run = ++matchupNoEffectRun;
+function settlePageCardWaiters(error) {
+  const waiters = pageCardWaiters;
+  pageCardWaiters = [];
+  for (const waiter of waiters) {
+    if (error) waiter.reject(error);
+    else waiter.resolve(pageCard);
+  }
+}
+
+// Judges the `count` judgements of the card the worker computed for the commit `run`, under its
+// reply id `cardId` (`pageStateMatchupNoEffectJudgements`, `page_state.js`), one request at a
+// time, after the card is rendered: each computes the card once more, which for an expensive
+// attack takes as long as the page's own card. Each mark found is rendered beside the marks
+// `marks` and those found before it (`renderNoEffectMarks`, `ui.js`). A later commit stops the run.
+async function judgeMatchupNoEffect(run, cardId, count, marks) {
   const found = [...marks];
-  const judge = k => {
-    if (run !== matchupNoEffectRun || k === judgements.length) return;
-    const mark = judgements[k].judge();
-    if (mark) {
-      found.push(mark);
-      renderNoEffectMarks(found);
+  try {
+    for (let index = 0; index < count && run === pageCardRun; index++) {
+      const { mark } = await cardWorkerRequest({ type: 'judge', cardId, index }, run);
+      if (run !== pageCardRun) return;
+      if (mark) {
+        found.push(mark);
+        renderNoEffectMarks(found);
+      }
     }
-    setTimeout(() => judge(k + 1), 0);
-  };
-  setTimeout(() => judge(0), 0);
+  } catch (error) {
+    if (run === pageCardRun) reportError(error);
+  }
 }
 
 // A change of the matrix's own state (`matrix`, `matrixNameFilters`), which the card does not
@@ -66,9 +119,13 @@ function dispatchPageState(next) {
 }
 
 // The card the page's state computes (`dosNativeCard`, `dos_card.js`): both sides' stat views and
-// the click, or the reasons it is not computed.
+// the click, or the reasons it is not computed. Resolves once the page has rendered it, with the
+// card of the page's state at that time; rejects where its calculation fails.
 function readCardClick() {
-  return pageCard;
+  if (!pageCard.pending) {
+    return pageCard.failed ? Promise.reject(new Error(pageCard.failed)) : Promise.resolve(pageCard);
+  }
+  return new Promise((resolve, reject) => pageCardWaiters.push({ resolve, reject }));
 }
 
 // Each panel's groups showing all their items, as a fresh page's do.
@@ -82,14 +139,15 @@ function resetAbilityPanelVisibility() {
 // all their items again.
 function resetCalculatorState(version) {
   resetAbilityPanelVisibility();
-  commitPageState(defaultPageState(version || DEFAULT_GAME_VERSION));
+  return commitPageState(defaultPageState(version || DEFAULT_GAME_VERSION));
 }
 
 function swapAttackerDefender() {
-  commitPageState(pageStateSwap(pageState));
+  return commitPageState(pageStateSwap(pageState));
 }
 
-// The preset `name` applied over the page (`pageStateApplyPreset`, `page_state.js`).
+// The preset `name` applied over the page (`pageStateApplyPreset`, `page_state.js`). Returns the
+// page's card once it is rendered (`commitPageState`).
 function applyPreset(name) {
   const preset = PRESETS[name];
   // Every caller names a key that is in `PRESETS` when the call is made, whether `definePresets`
@@ -97,7 +155,7 @@ function applyPreset(name) {
   if (!preset) {
     throw new Error(`applyPreset: '${name}' is not a key of PRESETS.`);
   }
-  commitPageState(pageStateApplyPreset(pageState, name, preset));
+  return commitPageState(pageStateApplyPreset(pageState, name, preset));
 }
 
 // --- Saved state and share links ---
@@ -448,8 +506,9 @@ function presetNamesToRun(names) {
 // `names` is optional and is what the Test Cases drawer never passes: with it absent the whole
 // corpus runs, which is the drawer's behaviour. `tests/preset-equivalence-gate.spec.js` passes
 // a derived control-path sample instead (`tools/preset_control_path_sample.js`); `TESTS.md` states
-// which suite carries which claim over the corpus.
-function runTests(tolerance, names) {
+// which suite carries which claim over the corpus. Each fixture's panels are read once the page
+// has rendered its card (`applyPreset`), so the run resolves with its report.
+async function runTests(tolerance, names) {
   tolerance = tolerance || 0.002;
   const results = [];
   let allPassed = true;
@@ -469,8 +528,7 @@ function runTests(tolerance, names) {
   const pending = [];
   for (const name of presetNamesToRun(names)) {
     const preset = PRESETS[name];
-    applyPreset(name);
-    const click = readCardClick();
+    const click = await applyPreset(name);
     if (!click.supported) {
       pending.push({ name, unsupported: click.unsupported });
       continue;

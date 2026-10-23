@@ -377,8 +377,8 @@ test('long-press exposes a calculated output\'s changes by cause, and its button
   await page.locator(target).scrollIntoViewIfNeeded();
   const summary = await page.locator(target).getAttribute('data-tooltip');
   const log = await page.locator(target).getAttribute('data-tooltip-log');
-  const chain = await page.evaluate(() => {
-    const click = readCardClick();
+  const chain = await page.evaluate(async () => {
+    const click = await readCardClick();
     if (!click.supported) return { unsupported: click.unsupported };
     const melee = click.a.modifierTraces.melee;
     return { summary: formatChainByCause(melee), log: formatWriteChainTooltip(melee),
@@ -416,7 +416,7 @@ test('long-press exposes a rider histogram\'s effective-resistance chain', async
   const errors = await openCalculator(page);
   // The rider chains hang on a span inside a scrolling histogram, which is the one place a
   // touch tooltip could be lost to the panel's own scroll handling rather than shown.
-  await page.evaluate(() => { applyPreset('stoningTouchBasic'); });
+  await page.evaluate(() => applyPreset('stoningTouchBasic').then(() => undefined));
   // A fixture the engine port does not execute draws no rider panel to touch.
   await expectClickExecuted(page, "fixture 'stoningTouchBasic'");
   const target = '#breakdownGrid .rider-panel[data-rider-key="stoningTouch"] .rider-name';

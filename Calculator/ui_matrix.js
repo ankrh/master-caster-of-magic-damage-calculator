@@ -267,11 +267,11 @@ const MATRIX_CELL_BATCH_SIZE = 16;
 // from samples (CLAUDE.md, *Architecture*).
 const MATRIX_EXACT_TIMEOUT_MS = 60;
 
-// A matrix worker loads the core sources the page already loaded and then its handler
-// (`ui_matrix_worker.js`), read from index.html's data-scope tags — the same manifest
-// tools/calculator_sources.js reads from Node. The file list is not restated here, nor in the
-// specs that build a worker to check main-thread/worker parity, so splitting a source is one
-// edit in index.html.
+// A page worker (`pageWorker`), the matrix's or the card's, loads the core sources the page
+// already loaded and then its handler (`ui_matrix_worker.js`), read from index.html's data-scope
+// tags — the same manifest tools/calculator_sources.js reads from Node. The file list is not
+// restated here, nor in the specs that build a worker to check main-thread/worker parity, so
+// splitting a source is one edit in index.html.
 function matrixWorkerScriptUrls() {
   const urls = [...document.querySelectorAll('script[data-scope="core"]')].map(script => script.src);
   if (!urls.length) throw new Error('matrixWorkerSource: no core <script> tags in index.html');
@@ -299,10 +299,25 @@ function matrixWorkerCount(totalCells) {
 }
 
 function matrixWorkers(count) {
-  if (!matrixInFrame() && !matrixWorkerBlobUrl) matrixWorkerBlobUrl = URL.createObjectURL(
-    new Blob([matrixWorkerSource()], { type: 'text/javascript' }));
   while (matrixWorkerPool.length < count) matrixWorkerPool.push(matrixWorker());
   return matrixWorkerPool.slice(0, count);
+}
+
+// A new worker running the page's worker handler (`ui_matrix_worker.js`), for the matrix and for the
+// card (`ui_card_worker.js`): a Worker over the page's sources, or on a page opened from a file
+// the frame that stands in for one (`matrixFrameWorker`). `pageWorkerDiscard` ends it: a worker
+// the page discards may still report an error it met while it was being ended, such as an
+// `importScripts` the termination aborted, and its owner ignores that report (`discarded`).
+function pageWorker() {
+  if (matrixInFrame()) return matrixFrameWorker();
+  if (!matrixWorkerBlobUrl) matrixWorkerBlobUrl = URL.createObjectURL(
+    new Blob([matrixWorkerSource()], { type: 'text/javascript' }));
+  return new Worker(matrixWorkerBlobUrl);
+}
+
+function pageWorkerDiscard(worker) {
+  worker.discarded = true;
+  worker.terminate();
 }
 
 // A stand-in for a matrix worker that a page opened from a file can run: a hidden frame whose own
@@ -366,7 +381,7 @@ function matrixFrameWorker() {
 }
 
 function discardMatrixWorkers() {
-  matrixWorkerPool.forEach(worker => worker.terminate());
+  matrixWorkerPool.forEach(pageWorkerDiscard);
   matrixWorkerPool = [];
 }
 
@@ -378,9 +393,10 @@ let matrixWorkerRequestId = 0;
 // reply that answers no waiting request is discarded: it answers a request of a run that has
 // settled, such as an initialization the worker finished after the other workers had computed
 // every cell. A worker error, or a reply that could not be deserialized, fails every request
-// the worker has waiting; a worker error with none waiting is thrown.
+// the worker has waiting; a worker error with none waiting is thrown. An error of a worker the
+// page has discarded (`pageWorkerDiscard`) is not the page's.
 function matrixWorker() {
-  const worker = matrixInFrame() ? matrixFrameWorker() : new Worker(matrixWorkerBlobUrl);
+  const worker = pageWorker();
   worker.requests = new Map();
   const failWaiting = error => {
     for (const request of [...worker.requests.values()]) request.reject(error);
@@ -390,6 +406,7 @@ function matrixWorker() {
     if (request) request.answer(event.data);
   };
   worker.onerror = event => {
+    if (worker.discarded) return;
     const error = new Error(`Matrix worker error: ${event.message || 'unknown'} at ${event.filename || 'worker'}:${event.lineno || 0}`);
     if (!worker.requests.size) throw error;
     failWaiting(error);

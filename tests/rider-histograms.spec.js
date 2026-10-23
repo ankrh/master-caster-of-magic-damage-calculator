@@ -25,13 +25,13 @@ const {
 // Applies a shipped fixture, or with `version` its cards and globals restated under that version
 // through the same harness door, for the checks whose riders are the version's engine output.
 async function preset(page, key, version) {
-  const missing = await page.evaluate(([k, version]) => {
+  const missing = await page.evaluate(async ([k, version]) => {
     if (!PRESETS[k]) return k;
     if (version) {
       PRESETS[`${k}@${version}`] = { ...PRESETS[k], version };
-      applyPreset(`${k}@${version}`);
+      await applyPreset(`${k}@${version}`);
     } else {
-      applyPreset(k);
+      await applyPreset(k);
     }
     return null;
   }, [key, version]);

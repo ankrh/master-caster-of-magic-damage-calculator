@@ -557,13 +557,18 @@ function pageCardStats(card) {
 }
 
 // The results strip's text for the outcome `outcome` of the rendered click: 'unsupported',
-// 'refused', or 'computed', where it states the two means as the totals panels published them.
+// 'refused', 'failed', 'calculating', or 'computed', where it states the two means as the totals
+// panels published them.
 function renderResultsStrip(outcome) {
   const strip = document.getElementById('resultsStrip');
   if (!strip) return;
   let summary;
   if (outcome === 'unsupported') {
     summary = '<span class="results-strip-note">Not computed yet</span>';
+  } else if (outcome === 'calculating') {
+    summary = '<span class="results-strip-note">Calculating…</span>';
+  } else if (outcome === 'failed') {
+    summary = '<span class="results-strip-note">Calculation failed</span>';
   } else if (outcome === 'refused') {
     summary = '<span class="results-strip-note">Attack refused</span>';
   } else {
@@ -591,9 +596,42 @@ function initResultsStrip() {
   });
 }
 
+// The result panels' calculation state: `pending` while the page's card is computed in its
+// worker (`commitPageState`, `ui_state.js`), when the panels still show the card they last
+// rendered; `calculating` too once it has taken CARD_CALCULATING_DELAY_MS
+// (`renderCardCalculating`), when they are greyed under a notice and take no pointer.
+function setResultsCalculationState(pending, calculating) {
+  const area = document.querySelector('.results-area');
+  if (!area) return;
+  area.classList.toggle('is-pending', pending);
+  area.classList.toggle('is-calculating', calculating);
+  area.setAttribute('aria-busy', String(pending));
+}
+
+function renderCardCalculating() {
+  setResultsCalculationState(true, true);
+  renderResultsStrip('calculating');
+}
+
+// The results area when the card's calculation fails: the error, and no distribution.
+function renderFailedClick(message) {
+  for (const id of ['distA', 'distB']) {
+    const panel = document.getElementById(id);
+    if (panel) panel.innerHTML = '';
+  }
+  const grid = document.getElementById('breakdownGrid');
+  if (grid) {
+    grid.innerHTML = '<div class="unsupported-click"><strong>The calculation failed.</strong> '
+      + `${escHtmlAttr(message)}</div>`;
+  }
+}
+
 // The results of the card `card` the page state `state` computes: each side's modified stats and
-// their chains, the totals and the phase rows, or why the click is not computed.
+// their chains, the totals and the phase rows, or why the click is not computed. A pending card
+// renders its stat views, and its result panels when its worker answers (`commitPageCard`,
+// `ui_state.js`).
 function renderResults(state, card) {
+  setResultsCalculationState(!!card.pending, false);
   const stats = pageCardStats(card);
   if (!stats) {
     updateModifiedDisplay('a', null);
@@ -606,6 +644,12 @@ function renderResults(state, card) {
   updateModifiedDisplay('a', stats.a);
   updateModifiedDisplay('b', stats.b);
 
+  if (card.pending) return;
+  if (card.failed) {
+    renderFailedClick(card.failed);
+    renderResultsStrip('failed');
+    return;
+  }
   if (!card.supported) {
     renderUnsupportedClick(card.unsupported);
     renderResultsStrip('unsupported');
@@ -1283,12 +1327,13 @@ function wireCalculatorEvents() {
 // The page's start: once the engine modules are compiled (`dosEngineLoad`, `dos_module.js`), which
 // preparation and the click run in and the matrix hands to its workers, the controls are built, the
 // state the page loads with (`initialPageState`, `ui_state.js`) is committed, and the listeners are
-// wired. The page is ready then (`calculatorReady`).
+// wired. The page is ready once its card is rendered (`calculatorReady`).
 async function bootCalculator() {
   await dosEngineLoad();
   buildCalculatorUi();
-  commitPageState(initialPageState());
+  const rendered = commitPageState(initialPageState());
   wireCalculatorEvents();
+  await rendered;
   window.calculatorReady = true;
 }
 

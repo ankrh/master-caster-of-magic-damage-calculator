@@ -149,8 +149,8 @@ function expectNoConsoleErrors(errors) {
 // reads any of those would otherwise fail on their absence without naming why. `label` names the
 // fixture or edit that set the card up.
 async function expectClickExecuted(page, label) {
-  const unsupported = await page.evaluate(() => {
-    const click = readCardClick();
+  const unsupported = await page.evaluate(async () => {
+    const click = await readCardClick();
     return click.supported ? null : click.unsupported;
   });
   expect(unsupported, `${label}: the engine port does not execute this click, so it renders no `
@@ -158,7 +158,8 @@ async function expectClickExecuted(page, label) {
 }
 
 // Set an input/select value the way a user would, so the app's input/change
-// listeners fire and state/recalc updates.
+// listeners fire and state/recalc updates, and wait until the page has rendered its card
+// (`readCardClick`), which the page computes in its worker.
 async function setValue(page, id, value) {
   if (id === 'gameVersion' && !versionEnabled(value)) throw new Error('Version outside UI_TEST_VERSION: ' + value);
   await page.evaluate(([id, value]) => {
@@ -168,6 +169,7 @@ async function setValue(page, id, value) {
     else el.value = value;
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
+    return readCardClick().then(() => undefined);
   }, [id, value]);
 }
 

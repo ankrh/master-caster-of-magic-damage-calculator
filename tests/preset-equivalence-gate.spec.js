@@ -29,15 +29,15 @@ const MAX_REPORTED_PRESETS = 8;
 
 // The browser half: apply these presets in order and return, per preset, the same flattened field
 // maps the Node half returns.
-const pageWalk = ({ names, walkSource }) => {
+const pageWalk = async ({ names, walkSource }) => {
   const flattenFields = new Function(`${walkSource}; return flattenFields;`)();
   const out = {};
   for (const name of names) {
-    applyPreset(name);
+    await applyPreset(name);
     const globals = collectGlobals();
     const a = collectCardState('a');
     const b = collectCardState('b');
-    // The rendered means, read where `runTests` reads them. `applyPreset` has just computed the
+    // The rendered means, read where `runTests` reads them. `applyPreset` has just rendered the
     // card, so this costs nothing here and closes what comparing *inputs* cannot see: everything
     // the page does with its state — `commitPageState` handing the cards to the engine port and
     // resolving the click in the engine module (`dosNativeCard`), and `renderDistPanel` computing
@@ -194,8 +194,8 @@ async function runGate(page, { fixtures, names = scopedPresetNames(fixtures), vi
 }
 
 // The names, among the finished states a Node walk returns, whose click the engine port executes:
-// `dosNativeCard` (`dos_card.js`) run on each state in one Node realm, the call `readCardClick`
-// makes on the page. The states cross into the realm as JSON, so every object the port reads is
+// `dosNativeCard` (`dos_card.js`) run on each state in one Node realm, the call the page's commit
+// makes in its card worker (`commitPageState`). The states cross into the realm as JSON, so every object the port reads is
 // that realm's own.
 function nodeExecutedPresets(states) {
   const realm = loadCalculatorContext({ fixtures: true });
@@ -645,15 +645,15 @@ test('runTests can fail on either spread, not only on the means', async ({ page 
     expected => expected && expected.dmgToA != null && expected.dmgToB != null);
   expect(source, 'no shipped fixture the port executes states both sides').toBeTruthy();
 
-  const verdicts = await page.evaluate(source => {
+  const verdicts = await page.evaluate(async source => {
     const out = { source };
-    const probe = (label, move) => {
+    const probe = async (label, move) => {
       const base = PRESETS[source];
       const clone = Object.assign({}, base, { expected: Object.assign({}, base.expected) });
       move(clone.expected);
       PRESETS['__f268_3_probe'] = clone;
       try {
-        const result = runTests(undefined, ['__f268_3_probe']);
+        const result = await runTests(undefined, ['__f268_3_probe']);
         out[label] = {
           allPassed: result.allPassed,
           comparisons: result.comparisons,
@@ -663,10 +663,10 @@ test('runTests can fail on either spread, not only on the means', async ({ page 
         delete PRESETS['__f268_3_probe'];
       }
     };
-    probe('unmoved', () => {});
-    probe('sdDmgToA', expected => { expected.sdDmgToA += 0.5; });
-    probe('sdDmgToB', expected => { expected.sdDmgToB += 0.5; });
-    probe('dmgToB', expected => { expected.dmgToB += 0.5; });
+    await probe('unmoved', () => {});
+    await probe('sdDmgToA', expected => { expected.sdDmgToA += 0.5; });
+    await probe('sdDmgToB', expected => { expected.sdDmgToB += 0.5; });
+    await probe('dmgToB', expected => { expected.dmgToB += 0.5; });
     return out;
   }, source);
 
@@ -702,15 +702,15 @@ test('runTests compares the category pairs a fixture states and the ones it omit
     expected => expected && expected.irrDmgToB != null);
   expect(source, 'no shipped fixture the port executes states irrDmgToB').toBeTruthy();
 
-  const verdicts = await page.evaluate(source => {
+  const verdicts = await page.evaluate(async source => {
     const out = { source };
-    const probe = (label, move) => {
+    const probe = async (label, move) => {
       const base = PRESETS[source];
       const clone = Object.assign({}, base, { expected: Object.assign({}, base.expected) });
       move(clone.expected);
       PRESETS['__f268_7_probe'] = clone;
       try {
-        const result = runTests(undefined, [source, '__f268_7_probe']);
+        const result = await runTests(undefined, [source, '__f268_7_probe']);
         out[label] = {
           allPassed: result.allPassed,
           categoryComparisons: result.categoryComparisons,
@@ -723,19 +723,19 @@ test('runTests compares the category pairs a fixture states and the ones it omit
     };
     out.statedPairs = Object.keys(PRESETS[source].expected)
       .filter(field => /^(reg|und|irr)Dmg|^heal/.test(field)).length;
-    probe('unmoved', () => {});
-    probe('mean', expected => { expected.irrDmgToB += 0.5; });
-    probe('spread', expected => { expected.sdIrrDmgToB += 0.5; });
+    await probe('unmoved', () => {});
+    await probe('mean', expected => { expected.irrDmgToB += 0.5; });
+    await probe('spread', expected => { expected.sdIrrDmgToB += 0.5; });
     // Regular damage carries the other absence rule — an unwritten pair asserts that side's
     // published *total*, not zero — so it is probed on its own. The mutation it catches (regular damage silently not
     // booked) is exactly a regular pair departing from the total while the total stands still.
-    probe('regularAsserted', expected => {
+    await probe('regularAsserted', expected => {
       expected.regDmgToB = (expected.dmgToB || 0) + 0.5;
       expected.sdRegDmgToB = expected.sdDmgToB;
     });
     // The pair deleted outright. The clone still computes 8 irrecoverable damage; with no
     // expectation to compare it against it must be compared against zero and fail.
-    probe('deleted', expected => {
+    await probe('deleted', expected => {
       delete expected.irrDmgToB;
       delete expected.sdIrrDmgToB;
     });

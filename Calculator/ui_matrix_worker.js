@@ -1,7 +1,8 @@
-// The matrix worker's message handler. It runs only in a matrix worker, which imports index.html's
-// core sources and then this file (`matrixWorkerSource`, `Calculator/ui_matrix.js`), or in the
-// frame that stands in for one on a page opened from a file (`matrixFrameWorker`); its tag in
-// index.html is `data-scope="worker"` and does not execute on the page.
+// The page's worker handler, for the matrix and for the card. It runs only in a worker the page
+// starts (`pageWorker`, `Calculator/ui_matrix.js`), which imports index.html's core sources and then
+// this file (`matrixWorkerSource`), or in the frame that stands in for one on a page opened from a
+// file (`matrixFrameWorker`); its tag in index.html is `data-scope="worker"` and does not execute on
+// the page.
 //
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
 // as the calculator. Unsupported and refused clicks have no number; a refusal returns the
@@ -9,16 +10,25 @@
 // (`dosClickSupported`) is computed by the native engine module, exactly or, where the exact solve
 // stops, from samples of the same plan; any other version's cell of two prepared units is
 // unsupported. The worker adopts an instance of the version's module the page compiled
-// (`engine` of `prepare` and `initialize`, `dosEngineAdopt`; none where no module serves the
-// version), which its preparation calls too; a module that fails to instantiate fails the matrix.
+// (`engine` of `prepare`, `initialize` and `card`, `dosEngineAdopt`; none where no module serves
+// the version), which its preparation calls too; a module that fails to instantiate fails the
+// matrix.
 //
 // Each request carries an `id`, and the handler answers it with exactly one reply carrying the same
-// id: `prepare` with `prepared`, `initialize` with `ready` or `error`, `cells` with `cells`.
+// id: `prepare` with `prepared`, `initialize` with `ready` or `error`, `cells` with `cells`,
+// `card` with `card` or `error`, `judge` with `judged` or `error`.
 //
 // `prepare` returns each prepared unit as its packed NativeUnit (`dosNativePreparedUnit`), and
 // `initialize` brings the matrix's input region as bytes (`dosNativeInputImage`), the context the
 // rows were prepared under, which a refusal is explained with, and each row's support, with the
 // reasons of a row the port does not prepare.
+//
+// `card` computes the page's card (`dosNativeCard`, `dos_card.js`) from the page state it carries,
+// prepared traced as the page prepares it (`pageStatePrepare`, `page_state.js`), and returns its
+// result or the reasons it is not computed, with the number of the judgements of its controls
+// with no effect on this attack (`pageStateMatchupNoEffectJudgements`), given the no-effect marks
+// the page found (`marks`). `judge` runs one of those judgements of the card `cardId` names, the
+// last one this worker computed, and returns its mark or null.
 let matrixContext, matrixRows, opts, matrixWasm, nativeCell, nativeTransport;
 function matrixInitialize(message) {
   matrixContext = message.context;
@@ -43,8 +53,35 @@ function matrixInitialize(message) {
     return { type: 'error', message: 'Matrix native module: '+error.message };
   }
 }
+let cardJudgements = null;
+function cardCompute({ id, state, marks, engine }) {
+  if (engine) dosEngineAdopt(state.version, engine);
+  const card = dosNativeCard(pageStatePrepare(state, { trace: true }));
+  const judgements = pageStateMatchupNoEffectJudgements(state, card, marks);
+  cardJudgements = { cardId: id, judgements };
+  return card.supported ? { result: card.result, judgements: judgements.length }
+    : { unsupported: card.unsupported, judgements: judgements.length };
+}
+function cardJudge({ cardId, index }) {
+  if (!cardJudgements || cardJudgements.cardId !== cardId
+      || !(index >= 0 && index < cardJudgements.judgements.length)) {
+    throw new Error(`no judgement ${index} of card ${cardId} in this worker`);
+  }
+  return { mark: cardJudgements.judgements[index].judge() };
+}
+const CARD_REQUESTS = Object.freeze({ card: ['card', cardCompute], judge: ['judged', cardJudge] });
 self.onmessage = function(e) {
   const { id, type } = e.data;
+  if (CARD_REQUESTS[type]) {
+    const [replyType, compute] = CARD_REQUESTS[type];
+    let reply;
+    try { reply = { type: replyType, ...compute(e.data) }; }
+    catch (error) {
+      reply = { type: 'error', message: `Card worker ${type}: ${error.message}`, stack: error.stack };
+    }
+    self.postMessage({ id, ...reply });
+    return;
+  }
   if (type === 'prepare') {
     const { context, items, engine } = e.data;
     if (engine) dosEngineAdopt(context.globals.version, engine);
@@ -60,7 +97,7 @@ self.onmessage = function(e) {
     self.postMessage({ id, ...reply });
     return;
   }
-  if (type !== 'cells') throw new Error('Matrix worker: unknown request '+type);
+  if (type !== 'cells') throw new Error('Page worker: unknown request '+type);
   const { start, count } = e.data;
   const isRanged = opts.isRanged;
   const reasons = new Array(count).fill(null);

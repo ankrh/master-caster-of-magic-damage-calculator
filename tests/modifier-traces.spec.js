@@ -10,9 +10,9 @@ const {
 // A fixture installed through the harness door `applyPreset` documents and applied by the app's
 // own driver, so a renamed or version-gated control fails here rather than being bypassed.
 async function applySyntheticPreset(page, name, fixture) {
-  await page.evaluate(([name, fixture]) => {
+  await page.evaluate(async ([name, fixture]) => {
     PRESETS[name] = fixture;
-    applyPreset(name);
+    await applyPreset(name);
   }, [name, fixture]);
 }
 
@@ -197,8 +197,8 @@ for (const version of portedVersions()) {
     await page.setViewportSize({ width: 1280, height: 1200 });
     await applySyntheticPreset(page, 'modifierTracesLevelled', { ...LEVELLED_CARDS, version });
 
-    const report = await page.evaluate(outputs => {
-      const click = readCardClick();
+    const report = await page.evaluate(async outputs => {
+      const click = await readCardClick();
       if (!click.supported) return { unsupported: click.unsupported };
       const rows = [];
       for (const side of ['a', 'b']) {
