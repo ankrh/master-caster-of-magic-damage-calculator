@@ -1417,7 +1417,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   doomDamageCounterCoM1: {
-    desc: 'Doom Damage Counter (CoM 1, whose roster has a Doom unit): defender 5 atk doom vs attacker 5 def — counter is floor(5/2) = 2 damage. Pending until CoM 1 has a support table; the expectation is re-derived from CoM 1\'s executable when it runs.',
+    desc: 'Doom Damage Counter (CoM 1, whose roster has a Doom unit): defender 5 atk doom vs attacker 5 def — counter is floor(5/2) = 2 damage. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_COM,
     a: { atk:1, toHitMod:70, def:5, hp:10 },
     b: { atk:5, hp:10, abilities: { doom: true } },

@@ -97,6 +97,7 @@ before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evi
   4a. CoM 1: a unit stating "summoned" was summoned during the combat (the calculator's Combat
      Summoned: the resolver's class-0 case after its Create_Unit, native/prepare.c). Its
      `_UNITS` record is on Create_Unit's plane 9 at square (0, 0) (com1:0x82F04..0x82F21).
+     It states no "xp" and level 0, so no Calc_Unit_Level return is stored in its Level.
      Steps 1 and 2 leave it out, and its battle slot is the vacant record (VACANT_RECORD)
      until its own summon, on which neither step 4 nor an earlier unit's summon makes
      BU_Construct or BU_Apply_Battlefield_Effects: in the game the summon appends the unit past
@@ -141,7 +142,7 @@ Spec (JSON; integers may be given as "0x.." strings):
      "battlefield": {"walled": 1, "walls": [1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1],
                      "wall_of_fire": 0, "wall_of_darkness": 0},
      "units": [{"type": 39, "row": {"Melee": 7, "race": 0, "To_Hit": 7},
-                "owner": 0, "level": 0, "xp": 0, "weapon": 0, "mutations": 0,
+                "owner": 0, "level": 0, "weapon": 0, "mutations": 0,
                 "enchantments": 0, "damage": 0,
                 "battle": {"enchantments": 0, "combat_effects": 0},
                 "summoned": {"demon_draw": 1}}],
@@ -1676,6 +1677,10 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
                              f'{{"demon_draw": 1..{SUMMON_DEMON_DICE}}}')
         if 'hero' in units[i] or any(num(v) for v in units[i].get('battle', {}).values()):
             raise SystemExit(f'unit {i}: a summoned unit states no hero and no battle state')
+        # Create_Unit stores Level 0 (com1:0x97CF5), and no Calc_Unit_Level store reaches the
+        # unit before the click (the project CLAUDE.md's Ruling on the stored level).
+        if 'xp' in units[i] or num(units[i].get('level', 0)):
+            raise SystemExit(f'unit {i}: a summoned unit states no xp and level 0')
         for name, value in VACANT_RECORD.items():
             m.w8(bu_base + BU_STRIDE * m.slots[i] + BU_FIELDS[name][0], value & 0xFF)
     # In the game the summon appends the unit at the count (com1:0x75BF3..0x75C09), past every slot

@@ -768,15 +768,22 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   // request's writer recomputes it with Heroism (overland_writer_splice, native/overland.c). The
   // game recomputes it every turn, so a conversion that changes `Calc_Unit_Level`'s return, such as
   // the Undead marker, which takes Crusade out of it (131:0x97802), leaves no stale level: where
-  // the return after the overland stages differs from the stored level, it is stored.
-  int64_t level=Calc_Unit_Level(g,in->card);
-  PUT_STATED(&g->_UNITS[in->card],Level,level,CAUSE_RULING,
-    "ruling:the stored level is Calc_Unit_Level of the stated experience");
-  int stage=run_overland_stages(g,in);
-  level=Calc_Unit_Level(g,in->card);
-  if(level!=g->_UNITS[in->card].Level)
+  // the return after the overland stages differs from the stored level, it is stored. In CoM 1 a
+  // Combat Summoned unit keeps the 0 `Create_Unit` stores (com1:0x97CF5; native/translate.c): no
+  // `Calc_Unit_Level` store reaches it before the click, so Crusade and the Warlord retort raise
+  // it only through `BU_Apply_Level_Bonus`'s Heroism floor (com1:0x8F8EE; CLAUDE.md, *Rulings*).
+  int stage;
+  if(in->combat_summoned)stage=run_overland_stages(g,in);
+  else{
+    int64_t level=Calc_Unit_Level(g,in->card);
     PUT_STATED(&g->_UNITS[in->card],Level,level,CAUSE_RULING,
-      "ruling:the stored level is Calc_Unit_Level of the converted unit");
+      "ruling:the stored level is Calc_Unit_Level of the stated experience");
+    stage=run_overland_stages(g,in);
+    level=Calc_Unit_Level(g,in->card);
+    if(level!=g->_UNITS[in->card].Level)
+      PUT_STATED(&g->_UNITS[in->card],Level,level,CAUSE_RULING,
+        "ruling:the stored level is Calc_Unit_Level of the converted unit");
+  }
   // The combat routine's arguments: the strategic attacker and defender, card b's side the
   // defender unless the globals' Overland defender control states card a's (CLAUDE.md, *Rulings*;
   // only CoM 1 offers it, native/translate.c), and the list of the attacker's units, which holds

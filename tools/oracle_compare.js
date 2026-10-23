@@ -569,9 +569,12 @@ function specFor(state) {
     // included; any other roster card of an in-place row starts as the unit it was converted
     // from, which its stated conversion makes the row; any other Fantastic-type unit is as
     // `Create_Unit` makes it (see the header).
+    // A combat-summoned unit states no XP, so the oracle stores no `Calc_Unit_Level` return in
+    // its Level: it keeps `Create_Unit`'s 0 (com1:0x97CF5; the project CLAUDE.md's Ruling on the
+    // stored level).
     if (summoned) {
       unit.level = 0;
-      unit.xp = 0;
+      delete unit.xp;
       unit.weapon = 0;
       unit.summoned = { demon_draw: enchantments.includes('demonNoGrant') ? DEMON_LOST_FACE
         : DEMON_GRANT_FACE };

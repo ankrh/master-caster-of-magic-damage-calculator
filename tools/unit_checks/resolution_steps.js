@@ -215,6 +215,17 @@ function runResolutionStepChecks(ctx) {
     && hidden.refusal.site === 'Combat_Click_Grid_Square@mom131:0x6D3C1'
     && /Image_Effect 5/.test(hidden.refusal.detail),
   'MoM 1.31: a click on a defender the redraw hides is refused at the grid, with no call');
+  // CoM 1's grid fill makes the defender's square (1,0) a move target for a Teleporting or
+  // Merging attacker (com1:0x6D695), so a refused click names the test of the pair below it: a
+  // Merging Great Wyrm cannot reach a flying Sky Drake in melee (com1:0x6D30F).
+  const wyrmState = ctx.presetToCardState('merging melee on a flier unit check', {
+    version: 'com_6.08', aUnitName: 'Great Wyrm', bUnitName: 'Sky Drake' });
+  const wyrm = ctx.dosNativeCard(ctx.portPrepareCards(wyrmState.a, wyrmState.b,
+    wyrmState.globals, { trace: true }));
+  assert(wyrm.supported && wyrm.result.refusal
+    && wyrm.result.refusal.site === 'Combat_Click_Grid_Square@com1:0x6D30F'
+    && zeroDamage(wyrm.result),
+  'CoM 1: a Merging attacker\'s melee click on a flier is refused for the flier, not the move target');
   // The attacker's Illusion Immunity reveals the defender to the grid (131:0x7BEF2, 0x7BF1A)
   // and lets the shot through `Check_Attack_Ranged` (131:0x877AC).
   const seeing = portClick131(ctx,

@@ -691,6 +691,32 @@ definePresets({
     b: { atk:6, toHitMod:70, def:0, hp:50 },
     expected: { dmgToA: 3.901, sdDmgToA: 1.212, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
+  // A Combat Summoned unit's stored level is Create_Unit's 0 (the project CLAUDE.md's Ruling on
+  // the stored level): Crusade and the Warlord retort reach it only through Heroism's floor.
+  combatSummonedCatapultCrusadeLevelZeroCoM1: {
+    desc: "A Combat Summoned CoM 1 custom Catapult whose owning wizard has Crusade. The summon's Create_Unit stores Level 0 (com1:0x97CF5) and no Calc_Unit_Level store reaches the unit before the click (the project CLAUDE.md's Ruling on the stored level), so Crusade, which Calc_Unit_Level alone adds (com1:0x977DC), leaves it at level 0: melee 2, at 30% + 10% for the Catapult's magic weapons (com1:0x8EEA4..0x8EEAF), 0.800 against Defense 0. Stored at level 1 it would roll 3 dice for 1.200. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.",
+    version: V_COM,
+    a: { figs:1, atk:2, toHitMod:0, hp:10, identity: { specialUnit:'catapult', baseRace:'Generic' },
+      abilities: { combatSummoned: true, crusade: true } },
+    b: { atk:0, def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
+  },
+  combatSummonedCatapultWarlordCrusadeLevelZeroCoM1: {
+    desc: "The same summoned Catapult with the Warlord retort as well as Crusade: neither reaches the stored level 0, so melee stays 2 for 0.800. Stored at level 2 it would roll 4 dice for 1.600. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.",
+    version: V_COM,
+    a: { figs:1, atk:2, toHitMod:0, hp:10, identity: { specialUnit:'catapult', baseRace:'Generic' },
+      abilities: { combatSummoned: true, warlordRetort: true, crusade: true } },
+    b: { atk:0, def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
+  },
+  combatSummonedCatapultHeroismCrusadeFloorCoM1: {
+    desc: "The same summoned Catapult with Crusade and Heroism, which on the summoned unit is a combat cast after the summon (the project CLAUDE.md, *Rulings*). BU_Apply_Level_Bonus floors the stored level 0 at Heroism's 3 plus 1 for Crusade, below the type bound 0x97 (com1:0x8F8B3..0x8F8DF), and stores 4 (com1:0x8F8EE); the level table's four steps give melee +3, Defense +3 and Resistance +2 (com1:0x8FACA). Five melee dice at 40% deal 2.000 (1.9995 with the engine's die). Heroism alone would floor at 3 for 1.600. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.",
+    version: V_COM,
+    a: { figs:1, atk:2, toHitMod:0, hp:10, identity: { specialUnit:'catapult', baseRace:'Generic' },
+      abilities: { combatSummoned: true, heroism: true, crusade: true } },
+    b: { atk:0, def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.095 },
+  },
   // The pair below witnesses the DOS Shatter cast and its target class:
   // `shatterBeforeSupremeLightCoM` above is the only other DOS Shatter card, and it states a To
   // Hit override and carries no established race. Neither card here carries a To Hit or To Block
@@ -1401,11 +1427,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.400, sdDmgToB: 0.648 },
   },
   warpDefenseSignedBeforeTacticianCoM: {
-    desc: 'CoM 1 Mind Storm makes Defense -4; Warp Defense truncates -4/3 to -1 before hero Tactician adds 2, ending at 1. Three melee hits at 100% meet that one Defense die, which blocks on faces 8 to 10 of Random(10), 153/512 under the game\'s 9-bit weighting: 3 - 153/512 = 2.701, spread 0.458. Pending until CoM 1 heroes are ported, so the numbers are authored from this arithmetic, not generated.',
+    desc: 'CoM 1 Mind Storm makes Defense -4; Warp Defense truncates -4/3 to -1 before hero Tactician adds 2, ending at 1. Three melee hits at 100% meet that one Defense die, which blocks on faces 8 to 10 of Random(10), 3 * 819/8192 under CoM 1\'s 13-bit draw (Reference docs/DOS reconstructed/F449.5d.com1-attack.evidence.md, *Random*): 3 - 2457/8192 = 2.700, spread 0.458. Pending until CoM 1 heroes are ported, so the numbers are authored from this arithmetic, not generated.',
     version: V_COM,
     a: { atk:3, toHitMod:70, hp:10 },
     b: { identity: { isHero: true }, atk:0, def:1, hp:10, abilities: { mindStorm:true, warpDefense:true, tactician:true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.701, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.700, sdDmgToB: 0.458 },
   },
   animatedDoomGazeUnchangedCoM2: {
     desc: 'Animated (CoM2) boosts ordinary secondary attacks but not independent Gaze fields: Doom Gaze 5 stays 5.',
@@ -1540,8 +1566,8 @@ definePresets({
     b: { figs:2, def:0, res:0, hp:2, abilities: { lionheart: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 5.000, sdIrrDmgToB: 0.000 },
   },
-  lionheartHpCoM2: {
-    desc: 'Lionheart floor(8/2)=4 HP in CoM: stoningTouch -7, hp 2+4=6 → kill=6hp → 1+6=7.0',
+  lionheartHpCoM1: {
+    desc: 'Lionheart floor(8/2)=4 HP in CoM 1: stoningTouch -7, hp 2+4=6 → kill=6hp → 1+6=7.0. The attack instrument (tools/attack_compare.js) agrees (enumerated).',
     version: V_COM,
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 7, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:2, def:0, res:0, hp:2, abilities: { lionheart: true } },

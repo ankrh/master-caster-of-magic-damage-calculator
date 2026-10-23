@@ -488,7 +488,9 @@ static int admission_refused(ClickAdmission *admission,int status,int site){
 // on the first candidate pair where it reaches BU_AttackTarget as the kind of attack the Ranged
 // attack control states; else, converted (CLICK_CONVERTED), on the first pair where
 // Battle_Unit_Attack makes it the other kind, which the Ranged attack control ruling refuses;
-// else on the first pair. A city is on the combat square where the battle is a city combat
+// else on the first pair whose clicked cell is not CoM 1's move target for a Teleporting or
+// Merging attacker, which only the defender's square (1,0) is (direct_clicked_cell), so that the
+// refusal named is a test of the units and not of that square; else on the first pair. A city is on the combat square where the battle is a city combat
 // (g_9284 1, CLAUDE.md, *Rulings*). Returns -1 past the square-pair capacity, else 0 with the
 // admission stated.
 static int match_prepared_units(const ClickBattle *bt,ClickAdmission *admission){
@@ -549,10 +551,10 @@ static int match_prepared_units(const ClickBattle *bt,ClickAdmission *admission)
   if(!count)return admission_refused(admission,CLICK_POSITION,
     city?SITE_CITY_POSITIONS:SITE_GRID_DISTANCE);
   CombatClick first={0},converted={0};
-  int converted_at=-1;
+  int first_at=-1,converted_at=-1;
   for(int i=0;i<count;i++){
     CombatClick click=direct_click(bt,pairs[i].a,pairs[i].b);
-    if(i==0)first=click;
+    if(first_at<0&&click.clicked_cell!=CMB_GRID_MOVE_TARGET){first=click;first_at=i;}
     if(click.status!=CLICK_ATTACK)continue;
     if(click.ranged!=!!ctx->ranged_check){
       if(converted_at<0){converted=click;converted_at=i;}
@@ -568,7 +570,8 @@ static int match_prepared_units(const ClickBattle *bt,ClickAdmission *admission)
     admission->square[0]=pairs[converted_at].a;admission->square[1]=pairs[converted_at].b;
     return 0;
   }
+  if(first_at<0){first=direct_click(bt,pairs[0].a,pairs[0].b);first_at=0;}
   admission->click=first;
-  admission->square[0]=pairs[0].a;admission->square[1]=pairs[0].b;
+  admission->square[0]=pairs[first_at].a;admission->square[1]=pairs[first_at].b;
   return 0;
 }
