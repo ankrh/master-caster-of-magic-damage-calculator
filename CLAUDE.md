@@ -142,6 +142,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   conversion's own admission fail is taken as cast after it.
   A card marked Combat Summoned states the unit as the combat summon's `Create_Unit` makes it;
   no in-place conversion is stated.
+  In CoM 1 the unit of a card marked Combat Summoned is created by the summon during the combat
+  and has no overland existence: a request for a spell that cannot be cast in combat is refused
+  on it, as after a return, and a request for a spell that can be cast in combat runs on it as a
+  combat cast, after the summon.
 - In CoM 1, a card marked Raise Dead or Animate Dead states a unit killed by regular damage in
   this combat after the combat-start passes and returned by that spell (`com1:0xAB04D`,
   `0xAB474`). The target the engine takes for a caster other than player 0 (`DS:0x4995`,
