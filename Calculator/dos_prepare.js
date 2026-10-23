@@ -123,12 +123,18 @@ function dosNativeEngineState(wasm, parts = null) {
 // The conversions a preparation admitted, in their order (run_overland_stages,
 // native/prepare.c), each by its display name: the card's in-place conversion `inPlace` (the index
 // of its row in UT_IN_PLACE_FANTASTIC_ROWS, or -1), then each conversion request of `requests`
-// (dosPreparationInput) whose outcome in the engine state `engine` is stored.
+// (dosPreparationInput) the engine state `engine` flags admitted at its stage
+// (`outcome_admitted`), whatever outcome a later stage left it.
 function dosAdmittedConversions(inPlace, requests, engine, version) {
-  const stored = DOS_NATIVE_REQUEST_OUTCOMES.indexOf('STORED');
+  requests.forEach((request, i) => {
+    if (engine.outcome_admitted[i] && !request.conversion) {
+      throw new Error(`Native preparation: request ${i} is flagged an admitted conversion, and is `
+        + 'no conversion.');
+    }
+  });
   return [
     ...(inPlace < 0 ? [] : [dosWriteCauseLabel(UT_IN_PLACE_CONVERSION_CAUSES[inPlace], version)]),
-    ...requests.filter((request, i) => request.conversion && engine.outcome[i] === stored)
+    ...requests.filter((request, i) => engine.outcome_admitted[i])
       .map(request => dosWriteCauseLabel(request.control, version)),
   ];
 }
@@ -215,7 +221,7 @@ function dosNativePreparedRecords(engine, rowBytes, version) {
 // dosNativePreparedRecords), for dosNativeEngineState: of the battle records, the first.
 const DOS_NATIVE_PREPARED_PARTS = Object.freeze(Object.fromEntries([['BATTLE_UNIT', 1],
   ...['_UNITS', 'unsupported', 'outcome', 'outcome_caster', 'outcome_overland', 'outcome_site',
-    'outcome_stage']
+    'outcome_stage', 'outcome_admitted']
     .map(name => [name, true])]));
 
 // One card's preparation in the module (native_prepare_unit), traced or not, for the card `state`

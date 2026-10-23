@@ -164,11 +164,12 @@ const { prepareRealm } = require('./preset_evaluation');
 const { bindings } = require('./calculator_sources');
 
 // The custom rows (see the header), by build: two Settlers rows below Magic Spirit's row (CoM 1:
-// below its bound 0x97, where row 87 is Gladiators and row 53 Settlers); Skeletons and Ghouls, at or
-// above it.
+// below its bound 0x97, where row 87 is Gladiators and row 53 Settlers); at or above it, Skeletons
+// and Ghouls (CoM 1: Night Stalker and Ghouls, since its healing target screen tests Skeletons'
+// row, com1:0x86376..0x86399).
 const CUSTOM_ROWS_131 = { a: { normal: 44, fantastic: 165 }, b: { normal: 87, fantastic: 166 } };
 const CUSTOM_ROWS_BY_VERSION = { 'mom_1.31': CUSTOM_ROWS_131, 'mom_cp_1.60.00': CUSTOM_ROWS_131,
-  'com_6.08': { a: { normal: 44, fantastic: 165 }, b: { normal: 53, fantastic: 166 } } };
+  'com_6.08': { a: { normal: 44, fantastic: 167 }, b: { normal: 53, fantastic: 166 } } };
 let CUSTOM_ROWS = null;
 // High Men Spearmen's row, the unit an in-place row's card was converted from (see the header).
 const SPEARMEN_ROW = 0x68;

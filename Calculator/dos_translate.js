@@ -1028,15 +1028,19 @@ function dosPreparationInput(state, side, context) {
 // has the same rows at the same indices, and Magic Spirit's at 154 (`CP160_UNIT_TYPES`). CoM 1:
 // two Settlers rows (44, 53) below the type bound `0x97` its routines compare with (`com1:0x97656`,
 // `0x8F170`, `0x8F8B6`; F449.5a, F449.5c), which the CoM 1 roster (`units_com.js`) does not offer;
-// Skeletons (165) and Ghouls (166) at or above it (`COM1_UNIT_TYPES`). None is a row the CoM 1
-// constructor family tests for equality (Zombies 0xAE, Golem 0x51, Catapult 0x25, and the mana
-// table's Angel 0xB1, Apprentices 0x3E and Djinn 0xC3; `com1:0x8EE28`, `0x8EE37`, `0x8EEA4`,
-// `0x8F3A7`).
+// Night Stalker (167) and Ghouls (166) at or above it (`COM1_UNIT_TYPES`). None is a row a ported
+// CoM 1 routine tests for equality: the constructor family's Zombies 0xAE, Golem 0x51 and
+// Catapult 0x25 (`com1:0x8EE28`, `0x8EE37`, `0x8EEA4`), the mana table's Angel 0xB1, Apprentices
+// 0x3E and Djinn 0xC3 (`0x8F3A7`), the healing target screen's Zombies and Skeletons 0xA5
+// (`0x86376..0x86399`), the combat-summon loader's Demon 0xA9, Paladins 0x71, Centaurs 0x36 and
+// Catapult (`0x75D1B`, `0x75D51`, `0x75D5B`), and the preparation pass's Hydra 0xA3 and Behemoth
+// 0xBC (`0x6CAA7..0x6CABC`). In no build is a candidate Floating Island's row (190), an in-place
+// row (`UT_IN_PLACE_FANTASTIC_ROWS`) or a combat-summon row (`UT_COMBAT_SUMMON_ROWS`).
 const DOS_CUSTOM_UNIT_TYPES = (() => {
   const rows = Object.freeze({ normal: Object.freeze([44, 87]), fantastic: Object.freeze([165, 166]) });
   return Object.freeze({ 'mom_1.31': rows, 'mom_cp_1.60.00': rows,
     'com_6.08': Object.freeze({ normal: Object.freeze([44, 53]),
-      fantastic: Object.freeze([165, 166]) }) });
+      fantastic: Object.freeze([167, 166]) }) });
 })();
 
 // The shipped `unit_types` table, as bytes and as decoded read-only rows, built once per version,

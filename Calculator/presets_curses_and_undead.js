@@ -1354,6 +1354,21 @@ definePresets({
     b: { atk:3, def:2, hp:50 },
     expected: { dmgToA: 0.900, sdDmgToA: 0.794, dmgToB: 2.400, sdDmgToB: 0.648 },
   },
+  animatedReturnAfterBloodLustStageCoM1: {
+    desc: "CoM 1: the stages stay named by the conversions they followed when a later stage refuses one. Air Ship's Wind Walking is refused before and after each overland conversion, CC: +Defense and Blood Lust, and keeps its last refusal, after Blood Lust (com1:0xB353F). Animate Dead's return then clears Blood Lust, which cannot be cast in combat, so the Ruling refuses it (com1:0xAB32A). The returned Air Ship keeps the regular damage it died of, 20, and takes the missile volley on top: 12 hits at 100% to hit against Defense 9, 6.901. The record oracle (tools/oracle_compare.js) and the attack instrument (tools/attack_compare.js) agree (enumerated), records included.",
+    version: V_COM, bUnitName: 'Air Ship',
+    a: { figs:1, atk:0, toHitMod:70, hp:10, rtbType:'missile', rtb:12 },
+    b: { abilities: { animated: true, ccDefense: true, windWalking: true, bloodLust: true } },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.901, sdDmgToB: 1.889, regDmgToB: 26.901, sdRegDmgToB: 1.889 },
+  },
+  everyRequestMarkedDefenderCoM1: {
+    desc: "CoM 1: a defender with every request the card offers marked, save Wind Walking, Flight and Chaos Channels' Flight (which leave the attacker no melee click) and the globals frame's Darkness and Warp Reality. Its traced preparation lists more entries than the trace's first block holds, so the trace grows (trace_next, native/recorder.c) and stays complete. Its 5-point melee does not get through, and its counterattack deals 3.499. The record oracle (tools/oracle_compare.js) and the attack instrument (tools/attack_compare.js) agree (enumerated), records included.",
+    version: V_COM,
+    a: { atk:5, toHitMod:70, hp:10 },
+    b: { def:0, hp:10, abilities: { enchantment_magicImmunity: true, guardianWind: true, flameBlade: true, enchantment_immolation: true, holyWeapon: true, trueSight: true, resistMagic: true, resistElements: true, elementalArmor: true, bless: true, holyArmor: true, invulnerability: true, ironSkin: true, lionheart: true, heroism: true, enchantment_invisibility: true, enchantment_waterWalking: true, wraithForm: true, enchantment_fear: true, endurance: true, bloodLust: true, landLinking: true, focusMagic: true, spellLock: true, undead: true, animatedEarlier: true, ccDefense: true, ccFireBreath: true, raiseDead: true, animated: true, haste: true, mysticSurge: true, exaltation: true, prayer: true, highPrayer: true, blur: true, blazingMarch: true, supremeLight: true, massInvisibility: true, webbed: true, blackPrayer: true, terror: true, mindStorm: true, warpResist: true, weakness: true, blackSleep: true, shatter: true, vertigo: true, warpAttack: true, warpDefense: true } },
+    expected: { dmgToA: 3.499, sdDmgToA: 1.533, dmgToB: 0, sdDmgToB: 0.000, regDmgToB: 19.000, sdRegDmgToB: 0.000 },
+  },
   animatedBreathBonusCoM2: {
     desc: 'Animated grants +1 thrown strength in CoM2: 1 thrown → 2, 100% hit vs 0 def → 2.0, against 1.0 without it. Base melee is 0 so the thrown channel is measured alone, and the defender holds 10 hit points: at the earlier 1 melee against a 2 HP defender the pool clipped 3 to 2 and printed the same 2.0 with the bonus removed.',
     version: V_COM2,

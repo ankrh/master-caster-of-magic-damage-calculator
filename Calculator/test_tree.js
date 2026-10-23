@@ -208,6 +208,8 @@ const TEST_TREE = [
           'animatedEarlierCrusadeLevelDroppedCoM1',
           'animatedEarlierKeepsEnduranceCoM1',
           'animatedEarlierRefusedOnUndeadCoM1',
+          'animatedReturnAfterBloodLustStageCoM1',
+          'everyRequestMarkedDefenderCoM1',
           'exorciseAnimatedCoM2',
         ],
       },
@@ -902,6 +904,12 @@ const TEST_TREE = [
           'misleadRefusedMagicImmuneCoM2',
           'liabilityCastAdmittedWarlord',
           'liabilityRefusedIllusionImmuneWarlord',
+        ],
+      },
+      {
+        name: 'Exaltation',
+        keys: [
+          'exaltationCustomFantasticAttackerCoM1',
         ],
       },
       {

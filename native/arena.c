@@ -6,16 +6,30 @@
 // click unsupported (dosNativeCardResolve, Calculator/dos_card.js).
 // Part of the engine module; included by native/engine.c, not compiled alone.
 static uint32_t arena_cursor;
+// The end of the block a grown trace holds (trace_next, native/recorder.c), 0 where the trace
+// holds none: a reset keeps that block, so a traced run's trace outlives the solver's reset of the
+// arena within the run.
+static uint32_t arena_pinned_end;
+
+// The arena's first free address: past the input region and the trace's block, 8-aligned.
+static uint64_t arena_floor(void){
+  uint64_t base=input_end?input_end:(uint64_t)(uintptr_t)&__heap_base;
+  if(arena_pinned_end>base)base=arena_pinned_end;
+  return (base+7)&~7ull;
+}
 
 // Empties the arena. Every buffer in it must be emptied with it.
 static void arena_reset(void){
-  uint64_t base=input_end?input_end:(uint64_t)(uintptr_t)&__heap_base;
-  arena_cursor=(uint32_t)((base+7)&~7ull);
+  arena_cursor=(uint32_t)arena_floor();
 }
 
-// A fresh 8-aligned block of `bytes`, or 0 where memory cannot hold it.
+// A fresh 8-aligned block of `bytes`, or 0 where memory cannot hold it. It starts at the floor
+// where the cursor is below it: before the first reset, or after an input reservation that grew
+// the region past the cursor.
 static void *arena_allocate(uint64_t bytes){
   uint64_t start=((uint64_t)arena_cursor+7)&~7ull;
+  uint64_t floor=arena_floor();
+  if(start<floor)start=floor;
   if(bytes>UINT32_MAX||!memory_cover(start+bytes))return 0;
   arena_cursor=(uint32_t)(start+bytes);
   return (void *)(uintptr_t)start;

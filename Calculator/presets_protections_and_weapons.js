@@ -417,6 +417,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
 
+  // --- Exaltation ---
+  exaltationCustomFantasticAttackerCoM1: {
+    desc: "CoM 1 Exaltation on a custom Fantastic card A: the healing target screen refuses only Fantastic of no realm, Zombies, Skeletons and the Undead mutation (com1:0x86376..0x863A0), so the cast lands on side A as on side B, whichever shipped row the card replaces. Battle_Unit_Heal's surplus arm gives the undamaged unit 8 bonus hit points (com1:0x82C1E, 0x82C21), so the defender's 15-point counter is not capped at the card's 10: 15.000, against 10.000 with the cast refused. The record oracle (tools/oracle_compare.js) and the attack instrument (tools/attack_compare.js) agree (enumerated).",
+    version: V_COM,
+    a: { identity: { baseFantastic: true, baseRace: 'Life' }, figs:1, atk:1, def:0, toHitMod:70, hp:10, abilities: { exaltation: true } },
+    b: { figs:1, atk:15, def:0, toHitMod:70, hp:50 },
+    expected: { dmgToA: 15.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
   // --- Mystic Surge ---
   mysticSurgeDefenseBonusCoM1: {
     desc: 'CoM 1 Mystic Surge through its cast route: the opaque random-grant helper is not sampled, then the fixed battle high-word 0x0020 is stored and the bounded continuation reaches the +2 Defense consumer. Five certain hits against two 30% defense dice deal 4.4 damage.',

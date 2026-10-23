@@ -139,7 +139,8 @@ function dosEngineRoutines(version) {
 
 // The members of the area the calls read and write.
 const DOS_RUN_AREA_MEMBERS = Object.freeze(Object.fromEntries([['halt', 'halt'],
-  ['haltKind', 'halt.kind'], ['count', 'trace.count'], ['entry', 'trace.entry']]
+  ['haltKind', 'halt.kind'], ['count', 'trace.count'], ['capacity', 'trace.capacity'],
+  ['at', 'trace.at'], ['entry', 'trace.entry']]
   .map(([key, path]) => [key, dosNativeMemberAt(DOS_NATIVE_RUN_AREA, path)])));
 
 // A support gap preparation reaches: the module's SUPPORT_GAP halt (dosNativeHaltError). Only
@@ -353,15 +354,19 @@ const DOS_TRACE_ENTRY_MEMBERS = Object.freeze(Object.fromEntries(
     offset: member.offset, get: 'get' + DOS_NATIVE_TYPES[member.type].set.slice(3) })])));
 function dosNativeTrace(wasm) {
   const KIND = DOS_NATIVE_TRACE_KIND;
-  const { count: countAt, entry } = DOS_RUN_AREA_MEMBERS;
+  const { count: countAt, capacity: capacityAt, at: blockAt, entry } = DOS_RUN_AREA_MEMBERS;
   const view = new DataView(wasm.memory.buffer);
   const base = wasm.native_run_area();
   const count = dosNativeReadMember(view, base + countAt.offset, countAt.member);
-  if (count > entry.member.count) {
-    throw new Error(`Native trace: ${count} entries outgrew the area's ${entry.member.count}.`);
+  const capacity = dosNativeReadMember(view, base + capacityAt.offset, capacityAt.member);
+  // The block holding the entries (trace_next, native/recorder.c): the area's own, or the larger
+  // one the trace grew into.
+  const block = dosNativeReadMember(view, base + blockAt.offset, blockAt.member);
+  const size = entry.member.struct.size;
+  if (count > 0 && (count > capacity || block + capacity * size > view.byteLength)) {
+    throw new Error(`Native trace: ${count} entries outgrew the block of ${capacity} at ${block}.`);
   }
   const M = DOS_TRACE_ENTRY_MEMBERS;
-  const size = entry.member.struct.size;
   const stack = [];
   const calls = [];
   const frames = [];
@@ -374,7 +379,7 @@ function dosNativeTrace(wasm) {
   };
   const trace = [];
   for (let k = 0; k < count; k++) {
-    const at = base + entry.offset + k * size;
+    const at = block + k * size;
     const e = {};
     for (const name in M) e[name] = view[M[name].get](at + M[name].offset, true);
     if (e.kind === KIND.ENTER) {

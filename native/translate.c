@@ -134,6 +134,7 @@ static void engine_state_new(EngineState *g,const NativePreparation *in){
   __builtin_memset(g->outcome_overland,0,sizeof g->outcome_overland);
   __builtin_memset(g->outcome_site,0,sizeof g->outcome_site);
   __builtin_memset(g->outcome_stage,0,sizeof g->outcome_stage);
+  __builtin_memset(g->outcome_admitted,0,sizeof g->outcome_admitted);
   // Two players take part, and more where the globals state further players holding Chaos Surge
   // or Eternal Night (dosHolderPlayers, Calculator/dos_translate.js): the players below the
   // highest holder's index.

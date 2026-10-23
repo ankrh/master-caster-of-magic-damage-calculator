@@ -634,7 +634,8 @@ static uint32_t run_overland_stage(EngineState *g,const NativePreparation *in,in
 // overland request once more. A marked conversion runs once, in the stage after the conversions
 // admitted before it. Where a request was held back for an implicit conversion that is then
 // refused, the overland requests still run once more after it, in the same stage, since no
-// conversion was admitted. Returns the number of conversions admitted.
+// conversion was admitted. Each admitted conversion is flagged in `outcome_admitted`. Returns the
+// number of conversions admitted.
 static int run_overland_stages(EngineState *g,const NativePreparation *in){
   uint32_t pending=0;
   if(in->in_place>=0)pending|=1u<<IMPLICIT_IN_PLACE;
@@ -666,6 +667,10 @@ static int run_overland_stages(EngineState *g,const NativePreparation *in){
       if(admitted&&request->spell==SPELL_BLOOD_LUST_COM1)state_blood_lust_undead(g,in,request);
 #endif
     }else HALT("run_overland_stages: a conversion is a combat request.");
+    // The admission is kept apart from the outcome, which a later stage can change (the combat
+    // stage's Ruling refusal after a return, run_combat_stage), so that the stages stay named by
+    // the conversions they followed.
+    if(admitted)g->outcome_admitted[r]=1;
     pending&=~ran;
     int retry=admitted||(held&ran);
     held&=~ran;

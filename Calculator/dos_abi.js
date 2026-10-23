@@ -687,8 +687,10 @@ const DOS_NATIVE_RECORD_FIELD_TABLES = Object.freeze(Object.entries(DOS_VERSION_
 //   value; for another halt, the value its message names at `%d`); TraceEntry (one trace entry: a
 //   store's field descriptor, or -1, record instance, index, or -1 for a scalar, the words before
 //   and after, each its field's bits as a signed word, and its cause); Trace (the entry count and
-//   up to TRACE_CAP entries); RunArea (the halt and the trace of the last traced run, at
-//   `native_run_area`). Strings are pointers to NUL-terminated text in the module's memory.
+//   the block holding them: its first, TRACE_CAP entries in the area, or past them a larger block
+//   the trace grows into in the solver's arena, native/recorder.c); RunArea (the halt and the
+//   trace of the last traced run, at `native_run_area`). Strings are pointers to NUL-terminated
+//   text in the module's memory.
 const DOS_NATIVE_HALT_KINDS = Object.freeze(['NONE', 'ERROR', 'SUPPORT_GAP', 'NOT_PORTED']);
 const DOS_NATIVE_HALT_KIND = Object.freeze(Object.fromEntries(
   DOS_NATIVE_HALT_KINDS.map((name, code) => [name, code])));
@@ -723,7 +725,9 @@ const DOS_NATIVE_RUN_STRUCTS = (() => {
   ] });
   const trace = dosNativeLayout({ name: 'Trace', members: [
     member('count', 'int32', 'the entries listed'),
-    dosNativeStructMember('entry', entry, 'the entries', 16384),
+    member('capacity', 'int32', 'the entries the block at `at` holds'),
+    member('at', 'uint32', 'the block holding the entries: `entry`, or a grown block in the arena'),
+    dosNativeStructMember('entry', entry, 'the first block of entries', 16384),
   ] });
   const area = dosNativeLayout({ name: 'RunArea', members: [
     dosNativeStructMember('halt', halt, 'the halt'),
@@ -954,6 +958,9 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     dosNativeField('outcome_stage', 'uint8', {
       about: "the number of conversions admitted before each run request's outcome stage",
       count: DOS_NATIVE_PREPARATION_REQUESTS }),
+    dosNativeField('outcome_admitted', 'uint8', {
+      about: 'whether each conversion request was admitted at its stage',
+      encode: 'flag', count: DOS_NATIVE_PREPARATION_REQUESTS }),
   ] });
   // A supported unit's records as its preparation leaves them (native_unit_fill,
   // native/prepare.c), whole: its battle record, its persistent record, its owner's `_HEROES2`

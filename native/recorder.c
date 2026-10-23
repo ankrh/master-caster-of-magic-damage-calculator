@@ -59,9 +59,14 @@ static void halt_values(int32_t kind,const char *message,int64_t value,int64_t s
 // A traced run lists, in its order, each routine frame's entry and leave, each store, each value
 // a routine's local takes (TRACE_VALUE; TRACE_TERM, with its cause) and the click's tags (trace_tag), from the run's start
 // (trace_begin) until trace_end; an untraced run lists nothing and keeps no frames, at one test per
-// frame, store and value. The trace holds TRACE_CAP entries and the frame stack FRAME_CAP frames;
-// past either, the run halts. Every export that runs a routine begins a run, so no run inherits
-// another's tracing or frames, a halted one's included.
+// frame, store and value. The trace has no fixed length: its first TRACE_CAP entries are the
+// area's own block, and past them it grows into a block of the solver's arena twice the size,
+// copying its entries, which the arena keeps across a reset until the next run begins
+// (arena_pinned_end, native/arena.c); where memory cannot grow to hold it, the run halts. The
+// frame stack holds FRAME_CAP frames; past it, the run halts. Every export that runs a routine
+// begins a run, so no run inherits another's tracing or frames, a halted one's included. A grown
+// block lies past the input region: JavaScript reads a run's trace before its next call into the
+// module (dosNativeTrace, Calculator/dos_module.js), which may reserve input over it.
 #define FRAME_CAP 64
 static int tracing,frame_depth;
 static const char *frames[FRAME_CAP];
@@ -71,6 +76,9 @@ static void trace_begin(int traced){
   tracing=traced;
   frame_depth=0;
   run_area.trace.count=0;
+  run_area.trace.capacity=TRACE_CAP;
+  run_area.trace.at=(uint32_t)(uintptr_t)run_area.trace.entry;
+  arena_pinned_end=0;
 }
 // Stops tracing, keeping what the run listed; every frame must have left.
 static void trace_end(void){
@@ -87,9 +95,22 @@ static void trace_rewind(int32_t mark){
   run_area.trace.count=mark;
 }
 
+// The trace's entries, in the block that holds them.
+static TraceEntry *trace_entries(void){
+  return (TraceEntry *)(uintptr_t)run_area.trace.at;
+}
 static TraceEntry *trace_next(void){
-  if(run_area.trace.count>=TRACE_CAP)HALT("The trace outgrew TRACE_CAP entries.");
-  return &run_area.trace.entry[run_area.trace.count++];
+  Trace *trace=&run_area.trace;
+  if(trace->count>=trace->capacity){
+    uint64_t grown=(uint64_t)trace->capacity*2;
+    TraceEntry *block=grown>INT32_MAX?0:arena_allocate(grown*sizeof(TraceEntry));
+    if(!block)HALT("The trace outgrew the module's memory.");
+    __builtin_memcpy(block,trace_entries(),(uint64_t)trace->count*sizeof(TraceEntry));
+    trace->at=(uint32_t)(uintptr_t)block;
+    trace->capacity=(int32_t)grown;
+    arena_pinned_end=(uint32_t)((uintptr_t)block+grown*sizeof(TraceEntry));
+  }
+  return &trace_entries()[trace->count++];
 }
 
 static const char *frame_enter(const char *name){
@@ -142,7 +163,7 @@ static void trace_term(const char *quantity,int64_t value,int32_t cause,const ch
   if(WRITE_CAUSE_INACTIVE[cause])HALT(WRITE_CAUSE_INACTIVE[cause]);
   if(!tracing)return;
   trace_value(quantity,value,site,address);
-  run_area.trace.entry[run_area.trace.count-1].cause=cause;
+  trace_entries()[run_area.trace.count-1].cause=cause;
 }
 // A term of the enclosing routine's local `quantity` for the cause `cause` at the
 // reconstruction's `address`.

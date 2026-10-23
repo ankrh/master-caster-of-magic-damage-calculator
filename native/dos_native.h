@@ -189,7 +189,7 @@ static const int32_t TBL_EXPERIENCE[9] = {0, 30, 80, 180, 300, 550, 900, 1400, 2
 #endif
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x0A263703u
+#define NATIVE_FINGERPRINT 0x58A69DFDu
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -2034,17 +2034,21 @@ _Static_assert(__builtin_offsetof(TraceEntry,cause)==36,"TraceEntry.cause");
 
 typedef struct {
   int32_t count;                         // the entries listed
-  TraceEntry entry[16384];               // the entries
+  int32_t capacity;                      // the entries the block at `at` holds
+  uint32_t at;                           // the block holding the entries: `entry`, or a grown block in the arena
+  TraceEntry entry[16384];               // the first block of entries
 } Trace;
-_Static_assert(sizeof(Trace)==655364,"Trace size");
+_Static_assert(sizeof(Trace)==655372,"Trace size");
 _Static_assert(__builtin_offsetof(Trace,count)==0,"Trace.count");
-_Static_assert(__builtin_offsetof(Trace,entry)==4,"Trace.entry");
+_Static_assert(__builtin_offsetof(Trace,capacity)==4,"Trace.capacity");
+_Static_assert(__builtin_offsetof(Trace,at)==8,"Trace.at");
+_Static_assert(__builtin_offsetof(Trace,entry)==12,"Trace.entry");
 
 typedef struct {
   Halt halt;                             // the halt
   Trace trace;                           // the trace of the last traced run
 } RunArea;
-_Static_assert(sizeof(RunArea)==655416,"RunArea size");
+_Static_assert(sizeof(RunArea)==655424,"RunArea size");
 _Static_assert(__builtin_offsetof(RunArea,halt)==0,"RunArea.halt");
 _Static_assert(__builtin_offsetof(RunArea,trace)==48,"RunArea.trace");
 
@@ -2993,8 +2997,9 @@ typedef struct {
   int8_t outcome_caster[55];             // each run request's caster player
   uint8_t outcome_overland[55];          // whether each run request is overland
   uint8_t outcome_stage[55];             // the number of conversions admitted before each run request's outcome stage
+  uint8_t outcome_admitted[55];          // whether each conversion request was admitted at its stage
 } EngineState;
-_Static_assert(sizeof(EngineState)==15888,"EngineState size");
+_Static_assert(sizeof(EngineState)==15944,"EngineState size");
 _Static_assert(__builtin_offsetof(EngineState,DGROUP)==0,"EngineState.DGROUP");
 _Static_assert(__builtin_offsetof(EngineState,_UNITS)==108,"EngineState._UNITS");
 _Static_assert(__builtin_offsetof(EngineState,BATTLE_UNIT)==188,"EngineState.BATTLE_UNIT");
@@ -3034,6 +3039,7 @@ _Static_assert(__builtin_offsetof(EngineState,outcome)==15666,"EngineState.outco
 _Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15721,"EngineState.outcome_caster");
 _Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15776,"EngineState.outcome_overland");
 _Static_assert(__builtin_offsetof(EngineState,outcome_stage)==15831,"EngineState.outcome_stage");
+_Static_assert(__builtin_offsetof(EngineState,outcome_admitted)==15886,"EngineState.outcome_admitted");
 
 typedef struct {
   Rec_BATTLE_UNIT battle;                // g.BATTLE_UNIT[0]
