@@ -211,7 +211,7 @@ function matrixDefaultValueForType(def) {
   return null;
 }
 
-// The Strategic defender row is shown when the matrix's global rows `global` state a city, which
+// The Overland defender row is shown when the matrix's global rows `global` state a city, which
 // belongs to the strategic defender (`globalsStateCity`, CLAUDE.md, *Rulings*), under `version`.
 function matrixStrategicDefenderShown(global, version) {
   const globals = {};

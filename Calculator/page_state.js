@@ -186,7 +186,7 @@ function pageStateEditGlobals(state, globals) {
   return pageStateGated({ ...state, globals: globalsFrameFields(globals) });
 }
 
-// Each card's state and roster selection move to the other side. The Strategic defender names a
+// Each card's state and roster selection move to the other side. The Overland defender names a
 // card, so where the version offers it the side it names follows its unit; a version without it
 // keeps card B's side the strategic defender (CLAUDE.md, *Rulings*). The city globals stay as
 // they are.
@@ -203,7 +203,7 @@ function pageStateSwap(state) {
 }
 
 // The matrix's swap: the cards' (`pageStateSwap`), each side's property rows and name filter, and
-// the Strategic defender row, which follows its side as the card's control does. The row exists
+// the Overland defender row, which follows its side as the card's control does. The row exists
 // only while the matrix states a city, which a swap leaves as it was.
 function pageStateSwapMatrixSides(state) {
   const swapped = pageStateSwap(state);

@@ -498,7 +498,7 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   let unknownKeyHalted = false;
   try { read("matrixGlobalValue('cityPosition')"); } catch (err) { unknownKeyHalted = true; }
   assert(unknownKeyHalted, 'the matrix global reader halts on a key no global def names');
-  // The Strategic defender row is stored exactly while the version offers it and the matrix
+  // The Overland defender row is stored exactly while the version offers it and the matrix
   // states a city, at card B's side when it appears, and a save drops it once no city is stated.
   const syncedStrategic = globalRows => {
     evalInContext(context, 'pageState.matrix = ' + JSON.stringify({
@@ -508,15 +508,15 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   state.version = 'mom_1.31';
   assertEqual(syncedStrategic([{ key: 'cityWalls', enabled: true, value: 'intact' },
     { key: 'strategicDefender', enabled: true, value: 'a' }]), 'null',
-  'MoM 1.31 has no Strategic defender row, even in a stated city');
+  'MoM 1.31 has no Overland defender row, even in a stated city');
   state.version = 'com_6.08';
   assertEqual(syncedStrategic([{ key: 'strategicDefender', enabled: true, value: 'a' }]), 'null',
-    'a Strategic defender row with no city stated is dropped');
+    'a Overland defender row with no city stated is dropped');
   assertEqual(syncedStrategic([{ key: 'spellWard', enabled: true, value: 'chaos' }]), 'null',
-    'a city enchantment the version withholds states no city for the Strategic defender row');
+    'a city enchantment the version withholds states no city for the Overland defender row');
   assertEqual(syncedStrategic([{ key: 'cityWalls', enabled: true, value: 'intact' }]),
     JSON.stringify({ key: 'strategicDefender', enabled: true, value: 'b' }),
-    'city walls bring the Strategic defender row, at card B\'s side');
+    'city walls bring the Overland defender row, at card B\'s side');
   state.version = 'mom_1.31';
   evalInContext(context, 'pageState.matrix = { a: [], b: [], global: [] };');
   evalInContext(context, "activeMatrixMode = 'melee';");

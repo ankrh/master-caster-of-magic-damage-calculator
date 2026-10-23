@@ -483,8 +483,8 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: 'Chaos units: +2 melee, ranged, thrown, breath and gaze strength.\n'
       + "MoM 1.31 bug: only the human player's Chaos Surge has an effect." },
   { key: 'nodeAura', label: 'Node aura', kind: 'global',
-    tooltip: "Units of the node's realm: +2 melee, ranged, thrown, breath and gaze\n"
-      + 'strength, +2 defense and +2 resistance.' },
+    tooltip: "Units of the node's realm: +2 melee, even without a melee attack.\n"
+      + '+2 ranged, thrown, breath and gaze strength, +2 defense and +2 resistance.' },
   { key: 'rangedCheck', label: 'Ranged attack', kind: 'global',
     tooltip: 'At distance 1, the game refuses the ranged attack unless ranged strength\n'
       + 'is more than half the melee strength, and the target lacks Missile\n'
@@ -936,7 +936,7 @@ const COM1_GLOBALS = Object.freeze([
   ['flyingFortress', 'Flying Fortress'],
   ['spellWardNature', 'Spell Ward: Nature'], ['spellWardSorcery', 'Spell Ward: Sorcery'],
   ['spellWardChaos', 'Spell Ward: Chaos'], ['spellWardLife', 'Spell Ward: Life'],
-  ['spellWardDeath', 'Spell Ward: Death'], ['strategicDefender', 'Strategic defender'],
+  ['spellWardDeath', 'Spell Ward: Death'], ['strategicDefender', 'Overland defender'],
 ].map(([key, label]) => ({ key, label, kind: 'global' })));
 // CoM 1's descriptions, one entry per offered row (`com1Described`). Each ported row's entry
 // states what CoM 1's port runs: the `COM1` arms of the constructor family, the recompute and
@@ -1188,8 +1188,8 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'ranged attack.' },
   rangedDist: { tooltip: "The ranged attack's distance in squares; adjacent units are 1 apart.\n"
     + 'Missile and boulder attacks: −10% To hit per full 4 squares of distance.' },
-  nodeAura: { tooltip: "Units of the node's realm: +2 melee, ranged, thrown, breath and gaze\n"
-    + 'strength, +2 defense and +2 resistance.' },
+  nodeAura: { tooltip: "Units of the node's realm: +2 melee, even without a melee attack.\n"
+    + '+2 ranged, thrown, breath and gaze strength, +2 defense and +2 resistance.' },
   chaosSurge: { tooltip: 'The number of wizards holding Chaos Surge, N. With N above 0, Chaos\n'
     + 'units get +N+2 melee, +N+1 ranged, thrown, breath and gaze strength,\n'
     + 'and +N+1 resistance.' },
@@ -1376,7 +1376,7 @@ const COM2_CONTROLS = unportedControls({
     ['rangedDist', 'Ranged attack distance'], ['warpReality', 'Warp Reality'],
     ['chaosConjunction', 'Chaos Conjunction'],
     ['blazingEyes', 'Blazing Eyes / Chaos Embrace holders'], ['cityWalls', 'City walls'],
-    ['wallOfDarkness', 'Wall of Darkness'], ['strategicDefender', 'Strategic defender'],
+    ['wallOfDarkness', 'Wall of Darkness'], ['strategicDefender', 'Overland defender'],
     ['spellWard', 'Spell Ward'], ['heavenlyLight', 'Heavenly Light'],
   ],
 });
@@ -1490,7 +1490,7 @@ const WARLORD_CONTROLS = unportedControls({
     ['warpReality', 'Warp Reality'], ['chaosConjunction', 'Chaos Conjunction'],
     ['hurricane', 'Hurricane'], ['poxHost', 'Pox host present'],
     ['blazingEyes', 'Blazing Eyes / Chaos Embrace holders'], ['cityWalls', 'City walls'],
-    ['wallOfDarkness', 'Wall of Darkness'], ['strategicDefender', 'Strategic defender'],
+    ['wallOfDarkness', 'Wall of Darkness'], ['strategicDefender', 'Overland defender'],
     ['spellWard', 'Spell Ward'], ['heavenlyLight', 'Heavenly Light'],
   ],
 });

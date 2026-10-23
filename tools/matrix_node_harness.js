@@ -246,7 +246,7 @@ function sweepValues(def, constants) {
 //   cards would never reach the defender's).
 // - A global is marked alone. A city position means something only in a stated city, so each
 //   city statement (each value of a `CITY_STATING_GLOBALS` control) runs with every pair of
-//   positions; a `shownWhen` global (the Strategic defender) runs at each value it can take,
+//   positions; a `shownWhen` global (the Overland defender) runs at each value it can take,
 //   with every city statement and pair.
 // - A workload naming a ranged-only global runs in ranged mode only.
 const matrixSweeps = new Map();

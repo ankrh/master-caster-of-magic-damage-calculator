@@ -355,7 +355,7 @@ function runCardStateProjectionChecks(ctx) {
     /Hero: only the game's own heroes can be calculated/, 'a custom hero without a native template');
   refused({}, { hurricane: true }, /^Hurricane is not available in this version$/,
     'a global the port does not execute');
-  refused({}, { strategicDefender: 'a' }, /^Strategic defender is not available in this version$/,
+  refused({}, { strategicDefender: 'a' }, /^Overland defender is not available in this version$/,
     "card a's side as the strategic defender, which MoM 1.31 does not offer");
   // A globals-frame combat enchantment is cast by player 0, card a's wizard (CLAUDE.md,
   // *Rulings*), the strategic attacker: the store takes the even byte (131:0x827D2..0x827DB).

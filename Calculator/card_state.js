@@ -386,7 +386,7 @@ function applyGlobalVersionGating(globals) {
 
 // The globals that state a city on the combat square (CLAUDE.md, *Rulings*: city walls other than
 // None, or a city enchantment), each with its off value, which states none (`GLOBAL_FIELDS`,
-// `fields.js`). `globalsStateCity` and the matrix's Strategic defender row
+// `fields.js`). `globalsStateCity` and the matrix's Overland defender row
 // (`matrixStrategicDefenderShown`) both read this list.
 const CITY_STATING_GLOBALS = Object.freeze(Object.fromEntries(GLOBAL_FIELDS
   .filter(field => field.city).map(field => [field.key, fieldOffValue(field)])));
