@@ -109,7 +109,7 @@ test('a calculating matrix greys the one shown under a progress bar and renders 
 
 // The deadline is the matrix's fixed constant; a saved state from a build that let the user set it
 // still restores, its retired key ignored.
-test('matrix deadline fallback is repeatable, marked and fixed', async ({ page }) => {
+test('matrix deadline fallback is repeatable, unmarked and fixed', async ({ page }) => {
   test.setTimeout(90000);
   const errors = await openCalculator(page);
   const report = await page.evaluate(async () => {
@@ -123,7 +123,7 @@ test('matrix deadline fallback is repeatable, marked and fixed', async ({ page }
     const second = await buildMatrixCache({}, {}, 'melee');
     matrixCache = first;
     renderMatrixTable();
-    const marks = document.querySelectorAll('.matrix-cell-sampled').length;
+    const marks = [...document.querySelectorAll('#matrixTableWrap td')].filter(td => td.textContent.includes('≈')).length;
     const csv = buildMatrixCsv();
     matrixCombatOptions = mode => ({ ...options(mode), exactTimeoutMs: 60000 });
     const exact = await buildMatrixCache({}, {}, 'melee');
@@ -141,14 +141,11 @@ test('matrix deadline fallback is repeatable, marked and fixed', async ({ page }
   expect(report.second).toEqual(report.first);
   const sampled = report.first.filter(c => c.sampled);
   expect(sampled.length).toBeGreaterThan(0);
-  expect(sampled.every(c => c.note.includes('100,000 samples'))).toBe(true);
-  expect(report.marks).toBe(sampled.length);
-  // The values stay numbers; the estimated cells are marked in a second grid.
-  const [values, estimates] = report.csv.split('\r\n\r\n');
-  expect(values).not.toContain('≈');
-  expect(estimates.split('\r\n')[0]).toMatch(/^Estimated from samples \(1 = estimated\),/);
-  expect(estimates.split('\r\n').slice(1).join(',').split(',').filter(v => v === '1').length)
-    .toBe(sampled.length);
+  // A sampled cell is shown and exported as an exact one is (user, 2026-10-23).
+  expect(sampled.every(c => !(c.note || '').includes('samples'))).toBe(true);
+  expect(report.marks).toBe(0);
+  expect(report.csv).not.toContain('≈');
+  expect(report.csv).not.toContain('Estimated');
   expect(report.fixedDeadline).toBe(60);
   expect(report.restoredKeys).toBe('a,b,global');
   expect(report.savedKeys).toBe('a,b,global');

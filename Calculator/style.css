@@ -1499,11 +1499,6 @@ select:disabled[data-tooltip] {
   color: var(--down);
   font-weight: 700;
 }
-.matrix-legend-swatch.matrix-cell-sampled {
-  background: #fff;
-  color: #1d2438;
-  font-weight: 700;
-}
 .matrix-legend {
   display: flex;
   flex-wrap: wrap;

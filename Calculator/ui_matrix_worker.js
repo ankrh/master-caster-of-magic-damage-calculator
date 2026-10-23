@@ -182,13 +182,11 @@ self.onmessage = function(e) {
     }
     if (solveStatus !== SOLVE.CAPACITY && solveStatus !== SOLVE.DEADLINE)
       throw new Error('Unexpected native solve status '+solveStatus);
-    // An exact calculation that stopped is estimated from 100,000 samples of the same plan.
+    // An exact calculation that stopped is estimated from 100,000 samples of the same plan; the
+    // page shows it as it shows an exact cell (`matrixCellPresentation`, `ui_matrix.js`).
     dosNativeCall(matrixWasm, 'native_plan_sample', [100000]);
     const [meanA, meanB] = nativeCell.means();
     sampled[index] = true;
-    notes[index] = [notes[index], 'Estimated from 100,000 samples after the exact calculation '
-      +(solveStatus === SOLVE.CAPACITY ? 'used its memory budget' : 'reached its time limit')
-      +'. Rare outcomes may be missed.'].filter(Boolean).join(' ');
     return ratio(index, meanA, meanB, aRemHP, bRemHP);
   };
   const ratios = Array.from({ length: count }, (_, index) => {

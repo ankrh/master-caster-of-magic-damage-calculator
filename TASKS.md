@@ -17,6 +17,7 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 1 | **F846** | First Strike against a defender whose gaze carries Life Steal is unsupported whenever the defender's front-figure HP is below 25 (`plan_build`, `native/plan.c` about 250–256): bound the gaze's Life Steal heal, so a card whose heal cannot change the 25-HP First Strike test computes, and keep the gap only where it can (review finding, 2026-10-23). Approved 2026-10-23. Category: faithfulness. |
 
 ### Later: the modern versions
 

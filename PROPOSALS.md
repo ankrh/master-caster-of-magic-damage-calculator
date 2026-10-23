@@ -19,3 +19,16 @@ Text:
   names none. A Hit Points level term names the level the routine computes it at, with the
   causes of the stored level and those the routine adds; a level past the ladder's top is
   `Level N`.
+
+Document: CLAUDE.md
+Section: Architecture, the sentence "A matrix cell that does not resolve exactly within the deadline is sampled and marked as an estimate."
+Change: deletion
+Text:
+A matrix cell that does not resolve exactly within the deadline is sampled and marked as an estimate.
+
+Document: CLAUDE.md
+Section: Architecture, in place of the sentence deleted above
+Change: addition
+Text:
+A matrix cell that does not resolve exactly within the deadline is sampled, and is shown and
+exported as an exact cell is (user, 2026-10-23).

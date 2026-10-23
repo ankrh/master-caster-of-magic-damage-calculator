@@ -80,11 +80,9 @@ function renderMatrixNote(noteEl, isRangedMatrix) {
   const legend = document.createElement('div');
   legend.className = 'matrix-legend';
   const items = [
-    ['matrix-cell-sampled', '≈1.2', 'estimated from samples'],
     ...(isRangedMatrix ? [] : [['matrix-cell-nodamage', '0/0', 'neither side deals damage']]),
     ['matrix-cell-refused', '—', 'attack refused'],
     ['matrix-cell-unsupported', '—', 'not computed'],
-    ['matrix-cell-error', '!', 'calculation error'],
   ];
   for (const [className, mark, text] of items) {
     const item = document.createElement('span');
@@ -852,12 +850,11 @@ function matrixCellPresentation(cell, mode) {
   if (cell.ratio === null) return { className: 'matrix-cell matrix-cell-unsupported',
     text: '—', tooltip: 'Not computed: ' + (cell.unsupported || []).join('; '),
     background: '', color: '' };
-  const sampled = cell.sampled ? ' matrix-cell-sampled' : ' matrix-cell-exact';
-  if (matrixCellNoDamage(cell, mode)) return { className: 'matrix-cell matrix-cell-nodamage' + sampled,
-    text: (cell.sampled ? '≈' : '') + '0/0', tooltip: null, background: '', color: '' };
+  // A cell estimated from samples is shown as an exact one is (user, 2026-10-23).
+  if (matrixCellNoDamage(cell, mode)) return { className: 'matrix-cell matrix-cell-nodamage',
+    text: '0/0', tooltip: null, background: '', color: '' };
   const color = (mode === 'ranged' ? rangedMatrixCellColor : meleeMatrixCellColor)(cell.ratio);
-  return { className: 'matrix-cell' + sampled,
-    text: (cell.sampled ? '≈' : '') + formatMatrixRatioValue(cell.ratio, mode),
+  return { className: 'matrix-cell', text: formatMatrixRatioValue(cell.ratio, mode),
     tooltip: null, background: color.background, color: color.textColor };
 }
 
@@ -1022,8 +1019,7 @@ function currentMatrixView() {
 
 // The matrix as the page shows it, one grid of values, which stay numbers: an unsupported cell, a
 // refused attack and a calculation error are empty, and a melee cell in which neither side deals
-// damage is `0/0`. Where cells were estimated from samples, a second grid of the same shape
-// follows a blank line and marks each with 1.
+// damage is `0/0`. A cell estimated from samples is exported as an exact one is.
 function buildMatrixCsv() {
   const { matrixRows, matrixCols } = currentMatrixView();
   if (!matrixRows || !matrixCols) return '';
@@ -1036,10 +1032,6 @@ function buildMatrixCsv() {
   ];
   const lines = grid('Attacker / Defender', cell => (cell.error ? ''
     : matrixCellNoDamage(cell, mode) ? '0/0' : numericMeleeMatrixCsvValue(cell.ratio)));
-  if (matrixRows.some(row => matrixCols.some(col => row.cells[col.defenderIndex].sampled))) {
-    lines.push('', ...grid('Estimated from samples (1 = estimated)',
-      cell => (cell.sampled ? '1' : '')));
-  }
   return lines.join('\r\n');
 }
 

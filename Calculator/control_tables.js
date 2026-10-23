@@ -876,13 +876,13 @@ const COM1_COMBAT_REQUESTS = Object.freeze([
   { key: 'blackPrayer', label: 'Black Prayer', spell: SPELL_BLACK_PRAYER },
   { key: 'terror', label: 'Terror', spell: SPELL_TERROR_COM1 },
   { key: 'mindStorm', label: 'Mind Storm', spell: SPELL_MIND_STORM },
-  { key: 'warpResist', label: 'Warp: Resist', spell: SPELL_WARP_CREATURE, draw: 3 },
+  { key: 'warpResist', label: 'Warp Creature: Resistance', spell: SPELL_WARP_CREATURE, draw: 3 },
   { key: 'weakness', label: 'Weakness', spell: SPELL_WEAKNESS },
   { key: 'blackSleep', label: 'Black Sleep', spell: SPELL_BLACK_SLEEP },
   { key: 'shatter', label: 'Shatter', spell: SPELL_SHATTER },
   { key: 'vertigo', label: 'Vertigo', spell: SPELL_VERTIGO },
-  { key: 'warpAttack', label: 'Warp: Attack', spell: SPELL_WARP_CREATURE, draw: 1 },
-  { key: 'warpDefense', label: 'Warp: Defense', spell: SPELL_WARP_CREATURE, draw: 2 },
+  { key: 'warpAttack', label: 'Warp Creature: Attack', spell: SPELL_WARP_CREATURE, draw: 1 },
+  { key: 'warpDefense', label: 'Warp Creature: Defense', spell: SPELL_WARP_CREATURE, draw: 2 },
 ].map(({ key, label, spell, beneficial = false, draw, destroyedWeb, global }) => (global
   ? { key, label, kind: 'globalRequest', request: Object.freeze({ spell, caster: 0 }) }
   : { key, label, kind: 'request', ...(beneficial ? {} : { curse: true }),
@@ -1143,7 +1143,7 @@ const COM1_DESCRIPTIONS = Object.freeze({
   mindStorm: { tooltip: '−3 melee and −5 ranged, thrown, breath and gaze strength.\n'
     + '−5 defense and −5 resistance.' },
   warpResist: { tooltip: 'Valid targets: resistance < 15.\n'
-    + 'Warp Creature outcome: sets resistance to 0.' },
+    + 'Sets resistance to 0.' },
   weakness: { tooltip: 'Valid targets: resistance < 17.\n−3 melee, ranged and thrown strength.' },
   blackSleep: { tooltip: 'Valid targets: resistance < 12.\n'
     + 'Cannot attack or counterattack, gaze attacks included.\n'
@@ -1157,10 +1157,9 @@ const COM1_DESCRIPTIONS = Object.freeze({
   vertigo: { tooltip: 'Valid targets: resistance < 14.\n−30% To hit and −10% To block.\n'
     + COM1_TOHIT_FLOOR_LINE },
   warpAttack: { tooltip: 'Valid targets: resistance < 15.\n'
-    + 'Warp Creature outcome: halves melee, ranged, thrown, breath and gaze\n'
-    + 'strength, rounding down.' },
+    + 'Halves melee, ranged, thrown, breath and gaze strength, rounding down.' },
   warpDefense: { tooltip: 'Valid targets: resistance < 15.\n'
-    + 'Warp Creature outcome: divides defense by 3, rounding toward zero.' },
+    + 'Divides defense by 3, rounding toward zero.' },
 
   holyArms: { tooltipBefore: COM1_CLASS15_TARGETS_LINE, grants: ['holyWeapon'] },
   charmOfLife: { tooltip: '+25% HP, rounded down; at least +1 HP.' },
