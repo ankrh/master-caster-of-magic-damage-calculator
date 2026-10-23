@@ -625,7 +625,8 @@ const MOM131_CONDITION_TOOLTIPS = {
 // Lycanthropy clears the weapon quality (com1:0xADA77) and Zombie Mastery keeps it; Orihalcon gives
 // +1 resistance and +2 magical ranged strength (com1:0x8F853..0x8F879), is refused on a unit with
 // no weapon quality (`native/translate.c`) and is cleared by Lycanthropy (com1:0xADA71) and by
-// Raise Dead's and Animate Dead's stores (com1:0xAB32A, 0xAB724); a type with the Fantastic bit or a race from Arcane up gets magical weapons
+// Raise Dead's and Animate Dead's stores (com1:0xAB32A, 0xAB724) and Animated earlier's stage,
+// which makes the latter (`animated_earlier`, native/prepare.c); a type with the Fantastic bit or a race from Arcane up gets magical weapons
 // (com1:0x8F1DB..0x8F1FA), and no race grants Death Immunity.
 const COM1_CONDITION_TOOLTIPS = Object.freeze({
   Level: '             Melee,  Thrown,\n'
@@ -648,7 +649,7 @@ const COM1_CONDITION_TOOLTIPS = Object.freeze({
   Armor: 'Orihalcon: +1 resistance and +2 magical ranged strength.\n'
     + 'Only with Magic, Mithril or Adamantium weapons.\n'
     + 'Has no effect on Fantastic units except Zombies.\n'
-    + 'Raise Dead and Animate Dead remove it.',
+    + 'Raise Dead, Animate Dead and Animated earlier remove it.',
   CityPosition: MOM131_CONDITION_TOOLTIPS.CityPosition,
   Dmg: MOM131_CONDITION_TOOLTIPS.Dmg,
   BaseRace: "The unit's race or realm, before Undead or a spell changes the race.\n"
@@ -770,7 +771,7 @@ const CARD_ROW_TOOLTIPS = Object.freeze({
   BaseHero: { mom131: 'The unit is a hero.',
     cp160: 'Not yet supported on MoM CP 1.60: a card that marks it shows no result.',
     com1: 'Not yet supported on CoM 6.08: a card that marks it shows no result.' },
-  BaseFantastic: { mom131: 'The unit is a Fantastic creature.',
+  BaseFantastic: { mom131: 'The unit is a Fantastic unit.',
     cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131 },
   ToHitMod: { mom131: "The unit type's To hit, added to the 30% chance per die to score a hit\n"
       + 'with every attack.',

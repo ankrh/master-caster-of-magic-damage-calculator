@@ -279,7 +279,10 @@ const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
 // the click, which is the displayed result. A write of the experience level bonus also carries the
 // persistent record's `Level` as the log has it when the write is made, which `BU_Apply_Level_Bonus`
 // reads (`unitcalc.c` 131:0x8F889), with the cause of the last logged write to it, and whether the
-// unit is a hero (`Hero_Slot`), whose ladder that level names a rank of. A write, term or level
+// unit is a hero (`Hero_Slot`), whose ladder that level names a rank of. A write of the
+// constructor's Undead block (cause `undead`) carries the cause of the logged write that set the
+// persistent record's Undead mutation (`mutation`): the marker's, or a spell's or return's that
+// made the unit undead, which the block's own cause does not tell apart. A write, term or level
 // whose cause is an overland request admitted where conversions were also admitted carries the
 // stage it was admitted in (`stage`, dosRequestStages).
 // A stat whose routine stores a total it computes without storing the parts (`terms`: its local
@@ -337,10 +340,12 @@ const DOS_STAT_CHAIN_READERS = (() => {
 
 // One stat's chain from `writes`, the positions in `log` of the logged writes to its fields of
 // `bu`, in execution order. A write after the position `loadEnd` is one after the record's
-// loading call; `levels` holds the level of each level-bonus write's position, and `expansions`
-// the terms (each `{ term, level }`) that stand in place of each store of a computed total, by
-// its position (dosStatChains).
-function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, version, stages) {
+// loading call; `levels` holds the level of each level-bonus write's position, `undead` the
+// origin of the Undead mutation at each Undead-block write's, and `expansions` the terms (each
+// `{ term, level }`) that stand in place of each store of a computed total, by its position
+// (dosStatChains).
+function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, undead, expansions, version,
+  stages) {
   const staged = cause => (stages.has(cause) ? { stage: stages.get(cause) } : {});
   // The fields as they stood before the first logged write to each, which is where the stat's
   // running value starts.
@@ -389,6 +394,7 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, v
       cause: entry.cause, causeKind: entry.causeKind, ...staged(entry.cause),
       ...(entering ? { entering: spec.entering.label } : {}),
       ...(levels.has(position) ? { level: levels.get(position) } : {}),
+      ...(undead.has(position) ? { mutation: undead.get(position) } : {}),
       ...(afterReset && entry.causeKind !== 'reset' ? { afterReset } : {}), from: running, to: value });
     afterReset = false;
     running = value;
@@ -409,8 +415,9 @@ function dosStatChain(log, writes, bu, row, spec, loadEnd, levels, expansions, v
 
 // Every displayed stat's chain in `version` for the battle record `bu`, whose log entries name it
 // by `key` (dosNativeRecordKey), and its persistent record `unit`, or none when the preparation ran
-// untraced. One pass over the log finds the record's loading call, each displayed stat's writes
-// and the persistent `Level` at each level-bonus write, and gives each store of a computed total
+// untraced. One pass over the log finds the record's loading call, each displayed stat's writes,
+// the persistent `Level` at each level-bonus write and the origin of the Undead mutation at each
+// Undead-block write, and gives each store of a computed total
 // (`terms`, DOS_STAT_CHAINS) the terms of its call (`run.terms`, dosNativeLog): the one traced
 // call made from the store's own routine call that no earlier store took, whose last term of the
 // total is the stored value. A store with no such call, and a call whose total no store takes,
@@ -432,6 +439,9 @@ function dosStatChains(run, key, bu, unit, row, version, stages = new Map()) {
   const hero = unit.Hero_Slot > -1;
   let level = null;
   const levels = new Map();
+  // The last logged write that set the persistent record's Undead mutation.
+  let undeadOrigin = null;
+  const undead = new Map();
   const expansions = new Map();
   const totals = new Map(Object.values(DOS_STAT_CHAINS).filter(spec => spec.terms)
     .map(spec => [spec.terms.store, spec.terms.quantity]));
@@ -487,7 +497,16 @@ function dosStatChains(run, key, bu, unit, row, version, stages = new Map()) {
       level = { value: entry.after, hero, cause: entry.cause, causeKind: entry.causeKind,
         ...staged(entry.cause) };
     }
+    if (entry.record === unitKey && entry.field === 'mutations'
+        && (entry.after & UM_UNDEAD) && !(entry.before & UM_UNDEAD)) {
+      undeadOrigin = { cause: entry.cause, causeKind: entry.causeKind, ...staged(entry.cause) };
+    }
     if (entry.record !== key) continue;
+    if (entry.cause === 'undead') {
+      if (!undeadOrigin) throw new Error('dosStatChains: an Undead-block write precedes every '
+        + 'logged write of the Undead mutation.');
+      undead.set(position, undeadOrigin);
+    }
     if (entry.cause === 'levelBonus') {
       if (!level) throw new Error('dosStatChains: a level-bonus write precedes every logged write '
         + 'to the persistent Level.');
@@ -510,8 +529,8 @@ function dosStatChains(run, key, bu, unit, row, version, stages = new Map()) {
   }
   const chains = {};
   for (const [key, spec] of shown) {
-    chains[key] = dosStatChain(log, writes[key], bu, row, spec, loadEnd, levels, expansions,
-      version, stages);
+    chains[key] = dosStatChain(log, writes[key], bu, row, spec, loadEnd, levels, undead,
+      expansions, version, stages);
   }
   return chains;
 }

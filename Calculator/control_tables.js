@@ -187,10 +187,10 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Each attacking figure forces X resistance checks;\neach failure deals 1 damage.\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Poison Touch does nothing on an attack lowered to\nstrength 0." },
   { key: 'holyBonus', label: 'Holy bonus', kind: 'specialFlag',
     bit: ['Attribs_2', BU_ATTRIBS2_HOLY_BONUS], positiveOnly: true,
-    tooltip: "+X melee, +X defense and +X resistance.\nOnly the army's highest value is applied (see Received holy bonus)." },
+    tooltip: "+X melee, +X defense and +X resistance.\nOnly the army's highest value is applied (see Received holy bonus tooltip)." },
   { key: 'resistanceToAll', label: 'Resistance to all', kind: 'specialFlag',
     bit: ['Attribs_2', BU_ATTRIBS2_RESIST_ALL], positiveOnly: true,
-    tooltip: "+X resistance.\nOnly the army's highest value is applied (see Received resistance to all)." },
+    tooltip: "+X resistance.\nOnly the army's highest value is applied\n(see Received resistance to all tooltip)." },
 
   // Conditions of the side's owning wizard, stated on `players[owner].Globals[]` (UC:297-303):
   // Holy Arms (UC:2607), Charm of Life (UC:1622), Crusade (`Calc_Unit_Level`, 131:0x977DC;
@@ -210,10 +210,10 @@ const MOM131_CONTROLS = Object.freeze([
   // the side maximum it joins (`apply_received_battlefield_bonuses`, `native/combat_start.c`).
   { key: 'enchantment_holyBonus', label: 'Received holy bonus', kind: 'receivedBonus',
     field: 'holy_bonus',
-    tooltip: "The strongest Holy Bonus among the units of this army (see Holy Bonus)." },
+    tooltip: "The strongest Holy Bonus among the units of this army\n(see Holy bonus tooltip)." },
   { key: 'enchantment_resistanceToAll', label: 'Received resistance to all', kind: 'receivedBonus',
     field: 'resistance_to_all',
-    tooltip: "The strongest Resistance to All or Prayermaster among the units of\nthis army (see Resistance to All)." },
+    tooltip: "The strongest Resistance to All or Prayermaster among the units of\nthis army (see Resistance to all tooltip)." },
   // Another unit of the card's original side holds Wind Walking: `FUN_9E979`'s water test exempts
   // the whole side when any of its units does (combat.c, 131:0x9E9A1..0x9EA28), and reads nothing
   // else of that unit (`match_prepared_units`, `native/click_admission.c`).
@@ -333,14 +333,14 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'ccDefense', label: 'Chaos Channels: +Defense', kind: 'request',
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 3 },
     tooltip: 'Valid targets: normal units without a Chaos Channels outcome.\n+3 defense.\n'
-      + 'The unit becomes a Fantastic Chaos creature.\n'
+      + 'The unit becomes a Fantastic Chaos unit.\n'
       + 'MoM 1.31 bug: the +3 defense is applied twice, for +6.' },
   { key: 'ccFireBreath', label: 'Chaos Channels: +Fire Breath', kind: 'request',
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 2 },
     tooltip: 'Valid targets: normal units without a Chaos Channels outcome, and\n'
       + 'with no ranged attack or a thrown attack of strength 3 or less.\n'
       + 'Gives a strength-2 Fire Breath attack, replacing any thrown attack.\n'
-      + 'The unit becomes a Fantastic Chaos creature.\n'
+      + 'The unit becomes a Fantastic Chaos unit.\n'
       + 'The breath stays at 2: bonuses that would raise its strength, such as\n'
       + 'level, do not apply.\n'
       + 'MoM 1.31 bug: a node aura, Black Prayer and Mind Storm do not change\n'
@@ -348,7 +348,7 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'ccFlight', label: 'Chaos Channels: +Flight', kind: 'request',
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 1 },
     tooltipBefore: 'Valid targets: normal units without innate Flying or Sailing, and\n'
-      + 'without a Chaos Channels outcome.\nThe unit becomes a Fantastic Chaos creature.',
+      + 'without a Chaos Channels outcome.\nThe unit becomes a Fantastic Chaos unit.',
     grants: ['flying'] },
   { key: 'blackChannels', label: 'Black Channels', kind: 'request',
     request: { spell: SPELL_BLACK_CHANNELS, beneficial: true },
@@ -416,7 +416,7 @@ const MOM131_CONTROLS = Object.freeze([
   // (131:0x8237F), follow its stated state.
   // Webbed states Web cast and its web destroyed since (`state_destroyed_web`,
   // `native/combat_casts.c`).
-  { key: 'webbed', label: 'Webbed', kind: 'request', curse: true,
+  { key: 'webbed', label: 'Web', kind: 'request', curse: true,
     request: { spell: SPELL_WEB, beneficial: false, destroyedWeb: true },
     tooltip: 'Valid targets: units without Non-Corporeal.\n'
       + 'The unit cannot fly, but can still take part in water combat.' },
@@ -486,10 +486,13 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Units of the node's realm: +2 melee, even without a melee attack.\n"
       + '+2 ranged, thrown, breath and gaze strength, +2 defense and +2 resistance.' },
   { key: 'rangedCheck', label: 'Ranged attack', kind: 'global',
-    tooltip: 'At distance 1, the game refuses the ranged attack unless ranged strength\n'
-      + 'is more than half the melee strength, and the target lacks Missile\n'
-      + 'Immunity against a missile attack and Magic Immunity against a magical\n'
-      + 'ranged attack.' },
+    tooltip: 'Ticked: the click is a ranged attack.\n'
+      + "Unticked: a melee attack, made with the unit's missile, boulder or\n"
+      + 'magical ranged attack used up.\n'
+      + 'At distance 1, the game makes a ranged click a melee attack unless\n'
+      + 'ranged strength is more than half the melee strength, and the target\n'
+      + 'lacks Missile Immunity against a missile attack and Magic Immunity\n'
+      + 'against a magical ranged attack; the calculator then refuses the click.' },
   { key: 'rangedDist', label: 'Ranged attack distance', kind: 'global',
     tooltip: "The ranged attack's distance in squares; adjacent units are 1 apart.\n"
       + 'Missile and boulder attacks: −10% To hit per full 3 squares of distance.' },
@@ -677,10 +680,10 @@ const CP160_DESCRIPTIONS = Object.freeze({
   giantStrength: MOM131_DESCRIPTION,
   righteousness: MOM131_DESCRIPTION,
   ccDefense: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome.\n'
-    + '+3 defense.\nThe unit becomes a Fantastic Chaos creature.' },
+    + '+3 defense.\nThe unit becomes a Fantastic Chaos unit.' },
   ccFireBreath: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome, and\n'
     + 'with no ranged or thrown attack.\nGives a strength-2 Fire Breath attack.\n'
-    + 'The unit becomes a Fantastic Chaos creature.\n'
+    + 'The unit becomes a Fantastic Chaos unit.\n'
     + "Level, Chaos Surge and the unit's enchantments do not raise the breath;\n"
     + 'a node aura, Black Prayer and Mind Storm do change it.' },
   ccFlight: MOM131_DESCRIPTION,
@@ -872,7 +875,7 @@ const COM1_COMBAT_REQUESTS = Object.freeze([
     beneficial: true },
   { key: 'darkness', label: 'Darkness', spell: SPELL_DARKNESS, global: true },
   { key: 'warpReality', label: 'Warp Reality', spell: SPELL_WARP_REALITY_COM1, global: true },
-  { key: 'webbed', label: 'Webbed', spell: SPELL_WEB, destroyedWeb: true },
+  { key: 'webbed', label: 'Web', spell: SPELL_WEB, destroyedWeb: true },
   { key: 'blackPrayer', label: 'Black Prayer', spell: SPELL_BLACK_PRAYER },
   { key: 'terror', label: 'Terror', spell: SPELL_TERROR_COM1 },
   { key: 'mindStorm', label: 'Mind Storm', spell: SPELL_MIND_STORM },
@@ -934,9 +937,9 @@ const COM1_GLOBALS = Object.freeze([
   ['wallOfFire', 'Wall of Fire'], ['wallOfDarkness', 'Wall of Darkness'],
   ['heavenlyLight', 'Heavenly Light'], ['cloudOfShadow', 'Cloud of Shadow'],
   ['flyingFortress', 'Flying Fortress'],
-  ['spellWardNature', 'Spell Ward: Nature'], ['spellWardSorcery', 'Spell Ward: Sorcery'],
-  ['spellWardChaos', 'Spell Ward: Chaos'], ['spellWardLife', 'Spell Ward: Life'],
-  ['spellWardDeath', 'Spell Ward: Death'], ['strategicDefender', 'Overland defender'],
+  ['spellWardLife', 'Spell Ward: Life'], ['spellWardDeath', 'Spell Ward: Death'],
+  ['spellWardChaos', 'Spell Ward: Chaos'], ['spellWardNature', 'Spell Ward: Nature'],
+  ['spellWardSorcery', 'Spell Ward: Sorcery'], ['strategicDefender', 'Overland defender'],
 ].map(([key, label]) => ({ key, label, kind: 'global' })));
 // CoM 1's descriptions, one entry per offered row (`com1Described`). Each ported row's entry
 // states what CoM 1's port runs: the `COM1` arms of the constructor family, the recompute and
@@ -953,6 +956,11 @@ const COM1_GLOBALS = Object.freeze([
 // (com1:0x90B00). Where the helptext or the manual disagrees, the description states the binary
 // (`Reference docs/Source discrepancies.md`).
 const COM1_TOHIT_FLOOR_LINE = 'To hit does not drop below 10%.';
+// The class-15 spells' targets, and Holy Arms': a unit whose type is below row 0x97, whatever
+// its mutations and race (`OverlandCast_B29D4`, com1:0xB323A; `Combat_Spell_Target_Screen`,
+// com1:0x8632D..0x8633B; `BU_Apply_Specials`, com1:0x8F16C).
+const COM1_CLASS15_TARGETS_LINE =
+  'Valid targets: normal units, including those made undead or Fantastic.';
 const COM1_RETURN_ENCHANTMENTS_LINE = 'It keeps only the enchantments that can be cast in combat.';
 const COM1_SPELL_WARD_TOOLTIP = realm => `${realm} units: −20% To hit, −3 defense and `
   + `−3 resistance.\n${COM1_TOHIT_FLOOR_LINE}\n`
@@ -1022,11 +1030,11 @@ const COM1_DESCRIPTIONS = Object.freeze({
     tooltipBefore: 'Valid targets: units without innate Magic Immunity.',
     grants: ['magicImmunity'], tooltipAfter: 'Supersedes Resist Magic.' },
   guardianWind: { grants: ['missileImmunity'] },
-  flameBlade: { tooltip: 'Valid targets: normal units.\n+3 melee and +2 missile strength.\n'
-    + 'Gives magical weapons.' },
+  flameBlade: { tooltip: `${COM1_CLASS15_TARGETS_LINE}\n`
+    + '+3 melee and +2 missile strength.\nGives magical weapons.' },
   enchantment_immolation: { tooltipBefore: 'Valid targets: units without innate Immolation.',
     grants: ['immolation'] },
-  holyWeapon: { tooltip: 'Valid targets: normal units.\n'
+  holyWeapon: { tooltip: `${COM1_CLASS15_TARGETS_LINE}\n`
     + '+10% To hit for melee, thrown, missile and boulder attacks.\nGives magical weapons.' },
   trueSight: { tooltipBefore: 'Valid targets: units without innate Illusion Immunity.',
     grants: ['illusionImmunity'] },
@@ -1037,7 +1045,7 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'Immolation\nand Wall of Fire.' },
   bless: { tooltip: '+5 defense against Chaos and Death breath and gaze attacks.\n'
     + '+5 resistance vs Chaos and Death.' },
-  holyArmor: { tooltip: 'Valid targets: normal units.\n'
+  holyArmor: { tooltip: `${COM1_CLASS15_TARGETS_LINE}\n`
     + '+2 defense; a unit with more than 5 defense gets +10% To block instead.' },
   invulnerability: { grants: ['weaponImmunity'],
     tooltipAfter: 'Damage from each attacking figure is reduced by 2 after defense,\n'
@@ -1045,7 +1053,7 @@ const COM1_DESCRIPTIONS = Object.freeze({
   ironSkin: { tooltip: '+5 defense.' },
   lionheart: { tooltip: '+3 melee, missile and boulder strength.\n+3 resistance.\n'
     + '+HP: 8 divided by the figure count, rounded down.' },
-  heroism: { tooltip: 'Valid targets: normal units.\nExperience level of at least Elite.' },
+  heroism: { tooltip: `${COM1_CLASS15_TARGETS_LINE}\nExperience level of at least Elite.` },
   enchantment_invisibility: { tooltipBefore: 'Valid targets: units without innate Invisibility.',
     grants: ['invisibility'] },
   enchantment_flying: { grants: ['flying'] },
@@ -1080,25 +1088,27 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'Grants Weapon Immunity, Death Immunity and Illusion Immunity (see ability\n'
     + 'tooltips).\n'
     + 'Crusade gives the unit no level.\n'
-    + 'Enchantments marked here are taken as cast on the unit after the animation.' },
+    + 'The animation removes Orihalcon; enchantments marked here are cast on the\n'
+    + 'unit after it.' },
   ccDefense: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome.\n'
-    + '+3 defense.\nThe unit becomes a Fantastic Chaos creature.' },
+    + '+3 defense.\nThe unit becomes a Fantastic Chaos unit.' },
   ccFireBreath: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome, and\n'
     + 'with no ranged or thrown attack.\nGives a strength-4 Fire Breath attack.\n'
-    + 'The unit becomes a Fantastic Chaos creature.\nLevel does not raise the breath.' },
+    + 'The unit becomes a Fantastic Chaos unit.\nLevel does not raise the breath.' },
   ccFlight: { tooltipBefore: 'Valid targets: normal units without innate Flying, and without a '
-    + 'Chaos\nChannels outcome.\nThe unit becomes a Fantastic Chaos creature.',
+    + 'Chaos\nChannels outcome.\nThe unit becomes a Fantastic Chaos unit.',
     grants: ['flying'] },
 
   raiseDead: { tooltip: 'Valid targets: normal units not Combat Summoned.\n'
     + 'The unit died earlier in the combat and was returned.\n'
     + "Damage Taken is the unit's damage at the click, after the return.\n"
-    + 'The unit becomes a Fantastic unit of no realm.\n'
+    + "The unit's race becomes Fantastic, no realm.\n"
     + COM1_RETURN_ENCHANTMENTS_LINE },
   // A Grants line naming three abilities passes a line's 75 characters, so it is written out.
-  animated: { tooltip: 'Valid targets: units neither undead nor Combat Summoned.\n'
+  animated: { tooltip: 'Valid targets: units that are not undead, heroes or Combat Summoned.\n'
     + 'The unit died earlier in the combat and returns undead: a Fantastic Death\nunit.\n'
     + "Damage Taken is the unit's damage at the click, after the return.\n"
+    + "The unit keeps the level it had before it died, Crusade's included.\n"
     + '+1 melee and +1 ranged, thrown, breath and gaze strength.\n'
     + '+1 defense and +10% To hit.\n'
     + 'Grants Weapon Immunity, Death Immunity and Illusion Immunity (see ability\n'
@@ -1106,7 +1116,8 @@ const COM1_DESCRIPTIONS = Object.freeze({
   haste: { tooltip: "Repeats the unit's ranged, thrown, breath and melee attacks, but not its\n"
     + 'counterattack.' },
   mysticSurge: { tooltip: "The unit's attacks give the target −10% To block.\n"
-    + '+2 defense and −2 resistance.\nThe unit becomes a Fantastic unit of no realm.\n'
+    + "+2 defense and −2 resistance.\nThe unit's race becomes Fantastic, no realm.\n"
+    + 'Gives magical weapons.\n'
     + 'Its random extra enchantments are taken to add nothing: mark any the\n'
     + 'unit got with their own controls.' },
   exaltation: { tooltip: 'Valid targets: units that are not undead, Zombies, Skeletons, raised or\n'
@@ -1132,11 +1143,11 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'The unit cannot fly, but can still take part in water combat.' },
   blackPrayer: { tooltip: '−1 melee, ranged, thrown, breath and gaze strength.\n'
     + '−1 defense and −2 resistance.' },
-  terror: { tooltip: `−10% To hit.\n${COM1_TOHIT_FLOOR_LINE}\n`
-    + 'The resistance check against cowering is taken as passed.' },
+  terror: { tooltip: `−10% To hit.\n${COM1_TOHIT_FLOOR_LINE}` },
   mindStorm: { tooltip: '−3 melee and −5 ranged, thrown, breath and gaze strength.\n'
     + '−5 defense and −5 resistance.' },
-  warpResist: { tooltip: 'Valid targets: resistance < 15.\nSets resistance to 0.' },
+  warpResist: { tooltip: 'Valid targets: resistance < 15.\n'
+    + 'Warp Creature outcome: sets resistance to 0.' },
   weakness: { tooltip: 'Valid targets: resistance < 17.\n−3 melee, ranged and thrown strength.' },
   blackSleep: { tooltip: 'Valid targets: resistance < 12.\n'
     + 'Cannot attack or counterattack, gaze attacks included.\n'
@@ -1150,12 +1161,12 @@ const COM1_DESCRIPTIONS = Object.freeze({
   vertigo: { tooltip: 'Valid targets: resistance < 14.\n−30% To hit and −10% To block.\n'
     + COM1_TOHIT_FLOOR_LINE },
   warpAttack: { tooltip: 'Valid targets: resistance < 15.\n'
-    + 'Halves melee, ranged, thrown, breath and gaze strength, rounding down.' },
+    + 'Warp Creature outcome: halves melee, ranged, thrown, breath and gaze\n'
+    + 'strength, rounding down.' },
   warpDefense: { tooltip: 'Valid targets: resistance < 15.\n'
-    + 'Divides defense by 3, rounding toward zero.' },
+    + 'Warp Creature outcome: divides defense by 3, rounding toward zero.' },
 
-  holyArms: { tooltipBefore: 'Valid targets: normal units, including those made undead or '
-    + 'Fantastic.', grants: ['holyWeapon'] },
+  holyArms: { tooltipBefore: COM1_CLASS15_TARGETS_LINE, grants: ['holyWeapon'] },
   charmOfLife: { tooltip: '+25% HP, rounded down; at least +1 HP.' },
   crusade: { tooltip: '+1 level for normal units other than undead ones.\n'
     + 'CoM 6.08 bug: with Heroism, an undead unit below Elite still gets\n'
@@ -1169,9 +1180,9 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'Does not stack with Darkness.\n'
     + 'Units of the other army, other than Death units: −1 resistance.' },
   enchantment_holyBonus: { tooltip: 'The strongest Holy Bonus among the other units of this army\n'
-    + '(see Holy bonus).' },
+    + '(see Holy bonus tooltip).' },
   enchantment_resistanceToAll: { tooltip: 'The strongest Resistance to All or Prayermaster among '
-    + 'the other units of\nthis army (see Res. to all).' },
+    + 'the other units of\nthis army (see Res. to all tooltip).' },
   guidingBeaconAura: { tooltip: '+X ranged strength, X the strongest Guiding Beacon among the '
     + 'other\nunits of this army.' },
   divineBarrierAura: { tooltip: '+X defense, X the strongest Divine Barrier among the other '
@@ -1182,10 +1193,13 @@ const COM1_DESCRIPTIONS = Object.freeze({
   allyWindWalking: { tooltip: 'Another unit of this army has Wind Walking: the unit can take '
     + 'part in\nwater combat.' },
 
-  rangedCheck: { tooltip: 'At distance 1, the game refuses the ranged attack unless ranged '
-    + 'strength\nis more than half the melee strength, and the target lacks Missile\n'
-    + 'Immunity against a missile attack and Magic Immunity against a magical\n'
-    + 'ranged attack.' },
+  rangedCheck: { tooltip: 'Ticked: the click is a ranged attack.\n'
+    + "Unticked: a melee attack, made with the unit's missile, boulder or\n"
+    + 'magical ranged attack used up.\n'
+    + 'At distance 1, the game makes a ranged click a melee attack unless\n'
+    + 'ranged strength is more than half the melee strength, and the target\n'
+    + 'lacks Missile Immunity against a missile attack and Magic Immunity\n'
+    + 'against a magical ranged attack; the calculator then refuses the click.' },
   rangedDist: { tooltip: "The ranged attack's distance in squares; adjacent units are 1 apart.\n"
     + 'Missile and boulder attacks: −10% To hit per full 4 squares of distance.' },
   nodeAura: { tooltip: "Units of the node's realm: +2 melee, even without a melee attack.\n"
@@ -1220,7 +1234,7 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'Does not stack with Darkness, Black Prayer or Terror.' },
   flyingFortress: { tooltip: 'Units that neither fly nor teleport cannot make melee attacks '
     + 'from\noutside the city on units inside, or from inside on units outside.\n'
-    + "The city's army has Flying (see Flying tooltip)." },
+    + "Grants Flying to the units of the city's army (see ability tooltip)." },
   spellWardNature: { tooltip: COM1_SPELL_WARD_TOOLTIP('Nature') },
   spellWardSorcery: { tooltip: COM1_SPELL_WARD_TOOLTIP('Sorcery') },
   spellWardChaos: { tooltip: COM1_SPELL_WARD_TOOLTIP('Chaos') },
@@ -1244,9 +1258,10 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'each failure deals 1 damage.\n'
     + "Also applies to the unit's ranged, thrown, breath and gaze attacks." },
   holyBonus: { tooltip: '+X melee, ranged, thrown, breath and gaze strength, +X defense and\n'
-    + '+X resistance.\nOnly the army\'s highest value is applied (see Received holy bonus).' },
-  resistanceToAll: { tooltip: "+X resistance.\nOnly the army's highest value is applied (see "
-    + 'Received res. to all).' },
+    + '+X resistance.\nOnly the army\'s highest value is applied\n'
+    + '(see Received holy bonus tooltip).' },
+  resistanceToAll: { tooltip: "+X resistance.\nOnly the army's highest value is applied\n"
+    + '(see Received res. to all tooltip).' },
   caster: { tooltip: 'The unit has mana (see Supreme Light tooltip).' },
   exorcise: { tooltip: 'Against Fantastic units, each attacking figure forces a resistance check '
     + 'vs\nLife at −3; each failure destroys one figure (irreversible damage).\n'

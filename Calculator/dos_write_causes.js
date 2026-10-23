@@ -161,7 +161,8 @@ const DOS_WRITE_CAUSES = (() => {
     named('supremeLight', 'change', 'Supreme Light'),
     named('spellWard', 'change', 'Spell Ward'),
     named('tacticianRetort', 'change', 'Tactician retort'),
-    named('tohitFloor', 'change', 'Floor at -20% To hit', { bound: true }),
+    // `COM1_TOHIT_FLOOR` holds `tohit` at -2 steps, a 10% chance per die (com1:0x90B00).
+    named('tohitFloor', 'change', 'Floor at 10% To hit', { bound: true }),
     named('flyingFortress', 'change', 'Flying Fortress'),
     named('uranusBlessing', 'change', "Uranus' Blessing"),
     named('guardianNode', 'change', 'Guardian Spirit node'),

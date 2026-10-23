@@ -586,7 +586,9 @@ function chainLevelName(level) {
 // (dosWriteCauseLabel), or in the write log (`log`) its write-log name. A write where the unit's
 // own value enters a fixed-base chain names that value (`entering`, DOS_STAT_CHAINS). A level-bonus
 // write names the level it was made at instead, and, where the log's last write to that level is a
-// change, the cause of that write. A cause that is an overland request admitted beside a conversion
+// change, the cause of that write. A write of the constructor's Undead block names, where the
+// Undead mutation was not set by the Undead control, the cause that set it (`mutation`,
+// dosStatChains). A cause that is an overland request admitted beside a conversion
 // names the stage it was admitted in (`stage`, dosRequestStages, `dos_prepare.js`).
 function chainCauseLabel(entry, chain, log = false) {
   if (!chain.version) throw new Error(`chainCauseLabel: the chain of ${entry.site} names no version.`);
@@ -596,6 +598,11 @@ function chainCauseLabel(entry, chain, log = false) {
       ? ` (${dosWriteCauseLabel(entry.level.cause, chain.version, { log })}`
         + `${entry.level.stage ? `, ${entry.level.stage}` : ''})` : '';
     return `${chainLevelName(entry.level)}${by}`;
+  }
+  if (entry.cause === 'undead' && entry.mutation && entry.mutation.cause !== 'undead') {
+    const { cause, stage } = entry.mutation;
+    return `${dosWriteCauseLabel('undead', chain.version, { log })} `
+      + `(${dosWriteCauseLabel(cause, chain.version, { log })}${stage ? `, ${stage}` : ''})`;
   }
   const label = dosWriteCauseLabel(entry.cause, chain.version, { log });
   return entry.stage ? `${label} (${entry.stage})` : label;
