@@ -1712,7 +1712,7 @@ definePresets({
   // The third build the DOS Haste handler covers, on a custom card with no
   // stated type byte.
   hasteCustomCastCoM1: {
-    desc: 'Haste on CoM 1, on a custom card naming no special unit. The admitted handler ORs BUE_HASTE into BATTLE_UNIT.Combat_Effects and the attacker melee repeat reads that bit alone: 6 melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice - 12 dice, E = 3.600, sd = sqrt(12*0.3*0.7) = 1.587. Losing the bit leaves the single strike, E = 1.800 at sd 1.122. hasteCastAdmittedMoM131 and hasteCastAdmittedRangedMoM160 state the other two builds; this row needs no stated unit type to reach the handler.',
+    desc: 'Haste on CoM 1, on a custom card. The admitted handler ORs BUE_HASTE into BATTLE_UNIT.Combat_Effects and the attacker melee repeat reads that bit alone: 6 melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice - 12 dice, E = 3.600, sd = sqrt(12*0.3*0.7) = 1.587. Losing the bit leaves the single strike, E = 1.800 at sd 1.122. hasteCastAdmittedMoM131 and hasteCastAdmittedRangedMoM160 state the other two builds; this row needs no stated unit type to reach the handler.',
     version: V_COM,
     a: { atk: 6, hp: 20, abilities: { haste: true } },
     b: { hp: 20 },

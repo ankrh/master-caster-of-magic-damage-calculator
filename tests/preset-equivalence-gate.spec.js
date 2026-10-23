@@ -434,7 +434,7 @@ function scopedConstants() {
       if (scopeVersions.every(v => !heroTalentControlsOffered(v)))
         out[side + '.hero.extraTalents'] = 'version-hidden hero talent controls';
       if (scopeVersions.every(v => !SPECIAL_UNIT_DEFS.some(def => def.key !== 'none'
-          && specialUnitAllowed(v, def.key, 'scope census')))) out[side + '.identity.specialUnit'] = 'no special templates';
+          && specialUnitCustomAllowed(v, def.key, 'scope census')))) out[side + '.identity.specialUnit'] = 'no custom special units';
       for (const key of ['eternalNight', 'eyeOfHeaven']) {
         const def = abilityUiDefs().find(def => def.key === key);
         if (scopeVersions.every(v => abilityVersionGated(def, v)))

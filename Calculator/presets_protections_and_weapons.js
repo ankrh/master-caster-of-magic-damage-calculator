@@ -772,18 +772,22 @@ definePresets({
 
   // --- Holy Weapon ---
   f277SummonBeforeSurvival: {
-    desc: "A Catapult made on plane 9 gets magic weapons (com1:0x8EEA4..0x8EEAF), +10% melee To Hit (com1:0x8F05E). The summon loader writes race Nature (com1:0x75D65) and the Fantastic bit; the resolver's exit then rebuilds every battle unit through Calc_Battlefield_Bonuses, whose BU_Construct copies Abilities from the type row again (com1:0x8EF02), so the Fantastic bit is lost, but leaves the race (Reference docs/DOS reconstructed/F455.3.com1-summon.evidence.md, *The arrival call and the exit*). That BU_Construct's Survival Instinct tests only the controller's wizard global and race >= 15 (com1:0x8F277, 0x8F27F; Reference docs/DOS reconstructed/F449.5a.com1-constructor.evidence.md), so the summoned Catapult takes its +10% To Hit, +2 Resistance and +1 Defense. Two melee dice at 30% + 10% + 10% = 50% against Defense 0 deal 1.000. If the rebuild ran before the race write, Survival Instinct would miss and the card would deal 0.800. The attack instrument (tools/attack_compare.js) agrees (enumerated; 0.9998 with the engine's die).",
+    desc: "The CoM 1 roster Catapult made on plane 9 (Combat Summoned) gets magic weapons (com1:0x8EEA4..0x8EEAF), +10% To Hit (com1:0x8F05E). The summon loader writes race Nature (com1:0x75D65) and the Fantastic bit; the resolver's exit then rebuilds every battle unit through Calc_Battlefield_Bonuses, whose BU_Construct copies Abilities from the type row again (com1:0x8EF02), so the Fantastic bit is lost, but leaves the race (Reference docs/DOS reconstructed/F455.3.com1-summon.evidence.md, *The arrival call and the exit*). That BU_Construct's Survival Instinct tests only the controller's wizard global and race >= 15 (com1:0x8F277, 0x8F27F; Reference docs/DOS reconstructed/F449.5a.com1-constructor.evidence.md), so the summoned Catapult takes its +10% To Hit, +2 Resistance and +1 Defense. The boulder, ranged 9 at 30% + 20% for the row's To Hit + 10% + 10% = 70% against Defense 0, deals 6.300 (6.298 with the engine's die). If the rebuild ran before the race write, Survival Instinct would miss and the card would deal 5.400. The attack instrument (tools/attack_compare.js) agrees (enumerated), records included.",
     version: 'com_6.08',
-    a: { atk:2, hp:10, identity:{specialUnit:'catapult',baseRace:'High Men',baseFantastic:false}, abilities:{combatSummoned:true,survivalInstinct:true} },
+    aUnitName: 'Catapult',
+    a: { abilities:{combatSummoned:true,survivalInstinct:true} },
     b: { hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.707 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.298, sdDmgToB: 1.375 },
   },
   f277SummonThenHolyWeapon: {
-    desc: 'CoM Holy Weapon after summon reruns constructor: Nature race survives, template Fantastic is recopied false, Survival Instinct adds 10%, then second Specials adds Holy Weapon 10%; two dice at 60% give mean 1.2.',
+    desc: 'CoM 1 Holy Weapon on the summoned roster Catapult after the summon reruns the constructor: the Nature race survives, the template Fantastic bit is recopied false, Survival Instinct adds 10%, then the second Specials pass adds Holy Weapon\'s 10%. The boulder, ranged 9 at 80%, deals 7.200 (7.198 with the engine\'s die); Survival Instinct alone gives 6.298. The attack instrument (tools/attack_compare.js) agrees (enumerated), records included.',
     version: 'com_6.08',
-    a: { atk:2, hp:10, identity:{specialUnit:'catapult',baseRace:'High Men',baseFantastic:false}, abilities:{combatSummoned:true,survivalInstinct:true,holyWeapon:true} },
+    aUnitName: 'Catapult',
+    a: { abilities:{combatSummoned:true,survivalInstinct:true,holyWeapon:true} },
     b: { hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.693 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.198, sdDmgToB: 1.200 },
   },
   sanctifyOverlandClergyHolyWeapon: {
     desc: 'Warlord overland Sanctify sets calculated clergy Fantastic, retaining permanent non-Fantastic for combat Holy Weapon admission: one melee die at 30% + 10% = 0.4.',
@@ -892,7 +896,7 @@ definePresets({
   // rows below witness that derived half of the gate: `type < 0x97` reduces to `!fantastic` on the **permanent**
   // record, which is the only record that answers the engine's question.
   holyWeaponCustomNormalCastCoM1: {
-    desc: 'CoM 1 Holy Weapon on a custom card naming no special unit. The class-15 kind gate is `type < 0x97` on the permanent record (`unitcalc.c`:2797/:2815 and the class-15 entry), and a custom card has no type byte to compare - shape (b) gives it none, because the byte\'s value *is* a roster row and stating one would contradict every stat the same card states beside it. The predicate reduces to `!fantastic`: over the 192 CoM 6.08 roster rows every template below 0x97 is non-Fantastic and every one above it is Fantastic, with no row at 0x97 (Settlers is not on the combat roster). This card is non-Fantastic, so the cast is admitted and the +10 percentage points land: 6 dice at 40%, E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. Refusing it would leave the base 30% and 1.800, which is the sibling row below.',
+    desc: 'CoM 1 Holy Weapon on a custom card. The class-15 kind gate is `type < 0x97` on the permanent record (`unitcalc.c`:2797/:2815 and the class-15 entry), and a custom card has no type byte to compare - shape (b) gives it none, because the byte\'s value *is* a roster row and stating one would contradict every stat the same card states beside it. The predicate reduces to `!fantastic`: over the 192 CoM 6.08 roster rows every template below 0x97 is non-Fantastic and every one above it is Fantastic, with no row at 0x97 (Settlers is not on the combat roster). This card is non-Fantastic, so the cast is admitted and the +10 percentage points land: 6 dice at 40%, E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. Refusing it would leave the base 30% and 1.800, which is the sibling row below.',
     version: V_COM,
     a: { atk:6, hp:20, abilities: { holyWeapon: true } },
     b: { hp:20 },
@@ -1523,7 +1527,7 @@ definePresets({
   // Flame Blade is SPELLDAT class 15 too, so it takes Holy Weapon's kind gate through its
   // own call site, and these two rows are that site's witnesses on a custom CoM 1 card.
   flameBladeCustomNormalCastCoM1: {
-    desc: 'CoM 1 Flame Blade through the cast path on a custom card naming no special unit. Class 15 is Holy Weapon\'s dispatcher entry, so Flame Blade inherits its kind gate, which on CoM 1 is `type < 0x97` on the permanent record and on a card stating no byte reduces to `!fantastic`. Admitted on this non-Fantastic card, CoM 1\'s block adds +3 melee (the two MoM builds add +2): 9 dice at the ordinary 30%, E = 2.700, sd = sqrt(9*0.3*0.7) = 1.375. `flameBladeMelee` states the MoM +2; this is the CoM 1 statement of the +3 made through the gate that decides it.',
+    desc: 'CoM 1 Flame Blade through the cast path on a custom card. Class 15 is Holy Weapon\'s dispatcher entry, so Flame Blade inherits its kind gate, which on CoM 1 is `type < 0x97` on the permanent record and on a card stating no byte reduces to `!fantastic`. Admitted on this non-Fantastic card, CoM 1\'s block adds +3 melee (the two MoM builds add +2): 9 dice at the ordinary 30%, E = 2.700, sd = sqrt(9*0.3*0.7) = 1.375. `flameBladeMelee` states the MoM +2; this is the CoM 1 statement of the +3 made through the gate that decides it.',
     version: V_COM,
     a: { atk:6, hp:20, abilities: { flameBlade: true } },
     b: { hp:20 },

@@ -163,7 +163,7 @@ function syntheticFixtures(context, selectedVersions = null) {
           return values;
         };
         const special = SPECIAL_UNIT_DEFS
-          .filter(def => def.key !== 'none' && specialUnitAllowed(version, def.key, 'gate probe'))
+          .filter(def => def.key !== 'none' && specialUnitCustomAllowed(version, def.key, 'gate probe'))
           .map(def => def.key);
         const side = index => {
           const v = variant + index;

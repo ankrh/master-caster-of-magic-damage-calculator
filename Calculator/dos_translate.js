@@ -78,16 +78,9 @@
 //     already-converted unit; `in_place_conversion`, `native/prepare.c`): its stores leave the
 //     card's weapon quality at level 0 and XP 0. A card marking Combat Summoned states no in-place
 //     conversion: its unit is the row itself, as the summon's `Create_Unit` makes it (below);
-//   - a CoM 1 custom card naming a special unit (`unittypeIdsForVersion`, `card_state.js`: Golem,
-//     Catapult, Zombies) is that type's shipped row replaced by the card's row, so the type tests
-//     of the CoM 1 constructor family and its callers (Golem 0x51, Catapult 0x25, Zombies 0xAE;
-//     com1:0x8EE37, 0x8EEA4, 0x8EE28) read the type the card names, and every other reader the
-//     card's stats. Its Fantastic control must agree with the type row's Fantastic bit, which in
-//     CoM 1 is the side of the `0x97` bound the row is on (F449.5c), or the type-range Ruling could
-//     not be met, and the card is unsupported. Zombies is made only by Zombie Mastery in place
-//     (CLAUDE.md, *Rulings*), whose Ruling states a roster card's original unit, High Men
-//     Spearmen, and no custom card's, so a custom Zombies card is unsupported. A
-//     roster card's special unit is its own template's;
+//   - a custom card names no special unit: no DOS version offers one on a custom card
+//     (`specialUnitCustomAllowed`, `card_state.js`), and a roster card's special unit is its own
+//     template's (`specialUnitForRoster`);
 //   - a CoM 1 card marking Combat Summoned states a unit the resolver's class-0 case created
 //     during the combat, `Create_Unit(type, owner, 0, 0, 9, 2000)` (com1:0x82F04..0x82F21): its
 //     persistent record is at (0, 0) on plane 9, at level 0 with XP 0 and no weapon quality,
@@ -497,7 +490,7 @@ function dosTranslateCard(state, table, version, side) {
     }
   }
   // The type id the card's special unit names (`unittypeIdsForVersion`, `card_state.js`), or
-  // null; the type tests of the CoM 1 constructor family compare with it (conventions above).
+  // null. Only a roster card names one, its own template's (conventions above).
   const special = identity.specialUnit && identity.specialUnit !== 'none'
     ? unittypeIdsForVersion(version)[identity.specialUnit] : null;
   if (special === undefined) {
@@ -696,26 +689,13 @@ function dosTranslateCard(state, table, version, side) {
         + `${decoded.Spec_Att_Attrib}`);
     }
   } else {
-    // The shipped row the card's replaces is the side's (`DOS_CUSTOM_UNIT_TYPES`), or the special
-    // unit's own (conventions above).
+    if (special !== null) {
+      throw new Error(`Preparation: side ${side} is a custom card naming special unit `
+        + `${JSON.stringify(identity.specialUnit)}, which no ${version} custom card offers.`);
+    }
+    // The shipped row the card's replaces is the side's (`DOS_CUSTOM_UNIT_TYPES`).
     type = DOS_CUSTOM_UNIT_TYPES[version][identity.baseFantastic ? 'fantastic' : 'normal']
       [DOS_CARD_UNIT[side]];
-    if (special !== null) {
-      const shipped = dosShippedUnitTypeRows(version).find(r => r.type === special);
-      if (!shipped) {
-        throw new Error(`Preparation: side ${side}'s special unit names type ${special}, which `
-          + `the ${version} unit_types table does not have.`);
-      }
-      type = special;
-      if (UT_IN_PLACE_FANTASTIC_ROWS.includes(special)) {
-        unsupported(`special unit ${shipped.name} cannot be calculated on a custom card: choose `
-          + `the ${shipped.name} roster unit`);
-      } else if (!!(dosDecodeUnitTypeRow(Uint8Array.from(shipped.bytes), version).Abilities
-          & UA_FANTASTIC) !== !!identity.baseFantastic) {
-        unsupported(`special unit ${shipped.name} is ${identity.baseFantastic ? 'not ' : ''}a `
-          + `Fantastic unit: ${identity.baseFantastic ? 'untick' : 'tick'} Fantastic to calculate it`);
-      }
-    }
     const layout = dosVersionLayouts(version).unit_types;
     if (!(identity.baseRace in DOS_RACE_BYTES)) {
       throw new Error(`Preparation: side ${side} states base race `

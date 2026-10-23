@@ -313,6 +313,14 @@ function runPresetApplierChecks() {
       .a.identity.specialUnit`);
   assertEqual(clamped, 'none',
     'A fixture naming a special unit the version disallows clamps rather than halting');
+  // CoM 1 custom cards offer no special unit; a custom card naming one states none
+  // (`specialUnitCustomAllowed`, `card_state.js`, the retired option's migration).
+  for (const key of ['golem', 'catapult', 'zombies']) {
+    assertEqual(evalInContext(context,
+      `__apply('probe', { version: 'com_6.08', a: { identity: { specialUnit: '${key}' } } })
+        .a.identity.specialUnit`), 'none',
+    `A CoM 1 custom card naming ${key} states no special unit`);
+  }
 }
 
 module.exports = { run: runPresetApplierChecks };

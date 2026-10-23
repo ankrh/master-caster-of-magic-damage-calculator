@@ -348,7 +348,7 @@ function useRealm({ realm, context }, version) {
   realmRef = { ...realm, version, ...bindings(context, ['abilityUiDefs', 'cardStateAbilityUiKey',
     'versionGatedClearedValue', 'DOS_REQUEST_ORDER', 'MV_SAILING',
     'dosPreparedRequestOutcomes', 'UT_IN_PLACE_FANTASTIC_ROWS', 'SPELL_MAGIC_SPIRIT',
-    'DOS_TBL_EXPERIENCE', 'unittypeIdsForVersion']) };
+    'DOS_TBL_EXPERIENCE']) };
   if (!realmRef.DOS_TBL_EXPERIENCE[version]) {
     throw new Error(`--version ${version}: no TBL_Experience stated`);
   }
@@ -558,10 +558,9 @@ function specFor(state) {
       const ranged = row.ranged_type > 0 && row.ranged_type < RAT_THROWN;
       row.ammo = ranged ? CUSTOM_AMMO : 0;
       unit.type = CUSTOM_ROWS[side][id.baseFantastic ? 'fantastic' : 'normal'];
-      // A CoM 1 card naming a special unit replaces that type's row, whose type tests read it.
+      // A custom card names no special unit (`specialUnitCustomAllowed`, `card_state.js`).
       if (id.specialUnit && id.specialUnit !== 'none') {
-        unit.type = int(realmRef.unittypeIdsForVersion(realmRef.version)[id.specialUnit],
-          `${side} special unit ${id.specialUnit}`);
+        throw new Error(`${side}: a custom card names special unit ${id.specialUnit}`);
       }
       unit.row = row;
     }

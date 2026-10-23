@@ -58,14 +58,15 @@ function crossSideEnchantmentDefs() {
 // below state the two ways a card comes to have one.
 
 // The special-unit vocabulary: the `Special unit` selector's rows and their version scope.
-// `rosterOnly` marks a key only the roster record of its unit states: a custom card of a unit the
-// game makes by converting another in place cannot be calculated (`dosTranslateCard`,
-// `dos_translate.js`), so a custom card does not offer it (`specialUnitCustomAllowed`).
+// `rosterOnly` lists the version prefixes under which only a roster card states the key: a custom
+// card there does not offer it (`specialUnitCustomAllowed`). CoM 1 offers
+// no custom special unit (user, 2026-10-23); its roster Golem, Zombies and Catapult cards keep
+// their keys.
 const SPECIAL_UNIT_DEFS = [
-  { key: 'golem', label: 'Golem', versions: ['com_', 'com2_'] },
+  { key: 'golem', label: 'Golem', versions: ['com_', 'com2_'], rosterOnly: ['com_6.08'] },
   { key: 'chosen', label: 'Chosen / Avatar', versions: ['com2_'] },
-  { key: 'zombies', label: 'Zombies', versions: ['com_6.08'], rosterOnly: true },
-  { key: 'catapult', label: 'Catapult', versions: ['com_6.08'] },
+  { key: 'zombies', label: 'Zombies', versions: ['com_6.08'], rosterOnly: ['com_6.08'] },
+  { key: 'catapult', label: 'Catapult', versions: ['com_6.08'], rosterOnly: ['com_6.08'] },
   { key: 'nightGoblins', label: 'Night Goblins', versions: ['com2_warlord'] },
 ];
 
@@ -94,6 +95,12 @@ function unittypeIdsForVersion(version) {
 // Which of the defined keys the selected version offers.
 function specialUnitScopedToVersion(version, def) {
   return !!def && def.versions.some(prefix => String(version || '').startsWith(prefix));
+}
+
+// Whether `def` is a key only a roster card states under `version` (`rosterOnly`, above).
+function specialUnitRosterOnly(version, def) {
+  return !!def && !!def.rosterOnly
+    && def.rosterOnly.some(prefix => String(version || '').startsWith(prefix));
 }
 
 // Absent and `none` both state "no special unit"; anything else must name a defined key, and a
@@ -495,12 +502,16 @@ function specialUnitAllowed(version, key, context) {
 }
 
 // Whether a custom card under `version` offers special-unit key `key`: one `specialUnitAllowed`
-// allows that is not `rosterOnly`. A custom card holding a `rosterOnly` key, as a roster card's
-// identity carried to custom or a state saved before the key was roster-only does, states none:
-// that card was never calculated.
+// allows that is not roster-only there (`specialUnitRosterOnly`). A custom card holding a
+// roster-only key, as a roster card's identity carried to custom does, states none.
+//
+// This clamp is also the migration for CoM 1's retired custom special unit (CLAUDE.md,
+// *Input/output contract*): a CoM 1 custom card saved or shared with special unit Golem or
+// Catapult, which CoM 1 custom cards offered until 2026-10-23, restores as no special unit
+// (`customCardIdentity`, `restoredCardIdentity` and `cardForSelection`, `page_state.js`).
 function specialUnitCustomAllowed(version, key, context) {
   const def = specialUnitDef(key, context);
-  return specialUnitAllowed(version, key, context) && !(def && def.rosterOnly);
+  return specialUnitAllowed(version, key, context) && !specialUnitRosterOnly(version, def);
 }
 
 // The shared slot's token for a projectile a record states, checked against the vocabulary the
@@ -639,7 +650,8 @@ const DOS_SPECIAL_ABILITY_KEYS = [
 //
 // The version clamp is inert on the roster — every answer `specialUnitForRoster` gives is guarded
 // by a version test at least as narrow as that key's own `versions` entry — and a roster card
-// keeps a key only its roster record states (`rosterOnly`), which the custom clamp would drop.
+// keeps a key only its roster record states (`specialUnitRosterOnly`), which the custom clamp
+// would drop.
 function rosterCardIdentity(unit, version) {
   const stated = { ...createRosterUnitIdentity(version, unit), name: unit.name };
   return {

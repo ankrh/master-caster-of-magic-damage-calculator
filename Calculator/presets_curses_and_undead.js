@@ -694,28 +694,31 @@ definePresets({
   // A Combat Summoned unit's stored level is Create_Unit's 0 (the project CLAUDE.md's Ruling on
   // the stored level): Crusade and the Warlord retort reach it only through Heroism's floor.
   combatSummonedCatapultCrusadeLevelZeroCoM1: {
-    desc: "A Combat Summoned CoM 1 custom Catapult whose owning wizard has Crusade. The summon's Create_Unit stores Level 0 (com1:0x97CF5) and no Calc_Unit_Level store reaches the unit before the click (the project CLAUDE.md's Ruling on the stored level), so Crusade, which Calc_Unit_Level alone adds (com1:0x977DC), leaves it at level 0: melee 2, at 30% + 10% for the Catapult's magic weapons (com1:0x8EEA4..0x8EEAF), 0.800 against Defense 0. Stored at level 1 it would roll 3 dice for 1.200. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.",
+    desc: "The CoM 1 roster Catapult, Combat Summoned (Construct Catapult), whose owning wizard has Crusade. The summon's Create_Unit stores Level 0 (com1:0x97CF5) and no Calc_Unit_Level store reaches the unit before the click (the project CLAUDE.md's Ruling on the stored level), so Crusade, which Calc_Unit_Level alone adds (com1:0x977DC), leaves it at level 0: the boulder shot is ranged 9 at 30% + 20% for the row's To Hit + 10% for the Catapult's magic weapons (com1:0x8EEA4..0x8EEAF), 5.400 (5.399 with the engine's die) against Defense 0. Stored at level 1 it would roll 10 dice for 6.000. The attack instrument (tools/attack_compare.js) agrees (enumerated), records included.",
     version: V_COM,
-    a: { figs:1, atk:2, toHitMod:0, hp:10, identity: { specialUnit:'catapult', baseRace:'Generic' },
-      abilities: { combatSummoned: true, crusade: true } },
+    aUnitName: 'Catapult',
+    a: { abilities: { combatSummoned: true, crusade: true } },
     b: { atk:0, def:0, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.399, sdDmgToB: 1.470 },
   },
   combatSummonedCatapultWarlordCrusadeLevelZeroCoM1: {
-    desc: "The same summoned Catapult with the Warlord retort as well as Crusade: neither reaches the stored level 0, so melee stays 2 for 0.800. Stored at level 2 it would roll 4 dice for 1.600. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.",
+    desc: "The same summoned Catapult with the Warlord retort as well as Crusade: neither reaches the stored level 0, so the boulder stays 9 for 5.399. Stored at level 2 it would roll 11 dice for 6.600. The attack instrument (tools/attack_compare.js) agrees (enumerated), records included.",
     version: V_COM,
-    a: { figs:1, atk:2, toHitMod:0, hp:10, identity: { specialUnit:'catapult', baseRace:'Generic' },
-      abilities: { combatSummoned: true, warlordRetort: true, crusade: true } },
+    aUnitName: 'Catapult',
+    a: { abilities: { combatSummoned: true, warlordRetort: true, crusade: true } },
     b: { atk:0, def:0, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.399, sdDmgToB: 1.470 },
   },
   combatSummonedCatapultHeroismCrusadeFloorCoM1: {
-    desc: "The same summoned Catapult with Crusade and Heroism, which on the summoned unit is a combat cast after the summon (the project CLAUDE.md, *Rulings*). BU_Apply_Level_Bonus floors the stored level 0 at Heroism's 3 plus 1 for Crusade, below the type bound 0x97 (com1:0x8F8B3..0x8F8DF), and stores 4 (com1:0x8F8EE); the level table's four steps give melee +3, Defense +3 and Resistance +2 (com1:0x8FACA). Five melee dice at 40% deal 2.000 (1.9995 with the engine's die). Heroism alone would floor at 3 for 1.600. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.",
+    desc: "The same summoned Catapult with Crusade and Heroism, which on the summoned unit is a combat cast after the summon (the project CLAUDE.md, *Rulings*). BU_Apply_Level_Bonus floors the stored level 0 at Heroism's 3 plus 1 for Crusade, below the type bound 0x97 (com1:0x8F8B3..0x8F8DF), and stores 4 (com1:0x8F8EE); the level table's four steps give the boulder +3 (com1:0x8FACA). Twelve dice at 60% deal 7.200 (7.198 with the engine's die). Heroism alone would floor at 3 for 6.600. The attack instrument (tools/attack_compare.js) agrees (enumerated), records included.",
     version: V_COM,
-    a: { figs:1, atk:2, toHitMod:0, hp:10, identity: { specialUnit:'catapult', baseRace:'Generic' },
-      abilities: { combatSummoned: true, heroism: true, crusade: true } },
+    aUnitName: 'Catapult',
+    a: { abilities: { combatSummoned: true, heroism: true, crusade: true } },
     b: { atk:0, def:0, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.095 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.198, sdDmgToB: 1.697 },
   },
   // The pair below witnesses the DOS Shatter cast and its target class:
   // `shatterBeforeSupremeLightCoM` above is the only other DOS Shatter card, and it states a To
@@ -2274,48 +2277,22 @@ definePresets({
     bUnitName: 'Zombies',
     expected: { dmgToA: 9.598, sdDmgToA: 2.400, dmgToB: 4.819, sdDmgToB: 0.933, regDmgToA: 0.000, sdRegDmgToA: 0.000, undDmgToA: 9.598, sdUndDmgToA: 2.400 },
   },
-  // Both Catapult cards state a base race. The value is `Generic`, the race this build's
-  // CoM 1 roster gives unit type 37 (`Unit rosters/CoM 6.08 unit data.txt`:39), so a custom card
-  // imitating a Catapult states what selecting the roster Catapult would.
-  //
-  // It moves no number on either card, but not for the same reason on both. On the Shatter card
-  // the Construct Catapult rewrite overwrites it with Nature at load (com1:0x75D65,
-  // `Reference docs/DOS reconstructed/R9-G1a-R1.evidence.md` finding 1), ahead of every reader.
-  // On the hero card no conversion writes the race at all - the rewrite is modelled as excluding
-  // heroes, and the summon branch writes a race only at unit type 113 or 54 (finding 2) - so
-  // `Generic` is what every reader sees for the whole run. It is inert there because every CoM 1
-  // race gate is a `>= 15` threshold, which 14 is below, as are Barbarian's 0 and the absent
-  // byte; a 1.31 compare at `>= 14` would see it, so re-pinning either card to 1.31 would have to
-  // re-ask this. Both means below are identical at a Generic and a Barbarian seed.
-  constructCatapultRefusedOnHeroCoM: {
-    desc: 'CoM 1 Construct Catapult, refused on a hero. The Construct Catapult rewrite (com1:0x75D65, Reference docs/DOS reconstructed/R9-G1a-R1.evidence.md finding 1) is modelled as one predicate over the record: Combat Summoned, the Catapult unit type \u2014 and not a hero, the term this fixture is the only witness of. A combat-summoned CoM 1 hero stating the Catapult type therefore takes the ordinary summon branch instead and keeps a normal weapon, so its melee rolls at the base 30% for 1.800; admit the hero and it takes the Catapult rewrite with Magic Weapons\u2019 +10 percentage points and the mean rises to 2.400. Both arms leave the unit Fantastic, which is why the weapon and not the conversion is what the number reads.',
-    version: V_COM,
-    a: { figs:1, atk:6, toHitMod:0, hp:20, 
-      identity: { specialUnit:'catapult', baseRace:'Generic', isHero:true },
-      abilities: { combatSummoned: true } },
-    b: { atk:0, def:0, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
-  },
-  // The record the DOS target class is read on, which no other card states.
-  // The Construct Catapult rewrite writes race Nature (com1:0x75D65) and the Fantastic flag (0x75D6C) at load, and
-  // the seed race is `Generic` = 14, below the threshold - so the two records answer differently
-  // and this card is the one witness that says which the engine reads. The engine writes a
-  // summoned unit's race at summon time and reads it once at cast time, and on the cast path that
-  // read is of the record the initial load/constructor/battlefield pass left, which is already
-  // Nature.
+  // The record the DOS target class is read on, which no other card states. The Construct
+  // Catapult rewrite writes race Nature (com1:0x75D65) and the Fantastic flag (0x75D6C) at load,
+  // and the roster Catapult's race is `Generic` = 14, below the threshold - so the two records
+  // answer differently and this card is the one witness that says which the engine reads.
   shatterRefusedOnSummonedCatapultCoM1: {
-    desc: 'CoM 1 Construct Catapult, marked Shatter, unaffected. The class-16 target test is `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) and the Construct Catapult rewrite (com1:0x75D65) has already written race Nature, byte 16, by the time the recompute block at com1:0x907DC would cap the attack - so melee stays 6 rather than dropping to 1. The sibling row constructCatapultRefusedOnHeroCoM is the same card as a hero, which takes the ordinary summon branch and keeps a normal weapon for 1.800; this one is not a hero, so it takes the Catapult rewrite with Magic Weapons and rolls 6 dice at 40%: E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. The test is made at the cast, not at the recompute block, which A32 finding 6 says carries no race test at all; on the cast path the request is attempted after the initial load/constructor/battlefield pass, so the race it reads is already Nature and the admission refuses. Reading the seed race `Generic` = 14 instead would admit the cast and leave 1 die at 40%, E = 0.400.',
+    desc: "CoM 1 Construct Catapult (the roster Catapult, Combat Summoned), marked Shatter, unaffected. The class-16 target test is `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764), made at the cast after the initial load/constructor/battlefield pass, and the Construct Catapult rewrite (com1:0x75D65) has already written race Nature, byte 16, so the admission refuses and the boulder stays 9 rather than dropping to 1. Ranged 9 at 30% + 20% for the row's To Hit + 10% for the rewrite's Magic Weapons: E = 5.400 (5.399 with the engine's die). Reading the roster race `Generic` = 14 instead would admit the cast and leave 1 die at 60%, E = 0.600; the same Catapult not summoned is admitted, for 0.500. The attack instrument (tools/attack_compare.js) agrees (enumerated), records included.",
     version: V_COM,
-    a: { figs:1, atk:6, toHitMod:0, hp:20,
-      identity: { specialUnit:'catapult', baseRace:'Generic' },
-      abilities: { combatSummoned: true, shatter: true } },
+    aUnitName: 'Catapult',
+    a: { abilities: { combatSummoned: true, shatter: true } },
     b: { atk:0, def:0, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.200 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.399, sdDmgToB: 1.470 },
   },
-  // The DOS Shatter cast's CoM 1 arm, in both directions, on a custom card naming no special
-  // unit and so stating no permanent type byte.
+  // The DOS Shatter cast's CoM 1 arm, in both directions, on a custom card.
   shatterCustomCastCoM1: {
-    desc: 'On CoM 1, a marked Shatter on a custom card takes the cast path: the class-16 target test `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) reads Barbarian, byte 0, admits, and the Shatter recompute caps melee 6 at 1. One die at the ordinary 30% against a defender with no defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the card to its 6 dice for 1.800, which is the sibling row below. `shatterRefusedOnSummonedCatapultCoM1` reaches the same handler through a stated `specialUnit` byte; this pair is the first to reach it with no byte at all.',
+    desc: 'On CoM 1, a marked Shatter on a custom card takes the cast path: the class-16 target test `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) reads Barbarian, byte 0, admits, and the Shatter recompute caps melee 6 at 1. One die at the ordinary 30% against a defender with no defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the card to its 6 dice for 1.800, which is the sibling row below. `shatterRefusedOnSummonedCatapultCoM1` reaches the same handler on the roster Catapult; this pair reaches it on a custom card.',
     version: V_COM,
     a: { atk:6, hp:20, abilities: { shatter: true } },
     b: { hp:20 },

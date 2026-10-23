@@ -315,14 +315,15 @@ function populateSpecialUnitOptions(prefix, version, preferred) {
     const option = document.createElement('option');
     option.value = def.key;
     option.textContent = def.label;
-    // A roster-only key shows on its roster card's locked select, and a custom card cannot pick it
+    // A roster-only key is held by its roster card's select, and a custom card cannot pick it
     // (`specialUnitCustomAllowed`, `card_state.js`).
-    if (def.rosterOnly) option.hidden = option.disabled = true;
+    if (specialUnitRosterOnly(version, def)) option.hidden = option.disabled = true;
     select.appendChild(option);
   }
   select.value = specialUnitAllowed(version, current, `#${prefix}SpecialUnit`) ? current : 'none';
-  // A version that offers no special unit leaves only 'none', so the row is hidden there.
-  select.closest('.card-row').classList.toggle('version-hidden', select.options.length === 1);
+  // A version whose custom card offers no special unit (MoM 1.31, CP 1.60, CoM 1) hides the row.
+  select.closest('.card-row').classList.toggle('version-hidden',
+    !Array.from(select.options).some(option => option.value !== 'none' && !option.hidden));
 }
 
 // The Level select's options under the version (`cardLevelOptions`, `card_state.js`), holding

@@ -1241,7 +1241,6 @@ const TEST_TREE = [
           'rustPreservesGolemItemProtectionWarlord',
           'golemElementalArmorWarlord',
           'golemElementalBothWarlord',
-          'constructCatapultRefusedOnHeroCoM',
           'ccFireBreathSeparatesThrownWarlord',
           'weaponToHitReadsOwnRangedChannelWarlord',
           'weaponToHitSkipsMagicRangedChannelWarlord',
