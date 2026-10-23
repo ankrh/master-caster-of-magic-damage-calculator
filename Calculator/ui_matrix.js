@@ -97,7 +97,7 @@ function renderMatrixNote(noteEl, isRangedMatrix) {
   }
   const hint = document.createElement('span');
   hint.className = 'matrix-legend-item matrix-legend-hint';
-  hint.textContent = 'Hover a cell for details; click it to open the matchup.';
+  hint.textContent = 'Click a cell to open the matchup.';
   legend.append(hint);
   noteEl.replaceChildren(value, legend);
 }
@@ -531,9 +531,8 @@ function matrixWorkerRequest(worker, message, run) {
 }
 
 // Prepares each distinct row once, spread over the workers, and gives every row its preparation
-// as the worker returns it (`matrixPrepareItem`, `ui_matrix_worker.js`): its packed NativeUnit
-// with its request outcomes, the reasons the port does not prepare it, or the error its
-// preparation halted on. `groups` are `[side, rows, marked]`, `marked` the uiKeys of the side's
+// as the worker returns it (`matrixPrepareItem`, `ui_matrix_worker.js`): its packed NativeUnit,
+// the reasons the port does not prepare it, or the error its preparation halted on. `groups` are `[side, rows, marked]`, `marked` the uiKeys of the side's
 // matrix-marked controls.
 async function matrixPrepareRows(groups, context, workers, run, engine) {
   const distinct = new Map();
@@ -886,56 +885,19 @@ function matrixComputedCellTooltip(cell, attacker, defender, mode) {
       + formatMatrixRatioValue(cell.ratio, mode));
   }
   if (cell.note) lines.push(cell.note);
-  for (const [unit, side] of [[attacker, 'attacker'], [defender, 'defender']]) {
-    const effects = matrixOutcomeLines(unit);
-    if (effects.length) lines.push('', `${unit.label} (${side}):`, ...effects);
-  }
-  lines.push('', 'Click to open this matchup on the cards.');
   return lines.join('\n');
 }
 
-// What a row's marked effects did on its prepared unit: the ones that landed, and each refused
-// one with the card's no-effect explanation (`matrixPrepareItem`, `ui_matrix_worker.js`).
-function matrixOutcomeLines(row) {
-  const preparation = row.preparation;
-  if (!preparation || !preparation.supported) return [];
-  const version = pageState.version;
-  const label = outcome => matrixControlLabel(outcome.side, outcome.control, version);
-  const landed = [...new Set(preparation.outcomes.filter(outcome => outcome.stored).map(label))];
-  const refused = new Map(preparation.outcomes.filter(outcome => !outcome.stored)
-    .map(outcome => [label(outcome), outcome.message]));
-  return [...(landed.length ? [`Landed: ${landed.join(', ')}.`] : []),
-    ...[...refused].map(([name, message]) => `${name}: ${message}`)];
-}
-
-// A row or column header's tooltip: the unit, its class, and what its marked effects did, or
-// why it was not computed.
-function matrixHeaderTooltip(row, side) {
-  const lines = [`${row.label} (${side}): ${row.classTag}`];
-  const preparation = row.preparation;
-  if (preparation && preparation.failed) lines.push(`Calculation error: ${matrixRowFailureText(row)}`);
-  else if (preparation && !preparation.supported) {
-    lines.push(`Not computed: ${preparation.unsupported.join('; ')}`);
-  } else lines.push(...matrixOutcomeLines(row));
-  return lines.join('\n');
-}
-
-// The tooltip an element of the rendered table gets when first hovered: a computed cell's, or a
-// header's. A cell that carries its tooltip from rendering keeps it.
+// The tooltip a computed cell of the rendered table gets when first hovered. A cell that carries
+// its tooltip from rendering keeps it. Headers have none: a click on a cell opens the matchup on
+// the cards, which show what each unit's marked effects did.
 function matrixLazyTooltip(el) {
   if (!matrixCache) return null;
-  const atk = el.dataset.atkIdx === undefined ? null : parseInt(el.dataset.atkIdx, 10);
-  const def = el.dataset.defIdx === undefined ? null : parseInt(el.dataset.defIdx, 10);
-  const attacker = atk === null ? null : matrixCache.rows[atk];
-  const defender = def === null ? null : matrixCache.defenders[def];
-  if (el.tagName === 'TD') {
-    const cell = attacker && attacker.cells[def];
-    if (!cell || !cell.damage || cell.error) return null;
-    return matrixComputedCellTooltip(cell, attacker.info, defender, matrixCache.mode);
-  }
-  if (attacker) return matrixHeaderTooltip(attacker.info, 'attacker');
-  if (defender) return matrixHeaderTooltip(defender, 'defender');
-  return null;
+  const attacker = matrixCache.rows[parseInt(el.dataset.atkIdx, 10)];
+  const def = parseInt(el.dataset.defIdx, 10);
+  const cell = attacker && attacker.cells[def];
+  if (!cell || !cell.damage || cell.error) return null;
+  return matrixComputedCellTooltip(cell, attacker.info, matrixCache.defenders[def], matrixCache.mode);
 }
 
 function renderMatrixTable() {
@@ -979,10 +941,10 @@ function renderMatrixTable() {
       if (Number.isNaN(atkIdx) || Number.isNaN(defIdx)) return;
       applyMatrixCellToMain(atkIdx, defIdx);
     });
-    // A computed cell's and a header's tooltip is built on first hover rather than for every
-    // cell up front; `pointerover` precedes the pointer's mouse events, which the tooltip reads.
+    // A computed cell's tooltip is built on first hover rather than for every cell up front;
+    // `pointerover` precedes the pointer's mouse events, which the tooltip reads.
     tableEl.addEventListener('pointerover', e => {
-      const target = e.target.closest('td.matrix-cell, th[data-atk-idx], th[data-def-idx]');
+      const target = e.target.closest('td.matrix-cell');
       if (!target || target.dataset.tooltip) return;
       const text = matrixLazyTooltip(target);
       if (text) target.dataset.tooltip = text;

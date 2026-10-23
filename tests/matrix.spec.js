@@ -183,11 +183,10 @@ test('a restarted matrix discards the cancelled worker result', async ({ page })
   expectNoConsoleErrors(errors);
 });
 
-// A computed cell's tooltip is built on first hover from the means behind its value and what each
-// unit's marked effects did; a header's from its unit. A melee cell neither side damages shows
-// 0/0, and the legend explains each cell kind.
+// A computed cell's tooltip is built on first hover from the means behind its value; headers have
+// none. A melee cell neither side damages shows 0/0, and the legend explains each cell kind.
 for (const version of portedVersions()) {
-  test(`matrix cells and headers explain themselves (${version})`, async ({ page }) => {
+  test(`matrix cells explain themselves (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
     await setValue(page, 'gameVersion', version);
     await page.evaluate(() => {
@@ -216,14 +215,14 @@ for (const version of portedVersions()) {
     expect(computed).toContain('High Men Spearmen attacks Catapult in melee');
     expect(computed).toMatch(/Damage to Catapult: \d+\.\d\d of \d+ HP \(/);
     expect(computed).toMatch(/Value: .* = /);
-    expect(computed).toContain('High Men Spearmen (attacker):');
-    expect(computed).toMatch(/Landed: Bless\.|Bless: No effect: /);
+    expect(computed).not.toContain('Bless');
     const none = cellOf(indexes.catapultA, indexes.catapultB);
     await expect(none).toHaveText('0/0');
     await expect(none).toHaveClass(/matrix-cell-nodamage/);
     expect(await hover(none)).toContain('Neither side deals damage.');
-    const header = await hover(page.locator(`#matrixTableWrap th[data-def-idx="${indexes.spearmenB}"]`));
-    expect(header).toMatch(/^High Men Spearmen \(defender\): Normal/);
+    await page.locator(`#matrixTableWrap th[data-def-idx="${indexes.spearmenB}"]`).hover();
+    await expect(page.locator(`#matrixTableWrap th[data-def-idx="${indexes.spearmenB}"]`))
+      .not.toHaveAttribute('data-tooltip');
     await expect(page.locator('.matrix-legend')).toContainText('neither side deals damage');
     await expect(page.locator('.matrix-legend')).toContainText('not computed');
     const csv = await page.evaluate(() => buildMatrixCsv());

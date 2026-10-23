@@ -21,8 +21,8 @@
 // id: `prepare` with `prepared`, `initialize` with `ready` or `error`, `cells` with `cells`,
 // `card` with `card` or `error`, `judge` with `judged` or `error`.
 //
-// `prepare` returns each prepared unit as its packed NativeUnit (`dosNativePreparedUnit`), with
-// its request outcomes or its error (`matrixPrepareItem`), and
+// `prepare` returns each prepared unit as its packed NativeUnit (`dosNativePreparedUnit`), or
+// its error (`matrixPrepareItem`), and
 // `initialize` brings the matrix's input region as bytes (`dosNativeInputImage`), the context the
 // rows were prepared under, which a refusal is explained with, and each row's support, with the
 // reasons of a row the port does not prepare.
@@ -57,24 +57,15 @@ function matrixInitialize(message) {
     return { type: 'error', message: 'Matrix native module: '+error.message };
   }
 }
-// One row's preparation for the matrix (`prepare`): its packed unit (`dosNativePreparedUnit`),
-// and for a prepared row the outcome of each request the card publishes for its side
-// (`dosPreparedRequestOutcomes`, `dos_prepare.js`: the attacker's own and the globals', the
-// defender's own), each `{ side, control, stored, message }`, a request not stored carrying the
-// card's no-effect explanation (`dosRequestExplanation`). A preparation that halts is an error,
-// not an unsupported input, and fails the row alone: `failed` is the engine's message, and
+// One row's preparation for the matrix (`prepare`): its packed unit (`dosNativePreparedUnit`).
+// A preparation that halts is an error, not an unsupported input, and fails the row alone:
+// `failed` is the engine's message, and
 // `culprits` are those of the row's matrix-marked controls `marked` (uiKeys) without any one of
 // which the row prepares.
 function matrixPrepareItem({ state, side, marked = [] }, context) {
   try {
     const prepared = dosPrepareUnit(state, side, context);
-    const packed = dosNativePreparedUnit(prepared);
-    if (!prepared.supported) return packed;
-    const outcomes = prepared.requests
-      .filter(outcome => (side === 'a' ? outcome.side !== 'b' : outcome.side === 'b'))
-      .map(outcome => ({ side: outcome.side, control: outcome.control, stored: !!outcome.stored,
-        message: outcome.stored ? null : dosRequestExplanation(outcome).message }));
-    return { ...packed, outcomes };
+    return dosNativePreparedUnit(prepared);
   } catch (error) {
     const version = context.globals.version;
     const culprits = marked.filter(uiKey => {

@@ -486,10 +486,7 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Units of the node's realm: +2 melee, even without a melee attack.\n"
       + '+2 ranged, thrown, breath and gaze strength, +2 defense and +2 resistance.' },
   { key: 'rangedCheck', label: 'Ranged attack', kind: 'global',
-    tooltip: 'Ticked: the click is a ranged attack.\n'
-      + "Unticked: a melee attack, made with the unit's missile, boulder or\n"
-      + 'magical ranged attack used up.\n'
-      + 'At distance 1, the game makes a ranged click a melee attack unless\n'
+    tooltip: 'At distance 1, the game makes a ranged click a melee attack unless\n'
       + 'ranged strength is more than half the melee strength, and the target\n'
       + 'lacks Missile Immunity against a missile attack and Magic Immunity\n'
       + 'against a magical ranged attack; the calculator then refuses the click.' },
@@ -1088,8 +1085,7 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'Grants Weapon Immunity, Death Immunity and Illusion Immunity (see ability\n'
     + 'tooltips).\n'
     + 'Crusade gives the unit no level.\n'
-    + 'The animation removes Orihalcon; enchantments marked here are cast on the\n'
-    + 'unit after it.' },
+    + 'Loses Orihalcon. Other enchantments marked here are cast after it returned.' },
   ccDefense: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome.\n'
     + '+3 defense.\nThe unit becomes a Fantastic Chaos unit.' },
   ccFireBreath: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome, and\n'
@@ -1193,10 +1189,7 @@ const COM1_DESCRIPTIONS = Object.freeze({
   allyWindWalking: { tooltip: 'Another unit of this army has Wind Walking: the unit can take '
     + 'part in\nwater combat.' },
 
-  rangedCheck: { tooltip: 'Ticked: the click is a ranged attack.\n'
-    + "Unticked: a melee attack, made with the unit's missile, boulder or\n"
-    + 'magical ranged attack used up.\n'
-    + 'At distance 1, the game makes a ranged click a melee attack unless\n'
+  rangedCheck: { tooltip: 'At distance 1, the game makes a ranged click a melee attack unless\n'
     + 'ranged strength is more than half the melee strength, and the target\n'
     + 'lacks Missile Immunity against a missile attack and Magic Immunity\n'
     + 'against a magical ranged attack; the calculator then refuses the click.' },
