@@ -781,6 +781,10 @@ class Machine:
 # target words and the list stated below; a return that returns nothing is taken back. A request
 # with "after_return": true runs only after a return of its target stored: a record of
 # eligibility 1 is refused ("return cleared"), any other is cast as a combat cast ("rerun"). A
+# request with "after_summon": true states one of a combat-summoned unit's overland requests,
+# which has no overland existence (the project CLAUDE.md, *Rulings*): it runs in the combat pass,
+# after the summon, where a record of eligibility 1 is refused ("summoned: overland only") and
+# any other is cast as a combat cast ("rerun"). A
 # unit's "damage" in CoM 1 is its damage at the click: where its figures already hold more, the
 # difference is healed by one call of the game's own Battle_Unit_Heal (BATTLE_UNIT_HEAL) with
 # temp_hits 0 (`run_combat_stage` and `apply_card_damage`, native/prepare.c), and where they hold
@@ -1068,6 +1072,7 @@ class Casts:
                 'destroyed_web': bool(r.get('destroyed_web')),
                 'terror_mark': bool(r.get('terror_mark')),
                 'return': bool(r.get('return')), 'after_return': bool(r.get('after_return')),
+                'after_summon': bool(r.get('after_summon')),
                 'eligibility': eligibility,
                 'overland': r.get('overland',
                                   eligibility > -1 and eligibility != ELIGIBILITY_NO_BOOK)})
@@ -1247,6 +1252,11 @@ class Casts:
                                             'cleared': True, 'overland': False}
                         trace.append(f"{r['name']}: cleared by the return")
                         continue
+                if r.get('after_summon') and r['eligibility'] == 1:
+                    self.outcomes[k] = {'name': r['name'], 'refused': 'summoned: overland only',
+                                        'cleared': True, 'overland': False}
+                    trace.append(f"{r['name']}: refused on the summoned unit, cast only overland")
+                    continue
                 if r.get('return'):
                     self.outcomes[k] = self.cast_return(k, r)
                     trace.append(f"combat return {r['name']}: "
@@ -1294,7 +1304,7 @@ class Casts:
                                                        'caster', 'draw', 'events', 'randoms',
                                                        'calls')}
                 out['refused'] = refused
-                if r.get('after_return'):
+                if r.get('after_return') or r.get('after_summon'):
                     out['rerun'] = True
                 self.outcomes[k] = out
                 trace.append(f"{'overland' if overland else 'combat'} cast {r['name']}: "

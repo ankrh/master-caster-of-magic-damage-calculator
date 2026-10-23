@@ -7,7 +7,8 @@
 // non-input turn between them; with card a's side the strategic defender, one pass, and the click
 // is still card a's first action. The unit's stored level is stated first, then the marked
 // overland requests and conversions run in their stages on the persistent records the combat loads
-// from (run_overland_stages, through native/overland.c), then the combat start (FUN_6B110,
+// from (run_overland_stages, through native/overland.c; none on a CoM 1 unit summoned during the
+// combat, which has no overland existence), then the combat start (FUN_6B110,
 // native/combat_start.c) and the damaged city walls on the battlefield it built, then, for a CoM 1
 // unit summoned during the combat, the summon, then the combat
 // requests (run_requests, through native/combat_casts.c; in CoM 1 the combat stage,
@@ -274,6 +275,14 @@ static EngineState trial_return;
 // for such a spell that can be cast in combat runs again as one, and each that cannot and was
 // stored is refused by the Ruling (RULING_REFUSAL_RETURN_CLEARED); the overland requests do not
 // run again. The combat requests then run once.
+//
+// A unit summoned during the combat (Combat Summoned) has no overland existence (CLAUDE.md,
+// *Rulings*: a card that states an already-converted unit), so the overland stages ran none of
+// its overland requests (run_overland_stages). Here, after the summon and the returns, which
+// refuse it (com1:0xAB0B3..0xAB0C6, 0xAB53A), each of them that can be cast in combat runs as a
+// combat cast, and each that cannot, its eligibility DOS_ELIGIBILITY_OVERLAND_ONLY, is refused by
+// the Ruling (RULING_REFUSAL_SUMMONED_OVERLAND_ONLY), conversions among them, as after a return.
+// No conversion the version offers can be cast in combat; one that could halts.
 static void run_combat_stage(EngineState *g,const NativePreparation *in,int stage){
   int last=-1;
   for(int r=0;r<in->request_count;r++){
@@ -319,6 +328,25 @@ static void run_combat_stage(EngineState *g,const NativePreparation *in,int stag
         g->outcome_stage[r]=(uint8_t)stage;
         g->outcome_overland[r]=0;
       }
+    }
+  }
+  if(in->combat_summoned){
+    if(last>=0)HALT("run_combat_stage: a return stored on a unit summoned during the combat.");
+    for(int r=0;r<in->request_count;r++){
+      const NativeRequest *request=&in->requests[r];
+      if(request->undead_marker||request->animated_earlier||!request_is_overland(request->spell))
+        continue;
+      if(spell_field(request->spell,SPELL_FIELD_ELIGIBILITY)==DOS_ELIGIBILITY_OVERLAND_ONLY){
+        g->outcome[r]=REQUEST_OUTCOME_RULED_OUT;
+        g->outcome_site[r]=RULING_REFUSAL_SUMMONED_OVERLAND_ONLY;
+        g->outcome_caster[r]=(int8_t)(request->beneficial?request->side:1-request->side);
+        g->outcome_stage[r]=(uint8_t)stage;
+        g->outcome_overland[r]=0;
+        continue;
+      }
+      if(request->conversion)
+        HALT("run_combat_stage: a conversion on a summoned unit can be cast in combat.");
+      run_request(g,in,r,request,stage);
     }
   }
   run_requests(g,in,stage);
@@ -637,6 +665,23 @@ static uint32_t run_overland_stage(EngineState *g,const NativePreparation *in,in
 // conversion was admitted. Each admitted conversion is flagged in `outcome_admitted`. Returns the
 // number of conversions admitted.
 static int run_overland_stages(EngineState *g,const NativePreparation *in){
+#if BUILD == COM1
+  // A unit summoned during the combat has no overland existence (CLAUDE.md, *Rulings*): no
+  // overland request or conversion runs on it here, and the combat stage states them
+  // (run_combat_stage). The Undead marker and Animated earlier, which are no casts, state their
+  // refusals of it, which no overland request can change.
+  if(in->combat_summoned){
+    for(int r=0;r<in->request_count;r++){
+      const NativeRequest *request=&in->requests[r];
+      int admitted=0;
+      if(request->undead_marker)admitted=undead_marker(g,in,r,request,0);
+      else if(request->animated_earlier)admitted=animated_earlier(g,in,r,request,0);
+      if(admitted)HALT("run_overland_stages: a conversion admitted a unit summoned during the "
+        "combat.");
+    }
+    return 0;
+  }
+#endif
   uint32_t pending=0;
   if(in->in_place>=0)pending|=1u<<IMPLICIT_IN_PLACE;
   for(int r=0;r<in->request_count;r++)

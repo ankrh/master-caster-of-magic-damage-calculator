@@ -95,7 +95,10 @@
 //     the stages. A request whose admission before an implicit conversion would make that
 //     conversion's admission fail is held back to the stage after it, by the conversion's own
 //     test (tools/oracle.py, *Cast requests*, the hold-back). The combat requests follow every
-//     card's stages;
+//     card's stages. A CoM 1 combat-summoned card has no overland stages: its overland requests
+//     and conversions are the oracle's "after_summon" requests of the combat stage, after the
+//     returns and before the combat requests (the project CLAUDE.md's Ruling on Combat Summoned;
+//     tools/oracle.py, *CoM 1's returns*);
 //   - a cast by player 1 runs through the human player's screens with the two players
 //     relabelled (tools/oracle.py, *Cast requests*, `Casts.relabel`);
 //   - a marked unit enchantment, Haste, Chaos Channels outcome, Prayer, High Prayer, Metal Fires,
@@ -504,7 +507,7 @@ function specFor(state) {
     if (summoned && id.isHero) return skip(`${side}: a combat-summoned hero`);
     // Undead is a mutation of the permanent record (UM_UNDEAD), on a roster card as on a custom one,
     // which the marker's stage states (see the header).
-    staged[side] = { undead: innate.some(k => k in MUTATIONS) };
+    staged[side] = { undead: innate.some(k => k in MUTATIONS), summoned };
     // The Ruling that refuses a combat-summoned unit's Undead marker (the port's
     // RULING_REFUSAL_UNDEAD_COMBAT_SUMMON) is the port's, which the oracle's stated marker does not
     // take.
@@ -685,6 +688,7 @@ function stagedRequests(requests, staged, conversions) {
     && request.overland !== false;
   const out = [];
   for (const side of ['a', 'b']) {
+    if (staged[side].summoned) continue;
     const own = requests.filter(request => request.side === side && overland(request));
     const plain = own.filter(request => !conversions.includes(request.key));
     const stage = () => out.push(...plain.map(request => ({ ...request })));
@@ -729,6 +733,16 @@ function stagedRequests(requests, staged, conversions) {
       if (![1, 15].includes(records[request.spell].class)) continue;
       seen.add(request.key);
       out.push({ ...request, overland: false, after_return: true });
+    }
+  }
+  // A CoM 1 combat-summoned unit has no overland existence: after the returns, each of its
+  // overland requests, conversions included, is cast as a combat cast, or, cast only overland,
+  // refused (the oracle's "after_summon"; `run_combat_stage`, native/prepare.c).
+  for (const side of ['a', 'b']) {
+    if (!staged[side].summoned) continue;
+    for (const request of requests) {
+      if (request.side !== side || !overland(request)) continue;
+      out.push({ ...request, overland: false, after_summon: true });
     }
   }
   out.push(...combat.filter(request => !RETURNS.has(request.key)));

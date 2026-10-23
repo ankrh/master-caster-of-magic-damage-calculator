@@ -1012,7 +1012,8 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'Paladins become Life units, and Centaurs and Catapults Nature units.\n'
     + 'Catapults get Magic weapons.\n'
     + 'A Demon gets Death Touch and Life Steal at −4 and loses its mana, unless\n'
-    + 'Demon: no grant is marked.' },
+    + 'Demon: no grant is marked.\n'
+    + 'Spells that can be cast only overland have no effect on the unit.' },
   demonNoGrant: { tooltip: 'Only for a Combat Summoned Demon.\n'
     + "The Demon's summoning did not give it Death Touch or Life Steal, and it\n"
     + 'keeps its mana.' },

@@ -405,16 +405,26 @@ const dosCurseRollSite = (address, builds) => dosOutcomeSite(address,
 const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   // Combat_Spell_Target_Screen: no target-type test admits the unit (131:0x85F0F..0x8635A); a
   // class-16 curse admits an enemy unit only when its race is below the first magical realm race
-  // (0x0F). Of the classes the port casts through the screen, only class 16's type
-  // (TARGET_TYPE_ENEMY_NORMAL) can fail on the enemy unit a curse targets; any other class halts.
+  // (0x0F). Of the classes the port casts through the screen, class 16's type
+  // (TARGET_TYPE_ENEMY_NORMAL) can fail on the enemy unit a curse targets, and a class-1 or
+  // class-15 unit enchantment's type for its caster's own normal units (TARGET_TYPE_OWN_NORMAL)
+  // on a unit that is not one: in MoM 1.31 and CP 1.60 a unit whose race is a magical realm race
+  // (131:0x8632D), in CoM 1 a unit whose type is at or above the normal/fantastic cut 0x97
+  // (com1:0x8632D..0x8633B). Any other class halts.
   ...dosOutcomeSite('8692E', (outcome, version) => {
     const spell = DOS_SPELL_DATA[version][outcome.spell];
-    if (!spell || spell.type !== SPELL_CLASS_MUNDANE_CURSE) {
-      throw new Error('dosRequestExplanation: the target screen\'s type tests refused spell '
-        + `${outcome.spell}, which is not a class-16 curse.`);
+    if (spell && spell.type === SPELL_CLASS_MUNDANE_CURSE) {
+      return `${spell.name} targets only units whose race is not a magical realm race, and this `
+        + 'unit\'s race is one';
     }
-    return `${spell.name} targets only units whose race is not a magical realm race, and this `
-      + 'unit\'s race is one';
+    if (spell && (spell.type === SPELL_CLASS_UNIT_ENCHANTMENT
+        || spell.type === SPELL_CLASS_UNKNOWN_0F)) {
+      return `only normal units may have ${spell.name} cast on them, and this unit's `
+        + (version === 'com_6.08' ? 'type is not a normal unit type'
+          : 'race is a magical realm race');
+    }
+    throw new Error('dosRequestExplanation: the target screen\'s type tests refused spell '
+      + `${outcome.spell}, which is neither a class-16 curse nor a unit enchantment.`);
   }, DOS_ALL_OUTCOME_BUILDS),
   // Combat_Spell_Target_Screen: the grid the screen reads holds a unit only where its status is
   // 0 (FUN_6D3EE, 131:0x6D606); the CP 1.60 loader sets a sailing transport aside in a city
@@ -580,6 +590,10 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   // proposes them): the return cleared an enchantment only an overland cast gives.
   ['ruling:RETURN_CLEARED', 'the unit was killed and returned, which cleared this enchantment, '
     + 'and it can be cast only overland'],
+  // A unit summoned during the combat (`run_combat_stage`, native/prepare.c; CLAUDE.md, *Rulings*:
+  // a card that states an already-converted unit).
+  ['ruling:SUMMONED_OVERLAND_ONLY', 'the unit was summoned during the combat, and this spell can '
+    + 'be cast only overland'],
 ]));
 
 // The explanation, `{ message }`, of the request outcome `outcome` (dosNativeOutcomes) that was

@@ -643,7 +643,7 @@ definePresets({
   // A Combat Summoned unit's slot is not rebuilt before the summon loads it
   // (`Reference docs/DOS reconstructed/F841.com1-summon-vacant-slot.evidence.md`).
   combatSummonedLionheartCoM1: {
-    desc: 'A Combat Summoned CoM 1 unit with Lionheart. In the game the summon appends the unit past every battle slot the combat start rebuilds (FUN_75BE4, com1:0x75BF3..0x75C09), so no rebuild divides Lionheart\'s 8 hit points by a record\'s figures before Load_Battle_Unit has copied them; the port makes no combat-start rebuild with no unit loaded. Loaded, the unit has 2 figures of 2 + 8 / 2 = 6 hit points (com1:0x8E943..0x8E94C) and melee 2 + 3 (com1:0x8F682). At 100% against Defense 0 it deals 10, and B\'s counterattack deals 20 regular damage, published capped at A\'s 12 hit points. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated. Without Lionheart both are 4.',
+    desc: 'A Combat Summoned CoM 1 unit with Lionheart, which on the summoned unit, having no overland existence, is a combat cast after the summon (the project CLAUDE.md, *Rulings*). In the game the summon appends the unit past every battle slot the combat start rebuilds (FUN_75BE4, com1:0x75BF3..0x75C09), so no rebuild reads the slot before Load_Battle_Unit has copied the unit; the port makes no combat-start rebuild with no unit loaded. With Lionheart the unit has 2 figures of 2 + 8 / 2 = 6 hit points (com1:0x8E943..0x8E94C) and melee 2 + 3 (com1:0x8F682). At 100% against Defense 0 it deals 10, and B\'s counterattack deals 20 regular damage, published capped at A\'s 12 hit points. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated. Without Lionheart both are 4.',
     version: V_COM,
     a: { figs:2, atk:2, toHitMod:70, def:0, hp:2, abilities: { combatSummoned: true, lionheart: true } },
     b: { atk:20, toHitMod:70, def:0, hp:20 },
@@ -657,7 +657,7 @@ definePresets({
   // A Combat Summoned roster Zombies card states the unit the summon's Create_Unit makes, with no
   // in-place conversion (Zombie Mastery) stated before it.
   zombiesCombatSummonedHolyWeaponRefusedCoM1: {
-    desc: 'A Combat Summoned roster Zombies card is the unit the class-0 summon creates, `Create_Unit(type, owner, 0, 0, 9, 2000)` (com1:0x82F04..0x82F21; F455.3.com1-summon.evidence.md): a Zombies row from the start, with no High Men Spearmen for Zombie Mastery to convert. Holy Weapon, cast overland on that Fantastic row, is refused by the target screen (com1:0xB323A), so the Zombies deal 6.652, as without it, all undeath damage from their Create Undead. Admitted on a Spearmen before an in-place conversion it would survive onto the Zombies and raise their To Hit, for 8.758. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.',
+    desc: 'A Combat Summoned roster Zombies card is the unit the class-0 summon creates, `Create_Unit(type, owner, 0, 0, 9, 2000)` (com1:0x82F04..0x82F21; F455.3.com1-summon.evidence.md): a Zombies row from the start, with no High Men Spearmen for Zombie Mastery to convert. The summoned unit has no overland existence, so Holy Weapon, which can also be cast overland, is a combat cast after the summon (the project CLAUDE.md, *Rulings*), and the combat target screen refuses it: its target type is the normal units of the caster, and the Zombies type is at or above the normal/fantastic cut 0x97 (com1:0x8632D..0x8633B, refused at 0x8692E). The Zombies deal 6.652, as without it, all undeath damage from their Create Undead. Admitted on a Spearmen before an in-place conversion it would survive onto the Zombies and raise their To Hit, for 8.758. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.',
     version: V_COM,
     aUnitName: 'Zombies',
     a: { abilities: { combatSummoned: true, holyWeapon: true } },
@@ -666,13 +666,30 @@ definePresets({
       regDmgToB: 0, sdRegDmgToB: 0, undDmgToB: 6.652, sdUndDmgToB: 2.472 },
   },
   zombiesCombatSummonedFlameBladeRefusedCoM1: {
-    desc: 'As zombiesCombatSummonedHolyWeaponRefusedCoM1 for Flame Blade, which the target screen likewise refuses on the summoned Zombies row (com1:0xB323A): the Zombies deal 6.652. Admitted on a Spearmen before an in-place conversion it would raise their melee to 7, for 13.368. The record and attack instruments agree, the attack enumerated.',
+    desc: 'As zombiesCombatSummonedHolyWeaponRefusedCoM1 for Flame Blade, whose combat cast the target screen likewise refuses on the summoned Zombies type (com1:0x8692E): the Zombies deal 6.652. Admitted on a Spearmen before an in-place conversion it would raise their melee to 7, for 13.368. The record and attack instruments agree, the attack enumerated.',
     version: V_COM,
     aUnitName: 'Zombies',
     a: { abilities: { combatSummoned: true, flameBlade: true } },
     b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
     expected: { dmgToA: 1.287, sdDmgToA: 1.112, dmgToB: 6.652, sdDmgToB: 2.472,
       regDmgToB: 0, sdRegDmgToB: 0, undDmgToB: 6.652, sdUndDmgToB: 2.472 },
+  },
+  // A Combat Summoned unit has no overland existence (the project CLAUDE.md, *Rulings*: a card
+  // that states an already-converted unit): a spell that can be cast only overland is refused on
+  // it, and one that can also be cast in combat is a combat cast after the summon.
+  combatSummonedEnduranceRefusedCoM1: {
+    desc: 'A Combat Summoned CoM 1 unit marked Endurance, a spell that can be cast only overland (SPELLDAT eligibility 1): the summoned unit has no overland existence, so the Ruling refuses it, and Defense stays 2. The counterattack of B, 6 at 100% To Hit against 2 Defense dice at 30%, deals 6 - 0.6 = 5.4; the 1 melee die of A at 30% deals 0.3. The +2 Defense of Endurance, as on the same card not summoned, would give 6 - 1.2 = 4.8. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.',
+    version: V_COM,
+    a: { figs:1, atk:1, def:2, hp:20, abilities: { combatSummoned: true, endurance: true } },
+    b: { atk:6, toHitMod:70, def:0, hp:50 },
+    expected: { dmgToA: 5.400, sdDmgToA: 0.648, dmgToB: 0.300, sdDmgToB: 0.458 },
+  },
+  combatSummonedIronSkinCombatCastCoM1: {
+    desc: 'The same card marked Iron Skin instead, a spell that can also be cast in combat (SPELLDAT eligibility 0): on the summoned unit it is a combat cast after the summon, through the combat target screen and resolver, and gives +5 Defense. The counterattack of B, 6 at 100% against 7 Defense dice at 30%, deals 6 - 2.1 = 3.9 (3.901 with the die of the engine); A deals 0.3. Refused, it would leave 5.4. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.',
+    version: V_COM,
+    a: { figs:1, atk:1, def:2, hp:20, abilities: { combatSummoned: true, ironSkin: true } },
+    b: { atk:6, toHitMod:70, def:0, hp:50 },
+    expected: { dmgToA: 3.901, sdDmgToA: 1.212, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
   // The pair below witnesses the DOS Shatter cast and its target class:
   // `shatterBeforeSupremeLightCoM` above is the only other DOS Shatter card, and it states a To

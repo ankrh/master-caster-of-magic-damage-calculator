@@ -449,17 +449,20 @@ function nativeRequestSites(build) {
   const stores = [...prepare.matchAll(/outcome_site\[[^\]]*\]\s*=([^;]*);/g)]
     .map(m => m[1].replace(/\s+/g, ''));
   // CoM 1's combat stage also restores a return's own site after taking its stores back
-  // (`site`), and names its Ruling's refusal (`run_combat_stage`); its Animated earlier names
-  // the test its admission returns (`animated_earlier`, `refused`).
+  // (`site`), and names its Rulings' refusals after a return and on a unit summoned during the
+  // combat (`run_combat_stage`); its Animated earlier names the test its admission returns
+  // (`animated_earlier`, `refused`).
   const returnStores = build === 'COM1'
-    ? ['(uint32_t)refused', 'RULING_REFUSAL_RETURN_CLEARED', 'site'] : [];
+    ? ['(uint32_t)refused', 'RULING_REFUSAL_RETURN_CLEARED',
+      'RULING_REFUSAL_SUMMONED_OVERLAND_ONLY', 'site'] : [];
   assertEqual(JSON.stringify(stores.sort()), JSON.stringify(['(uint32_t)cast.refused',
     '(uint32_t)refusal', '(uint32_t)resolved.site', '(uint32_t)screen.refused', '0',
     ...returnStores].sort()),
   'a request\'s site is the screen\'s, the overland cast\'s, the resolver\'s, the Undead '
     + 'marker\'s, a CoM 1 return\'s or Animated earlier\'s refusal, and a stored overland '
     + 'request\'s none');
-  const returnRulings = build === 'COM1' ? ['ruling:RETURN_CLEARED'] : [];
+  const returnRulings = build === 'COM1'
+    ? ['ruling:RETURN_CLEARED', 'ruling:SUMMONED_OVERLAND_ONLY'] : [];
   // CoM 1's Animated earlier: each address its admission returns, which `animated_earlier`
   // stores as its `refused`.
   const animatedSites = [];
