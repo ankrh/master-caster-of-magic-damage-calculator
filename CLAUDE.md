@@ -279,6 +279,9 @@ Where the calculator cannot know what happened before the click, these rulings d
 - A unit's stored level at the click is `Calc_Unit_Level` of the card's stated base experience,
   Heroism, Crusade and the owner's Warlord retort (MoM 1.31: the game recomputes it every turn
   and when Crusade or Heroism is cast), not a level left stale by an earlier state.
+  In CoM 1 a Combat Summoned unit's stored level is the 0 `Create_Unit` stores
+  (`com1:0x97CF5`): no `Calc_Unit_Level` store reaches it before the click, so Crusade and the
+  Warlord retort raise it only through `BU_Apply_Level_Bonus`'s Heroism floor (`com1:0x8F8EE`).
 - A unit of a Fantastic type row is stated as the game creates it, at level 0 with no weapon
   quality (MoM 1.31 and CP 1.60 `Create_Unit`, 0x97C9A, 0x97CFC; CoM 1 0x97CF5, 0x97D1B), except
   that Zombies, and in MoM 1.31 and CP 1.60 Werewolves, keep the card's weapon quality, since the
