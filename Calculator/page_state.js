@@ -440,15 +440,19 @@ function cardInVersionRange(card, version) {
 // `version`'s control offers stated at that value, as the card's is (`cardInVersionRange`).
 function matrixInVersionRange(matrix, version) {
   let next = matrix;
-  for (const field of CARD_FIELDS.filter(row => row.maxIn && row.matrix)) {
+  const clamp = (box, key, field) => {
+    if (!Array.isArray(next[box])) return;
     const { max } = fieldNumberRange(field, version);
-    for (const box of ['a', 'b']) {
-      if (!Array.isArray(next[box])) continue;
-      const rows = next[box].map(row => (row && row.key === field.matrix.key
-        && typeof row.value === 'number' && numberControlEntry(field, row.value) !== null
-        && row.value > max ? { ...row, value: max } : row));
-      if (rows.some((row, i) => row !== next[box][i])) next = { ...next, [box]: rows };
-    }
+    const rows = next[box].map(row => (row && row.key === key
+      && typeof row.value === 'number' && numberControlEntry(field, row.value) !== null
+      && row.value > max ? { ...row, value: max } : row));
+    if (rows.some((row, i) => row !== next[box][i])) next = { ...next, [box]: rows };
+  };
+  for (const field of CARD_FIELDS.filter(row => row.maxIn && row.matrix)) {
+    for (const box of ['a', 'b']) clamp(box, field.matrix.key, field);
+  }
+  for (const field of GLOBAL_FIELDS.filter(row => row.maxIn && row.matrix !== false)) {
+    clamp('global', field.key, field);
   }
   return next;
 }

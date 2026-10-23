@@ -105,7 +105,10 @@ function editMatrixRow(box, key, patch) {
 function matrixPropertyDef(box, key, version = pageState.version) {
   if (box === 'global') {
     const def = MATRIX_GLOBAL_DEFS.find(d => d.key === key);
-    return def ? { ...def, label: globalControlLabel(key, version) } : null;
+    // A number row offers the range its field offers under `version` (`fieldNumberRange`).
+    const range = def && def.type === 'num'
+      ? fieldNumberRange(GLOBAL_FIELDS.find(field => field.key === key), version) : {};
+    return def ? { ...def, ...range, label: globalControlLabel(key, version) } : null;
   }
   if (key === 'heroRank') return { key, label: 'Hero rank', type: 'select', hero: true,
     options: DOS_HERO_RANKS.map(def => [def.id, def.label]) };
