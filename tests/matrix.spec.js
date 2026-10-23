@@ -143,7 +143,12 @@ test('matrix deadline fallback is repeatable, marked and fixed', async ({ page }
   expect(sampled.length).toBeGreaterThan(0);
   expect(sampled.every(c => c.note.includes('100,000 samples'))).toBe(true);
   expect(report.marks).toBe(sampled.length);
-  expect(report.csv).toContain('≈');
+  // The values stay numbers; the estimated cells are marked in a second grid.
+  const [values, estimates] = report.csv.split('\r\n\r\n');
+  expect(values).not.toContain('≈');
+  expect(estimates.split('\r\n')[0]).toMatch(/^Estimated from samples \(1 = estimated\),/);
+  expect(estimates.split('\r\n').slice(1).join(',').split(',').filter(v => v === '1').length)
+    .toBe(sampled.length);
   expect(report.fixedDeadline).toBe(60);
   expect(report.restoredKeys).toBe('a,b,global');
   expect(report.savedKeys).toBe('a,b,global');
@@ -177,6 +182,152 @@ test('a restarted matrix discards the cancelled worker result', async ({ page })
   expect(report.restarted).toEqual(report.repeated);
   expectNoConsoleErrors(errors);
 });
+
+// A computed cell's tooltip is built on first hover from the means behind its value and what each
+// unit's marked effects did; a header's from its unit. A melee cell neither side damages shows
+// 0/0, and the legend explains each cell kind.
+for (const version of portedVersions()) {
+  test(`matrix cells and headers explain themselves (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    await setValue(page, 'gameVersion', version);
+    await page.evaluate(() => {
+      const originalRows = predefinedMatrixUnitRows;
+      predefinedMatrixUnitRows = (...args) => originalRows(...args)
+        .filter(row => /^(Catapult|High Men Spearmen)$/.test(row.label));
+      pageState = { ...pageState, matrix: { ...pageState.matrix,
+        a: [{ key: 'bless', enabled: true, value: true }] } };
+    });
+    await page.click('#meleeMatrixBtn');
+    await page.waitForSelector('#matrixTableWrap table');
+    const hover = async locator => {
+      await locator.hover();
+      await expect(page.locator('#tt')).toBeVisible();
+      return page.locator('#tt').textContent();
+    };
+    const cellOf = (attacker, defender) => page.locator(`#matrixTableWrap td[data-atk-idx="${
+      attacker}"][data-def-idx="${defender}"]`);
+    const indexes = await page.evaluate(() => ({
+      spearmen: matrixCache.rows.findIndex(row => row.info.label === 'High Men Spearmen'),
+      catapultA: matrixCache.rows.findIndex(row => row.info.label === 'Catapult'),
+      catapultB: matrixCache.defenders.findIndex(row => row.label === 'Catapult'),
+      spearmenB: matrixCache.defenders.findIndex(row => row.label === 'High Men Spearmen'),
+    }));
+    const computed = await hover(cellOf(indexes.spearmen, indexes.catapultB));
+    expect(computed).toContain('High Men Spearmen attacks Catapult in melee');
+    expect(computed).toMatch(/Damage to Catapult: \d+\.\d\d of \d+ HP \(/);
+    expect(computed).toMatch(/Value: .* = /);
+    expect(computed).toContain('High Men Spearmen (attacker):');
+    expect(computed).toMatch(/Landed: Bless\.|Bless: No effect: /);
+    const none = cellOf(indexes.catapultA, indexes.catapultB);
+    await expect(none).toHaveText('0/0');
+    await expect(none).toHaveClass(/matrix-cell-nodamage/);
+    expect(await hover(none)).toContain('Neither side deals damage.');
+    const header = await hover(page.locator(`#matrixTableWrap th[data-def-idx="${indexes.spearmenB}"]`));
+    expect(header).toMatch(/^High Men Spearmen \(defender\): Normal/);
+    await expect(page.locator('.matrix-legend')).toContainText('neither side deals damage');
+    await expect(page.locator('.matrix-legend')).toContainText('not computed');
+    const csv = await page.evaluate(() => buildMatrixCsv());
+    expect(csv).toContain('0/0');
+    expectNoConsoleErrors(errors);
+  });
+}
+
+// A row whose preparation halts fails its own cells, named, and the rest of the matrix computes.
+test('a unit that fails to prepare fails only its cells, and names itself', async ({ page }) => {
+  const errors = await openCalculator(page);
+  const report = await page.evaluate(async () => {
+    const originalRows = predefinedMatrixUnitRows;
+    predefinedMatrixUnitRows = (prefix, ...args) => originalRows(prefix, ...args)
+      .filter(row => /^High Men (Spearmen|Swordsmen)$/.test(row.label))
+      .map(row => (prefix === 'b' && row.label === 'High Men Swordsmen'
+        ? { ...row, state: { ...row.state, cityPosition: 'bogus' } } : row));
+    document.getElementById('matrixModal').classList.add('is-open');
+    const completed = await renderMatrixSnapshot();
+    const failed = matrixCache.defenders.findIndex(row => row.label === 'High Men Swordsmen');
+    const cells = matrixCache.rows.flatMap(row => row.cells);
+    return { completed, frame: document.getElementById('matrixFrame').className,
+      status: document.getElementById('matrixStatus').textContent,
+      failedCells: cells.filter(cell => cell.defenderIndex === failed).map(cell =>
+        [cell.error, matrixCellPresentation(cell, 'melee').text]),
+      otherCells: cells.filter(cell => cell.defenderIndex !== failed).map(cell =>
+        [cell.error, typeof cell.ratio]) };
+  });
+  expect(report.completed).toBe(true);
+  expect(report.frame).not.toContain('is-failed');
+  expect(report.status).toContain('High Men Swordsmen (defender) could not be prepared');
+  expect(report.failedCells.length).toBe(2);
+  for (const [error, text] of report.failedCells) {
+    expect(error).toMatch(/^Calculation error: High Men Swordsmen \(defender\) could not be prepared: /);
+    expect(text).toBe('!');
+  }
+  expect(report.otherCells).toEqual([[null, 'number'], [null, 'number']]);
+  // The halt is reported to the console once; it is not a normal interaction's.
+  expect(errors.filter(e => !/High Men Swordsmen \(defender\) could not be prepared/.test(e)))
+    .toEqual([]);
+});
+
+// The sort checkboxes are saved with the matrix state, and the stored state restores them. (The
+// test opener clears storage on every load, so the restore is read from the stored blob.)
+test('the matrix sort checkboxes are saved and restored', async ({ page }) => {
+  const errors = await openCalculator(page);
+  await page.evaluate(() => {
+    const el = document.getElementById('matrixSortAttackers');
+    el.checked = false;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect.poll(() => page.evaluate(() => {
+    const saved = localStorage.getItem(PAGE_STATE_KEY);
+    return saved && JSON.parse(lzDecode(saved)).matrix.sort;
+  })).toEqual({ attackers: false, defenders: true });
+  const report = await page.evaluate(() => {
+    const stored = JSON.parse(lzDecode(localStorage.getItem(PAGE_STATE_KEY)));
+    // Back to a fresh page's ticks, then the stored state committed as a restore commits it.
+    setPageMatrix(withMatrixSort(pageState.matrix, { attackers: true, defenders: true }));
+    writeMatrixSortControls();
+    const fresh = [document.getElementById('matrixSortAttackers').checked, pageState.matrix.sort];
+    commitPageState(restoredPageState(stored));
+    return { fresh, restored: [document.getElementById('matrixSortAttackers').checked,
+      document.getElementById('matrixSortDefenders').checked, matrixSortState()] };
+  });
+  expect(report.fresh).toEqual([true, undefined]);
+  expect(report.restored).toEqual([false, true, { attackers: false, defenders: true }]);
+  expectNoConsoleErrors(errors);
+});
+
+// A City position row starts the defender on a wall square and the attacker outside; a wall
+// global marks itself as having no effect while the positions keep the attack off the walls.
+for (const version of portedVersions()) {
+  test(`the matrix's wall globals say when the City positions leave them no effect (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    await setValue(page, 'gameVersion', version);
+    const report = await page.evaluate(() => {
+      document.getElementById('matrixSidePanel').classList.add('open');
+      const restore = renderMatrixSnapshot;
+      renderMatrixSnapshot = async () => { renderAllMatrixPropLists(); return true; };
+      const marks = () => [...document.querySelectorAll('#matrixGlobalOptions .matrix-no-effect-mark')]
+        .map(mark => mark.dataset.tooltip);
+      addMatrixProperty('global', 'cityWalls');
+      const outside = marks();
+      addMatrixProperty('b', 'cityPosition');
+      addMatrixProperty('a', 'cityPosition');
+      renderAllMatrixPropLists();
+      const positions = [matrixSideSetting('a', 'cityPosition'), matrixSideSetting('b', 'cityPosition')];
+      const placed = marks();
+      editMatrixRow('a', 'cityPosition', { value: 'inner' });
+      renderAllMatrixPropLists();
+      const attackerInside = marks();
+      renderMatrixSnapshot = restore;
+      return { outside, positions, placed, attackerInside };
+    });
+    expect(report.outside).toEqual(['No effect: the defender stands outside the city; a City '
+      + 'position row in Defender settings places it inside.']);
+    expect(report.positions).toEqual(['outside', 'wall']);
+    expect(report.placed).toEqual([]);
+    expect(report.attackerInside).toEqual([expect.stringMatching(
+      /^No effect: the attacker stands inside the city, and .+ acts only on an attack from outside it\.$/)]);
+    expectNoConsoleErrors(errors);
+  });
+}
 
 async function useSmallRoster(page) {
   await page.evaluate((limit) => {
@@ -542,6 +693,33 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
   });
 }
 
+// On a phone the drawer overlays the matrix rather than squeezing it, the close button stays
+// clear of the title, and the name column leaves room for the cells.
+test('on a phone the matrix keeps its width under the open drawer', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const errors = await openCalculator(page);
+  await useSmallRoster(page);
+  await openMeleeMatrix(page);
+  const measure = () => page.evaluate(() => {
+    const rect = el => el.getBoundingClientRect();
+    const wrap = rect(document.getElementById('matrixTableWrap'));
+    const title = rect(document.getElementById('matrixTitle'));
+    const close = rect(document.getElementById('matrixClose'));
+    const nameColumn = rect(document.querySelector('#matrixTableWrap tbody th'));
+    return { wrapWidth: wrap.width, nameShare: nameColumn.width / wrap.width,
+      closeClear: close.left >= title.right || close.top >= title.bottom || close.bottom <= title.top };
+  });
+  const closed = await measure();
+  await page.click('#matrixSideToggle');
+  await expect(page.locator('#matrixSidePanel')).toHaveClass(/open/);
+  await page.waitForTimeout(300);
+  const open = await measure();
+  expect(closed.nameShare).toBeLessThan(0.4);
+  expect(open.wrapWidth).toBeCloseTo(closed.wrapWidth, 0);
+  expect(closed.closeClear && open.closeClear).toBe(true);
+  expectNoConsoleErrors(errors);
+});
+
 // --- Spell Lock as a matrix defender property ---
 test('the matrix offers Spell Lock as a defender property in exactly the gated versions', async ({ page }) => {
   const errors = await openCalculator(page);
@@ -607,6 +785,8 @@ test('matrix cell batches retain identities out of order, discard late replies a
             sampled: new Array(message.count).fill(false),
             refused: new Array(message.count).fill(false),
             rankings: new Array(message.count).fill(null),
+            damage: new Array(message.count).fill(null),
+            errors: new Array(message.count).fill(null),
           } });
         }, message.start === 0 ? 30 : 0);
       }

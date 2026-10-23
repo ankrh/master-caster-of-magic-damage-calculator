@@ -20,11 +20,7 @@ async function renderMatrixSnapshot() {
   if (titleEl) {
     titleEl.textContent = isRangedMatrix ? 'Ranged Matrix' : 'Melee Matrix';
   }
-  if (noteEl) {
-    noteEl.textContent = isRangedMatrix
-      ? 'Value shown is the % HP damage done to the defender.'
-      : 'Value shown is the % HP damage done to the defender divided by % HP damage done to the attacker.';
-  }
+  if (noteEl) renderMatrixNote(noteEl, isRangedMatrix);
   if (versionEl && gameVersion) {
     versionEl.textContent = `Game version: ${gameVersion.selectedOptions[0].textContent}`;
   }
@@ -52,6 +48,7 @@ async function renderMatrixSnapshot() {
     if (matrixDisplayRun !== displayRun) return false;
     matrixCache = cache;
     renderMatrixTable();
+    renderMatrixErrors(cache);
     setMatrixFrameState(null);
     matrixDisplayTiming.completeMs = performance.now() - startedAt;
     return true;
@@ -73,6 +70,89 @@ async function renderMatrixSnapshot() {
 
 let matrixDisplayRun = null;
 let matrixDisplayTiming = null;
+
+// The header's note: what a cell's value is, and a legend of the cells that show no plain value.
+function renderMatrixNote(noteEl, isRangedMatrix) {
+  const value = document.createElement('div');
+  value.textContent = isRangedMatrix
+    ? 'Value shown is the % HP damage done to the defender.'
+    : 'Value shown is the % HP damage done to the defender divided by % HP damage done to the attacker.';
+  const legend = document.createElement('div');
+  legend.className = 'matrix-legend';
+  const items = [
+    ['matrix-cell-sampled', '≈1.2', 'estimated from samples'],
+    ...(isRangedMatrix ? [] : [['matrix-cell-nodamage', '0/0', 'neither side deals damage']]),
+    ['matrix-cell-refused', '—', 'attack refused'],
+    ['matrix-cell-unsupported', '—', 'not computed'],
+    ['matrix-cell-error', '!', 'calculation error'],
+  ];
+  for (const [className, mark, text] of items) {
+    const item = document.createElement('span');
+    item.className = 'matrix-legend-item';
+    const swatch = document.createElement('span');
+    swatch.className = `matrix-legend-swatch ${className}`;
+    swatch.textContent = mark;
+    item.append(swatch, ` ${text}`);
+    legend.append(item);
+  }
+  const hint = document.createElement('span');
+  hint.className = 'matrix-legend-item matrix-legend-hint';
+  hint.textContent = 'Hover a cell for details; click it to open the matchup.';
+  legend.append(hint);
+  noteEl.replaceChildren(value, legend);
+}
+
+// The status line under the header: the rows and cells whose calculation halted, each named,
+// which their cells show as errors (`matrixCellPresentation`). Each is also reported to the
+// console once.
+function renderMatrixErrors(cache) {
+  const status = matrixStatusElement();
+  const failures = [...cache.rows.map(row => row.info), ...cache.defenders]
+    .filter(row => row.preparation && row.preparation.failed);
+  const cellErrors = cache.rows.reduce((sum, row) => sum
+    + row.cells.filter(cell => cell.error && !cell.rowError).length, 0);
+  const lines = failures.map(row => matrixRowFailureText(row));
+  if (cellErrors) {
+    lines.push(`${cellErrors} matchup${cellErrors === 1 ? '' : 's'} could not be calculated.`);
+  }
+  for (const line of lines) console.error('Matrix calculation error: ' + line);
+  status.textContent = lines.length
+    ? `Calculation errors (cells marked !; hover one for its error): ${lines.join(' ')}` : '';
+  status.hidden = !lines.length;
+}
+
+function matrixStatusElement() {
+  let status = document.getElementById('matrixStatus');
+  if (!status) {
+    status = document.createElement('div');
+    status.id = 'matrixStatus';
+    status.className = 'matrix-status';
+    status.setAttribute('role', 'status');
+    status.hidden = true;
+    const frame = document.getElementById('matrixFrame');
+    frame.parentNode.insertBefore(status, frame);
+  }
+  return status;
+}
+
+// A row whose preparation halted, in plain words: the unit, its side, the marked effects without
+// any one of which it prepares (`matrixPrepareItem`, `ui_matrix_worker.js`), and the error.
+function matrixRowFailureText(row) {
+  const { failed, culprits } = row.preparation;
+  const side = row.state.prefix === 'b' ? 'defender' : 'attacker';
+  const version = pageState.version;
+  const labels = (culprits || []).map(uiKey => matrixControlLabel(row.state.prefix, uiKey, version));
+  return `${row.label} (${side}) could not be prepared`
+    + (labels.length ? ` with ${labels.join(' or ')}` : '') + `: ${failed}`;
+}
+
+// The label of the control `control` a request outcome names: a card control's uiKey on side
+// `side`, or a global's key for side null.
+function matrixControlLabel(side, control, version) {
+  if (side === null) return globalControlLabel(control, version) || control;
+  const def = abilityUiDefs().find(entry => cardStateAbilityUiKey(entry) === control);
+  return (def && controlLabel(def, version)) || control;
+}
 
 // The matrix frame's state: null shows `matrixCache` as current; 'calculating' and 'failed' grey
 // it as stale under the progress overlay, which takes the pointer, so a stale cell neither shows
@@ -249,6 +329,7 @@ function predefinedMatrixUnitRows(prefix, enchantmentRows) {
       return {
         label: unit.name,
         matchText: [unit.name, unit.category, unit.race, classTag].filter(Boolean).join(' '),
+        classTag,
         realmClass,
         unitId: String(unit.id),
         state,
@@ -450,16 +531,18 @@ function matrixWorkerRequest(worker, message, run) {
 }
 
 // Prepares each distinct row once, spread over the workers, and gives every row its preparation
-// as the worker returns it (`dosNativePreparedUnit`): its packed NativeUnit, or the reasons the
-// port does not prepare it.
+// as the worker returns it (`matrixPrepareItem`, `ui_matrix_worker.js`): its packed NativeUnit
+// with its request outcomes, the reasons the port does not prepare it, or the error its
+// preparation halted on. `groups` are `[side, rows, marked]`, `marked` the uiKeys of the side's
+// matrix-marked controls.
 async function matrixPrepareRows(groups, context, workers, run, engine) {
   const distinct = new Map();
   const jobs = [];
-  for (const [side, rows] of groups) for (const row of rows) {
+  for (const [side, rows, marked] of groups) for (const row of rows) {
     const key = `${side}:${JSON.stringify(row.state)}`;
     if (!distinct.has(key)) {
       distinct.set(key, jobs.length);
-      jobs.push({ state:row.state, side });
+      jobs.push({ state:row.state, side, marked });
     }
     row.preparationIndex = distinct.get(key);
   }
@@ -608,7 +691,8 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   let attackers, input;
   try {
     if (dosEngineServes(version)) engine = await dosEngineModule(version);
-    await matrixPrepareRows([['b',defenders],['a',candidateAttackers]], context, workers, run, engine);
+    await matrixPrepareRows([['b', defenders, Object.keys(defenderEnchantments)],
+      ['a', candidateAttackers, Object.keys(attackerEnchantments)]], context, workers, run, engine);
     // The ranged roster filter reads the prepared unit's own ranged attack.
     attackers = candidateAttackers.filter(row => !isRangedMatrix
       || !row.preparation.supported
@@ -628,18 +712,28 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     throw error;
   }
 
+  // A cell of a row whose preparation halted carries that row's error (`rowError`); `damage` is
+  // a computed cell's means and remaining HP (`ui_matrix_worker.js`).
+  const rowError = row => (row.preparation.failed ? matrixRowFailureText(row) : null);
   const rows = attackers.map((attackerInfo, attackerIndex) => ({
     attackerIndex,
     info: attackerInfo,
-    cells: defenders.map((_, defenderIndex) => ({
-      defenderIndex,
-      ratio: undefined,
-      unsupported: null,
-      note: null,
-      sampled: false,
-      refused: false,
-      refusalRanking: null,
-    })),
+    cells: defenders.map((defenderInfo, defenderIndex) => {
+      const failure = rowError(attackerInfo) || rowError(defenderInfo);
+      const error = failure && `Calculation error: ${failure}`;
+      return {
+        defenderIndex,
+        ratio: undefined,
+        unsupported: null,
+        note: null,
+        sampled: false,
+        refused: false,
+        refusalRanking: null,
+        damage: null,
+        error,
+        rowError: !!error,
+      };
+    }),
   }));
   const cache = {
     allAttackerIndexes: attackers.map((_, i) => i),
@@ -652,7 +746,8 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   if (onProgress) onProgress(0, attackers.length * defenders.length);
   // Every worker gets the input region, the context and each row's support, and pulls from one
   // work queue.
-  const support = row => row.preparation.supported ? { supported: true } : row.preparation;
+  const support = row => (row.preparation.supported ? { supported: true }
+    : { supported: false, unsupported: row.preparation.unsupported || [] });
   const initialization = { context, input, attackers: attackers.map(support),
     defenders: defenders.map(support) };
   // Each worker is initialized and then takes batches from one queue until it is empty. The run
@@ -686,11 +781,10 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
         const start = nextCell;
         const count = Math.min(MATRIX_CELL_BATCH_SIZE, totalCells - start);
         nextCell += count;
-        const { ratios, reasons, notes, sampled, refused, rankings } =
+        const { ratios, reasons, notes, sampled, refused, rankings, damage, errors } =
           await matrixWorkerRequest(worker, { type: 'cells', start, count }, run);
-        if (ratios.length !== count || reasons.length !== count || notes.length !== count
-            || sampled.length !== count || refused.length !== count
-            || rankings.length !== count) {
+        if ([ratios, reasons, notes, sampled, refused, rankings, damage, errors]
+          .some(values => !Array.isArray(values) || values.length !== count)) {
           throw new Error('Matrix worker returned an unexpected cell batch.');
         }
         for (let i = 0; i < count; i++) {
@@ -703,6 +797,8 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
           cell.sampled = sampled[i];
           cell.refused = refused[i];
           cell.refusalRanking = rankings[i];
+          cell.damage = damage[i];
+          if (errors[i]) cell.error = `Calculation error in this matchup: ${errors[i]}`;
         }
         completedCells += count;
         if (onProgress) onProgress(completedCells, totalCells);
@@ -736,19 +832,110 @@ function escHtmlAttr(s) {
   return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// An unsupported cell and a refused attack show a dash, with the reasons the port does not
-// execute it or the engine's refusal as the tooltip.
+// Whether a computed melee cell is one in which neither side deals damage. Its ratio is 1, which
+// the rankings count as an even trade (`meleeMatrixSortKey`); the page shows it as `0/0`, and the
+// CSV export likewise.
+function matrixCellNoDamage(cell, mode) {
+  if (mode === 'ranged' || !cell.damage || cell.ratio === null) return false;
+  const [meanA, meanB, aRemHP, bRemHP] = cell.damage;
+  return (meanA === 0 || aRemHP <= 0) && (meanB === 0 || bRemHP <= 0);
+}
+
+// A refused attack and an unsupported cell show a dash, styled apart, with the engine's refusal
+// or the reasons the port does not execute it as the tooltip; a cell whose calculation halted
+// shows `!` with its error. A computed cell's tooltip is built when it is first hovered
+// (`matrixComputedCellTooltip`), so it is not carried here.
 function matrixCellPresentation(cell, mode) {
+  if (cell.error) return { className: 'matrix-cell matrix-cell-error',
+    text: '!', tooltip: cell.error, background: '', color: '' };
   if (cell.refused) return { className: 'matrix-cell matrix-cell-refused',
     text: '—', tooltip: cell.note, background: '', color: '' };
   if (cell.ratio === null) return { className: 'matrix-cell matrix-cell-unsupported',
     text: '—', tooltip: 'Not computed: ' + (cell.unsupported || []).join('; '),
     background: '', color: '' };
+  const sampled = cell.sampled ? ' matrix-cell-sampled' : ' matrix-cell-exact';
+  if (matrixCellNoDamage(cell, mode)) return { className: 'matrix-cell matrix-cell-nodamage' + sampled,
+    text: (cell.sampled ? '≈' : '') + '0/0', tooltip: null, background: '', color: '' };
   const color = (mode === 'ranged' ? rangedMatrixCellColor : meleeMatrixCellColor)(cell.ratio);
-  return { className: 'matrix-cell'
-      + (cell.sampled ? ' matrix-cell-sampled' : ' matrix-cell-exact'),
+  return { className: 'matrix-cell' + sampled,
     text: (cell.sampled ? '≈' : '') + formatMatrixRatioValue(cell.ratio, mode),
-    tooltip: cell.note || '', background: color.background, color: color.textColor };
+    tooltip: null, background: color.background, color: color.textColor };
+}
+
+function formatMatrixPercent(share) {
+  const percent = share * 100;
+  return percent > 0 && percent < 0.1 ? '<0.1%' : `${percent.toFixed(1)}%`;
+}
+
+// A computed cell's tooltip: the matchup, each side's mean damage taken against its remaining HP
+// behind the value, the estimate's note, and what each unit's marked effects did.
+function matrixComputedCellTooltip(cell, attacker, defender, mode) {
+  const [meanA, meanB, aRemHP, bRemHP] = cell.damage;
+  const shareA = aRemHP > 0 ? meanA / aRemHP : 0;
+  const shareB = bRemHP > 0 ? meanB / bRemHP : 0;
+  const damageLine = (unit, mean, remaining, share) => `Damage to ${unit.label}: `
+    + `${mean.toFixed(2)} of ${remaining} HP (${formatMatrixPercent(share)})`;
+  const lines = [`${attacker.label} attacks ${defender.label}`
+      + (mode === 'ranged' ? ' with a ranged attack' : ' in melee'),
+    damageLine(defender, meanB, bRemHP, shareB),
+    damageLine(attacker, meanA, aRemHP, shareA)];
+  if (mode === 'ranged') lines.push(`Value: ${formatMatrixPercent(shareB)} of the defender's HP.`);
+  else if (matrixCellNoDamage(cell, mode)) lines.push('Neither side deals damage.');
+  else {
+    lines.push(`Value: ${formatMatrixPercent(shareB)} ÷ ${formatMatrixPercent(shareA)} = `
+      + formatMatrixRatioValue(cell.ratio, mode));
+  }
+  if (cell.note) lines.push(cell.note);
+  for (const [unit, side] of [[attacker, 'attacker'], [defender, 'defender']]) {
+    const effects = matrixOutcomeLines(unit);
+    if (effects.length) lines.push('', `${unit.label} (${side}):`, ...effects);
+  }
+  lines.push('', 'Click to open this matchup on the cards.');
+  return lines.join('\n');
+}
+
+// What a row's marked effects did on its prepared unit: the ones that landed, and each refused
+// one with the card's no-effect explanation (`matrixPrepareItem`, `ui_matrix_worker.js`).
+function matrixOutcomeLines(row) {
+  const preparation = row.preparation;
+  if (!preparation || !preparation.supported) return [];
+  const version = pageState.version;
+  const label = outcome => matrixControlLabel(outcome.side, outcome.control, version);
+  const landed = [...new Set(preparation.outcomes.filter(outcome => outcome.stored).map(label))];
+  const refused = new Map(preparation.outcomes.filter(outcome => !outcome.stored)
+    .map(outcome => [label(outcome), outcome.message]));
+  return [...(landed.length ? [`Landed: ${landed.join(', ')}.`] : []),
+    ...[...refused].map(([name, message]) => `${name}: ${message}`)];
+}
+
+// A row or column header's tooltip: the unit, its class, and what its marked effects did, or
+// why it was not computed.
+function matrixHeaderTooltip(row, side) {
+  const lines = [`${row.label} (${side}): ${row.classTag}`];
+  const preparation = row.preparation;
+  if (preparation && preparation.failed) lines.push(`Calculation error: ${matrixRowFailureText(row)}`);
+  else if (preparation && !preparation.supported) {
+    lines.push(`Not computed: ${preparation.unsupported.join('; ')}`);
+  } else lines.push(...matrixOutcomeLines(row));
+  return lines.join('\n');
+}
+
+// The tooltip an element of the rendered table gets when first hovered: a computed cell's, or a
+// header's. A cell that carries its tooltip from rendering keeps it.
+function matrixLazyTooltip(el) {
+  if (!matrixCache) return null;
+  const atk = el.dataset.atkIdx === undefined ? null : parseInt(el.dataset.atkIdx, 10);
+  const def = el.dataset.defIdx === undefined ? null : parseInt(el.dataset.defIdx, 10);
+  const attacker = atk === null ? null : matrixCache.rows[atk];
+  const defender = def === null ? null : matrixCache.defenders[def];
+  if (el.tagName === 'TD') {
+    const cell = attacker && attacker.cells[def];
+    if (!cell || !cell.damage || cell.error) return null;
+    return matrixComputedCellTooltip(cell, attacker.info, defender, matrixCache.mode);
+  }
+  if (attacker) return matrixHeaderTooltip(attacker.info, 'attacker');
+  if (defender) return matrixHeaderTooltip(defender, 'defender');
+  return null;
 }
 
 function renderMatrixTable() {
@@ -765,12 +952,12 @@ function renderMatrixTable() {
   ];
   for (const defCol of matrixCols) {
     const rc = defCol.info.realmClass ? ` ${escHtmlAttr(defCol.info.realmClass)}` : '';
-    parts.push(`<th scope="col" class="matrix-col-header"><span class="matrix-col-label${rc}">${escHtmlAttr(defCol.info.label)}</span></th>`);
+    parts.push(`<th scope="col" class="matrix-col-header" data-def-idx="${defCol.defenderIndex}"><span class="matrix-col-label${rc}">${escHtmlAttr(defCol.info.label)}</span></th>`);
   }
   parts.push('</tr></thead><tbody>');
   for (const atkRow of matrixRows) {
     const rc = atkRow.info.realmClass ? ` class="${escHtmlAttr(atkRow.info.realmClass)}"` : '';
-    parts.push(`<tr data-atk-idx="${atkRow.attackerIndex}"><th scope="row"><span${rc}>${escHtmlAttr(atkRow.info.label)}</span></th>`);
+    parts.push(`<tr><th scope="row" data-atk-idx="${atkRow.attackerIndex}"><span${rc}>${escHtmlAttr(atkRow.info.label)}</span></th>`);
     for (const defCol of matrixCols) {
       const cell = atkRow.cells[defCol.defenderIndex];
       const view = matrixCellPresentation(cell, matrixCache.mode);
@@ -792,6 +979,14 @@ function renderMatrixTable() {
       if (Number.isNaN(atkIdx) || Number.isNaN(defIdx)) return;
       applyMatrixCellToMain(atkIdx, defIdx);
     });
+    // A computed cell's and a header's tooltip is built on first hover rather than for every
+    // cell up front; `pointerover` precedes the pointer's mouse events, which the tooltip reads.
+    tableEl.addEventListener('pointerover', e => {
+      const target = e.target.closest('td.matrix-cell, th[data-atk-idx], th[data-def-idx]');
+      if (!target || target.dataset.tooltip) return;
+      const text = matrixLazyTooltip(target);
+      if (text) target.dataset.tooltip = text;
+    });
   }
 }
 
@@ -811,8 +1006,7 @@ function currentMatrixView() {
   if (!matrixCache) return {};
 
   const isRangedMatrix = matrixCache.mode === 'ranged';
-  const sortDefenders = !!document.getElementById('matrixSortDefenders')?.checked;
-  const sortAttackers = !!document.getElementById('matrixSortAttackers')?.checked;
+  const { defenders: sortDefenders, attackers: sortAttackers } = matrixSortState();
   const attackerFilterTerms = matrixNameFilterTerms('attacker');
   const defenderFilterTerms = matrixNameFilterTerms('defender');
 
@@ -864,21 +1058,25 @@ function currentMatrixView() {
   return { matrixRows, matrixCols };
 }
 
+// The matrix as the page shows it, one grid of values, which stay numbers: an unsupported cell, a
+// refused attack and a calculation error are empty, and a melee cell in which neither side deals
+// damage is `0/0`. Where cells were estimated from samples, a second grid of the same shape
+// follows a blank line and marks each with 1.
 function buildMatrixCsv() {
   const { matrixRows, matrixCols } = currentMatrixView();
   if (!matrixRows || !matrixCols) return '';
-
-  const lines = [
-    ['Attacker / Defender', ...matrixCols.map(col => col.info.label)].map(csvEscape).join(','),
+  const mode = matrixCache.mode;
+  const grid = (corner, value) => [
+    [corner, ...matrixCols.map(col => col.info.label)].map(csvEscape).join(','),
+    ...matrixRows.map(attackerRow => [csvEscape(attackerRow.info.label),
+      ...matrixCols.map(defenderCol => value(attackerRow.cells[defenderCol.defenderIndex]))]
+      .join(',')),
   ];
-  for (const attackerRow of matrixRows) {
-    const row = [csvEscape(attackerRow.info.label)];
-    for (const defenderCol of matrixCols) {
-      // An unsupported cell and a refused attack, a dash on the page, are empty.
-      const cell = attackerRow.cells[defenderCol.defenderIndex];
-      row.push((cell.sampled ? '≈' : '') + numericMeleeMatrixCsvValue(cell.ratio));
-    }
-    lines.push(row.join(','));
+  const lines = grid('Attacker / Defender', cell => (cell.error ? ''
+    : matrixCellNoDamage(cell, mode) ? '0/0' : numericMeleeMatrixCsvValue(cell.ratio)));
+  if (matrixRows.some(row => matrixCols.some(col => row.cells[col.defenderIndex].sampled))) {
+    lines.push('', ...grid('Estimated from samples (1 = estimated)',
+      cell => (cell.sampled ? '1' : '')));
   }
   return lines.join('\r\n');
 }
@@ -996,14 +1194,6 @@ function writeMatrixNameFilters(filters) {
   }
 }
 
-function resetMeleeMatrixControls() {
-  ['matrixSortDefenders', 'matrixSortAttackers'].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.checked = true;
-    el.defaultChecked = true;
-  });
-}
 
 function initMatrixModal() {
   const openBtn = document.getElementById('meleeMatrixBtn');
@@ -1017,7 +1207,7 @@ function initMatrixModal() {
   const sortDefenders = document.getElementById('matrixSortDefenders');
   const sortAttackers = document.getElementById('matrixSortAttackers');
   if (!openBtn || !modal || !closeBtn) return;
-  resetMeleeMatrixControls();
+  writeMatrixSortControls();
 
   let pendingFilterRender = 0;
   // A stale matrix is not re-rendered: the calculation in flight renders with the view as it
@@ -1083,10 +1273,15 @@ function initMatrixModal() {
       }
     });
   }
-  [sortDefenders, sortAttackers].forEach(el => {
-    if (!el) return;
-    el.addEventListener('change', renderOpenMatrixTable);
-  });
+  // The sort checkboxes are matrix state (`matrixSortState`), saved with its rows.
+  for (const [key, el] of [['defenders', sortDefenders], ['attackers', sortAttackers]]) {
+    if (!el) continue;
+    el.addEventListener('change', () => {
+      setPageMatrix(withMatrixSort(pageState.matrix,
+        { ...matrixSortState(), [key]: el.checked }));
+      renderOpenMatrixTable();
+    });
+  }
   for (const [side, el] of [['attacker', attackerFilter], ['defender', defenderFilter]]) {
     el.addEventListener('input', () => {
       setPageMatrixState({ matrixNameFilters: { ...pageState.matrixNameFilters, [side]: el.value } });

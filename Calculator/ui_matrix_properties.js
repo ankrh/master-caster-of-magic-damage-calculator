@@ -22,10 +22,10 @@ const MATRIX_GLOBAL_DEFS = GLOBAL_FIELDS.filter(field => field.matrix !== false)
 }));
 
 // The matrix rows of a saved page state (`restoredPageState`, `ui_state.js`), their only storage
-// home, under the restored `version`. A row whose key no def names is dropped, and so is any key
-// of the saved object other than the three lists, as a restore ignores a key this build no longer
-// has. Copy rows first so restoring never changes the supplied
-// payload.
+// home, under the restored `version`, with the sort checkboxes (`matrixSortState`). A row whose
+// key no def names is dropped, and so is any key of the saved object other than the three lists
+// and `sort`, as a restore ignores a key this build no longer has. Copy rows first so restoring
+// never changes the supplied payload.
 function restoreMatrixPropertyState(parsed, version) {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new TypeError('Saved matrix state must be a property-row object.');
@@ -44,16 +44,42 @@ function restoreMatrixPropertyState(parsed, version) {
     global: copyRows('global').filter(known('global')),
   };
   assertMatrixValuesOffered(restored, 'Saved matrix state', version);
-  return restored;
+  if (parsed.sort === undefined) return restored;
+  const sort = parsed.sort;
+  if (!sort || typeof sort !== 'object' || Array.isArray(sort)
+      || MATRIX_SORT_KEYS.some(key => sort[key] !== undefined && typeof sort[key] !== 'boolean')) {
+    throw new TypeError(`Saved matrix state names sort=${JSON.stringify(sort)} `
+      + `(offered: { ${MATRIX_SORT_KEYS.join(', ')} } each true or false).`);
+  }
+  return withMatrixSort(restored, Object.fromEntries(MATRIX_SORT_KEYS
+    .map(key => [key, sort[key] !== false])));
 }
 
-// The matrix rows as the page state saves them.
+// The matrix rows as the page state saves them, with the sort checkboxes where one is unticked.
 function savedMatrixState(matrix) {
   return {
     a: matrix.a.map(row => ({ ...row })),
     b: matrix.b.map(row => ({ ...row })),
     global: matrix.global.map(row => ({ ...row })),
+    ...(matrix.sort ? { sort: { ...matrix.sort } } : {}),
   };
+}
+
+// The matrix's two sort checkboxes, Sort attackers and Sort defenders, are matrix state saved
+// with its rows (`matrix.sort`). A fresh page has both ticked, and the state carries `sort`
+// only while one is unticked, so a fresh page's matrix state is `defaultMatrixState()`'s.
+const MATRIX_SORT_KEYS = Object.freeze(['attackers', 'defenders']);
+
+function matrixSortState(matrix = pageState.matrix) {
+  return Object.fromEntries(MATRIX_SORT_KEYS.map(key => [key, !matrix.sort
+    || matrix.sort[key] !== false]));
+}
+
+// `matrix` with the sort checkboxes `sort`.
+function withMatrixSort(matrix, sort) {
+  const { sort: _, ...rest } = matrix;
+  return MATRIX_SORT_KEYS.every(key => sort[key]) ? rest
+    : { ...rest, sort: Object.fromEntries(MATRIX_SORT_KEYS.map(key => [key, !!sort[key]])) };
 }
 
 // Every edit of the matrix rows stores through here: the rows are normalised for the open matrix
@@ -201,7 +227,11 @@ function matrixPropertyCandidates(box) {
   return list;
 }
 
-function matrixDefaultValueForType(def) {
+// The value a row of `box` starts at when added. A City position row places the defender on a
+// wall square, where City walls reaches it, and leaves the attacker outside the city, where the
+// attack crosses the walls.
+function matrixDefaultValueForType(def, box) {
+  if (def.key === 'cityPosition') return box === 'b' ? 'wall' : 'outside';
   if (def.type === 'bool') return true;
   if (def.type === 'select') {
     const opts = def.options || [];
@@ -389,6 +419,38 @@ function matrixPropertyRowShown(box, row, version) {
   return true;
 }
 
+// The city globals the click reads only for a defender inside the city's wall box attacked from
+// outside it, by the units' squares: City walls' defense bonus (BU_ProcessAttack's wall test,
+// `native/attack_calls.c`, 131:0x99EFA..0x99F1A), Wall of Fire's burn
+// (`Check_Wall_Of_Fire_Attack`, 131:0x9EE08..0x9EE5E) and Wall of Darkness's concealment of a
+// ranged target (`native/click_admission.c`, 131:0x877EC). Where the matrix's City positions place
+// the units otherwise, a marked one changes no cell, and its row carries a no-effect mark, as the
+// card's control would (`renderNoEffectMarks`, `ui.js`); its tooltip is the mark's message.
+const MATRIX_WALL_BOX_GLOBALS = Object.freeze(['cityWalls', 'wallOfFire', 'wallOfDarkness']);
+
+function matrixWallBoxNoEffect(row, version) {
+  if (!MATRIX_WALL_BOX_GLOBALS.includes(row.key) || !row.enabled || !dosClickSupported(version)
+      || row.value === matrixGlobalOffValue({ key: row.key })) return null;
+  if (matrixSideSetting('b', 'cityPosition') === 'outside') {
+    return 'No effect: the defender stands outside the city; a City position row in Defender '
+      + 'settings places it inside.';
+  }
+  if (matrixSideSetting('a', 'cityPosition') !== 'outside') {
+    return `No effect: the attacker stands inside the city, and ${globalControlLabel(row.key, version)} `
+      + 'acts only on an attack from outside it.';
+  }
+  return null;
+}
+
+// The sort checkboxes as the matrix state holds them (`matrixSortState`).
+function writeMatrixSortControls() {
+  const sort = matrixSortState();
+  for (const [key, id] of [['attackers', 'matrixSortAttackers'], ['defenders', 'matrixSortDefenders']]) {
+    const el = document.getElementById(id);
+    if (el) el.checked = sort[key];
+  }
+}
+
 // Render the editable list for one box.
 function renderMatrixPropList(box) {
   const listId = box === 'a' ? 'matrixAttackerSettings'
@@ -443,6 +505,15 @@ function renderMatrixPropList(box) {
     if (labelSpan.dataset.tooltip) li.dataset.tooltip = labelSpan.dataset.tooltip;
     if (!row.enabled) labelSpan.classList.add('disabled');
     li.appendChild(labelSpan);
+    const noEffect = box === 'global' ? matrixWallBoxNoEffect(row, version) : null;
+    if (noEffect) {
+      const mark = document.createElement('span');
+      mark.className = 'matrix-no-effect-mark';
+      mark.tabIndex = 0;
+      mark.textContent = 'no effect';
+      mark.dataset.tooltip = noEffect;
+      li.appendChild(mark);
+    }
 
     if (def.type === 'select') {
       const sel = document.createElement('select');
@@ -526,6 +597,7 @@ function updateMatrixDrawerBadges() {
 }
 
 function renderAllMatrixPropLists() {
+  writeMatrixSortControls();
   renderMatrixPropList('a');
   renderMatrixPropList('b');
   renderMatrixPropList('global');
@@ -537,7 +609,7 @@ function addMatrixProperty(box, key) {
   const rows = pageState.matrix[box];
   if (rows.some(r => r.key === key)) return;
   setPageMatrix({ ...pageState.matrix,
-    [box]: [...rows, { key, enabled: true, value: matrixDefaultValueForType(def) }] });
+    [box]: [...rows, { key, enabled: true, value: matrixDefaultValueForType(def, box) }] });
   renderMatrixPropList(box);
   void renderMatrixSnapshot();
 }
