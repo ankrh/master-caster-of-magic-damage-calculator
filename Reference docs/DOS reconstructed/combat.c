@@ -8261,7 +8261,8 @@ L_AAF27:
 }
 
 /* ===================================================================== */
-/* (1) Player selector.  Entry and [0x85C70,0x862F9) NOT SUPPLIED.         */
+/* (1) Player selector.  Entry and [0x85C70,0x862F9) NOT SUPPLIED, but    */
+/* MoM 1.31's class-15 body [0x85C70,0x85C79).                             */
 /* SI = spell_idx, DI = sel_ok, [bp-0xC] = sel_target_idx,                 */
 /* [bp-0x28] = name_buf.                                                   */
 /* ===================================================================== */
@@ -8279,6 +8280,11 @@ static int16_t F313_player_selector_fragments(int16_t spell_idx /* SI */)
 /* ---- class-1 target-type producer (selector table word CS:10AB) ---- */
 #if BUILD == MOM131
     g_C8A6 = TARGET_TYPE_OWN_UNIT;                            /* 131:0x85C67  160:—  com1:— */
+    goto Selector_85D0E;                                      /* 131:0x85C6D  160:—  com1:— */
+Producer_Entry_85C70:   /* class 15's table word (131:0x86977, 0x03C0) targets it in MoM 1.31
+                           (SUM.mom-combat-summons.evidence.md, *The class-15 body*) */
+    g_C8A6 = TARGET_TYPE_OWN_NORMAL;                          /* 131:0x85C70  160:—  com1:— */
+                                                              /* jmp 0x85D0E: 131:0x85C76 */
 #else
     al = TARGET_TYPE_OWN_UNIT;                                /* 131:—  160:0x85C60  com1:0x85C60 */
     goto Producer_Store;                                      /* 131:—  160:0x85C62  com1:0x85C62 */
@@ -18293,7 +18299,24 @@ static void F457_4_target_screen_no_unit_arm(int16_t *col_p, int16_t *row_p)
  * gate and the effect-word collision test, whose refusal jumps past them to 0x8675C
  * (com1:0x864E1). Each body tests the target's battle record, and a set bit refuses the unit
  * with the message "That unit already has that special ability"; every body runs, and the arm
- * falls into 0x8675C, `jmp 0x868C9`. */
+ * falls into 0x8675C, `jmp 0x868C9`.
+ *
+ * MoM 1.31 and CP 1.60 (diff pass, SUM.mom-combat-summons.evidence.md, *The probe bodies*): the
+ * same bodies at the same addresses, byte for byte but for each body's message record pushed
+ * before FUN_08C3F (`mov ax,0x5A` in 1.31, 0x57 in CP 1.60 and CoM 1) and Wraith Form's record
+ * (0xB5 in 1.31 and CP 1.60, com1 0xA8 at 0x8668B); record 0x8A is Planar Travel there. CP 1.60's
+ * Cloak of Fear body has 0x57 at 0x8654E, one byte before the message word, so after its DI store
+ * at 0x86544 it runs `push di; pop dx; add [bx+si-0x48],dl; ...`, not the message call; that
+ * path is not reconstructed. Per build:
+ *   131:0x864E4..0x864FC, DI 0x864FE  160:=  (Immolation)
+ *   131:0x86529..0x86542, DI 0x86544  160:0x86529..0x86542, DI 0x86544, then 0x8654E (Cloak of Fear)
+ *   131:0x8656F..0x86589, DI 0x8658B  160:=  (True Sight)
+ *   131:0x865B6..0x865CF, DI 0x865D1  160:=  (Magic Immunity)
+ *   131:0x865FC..0x86616, DI 0x86618  160:=  (Planar Travel)
+ *   131:0x86643..0x8665C, DI 0x8665E  160:=  (Invisibility)
+ *   131:0x86689..0x866A3, DI 0x866A5  160:=  (Wraith Form)
+ *   131:0x866D0..0x866E9, DI 0x866EB  160:=  (Wind Walking)
+ *   131:0x86716..0x8672F, DI 0x86731  160:=  (Regeneration) */
 #if BUILD == COM1
 static void F457_4_target_screen_probe_bodies(int16_t spell_idx)
 {

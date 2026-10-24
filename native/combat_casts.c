@@ -81,14 +81,14 @@ static void F272_3_supplied_class1_producer(EngineState *g){
   PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_OWN_UNIT,CAUSE_TARGET_SCREEN,0x85C60);    // AL; store 0x85C66
 #endif
 }
-#if BUILD == COM1
-// Class 15's table word enters the producer's second AL store, type 0x15 (160:0x85C64, com1:=;
-// `combat.c`, section F313.D).
+// Class 15's table word enters a body that stores type 0x15: in MoM 1.31 its own word store
+// (131:0x85C70, table word 0x03C0), in CP 1.60 and CoM 1 the producer's second AL store
+// (160:0x85C64, com1:=, table word 0x03B4; `combat.c`, section F313.D).
 static void F313_player_selector_fragments(EngineState *g){
   ROUTINE();
-  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_OWN_NORMAL,CAUSE_TARGET_SCREEN,0x85C64);    // AL; store 0x85C66
+  PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_OWN_NORMAL,CAUSE_TARGET_SCREEN,
+    AT(0x85C70,0x85C64,0x85C64));                                              // CP/CoM: AL; store 0x85C66
 }
-#endif
 static void F325_class14_target_type(EngineState *g){
   ROUTINE();
   PUT(&g->DGROUP,g_C8A6,TARGET_TYPE_ENEMY_UNIT,CAUSE_TARGET_SCREEN,AT(0x85C4C,0x85C66,0x85C66));
@@ -239,10 +239,8 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
   int64_t type=spell_field(spell_idx,SPELL_FIELD_TYPE);                        // 131:0x85C29..0x85C3A
   if(type==SPELL_CLASS_UNIT_ENCHANTMENT){                                      // table slot 1 -> 0x85C67
     F272_3_supplied_class1_producer(g);
-#if BUILD == COM1
-  }else if(type==SPELL_CLASS_UNKNOWN_0F){                                      // table slot 15 -> 0x85C64
+  }else if(type==SPELL_CLASS_UNKNOWN_0F){                                      // table slot 15 -> 131:0x85C70, 160:0x85C64
     F313_player_selector_fragments(g);
-#endif
   }else if(type==SPELL_CLASS_MENTAL_CURSE){                                    // table slot 14 -> 0x85C4C
     F325_class14_target_type(g);
   }else if(type==SPELL_CLASS_SPECIAL_CURSE){                                   // table slot 13 -> 0x85C4C
@@ -439,15 +437,34 @@ static TargetScreen Combat_Spell_Target_Screen(EngineState *g,int64_t spell_idx,
             CLEAR(0x86731);                                                    // com1:0x86716..0x8672F
           (void)wraith_form;
 #else
-          if(spell_idx==SPELL_IMMOLATION||spell_idx==SPELL_CLOAK_OF_FEAR
-              ||spell_idx==SPELL_TRUE_SIGHT||spell_idx==SPELL_MAGIC_IMMUNITY
-              ||spell_idx==SPELL_PLANAR_TRAVEL||spell_idx==SPELL_INVISIBILITY
-              ||spell_idx==wraith_form||spell_idx==SPELL_WIND_WALKING
-              ||spell_idx==SPELL_REGENERATION){
-            // 131:0x864E4..0x86719: each record's probe body, which is not reconstructed.
-            NOT_PORTED_VALUE("the target screen's spell %d probe body (131:0x864E4..0x8675B)",
-              spell_idx);
-          }
+          // The same probe bodies in MoM 1.31 and CP 1.60 (combat.c, section F457.4;
+          // SUM.mom-combat-summons.evidence.md, *The probe bodies*), at CoM 1's addresses: only
+          // their message record differs, and Wraith Form is record 0xB5. CP 1.60's Cloak of Fear
+          // body stores its refusal (160:0x86544) and then runs a byte its patch wrote one place
+          // early (160:0x8654E, `push di` for 1.31's `mov ax,0x5A`), which is not ported.
+          if(spell_idx==SPELL_IMMOLATION&&(bu->Attribs_2&USA2_IMMOLATION))
+            CLEAR(0x864FE);                                                    // 131:0x864E4..0x864FC
+#if BUILD == MOM131
+          if(spell_idx==SPELL_CLOAK_OF_FEAR&&(bu->Attribs_2&USA2_CAUSE_FEAR))
+            CLEAR(0x86544);                                                    // 131:0x86529..0x86542
+#else
+          if(spell_idx==SPELL_CLOAK_OF_FEAR&&(bu->Attribs_2&USA2_CAUSE_FEAR))
+            NOT_PORTED("CP 1.60's Cloak of Fear refusal past its patched byte (160:0x8654E)");
+#endif
+          if(spell_idx==SPELL_TRUE_SIGHT&&(bu->Attribs_1&USA_IMMUNITY_ILLUSION))
+            CLEAR(0x8658B);                                                    // 131:0x8656F..0x86589
+          if(spell_idx==SPELL_MAGIC_IMMUNITY&&(bu->Attribs_1&USA_IMMUNITY_MAGIC))
+            CLEAR(0x865D1);                                                    // 131:0x865B6..0x865CF
+          if(spell_idx==SPELL_PLANAR_TRAVEL&&(bu->Abilities&UA_PLANE_SHIFT))
+            CLEAR(0x86618);                                                    // 131:0x865FC..0x86616
+          if(spell_idx==SPELL_INVISIBILITY&&(bu->Abilities&UA_INVISIBILITY))
+            CLEAR(0x8665E);                                                    // 131:0x86643..0x8665C
+          if(spell_idx==wraith_form&&(bu->Abilities&UA_NONCORPOREAL))
+            CLEAR(0x866A5);                                                    // 131:0x86689..0x866A3
+          if(spell_idx==SPELL_WIND_WALKING&&(bu->Abilities&UA_WIND_WALKING))
+            CLEAR(0x866EB);                                                    // 131:0x866D0..0x866E9
+          if(spell_idx==SPELL_REGENERATION&&(bu->Abilities&UA_REGENERATION))
+            CLEAR(0x86731);                                                    // 131:0x86716..0x8672F
 #endif
         }
       }

@@ -691,6 +691,49 @@ definePresets({
     b: { atk:6, toHitMod:70, def:0, hp:50 },
     expected: { dmgToA: 3.901, sdDmgToA: 1.212, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
+  // In MoM 1.31 and CP 1.60 a roster card of a type that exists only as a combat summon
+  // (`Reference docs/DOS reconstructed/SUM.mom-combat-summons.evidence.md`) states a unit the
+  // summon creates during the combat, under the same Ruling.
+  summonWindWalkingRefusedMoM131: {
+    summary: 'MoM 1.31: Wind Walking, cast only overland, is refused on Phantom Warriors, a combat summon, so the Paladins can still reach them.',
+    desc: 'MoM 1.31 Paladins attack Phantom Warriors marked Wind Walking. Phantom Warriors exist only as a combat summon (SPELLDAT record 45, eligibility -1; Battle_Unit_Is_Summoned_Creature, 131:0x9F0B2), so the unit has no overland existence and the Ruling refuses Wind Walking, which can be cast only overland (record 63, eligibility 1). Cast, its persistent bit would make Battle_Unit_Is_Flying find the Phantom Warriors flying (131:0x763BE, a game bug) and the walking Paladins could not reach them (windWalkingDefenderOutOfReachMoM131): no damage either way. Refused, the click is the one without the mark: the Paladins deal 5.815 and the counterattack 0.166. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.',
+    version: V_MOM_131,
+    aUnitName: 'Paladins',
+    bUnitName: 'Phantom Warriors',
+    a: { level: 'normal', weapon: 'normal' },
+    b: { abilities: { windWalking: true } },
+    expected: { dmgToA: 0.166, sdDmgToA: 0.625, dmgToB: 5.815, sdDmgToB: 0.585,
+      regDmgToB: 8.367, sdRegDmgToB: 2.422 },
+  },
+  summonWaterWalkingRefusedMoM131: {
+    summary: 'MoM 1.31: Water Walking is refused on an Earth Elemental, a combat summon, so it cannot take part in a water battle with a Trireme.',
+    desc: 'A MoM 1.31 Earth Elemental marked Water Walking attacks a Trireme, which states water combat. The Earth Elemental exists only as a combat summon (SPELLDAT record 30, eligibility -1), so the Ruling refuses Water Walking, which can be cast only overland (record 8, eligibility 1), and the water participation test excludes the walking unit (FUN_9E979): no damage to either side. Cast, Water Walking would admit it (waterWalkingCastAttackerMoM131), for 8.232 to the Trireme and 0.903 back. The attack instrument (tools/attack_compare.js) agrees (enumerated); the combat ends at its entry, so the record instrument compares no records.',
+    version: V_MOM_131,
+    aUnitName: 'Earth Elemental',
+    bUnitName: 'Trireme',
+    a: { abilities: { enchantment_waterWalking: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  summonWaterWalkingRefusedCP160: {
+    summary: 'CP 1.60: Water Walking is refused on an Earth Elemental, a combat summon, so it cannot take part in a water battle with a Trireme.',
+    desc: 'As summonWaterWalkingRefusedMoM131, in MoM CP 1.60, where the Trireme\'s Sailing states water: the summoned Earth Elemental\'s Water Walking is refused, the water participation test excludes it, and neither side takes damage. Cast, it would give 8.232 to the Trireme and 0.903 back. The attack instrument (tools/attack_compare.js) agrees (enumerated); the combat ends at its entry, so the record instrument compares no records.',
+    version: V_MOM_CP,
+    aUnitName: 'Earth Elemental',
+    bUnitName: 'Trireme',
+    a: { abilities: { enchantment_waterWalking: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  summonGiantStrengthCombatCastMoM131: {
+    summary: 'MoM 1.31: Giant Strength on Phantom Warriors, a combat summon, is cast in combat and still raises their melee.',
+    desc: 'MoM 1.31 Phantom Warriors marked Giant Strength attack normal Paladins. Giant Strength can also be cast in combat (SPELLDAT record 4, eligibility 0), so on the summoned unit it is a combat cast after the combat loads, through the combat target screen, which admits the caster\'s own unit (type 0x14, 131:0x85C67), and the resolver\'s class-1 store (131:0x82673): melee 3 becomes 4, and the Phantom Warriors deal 7.172 against the 5.379 of predefPhantomWarriorsVsPaladins; the counterattack deals 5.815. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.',
+    version: V_MOM_131,
+    aUnitName: 'Phantom Warriors',
+    bUnitName: 'Paladins',
+    a: { abilities: { giantStrength: true } },
+    b: { level: 'normal', weapon: 'normal' },
+    expected: { dmgToA: 5.815, sdDmgToA: 0.585, dmgToB: 7.172, sdDmgToB: 2.242,
+      regDmgToA: 8.367, sdRegDmgToA: 2.422 },
+  },
   // A Combat Summoned unit's stored level is Create_Unit's 0 (the project CLAUDE.md's Ruling on
   // the stored level): Crusade and the Warlord retort reach it only through Heroism's floor.
   combatSummonedCatapultCrusadeLevelZeroCoM1: {

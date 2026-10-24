@@ -573,11 +573,14 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   // (com1:0x86368..0x863A0; MESSAGE.LBX 0x4A).
   ...dosOutcomeSite('863A0', 'Exaltation cannot heal an undead unit, Zombies, Skeletons, or a '
     + 'unit surged or raised into a Fantastic unit of no realm', ['com1']),
-  // CoM 1's combat target screen, the own arm's probe bodies (F457.4.com1-returns.evidence.md):
-  // the unit's battle record already carries the ability the enchantment grants.
-  ...['864FE', '86544', '8658B', '865D1', '86618', '8665E', '866A5', '866EB', '86731']
+  // The combat target screen, the own arm's probe bodies (F457.4.com1-returns.evidence.md; in
+  // MoM 1.31 and CP 1.60 SUM.mom-combat-summons.evidence.md, *The probe bodies*): the unit's
+  // battle record already carries the ability the enchantment grants. CP 1.60's Cloak of Fear
+  // body is not ported past its refusal (Combat_Spell_Target_Screen, native/combat_casts.c).
+  ...['864FE', '8658B', '865D1', '86618', '8665E', '866A5', '866EB', '86731']
     .flatMap(address => dosOutcomeSite(address, 'the unit already has the ability this spell '
-      + 'gives', ['com1'])),
+      + 'gives', DOS_ALL_OUTCOME_BUILDS)),
+  ...dosOutcomeSite('86544', 'the unit already has the ability this spell gives', ['131', 'com1']),
   // CoM 1's combat target screen, the no-unit arm a return's square goes to
   // (F457_4_target_screen_no_unit_arm, native/combat_casts.c).
   ...dosOutcomeSite('86783', 'the spell targets no square', ['com1']),
@@ -616,8 +619,9 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   // proposes them): the return cleared an enchantment only an overland cast gives.
   ['ruling:RETURN_CLEARED', 'the unit was killed and returned, which cleared this enchantment, '
     + 'and it can be cast only overland'],
-  // A unit summoned during the combat (`run_combat_stage`, native/prepare.c; CLAUDE.md, *Rulings*:
-  // a card that states an already-converted unit).
+  // A unit summoned during the combat (`run_summoned_requests`, native/prepare.c; CLAUDE.md,
+  // *Rulings*: a card that states an already-converted unit): CoM 1's Combat Summoned, and in
+  // MoM 1.31 and CP 1.60 a roster card of a type that exists only as a combat summon.
   ['ruling:SUMMONED_OVERLAND_ONLY', 'the unit was summoned during the combat, and this spell can '
     + 'be cast only overland'],
 ]));

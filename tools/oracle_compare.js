@@ -95,10 +95,13 @@
 //     the stages. A request whose admission before an implicit conversion would make that
 //     conversion's admission fail is held back to the stage after it, by the conversion's own
 //     test (tools/oracle.py, *Cast requests*, the hold-back). The combat requests follow every
-//     card's stages. A CoM 1 combat-summoned card has no overland stages: its overland requests
-//     and conversions are the oracle's "after_summon" requests of the combat stage, after the
-//     returns and before the combat requests (the project CLAUDE.md's Ruling on Combat Summoned;
-//     tools/oracle.py, *CoM 1's returns*);
+//     card's stages. A combat-summoned card (CoM 1's Combat Summoned; in MoM 1.31 and CP 1.60 a
+//     roster card of a type that exists only as a combat summon, `combatSummonRows`) has no
+//     overland stages: its overland requests and conversions are the oracle's "after_summon"
+//     requests of the combat stage, after CoM 1's returns and before the combat requests, and its
+//     Undead marker is stated alone (the project CLAUDE.md's Ruling on Combat Summoned;
+//     tools/oracle.py, *CoM 1's returns*). In MoM 1.31 and CP 1.60 the oracle loads such a unit
+//     with the combat, as the port does, and runs no summon;
 //   - a cast by player 1 runs through the human player's screens with the two players
 //     relabelled (tools/oracle.py, *Cast requests*, `Casts.relabel`);
 //   - a marked unit enchantment, Haste, Chaos Channels outcome, Prayer, High Prayer, Metal Fires,
@@ -370,6 +373,19 @@ function magicSpiritRow() {
     "Magic Spirit's SPELLDAT word +0x20");
 }
 
+// The unit types that exist only as combat summons in MoM 1.31 and CP 1.60 (the project
+// CLAUDE.md's Ruling on combat summons, as SUM proposes it;
+// `Reference docs/DOS reconstructed/SUM.mom-combat-summons.evidence.md`): the unit type, word
+// +0x20, of each SPELLDAT summon record (class 0) the overland book does not hold, as the build's
+// SPELLDAT.LBX states them, and the Demon the Demon Lord's summon creates (`DEMON_ROW`).
+const SUMMON_CLASS = 0;
+// The type the Demon Lord's summon passes `Create_Unit` (131:0x87C88, 160:=).
+const DEMON_ROW = 0xA9;
+function combatSummonRows() {
+  return new Set([...buildFacts().spells.filter(s => s.class === SUMMON_CLASS && !s.overland)
+    .map(s => s.word20), DEMON_ROW]);
+}
+
 // The card's ability controls that are on, by source, as calc keys.
 function markedKeys(card, source) {
   const out = [];
@@ -505,9 +521,15 @@ function specFor(state) {
     // the header).
     const summoned = com1 && enchantments.includes('combatSummoned');
     if (summoned && id.isHero) return skip(`${side}: a combat-summoned hero`);
+    // In MoM 1.31 and CP 1.60 a roster card of a type that exists only as a combat summon
+    // (`combatSummonRows`) is a unit summoned during the combat, which the oracle loads with the
+    // combat as any unit, and whose overland requests it stages as a combat-summoned unit's (see
+    // the header).
+    const combatOnly = !com1 && !id.isHero && id.templateId !== null && id.templateId !== undefined
+      && combatSummonRows().has(int(id.templateId, 'templateId'));
     // Undead is a mutation of the permanent record (UM_UNDEAD), on a roster card as on a custom one,
     // which the marker's stage states (see the header).
-    staged[side] = { undead: innate.some(k => k in MUTATIONS), summoned };
+    staged[side] = { undead: innate.some(k => k in MUTATIONS), summoned: summoned || combatOnly };
     // The Ruling that refuses a combat-summoned unit's Undead marker (the port's
     // RULING_REFUSAL_UNDEAD_COMBAT_SUMMON) is the port's, which the oracle's stated marker does not
     // take.
@@ -690,7 +712,14 @@ function stagedRequests(requests, staged, conversions) {
     && request.overland !== false;
   const out = [];
   for (const side of ['a', 'b']) {
-    if (staged[side].summoned) continue;
+    // A combat-summoned unit has no overland stages; its stated Undead marker, which is no cast,
+    // still states its refusal (`run_overland_stages`, native/prepare.c).
+    if (staged[side].summoned) {
+      if (staged[side].undead) {
+        out.push({ stated: 'undead_marker', target: UNIT[side], key: 'undead', side });
+      }
+      continue;
+    }
     const own = requests.filter(request => request.side === side && overland(request));
     const plain = own.filter(request => !conversions.includes(request.key));
     const stage = () => out.push(...plain.map(request => ({ ...request })));
@@ -737,9 +766,9 @@ function stagedRequests(requests, staged, conversions) {
       out.push({ ...request, overland: false, after_return: true });
     }
   }
-  // A CoM 1 combat-summoned unit has no overland existence: after the returns, each of its
+  // A combat-summoned unit has no overland existence: after CoM 1's returns, each of its
   // overland requests, conversions included, is cast as a combat cast, or, cast only overland,
-  // refused (the oracle's "after_summon"; `run_combat_stage`, native/prepare.c).
+  // refused (the oracle's "after_summon"; `run_summoned_requests`, native/prepare.c).
   for (const side of ['a', 'b']) {
     if (!staged[side].summoned) continue;
     for (const request of requests) {
