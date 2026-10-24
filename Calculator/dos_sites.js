@@ -282,6 +282,18 @@ const DOS_CLICK_SITES = Object.freeze([
     + 'cannot take part in a battle on water, so one side has no unit to fight',
   at => `The loaded unit fails the native water-participation test (${at}:0x9E979), leaving a `
     + 'side without a combat participant.'),
+  // A card stating a unit summoned during the combat whose type neither flies nor is
+  // Non-Corporeal, in a water battle (CLAUDE.md, *Rulings*); the combat spellbook (131:0x83F12)
+  // is not reconstructed, so the code names no engine site.
+  ...['a', 'b'].map(side => dosEntrySite(`SUMMON_WATER_${side.toUpperCase()}`, null,
+    'combat spellbook', `the ${side === 'a' ? 'Attacker' : 'Defender'} is summoned during the `
+      + 'combat, and a summon that neither flies nor is Non-Corporeal cannot be cast in a battle '
+      + 'on water',
+    at => `The combat spellbook's click loop refuses a summon in a water battle (g_C520 6, `
+      + `${at}:0x8441D) whose unit type neither flies (unit_types +0x18 & 8, ${at}:0x84443) nor `
+      + `is Non-Corporeal (+0x1E & 0x800, ${at}:0x84469), and stores no selection `
+      + `(${at}:0x84471); a card stating such a unit summoned is an invalid matchup in a water `
+      + 'battle (CLAUDE.md, *Rulings*).')),
   dosEntrySite('7B750', dosEngineSite('FUN_7B750', '7B750'), 'Combat_Ended', 'the battle is '
     + 'over before the attack, because one side has no unit left to fight',
   at => 'The native end-of-combat test leaves no opposing participants before the attack '

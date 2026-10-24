@@ -190,7 +190,7 @@ static const int32_t TBL_EXPERIENCE[9] = {0, 30, 80, 180, 300, 550, 900, 1400, 2
 #endif
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x638D3814u
+#define NATIVE_FINGERPRINT 0xBB3B55C9u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -237,11 +237,13 @@ enum {
   SITE_SAILING_CITY = 21,
   SITE_75E39 = 22,        // FUN_75D93: mom131:0x75E39, mom160:0x75E39, com1:0x75E39
   SITE_9EA99 = 23,        // FUN_9E979: mom131:0x9EA99, mom160:0x9EA99, com1:0x9EA99
-  SITE_7B750 = 24,        // FUN_7B750: mom131:0x7B750, mom160:0x7B750, com1:0x7B750
-  SITE_75FF5 = 25,        // FUN_75D93: mom131:0x75FF5, mom160:0x75FF5, com1:0x75FF5
-  SITE_RANGED_GATE = 26,  // BU_AttackTarget: mom131:0x992EF, mom160:0x992EF, com1:0x992EF
-  SITE_CITY_POSITIONS = 27,
-  SITE_GRID_DISTANCE = 28,
+  SITE_SUMMON_WATER_A = 24,
+  SITE_SUMMON_WATER_B = 25,
+  SITE_7B750 = 26,        // FUN_7B750: mom131:0x7B750, mom160:0x7B750, com1:0x7B750
+  SITE_75FF5 = 27,        // FUN_75D93: mom131:0x75FF5, mom160:0x75FF5, com1:0x75FF5
+  SITE_RANGED_GATE = 28,  // BU_AttackTarget: mom131:0x992EF, mom160:0x992EF, com1:0x992EF
+  SITE_CITY_POSITIONS = 29,
+  SITE_GRID_DISTANCE = 30,
 };
 
 // BU_AttackTarget's tests on the admitted click (DOS_NATIVE_QUERY).

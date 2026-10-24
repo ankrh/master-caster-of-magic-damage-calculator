@@ -345,6 +345,19 @@ function runResolutionStepChecks(ctx) {
     { identity: { templateId: 35, baseRace: 'Generic' }, atk: 6, def: 4, res: 4, hp: 10 }).result;
   assert(shipDefender.invalid.length && shipDefender.invalid[0].test === 'FUN_9E979',
     'MoM 1.31: Sailing on card B also states water and excludes a walking card A');
+
+  // A summon that neither flies nor is Non-Corporeal, on either card, in a water battle.
+  for (const [aUnitName, bUnitName, side] of [['Earth Elemental', 'Trireme', 'Attacker'],
+    ['Trireme', 'Earth Elemental', 'Defender']]) {
+    const summonState = ctx.presetToCardState('water summon unit check',
+      { version: 'mom_1.31', aUnitName, bUnitName });
+    const summon = ctx.dosNativeCard(ctx.portPrepareCards(summonState.a, summonState.b,
+      summonState.globals)).result;
+    assert(!summon.refusal && summon.invalid.length === 1
+      && summon.invalid[0].test === 'combat spellbook'
+      && summon.invalid[0].reason.startsWith(`the ${side} is summoned`) && zeroDamage(summon),
+    `MoM 1.31: a walking combat summon as the ${side} is an invalid matchup in a water battle`);
+  }
 }
 
 // --- The sites at which a request is refused or left unstored (DOS_REQUEST_REFUSALS,

@@ -519,6 +519,20 @@ static int match_prepared_units(const ClickBattle *bt,ClickAdmission *admission)
          &&!(u->entry_battle.Move_Flags&(MV_SWIMMING|MV_FLYING)))
         return admission_refused(admission,CLICK_ENTRY,SITE_9EA99);
     }
+    // A unit summoned during the combat is cast from the combat spellbook, after the combat
+    // start. Its click loop refuses a class-0 summon in a water battle (`g_C520 == 6`,
+    // 131:0x8441D  160:=  com1:=) whose unit type neither flies (`unit_types +0x18 & 8`,
+    // 0x84443) nor is Non-Corporeal (`+0x1E & 0x800`, 0x84469), storing no selection
+    // (0x84471); a card stating such a unit summoned is an invalid matchup in a water battle
+    // (CLAUDE.md, *Rulings*; `Reference docs/DOS reconstructed/SEA.water-combat-summon.evidence.md`).
+    // The water battle is the matchup's, the Sailing of either unit (above), not either
+    // preparation's `g_C520`.
+    for(int i=0;i<2;i++){
+      const NativeUnit *u=units[i];
+      if(u->combat_summoned&&!(u->row.Move_Flags&MV_FLYING)&&!(u->row.Abilities&UA_NONCORPOREAL))
+        return admission_refused(admission,CLICK_ENTRY,
+          i==CELL_ATTACKER?SITE_SUMMON_WATER_A:SITE_SUMMON_WATER_B);
+    }
   }
   // FUN_7B750's end-of-combat test, and its turn limit on g_C51C.
   int active_a=a->battle.status==bus_Active;
