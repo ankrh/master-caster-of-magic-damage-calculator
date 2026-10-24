@@ -985,7 +985,7 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     dosNativeField('special_type_word', 'uint16', { about: 'g.special_type_word' }),
     ...DOS_NATIVE_ALLY_MEMBERS.map(name => dosNativeField(name, 'uint8',
       { about: `the card's ${name}`, encode: 'flag' })),
-    dosNativeField('combat_summoned', 'uint8', { about: 'the card\'s combat_summoned',
+    dosNativeField('combat_summoned', 'uint8', { about: 'card_summoned_in_combat',
       encode: 'flag' }),
   ] });
   return Object.freeze([request, input, state, unit]);

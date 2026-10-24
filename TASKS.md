@@ -17,7 +17,6 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F847** | Port the MoM 1.31 / CP 1.60 combat summon (the resolver's class-0 case at `0x82EFF`, `FUN_75BE4`, plane 9), so a roster card of a combat-only summon type is created after the combat start as CoM 1's Combat Summoned card is (`F455.3` is the model), instead of loaded at the combat start; fixtures confirmed by both instruments (SUM report, 2026-10-24). Approved 2026-10-24. Category: faithfulness. |
 
 ### Later: the modern versions
 

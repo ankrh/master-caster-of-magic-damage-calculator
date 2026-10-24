@@ -57,7 +57,7 @@
 //     reads only which threshold band the XP is in, so every XP of the band gives its result.
 //     `_UNITS[].Level` is stated as the same level; preparation (`prepare_unit`,
 //     `native/prepare.c`) stores `Calc_Unit_Level`'s return, the stored level at the click
-//     (CLAUDE.md, *Rulings*), save on a CoM 1 Combat Summoned unit (below);
+//     (CLAUDE.md, *Rulings*), save on a unit summoned during the combat (below);
 //   - a unit of a type at or above Magic Spirit's row (a roster unit's own row, or a
 //     Fantastic custom card's), is stated as the game creates every unit of such a type, whatever
 //     the card's Level and Weapon state (`native/translate.c`): `_UNITS[].Level` 0, XP 0 and
@@ -91,7 +91,11 @@
 //     (`native/prepare.c`). The combat start therefore loads no unit; in the game the summon
 //     appends the unit past every slot the combat start rebuilds, so the port makes no
 //     combat-start rebuild with no unit loaded (`com1_no_battle_unit_loaded`,
-//     `native/combat_start.c`; F841.com1-summon-vacant-slot.evidence.md);
+//     `native/combat_start.c`; F841.com1-summon-vacant-slot.evidence.md). In MoM 1.31 and CP 1.60
+//     a roster card of a type that exists only as a combat summon (`UT_COMBAT_SUMMON_ROWS`, not a
+//     hero) states such a unit likewise (`card_summoned_in_combat`, `native/translate.c`), made by
+//     the class-0 case or, for a Demon, the Demon Lord's summon, whose `Create_Unit` has the
+//     same arguments (131:0x82EFF..0x82F21, 0x87C67..0x87C91; F847.mom-combat-summon.evidence.md);
 //   - a CoM 1 card's Armor Orihalcon states that `City_Best_Weapon` granted the unit Orihalcon,
 //     which `Create_Unit` stores as `UE_ORIHALCON` (com1:0xED376, 0x97DEE..0x97DF2; F290), with
 //     the weapon quality the card states (CLAUDE.md, *Rulings*). The grant is made only with a

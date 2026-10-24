@@ -94,24 +94,29 @@ before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evi
      movement store, its cower roll taken as resisted (the project CLAUDE.md, *Rulings*, as F818
      proposes it); a stated slot of PASS_GATES' others halts. Its healing, stop and confusion
      branches are not run, as in 1.31;
-  4a. CoM 1: a unit stating "summoned" was summoned during the combat (the calculator's Combat
-     Summoned: the resolver's class-0 case after its Create_Unit, native/prepare.c). Its
-     `_UNITS` record is on Create_Unit's plane 9 at square (0, 0) (com1:0x82F04..0x82F21).
-     It states no "xp" and level 0, so no Calc_Unit_Level return is stored in its Level.
-     Steps 1 and 2 leave it out, and its battle slot is the vacant record (VACANT_RECORD)
-     until its own summon, on which neither step 4 nor an earlier unit's summon makes
-     BU_Construct or BU_Apply_Battlefield_Effects: in the game the summon appends the unit past
-     every slot the combat start and the earlier summons rebuild
-     (F841.com1-summon-vacant-slot.evidence.md). Then, in unit order, the game's slot placement FUN_75BE4 (com1:0x75BE4,
-     far 0310:0061) loads it, run with `_combat_total_unit_count` at the unit's own slot so
-     that the append (com1:0x75BF3..0x75C09) loads it there; the slots are this oracle's
-     convention, as the port's single-unit preparation's are, and the count is then the
-     spec's again. Its loader (com1:0x75C69) draws `Random(4)` for a Demon below slot 0x13
-     (com1:0x75D27), answered with the unit's "summoned": {"demon_draw": face}; any other draw
-     halts. Combat_Figure_Load (0xF2D72, far 0518:0039), the figure picture, returns 0. The
-     case's exit follows, its `Calc_Battlefield_Bonuses` (com1:0x82F5F -> 0x82A9C); the arrival
-     animation and the redraws, whose writes are display fields (F455.3;
-     F837.com1-demon-draw.evidence.md), are not run;
+  4a. A unit stating "summoned" was summoned during the combat (the calculator's CoM 1 Combat
+     Summoned, and its MoM 1.31 and CP 1.60 roster card of a type that exists only as a combat
+     summon: the resolver's class-0 case, or for a MoM Demon the Demon Lord's summon, after its
+     Create_Unit; native/prepare.c). Its `_UNITS` record is on Create_Unit's plane 9 at square
+     (0, 0) (131:0x82EFF..0x82F21, 0x87C67..0x87C91; com1:0x82F04..0x82F21). It states no "xp"
+     and level 0, so no Calc_Unit_Level return is stored in its Level. Steps 1 and 2 leave it
+     out, and its battle slot is the vacant record (VACANT_RECORD) until its own summon, on which
+     neither step 4 nor an earlier unit's summon makes BU_Construct or
+     BU_Apply_Battlefield_Effects: in the game the summon appends the unit past every slot the
+     combat start and the earlier summons rebuild (F841.com1-summon-vacant-slot.evidence.md;
+     F847.mom-combat-summon.evidence.md). Then, in unit order, the game's slot placement
+     FUN_75BE4 (0x75BE4, far 0310:0061, which both summons call) loads it, run with
+     `_combat_total_unit_count` at the unit's own slot so that the append (0x75BF3..0x75C09)
+     loads it there; the slots are this oracle's convention, as the port's single-unit
+     preparation's are, and the count is then the spec's again. Combat_Figure_Load (0xF2D72, far
+     0518:0039), the figure picture, returns 0. In CoM 1 the loader (com1:0x75C69) draws
+     `Random(4)` for a Demon below slot 0x13 (com1:0x75D27), answered with the unit's
+     "summoned": {"demon_draw": face}, and the case's exit follows, its
+     `Calc_Battlefield_Bonuses` (com1:0x82F5F -> 0x82A9C). MoM 1.31's and CP 1.60's loader draws
+     nothing ("summoned": {}), and neither summon's exit rebuilds a battle unit (131:0x82F61..
+     0x82F70; 0x87D27, 0x83301 -> 0x83F0C; 160:=). Any other draw halts. The arrival animation and
+     the redraws, whose writes are display fields (F455.3; F468; F837.com1-demon-draw.evidence.md),
+     are not run;
   5. when combat.square is stated, the end test (0x7B750, at 0x6B3EE), with the
      out-of-scope retreat answered no; only a continuing combat runs the combat
      requests, each through the target screen and the resolver;
@@ -247,6 +252,11 @@ ESTABLISHED = {
         0x9C3D0: "Zombie Mastery's race test, 1.31's bytes",
         0x9C55D: "the branch's loop increment, where its refusals jump; the stores before it are "
                  "CP 1.60's own",
+        # The combat summon (step 4a): FUN_75BE4's append path [0x75BE4, 0x75C49) is 1.31's
+        # bytes; the changed 0x75BC0..0x75BE3 are the routine before it, and its reuse path
+        # from 0x75C49 differs (F847.mom-combat-summon.evidence.md).
+        0x75BE4: "FUN_75BE4, far 0310:0061, the slot placement; its near call 0x75C03 enters "
+                 "CP 1.60's loader 0x75C69 (R9-G1a-R1, F847)",
     },
     # CoM 1 keeps every overlay body's base and size but 147's and 164's
     # (F816.com1-diff-map.md, *Layout*); these are its routines rewritten in place behind 1.31's
@@ -382,7 +392,7 @@ BU_APPLY_DAMAGE = 0x87389         # far; (battle unit, near pointer to the three
 BATTLE_UNIT_HEAL = 0x7FCBA        # far 0370:002A; (battle unit, healing, temp_hits)
 DS_DAMAGE_ARRAY = 0xFF20          # DGROUP: the damage kinds the Damage Taken call passes
 BATTLE_UNIT_MOVES2 = 0x9F12D      # far 03E0:003E
-# CoM 1's combat summon (the module docstring, step 4a): the slot placement, far 0310:0061; the
+# The combat summon (the module docstring, step 4a): the slot placement, far 0310:0061; CoM 1's
 # loader's return site from its Demon draw `Random(4)` (com1:0x75D27..0x75D2D); and the figure
 # picture load, far 0518:0039, which the returns' arrival also stubs (BUILD_STUBS).
 SUMMON_PLACEMENT = 0x75BE4
@@ -1670,15 +1680,19 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
     for i in summoned:
         draw = units[i]['summoned'].get('demon_draw')
         if m.version not in COM1_PASS:
-            raise SystemExit(f'unit {i}: only CoM 1 runs the combat summon')
-        if (type(draw) is not int or not 1 <= draw <= SUMMON_DEMON_DICE
+            # MoM 1.31's and CP 1.60's loader draws nothing (131:0x75C69..0x75D92, 160:=).
+            if units[i]['summoned'] != {}:
+                raise SystemExit(f'unit {i}: "summoned" states {units[i]["summoned"]!r}, not '
+                                 f'{{}}: the {m.version} summon loader draws nothing')
+        elif (type(draw) is not int or not 1 <= draw <= SUMMON_DEMON_DICE
                 or set(units[i]['summoned']) != {'demon_draw'}):
             raise SystemExit(f'unit {i}: "summoned" states {units[i]["summoned"]!r}, not '
                              f'{{"demon_draw": 1..{SUMMON_DEMON_DICE}}}')
         if 'hero' in units[i] or any(num(v) for v in units[i].get('battle', {}).values()):
             raise SystemExit(f'unit {i}: a summoned unit states no hero and no battle state')
-        # Create_Unit stores Level 0 (com1:0x97CF5), and no Calc_Unit_Level store reaches the
-        # unit before the click (the project CLAUDE.md's Ruling on the stored level).
+        # Create_Unit stores Level 0 (131:0x97C9A, com1:0x97CF5), and no Calc_Unit_Level store
+        # reaches the unit before the click (the project CLAUDE.md's Rulings on the stored level
+        # and on combat summons).
         if 'xp' in units[i] or num(units[i].get('level', 0)):
             raise SystemExit(f'unit {i}: a summoned unit states no xp and level 0')
         for name, value in VACANT_RECORD.items():
@@ -1832,8 +1846,8 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
         if 'xp' in u:
             m.w16(rec + UNIT_FIELD['XP'][0], num(u['xp']))
         if 'summoned' in u:
-            # The class-0 case's Create_Unit(type, owner, 0, 0, 9, 2000) square (com1:0x82F04..
-            # 0x82F21; step 4a): (0, 0), which the record holds, on plane 9.
+            # The summon's Create_Unit(type, owner, 0, 0, 9, 2000) square (step 4a): (0, 0),
+            # which the record holds, on plane 9.
             m.w8(rec + UNIT_FIELD['wp'][0], UNITS_WP_COMBAT_SUMMON)
 
     trace = []
@@ -1954,7 +1968,8 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
         unloaded.discard(far_bu(m.slots[i]))
         def demon_draw(i=i):
             faces, site = m.entry_args(1)[0], m.return_site()
-            if site != SUMMON_DEMON_DRAW_SITE or faces != SUMMON_DEMON_DICE:
+            if (not com1_pass or site != SUMMON_DEMON_DRAW_SITE
+                    or faces != SUMMON_DEMON_DICE):
                 raise RuntimeError(f'unit {i}: Random({faces}) from {site:#x} is no draw the '
                                    'combat summon states')
             m.far_return(units[i]['summoned']['demon_draw'])
@@ -1967,9 +1982,12 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
             for h in hooks:
                 m.mu.hook_del(h)
         m.w16(m.ds(DS_BU_COUNT), n_battle)
-        m.call(CALC_BATTLEFIELD_BONUSES, structure)                    # com1:0x82F5F -> 0x82A9C
-        trace.append('FUN_75BE4(%d), demon draw %d; Calc_Battlefield_Bonuses'
-                     % (i, units[i]['summoned']['demon_draw']))
+        if com1_pass:
+            m.call(CALC_BATTLEFIELD_BONUSES, structure)                # com1:0x82F5F -> 0x82A9C
+            trace.append('FUN_75BE4(%d), demon draw %d; Calc_Battlefield_Bonuses'
+                         % (i, units[i]['summoned']['demon_draw']))
+        else:
+            trace.append('FUN_75BE4(%d)' % i)                         # no rebuild: 131:0x82F61
     if vacant is None:
         for h in summon_skips:
             m.mu.hook_del(h)

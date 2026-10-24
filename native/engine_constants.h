@@ -526,8 +526,8 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_COM1[][2] = {
 #define COM1_UT_DJINN                    0xC3
 #define COM1_UNITTYPE_NORMAL_CEILING     0x97
 // The plane a unit created during the combat is created on: the combat-summon case's
-// Create_Unit argument (com1:0x82F07; the Demon Lord's demons, com1:0x87C6B), which the slot
-// placement tests (com1:0x75C42). The Catapult block tests it (com1:0x8EEA8): a Catapult made
+// Create_Unit argument (131:0x82F03, 160:=, com1:0x82F07; the Demon Lord's demons, 131:0x87C6B,
+// 160:=, com1:=), which the slot placement tests (131:0x75C42, 160:=, com1:=). The Catapult block tests it (com1:0x8EEA8): a Catapult made
 // by Construct Catapult in combat has magic weapons.
 #define UNITS_WP_COMBAT_SUMMON           9
 #define COM1_CATAPULT_MAGIC_WP           UNITS_WP_COMBAT_SUMMON
@@ -536,8 +536,9 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_COM1[][2] = {
 // from which a Demon's grant needs no draw (com1:0x75D21); the draw's faces (com1:0x75D27); the
 // grant's save modifier (com1:0x75D3D) and `Attribs_1` high byte (com1:0x75D42), whose bits are
 // Weapon Immunity, 0x0200 (not established) and 0x8000 (not established). And the battle-unit
-// count below which the slot placement appends (com1:0x75BEC).
-#define COM1_UT_DEMON                    0xA9
+// count below which the slot placement appends (131:0x75BEC, 160:=, com1:=). The Demon is also
+// the type the Demon Lord's summon creates in every build (131:0x87C88, 160:=, com1:=).
+#define UT_DEMON                         0xA9
 #define COM1_UT_PALADINS                 0x71
 #define COM1_UT_CENTAURS                 0x36
 #define COM1_DEMON_SLOT_FLOOR            0x13
@@ -548,7 +549,7 @@ static const int32_t DOS_SPELL_ADJUSTMENTS_COM1[][2] = {
 #define USA_UNKNOWN_0200                 0x0200u
 #define COM1_DEMON_ATTRIBS_1_HIGH        \
   ((USA_IMMUNITY_WEAPON|USA_UNKNOWN_0200|USA_UNKNOWN_8000)>>8)          /* raw 0x83 */
-#define COM1_BATTLE_UNIT_APPEND_LIMIT    0x24
+#define BATTLE_UNIT_APPEND_LIMIT         0x24
 // `BU_Apply_Level_Bonus`'s table walk (com1:0x8FA80..0x8FAC8): five rows of seven columns, each
 // column a battle record byte from `+0x00`.
 #define COM1_LEVEL_TABLE_ROWS            5

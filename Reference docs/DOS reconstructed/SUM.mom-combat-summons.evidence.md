@@ -137,12 +137,12 @@ landed one byte before the message word, so after the DI store the body runs
 
 ## Port and oracle
 
-- `card_summoned_in_combat`, `run_summoned_requests` (`native/prepare.c`): a roster card of one of
+- `card_summoned_in_combat` (`native/translate.c`), `run_summoned_requests` (`native/prepare.c`): a roster card of one of
   the six, not a hero, runs no overland stage; after the combat loads, each overland request that
   can also be cast in combat is a combat cast, and an overland-only one is refused
   (`RULING_REFUSAL_SUMMONED_OVERLAND_ONLY`). Its stored level is the translation's 0, with no
-  `Calc_Unit_Level` store. The summon itself is not ported: the combat start loads the unit at the
-  combat square, as before.
+  `Calc_Unit_Level` store. The summon itself is ported by F847
+  (`F847.mom-combat-summon.evidence.md`): the unit is created after the combat start.
 - `Combat_Spell_Target_Screen` (`native/combat_casts.c`): the class-15 body in all builds; the
   probe bodies in 1.31 and CP 1.60.
 - `tools/oracle_compare.js` stages such a card's requests as the oracle's `after_summon` requests

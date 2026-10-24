@@ -2503,61 +2503,75 @@ battlefield_tail:
 #endif
 }
 
-#if BUILD == COM1
 /* ===========================================================================
  * FUN_75BE4 -- overlay 98 thunk slot 13 (far 0310:0061), [0x75BE4, 0x75C69); section F455.3
- * (Method B; F455.3.com1-summon.evidence.md). The battle-slot placement of a unit created during
- * the combat: the resolver's class-0 case (com1:0x82F40) and the Demon Lord's summon
- * (com1:0x87D0A) call it. CoM 1 only; MoM 1.31's body at the same address loads into the found
- * slot itself at 0x75C49 (the evidence file).
+ * (Method B; F455.3.com1-summon.evidence.md), and for MoM 1.31 and CP 1.60 a diff pass
+ * (F847.mom-combat-summon.evidence.md). The battle-slot placement of a unit created during the
+ * combat: the resolver's class-0 case (131:0x82F40  160:=  com1:=) and the Demon Lord's summon
+ * (131:0x87D0A  160:=  com1:=) call it. [0x75BE4, 0x75C49) is byte-identical in the three builds;
+ * MoM 1.31's reuse path loads into the found slot itself at 0x75C49.
  * ======================================================================== */
-#define BATTLE_UNIT_APPEND_LIMIT    0x24   /* cmp [0xC588],0x24 / jge, com1:0x75BEC..0x75BF1 */
-#define BUS_UNKNOWN_0               0x00   /* status > 0 (signed) qualifies, com1:0x75C20 */
+#define BATTLE_UNIT_APPEND_LIMIT    0x24   /* cmp [0xC588],0x24 / jge, 131:0x75BEC..0x75BF1  160:=  com1:= */
+#define BUS_UNKNOWN_0               0x00   /* status > 0 (signed) qualifies, 131:0x75C20  160:=  com1:= */
+#if BUILD == CP160 || BUILD == COM1
 static void FUN_760C0(int si);     /* the near helper, section F399 (CP 1.60 and CoM 1) */
+#endif
 /* The `wp` value tested, F468_UNITS_WP_UNKNOWN_09 (section F468), is the plane the class-0
-   case's Create_Unit passes (com1:0x82F07). */
+   case's Create_Unit passes (131:0x82F03  160:=  com1:0x82F07). */
 
 /* The routine sets no return value, but AX survives from the loader on the load path: neither
-   `add sp,0xA` (com1:0x75C06) nor `inc word [0xC588]` (com1:0x75C09) touches it. The Demon Lord's
-   summon reads it (FUN_87BAA, com1:0x87D15, section F837); the class-0 case does not. */
+   `add sp,0xA` (131:0x75C06  160:=  com1:=) nor `inc word [0xC588]` (131:0x75C09  160:=  com1:=)
+   touches it. The Demon Lord's summon reads it in CoM 1 (FUN_87BAA, com1:0x87D15, section F837);
+   MoM 1.31 and CP 1.60 pass 0 there (131:0x87D13  160:=); the class-0 case does not read it. */
 int16_t __far FUN_75BE4(int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy)
 {
     int16_t slot;                     /* SI */
     int16_t loaded;                   /* AX after the loader */
-                                      /* prologue com1:0x75BE4..0x75BE8; DI = player_idx at
-                                         com1:0x75BE9 */
+                                      /* prologue 131:0x75BE4..0x75BE8  160:=  com1:=; DI =
+                                         player_idx at 131:0x75BE9  160:=  com1:= */
     if (_combat_total_unit_count < BATTLE_UNIT_APPEND_LIMIT) {
-                                      /* 131:? 160:? com1:0x75BEC..0x75BF1 */
+                                      /* 131:0x75BEC..0x75BF1  160:=  com1:= */
 load_at_end:
         loaded = BU_UnitLoadToBattle(_combat_total_unit_count, player_idx, unit_idx, cgx, cgy);
                                       /* `nop; push cs; call near 0x75C69`:
-                                         131:? 160:? com1:0x75BF3..0x75C06, call 0x75C03;
-                                         0 or -1 (the Demon's lost draw, com1:0x75D38) */
-        _combat_total_unit_count++;   /* 131:? 160:? com1:0x75C09 */
-        return loaded;                /* jmp 0x75C65, com1:0x75C0D */
+                                         131:0x75BF3..0x75C06  160:=  com1:=, call 0x75C03;
+                                         in CoM 1 0 or -1 (the Demon's lost draw, com1:0x75D38) */
+        _combat_total_unit_count++;   /* 131:0x75C09  160:=  com1:= */
+        return loaded;                /* jmp 0x75C65, 131:0x75C0D  160:=  com1:= */
     }
-    for (slot = 0;                    /* 131:? 160:? com1:0x75C0F; jmp 0x75C5F at com1:0x75C11 */
+    for (slot = 0;                    /* 131:0x75C0F  160:=  com1:=; jmp 0x75C5F at 0x75C11 */
          slot < _combat_total_unit_count;
-                                      /* signed, 131:? 160:? com1:0x75C5F..0x75C63 */
-         slot++) {                    /* 131:? 160:? com1:0x75C5E */
+                                      /* signed, 131:0x75C5F..0x75C63  160:=  com1:= */
+         slot++) {                    /* 131:0x75C5E  160:=  com1:= */
         if ((int8_t)_battle_units[slot].status > BUS_UNKNOWN_0
-                                      /* 131:? 160:? com1:0x75C13..0x75C25 */
+                                      /* 131:0x75C13..0x75C25  160:=  com1:= */
             && _UNITS[_battle_units[slot].unit_idx].wp == F468_UNITS_WP_UNKNOWN_09) {
-                                      /* 131:? 160:? com1:0x75C27..0x75C47 */
-            FUN_760C0(slot);          /* near, SI live: 131:? 160:? com1:0x75C49. It uncounts
+                                      /* 131:0x75C27..0x75C47  160:=  com1:= */
+#if BUILD == MOM131
+            return BU_UnitLoadToBattle(slot, player_idx, unit_idx, cgx, cgy);
+                                      /* into the found slot, uncounted: 131:0x75C49..0x75C59,
+                                         call 0x75C56; jmp 0x75C65 at 0x75C5C */
+#else
+            FUN_760C0(slot);          /* near, SI live: 160:0x75C49  com1:=. It uncounts
                                          the last record and copies it over `slot`
                                          (com1:0x760C0..0x760E7), so the load below lands in
                                          the freed last slot (F837) */
-            goto load_at_end;         /* jmp 0x75BF3, com1:0x75C4C */
+            goto load_at_end;         /* jmp 0x75BF3, 160:0x75C4C  com1:= */
+#endif
         }
     }
+#if BUILD == CP160
+    /* [0x75C4E, 0x75C5E) is sixteen NOPs (160:0x75C4E..0x75C5D). */
+#elif BUILD == COM1
     /* [0x75C4E, 0x75C5E) is FUN_7464F's tail, which its CoM 1 entry jumps to (com1:0x74695):
        `lcall 0380:0039` (FUN_85546), `mov sp,bp; pop bp; retf`, seven NOPs. */
+#endif
     /* Nothing loaded: AX is the scan's last product, `slot * 0x6E` (com1:0x75C18) or
        `_battle_units[slot].unit_idx << 5` (com1:0x75C3A); even, so never -1 (F837). */
-    return loaded;                    /* not a result; epilogue com1:0x75C65..0x75C68 */
+    return loaded;                    /* not a result; epilogue 131:0x75C65..0x75C68  160:=  com1:= */
 }
 
+#if BUILD == COM1
 /* ===========================================================================
  * FUN_87BAA -- overlay 113 slot 9 (far 0388:004D), [0x87BAA, 0x87D2D); section F837 (Method B;
  * F837.com1-demon-draw.evidence.md). The Demon Lord's summon of a Demon; its one caller is the
@@ -7748,16 +7762,14 @@ L862F6:     /* the join, 0x862F6 -> 0x8675C */
 
 /* ---- F313_SPELL_DATA class byte (+0x15) ---- */
 #define SPELLDAT_CLASS_SUMMON     0x00  /* class 0, table word 0x82F71 -> 0x82EFF (F455.3) */
-#define CREATE_SUMMON_WX          0     /* push 0, com1:0x82F0B; Create_Unit's wx (com1:0x97B7B) */
-#define CREATE_SUMMON_WY          0     /* push 0, com1:0x82F09; Create_Unit's wy (com1:0x97B81) */
-#define CREATE_UNIT_CREATED       1     /* cmp [bp-8],1, com1:0x82F2C; Create_Unit's success return */
-#if BUILD == COM1
+#define CREATE_SUMMON_WX          0     /* push 0, 131:0x82F0C  160:=  com1:0x82F0B; Create_Unit's wx (0x97B7B) */
+#define CREATE_SUMMON_WY          0     /* push 0, 131:0x82F09  160:=  com1:0x82F09; Create_Unit's wy */
+#define CREATE_UNIT_CREATED       1     /* cmp [bp-8],1, 131:0x82F2C  160:=  com1:=; Create_Unit's success return */
 extern int16_t _units;                  /* DS:0xBD92 */
 extern int16_t __far Create_Unit(int16_t unit_type, int16_t owner_idx, int16_t wx, int16_t wy,
                                  int16_t wp, int16_t city_or_seed); /* 03C8:0020 -> 0x97B30 */
 extern int16_t __far FUN_75BE4(int16_t player_idx, int16_t unit_idx, int16_t cgx, int16_t cgy);
                                         /* 0310:0061 -> 0x75BE4 */
-#endif
 #define SPELLDAT_CLASS_UNKNOWN_01 0x01  /* Haste; 0x863D2; table word 0x82F73 */
 #define SPELLDAT_CLASS_UNKNOWN_0A 0x0A  /* 0xAAE29 */
 #define SPELLDAT_CLASS_UNKNOWN_0F 0x0F  /* 0x863E6 */
@@ -7948,9 +7960,7 @@ void far Spell_Resolve(int spell_idx, int target_idx, int arg_0A,
     int16_t  local_0A;          /* [bp-0xA] */
     int16_t  ctrl_idx;          /* [bp-6] */
     int16_t  local_4;           /* [bp-4] */
-#if BUILD == COM1
     int16_t  created;           /* [bp-8], class 0 */
-#endif
 #if BUILD == MOM131
     uint16_t ce_ax;             /* AX, 0x82657..0x8266D */
 #endif
@@ -8123,29 +8133,31 @@ Class1_Join:
 #endif
         goto Resolve_Exit;                                      /* 131:0x82778  160:=  com1:0x826C9 */
 
-#if BUILD == COM1
-    /* Class 0, the combat summon (section F455.3, Method B; F455.3.com1-summon.evidence.md).
-       Table word 0x2BCF -> file 0x82EFF. MoM 1.31's case has no C51E store and its pushes are
-       recompiled before 0x82F0D; from there its bytes are CoM 1's. */
+    /* Class 0, the combat summon (section F455.3, Method B; F455.3.com1-summon.evidence.md; for
+       MoM 1.31 and CP 1.60 a diff pass, F847.mom-combat-summon.evidence.md). Table word 0x2BCF
+       -> file 0x82EFF. MoM 1.31's and CP 1.60's case, byte-identical, has no C51E store and its
+       pushes are encoded longer before 0x82F0D; from there its bytes are CoM 1's. */
     case SPELLDAT_CLASS_SUMMON:
-        g_C51E = F449_5E_G_C51E_CLEAR;                           /* low byte; 131:—  160:?  com1:0x82EFF */
+#if BUILD == COM1
+        g_C51E = F449_5E_G_C51E_CLEAR;                           /* low byte; 131:—  160:—  com1:0x82EFF */
+#endif
         created = Create_Unit(((F313_SPELL_DATA far *)_SPELL_DATA)[spell_idx].effect_lo,
                               ctrl_idx, CREATE_SUMMON_WX, CREATE_SUMMON_WY,
                               F468_UNITS_WP_UNKNOWN_09, CREATE_UNIT_NO_CITY);
                                                                 /* SPELLDAT +0x20, the unit type a summon record names;
-                                                                   131:?  160:?  com1:0x82F04..0x82F21, store 0x82F29 */
-        if (created == CREATE_UNIT_CREATED)                     /* 131:?  160:?  com1:0x82F2C..0x82F30 */
+                                                                   131:0x82EFF..0x82F21  160:=  com1:0x82F04..0x82F21,
+                                                                   store 0x82F29 */
+        if (created == CREATE_UNIT_CREATED)                     /* 131:0x82F2C..0x82F30  160:=  com1:= */
         {
-            FUN_75BE4(ctrl_idx, _units - 1, arg_0C, arg_0E);    /* 131:?  160:?  com1:0x82F32..0x82F40;
+            FUN_75BE4(ctrl_idx, _units - 1, arg_0C, arg_0E);    /* 131:0x82F32..0x82F40  160:=  com1:=;
                                                                    its AX (the loader's 0 or -1) is
                                                                    not read (F837) */
             /* The arrival animation, on the last battle slot whether or not FUN_75BE4 loaded the
                unit (its capped search can load none). */
             F468_Post_Raise(_combat_total_unit_count - 1, arg_0C, arg_0E,
-                            spell_idx, arg_0A);                 /* 131:?  160:?  com1:0x82F48..0x82F57 */
+                            spell_idx, arg_0A);                 /* 131:0x82F48..0x82F57  160:=  com1:= */
         }
-        goto Resolve_Exit;                                      /* 131:?  160:?  com1:0x82F5F */
-#endif
+        goto Resolve_Exit;                                      /* 131:0x82F5F  160:=  com1:= */
 
     /* other classes: not supplied */
     }

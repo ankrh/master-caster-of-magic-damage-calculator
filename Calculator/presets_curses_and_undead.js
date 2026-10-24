@@ -663,7 +663,7 @@ definePresets({
     a: { abilities: { combatSummoned: true, holyWeapon: true } },
     b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
     expected: { dmgToA: 1.287, sdDmgToA: 1.112, dmgToB: 6.652, sdDmgToB: 2.472,
-      regDmgToB: 0, sdRegDmgToB: 0, undDmgToB: 6.652, sdUndDmgToB: 2.472 },
+      regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 6.652, sdUndDmgToB: 2.472 },
   },
   zombiesCombatSummonedFlameBladeRefusedCoM1: {
     desc: 'As zombiesCombatSummonedHolyWeaponRefusedCoM1 for Flame Blade, whose combat cast the target screen likewise refuses on the summoned Zombies type (com1:0x8692E): the Zombies deal 6.652. Admitted on a Spearmen before an in-place conversion it would raise their melee to 7, for 13.368. The record and attack instruments agree, the attack enumerated.',
@@ -672,7 +672,7 @@ definePresets({
     a: { abilities: { combatSummoned: true, flameBlade: true } },
     b: { figs: 1, atk: 6, def: 2, res: 5, hp: 30 },
     expected: { dmgToA: 1.287, sdDmgToA: 1.112, dmgToB: 6.652, sdDmgToB: 2.472,
-      regDmgToB: 0, sdRegDmgToB: 0, undDmgToB: 6.652, sdUndDmgToB: 2.472 },
+      regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 6.652, sdUndDmgToB: 2.472 },
   },
   // A Combat Summoned unit has no overland existence (the project CLAUDE.md, *Rulings*: a card
   // that states an already-converted unit): a spell that can be cast only overland is refused on
@@ -705,23 +705,21 @@ definePresets({
     expected: { dmgToA: 0.166, sdDmgToA: 0.625, dmgToB: 5.815, sdDmgToB: 0.585,
       regDmgToB: 8.367, sdRegDmgToB: 2.422 },
   },
-  summonWaterWalkingRefusedMoM131: {
-    summary: 'MoM 1.31: Water Walking is refused on an Earth Elemental, a combat summon, so it cannot take part in a water battle with a Trireme.',
-    desc: 'A MoM 1.31 Earth Elemental marked Water Walking attacks a Trireme, which states water combat. The Earth Elemental exists only as a combat summon (SPELLDAT record 30, eligibility -1), so the Ruling refuses Water Walking, which can be cast only overland (record 8, eligibility 1), and the water participation test excludes the walking unit (FUN_9E979): no damage to either side. Cast, Water Walking would admit it (waterWalkingCastAttackerMoM131), for 8.232 to the Trireme and 0.903 back. The attack instrument (tools/attack_compare.js) agrees (enumerated); the combat ends at its entry, so the record instrument compares no records.',
+  summonedEarthElementalWaterCombatMoM131: {
+    summary: 'MoM 1.31: an Earth Elemental, a combat summon, takes part in a water battle with a Trireme, because the water participation test runs only at the combat start.',
+    desc: 'A MoM 1.31 Earth Elemental attacks a Trireme, whose Sailing states water combat. The Earth Elemental exists only as a combat summon (SPELLDAT record 30, eligibility -1), so the card states a unit the resolver\'s class-0 case created after the combat start (FUN_75BE4, 131:0x75BE4). The water participation test (FUN_9E979) runs only from the combat start\'s loader (131:0x76246, 0x76250 -> 0x87823 -> 0x9E979), before the summon, so it never tests the Earth Elemental, which walks: the click is made, for 8.232 to the Trireme and 0.903 back, as with Water Walking cast on a unit loaded at the combat start (waterWalkingCastAttackerMoM131). Loaded at the combat start instead, the walking unit would be excluded and neither side would take damage. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.',
     version: V_MOM_131,
     aUnitName: 'Earth Elemental',
     bUnitName: 'Trireme',
-    a: { abilities: { enchantment_waterWalking: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0.903, sdDmgToA: 1.067, dmgToB: 8.232, sdDmgToB: 1.919, regDmgToB: 8.517, sdRegDmgToB: 2.318 },
   },
-  summonWaterWalkingRefusedCP160: {
-    summary: 'CP 1.60: Water Walking is refused on an Earth Elemental, a combat summon, so it cannot take part in a water battle with a Trireme.',
-    desc: 'As summonWaterWalkingRefusedMoM131, in MoM CP 1.60, where the Trireme\'s Sailing states water: the summoned Earth Elemental\'s Water Walking is refused, the water participation test excludes it, and neither side takes damage. Cast, it would give 8.232 to the Trireme and 0.903 back. The attack instrument (tools/attack_compare.js) agrees (enumerated); the combat ends at its entry, so the record instrument compares no records.',
+  summonedEarthElementalWaterCombatCP160: {
+    summary: 'CP 1.60: an Earth Elemental, a combat summon, takes part in a water battle with a Trireme, because the water participation test runs only at the combat start.',
+    desc: 'As summonedEarthElementalWaterCombatMoM131, in MoM CP 1.60, whose summon (FUN_75BE4\'s append path, the class-0 case) and water participation call sites are 1.31\'s bytes: the summoned Earth Elemental is never tested and takes part, for 8.232 to the Trireme and 0.903 back. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) agree, the attack enumerated.',
     version: V_MOM_CP,
     aUnitName: 'Earth Elemental',
     bUnitName: 'Trireme',
-    a: { abilities: { enchantment_waterWalking: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0.903, sdDmgToA: 1.067, dmgToB: 8.232, sdDmgToB: 1.919, regDmgToB: 8.517, sdRegDmgToB: 2.318 },
   },
   summonGiantStrengthCombatCastMoM131: {
     summary: 'MoM 1.31: Giant Strength on Phantom Warriors, a combat summon, is cast in combat and still raises their melee.',

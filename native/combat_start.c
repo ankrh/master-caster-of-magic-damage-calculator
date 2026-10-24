@@ -533,40 +533,61 @@ static int64_t FUN_75D93(EngineState *g,int64_t count,const int64_t *list){
 static int64_t demon_grant_draw(int lost){
   return lost?COM1_DEMON_LOST_FACE:COM1_DEMON_GRANT_FACE;
 }
+#endif
 
 // BU_UnitLoadToBattle(battle_unit_idx, player_idx, unit_idx, cgx, cgy) -- combat.c, section
-// R9-G1a-R1 (com1:0x75C69..0x75D92): the loader of a unit created during the combat into battle
-// slot `battle_unit_idx` under player `player_idx`, with CoM 1's combat-summon conversions: every
-// unit it loads is made Fantastic, Paladins Life and Centaurs and Catapults Nature, and a Demon
-// gets its grant. Returns 0, or -1 where the Demon's draw withholds the grant and the conversions.
-// The squares `cgx` and `cgy` are not taken: the click states the units' squares (CLAUDE.md,
-// *Rulings*). `demon_lost` states the Demon's draw (demon_grant_draw).
-static int64_t BU_UnitLoadToBattle(EngineState *g,int64_t battle_unit_idx,int64_t player_idx,
-                                   int64_t unit_idx,int demon_lost){
+// R9-G1a-R1 (131:0x75C69..0x75D92, 160:=, com1:=): the loader of a unit created during the combat
+// into battle slot `battle_unit_idx` under player `player_idx`. MoM 1.31's loads the unit, takes
+// its figure picture, stores the controller and squares and clears five words, and calls no
+// battlefield routine. CP 1.60's and CoM 1's store the controller, squares and five words first,
+// find the picture slot inline and end in BU_Apply_Battlefield_Effects; CoM 1's adds its
+// combat-summon conversions: every unit it loads is made Fantastic, Paladins Life and Centaurs and
+// Catapults Nature, and a Demon gets its grant. CoM 1's returns 0, or -1 where the Demon's draw
+// withholds the grant and the conversions, and CP 1.60's the unit's type; no caller's use of the
+// return writes a record (F837.com1-demon-draw.evidence.md, *Callers*), and it is not returned
+// here. The squares `cgx` and `cgy` are not taken: the click states the units' squares
+// (CLAUDE.md, *Rulings*). The figure picture is not modelled, as in FUN_75D93. `demon_lost` states
+// CoM 1's Demon draw (demon_grant_draw); the other builds draw none, and it is 0 there.
+static void BU_UnitLoadToBattle(EngineState *g,int64_t battle_unit_idx,int64_t player_idx,
+                                int64_t unit_idx,int demon_lost){
   ROUTINE();
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,battle_unit_idx);
-  Load_Battle_Unit(g,unit_idx,bu);                                             // com1:0x75C8A
+  Load_Battle_Unit(g,unit_idx,bu);                                             // 131:0x75C8A  160:=  com1:=
+#if BUILD == MOM131
+  (void)demon_lost;
+  // 131:0x75C92..0x75CC9: `Battle_Unit_Pict_Open()` (0x883E4), which writes only its own frame,
+  // and `bufpi = Combat_Figure_Load(type, slot)`, the figure picture; not modelled.
+  PUT(bu,controller_idx,player_idx,CAUSE_COMBAT_SETUP,0x75CCA);
+  // 131:0x75CDE..0x75D2D: cgx, cgy, target_cgx and target_cgy from the squares; not made.
+  PUT(bu,move_anim_ctr,0,CAUSE_INITIAL,0x75D2E);
+  PUT(bu,outline_magic_realm,0,CAUSE_INITIAL,0x75D41);
+  PUT(bu,Atk_FigLoss,0,CAUSE_INITIAL,0x75D54);
+  PUT(bu,Moving,0,CAUSE_INITIAL,0x75D67);
+  PUT(bu,action,0,CAUSE_INITIAL,0x75D7A);
+  // No battlefield routine is called; epilogue 131:0x75D8D..0x75D92.
+#else
   PUT(bu,controller_idx,player_idx,CAUSE_COMBAT_SETUP,0x75C9E);
-  // com1:0x75CA2..0x75CB7: cgx, target_cgx, cgy and target_cgy from the squares; not made.
-  // One `rep stosw` clears the five words from +0x4C (com1:0x75CB8..0x75CBE).
+  // 160:0x75CA2..0x75CB7 (com1:=): cgx, target_cgx, cgy and target_cgy from the squares; not
+  // made. One `rep stosw` clears the five words from +0x4C (160:0x75CB8..0x75CBE, com1:=).
   PUT(bu,move_anim_ctr,0,CAUSE_INITIAL,0x75CB8);
   PUT(bu,Atk_FigLoss,0,CAUSE_INITIAL,0x75CB8);
   PUT(bu,outline_magic_realm,0,CAUSE_INITIAL,0x75CB8);
   PUT(bu,Moving,0,CAUSE_INITIAL,0x75CB8);
   PUT(bu,action,0,CAUSE_INITIAL,0x75CB8);
-  // com1:0x75CBF..0x75D1A: the free picture slot and `bufpi = Combat_Figure_Load(type, slot)`,
-  // the figure picture; not modelled, as in FUN_75D93.
+  // 160:0x75CBF..0x75D1A (com1:=): the free picture slot, whose do-while reads only `bufpi` and
+  // `status`, and `bufpi = Combat_Figure_Load(type, slot)`, the figure picture; not modelled.
+#if BUILD == CP160
+  (void)demon_lost;
+  // 160:0x75D1B: the return is the unit's type, which no caller reads.
+#elif BUILD == COM1
   int64_t unit_type=(uint8_t)engine_unit(g,unit_idx)->type;                    // com1:0x75CF8..0x75D0A
-  int64_t result;
-  if(unit_type==COM1_UT_DEMON){                                                // com1:0x75D1B..0x75D1F
+  if(unit_type==UT_DEMON){                                                     // com1:0x75D1B..0x75D1F
     // From slot COM1_DEMON_SLOT_FLOOR the grant needs no draw and its word is the figure picture,
     // which is not modelled (com1:0x75D21..0x75D25).
     if(battle_unit_idx>=COM1_DEMON_SLOT_FLOOR)
       NOT_PORTED("BU_UnitLoadToBattle's Demon grant from battle slot 19 (com1:0x75D25)");
-    if(demon_grant_draw(demon_lost)!=COM1_DEMON_GRANT_FACE){                   // com1:0x75D27..0x75D36
-      result=-1;                                                               // com1:0x75D38
-      goto battlefield_tail;                                                   // com1:0x75D3B
-    }
+    if(demon_grant_draw(demon_lost)!=COM1_DEMON_GRANT_FACE)                    // com1:0x75D27..0x75D36
+      goto battlefield_tail;                                                   // com1:0x75D38..0x75D3B
     PUT(bu,Spec_Att_Attrib,COM1_DEMON_SAVE_MODIFIER,CAUSE_COMBAT_SUMMONED,0x75D3D);
     PUT(bu,Attribs_1,(bu->Attribs_1&0x00FFu)|((uint32_t)COM1_DEMON_ATTRIBS_1_HIGH<<8),
       CAUSE_COMBAT_SUMMONED,0x75D42);                                          // high byte
@@ -580,36 +601,36 @@ static int64_t BU_UnitLoadToBattle(EngineState *g,int64_t battle_unit_idx,int64_
     PUT(bu,race,rt_Life,CAUSE_COMBAT_SUMMONED,0x75D56);
   if(unit_type==COM1_UT_CENTAURS||unit_type==COM1_UT_CATAPULT)                 // com1:0x75D5B..0x75D63
     PUT(bu,race,rt_Nature,CAUSE_COMBAT_SUMMONED,0x75D65);
-  result=0;                                                                    // com1:0x75D6A
-  PUT(bu,Abilities,bu->Abilities|UA_FANTASTIC,CAUSE_COMBAT_SUMMONED,0x75D6C);
+  PUT(bu,Abilities,bu->Abilities|UA_FANTASTIC,CAUSE_COMBAT_SUMMONED,0x75D6C);  // after com1:0x75D6A
 battlefield_tail:
-  BU_Apply_Battlefield_Effects(g,bu);                                          // com1:0x75D84
-  return result;                                                               // com1:0x75D8B
+#endif
+  BU_Apply_Battlefield_Effects(g,bu);                                          // 160:0x75D84  com1:=
+#endif
 }
 
-// FUN_75BE4(player_idx, unit_idx, cgx, cgy) -- combat.c, section F455.3 (com1:0x75BE4..0x75C68,
-// far 0310:0061): the battle-slot placement of a unit created during the combat. Below
-// COM1_BATTLE_UNIT_APPEND_LIMIT battle units it loads `unit_idx` into the next slot and counts
-// it; at the limit it reuses the slot of a summoned unit that is no longer active, which is not
-// ported. The squares are not taken (BU_UnitLoadToBattle), and `demon_lost` is the loader's stated
-// Demon draw. The loader's return is not read here: AX keeps it on return, and neither caller's
-// use of it writes a record (F837.com1-demon-draw.evidence.md, *Callers*). The loaded records are
-// the summoned unit's participation records, which the snapshot keeps for the matchup query, as
-// FUN_75D93's does for a unit the combat start loads.
+// FUN_75BE4(player_idx, unit_idx, cgx, cgy) -- combat.c, section F455.3 (131:0x75BE4..0x75C68,
+// 160:=, com1:=; far 0310:0061): the battle-slot placement of a unit created during the combat,
+// which the resolver's class-0 case (131:0x82F40, 160:=, com1:=) and the Demon Lord's summon
+// (131:0x87D0A, 160:=, com1:=) call. Below BATTLE_UNIT_APPEND_LIMIT battle units it loads
+// `unit_idx` into the next slot and counts it, in bytes the three builds share
+// (131:0x75BE4..0x75C0E; F847.mom-combat-summon.evidence.md); at the limit it reuses the slot of a
+// summoned unit that is no longer active, which each build does its own way and is not ported.
+// The squares are not taken (BU_UnitLoadToBattle), and `demon_lost` is the loader's stated Demon
+// draw. The loaded records are the summoned unit's participation records, which the snapshot
+// keeps for the matchup query, as FUN_75D93's does for a unit the combat start loads.
 static void FUN_75BE4(EngineState *g,int64_t player_idx,int64_t unit_idx,int demon_lost){
   ROUTINE();
   Rec_DGROUP *D=&g->DGROUP;
-  if(D->_combat_total_unit_count>=COM1_BATTLE_UNIT_APPEND_LIMIT)               // com1:0x75BEC..0x75BF1
-    NOT_PORTED("FUN_75BE4's reuse of a summoned unit's battle slot (com1:0x75C0F..0x75C63)");
+  if(D->_combat_total_unit_count>=BATTLE_UNIT_APPEND_LIMIT)                    // 131:0x75BEC..0x75BF1  160:=  com1:=
+    NOT_PORTED("FUN_75BE4's reuse of a summoned unit's battle slot (131:0x75C0F..0x75C63)");
   int64_t slot=D->_combat_total_unit_count;
-  BU_UnitLoadToBattle(g,slot,player_idx,unit_idx,demon_lost);                  // com1:0x75BF3..0x75C06
+  BU_UnitLoadToBattle(g,slot,player_idx,unit_idx,demon_lost);                  // 131:0x75BF3..0x75C06  160:=  com1:=
   PUT(D,_combat_total_unit_count,(int64_t)D->_combat_total_unit_count+1,
     CAUSE_COMBAT_SETUP,0x75C09);
   g->entry_battle=*engine_battle_unit(g,slot);
   g->entry_unit=*engine_unit(g,unit_idx);
   g->entry_stated=1;
 }
-#endif
 
 // FUN_6D18C(idx) -- combat.c, section F399: active-unit select.
 static void FUN_6D18C(EngineState *g,int64_t idx){

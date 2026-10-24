@@ -76,6 +76,16 @@ static Rec_hero_slots *engine_hero_slot(EngineState *g,int64_t player,int64_t sl
 
 // A source naming the card `card` (0 for a, 1 for b): `card a:<rest>` or `card b:<rest>`.
 #define CARD_SOURCE(card,rest) ((card)?"card b:" rest:"card a:" rest)
+// The cause and source of a store the translation makes for a unit summoned during the combat
+// (card_summoned_in_combat): CoM 1's Combat Summoned control, and in MoM 1.31 and CP 1.60 the
+// Ruling on a roster card of a type that exists only as a combat summon (CLAUDE.md, *Rulings*).
+#if BUILD == COM1
+static const int32_t summoned_cause=CAUSE_COMBAT_SUMMONED;
+#define SUMMONED_SOURCE(card) CARD_SOURCE(card,"Combat Summoned; Create_Unit")
+#else
+static const int32_t summoned_cause=CAUSE_RULING;
+#define SUMMONED_SOURCE(card) CARD_SOURCE(card,"unit; ruling:a combat-summon type was created by "   "its summon; Create_Unit")
+#endif
 
 // A fresh engine state for one click: the records the combat-entry routines
 // allocate, zeroed, the shipped `unit_types` table with a custom card's row in place, and the
@@ -152,6 +162,27 @@ static void engine_state_new(EngineState *g,const NativePreparation *in){
     CAUSE_CONVENTION,"convention:walled is 0 before the battlefield builder");
 }
 
+// Whether the card's unit is one a summon creates during the combat, which has no overland
+// existence (CLAUDE.md, *Rulings*: a card that states an already-converted unit): in CoM 1 a card
+// marking Combat Summoned (native/translate.c); in MoM 1.31 and CP 1.60 a roster card of a type
+// that exists only as a combat summon, the six `Battle_Unit_Is_Summoned_Creature` names
+// (UT_COMBAT_SUMMON_ROWS, 131:0x9F0B2, 160:=), which no wizard owns but through the resolver's
+// class-0 case (131:0x82EFF) or the Demon Lord's summon (131:0x87C8C), each on the combat-summon
+// plane (`Reference docs/DOS reconstructed/SUM.mom-combat-summons.evidence.md`). No custom card
+// takes such a row (DOS_CUSTOM_UNIT_TYPES, Calculator/dos_translate.js), and a hero is none. The
+// translation states the unit as its summon's Create_Unit makes it, and preparation runs the summon
+// after the combat start (native/prepare.c).
+static int card_summoned_in_combat(const NativePreparation *in){
+#if BUILD == COM1
+  return in->combat_summoned;
+#else
+  if(in->hero)return 0;
+  for(int k=0;k<(int)(sizeof UT_COMBAT_SUMMON_ROWS/sizeof UT_COMBAT_SUMMON_ROWS[0]);k++)
+    if(in->unit.type==UT_COMBAT_SUMMON_ROWS[k])return 1;
+  return 0;
+#endif
+}
+
 // The engine state of one card's preparation, after JavaScript's checks
 // (dosCreatePreparationContext, dosPreparationInput, Calculator/dos_translate.js): the combat
 // square and the card's unit standing on it, the other card's absent unit, the hero record, the
@@ -191,25 +222,24 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
       PUT_STATED(unit,owner_idx,i,CAUSE_CONVENTION,"convention:card side");
       continue;
     }
-#if BUILD == COM1
-    // A unit summoned during the combat is the one the resolver's class-0 case creates,
-    // `Create_Unit(type, owner, 0, 0, UNITS_WP_COMBAT_SUMMON, CREATE_UNIT_NO_CITY)`
-    // (com1:0x82F04..0x82F21): its square is (0, 0) on plane 9 (unitcalc.c, Create_Unit,
-    // com1:0x97B7B, 0x97B81, 0x97C31), so the combat start does not load it; preparation runs the
-    // case after the combat start (native/prepare.c). No combat-start rebuild reaches its slot
-    // (com1_no_battle_unit_loaded, native/combat_start.c).
-    if(in->combat_summoned){
-      if(in->hero)HALT("Translation: a hero card states Combat Summoned.");
-      PUT_STATED(unit,wx,0,CAUSE_COMBAT_SUMMONED,CARD_SOURCE(i,"Combat Summoned; Create_Unit"));
-      PUT_STATED(unit,wy,0,CAUSE_COMBAT_SUMMONED,CARD_SOURCE(i,"Combat Summoned; Create_Unit"));
-      PUT_STATED(unit,wp,UNITS_WP_COMBAT_SUMMON,CAUSE_COMBAT_SUMMONED,
-        CARD_SOURCE(i,"Combat Summoned; Create_Unit"));
-    }else
-#else
+#if BUILD != COM1
     if(in->combat_summoned||in->demon_lost_draw)
       HALT("Translation: only CoM 1 offers Combat Summoned and Demon: no grant.");
 #endif
-    {
+    // A unit summoned during the combat (card_summoned_in_combat) is the one its summon creates,
+    // `Create_Unit(type, owner, 0, 0, UNITS_WP_COMBAT_SUMMON, CREATE_UNIT_NO_CITY)`: the
+    // resolver's class-0 case's (131:0x82EFF..0x82F21, 160:=, com1:0x82F04..0x82F21) or, for a
+    // MoM 1.31 or CP 1.60 Demon, the Demon Lord's summon's (131:0x87C67..0x87C91, 160:=). Its
+    // square is (0, 0) on plane 9 (unitcalc.c, Create_Unit, 131:0x97B7B, 0x97B8E, 0x97BA2;
+    // com1:0x97B7B, 0x97B81, 0x97C31), so the combat start does not load it; preparation runs the
+    // summon after the combat start (native/prepare.c). No combat-start rebuild reaches its slot
+    // (F841.com1-summon-vacant-slot.evidence.md; F847.mom-combat-summon.evidence.md).
+    if(card_summoned_in_combat(in)){
+      if(in->hero)HALT("Translation: a hero card states a unit summoned during the combat.");
+      PUT_STATED(unit,wx,0,summoned_cause,SUMMONED_SOURCE(i));
+      PUT_STATED(unit,wy,0,summoned_cause,SUMMONED_SOURCE(i));
+      PUT_STATED(unit,wp,UNITS_WP_COMBAT_SUMMON,summoned_cause,SUMMONED_SOURCE(i));
+    }else{
       PUT_STATED(unit,wx,g->combat_square.wx,CAUSE_CONVENTION,"convention:combat square");
       PUT_STATED(unit,wy,g->combat_square.wy,CAUSE_CONVENTION,"convention:combat square");
       PUT_STATED(unit,wp,g->combat_square.wp,CAUSE_CONVENTION,"convention:combat square");
@@ -256,11 +286,11 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
       &&in->unit.type>=spell_field(SPELL_MAGIC_SPIRIT,SPELL_FIELD_EFFECT_LO);
 #endif
     // A summoned unit is at level 0, XP 0 and no weapon quality: Create_Unit's stores
-    // (com1:0x97CF5, 0x97CFA, 0x97D1B), which its no-city path leaves (com1:0x97D2C -> 0x97FC7;
-    // F449.5c).
-    if(in->combat_summoned){
-      PUT_STATED(unit,Level,0,CAUSE_COMBAT_SUMMONED,CARD_SOURCE(i,"Combat Summoned; Create_Unit"));
-      PUT_STATED(unit,XP,0,CAUSE_COMBAT_SUMMONED,CARD_SOURCE(i,"Combat Summoned; Create_Unit"));
+    // (131:0x97C9A, 0x97CAC, 0x97CFC, 160:=; com1:0x97CF5, 0x97CFA, 0x97D1B), which its no-city
+    // path leaves (131:0x97D2C -> 0x97FC7, 160:=, com1:=; F449.5c).
+    if(card_summoned_in_combat(in)){
+      PUT_STATED(unit,Level,0,summoned_cause,SUMMONED_SOURCE(i));
+      PUT_STATED(unit,XP,0,summoned_cause,SUMMONED_SOURCE(i));
     }else if(fantastic_row){
       PUT_STATED(unit,Level,0,CAUSE_CONVENTION,"convention:a Fantastic-type unit is at level 0");
       PUT_STATED(unit,XP,0,CAUSE_CONVENTION,"convention:a Fantastic-type unit is at level 0");
@@ -280,9 +310,8 @@ static void translate_unit_state(EngineState *g,const NativePreparation *in){
 #endif
     if(in->unit.mutations&~UM_WEAPON_QUALITY_MASK)
       HALT("Translation: the card states mutations other than its weapon quality.");
-    if(in->combat_summoned)
-      PUT_STATED(unit,mutations,0,CAUSE_COMBAT_SUMMONED,
-        CARD_SOURCE(i,"Combat Summoned; Create_Unit"));
+    if(card_summoned_in_combat(in))
+      PUT_STATED(unit,mutations,0,summoned_cause,SUMMONED_SOURCE(i));
     else if(fantastic_row)
       PUT_STATED(unit,mutations,0,CAUSE_CONVENTION,
         "convention:a Fantastic-type unit has no weapon quality");

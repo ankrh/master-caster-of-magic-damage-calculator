@@ -1141,7 +1141,7 @@ static Resolution F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t t
 }
 
 #if BUILD == COM1
-// --- CoM 1's cast exit and the resolver's class-0 case -- combat.c, sections F313.D, P1.1, F455.3
+// --- CoM 1's cast exit -- combat.c, sections F313.D, P1.1
 //
 // Spell_Resolve_Exit(): the resolver's exit, which every CoM 1 case leaves through (F449.5e,
 // *The resolver*): the two opaque calls 0318:0020 (0x767A0) and 0008:0503 (0x6DC3)
@@ -1153,23 +1153,51 @@ static void Spell_Resolve_Exit(EngineState *g){
   ROUTINE();
   Calc_Battlefield_Bonuses(g,g->DGROUP.g_C520);                                // com1:0x82AA0
 }
+#endif
 
-// Spell_Resolve_Summon_Case(ctrl_idx, unit_idx): the resolver's class-0 case (com1:0x82EFF..
-// 0x82F5F) from its test of Create_Unit's return, for the unit `unit_idx` the case's
-// `Create_Unit(type, ctrl_idx, 0, 0, UNITS_WP_COMBAT_SUMMON, CREATE_UNIT_NO_CITY)` made
-// (com1:0x82F04..0x82F21), which the translation states (native/translate.c), and then the
-// exit. The case's `g_C51E = 0` (com1:0x82EFF) is not made: nothing modelled reads it. The
-// arrival call `0xAF380(count - 1, cgx, cgy, spell, caster)` (com1:0x82F57) writes the unit's
-// target square, the redraw's display fields and its status, 4 and then 0 again, which it
-// already holds (F455.3.com1-summon.evidence.md, *The arrival call*); none is read before the
-// click, which states the squares and whose redraw computes the display fields (CLAUDE.md,
-// *Rulings*), so it is not made. `demon_lost` states the loader's Demon draw (demon_grant_draw,
-// native/combat_start.c).
+// --- The units created during the combat -- combat.c, sections F455.3 and F837
+//
+// Spell_Resolve_Summon_Case(ctrl_idx, unit_idx): the resolver's class-0 case (131:0x82EFF..
+// 0x82F5F, 160:=, com1:=) from its test of Create_Unit's return, for the unit `unit_idx` the
+// case's `Create_Unit(type, ctrl_idx, 0, 0, UNITS_WP_COMBAT_SUMMON, CREATE_UNIT_NO_CITY)` made
+// (131:0x82EFF..0x82F21, com1:0x82F04..0x82F21), which the translation states
+// (native/translate.c), and then the exit. CoM 1's `g_C51E = 0` (com1:0x82EFF) is not made:
+// nothing modelled reads it. The arrival call `0xAF380(count - 1, cgx, cgy, spell, caster)`
+// (131:0x82F57, 160:=, com1:=) writes the unit's target square, the redraw's display fields and
+// its status, 4 and then 0 again, which it already holds (F468.raise-animate-dead.evidence.md;
+// F455.3.com1-summon.evidence.md, *The arrival call*); none is read before the click, which
+// states the squares and whose redraw computes the display fields (CLAUDE.md, *Rulings*), so it
+// is not made. MoM 1.31's and CP 1.60's exit makes only the two opaque calls 0318:0020 and
+// 0008:0503 (131:0x82F61, 0x82F66, 160:=) and returns: no battle unit is rebuilt. `demon_lost`
+// states CoM 1's loader Demon draw (demon_grant_draw, native/combat_start.c).
 static void Spell_Resolve_Summon_Case(EngineState *g,int64_t ctrl_idx,int64_t unit_idx,
                                       int demon_lost){
   ROUTINE();
-  FUN_75BE4(g,ctrl_idx,unit_idx,demon_lost);                                   // com1:0x82F32..0x82F45
+  FUN_75BE4(g,ctrl_idx,unit_idx,demon_lost);                                   // 131:0x82F32..0x82F45  160:=  com1:=
+#if BUILD == COM1
   Spell_Resolve_Exit(g);                                                       // com1:0x82F5F -> 0x82F61
+#endif
+  // 131:0x82F5F -> 0x82F61..0x82F70 (160:=): the exit's two opaque calls and its return.
+}
+
+#if BUILD == MOM131 || BUILD == CP160
+// FUN_87BAA_Summon_Tail(ctrl_idx, unit_idx): the tail of FUN_87BAA(bu_idx) -- combat.c, section
+// F837 (131:0x87BAA..0x87D2C, 160:=; far 0388:004D): the Demon Lord's summon of a Demon, for the unit `unit_idx` its `Create_Unit(UT_DEMON, controller,
+// 0, 0, UNITS_WP_COMBAT_SUMMON, CREATE_UNIT_NO_CITY)` made (131:0x87C67..0x87C91, 160:=), which
+// the translation states (native/translate.c), owned by `ctrl_idx`, the summoner's controller
+// (131:0x87C82). The summon runs from the Demon Lord's spell choice (131:0x832E5, 160:=). Its
+// stores on the summoner, the summon count in `Attribs_1` (131:0x87BC2..0x87C66) and, in CP
+// 1.60, its movement (160:0x87C58), and its caller's store of the summoner's movement
+// (131:0x832F9; CP 1.60 NOPs it, 160:0x832EB..0x832FD) are not made: the summoner is no card's
+// unit. The square draw (131:0x87C94..0x87CEC) is not made: the click states the squares. From
+// 131:0x87C67 the routine is the same bytes in MoM 1.31 and CP 1.60
+// (F847.mom-combat-summon.evidence.md). After the placement it calls the arrival
+// `0xAF380(count - 1, cgx, cgy, 0, bu_idx)` (131:0x87D12..0x87D24, 160:=), whose writes
+// Spell_Resolve_Summon_Case does not make either, and neither it nor its caller, which returns
+// (131:0x83301 -> 0x83F0C, 160:=), rebuilds a battle unit.
+static void FUN_87BAA_Summon_Tail(EngineState *g,int64_t ctrl_idx,int64_t unit_idx){
+  ROUTINE();
+  FUN_75BE4(g,ctrl_idx,unit_idx,0);                                            // 131:0x87CEE..0x87D0F  160:=
 }
 #endif
 

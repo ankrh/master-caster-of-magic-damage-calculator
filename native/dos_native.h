@@ -190,7 +190,7 @@ static const int32_t TBL_EXPERIENCE[9] = {0, 30, 80, 180, 300, 550, 900, 1400, 2
 #endif
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x30160167u
+#define NATIVE_FINGERPRINT 0x2CE51A6Du
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -3059,7 +3059,7 @@ typedef struct {
   Rec_combat_enchantments combat_enchantments; // g.combat_enchantments
   uint16_t special_type_word;            // g.special_type_word
   uint8_t ally_wind_walking;             // the card's ally_wind_walking
-  uint8_t combat_summoned;               // the card's combat_summoned
+  uint8_t combat_summoned;               // card_summoned_in_combat
 } NativeUnit;
 _Static_assert(sizeof(NativeUnit)==3392,"NativeUnit size");
 _Static_assert(__builtin_offsetof(NativeUnit,battle)==0,"NativeUnit.battle");

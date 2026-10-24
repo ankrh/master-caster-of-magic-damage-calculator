@@ -517,11 +517,16 @@ static int match_prepared_units(const ClickBattle *bt,ClickAdmission *admission)
   // is of the special type, takes part whole (0x9E9A1..0x9EA28); otherwise each of its units with
   // no transport, flying or swimming is excluded (0x9EA39..0x9EA99). A card's side is its unit
   // and, where the card states one, another unit holding Wind Walking (the ally row,
-  // `control_tables.js`), of which the test reads nothing else.
+  // `control_tables.js`), of which the test reads nothing else. The test runs only at the combat
+  // start, from the loader's per-side pass (131:0x76246, 0x76250 -> 0x87823 -> 0x9E979; 160:=,
+  // com1:=; its other calls, 0x7EBC2 and 0x7EBCF, are in 0x7EA24, which F399's combat schedule
+  // does not reach), so a unit summoned during the combat, which FUN_75BE4 loads later, is not
+  // tested (F847.mom-combat-summon.evidence.md).
   if(water){
     const NativeUnit *units[2]={a,b};
     for(int i=0;i<2;i++){
       const NativeUnit *u=units[i];
+      if(u->combat_summoned)continue;
       int wind=u->ally_wind_walking||(u->entry_battle.Abilities&UA_WIND_WALKING)
         ||(u->entry_unit.enchantments&UE_WIND_WALKING)||u->entry_unit.type==special;
       if(!wind&&u->entry_battle.UNKNOWN_12==0

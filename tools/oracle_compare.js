@@ -100,8 +100,8 @@
 //     overland stages: its overland requests and conversions are the oracle's "after_summon"
 //     requests of the combat stage, after CoM 1's returns and before the combat requests, and its
 //     Undead marker is stated alone (the project CLAUDE.md's Ruling on Combat Summoned;
-//     tools/oracle.py, *CoM 1's returns*). In MoM 1.31 and CP 1.60 the oracle loads such a unit
-//     with the combat, as the port does, and runs no summon;
+//     tools/oracle.py, *CoM 1's returns*). Such a card is the oracle's combat summon
+//     (tools/oracle.py, step 4a), with no Demon draw in MoM 1.31 and CP 1.60;
 //   - a cast by player 1 runs through the human player's screens with the two players
 //     relabelled (tools/oracle.py, *Cast requests*, `Casts.relabel`);
 //   - a marked unit enchantment, Haste, Chaos Channels outcome, Prayer, High Prayer, Metal Fires,
@@ -126,7 +126,9 @@
 //     and weapon 0, `Create_Unit`'s stores for the class-0 case's
 //     no-city unit (com1:0x97CF5, 0x97CFA, 0x97D1B; F449.5c), and its Demon draw is face 2
 //     where Demon: no grant is marked and face 1 otherwise; Demon: no grant without Combat
-//     Summoned states nothing;
+//     Summoned states nothing. A MoM 1.31 or CP 1.60 roster card of a combat-summon type
+//     (`combatSummonRows`) is the oracle's combat summon of its row likewise, with no draw
+//     (131:0x97C9A, 0x97CAC, 0x97CFC);
 //   - a marked Terror is a cast by the other player whose preparation-pass mark the oracle then
 //     states (tools/oracle.py, `terror_mark`);
 //   - where both cards mark one spell, card a's request comes first;
@@ -522,9 +524,8 @@ function specFor(state) {
     const summoned = com1 && enchantments.includes('combatSummoned');
     if (summoned && id.isHero) return skip(`${side}: a combat-summoned hero`);
     // In MoM 1.31 and CP 1.60 a roster card of a type that exists only as a combat summon
-    // (`combatSummonRows`) is a unit summoned during the combat, which the oracle loads with the
-    // combat as any unit, and whose overland requests it stages as a combat-summoned unit's (see
-    // the header).
+    // (`combatSummonRows`) is a unit summoned during the combat, the oracle's combat summon too,
+    // whose loader draws nothing (see the header).
     const combatOnly = !com1 && !id.isHero && id.templateId !== null && id.templateId !== undefined
       && combatSummonRows().has(int(id.templateId, 'templateId'));
     // Undead is a mutation of the permanent record (UM_UNDEAD), on a roster card as on a custom one,
@@ -593,12 +594,12 @@ function specFor(state) {
     // A combat-summoned unit states no XP, so the oracle stores no `Calc_Unit_Level` return in
     // its Level: it keeps `Create_Unit`'s 0 (com1:0x97CF5; the project CLAUDE.md's Ruling on the
     // stored level).
-    if (summoned) {
+    if (summoned || combatOnly) {
       unit.level = 0;
       delete unit.xp;
       unit.weapon = 0;
-      unit.summoned = { demon_draw: enchantments.includes('demonNoGrant') ? DEMON_LOST_FACE
-        : DEMON_GRANT_FACE };
+      unit.summoned = combatOnly ? {} : { demon_draw: enchantments.includes('demonNoGrant')
+        ? DEMON_LOST_FACE : DEMON_GRANT_FACE };
     } else if (realmRef.UT_IN_PLACE_FANTASTIC_ROWS.includes(unit.type) && !unit.row) {
       staged[side].converted = unit.type;
       unit.type = SPEARMEN_ROW;

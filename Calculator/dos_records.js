@@ -623,7 +623,7 @@ const UT_HIGH_MEN_SPEARMEN = 0x68;
 // Phantom Warriors and Air Elemental, and the literal Demon 0xA9 (131:0x9F11E). The Undead marker
 // refuses a Fantastic unit of one (CLAUDE.md, *Rulings*; `F777.undead-paths.evidence.md`). In
 // MoM 1.31 and CP 1.60 they are the types that exist only as combat summons, so a roster card of
-// one states a unit summoned during the combat (`card_summoned_in_combat`, `native/prepare.c`;
+// one states a unit summoned during the combat (`card_summoned_in_combat`, `native/translate.c`;
 // `SUM.mom-combat-summons.evidence.md`).
 const UT_COMBAT_SUMMON_ROWS = Object.freeze([0x9E, 0xBB, 0xBF, 0xC0, 0xC2, 0xA9]);
 

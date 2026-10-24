@@ -10,8 +10,8 @@
 // from (run_overland_stages, through native/overland.c; none on a unit summoned during the
 // combat, card_summoned_in_combat, which has no overland existence), then the combat start
 // (FUN_6B110, native/combat_start.c) and the damaged city walls on the battlefield it built, then,
-// for a CoM 1 unit summoned during the combat, the summon, then, for a unit summoned during the
-// combat, its overland requests as combat casts (run_summoned_requests), then the combat
+// for a unit summoned during the combat, the summon and its overland requests as combat casts
+// (run_summoned_requests; in CoM 1 after the returns), then the combat
 // requests (run_requests, through native/combat_casts.c; in CoM 1 the combat stage,
 // run_combat_stage, whose returns come first, then the Ruling's one more all-unit rebuild,
 // Ruling_Rebuild_Before_Click), and then the card's Damage Taken is applied to its unit; the
@@ -132,27 +132,6 @@ static void apply_card_damage(EngineState *g,const NativePreparation *in){
 static int request_is_overland(int64_t spell){
   int64_t eligibility=spell_field(spell,SPELL_FIELD_ELIGIBILITY);
   return eligibility>=0&&eligibility!=DOS_ELIGIBILITY_NO_BOOK;
-}
-
-// Whether the card's unit is one a summon creates during the combat, which has no overland
-// existence (CLAUDE.md, *Rulings*: a card that states an already-converted unit): in CoM 1 a card
-// marking Combat Summoned (native/translate.c); in MoM 1.31 and CP 1.60 a roster card of a type
-// that exists only as a combat summon, the six `Battle_Unit_Is_Summoned_Creature` names
-// (UT_COMBAT_SUMMON_ROWS, 131:0x9F0B2, 160:=), which no wizard owns but through the resolver's
-// class-0 case (131:0x82EFF) or the Demon Lord's summon (131:0x87C8C), each on the combat-summon
-// plane (`Reference docs/DOS reconstructed/SUM.mom-combat-summons.evidence.md`). No custom card
-// takes such a row (DOS_CUSTOM_UNIT_TYPES, Calculator/dos_translate.js), and a hero is none. In
-// MoM 1.31 and CP 1.60 the summon itself is not ported: the combat start loads the unit as it
-// loads any other.
-static int card_summoned_in_combat(const NativePreparation *in){
-#if BUILD == COM1
-  return in->combat_summoned;
-#else
-  if(in->hero)return 0;
-  for(int k=0;k<(int)(sizeof UT_COMBAT_SUMMON_ROWS/sizeof UT_COMBAT_SUMMON_ROWS[0]);k++)
-    if(in->unit.type==UT_COMBAT_SUMMON_ROWS[k])return 1;
-  return 0;
-#endif
 }
 
 #if BUILD == COM1
@@ -825,7 +804,7 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   int64_t list[1];
   int64_t count=0;
   // A unit summoned during the combat is not on the attacker's list: it does not exist yet.
-  if(in->card==L&&!in->combat_summoned)list[count++]=L;
+  if(in->card==L&&!card_summoned_in_combat(in))list[count++]=L;
   FUN_6B110(g,L,S,list,count,g->combat_square.wx,g->combat_square.wy,g->combat_square.wp);
   // Damaged city walls are walls whose every segment Wall Crusher damaged, the `walls[]` word 2
   // (CLAUDE.md, *Rulings*), before the click: each segment the builder (FUN_D8FC8) left intact is
@@ -835,13 +814,22 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
       if(g->battlefield.walls[i]==WALLS_CELL_UNKNOWN_1)
         PUT_STATED_AT(&g->battlefield,walls,i,WALLS_CELL_DAMAGED,CAUSE_CITY_WALLS,
           "ruling:damaged city walls are walls whose every segment is damaged");
+  // A unit summoned during the combat is summoned after the combat start and before the combat
+  // requests, which may target it, by its owner, on the unit its Create_Unit made
+  // (native/translate.c): the resolver's class-0 case (Spell_Resolve_Summon_Case,
+  // native/combat_casts.c), and in MoM 1.31 and CP 1.60 for a Demon the Demon Lord's summon
+  // (FUN_87BAA_Summon_Tail), the one path that gives a wizard a Demon
+  // (`Reference docs/DOS reconstructed/SUM.mom-combat-summons.evidence.md`).
+  if(card_summoned_in_combat(in)){
+    int64_t owner=engine_unit(g,in->card)->owner_idx;
 #if BUILD == COM1
-  // A unit summoned during the combat (CoM 1's Combat Summoned) is summoned after the combat
-  // start and before the combat requests, which may target it: the resolver's class-0 case, cast
-  // by its owner, runs on the unit its Create_Unit made (Spell_Resolve_Summon_Case,
-  // native/combat_casts.c; native/translate.c).
-  if(in->combat_summoned)
-    Spell_Resolve_Summon_Case(g,engine_unit(g,in->card)->owner_idx,in->card,in->demon_lost_draw);
+    Spell_Resolve_Summon_Case(g,owner,in->card,in->demon_lost_draw);
+#else
+    if(in->unit.type==UT_DEMON)FUN_87BAA_Summon_Tail(g,owner,in->card);
+    else Spell_Resolve_Summon_Case(g,owner,in->card,0);
+#endif
+  }
+#if BUILD == COM1
   run_combat_stage(g,in,stage);
   Ruling_Rebuild_Before_Click(g);
 #else
@@ -852,7 +840,7 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   if(g->unsupported[0]||g->no_figure_standing)__builtin_memset(&prep_unit,0,sizeof prep_unit);
   else{
     native_unit_fill(g,&prep_unit);
-    prep_unit.combat_summoned=in->combat_summoned;
+    prep_unit.combat_summoned=(uint8_t)card_summoned_in_combat(in);
   }
 }
 
