@@ -18,11 +18,12 @@ function dosNativeUnitBytes(prepared) {
   return bytes;
 }
 
-// A prepared unit as a matrix worker returns it to the page: its packed NativeUnit, or the
-// reasons the port does not prepare it.
+// A prepared unit as a matrix worker returns it to the page: its packed NativeUnit, or why it is
+// not prepared, the inputs the port does not execute (`unsupported`) and the invalid matchup
+// (`invalid`), as dosPrepareUnit states them.
 function dosNativePreparedUnit(prepared) {
   return prepared.supported ? { supported: true, unit: dosNativeUnitBytes(prepared) }
-    : { supported: false, unsupported: prepared.unsupported };
+    : { supported: false, unsupported: prepared.unsupported, invalid: prepared.invalid };
 }
 
 // The value of the scalar field at the dotted member path `path` (`battle.ranged`) in the packed
@@ -224,30 +225,50 @@ const DOS_NATIVE_PREPARED_PARTS = Object.freeze(Object.fromEntries([['BATTLE_UNI
     'outcome_stage', 'outcome_admitted']
     .map(name => [name, true])]));
 
+// The module's preparation reason `apply_card_damage` (native/prepare.c) states for Damage Taken
+// that leaves no figure standing: the unit could not make or receive the click, an invalid
+// matchup (dosInvalidMatchupMessage, `dos_sites.js`), not an input the port does not execute.
+const DOS_NO_FIGURE_STANDING = /^(Attacker|Defender): Damage Taken (\d+) leaves no figure standing$/;
+
+// The module's preparation reason `reason`, or '' for none: an invalid matchup's statements and
+// the inputs the port does not execute.
+function dosNativePreparationReasons(reason) {
+  const match = DOS_NO_FIGURE_STANDING.exec(reason);
+  if (match) {
+    return { unsupported: [], invalid: [{ reason: `the ${match[1]} has no hit points left: Damage `
+      + `Taken ${match[2]} destroys every figure`, test: 'Damage Taken', site: null,
+    detail: 'The Damage Taken ruling (CLAUDE.md, *Rulings*): the damage leaves the unit no figure '
+      + 'standing at the click.' }] };
+  }
+  return { unsupported: reason ? [reason] : [], invalid: [] };
+}
+
 // One card's preparation in the module (native_prepare_unit), traced or not, for the card `state`
 // on `side` under `context`: the reasons the card is unsupported, as dosPreparationInput states
-// them; or `supported`, false where the stated damage is unsupported (`unsupported`, empty
-// where none), with the request outcomes (`requests`, dosNativeOutcomes), its log and its terms
+// them, with no invalid matchup (`invalid` empty); or `supported`, false where the module states
+// a reason (dosNativePreparationReasons: `unsupported` and `invalid`, each empty where none),
+// with the request outcomes (`requests`, dosNativeOutcomes), its log and its terms
 // (dosNativeLog, empty untraced), and with `engineState` the whole engine state it leaves (`state`,
 // dosNativeEngineState); and for a supported unit the records it keeps (dosNativePreparedRecords)
 // and its NativeUnit as the module fills it (`nativeUnit`).
 function dosNativePreparation(state, side, context, { trace = false, engineState = false } = {}) {
   const input = dosPreparationInput(state, side, context);
-  if (!input.supported) return input;
+  if (!input.supported) return { ...input, invalid: [] };
   const wasm = dosEngineRoutines(context.globals.version);
   const bytes = dosNativePreparationBytes(input.source);
   new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
   dosNativeCall(wasm, 'native_prepare_unit', [trace ? 1 : 0]);
   const engine = dosNativeEngineState(wasm, engineState ? null : DOS_NATIVE_PREPARED_PARTS);
-  const unsupported = engine.unsupported ? [engine.unsupported] : [];
+  const { unsupported, invalid } = dosNativePreparationReasons(engine.unsupported);
   const { log, terms } = trace ? dosNativeLog(wasm) : { log: [], terms: [] };
   const admitted = dosAdmittedConversions(input.source.in_place, input.requests, engine,
     context.globals.version);
-  const prepared = { supported: !unsupported.length, side, context, unsupported,
+  const prepared = { supported: !unsupported.length && !invalid.length, side, context, unsupported,
+    invalid,
     requests: dosNativeOutcomes(input.requests, engine, admitted, dosNativeSiteAnnotation(wasm)),
     log, terms,
     traced: trace, ...(engineState ? { state: engine } : {}) };
-  if (unsupported.length) return prepared;
+  if (!prepared.supported) return prepared;
   const version = context.globals.version;
   const stride = dosVersionLayouts(version).unit_types.stride;
   const type = engine._UNITS[engine.BATTLE_UNIT[0].unit_idx]?.type;
@@ -314,14 +335,18 @@ const DOS_STAT_CHAINS = Object.freeze({
   // 1.31 only the ranged call (attack mode 2) adds `ranged_tohit` (131:0x99B64..0x99B87); the
   // thrown, breath and gaze calls are mode 1 (131:0x994CA, 0x99540, 0x99635). CP 1.60 and CoM 1
   // add it ahead of the mode test (160:0x99B71, com1:0x99B49). The generic chance is `tohit`
-  // alone, the value those 1.31 mode-1 calls start from.
+  // alone, the value those 1.31 mode-1 calls start from; CP 1.60 and CoM 1 have no call that reads
+  // it alone, so they publish no generic chance. The ranged chance is published for a unit with a
+  // ranged, thrown, breath or gaze type, the calls that read it.
   toHitGeneric: { fields: ['tohit'], unit: 'percent',
+    shown: (bu, version) => isMoM131Version(version),
     read: r => 30 + 10 * r.tohit, base: () => 30, fixedBase: true,
     entering: { cause: 'unitType', field: 'tohit', label: "Unit's To hit" } },
   toHitMelee: { fields: ['tohit', 'melee_tohit'], unit: 'percent',
     read: r => 30 + 10 * (r.tohit + r.melee_tohit), base: () => 30, fixedBase: true,
     entering: { cause: 'unitType', field: 'tohit', label: "Unit's To hit" } },
   toHitShared: { fields: ['tohit', 'ranged_tohit'], unit: 'percent',
+    shown: bu => bu.ranged_type !== RAT_NONE,
     read: r => 30 + 10 * (r.tohit + r.ranged_tohit), base: () => 30, fixedBase: true,
     entering: { cause: 'unitType', field: 'tohit', label: "Unit's To hit" } },
   toBlock: { fields: ['toblock'], unit: 'percent', read: r => 30 + 10 * r.toblock, base: () => 30,
@@ -452,7 +477,8 @@ function dosStatChains(run, key, bu, unit, row, version, stages = new Map()) {
   // displayed value make the result a modified stat, except in a fixed-base chain
   // (dosStatChain). A later reset/reapply counts even when the final value equals the loaded
   // value.
-  const shown = Object.entries(DOS_STAT_CHAINS).filter(([, spec]) => !spec.shown || spec.shown(bu));
+  const shown = Object.entries(DOS_STAT_CHAINS)
+    .filter(([, spec]) => !spec.shown || spec.shown(bu, version));
   const writes = Object.fromEntries(shown.map(([key]) => [key, []]));
   const log = run.log;
   let loadCall;
@@ -617,12 +643,19 @@ function dosPreparedStatView(prepared) {
   };
 }
 
-// Both cards' prepared stat views (`dosPreparedStatView`), or the reasons either card is not
-// prepared.
+// Both cards' prepared stat views (`dosPreparedStatView`), or why either card is not prepared:
+// the inputs the port does not execute (`unsupported`) and the invalid matchup (`invalid`).
 function portPreparedStats({ a, b }) {
-  const unsupported = [...new Set([a, b].flatMap(p => p.supported ? [] : p.unsupported))];
-  if (unsupported.length) return { supported: false, unsupported };
+  if (!a.supported || !b.supported) return { supported: false, ...dosPreparationReasons([a, b]) };
   return { supported: true, a: dosPreparedStatView(a), b: dosPreparedStatView(b) };
+}
+
+// Why the prepared units `units` (dosPrepareUnit) are not all prepared: the inputs the port does
+// not execute (`unsupported`), each once, and the invalid matchup's statements (`invalid`).
+function dosPreparationReasons(units) {
+  const unprepared = units.filter(unit => !unit.supported);
+  return { unsupported: [...new Set(unprepared.flatMap(unit => unit.unsupported))],
+    invalid: unprepared.flatMap(unit => unit.invalid) };
 }
 
 // Preparation and matchup are separate stages. Matrices share one fixed context and call
@@ -665,12 +698,15 @@ function dosRequestStages(requests) {
 // write log and its chains, and the NativeUnit the module fills for the click (`nativeUnit`). The
 // rest of the engine state, the private `unit_types` table among it, is left behind. A matrix
 // reuses a prepared unit across its opponents, so no reader writes to one. A support gap the
-// module reaches (combatSupportGap) is the card's unsupported reason, after its side.
+// module reaches (combatSupportGap) is the card's unsupported reason, after its side. A unit not
+// prepared states why: `unsupported` and `invalid` (dosNativePreparation).
 function dosPrepareUnit(state, side, context, options = {}) {
   const traced = !!options.trace;
   try {
     const native = dosNativePreparation(state, side, context, { trace: traced });
-    if (!native.supported) return { supported: false, unsupported: native.unsupported };
+    if (!native.supported) {
+      return { supported: false, unsupported: native.unsupported, invalid: native.invalid };
+    }
     const { battle, battleKey, unit, row, requests, log, terms, nativeUnit } = native;
     return { supported: true, side, context, battle, battleKey, unit, row, requests, log, terms,
       traced, nativeUnit, modifierTraces: dosStatChains({ log, terms, traced }, battleKey, battle,
@@ -678,7 +714,7 @@ function dosPrepareUnit(state, side, context, options = {}) {
   } catch (error) {
     if (!error.combatSupportGap) throw error;
     return { supported: false,
-      unsupported: [`${side === 'a' ? 'Attacker' : 'Defender'}: ${error.message}`] };
+      unsupported: [`${side === 'a' ? 'Attacker' : 'Defender'}: ${error.message}`], invalid: [] };
   }
 }
 

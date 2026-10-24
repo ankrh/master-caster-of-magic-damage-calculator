@@ -170,7 +170,7 @@ test('a restarted matrix discards the cancelled worker result', async ({ page })
     const cancelledAsExpected = await cancelled;
     const repeated = await buildMatrixCache({}, {}, 'melee');
     const cells = cache => cache.rows.flatMap(row => row.cells.map(cell =>
-      ({ratio:cell.ratio, sampled:cell.sampled, unsupported:cell.unsupported})));
+      ({ratio:cell.ratio, sampled:cell.sampled, unsupported:cell.unsupported, invalid:cell.invalid})));
     return {cancelledAsExpected, unchangedCache:matrixCache === oldCache,
       restarted:cells(restarted), repeated:cells(repeated)};
   });
@@ -293,10 +293,12 @@ test('the matrix sort checkboxes are saved and restored', async ({ page }) => {
   expectNoConsoleErrors(errors);
 });
 
-// A City position row starts the defender on a wall square and the attacker outside; a wall
-// global marks itself as having no effect while the positions keep the attack off the walls.
+// The City position rows appear by themselves while the global rows state a city, the defender on
+// a wall square and the attacker outside, editable but not removable, and go when no city is
+// stated; a wall global marks itself as having no effect while the positions keep the attack off
+// the walls.
 for (const version of portedVersions()) {
-  test(`the matrix's wall globals say when the City positions leave them no effect (${version})`, async ({ page }) => {
+  test(`the matrix's City position rows follow the city, and wall globals say when they leave them no effect (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
     await setValue(page, 'gameVersion', version);
     const report = await page.evaluate(() => {
@@ -305,25 +307,46 @@ for (const version of portedVersions()) {
       renderMatrixSnapshot = async () => { renderAllMatrixPropLists(); return true; };
       const marks = () => [...document.querySelectorAll('#matrixGlobalOptions .matrix-no-effect-mark')]
         .map(mark => mark.dataset.tooltip);
+      const positionRows = () => ['a', 'b'].map(box => pageState.matrix[box]
+        .filter(row => row.key === 'cityPosition').map(row => [row.enabled, row.value]));
+      const offered = ['a', 'b'].map(box => matrixPropertyCandidates(box)
+        .some(candidate => candidate.key === 'cityPosition'));
+      const before = positionRows();
       addMatrixProperty('global', 'cityWalls');
-      const outside = marks();
-      addMatrixProperty('b', 'cityPosition');
-      addMatrixProperty('a', 'cityPosition');
       renderAllMatrixPropLists();
-      const positions = [matrixSideSetting('a', 'cityPosition'), matrixSideSetting('b', 'cityPosition')];
+      const shown = positionRows();
       const placed = marks();
+      // The defender's row is drawn without the checkbox and remove button of an added row.
+      const defenderRow = [...document.querySelectorAll('#matrixDefenderSettings li')]
+        .find(li => li.querySelector('.matrix-prop-label')?.textContent === 'City position');
+      const required = !!defenderRow && !defenderRow.querySelector('input[type=checkbox]')
+        && !defenderRow.querySelector('button');
+      editMatrixRow('b', 'cityPosition', { value: 'outside' });
+      renderAllMatrixPropLists();
+      const defenderOutside = marks();
+      editMatrixRow('b', 'cityPosition', { value: 'wall' });
       editMatrixRow('a', 'cityPosition', { value: 'inner' });
       renderAllMatrixPropLists();
       const attackerInside = marks();
+      // The edited rows are page state, saved and restored as they stand.
+      const saved = JSON.stringify(restoredPageState(JSON.parse(JSON.stringify(collectState())))
+        .matrix) === JSON.stringify(pageState.matrix);
+      setPageMatrix({ ...pageState.matrix,
+        global: pageState.matrix.global.filter(row => row.key !== 'cityWalls') });
+      const dropped = positionRows();
       renderMatrixSnapshot = restore;
-      return { outside, positions, placed, attackerInside };
+      return { offered, before, shown, placed, required, defenderOutside, attackerInside, saved,
+        dropped };
     });
-    expect(report.outside).toEqual(['No effect: the defender stands outside the city; a City '
-      + 'position row in Defender settings places it inside.']);
-    expect(report.positions).toEqual(['outside', 'wall']);
+    expect(report.offered).toEqual([false, false]);
+    expect(report.before).toEqual([[], []]);
+    expect(report.shown).toEqual([[[true, 'outside']], [[true, 'wall']]]);
     expect(report.placed).toEqual([]);
+    expect(report.required).toBe(true);
+    expect(report.defenderOutside).toEqual(['No effect: the defender stands outside the city.']);
     expect(report.attackerInside).toEqual([expect.stringMatching(
       /^No effect: the attacker stands inside the city, and .+ acts only on an attack from outside it\.$/)]);
+    expect(report.dropped).toEqual([[], []]);
     expectNoConsoleErrors(errors);
   });
 }
@@ -425,19 +448,23 @@ for (const version of portedVersions()) {
       let annotationsMatch = true;
       for (const row of cache.rows) for (const [index, defender] of cache.defenders.entries()) {
         const card = dosNativeCard(portPrepareCards(row.info.state, defender.state, globals));
+        const orNull = list => (list.length ? list : null);
         if (!card.supported) {
-          annotationsMatch &&= JSON.stringify(row.cells[index].unsupported) === JSON.stringify(card.unsupported);
+          annotationsMatch &&= JSON.stringify(row.cells[index].unsupported)
+            === JSON.stringify(orNull(card.unsupported))
+            && JSON.stringify(row.cells[index].invalid) === JSON.stringify(orNull(card.invalid));
           continue;
         }
-        const { refusal, sides } = card.result;
+        const { refusal, invalid, sides } = card.result;
         const note = refusal ? refusal.message : null;
-        annotationsMatch &&= row.cells[index].note === note;
+        annotationsMatch &&= row.cells[index].note === note
+          && JSON.stringify(row.cells[index].invalid) === JSON.stringify(orNull(invalid));
         const share = ({ damage, remainingHp }) =>
           remainingHp > 0 ? expectedDamage(damage) / remainingHp : 0;
         const a = share(sides.a);
         const b = share(sides.b);
-        // A refused attack has no ratio.
-        const ratio = refusal ? null : a === 0 ? (b > 0 ? Infinity : 1) : b / a;
+        // A refused attack and an invalid matchup have no ratio.
+        const ratio = refusal || invalid.length ? null : a === 0 ? (b > 0 ? Infinity : 1) : b / a;
         const actual = row.cells[index].ratio;
         annotationsMatch &&= row.cells[index].refused === !!refusal;
         if (actual !== ratio) maxDifference = Math.max(maxDifference, Math.abs(actual - ratio));
@@ -451,7 +478,7 @@ for (const version of portedVersions()) {
           && rows.some(row => row.supported),
         supportOnly: rows.every(row => row.supported
           ? Object.keys(row).join(',') === 'supported'
-          : Object.keys(row).join(',') === 'supported,unsupported') };
+          : Object.keys(row).join(',') === 'supported,unsupported,invalid') };
     });
     expect(healingTransport.initializations).toBe(1);
     expect(healingTransport.initializationKeys).toBe('attackers,context,defenders,engine,id,input,opts,type');
@@ -483,16 +510,18 @@ for (const version of portedVersions()) {
           : meleeMatrixAttackerSortKey(cache.rows[0].cells, [0]);
         const defenderSortKey = mode === 'ranged' ? rangedMatrixDefenderMeanDamage(cache.rows, 0)
           : meleeMatrixDefenderSortKey(cache.rows, 0);
-        reports.push({ mode, kind, cell, expectedReasons: card.unsupported || null,
+        reports.push({ mode, kind, cell,
+          expectedInvalid: card.supported ? null : card.invalid,
           expectedNote: card.supported ? card.result.refusal.message : null,
           text: view.text, tooltip: view.tooltip, className: view.className, sortKey,
           defenderSortKey });
       }
       return reports;
     });
-    for (const { mode, kind, cell, expectedReasons, expectedNote, text, tooltip, className,
+    for (const { mode, kind, cell, expectedInvalid, expectedNote, text, tooltip, className,
       sortKey, defenderSortKey } of annotations) {
-      expect(cell.unsupported).toEqual(expectedReasons);
+      expect(cell.unsupported).toBeNull();
+      expect(cell.invalid).toEqual(expectedInvalid);
       expect(cell.note).toEqual(expectedNote);
       expect(text).toBe('—');
       expect(className).toBe(`matrix-cell matrix-cell-${kind === 'invalid' ? 'invalid' : 'refused'}`);
@@ -502,7 +531,7 @@ for (const version of portedVersions()) {
       if (kind === 'invalid') {
         expect(sortKey).toBeNull();
         expect(cell.ratio).toBeNull();
-        expect(cell.unsupported.join(' ')).toContain('Damage Taken 100');
+        expect(cell.invalid.map(statement => statement.reason).join(' ')).toContain('Damage Taken 100');
       } else {
         expect(sortKey).toEqual(mode === 'ranged' ? 0 : { winShare: 0, meanLog: -2 });
         expect(cell.ratio).toBeNull();
@@ -511,12 +540,15 @@ for (const version of portedVersions()) {
         expect(cell.note).toContain('Attack refused');
       }
     }
-    // Each refusal group, alone in a unit's line and beside a numbered cell: no matchup counts in
-    // neither ranking; an attacker that cannot attack any defender loses in its own ranking only;
-    // a defender that cannot be hit is the attacker's loss and the defender's win.
+    // An invalid matchup and each refusal group, alone in a unit's line and beside a numbered
+    // cell: an invalid matchup counts in neither ranking; an attacker that cannot attack any
+    // defender loses in its own ranking only; a defender that cannot be hit is the attacker's loss
+    // and the defender's win.
     const groupKeys = await page.evaluate(() => Object.fromEntries(
       ['matchup', 'attacker', 'defender'].map(group => {
-        const refused = { ratio: null, refused: true, refusalRanking: group };
+        const refused = group === 'matchup'
+          ? { ratio: null, refused: false, refusalRanking: null, invalid: [{ reason: 'x' }] }
+          : { ratio: null, refused: true, refusalRanking: group };
         const numbered = { ratio: 4, refused: false, refusalRanking: null };
         const keys = line => ({
           meleeAttacker: meleeMatrixAttackerSortKey(line, line.map((_, i) => i)),
@@ -526,14 +558,17 @@ for (const version of portedVersions()) {
         });
         return [group, { alone: keys([refused]), mixed: keys([refused, numbered]) }];
       })));
-    // A refusal of the no-matchup group is an invalid matchup, hatched like a unit with no hit
-    // points; a cell the port does not compute yet shows `?` with its reasons.
+    // An invalid matchup the click reports is hatched like a unit with no hit points, and names
+    // what else is not computed yet; a cell the port does not compute yet shows `?` with its
+    // reasons.
     const views = await page.evaluate(() => [
-      { ratio: null, refused: true, refusalRanking: 'matchup', note: 'Invalid matchup: x.' },
-      { ratio: null, refused: false, unsupported: ['Some input'] },
+      { ratio: null, refused: false, invalid: [{ reason: 'x' }], unsupported: null },
+      { ratio: null, refused: false, invalid: [{ reason: 'x' }], unsupported: ['Some input'] },
+      { ratio: null, refused: false, invalid: null, unsupported: ['Some input'] },
     ].map(cell => matrixCellPresentation(cell, 'melee')));
     expect(views.map(({ className, text, tooltip }) => [className, text, tooltip])).toEqual([
       ['matrix-cell matrix-cell-invalid', '—', 'Invalid matchup: x.'],
+      ['matrix-cell matrix-cell-invalid', '—', 'Invalid matchup: x.\nNot computed yet: Some input'],
       ['matrix-cell matrix-cell-unsupported', '?', 'Not computed yet: Some input']]);
     const log4 = Math.log10(4);
     // The melee key ranks by the share of counted matchups won, a ratio of exactly 1 as half a
@@ -792,6 +827,7 @@ test('matrix cell batches retain identities out of order, discard late replies a
           this.onmessage({ data: { ...message,
             ratios: Array.from({ length: message.count }, (_, i) => message.start + i),
             reasons: Array.from({ length: message.count }, (_, i) => ['reason ' + (message.start + i)]),
+            invalid: new Array(message.count).fill(null),
             notes: Array.from({ length: message.count }, (_, i) => 'note ' + (message.start + i)),
             sampled: new Array(message.count).fill(false),
             refused: new Array(message.count).fill(false),

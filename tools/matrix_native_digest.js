@@ -2,7 +2,8 @@
 // Run: node tools/matrix_native_digest.js [--out <file.jsonl.gz>] [--compare <baseline file>
 //   [--tolerance <relative>]] [--deadline <ms>|exact] [--sweep | --workloads melee:default,...]
 // Runs the shipped matrix headlessly (tools/matrix_node_harness.js) and records, per cell, the page's
-// published value (ratio, unsupported reasons, note, sampled, refused) and the native facts behind it:
+// published value (ratio, unsupported reasons, invalid matchup, note, sampled, refused) and the
+// native facts behind it:
 // the pair status, its 17 admission words, the ranged flag, the two caps, the solve status and the
 // two terminal means as exact doubles, and for a sampled cell the sample count, seed and sampled
 // means. The default deadline is `exact`, so no cell is sampled and the
@@ -131,9 +132,11 @@ async function main() {
       const [mode, settings] = workload.split(':');
       const run = await runMatrixWorkload(VERSION, mode, settings, { deadlineMs });
       const text = canonical(run.cells);
-      const counts = { cells: run.cells.length, unsupported: 0, refused: 0, exact: 0, sampled: 0 };
+      const counts = { cells: run.cells.length, unsupported: 0, invalid: 0, refused: 0, exact: 0,
+        sampled: 0 };
       for (const cell of run.cells) {
-        if (cell.refused) counts.refused++;
+        if (cell.invalid) counts.invalid++;
+        else if (cell.refused) counts.refused++;
         else if (cell.ratio === null) counts.unsupported++;
         else if (cell.sampled) counts.sampled++;
         else counts.exact++;

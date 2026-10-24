@@ -151,7 +151,8 @@ function expectNoConsoleErrors(errors) {
 async function expectClickExecuted(page, label) {
   const unsupported = await page.evaluate(async () => {
     const click = await readCardClick();
-    return click.supported ? null : click.unsupported;
+    return click.supported ? null
+      : [...click.unsupported, ...click.invalid.map(statement => statement.reason)];
   });
   expect(unsupported, `${label}: the engine port does not execute this click, so it renders no `
     + 'result to check').toBeNull();

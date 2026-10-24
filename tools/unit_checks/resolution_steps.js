@@ -96,9 +96,10 @@ function runResolutionStepChecks(ctx) {
     'abstract city geometry retains native gate admission');
   const impossibleMatch = makeMatch({ cityPosition: 'outside' }, { cityPosition: 'inner' },
     { heavenlyLight: true });
-  assert(impossibleMatch.result.refusal && impossibleMatch.result.refusal.test === 'city positions'
+  assert(!impossibleMatch.result.refusal && impossibleMatch.result.invalid.length === 1
+    && impossibleMatch.result.invalid[0].test === 'city positions'
     && !impossibleMatch.result.exchange,
-  'independently stated city retains impossible category-distance refusal');
+  'independently stated city retains impossible category-distance invalid matchup');
   const ignoredPositions = makeMatch({ cityPosition: 'outside' }, { cityPosition: 'inner' });
   assert(!ignoredPositions.result.refusal && ignoredPositions.result.exchange,
     'positions alone do not establish a city');
@@ -114,9 +115,9 @@ function runResolutionStepChecks(ctx) {
     const pa = ctx.dosPrepareUnit(ship, 'a', fixed, { trace: true });
     const pb = ctx.dosPrepareUnit(land, 'b', fixed, { trace: true });
     const card = nativeCard(ctx, pa, pb);
-    const { refusal } = card.result;
-    assert(refusal && (city ? refusal.test === 'Sailing with a stated city'
-      : refusal.test === 'FUN_9E979'), 'city and water participation name their actual refusal');
+    const [invalid] = card.result.invalid;
+    assert(!card.result.refusal && invalid && (city ? invalid.test === 'Sailing with a stated city'
+      : invalid.test === 'FUN_9E979'), 'city and water participation name their actual invalid matchup');
     assertEqual(card.a.atk, pa.battle.melee, 'refused matchups retain the prepared stats');
     assert(card.a.modifierTraces === pa.modifierTraces,
       'refused matchups retain the prepared modifier chain');
@@ -125,7 +126,7 @@ function runResolutionStepChecks(ctx) {
   const fixedIsland = ctx.dosCreatePreparationContext(island, land, portGlobals131());
   const islandCard = nativeCard(ctx, ctx.dosPrepareUnit(island, 'a', fixedIsland),
     ctx.dosPrepareUnit(land, 'b', fixedIsland));
-  assert(islandCard.result.refusal && islandCard.result.refusal.test === 'FUN_75D93',
+  assert(islandCard.result.invalid.length && islandCard.result.invalid[0].test === 'FUN_75D93',
     'the loader special transport exclusion survives standalone preparation');
 
   const source = portCard131(ctx, 'a', { atk: 2, hp: 10, abilities: { fear: true } });
@@ -195,20 +196,19 @@ function runResolutionStepChecks(ctx) {
   'MoM 1.31: a shot Wall of Darkness hides is refused on Check_Attack_Ranged, with no call');
   assert(zeroDamage(unseen),
     'MoM 1.31: the refused click publishes its refusal and no damage to either side');
-  assert(!ctx.dosRefusalIsInvalidMatchup(unseen.refusal)
-    && unseen.refusal.message.startsWith('Attack refused: '),
+  assert(!unseen.invalid.length && unseen.refusal.message.startsWith('Attack refused: '),
   'MoM 1.31: a refusal once both units stand on the battlefield is a refused attack');
   // A saved/offered distance remains stated even when native squares cannot realize it.
   // Numeric fixtures cannot see whether the refusal carries its geometry sources.
   const impossible = portClick131(ctx, { hp: 10, rtbType: 'magic_c', rtb: 1 }, { hp: 10 },
     { rangedCheck: true, rangedDist: '99' }).result;
-  assert(impossible.refusal
-    && ctx.dosRefusalIsInvalidMatchup(impossible.refusal)
-    && /^Invalid matchup: .*distance 99/.test(impossible.refusal.message)
-    && /Range_To_Battle_Unit.*0x9B53F.*0x9B585/.test(impossible.refusal.detail)
-    && /grid bounds.*0xDB876.*0xDB890/.test(impossible.refusal.detail)
+  const [beyond] = impossible.invalid;
+  assert(!impossible.refusal && impossible.invalid.length === 1
+    && /^Invalid matchup: .*distance 99/.test(ctx.dosInvalidMatchupMessage(impossible.invalid))
+    && /Range_To_Battle_Unit.*0x9B53F.*0x9B585/.test(beyond.detail)
+    && /grid bounds.*0xDB876.*0xDB890/.test(beyond.detail)
     && zeroDamage(impossible),
-  'MoM 1.31: impossible offered distance remains stated and publishes a sourced zero-damage refusal');
+  'MoM 1.31: impossible offered distance remains stated and publishes a sourced zero-damage invalid matchup');
   // An invisible defender two squares off, with no Illusion Immunity on the other side, is
   // hidden from the click's grid by the redraw (131:0x7BF54, 0x6D61B): its square keeps the
   // fill's 0xFE (131:0x6D56C), and the click handler stops before `Battle_Unit_Attack`.
@@ -305,7 +305,7 @@ function runResolutionStepChecks(ctx) {
   const naval = ctx.dosNativeCard(navalPrepared);
   const navalContext = ctx.dosCreatePreparationContext(navalState.a, navalState.b,
     navalState.globals);
-  assert(naval.supported && naval.result.refusal.test === 'Sailing with a stated city'
+  assert(naval.supported && naval.result.invalid[0].test === 'Sailing with a stated city'
     && ['a', 'b'].every(side => {
       const { DGROUP } = ctx.dosNativePreparation(navalState[side], side, navalContext,
         { engineState: true }).state;
@@ -332,8 +332,8 @@ function runResolutionStepChecks(ctx) {
   const walkingPrepared = ctx.portPrepareCards(walkingState.a, walkingState.b,
     walkingState.globals, { trace: true });
   const walking = ctx.dosNativeCard(walkingPrepared);
-  assert(walking.supported && walking.result.refusal
-    && walking.result.refusal.test === 'FUN_9E979'
+  assert(walking.supported && walking.result.invalid.length
+    && walking.result.invalid[0].test === 'FUN_9E979'
     && Object.values(nativeClick131(ctx, walking)).every(half => !Object.keys(half.calls).length)
     && ctx.dosPreparedRequestOutcomes(walkingPrepared.a, walkingPrepared.b)
       .some(r => r.key === 'trueLight' && r.stored) && walking.b.dmg === 1,
@@ -343,7 +343,7 @@ function runResolutionStepChecks(ctx) {
 
   const shipDefender = portClick131(ctx, { atk: 1, hp: 4 },
     { identity: { templateId: 35, baseRace: 'Generic' }, atk: 6, def: 4, res: 4, hp: 10 }).result;
-  assert(shipDefender.refusal && shipDefender.refusal.test === 'FUN_9E979',
+  assert(shipDefender.invalid.length && shipDefender.invalid[0].test === 'FUN_9E979',
     'MoM 1.31: Sailing on card B also states water and excludes a walking card A');
 }
 

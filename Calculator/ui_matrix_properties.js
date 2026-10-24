@@ -9,8 +9,9 @@
 // (`ability_gating.js`), the card's rule and the globals frame's label, answer them for every key
 // below, and the candidate list, the reader and the rendering all ask them. `rangedOnly` is a
 // matrix-mode rule, not a version rule. `shownWhen` marks a row the user does not add: it is
-// stored and shown exactly while the predicate holds, starts at the off value, and is dropped when
-// the predicate fails (`normalMatrixState`), so a hidden one carries no stored value.
+// stored and shown exactly while the predicate of the global rows holds, starts at the off value,
+// and is dropped when the predicate fails (`normalMatrixState`), so a hidden one carries no stored
+// value. A side box has such rows too (`MATRIX_CARD_SHOWN_WHEN`).
 const MATRIX_GLOBAL_DEFS = GLOBAL_FIELDS.filter(field => field.matrix !== false).map(field => ({
   key: field.key,
   type: field.type,
@@ -18,8 +19,13 @@ const MATRIX_GLOBAL_DEFS = GLOBAL_FIELDS.filter(field => field.matrix !== false)
   ...(field.type === 'num' ? { min: field.min, max: field.max,
     ...(field.step !== undefined ? { step: field.step } : {}) } : {}),
   ...(field.matrix === 'ranged' ? { rangedOnly: true, requiredInRanged: true } : {}),
-  ...(field.matrix === 'city' ? { shownWhen: matrixStrategicDefenderShown } : {}),
+  ...(field.matrix === 'city' ? { shownWhen: matrixGlobalsStateCity } : {}),
 }));
+
+// The card fields whose side rows are `shownWhen` rows, by key: the City position, which only a
+// stated city reads (CLAUDE.md, *Rulings*: City positions). Each starts at the value
+// `matrixDefaultValueForType` gives its box and stays editable while shown.
+const MATRIX_CARD_SHOWN_WHEN = Object.freeze({ cityPosition: matrixGlobalsStateCity });
 
 // The matrix rows of a saved page state (`restoredPageState`, `ui_state.js`), their only storage
 // home, under the restored `version`, with the sort checkboxes (`matrixSortState`). A row whose
@@ -141,6 +147,8 @@ function matrixCardFieldDef(field, version) {
     type: field.type,
     ...(field.type === 'select' ? { options: field.levelOptions ? field.levelOptions(version)
       : field.options } : fieldNumberRange(field, version)),
+    ...(MATRIX_CARD_SHOWN_WHEN[field.matrix.key]
+      ? { shownWhen: MATRIX_CARD_SHOWN_WHEN[field.matrix.key] } : {}),
     field,
   };
 }
@@ -208,7 +216,7 @@ function matrixPropertyCandidates(box) {
   // The card fields the version's matrix offers (`matrixCardFields`, `fields.js`). Armor quality
   // doesn't exist in MoM: `versionHasArmorQuality` (`ability_gating.js`) is the rule's one home,
   // shared with the card's row hiding and `applyVersionGating`.
-  const list = matrixCardFields(version)
+  const list = matrixCardFields(version).filter(field => !MATRIX_CARD_SHOWN_WHEN[field.matrix.key])
     .map(field => ({ key: field.matrix.key, label: field.matrix.label }));
   if (isMoM131Version(version)) list.push({ key: 'heroRank', label: 'Hero rank' });
   // The extra talent rows are the card's Extra talent selects, under the same switch
@@ -229,9 +237,9 @@ function matrixPropertyCandidates(box) {
   return list;
 }
 
-// The value a row of `box` starts at when added. A City position row places the defender on a
-// wall square, where City walls reaches it, and leaves the attacker outside the city, where the
-// attack crosses the walls.
+// The value a row of `box` starts at when added or shown. A City position row places the defender
+// on a wall square, where City walls reaches it, and leaves the attacker outside the city, where
+// the attack crosses the walls.
 function matrixDefaultValueForType(def, box) {
   if (def.key === 'cityPosition') return box === 'b' ? 'wall' : 'outside';
   if (def.type === 'bool') return true;
@@ -243,9 +251,10 @@ function matrixDefaultValueForType(def, box) {
   return null;
 }
 
-// The Overland defender row is shown when the matrix's global rows `global` state a city, which
-// belongs to the strategic defender (`globalsStateCity`, CLAUDE.md, *Rulings*), under `version`.
-function matrixStrategicDefenderShown(global, version) {
+// Whether the matrix's global rows `global` state a city under `version` (`globalsStateCity`,
+// CLAUDE.md, *Rulings*): the predicate of the Overland defender row, since the city belongs to
+// the strategic defender, and of the City position rows.
+function matrixGlobalsStateCity(global, version) {
   const globals = {};
   for (const key of Object.keys(CITY_STATING_GLOBALS)) {
     globals[key] = matrixGlobalValue(key, { global }, version);
@@ -256,15 +265,16 @@ function matrixStrategicDefenderShown(global, version) {
 // Whether a row of `box` is one the user cannot remove or disable in matrix mode `mode`: a
 // `shownWhen` row, and a row the ranged matrix requires while it is open.
 function isMatrixRowRequired(box, def, mode = activeMatrixMode) {
-  return box === 'global'
-    && (!!def.shownWhen || (def.requiredInRanged && mode === 'ranged'));
+  return !!def.shownWhen || (box === 'global' && def.requiredInRanged && mode === 'ranged');
 }
 
 // The matrix rows `matrix` as matrix mode `mode` and `version` require them: in the ranged matrix
 // each row it requires is present (at its off value where it was missing) and enabled where it
-// is drawn; and each `shownWhen` row is present, enabled and at its off value exactly while its
-// predicate holds under `version`, and absent otherwise. Returns `matrix` itself where nothing
-// changes.
+// is drawn; each global `shownWhen` row is present, enabled and at its off value exactly while its
+// predicate holds under `version`, and absent otherwise; and each side `shownWhen` row
+// (`MATRIX_CARD_SHOWN_WHEN`) is present and enabled exactly while its predicate holds of those
+// global rows, keeping its value and starting at its box's default (`matrixDefaultValueForType`),
+// and absent otherwise. Returns `matrix` itself where nothing changes.
 function normalMatrixState(matrix, version, mode) {
   const global = matrix.global.map(row => ({ ...row }));
   for (const def of MATRIX_GLOBAL_DEFS) {
@@ -282,7 +292,23 @@ function normalMatrixState(matrix, version, mode) {
     if (shown && row && !row.enabled) Object.assign(row, { enabled: true, value: matrixGlobalOffValue(def) });
     if (!shown && row) global.splice(global.indexOf(row), 1);
   }
-  return JSON.stringify(global) === JSON.stringify(matrix.global) ? matrix : { ...matrix, global };
+  const sides = {};
+  for (const box of ['a', 'b']) {
+    const rows = matrix[box].map(row => ({ ...row }));
+    for (const field of matrixCardFields(version)) {
+      const def = matrixCardFieldDef(field, version);
+      if (!def.shownWhen) continue;
+      const shown = def.shownWhen(global, version);
+      const row = rows.find(r => r.key === def.key);
+      if (shown && !row) rows.push({ key: def.key, enabled: true, value: matrixDefaultValueForType(def, box) });
+      if (shown && row) row.enabled = true;
+      if (!shown && row) rows.splice(rows.indexOf(row), 1);
+    }
+    sides[box] = JSON.stringify(rows) === JSON.stringify(matrix[box]) ? matrix[box] : rows;
+  }
+  if (JSON.stringify(global) === JSON.stringify(matrix.global) && sides.a === matrix.a
+      && sides.b === matrix.b) return matrix;
+  return { ...matrix, ...sides, global };
 }
 
 // Find a row in the given box by key.
@@ -434,8 +460,7 @@ function matrixWallBoxNoEffect(row, version) {
   if (!MATRIX_WALL_BOX_GLOBALS.includes(row.key) || !row.enabled || !dosClickSupported(version)
       || row.value === matrixGlobalOffValue({ key: row.key })) return null;
   if (matrixSideSetting('b', 'cityPosition') === 'outside') {
-    return 'No effect: the defender stands outside the city; a City position row in Defender '
-      + 'settings places it inside.';
+    return 'No effect: the defender stands outside the city.';
   }
   if (matrixSideSetting('a', 'cityPosition') !== 'outside') {
     return `No effect: the attacker stands inside the city, and ${globalControlLabel(row.key, version)} `

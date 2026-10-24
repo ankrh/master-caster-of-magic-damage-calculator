@@ -53,7 +53,7 @@ function commitPageState(next) {
     .then(reply => {
       if (run !== pageCardRun) return;
       commitPageCard(reply.unsupported
-        ? { supported: false, unsupported: reply.unsupported, stats }
+        ? { supported: false, unsupported: reply.unsupported, invalid: reply.invalid, stats }
         : { supported: true, prepared, a: stats.a, b: stats.b, result: reply.result });
       judgeMatchupNoEffect(run, reply.id, reply.judgements, marks);
     }, error => {
@@ -621,14 +621,17 @@ async function runTests(tolerance, names) {
   // they differ from their defaults.
   let categoryComparisons = 0;
   let categoryStated = 0;
-  // A fixture whose click the engine port does not execute is pending: listed, neither passed
-  // nor failed (`tools/preset_checks.js` is the Node twin).
+  // A fixture whose click the engine port does not execute is pending, and one whose card states
+  // an invalid matchup with no result (a unit's preparation states it, `dosNativeCard`) is
+  // invalid: each listed, neither passed nor failed (`tools/preset_checks.js` is the Node twin).
   const pending = [];
+  const invalid = [];
   for (const name of presetNamesToRun(names)) {
     const preset = PRESETS[name];
     const click = await applyPreset(name);
     if (!click.supported) {
-      pending.push({ name, unsupported: click.unsupported });
+      if (click.unsupported.length) pending.push({ name, unsupported: click.unsupported });
+      else invalid.push({ name, invalid: click.invalid });
       continue;
     }
     const panels = document.querySelectorAll('.dist-header .avg');
@@ -709,6 +712,9 @@ async function runTests(tolerance, names) {
   if (pending.length) {
     console.log(`${pending.length} preset(s) pending: the engine port does not execute their inputs.`);
   }
+  if (invalid.length) {
+    console.log(`${invalid.length} preset(s) invalid: their matchup cannot be set up.`);
+  }
   if (allPassed) {
     console.log(`All ${results.length} tests passed (${comparisons} numbers compared, plus `
       + `${categoryComparisons} category numbers of which ${categoryStated} pairs are stated).`);
@@ -716,7 +722,7 @@ async function runTests(tolerance, names) {
     console.error(`${failures.length}/${results.length} tests FAILED:`);
     failures.forEach(f => console.error(`  ${f.name}: A=${f.dmgToA} (exp ${f.expectedA}, err ${f.errA}), B=${f.dmgToB} (exp ${f.expectedB}, err ${f.errB}), sdA=${f.sdToA} (exp ${f.expectedSdA}, err ${f.errSdA}), sdB=${f.sdToB} (exp ${f.expectedSdB}, err ${f.errSdB})${f.categoryFailures.length ? '; ' + f.categoryFailures.join('; ') : ''}`));
   }
-  return { allPassed, total: results.length, pending, comparisons, categoryComparisons,
+  return { allPassed, total: results.length, pending, invalid, comparisons, categoryComparisons,
     categoryStated, failures };
 }
 

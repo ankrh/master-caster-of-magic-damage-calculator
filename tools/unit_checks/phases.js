@@ -13,7 +13,7 @@ const { evalInContext } = require('../calculator_sources');
 // The matrix's means against the card's distributions, on the same prepared pair: the matrix
 // worker's calls (`Calculator/ui_matrix_worker.js`) on the engine module the card resolved with.
 // An admitted plan's two terminal means are the expectations of the card's two published totals,
-// and its caps are the card's remaining HP; a refused plan's admission is the card's refusal.
+// and its caps are the card's remaining HP; a refused plan's admission is the card's refusal or invalid matchup.
 function nativeSinkAgreement(ctx, card) {
   const wasm = ctx.dosEngineRoutines(card.prepared.a.context.globals.version);
   const { a, b } = card.prepared;
@@ -25,8 +25,9 @@ function nativeSinkAgreement(ctx, card) {
   const { result } = card;
   if (pair === PAIR.REFUSED) {
     return { refused: true,
-      same: JSON.stringify(ctx.dosClickRefusal(cell.admission(), a.context))
-        === JSON.stringify(result.refusal) && !!result.refusal };
+      same: JSON.stringify(ctx.dosClickOutcome(cell.admission(), a.context))
+        === JSON.stringify({ refusal: result.refusal, invalid: result.invalid })
+        && !!(result.refusal || result.invalid.length) };
   }
   if (pair !== PAIR.ADMITTED) throw new Error(`nativeSinkAgreement: pair status ${pair}`);
   const solve = wasm.native_plan_solve(-1);

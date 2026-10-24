@@ -23,14 +23,14 @@ function valuesFor(def) {
   return [];
 }
 
-// What a card is, as one comparable string: the reasons it is unsupported, or both stat views
-// and the resolved click. A distribution's offset is a property of its array, which JSON drops.
+// What a card is, as one comparable string: the reasons it is unsupported and its invalid
+// matchup, or both stat views and the resolved click. A distribution's offset is a property of its array, which JSON drops.
 function cardDigest(card) {
   const distributions = (key, value) => Array.isArray(value) && value.offset !== undefined
     ? { offset: value.offset, bins: [...value] } : value;
   return card.supported
     ? JSON.stringify({ a: card.a, b: card.b, result: card.result }, distributions)
-    : JSON.stringify({ unsupported: card.unsupported });
+    : JSON.stringify({ unsupported: card.unsupported, invalid: card.invalid });
 }
 
 function runHiddenControlGatingChecks(ctx) {

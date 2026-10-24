@@ -5,8 +5,10 @@
 // the page.
 //
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
-// as the calculator. Unsupported and refused clicks have no number; a refusal returns the
-// engine's explanation for the cell tooltip and its group for the rankings (DOS_REFUSAL_RANKING).
+// as the calculator. Unsupported and refused clicks and invalid matchups have no number; a refusal
+// returns the engine's explanation for the cell tooltip and its group for the rankings
+// (DOS_REFUSAL_RANKING), and an invalid matchup its statements (`invalid`,
+// dosInvalidMatchupMessage), whether a row's preparation or the click states it.
 // A computed cell also returns the two sides' mean damage and remaining HP behind its number
 // (`damage`), and a cell whose calculation halts returns the halt as its error (`errors`) rather
 // than failing the batch. A cell of a version whose click the module resolves
@@ -24,8 +26,8 @@
 // `prepare` returns each prepared unit as its packed NativeUnit (`dosNativePreparedUnit`), or
 // its error (`matrixPrepareItem`), and
 // `initialize` brings the matrix's input region as bytes (`dosNativeInputImage`), the context the
-// rows were prepared under, which a refusal is explained with, and each row's support, with the
-// reasons of a row the port does not prepare.
+// rows were prepared under, which a refusal is explained with, and each row's support, with why
+// the port does not prepare a row (`unsupported` and `invalid`, dosNativePreparedUnit).
 //
 // `card` computes the page's card (`dosNativeCard`, `dos_card.js`) from the page state it carries,
 // prepared traced as the page prepares it (`pageStatePrepare`, `page_state.js`), and returns its
@@ -86,7 +88,7 @@ function cardCompute({ id, state, marks, engine }) {
   const judgements = pageStateMatchupNoEffectJudgements(state, card, marks);
   cardJudgements = { cardId: id, judgements };
   return card.supported ? { result: card.result, judgements: judgements.length }
-    : { unsupported: card.unsupported, judgements: judgements.length };
+    : { unsupported: card.unsupported, invalid: card.invalid, judgements: judgements.length };
 }
 function cardJudge({ cardId, index }) {
   if (!cardJudgements || cardJudgements.cardId !== cardId
@@ -126,6 +128,7 @@ self.onmessage = function(e) {
   const { start, count } = e.data;
   const isRanged = opts.isRanged;
   const reasons = new Array(count).fill(null);
+  const invalid = new Array(count).fill(null);
   const notes = new Array(count).fill(null);
   const sampled = new Array(count).fill(false);
   const refused = new Array(count).fill(false);
@@ -144,8 +147,9 @@ self.onmessage = function(e) {
   };
   const nativeRatio = (index, attackerIndex, defenderIndex, attacker, defender) => {
     if (!attacker.supported || !defender.supported) {
-      reasons[index] = [...new Set([attacker, defender].flatMap(row =>
-        row.supported ? [] : row.unsupported))];
+      const why = dosPreparationReasons([attacker, defender]);
+      reasons[index] = why.unsupported.length ? why.unsupported : null;
+      invalid[index] = why.invalid.length ? why.invalid : null;
       return null;
     }
     if (!dosClickSupported(opts.version)) {
@@ -160,10 +164,13 @@ self.onmessage = function(e) {
     if (status !== PAIR.ADMITTED && status !== PAIR.REFUSED)
       throw new Error('Native plan rejected valid prepared rows: status '+status);
     if (status === PAIR.REFUSED) {
-      const refusal = dosClickRefusal(nativeCell.admission(), matrixContext);
+      const outcome = dosClickOutcome(nativeCell.admission(), matrixContext);
+      if (outcome.invalid.length) {
+        invalid[index] = outcome.invalid;
+        return null;
+      }
+      const { refusal } = outcome;
       if (!refusal) throw new Error('Native refusal lacks an explanation');
-      if (!refusal.ranking) throw new Error('Native refusal at '+refusal.test
-        +' has no matrix ranking group: '+refusal.message);
       refused[index] = true;
       rankings[index] = refusal.ranking;
       notes[index] = refusal.message;
@@ -199,12 +206,12 @@ self.onmessage = function(e) {
     try { return nativeRatio(index, attackerIndex, defenderIndex, attacker, defender); }
     catch (error) {
       errors[index] = error.message;
-      reasons[index] = notes[index] = damage[index] = null;
+      reasons[index] = invalid[index] = notes[index] = damage[index] = null;
       sampled[index] = refused[index] = false;
       rankings[index] = null;
       return null;
     }
   });
-  self.postMessage({ id, type: 'cells', start, count, ratios, reasons, notes, sampled, refused,
-    rankings, damage, errors });
+  self.postMessage({ id, type: 'cells', start, count, ratios, reasons, invalid, notes, sampled,
+    refused, rankings, damage, errors });
 };

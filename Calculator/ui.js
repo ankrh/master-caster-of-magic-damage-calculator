@@ -525,23 +525,21 @@ function renderCombatStateSummary(container, prefix, dists, version) {
 // The renderer of the page state and its card (`renderPage`), the one listener of the
 // calculator's controls, and the boot.
 
-// The results area and the results strip when the card is not computed, `unsupported` being the
-// reasons: the invalid matchups among them, a unit with no hit points left
-// (`dosInvalidMatchupReason`, `dos_sites.js`), and the inputs the port does not execute yet; no
-// distribution. An invalid matchup has no attack whatever else is not computed yet, so the strip
-// names it.
-function renderUnsupportedClick(unsupported) {
-  const invalid = unsupported.map(dosInvalidMatchupReason).filter(Boolean);
-  const pending = unsupported.filter(reason => !dosInvalidMatchupReason(reason));
+// The results area and the results strip when the card `card` (`dosNativeCard`, `dos_card.js`) is
+// not computed: the invalid matchup its preparation states, a unit with no hit points left
+// (`invalid`), and the inputs the port does not execute yet (`unsupported`); no distribution. An
+// invalid matchup has no attack whatever else is not computed yet, so the strip names it.
+function renderUnsupportedClick({ invalid, unsupported }) {
   let message = '';
   if (invalid.length) {
     message += '<div class="unsupported-click"><strong>Invalid matchup:</strong> '
-      + escHtmlAttr(invalid.join('; ')) + '. Lower Damage Taken to calculate the attack.</div>';
+      + escHtmlAttr(invalid.map(statement => statement.reason).join('; '))
+      + '. Lower Damage Taken to calculate the attack.</div>';
   }
-  if (pending.length) {
+  if (unsupported.length) {
     message += '<div class="unsupported-click"><strong>Not computed yet.</strong> '
       + 'The calculator does not support these inputs yet:<ul>'
-      + pending.map(reason => `<li>${escHtmlAttr(reason)}</li>`).join('') + '</ul></div>';
+      + unsupported.map(reason => `<li>${escHtmlAttr(reason)}</li>`).join('') + '</ul></div>';
   }
   for (const id of ['distA', 'distB']) {
     const panel = document.getElementById(id);
@@ -552,14 +550,15 @@ function renderUnsupportedClick(unsupported) {
   renderResultsStrip(invalid.length ? 'invalid' : 'unsupported');
 }
 
-// The results area when the engine refuses the click, or refuses the matchup as invalid
-// (`dosRefusalIsInvalidMatchup`, `dos_sites.js`): the test that refused it, in plain words, which
-// names which of the two it is. The totals above it are the refused attack's, no damage to either
-// side.
-function renderRefusedClick(refusal) {
+// The results area when the engine refuses the click (`refusal`), or the click reports the
+// matchup invalid (`invalid`, dosInvalidMatchupMessage, `dos_sites.js`): the test that refused
+// it, in plain words, which names which of the two it is. The totals above it are the refused
+// attack's, no damage to either side.
+function renderRefusedClick({ refusal, invalid }) {
   const grid = document.getElementById('breakdownGrid');
   if (grid) {
-    grid.innerHTML = `<div class="unsupported-click">${escHtmlAttr(refusal.message)}</div>`;
+    const message = refusal ? refusal.message : dosInvalidMatchupMessage(invalid);
+    grid.innerHTML = `<div class="unsupported-click">${escHtmlAttr(message)}</div>`;
   }
 }
 
@@ -651,7 +650,7 @@ function renderResults(state, card) {
   if (!stats) {
     updateModifiedDisplay('a', null);
     updateModifiedDisplay('b', null);
-    renderUnsupportedClick(card.unsupported);
+    renderUnsupportedClick(card);
     return;
   }
 
@@ -665,7 +664,7 @@ function renderResults(state, card) {
     return;
   }
   if (!card.supported) {
-    renderUnsupportedClick(card.unsupported);
+    renderUnsupportedClick(card);
     return;
   }
   const { result } = card;
@@ -677,15 +676,14 @@ function renderResults(state, card) {
 
   const { a, b } = result.sides;
   renderBreakdownGrid(result);
-  if (result.refusal) renderRefusedClick(result.refusal);
+  if (result.refusal || result.invalid.length) renderRefusedClick(result);
   renderDistPanel(document.getElementById('distA'), 'Mean damage to attacker', a.damage, a.hitsPerFigure, a.figures,
     { showSkulls: true, firstFigRem: aFirstFigRem, pDestroy: a.destroyed });
   renderDistPanel(document.getElementById('distB'), 'Mean damage to defender', b.damage, b.hitsPerFigure, b.figures,
     { showSkulls: true, firstFigRem: bFirstFigRem, pDestroy: b.destroyed });
   renderCombatStateSummary(document.getElementById('distA'), 'a', a.categories, state.version);
   renderCombatStateSummary(document.getElementById('distB'), 'b', b.categories, state.version);
-  renderResultsStrip(!result.refusal ? 'computed'
-    : dosRefusalIsInvalidMatchup(result.refusal) ? 'invalid' : 'refused');
+  renderResultsStrip(result.invalid.length ? 'invalid' : result.refusal ? 'refused' : 'computed');
 }
 
 // The version the controls' option lists, labels and descriptions were last rendered for.
@@ -864,22 +862,22 @@ function onCalculatorControl(event) {
 }
 
 // The Test Cases drawer's list: one button per fixture, filtered to the selected version unless
-// All versions is ticked, and by the search terms (`refreshPresetList`). A fixture the card does not
-// compute is marked pending (`markPresetPending`): one the page applied without a result, and,
+// All versions is ticked, and by the search terms (`refreshPresetList`). A fixture whose inputs the
+// port does not execute is marked pending (`markPresetPending`): one the page applied so, and,
 // when the drawer opens, each listed fixture whose preparation the port does not execute
 // (`presetPendingReasons`).
 let refreshPresetList = () => {};
 
-// The reasons the card does not compute fixture `name`, read off its preparation as a fixture of
-// its own (`presetToCardState`, `card_state.js`; `portPrepareCards`, `dos_prepare.js`), or null
-// where it prepares and its version's click is ported. A click the engine module cannot resolve
-// shows only once the fixture is applied.
+// The inputs the port does not execute for fixture `name`, read off its preparation as a fixture
+// of its own (`presetToCardState`, `card_state.js`; `portPrepareCards`, `dos_prepare.js`), or null
+// where it executes them and its version's click is ported; an invalid matchup is not pending. A
+// click the engine module cannot resolve shows only once the fixture is applied.
 function presetPendingReasons(name) {
   const preset = PRESETS[name];
   if (!dosClickSupported(preset.version)) return [DOS_CLICK_NOT_PORTED];
   const state = presetToCardState(name, preset);
   const stats = portPreparedStats(portPrepareCards(state.a, state.b, state.globals));
-  return stats.supported ? null : stats.unsupported;
+  return stats.supported || !stats.unsupported.length ? null : stats.unsupported;
 }
 
 // Generate preset buttons as a flat, filterable list
@@ -895,7 +893,7 @@ function buildPresetButtons() {
     const btn = document.createElement('button');
     btn.onclick = () => {
       applyPreset(name).then(card => {
-        if (!card.supported) markPresetPending(name, card.unsupported);
+        if (!card.supported && card.unsupported.length) markPresetPending(name, card.unsupported);
       }, () => {});
     };
     if (preset.summary) {

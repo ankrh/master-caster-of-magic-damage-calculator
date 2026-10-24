@@ -244,6 +244,7 @@ async function main() {
             for (const key of ['exactSuccessMs','exactSuccessCells','exactAbortedMs','exactAbortedCells',
               'exactUnsupportedMs','exactUnsupportedCells']) p[key] += s[key];
             p.unsupportedCells += e.data.reasons.filter(reason => reason !== null).length;
+            p.invalidCells += e.data.invalid.filter(statements => statements !== null).length;
             p.refusedCells += e.data.refused.filter(Boolean).length;
             p.workerSampleMs += s.nativeSampleMs; p.sampledCells += s.nativeSampleCalls;
             p.nativeStartupMs += s.nativeStartupMs;
@@ -316,7 +317,7 @@ async function main() {
         const p = window.profile = { start:performance.now(), lastLog:performance.now(),
           postMs:0, renderMs:0, workerResolveMs:0, workerHandlerMs:0, workerRoundTripMs:0, workerMessageMs:0,
           exactSuccessMs:0,exactSuccessCells:0,exactAbortedMs:0,exactAbortedCells:0,
-          exactUnsupportedMs:0,exactUnsupportedCells:0,unsupportedCells:0,refusedCells:0,
+          exactUnsupportedMs:0,exactUnsupportedCells:0,unsupportedCells:0,invalidCells:0,refusedCells:0,
           workerCells:0, batchesDone:0, completedCells:0,
           workerQueryMs:0, workerQueries:0, workerImportMs:0, workerRestoreMs:0,
           workerPreparationMs:0, firstBatchMs:null,
@@ -352,6 +353,10 @@ async function main() {
         p.mainOtherMs = p.totalMs-p.buildMs-p.renderMs;
         p.dialogVisible = document.getElementById('matrixModal').classList.contains('is-open');
         p.dimensions = [matrixCache.rows.length,matrixCache.defenders.length];
+        // The cells whose attacker or defender the port did not prepare, which reach no native call.
+        const unpreparedA = matrixCache.rows.filter(row => !row.info.preparation.supported).length;
+        const unpreparedB = matrixCache.defenders.filter(d => !d.preparation.supported).length;
+        p.unpreparedCells = unpreparedA * p.dimensions[1] + (p.dimensions[0] - unpreparedA) * unpreparedB;
         if (retainValues) p.cellResults=matrixCache.rows.flatMap(row=>row.cells.map(cell=>
           [cell.ratio,cell.unsupported,cell.note,cell.sampled]));
         p.slowResolution = p.slowResolution.map(e => ({...e, a:matrixCache.rows[Math.floor(e.cell / matrixCache.defenders.length)].info.label,b:matrixCache.defenders[e.cell % matrixCache.defenders.length].label}));
@@ -368,7 +373,8 @@ async function main() {
           }
         }
         p.properties = structuredClone(pageState.matrix);
-        p.cellCoverage = {total:p.totalCells,unsupported:p.unsupportedCells,refused:p.refusedCells,
+        p.cellCoverage = {total:p.totalCells,unsupported:p.unsupportedCells,invalid:p.invalidCells,
+          unprepared:p.unpreparedCells,refused:p.refusedCells,
           exact:p.exactSuccessCells,sampled:p.sampledCells,exactUnsupported:p.exactUnsupportedCells};
         window.profile=null;
         const t = performance.now(); renderMatrixTable(); p.cachedRenderMs=performance.now()-t;

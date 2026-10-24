@@ -301,7 +301,8 @@ for (const version of portedVersions()) {
     await expect(wallMark).toHaveCount(0);
     await expect(mark('bAbil_guardianWind')).toBeVisible();
 
-    // Card b unprepared (its stated damage is unsupported): its marks go, card a's stay.
+    // Card b unprepared (its stated damage leaves it no figure, an invalid matchup): its marks go,
+    // card a's stay.
     await setValue(page, 'bDmg', '100');
     await expect(page.locator('#panelB .no-effect-mark')).toHaveCount(0);
     await expect(mark('aAbil_holyWeapon')).toBeVisible();
@@ -379,7 +380,7 @@ test('long-press exposes a calculated output\'s changes by cause, and its button
   const log = await page.locator(target).getAttribute('data-tooltip-log');
   const chain = await page.evaluate(async () => {
     const click = await readCardClick();
-    if (!click.supported) return { unsupported: click.unsupported };
+    if (!click.supported) return { unsupported: [...click.unsupported, ...click.invalid] };
     const melee = click.a.modifierTraces.melee;
     return { summary: formatChainByCause(melee), log: formatWriteChainTooltip(melee),
       base: melee.base, result: melee.result };

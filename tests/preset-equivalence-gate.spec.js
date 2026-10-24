@@ -360,7 +360,7 @@ test('a preset states the same unit applied on its own as applied after the othe
       const outcome = st => {
         const card = dosNativeCard(portPrepareCards(st.a, st.b, st.globals));
         return JSON.stringify(card.supported ? { a: card.a, b: card.b, result: card.result }
-          : { unsupported: card.unsupported }, distributions);
+          : { unsupported: card.unsupported, invalid: card.invalid }, distributions);
       };
       const diffs = [];
       for (const [name, pair] of Object.entries(JSON.parse(__gateStates))) {
@@ -540,9 +540,13 @@ test('the control-path sample holds through the real controls', async ({ page })
   // Every sampled fixture states an `expected` block, so the page must have evaluated each of them
   // or listed it pending, and listed pending exactly the ones Node does: an inequality here means
   // `runTests` skipped one silently or judged a pending one.
-  expect(result.pending.map(entry => entry.name),
-    'runTests lists pending exactly the sampled fixtures the port does not execute in Node')
+  // An invalid matchup with no result (`runTests`' `invalid`) is not computed either.
+  const notComputed = [...result.pending, ...result.invalid].map(entry => entry.name);
+  expect(sampleOrder.filter(name => notComputed.includes(name)),
+    'runTests lists pending or invalid exactly the sampled fixtures the card does not compute in Node')
     .toEqual(expectedPending);
+  expect(notComputed.length, 'runTests lists each fixture it does not compute once')
+    .toBe(expectedPending.length);
   expect(result.total, `runTests evaluated ${result.total} of the `
     + `${sample.names.length - expectedPending.length} executed sampled presets`)
     .toBe(sample.names.length - expectedPending.length);

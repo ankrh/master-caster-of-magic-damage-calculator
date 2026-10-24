@@ -47,8 +47,8 @@ const RANGED_DISTANCE = 2;
 // carries, from the control's definition and the page's constants. A number control the version
 // offers and this table lacks halts the sweep.
 // - damageTaken: damage within a first figure, damage that removes figures of most units, and
-//   damage that leaves only the larger units standing. A unit it leaves no figure is unsupported
-//   at preparation, so no larger class reaches the native module.
+//   damage that leaves only the larger units standing. A unit it leaves no figure is an invalid
+//   matchup at preparation, so no larger class reaches the native module.
 // - the received bonuses: both bounds and the smallest step either side of 0.
 // - rangedDist: adjacent (1); the first -1 to-hit of BU_ProcessAttack's distance / 3 penalty (3)
 //   and the first -2, which Long Range caps at -1 (6; `native/attack_calls.c`); the last
@@ -345,7 +345,8 @@ async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers 
     const offered = new Set(offeredKeys(setters, box, mode));
     for (const { key, value } of marked[box]) {
       const def = matrixPropertyDef(box, key);
-      if (!def || !(offered.has(key) || def.shownWhen && globalEnchantmentAllowedForVersion(key, version))) {
+      if (!def || !(offered.has(key) || def.shownWhen
+          && (box !== 'global' || globalEnchantmentAllowedForVersion(key, version)))) {
         throw new Error(`Matrix harness: ${settings} marks ${box} ${key}, which the ${version} ${mode} matrix does not offer`);
       }
       state[box].push({ key, enabled: true, value });
@@ -356,10 +357,10 @@ async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers 
   }
   assertMatrixValuesOffered(state, `Matrix harness workload ${settings}`);
   setters.setPropertyState(state);
-  for (const row of state.global) {
-    const def = matrixPropertyDef('global', row.key);
+  for (const box of ['a', 'b', 'global']) for (const row of state[box]) {
+    const def = matrixPropertyDef(box, row.key);
     if (def.shownWhen && !def.shownWhen(state.global, version)) {
-      throw new Error(`Matrix harness: ${settings} marks ${row.key} where the matrix does not show it`);
+      throw new Error(`Matrix harness: ${settings} marks ${box} ${row.key} where the matrix does not show it`);
     }
   }
   const options = matrixCombatOptions;
@@ -394,7 +395,8 @@ async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers 
     const traced = native.get(index);
     if (traced) delete traced.cell;
     cells.push({ index, a: row.info.label, b: cache.defenders[c].label, ratio: cell.ratio,
-      unsupported: cell.unsupported, note: cell.note, sampled: cell.sampled, refused: cell.refused,
+      unsupported: cell.unsupported, invalid: cell.invalid, note: cell.note, sampled: cell.sampled,
+      refused: cell.refused,
       native: traced || null });
   }));
   return { mode, settings, deadlineMs, elapsedMs,

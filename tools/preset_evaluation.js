@@ -21,6 +21,8 @@ const REALM_BINDINGS = [
   // The per-category and healing quantities: the key list the fixture fields follow,
   // and the mean the page's own panel is rendered from.
   'COMBAT_CATEGORY_KEYS', 'expectedDamage',
+  // The page's statement of an invalid matchup (`Calculator/dos_sites.js`).
+  'dosInvalidMatchupMessage',
 ];
 
 // The page reads its two averages out of the rendered panels:
@@ -93,7 +95,9 @@ function prepareRealm(startVersion) {
 }
 
 // One fixture, from the fixture object to the native card (`card`) and its result, or to the list
-// of inputs the port does not execute. `prepared` is the traced pair, whose write logs
+// of inputs the port does not execute (`pending`), or else, where a unit's preparation states the
+// matchup invalid and the card has no result, to its statements (`invalid`, `dosNativeCard`). An
+// invalid matchup the click reports has a result, whose sides deal no damage. `prepared` is the traced pair, whose write logs
 // `preset_checks.js` reads; the click's own trace is the engine module's until its next call
 // (`dosNativeTrace`).
 function resolvePreset(realm, name, preset, options) {
@@ -102,7 +106,10 @@ function resolvePreset(realm, name, preset, options) {
   // failure here exactly as it is a console error there.
   const prepared = realm.portPrepareCards(state.a, state.b, state.globals, { trace: true });
   const card = realm.dosNativeCard(prepared);
-  if (!card.supported) return { state, prepared, pending: card.unsupported };
+  if (!card.supported) {
+    return card.unsupported.length ? { state, prepared, pending: card.unsupported }
+      : { state, prepared, invalid: card.invalid };
+  }
   return { state, prepared, card, result: card.result };
 }
 
@@ -118,10 +125,11 @@ function publishedMoments(realm, name, result) {
 }
 
 // One fixture, from the fixture object to the numbers the page would publish, or its pending
-// inputs.
+// inputs or its invalid matchup's statements, where the page publishes none.
 function evaluatePreset(realm, name, preset, options) {
-  const { state, result, pending } = resolvePreset(realm, name, preset, options);
+  const { state, result, pending, invalid } = resolvePreset(realm, name, preset, options);
   if (pending) return { state, pending };
+  if (invalid) return { state, invalid };
   return { state, ...publishedMoments(realm, name, result) };
 }
 

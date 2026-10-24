@@ -102,7 +102,8 @@ const ALLY_CELLS = [[20, 21], [0, 21], [20, 0]];
 //   - where no pair of squares realizes the positions or the distance, the game has no click to
 //     run: the project CLAUDE.md's City positions Ruling refuses the matchup, with zero damage to
 //     both sides. This instrument's own geometry decides that, and the calculator's card is held
-//     to it: a refusal with both totals certain at 0 (`compareFixture`, method "ruling");
+//     to it: an invalid matchup or a refusal with both totals certain at 0 (`compareFixture`,
+//     method "ruling");
 //   - where the game's click makes the other kind of exchange than the Ranged attack control
 //     states (the oracle's `click_ranged`), the project CLAUDE.md's Ranged attack Ruling refuses
 //     the click, and the card is held to that refusal in the same way;
@@ -396,15 +397,17 @@ function compareFixture(realm, name, args) {
   if (!preset) throw new Error(`no fixture ${name}`);
   const version = versionOption(args);
   if (preset.version !== version) throw new Error(`${name} is not ${version}`);
-  const { state, result, pending } = resolvePreset(realm, name, preset);
+  const { state, result, pending, invalid } = resolvePreset(realm, name, preset);
   if (pending) return { name, skip: `pending: ${pending.join('; ')}` };
+  if (invalid) return { name, skip: realm.dosInvalidMatchupMessage(invalid) };
   const r = specFor(state);
   if (r.skip) return { name, skip: r.skip };
   const why = attackState(state, r.spec);
   const certainZero = dist => realm.expectedDamage(dist) === 0 && realm.distributionStdDev(dist) === 0;
   const ruled = (ruling, timing) => ({ name, method: 'ruling', ruling,
-    calcRefusal: result.refusal ? result.refusal.message : null, sides: {},
-    agree: !!result.refusal && certainZero(result.sides.a.damage)
+    calcRefusal: result.refusal ? result.refusal.message
+      : result.invalid.length ? realm.dosInvalidMatchupMessage(result.invalid) : null, sides: {},
+    agree: !!(result.refusal || result.invalid.length) && certainZero(result.sides.a.damage)
       && certainZero(result.sides.b.damage),
     recordsAgree: true, timing });
   if (why && why.ruling) return ruled(why.ruling, { seconds: 0, emulated: 0, cached: 0 });

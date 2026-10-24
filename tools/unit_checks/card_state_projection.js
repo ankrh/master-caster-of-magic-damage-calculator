@@ -114,7 +114,8 @@ function runPreparedMatrixChecks(ctx) {
     const distributions = (key, value) => Array.isArray(value) && value.offset !== undefined
       ? { offset: value.offset, bins: [...value] } : value;
     const signature = result => JSON.stringify({ a: result.a, b: result.b, result: result.result,
-      supported: result.supported, unsupported: result.unsupported }, distributions);
+      supported: result.supported, unsupported: result.unsupported, invalid: result.invalid },
+    distributions);
     for (const a of preparedA) for (const b of preparedB) {
       const first = card({ a, b });
       assertEqual(signature(card({ a, b })), signature(first),
@@ -129,7 +130,7 @@ function runPreparedMatrixChecks(ctx) {
     }
     // A card not prepared publishes none of its requests, and card b's preparation then
     // publishes the marked globals'.
-    const unprepared = { supported: false, unsupported: ['probe'] };
+    const unprepared = { supported: false, unsupported: ['probe'], invalid: [] };
     const onlyB = outcomes(unprepared, preparedB[0]);
     assertEqual(JSON.stringify(onlyB), JSON.stringify(preparedB[0].requests),
       'with card a unprepared, card b publishes its own and the globals\' requests');
@@ -384,8 +385,13 @@ function runCardStateProjectionChecks(ctx) {
     && entry.index === 0 && entry.before !== entry.after)
     .map(entry => `${entry.site} ${entry.before}>${entry.after}`).join(),
   'BU_ApplyDamage@mom131:0x8743F 0>89', 'the one damage write is the ported BU_ApplyDamage');
-  refused({ figs: '2', hp: '5', dmg: '10' }, {}, /Attacker: Damage Taken 10 leaves no figure standing/,
-    'Damage Taken of the whole unit');
+  // Damage Taken of the whole unit is an invalid matchup the preparation states, not an input the
+  // port does not execute.
+  const dead = cardOf(cardState('a', { figs: '2', hp: '5', dmg: '10' }), cardState('b'),
+    handBuiltGlobals('mom_1.31'));
+  assertEqual(JSON.stringify([dead.supported, dead.unsupported, dead.invalid.map(s => s.reason)]),
+    JSON.stringify([false, [], ['the Attacker has no hit points left: Damage Taken 10 destroys '
+      + 'every figure']]), 'Damage Taken of the whole unit is an invalid matchup');
   assert(haltsWith(() => cardOf(cardState('a', { figs: '9', hp: '30', dmg: '201' }), cardState('b'),
     handBuiltGlobals('mom_1.31')), /Damage Taken 201, which no DOS card offers/),
   "Damage Taken beyond the 200 a DOS card's control offers halts");

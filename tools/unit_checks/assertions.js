@@ -117,7 +117,8 @@ function portClick131(ctx, aFields, bFields, globals = {}) {
   const card = ctx.dosNativeCard(ctx.portPrepareCards(portCard131(ctx, 'a', aFields),
     portCard131(ctx, 'b', bFields), portGlobals131(globals), { trace: true }));
   if (!card.supported) {
-    throw new Error(`portClick131: the card is not computed: ${card.unsupported.join('; ')}`);
+    throw new Error('portClick131: the card is not computed: '
+      + `${[...card.unsupported, ...card.invalid.map(statement => statement.reason)].join('; ')}`);
   }
   return card;
 }

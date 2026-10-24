@@ -542,8 +542,9 @@ function dosNativeFearLabel(kind, target, click) {
 const DOS_CARD_FEAR_PHASES = Object.freeze(['fear_first_strike', 'fear_exchange']);
 
 // One `native_card_resolve` of the prepared units `a` and `b`, read back: the version, the card
-// result with its AttackTarget (dosNativeCardRead), whether the pair was refused, the refusal
-// (dosClickRefusal) or else the exchange (dosClickExchange), each side's remaining HP at the click
+// result with its AttackTarget (dosNativeCardRead), whether the pair was refused, the refused
+// attack (`refusal`) or the invalid matchup (`invalid`) it was refused as (dosClickOutcome), or
+// else the exchange (dosClickExchange), each side's remaining HP at the click
 // (the cell result's caps), and the trace's chains (dosNativeClickChains). The card result
 // (dosNativeCardResult) and the full click decode (dosNativeCardClick) are read from it. A solve
 // that runs out of memory or reaches a native support gap is `{ unsupported }`; any other status
@@ -579,9 +580,13 @@ function dosNativeCardRun(a, b, wasm = dosEngineRoutines(a.context.globals.versi
   const cell = dosNativeCellResultReader(wasm);
   const admission = cell.admission();
   const refused = pair === PAIR.REFUSED;
-  const refusal = refused ? dosClickRefusal(admission, a.context, a) : null;
-  return { version: a.context.globals.version, card, refused, refusal,
-    exchange: refusal ? null : dosClickExchange(admission), remainingHp: cell.caps(),
+  const { refusal, invalid } = refused ? dosClickOutcome(admission, a.context, a)
+    : { refusal: null, invalid: [] };
+  if (refused && !refusal && !invalid.length) {
+    throw new Error('Native card: the admission of the refused pair reports no site.');
+  }
+  return { version: a.context.globals.version, card, refused, refusal, invalid,
+    exchange: refused ? null : dosClickExchange(admission), remainingHp: cell.caps(),
     chains: dosNativeClickChains(trace, a.context.globals.version) };
 }
 
@@ -600,7 +605,9 @@ function dosNativeGapReason(a, b) {
   return `${why[0].toUpperCase()}${why.slice(1)}.`;
 }
 
-// The card result of `run` (dosNativeCardRun), what the page renders: the refusal, the exchange,
+// The card result of `run` (dosNativeCardRun), what the page renders: the refused attack
+// (`refusal`) or the invalid matchup (`invalid`, whose sides deal no damage, CLAUDE.md, *Rulings*),
+// the exchange,
 // each side's facts by side (`sides.a`, `sides.b`) and the phase rows (dosNativeCardPhases). A
 // side states its remaining HP at the click, its hits per figure and its living figures; its
 // total damage distribution and its probability of having no figure standing at the end of the
@@ -621,7 +628,8 @@ function dosNativeCardResult(run) {
     damage: metric(k, 'damage'), destroyed: card.destroyed[k],
     categories: Object.fromEntries(Object.entries(COMBAT_CATEGORY_METRICS)
       .map(([key, name]) => [key, metric(k, name)])) });
-  return { refusal: run.refusal, exchange: run.exchange, sides: { a: side(0), b: side(1) },
+  return { refusal: run.refusal, invalid: run.invalid, exchange: run.exchange,
+    sides: { a: side(0), b: side(1) },
     phases: run.refused ? [] : dosNativeCardPhases(run) };
 }
 
@@ -677,30 +685,35 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines(a.context.globals.v
 // The card as the page computes it from the prepared cards `prepared` (portPrepareCards,
 // `dos_prepare.js`): each side's prepared stat view (portPreparedStats) and the click
 // resolved by the engine module (dosNativeCardResolve). Either card unprepared, or a click the
-// module cannot resolve, is `{ supported: false, unsupported, stats }`, `stats` being the stat
-// views where both cards are prepared and null otherwise; else `{ supported: true, prepared, a,
-// b, result }`.
+// module cannot resolve, is `{ supported: false, unsupported, invalid, stats }`: the inputs the
+// port does not execute, the invalid matchup a unit's preparation states (portPreparedStats), and
+// the stat views where both cards are prepared, null otherwise. Else it is `{ supported: true,
+// prepared, a, b, result }`, whose result states an invalid matchup the click reports.
 function dosNativeCard(prepared) {
   const stats = portPreparedStats(prepared);
-  if (!stats.supported) return { supported: false, unsupported: stats.unsupported, stats: null };
+  if (!stats.supported) {
+    return { supported: false, unsupported: stats.unsupported, invalid: stats.invalid, stats: null };
+  }
   const result = dosNativeCardResolve(prepared.a, prepared.b);
-  if (result.unsupported) return { supported: false, unsupported: result.unsupported, stats };
+  if (result.unsupported) {
+    return { supported: false, unsupported: result.unsupported, invalid: [], stats };
+  }
   return { supported: true, prepared, a: stats.a, b: stats.b, result };
 }
 
 // --- The controls with no effect on this attack ---
 
 // The attack the page shows for the card `card` (dosNativeCard), as text, or null where it shows
-// none: the card result's refusal, its sides and its phase rows with their riders and hover
-// chains (renderResults, renderBreakdownGrid, `ui.js`), and each side's hits per figure and
+// none: the card result's refusal or invalid matchup, its sides and its phase rows with their
+// riders and hover chains (renderResults, renderBreakdownGrid, `ui.js`), and each side's hits per figure and
 // damage, which place the totals' figure-kill marks. The exchange is not shown. A distribution's
 // offset, which JSON drops from an array, is kept beside its bins; a number is written in the
 // shortest form that reads back as the same double, so two texts are equal exactly where every
 // shown value is.
 function dosShownAttack(card) {
   if (!card.supported) return null;
-  const { refusal, sides, phases } = card.result;
-  return JSON.stringify({ refusal, sides, phases,
+  const { refusal, invalid, sides, phases } = card.result;
+  return JSON.stringify({ refusal, invalid, sides, phases,
     totals: { a: [card.a.hp, card.a.dmg], b: [card.b.hp, card.b.dmg] } },
   (key, value) => Array.isArray(value) && value.offset !== undefined
     ? { offset: value.offset, bins: [...value] } : value);

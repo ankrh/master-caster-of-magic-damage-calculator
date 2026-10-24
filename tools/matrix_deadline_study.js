@@ -22,7 +22,7 @@ for (let repeat = 0; repeat < repeats; repeat++) {
     const profile = JSON.parse(fs.readFileSync(file)), r = profile.runs[0];
     // The profiler keeps an entry for every cell whose units were both prepared.
     if (r.incomplete || r.completedCells !== r.totalCells
-        || r.cellTimings.length !== r.completedCells - r.unsupportedCells) throw Error('Incomplete profile');
+        || r.cellTimings.length !== r.completedCells - r.unpreparedCells) throw Error('Incomplete profile');
     const stopped = status => r.cellTimings.filter(c => c.solveStatus === status);
     const deadlineStops = stopped('DEADLINE'), capacityStops = stopped('CAPACITY');
     if (deadlineStops.length + capacityStops.length !== r.sampledCells) throw Error('Sampled cells do not match stopped solves');

@@ -19,7 +19,7 @@
 // single home that is; a build that declares none there has its cards with requests skipped. A
 // card using anything the mapping does not state is skipped, and the skip reason is printed. A
 // fixture the port does not prepare (its translation is unsupported) is listed as pending with the
-// port's reasons; `--oracle-only` still runs the oracle over the fixtures this mapping covers.
+// port's reasons, and one whose unit the port states an invalid matchup is skipped with it; `--oracle-only` still runs the oracle over the fixtures this mapping covers.
 //
 // Each marked spell is a request the oracle casts through the game's own admission and store
 // (tools/oracle.py, *Cast requests*): an overland cast before the combat loads, or a
@@ -833,9 +833,16 @@ function compareFixtures(realm, names, oracleOnly) {
   for (const name of names) {
     const state = realm.presetToCardState(name, realm.PRESETS[name]);
     const prepared = realm.portPrepareCards(state.a, state.b, state.globals);
-    const unsupported = [...new Set([prepared.a, prepared.b]
-      .flatMap(p => p.supported ? [] : p.unsupported))];
+    const unprepared = [prepared.a, prepared.b].filter(p => !p.supported);
+    const unsupported = [...new Set(unprepared.flatMap(p => p.unsupported))];
     if (unsupported.length && !oracleOnly) { pending.push({ name, reasons: unsupported }); continue; }
+    // A unit whose Damage Taken leaves it no figure has no click to compare (an invalid matchup).
+    const invalid = unprepared.flatMap(p => p.invalid);
+    if (invalid.length) {
+      const why = realm.dosInvalidMatchupMessage(invalid);
+      (skipped[why] = skipped[why] || []).push(name);
+      continue;
+    }
     const r = specFor(state);
     if (r.skip) { (skipped[r.skip] = skipped[r.skip] || []).push(name); continue; }
     jobs.push({ name, prepared: unsupported.length ? null : prepared, spec: r.spec });

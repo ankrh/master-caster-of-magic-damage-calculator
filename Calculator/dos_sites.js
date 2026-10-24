@@ -4,13 +4,14 @@
 // click's (DOS_REQUEST_REFUSALS).
 //
 // The sites that decide a DOS click's admission (native/click_admission.c), one table by site
-// code, the formatter of the refusal the card and the matrix explain the click with
-// (dosClickRefusal), and the admitted click's exchange (dosClickExchange). tools/build_native.js
+// code, the formatter of the refusal or invalid matchup the card and the matrix explain the click
+// with (dosClickOutcome), and the admitted click's exchange (dosClickExchange). tools/build_native.js
 // declares the codes to C as SITE_<name> in the table's order (DOS_NATIVE_SITES, `dos_abi.js`);
 // dosNativeAdmissionResult (`dos_card.js`) decodes the cell result's words by it, for the build
 // of the module that made the click (`admission.build`).
 //
-// Each explanation has a `message` in plain words, which the page and the matrix show, and a
+// Each refusal has a `message` in plain words, and each invalid matchup a `reason`, which the page
+// and the matrix show, and a
 // `detail` naming the engine routine and address, which the resolution checks read
 // (`tools/unit_checks/resolution_steps.js`). A site, and
 // every address a detail names, is the click's build's: `<routine>@<build>:0x<address>` with the
@@ -41,12 +42,13 @@ const DOS_CITY_POSITION_NAMES = Object.freeze({ outside: 'outside the city',
 // One site: its code's name (SITE_<name>); the click status it reports (DOS_NATIVE_CLICK_STATUS),
 // null for one the admission does not report as its site; the engine site it names
 // (dosEngineSite), or null for a code a ruling or deviation names; the test the card names;
-// whether it decides the exchange (`exchange`); for a refusal its message and detail, from the
-// admission and the context the pair was prepared under; and the matrix rankings' group of the
-// refusal (`ranking`, DOS_REFUSAL_RANKING), null for a site no matchup query refuses at.
+// whether it decides the exchange (`exchange`); for a refused attack its message (`refusal`), and
+// for an invalid matchup its reason (`invalid`), and either's detail, from the admission and the
+// context the pair was prepared under; and the matrix rankings' group of a refused attack
+// (`ranking`, DOS_REFUSAL_RANKING), null for a site no matchup query refuses at.
 function dosClickSite(name, status, site, test, explanation = {}) {
   return Object.freeze({ name, status, site, test, wall: false, exchange: false, refusal: null,
-    detail: null, ranking: null, ...explanation });
+    invalid: null, detail: null, ranking: null, ...explanation });
 }
 
 // An engine site: its routine, and the statement's address in each site build
@@ -71,41 +73,28 @@ function dosEngineSiteLabel(site, build) {
   return `${site.routine}@${build}:0x${address}`;
 }
 
-// The matrix rankings' groups of a refusal (ui_matrix.js): no matchup, which neither ranking
-// counts; the attacker cannot attack any defender, a loss in the attacker's ranking only; and the
-// defender cannot be hit, a loss for the attacker and a win for the defender.
-const DOS_REFUSAL_RANKING = Object.freeze({ MATCHUP: 'matchup', ATTACKER: 'attacker',
-  DEFENDER: 'defender' });
+// The matrix rankings' groups of a refused attack (ui_matrix.js): the attacker cannot attack any
+// defender, a loss in the attacker's ranking only; and the defender cannot be hit, a loss for the
+// attacker and a win for the defender. An invalid matchup counts in neither ranking.
+const DOS_REFUSAL_RANKING = Object.freeze({ ATTACKER: 'attacker', DEFENDER: 'defender' });
 
 // --- Invalid matchups ---
 //
 // An invalid matchup is one that cannot be set up, as opposed to an attack the engine refuses
-// once both units stand on the battlefield: a refusal of the no-matchup group (the combat-entry
-// tests, dosEntrySite, and the placements of the City positions and the grid distance), and a
-// unit whose Damage Taken leaves it no figure. The card and the matrix name it apart from a
-// refused attack and from an input the port does not compute yet.
-const dosInvalidMatchupMessage = plain => `Invalid matchup: ${plain}.`;
-
-// Whether the refusal `refusal` (dosClickRefusal) is an invalid matchup.
-function dosRefusalIsInvalidMatchup(refusal) {
-  return refusal.ranking === DOS_REFUSAL_RANKING.MATCHUP;
-}
-
-// The unsupported reason `apply_card_damage` (native/prepare.c) states for Damage Taken that
-// leaves no figure standing: the unit could not make or receive the click.
-const DOS_NO_HIT_POINTS_REASON = /^(Attacker|Defender): Damage Taken (\d+) leaves no figure standing$/;
-
-// The invalid matchup the preparation's unsupported reason `reason` states, in plain words, or
-// null for a reason that is an input the port does not compute yet.
-function dosInvalidMatchupReason(reason) {
-  const match = DOS_NO_HIT_POINTS_REASON.exec(reason);
-  return match ? `the ${match[1]} has no hit points left: Damage Taken ${match[2]} destroys `
-    + 'every figure' : null;
+// once both units stand on the battlefield: a combat-entry test (dosEntrySite) or a placement of
+// the City positions or the grid distance that the click reports (dosClickOutcome), and a unit
+// whose Damage Taken leaves it no figure, which its preparation reports (dosNativePreparation,
+// `dos_prepare.js`). Each is a statement `{ reason, test, site, detail }`, `reason` in plain
+// words. The prepared unit, the card, its result and the matrix's cells carry these statements
+// as `invalid`, apart from a refused attack (`refusal`) and from the inputs the port does not
+// execute yet (`unsupported`).
+function dosInvalidMatchupMessage(statements) {
+  return `Invalid matchup: ${statements.map(statement => statement.reason).join('; ')}.`;
 }
 
 // A test of the click handler `Combat_Click_Grid_Square` after which it makes no
 // `Battle_Unit_Attack` call: why in plain words, or a function of the refusal's arguments
-// (dosClickRefusal) stating them, and in the engine's.
+// (dosClickOutcome) stating them, and in the engine's.
 function dosClickHandlerSite(address, ranking, plain, why) {
   return dosClickSite(address, 'STOPPED', dosEngineSite('Combat_Click_Grid_Square', address),
     'Combat_Click_Grid_Square', { ranking,
@@ -145,8 +134,8 @@ function dosWallSite(address, plain, why) {
 // A combat-entry test that leaves a side without a combat participant, or the deviation that
 // refuses the matchup, an invalid matchup: why in plain words; its detail a string, or a function of the build's annotation token.
 function dosEntrySite(name, site, test, plain, detail) {
-  return dosClickSite(name, 'ENTRY', site, test, { ranking: DOS_REFUSAL_RANKING.MATCHUP,
-    refusal: () => dosInvalidMatchupMessage(plain), detail: ({ build }) => (typeof detail === 'function'
+  return dosClickSite(name, 'ENTRY', site, test, {
+    invalid: () => plain, detail: ({ build }) => (typeof detail === 'function'
       ? detail(dosSiteAnnotation(build)) : detail) });
 }
 
@@ -247,7 +236,7 @@ const DOS_CLICK_SITES = Object.freeze([
     refusal: ({ click }) => {
       const why = DOS_CHECK_RANGED_REASONS[click.rangedCheck];
       if (!why) {
-        throw new Error(`dosClickRefusal: Check_Attack_Ranged returned ${click.rangedCheck}, `
+        throw new Error(`dosClickOutcome: Check_Attack_Ranged returned ${click.rangedCheck}, `
           + 'which refuses nothing.');
       }
       return `Attack refused: the Attacker cannot see the Defender to shoot at it: ${why}.`;
@@ -313,7 +302,7 @@ const DOS_CLICK_SITES = Object.freeze([
     ranking: DOS_REFUSAL_RANKING.ATTACKER,
     refusal: ({ click }) => {
       if (click.rangedCheck !== CHECK_RANGED_VISIBLE) {
-        throw new Error('dosClickRefusal: the ranged gate refused a click whose '
+        throw new Error('dosClickOutcome: the ranged gate refused a click whose '
           + `Check_Attack_Ranged returned ${click.rangedCheck}.`);
       }
       return 'Attack refused: the Attacker has no ranged strength.';
@@ -323,20 +312,18 @@ const DOS_CLICK_SITES = Object.freeze([
   // No pair of squares of the City positions' kinds lies at the click's distance (CLAUDE.md,
   // *Rulings*: positions).
   dosClickSite('CITY_POSITIONS', 'POSITION', null, 'city positions', {
-    ranking: DOS_REFUSAL_RANKING.MATCHUP,
-    refusal: (admission, { globals, sides }) => {
+    invalid: (admission, { globals, sides }) => {
       const distance = dosClickDistance(globals);
-      return dosInvalidMatchupMessage(`no square ${DOS_CITY_POSITION_NAMES[sides.a.cityPosition]} `
+      return `no square ${DOS_CITY_POSITION_NAMES[sides.a.cityPosition]} `
         + `lies ${distance} ${distance === 1 ? 'square' : 'squares'} from one `
-        + `${DOS_CITY_POSITION_NAMES[sides.b.cityPosition]}`);
+        + `${DOS_CITY_POSITION_NAMES[sides.b.cityPosition]}`;
     },
     detail: () => 'The City positions ruling (CLAUDE.md, *Rulings*: positions).' }),
   // With no city, no pair of combat grid squares realizes the distance.
   dosClickSite('GRID_DISTANCE', 'POSITION', null, 'combat grid distance', {
-    ranking: DOS_REFUSAL_RANKING.MATCHUP,
-    refusal: (admission, { globals }) => dosInvalidMatchupMessage('no two squares of the combat '
+    invalid: (admission, { globals }) => 'no two squares of the combat '
       + `grid lie at distance ${dosClickDistance(globals)}; the most the grid allows is `
-      + `${Math.max(COMBAT_GRID_WIDTH - 1, COMBAT_GRID_ROWS - 1)}`),
+      + `${Math.max(COMBAT_GRID_WIDTH - 1, COMBAT_GRID_ROWS - 1)}`,
     detail: ({ build }) => `Columns 0..${COMBAT_GRID_WIDTH - 1} and rows `
       + `0..${COMBAT_GRID_ROWS - 1} (Range_To_Battle_Unit, ${dosSiteAnnotation(build)}:`
       + `0x9B53F..0x9B585; grid bounds, ${dosSiteAnnotation(build)}:0xDB876..0xDB890) `
@@ -351,21 +338,30 @@ function dosClickSiteLabel(entry, build) {
   return entry.site ? dosEngineSiteLabel(entry.site, build) : null;
 }
 
-// The refusal the decoded admission `admission` (dosNativeAdmissionResult) reports, explained, for
-// a pair prepared under `context` (dosCreatePreparationContext), whose attacker's preparation is
-// `attacker` where the caller has it (dosPrepareUnit): the test, the site in the admission's
-// build, whether it is the wall arm's, the message, its detail and its ranking group; null where
-// the admission reports none.
-function dosClickRefusal(admission, context, attacker = null) {
-  if (admission.refusal === null) return null;
+// What the decoded admission `admission` (dosNativeAdmissionResult) reports, explained, for a pair
+// prepared under `context` (dosCreatePreparationContext), whose attacker's preparation is
+// `attacker` where the caller has it (dosPrepareUnit): `refusal`, a refused attack's test, its
+// site in the admission's build, whether it is the wall arm's, its message, its detail and its
+// ranking group; and `invalid`, the invalid matchup's statements (dosInvalidMatchupMessage). An
+// admission that reports no site has neither: `refusal` null and `invalid` empty.
+function dosClickOutcome(admission, context, attacker = null) {
+  if (admission.refusal === null) return { refusal: null, invalid: [] };
   const entry = DOS_CLICK_SITES[admission.refusal];
-  if (!entry || !entry.refusal) {
-    throw new Error(`dosClickRefusal: site code ${admission.refusal} explains no refusal.`);
+  if (!entry || !(entry.refusal || entry.invalid)) {
+    throw new Error(`dosClickOutcome: site code ${admission.refusal} explains no refusal.`);
   }
-  return { test: entry.test, site: dosClickSiteLabel(entry, admission.build),
-    ...(entry.wall ? { wall: true } : {}),
-    message: entry.refusal(admission, context, attacker), detail: entry.detail(admission, context),
-    ranking: entry.ranking };
+  const site = dosClickSiteLabel(entry, admission.build);
+  const detail = entry.detail(admission, context);
+  if (entry.invalid) {
+    return { refusal: null, invalid: [{ reason: entry.invalid(admission, context), test: entry.test,
+      site, detail }] };
+  }
+  if (!entry.ranking) {
+    throw new Error(`dosClickOutcome: the refusal at ${entry.test} has no matrix ranking group.`);
+  }
+  return { refusal: { test: entry.test, site, ...(entry.wall ? { wall: true } : {}),
+    message: entry.refusal(admission, context, attacker), detail, ranking: entry.ranking },
+  invalid: [] };
 }
 
 // The exchange the admitted click `admission` makes: whether `Battle_Unit_Attack` passes

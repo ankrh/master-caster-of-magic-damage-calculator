@@ -491,6 +491,10 @@ h1 {
 .abilities-section .version-hidden {
   display: none;
 }
+/* A To hit chance no attack of the unit reads (`updateModifiedDisplay`, ui_card.js). */
+.card-row.chance-unread {
+  display: none;
+}
 .panel-fields {
   display: flex;
   flex-direction: column;

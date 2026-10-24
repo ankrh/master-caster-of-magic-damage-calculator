@@ -238,8 +238,9 @@ function runWriteLogChecks(ctx) {
   assertIs(chains.toHit.result, chains.toHitMelee,
     'the melee To-Hit chain ends on the chance the record states');
   assertEqual(chains.keys.join(), ['defense', 'fantastic', 'figures', 'hits', 'melee', 'race',
-    'resistance', 'toBlock', 'toHitGeneric', 'toHitMelee', 'toHitShared'].join(),
-    'a unit with no ranged type has a chain for every displayed stat but the shared attack');
+    'resistance', 'toBlock', 'toHitGeneric', 'toHitMelee'].join(),
+    'a unit with no ranged type has a chain for every displayed stat but the shared attack and the '
+      + 'ranged chance');
   assertEqual(chains.untraced, 0, 'an untraced preparation publishes no chains');
   // Visibility is a property of post-load execution, not final/base inequality.
   ctx.__probeCards.a = slicedCard(ctx, 'a', { atk: '4', hp: '4', level: 'normal',

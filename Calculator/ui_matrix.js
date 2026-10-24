@@ -562,12 +562,14 @@ async function matrixPrepareRows(groups, context, workers, run, engine) {
   }
 }
 
-// A cell the port does not execute, and a refused attack, has no ratio. The rankings read a
-// refused attack by its group (`refusalRanking`, DOS_REFUSAL_RANKING): one with no matchup counts
-// in neither ranking; one whose attacker cannot attack any defender is a loss in the attacker's
-// ranking only; one whose defender cannot be hit is a loss for the attacker and a win for the
-// defender. A unit with no counted cell has no sort key, and sorts after every unit that has one.
-const matrixCellCounted = (cell, groups) => !cell.refused || groups.includes(cell.refusalRanking);
+// A cell the port does not execute, an invalid matchup and a refused attack have no ratio. An
+// invalid matchup (`invalid`) counts in neither ranking. The rankings read a refused attack by its
+// group (`refusalRanking`, DOS_REFUSAL_RANKING): one whose attacker cannot attack any defender is
+// a loss in the attacker's ranking only; one whose defender cannot be hit is a loss for the
+// attacker and a win for the defender. A unit with no counted cell has no sort key, and sorts
+// after every unit that has one.
+const matrixCellCounted = (cell, groups) => !cell.invalid
+  && (!cell.refused || groups.includes(cell.refusalRanking));
 const MATRIX_ATTACKER_COUNTS = [DOS_REFUSAL_RANKING.ATTACKER, DOS_REFUSAL_RANKING.DEFENDER];
 const MATRIX_DEFENDER_COUNTS = [DOS_REFUSAL_RANKING.DEFENDER];
 
@@ -724,6 +726,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
         defenderIndex,
         ratio: undefined,
         unsupported: null,
+        invalid: null,
         note: null,
         sampled: false,
         refused: false,
@@ -745,8 +748,11 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   if (onProgress) onProgress(0, attackers.length * defenders.length);
   // Every worker gets the input region, the context and each row's support, and pulls from one
   // work queue.
+  // A row whose preparation halted states no reasons: its cells carry its error (`rowError`).
   const support = row => (row.preparation.supported ? { supported: true }
-    : { supported: false, unsupported: row.preparation.unsupported || [] });
+    : row.preparation.failed ? { supported: false, unsupported: [], invalid: [] }
+      : { supported: false, unsupported: row.preparation.unsupported,
+        invalid: row.preparation.invalid });
   const initialization = { context, input, attackers: attackers.map(support),
     defenders: defenders.map(support) };
   // Each worker is initialized and then takes batches from one queue until it is empty. The run
@@ -780,9 +786,9 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
         const start = nextCell;
         const count = Math.min(MATRIX_CELL_BATCH_SIZE, totalCells - start);
         nextCell += count;
-        const { ratios, reasons, notes, sampled, refused, rankings, damage, errors } =
+        const { ratios, reasons, invalid, notes, sampled, refused, rankings, damage, errors } =
           await matrixWorkerRequest(worker, { type: 'cells', start, count }, run);
-        if ([ratios, reasons, notes, sampled, refused, rankings, damage, errors]
+        if ([ratios, reasons, invalid, notes, sampled, refused, rankings, damage, errors]
           .some(values => !Array.isArray(values) || values.length !== count)) {
           throw new Error('Matrix worker returned an unexpected cell batch.');
         }
@@ -792,6 +798,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
           const cell = rows[row].cells[col];
           cell.ratio = ratios[i];
           cell.unsupported = reasons[i];
+          cell.invalid = invalid[i];
           cell.note = notes[i];
           cell.sampled = sampled[i];
           cell.refused = refused[i];
@@ -840,28 +847,22 @@ function matrixCellNoDamage(cell, mode) {
   return (meanA === 0 || aRemHP <= 0) && (meanB === 0 || bRemHP <= 0);
 }
 
-// An invalid matchup (`dosRefusalIsInvalidMatchup`, `dosInvalidMatchupReason`, `dos_sites.js`)
-// and a refused attack show a dash, the invalid matchup hatched, with the engine's refusal or the
-// invalid matchup's reason as the tooltip; a cell the port does not compute yet shows `?` with the
-// reasons. A cell whose calculation halted shows `!` with its error. A computed cell's tooltip is
+// An invalid matchup (`invalid`, dosInvalidMatchupMessage, `dos_sites.js`) and a refused attack
+// show a dash, the invalid matchup hatched, with its statements or the engine's refusal as the
+// tooltip, and an invalid matchup also names the inputs the port does not compute yet; any other
+// cell the port does not compute yet shows `?` with the reasons. A cell whose calculation halted shows `!` with its error. A computed cell's tooltip is
 // built when it is first hovered (`matrixComputedCellTooltip`), so it is not carried here.
 function matrixCellPresentation(cell, mode) {
   const view = (kind, text, tooltip) => ({ className: `matrix-cell matrix-cell-${kind}`, text,
     tooltip, background: '', color: '' });
   if (cell.error) return view('error', '!', cell.error);
-  if (cell.refused) {
-    return view(dosRefusalIsInvalidMatchup({ ranking: cell.refusalRanking }) ? 'invalid'
-      : 'refused', '—', cell.note);
-  }
-  if (cell.ratio === null) {
-    const reasons = cell.unsupported || [];
-    const invalid = reasons.map(dosInvalidMatchupReason).filter(Boolean);
-    const pending = reasons.filter(reason => !dosInvalidMatchupReason(reason));
-    const notComputed = pending.length ? 'Not computed yet: ' + pending.join('; ') : null;
-    if (!invalid.length) return view('unsupported', '?', notComputed);
-    return view('invalid', '—', [dosInvalidMatchupMessage(invalid.join('; ')), notComputed]
+  const notComputed = cell.unsupported ? 'Not computed yet: ' + cell.unsupported.join('; ') : null;
+  if (cell.invalid) {
+    return view('invalid', '—', [dosInvalidMatchupMessage(cell.invalid), notComputed]
       .filter(Boolean).join('\n'));
   }
+  if (cell.refused) return view('refused', '—', cell.note);
+  if (cell.ratio === null) return view('unsupported', '?', notComputed);
   // A cell estimated from samples is shown as an exact one is (user, 2026-10-23).
   if (matrixCellNoDamage(cell, mode)) return { className: 'matrix-cell matrix-cell-nodamage',
     text: '0/0', tooltip: null, background: '', color: '' };

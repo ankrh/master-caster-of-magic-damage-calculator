@@ -199,7 +199,7 @@ for (const version of portedVersions()) {
 
     const report = await page.evaluate(async outputs => {
       const click = await readCardClick();
-      if (!click.supported) return { unsupported: click.unsupported };
+      if (!click.supported) return { unsupported: [...click.unsupported, ...click.invalid] };
       const rows = [];
       for (const side of ['a', 'b']) {
         for (const [key, [output, control]] of Object.entries(outputs)) {
@@ -311,12 +311,20 @@ for (const version of portedVersions()) {
         const el = document.getElementById(side + id);
         const collapse = text => text && text.split('\n').map(line => line.replace(/ +/g, ' '));
         return [side + id, { text: el.textContent, tooltip: collapse(el.dataset.tooltip),
-          log: collapse(el.dataset.tooltipLog) }];
+          log: collapse(el.dataset.tooltipLog),
+          hidden: el.closest('.card-row').classList.contains('chance-unread') }];
       }))));
+    // Neither unit has a ranged, thrown, breath or gaze type, so no attack reads its ranged chance
+    // and that row is hidden; the generic chance is read alone only in MoM 1.31.
+    const genericShown = version === 'mom_1.31';
     for (const side of ['a', 'b']) {
-      for (const id of ['ToHitGenBase', 'ToHitMeleeBase', 'ToHitRtbBase', 'ToBlkBase']) {
+      for (const id of ['ToHitMeleeBase', 'ToBlkBase']) {
         expect(cells[side + id].text, side + id).toBe('30%');
       }
+      expect(cells[side + 'ToHitGenBase'].text).toBe(genericShown ? '30%' : '');
+      expect(cells[side + 'ToHitGenBase'].hidden).toBe(!genericShown);
+      expect(cells[side + 'ToHitRtbBase'].text).toBe('');
+      expect(cells[side + 'ToHitRtbBase'].hidden).toBe(true);
     }
     // The unit's To hit enters at the constructor as a change from the base, named for a fan.
     // In CP 1.60 the to-hit normalisation's two writes leave the melee chance as it was, so they
@@ -335,27 +343,22 @@ for (const version of portedVersions()) {
         ` ${normalisation[0]} To hit shared by melee and ranged attacks: 60% → 50%`,
         ` ${normalisation[1]} To hit shared by melee and ranged attacks: 50% → 60%`]));
     }
-    // In MoM 1.31 the generic chance is the To hit alone: Mithril's melee To hit is not in it. CP
-    // 1.60's to-hit normalisation moves the melee To hit of a unit with no ranged attack into it
-    // (`Reference docs/DOS reconstructed/unitcalc.c`:1356-1371, 160:0x8F23A..0x8F25B).
-    const generic = {
-      'mom_1.31': ['50%', ['Base 30%', "+20% Unit's To hit → 50%"]],
-      'mom_cp_1.60.00': ['60%', ['Base 30%', "+20% Unit's To hit → 50%",
-        '+10% To hit shared by melee and ranged attacks → 60%']],
-      'com_6.08': ['60%', ['Base 30%', "+20% Unit's To hit → 50%",
-        '+10% To hit shared by melee and ranged attacks → 60%']],
-    }[version];
-    expect(cells.aToHitGenDisp.text).toBe(generic[0]);
-    expect(cells.aToHitGenDisp.tooltip).toEqual(generic[1]);
-    expect(cells.aToHitGenDisp.log[0]).toBe('Base: 30%');
-    expect(cells.aToHitGenDisp.log).toContain(` ${toHitSite} Unit's To hit: 30% → 50%`);
-    expect(cells.aToHitRtbDisp.text).toBe(generic[0]);
-    expect(cells.aToHitRtbDisp.tooltip).toEqual(generic[1]);
+    // In MoM 1.31 the generic chance is the To hit alone: Mithril's melee To hit is not in it.
+    if (genericShown) {
+      expect(cells.aToHitGenDisp.text).toBe('50%');
+      expect(cells.aToHitGenDisp.tooltip).toEqual(['Base 30%', "+20% Unit's To hit → 50%"]);
+      expect(cells.aToHitGenDisp.log[0]).toBe('Base: 30%');
+      expect(cells.aToHitGenDisp.log).toContain(` ${toHitSite} Unit's To hit: 30% → 50%`);
+    } else {
+      expect(cells.aToHitGenDisp.text).toBe('');
+    }
+    expect(cells.aToHitRtbDisp.text).toBe('');
     // A unit with To hit 0 and nothing else has no such line: nothing moved its chances from the
     // base, so they show no Modified value.
     for (const id of ['aToBlkModDisp', 'bToHitGenDisp', 'bToHitMeleeMod', 'bToHitRtbDisp',
       'bToBlkModDisp']) {
-      expect(cells[id], id).toEqual({ text: '', tooltip: undefined, log: undefined });
+      expect({ ...cells[id], hidden: undefined }, id)
+        .toEqual({ text: '', tooltip: undefined, log: undefined, hidden: undefined });
     }
     expectNoConsoleErrors(errors);
   });

@@ -117,8 +117,8 @@ for (const version of portedVersions()) {
       const clean = await readCardClick();
       try {
         const click = dosNativeCard(portPrepareCards(state, collectCardState('b'), collectGlobals()));
-        return { halted: false, same: JSON.stringify(click.unsupported || null)
-          === JSON.stringify(clean.unsupported || null) && click.supported === clean.supported };
+        const why = card => JSON.stringify([card.unsupported || null, card.invalid || null]);
+        return { halted: false, same: why(click) === why(clean) && click.supported === clean.supported };
       } catch (err) {
         return { halted: true, same: false };
       }

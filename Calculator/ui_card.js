@@ -849,6 +849,13 @@ function updateModifiedDisplay(prefix, stats) {
   showBase(prefix + 'ToHitMeleeBase', traces.toHitMelee);
   showTrace(prefix + 'ToHitRtbDisp', traces.toHitShared);
   showBase(prefix + 'ToHitRtbBase', traces.toHitShared);
+  // Where the port publishes the chances, a chance it does not publish is one no attack of the
+  // unit reads (`shown`, DOS_STAT_CHAINS): the generic chance outside MoM 1.31, and the ranged
+  // chance of a unit with no ranged, thrown, breath or gaze type. Its row is hidden.
+  for (const [id, key] of [['ToHitGenDisp', 'toHitGeneric'], ['ToHitRtbDisp', 'toHitShared']]) {
+    const row = document.getElementById(prefix + id)?.closest('.card-row');
+    if (row) row.classList.toggle('chance-unread', !!traces.toHitMelee && !traces[key]);
+  }
   showTrace(prefix + 'HitChanceDisp', traces.toHitCommon);
   showTrace(prefix + 'HitMeleeDisp', traces.toHitMelee);
   showTrace(prefix + 'HitRangedDisp', traces.toHitRanged);
