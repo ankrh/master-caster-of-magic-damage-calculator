@@ -27,3 +27,11 @@ Change: addition
 Text:
 The Guiding Beacon, Divine Barrier and Soul Linker auras, hero abilities, are not offered until
 heroes are supported (user, 2026-10-24).
+
+Document: CLAUDE.md
+Section: Purpose and scope, after "Hero equipment comes after everything else works."
+Change: addition
+Text:
+Heroes are not offered in any version until hero support is complete (user, 2026-10-24): the
+roster's heroes, the custom card's Hero control and the hero rank and talent controls are hidden,
+and a card that states a hero is unsupported.
