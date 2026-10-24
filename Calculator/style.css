@@ -270,23 +270,25 @@ h1 {
    (300px), --column-gap (16px) and the results column (--two-panel-width, 524px):
    - two cards side by side, results below: 2 × 300 + 16 = 616px;
    - three columns, results between the cards: 2 × 300 + 524 + 2 × 16 = 1156px.
-   Below 616px the attacker, defender and results stack in one column. */
+   Below 616px the attacker, defender and results stack in one column. The globals frame
+   (`.combat-enchantments`) spans every column above them, so it is never wider than the row. */
 .main-content { container: page / inline-size; }
 .four-col-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "a" "b" "results";
+  grid-template-areas: "globals" "a" "b" "results";
   gap: 0.75rem;
   align-items: start;
   margin: 0 auto 1rem;
 }
+#globalsFrame { grid-area: globals; }
 #panelA { grid-area: a; }
 #panelB { grid-area: b; }
 .results-area { grid-area: results; }
 @container page (min-width: 616px) {
   .four-col-row {
     grid-template-columns: repeat(2, minmax(var(--card-min), var(--card-max)));
-    grid-template-areas: "a b" "results results";
+    grid-template-areas: "globals globals" "a b" "results results";
     justify-content: center;
     gap: var(--column-gap);
   }
@@ -300,7 +302,7 @@ h1 {
   .four-col-row {
     grid-template-columns: minmax(var(--card-min), var(--card-max)) var(--two-panel-width)
       minmax(var(--card-min), var(--card-max));
-    grid-template-areas: "a results b";
+    grid-template-areas: "globals globals globals" "a results b";
   }
 }
 .panel {
@@ -816,9 +818,10 @@ h1 {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.75rem 1.25rem;
-  margin: 0 auto 1rem;
+  justify-self: center;
   width: fit-content;
   max-width: 100%;
+  min-width: 0;
 }
 .combat-enchantments .abil-check {
   font-size: 0.9rem;
@@ -836,6 +839,12 @@ h1 {
   margin-top: 0.3rem;
 }
 .enchant-row:first-child { margin-top: 0; }
+/* The frame's rows are its parts, divided by the rule that divides the card's sections. */
+.combat-enchantments .enchant-row + .enchant-row {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--rule);
+}
 /* A globals-frame row's visible name (`GLOBALS_FRAME_ROWS`, `ui_card.js`). */
 .globals-row-label {
   flex: 0 0 6rem;
