@@ -45,6 +45,9 @@ counterattack.
 Out of scope: movement, ammunition spent across clicks (what a card carries at the click is stated
 by the Rulings), multi-round combat, positioning, army resolution, overland play, and regeneration.
 Hero equipment comes after everything else works.
+Heroes are not offered in any version until hero support is complete (user, 2026-10-24): the
+roster's heroes, the custom card's Hero control and the hero rank and talent controls are hidden,
+and a card that states a hero is unsupported.
 
 Some spells are not offered because the user can already state their effect on an attack
 (user, 2026-10-18). In MoM 1.31 and CP 1.60: Warp Wood and Mana Leak only remove a unit's ranged
@@ -61,6 +64,8 @@ acting, so the attack is not made. Warp Wood only removes a unit's ranged attack
 Ranged attack control states. Confusion's outcomes only stop a unit acting or move it to the
 other side, and Possession and Creature Binding only move it to the other side, which the cards
 state by where the unit is placed. Terror is offered, because it also lowers the unit's To Hit.
+The Guiding Beacon, Divine Barrier and Soul Linker auras, hero abilities, are not offered until
+heroes are supported (user, 2026-10-24).
 
 Game bugs are reproduced faithfully, except where a deliberate deviation below says otherwise. The source of truth for formulas and sequence is the binaries, `WIZARDS.EXE` and `CASTER.EXE`. Gaps in the reconstructed source are filled as `TASKS.md` rows, by the method *Working on tasks* names.
 
@@ -153,6 +158,11 @@ Where the calculator cannot know what happened before the click, these rulings d
   refused on it, and a request for a spell that can be cast in combat runs on it as a combat cast,
   after the combat loads. Its stored level is the 0 `Create_Unit` stores (`0x97C9A`), which
   `Calc_Unit_Level` returns unchanged for its type (`0x9765B`).
+  In a water battle, a combat summon whose unit neither flies nor is Non-Corporeal cannot be
+  cast: the combat spellbook refuses it (`0x8441D..0x84471`, in all three DOS builds), and the
+  computer's choice is taken to follow it. A card that states such a unit as summoned in the
+  combat (in MoM 1.31 and CP 1.60 a combat-only summon type, in CoM 1 a card marked Combat
+  Summoned) is an invalid matchup in a water battle.
 - In CoM 1, a card marked Raise Dead or Animate Dead states a unit killed by regular damage in
   this combat after the combat-start passes and returned by that spell (`com1:0xAB04D`,
   `0xAB474`). The target the engine takes for a caster other than player 0 (`DS:0x4995`,
@@ -327,7 +337,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   strategic defender. In MoM 1.31 and CP 1.60, which offer no Overland defender control, card
   B's side is the strategic defender.
 
-In MoM 1.31, CP 1.60 and CoM 1, each Received holy bonus and Received resistance to all control, and in CoM 1 each Guiding Beacon aura, Divine Barrier aura and Soul Linker aura control, states the strongest contribution supplied by off-card units of that card’s original side. Received resistance to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
+In MoM 1.31, CP 1.60 and CoM 1, each Received holy bonus and Received resistance to all control states the strongest contribution supplied by off-card units of that card’s original side. Received resistance to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
 
 In MoM 1.31, CP 1.60 and CoM 1, the Ally has Wind Walking control states that another unit of the card's original side holds Wind Walking. The engine's water participation test (MoM 1.31 `FUN_9E979`) reads that unit as one of the side's units; it supplies no other state and is not a combat participant.
 
@@ -543,6 +553,10 @@ so the recipient's later edits save to their own storage.
 The colour scheme is the viewer's preference, not calculator state. The viewer chooses it from the
 schemes the page offers; it is stored apart from the calculator state, a share link does not carry
 it, and Reset keeps it. A stored scheme the build no longer offers is discarded.
+The card view is likewise the viewer's preference: whether each ability group hides its inactive
+controls and whether the enchantments are grouped by realm, one setting for both cards. It is
+stored apart from the calculator state, a share link does not carry it, Reset keeps it, and a
+stored view this build cannot read is discarded.
 
 Restoring a saved state ignores a key this build no longer has, but halts on a value outside
 the set its control offers. Retiring an option therefore obliges the build either to accept that
