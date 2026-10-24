@@ -7,7 +7,7 @@
 const ENCHANTMENT_DEFS = [
   // All versions: Received bonuses on top, then Chaos Channels.
   { key: 'combatSummoned', type: 'bool', alwaysVisible: true, group: 'Enchantments' },
-  { key: 'demonNoGrant', type: 'bool', group: 'Enchantments' },
+  { key: 'demonNoGrant', type: 'bool', group: 'Enchantments', realm: 'death' },
   { key: 'resistanceToAll', type: 'num', match: 'ResistancetoAll', group: 'Enchantments' },
   { key: 'holyBonus', type: 'num', match: 'HolyBonus', group: 'Enchantments' },
   { key: 'holyArms', type: 'bool', group: 'Enchantments', realm: 'life' },

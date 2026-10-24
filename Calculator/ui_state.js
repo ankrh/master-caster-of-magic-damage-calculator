@@ -130,17 +130,9 @@ function readCardClick() {
   return new Promise((resolve, reject) => pageCardWaiters.push({ resolve, reject }));
 }
 
-// Each panel's groups showing all their items, as a fresh page's do.
-function resetAbilityPanelVisibility() {
-  document.querySelectorAll('.abilities-section').forEach(section => {
-    ABIL_TOGGLE_GROUPS.forEach(group => section.classList.remove(groupHidingClass(group)));
-  });
-}
-
-// The fresh page's state (`defaultPageState`) under `version`, with each panel's groups showing
-// all their items again.
+// The fresh page's state (`defaultPageState`) under `version`. The card view is the viewer's
+// preference, which Reset keeps (`setCardView`, `ui_abilities.js`).
 function resetCalculatorState(version) {
-  resetAbilityPanelVisibility();
   return commitPageState(defaultPageState(version || DEFAULT_GAME_VERSION));
 }
 

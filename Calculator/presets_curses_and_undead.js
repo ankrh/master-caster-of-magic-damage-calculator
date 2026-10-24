@@ -307,49 +307,7 @@ definePresets({
     },
   },
 
-  // --- CoM 1 side maxima and Spell Ward ---
-  guidingBeaconAuraCoM: {
-    desc: 'CoM 1 Guiding Beacon side maximum adds 5 to conventional Ranged: 3 becomes 8.',
-    version: V_COM,
-    a: { toHitMod: 70, atk:0, rtbType:'missile', rtb:3, hp:10, abilities: { guidingBeaconAura:5 } },
-    b: { atk:0, hp:10 },
-    rangedCheck: true, rangedDist: 2,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8, sdDmgToB: 0.000 },
-  },
-  guidingBeaconExcludesThrownCoM: {
-    desc: 'CoM 1 Guiding Beacon requires conventional ranged type; Thrown 3 stays 3.',
-    version: V_COM,
-    a: { toHitMod: 70, atk:0, rtbType:'thrown', rtb:3, hp:10, abilities: { guidingBeaconAura:5 } },
-    b: { atk:0, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3, sdDmgToB: 0.000 },
-    vacuity: {
-      'every-feature-inert':
-        'Inert by construction: the claim is that the aura does not reach a Thrown attack, so the only feature the fixture adds cannot move the number.',
-      'name-binds-nothing':
-        'Keep, and the absence is the rule under test. A tokenisation artefact as well - containsRun looks for \'guiding beacon aura\' and the key says \'guiding beacon excludes thrown\'. The discriminator is the attack type: guidingBeaconAuraCoM runs the same aura on a missile and pins 8 against this 3. It is not a one-value sibling - it also sets rangedCheck and rangedDist, which the thrown path does not use.',
-    },
-  },
-  divineBarrierAuraCoM: {
-    desc: "The Divine Barrier aura (CoM 1) received by B's side adds its side maximum, 5, to Defense (com1:0x90BB0..0x90BB4; Reference docs/DOS reconstructed/F449.5b.com1-battlefield.evidence.md, *Hero auras*). Defense 2 + 5 = 7 dice blocking about 30% each leave 8 melee hits at 100% to hit at 5.900. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the aura the 2 dice leave 7.400.",
-    version: V_COM,
-    a: { atk:8, toHitMod:70, hp:10 },
-    b: { atk:0, def:2, hp:10, abilities: { divineBarrierAura:5 } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.900, sdDmgToB: 1.212 },
-  },
-  soulLinkerAuraToHitCoM: {
-    desc: "The Soul Linker aura (CoM 1) of value 5 on a Fantastic unit adds `v/2 + v%2` = 3 To Hit, written as 2 then 1 (com1:0x90BC9, 0x90BD5), and `v/2` = 2 To Block (com1:0x90BD1; Reference docs/DOS reconstructed/F449.5b.com1-battlefield.evidence.md, *Hero auras*). A's 10 melee dice hit at 30% + 30% = 60% against Defense 0, for 5.999. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the aura they deal 3.000.",
-    version: V_COM,
-    a: { atk:10, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { soulLinkerAura:5 } },
-    b: { atk:0, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.999, sdDmgToB: 1.549 },
-  },
-  soulLinkerAuraToBlockCoM: {
-    desc: "The Soul Linker aura (CoM 1) of value 5 on a Fantastic unit adds `v/2` = 2 To Block (com1:0x90BD1; Reference docs/DOS reconstructed/F449.5b.com1-battlefield.evidence.md, *Hero auras*), so B's one Defense die blocks at 30% + 20% = 50%. 10 melee hits at 100% to hit deal 9.500. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the aura the die blocks at 30%, for 9.700.",
-    version: V_COM,
-    a: { atk:10, toHitMod:70, hp:10 },
-    b: { atk:0, def:1, hp:10, identity: { baseFantastic: true, baseRace: 'Life' }, abilities: { soulLinkerAura:5 } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.500, sdDmgToB: 0.500 },
-  },
+  // --- CoM 1 Spell Ward ---
   spellWardChaosCoM1: {
     desc: "CoM 1's Spell Ward, stated by its Chaos checkbox (Reference docs/DOS reconstructed/F457.3.com1-combat-enchantments.evidence.md), takes 2 To Hit, 3 Defense and 3 Resistance from a unit of the warded realm (city enchantment 9 + race - Nature, com1:0x90A70..0x90A91). B's Chaos Defense 6 becomes 3: 8 melee hits at 100% to hit against 3 dice blocking about 30% each deal 7.100. The attack instrument (tools/attack_compare.js) agrees (enumerated). Without the ward the 6 dice leave 6.200.",
     spellWardChaos: true,
@@ -621,9 +579,9 @@ definePresets({
   },
   // The Combat Summoned Demon's two outcomes of the combat-summon loader's `Random(4)`
   // (com1:0x75D27; `Reference docs/DOS reconstructed/F837.com1-demon-draw.evidence.md`), each
-  // stated by the Demon: no grant control, on the card above.
+  // stated by the Demon: Caster type control, on the card above.
   demonSummonGrantCoM1: {
-    desc: 'A Combat Summoned roster Demon whose summoning draw gave the grant (Demon: no grant unmarked): the loader stores save modifier -4, Attribs_1 high byte 0x83, which clears Caster 40, Life Steal and Death Touch, and mana 0 (com1:0x75D3D..0x75D4D). With no mana, no ranged attack and a Death race, the Demon fails the gate of Supreme Light (com1:0x909F2), so melee stays 14: fourteen dice at 40% against Defense 0, 5.6. Death Touch and Life Steal roll against resistance 13 - 4 = 9: a d10 of 10 fails, which the engine\'s d10 shows with probability 0.09998. Death Touch then destroys the 100-HP figure; otherwise melee and Life Steal\'s 1 point land: 0.1 * 100 + 0.9 * (5.6 + 0.1) = 15.13, 15.126 with the engine\'s die. Life Steal\'s 1 point is Undeath damage and heals the Demon by 1 extra hit. The kept draw is demonSummonNoGrantCoM1. The record instrument (tools/oracle_compare.js), which runs the game\'s own combat-summon load with the draw answered 1, and the attack instrument (tools/attack_compare.js) agree (enumerated).',
+    desc: 'A Combat Summoned roster Demon whose summoning draw gave the grant (Demon: Caster type unmarked): the loader stores save modifier -4, Attribs_1 high byte 0x83, which clears Caster 40, Life Steal and Death Touch, and mana 0 (com1:0x75D3D..0x75D4D). With no mana, no ranged attack and a Death race, the Demon fails the gate of Supreme Light (com1:0x909F2), so melee stays 14: fourteen dice at 40% against Defense 0, 5.6. Death Touch and Life Steal roll against resistance 13 - 4 = 9: a d10 of 10 fails, which the engine\'s d10 shows with probability 0.09998. Death Touch then destroys the 100-HP figure; otherwise melee and Life Steal\'s 1 point land: 0.1 * 100 + 0.9 * (5.6 + 0.1) = 15.13, 15.126 with the engine\'s die. Life Steal\'s 1 point is Undeath damage and heals the Demon by 1 extra hit. The kept draw is demonSummonNoGrantCoM1. The record instrument (tools/oracle_compare.js), which runs the game\'s own combat-summon load with the draw answered 1, and the attack instrument (tools/attack_compare.js) agree (enumerated).',
     version: V_COM,
     aUnitName: 'Demon',
     a: { abilities: { combatSummoned: true, supremeLight: true } },
@@ -633,7 +591,7 @@ definePresets({
       undDmgToB: 0.100, sdUndDmgToB: 0.300 },
   },
   demonSummonNoGrantCoM1: {
-    desc: 'The same card with Demon: no grant marked, the draw of 2 to 4: the loader returns -1 before the grant (com1:0x75D36..0x75D3B), so the Demon keeps its row\'s Attribs_1 0x434C, Caster 40, and mana 40 (BU_Construct, com1:0x8EF4F..0x8EF5B), save 0 and no Life Steal or Death Touch. Its mana admits it to Supreme Light (com1:0x909F2): melee 14 becomes 16, and sixteen dice at 40% against Defense 0 deal 6.398, as casterDemonSupremeLightCoM1. The grant would give 15.126 (demonSummonGrantCoM1). The record instrument (tools/oracle_compare.js), with the draw answered 2, and the attack instrument (tools/attack_compare.js) agree (enumerated).',
+    desc: 'The same card with Demon: Caster type marked, the draw of 2 to 4: the loader returns -1 before the grant (com1:0x75D36..0x75D3B), so the Demon keeps its row\'s Attribs_1 0x434C, Caster 40, and mana 40 (BU_Construct, com1:0x8EF4F..0x8EF5B), save 0 and no Life Steal or Death Touch. Its mana admits it to Supreme Light (com1:0x909F2): melee 14 becomes 16, and sixteen dice at 40% against Defense 0 deal 6.398, as casterDemonSupremeLightCoM1. The grant would give 15.126 (demonSummonGrantCoM1). The record instrument (tools/oracle_compare.js), with the draw answered 2, and the attack instrument (tools/attack_compare.js) agree (enumerated).',
     version: V_COM,
     aUnitName: 'Demon',
     a: { abilities: { combatSummoned: true, demonNoGrant: true, supremeLight: true } },

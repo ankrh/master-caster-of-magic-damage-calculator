@@ -24,8 +24,7 @@
 //   innate         `bit`: the `unit_types` row field and bit the control states, and `mask`, where
 //                  stated, the bits of that field any one of which marks a roster card's control
 //                  (by default the bit);
-//   mutation       `bits`: the `_UNITS[].mutations` bits a conversion stores (`CONTROL_CONVERSIONS`),
-//                  and `realm`: the enchantment subgroup the card shows it under (`placeAbilityItems`);
+//   mutation       `bits`: the `_UNITS[].mutations` bits a conversion stores (`CONTROL_CONVERSIONS`);
 //                  `animated`, where true: the conversion is CoM 1's Animated earlier, whose stage
 //                  also sets `_UNITS[].enchantments` to Animate Dead's bit alone
 //                  (`animated_earlier`, `native/prepare.c`);
@@ -159,7 +158,7 @@ const MOM131_CONTROLS = Object.freeze([
   // roster card states as well as a custom one (`UNIT_RECORD_KINDS`). The Undead marker is a
   // conversion after the first stage, admitted by its Ruling (CLAUDE.md, *Rulings*: a card that
   // states an already-converted unit; `undead_marker`, `native/prepare.c`).
-  { key: 'undead', label: 'Undead', kind: 'mutation', bits: UM_UNDEAD, realm: 'death',
+  { key: 'undead', label: 'Undead', kind: 'mutation', bits: UM_UNDEAD,
     tooltip: "Valid targets: normal units, and Fantastic units other than Death units,\nElementals, Phantom Beasts and Phantom Warriors.\nMakes the unit a Fantastic Death unit, with Death Immunity.\nMoM 1.31 bug: the unit gains no Poison or Illusion Immunity." },
 
   // The DOS special block's flags: each consumer's bit beside the shared `Spec_Att_Attrib` byte
@@ -829,7 +828,7 @@ const COM1_OVERLAND_ENCHANTMENTS = Object.freeze([
 // `Random(3)` face the control states (`Apply_Chaos_Channels`, native/unitcalc.c; CoM 1's
 // eligibility 1 makes it an overland cast only).
 const COM1_CONVERSION_ROWS = Object.freeze([
-  { key: 'undead', label: 'Undead', kind: 'mutation', bits: UM_UNDEAD, realm: 'death' },
+  { key: 'undead', label: 'Undead', kind: 'mutation', bits: UM_UNDEAD },
   { key: 'animatedEarlier', label: 'Animated earlier', kind: 'mutation', bits: UM_UNDEAD,
     animated: true },
   ...[
@@ -894,8 +893,7 @@ const COM1_COMBAT_REQUESTS = Object.freeze([
 // +0x6A, read by `BU_Apply_Battlefield_Effects`), stated on the card's owner; Eternal Night, which
 // states that the card's owning wizard holds it (CLAUDE.md, *Rulings*, as F818 proposes it) and
 // which every preparation reads for both sides (`perSide`; `dosHolderPlayers`, dos_translate.js);
-// the received side maxima (CLAUDE.md, *Rulings*, as F818 proposes them), each hero aura one of
-// CoM 1's own groups of `Calc_Battlefield_Bonuses` (F449.5b, *Hero auras*); and the Ally has Wind
+// the received side maxima (CLAUDE.md, *Rulings*, as F818 proposes them); and the Ally has Wind
 // Walking control.
 const COM1_WIZARD_CONTROLS = Object.freeze([
   ...[
@@ -913,9 +911,6 @@ const COM1_WIZARD_CONTROLS = Object.freeze([
   ...[
     ['enchantment_holyBonus', 'Received holy bonus', 'holy_bonus'],
     ['enchantment_resistanceToAll', 'Received res. to all', 'resistance_to_all'],
-    ['guidingBeaconAura', 'Guiding Beacon aura', 'guiding_beacon'],
-    ['divineBarrierAura', 'Divine Barrier aura', 'divine_barrier'],
-    ['soulLinkerAura', 'Soul Linker aura', 'soul_linker'],
   ].map(([key, label, field]) => ({ key, label, kind: 'receivedBonus', field })),
   { key: 'allyWindWalking', label: 'Ally has Wind Walking', kind: 'ally',
     member: 'ally_wind_walking' },
@@ -1017,7 +1012,7 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'Paladins become Life units, and Centaurs and Catapults Nature units.\n'
     + 'Catapults get Magic weapons.\n'
     + 'A Demon gets Death Touch and Life Steal at −4 and loses its mana, unless\n'
-    + 'Demon: no grant is marked.\n'
+    + 'Demon: Caster type is marked.\n'
     + 'Spells that can be cast only overland have no effect on the unit.' },
   demonNoGrant: { tooltip: 'Only for a Combat Summoned Demon.\n'
     + "The Demon's summoning did not give it Death Touch or Life Steal, and it\n"
@@ -1178,13 +1173,6 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + '(see Holy bonus tooltip).' },
   enchantment_resistanceToAll: { tooltip: 'The strongest Resistance to All or Prayermaster among '
     + 'the other units of\nthis army (see Res. to all tooltip).' },
-  guidingBeaconAura: { tooltip: '+X ranged strength, X the strongest Guiding Beacon among the '
-    + 'other\nunits of this army.' },
-  divineBarrierAura: { tooltip: '+X defense, X the strongest Divine Barrier among the other '
-    + 'units of\nthis army.' },
-  soulLinkerAura: { tooltip: 'Fantastic units: +10% To hit per 2 of X, rounded up, and +10% To '
-    + 'block\nper 2 of X, rounded down, X the strongest Soul Linker among the other\n'
-    + 'units of this army.' },
   allyWindWalking: { tooltip: 'Another unit of this army has Wind Walking: the unit can take '
     + 'part in\nwater combat.' },
 
@@ -1304,7 +1292,7 @@ const COM1_CONTROLS = Object.freeze([
   // the card states the drawn outcome). It moves no number on a unit the loader does not load as a
   // Demon below battle slot 0x13.
   { key: 'combatSummoned', label: 'Combat Summoned', kind: 'summon', member: 'combat_summoned' },
-  { key: 'demonNoGrant', label: 'Demon: no grant', kind: 'summon', member: 'demon_lost_draw' },
+  { key: 'demonNoGrant', label: 'Demon: Caster type', kind: 'summon', member: 'demon_lost_draw' },
   ...COM1_OVERLAND_ENCHANTMENTS,
   ...COM1_CONVERSION_ROWS,
   ...COM1_COMBAT_REQUESTS,

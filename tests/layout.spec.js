@@ -7,38 +7,57 @@ const {
 
 // --- Layout invariants ---
 const VERSIONS = gameVersions();
-// Every shown enchantment of a realm sits under its realm's heading, the card's ability and
-// enchantment subgroups stand in the order `ABILITY_SUBGROUPS` and `ENCHANTMENT_SUBGROUPS` state.
+// Every shown enchantment sits in the grid `enchantmentPlaceKey` names for the panel's layout, in
+// both layouts the Group by realm toggle switches between, one under a realm's heading is of that
+// realm, and the card's ability and enchantment subgroups stand in the order `ABILITY_SUBGROUPS`
+// and `ENCHANTMENT_SUBGROUPS` state.
 for (const version of VERSIONS) {
   test(`enchantments sit under their realm headings (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
     await setValue(page, 'gameVersion', version);
 
     // Show all so version-hidden items are the only ones excluded.
-    const read = await page.evaluate(() => {
+    const reads = await page.evaluate(() => {
       document.querySelectorAll('#aAbilities .toggle-abil-btn').forEach(btn => {
         if (btn.textContent === 'Show all') btn.click();
       });
-      const subgroups = [...document.querySelectorAll('#aAbilities .abil-subgroup[data-abil-group="Enchantments"]')];
-      const abilitySubgroups = [...document.querySelectorAll('#aAbilities .abil-subgroup[data-abil-group="Abilities"]')];
-      return {
-        abilityOrder: abilitySubgroups.map(sub => sub.querySelector('.abil-subgroup-header').textContent),
-        abilityExpected: ABILITY_SUBGROUPS.map(sub => sub.heading),
-        order: subgroups.map(sub => sub.querySelector('.abil-subgroup-header').textContent),
-        expected: ENCHANTMENT_SUBGROUPS.map(sub => sub.heading),
-        misplaced: subgroups.filter(sub => sub.dataset.realm).flatMap(sub =>
-          [...sub.querySelectorAll('.abil-item')]
-            .filter(el => !el.classList.contains('abil-hidden') && el.dataset.realm !== sub.dataset.realm)
-            .map(el => el.dataset.abilKey)),
-        realmItems: subgroups.filter(sub => sub.dataset.realm).reduce((n, sub) =>
-          n + [...sub.querySelectorAll('.abil-item')].filter(el => !el.classList.contains('abil-hidden')).length, 0),
+      const read = byRealm => {
+        const subgroups = [...document.querySelectorAll('#aAbilities .abil-subgroup[data-abil-group="Enchantments"]')];
+        const abilitySubgroups = [...document.querySelectorAll('#aAbilities .abil-subgroup[data-abil-group="Abilities"]')];
+        const shown = sub => [...sub.querySelectorAll('.abil-item')]
+          .filter(el => !el.classList.contains('abil-hidden'));
+        return {
+          byRealm,
+          abilityOrder: abilitySubgroups.map(sub => sub.querySelector('.abil-subgroup-header').textContent),
+          abilityExpected: ABILITY_SUBGROUPS.map(sub => sub.heading),
+          order: subgroups.map(sub => sub.dataset.heading),
+          expected: ENCHANTMENT_SUBGROUPS.map(sub => sub.heading),
+          misplaced: subgroups.filter(sub => sub.dataset.realm).flatMap(sub => shown(sub)
+            .filter(el => el.dataset.realm !== sub.dataset.realm).map(el => el.dataset.abilKey)),
+          unplaced: subgroups.flatMap(sub => shown(sub).filter(el => {
+            const def = abilityUiDefs().find(d => d.uiKey === el.dataset.abilKey);
+            const place = enchantmentPlace(def, document.getElementById('gameVersion').value);
+            return el.closest('.abil-grid').dataset.place !== enchantmentPlaceKey(place, byRealm);
+          }).map(el => el.dataset.abilKey)),
+          realmItems: subgroups.reduce((n, sub) => n + shown(sub)
+            .filter(el => el.dataset.realm).length, 0),
+        };
       };
+      const sections = read(false);
+      setGroupByRealm(true);
+      const realms = read(true);
+      setGroupByRealm(false);
+      return [sections, realms];
     });
 
-    expect(read.abilityOrder).toEqual(read.abilityExpected);
-    expect(read.order).toEqual(read.expected);
-    expect(read.realmItems, 'realm headings hold visible items').toBeGreaterThan(1);
-    expect(read.misplaced, 'every shown item under its own realm').toEqual([]);
+    for (const read of reads) {
+      const layout = read.byRealm ? 'grouped by realm' : 'by section';
+      expect(read.abilityOrder).toEqual(read.abilityExpected);
+      expect(read.order).toEqual(read.expected);
+      expect(read.realmItems, `${layout}: shown items carry their realm`).toBeGreaterThan(1);
+      expect(read.misplaced, `${layout}: every shown item under its own realm`).toEqual([]);
+      expect(read.unplaced, `${layout}: every shown item in its own place`).toEqual([]);
+    }
     expectNoConsoleErrors(errors);
   });
 }

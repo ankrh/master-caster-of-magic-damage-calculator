@@ -234,40 +234,207 @@ const ABILITY_SUBGROUP_KEYS = Object.freeze({
     'clergy', 'sailing', 'forester', 'sapiens', 'lordOfStorm', 'waterWalking', 'mechanical'],
 });
 
-// Enchantments sit under their realm's heading; one of no realm is under Other, which holds
-// numeric rows (the contributions of allies off the card) and so keeps one column.
-const ENCHANTMENT_SUBGROUPS = Object.freeze([
-  { key: 'life', heading: 'Life', realm: 'life' },
-  { key: 'death', heading: 'Death', realm: 'death' },
-  { key: 'chaos', heading: 'Chaos', realm: 'chaos' },
-  { key: 'nature', heading: 'Nature', realm: 'nature' },
-  { key: 'sorcery', heading: 'Sorcery', realm: 'sorcery' },
-  { key: 'arcane', heading: 'Arcane', realm: 'arcane' },
-  { key: 'other', heading: 'Other', single: true },
+// Enchantments and conditions sit in three sections: Unit, the spells cast on the unit itself and
+// the states it is in; Combat, the combat enchantments on its side and what the side's other
+// units supply; Global, the owning wizard's overland enchantments and retorts. Each section's
+// controls sit in leaves: Unit's spells by where they can be cast, its states apart, and every
+// section's curses, cast by the enemy, apart.
+const ENCHANTMENT_SECTIONS = Object.freeze([
+  { key: 'unit', heading: 'Unit', leaves: [
+    { key: 'overland', heading: 'Overland only' },
+    { key: 'both', heading: 'Overland or combat' },
+    { key: 'combat', heading: 'Combat only' },
+    { key: 'curses', heading: 'Curses' },
+    { key: 'state', heading: 'Conditions' },
+  ] },
+  { key: 'combat', heading: 'Combat', leaves: [
+    { key: 'beneficial', heading: 'Beneficial', implied: true },
+    { key: 'curses', heading: 'Curses' },
+  ] },
+  { key: 'global', heading: 'Global', leaves: [
+    { key: 'beneficial', heading: 'Beneficial', implied: true },
+    { key: 'curses', heading: 'Curses' },
+  ] },
 ]);
+// A realm subgroup's sections, after its unheaded `flat` one, which holds the rows whose version
+// states no data to place them by (a paused version's `unportedPanel` row, or a control the
+// version does not offer), so a paused version's panel is one flat list per realm, and Other for
+// no realm. Other's sections have one leaf each.
+const FLAT_SECTION = Object.freeze({ key: 'flat', leaves: [{ key: 'all' }] });
+const REALM_SECTIONS = Object.freeze([FLAT_SECTION, ...ENCHANTMENT_SECTIONS]);
+const OTHER_SECTIONS = Object.freeze([FLAT_SECTION,
+  ...ENCHANTMENT_SECTIONS.map(sec => ({ key: sec.key, heading: sec.heading, leaves: [{ key: 'all' }] }))]);
 
-// The subgroup key of an `abilityUiDefs` entry. Halts on a def no subgroup takes.
-function abilitySubgroupKey(abil) {
-  if (abil.group === 'Abilities') {
-    const keys = Object.keys(ABILITY_SUBGROUP_KEYS)
-      .filter(key => ABILITY_SUBGROUP_KEYS[key].includes(abil.uiKey));
-    if (keys.length !== 1) {
-      throw new Error(`Ability '${abil.uiKey}' is in ${keys.length} card subgroups, not one.`);
-    }
-    return keys[0];
-  }
-  if (abil.group === 'Enchantments') {
-    const key = abil.realm || 'other';
-    if (!ENCHANTMENT_SUBGROUPS.some(sub => sub.key === key)) {
-      throw new Error(`Enchantment '${abil.uiKey}' names realm '${abil.realm}', which has no heading.`);
-    }
-    return key;
-  }
-  throw new Error(`Control def '${abil.uiKey}' is in group '${abil.group}', which the card has not.`);
+// The card's enchantment subgroups, in order. Each panel shows its controls in one of two layouts,
+// by its Group by realm toggle (`setGroupByRealm`): by default in the three sections, each row
+// carrying its realm's colour (`style.css`) and each leaf's rows read by realm; grouped by realm,
+// under each realm's heading in that realm's sections, and Other's for no realm. The subgroups of
+// the layout not shown hold nothing, and do not render.
+const ENCHANTMENT_SUBGROUPS = Object.freeze([
+  ...ENCHANTMENT_SECTIONS.map(sec => ({ ...sec, section: true })),
+  ...[['life', 'Life'], ['death', 'Death'], ['chaos', 'Chaos'], ['nature', 'Nature'],
+    ['sorcery', 'Sorcery'], ['arcane', 'Arcane']]
+    .map(([key, heading]) => ({ key, heading, realm: key, sections: REALM_SECTIONS })),
+  { key: 'other', heading: 'Other', sections: OTHER_SECTIONS },
+]);
+const ENCHANTMENT_REALMS = Object.freeze(ENCHANTMENT_SUBGROUPS
+  .filter(sub => sub.realm).map(sub => sub.realm));
+
+// The section and leaf of each panel kind whose place its row alone decides; a `request` row's
+// place is its SPELLDAT record's (`enchantmentPlace`).
+//   wizardGlobal, perSide  the owning wizard's overland global enchantment;
+//   retort                 the owning wizard's retort;
+//   receivedBonus, ally    what off-card units of the card's side supply in this combat;
+//   mutation, summon       a state of the unit (a conversion it underwent, how it was summoned),
+//                          not a cast the card attempts.
+const ENCHANTMENT_KIND_SECTIONS = Object.freeze({
+  wizardGlobal: { section: 'global', leaf: 'beneficial' },
+  perSide: { section: 'global', leaf: 'beneficial' },
+  retort: { section: 'global', leaf: 'beneficial' },
+  receivedBonus: { section: 'combat', leaf: 'beneficial' },
+  ally: { section: 'combat', leaf: 'beneficial' },
+  mutation: { section: 'unit', leaf: 'state' },
+  summon: { section: 'unit', leaf: 'state' },
+});
+
+// A SPELLDAT eligibility byte's spellbooks (`eligibility`, dos_records.js; F405): a record is in the
+// overland book when it is 0..4 and not 5, and in the combat book when it is not 1 or 5
+// (`DOS_ELIGIBILITY_NO_BOOK`, `DOS_ELIGIBILITY_OVERLAND_ONLY`, native/engine_constants.h).
+function spellCastingLeaf(spell, where) {
+  const e = spell.eligibility;
+  if (!Number.isInteger(e)) throw new Error(`${where}: its SPELLDAT record states no eligibility.`);
+  const overland = e >= 0 && e !== 5;
+  const combat = e !== 1 && e !== 5;
+  if (overland && combat) return 'both';
+  if (overland) return 'overland';
+  if (combat) return 'combat';
+  throw new Error(`${where}: its SPELLDAT record is in no spellbook.`);
 }
 
-// Each group hides its inactive items independently, tracked by a class on the section so
-// both panels stay in step. Version-gated items are never revealed by either toggle.
+// Where an enchantment-group control, or a def stating the unit's own record, sits under
+// `version`: its section and leaf, or no section where its row states nothing to place it by, and
+// the realm it shows, its def's. A request row is a combat enchantment on the card's side when its
+// record is of the combat-enchantment class (`SPELL_CLASS_UNKNOWN_0A`, F402) and a spell on the
+// unit otherwise, a curse when the row says so (`curse`, control_tables.js), and otherwise in the
+// leaf its record's spellbooks name. Halts on a def no place takes.
+function enchantmentPlace(abil, version) {
+  const realm = abil.realm || null;
+  if (realm && !ENCHANTMENT_REALMS.includes(realm)) {
+    throw new Error(`Enchantment '${abil.uiKey}' names realm '${realm}', which has no heading.`);
+  }
+  const row = controlTable(version).panel.get(abil.uiKey);
+  if (row && row.kind === 'request') {
+    const where = `Enchantment '${abil.uiKey}' in ${version}`;
+    const spell = (DOS_SPELL_DATA[version] || {})[row.request.spell];
+    if (!spell) throw new Error(`${where}: its version states no SPELLDAT record ${row.request.spell}.`);
+    const combat = spell.type === SPELL_CLASS_UNKNOWN_0A;
+    const leaf = row.curse ? 'curses' : combat ? 'beneficial' : spellCastingLeaf(spell, where);
+    return { section: combat ? 'combat' : 'unit', leaf, realm };
+  }
+  const kind = row && ENCHANTMENT_KIND_SECTIONS[row.kind];
+  if (kind) return { section: kind.section, leaf: kind.leaf, realm };
+  return { section: null, leaf: 'all', realm };
+}
+
+// The key of the grid that holds an enchantment at `place` (`enchantmentPlace`), in the realm
+// layout when `byRealm` and in the section layout otherwise (`ENCHANTMENT_SUBGROUPS`).
+function enchantmentPlaceKey(place, byRealm) {
+  const realm = place.realm || 'other';
+  if (!place.section) return abilityPlaceKey('Enchantments', realm, 'flat', 'all');
+  if (byRealm) {
+    return abilityPlaceKey('Enchantments', realm, place.section, place.realm ? place.leaf : 'all');
+  }
+  return abilityPlaceKey('Enchantments', place.section, place.leaf);
+}
+
+// The place key of a grid: its group and the keys of the subgroup, section and leaf it is in.
+function abilityPlaceKey(...parts) {
+  return parts.join('|');
+}
+
+// The ability subgroup key of an Abilities `abilityUiDefs` entry. Halts on a def no subgroup takes.
+function abilitySubgroupKey(abil) {
+  if (abil.group !== 'Abilities') {
+    throw new Error(`Control def '${abil.uiKey}' is in group '${abil.group}', not Abilities.`);
+  }
+  const keys = Object.keys(ABILITY_SUBGROUP_KEYS)
+    .filter(key => ABILITY_SUBGROUP_KEYS[key].includes(abil.uiKey));
+  if (keys.length !== 1) {
+    throw new Error(`Ability '${abil.uiKey}' is in ${keys.length} card subgroups, not one.`);
+  }
+  return keys[0];
+}
+
+// --- The card view ---
+//
+// How the cards show their panels: whether each group hides its inactive items, and whether the
+// enchantments are grouped by realm. It is the viewer's preference, not calculator state, as the
+// colour scheme is (`ui_scheme.js`; CLAUDE.md, Input/output contract): one view for both cards,
+// stored under its own key apart from the page state, so a share link does not carry it and Reset
+// keeps it. A stored view this build cannot read (a field it does not have, or lacks, or a value
+// that is not a boolean) is discarded.
+const CARD_VIEW_KEY = 'cardView_v1';
+const DEFAULT_CARD_VIEW = Object.freeze({
+  hideInactive: Object.freeze(Object.fromEntries(ABIL_TOGGLE_GROUPS.map(group => [group, false]))),
+  groupByRealm: false,
+});
+
+function isCardView(view) {
+  const keys = (object, expected) => object !== null && typeof object === 'object'
+    && !Array.isArray(object) && Object.keys(object).sort().join() === [...expected].sort().join();
+  return keys(view, Object.keys(DEFAULT_CARD_VIEW))
+    && keys(view.hideInactive, ABIL_TOGGLE_GROUPS)
+    && ABIL_TOGGLE_GROUPS.every(group => typeof view.hideInactive[group] === 'boolean')
+    && typeof view.groupByRealm === 'boolean';
+}
+
+// The stored view, or the default.
+function storedCardView() {
+  let stored = null;
+  try { stored = localStorage.getItem(CARD_VIEW_KEY); } catch (err) { return DEFAULT_CARD_VIEW; }
+  if (stored === null) return DEFAULT_CARD_VIEW;
+  let view = null;
+  try { view = JSON.parse(stored); } catch (err) { view = null; }
+  if (isCardView(view)) return view;
+  try { localStorage.removeItem(CARD_VIEW_KEY); } catch (err) { /* ignore */ }
+  return DEFAULT_CARD_VIEW;
+}
+
+let cardView = null;
+function currentCardView() {
+  if (!cardView) cardView = storedCardView();
+  return cardView;
+}
+
+// The panel `section` showing the card view: its groups' hiding classes, its Group by realm class
+// and switch. Its items are placed by the caller.
+function applyCardViewClasses(section) {
+  const view = currentCardView();
+  for (const group of ABIL_TOGGLE_GROUPS) {
+    section.classList.toggle(groupHidingClass(group), view.hideInactive[group]);
+  }
+  section.classList.toggle('group-by-realm', view.groupByRealm);
+  const toggle = section.querySelector('.group-by-realm-toggle input');
+  if (toggle) toggle.checked = view.groupByRealm;
+}
+
+// The card view `next` stored and shown on both cards: each panel's classes, its items placed
+// again where the realm grouping changed, and their visibility applied.
+function setCardView(next) {
+  if (!isCardView(next)) throw new Error(`setCardView: ${JSON.stringify(next)} is no card view.`);
+  const regroup = next.groupByRealm !== currentCardView().groupByRealm;
+  cardView = next;
+  try { localStorage.setItem(CARD_VIEW_KEY, JSON.stringify(next)); } catch (err) { /* ignore */ }
+  const version = document.getElementById('gameVersion').value;
+  for (const prefix of ['a', 'b']) {
+    applyCardViewClasses(document.getElementById(prefix + 'Abilities').closest('.abilities-section'));
+    if (regroup) placeAbilityItems(prefix, version);
+  }
+  updateAbilityVisibility();
+}
+
+// Each group's hiding is tracked by a class on each panel's section, which the card view sets
+// (`applyCardViewClasses`). Version-gated items are never revealed by either toggle.
 function groupHidingClass(group) {
   return 'hide-inactive-' + group.toLowerCase().replace(/[^a-z]+/g, '-');
 }
@@ -329,43 +496,116 @@ function abilityItemElement(prefix, abil, version) {
   return item;
 }
 
-// Both groups' headings and subgroups, in order, then each def's item in its subgroup's table.
-// A subgroup of checkboxes flows into two table columns where the card is wide enough
-// (`.abil-checks`, `style.css`); the off-card allies' numbers stay in one.
+// One grid of items, at place `key` (`abilityPlaceKey`). A grid whose items are all checkboxes
+// flows into two table columns where the card is wide enough (`.abil-checks`, set by
+// `placeAbilityItems`); one holding a number or a select stays in one.
+function abilityGrid(group, key) {
+  const grid = document.createElement('div');
+  grid.className = `abil-grid group-${group.toLowerCase()}`;
+  grid.dataset.abilGroup = group;
+  grid.dataset.place = key;
+  return grid;
+}
+
+// A section's element, its heading (whose suffix `layoutEnchantmentSections` writes) and its
+// leaves, each with its grid at `keyOf(leaf)`.
+function enchantmentSectionElement(element, sec, keyOf, heading) {
+  element.dataset.section = sec.key;
+  if (sec.heading) {
+    const head = heading(element.classList.contains('abil-subgroup')
+      ? 'abil-subgroup-header' : 'abil-section-header', sec.heading);
+    const suffix = document.createElement('span');
+    suffix.className = 'abil-section-suffix';
+    head.append(suffix);
+    element.append(head);
+  }
+  for (const leafDef of sec.leaves) {
+    const leaf = document.createElement('div');
+    leaf.className = 'abil-leaf';
+    leaf.dataset.leaf = leafDef.key;
+    if (leafDef.heading) {
+      leaf.dataset.heading = leafDef.heading;
+      if (leafDef.implied) leaf.dataset.implied = 'true';
+      leaf.append(heading('abil-leaf-header', leafDef.heading));
+    }
+    leaf.append(abilityGrid('Enchantments', keyOf(leafDef)));
+    element.append(leaf);
+  }
+  return element;
+}
+
+// The Enchantments group's Group by realm switch (`setGroupByRealm`): a checkbox with the switch
+// role, drawn as a track and knob (`style.css`). It has no id, so the calculator's control
+// listener (`onCalculatorControl`, `ui.js`) does not read it: it is the card view, not page state.
+function groupByRealmToggle(prefix) {
+  const label = document.createElement('label');
+  label.className = 'group-by-realm-toggle';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.className = 'switch-input';
+  box.setAttribute('role', 'switch');
+  box.addEventListener('change', () => setGroupByRealm(box.checked));
+  const track = document.createElement('span');
+  track.className = 'switch-track';
+  track.setAttribute('aria-hidden', 'true');
+  label.append(box, track, 'Group by realm');
+  label.dataset.prefix = prefix;
+  return label;
+}
+
+// Both groups' headings and subgroups, in order, and in each enchantment subgroup its sections
+// and leaves, each leaf with its grid; then each def's item, placed for the selected version
+// (`placeAbilityItems`).
 function buildAbilitiesUI(prefix) {
   const container = document.getElementById(prefix + 'Abilities');
   const version = document.getElementById('gameVersion').value;
-  const grids = new Map();
+  const heading = (className, text) => {
+    const el = document.createElement('div');
+    el.className = className;
+    el.textContent = text;
+    return el;
+  };
+  let firstGrid = null;
   for (const [group, subgroups] of [['Abilities', ABILITY_SUBGROUPS],
     ['Enchantments', ENCHANTMENT_SUBGROUPS]]) {
     container.appendChild(abilityGroupHeader(group));
+    if (group === 'Enchantments') container.appendChild(groupByRealmToggle(prefix));
     for (const sub of subgroups) {
-      const section = document.createElement('div');
-      section.className = 'abil-subgroup';
-      section.dataset.abilGroup = group;
-      if (sub.realm) section.dataset.realm = sub.realm;
-      const heading = document.createElement('div');
-      heading.className = 'abil-subgroup-header';
-      heading.textContent = sub.heading;
-      section.append(heading);
+      const subgroup = document.createElement('div');
+      subgroup.className = 'abil-subgroup';
+      subgroup.dataset.abilGroup = group;
+      subgroup.dataset.heading = sub.heading;
+      if (sub.realm) subgroup.dataset.realm = sub.realm;
+      if (sub.section) {
+        enchantmentSectionElement(subgroup, sub,
+          leaf => abilityPlaceKey(group, sub.key, leaf.key), heading);
+        container.append(subgroup);
+        continue;
+      }
+      subgroup.append(heading('abil-subgroup-header', sub.heading));
       if (sub.special) {
         const slot = document.createElement('div');
         slot.id = prefix + 'SpecialValues';
-        section.append(slot);
+        subgroup.append(slot);
       }
-      const grid = document.createElement('div');
-      grid.className = `abil-grid group-${group.toLowerCase()}${sub.single ? '' : ' abil-checks'}`;
-      grid.dataset.abilGroup = group;
-      grid.dataset.subgroup = sub.key;
-      section.append(grid);
-      container.append(section);
-      grids.set(group + '|' + sub.key, grid);
+      if (sub.sections) {
+        for (const sec of sub.sections) {
+          const section = document.createElement('div');
+          section.className = 'abil-section';
+          subgroup.append(enchantmentSectionElement(section, sec,
+            leaf => abilityPlaceKey(group, sub.key, sec.key, leaf.key), heading));
+        }
+      } else {
+        const grid = abilityGrid(group, abilityPlaceKey(group, sub.key));
+        subgroup.append(grid);
+        firstGrid = firstGrid || grid;
+      }
+      container.append(subgroup);
     }
   }
-  for (const abil of abilityUiDefs()) {
-    grids.get(abil.group + '|' + abilitySubgroupKey(abil))
-      .appendChild(abilityItemElement(prefix, abil, version));
-  }
+  // Every item starts in one grid; `placeAbilityItems` moves each to its place in the card view.
+  for (const abil of abilityUiDefs()) firstGrid.appendChild(abilityItemElement(prefix, abil, version));
+  applyCardViewClasses(container.closest('.abilities-section'));
   placeAbilityItems(prefix, version);
 }
 
@@ -376,29 +616,84 @@ function abilityItem(prefix, abil) {
   return item;
 }
 
-// Each item of side `prefix` in its place under `version`: a def stating the unit's own record
-// (`abilityStatesUnitRecord`, `card_state.js`) under the enchantment subgroup its control row
-// names (`realm`, `control_tables.js`), as an enchantment of that group, whose toggle hides it when
-// inactive; every other def in its own subgroup's grid. Each grid's items read alphabetically.
+// Whether side `prefix`'s panel shows its enchantments grouped by realm (`setGroupByRealm`).
+function isGroupingByRealm(prefix) {
+  return document.getElementById(prefix + 'Abilities').closest('.abilities-section')
+    .classList.contains('group-by-realm');
+}
+
+// Both cards' enchantments shown grouped by realm, or not (the card view, `setCardView`).
+function setGroupByRealm(on) {
+  setCardView({ ...currentCardView(), groupByRealm: on });
+}
+
+// Each item of side `prefix` in its place under `version`: an enchantment, or a def stating the
+// unit's own record (`abilityStatesUnitRecord`, `card_state.js`), at its `enchantmentPlace` in the
+// panel's layout (`enchantmentPlaceKey`), as an enchantment whose group's toggle hides it when
+// inactive; every other def in its own ability subgroup's grid. Then each grid's order, its column
+// count, and each section's leaf headings follow what the version offers there
+// (`sortAbilityGrids`, `layoutEnchantmentSections`). The Group by realm toggle shows where some
+// offered control has a section to group.
 function placeAbilityItems(prefix, version) {
+  const byRealm = isGroupingByRealm(prefix);
+  let sectioned = false;
   for (const abil of abilityUiDefs()) {
     const item = abilityItem(prefix, abil);
     const unitRecord = abilityStatesUnitRecord(abil, version);
-    const group = unitRecord ? 'Enchantments' : abil.group;
-    const subgroup = unitRecord ? (controlTable(version).panel.get(abil.uiKey).realm || 'other')
-      : abilitySubgroupKey(abil);
-    const realm = unitRecord ? controlTable(version).panel.get(abil.uiKey).realm : abil.realm;
-    item.dataset.abilGroup = group;
+    let key;
+    let realm = null;
+    if (abil.group === 'Enchantments' || unitRecord) {
+      const place = enchantmentPlace(abil, version);
+      key = enchantmentPlaceKey(place, byRealm);
+      realm = place.realm;
+      if (place.section) sectioned = true;
+      item.dataset.abilGroup = 'Enchantments';
+    } else {
+      key = abilityPlaceKey(abil.group, abilitySubgroupKey(abil));
+      realm = abil.realm || null;
+      item.dataset.abilGroup = abil.group;
+    }
     if (realm) item.dataset.realm = realm;
     else delete item.dataset.realm;
-    const place = document.querySelector(`#${prefix}Abilities .abil-grid[data-abil-group="${group}"]`
-      + `[data-subgroup="${subgroup}"]`);
-    if (!place) throw new Error(`Side ${prefix} has no ${group} subgroup '${subgroup}' for '${abil.uiKey}'.`);
+    const place = document.querySelector(`#${prefix}Abilities .abil-grid[data-place="${key}"]`);
+    if (!place) throw new Error(`Side ${prefix} has no place '${key}' for '${abil.uiKey}'.`);
     if (item.parentElement === place) continue;
     item.classList.remove('abil-hidden');
     place.appendChild(item);
   }
+  document.querySelector(`#${prefix}Abilities .group-by-realm-toggle`).hidden = !sectioned;
   sortAbilityGrids(prefix, version);
+  layoutEnchantmentSections(prefix, version);
+}
+
+// What side `prefix`'s grids and sections offer under `version`, counting only the items the
+// version offers (`abilityVersionGated`): a grid takes two columns when its rows are all
+// checkboxes, or in a DOS version's enchantments checkboxes and numbers, whose compact rows fit a
+// column (`style.css`); a section that offers one leaf drops that leaf's heading, and its own
+// heading names the leaf instead ("Combat · curses"), except a leaf the section's name already
+// implies (Beneficial).
+function layoutEnchantmentSections(prefix, version) {
+  const defs = new Map(abilityUiDefs().map(def => [def.uiKey, def]));
+  const offered = grid => [...grid.children]
+    .filter(el => !abilityVersionGated(defs.get(el.dataset.abilKey), version));
+  for (const grid of document.querySelectorAll(`#${prefix}Abilities .abil-grid`)) {
+    const types = grid.dataset.abilGroup === 'Enchantments' && isDOSVersion(version)
+      ? ['bool', 'num'] : ['bool'];
+    grid.classList.toggle('abil-checks',
+      offered(grid).every(el => types.includes(el.dataset.controlType)));
+  }
+  for (const section of document.querySelectorAll(`#${prefix}Abilities [data-section]`)) {
+    const suffix = section.querySelector(':scope > * > .abil-section-suffix');
+    if (!suffix) continue;
+    const leaves = [...section.querySelectorAll('.abil-leaf')]
+      .filter(leaf => offered(leaf.querySelector('.abil-grid')).length);
+    const lone = leaves.length === 1 ? leaves[0] : null;
+    for (const leaf of section.querySelectorAll('.abil-leaf')) {
+      leaf.classList.toggle('abil-leaf-lone', leaf === lone);
+    }
+    suffix.textContent = lone && lone.dataset.heading && !lone.dataset.implied
+      ? ' · ' + lone.dataset.heading.toLowerCase() : '';
+  }
 }
 
 // Each item whose control type differs in `version` (`controlType`) rebuilt in its place at that
@@ -416,13 +711,17 @@ function rebuildAbilityItemsForVersion(version) {
   }
 }
 
-// Each place's items (`placeAbilityItems`) read alphabetically by `version`'s labels.
+// Each place's items (`placeAbilityItems`) read alphabetically by `version`'s labels; a section
+// layout's leaves read by realm first (`ENCHANTMENT_REALMS`, then no realm).
 function sortAbilityGrids(prefix, version) {
   const defs = new Map(abilityUiDefs().map(def => [def.uiKey, def]));
+  const realmRank = el => el.closest('.abil-subgroup[data-section]')
+    ? (el.dataset.realm ? ENCHANTMENT_REALMS.indexOf(el.dataset.realm) : ENCHANTMENT_REALMS.length)
+    : 0;
   for (const grid of document.querySelectorAll(`#${prefix}Abilities .abil-grid`)) {
     [...grid.children]
-      .map(el => [el, controlLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
-      .sort((a, b) => a[1].localeCompare(b[1]))
+      .map(el => [el, realmRank(el), controlLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
+      .sort((a, b) => a[1] - b[1] || a[2].localeCompare(b[2]))
       .forEach(([el]) => grid.appendChild(el));
   }
 }
@@ -939,9 +1238,10 @@ function updateAbilityVisibility() {
       });
     });
 
-    // Hide empty grid containers, and a subgroup with neither a shown item nor a shown special
-    // value row (whose block's version visibility `updateTypeVisibility` has already set).
-    section.querySelectorAll('.abil-grid').forEach(grid => {
+    // Hide empty grid containers, and the enchantment leaves and sections left with no shown
+    // item, and a subgroup with neither a shown item nor a shown special value row (whose block's
+    // version visibility `updateTypeVisibility` has already set).
+    section.querySelectorAll('.abil-grid, .abil-leaf, .abil-section').forEach(grid => {
       const anyVisible = [...grid.querySelectorAll('.abil-item')].some(isAbilityItemVisible);
       grid.classList.toggle('abil-hidden', !anyVisible);
     });
@@ -955,11 +1255,10 @@ function updateAbilityVisibility() {
   }
 }
 
-// Toggle one group's inactive items, in one panel. Each panel keeps its own state per
-// group, so the attacker and defender cards can be expanded independently.
-function toggleGroupInactive(group, section) {
-  if (!section || !group) return;
-  section.classList.toggle(groupHidingClass(group));
-  updateAbilityVisibility();
+// Toggle one group's inactive items, on both cards (the card view, `setCardView`).
+function toggleGroupInactive(group) {
+  if (!ABIL_TOGGLE_GROUPS.includes(group)) throw new Error(`toggleGroupInactive: no group '${group}'.`);
+  const view = currentCardView();
+  setCardView({ ...view, hideInactive: { ...view.hideInactive, [group]: !view.hideInactive[group] } });
 }
 

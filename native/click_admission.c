@@ -41,10 +41,8 @@ static int ranged_class_fires(int ranged_type){
 //   in CP 1.60 the combat square's class (g_C520, FUN_9E8C0), 6 where the preparation's own card
 //   sails with no stated city and 0 otherwise (translate_unit_state, native/translate.c), which is
 //   6 in the battle where either unit's is: either unit's Sailing states water (CLAUDE.md,
-//   *Rulings*), and in CoM 1 the hero-aura maxima, of which each preparation holds its own side's
-//   received auras (apply_received_battlefield_bonuses, native/combat_start.c) and the battle the
-//   larger byte of the two. The loader's unit count (_combat_total_unit_count) is a one-unit
-//   load's in every unit. The click reads none of the four;
+//   *Rulings*). The loader's unit count (_combat_total_unit_count) is a one-unit load's in every
+//   unit. The click reads none of the three;
 // - the special type word is the same in every unit;
 // - the combat enchantments: the combat start clears them (131:0x7ACA0) and stores the city's at
 //   the defender's slots (131:0x9E8FF, 0x9E91D), and F402 stores a cast at its spell's slot, odd
@@ -98,13 +96,9 @@ int32_t native_input_battle(int32_t first,uint32_t count){
     x.g_C582=y.g_C582=0;
     x.g_C8A6=y.g_C8A6=0;
     x.g_C520=y.g_C520=0;
-#if BUILD == COM1
-    __builtin_memset(x.hero_aura_maxima,0,sizeof x.hero_aura_maxima);
-    __builtin_memset(y.hero_aura_maxima,0,sizeof y.hero_aura_maxima);
-#endif
     if(!words_equal(&x,&y,sizeof x))
-      HALT("native_input_battle: two preparations' DGROUP words differ beyond g_C582, g_C8A6, "
-        "g_C520 and CoM 1's hero-aura maxima.");
+      HALT("native_input_battle: two preparations' DGROUP words differ beyond g_C582, g_C8A6 "
+        "and g_C520.");
     if(unit[0].special_type_word!=unit[i].special_type_word)
       HALT("native_input_battle: two preparations' special type words differ.");
   }
@@ -157,14 +151,6 @@ static void click_battle(ClickBattle *bt,const NativeContext *ctx,const NativeUn
   bt->DGROUP.g_C582=0;
   bt->DGROUP.g_C8A6=0;
   if(b->DGROUP.g_C520==6)bt->DGROUP.g_C520=6;
-#if BUILD == COM1
-  // CoM 1's hero-aura maxima: each preparation states its own side's (the received auras,
-  // apply_received_battlefield_bonuses, native/combat_start.c), so the battle's byte of each
-  // group and side is the larger of the two units'.
-  for(int k=0;k<(int)sizeof bt->DGROUP.hero_aura_maxima;k++)
-    if(b->DGROUP.hero_aura_maxima[k]>bt->DGROUP.hero_aura_maxima[k])
-      bt->DGROUP.hero_aura_maxima[k]=b->DGROUP.hero_aura_maxima[k];
-#endif
   bt->special_type_word=a->special_type_word;
   bt->combat_enchantments=a->combat_enchantments;
   int8_t *CE=bt->combat_enchantments.CE;

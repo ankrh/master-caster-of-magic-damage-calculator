@@ -525,12 +525,6 @@ const TEST_TREE = [
         ],
       },
       {
-        name: 'Divine Barrier',
-        keys: [
-          'divineBarrierAuraCoM',
-        ],
-      },
-      {
         name: 'Divine Protection',
         keys: [
           'divineProtectionLuckyToHitWarlord',
@@ -682,13 +676,6 @@ const TEST_TREE = [
           'greatUnbindingSpiritLinkExemptWarlord',
           'greatUnbindingLiveFantasticWarlord',
           'greatUnbindingUndeadFlagWarlord',
-        ],
-      },
-      {
-        name: 'Guiding Beacon',
-        keys: [
-          'guidingBeaconAuraCoM',
-          'guidingBeaconExcludesThrownCoM',
         ],
       },
       {
@@ -1361,13 +1348,6 @@ const TEST_TREE = [
         keys: [
           'upgradedExplosiveFireWarlord',
           'trueLightSkipsExplosiveChannelsWarlord',
-        ],
-      },
-      {
-        name: 'Soul Linker',
-        keys: [
-          'soulLinkerAuraToHitCoM',
-          'soulLinkerAuraToBlockCoM',
         ],
       },
       {

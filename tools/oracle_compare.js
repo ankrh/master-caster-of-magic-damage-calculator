@@ -125,7 +125,7 @@
 //     4a) of the card's own row, an in-place row's with no conversion stated, at Level 0, XP 0
 //     and weapon 0, `Create_Unit`'s stores for the class-0 case's
 //     no-city unit (com1:0x97CF5, 0x97CFA, 0x97D1B; F449.5c), and its Demon draw is face 2
-//     where Demon: no grant is marked and face 1 otherwise; Demon: no grant without Combat
+//     where Demon: Caster type is marked and face 1 otherwise; Demon: Caster type without Combat
 //     Summoned states nothing. A MoM 1.31 or CP 1.60 roster card of a combat-summon type
 //     (`combatSummonRows`) is the oracle's combat summon of its row likewise, with no draw
 //     (131:0x97C9A, 0x97CAC, 0x97CFC);
@@ -143,7 +143,7 @@
 //     reads (`Calc_Battlefield_Bonuses`, 131:0x9A8B3, 0x9A8C8), and it takes structure
 //     6 on Ocean and 0 otherwise (0x9E8C0, F443). The walls, Wall of Fire, Wall of Darkness and the
 //     cards' squares are stated by `tools/attack_compare.js` for the attack.
-//   - Received Holy Bonus and Received Resistance to All, and CoM 1's received hero auras, state
+//   - Received Holy Bonus and Received Resistance to All state
 //     original-side off-card maxima after every native clear, before its provider scan and Holy
 //     Bonus fold (CLAUDE.md, Rulings). The packet supplies those integers without another
 //     combat participant.
@@ -302,9 +302,6 @@ const MUTATIONS = { undead: 0x20 };
 const PLAYER_GLOBALS = { holyArms: 19, charmOfLife: 21, crusade: 0x11, survivalInstinct: 0x17 };
 // The owning wizard's retorts: the player record byte each states.
 const PLAYER_RETORTS = { warlordRetort: 'warlord', tactician: 'tactician', guardian: 'guardian' };
-// CoM 1's received hero auras: the oracle's received_bonuses field each states.
-const RECEIVED_AURAS = { guidingBeaconAura: 'guiding_beacon', soulLinkerAura: 'soul_linker',
-  divineBarrierAura: 'divine_barrier' };
 // The cross-side controls a card's owning wizard holds, each its player's `Globals[]` index.
 const PER_SIDE_GLOBALS = { eternalNight: 0 };
 // The ally controls: the persistent enchantment bit the ally unit carries (see the header), Wind
@@ -508,15 +505,10 @@ function specFor(state) {
     const received = { owner: OWNER[side],
       holy_bonus: int(c.abilities.enchantment_holyBonus, `${side}:Received holy bonus`),
       resistance_to_all: int(c.abilities.enchantment_resistanceToAll, `${side}:Received res. to all`) };
-    if (com1) {
-      for (const [k, field] of Object.entries(RECEIVED_AURAS)) {
-        received[field] = int(c.abilities[k] || 0, `${side}:${k}`);
-      }
-    }
     spec.combat.received_bonuses.push(received);
     const enchantments = markedKeys(c, 'enchantment');
     const marked = enchantments.filter(k => !IGNORED.has(k)
-      && k !== 'holyBonus' && k !== 'resistanceToAll' && !(com1 && k in RECEIVED_AURAS)
+      && k !== 'holyBonus' && k !== 'resistanceToAll'
       && !(com1 && k in PER_SIDE_GLOBALS) && !(com1 && SUMMON_KEYS.has(k))
       && !(com1 && k === ANIMATED_EARLIER));
     // CoM 1's Combat Summoned is the oracle's combat summon, its Demon draw the stated face (see

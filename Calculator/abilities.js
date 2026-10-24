@@ -52,7 +52,7 @@ const ABILITY_DEFS = [
     { key: 'stoningImmunity', type: 'bool', match: 'StoningImmunity', group: 'Abilities' },
     { key: 'supernatural', type: 'bool', match: 'Supernatural', group: 'Abilities' },
     { key: 'teleporting', type: 'bool', match: 'Teleporting', group: 'Abilities' },
-    { key: 'undead', type: 'bool', match: 'Undead', group: 'Abilities' },
+    { key: 'undead', type: 'bool', match: 'Undead', group: 'Abilities', realm: 'death' },
     { key: 'weaponImmunity', type: 'bool', match: 'WeaponImmunity', group: 'Abilities' },
   ]),
   // Warlord-mod-only unit tags, in column-major alphabetical order of their labels.

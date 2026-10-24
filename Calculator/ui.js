@@ -1429,10 +1429,11 @@ function wireCalculatorEvents() {
   // doesn't reload, so the boot never re-runs. The copy button never writes location.hash, so
   // every hashchange here is a genuine incoming navigation.
   window.addEventListener('hashchange', importHashStateLive);
-  // Each panel's show-all toggles, and its focused ability items, which stay visible while focused.
+  // Each panel's show-all toggles, which set the card view on both cards, and its focused ability
+  // items, which stay visible while focused.
   document.addEventListener('click', e => {
     const btn = e.target.closest('.toggle-abil-btn');
-    if (btn) toggleGroupInactive(btn.dataset.abilGroup, btn.closest('.abilities-section'));
+    if (btn) toggleGroupInactive(btn.dataset.abilGroup);
   });
   document.querySelectorAll('.abil-item').forEach(item => {
     item.addEventListener('focusin', () => {

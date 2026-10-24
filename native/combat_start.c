@@ -59,25 +59,6 @@ static void apply_received_battlefield_bonuses(EngineState *g){
             CAUSE_ENCHANTMENT_RESISTANCE_TO_ALL,CARD_SOURCE(owner,
             "Received res. to all; ruling:off-card side maximum"));
       }
-#if BUILD == COM1
-      // CoM 1's hero auras: each side's maximum of its group (F449.5b, *Hero auras*), the byte
-      // com1_aura_max reads.
-      else if(r==RECEIVED_GUIDING_BEACON||r==RECEIVED_SOUL_LINKER||r==RECEIVED_DIVINE_BARRIER){
-        int64_t group=r==RECEIVED_GUIDING_BEACON?COM1_AURA_GUIDING_BEACON
-          :r==RECEIVED_SOUL_LINKER?COM1_AURA_SOUL_LINKER:COM1_AURA_DIVINE_BARRIER;
-        int32_t cause=r==RECEIVED_GUIDING_BEACON?CAUSE_GUIDING_BEACON_AURA
-          :r==RECEIVED_SOUL_LINKER?CAUSE_SOUL_LINKER_AURA:CAUSE_DIVINE_BARRIER_AURA;
-        if(owner<0||owner>=COM1_AURA_GROUP_BYTES)
-          HALT("A received hero aura names no side of its group.");
-        if(value>com1_aura_max(g,group,owner))
-          PUT_STATED_AT(&g->DGROUP,hero_aura_maxima,group*COM1_AURA_GROUP_BYTES+owner,value,cause,
-            CARD_SOURCE(owner,"Received hero aura; ruling:off-card side maximum"));
-      }
-#else
-      else if(r==RECEIVED_GUIDING_BEACON||r==RECEIVED_SOUL_LINKER||r==RECEIVED_DIVINE_BARRIER){
-        if(value!=0)HALT("A received hero aura is stated outside CoM 1.");
-      }
-#endif
       else HALT("A received battlefield bonus names no record.");
     }
   }

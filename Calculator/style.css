@@ -1836,6 +1836,8 @@ select:disabled[data-tooltip] {
 .special-row.abil-hidden,
 .abil-group-header.abil-hidden,
 .abil-grid.abil-hidden,
+.abil-leaf.abil-hidden,
+.abil-section.abil-hidden,
 .abil-subgroup.abil-hidden {
   display: none;
 }
@@ -1918,6 +1920,100 @@ select:disabled[data-tooltip] {
   padding: 0.1rem 0.4rem;
   background: color-mix(in srgb, var(--group) 14%, transparent);
 }
+/* The Enchantments group's Group by realm toggle (`groupByRealmToggle`), under its heading. */
+.group-by-realm-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--card-body);
+  color: var(--text);
+  cursor: pointer;
+  margin: 0 0 0.35rem;
+  user-select: none;
+}
+.group-by-realm-toggle[hidden] { display: none; }
+/* A switch: the checkbox stays in the page for the keyboard and assistive technology, unseen, and
+   its track and knob show its state in the theme's control colours, the track filled with the
+   accent when on, and its focus ring when focused from the keyboard. */
+.switch-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 2rem;
+  height: 1.1rem;
+  border: 1px solid var(--control-border);
+  border-radius: 1rem;
+  background: var(--field);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0.15rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--control-border);
+  transform: translateY(-50%);
+  transition: left 0.15s, background-color 0.15s;
+}
+.switch-input:checked + .switch-track {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.switch-input:checked + .switch-track::after {
+  left: calc(100% - 0.9rem);
+  background: var(--on-accent);
+}
+.switch-input:focus-visible + .switch-track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* The enchantment sections (Unit, Combat, Global; `buildAbilitiesUI`). In the section layout each
+   is a subgroup with no stripe of its own, since each row carries its realm's; grouped by realm,
+   each is a part of its realm's subgroup under a bold heading. Their leaves' headings are in the
+   muted colour, at the body size, which no heading goes below (*Unit cards*, `--card-body`); a
+   section offering one leaf shows none, and names it in its own heading
+   (`layoutEnchantmentSections`). */
+.abil-section-header {
+  font-size: var(--card-body);
+  font-weight: 700;
+  color: var(--text);
+  margin: 0.35rem 0 0.05rem;
+}
+.abil-subgroup[data-section] {
+  border-left: none;
+  padding-left: 0;
+}
+.abil-subgroup[data-section] > .abil-subgroup-header { margin-left: 0; }
+.abil-section-suffix { font-weight: 400; color: var(--muted); }
+.abil-leaf-header {
+  font-size: var(--card-body);
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0.25rem 0 0.1rem;
+}
+.abil-leaf-lone > .abil-leaf-header { display: none; }
+/* A section's row carries its realm's stripe and tint, as the globals frame's realm spells do
+   (`.globals-row-controls > [data-realm]`); a row of no realm keeps the same inset untinted. */
+.abil-subgroup[data-section] .abil-item {
+  border-left: 4px solid transparent;
+  border-radius: 0 4px 4px 0;
+  padding: 0.1rem 0.4rem;
+  margin-bottom: 2px;
+}
+.abil-subgroup[data-section] .abil-item[data-realm] {
+  border-left-color: var(--realm);
+  background: color-mix(in srgb, var(--realm) 14%, transparent);
+}
 /* Padding rather than margin, so the rows of a two-column subgroup start level at its top. */
 .special-row, .abil-item {
   padding: 0.1rem 0;
@@ -1937,6 +2033,15 @@ select:disabled[data-tooltip] {
     column-count: 2;
     column-gap: 1rem;
   }
+  /* A number row in a two-column grid (`layoutEnchantmentSections`): its name, a narrow number
+     field and its mark, in one column's width. */
+  .abil-checks > .abil-num-row {
+    grid-template-columns: minmax(0, 1fr) var(--mod-width) auto;
+  }
+  .abil-checks > .abil-num-row > .row-name-wide { grid-column: 1; }
+  .abil-checks > .abil-num-row > .cell-strength { grid-column: 2; }
+  .abil-checks > .abil-num-row > .no-effect-mark,
+  .abil-checks > .abil-num-row > .granted-mark { grid-column: 3; }
 }
 /* A row whose unit has its fact at the attack though no control states it (`renderGrantedMarks`,
    ui.js): marked, at full strength, and shown while its panel hides inactive rows. */
@@ -1953,6 +2058,8 @@ select:disabled[data-tooltip] {
 .abil-item.abil-granted.abil-hidden:not(.abil-version-gated),
 .special-row.abil-granted.abil-hidden { display: grid; }
 .abil-grid.abil-hidden:has(.abil-granted),
+.abil-leaf.abil-hidden:has(.abil-granted),
+.abil-section.abil-hidden:has(.abil-granted),
 .abil-subgroup.abil-hidden:has(.abil-granted) { display: block; }
 .abilities-content.locked .group-abilities .abil-item.abil-granted:not(.abil-active):has(:disabled),
 .roster-locked .special-row.abil-granted:has(input[type="checkbox"]:disabled:not(:checked)) {

@@ -136,10 +136,8 @@ function runMatrixRosterParityChecks() {
     return { count: received_count, owner: received_owner, values: Object.fromEntries(
       receivedFields.map((field, r) => [field, received[r]])) };
   })), JSON.stringify([
-    { count: 1, owner: 0, values: { holy_bonus: 7, resistance_to_all: 8, guiding_beacon: 0,
-      divine_barrier: 0, soul_linker: 0 } },
-    { count: 1, owner: 1, values: { holy_bonus: 2, resistance_to_all: 3, guiding_beacon: 0,
-      divine_barrier: 0, soul_linker: 0 } },
+    { count: 1, owner: 0, values: { holy_bonus: 7, resistance_to_all: 8 } },
+    { count: 1, owner: 1, values: { holy_bonus: 2, resistance_to_all: 3 } },
   ]), 'matrix received values retain each card original side');
   evalInContext(context, 'pageState.matrix = { a: [], b: [], global: [] };');
 

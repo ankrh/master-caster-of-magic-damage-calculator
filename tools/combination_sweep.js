@@ -132,8 +132,7 @@ const ANCHOR_SETS = {
   com1New: new Set(['doom', 'exorcise', 'caster', 'combatSummoned', 'demonNoGrant', 'endurance',
     'bloodLust', 'landLinking', 'focusMagic', 'spellLock', 'animatedEarlier', 'raiseDead',
     'animated', 'mysticSurge', 'exaltation', 'blazingMarch', 'supremeLight', 'terror',
-    'survivalInstinct', 'tactician', 'guardian', 'eternalNight', 'guidingBeaconAura',
-    'divineBarrierAura', 'soulLinkerAura', 'chaosSurge', 'eternalNightOthers', 'badMoon',
+    'survivalInstinct', 'tactician', 'guardian', 'eternalNight', 'chaosSurge', 'eternalNightOthers', 'badMoon',
     'natureConjunction', 'spellWardNature', 'spellWardSorcery', 'spellWardChaos',
     'spellWardLife', 'spellWardDeath', 'strategicDefender']),
 };
