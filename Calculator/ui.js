@@ -503,18 +503,14 @@ function renderCombatStateSummary(container, prefix, dists, version) {
   summary.id = prefix + 'CombatStateSummary';
   summary.className = 'combat-state-summary';
   const shares = combatDamageShares(values);
+  // With no damage standing on the record after the attack there is no composition to state, so
+  // each type reads "none" rather than a 0% that would read as a measurement.
   const share = key => `<strong data-metric="${key}">`
-    + `${shares[key].toFixed(1)}%</strong>`;
-  const rows = shares
-    ? `
+    + `${shares ? `${shares[key].toFixed(1)}%` : 'none'}</strong>`;
+  const rows = `
     <div><span>Regular</span>${share('regularDamage')}</div>
     <div><span>Undeath</span>${share('undeadDamage')}</div>
-    <div><span>${categoryLabel}</span>${share('irreversibleDamage')}</div>`
-    // No damage stands on the record, so there is no composition to state; saying 0% of each
-    // would read as a measurement rather than as an absence. It says "remaining" because the
-    // record is the state after healing: an exchange can deal damage and then heal all of it
-    // away, and "damage taken: none" beside a positive damage figure would contradict it.
-    : '<div><span>Damage remaining</span><strong data-metric="none">none</strong></div>';
+    <div><span>${categoryLabel}</span>${share('irreversibleDamage')}</div>`;
   summary.innerHTML = `
     <div class="combat-state-heading">Post-combat damage by type</div>${rows}`;
   writeCombatCategoryAttributes(summary, prefix, dists);
