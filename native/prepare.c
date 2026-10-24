@@ -73,8 +73,9 @@ static void unsupported_append_decimal(EngineState *g,int64_t value){
 // received the card's damage during the combat, after the combat-start passes and before the click
 // (CLAUDE.md, *Rulings*). It is applied as regular damage through the engine's own `BU_ApplyDamage`
 // (`combat.c`, section R6.2f). Damage that leaves no figure standing would take the routine into
-// its elimination tail, which is not ported: the unit could not make or receive the click, and the
-// card is unsupported with that reason. A unit the loader sets aside (CP 1.60 160:0x76233) is not
+// its elimination tail, which is not ported: the unit could not make or receive the click, an
+// invalid matchup, which the preparation states (`no_figure_standing`) without applying the damage.
+// A unit the loader sets aside (CP 1.60 160:0x76233) is not
 // a participant, and its Damage Taken is not applied (CLAUDE.md, *Rulings*).
 //
 // In CoM 1 the card's Damage Taken is the unit's damage at the click, whatever a return left
@@ -110,9 +111,7 @@ static void apply_card_damage(EngineState *g,const NativePreparation *in){
   int64_t damage=in->damage-held;
   if(damage==0)return;
   if(damage>=(int64_t)bu->Cur_Figures*bu->hits-bu->front_figure_damage){       // 131:0x8747E, 0x87518
-    unsupported_append(g,in->card?"Defender: Damage Taken ":"Attacker: Damage Taken ");
-    unsupported_append_decimal(g,damage);
-    unsupported_append(g," leaves no figure standing");
+    g->no_figure_standing=1;
     return;
   }
   int64_t damage_types[3]={0,0,0};
@@ -760,7 +759,8 @@ static void native_unit_fill(EngineState *g,NativeUnit *out){
 
 // The preparation after the translation: the stored level, the overland stages, the combat
 // start, the combat requests, in CoM 1 one more all-unit rebuild, and the damage; then, for a
-// supported unit, its NativeUnit, and a zero NativeUnit for one whose Damage Taken is unsupported.
+// supported unit, its NativeUnit, and a zero NativeUnit for one whose Damage Taken is unsupported
+// or leaves no figure standing.
 static void prepare_unit(EngineState *g,const NativePreparation *in){
   // The stored level at the click is `Calc_Unit_Level` of the card's base experience, Crusade and
   // the owner's Warlord retort, as the translation states them (CLAUDE.md, *Rulings*); for a
@@ -816,7 +816,7 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   run_requests(g,in,stage);
 #endif
   apply_card_damage(g,in);
-  if(g->unsupported[0])__builtin_memset(&prep_unit,0,sizeof prep_unit);
+  if(g->unsupported[0]||g->no_figure_standing)__builtin_memset(&prep_unit,0,sizeof prep_unit);
   else{
     native_unit_fill(g,&prep_unit);
     prep_unit.combat_summoned=in->combat_summoned;

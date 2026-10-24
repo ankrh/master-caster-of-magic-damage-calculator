@@ -112,7 +112,10 @@ function categoryDefault(evaluated, entry, statedMeanText) {
   return { mean: 0, sd: 0 };
 }
 
+// A result with no categories (`renderedCategoryMoments`, `tools/preset_evaluation.js`) states no
+// pair: the runners compare none for it.
 function categoryPair(evaluated, entry, statedMeanText) {
+  if (!evaluated.categories) return null;
   const moments = evaluated.categories[entry.side][entry.metric];
   const mean = parseFloat(moments.mean.toFixed(3));
   const sd = parseFloat(moments.sd.toFixed(3));
@@ -148,9 +151,8 @@ function evaluateCorpus() {
     const evaluated = evaluatePreset(realm, name, preset);
     moments.set(name, evaluated);
     if (preset.expected) withExpectation += 1;
-    // A pending fixture, and an invalid matchup the page publishes no number for, has no numbers:
-    // its block is left as the corpus states it.
-    if (evaluated.pending || evaluated.invalid) continue;
+    // A pending fixture has no numbers: its block is left as the corpus states it.
+    if (evaluated.pending) continue;
     // The mean is authored, not generated. A disagreement here means the corpus and the
     // implementation have already parted company, and writing a spread over that would bake the
     // disagreement in as if it had been expected all along.
@@ -301,7 +303,7 @@ function main() {
         throw new Error(`generate_preset_stdev: '${current}' was read out of ${file}:${only.line} `
           + 'and is not a key of PRESETS. The fixture text and the loaded corpus disagree.');
       }
-      const replacement = evaluated.pending || evaluated.invalid ? sourceLines : layoutExpected(
+      const replacement = evaluated.pending ? sourceLines : layoutExpected(
         rewriteExpected(current, match[1], match[2], evaluated), sourceLines);
       rewritten += 1;
       if (replacement.join('\n') !== sourceLines.join('\n')) {
@@ -406,7 +408,7 @@ function verifyWritten(moments) {
       throw new Error(`generate_preset_stdev: the files just written carry '${name}', which was `
         + 'not evaluated.');
     }
-    if (evaluated.pending || evaluated.invalid) continue;
+    if (evaluated.pending) continue;
     for (const side of SIDES) {
       if (expected[side.mean] == null) {
         if (expected[side.sd] != null) {

@@ -1107,6 +1107,7 @@ const TEST_TREE = [
           'cityWallsProtectsInitiatorOnCounterattackCoM2',
           'cityWallsProtectsRecipientAcrossWallCoM2',
           'weaponImmunityAfterMissileImmunityCoM2',
+          'noFigureStandingCoM1',
         ],
       },
       {

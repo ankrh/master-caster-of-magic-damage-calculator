@@ -129,6 +129,7 @@ static void engine_state_new(EngineState *g,const NativePreparation *in){
   RECORD_INIT(&g->entry_unit,0);
   g->entry_stated=0;
   __builtin_memset(g->unsupported,0,sizeof g->unsupported);
+  g->no_figure_standing=0;
   __builtin_memset(g->outcome,REQUEST_OUTCOME_NOT_RUN,sizeof g->outcome);
   __builtin_memset(g->outcome_caster,0,sizeof g->outcome_caster);
   __builtin_memset(g->outcome_overland,0,sizeof g->outcome_overland);

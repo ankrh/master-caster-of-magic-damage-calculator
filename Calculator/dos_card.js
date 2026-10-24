@@ -682,17 +682,45 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines(a.context.globals.v
   return run.unsupported ? run : dosNativeCardResult(run);
 }
 
+// The card result of the prepared cards `prepared` where a unit's preparation states the matchup
+// invalid (`invalid`, dosPreparationReasons: a unit whose Damage Taken leaves no figure standing,
+// which is not loaded): as an invalid matchup the click reports, no phase and no damage to either
+// side (CLAUDE.md, *Rulings*). No click is made, so no record stands after one: neither side states
+// post-combat categories (`categories` null). A prepared side states its remaining HP, hits per
+// figure and living figures off its battle record as the click would find it, as the cell
+// result's caps read them (`remaining_hp`, native/card_sink.c); a side not prepared has none, and
+// no probability of being destroyed (`destroyed` null).
+function dosInvalidPreparationResult(prepared, invalid) {
+  const side = unit => {
+    const facts = unit.supported ? { remainingHp: Math.max(0, unit.battle.Cur_Figures
+      * unit.battle.hits - unit.battle.front_figure_damage), hitsPerFigure: unit.battle.hits,
+    figures: unit.battle.Cur_Figures, destroyed: 0 }
+      : { remainingHp: 0, hitsPerFigure: 0, figures: 0, destroyed: null };
+    return { ...facts, damage: [1], categories: null };
+  };
+  return { refusal: null, invalid, exchange: null,
+    sides: { a: side(prepared.a), b: side(prepared.b) }, phases: [] };
+}
+
 // The card as the page computes it from the prepared cards `prepared` (portPrepareCards,
 // `dos_prepare.js`): each side's prepared stat view (portPreparedStats) and the click
-// resolved by the engine module (dosNativeCardResolve). Either card unprepared, or a click the
-// module cannot resolve, is `{ supported: false, unsupported, invalid, stats }`: the inputs the
-// port does not execute, the invalid matchup a unit's preparation states (portPreparedStats), and
-// the stat views where both cards are prepared, null otherwise. Else it is `{ supported: true,
-// prepared, a, b, result }`, whose result states an invalid matchup the click reports.
+// resolved by the engine module (dosNativeCardResolve). An input the port does not execute on
+// either card, or a click the module cannot resolve, is `{ supported: false, unsupported, invalid,
+// stats }`: the inputs the port does not execute, the invalid matchup a unit's preparation states
+// (portPreparedStats), and the stat views where both cards are prepared, null otherwise. Else it
+// is `{ supported: true, prepared, a, b, result }`, whose result states an invalid matchup the
+// click reports, or one a unit's preparation states (dosInvalidPreparationResult), where `a` or
+// `b` is null for the side not prepared.
 function dosNativeCard(prepared) {
   const stats = portPreparedStats(prepared);
   if (!stats.supported) {
-    return { supported: false, unsupported: stats.unsupported, invalid: stats.invalid, stats: null };
+    if (stats.unsupported.length || !dosClickSupported(prepared.a.context.globals.version)) {
+      return { supported: false, unsupported: stats.unsupported.length ? stats.unsupported
+        : [DOS_CLICK_NOT_PORTED], invalid: stats.invalid, stats: null };
+    }
+    const view = unit => (unit.supported ? dosPreparedStatView(unit) : null);
+    return { supported: true, prepared, a: view(prepared.a), b: view(prepared.b),
+      result: dosInvalidPreparationResult(prepared, stats.invalid) };
   }
   const result = dosNativeCardResolve(prepared.a, prepared.b);
   if (result.unsupported) {
@@ -714,7 +742,7 @@ function dosShownAttack(card) {
   if (!card.supported) return null;
   const { refusal, invalid, sides, phases } = card.result;
   return JSON.stringify({ refusal, invalid, sides, phases,
-    totals: { a: [card.a.hp, card.a.dmg], b: [card.b.hp, card.b.dmg] } },
+    totals: { a: card.a && [card.a.hp, card.a.dmg], b: card.b && [card.b.hp, card.b.dmg] } },
   (key, value) => Array.isArray(value) && value.offset !== undefined
     ? { offset: value.offset, bins: [...value] } : value);
 }

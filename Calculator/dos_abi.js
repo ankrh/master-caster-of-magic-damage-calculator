@@ -866,7 +866,8 @@ const DOS_NATIVE_SUMMON_MEMBERS = Object.freeze([...new Set(['combat_summoned',
 // `unit_types` table's bytes, a custom card's row in place; the loader's
 // snapshot of the last unit it loaded, its battle record `entry_battle` and persistent record
 // `entry_unit` as copies, each keeping its own instance, where `entry_stated` is 1; the reason
-// the card's Damage Taken is unsupported, NUL-terminated text, empty where it is supported; and by
+// the card's Damage Taken is unsupported, NUL-terminated text, empty where it is supported;
+// whether its Damage Taken leaves no figure standing, an invalid matchup; and by
 // request index, each request's outcome (DOS_NATIVE_REQUEST_OUTCOMES), the caster player of one the
 // module ran, whether it ran as an overland cast, the address of the site that refused one
 // a target screen refused or of the test that left unstored one the resolver did not store, or
@@ -947,6 +948,8 @@ const DOS_NATIVE_PREPARATION_STRUCTS = (() => {
     word('entry_stated', 'whether g.preparationEntry is stated'),
     dosNativeField('unsupported', 'uint8', { about: "the preparation's unsupported reason",
       count: DOS_NATIVE_UNSUPPORTED_BYTES }),
+    dosNativeField('no_figure_standing', 'uint8', { encode: 'flag',
+      about: "whether the card's Damage Taken leaves no figure standing" }),
     dosNativeField('outcome', 'uint8', { about: "each request's outcome, REQUEST_OUTCOME_*",
       count: DOS_NATIVE_PREPARATION_REQUESTS }),
     dosNativeField('outcome_caster', 'int8', { about: "each run request's caster player",

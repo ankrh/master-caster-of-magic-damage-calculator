@@ -511,8 +511,8 @@ for (const version of portedVersions()) {
         const defenderSortKey = mode === 'ranged' ? rangedMatrixDefenderMeanDamage(cache.rows, 0)
           : meleeMatrixDefenderSortKey(cache.rows, 0);
         reports.push({ mode, kind, cell,
-          expectedInvalid: card.supported ? null : card.invalid,
-          expectedNote: card.supported ? card.result.refusal.message : null,
+          expectedInvalid: card.result.invalid.length ? card.result.invalid : null,
+          expectedNote: card.result.refusal ? card.result.refusal.message : null,
           text: view.text, tooltip: view.tooltip, className: view.className, sortKey,
           defenderSortKey });
       }

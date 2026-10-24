@@ -221,26 +221,22 @@ function dosNativePreparedRecords(engine, rowBytes, version) {
 // The engine-state members a prepared unit is read from (dosNativeOutcomes,
 // dosNativePreparedRecords), for dosNativeEngineState: of the battle records, the first.
 const DOS_NATIVE_PREPARED_PARTS = Object.freeze(Object.fromEntries([['BATTLE_UNIT', 1],
-  ...['_UNITS', 'unsupported', 'outcome', 'outcome_caster', 'outcome_overland', 'outcome_site',
+  ...['_UNITS', 'unsupported', 'no_figure_standing', 'outcome', 'outcome_caster', 'outcome_overland', 'outcome_site',
     'outcome_stage', 'outcome_admitted']
     .map(name => [name, true])]));
 
-// The module's preparation reason `apply_card_damage` (native/prepare.c) states for Damage Taken
-// that leaves no figure standing: the unit could not make or receive the click, an invalid
-// matchup (dosInvalidMatchupMessage, `dos_sites.js`), not an input the port does not execute.
-const DOS_NO_FIGURE_STANDING = /^(Attacker|Defender): Damage Taken (\d+) leaves no figure standing$/;
-
-// The module's preparation reason `reason`, or '' for none: an invalid matchup's statements and
-// the inputs the port does not execute.
-function dosNativePreparationReasons(reason) {
-  const match = DOS_NO_FIGURE_STANDING.exec(reason);
-  if (match) {
-    return { unsupported: [], invalid: [{ reason: `the ${match[1]} has no hit points left: Damage `
-      + `Taken ${match[2]} destroys every figure`, test: 'Damage Taken', site: null,
-    detail: 'The Damage Taken ruling (CLAUDE.md, *Rulings*): the damage leaves the unit no figure '
-      + 'standing at the click.' }] };
-  }
-  return { unsupported: reason ? [reason] : [], invalid: [] };
+// Why the module's preparation `engine` (dosNativeEngineState) of the card on `side`, whose
+// Damage Taken is `damage`, leaves the unit unprepared: the inputs the port does not execute, its
+// `unsupported` reason, and an invalid matchup (dosInvalidMatchupMessage, `dos_sites.js`), where
+// the Damage Taken leaves no figure standing (`no_figure_standing`, `apply_card_damage`,
+// native/prepare.c): the unit could not make or receive the click. Each is empty where none.
+function dosNativePreparationReasons(engine, side, damage) {
+  const invalid = engine.no_figure_standing ? [{ reason: `the ${side === 'a' ? 'Attacker'
+    : 'Defender'} has no hit points left: Damage Taken ${damage} destroys every figure`,
+  test: 'Damage Taken', site: null,
+  detail: 'The Damage Taken ruling (CLAUDE.md, *Rulings*): the damage leaves the unit no figure '
+    + 'standing at the click.' }] : [];
+  return { unsupported: engine.unsupported ? [engine.unsupported] : [], invalid };
 }
 
 // One card's preparation in the module (native_prepare_unit), traced or not, for the card `state`
@@ -259,7 +255,7 @@ function dosNativePreparation(state, side, context, { trace = false, engineState
   new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
   dosNativeCall(wasm, 'native_prepare_unit', [trace ? 1 : 0]);
   const engine = dosNativeEngineState(wasm, engineState ? null : DOS_NATIVE_PREPARED_PARTS);
-  const { unsupported, invalid } = dosNativePreparationReasons(engine.unsupported);
+  const { unsupported, invalid } = dosNativePreparationReasons(engine, side, input.source.damage);
   const { log, terms } = trace ? dosNativeLog(wasm) : { log: [], terms: [] };
   const admitted = dosAdmittedConversions(input.source.in_place, input.requests, engine,
     context.globals.version);
@@ -699,13 +695,15 @@ function dosRequestStages(requests) {
 // rest of the engine state, the private `unit_types` table among it, is left behind. A matrix
 // reuses a prepared unit across its opponents, so no reader writes to one. A support gap the
 // module reaches (combatSupportGap) is the card's unsupported reason, after its side. A unit not
-// prepared states why: `unsupported` and `invalid` (dosNativePreparation).
+// prepared states its side, its context and why: `unsupported` and `invalid`
+// (dosNativePreparation).
 function dosPrepareUnit(state, side, context, options = {}) {
   const traced = !!options.trace;
   try {
     const native = dosNativePreparation(state, side, context, { trace: traced });
     if (!native.supported) {
-      return { supported: false, unsupported: native.unsupported, invalid: native.invalid };
+      return { supported: false, side, context, unsupported: native.unsupported,
+        invalid: native.invalid };
     }
     const { battle, battleKey, unit, row, requests, log, terms, nativeUnit } = native;
     return { supported: true, side, context, battle, battleKey, unit, row, requests, log, terms,
@@ -713,7 +711,7 @@ function dosPrepareUnit(state, side, context, options = {}) {
         unit, row, context.globals.version, dosRequestStages(requests)) };
   } catch (error) {
     if (!error.combatSupportGap) throw error;
-    return { supported: false,
+    return { supported: false, side, context,
       unsupported: [`${side === 'a' ? 'Attacker' : 'Defender'}: ${error.message}`], invalid: [] };
   }
 }

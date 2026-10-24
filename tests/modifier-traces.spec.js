@@ -385,23 +385,22 @@ for (const version of portedVersions()) {
     await expect(tip).toBeVisible();
     await expect(tip).toHaveText(updated + TO_LOG);
 
-    // Damage eliminating the starting unit leaves no attack: no calculated value or chain, the
-    // open tooltip closes, and the results area names the invalid matchup.
+    // Damage eliminating the starting unit is an invalid matchup: the unit shows no calculated
+    // value or chain, the open tooltip closes, the results area names the invalid matchup, and
+    // both totals are zero.
     await setValue(page, 'aDmg', '100');
     for (const id of Object.values(STAT_OUTPUTS).map(([suffix]) => suffix)) {
-      for (const side of ['a', 'b']) {
-        await expect(page.locator(`#${side}${id}`)).not.toHaveClass(/\bvisible\b/);
-        await expect(page.locator(`#${side}${id}`)).not.toHaveAttribute('data-tooltip', /.+/);
-        await expect(page.locator(`#${side}${id}`)).not.toHaveAttribute('data-tooltip-log', /.+/);
-        await expect(page.locator(`#${side}${id}`)).not.toHaveAttribute('tabindex', /.+/);
-      }
+      await expect(page.locator(`#a${id}`)).not.toHaveClass(/\bvisible\b/);
+      await expect(page.locator(`#a${id}`)).not.toHaveAttribute('data-tooltip', /.+/);
+      await expect(page.locator(`#a${id}`)).not.toHaveAttribute('data-tooltip-log', /.+/);
+      await expect(page.locator(`#a${id}`)).not.toHaveAttribute('tabindex', /.+/);
     }
     await expect(tip).toBeHidden();
     await expect(page.locator('#breakdownGrid .unsupported-click')).toHaveText(
       'Invalid matchup: the Attacker has no hit points left: Damage Taken 100 destroys every '
-      + 'figure. Lower Damage Taken to calculate the attack.');
-    await expect(page.locator('#distA')).toBeEmpty();
-    await expect(page.locator('#distB')).toBeEmpty();
+      + 'figure.');
+    await expect(page.locator('#distA > .dist-header .avg')).toHaveText('0.000');
+    await expect(page.locator('#distB > .dist-header .avg')).toHaveText('0.000');
 
     // Restoring a living unit restores the chain.
     await setValue(page, 'aDmg', '0');

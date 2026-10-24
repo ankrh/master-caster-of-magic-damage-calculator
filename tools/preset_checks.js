@@ -9,11 +9,10 @@
 // native card (`tools/preset_evaluation.js`); its `expected` block is read by the page's own
 // `presetExpectation` (`Calculator/presets.js`), which halts on a misspelled field and on a mean
 // stated without its spread. A fixture the card does not compute is pending: listed and counted
-// per version with the inputs that kept it out, neither passed nor failed. A fixture whose card
-// states an invalid matchup with no result, which a unit's preparation reports
-// (`dosNativeCard`), publishes no number and is listed and counted apart in the same way; an
-// invalid matchup the click reports publishes its zero damage, which is compared as a refused
-// attack's is.
+// per version with the inputs that kept it out, neither passed nor failed. An invalid matchup
+// publishes its zero damage, which is compared as a refused attack's is; where no click is made
+// (a unit with no hit points left) it states no categories, and only a written category pair is
+// judged, as a failure.
 //
 // Each fixture's traced run is read as well (`tracedRunFailures`): the sites its preparations'
 // write logs and its click trace name, the two gating passes of `presetToCardState`, and the
@@ -53,11 +52,6 @@ function judge(name, preset, evaluated, error, runFailures, readExpectation) {
     return { name, pass: runFailures.length === 0, checked: false, pending: evaluated.pending,
       version: evaluated.state.version, comparisons: 0, categoryFailures: [], runFailures };
   }
-  if (evaluated.invalid) {
-    return { name, pass: runFailures.length === 0, checked: false,
-      invalid: evaluated.invalid.map(statement => statement.reason),
-      version: evaluated.state.version, comparisons: 0, categoryFailures: [], runFailures };
-  }
   const { comparedA, comparedB } = expected;
   const errA = comparedA ? Math.abs(evaluated.dmgToA - expected.dmgToA) : 0;
   const errB = comparedB ? Math.abs(evaluated.dmgToB - expected.dmgToB) : 0;
@@ -65,7 +59,13 @@ function judge(name, preset, evaluated, error, runFailures, readExpectation) {
   const errSdB = comparedB ? Math.abs(evaluated.sdToB - expected.sdDmgToB) : 0;
   // A fixture with no `expected` property asserts nothing, categories included.
   const categoryFailures = [];
-  for (const claim of hasExpectedBlock ? Object.values(expected.categories) : []) {
+  const categorized = evaluated.categories !== null;
+  if (!categorized) {
+    for (const field of expected.categoryStatedFields) {
+      categoryFailures.push(`${field} is stated, and the result states no categories`);
+    }
+  }
+  for (const claim of hasExpectedBlock && categorized ? Object.values(expected.categories) : []) {
     const observed = evaluated.categories[claim.side][claim.metric];
     if (!(Math.abs(observed.mean - claim.mean) < TOLERANCE)
       || !(Math.abs(observed.sd - claim.sd) < TOLERANCE)) {
@@ -80,7 +80,7 @@ function judge(name, preset, evaluated, error, runFailures, readExpectation) {
     checked: comparedA || comparedB,
     hasExpectedBlock,
     comparisons: expected.comparisons,
-    categoryComparisons: hasExpectedBlock ? expected.categoryComparisons : 0,
+    categoryComparisons: hasExpectedBlock && categorized ? expected.categoryComparisons : 0,
     error: null,
     dmgToA: evaluated.dmgToA, expectedA: expected.dmgToA, errA: +errA.toFixed(4),
     dmgToB: evaluated.dmgToB, expectedB: expected.dmgToB, errB: +errB.toFixed(4),
@@ -103,8 +103,7 @@ const RUN_BINDINGS = [
 //   - both of `presetToCardState`'s gating passes ran: no global the version disallows and no
 //     version-gated ability on either side holds anything but its off value, and neither side
 //     keeps an extra hero talent pick its version does not offer;
-//   - on a computed fixture (neither pending nor an invalid matchup with no result), ranged mode
-//     stands exactly where the fixture ticks it;
+//   - on a computed fixture (not pending), ranged mode stands exactly where the fixture ticks it;
 //   - on a computed fixture, every site its preparations' write logs and its click trace name
 //     (`dosNativeTrace`, read before the engine module's next call) is one `port_site_audit.js`
 //     collects from `native/` (`sites`), and the run names at least one.
@@ -133,12 +132,13 @@ function tracedRunFailures(realm, run, preset, resolved, sites) {
       failures.push(`side ${side}: extra hero talents ${JSON.stringify(extras)} survived the gating pass`);
     }
   }
-  if (resolved.pending || resolved.invalid) return failures;
+  if (resolved.pending) return failures;
   if (state.globals.rangedCheck !== !!preset.rangedCheck) {
     failures.push('ranged mode disagrees with the fixture');
   }
   const traced = new Set();
-  for (const entry of [...prepared.a.log, ...prepared.b.log]) {
+  // A unit not prepared (one with no hit points left) keeps no write log.
+  for (const entry of [prepared.a, prepared.b].flatMap(unit => (unit.supported ? unit.log : []))) {
     if (!entry.site.startsWith('stated:')) traced.add(entry.site);
   }
   for (const entry of realm.dosNativeTrace(realm.dosEngineRoutines(state.globals.version))) {
@@ -174,8 +174,7 @@ function runWorker() {
       // First, while the engine module still holds this click's trace.
       runFailures = tracedRunFailures(realm, run, preset, resolved, sites);
       evaluated = resolved.pending ? { state: resolved.state, pending: resolved.pending }
-        : resolved.invalid ? { state: resolved.state, invalid: resolved.invalid }
-          : { state: resolved.state, ...publishedMoments(realm, name, resolved.result) };
+        : { state: resolved.state, ...publishedMoments(realm, name, resolved.result) };
     } catch (err) {
       error = String((err && err.message) || err);
     }
@@ -265,8 +264,7 @@ function report(names, results, timings, options, elapsedMs, workerCount) {
   });
   const checked = ordered.filter(result => result.checked);
   const pending = ordered.filter(result => result.pending);
-  const invalid = ordered.filter(result => result.invalid);
-  const unchecked = ordered.filter(result => !result.checked && !result.pending && !result.invalid);
+  const unchecked = ordered.filter(result => !result.checked && !result.pending);
   // Every result, not only the checked ones: a fixture can compare no side total and still fail
   // a category pair.
   const failures = ordered.filter(result => !result.pass);
@@ -303,15 +301,6 @@ function report(names, results, timings, options, elapsedMs, workerCount) {
       .map(([input, count]) => `${count} ${input}`);
     console.error(`${version}: ${entry.fixtures} pending; inputs: ${inputs.join('; ')}`);
   }
-  // The invalid matchups with no result, per version, by name.
-  const invalidByVersion = {};
-  for (const result of invalid) {
-    (invalidByVersion[result.version] || (invalidByVersion[result.version] = [])).push(result);
-  }
-  for (const [version, results] of Object.entries(invalidByVersion)) {
-    console.error(`${version}: ${results.length} invalid matchup(s): `
-      + results.map(result => `${result.name} (${result.invalid.join('; ')})`).join(', '));
-  }
 
   const allPassed = failures.length === 0;
   console.log(JSON.stringify({
@@ -319,8 +308,6 @@ function report(names, results, timings, options, elapsedMs, workerCount) {
     total: checked.length,
     pending: Object.fromEntries(Object.entries(pendingByVersion)
       .map(([version, entry]) => [version, entry.fixtures])),
-    invalid: Object.fromEntries(Object.entries(invalidByVersion)
-      .map(([version, results]) => [version, results.length])),
     comparisons,
     categoryComparisons,
     evaluated: ordered.length,

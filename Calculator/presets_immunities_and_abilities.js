@@ -340,6 +340,14 @@ definePresets({
     cityWalls: 'intact',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
+  noFigureStandingCoM1: {
+    summary: 'A CoM 1 attacker whose Damage Taken destroys every figure cannot attack: zero damage to both sides.',
+    desc: 'Damage Taken 20 on the attacker\'s two figures of 10 hit points leaves it no figure standing, so the unit could not make the click: an invalid matchup, which deals zero damage to both sides (CLAUDE.md, Rulings) and shows no stat view for the attacker. The attack instrument (tools/attack_compare.js) cannot run it: a dead unit is not loaded.',
+    version: V_COM,
+    a: { figs: 2, atk: 3, toHitMod: 70, hp: 10, dmg: 20 },
+    b: { hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
   waterWalkingRefusedCP160: {
     summary: 'A Trireme means a CP 1.60 water battle; a walking defender that can\'t fly or swim can\'t take part.',
     desc: 'As waterWalkingRefused131, on MoM CP 1.60: the Trireme\'s Sailing states water and the loader keeps it, but the walking defender has no transport, Flying or Swimming, so the water participation test excludes it (`FUN_9E979`) and combat ends before the click, with zero damage to both sides. Enumerated with tools/attack_compare.js against WIZARDS.EXE.',

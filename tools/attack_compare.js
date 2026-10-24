@@ -397,9 +397,12 @@ function compareFixture(realm, name, args) {
   if (!preset) throw new Error(`no fixture ${name}`);
   const version = versionOption(args);
   if (preset.version !== version) throw new Error(`${name} is not ${version}`);
-  const { state, result, pending, invalid } = resolvePreset(realm, name, preset);
+  const { state, prepared, result, pending } = resolvePreset(realm, name, preset);
   if (pending) return { name, skip: `pending: ${pending.join('; ')}` };
-  if (invalid) return { name, skip: realm.dosInvalidMatchupMessage(invalid) };
+  // A unit whose Damage Taken leaves it no figure is not loaded, so there is no click to compare.
+  if (!prepared.a.supported || !prepared.b.supported) {
+    return { name, skip: realm.dosInvalidMatchupMessage(result.invalid) };
+  }
   const r = specFor(state);
   if (r.skip) return { name, skip: r.skip };
   const why = attackState(state, r.spec);

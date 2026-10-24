@@ -52,7 +52,10 @@ function renderedStdDev(realm, dist) {
 // Each internal category distribution supplies a mean and a spread rounded to three decimals.
 // The page writes the published subset into panel data attributes; `presets.js` selects which
 // quantities have fixture expectations. Extra Hits remains internal.
+// A result whose click was not made (a unit with no hit points left,
+// `dosInvalidPreparationResult`) states no categories on either side, and has none (null).
 function renderedCategoryMoments(realm, result, name) {
+  if (!result.sides.a.categories && !result.sides.b.categories && result.invalid.length) return null;
   const moments = {};
   for (const [side, key] of [['A', 'a'], ['B', 'b']]) {
     const dists = result.sides[key].categories;
@@ -95,9 +98,8 @@ function prepareRealm(startVersion) {
 }
 
 // One fixture, from the fixture object to the native card (`card`) and its result, or to the list
-// of inputs the port does not execute (`pending`), or else, where a unit's preparation states the
-// matchup invalid and the card has no result, to its statements (`invalid`, `dosNativeCard`). An
-// invalid matchup the click reports has a result, whose sides deal no damage. `prepared` is the traced pair, whose write logs
+// of inputs the port does not execute (`pending`). An invalid matchup has a result, whose sides
+// deal no damage (`dosNativeCard`). `prepared` is the traced pair, whose write logs
 // `preset_checks.js` reads; the click's own trace is the engine module's until its next call
 // (`dosNativeTrace`).
 function resolvePreset(realm, name, preset, options) {
@@ -106,10 +108,7 @@ function resolvePreset(realm, name, preset, options) {
   // failure here exactly as it is a console error there.
   const prepared = realm.portPrepareCards(state.a, state.b, state.globals, { trace: true });
   const card = realm.dosNativeCard(prepared);
-  if (!card.supported) {
-    return card.unsupported.length ? { state, prepared, pending: card.unsupported }
-      : { state, prepared, invalid: card.invalid };
-  }
+  if (!card.supported) return { state, prepared, pending: card.unsupported };
   return { state, prepared, card, result: card.result };
 }
 
@@ -125,11 +124,10 @@ function publishedMoments(realm, name, result) {
 }
 
 // One fixture, from the fixture object to the numbers the page would publish, or its pending
-// inputs or its invalid matchup's statements, where the page publishes none.
+// inputs, where the page publishes none.
 function evaluatePreset(realm, name, preset, options) {
-  const { state, result, pending, invalid } = resolvePreset(realm, name, preset, options);
+  const { state, result, pending } = resolvePreset(realm, name, preset, options);
   if (pending) return { state, pending };
-  if (invalid) return { state, invalid };
   return { state, ...publishedMoments(realm, name, result) };
 }
 

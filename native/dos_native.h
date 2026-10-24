@@ -190,7 +190,7 @@ static const int32_t TBL_EXPERIENCE[9] = {0, 30, 80, 180, 300, 550, 900, 1400, 2
 #endif
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x7206EC14u
+#define NATIVE_FINGERPRINT 0x30160167u
 
 typedef struct {
   int32_t ranged_dist;                   // globals.rangedDist
@@ -2997,6 +2997,7 @@ typedef struct {
   uint16_t special_type_word;            // g.special_type_word
   uint8_t unit_types_bytes[7164];        // g.unit_types_bytes
   uint8_t unsupported[64];               // the preparation's unsupported reason
+  uint8_t no_figure_standing;            // whether the card's Damage Taken leaves no figure standing
   uint8_t outcome[55];                   // each request's outcome, REQUEST_OUTCOME_*
   int8_t outcome_caster[55];             // each run request's caster player
   uint8_t outcome_overland[55];          // whether each run request is overland
@@ -3039,11 +3040,12 @@ _Static_assert(__builtin_offsetof(EngineState,outcome_site)==8216,"EngineState.o
 _Static_assert(__builtin_offsetof(EngineState,special_type_word)==8436,"EngineState.special_type_word");
 _Static_assert(__builtin_offsetof(EngineState,unit_types_bytes)==8438,"EngineState.unit_types_bytes");
 _Static_assert(__builtin_offsetof(EngineState,unsupported)==15602,"EngineState.unsupported");
-_Static_assert(__builtin_offsetof(EngineState,outcome)==15666,"EngineState.outcome");
-_Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15721,"EngineState.outcome_caster");
-_Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15776,"EngineState.outcome_overland");
-_Static_assert(__builtin_offsetof(EngineState,outcome_stage)==15831,"EngineState.outcome_stage");
-_Static_assert(__builtin_offsetof(EngineState,outcome_admitted)==15886,"EngineState.outcome_admitted");
+_Static_assert(__builtin_offsetof(EngineState,no_figure_standing)==15666,"EngineState.no_figure_standing");
+_Static_assert(__builtin_offsetof(EngineState,outcome)==15667,"EngineState.outcome");
+_Static_assert(__builtin_offsetof(EngineState,outcome_caster)==15722,"EngineState.outcome_caster");
+_Static_assert(__builtin_offsetof(EngineState,outcome_overland)==15777,"EngineState.outcome_overland");
+_Static_assert(__builtin_offsetof(EngineState,outcome_stage)==15832,"EngineState.outcome_stage");
+_Static_assert(__builtin_offsetof(EngineState,outcome_admitted)==15887,"EngineState.outcome_admitted");
 
 typedef struct {
   Rec_BATTLE_UNIT battle;                // g.BATTLE_UNIT[0]

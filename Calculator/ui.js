@@ -522,9 +522,10 @@ function renderCombatStateSummary(container, prefix, dists, version) {
 // calculator's controls, and the boot.
 
 // The results area and the results strip when the card `card` (`dosNativeCard`, `dos_card.js`) is
-// not computed: the invalid matchup its preparation states, a unit with no hit points left
-// (`invalid`), and the inputs the port does not execute yet (`unsupported`); no distribution. An
-// invalid matchup has no attack whatever else is not computed yet, so the strip names it.
+// not computed: the inputs the port does not execute yet (`unsupported`), and beside them the
+// invalid matchup its preparation states, a unit with no hit points left (`invalid`); no
+// distribution. An invalid matchup has no attack whatever else is not computed yet, so the strip
+// names it.
 function renderUnsupportedClick({ invalid, unsupported }) {
   let message = '';
   if (invalid.length) {
@@ -546,10 +547,10 @@ function renderUnsupportedClick({ invalid, unsupported }) {
   renderResultsStrip(invalid.length ? 'invalid' : 'unsupported');
 }
 
-// The results area when the engine refuses the click (`refusal`), or the click reports the
-// matchup invalid (`invalid`, dosInvalidMatchupMessage, `dos_sites.js`): the test that refused
-// it, in plain words, which names which of the two it is. The totals above it are the refused
-// attack's, no damage to either side.
+// The results area when the engine refuses the click (`refusal`), or the click or a unit's
+// preparation reports the matchup invalid (`invalid`, dosInvalidMatchupMessage, `dos_sites.js`):
+// the test that refused it, in plain words, which names which of the two it is. The totals above
+// it are the refused attack's, no damage to either side.
 function renderRefusedClick({ refusal, invalid }) {
   const grid = document.getElementById('breakdownGrid');
   if (grid) {
@@ -665,10 +666,12 @@ function renderResults(state, card) {
   }
   const { result } = card;
 
-  const aFirstFigRem = stats.a.hp > 0 && stats.a.dmg % stats.a.hp !== 0
-    ? stats.a.hp - (stats.a.dmg % stats.a.hp) : stats.a.hp;
-  const bFirstFigRem = stats.b.hp > 0 && stats.b.dmg % stats.b.hp !== 0
-    ? stats.b.hp - (stats.b.dmg % stats.b.hp) : stats.b.hp;
+  // A side not prepared (a unit with no hit points left, `dosInvalidPreparationResult`,
+  // `dos_card.js`) has no stat view and no lead figure.
+  const firstFigRem = view => (!view ? undefined : view.hp > 0 && view.dmg % view.hp !== 0
+    ? view.hp - (view.dmg % view.hp) : view.hp);
+  const aFirstFigRem = firstFigRem(stats.a);
+  const bFirstFigRem = firstFigRem(stats.b);
 
   const { a, b } = result.sides;
   renderBreakdownGrid(result);
@@ -677,8 +680,11 @@ function renderResults(state, card) {
     { showSkulls: true, firstFigRem: aFirstFigRem, pDestroy: a.destroyed });
   renderDistPanel(document.getElementById('distB'), 'Mean damage to defender', b.damage, b.hitsPerFigure, b.figures,
     { showSkulls: true, firstFigRem: bFirstFigRem, pDestroy: b.destroyed });
-  renderCombatStateSummary(document.getElementById('distA'), 'a', a.categories, state.version);
-  renderCombatStateSummary(document.getElementById('distB'), 'b', b.categories, state.version);
+  // A result whose click was not made states no post-combat categories, and has no summary.
+  if (a.categories) renderCombatStateSummary(document.getElementById('distA'), 'a', a.categories,
+    state.version);
+  if (b.categories) renderCombatStateSummary(document.getElementById('distB'), 'b', b.categories,
+    state.version);
   renderResultsStrip(result.invalid.length ? 'invalid' : result.refusal ? 'refused' : 'computed');
 }
 

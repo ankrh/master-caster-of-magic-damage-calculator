@@ -386,12 +386,15 @@ function runCardStateProjectionChecks(ctx) {
     .map(entry => `${entry.site} ${entry.before}>${entry.after}`).join(),
   'BU_ApplyDamage@mom131:0x8743F 0>89', 'the one damage write is the ported BU_ApplyDamage');
   // Damage Taken of the whole unit is an invalid matchup the preparation states, not an input the
-  // port does not execute.
+  // port does not execute: zero damage both ways, no phase, and no stat view of the unit.
   const dead = cardOf(cardState('a', { figs: '2', hp: '5', dmg: '10' }), cardState('b'),
     handBuiltGlobals('mom_1.31'));
-  assertEqual(JSON.stringify([dead.supported, dead.unsupported, dead.invalid.map(s => s.reason)]),
-    JSON.stringify([false, [], ['the Attacker has no hit points left: Damage Taken 10 destroys '
-      + 'every figure']]), 'Damage Taken of the whole unit is an invalid matchup');
+  assertEqual(JSON.stringify([dead.supported, dead.a, !!dead.b, dead.result.refusal,
+    dead.result.invalid.map(s => s.reason), dead.result.phases, dead.result.sides.a.damage,
+    dead.result.sides.b.damage]),
+  JSON.stringify([true, null, true, null, ['the Attacker has no hit points left: Damage Taken 10 '
+    + 'destroys every figure'], [], [1], [1]]),
+  'Damage Taken of the whole unit is an invalid matchup with zero damage both ways');
   assert(haltsWith(() => cardOf(cardState('a', { figs: '9', hp: '30', dmg: '201' }), cardState('b'),
     handBuiltGlobals('mom_1.31')), /Damage Taken 201, which no DOS card offers/),
   "Damage Taken beyond the 200 a DOS card's control offers halts");
