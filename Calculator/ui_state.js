@@ -422,8 +422,9 @@ function customCardIdentityOffence(prefix, identity) {
 // (`migratedSavedGlobals`, `page_state.js`), and a global, a card number or a matrix row above its
 // version's range at the highest value it offers (`migratedSavedRanges`, `page_state.js`). Each
 // roster card then takes the fields its record states from the record
-// (`savedCardWithRosterStatement`, `page_state.js`); its format, version and values are then
-// checked before the state is made (`assertCalculatorStateWritable`), the
+// (`savedCardWithRosterStatement`, `page_state.js`), and a hero's in a version that offers no
+// heroes restores as a custom card (`savedHeroSelectionAsCustom`, `page_state.js`); its format,
+// version and values are then checked before the state is made (`assertCalculatorStateWritable`), the
 // matrix rows are restored through the matrix's own reader (`restoreMatrixPropertyState`) under
 // the restored version, and the held values through `restoredHeldState`.
 function restoredPageState(blob) {
@@ -443,16 +444,17 @@ function restoredPageState(blob) {
   }
   const version = blob.version;
   blob = migratedSavedRanges(migratedSavedGlobals(migratedSavedLevels(blob)));
-  const selections = isPlainStateObject(blob.selections) ? blob.selections : {};
-  const cards = {
-    a: savedCardWithRosterStatement(blob.a, selections.a, version),
-    b: savedCardWithRosterStatement(blob.b, selections.b, version),
-  };
-  assertCalculatorStateWritable({ ...blob, ...cards }, version, source);
+  const saved = isPlainStateObject(blob.selections) ? blob.selections : {};
+  const sides = Object.fromEntries(['a', 'b'].map(side => [side, savedHeroSelectionAsCustom(
+    saved[side], savedCardWithRosterStatement(blob[side], saved[side], version), version)]));
+  const cards = { a: sides.a.card, b: sides.b.card };
+  const selections = isPlainStateObject(blob.selections)
+    ? { ...blob.selections, a: sides.a.selection, b: sides.b.selection } : blob.selections;
+  assertCalculatorStateWritable({ ...blob, ...cards, selections }, version, source);
   const filters = blob.matrixNameFilters || {};
   return pageStateGated({
     version,
-    selections: { a: blob.selections.a, b: blob.selections.b },
+    selections: { a: selections.a, b: selections.b },
     a: restoredCardState(cards.a, 'a', version, `${source}, side a`),
     b: restoredCardState(cards.b, 'b', version, `${source}, side b`),
     globals: globalsFrameFields(blob.globals),

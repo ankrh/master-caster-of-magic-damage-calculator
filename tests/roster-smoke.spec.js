@@ -89,11 +89,17 @@ for (const version of VERSIONS) {
       race.value = 'Chaos';
       race.dispatchEvent(new Event('change'));
       const fantasticIdentity = { ...pageState.a.identity };
+      // The Hero row shows where the version offers heroes, and while the card states one
+      // (`updateHeroIdentityVisibility`, `ui_abilities.js`).
       const hero = document.getElementById('aBaseHero');
+      const heroRowShown = () => !hero.closest('.card-row').classList.contains('version-hidden');
+      const heroRowBefore = heroRowShown();
       hero.checked = true;
       hero.dispatchEvent(new Event('change'));
+      const heroVersion = document.getElementById('gameVersion').value;
       return { count: list.length, bad, identityBad, supported,
-        ported: !!dosSupportTable(document.getElementById('gameVersion').value),
+        ported: !!dosSupportTable(heroVersion),
+        heroesOffered: dosHeroesOffered(heroVersion), heroRowBefore, heroRowAfter: heroRowShown(),
         fantasticIdentity, storedCustomIdentity: pageState.a.identity };
     });
 
@@ -110,6 +116,11 @@ for (const version of VERSIONS) {
     expect(report.storedCustomIdentity.heroTypeId, 'stored custom hero-type ID').toBeNull();
     expect(report.storedCustomIdentity.isHero, 'stored custom Hero flag is synchronized').toBe(true);
     expect(report.storedCustomIdentity.baseFantastic, 'stored custom Fantastic remains independent').toBe(true);
+    if (report.ported) {
+      expect(report.heroRowBefore, `${version}: the Hero row shows exactly where heroes are offered`)
+        .toBe(report.heroesOffered);
+    }
+    expect(report.heroRowAfter, 'the Hero row shows while the card states a hero').toBe(true);
 
     // Spot-checks: for a few units that have a melee value, the DOM must match the data-table
     // record.
@@ -139,10 +150,12 @@ for (const version of VERSIONS) {
       expect(s.resOk, `${s.name}: resist matches roster`).toBe(true);
     }
 
-    // The search dropdown offers no hero; a hero the page selects still shows its name.
+    // The search dropdown offers no hero; a hero the page selects still shows its name. The
+    // picker list holds no hero in a version that offers none (`dosHeroesOffered`).
     const dropdown = await page.evaluate(() => {
       const list = unitComboboxData.a;
       const heroes = list.filter(u => u.hero);
+      const heroesOffered = dosHeroesOffered(document.getElementById('gameVersion').value);
       const search = document.getElementById('aUnitSearch');
       search.value = '';
       search.dispatchEvent(new Event('focus'));
@@ -157,8 +170,11 @@ for (const version of VERSIONS) {
         heroName = [heroes[0].name, search.value];
       }
       return { offered: offered.length, offeredHeroes: offered.filter(id => heroes.some(u => u.id === id)),
-        nonHeroes: list.length - heroes.length, heroName };
+        nonHeroes: list.length - heroes.length, heroName, heroes: heroes.length, heroesOffered };
     });
+    if (!dropdown.heroesOffered) {
+      expect(dropdown.heroes, `${version}: the picker list holds no hero while heroes are not offered`).toBe(0);
+    }
     expect(dropdown.offeredHeroes, 'the dropdown offers no hero').toEqual([]);
     expect(dropdown.offered, 'the dropdown offers Custom and every other unit').toBe(dropdown.nonHeroes + 1);
     if (dropdown.heroName) expect(dropdown.heroName[1], 'a selected hero shows its name').toBe(dropdown.heroName[0]);

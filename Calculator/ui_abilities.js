@@ -124,13 +124,14 @@ function buildHeroControls(prefix) {
 }
 
 // Side `prefix`'s hero controls holding `hero`, for a card of identity `identity` under the
-// selected version: the rank shown for a MoM 1.31 hero, and the talents section filled with that
+// selected version: the rank shown for a hero in a version that offers heroes
+// (`dosHeroesOffered`, `dos_translate.js`), and the talents section filled with that
 // hero type's fixed talents and the additions it offers, shown where the version offers it
 // (`heroTalentControlsOffered`, `ability_gating.js`). A roster hero's fixed talents apply whether
 // or not the section is shown (`dosHeroResolve`, `dos_heroes.js`).
 function refreshHeroControls(prefix, hero, identity) {
   const version = document.getElementById('gameVersion').value;
-  const visible = isMoM131Version(version) && identity.isHero;
+  const visible = dosHeroesOffered(version) && identity.isHero;
   const known = visible && Number.isInteger(identity.heroTypeId);
   const profile = known ? dosHeroProfile(identity.heroTypeId) : null;
   const offered = known ? dosHeroTalentOptions(identity.heroTypeId) : heroExtraControlDefs();
@@ -780,14 +781,15 @@ function updateArmorVisibility(prefix, state) {
   if (armorLabel) armorLabel.classList.toggle('version-hidden', noArmor);
 }
 
-// The Hero row of side `prefix` under the page state `state`. A version whose support table says
-// its port prepares no heroes (`heroes`, `DOS_SUPPORT_TABLES`, dos_translate.js) does not offer
-// it, and a card there that states a hero is unsupported (`dosTranslateCard`). The row still
+// The Hero row of side `prefix` under the page state `state`. A DOS version that offers no heroes
+// (`dosHeroesOffered`, dos_translate.js) does not offer it, and a card there that states a hero
+// is unsupported (`dosTranslateCard`); a version without a support table, which executes
+// nothing, keeps it. The row still
 // shows while the card states one, which a version switch, a saved state, a share link or a
 // fixture can bring, so that the hero the card is refused for is shown and can be unticked.
 function updateHeroIdentityVisibility(prefix, state) {
   const table = dosSupportTable(state.version);
-  const offered = !table || table.heroes || state[prefix].identity.isHero;
+  const offered = !table || dosHeroesOffered(state.version) || state[prefix].identity.isHero;
   document.getElementById(prefix + 'BaseHero').closest('.card-row')
     .classList.toggle('version-hidden', !offered);
 }

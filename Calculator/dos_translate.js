@@ -285,14 +285,16 @@ const DOS_SUPPORT_VALUES = Object.freeze({
 // prepares the version's units (`preparation`), resolves its click (`click`), prepares its heroes
 // (`heroes`), which of the conversions a roster card of an in-place row was made by it runs, by
 // cause (`inPlaceConversions`, `UT_IN_PLACE_CONVERSION_CAUSES`; CLAUDE.md, *Rulings*); and it
-// carries the control sections (`dosControlSections`). CP 1.60's heroes are not ported. CoM 1's
+// carries the control sections (`dosControlSections`). No version's heroes are offered until hero
+// support is complete (user, 2026-10-24); MoM 1.31's hero port is kept, and CP 1.60's and
+// CoM 1's are not ported. CoM 1's
 // module prepares a unit through the combat start and resolves its click, and every row of its
 // control table (`COM1_CONTROLS`) is ported. Its card's Level states the base
 // experience Normal to Elite, the levels `Calc_Unit_Level`'s XP loop reaches (`com1:0x97689`,
 // F449.5c); Ultra Elite and Champion are reached only through the Warlord retort and Crusade,
 // which the card states by their own controls.
 const DOS_SUPPORT_TABLES = Object.freeze({
-  'mom_1.31': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: true, click: true, heroes: true,
+  'mom_1.31': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: true, click: true, heroes: false,
     inPlaceConversions: UT_IN_PLACE_CONVERSION_CAUSES,
     ...dosControlSections('mom_1.31') }),
   'mom_cp_1.60.00': Object.freeze({ ...DOS_SUPPORT_VALUES, preparation: true, click: true,
@@ -365,6 +367,19 @@ function dosRangedTypeToken(rangedType, version) {
 function dosSupportTable(version) {
   const table = DOS_SUPPORT_TABLES[version];
   return table && table.preparation ? table : null;
+}
+
+// Whether `version` offers heroes: its support table says its port prepares them (`heroes`). The
+// one switch for every hero surface: the roster picker's heroes (`rosterPickerList`,
+// `ui_units.js`) and the matrix's roster rows built from it, a hero carried across a version
+// switch or restored from a saved state (`carriedSelection`, `savedHeroSelectionAsCustom`,
+// `page_state.js`), the card's hero rank and talents (`refreshHeroControls`, `ui_abilities.js`;
+// `heroTalentControlsOffered`, `ability_gating.js`), the custom card's Hero row
+// (`updateHeroIdentityVisibility`) and the matrix's hero rows (`ui_matrix_properties.js`). A card
+// that states a hero where it is false is unsupported (`dosTranslateCard`).
+function dosHeroesOffered(version) {
+  const table = dosSupportTable(version);
+  return !!(table && table.heroes);
 }
 
 // Each version's shipped `unit_types` table, the build product of tools/generate_dos_unit_types.py
@@ -483,8 +498,8 @@ function dosTranslateCard(state, table, version, side) {
   const unsupported = text => reasons.push(`${label}: ${text}`);
   const identity = state.identity || {};
   let hero = null;
-  if (identity.isHero && !table.heroes) {
-    unsupported('Heroes are not ported for this version yet');
+  if (identity.isHero && !dosHeroesOffered(version)) {
+    unsupported('Heroes are not supported for this version yet');
   } else if (identity.isHero) {
     if (!Number.isInteger(identity.heroTypeId) || identity.heroTypeId !== identity.templateId) {
       unsupported("Hero: only the game's own heroes can be calculated");

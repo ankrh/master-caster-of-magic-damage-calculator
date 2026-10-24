@@ -350,8 +350,8 @@ test('long-press shows a tooltip; tap does not; next tap dismisses', async ({ pa
   const errors = await openCalculator(page);
   const tip = page.locator('#tt');
 
-  // Any tooltip-bearing label in the attacker panel.
-  const target = '#panelA .panel-fields label[data-tooltip]';
+  // Any tooltip-bearing label in the attacker panel's shown rows.
+  const target = '#panelA .panel-fields .card-row:not(.version-hidden) label[data-tooltip]:not(.version-hidden)';
   const expected = await page.locator(target).first().getAttribute('data-tooltip');
 
   // Quick tap: tooltip must NOT appear.

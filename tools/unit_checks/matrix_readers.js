@@ -145,8 +145,21 @@ function runMatrixRosterParityChecks() {
   // card state. Ordinary and hero ranks have separate namespaces, and a row retains its card's
   // additions that no matrix row overrides. The addition rows are read only where the version
   // offers them (`heroTalentControlsOffered`, `ability_gating.js`), and offered and drawn exactly
-  // there.
+  // there. No version offers heroes yet (`dosHeroesOffered`, `dos_translate.js`), so MoM 1.31
+  // neither offers nor reads the hero rows; the matrix's hero code is kept, and read below with
+  // the switch stated on.
   state.version = 'mom_1.31';
+  evalInContext(context, 'pageState.matrix = ' + JSON.stringify({
+    a: [{ key: 'heroRank', enabled: true, value: 'commander' }], b: [], global: [] }) + ';');
+  const unoffered = { rank: 'captain', extraTalents: { casting: 1 } };
+  assertEqual(JSON.stringify(read('matrixHeroState')('a', unoffered)), JSON.stringify(unoffered),
+    'a version that offers no heroes does not read stored hero settings');
+  assertEqual(read("matrixPropertyRowShown('a', {key:'heroRank'}, 'mom_1.31')"), false,
+    'a version that offers no heroes hides its stored hero-rank matrix row');
+  assertEqual(read("matrixPropertyCandidates('a')").some(row => row.key === 'heroRank'), false,
+    'a version that offers no heroes offers no hero-rank row');
+  const heroesOffered = read('dosHeroesOffered');
+  evalInContext(context, "dosHeroesOffered = version => version === 'mom_1.31'");
   const extrasOffered = read("heroTalentControlsOffered('mom_1.31')");
   evalInContext(context, 'pageState.matrix = ' + JSON.stringify({
     a: [{ key: 'level', enabled: true, value: 'veteran' },
@@ -177,6 +190,7 @@ function runMatrixRosterParityChecks() {
     { aHeroRank: 'commander', aHeroExtra_might: '2' })),
     JSON.stringify({ rank: 'commander', extraTalents: { might: 2 } }),
     'saved hero controls retain a globally offered addition for native per-hero validation');
+  context.dosHeroesOffered = heroesOffered;
   evalInContext(context, 'pageState.matrix = { a: [], b: [], global: [] };');
 
   let compared = 0;
@@ -309,8 +323,9 @@ function runMatrixRosterParityChecks() {
 }
 
 // The matrix's roster rows are the picker list (`rosterPickerList`) without its heroes
-// (`matrixOffersRosterEntry`), in every version; MoM 1.31's list holds heroes, so the filter is
-// seen to remove some.
+// (`matrixOffersRosterEntry`), in every version. No version's list holds heroes while none offers
+// them (`dosHeroesOffered`, `dos_translate.js`); with the switch stated on for MoM 1.31 its list
+// holds heroes, so the filter is seen to remove some.
 function runMatrixRosterRowChecks(context, state) {
   const read = expression => evalInContext(context, expression);
   const rows = read(`(function (version) {
@@ -324,10 +339,21 @@ function runMatrixRosterRowChecks(context, state) {
     const expected = picker.filter(entry => !entry.hero).map(entry => entry.id);
     assertEqual(JSON.stringify(rowIds), JSON.stringify(expected),
       `${version}: the matrix's roster rows are the picker list without its heroes`);
-    if (version === 'mom_1.31') {
-      assert(picker.length > expected.length,
-        'mom_1.31: the picker list holds heroes the matrix rows leave out');
-    }
+    assertEqual(picker.length, expected.length,
+      `${version}: the picker list holds no heroes while the version offers none`);
+  }
+  const heroesOffered = read('dosHeroesOffered');
+  read("dosHeroesOffered = version => version === 'mom_1.31'");
+  try {
+    state.version = 'mom_1.31';
+    const { picker, rows: rowIds } = rows('mom_1.31');
+    const expected = picker.filter(entry => !entry.hero).map(entry => entry.id);
+    assertEqual(JSON.stringify(rowIds), JSON.stringify(expected),
+      "mom_1.31, heroes offered: the matrix's roster rows are the picker list without its heroes");
+    assert(picker.length > expected.length,
+      'mom_1.31, heroes offered: the picker list holds heroes the matrix rows leave out');
+  } finally {
+    context.dosHeroesOffered = heroesOffered;
   }
   read('delete unitComboboxData.a');
 }

@@ -284,13 +284,23 @@ function runWriteLogChecks(ctx) {
 }
 
 // The hero records and their readers on fixture cards, prepared as the page prepares them, in a
-// context that loads the fixtures. Card b's extra talent picks are stated again after the
-// applier, whose version gating clears them while MoM 1.31 does not offer their controls
-// (`heroTalentControlsOffered`, `ability_gating.js`): these checks are of the port's hero records,
-// which the picks reach once offered.
+// context that loads the fixtures. No version offers heroes yet (`dosHeroesOffered`,
+// `dos_translate.js`), so a hero card is unsupported; these checks are of MoM 1.31's hero port,
+// which is kept, and state the switch on in their own context once that refusal is checked.
+// Card b's extra talent picks are stated again after the applier, whose version gating clears
+// them while MoM 1.31 does not offer their controls (`heroTalentControlsOffered`,
+// `ability_gating.js`): the picks reach the port's hero records once offered.
 function runHeroRecordChecks() {
   const ctx = loadCalculatorContext({ fixtures: true });
   const run = expression => evalInContext(ctx, expression);
+  const refused = run(`(() => {
+    const state = presetToCardState('charmedPoisonMoM', PRESETS.charmedPoisonMoM,
+      { version: 'mom_1.31' });
+    return portPrepareCards(state.a, state.b, state.globals).b.unsupported;
+  })()`);
+  assert(Array.isArray(refused) && refused.includes('Defender: Heroes are not supported for this version yet'),
+    `a MoM 1.31 hero card is unsupported while heroes are not offered (${JSON.stringify(refused)})`);
+  run("dosHeroesOffered = version => version === 'mom_1.31'");
   const prepared = name => run(`(() => {
     const preset = PRESETS[${JSON.stringify(name)}];
     const gated = presetToCardState(${JSON.stringify(name)}, preset, { version: 'mom_1.31' });

@@ -352,8 +352,19 @@ function runCardStateProjectionChecks(ctx) {
     { ...handBuiltGlobals('mom_1.31'), chaosSurgeHeld: true });
   assertEqual(`${surge.g.players[0].Globals[0x0A]}/${surge.g.players[1].Globals[0x0A]}`, '1/0',
     "Player 0 holds Chaos Surge states player 0's Globals[OE_CHAOS_SURGE] alone");
-  refused({ identity: { ...cardState('a').identity, isHero: true } }, {},
-    /Hero: only the game's own heroes can be calculated/, 'a custom hero without a native template');
+  // No version offers heroes yet (`dosHeroesOffered`, `dos_translate.js`); MoM 1.31's hero port
+  // is kept, and its own refusal of a custom hero is read with the switch stated on.
+  const customHero = { identity: { ...cardState('a').identity, isHero: true } };
+  refused(customHero, {}, /^Attacker: Heroes are not supported for this version yet$/,
+    'a hero while heroes are not offered');
+  const heroesOffered = read('dosHeroesOffered');
+  evalInContext(ctx, "dosHeroesOffered = version => version === 'mom_1.31'");
+  try {
+    refused(customHero, {}, /Hero: only the game's own heroes can be calculated/,
+      'a custom hero without a native template');
+  } finally {
+    ctx.dosHeroesOffered = heroesOffered;
+  }
   refused({}, { hurricane: true }, /^Hurricane is not available in this version$/,
     'a global the port does not execute');
   refused({}, { strategicDefender: 'a' }, /^Overland defender is not available in this version$/,

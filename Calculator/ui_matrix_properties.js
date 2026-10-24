@@ -218,7 +218,7 @@ function matrixPropertyCandidates(box) {
   // shared with the card's row hiding and `applyVersionGating`.
   const list = matrixCardFields(version).filter(field => !MATRIX_CARD_SHOWN_WHEN[field.matrix.key])
     .map(field => ({ key: field.matrix.key, label: field.matrix.label }));
-  if (isMoM131Version(version)) list.push({ key: 'heroRank', label: 'Hero rank' });
+  if (dosHeroesOffered(version)) list.push({ key: 'heroRank', label: 'Hero rank' });
   // The extra talent rows are the card's Extra talent selects, under the same switch
   // (`heroTalentControlsOffered`, `ability_gating.js`), here and in the two sites below.
   if (heroTalentControlsOffered(version)) {
@@ -333,7 +333,7 @@ function matrixSideSetting(prefix, key) {
 function matrixHeroState(prefix, base) {
   const hero = base || defaultCardHeroState();
   const extraTalents = { ...hero.extraTalents };
-  if (!isMoM131Version(pageState.version)) {
+  if (!dosHeroesOffered(pageState.version)) {
     return { rank: hero.rank, extraTalents };
   }
   for (const def of heroTalentControlsOffered(pageState.version) ? heroExtraControlDefs() : []) {
@@ -441,7 +441,7 @@ function matrixPropertyRowShown(box, row, version) {
     return globalEnchantmentAllowedForVersion(def.key, version);
   }
   if (def.abil && abilityVersionGated(def.abil, version)) return false;
-  if (def.hero && !isMoM131Version(version)) return false;
+  if (def.hero && !dosHeroesOffered(version)) return false;
   if (def.heroExtra && !heroTalentControlsOffered(version)) return false;
   if (row.key === 'armor' && !versionHasArmorQuality(version)) return false; // no armor in MoM
   return true;

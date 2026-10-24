@@ -218,12 +218,13 @@ function pageStateSelectUnit(state, side, selection) {
 }
 
 // The selection `selection` of `from`'s roster carried over to `version`: the record of the same
-// name, or of its `UNIT_NAME_ALIASES` name, else custom. A hero carries over only into MoM 1.31.
+// name, or of its `UNIT_NAME_ALIASES` name, else custom. A hero carries over only into a version
+// that offers heroes (`dosHeroesOffered`, `dos_translate.js`).
 function carriedSelection(selection, from, version) {
   if (selection === 'custom') return 'custom';
   const { name } = pageStateRosterRecord(selection, from);
   const units = rosterRecordsForVersion(version)
-    .filter(record => record.category !== 'Heroes' || isMoM131Version(version));
+    .filter(record => record.category !== 'Heroes' || dosHeroesOffered(version));
   const carried = units.find(record => record.name === name)
     || (UNIT_NAME_ALIASES[name] && units.find(record => record.name === UNIT_NAME_ALIASES[name]));
   return carried ? String(carried.id) : 'custom';
@@ -527,6 +528,26 @@ function savedCardWithRosterStatement(card, selection, version) {
   if (!unit || Object.prototype.toString.call(card) !== '[object Object]'
       || Object.prototype.toString.call(card.abilities) !== '[object Object]') return card;
   return withRosterRecordStatement(card, unit, version);
+}
+
+// Side `{ selection, card }` of a saved state restored under `version`, `card` already carrying
+// its record's statement (`savedCardWithRosterStatement`). A roster selection of a hero in a
+// version that offers no heroes (`dosHeroesOffered`, `dos_translate.js`), which its picker does
+// not list, restores as the custom card a version switch carries such a hero to
+// (`carriedSelection`, `cardForSelection`): the record's numbers under a custom identity that
+// still states the hero, which the card is unsupported for and whose Hero row shows so that it
+// can be unticked. Any other side is returned as it is.
+function savedHeroSelectionAsCustom(selection, card, version) {
+  if (typeof selection !== 'string' || selection === 'custom' || dosHeroesOffered(version)) {
+    return { selection, card };
+  }
+  const unit = rosterRecordsForVersion(version).find(record => String(record.id) === selection);
+  if (!unit || unit.category !== 'Heroes'
+      || Object.prototype.toString.call(card) !== '[object Object]'
+      || Object.prototype.toString.call(card.identity) !== '[object Object]') {
+    return { selection, card };
+  }
+  return { selection: 'custom', card: cardForSelection(card, 'custom', version) };
 }
 
 // The card a saved card state restores as, on side `prefix` under `version`: every ability row

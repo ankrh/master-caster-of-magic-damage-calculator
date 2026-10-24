@@ -21,8 +21,9 @@ function loadUnitDatabase(version) {
 const unitComboboxData = {};
 
 // The roster picker's list under `version`: the records of `units` in category order, then by sort
-// order or cost, as `{ id, name, cat, hero }`. Outpost settlers, the Floating Island and, outside
-// MoM 1.31, the heroes are not offered. The list is what a restore accepts (`ui_state.js`); the
+// order or cost, as `{ id, name, cat, hero }`. Outpost settlers, the Floating Island and, in a
+// version that offers no heroes (`dosHeroesOffered`, `dos_translate.js`), the heroes are not
+// offered. The list is what a restore accepts (`ui_state.js`); the
 // search dropdown (`initUnitCombobox`) and the matrix's roster rows (`matrixOffersRosterEntry`,
 // `ui_matrix.js`) show it without its heroes.
 function rosterPickerList(units, version) {
@@ -50,7 +51,7 @@ function rosterPickerList(units, version) {
   for (const u of units) {
     if (u.abilities && u.abilities.includes('CreateOutpost')) continue;
     if (u.name === 'Floating Island') continue;
-    if (u.category === 'Heroes' && !isMoM131Version(version)) continue;
+    if (u.category === 'Heroes' && !dosHeroesOffered(version)) continue;
     const cat = CAT_NORMALIZE[u.category] || u.category;
     if (!groups[cat]) groups[cat] = [];
     groups[cat].push(u);
@@ -109,7 +110,11 @@ function syncUnitDisplay(prefix) {
   if (hiddenEl.value === 'custom') {
     searchEl.value = '';
   } else {
-    const u = (unitComboboxData[prefix] || []).find(u => u.id === hiddenEl.value);
+    // A hero a fixture selects in a version that offers none is not in the picker list
+    // (`rosterPickerList`); it still shows its record's name.
+    const version = document.getElementById('gameVersion').value;
+    const u = (unitComboboxData[prefix] || []).find(u => u.id === hiddenEl.value)
+      || (unitDatabases[version] || []).find(u => String(u.id) === hiddenEl.value);
     searchEl.value = u ? u.name : '';
   }
 }
