@@ -67,6 +67,15 @@ state by where the unit is placed. Terror is offered, because it also lowers the
 The Guiding Beacon, Divine Barrier and Soul Linker auras, hero abilities, are not offered until
 heroes are supported (user, 2026-10-24).
 
+In CoM2 (user, 2026-10-25), Sanctify, Clairvoyance, Ruler of Heaven, Darkest Hour, Evil Omens,
+Call the Wild, Roots of Genesis, Sorcery Conjunction, Counter Magic, Mana Leak, Call Lightning,
+Gate of Hades, Consecration, Fate Mastery, Alchemy and Altar of Battle are not offered, because
+nothing in a click reads them, another control already states their outcome, or the Rulings take
+the cast as landed. Stasis is not offered, because it only stops the unit acting, so the attack is
+not made. Confusion, Possession and Creature Binding only move a unit to the other side, which the
+cards state by where the unit is placed. The Guiding Beacon, Prayermaster, Divine Barrier, Soul
+Linker and Leadership auras, hero abilities, are not offered until heroes are supported.
+
 Game bugs are reproduced faithfully, except where a deliberate deviation below says otherwise. The source of truth for formulas and sequence is the binaries, `WIZARDS.EXE` and `CASTER.EXE`. Gaps in the reconstructed source are filled as `TASKS.md` rows, by the method *Working on tasks* names.
 
 ## Sources and authority
@@ -111,10 +120,12 @@ Where the calculator cannot know what happened before the click, these rulings d
   plus the spell's resistance modifier leaves no face of the die above it, fails as it does
   against an immunity: the unit cannot have been affected, and the curse is refused.
 - A spell whose effect is one of several outcomes drawn at random (MoM 1.31 Warp Creature, Chaos
-  Channels) is stated by the control for its outcome, which is assumed drawn. An outcome the
-  engine's draw can never produce for the unit, such as Chaos Channels' Wings on a flying unit, is
-  refused, as the engine's own reroll would refuse it. Marking two outcomes of one spell states two
-  casts, each admitted against the records the earlier one left.
+  Channels; CoM2 Warp Creature, whose draw repeats until it picks a warp the unit lacks,
+  `WarpCreatureEffect` `$5C8E34`, and Chaos Channels) is stated by the control for its outcome,
+  which is assumed drawn. An outcome the engine's draw can never produce for the unit, such as Chaos
+  Channels' Wings on a flying unit, is refused, as the engine's own reroll would refuse it. Marking
+  two outcomes of one spell states two casts, each admitted against the records the earlier one
+  left.
 - In CoM 1, each draw of Mystic Surge's grant loop (`com1:0x80DEF`) is taken to select Mystic
   Surge's own enchantment bit, so the loop grants nothing beyond it; an enchantment a draw could
   grant is stated by its own control. A Combat Summoned Demon's draw in the combat-summon loader
@@ -122,8 +133,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   (`0x75D3D..0x75D4D`: save modifier −4, Life Steal and Death Touch, no Caster 40) or kept its
   row's Caster 40; either way it is loaded, counted and active.
 - A spell that can be cast in combat but not overland is modelled as a combat cast.
-- A spell that can also be cast overland is modelled as an overland cast, stored on the
-  persistent unit record before the combat loads.
+- A spell that can also be cast overland is modelled as an overland cast, stored on the persistent
+  unit record before the combat loads. In CoM2 Discipline's card states whether it was cast overland
+  or in combat (user, 2026-10-25), since its level-4 tier reads the layer it was cast in: movement
+  overland, Negate First Strike in combat (`Units.RecalculateUnits.pas`:1563, 1571).
 - Marked effects are admitted in stages. A conversion is an effect that can change whether
   another request is admitted (MoM 1.31: Chaos Channels, Black Channels, Lycanthropy, Zombie
   Mastery and the game's other undead conversions; CoM 1: Chaos Channels, Lycanthropy, Zombie
@@ -151,6 +164,14 @@ Where the calculator cannot know what happened before the click, these rulings d
   and has no overland existence: a request for a spell that cannot be cast in combat is refused
   on it, as after a return, and a request for a spell that can be cast in combat runs on it as a
   combat cast, after the summon.
+  In CoM2 the unit of a card marked Combat Summoned is likewise created by the summon during the
+  combat, by `NewUnit` on the combat square (`Spells.CombatSummonUnit.pas`:95–109), and has no
+  overland existence: a request for a spell that cannot be cast in combat is refused on it, and a
+  request for a spell that can be cast in combat runs on it as a combat cast, after the summon.
+  Its Lesser Demon control states that a Demon Lord's Summon Demon (`spells.ini` [191]) made it,
+  so that summon's Demon Lord stores apply: no mana, and Life Steal −2
+  (`Spells.CombatSummonUnit.pas`:134–146). The control is refused on a card that is not a roster
+  Demon, unit 169, the spell's `SummonedUnit`.
   In MoM 1.31 and CP 1.60 a roster card of a type that exists only as a combat summon (Fire
   Elemental, Earth Elemental, Air Elemental, Phantom Beast, Phantom Warriors and Demon: the types
   `Battle_Unit_Is_Summoned_Creature` names, `0x9F0B2`) states a unit a summon created during the
@@ -215,9 +236,18 @@ Where the calculator cannot know what happened before the click, these rulings d
   (`com1:0x8F0F2..0x8F106`). The other reads of player 0 change nothing the calculator publishes
   and are not modelled beyond the ported routines
   (`Reference docs/DOS reconstructed/F444.player-zero.evidence.md`).
-- In CoM 1 a card's Eternal Night control states that the wizard of the card's original side
-  holds Eternal Night, and the globals' Eternal Night count, 0 to 3, states how many players who
-  own neither card's side hold it (`com1:0x90B11`).
+- In CoM 1 a card's Eternal Night control states that the wizard of the card's original side holds
+  Eternal Night, and the globals' Eternal Night count, 0 to 3, states how many players who own
+  neither card's side hold it (`com1:0x90B11`). In CoM2 the same two controls state the same
+  holders: each holder lowers the resistance of the non-Death units it does not own, and any holder
+  applies Darkness's effect whether or not Darkness is cast, with the Death units' attack and
+  defense bonus twice (`Units.RecalculateUnits.pas`:1925–1932, 2166–2176).
+- In CoM2 the Chaos Surge and Blazing Eyes controls state how many players hold each; the
+  recalculation counts every player's flag with no owner test (`Units.RecalculateUnits.pas`:
+  1821–1845, 1887–1898). A card's Ruler of Underworld control states that the wizard of the
+  card's original side holds it, and the globals' Ruler of Underworld, another holder, that a
+  player who owns neither card's side holds it: a holder other than a unit's owner takes the
+  magic from its weapons (`Units.RecalculateUnits.pas`:612–625).
 - A DOS combat enchantment the globals frame states for the whole battlefield rather than for one
   card's side (in MoM 1.31: True Light, Darkness and Warp Reality; in CoM 1: Darkness and Warp
   Reality) is cast by player 0, the wizard of card A's side.
@@ -258,9 +288,11 @@ Where the calculator cannot know what happened before the click, these rulings d
   target is not applied; the spell's own admission is. CoM 1's combat-start pass acts on the units
   before the first action (`com1:0x6C580`: Cloud of Shadow's Mana Leak and Terror, from
   `0x9E8C0`); it is a combat-start pass, not a round before the click, and runs.
-- In CoM 1 every Terror cower roll before the click (`com1:0x6C763`) is taken as resisted, so
-  Terror stops no unit. A marked Terror states that the opposing side holds Terror (combat
-  enchantment `0x10`/`0x11`) and that the preparation pass has marked the unit (`0x6C73D`).
+- In CoM 1 every Terror cower roll before the click (`com1:0x6C763`) is taken as resisted, so Terror
+  stops no unit. A marked Terror states that the opposing side holds Terror (combat enchantment
+  `0x10`/`0x11`) and that the preparation pass has marked the unit (`0x6C73D`). In CoM2 too, every
+  Terror cower roll before the click is taken as resisted; a marked Terror states that the opposing
+  side holds Terror (`CGTerror`, read at `Units.RecalculateUnits.pas`:2368).
 - In CoM 1 the battle records at the click are those one more all-unit rebuild
   (`Calc_Battlefield_Bonuses`, `com1:0x99874`) leaves after the last request's: the combat is
   taken to have recalculated its units once more before the click, as each round's preparation
@@ -275,14 +307,20 @@ Where the calculator cannot know what happened before the click, these rulings d
   `0x6D299`) passes unless a ported store leaves none, such as the preparation pass's store for a
   unit in Black Sleep (`0x6C9CF`; in CoM 1 also Stasis, `com1:0x6C9B4`) or
   `Battle_Unit_Moves2`'s return while `Web_HP` is positive. Entangle's loss of movement (MoM 1.31,
-  CP 1.60 and CoM 1) is movement, and is not offered.
-- A custom card's unit that has a ranged attack and no Caster flag (in CoM 1, which spends
-  ammunition on every ranged click, any custom card's unit that has a ranged attack) is stated
-  with 4 ammunition, the number the roster's shot-using units carry; a roster unit keeps its own.
+  CP 1.60, CoM 1 and CoM2) is movement, and is not offered.
+- A custom card's unit that has a ranged attack and no Caster flag (in CoM 1 and CoM2, which spend
+  ammunition on every ranged click, any custom card's unit that has a ranged attack; CoM2:
+  `Combat.PerformAttacks.pas`:103–113) is stated with 4 ammunition, the number the roster's
+  shot-using units carry (in CoM2, the most common of the roster's 2 to 10); a roster unit keeps
+  its own.
   The engine's ammunition tests then run as written.
 - A custom card's `unit_types` row is zero in every byte the card does not state, except
   `Move_Halves`, which is 1, so that the attacker has movement left (MoM 1.31 `Unit_Moves2`
   reads it at `0x985B2`).
+- A custom card's CoM2 unit is the record the `UNITS.INI` loader builds from a section stating
+  only the card's keys: every other key takes the loader's default
+  (`Reference docs/Caster binary/F273.1e.reconstruction.md`, the key table), except `Moves`,
+  which is 1, so that the attacker has movement left.
 - The MoM 1.31 Haste repeat's stale read of battle unit 3's ranged type (`131:0x9936C`) is taken
   as not magic, so the attacker's own Caster flag decides between the mana and ammunition branches.
 - Damage Taken is the damage the unit has when the click is made. Healing the engine applies
@@ -330,7 +368,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   ammunition and mana the rulings above state.
 - A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
   Crusher, or in CoM 1 also by Disrupt or Cracks Call (`com1:0x82EC9`), which store the same value.
-  Damaged city walls are walls whose every segment is damaged.
+  Damaged city walls are walls whose every segment is damaged. In CoM2 a damaged segment is one in
+  state 2 of the combat wall-state array, which `destroywall` stores after a Wall Crusher attack
+  (`Combat.AttackAndWallHelpers.pas`:324–329; `Combat.PerformAttacks.pas`:92, 147).
 - Card A's unit makes the click and is the tactical attacker; card B's is the tactical
   defender. Which side is the strategic attacker and which the strategic defender is stated by
   the globals' Overland defender control, and a city on the combat square belongs to the
@@ -338,6 +378,14 @@ Where the calculator cannot know what happened before the click, these rulings d
   B's side is the strategic defender.
 
 In MoM 1.31, CP 1.60 and CoM 1, each Received holy bonus and Received resistance to all control states the strongest contribution supplied by off-card units of that card’s original side. Received resistance to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
+
+In CoM2, each Received holy bonus and Received resistance to all control states the strongest
+contribution supplied by off-card units of that card's original side on its unit's overland
+tile. At each `BuildAuraTable` (`Units.RecalculateUnits.pas`:2492), these stated contributions
+enter the aura table as a provider's do, under the Holy Bonus and Prayermaster kinds, which keep
+the largest value per tile, owner and kind (`AddtoAuraTable`, :2753–2767). Off-card units supply
+no other state and are not combat participants. The receiving unit reads the entries of its
+current owner as the engine does (:2512–2518).
 
 In MoM 1.31, CP 1.60 and CoM 1, the Ally has Wind Walking control states that another unit of the card's original side holds Wind Walking. The engine's water participation test (MoM 1.31 `FUN_9E979`) reads that unit as one of the side's units; it supplies no other state and is not a combat participant.
 

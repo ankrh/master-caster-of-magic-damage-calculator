@@ -195,8 +195,7 @@ effect; citations are under `Reference docs/Caster binary/`.
 - Breakthrough: a checkbox; the card's Fantastic, Non-Corporeal and Combat Summoned state picks
   the package (`Units.RecalculateUnits.pas`:2086–2120).
 - Discipline: a select stating whether it was cast overland or in combat; the combat cast's level
-  4 tier is Negate First Strike (`Units.RecalculateUnits.pas`:1541–1574). Needs F851's exception
-  to the overland-cast Ruling.
+  4 tier is Negate First Strike (`Units.RecalculateUnits.pas`:1541–1574).
 - Add to the card: Bloodsucker (`Combat.ApplyAttack.pas`:632–640), Heroism, Crusade, the Warlord
   retort, Flight, Wind Mastery, Web, Mass Invisibility, and Terror as a curse whose cower roll is
   taken as resisted.
@@ -229,7 +228,7 @@ effect; citations are under `Reference docs/Caster binary/`.
 
 Approved 2026-10-25 by the user in conversation. Category: **decision**. As F818 for CoM 1: for
 each CLAUDE.md Ruling and deviation that cites DOS addresses or names DOS versions, propose its
-CoM2 form or its absence through `PROPOSALS.md`. Proposed 2026-10-25: the not-offered paragraph,
+CoM2 form or its absence through `PROPOSALS.md`. In CLAUDE.md since 2026-10-25: the not-offered paragraph,
 the random-outcome spells, Discipline's cast layer, Combat Summoned and Lesser Demon, Eternal
 Night, Chaos Surge, Blazing Eyes and Ruler of Underworld, Terror, Entangle, the custom card's
 ammunition and record, damaged walls, and the received bonuses. Remaining, by what each needs:
