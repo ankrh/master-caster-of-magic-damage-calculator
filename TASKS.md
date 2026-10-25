@@ -205,7 +205,7 @@ effect; citations are under `Reference docs/Caster binary/`.
   `CoM2 binary - unit recalculation.md`, *Spell Ward*); Blur (F378); Bad Moon, Good Moon and
   Nature Conjunction; Flying Fortress (`Units.RecalculateUnits.pas`:2332–2335); Eternal Night,
   other holders, a count (`Units.RecalculateUnits.pas`:1926–1932); Ruler of Underworld, another
-  holder, a checkbox (`Units.RecalculateUnits.pas`:612–620); Chaos Surge and Blazing Eyes as
+  holder, a checkbox (`Units.RecalculateUnits.pas`:612–625); Chaos Surge and Blazing Eyes as
   counts of holders, the latter labelled Blazing Eyes holders. The counts' ranges wait on the
   player count (F852, F853).
 - Globals once reconstructed: Cloud of Shadow, whose reader is not confirmed (no read in
@@ -229,19 +229,26 @@ effect; citations are under `Reference docs/Caster binary/`.
 
 Approved 2026-10-25 by the user in conversation. Category: **decision**. As F818 for CoM 1: for
 each CLAUDE.md Ruling and deviation that cites DOS addresses or names DOS versions, propose its
-CoM2 form or its absence through `PROPOSALS.md`. Leads: the conventions `tools/caster_oracle.py`
-and `tools/caster_attack_oracle.py` name (combat entry, the map, the players, draws, the direct
-attack call); which player the card's sides are (F853); the conversions CoM2 declares and their
-order. Answers from F459, F521, F853 and F854 are inputs where a Ruling cites an address.
-The control set (*CoM2 control set*) needs: Discipline's combat cast as an exception to the
-overland-cast Ruling (user, 2026-10-25); Terror's cower roll taken as resisted, as in CoM 1; how
-a unit marked Undead acquired `EncUndead` (`Units.RecalculateUnits.pas`:1649–1660 reads it; no
-writer outside Blood Lust and Animated is reconstructed); Raise Dead's and Animate Dead's
-returns; and the Lesser Demon sub-control's admission.
-Also: CoM2 publishes the net HP loss `CLAUDE.md` *Architecture* states (user, 2026-10-25), bonus
-HP included; state which record CoM2's remaining HP after the click is read from, since
-`Combatheal` writes `BaseUnits.bonushp` while `HpPerFigure` reads the calculated record
-(`Reference docs/Modern solver design.md`, *Damage categories and record*).
+CoM2 form or its absence through `PROPOSALS.md`. Proposed 2026-10-25: the not-offered paragraph,
+the random-outcome spells, Discipline's cast layer, Combat Summoned and Lesser Demon, Eternal
+Night, Chaos Surge, Blazing Eyes and Ruler of Underworld, Terror, Entangle, the custom card's
+ammunition and record, damaged walls, and the received bonuses. Remaining, by what each needs:
+- F459: combat entry and its retreat test, the rounds and combat-start passes before the click,
+  the records at the click, the city context and City positions, the click grid, the loader's
+  set-aside units, combat summons in a water battle, and the node aura's form.
+- F521: the click's ranged-or-melee choice and the melee click's spent shots.
+- F853: which players the card's sides are, the target-screen side, and the side a
+  battlefield-wide combat enchantment is cast by; the ranges of the holder counts (also F852).
+- F854: the city-build grants of `CreateUnit.CAS`, the stored level, the Fantastic rows as
+  created, and the custom card's answers to type-row tests.
+- F856: the conversions CoM2 declares and their order, the Undead marker (`EncUndead` is read at
+  `Units.RecalculateUnits.pas`:1649–1660; no writer outside Blood Lust and Animated is
+  reconstructed), Raise Dead's and Animate Dead's returns, and Exaltation against Damage Taken.
+- F857: the attacker's movement left, and the water participation the ally control states.
+- The record CoM2's remaining HP after the click is read from, for the net HP loss `CLAUDE.md`
+  *Architecture* states: `Combatheal` writes `BaseUnits.bonushp` while `HpPerFigure` reads the
+  calculated record (`Reference docs/Modern solver design.md`, *Damage categories and record*).
+Leads: the conventions `tools/caster_oracle.py` and `tools/caster_attack_oracle.py` name.
 
 ## F852 — `Caster.exe` record layouts
 
