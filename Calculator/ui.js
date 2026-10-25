@@ -77,8 +77,7 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
     const isPeak = peakProb > 0 && Math.abs(p - peakProb) < 1e-15;
 
     const value = d + offset;
-    // Below zero, a total's axis is HP gained (CLAUDE.md, *Input/output contract*).
-    let dmgLabel = opts && opts.netHp && value < 0 ? `${value} (${-value} gained)` : '' + value;
+    let dmgLabel = '' + value;
     if (showSkulls && killThresholds.has(value)) {
       dmgLabel += ' ☠';
     }
@@ -673,7 +672,7 @@ function renderResults(state, card) {
   renderBreakdownGrid(result);
   if (result.refusal || result.invalid.length) renderRefusedClick(result);
   // Each side's total is its net HP loss over the click (CLAUDE.md, *Architecture*).
-  const total = { showSkulls: true, netHp: true };
+  const total = { showSkulls: true };
   renderDistPanel(document.getElementById('distA'), 'Mean damage to attacker', a.damage,
     a.hitsPerFigure, a.figures, { ...total, firstFigRem: aFirstFigRem, pDestroy: a.destroyed });
   renderDistPanel(document.getElementById('distB'), 'Mean damage to defender', b.damage,
