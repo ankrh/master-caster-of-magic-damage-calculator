@@ -189,6 +189,57 @@ test('keyboard focus shows and refreshes the changes by cause; Enter switches to
   expectNoConsoleErrors(errors);
 });
 
+// Hover follows the pointer; a click pins the tooltip, which then stays put and keeps its owner
+// while the pointer moves over other controls; a press on the output or its button does the same
+// thing whether or not the pointer moves a pixel while the button is down; a press elsewhere closes it.
+test('a clicked output pins its tooltip; a 1-px drag during a press changes nothing; a press elsewhere closes it', async ({ page }) => {
+  const errors = await openCalculator(page);
+  await page.setViewportSize({ width: 1280, height: 1200 });
+  await applySyntheticPreset(page, 'modifierTracesLevelled', LEVELLED_CARDS);
+  const output = page.locator('#aAtkMod');
+  const tip = page.locator('#tt');
+  const summary = await output.getAttribute('data-tooltip');
+  const log = await output.getAttribute('data-tooltip-log');
+  const box = await output.boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  const tipAt = async () => { const b = await tip.boundingBox(); return [b.x, b.y]; };
+
+  await page.mouse.move(x, y);
+  await expect(tip).toHaveText(summary + TO_LOG);
+  const hovered = await tipAt();
+  await page.mouse.move(x + 3, y);
+  expect(await tipAt()).toEqual([hovered[0] + 3, hovered[1]]);
+
+  for (const drag of [0, 1]) {
+    await page.mouse.click(5, 5);
+    await expect(tip).toBeHidden();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    if (drag) await page.mouse.move(x + drag, y);
+    await page.mouse.up();
+    await expect(tip).toHaveText(log + TO_CAUSES);
+    const pinned = await tipAt();
+    await page.mouse.move(x - 2, y + 1);
+    await page.mouse.move(x + 40, y + 30, { steps: 8 });
+    await page.locator('#aAtk').hover();
+    expect(await tipAt()).toEqual(pinned);
+    await expect(tip).toHaveText(log + TO_CAUSES);
+
+    const toggle = await page.locator('#tt .tt-toggle').boundingBox();
+    const tx = toggle.x + toggle.width / 2, ty = toggle.y + toggle.height / 2;
+    await page.mouse.move(tx, ty);
+    await page.mouse.down();
+    if (drag) await page.mouse.move(tx + drag, ty);
+    await page.mouse.up();
+    await expect(tip).toHaveText(summary + TO_LOG);
+    await page.mouse.move(tx + 30, ty + 20, { steps: 5 });
+    await expect(tip).toHaveText(summary + TO_LOG);
+  }
+  await page.mouse.click(5, 5);
+  await expect(tip).toBeHidden();
+  expectNoConsoleErrors(errors);
+});
+
 for (const version of portedVersions()) {
   test(`every calculated stat on both cards shows its changes by cause and its write log (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);

@@ -1186,6 +1186,13 @@ function initTooltip() {
     placeTooltip(x, y);
   }
 
+  // The owner's mode decides where the overlay stands and what moves it:
+  // - 'hover': follows the pointer; leaving the element closes it.
+  // - 'focus': keyboard focus on a control, anchored below it; hovering elsewhere replaces it.
+  // - 'pinned': a calculated output clicked or keyboard-focused, or any tooltip pressed on. It
+  //   stands still, at the point it was pinned relative to its element (`dx`, `dy`) or below the
+  //   element, until a press elsewhere, Escape, or focus leaving its output closes it.
+  // - 'touch': a long-press, anchored below the control until the next tap or scroll.
   function renderActiveTooltip() {
     const el = activeTooltip && activeTooltip.el;
     if (el && !el.isConnected) { hideTooltip(); return; }
@@ -1209,8 +1216,11 @@ function initTooltip() {
     }
     tip.style.display = 'block';
     describeAnchor(activeTooltip.anchor, true);
-    if (activeTooltip.mode === 'pointer') {
+    if (activeTooltip.mode === 'hover') {
       positionTooltipAtPointer(activeTooltip.x, activeTooltip.y);
+    } else if (activeTooltip.mode === 'pinned' && activeTooltip.dx !== undefined) {
+      const r = el.getBoundingClientRect();
+      positionTooltipAtPointer(r.left + activeTooltip.dx, r.top + activeTooltip.dy);
     } else {
       positionTooltipAtElement(el);
     }
@@ -1228,36 +1238,59 @@ function initTooltip() {
     renderActiveTooltip();
   }
 
-  document.addEventListener('mousemove', e => {
+  // Pin at a pointer position, kept relative to the element so a scroll or re-render puts the
+  // overlay back where it was pinned.
+  function pinOffsetAt(el, x, y) {
+    const r = el.getBoundingClientRect();
+    return { dx: x - r.left, dy: y - r.top };
+  }
+
+  const isPinned = () => !!activeTooltip && activeTooltip.mode === 'pinned';
+
+  // True from a mouse press until the browser has moved focus for it. A focus change the press
+  // makes belongs to the press, which the mousedown and click handlers decide; only other focus
+  // changes (the keyboard, the page) open or close a tooltip through focus.
+  let pressFocusing = false;
+  document.addEventListener('mousedown', e => {
     if (Date.now() - lastTouchAt < 800) return;
+    pressFocusing = true;
+    setTimeout(() => { pressFocusing = false; });
+    if (!activeTooltip) return;
+    if (tip.contains(e.target)) {
+      // A press in the overlay (its button, its text, its scrollbar) pins it where it stands.
+      if (activeTooltip.mode === 'hover') {
+        Object.assign(activeTooltip, { mode: 'pinned' },
+          pinOffsetAt(activeTooltip.el, activeTooltip.x, activeTooltip.y));
+      }
+      return;
+    }
+    // A press anywhere but the pinned tooltip and its element closes it.
+    if (isPinned() && !activeTooltip.el.contains(e.target)) hideTooltip();
+  }, true);
+
+  document.addEventListener('mousemove', e => {
+    if (Date.now() - lastTouchAt < 800 || isPinned()) return;
     // Keep a long chain in place while the reader moves into it to scroll.
     if (tip.contains(e.target)) return;
     if (isComboboxOpen(e.clientX, e.clientY)) { hideTooltip(); return; }
     const el = tooltipElementAtPoint(e.clientX, e.clientY);
-    const text = tooltipTextOf(el);
-    if (text) {
-      showTooltip(el, 'pointer', { x: e.clientX, y: e.clientY });
-    } else if (!(activeTooltip && activeTooltip.mode === 'focus'
-        && activeTooltip.el.dataset.tooltipLog)) {
-      // A calculated output that was clicked or focused keeps its tooltip while the pointer
-      // moves into it, to scroll the log or switch its view; leaving focus closes it.
-      hideTooltip();
-    }
+    if (tooltipTextOf(el)) showTooltip(el, 'hover', { x: e.clientX, y: e.clientY });
+    else hideTooltip();
   });
   document.addEventListener('mouseleave', () => {
-    if (!activeTooltip || activeTooltip.mode !== 'focus') hideTooltip();
+    if (activeTooltip && activeTooltip.mode === 'hover') hideTooltip();
   });
 
   document.addEventListener('focusin', e => {
-    if (Date.now() - lastTouchAt < 800 || isComboboxOpen()) return;
+    if (Date.now() - lastTouchAt < 800 || pressFocusing || isComboboxOpen()) return;
+    if (isPinned() && activeTooltip.anchor === e.target) return;
     const el = tooltipElementFrom(e.target);
-    if (el) showTooltip(el, 'focus', {}, e.target);
+    if (el) showTooltip(el, el.dataset.tooltipLog ? 'pinned' : 'focus', {}, e.target);
     else hideTooltip();
   });
   document.addEventListener('focusout', e => {
-    if (activeTooltip && activeTooltip.mode === 'focus' && activeTooltip.anchor === e.target) {
-      hideTooltip();
-    }
+    if (pressFocusing || !activeTooltip || activeTooltip.anchor !== e.target) return;
+    if (activeTooltip.mode === 'focus' || activeTooltip.mode === 'pinned') hideTooltip();
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
@@ -1273,15 +1306,16 @@ function initTooltip() {
       renderActiveTooltip();
     }
   });
-  // A click on a calculated output switches its view. A tap's synthetic click is left alone: a
-  // tap dismisses the tooltip, and the long-pressed tooltip's own button switches it.
+  // A click on a calculated output pins its tooltip where the click was and switches its view; a
+  // click on the output it is pinned to switches the view again. A tap's synthetic click is left
+  // alone: a tap dismisses the tooltip, and the long-pressed tooltip's own button switches it.
   document.addEventListener('click', e => {
     if (Date.now() - lastTouchAt < 800 || tip.contains(e.target)) return;
     const el = e.target.closest && e.target.closest('[data-tooltip-log]');
     if (!el) return;
     toggleTooltipView(el);
-    if (activeTooltip && activeTooltip.el === el) renderActiveTooltip();
-    else showTooltip(el, 'pointer', { x: e.clientX, y: e.clientY });
+    if (isPinned() && activeTooltip.el === el) renderActiveTooltip();
+    else showTooltip(el, 'pinned', e.detail ? pinOffsetAt(el, e.clientX, e.clientY) : {});
   });
 
   // Touch: long-press (500ms, without moving) on a tooltip-bearing control
@@ -1325,7 +1359,7 @@ function initTooltip() {
   }, { passive: true });
   document.addEventListener('scroll', e => {
     if (tip.contains(e.target)) return;
-    if (activeTooltip && activeTooltip.mode === 'focus') renderActiveTooltip();
+    if (activeTooltip && (activeTooltip.mode === 'focus' || isPinned())) renderActiveTooltip();
     else hideTooltip();
   }, true);
   window.addEventListener('resize', renderActiveTooltip);
