@@ -1,4 +1,4 @@
-# INSTRUMENT: unit records of a modern version (CoM2 1.05.11, Warlord 1.5.12.9) computed by Caster.exe itself under CPU emulation, after stated units, wizards, combat globals and spell requests. Read by whoever checks a modern port's stats or request outcomes against the game.
+# INSTRUMENT: unit records of a modern version (CoM2 1.05.11, Warlord 1.5.12.9) computed by Caster.exe itself under CPU emulation, after stated units, wizards, a city, combat globals and spell requests. Read by whoever checks a modern port's stats or request outcomes against the game.
 """Run Caster.exe's own unit and spell routines over a stated engine state.
 
 This executes the game's code, not a reconstruction of it, on the machine of
@@ -13,6 +13,11 @@ offsets are `tools/caster_record_layout.py`'s `unitT`, which the reconstruction 
 `Wizards[w]` (0..13) is the corrected `WizardT` of that module at `[$709188] + w*$32997*8`
 (`Units.RecalculateUnits.pas`, `Wizards`). `RecalculateUnits` copies each `BaseUnits[i]` into
 `Units[i]` and recomputes it, so a stated field is written to `BaseUnits`, the persistent record.
+`Cities[c]` (1-based) is a `CityT` of stride $7B8 at `[$709188] + $ADADC50 + c*$7B8`, counted by
+`MaxCities` at `[$709188] + $ADAE404`; its fields are `caster_record_layout.py`'s `CITYT`
+(`F827.evidence.md`). Tiles are `(plane, x, y)` with plane 1 or 2 (`@Map@ValidCoords` $5DAD10), and
+the map and the tile tables are declared `[1..2, 1..200, 1..200]` (`F827.evidence.md`), so a tile
+outside those bounds halts the spec.
 
 Protocol (`run`), each step the game's own routine unless marked CONVENTION:
   1. The machine after startup (`caster_machine.boot_cached`).
@@ -21,13 +26,28 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
   3. CONVENTION map: the map is the zeroed one startup leaves, every tile `LandType` 0, ocean
      (`SharedConstants.pas` `LTOCean`), on which `@Game@Checkfordrowning` ($5F298C, run by
      `SpellEffect`) drowns a unit. Each stated tile's `LandType`, and `LTGrassland` (4) on every
-     unit's tile and the combat tile that no tile states, is written where `@Map@IsNonlandTile`
-     ($5DAAF8) reads it: `[$709188] + $13D6400 + plane*$249F00 + x*$2EE0 + y*$3C`.
+     unit's tile, the city's tile and the combat tile that no tile states, is written where
+     `@Map@IsNonlandTile` ($5DAAF8) reads it: `[$709188] + $13D6400 + plane*$249F00 + x*$2EE0 +
+     y*$3C`, `GameDataType.Map[plane, x, y].LandType`. The plane sizes `PlaneSizeX`/`PlaneSizeY`
+     read 0 after startup and are not stated, so `ValidCoords` refuses every tile.
+  3a. With `city`, the city in slot 1, stated as `F827.evidence.md` (*What a harness must state for
+     a city*) says: CONVENTION `MaxCities` := 1, as `@Game@Settlewith` increments it ($5F04AE);
+     `@City@EmptyCitySlot(1)` ($534628), the game's empty record (every enchantment -1, buildings
+     `1..Maxbuildings` 0); CONVENTION the stated `plane`, `x`, `y`, `Owner`, `Race` and `Buildings`
+     are written to the record (`Settlewith` writes the first five, $5F0517..$5F0702; a building is
+     present at 1, absent at 0, walls `BCityWalls` 37); `@Castercore@SetCityEnchantmentOwner(1,
+     ce, owner)` ($643384) for each stated enchantment, the owning player (`>= 0`) where -1 is
+     absent; then `@City@ResetAllCityData` ($536FF0) and `@Map@RefreshCityNodeLairStatus`
+     ($5D8D38), which `Settlewith` calls after founding ($5F089B..$5F08AF) and which writes
+     `CityOn[plane, x, y]` := 1 for `@Map@cityontile`. Nothing else of a city is stated: no name
+     but `EmptyCitySlot`'s, no population, queue or production. A unit on the city's tile is made by
+     `NewUnit`, not by `@Units@Newunitfromcity`, so the `CreateUnit` script a city-built unit runs
+     is not run (`F854.1.evidence.md`).
   4. Units, in spec order: `@Units@NewUnit(t, owner, plane, x, y)` ($596848; parameters
      `F273.1e.reconstruction.md`, *NewUnit entry*) copies template `t` of the `UNITS.INI` table
      `[$70A1C0]` into the next `BaseUnits` slot. CONVENTION: a unit without `type` takes the next
      slot, zeroed, as `NewUnit` counts it ($59685F). Then the unit's stated `record` fields are
-     written to its `BaseUnits` record. CONVENTION: a unit's overland tile defaults to plane 0,
+     written to its `BaseUnits` record. CONVENTION: a unit's overland tile defaults to plane 1,
      x 10, y 10 (every unit on one tile).
   5. `@Combat@SetOutsideCombat(False)` ($5B9A6C): combat X, Y and plane -1, every unit's
      `incombat` and `laircontent` 0. After startup the combat plane reads 0, which `Iscombat`
@@ -44,13 +64,20 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
   8. With `combat`, CONVENTION combat entry, which `TASKS.md` F459 has not reconstructed:
      combat X, Y and plane are written as `@Preparecombat@Movetocombat` writes them
      ($59457B..$594597); the attacker and defender players are written to `[$7092AC]^` and
-     `[$70A22C]^` (`F250.2.combat.reconstruction.md`); every unit's `BaseUnits.incombat` is 1 and
+     `[$70A22C]^` (`F250.2.combat.reconstruction.md`); `@Vars@CombatCity` (`[$709F14]^`) :=
+     `@Map@cityontile(plane, x, y)` ($5D8F20) on the combat tile, `CombatInitialize`'s store
+     ($594DB9..$594DDB) and the only write of it; with `CombatCity > 0`, `CombatInitialize`'s two
+     city-gated stores into the combat state `[$70969C]^` ($594DE2..$594E8B): city enchantment 27
+     present (`> -1`) writes dword +$10 := 70, and city enchantment 7 present writes dwords +$28,
+     +$38, +$30, +$2C := 2, in that order (its clear of that state before them, $594D52..$594DB7,
+     clears what startup already left zero); every unit's `BaseUnits.incombat` is 1 and
      its combat square `cox`, `coy` is its stated `square`, default (11 + unit index, 11), squares
      `@Combat@Isvalidcombattile` ($5B15C0: 13 <= x + y <= 31, |x - y| <= 9) admits; each side's
      stated combat enchantments are written to the combat state `[$70969C]^`, side s
      (`CGDefender` 1, `CGAttacker` 2) element k at `+ s*$190 - $190 + (k-1)*4`
-     (`Units.RecalculateUnits.pas`, `inferred_CombatStateT`). The game's own combat
-     initialization, `@Preparecombat@CombatInitialize` ($594D4C), is not run as a whole: on this
+     (`Units.RecalculateUnits.pas`, `inferred_CombatStateT`), after the city-gated stores. The
+     game's own combat initialization, `@Preparecombat@CombatInitialize` ($594D4C), is not run as
+     a whole: on this
      state it leaves CoM2's target off its square and halts Warlord in a script error. Then
      `RecalculateUnits(True, -1, -1, -1)`, the call `CombatSpellEffect`'s tail makes ($5CBBDC).
      Then the EnterCombat script, which is `CombatInitialize`'s last call, after its own
@@ -108,22 +135,30 @@ Spec (JSON; integers may be "0x.." strings; enchantment, retort and spell ids ar
 executable's, which are the INI and MASTER.CAS numbers):
     {"wizards": {"0": {"retorts": {"4": 1}, "global_enchantments": {"30": 1},
                        "fields": {"Mana": 100}}},
-     "tiles": [{"plane": 0, "x": 10, "y": 10, "land_type": 4}],
-     "units": [{"type": 150 | "Spearmen", "owner": 0, "plane": 0, "x": 10, "y": 10,
+     "tiles": [{"plane": 1, "x": 10, "y": 10, "land_type": 4}],
+     "city": {"owner": 1, "race": 0, "plane": 1, "x": 10, "y": 10,
+              "buildings": {"37": 1}, "enchantments": {"9": 1}},
+     "units": [{"type": 150 | "Spearmen", "owner": 0, "plane": 1, "x": 10, "y": 10,
                 "record": {"experience": 120, "level": 3, "OverlandEnchantmentFlags": {"40": 1}},
                 "square": [3, 4]}],
-     "combat": {"attacker": 0, "defender": 1, "plane": 0, "x": 10, "y": 10,
+     "combat": {"attacker": 0, "defender": 1, "plane": 1, "x": 10, "y": 10,
                 "enchantments": {"attacker": {"8": 1}, "defender": {}}},
      "requests": [{"spell": 126 | "Holy Armor", "target": 0, "caster": 0,
                    "stage": "overland" | "combat", "draws": [2]}]}
 A unit index is its position in "units"; its slot is reported. A type name must name one
 `UNITS.INI` template only (several races share names such as Shaman). A record field names a
-`caster_record_layout.UNITT` field; an array field takes {1-based index: value}.
+`caster_record_layout.UNITT` field; an array field takes {1-based index: value}. The city's
+"owner" and "race" are required; its tile defaults to the combat tile, else to the first unit's;
+"buildings" maps a building id (1..Maxbuildings) to its state, "enchantments" a city enchantment
+id (1..100) to its owning player.
 
 Output: {"version", "protocol": [steps], "casts": [{"spell", "name", "stage", "target",
 "admission", "refused", "draws", "target_base_writes"}], "units": [{"slot", "calculated": {...},
-"base": {...}}]}. "admission" is the admission routine's return and "refused" its `SPT` name. An
-admitted cast can still write nothing (`CombatSpellEffect`'s own immunity gates, $5C9B3B..), which
+"base": {...}}], "city"}. "city", with a stated city, is its record after the run (`Buildings`
+nonzero, `Enchantments` above -1) and, with `combat`, `CombatCity` and the returns of
+`@Combat@HasWall` ($5B40AC) and `@Combat@HasWallOfFire` ($5B403C), which read the combat tile's
+city. "admission" is the admission routine's return and "refused" its `SPT` name. An admitted
+cast can still write nothing (`CombatSpellEffect`'s own immunity gates, $5C9B3B..), which
 "target_base_writes", the target's `BaseUnits` fields the cast changed as [before, after], shows.
 A record shows every field that is not a PLACEHOLDER; an array shows its nonzero elements.
 Without --all-fields, "base" shows only the fields that differ from "calculated".
@@ -171,8 +206,23 @@ SIDE_STRIDE = 0x190
 SIDES = {'defender': 1, 'attacker': 2}
 COMBAT_ENCHANTMENTS = 100
 
+P_COMBAT_CITY = 0x709F14      # @Vars@CombatCity
+P_MAXBUILDINGS = 0x709518      # @Vars@Maxbuildings
+
+MAXCITIES = 0xADAE404
+CITIES = 0xADADC50             # element-zero displacement; city c at + c*CITY_STRIDE
+CITY_STRIDE = layout.CITY_SIZE
+CITY_SLOT = 1
+CITY_ENCHANTMENTS = 100
+# `CombatInitialize`'s stores into the combat state `[$70969C]^` when `Cities[CombatCity]
+# .Enchantments[ce] > -1`: (ce, ((dword offset, value), ...)) in code order ($594DE2..$594E8B).
+CITY_COMBAT_STORES = ((27, ((0x10, 70),)),
+                      (7, ((0x28, 2), (0x38, 2), (0x30, 2), (0x2C, 2))))
+
 SPT_VALID = 0
-DEFAULT_TILE = (0, 10, 10)     # plane, x, y
+PLANES = (1, 2)                # `@Map@ValidCoords` $5DAD10
+MAP_SIDE = 200                 # `Map`, `CityOn`: [1..2, 1..200, 1..200] (`F827.evidence.md`)
+DEFAULT_TILE = (1, 10, 10)     # plane, x, y
 MAP = 0x13D6400                # LandType of tile (plane, x, y) at + plane*MAP_PLANE + x*MAP_X + y*MAP_Y
 MAP_PLANE, MAP_X, MAP_Y = 0x249F00, 0x2EE0, 0x3C
 LT_GRASSLAND = 4
@@ -193,10 +243,18 @@ TACTICAL_TEST = b'(SCORINGOPTION(SStrategicCombat)=0) %AND ( (A=0) %OR (D=0) ) T
 
 UNIT_FIELDS = {n: (o, s, c) for n, o, s, c in layout.flatten(layout.UNITT)}
 WIZARD_FIELDS = {n: (o, s, c) for n, o, s, c in layout.wizard_flat()}
+CITY_FIELDS = {n: (o, s, c) for n, o, s, c in layout.flatten(layout.CITYT)}
 
 
 def num(v):
     return int(v, 0) if isinstance(v, str) else int(v)
+
+
+def check_tile(t, what):
+    plane, x, y = t
+    if plane not in PLANES or not (1 <= x <= MAP_SIDE and 1 <= y <= MAP_SIDE):
+        raise SystemExit(f'{what}: tile {t} is outside planes {PLANES} x 1..{MAP_SIDE} x 1..{MAP_SIDE}')
+    return t
 
 
 # Records ----------------------------------------------------------------------------------------
@@ -434,17 +492,86 @@ class Oracle:
             self.set_global(p, num(c[key]))
         self.set_global(P_ATTACKER, num(c['attacker']))
         self.set_global(P_DEFENDER, num(c['defender']))
+        self.combat_city(c)
         for k, (u, slot) in enumerate(zip(units, slots)):
             sq = u.get('square', [11 + k, 11])
             write_fields(self.m, self.base(slot), {'incombat': 1, 'cox': num(sq[0]), 'coy': num(sq[1])},
                          UNIT_FIELDS, f'unit {k}')
         self.combat_state(c.get('enchantments'))
-        self.trace.append('CONVENTION combat entry: combat tile, players, incombat, squares, '
-                          'combat enchantments')
+        self.trace.append('CONVENTION combat entry: combat tile, players, CombatCity, incombat, '
+                          'squares, combat enchantments')
         self.recalculate(True)
         self.call('@Map@RefreshUnitsOnMapStatus', eax=1)
         self.enter_combat_script()
         self.recalculate(True)
+
+    def city_base(self):
+        return self.gd + CITIES + CITY_SLOT * CITY_STRIDE
+
+    def city(self, c):
+        """The city of step 3a, in slot `CITY_SLOT`."""
+        m = self.m
+        for key in ('owner', 'race'):
+            if key not in c:
+                raise SystemExit(f'city: "{key}" is not stated')
+        unknown = set(c) - {'owner', 'race', 'plane', 'x', 'y', 'buildings', 'enchantments'}
+        if unknown:
+            raise SystemExit(f'city: no key {sorted(unknown)}')
+        maxbuildings = m.i32(self.g(P_MAXBUILDINGS))
+        buildings = {num(b): num(v) for b, v in c.get('buildings', {}).items()}
+        for b in buildings:
+            if not 1 <= b <= maxbuildings:
+                raise SystemExit(f'city: building {b} is outside 1..Maxbuildings {maxbuildings}')
+        m.w32(self.gd + MAXCITIES, CITY_SLOT)
+        self.trace.append(f'CONVENTION city: MaxCities := {CITY_SLOT}')
+        self.call('@City@EmptyCitySlot', eax=CITY_SLOT)
+        fields = {'plane': num(c['plane']), 'x': num(c['x']), 'y': num(c['y']),
+                  'Owner': num(c['owner']), 'Race': num(c['race'])}
+        if buildings:
+            fields['Buildings'] = buildings
+        write_fields(m, self.city_base(), fields, CITY_FIELDS, 'city')
+        self.trace.append(f'CONVENTION city {CITY_SLOT}: stated ' + ', '.join(
+            f'{k}={v}' for k, v in fields.items()))
+        for ce, owner in c.get('enchantments', {}).items():
+            ce, owner = num(ce), num(owner)
+            if not 1 <= ce <= CITY_ENCHANTMENTS:
+                raise SystemExit(f'city enchantment {ce} is outside 1..{CITY_ENCHANTMENTS}')
+            if owner < 0:
+                raise SystemExit(f'city enchantment {ce}: owner {owner} is not a player')
+            self.call('@Castercore@SetCityEnchantmentOwner', eax=CITY_SLOT, edx=ce, ecx=owner)
+        self.call('@City@ResetAllCityData')
+        self.call('@Map@RefreshCityNodeLairStatus')
+
+    def combat_city(self, c):
+        """`CombatInitialize`'s `CombatCity` store and its city-gated stores (step 8)."""
+        cc = struct.unpack('<i', struct.pack('<I', self.call(
+            '@Map@cityontile', eax=num(c['plane']), edx=num(c['x']), ecx=num(c['y']))))[0]
+        self.set_global(P_COMBAT_CITY, cc)
+        if cc <= 0:
+            return
+        state = self.g(P_COMBAT_STATE)
+        ench = self.gd + CITIES + cc * CITY_STRIDE + CITY_FIELDS['Enchantments'][0]
+        for ce, stores in CITY_COMBAT_STORES:
+            if struct.unpack('<b', self.m.read(ench + ce - 1, 1))[0] > -1:
+                for off, v in stores:
+                    self.m.w32(state + off, v)
+                self.trace.append(f'CONVENTION CombatInitialize: city enchantment {ce} present, '
+                                  'combat state ' + ', '.join(f'+${o:X}:={v}' for o, v in stores))
+
+    def city_readout(self, combat):
+        m, base = self.m, self.city_base()
+
+        def arr(name, keep):
+            off, _size, count = CITY_FIELDS[name]
+            vals = struct.unpack(f'<{count}b', m.read(base + off, count))
+            return {k + 1: v for k, v in enumerate(vals) if keep(v)}
+        out = {'slot': CITY_SLOT, 'Buildings': arr('Buildings', lambda v: v != 0),
+               'Enchantments': arr('Enchantments', lambda v: v > -1)}
+        if combat:
+            out['CombatCity'] = m.i32(self.g(P_COMBAT_CITY))
+            for name in ('@Combat@HasWall', '@Combat@HasWallOfFire'):
+                out[name.split('@')[-1]] = bool(self.call(name) & 0xFF)
+        return out
 
     def script_name(self, j):
         raw = self.m.read(self.g(P_SCRIPTS) + (j - 1) * SCRIPT_STRIDE, 32)
@@ -510,12 +637,20 @@ class Oracle:
             stated[(num(t['plane']), num(t['x']), num(t['y']))] = num(t['land_type'])
         tiles = [(num(u.get('plane', DEFAULT_TILE[0])), num(u.get('x', DEFAULT_TILE[1])),
                   num(u.get('y', DEFAULT_TILE[2]))) for u in units]
+        first = tiles[0] if tiles else DEFAULT_TILE
         c = spec.get('combat')
         if c:
-            first = tiles[0] if tiles else DEFAULT_TILE
             for key, k in (('plane', 0), ('x', 1), ('y', 2)):
                 c.setdefault(key, first[k])
             tiles.append((num(c['plane']), num(c['x']), num(c['y'])))
+        city = spec.get('city')
+        if city is not None:
+            at = tiles[-1] if c else first
+            for key, k in (('plane', 0), ('x', 1), ('y', 2)):
+                city.setdefault(key, at[k])
+            tiles.append((num(city['plane']), num(city['x']), num(city['y'])))
+        for t in list(stated) + tiles:
+            check_tile(t, 'map')
         for t in tiles:
             stated.setdefault(t, LT_GRASSLAND)
         for (plane, x, y), lt in sorted(stated.items()):
@@ -527,9 +662,12 @@ class Oracle:
         self.wizards(spec.get('wizards'))
         units = spec.get('units', [])
         spec = dict(spec)
-        if spec.get('combat'):
-            spec['combat'] = dict(spec['combat'])
+        for key in ('combat', 'city'):
+            if spec.get(key) is not None:
+                spec[key] = dict(spec[key])
         self.map(spec, units)
+        if spec.get('city') is not None:
+            self.city(spec['city'])
         slots = self.make_units(units)
         self.call('@Combat@SetOutsideCombat', eax=0)
         requests = spec.get('requests', [])
@@ -589,7 +727,10 @@ def run(spec, version, all_fields=False, start=None):
         if not all_fields:
             base = {k: v for k, v in base.items() if v != calc[k]}
         out.append({'slot': slot, 'calculated': calc, 'base': base})
-    return {'version': version, 'protocol': o.trace, 'casts': o.casts, 'units': out}
+    result = {'version': version, 'protocol': o.trace, 'casts': o.casts, 'units': out}
+    if spec.get('city') is not None:
+        result['city'] = o.city_readout(bool(spec.get('combat')))
+    return result
 
 
 def main():
