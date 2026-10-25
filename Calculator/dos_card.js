@@ -817,7 +817,7 @@ function dosMatchupNoEffectJudgements(stateA, stateB, globals, card, marks) {
 // value. `cause` is the display name (dosWriteCauseLabel) of the last logged write that set the
 // bit or the value, or null where the preparation is untraced. An unprepared unit has none.
 // Poison's load moving the special value into the poison strength (`Load_Battle_Unit`,
-// 131:0x8EC4A) grants nothing: it spends the value the card states, as Poison Touch's tooltip says.
+// 131:0x8EC4A) grants nothing: it spends the value the card states.
 function dosGrantedAbilities(state, prepared) {
   if (!prepared.supported) return [];
   const version = prepared.context.globals.version;
