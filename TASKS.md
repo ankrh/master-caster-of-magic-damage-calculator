@@ -189,6 +189,16 @@ control or Ruling must state. Stone Skin is defined in neither modern build: CoM
 declares `EncStoneSkin` only inside a comment (`MASTER.CAS`:466; comments are `: … :`,
 `CAS reference/Scripts.TXT`:7), and both `UnitCalc.CAS` blocks that test it are a comment
 (Warlord, :1–16) or follow `HALT` (CoM2), so it is not offered. Heroes are not offered.
+Decided by the user, 2026-10-25:
+- Spell Ward: five globals checkboxes, one per realm, as CoM 1's; CoM2 reads five consecutive
+  city bytes (`Caster binary/CoM2 binary - unit recalculation.md`, *Spell Ward*).
+- Breakthrough: a checkbox; the card's Fantastic, Non-Corporeal and Combat Summoned state picks
+  the package (`Caster binary/Units.RecalculateUnits.pas`:2086–2120).
+- Bad Moon, Good Moon and Nature Conjunction move to the globals frame (F380's CoM2 half).
+- Cloud of Shadow: a globals control, once its reader is confirmed.
+- Mithril, Adamantium and Orihalcon: the DOS weapon controls and city-build Ruling state them, as
+  in CoM 1 (Adamantium overrides Mithril, `Units.RecalculateUnits.pas`:629–632).
+- No saved-state migrations: a retired value stops restoring.
 
 ## F851 — Rulings for CoM2
 
