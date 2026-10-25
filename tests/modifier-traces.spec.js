@@ -43,9 +43,12 @@ const STAT_OUTPUTS = {
   toBlock: ['ToBlkModDisp', null], race: ['RaceMod', null], fantastic: ['FantasticMod', null],
 };
 
-// The open tooltip of a calculated output: its view's text, then the button that switches view.
-const TO_LOG = '\nShow write log';
-const TO_CAUSES = '\nShow changes by cause';
+// The open tooltip of a calculated output: its view's text, then the hint naming the switch to
+// the other view, for the pointer and for the keyboard.
+const TO_LOG = '\nClick the value to show the write log';
+const TO_CAUSES = '\nClick the value to show the changes by cause';
+const KEY_TO_LOG = '\nPress Enter to show the write log';
+const KEY_TO_CAUSES = '\nPress Enter to show the changes by cause';
 
 // No line of the changes by cause names an engine routine or address.
 const ENGINE_DETAIL = /0x[0-9A-F]|›|\bBU_|\bFUN_|Load_Battle_Unit|Spell_Resolve/;
@@ -158,20 +161,20 @@ test('keyboard focus shows and refreshes the changes by cause; Enter switches to
   await expect(output).toBeFocused();
   await expect(output).toHaveAttribute('aria-describedby', 'tt');
   await expect(tip).toHaveAttribute('role', 'tooltip');
-  await expect(tip).toHaveText(await output.getAttribute('data-tooltip') + TO_LOG);
+  await expect(tip).toHaveText(await output.getAttribute('data-tooltip') + KEY_TO_LOG);
 
   // Update through the existing driver without moving keyboard focus off the output.
   await setValue(page, 'aLevel', 'veteran');
   await expect(output).toBeFocused();
   await expect(tip).toBeVisible();
-  await expect(tip).toHaveText(await output.getAttribute('data-tooltip') + TO_LOG);
+  await expect(tip).toHaveText(await output.getAttribute('data-tooltip') + KEY_TO_LOG);
 
   // Enter and Space switch the view, and focus stays on the output.
   await page.keyboard.press('Enter');
   await expect(output).toBeFocused();
-  await expect(tip).toHaveText(await output.getAttribute('data-tooltip-log') + TO_CAUSES);
+  await expect(tip).toHaveText(await output.getAttribute('data-tooltip-log') + KEY_TO_CAUSES);
   await page.keyboard.press(' ');
-  await expect(tip).toHaveText(await output.getAttribute('data-tooltip') + TO_LOG);
+  await expect(tip).toHaveText(await output.getAttribute('data-tooltip') + KEY_TO_LOG);
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   await expect(tip).toBeHidden();
@@ -179,7 +182,7 @@ test('keyboard focus shows and refreshes the changes by cause; Enter switches to
   // A dismissed tooltip opens again on its short view.
   await output.blur();
   await output.focus();
-  await expect(tip).toHaveText(await output.getAttribute('data-tooltip') + TO_LOG);
+  await expect(tip).toHaveText(await output.getAttribute('data-tooltip') + KEY_TO_LOG);
 
   // Moving focus to an authored control uses the same overlay, with its own description.
   const input = page.locator('#aAtk');
@@ -189,10 +192,11 @@ test('keyboard focus shows and refreshes the changes by cause; Enter switches to
   expectNoConsoleErrors(errors);
 });
 
-// Hover follows the pointer; a click pins the tooltip, which then stays put and keeps its owner
-// while the pointer moves over other controls; a press on the output or its button does the same
-// thing whether or not the pointer moves a pixel while the button is down; a press elsewhere closes it.
-test('a clicked output pins its tooltip; a 1-px drag during a press changes nothing; a press elsewhere closes it', async ({ page }) => {
+// Every tooltip follows the pointer. A click on a calculated output switches its view whether or
+// not the pointer moves a pixel while the button is down, and the tooltip goes on following the
+// pointer. A press on any other control hides the tooltip until the pointer moves again, so an
+// opened dropdown is never covered, and a click on a label that focuses its control anchors none.
+test('a click on a value switches its view, even with a 1-px drag, and the tooltip keeps following the pointer; a press on another control hides it', async ({ page }) => {
   const errors = await openCalculator(page);
   await page.setViewportSize({ width: 1280, height: 1200 });
   await applySyntheticPreset(page, 'modifierTracesLevelled', LEVELLED_CARDS);
@@ -204,39 +208,56 @@ test('a clicked output pins its tooltip; a 1-px drag during a press changes noth
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   const tipAt = async () => { const b = await tip.boundingBox(); return [b.x, b.y]; };
 
-  await page.mouse.move(x, y);
-  await expect(tip).toHaveText(summary + TO_LOG);
-  const hovered = await tipAt();
-  await page.mouse.move(x + 3, y);
-  expect(await tipAt()).toEqual([hovered[0] + 3, hovered[1]]);
-
   for (const drag of [0, 1]) {
-    await page.mouse.click(5, 5);
-    await expect(tip).toBeHidden();
     await page.mouse.move(x, y);
+    await expect(tip).toHaveText(summary + TO_LOG);
     await page.mouse.down();
     if (drag) await page.mouse.move(x + drag, y);
     await page.mouse.up();
     await expect(tip).toHaveText(log + TO_CAUSES);
-    const pinned = await tipAt();
-    await page.mouse.move(x - 2, y + 1);
-    await page.mouse.move(x + 40, y + 30, { steps: 8 });
-    await page.locator('#aAtk').hover();
-    expect(await tipAt()).toEqual(pinned);
-    await expect(tip).toHaveText(log + TO_CAUSES);
-
-    const toggle = await page.locator('#tt .tt-toggle').boundingBox();
-    const tx = toggle.x + toggle.width / 2, ty = toggle.y + toggle.height / 2;
-    await page.mouse.move(tx, ty);
+    const clicked = await tipAt();
+    await page.mouse.move(x + drag + 2, y + 1);
+    expect(await tipAt()).toEqual([clicked[0] + 2, clicked[1] + 1]);
     await page.mouse.down();
-    if (drag) await page.mouse.move(tx + drag, ty);
+    if (drag) await page.mouse.move(x + drag + 3, y + 1);
     await page.mouse.up();
     await expect(tip).toHaveText(summary + TO_LOG);
-    await page.mouse.move(tx + 30, ty + 20, { steps: 5 });
-    await expect(tip).toHaveText(summary + TO_LOG);
+    // Leaving for nothing closes it, and it reopens on its changes by cause.
+    await page.mouse.move(5, 5);
+    await expect(tip).toBeHidden();
   }
-  await page.mouse.click(5, 5);
+  await page.mouse.move(x, y);
+  await page.mouse.click(x, y);
+  await expect(tip).toHaveText(log + TO_CAUSES);
+  await page.mouse.move(5, 5);
+  await page.mouse.move(x, y);
+  await expect(tip).toHaveText(summary + TO_LOG);
+
+  // A press on a select hides the tooltip; the next move with the button up shows it again.
+  const select = page.locator('#aLevel');
+  await select.hover();
+  await expect(tip).toHaveText(await select.getAttribute('data-tooltip'));
+  const sb = await select.boundingBox();
+  await page.mouse.down();
   await expect(tip).toBeHidden();
+  await page.mouse.move(sb.x + sb.width / 2 + 1, sb.y + sb.height / 2);
+  await expect(tip).toBeHidden();
+  await page.mouse.up();
+  await page.keyboard.press('Escape');
+  await page.mouse.move(sb.x + sb.width / 2 + 2, sb.y + sb.height / 2);
+  await expect(tip).toHaveText(await select.getAttribute('data-tooltip'));
+
+  // A click on a label that focuses its control follows the pointer, anchoring nothing.
+  const label = page.locator('label[for="aLevel"]');
+  const lb = await label.boundingBox();
+  await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height / 2);
+  await expect(select).toBeFocused();
+  await expect(tip).toBeHidden();
+  await page.mouse.move(lb.x + lb.width / 2 + 1, lb.y + lb.height / 2);
+  await expect(tip).toHaveText(await label.getAttribute('data-tooltip'));
+  const followed = await tipAt();
+  await page.mouse.move(lb.x + lb.width / 2 + 4, lb.y + lb.height / 2);
+  expect(await tipAt()).toEqual([followed[0] + 3, followed[1]]);
   expectNoConsoleErrors(errors);
 });
 
@@ -335,7 +356,7 @@ for (const version of portedVersions()) {
       await expect(page.locator('#tt')).toHaveText(summary + TO_LOG);
       await page.locator(selector).click();
       await expect(page.locator('#tt')).toHaveText(log + TO_CAUSES);
-      await page.locator('#tt .tt-toggle').click();
+      await page.locator(selector).click();
       await expect(page.locator('#tt')).toHaveText(summary + TO_LOG);
       await page.locator(selector).blur();
     }

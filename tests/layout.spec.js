@@ -250,6 +250,8 @@ for (const version of portedVersions()) {
     await page.setViewportSize({ width: 1280, height: 800 });
     const item = id => page.locator(`#${id}`).locator('xpath=ancestor::*[contains(@class, "abil-item")][1]');
     const mark = id => item(id).locator('.no-effect-mark');
+    // Keyboard focus: a focus tooltip opens only when the last input was a key (`initTooltip`).
+    const keyFocus = async locator => { await page.keyboard.press('Shift'); await locator.focus(); };
 
     // Holy Weapon on Hell Hounds: the target screen refuses it.
     await setValue(page, 'aUnit', ids['Hell Hounds']);
@@ -281,7 +283,7 @@ for (const version of portedVersions()) {
     // A click on the mark leaves its checkbox ticked.
     await mark('aAbil_holyWeapon').click();
     await expect(page.locator('#aAbil_holyWeapon')).toBeChecked();
-    await mark('bAbil_vertigo').focus();
+    await keyFocus(mark('bAbil_vertigo'));
     await expect(tip).toContainText('No effect: no roll of the die can let this curse land');
 
     await setValue(page, 'bAbil_resistMagic', false);
@@ -293,14 +295,14 @@ for (const version of portedVersions()) {
     // neither card: True Light, or in CoM 1, which has none, the Life ward, which reaches only Life
     // units.
     await setValue(page, 'aAbil_holyArms', true);
-    await mark('aAbil_holyArms').focus();
+    await keyFocus(mark('aAbil_holyArms'));
     await expect(tip).toContainText('No effect on this attack: its results are the same without '
       + 'Holy Arms.');
     const [global, globalLabel] = version === 'com_6.08' ? ['spellWardLife', 'Spell Ward: Life']
       : ['trueLight', 'True Light'];
     await setValue(page, global, true);
     const globalMark = page.locator(`#${global}Field .no-effect-mark`);
-    await globalMark.focus();
+    await keyFocus(globalMark);
     await expect(tip).toHaveText('No effect on this attack: its results are the same without '
       + `${globalLabel}.`);
     await setValue(page, global, false);
@@ -309,12 +311,12 @@ for (const version of portedVersions()) {
     // Marks of this attack, judged after the page renders: Guardian Wind on the defender of a unit
     // with no missile attack, and city walls no square of the click crosses.
     await setValue(page, 'bAbil_guardianWind', true);
-    await mark('bAbil_guardianWind').focus();
+    await keyFocus(mark('bAbil_guardianWind'));
     await expect(tip).toContainText('No effect on this attack: its results are the same without '
       + 'Guardian Wind.');
     await setValue(page, 'cityWalls', 'intact');
     const wallMark = page.locator('#cityWallsField .no-effect-mark');
-    await wallMark.focus();
+    await keyFocus(wallMark);
     await expect(tip).toContainText('its results are the same with City walls at None.');
     await setValue(page, 'cityWalls', 'none');
     await expect(wallMark).toHaveCount(0);
@@ -390,7 +392,7 @@ test('inputs render at >=16px on phones so iOS does not zoom on focus', async ({
   expectNoConsoleErrors(errors);
 });
 
-test('long-press exposes a calculated output\'s changes by cause, and its button the write log', async ({ page }) => {
+test('long-press exposes a calculated output\'s changes by cause, and a tap on it the write log', async ({ page }) => {
   const errors = await openCalculator(page);
   await setValue(page, 'aAbil_highPrayer', true);
   const target = '#aAtkMod';
@@ -417,18 +419,18 @@ test('long-press exposes a calculated output\'s changes by cause, and its button
   await touch(page, target, 'touchstart');
   await page.waitForTimeout(700);
   await expect(tip).toBeVisible();
-  await expect(tip).toHaveText(summary + '\nShow write log');
+  await expect(tip).toHaveText(summary + '\nTap here to show the write log');
   await touch(page, target, 'touchend');
   await expect(tip).toBeVisible();
 
-  // A tap on the tooltip's own button switches it to the write log and back.
-  await touch(page, '#tt .tt-toggle', 'touchstart');
-  await touch(page, '#tt .tt-toggle', 'touchend');
-  await page.locator('#tt .tt-toggle').dispatchEvent('click');
+  // A tap on the tooltip switches it to the write log and back.
+  await touch(page, '#tt .tt-hint', 'touchstart');
+  await touch(page, '#tt .tt-hint', 'touchend');
+  await page.locator('#tt .tt-hint').dispatchEvent('click');
   await expect(tip).toBeVisible();
-  await expect(tip).toHaveText(log + '\nShow changes by cause');
-  await page.locator('#tt .tt-toggle').dispatchEvent('click');
-  await expect(tip).toHaveText(summary + '\nShow write log');
+  await expect(tip).toHaveText(log + '\nTap here to show the changes by cause');
+  await page.locator('#tt').dispatchEvent('click');
+  await expect(tip).toHaveText(summary + '\nTap here to show the write log');
   expectNoConsoleErrors(errors);
 });
 
@@ -451,7 +453,7 @@ test('long-press exposes a rider histogram\'s effective-resistance chain', async
   await touch(page, target, 'touchstart');
   await page.waitForTimeout(700);
   await expect(page.locator('#tt')).toBeVisible();
-  await expect(page.locator('#tt')).toHaveText(expected + '\nShow write log');
+  await expect(page.locator('#tt')).toHaveText(expected + '\nTap here to show the write log');
   await touch(page, target, 'touchend');
   await expect(page.locator('#tt')).toBeVisible();
 

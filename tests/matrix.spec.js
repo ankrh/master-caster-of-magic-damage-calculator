@@ -698,6 +698,32 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.mouse.wheel(120, 200);
     await expect.poll(() => wrap.evaluate(el => el.scrollTop), { message: 'the wheel scrolls the table' })
       .toBeGreaterThan(0);
+    // A sideways wheel scrolls the table wherever the pointer is over it: a cell, the sticky
+    // headers and corner, and a point a cell's tooltip covers, since the tooltip never takes the
+    // pointer.
+    const sideways = async (label, point) => {
+      await wrap.evaluate(el => { el.scrollLeft = 0; });
+      await point();
+      await page.mouse.wheel(200, 0);
+      await expect.poll(() => wrap.evaluate(el => el.scrollLeft),
+        { message: `a sideways wheel over ${label} scrolls the table` }).toBeGreaterThan(0);
+    };
+    for (const [label, selector] of [['a cell', '#matrixTableWrap tbody tr:nth-child(3) td:nth-child(4)'],
+      ['a row header', '#matrixTableWrap tbody tr:nth-child(3) th'],
+      ['a column header', '#matrixTableWrap thead th:nth-child(4)'],
+      ['the corner', '#matrixTableWrap thead th:first-child']]) {
+      await sideways(label, () => page.locator(selector).hover());
+    }
+    await sideways('a cell\'s tooltip', async () => {
+      await page.locator('#matrixTableWrap tbody tr:nth-child(3) td:nth-child(4)').hover();
+      await expect(page.locator('#tt')).toBeVisible();
+      const tip = await page.locator('#tt').boundingBox();
+      const table = await wrap.boundingBox();
+      const x = Math.max(tip.x, table.x) + 10, y = Math.max(tip.y, table.y) + 10;
+      expect(x < Math.min(tip.x + tip.width, table.x + table.width)
+        && y < Math.min(tip.y + tip.height, table.y + table.height), 'the tooltip covers the table').toBe(true);
+      await page.mouse.move(x, y);
+    });
     await page.evaluate(() => {
       const el = document.getElementById('matrixTableWrap');
       el.scrollTop = el.scrollHeight;

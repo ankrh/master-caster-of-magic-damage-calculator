@@ -174,7 +174,7 @@
 .tt {
   position: fixed;
   z-index: 9999;
-  pointer-events: auto;
+  pointer-events: none;
   display: none;
   background: var(--field);
   border: 1px solid var(--border);
@@ -187,21 +187,18 @@
   overflow-wrap: anywhere;
   max-width: min(calc(100vw - 12px), 48rem);
   max-height: calc(100vh - 12px);
-  overflow: auto;
+  overflow: hidden;
   line-height: 1.45;
   box-shadow: 0 3px 10px var(--shadow-strong);
 }
-.tt-toggle {
+/* The mouse never reaches a tooltip, which follows it; a long-pressed one takes taps and scrolls. */
+.tt.tt-touch { pointer-events: auto; overflow: auto; }
+.tt-hint {
+  display: inline-block;
   margin-top: 0.35rem;
-  padding: 0.1rem 0.45rem;
-  font: inherit;
-  color: var(--accent);
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  cursor: pointer;
+  color: var(--muted);
+  font-style: italic;
 }
-.tt-toggle:hover { border-color: var(--accent); }
 .mod-val[data-tooltip-log] { cursor: pointer; }
 .mod-val:focus-visible, .rider-name:focus-visible {
   outline: 2px solid var(--accent);
