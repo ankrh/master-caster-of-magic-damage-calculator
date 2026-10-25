@@ -12,8 +12,7 @@
 // A cause that is a MoM 1.31 page control is named by that control's key and carries no label of
 // its own: its display name is the control's label (`control_tables.js`), or, in a version that
 // states the same fact by another control (`CONTROL_CAUSE_ALIASES`), that control's. Any other cause but an
-// inactive one has its display name here, and may have a second one for the write log (`logLabel`), which names the
-// engine state the display name leaves out. Each cause has a kind:
+// inactive one has its display name here. Each cause has a kind:
 //   change     the write moves the field for this cause;
 //   reset      the write sets the field to its unit-type value, its initial value, or a value
 //              combat setup assigns, whatever it held before;
@@ -101,10 +100,8 @@ const DOS_WRITE_CAUSES = (() => {
     named('cityWallsNoIntactSegment', 'change', 'City walls, no intact wall on the square'),
     named('heroCharmed', 'change', 'Hero ability: Charmed'),
     named('specialValue', 'change', 'Special value'),
-    named('itemPowerStoning', 'change', 'Item power: Stoning',
-      { logLabel: 'Item power: Stoning (attack channel bit 0x80)' }),
-    named('itemPowerDeath', 'change', 'Item power: Death',
-      { logLabel: 'Item power: Death (attack channel bit 0x200)' }),
+    named('itemPowerStoning', 'change', 'Item power: Stoning'),
+    named('itemPowerDeath', 'change', 'Item power: Death'),
     // Inactive causes.
     inactive('combatEffect0400', 'the cause is inactive: Combat_Effects bit 0x0400 is set, and '
       + 'nothing examined in MoM 1.31 sets it (F736, Reference docs/DOS reconstructed/'
@@ -199,7 +196,7 @@ const DOS_WRITE_CAUSES = (() => {
         : `${where} is a MoM 1.31 control; it is named by its key, with no label of its own.`);
     }
     if (cause.kind === 'inactive') {
-      if (cause.control || cause.label !== undefined || cause.logLabel !== undefined) {
+      if (cause.control || cause.label !== undefined) {
         throw new Error(`${where} is inactive, and an inactive cause has no name.`);
       }
       if (typeof cause.halt !== 'string' || !/^[ -~]+$/.test(cause.halt)) {
@@ -210,10 +207,6 @@ const DOS_WRITE_CAUSES = (() => {
     if (cause.halt !== undefined) throw new Error(`${where} carries a halt and is not inactive.`);
     if (!cause.control && (typeof cause.label !== 'string' || !cause.label)) {
       throw new Error(`${where} has no display name.`);
-    }
-    if (cause.logLabel !== undefined && (cause.control || typeof cause.logLabel !== 'string'
-        || !cause.logLabel)) {
-      throw new Error(`${where} has a write-log name it cannot carry.`);
     }
   }
   return Object.freeze(list.map(cause => Object.freeze(cause)));
@@ -245,7 +238,7 @@ function dosWriteCauseCode(key) {
 }
 
 // The display name of the cause `key` in `version`: a control's label in that version's table,
-// or the list's own; in the write log (`log`), the list's write-log name where it has one. An
+// or the list's own. An
 // inactive cause, which no write that completes states, halts.
 // The control causes a version names by another of its controls, by version: CoM 1 states who
 // holds Eternal Night by the card's Eternal Night control and the globals' count, and Chaos Surge
@@ -254,10 +247,10 @@ const CONTROL_CAUSE_ALIASES = Object.freeze({
   'com_6.08': Object.freeze({ eternalNightHeld: 'eternalNight', chaosSurgeHeld: 'chaosSurge',
     dispelEvil: 'exorcise' }),
 });
-function dosWriteCauseLabel(key, version, { log = false } = {}) {
+function dosWriteCauseLabel(key, version) {
   const cause = DOS_WRITE_CAUSES[dosWriteCauseCode(key) - 1];
   if (cause.kind === 'inactive') throw new Error(`dosWriteCauseLabel: '${key}' is inactive.`);
-  if (!cause.control) return log && cause.logLabel ? cause.logLabel : cause.label;
+  if (!cause.control) return cause.label;
   const rowKey = (CONTROL_CAUSE_ALIASES[version] || {})[key] || key;
   const row = CONTROL_TABLES[version] && CONTROL_TABLES[version].find(entry => entry.key === rowKey);
   if (!row) throw new Error(`dosWriteCauseLabel: ${version} has no control '${key}'.`);

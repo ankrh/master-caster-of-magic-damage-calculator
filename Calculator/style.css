@@ -193,13 +193,6 @@
 }
 /* The mouse never reaches a tooltip, which follows it; a long-pressed one takes taps and scrolls. */
 .tt.tt-touch { pointer-events: auto; overflow: auto; }
-.tt-hint {
-  display: inline-block;
-  margin-top: 0.35rem;
-  color: var(--muted);
-  font-style: italic;
-}
-.mod-val[data-tooltip-log] { cursor: pointer; }
 .mod-val:focus-visible, .rider-name:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

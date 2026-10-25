@@ -145,8 +145,7 @@ const RIDER_SIDE_NAMES = Object.freeze({ a: 'attacker', b: 'defender' });
 // The card hands each rider the chain records the attack routines that produced its number
 // logged, in the order they ran (`dosNativeRowChains`, `dos_card.js`). This layer only heads and
 // formats them, with the formatters of the card's calculated values (`ui_card.js`): the changes
-// by cause (`formatChainByCause`), and the write log one level down (`formatWriteChainTooltip`),
-// so the two presentations cannot drift.
+// by cause (`formatChainByCause`), so the two cannot drift.
 //
 // A resistance chain is headed by the realm its roll named. One target has as many
 // simultaneously valid effective resistances inside one attack as its attacker has active
@@ -184,19 +183,16 @@ function riderChainHeading(record, subject) {
 // A rider whose roll is made but cannot succeed still draws, with all its mass at 0
 // (`CLAUDE.md`, *Input/output contract*), and it shows the same chain any other rider does:
 // the chain is what makes the zero readable, since it is the figure the roll had to beat.
-// Returns the tooltip's changes by cause as `text` and its write log as `log`; a slot with no
-// chain has no log.
 function riderChainTooltip(title, chains, subject) {
   if (!(chains || []).length) {
     // Blood Sucker deals a flat amount after the per-figure loop and a Doom slot is not scored
     // against Defense, so neither has a figure to explain. Stated rather than left blank: an
     // empty hover reads as a defect.
-    return { text: [title, 'This slot is scored against neither an effective resistance nor an '
-      + 'effective defense.'].join('\n\n'), log: null };
+    return [title, 'This slot is scored against neither an effective resistance nor an '
+      + 'effective defense.'].join('\n\n');
   }
-  const view = format => [title, ...chains.map(record =>
-    riderChainHeading(record, subject) + '\n' + format(record.chain))].join('\n\n');
-  return { text: view(formatChainByCause), log: view(formatWriteChainTooltip) };
+  return [title, ...chains.map(record =>
+    riderChainHeading(record, subject) + '\n' + formatChainByCause(record.chain))].join('\n\n');
 }
 
 // A rider key with no display name, or a `melee` slot in a row that named no attack, is a
@@ -302,7 +298,7 @@ function renderRiderPanels(container, row, riders, sides) {
     // own column for Life Steal's healing.
     const chainSubject = RIDER_SIDE_NAMES[rider.chainSubject] || target;
     riderChains.push({ panel,
-      ...riderChainTooltip(`${name} → ${target}`, rider.chains, chainSubject) });
+      text: riderChainTooltip(`${name} → ${target}`, rider.chains, chainSubject) });
 
     if (rider.quantity === 'sourceHp') {
       // Off the shared target-HP axis: this is the signed HP change on the unit that dealt
@@ -327,14 +323,13 @@ function renderRiderPanels(container, row, riders, sides) {
   // `renderDistPanel` writes the header, so the name span exists only now. A panel whose header
   // was rendered without one is a contract break between the two functions, not a rider with
   // nothing to say, so it halts.
-  for (const { panel, text, log } of riderChains) {
+  for (const { panel, text } of riderChains) {
     const nameSpan = panel.querySelector('.dist-header .rider-name');
     if (!nameSpan) {
       throw new Error('renderRiderPanels: a rider panel header carries no .rider-name span to '
         + 'hang its chain on. renderDistPanel is expected to render the supplied title markup.');
     }
     nameSpan.dataset.tooltip = text;
-    if (log) nameSpan.dataset.tooltipLog = log;
     nameSpan.tabIndex = 0;
   }
 }
@@ -1063,12 +1058,8 @@ function initTooltip() {
   // the render path ask the first; the tooltip hit test and the combobox suppression ask the
   // second over different rects. One reader each, so a candidate one path accepts cannot be a
   // candidate the other silently drops.
-  // A calculated output that also carries its write log (`data-tooltip-log`, `updateModifiedDisplay`)
-  // shows the log while its view is switched to it (toggleTooltipView).
   function tooltipTextOf(el) {
-    return el && el.dataset
-      && (el.dataset.tooltipView === 'log' && el.dataset.tooltipLog
-        ? el.dataset.tooltipLog : el.dataset.tooltip);
+    return el && el.dataset && el.dataset.tooltip;
   }
 
   function tooltipElementFrom(el) {
@@ -1134,24 +1125,12 @@ function initTooltip() {
     else anchor.removeAttribute('aria-describedby');
   }
 
-  // Dismiss drops ownership, and returns a calculated output to its short view. Conceal keeps it
-  // during a calculated output's temporary rewrite, so the same output can refresh its open chain
+  // Dismiss drops ownership. Conceal keeps it during a calculated output's temporary rewrite, so the same output can refresh its open chain
   // without another pointer or focus event.
   function hideTooltip() {
     tip.style.display = 'none';
-    if (activeTooltip) {
-      describeAnchor(activeTooltip.anchor, false);
-      delete activeTooltip.el.dataset.tooltipView;
-    }
+    if (activeTooltip) describeAnchor(activeTooltip.anchor, false);
     activeTooltip = null;
-  }
-
-  // A calculated output's two views: its changes by cause, and its write log. The switch is a
-  // click on the output, Enter or Space while it has focus, or a tap on its long-pressed tooltip;
-  // the hint at the tooltip's foot names the one its mode offers.
-  function toggleTooltipView(el) {
-    if (el.dataset.tooltipView === 'log') delete el.dataset.tooltipView;
-    else el.dataset.tooltipView = 'log';
   }
 
   // Conceal: the owner is still under the pointer but currently has nothing to say. Keep it,
@@ -1188,12 +1167,6 @@ function initTooltip() {
     placeTooltip(x, y);
   }
 
-  const VIEW_HINTS = {
-    hover: ['Click the value to show the write log', 'Click the value to show the changes by cause'],
-    focus: ['Press Enter to show the write log', 'Press Enter to show the changes by cause'],
-    touch: ['Tap here to show the write log', 'Tap here to show the changes by cause'],
-  };
-
   // The owner's mode decides where the overlay stands:
   // - 'hover': follows the pointer; the pointer leaving for nothing closes it.
   // - 'focus': keyboard focus, anchored below the control; hovering elsewhere replaces it.
@@ -1205,12 +1178,6 @@ function initTooltip() {
     const text = tooltipTextOf(el);
     if (!text) { concealTooltip(); return; }
     tip.textContent = text;
-    if (el.dataset.tooltipLog) {
-      const hint = document.createElement('span');
-      hint.className = 'tt-hint';
-      hint.textContent = VIEW_HINTS[activeTooltip.mode][el.dataset.tooltipView === 'log' ? 1 : 0];
-      tip.append('\n', hint);
-    }
     tip.classList.toggle('tt-touch', activeTooltip.mode === 'touch');
     tip.style.display = 'block';
     describeAnchor(activeTooltip.anchor, true);
@@ -1225,12 +1192,10 @@ function initTooltip() {
     if (activeTooltip && activeTooltip.el === el) renderActiveTooltip();
   };
 
-  // Another owner returns the previous one to its short view, as dismissing it would.
   function showTooltip(el, mode, point, anchor = el) {
     if (activeTooltip && activeTooltip.anchor !== anchor) {
       describeAnchor(activeTooltip.anchor, false);
     }
-    if (activeTooltip && activeTooltip.el !== el) delete activeTooltip.el.dataset.tooltipView;
     activeTooltip = { el, anchor, mode, ...point };
     renderActiveTooltip();
   }
@@ -1239,13 +1204,11 @@ function initTooltip() {
   // input before it was a key, not a mouse press. A click on a label that focuses its control
   // therefore anchors nothing.
   let keyboardModality = true;
-  // A press on a control other than a calculated output hides the tooltip, so an opened dropdown
-  // is never covered; the next pointer move with the button up shows it again.
+  // A press hides the tooltip, so an opened dropdown is never covered; the next pointer move with the button up shows it again.
   let hiddenByPress = false;
   document.addEventListener('mousedown', e => {
     if (Date.now() - lastTouchAt < 800) return;
     keyboardModality = false;
-    if (e.target.closest && e.target.closest('[data-tooltip-log]')) return;
     hiddenByPress = true;
     hideTooltip();
   }, true);
@@ -1281,33 +1244,7 @@ function initTooltip() {
     if (e.key === 'Escape') {
       clearTimeout(pressTimer);
       hideTooltip();
-      return;
     }
-    const el = e.target;
-    if ((e.key === 'Enter' || e.key === ' ') && el && el.dataset && el.dataset.tooltipLog
-        && activeTooltip && activeTooltip.el === el) {
-      e.preventDefault();
-      toggleTooltipView(el);
-      renderActiveTooltip();
-    }
-  });
-  // A click on a calculated output switches its view, and the tooltip goes on following the
-  // pointer. A tap's synthetic click on a control is left alone: a tap dismisses the tooltip,
-  // and a tap on the long-pressed tooltip itself switches it.
-  document.addEventListener('click', e => {
-    if (tip.contains(e.target)) {
-      if (activeTooltip && activeTooltip.mode === 'touch' && activeTooltip.el.dataset.tooltipLog) {
-        toggleTooltipView(activeTooltip.el);
-        renderActiveTooltip();
-      }
-      return;
-    }
-    if (Date.now() - lastTouchAt < 800) return;
-    const el = e.target.closest && e.target.closest('[data-tooltip-log]');
-    if (!el) return;
-    toggleTooltipView(el);
-    if (e.detail) showTooltip(el, 'hover', { x: e.clientX, y: e.clientY });
-    else showTooltip(el, 'focus', {});
   });
 
   // Touch: long-press (500ms, without moving) on a tooltip-bearing control

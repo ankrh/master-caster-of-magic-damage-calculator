@@ -392,45 +392,31 @@ test('inputs render at >=16px on phones so iOS does not zoom on focus', async ({
   expectNoConsoleErrors(errors);
 });
 
-test('long-press exposes a calculated output\'s changes by cause, and a tap on it the write log', async ({ page }) => {
+test('long-press exposes a calculated output\'s changes by cause', async ({ page }) => {
   const errors = await openCalculator(page);
   await setValue(page, 'aAbil_highPrayer', true);
   const target = '#aAtkMod';
   await page.locator(target).scrollIntoViewIfNeeded();
   const summary = await page.locator(target).getAttribute('data-tooltip');
-  const log = await page.locator(target).getAttribute('data-tooltip-log');
   const chain = await page.evaluate(async () => {
     const click = await readCardClick();
     if (!click.supported) return { unsupported: [...click.unsupported, ...click.invalid] };
     const melee = click.a.modifierTraces.melee;
-    return { summary: formatChainByCause(melee), log: formatWriteChainTooltip(melee),
-      base: melee.base, result: melee.result };
+    return { summary: formatChainByCause(melee), base: melee.base, result: melee.result };
   });
   expect(chain.unsupported, 'the port executes High Prayer').toBeUndefined();
   expect(chain.base).toBe(3);
   expect(chain.result).toBe(5);
   expect(summary).toBe(chain.summary);
-  expect(log).toBe(chain.log);
   expect(summary).toMatch(/^\+2 High Prayer +→ 5$/m);
-  expect(log).toContain('BU_Apply_Battlefield_Effects:');
-  expect(log).toContain('0x902CF High Prayer: 3 → 5');
 
   const tip = page.locator('#tt');
   await touch(page, target, 'touchstart');
   await page.waitForTimeout(700);
   await expect(tip).toBeVisible();
-  await expect(tip).toHaveText(summary + '\nTap here to show the write log');
+  await expect(tip).toHaveText(summary);
   await touch(page, target, 'touchend');
   await expect(tip).toBeVisible();
-
-  // A tap on the tooltip switches it to the write log and back.
-  await touch(page, '#tt .tt-hint', 'touchstart');
-  await touch(page, '#tt .tt-hint', 'touchend');
-  await page.locator('#tt .tt-hint').dispatchEvent('click');
-  await expect(tip).toBeVisible();
-  await expect(tip).toHaveText(log + '\nTap here to show the changes by cause');
-  await page.locator('#tt').dispatchEvent('click');
-  await expect(tip).toHaveText(summary + '\nTap here to show the write log');
   expectNoConsoleErrors(errors);
 });
 
@@ -453,7 +439,7 @@ test('long-press exposes a rider histogram\'s effective-resistance chain', async
   await touch(page, target, 'touchstart');
   await page.waitForTimeout(700);
   await expect(page.locator('#tt')).toBeVisible();
-  await expect(page.locator('#tt')).toHaveText(expected + '\nTap here to show the write log');
+  await expect(page.locator('#tt')).toHaveText(expected);
   await touch(page, target, 'touchend');
   await expect(page.locator('#tt')).toBeVisible();
 
@@ -468,10 +454,7 @@ test('a long tooltip fits the viewport and stays open while its text is scrolled
   const errors = await openCalculator(page);
   const target = '#aAtkMod';
   const text = Array.from({ length: 100 }, (_, i) => `Write ${i}: 3 → 4`).join('\n');
-  await page.locator(target).evaluate((el, text) => {
-    el.dataset.tooltip = text;
-    delete el.dataset.tooltipLog;
-  }, text);
+  await page.locator(target).evaluate((el, text) => { el.dataset.tooltip = text; }, text);
   await page.locator(target).scrollIntoViewIfNeeded();
   await touch(page, target, 'touchstart');
   await page.waitForTimeout(700);

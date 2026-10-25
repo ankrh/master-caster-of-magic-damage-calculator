@@ -558,7 +558,7 @@ let refreshVisibleTooltipForElement = () => {};
 // back from the write log (`dosStatChains`, `dos_prepare.js`), and a rider histogram's effective
 // resistance or defense, read back from the native trace of the attack routine that computed it
 // (`dosNativeClickChains`, `dos_card.js`; `renderRiderPanels`, `ui.js`). Each shows its changes by
-// cause (formatChainByCause), with its write log one level down (formatWriteChainTooltip).
+// cause (formatChainByCause).
 function formatTraceValue(value, trace) {
   if (value === '' || value === null || value === undefined) return 'Not set';
   if (trace && trace.unit === 'percent') return String(value) + '%';
@@ -583,27 +583,27 @@ function chainLevelName(level) {
 }
 
 // What a chain entry names as its cause, in the chain's version: the cause's display name
-// (dosWriteCauseLabel), or in the write log (`log`) its write-log name. A write where the unit's
+// (dosWriteCauseLabel). A write where the unit's
 // own value enters a fixed-base chain names that value (`entering`, DOS_STAT_CHAINS). A level-bonus
 // write names the level it was made at instead, and its contributors (`contributors`,
 // dosLevelContributors, `dos_prepare.js`), the causes that raised it there. A write of the constructor's Undead block names, where the
 // Undead mutation was not set by the Undead control, the cause that set it (`mutation`,
 // dosStatChains). A cause that is an overland request admitted beside a conversion
 // names the stage it was admitted in (`stage`, dosRequestStages, `dos_prepare.js`).
-function chainCauseLabel(entry, chain, log = false) {
+function chainCauseLabel(entry, chain) {
   if (!chain.version) throw new Error(`chainCauseLabel: the chain of ${entry.site} names no version.`);
   if (entry.entering) return entry.entering;
   if (entry.cause === 'levelBonus' && entry.level) {
     const by = entry.level.contributors.map(({ cause, stage }) =>
-      `${dosWriteCauseLabel(cause, chain.version, { log })}${stage ? `, ${stage}` : ''}`);
+      `${dosWriteCauseLabel(cause, chain.version)}${stage ? `, ${stage}` : ''}`);
     return `${chainLevelName(entry.level)}${by.length ? ` (${by.join(', ')})` : ''}`;
   }
   if (entry.cause === 'undead' && entry.mutation && entry.mutation.cause !== 'undead') {
     const { cause, stage } = entry.mutation;
-    return `${dosWriteCauseLabel('undead', chain.version, { log })} `
-      + `(${dosWriteCauseLabel(cause, chain.version, { log })}${stage ? `, ${stage}` : ''})`;
+    return `${dosWriteCauseLabel('undead', chain.version)} `
+      + `(${dosWriteCauseLabel(cause, chain.version)}${stage ? `, ${stage}` : ''})`;
   }
-  const label = dosWriteCauseLabel(entry.cause, chain.version, { log });
+  const label = dosWriteCauseLabel(entry.cause, chain.version);
   return entry.stage ? `${label} (${entry.stage})` : label;
 }
 
@@ -699,7 +699,7 @@ function checkChainEndsOnResult(shown, chain, view) {
 // it, consecutive steps of one cause merged into one line. The last value is the displayed result
 // (checkChainEndsOnResult).
 // A numeric change, and the unit's own value entering a fixed base, state their amount; a reset, a
-// recomputed total, a stated value and a bound state the value only. No line names an engine routine or address; those are the write log's.
+// recomputed total, a stated value and a bound state the value only. No line names an engine routine or address.
 function formatChainByCause(chain) {
   const rows = [[chain.baseLabel || 'Editable base', '', formatTraceValue(chain.base, chain)]];
   const steps = chainStepsByCause(chain);
@@ -711,7 +711,7 @@ function formatChainByCause(chain) {
     const after = steps[end].entry.to;
     // A cause whose consecutive writes leave the value where they found it is not a change
     // (CLAUDE.md, *Input/output contract*): CP 1.60's to-hit normalisation moving the melee To hit
-    // into the generic one leaves the melee chance as it was. The write log keeps both writes.
+    // into the generic one leaves the melee chance as it was.
     if (after === before) {
       k = end + 1;
       continue;
@@ -733,53 +733,6 @@ function formatChainByCause(chain) {
   const width = Math.max(...rows.map(([label]) => label.length));
   return rows.map(([label, arrow, value]) => label.padEnd(width + 2) + arrow.padStart(2) + value)
     .join('\n');
-}
-
-// One chain's write log. Writes are grouped under the calls that made them: the routine path below
-// the calls every write of the chain shares, each routine numbered where the chain holds more than
-// one of its calls. Each write is the reconstruction address its site names, its cause where the
-// entry carries one (chainCauseLabel), and the value before and after it. A stat chain starts from
-// the editable base, or from its own `baseLabel` as a rider chain does; the last value is the result
-// (checkChainEndsOnResult).
-function formatWriteChainTooltip(chain) {
-  const lines = [(chain.baseLabel || 'Editable base') + ': ' + formatTraceValue(chain.base, chain)];
-  const routed = chain.entries.filter(entry => !entry.site.startsWith('stated:'));
-  let shared = routed.length ? Math.min(...routed.map(entry => entry.calls.length)) - 1 : 0;
-  for (let depth = 0; depth < shared; depth++) {
-    const id = routed[0].calls[depth];
-    if (!routed.every(entry => entry.calls[depth] === id)) { shared = depth; break; }
-  }
-  const callsOf = new Map();
-  for (const entry of routed) {
-    entry.stack.forEach((name, depth) => {
-      if (!callsOf.has(name)) callsOf.set(name, []);
-      const ids = callsOf.get(name);
-      if (!ids.includes(entry.calls[depth])) ids.push(entry.calls[depth]);
-    });
-  }
-  let heading = null;
-  let shown = chain.base;
-  for (const entry of chain.entries) {
-    shown = entry.to;
-    const change = formatTraceValue(entry.from, chain) + ' → ' + formatTraceValue(entry.to, chain);
-    if (entry.site.startsWith('stated:')) {
-      heading = null;
-      lines.push('Stated by ' + entry.site.slice('stated:'.length) + ': ' + change);
-      continue;
-    }
-    const path = entry.stack.slice(shared).map((name, k) => {
-      const ids = callsOf.get(name);
-      return ids.length > 1 ? `${name} (call ${ids.indexOf(entry.calls[shared + k]) + 1})` : name;
-    }).join(' › ');
-    if (path !== heading) {
-      lines.push(path + ':');
-      heading = path;
-    }
-    const cause = entry.cause ? ' ' + chainCauseLabel(entry, chain, true) : '';
-    lines.push('  ' + entry.site.slice(entry.site.indexOf(':') + 1) + cause + ': ' + change);
-  }
-  checkChainEndsOnResult(shown, chain, 'formatWriteChainTooltip');
-  return lines.join('\n');
 }
 
 // The direction a modified value moved: its displayed result against its editable base. A value
@@ -810,13 +763,11 @@ function updateModifiedDisplay(prefix, stats) {
       if (direction) el.dataset.direction = direction;
       else delete el.dataset.direction;
       el.dataset.tooltip = formatChainByCause(trace);
-      el.dataset.tooltipLog = formatWriteChainTooltip(trace);
       el.classList.add('visible');
       el.tabIndex = 0;
     } else {
       el.textContent = '';
       delete el.dataset.tooltip;
-      delete el.dataset.tooltipLog;
       delete el.dataset.direction;
       el.classList.remove('visible');
       el.removeAttribute('tabindex');
