@@ -32,26 +32,27 @@ apply the same decision.
 | 11 | **F855** | The loader bindings of `ApplyAttack`'s INI globals and of the spell path's script names. Category: binary reconstruction. |
 | 12 | **F856** | `CombatSpellEffect`'s case bodies and `ValidCombatSpellTarget`'s body, by spell family. Needs F850. Category: binary reconstruction. |
 | 13 | **F857** | The `Caster.exe` movement, terrain and water tests the Rulings rely on. Category: binary reconstruction. |
-| 14 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
-| 15 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
-| 16 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
-| 17 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
-| 18 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F852, F854, F858. Category: faithfulness. |
-| 19 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
-| 20 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
-| 21 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
-| 22 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F855, F859. Category: faithfulness. |
-| 23 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
-| 24 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2, F521. Category: faithfulness. |
-| 25 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
-| 26 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
-| 27 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
-| 28 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6, F856. Category: faithfulness. |
-| 29 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
-| 30 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 31 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
-| 32 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
-| 33 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 14 | **F865** | The published cumulative total becomes the net HP loss, on the DOS card and matrix. Category: other. |
+| 15 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
+| 16 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
+| 17 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
+| 18 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
+| 19 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F852, F854, F858. Category: faithfulness. |
+| 20 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
+| 21 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
+| 22 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
+| 23 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F855, F859. Category: faithfulness. |
+| 24 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
+| 25 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2, F521. Category: faithfulness. |
+| 26 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
+| 27 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
+| 28 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
+| 29 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6, F856. Category: faithfulness. |
+| 30 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
+| 31 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
+| 32 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
+| 33 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
+| 34 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
 ### Later: Warlord
 
@@ -144,6 +145,21 @@ Re-scoped 2026-10-17: the CP 1.60 half is done (F791). Re-scoped 2026-10-20: the
 
 Approved 2026-09-30 by the user in conversation, from the second parallel run. Category: **documentation**. Low priority; waits for the Warlord port. From F525: `bloodsuckerBasicMeleeWarlord`, `bloodsuckerRangedWarlord` and siblings (`Calculator/presets_warlord_effects.js`) cite a Blood Sucker block in `combat_fear_and_touch.js` and a ranged flag in `combat.js` that are gone.
 
+## F865 — net HP loss as the published total
+
+Approved 2026-10-25 by the user in conversation. Category: **other**. The DOS card's and matrix's
+published cumulative total becomes the net HP loss `CLAUDE.md` *Architecture* states, Extra Hits
+included. The card reads it from the final records (`card_final`, `native/card_sink.c`) in place
+of the damage history (`card_history`, `card_terminal`); matrix means become the starting HP less
+the expected final HP. The page's cumulative axis extends below zero as HP gained, with no figure
+ticks there. The melee matrix ratio (`Calculator/ui_matrix_worker.js`) shows `>99` where the
+attacker's share is not positive and the defender's is, or the attacker's is negative and the
+defender's zero; `<0.01` in the mirrored cases; both negative fails loud, which holds only where
+no heal adds more HP than it drained: verify per build. The ranged matrix shows the defender's
+share only: verify that nothing heals the defender in a ranged click, and fail loud if it does.
+Re-baseline the fixtures where a healer survives; update the card-metric comment in
+`Calculator/dos_abi.js` and the preset descriptions that cite the old rule. Re-derive every claim.
+
 ## F849 — a shared solver core and a second native engine
 
 Approved 2026-10-25 by the user in conversation; split 2026-10-25 after F848. Category: **other**.
@@ -182,10 +198,10 @@ CoM2 form or its absence through `PROPOSALS.md`. Leads: the conventions `tools/c
 and `tools/caster_attack_oracle.py` name (combat entry, the map, the players, draws, the direct
 attack call); which player the card's sides are (F853); the conversions CoM2 declares and their
 order. Answers from F459, F521, F853 and F854 are inputs where a Ruling cites an address.
-Also (from F848's spike): what CoM2 publishes as a side's damage, the `Dealdamage` accumulators
-(`CAattdamage`, `CAdefdamage`) or the change in `Totaldamage`, which nets the unit's own Life Steal
-and Blood Sucker heals; a deal skipped on a dead target leaves capped totals alike but changes the
-final category records.
+Also: CoM2 publishes the net HP loss `CLAUDE.md` *Architecture* states (user, 2026-10-25), bonus
+HP included; state which record CoM2's remaining HP after the click is read from, since
+`Combatheal` writes `BaseUnits.bonushp` while `HpPerFigure` reads the calculated record
+(`Reference docs/Modern solver design.md`, *Damage categories and record*).
 
 ## F852 — `Caster.exe` record layouts
 

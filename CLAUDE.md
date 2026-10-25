@@ -440,7 +440,7 @@ exported as an exact cell is (user, 2026-10-23).
 
 Damage is applied in phases, e.g. thrown, breath, gaze, first strike, counterattack. Damage is not
 truncated within a combat phase: the per-rider accumulators, the per-category accumulators and the
-combat-healing state all carry the engine's uncapped figures. Each phase’s displayed damage is capped at the target’s non-negative remaining HP on entry to that phase. The published cumulative total instead reads the engine’s final accumulated damage for the click, floored at zero and capped at the target’s non-negative remaining HP at the start of the attack. A rider histogram is not capped, so in an overkill cell the riders bound their
+combat-healing state all carry the engine's uncapped figures. Each phase’s displayed damage is capped at the target’s non-negative remaining HP on entry to that phase. The published cumulative total is the target's net HP loss over the click: its remaining HP at the start of the attack less its remaining HP in the record the click leaves, each read as the engine reads a unit's HP, Extra Hits included (user, 2026-10-25). It is negative where the click's heals added more HP than its damage removed. A rider histogram is not capped, so in an overkill cell the riders bound their
 phase total rather than summing to it.
 
 A click's pending damage in any one damage category never reaches the 16-bit word bound
@@ -565,7 +565,8 @@ is discarded rather than retried: a stored blob is removed so it cannot throw on
 share link falls back to the recipient's own stored state.
 
 Each rider that contributes damage inside a combat phase gets its own histogram in that phase's row,
-plotted in HP on one shared axis. Figures killed is a derived label, not a separate quantity. Life
+plotted in HP on one shared axis. Figures killed is a derived label, not a separate quantity.
+Below zero, the cumulative total's axis is HP gained and carries no figure ticks. Life
 Steal's healing plots source HP; it is the only rider off the shared axis. Cause Fear is a phase of
 its own, whose histograms plot figures removed. A rider whose gate is false for the matchup is
 omitted; a rider that is gated on but lands with probability zero is drawn with all mass at 0.
