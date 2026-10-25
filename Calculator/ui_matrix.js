@@ -876,18 +876,14 @@ function formatMatrixPercent(share) {
   return percent > 0 && percent < 0.1 ? '<0.1%' : `${percent.toFixed(1)}%`;
 }
 
-// A computed cell's tooltip: the matchup, each side's mean net HP loss against its remaining HP
-// behind the value, a net gain stated as one, the estimate's note, and what each unit's marked
-// effects did.
+// A computed cell's tooltip: the matchup, each side's mean damage, its net HP loss, against its
+// remaining HP behind the value, the estimate's note, and what each unit's marked effects did.
 function matrixComputedCellTooltip(cell, attacker, defender, mode) {
   const [meanA, meanB, aRemHP, bRemHP] = cell.damage;
   const shareA = aRemHP > 0 ? meanA / aRemHP : 0;
   const shareB = bRemHP > 0 ? meanB / bRemHP : 0;
-  const damageLine = (unit, mean, remaining, share) => (mean < 0
-    ? `Net HP gained by ${unit.label}: ${(-mean).toFixed(2)} on ${remaining} HP `
-      + `(${formatMatrixPercent(-share)})`
-    : `Net HP lost by ${unit.label}: ${mean.toFixed(2)} of ${remaining} HP `
-      + `(${formatMatrixPercent(share)})`);
+  const damageLine = (unit, mean, remaining, share) => `Damage to ${unit.label}: `
+    + `${mean.toFixed(2)} of ${remaining} HP (${formatMatrixPercent(share)})`;
   const lines = [`${attacker.label} attacks ${defender.label}`
       + (mode === 'ranged' ? ' with a ranged attack' : ' in melee'),
     damageLine(defender, meanB, bRemHP, shareB),

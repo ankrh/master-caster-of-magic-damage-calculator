@@ -210,7 +210,7 @@ for (const version of portedVersions()) {
     }));
     const computed = await hover(cellOf(indexes.spearmen, indexes.catapultB));
     expect(computed).toContain('High Men Spearmen attacks Catapult in melee');
-    expect(computed).toMatch(/Net HP lost by Catapult: \d+\.\d\d of \d+ HP \(/);
+    expect(computed).toMatch(/Damage to Catapult: \d+\.\d\d of \d+ HP \(/);
     expect(computed).toMatch(/Value: .* = /);
     expect(computed).not.toContain('Bless');
     const none = cellOf(indexes.catapultA, indexes.catapultB);
