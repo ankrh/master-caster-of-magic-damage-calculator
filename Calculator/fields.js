@@ -180,12 +180,13 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'heavenlyLight', type: 'bool', frame: 'city', realm: 'life', city: true },
   { key: 'cloudOfShadow', type: 'bool', frame: 'city', realm: 'death', city: true },
   { key: 'flyingFortress', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
-  // The defending city's wards: CoM 1's, one per realm in the card's realm group order, and the
-  // modern versions' one ward.
-  { key: 'spellWardLife', type: 'bool', frame: 'city', realm: 'life', city: true },
-  { key: 'spellWardDeath', type: 'bool', frame: 'city', realm: 'death', city: true },
-  { key: 'spellWardChaos', type: 'bool', frame: 'city', realm: 'chaos', city: true },
-  { key: 'spellWardNature', type: 'bool', frame: 'city', realm: 'nature', city: true },
+  // The defending city's wards: CoM 1's, one per warded realm in the card's realm group order, and
+  // the modern versions' one ward. Spell Ward is a Sorcery spell (CoM 1 SPELLDAT record 72), so
+  // each is coloured Sorcery whatever realm it wards.
+  { key: 'spellWardLife', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
+  { key: 'spellWardDeath', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
+  { key: 'spellWardChaos', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
+  { key: 'spellWardNature', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
   { key: 'spellWardSorcery', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
   { key: 'spellWard', type: 'select', frame: 'city', options: WARD_REALM_OPTIONS, city: true },
   { key: 'strategicDefender', type: 'select', frame: 'city',
