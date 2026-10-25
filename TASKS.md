@@ -6,20 +6,11 @@
 
 Execution order, one row per subtask. Dependencies precede the work they unblock.
 
-CoM 1, without heroes, is the version under development (user, 2026-10-20). MoM 1.31 and
-CP 1.60 are done apart from their heroes; a defect found in either meanwhile is filed and goes
-first. Work on another version starts only when the user instructs it, unless it blocks or makes
-awkward CoM 1 calculator code; name such a row to the user before starting it. For a row spanning
-versions, only its CoM 1 scope is active.
-
-CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary analysis.md`,
-*The binaries*), so F789's CP 1.60 diff map does not carry over to it; CoM 1's is `Reference docs/DOS reconstructed/F816.com1-diff-map.md`.
-
-| # | Subtask | Next outcome |
-|---|---|---|
-| 1 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
-
-### Later: CoM2
+CoM2, without heroes, is the version under development (user, 2026-10-25). MoM 1.31, CP 1.60
+and CoM 1 are done apart from their heroes; a defect found in any of them meanwhile is filed and
+goes first. Work on another version starts only when the user instructs it, unless it blocks or
+makes awkward CoM2 calculator code; name such a row to the user before starting it. For a row
+spanning versions, only its CoM2 scope is active.
 
 Guardian Spirit's node path (user, 2026-10-21): no node control; the Heavenly Light global's
 tooltip says it also stands for a node melded with the defenders' Guardian Spirit. CoM 1 writes
@@ -54,6 +45,7 @@ apply the same decision.
 | 24 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
 | 25 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
 | 26 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
+| 27 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
 ### Later: Warlord
 
