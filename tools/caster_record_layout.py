@@ -1,6 +1,6 @@
 """Delphi-aligned byte layouts for Caster.exe's records, from the CAS headers.
 
-Reconstructs the in-memory layout of `unitT` and `WizardT` by laying out the
+Reconstructs the in-memory layout of `unitT`, `WizardT` and `CityT` by laying out the
 declarations in `Reference docs/Script source/CAS reference/Typedec.pas` under
 Delphi's default alignment, giving an offset -> field-name map that
 `annotate_caster_disasm.py` uses to name memory operands.
@@ -13,6 +13,9 @@ executable:
 `unitT` is trustworthy: it computes to exactly 1,924 bytes = 0x1E1 dwords -- the
 record stride the code multiplies by -- and reproduces all 39 field offsets read
 directly from the binary.
+
+`CityT` computes to the compiled size $7B8 and reproduces every member offset of the
+executable's own TD32 type record for it (`CITYT_COMPILED`).
 
 `WizardT` is NOT, without correction. Everything from `Retorts` onward sits
 **8 bytes later** in the binary than the declaration computes, on two
@@ -125,6 +128,34 @@ UNITT = [
 
 SUB = {'ItemT': ITEMT, 'AttackFlagsT': ATTACKFLAGS}
 
+# `CityT`, as `Typedec.pas` declares it. `Scoutedby` is `array[0..MaxMaxwizards]`, so its element k
+# is at offset + k; every other array is 1-based.
+CITYT = [
+    ('Name', 'str30', 1), ('Race', B, 1), ('plane', B, 1), ('Owner', B, 1),
+    ('x', W, 1), ('y', W, 1), ('Population', W, 1), ('Farmers', B, 1),
+    ('Soldbuilding', B, 1), ('Razing', B, 1), ('Scoutedby', B, 14),
+    ('Queue', W, 100), ('Queuecount', B, 1), ('ProductionDone', D, 1),
+    ('Buildings', B, 100), ('Enchantments', B, 100),
+    ('Aidraftcounter', W, 1), ('AIneedtosummon', B, 1), ('RallyX', W, 1), ('RallyY', W, 1),
+    ('new', B, 1), ('AutoBuy', B, 100), ('Housingtradeloop', B, 1),
+    ('Custom', D, 100), ('PLACEHOLDER', B, 999),
+]
+CITY_SIZE = 0xF7 * 8
+# Signedness (Typedec.pas `CityT`): every D is `integer`, every W `smallint` except `Population :
+# word`; a B is `boolean` or `byte` except these `shortint` fields.
+CITYT_SHORTINT = {'Race', 'plane', 'Owner', 'Farmers', 'Queuecount', 'Buildings', 'Enchantments'}
+CITYT_WORD = {'Population'}
+# The compiled layout: member offsets of `CityT`'s TD32 field list (type 0x119A9, under structure
+# 0x119A8 `@$xp$13Typedec@CityT`, size $7B8), `Caster binary/F827.evidence.md`.
+CITYT_COMPILED = {
+    'Name': 0x0, 'Race': 0x1F, 'plane': 0x20, 'Owner': 0x21, 'x': 0x22, 'y': 0x24,
+    'Population': 0x26, 'Farmers': 0x28, 'Soldbuilding': 0x29, 'Razing': 0x2A,
+    'Scoutedby': 0x2B, 'Queue': 0x3A, 'Queuecount': 0x102, 'ProductionDone': 0x104,
+    'Buildings': 0x108, 'Enchantments': 0x16C, 'Aidraftcounter': 0x1D0,
+    'AIneedtosummon': 0x1D2, 'RallyX': 0x1D4, 'RallyY': 0x1D6, 'new': 0x1D8,
+    'AutoBuy': 0x1D9, 'Housingtradeloop': 0x23D, 'Custom': 0x240, 'PLACEHOLDER': 0x3D0,
+}
+
 # Signedness, which the B/W/D kinds above do not carry (Typedec.pas `unitT`): every D is
 # `integer` and every W `smallint` except `sound : word`; a B is `boolean` or `byte` except these
 # `shortint` fields.
@@ -220,6 +251,16 @@ def _selftest():
     print(f'  corrected binary extent 0x{corrected_end:X}; '
           f'expected 0x{WIZARD_SIZE:X}  '
           f'{"OK" if corrected_end == WIZARD_SIZE else "MISMATCH"}')
+
+    csize, calign, _ = measure(CITYT)
+    print(f'\nCityT size = {csize} (0x{csize:X}) bytes, align {calign}; expected 0x{CITY_SIZE:X} '
+          f'-> {"OK" if csize == CITY_SIZE else "MISMATCH"}')
+    cl = {n: o for n, o, s, c in flatten(CITYT)}
+    cbad = [n for n, want in CITYT_COMPILED.items() if cl.get(n) != want]
+    for n in cbad:
+        print(f'  MISMATCH {n}: computed {cl.get(n)}, compiled 0x{CITYT_COMPILED[n]:X}')
+    print(f'CityT: {len(CITYT_COMPILED) - len(cbad)}/{len(CITYT_COMPILED)} compiled member '
+          f'offsets reproduced')
 
 
 # ---------------------------------------------------------------- WizardT ---

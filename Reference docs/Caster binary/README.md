@@ -192,6 +192,7 @@ This is a navigation and evidence index, not a status register; open work is in 
 | F368 | [`F368.evidence.md`](./F368.evidence.md) | `ValidUnitSpellTarget`'s constant-`sp` arms `$0053DD31..$0053E5FF` (28 arms, 21 spell ids; the 27 F347 elided), `Iscombat`, `CanHealNaturally` and the `ExpToLevel` loader, with per-spell refusal order and tail selection |
 | F313.M | [`F313.M.evidence.md`](./F313.M.evidence.md) | Haste slot 77's combat store `BaseUnits.CombatEnchantmentFlags[15]` at `$5C9FD3` and route to the common tail, joined from existing reconstructions (no new binary reconstruction); Warlord's overland route open |
 | F854.1 | [`F854.1.evidence.md`](./F854.1.evidence.md) | Complete `NewUnit` hero branch `$00596A3C..$00596D09`, `Newunitfromcity`, `CreateSettler`, `TurnToSettler`, `UnitEXPToLevel` and the level-table and script-name loaders; the CreateUnit script's one runner and its callers |
+| F827 | [`F827.evidence.md`](./F827.evidence.md) | Compiled `CityT`, `GameDataType.MaxCities`/`Cities`, `@Vars@CityOn` and `@Vars@CombatCity` from TD32 type and data symbols; complete `EmptyCitySlot`, `RefreshCityNodeLairStatus`, `cityontile`, `ValidCoords`; the city bindings of `CombatInitialize`, `Settlewith` and `RecalculateUnits` |
 
 ## F250.2 modern cast-store reconciliation
 

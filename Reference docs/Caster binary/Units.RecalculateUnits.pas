@@ -317,20 +317,15 @@ type
   end;
   inferred_RangedTypeTableT = array[1..100] of inferred_RangedTypeT;
 
-  { [exact names/operands; inferred bindings; *relative* offsets only]
+  { [exact names/operands and offsets]
     Record stride is $F7 * 8 = 1,976 bytes (`imul reg, reg, $F7` at $005A8C84,
-    with an *8 index scale). Unlike unitT, this record has no established base:
-    the Cities array's own base address in the runtime data block has not been
-    read, so only the spacing of the three accessed fields is known, not their
-    absolute offsets. What the executable shows is a byte at some offset B, then
-    words at B+2 and B+4, with displacements $0ADADC70, $0ADADC72 and $0ADADC74.
-    `Typedec.pas`'s `Race, plane, Owner : shortint; x, y : smallint;` is the only
-    reading of those five fields that fits that shape, which is what binds the
-    three names below. Do not treat $70/$72/$74 as record offsets. }
+    with an *8 index scale). `Cities[c]` is at `GD + $ADAE408 + (c-1)*$7B8`, so the
+    displacements $0ADADC70, $0ADADC72 and $0ADADC74 are `plane` +$20, `x` +$22 and `y` +$24,
+    the compiled `CityT` of TD32 (`F827.evidence.md`). }
   CityT = record
-    plane: ShortInt;                            { B+$0, $005A8CF0 }
-    x: SmallInt;                                { B+$2, $005A8CC4 }
-    y: SmallInt;                                { B+$4, $005A8C97 }
+    plane: ShortInt;                            { +$20, $005A8CF0 }
+    x: SmallInt;                                { +$22, $005A8CC4 }
+    y: SmallInt;                                { +$24, $005A8C97 }
   end;
 
   { [inferred partial type; exact offsets in the pointed-to combat record] }
