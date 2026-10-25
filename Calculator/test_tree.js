@@ -500,6 +500,9 @@ const TEST_TREE = [
           'destructionMagicImmunity131',
           'destructionBless131',
           'destructionGaze131',
+          'destructionFiguresCP160',
+          'destructionFlatDamageCoM1',
+          'destructionFloorCoM1',
         ],
       },
       {

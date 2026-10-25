@@ -858,6 +858,30 @@ definePresets({
     b: { figs:4, hp:7, res:5, abilities:{deathImmunity:true,stoningImmunity:true} },
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 8.973, sdDmgToB: 4.950, regDmgToB: 2.000, sdRegDmgToB: 0.000, irrDmgToB: 6.973, sdIrrDmgToB: 4.950 },
   },
+  destructionFiguresCP160: {
+    summary: 'CP 1.60 keeps MoM 1.31\'s Destruction: each failed save deals the target\'s hits per figure.',
+    desc: 'destructionFiguresMoM131 in CP 1.60, whose Destruction damage is 1.31\'s bytes (160:0x9A1D1..0x9A1E3): each failed Chaos save adds the target\'s 7 hits per figure as irreversible damage. Expectations from tools/attack_compare.js (WIZARDS.EXE\'s own BU_AttackTarget, enumerated).',
+    version: V_MOM_CP, rangedCheck:true, rangedDist:2,
+    a: { figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-20, abilities:{destruction:true} },
+    b: { figs:4, hp:7, res:5, abilities:{} },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 7.172, sdDmgToB: 4.968, regDmgToB: 0.199, sdRegDmgToB: 0.424, irrDmgToB: 6.973, sdIrrDmgToB: 4.950 },
+  },
+  destructionFlatDamageCoM1: {
+    summary: 'In CoM 1 each failed Destruction save deals a flat 100, not the target\'s hits per figure.',
+    desc: 'destructionFiguresMoM131 in CoM 1. Each failed Chaos save adds a flat 100 irreversible damage (com1:0x9A1E0..0x9A1E3), where MoM 1.31 adds the target\'s hits per figure (131:0x9A1D1..0x9A1E3), so one failure takes all of B\'s 28 HP and the irreversible damage on B\'s record averages about 100. Expectations from tools/attack_compare.js (CASTER.EXE\'s own BU_AttackTarget, enumerated).',
+    version: V_COM, rangedCheck:true, rangedDist:2,
+    a: { figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-20, abilities:{destruction:true} },
+    b: { figs:4, hp:7, res:5, abilities:{} },
+    expected: { dmgToA: 0, sdDmgToA: 0, dmgToB: 21.047, sdDmgToB: 12.042, regDmgToB: 0.200, sdRegDmgToB: 0.424, irrDmgToB: 99.976, sdIrrDmgToB: 70.711 },
+  },
+  destructionFloorCoM1: {
+    summary: 'In CoM 1 a Destruction attack deals at least half of its hits less 5, whatever the target blocks.',
+    desc: 'CoM 1 floors a Destruction attack\'s damage at (hits − 5) / 2 against a defense below 80 (com1:0x9984E..0x99853, 0x9985B..0x99870). A\'s 15 hits at 100% give a floor of 5, so B\'s Defense 20 can block no more than 10 of them: B takes 5 to 15, never less. Resistance 10 passes every Destruction save, so the floor is Destruction\'s only effect here. Expectations from tools/attack_compare.js (CASTER.EXE\'s own BU_AttackTarget, enumerated).',
+    version: V_COM,
+    a: { figs:1, atk:15, hp:10, toHitMod:70, abilities:{destruction:true} },
+    b: { figs:1, atk:0, def:20, toBlkMod:70, res:10, hp:30, abilities:{} },
+    expected: { dmgToA: 0, sdDmgToA: 0, dmgToB: 9.025, sdDmgToB: 1.992 },
+  },
   // --- Angelic Guardians (Warlord global: grants/improves Exorcise on friendly units) ---
   angelicGuardiansGrantsExorciseRegularWarlord: {
     desc: 'Angelic Guardians on a regular unit grants Exorcise -0: vs fantastic Res 5, effRes 5 → pFail 0.5 × 10 = 5.0. Without the enchantment it would be 0.',
