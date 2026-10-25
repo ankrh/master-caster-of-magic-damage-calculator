@@ -168,17 +168,7 @@ Editable base               1
   `Level N`.
 - No line names an engine routine or address.
 
-A button in the tooltip (`Show write log`), a click on the output, or Enter or Space while it has
-focus switches to the write log; the tooltip reopens on its changes by cause. The write log opens
-on an `Editable base:` line (`Base:` for a chance) and, like the changes by cause, ends on the result. Its writes stand under a heading
-naming the routines that made them, from the outermost call the chain's writes do not all share,
-as `Routine › Routine:`; a routine the chain calls more than once carries `(call N)`. Each write
-is one indented line, `  <address> <cause>: from → to`, the address being the reconstruction's
-annotation its site names. A cause not yet identified names its engine flag here and only here.
-A term of a computed total is a line of the same form under the
-routine that computes it. A value the translation states is `Stated by <source>: from → to`.
-
-A rider chain has the same two views, opening on `Stored value` rather than `Editable base` and
+A rider chain has the same form, opening on `Stored value` rather than `Editable base` and
 ending on the value the roll used, read back from the terms the attack routines that computed the
 figure traced with their causes (`Combat_Effective_Resistance`, `Battle_Unit_Defense_Special`,
 and `BU_ProcessAttack`'s city-wall bonus and save modifier):

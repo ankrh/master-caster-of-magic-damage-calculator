@@ -165,9 +165,9 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 
 - Command: `npx playwright test tests/modifier-traces.spec.js`
 - Only it can fail: the hover-chain contract as the page presents it. Each calculated stat's
-  tooltip shows its changes by cause, from the editable base to the displayed result, and
-  switches by pointer and keyboard to its write log; a click the port does not execute shows
-  neither; and the per-rider effective-resistance and effective-defense chains, each header
+  tooltip shows its changes by cause, from the editable base to the displayed result; a click
+  the port does not execute shows none; and the per-rider effective-resistance and
+  effective-defense chains, each header
   naming the realm its roll asked.
 
 ## 10. rider-histograms

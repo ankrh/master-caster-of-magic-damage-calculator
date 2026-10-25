@@ -520,10 +520,10 @@ engine's fixed starting value where the editable value enters as a change), then
 named by its cause (the spell, ability, level, battlefield effect or rule the engine applied) with
 the running value after it; the last running value is the displayed result, and is not repeated
 on a line of its own. A routine that resets a value and rebuilds it to the same result is not a
-change. The complete write log stays available on the same output: every write with its site and
-its value before and after. Both follow the applicable binary/CAS execution order, not UI grouping,
-and each cause is stated by the write site that makes the write. Both are emitted from the same
-ordered transform path that computes the value, never reconstructed independently after calculation.
+change. It follows the applicable binary/CAS execution order, not UI grouping, and each cause is stated by
+the write site that makes the write. It is emitted from the same ordered transform path that
+computes the value, never reconstructed independently after calculation. The write log behind it
+is recorded but not shown (user, 2026-10-25).
 
 There is also a melee and a ranged matrix view, where the user specifies filters for which units to
 consider as attackers and defenders, and which enchantments and conditions are attempted applied to
