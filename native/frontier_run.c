@@ -30,18 +30,18 @@ static SolveStatus step_check(const FrontierStep *s){
         !s->phase->attack.haste?SOLVE_OK:SOLVE_INVALID_DESCRIPTOR;
     }
     case STEP_COUNTER:
-      // Deferred bookings are kept on the counter's rows, and only on the card's.
+      // Deferred bookings are kept on the counter's rows.
       return s->source==1&&s->target==0&&caps&&fear_valid(s->fear)&&
         s->phase->heal.active>=0&&s->phase->heal.active<=1&&s->keeps>=0&&s->keeps<=1&&
-        s->deferred>=0&&s->deferred<=1&&(!s->deferred||(s->keeps&&frontier.card))
+        s->deferred>=0&&s->deferred<=1&&(!s->deferred||s->keeps)
         ?SOLVE_OK:SOLVE_INVALID_DESCRIPTOR;
     case STEP_DIRECT:
       return caps?SOLVE_OK:SOLVE_INVALID_DESCRIPTOR;
     case STEP_MELEE:
-      // On the card a healing melee makes A's final records: the counter deferred A's bookings.
+      // A healing melee makes A's final records: the counter deferred A's bookings.
       return s->source==0&&s->target==1&&caps&&s->mode>=0&&s->mode<=2&&fear_valid(s->fear)&&
         s->phase->heal.active>=0&&s->phase->heal.active<=1&&s->deferred>=0&&s->deferred<=1&&
-        (!frontier.card||!s->phase->heal.active||s->deferred)
+        (!s->phase->heal.active||s->deferred)
         ?SOLVE_OK:SOLVE_INVALID_DESCRIPTOR;
   }
   return SOLVE_INVALID_DESCRIPTOR;

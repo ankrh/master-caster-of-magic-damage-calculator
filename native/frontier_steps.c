@@ -763,7 +763,7 @@ typedef struct {
                                    // (terminal.c), and on the card the First Strike block's
                                    // (first_strike_row)
   int32_t keeps;                   // the counter keeps its rows (counter_row)
-  int32_t deferred;                // on the card, the counter defers A's bookings (terminal.c)
+  int32_t deferred;                // the counter defers A's bookings (terminal.c)
   double *mean;                    // the means sink's output
 } FrontierStep;
 

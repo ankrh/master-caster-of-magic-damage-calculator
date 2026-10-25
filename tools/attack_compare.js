@@ -3,15 +3,15 @@
 
 // For each named fixture of the build --version names, map both cards onto an engine state with
 // tools/oracle_compare.js's mapping (`specFor`, whose conventions, skips and cast requests
-// apply here unchanged), run the game's own attack over it, and set the total damage each side
-// takes beside the calculator's `sides.a.damage` / `sides.b.damage` (the card's traced preparation
+// apply here unchanged), run the game's own attack over it, and set each side's net HP loss
+// beside the calculator's `sides.a.damage` / `sides.b.damage` (the card's traced preparation
 // resolved by the engine module, `resolvePreset`, `tools/preset_evaluation.js`). A fixture the
 // port does not execute yet is skipped as pending. It reports; it asserts nothing.
 //
-// The engine's totals are uncapped (the attacker's with its Wall of Fire damage, and a refused
-// attack's none: the oracle's header); they are capped here at the HP the target had entering the
-// attack, read off the engine's battle record (Cur_Figures * hits - front_figure_damage), which is
-// the cap the project CLAUDE.md states for a published total.
+// A side's net HP loss is the HP it had entering the attack, read off the engine's battle record
+// (Cur_Figures * hits - front_figure_damage), less the HP its record has once the click's damage
+// is applied (the oracle's "record remaining hits after the damage"), Extra_Hits included: the
+// published total the project CLAUDE.md states.
 //
 // Beside the totals, the hit points each side's heals restore (the oracle's "attacker healed" and
 // "defender healed": Life Steal's Battle_Unit_Heal, each heal measured on the record as the
@@ -166,12 +166,15 @@ function option(args, name, fallback) {
   return i === -1 ? fallback : args[i + 1];
 }
 
-function capped(pmf, cap) {
-  const out = new Array(cap + 1).fill(0);
-  for (const [v, p] of Object.entries(pmf)) {
-    out[Math.max(0, Math.min(Number(v), cap))] += Array.isArray(p) ? p[0] : p;
+// The net HP loss distribution of a side that entered the attack with `start` HP, from the
+// distribution of the HP its record has after the click.
+function netLoss(realm, pmf, start) {
+  const dist = [0];
+  for (const [value, weight] of Object.entries(pmf)) {
+    realm.addDistProbability(dist, start - Number(value),
+      Array.isArray(weight) ? weight[0] : weight);
   }
-  return out;
+  return dist;
 }
 
 function asArray(realm, pmf) {
@@ -434,10 +437,10 @@ function compareFixture(realm, name, args) {
   const remaining = (u) => u.Cur_Figures * u.hits - u.front_figure_damage;
   const [ua, ub] = out.units;
   const sides = {
-    toB: compareSide(realm, result.sides.b.damage,
-      capped(pmfs['defender total'].pmf, remaining(ub)), method, samples),
-    toA: compareSide(realm, result.sides.a.damage,
-      capped(pmfs['attacker total'].pmf, remaining(ua)), method, samples),
+    toB: compareSide(realm, result.sides.b.damage, netLoss(realm,
+      pmfs['defender record remaining hits after the damage'].pmf, remaining(ub)), method, samples),
+    toA: compareSide(realm, result.sides.a.damage, netLoss(realm,
+      pmfs['attacker record remaining hits after the damage'].pmf, remaining(ua)), method, samples),
     healToA: compareSide(realm, result.sides.a.categories.healedDamage,
       asArray(realm, pmfs['attacker healed'].pmf), method, samples),
     healToB: compareSide(realm, result.sides.b.categories.healedDamage,

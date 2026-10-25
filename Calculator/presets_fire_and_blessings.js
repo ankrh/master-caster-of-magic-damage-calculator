@@ -742,7 +742,7 @@ definePresets({
     a: { figs: 2, atk: 1, toHitMod: 70, def: 0, hp: 3, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { cityPosition: 'wall', atk: 0, def: 0, res: 0, hp: 10 },
     wallOfFire: true,
-    expected: { dmgToA: 2.923, sdDmgToA: 1.349, dmgToB: 8.005, sdDmgToB: 2.669,
+    expected: { dmgToA: -5.348, sdDmgToA: 5.381, dmgToB: 8.005, sdDmgToB: 2.669,
       regDmgToA: 0.310, sdRegDmgToA: 1.058, healToA: 8.270, sdHealToA: 4.480, regDmgToB: 1.360, sdRegDmgToB: 0.532, undDmgToB: 8.818, sdUndDmgToB: 4.810 },
   },
   wallOfFireReturnLifeStealMoM131: {
@@ -753,17 +753,17 @@ definePresets({
     b: { cityPosition: 'wall', atk: 1, toHitMod: 70, def: 0, hp: 10, abilities: { haste: true },
       dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
-    expected: { dmgToA: 1.000, sdDmgToA: 0.000, dmgToB: 0.169, sdDmgToB: 0.375, regDmgToA: 1.169, sdRegDmgToA: 0.375, undDmgToA: 1.859, sdUndDmgToA: 4.443, healToB: 1.859, sdHealToB: 4.443 },
+    expected: { dmgToA: 1.000, sdDmgToA: 0.000, dmgToB: -1.690, sdDmgToB: 4.098, regDmgToA: 1.169, sdRegDmgToA: 0.375, undDmgToA: 1.859, sdUndDmgToA: 4.443, regDmgToB: 0.169, sdRegDmgToB: 0.375, healToB: 1.859, sdHealToB: 4.443 },
   },
   wallOfFireReturnFearMoM131: {
     summary: 'An attacker killed by Wall of Fire makes no Cause Fear check, so the defender\'s whole Life Steal counterattack is lost with it.',
-    desc: 'MoM 1.31: BU_AttackTarget returns where Wall of Fire\'s burn leaves the attacker inactive (131:0x99683), so neither the exchange\'s Cause Fear check on B\'s four figures nor B\'s Life Steal counterattack is made on those clicks: healToB 1.356 (8.000 if both were made on every click). MoM 1.31\'s one check also comes off A\'s melee figures (dmgToB 0.011). The attack instrument agrees (enumerated).',
+    desc: 'MoM 1.31: BU_AttackTarget returns where Wall of Fire\'s burn leaves the attacker inactive (131:0x99683), so neither the exchange\'s Cause Fear check on B\'s four figures nor B\'s Life Steal counterattack is made on those clicks: healToB 1.356 (8.000 if both were made on every click). MoM 1.31\'s one check also comes off A\'s melee figures, whose damage to B is 0.011. The attack instrument agrees (enumerated).',
     version: V_MOM_131,
     a: { figs: 1, atk: 1, toHitMod: 70, def: 0, res: 0, hp: 1, abilities: { fear: true, enchantment_fear: false } },
     b: { cityPosition: 'wall', figs: 4, atk: 1, toHitMod: 70, def: 0, res: 5, hp: 2,
       dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
-    expected: { dmgToA: 0.990, sdDmgToA: 0.102, dmgToB: 0.011, sdDmgToB: 0.103, regDmgToA: 1.171, sdRegDmgToA: 0.559, undDmgToA: 1.866, sdUndDmgToA: 4.998, healToB: 1.356, sdHealToB: 3.870 },
+    expected: { dmgToA: 0.990, sdDmgToA: 0.102, dmgToB: -1.345, sdDmgToB: 3.852, regDmgToA: 1.171, sdRegDmgToA: 0.559, undDmgToA: 1.866, sdUndDmgToA: 4.998, regDmgToB: 0.011, sdRegDmgToB: 0.103, healToB: 1.356, sdHealToB: 3.870 },
   },
   wallOfFireReturnLifeStealCP160: {
     summary: 'An attacker killed by Wall of Fire takes no counterattack, so the defender\'s Life Steal heals nothing.',
@@ -773,7 +773,7 @@ definePresets({
     b: { cityPosition: 'wall', atk: 1, toHitMod: 70, def: 0, hp: 10, abilities: { haste: true },
       dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
-    expected: { dmgToA: 1.000, sdDmgToA: 0.000, dmgToB: 0.169, sdDmgToB: 0.375, regDmgToA: 1.169, sdRegDmgToA: 0.375, undDmgToA: 1.859, sdUndDmgToA: 4.443, healToB: 1.859, sdHealToB: 4.443 },
+    expected: { dmgToA: 1.000, sdDmgToA: 0.000, dmgToB: -1.690, sdDmgToB: 4.098, regDmgToA: 1.169, sdRegDmgToA: 0.375, undDmgToA: 1.859, sdUndDmgToA: 4.443, regDmgToB: 0.169, sdRegDmgToB: 0.375, healToB: 1.859, sdHealToB: 4.443 },
   },
   wallOfFireReturnFearCP160: {
     summary: 'An attacker killed by Wall of Fire makes no Cause Fear check, so the defender\'s whole Life Steal counterattack is lost with it.',
@@ -783,7 +783,7 @@ definePresets({
     b: { cityPosition: 'wall', figs: 4, atk: 1, toHitMod: 70, def: 0, res: 5, hp: 2,
       dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
-    expected: { dmgToA: 0.990, sdDmgToA: 0.102, dmgToB: 0.169, sdDmgToB: 0.375, regDmgToA: 1.171, sdRegDmgToA: 0.559, undDmgToA: 1.866, sdUndDmgToA: 4.998, healToB: 1.356, sdHealToB: 3.870 },
+    expected: { dmgToA: 0.990, sdDmgToA: 0.102, dmgToB: -1.186, sdDmgToB: 3.586, regDmgToA: 1.171, sdRegDmgToA: 0.559, undDmgToA: 1.866, sdUndDmgToA: 4.998, regDmgToB: 0.169, sdRegDmgToB: 0.375, healToB: 1.356, sdHealToB: 3.870 },
   },
   immolationEnchantmentCastMoM131: {
     summary: 'Immolation cast as an enchantment on the attacker works like the Immolation ability.',
@@ -1389,7 +1389,7 @@ definePresets({
     desc: 'Bless +3 res vs Life Steal −3: melee 1 (100% hit vs 0 def) + effRes=5+3−3=5, sum(1..5)/10=1.5 → 2.5',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:0, res:5, hp:20, abilities: { bless: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.494, sdDmgToB: 1.802, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
+    expected: { dmgToA: -1.494, sdDmgToA: 1.802, dmgToB: 2.494, sdDmgToB: 1.802, regDmgToA: 0.000, sdRegDmgToA: 0.000, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
   },
   blessDeathGaze: {
     version: 'mom_1.31',

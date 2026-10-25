@@ -77,7 +77,8 @@ function renderDistPanel(container, title, dist, hp, numFigs, opts) {
     const isPeak = peakProb > 0 && Math.abs(p - peakProb) < 1e-15;
 
     const value = d + offset;
-    let dmgLabel = '' + value;
+    // Below zero, a total's axis is HP gained (CLAUDE.md, *Input/output contract*).
+    let dmgLabel = opts && opts.netHp && value < 0 ? `${value} (${-value} gained)` : '' + value;
     if (showSkulls && killThresholds.has(value)) {
       dmgLabel += ' ☠';
     }
@@ -582,9 +583,9 @@ function renderResultsStrip(outcome) {
       const avg = document.querySelector(`#${id} > .dist-header .avg`);
       return avg ? escHtmlAttr(avg.textContent) : '';
     };
-    summary = '<span class="results-strip-lead">Mean damage</span>'
-      + `<span>to attacker <strong>${mean('distA')}</strong></span>`
-      + `<span>to defender <strong>${mean('distB')}</strong></span>`;
+    summary = '<span class="results-strip-lead">Mean net HP lost</span>'
+      + `<span>by attacker <strong>${mean('distA')}</strong></span>`
+      + `<span>by defender <strong>${mean('distB')}</strong></span>`;
   }
   strip.innerHTML = `${summary}<span class="results-strip-jump">Results</span>`;
   strip.dataset.outcome = outcome;
@@ -671,10 +672,12 @@ function renderResults(state, card) {
   const { a, b } = result.sides;
   renderBreakdownGrid(result);
   if (result.refusal || result.invalid.length) renderRefusedClick(result);
-  renderDistPanel(document.getElementById('distA'), 'Mean damage to attacker', a.damage, a.hitsPerFigure, a.figures,
-    { showSkulls: true, firstFigRem: aFirstFigRem, pDestroy: a.destroyed });
-  renderDistPanel(document.getElementById('distB'), 'Mean damage to defender', b.damage, b.hitsPerFigure, b.figures,
-    { showSkulls: true, firstFigRem: bFirstFigRem, pDestroy: b.destroyed });
+  // Each side's total is its net HP loss over the click (CLAUDE.md, *Architecture*).
+  const total = { showSkulls: true, netHp: true, colHeader: 'Net HP lost' };
+  renderDistPanel(document.getElementById('distA'), 'Mean net HP lost by attacker', a.damage,
+    a.hitsPerFigure, a.figures, { ...total, firstFigRem: aFirstFigRem, pDestroy: a.destroyed });
+  renderDistPanel(document.getElementById('distB'), 'Mean net HP lost by defender', b.damage,
+    b.hitsPerFigure, b.figures, { ...total, firstFigRem: bFirstFigRem, pDestroy: b.destroyed });
   // A result whose click was not made states no post-combat categories, and has no summary.
   if (a.categories) renderCombatStateSummary(document.getElementById('distA'), 'a', a.categories,
     state.version);

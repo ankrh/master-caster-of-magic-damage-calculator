@@ -14,7 +14,8 @@ typedef long long i64;
 typedef unsigned long long u64;
 #define INLINE static __attribute__((always_inline)) inline
 // A side: its record, SIDE_WORDS words (the battle record, then its pending damage by kind,
-// REC_PENDING + DMG_*), its unit's figure count and its damage cap.
+// REC_PENDING + DMG_*), its unit's figure count and its cap, its remaining HP at the start of the
+// attack.
 typedef struct { i64 record[SIDE_WORDS], maximum, cap; } Side;
 typedef struct { i64 damage[3]; } Outcome;
 #include "sampler_rng.h"
@@ -283,7 +284,8 @@ INLINE void book(Side *s,const Outcome *o) {
 // side's damage summed over them in `sum`. A Black-Sleeping attacker's click is refused; a
 // Black-Sleeping defender makes no counterattack call, so its counter slot is the zero phase.
 static void sample_run(const NativePlan *plan,u32 seed,int samples,double sum[2]) {
-  // Each side at the click: its record, none pending, its unit's figure count and its damage cap.
+  // Each side at the click: its record, none pending, its unit's figure count and its cap, its
+  // remaining HP at the start of the attack.
   Side start[2];
   for(int side=0;side<2;side++) {
     for(int i=0;i<SIDE_WORDS;i++) start[side].record[i]=plan->seed[side][i];
@@ -358,10 +360,9 @@ static void sample_run(const NativePlan *plan,u32 seed,int samples,double sum[2]
         book(&a,&counter); book(&b,&melee);
       }
     }
-    i64 da=min(a.cap,max(0,sample_pending(a.record)+wallDamage));
-    // Ranged publishes the raw volley before the signed category stores.
-    i64 db=min(b.cap,max(0,plan->ranged?melee.damage[0]+melee.damage[1]+melee.damage[2]:sample_pending(b.record)));
-    sa+=da; sb+=db;
+    // Each side's net HP loss: its cap, its remaining HP at the start of the attack, less the
+    // remaining HP of its final record (CLAUDE.md, *Architecture*).
+    sa+=a.cap-remaining(&a); sb+=b.cap-remaining(&b);
   }
   sum[0]=sa; sum[1]=sb;
 }

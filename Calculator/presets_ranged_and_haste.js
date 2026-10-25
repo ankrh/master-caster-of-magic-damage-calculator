@@ -1320,7 +1320,7 @@ definePresets({
     desc: 'Life Steal: 1 atk (100% hit vs 0 def) + Life Steal -3 vs Res 5 — effective res 2, 1 + sum(1..8)/10 = 1 + 3.6 = 4.6',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.586, sdDmgToB: 2.732, healToA: 3.586, sdHealToA: 2.732, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 3.586, sdUndDmgToB: 2.732 },
+    expected: { dmgToA: -3.586, sdDmgToA: 2.732, dmgToB: 4.586, sdDmgToB: 2.732, regDmgToA: 0.000, sdRegDmgToA: 0.000, healToA: 3.586, sdHealToA: 2.732, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 3.586, sdUndDmgToB: 2.732 },
   },
   lifeStealRangedMoM131: {
     summary: 'Life Steal on a missile attack drains extra damage against resistance 5.',
@@ -1331,7 +1331,7 @@ definePresets({
         lifeSteal:true,poison:false,holyBonus:false,resistanceToAll:false}} },
     b: { def:0,res:5,hp:20 },
     rangedCheck:true,rangedDist:2,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.586, sdDmgToB: 2.732, healToA: 3.586, sdHealToA: 2.732, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 3.586, sdUndDmgToB: 2.732 },
+    expected: { dmgToA: -3.586, sdDmgToA: 2.732, dmgToB: 4.586, sdDmgToB: 2.732, regDmgToA: 0.000, sdRegDmgToA: 0.000, healToA: 3.586, sdHealToA: 2.732, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 3.586, sdUndDmgToB: 2.732 },
   },
   lifeStealDeathImmune: {
     version: 'mom_1.31',
@@ -1377,7 +1377,7 @@ definePresets({
     desc: 'Life Steal at modifier 0 against Resistance 5 (MoM 1.31): the game-weighted drain mean is 1.494, plus 1 certain melee damage against Defense 0 gives 2.494. The drain is undeath damage and heals the undamaged attacker into Extra Hits; without Life Steal the total is 1.000. Expectations enumerated with tools/attack_compare.js against WIZARDS.EXE.',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:20 },
-    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 2.494, sdDmgToB: 1.802, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
+    expected: { dmgToA: -1.494, sdDmgToA: 1.802, dmgToB: 2.494, sdDmgToB: 1.802, regDmgToA: 0.000, sdRegDmgToA: 0.000, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
   },
   lifeStealNegativeRes: {
     version: 'mom_1.31',
@@ -1385,31 +1385,31 @@ definePresets({
     desc: 'Life Steal -3 vs Res 0: 1 atk (100% hit vs 0 def) + effective res -3, so every roll drains 4..13 equally; E[dmg] = 1 + 8.5 = 9.5',
     a: { atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:0, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.484, sdDmgToB: 2.878, healToA: 8.484, sdHealToA: 2.878, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 8.484, sdUndDmgToB: 2.878 },
+    expected: { dmgToA: -8.484, sdDmgToA: 2.878, dmgToB: 9.484, sdDmgToB: 2.878, regDmgToA: 0.000, sdRegDmgToA: 0.000, healToA: 8.484, sdHealToA: 2.878, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 8.484, sdUndDmgToB: 2.878 },
   },
   lifeStealFirstStrikeExtraHitsMoM131: {
     summary: 'First Strike Life Steal heals the attacker past full, so the Death Touch counter kills more.',
-    desc: 'The heal reaches the counterattack. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) drains each of its two figures’ margin over B’s Death resistance 2 at −3, 2..11 per roll, and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on the undamaged record as Extra Hits, i/2 per heal rounded down, which the rebuild adds to A’s hits. When B survives, its counter (131:0x99823) kills an A figure with Death Touch (A’s Resistance 0 at −4 always fails) worth A’s hits as the heals left them, 5 plus the Extra Hits: 7..10 against A’s 10. Read at the click’s 5 hits instead, it would be 0.927. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
+    desc: 'The heal reaches the counterattack. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) drains each of its two figures’ margin over B’s Death resistance 2 at −3, 2..11 per roll, and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on the undamaged record as Extra Hits, i/2 per heal rounded down, which the rebuild adds to A’s hits. When B survives, its counter (131:0x99823) kills an A figure with Death Touch (A’s Resistance 0 at −4 always fails) worth A’s hits as the heals left them, 5 plus the Extra Hits: 7..10 against A’s 10. Read at the click’s 5 hits instead, the counter would deal A 0.927 rather than 1.489. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { figs:2, atk:1, hp:5, res:0, abilities: { firstStrike: true }, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:1, def:0, res:2, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 1.489, sdDmgToA: 3.226, dmgToB: 9.552, sdDmgToB: 1.131, healToA: 11.969, sdHealToA: 4.008, regDmgToB: 0.598, sdRegDmgToB: 0.647, undDmgToB: 12.969, sdUndDmgToB: 4.070 },
+    expected: { dmgToA: -10.480, sdDmgToA: 6.582, dmgToB: 9.552, sdDmgToB: 1.131, regDmgToA: 1.489, sdRegDmgToA: 3.226, healToA: 11.969, sdHealToA: 4.008, regDmgToB: 0.598, sdRegDmgToB: 0.647, undDmgToB: 12.969, sdUndDmgToB: 4.070 },
   },
   lifeStealCounterExtraHitsMoM131: {
     summary: 'The defender\'s Life Steal counter heals it past full before the attacker\'s Death Touch melee.',
-    desc: 'The defender’s heal reaches the attacker’s melee. MoM 1.31 makes B’s counter (`BU_AttackTarget`, combat.c 131:0x99823) before A’s melee (131:0x99939). The counter’s three figures drain from A (Resistance 5 at −3, 1..8 per roll) and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/3 per heal rounded down. A’s melee then kills a B figure with Death Touch (B’s Resistance 0 at −4 always fails) worth B’s hits as the heals left them, 5 plus the Extra Hits. Read at the click’s 5 hits instead, it would be 5.3. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
+    desc: 'The defender’s heal reaches the attacker’s melee. MoM 1.31 makes B’s counter (`BU_AttackTarget`, combat.c 131:0x99823) before A’s melee (131:0x99939). The counter’s three figures drain from A (Resistance 5 at −3, 1..8 per roll) and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/3 per heal rounded down. A’s melee then kills a B figure with Death Touch (B’s Resistance 0 at −4 always fails) worth B’s hits as the heals left them, 5 plus the Extra Hits. Read at the click’s 5 hits instead, A’s melee would deal B 5.3 rather than 7.988. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
     version: V_MOM_131,
     a: { atk:1, res:5, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:3, atk:1, def:0, res:0, hp:5, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 8.786, sdDmgToA: 2.145, dmgToB: 7.988, sdDmgToB: 1.510, regDmgToA: 0.896, sdRegDmgToA: 0.793, undDmgToA: 10.758, sdUndDmgToA: 4.731, healToB: 8.068, sdHealToB: 4.318 },
+    expected: { dmgToA: 8.786, sdDmgToA: 2.145, dmgToB: -0.080, sdDmgToB: 2.915, regDmgToA: 0.896, sdRegDmgToA: 0.793, undDmgToA: 10.758, sdUndDmgToA: 4.731, regDmgToB: 7.988, sdRegDmgToB: 1.510, healToB: 8.068, sdHealToB: 4.318 },
   },
   lifeStealRestoresFigureMoM131: {
     summary: 'First Strike Life Steal brings a dead figure back before the Death Touch counterattack.',
-    desc: 'A heal that restores a figure. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. Its First Strike melee drains 1..6 per roll (B’s Resistance 6 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (combat.c 131:0x9A196) heals A’s record: the regular damage first, then, as the front figure’s damage goes below zero, the dead figure comes back (131:0x7FE00) and what is left over is banked as Extra Hits. B’s counter (131:0x99823) kills an A figure with Death Touch worth A’s hits as the heals left them. Read at the click’s record instead, A would take 3.599. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
+    desc: 'A heal that restores a figure. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. Its First Strike melee drains 1..6 per roll (B’s Resistance 6 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (combat.c 131:0x9A196) heals A’s record: the regular damage first, then, as the front figure’s damage goes below zero, the dead figure comes back (131:0x7FE00) and what is left over is banked as Extra Hits. B’s counter (131:0x99823) kills an A figure with Death Touch worth A’s hits as the heals left them. Read at the click’s record instead, the counter would deal A 3.599 rather than 3.785. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { figs:3, atk:1, hp:4, res:2, dmg:5, abilities: { firstStrike: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:1, def:1, res:6, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 3.785, sdDmgToA: 1.747, dmgToB: 4.536, sdDmgToB: 2.977, regDmgToA: 5.495, sdRegDmgToA: 2.772, healToA: 4.215, sdHealToA: 2.747, regDmgToB: 0.419, sdRegDmgToB: 0.576, undDmgToB: 4.184, sdUndDmgToB: 3.062 },
+    expected: { dmgToA: -0.430, sdDmgToA: 3.509, dmgToB: 4.536, sdDmgToB: 2.977, regDmgToA: 5.495, sdRegDmgToA: 2.772, healToA: 4.215, sdHealToA: 2.747, regDmgToB: 0.419, sdRegDmgToB: 0.576, undDmgToB: 4.184, sdUndDmgToB: 3.062 },
   },
   lifeStealRestoresFigureCP160: {
     summary: 'CP 1.60: a Life Steal heal that brings a figure back banks no Extra Hits from what is left over.',
@@ -1417,7 +1417,7 @@ definePresets({
     version: V_MOM_CP,
     a: { figs:3, atk:1, hp:4, res:2, dmg:5, abilities: { firstStrike: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:1, def:1, res:6, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 3.651, sdDmgToA: 1.657, dmgToB: 4.536, sdDmgToB: 2.977, regDmgToA: 5.361, sdRegDmgToA: 2.702, healToA: 3.766, sdHealToA: 2.629, regDmgToB: 0.419, sdRegDmgToB: 0.576, undDmgToB: 4.184, sdUndDmgToB: 3.062 },
+    expected: { dmgToA: -0.115, sdDmgToA: 3.487, dmgToB: 4.536, sdDmgToB: 2.977, regDmgToA: 5.361, sdRegDmgToA: 2.702, healToA: 3.766, sdHealToA: 2.629, regDmgToB: 0.419, sdRegDmgToB: 0.576, undDmgToB: 4.184, sdUndDmgToB: 3.062 },
   },
   lifeStealStonedFigureMoM131: {
     summary: 'A Life Steal heal brings back a dead figure although Stoning Touch has stoned another earlier in the same click.',
@@ -1425,7 +1425,7 @@ definePresets({
     version: V_MOM_131,
     a: { figs:3, atk:1, hp:4, res:0, dmg:5, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:1, def:1, res:6, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 4.299, sdDmgToA: 0.458, dmgToB: 4.536, sdDmgToB: 2.977, regDmgToA: 2.009, sdRegDmgToA: 1.984, irrDmgToA: 4.000, sdIrrDmgToA: 0.000, healToA: 4.215, sdHealToA: 2.747, regDmgToB: 0.419, sdRegDmgToB: 0.576, undDmgToB: 4.184, sdUndDmgToB: 3.062 },
+    expected: { dmgToA: 0.084, sdDmgToA: 2.785, dmgToB: 4.536, sdDmgToB: 2.977, regDmgToA: 2.009, sdRegDmgToA: 1.984, irrDmgToA: 4.000, sdIrrDmgToA: 0.000, healToA: 4.215, sdHealToA: 2.747, regDmgToB: 0.419, sdRegDmgToB: 0.576, undDmgToB: 4.184, sdUndDmgToB: 3.062 },
   },
   lifeStealStonedFigureCP160: {
     summary: 'CP 1.60: a figure stoned earlier in the click does not stop a Life Steal heal bringing back a dead figure.',
@@ -1433,7 +1433,7 @@ definePresets({
     version: V_MOM_CP,
     a: { figs:3, atk:1, hp:4, res:0, dmg:5, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:1, def:1, res:6, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 4.299, sdDmgToA: 0.458, dmgToB: 4.536, sdDmgToB: 2.977, regDmgToA: 2.009, sdRegDmgToA: 1.984, irrDmgToA: 4.000, sdIrrDmgToA: 0.000, healToA: 3.766, sdHealToA: 2.629, regDmgToB: 0.419, sdRegDmgToB: 0.576, undDmgToB: 4.184, sdUndDmgToB: 3.062 },
+    expected: { dmgToA: 0.533, sdDmgToA: 2.669, dmgToB: 4.536, sdDmgToB: 2.977, regDmgToA: 2.009, sdRegDmgToA: 1.984, irrDmgToA: 4.000, sdIrrDmgToA: 0.000, healToA: 3.766, sdHealToA: 2.629, regDmgToB: 0.419, sdRegDmgToB: 0.576, undDmgToB: 4.184, sdUndDmgToB: 3.062 },
   },
   lifeStealStonedFigureCoM1: {
     summary: 'CoM 1: a figure stoned earlier in the click does not stop a Life Steal heal bringing back a dead figure.',
@@ -1441,7 +1441,7 @@ definePresets({
     version: V_COM,
     a: { figs:3, atk:1, hp:4, res:0, dmg:5, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:1, def:1, res:6, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 4.300, sdDmgToA: 0.458, dmgToB: 4.552, sdDmgToB: 2.977, regDmgToA: 2.001, sdRegDmgToA: 1.980, irrDmgToA: 4.000, sdIrrDmgToA: 0.000, healToA: 3.779, sdHealToA: 2.629, regDmgToB: 0.420, sdRegDmgToB: 0.576, undDmgToB: 4.199, sdUndDmgToB: 3.063 },
+    expected: { dmgToA: 0.521, sdDmgToA: 2.669, dmgToB: 4.552, sdDmgToB: 2.977, regDmgToA: 2.001, sdRegDmgToA: 1.980, irrDmgToA: 4.000, sdIrrDmgToA: 0.000, healToA: 3.779, sdHealToA: 2.629, regDmgToB: 0.420, sdRegDmgToB: 0.576, undDmgToB: 4.199, sdUndDmgToB: 3.063 },
   },
   lifeStealHasteRestoresFigureCP160: {
     summary: 'CP 1.60: Life Steal heals across a Haste repeat restore figures without banking the remainder as Extra Hits.',
@@ -1449,7 +1449,7 @@ definePresets({
     version: V_MOM_CP,
     a: { figs:3, atk:1, toHitMod:70, hp:4, dmg:5, abilities: { haste: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:0, res:5, hp:40 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 18.370, sdDmgToB: 6.141, regDmgToA: 0.174, sdRegDmgToA: 0.740, healToA: 10.896, sdHealToA: 5.032, regDmgToB: 4.848, sdRegDmgToB: 0.359, undDmgToB: 13.521, sdUndDmgToB: 5.940 },
+    expected: { dmgToA: -10.896, sdDmgToA: 5.032, dmgToB: 18.370, sdDmgToB: 6.141, regDmgToA: 0.174, sdRegDmgToA: 0.740, healToA: 10.896, sdHealToA: 5.032, regDmgToB: 4.848, sdRegDmgToB: 0.359, undDmgToB: 13.521, sdUndDmgToB: 5.940 },
   },
   lifeStealHasteRestoresFigureMoM131: {
     summary: 'Haste\'s second melee strike uses the figure that Life Steal brought back.',
@@ -1457,7 +1457,7 @@ definePresets({
     version: V_MOM_131,
     a: { figs:3, atk:1, toHitMod:70, hp:4, dmg:5, abilities: { haste: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:0, res:5, hp:40 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 18.370, sdDmgToB: 6.141, regDmgToA: 0.174, sdRegDmgToA: 0.740, healToA: 11.377, sdHealToA: 5.008, regDmgToB: 4.848, sdRegDmgToB: 0.359, undDmgToB: 13.521, sdUndDmgToB: 5.940 },
+    expected: { dmgToA: -11.377, sdDmgToA: 5.008, dmgToB: 18.370, sdDmgToB: 6.141, regDmgToA: 0.174, sdRegDmgToA: 0.740, healToA: 11.377, sdHealToA: 5.008, regDmgToB: 4.848, sdRegDmgToB: 0.359, undDmgToB: 13.521, sdUndDmgToB: 5.940 },
   },
   lifeStealRangedHasteRestoresFigureMoM131: {
     summary: 'Haste\'s second ranged volley uses the figures that Life Steal brought back.',
@@ -1467,7 +1467,7 @@ definePresets({
       abilities: { haste: true }, dosSpecial: { magnitude: 1, flags: { stoningTouch: false,
       deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     bUnitName: 'Nagas', b: {}, rangedCheck: true, rangedDist: 2,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.382, sdDmgToB: 2.439, regDmgToA: 1.007, sdRegDmgToA: 1.469, healToA: 3.616, sdHealToA: 2.489, regDmgToB: 8.389, sdRegDmgToB: 3.130, undDmgToB: 5.007, sdUndDmgToB: 3.726 },
+    expected: { dmgToA: -3.616, sdDmgToA: 2.489, dmgToB: 10.382, sdDmgToB: 2.439, regDmgToA: 1.007, sdRegDmgToA: 1.469, healToA: 3.616, sdHealToA: 2.489, regDmgToB: 8.389, sdRegDmgToB: 3.130, undDmgToB: 5.007, sdUndDmgToB: 3.726 },
   },
   lifeStealHasteGazeCounterFiguresMoM131: {
     summary: 'Haste\'s second strike still loses the figure counted dead from the Doom Gaze counter.',
@@ -1475,7 +1475,7 @@ definePresets({
     version: V_MOM_131,
     a: { figs:3, atk:1, toHitMod:70, def:10, res:10, hp:4, dmg:1, abilities: { haste: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { rtbType:'gaze_multiple', rtb:3, atk:0, def:0, res:5, hp:40 },
-    expected: { dmgToA: 3.000, sdDmgToA: 0.000, dmgToB: 15.156, sdDmgToB: 4.966, regDmgToA: 3.008, sdRegDmgToA: 0.091, healToA: 8.509, sdHealToA: 4.608, regDmgToB: 4.000, sdRegDmgToB: 0.000, undDmgToB: 11.156, sdUndDmgToB: 4.966 },
+    expected: { dmgToA: -5.509, sdDmgToA: 4.608, dmgToB: 15.156, sdDmgToB: 4.966, regDmgToA: 3.008, sdRegDmgToA: 0.091, healToA: 8.509, sdHealToA: 4.608, regDmgToB: 4.000, sdRegDmgToB: 0.000, undDmgToB: 11.156, sdUndDmgToB: 4.966 },
   },
   lifeStealFirstStrikeHasteFearFiguresMoM131: {
     summary: 'First Strike, Haste and Cause Fear: Haste\'s second strike adds a figure Life Steal restored.',
@@ -1483,15 +1483,15 @@ definePresets({
     version: V_MOM_131,
     a: { figs:3, atk:1, toHitMod:70, hp:4, dmg:5, abilities: { haste: true, firstStrike: true, fear: true, enchantment_fear: false }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:0, def:0, res:5, hp:40 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 14.123, sdDmgToB: 7.118, regDmgToA: 0.595, sdRegDmgToA: 1.385, healToA: 8.938, sdHealToA: 5.174, regDmgToB: 3.727, sdRegDmgToB: 1.204, undDmgToB: 10.396, sdUndDmgToB: 6.270 },
+    expected: { dmgToA: -8.938, sdDmgToA: 5.174, dmgToB: 14.123, sdDmgToB: 7.118, regDmgToA: 0.595, sdRegDmgToA: 1.385, healToA: 8.938, sdHealToA: 5.174, regDmgToB: 3.727, sdRegDmgToB: 1.204, undDmgToB: 10.396, sdUndDmgToB: 6.270 },
   },
   lifeStealCounterHealsHasteRepeatTargetMoM131: {
     summary: 'The defender\'s Life Steal counter heals it past full before the attacker\'s Haste repeat.',
-    desc: 'The defender’s heal reaches the attacker’s Haste repeat after a First Strike. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) is made with its one figure unless its own Cause Fear fears it (1.31’s `BU_CauseFear(attacker, defender)`, 131:0x996CA), and kills a B figure with Death Touch (B’s Resistance 9 at −1). B’s counter (131:0x99823) then drains 1..8 per figure (A’s Resistance 5 at −3), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/4 per heal rounded down. A’s Haste repeat (131:0x9999D) strikes B as the counter left it, so its Death Touch kill is worth B’s hits plus those Extra Hits: 11..19. Struck as the First Strike left B, B would take 3.933. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
+    desc: 'The defender’s heal reaches the attacker’s Haste repeat after a First Strike. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) is made with its one figure unless its own Cause Fear fears it (1.31’s `BU_CauseFear(attacker, defender)`, 131:0x996CA), and kills a B figure with Death Touch (B’s Resistance 9 at −1). B’s counter (131:0x99823) then drains 1..8 per figure (A’s Resistance 5 at −3), and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/4 per heal rounded down. A’s Haste repeat (131:0x9999D) strikes B as the counter left it, so its Death Touch kill is worth B’s hits plus those Extra Hits: 11..19. Struck as the First Strike left B, A’s strikes would deal B 3.933 rather than 4.199. Expectations from `tools/attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds of the records it leaves, and the healing as the hit points B’s record gained.',
     version: V_MOM_131,
     a: { figs:1, atk:1, toHitMod:70, res:5, hp:10, abilities: { haste: true, firstStrike: true, fear: true, enchantment_fear: false }, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { figs:4, atk:1, def:0, res:9, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 9.036, sdDmgToA: 2.029, dmgToB: 4.199, sdDmgToB: 5.902, regDmgToA: 1.037, sdRegDmgToA: 0.877, undDmgToA: 12.446, sdUndDmgToA: 5.654, healToB: 8.297, sdHealToB: 5.207 },
+    expected: { dmgToA: 9.036, sdDmgToA: 2.029, dmgToB: -4.098, sdDmgToB: 8.159, regDmgToA: 1.037, sdRegDmgToA: 0.877, undDmgToA: 12.446, sdUndDmgToA: 5.654, regDmgToB: 4.199, sdRegDmgToB: 5.902, healToB: 8.297, sdHealToB: 5.207 },
   },
   lifeStealCounterHasteFiguresMoM131: {
     summary: 'A hasted counterattacker\'s second strike uses the first strike\'s figure count despite healing.',
@@ -1499,7 +1499,7 @@ definePresets({
     version: V_MOM_131,
     a: { atk:3, toHitMod:70, def:0, res:5, hp:40, abilities: { firstStrike: true } },
     b: { figs:3, atk:1, toHitMod:70, def:0, res:0, hp:4, dmg:1, abilities: { haste: true }, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 18.344, sdDmgToA: 5.463, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToA: 4.000, sdRegDmgToA: 0.000, undDmgToA: 14.344, sdUndDmgToA: 5.463, regDmgToB: 3.002, sdRegDmgToB: 0.041, healToB: 11.007, sdHealToB: 4.987 },
+    expected: { dmgToA: 18.344, sdDmgToA: 5.463, dmgToB: -8.007, sdDmgToB: 4.987, regDmgToA: 4.000, sdRegDmgToA: 0.000, undDmgToA: 14.344, sdUndDmgToA: 5.463, regDmgToB: 3.002, sdRegDmgToB: 0.041, healToB: 11.007, sdHealToB: 4.987 },
   },
   lifeStealHealUnderCounterDamageMoM131: {
     summary: 'The attacker\'s Life Steal heals are measured with the defender\'s counter damage already pending.',
@@ -1507,7 +1507,7 @@ definePresets({
     version: V_MOM_131,
     a: { figs:5, atk:6, hp:2, dmg:9, toHitMod:20, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     bUnitName: 'Berserkers', b: {},
-    expected: { dmgToA: 1.000, sdDmgToA: 0.001, dmgToB: 3.012, sdDmgToB: 1.865, regDmgToA: 20.555, sdRegDmgToA: 3.286, healToA: 0.000, sdHealToA: 0.019, regDmgToB: 2.016, sdRegDmgToB: 1.217, undDmgToB: 0.996, sdUndDmgToB: 1.413 },
+    expected: { dmgToA: 1.000, sdDmgToA: 0.019, dmgToB: 3.012, sdDmgToB: 1.865, regDmgToA: 20.555, sdRegDmgToA: 3.286, healToA: 0.000, sdHealToA: 0.019, regDmgToB: 2.016, sdRegDmgToB: 1.217, undDmgToB: 0.996, sdUndDmgToB: 1.413 },
   },
   deathTouchBasic: {
     version: 'mom_1.31',
@@ -1697,7 +1697,7 @@ definePresets({
     version: V_COM,
     a: { atk:6, toHitMod:70, hp:10, res:5, abilities: { firstStrike: true } },
     b: { atk:2, def:0, res:4, hp:5, rtbType:'gaze_stoning', rtb:1, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 7.457, sdDmgToA: 3.852, dmgToB: 2.001, sdDmgToB: 2.450, regDmgToA: 0.780, sdRegDmgToA: 0.777, undDmgToA: 3.779, sdUndDmgToA: 3.278, irrDmgToA: 5.999, sdIrrDmgToA: 4.899, regDmgToB: 2.401, sdRegDmgToB: 2.940, healToB: 3.779, sdHealToB: 3.278 },
+    expected: { dmgToA: 7.457, sdDmgToA: 3.852, dmgToB: -1.538, sdDmgToB: 4.492, regDmgToA: 0.780, sdRegDmgToA: 0.777, undDmgToA: 3.779, sdUndDmgToA: 3.278, irrDmgToA: 5.999, sdIrrDmgToA: 4.899, regDmgToB: 2.401, sdRegDmgToB: 2.940, healToB: 3.779, sdHealToB: 3.278 },
   },
   firstStrikeGazeLifeStealRaisesHitsCoM1: {
     desc: 'CoM 1, pending: the Defender’s Life Steal gaze can lift it over the First Strike cutoff. B’s one 20-hit figure drains 4 to 13 against A’s Resistance 0 at −3 (com1:0x99635), and Battle_Unit_Heal raises its hits by the drain through Extra_Hits (com1:0x7FEA0..0x7FF10). On a drain of 4, `(int8)(hits − front_figure_damage)` is 24 and A strikes first; on any other it is 25 or more and the exchange is simultaneous (com1:0x9969C..0x996B2). The plan states one First Strike outcome for every roll, so the card is a native gap. Expectations from `tools/attack_compare.js` (CASTER.EXE’s own BU_AttackTarget, enumerated).',

@@ -670,13 +670,16 @@ def game_weight(value, faces, version):
 
 def record_keys(m, bu_base, att, dfn):
     """Each side's battle record as the click leaves it: its damage kinds once the caller has
-    applied the two arrays, its Extra_Hits, and its remaining hit points before that,
-    Cur_Figures * hits - front_figure_damage. The caller applies the arrays as filled,
+    applied the two arrays, its Extra_Hits, its remaining hit points before that,
+    Cur_Figures * hits - front_figure_damage, and after it, floored at zero. The caller applies the
+    arrays as filled,
     `BU_ApplyDamage(defender, &[bp-0xC])` then `BU_ApplyDamage(attacker, &[bp-0x12])` (0x9B1E1,
     0x9B1ED, the arrays passed to the call at 0x9AF40); `BU_ApplyDamage` does nothing when the
     array's total is not positive (0x873B7) or the record is not active (0x873CE), and otherwise
-    adds each kind, saturated at BU_DAMAGE_CEILING (0x873F8). The attack's own writes to a record
-    are already in it: a Life Steal heal (Battle_Unit_Heal, 0x9A196) and Wall of Fire's damage."""
+    adds each kind, saturated at BU_DAMAGE_CEILING (0x873F8), then divides the array's total plus
+    front_figure_damage by hits into the figures lost, at most Cur_Figures, and the new
+    front_figure_damage (0x87464..0x87500). The attack's own writes to a record are already in it:
+    a Life Steal heal (Battle_Unit_Heal, 0x9A196) and Wall of Fire's damage."""
     defender, attacker = m.outputs()
     keys = {}
     for side, idx, damage in (('attacker', att, attacker), ('defender', dfn, defender)):
@@ -689,6 +692,14 @@ def record_keys(m, bu_base, att, dfn):
         keys[f'{side} record Extra_Hits'] = r['Extra_Hits']
         keys[f'{side} record remaining hits'] = (r['Cur_Figures'] * r['hits']
                                                  - r['front_figure_damage'])
+        figures, hits, front = r['Cur_Figures'], r['hits'], r['front_figure_damage']
+        total = sum(damage) + front
+        if applies and total > 0:
+            if hits == 0:
+                raise ValueError(f'{side}: BU_ApplyDamage divides by zero hits (0x8747E)')
+            figures -= min(figures, total // hits)
+            front = total % hits
+        keys[f'{side} record remaining hits after the damage'] = max(0, figures * hits - front)
     return keys
 
 

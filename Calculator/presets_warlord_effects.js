@@ -872,7 +872,7 @@ definePresets({
     version: V_COM, rangedCheck:true, rangedDist:2,
     a: { figs:2, hp:10, rtbType:'missile', rtb:1, toHitMod:-20, abilities:{destruction:true} },
     b: { figs:4, hp:7, res:5, abilities:{} },
-    expected: { dmgToA: 0, sdDmgToA: 0, dmgToB: 21.047, sdDmgToB: 12.042, regDmgToB: 0.200, sdRegDmgToB: 0.424, irrDmgToB: 99.976, sdIrrDmgToB: 70.711 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 21.047, sdDmgToB: 12.042, regDmgToB: 0.200, sdRegDmgToB: 0.424, irrDmgToB: 99.976, sdIrrDmgToB: 70.711 },
   },
   destructionFloorCoM1: {
     summary: 'In CoM 1 a Destruction attack deals at least half of its hits less 5, whatever the target blocks.',
@@ -880,7 +880,7 @@ definePresets({
     version: V_COM,
     a: { figs:1, atk:15, hp:10, toHitMod:70, abilities:{destruction:true} },
     b: { figs:1, atk:0, def:20, toBlkMod:70, res:10, hp:30, abilities:{} },
-    expected: { dmgToA: 0, sdDmgToA: 0, dmgToB: 9.025, sdDmgToB: 1.992 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.025, sdDmgToB: 1.992 },
   },
   // --- Angelic Guardians (Warlord global: grants/improves Exorcise on friendly units) ---
   angelicGuardiansGrantsExorciseRegularWarlord: {

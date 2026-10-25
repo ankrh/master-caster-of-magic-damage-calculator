@@ -460,6 +460,15 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
   if(status)return status;
   if(frontier_deadline_hit())return SOLVE_DEADLINE;
   const int32_t *cap=native_cell.cap;
+  // Each side's cap is its remaining HP at the start of the attack, from which its net HP loss is
+  // measured (card_final, native/card_sink.c; native/terminal.c): the seed record's remaining HP.
+  for(int side=0;side<2;side++){
+    int64_t record[SIDE_WORDS],start;
+    for(int i=0;i<SIDE_WORDS;i++)record[i]=plan->seed[side][i];
+    if(remaining_hp(record,&start))return SOLVE_NATIVE_GAP;
+    if(start!=cap[side])return SOLVE_INVALID_DESCRIPTOR;
+    if(card_run)card.start_hp[side]=start;
+  }
   const FrontierStep direct={.kind=STEP_DIRECT,.cap={cap[0],cap[1]},.mean=mean};
   if(plan->refused||plan->black_sleep[0])return frontier_run(&direct);
   FrontierFear fear[2];
@@ -508,10 +517,10 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
   // The exchange: the counterattack, then A's melee and its Haste repeat (native/terminal.c). A
   // click without the counterattack call (a Black-Sleeping defender, BU_AttackTarget) has the zero
   // phase in its slot: no strength, riders, Immolation or Life Steal. The counter keeps its rows
-  // where A's melee reads what it changes: B's record, which its Life Steal heals; and on the card
-  // A's bookings, deferred off A's record where A's melee heals A.
+  // where A's melee reads what it changes: B's record, which its Life Steal heals; and A's
+  // bookings, deferred off A's record where A's melee heals A.
   const FrontierPhase *counter=&plan->phase[SLOT_B_MELEE],*melee=&plan->phase[SLOT_A_MELEE];
-  int deferred=card_run&&melee->heal.active,keeps=counter->heal.active||deferred;
+  int deferred=melee->heal.active,keeps=counter->heal.active||deferred;
   status=plan_phase_run(CARD_PHASE_EXCHANGE,&(FrontierStep){.kind=STEP_COUNTER,.source=1,
     .target=0,.phase=counter,.fear=&fear[FEAR_COUNTER],.cap={cap[0],cap[1]},.keeps=keeps,
     .deferred=deferred,

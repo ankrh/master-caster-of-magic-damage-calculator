@@ -210,7 +210,7 @@ for (const version of portedVersions()) {
     }));
     const computed = await hover(cellOf(indexes.spearmen, indexes.catapultB));
     expect(computed).toContain('High Men Spearmen attacks Catapult in melee');
-    expect(computed).toMatch(/Damage to Catapult: \d+\.\d\d of \d+ HP \(/);
+    expect(computed).toMatch(/Net HP lost by Catapult: \d+\.\d\d of \d+ HP \(/);
     expect(computed).toMatch(/Value: .* = /);
     expect(computed).not.toContain('Bless');
     const none = cellOf(indexes.catapultA, indexes.catapultB);
@@ -463,8 +463,10 @@ for (const version of portedVersions()) {
           remainingHp > 0 ? expectedDamage(damage) / remainingHp : 0;
         const a = share(sides.a);
         const b = share(sides.b);
-        // A refused attack and an invalid matchup have no ratio.
-        const ratio = refusal || invalid.length ? null : a === 0 ? (b > 0 ? Infinity : 1) : b / a;
+        // A refused attack and an invalid matchup have no ratio. A side that loses no HP or gains
+        // some caps it: Infinity where the attacker does and the defender does not, 0 the other way.
+        const ratio = refusal || invalid.length ? null : a > 0 && b > 0 ? b / a
+          : a === 0 && b === 0 ? 1 : b > a ? Infinity : 0;
         const actual = row.cells[index].ratio;
         annotationsMatch &&= row.cells[index].refused === !!refusal;
         if (actual !== ratio) maxDifference = Math.max(maxDifference, Math.abs(actual - ratio));

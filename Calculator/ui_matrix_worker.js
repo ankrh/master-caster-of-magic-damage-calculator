@@ -135,15 +135,28 @@ self.onmessage = function(e) {
   const rankings = new Array(count).fill(null);
   const damage = new Array(count).fill(null);
   const errors = new Array(count).fill(null);
-  // The ratio, with the means and remaining HP behind it kept for the cell's tooltip. A melee cell
-  // in which neither side deals damage has the ratio 1, which the rankings count as an even
-  // trade; the page shows it as no damage (`matrixCellPresentation`, `ui_matrix.js`).
+  // The ratio, with the means and remaining HP behind it kept for the cell's tooltip. Each mean is
+  // the side's net HP loss, negative where its heals added more HP than the click's damage removed
+  // (CLAUDE.md, *Architecture*). A melee cell in which neither side deals damage has the ratio 1,
+  // which the rankings count as an even trade; the page shows it as no damage
+  // (`matrixCellPresentation`, `ui_matrix.js`). A side that loses no HP or gains some caps the
+  // ratio: Infinity (`>99`) where the attacker does and the defender does not, 0 (`<0.01`) where
+  // the defender does and the attacker does not. Each side's gain is at most the HP it drained from
+  // the other, so both sides cannot gain, and a ranged click heals neither side: either halts.
   const ratio = (index, meanA, meanB, aRemHP, bRemHP) => {
     damage[index] = [meanA, meanB, aRemHP, bRemHP];
     const pctB = bRemHP > 0 ? meanB / bRemHP : 0;
-    if (isRanged) return pctB;
+    if (isRanged) {
+      if (pctB < 0) throw new Error(`Page worker: a ranged click's defender gains HP (${meanB}).`);
+      return pctB;
+    }
     const pctA = aRemHP > 0 ? meanA / aRemHP : 0;
-    return pctA === 0 ? (pctB > 0 ? Infinity : 1) : pctB / pctA;
+    if (pctA < 0 && pctB < 0) {
+      throw new Error(`Page worker: both sides gain HP in one click (${meanA}, ${meanB}).`);
+    }
+    if (pctA > 0 && pctB > 0) return pctB / pctA;
+    if (pctA === 0 && pctB === 0) return 1;
+    return pctB > pctA ? Infinity : 0;
   };
   const nativeRatio = (index, attackerIndex, defenderIndex, attacker, defender) => {
     if (!attacker.supported || !defender.supported) {

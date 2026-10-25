@@ -20,6 +20,8 @@ static struct {
   // The row frontier_run is on: its probability, and each side's remaining HP on it.
   double row_mass;
   int64_t row_remaining[2];
+  // Each side's remaining HP at the start of the attack, the plan's cap (plan_run, native/plan.c).
+  int64_t start_hp[2];
 } card;
 
 // The remaining HP of `record` (SIDE_WORDS words: the record and its pending damage) with its
@@ -259,10 +261,10 @@ static SolveStatus card_riders_finish(void){
   return SOLVE_OK;
 }
 
-// The frontier's history metrics: each side's damage, then each side's raw drain, then each
-// side's healed HP (FRONTIER_CARD_HISTORIES, native/frontier_state.c), as card metrics.
+// The frontier's history metrics: each side's raw drain, then each side's healed HP
+// (FRONTIER_CARD_HISTORIES, native/frontier_state.c), as card metrics.
 static int card_history_metric(int history){
-  static const int metric[3]={CARD_METRIC_DAMAGE,CARD_METRIC_RAW_DRAIN,CARD_METRIC_HEALED};
+  static const int metric[2]={CARD_METRIC_RAW_DRAIN,CARD_METRIC_HEALED};
   return card_side_dist(history&1,metric[history>>1]);
 }
 
@@ -288,8 +290,8 @@ static SolveStatus card_transition(int target,const FrontierOutcome *out,int hea
   if(status||heal_source<0||!heal)return status;
   int64_t healed;
   if(remaining_hp(heal->state,&healed))return SOLVE_NATIVE_GAP;
-  shift[2+heal_source]=heal->raw;
-  shift[4+heal_source]=healed-card.row_remaining[heal_source];
+  shift[heal_source]=heal->raw;
+  shift[2+heal_source]=healed-card.row_remaining[heal_source];
   return SOLVE_OK;
 }
 
@@ -312,15 +314,13 @@ static SolveStatus card_destroyed(int bank){
   return SOLVE_OK;
 }
 
-// The current row's history `history`, each entry shifted by `shift`, weighted by `weight` and,
-// for a damage history, floored at zero and capped at `cap`, into its side's metric.
-static SolveStatus card_history(const FrontierRow *row,int history,int64_t shift,double weight,
-                                int64_t cap){
+// The current row's history `history`, each entry shifted by `shift` and weighted by `weight`,
+// into its side's metric.
+static SolveStatus card_history(const FrontierRow *row,int history,int64_t shift,double weight){
   const FrontierHist *hists=frontier.hist[frontier.current].at;
   for(int32_t h=row->hist_head[history];h;h=hists[h].next){
-    int64_t value=hists[h].damage+shift;
-    if(history<2)value=card_shown(value,cap);
-    SolveStatus status=card_add(card_history_metric(history),value,hists[h].mass*weight);
+    SolveStatus status=card_add(card_history_metric(history),hists[h].value+shift,
+      hists[h].mass*weight);
     if(status)return status;
   }
   return SOLVE_OK;
@@ -328,17 +328,21 @@ static SolveStatus card_history(const FrontierRow *row,int history,int64_t shift
 // The current row's raw drain and healed histories of `side`, shifted by `raw` and `healed`.
 static SolveStatus card_heal_histories(const FrontierRow *row,int side,int64_t raw,
                                        int64_t healed,double weight){
-  SolveStatus status=card_history(row,2+side,raw,weight,0);
-  return status?status:card_history(row,4+side,healed,weight,0);
+  SolveStatus status=card_history(row,side,raw,weight);
+  return status?status:card_history(row,2+side,healed,weight);
 }
 
 // A final record of `side` (SIDE_WORDS words: the record and its pending damage) of probability
-// `p`: the categories and Extra_Hits BU_ApplyDamage leaves, and whether a figure stands.
+// `p`: the side's net HP loss, its HP at the start of the attack less its remaining HP on the
+// record, Extra_Hits included, negative where the click's heals added more than its damage removed
+// (CLAUDE.md, *Architecture*); the categories and Extra_Hits BU_ApplyDamage leaves; and whether a
+// figure stands.
 static SolveStatus card_final(int side,const int64_t *record,double p){
-  int64_t applied[REC_WORDS];
-  if(record_apply(record,applied))return SOLVE_NATIVE_GAP;
+  int64_t applied[REC_WORDS],remaining;
+  if(record_apply(record,applied)||remaining_hp(record,&remaining))return SOLVE_NATIVE_GAP;
   SolveStatus status;
-  if((status=card_add(card_side_dist(side,CARD_METRIC_REGULAR),applied[REC_DAMAGE+DMG_REGULAR],p))
+  if((status=card_add(card_side_dist(side,CARD_METRIC_DAMAGE),card.start_hp[side]-remaining,p))
+    ||(status=card_add(card_side_dist(side,CARD_METRIC_REGULAR),applied[REC_DAMAGE+DMG_REGULAR],p))
     ||(status=card_add(card_side_dist(side,CARD_METRIC_UNDEAD),applied[REC_DAMAGE+DMG_UNDEATH],p))
     ||(status=card_add(card_side_dist(side,CARD_METRIC_IRREVERSIBLE),
       applied[REC_DAMAGE+DMG_IRREVERSIBLE],p))
@@ -349,13 +353,11 @@ static SolveStatus card_final(int side,const int64_t *record,double p){
 }
 
 // The terminal outcome of `damage` in all, booked on `target`'s record as `record` (SIDE_WORDS
-// words), of probability `p` on the current row: the target's damage history shifted by it and
-// capped at `cap`, the phase's marginal capped at the target's remaining HP on entry, `entry`, and,
-// where `final`, the target's final record.
-static SolveStatus card_terminal(const FrontierRow *row,int target,const int64_t *record,
-  int64_t damage,double p,int64_t cap,int64_t entry,int final){
-  SolveStatus status=card_history(row,target,damage,p,cap);
-  if(!status)status=card_add(card_phase_dist(target),card_shown(damage,entry),card.row_mass*p);
+// words), of probability `p` on the current row: the phase's marginal capped at the target's
+// remaining HP on entry, `entry`, and, where `final`, the target's final record.
+static SolveStatus card_terminal(int target,const int64_t *record,int64_t damage,double p,
+  int64_t entry,int final){
+  SolveStatus status=card_add(card_phase_dist(target),card_shown(damage,entry),card.row_mass*p);
   if(status||!final)return status;
   return card_final(target,record,card.row_mass*p);
 }

@@ -146,7 +146,7 @@ Warlord-only step after the exchange.
 
 What carries over unchanged:
 - the frontier's banks, hash, `keep`, `finish` and mass checks;
-- the row damage key the means read;
+- the means' net HP loss, read from each side's final record;
 - the histories and deferred bookings as mechanisms;
 - the build caches;
 - `strike_totals` and `totals_expectation`;

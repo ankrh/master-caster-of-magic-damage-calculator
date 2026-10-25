@@ -381,9 +381,11 @@ const DOS_NATIVE_CELL_RESULT = DOS_NATIVE_CELL_STRUCTS[3];
 // declares the two tables to C as enums in their order (CARD_METRIC_<name>, CARD_PHASE_<name>),
 // DOS_NATIVE_CARD_INDEX as macros, and the result as the NativeCardResult struct.
 // - DOS_NATIVE_CARD_METRICS: each side's distributions at the end of the click. `damage` is the
-//   published cumulative total, floored at zero and capped at the side's remaining HP at the start
-//   of the attack; `regular`, `undead`, `irreversible` and `extra_hits` are the damage categories
-//   and Extra_Hits of the record BU_ApplyDamage leaves once the click's damage is applied;
+//   published cumulative total, the side's net HP loss: its remaining HP at the start of the
+//   attack less its remaining HP on its final record, Extra_Hits included, negative where its
+//   heals added more than the click's damage removed (CLAUDE.md, *Architecture*); `regular`,
+//   `undead`, `irreversible` and `extra_hits` are the damage categories and Extra_Hits of the
+//   record BU_ApplyDamage leaves once the click's damage is applied;
 //   `raw_drain` and `healed` are the summed raw drains of the side's Life Steal and the HP its
 //   heals restored, each heal measured with the side's pending damage applied.
 // - DOS_NATIVE_CARD_PHASES: the phases the sequence runs, each at most once, in its order. A
