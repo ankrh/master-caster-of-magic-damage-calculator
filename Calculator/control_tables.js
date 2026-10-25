@@ -183,7 +183,7 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Each attacking figure forces a resistance check vs Death at −X;\neach failure deals 1 undeath damage per point the check fails by.\nThe unit heals as much damage as Life Steal deals.\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Life Steal does nothing on an attack lowered to\nstrength 0.\nMoM 1.31 bug: when Life Steal heals a dead figure back only partly, the\ndamage left on it is also added as extra HP, divided among the figures." },
   { key: 'poison', label: 'Poison Touch', kind: 'specialFlag',
     bit: ['attack_attributes', ATT_POISON], positiveOnly: true,
-    tooltip: "Each attacking figure forces X resistance checks;\neach failure deals 1 damage.\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Poison Touch does nothing on an attack lowered to\nstrength 0." },
+    tooltip: "Each attacking figure forces X resistance checks;\neach failure deals 1 damage.\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Poison Touch does nothing on an attack lowered to\nstrength 0.\nTakes X for itself: the unit's other uses of X read 0, unless it\nhas Multiple Gaze." },
   { key: 'holyBonus', label: 'Holy bonus', kind: 'specialFlag',
     bit: ['Attribs_2', BU_ATTRIBS2_HOLY_BONUS], positiveOnly: true,
     tooltip: "+X melee, +X defense and +X resistance.\nOnly the army's highest value is applied (see Received holy bonus tooltip)." },
@@ -619,7 +619,9 @@ const CP160_DESCRIPTIONS = Object.freeze({
     + "Also applies to the unit's ranged, thrown, breath and gaze attacks." },
   poison: { tooltip: 'Each attacking figure forces X resistance checks;\n'
     + 'each failure deals 1 damage.\n'
-    + "Also applies to the unit's ranged, thrown, breath and gaze attacks." },
+    + "Also applies to the unit's ranged, thrown, breath and gaze attacks.\n"
+    + "Takes X for itself: the unit's other uses of X read 0, unless it\n"
+    + 'has Multiple Gaze.' },
   holyBonus: MOM131_DESCRIPTION,
   resistanceToAll: MOM131_DESCRIPTION,
   holyArms: MOM131_DESCRIPTION,
@@ -1236,7 +1238,9 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + "Also applies to the unit's ranged, thrown, breath and gaze attacks." },
   poison: { tooltip: 'Each attacking figure forces X resistance checks at −1;\n'
     + 'each failure deals 1 damage.\n'
-    + "Also applies to the unit's ranged, thrown, breath and gaze attacks." },
+    + "Also applies to the unit's ranged, thrown, breath and gaze attacks.\n"
+    + "Takes X for itself: the unit's other uses of X read 0, unless it\n"
+    + 'has Multiple Gaze.' },
   holyBonus: { tooltip: '+X melee, ranged, thrown, breath and gaze strength, +X defense and\n'
     + '+X resistance.\nOnly the army\'s highest value is applied\n'
     + '(see Received holy bonus tooltip).' },

@@ -816,6 +816,8 @@ function dosMatchupNoEffectJudgements(stateA, stateB, globals, card, marks) {
 // record's `Spec_Att_Attrib` that a logged change moved off the card's special value, with that
 // value. `cause` is the display name (dosWriteCauseLabel) of the last logged write that set the
 // bit or the value, or null where the preparation is untraced. An unprepared unit has none.
+// Poison's load moving the special value into the poison strength (`Load_Battle_Unit`,
+// 131:0x8EC4A) grants nothing: it spends the value the card states, as Poison Touch's tooltip says.
 function dosGrantedAbilities(state, prepared) {
   if (!prepared.supported) return [];
   const version = prepared.context.globals.version;
@@ -843,7 +845,7 @@ function dosGrantedAbilities(state, prepared) {
   const stated = magnitude >= 0x80 ? magnitude - 0x100 : magnitude;
   const change = writes.findLast(entry => entry.field === 'Spec_Att_Attrib'
     && entry.causeKind === 'change' && entry.before !== entry.after);
-  if (change && battle.Spec_Att_Attrib !== stated) {
+  if (change && change.cause !== 'poison' && battle.Spec_Att_Attrib !== stated) {
     granted.push({ side, kind: 'specialValue', control: 'DosSpecial',
       cause: dosWriteCauseLabel(change.cause, version), value: battle.Spec_Att_Attrib });
   }
