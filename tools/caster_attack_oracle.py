@@ -5,6 +5,14 @@ The counterpart of `attack_oracle.py` for `Caster.exe`. The version, the machine
 state (units, wizards, map, combat entry, overland and combat requests) are `caster_oracle.py`'s
 (`Oracle.run`), with its conventions and its answers to the requests' draws. Then, each step the
 game's own routine unless marked CONVENTION:
+  0. `@Combat@CheckCombatEnd` ($5BB800), which `@Ui@CombatUI` calls first ($6D38C4, through
+     `@Castercore@CheckCombatEnd`) and on True returns ($6D38CB) without reaching the click
+     (`CombatattackOrderByHuman`, $6D3B16): a side with no unit `incombat` and not `dead` ends
+     the combat. CONVENTION: its `@Combat@Combatend` call is not run. Where it ends the combat,
+     or where the attacker or defender is `dead` though both sides keep a living unit (the UI
+     test that refuses such a click, F521, is not reconstructed), the matchup is one combat
+     entry cannot construct (CLAUDE.md, Rulings): "refused" names why, steps 1 to 4 do not run,
+     and the results are those of no attack, every change 0.
   1. CONVENTION the routine: `@Combat@PerformMeleeAttack(au, du)` ($5B35A4) or
      `@Combat@PerformRangedAttack(au, du)` ($5B3338), as the spec's "attack" names, is called
      directly. Which of the two a click makes is chosen by `@Ui@HumanAttackType` ($6D20AC, called
@@ -27,7 +35,7 @@ game's own routine unless marked CONVENTION:
          `EncTacticalRetreat`, and a unit the recalculation visits (not `dead`, `incombat`) has
          that flag in its `BaseUnits.CombatEnchantmentFlags`: `UnitCalc.CAS` then deals it 1000
          damage (Warlord `UnitCalc.CAS`:1638, :1648). The recalculations of `caster_oracle.py`'s
-         combat entry already deal it, so a unit stated with the flag starts the attack dead,
+         combat entry already deal it, so a card unit stated with the flag is dead at step 0,
          and the rule fires only for one that survives 1000 damage.
      Otherwise the call writes nothing reported. Every memory operand of the compiled routine
      ($599920..$5A7A70) and its compiled callees with a `BaseUnits` displacement writes only
@@ -76,7 +84,8 @@ EDX, as the game's `mul`/`mov eax,edx` leaves them, and does not advance `RandSe
 Modes:
   log        the game's own generator, `RandSeed` stated by --seed, one run: each draw's range,
              value, caller and the `ApplyAttack` call it happened in; each `ApplyAttack` call's
-             arguments and result; each `Dealdamage` call's arguments; whether the closing
+             arguments and result; each `Dealdamage` call's arguments by their TD32 names
+             (`u, normal, undead, irrec, overland`); whether the closing
              `RecalculateUnits` ran (step 4); and the results.
   enumerate  every face of every draw, weighted by `face_weight`. The run pauses at each Random
              entry, and at the routine's closing `RecalculateUnits` call where step 4 runs it,
@@ -146,6 +155,9 @@ CLOSING_RECALCULATE = {'melee': 0x5B3E4F, 'ranged': 0x5B3599}   # `call Recalcul
 P_RECALCULATE_ENABLED = 0x709AF8   # ^UnitRecalculateEnabled, read at $59A002 and $5A65B2
 MOVE_MATRIX_CALL = 0x5B3EC1                                     # `call CombatGetMoveMatrix`
 SET_ATTACKER_AND_DEFENDER = '@Castercore@SetCombatAttackerandDefender'
+CHECK_COMBAT_END = '@Combat@CheckCombatEnd'
+CHECK_COMBAT_END_COUNTED = 0x5BB935  # the unit loop's exit: `au` [EBP-$0C], `deu` [EBP-8] counted
+COMBAT_END = '@Combat@Combatend'
 RANDOM = '@System@Random'
 RANDOM_RESULT = 0x404974       # `pop ebx`: the result is in EAX
 RANDSEED = 0x6F0008            # @System@RandSeed, read and written at $0040495F, $0040496A
@@ -217,9 +229,12 @@ class Attack:
         if not (0 <= ai < n and 0 <= di < n and ai != di):
             raise SystemExit(f'attack: attacker {ai} and defender {di} are not two of the {n} units')
         self.au, self.du = slots[ai], slots[di]
-        o.call(SET_ATTACKER_AND_DEFENDER, eax=self.au, edx=self.du)
-        o.trace.append(f'CONVENTION {ROUTINES[self.kind]}({self.au}, {self.du}) is called directly')
         self.before = {s: self.record(u) for s, u in self.sides()}
+        self.refused = self.combat_ended() or self.dead_card_unit()
+        if self.refused is None:
+            o.call(SET_ATTACKER_AND_DEFENDER, eax=self.au, edx=self.du)
+            o.trace.append(f'CONVENTION {ROUTINES[self.kind]}({self.au}, {self.du}) is called '
+                           'directly')
         master = m.win.files.get(cm.resolve(cm.GAME_DIR + '\\MASTER.CAS'), b'')
         found = re.search(rb'\bEncTacticalRetreat\s*=\s*(\d+)\s*;', master, re.I)
         self.retreat_flag = int(found.group(1)) if found else None
@@ -271,6 +286,52 @@ class Attack:
 
     def sides(self):
         return (('attacker', self.au), ('defender', self.du))
+
+    def combat_ended(self):
+        """`@Combat@CheckCombatEnd` ($5BB800), which `@Ui@CombatUI` calls first
+        ($6D38C4, through `@Castercore@CheckCombatEnd` $64C6F0) and on True returns ($6D38CB)
+        without reaching the click (`CombatattackOrderByHuman`, $6D3B16). It counts the units
+        `incombat` and not `dead`, a `confusioneffect` 2 unit on both sides, and a side counting
+        none ends the combat. CONVENTION: its `@Combat@Combatend` call is not run; the hook
+        returns from it at once. The reason, or None."""
+        m, o = self.m, self.oracle
+        counted, ended = [], []
+
+        def count(uc, addr, size, user):
+            ebp = uc.reg_read(UC_X86_REG_EBP)
+            counted.append((m.i32(ebp - 0xC), m.i32(ebp - 8)))
+
+        def end(uc, addr, size, user):
+            esp = uc.reg_read(UC_X86_REG_ESP)
+            ended.append(s32(uc.reg_read(UC_X86_REG_EAX)))
+            uc.reg_write(UC_X86_REG_ESP, esp + 4)
+            uc.reg_write(UC_X86_REG_EIP, m.u32(esp))
+        hooks = [m.hook_code(CHECK_COMBAT_END_COUNTED, count),
+                 m.hook_code(m.sym.addr(COMBAT_END), end)]
+        try:
+            result = o.call(CHECK_COMBAT_END) & 0xFF
+        finally:
+            for h in hooks:
+                m.uc.hook_del(h)
+        if not result:
+            return None
+        (au, deu), = counted
+        return (f'{CHECK_COMBAT_END} ($5BB800, called by @Ui@CombatUI at $6D38C4 before the '
+                f'click) ends the combat: it counts {au} living units on the attacking '
+                f'player\'s side and {deu} on the other, and calls {COMBAT_END}({ended[0]}); '
+                'combat entry cannot construct the matchup (CLAUDE.md, Rulings)')
+
+    def dead_card_unit(self):
+        """A card unit `dead` while both sides keep a living unit. The UI test that keeps a
+        dead unit from making or taking the click is not reconstructed (F521). The reason, or
+        None."""
+        dead = [f'the {side} (slot {u})' for side, u in self.sides() if self.before[side]['dead']]
+        if not dead:
+            return None
+        return (' and '.join(dead) + (' are' if len(dead) > 1 else ' is') +
+                ' dead (BaseUnits.dead) before the click; the UI test '
+                'that refuses it is not reconstructed (TASKS.md F521); combat entry cannot '
+                'construct the matchup (CLAUDE.md, Rulings)')
 
     def record(self, slot):
         return {f: co.read_field(self.m, self.oracle.base(slot), f) for f in RECORD}
@@ -396,10 +457,12 @@ class Attack:
 
     def _deal_entry(self, uc, addr, size, user):
         esp = uc.reg_read(UC_X86_REG_ESP)
-        irrec, overland = struct.unpack('<iI', self.m.read(esp + 4, 8))
-        self.dealt.append({'site': self.m.u32(esp) - 5, 'unit': uc.reg_read(UC_X86_REG_EAX),
+        # `Dealdamage(u, normal, undead, irrec, overland)` pushes `irrec` first, so at entry
+        # `overland` is at [ESP+4] and `irrec` at [ESP+8] (`Combat.DamageHandling.R5.2f`).
+        overland, irrec = struct.unpack('<Ii', self.m.read(esp + 4, 8))
+        self.dealt.append({'site': self.m.u32(esp) - 5, 'u': uc.reg_read(UC_X86_REG_EAX),
                            'normal': s32(uc.reg_read(UC_X86_REG_EDX)),
-                           'undead': s32(uc.reg_read(UC_X86_REG_ECX)), 'irrecoverable': irrec,
+                           'undead': s32(uc.reg_read(UC_X86_REG_ECX)), 'irrec': irrec,
                            'overland': overland & 0xFF})
 
     def closing_needed(self):
@@ -595,16 +658,20 @@ class Attack:
 
 def header(at):
     o = at.oracle
-    return {'version': at.version, 'protocol': o.trace, 'casts': o.casts,
-            'attack': {'kind': at.kind, 'attacker slot': at.au, 'defender slot': at.du,
-                       'before': at.before}}
+    out = {'version': at.version, 'protocol': o.trace, 'casts': o.casts,
+           'attack': {'kind': at.kind, 'attacker slot': at.au, 'defender slot': at.du,
+                      'before': at.before}}
+    if at.refused:
+        out['refused'] = at.refused
+    return out
 
 
 def run_log(spec, version, seed):
     at = Attack(spec, version)
     at.log = True
     at.m.w32(RANDSEED, seed)
-    at.run(at.begin)
+    if not at.refused:
+        at.run(at.begin)
     out = header(at)
     phases = [{**{k: v for k, v in p.items() if k != '_ptr'}, 'site': f"{p['site']:#x}"}
               for p in at.phases]
@@ -613,7 +680,7 @@ def run_log(spec, version, seed):
     for d in at.dealt:
         d['site'] = at.m.sym.name(d['site'])
     out.update({'seed': seed, 'draws': at.draws, 'phases': phases, 'dealt': at.dealt,
-                'closing RecalculateUnits': 'not run' if at.closed else f'run: {at.closing}',
+                'closing RecalculateUnits': 'run: ' + at.closing if at.closing else 'not run',
                 'results': at.leaf_keys()})
     out['results']['joint (to defender, to attacker)'] = list(
         out['results']['joint (to defender, to attacker)'])
@@ -645,7 +712,7 @@ def run_enumerate(spec, version, seconds, jobs):
     pmfs = defaultdict(lambda: defaultdict(float))
     runs, deepest, most, pauses = 1, 0, 1, 0
     layer = {}
-    paused = at.run(at.begin)
+    paused = not at.refused and at.run(at.begin)
     at.book_phases(pmfs, 1.0)
     if paused:
         key, diffs = at.paused_state()
@@ -709,6 +776,9 @@ def _sample_part(args):
     at = Attack(spec, version)
     pmfs = defaultdict(lambda: defaultdict(int))
     deepest = 0
+    if at.refused:
+        add(pmfs, at.leaf_keys(), samples)
+        samples = 0
     for _ in range(samples):
         at.to_base()
         at.reset_log()
