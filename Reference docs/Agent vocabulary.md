@@ -200,7 +200,6 @@ Standalone item prefixes:
 | `F` | Filed item — defect, refactor, documentation or port work. Sequential; the letter carries no meaning. |
 | `Q` | Open evidence question awaiting an answer from a source. |
 | `T` | An older multi-subtask item (`T8`, `T15`), split as `T8.1`, `T8.2` … |
-| `M` | `M3`, the DOS Destruction path. |
 | `H` | `H1`, `H2` — blocked on a person (contacting Seravy). |
 
 **Legacy migration ids.** Absorbed rows keep ids from the retired cast-migration plan, such as
@@ -208,5 +207,5 @@ Standalone item prefixes:
 subclaims, and `.D`/`.M` for DOS or modern. Their bodies still use the old path's words; read them
 for the finding, which the named port row takes over.
 
-**Collisions.** `T8`/`T15` are items, and `M3` is an item where `.M` is a suffix.
+**Collisions.** `T8`/`T15` are items.
 `Engine verification evidence.md`'s section-numbered ids (`A32`, `D37`) are separate from task ids.

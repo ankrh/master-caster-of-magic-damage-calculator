@@ -20,8 +20,13 @@ CoM 1 keeps 1.31's record layout but not its offsets (`Reference docs/MoM binary
 
 ### Later: the modern versions
 
-The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and F522 in *CoM 1 control set*; of
-F495 in F820; of F270 in F270.2.
+The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and F522 in CoM 1's
+control set; of F495 in F820; of F270 in F270.2.
+
+Guardian Spirit's node path (user, 2026-10-21): no node control; the Heavenly Light global's
+tooltip says it also stands for a node melded with the defenders' Guardian Spirit. CoM 1 writes
+battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
+apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
@@ -114,86 +119,6 @@ F495 in F820; of F270 in F270.2.
 | 3 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
 | 4 | **F41.3** | The modern nine-step hero table. |
 | 5 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
-| 6 | **M3** | CP 1.60 and CoM 1 Destruction distributions, after their hero progression. |
-
-## CoM 1 control set
-
-Decided by the user 2026-10-20 (F817), from `COM1_CONTROLS` (`Calculator/control_tables.js`);
-F455.1–F457 implement it as each control's effect becomes supported. Re-derive each effect.
-- Drop: Lightning Resist, Cold Immunity, Charmed (returns with heroes).
-- Keep Combat Summoned: CoM 1's combat-summon loader (`combat.c`:2504–2533) makes the unit
-  Fantastic, sets some races and gives the Demon a random grant.
-- Add: Flying, Teleporting, Merging, Flight, Web, Heroism, Crusade, the Warlord retort, Mass
-  Invisibility; globals Flying Fortress and Cloud of Shadow.
-- Add once reconstructed: Terror (F449.2), as a curse control whose cower roll is taken as
-  passed; Wind Walking, Water Walking and the ally control (F449.2); Raise Dead
-  and Exaltation (F449.5e). Stasis is not offered (user, 2026-10-21): it only stops the unit acting. Supernatural has no attack effect in CoM 1
-  (F449.5d: its one resolver test is dead), so by the offering rule it is not offered.
-- Bad Moon and Nature Conjunction move to the globals frame.
-- The ward: five globals checkboxes, one per realm, labelled Spell Ward.
-- Chaos Surge: a globals count of holders, 0–5.
-- Eternal Night: a card control for the owner, plus a globals count (0–3) of other holders.
-- The Overland defender control stays.
-- Not offered, because another control already states the outcome or the Rulings take the cast as
-  landed: Uranus' Blessing, Alchemy, Altar of Battle, Consecration, Herb Mastery, Gate of Hades,
-  Mana Leak, Entangle, Counter Magic, Heroic Heart, Lycanthropy, Nightshade.
-
-Guardian Spirit's node path (user, 2026-10-21): no node control; the Heavenly Light global's
-tooltip says it also stands for a node melded with the defenders' Guardian Spirit. CoM 1 writes
-battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
-apply the same decision.
-
-## F449 — CoM 1 records, combat start and click path
-
-Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-17 to
-CoM 1 alone; split 2026-10-20 into F449.1–F449.5h. Category: **binary reconstruction**, by diff
-pass or Method B per routine (`CLAUDE.md`, *Methods*), from the CoM 1 diff map (`F816.com1-diff-map.md`). Establish CoM 1's record
-layouts (F449.1: F398), combat entry, battlefield builder, walls and combat-start schedule
-(F449.2: F424, F425, F426, F399), click handler (F449.3: F442), player-zero reads (F449.4: F444),
-then the rest of the evidence the native port cites (F449.5a–F449.5h, split 2026-10-20 from the map), all under `Reference docs/DOS
-reconstructed/`, as `com1:` annotations or stated divergences. Where a CLAUDE.md Ruling cites a
-1.31 address, name CoM 1's counterpart or its absence. `unitcalc.c`:1064's `com1:=` is wrong: the
-statement is at `com1:0x97E1F` (F816).
-
-## F455 — CoM 1 stat side
-
-Approved 2026-09-28 by the user in conversation, from the F414 split; split 2026-10-20 into
-F455.1–F455.3. Category: **faithfulness**. As F452 for CoM 1, from F449.5a's evidence (`F449.5a.com1-constructor.evidence.md`) and its successors, including that build's constant
-aliases (such as `UE_BLOOD_LUST` for the reused `UE_BERSERK` bit).
-- **F455.1**: the `BUILD == COM1` native build, its wasm module, `com_6.08`'s entries in
-  `DOS_SHIPPED_UNIT_TYPES` and `DOS_CUSTOM_UNIT_TYPES` (`Calculator/dos_translate.js`; the table
-  `Calculator/unit_types_com1.js` is generated, F450.1), CoM 1's record layouts in
-  `Calculator/dos_records.js` (the divergences in `F449.1.com1-records.evidence.md`) and an empty
-  support table, then
-  the constructor, `BU_Apply_Specials` with its CoM 1 Holy Weapon tail, and the level bonus with
-  `com1_level_bonus_table`. Confirm against the binary that Land Link's melee write has no
-  attack test between `com1:0x8F765` and `0x8F76C`, and that its ranged arm admits every ranged
-  type above Thrown (`unitcalc.c`:1513–1523); F449.5a confirmed both. CoM 1's `Calc_Unit_Level` and
-  `native/translate.c`'s `fantastic_row` take the immediate bound `0x97`, and `TBL_EXPERIENCE` CoM 1's
-  values (`F449.5c.com1-level-creation.evidence.md`). Correct the comment at
-  `native/unitcalc.c`:183–186: CP 1.60's `Attribs_2` import is a byte store (F449.5a).
-- F455.1 is done: the COM1 module builds, CoM 1 has its record-layout divergences block in
-  `dos_records.js`, an empty support table (which prepares nothing), and the constructor family,
-  `Calc_Unit_Level` and the Eternal Night helper; 63 unported routines halt NOT_PORTED in CoM 1, and the
-  click files are not compiled for it.
-- **F455.2**: the recompute and battlefield effects (`F449.5b.com1-battlefield.evidence.md`; the
-  recompute's `Battle_Unit_Moves2` call writes `movement_points` and `+0x6D`, so
-  `native/combat_start.c`'s "writes nothing" is false for CoM 1, `F449.5h.com1-movement-walls.evidence.md`), including `Eternal_Night_Penalty_0x90B11`,
-  Supreme Light (`unitcalc.c`:4494–4512) and the ward penalty.
-- F455.2 is done: CoM 1 cards prepare through CoM 1's own combat start (support table
-  `preparation: true`; Levels Normal–Elite). `FUN_85546` is reconstructed in F831.
-- F455.3 is done: the combat summon (Combat Summoned control, kind `summon`), the cast exit's
-  all-unit rebuild, roster Catapult and Golem, and `COM1_CONTROLS`' own innate and special-flag rows.
-  No combat-start rebuild reaches a summoned unit's slot (F841).
-- **F455.3**: `BU_UnitLoadToBattle`'s summon conversions, and the all-slot rebuild (the cast-exit
-  bridge in `P1.1.evidence.md`) in `combat.c`. `com1_hero_mana_table` and
-  `Set_Mana_Max_From_Table` are hero work and wait with F41.
-
-## F821 — CoM 1 sweep
-
-Approved 2026-10-20 by the user in conversation. Category: **other**. As F792 for CP 1.60: the
-combination sweep (`tools/combination_sweep.js`) over CoM 1 against the oracle, each
-disagreement filed. Ask before runs longer than a few minutes.
 
 ## F495 — Ranged fixtures at distance 1 move to distance 2 unless the ranged/melee switch is their claim
 
@@ -880,14 +805,6 @@ are locked, and the user specifies additional talents.
 Hero equipment remains deferred by CLAUDE.md's scope. Retain this accepted pointer for that
 later work (user, 2026-09-29): an item with the Chaos power grants Doom in all DOS builds
 (`BU_Apply_Item_Attack_Specials`, 131:0x8E57D, `unitcalc.c`:1489-1490).
-
-### M3 — The DOS Destruction damage distribution
-
-*Category: faithfulness.* CP 1.60 and CoM 1 remain deferred until their hero progression
-and the user's version-development instruction. Implement each build's distribution
-against `Reference docs/DOS reconstructed/combat.c`, reusing its own rider admission
-and elemental protection. CoM 1 adds a flat 100 where MoM 1.31 adds per-figure hits;
-verify each remaining build's own path and fixtures against its game.
 
 ## Open evidence questions
 

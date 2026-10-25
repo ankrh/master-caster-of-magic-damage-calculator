@@ -137,7 +137,7 @@ const ANCHOR_SETS = {
     'spellWardLife', 'spellWardDeath', 'strategicDefender']),
 };
 // The number globals the sweep draws, each a mark per value: CoM 1's holder counts, Chaos Surge
-// 1..5 (TASKS.md, *CoM 1 control set*: "a globals count of holders, 0–5") and Eternal Night's other
+// 1..5 (CLAUDE.md, *Rulings*: "how many players hold Chaos Surge, 0 to 5") and Eternal Night's other
 // holders 1..3 (its field's range).
 const NUM_GLOBALS = { chaosSurge: [1, 5], eternalNightOthers: [1, 3] };
 const FOCUS_ATTACKS = 0.6;        // --focus: a custom side's share with a thrown, breath or gaze

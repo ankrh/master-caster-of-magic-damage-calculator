@@ -777,7 +777,7 @@ for (const key of Object.keys(CP160_DESCRIPTIONS)) {
 // states that the unit was summoned during the combat (kind `summon`). The overland unit
 // enchantments and the combat spells and enchantments are requests (`COM1_OVERLAND_ENCHANTMENTS`,
 // `COM1_COMBAT_REQUESTS`), the conversions `COM1_CONVERSION_ROWS`; the wizard, received, ally and
-// globals rows are `COM1_WIZARD_CONTROLS` and `COM1_GLOBALS`. The control set is the user's (TASKS.md, *CoM 1 control set*): Lightning Resist, Cold
+// globals rows are `COM1_WIZARD_CONTROLS` and `COM1_GLOBALS`. The control set is the user's (2026-10-20): Lightning Resist, Cold
 // Immunity and Charmed are dropped, and Supernatural, which has no attack effect in CoM 1, is not
 // offered. Each row's description is `COM1_DESCRIPTIONS`' (`com1Described`).
 // CoM 1's overland unit enchantments, each a request on its caster's own unit with its CoM 1
@@ -917,7 +917,7 @@ const COM1_WIZARD_CONTROLS = Object.freeze([
 ]);
 // CoM 1's globals-frame settings, each read by its field (`dosCreatePreparationContext`,
 // dos_translate.js; native/translate.c): the attack's, the node aura, the city's walls and
-// enchantments, Spell Ward one checkbox per realm (TASKS.md, *CoM 1 control set*), Chaos Surge as
+// enchantments, Spell Ward one checkbox per realm (user, 2026-10-20), Chaos Surge as
 // the count of its holders and Eternal Night as the count of holders other than the cards' owners
 // (CLAUDE.md, *Rulings*, as F818 proposes them), the Bad Moon and Green Conjunction events,
 // and the Overland defender control.

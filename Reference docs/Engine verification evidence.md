@@ -25,12 +25,13 @@ recompute bytes correct only the two `Grey_*` accounting writes; CoM's recompute
 additional unit-kind gate. Existing calculator behavior is correct. Owning evidence:
 `DOS reconstructed/A32.evidence.md`.
 
-### A33. Unidentified CoM 1 per-realm debuff
+### A33. CoM 1 per-realm debuff
 
-The block at `0x90A87` applies −2 To Hit, −3 Defense, and −3 Resistance to creatures of one
-realm. It indexes a global array with `realm − 0x10` for realms `0x10`–`0x14` and skips realm
-`0x15`. The calculator does not model it. Identification requires tracing
-`[0x9274] + 0x1587 + (realm − 0x10)` to its global enchantment or spell.
+Resolved: it is CoM 1's Spell Ward. `BU_Apply_Battlefield_Effects` gives a unit of a realm race
+other than no realm −2 To Hit, −3 Defense and −3 Resistance when the battlefield's city
+enchantment `CITY_ENCHANT_WARD_FIRST + (race − rt_Nature)` is set (com1:0x90A64..0x90A9B,
+`DOS reconstructed/unitcalc.c`, the ward block after Supreme Light). The calculator applies it
+(`native/unitcalc.c`, `CAUSE_SPELL_WARD`) from the globals' Spell Ward checkboxes.
 
 ### A34. `Calc_Battlefield_Bonuses`' city-defense term is taken to be strategic combat
 
