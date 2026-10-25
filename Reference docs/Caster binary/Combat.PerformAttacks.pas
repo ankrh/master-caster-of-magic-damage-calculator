@@ -105,7 +105,7 @@ begin
       begin
         dam := ApplyAttack(au, du, ATRanged, LivingFigures(au), False, False);
                                                { calls $005B3435, $005B344E }
-        Dealdamage(du, dam.normal, dam.undead, False, dam.irrecoverable);
+        Dealdamage(du, dam.normal, dam.undead, dam.irrecoverable, False);
                                                { call $005B3462 }
         Inc(BaseUnits[du].suppression);         { write $005B348B }
         Dec(BaseUnits[au].ammo);                { write $005B34BF }
@@ -161,7 +161,7 @@ begin
     repeat
       dam := ApplyAttack(au, du, ATStoningGaze, LivingFigures(au), False, False);
                                                { calls $005B3798, $005B37B1 }
-      Dealdamage(du, dam.normal, dam.undead, False, dam.irrecoverable);
+      Dealdamage(du, dam.normal, dam.undead, dam.irrecoverable, False);
                                                { call $005B37C5 }
       Inc(i);
       Dec(inferred_remaining);
@@ -176,7 +176,7 @@ begin
     repeat
       dam := ApplyAttack(au, du, ATDeathGaze, LivingFigures(au), False, False);
                                                { calls $005B37EF, $005B3808 }
-      Dealdamage(du, dam.normal, dam.undead, False, dam.irrecoverable);
+      Dealdamage(du, dam.normal, dam.undead, dam.irrecoverable, False);
                                                { call $005B381C }
       Inc(i);
       Dec(inferred_remaining);
@@ -191,7 +191,7 @@ begin
     i := 1;
     repeat
       dam := ApplyAttack(au, du, ATDoomGaze, 1, False, False); { call $005B3858 }
-      Dealdamage(du, dam.normal, dam.undead, False, dam.irrecoverable);
+      Dealdamage(du, dam.normal, dam.undead, dam.irrecoverable, False);
                                                { call $005B386C }
       Inc(i);
       Dec(inferred_remaining);
@@ -204,7 +204,7 @@ begin
   begin
     dam := ApplyAttack(du, au, ATStoningGaze, LivingFigures(du), False, False);
                                                { calls $005B38AA, $005B38C3 }
-    Dealdamage(au, dam.normal, dam.undead, False, dam.irrecoverable);
+    Dealdamage(au, dam.normal, dam.undead, dam.irrecoverable, False);
                                                { call $005B38D7 }
   end;
   if Units[du].deathgaze <> 100 then             { $005B3908 -> false target $005B393F:
@@ -212,14 +212,14 @@ begin
   begin
     dam := ApplyAttack(du, au, ATDeathGaze, LivingFigures(du), False, False);
                                                { calls $005B390D, $005B3926 }
-    Dealdamage(au, dam.normal, dam.undead, False, dam.irrecoverable);
+    Dealdamage(au, dam.normal, dam.undead, dam.irrecoverable, False);
                                                { call $005B393A }
   end;
   if Units[du].doomgaze > 0 then                 { $005B396B -> false target $005B399B:
                                                   Lightning Breath }
   begin
     dam := ApplyAttack(du, au, ATDoomGaze, 1, False, False); { call $005B3982 }
-    Dealdamage(au, dam.normal, dam.undead, False, dam.irrecoverable);
+    Dealdamage(au, dam.normal, dam.undead, dam.irrecoverable, False);
                                                { call $005B3996 }
   end;
 
@@ -231,7 +231,7 @@ begin
     repeat
       dam := ApplyAttack(au, du, ATLightningbreath, LivingFigures(au), False, False);
                                                { calls $005B39B8, $005B39D1 }
-      Dealdamage(du, dam.normal, dam.undead, False, dam.irrecoverable);
+      Dealdamage(du, dam.normal, dam.undead, dam.irrecoverable, False);
                                                { call $005B39E5 }
       Inc(i);
       Dec(inferred_remaining);
@@ -246,7 +246,7 @@ begin
     repeat
       dam := ApplyAttack(au, du, ATFirebreath, LivingFigures(au), False, False);
                                                { calls $005B3A0F, $005B3A28 }
-      Dealdamage(du, dam.normal, dam.undead, False, dam.irrecoverable);
+      Dealdamage(du, dam.normal, dam.undead, dam.irrecoverable, False);
                                                { call $005B3A3C }
       Inc(i);
       Dec(inferred_remaining);
@@ -261,7 +261,7 @@ begin
     repeat
       dam := ApplyAttack(au, du, ATThrown, LivingFigures(au), False, False);
                                                { calls $005B3A66, $005B3A7F }
-      Dealdamage(du, dam.normal, dam.undead, False, dam.irrecoverable);
+      Dealdamage(du, dam.normal, dam.undead, dam.irrecoverable, False);
                                                { call $005B3A93 }
       Inc(i);
       Dec(inferred_remaining);
@@ -277,7 +277,7 @@ begin
   begin                                        { calls $005B3AE1, $005B3AEB }
     dam := ApplyAttack(au, du, ATmelee, LivingFigures(au), False, False);
                                                { calls $005B3B05, $005B3B1E }
-    Dealdamage(du, dam.normal, dam.undead, False, dam.irrecoverable);
+    Dealdamage(du, dam.normal, dam.undead, dam.irrecoverable, False);
                                                { call $005B3B32 }
     dam.normal := 0;
     dam.undead := 0;
@@ -298,10 +298,10 @@ begin
     uniformly a computed result: on the admitted First Strike path above,
     $005B3B46 skips the else branch, so `dam` is the zero placeholder its own
     damage was already dealt from, and the first Dealdamage below is a no-op. }
-  Dealdamage(du, dam.normal, dam.undead, False, dam.irrecoverable); { $005B3BC0 }
-  Dealdamage(au, dam2.normal, dam2.undead, False, dam2.irrecoverable); { $005B3BD4 }
+  Dealdamage(du, dam.normal, dam.undead, dam.irrecoverable, False); { $005B3BC0 }
+  Dealdamage(au, dam2.normal, dam2.undead, dam2.irrecoverable, False); { $005B3BD4 }
   if j > 1 then                                { false target $005B3BF3: action costs }
-    Dealdamage(du, dam3.normal, dam3.undead, False, dam3.irrecoverable); { $005B3BEE }
+    Dealdamage(du, dam3.normal, dam3.undead, dam3.irrecoverable, False); { $005B3BEE }
 
   Inc(BaseUnits[au].combatattacksdone);         { write $005B3C17 }
 

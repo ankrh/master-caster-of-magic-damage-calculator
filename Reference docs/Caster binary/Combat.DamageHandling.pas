@@ -29,8 +29,8 @@ procedure AddDamage(var dmg1: DamageT; const dmg2: DamageT); register;
 procedure Combatheal(u, amount: Integer; overheal, isregen: Boolean); register;
 function LivingFigures(u: Integer): Integer; register;
 function TopFigureDamage(u: Integer): Integer; register;
-procedure Dealdamage(u, normal, undead: Integer; overland: Boolean;
-  irrec: Integer); register;
+procedure Dealdamage(u, normal, undead, irrec: Integer;
+  overland: Boolean); register;
 
 implementation
 
@@ -129,8 +129,8 @@ begin
                                                        subtract $005965AB..$005965B4 }
 end;
 
-procedure Dealdamage(u, normal, undead: Integer; overland: Boolean;
-  irrec: Integer); register;
+procedure Dealdamage(u, normal, undead, irrec: Integer;
+  overland: Boolean); register;
 var
   normaldamage: Integer;
 begin

@@ -36,8 +36,8 @@ begin
       Inc(dam.undead);                           { $005C19D0 }
   end;
 
-  Dealdamage(u, dam.normal, dam.undead, True,
-    dam.irrec);                                  { $005C19DB..$005C19EA }
+  Dealdamage(u, dam.normal, dam.undead, dam.irrec,
+    True);                                  { $005C19DB..$005C19EA }
 
   if sp = SAEtherSparks then                     { $005C19EF..$005C19F3;
                                                     false target $005C1B10 starts

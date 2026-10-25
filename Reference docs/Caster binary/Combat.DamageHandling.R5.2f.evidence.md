@@ -21,7 +21,10 @@ death-threshold multiply, and every persistent write, and found no defect.
 TD32 supplies all five routine names and these local/parameter names: `Combatheal`'s `u`,
 `amount`, `overheal`, `isregen`, `healable`, `normal`, `irrecfigures`, and `i`; and
 `Dealdamage`'s `u`, `normal`, `undead`, `overland`, `irrec`, and `normaldamage`. The compiler does
-not read `overland` anywhere in `Dealdamage`'s complete extent.
+not read `overland` anywhere in `Dealdamage`'s complete extent. The parameter order is
+`u, normal, undead, irrec, overland`: `irrec` is at `[EBP+$0C]` and `overland` at `[EBP+$08]`, so
+callers push `irrec` first (`$005B3BB4`, then `push 0` at `$005B3BB5`), and the shipped
+`Script source/CAS reference/CasApi.pas`:1376 declares the same order.
 
 ## Bound globals
 

@@ -119,7 +119,7 @@ restriction in this predicate.
 When the predicate is true, `ApplyDamageSpell` adds exactly one point to the first positive
 category in this priority: `dam.normal`, then `dam.irrec`, then `dam.undead`. The tests are
 mutually exclusive and a wholly zero record remains zero. The wrapper passes the result to
-`Dealdamage(u, normal, undead, True, irrec)` before any spell-specific state change.
+`Dealdamage(u, normal, undead, irrec, True)` before any spell-specific state change.
 
 Two spell IDs then have compiled side effects:
 
