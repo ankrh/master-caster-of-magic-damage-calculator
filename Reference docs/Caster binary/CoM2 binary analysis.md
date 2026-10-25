@@ -116,7 +116,7 @@ and binary backing stay in the reconstruction evidence indexed by `README.md`.
 | `@Units@DefenseRoll` | `0x595E7C` | per-defense-die To Block roll; applies `ToDefendCap` / `ToDefendCappedValue` after the cap index |
 | `@Combat@RangedPenalty` | `0x5B1800` | direct hero and magical-ranged exemptions, threshold/gap/growth/base formula, Long Range cap |
 | `@Combat@CombatDistanceUnit` | `0x5BB234` | BaseUnits-coordinate wrapper around `CombatDistance` |
-| `@Scripts@RunScript` | `0x582C14` | `(handle, clearvars)`; 41 call sites engine-wide |
+| `@Scripts@RunScript` | `0x582C14` | `(name: string, clearvars)`: runs the last loaded CAS entry of that exact name, nothing on no match (`F855.reconstruction.md`); 41 call sites engine-wide |
 | `@Scripts@SetScriptNumVar` | `0x590CF0` | exports a named numeric script variable before `RunScript` |
 | `@Init@GameInitialize` | `0x63111C` | sole caller of `@Scripts@Loadscript`; maps INI keys to handles |
 | `@Combat@ApplyAttack` | `0x5B1970` | the attack resolver; named locals make it readable |
