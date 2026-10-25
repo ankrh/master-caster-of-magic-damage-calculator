@@ -9,14 +9,16 @@ game's own routine unless marked CONVENTION:
      `@Castercore@CheckCombatEnd`) and on True returns ($6D38CB) without reaching the click
      (`CombatattackOrderByHuman`, $6D3B16): a side with no unit `incombat` and not `dead` ends
      the combat. CONVENTION: its `@Combat@Combatend` call is not run. Where it ends the combat,
-     or where the attacker or defender is `dead` though both sides keep a living unit (the UI
-     test that refuses such a click, F521, is not reconstructed), the matchup is one combat
+     or where the attacker or defender is `dead` though both sides keep a living unit (a dead
+     defender is no click target: `@Combat@CombatUnitOnTile`, $5B411C, skips `dead` units; the
+     test for a dead attacker is not reconstructed, TASKS.md F459.8), the matchup is one combat
      entry cannot construct (CLAUDE.md, Rulings): "refused" names why, steps 1 to 4 do not run,
      and the results are those of no attack, every change 0.
   1. CONVENTION the routine: `@Combat@PerformMeleeAttack(au, du)` ($5B35A4) or
      `@Combat@PerformRangedAttack(au, du)` ($5B3338), as the spec's "attack" names, is called
      directly. Which of the two a click makes is chosen by `@Ui@HumanAttackType` ($6D20AC, called
-     by `@Ui@CombatattackOrderByHuman` at $6D27B2), which `TASKS.md` F521 has not reconstructed.
+     by `@Ui@CombatattackOrderByHuman` at $6D27B2): ranged iff Shift is up and
+     `Rangedattackvalid`, else melee iff `Meleeattackvalid` (`Caster binary/F521.evidence.md`).
   2. `@Castercore@SetCombatAttackerandDefender(au, du)` ($64C474) writes `CAAttackerunit^`
      (`[$708534]`) and `CADefenderunit^` (`[$709588]`), as `CombatattackOrderByHuman` does before
      either attack ($6D27D0, $6D27ED). `PerformRangedAttack` passes `CAAttackerunit^` to
@@ -322,16 +324,20 @@ class Attack:
                 'combat entry cannot construct the matchup (CLAUDE.md, Rulings)')
 
     def dead_card_unit(self):
-        """A card unit `dead` while both sides keep a living unit. The UI test that keeps a
-        dead unit from making or taking the click is not reconstructed (F521). The reason, or
-        None."""
-        dead = [f'the {side} (slot {u})' for side, u in self.sides() if self.before[side]['dead']]
-        if not dead:
-            return None
-        return (' and '.join(dead) + (' are' if len(dead) > 1 else ' is') +
-                ' dead (BaseUnits.dead) before the click; the UI test '
-                'that refuses it is not reconstructed (TASKS.md F521); combat entry cannot '
-                'construct the matchup (CLAUDE.md, Rulings)')
+        """A card unit `dead` while both sides keep a living unit. A dead defender is no click
+        target: `@Combat@CombatUnitOnTile` ($5B411C) skips `dead` units
+        (`Caster binary/F521.evidence.md`). The test that keeps a dead attacker from making the
+        click is not reconstructed (F459.8). The reason, or None."""
+        sides = dict(self.sides())
+        if self.before['defender']['dead']:
+            return (f'the defender (slot {sides["defender"]}) is dead (BaseUnits.dead) before the '
+                    'click: @Combat@CombatUnitOnTile ($5B411C) skips dead units, so the click has '
+                    'no target; combat entry cannot construct the matchup (CLAUDE.md, Rulings)')
+        if self.before['attacker']['dead']:
+            return (f'the attacker (slot {sides["attacker"]}) is dead (BaseUnits.dead) before the '
+                    'click; the test that refuses it is not reconstructed (TASKS.md F459.8); '
+                    'combat entry cannot construct the matchup (CLAUDE.md, Rulings)')
+        return None
 
     def record(self, slot):
         return {f: co.read_field(self.m, self.oracle.base(slot), f) for f in RECORD}

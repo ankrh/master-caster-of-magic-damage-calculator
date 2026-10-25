@@ -193,6 +193,8 @@ This is a navigation and evidence index, not a status register; open work is in 
 | F313.M | [`F313.M.evidence.md`](./F313.M.evidence.md) | Haste slot 77's combat store `BaseUnits.CombatEnchantmentFlags[15]` at `$5C9FD3` and route to the common tail, joined from existing reconstructions (no new binary reconstruction); Warlord's overland route open |
 | F854.1 | [`F854.1.evidence.md`](./F854.1.evidence.md) | Complete `NewUnit` hero branch `$00596A3C..$00596D09`, `Newunitfromcity`, `CreateSettler`, `TurnToSettler`, `UnitEXPToLevel` and the level-table and script-name loaders; the CreateUnit script's one runner and its callers |
 | F827 | [`F827.evidence.md`](./F827.evidence.md) | Compiled `CityT`, `GameDataType.MaxCities`/`Cities`, `@Vars@CityOn` and `@Vars@CombatCity` from TD32 type and data symbols; complete `EmptyCitySlot`, `RefreshCityNodeLairStatus`, `cityontile`, `ValidCoords`; the city bindings of `CombatInitialize`, `Settlewith` and `RecalculateUnits` |
+| F459.1 | [`F459.1.evidence.md`](./F459.1.evidence.md) | Complete combat entry from `@Castercore@Movetocombat` to `@Combat@Normalcombat`'s map-builder call: 18 routines (`nonlaircombat`, `CombatInitialize`, `InitIncombatStatus`, `SkyFiresInit`, `Seaworthy`, …), the cancel, dialog, combat-UI and strategic stops with their response paths |
+| F521 | [`F521.evidence.md`](./F521.evidence.md) | The human click's ranged-or-melee choice: `ProcessUI` gates, `CombatUI` click arms, `HumanAttackType`, `Rangedattackvalid`/`Meleeattackvalid`, `HasWallOfDarkness`/`HasFlyingCity`, the attack-order animations and their `Perform…Attack` calls |
 
 ## F250.2 modern cast-store reconciliation
 
