@@ -21,42 +21,41 @@ apply the same decision.
 |---|---|---|
 | 1 | **F851** | The Rulings and deviations for CoM2. Category: decision. |
 | 2 | **F459.2** | The lair branch of combat entry: `laircombat`, `CreateLairDefenders`, `lairontile` and the lair dialog's response. Category: binary reconstruction. |
-| 3 | **F459.3** | `GenerateCombatTerrain`, part 1: entry to the block before its `CityTile` call, with `Isvalidcombattile` and `addmountainifvalid`. Category: binary reconstruction. |
-| 4 | **F459.4** | `GenerateCombatTerrain`, part 2: to the block before the first `addriver` call, with `CityTile` and `IsRiverTile`. Needs F459.3. Category: binary reconstruction. |
-| 5 | **F459.5** | `GenerateCombatTerrain`, part 3: to the routine's end, with `addriver`. Needs F459.4. Category: binary reconstruction. |
-| 6 | **F459.6** | The combat city and the starting squares: `GenerateCombatCity`, `CentralStructure`, `fortress` and `CombatUnitStartingPosition`. Category: binary reconstruction. |
-| 7 | **F459.7** | The script interpreter's `GETTERRAIN` arm, `CombatTileTerrain` and `CombatUnitOnTile`. Category: binary reconstruction. |
-| 8 | **F459.8** | Round 1 up to the click: `CombatUI`'s branches before the click, the human and AI turn entries, `CheckCombatEnd`. Category: binary reconstruction. |
-| 9 | **F459.10** | `CETProcess` and its UI triggers, if F459.8 finds a half-turn before the click. Needs F459.8. Category: binary reconstruction. |
-| 10 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Needs F459.2–F459.8, F459.10. Category: other. |
-| 11 | **F853** | `Caster.exe` reads that treat a player specially. Needs F459.8. Category: binary reconstruction. |
-| 12 | **F854.3** | What the interpreter does for CoM2 `CreateUnit.CAS`'s statements: `RunScript`, `SetScriptNumVar` and the command arms. Category: binary reconstruction. |
-| 13 | **F854.4** | A census of compiled tests of a unit's type index or template row against constants, and the remaining level and experience writers. Category: binary reconstruction. |
-| 14 | **F856.2** | `ValidCombatSpellTarget`'s body and its callees: the admission of every combat cast the CoM2 control set offers. Category: binary reconstruction. |
-| 15 | **F856.3** | `CombatSpellEffect`'s combat-global enchantments, Wall of Fire, Wall of Darkness, Disrupt and Cracks Call. Category: binary reconstruction. |
-| 16 | **F856.5** | `InitializeCombatSpellcasting`'s prefix: cost, the counter rolls and the `CombatSummonUnit` call. Category: binary reconstruction. |
-| 17 | **F856.4** | Apocalypse's `CombatSpellEffect` body, with the Chaos Channels combat caller, and its `InitializeCombatSpellcasting` case. Category: binary reconstruction. |
-| 18 | **F857.4** | A census of the compiled terrain-class tests on the stat, admission and attack paths, for the terrain Ruling. Category: binary reconstruction. |
-| 19 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
-| 20 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
-| 21 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
-| 22 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
-| 23 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F854.3, F854.4, F858. Category: faithfulness. |
-| 24 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
-| 25 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
-| 26 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
-| 27 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
-| 28 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
-| 29 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
-| 30 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
-| 31 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
-| 32 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
-| 33 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6, F856.2, F856.3, F856.5. Category: faithfulness. |
-| 34 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
-| 35 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 36 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
-| 37 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
-| 38 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 3 | **F459.4** | `GenerateCombatTerrain`, part 2: `$005409F7` to the block before the first `addriver` call, with `CityTile` and `IsRiverTile`. Category: binary reconstruction. |
+| 4 | **F459.5** | `GenerateCombatTerrain`, part 3: to the routine's end, with `addriver`. Needs F459.4. Category: binary reconstruction. |
+| 5 | **F459.6** | The combat city and the starting squares: `GenerateCombatCity`, `CentralStructure`, `fortress` and `CombatUnitStartingPosition`. Category: binary reconstruction. |
+| 6 | **F459.7** | The script interpreter's `GETTERRAIN` arm, `CombatTileTerrain` and `CombatUnitOnTile`. Category: binary reconstruction. |
+| 7 | **F459.8** | Round 1 up to the click: `CombatUI`'s branches before the click, the human and AI turn entries, `CheckCombatEnd`. Category: binary reconstruction. |
+| 8 | **F459.10** | `CETProcess` and its UI triggers, if F459.8 finds a half-turn before the click. Needs F459.8. Category: binary reconstruction. |
+| 9 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Needs F459.2–F459.8, F459.10. Category: other. |
+| 10 | **F853** | `Caster.exe` reads that treat a player specially. Needs F459.8. Category: binary reconstruction. |
+| 11 | **F854.3** | What the interpreter does for CoM2 `CreateUnit.CAS`'s statements: `RunScript`, `SetScriptNumVar` and the command arms. Category: binary reconstruction. |
+| 12 | **F854.4** | A census of compiled tests of a unit's type index or template row against constants, and the remaining level and experience writers. Category: binary reconstruction. |
+| 13 | **F856.2** | `ValidCombatSpellTarget`'s body and its callees: the admission of every combat cast the CoM2 control set offers. Category: binary reconstruction. |
+| 14 | **F856.3** | `CombatSpellEffect`'s combat-global enchantments, Wall of Fire, Wall of Darkness, Disrupt and Cracks Call. Category: binary reconstruction. |
+| 15 | **F856.5** | `InitializeCombatSpellcasting`'s prefix: cost, the counter rolls and the `CombatSummonUnit` call. Category: binary reconstruction. |
+| 16 | **F856.4** | Apocalypse's `CombatSpellEffect` body, with the Chaos Channels combat caller, and its `InitializeCombatSpellcasting` case. Category: binary reconstruction. |
+| 17 | **F857.4** | A census of the compiled terrain-class tests on the stat, admission and attack paths, for the terrain Ruling. Category: binary reconstruction. |
+| 18 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
+| 19 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
+| 20 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
+| 21 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
+| 22 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F854.3, F854.4, F858. Category: faithfulness. |
+| 23 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
+| 24 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
+| 25 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
+| 26 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
+| 27 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
+| 28 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
+| 29 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
+| 30 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
+| 31 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
+| 32 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6, F856.2, F856.3, F856.5. Category: faithfulness. |
+| 33 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
+| 34 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
+| 35 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
+| 36 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
+| 37 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
 ### Later: Warlord
 
@@ -373,17 +372,13 @@ reconstruction**. As `Caster binary/F459.1.evidence.md`: `@Preparecombat@laircom
 `@Castercore@CreateLairDefenders` wrapper, with the YesNoUI window-6 response
 (`$6DFE43..$6DFE6E`): which units a lair or guarded-node combat loads before `CombatInitialize`.
 
-## F459.3 — `GenerateCombatTerrain`, part 1
-
-Split from F459. Category: **binary reconstruction**. `@Combatterrain@GenerateCombatTerrain`
-(`$53FD28`, jump tables `$53FE21` and `$5412AA`) from its entry to a block boundary before its
-`CityTile` call at `$540B9B`, with `@Combat@Isvalidcombattile` (`$5B15C0`),
-`@Combatterrain@addmountainifvalid` and `@Game@Saveseed`. At most 1200 instructions.
-
 ## F459.4 — `GenerateCombatTerrain`, part 2
 
-Split from F459. Category: **binary reconstruction**. From F459.3's end to the block before the
-first `addriver` call (`$54134B`), with `@Combatterrain@CityTile` and `@Map@IsRiverTile`.
+Split from F459. Category: **binary reconstruction**. From `$005409F7` (F459.3's end) to the block
+before the first `addriver` call (`$54134B`), with `@Combatterrain@CityTile` and `@Map@IsRiverTile`.
+It inherits `c`, the advanced `RandSeed`, `@Game@Seed` and the cleared `CD` grids
+(`Caster binary/F459.3.evidence.md`, *Boundary state*). The disassembly tools stop at an inline
+jump table (`$5412AA`): split the range around it.
 
 ## F459.5 — `GenerateCombatTerrain`, part 3
 
