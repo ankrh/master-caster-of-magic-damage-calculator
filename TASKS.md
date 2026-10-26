@@ -211,34 +211,24 @@ each CLAUDE.md Ruling and deviation that cites DOS addresses or names DOS versio
 CoM2 form or its absence through `PROPOSALS.md`. In CLAUDE.md since 2026-10-25: the not-offered paragraph,
 the random-outcome spells, Discipline's cast layer, Combat Summoned and Lesser Demon, Eternal
 Night, Chaos Surge, Blazing Eyes and Ruler of Underworld, Terror, Entangle, the custom card's
-ammunition and record, damaged walls, and the received bonuses. Remaining, by what each needs:
-- F459.1 (`Caster binary/F459.1.evidence.md`) settles combat entry's tests, the loader's set-aside
-  units and water participation. `Caster binary/F459.8.evidence.md` settles round 1 up to the click: the
-  defender's half-turn comes first, no retreat test fires, and when the human attacks an AI half-turn,
-  one `CombatEndTurn` and the `CETProcess` phases (`Caster binary/F459.10.evidence.md`, `F459.10b.evidence.md`, `F459.10c.evidence.md`, `F459.10d.evidence.md`, `F459.10e.evidence.md`)
-  run before the click; City positions (`Caster binary/F459.6.evidence.md`, with
-  `Caster binary/F521.evidence.md`'s wall clause), ready to draft; the click grid (`Caster binary/F459.6.evidence.md`, `F459.7.evidence.md`); the water map
-  (`Caster binary/F459.3.evidence.md`–`F459.5.evidence.md`).
-- `Caster binary/F521.evidence.md` settles the click's ranged-or-melee choice and the melee click's
-  spent shots, ready to draft.
-- `Caster binary/F853.evidence.md` settles which players the card's sides are (A player 0, B a
-  wizard), the side a battlefield-wide combat enchantment is stored for and the ranges of the holder
-  counts; the target-screen side needs a decision: the human's screens pass 0 and its effects run
-  with `AITURN` 0, the AI judges and applies with its own player (`Caster binary/F853.3.evidence.md`),
-  and Regeneration's threshold and `Immunitycheck` read it; the human's preconditions are
-  `Caster binary/F853.2.evidence.md`'s, judged for player 0.
-- F854.1 (`Caster binary/F854.1.evidence.md`) settles the stored level and the Fantastic rows as
-  created, and `Caster binary/F854.2.evidence.md` when a city-built unit runs `CreateUnit.CAS`; `Caster binary/F854.3a.evidence.md` what
-  its grants write (base `EnchantmentFlags` 1–4, level and experience), `Caster binary/F854.3c.evidence.md` what its conditions read, `Caster binary/F854.3b.evidence.md` how they evaluate (right grouping, no
-  short-circuit), `Caster binary/F854.3d.evidence.md` how `IF` skips; `Caster binary/F854.4.evidence.md` the custom card's answers to type-row
-  tests (all equalities), ready to draft.
-- `Caster binary/F856.1.evidence.md` settles Exaltation against Damage Taken, Animate Dead's and
-  Raise Dead's returns and target lists, and the Undead marker's writers, ready to draft. The
-  conversions and their order still need Apocalypse's Chaos Channels and Warp calls (F856.4);
-  Lycanthropy's overland effect is `WereWolfEffect` (`Caster binary/F854.4.evidence.md`).
-- `Caster binary/F857.1.evidence.md` settles what leaves the attacker movement at the click, with
-  F459.8 deciding whether a `CombatEndTurn` precedes it; the ally control's water participation is
-  `InitIncombatStatus`'s (`Caster binary/F459.1.evidence.md`), ready to draft.
+ammunition and record, damaged walls, and the received bonuses. In `PROPOSALS.md` since 2026-10-26: the
+damaged walls' Disrupt and Cracks Call, the terrain sentence, the rounds before the click (the user's
+decision that the computer defender's half-turn is not simulated), movement left, the Ranged attack
+control, the spent shots and their deviation, the card sides and holder counts, the stored level,
+the Fantastic rows, the type-row answers, the city-build grants, Exaltation, water summons, the ally's
+Wind Walking, City positions, the records at the click, and combat entry. Remaining:
+- The target-screen side: the human's screens pass 0, the computer's its own player
+  (`Caster binary/F853.3.evidence.md`, `F853.2.evidence.md`), and Regeneration's threshold and
+  `Immunitycheck` read it. A decision for the user.
+- A curse on an invisible target needs the caster side's `CD.AttackerSight`/`DefenderSight`
+  (written only by `RecalculateUnits`) or an adjacent unit (`Caster binary/F856.2.evidence.md`).
+  A decision for the user.
+- The conversions and their order, the Undead marker, and Raise Dead's and Animate Dead's returns
+  (`Caster binary/F856.1.evidence.md`); Apocalypse's Chaos Channels and Warp calls wait on the
+  user's decision on F856.4.
+- The side a battlefield-wide combat enchantment is cast by: CoM2 stores every combat global for
+  the side whose turn it is (`Caster binary/F856.3.evidence.md`), and which globals-frame controls
+  are battlefield-wide in CoM2 is not settled.
 - The record CoM2's remaining HP after the click is read from, for the net HP loss `CLAUDE.md`
   *Architecture* states: `Combatheal` writes `BaseUnits.bonushp` while `HpPerFigure` reads the
   calculated record (`Reference docs/Modern solver design.md`, *Damage categories and record*).
