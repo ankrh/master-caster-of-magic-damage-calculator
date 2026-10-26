@@ -496,7 +496,7 @@ The modern gaze rider exclusion has one home here (formerly F153).
 Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**.
 Split by request family before starting, against *CoM2 control set*. The CoM2 requests through
 `ValidUnitSpellTarget` (`F264.1.evidence.md`), `CombatSpellEffect` (`F250.2.combat.reconstruction.md`,
-`F856.1.evidence.md` and F856.2–F856.6) and the overland store (`F250.2.overland-store.reconstruction.md`), all
+`F856.1.evidence.md` and F856.2–F856.5) and the overland store (`F250.2.overland-store.reconstruction.md`), all
 under `Reference docs/Caster binary/`, applying the Guardian Spirit decision above. Re-check
 whether the caster of the globals frame's combat enchantments matters in this version, and bring
 it to the user if it does (user condition, 2026-09-29). Includes the CoM2 halves of F283, F293,
