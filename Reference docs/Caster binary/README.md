@@ -211,6 +211,7 @@ This is a navigation and evidence index, not a status register; open work is in 
 | F856.5 | [`F856.5.evidence.md`](./F856.5.evidence.md) | Complete `InitializeCombatSpellcasting` prefix `$005CC49C..$005CD09B` (cost and debit per caster kind, the casting unit's move and attack stores, node, Spell Ward and Counter Magic counters with their exemptions, the `CombatSummonUnit` gate) and `Counterroll` |
 | F852 | [`F852.evidence.md`](./F852.evidence.md) | Compiled `GameDataType`, `CombatdataT`, `WizardT` (`GD.Wizards` at `+8`, no drift) and their sub-records from TD32; complete `Iscombatunit`, `Iscombatunitof`, `CombatturnPlayer`, `Isvalidcombattile`, `SetOutsideCombat` and nine `@Castercore@` battle-unit accessors |
 | F857.1 | [`F857.1.evidence.md`](./F857.1.evidence.md) | Complete `CombatEndTurn` (per-turn reset, immobilisers, Terror cower roll, Mana Leak, web, Confusion, healing), `UnitCombatMovesLeft`, `CGADEnemy`, and a census of every compiled `combatmovesleft` store |
+| F857.4 | [`F857.4.evidence.md`](./F857.4.evidence.md) | Census of compiled terrain-class tests (`CD.Terrain`, `GD.Map`, `IsNonlandTile`) on the stat, admission and attack paths, with each no-rule answer; complete `Checkfordrowning` and `SeaworthyStack`, and a second derivation of the node counters and `Counterroll` (also in F856.5) |
 
 ## F250.2 modern cast-store reconciliation
 

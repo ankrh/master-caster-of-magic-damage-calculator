@@ -23,3 +23,12 @@ Text:
 In CoM2 a damaged segment is one in
   state 2 of the combat wall-state array, which `destroywall` stores after a Wall Crusher's attack
   or move, Disrupt or Cracks Call (`Reference docs/Caster binary/F856.3.evidence.md`).
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "In every version, city context is fixed before preparing units", after the sentence ending "takes the answer that selects none."
+Change: addition
+Text:
+In CoM2 the combat square's `LandType` is none of 13, 14 and 15, so
+  `InitializeCombatSpellcasting`'s node counters (`$5CCBC5..$5CCD21`) do not run, and a unit's
+  overland tile is land unless Sailing states water (`IsNonlandTile` at `$59DBD0`, `$5F2A93`;
+  `Reference docs/Caster binary/F857.4.evidence.md`).

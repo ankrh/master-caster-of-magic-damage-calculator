@@ -29,27 +29,26 @@ apply the same decision.
 | 8 | **F854.3b** | `EvaluateExpression`'s operators and literals: what the script's comparisons and `%AND`/`%OR` evaluate to. Category: binary reconstruction. |
 | 9 | **F854.3d** | The script lexer, the `IF`/`ELSE` and assignment arms, and variable lifetime. Category: binary reconstruction. |
 | 10 | **F856.4** | Apocalypse's `CombatSpellEffect` body, with the Chaos Channels combat caller, and its `InitializeCombatSpellcasting` case. Category: binary reconstruction. |
-| 11 | **F857.4** | A census of the compiled terrain-class tests on the stat, admission and attack paths, for the terrain Ruling. Category: binary reconstruction. |
-| 12 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
-| 13 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
-| 14 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
-| 15 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
-| 16 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F854.3b, F854.3c, F854.3d, F858. Category: faithfulness. |
-| 17 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
-| 18 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
-| 19 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
-| 20 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
-| 21 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
-| 22 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
-| 23 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
-| 24 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
-| 25 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
-| 26 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6. Category: faithfulness. |
-| 27 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
-| 28 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 29 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
-| 30 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
-| 31 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 11 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
+| 12 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
+| 13 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
+| 14 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
+| 15 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F854.3b, F854.3c, F854.3d, F858. Category: faithfulness. |
+| 16 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
+| 17 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
+| 18 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
+| 19 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
+| 20 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
+| 21 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
+| 22 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
+| 23 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
+| 24 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
+| 25 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6. Category: faithfulness. |
+| 26 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
+| 27 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
+| 28 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
+| 29 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
+| 30 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
 ### Later: Warlord
 
@@ -284,17 +283,6 @@ Split from F856. Category: **binary reconstruction**. `CombatSpellEffect`'s sp=1
 `WarpCreatureEffect` call, and `InitializeCombatSpellcasting`'s sp=$73 case
 `$005CD09B..$005CD1FF`. Apocalypse is not offered and Chaos Channels is an overland cast, so
 whether the conversion order needs it is to be settled first.
-
-## F857.4 — terrain-class tests
-
-Split from F857 (approved 2026-10-25 by the user in conversation). Category: **binary
-reconstruction**. As F449.5h's `0x9E8C0` for CoM 1: every compiled read of the combat map's
-terrain (`CD.Terrain`, `@Castercore@CombatTileTerrain`) and of the overland tile class
-(`@Map@IsNonlandTile`, `GD.Map`) on the stat, admission and attack paths, with each test's answer
-that selects no special rule. Cite bodies owned elsewhere: `GETTERRAIN` and `CombatTileTerrain`
-(F459.7), the map builder (F459.3–F459.5), `RecalculateUnits`' `IsNonlandTile` read at
-`$0059DBD0`. The movement-left part is `Caster binary/F857.1.evidence.md`; the move matrix and
-movement legality are out of scope.
 
 ## F858 — CoM2 engine data
 
