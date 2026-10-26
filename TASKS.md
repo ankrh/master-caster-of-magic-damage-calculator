@@ -28,30 +28,32 @@ apply the same decision.
 | 7 | **F459.10** | `CETProcess` and its UI triggers, if F459.8 finds a half-turn before the click. Needs F459.8. Category: binary reconstruction. |
 | 8 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Needs F459.4, F459.5, F459.7, F459.8, F459.10. Category: other. |
 | 9 | **F853** | `Caster.exe` reads that treat a player specially. Needs F459.8. Category: binary reconstruction. |
-| 10 | **F854.3** | What the interpreter does for CoM2 `CreateUnit.CAS`'s statements: `RunScript`, `SetScriptNumVar` and the command arms. Category: binary reconstruction. |
-| 11 | **F856.5** | `InitializeCombatSpellcasting`'s prefix: cost, the counter rolls and the `CombatSummonUnit` call. Category: binary reconstruction. |
-| 12 | **F856.4** | Apocalypse's `CombatSpellEffect` body, with the Chaos Channels combat caller, and its `InitializeCombatSpellcasting` case. Category: binary reconstruction. |
-| 13 | **F857.4** | A census of the compiled terrain-class tests on the stat, admission and attack paths, for the terrain Ruling. Category: binary reconstruction. |
-| 14 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
-| 15 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
-| 16 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
-| 17 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
-| 18 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F854.3, F858. Category: faithfulness. |
-| 19 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
-| 20 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
-| 21 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
-| 22 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
-| 23 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
-| 24 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
-| 25 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
-| 26 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
-| 27 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
-| 28 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6, F856.5. Category: faithfulness. |
-| 29 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
-| 30 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 31 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
-| 32 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
-| 33 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 10 | **F854.3c** | The function arms `CreateUnit.CAS` calls: which city and wizard fields its conditions read. Category: binary reconstruction. |
+| 11 | **F854.3b** | `EvaluateExpression`'s operators and literals: what the script's comparisons and `%AND`/`%OR` evaluate to. Category: binary reconstruction. |
+| 12 | **F854.3d** | The script lexer, the `IF`/`ELSE` and assignment arms, and variable lifetime. Category: binary reconstruction. |
+| 13 | **F856.5** | `InitializeCombatSpellcasting`'s prefix: cost, the counter rolls and the `CombatSummonUnit` call. Category: binary reconstruction. |
+| 14 | **F856.4** | Apocalypse's `CombatSpellEffect` body, with the Chaos Channels combat caller, and its `InitializeCombatSpellcasting` case. Category: binary reconstruction. |
+| 15 | **F857.4** | A census of the compiled terrain-class tests on the stat, admission and attack paths, for the terrain Ruling. Category: binary reconstruction. |
+| 16 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
+| 17 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
+| 18 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
+| 19 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
+| 20 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F854.3b, F854.3c, F854.3d, F858. Category: faithfulness. |
+| 21 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
+| 22 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
+| 23 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
+| 24 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
+| 25 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
+| 26 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
+| 27 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
+| 28 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
+| 29 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
+| 30 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6, F856.5. Category: faithfulness. |
+| 31 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
+| 32 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
+| 33 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
+| 34 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
+| 35 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
 ### Later: Warlord
 
@@ -231,8 +233,8 @@ ammunition and record, damaged walls, and the received bonuses. Remaining, by wh
 - F853: which players the card's sides are, the target-screen side, and the side a
   battlefield-wide combat enchantment is cast by; the ranges of the holder counts (slots `GD.Wizards[0..13]`, `Caster binary/F852.evidence.md`).
 - F854.1 (`Caster binary/F854.1.evidence.md`) settles the stored level and the Fantastic rows as
-  created, and `Caster binary/F854.2.evidence.md` when a city-built unit runs `CreateUnit.CAS`; F854.3 what
-  its grants write; `Caster binary/F854.4.evidence.md` the custom card's answers to type-row
+  created, and `Caster binary/F854.2.evidence.md` when a city-built unit runs `CreateUnit.CAS`; `Caster binary/F854.3a.evidence.md` what
+  its grants write (base `EnchantmentFlags` 1–4, level and experience), F854.3b–F854.3d its conditions; `Caster binary/F854.4.evidence.md` the custom card's answers to type-row
   tests (all equalities), ready to draft.
 - `Caster binary/F856.1.evidence.md` settles Exaltation against Damage Taken, Animate Dead's and
   Raise Dead's returns and target lists, and the Undead marker's writers, ready to draft. The
@@ -253,15 +255,29 @@ the DOS builds: the reads that treat a player specially — the human player, co
 `CGADEnemy`, `Immunitycheck`'s computer and auto-combat test, `PerformMeleeAttack`'s move-matrix
 refresh for owner 0 — so F851 can state which players the card's sides are. Needs F459.8.
 
-## F854.3 — the `CreateUnit` script as the interpreter runs it
+## F854.3c — the function arms `CreateUnit.CAS` calls
 
-Split from F854. Category: **binary reconstruction**. `RunScript` `$582C14..$582D5F`,
-`Clearvariables` `$5829F0`, `SetScriptNumVar`'s callees (`NextScriptLevel` `$590D54`,
-`Enterlevel` `$5827D8`, `SetNumVar` `$589820`), the keyword dispatch, and the arms CoM2's
-`CreateUnit.CAS` reaches (`CITYENCHANT`, `ISBUILT`, `OREINRANGE`, `SETSTAT`,
-`SETENCHANTMENTFLAG`, and the expressions they read). F854.1's emulation trace located candidate
-arms; they are leads, not evidence (`Caster binary/F854.1.evidence.md`, *Open*). Split again if
-over 1200 instructions.
+Split from F854.3 (approved 2026-10-25 by the user in conversation, as F854). Category: **binary
+reconstruction**. `@Scripts@EvaluateExpression`'s function-call path `$00583E7C..$00583EAA` and its
+table `$00583EAA`, and the arms for `RETORT` `$005843CF`, `HASGLOBAL` `$00584CBF`, `ISBUILT`
+`$005877A5`, `CITYENCHANT` `$00587809`, `CITYOWNER` `$005878CF`, `OREINRANGE` `$00587902` and
+`CITYRACE` `$00587985`, with `@Map@GetOreAtCity` `$005DBB48` and its callees.
+`Caster binary/F854.3a.evidence.md` settles the statements' writes and the variable reads.
+
+## F854.3b — `EvaluateExpression`'s operators and literals
+
+Split from F854.3. Category: **binary reconstruction**. `@Scripts@EvaluateExpression`
+`$00583C1B..$00583E44` (the `(`, `%`, number and string operands) and `$0058898D..$00588F8C` (binary
+operators and comparisons, tables `$00588ACE`/`$00588AFD`), `getnumexpression`, `NumFormat`,
+`Subdue`, `numformat2` and `EvaluateBoolean`.
+
+## F854.3d — the lexer, control-flow arms and variable lifetime
+
+Split from F854.3. Category: **binary reconstruction**. `GetNextCommand`, `GetNext`, `GetNextChar`,
+`GetNextCharWithSpace`, `DecrementProgramcounter`, `Writekeyword`, `RaiseErrorMessage`,
+`ShowErrorText` `$005812A4`, `Clearvariables`, `skipblock`, `skipblock2`, `RunMaster`, and
+`@Scripts@Run`'s `IF` `$0058ACF6`, `ELSE` `$0058AD8B` and assignment (ids 0 and 134)
+`$0058A6B9..$0058A848` arms. Split again if over 1200 instructions.
 
 ## F856.5 — `InitializeCombatSpellcasting`'s prefix
 
@@ -400,10 +416,10 @@ reconsidered for it. Needs F459.4, F459.5, F459.7, F459.8, F459.10.
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-25.
 Category: **faithfulness**. As F455.1 for CoM 1: CoM2's native build on F849.3, its records (`Caster binary/F852.evidence.md`),
 the translator from card to engine state, a CoM2 support table that widens as rows land, `NewUnit`
-with the `CreateUnit` script (`Caster binary/F854.2.evidence.md`, F854.3), and CLAUDE.md's city-build Ruling over `races.ini`
+with the `CreateUnit` script (`Caster binary/F854.2.evidence.md`, `F854.3a.evidence.md`, F854.3b–F854.3d), and CLAUDE.md's city-build Ruling over `races.ini`
 (`DisallowedBuildingN`), `buildings.ini` (`Requirement1/2`) and `UNITS.INI` (`Race`,
 `Building1/2`), formerly F415. The dice are weighted by `@System@Random`'s exact face counts over
-its seeds (`Reference docs/Caster binary/F347.evidence.md`:195-210). Needs F849.3, F854.3, F858.
+its seeds (`Reference docs/Caster binary/F347.evidence.md`:195-210). Needs F849.3, F854.3b, F854.3c, F854.3d, F858.
 
 ## F461 — CoM2 `RecalculateUnits`
 
