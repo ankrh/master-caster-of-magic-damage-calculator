@@ -34,21 +34,6 @@ In CoM2 the combat square's `LandType` is none of 13, 14 and 15, so
   `Reference docs/Caster binary/F857.4.evidence.md`).
 
 Document: CLAUDE.md
-Section: Rulings, the bullet beginning "The rounds before the click are not simulated", at its end
-Change: addition
-Text:
-In CoM2 the click is made in round 1: in its first half-turn when card A's side is the
-  strategic defender, and in its second, after the computer defender's, when card A's side is the
-  strategic attacker (`Normalcombat` `$005BE6F3`, `humancombatturn` `$005BAF80..$005BAFB8`;
-  `Reference docs/Caster binary/F459.8.evidence.md`). The computer defender's half-turn is not
-  simulated (user, 2026-10-26): what it cast or did is stated by the controls. The `CombatEndTurn`
-  that ends it starts the attacker's side's turn, and its reset of that side's units runs
-  (`$005BBF67..$005BC3DA`; `F857.1.evidence.md`). The `CETProcess` phases after it change only
-  what the Damage Taken Ruling states, or need a cast in the half-turn that is not simulated
-  (Gate of Hades, Call Lightning, Magic Vortex), or are hero-item summons
-  (`F459.10.evidence.md`, `F459.10b.evidence.md`, `F459.10c.evidence.md`).
-
-Document: CLAUDE.md
 Section: Rulings, the bullet beginning "The attacker has movement left at the click", at its end
 Change: addition
 Text:
@@ -188,3 +173,18 @@ In CoM2 no test before the first action ends the combat while each side has a pa
   `CheckCombatEnd` counts living participants (`$005BB800`), `CombatEndTurn` ends the combat only
   past turn 25, and flight needs the flee button
   (`Reference docs/Caster binary/F459.8.evidence.md`).
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "The rounds before the click are not simulated", at its end
+Change: addition
+Text:
+In CoM2 the click is made in round 1: in its first half-turn when card A's side is the
+  strategic defender, and in its second, after the computer defender's, when card A's side is the
+  strategic attacker (`Normalcombat` `$005BE6F3`, `humancombatturn` `$005BAF80..$005BAFB8`;
+  `Reference docs/Caster binary/F459.8.evidence.md`). The computer defender's half-turn is not
+  simulated (user, 2026-10-26): what it cast or did is stated by the controls. The `CombatEndTurn`
+  that ends it starts the attacker's side's turn, and its reset of that side's units runs (user, 2026-10-26)
+  (`$005BBF67..$005BC3DA`; `F857.1.evidence.md`). The `CETProcess` phases after it change only
+  what the Damage Taken Ruling states, or need a cast in the half-turn that is not simulated
+  (Gate of Hades, Call Lightning, Magic Vortex), or are hero-item summons
+  (`F459.10.evidence.md`, `F459.10b.evidence.md`, `F459.10c.evidence.md`).
