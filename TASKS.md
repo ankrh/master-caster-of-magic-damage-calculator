@@ -26,28 +26,27 @@ apply the same decision.
 | 5 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Needs F459.10b–F459.10d. Category: other. |
 | 6 | **F853.2** | `@Uispell@SpellInvalidConditions`: the human's precondition screen before targeting, and its player-0 reads. Category: binary reconstruction. |
 | 7 | **F853.3** | `@Uispell@CastOverlandSpell`: which player the human's overland cast passes as caster. Category: binary reconstruction. |
-| 8 | **F854.3d** | The script lexer, the `IF`/`ELSE` and assignment arms, and variable lifetime. Category: binary reconstruction. |
-| 9 | **F856.4** | Apocalypse's `CombatSpellEffect` body, with the Chaos Channels combat caller, and its `InitializeCombatSpellcasting` case. Category: binary reconstruction. |
-| 10 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
-| 11 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
-| 12 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
-| 13 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
-| 14 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F854.3d, F858. Category: faithfulness. |
-| 15 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
-| 16 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
-| 17 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
-| 18 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
-| 19 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
-| 20 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
-| 21 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
-| 22 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
-| 23 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
-| 24 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6. Category: faithfulness. |
-| 25 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
-| 26 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 27 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
-| 28 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
-| 29 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 8 | **F856.4** | Apocalypse's `CombatSpellEffect` body, with the Chaos Channels combat caller, and its `InitializeCombatSpellcasting` case. Category: binary reconstruction. |
+| 9 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
+| 10 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
+| 11 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
+| 12 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
+| 13 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F858. Category: faithfulness. |
+| 14 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
+| 15 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
+| 16 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
+| 17 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
+| 18 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
+| 19 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
+| 20 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
+| 21 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
+| 22 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
+| 23 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6. Category: faithfulness. |
+| 24 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
+| 25 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
+| 26 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
+| 27 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
+| 28 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
 ### Later: Warlord
 
@@ -234,7 +233,7 @@ ammunition and record, damaged walls, and the received bonuses. Remaining, by wh
 - F854.1 (`Caster binary/F854.1.evidence.md`) settles the stored level and the Fantastic rows as
   created, and `Caster binary/F854.2.evidence.md` when a city-built unit runs `CreateUnit.CAS`; `Caster binary/F854.3a.evidence.md` what
   its grants write (base `EnchantmentFlags` 1–4, level and experience), `Caster binary/F854.3c.evidence.md` what its conditions read, `Caster binary/F854.3b.evidence.md` how they evaluate (right grouping, no
-  short-circuit), F854.3d how `IF` skips; `Caster binary/F854.4.evidence.md` the custom card's answers to type-row
+  short-circuit), `Caster binary/F854.3d.evidence.md` how `IF` skips; `Caster binary/F854.4.evidence.md` the custom card's answers to type-row
   tests (all equalities), ready to draft.
 - `Caster binary/F856.1.evidence.md` settles Exaltation against Damage Taken, Animate Dead's and
   Raise Dead's returns and target lists, and the Undead marker's writers, ready to draft. The
@@ -261,14 +260,6 @@ Split from F853. Category: **binary reconstruction**. `@Uispell@CastOverlandSpel
 `$0065A594..$0065B3C8`: the player it passes to `SpellEffect` and `OverlandBaseCost` for the
 human's cast, and its `Hascityinrange(0)` calls (`$0065AC6D`, `$0065ACEE`)
 (`Caster binary/F853.evidence.md`, *Open*).
-
-## F854.3d — the lexer, control-flow arms and variable lifetime
-
-Split from F854.3. Category: **binary reconstruction**. `GetNextCommand`, `GetNext`, `GetNextChar`,
-`GetNextCharWithSpace`, `DecrementProgramcounter`, `Writekeyword`, `RaiseErrorMessage`,
-`ShowErrorText` `$005812A4`, `Clearvariables`, `skipblock`, `skipblock2`, `RunMaster`, and
-`@Scripts@Run`'s `IF` `$0058ACF6`, `ELSE` `$0058AD8B` and assignment (ids 0 and 134)
-`$0058A6B9..$0058A848` arms. Split again if over 1200 instructions.
 
 ## F856.4 — Apocalypse
 
@@ -369,10 +360,10 @@ reconsidered for it. Needs F459.10b–F459.10d.
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-25.
 Category: **faithfulness**. As F455.1 for CoM 1: CoM2's native build on F849.3, its records (`Caster binary/F852.evidence.md`),
 the translator from card to engine state, a CoM2 support table that widens as rows land, `NewUnit`
-with the `CreateUnit` script (`Caster binary/F854.2.evidence.md`, `F854.3a.evidence.md`, `F854.3b.evidence.md`, `F854.3c.evidence.md`, F854.3d), and CLAUDE.md's city-build Ruling over `races.ini`
+with the `CreateUnit` script (`Caster binary/F854.2.evidence.md`, `F854.3a.evidence.md`, `F854.3b.evidence.md`, `F854.3c.evidence.md`, `F854.3d.evidence.md`), and CLAUDE.md's city-build Ruling over `races.ini`
 (`DisallowedBuildingN`), `buildings.ini` (`Requirement1/2`) and `UNITS.INI` (`Race`,
 `Building1/2`), formerly F415. The dice are weighted by `@System@Random`'s exact face counts over
-its seeds (`Reference docs/Caster binary/F347.evidence.md`:195-210). Needs F849.3, F854.3d, F858.
+its seeds (`Reference docs/Caster binary/F347.evidence.md`:195-210). Needs F849.3, F858.
 
 ## F461 — CoM2 `RecalculateUnits`
 
