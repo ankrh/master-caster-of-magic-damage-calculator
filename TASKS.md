@@ -30,31 +30,30 @@ apply the same decision.
 | 9 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Needs F459.4–F459.8, F459.10. Category: other. |
 | 10 | **F853** | `Caster.exe` reads that treat a player specially. Needs F459.8. Category: binary reconstruction. |
 | 11 | **F854.3** | What the interpreter does for CoM2 `CreateUnit.CAS`'s statements: `RunScript`, `SetScriptNumVar` and the command arms. Category: binary reconstruction. |
-| 12 | **F856.2** | `ValidCombatSpellTarget`'s body and its callees: the admission of every combat cast the CoM2 control set offers. Category: binary reconstruction. |
-| 13 | **F856.3** | `CombatSpellEffect`'s combat-global enchantments, Wall of Fire, Wall of Darkness, Disrupt and Cracks Call. Category: binary reconstruction. |
-| 14 | **F856.5** | `InitializeCombatSpellcasting`'s prefix: cost, the counter rolls and the `CombatSummonUnit` call. Category: binary reconstruction. |
-| 15 | **F856.4** | Apocalypse's `CombatSpellEffect` body, with the Chaos Channels combat caller, and its `InitializeCombatSpellcasting` case. Category: binary reconstruction. |
-| 16 | **F857.4** | A census of the compiled terrain-class tests on the stat, admission and attack paths, for the terrain Ruling. Category: binary reconstruction. |
-| 17 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
-| 18 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
-| 19 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
-| 20 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
-| 21 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F854.3, F858. Category: faithfulness. |
-| 22 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
-| 23 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
-| 24 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
-| 25 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
-| 26 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
-| 27 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
-| 28 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
-| 29 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
-| 30 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
-| 31 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6, F856.2, F856.3, F856.5. Category: faithfulness. |
-| 32 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
-| 33 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 34 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
-| 35 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
-| 36 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 12 | **F856.3** | `CombatSpellEffect`'s combat-global enchantments, Wall of Fire, Wall of Darkness, Disrupt and Cracks Call. Category: binary reconstruction. |
+| 13 | **F856.5** | `InitializeCombatSpellcasting`'s prefix: cost, the counter rolls and the `CombatSummonUnit` call. Category: binary reconstruction. |
+| 14 | **F856.4** | Apocalypse's `CombatSpellEffect` body, with the Chaos Channels combat caller, and its `InitializeCombatSpellcasting` case. Category: binary reconstruction. |
+| 15 | **F857.4** | A census of the compiled terrain-class tests on the stat, admission and attack paths, for the terrain Ruling. Category: binary reconstruction. |
+| 16 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
+| 17 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
+| 18 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
+| 19 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
+| 20 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F854.3, F858. Category: faithfulness. |
+| 21 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
+| 22 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
+| 23 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
+| 24 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
+| 25 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
+| 26 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
+| 27 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
+| 28 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
+| 29 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
+| 30 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6, F856.3, F856.5. Category: faithfulness. |
+| 31 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
+| 32 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
+| 33 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
+| 34 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
+| 35 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
 ### Later: Warlord
 
@@ -266,15 +265,6 @@ Split from F854. Category: **binary reconstruction**. `RunScript` `$582C14..$582
 arms; they are leads, not evidence (`Caster binary/F854.1.evidence.md`, *Open*). Split again if
 over 1200 instructions.
 
-## F856.2 — `ValidCombatSpellTarget`'s body
-
-Split from F856 (approved 2026-10-25 by the user in conversation). Category: **binary
-reconstruction**. `@Spelltargeting@ValidCombatSpellTarget` `$0053C932..$0053D3F7` beyond its head
-(`F264.1.evidence.md`, `P2.1.reconstruction.md`), with `@Combat@Cansee`,
-`@Combat@InvisibilityDetection`, `@Combat@Iscombatunitof` and `@Combat@Isvalidcombattile`
-(`@Combat@CombatUnitOnTile` is in `F521.evidence.md`): the admission of every combat cast the
-CoM2 control set offers, including the Raise Dead and Animate Dead arm at `$0053C9CA`.
-
 ## F856.3 — combat-global enchantments and walls
 
 Split from F856. Category: **binary reconstruction**. `CombatSpellEffect`'s group-10 bodies
@@ -473,7 +463,7 @@ The modern gaze rider exclusion has one home here (formerly F153).
 Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**.
 Split by request family before starting, against *CoM2 control set*. The CoM2 requests through
 `ValidUnitSpellTarget` (`F264.1.evidence.md`), `CombatSpellEffect` (`F250.2.combat.reconstruction.md`,
-`F856.1.evidence.md` and F856.2–F856.5) and the overland store (`F250.2.overland-store.reconstruction.md`), all
+`F856.1.evidence.md`, `F856.2.evidence.md` and F856.3–F856.5) and the overland store (`F250.2.overland-store.reconstruction.md`), all
 under `Reference docs/Caster binary/`, applying the Guardian Spirit decision above. Re-check
 whether the caster of the globals frame's combat enchantments matters in this version, and bring
 it to the user if it does (user condition, 2026-09-29). Includes the CoM2 halves of F283, F293,
@@ -481,7 +471,7 @@ F299, C05.c.M and C05.d.M, and base CoM2 Discipline (formerly C13.a): spell [221
 (`SpellTypeGroup=15`, combat, `EnchantmentID=56`, `NonHero=True`) through its native admission,
 combat carrier and continuation, with the Discipline stat package and the Negate First Strike
 reader; `F264.1.evidence.md` ends before the validator's realm/immunity tail, so establish whether
-that tail is required for this spell. Needs F463.6, F856.2, F856.3, F856.5.
+that tail is required for this spell. Needs F463.6, F856.3, F856.5.
 Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on CoM2 once its reader is confirmed.
 
 ## F465 — Warlord stat side
