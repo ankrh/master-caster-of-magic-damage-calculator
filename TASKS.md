@@ -20,14 +20,14 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F851** | The Rulings and deviations for CoM2. Category: decision. |
-| 2 | **F459.2** | The lair branch of combat entry: `laircombat`, `CreateLairDefenders`, `lairontile` and the lair dialog's response. Category: binary reconstruction. |
+| 2 | **F459.11** | Every writer of `unitT.otherplanex`/`otherplaney`, and whether the other-plane clause of `unitonoverlandtile` can admit a combat participant. Category: binary reconstruction. |
 | 3 | **F459.4** | `GenerateCombatTerrain`, part 2: `$005409F7` to the block before the first `addriver` call, with `CityTile` and `IsRiverTile`. Category: binary reconstruction. |
 | 4 | **F459.5** | `GenerateCombatTerrain`, part 3: to the routine's end, with `addriver`. Needs F459.4. Category: binary reconstruction. |
 | 5 | **F459.6** | The combat city and the starting squares: `GenerateCombatCity`, `CentralStructure`, `fortress` and `CombatUnitStartingPosition`. Category: binary reconstruction. |
 | 6 | **F459.7** | The script interpreter's `GETTERRAIN` arm, `CombatTileTerrain` and `CombatUnitOnTile`. Category: binary reconstruction. |
 | 7 | **F459.8** | Round 1 up to the click: `CombatUI`'s branches before the click, the human and AI turn entries, `CheckCombatEnd`. Category: binary reconstruction. |
 | 8 | **F459.10** | `CETProcess` and its UI triggers, if F459.8 finds a half-turn before the click. Needs F459.8. Category: binary reconstruction. |
-| 9 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Needs F459.2–F459.8, F459.10. Category: other. |
+| 9 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Needs F459.4–F459.8, F459.10. Category: other. |
 | 10 | **F853** | `Caster.exe` reads that treat a player specially. Needs F459.8. Category: binary reconstruction. |
 | 11 | **F854.3** | What the interpreter does for CoM2 `CreateUnit.CAS`'s statements: `RunScript`, `SetScriptNumVar` and the command arms. Category: binary reconstruction. |
 | 12 | **F856.2** | `ValidCombatSpellTarget`'s body and its callees: the admission of every combat cast the CoM2 control set offers. Category: binary reconstruction. |
@@ -200,7 +200,9 @@ effect; citations are under `Reference docs/Caster binary/`.
   ranged-target test); the node aura (`NodeAuraType`'s body). The node aura's form: CoM2 reads it at each unit's own overland tile
   (`Units.RecalculateUnits.pas`:1958), and combat entry stores `CombatNode` from the combat tile
   (`Caster binary/F459.1.evidence.md`); if the attacker reads the combat tile, one globals select
-  (the user's lean), else to be decided. Guarded nodes: F459.2.
+  (the user's lean), else to be decided. `Caster binary/F459.2.evidence.md`: a guarded node is fought as
+  a lair, and every participant reads the combat square's aura except one the other-plane clause
+  admits (F459.11).
 - Mithril, Adamantium and Orihalcon: the weapon controls and the city-build Ruling state them, as
   in CoM 1 (Adamantium overrides Mithril, `Units.RecalculateUnits.pas`:629–632).
 - Not offered: Stone Skin (not defined in CoM2: `MASTER.CAS`:466 is a comment); Sanctify,
@@ -226,7 +228,7 @@ ammunition and record, damaged walls, and the received bonuses. Remaining, by wh
   units and water participation. Still open: the retreat test and the rounds and passes before the
   click (F459.8–F459.10); the records at the click (F459.8–F459.10); City positions (F459.6, with
   `Caster binary/F521.evidence.md`'s wall clause); the click grid (F459.6, F459.7); the water map
-  (F459.3–F459.5); guarded nodes (F459.2).
+  (F459.4, F459.5); the node aura's other-plane case (F459.11).
 - `Caster binary/F521.evidence.md` settles the click's ranged-or-melee choice and the melee click's
   spent shots, ready to draft.
 - F853: which players the card's sides are, the target-screen side, and the side a
@@ -356,13 +358,16 @@ hashed from `BASETURN`, the combat tile and the unit's slot (Great Unbinding, Ti
 Dices, the city curses), which the calculator cannot know. F829's leads: the click falls in card
 A's side's active turn; a Ruling in the spirit of the landed-curse Ruling.
 
-## F459.2 — the lair branch of combat entry
+## F459.11 — the other-plane clause
 
-Split from F459 (approved 2026-09-28 by the user in conversation). Category: **binary
-reconstruction**. As `Caster binary/F459.1.evidence.md`: `@Preparecombat@laircombat` (`$593F58`),
-`@Preparecombat@CreateLairDefenders` (`$594090`), `@Map@lairontile` and the
-`@Castercore@CreateLairDefenders` wrapper, with the YesNoUI window-6 response
-(`$6DFE43..$6DFE6E`): which units a lair or guarded-node combat loads before `CombatInitialize`.
+Split from F459.2 (approved 2026-09-28 by the user in conversation, as F459). Category: **binary
+reconstruction**. `@Map@unitonoverlandtile` (`$5D8CA0`) also accepts a unit whose
+`otherplanex`/`otherplaney` equal the asked square while its `plane` is the other plane
+(`$5D8CE3..$5D8CF9`), and `RecalculateUnits` reads such a unit's node aura at its own base square
+(`$5A2614..$5A2676`). Locate every writer of `unitT.otherplanex`/`otherplaney` (`+$4B4`/`+$4B8`,
+base and calculated; F459.2 found no direct store, so look for pointer-based ones) and establish
+whether a combat participant can be admitted by that clause. Settles the residual case of the
+node aura's form (`Caster binary/F459.2.evidence.md`).
 
 ## F459.4 — `GenerateCombatTerrain`, part 2
 
@@ -414,7 +419,7 @@ Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 
 Category: **other**. The reconstruction is `Caster binary/F459.1.evidence.md` and F459.2–F459.10.
 What remains (user, 2026-10-21, from F825): the reconstructed order replaces
 `tools/caster_oracle.py`'s combat-entry convention, and `@Preparecombat@CombatInitialize` is
-reconsidered for it. Needs F459.2–F459.8, F459.10.
+reconsidered for it. Needs F459.4–F459.8, F459.10.
 
 ## F460 — CoM2 records and translator
 
