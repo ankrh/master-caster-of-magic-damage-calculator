@@ -20,34 +20,33 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F851** | The Rulings and deviations for CoM2. Category: decision. |
-| 2 | **F459.11** | Every writer of `unitT.otherplanex`/`otherplaney`, and whether the other-plane clause of `unitonoverlandtile` can admit a combat participant. Category: binary reconstruction. |
-| 3 | **F459.10b** | The `CETProcess` phase effects: what each phase's effect writes to the units. Category: binary reconstruction. |
-| 4 | **F459.10c** | `ShowAnimation`'s `CETProcess` animations: which callback ends which phase, and the vortex damage. Needs F459.10b. Category: binary reconstruction. |
-| 5 | **F459.10d** | `CheckForUIOverride`: when the phase triggers are consumed in combat, and which animations they start. Category: binary reconstruction. |
-| 6 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Needs F459.10b–F459.10d. Category: other. |
-| 7 | **F853** | `Caster.exe` reads that treat a player specially. Category: binary reconstruction. |
-| 8 | **F854.3d** | The script lexer, the `IF`/`ELSE` and assignment arms, and variable lifetime. Category: binary reconstruction. |
-| 9 | **F856.4** | Apocalypse's `CombatSpellEffect` body, with the Chaos Channels combat caller, and its `InitializeCombatSpellcasting` case. Category: binary reconstruction. |
-| 10 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
-| 11 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
-| 12 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
-| 13 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
-| 14 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F854.3d, F858. Category: faithfulness. |
-| 15 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
-| 16 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
-| 17 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
-| 18 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
-| 19 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
-| 20 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
-| 21 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
-| 22 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
-| 23 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
-| 24 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6. Category: faithfulness. |
-| 25 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
-| 26 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 27 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
-| 28 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
-| 29 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 2 | **F459.10b** | The `CETProcess` phase effects: what each phase's effect writes to the units. Category: binary reconstruction. |
+| 3 | **F459.10c** | `ShowAnimation`'s `CETProcess` animations: which callback ends which phase, and the vortex damage. Needs F459.10b. Category: binary reconstruction. |
+| 4 | **F459.10d** | `CheckForUIOverride`: when the phase triggers are consumed in combat, and which animations they start. Category: binary reconstruction. |
+| 5 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Needs F459.10b–F459.10d. Category: other. |
+| 6 | **F853** | `Caster.exe` reads that treat a player specially. Category: binary reconstruction. |
+| 7 | **F854.3d** | The script lexer, the `IF`/`ELSE` and assignment arms, and variable lifetime. Category: binary reconstruction. |
+| 8 | **F856.4** | Apocalypse's `CombatSpellEffect` body, with the Chaos Channels combat caller, and its `InitializeCombatSpellcasting` case. Category: binary reconstruction. |
+| 9 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
+| 10 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
+| 11 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
+| 12 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
+| 13 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F854.3d, F858. Category: faithfulness. |
+| 14 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
+| 15 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
+| 16 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
+| 17 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
+| 18 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
+| 19 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
+| 20 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
+| 21 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
+| 22 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
+| 23 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6. Category: faithfulness. |
+| 24 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
+| 25 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
+| 26 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
+| 27 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
+| 28 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
 ### Later: Warlord
 
@@ -194,8 +193,9 @@ effect; citations are under `Reference docs/Caster binary/`.
   (`Units.RecalculateUnits.pas`:1958), and combat entry stores `CombatNode` from the combat tile
   (`Caster binary/F459.1.evidence.md`); if the attacker reads the combat tile, one globals select
   (the user's lean), else to be decided. `Caster binary/F459.2.evidence.md`: a guarded node is fought as
-  a lair, and every participant reads the combat square's aura except one the other-plane clause
-  admits (F459.11).
+  a lair, and every participant reads the combat square's aura except a conquered tower's garrison,
+  on the defender's side, when the combat is on the tower's other square: it reads its own square's
+  aura, which can differ (`Caster binary/F459.11.evidence.md`).
 - Mithril, Adamantium and Orihalcon: the weapon controls and the city-build Ruling state them, as
   in CoM 1 (Adamantium overrides Mithril, `Units.RecalculateUnits.pas`:629–632).
 - Not offered: Stone Skin (not defined in CoM2: `MASTER.CAS`:466 is a comment); Sanctify,
@@ -223,7 +223,7 @@ ammunition and record, damaged walls, and the received bonuses. Remaining, by wh
   one `CombatEndTurn` and the `CETProcess` phases (`Caster binary/F459.10.evidence.md`, F459.10b–F459.10d)
   run before the click; City positions (`Caster binary/F459.6.evidence.md`, with
   `Caster binary/F521.evidence.md`'s wall clause), ready to draft; the click grid (`Caster binary/F459.6.evidence.md`, `F459.7.evidence.md`); the water map
-  (`Caster binary/F459.3.evidence.md`–`F459.5.evidence.md`); the node aura's other-plane case (F459.11).
+  (`Caster binary/F459.3.evidence.md`–`F459.5.evidence.md`).
 - `Caster binary/F521.evidence.md` settles the click's ranged-or-melee choice and the melee click's
   spent shots, ready to draft.
 - F853: which players the card's sides are, the target-screen side, and the side a
@@ -320,17 +320,6 @@ first-turn sneak-attack, Stasis and lifted-ship effects (`COMBATACTIVESIDE`, `CO
 hashed from `BASETURN`, the combat tile and the unit's slot (Great Unbinding, Time Stop, Gods Play
 Dices, the city curses), which the calculator cannot know. F829's leads: the click falls in card
 A's side's active turn; a Ruling in the spirit of the landed-curse Ruling.
-
-## F459.11 — the other-plane clause
-
-Split from F459.2 (approved 2026-09-28 by the user in conversation, as F459). Category: **binary
-reconstruction**. `@Map@unitonoverlandtile` (`$5D8CA0`) also accepts a unit whose
-`otherplanex`/`otherplaney` equal the asked square while its `plane` is the other plane
-(`$5D8CE3..$5D8CF9`), and `RecalculateUnits` reads such a unit's node aura at its own base square
-(`$5A2614..$5A2676`). Locate every writer of `unitT.otherplanex`/`otherplaney` (`+$4B4`/`+$4B8`,
-base and calculated; F459.2 found no direct store, so look for pointer-based ones) and establish
-whether a combat participant can be admitted by that clause. Settles the residual case of the
-node aura's form (`Caster binary/F459.2.evidence.md`).
 
 ## F459.10b — the `CETProcess` phase effects
 
