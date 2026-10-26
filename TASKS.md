@@ -21,8 +21,8 @@ apply the same decision.
 |---|---|---|
 | 1 | **F851** | The Rulings and deviations for CoM2. Category: decision. |
 | 2 | **F459.10c** | `ShowAnimation`'s `CETProcess` animations: which callback ends which phase, and the vortex damage. Category: binary reconstruction. |
-| 3 | **F459.10d** | `CheckForUIOverride`: when the phase triggers are consumed in combat, and which animations they start. Category: binary reconstruction. |
-| 4 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Needs F459.10c, F459.10d. Category: other. |
+| 3 | **F459.10e** | `AnimateCombatMovement` and `CastCombatSpell`: what the combat-move animation and the AI's combat cast write to units before the click. Category: binary reconstruction. |
+| 4 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Needs F459.10c, F459.10e. Category: other. |
 | 5 | **F853.2** | `@Uispell@SpellInvalidConditions`: the human's precondition screen before targeting, and its player-0 reads. Category: binary reconstruction. |
 | 6 | **F853.3** | `@Uispell@CastOverlandSpell`: which player the human's overland cast passes as caster. Category: binary reconstruction. |
 | 7 | **F856.4** | Apocalypse's `CombatSpellEffect` body, with the Chaos Channels combat caller, and its `InitializeCombatSpellcasting` case. Category: binary reconstruction. |
@@ -219,7 +219,7 @@ ammunition and record, damaged walls, and the received bonuses. Remaining, by wh
 - F459.1 (`Caster binary/F459.1.evidence.md`) settles combat entry's tests, the loader's set-aside
   units and water participation. `Caster binary/F459.8.evidence.md` settles round 1 up to the click: the
   defender's half-turn comes first, no retreat test fires, and when the human attacks an AI half-turn,
-  one `CombatEndTurn` and the `CETProcess` phases (`Caster binary/F459.10.evidence.md`, `F459.10b.evidence.md`, F459.10c, F459.10d)
+  one `CombatEndTurn` and the `CETProcess` phases (`Caster binary/F459.10.evidence.md`, `F459.10b.evidence.md`, `F459.10d.evidence.md`, F459.10c, F459.10e)
   run before the click; City positions (`Caster binary/F459.6.evidence.md`, with
   `Caster binary/F521.evidence.md`'s wall clause), ready to draft; the click grid (`Caster binary/F459.6.evidence.md`, `F459.7.evidence.md`); the water map
   (`Caster binary/F459.3.evidence.md`–`F459.5.evidence.md`).
@@ -329,12 +329,15 @@ call the phase callbacks (`$00679B02`, `$0067A762..$0067A781`, `$0067AF4D..$0067
 The phase effects are `Caster binary/F459.10b.evidence.md`; F459.10c also settles how many frame-24
 passes run `HealingAuraEffect`.
 
-## F459.10d — `CheckForUIOverride`
+## F459.10e — `AnimateCombatMovement` and `CastCombatSpell`
 
-Split from F459.10. Category: **binary reconstruction**. `@Main@CheckForUIOverride`
-`$006E5C74..$006E640C`, `@Main@UIOverride2` `$006E59D0..$006E5C74`, `@Engine@StartAnimation`
-`$00642D58`, `@Castercore@OverlandMovingPlayerTrigger` and `TMainForm.ProcessEvent`'s loop
-(`Caster binary/F459.8.evidence.md`, *Open*): when the phase triggers are consumed in combat.
+Split from F459.10d (approved 2026-09-28 by the user in conversation, as F459). Category: **binary
+reconstruction**. `@Renderui@AnimateCombatMovement` `$00676DEC..$0067755C` (called by `RenderEvent`
+`$006E69DC` while `ANIMATIONINPROGRESS = $1B`; its closure reaches `AIExecuteOrder`,
+`SetUnitCombatPosition` and `SubtractCombatMoves`) and `@Uispell@CastCombatSpell`
+`$00659F28..$0065A594` (called by `UIOverride2` `$006E5C65` for `AICombatCastingRequest`): their
+unit-record writes and their `ANIMATIONINPROGRESS` stores (`Caster binary/F459.10d.evidence.md`,
+*Open*). Size the windows first; split if over 1200.
 
 ## F459 — the oracle's combat entry
 
@@ -342,7 +345,7 @@ Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 
 Category: **other**. The reconstruction is `Caster binary/F459.1.evidence.md` and F459.2–F459.10.
 What remains (user, 2026-10-21, from F825): the reconstructed order replaces
 `tools/caster_oracle.py`'s combat-entry convention, and `@Preparecombat@CombatInitialize` is
-reconsidered for it. Needs F459.10c, F459.10d.
+reconsidered for it. Needs F459.10c, F459.10e.
 
 ## F460 — CoM2 records and translator
 
