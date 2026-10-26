@@ -42,7 +42,6 @@ apply the same decision.
 | 21 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
 | 22 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
 | 23 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
-| 24 | **F866** | The CoM2 Historian and Spy screens' wizard-name brackets, reconstructed. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -380,20 +379,6 @@ Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on Warlord 
 ## F467 — Warlord combat readers
 
 Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As F463 for Warlord. Needs F466. Re-scoped 2026-09-30 by the user: the step runner is already gone (F501).
-
-## F866 — CoM2 Historian name brackets
-
-Category: binary reconstruction. Changes no calculator code.
-
-The CoM2 Historian graph labels an AI wizard as `Name`, `<Name>` or `(Name)` (user's screenshot,
-2026-10-26). The manual explains only `<Name>`, as a Peace Treaty-type effect with 3 or more turns
-left (`Reference docs/CoM2manual.html`:11425). The manuals, the helptext and the Slitherine forum
-say nothing about `(Name)`.
-
-Reconstruct the name-formatting branch of the Historian screen (`HistorianScreen`,
-`Reference docs/Caster binary/F459.8.evidence.md`:962) and of the Spy screen: the wizard fields
-and thresholds that select each form. Record it in an evidence file under
-`Reference docs/Caster binary/`, indexed from `CoM2 binary analysis.md`.
 
 ## F334 — Breakthrough control becomes a checkbox
 
