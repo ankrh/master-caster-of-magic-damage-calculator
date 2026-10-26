@@ -65,25 +65,18 @@ caster_record_layout.py                                   # self-test the record
 annotate_caster_disasm.py Caster.exe 0x59A02C 0x200       # annotated disassembly
 ```
 
-`caster_record_layout.py` lays out `unitT` and `WizardT` from the declarations in
+`caster_record_layout.py` lays out the `Typedec.pas` records from the declarations in
 `../Script source/CAS reference/Typedec.pas` under Delphi's default alignment, producing an
 offset → field-name map. `annotate_caster_disasm.py` uses it to name every absolute
 displacement — so `[edx + eax*4 + 0x6426dc8]` prints as `U.EnchantmentFlags[40=EncHeroism]` —
 and additionally collapses Delphi's guard calls and the ten-instruction record-addressing idiom
 that precedes nearly every field access. Roughly 15× denser than raw output; `--raw` disables it.
 
-**The `unitT` layout is validated, `WizardT` is not.** `unitT` computes to exactly 1,924 bytes =
-`0x1E1` dwords — the stride the code multiplies by — and reproduces all 39 field offsets read
-directly out of the executable, so unit-record field names may be taken from `Typedec.pas`
-without further checking. `WizardT` does **not** match: everything from `Retorts` onward sits
-**8 bytes later** in the binary than the declaration computes, on three independent anchors
-(`Retorts` ids 6 and 8 at `+0x21`/`+0x23`, `GlobalEnchantments` element-0 at `0x89AF3`). The
-cause is visible in the reference files themselves — `SharedConstants.pas` declares
-`VERSION = '1.05.00'` where the binary is 1.05.11, so the shipped CAS headers are a minor version
-behind — and the extra 8 bytes sit ahead of `Retorts`, most plausibly in
-`Books : array[1..MaxRealm]`. The tool applies the correction as `WIZARD_DRIFT`; **any wizard-record
-offset computed from the shipped declaration without it is wrong by 8.** Unit-record findings are
-unaffected.
+`caster_record_layout.py` checks every record it lays out against the executable's own TD32
+record ([F852](./F852.evidence.md)): `unitT`, `WizardT`, `CityT`, `GameDataType` and `CombatdataT`
+compile exactly as `Typedec.pas` declares them. `GameDataType` puts `Wizards: array[0..13] of
+WizardT` at `GD + 8`, so a wizard field's displacement in `[GD + w*$194CB8 + d]` is 8 more than its
+record offset.
 
 ## Subsystem index
 

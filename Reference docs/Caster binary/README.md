@@ -197,6 +197,7 @@ This is a navigation and evidence index, not a status register; open work is in 
 | F521 | [`F521.evidence.md`](./F521.evidence.md) | The human click's ranged-or-melee choice: `ProcessUI` gates, `CombatUI` click arms, `HumanAttackType`, `Rangedattackvalid`/`Meleeattackvalid`, `HasWallOfDarkness`/`HasFlyingCity`, the attack-order animations and their `Perform…Attack` calls |
 | F855 | [`F855.reconstruction.md`](./F855.reconstruction.md); [`F855.evidence.md`](./F855.evidence.md) | `modding.ini` loader bindings of `ApplyAttack`'s INI globals and the spell-path script names (`GameInitialize` reads, `TIniFile` readers, `ValLong`, `Loadscript`, `RunScript`), with consumer windows and per-version `MODDING.INI` values |
 | F856.1 | [`F856.1.evidence.md`](./F856.1.evidence.md) | Exaltation's `CombatSpellEffect` body, `AmplifiedHeal`, Animate Dead and the shared return of `InitializeCombatSpellcasting`, `RemoveAllCurses`/`RemoveAllEnchantments` and their classifiers, `GetReviveTargets`, `MainCaster` and `humancombatturn`; an `EncUndead`/`EncAnimated` writer census |
+| F852 | [`F852.evidence.md`](./F852.evidence.md) | Compiled `GameDataType`, `CombatdataT`, `WizardT` (`GD.Wizards` at `+8`, no drift) and their sub-records from TD32; complete `Iscombatunit`, `Iscombatunitof`, `CombatturnPlayer`, `Isvalidcombattile`, `SetOutsideCombat` and nine `@Castercore@` battle-unit accessors |
 
 ## F250.2 modern cast-store reconciliation
 

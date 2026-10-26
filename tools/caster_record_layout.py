@@ -1,34 +1,26 @@
 """Delphi-aligned byte layouts for Caster.exe's records, from the CAS headers.
 
-Reconstructs the in-memory layout of `unitT`, `WizardT` and `CityT` by laying out the
-declarations in `Reference docs/Script source/CAS reference/Typedec.pas` under
-Delphi's default alignment, giving an offset -> field-name map that
-`annotate_caster_disasm.py` uses to name memory operands.
+Lays out `unitT`, `WizardT`, `CityT`, `GameDataType`, `CombatdataT` and the records they contain
+from the declarations in `Reference docs/Script source/CAS reference/Typedec.pas` under Delphi's
+default alignment, giving offset -> field-name maps for `annotate_caster_disasm.py` and
+`caster_oracle.py`.
 
-Run with no arguments to self-test against the offsets already read out of the
-executable:
+Run with no arguments to self-test against the executable:
 
     caster_record_layout.py
 
-`unitT` is trustworthy: it computes to exactly 1,924 bytes = 0x1E1 dwords -- the
-record stride the code multiplies by -- and reproduces all 39 field offsets read
-directly from the binary.
+`*_COMPILED` hold the member offsets, and `COMPILED_SIZES` the sizes, of the executable's own TD32
+type records (`Caster binary/F827.evidence.md`, `Caster binary/F852.evidence.md`). Every record
+laid out here computes to its compiled size, and every member offset listed is reproduced.
+`unitT` is also checked against 39 offsets read from code.
 
-`CityT` computes to the compiled size $7B8 and reproduces every member offset of the
-executable's own TD32 type record for it (`CITYT_COMPILED`).
-
-`WizardT` is NOT, without correction. Everything from `Retorts` onward sits
-**8 bytes later** in the binary than the declaration computes, on two
-independent anchors (Retorts ids 6/8 at +0x21/+0x23; GlobalEnchantments
-element-0 at 0x89AF3). The shipped headers are a minor version behind the
-binary -- SharedConstants.pas declares VERSION '1.05.00' where the executable is
-1.05.11 -- and something ahead of `Retorts`, most plausibly
-`Books : array[1..MaxRealm]`, is two integers longer than declared. Consumers
-must apply WIZARD_DRIFT; see annotate_caster_disasm.py.
+`WizardT` is the declared record unchanged: `GameDataType` puts `Wizards: array[0..13] of WizardT`
+at `GD + GD_WIZARDS` (+8, after seven byte fields), so wizard w is at
+`GD + GD_WIZARDS + w * WIZARD_SIZE`.
 """
 
-# (name, kind, count) -- kind drives size/alignment
-B, W, D = 1, 2, 4
+# (name, kind, count) -- kind drives size/alignment; R is Delphi's 8-byte `real`
+B, W, D, R = 1, 2, 4, 8
 WIZARD_SIZE = 0x32997 * 8
 
 ITEMT = [
@@ -126,7 +118,7 @@ UNITT = [
     ('PLACEHOLDER', B, 86),
 ]
 
-SUB = {'ItemT': ITEMT, 'AttackFlagsT': ATTACKFLAGS}
+SUB = {'ItemT': ITEMT, 'AttackFlagsT': ATTACKFLAGS, 'unitT': UNITT}
 
 # `CityT`, as `Typedec.pas` declares it. `Scoutedby` is `array[0..MaxMaxwizards]`, so its element k
 # is at offset + k; every other array is 1-based.
@@ -140,6 +132,7 @@ CITYT = [
     ('new', B, 1), ('AutoBuy', B, 100), ('Housingtradeloop', B, 1),
     ('Custom', D, 100), ('PLACEHOLDER', B, 999),
 ]
+SUB['CityT'] = CITYT
 CITY_SIZE = 0xF7 * 8
 # Signedness (Typedec.pas `CityT`): every D is `integer`, every W `smallint` except `Population :
 # word`; a B is `boolean` or `byte` except these `shortint` fields.
@@ -160,6 +153,7 @@ CITYT_COMPILED = {
 # `integer` and every W `smallint` except `sound : word`; a B is `boolean` or `byte` except these
 # `shortint` fields.
 UNITT_SHORTINT = {'maxcharges', 'chargesleft', 'ResistToAll', 'HolyBonus', 'regeneration',
+                  'unused2', 'unused3', 'unused4', 'unused5',
                   'overlandcommand', 'level', 'owner', 'combatattacksdone', 'webleft',
                   'confusioneffect', 'Neutrallock', 'eotheal', 'eothealperc'}
 UNITT_WORD = {'sound'}
@@ -184,6 +178,11 @@ def measure(fields):
     return off, maxalign, flat
 
 
+def offsets(fields):
+    """Top-level member name -> offset, without expanding sub-records."""
+    return {name: off for name, off, _es, _c, _in in measure(fields)[2]}
+
+
 def flatten(fields, prefix='', base=0, out=None):
     out = [] if out is None else out
     _size, _al, flat = measure(fields)
@@ -196,71 +195,6 @@ def flatten(fields, prefix='', base=0, out=None):
         else:
             out.append((f'{prefix}{name}', a, esize, count))
     return out
-
-
-def _selftest():
-    size, align, _ = measure(UNITT)
-    print(f'unitT size = {size} (0x{size:X}) bytes, align {align}; '
-          f'expected 1924 = 0x1E1 dwords -> {"OK" if size == 1924 else "MISMATCH"}')
-    fl = flatten(UNITT)
-    by = {n: (o, s, c) for n, o, s, c in fl}
-    # Offsets already read out of the executable, from CoM2 binary analysis.md
-    # and Units.RecalculateUnits.pas.
-    expect = {
-        'attack': 0x20, 'ranged': 0x24, 'rangedtype': 0x28, 'thrown': 0x2C,
-        'firebreath': 0x30, 'lightningbreath': 0x34, 'deathgaze': 0x38,
-        'stoninggaze': 0x3C, 'doomgaze': 0x40, 'maxammo': 0x44,
-        'hitchance': 0x4C, 'defendchance': 0x50, 'hitchancethrown': 0x54,
-        'hitchancebreath': 0x58, 'hitchancemelee': 0x5C, 'hitchanceranged': 0x60,
-        'defense': 0x64, 'resistance': 0x68, 'race': 0x7C, 'Fantastic': 0xCF,
-        'overlandx': 0x4AC, 'overlandy': 0x4B0, 'plane': 0x4DC,
-        'combatmaxmoves': 0x4F8, 'EnchantmentFlags': 0x509,
-        'OverlandEnchantmentFlags': 0x56D, 'CombatEnchantmentFlags': 0x5D1,
-        'ItemEnchantmentFlags': 0x635, 'owner': 0x699, 'PandoraBoxBudget': 0x69C,
-        'dead': 0x69E, 'incombat': 0x6A2, 'unittype': 0x6AE,
-        'confusioneffect': 0x6B3, 'combatsummoned': 0x6B4,
-        # The analysis doc calls these "the four penalty display words"; in
-        # Typedec order that is the *penal* group, not the *bonus* group.
-        'attackpenal': 0x6C4, 'defensepenal': 0x6C6, 'resistancepenal': 0x6C8,
-        'rangedpenal': 0x6CA,
-    }
-    bad = 0
-    for n, want in sorted(expect.items(), key=lambda kv: kv[1]):
-        got = by.get(n, (None,))[0]
-        if not got == want:
-            bad += 1
-            print(f'  MISMATCH {n}: computed 0x{got:X}, executable 0x{want:X}')
-    print(f'unitT: {len(expect) - bad}/{len(expect)} executable-read offsets '
-          f'reproduced')
-
-    wsize, walign, _ = measure(WIZARDT)
-    print(f'\nWizardT size = {wsize} (0x{wsize:X}) bytes, align {walign}; '
-          f'expected {WIZARD_SIZE} = 0x32997 * 8 -> '
-          f'{"OK" if wsize == WIZARD_SIZE else "MISMATCH"}')
-    wl = {n: o for n, o, s, c in flatten(WIZARDT)}
-    print(f'\nWizardT drift check (expect a constant +{WIZARD_DRIFT}):')
-    for label, computed, read in (
-            ('Retorts[6] Tactician', wl['Retorts'] + 5, 0x21),
-            ('Retorts[8] Guardian', wl['Retorts'] + 7, 0x23),
-            ('GlobalEnchantments[0]', wl['GlobalEnchantments'] - 1, 0x89AF3)):
-        d = read - computed
-        flag = 'OK' if d == WIZARD_DRIFT else f'UNEXPECTED (+{d})'
-        print(f'  {label:<22} computed 0x{computed:X}, executable 0x{read:X}  {flag}')
-    corrected = wizard_flat()
-    corrected_end = max(o + s * c for _n, o, s, c in corrected)
-    print(f'  corrected binary extent 0x{corrected_end:X}; '
-          f'expected 0x{WIZARD_SIZE:X}  '
-          f'{"OK" if corrected_end == WIZARD_SIZE else "MISMATCH"}')
-
-    csize, calign, _ = measure(CITYT)
-    print(f'\nCityT size = {csize} (0x{csize:X}) bytes, align {calign}; expected 0x{CITY_SIZE:X} '
-          f'-> {"OK" if csize == CITY_SIZE else "MISMATCH"}')
-    cl = {n: o for n, o, s, c in flatten(CITYT)}
-    cbad = [n for n, want in CITYT_COMPILED.items() if cl.get(n) != want]
-    for n in cbad:
-        print(f'  MISMATCH {n}: computed {cl.get(n)}, compiled 0x{CITYT_COMPILED[n]:X}')
-    print(f'CityT: {len(CITYT_COMPILED) - len(cbad)}/{len(CITYT_COMPILED)} compiled member '
-          f'offsets reproduced')
 
 
 # ---------------------------------------------------------------- WizardT ---
@@ -281,6 +215,8 @@ DIPLOMACY = [
     ('EscalationBrokenTreaty', B, 1), ('PLACEHOLDER', B, 148),
 ]
 
+# `Diplomacy` is `array[0..maxmaxwizards]`; every other array is 1-based except the
+# `array[0..maxturns]` Historian* rows.
 WIZARDT = [
     ('Books', D, 5), ('Retorts', B, 18), ('Name', 'str30', 1),
     ('Portrait', D, 1), ('Personality', D, 1), ('Objective', D, 1),
@@ -321,29 +257,208 @@ WIZARDT = [
 ]
 
 SUB['DiplomacyT'] = DIPLOMACY
+SUB['WizardT'] = WIZARDT
 
-# Everything from `Retorts` onward sits this many bytes later in the 1.05.11
-# binary than the shipped 1.05.00 declaration computes. See the module
-# docstring; anchored on three executable reads, checked by _selftest().
-WIZARD_DRIFT = 8
+# TD32 structure 0x1192C `@$xp$15Typedec@WizardT`, field list 0x1192D, size $194CB8.
+WIZARDT_COMPILED = {
+    'Books': 0x0, 'Retorts': 0x14, 'Name': 0x26, 'Portrait': 0x48, 'Personality': 0x4C,
+    'Objective': 0x50, 'PrimaryRealm': 0x54, 'FortressCity': 0x58, 'CircleCity': 0x5C,
+    'banished': 0x60, 'defeated': 0x61, 'Treecast': 0x62, 'StartingRace': 0x64, 'Flagcolor': 0x68,
+    'SP': 0x6C, 'Mana': 0x70, 'Gold': 0x74, 'Fame': 0x78, 'TaxRate': 0x7C, 'PDMana': 0x80,
+    'PDRes': 0x84, 'PDSkill': 0x88, 'Diplomacy': 0x8C, 'GlobalEnchantments': 0x89AEC,
+    'SomCost': 0x89B50, 'Spells': 0x89B54, 'RPSpent': 0x8A194, 'PowerLinkGain': 0x8A7D4,
+    'MPtoget': 0x8A7D8, 'sptoget': 0x8A7DC, 'rptoget': 0x8A7E0, 'goldtoget': 0x8A7E4,
+    'Hero': 0x8A7E8, 'HeroState': 0x8EA50, 'HeroName': 0x8EBA4, 'Vault': 0x8F5F0,
+    'CreatingItem': 0x8FD90, 'HistorianPop': 0x8FE84, 'HistorianMili': 0x99AC8,
+    'HistorianPower': 0xA370C, 'HistorianSpell': 0xAD350, 'HistorianTotal': 0xB6F94,
+    'HistorianPopRate': 0xC0BD8, 'HistorianMiliRate': 0xCA81C, 'HistorianPowerRate': 0xD4460,
+    'HistorianSpellRate': 0xDE0A4, 'HistorianTotalRate': 0xE7CE8, 'Combatskill': 0xF192C,
+    'Overlandskill': 0xF1930, 'CurrentResearch': 0xF1934, 'CurrentCasting': 0xF1938,
+    'OverlandSlider': 0xF193C, 'CombatSlider': 0xF1940, 'OverlandSpellEffectiveCost': 0xF1944,
+    'ResearchDone': 0xF1948, 'CastingDone': 0xF194C, 'SpellBindingCooldown': 0xF1950,
+    'SpellBindingUses': 0xF1954, 'PowerDistributionTimer': 0xF1958, 'PDStrategy': 0xF195C,
+    'MainActionContinent': 0xF1960, 'Notargetoncontinentreevaluatetimer': 0xF1968,
+    'WantToLeave': 0x1051E8, 'AISoMCounter': 0x118A68, 'Frontiercity': 0x118A6C,
+    'AISummoncycle': 0x118A70, 'AINofshippoints': 0x118A74, 'AIShippointX': 0x118A7C,
+    'AIShippointY': 0x119A1C, 'MonsterTimer': 0x11A9BC, 'EliminationTurns': 0x11A9C0,
+    'GRares': 0x11A9C4, 'Custom': 0x11AA14, 'PLACEHOLDER': 0x11ABA4,
+}
+
+
+# ---------------------------------------------------------- GameDataType ---
+MAPTILET = [
+    ('Elevation', D, 1), ('LandType', D, 1), ('Corruption', B, 1), ('OreType', D, 1),
+    ('ContinentID', D, 1), ('Riverdirection', B, 1), ('Volcanoowner', D, 1),
+    ('Scouted', B, 1), ('Visible', B, 1), ('Road', D, 1), ('Purify', D, 1),
+    ('opx', D, 1), ('opy', D, 1), ('Custom', B, 5), ('Placeholder', B, 5),
+]
+TOWERT = [('owner', D, 1), ('x', D, 2), ('y', D, 2)]
+# `Scoutedby` is `array[0..MaxMaxwizards]`.
+NODET = [
+    ('plane', D, 1), ('x', D, 1), ('y', D, 1), ('owner', D, 1), ('guardian', B, 1),
+    ('warpedby', B, 1), ('noftiles', B, 1), ('tilesx', W, 25), ('tilesy', W, 25),
+    ('Influencer', D, 3), ('Nodetype', B, 1), ('Scoutedby', B, 14),
+]
+NODET_SHORTINT = {'warpedby', 'noftiles', 'Nodetype'}
+# `EventT`'s element record (TD32 names it `Typedec__1`).
+EVENT = [('startturn', D, 1), ('val1', D, 1), ('val2', D, 1), ('val3', D, 1)]
+LAIRT = [
+    ('plane', B, 1), ('x', W, 1), ('y', W, 1), ('lairtype', B, 1), ('gold', D, 1),
+    ('mana', D, 1), ('spell', W, 1), ('picks', B, 1), ('prisoner', B, 1),
+    ('defenders', W, 2), ('nofdefenders', B, 2), ('scouted', B, 2), ('nofitems', B, 1),
+    ('items', W, 3), ('towerlink', W, 1), ('vial', B, 1), ('fullscouted', B, 1),
+    ('PLACEHOLDER', B, 98),
+]
+LAIRT_SHORTINT = {'plane', 'lairtype', 'picks', 'nofdefenders', 'nofitems'}
+SUB.update({'MapTileT': MAPTILET, 'TowerT': TOWERT, 'NodeT': NODET, 'Event': EVENT,
+            'LairT': LAIRT})
+
+# `Wizards` is `array[0..MaxMaxwizards]`; `Map` is `array[1..2, 1..200, 1..200]`, the last index
+# fastest; `BaseUnits` and `Units` are `array[1..maxunitslots+1]`. Every W is `smallint` and every
+# B `byte` or `boolean`.
+GAMEDATA = [
+    ('Difficulty', B, 1), ('Landsize', B, 1), ('Continentsize', B, 1), ('Maxwizards', B, 1),
+    ('Climate', B, 1), ('Minerals', B, 1), ('MagicPower', B, 1),
+    ('Wizards', 'WizardT', 14), ('Map', 'MapTileT', 2 * 200 * 200),
+    ('PlaneSizeX', W, 2), ('PlaneSizeY', W, 2), ('PlaneRatio', R, 2), ('MaxContinent', W, 2),
+    ('MainSeed', D, 1), ('MaxTowers', D, 1), ('Towers', 'TowerT', 18),
+    ('MaxNodes', D, 1), ('Nodes', 'NodeT', 300),
+    ('Maxunits', D, 1), ('BaseUnits', 'unitT', 40000), ('Units', 'unitT', 40000),
+    ('Unittype', D, 1), ('Maxlairs', D, 1), ('Lairs', 'LairT', 1000),
+    ('MaxCities', D, 1), ('Cities', 'CityT', 1000),
+    ('TimeStopCounter', D, 1), ('CurrentTurn', D, 1), ('Events', 'Event', 100),
+    ('LastEvent', D, 1), ('PredefinedUsed', B, 500), ('RaiderTimer', D, 1),
+    ('GrandVizier', B, 1), ('VizierMilitary', B, 1), ('nofchain', D, 1),
+    ('chainship', W, 39999), ('chaincargo', W, 39999), ('options', B, 100),
+    ('LastOverlandPage', D, 1), ('FinalWar', B, 1), ('Version', B, 1),
+    ('PLACEHOLDER', B, 499992),
+]
+GD_WIZARDS = offsets(GAMEDATA)['Wizards']
+
+# TD32 structure 0x119BB `@$xp$20Typedec@GameDataType`, field list 0x119BC, size $B032598.
+GAMEDATA_COMPILED = {
+    'Difficulty': 0x0, 'Landsize': 0x1, 'Continentsize': 0x2, 'Maxwizards': 0x3, 'Climate': 0x4,
+    'Minerals': 0x5, 'MagicPower': 0x6, 'Wizards': 0x8, 'Map': 0x1623218, 'PlaneSizeX': 0x1AB7018,
+    'PlaneSizeY': 0x1AB701C, 'PlaneRatio': 0x1AB7020, 'MaxContinent': 0x1AB7030,
+    'MainSeed': 0x1AB7034, 'MaxTowers': 0x1AB7038, 'Towers': 0x1AB703C, 'MaxNodes': 0x1AB71A4,
+    'Nodes': 0x1AB71A8, 'Maxunits': 0x1AC1F18, 'BaseUnits': 0x1AC1F1C, 'Units': 0x642701C,
+    'Unittype': 0xAD8C11C, 'Maxlairs': 0xAD8C120, 'Lairs': 0xAD8C124, 'MaxCities': 0xADAE404,
+    'Cities': 0xADAE408, 'TimeStopCounter': 0xAF90AC8, 'CurrentTurn': 0xAF90ACC,
+    'Events': 0xAF90AD0, 'LastEvent': 0xAF91110, 'PredefinedUsed': 0xAF91114,
+    'RaiderTimer': 0xAF91308, 'GrandVizier': 0xAF9130C, 'VizierMilitary': 0xAF9130D,
+    'nofchain': 0xAF91310, 'chainship': 0xAF91314, 'chaincargo': 0xAFA4B92, 'options': 0xAFB8410,
+    'LastOverlandPage': 0xAFB8474, 'FinalWar': 0xAFB8478, 'Version': 0xAFB8479,
+    'PLACEHOLDER': 0xAFB847A,
+}
+
+
+# ----------------------------------------------------------- CombatdataT ---
+# `CombatEnchantments` is `array[1..2, 1..100]`; the combat-map arrays are `array[1..29, 1..29]`,
+# the second index fastest; `VortexX`, `Vortexy`, `Vortexprevdir` and `Skyfire` are
+# `array[1..2, 1..3]`.
+COMBATDATA = [
+    ('CombatEnchantments', D, 2 * 100),
+    ('DefenderIsland', B, 1), ('Attackerisland', B, 1), ('DefenderSight', B, 1),
+    ('AttackerSight', B, 1), ('CastingAvailable', B, 1),
+    ('Terrain', D, 29 * 29), ('Road', B, 29 * 29), ('River', B, 29 * 29),
+    ('Reverseflow', B, 29 * 29), ('Ismud', B, 29 * 29),
+    ('RoadFlowX', D, 29 * 29), ('RoadFlowY', D, 29 * 29), ('Rivertiletype', D, 29 * 29),
+    ('Turn', D, 1), ('LastAIAction', D, 1), ('attackerturn', B, 1), ('Selectedunit', D, 1),
+    ('allimmobilized', B, 1), ('Wallstate', D, 12),
+    ('CombatEndPhase', D, 1), ('HadesID', D, 1), ('HadesDamage', D, 1), ('Fortligstr', D, 1),
+    ('Callligcounter', D, 1), ('VortexCounter', D, 1), ('VortexStepCounter', D, 1),
+    ('NofVortex', D, 2), ('Aiturninit', B, 1),
+    ('VortexX', D, 2 * 3), ('Vortexy', D, 2 * 3), ('Vortexprevdir', D, 2 * 3),
+    ('AIUnitOrder', D, 1), ('Auto', D, 1), ('LastAISpellTurn', D, 1), ('Skyfire', D, 2 * 3),
+]
+
+# TD32 structure 0x119EF `@$xp$19Typedec@CombatdataT`, field list 0x119F0, size $45B4.
+COMBATDATA_COMPILED = {
+    'CombatEnchantments': 0x0, 'DefenderIsland': 0x320, 'Attackerisland': 0x321,
+    'DefenderSight': 0x322, 'AttackerSight': 0x323, 'CastingAvailable': 0x324, 'Terrain': 0x328,
+    'Road': 0x104C, 'River': 0x1395, 'Reverseflow': 0x16DE, 'Ismud': 0x1A27, 'RoadFlowX': 0x1D70,
+    'RoadFlowY': 0x2A94, 'Rivertiletype': 0x37B8, 'Turn': 0x44DC, 'LastAIAction': 0x44E0,
+    'attackerturn': 0x44E4, 'Selectedunit': 0x44E8, 'allimmobilized': 0x44EC, 'Wallstate': 0x44F0,
+    'CombatEndPhase': 0x4520, 'HadesID': 0x4524, 'HadesDamage': 0x4528, 'Fortligstr': 0x452C,
+    'Callligcounter': 0x4530, 'VortexCounter': 0x4534, 'VortexStepCounter': 0x4538,
+    'NofVortex': 0x453C, 'Aiturninit': 0x4544, 'VortexX': 0x4548, 'Vortexy': 0x4560,
+    'Vortexprevdir': 0x4578, 'AIUnitOrder': 0x4590, 'Auto': 0x4594, 'LastAISpellTurn': 0x4598,
+    'Skyfire': 0x459C,
+}
+
+# Compiled sizes of every record laid out here (TD32 structure records, F852).
+COMPILED_SIZES = {
+    'ItemT': 0xF4, 'AttackFlagsT': 0x4C, 'unitT': 0x784, 'CityT': 0x7B8, 'DiplomacyT': 0x9D50,
+    'WizardT': 0x194CB8, 'MapTileT': 0x3C, 'TowerT': 0x14, 'NodeT': 0x94, 'Event': 0x10,
+    'LairT': 0x8C, 'GameDataType': 0xB032598, 'CombatdataT': 0x45B4,
+}
+RECORDS = dict(SUB, GameDataType=GAMEDATA, CombatdataT=COMBATDATA)
 
 
 def wizard_flat():
-    """WizardT offset map with the binary's drift applied.
+    """`WizardT`'s members as offsets from `GD + w * WIZARD_SIZE`: the declared offsets plus
+    `GD_WIZARDS`, which is how the code addresses wizard w (`lea eax,[edx+eax*8+8]`,
+    `$00594C0B`, with eax = w * $32997)."""
+    return [(n, o + GD_WIZARDS, s, c) for n, o, s, c in flatten(WIZARDT)]
 
-    The declared record already has the executable's total stride, so the
-    eight bytes inserted before Retorts must be recovered from the trailing
-    reserved area.  Shorten that area by the same amount to keep the corrected
-    map inside one wizard record.
-    """
-    out = []
-    for n, o, s, c in flatten(WIZARDT):
-        if o >= 0x14:
-            o += WIZARD_DRIFT
-        if n == 'PLACEHOLDER':
-            c -= WIZARD_DRIFT
-        out.append((n, o, s, c))
-    return out
+
+def _selftest():
+    bad = 0
+    for name, fields in RECORDS.items():
+        size, align, _ = measure(fields)
+        ok = size == COMPILED_SIZES[name]
+        bad += not ok
+        print(f'{name:<13} size 0x{size:X}, align {align}; compiled 0x{COMPILED_SIZES[name]:X} '
+              f'-> {"OK" if ok else "MISMATCH"}')
+    for name, fields, compiled in (('CityT', CITYT, CITYT_COMPILED),
+                                   ('WizardT', WIZARDT, WIZARDT_COMPILED),
+                                   ('GameDataType', GAMEDATA, GAMEDATA_COMPILED),
+                                   ('CombatdataT', COMBATDATA, COMBATDATA_COMPILED)):
+        got = offsets(fields)
+        miss = [n for n, want in compiled.items() if got.get(n) != want] + \
+               [n for n in got if n not in compiled]
+        bad += len(miss)
+        for n in miss:
+            print(f'  MISMATCH {name}.{n}: computed {got.get(n)}, compiled {compiled.get(n)}')
+        print(f'{name}: {len(compiled) - len(miss)}/{len(compiled)} compiled member offsets '
+              f'reproduced')
+
+    by = {n: o for n, o, s, c in flatten(UNITT)}
+    # Offsets already read out of the executable, from CoM2 binary analysis.md
+    # and Units.RecalculateUnits.pas.
+    expect = {
+        'attack': 0x20, 'ranged': 0x24, 'rangedtype': 0x28, 'thrown': 0x2C,
+        'firebreath': 0x30, 'lightningbreath': 0x34, 'deathgaze': 0x38,
+        'stoninggaze': 0x3C, 'doomgaze': 0x40, 'maxammo': 0x44,
+        'hitchance': 0x4C, 'defendchance': 0x50, 'hitchancethrown': 0x54,
+        'hitchancebreath': 0x58, 'hitchancemelee': 0x5C, 'hitchanceranged': 0x60,
+        'defense': 0x64, 'resistance': 0x68, 'race': 0x7C, 'Fantastic': 0xCF,
+        'overlandx': 0x4AC, 'overlandy': 0x4B0, 'plane': 0x4DC,
+        'combatmaxmoves': 0x4F8, 'EnchantmentFlags': 0x509,
+        'OverlandEnchantmentFlags': 0x56D, 'CombatEnchantmentFlags': 0x5D1,
+        'ItemEnchantmentFlags': 0x635, 'owner': 0x699, 'PandoraBoxBudget': 0x69C,
+        'dead': 0x69E, 'incombat': 0x6A2, 'unittype': 0x6AE,
+        'confusioneffect': 0x6B3, 'combatsummoned': 0x6B4,
+        # The analysis doc calls these "the four penalty display words"; in
+        # Typedec order that is the *penal* group, not the *bonus* group.
+        'attackpenal': 0x6C4, 'defensepenal': 0x6C6, 'resistancepenal': 0x6C8,
+        'rangedpenal': 0x6CA,
+    }
+    ubad = [n for n, want in expect.items() if by.get(n) != want]
+    bad += len(ubad)
+    for n in ubad:
+        print(f'  MISMATCH unitT.{n}: computed {by.get(n)}, executable 0x{expect[n]:X}')
+    print(f'unitT: {len(expect) - len(ubad)}/{len(expect)} executable-read offsets reproduced')
+
+    wl = {n: o for n, o, s, c in wizard_flat()}
+    for label, got, read in (('Retorts[6] Tactician', wl['Retorts'] + 5, 0x21),
+                             ('Retorts[8] Guardian', wl['Retorts'] + 7, 0x23),
+                             ('GlobalEnchantments[0]', wl['GlobalEnchantments'] - 1, 0x89AF3)):
+        ok = got == read
+        bad += not ok
+        print(f'GD-relative wizard {label:<22} 0x{got:X}, executable 0x{read:X} '
+              f'{"OK" if ok else "MISMATCH"}')
+    print('all OK' if not bad else f'{bad} MISMATCH(ES)')
 
 
 if __name__ == '__main__':

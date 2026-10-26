@@ -382,8 +382,7 @@ var
     The loop bound is read at $00599960..$00599965 as
       A1 F8 91 70 00          mov eax, [$00709188]
       8B 80 18 1F AC 01       mov eax, [eax+$01AC1F18].
-    TD32 supplies no semantic name for that runtime-data field; `Maxunits` is
-    therefore a reconstruction alias, not a recovered global declaration. }
+    TD32 names that field `GameDataType.Maxunits` (`F852.evidence.md`). }
   Maxunits: Integer;
   Cities: array[1..maxCityslots] of CityT;
 

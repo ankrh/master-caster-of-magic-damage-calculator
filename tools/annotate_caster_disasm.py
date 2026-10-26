@@ -32,10 +32,10 @@ This adds what makes the big recalculation routine actually readable:
 Roughly 15x denser than raw output. Pass --raw to disable all collapsing when a
 block needs checking instruction by instruction.
 
-Two cautions carried over from CoM2 binary analysis.md: linear disassembly
+A caution carried over from CoM2 binary analysis.md: linear disassembly
 desynchronises easily in this routine, so anchor on an address already known to
-be an instruction boundary; and wizard-record offsets carry the +8 drift
-documented in caster_record_layout.py.
+be an instruction boundary. Wizard displacements are named GD-relative: wizard w
+is at `GD + GD_WIZARDS + w * WIZARD_SIZE` (caster_record_layout.py).
 
 Requires: pip install capstone
 """
@@ -44,14 +44,13 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from caster_record_layout import (UNITT, WIZARD_DRIFT, WIZARD_SIZE,  # noqa: E402
+from caster_record_layout import (GD_WIZARDS, UNITT, WIZARD_SIZE,  # noqa: E402
                                   flatten, wizard_flat)
 from scan_caster_binary import Caster                            # noqa: E402
 
 # Established in CoM2 binary analysis.md, "Reading unit fields".
 UNITS_BASE, BASEUNITS_BASE, UNIT_SIZE = 0x6426898, 0x1AC1798, 1924
 DATA_BLOCK_PTR = 0x709188
-WIZARD_STRIDE = WIZARD_SIZE
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHARED = os.path.join(REPO, 'Reference docs', 'Script source', 'CAS reference',
@@ -116,7 +115,7 @@ def name_disp(v, allow_wizard=False):
         if -8 <= d < 0:
             # element 0 of a 1-based array is addressed one element low
             return f'{tag}.<base{d}>'
-    if allow_wizard and 0x14 <= v < WIZARD_STRIDE:
+    if allow_wizard and GD_WIZARDS <= v < GD_WIZARDS + WIZARD_SIZE:
         w = _lookup(WFLAT, v, (('GlobalEnchantments', GLOBAL_BY_ID),
                                ('Retorts', RETORT_BY_ID)))
         if w:

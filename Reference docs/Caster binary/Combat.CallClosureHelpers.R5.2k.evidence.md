@@ -95,8 +95,8 @@ end;                                            { `$005ECBBD..$005ECBC4` }
 The relevant exact field offsets are `race +$07C`, `figures +$088`,
 `teleporting +$0BD`, `merging +$0C0`, and `nohealing +$72A`. `HasTeleMerge`
 and `CanHealNaturally` read calculated `Units`; `DeadFigures` reads
-`BaseUnits`. `GlobalEnchantments[1]` is at current-binary WizardT offset
-`+$89AF4`, after the documented eight-byte drift in the shipped CAS header.
+`BaseUnits`. `GlobalEnchantments[1]` is at `GD + w*$194CB8 + $89AF4`: `GD.Wizards` at `+8`,
+`GlobalEnchantments` at WizardT `+$89AEC` (`F852.evidence.md`).
 
 ## Exact semantic findings
 
