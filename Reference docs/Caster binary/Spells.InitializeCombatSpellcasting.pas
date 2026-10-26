@@ -13,7 +13,7 @@
 
   The Spells body below is a source splice for the assigned Raise Dead case,
   not a claim to reconstruct the enclosing multi-spell routine. The next
-  case, SAnimateDead=$C3, is deliberately outside D36. The Castercore wrapper
+  case, SAnimateDead=$C3, is in `F856.1.evidence.md`. The Castercore wrapper
   is complete.
 ==============================================================================}
 
