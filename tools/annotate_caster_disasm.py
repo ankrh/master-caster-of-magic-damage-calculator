@@ -142,6 +142,26 @@ def name_disp(v, allow_wizard=False, element0=False):
     return None
 
 
+_NO_DEST = ('cmp', 'test', 'push', 'call', 'ret', 'jmp', 'loop', 'nop')
+_REG32 = {}
+for _r in ('a', 'b', 'c', 'd'):
+    for _alias in (f'e{_r}x', f'{_r}x', f'{_r}l', f'{_r}h'):
+        _REG32[_alias] = f'e{_r}x'
+for _r in ('si', 'di', 'bp', 'sp'):
+    _REG32[_r] = _REG32[f'e{_r}'] = f'e{_r}'
+
+
+def _written_regs(insn):
+    """32-bit registers an instruction may overwrite (its register destination; a call's
+    caller-saved eax, ecx and edx)."""
+    if insn.mnemonic == 'call':
+        return {'eax', 'ecx', 'edx'}
+    if insn.mnemonic in _NO_DEST or insn.mnemonic.startswith('j'):
+        return set()
+    dest = insn.op_str.split(',')[0].strip()
+    return {_REG32[dest]} if dest in _REG32 else set()
+
+
 def _branch_target(insn):
     m = re.fullmatch(r'0x([0-9a-f]+)', insn.op_str)
     return int(m.group(1), 16) if m else None
@@ -202,7 +222,7 @@ def disassemble(exe, va, length, raw=False, proc=None):
     guardcalls = {i.address for i in insns
                   if i.mnemonic == 'call' and _branch_target(i) in guards}
 
-    def annotate(op, gd_reg=None):
+    def annotate(op, gd_regs=frozenset()):
         def sub_ebp(m):
             v = int(m.group(2), 16) * (-1 if m.group(1) == '-' else 1)
             return m.group(0) + (f'{{{loc[v]}}}' if v in loc else '')
@@ -225,7 +245,7 @@ def disassemble(exe, va, length, raw=False, proc=None):
                 return mem
             allow_wizard = bool(re.search(r'\*\s*8\b', mem))
             regs = re.findall(r'\be(?:[abcd]x|[sd]i|sp)\b', mem)
-            gd_only = gd_reg is not None and regs == [gd_reg] and '*' not in mem
+            gd_only = len(regs) == 1 and regs[0] in gd_regs and '*' not in mem
             element0 = len(regs) == 2 and '*' not in mem
 
             def sub_abs(mm):
@@ -290,10 +310,10 @@ def disassemble(exe, va, length, raw=False, proc=None):
     # another routine's local names cannot be mistaken for this one's.
     lines = [f'; ebp locals: {named or "none -- no TD32 routine contains this address"}']
     pending = 0
-    gd_reg = None
+    gd_regs = set()       # registers that hold the data-block pointer GD
     for insn, addr, idx in out:
         if insn is None:
-            gd_reg = None
+            gd_regs = set()
             if pending:
                 lines.append(f'          ... {pending} guard call(s)')
                 pending = 0
@@ -311,10 +331,14 @@ def disassemble(exe, va, length, raw=False, proc=None):
             if t in byva:
                 tgt = f'   ; {byva[t]}'
         lbl = '>' if insn.address in targets else ' '
+        if insn.address in targets:
+            gd_regs = set()          # control can arrive here from elsewhere
         lines.append(f'{lbl}{insn.address:06X}  {insn.mnemonic:<7} '
-                     f'{annotate(insn.op_str, gd_reg)}{tgt}')
+                     f'{annotate(insn.op_str, gd_regs)}{tgt}')
+        gd_regs -= _written_regs(insn)
         m = re.fullmatch(rf'(e\w\w), dword ptr \[0x{DATA_BLOCK_PTR:x}\]', insn.op_str)
-        gd_reg = m.group(1) if insn.mnemonic == 'mov' and m else None
+        if insn.mnemonic == 'mov' and m:
+            gd_regs.add(m.group(1))
     if pending:
         lines.append(f'          ... {pending} guard call(s)')
     return lines
