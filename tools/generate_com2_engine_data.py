@@ -1,0 +1,230 @@
+"""Generate the modern engine data the CoM2 translator states records from, by running Caster.exe.
+
+The data is read from the machine of `tools/caster_machine.py` after startup (`boot_cached`):
+`@Init@GameInitialize` has run the game's own INI loaders over the version's virtual install,
+which for CoM2 1.05.11 is `Reference docs/Script source/CoM2 1.05.11 base/` and
+`Unit rosters/CoM2 unit data/UNITS.INI`. Global names and addresses are the executable's TD32 data
+symbols (`scan_caster_binary.Caster.data`). Two build products:
+
+`Calculator/unit_types_<v>.js`, `<V>_UNIT_TYPES`: `@Vars@Unittable[t]`, t = 0..`@Vars@Maxunittypes`,
+the `UNITS.INI` templates `@Init@LoadUnitsINI` builds from section `[t]` (`Caster binary/
+F273.1e.reconstruction.md`) and `@Units@NewUnit` copies. Each row is `{"type": t, "fields": ...}`
+with every member of `unitT` (`tools/caster_record_layout.py`, names and signedness from
+`Typedec.pas`) whose value is not zero, read as `caster_oracle.read_record` reads a record: an
+array as {1-based index: value}, a `string[30]` as its text. Every member not listed is zero. The
+table is in `.bss`, which the PE loader zero-fills; the run checks that, and that every nonzero
+byte of a row lies in a listed member. That no other startup code writes the table is a census
+finding (`Reference docs/CoM2 data tables.md`, *CoM2 templates: Trolls, Draconians and Wraiths*).
+
+`Calculator/ini_<v>.js`:
+  * `<V>_INI`: the INI files the compiled code reads, as the profile API answers a read:
+    file (lower-case basename) -> section -> key -> string, sections and keys lower-cased because
+    the API matches them without regard to case, the first of duplicate keys winning
+    (`caster_machine.parse_ini`, the parser the machine's `GetPrivateProfileStringW` answers
+    from). A value is the string a `ReadString` returns; `ReadInteger` and the loaders' defaults
+    are the reader's (`Caster binary/F855.reconstruction.md`, §2.10). `UNITS.INI` is not repeated
+    here: `<V>_UNIT_TYPES` is what its loader made of it.
+  * `<V>_VARS`: `@Vars@` globals the startup loaders store, by TD32 name, as the machine holds them
+    after startup: every `@Vars@` row of `F855.evidence.md`'s binding table (`MODDING.INI`), the
+    experience and level globals of `F854.1.evidence.md` (`GameInitialize`, slots below), and the
+    level-bonus tables `@Init@LoadLevelBonusINI` fills (`D21.evidence.md`, *Table loading*,
+    `array[1..20] of Integer` each, as lists). A cited slot must hold its symbol's address.
+
+The machine answers `GetPrivateProfileStringW` from `parse_ini`, not from Windows. The run halts
+where the two could differ on the shipped files: a section stated twice, a key stated twice in a
+section, or a value in quotes.
+
+Usage:
+    python tools/generate_com2_engine_data.py <version>
+
+<version> is a key of VERSIONS.
+"""
+import json
+import os
+import re
+import struct
+import sys
+
+TOOLS = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(TOOLS)
+sys.path.insert(0, TOOLS)
+import caster_machine  # noqa: E402
+import caster_oracle  # noqa: E402
+import caster_record_layout as layout  # noqa: E402
+from scan_caster_binary import Caster  # noqa: E402
+
+CASTER_DOCS = os.path.join(ROOT, 'Reference docs', 'Caster binary')
+
+# version -> (output stem, display label)
+VERSIONS = {
+    'com2_1.05.11': ('com2', 'CoM2 1.05.11'),
+}
+
+INI_FILES = ('modding.ini', 'spells.ini', 'levelbonus.ini', 'races.ini', 'buildings.ini',
+             'rangedtype.ini')
+
+T_INTEGER, T_STRING = 0x74, 0x1157   # TD32 type indices of `Integer` and `string` (F855)
+
+# `GameInitialize`'s experience and level globals (`F854.1.evidence.md`, *Pointer slots* and
+# `@Init@GameInitialize`): (slot, TD32 name, element count or None for a scalar).
+LEVEL_GLOBALS = (
+    (0x708A14, '@Vars@Maxlevel', None),            # [Gameplay] MaxHeroLevel
+    (0x708518, '@Vars@MaxNormalLevel', None),      # [Gameplay] MaxUnitLevel
+    (0x709E64, '@Vars@AbsoluteMaxLevel', None),
+    (0x708200, '@Vars@ExpToLevel', 20),            # ExpForLevel[1..20]
+    (0x709BC0, '@Vars@UnitGenericSettler', None),  # [System] SettlerUnitID
+    (0x7094B0, '@Vars@SettlerScript', None),
+    (0x708828, '@Vars@CreateUnitScript', None),
+)
+LEVEL_BONUS_PREFIX = '@Vars@LevelBonus'
+LEVEL_BONUS_COUNT = 20
+
+
+def check_profile_model(name, text):
+    """Halt where `parse_ini` and the Windows profile API could read `text` differently."""
+    sections, keys = set(), None
+    for n, line in enumerate(text.splitlines(), 1):
+        s = line.strip()
+        if not s or s.startswith(';'):
+            continue
+        if s.startswith('[') and ']' in s:
+            sec = s[1:s.index(']')].strip().lower()
+            if sec in sections:
+                raise SystemExit(f'{name}:{n}: section [{sec}] stated twice')
+            sections.add(sec)
+            keys = set()
+        elif '=' in s and keys is not None:
+            k, v = (x.strip() for x in s.split('=', 1))
+            if k.lower() in keys:
+                raise SystemExit(f'{name}:{n}: key {k!r} stated twice in its section')
+            keys.add(k.lower())
+            if len(v) >= 2 and v[0] == v[-1] and v[0] in '"\'':
+                raise SystemExit(f'{name}:{n}: quoted value {v!r}')
+
+
+def unit_types(m, data):
+    """The template rows, each checked to be wholly described by its listed members."""
+    table, _tix = data['@Vars@Unittable']
+    if m.u32(caster_oracle.TEMPLATES) != table:
+        raise SystemExit('the template slot does not hold @Vars@Unittable')
+    top = m.i32(data['@Vars@Maxunittypes'][0])
+    if not 0 <= top <= caster_oracle.TEMPLATE_MAX:
+        raise SystemExit(f'@Vars@Maxunittypes is {top}, outside 0..{caster_oracle.TEMPLATE_MAX}')
+    flat = layout.flatten(layout.UNITT)
+    rows = []
+    for t in range(top + 1):
+        base = table + t * caster_oracle.STRIDE
+        raw = m.read(base, caster_oracle.STRIDE)
+        record = caster_oracle.read_record(m, base)
+        fields = {}
+        for name, off, size, count in flat:
+            span = raw[off:off + size * count]
+            if size == 31:
+                text = record[name]
+                if any(span[1 + len(text):]):
+                    raise SystemExit(f'template {t}: bytes past the text of {name}')
+                if text:
+                    fields[name] = text
+                continue
+            value = record.get(name)
+            if value:
+                fields[name] = {str(k): v for k, v in value.items()} if isinstance(value, dict) else value
+            elif any(span):
+                raise SystemExit(f'template {t}: nonzero bytes in {name}, which reads as zero')
+        rows.append({'type': t, 'fields': fields})
+    return rows
+
+
+def ustr(m, p):
+    """A Delphi UnicodeString at `p` (its length dword at p-4); nil is empty."""
+    return m.read(p, 2 * m.i32(p - 4)).decode('utf-16le') if p else ''
+
+
+def read_var(m, data, name, count):
+    if name not in data:
+        raise SystemExit(f'no TD32 data symbol {name}')
+    a, tix = data[name]
+    if count is not None:
+        return list(struct.unpack('<%di' % count, m.read(a, 4 * count)))
+    if tix == T_INTEGER:
+        return m.i32(a)
+    if tix == T_STRING:
+        return ustr(m, m.u32(a))
+    raise SystemExit(f'{name}: TD32 type {tix:#x} is neither Integer nor string')
+
+
+def loaded_vars(m, data):
+    slots = []
+    f855 = open(os.path.join(CASTER_DOCS, 'F855.evidence.md'), encoding='utf-8').read()
+    for slot, name in re.findall(r'^\| \$(00[0-9A-F]{6}) \| `(@Vars@\w+)`', f855, re.M):
+        slots.append((int(slot, 16), name, None))
+    if not slots:
+        raise SystemExit('F855.evidence.md: no @Vars@ binding rows')
+    slots.extend(LEVEL_GLOBALS)
+    out = {}
+    for slot, name, count in slots:
+        if name not in data:
+            raise SystemExit(f'no TD32 data symbol {name}')
+        if m.u32(slot) != data[name][0]:
+            raise SystemExit(f'slot {slot:#x} does not hold the address of {name}')
+        out[name] = read_var(m, data, name, count)
+    bonus = sorted(n for n in data if n.startswith(LEVEL_BONUS_PREFIX))
+    if len({data[n][1] for n in bonus}) != 1:
+        raise SystemExit('the level-bonus tables are not of one TD32 type')
+    for name in bonus:
+        out[name] = read_var(m, data, name, LEVEL_BONUS_COUNT)
+    return out
+
+
+def write_js(path, header, consts):
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(header)
+        for name, body in consts:
+            f.write(f'const {name} = {body};\n')
+    print(f'-> {os.path.relpath(path, ROOT)}')
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in VERSIONS:
+        raise SystemExit(f'Usage: generate_com2_engine_data.py <{"|".join(VERSIONS)}>')
+    version = sys.argv[1]
+    stem, label = VERSIONS[version]
+    m, _cached = caster_machine.boot_cached(version)
+    caster = Caster(m.path)
+    data = caster.data
+
+    table = data['@Vars@Unittable'][0]
+    bss = [(caster.imagebase + va, raw) for name, va, raw in caster.sections if name == '.bss']
+    nxt = min(caster.imagebase + va for _n, va, _r in caster.sections if caster.imagebase + va > bss[0][0])
+    if not (bss[0][0] <= table and table + (caster_oracle.TEMPLATE_MAX + 1) * caster_oracle.STRIDE <= nxt):
+        raise SystemExit('@Vars@Unittable is not inside .bss')
+
+    rows = unit_types(m, data)
+    up = stem.upper()
+    body = '[\n' + ',\n'.join('  ' + json.dumps(r, separators=(', ', ': '), ensure_ascii=False)
+                              for r in rows) + '\n]'
+    write_js(os.path.join(ROOT, 'Calculator', f'unit_types_{stem}.js'),
+             f'// Build product of tools/generate_com2_engine_data.py: {label} @Vars@Unittable after startup.\n',
+             [(f'{up}_UNIT_TYPES', body)])
+
+    files, ini = caster_machine.game_files(version)
+    for name in INI_FILES:
+        if name not in ini:
+            raise SystemExit(f'{version}: the virtual install has no {name}')
+        raw = next(v for k, v in files.items() if k.endswith('\\data\\' + name))
+        check_profile_model(name, raw.decode('latin1'))
+    ini_body = '{\n' + ',\n'.join(
+        f'  {json.dumps(name)}: {{\n' + ',\n'.join(
+            f'    {json.dumps(sec)}: ' + json.dumps(keys, separators=(', ', ': '), ensure_ascii=False)
+            for sec, keys in ini[name].items()) + '\n  }'
+        for name in INI_FILES) + '\n}'
+    vars_ = loaded_vars(m, data)
+    vars_body = '{\n' + ',\n'.join(f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in vars_.items()) + '\n}'
+    write_js(os.path.join(ROOT, 'Calculator', f'ini_{stem}.js'),
+             f'// Build product of tools/generate_com2_engine_data.py: {label} INI tables and loaded globals.\n',
+             [(f'{up}_INI', ini_body), (f'{up}_VARS', vars_body)])
+    print(f'{len(rows)} templates, {len(INI_FILES)} INI files, {len(vars_)} globals')
+
+
+if __name__ == '__main__':
+    main()

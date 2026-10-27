@@ -29,6 +29,10 @@ Under `Reference docs/Script source/CoM2 1.05.11 base/` and `.../Warlord 1.5.12.
 `UNITS.INI` is a data table too, but it is the roster's source and lives with the roster; see the
 project `CLAUDE.md`.
 
+The calculator reads these tables, and the templates `UNITS.INI` loads into, from the build
+products of `tools/generate_com2_engine_data.py`, which runs the executable's own loaders; the
+generator's docstring states what each product holds.
+
 Two conventions worth knowing before reading any value:
 
 - **An absent key is not a zero.** It means the engine's own default applies, which the table
@@ -248,3 +252,51 @@ distance, lets Long Range zero only that excess, then computes
 `(excess div Gap) * Growth + Base`. With shipped values, distance 4 costs 10%, each further tile
 adds 3%, and Long Range caps an applicable penalty at 10%. D14 is closed; the calculator's
 missing CoM2/Warlord hero exemption is **F33**.
+
+## CoM2 templates: Trolls, Draconians and Wraiths
+
+`Calculator/unit_types_com2.js` is `@Vars@Unittable` after CoM2 1.05.11's startup.
+`Calculator/units_com2.js`, the roster the card offers, agrees with it on every field it carries,
+for all 194 units: melee, defense, resistance, HP, figures, cost, moves, ranged strength and
+ammunition, To Hit, To Block, thrown and both breaths, upkeep, every ability flag and every
+ability value. Its names are display names.
+
+**Startup write census.** A fresh startup on `tools/caster_machine.py`, with a write hook on the
+whole table (`401 * $784` bytes), finds no writer but `@Init@LoadUnitsINI` and its string copy
+(`booleanload`, `@System@@PStrNCpy` and the `@System@Move` it calls). The table is in `.bss`, so
+the bytes `F273.1e` finds the loader leaves unassigned are zero when `NewUnit` copies a template.
+
+**Trolls (Q1).** The Troll (`race` 13) rows are Magicians 129, War Trolls 132, War Mammoths 145,
+and Spearmen, Swordsmen, Halberdiers and Shaman, 147–150.
+
+| Type | Unit | Melee | Ranged (type) | Ammo | Def | Res | HP | Figures | `regeneration` |
+|---|---|---|---|---|---|---|---|---|---|
+| 129 | Magicians | 4 | 7 (31) | 4 | 2 | 8 | 4 | 4 | 1 |
+| 150 | Shaman | 4 | 3 (35) | 4 | 3 | 6 | 4 | 4 | 2 |
+
+The Magicians also have Caster 20 (`maxmp`) and Missile Immunity; the Shaman has Healer, Purify
+and the Healing spell (`Spellability` 125, one charge). Troll Spearmen, Swordsmen and Halberdiers
+have melee 4/5/7, against 2/3/5 for most other races, so the manual's racial "+2 Melee" is
+already in the table. Nothing adds a racial term at runtime: every read of `race` in
+`Caster binary/Units.RecalculateUnits.pas` tests or stores a value of 16 or more, `ApplyLevelBonus`
+reads no race (`D21.evidence.md`), and CoM2's `CreateUnit.CAS` tests only the city's race, against
+Barbarian, for Alchemy. `tools/caster_oracle.py` agrees: after `RecalculateUnits`, a recruit Troll
+Spearmen has melee 4 and the Magicians and Shaman have the values above. The manual gives Trolls
+"Regeneration 1"; the Shaman's byte is 2, War Mammoths have none (−1, the loader's default), and
+every other Troll row has 1.
+
+**Draconians (Q2).** `resistance`: Spearmen 4, Swordsmen 5, Halberdiers 6, Bowmen 5, Saints 7,
+Magicians 9 (types 66–71), Doom Drakes 7, Air Ship 8, and the Draconian hero 6. Barbarian,
+Beastmen, Gnoll, Klackon and Orc Spearmen/Swordsmen/Halberdiers have 2–3/3–4/5, so the apparent +1
+is in the table. The manual's Draconian line lists "+1 Armor, Flying, Fire Breath" and no
+resistance bonus. There is no runtime racial term (as for Trolls); `caster_oracle.py` gives a
+recruit Draconian Spearmen resistance 4.
+
+**Wraiths (Q8).** Wraiths is type 170: `attackflags.lifesteal` 1 and `attackflags.lifestealvalue`
+−3, from `UNITS.INI`'s `Life Steal=-3`. `RecalculateUnits` writes `lifestealvalue` only into
+`meleeflags` and `rangedflags`, for other sources (`Units.RecalculateUnits.pas`:1236, 1311), and
+`caster_oracle.py`'s calculated Wraiths keep −3. `ApplyAttack` passes `aflags.lifestealvalue` as
+the save modifier of `ResistanceRoll` (`Combat.ApplyAttack.pas`:507–516), which adds it to the
+effective resistance (`CoM2 binary - resolution helpers.md`). The unmodified CoM2 Wraith value is
+−3; the CoM2 manual's Wraiths entry says Life Steal −4. Death Knights (172) carry −5 and the
+Demon Lord (173) −2.

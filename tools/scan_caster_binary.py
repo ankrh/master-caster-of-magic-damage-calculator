@@ -20,6 +20,9 @@ import sys
 SST_MODULE, SST_ALIGNSYM, SST_NAMES = 0x120, 0x125, 0x130
 # Symbol record types.
 S_BPREL32, S_CONST, S_LPROC32, S_GPROC32 = 0x0200, 0x0027, 0x0204, 0x0205
+# A global data symbol: offset u32, segment u16, flags u16, type index u32, name index u32
+# (`Caster binary/F855.evidence.md`, *Scope and reproducibility*, TD32 data symbols).
+S_GDATA32 = 0x0202
 
 
 class Caster:
@@ -74,7 +77,7 @@ class Caster:
     def _symbols(self):
         """Walk each module's symbols, attributing locals to the enclosing procedure."""
         d = self.d
-        self.procs, self.locals, self.consts = {}, {}, []
+        self.procs, self.locals, self.consts, self.data = {}, {}, [], {}
         modname = {}
         for st, imod, lfo, _cb in self.dirs:
             if st == SST_MODULE:
@@ -100,6 +103,9 @@ class Caster:
                     if len(b) >= 12:
                         self.locals[cur][struct.unpack_from('<i', b, 0)[0]] = \
                             self.names[struct.unpack_from('<I', b, 8)[0]]
+                elif ty == S_GDATA32:
+                    off, seg, _flags, tix, nix = struct.unpack_from('<IHHII', d, o + 4)
+                    self.data[self.names[nix]] = (self._addr(seg, off)[0], tix)
                 elif ty == S_CONST:
                     b = d[o + 4:o + 2 + ln]
                     if len(b) >= 18:

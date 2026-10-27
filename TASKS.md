@@ -21,8 +21,7 @@ apply the same decision.
 |---|---|---|
 | 4 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Category: other. |
 | 5 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
-| 6 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
-| 7 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F858. Category: faithfulness. |
+| 7 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3. Category: faithfulness. |
 | 8 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
 | 9 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
 | 10 | **F859** | CoM2 combat start, ported. Needs F461.2. Category: faithfulness. |
@@ -44,7 +43,7 @@ apply the same decision.
 
 Warlord rows, and the Warlord halves of rows shared with CoM2; they become a Warlord plan when
 Warlord starts. The CoM2 halves are in: F463 (F226.2, F229, F280, F360), F464 (F283, F293,
-F299, C05.c.M, C05.d.M), *CoM2 control set* (F380, F381, F378, F334), F858 (Q1, Q2, Q8, T15), F860 (F495)
+F299, C05.c.M, C05.d.M), *CoM2 control set* (F380, F381, F378, F334), F860 (F495)
 and F862 (F270). The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and
 F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 
@@ -58,9 +57,9 @@ F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 | 28 | **F495** | The modern distance-1 ranged fixtures, against each version's own adjacent ranged test (CoM2 and Warlord: `Caster binary/F521.evidence.md`). Category: other. |
 | 29 | **F270** | Finish source verification of control descriptions for the modern versions, including modern Wall of Darkness's missing targeting evidence. Low priority, deliberately late. |
 | 8 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 9 | **Q1** | Modern: Troll roster/manual discrepancies. Category: other. |
-| 10 | **Q2** | Modern: Draconian resistance question. Category: other. |
-| 11 | **Q8** | Modern: Wraith Life Steal magnitude. Category: other. |
+| 9 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 10 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 11 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
 | 12 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
 | 30 | **F465** | Warlord INI data and script labels on the stat side. Needs F461.2. Category: faithfulness. |
 | 31 | **F466** | Warlord requests with the absorbed Warlord rows; `wallOfFireBoost` goes. Needs F465, F463. Category: faithfulness. |
@@ -96,7 +95,6 @@ F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 | 57 | **F378** | Modern Blur moves from the unit card to the globals frame as the tactical defender's army Blur, with the CGADEnemy bug explained in its tooltip. Category: other. |
 | 58 | **F382** | Pillar of Faith's faith count is bounded to 0..11 and its floor covers all four unique buildings. Category: faithfulness. |
 | 59 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 47 | **T15** | The Markdown roster tools' drift from the roster JSON is fixed. |
 | 60 | **F238** | The Warlord source-order tables in `CoM2 binary - unit recalculation.md` are re-derived against 1.5.12.9 with label-bounded rows. |
 | 61 | **F334** | Breakthrough's `melee`/`meleeDef` select becomes a checkbox, with a stated saved-state migration. Category: other. |
 | 62 | **F335** | Destiny/Apotheosis step labels agree on Warlord, and the Rust tooltip stops calling permanent-enchantment loss unmodelled. Category: documentation. |
@@ -199,17 +197,6 @@ effect; citations are under `Reference docs/Caster binary/`.
   (`Caster binary/F459.1.evidence.md`).
 - No saved-state migrations: a retired value stops restoring.
 
-## F858 — CoM2 engine data
-
-Approved 2026-10-25 by the user in conversation. Category: **other**. As F450.1 for CoM 1: CoM2's
-engine data as build products of generators under `tools/`, from
-`Reference docs/Script source/CoM2 1.05.11 base/` and `Unit rosters/CoM2 unit data/UNITS.INI`: the
-unit table the translator states records from, and the INI tables the compiled code reads
-(`MODDING.INI`, `spells.ini`, `Levelbonus.INI`, `races.ini`, `buildings.ini`, `RangedType.INI`).
-Settles the CoM2 halves of Q1, Q2 and Q8 against it, and T15's CoM2 drift.
-The section, key and compiled default of each `MODDING.INI` value the code reads are in
-`Caster binary/F855.evidence.md`.
-
 ## F859 — CoM2 combat start
 
 Approved 2026-10-25 by the user in conversation. Category: **faithfulness**. As F455.3 for CoM 1:
@@ -272,7 +259,7 @@ the translator from card to engine state, a CoM2 support table that widens as ro
 with the `CreateUnit` script (`Caster binary/F854.2.evidence.md`, `F854.3a.evidence.md`, `F854.3b.evidence.md`, `F854.3c.evidence.md`, `F854.3d.evidence.md`), and CLAUDE.md's city-build Ruling over `races.ini`
 (`DisallowedBuildingN`), `buildings.ini` (`Requirement1/2`) and `UNITS.INI` (`Race`,
 `Building1/2`), formerly F415. The dice are weighted by `@System@Random`'s exact face counts over
-its seeds (`Reference docs/Caster binary/F347.evidence.md`:195-210). Needs F849.3, F858.
+its seeds (`Reference docs/Caster binary/F347.evidence.md`:195-210). Needs F849.3.
 
 ## F461 — CoM2 `RecalculateUnits`
 
@@ -829,20 +816,6 @@ this is roster-document quality, not a calculation defect. `MASTER.CAS` is the n
 (`S<Name> = <id>`) and `DESC.INI` carries the display spellings; transcribe both and reconcile them,
 since the six existing entries use display names. Regeneration must move only these strings.
 
-### T15 — Fix the Markdown roster tools' drift from the roster JSON
-
-`RANGED_TYPE` (`tools/generate_mom_com2_unit_comparison.py:13`) is a third copy of a map T12 deleted,
-keyed `missile`/`rock`/`magic_c`/`magic_n`/`magic_s`; every roster JSON carries the display spelling
-instead, so no key matches and the tool's Ranged column falls to its `"?"` default. Drop it as T12
-did. Separately, `breath_str` in **both** tools reads `breath` and `breath_type`, keys no roster JSON
-has — the records carry `fire_breath`, `lightning_breath`, `thrown` and
-`thrown_breath`/`thrown_breath_type` — so the Breath/Thrown column reads `-` for all 194 CoM2 units,
-hiding 10 fire-breath, 2 lightning-breath, 8 thrown and 20 thrown-breath attackers, and `BREATH_TYPE`
-is dead with it. Deciding which of those four fields the one column shows is the work. Only
-`Unit rosters/CoM2 unit roster.md` regenerates.
-
-Check whether the untracked `tools/generate_com2_warlord_unit_comparison.py` is a fourth copy.
-
 ### F238 — The Warlord source-order tables are pinned to a script set the tree no longer ships
 
 Category: **documentation**. Filed 2026-09-02 on the user's approval, out of F227.6.
@@ -901,9 +874,9 @@ Each is one prompt: read the named sources, answer, record the answer where the 
 
 | id | Question |
 |---|---|
-| Q1 | Modern (CoM 1 and CP 1.60 are settled in *CoM 1 Troll and Draconian rows* and *CP 1.60 Troll and Draconian rows*): Troll Shaman/Magician roster values versus the manual and possible racial melee modifiers. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Troll roster*. |
-| Q2 | Modern (CoM 1 and CP 1.60 are settled in *CoM 1 Troll and Draconian rows* and *CP 1.60 Troll and Draconian rows*): apparent Draconian common-unit +1 Resistance. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Draconian resistance*. |
-| Q8 | Modern (CP 1.60 and CoM 1 are settled beside the 1.31 answer): Wraith Life Steal magnitude. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Wraith Life Steal magnitude*. |
+| Q1 | Warlord: Troll Shaman/Magician roster values versus the manual and possible racial melee modifiers. MoM 1.31, CP 1.60 and CoM 1 are resolved in `Reference docs/MoM binary analysis.md` (*MoM 1.31 Troll roster*, *CP 1.60 Troll and Draconian rows*, *CoM 1 Troll and Draconian rows*), CoM2 in `Reference docs/CoM2 data tables.md`, *CoM2 templates: Trolls, Draconians and Wraiths*. |
+| Q2 | Warlord: apparent Draconian common-unit +1 Resistance. MoM 1.31, CP 1.60 and CoM 1 are resolved in `Reference docs/MoM binary analysis.md` (*MoM 1.31 Draconian resistance*, *CP 1.60 Troll and Draconian rows*, *CoM 1 Troll and Draconian rows*), CoM2 in `Reference docs/CoM2 data tables.md`, *CoM2 templates: Trolls, Draconians and Wraiths*. |
+| Q8 | Warlord: Wraith Life Steal magnitude. MoM 1.31, CP 1.60 and CoM 1 are resolved in `Reference docs/MoM binary analysis.md`, *MoM 1.31 Wraith Life Steal magnitude*, CoM2 in `Reference docs/CoM2 data tables.md`, *CoM2 templates: Trolls, Draconians and Wraiths*. |
 | Q12 | CoM 1 and modern (CP 1.60 is settled beside the 1.31 answer): attack-class terminology. MoM 1.31 is resolved in `Reference docs/MoM binary analysis.md`, *Attack-type classification*. |
 | Q26 | The R9-G1a-R3 evidence-scope disagreement. The base, target address/value and constructor linkage are undisputed. |
 | Q28 | Source settled: race and Fantastic are independent fields (`Units.RecalculateUnits.pas`:221-226, `combat.c`:112, :143-149), and native Warlord/DOS paths can produce Fantastic with an existing mundane race. Race-only readers see the mundane/no-realm value; the calculator's `fantastic_arcane` token is a compatibility deviation. Restricting the pair or changing affected consumers needs a separate task. |

@@ -7,109 +7,25 @@ import json
 COM2_INPUT = "CoM2 units.json"
 OUTPUT = "CoM2 unit roster.md"
 
-BREATH_TYPE = {"thrown": "Thrown", "fire": "Fire", "lightning": "Lightning"}
-
-# Ability flag → display label (order matters for display)
-ABILITY_FLAGS = [
-    ("Flying",             "Flying"),
-    ("Noncorporeal",       "Non-Corp"),
-    ("LargeShield",        "Large Shield"),
-    ("Lucky",              "Lucky"),
-    ("LongRange",          "Long Range"),
-    ("ArmorPiercing",      "Armor Piercing"),
-    ("FirstStrike",        "First Strike"),
-    ("NegateFirstStrike",  "Negate FS"),
-    ("QuickCasting",       "Quick Casting"),
-    ("MissileImmunity",    "Missile Imm"),
-    ("MagicImmunity",      "Magic Imm"),
-    ("IllusionImmunity",   "Illusion Imm"),
-    ("WeaponImmunity",     "Weapon Imm"),
-    ("DeathImmunity",      "Death Imm"),
-    ("FireImmunity",       "Fire Imm"),
-    ("ColdImmunity",       "Cold Imm"),
-    ("PoisonImmunity",     "Poison Imm"),
-    ("StoningImmunity",    "Stone Imm"),
-    ("CounterImmunity",    "Counter Imm"),
-    ("LightningResist",    "Lightning Res"),
-    ("ResistanceToAll",    "Resist All"),
-    ("Poison",             "Poison Touch"),
-    ("Illusion",           "Illusion"),
-    ("Invisibility",       "Invisible"),
-    ("Stealth",            "Stealth"),
-    ("Fear",               "Fear"),
-    ("LifeSteal",          "Life Steal"),
-    ("Regeneration",       "Regen"),
-    ("Immolation",         "Immolation"),
-    ("DispelEvil",         "Dispel Evil"),
-    ("DeathGaze",          "Death Gaze"),
-    ("StoningGaze",        "Stone Gaze"),
-    ("DoomGaze",           "Doom Gaze"),
-    ("GazeRanged",         "Gaze Ranged"),
-    ("StoningTouch",       "Stone Touch"),
-    ("Doom",               "Doom"),
-    ("BloodSucker",        "Blood Sucker"),
-    ("WallCrusher",        "Wall Crusher"),
-    ("Supernatural",       "Supernatural"),
-    ("Fantastic",          "Fantastic"),
-    ("HolyBonus",          "Holy Bonus"),
-    ("Healer",             "Healer"),
-    ("HealingAura",        "Healing Aura"),
-    ("Purify",             "Purify"),
-    ("Meld",               "Meld"),
-    ("PlaneShifting",      "Plane Shifting"),
-    # Movement abilities
-    ("Forester",           "Forester"),
-    ("Mountaineer",        "Mountaineer"),
-    ("Waterwalking",       "Waterwalking"),
-    ("Windwalking",        "Windwalking"),
-    ("Sailing",            "Sailing"),
-]
-
-
-def parse_abilities(ability_list):
-    """Return dict of {name: value} from ability list like ['Poison=5', 'Flying']."""
-    result = {}
-    for a in (ability_list or []):
-        if "=" in a:
-            k, v = a.split("=", 1)
-            try:
-                result[k] = int(v)
-            except ValueError:
-                result[k] = v
-        else:
-            result[a] = True
-    return result
+# The independent thrown and breath channels the engine stores per unit.
+CHANNELS = (("thrown", "Thrown"), ("fire_breath", "Fire"), ("lightning_breath", "Lightning"))
 
 
 def abilities_str(u):
-    """Format all abilities including spells and caster level."""
+    """The record's own ability tokens, in its order, `Name=value` shown as `Name value`.
+
+    Each token already holds the roster JSON's display spelling, so this transcribes it instead
+    of translating it through a second table here.
+    """
     parts = []
-    ab = parse_abilities(u.get("abilities", []))
-
-    for key, label in ABILITY_FLAGS:
-        if key in ab:
-            v = ab[key]
-            if v is True:
-                parts.append(label)
-            else:
-                parts.append(f"{label} {v}")
-
-    # Caster level
-    if "Caster" in ab:
-        parts.append(f"Caster {ab['Caster']}")
-
-    # Spell abilities (e.g. "Spellcaster=Healingx1" → "Spell: Healing x1")
-    if "Spellcaster" in ab:
-        raw = ab["Spellcaster"]
-        # Parse "Healingx1", "Doom Boltx1", "Summon Demonx3"
-        # Find the last 'x' followed by digits
-        xi = raw.rfind("x")
-        if xi > 0 and raw[xi+1:].isdigit():
-            spell_name = raw[:xi]
-            charges = raw[xi+1:]
-            parts.append(f"Spell: {spell_name} x{charges}")
+    for a in u.get("abilities", []):
+        name, _, value = a.partition("=")
+        if name == "Spellcaster":
+            # "Healingx1" -> "Spell: Healing x1"
+            spell, x, charges = value.rpartition("x")
+            parts.append(f"Spell: {spell} x{charges}" if x and charges.isdigit() else f"Spell: {value}")
         else:
-            parts.append(f"Spell: {raw}")
+            parts.append(f"{name} {value}" if value else name)
 
     # Non-standard base block chance; calculator rosters store a delta above 30%.
     to_block = u.get("to_block")
@@ -150,11 +66,8 @@ def ammo_str(u):
 
 
 def breath_str(u):
-    v = u.get("breath", 0)
-    if not v:
-        return "-"
-    t = BREATH_TYPE.get(u.get("breath_type", ""), "?")
-    return f"{v} ({t})"
+    parts = [f"{u[k]} ({label})" for k, label in CHANNELS if u.get(k)]
+    return ", ".join(parts) if parts else "-"
 
 
 def tohit_str(u):

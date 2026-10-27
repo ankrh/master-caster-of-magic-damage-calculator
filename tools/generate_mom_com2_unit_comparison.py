@@ -11,102 +11,23 @@ MOM_INPUT  = "MoM 1.31 unit data.json"
 COM2_INPUT = "CoM2 units.json"
 OUTPUT     = "MoM CoM2 unit comparison.md"
 
-# --- Type mappings (same format in both files) ---
-
-RANGED_TYPE = {
-    "magic_c": "Magic(C)", "magic_n": "Magic(N)", "magic_s": "Magic(S)",
-    "missile": "Missile", "rock": "Rock",
-}
+# The DOS rosters' single special-attack slot, `thrown_breath_type`.
 BREATH_TYPE = {"thrown": "Thrown", "fire": "Fire", "lightning": "Lightning"}
-
-# --- Ability flag mapping: ability string prefix → display label ---
-
-ABILITY_FLAGS = [
-    ("Flying",             "Flying"),
-    ("Noncorporeal",       "Non-Corp"),
-    ("LargeShield",        "Large Shield"),
-    ("Lucky",              "Lucky"),
-    ("LongRange",          "Long Range"),
-    ("ArmorPiercing",      "Armor Piercing"),
-    ("FirstStrike",        "First Strike"),
-    ("NegateFirstStrike",  "Negate FS"),
-    ("MissileImmunity",    "Missile Imm"),
-    ("MagicImmunity",      "Magic Imm"),
-    ("IllusionImmunity",   "Illusion Imm"),
-    ("WeaponImmunity",     "Weapon Imm"),
-    ("DeathImmunity",      "Death Imm"),
-    ("FireImmunity",       "Fire Imm"),
-    ("ColdImmunity",       "Cold Imm"),
-    ("PoisonImmunity",     "Poison Imm"),
-    ("StoningImmunity",    "Stone Imm"),
-    ("Poison",             "Poison Touch"),
-    ("Illusion",           "Illusion"),
-    ("Invisibility",       "Invisible"),
-    ("Stealth",            "Stealth"),
-    ("Fear",               "Fear"),
-    ("LifeSteal",          "Life Steal"),
-    ("Regeneration",       "Regen"),
-    ("Immolation",         "Immolation"),
-    ("DispelEvil",         "Dispel Evil"),
-    ("ResistanceToAll",    "Resist All"),
-    ("DeathGaze",          "Death Gaze"),
-    ("StoningGaze",        "Stone Gaze"),
-    ("DoomGaze",           "Doom Gaze"),
-    ("GazeRanged",         "Gaze Ranged"),
-    ("StoningTouch",       "Stone Touch"),
-    ("Doom",               "Doom"),
-    ("BloodSucker",        "Blood Sucker"),
-    ("WallCrusher",        "Wall Crusher"),
-    ("Supernatural",       "Supernatural"),
-    ("HolyBonus",          "Holy Bonus"),
-]
-
-UNIT_COLOR_MAP = {
-    "Life Creatures":    "Life unit",
-    "Death Creatures":   "Death unit",
-    "Chaos Creatures":   "Chaos unit",
-    "Nature Creatures":  "Nature unit",
-    "Sorcery Creatures": "Sorc unit",
-    "Arcane Creatures":  "Arcane unit",
-}
-
-# MoM unit color is stored as bool fields instead
-MOM_COLOR_FIELDS = {
-    "life_unit":   "Life unit",
-    "death_unit":  "Death unit",
-    "chaos_unit":  "Chaos unit",
-    "nature_unit": "Nature unit",
-    "sorc_unit":   "Sorc unit",
-}
-
-
-def parse_abilities(ability_list):
-    """Return dict of {name: value} from ability list like ['Poison=5', 'Flying']."""
-    result = {}
-    for a in (ability_list or []):
-        if "=" in a:
-            k, v = a.split("=", 1)
-            try:
-                result[k] = int(v)
-            except ValueError:
-                result[k] = v
-        else:
-            result[a] = True
-    return result
+# The modern rosters' independent channels, which the engine stores separately.
+MODERN_CHANNELS = (("thrown", "Thrown"), ("fire_breath", "Fire"), ("lightning_breath", "Lightning"))
 
 
 def abilities_str(u):
-    """Format abilities for display from a unit dict (works for both MoM and CoM2)."""
-    parts = []
-    ab = parse_abilities(u.get("abilities", []))
+    """The record's own ability tokens, in its order, `Name=value` shown as `Name value`.
 
-    for key, label in ABILITY_FLAGS:
-        if key in ab:
-            v = ab[key]
-            if v is True:
-                parts.append(label)
-            else:
-                parts.append(f"{label} {v}")
+    Each token already holds its roster JSON's display spelling, so this transcribes it instead of
+    translating it through a second table here. The DOS and modern rosters spell some abilities
+    differently, and such a row shows both spellings.
+    """
+    parts = []
+    for a in u.get("abilities", []):
+        name, _, value = a.partition("=")
+        parts.append(f"{name} {value}" if value else name)
 
     # Non-standard base block chance (default is 30%); calculator rosters store its delta.
     to_block = u.get("to_block")
@@ -121,19 +42,19 @@ def fmt(val):
 
 
 def ranged_str(u):
+    """The ranged strength with the record's own `ranged_type`, which is the display spelling."""
     v = u.get("ranged", 0)
     if not v:
         return "-"
-    t = RANGED_TYPE.get(u.get("ranged_type", ""), "?")
-    return f"{v} ({t})"
+    return f"{v} ({u['ranged_type']})"
 
 
 def breath_str(u):
-    v = u.get("breath", 0)
-    if not v:
-        return "-"
-    t = BREATH_TYPE.get(u.get("breath_type", ""), "?")
-    return f"{v} ({t})"
+    """A modern record's thrown and breath channels, else a DOS record's one shared slot."""
+    parts = [f"{u[k]} ({label})" for k, label in MODERN_CHANNELS if u.get(k)]
+    if not parts and u.get("thrown_breath"):
+        parts = [f"{u['thrown_breath']} ({BREATH_TYPE[u['thrown_breath_type']]})"]
+    return ", ".join(parts) if parts else "-"
 
 
 def tohit_str(u):
