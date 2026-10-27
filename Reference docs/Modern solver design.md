@@ -62,7 +62,8 @@ The record reads are derived:
 `HpPerFigure` reads the calculated record, which nothing recalculates within the click.
 `Combatheal(overheal)` writes `BaseUnits.bonushp` and adds `i × deadfigures` to `Totaldamage`
 (`Combat.DamageHandling.pas`:97-114). So an overheal can lower `LivingFigures` until the closing
-`RecalculateUnits`.
+`RecalculateUnits` (`Combat.PerformAttacks.pas`:123, 330), whose record the net HP loss reads
+(user, 2026-10-27).
 
 Per side, a row needs:
 - `Totaldamage`, `Irrecoverabledamage` and `Undeaddamage`;

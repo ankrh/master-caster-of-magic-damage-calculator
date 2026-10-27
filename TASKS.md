@@ -19,9 +19,9 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F851** | The Rulings and deviations for CoM2. Category: decision. |
-| 2 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Category: other. |
-| 3 | **F856.4** | Apocalypse's `CombatSpellEffect` body, with the Chaos Channels combat caller, and its `InitializeCombatSpellcasting` case. Category: binary reconstruction. |
+| 1 | **F867** | The gates of the CoM2 writes that make a unit Undead outside a request. Category: binary reconstruction. |
+| 2 | **F851** | The Rulings and deviations for CoM2. Category: decision. |
+| 3 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Category: other. |
 | 4 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
 | 5 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
 | 6 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
@@ -218,25 +218,20 @@ grants, water summons, the ally's Wind Walking, City positions, and the precondi
 screens' caster and the invisible target. Need no CoM2 sentence, the general
 Ruling deciding: the terrain sentence, movement left, the spent shots' deviation, the type-row
 answers, Exaltation, the records at the click, and combat entry. Remaining:
-- The conversions and their order, the Undead marker, and Raise Dead's and Animate Dead's returns
-  (`Caster binary/F856.1.evidence.md`), including `SpellInvalidConditions`' C7, whose
-  `GetReviveTargets(0, 195)` compares the literal owner 0 (`Caster binary/F853.2.evidence.md`); Apocalypse's Chaos Channels and Warp calls wait on the
-  user's decision on F856.4.
-- The side a battlefield-wide combat enchantment is cast by: CoM2 stores every combat global for
-  the side whose turn it is (`Caster binary/F856.3.evidence.md`), and which globals-frame controls
-  are battlefield-wide in CoM2 is not settled.
-- The record CoM2's remaining HP after the click is read from, for the net HP loss `CLAUDE.md`
-  *Architecture* states: `Combatheal` writes `BaseUnits.bonushp` while `HpPerFigure` reads the
-  calculated record (`Reference docs/Modern solver design.md`, *Damage categories and record*).
+- In `PROPOSALS.md` since 2026-10-27: the conversions and their order, the returns, and the
+  battlefield-wide combat globals. The net HP record needs no CoM2 sentence: both attack routines
+  end with `RecalculateUnits` (`Caster binary/Combat.PerformAttacks.pas`:123, 330), so the record
+  the click leaves carries Life Steal's bonus HP (user, 2026-10-27).
+- The Undead marker's admission, from F867.
 Leads: the conventions `tools/caster_oracle.py` and `tools/caster_attack_oracle.py` name.
 
-## F856.4 — Apocalypse
+## F867 — CoM2 Undead sources
 
-Split from F856. Category: **binary reconstruction**. `CombatSpellEffect`'s sp=115 body
-`$005CAE46..$005CB248`, holding the Chaos Channels combat caller `$005CB1A1` and a
-`WarpCreatureEffect` call, and `InitializeCombatSpellcasting`'s sp=$73 case
-`$005CD09B..$005CD1FF`. Apocalypse is not offered and Chaos Channels is an overland cast, so
-whether the conversion order needs it is to be settled first.
+Category: **binary reconstruction**, added under the reconstruction exception for F851's Undead
+marker. `F856.1.evidence.md` lists the writes of base `EnchantmentFlags[EncUndead]` and
+`[EncAnimated]` whose gates it did not read: `@Preparecombat@CreateLairDefenders` `$005941F8` and
+`@Combat@Combatend` `$005B6718`, `$005B5B2D`. Reconstruct those gates (Method B), so the CoM2 Undead
+marker can be admitted where the engine makes a unit Undead.
 
 ## F858 — CoM2 engine data
 
@@ -351,7 +346,7 @@ The modern gaze rider exclusion has one home here (formerly F153).
 Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**.
 Split by request family before starting, against *CoM2 control set*. The CoM2 requests through
 `ValidUnitSpellTarget` (`F264.1.evidence.md`), `CombatSpellEffect` (`F250.2.combat.reconstruction.md`,
-`F856.1.evidence.md`, `F856.2.evidence.md`, `F856.3.evidence.md`, `F856.5.evidence.md` and F856.4) and the overland store (`F250.2.overland-store.reconstruction.md`), all
+`F856.1.evidence.md`, `F856.2.evidence.md`, `F856.3.evidence.md` and `F856.5.evidence.md`) and the overland store (`F250.2.overland-store.reconstruction.md`), all
 under `Reference docs/Caster binary/`, applying the Guardian Spirit decision above. Re-check
 whether the caster of the globals frame's combat enchantments matters in this version, and bring
 it to the user if it does (user condition, 2026-09-29). Includes the CoM2 halves of F283, F293,
