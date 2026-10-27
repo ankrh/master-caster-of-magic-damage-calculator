@@ -228,6 +228,13 @@ Where the calculator cannot know what happened before the click, these rulings d
   addresses: its caster's own side for a beneficial spell, and the enemy side for a curse. Every
   other read of a unit's controller uses the side the card states. An engine read that treats
   player 0 specially is decided case by case.
+  In CoM2 a request's admission likewise runs the human's cast: `SpellInvalidConditions`, with its
+  cost test (C1a) and its test of an overland spell already being cast (O1b) taken as passing, then
+  the target screen, `ValidUnitSpellTarget` or `ValidCombatSpellTarget`; each takes the caster's
+  side's player in place of the 0 the human's cast passes as its caster (user, 2026-10-27;
+  `Reference docs/Caster binary/F853.evidence.md`, `F853.2.evidence.md`). A curse's caster is taken
+  to have been able to target it: `Cansee` is taken as true (user, 2026-10-27;
+  `Reference docs/Caster binary/F856.2.evidence.md`).
 - In the DOS versions card A's side is player 0, the human player. An engine read that tests
   whether a unit, or the strategic attacker, is the human's takes card A's side as the human's
   (MoM 1.31: the active unit and the combat-start passes on `g_BD8C`, `Battle_Unit_Attack`'s

@@ -214,11 +214,10 @@ Night, Chaos Surge, Blazing Eyes and Ruler of Underworld, Terror, Entangle, the 
 ammunition and record, damaged walls, the received bonuses, the
 damaged walls' Disrupt and Cracks Call, the rounds before the click, the Ranged attack control, the
 spent shots, the card sides and holder counts, the stored level, the Fantastic rows, the city-build
-grants, water summons, the ally's Wind Walking and City positions. Need no CoM2 sentence, the general
+grants, water summons, the ally's Wind Walking, City positions, and the precondition and target
+screens' caster and the invisible target. Need no CoM2 sentence, the general
 Ruling deciding: the terrain sentence, movement left, the spent shots' deviation, the type-row
 answers, Exaltation, the records at the click, and combat entry. Remaining:
-- In `PROPOSALS.md` since 2026-10-27: the precondition and target screens' caster and the invisible
-  target.
 - The conversions and their order, the Undead marker, and Raise Dead's and Animate Dead's returns
   (`Caster binary/F856.1.evidence.md`), including `SpellInvalidConditions`' C7, whose
   `GetReviveTargets(0, 195)` compares the literal owner 0 (`Caster binary/F853.2.evidence.md`); Apocalypse's Chaos Channels and Warp calls wait on the
