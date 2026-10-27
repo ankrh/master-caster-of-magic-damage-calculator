@@ -148,9 +148,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   for a spell that can be cast in combat runs again as a combat cast, and the overland requests do
   not run again. A request's effect is the one its last admitting stage left; a request not in
   effect after the last stage is refused, with its last refusal.
-  In CoM2 the conversions are, in this order, the Chaos Channels outcomes, the Undead marker, Blood
-  Lust and Destiny in the overland stages, and Raise Dead and Animate Dead, conversions of the
-  combat stage as in CoM 1 (`Reference docs/Caster binary/Units.RecalculateUnits.pas`,
+  In CoM2 the conversions are, in this order, the Chaos Channels outcomes, the Undead marker,
+  Animated earlier, Blood Lust and Destiny in the overland stages, and Raise Dead and Animate Dead,
+  conversions of the combat stage as in CoM 1 (`Reference docs/Caster binary/Units.RecalculateUnits.pas`,
   `F368.evidence.md`).
 - In CoM 1 Blood Lust is an undead conversion after the Chaos Channels outcomes and the Undead
   marker; its stage states the Undead mutation the constructor stores on the persistent record
@@ -217,10 +217,34 @@ Where the calculator cannot know what happened before the click, these rulings d
   (`com1:0xAB52B..0xAB53F`). The unit then loads as any unit does: the overland requests of the
   stage after it are cast on the animated unit, its stored level is recomputed by the stored-level
   Ruling, and its Damage Taken is ordinary.
+  In CoM2 the Animated earlier control states a unit that an earlier combat animated and that
+  survived it, and which of two ways (user, 2026-10-27). Its Necromancy outcome states a unit
+  Necromancy animated at that combat's end and the raising then copied to the card's side
+  (`Reference docs/Caster binary/F867.evidence.md`): its stage makes the copy's stores of base
+  `EncAnimated`, `EncUndead` and Death Immunity (`$005B5B2D`, `$005B6718`, `$005B6744`), and it is
+  admitted on a unit that Necromancy's pass admits, one not a hero, and that the Undead marker's
+  CoM2 admission would admit at this stage; the Necromancy budget is taken as having sufficed. Its
+  Animate Dead outcome states a unit the card's side returned with Animate Dead in that combat
+  (`F856.1.evidence.md`, `F867.2.evidence.md`–`F867.8.evidence.md`): its stage makes the return's
+  persistent stores, `OverlandEnchantmentFlags[EncAnimated]` and `[EncUndead]` (`$005CD41B`,
+  `$005CD44B`), and it is admitted where `GetReviveTargets` admits a unit (`$005BF388..$005BF3BE`):
+  one not a hero, not Combat Summoned and not Undead at this stage, and, unless the card's side is
+  player 0, not Magic Immune. The card states the unit's owner, damage and position. A computer
+  player's simulation of a combat (`@Castercore@SimulateCombat`, `@Ai@considerattack`) is taken to
+  change no unit record (user, 2026-10-27). On a card that marks both this control and the Undead
+  marker, the marker is ignored: the animated unit is Undead (user, 2026-10-27).
 - The card's Undead marker is admitted if either: the unit type isn't Fantastic and, in CP 1.60,
   the unit isn't a hero carrying a Chaos Channels outcome; or the unit isn't a hero, isn't
   Death-race, and isn't one of the six combat-summon types. Death-race is the battle race at the
   marker's stage. In CoM 1 it is admitted on every unit that is not Combat Summoned.
+  In CoM2 the marker states a unit that `Combatend` raised as Undead after an earlier combat: one
+  that died of undead damage on the losing side and was copied to the winner, the card's side, or a
+  neutral lair's defender rebuilt from such a copy (`Reference docs/Caster binary/F867.evidence.md`).
+  Its stage makes the raising's stores of base `EncUndead` and Death Immunity (`$005B6718`,
+  `$005B6744`). It is admitted on a unit that is not a hero and not Combat Summoned, and whose
+  record at the marker's stage, without the card's requests that are not conversions, is not
+  Non-Corporeal, not Death Immune and not Magic Immune; the raising's Black Sleep test and, for a
+  supernatural unit, its casting-skill test are taken as passed.
 - The battle is tactical combat: an engine or script test of whether it is, is taken as true.
 - Doom Mastery is absent: an engine or script test of whether a wizard has it is taken as false.
 - A `.CAS` `IF` condition whose brackets do not balance is read as its author evidently intended:
