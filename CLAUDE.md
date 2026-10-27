@@ -231,8 +231,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   one not a hero, not Combat Summoned and not Undead at this stage, and, unless the card's side is
   player 0, not Magic Immune. The card states the unit's owner, damage and position. A computer
   player's simulation of a combat (`@Castercore@SimulateCombat`, `@Ai@considerattack`) is taken to
-  change no unit record (user, 2026-10-27). On a card that marks both this control and the Undead
-  marker, the marker is ignored: the animated unit is Undead (user, 2026-10-27).
+  change no unit record (user, 2026-10-27).
+  In CoM 1 and CoM2, on a card that marks both the Animated earlier control and the Undead marker,
+  the marker is ignored: the animated unit is Undead (user, 2026-10-27).
 - The card's Undead marker is admitted if either: the unit type isn't Fantastic and, in CP 1.60,
   the unit isn't a hero carrying a Chaos Channels outcome; or the unit isn't a hero, isn't
   Death-race, and isn't one of the six combat-summon types. Death-race is the battle race at the
