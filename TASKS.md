@@ -222,7 +222,7 @@ answers, Exaltation, the records at the click, and combat entry. Remaining:
   battlefield-wide combat globals. The net HP record needs no CoM2 sentence: both attack routines
   end with `RecalculateUnits` (`Caster binary/Combat.PerformAttacks.pas`:123, 330), so the record
   the click leaves carries Life Steal's bonus HP (user, 2026-10-27).
-- The Undead marker's admission, from `Caster binary/F867.evidence.md`.
+- The Undead marker's admission: proposed in `PROPOSALS.md` from `Caster binary/F867.evidence.md`.
 Leads: the conventions `tools/caster_oracle.py` and `tools/caster_attack_oracle.py` name.
 
 ## F858 — CoM2 engine data
