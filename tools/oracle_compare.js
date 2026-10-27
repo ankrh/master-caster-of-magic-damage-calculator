@@ -534,6 +534,9 @@ function specFor(state) {
     if (summoned && staged[side].animatedEarlier) {
       return skip(`${side}: Animated earlier on a combat-summoned unit`);
     }
+    // On a card marking both Animated earlier and the Undead marker, the marker is ignored
+    // (the project CLAUDE.md's Rulings).
+    if (staged[side].animatedEarlier) staged[side].undead = false;
     if (id.templateId !== null && id.templateId !== undefined) {
       unit.type = int(id.templateId, 'templateId');
     } else {

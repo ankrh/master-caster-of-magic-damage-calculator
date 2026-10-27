@@ -212,7 +212,7 @@ const TEST_TREE = [
           'animatedGrantsWeaponImmunityCoM',
           'animatedEarlierCrusadeLevelDroppedCoM1',
           'animatedEarlierKeepsEnduranceCoM1',
-          'animatedEarlierRefusedOnUndeadCoM1',
+          'animatedEarlierIgnoresUndeadMarkerCoM1',
           'animatedReturnAfterBloodLustStageCoM1',
           'everyRequestMarkedDefenderCoM1',
           'exorciseAnimatedCoM2',

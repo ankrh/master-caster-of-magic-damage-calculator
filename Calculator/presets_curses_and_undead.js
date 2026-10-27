@@ -1420,12 +1420,12 @@ definePresets({
     b: { atk:3, def:2, hp:50 },
     expected: { dmgToA: 0.046, sdDmgToA: 0.244, dmgToB: 6.400, sdDmgToB: 0.648 },
   },
-  animatedEarlierRefusedOnUndeadCoM1: {
-    desc: "CoM 1: Animated earlier is refused on a unit the Undead marker, the conversion before it, has made Undead: Animate Dead's candidate loop skips an Undead unit (com1:0xAB52B). The unit is as Undead alone leaves it, with no Animated +1 melee, +1 defense or +10% To hit: melee 3 at 100% to hit against Defense 2, 2.400, and 3 melee at 30% against Defense 0, 0.900. The attack instrument (tools/attack_compare.js) agrees (enumerated).",
+  animatedEarlierIgnoresUndeadMarkerCoM1: {
+    desc: "CoM 1: a card marking both Animated earlier and the Undead marker ignores the marker, and the animated unit is Undead (CLAUDE.md, *Rulings*). Animated earlier's stage makes the unit Undead and Animated, as Animated earlier alone does: melee 3 + 1 Animated = 4 at 100% to hit against Defense 2, 3.400, where the refused Animated earlier left 2.400; and the defender's 3 melee deals 0.081 to the animated unit, where it dealt 0.900. The attack instrument (tools/attack_compare.js) agrees (enumerated).",
     version: V_COM,
     a: { figs:1, atk:3, toHitMod:70, hp:10, abilities: { undead: true, animatedEarlier: true } },
     b: { atk:3, def:2, hp:50 },
-    expected: { dmgToA: 0.900, sdDmgToA: 0.794, dmgToB: 2.400, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0.081, sdDmgToA: 0.324, dmgToB: 3.400, sdDmgToB: 0.648 },
   },
   animatedReturnAfterBloodLustStageCoM1: {
     desc: "CoM 1: the stages stay named by the conversions they followed when a later stage refuses one. Air Ship's Wind Walking is refused before and after each overland conversion, CC: +Defense and Blood Lust, and keeps its last refusal, after Blood Lust (com1:0xB353F). Animate Dead's return then clears Blood Lust, which cannot be cast in combat, so the Ruling refuses it (com1:0xAB32A). The returned Air Ship keeps the regular damage it died of, 20, and takes the missile volley on top: 12 hits at 100% to hit against Defense 9, 6.901. The record oracle (tools/oracle_compare.js) and the attack instrument (tools/attack_compare.js) agree (enumerated), records included.",

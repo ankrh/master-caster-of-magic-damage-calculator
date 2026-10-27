@@ -593,6 +593,14 @@ function dosTranslateCard(state, table, version, side) {
         + `${version} control table does not offer.`);
     }
   }
+  // On a card marking both Animated earlier and the Undead marker, the marker is ignored: the
+  // animated unit is Undead (CLAUDE.md, *Rulings*).
+  const isMutation = (control, animated) => control.uiKey in table.mutations
+    && table.mutations[control.uiKey].animated === animated;
+  if (requests.some(control => isMutation(control, true))) {
+    const marker = requests.findIndex(control => isMutation(control, false));
+    if (marker !== -1) requests.splice(marker, 1);
+  }
   // A DOS special block flag the version's control table offers unported is unsupported.
   const specialBlock = { ...state.dosSpecial, flags: { ...(state.dosSpecial.flags || {}) } };
   for (const [key, on] of Object.entries(specialBlock.flags)) {

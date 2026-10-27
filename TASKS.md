@@ -19,7 +19,6 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F869** | In CoM 1, a card marking both Animated earlier and the Undead marker drops the Undead marker before the requests are built. Category: faithfulness. |
 | 2 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Category: other. |
 | 3 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
 | 4 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
@@ -203,17 +202,6 @@ effect; citations are under `Reference docs/Caster binary/`.
 - Water Walking and Wind Walking: the water tests are `InitIncombatStatus`'s
   (`Caster binary/F459.1.evidence.md`).
 - No saved-state migrations: a retired value stops restoring.
-
-## F869 — CoM 1 Animated earlier ignores the Undead marker
-
-Approved 2026-10-27 by the user in conversation. Category: **faithfulness**. CLAUDE.md's Rulings:
-"In CoM 1 and CoM2, on a card that marks both the Animated earlier control and the Undead marker,
-the marker is ignored". The CoM 1 requests are built in `Calculator/dos_translate.js`, where the
-Animated earlier and Undead marker conversions are made; today the marker runs first and Animated
-earlier is refused. The fixture `animatedEarlierRefusedOnUndeadCoM1`
-(`Calculator/presets_curses_and_undead.js`) expects that refusal: re-baseline it against
-`tools/attack_compare.js` under a new name, and re-check the fixture there that marks every
-control at once.
 
 ## F858 — CoM2 engine data
 
