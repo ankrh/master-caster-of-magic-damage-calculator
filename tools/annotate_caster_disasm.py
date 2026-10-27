@@ -44,8 +44,8 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from caster_record_layout import (GD_WIZARDS, UNITT, WIZARD_SIZE,  # noqa: E402
-                                  flatten, wizard_flat)
+from caster_record_layout import (GAMEDATA, GD_WIZARDS, UNITT,     # noqa: E402
+                                  WIZARD_SIZE, flatten, measure, wizard_flat)
 from scan_caster_binary import Caster                            # noqa: E402
 
 # Established in CoM2 binary analysis.md, "Reading unit fields".
@@ -80,6 +80,7 @@ RETORT_BY_ID = dict(enumerate(RETORTS, start=1))
 
 UFLAT = flatten(UNITT)
 WFLAT = wizard_flat()
+GDTOP = [(n, o, es, c) for n, o, es, c, _in in measure(GAMEDATA)[2]]
 
 
 def _lookup(flat, off, idmaps=()):
@@ -96,10 +97,28 @@ def _lookup(flat, off, idmaps=()):
     return None
 
 
-def name_disp(v, allow_wizard=False):
-    """Absolute displacement -> record field name, or None."""
+def name_gd(v):
+    """Displacement from the data-block pointer alone -> top-level `GameDataType` member."""
+    for name, off, esize, count in GDTOP:
+        if off <= v < off + esize * count:
+            return f'GD.{name}' if v == off else f'GD.{name}+{v - off:#x}'
+    return None
+
+
+def name_disp(v, allow_wizard=False, element0=False):
+    """Absolute displacement -> record field name, or None.
+
+    `element0`: the operand adds an unscaled register index to the displacement,
+    so the displacement addresses element 0 of a 1-based byte array
+    (`[eax + edx + disp]` with edx = j): the array is the one whose element 1 is
+    at `disp + 1`.
+    """
     for base, tag in ((UNITS_BASE, 'U'), (BASEUNITS_BASE, 'BU')):
         d = v - base
+        if element0 and 0 <= d + 1 < UNIT_SIZE:
+            for name, fbase, esize, count in UFLAT:
+                if fbase == d + 1 and count > 1 and esize == 1:
+                    return f'{tag}.{name}[index]'
         if 0 <= d < UNIT_SIZE:
             f = _lookup(UFLAT, d, (('EnchantmentFlags', ENC_BY_ID),))
             if f:
@@ -183,7 +202,7 @@ def disassemble(exe, va, length, raw=False, proc=None):
     guardcalls = {i.address for i in insns
                   if i.mnemonic == 'call' and _branch_target(i) in guards}
 
-    def annotate(op):
+    def annotate(op, gd_reg=None):
         def sub_ebp(m):
             v = int(m.group(2), 16) * (-1 if m.group(1) == '-' else 1)
             return m.group(0) + (f'{{{loc[v]}}}' if v in loc else '')
@@ -196,11 +215,18 @@ def disassemble(exe, va, length, raw=False, proc=None):
             # same values extensively.  In this routine wizard fields are
             # addressed with the independently established eight-byte-scaled
             # wizard-stride index, so require that shape before consulting the
-            # WizardT map.  Absolute Units/BaseUnits displacements remain safe
-            # to resolve regardless of the index expression.
+            # WizardT map.  Absolute Units/BaseUnits displacements are resolved
+            # whatever the index expression, with two exceptions: a register
+            # just loaded from the data-block pointer and used alone addresses a
+            # GameDataType member (`GD.Maxunits` overlaps the nonexistent
+            # BaseUnits[0]), and two unscaled registers address element 0 of a
+            # 1-based array.
             if re.search(r'\bebp\b', mem):
                 return mem
             allow_wizard = bool(re.search(r'\*\s*8\b', mem))
+            regs = re.findall(r'\be(?:[abcd]x|[sd]i|sp)\b', mem)
+            gd_only = gd_reg is not None and regs == [gd_reg] and '*' not in mem
+            element0 = len(regs) == 2 and '*' not in mem
 
             def sub_abs(mm):
                 # A NEGATIVE displacement is never a record-base offset -- the
@@ -209,7 +235,8 @@ def disassemble(exe, va, length, raw=False, proc=None):
                 # because it carries the same *8 index scale.
                 if mem[max(0, mm.start() - 2):mm.start()].strip().endswith('-'):
                     return mm.group(0)
-                nm = name_disp(int(mm.group(1), 16), allow_wizard)
+                v = int(mm.group(1), 16)
+                nm = name_gd(v) if gd_only else name_disp(v, allow_wizard, element0)
                 return mm.group(0) + (f'{{{nm}}}' if nm else '')
 
             return re.sub(r'0x([0-9a-f]{2,8})', sub_abs, mem)
@@ -263,8 +290,10 @@ def disassemble(exe, va, length, raw=False, proc=None):
     # another routine's local names cannot be mistaken for this one's.
     lines = [f'; ebp locals: {named or "none -- no TD32 routine contains this address"}']
     pending = 0
+    gd_reg = None
     for insn, addr, idx in out:
         if insn is None:
+            gd_reg = None
             if pending:
                 lines.append(f'          ... {pending} guard call(s)')
                 pending = 0
@@ -283,7 +312,9 @@ def disassemble(exe, va, length, raw=False, proc=None):
                 tgt = f'   ; {byva[t]}'
         lbl = '>' if insn.address in targets else ' '
         lines.append(f'{lbl}{insn.address:06X}  {insn.mnemonic:<7} '
-                     f'{annotate(insn.op_str)}{tgt}')
+                     f'{annotate(insn.op_str, gd_reg)}{tgt}')
+        m = re.fullmatch(rf'(e\w\w), dword ptr \[0x{DATA_BLOCK_PTR:x}\]', insn.op_str)
+        gd_reg = m.group(1) if insn.mnemonic == 'mov' and m else None
     if pending:
         lines.append(f'          ... {pending} guard call(s)')
     return lines
