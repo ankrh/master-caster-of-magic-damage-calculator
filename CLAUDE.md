@@ -184,6 +184,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   computer's choice is taken to follow it. A card that states such a unit as summoned in the
   combat (in MoM 1.31 and CP 1.60 a combat-only summon type, in CoM 1 a card marked Combat
   Summoned) is an invalid matchup in a water battle.
+  In CoM2 the same holds for a card marked Combat Summoned whose summon the combat spellbook
+  refuses on every square of its side (`Reference docs/Caster binary/F856.2.evidence.md`).
 - In CoM 1, a card marked Raise Dead or Animate Dead states a unit killed by regular damage in
   this combat after the combat-start passes and returned by that spell (`com1:0xAB04D`,
   `0xAB474`). The target the engine takes for a caster other than player 0 (`DS:0x4995`,
@@ -236,6 +238,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   (`com1:0x8F0F2..0x8F106`). The other reads of player 0 change nothing the calculator publishes
   and are not modelled beyond the ported routines
   (`Reference docs/DOS reconstructed/F444.player-zero.evidence.md`).
+- In CoM2 card A's side is player 0, the human, and card B's side is player 1, a wizard rather
+  than the neutral player 15 (`Reference docs/Caster binary/F853.evidence.md`). A count of the
+  players holding an effect ranges 0 to 14, and of holders owning neither card's side 0 to 12.
 - In CoM 1 a card's Eternal Night control states that the wizard of the card's original side holds
   Eternal Night, and the globals' Eternal Night count, 0 to 3, states how many players who own
   neither card's side hold it (`com1:0x90B11`). In CoM2 the same two controls state the same
@@ -260,6 +265,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   buildings (`City_Best_Weapon`, `com1:0xED2B4`). The Orihalcon mark states that
   `City_Best_Weapon` granted Orihalcon with the unit's weapon quality (`0xED376`), and is refused
   on a unit created with none.
+  In CoM2 the grants are those `CreateUnit.CAS` makes for a unit a city builds
+  (`Reference docs/Caster binary/F854.1.evidence.md`).
 - A custom card's unit answers an engine test of its unit-type row against a range of rows
   (MoM 1.31 `Calc_Unit_Level`'s tests against Magic Spirit's row, `0x97654` and `0x977EF`) from
   its Fantastic control: a non-Fantastic custom card is below the first summoned creature's row,
@@ -288,6 +295,11 @@ Where the calculator cannot know what happened before the click, these rulings d
   target is not applied; the spell's own admission is. CoM 1's combat-start pass acts on the units
   before the first action (`com1:0x6C580`: Cloud of Shadow's Mana Leak and Terror, from
   `0x9E8C0`); it is a combat-start pass, not a round before the click, and runs.
+  In CoM2 the click is made in card A's side's first half-turn after one of card B's side's (user,
+  2026-10-27). The half-turns before it are not simulated (user, 2026-10-26): what was cast or
+  done in them is stated by the controls, and the requests run before the `CombatEndTurn` that
+  starts card A's side's half-turn (user, 2026-10-27), whose reset of that side's units runs
+  (user, 2026-10-26) (`Reference docs/Caster binary/F857.1.evidence.md`).
 - In CoM 1 every Terror cower roll before the click (`com1:0x6C763`) is taken as resisted, so Terror
   stops no unit. A marked Terror states that the opposing side holds Terror (combat enchantment
   `0x10`/`0x11`) and that the preparation pass has marked the unit (`0x6C73D`). In CoM2 too, every
@@ -337,6 +349,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   In CoM 1 a Combat Summoned unit's stored level is the 0 `Create_Unit` stores
   (`com1:0x97CF5`): no `Calc_Unit_Level` store reaches it before the click, so Crusade and the
   Warlord retort raise it only through `BU_Apply_Level_Bonus`'s Heroism floor (`com1:0x8F8EE`).
+  In CoM2 it is `UnitEXPToLevel` of the card's stated experience
+  (`Reference docs/Caster binary/F854.1.evidence.md`).
 - A unit of a Fantastic type row is stated as the game creates it, at level 0 with no weapon
   quality (MoM 1.31 and CP 1.60 `Create_Unit`, 0x97C9A, 0x97CFC; CoM 1 0x97CF5, 0x97D1B), except
   that Zombies, and in MoM 1.31 and CP 1.60 Werewolves, keep the card's weapon quality, since the
@@ -344,6 +358,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   com1:0x9C460; Lycanthropy, 0xADA5A in all three, whose CoM 1 form clears the weapon quality at
   com1:0xADA77). A unit that Chaos Channels, Black Channels or Undead makes Fantastic keeps its
   level and weapons.
+  In CoM2 such a unit is the one `NewUnit` creates, with none of `CreateUnit.CAS`'s grants, and a
+  Werewolf the one `WereWolfEffect` makes of the unit it converts
+  (`Reference docs/Caster binary/F854.1.evidence.md`, `F854.4.evidence.md`).
 - The grid the click reads (MoM 1.31 `0x6D3EE`'s) is filled from the records at the click, and
   the `Image_Effect` it reads for each unit is the one the redraw pass (MoM 1.31 `0x774FB`)
   computes from those records, the units' squares included. The game's fill reads whichever
@@ -358,6 +375,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   other kind (MoM 1.31 `Battle_Unit_Attack`, `0x9AE5C`..`0x9AEE1`: a ranged click it resolves as
   melee, or a melee click it resolves as a ranged attack), the click is refused: both sides deal
   zero damage, and the reason names the engine test that would have changed the attack.
+  In CoM2 the control states that the player clicks without Shift when ticked and holds Shift when
+  unticked (`Reference docs/Caster binary/F521.evidence.md`).
 - A melee click is made by an attacker whose shots are spent. When the Ranged attack control is
   unticked and the attacker's ranged attack is one the game spends (MoM 1.31
   `Battle_Unit_Has_Ranged_Attack`: a missile, boulder or magic ranged type), the click is made
@@ -366,11 +385,12 @@ Where the calculator cannot know what happened before the click, these rulings d
   or, outside CoM 1, mana. The engine's own choice of exchange then makes the melee attack the
   control states. Thrown, breath and gaze attacks are unaffected. A ranged click keeps the
   ammunition and mana the rulings above state.
+  In CoM2 no spent-shots record is stated (`Reference docs/Caster binary/F521.evidence.md`).
 - A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
   Crusher, or in CoM 1 also by Disrupt or Cracks Call (`com1:0x82EC9`), which store the same value.
   Damaged city walls are walls whose every segment is damaged. In CoM2 a damaged segment is one in
-  state 2 of the combat wall-state array, which `destroywall` stores after a Wall Crusher attack
-  (`Combat.AttackAndWallHelpers.pas`:324–329; `Combat.PerformAttacks.pas`:92, 147).
+  state 2 of the combat wall-state array, which Wall Crusher, Disrupt or Cracks Call leave
+  (`Reference docs/Caster binary/F856.3.evidence.md`).
 - Card A's unit makes the click and is the tactical attacker; card B's is the tactical
   defender. Which side is the strategic attacker and which the strategic defender is stated by
   the globals' Overland defender control, and a city on the combat square belongs to the
@@ -388,6 +408,9 @@ no other state and are not combat participants. The receiving unit reads the ent
 current owner as the engine does (:2512–2518).
 
 In MoM 1.31, CP 1.60 and CoM 1, the Ally has Wind Walking control states that another unit of the card's original side holds Wind Walking. The engine's water participation test (MoM 1.31 `FUN_9E979`) reads that unit as one of the side's units; it supplies no other state and is not a combat participant.
+
+In CoM2 the control states the same, with that unit on the combat tile
+(`Reference docs/Caster binary/F459.1.evidence.md`).
 
 - In every version, city context is fixed before preparing units. A city is present exactly
   when City walls is not None or a city enchantment is selected. City positions alone do not
@@ -413,6 +436,7 @@ In MoM 1.31, CP 1.60 and CoM 1, the Ally has Wind Walking control states that an
   both sides deal zero damage with a reason. In the DOS versions, Wall names the twelve
   boundary squares of the city's 4x4 and Inner its four inner squares, whether walls are present
   or not.
+  CoM2 is the same, for the 4x4 `Insidewalls` names (`Reference docs/Caster binary/F459.6.evidence.md`).
 
 ## Deliberate deviations
 
@@ -471,6 +495,10 @@ flavour of CoM2.
 The three DOS builds share one port of each routine, with the reconstruction's `BUILD` branches
 at the sites where the builds' code differs. CoM2 and Warlord share the routines of their one
 `Caster.exe`, and each has its own script functions and INI data.
+
+The exact-distribution solver is one engine-free core shared by both engines; each engine supplies
+its own step kinds, kernels, plan and sampler, in its own wasm build, so the core holds no game
+rule (user, 2026-10-25; `Reference docs/Modern solver design.md`, option (c)).
 
 Detailed card results are exact distributions computed in closed form. The state carried through an attack is a
 joint distribution over both sides' engine records, each with the damage the click holds pending

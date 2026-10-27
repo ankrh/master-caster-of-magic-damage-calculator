@@ -208,10 +208,10 @@ effect; citations are under `Reference docs/Caster binary/`.
 
 Approved 2026-10-25 by the user in conversation. Category: **decision**. As F818 for CoM 1: for
 each CLAUDE.md Ruling and deviation that cites DOS addresses or names DOS versions, propose its
-CoM2 form or its absence through `PROPOSALS.md`. In CLAUDE.md since 2026-10-25: the not-offered paragraph,
+CoM2 form or its absence through `PROPOSALS.md`. In CLAUDE.md: the not-offered paragraph,
 the random-outcome spells, Discipline's cast layer, Combat Summoned and Lesser Demon, Eternal
 Night, Chaos Surge, Blazing Eyes and Ruler of Underworld, Terror, Entangle, the custom card's
-ammunition and record, damaged walls, and the received bonuses. In `PROPOSALS.md` since 2026-10-26: the
+ammunition and record, damaged walls, the received bonuses, the
 damaged walls' Disrupt and Cracks Call, the rounds before the click, the Ranged attack control, the
 spent shots, the card sides and holder counts, the stored level, the Fantastic rows, the city-build
 grants, water summons, the ally's Wind Walking and City positions. Need no CoM2 sentence, the general
