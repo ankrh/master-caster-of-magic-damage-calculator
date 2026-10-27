@@ -1,0 +1,106 @@
+# CoM2 apparent bugs
+
+Behaviour of CoM2 1.05.11's `Caster.exe` (also Warlord's) and of the CoM2 base scripts that looks
+like a programming mistake. The calculator reproduces each one (`CLAUDE.md`, *Purpose and scope*),
+so this list is for knowing where the game departs from what it evidently means, and for questions
+to the game's author. Each entry points to the evidence that owns the detail; re-verify there
+before relying on an entry. Entries are suspected bugs, not findings that the author confirmed.
+
+## Combat resolution
+
+- **Blur protects the wrong side on the counterattack.** `ApplyAttack` reads Blur from
+  `CGADEnemy`, the side opposite the side whose turn it is, not the defender's side. The initial
+  strike reads the target's Blur, but the counterattack reads the counterattacker's own Blur, so
+  an army's Blur weakens its own retaliation. `Caster binary/Combat.ApplyAttack.R5.2c.evidence.md`
+  (H1); a question to the author is `TASKS.md` H1.
+- **A multi-figure defender's front-figure wound is overwritten, not added.** Each attacking
+  figure's volley is defended by one `DefenseRoll`, and every further defending figure the volley
+  spills into rolls again. At the end of the volley the front figure's damage is set to what the
+  volley left (`topfdam := dam2`, a `mov` at `$005B3158`). When the volley did not spill, that
+  drops the wound the figure already had, from earlier volleys or from before the attack, so later
+  volleys spill later and fewer defending figures roll defence. Direct-damage spells add instead
+  (`Inc(topfdam, dam)`, `Caster binary/Spells.DamageSpells.pas`:229).
+  `Caster binary/Combat.ApplyAttack.pas`:604–618; `Modern solver design.md`, *One `ApplyAttack` call*.
+- **An exact kill carries over as a wound.** The spill test is `dam2 + topfdam > HpPerFigure`,
+  strict, so damage that exactly kills the front figure does not spill, and the store above then
+  counts it as a wound on the next figure (same lines).
+- **Destruction replaces irrecoverable damage instead of adding to it.** It stores 150 with a
+  `mov` (`$005B2DC2`), discarding Exorcise or Stoning damage already booked in the same call.
+  `Caster binary/Combat.ApplyAttack.R5.2c.evidence.md`.
+- **Bless's defence bonus never applies against breath or gaze.** The test lacks the `or isbreath`
+  its two neighbours have (`$005966B8..$00596703`), although the helptext promises it.
+  `Source discrepancies.md` (H2); a question to the author is `TASKS.md` H2.
+- **Cause Fear's Death Immunity shortcut reads the base record** (`$005B1D1C`), so Death Immunity
+  that recalculation grants, as Undead does, does not take it. `Caster binary/CoM2 binary - combat flow.md`.
+- **Area damage spells ignore a wounded front figure.** `DamageSpell`'s area branch reads
+  `TopFigureDamage` but never uses it. `Caster binary/CoM2 binary - direct spells.md`.
+- **The Teleporting and Merging city-wall override runs only in the AI's simulation**
+  (`simul = True`); both real attack callers pass False. Not yet checked beyond the reconstruction.
+  `Caster binary/Combat.ApplyAttack.pas`:440–443.
+- **`PerformRangedAttack` tests Wall Crusher on the `CAAttackerunit` global, not on its attacker
+  parameter;** whether the two can differ is open. `Caster binary/F856.3.evidence.md`.
+- **A combat-summoned unit that dies of mostly undead damage keeps both death flags.**
+  `Caster binary/CoM2 binary - damage and healing.md`.
+
+## Unit recalculation
+
+- **`IsDeathUnit` misses a unit that is Undead alone** in the No Heal case (BUG-Q31), and a unit
+  can test as both Chaos and Death. `Caster binary/Q31.evidence.md`.
+- **Spell Ward decides realm membership three ways:** by `race` for Nature, Sorcery and Life, and
+  by the Chaos and Death predicates for the other two, so a unit converted earlier in the pass is
+  warded inconsistently. `Caster binary/CoM2 binary - unit recalculation.md`.
+- **The three Warps assign the display penalty instead of adding to it,** so the hover shows the
+  wrong modifier; the stats themselves stack correctly. Same file.
+- **Black Prayer's writes are ungated,** so a unit without a Thrown attack ends at Thrown −1; a
+  later clamp masks the strengths but not resistance. Same file.
+- **Darkness gives Death units +k to attack and defence but only +1 resistance,** and its Life
+  and Death branches gate differently. Same file; the file and `Units.RecalculateUnits.pas`
+  disagree on the Life branch's guards.
+- **Entangle's movement loss is undone for fliers** by the Flight minimums applied after it
+  (movement only). Same file.
+- **Lionheart's HP bonus has no floor of 1,** where Endurance's has. Same file.
+- **The Chosen rule sets only the calculated `Fantastic`,** so tests of the base flag, such as the
+  Moons and Nature Conjunction, miss it. Same file.
+- **The level-bonus loader binds `[Hero]ToDefend` to both arms,** so `[Normal]ToDefend` is never
+  read. Inert with the shipped values. `Caster binary/D21.evidence.md`.
+
+## Spell admission
+
+- **Animate Dead waives Magic Immunity for player 0's units, not the caster's.** The helptext
+  says the spell raises "one slain enemy (not protected by magic immunity) or ally unit". The
+  target list instead admits a Magic Immune unit only when its owner is literally 0
+  (`$005BF388..$005BF3BE`). This is right for the human, but a computer caster cannot animate its
+  own Magic Immune units and can animate the human's. Marking only an enemy unit Combat Summoned
+  (`$005CD453..$005CD4B3`) is as the helptext describes: "Animated enemy units return to death
+  after the battle is over." `Caster binary/F856.1.evidence.md`.
+- **Regeneration's threshold for a computer caster is 0,** so the computer is refused on every
+  unit whose base regeneration is not negative. `Caster binary/F368.evidence.md` (A7).
+- **The group-15 and group-16 "normal unit" tests read `Fantastic` from different records** (base
+  and calculated); whether this ever changes a result is open. `Caster binary/F264.1.evidence.md`;
+  `TASKS.md` F293.
+- **Resist Elements compares the unit's index with 81,** apparently meant as a spell or type id.
+  `Caster binary/F264.1.evidence.md`, `F368.evidence.md` (C11).
+- **The `Missile` spell flag is checked against Cold Immunity, not Missile Immunity,** in both
+  target screens. Latent: no CoM2 spell sets the flag. `Caster binary/F856.2.evidence.md`,
+  `F347.evidence.md`.
+- **Animate Ammo reads `Fantastic` from the base record,** where the rest of the combat screen
+  reads the calculated one. `Caster binary/F856.2.evidence.md`.
+
+## Inert with the shipped data
+
+- **Fire, Cold and Poison tags are read from `SpellTable[0]` for unit attacks,** having no
+  `spellid > 0` guard; a mod tagging record 0 would make the matching immunity block every attack.
+  `Caster binary/Combat.ResolutionHelpers.R5.2e.evidence.md`.
+- **Two `MODDING.INI` keys sit under `[Spells]`,** `CracksCallEffectScript` and
+  `MysticSurgeScript`, where the game reads `[Scripts]`; the compiled defaults match.
+  `Caster binary/F855.evidence.md`.
+- **Node placement draws `y` from `PlaneSizeX`,** for nodes and towers. `Caster binary/F459.11.evidence.md`.
+- **`LairOn` writes outside its table for an empty city slot.** `Caster binary/F827.evidence.md`.
+
+## Script interpreter
+
+The `.CAS` interpreter that runs `CreateUnit.CAS` groups every operator to the right with no
+precedence, evaluates both sides of `%AND`/`%OR`, runs an `ELSE` not directly after `}`
+unconditionally, counts braces inside strings, and halts on a second surplus `)`. A `FindVar` on
+root −1 loops forever, and a nested `RunScript` reruns the current script.
+`Caster binary/F854.3b.evidence.md`, `F854.3d.evidence.md`, `F854.3a.evidence.md`.
