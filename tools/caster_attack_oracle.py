@@ -2,16 +2,19 @@
 """Run Caster.exe's own attack routine over a stated engine state, with every die under control.
 
 The counterpart of `attack_oracle.py` for `Caster.exe`. The version, the machine and the engine
-state (units, wizards, map, combat entry, overland and combat requests) are `caster_oracle.py`'s
-(`Oracle.run`), with its conventions and its answers to the requests' draws. Then, each step the
+state (units, wizards, map, combat entry, the half-turns before the click, overland and combat
+requests, the records at the click) are `caster_oracle.py`'s (`Oracle.run`), with its conventions
+and its answers to the draws. Then, each step the
 game's own routine unless marked CONVENTION:
   0. `@Combat@CheckCombatEnd` ($5BB800), which `@Ui@CombatUI` calls first ($6D38C4, through
      `@Castercore@CheckCombatEnd`) and on True returns ($6D38CB) without reaching the click
      (`CombatattackOrderByHuman`, $6D3B16): a side with no unit `incombat` and not `dead` ends
      the combat. CONVENTION: its `@Combat@Combatend` call is not run. Where it ends the combat,
      or where the attacker or defender is `dead` though both sides keep a living unit (a dead
-     defender is no click target: `@Combat@CombatUnitOnTile`, $5B411C, skips `dead` units; the
-     test for a dead attacker is not reconstructed, TASKS.md F459.8), the matchup is one combat
+     defender is no click target: `@Combat@CombatUnitOnTile`, $5B411C, skips `dead` units; no
+     test at the click keeps a dead attacker from making it, only the freshness of its selection,
+     `Caster binary/F459.8.evidence.md`, *What keeps a dead attacker from making the click*), the
+     matchup is one combat
      entry cannot construct (CLAUDE.md, Rulings): "refused" names why, steps 1 to 4 do not run,
      and the results are those of no attack, every change 0.
   1. CONVENTION the routine: `@Combat@PerformMeleeAttack(au, du)` ($5B35A4) or
@@ -36,8 +39,9 @@ game's own routine unless marked CONVENTION:
        - `UnitRecalculateEnabled` (`[$709AF8]^`) is set, the version's `MASTER.CAS` defines
          `EncTacticalRetreat`, and a unit the recalculation visits (not `dead`, `incombat`) has
          that flag in its `BaseUnits.CombatEnchantmentFlags`: `UnitCalc.CAS` then deals it 1000
-         damage (Warlord `UnitCalc.CAS`:1638, :1648). The recalculations of `caster_oracle.py`'s
-         combat entry already deal it, so a card unit stated with the flag is dead at step 0,
+         damage (Warlord `UnitCalc.CAS!NOTACTICRETREAT!-7 "GETCOMBATENCHANTMENTFLAG(U,EncTacticalRetreat,0)=0"`,
+         `UnitCalc.CAS!NOTACTICRETREAT!+3 "IF GETCOMBATENCHANTMENTFLAG(U,EncTacticalRetreat,0) THEN"`).
+         The recalculations of `caster_oracle.py`'s combat entry already deal it, so a card unit stated with the flag is dead at step 0,
          and the rule fires only for one that survives 1000 damage.
      Otherwise the call writes nothing reported. Every memory operand of the compiled routine
      ($599920..$5A7A70) and its compiled callees with a `BaseUnits` displacement writes only
@@ -47,14 +51,22 @@ game's own routine unless marked CONVENTION:
      none calls `Random` or names `RandSeed` or a `Dealdamage` accumulator. CoM2's unit scripts are
      disabled (`MODDING.INI` `UnitRecalculateEnabled=0`). Warlord's `UnitCalcPre.CAS` and
      `UnitCalc.CAS`, tactical-combat code included (`EnterCombat.CAS` raises `TACTICALCOMBAT`,
-     `caster_oracle.py` step 8), write no damage, `dead` or `bonushp` field and no accumulator
+     `caster_oracle.py` step 9), write no damage, `dead` or `bonushp` field and no accumulator
      except through that `DEALCOMBATDAMAGE`. The tactical-combat code's other `BaseUnits` writes
-     (`UnitCalc.CAS`:478..:1210 and after :1471; `UnitCalcPre.CAS`:1430, :1705..:1793) are
-     `ChargesLeft` (`UnitCalc.CAS`:1597..:1634), the first-turn `EncLiftedShip` clear (:682) and
-     Frenzy's `EncNoHeal` (:523), none reported. Their only `RND` draws are in `UnitCalc.CAS`'s first-turn
-     combat-map blocks (:712..:990), each behind a `MASTER.CAS` switch only `EnterCombat.CAS`
-     raises and the block itself lowers; `caster_oracle.py`'s recalculation after the script
-     reaches them first, and halts there on a draw.
+     (`UnitCalc.CAS!ENDOFTACTICALCOMBAT!-732..+0 "IF (TACTICALCOMBAT=0) THEN" "!ENDOFTACTICALCOMBAT!"`,
+     those after `UnitCalc.CAS~"IF (TACTICALCOMBAT=0) THEN { HALT; }"`,
+     `UnitCalcPre.CAS!NOTREGULARACTIVETURN!-10 "IF (TACTICALCOMBAT>0) THEN"` and
+     `UnitCalcPre.CAS!NOTTACTICALCOMBAT!-88..+0 "IF (TACTICALCOMBAT=0) THEN" "!NOTTACTICALCOMBAT!"`)
+     are `ChargesLeft`
+     (`UnitCalc.CAS!NOREDBOTTON!-5..+32 "SETSTAT(U,SChargesLeft,1,0)" "SETSTAT(U,SChargesLeft,1,0)"`),
+     the first-turn `EncLiftedShip` clear
+     (`UnitCalc.CAS!DROPSHIP!-3 "SETENCHANTMENTFLAG(U,EncLiftedShip,1,0)"`) and Frenzy's
+     `EncNoHeal` (`UnitCalc.CAS!NOTFRENZY!-3 "SETCOMBATENCHANTMENTFLAG(U,EncNoHeal,1,1)"`), none
+     reported. Their only `RND` draws are in the first-turn combat-map blocks
+     (`UnitCalc.CAS!NOTSNEAKATTACK!+2..+280 ": more rocks in the hill :" "NEXT X;"`), each behind a `MASTER.CAS` switch only `EnterCombat.CAS`
+     raises and the block itself lowers; `caster_oracle.py`'s combat entry, whose `Normalcombat`
+     recalculates after the script, reaches them first, and answers their draws from the
+     combat's "draws".
 A city cannot be stated (`caster_oracle.py` cannot write `CityT`): a spec with "city" halts.
 
 Results. Nothing is capped. Per side ("attacker" is card unit `attack.attacker`):
@@ -219,7 +231,7 @@ class Attack:
         m, snap = start or co.machine(version)
         m.restore(snap)
         self.m = m
-        o = self.oracle = co.Oracle(m)
+        o = self.oracle = co.Oracle(m, version)
         try:
             slots = o.run(spec)
         finally:

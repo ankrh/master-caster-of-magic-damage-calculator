@@ -19,14 +19,13 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Category: other. |
 | 4 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Category: other. |
 | 5 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
 | 6 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
 | 7 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F858. Category: faithfulness. |
 | 8 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
 | 9 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
-| 10 | **F859** | CoM2 combat start, ported. Needs F459, F461.2. Category: faithfulness. |
+| 10 | **F859** | CoM2 combat start, ported. Needs F461.2. Category: faithfulness. |
 | 11 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
 | 12 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
 | 13 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
@@ -179,7 +178,7 @@ effect; citations are under `Reference docs/Caster binary/`.
   counts of holders, the latter labelled Blazing Eyes holders. The counts' ranges wait on the
   player count (F853; `GD.Wizards[0..13]`, `Caster binary/F852.evidence.md`).
 - Globals once reconstructed: Cloud of Shadow, whose reader is not confirmed (no read in
-  `RecalculateUnits`; the helptext implies a combat-start store, F459); Wall of Darkness (the
+  `RecalculateUnits`; the helptext implies a combat-start store, F859); Wall of Darkness (the
   ranged-target test); the node aura (`NodeAuraType`'s body). The node aura's form: CoM2 reads it at each unit's own overland tile
   (`Units.RecalculateUnits.pas`:1958), and combat entry stores `CombatNode` from the combat tile
   (`Caster binary/F459.1.evidence.md`); if the attacker reads the combat tile, one globals select
@@ -214,8 +213,8 @@ The section, key and compiled default of each `MODDING.INI` value the code reads
 ## F859 — CoM2 combat start
 
 Approved 2026-10-25 by the user in conversation. Category: **faithfulness**. As F455.3 for CoM 1:
-the combat-start schedule F459 reconstructs, ported, so the click reads the records it leaves.
-Needs F459, F461.2.
+the combat-start schedule the F459 evidence reconstructs (`Caster binary/F459.1.evidence.md` and
+its sequels), ported, so the click reads the records it leaves. Needs F461.2.
 
 ## F860 — CoM2 fixtures and UI suites
 
@@ -264,15 +263,6 @@ first-turn sneak-attack, Stasis and lifted-ship effects (`COMBATACTIVESIDE`, `CO
 hashed from `BASETURN`, the combat tile and the unit's slot (Great Unbinding, Time Stop, Gods Play
 Dices, the city curses), which the calculator cannot know. F829's leads: the click falls in card
 A's side's active turn; a Ruling in the spirit of the landed-curse Ruling.
-
-## F459 — the oracle's combat entry
-
-Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-25.
-Category: **other**. The reconstruction is `Caster binary/F459.1.evidence.md` and F459.2–F459.10.
-What remains (user, 2026-10-21, from F825): the reconstructed order replaces
-`tools/caster_oracle.py`'s combat-entry convention, and `@Preparecombat@CombatInitialize` is
-reconsidered for it. What it must do before an attacking human's click waits on the decision on
-the computer's half-turn (`Caster binary/F459.8.evidence.md`, `F459.10e.evidence.md`).
 
 ## F460 — CoM2 records and translator
 

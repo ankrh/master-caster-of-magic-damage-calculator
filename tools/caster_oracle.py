@@ -61,47 +61,62 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      `@Spells@SpellEffect(sp, w)` ($5C47E4). Which caller admits an overland target is not
      established (`F346.evidence.md`, *Spell-93 admission*): CONVENTION, the admission named.
   7. Without `combat`: `RecalculateUnits(False, -1, -1, -1)`, and the records are read.
-  8. With `combat`, CONVENTION combat entry, which `TASKS.md` F459 has not reconstructed:
-     combat X, Y and plane are written as `@Preparecombat@Movetocombat` writes them
-     ($59457B..$594597); the attacker and defender players are written to `[$7092AC]^` and
-     `[$70A22C]^` (`F250.2.combat.reconstruction.md`); `@Vars@CombatCity` (`[$709F14]^`) :=
-     `@Map@cityontile(plane, x, y)` ($5D8F20) on the combat tile, `CombatInitialize`'s store
-     ($594DB9..$594DDB) and the only write of it; with `CombatCity > 0`, `CombatInitialize`'s two
-     city-gated stores into the combat state `[$70969C]^` ($594DE2..$594E8B): city enchantment 27
-     present (`> -1`) writes dword +$10 := 70, and city enchantment 7 present writes dwords +$28,
-     +$38, +$30, +$2C := 2, in that order (its clear of that state before them, $594D52..$594DB7,
-     clears what startup already left zero); every unit's `BaseUnits.incombat` is 1 and
-     its combat square `cox`, `coy` is its stated `square`, default (11 + unit index, 11), squares
-     `@Combat@Isvalidcombattile` ($5B15C0: 13 <= x + y <= 31, |x - y| <= 9) admits; each side's
-     stated combat enchantments are written to the combat state `[$70969C]^`, side s
-     (`CGDefender` 1, `CGAttacker` 2) element k at `+ s*$190 - $190 + (k-1)*4`
-     (`Units.RecalculateUnits.pas`, `inferred_CombatStateT`), after the city-gated stores. The
-     game's own combat initialization, `@Preparecombat@CombatInitialize` ($594D4C), is not run as
-     a whole: on this
-     state it leaves CoM2's target off its square and halts Warlord in a script error. Then
-     `RecalculateUnits(True, -1, -1, -1)`, the call `CombatSpellEffect`'s tail makes ($5CBBDC).
-     Then the EnterCombat script, which is `CombatInitialize`'s last call, after its own
-     `RecalculateUnits(True, -1, -1, -1)` ($594F9C): `@Scripts@RunScript([$70A260]^, True)`
-     ($594FCF..$594FD8; `[$70A260]^` is the name `GameInitialize` reads from `MODDING.INI`'s
-     `EnterCombat` key, $6352D6..$6352FA). `CombatInitialize` exports no script variable to it.
-     CoM2's `EnterCombat.CAS` is comment-only. Before it, CONVENTION the map's unit tables are
-     current, as the game keeps them: `@Map@RefreshUnitsOnMapStatus(True)` ($5D8FB0, which the
-     game calls after loading a game and at the end of each turn) rebuilds the tile unit lists
-     the script's `NOFUNITSONTILE` and `UNITONTILE` read, and writes each unit's `otherplanex`
-     and `otherplaney`. CONVENTION, CLAUDE.md's Ruling that the battle is tactical combat: the
-     script's own test of it, Warlord `EnterCombat.CAS`:27 `IF (SCORINGOPTION(SStrategicCombat)=0)
-     %AND ( (A=0) %OR (D=0) )`, is taken as true. The condition is evaluated as written
-     (`@Scripts@EvaluateBoolean` $58347C, the `IF` handler's) and its result replaced by 1 on
-     return; the script's other reads of `A`, `D` and the scoring options are untouched, and
-     every later test of tactical combat reads the `TACTICALCOMBAT` switch the script raises. A
-     script with no such test runs unchanged; a test found other than once halts. Then
-     CONVENTION `RecalculateUnits(True, -1, -1, -1)`, so that the records reflect the script:
-     where the game next recalculates before a click is not reconstructed (F459). No round is
-     run after entry, so the scripts read the first turn as `EnterCombat.CAS` leaves it
-     (`COMBATTURN` 0, `COMBATACTIVESIDE` 1 under the Ruling); `CombatEndTurn.CAS` is not run.
-     The units the script's per-unit loop visits are those on the combat tile's overland stack.
-     The combat tile defaults to the first unit's overland tile.
-  9. Combat requests, each: `TargetIndex` (`[$70802C]^`) is the target and the casting player
+  8. With `combat`, the end of the attacking stack's move (`@Renderui@ShowAnimation` arm 1,
+     `F459.11.evidence.md` T2), which leaves the moving units on the combat tile; the spec puts
+     on that tile whichever units take part: `@Map@RefreshUnitsOnMapStatus(True)` ($677DCD),
+     which rebuilds the tile unit lists and writes each unit's `otherplanex`/`otherplaney`, and
+     `RecalculateUnits(False, plane, x, y)` on the combat tile ($677DF2). The move's start tile
+     is not stated, so its recalculation ($677E10) is not run. The combat tile defaults to the
+     first unit's overland tile.
+  9. Combat entry (`F459.1.evidence.md`, *Combat-entry schedule*). CONVENTION combat X, Y and
+     plane are written as `@Preparecombat@Movetocombat` writes them ($594583..$594597), and the
+     attacker and defender players to `[$7092AC]^` and `[$70A22C]^` as
+     `@Preparecombat@nonlaircombat` writes them ($5942BC, $594343); its cancel and treaty stops
+     are not run, and a spec its first stop or its city store contradicts halts: attacker and
+     defender equal (Stop A, $594354), or a city on the combat tile not owned by the defender
+     ($594315). One side is player 0, the human, whose click this is (`F459.8.evidence.md`,
+     *Which half-turn holds the click*); a spec without one halts. Then the game's own
+     `@Preparecombat@ContinueAttacking` ($5946F4): `CombatInitialize` ($594D4C) whole (the clear
+     of the combat enchantments, `CombatCity` and the city's combat-state seeds, the Sky Fires
+     schedules, `CombatNode`, `InitIncombatStatus`'s `incombat`, which admits the units on the
+     combat tile, a recalculation, the combat skills and the EnterCombat script), then, the
+     battle not being strategic, `ContinueAttacking2(True)` and `@Combat@Normalcombat` ($5BE6C8):
+     the combat terrain, the combat city, `CombatUnitStartingPosition`'s squares, moves,
+     ammunition, mana and charges, and `RecalculateUnits(True, -1, -1, -1)`. A run in which
+     `Normalcombat` does not store `CD.Turn` 1 ($5BE6FF) halts. The EnterCombat script is
+     `MODDING.INI`'s `EnterCombat` (`[$70A260]^`, $6352D6..$6352FA); CoM2's is comment-only.
+     CONVENTION, CLAUDE.md's Ruling that the battle is tactical combat: the script's own test of
+     it, Warlord `EnterCombat.CAS~"MASTERVARSET TACTICALCOMBAT = TACTICALCOMBAT + 1"`, is taken as
+     true. The condition is evaluated as written (`@Scripts@EvaluateBoolean` $58347C, the `IF`
+     handler's) and its result replaced by 1 on return; the script's other reads are untouched,
+     and every later test of tactical combat reads the `TACTICALCOMBAT` switch the script raises.
+     A script with no such test runs unchanged; a test found other than once halts.
+ 10. The half-turns before the click (CLAUDE.md, Rulings: in CoM2 the click is made in card A's
+     side's, player 0's, first half-turn after one of the other side's). Round 1 opens with the
+     defender's half-turn and each `@Combat@CombatEndTurn` ($5BB9DC) starts the other side's
+     (`F459.8.evidence.md`), so with player 0 the attacker one `CombatEndTurn` starts its
+     half-turn, and with player 0 the defender a first one starts the attacker's and a second
+     one player 0's, in round 2. Each `CombatEndTurn` is followed by the `@Combat@CETProcess`
+     phases ($5BD2AC), one call per frame as `@Ui@ProcessUI` makes them while
+     `CD.CombatEndPhase > 0` (`F459.10.evidence.md`), until the phase returns to 0. A phase that
+     fires sets a trigger and returns without advancing; its effect and its advance are made by
+     an animation (`F459.10c.evidence.md`), which the instrument does not run, so a phase that
+     does not advance halts, naming it. Phase 4 reads `GD.Difficulty` (GD+0, 1..9, $5BD6EF) for
+     a computer defender, which startup leaves 0: the spec states it as "difficulty". Unstated,
+     CONVENTION with no city on the combat tile it reads 1 for that call and 0 again after it:
+     the phase's next test, `c > 0` ($5BD71D), fails before the product is read. Unstated with a
+     city, the run halts there. Nothing the half-turns' units did is run:
+     CONVENTION each unit's stated "square" (`cox`, `coy`; unstated, the square
+     `CombatUnitStartingPosition` gave it) and each side's stated combat enchantments, the combat
+     state `[$70969C]^`, side s (`CGDefender` 1, `CGAttacker` 2) element k at
+     `+ s*$190 - $190 + (k-1)*4` (`Units.RecalculateUnits.pas`, `inferred_CombatStateT`), are
+     written before the last `CombatEndTurn`, followed, where any is stated, by
+     `RecalculateUnits(True, -1, -1, -1)`, the call a move's ($6774EF) and a cast's ($5CBBDC)
+     tails make. Then the combat requests (step 11), then the last `CombatEndTurn` and its phases.
+     Warlord: which half-turn holds the click is undecided (`TASKS.md` F864), so no
+     `CombatEndTurn` or `CETProcess` is run; the stated squares and enchantments and the combat
+     requests follow entry directly.
+ 11. Combat requests, each: `TargetIndex` (`[$70802C]^`) is the target and the casting player
      `[$7084BC]^` the caster wizard (`@Spells@MainCaster` $5C328C returns it when nonnegative);
      CONVENTION `SpellHadEffect^` is cleared, as `@Spells@InitializeCombatSpellcasting` does at
      $5CC4BB, whose remainder (cost, skill) is not run; without the clear `CombatSpellEffect`
@@ -109,19 +124,36 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      cox, coy)` ($53C754) on the target's square, and a result other than `SPTValid` refuses the
      cast; an admitted cast runs `@Spells@CombatSpellEffect(sp)` ($5C9AAC), whose tail runs the
      combat spell script and `RecalculateUnits(True, -1, -1, -1)` itself.
-  10. The records are read.
+ 12. CONVENTION, CLAUDE.md's Damage Taken Ruling (the damage is received after the combat-start
+     passes and before the click, and healing before the click does not reduce it): each unit's
+     stated "click_record" fields are written to its `BaseUnits` record, followed, where any is
+     stated, by `RecalculateUnits(True, -1, -1, -1)`, the call that closes the attack that dealt
+     it ($5B3E4F). Then the records are read.
 
-Draws. Every `@System@Random` ($40495C) call during a request is answered by the instrument;
-`RandSeed` does not advance. A draw whose caller is `@Units@ResistanceRoll` ($595CEC, which
-returns `max(Random(10) + 1 - resistance, 0)`, `CoM2 binary - resolution helpers.md`) is answered
-with its top face, `range - 1`: CONVENTION, the modern counterpart of the DOS Ruling that a curse
-landed; whether any face lands is still the routine's own arithmetic. Every other draw takes the
-request's next `draws` value, and a draw with none left halts, naming its caller. A draw outside
-a request halts. Warlord's `EnterCombat.CAS` draws none. `UnitCalc.CAS`'s first-turn combat-map
-blocks (:712..:990) draw `RND` when a terrain switch the script raises from its
-`GETTERRAIN`/`CLIMATE` reads is set (a hill, volcano, chaos node, river, wet, frozen or corrupted
-combat tile); a run that reaches one halts. `GETTERRAIN` does not read the `LandType` step 3
-writes (a stated hill tile's `T=LTHill` test is false), so no stated map raises them.
+Draws. Every `@System@Random` ($40495C) call during a request or the combat's own passes is
+answered by the instrument, and `RandSeed` does not advance, except inside
+`@Combatterrain@GenerateCombatTerrain` ($53FD28..$541BE2), which reseeds `RandSeed` from the
+combat tile and restores it before returning (`F459.3.evidence.md` and `F459.5.evidence.md`,
+*RNG*): its draws are the game's own generator's. In a request, a draw whose caller is
+`@Units@ResistanceRoll` ($595CEC, which returns `max(Random(10) + 1 - resistance, 0)`,
+`CoM2 binary - resolution helpers.md`) is answered with its top face, `range - 1`: CONVENTION,
+the modern counterpart of the DOS Ruling that a curse landed; whether any face lands is still the
+routine's own arithmetic. Every other draw of a request takes the request's next `draws` value.
+In the combat's own passes (steps 9 and 10), CONVENTION:
+  - `CombatEndTurn`'s Terror roll (its `ResistanceRoll`, returning to $5BC741) takes face 0, the
+    CoM2 Ruling that every Terror cower roll before the click is resisted;
+  - phase 1's `Callligcounter := Random(3) + 3` ($5BD355) takes face 0: only Call Lightning's
+    bolts read the counter, and its firing phase halts;
+  - phase 6's `Random(2) = 1` ($5BDA68) takes face 0 for a unit whose `PandoraBoxBudget` is
+    below 30, where the conjunction's next test fails whatever the face;
+  - every other draw takes the next value of the combat's "draws".
+A draw with no value left halts, naming its caller; so does a draw outside a request and these
+passes. Warlord's `EnterCombat.CAS` draws none. Warlord's first-turn combat-map blocks,
+`UnitCalc.CAS!NOTSNEAKATTACK!+2..+280 ": more rocks in the hill :" "NEXT X;"`, draw `RND` when a
+terrain switch the script raises from its `GETTERRAIN`/`CLIMATE` reads is set (a hill, volcano,
+chaos node, river, wet, frozen or corrupted combat tile); such a draw takes the combat's "draws".
+`GETTERRAIN` does not read the `LandType` step 3 writes (a stated hill tile's `T=LTHill` test is
+false), so no stated map raises them.
 
 A halted run (a Delphi range or overflow error, an unimplemented import, an unanswered draw)
 reports its message and the call chain instead of records.
@@ -140,9 +172,10 @@ executable's, which are the INI and MASTER.CAS numbers):
               "buildings": {"37": 1}, "enchantments": {"9": 1}},
      "units": [{"type": 150 | "Spearmen", "owner": 0, "plane": 1, "x": 10, "y": 10,
                 "record": {"experience": 120, "level": 3, "OverlandEnchantmentFlags": {"40": 1}},
-                "square": [3, 4]}],
+                "square": [3, 4], "click_record": {"Totaldamage": 2}}],
+     "difficulty": 3,
      "combat": {"attacker": 0, "defender": 1, "plane": 1, "x": 10, "y": 10,
-                "enchantments": {"attacker": {"8": 1}, "defender": {}}},
+                "enchantments": {"attacker": {"8": 1}, "defender": {}}, "draws": [1]},
      "requests": [{"spell": 126 | "Holy Armor", "target": 0, "caster": 0,
                    "stage": "overland" | "combat", "draws": [2]}]}
 A unit index is its position in "units"; its slot is reported. A type name must name one
@@ -150,14 +183,15 @@ A unit index is its position in "units"; its slot is reported. A type name must 
 `caster_record_layout.UNITT` field; an array field takes {1-based index: value}. The city's
 "owner" and "race" are required; its tile defaults to the combat tile, else to the first unit's;
 "buildings" maps a building id (1..Maxbuildings) to its state, "enchantments" a city enchantment
-id (1..100) to its owning player.
+id (1..100) to its owning player. "square" and "click_record" need "combat"; "click_record" is a
+"record" written at step 12.
 
 Output: {"version", "protocol": [steps], "casts": [{"spell", "name", "stage", "target",
-"admission", "refused", "draws", "target_base_writes"}], "units": [{"slot", "calculated": {...},
+"admission", "refused", "draws", "target_base_writes"}], "combat_draws", "units": [{"slot", "calculated": {...},
 "base": {...}}], "city"}. "city", with a stated city, is its record after the run (`Buildings`
 nonzero, `Enchantments` above -1) and, with `combat`, `CombatCity` and the returns of
 `@Combat@HasWall` ($5B40AC) and `@Combat@HasWallOfFire` ($5B403C), which read the combat tile's
-city. "admission" is the admission routine's return and "refused" its `SPT` name. An admitted
+city. "combat_draws" lists each draw of steps 9 and 10 with its answer and caller. "admission" is the admission routine's return and "refused" its `SPT` name. An admitted
 cast can still write nothing (`CombatSpellEffect`'s own immunity gates, $5C9B3B..), which
 "target_base_writes", the target's `BaseUnits` fields the cast changed as [before, after], shows.
 A record shows every field that is not a PLACEHOLDER; an array shows its nonzero elements.
@@ -172,13 +206,14 @@ import re
 import struct
 import sys
 
-from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_ESP, UC_X86_REG_EIP
+from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EBP, UC_X86_REG_ESP, UC_X86_REG_EIP
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import caster_machine  # noqa: E402
 import caster_record_layout as layout  # noqa: E402
 
 VERSIONS = sorted(caster_machine.FILE_SETS)
+WARLORD = 'com2_warlord_1.5.12.9'
 
 GD = 0x709188                  # pointer to the runtime data block
 MAXUNITS = 0x1AC1F18
@@ -214,10 +249,23 @@ CITIES = 0xADADC50             # element-zero displacement; city c at + c*CITY_S
 CITY_STRIDE = layout.CITY_SIZE
 CITY_SLOT = 1
 CITY_ENCHANTMENTS = 100
-# `CombatInitialize`'s stores into the combat state `[$70969C]^` when `Cities[CombatCity]
-# .Enchantments[ce] > -1`: (ce, ((dword offset, value), ...)) in code order ($594DE2..$594E8B).
-CITY_COMBAT_STORES = ((27, ((0x10, 70),)),
-                      (7, ((0x28, 2), (0x38, 2), (0x30, 2), (0x2C, 2))))
+
+# The combat state `CD` (`[$70969C]^`) fields steps 9 and 10 read (`F459.8.evidence.md`,
+# `F459.10.evidence.md`), and `GD.Difficulty`, GD+0, a byte (`$5BD6EF`).
+CD_TURN = 0x44DC               # dword, := 1 by `Normalcombat` ($5BE6FF)
+CD_ATTACKERTURN = 0x44E4       # byte, flipped by `CombatEndTurn` ($5BBA1E)
+CD_END_PHASE = 0x4520          # dword `CombatEndPhase`, := 1 by `CombatEndTurn` ($5BCBE4)
+DIFFICULTY = 0x0
+DIFFICULTIES = range(1, 10)    # `AILightningMultiplier[1..9]`, range-checked at $5BD6F3
+END_PHASE_CALLS = 20           # bound on `CETProcess` calls per `CombatEndTurn`; each advances
+# `GenerateCombatTerrain`'s span, from its entry to its one `ret`, after `Loadseed` ($541BDA).
+TERRAIN_RET = 0x541BE2
+# Draws of the combat's own passes answered by CONVENTION (the module docstring, *Draws*): the
+# return address of the `Random` call, or of the `ResistanceRoll` call for the Terror roll.
+TERROR_ROLL_RETURN = 0x5BC741  # `CombatEndTurn`'s `ResistanceRoll` call at $5BC73C
+CALLLIG_RETURN = 0x5BD35A      # phase 1, `Random(3)` at $5BD355
+PANDORA_RETURN = 0x5BDA6D      # phase 6, `Random(2)` at $5BDA68; the unit `i` is CETProcess's [ebp-8]
+PANDORA_MIN = 30               # `PandoraBoxBudget >= 30` ($5BDA98)
 
 SPT_VALID = 0
 PLANES = (1, 2)                # `@Map@ValidCoords` $5DAD10
@@ -238,7 +286,8 @@ CURRENT_SCRIPT, SCRIPT_LEVEL, SCRIPT_POSITION = 0x1A6CFA04, 0x1A8EFC20, 0x1A6CFB
 # `@Scripts@EvaluateBoolean` ($58347C), the IF handler's condition (its one call, `@Scripts@Run`
 # $58A4CE): `mov esp,ebp` after `sete al` ($5834C8), its result in AL.
 EVALUATE_BOOLEAN_RESULT = 0x5834CB
-# Warlord `EnterCombat.CAS`:27, the script's test of whether the battle is tactical.
+# Warlord `EnterCombat.CAS~"MASTERVARSET TACTICALCOMBAT = TACTICALCOMBAT + 1"`, the script's test
+# of whether the battle is tactical.
 TACTICAL_TEST = b'(SCORINGOPTION(SStrategicCombat)=0) %AND ( (A=0) %OR (D=0) ) THEN'
 
 UNIT_FIELDS = {n: (o, s, c) for n, o, s, c in layout.flatten(layout.UNITT)}
@@ -302,12 +351,16 @@ def write_fields(m, base, fields, table, what):
 # The run ----------------------------------------------------------------------------------------
 
 class Oracle:
-    def __init__(self, m):
+    def __init__(self, m, version):
         self.m = m
+        self.version = version
         self.gd = m.u32(GD)
         self.trace = []
         self.cast = None
         self.casts = []
+        self.passes = None          # the combat's own draws while steps 9 and 10 run, else None
+        self.combat_draws = []
+        self.native = False         # inside `GenerateCombatTerrain`: the game's own generator
         self.entering = False
         rr_va, _fo, rr_len, _mod = m.sym.procs['@Units@ResistanceRoll']
         self.resistance_roll = (rr_va, rr_va + rr_len)
@@ -329,6 +382,10 @@ class Oracle:
     def maxunits(self):
         return self.m.i32(self.gd + MAXUNITS)
 
+    def cd(self, off, size=4):
+        raw = self.m.read(self.g(P_COMBAT_STATE) + off, size)
+        return int.from_bytes(raw, 'little', signed=True)
+
     def call(self, name, **kw):
         def signed(v):
             return [signed(x) for x in v] if isinstance(v, list) else \
@@ -340,29 +397,45 @@ class Oracle:
     # draws
     def random(self, uc, addr, size, user):
         m = self.m
+        if self.native:
+            return
         esp = uc.reg_read(UC_X86_REG_ESP)
         ret = m.u32(esp)
         rng = uc.reg_read(UC_X86_REG_EAX)
         site = m.sym.name(ret)
-        cast = self.cast
-        if cast is None:
-            m.halt = f'Random({rng}) outside a request, called from {site}' + (
-                ' while EnterCombat runs' if self.entering else '')
+        in_roll = self.resistance_roll[0] <= ret < self.resistance_roll[1]
+        cast, value, why = self.cast, None, ''
+        if cast is not None:
+            stated, log, whose = cast['_draws'], cast['draws'], 'the request'
+            if in_roll:
+                value = rng - 1
+        elif self.passes is not None:
+            stated, log, whose = self.passes, self.combat_draws, 'the combat'
+            ebp = uc.reg_read(UC_X86_REG_EBP)
+            if in_roll and m.u32(ebp + 4) == TERROR_ROLL_RETURN:
+                value, why = 0, ' (Terror roll resisted)'
+            elif ret == CALLLIG_RETURN:
+                value, why = 0, ' (Callligcounter)'
+            elif ret == PANDORA_RETURN and read_field(
+                    m, self.base(m.i32(ebp - 8)), 'PandoraBoxBudget') < PANDORA_MIN:
+                value, why = 0, ' (PandoraBoxBudget below 30)'
+        else:
+            m.halt = f'Random({rng}) outside a request and the combat\'s passes, called from {site}'
             uc.emu_stop()
             return
-        if self.resistance_roll[0] <= ret < self.resistance_roll[1]:
-            value = rng - 1
-        elif cast['_draws']:
-            value = cast['_draws'].pop(0)
+        if value is None:
+            if not stated:
+                m.halt = f'Random({rng}) at {site}' + (
+                    ' during combat entry' if self.entering else '') + \
+                    f': {whose} states no draw for it'
+                uc.emu_stop()
+                return
+            value = stated.pop(0)
             if not 0 <= value < rng:
                 m.halt = f'stated draw {value} is outside Random({rng}) at {site}'
                 uc.emu_stop()
                 return
-        else:
-            m.halt = f'Random({rng}) at {site}: the request states no draw for it'
-            uc.emu_stop()
-            return
-        cast['draws'].append(f'Random({rng})={value}<-{site}')
+        log.append(f'Random({rng})={value}<-{site}{why}')
         uc.reg_write(UC_X86_REG_EAX, value)
         uc.reg_write(UC_X86_REG_ESP, esp + 4)
         uc.reg_write(UC_X86_REG_EIP, ret)
@@ -487,23 +560,108 @@ class Oracle:
                     raise SystemExit(f'combat enchantment {kk} is outside 1..{COMBAT_ENCHANTMENTS}')
                 self.m.w32(state + SIDES[side] * SIDE_STRIDE - SIDE_STRIDE + (kk - 1) * 4, num(v))
 
-    def enter_combat(self, c, units, slots):
-        for p, key in ((P_COMBAT_X, 'x'), (P_COMBAT_Y, 'y'), (P_COMBAT_PLANE, 'plane')):
-            self.set_global(p, num(c[key]))
-        self.set_global(P_ATTACKER, num(c['attacker']))
-        self.set_global(P_DEFENDER, num(c['defender']))
-        self.combat_city(c)
-        for k, (u, slot) in enumerate(zip(units, slots)):
-            sq = u.get('square', [11 + k, 11])
-            write_fields(self.m, self.base(slot), {'incombat': 1, 'cox': num(sq[0]), 'coy': num(sq[1])},
-                         UNIT_FIELDS, f'unit {k}')
-        self.combat_state(c.get('enchantments'))
-        self.trace.append('CONVENTION combat entry: combat tile, players, CombatCity, incombat, '
-                          'squares, combat enchantments')
-        self.recalculate(True)
+    def enter_combat(self, spec, units, slots):
+        """Steps 8 and 9: the end of the move, and combat entry."""
+        m, c = self.m, spec['combat']
+        plane, x, y = num(c['plane']), num(c['x']), num(c['y'])
+        attacker, defender = num(c['attacker']), num(c['defender'])
+        if attacker == defender:
+            raise SystemExit(f'combat: attacker and defender are both player {attacker}; '
+                             '`nonlaircombat` cancels the attack (Stop A, $594354)')
+        if 0 not in (attacker, defender):
+            raise SystemExit('combat: neither side is player 0, so no click is made '
+                             '(`F459.8.evidence.md`, *Which half-turn holds the click*)')
+        city = spec.get('city')
+        if city is not None and (num(city['plane']), num(city['x']), num(city['y'])) == \
+                (plane, x, y) and num(city['owner']) != defender:
+            raise SystemExit(f'combat: the city on the combat tile is player {num(city["owner"])}\'s; '
+                             f'`nonlaircombat` makes its owner the defender ($594315), not {defender}')
         self.call('@Map@RefreshUnitsOnMapStatus', eax=1)
-        self.enter_combat_script()
-        self.recalculate(True)
+        self.call('@Units@RecalculateUnits', eax=0, edx=plane, ecx=x, stack=[y])
+        for p, v in ((P_COMBAT_X, x), (P_COMBAT_Y, y), (P_COMBAT_PLANE, plane)):
+            self.set_global(p, v)
+        self.set_global(P_ATTACKER, attacker)
+        self.set_global(P_DEFENDER, defender)
+        self.trace.append(f'CONVENTION Movetocombat/nonlaircombat: combat tile ({plane},{x},{y}), '
+                          f'Attacker {attacker}, Defender {defender}')
+        sym = m.sym
+        hooks = [m.hook_code(sym.addr('@Combatterrain@GenerateCombatTerrain'),
+                             lambda *a: setattr(self, 'native', True)),
+                 m.hook_code(TERRAIN_RET, lambda *a: setattr(self, 'native', False))]
+        self.passes = [num(v) for v in c.get('draws', [])]
+        try:
+            self.tactical_test(lambda: self.call('@Preparecombat@ContinueAttacking'))
+        finally:
+            for h in hooks:
+                m.uc.hook_del(h)
+            self.native = False
+            self.passes, passes = None, self.passes
+        if self.cd(CD_TURN) != 1 or self.cd(CD_ATTACKERTURN, 1) != 0:
+            raise SystemExit('combat: `ContinueAttacking` did not reach `Normalcombat` '
+                             f'(CD.Turn {self.cd(CD_TURN)}, attackerturn '
+                             f'{self.cd(CD_ATTACKERTURN, 1)})')
+        return passes
+
+    def stated_combat_state(self, c, units, slots):
+        """Step 10's stated squares and combat enchantments."""
+        stated = False
+        for k, (u, slot) in enumerate(zip(units, slots)):
+            if 'square' in u:
+                sq = u['square']
+                write_fields(self.m, self.base(slot), {'cox': num(sq[0]), 'coy': num(sq[1])},
+                             UNIT_FIELDS, f'unit {k}')
+                self.trace.append(f'CONVENTION unit {k} (slot {slot}): square {sq}')
+                stated = True
+        if c.get('enchantments'):
+            self.combat_state(c['enchantments'])
+            self.trace.append(f'CONVENTION combat enchantments {c["enchantments"]}')
+            stated = True
+        if stated:
+            self.recalculate(True)
+
+    def end_turn(self, passes):
+        """One `CombatEndTurn` and its `CETProcess` phases (step 10)."""
+        m = self.m
+        self.passes = passes
+        try:
+            self.call('@Combat@CombatEndTurn')
+            for _ in range(END_PHASE_CALLS):
+                phase = self.cd(CD_END_PHASE)
+                if phase == 0:
+                    break
+                stand_in = phase == 4 and m.i32(self.g(P_DEFENDER)) != 0 and \
+                    m.read(self.gd + DIFFICULTY, 1)[0] not in DIFFICULTIES
+                if stand_in and m.i32(self.g(P_COMBAT_CITY)) > 0:
+                    raise SystemExit('CETProcess phase 4 reads GD.Difficulty (1..9, $5BD6EF) for a '
+                                     'computer defender of a city; state "difficulty"')
+                if stand_in:
+                    m.write(self.gd + DIFFICULTY, bytes([DIFFICULTIES[0]]))
+                    self.trace.append('CONVENTION GD.Difficulty := 1 for phase 4, whose product '
+                                      'the test `c > 0` ($5BD71D) leaves unread without a city')
+                self.call('@Combat@CETProcess')
+                if stand_in:
+                    m.write(self.gd + DIFFICULTY, b'\0')
+                if self.cd(CD_END_PHASE) == phase:
+                    raise SystemExit(f'CETProcess phase {phase} fired: its effect and its advance '
+                                     'wait on an animation the instrument does not run '
+                                     '(F459.10, F459.10c)')
+            else:
+                raise SystemExit(f'CETProcess did not return to phase 0 in {END_PHASE_CALLS} calls')
+        finally:
+            self.passes = None
+        self.trace.append(f'CD.Turn {self.cd(CD_TURN)}, attackerturn {self.cd(CD_ATTACKERTURN, 1)}')
+
+    def click_records(self, units, slots):
+        """Step 12."""
+        stated = False
+        for k, (u, slot) in enumerate(zip(units, slots)):
+            if u.get('click_record'):
+                write_fields(self.m, self.base(slot), u['click_record'], UNIT_FIELDS, f'unit {k}')
+                self.trace.append(f'CONVENTION unit {k} (slot {slot}): click_record '
+                                  f'{sorted(u["click_record"])}')
+                stated = True
+        if stated:
+            self.recalculate(True)
 
     def city_base(self):
         return self.gd + CITIES + CITY_SLOT * CITY_STRIDE
@@ -542,22 +700,6 @@ class Oracle:
         self.call('@City@ResetAllCityData')
         self.call('@Map@RefreshCityNodeLairStatus')
 
-    def combat_city(self, c):
-        """`CombatInitialize`'s `CombatCity` store and its city-gated stores (step 8)."""
-        cc = struct.unpack('<i', struct.pack('<I', self.call(
-            '@Map@cityontile', eax=num(c['plane']), edx=num(c['x']), ecx=num(c['y']))))[0]
-        self.set_global(P_COMBAT_CITY, cc)
-        if cc <= 0:
-            return
-        state = self.g(P_COMBAT_STATE)
-        ench = self.gd + CITIES + cc * CITY_STRIDE + CITY_FIELDS['Enchantments'][0]
-        for ce, stores in CITY_COMBAT_STORES:
-            if struct.unpack('<b', self.m.read(ench + ce - 1, 1))[0] > -1:
-                for off, v in stores:
-                    self.m.w32(state + off, v)
-                self.trace.append(f'CONVENTION CombatInitialize: city enchantment {ce} present, '
-                                  'combat state ' + ', '.join(f'+${o:X}:={v}' for o, v in stores))
-
     def city_readout(self, combat):
         m, base = self.m, self.city_base()
 
@@ -581,9 +723,10 @@ class Oracle:
         rec = self.g(P_SCRIPTS) + (j - 1) * SCRIPT_STRIDE
         return self.m.read(self.m.u32(rec + 0x54), self.m.i32(rec + 0x58))
 
-    def enter_combat_script(self):
-        """`RunScript([$70A260]^, True)`, as `CombatInitialize` ends ($594FCF..$594FD8), with the
-        tactical-combat test taken as true (the module docstring, step 8)."""
+    def tactical_test(self, run):
+        """`run()`, which reaches `CombatInitialize`'s `RunScript([$70A260]^, True)`
+        ($594FCF..$594FD8), with the EnterCombat script's tactical-combat test taken as true
+        (the module docstring, step 9)."""
         m = self.m
         name = m.u32(self.g(P_ENTER_COMBAT))
         # The loaded script RunScript runs: the record whose name equals the string (its loop,
@@ -616,7 +759,7 @@ class Oracle:
                  m.hook_code(EVALUATE_BOOLEAN_RESULT, result)]
         self.entering = True
         try:
-            self.call('@Scripts@RunScript', eax=name, edx=1)
+            run()
         finally:
             self.entering = False
             for h in hooks:
@@ -660,6 +803,12 @@ class Oracle:
 
     def run(self, spec):
         self.wizards(spec.get('wizards'))
+        if spec.get('difficulty') is not None:
+            d = num(spec['difficulty'])
+            if d not in DIFFICULTIES:
+                raise SystemExit(f'difficulty {d} is outside 1..9')
+            self.m.write(self.gd + DIFFICULTY, bytes([d]))
+            self.trace.append(f'CONVENTION GD.Difficulty := {d}')
         units = spec.get('units', [])
         spec = dict(spec)
         for key in ('combat', 'city'):
@@ -683,13 +832,31 @@ class Oracle:
             if r['stage'] == 'overland':
                 self.recalculate(False)
                 self.request(k, r, slots, 'overland')
-        if spec.get('combat'):
-            self.enter_combat(spec['combat'], units, slots)
-            for k, r in enumerate(requests):
-                if r['stage'] == 'combat':
-                    self.request(k, r, slots, 'combat')
-        else:
+        c = spec.get('combat')
+        if not c:
+            for k, u in enumerate(units):
+                if 'square' in u or 'click_record' in u:
+                    raise SystemExit(f'unit {k}: "square" and "click_record" need "combat"')
             self.recalculate(False)
+            return slots
+        passes = self.enter_combat(spec, units, slots)
+        # Step 10: the `CombatEndTurn` calls before player 0's click, none for Warlord (F864).
+        if self.version == WARLORD:
+            turns = 0
+            self.trace.append('CONVENTION Warlord: no CombatEndTurn is run (TASKS.md F864)')
+        else:
+            turns = 1 if num(c['attacker']) == 0 else 2
+        for _ in range(turns - 1):
+            self.end_turn(passes)
+        self.stated_combat_state(c, units, slots)
+        for k, r in enumerate(requests):
+            if r['stage'] == 'combat':
+                self.request(k, r, slots, 'combat')
+        if turns:
+            self.end_turn(passes)
+        if passes:
+            raise SystemExit(f'combat: {len(passes)} stated draws were not drawn')
+        self.click_records(units, slots)
         return slots
 
 
@@ -710,7 +877,7 @@ def run(spec, version, all_fields=False, start=None):
     """One spec's result; `start` is `machine(version)`, restored first."""
     m, snap = start or machine(version)
     m.restore(snap)
-    o = Oracle(m)
+    o = Oracle(m, version)
     try:
         slots = o.run(spec)
     except (caster_machine.Halt, SystemExit) as err:
@@ -727,7 +894,8 @@ def run(spec, version, all_fields=False, start=None):
         if not all_fields:
             base = {k: v for k, v in base.items() if v != calc[k]}
         out.append({'slot': slot, 'calculated': calc, 'base': base})
-    result = {'version': version, 'protocol': o.trace, 'casts': o.casts, 'units': out}
+    result = {'version': version, 'protocol': o.trace, 'casts': o.casts,
+              'combat_draws': o.combat_draws, 'units': out}
     if spec.get('city') is not None:
         result['city'] = o.city_readout(bool(spec.get('combat')))
     return result
