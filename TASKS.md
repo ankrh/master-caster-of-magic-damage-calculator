@@ -19,7 +19,7 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F867.8** | Where CoM2's remaining unit-record copies write, and whether any can overwrite a live unit's `OverlandEnchantmentFlags[5]`/`[50]`. Category: binary reconstruction. |
+| 1 | **F867.9** | Whether CoM2's AI combat simulation (`SimulateCombat`, `considerattack`) writes live units' records, including `OverlandEnchantmentFlags[5]`/`[50]`. Category: binary reconstruction. |
 | 2 | **F851** | The Rulings and deviations for CoM2. Category: decision. |
 | 3 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Category: other. |
 | 4 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
@@ -226,20 +226,19 @@ answers, Exaltation, the records at the click, and combat entry. Remaining:
 - The Undead marker's admission, and an Animated earlier control for Necromancy's copies (user,
   2026-10-27): proposed in `PROPOSALS.md` from `Caster binary/F867.evidence.md`.
 - The Animated earlier control's Animate Dead case (user, 2026-10-27): a unit its own side returned
-  with Animate Dead in an earlier combat, from F867.8 (`Caster binary/F867.7.evidence.md`, *Open*).
+  with Animate Dead in an earlier combat, from F867.9 (`Caster binary/F867.8.evidence.md`, *Open*).
 Leads: the conventions `tools/caster_oracle.py` and `tools/caster_attack_oracle.py` name.
 
-## F867.8 — CoM2 unit-record copies
+## F867.9 — CoM2 AI combat simulation and live unit records
 
-Category: **binary reconstruction**, the rest of F867.7, for F851's Animated earlier control (user,
-2026-10-27). `Caster binary/F867.3`–`F867.7.evidence.md` show that a live unit Animate Dead returned
-for its own side leaves `Combatend` alive with `OverlandEnchantmentFlags[5]` and `[50]` unless the
-regroup push or drowning kills it, and that no computed-index store clears either flag. Method B,
-one packet: `@Units@RemoveDeadUnits` whole (`$005A8248..$005A8684`), `@Castercore@CreateUnitPreview`
-(`$00648E1C`, with its `TurnToSettler` call), `CreateMercenaryPreview` (`$00649014`),
-`CreateHeroPreview` (`$0064A400`), and `GetUnitData`/`GetBaseUnitData` (`$0064736C`, `$006473B8`) with
-the destination argument at each caller. Done when each copy in F867.2's census has its source, its
-destination and whether that destination can be a live unit's slot (`F867.7.evidence.md`, *Open*).
+Category: **binary reconstruction**, the rest of F867.8, for F851's Animated earlier control (user,
+2026-10-27). `Caster binary/F867.8.evidence.md` (*Open*): `@Castercore@SimulateCombat` (`$00647A6C`,
+whole) saves `k := Maxunits` (`$00647A97`), runs `CombatInitialize` and `StrategicCombatProcess` and
+restores `Maxunits` (`$00647AC0`); `@Ai@considerattack` saves `PreviousMaxUnits` (`$00613492`) and
+restores it (`$006137E3`). Method B: `SimulateCombat` whole and `considerattack`'s simulation slice,
+with the callees' direct-call closure censused for stores into `BaseUnits` (whole-record copies,
+`OverlandEnchantmentFlags`, `dead`, `owner`). Done when it is known whether a simulation can change
+a live unit's persistent record, and whether a slot above `Maxunits` can hold a record in use.
 
 ## F858 — CoM2 engine data
 
