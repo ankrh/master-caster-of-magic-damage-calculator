@@ -105,7 +105,7 @@ const RUN_BINDINGS = [
 //     keeps an extra hero talent pick its version does not offer;
 //   - on a computed fixture (not pending), ranged mode stands exactly where the fixture ticks it;
 //   - on a computed fixture, every site its preparations' write logs and its click trace name
-//     (`dosNativeTrace`, read before the engine module's next call) is one `port_site_audit.js`
+//     (`nativeTrace`, read before the engine module's next call) is one `port_site_audit.js`
 //     collects from `native/` (`sites`), and the run names at least one.
 // A value the card's translation states (a `stated:` site) is the translation's, not a routine's.
 function tracedRunFailures(realm, run, preset, resolved, sites) {
@@ -141,7 +141,7 @@ function tracedRunFailures(realm, run, preset, resolved, sites) {
   for (const entry of [prepared.a, prepared.b].flatMap(unit => (unit.supported ? unit.log : []))) {
     if (!entry.site.startsWith('stated:')) traced.add(entry.site);
   }
-  for (const entry of realm.dosNativeTrace(realm.dosEngineRoutines(state.globals.version))) {
+  for (const entry of realm.nativeTrace(realm.nativeEngineRoutines(state.globals.version))) {
     if (entry.kind === 'STORE' || entry.kind === 'VALUE') traced.add(entry.site);
   }
   if (traced.size === 0) failures.push('the traced run names no site');

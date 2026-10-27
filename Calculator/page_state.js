@@ -65,28 +65,33 @@ function pageStateGated(state) {
   };
 }
 
-// The state's two cards prepared (`portPrepareCards`, `dos_prepare.js`), traced where `trace` is.
+// The state's two cards prepared by its version's engine (`prepareCards`, `engines.js`), traced
+// where `trace` is.
 function pageStatePrepare(state, { trace = false } = {}) {
-  return portPrepareCards(state.a, state.b, pageStateGlobals(state), { trace });
+  return engineRoutines(state.version).prepareCards(state.a, state.b, pageStateGlobals(state),
+    { trace });
 }
 
-// The no-effect marks (`dosNoEffectMarks`, `dos_prepare.js`) of the state's controls, given its
-// traced preparation `prepared` (`pageStatePrepare`).
+// The no-effect marks (`noEffectMarks`, `engines.js`) of the state's controls, given its traced
+// preparation `prepared` (`pageStatePrepare`).
 function pageStateNoEffectMarks(state, prepared) {
-  return dosNoEffectMarks(state.a, state.b, pageStateGlobals(state), prepared);
+  return engineRoutines(state.version).noEffectMarks(state.a, state.b, pageStateGlobals(state),
+    prepared);
 }
 
-// The facts each card has at the click that its controls do not state (`dosGrantedAbilities`,
-// `dos_card.js`), given the state's traced preparation `prepared` (`pageStatePrepare`).
+// The facts each card has at the click that its controls do not state (`grantedAbilities`,
+// `engines.js`), given the state's traced preparation `prepared` (`pageStatePrepare`).
 function pageStateGrantedAbilities(state, prepared) {
-  return ['a', 'b'].flatMap(side => dosGrantedAbilities(state[side], prepared[side]));
+  const { grantedAbilities } = engineRoutines(state.version);
+  return ['a', 'b'].flatMap(side => grantedAbilities(state[side], prepared[side]));
 }
 
 // The judgements of the state's controls whose effect on its attack the page decides by computing
-// its card again without them (`dosMatchupNoEffectJudgements`, `dos_card.js`), given its card
-// `card` (`dosNativeCard`) and its no-effect marks `marks` (`pageStateNoEffectMarks`).
+// its card again without them (`matchupNoEffectJudgements`, `engines.js`), given its card `card`
+// (`card`) and its no-effect marks `marks` (`pageStateNoEffectMarks`).
 function pageStateMatchupNoEffectJudgements(state, card, marks) {
-  return dosMatchupNoEffectJudgements(state.a, state.b, pageStateGlobals(state), card, marks);
+  return engineRoutines(state.version).matchupNoEffectJudgements(state.a, state.b,
+    pageStateGlobals(state), card, marks);
 }
 
 // The fresh page's state: each side the version's `DEFAULT_UNITS` record over the custom default

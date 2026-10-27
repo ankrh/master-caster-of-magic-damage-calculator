@@ -1,13 +1,13 @@
 // --- The causes of the engine port's record writes ---
 //
-// Every write the native recorder makes (native/recorder.c) states its cause: the reason, read off
+// Every write the native recorder makes (native/common/record_store.c) states its cause: the reason, read off
 // the branch the write stands in, that the write was made; so does every term a routine states for
 // a total it computes without storing the parts (TRACE_TERM), such as a unit's hit points. This is
 // the one list of those causes.
 // tools/build_native.js declares each to C as CAUSE_<KEY> (the key in upper snake case), numbered
 // from 1 in the list's order (DOS_NATIVE_WRITE_CAUSES, `dos_abi.js`); a write stating no cause of
 // the list halts (record_put). The write log names each write's cause by its key
-// (dosNativeTrace, `dos_module.js`).
+// (nativeTrace, `native_module.js`).
 //
 // A cause that is a MoM 1.31 page control is named by that control's key and carries no label of
 // its own: its display name is the control's label (`control_tables.js`), or, in a version that
@@ -22,7 +22,7 @@
 //              ruling (PUT_STATED); the write's source names which;
 //   inactive   the write stands in a branch whose condition nothing in MoM 1.31 is found to set, so
 //              the cause has no display name; the recorder halts on it with its `halt` message
-//              (record_put, trace_term, native/recorder.c).
+//              (record_put, trace_term, native/common/record_store.c).
 // A change that holds the field to a bound, whatever moved it there, or that replaces the value
 // outright, is marked `bound`: the hover chain names the value it is held to rather than an amount
 // (formatChainByCause, `ui_card.js`).

@@ -8,14 +8,15 @@
 // as the calculator. Unsupported and refused clicks and invalid matchups have no number; a refusal
 // returns the engine's explanation for the cell tooltip and its group for the rankings
 // (DOS_REFUSAL_RANKING), and an invalid matchup its statements (`invalid`,
-// dosInvalidMatchupMessage), whether a row's preparation or the click states it.
+// dosInvalidMatchupMessage), whether a row's preparation or the click states it. Every engine
+// routine it calls is its version's engine's (`engineRoutines`, `engines.js`).
 // A computed cell also returns the two sides' mean damage and remaining HP behind its number
 // (`damage`), and a cell whose calculation halts returns the halt as its error (`errors`) rather
 // than failing the batch. A cell of a version whose click the module resolves
-// (`dosClickSupported`) is computed by the native engine module, exactly or, where the exact solve
+// (`clickSupported`) is computed by the native engine module, exactly or, where the exact solve
 // stops, from samples of the same plan; any other version's cell of two prepared units is
 // unsupported. The worker adopts an instance of the version's module the page compiled
-// (`engine` of `prepare`, `initialize` and `card`, `dosEngineAdopt`; none where no module serves
+// (`engine` of `prepare`, `initialize` and `card`, `nativeEngineAdopt`; none where no module serves
 // the version), which its preparation calls too; a module that fails to instantiate fails the
 // matrix.
 //
@@ -23,13 +24,13 @@
 // id: `prepare` with `prepared`, `initialize` with `ready` or `error`, `cells` with `cells`,
 // `card` with `card` or `error`, `judge` with `judged` or `error`.
 //
-// `prepare` returns each prepared unit as its packed NativeUnit (`dosNativePreparedUnit`), or
-// its error (`matrixPrepareItem`), and
-// `initialize` brings the matrix's input region as bytes (`dosNativeInputImage`), the context the
+// `prepare` returns each prepared unit as its packed unit (`preparedUnit`), or its error
+// (`matrixPrepareItem`), and
+// `initialize` brings the matrix's input region as bytes (`inputImage`), the context the
 // rows were prepared under, which a refusal is explained with, and each row's support, with why
-// the port does not prepare a row (`unsupported` and `invalid`, dosNativePreparedUnit).
+// the port does not prepare a row (`unsupported` and `invalid`, `preparedUnit`).
 //
-// `card` computes the page's card (`dosNativeCard`, `dos_card.js`) from the page state it carries,
+// `card` computes the page's card (`card`) from the page state it carries,
 // prepared traced as the page prepares it (`pageStatePrepare`, `page_state.js`), and returns its
 // result or the reasons it is not computed, with the number of the judgements of its controls
 // with no effect on this attack (`pageStateMatchupNoEffectJudgements`), given the no-effect marks
@@ -41,11 +42,12 @@ function matrixInitialize(message) {
   matrixRows = { a: message.attackers, b: message.defenders };
   opts = message.opts;
   nativeTransport = null;
-  if (!dosClickSupported(opts.version)) return { type: 'ready' };
+  const engine = engineRoutines(opts.version);
+  if (!engine.clickSupported(opts.version)) return { type: 'ready' };
   try {
-    matrixWasm = dosEngineAdopt(opts.version, message.engine);
-    nativeCell = dosNativeCellResultReader(matrixWasm);
-    if (message.input) nativeTransport = dosNativeInputLoad(matrixWasm, message.input);
+    matrixWasm = nativeEngineAdopt(opts.version, message.engine);
+    nativeCell = engine.cellReader(matrixWasm);
+    if (message.input) nativeTransport = engine.inputLoad(matrixWasm, message.input);
     for (const side of ['a', 'b']) {
       const rows = matrixRows[side];
       const pointers = nativeTransport ? nativeTransport.unitPointers[side] : rows.map(() => null);
@@ -59,15 +61,15 @@ function matrixInitialize(message) {
     return { type: 'error', message: 'Matrix native module: '+error.message };
   }
 }
-// One row's preparation for the matrix (`prepare`): its packed unit (`dosNativePreparedUnit`).
+// One row's preparation for the matrix (`prepare`): its packed unit (`preparedUnit`).
 // A preparation that halts is an error, not an unsupported input, and fails the row alone:
 // `failed` is the engine's message, and
 // `culprits` are those of the row's matrix-marked controls `marked` (uiKeys) without any one of
 // which the row prepares.
 function matrixPrepareItem({ state, side, marked = [] }, context) {
+  const engine = engineRoutines(context.globals.version);
   try {
-    const prepared = dosPrepareUnit(state, side, context);
-    return dosNativePreparedUnit(prepared);
+    return engine.preparedUnit(engine.prepareUnit(state, side, context));
   } catch (error) {
     const version = context.globals.version;
     const culprits = marked.filter(uiKey => {
@@ -75,7 +77,7 @@ function matrixPrepareItem({ state, side, marked = [] }, context) {
       if (!def) return false;
       const without = { ...state, abilities: { ...state.abilities,
         [uiKey]: versionGatedClearedValue(def, version) } };
-      try { dosPrepareUnit(without, side, context); return true; } catch { return false; }
+      try { engine.prepareUnit(without, side, context); return true; } catch { return false; }
     });
     return { supported: false, failed: error.message, culprits };
   }
@@ -83,8 +85,8 @@ function matrixPrepareItem({ state, side, marked = [] }, context) {
 
 let cardJudgements = null;
 function cardCompute({ id, state, marks, engine }) {
-  if (engine) dosEngineAdopt(state.version, engine);
-  const card = dosNativeCard(pageStatePrepare(state, { trace: true }));
+  if (engine) nativeEngineAdopt(state.version, engine);
+  const card = engineRoutines(state.version).card(pageStatePrepare(state, { trace: true }));
   const judgements = pageStateMatchupNoEffectJudgements(state, card, marks);
   cardJudgements = { cardId: id, judgements };
   return card.supported ? { result: card.result, judgements: judgements.length }
@@ -112,7 +114,7 @@ self.onmessage = function(e) {
   }
   if (type === 'prepare') {
     const { context, items, engine } = e.data;
-    if (engine) dosEngineAdopt(context.globals.version, engine);
+    if (engine) nativeEngineAdopt(context.globals.version, engine);
     const prepared = items.map(item => matrixPrepareItem(item, context));
     self.postMessage({ id, type: 'prepared', prepared });
     return;
@@ -158,26 +160,27 @@ self.onmessage = function(e) {
     if (pctA === 0 && pctB === 0) return 1;
     return pctB > pctA ? Infinity : 0;
   };
+  const engine = engineRoutines(opts.version);
   const nativeRatio = (index, attackerIndex, defenderIndex, attacker, defender) => {
     if (!attacker.supported || !defender.supported) {
-      const why = dosPreparationReasons([attacker, defender]);
+      const why = preparationReasons([attacker, defender]);
       reasons[index] = why.unsupported.length ? why.unsupported : null;
       invalid[index] = why.invalid.length ? why.invalid : null;
       return null;
     }
-    if (!dosClickSupported(opts.version)) {
-      reasons[index] = [DOS_CLICK_NOT_PORTED];
+    if (!engine.clickSupported(opts.version)) {
+      reasons[index] = [ENGINE_CLICK_NOT_PORTED];
       return null;
     }
-    const { pair: PAIR, solve: SOLVE } = DOS_NATIVE_STATUS;
-    const status = dosNativeCall(matrixWasm, 'native_plan_pair', [
+    const { pair: PAIR, solve: SOLVE } = NATIVE_STATUS;
+    const status = nativeCall(matrixWasm, 'native_plan_pair', [
       nativeTransport.unitPointers.a[attackerIndex],
       nativeTransport.unitPointers.b[defenderIndex],
       nativeTransport.contextPointer]);
     if (status !== PAIR.ADMITTED && status !== PAIR.REFUSED)
       throw new Error('Native plan rejected valid prepared rows: status '+status);
     if (status === PAIR.REFUSED) {
-      const outcome = dosClickOutcome(nativeCell.admission(), matrixContext);
+      const outcome = engine.clickOutcome(nativeCell.admission(), matrixContext);
       if (outcome.invalid.length) {
         invalid[index] = outcome.invalid;
         return null;
@@ -195,7 +198,7 @@ self.onmessage = function(e) {
     const [aRemHP, bRemHP] = nativeCell.caps();
     const deadline = opts.exactTimeoutMs === undefined ? -1
       : performance.now() + opts.exactTimeoutMs;
-    const solveStatus = dosNativeCall(matrixWasm, 'native_plan_solve', [deadline]);
+    const solveStatus = nativeCall(matrixWasm, 'native_plan_solve', [deadline]);
     if (solveStatus === SOLVE.OK) {
       const [meanA, meanB] = nativeCell.means();
       return ratio(index, meanA, meanB, aRemHP, bRemHP);
@@ -204,7 +207,7 @@ self.onmessage = function(e) {
       throw new Error('Unexpected native solve status '+solveStatus);
     // An exact calculation that stopped is estimated from 100,000 samples of the same plan; the
     // page shows it as it shows an exact cell (`matrixCellPresentation`, `ui_matrix.js`).
-    dosNativeCall(matrixWasm, 'native_plan_sample', [100000]);
+    nativeCall(matrixWasm, 'native_plan_sample', [100000]);
     const [meanA, meanB] = nativeCell.means();
     sampled[index] = true;
     return ratio(index, meanA, meanB, aRemHP, bRemHP);

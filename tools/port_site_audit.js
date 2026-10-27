@@ -1,21 +1,22 @@
 #!/usr/bin/env node
 'use strict';
 
-// The engine port's write-site check, run by `npm run citations`. Every record store the native
-// module makes goes through its recorder (`native/recorder.c`), and every value it traces is
-// listed, with the site `<routine>@<build>:<address>`. A site resolves when the reconstruction of
+// The DOS engine port's write-site check, run by `npm run citations`. Every record store the DOS
+// module makes goes through its recorder (`native/common/record_store.c`), and every value it
+// traces is listed, with the site `<routine>@<build>:<address>`. A site resolves when the reconstruction of
 // `<routine>` in `Reference docs/DOS reconstructed/*.c` carries, inside that routine's
 // definition, an address annotation for `<build>` naming `<address>`: a single address, or an
 // address inside an annotated range.
 //
-// Every routine site in the C files under `native/`, its subdirectories included, is collected: each use of a site macro (`PUT`, `PUT_AT`,
+// Every routine site in the DOS module's C files (nativeCFiles) is collected: each use of a site
+// macro (`PUT`, `PUT_AT`,
 // `PUT_WORD`, `TRACE_VALUE` and the macros built on them, such as `unitcalc.c`'s `ADD` and
 // `OR_BITS`), and each direct `record_put` naming `__func__`, inside a C function. Its site is
 // that function's name, which the macros pass as `__func__`, and its address, for each build the
 // module is compiled for whose `#if BUILD` arms include the store, and whose `#if BUILD` arms of
 // `native/engine.c` include its file: a hexadecimal literal, the address in every build, or
 // `AT(<131>, <160>, <com1>)`, each build's; `AT(<131>, <160>)` names no CoM 1 address, and does
-// not compile in CoM 1's module (native/recorder.c). The function must open its own
+// not compile in CoM 1's module (native/engine.c). The function must open its own
 // routine frame (`ROUTINE()` or `ROUTINE_IF`), so that the site names the frame the recorder
 // checks it against while tracing. An address of another form is a site this check cannot read,
 // and fails. Each site must resolve. So must every engine site the click's admission names a
@@ -41,13 +42,17 @@ const path = require('path');
 const repoRoot = path.resolve(__dirname, '..');
 const reconstructionDir = path.join(repoRoot, 'Reference docs', 'DOS reconstructed');
 const nativeDir = path.join(repoRoot, 'native');
-// The C files under native/ and its subdirectories, as paths relative to it with `/` separators,
-// sorted.
+// The DOS module's C files: those under native/ and its subdirectories but the Caster engine's
+// unity build directory (native/caster/), as paths relative to native/ with `/` separators, sorted.
+const OTHER_ENGINE_DIRECTORIES = Object.freeze(['caster/']);
 function nativeCFiles() {
   const files = [];
   (function walk(dir, prefix) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isDirectory()) walk(path.join(dir, entry.name), `${prefix}${entry.name}/`);
+      if (entry.isDirectory()) {
+        const sub = `${prefix}${entry.name}/`;
+        if (!OTHER_ENGINE_DIRECTORIES.includes(sub)) walk(path.join(dir, entry.name), sub);
+      }
       else if (entry.isFile() && entry.name.endsWith('.c')) files.push(`${prefix}${entry.name}`);
     }
   })(nativeDir, '');
@@ -312,7 +317,7 @@ const NATIVE_BUILDS = (() => {
 })();
 
 // A site's address argument: a hexadecimal literal, the address in every build, or
-// `AT(<131>, <160>, <com1>)` (native/recorder.c), each build's; `AT(<131>, <160>)` names none
+// `AT(<131>, <160>, <com1>)` (native/engine.c), each build's; `AT(<131>, <160>)` names none
 // for CoM 1.
 const ADDRESS_LITERAL_RE = /^\(?\s*0x([0-9A-Fa-f]+)\s*\)?$/;
 const ADDRESS_AT_RE = /^AT\(\s*0x([0-9A-Fa-f]+)\s*,\s*0x([0-9A-Fa-f]+)\s*(?:,\s*0x([0-9A-Fa-f]+)\s*)?\)$/;

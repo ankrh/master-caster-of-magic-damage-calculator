@@ -69,8 +69,8 @@ function probeStore(ctx, family, field, value, { index = -1, mode = 0, traced = 
   const fields = evalInContext(ctx, 'DOS_NATIVE_RECORD_FIELDS');
   const code = fields.findIndex(entry => entry.family === family && entry.name === field);
   if (code < 0) throw new Error(`probeStore: ${family} has no field descriptor ${field}.`);
-  const wasm = evalInContext(ctx, "dosEngineRoutines('mom_1.31')");
-  return Number(evalInContext(ctx, 'dosNativeCall')(wasm, 'native_probe_store',
+  const wasm = evalInContext(ctx, "nativeEngineRoutines('mom_1.31')");
+  return Number(evalInContext(ctx, 'nativeCall')(wasm, 'native_probe_store',
     [code, index, BigInt(value), mode, traced ? 1 : 0, cause]));
 }
 
@@ -99,7 +99,7 @@ function runRecorderChecks(ctx) {
     'the owned slot carries signed empty-item words');
 
   // Only the refusal of a field's unresolved signedness is an unestablished source
-  // (`unestablishedSource`, dosNativeHaltError, Calculator/dos_module.js).
+  // (`unestablishedSource`, dosNativeStoreHaltError, Calculator/dos_module.js).
   const halts = (label, family, field, value, options, pattern, unestablished = false) => {
     const error = assertHalts(() => store(family, field, value, options), pattern, label);
     assertIs(!!(error && error.unestablishedSource), unestablished,

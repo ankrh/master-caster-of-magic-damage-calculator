@@ -4,7 +4,7 @@
 
 // --- The store probe ---
 //
-// One store through the recorder (native/recorder.c) into a zeroed record of the family of field
+// One store through the recorder (native/common/record_store.c) into a zeroed record of the family of field
 // descriptor `field`, at element `index` (-1 for a scalar), in a run traced or not: with `mode` 0
 // a routine's store inside its frame, with 1 a stated store, with 2 a routine's store outside any
 // frame, each for the cause `cause` (CAUSE_*, or any other code, which the recorder refuses).

@@ -26,10 +26,12 @@ const { bindings, calculatorSources, loadCalculatorContext } = require('./calcul
 const repoRoot = path.resolve(__dirname, '..');
 const nativeDirectory = path.join(repoRoot, 'native');
 const verifiedManifestPath = path.join(__dirname, 'provenance_verified_anchors.json');
-// The native engine module's sources: every C source and header under native/ and its
-// subdirectories but the header tools/build_native.js generates.
+// The native engine modules' sources: every C source and header under native/ and its
+// subdirectories but the headers tools/build_native.js generates.
 const excludedNative = new Map([
+  ['native/common/native_abi.h', 'generated from Calculator/native_abi.js by tools/build_native.js'],
   ['native/dos_native.h', 'generated from Calculator/dos_abi.js by tools/build_native.js'],
+  ['native/caster/caster_native.h', 'generated from Calculator/caster_abi.js by tools/build_native.js'],
 ]);
 function nativeFiles() {
   const files = [];

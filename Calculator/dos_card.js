@@ -5,14 +5,12 @@
 // `dos_translate.js`): MoM 1.31's and CP 1.60's.
 'use strict';
 
-// Whether the engine module resolves `version`'s click, and the reason a click it does not
-// resolve is unsupported.
+// Whether the engine module resolves `version`'s click; one it does not resolve is unsupported
+// (ENGINE_CLICK_NOT_PORTED, `engines.js`).
 function dosClickSupported(version) {
   const table = dosSupportTable(version);
   return !!(table && table.click);
 }
-const DOS_CLICK_NOT_PORTED = 'The attack is not calculated for this version yet: its click is '
-  + 'not ported.';
 
 // --- The click's input ---
 
@@ -27,11 +25,11 @@ function dosNativeInputImage(context, aUnits, bUnits) {
   }
   const units = [...aUnits, ...bUnits].filter(unit => unit !== null);
   const bytes = new Uint8Array(DOS_NATIVE_INPUT_UNITS_START + units.length * DOS_NATIVE_UNIT.size);
-  dosNativePack(DOS_NATIVE_CONTEXT, context.click, new DataView(bytes.buffer), 0);
+  nativePack(DOS_NATIVE_CONTEXT, context.click, new DataView(bytes.buffer), 0);
   let next = DOS_NATIVE_INPUT_UNITS_START;
   const place = rows => rows.map(unit => {
     if (unit === null) return null;
-    if (!dosNativeIsBytes(unit) || unit.length !== DOS_NATIVE_UNIT.size) {
+    if (!nativeIsBytes(unit) || unit.length !== DOS_NATIVE_UNIT.size) {
       throw new Error('Native matrix input: a unit is not one packed NativeUnit.');
     }
     bytes.set(unit, next);
@@ -48,7 +46,7 @@ function dosNativeInputImage(context, aUnits, bUnits) {
 // DOS_NATIVE_INPUT_UNITS_START, a's then b's, filling its bytes, halts.
 function dosNativeInputLoad(wasm, image) {
   const { bytes, offsets } = image;
-  if (!dosNativeIsBytes(bytes, 'ArrayBuffer') || !offsets || !Array.isArray(offsets.a)
+  if (!nativeIsBytes(bytes, 'ArrayBuffer') || !offsets || !Array.isArray(offsets.a)
       || !Array.isArray(offsets.b)) {
     throw new Error('Native matrix input: the image is not bytes and offsets.');
   }
@@ -65,7 +63,7 @@ function dosNativeInputLoad(wasm, image) {
     throw new Error('Native matrix input: the input region is misaligned');
   }
   new Uint8Array(wasm.memory.buffer, base, size).set(new Uint8Array(bytes));
-  if (dosNativeCall(wasm, 'native_input_battle',
+  if (nativeCall(wasm, 'native_input_battle',
     [base + DOS_NATIVE_INPUT_UNITS_START, placed.length])) {
     throw new Error('Native matrix input: the module cannot admit the units.');
   }
@@ -89,8 +87,8 @@ function dosNativeTransport(aRows, bRows, context, wasm) {
 function dosNativeCellResultReader(wasm) {
   const pointer = wasm.native_cell_result_ptr();
   const reader = path => {
-    const { offset, member } = dosNativeMemberAt(DOS_NATIVE_CELL_RESULT, path);
-    return () => dosNativeReadMember(new DataView(wasm.memory.buffer), pointer + offset, member);
+    const { offset, member } = nativeMemberAt(DOS_NATIVE_CELL_RESULT, path);
+    return () => nativeReadMember(new DataView(wasm.memory.buffer), pointer + offset, member);
   };
   const admission = reader('admission');
   const leaves = value => typeof value === 'number' ? [value]
@@ -142,8 +140,8 @@ function dosNativeAdmissionResult(admission, build) {
 // or null where it has no bins; and its click's AttackTarget, `target`.
 function dosNativeCardRead(wasm) {
   const view = new DataView(wasm.memory.buffer);
-  const result = dosNativeReadStruct(view, wasm.native_card_result_ptr(), DOS_NATIVE_CARD_RESULT);
-  result.target = dosNativeReadStruct(view, wasm.native_card_target_ptr(),
+  const result = nativeReadStruct(view, wasm.native_card_result_ptr(), DOS_NATIVE_CARD_RESULT);
+  result.target = nativeReadStruct(view, wasm.native_card_target_ptr(),
     DOS_NATIVE_ATTACK_TARGET);
   result.dists = result.dist_count.map((count, i) => {
     if (!count) return null;
@@ -549,14 +547,14 @@ const DOS_CARD_FEAR_PHASES = Object.freeze(['fear_first_strike', 'fear_exchange'
 // (dosNativeCardResult) and the full click decode (dosNativeCardClick) are read from it. A solve
 // that runs out of memory or reaches a native support gap is `{ unsupported }`; any other status
 // halts.
-function dosNativeCardRun(a, b, wasm = dosEngineRoutines(a.context.globals.version)) {
+function dosNativeCardRun(a, b, wasm = nativeEngineRoutines(a.context.globals.version)) {
   const transport = dosNativeTransport([a], [b], a.context, wasm);
-  const pair = dosNativeCall(wasm, 'native_card_resolve', [transport.unitPointers.a[0],
+  const pair = nativeCall(wasm, 'native_card_resolve', [transport.unitPointers.a[0],
     transport.unitPointers.b[0], transport.contextPointer]);
   // The trace of its BU_AttackTarget calls, read before another call into the module begins a run.
-  const trace = dosNativeTrace(wasm);
-  const PAIR = DOS_NATIVE_STATUS.pair;
-  const SOLVE = DOS_NATIVE_STATUS.solve;
+  const trace = nativeTrace(wasm);
+  const PAIR = NATIVE_STATUS.pair;
+  const SOLVE = NATIVE_STATUS.solve;
   if (pair !== PAIR.ADMITTED && pair !== PAIR.REFUSED) {
     throw new Error(`Native card: pair status ${pair}.`);
   }
@@ -676,14 +674,14 @@ function dosNativeCardPhases(run) {
 // The card result of the prepared units `a` and `b` resolved by the engine module
 // (dosNativeCardRun, dosNativeCardResult), or `{ unsupported }`, which a version whose click the
 // module does not resolve always is.
-function dosNativeCardResolve(a, b, wasm = dosEngineRoutines(a.context.globals.version)) {
-  if (!dosClickSupported(a.context.globals.version)) return { unsupported: [DOS_CLICK_NOT_PORTED] };
+function dosNativeCardResolve(a, b, wasm = nativeEngineRoutines(a.context.globals.version)) {
+  if (!dosClickSupported(a.context.globals.version)) return { unsupported: [ENGINE_CLICK_NOT_PORTED] };
   const run = dosNativeCardRun(a, b, wasm);
   return run.unsupported ? run : dosNativeCardResult(run);
 }
 
 // The card result of the prepared cards `prepared` where a unit's preparation states the matchup
-// invalid (`invalid`, dosPreparationReasons: a unit whose Damage Taken leaves no figure standing,
+// invalid (`invalid`, preparationReasons: a unit whose Damage Taken leaves no figure standing,
 // which is not loaded): as an invalid matchup the click reports, no phase and no damage to either
 // side (CLAUDE.md, *Rulings*). No click is made, so no record stands after one: neither side states
 // post-combat categories (`categories` null). A prepared side states its remaining HP, hits per
@@ -716,7 +714,7 @@ function dosNativeCard(prepared) {
   if (!stats.supported) {
     if (stats.unsupported.length || !dosClickSupported(prepared.a.context.globals.version)) {
       return { supported: false, unsupported: stats.unsupported.length ? stats.unsupported
-        : [DOS_CLICK_NOT_PORTED], invalid: stats.invalid, stats: null };
+        : [ENGINE_CLICK_NOT_PORTED], invalid: stats.invalid, stats: null };
     }
     const view = unit => (unit.supported ? dosPreparedStatView(unit) : null);
     return { supported: true, prepared, a: view(prepared.a), b: view(prepared.b),
@@ -855,7 +853,7 @@ function dosGrantedAbilities(state, prepared) {
 // --- The click's value chains ---
 
 // A chain of one returned figure in `version`, read back from the values the routine that
-// computed it took (`dosNativeTrace`, `dos_module.js`): the first is the record field it starts
+// computed it took (`nativeTrace`, `native_module.js`): the first is the record field it starts
 // from, and each later value that moves the figure is a term the routine traced with its cause
 // (TRACE_TERM), at its site. A value that moves the figure and states no cause halts. The shape is
 // the stat chains' (`dosStatChain`, `dos_prepare.js`).
@@ -922,7 +920,7 @@ function dosSplitSpellValues(values) {
 }
 
 // The chains of the figures BU_AttackTarget's calls compute, from the trace `entries` of the card
-// click (native_card_resolve, decoded by dosNativeTrace): for each attack call made, by its side
+// click (native_card_resolve, decoded by nativeTrace): for each attack call made, by its side
 // and call (DOS_NATIVE_ATTACK_SLOTS, its SLOT tag), the defense chain of its
 // Battle_Unit_Defense_Special call, the resistance chain of each of its
 // Combat_Effective_Resistance queries with the roll and riders the query's ROLL tag names

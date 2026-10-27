@@ -681,29 +681,28 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   matrixActiveRun = run;
   const defenders = predefinedMatrixUnitRows('b', defenderEnchantments);
   const candidateAttackers = predefinedMatrixUnitRows('a', attackerEnchantments);
-  // Of a side's card, the context reads its City position alone (`dosCreatePreparationContext`),
+  // Of a side's card, the context reads its City position alone (`createContext`, `engines.js`),
   // which every row of the side takes from the matrix (`matrixRosterCardState`).
   const position = prefix => ({ cityPosition: String(matrixSideSetting(prefix, 'cityPosition')) });
-  const context = dosCreatePreparationContext(position('a'), position('b'), globals);
+  const routines = engineRoutines(version);
+  const context = routines.createContext(position('a'), position('b'), globals);
   const workers = matrixWorkers(matrixWorkerCount(candidateAttackers.length * defenders.length));
-  // The version's engine module, which the page compiled at startup (dosEngineModule) and each
+  // The version's engine module, which the page compiled at startup (nativeEngineModule) and each
   // worker instantiates for its preparation and its cells; none for a version no module serves.
   let engine = null;
   let attackers, input;
   try {
-    if (dosEngineServes(version)) engine = await dosEngineModule(version);
+    if (nativeEngineServes(version)) engine = await nativeEngineModule(version);
     await matrixPrepareRows([['b', defenders, Object.keys(defenderEnchantments)],
       ['a', candidateAttackers, Object.keys(attackerEnchantments)]], context, workers, run, engine);
     // The ranged roster filter reads the prepared unit's own ranged attack.
     attackers = candidateAttackers.filter(row => !isRangedMatrix
-      || !row.preparation.supported
-      || (dosConventionalRangedType(dosNativeUnitValue(row.preparation.unit, 'battle.ranged_type'))
-        && dosNativeUnitValue(row.preparation.unit, 'battle.ranged') > 0));
+      || !row.preparation.supported || routines.hasRangedAttack(row.preparation.unit));
     // The input region every worker loads: the context and the rows' packed units.
     const unit = row => row.preparation.supported ? row.preparation.unit : null;
-    input = dosClickSupported(version)
+    input = routines.clickSupported(version)
       && [...attackers, ...defenders].some(row => row.preparation.supported)
-      ? dosNativeInputImage(context, attackers.map(unit), defenders.map(unit)) : null;
+      ? routines.inputImage(context, attackers.map(unit), defenders.map(unit)) : null;
   } catch (error) {
     run.release();
     if (matrixActiveRun === run) {

@@ -404,7 +404,7 @@ static void plan_build(const ClickBattle *bt,const AttackTarget *t,int ranged){
 
 // The matchup of the input region's units at `a` and `b` (native_input_battle) under the context
 // packed at `context`, in the battle click_battle makes from them, its BU_AttackTarget calls
-// stated in `target` and, where `traced`, traced (native/recorder.c); the admission is not.
+// stated in `target` and, where `traced`, traced (native/common/recorder.c); the admission is not.
 // Returns PAIR_ADMITTED for an admitted plan, PAIR_REFUSED for a semantic refusal,
 // PAIR_INVALID_INPUT for a pointer that names no admitted unit or packed context, or a matchup
 // past the square-pair capacity. A separate status means the solver
@@ -557,7 +557,7 @@ int32_t native_card_target_ptr(void){return (int32_t)(uintptr_t)&native_card_tar
 
 // The card click of the units packed at `a` and `b` under the context packed at `context`: the
 // pair's admission into the cell result (native_plan_pair), its BU_AttackTarget calls into
-// native_card_target, traced (native/recorder.c), and the card result of its plan run
+// native_card_target, traced (native/common/recorder.c), and the card result of its plan run
 // once into the card sink, exactly, with no deadline (NativeCardResult, native/card_sink.c). A
 // refused click's card result is its records'. Returns the pair status; the card result's status
 // is the run's, SOLVE_CAPACITY where memory cannot hold the frontier.

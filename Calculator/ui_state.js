@@ -19,8 +19,8 @@ const CARD_CALCULATING_DELAY_MS = 200;
 // chains; its matrix rows normalised for the open matrix mode (`normalMatrixState`,
 // `ui_matrix_properties.js`); then rendered, with its no-effect marks (`pageStateNoEffectMarks`,
 // `page_state.js`) and the facts its cards have that their controls do not state
-// (`pageStateGrantedAbilities`), and saved. The card is computed from the same page state (`dosNativeCard`,
-// `dos_card.js`): where the stat views are prepared and the module resolves the version's
+// (`pageStateGrantedAbilities`), and saved. The card is computed from the same page state by its
+// version's engine (`card`, `engines.js`): where the stat views are prepared and the module resolves the version's
 // click, in the card's worker (`cardWorkerRequest`, `ui_card_worker.js`), which prepares the cards
 // again as this commit did; else here, where it costs nothing. Until the worker answers, the
 // page's card is pending: the stat views render now, and the result panels when it answers
@@ -34,9 +34,10 @@ function commitPageState(next) {
   cardWorkerSupersede(run);
   const marks = pageStateNoEffectMarks(next, prepared);
   const granted = pageStateGrantedAbilities(next, prepared);
-  const stats = portPreparedStats(prepared);
-  const inWorker = stats.supported && dosClickSupported(next.version);
-  pageCard = inWorker ? { pending: true, supported: false, stats } : dosNativeCard(prepared);
+  const engine = engineRoutines(next.version);
+  const stats = engine.preparedStats(prepared);
+  const inWorker = stats.supported && engine.clickSupported(next.version);
+  pageCard = inWorker ? { pending: true, supported: false, stats } : engine.card(prepared);
   renderPage(pageState, pageCard, marks, granted);
   scheduleSaveState();
   const rendered = readCardClick();
@@ -47,8 +48,8 @@ function commitPageState(next) {
   setTimeout(() => {
     if (run === pageCardRun && pageCard.pending) renderCardCalculating();
   }, CARD_CALCULATING_DELAY_MS);
-  const engine = dosEngineServes(next.version) ? dosEngineModule(next.version) : null;
-  Promise.resolve(engine)
+  const module = nativeEngineServes(next.version) ? nativeEngineModule(next.version) : null;
+  Promise.resolve(module)
     .then(module => cardWorkerRequest({ type: 'card', state: next, marks, engine: module }, run))
     .then(reply => {
       if (run !== pageCardRun) return;

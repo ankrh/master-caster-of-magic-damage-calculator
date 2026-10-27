@@ -13,7 +13,7 @@ const { evalInContext } = require('../calculator_sources');
 // The engine module's sampling of an admitted plan (`native_plan_sample`, native/plan_sample.c), on
 // which the matrix worker estimates a cell whose exact solve stopped.
 function runNativeSampleChecks(ctx) {
-  const wasm = ctx.dosEngineInstance(ctx.dosEngineModuleNow('mom_1.31'));
+  const wasm = ctx.nativeEngineInstance(ctx.nativeEngineModuleNow('mom_1.31'), 'mom_1.31');
   const prepare = (aFields, bFields) => {
     const a = portCard131(ctx, 'a', aFields);
     const b = portCard131(ctx, 'b', bFields);
@@ -24,7 +24,7 @@ function runNativeSampleChecks(ctx) {
   const [a1, b1] = prepare({ figs: 2, atk: 9, hp: 8 }, { figs: 1, def: 1, atk: 4, hp: 20 });
   const transport = ctx.dosNativeTransport([a0, a1], [b0, b1], a0.context, wasm);
   const cell = ctx.dosNativeCellResultReader(wasm);
-  const { pair: PAIR, solve: SOLVE } = evalInContext(ctx, 'DOS_NATIVE_STATUS');
+  const { pair: PAIR, solve: SOLVE } = evalInContext(ctx, 'NATIVE_STATUS');
   const plan = row => assertEqual(wasm.native_plan_pair(transport.unitPointers.a[row],
     transport.unitPointers.b[row], transport.contextPointer), PAIR.ADMITTED, 'the sampled pair is admitted');
   const samples = 100000;
@@ -247,7 +247,7 @@ function runResolutionStepChecks(ctx) {
     });
     const card = ctx.dosNativeCard(ctx.portPrepareCards(state.a, state.b, state.globals,
       { trace: true }));
-    const admission = ctx.dosNativeCellResultReader(ctx.dosEngineRoutines(state.globals.version)).admission();
+    const admission = ctx.dosNativeCellResultReader(ctx.nativeEngineRoutines(state.globals.version)).admission();
     return { card, imageEffects: admission.click.imageEffects };
   };
   const wall = wallClick({});
@@ -641,15 +641,15 @@ function holdBackProbe(ctx, name) {
     const i = input.requests.findIndex(request => request.key === 'ccDefense');
     input.requests[i] = { ...input.requests[i], conversion: false };
     input.source.requests[i] = { ...input.source.requests[i], conversion: false };
-    const wasm = dosEngineRoutines('mom_1.31');
+    const wasm = nativeEngineRoutines('mom_1.31');
     const bytes = dosNativePreparationBytes(input.source);
     new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
-    dosNativeCall(wasm, 'native_prepare_unit', [1]);
+    nativeCall(wasm, 'native_prepare_unit', [1]);
     const engine = dosNativeEngineState(wasm, DOS_NATIVE_PREPARED_PARTS);
     return { outcome: DOS_NATIVE_REQUEST_OUTCOMES[engine.outcome[i]],
       site: engine.outcome_site[i], stage: engine.outcome_stage[i],
       unit: engine._UNITS[engine.BATTLE_UNIT[0].unit_idx],
-      entered: dosNativeTrace(wasm).filter(e => e.kind === 'ENTER').map(e => e.routine) };
+      entered: nativeTrace(wasm).filter(e => e.kind === 'ENTER').map(e => e.routine) };
   }`);
   return run(name);
 }
@@ -666,15 +666,15 @@ function cpMagicImmunityHoldBackProbe(ctx, name) {
       ${JSON.stringify(portGlobals131({ version: 'mom_cp_1.60.00' }))});
     const input = dosPreparationInput(state, 'a', context);
     const i = input.requests.findIndex(request => request.key === 'magicImmunity');
-    const wasm = dosEngineRoutines(version);
+    const wasm = nativeEngineRoutines(version);
     const bytes = dosNativePreparationBytes(input.source);
     new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
-    dosNativeCall(wasm, 'native_prepare_unit', [1]);
+    nativeCall(wasm, 'native_prepare_unit', [1]);
     const engine = dosNativeEngineState(wasm, DOS_NATIVE_PREPARED_PARTS);
     return { outcome: DOS_NATIVE_REQUEST_OUTCOMES[engine.outcome[i]],
       stage: engine.outcome_stage[i],
       unit: engine._UNITS[engine.BATTLE_UNIT[0].unit_idx],
-      entered: dosNativeTrace(wasm).filter(e => e.kind === 'ENTER').map(e => e.routine) };
+      entered: nativeTrace(wasm).filter(e => e.kind === 'ENTER').map(e => e.routine) };
   }`);
   return run(name);
 }

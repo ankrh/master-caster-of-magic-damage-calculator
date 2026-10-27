@@ -1,5 +1,5 @@
 // The solver core's frontier: its rows, histories, deferred bookings, hash and deadline, the build
-// caches and the scratch buffers, all in the arena (native/arena.c) and emptied per run by
+// caches and the scratch buffers, all in the arena (native/common/arena.c) and emptied per run by
 // frontier_start. The core holds no game rule: an engine's unity build includes it after the
 // engine's hooks (for DOS, native/frontier_state.c: the record operations, the die model and the
 // phase descriptors), and supplies the step kinds, kernels, plan and sampler after it.

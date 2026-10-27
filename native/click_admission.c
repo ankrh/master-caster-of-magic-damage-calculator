@@ -72,8 +72,17 @@ static int words_equal(const void *p,const void *q,uint32_t bytes){
 }
 _Static_assert(sizeof(Rec_battlefield)%4==0&&sizeof(Rec_DGROUP)%4==0,"records of whole words");
 
+// The region's unit at `pointer`, or 0 where `pointer` names none of its admitted units
+// (native/common/boundary.c).
+static const NativeUnit *native_input_unit(int32_t pointer){
+  uint32_t at=(uint32_t)pointer;
+  if(!input_unit_count||at<input_units||(at-input_units)%sizeof(NativeUnit)
+      ||(at-input_units)/sizeof(NativeUnit)>=input_unit_count)return 0;
+  return (const NativeUnit *)(uintptr_t)at;
+}
+
 // Admits the `count` NativeUnits from `first` as the input region's units (native_input_unit,
-// native/boundary.c) once each holds the first's battlefield, DGROUP words beyond g_C582, g_C8A6,
+// native/common/boundary.c) once each holds the first's battlefield, DGROUP words beyond g_C582, g_C8A6,
 // g_C520 and CoM 1's hero-aura maxima, a g_C520 of 0 or 6, and special type word. Returns 0, or 1 where the units do not
 // lie in the region. dosNativeInputLoad calls it once per load.
 __attribute__((export_name("native_input_battle")))

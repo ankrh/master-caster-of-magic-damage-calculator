@@ -11,10 +11,10 @@
 // functions. The DOM they read is stubbed with a fresh page's values, and the page state the matrix
 // reads is a fresh page's (`defaultPageState`, `Calculator/page_state.js`). A worker thread runs the page's worker
 // source unchanged, with `importScripts` reading the repository's files, and instantiates the
-// engine module this realm compiles (`dosEngineModule`, `Calculator/dos_module.js`).
+// engine module this realm compiles (`nativeEngineModule`, `Calculator/native_module.js`).
 //
 // The thread hook records the native per-cell facts through the production boundary: the pair,
-// solve and sample exports of the instance `dosEngineInstance` returns, whose calls it wraps, and
+// solve and sample exports of the instance `nativeEngineInstance` returns, whose calls it wraps, and
 // the cell result reader (`dosNativeCellResultReader`).
 
 const fs = require('fs');
@@ -89,9 +89,9 @@ const TRACE_HOOK = `
 (() => {
   const trace = [];
   let current = null;
-  const instance = dosEngineInstance;
-  dosEngineInstance = module => {
-    const raw = instance(module);
+  const instance = nativeEngineInstance;
+  nativeEngineInstance = (module, version) => {
+    const raw = instance(module, version);
     const cell = dosNativeCellResultReader(raw);
     const exports = { ...raw };
     exports.native_plan_pair = (a, b, ...rest) => {

@@ -5,15 +5,16 @@
 // through it, and so do the generator that writes the standard deviations into the fixture files
 // (`tools/generate_preset_stdev.js`) and the 1.31 attack instrument, so none of them carries its
 // own copy of the translation. It never
-// reconstructs the page's preset path: `presetToCardState`, `portPrepareCards` and
-// `dosNativeCard` are shipped sources, and this module only calls them.
+// reconstructs the page's preset path: `presetToCardState` and the version's engine routines
+// (`engineRoutines`: `prepareCards` and `card`) are shipped sources, and this module only calls
+// them.
 
 const { bindings, loadCalculatorContext } = require('./calculator_sources');
 
 // The bindings an evaluation needs.
 const REALM_BINDINGS = [
   'PRESETS', 'TEST_TREE', 'VERSION_DATA', 'assertPresetCorpus', 'presetToCardState',
-  'portPrepareCards', 'dosNativeCard', 'dosNativeTrace', 'dosEngineRoutines',
+  'engineRoutines', 'nativeTrace', 'nativeEngineRoutines',
   // The corpus's expectation reader, shared with the page's `runTests` (`Calculator/presets.js`).
   'presetExpectation',
   // The second moment, shared with the page's `renderDistPanel` (`Calculator/distributions.js`).
@@ -99,15 +100,16 @@ function prepareRealm(startVersion) {
 
 // One fixture, from the fixture object to the native card (`card`) and its result, or to the list
 // of inputs the port does not execute (`pending`). An invalid matchup has a result, whose sides
-// deal no damage (`dosNativeCard`). `prepared` is the traced pair, whose write logs
+// deal no damage (`card`). `prepared` is the traced pair, whose write logs
 // `preset_checks.js` reads; the click's own trace is the engine module's until its next call
-// (`dosNativeTrace`).
+// (`nativeTrace`).
 function resolvePreset(realm, name, preset, options) {
   const state = realm.presetToCardState(name, preset, options);
   // Traced, as the card runs it (`readCardClick`, `ui_state.js`), so a chain that throws is a
   // failure here exactly as it is a console error there.
-  const prepared = realm.portPrepareCards(state.a, state.b, state.globals, { trace: true });
-  const card = realm.dosNativeCard(prepared);
+  const engine = realm.engineRoutines(state.globals.version);
+  const prepared = engine.prepareCards(state.a, state.b, state.globals, { trace: true });
+  const card = engine.card(prepared);
   if (!card.supported) return { state, prepared, pending: card.unsupported };
   return { state, prepared, card, result: card.result };
 }

@@ -28,7 +28,7 @@ are in `Reference docs/DOS reconstructed/F398.records.evidence.md`.
 ### write, site, write log
 
 A **write** is one assignment to a record field, made through the native recorder (`record_put`,
-`native/recorder.c`). Its
+`native/common/record_store.c`). Its
 **site** is `<routine>@<build>:<address>`, the reconstruction's annotation for that statement; the
 citations check resolves it. Each write also states its **cause**, one of `DOS_WRITE_CAUSES`
 (`Calculator/dos_write_causes.js`), with its kind: change, reset, recompute or stated. The **write

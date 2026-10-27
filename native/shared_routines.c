@@ -42,7 +42,7 @@ __attribute__((noinline)) static void record_sink_store(RecordSink *sink,int wor
   sink->stores++;
 }
 // The value `value` leaves in record word `word` once narrowed as its field's store narrows it
-// (record_put, native/recorder.c): CoM 1's binary keeps its HP fields at their own widths, which
+// (record_put, native/common/record_store.c): CoM 1's binary keeps its HP fields at their own widths, which
 // the integer-HP deviation names for MoM 1.31's alone (dosIntegerHPField,
 // Calculator/dos_records.js), so its words wrap as the record does. The other builds' stores narrow
 // at each site.

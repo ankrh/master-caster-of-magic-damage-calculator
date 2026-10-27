@@ -3,7 +3,7 @@
 // also reads is declared in Calculator/dos_records.js and reaches C through the generated header
 // (DOS_NATIVE_FLAGS, DOS_NATIVE_VALUES, Calculator/dos_abi.js); tools/build_native.js halts on a
 // name declared in both. A flag word is unsigned, as the generated header writes one.
-// Part of the engine module; included by native/boundary.c after the generated header.
+// Part of the DOS engine module; included by native/engine.c after the generated header.
 
 // --- Flag words ---
 

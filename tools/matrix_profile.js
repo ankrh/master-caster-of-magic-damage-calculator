@@ -45,8 +45,8 @@ function profiledWorkerHandler(text) {
     if (source.split(target).length !== 2) throw new Error(`Profile patch target not found once: ${target}`);
     return source.replace(target, replacement);
   };
-  return patch(patch(text, 'matrixWasm = dosEngineAdopt(opts.version, message.engine);',
-    `{ matrixWasm = {...dosEngineAdopt(opts.version, message.engine)};
+  return patch(patch(text, 'matrixWasm = nativeEngineAdopt(opts.version, message.engine);',
+    `{ matrixWasm = {...nativeEngineAdopt(opts.version, message.engine)};
           const sampleCell=dosNativeCellResultReader(matrixWasm);
           for(const [key,name] of [['native_plan_pair','nativePair'],['native_plan_solve','nativeSolve'],
               ['native_plan_sample','nativeSample']]){
@@ -64,7 +64,7 @@ function profiledWorkerHandler(text) {
                 stats['exact'+kind+'Ms']+=ms;stats['exact'+kind+'Cells']++;
                 stats.wasmCells++;
                 if(${retainCells}) Object.assign(stats.cellTimings[stats.cellTimings.length-1],{resolveMs:ms,
-                  solveStatus:Object.keys(DOS_NATIVE_STATUS.solve).find(k=>DOS_NATIVE_STATUS.solve[k]===result)});
+                  solveStatus:Object.keys(NATIVE_STATUS.solve).find(k=>NATIVE_STATUS.solve[k]===result)});
                 stats.top.push({cell:stats.currentCell,ms});
                 stats.top.sort((a,b)=>b.ms-a.ms); stats.top.length=Math.min(stats.top.length,5);
               }
@@ -177,11 +177,11 @@ async function main() {
               }
             };
           }
-          // The worker instantiates the module the page compiled (dosEngineInstance).
-          const originalInstance=dosEngineInstance;
-          dosEngineInstance=function(module){
+          // The worker instantiates the module the page compiled (nativeEngineInstance).
+          const originalInstance=nativeEngineInstance;
+          nativeEngineInstance=function(module,version){
             const t=performance.now();
-            try{return originalInstance(module);}
+            try{return originalInstance(module,version);}
             finally{stats.nativeStartupMs+=performance.now()-t;}
           };
           const originalHandler = self.onmessage;

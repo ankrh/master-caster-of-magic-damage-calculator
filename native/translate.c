@@ -19,7 +19,7 @@ int32_t native_prep_state(void){return (int32_t)(uintptr_t)&prep_state;}
 
 // Decodes the engine's raw bytes `bytes` of a record into the record `rec`, whose head names its
 // family and instance: each field the module's binary lays out from its offset in the engine's
-// record (layout_offset), as field_decode (native/recorder.c) reads it.
+// record (layout_offset), as field_decode (native/common/record_store.c) reads it.
 static void record_decode(RecordHead *rec,const unsigned char *bytes){
   for(int32_t i=0;i<RECORD_FIELD_COUNT;i++){
     const RecordField *f=&RECORD_FIELDS[i];

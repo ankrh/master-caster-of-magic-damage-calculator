@@ -2,7 +2,7 @@
 // preparation runs, in MoM 1.31, CP 1.60 and CoM 1, whose differences are the reconstruction's
 // `#if BUILD` branches at its sites. Each function is the routine of its name, with its arguments
 // (the engine state `g` first), control flow, call order and the reconstruction's address
-// annotation for each statement in the module's build (AT, native/recorder.c); every record store
+// annotation for each statement in the module's build (AT, native/engine.c); every record store
 // goes through the recorder at that address. CP 1.60 keeps 1.31's record layouts; CoM 1's are
 // its own (DOS_BINARY_LAYOUTS). In CoM 1 the loader, the constructor family (BU_Construct and its
 // callees), the recompute (BU_Apply_Battlefield_Effects, BU_Recompute_Hit_Points) and

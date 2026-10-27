@@ -868,14 +868,15 @@ function onCalculatorControl(event) {
 let refreshPresetList = () => {};
 
 // The inputs the port does not execute for fixture `name`, read off its preparation as a fixture
-// of its own (`presetToCardState`, `card_state.js`; `portPrepareCards`, `dos_prepare.js`), or null
-// where it executes them and its version's click is ported; an invalid matchup is not pending. A
-// click the engine module cannot resolve shows only once the fixture is applied.
+// of its own (`presetToCardState`, `card_state.js`; `prepareCards`, `engines.js`), or null where
+// it executes them and its version's click is ported; an invalid matchup is not pending. A click
+// the engine module cannot resolve shows only once the fixture is applied.
 function presetPendingReasons(name) {
   const preset = PRESETS[name];
-  if (!dosClickSupported(preset.version)) return [DOS_CLICK_NOT_PORTED];
+  const engine = engineRoutines(preset.version);
+  if (!engine.clickSupported(preset.version)) return [ENGINE_CLICK_NOT_PORTED];
   const state = presetToCardState(name, preset);
-  const stats = portPreparedStats(portPrepareCards(state.a, state.b, state.globals));
+  const stats = engine.preparedStats(engine.prepareCards(state.a, state.b, state.globals));
   return stats.supported || !stats.unsupported.length ? null : stats.unsupported;
 }
 
@@ -1418,12 +1419,12 @@ function wireCalculatorEvents() {
   initResultsStrip();
 }
 
-// The page's start: once the engine modules are compiled (`dosEngineLoad`, `dos_module.js`), which
+// The page's start: once the engine modules are compiled (`nativeEngineLoad`, `native_module.js`), which
 // preparation and the click run in and the matrix hands to its workers, the controls are built, the
 // state the page loads with (`initialPageState`, `ui_state.js`) is committed, and the listeners are
 // wired. The page is ready once its card is rendered (`calculatorReady`).
 async function bootCalculator() {
-  await dosEngineLoad();
+  await nativeEngineLoad();
   buildCalculatorUi();
   const rendered = commitPageState(initialPageState());
   wireCalculatorEvents();

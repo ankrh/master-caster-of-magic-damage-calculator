@@ -130,7 +130,7 @@ function runSources(realm, files) {
 // The realm is a `vm` context whose global is an ordinary object (`DONT_CONTEXTIFY`). A
 // contextified sandbox's global is an interceptor, whose property lookups leave V8's fast path,
 // and the calculation is nothing but such lookups: the corpus evaluates several times slower in
-// one. `performance` is the engine module's deadline clock (`dosEngineImports`, `dos_module.js`),
+// one. `performance` is the engine module's deadline clock (`nativeEngineImports`, `native_module.js`),
 // as the page's and the worker's realms have it; `globals` adds what a page source reads, such as
 // a stub `document`.
 //

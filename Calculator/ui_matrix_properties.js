@@ -457,7 +457,8 @@ function matrixPropertyRowShown(box, row, version) {
 const MATRIX_WALL_BOX_GLOBALS = Object.freeze(['cityWalls', 'wallOfFire', 'wallOfDarkness']);
 
 function matrixWallBoxNoEffect(row, version) {
-  if (!MATRIX_WALL_BOX_GLOBALS.includes(row.key) || !row.enabled || !dosClickSupported(version)
+  if (!MATRIX_WALL_BOX_GLOBALS.includes(row.key) || !row.enabled
+      || !engineRoutines(version).clickSupported(version)
       || row.value === matrixGlobalOffValue({ key: row.key })) return null;
   if (matrixSideSetting('b', 'cityPosition') === 'outside') {
     return 'No effect: the defender stands outside the city.';

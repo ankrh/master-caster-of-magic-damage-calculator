@@ -265,7 +265,7 @@ function runCardStateProjectionChecks(ctx) {
       throw new Error(`${version}'s support table resolves its click, which this check does not name.`);
     } else if (table) {
       assertEqual(click.supported, false, `${version}'s click is not ported`);
-      assertEqual(JSON.stringify(click.unsupported), JSON.stringify([read('DOS_CLICK_NOT_PORTED')]),
+      assertEqual(JSON.stringify(click.unsupported), JSON.stringify([read('ENGINE_CLICK_NOT_PORTED')]),
         `${version}'s click names itself as the unsupported input`);
       assertEqual(click.stats.a.hp, 4, `${version} publishes the prepared attacker's hit points`);
       assertEqual(click.stats.b.def, 4, `${version} publishes the prepared defender's defense`);

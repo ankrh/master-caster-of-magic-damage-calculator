@@ -15,11 +15,11 @@ const { evalInContext } = require('../calculator_sources');
 // An admitted plan's two terminal means are the expectations of the card's two published totals,
 // and its caps are the card's remaining HP; a refused plan's admission is the card's refusal or invalid matchup.
 function nativeSinkAgreement(ctx, card) {
-  const wasm = ctx.dosEngineRoutines(card.prepared.a.context.globals.version);
+  const wasm = ctx.nativeEngineRoutines(card.prepared.a.context.globals.version);
   const { a, b } = card.prepared;
   const transport = ctx.dosNativeTransport([a], [b], a.context, wasm);
   const cell = ctx.dosNativeCellResultReader(wasm);
-  const { pair: PAIR, solve: SOLVE } = evalInContext(ctx, 'DOS_NATIVE_STATUS');
+  const { pair: PAIR, solve: SOLVE } = evalInContext(ctx, 'NATIVE_STATUS');
   const pair = wasm.native_plan_pair(transport.unitPointers.a[0], transport.unitPointers.b[0],
     transport.contextPointer);
   const { result } = card;
@@ -607,8 +607,8 @@ function runLifeStealHealingChecks(ctx) {
   // called (native/shared_routines.c), and the record it leaves read back.
   const E = expression => evalInContext(ctx, expression);
   const routine = (name, args, record, operand = []) => {
-    const wasm = E("dosEngineRoutines('mom_1.31')");
-    const at = path => E('dosNativeMemberAt')(E('DOS_NATIVE_ROUTINE_AREA'), path);
+    const wasm = E("nativeEngineRoutines('mom_1.31')");
+    const at = path => E('nativeMemberAt')(E('DOS_NATIVE_ROUTINE_AREA'), path);
     const words = at('record');
     const operandAt = at('operand');
     const base = wasm.native_routine_area();
@@ -618,7 +618,7 @@ function runLifeStealHealingChecks(ctx) {
       index === undefined ? record[field] : record[field][index], true));
     operand.forEach((value, i) => view().setInt32(base + operandAt.offset + 4 * i, value, true));
     const status = wasm[name](...args);
-    assertIs(status, E('DOS_NATIVE_STATUS.solve.OK'), `${name} returns OK`);
+    assertIs(status, E('NATIVE_STATUS.solve.OK'), `${name} returns OK`);
     const left = {};
     recordWords.forEach(([field, index], w) => {
       const value = view().getInt32(base + words.offset + 4 * w, true);

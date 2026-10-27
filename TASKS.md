@@ -19,12 +19,11 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 5 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Category: other. |
-| 7 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3. Category: faithfulness. |
+| 7 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Category: faithfulness. |
 | 8 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
 | 9 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
 | 10 | **F859** | CoM2 combat start, ported. Needs F461.2. Category: faithfulness. |
-| 11 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F849.3, F859. Category: faithfulness. |
+| 11 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F859. Category: faithfulness. |
 | 12 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
 | 13 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
 | 14 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
@@ -127,19 +126,6 @@ Re-scoped 2026-10-17: the CP 1.60 half is done (F791). Re-scoped 2026-10-20: the
 ## F540 — Warlord Blood Sucker notes
 
 Approved 2026-09-30 by the user in conversation, from the second parallel run. Category: **documentation**. Low priority; waits for the Warlord port. From F525: `bloodsuckerBasicMeleeWarlord`, `bloodsuckerRangedWarlord` and siblings (`Calculator/presets_warlord_effects.js`) cite a Blood Sucker block in `combat_fear_and_touch.js` and a ranged flag in `combat.js` that are gone.
-
-## F849 — a shared solver core and a second native engine
-
-Approved 2026-10-25 by the user in conversation; split 2026-10-25 after F848. Category: **other**.
-The user chose option (c) of `Reference docs/Modern solver design.md` (F848, 2026-10-25): one
-engine-free solver core, and a step driver per engine, each engine its own wasm unity build. Its *(c)* section names the
-core's contents, the hooks and the DOS proof.
-- **F849.3**: a second native engine beside the DOS one. `tools/build_native.js` builds only the DOS
-  unity build `native/engine.c`; the wasm loader and ABI declarations are the DOS ones
-  (`Calculator/dos_module.js`, `Calculator/dos_abi.js`); and the page and matrix worker call
-  `dos*` routines directly. Give the engine-agnostic parts outside the solver one shared home
-  (arena, recorder, sampler RNG, boundary, struct packing, loader) and make the page dispatch by
-  engine, with no number changing in the DOS versions.
 
 ## CoM2 control set
 
@@ -250,12 +236,12 @@ A's side's active turn; a Ruling in the spirit of the landed-curse Ruling.
 ## F460 — CoM2 records and translator
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-25.
-Category: **faithfulness**. As F455.1 for CoM 1: CoM2's native build on F849.3, its records (`Caster binary/F852.evidence.md`),
+Category: **faithfulness**. As F455.1 for CoM 1: CoM2's native build on the Caster engine (`native/caster/engine.c`), its records (`Caster binary/F852.evidence.md`),
 the translator from card to engine state, a CoM2 support table that widens as rows land, `NewUnit`
 with the `CreateUnit` script (`Caster binary/F854.2.evidence.md`, `F854.3a.evidence.md`, `F854.3b.evidence.md`, `F854.3c.evidence.md`, `F854.3d.evidence.md`), and CLAUDE.md's city-build Ruling over `races.ini`
 (`DisallowedBuildingN`), `buildings.ini` (`Requirement1/2`) and `UNITS.INI` (`Race`,
 `Building1/2`), formerly F415. The dice are weighted by `@System@Random`'s exact face counts over
-its seeds (`Reference docs/Caster binary/F347.evidence.md`:195-210). Needs F849.3.
+its seeds (`Reference docs/Caster binary/F347.evidence.md`:195-210).
 
 ## F461 — CoM2 `RecalculateUnits`
 
@@ -274,7 +260,7 @@ Approved 2026-09-28 by the user in conversation, from the F414 split; split 2026
 Category: **faithfulness**. Re-scoped 2026-10-06 by the user: CoM2's click, attack calls and
 resolution (`ApplyAttack`, `PerformAttacks` and their helpers,
 `Reference docs/Caster binary/Combat.*.pas`) are ported in native code, not JavaScript. They run
-as the Caster step driver on F849's shared core, as `Reference docs/Modern solver design.md`
+as the Caster step driver on the shared solver core (`native/solver_core/`), as `Reference docs/Modern solver design.md`
 maps the click (its §1).
 The modern gaze rider exclusion has one home here (formerly F153).
 - **F463.1**: the die model (`@System@Random(n)`'s face counts over 2^32 seeds, which do not fit

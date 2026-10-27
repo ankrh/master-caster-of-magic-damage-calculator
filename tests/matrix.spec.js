@@ -67,11 +67,11 @@ test('a calculating matrix greys the one shown under a progress bar and renders 
     const cancel = { result: await cancelled, kept: wrap.querySelector('table') !== null,
       calculating: frame.classList.contains('is-calculating'), exportDisabled: exportBtn.disabled };
     // A failed calculation leaves the matrix greyed with its error.
-    const originalEngine = dosEngineModule;
-    dosEngineModule = () => Promise.reject(new Error('probe failure'));
+    const originalEngine = nativeEngineModule;
+    nativeEngineModule = () => Promise.reject(new Error('probe failure'));
     let failedWith = null;
     try { await renderMatrixSnapshot(); } catch (error) { failedWith = error.message; }
-    dosEngineModule = originalEngine;
+    nativeEngineModule = originalEngine;
     const failure = { failedWith, failed: frame.classList.contains('is-failed'), label: label.textContent,
       exportDisabled: exportBtn.disabled, cellHit: staleCellHit() };
     const recovered = await run();

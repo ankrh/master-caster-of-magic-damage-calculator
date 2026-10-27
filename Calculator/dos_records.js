@@ -5,7 +5,7 @@
 // (`Reference docs/DOS reconstructed/F398.records.evidence.md`), with the signedness of
 // `BATTLE_UNIT` `+0x64..+0x6C` from F782 (`F782.gold-grey-signedness.evidence.md`); bytes no
 // census access reaches are absent here, so a store to one does not compile in the native
-// module's recorder (`native/recorder.c`). This file is the
+// module's recorder (`native/common/record_store.c`). This file is the
 // single code home for those layouts: `tools/oracle.py` and `tools/scan_mom_binary.py` read
 // the block between the two `DOS-RECORD-LAYOUTS` markers below as JSON, so it stays JSON. CoM 1's
 // divergences from it are a second JSON block (`DOS-RECORD-LAYOUT-DIVERGENCES`), which those tools

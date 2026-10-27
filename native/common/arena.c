@@ -1,12 +1,14 @@
-// Arena and buffers: the solver's memory. The arena is a bump allocator over linear memory from
-// the end of the input region (native/boundary.c), emptied before each cell. Every solver buffer is
+// Arena and buffers: the solver's memory, shared by every engine's unity build. The arena is a bump
+// allocator over linear memory from the end of the input region (native/common/boundary.c),
+// emptied before each cell. Every solver buffer is
 // a block in it; a buffer grows by taking a larger block and copying its items into it, and the
 // block it leaves is reclaimed at the next reset. Memory that cannot grow is SOLVE_CAPACITY, a
 // resource failure on which the matrix worker samples the cell instead and the card reports the
-// click unsupported (dosNativeCardResolve, Calculator/dos_card.js).
-// Part of the engine module; included by native/engine.c, not compiled alone.
+// click unsupported (DOS: dosNativeCardResolve, Calculator/dos_card.js).
+// Part of an engine module; included by its unity build after native/common/boundary.c, not
+// compiled alone.
 static uint32_t arena_cursor;
-// The end of the block a grown trace holds (trace_next, native/recorder.c), 0 where the trace
+// The end of the block a grown trace holds (trace_next, native/common/recorder.c), 0 where the trace
 // holds none: a reset keeps that block, so a traced run's trace outlives the solver's reset of the
 // arena within the run.
 static uint32_t arena_pinned_end;
