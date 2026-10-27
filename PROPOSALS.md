@@ -41,4 +41,5 @@ Text:
   stores of base `EncAnimated`, `EncUndead` and Death Immunity (`$005B5B2D`, `$005B6718`,
   `$005B6744`); the card states the copy's owner, damage and position. It is admitted on a unit
   that Necromancy's pass admits, one not a hero, and that the Undead marker's CoM2 admission
-  admits; the Necromancy budget is taken as having sufficed.
+  would admit at this stage; the Necromancy budget is taken as having sufficed. On a card that
+  marks both, the Undead marker is ignored: the animated unit is Undead (user, 2026-10-27).
