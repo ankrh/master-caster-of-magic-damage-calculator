@@ -8,7 +8,7 @@
 // definition, an address annotation for `<build>` naming `<address>`: a single address, or an
 // address inside an annotated range.
 //
-// Every routine site in `native/*.c` is collected: each use of a site macro (`PUT`, `PUT_AT`,
+// Every routine site in the C files under `native/`, its subdirectories included, is collected: each use of a site macro (`PUT`, `PUT_AT`,
 // `PUT_WORD`, `TRACE_VALUE` and the macros built on them, such as `unitcalc.c`'s `ADD` and
 // `OR_BITS`), and each direct `record_put` naming `__func__`, inside a C function. Its site is
 // that function's name, which the macros pass as `__func__`, and its address, for each build the
@@ -41,6 +41,18 @@ const path = require('path');
 const repoRoot = path.resolve(__dirname, '..');
 const reconstructionDir = path.join(repoRoot, 'Reference docs', 'DOS reconstructed');
 const nativeDir = path.join(repoRoot, 'native');
+// The C files under native/ and its subdirectories, as paths relative to it with `/` separators,
+// sorted.
+function nativeCFiles() {
+  const files = [];
+  (function walk(dir, prefix) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) walk(path.join(dir, entry.name), `${prefix}${entry.name}/`);
+      else if (entry.isFile() && entry.name.endsWith('.c')) files.push(`${prefix}${entry.name}`);
+    }
+  })(nativeDir, '');
+  return files.sort();
+}
 
 // The build tokens a site names, and the token the reconstruction's annotations use for them.
 const BUILD_ANNOTATION = Object.freeze({ mom131: '131', mom160: '160', com1: 'com1' });
@@ -246,15 +258,16 @@ function lineIndexer(text) {
 // site no reconstruction annotates; no preparation reaches it.
 const PROBE_FUNCTIONS = new Set(['Probe_Store', 'native_probe_store']);
 
-// The module's C sources: every C file under native/ (the generated header declares no store),
+// The module's C sources: every C file under native/ and its subdirectories (the generated header
+// declares no store),
 // with its preprocessor lines, continuations included, blanked out of the code the stores are
 // read from, and listed apart. A line's builds are those whose arms include it and whose arms of
 // the unity build's `#include` of its file include that (fileBuilds).
 const DIRECTIVE_RE = /^[ \t]*#(?:[^\n]*\\\n)*[^\n]*/gm;
 function nativeSources() {
   const included = fileBuilds();
-  return fs.readdirSync(nativeDir).filter(f => f.endsWith('.c')).sort().map(file => {
-    const text = fs.readFileSync(path.join(nativeDir, file), 'utf8');
+  return nativeCFiles().map(file => {
+    const text = fs.readFileSync(path.join(nativeDir, ...file.split('/')), 'utf8');
     const { blanked } = blankC(text);
     const directives = [...blanked.matchAll(DIRECTIVE_RE)].map(m => m[0]);
     const code = blanked.replace(DIRECTIVE_RE, line => line.replace(/[^\n]/g, ' '));
@@ -280,7 +293,7 @@ function fileBuilds() {
     const m = /^\s*#\s*include\s+"([^"]+\.c)"/.exec(line);
     if (m) builds.set(m[1], lineBuilds[i]);
   });
-  for (const file of fs.readdirSync(nativeDir).filter(f => f.endsWith('.c') && f !== 'engine.c')) {
+  for (const file of nativeCFiles().filter(f => f !== 'engine.c')) {
     if (!builds.has(file)) builds.set(file, new Set());
   }
   return builds;

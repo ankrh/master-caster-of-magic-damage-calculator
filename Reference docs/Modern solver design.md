@@ -262,8 +262,9 @@ generic machinery copied in.
 - Each engine's unity build (F849) includes the core after its hooks: the record operations, the
   die model, and the row extension (DOS: `fear_k`, `origin_figs`).
 - Each engine then supplies its own step kinds, kernels, plan, `plan_run` and sampler: DOS
-  `dos_steps.c`, `dos_terminal.c`, `dos_plan.c` and `dos_sampler.c`, as today; Caster
-  `caster_steps.c` and so on.
+  `frontier_steps.c`, `terminal.c`, `frontier_run.c`, `plan.c` and `sampler.c`, its hooks in
+  `frontier_state.c` and its riders and final records in `card_sink.c`; Caster `caster_steps.c`
+  and so on.
 
 **Cost.** About 8 in all:
 - C1: split the DOS files into core and DOS driver. These are moves only.

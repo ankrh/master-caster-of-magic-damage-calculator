@@ -688,7 +688,7 @@ function dosNativeCardResolve(a, b, wasm = dosEngineRoutines(a.context.globals.v
 // side (CLAUDE.md, *Rulings*). No click is made, so no record stands after one: neither side states
 // post-combat categories (`categories` null). A prepared side states its remaining HP, hits per
 // figure and living figures off its battle record as the click would find it, as the cell
-// result's caps read them (`remaining_hp`, native/card_sink.c); a side not prepared has none, and
+// result's caps read them (`remaining_hp`, native/frontier_state.c); a side not prepared has none, and
 // no probability of being destroyed (`destroyed` null).
 function dosInvalidPreparationResult(prepared, invalid) {
   const side = unit => {

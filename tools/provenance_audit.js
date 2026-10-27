@@ -26,14 +26,22 @@ const { bindings, calculatorSources, loadCalculatorContext } = require('./calcul
 const repoRoot = path.resolve(__dirname, '..');
 const nativeDirectory = path.join(repoRoot, 'native');
 const verifiedManifestPath = path.join(__dirname, 'provenance_verified_anchors.json');
-// The native engine module's sources: every C source and header under native/ but the header
-// tools/build_native.js generates.
+// The native engine module's sources: every C source and header under native/ and its
+// subdirectories but the header tools/build_native.js generates.
 const excludedNative = new Map([
   ['native/dos_native.h', 'generated from Calculator/dos_abi.js by tools/build_native.js'],
 ]);
-const nativeSources = fs.readdirSync(nativeDirectory, { withFileTypes: true })
-  .filter(entry => entry.isFile() && /\.[ch]$/.test(entry.name)).map(entry => `native/${entry.name}`)
-  .filter(file => !excludedNative.has(file)).sort();
+function nativeFiles() {
+  const files = [];
+  (function walk(dir, prefix) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) walk(path.join(dir, entry.name), `${prefix}${entry.name}/`);
+      else if (entry.isFile() && /\.[ch]$/.test(entry.name)) files.push(`${prefix}${entry.name}`);
+    }
+  })(nativeDirectory, 'native/');
+  return files.sort();
+}
+const nativeSources = nativeFiles().filter(file => !excludedNative.has(file));
 // One population for source-claim comments, the citation census and quotation checks, as
 // repository paths. Port record writes keep their own site audit (`tools/port_site_audit.js`);
 // explicit prose claims use ENGINE-CLAIM here. The census reads the list from here. A claim
@@ -291,8 +299,7 @@ function computeVerifiedBinding(versions, citations, root = repoRoot) {
 // check would read it.
 const markerLine = /^\s*\/\/\s*(?:ENGINE-CLAIM|PROVENANCE)\[/;
 function strayMarkers() {
-  const files = [...calculatorSources().all, ...fs.readdirSync(nativeDirectory)
-    .filter(name => /\.[ch]$/.test(name)).map(name => `native/${name}`)];
+  const files = [...calculatorSources().all, ...nativeFiles()];
   for (const file of files.filter(file => !commentSources.includes(file))) {
     const lines = fs.readFileSync(path.join(repoRoot, ...file.split('/')), 'utf8').split(/\r?\n/);
     const at = lines.findIndex(line => markerLine.test(line));

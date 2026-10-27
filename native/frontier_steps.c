@@ -1,13 +1,55 @@
-// Frontier transitions: the strike builds (attack, touch riders, Area spells and Life Steal's
-// healing paths), their caches, and the rows of the attack, area, First Strike and gaze steps.
+// Frontier transitions: the booking of an outcome on a row (frontier_expand), the strike builds
+// (attack, touch riders, Area spells and Life Steal's healing paths), their caches, and the rows of
+// the attack, area, First Strike and gaze steps.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 // The builds take a plan's descriptors as checked once when the plan is built (phase_valid and
 // area_valid, below; plan_build, native/plan.c); each build checks only the values its row supplies.
-static void binomial(int n,double p,double *out){
-  for(int k=0;k<=n;k++)out[k]=0;
-  out[0]=1;
-  for(int die=0;die<n;die++)for(int k=die+1;k>=0;k--)
-    out[k]=out[k]*(1-p)+(k?out[k-1]*p:0);
+// Whether BU_AttackTarget returns after its Wall of Fire call on the row `row`: it tests the
+// attacker's status (131:0x99683  160:0x99683), which BU_ApplyDamage leaves active while a figure
+// stands, and Wall of Fire's burn is the only damage applied to A's record before the test. A
+// returned row makes no First Strike, counterattack or melee: no call strikes and no Cause Fear
+// check is made, so those steps book nothing on it and leave both records as the wall left them.
+static int attack_target_returned(const FrontierRow *row){
+  return row->side[0][REC_CUR_FIGURES]<=0;
+}
+// Books `out` against `target`'s record on the row `before` of bank `src` and merges the result
+// into bank `dst`: pending, or applied at once when `immediate`. A First Strike branch retains its
+// Fear draw (`fear_k` and `origin_figs`, unless negative); a Life Steal branch writes the healed
+// record of its path `heal` of side `heal_source` (unless negative), whose raw drain and healed HP
+// shift the source's card histories.
+static SolveStatus frontier_expand(int src,int dst,const FrontierRow *before,int target,
+  int immediate,const FrontierOutcome *out,int32_t fear_k,int32_t origin_figs,
+  int32_t heal_source,const HealPath *heal){
+  if(out->probability==0)return SOLVE_OK;
+  FrontierRow next=*before;
+  if(fear_k>=0){next.fear_k=fear_k;next.origin_figs=origin_figs;}
+  if(heal_source>=0&&heal_source<2&&heal)
+    for(int i=0;i<SIDE_WORDS;i++)next.side[heal_source][i]=heal->state[i];
+  int64_t record[SIDE_WORDS];
+  for(int i=0;i<SIDE_WORDS;i++)record[i]=before->side[target][i];
+  // A phase whose damage BU_ApplyDamage applies to the record at once rather than leaving it
+  // pending beside it: the Wall of Fire burn.
+  // PROVENANCE[stateImmediateWallDamage]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:38:456d5d75c0596308f2cd9a9f
+  // ENGINE-CLAIM[stateImmediateWallDamage]
+  if(immediate){
+    for(int i=0;i<3;i++)record[REC_PENDING+i]=out->kind[i];
+    int64_t applied[REC_WORDS];
+    if(record_apply(record,applied))return SOLVE_NATIVE_GAP;
+    for(int i=0;i<REC_WORDS;i++)next.side[target][i]=applied[i];
+  }else{
+    SolveStatus status=record_book(record,out->kind[0],out->kind[1],out->kind[2]);
+    if(status)return status;
+    for(int i=REC_PENDING;i<SIDE_WORDS;i++)next.side[target][i]=record[i];
+  }
+  // On the means' run the branch's probability joins the row's.
+  int32_t index;
+  SolveStatus status=frontier_keep(dst,&next,before->mass*out->probability,&index);
+  if(status||!frontier.card)return status;
+  // Each card history's shift: the heal's source's raw drain and healed HP.
+  int64_t history_shift[FRONTIER_CARD_HISTORIES]={0};
+  if((status=card_transition(target,out,heal_source,heal,history_shift)))return status;
+  return frontier_shift_histories(src,dst,before,index,(1u<<FRONTIER_CARD_HISTORIES)-1,
+    history_shift,out->probability);
 }
 // CMB_DefenseRoll's blocks of `defense` dice, each blocking on `block` words, in `out`, `defense` + 1
 // entries: in CoM 1 To Block lowers the threshold of the first COM1_TOBLOCK_DIE_LIMIT dice alone,
@@ -32,20 +74,6 @@ static int destruction_floor(int hits){
   return v>=0?v/2:-((1-v)/2);
 }
 #endif
-// Merges `out` into the `*count` outcomes of `list`.
-static SolveStatus outcome_add(Outcomes *list,int32_t *count,const FrontierOutcome *out){
-  for(int n=0;n<*count;n++){
-    FrontierOutcome *prior=&list->at[n];
-    if(prior->kind[0]==out->kind[0]&&prior->kind[1]==out->kind[1]&&
-      prior->kind[2]==out->kind[2]){
-      prior->probability+=out->probability;return SOLVE_OK;
-    }
-  }
-  SolveStatus status=buffer_fit(*list,(int64_t)*count+1);
-  if(status)return status;
-  list->at[(*count)++]=*out;
-  return SOLVE_OK;
-}
 
 // The descriptors the builds can take.
 // An Area spell call the build reaches only where it does not exit.
@@ -246,7 +274,8 @@ static SolveStatus attack_build(const FrontierAttack *a,int hp,int strikes,int32
 }
 // The ordinary roll and independent non-healing touch riders of `strikes` strikes against a
 // target of `target_hp` hits share one native category joint, in scratch.touch[*bank]. On the
-// card each component is also captured as its rider (native/card_sink.c), the roll as `melee`.
+// card each component is also captured as its rider (native/solver_core/card.c), the roll as
+// `melee`.
 static SolveStatus touch_build(const FrontierAttack *a,const FrontierTouch *t,int hp,int strikes,
                                int target_hp,int32_t *bank,int32_t *count){
   int32_t width;
@@ -454,7 +483,7 @@ static SolveStatus strike_build(const FrontierPhase *p,int hp,const int64_t *tar
 // A run builds the same strike and the same heal paths from many rows. Each build's results are
 // kept for the run (frontier_start empties them), keyed on what the build reads, and a build of a
 // key already kept takes the kept results, in their order. On the card's run a strike's results
-// include the rider captures its build makes (native/card_sink.c).
+// include the rider captures its build makes (native/solver_core/card.c).
 
 // Whether the strikes of `x` and `y` read the same descriptors.
 static int strike_phase_same(const FrontierPhase *x,const FrontierPhase *y){
@@ -514,13 +543,6 @@ static SolveStatus strike_entry(const FrontierPhase *p,int hp,const int64_t *tar
   *index=scratch.strike_cache.count;
   if((status=cache_add(&scratch.strike_cache,key,start,count)))return status;
   scratch.strike_cache.entries.at[*index].captures=captures;
-  return SOLVE_OK;
-}
-// The strike cache entry's outcomes, at `*outcomes`, `*count` of them, which hold until the next
-// strike is built; on the card's run with its rider captures in scratch.capture.
-static SolveStatus strike_kept(int32_t index,const FrontierOutcome **outcomes,int32_t *count){
-  const CacheEntry *kept=&scratch.strike_cache.entries.at[index];
-  *outcomes=scratch.strike_pool.at+kept->start;*count=kept->count;
   return SOLVE_OK;
 }
 // The outcomes of `figures` figures of `p` each striking in `repeats` calls (strike_kept).
@@ -742,8 +764,9 @@ static double fear_weight(const FrontierFear *fear,int figures,int rolled,int k)
 
 // A step: one pass over the current frontier's rows (frontier_run, native/frontier_run.c). A step
 // that builds the next bank keeps rows in it; the others read the rows into the run's sink: the two
-// capped means (`mean`), or on a card run the card sink's distributions (native/card_sink.c). The
-// exchange's steps record into the sink as well (native/terminal.c).
+// capped means (`mean`), or on a card run the card sink's distributions
+// (native/solver_core/card.c). The exchange's steps record into the sink as well
+// (native/terminal.c).
 typedef enum {
   STEP_ATTACK,          // `phase` of `source` on `target`, with its Haste repeat
   STEP_AREA,            // the Area spell `area` on `target`, pending or `immediate`

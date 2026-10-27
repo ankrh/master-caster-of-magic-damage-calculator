@@ -437,9 +437,9 @@ int32_t native_plan_pair(int32_t a,int32_t b,int32_t context){
 }
 
 // Runs the step `s` as the phase of kind `kind` (CARD_PHASE_*): on a card run its marginals,
-// riders and destroyed probabilities are that phase record's (native/card_sink.c). Where `fear`
-// is a Cause Fear record's kind, that record opens before it where `open`, and the step's Fear
-// draws fill it.
+// riders and destroyed probabilities are that phase record's (native/solver_core/card.c). Where
+// `fear` is a Cause Fear record's kind, that record opens before it where `open`, and the step's
+// Fear draws fill it.
 static SolveStatus plan_phase_run(int kind,const FrontierStep *s,int fear,int open){
   SolveStatus status=SOLVE_OK;
   if(frontier.card&&fear>=0)status=card_fear_phase(fear,open);
@@ -499,7 +499,7 @@ static SolveStatus plan_run(const NativePlan *plan,int card_run,double deadline,
       .kind=STEP_AREA,.target=0,.immediate=1,.area=&plan->wall},-1,0)))return status;
   // BU_AttackTarget then returns where the wall left A inactive (131:0x99683  160:0x99683): the
   // steps below make no strike and no Cause Fear check on such a row (attack_target_returned,
-  // native/frontier_state.c), so its records reach the terminal pass as the wall left them.
+  // native/frontier_steps.c), so its records reach the terminal pass as the wall left them.
   // The card's Cause Fear records: the First Strike block's draw where a target figure can fail
   // the check off A's strikes, which removes A's figures; and the exchange's draws where the
   // counterattack's check meets a counterattack, or without First Strike where a target figure can

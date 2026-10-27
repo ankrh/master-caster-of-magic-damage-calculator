@@ -20,8 +20,7 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 2 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Category: other. |
-| 3 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
-| 4 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Needs F849.1. Category: other. |
+| 4 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Category: other. |
 | 5 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
 | 6 | **F858** | CoM2 engine data as build products of `tools/` generators. Category: other. |
 | 7 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3, F858. Category: faithfulness. |
@@ -139,8 +138,6 @@ Approved 2026-10-25 by the user in conversation; split 2026-10-25 after F848. Ca
 The user chose option (c) of `Reference docs/Modern solver design.md` (F848, 2026-10-25): one
 engine-free solver core, and a step driver per engine, each engine its own wasm unity build. Its *(c)* section names the
 core's contents, the hooks and the DOS proof.
-- **F849.1** (C1): split the DOS solver files into the core and a DOS driver by moves only; each
-  DOS build's `.wasm` stays byte-identical.
 - **F849.2** (C2): the core's row extension, outcome type and word type become engine parameters,
   with no DOS number changing (`preset-checks` on the three DOS builds,
   `tools/matrix_native_digest.js` and `tools/native_card_digest.js`; ask before the long runs).

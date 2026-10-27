@@ -30,10 +30,16 @@
 #include "combat_casts.c"
 #include "overland.c"
 #include "prepare.c"
-// The click: its admission, attack calls, plan, solver and sampler.
+// The click: its admission, attack calls, plan, solver and sampler. The solver is the engine-free
+// core (native/solver_core/), included between the DOS hooks it reads (frontier_state.c) and the
+// DOS step driver that runs it: the card sink's riders and final records, the steps, the
+// exchange, the row driver, the plan and the sampler.
 #include "click_admission.c"
 #include "attack_calls.c"
 #include "frontier_state.c"
+#include "solver_core/frontier.c"
+#include "solver_core/card.c"
+#include "solver_core/outcomes.c"
 #include "card_sink.c"
 #include "frontier_steps.c"
 #include "terminal.c"

@@ -18,8 +18,8 @@ typedef unsigned long long u64;
 // attack.
 typedef struct { i64 record[SIDE_WORDS], maximum, cap; } Side;
 typedef struct { i64 damage[3]; } Outcome;
-#include "sampler_rng.h"
-#include "sampler_binomial.h"
+#include "solver_core/sampler_rng.h"
+#include "solver_core/sampler_binomial.h"
 // count() has an int32 dice ABI; validate the count and the words before narrowing them.
 INLINE int sample_count(Random *r,i64 n,i64 words) {
   if(n<0 || n>2147483647 || words<0 || words>RANDOM_WORDS)

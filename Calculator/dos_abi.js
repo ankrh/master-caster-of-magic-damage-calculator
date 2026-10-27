@@ -377,7 +377,7 @@ const DOS_NATIVE_CELL_RESULT = DOS_NATIVE_CELL_STRUCTS[3];
 // --- The card result ---
 //
 // What `native_card_resolve` publishes for one card click: the plan's phase sequence run once into
-// the card sink (native/card_sink.c), with no deadline and no sampling. tools/build_native.js
+// the card sink (native/solver_core/card.c and native/card_sink.c), with no deadline and no sampling. tools/build_native.js
 // declares the two tables to C as enums in their order (CARD_METRIC_<name>, CARD_PHASE_<name>),
 // DOS_NATIVE_CARD_INDEX as macros, and the result as the NativeCardResult struct.
 // - DOS_NATIVE_CARD_METRICS: each side's distributions at the end of the click. `damage` is the

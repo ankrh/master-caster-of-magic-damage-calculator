@@ -4,9 +4,9 @@
 // which figures strike, which Fear draws and heal paths follow, and which records the next step
 // reads. A sink chooses only what a kept row holds and what it records. The means sink reads each
 // strike by its totals (strike_totals) and weighs a side's net HP loss into its mean once nothing
-// later changes the side's record; the card sink (native/card_sink.c) takes the strike's outcomes
-// as distributions, with each side's final record, and each strike's riders and Fear draws where
-// the strike is made.
+// later changes the side's record; the card sink (native/solver_core/card.c) takes the strike's
+// outcomes as distributions, with each side's final record, and each strike's riders and Fear
+// draws where the strike is made.
 // A side's net HP loss is its cap, its remaining HP at the start of the attack, less the remaining
 // HP of its final record (CLAUDE.md, *Architecture*). BU_ApplyDamage takes the pending total off
 // the record's HP, Cur_Figures times hits less the front figure's damage, until no figure stands
@@ -46,10 +46,6 @@ static SolveStatus direct_row(const FrontierStep *s,const FrontierRow *row,doubl
   }
   return SOLVE_OK;
 }
-// One outcome's work in the exchange, which polls the deadline every 4096.
-static SolveStatus exchange_work(void){
-  return (++frontier.add_work&4095)==0&&frontier_deadline_hit()?SOLVE_DEADLINE:SOLVE_OK;
-}
 // Books the outcome (`normal`, `undead`, `irreversible`) of probability `p` against `target`'s
 // record `state` (record_book) into the card sink (card_terminal), with the target's remaining HP
 // on entry, `entry`, and, where `final`, as the target's final record.
@@ -77,21 +73,6 @@ static SolveStatus totals_check(const int64_t *state,const StrikeTotals *t,int64
   for(int32_t i=0;record_zero_hits(state)&&i<t->width;i++)
     if(bins[i].probability>0&&record_divides_by_zero(state,t->low+i+raw))return SOLVE_NATIVE_GAP;
   return SOLVE_OK;
-}
-// The expectation over `t`'s totals of `offset` + the total, floored at 0 and capped at `cap`, from
-// its running sums: the totals below -offset weigh 0, those above cap - offset weigh `cap`, and
-// those between their own damage.
-static double totals_expectation(const StrikeTotals *t,int64_t offset,int64_t cap){
-  const TotalBin *bins=scratch.total_bins.at+t->bins;
-  int64_t last=t->width-1,hi=cap-offset-t->low,lo=-offset-t->low;
-  if(hi<0)return (double)cap*bins[last].below;
-  if(hi>last)hi=last;
-  if(lo<0)lo=0;
-  double mean=(double)cap*bins[hi].above;
-  if(lo>hi)return mean;
-  double probability=bins[hi].below,moment=bins[hi].moment;
-  if(lo>0){probability-=bins[lo-1].below;moment-=bins[lo-1].moment;}
-  return mean+(double)offset*probability+moment;
 }
 // Weighs `t`'s outcomes, each with `raw` more undeath, of probability `weight` against `target`'s
 // record `state` into the target's mean: its net HP loss once they are booked, `cap` less the
