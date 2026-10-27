@@ -500,8 +500,8 @@ static SolveStatus melee_row(const FrontierStep *s,const FrontierRow *row){
   // PROVENANCE[stateFirstStrikeFearReuse]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:37:19bf70dd7cd83d8741f7c2d4 | Reference docs/DOS reconstructed/combat.c@span:16:a44e46010c0702d17ff09f04 | Reference docs/DOS reconstructed/combat.c@span:14:4dcbf5d48fa6762060b37090
   // ENGINE-CLAIM[stateFirstStrikeFearReuse]
   if(s->mode==2){
-    if(row->fear_k<0||row->origin_figs<0)return SOLVE_INVALID_DESCRIPTOR;
-    figures=row->fear_k+(int)row->side[0][REC_CUR_FIGURES]-row->origin_figs;
+    if(row->ext.fear_k<0||row->ext.origin_figs<0)return SOLVE_INVALID_DESCRIPTOR;
+    figures=row->ext.fear_k+(int)row->side[0][REC_CUR_FIGURES]-row->ext.origin_figs;
     if(figures<0)figures=0;
   }
   int rolled=s->mode==0&&s->fear->active?(int)row->side[s->fear->side][REC_CUR_FIGURES]:0;

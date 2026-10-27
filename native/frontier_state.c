@@ -1,7 +1,31 @@
-// The DOS hooks of the solver core (native/solver_core/), included before it: the record
-// transitions and remaining HP, the die model's words, the phase descriptors, and the scratch
-// path types of the DOS kernels.
+// The DOS hooks of the solver core (native/solver_core/), included before it: the core's engine
+// parameters (the row extension, the outcome kinds and the word type), the record transitions and
+// remaining HP, the die model's words, the phase descriptors, and the scratch path types of the
+// DOS kernels.
 // Part of the engine module; included by native/engine.c, not compiled alone.
+
+// The row extension: what a frontier row carries beside its two records (FrontierRow,
+// native/solver_core/frontier.c), part of its key. DOS: the First Strike block's retained Fear
+// draw, A's strike figures after it (`fear_k`) and A's record figures when it was drawn
+// (`origin_figs`), both -1 before it (frontier_expand, native/frontier_steps.c), which A's Haste
+// repeat reads (native/terminal.c).
+typedef struct { int32_t fear_k,origin_figs; } FrontierRowExtension;
+static void row_extension_start(FrontierRowExtension *ext){ext->fear_k=-1;ext->origin_figs=-1;}
+// Folds `ext` into the FNV-1a row hash `h`.
+static uint32_t row_extension_hash(uint32_t h,const FrontierRowExtension *ext){
+  h=(h^(uint32_t)ext->fear_k)*16777619u;
+  return (h^(uint32_t)ext->origin_figs)*16777619u;
+}
+static int row_extension_same(const FrontierRowExtension *a,const FrontierRowExtension *b){
+  return a->fear_k==b->fear_k&&a->origin_figs==b->origin_figs;
+}
+// The outcome kinds: an outcome's damage by kind (FrontierOutcome, native/solver_core/frontier.c),
+// the DMG_* kinds a record's pending damage is held in.
+#define FRONTIER_OUTCOME_KINDS (DMG_IRREVERSIBLE+1)
+// The word type: a count of Random's RANDOM_WORDS equiprobable words, 0 to RANDOM_WORDS
+// (native/engine_constants.h).
+typedef int32_t RandomWords;
+_Static_assert(RANDOM_WORDS<=INT32_MAX,"RandomWords holds 0 to RANDOM_WORDS");
 // A side's record on a frontier row: SIDE_WORDS words, the battle record (REC_WORDS words,
 // native/shared_routines.c), then its pending damage by kind, REC_PENDING + DMG_*. A transition
 // reads or writes the record it is given.
@@ -37,7 +61,7 @@ static int record_divides_by_zero(const int64_t *record,int64_t added){
 // word bound (user, 2026-10-07).
 static int pending_fits(const int64_t *record,const int64_t *low,const int64_t *high){
   const int64_t *pending=record+REC_PENDING;
-  for(int i=0;i<3;i++)
+  for(int i=0;i<FRONTIER_OUTCOME_KINDS;i++)
     if(word(pending[i]+low[i])!=pending[i]+low[i]||word(pending[i]+high[i])!=pending[i]+high[i])
       return 0;
   return 1;
@@ -80,8 +104,8 @@ static SolveStatus record_first_figures(const int64_t *record, int64_t *figures)
 // A roll's chance is held as its words: how many of Random's RANDOM_WORDS equiprobable
 // words make it (random10_words, native/plan.c). The exact steps read the probability
 // words_probability gives; the sampler compares a die's word with the words (native/sampler.c).
-static int words_valid(int32_t words){return words>=0&&words<=RANDOM_WORDS;}
-static double words_probability(int32_t words){return (double)words/RANDOM_WORDS;}
+static int words_valid(RandomWords words){return words>=0&&words<=RANDOM_WORDS;}
+static double words_probability(RandomWords words){return (double)words/RANDOM_WORDS;}
 // Conventional per-figure attack: strength, target defense, Invulnerability's reduction, Haste
 // repeat, native damage category (0 regular, 1 undead), automatic damage, and the hit, block and
 // Blur words; in CoM 1 also the block words of a defense die from the sixteenth on, which To Block

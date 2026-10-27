@@ -3,36 +3,52 @@
 // frontier_start. The core holds no game rule: an engine's unity build includes it after the
 // engine's hooks (for DOS, native/frontier_state.c: the record operations, the die model and the
 // phase descriptors), and supplies the step kinds, kernels, plan and sampler after it.
+// The engine's hooks define the core's parameters: SIDE_WORDS, the words of a side's record on a
+// row; the row extension FrontierRowExtension, with row_extension_start, row_extension_hash and
+// row_extension_same; FRONTIER_OUTCOME_KINDS, the kinds an outcome's damage is held in; and
+// RandomWords, the type of a count of the die's RANDOM_WORDS words (the sampler's dice,
+// native/solver_core/sampler_rng.h).
 // Part of the engine module; included by native/engine.c, not compiled alone.
 __attribute__((import_module("env"),import_name("frontier_clock_now")))
 extern double frontier_clock_now(void);
 
-// A joint category outcome: regular, undead and irreversible damage, and its probability.
-typedef struct { int64_t kind[3]; double probability; } FrontierOutcome;
+// A joint outcome: its damage of each of the engine's FRONTIER_OUTCOME_KINDS kinds, and its
+// probability.
+typedef struct { int64_t kind[FRONTIER_OUTCOME_KINDS]; double probability; } FrontierOutcome;
+// Whether the damage by kind `a` and `b` are the same.
+static int outcome_kinds_same(const int64_t *a,const int64_t *b){
+  for(int i=0;i<FRONTIER_OUTCOME_KINDS;i++)if(a[i]!=b[i])return 0;
+  return 1;
+}
+// The total of the damage by kind `kind`.
+static int64_t outcome_total(const int64_t *kind){
+  int64_t total=0;
+  for(int i=0;i<FRONTIER_OUTCOME_KINDS;i++)total+=kind[i];
+  return total;
+}
 
-// A side's record on a frontier row: SIDE_WORDS words, the engine's battle record and then its
-// pending damage by kind (native/frontier_state.c).
+// A side's record on a frontier row: the engine's SIDE_WORDS words (native/frontier_state.c).
 // The frontier: two banks of rows. A step reads the current bank and builds the other, hashing its
-// rows as it inserts them. A row is keyed on its records alone: a side's net HP loss is its HP at
+// rows as it inserts them. A row is keyed on its records and the engine's row extension alone: a side's net HP loss is its HP at
 // the click less its HP on its final record (CLAUDE.md, *Architecture*), so no damage is carried
 // beside the records. On the means' run a row carries its probability. On the card's run
 // (native/solver_core/card.c) a row instead carries histories, each conditional on the row: each
 // side's Life Steal raw drain, then each side's healed HP. On both runs a row carries each side's
-// deferred bookings: pending damage by kind (DMG_*) a step booked on the side but kept off its
+// deferred bookings: pending damage by outcome kind a step booked on the side but kept off its
 // record on the row, to be booked on the side's final record once a later step has healed it (the
 // counterattack's on A, counter_row, native/terminal.c); the means' bookings hold a strike's total
 // as regular damage. A row with no deferred booking on a side has none to add.
 #define FRONTIER_CARD_HISTORIES 4
 typedef struct {
   int64_t side[2][SIDE_WORDS];
-  int32_t fear_k, origin_figs;
+  FrontierRowExtension ext;
   double mass;                               // the means' run
   int32_t hist_head[FRONTIER_CARD_HISTORIES]; // the card's run
   int32_t booking_head[2];
 } FrontierRow;
 
 typedef struct { int32_t next; int64_t value; double mass; } FrontierHist;
-typedef struct { int32_t next; int64_t kind[3]; double mass; } FrontierBooking;
+typedef struct { int32_t next; int64_t kind[FRONTIER_OUTCOME_KINDS]; double mass; } FrontierBooking;
 typedef struct {
   BUFFER(FrontierRow) rows[2];
   BUFFER(FrontierHist) hist[2];   // the card's: a bank's histories from index 1; 0 ends a list
@@ -63,7 +79,10 @@ typedef BUFFER(FrontierOutcome) Outcomes;
 // total's probability, and the running sums from the lowest total up to and including it of
 // probability (`below`) and probability × total (`moment`), and of the probability of every
 // higher total (`above`). Only outcomes of nonzero probability are counted.
-typedef struct { int64_t low,kind_min[3],kind_max[3]; int32_t bins,width; } StrikeTotals;
+typedef struct {
+  int64_t low,kind_min[FRONTIER_OUTCOME_KINDS],kind_max[FRONTIER_OUTCOME_KINDS];
+  int32_t bins,width;
+} StrikeTotals;
 typedef struct { double probability,below,moment,above; } TotalBin;
 
 // A strike's rider captures as the strike cache keeps them on the card's run (capture_store,
@@ -190,12 +209,10 @@ static uint32_t frontier_key_hash(const FrontierRow *row) {
     h=(h^(uint32_t)value)*16777619u;
     h=(h^(uint32_t)(value>>32))*16777619u;
   }
-  h=(h^(uint32_t)row->fear_k)*16777619u;
-  h=(h^(uint32_t)row->origin_figs)*16777619u;
-  return h;
+  return row_extension_hash(h,&row->ext);
 }
 static int frontier_same(const FrontierRow *a,const FrontierRow *b){
-  if(a->fear_k!=b->fear_k||a->origin_figs!=b->origin_figs)return 0;
+  if(!row_extension_same(&a->ext,&b->ext))return 0;
   for(int side=0;side<2;side++)
     for(int i=0;i<SIDE_WORDS;i++)if(a->side[side][i]!=b->side[side][i])return 0;
   return 1;
@@ -249,15 +266,15 @@ static SolveStatus frontier_add_booking(int bank,int row,int side,const int64_t 
   FrontierRow *dest=&frontier.rows[bank].at[row];
   for(int32_t n=dest->booking_head[side];n;n=frontier.booking[bank].at[n].next){
     FrontierBooking *booking=&frontier.booking[bank].at[n];
-    if(booking->kind[0]==kind[0]&&booking->kind[1]==kind[1]&&booking->kind[2]==kind[2]){
-      booking->mass+=mass;return SOLVE_OK;
-    }
+    if(outcome_kinds_same(booking->kind,kind)){booking->mass+=mass;return SOLVE_OK;}
   }
   SolveStatus status=buffer_fit(frontier.booking[bank],(int64_t)frontier.booking_count[bank]+2);
   if(status)return status;
   int32_t n=++frontier.booking_count[bank];
-  frontier.booking[bank].at[n]=(FrontierBooking){dest->booking_head[side],{kind[0],kind[1],kind[2]},
-    mass};
+  FrontierBooking *booking=&frontier.booking[bank].at[n];
+  booking->next=dest->booking_head[side];
+  for(int i=0;i<FRONTIER_OUTCOME_KINDS;i++)booking->kind[i]=kind[i];
+  booking->mass=mass;
   dest->booking_head[side]=n;
   return SOLVE_OK;
 }
@@ -279,7 +296,7 @@ static SolveStatus frontier_start(const int32_t seed[2][SIDE_WORDS],double deadl
   if(status)return status;
   FrontierRow *row=&frontier.rows[0].at[0];
   for(int side=0;side<2;side++)for(int i=0;i<SIDE_WORDS;i++)row->side[side][i]=seed[side][i];
-  row->fear_k=-1;row->origin_figs=-1;
+  row_extension_start(&row->ext);
   row->mass=1;
   for(int m=0;m<FRONTIER_CARD_HISTORIES;m++)row->hist_head[m]=0;
   row->booking_head[0]=row->booking_head[1]=0;

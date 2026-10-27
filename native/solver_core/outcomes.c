@@ -11,8 +11,7 @@ static void binomial(int n,double p,double *out){
 static SolveStatus outcome_add(Outcomes *list,int32_t *count,const FrontierOutcome *out){
   for(int n=0;n<*count;n++){
     FrontierOutcome *prior=&list->at[n];
-    if(prior->kind[0]==out->kind[0]&&prior->kind[1]==out->kind[1]&&
-      prior->kind[2]==out->kind[2]){
+    if(outcome_kinds_same(prior->kind,out->kind)){
       prior->probability+=out->probability;return SOLVE_OK;
     }
   }

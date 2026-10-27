@@ -1,7 +1,9 @@
 // The matrix sampler's generator and dice (native/sampler.c): JSF32 with 20 warm-up steps, each die
-// the high RANDOM_BITS bits of one output, nine in MoM 1.31 and CP 1.60 and thirteen in CoM 1
-// (native/engine_constants.h). Reference algorithm:
+// the high RANDOM_BITS bits of one output, the engine's RANDOM_BITS (DOS: native/engine_constants.h),
+// so a die is one of RANDOM_WORDS equiprobable words and a roll's chance its RandomWords count of
+// them. Reference algorithm:
 // https://burtleburtle.net/bob/rand/smallprng.html (jsf32: 27/17, 20 warmups)
+_Static_assert(RANDOM_BITS>=1&&RANDOM_BITS<=32,"a die is the high bits of one 32-bit output");
 #define ROT32(x,k) (((x)<<(k))|((x)>>(32-(k))))
 typedef struct { u32 a,b,c,d; } Random;
 INLINE u32 next_output(Random *r) {
@@ -14,8 +16,9 @@ INLINE void random_init(Random *r,u32 seed) {
   for(int i=0;i<20;i++) (void)next_output(r);
 }
 INLINE u32 random_word(Random *r) { return next_output(r)>>(32-RANDOM_BITS); }
-INLINE int dice_count(Random *r,int n,int threshold) {
+// How many of `n` dice fall below `threshold` words.
+INLINE int dice_count(Random *r,int n,RandomWords threshold) {
   int successes=0;
-  for(int i=0;i<n;i++) successes+=random_word(r)<(u32)threshold;
+  for(int i=0;i<n;i++) successes+=(RandomWords)random_word(r)<threshold;
   return successes;
 }

@@ -22,7 +22,7 @@ static SolveStatus frontier_expand(int src,int dst,const FrontierRow *before,int
   int32_t heal_source,const HealPath *heal){
   if(out->probability==0)return SOLVE_OK;
   FrontierRow next=*before;
-  if(fear_k>=0){next.fear_k=fear_k;next.origin_figs=origin_figs;}
+  if(fear_k>=0){next.ext.fear_k=fear_k;next.ext.origin_figs=origin_figs;}
   if(heal_source>=0&&heal_source<2&&heal)
     for(int i=0;i<SIDE_WORDS;i++)next.side[heal_source][i]=heal->state[i];
   int64_t record[SIDE_WORDS];
@@ -32,7 +32,7 @@ static SolveStatus frontier_expand(int src,int dst,const FrontierRow *before,int
   // PROVENANCE[stateImmediateWallDamage]: VERIFIED versions=mom_1.31; sources=Reference docs/DOS reconstructed/combat.c@span:38:456d5d75c0596308f2cd9a9f
   // ENGINE-CLAIM[stateImmediateWallDamage]
   if(immediate){
-    for(int i=0;i<3;i++)record[REC_PENDING+i]=out->kind[i];
+    for(int i=0;i<FRONTIER_OUTCOME_KINDS;i++)record[REC_PENDING+i]=out->kind[i];
     int64_t applied[REC_WORDS];
     if(record_apply(record,applied))return SOLVE_NATIVE_GAP;
     for(int i=0;i<REC_WORDS;i++)next.side[target][i]=applied[i];
@@ -575,10 +575,10 @@ static SolveStatus strike_totals(const FrontierPhase *p,int hp,const int64_t *ta
   int any=0;
   for(int32_t n=0;n<entry->count;n++)if(outcomes[n].probability>0){
     const int64_t *kind=outcomes[n].kind;
-    int64_t total=kind[0]+kind[1]+kind[2];
+    int64_t total=outcome_total(kind);
     if(!any||total<made.low)made.low=total;
     if(!any||total>high)high=total;
-    for(int i=0;i<3;i++){
+    for(int i=0;i<FRONTIER_OUTCOME_KINDS;i++){
       if(!any||kind[i]<made.kind_min[i])made.kind_min[i]=kind[i];
       if(!any||kind[i]>made.kind_max[i])made.kind_max[i]=kind[i];
     }
@@ -594,7 +594,7 @@ static SolveStatus strike_totals(const FrontierPhase *p,int hp,const int64_t *ta
   for(int32_t i=0;i<made.width;i++)bins[i]=(TotalBin){0,0,0,0};
   for(int32_t n=0;n<entry->count;n++)if(outcomes[n].probability>0){
     const int64_t *kind=outcomes[n].kind;
-    bins[kind[0]+kind[1]+kind[2]-made.low].probability+=outcomes[n].probability;
+    bins[outcome_total(kind)-made.low].probability+=outcomes[n].probability;
   }
   double below=0,moment=0,above=0;
   for(int32_t i=0;i<made.width;i++){

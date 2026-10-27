@@ -19,8 +19,7 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 4 | **F849.2** | The core's row extension, outcome type and word type become engine parameters (C2). Category: other. |
-| 5 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Needs F849.2. Category: other. |
+| 5 | **F849.3** | A second native engine: build, loader, ABI and a page layer that dispatches by engine. Category: other. |
 | 7 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Needs F849.3. Category: faithfulness. |
 | 8 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
 | 9 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
@@ -135,9 +134,6 @@ Approved 2026-10-25 by the user in conversation; split 2026-10-25 after F848. Ca
 The user chose option (c) of `Reference docs/Modern solver design.md` (F848, 2026-10-25): one
 engine-free solver core, and a step driver per engine, each engine its own wasm unity build. Its *(c)* section names the
 core's contents, the hooks and the DOS proof.
-- **F849.2** (C2): the core's row extension, outcome type and word type become engine parameters,
-  with no DOS number changing (`preset-checks` on the three DOS builds,
-  `tools/matrix_native_digest.js` and `tools/native_card_digest.js`; ask before the long runs).
 - **F849.3**: a second native engine beside the DOS one. `tools/build_native.js` builds only the DOS
   unity build `native/engine.c`; the wasm loader and ABI declarations are the DOS ones
   (`Calculator/dos_module.js`, `Calculator/dos_abi.js`); and the page and matrix worker call

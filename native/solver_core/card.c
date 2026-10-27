@@ -194,7 +194,7 @@ static SolveStatus card_row(const FrontierRow *row){
 // raw drain and healed histories (`shift`, indexed by history).
 static SolveStatus card_transition(int target,const FrontierOutcome *out,int heal_source,
                                    const HealPath *heal,int64_t *shift){
-  int64_t damage=out->kind[0]+out->kind[1]+out->kind[2];
+  int64_t damage=outcome_total(out->kind);
   SolveStatus status=card_add(card_phase_dist(target),
     card_shown(damage,card.row_remaining[target]),card.row_mass*out->probability);
   if(status||heal_source<0||!heal)return status;

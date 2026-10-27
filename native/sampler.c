@@ -20,16 +20,16 @@ typedef struct { i64 record[SIDE_WORDS], maximum, cap; } Side;
 typedef struct { i64 damage[3]; } Outcome;
 #include "solver_core/sampler_rng.h"
 #include "solver_core/sampler_binomial.h"
-// count() has an int32 dice ABI; validate the count and the words before narrowing them.
+// count() takes an int dice count and RandomWords words; validate both before narrowing them.
 INLINE int sample_count(Random *r,i64 n,i64 words) {
   if(n<0 || n>2147483647 || words<0 || words>RANDOM_WORDS)
     HALT("sample_count: a dice count or threshold is outside its range.");
-  return count(r,(int)n,(int)words);
+  return count(r,(int)n,(RandomWords)words);
 }
 INLINE void prepare_count(i64 n,i64 words) {
   if(n<0 || n>2147483647 || words<0 || words>RANDOM_WORDS)
     HALT("prepare_count: a dice count or threshold is outside its range.");
-  bin_prepare((int)n,(int)words);
+  bin_prepare((int)n,(RandomWords)words);
 }
 // Whether the Area spell call `area`, made where `called`, strikes: it does not exit.
 INLINE int area_strikes(const FrontierArea *area,int called) { return called && !area->exit; }
