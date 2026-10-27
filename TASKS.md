@@ -19,7 +19,7 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F867.7** | The gates, index sources and targets of the computed-index clears of CoM2 `OverlandEnchantmentFlags`. Category: binary reconstruction. |
+| 1 | **F867.8** | Where CoM2's remaining unit-record copies write, and whether any can overwrite a live unit's `OverlandEnchantmentFlags[5]`/`[50]`. Category: binary reconstruction. |
 | 2 | **F851** | The Rulings and deviations for CoM2. Category: decision. |
 | 3 | **F459** | `tools/caster_oracle.py`'s combat-entry convention replaced by the reconstructed order. Category: other. |
 | 4 | **F849.1** | The DOS solver split into a shared core and a DOS step driver, by moves only (design option (c), C1). Category: other. |
@@ -226,21 +226,20 @@ answers, Exaltation, the records at the click, and combat entry. Remaining:
 - The Undead marker's admission, and an Animated earlier control for Necromancy's copies (user,
   2026-10-27): proposed in `PROPOSALS.md` from `Caster binary/F867.evidence.md`.
 - The Animated earlier control's Animate Dead case (user, 2026-10-27): a unit its own side returned
-  with Animate Dead in an earlier combat, from F867.3–F867.7 (`Caster binary/F867.2.evidence.md`, *Open*).
+  with Animate Dead in an earlier combat, from F867.8 (`Caster binary/F867.7.evidence.md`, *Open*).
 Leads: the conventions `tools/caster_oracle.py` and `tools/caster_attack_oracle.py` name.
 
-## F867.3–F867.7 — CoM2 Animate Dead survivors, continued
+## F867.8 — CoM2 unit-record copies
 
-Category: **binary reconstruction**, for F851's Animated earlier control (user, 2026-10-27).
-`Caster binary/F867.2.evidence.md` shows a unit Animate Dead returned for the other side cannot
-survive `Combatend`, and that its first slices leave an own-side one's `OverlandEnchantmentFlags[5]`
-and `[50]` set. Reconstruct by Method B, each row one packet: F867.3 `Combatend`
-`$005B6C5B..$005B76C2` (with `NewUnit` at `$005B6F3F`, the array copy `$005B6F96..$005B6FA9`,
-`RecalculateUnits` at `$005B7028`, `UnitDies` at `$005B7521`); F867.4 `$005B76C2..$005B81B3`; F867.5
-`$005B81B3..$005B8EDC`; F867.6 `$005B9345..$005B9A15` and `@Combat@SetOutsideCombat`; F867.7 the
-computed-index zero stores and copies F867.2's census lists, with their callers. Done when it is
-known whether such a unit leaves `Combatend` alive with both flags and whether anything clears them
-before a later combat.
+Category: **binary reconstruction**, the rest of F867.7, for F851's Animated earlier control (user,
+2026-10-27). `Caster binary/F867.3`–`F867.7.evidence.md` show that a live unit Animate Dead returned
+for its own side leaves `Combatend` alive with `OverlandEnchantmentFlags[5]` and `[50]` unless the
+regroup push or drowning kills it, and that no computed-index store clears either flag. Method B,
+one packet: `@Units@RemoveDeadUnits` whole (`$005A8248..$005A8684`), `@Castercore@CreateUnitPreview`
+(`$00648E1C`, with its `TurnToSettler` call), `CreateMercenaryPreview` (`$00649014`),
+`CreateHeroPreview` (`$0064A400`), and `GetUnitData`/`GetBaseUnitData` (`$0064736C`, `$006473B8`) with
+the destination argument at each caller. Done when each copy in F867.2's census has its source, its
+destination and whether that destination can be a live unit's slot (`F867.7.evidence.md`, *Open*).
 
 ## F858 — CoM2 engine data
 
