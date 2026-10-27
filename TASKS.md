@@ -212,11 +212,11 @@ CoM2 form or its absence through `PROPOSALS.md`. In CLAUDE.md since 2026-10-25: 
 the random-outcome spells, Discipline's cast layer, Combat Summoned and Lesser Demon, Eternal
 Night, Chaos Surge, Blazing Eyes and Ruler of Underworld, Terror, Entangle, the custom card's
 ammunition and record, damaged walls, and the received bonuses. In `PROPOSALS.md` since 2026-10-26: the
-damaged walls' Disrupt and Cracks Call, the terrain sentence, the rounds before the click (the user's
-decision that the computer defender's half-turn is not simulated), movement left, the Ranged attack
-control, the spent shots and their deviation, the card sides and holder counts, the stored level,
-the Fantastic rows, the type-row answers, the city-build grants, Exaltation, water summons, the ally's
-Wind Walking, City positions, the records at the click, and combat entry. Remaining:
+damaged walls' Disrupt and Cracks Call, the rounds before the click, the Ranged attack control, the
+spent shots, the card sides and holder counts, the stored level, the Fantastic rows, the city-build
+grants, water summons, the ally's Wind Walking and City positions. Need no CoM2 sentence, the general
+Ruling deciding: the terrain sentence, movement left, the spent shots' deviation, the type-row
+answers, Exaltation, the records at the click, and combat entry. Remaining:
 - The target-screen side: the human's screens pass 0, the computer's its own player
   (`Caster binary/F853.3.evidence.md`, `F853.2.evidence.md`), and Regeneration's threshold and
   `Immunitycheck` read it. A decision for the user.
