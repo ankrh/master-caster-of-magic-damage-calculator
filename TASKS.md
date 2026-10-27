@@ -217,12 +217,11 @@ spent shots, the card sides and holder counts, the stored level, the Fantastic r
 grants, water summons, the ally's Wind Walking and City positions. Need no CoM2 sentence, the general
 Ruling deciding: the terrain sentence, movement left, the spent shots' deviation, the type-row
 answers, Exaltation, the records at the click, and combat entry. Remaining:
-- In `PROPOSALS.md` since 2026-10-27: the target-screen side and the invisible target.
-- Whether a CoM2 request also runs `SpellInvalidConditions`, the human's precondition screen
-  (`Caster binary/F853.2.evidence.md`), whose cost test (C1) reads mana the cards do not state.
-  A decision for the user.
+- In `PROPOSALS.md` since 2026-10-27: the precondition and target screens' caster and the invisible
+  target.
 - The conversions and their order, the Undead marker, and Raise Dead's and Animate Dead's returns
-  (`Caster binary/F856.1.evidence.md`); Apocalypse's Chaos Channels and Warp calls wait on the
+  (`Caster binary/F856.1.evidence.md`), including `SpellInvalidConditions`' C7, whose
+  `GetReviveTargets(0, 195)` compares the literal owner 0 (`Caster binary/F853.2.evidence.md`); Apocalypse's Chaos Channels and Warp calls wait on the
   user's decision on F856.4.
 - The side a battlefield-wide combat enchantment is cast by: CoM2 stores every combat global for
   the side whose turn it is (`Caster binary/F856.3.evidence.md`), and which globals-frame controls
