@@ -35,11 +35,19 @@ Document: CLAUDE.md
 Section: Rulings, after the bullet "In CoM 1, the Animated earlier control states …"
 Change: addition
 Text:
-  In CoM2 the Animated earlier control states a unit that Necromancy animated at the end of an
-  earlier combat and that the raising then copied to the card's side
-  (`Reference docs/Caster binary/F867.evidence.md`; user, 2026-10-27). Its stage makes the copy's
-  stores of base `EncAnimated`, `EncUndead` and Death Immunity (`$005B5B2D`, `$005B6718`,
-  `$005B6744`); the card states the copy's owner, damage and position. It is admitted on a unit
-  that Necromancy's pass admits, one not a hero, and that the Undead marker's CoM2 admission
-  would admit at this stage; the Necromancy budget is taken as having sufficed. On a card that
-  marks both, the Undead marker is ignored: the animated unit is Undead (user, 2026-10-27).
+  In CoM2 the Animated earlier control states a unit that an earlier combat animated and that
+  survived it, and which of two ways (user, 2026-10-27). Its Necromancy outcome states a unit
+  Necromancy animated at that combat's end and the raising then copied to the card's side
+  (`Reference docs/Caster binary/F867.evidence.md`): its stage makes the copy's stores of base
+  `EncAnimated`, `EncUndead` and Death Immunity (`$005B5B2D`, `$005B6718`, `$005B6744`), and it is
+  admitted on a unit that Necromancy's pass admits, one not a hero, and that the Undead marker's
+  CoM2 admission would admit at this stage; the Necromancy budget is taken as having sufficed. Its
+  Animate Dead outcome states a unit the card's side returned with Animate Dead in that combat
+  (`F856.1.evidence.md`, `F867.2.evidence.md`–`F867.8.evidence.md`): its stage makes the return's
+  persistent stores, `OverlandEnchantmentFlags[EncAnimated]` and `[EncUndead]` (`$005CD41B`,
+  `$005CD44B`), and it is admitted where `GetReviveTargets` admits a unit (`$005BF388..$005BF3BE`):
+  one not a hero, not Combat Summoned and not Undead at this stage, and, unless the card's side is
+  player 0, not Magic Immune. The card states the unit's owner, damage and position. A computer
+  player's simulation of a combat (`@Castercore@SimulateCombat`, `@Ai@considerattack`) is taken to
+  change no unit record (user, 2026-10-27). On a card that marks both this control and the Undead
+  marker, the marker is ignored: the animated unit is Undead (user, 2026-10-27).
