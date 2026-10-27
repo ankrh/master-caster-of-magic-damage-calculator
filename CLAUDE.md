@@ -148,6 +148,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   for a spell that can be cast in combat runs again as a combat cast, and the overland requests do
   not run again. A request's effect is the one its last admitting stage left; a request not in
   effect after the last stage is refused, with its last refusal.
+  In CoM2 the conversions are, in this order, the Chaos Channels outcomes, the Undead marker, Blood
+  Lust and Destiny in the overland stages, and Raise Dead and Animate Dead, conversions of the
+  combat stage as in CoM 1 (`Reference docs/Caster binary/Units.RecalculateUnits.pas`,
+  `F368.evidence.md`).
 - In CoM 1 Blood Lust is an undead conversion after the Chaos Channels outcomes and the Undead
   marker; its stage states the Undead mutation the constructor stores on the persistent record
   (`com1:0x8F4AC`), as a build of the unit after the cast leaves it.
@@ -194,6 +198,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   `Battle_Unit_Heal` applies, and damage above it was taken after the return.
   Animate Dead does not recompute the unit's stored level, so a unit it returns keeps the level
   it had before it died (`com1:0xAB474..0xAB842`; Raise Dead stores it again, `com1:0xAB3A6`).
+  In CoM2 such a card likewise states a unit of its own side killed by regular damage through
+  `Dealdamage` in this combat after the combat-start passes, and returned by that spell cast by
+  its own side (user, 2026-10-27); its Damage Taken is likewise the unit's damage at the click
+  (`Reference docs/Caster binary/D36.evidence.md`, `F856.1.evidence.md`).
 - The returned unit is killed by its remaining hit points as regular damage through
   `BU_ApplyDamage`. The square its caster clicks is one the screen's no-unit arm admits on the
   caster's half, and the screen's test of whether player 0 attacks is a test of the caster's side.
@@ -263,6 +271,8 @@ Where the calculator cannot know what happened before the click, these rulings d
 - A DOS combat enchantment the globals frame states for the whole battlefield rather than for one
   card's side (in MoM 1.31: True Light, Darkness and Warp Reality; in CoM 1: Darkness and Warp
   Reality) is cast by player 0, the wizard of card A's side.
+  In CoM2 the globals frame's Darkness and Warp Reality are stored for card A's side (user,
+  2026-10-27; `Reference docs/Caster binary/F856.3.evidence.md`).
 - A grant made when a unit is built in a city applies only if some city could have built both the
   unit and the granting building: a city of the unit's race, or of any race for a generic unit,
   where neither the unit's required buildings nor the granting building, nor any of their

@@ -39,9 +39,10 @@ apply the same decision.
 | 18 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6. Category: faithfulness. |
 | 19 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
 | 20 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 21 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
-| 22 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
-| 23 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 21 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Needs F464. Category: faithfulness. |
+| 22 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
+| 23 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
+| 24 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
 ### Later: Warlord
 
@@ -218,7 +219,7 @@ grants, water summons, the ally's Wind Walking, City positions, and the precondi
 screens' caster and the invisible target. Need no CoM2 sentence, the general
 Ruling deciding: the terrain sentence, movement left, the spent shots' deviation, the type-row
 answers, Exaltation, the records at the click, and combat entry. Remaining:
-- In `PROPOSALS.md` since 2026-10-27: the conversions and their order, the returns, and the
+- In CLAUDE.md since 2026-10-27: the conversions and their order, the returns, and the
   battlefield-wide combat globals. The net HP record needs no CoM2 sentence: both attack routines
   end with `RecalculateUnits` (`Caster binary/Combat.PerformAttacks.pas`:123, 330), so the record
   the click leaves carries Life Steal's bonus HP (user, 2026-10-27).
@@ -260,6 +261,19 @@ of `combatDisciplineNegateSavesFromLethalFirstStrikeCoM2`; and
 `lightningResistKeepsAbilityAPBreathCoM2` (formerly F523), which expects the ability's Armor
 Piercing to survive Lightning Resist. Then propose, through `PROPOSALS.md`, that `TESTS.md`
 resumes the UI suites for CoM2. Needs F464.
+
+## F868 — CoM2 human-versus-computer review
+
+Approved 2026-10-27 by the user in conversation. Category: **faithfulness**. The CoM2 Rulings take
+card A's side as player 0, the human, and card B's as player 1, a computer wizard, on the
+assumption that this changes nothing beyond what they state. Once the requests are ported, check
+that assumption: list every compiled and script read the ported paths make that tests whether a
+side, unit or caster is the human's or the computer's (a literal player 0, `humancombatturn`,
+`AITurn`, `IsAIcasting`, `CD.Auto`, a `w > 0` test, the computer-only choice paths), confirm the
+port treats each as a Ruling states, and name to the user any whose result depends on which side
+is the human, so it gets an explicit Ruling. Leads: `Caster binary/F853.evidence.md`'s census,
+`F853.2.evidence.md`, `F853.3.evidence.md`, and the literal-0 entries in
+`Reference docs/CoM2 apparent bugs.md`.
 
 ## F861 — CoM2 sweep
 
