@@ -217,11 +217,9 @@ spent shots, the card sides and holder counts, the stored level, the Fantastic r
 grants, water summons, the ally's Wind Walking and City positions. Need no CoM2 sentence, the general
 Ruling deciding: the terrain sentence, movement left, the spent shots' deviation, the type-row
 answers, Exaltation, the records at the click, and combat entry. Remaining:
-- The target-screen side: the human's screens pass 0, the computer's its own player
-  (`Caster binary/F853.3.evidence.md`, `F853.2.evidence.md`), and Regeneration's threshold and
-  `Immunitycheck` read it. A decision for the user.
-- A curse on an invisible target needs the caster side's `CD.AttackerSight`/`DefenderSight`
-  (written only by `RecalculateUnits`) or an adjacent unit (`Caster binary/F856.2.evidence.md`).
+- In `PROPOSALS.md` since 2026-10-27: the target-screen side and the invisible target.
+- Whether a CoM2 request also runs `SpellInvalidConditions`, the human's precondition screen
+  (`Caster binary/F853.2.evidence.md`), whose cost test (C1) reads mana the cards do not state.
   A decision for the user.
 - The conversions and their order, the Undead marker, and Raise Dead's and Animate Dead's returns
   (`Caster binary/F856.1.evidence.md`); Apocalypse's Chaos Channels and Warp calls wait on the
