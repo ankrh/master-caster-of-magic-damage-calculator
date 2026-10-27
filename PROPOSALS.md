@@ -34,18 +34,6 @@ In CoM2 the combat square's `LandType` is none of 13, 14 and 15, so
   `Reference docs/Caster binary/F857.4.evidence.md`).
 
 Document: CLAUDE.md
-Section: Rulings, the bullet beginning "The attacker has movement left at the click", at its end
-Change: addition
-Text:
-In CoM2 the click handler reads the persistent `combatmovesleft` (`UnitCombatMovesLeft`
-  `$0064833C`). Placement stores the calculated maximum (`CombatUnitStartingPosition` `$005BAABB`,
-  `$005BAE6B`) and `RecalculateUnits` leaves an immobile unit's unchanged (`$005A7666`), so in the
-  first half-turn an immobile attacker keeps its movement. In the second, the start-of-turn reset
-  leaves none for a unit with Web left, Black Sleep, combat Stasis, Buried or Frozen (`$005BC0F0`,
-  `$005BC178`, `$005BC200`, `$005BC288`, `$005BC310`;
-  `Reference docs/Caster binary/F857.1.evidence.md`).
-
-Document: CLAUDE.md
 Section: Rulings, the bullet beginning "The Ranged attack control states which kind of attack", at its end
 Change: addition
 Text:
@@ -178,13 +166,27 @@ Document: CLAUDE.md
 Section: Rulings, the bullet beginning "The rounds before the click are not simulated", at its end
 Change: addition
 Text:
-In CoM2 the click is made in round 1: in its first half-turn when card A's side is the
-  strategic defender, and in its second, after the computer defender's, when card A's side is the
-  strategic attacker (`Normalcombat` `$005BE6F3`, `humancombatturn` `$005BAF80..$005BAFB8`;
-  `Reference docs/Caster binary/F459.8.evidence.md`). The computer defender's half-turn is not
-  simulated (user, 2026-10-26): what it cast or did is stated by the controls. The `CombatEndTurn`
-  that ends it starts the attacker's side's turn, and its reset of that side's units runs (user, 2026-10-26)
-  (`$005BBF67..$005BC3DA`; `F857.1.evidence.md`). The `CETProcess` phases after it change only
-  what the Damage Taken Ruling states, or need a cast in the half-turn that is not simulated
-  (Gate of Hades, Call Lightning, Magic Vortex), or are hero-item summons
-  (`F459.10.evidence.md`, `F459.10b.evidence.md`, `F459.10c.evidence.md`).
+In CoM2 the click is made in the first half-turn of card A's side after a half-turn of card B's
+  side, which every request cast by card B's side states (user, 2026-10-27): in round 1 when card
+  A's side is the strategic attacker, and in round 2 when it is the strategic defender, whose
+  half-turn opens each round (`Normalcombat` `$005BE6F3`, `$005BE6FF`; `CombatEndTurn` `$005BBA1E`,
+  `$005BBA37`; `humancombatturn` `$005BAF80..$005BAFB8`;
+  `Reference docs/Caster binary/F459.8.evidence.md`, `F857.1.evidence.md`). The half-turns before
+  the click are not simulated (user, 2026-10-26): what was cast or done in them is stated by the
+  controls, and the requests run before the `CombatEndTurn` that starts card A's side's turn
+  (user, 2026-10-27). Its reset of that side's units runs (user, 2026-10-26)
+  (`$005BBF67..$005BC3DA`). Round 2's turn number changes nothing the click reads: only the
+  computer's turn, flight and the end-of-turn phases' own gates read it (`F857.1.evidence.md`).
+  The `CETProcess` phases after each `CombatEndTurn` change only what the Damage Taken Ruling
+  states, or need a cast in a half-turn that is not simulated (Gate of Hades, Call Lightning,
+  Magic Vortex, Sky Fires), or are hero-item summons (`F459.10.evidence.md`,
+  `F459.10b.evidence.md`, `F459.10c.evidence.md`).
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "The attacker has movement left at the click", at its end
+Change: addition
+Text:
+In CoM2 the click handler reads the persistent `combatmovesleft` (`UnitCombatMovesLeft`
+  `$0064833C`), and the reset before the click (*The rounds before the click*) leaves none for a
+  unit with Web left, Black Sleep, combat Stasis, Buried or Frozen (`$005BC0F0`, `$005BC178`,
+  `$005BC200`, `$005BC288`, `$005BC310`; `Reference docs/Caster binary/F857.1.evidence.md`).
