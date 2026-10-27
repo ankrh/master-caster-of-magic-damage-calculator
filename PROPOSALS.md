@@ -12,3 +12,33 @@ Text:
   record at the marker's stage, without the card's requests that are not conversions, is not
   Non-Corporeal, not Death Immune and not Magic Immune; the raising's Black Sleep test and, for a
   supernatural unit, its casting-skill test are taken as passed.
+
+Document: CLAUDE.md
+Section: Rulings, the bullet "Marked effects are admitted in stages", its CoM2 sentence
+Change: deletion
+Text:
+  In CoM2 the conversions are, in this order, the Chaos Channels outcomes, the Undead marker, Blood
+  Lust and Destiny in the overland stages, and Raise Dead and Animate Dead, conversions of the
+  combat stage as in CoM 1 (`Reference docs/Caster binary/Units.RecalculateUnits.pas`,
+  `F368.evidence.md`).
+
+Document: CLAUDE.md
+Section: Rulings, the bullet "Marked effects are admitted in stages", in place of the deleted CoM2 sentence
+Change: addition
+Text:
+  In CoM2 the conversions are, in this order, the Chaos Channels outcomes, the Undead marker,
+  Animated earlier, Blood Lust and Destiny in the overland stages, and Raise Dead and Animate Dead,
+  conversions of the combat stage as in CoM 1 (`Reference docs/Caster binary/Units.RecalculateUnits.pas`,
+  `F368.evidence.md`).
+
+Document: CLAUDE.md
+Section: Rulings, after the bullet "In CoM 1, the Animated earlier control states …"
+Change: addition
+Text:
+  In CoM2 the Animated earlier control states a unit that Necromancy animated at the end of an
+  earlier combat and that the raising then copied to the card's side
+  (`Reference docs/Caster binary/F867.evidence.md`; user, 2026-10-27). Its stage makes the copy's
+  stores of base `EncAnimated`, `EncUndead` and Death Immunity (`$005B5B2D`, `$005B6718`,
+  `$005B6744`); the card states the copy's owner, damage and position. It is admitted on a unit
+  that Necromancy's pass admits, one not a hero, and that the Undead marker's CoM2 admission
+  admits; the Necromancy budget is taken as having sufficed.
