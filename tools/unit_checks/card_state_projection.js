@@ -377,10 +377,26 @@ function runCasterCombatSummonChecks(read, version) {
     + 'matchup');
   const refused = prepare('casterSummonRefused', 'War Bears', 'Fire Elemental',
     { abilities: { combatSummoned: true } }, { abilities: { lesserDemon: true } });
-  assertEqual(JSON.stringify([refused.prepared.a.supported, refused.marks.map(mark =>
-    [mark.side, mark.control])]), '[false,[["b","lesserDemon"]]]',
-  'a unit no combat summon creates is unsupported, and Lesser Demon on a unit that is not a Demon '
-    + 'is refused');
+  const plain = prepare('casterSummonPlain', 'War Bears', 'Fire Elemental', {}, {});
+  assertEqual(JSON.stringify([refused.prepared.a.supported, refused.prepared.a.source.summon,
+    refused.marks.map(mark => [mark.side, mark.control]),
+    JSON.stringify(refused.prepared.a.state.Units[0]) === JSON.stringify(
+      plain.prepared.a.state.Units[0])]), '[true,0,[["a","combatSummoned"],["b","lesserDemon"]],true]',
+  'Combat Summoned has no effect on a unit no combat summon creates, which prepares as an '
+    + 'ordinary unit, and Lesser Demon on a unit that is not a Demon is refused (user, 2026-10-28)');
+  const custom = prepare('casterSummonCustom', null, 'Fire Elemental',
+    { abilities: { combatSummoned: true } }, {});
+  assertEqual(JSON.stringify([custom.prepared.a.supported, custom.prepared.a.source.summon,
+    custom.marks.map(mark => [mark.side, mark.control])]), '[true,0,[["a","combatSummoned"]]]',
+  'Combat Summoned has no effect on a custom card (user, 2026-10-28)');
+  const elite = prepare('casterSummonElite', 'Fire Elemental', 'Berserkers',
+    { level: 'elite', abilities: { combatSummoned: true } }, {});
+  assertEqual(JSON.stringify([elite.prepared.a.supported, fields(elite.prepared.a.state.Units[0]),
+    elite.prepared.a.state.BaseUnits[0].experience, elite.marks.map(mark =>
+      [mark.side, mark.control])]),
+  JSON.stringify([true, fields(sa.Units[0]), sa.BaseUnits[0].experience, [['a', 'level']]]),
+  "the Level has no effect on a summoned unit, which keeps CombatSummonUnit's experience "
+    + '(user, 2026-10-28)');
 }
 
 // The combat stage's returns (native/caster/requests.c, `combat_return`): the card's unit killed

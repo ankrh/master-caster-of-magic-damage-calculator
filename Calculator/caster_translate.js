@@ -527,17 +527,20 @@ const CASTER_LESSER_DEMON_TYPE = 169;
 
 // The summon of the card `state` of `version`, whose unit is a roster row's (`roster`) or a
 // custom one's, row `type` (CLAUDE.md, *Rulings*: a Combat Summoned card's unit is created by the
-// summon during the combat): `spell`, the summon whose combat cast creates it, 0 where the card is
-// not marked Combat Summoned; `lesserDemon`, whether a Demon Lord cast it; and `refusals`, each
-// marked control the card refuses, `{ key, reason }`. The summon is the one spell whose combat
-// cast the combat spellbook offers (`IsCombatSpell`, F853.2.evidence.md: `Loc` 0, 2, 3, 4, 6, 7,
-// 254 or 255) that is a summon (`SpellGroup` 0, F856.5.evidence.md) of row `type`
-// (`summonedunit`). A custom card's unit, and a roster unit no such spell creates, has no summon
-// the Rulings state, which is unsupported (reported to `unsupported`). The summoned unit has the
-// experience its template holds, 0, so a card stating another Level states another unit, which is
-// unsupported. The Lesser Demon control states that a Demon Lord's Summon Demon made the unit
-// (CLAUDE.md, *Rulings*), so on a roster Demon it states the combat summon whether or not Combat
-// Summoned is marked (user, 2026-10-28); it is refused on any other card.
+// summon during the combat): `spell`, the summon whose combat cast creates it, 0 where the card
+// states none; `lesserDemon`, whether a Demon Lord cast it; and `refusals`, each control with no
+// effect on the card, `{ key, reason }`. The summon is the one spell whose combat cast the combat
+// spellbook offers (`IsCombatSpell`, F853.2.evidence.md: `Loc` 0, 2, 3, 4, 6, 7, 254 or 255) that
+// is a summon (`SpellGroup` 0, F856.5.evidence.md) of row `type` (`summonedunit`). On a custom
+// card, and on a roster card whose unit no such spell creates, the Combat Summoned control has no
+// effect, since the summon that made such a unit, and so its realm, is not known (user,
+// 2026-10-28): the card prepares as an ordinary unit. On a card whose unit the summon creates, the
+// Level control has no effect (user, 2026-10-28): `CombatSummonUnit` creates the unit with the
+// experience its template holds, 0, and the preparation states no other on it
+// (native/caster/prepare.c); Heroism, Crusade and the Warlord retort still apply. The Lesser Demon
+// control states that a Demon Lord's Summon Demon made the unit (CLAUDE.md, *Rulings*), so on a
+// roster Demon it states the combat summon whether or not Combat Summoned is marked (user,
+// 2026-10-28); it is refused on any other card.
 function casterCardSummon(state, version, roster, type, unsupported) {
   const table = casterSupportTable(version);
   const out = { spell: 0, lesserDemon: false, refusals: [] };
@@ -551,25 +554,28 @@ function casterCardSummon(state, version, roster, type, unsupported) {
     }
   }
   if (!marked('combatSummoned') && !out.lesserDemon) return out;
+  const noSummon = reason => out.refusals.push({ key: 'combatSummoned', reason });
   if (!roster) {
-    unsupported('Combat Summoned is not ported on a custom unit: no summon spell creates its '
-      + 'unit type, so nothing states its realm and the spell that placed it');
+    noSummon('no summon spell creates a custom unit, so the summon that placed it, and its '
+      + 'realm, are not known');
     return out;
   }
   const v = COM2_VARS;
   const spells = v['@Vars@SpellTable.summonedunit'].map((unit, sp) => ({ unit, sp }))
     .filter(({ unit, sp }) => unit === type && v['@Vars@SpellTable.SpellGroup'][sp] === 0
       && [0, 2, 3, 4, 6, 7, 254, 255].includes(v['@Vars@SpellTable.Loc'][sp]));
-  if (spells.length !== 1) {
-    unsupported(spells.length
-      ? `Combat Summoned: ${spells.length} combat summons create this unit type`
-      : 'Combat Summoned is not ported on a unit no combat summon creates');
+  if (!spells.length) {
+    noSummon('no combat summon creates this unit, so the summon that placed it, and its realm, '
+      + 'are not known');
+    return out;
+  }
+  if (spells.length > 1) {
+    unsupported(`Combat Summoned: ${spells.length} combat summons create this unit type`);
     return out;
   }
   if (state.level !== 'normal') {
-    unsupported('Combat Summoned: a unit summoned during the combat has the experience its '
-      + 'template holds, so its Level is Normal');
-    return out;
+    out.refusals.push({ key: 'level', reason: 'the summon creates the unit with no experience, '
+      + 'so its level is Normal before Heroism, Crusade and the Warlord retort' });
   }
   out.spell = spells[0].sp;
   return out;

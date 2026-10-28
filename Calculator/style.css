@@ -566,6 +566,7 @@ h1 {
   min-width: 0;
 }
 .abil-item > .no-effect-mark,
+.card-row > .no-effect-mark,
 .abil-item > .granted-mark,
 .special-row > .granted-mark {
   grid-column: 4;

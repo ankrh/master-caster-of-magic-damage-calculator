@@ -735,15 +735,17 @@ let renderedMatrix = null;
 let renderedMatrixVersion = null;
 
 // The no-effect marks `marks` (dosNoEffectMarks, `dos_prepare.js`; dosMatchupNoEffectJudgements,
-// `dos_card.js`): each control's item, a card's ability item or a global's wrapper, carries a
-// "no effect" mark, focusable, whose tooltip is the reason in plain words and its account; the
-// control stays enabled and its own tooltip describes only the effect. A card the port does not
-// prepare publishes no mark.
+// `dos_card.js`): each control's item, a card's ability item, a card field's row (`CARD_FIELDS`,
+// such as the Level) or a global's wrapper, carries a "no effect" mark, focusable, whose tooltip
+// is the reason in plain words and its account; the control stays enabled and its own tooltip
+// describes only the effect. A card the port does not prepare publishes no mark.
 function renderNoEffectMarks(marks) {
   const removed = [...document.querySelectorAll('.no-effect-mark')];
   for (const mark of removed) mark.remove();
   for (const { side, control, message } of marks) {
+    const field = side !== null && CARD_FIELDS.some(row => row.key === control);
     const item = side === null ? document.getElementById(control + 'Field')
+      : field ? document.getElementById(side + cardField(control).control)?.closest('.card-row')
       : document.getElementById(abilityControlId(side, { uiKey: control }))?.closest('.abil-item');
     if (!item) {
       throw new Error(`renderNoEffectMarks: control '${control}' on side ${side} has no item.`);

@@ -1219,12 +1219,12 @@ definePresets({
     b: { hp:100 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
-  holyArmsRefusedCombatSummonedCoM2: {
-    desc: 'CombatSummonUnit sets the permanent Fantastic flag for every combat summon ($005CBFF2), so the modern Holy Arms grant refuses a normal unit marked Combat Summoned. Attack 2 remains at 30% for mean 0.600.',
+  holyArmsCombatSummonedCustomCoM2: {
+    desc: 'Combat Summoned has no effect on a custom card, since no summon spell creates its unit and so the summon that placed it, and its realm, are not known (user, 2026-10-28): the card is the normal unit holyArmsEligibleCoM2 states, which CombatSummonUnit\'s permanent Fantastic flag ($005CBFF2) never reaches. Holy Arms gives it +10% melee To Hit, so attack 2 produces mean 0.800 at 40%. The game cannot show the decision: no summon creates the card\'s unit.',
     version: V_COM2,
     a: { atk:2, hp:10, abilities: { holyArms:true, combatSummoned:true } },
     b: { hp:100 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
   },
   holyArmsEligibleMoM131: {
     summary: 'Holy Arms gives a normal High Men unit Holy Weapon\'s +10% melee to-hit.',
