@@ -3,8 +3,9 @@
 // (native/caster/combat_start.c). A card's own `UNITS.INI` section is first loaded into its row by
 // `@Init@LoadUnitsINI` (native/caster/init.c). A unit the stated city built is made by
 // `Newunitfromcity(1, type, False)`, which runs the city's `CreateUnit` script; any other by
-// `NewUnit(type, owner, plane, x, y)`. A Werewolves card's unit is then converted by
-// `SpellEffect`'s Lycanthropy arm. The card's experience is then the unit's, and its level
+// `NewUnit(type, owner, plane, x, y)`. A Werewolves card's unit is then converted by the
+// Lycanthropy cast, `SpellEffect` (native/caster/spelleffect.c). The card's experience is then the
+// unit's, and its level
 // `UnitEXPToLevel`'s of it (CLAUDE.md, *Rulings*: the stored level). The unit then enters the
 // combat on its own square and the half-turns before card A's side's click start
 // (prepare_combat), and it receives the card's Damage Taken (apply_card_damage).
@@ -77,16 +78,11 @@ void native_prepare_unit(int32_t traced){
   else NewUnit(g,in->type,in->card,UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);
   int64_t u=g->GD.Maxunits;
   if(in->werewolf){
-    // `@Spells@SpellEffect`'s Lycanthropy arm, `sp = $AD` ($005C505F..$005C5085), on the unit as
-    // its target: `WereWolfEffect` ($005C506F), `RecalculateUnit` ($005C507B), then the common
-    // tail ($005C84B5), whose script hook runs CoM2's `OLSpell.CAS`, which holds no statement.
-    // The tail after the hook ($005C8571..$005C8A0B, F250.2.truesight-continuation and
-    // F273.1f: the cost-threshold arms, then `Checkfordrowning`'s recalculation and drowning
-    // test, `RefreshUnitsOnMapStatus`, `Recalculatevisibility` and `ResetAllCityData`) is not
-    // ported.
-    WereWolfEffect(g,u);
-    RecalculateUnit(g,u);
-    NOT_PORTED("@Spells@SpellEffect's common tail after the script hook ($005C8571..$005C8A0B)");
+    // The Lycanthropy cast that made the unit (conventions): `SpellEffect(173, w)` with the unit
+    // as `SpellTargetUnit`, cast by its owner, the card's side.
+    PUT_STATED(&g->Vars,SpellTargetUnit,u,CAUSE_CONVENTION,
+      "convention:Lycanthropy's target is the card's unit");
+    SpellEffect(g,SP_LYCANTHROPY,in->card);
   }
   Rec_BaseUnits *b=base_unit(g,u);
   PUT_STATED(b,experience,in->experience,CAUSE_CARD,CARD_SOURCE(in->card,"Level"));

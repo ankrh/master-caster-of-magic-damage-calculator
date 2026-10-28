@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x05F63860u
+#define NATIVE_FINGERPRINT 0x2288DED5u
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_FAMILY_END = 13 };
@@ -1022,13 +1022,15 @@ _Static_assert(__builtin_offsetof(Rec_Cities,Enchantments)==121,"Rec_Cities.Ench
 
 typedef struct {
   RecordHead head;                       // the record's family and instance
+  int32_t CurrentCasting;                // Wizards.CurrentCasting
   uint8_t Retorts[18];                   // Wizards.Retorts
   uint8_t GlobalEnchantments[100];       // Wizards.GlobalEnchantments
 } Rec_Wizards;
-_Static_assert(sizeof(Rec_Wizards)==128,"Rec_Wizards size");
+_Static_assert(sizeof(Rec_Wizards)==132,"Rec_Wizards size");
 _Static_assert(__builtin_offsetof(Rec_Wizards,head)==0,"Rec_Wizards.head");
-_Static_assert(__builtin_offsetof(Rec_Wizards,Retorts)==8,"Rec_Wizards.Retorts");
-_Static_assert(__builtin_offsetof(Rec_Wizards,GlobalEnchantments)==26,"Rec_Wizards.GlobalEnchantments");
+_Static_assert(__builtin_offsetof(Rec_Wizards,CurrentCasting)==8,"Rec_Wizards.CurrentCasting");
+_Static_assert(__builtin_offsetof(Rec_Wizards,Retorts)==12,"Rec_Wizards.Retorts");
+_Static_assert(__builtin_offsetof(Rec_Wizards,GlobalEnchantments)==30,"Rec_Wizards.GlobalEnchantments");
 
 typedef struct {
   RecordHead head;                       // the record's family and instance
@@ -1048,21 +1050,23 @@ typedef struct {
   int32_t Events_3_startturn;            // GD.Events[3].startturn
   int32_t Events_4_startturn;            // GD.Events[4].startturn
   int32_t Events_5_startturn;            // GD.Events[5].startturn
+  int32_t TimeStopCounter;               // GD.TimeStopCounter
   int16_t PlaneSizeX[2];                 // GD.PlaneSizeX
   int16_t PlaneSizeY[2];                 // GD.PlaneSizeY
   uint8_t Maxwizards;                    // GD.Maxwizards
   uint8_t options[6];                    // GD.options
 } Rec_GD;
-_Static_assert(sizeof(Rec_GD)==40,"Rec_GD size");
+_Static_assert(sizeof(Rec_GD)==44,"Rec_GD size");
 _Static_assert(__builtin_offsetof(Rec_GD,head)==0,"Rec_GD.head");
 _Static_assert(__builtin_offsetof(Rec_GD,Maxunits)==8,"Rec_GD.Maxunits");
 _Static_assert(__builtin_offsetof(Rec_GD,Events_3_startturn)==12,"Rec_GD.Events_3_startturn");
 _Static_assert(__builtin_offsetof(Rec_GD,Events_4_startturn)==16,"Rec_GD.Events_4_startturn");
 _Static_assert(__builtin_offsetof(Rec_GD,Events_5_startturn)==20,"Rec_GD.Events_5_startturn");
-_Static_assert(__builtin_offsetof(Rec_GD,PlaneSizeX)==24,"Rec_GD.PlaneSizeX");
-_Static_assert(__builtin_offsetof(Rec_GD,PlaneSizeY)==28,"Rec_GD.PlaneSizeY");
-_Static_assert(__builtin_offsetof(Rec_GD,Maxwizards)==32,"Rec_GD.Maxwizards");
-_Static_assert(__builtin_offsetof(Rec_GD,options)==33,"Rec_GD.options");
+_Static_assert(__builtin_offsetof(Rec_GD,TimeStopCounter)==24,"Rec_GD.TimeStopCounter");
+_Static_assert(__builtin_offsetof(Rec_GD,PlaneSizeX)==28,"Rec_GD.PlaneSizeX");
+_Static_assert(__builtin_offsetof(Rec_GD,PlaneSizeY)==32,"Rec_GD.PlaneSizeY");
+_Static_assert(__builtin_offsetof(Rec_GD,Maxwizards)==36,"Rec_GD.Maxwizards");
+_Static_assert(__builtin_offsetof(Rec_GD,options)==37,"Rec_GD.options");
 
 typedef struct {
   RecordHead head;                       // the record's family and instance
@@ -1083,9 +1087,11 @@ typedef struct {
   int32_t CombatCity;                    // Vars.CombatCity
   int32_t CombatNode;                    // Vars.CombatNode
   int32_t Destructionrate;               // Vars.Destructionrate
+  int32_t SpellTargetUnit;               // Vars.SpellTargetUnit
   uint8_t DebugInvis;                    // Vars.DebugInvis
+  uint8_t SpellHadEffect;                // Vars.SpellHadEffect
 } Rec_Vars;
-_Static_assert(sizeof(Rec_Vars)==48,"Rec_Vars size");
+_Static_assert(sizeof(Rec_Vars)==52,"Rec_Vars size");
 _Static_assert(__builtin_offsetof(Rec_Vars,head)==0,"Rec_Vars.head");
 _Static_assert(__builtin_offsetof(Rec_Vars,CombatX)==8,"Rec_Vars.CombatX");
 _Static_assert(__builtin_offsetof(Rec_Vars,CombatY)==12,"Rec_Vars.CombatY");
@@ -1096,7 +1102,9 @@ _Static_assert(__builtin_offsetof(Rec_Vars,Defender)==28,"Rec_Vars.Defender");
 _Static_assert(__builtin_offsetof(Rec_Vars,CombatCity)==32,"Rec_Vars.CombatCity");
 _Static_assert(__builtin_offsetof(Rec_Vars,CombatNode)==36,"Rec_Vars.CombatNode");
 _Static_assert(__builtin_offsetof(Rec_Vars,Destructionrate)==40,"Rec_Vars.Destructionrate");
-_Static_assert(__builtin_offsetof(Rec_Vars,DebugInvis)==44,"Rec_Vars.DebugInvis");
+_Static_assert(__builtin_offsetof(Rec_Vars,SpellTargetUnit)==44,"Rec_Vars.SpellTargetUnit");
+_Static_assert(__builtin_offsetof(Rec_Vars,DebugInvis)==48,"Rec_Vars.DebugInvis");
+_Static_assert(__builtin_offsetof(Rec_Vars,SpellHadEffect)==49,"Rec_Vars.SpellHadEffect");
 
 typedef struct {
   RecordHead head;                       // the record's family and instance
@@ -1665,12 +1673,12 @@ _Static_assert(__builtin_offsetof(Rec_Aura,value)==24,"Rec_Aura.value");
 _Static_assert(__builtin_offsetof(Rec_Aura,owner)==28,"Rec_Aura.owner");
 
 // Each family's record size, by RECORD_* (0 names none).
-static const int32_t RECORD_SIZES[RECORD_FAMILY_END] = { 0, 1792, 1792, 224, 128, 20, 40, 12, 48, 932, 1792, 12, 32 };
+static const int32_t RECORD_SIZES[RECORD_FAMILY_END] = { 0, 1792, 1792, 224, 132, 20, 44, 12, 52, 932, 1792, 12, 32 };
 // The field descriptors (CASTER_NATIVE_RECORD_FIELDS), by the index a store names: every
 // binary's fields, each laid out as the build's binary lays it out (width 0 where it does
 // not), and each family's field indices into RECORD_FIELDS, by field name, of the fields the
 // build's binary lays out.
-#define RECORD_FIELD_COUNT 791
+#define RECORD_FIELD_COUNT 795
 #if BUILD == COM2
 static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {
   {.family = RECORD_BaseUnits, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 32}, // 0: BaseUnits.attack
@@ -2169,301 +2177,305 @@ static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {
   {.family = RECORD_Cities, .offset = 121, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 100, .layout_offset = 364}, // 493: Cities.Enchantments
   {.family = RECORD_Cities, .offset = 14, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 468}, // 494: Cities.RallyX
   {.family = RECORD_Cities, .offset = 16, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 470}, // 495: Cities.RallyY
-  {.family = RECORD_Wizards, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 18, .layout_offset = 20}, // 496: Wizards.Retorts
-  {.family = RECORD_Wizards, .offset = 26, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 563948}, // 497: Wizards.GlobalEnchantments
-  {.family = RECORD_Map, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 4}, // 498: Map.LandType
-  {.family = RECORD_Map, .offset = 16, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 8}, // 499: Map.Corruption
-  {.family = RECORD_Map, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 12}, // 500: Map.OreType
-  {.family = RECORD_GD, .offset = 32, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 3}, // 501: GD.Maxwizards
-  {.family = RECORD_GD, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 28057368}, // 502: GD.Maxunits
-  {.family = RECORD_GD, .offset = 24, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 2, .layout_offset = 28012568}, // 503: GD.PlaneSizeX
-  {.family = RECORD_GD, .offset = 28, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 2, .layout_offset = 28012572}, // 504: GD.PlaneSizeY
-  {.family = RECORD_GD, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 184093424}, // 505: GD.Events_3_startturn
-  {.family = RECORD_GD, .offset = 16, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 184093440}, // 506: GD.Events_4_startturn
-  {.family = RECORD_GD, .offset = 20, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 184093456}, // 507: GD.Events_5_startturn
-  {.family = RECORD_GD, .offset = 33, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 6, .layout_offset = 184255504}, // 508: GD.options
-  {.family = RECORD_TileCityCount, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 509: TileCityCount.count
-  {.family = RECORD_Vars, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 510: Vars.CombatX
-  {.family = RECORD_Vars, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 511: Vars.CombatY
-  {.family = RECORD_Vars, .offset = 16, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 512: Vars.CombatPlane
-  {.family = RECORD_Vars, .offset = 20, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 513: Vars.AuraCount
-  {.family = RECORD_Vars, .offset = 44, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 0}, // 514: Vars.DebugInvis
-  {.family = RECORD_Vars, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 515: Vars.Attacker
-  {.family = RECORD_Vars, .offset = 28, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 516: Vars.Defender
-  {.family = RECORD_Vars, .offset = 32, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 517: Vars.CombatCity
-  {.family = RECORD_Vars, .offset = 36, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 518: Vars.CombatNode
-  {.family = RECORD_Vars, .offset = 40, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 519: Vars.Destructionrate
-  {.family = RECORD_CD, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 200, .layout_offset = 0}, // 520: CD.CombatEnchantments
-  {.family = RECORD_CD, .offset = 924, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 800}, // 521: CD.DefenderIsland
-  {.family = RECORD_CD, .offset = 925, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 801}, // 522: CD.Attackerisland
-  {.family = RECORD_CD, .offset = 926, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 802}, // 523: CD.DefenderSight
-  {.family = RECORD_CD, .offset = 927, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 803}, // 524: CD.AttackerSight
-  {.family = RECORD_CD, .offset = 928, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 804}, // 525: CD.CastingAvailable
-  {.family = RECORD_CD, .offset = 808, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17628}, // 526: CD.Turn
-  {.family = RECORD_CD, .offset = 812, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17632}, // 527: CD.LastAIAction
-  {.family = RECORD_CD, .offset = 929, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 17636}, // 528: CD.attackerturn
-  {.family = RECORD_CD, .offset = 816, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17640}, // 529: CD.Selectedunit
-  {.family = RECORD_CD, .offset = 930, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 17644}, // 530: CD.allimmobilized
-  {.family = RECORD_CD, .offset = 820, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 12, .layout_offset = 17648}, // 531: CD.Wallstate
-  {.family = RECORD_CD, .offset = 868, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17696}, // 532: CD.CombatEndPhase
-  {.family = RECORD_CD, .offset = 872, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17700}, // 533: CD.HadesID
-  {.family = RECORD_CD, .offset = 876, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17716}, // 534: CD.VortexCounter
-  {.family = RECORD_CD, .offset = 880, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17720}, // 535: CD.VortexStepCounter
-  {.family = RECORD_CD, .offset = 884, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 2, .layout_offset = 17724}, // 536: CD.NofVortex
-  {.family = RECORD_CD, .offset = 931, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 17732}, // 537: CD.Aiturninit
-  {.family = RECORD_CD, .offset = 892, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17812}, // 538: CD.Auto
-  {.family = RECORD_CD, .offset = 896, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17816}, // 539: CD.LastAISpellTurn
-  {.family = RECORD_CD, .offset = 900, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 6, .layout_offset = 17820}, // 540: CD.Skyfire
-  {.family = RECORD_Unittable, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 32}, // 541: Unittable.attack
-  {.family = RECORD_Unittable, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 36}, // 542: Unittable.ranged
-  {.family = RECORD_Unittable, .offset = 16, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 40}, // 543: Unittable.rangedtype
-  {.family = RECORD_Unittable, .offset = 20, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 44}, // 544: Unittable.thrown
-  {.family = RECORD_Unittable, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 48}, // 545: Unittable.firebreath
-  {.family = RECORD_Unittable, .offset = 28, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 52}, // 546: Unittable.lightningbreath
-  {.family = RECORD_Unittable, .offset = 32, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 56}, // 547: Unittable.deathgaze
-  {.family = RECORD_Unittable, .offset = 36, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 60}, // 548: Unittable.stoninggaze
-  {.family = RECORD_Unittable, .offset = 40, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 64}, // 549: Unittable.doomgaze
-  {.family = RECORD_Unittable, .offset = 44, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 68}, // 550: Unittable.maxammo
-  {.family = RECORD_Unittable, .offset = 48, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 72}, // 551: Unittable.ammo
-  {.family = RECORD_Unittable, .offset = 52, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 76}, // 552: Unittable.hitchance
-  {.family = RECORD_Unittable, .offset = 56, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 80}, // 553: Unittable.defendchance
-  {.family = RECORD_Unittable, .offset = 60, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 84}, // 554: Unittable.hitchancethrown
-  {.family = RECORD_Unittable, .offset = 64, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 88}, // 555: Unittable.hitchancebreath
-  {.family = RECORD_Unittable, .offset = 68, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 92}, // 556: Unittable.hitchancemelee
-  {.family = RECORD_Unittable, .offset = 72, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 96}, // 557: Unittable.hitchanceranged
-  {.family = RECORD_Unittable, .offset = 76, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 100}, // 558: Unittable.defense
-  {.family = RECORD_Unittable, .offset = 80, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 104}, // 559: Unittable.resistance
-  {.family = RECORD_Unittable, .offset = 84, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 108}, // 560: Unittable.expvalue
-  {.family = RECORD_Unittable, .offset = 88, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 112}, // 561: Unittable.goldupkeep
-  {.family = RECORD_Unittable, .offset = 92, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 116}, // 562: Unittable.manaupkeep
-  {.family = RECORD_Unittable, .offset = 96, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 120}, // 563: Unittable.foodupkeep
-  {.family = RECORD_Unittable, .offset = 100, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 124}, // 564: Unittable.race
-  {.family = RECORD_Unittable, .offset = 104, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 128}, // 565: Unittable.hp
-  {.family = RECORD_Unittable, .offset = 108, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 132}, // 566: Unittable.scouting
-  {.family = RECORD_Unittable, .offset = 112, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 136}, // 567: Unittable.figures
-  {.family = RECORD_Unittable, .offset = 116, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 140}, // 568: Unittable.roadbuilding
-  {.family = RECORD_Unittable, .offset = 120, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 144}, // 569: Unittable.savemodifier
-  {.family = RECORD_Unittable, .offset = 124, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 3, .layout_offset = 148}, // 570: Unittable.rqbuilding
-  {.family = RECORD_Unittable, .offset = 136, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 160}, // 571: Unittable.famerequirement
-  {.family = RECORD_Unittable, .offset = 140, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 164}, // 572: Unittable.laircost
-  {.family = RECORD_Unittable, .offset = 144, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 168}, // 573: Unittable.productioncost
-  {.family = RECORD_Unittable, .offset = 148, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 172}, // 574: Unittable.aigroupingpriority
-  {.family = RECORD_Unittable, .offset = 152, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 176}, // 575: Unittable.aiproductionpriority
-  {.family = RECORD_Unittable, .offset = 156, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 180}, // 576: Unittable.aigarrisonpriority
-  {.family = RECORD_Unittable, .offset = 552, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 184}, // 577: Unittable.sound
-  {.family = RECORD_Unittable, .offset = 602, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 186}, // 578: Unittable.Sailing
-  {.family = RECORD_Unittable, .offset = 603, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 187}, // 579: Unittable.Waterwalking
-  {.family = RECORD_Unittable, .offset = 604, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 188}, // 580: Unittable.flying
-  {.family = RECORD_Unittable, .offset = 605, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 189}, // 581: Unittable.teleporting
-  {.family = RECORD_Unittable, .offset = 606, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 190}, // 582: Unittable.forester
-  {.family = RECORD_Unittable, .offset = 607, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 191}, // 583: Unittable.mountaineer
-  {.family = RECORD_Unittable, .offset = 608, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 192}, // 584: Unittable.merging
-  {.family = RECORD_Unittable, .offset = 609, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 193}, // 585: Unittable.Fireimmunity
-  {.family = RECORD_Unittable, .offset = 610, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 194}, // 586: Unittable.stoningimmunity
-  {.family = RECORD_Unittable, .offset = 611, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 195}, // 587: Unittable.missileImmunity
-  {.family = RECORD_Unittable, .offset = 612, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 196}, // 588: Unittable.illusionimmunity
-  {.family = RECORD_Unittable, .offset = 613, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 197}, // 589: Unittable.coldimmunity
-  {.family = RECORD_Unittable, .offset = 614, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 198}, // 590: Unittable.magicimmunity
-  {.family = RECORD_Unittable, .offset = 615, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 199}, // 591: Unittable.deathimmunity
-  {.family = RECORD_Unittable, .offset = 616, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 200}, // 592: Unittable.poisonimmunity
-  {.family = RECORD_Unittable, .offset = 617, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 201}, // 593: Unittable.weaponimmunity
-  {.family = RECORD_Unittable, .offset = 618, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 202}, // 594: Unittable.transport
-  {.family = RECORD_Unittable, .offset = 619, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 203}, // 595: Unittable.Lucky
-  {.family = RECORD_Unittable, .offset = 620, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 204}, // 596: Unittable.Displayrace
-  {.family = RECORD_Unittable, .offset = 621, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 205}, // 597: Unittable.immolation
-  {.family = RECORD_Unittable, .offset = 622, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 206}, // 598: Unittable.fear
-  {.family = RECORD_Unittable, .offset = 623, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 207}, // 599: Unittable.Fantastic
-  {.family = RECORD_Unittable, .offset = 624, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 208}, // 600: Unittable.LargeShield
-  {.family = RECORD_Unittable, .offset = 625, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 209}, // 601: Unittable.Planeshifting
-  {.family = RECORD_Unittable, .offset = 626, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 210}, // 602: Unittable.wallcrusher
-  {.family = RECORD_Unittable, .offset = 627, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 211}, // 603: Unittable.healer
-  {.family = RECORD_Unittable, .offset = 628, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 212}, // 604: Unittable.createoutpost
-  {.family = RECORD_Unittable, .offset = 629, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 213}, // 605: Unittable.invisible
-  {.family = RECORD_Unittable, .offset = 630, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 214}, // 606: Unittable.createundead
-  {.family = RECORD_Unittable, .offset = 631, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 215}, // 607: Unittable.longrange
-  {.family = RECORD_Unittable, .offset = 632, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 216}, // 608: Unittable.quickcasting
-  {.family = RECORD_Unittable, .offset = 633, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 217}, // 609: Unittable.meld
-  {.family = RECORD_Unittable, .offset = 634, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 218}, // 610: Unittable.noncorporeal
-  {.family = RECORD_Unittable, .offset = 635, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 219}, // 611: Unittable.windwalking
-  {.family = RECORD_Unittable, .offset = 636, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 220}, // 612: Unittable.purify
-  {.family = RECORD_Unittable, .offset = 637, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 221}, // 613: Unittable.negatefirststrike
-  {.family = RECORD_Unittable, .offset = 638, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 222}, // 614: Unittable.firststrike
-  {.family = RECORD_Unittable, .offset = 639, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 223}, // 615: Unittable.lightningresist
-  {.family = RECORD_Unittable, .offset = 640, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 224}, // 616: Unittable.healingaura
-  {.family = RECORD_Unittable, .offset = 641, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 225}, // 617: Unittable.bloodsucker
-  {.family = RECORD_Unittable, .offset = 642, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 226}, // 618: Unittable.ishero
-  {.family = RECORD_Unittable, .offset = 160, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 260}, // 619: Unittable.equip_1_spellcharge
-  {.family = RECORD_Unittable, .offset = 164, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 264}, // 620: Unittable.equip_1_chargeamount
-  {.family = RECORD_Unittable, .offset = 168, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 268}, // 621: Unittable.equip_1_it
-  {.family = RECORD_Unittable, .offset = 172, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 272}, // 622: Unittable.equip_1_icon
-  {.family = RECORD_Unittable, .offset = 643, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 276}, // 623: Unittable.equip_1_named
-  {.family = RECORD_Unittable, .offset = 644, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 150, .layout_offset = 277}, // 624: Unittable.equip_1_powers
-  {.family = RECORD_Unittable, .offset = 794, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 44, .layout_offset = 427}, // 625: Unittable.equip_1_PLACEHOLDER
-  {.family = RECORD_Unittable, .offset = 176, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 504}, // 626: Unittable.equip_2_spellcharge
-  {.family = RECORD_Unittable, .offset = 180, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 508}, // 627: Unittable.equip_2_chargeamount
-  {.family = RECORD_Unittable, .offset = 184, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 512}, // 628: Unittable.equip_2_it
-  {.family = RECORD_Unittable, .offset = 188, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 516}, // 629: Unittable.equip_2_icon
-  {.family = RECORD_Unittable, .offset = 838, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 520}, // 630: Unittable.equip_2_named
-  {.family = RECORD_Unittable, .offset = 839, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 150, .layout_offset = 521}, // 631: Unittable.equip_2_powers
-  {.family = RECORD_Unittable, .offset = 989, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 44, .layout_offset = 671}, // 632: Unittable.equip_2_PLACEHOLDER
-  {.family = RECORD_Unittable, .offset = 192, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 748}, // 633: Unittable.equip_3_spellcharge
-  {.family = RECORD_Unittable, .offset = 196, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 752}, // 634: Unittable.equip_3_chargeamount
-  {.family = RECORD_Unittable, .offset = 200, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 756}, // 635: Unittable.equip_3_it
-  {.family = RECORD_Unittable, .offset = 204, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 760}, // 636: Unittable.equip_3_icon
-  {.family = RECORD_Unittable, .offset = 1033, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 764}, // 637: Unittable.equip_3_named
-  {.family = RECORD_Unittable, .offset = 1034, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 150, .layout_offset = 765}, // 638: Unittable.equip_3_powers
-  {.family = RECORD_Unittable, .offset = 1184, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 44, .layout_offset = 915}, // 639: Unittable.equip_3_PLACEHOLDER
-  {.family = RECORD_Unittable, .offset = 554, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 960}, // 640: Unittable.Spellability
-  {.family = RECORD_Unittable, .offset = 1228, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 962}, // 641: Unittable.maxcharges
-  {.family = RECORD_Unittable, .offset = 1229, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 963}, // 642: Unittable.chargesleft
-  {.family = RECORD_Unittable, .offset = 1230, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 964}, // 643: Unittable.ResistToAll
-  {.family = RECORD_Unittable, .offset = 1231, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 965}, // 644: Unittable.HolyBonus
-  {.family = RECORD_Unittable, .offset = 1232, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 966}, // 645: Unittable.regeneration
-  {.family = RECORD_Unittable, .offset = 1233, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 968}, // 646: Unittable.attackflags_doom
-  {.family = RECORD_Unittable, .offset = 1234, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 969}, // 647: Unittable.attackflags_illusion
-  {.family = RECORD_Unittable, .offset = 1235, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 970}, // 648: Unittable.attackflags_supernatural
-  {.family = RECORD_Unittable, .offset = 1236, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 971}, // 649: Unittable.attackflags_armorpiercing
-  {.family = RECORD_Unittable, .offset = 1237, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 972}, // 650: Unittable.attackflags_mysticsurge
-  {.family = RECORD_Unittable, .offset = 1238, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 973}, // 651: Unittable.attackflags_lifesteal
-  {.family = RECORD_Unittable, .offset = 1239, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 974}, // 652: Unittable.attackflags_poison
-  {.family = RECORD_Unittable, .offset = 1240, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 975}, // 653: Unittable.attackflags_destruction
-  {.family = RECORD_Unittable, .offset = 1241, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 976}, // 654: Unittable.attackflags_stoningtouch
-  {.family = RECORD_Unittable, .offset = 1242, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 977}, // 655: Unittable.attackflags_deathtouch
-  {.family = RECORD_Unittable, .offset = 1243, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 978}, // 656: Unittable.attackflags_exorcise
-  {.family = RECORD_Unittable, .offset = 208, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 980}, // 657: Unittable.attackflags_lifestealvalue
-  {.family = RECORD_Unittable, .offset = 212, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 984}, // 658: Unittable.attackflags_poisonvalue
-  {.family = RECORD_Unittable, .offset = 216, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 988}, // 659: Unittable.attackflags_destructionvalue
-  {.family = RECORD_Unittable, .offset = 220, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 992}, // 660: Unittable.attackflags_stoningtouchvalue
-  {.family = RECORD_Unittable, .offset = 224, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 996}, // 661: Unittable.attackflags_deathtouchvalue
-  {.family = RECORD_Unittable, .offset = 228, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1000}, // 662: Unittable.attackflags_exorcisevalue
-  {.family = RECORD_Unittable, .offset = 232, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 10, .layout_offset = 1004}, // 663: Unittable.attackflags_placeholder
-  {.family = RECORD_Unittable, .offset = 1244, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1044}, // 664: Unittable.meleeflags_doom
-  {.family = RECORD_Unittable, .offset = 1245, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1045}, // 665: Unittable.meleeflags_illusion
-  {.family = RECORD_Unittable, .offset = 1246, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1046}, // 666: Unittable.meleeflags_supernatural
-  {.family = RECORD_Unittable, .offset = 1247, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1047}, // 667: Unittable.meleeflags_armorpiercing
-  {.family = RECORD_Unittable, .offset = 1248, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1048}, // 668: Unittable.meleeflags_mysticsurge
-  {.family = RECORD_Unittable, .offset = 1249, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1049}, // 669: Unittable.meleeflags_lifesteal
-  {.family = RECORD_Unittable, .offset = 1250, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1050}, // 670: Unittable.meleeflags_poison
-  {.family = RECORD_Unittable, .offset = 1251, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1051}, // 671: Unittable.meleeflags_destruction
-  {.family = RECORD_Unittable, .offset = 1252, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1052}, // 672: Unittable.meleeflags_stoningtouch
-  {.family = RECORD_Unittable, .offset = 1253, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1053}, // 673: Unittable.meleeflags_deathtouch
-  {.family = RECORD_Unittable, .offset = 1254, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1054}, // 674: Unittable.meleeflags_exorcise
-  {.family = RECORD_Unittable, .offset = 272, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1056}, // 675: Unittable.meleeflags_lifestealvalue
-  {.family = RECORD_Unittable, .offset = 276, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1060}, // 676: Unittable.meleeflags_poisonvalue
-  {.family = RECORD_Unittable, .offset = 280, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1064}, // 677: Unittable.meleeflags_destructionvalue
-  {.family = RECORD_Unittable, .offset = 284, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1068}, // 678: Unittable.meleeflags_stoningtouchvalue
-  {.family = RECORD_Unittable, .offset = 288, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1072}, // 679: Unittable.meleeflags_deathtouchvalue
-  {.family = RECORD_Unittable, .offset = 292, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1076}, // 680: Unittable.meleeflags_exorcisevalue
-  {.family = RECORD_Unittable, .offset = 296, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 10, .layout_offset = 1080}, // 681: Unittable.meleeflags_placeholder
-  {.family = RECORD_Unittable, .offset = 1255, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1120}, // 682: Unittable.rangedflags_doom
-  {.family = RECORD_Unittable, .offset = 1256, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1121}, // 683: Unittable.rangedflags_illusion
-  {.family = RECORD_Unittable, .offset = 1257, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1122}, // 684: Unittable.rangedflags_supernatural
-  {.family = RECORD_Unittable, .offset = 1258, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1123}, // 685: Unittable.rangedflags_armorpiercing
-  {.family = RECORD_Unittable, .offset = 1259, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1124}, // 686: Unittable.rangedflags_mysticsurge
-  {.family = RECORD_Unittable, .offset = 1260, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1125}, // 687: Unittable.rangedflags_lifesteal
-  {.family = RECORD_Unittable, .offset = 1261, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1126}, // 688: Unittable.rangedflags_poison
-  {.family = RECORD_Unittable, .offset = 1262, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1127}, // 689: Unittable.rangedflags_destruction
-  {.family = RECORD_Unittable, .offset = 1263, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1128}, // 690: Unittable.rangedflags_stoningtouch
-  {.family = RECORD_Unittable, .offset = 1264, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1129}, // 691: Unittable.rangedflags_deathtouch
-  {.family = RECORD_Unittable, .offset = 1265, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1130}, // 692: Unittable.rangedflags_exorcise
-  {.family = RECORD_Unittable, .offset = 336, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1132}, // 693: Unittable.rangedflags_lifestealvalue
-  {.family = RECORD_Unittable, .offset = 340, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1136}, // 694: Unittable.rangedflags_poisonvalue
-  {.family = RECORD_Unittable, .offset = 344, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1140}, // 695: Unittable.rangedflags_destructionvalue
-  {.family = RECORD_Unittable, .offset = 348, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1144}, // 696: Unittable.rangedflags_stoningtouchvalue
-  {.family = RECORD_Unittable, .offset = 352, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1148}, // 697: Unittable.rangedflags_deathtouchvalue
-  {.family = RECORD_Unittable, .offset = 356, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1152}, // 698: Unittable.rangedflags_exorcisevalue
-  {.family = RECORD_Unittable, .offset = 360, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 10, .layout_offset = 1156}, // 699: Unittable.rangedflags_placeholder
-  {.family = RECORD_Unittable, .offset = 400, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1196}, // 700: Unittable.overlandx
-  {.family = RECORD_Unittable, .offset = 404, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1200}, // 701: Unittable.overlandy
-  {.family = RECORD_Unittable, .offset = 408, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1204}, // 702: Unittable.otherplanex
-  {.family = RECORD_Unittable, .offset = 412, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1208}, // 703: Unittable.otherplaney
-  {.family = RECORD_Unittable, .offset = 416, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1212}, // 704: Unittable.overlandtox
-  {.family = RECORD_Unittable, .offset = 420, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1216}, // 705: Unittable.overlandtoy
-  {.family = RECORD_Unittable, .offset = 424, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1220}, // 706: Unittable.combattox
-  {.family = RECORD_Unittable, .offset = 428, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1224}, // 707: Unittable.combattoy
-  {.family = RECORD_Unittable, .offset = 432, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1228}, // 708: Unittable.disembarktox
-  {.family = RECORD_Unittable, .offset = 436, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1232}, // 709: Unittable.disembarktoy
-  {.family = RECORD_Unittable, .offset = 440, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1236}, // 710: Unittable.settlertox
-  {.family = RECORD_Unittable, .offset = 444, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1240}, // 711: Unittable.settlertoy
-  {.family = RECORD_Unittable, .offset = 448, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1244}, // 712: Unittable.plane
-  {.family = RECORD_Unittable, .offset = 452, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1248}, // 713: Unittable.overlandmaxmoves
-  {.family = RECORD_Unittable, .offset = 456, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1252}, // 714: Unittable.overlandmovesleft
-  {.family = RECORD_Unittable, .offset = 460, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1256}, // 715: Unittable.cox
-  {.family = RECORD_Unittable, .offset = 464, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1260}, // 716: Unittable.coy
-  {.family = RECORD_Unittable, .offset = 468, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1264}, // 717: Unittable.unused1
-  {.family = RECORD_Unittable, .offset = 1266, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1268}, // 718: Unittable.unused2
-  {.family = RECORD_Unittable, .offset = 1267, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1269}, // 719: Unittable.unused3
-  {.family = RECORD_Unittable, .offset = 1268, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1270}, // 720: Unittable.unused4
-  {.family = RECORD_Unittable, .offset = 1269, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1271}, // 721: Unittable.unused5
-  {.family = RECORD_Unittable, .offset = 556, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1272}, // 722: Unittable.combatmaxmoves
-  {.family = RECORD_Unittable, .offset = 558, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1274}, // 723: Unittable.combatmovesleft
-  {.family = RECORD_Unittable, .offset = 1270, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1276}, // 724: Unittable.overlandcommand
-  {.family = RECORD_Unittable, .offset = 1271, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1277}, // 725: Unittable.level
-  {.family = RECORD_Unittable, .offset = 560, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1278}, // 726: Unittable.experience
-  {.family = RECORD_Unittable, .offset = 562, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1280}, // 727: Unittable.Totaldamage
-  {.family = RECORD_Unittable, .offset = 564, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1282}, // 728: Unittable.Irrecoverabledamage
-  {.family = RECORD_Unittable, .offset = 566, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1284}, // 729: Unittable.Undeaddamage
-  {.family = RECORD_Unittable, .offset = 568, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1286}, // 730: Unittable.Overdamage
-  {.family = RECORD_Unittable, .offset = 1272, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1288}, // 731: Unittable.foughtalready
-  {.family = RECORD_Unittable, .offset = 1273, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1289}, // 732: Unittable.EnchantmentFlags
-  {.family = RECORD_Unittable, .offset = 1373, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1389}, // 733: Unittable.OverlandEnchantmentFlags
-  {.family = RECORD_Unittable, .offset = 1473, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1489}, // 734: Unittable.CombatEnchantmentFlags
-  {.family = RECORD_Unittable, .offset = 1573, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1589}, // 735: Unittable.ItemEnchantmentFlags
-  {.family = RECORD_Unittable, .offset = 1673, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1689}, // 736: Unittable.owner
-  {.family = RECORD_Unittable, .offset = 1674, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1690}, // 737: Unittable.combatattacksdone
-  {.family = RECORD_Unittable, .offset = 570, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1692}, // 738: Unittable.PandoraBoxBudget
-  {.family = RECORD_Unittable, .offset = 1675, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1694}, // 739: Unittable.dead
-  {.family = RECORD_Unittable, .offset = 1676, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1695}, // 740: Unittable.fleeing
-  {.family = RECORD_Unittable, .offset = 1677, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1696}, // 741: Unittable.undeaded
-  {.family = RECORD_Unittable, .offset = 1678, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1697}, // 742: Unittable.irrecoverable
-  {.family = RECORD_Unittable, .offset = 1679, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1698}, // 743: Unittable.incombat
-  {.family = RECORD_Unittable, .offset = 572, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1700}, // 744: Unittable.bonushp
-  {.family = RECORD_Unittable, .offset = 574, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1702}, // 745: Unittable.goldhp
-  {.family = RECORD_Unittable, .offset = 576, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1704}, // 746: Unittable.maxmp
-  {.family = RECORD_Unittable, .offset = 578, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1706}, // 747: Unittable.mp
-  {.family = RECORD_Unittable, .offset = 580, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1708}, // 748: Unittable.suppression
-  {.family = RECORD_Unittable, .offset = 582, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1710}, // 749: Unittable.unittype
-  {.family = RECORD_Unittable, .offset = 584, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1712}, // 750: Unittable.herotype
-  {.family = RECORD_Unittable, .offset = 1680, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1714}, // 751: Unittable.webleft
-  {.family = RECORD_Unittable, .offset = 1681, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1715}, // 752: Unittable.confusioneffect
-  {.family = RECORD_Unittable, .offset = 1682, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1716}, // 753: Unittable.combatsummoned
-  {.family = RECORD_Unittable, .offset = 1683, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1717}, // 754: Unittable.laircontent
-  {.family = RECORD_Unittable, .offset = 1684, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1718}, // 755: Unittable.stasisnextturn
-  {.family = RECORD_Unittable, .offset = 1685, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1719}, // 756: Unittable.ainotdone
-  {.family = RECORD_Unittable, .offset = 1686, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1720}, // 757: Unittable.AIstayBehindWalls
-  {.family = RECORD_Unittable, .offset = 1687, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1721}, // 758: Unittable.Aicombatwaiting
-  {.family = RECORD_Unittable, .offset = 1688, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1722}, // 759: Unittable.Neutrallock
-  {.family = RECORD_Unittable, .offset = 586, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1724}, // 760: Unittable.attackbonus
-  {.family = RECORD_Unittable, .offset = 588, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1726}, // 761: Unittable.defensebonus
-  {.family = RECORD_Unittable, .offset = 590, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1728}, // 762: Unittable.resistancebonus
-  {.family = RECORD_Unittable, .offset = 592, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1730}, // 763: Unittable.rangedbonus
-  {.family = RECORD_Unittable, .offset = 594, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1732}, // 764: Unittable.attackpenal
-  {.family = RECORD_Unittable, .offset = 596, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1734}, // 765: Unittable.defensepenal
-  {.family = RECORD_Unittable, .offset = 598, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1736}, // 766: Unittable.resistancepenal
-  {.family = RECORD_Unittable, .offset = 600, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1738}, // 767: Unittable.rangedpenal
-  {.family = RECORD_Unittable, .offset = 1689, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1740}, // 768: Unittable.stopmove
-  {.family = RECORD_Unittable, .offset = 1690, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1741}, // 769: Unittable.egoism
-  {.family = RECORD_Unittable, .offset = 1691, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1742}, // 770: Unittable.darkforce
-  {.family = RECORD_Unittable, .offset = 1692, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1743}, // 771: Unittable.amplifier
-  {.family = RECORD_Unittable, .offset = 1693, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1744}, // 772: Unittable.stealth
-  {.family = RECORD_Unittable, .offset = 472, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 20, .layout_offset = 1748}, // 773: Unittable.custom
-  {.family = RECORD_Unittable, .offset = 1694, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1828}, // 774: Unittable.ignorepact
-  {.family = RECORD_Unittable, .offset = 1695, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1829}, // 775: Unittable.multihead
-  {.family = RECORD_Unittable, .offset = 1696, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1830}, // 776: Unittable.createpower
-  {.family = RECORD_Unittable, .offset = 1697, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1831}, // 777: Unittable.lairinvalid
-  {.family = RECORD_Unittable, .offset = 1698, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1832}, // 778: Unittable.rampageinvalid
-  {.family = RECORD_Unittable, .offset = 1699, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1833}, // 779: Unittable.counterimmunity
-  {.family = RECORD_Unittable, .offset = 1700, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1834}, // 780: Unittable.nohealing
-  {.family = RECORD_Unittable, .offset = 1701, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1835}, // 781: Unittable.eotheal
-  {.family = RECORD_Unittable, .offset = 1702, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1836}, // 782: Unittable.eothealperc
-  {.family = RECORD_Unittable, .offset = 1703, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 86, .layout_offset = 1837}, // 783: Unittable.PLACEHOLDER
-  {.family = RECORD_NodeAuraOn, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 784: NodeAuraOn.value
-  {.family = RECORD_Aura, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 785: Aura.plane
-  {.family = RECORD_Aura, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 4}, // 786: Aura.x
-  {.family = RECORD_Aura, .offset = 16, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 8}, // 787: Aura.y
-  {.family = RECORD_Aura, .offset = 20, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 12}, // 788: Aura.kind
-  {.family = RECORD_Aura, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 16}, // 789: Aura.value
-  {.family = RECORD_Aura, .offset = 28, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 20}, // 790: Aura.owner
+  {.family = RECORD_Wizards, .offset = 12, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 18, .layout_offset = 20}, // 496: Wizards.Retorts
+  {.family = RECORD_Wizards, .offset = 30, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 563948}, // 497: Wizards.GlobalEnchantments
+  {.family = RECORD_Wizards, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 989496}, // 498: Wizards.CurrentCasting
+  {.family = RECORD_Map, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 4}, // 499: Map.LandType
+  {.family = RECORD_Map, .offset = 16, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 8}, // 500: Map.Corruption
+  {.family = RECORD_Map, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 12}, // 501: Map.OreType
+  {.family = RECORD_GD, .offset = 36, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 3}, // 502: GD.Maxwizards
+  {.family = RECORD_GD, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 28057368}, // 503: GD.Maxunits
+  {.family = RECORD_GD, .offset = 28, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 2, .layout_offset = 28012568}, // 504: GD.PlaneSizeX
+  {.family = RECORD_GD, .offset = 32, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 2, .layout_offset = 28012572}, // 505: GD.PlaneSizeY
+  {.family = RECORD_GD, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 184093424}, // 506: GD.Events_3_startturn
+  {.family = RECORD_GD, .offset = 16, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 184093440}, // 507: GD.Events_4_startturn
+  {.family = RECORD_GD, .offset = 20, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 184093456}, // 508: GD.Events_5_startturn
+  {.family = RECORD_GD, .offset = 37, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 6, .layout_offset = 184255504}, // 509: GD.options
+  {.family = RECORD_GD, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 184093384}, // 510: GD.TimeStopCounter
+  {.family = RECORD_TileCityCount, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 511: TileCityCount.count
+  {.family = RECORD_Vars, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 512: Vars.CombatX
+  {.family = RECORD_Vars, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 513: Vars.CombatY
+  {.family = RECORD_Vars, .offset = 16, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 514: Vars.CombatPlane
+  {.family = RECORD_Vars, .offset = 20, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 515: Vars.AuraCount
+  {.family = RECORD_Vars, .offset = 48, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 0}, // 516: Vars.DebugInvis
+  {.family = RECORD_Vars, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 517: Vars.Attacker
+  {.family = RECORD_Vars, .offset = 28, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 518: Vars.Defender
+  {.family = RECORD_Vars, .offset = 32, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 519: Vars.CombatCity
+  {.family = RECORD_Vars, .offset = 36, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 520: Vars.CombatNode
+  {.family = RECORD_Vars, .offset = 40, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 521: Vars.Destructionrate
+  {.family = RECORD_Vars, .offset = 44, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 522: Vars.SpellTargetUnit
+  {.family = RECORD_Vars, .offset = 49, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 0}, // 523: Vars.SpellHadEffect
+  {.family = RECORD_CD, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 200, .layout_offset = 0}, // 524: CD.CombatEnchantments
+  {.family = RECORD_CD, .offset = 924, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 800}, // 525: CD.DefenderIsland
+  {.family = RECORD_CD, .offset = 925, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 801}, // 526: CD.Attackerisland
+  {.family = RECORD_CD, .offset = 926, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 802}, // 527: CD.DefenderSight
+  {.family = RECORD_CD, .offset = 927, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 803}, // 528: CD.AttackerSight
+  {.family = RECORD_CD, .offset = 928, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 804}, // 529: CD.CastingAvailable
+  {.family = RECORD_CD, .offset = 808, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17628}, // 530: CD.Turn
+  {.family = RECORD_CD, .offset = 812, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17632}, // 531: CD.LastAIAction
+  {.family = RECORD_CD, .offset = 929, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 17636}, // 532: CD.attackerturn
+  {.family = RECORD_CD, .offset = 816, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17640}, // 533: CD.Selectedunit
+  {.family = RECORD_CD, .offset = 930, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 17644}, // 534: CD.allimmobilized
+  {.family = RECORD_CD, .offset = 820, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 12, .layout_offset = 17648}, // 535: CD.Wallstate
+  {.family = RECORD_CD, .offset = 868, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17696}, // 536: CD.CombatEndPhase
+  {.family = RECORD_CD, .offset = 872, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17700}, // 537: CD.HadesID
+  {.family = RECORD_CD, .offset = 876, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17716}, // 538: CD.VortexCounter
+  {.family = RECORD_CD, .offset = 880, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17720}, // 539: CD.VortexStepCounter
+  {.family = RECORD_CD, .offset = 884, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 2, .layout_offset = 17724}, // 540: CD.NofVortex
+  {.family = RECORD_CD, .offset = 931, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 17732}, // 541: CD.Aiturninit
+  {.family = RECORD_CD, .offset = 892, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17812}, // 542: CD.Auto
+  {.family = RECORD_CD, .offset = 896, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 17816}, // 543: CD.LastAISpellTurn
+  {.family = RECORD_CD, .offset = 900, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 6, .layout_offset = 17820}, // 544: CD.Skyfire
+  {.family = RECORD_Unittable, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 32}, // 545: Unittable.attack
+  {.family = RECORD_Unittable, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 36}, // 546: Unittable.ranged
+  {.family = RECORD_Unittable, .offset = 16, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 40}, // 547: Unittable.rangedtype
+  {.family = RECORD_Unittable, .offset = 20, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 44}, // 548: Unittable.thrown
+  {.family = RECORD_Unittable, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 48}, // 549: Unittable.firebreath
+  {.family = RECORD_Unittable, .offset = 28, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 52}, // 550: Unittable.lightningbreath
+  {.family = RECORD_Unittable, .offset = 32, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 56}, // 551: Unittable.deathgaze
+  {.family = RECORD_Unittable, .offset = 36, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 60}, // 552: Unittable.stoninggaze
+  {.family = RECORD_Unittable, .offset = 40, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 64}, // 553: Unittable.doomgaze
+  {.family = RECORD_Unittable, .offset = 44, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 68}, // 554: Unittable.maxammo
+  {.family = RECORD_Unittable, .offset = 48, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 72}, // 555: Unittable.ammo
+  {.family = RECORD_Unittable, .offset = 52, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 76}, // 556: Unittable.hitchance
+  {.family = RECORD_Unittable, .offset = 56, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 80}, // 557: Unittable.defendchance
+  {.family = RECORD_Unittable, .offset = 60, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 84}, // 558: Unittable.hitchancethrown
+  {.family = RECORD_Unittable, .offset = 64, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 88}, // 559: Unittable.hitchancebreath
+  {.family = RECORD_Unittable, .offset = 68, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 92}, // 560: Unittable.hitchancemelee
+  {.family = RECORD_Unittable, .offset = 72, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 96}, // 561: Unittable.hitchanceranged
+  {.family = RECORD_Unittable, .offset = 76, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 100}, // 562: Unittable.defense
+  {.family = RECORD_Unittable, .offset = 80, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 104}, // 563: Unittable.resistance
+  {.family = RECORD_Unittable, .offset = 84, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 108}, // 564: Unittable.expvalue
+  {.family = RECORD_Unittable, .offset = 88, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 112}, // 565: Unittable.goldupkeep
+  {.family = RECORD_Unittable, .offset = 92, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 116}, // 566: Unittable.manaupkeep
+  {.family = RECORD_Unittable, .offset = 96, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 120}, // 567: Unittable.foodupkeep
+  {.family = RECORD_Unittable, .offset = 100, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 124}, // 568: Unittable.race
+  {.family = RECORD_Unittable, .offset = 104, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 128}, // 569: Unittable.hp
+  {.family = RECORD_Unittable, .offset = 108, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 132}, // 570: Unittable.scouting
+  {.family = RECORD_Unittable, .offset = 112, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 136}, // 571: Unittable.figures
+  {.family = RECORD_Unittable, .offset = 116, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 140}, // 572: Unittable.roadbuilding
+  {.family = RECORD_Unittable, .offset = 120, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 144}, // 573: Unittable.savemodifier
+  {.family = RECORD_Unittable, .offset = 124, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 3, .layout_offset = 148}, // 574: Unittable.rqbuilding
+  {.family = RECORD_Unittable, .offset = 136, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 160}, // 575: Unittable.famerequirement
+  {.family = RECORD_Unittable, .offset = 140, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 164}, // 576: Unittable.laircost
+  {.family = RECORD_Unittable, .offset = 144, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 168}, // 577: Unittable.productioncost
+  {.family = RECORD_Unittable, .offset = 148, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 172}, // 578: Unittable.aigroupingpriority
+  {.family = RECORD_Unittable, .offset = 152, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 176}, // 579: Unittable.aiproductionpriority
+  {.family = RECORD_Unittable, .offset = 156, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 180}, // 580: Unittable.aigarrisonpriority
+  {.family = RECORD_Unittable, .offset = 552, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 184}, // 581: Unittable.sound
+  {.family = RECORD_Unittable, .offset = 602, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 186}, // 582: Unittable.Sailing
+  {.family = RECORD_Unittable, .offset = 603, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 187}, // 583: Unittable.Waterwalking
+  {.family = RECORD_Unittable, .offset = 604, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 188}, // 584: Unittable.flying
+  {.family = RECORD_Unittable, .offset = 605, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 189}, // 585: Unittable.teleporting
+  {.family = RECORD_Unittable, .offset = 606, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 190}, // 586: Unittable.forester
+  {.family = RECORD_Unittable, .offset = 607, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 191}, // 587: Unittable.mountaineer
+  {.family = RECORD_Unittable, .offset = 608, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 192}, // 588: Unittable.merging
+  {.family = RECORD_Unittable, .offset = 609, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 193}, // 589: Unittable.Fireimmunity
+  {.family = RECORD_Unittable, .offset = 610, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 194}, // 590: Unittable.stoningimmunity
+  {.family = RECORD_Unittable, .offset = 611, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 195}, // 591: Unittable.missileImmunity
+  {.family = RECORD_Unittable, .offset = 612, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 196}, // 592: Unittable.illusionimmunity
+  {.family = RECORD_Unittable, .offset = 613, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 197}, // 593: Unittable.coldimmunity
+  {.family = RECORD_Unittable, .offset = 614, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 198}, // 594: Unittable.magicimmunity
+  {.family = RECORD_Unittable, .offset = 615, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 199}, // 595: Unittable.deathimmunity
+  {.family = RECORD_Unittable, .offset = 616, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 200}, // 596: Unittable.poisonimmunity
+  {.family = RECORD_Unittable, .offset = 617, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 201}, // 597: Unittable.weaponimmunity
+  {.family = RECORD_Unittable, .offset = 618, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 202}, // 598: Unittable.transport
+  {.family = RECORD_Unittable, .offset = 619, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 203}, // 599: Unittable.Lucky
+  {.family = RECORD_Unittable, .offset = 620, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 204}, // 600: Unittable.Displayrace
+  {.family = RECORD_Unittable, .offset = 621, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 205}, // 601: Unittable.immolation
+  {.family = RECORD_Unittable, .offset = 622, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 206}, // 602: Unittable.fear
+  {.family = RECORD_Unittable, .offset = 623, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 207}, // 603: Unittable.Fantastic
+  {.family = RECORD_Unittable, .offset = 624, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 208}, // 604: Unittable.LargeShield
+  {.family = RECORD_Unittable, .offset = 625, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 209}, // 605: Unittable.Planeshifting
+  {.family = RECORD_Unittable, .offset = 626, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 210}, // 606: Unittable.wallcrusher
+  {.family = RECORD_Unittable, .offset = 627, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 211}, // 607: Unittable.healer
+  {.family = RECORD_Unittable, .offset = 628, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 212}, // 608: Unittable.createoutpost
+  {.family = RECORD_Unittable, .offset = 629, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 213}, // 609: Unittable.invisible
+  {.family = RECORD_Unittable, .offset = 630, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 214}, // 610: Unittable.createundead
+  {.family = RECORD_Unittable, .offset = 631, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 215}, // 611: Unittable.longrange
+  {.family = RECORD_Unittable, .offset = 632, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 216}, // 612: Unittable.quickcasting
+  {.family = RECORD_Unittable, .offset = 633, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 217}, // 613: Unittable.meld
+  {.family = RECORD_Unittable, .offset = 634, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 218}, // 614: Unittable.noncorporeal
+  {.family = RECORD_Unittable, .offset = 635, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 219}, // 615: Unittable.windwalking
+  {.family = RECORD_Unittable, .offset = 636, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 220}, // 616: Unittable.purify
+  {.family = RECORD_Unittable, .offset = 637, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 221}, // 617: Unittable.negatefirststrike
+  {.family = RECORD_Unittable, .offset = 638, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 222}, // 618: Unittable.firststrike
+  {.family = RECORD_Unittable, .offset = 639, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 223}, // 619: Unittable.lightningresist
+  {.family = RECORD_Unittable, .offset = 640, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 224}, // 620: Unittable.healingaura
+  {.family = RECORD_Unittable, .offset = 641, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 225}, // 621: Unittable.bloodsucker
+  {.family = RECORD_Unittable, .offset = 642, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 226}, // 622: Unittable.ishero
+  {.family = RECORD_Unittable, .offset = 160, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 260}, // 623: Unittable.equip_1_spellcharge
+  {.family = RECORD_Unittable, .offset = 164, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 264}, // 624: Unittable.equip_1_chargeamount
+  {.family = RECORD_Unittable, .offset = 168, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 268}, // 625: Unittable.equip_1_it
+  {.family = RECORD_Unittable, .offset = 172, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 272}, // 626: Unittable.equip_1_icon
+  {.family = RECORD_Unittable, .offset = 643, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 276}, // 627: Unittable.equip_1_named
+  {.family = RECORD_Unittable, .offset = 644, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 150, .layout_offset = 277}, // 628: Unittable.equip_1_powers
+  {.family = RECORD_Unittable, .offset = 794, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 44, .layout_offset = 427}, // 629: Unittable.equip_1_PLACEHOLDER
+  {.family = RECORD_Unittable, .offset = 176, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 504}, // 630: Unittable.equip_2_spellcharge
+  {.family = RECORD_Unittable, .offset = 180, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 508}, // 631: Unittable.equip_2_chargeamount
+  {.family = RECORD_Unittable, .offset = 184, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 512}, // 632: Unittable.equip_2_it
+  {.family = RECORD_Unittable, .offset = 188, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 516}, // 633: Unittable.equip_2_icon
+  {.family = RECORD_Unittable, .offset = 838, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 520}, // 634: Unittable.equip_2_named
+  {.family = RECORD_Unittable, .offset = 839, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 150, .layout_offset = 521}, // 635: Unittable.equip_2_powers
+  {.family = RECORD_Unittable, .offset = 989, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 44, .layout_offset = 671}, // 636: Unittable.equip_2_PLACEHOLDER
+  {.family = RECORD_Unittable, .offset = 192, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 748}, // 637: Unittable.equip_3_spellcharge
+  {.family = RECORD_Unittable, .offset = 196, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 752}, // 638: Unittable.equip_3_chargeamount
+  {.family = RECORD_Unittable, .offset = 200, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 756}, // 639: Unittable.equip_3_it
+  {.family = RECORD_Unittable, .offset = 204, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 760}, // 640: Unittable.equip_3_icon
+  {.family = RECORD_Unittable, .offset = 1033, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 764}, // 641: Unittable.equip_3_named
+  {.family = RECORD_Unittable, .offset = 1034, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 150, .layout_offset = 765}, // 642: Unittable.equip_3_powers
+  {.family = RECORD_Unittable, .offset = 1184, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 44, .layout_offset = 915}, // 643: Unittable.equip_3_PLACEHOLDER
+  {.family = RECORD_Unittable, .offset = 554, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 960}, // 644: Unittable.Spellability
+  {.family = RECORD_Unittable, .offset = 1228, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 962}, // 645: Unittable.maxcharges
+  {.family = RECORD_Unittable, .offset = 1229, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 963}, // 646: Unittable.chargesleft
+  {.family = RECORD_Unittable, .offset = 1230, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 964}, // 647: Unittable.ResistToAll
+  {.family = RECORD_Unittable, .offset = 1231, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 965}, // 648: Unittable.HolyBonus
+  {.family = RECORD_Unittable, .offset = 1232, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 966}, // 649: Unittable.regeneration
+  {.family = RECORD_Unittable, .offset = 1233, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 968}, // 650: Unittable.attackflags_doom
+  {.family = RECORD_Unittable, .offset = 1234, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 969}, // 651: Unittable.attackflags_illusion
+  {.family = RECORD_Unittable, .offset = 1235, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 970}, // 652: Unittable.attackflags_supernatural
+  {.family = RECORD_Unittable, .offset = 1236, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 971}, // 653: Unittable.attackflags_armorpiercing
+  {.family = RECORD_Unittable, .offset = 1237, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 972}, // 654: Unittable.attackflags_mysticsurge
+  {.family = RECORD_Unittable, .offset = 1238, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 973}, // 655: Unittable.attackflags_lifesteal
+  {.family = RECORD_Unittable, .offset = 1239, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 974}, // 656: Unittable.attackflags_poison
+  {.family = RECORD_Unittable, .offset = 1240, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 975}, // 657: Unittable.attackflags_destruction
+  {.family = RECORD_Unittable, .offset = 1241, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 976}, // 658: Unittable.attackflags_stoningtouch
+  {.family = RECORD_Unittable, .offset = 1242, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 977}, // 659: Unittable.attackflags_deathtouch
+  {.family = RECORD_Unittable, .offset = 1243, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 978}, // 660: Unittable.attackflags_exorcise
+  {.family = RECORD_Unittable, .offset = 208, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 980}, // 661: Unittable.attackflags_lifestealvalue
+  {.family = RECORD_Unittable, .offset = 212, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 984}, // 662: Unittable.attackflags_poisonvalue
+  {.family = RECORD_Unittable, .offset = 216, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 988}, // 663: Unittable.attackflags_destructionvalue
+  {.family = RECORD_Unittable, .offset = 220, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 992}, // 664: Unittable.attackflags_stoningtouchvalue
+  {.family = RECORD_Unittable, .offset = 224, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 996}, // 665: Unittable.attackflags_deathtouchvalue
+  {.family = RECORD_Unittable, .offset = 228, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1000}, // 666: Unittable.attackflags_exorcisevalue
+  {.family = RECORD_Unittable, .offset = 232, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 10, .layout_offset = 1004}, // 667: Unittable.attackflags_placeholder
+  {.family = RECORD_Unittable, .offset = 1244, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1044}, // 668: Unittable.meleeflags_doom
+  {.family = RECORD_Unittable, .offset = 1245, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1045}, // 669: Unittable.meleeflags_illusion
+  {.family = RECORD_Unittable, .offset = 1246, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1046}, // 670: Unittable.meleeflags_supernatural
+  {.family = RECORD_Unittable, .offset = 1247, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1047}, // 671: Unittable.meleeflags_armorpiercing
+  {.family = RECORD_Unittable, .offset = 1248, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1048}, // 672: Unittable.meleeflags_mysticsurge
+  {.family = RECORD_Unittable, .offset = 1249, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1049}, // 673: Unittable.meleeflags_lifesteal
+  {.family = RECORD_Unittable, .offset = 1250, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1050}, // 674: Unittable.meleeflags_poison
+  {.family = RECORD_Unittable, .offset = 1251, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1051}, // 675: Unittable.meleeflags_destruction
+  {.family = RECORD_Unittable, .offset = 1252, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1052}, // 676: Unittable.meleeflags_stoningtouch
+  {.family = RECORD_Unittable, .offset = 1253, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1053}, // 677: Unittable.meleeflags_deathtouch
+  {.family = RECORD_Unittable, .offset = 1254, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1054}, // 678: Unittable.meleeflags_exorcise
+  {.family = RECORD_Unittable, .offset = 272, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1056}, // 679: Unittable.meleeflags_lifestealvalue
+  {.family = RECORD_Unittable, .offset = 276, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1060}, // 680: Unittable.meleeflags_poisonvalue
+  {.family = RECORD_Unittable, .offset = 280, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1064}, // 681: Unittable.meleeflags_destructionvalue
+  {.family = RECORD_Unittable, .offset = 284, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1068}, // 682: Unittable.meleeflags_stoningtouchvalue
+  {.family = RECORD_Unittable, .offset = 288, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1072}, // 683: Unittable.meleeflags_deathtouchvalue
+  {.family = RECORD_Unittable, .offset = 292, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1076}, // 684: Unittable.meleeflags_exorcisevalue
+  {.family = RECORD_Unittable, .offset = 296, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 10, .layout_offset = 1080}, // 685: Unittable.meleeflags_placeholder
+  {.family = RECORD_Unittable, .offset = 1255, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1120}, // 686: Unittable.rangedflags_doom
+  {.family = RECORD_Unittable, .offset = 1256, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1121}, // 687: Unittable.rangedflags_illusion
+  {.family = RECORD_Unittable, .offset = 1257, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1122}, // 688: Unittable.rangedflags_supernatural
+  {.family = RECORD_Unittable, .offset = 1258, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1123}, // 689: Unittable.rangedflags_armorpiercing
+  {.family = RECORD_Unittable, .offset = 1259, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1124}, // 690: Unittable.rangedflags_mysticsurge
+  {.family = RECORD_Unittable, .offset = 1260, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1125}, // 691: Unittable.rangedflags_lifesteal
+  {.family = RECORD_Unittable, .offset = 1261, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1126}, // 692: Unittable.rangedflags_poison
+  {.family = RECORD_Unittable, .offset = 1262, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1127}, // 693: Unittable.rangedflags_destruction
+  {.family = RECORD_Unittable, .offset = 1263, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1128}, // 694: Unittable.rangedflags_stoningtouch
+  {.family = RECORD_Unittable, .offset = 1264, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1129}, // 695: Unittable.rangedflags_deathtouch
+  {.family = RECORD_Unittable, .offset = 1265, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1130}, // 696: Unittable.rangedflags_exorcise
+  {.family = RECORD_Unittable, .offset = 336, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1132}, // 697: Unittable.rangedflags_lifestealvalue
+  {.family = RECORD_Unittable, .offset = 340, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1136}, // 698: Unittable.rangedflags_poisonvalue
+  {.family = RECORD_Unittable, .offset = 344, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1140}, // 699: Unittable.rangedflags_destructionvalue
+  {.family = RECORD_Unittable, .offset = 348, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1144}, // 700: Unittable.rangedflags_stoningtouchvalue
+  {.family = RECORD_Unittable, .offset = 352, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1148}, // 701: Unittable.rangedflags_deathtouchvalue
+  {.family = RECORD_Unittable, .offset = 356, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1152}, // 702: Unittable.rangedflags_exorcisevalue
+  {.family = RECORD_Unittable, .offset = 360, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 10, .layout_offset = 1156}, // 703: Unittable.rangedflags_placeholder
+  {.family = RECORD_Unittable, .offset = 400, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1196}, // 704: Unittable.overlandx
+  {.family = RECORD_Unittable, .offset = 404, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1200}, // 705: Unittable.overlandy
+  {.family = RECORD_Unittable, .offset = 408, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1204}, // 706: Unittable.otherplanex
+  {.family = RECORD_Unittable, .offset = 412, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1208}, // 707: Unittable.otherplaney
+  {.family = RECORD_Unittable, .offset = 416, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1212}, // 708: Unittable.overlandtox
+  {.family = RECORD_Unittable, .offset = 420, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1216}, // 709: Unittable.overlandtoy
+  {.family = RECORD_Unittable, .offset = 424, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1220}, // 710: Unittable.combattox
+  {.family = RECORD_Unittable, .offset = 428, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1224}, // 711: Unittable.combattoy
+  {.family = RECORD_Unittable, .offset = 432, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1228}, // 712: Unittable.disembarktox
+  {.family = RECORD_Unittable, .offset = 436, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1232}, // 713: Unittable.disembarktoy
+  {.family = RECORD_Unittable, .offset = 440, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1236}, // 714: Unittable.settlertox
+  {.family = RECORD_Unittable, .offset = 444, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1240}, // 715: Unittable.settlertoy
+  {.family = RECORD_Unittable, .offset = 448, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1244}, // 716: Unittable.plane
+  {.family = RECORD_Unittable, .offset = 452, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1248}, // 717: Unittable.overlandmaxmoves
+  {.family = RECORD_Unittable, .offset = 456, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1252}, // 718: Unittable.overlandmovesleft
+  {.family = RECORD_Unittable, .offset = 460, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1256}, // 719: Unittable.cox
+  {.family = RECORD_Unittable, .offset = 464, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1260}, // 720: Unittable.coy
+  {.family = RECORD_Unittable, .offset = 468, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1264}, // 721: Unittable.unused1
+  {.family = RECORD_Unittable, .offset = 1266, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1268}, // 722: Unittable.unused2
+  {.family = RECORD_Unittable, .offset = 1267, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1269}, // 723: Unittable.unused3
+  {.family = RECORD_Unittable, .offset = 1268, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1270}, // 724: Unittable.unused4
+  {.family = RECORD_Unittable, .offset = 1269, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1271}, // 725: Unittable.unused5
+  {.family = RECORD_Unittable, .offset = 556, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1272}, // 726: Unittable.combatmaxmoves
+  {.family = RECORD_Unittable, .offset = 558, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1274}, // 727: Unittable.combatmovesleft
+  {.family = RECORD_Unittable, .offset = 1270, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1276}, // 728: Unittable.overlandcommand
+  {.family = RECORD_Unittable, .offset = 1271, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1277}, // 729: Unittable.level
+  {.family = RECORD_Unittable, .offset = 560, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1278}, // 730: Unittable.experience
+  {.family = RECORD_Unittable, .offset = 562, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1280}, // 731: Unittable.Totaldamage
+  {.family = RECORD_Unittable, .offset = 564, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1282}, // 732: Unittable.Irrecoverabledamage
+  {.family = RECORD_Unittable, .offset = 566, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1284}, // 733: Unittable.Undeaddamage
+  {.family = RECORD_Unittable, .offset = 568, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1286}, // 734: Unittable.Overdamage
+  {.family = RECORD_Unittable, .offset = 1272, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1288}, // 735: Unittable.foughtalready
+  {.family = RECORD_Unittable, .offset = 1273, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1289}, // 736: Unittable.EnchantmentFlags
+  {.family = RECORD_Unittable, .offset = 1373, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1389}, // 737: Unittable.OverlandEnchantmentFlags
+  {.family = RECORD_Unittable, .offset = 1473, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1489}, // 738: Unittable.CombatEnchantmentFlags
+  {.family = RECORD_Unittable, .offset = 1573, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1589}, // 739: Unittable.ItemEnchantmentFlags
+  {.family = RECORD_Unittable, .offset = 1673, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1689}, // 740: Unittable.owner
+  {.family = RECORD_Unittable, .offset = 1674, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1690}, // 741: Unittable.combatattacksdone
+  {.family = RECORD_Unittable, .offset = 570, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1692}, // 742: Unittable.PandoraBoxBudget
+  {.family = RECORD_Unittable, .offset = 1675, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1694}, // 743: Unittable.dead
+  {.family = RECORD_Unittable, .offset = 1676, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1695}, // 744: Unittable.fleeing
+  {.family = RECORD_Unittable, .offset = 1677, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1696}, // 745: Unittable.undeaded
+  {.family = RECORD_Unittable, .offset = 1678, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1697}, // 746: Unittable.irrecoverable
+  {.family = RECORD_Unittable, .offset = 1679, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1698}, // 747: Unittable.incombat
+  {.family = RECORD_Unittable, .offset = 572, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1700}, // 748: Unittable.bonushp
+  {.family = RECORD_Unittable, .offset = 574, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1702}, // 749: Unittable.goldhp
+  {.family = RECORD_Unittable, .offset = 576, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1704}, // 750: Unittable.maxmp
+  {.family = RECORD_Unittable, .offset = 578, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1706}, // 751: Unittable.mp
+  {.family = RECORD_Unittable, .offset = 580, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1708}, // 752: Unittable.suppression
+  {.family = RECORD_Unittable, .offset = 582, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1710}, // 753: Unittable.unittype
+  {.family = RECORD_Unittable, .offset = 584, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1712}, // 754: Unittable.herotype
+  {.family = RECORD_Unittable, .offset = 1680, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1714}, // 755: Unittable.webleft
+  {.family = RECORD_Unittable, .offset = 1681, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1715}, // 756: Unittable.confusioneffect
+  {.family = RECORD_Unittable, .offset = 1682, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1716}, // 757: Unittable.combatsummoned
+  {.family = RECORD_Unittable, .offset = 1683, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1717}, // 758: Unittable.laircontent
+  {.family = RECORD_Unittable, .offset = 1684, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1718}, // 759: Unittable.stasisnextturn
+  {.family = RECORD_Unittable, .offset = 1685, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1719}, // 760: Unittable.ainotdone
+  {.family = RECORD_Unittable, .offset = 1686, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1720}, // 761: Unittable.AIstayBehindWalls
+  {.family = RECORD_Unittable, .offset = 1687, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1721}, // 762: Unittable.Aicombatwaiting
+  {.family = RECORD_Unittable, .offset = 1688, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1722}, // 763: Unittable.Neutrallock
+  {.family = RECORD_Unittable, .offset = 586, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1724}, // 764: Unittable.attackbonus
+  {.family = RECORD_Unittable, .offset = 588, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1726}, // 765: Unittable.defensebonus
+  {.family = RECORD_Unittable, .offset = 590, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1728}, // 766: Unittable.resistancebonus
+  {.family = RECORD_Unittable, .offset = 592, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1730}, // 767: Unittable.rangedbonus
+  {.family = RECORD_Unittable, .offset = 594, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1732}, // 768: Unittable.attackpenal
+  {.family = RECORD_Unittable, .offset = 596, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1734}, // 769: Unittable.defensepenal
+  {.family = RECORD_Unittable, .offset = 598, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1736}, // 770: Unittable.resistancepenal
+  {.family = RECORD_Unittable, .offset = 600, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1738}, // 771: Unittable.rangedpenal
+  {.family = RECORD_Unittable, .offset = 1689, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1740}, // 772: Unittable.stopmove
+  {.family = RECORD_Unittable, .offset = 1690, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1741}, // 773: Unittable.egoism
+  {.family = RECORD_Unittable, .offset = 1691, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1742}, // 774: Unittable.darkforce
+  {.family = RECORD_Unittable, .offset = 1692, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1743}, // 775: Unittable.amplifier
+  {.family = RECORD_Unittable, .offset = 1693, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1744}, // 776: Unittable.stealth
+  {.family = RECORD_Unittable, .offset = 472, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 20, .layout_offset = 1748}, // 777: Unittable.custom
+  {.family = RECORD_Unittable, .offset = 1694, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1828}, // 778: Unittable.ignorepact
+  {.family = RECORD_Unittable, .offset = 1695, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1829}, // 779: Unittable.multihead
+  {.family = RECORD_Unittable, .offset = 1696, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1830}, // 780: Unittable.createpower
+  {.family = RECORD_Unittable, .offset = 1697, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1831}, // 781: Unittable.lairinvalid
+  {.family = RECORD_Unittable, .offset = 1698, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1832}, // 782: Unittable.rampageinvalid
+  {.family = RECORD_Unittable, .offset = 1699, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1833}, // 783: Unittable.counterimmunity
+  {.family = RECORD_Unittable, .offset = 1700, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1834}, // 784: Unittable.nohealing
+  {.family = RECORD_Unittable, .offset = 1701, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1835}, // 785: Unittable.eotheal
+  {.family = RECORD_Unittable, .offset = 1702, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1836}, // 786: Unittable.eothealperc
+  {.family = RECORD_Unittable, .offset = 1703, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 86, .layout_offset = 1837}, // 787: Unittable.PLACEHOLDER
+  {.family = RECORD_NodeAuraOn, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 788: NodeAuraOn.value
+  {.family = RECORD_Aura, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 789: Aura.plane
+  {.family = RECORD_Aura, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 4}, // 790: Aura.x
+  {.family = RECORD_Aura, .offset = 16, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 8}, // 791: Aura.y
+  {.family = RECORD_Aura, .offset = 20, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 12}, // 792: Aura.kind
+  {.family = RECORD_Aura, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 16}, // 793: Aura.value
+  {.family = RECORD_Aura, .offset = 28, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 20}, // 794: Aura.owner
 };
 typedef struct { int32_t attack; int32_t ranged; int32_t rangedtype; int32_t thrown; int32_t firebreath; int32_t lightningbreath; int32_t deathgaze; int32_t stoninggaze; int32_t doomgaze; int32_t maxammo; int32_t ammo; int32_t hitchance; int32_t defendchance; int32_t hitchancethrown; int32_t hitchancebreath; int32_t hitchancemelee; int32_t hitchanceranged; int32_t defense; int32_t resistance; int32_t expvalue; int32_t goldupkeep; int32_t manaupkeep; int32_t foodupkeep; int32_t race; int32_t hp; int32_t scouting; int32_t figures; int32_t roadbuilding; int32_t savemodifier; int32_t rqbuilding; int32_t famerequirement; int32_t laircost; int32_t productioncost; int32_t aigroupingpriority; int32_t aiproductionpriority; int32_t aigarrisonpriority; int32_t sound; int32_t Sailing; int32_t Waterwalking; int32_t flying; int32_t teleporting; int32_t forester; int32_t mountaineer; int32_t merging; int32_t Fireimmunity; int32_t stoningimmunity; int32_t missileImmunity; int32_t illusionimmunity; int32_t coldimmunity; int32_t magicimmunity; int32_t deathimmunity; int32_t poisonimmunity; int32_t weaponimmunity; int32_t transport; int32_t Lucky; int32_t Displayrace; int32_t immolation; int32_t fear; int32_t Fantastic; int32_t LargeShield; int32_t Planeshifting; int32_t wallcrusher; int32_t healer; int32_t createoutpost; int32_t invisible; int32_t createundead; int32_t longrange; int32_t quickcasting; int32_t meld; int32_t noncorporeal; int32_t windwalking; int32_t purify; int32_t negatefirststrike; int32_t firststrike; int32_t lightningresist; int32_t healingaura; int32_t bloodsucker; int32_t ishero; int32_t equip_1_spellcharge; int32_t equip_1_chargeamount; int32_t equip_1_it; int32_t equip_1_icon; int32_t equip_1_named; int32_t equip_1_powers; int32_t equip_1_PLACEHOLDER; int32_t equip_2_spellcharge; int32_t equip_2_chargeamount; int32_t equip_2_it; int32_t equip_2_icon; int32_t equip_2_named; int32_t equip_2_powers; int32_t equip_2_PLACEHOLDER; int32_t equip_3_spellcharge; int32_t equip_3_chargeamount; int32_t equip_3_it; int32_t equip_3_icon; int32_t equip_3_named; int32_t equip_3_powers; int32_t equip_3_PLACEHOLDER; int32_t Spellability; int32_t maxcharges; int32_t chargesleft; int32_t ResistToAll; int32_t HolyBonus; int32_t regeneration; int32_t attackflags_doom; int32_t attackflags_illusion; int32_t attackflags_supernatural; int32_t attackflags_armorpiercing; int32_t attackflags_mysticsurge; int32_t attackflags_lifesteal; int32_t attackflags_poison; int32_t attackflags_destruction; int32_t attackflags_stoningtouch; int32_t attackflags_deathtouch; int32_t attackflags_exorcise; int32_t attackflags_lifestealvalue; int32_t attackflags_poisonvalue; int32_t attackflags_destructionvalue; int32_t attackflags_stoningtouchvalue; int32_t attackflags_deathtouchvalue; int32_t attackflags_exorcisevalue; int32_t attackflags_placeholder; int32_t meleeflags_doom; int32_t meleeflags_illusion; int32_t meleeflags_supernatural; int32_t meleeflags_armorpiercing; int32_t meleeflags_mysticsurge; int32_t meleeflags_lifesteal; int32_t meleeflags_poison; int32_t meleeflags_destruction; int32_t meleeflags_stoningtouch; int32_t meleeflags_deathtouch; int32_t meleeflags_exorcise; int32_t meleeflags_lifestealvalue; int32_t meleeflags_poisonvalue; int32_t meleeflags_destructionvalue; int32_t meleeflags_stoningtouchvalue; int32_t meleeflags_deathtouchvalue; int32_t meleeflags_exorcisevalue; int32_t meleeflags_placeholder; int32_t rangedflags_doom; int32_t rangedflags_illusion; int32_t rangedflags_supernatural; int32_t rangedflags_armorpiercing; int32_t rangedflags_mysticsurge; int32_t rangedflags_lifesteal; int32_t rangedflags_poison; int32_t rangedflags_destruction; int32_t rangedflags_stoningtouch; int32_t rangedflags_deathtouch; int32_t rangedflags_exorcise; int32_t rangedflags_lifestealvalue; int32_t rangedflags_poisonvalue; int32_t rangedflags_destructionvalue; int32_t rangedflags_stoningtouchvalue; int32_t rangedflags_deathtouchvalue; int32_t rangedflags_exorcisevalue; int32_t rangedflags_placeholder; int32_t overlandx; int32_t overlandy; int32_t otherplanex; int32_t otherplaney; int32_t overlandtox; int32_t overlandtoy; int32_t combattox; int32_t combattoy; int32_t disembarktox; int32_t disembarktoy; int32_t settlertox; int32_t settlertoy; int32_t plane; int32_t overlandmaxmoves; int32_t overlandmovesleft; int32_t cox; int32_t coy; int32_t unused1; int32_t unused2; int32_t unused3; int32_t unused4; int32_t unused5; int32_t combatmaxmoves; int32_t combatmovesleft; int32_t overlandcommand; int32_t level; int32_t experience; int32_t Totaldamage; int32_t Irrecoverabledamage; int32_t Undeaddamage; int32_t Overdamage; int32_t foughtalready; int32_t EnchantmentFlags; int32_t OverlandEnchantmentFlags; int32_t CombatEnchantmentFlags; int32_t ItemEnchantmentFlags; int32_t owner; int32_t combatattacksdone; int32_t PandoraBoxBudget; int32_t dead; int32_t fleeing; int32_t undeaded; int32_t irrecoverable; int32_t incombat; int32_t bonushp; int32_t goldhp; int32_t maxmp; int32_t mp; int32_t suppression; int32_t unittype; int32_t herotype; int32_t webleft; int32_t confusioneffect; int32_t combatsummoned; int32_t laircontent; int32_t stasisnextturn; int32_t ainotdone; int32_t AIstayBehindWalls; int32_t Aicombatwaiting; int32_t Neutrallock; int32_t attackbonus; int32_t defensebonus; int32_t resistancebonus; int32_t rangedbonus; int32_t attackpenal; int32_t defensepenal; int32_t resistancepenal; int32_t rangedpenal; int32_t stopmove; int32_t egoism; int32_t darkforce; int32_t amplifier; int32_t stealth; int32_t custom; int32_t ignorepact; int32_t multihead; int32_t createpower; int32_t lairinvalid; int32_t rampageinvalid; int32_t counterimmunity; int32_t nohealing; int32_t eotheal; int32_t eothealperc; int32_t PLACEHOLDER; } RecordFieldIndex_BaseUnits;
 static const RecordFieldIndex_BaseUnits record_field_index_BaseUnits = { .attack = 0, .ranged = 1, .rangedtype = 2, .thrown = 3, .firebreath = 4, .lightningbreath = 5, .deathgaze = 6, .stoninggaze = 7, .doomgaze = 8, .maxammo = 9, .ammo = 10, .hitchance = 11, .defendchance = 12, .hitchancethrown = 13, .hitchancebreath = 14, .hitchancemelee = 15, .hitchanceranged = 16, .defense = 17, .resistance = 18, .expvalue = 19, .goldupkeep = 20, .manaupkeep = 21, .foodupkeep = 22, .race = 23, .hp = 24, .scouting = 25, .figures = 26, .roadbuilding = 27, .savemodifier = 28, .rqbuilding = 29, .famerequirement = 30, .laircost = 31, .productioncost = 32, .aigroupingpriority = 33, .aiproductionpriority = 34, .aigarrisonpriority = 35, .sound = 36, .Sailing = 37, .Waterwalking = 38, .flying = 39, .teleporting = 40, .forester = 41, .mountaineer = 42, .merging = 43, .Fireimmunity = 44, .stoningimmunity = 45, .missileImmunity = 46, .illusionimmunity = 47, .coldimmunity = 48, .magicimmunity = 49, .deathimmunity = 50, .poisonimmunity = 51, .weaponimmunity = 52, .transport = 53, .Lucky = 54, .Displayrace = 55, .immolation = 56, .fear = 57, .Fantastic = 58, .LargeShield = 59, .Planeshifting = 60, .wallcrusher = 61, .healer = 62, .createoutpost = 63, .invisible = 64, .createundead = 65, .longrange = 66, .quickcasting = 67, .meld = 68, .noncorporeal = 69, .windwalking = 70, .purify = 71, .negatefirststrike = 72, .firststrike = 73, .lightningresist = 74, .healingaura = 75, .bloodsucker = 76, .ishero = 77, .equip_1_spellcharge = 78, .equip_1_chargeamount = 79, .equip_1_it = 80, .equip_1_icon = 81, .equip_1_named = 82, .equip_1_powers = 83, .equip_1_PLACEHOLDER = 84, .equip_2_spellcharge = 85, .equip_2_chargeamount = 86, .equip_2_it = 87, .equip_2_icon = 88, .equip_2_named = 89, .equip_2_powers = 90, .equip_2_PLACEHOLDER = 91, .equip_3_spellcharge = 92, .equip_3_chargeamount = 93, .equip_3_it = 94, .equip_3_icon = 95, .equip_3_named = 96, .equip_3_powers = 97, .equip_3_PLACEHOLDER = 98, .Spellability = 99, .maxcharges = 100, .chargesleft = 101, .ResistToAll = 102, .HolyBonus = 103, .regeneration = 104, .attackflags_doom = 105, .attackflags_illusion = 106, .attackflags_supernatural = 107, .attackflags_armorpiercing = 108, .attackflags_mysticsurge = 109, .attackflags_lifesteal = 110, .attackflags_poison = 111, .attackflags_destruction = 112, .attackflags_stoningtouch = 113, .attackflags_deathtouch = 114, .attackflags_exorcise = 115, .attackflags_lifestealvalue = 116, .attackflags_poisonvalue = 117, .attackflags_destructionvalue = 118, .attackflags_stoningtouchvalue = 119, .attackflags_deathtouchvalue = 120, .attackflags_exorcisevalue = 121, .attackflags_placeholder = 122, .meleeflags_doom = 123, .meleeflags_illusion = 124, .meleeflags_supernatural = 125, .meleeflags_armorpiercing = 126, .meleeflags_mysticsurge = 127, .meleeflags_lifesteal = 128, .meleeflags_poison = 129, .meleeflags_destruction = 130, .meleeflags_stoningtouch = 131, .meleeflags_deathtouch = 132, .meleeflags_exorcise = 133, .meleeflags_lifestealvalue = 134, .meleeflags_poisonvalue = 135, .meleeflags_destructionvalue = 136, .meleeflags_stoningtouchvalue = 137, .meleeflags_deathtouchvalue = 138, .meleeflags_exorcisevalue = 139, .meleeflags_placeholder = 140, .rangedflags_doom = 141, .rangedflags_illusion = 142, .rangedflags_supernatural = 143, .rangedflags_armorpiercing = 144, .rangedflags_mysticsurge = 145, .rangedflags_lifesteal = 146, .rangedflags_poison = 147, .rangedflags_destruction = 148, .rangedflags_stoningtouch = 149, .rangedflags_deathtouch = 150, .rangedflags_exorcise = 151, .rangedflags_lifestealvalue = 152, .rangedflags_poisonvalue = 153, .rangedflags_destructionvalue = 154, .rangedflags_stoningtouchvalue = 155, .rangedflags_deathtouchvalue = 156, .rangedflags_exorcisevalue = 157, .rangedflags_placeholder = 158, .overlandx = 159, .overlandy = 160, .otherplanex = 161, .otherplaney = 162, .overlandtox = 163, .overlandtoy = 164, .combattox = 165, .combattoy = 166, .disembarktox = 167, .disembarktoy = 168, .settlertox = 169, .settlertoy = 170, .plane = 171, .overlandmaxmoves = 172, .overlandmovesleft = 173, .cox = 174, .coy = 175, .unused1 = 176, .unused2 = 177, .unused3 = 178, .unused4 = 179, .unused5 = 180, .combatmaxmoves = 181, .combatmovesleft = 182, .overlandcommand = 183, .level = 184, .experience = 185, .Totaldamage = 186, .Irrecoverabledamage = 187, .Undeaddamage = 188, .Overdamage = 189, .foughtalready = 190, .EnchantmentFlags = 191, .OverlandEnchantmentFlags = 192, .CombatEnchantmentFlags = 193, .ItemEnchantmentFlags = 194, .owner = 195, .combatattacksdone = 196, .PandoraBoxBudget = 197, .dead = 198, .fleeing = 199, .undeaded = 200, .irrecoverable = 201, .incombat = 202, .bonushp = 203, .goldhp = 204, .maxmp = 205, .mp = 206, .suppression = 207, .unittype = 208, .herotype = 209, .webleft = 210, .confusioneffect = 211, .combatsummoned = 212, .laircontent = 213, .stasisnextturn = 214, .ainotdone = 215, .AIstayBehindWalls = 216, .Aicombatwaiting = 217, .Neutrallock = 218, .attackbonus = 219, .defensebonus = 220, .resistancebonus = 221, .rangedbonus = 222, .attackpenal = 223, .defensepenal = 224, .resistancepenal = 225, .rangedpenal = 226, .stopmove = 227, .egoism = 228, .darkforce = 229, .amplifier = 230, .stealth = 231, .custom = 232, .ignorepact = 233, .multihead = 234, .createpower = 235, .lairinvalid = 236, .rampageinvalid = 237, .counterimmunity = 238, .nohealing = 239, .eotheal = 240, .eothealperc = 241, .PLACEHOLDER = 242 };
@@ -2471,24 +2483,24 @@ typedef struct { int32_t attack; int32_t ranged; int32_t rangedtype; int32_t thr
 static const RecordFieldIndex_Units record_field_index_Units = { .attack = 243, .ranged = 244, .rangedtype = 245, .thrown = 246, .firebreath = 247, .lightningbreath = 248, .deathgaze = 249, .stoninggaze = 250, .doomgaze = 251, .maxammo = 252, .ammo = 253, .hitchance = 254, .defendchance = 255, .hitchancethrown = 256, .hitchancebreath = 257, .hitchancemelee = 258, .hitchanceranged = 259, .defense = 260, .resistance = 261, .expvalue = 262, .goldupkeep = 263, .manaupkeep = 264, .foodupkeep = 265, .race = 266, .hp = 267, .scouting = 268, .figures = 269, .roadbuilding = 270, .savemodifier = 271, .rqbuilding = 272, .famerequirement = 273, .laircost = 274, .productioncost = 275, .aigroupingpriority = 276, .aiproductionpriority = 277, .aigarrisonpriority = 278, .sound = 279, .Sailing = 280, .Waterwalking = 281, .flying = 282, .teleporting = 283, .forester = 284, .mountaineer = 285, .merging = 286, .Fireimmunity = 287, .stoningimmunity = 288, .missileImmunity = 289, .illusionimmunity = 290, .coldimmunity = 291, .magicimmunity = 292, .deathimmunity = 293, .poisonimmunity = 294, .weaponimmunity = 295, .transport = 296, .Lucky = 297, .Displayrace = 298, .immolation = 299, .fear = 300, .Fantastic = 301, .LargeShield = 302, .Planeshifting = 303, .wallcrusher = 304, .healer = 305, .createoutpost = 306, .invisible = 307, .createundead = 308, .longrange = 309, .quickcasting = 310, .meld = 311, .noncorporeal = 312, .windwalking = 313, .purify = 314, .negatefirststrike = 315, .firststrike = 316, .lightningresist = 317, .healingaura = 318, .bloodsucker = 319, .ishero = 320, .equip_1_spellcharge = 321, .equip_1_chargeamount = 322, .equip_1_it = 323, .equip_1_icon = 324, .equip_1_named = 325, .equip_1_powers = 326, .equip_1_PLACEHOLDER = 327, .equip_2_spellcharge = 328, .equip_2_chargeamount = 329, .equip_2_it = 330, .equip_2_icon = 331, .equip_2_named = 332, .equip_2_powers = 333, .equip_2_PLACEHOLDER = 334, .equip_3_spellcharge = 335, .equip_3_chargeamount = 336, .equip_3_it = 337, .equip_3_icon = 338, .equip_3_named = 339, .equip_3_powers = 340, .equip_3_PLACEHOLDER = 341, .Spellability = 342, .maxcharges = 343, .chargesleft = 344, .ResistToAll = 345, .HolyBonus = 346, .regeneration = 347, .attackflags_doom = 348, .attackflags_illusion = 349, .attackflags_supernatural = 350, .attackflags_armorpiercing = 351, .attackflags_mysticsurge = 352, .attackflags_lifesteal = 353, .attackflags_poison = 354, .attackflags_destruction = 355, .attackflags_stoningtouch = 356, .attackflags_deathtouch = 357, .attackflags_exorcise = 358, .attackflags_lifestealvalue = 359, .attackflags_poisonvalue = 360, .attackflags_destructionvalue = 361, .attackflags_stoningtouchvalue = 362, .attackflags_deathtouchvalue = 363, .attackflags_exorcisevalue = 364, .attackflags_placeholder = 365, .meleeflags_doom = 366, .meleeflags_illusion = 367, .meleeflags_supernatural = 368, .meleeflags_armorpiercing = 369, .meleeflags_mysticsurge = 370, .meleeflags_lifesteal = 371, .meleeflags_poison = 372, .meleeflags_destruction = 373, .meleeflags_stoningtouch = 374, .meleeflags_deathtouch = 375, .meleeflags_exorcise = 376, .meleeflags_lifestealvalue = 377, .meleeflags_poisonvalue = 378, .meleeflags_destructionvalue = 379, .meleeflags_stoningtouchvalue = 380, .meleeflags_deathtouchvalue = 381, .meleeflags_exorcisevalue = 382, .meleeflags_placeholder = 383, .rangedflags_doom = 384, .rangedflags_illusion = 385, .rangedflags_supernatural = 386, .rangedflags_armorpiercing = 387, .rangedflags_mysticsurge = 388, .rangedflags_lifesteal = 389, .rangedflags_poison = 390, .rangedflags_destruction = 391, .rangedflags_stoningtouch = 392, .rangedflags_deathtouch = 393, .rangedflags_exorcise = 394, .rangedflags_lifestealvalue = 395, .rangedflags_poisonvalue = 396, .rangedflags_destructionvalue = 397, .rangedflags_stoningtouchvalue = 398, .rangedflags_deathtouchvalue = 399, .rangedflags_exorcisevalue = 400, .rangedflags_placeholder = 401, .overlandx = 402, .overlandy = 403, .otherplanex = 404, .otherplaney = 405, .overlandtox = 406, .overlandtoy = 407, .combattox = 408, .combattoy = 409, .disembarktox = 410, .disembarktoy = 411, .settlertox = 412, .settlertoy = 413, .plane = 414, .overlandmaxmoves = 415, .overlandmovesleft = 416, .cox = 417, .coy = 418, .unused1 = 419, .unused2 = 420, .unused3 = 421, .unused4 = 422, .unused5 = 423, .combatmaxmoves = 424, .combatmovesleft = 425, .overlandcommand = 426, .level = 427, .experience = 428, .Totaldamage = 429, .Irrecoverabledamage = 430, .Undeaddamage = 431, .Overdamage = 432, .foughtalready = 433, .EnchantmentFlags = 434, .OverlandEnchantmentFlags = 435, .CombatEnchantmentFlags = 436, .ItemEnchantmentFlags = 437, .owner = 438, .combatattacksdone = 439, .PandoraBoxBudget = 440, .dead = 441, .fleeing = 442, .undeaded = 443, .irrecoverable = 444, .incombat = 445, .bonushp = 446, .goldhp = 447, .maxmp = 448, .mp = 449, .suppression = 450, .unittype = 451, .herotype = 452, .webleft = 453, .confusioneffect = 454, .combatsummoned = 455, .laircontent = 456, .stasisnextturn = 457, .ainotdone = 458, .AIstayBehindWalls = 459, .Aicombatwaiting = 460, .Neutrallock = 461, .attackbonus = 462, .defensebonus = 463, .resistancebonus = 464, .rangedbonus = 465, .attackpenal = 466, .defensepenal = 467, .resistancepenal = 468, .rangedpenal = 469, .stopmove = 470, .egoism = 471, .darkforce = 472, .amplifier = 473, .stealth = 474, .custom = 475, .ignorepact = 476, .multihead = 477, .createpower = 478, .lairinvalid = 479, .rampageinvalid = 480, .counterimmunity = 481, .nohealing = 482, .eotheal = 483, .eothealperc = 484, .PLACEHOLDER = 485 };
 typedef struct { int32_t Race; int32_t plane; int32_t Owner; int32_t x; int32_t y; int32_t Population; int32_t Buildings; int32_t Enchantments; int32_t RallyX; int32_t RallyY; } RecordFieldIndex_Cities;
 static const RecordFieldIndex_Cities record_field_index_Cities = { .Race = 486, .plane = 487, .Owner = 488, .x = 489, .y = 490, .Population = 491, .Buildings = 492, .Enchantments = 493, .RallyX = 494, .RallyY = 495 };
-typedef struct { int32_t Retorts; int32_t GlobalEnchantments; } RecordFieldIndex_Wizards;
-static const RecordFieldIndex_Wizards record_field_index_Wizards = { .Retorts = 496, .GlobalEnchantments = 497 };
+typedef struct { int32_t Retorts; int32_t GlobalEnchantments; int32_t CurrentCasting; } RecordFieldIndex_Wizards;
+static const RecordFieldIndex_Wizards record_field_index_Wizards = { .Retorts = 496, .GlobalEnchantments = 497, .CurrentCasting = 498 };
 typedef struct { int32_t LandType; int32_t Corruption; int32_t OreType; } RecordFieldIndex_Map;
-static const RecordFieldIndex_Map record_field_index_Map = { .LandType = 498, .Corruption = 499, .OreType = 500 };
-typedef struct { int32_t Maxwizards; int32_t Maxunits; int32_t PlaneSizeX; int32_t PlaneSizeY; int32_t Events_3_startturn; int32_t Events_4_startturn; int32_t Events_5_startturn; int32_t options; } RecordFieldIndex_GD;
-static const RecordFieldIndex_GD record_field_index_GD = { .Maxwizards = 501, .Maxunits = 502, .PlaneSizeX = 503, .PlaneSizeY = 504, .Events_3_startturn = 505, .Events_4_startturn = 506, .Events_5_startturn = 507, .options = 508 };
+static const RecordFieldIndex_Map record_field_index_Map = { .LandType = 499, .Corruption = 500, .OreType = 501 };
+typedef struct { int32_t Maxwizards; int32_t Maxunits; int32_t PlaneSizeX; int32_t PlaneSizeY; int32_t Events_3_startturn; int32_t Events_4_startturn; int32_t Events_5_startturn; int32_t options; int32_t TimeStopCounter; } RecordFieldIndex_GD;
+static const RecordFieldIndex_GD record_field_index_GD = { .Maxwizards = 502, .Maxunits = 503, .PlaneSizeX = 504, .PlaneSizeY = 505, .Events_3_startturn = 506, .Events_4_startturn = 507, .Events_5_startturn = 508, .options = 509, .TimeStopCounter = 510 };
 typedef struct { int32_t count; } RecordFieldIndex_TileCityCount;
-static const RecordFieldIndex_TileCityCount record_field_index_TileCityCount = { .count = 509 };
-typedef struct { int32_t CombatX; int32_t CombatY; int32_t CombatPlane; int32_t AuraCount; int32_t DebugInvis; int32_t Attacker; int32_t Defender; int32_t CombatCity; int32_t CombatNode; int32_t Destructionrate; } RecordFieldIndex_Vars;
-static const RecordFieldIndex_Vars record_field_index_Vars = { .CombatX = 510, .CombatY = 511, .CombatPlane = 512, .AuraCount = 513, .DebugInvis = 514, .Attacker = 515, .Defender = 516, .CombatCity = 517, .CombatNode = 518, .Destructionrate = 519 };
+static const RecordFieldIndex_TileCityCount record_field_index_TileCityCount = { .count = 511 };
+typedef struct { int32_t CombatX; int32_t CombatY; int32_t CombatPlane; int32_t AuraCount; int32_t DebugInvis; int32_t Attacker; int32_t Defender; int32_t CombatCity; int32_t CombatNode; int32_t Destructionrate; int32_t SpellTargetUnit; int32_t SpellHadEffect; } RecordFieldIndex_Vars;
+static const RecordFieldIndex_Vars record_field_index_Vars = { .CombatX = 512, .CombatY = 513, .CombatPlane = 514, .AuraCount = 515, .DebugInvis = 516, .Attacker = 517, .Defender = 518, .CombatCity = 519, .CombatNode = 520, .Destructionrate = 521, .SpellTargetUnit = 522, .SpellHadEffect = 523 };
 typedef struct { int32_t CombatEnchantments; int32_t DefenderIsland; int32_t Attackerisland; int32_t DefenderSight; int32_t AttackerSight; int32_t CastingAvailable; int32_t Turn; int32_t LastAIAction; int32_t attackerturn; int32_t Selectedunit; int32_t allimmobilized; int32_t Wallstate; int32_t CombatEndPhase; int32_t HadesID; int32_t VortexCounter; int32_t VortexStepCounter; int32_t NofVortex; int32_t Aiturninit; int32_t Auto; int32_t LastAISpellTurn; int32_t Skyfire; } RecordFieldIndex_CD;
-static const RecordFieldIndex_CD record_field_index_CD = { .CombatEnchantments = 520, .DefenderIsland = 521, .Attackerisland = 522, .DefenderSight = 523, .AttackerSight = 524, .CastingAvailable = 525, .Turn = 526, .LastAIAction = 527, .attackerturn = 528, .Selectedunit = 529, .allimmobilized = 530, .Wallstate = 531, .CombatEndPhase = 532, .HadesID = 533, .VortexCounter = 534, .VortexStepCounter = 535, .NofVortex = 536, .Aiturninit = 537, .Auto = 538, .LastAISpellTurn = 539, .Skyfire = 540 };
+static const RecordFieldIndex_CD record_field_index_CD = { .CombatEnchantments = 524, .DefenderIsland = 525, .Attackerisland = 526, .DefenderSight = 527, .AttackerSight = 528, .CastingAvailable = 529, .Turn = 530, .LastAIAction = 531, .attackerturn = 532, .Selectedunit = 533, .allimmobilized = 534, .Wallstate = 535, .CombatEndPhase = 536, .HadesID = 537, .VortexCounter = 538, .VortexStepCounter = 539, .NofVortex = 540, .Aiturninit = 541, .Auto = 542, .LastAISpellTurn = 543, .Skyfire = 544 };
 typedef struct { int32_t attack; int32_t ranged; int32_t rangedtype; int32_t thrown; int32_t firebreath; int32_t lightningbreath; int32_t deathgaze; int32_t stoninggaze; int32_t doomgaze; int32_t maxammo; int32_t ammo; int32_t hitchance; int32_t defendchance; int32_t hitchancethrown; int32_t hitchancebreath; int32_t hitchancemelee; int32_t hitchanceranged; int32_t defense; int32_t resistance; int32_t expvalue; int32_t goldupkeep; int32_t manaupkeep; int32_t foodupkeep; int32_t race; int32_t hp; int32_t scouting; int32_t figures; int32_t roadbuilding; int32_t savemodifier; int32_t rqbuilding; int32_t famerequirement; int32_t laircost; int32_t productioncost; int32_t aigroupingpriority; int32_t aiproductionpriority; int32_t aigarrisonpriority; int32_t sound; int32_t Sailing; int32_t Waterwalking; int32_t flying; int32_t teleporting; int32_t forester; int32_t mountaineer; int32_t merging; int32_t Fireimmunity; int32_t stoningimmunity; int32_t missileImmunity; int32_t illusionimmunity; int32_t coldimmunity; int32_t magicimmunity; int32_t deathimmunity; int32_t poisonimmunity; int32_t weaponimmunity; int32_t transport; int32_t Lucky; int32_t Displayrace; int32_t immolation; int32_t fear; int32_t Fantastic; int32_t LargeShield; int32_t Planeshifting; int32_t wallcrusher; int32_t healer; int32_t createoutpost; int32_t invisible; int32_t createundead; int32_t longrange; int32_t quickcasting; int32_t meld; int32_t noncorporeal; int32_t windwalking; int32_t purify; int32_t negatefirststrike; int32_t firststrike; int32_t lightningresist; int32_t healingaura; int32_t bloodsucker; int32_t ishero; int32_t equip_1_spellcharge; int32_t equip_1_chargeamount; int32_t equip_1_it; int32_t equip_1_icon; int32_t equip_1_named; int32_t equip_1_powers; int32_t equip_1_PLACEHOLDER; int32_t equip_2_spellcharge; int32_t equip_2_chargeamount; int32_t equip_2_it; int32_t equip_2_icon; int32_t equip_2_named; int32_t equip_2_powers; int32_t equip_2_PLACEHOLDER; int32_t equip_3_spellcharge; int32_t equip_3_chargeamount; int32_t equip_3_it; int32_t equip_3_icon; int32_t equip_3_named; int32_t equip_3_powers; int32_t equip_3_PLACEHOLDER; int32_t Spellability; int32_t maxcharges; int32_t chargesleft; int32_t ResistToAll; int32_t HolyBonus; int32_t regeneration; int32_t attackflags_doom; int32_t attackflags_illusion; int32_t attackflags_supernatural; int32_t attackflags_armorpiercing; int32_t attackflags_mysticsurge; int32_t attackflags_lifesteal; int32_t attackflags_poison; int32_t attackflags_destruction; int32_t attackflags_stoningtouch; int32_t attackflags_deathtouch; int32_t attackflags_exorcise; int32_t attackflags_lifestealvalue; int32_t attackflags_poisonvalue; int32_t attackflags_destructionvalue; int32_t attackflags_stoningtouchvalue; int32_t attackflags_deathtouchvalue; int32_t attackflags_exorcisevalue; int32_t attackflags_placeholder; int32_t meleeflags_doom; int32_t meleeflags_illusion; int32_t meleeflags_supernatural; int32_t meleeflags_armorpiercing; int32_t meleeflags_mysticsurge; int32_t meleeflags_lifesteal; int32_t meleeflags_poison; int32_t meleeflags_destruction; int32_t meleeflags_stoningtouch; int32_t meleeflags_deathtouch; int32_t meleeflags_exorcise; int32_t meleeflags_lifestealvalue; int32_t meleeflags_poisonvalue; int32_t meleeflags_destructionvalue; int32_t meleeflags_stoningtouchvalue; int32_t meleeflags_deathtouchvalue; int32_t meleeflags_exorcisevalue; int32_t meleeflags_placeholder; int32_t rangedflags_doom; int32_t rangedflags_illusion; int32_t rangedflags_supernatural; int32_t rangedflags_armorpiercing; int32_t rangedflags_mysticsurge; int32_t rangedflags_lifesteal; int32_t rangedflags_poison; int32_t rangedflags_destruction; int32_t rangedflags_stoningtouch; int32_t rangedflags_deathtouch; int32_t rangedflags_exorcise; int32_t rangedflags_lifestealvalue; int32_t rangedflags_poisonvalue; int32_t rangedflags_destructionvalue; int32_t rangedflags_stoningtouchvalue; int32_t rangedflags_deathtouchvalue; int32_t rangedflags_exorcisevalue; int32_t rangedflags_placeholder; int32_t overlandx; int32_t overlandy; int32_t otherplanex; int32_t otherplaney; int32_t overlandtox; int32_t overlandtoy; int32_t combattox; int32_t combattoy; int32_t disembarktox; int32_t disembarktoy; int32_t settlertox; int32_t settlertoy; int32_t plane; int32_t overlandmaxmoves; int32_t overlandmovesleft; int32_t cox; int32_t coy; int32_t unused1; int32_t unused2; int32_t unused3; int32_t unused4; int32_t unused5; int32_t combatmaxmoves; int32_t combatmovesleft; int32_t overlandcommand; int32_t level; int32_t experience; int32_t Totaldamage; int32_t Irrecoverabledamage; int32_t Undeaddamage; int32_t Overdamage; int32_t foughtalready; int32_t EnchantmentFlags; int32_t OverlandEnchantmentFlags; int32_t CombatEnchantmentFlags; int32_t ItemEnchantmentFlags; int32_t owner; int32_t combatattacksdone; int32_t PandoraBoxBudget; int32_t dead; int32_t fleeing; int32_t undeaded; int32_t irrecoverable; int32_t incombat; int32_t bonushp; int32_t goldhp; int32_t maxmp; int32_t mp; int32_t suppression; int32_t unittype; int32_t herotype; int32_t webleft; int32_t confusioneffect; int32_t combatsummoned; int32_t laircontent; int32_t stasisnextturn; int32_t ainotdone; int32_t AIstayBehindWalls; int32_t Aicombatwaiting; int32_t Neutrallock; int32_t attackbonus; int32_t defensebonus; int32_t resistancebonus; int32_t rangedbonus; int32_t attackpenal; int32_t defensepenal; int32_t resistancepenal; int32_t rangedpenal; int32_t stopmove; int32_t egoism; int32_t darkforce; int32_t amplifier; int32_t stealth; int32_t custom; int32_t ignorepact; int32_t multihead; int32_t createpower; int32_t lairinvalid; int32_t rampageinvalid; int32_t counterimmunity; int32_t nohealing; int32_t eotheal; int32_t eothealperc; int32_t PLACEHOLDER; } RecordFieldIndex_Unittable;
-static const RecordFieldIndex_Unittable record_field_index_Unittable = { .attack = 541, .ranged = 542, .rangedtype = 543, .thrown = 544, .firebreath = 545, .lightningbreath = 546, .deathgaze = 547, .stoninggaze = 548, .doomgaze = 549, .maxammo = 550, .ammo = 551, .hitchance = 552, .defendchance = 553, .hitchancethrown = 554, .hitchancebreath = 555, .hitchancemelee = 556, .hitchanceranged = 557, .defense = 558, .resistance = 559, .expvalue = 560, .goldupkeep = 561, .manaupkeep = 562, .foodupkeep = 563, .race = 564, .hp = 565, .scouting = 566, .figures = 567, .roadbuilding = 568, .savemodifier = 569, .rqbuilding = 570, .famerequirement = 571, .laircost = 572, .productioncost = 573, .aigroupingpriority = 574, .aiproductionpriority = 575, .aigarrisonpriority = 576, .sound = 577, .Sailing = 578, .Waterwalking = 579, .flying = 580, .teleporting = 581, .forester = 582, .mountaineer = 583, .merging = 584, .Fireimmunity = 585, .stoningimmunity = 586, .missileImmunity = 587, .illusionimmunity = 588, .coldimmunity = 589, .magicimmunity = 590, .deathimmunity = 591, .poisonimmunity = 592, .weaponimmunity = 593, .transport = 594, .Lucky = 595, .Displayrace = 596, .immolation = 597, .fear = 598, .Fantastic = 599, .LargeShield = 600, .Planeshifting = 601, .wallcrusher = 602, .healer = 603, .createoutpost = 604, .invisible = 605, .createundead = 606, .longrange = 607, .quickcasting = 608, .meld = 609, .noncorporeal = 610, .windwalking = 611, .purify = 612, .negatefirststrike = 613, .firststrike = 614, .lightningresist = 615, .healingaura = 616, .bloodsucker = 617, .ishero = 618, .equip_1_spellcharge = 619, .equip_1_chargeamount = 620, .equip_1_it = 621, .equip_1_icon = 622, .equip_1_named = 623, .equip_1_powers = 624, .equip_1_PLACEHOLDER = 625, .equip_2_spellcharge = 626, .equip_2_chargeamount = 627, .equip_2_it = 628, .equip_2_icon = 629, .equip_2_named = 630, .equip_2_powers = 631, .equip_2_PLACEHOLDER = 632, .equip_3_spellcharge = 633, .equip_3_chargeamount = 634, .equip_3_it = 635, .equip_3_icon = 636, .equip_3_named = 637, .equip_3_powers = 638, .equip_3_PLACEHOLDER = 639, .Spellability = 640, .maxcharges = 641, .chargesleft = 642, .ResistToAll = 643, .HolyBonus = 644, .regeneration = 645, .attackflags_doom = 646, .attackflags_illusion = 647, .attackflags_supernatural = 648, .attackflags_armorpiercing = 649, .attackflags_mysticsurge = 650, .attackflags_lifesteal = 651, .attackflags_poison = 652, .attackflags_destruction = 653, .attackflags_stoningtouch = 654, .attackflags_deathtouch = 655, .attackflags_exorcise = 656, .attackflags_lifestealvalue = 657, .attackflags_poisonvalue = 658, .attackflags_destructionvalue = 659, .attackflags_stoningtouchvalue = 660, .attackflags_deathtouchvalue = 661, .attackflags_exorcisevalue = 662, .attackflags_placeholder = 663, .meleeflags_doom = 664, .meleeflags_illusion = 665, .meleeflags_supernatural = 666, .meleeflags_armorpiercing = 667, .meleeflags_mysticsurge = 668, .meleeflags_lifesteal = 669, .meleeflags_poison = 670, .meleeflags_destruction = 671, .meleeflags_stoningtouch = 672, .meleeflags_deathtouch = 673, .meleeflags_exorcise = 674, .meleeflags_lifestealvalue = 675, .meleeflags_poisonvalue = 676, .meleeflags_destructionvalue = 677, .meleeflags_stoningtouchvalue = 678, .meleeflags_deathtouchvalue = 679, .meleeflags_exorcisevalue = 680, .meleeflags_placeholder = 681, .rangedflags_doom = 682, .rangedflags_illusion = 683, .rangedflags_supernatural = 684, .rangedflags_armorpiercing = 685, .rangedflags_mysticsurge = 686, .rangedflags_lifesteal = 687, .rangedflags_poison = 688, .rangedflags_destruction = 689, .rangedflags_stoningtouch = 690, .rangedflags_deathtouch = 691, .rangedflags_exorcise = 692, .rangedflags_lifestealvalue = 693, .rangedflags_poisonvalue = 694, .rangedflags_destructionvalue = 695, .rangedflags_stoningtouchvalue = 696, .rangedflags_deathtouchvalue = 697, .rangedflags_exorcisevalue = 698, .rangedflags_placeholder = 699, .overlandx = 700, .overlandy = 701, .otherplanex = 702, .otherplaney = 703, .overlandtox = 704, .overlandtoy = 705, .combattox = 706, .combattoy = 707, .disembarktox = 708, .disembarktoy = 709, .settlertox = 710, .settlertoy = 711, .plane = 712, .overlandmaxmoves = 713, .overlandmovesleft = 714, .cox = 715, .coy = 716, .unused1 = 717, .unused2 = 718, .unused3 = 719, .unused4 = 720, .unused5 = 721, .combatmaxmoves = 722, .combatmovesleft = 723, .overlandcommand = 724, .level = 725, .experience = 726, .Totaldamage = 727, .Irrecoverabledamage = 728, .Undeaddamage = 729, .Overdamage = 730, .foughtalready = 731, .EnchantmentFlags = 732, .OverlandEnchantmentFlags = 733, .CombatEnchantmentFlags = 734, .ItemEnchantmentFlags = 735, .owner = 736, .combatattacksdone = 737, .PandoraBoxBudget = 738, .dead = 739, .fleeing = 740, .undeaded = 741, .irrecoverable = 742, .incombat = 743, .bonushp = 744, .goldhp = 745, .maxmp = 746, .mp = 747, .suppression = 748, .unittype = 749, .herotype = 750, .webleft = 751, .confusioneffect = 752, .combatsummoned = 753, .laircontent = 754, .stasisnextturn = 755, .ainotdone = 756, .AIstayBehindWalls = 757, .Aicombatwaiting = 758, .Neutrallock = 759, .attackbonus = 760, .defensebonus = 761, .resistancebonus = 762, .rangedbonus = 763, .attackpenal = 764, .defensepenal = 765, .resistancepenal = 766, .rangedpenal = 767, .stopmove = 768, .egoism = 769, .darkforce = 770, .amplifier = 771, .stealth = 772, .custom = 773, .ignorepact = 774, .multihead = 775, .createpower = 776, .lairinvalid = 777, .rampageinvalid = 778, .counterimmunity = 779, .nohealing = 780, .eotheal = 781, .eothealperc = 782, .PLACEHOLDER = 783 };
+static const RecordFieldIndex_Unittable record_field_index_Unittable = { .attack = 545, .ranged = 546, .rangedtype = 547, .thrown = 548, .firebreath = 549, .lightningbreath = 550, .deathgaze = 551, .stoninggaze = 552, .doomgaze = 553, .maxammo = 554, .ammo = 555, .hitchance = 556, .defendchance = 557, .hitchancethrown = 558, .hitchancebreath = 559, .hitchancemelee = 560, .hitchanceranged = 561, .defense = 562, .resistance = 563, .expvalue = 564, .goldupkeep = 565, .manaupkeep = 566, .foodupkeep = 567, .race = 568, .hp = 569, .scouting = 570, .figures = 571, .roadbuilding = 572, .savemodifier = 573, .rqbuilding = 574, .famerequirement = 575, .laircost = 576, .productioncost = 577, .aigroupingpriority = 578, .aiproductionpriority = 579, .aigarrisonpriority = 580, .sound = 581, .Sailing = 582, .Waterwalking = 583, .flying = 584, .teleporting = 585, .forester = 586, .mountaineer = 587, .merging = 588, .Fireimmunity = 589, .stoningimmunity = 590, .missileImmunity = 591, .illusionimmunity = 592, .coldimmunity = 593, .magicimmunity = 594, .deathimmunity = 595, .poisonimmunity = 596, .weaponimmunity = 597, .transport = 598, .Lucky = 599, .Displayrace = 600, .immolation = 601, .fear = 602, .Fantastic = 603, .LargeShield = 604, .Planeshifting = 605, .wallcrusher = 606, .healer = 607, .createoutpost = 608, .invisible = 609, .createundead = 610, .longrange = 611, .quickcasting = 612, .meld = 613, .noncorporeal = 614, .windwalking = 615, .purify = 616, .negatefirststrike = 617, .firststrike = 618, .lightningresist = 619, .healingaura = 620, .bloodsucker = 621, .ishero = 622, .equip_1_spellcharge = 623, .equip_1_chargeamount = 624, .equip_1_it = 625, .equip_1_icon = 626, .equip_1_named = 627, .equip_1_powers = 628, .equip_1_PLACEHOLDER = 629, .equip_2_spellcharge = 630, .equip_2_chargeamount = 631, .equip_2_it = 632, .equip_2_icon = 633, .equip_2_named = 634, .equip_2_powers = 635, .equip_2_PLACEHOLDER = 636, .equip_3_spellcharge = 637, .equip_3_chargeamount = 638, .equip_3_it = 639, .equip_3_icon = 640, .equip_3_named = 641, .equip_3_powers = 642, .equip_3_PLACEHOLDER = 643, .Spellability = 644, .maxcharges = 645, .chargesleft = 646, .ResistToAll = 647, .HolyBonus = 648, .regeneration = 649, .attackflags_doom = 650, .attackflags_illusion = 651, .attackflags_supernatural = 652, .attackflags_armorpiercing = 653, .attackflags_mysticsurge = 654, .attackflags_lifesteal = 655, .attackflags_poison = 656, .attackflags_destruction = 657, .attackflags_stoningtouch = 658, .attackflags_deathtouch = 659, .attackflags_exorcise = 660, .attackflags_lifestealvalue = 661, .attackflags_poisonvalue = 662, .attackflags_destructionvalue = 663, .attackflags_stoningtouchvalue = 664, .attackflags_deathtouchvalue = 665, .attackflags_exorcisevalue = 666, .attackflags_placeholder = 667, .meleeflags_doom = 668, .meleeflags_illusion = 669, .meleeflags_supernatural = 670, .meleeflags_armorpiercing = 671, .meleeflags_mysticsurge = 672, .meleeflags_lifesteal = 673, .meleeflags_poison = 674, .meleeflags_destruction = 675, .meleeflags_stoningtouch = 676, .meleeflags_deathtouch = 677, .meleeflags_exorcise = 678, .meleeflags_lifestealvalue = 679, .meleeflags_poisonvalue = 680, .meleeflags_destructionvalue = 681, .meleeflags_stoningtouchvalue = 682, .meleeflags_deathtouchvalue = 683, .meleeflags_exorcisevalue = 684, .meleeflags_placeholder = 685, .rangedflags_doom = 686, .rangedflags_illusion = 687, .rangedflags_supernatural = 688, .rangedflags_armorpiercing = 689, .rangedflags_mysticsurge = 690, .rangedflags_lifesteal = 691, .rangedflags_poison = 692, .rangedflags_destruction = 693, .rangedflags_stoningtouch = 694, .rangedflags_deathtouch = 695, .rangedflags_exorcise = 696, .rangedflags_lifestealvalue = 697, .rangedflags_poisonvalue = 698, .rangedflags_destructionvalue = 699, .rangedflags_stoningtouchvalue = 700, .rangedflags_deathtouchvalue = 701, .rangedflags_exorcisevalue = 702, .rangedflags_placeholder = 703, .overlandx = 704, .overlandy = 705, .otherplanex = 706, .otherplaney = 707, .overlandtox = 708, .overlandtoy = 709, .combattox = 710, .combattoy = 711, .disembarktox = 712, .disembarktoy = 713, .settlertox = 714, .settlertoy = 715, .plane = 716, .overlandmaxmoves = 717, .overlandmovesleft = 718, .cox = 719, .coy = 720, .unused1 = 721, .unused2 = 722, .unused3 = 723, .unused4 = 724, .unused5 = 725, .combatmaxmoves = 726, .combatmovesleft = 727, .overlandcommand = 728, .level = 729, .experience = 730, .Totaldamage = 731, .Irrecoverabledamage = 732, .Undeaddamage = 733, .Overdamage = 734, .foughtalready = 735, .EnchantmentFlags = 736, .OverlandEnchantmentFlags = 737, .CombatEnchantmentFlags = 738, .ItemEnchantmentFlags = 739, .owner = 740, .combatattacksdone = 741, .PandoraBoxBudget = 742, .dead = 743, .fleeing = 744, .undeaded = 745, .irrecoverable = 746, .incombat = 747, .bonushp = 748, .goldhp = 749, .maxmp = 750, .mp = 751, .suppression = 752, .unittype = 753, .herotype = 754, .webleft = 755, .confusioneffect = 756, .combatsummoned = 757, .laircontent = 758, .stasisnextturn = 759, .ainotdone = 760, .AIstayBehindWalls = 761, .Aicombatwaiting = 762, .Neutrallock = 763, .attackbonus = 764, .defensebonus = 765, .resistancebonus = 766, .rangedbonus = 767, .attackpenal = 768, .defensepenal = 769, .resistancepenal = 770, .rangedpenal = 771, .stopmove = 772, .egoism = 773, .darkforce = 774, .amplifier = 775, .stealth = 776, .custom = 777, .ignorepact = 778, .multihead = 779, .createpower = 780, .lairinvalid = 781, .rampageinvalid = 782, .counterimmunity = 783, .nohealing = 784, .eotheal = 785, .eothealperc = 786, .PLACEHOLDER = 787 };
 typedef struct { int32_t value; } RecordFieldIndex_NodeAuraOn;
-static const RecordFieldIndex_NodeAuraOn record_field_index_NodeAuraOn = { .value = 784 };
+static const RecordFieldIndex_NodeAuraOn record_field_index_NodeAuraOn = { .value = 788 };
 typedef struct { int32_t plane; int32_t x; int32_t y; int32_t kind; int32_t value; int32_t owner; } RecordFieldIndex_Aura;
-static const RecordFieldIndex_Aura record_field_index_Aura = { .plane = 785, .x = 786, .y = 787, .kind = 788, .value = 789, .owner = 790 };
+static const RecordFieldIndex_Aura record_field_index_Aura = { .plane = 789, .x = 790, .y = 791, .kind = 792, .value = 793, .owner = 794 };
 #else
 #error "No RECORD_FIELDS table is stated for this BUILD"
 #endif
@@ -2662,7 +2674,8 @@ enum {
   CAUSE_CONVENTION = 134,
   CAUSE_RULING = 135,
   CAUSE_DAMAGE_TAKEN = 136,
-  WRITE_CAUSE_END = 137
+  CAUSE_OVERLAND_CAST = 137,
+  WRITE_CAUSE_END = 138
 };
 // The halt message of each inactive cause at its code, and null for every other: a store or
 // term stating an inactive cause halts with it (record_put, trace_term).
@@ -4028,6 +4041,9 @@ static const int32_t VAR_RANGEDTYPE_ISMISSILE[100] = { 0, 0, 0, 0, 0, 0, 0, 0, 0
 #define VAR_SPELLTABLE0_POISON 0
 #define VAR_SPELLTABLE0_FIRE 0
 #define VAR_SPELLTABLE0_COLD 0
+static const int32_t VAR_SPELLTABLE_SPELLGROUP[401] = { 255, 5, 1, 2, 0, 14, 0, 4, 1, 0, 5, 5, 0, 4, 0, 5, 1, 0, 5, 5, 0, 1, 12, 0, 1, 4, 5, 0, 9, 2, 0, 1, 0, 10, 9, 10, 0, 2, 9, 0, 9, 1, 4, 0, 1, 0, 13, 1, 10, 0, 4, 10, 19, 13, 1, 0, 1, 9, 6, 9, 0, 2, 1, 1, 12, 0, 0, 14, 5, 1, 2, 0, 2, 13, 10, 5, 5, 1, 0, 9, 9, 5, 5, 4, 0, 5, 15, 2, 16, 5, 0, 4, 0, 5, 1, 0, 4, 4, 5, 1, 0, 4, 10, 0, 4, 5, 0, 0, 9, 5, 3, 0, 12, 9, 9, 5, 9, 10, 0, 5, 9, 1, 4, 1, 15, 5, 15, 9, 2, 0, 15, 1, 2, 5, 12, 9, 0, 5, 1, 2, 10, 1, 5, 1, 2, 2, 2, 0, 5, 5, 5, 10, 10, 0, 9, 2, 9, 9, 9, 0, 9, 0, 13, 0, 1, 13, 0, 4, 1, 10, 10, 6, 16, 5, 10, 4, 0, 4, 2, 1, 0, 10, 10, 3, 0, 2, 5, 5, 9, 3, 2, 0, 12, 0, 5, 5, 3, 9, 9, 5, 0, 0, 18, 2, 5, 19, 9, 11, 5, 5, 20, 11, 5, 5, 5, 5, 2, 2, 9, 9, 9, 15, 9, 9, 9, 9, 9, 9, 9, 15, 16, 0, 0, 19, 9, 5, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+static const int32_t VAR_SPELLTABLE_LOC[401] = { 0, 254, 2, 1, 255, 254, 1, 255, 1, 1, 1, 254, 255, 255, 1, 1, 1, 1, 1, 1, 1, 2, 255, 1, 0, 1, 1, 1, 1, 1, 255, 0, 1, 254, 1, 254, 1, 1, 1, 1, 1, 2, 255, 1, 2, 255, 254, 1, 254, 1, 255, 254, 4, 255, 1, 1, 2, 1, 1, 1, 255, 1, 0, 1, 255, 1, 255, 255, 2, 2, 1, 1, 1, 255, 255, 1, 1, 255, 1, 1, 1, 255, 254, 255, 1, 1, 0, 3, 255, 255, 255, 255, 1, 1, 255, 1, 255, 1, 1, 0, 1, 255, 255, 1, 255, 254, 1, 1, 1, 255, 1, 1, 255, 1, 1, 255, 1, 255, 1, 1, 1, 2, 255, 1, 0, 255, 1, 1, 1, 1, 0, 2, 1, 1, 255, 1, 1, 254, 1, 1, 255, 0, 1, 0, 1, 1, 1, 1, 255, 254, 255, 255, 255, 255, 1, 1, 1, 1, 1, 1, 1, 1, 255, 255, 0, 255, 1, 255, 0, 255, 255, 1, 254, 1, 255, 255, 1, 255, 3, 1, 1, 255, 255, 1, 1, 1, 1, 255, 1, 1, 1, 3, 255, 1, 255, 254, 1, 1, 1, 1, 1, 1, 254, 1, 255, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 255, 1, 1, 1, 1, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+static const int32_t VAR_SPELLTABLE_CCOST[401] = { 0, 20, 5, 40, 15, 10, 55, 12, 20, 80, 10, 25, 30, 25, 90, 28, 50, 150, 60, 50, 200, 18, 20, 275, 24, 120, 150, 360, 600, 100, 50, 32, 480, 50, 1000, 60, 450, 125, 1000, 500, 1200, 8, 12, 45, 6, 14, 18, 80, 25, 73, 20, 50, 25, 10, 100, 150, 22, 400, 50, 200, 35, 180, 30, 200, 35, 330, 50, 35, 25, 36, 200, 375, 150, 50, 80, 700, 1200, 50, 500, 1200, 2000, 5, 5, 10, 40, 40, 10, 20, 8, 10, 14, 25, 110, 50, 25, 100, 15, 180, 50, 12, 180, 30, 50, 303, 45, 50, 333, 320, 666, 60, 200, 480, 50, 800, 1000, 65, 1000, 75, 500, 500, 1250, 7, 12, 60, 8, 15, 50, 150, 60, 60, 15, 15, 120, 325, 20, 250, 200, 40, 50, 100, 40, 36, 700, 30, 150, 120, 300, 310, 30, 35, 60, 70, 70, 70, 600, 200, 900, 900, 1200, 600, 1500, 25, 7, 20, 12, 15, 88, 10, 11, 20, 20, 100, 35, 105, 35, 30, 225, 32, 30, 50, 175, 40, 40, 180, 350, 200, 120, 72, 800, 150, 150, 41, 41, 420, 60, 50, 250, 800, 1250, 1000, 666, 30, 10, 0, 18, 50, 200, 0, 240, 120, 375, 0, 600, 15000, 1000, 108, 150, 100, 1200, 250, 600, 8, 900, 900, 500, 1300, 1200, 900, 390, 360, 13, 395, 450, 50, 1000, 65, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 #define CAS_ALCHEMY 1
 #define CAS_RCBARBARIAN 0
 #define CAS_CEPHILSTONE 27
@@ -4438,17 +4454,17 @@ typedef struct {
   Rec_Aura Aura[6];                      // the aura table entries 1..CASTER_AURA_ENTRIES
   int32_t tile_count;                    // the stated tiles
 } CasterEngineState;
-_Static_assert(sizeof(CasterEngineState)==11580,"CasterEngineState size");
+_Static_assert(sizeof(CasterEngineState)==11596,"CasterEngineState size");
 _Static_assert(__builtin_offsetof(CasterEngineState,GD)==0,"CasterEngineState.GD");
-_Static_assert(__builtin_offsetof(CasterEngineState,Vars)==40,"CasterEngineState.Vars");
-_Static_assert(__builtin_offsetof(CasterEngineState,CD)==88,"CasterEngineState.CD");
-_Static_assert(__builtin_offsetof(CasterEngineState,Unittable)==1020,"CasterEngineState.Unittable");
-_Static_assert(__builtin_offsetof(CasterEngineState,BaseUnits)==2812,"CasterEngineState.BaseUnits");
-_Static_assert(__builtin_offsetof(CasterEngineState,Units)==6396,"CasterEngineState.Units");
-_Static_assert(__builtin_offsetof(CasterEngineState,Cities)==9980,"CasterEngineState.Cities");
-_Static_assert(__builtin_offsetof(CasterEngineState,Wizards)==10204,"CasterEngineState.Wizards");
-_Static_assert(__builtin_offsetof(CasterEngineState,Map)==10460,"CasterEngineState.Map");
-_Static_assert(__builtin_offsetof(CasterEngineState,TileCityCount)==10880,"CasterEngineState.TileCityCount");
-_Static_assert(__builtin_offsetof(CasterEngineState,NodeAuraOn)==11132,"CasterEngineState.NodeAuraOn");
-_Static_assert(__builtin_offsetof(CasterEngineState,Aura)==11384,"CasterEngineState.Aura");
-_Static_assert(__builtin_offsetof(CasterEngineState,tile_count)==11576,"CasterEngineState.tile_count");
+_Static_assert(__builtin_offsetof(CasterEngineState,Vars)==44,"CasterEngineState.Vars");
+_Static_assert(__builtin_offsetof(CasterEngineState,CD)==96,"CasterEngineState.CD");
+_Static_assert(__builtin_offsetof(CasterEngineState,Unittable)==1028,"CasterEngineState.Unittable");
+_Static_assert(__builtin_offsetof(CasterEngineState,BaseUnits)==2820,"CasterEngineState.BaseUnits");
+_Static_assert(__builtin_offsetof(CasterEngineState,Units)==6404,"CasterEngineState.Units");
+_Static_assert(__builtin_offsetof(CasterEngineState,Cities)==9988,"CasterEngineState.Cities");
+_Static_assert(__builtin_offsetof(CasterEngineState,Wizards)==10212,"CasterEngineState.Wizards");
+_Static_assert(__builtin_offsetof(CasterEngineState,Map)==10476,"CasterEngineState.Map");
+_Static_assert(__builtin_offsetof(CasterEngineState,TileCityCount)==10896,"CasterEngineState.TileCityCount");
+_Static_assert(__builtin_offsetof(CasterEngineState,NodeAuraOn)==11148,"CasterEngineState.NodeAuraOn");
+_Static_assert(__builtin_offsetof(CasterEngineState,Aura)==11400,"CasterEngineState.Aura");
+_Static_assert(__builtin_offsetof(CasterEngineState,tile_count)==11592,"CasterEngineState.tile_count");

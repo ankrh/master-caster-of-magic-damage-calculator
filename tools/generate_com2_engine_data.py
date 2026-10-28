@@ -29,7 +29,8 @@ finding (`Reference docs/CoM2 data tables.md`, *CoM2 templates: Trolls, Draconia
     experience and level globals of `F854.1.evidence.md` (`GameInitialize`, slots below), and the
     level-bonus tables `@Init@LoadLevelBonusINI` fills (`D21.evidence.md`, *Table loading*,
     `array[1..20] of Integer` each, as lists), and the globals `RecalculateUnits` and its callees
-    read (RECALCULATION_GLOBALS, RANGED_TYPES), and the click's (ATTACK_GLOBALS, SPELL_ZERO_TAGS).
+    read (RECALCULATION_GLOBALS, RANGED_TYPES), the click's (ATTACK_GLOBALS, SPELL_ZERO_TAGS), and
+    the spell-table members `SpellEffect` and `OverlandBaseCost` read (SPELL_TABLE).
     A cited slot must hold its symbol's address.
 
 The machine answers `GetPrivateProfileStringW` from `parse_ini`, not from Windows. The run halts
@@ -139,6 +140,13 @@ ATTACK_GLOBALS = (
 # ID 0 (+$55 Poison, +$56 Fire, +$57 Cold; `Combat.ResolutionHelpers.R5.2e.evidence.md`), stated as
 # `@Vars@SpellTable[0].<member>`.
 SPELL_ZERO_TAGS = ('@Vars@SpellTable', (('Poison', 0x55), ('Fire', 0x56), ('Cold', 0x57)))
+# `@Vars@SpellTable` (slot $708164), `array[0..400]` of $B8-byte records (`SpellScaled`'s bound and
+# stride, `F273.1d.reconstruction.md`), of which `@Spells@SpellEffect` reads the dword `SpellGroup`
+# (+$2C) and `OverlandBaseCost` the dwords `Loc` (+$38) and `CCost` (+$3C) (TD32 record $11A30,
+# `F853.2.evidence.md`). Stated as the list of each member over sp = 0..400,
+# `@Vars@SpellTable.<member>`.
+SPELL_TABLE = (0x708164, '@Vars@SpellTable', 401, 0xB8, (('SpellGroup', 0x2C), ('Loc', 0x38),
+                                                        ('CCost', 0x3C)))
 T_BOOLEAN = 0x30   # TD32 type index of `Boolean`
 # `@Vars@Rangedtypedata` (slot $70A144): 16-byte entries, 1-based, of which
 # `@Units@Ismagicalranged` reads byte +$0D and `@Units@Ismissileranged` byte +$0C for rt in 1..100
@@ -269,6 +277,11 @@ def loaded_vars(m, data):
         if tag > 1:
             raise SystemExit(f'{name}[0].{field} is neither 0 nor 1')
         out[f'{name}[0].{field}'] = tag
+    slot, name, count, stride, members = SPELL_TABLE
+    if name not in data or m.u32(slot) != data[name][0]:
+        raise SystemExit(f'slot {slot:#x} does not hold the address of {name}')
+    for field, member in members:
+        out[f'{name}.{field}'] = [m.i32(data[name][0] + sp * stride + member) for sp in range(count)]
     return out
 
 

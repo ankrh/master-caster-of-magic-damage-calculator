@@ -31,7 +31,9 @@
 //     square, and a unit `NewUnit` creates holds the same overland enchantments whatever its row:
 //     every row's are 0 (`@Init@LoadUnitsINI`'s clear, $00629A89), and the recalculation's one
 //     store into them before a request runs, Wind Mastery's Hovering, reads the owner and the
-//     square (`Units.RecalculateUnits.pas`:1338-1340);
+//     square (`Units.RecalculateUnits.pas`:1338-1340). The conversion is the cast
+//     `SpellEffect(173, w)` (native/caster/spelleffect.c), its `SpellTargetUnit` the card's unit
+//     and its caster `w` the unit's owner, made on the unit `NewUnit` created;
 //   - a custom card's unit is `NewUnit` of the row `@Init@LoadUnitsINI` builds from a section
 //     stating only the card's keys (CLAUDE.md, *Rulings*), casterCustomSection: each stat, attack,
 //     identity and ability control's key, `Moves` 1, and `Ammo` 4 where the card states a ranged
@@ -218,9 +220,12 @@ function casterCustomSection(state, version, unsupported) {
 // yet, since a unit with a healing aura or a Dark Force reaches an end-of-turn routine it does not
 // port. Its table's other rows state what its translation executes:
 // roster cards that are no hero, custom cards, the four levels a unit that is no hero reaches by
-// experience, and Normal weapons and armor; a city's grants wait on the city-build Ruling's CoM2
-// form, and a Werewolves card on `SpellEffect`'s common tail after `WereWolfEffect`
-// (native/caster/prepare.c), the reason `werewolves` states.
+// experience, Normal weapons and armor, and a Werewolves card on side a on land (`werewolves`); a
+// city's grants wait on the city-build Ruling's CoM2 form. The Lycanthropy cast that makes a
+// Werewolves card's unit ends in `Checkfordrowning` (native/caster/spelleffect.c), which
+// recalculates and tests every unit slot, card a's among them in card b's state, where it holds no
+// record, and which on water drowns the unit, whose death (`UnitDies`) is not ported: the reasons
+// CASTER_WEREWOLF_SIDE_B and CASTER_WEREWOLF_WATER state.
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
     preparation: true,
@@ -228,10 +233,14 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
     customCards: true,
-    werewolves: 'the unit Lycanthropy makes is not ported for this version yet: '
-      + "@Spells@SpellEffect's common tail after WereWolfEffect is not ported",
+    werewolves: true,
   }),
 });
+const CASTER_WEREWOLF_SIDE_B = "the unit Lycanthropy makes is not prepared on the Defender's "
+  + "card for this version yet: SpellEffect's Checkfordrowning recalculates and tests every unit "
+  + "slot, the Attacker's among them, which holds no record in the Defender's preparation";
+const CASTER_WEREWOLF_WATER = 'the unit Lycanthropy makes is not prepared on water for this version '
+  + "yet: SpellEffect's Checkfordrowning drowns it, and the unit's death (UnitDies) is not ported";
 
 // The support table of `version`, or null where no Caster table states one.
 function casterSupportTable(version) {
@@ -277,6 +286,7 @@ function casterTranslateCard(state, version, side) {
     const name = template.fields.name;
     if (werewolf) {
       if (table.werewolves !== true) unsupported(`${name}: ${table.werewolves}`);
+      else if (side === 'b') unsupported(`${name}: ${CASTER_WEREWOLF_SIDE_B}`);
       type = casterWerewolfSource();
     }
     const numbers = [['figs', 'figures', 'Figures'], ['atk', 'attack', 'Melee'],
@@ -389,6 +399,8 @@ function casterPreparationInput(state, side, context) {
   const table = casterSupportTable(context.globals.version);
   const card = casterTranslateCard(state, context.globals.version, side);
   const unsupported = [...context.globalsUnsupported, ...(card.supported ? [] : card.unsupported),
+    ...(card.supported && card.source.werewolf && context.water
+      ? [`${side === 'a' ? 'Attacker' : 'Defender'}: Werewolves: ${CASTER_WEREWOLF_WATER}`] : []),
     ...(table.preparation ? [] : [table.unprepared])];
   if (unsupported.length) return { supported: false, unsupported };
   return { supported: true, source: { ...card.source, water: context.water } };

@@ -251,7 +251,9 @@ support table, `NewUnit`, `Newunitfromcity`, `UnitEXPToLevel`, `@Init@LoadUnitsI
   (`Caster binary/F854.3c.evidence.md`, *Findings*). It waits on a decision: the script also
   grants magic weapons through the owner's Alchemy retort and the Philosopher's Stone city
   enchantment, which no building grants;
-- a Werewolves card, the unit `WereWolfEffect` makes (`Caster binary/F854.4.evidence.md`).
+- a Werewolves card on side b, where `Checkfordrowning` (`native/caster/spelleffect.c`) recalculates
+  and tests card a's slot, which holds no record in card b's state; and on water, where it drowns
+  the unit through `UnitDies`, which is not reconstructed. Side a on land is supported.
 
 ## F463 — CoM2 combat readers
 
@@ -286,6 +288,12 @@ combat carrier and continuation, with the Discipline stat package and the Negate
 reader; `F264.1.evidence.md` ends before the validator's realm/immunity tail, so establish whether
 that tail is required for this spell. Needs F463.6.
 Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on CoM2 once its reader is confirmed.
+`@Spells@SpellEffect` is ported in `native/caster/spelleffect.c` (entry `SpellEffect(g, sp, w)`, on
+`Vars.SpellTargetUnit`): its prefix with `OverlandBaseCost` and `TimeStop`, the dispatch down to
+Lycanthropy's arm, and the common tail with `Checkfordrowning`. It halts NOT_PORTED at the other
+arms, at Power Link's gain, the Seismic Mastery trigger, the Fairy Ring summons and a drowned
+unit's `UnitDies`, and at `OverlandBaseCost`'s item cost (spells 207, 211) and spell 213's
+plane-ratio scaling; a slider spell halts SUPPORT_GAP on the unstated `OverlandSlider`.
 
 ## F465 — Warlord stat side
 

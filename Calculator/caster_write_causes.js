@@ -169,6 +169,9 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   { key: 'ruling', kind: 'stated', label: 'Ruling' },
   // The card's Damage Taken, received after the combat start (`Dealdamage`'s stores).
   { key: 'damageTaken', kind: 'change', label: 'Damage Taken' },
+  // `@Spells@SpellEffect`'s bookkeeping of an overland cast: its `SpellHadEffect` flag, the
+  // caster's `CurrentCasting` around its cost, and `TimeStop`'s clear of the Time Stop counter.
+  { key: 'overlandCast', kind: 'reset', label: 'Overland spell cast' },
 ].map(cause => Object.freeze(cause)));
 
 // The C name of the cause `key`: its key in upper snake case.

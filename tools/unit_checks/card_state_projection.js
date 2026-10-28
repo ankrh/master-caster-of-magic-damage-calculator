@@ -301,7 +301,8 @@ function runCasterTranslationChecks(ctx) {
 
 // A custom CoM2 card: the section the translation states, the row `@Init@LoadUnitsINI` builds
 // from it and `NewUnit`'s copy of that row; the port's loader against the game's own run of it
-// on every shipped `UNITS.INI` section (COM2_UNIT_TYPES); and the Werewolves card's refusal.
+// on every shipped `UNITS.INI` section (COM2_UNIT_TYPES); and the Werewolves card, the unit the
+// Lycanthropy cast `SpellEffect` makes of High Men Spearmen, and its refusals.
 function runCasterCustomCardChecks(read, version) {
   const custom = (a, b = {}) => read('presetToCardState')('casterCustom', { version, a, b });
   const translate = (state, side) => read('casterTranslateCard')(state, version, side);
@@ -347,8 +348,19 @@ function runCasterCustomCardChecks(read, version) {
   const werewolves = read('presetToCardState')('casterWerewolves',
     { version, aUnitName: 'Werewolves', bUnitName: 'Berserkers' });
   const ww = translate(werewolves.a, 'a');
-  assert(!ww.supported && ww.unsupported.some(reason => /SpellEffect's common tail/.test(reason)),
-    "a Werewolves card waits on SpellEffect's common tail after WereWolfEffect");
+  assertEqual(JSON.stringify([ww.supported, ww.source.werewolf, ww.source.type]),
+    JSON.stringify([true, true, read('casterWerewolfSource()')]),
+    "a Werewolves card on side a is the cast on the High Men Spearmen NewUnit makes");
+  const wolf = read('casterNativeRun')(ww.source, version).state;
+  assertEqual(JSON.stringify([wolf.BaseUnits[0].unittype, wolf.BaseUnits[0].Fantastic,
+    wolf.Vars.SpellTargetUnit, wolf.Vars.SpellHadEffect, wolf.Wizards[0].CurrentCasting]),
+  '[168,1,1,1,0]', "SpellEffect's Lycanthropy arm makes the unit Unittable[168]'s, flags the cast "
+    + "and restores the caster's CurrentCasting");
+  const wwB = translate(read('presetToCardState')('casterWerewolves',
+    { version, aUnitName: 'Berserkers', bUnitName: 'Werewolves' }).b, 'b');
+  assert(!wwB.supported && wwB.unsupported.some(reason => /Checkfordrowning recalculates/
+    .test(reason)), "a Werewolves card on side b is refused: Checkfordrowning reaches card a's "
+    + 'slot, which holds no record');
   // The port's loader on each shipped section, which the INI object reads as Caster.exe's does:
   // a key matched without regard to case, its first occurrence, an integer read of a decimal
   // and a boolean of exactly `Yes`.

@@ -29,7 +29,10 @@
 //   `[$007092AC]^`, `[$0070A22C]^`, `[$00709F14]^`, `[$00709124]^` and `[$0070965C]^`, which the
 //   combat start writes (`F459.1.evidence.md`); `GD.options` is the six bytes from GD+`$AFB8410`,
 //   of which `IsStrategic` reads the first and region c's combat tail the sixth
-//   (`Units.RecalculateUnits.pas`, `inferred_StrategicSuppressAirAndInvisibility`). A field is
+//   (`Units.RecalculateUnits.pas`, `inferred_StrategicSuppressAirAndInvisibility`), and
+//   `GD.TimeStopCounter`, GD+`$AF90AC8`, which `TimeStop` clears; `Vars.SpellTargetUnit` and
+//   `SpellHadEffect` are `[$0070802C]^` and `[$007096E4]^`, which `SpellEffect` reads and writes
+//   (`F250.2.truesight-continuation.reconstruction.md`, `F273.1b.reconstruction.md`). A field is
 //   named by its C identifier: the layout's member path with each `[k].` and
 //   `.` written `_k_` and `_` (`equip[1].it` is `equip_1_it`), and keeps the path as `path`.
 // - CASTER_NATIVE_RECORD_STRUCTS: one struct per family, Rec_<family>: its head (RecordHead) at
@@ -56,20 +59,21 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
     Units: from('unitT'),
     Cities: from('CityT', ['Race', 'plane', 'Owner', 'x', 'y', 'Population', 'Buildings',
       'Enchantments', 'RallyX', 'RallyY']),
-    Wizards: from('WizardT', ['Retorts', 'GlobalEnchantments']),
+    Wizards: from('WizardT', ['Retorts', 'GlobalEnchantments', 'CurrentCasting']),
     Map: from('MapTileT', ['LandType', 'Corruption', 'OreType']),
     GD: [global('Maxwizards', 0x3, 1, 'u'), global('Maxunits', 0x1AC1F18, 4, 's'),
       global('PlaneSizeX', 0x1AB7018, 2, 's', 2), global('PlaneSizeY', 0x1AB701C, 2, 's', 2),
       global('Events[3].startturn', 0xAF90AF0, 4, 's'),
       global('Events[4].startturn', 0xAF90B00, 4, 's'),
       global('Events[5].startturn', 0xAF90B10, 4, 's'),
-      global('options', 0xAFB8410, 1, 'u', 6)],
+      global('options', 0xAFB8410, 1, 'u', 6), global('TimeStopCounter', 0xAF90AC8, 4, 's')],
     TileCityCount: [global('count', 0, 4, 's')],
     Vars: [global('CombatX', 0, 4, 's'), global('CombatY', 0, 4, 's'),
       global('CombatPlane', 0, 4, 's'), global('AuraCount', 0, 4, 's'),
       global('DebugInvis', 0, 1, 'u'), global('Attacker', 0, 4, 's'),
       global('Defender', 0, 4, 's'), global('CombatCity', 0, 4, 's'),
-      global('CombatNode', 0, 4, 's'), global('Destructionrate', 0, 4, 's')],
+      global('CombatNode', 0, 4, 's'), global('Destructionrate', 0, 4, 's'),
+      global('SpellTargetUnit', 0, 4, 's'), global('SpellHadEffect', 0, 1, 'u')],
     CD: from('CombatdataT', ['CombatEnchantments', 'DefenderIsland', 'Attackerisland',
       'DefenderSight', 'AttackerSight', 'CastingAvailable', 'Turn', 'LastAIAction',
       'attackerturn', 'Selectedunit', 'allimmobilized', 'Wallstate', 'CombatEndPhase', 'HadesID',
@@ -142,7 +146,9 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 //   `@Vars@HerbMasteryCombatHeal`, which `CombatEndTurn` reads (`F857.1.evidence.md`); and the globals the click's
 //   routines read (`Combat.ApplyAttack.pas`, `Combat.ResolutionHelpers.pas` and
 //   `Combat.DamageHandling.pas`, var sections), with `@Vars@SpellTable[0]`'s Poison, Fire and Cold
-//   tags, which `EffectiveDefense` reads for an `ApplyAttack` call's spell ID 0.
+//   tags, which `EffectiveDefense` reads for an `ApplyAttack` call's spell ID 0; and
+//   `@Vars@SpellTable[0..400]`'s `SpellGroup`, `Loc` and `CCost`, which `SpellEffect` and
+//   `OverlandBaseCost` read, as VAR_SPELLTABLE_<MEMBER>[sp].
 const CASTER_NATIVE_UNIT_TEMPLATES = (() => {
   const rows = COM2_UNIT_TYPES.map((row, t) => {
     if (row.type !== t) throw new Error(`Native templates: row ${t} is type ${row.type}.`);
@@ -214,7 +220,9 @@ const CASTER_NATIVE_VARS = (() => {
       'CCIrrecoverable', 'DebugGod'].map(name => [`VAR_${name.toUpperCase()}`,
       scalar(`@Vars@${name}`)])),
     ...Object.fromEntries(['Poison', 'Fire', 'Cold'].map(tag => [
-      `VAR_SPELLTABLE0_${tag.toUpperCase()}`, scalar(`@Vars@SpellTable[0].${tag}`)])) });
+      `VAR_SPELLTABLE0_${tag.toUpperCase()}`, scalar(`@Vars@SpellTable[0].${tag}`)])),
+    ...Object.fromEntries(['SpellGroup', 'Loc', 'CCost'].map(member => [
+      `VAR_SPELLTABLE_${member.toUpperCase()}`, list(`@Vars@SpellTable.${member}`, 401)])) });
 })();
 
 // --- The script constants ---

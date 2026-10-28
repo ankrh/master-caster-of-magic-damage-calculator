@@ -1,0 +1,172 @@
+// The overland cast of Caster.exe's `Spells` unit, ported on the engine state's records:
+// `@Spells@SpellEffect(sp, w)` ($005C47E4..$005C8E08) on its target `SpellTargetUnit`, with its
+// prefix (Reference docs/Caster binary/F273.1b.reconstruction.md), the cost `OverlandBaseCost` and
+// `TimeStop` read (F273.1d.reconstruction.md), the dispatch down to the arms it ports, and the
+// common tail every arm joins at $005C84B5 (F250.2.truesight-continuation.reconstruction.md), whose
+// final calls are F273.1f.reconstruction.md's. A write the tail makes that no routine reads before
+// the click is not made; each such site is named where it stands.
+// Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
+
+// MASTER.CAS's `GEPowerLink`, `GETimeStop`, `GEFairyRing` and `GESeismicMastery`, and its spell
+// ids `SSeismicMastery` and Lycanthropy's (spells.ini [173]).
+#define GE_POWER_LINK 6
+#define GE_TIME_STOP 7
+#define GE_FAIRY_RING 8
+#define GE_SEISMIC_MASTERY 9
+#define SP_SEISMIC_MASTERY 34
+#define SP_LYCANTHROPY 173
+
+// `SpellScaled(sp)`'s bound check (`cmp $190; jbe`, else `@System@@BoundErr`): the spell table
+// is `array[0..400]`.
+static int64_t spell_index(int64_t sp){
+  if(sp<0||sp>400)HALT("SpellTable: the spell is outside its declared [0..400].");
+  return sp;
+}
+
+// `@Spells@IsSliderSpell(sp)` ($005C07BC..$005C07F2): sp is 52, 202, 205, 210 or 233.
+static int IsSliderSpell(int64_t sp){
+  return sp==52||sp==202||sp==205||sp==210||sp==233;           // $005C07CC..$005C07E5
+}
+
+// `@Spells@OverlandBaseCost(w, sp)` ($005C2508..$005C27B5): the spell table's `CCost`, times
+// the casting location's modifier for locations 0, 2, 3, 6 and 7, with the slider's share for a
+// slider spell the caster is casting, and spell 209 halved under GD+$AFB8413, `GD.options`'
+// fourth byte.
+static int64_t OverlandBaseCost(CasterEngineState *g,int64_t w,int64_t sp){
+  if(sp==207||sp==211){                                         // $005C2514..$005C2521
+    if(wizard_record(g,w)->CurrentCasting==sp)                  // $005C2543
+      NOT_PORTED("OverlandBaseCost's item cost, Item.getitemcost ($005C254F..$005C2583)");
+  }
+  int64_t Cost=VAR_SPELLTABLE_CCOST[spell_index(sp)];           // $005C25A7
+  int64_t overlandmodifier=5;                                   // $005C25AE
+  if(VAR_SPELLTABLE_LOC[spell_index(sp)]==3)overlandmodifier=3; // $005C25D4, $005C25DB
+  if(VAR_SPELLTABLE_LOC[spell_index(sp)]==6)overlandmodifier=4; // $005C2601, $005C2608
+  if(VAR_SPELLTABLE_LOC[spell_index(sp)]==7)overlandmodifier=2; // $005C262E, $005C2635
+  const int64_t category=VAR_SPELLTABLE_LOC[spell_index(sp)];   // $005C265B
+  if(category==0||category==2||category==3||category==6||category==7)  // $005C265F..$005C2671
+    Cost=checked_mul(overlandmodifier,Cost,"OverlandBaseCost: the cost overflows ($005C267F).");
+  if(w!=15){                                                    // $005C2684
+    if(wizard_record(g,w)->CurrentCasting==sp&&IsSliderSpell(sp))  // $005C26AE, $005C26BD
+      SUPPORT_GAP("OverlandBaseCost reads the caster's OverlandSlider, which no card states "
+        "($005C26E6).");
+  }
+  int64_t Result=Cost;                                          // $005C2736
+  if(sp==213)                                                   // $005C2739
+    NOT_PORTED("OverlandBaseCost's plane-ratio scaling of spell 213 ($005C2742..$005C2789)");
+  if(g->GD.options[3]&&sp==209)Result=Result/2;                 // $005C278E, $005C2797, $005C27A9
+  return Result;
+}
+
+// `@Spells@TimeStop` ($005C0370..$005C03E7): the last player through `GD.Maxwizards` holding
+// Time Stop, or -1, when the Time Stop counter is cleared.
+static int64_t TimeStop(CasterEngineState *g){
+  ROUTINE();
+  int64_t Result=-1;                                            // $005C0376
+  const int64_t upper=g->GD.Maxwizards;                         // $005C0382
+  for(int64_t i=0;i<=upper;i++)                                 // $005C038E..$005C03CB
+    if(wizard_record(g,i)->GlobalEnchantments[GE_TIME_STOP-1])  // $005C03B5
+      Result=i;                                                 // $005C03C2
+  if(Result==-1)                                                // $005C03CD
+    PUT(&g->GD,TimeStopCounter,0,CAUSE_OVERLAND_CAST,0x005C03DA);
+  return Result;
+}
+
+// `@Game@SeaworthyStack(p, x, y)` ($00537024..$0053710A): no unit on the tile is a transport or
+// Wind Walking while one of them is not seaworthy, else true; true for an empty tile.
+static int SeaworthyStack(CasterEngineState *g,int64_t p,int64_t x,int64_t y){
+  int seaok=0,seabad=0;                                         // $00537033..$00537037
+  for(int64_t i=1;i<=g->GD.Maxunits;i++){
+    if(!unitonoverlandtile(g,i,p,x,y))continue;                 // $00537065
+    const Rec_Units *u=calc_unit(g,i);
+    if(u->transport)seaok=1;                                    // $00537092..$0053709C
+    if(u->windwalking)seaok=1;                                  // $005370C4..$005370CE
+    if(!Seaworthy(g,i))seabad=1;                                // $005370D5..$005370DE
+  }
+  return !(seaok==0&&seabad);                                   // $005370FA, $005370FE
+}
+
+// `@Game@Checkfordrowning` ($005F298C..$005F2B4B): every live unit that is not seaworthy, on a
+// tile that is not land, in a stack that is not seaworthy, dies.
+static void Checkfordrowning(CasterEngineState *g){
+  RecalculateUnits(g,0,-1,-1,-1);                               // $005F299C
+  const int64_t count=g->GD.Maxunits;                           // $005F29A1
+  for(int64_t i=1;i<=count;i++){
+    const Rec_BaseUnits *b=base_unit(g,i);
+    if(b->dead)continue;                                        // $005F29BE..$005F29EA
+    const int64_t p=b->plane,x=b->overlandx,y=b->overlandy;     // $005F29F0..$005F2A77
+    if(Seaworthy(g,i))continue;                                 // $005F2A7D
+    if(!IsNonlandTile(g,p,x,y))continue;                        // $005F2A93
+    if(SeaworthyStack(g,p,x,y))continue;                        // $005F2AA9
+    // For a unit of player 0 the drowning report ($005F2AB6..$005F2B29) is presentation only.
+    NOT_PORTED("Checkfordrowning's death of the drowned unit, UnitDies ($005F2B36)");
+  }
+}
+
+// `SpellEffect`'s common tail ($005C84B5..$005C8A0B), which every arm joins with the cost
+// `ThisSpellBaseCost` the prefix computed.
+static void SpellEffect_common_tail(CasterEngineState *g,int64_t sp,int64_t w,
+                                    int64_t ThisSpellBaseCost){
+  // The eight `SetScriptNumVar` calls (SP, W and the six SPELLTARGET variables, $005C84C2..
+  // $005C855E) and `RunScript(OverlandSpellEffectScript, True)` ($005C856C): CoM2's
+  // `OLSpell.CAS` holds no statement, and the one script the port runs, `CreateUnit.CAS`, reads
+  // none of the eight.
+  if(ThisSpellBaseCost>=370){                                   // $005C8571
+    if(wizard_record(g,w)->GlobalEnchantments[GE_SEISMIC_MASTERY-1]  // $005C859A
+       &&sp!=SP_SEISMIC_MASTERY)                                // $005C85A4
+      NOT_PORTED("SpellEffect's Seismic Mastery trigger ($005C85AA..$005C85B7)");
+  }
+  if(ThisSpellBaseCost>=301){                                   // $005C85BC
+    for(int64_t i=0;i<=g->GD.Maxwizards;i++){                   // $005C85C9..$005C89E9
+      if(i==w)continue;                                         // $005C85E8
+      if(wizard_record(g,i)->GlobalEnchantments[GE_FAIRY_RING-1])  // $005C8611
+        NOT_PORTED("SpellEffect's Fairy Ring summons ($005C8622..$005C89E4)");
+    }
+  }
+  Checkfordrowning(g);                                          // $005C89F5
+  // `RefreshUnitsOnMapStatus(True)` ($005C89FC) is not made: it rebuilds the tile unit lists and
+  // owner grids, which no ported routine reads, and each live unit's `otherplanex`, which
+  // `unitonoverlandtile` reads only in its other-plane clause, which no query before the click
+  // takes: every one is on the unit's own plane.
+  // `Recalculatevisibility` ($005C8A01) is not made: it writes the map's scouting and
+  // visibility, the nodes' and the players' sight of each other, which no ported routine reads
+  // (CLAUDE.md, *Rulings*: a curse's caster is taken to have been able to target it).
+  // `ResetAllCityData` ($005C8A06) is not made: it writes -999 into `CityResCache`
+  // (F827.evidence.md), which no ported routine reads.
+}
+
+// `@Spells@SpellEffect(sp, w)` ($005C47E4..$005C8E08) on the unit `Vars.SpellTargetUnit`: the
+// cast's flag, its cost with the caster's `CurrentCasting` set to it, Power Link's gain, the
+// dispatch to the spell's arm, and the common tail. The arms ported are Lycanthropy's; the
+// dispatch halts where it reaches another.
+static void SpellEffect(CasterEngineState *g,int64_t sp,int64_t w){
+  ROUTINE();
+  PUT(&g->Vars,SpellHadEffect,1,CAUSE_OVERLAND_CAST,0x005C480D);
+  Rec_Wizards *caster=wizard_record(g,w);
+  const int64_t j=caster->CurrentCasting;                       // $005C4835
+  PUT(caster,CurrentCasting,sp,CAUSE_OVERLAND_CAST,0x005C4862);
+  const int64_t ThisSpellBaseCost=OverlandBaseCost(g,w,sp);     // $005C486F, $005C4874
+  PUT(caster,CurrentCasting,j,CAUSE_OVERLAND_CAST,0x005C489A);
+  const int64_t k=-1;                                           // $005C48A1
+  if(TimeStop(g)<0){                                            // $005C48A8..$005C48AE
+    for(int64_t i=0;i<=g->GD.Maxwizards;i++){                   // $005C48B4..$005C4A99
+      if(!wizard_record(g,i)->GlobalEnchantments[GE_POWER_LINK-1])continue;  // $005C48F0
+      if(i==w)continue;                                         // $005C4901
+      NOT_PORTED("SpellEffect's Power Link gain to PowerLinkGain ($005C490A..$005C4A8C)");
+    }
+  }
+  if(k!=-1){SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost);return;}  // $005C4A9F
+  if(VAR_SPELLTABLE_SPELLGROUP[spell_index(sp)]==0&&sp!=43)    // $005C4AC8, $005C4AD3
+    NOT_PORTED("SpellEffect's arm for a spell of group 0 ($005C4ADD..$005C4C70)");
+  if(sp==43)NOT_PORTED("SpellEffect's arm for spell 43 ($005C4C7B..$005C4CF4)");  // $005C4C75
+  const int64_t group=VAR_SPELLTABLE_SPELLGROUP[spell_index(sp)];  // $005C4D18
+  if(group==1||group==15)                                       // $005C4D1C..$005C4D24
+    NOT_PORTED("SpellEffect's arms for spells of groups 1 and 15 ($005C4D2A..$005C503C)");
+  if(sp==93)NOT_PORTED("SpellEffect's arm for spell 93 ($005C5042..$005C505A)");  // $005C503C
+  if(sp==SP_LYCANTHROPY){                                       // $005C505F
+    WereWolfEffect(g,g->Vars.SpellTargetUnit);                  // $005C506F
+    RecalculateUnit(g,g->Vars.SpellTargetUnit);                 // $005C507B
+    SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost);          // $005C5080
+    return;
+  }
+  NOT_PORTED("SpellEffect's arms after Lycanthropy's ($005C5085..$005C84B5)");
+}
