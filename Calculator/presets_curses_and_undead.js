@@ -1543,7 +1543,7 @@ definePresets({
   blazingMarchMissileIgnoresWICoM2: {
     desc: 'Blazing March +3 missile and magical weapons in CoM2: missile 2 → 5, Weapon Immunity does not apply, defender still blocks 2 → 3.0',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { blazingMarch: true } },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { blazingMarch: true } },
     b: { def:2, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -1551,7 +1551,7 @@ definePresets({
   blazingMarchFlameBladeStacksCoM2: {
     desc: 'Blazing March stacks with Flame Blade in CoM2: missile 1 +3 +2 = 6 → 6.0',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { blazingMarch: true, flameBlade: true } },
+    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { blazingMarch: true, flameBlade: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
@@ -1573,7 +1573,7 @@ definePresets({
   blazingMarchThrownNotBoostedCoM2: {
     desc: 'Blazing March does not boost CoM2 Thrown strength, but its unit-wide EncMagic still bypasses Weapon Immunity: thrown 2 → 2 damage.',
     version: V_COM2,
-    a: { atk:1, modernAttacks: { thrown: { strength:2, type:'thrown' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { blazingMarch: true } },
+    a: { atk:1, modernAttacks: { thrown: { strength:2, type:'thrown' } }, hitChance:70, hp:10, abilities: { blazingMarch: true } },
     b: { def:0, toBlkMod:70, hp:2, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
@@ -2195,7 +2195,7 @@ definePresets({
   holyBonusReachesMissileCoM2: {
     desc: 'Control for the Thrown case: a conventional ranged attack does take the Holy Bonus aura. Missile 6 + 4 = 10 − 2 def = 8.',
     version: V_COM2,
-    a: { figs:1, atk:0, modernAttacks: { ranged: { strength:6, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:20, abilities: { holyBonus: 4, enchantment_holyBonus: 4 } },
+    a: { figs:1, atk:0, modernAttacks: { ranged: { strength:6, type:'missile' } }, hitChance:70, hp:20, abilities: { holyBonus: 4, enchantment_holyBonus: 4 } },
     b: { figs:1, atk:0, def:2, toBlkMod:70, hp:20 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
@@ -2203,7 +2203,7 @@ definePresets({
   supremeLightReadsWarpedResistanceCoM2: {
     desc: 'Supreme Light is the last write of region e and reads Resistance live, so Warp Resist having zeroed it leaves defense += floor(0/3) = 0: missile 8 − 3 def = 5 (reading the unwarped Resistance 12 would give 1).',
     version: V_COM2,
-    a: { figs:1, atk:0, modernAttacks: { ranged: { strength:8, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:20 },
+    a: { figs:1, atk:0, modernAttacks: { ranged: { strength:8, type:'missile' } }, hitChance:70, hp:20 },
     b: { figs:1, atk:0, def:3, res:12, toBlkMod:70, hp:20, identity: { baseFantastic: true, baseRace: 'Life' },
       abilities: { supremeLight: true, warpResist: true } },
     rangedCheck: true, rangedDist: 1,
@@ -2216,7 +2216,7 @@ definePresets({
   supremeLightUnwarpedResistanceCoM2: {
     desc: 'Control for the Warp Resist case: with Resistance intact at 12, Supreme Light adds floor(12/3) = 4 defense. Missile 8 − 7 def = 1.',
     version: V_COM2,
-    a: { figs:1, atk:0, modernAttacks: { ranged: { strength:8, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:20 },
+    a: { figs:1, atk:0, modernAttacks: { ranged: { strength:8, type:'missile' } }, hitChance:70, hp:20 },
     b: { figs:1, atk:0, def:3, res:12, toBlkMod:70, hp:20, identity: { baseFantastic: true, baseRace: 'Life' },
       abilities: { supremeLight: true } },
     rangedCheck: true, rangedDist: 1,
@@ -2225,7 +2225,7 @@ definePresets({
   holyBonusSkipsFocusCreatedRangedCoM2: {
     desc: 'The Holy Bonus aura tests the permanent record, `if B.ranged > 0` (Units.RecalculateUnits.pas:2535), so the conventional Ranged attack Focus Magic creates during the recompute takes none of it: magic ranged 3 − 2 defense = 1 (gating on the calculated slot instead adds the aura\'s 4, for 5). Focus Magic is the live half — without it the unit has no ranged attack at all.',
     version: V_COM2,
-    a: { figs:1, atk:0, hitRanged:70, hitThrown:70, hitBreath:70, hp:20,
+    a: { figs:1, atk:0, hitChance:70, hp:20,
       abilities: { focusMagic: true, holyBonus: 4, enchantment_holyBonus: 4 } },
     b: { figs:1, atk:0, def:2, toBlkMod:70, hp:20 },
     rangedCheck: true, rangedDist: 1,
@@ -2238,7 +2238,7 @@ definePresets({
   supremeLightSkipsZeroedRangedCoM2: {
     desc: 'Supreme Light\'s ranged half is a live strength test, `if U.ranged > 0` (:2632), not a type test, so a magic ranged 5 that Mind Storm\'s −5 and the region-e clamp have left at zero takes no +2 and the attack stays gone: 0 damage (the six-name type test it replaced added 2 to the emptied field, for 2). The absence is the rule under test. Mind Storm is the live half — without it the same unit deals 5 + 2 = 7, which is `supremeLightCasterRangedCoM2`\'s claim at another size.',
     version: V_COM2,
-    a: { figs:1, atk:0, modernAttacks: { ranged: { strength:5, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:20,
+    a: { figs:1, atk:0, modernAttacks: { ranged: { strength:5, type:'magic' } }, hitChance:70, hp:20,
       abilities: { supremeLight: true, mindStorm: true } },
     b: { figs:1, atk:0, def:0, toBlkMod:70, hp:20 },
     // The tick is the measuring instrument: the emptied Ranged field carries no conventional
@@ -2506,7 +2506,7 @@ definePresets({
   golemResistElementsByUnitTypeCoM2: {
     desc: 'CoM2 Golem (roster template 81, `inferred_UnitGolem`): Resist Elements is a hard-coded unit-type rule, not a `UNITS.INI` ability — `if BaseUnits[i].unittype = inferred_UnitGolem` (`Units.RecalculateUnits.pas:768`, block $00599E31). Magic ranged strength 20 against the Golem’s defence 7 plus that grant gives 16.700; a wrong id in the version-scoped table loses the native item-source grant, and the mean rises to 17.900.',
     version: V_COM2,
-    a: { figs:1, atk:0, hp:20, hitRanged:70,
+    a: { figs:1, atk:0, hp:20, hitChance:70,
       modernAttacks: { ranged: { strength:20, type:'magic' } } },
     bUnitName: 'Golem',
     rangedCheck: true, rangedDist: 1,
@@ -2536,14 +2536,14 @@ definePresets({
   golemElementalArmorCoM2: {
     desc: 'CoM2 roster Golem, armor protection. Twenty certain magic hits meet defense 7 plus intrinsic Resist Elements +4 and independently cast Elemental Armor +12. Defense dice block at 30%.',
     version: V_COM2, rangedCheck:true, rangedDist:1,
-    a: { figs:1, atk:0, hp:20, hitRanged:70, modernAttacks: { ranged: { strength:20, type:'magic' } } },
+    a: { figs:1, atk:0, hp:20, hitChance:70, modernAttacks: { ranged: { strength:20, type:'magic' } } },
     bUnitName:'Golem', b: { abilities: { elementalArmor:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13.100, sdDmgToB: 2.198 },
   },
   golemElementalBothCoM2: {
     desc: 'CoM2 roster Golem, both requested protections. Twenty certain magic hits meet defense 7 plus intrinsic Resist Elements +4 and independently cast Elemental Armor +12. Defense dice block at 30%. The additional Resist Elements request is admitted into the combat carrier without another defense contribution.',
     version: V_COM2, rangedCheck:true, rangedDist:1,
-    a: { figs:1, atk:0, hp:20, hitRanged:70, modernAttacks: { ranged: { strength:20, type:'magic' } } },
+    a: { figs:1, atk:0, hp:20, hitChance:70, modernAttacks: { ranged: { strength:20, type:'magic' } } },
     bUnitName:'Golem', b: { abilities: { resistElements:true, elementalArmor:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13.100, sdDmgToB: 2.198 },
   },

@@ -227,7 +227,7 @@ definePresets({
   landLinkingRangedCoM2: {
     desc: 'Land Linking (CoM2): fantastic creature does not get +2 ranged attack. missile 2 stays 2',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' }, abilities: { landLinking: true } },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' }, abilities: { landLinking: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
@@ -351,7 +351,7 @@ definePresets({
   misleadMisfortuneNormalRangedCoM2: {
     desc: 'Mislead/Misfortune (CoM2): affected normal unit loses 1 ranged attack, so missile 2 becomes 1 → 1 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { mislead: true } },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { mislead: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },

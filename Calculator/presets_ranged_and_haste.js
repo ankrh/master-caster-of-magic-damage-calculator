@@ -214,7 +214,7 @@ definePresets({
   distPenaltyCoM2_6: {
     desc: 'CoM2 1.05.11: range 6 → −10% − 3%×(6−4) = −16% → 84% effective',
     version: V_COM2,
-    a: { hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10 },
+    a: { hitChance:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10 },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 6,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.840, sdDmgToB: 0.367 },
@@ -238,7 +238,7 @@ definePresets({
       + '0.840; strength, To Hit and distance are the same in both, so the 0.16 is the type read '
       + 'alone.',
     version: V_COM2,
-    a: { hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10,
+    a: { hitChance:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10,
       abilities: { focusMagic: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 6,
@@ -259,7 +259,7 @@ definePresets({
   distPenaltyCoM2_16: {
     desc: 'CoM2 1.05.11: range 16 → −10% − 3%×(16−4) = −46% → 54% effective',
     version: V_COM2,
-    a: { hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10 },
+    a: { hitChance:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10 },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 16,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.540, sdDmgToB: 0.498 },
@@ -342,7 +342,7 @@ definePresets({
   lightningResistCancelsAPLightningBoltRangedCoM2: {
     desc: 'Lightning Resist vs id-30 ranged (CoM2): magical-lightning ranged 4 (100% hit) + AP vs def 4 (100% block) — AP cancelled, def stays 4, 4−4=0',
     version: V_COM2,
-    a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic_lightning' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { armorPiercing: true } },
+    a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic_lightning' } }, hitChance:70, hp:10, abilities: { armorPiercing: true } },
     b: { atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
@@ -350,7 +350,7 @@ definePresets({
   lightningResistKeepsAPMagicRangedCoM2: {
     desc: 'Lightning Resist boundary (CoM2): a plain magical ranged 4 is not id 30, so AP still halves def 4→2 — 4−2=2. The exclusion is the rule under test: `islightning` keys on the projectile id, not on magical-ness',
     version: V_COM2,
-    a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { armorPiercing: true } },
+    a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic' } }, hitChance:70, hp:10, abilities: { armorPiercing: true } },
     b: { atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
@@ -641,7 +641,7 @@ definePresets({
     desc: 'The ranged level bonus is gated on the permanent ranged *type*, with no strength test: a record carrying a magical ranged type at strength 0 finishes Champion on the CoM2 MagicRanged column, 0 + 3 = 3, so the ladder creates the attack. UNITS.INI ships one such record (Warlord [362] Wanderer, RangedType=30 with Ranged=0). The same card at level normal deals 0.',
     version: V_COM2,
     a: { figs:1, atk:0, modernAttacks: { ranged: { strength: 0, type: 'magic' } },
-      level:'champion', hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+      level:'champion', hitChance:70, hp:10 },
     b: { atk:0, def:0, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -691,7 +691,7 @@ definePresets({
   stoningTouchRangedMissileCoM2: {
     desc: 'Stoning Touch on ranged missile (CoM2): rtb 1 fully blocked, stoningTouch -3 vs Res 5 fires per arrow → pFail 0.8 × 10 hp = 8.0',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { stoningTouch: -3 } },
+    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
@@ -707,7 +707,7 @@ definePresets({
   stoningTouchRangedMagicCoM2: {
     desc: 'Stoning Touch on magical ranged (CoM2): magic rtb 1 fully blocked, stoningTouch -3 vs Res 5 fires → 8.0',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { stoningTouch: -3 } },
+    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
@@ -723,7 +723,7 @@ definePresets({
   deathTouchRangedMissileCoM2: {
     desc: 'Death Touch on ranged missile (CoM2): rtb 1 fully blocked, deathTouch -3 vs Res 5 fires per arrow → pFail 0.8 × 10 hp = 8.0',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { deathTouch: -3 } },
+    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { deathTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
@@ -739,7 +739,7 @@ definePresets({
   deathTouchRangedMagicCoM2: {
     desc: 'Death Touch on magical ranged (CoM2): magic rtb 1 fully blocked, deathTouch -3 vs Res 5 fires → 8.0',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { deathTouch: -3 } },
+    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { deathTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
@@ -1989,7 +1989,7 @@ definePresets({
   chaosSurgeRangedCoM2: {
     desc: 'Chaos Surge (CoM2): Chaos creature gains +2 ranged from one copy. missile 1 -> 3',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
+    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     chaosSurge: 1,

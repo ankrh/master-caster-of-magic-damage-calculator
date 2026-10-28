@@ -158,7 +158,7 @@ definePresets({
   elementalPairDefenseCoM2: {
     desc: 'Both protections: 20 magical ranged hits; independent +12 and +4 defense; modern 16th block die at 30%. Source: combat.c Battle_Unit_Defense_Special / Combat.ResolutionHelpers.pas GetEffectiveDefense.',
     version: 'com2_1.05.11',
-    a: { modernAttacks:{ ranged:{ strength:20, type:'magic' } }, hitRanged:70, hp:30 },
+    a: { modernAttacks:{ ranged:{ strength:20, type:'magic' } }, hitChance:70, hp:30 },
     b: { def:0, toBlkMod:70, hp:30, abilities: { resistElements:true, elementalArmor:true } },
     rangedCheck:true, rangedDist:1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.7, sdDmgToB: 0.458 },
@@ -1421,7 +1421,7 @@ definePresets({
   blessMagicRangedNoDefCoM2: {
     desc: 'CoM2 Bless gives NO def bonus vs a magical ranged unit attack: its defense half is gated on a positive spell ID and ApplyAttack passes 0 for every unit channel. 7 hits − 0 = 7 dmg (MoM blocks 3, and a +5 here would leave 2)',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:7, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:7, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { bless: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
@@ -1618,7 +1618,7 @@ definePresets({
   resistElementsMagicRangedCoM2: {
     desc: 'CoM2 Resist Elements +4 def vs magic ranged: 5 hits vs def 4 → 1 dmg. The modern engine attaches no realm to a projectile, so this one case is the CoM2 endpoint of both MoM contrasts beside it: +4 against `resistElementsMagicC`\'s +3, and applying at all where `resistElementsNotVsMagicSMoM`\'s Sorcery arm is excluded.',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:5, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:5, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { resistElements: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
@@ -1626,7 +1626,7 @@ definePresets({
   elemArmorMagicRangedCoM2: {
     desc: 'CoM2 Elemental Armor +12 def vs magic ranged: 5 hits vs def 12 → 0 dmg, where MoM\'s `elemArmorNotVsMagicS` takes nothing on the Sorcery realm its table has and the modern engine does not.',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:5, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:5, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { elementalArmor: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },

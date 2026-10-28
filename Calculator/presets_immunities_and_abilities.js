@@ -244,7 +244,7 @@ definePresets({
   weaponImmunityAfterMissileImmunityCoM2: {
     desc: 'EffectiveDefense order: Missile Immunity replaces the accumulated defense with 100, then Weapon Immunity adds 8. Modern defense rolls only the first 15 dice at To Block and the rest at 30%, so 108 defense blocks 15 + 93×0.3 = 42.9 of 70 missile hits → 27.1; the 100-final chain blocks 40.5 and leaks 29.5.',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:70, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:70, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:70, abilities: { missileImmunity: true, weaponImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 27.100, sdDmgToB: 4.419 },
@@ -1361,7 +1361,7 @@ definePresets({
   magicImmunityCastMagicRangedCoM2: {
     desc: 'Magic Immunity through the cast half on CoM 2, with the innate control off: the admitted [69] request (group 1, with the permanent `magicimmunity` byte F368 C18 reads clear) writes EncMagicImmunity = 30 into CombatEnchantmentFlags, the recalculation\'s enchantment merge folds it into the aggregate, and `if U.EnchantmentFlags[EncMagicImmunity] then U.magicimmunity := True` (Units.RecalculateUnits.pas:1667, $0059FDED) sets the field the magic-ranged defense read asks. 3 magic ranged dice at 100% against defense 0 are all stopped: 0.000. Without that write the field is never set: 3.000 at sd 0.',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:3, type:'magic' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { enchantment_magicImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
@@ -1527,7 +1527,7 @@ definePresets({
   holyBonusRangedCoM2: {
     desc: 'Holy Bonus Ranged (CoM2): HB boosts ranged atk. rtb 1 + HB 2 → 3 hits, 100% hit vs 0 def → 3 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { holyBonus: 2, enchantment_holyBonus: 2 } },
+    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { holyBonus: 2, enchantment_holyBonus: 2 } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -1544,7 +1544,7 @@ definePresets({
   supremeLightCasterRangedCoM2: {
     desc: 'Supreme Light (CoM2): Caster unit gains +2 ranged. rtb 1 → 3, 100% hit vs 0 def → 3 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { supremeLight: true, caster: true } },
+    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, abilities: { supremeLight: true, caster: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -1674,7 +1674,7 @@ definePresets({
   overlandDisciplineDefenseNormalCoM2: {
     desc: 'Overland Discipline (CoM2): normal unit gets +1 defense. 2 missile atk at 100% vs def 1 at 100% block → 1 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { discipline: 'overland' } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
@@ -1682,7 +1682,7 @@ definePresets({
   overlandDisciplineDefenseRegularCoM2: {
     desc: 'Overland Discipline (CoM2): Regular+ gets another +1 defense. 3 missile atk at 100% vs def 2 at 100% block → 1 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, level:'regular', abilities: { discipline: 'overland' } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
@@ -1697,7 +1697,7 @@ definePresets({
   overlandDisciplineVeteranMissileCoM2: {
     desc: 'Overland Discipline (CoM2): Veteran+ gets +1 non-magical ranged. missile 1 + veteran 2 + discipline 1 = 4 → 4 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, level:'veteran', abilities: { discipline: 'overland' } },
+    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, level:'veteran', abilities: { discipline: 'overland' } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
@@ -1705,7 +1705,7 @@ definePresets({
   overlandDisciplineVeteranMagicRangedNoBonusCoM2: {
     desc: 'Overland Discipline (CoM2): Veteran+ does not boost magical ranged. magic 1 + veteran 2 = 3, not 4',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, level:'veteran', abilities: { discipline: 'overland' } },
+    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitChance:70, hp:10, level:'veteran', abilities: { discipline: 'overland' } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -1724,7 +1724,7 @@ definePresets({
   disciplineCastRefusedOnHeroCoM2: {
     desc: 'Discipline (CoM2): the cast is refused on a hero. spells.ini [221] carries NonHero=True, which takes ValidUnitSpellTarget’s table-driven arm at $0053DF46 and returns SPTNoHeroes off the permanent BaseUnits[u].ishero, so the flag never reaches the record and the +1 defense is never applied; base CoM2 has no other route to EncDiscipline. Admit the hero and the defender blocks one of the two hits for 1.000.',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, identity: { isHero:true, baseRace:'High Men', baseFantastic:false },
       abilities: { discipline: 'overland' } },
     rangedCheck: true, rangedDist: 1,
@@ -1733,7 +1733,7 @@ definePresets({
   disciplineCastRefusedOnPermanentFantasticCoM2: {
     desc: 'Discipline (CoM2): the cast is refused on a permanently fantastic unit. SpellTypeGroup=15 (SGUnitBuffNormalUnit) takes the group-15 arm at $0053DC9A, which returns SPTMustBeNormal off the permanent BaseUnits[u].Fantastic; the step reads the running u.fantastic at its own rank, which in the buffs phase is that record. Admit the unit and it blocks one of the two hits for 1.000.',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, identity: { isHero:false, baseRace:'Life', baseFantastic:true },
       abilities: { discipline: 'overland' } },
     rangedCheck: true, rangedDist: 1,
@@ -1757,13 +1757,13 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
-  disciplineCastPrecedesDestinyCoM2: {
-    desc: 'Discipline (CoM2): the Fantastic read is positional, not final. Destiny sets Fantastic and comes after Discipline in the assumed cast order (CLAUDE.md, *Current stat derivation*), so a Discipline cast that precedes Destiny lands: def 0 + Destiny 4 + Discipline 1 = 5, blocking five of the six hits. Reading the finished record instead would refuse the cast for def 4 and 2.000.',
+  disciplineRefusedAfterDestinyCoM2: {
+    desc: 'Discipline (CoM2): Destiny is a conversion of the overland stages (CLAUDE.md, *Rulings*), and the stage after it runs Discipline again on the unit Destiny made Fantastic, whose target screen refuses a group-15 spell on a Fantastic unit (`ValidUnitSpellTarget` $0053DCCF). Discipline is refused: def 0 + Destiny 4 = 4 blocks four of the six hits, 2.000. Discipline in effect would block five, 1.000',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:6, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    a: { modernAttacks: { ranged: { strength:6, type:'missile' } }, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { discipline: 'overland', destiny: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
 
   // --- Destiny ---
@@ -1791,7 +1791,7 @@ definePresets({
   destinyRangedDoublesBaseCoM2: {
     desc: 'Destiny (CoM2): doubles base ranged attack strength. missile 2 becomes 4',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { destiny: true } },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { destiny: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
@@ -1799,21 +1799,21 @@ definePresets({
   destinyFireBreathDoublesCoM2: {
     desc: 'Destiny (CoM2): the doubling reaches Fire Breath ($0059A51F), which the modern engine keeps in its own channel rather than in the ranged field. Melee 0 isolates the breath: strength 3 doubles to 6 at 100% hit vs def 0; without Destiny the same setup deals 3.0. The 30 HP defender keeps both values clear of the HP pool.',
     version: V_COM2,
-    a: { atk:0, modernAttacks: { fireBreath: { strength:3, type:'fire' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { destiny: true } },
+    a: { atk:0, modernAttacks: { fireBreath: { strength:3, type:'fire' } }, hitChance:70, hp:10, abilities: { destiny: true } },
     b: { def:0, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   destinyLightningBreathDoublesCoM2: {
     desc: 'Destiny (CoM2): the doubling reaches Lightning Breath ($0059A559), a channel independent of both ranged and Fire Breath. Melee 0 isolates the breath: strength 4 doubles to 8 at 100% hit vs def 0; without Destiny 4.0. The 30 HP defender keeps both values clear of the HP pool.',
     version: V_COM2,
-    a: { atk:0, modernAttacks: { lightningBreath: { strength:4, type:'lightning' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { destiny: true } },
+    a: { atk:0, modernAttacks: { lightningBreath: { strength:4, type:'lightning' } }, hitChance:70, hp:10, abilities: { destiny: true } },
     b: { def:0, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
   destinyThrownDoublesCoM2: {
     desc: 'Destiny (CoM2): the doubling reaches Thrown ($0059A593), the last of the six doubled attack/HP fields. Melee 0 isolates the Thrown attack: strength 5 doubles to 10 at 100% hit vs def 0; without Destiny 5.0. The 30 HP defender keeps both values clear of the HP pool.',
     version: V_COM2,
-    a: { atk:0, modernAttacks: { thrown: { strength:5, type:'thrown' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { destiny: true } },
+    a: { atk:0, modernAttacks: { thrown: { strength:5, type:'thrown' } }, hitChance:70, hp:10, abilities: { destiny: true } },
     b: { def:0, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
@@ -1871,7 +1871,7 @@ definePresets({
   focusMagicMagicRangedCoM2: {
     desc: 'Focus Magic (CoM2): magical ranged gets +3. magic 4 → 7, 100% hit vs 0 def → 7.0',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:4, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { focusMagic: true } },
+    a: { modernAttacks: { ranged: { strength:4, type:'magic' } }, hitChance:70, hp:10, abilities: { focusMagic: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
@@ -1895,7 +1895,7 @@ definePresets({
   focusMagicConvertsMissileCoM2: {
     desc: 'Focus Magic (CoM2): missile 5 converts to magic 5, bypassing Missile Immunity → 5.0',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:5, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { focusMagic: true } },
+    a: { modernAttacks: { ranged: { strength:5, type:'missile' } }, hitChance:70, hp:10, abilities: { focusMagic: true } },
     b: { hp:10, abilities: { missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
@@ -1903,7 +1903,7 @@ definePresets({
   focusMagicPreservesLowMissileCoM2: {
     desc: 'Focus Magic (CoM2): missile 1 converts to magic at the same strength, bypassing Missile Immunity → 1.0. Raising it to the CoM 1 minimum of 3 would deal 3.0; failing to convert it would deal 0.',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { focusMagic: true } },
+    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { focusMagic: true } },
     b: { hp:10, abilities: { missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
@@ -1911,7 +1911,7 @@ definePresets({
   focusMagicConvertsThrownCoM2: {
     desc: 'Focus Magic (CoM2): thrown 5 converts to magic 5, so ranged mode uses a magical ranged attack and bypasses Missile Immunity → 5.0',
     version: V_COM2,
-    a: { modernAttacks: { thrown: { strength:5, type:'thrown' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { focusMagic: true } },
+    a: { modernAttacks: { thrown: { strength:5, type:'thrown' } }, hitChance:70, hp:10, abilities: { focusMagic: true } },
     b: { hp:10, abilities: { missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
@@ -1940,7 +1940,7 @@ definePresets({
   focusMagicCreatedRangedNoLevelBonusCoM2: {
     desc: 'Focus Magic (CoM2): the level ladder does not reach an attack Focus Magic created. An attack-less unit takes the creation arm and ends holding strength-3 magic ranged, and every attack gate the CoM2 ladder applies to a normal unit reads the permanent record, where this unit has no attack of any kind — so Champion rank adds nothing to the created field. (The hero path is the one that tests the calculated Thrown and Breath instead, and this unit is not a hero.) 3 at 100% hit → 3.0, and the same card at Normal rank reaches the same 3.0. That the rank never reaches the created attack is the assertion.',
     version: V_COM2,
-    a: { atk:0, level:'champion', hitRanged:70, hitThrown:70, hitBreath:70, hp:10,
+    a: { atk:0, level:'champion', hitChance:70, hp:10,
       abilities: { focusMagic: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
@@ -1976,7 +1976,7 @@ definePresets({
   focusMagicDoomGazeCoM2: {
     desc: 'Focus Magic (CoM2): the doomgaze +3 test ($0059A66D) and the ranged-creation branch ($0059A790) are independent tests that both run (Units.RecalculateUnits.pas:873-910), so a doom-gaze unit gains the strength-3 magic ranged attack as well. Ranged mode at 100% To Hit fires that attack and the gaze does not, for 3.0 — against the 5.0 the CoM 1 member of this pair reports for the same unit, whose single branch spends itself on the gaze and creates nothing. Without Focus Magic there is no ranged attack, the exchange falls back to melee and the bare gaze deals 2.0. The gaze half alone is focusMagicDoomGazeBoostCoM2.',
     version: V_COM2,
-    a: { hitRanged:70, hitThrown:70, hitBreath:70, hp:10,
+    a: { hitChance:70, hp:10,
       abilities: { focusMagic: true, doomGaze: 2 } },
     b: { def:0, res:50, hp:10 },
     rangedCheck: true, rangedDist: 1,
@@ -1989,7 +1989,7 @@ definePresets({
   focusMagicDoomGazeRangedBranchCoM2: {
     desc: 'The other half of the same independence: a doom-gaze-only CoM2 unit still gets Focus Magic\'s created strength-3 magic ranged attack ($0059A790), so the +3 gaze clause does not consume it. Ranged mode at 100% hit → 3.0; without Focus Magic the unit has no ranged attack, the exchange falls back to melee and only the bare gaze lands, for 2.0.',
     version: V_COM2,
-    a: { hitRanged:70, hitThrown:70, hitBreath:70, hp:10,
+    a: { hitChance:70, hp:10,
       abilities: { focusMagic: true, doomGaze: 2 } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
@@ -2144,7 +2144,7 @@ definePresets({
   innerPowerLightningResistRangedCoM2: {
     desc: 'Inner Power (CoM2): Lightning Resist unit gets +3 to magical ranged, so magic 2 becomes 5 → 5 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { innerPower: true, lightningResist: true } },
+    a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitChance:70, hp:10, abilities: { innerPower: true, lightningResist: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
@@ -2181,7 +2181,7 @@ definePresets({
     version: V_COM2,
     a: { atk:0, modernAttacks: { thrown: { strength: 3, type: 'thrown' },
       fireBreath: { strength: 5, type: 'fire' } },
-    hitRanged:70, hitThrown:70, hitBreath:70, hp:10,
+    hitChance:70, hp:10,
     abilities: { innerPower: true, fireImmunity: true } },
     b: { def:0, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000 },
@@ -2202,7 +2202,7 @@ definePresets({
   orihalconMagicRangedBonusCoM2: {
     desc: 'Orihalcon (CoM2): magical ranged gets +2 strength, so magic 2 becomes 4 → 4 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, armor:'orihalcon' },
+    a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitChance:70, hp:10, armor:'orihalcon' },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
@@ -2217,7 +2217,7 @@ definePresets({
   orihalconNoMissileBonusCoM2: {
     desc: 'Orihalcon (CoM2): non-magical missile ranged gets no +2 attack bonus, so missile 2 stays 2 → 2 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, armor:'orihalcon' },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, armor:'orihalcon' },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
@@ -2231,7 +2231,7 @@ definePresets({
   orihalconFocusMagicConvertedCoM2: {
     desc: 'Orihalcon (CoM2): Focus Magic preserves missile strength 2 while converting it to magic, then Orihalcon adds +2 → 4 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, armor:'orihalcon', abilities: { focusMagic: true } },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, armor:'orihalcon', abilities: { focusMagic: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
@@ -2310,7 +2310,7 @@ definePresets({
   reinforceMagicMagicRangedCoM2: {
     desc: 'Reinforce Magic (CoM2): magical ranged gets +2 strength, so magic 2 becomes 4 → 4 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { reinforceMagic: true } },
+    a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitChance:70, hp:10, abilities: { reinforceMagic: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
@@ -2318,7 +2318,7 @@ definePresets({
   reinforceMagicMissileNoBonusCoM2: {
     desc: 'Reinforce Magic (CoM2): non-magical missile ranged gets no +2 attack bonus, so missile 2 stays 2 → 2 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { reinforceMagic: true } },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { reinforceMagic: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
@@ -2332,7 +2332,7 @@ definePresets({
   reinforceMagicFocusConvertedCoM2: {
     desc: 'Reinforce Magic (CoM2): Focus Magic preserves missile strength 2 while converting it to magic, then Reinforce Magic adds +2 → 4 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { reinforceMagic: true, focusMagic: true } },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, abilities: { reinforceMagic: true, focusMagic: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
@@ -2441,7 +2441,7 @@ definePresets({
   tacticianHeroRangedCoM2: {
     desc: 'Tactician (CoM2): hero gets +2 to ranged attack strength. missile 1 becomes 3 → 3 dmg',
     version: V_COM2,
-    a: { identity: { isHero: true }, modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { tactician: true } },
+    a: { identity: { isHero: true }, modernAttacks: { ranged: { strength:1, type:'missile' } }, hitChance:70, hp:10, abilities: { tactician: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -2449,7 +2449,7 @@ definePresets({
   tacticianHeroThrownUnchangedCoM2: {
     desc: 'Tactician (CoM2) writes only conventional ranged: a hero\'s Thrown 1 stays 1 instead of receiving +2.',
     version: V_COM2,
-    a: { identity: { isHero: true }, atk:0, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10,
+    a: { identity: { isHero: true }, atk:0, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10,
       abilities: { tactician: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },

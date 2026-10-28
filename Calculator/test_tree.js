@@ -26,7 +26,7 @@ const TEST_TREE = [
       { name: 'Darkness / True Light', keys: ['darknessDeathVsLife', 'darknessZeroMeleeMoM131', 'darknessZeroThrownMoM131', 'cloudOfShadowDarknessMoM131','trueLightDeathVsLife', 'trueLightDeathVsLifeWarlord', 'trueLightWarlordIllusionToHit', 'trueLightReadsRealmAtItsOwnBlockWarlord', 'trueLightSeesDestinysPermanentLifeRealmWarlord', 'sanctifyTrueLightWarlord', 'sanctifyClergyFantasticWarlord', 'darknessDeathArmReachesChaosChannelsUndeadNoHealCoM2', 'darknessDeathArmStaysScalarChaosChannelsUndeadNoHealCoM'] },
       { name: 'Death gaze', keys: ['deathGazeBasic', 'deathGazeMultiFig', 'deathGazeDeathImmunity', 'deathGazeMagicImmunity', 'deathGazeStoningImmunityNotBlocked', 'deathGazeHighRes'] },
       { name: 'Death touch', keys: ['deathTouchBasic', 'deathTouchDeathImmune', 'deathTouchMagicImmune', 'deathTouchHighRes', 'deathTouchStoningImmunityNotBlocked', 'deathTouchMultiFig', 'deathTouchRighteousness'] },
-      { name: 'Discipline', keys: ['combatDisciplineNegateSavesFromLethalFirstStrikeCoM2', 'disciplineCastPrecedesDestinyCoM2', 'disciplineCastReachesHeroWarlord', 'disciplineCastRefusedOnHeroCoM2', 'disciplineCastRefusedOnPermanentFantasticCoM2', 'disciplineCastRefusedOnPermanentFantasticWarlord', 'overlandDisciplineDefenseNormalCoM2', 'overlandDisciplineDefenseRegularCoM2', 'overlandDisciplineVeteranMeleeCoM2', 'overlandDisciplineVeteranMagicRangedNoBonusCoM2', 'overlandDisciplineVeteranMissileCoM2'] },
+      { name: 'Discipline', keys: ['combatDisciplineNegateSavesFromLethalFirstStrikeCoM2', 'disciplineRefusedAfterDestinyCoM2', 'disciplineCastReachesHeroWarlord', 'disciplineCastRefusedOnHeroCoM2', 'disciplineCastRefusedOnPermanentFantasticCoM2', 'disciplineCastRefusedOnPermanentFantasticWarlord', 'overlandDisciplineDefenseNormalCoM2', 'overlandDisciplineDefenseRegularCoM2', 'overlandDisciplineVeteranMeleeCoM2', 'overlandDisciplineVeteranMagicRangedNoBonusCoM2', 'overlandDisciplineVeteranMissileCoM2'] },
       { name: 'Dispel Evil', keys: ['dispelEvilBasicDC', 'dispelEvilUndead', 'dispelEvilUndeadRosterSwordsmen', 'dispelEvilNormalImmune', 'dispelEvilMagicImmune', 'dispelEvilHighRes', 'dispelEvilChaosChanneled', 'dispelEvilChaos', 'dispelEvilMultiFig', 'dispelEvilThrown', 'dispelEvilRanged'] },
       { name: 'Doom damage', keys: ['doomDamageRanged', 'doomDamageThrownAffected', 'doomDamageCounterCoM1',
         'doomStoningGazeCoM1', 'doomStoningGazeAbsentCoM1', 'doomStoningGazeMinotaursCoM1'] },
@@ -510,7 +510,7 @@ const TEST_TREE = [
         keys: [
           'combatDisciplineNegateSavesFromLethalFirstStrikeCoM2',
           'combatDisciplineNegateClearedByHierophanyWarlord',
-          'disciplineCastPrecedesDestinyCoM2',
+          'disciplineRefusedAfterDestinyCoM2',
           'disciplineCastReachesHeroWarlord',
           'disciplineCastRefusedOnHeroCoM2',
           'disciplineCastRefusedOnPermanentFantasticCoM2',
