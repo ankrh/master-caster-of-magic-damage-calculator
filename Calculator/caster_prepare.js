@@ -105,6 +105,8 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
   0x0053E481: name => `${name} cannot be cast on a unit with Illusion Immunity`,
   0x0053E4BF: name => `${name} cannot be cast on a unit with Cause Fear`,
   0x0053E4FA: name => `${name} cannot be cast on a unit with Invisibility`,
+  0x0053E5A4: name => `${name} cannot be cast on a unit that already has Weapon Immunity and is `
+    + 'Non-Corporeal',
   0x0065978B: name => `${name} cannot be cast while its caster holds Holy Arms`,
   0x006594CC: name => `${name} needs a normal unit of its caster's own army to cast on, and this `
     + "unit's type is Fantastic",

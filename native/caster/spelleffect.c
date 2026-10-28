@@ -147,7 +147,7 @@ static void SpellEffect_common_tail(CasterEngineState *g,int64_t sp,int64_t w,
 // dispatch to the spell's arm, and the common tail. The arms ported are the unit enchantments' of
 // groups 1 and 15 (F250.2.overland-store.reconstruction.md, the store;
 // F250.2.truesight-continuation.reconstruction.md, *Overland group-1 continuation*), with
-// Destiny's body (F276-source.evidence.md) but not Wraith Form's (F299.evidence.md), Chaos
+// Destiny's body (F276-source.evidence.md) and Wraith Form's (F299.evidence.md), Chaos
 // Channels' (F346.evidence.md) and Lycanthropy's; the dispatch halts where it reaches another.
 // `cause` is the translation's: the cause of the store the arm makes, its request's. `drawn` is the
 // enchantment the outcome of the arm's random draw stores, which the request states (CLAUDE.md,
@@ -191,8 +191,13 @@ static void SpellEffect(CasterEngineState *g,int64_t sp,int64_t w,int32_t cause,
       const Rec_BaseUnits *d=base_unit(g,u);
       RecalculateUnits(g,0,d->plane,d->overlandx,d->overlandy); // $005C4E70..$005C4F00
     }
-    if(sp==SP_WRAITH_FORM)                                      // $005C4F05..$005C4F12
-      NOT_PORTED("SpellEffect's Wraith Form body ($005C4F12..$005C4FA2)");
+    // Wraith Form's body (F299.evidence.md, A): it clears the combat layer of Web and Frozen on
+    // the permanent record, which the recalculation's whole-record copy then carries.
+    if(sp==SP_WRAITH_FORM){                                     // $005C4F05..$005C4F12
+      PUT(base_unit(g,u),webleft,0,cause,0x005C4F3A);
+      PUT_AT(base_unit(g,u),CombatEnchantmentFlags,ENC_WEB-1,0,cause,0x005C4F6A);
+      PUT_AT(base_unit(g,u),CombatEnchantmentFlags,ENC_FROZEN-1,0,cause,0x005C4F9A);
+    }
     const Rec_BaseUnits *b=base_unit(g,u);
     RecalculateUnits(g,0,b->plane,b->overlandx,b->overlandy);   // $005C4FA2..$005C5032
     SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost);          // $005C5037

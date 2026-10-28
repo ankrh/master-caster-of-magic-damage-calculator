@@ -36,9 +36,9 @@ apply the same decision.
 ### Later: Warlord
 
 Warlord rows, and the Warlord halves of rows shared with CoM2; they become a Warlord plan when
-Warlord starts. The CoM2 halves are in: F463 (F229, F360), F464 (F283, F293,
-F299), *CoM2 control set* (F380, F381, F378, F334), F860 (F495)
-and F862 (F270). The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and
+Warlord starts. The CoM2 halves are in: F463 (F229, F360), F464 (F283, F293),
+*CoM2 control set* (F380, F381, F378, F334), F860 (F495)
+and F862 (F270); F299's is done. The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and
 F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 
 | # | Subtask | Next outcome |
@@ -283,8 +283,8 @@ Split by request family before starting, against *CoM2 control set*. The CoM2 re
 `F856.1.evidence.md`, `F856.2.evidence.md`, `F856.3.evidence.md` and `F856.5.evidence.md`) and the overland store (`F250.2.overland-store.reconstruction.md`), all
 under `Reference docs/Caster binary/`, applying the Guardian Spirit decision above. Re-check
 whether the caster of the globals frame's combat enchantments matters in this version, and bring
-it to the user if it does (user condition, 2026-09-29). Includes the CoM2 halves of F283, F293
-and F299, and base CoM2 Discipline (formerly C13.a): spell [221]
+it to the user if it does (user condition, 2026-09-29). Includes the CoM2 halves of F283 and F293,
+and base CoM2 Discipline (formerly C13.a): spell [221]
 (`SpellTypeGroup=15`, combat, `EnchantmentID=56`, `NonHero=True`) through its native admission,
 combat carrier and continuation, with the Discipline stat package and the Negate First Strike
 reader; `F264.1.evidence.md` ends before the validator's realm/immunity tail, so establish whether
@@ -293,10 +293,10 @@ Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on CoM2 onc
 `@Spells@SpellEffect` is ported in `native/caster/spelleffect.c` (entry `SpellEffect(g, sp, w,
 cause, draw)`, on `Vars.SpellTargetUnit`): its prefix with `OverlandBaseCost` and `TimeStop`, the
 dispatch down to Lycanthropy's arm, the group 1/15 unit-enchantment arm (generic store,
-continuation, Destiny's body from `F276-source.evidence.md`, `RecalculateUnits(False, p, x, y)`)
-but for Wraith Form's body (`$005C4F12..$005C4FA2`, `F299.evidence.md`), Chaos Channels' arm
+continuation, Destiny's body from `F276-source.evidence.md`, Wraith Form's from `F299.evidence.md`,
+`RecalculateUnits(False, p, x, y)`), Chaos Channels' arm
 (`ChaosChannelsEffect` with the request's stated draw, `F346.evidence.md`), and the common tail
-with `Checkfordrowning`. It halts NOT_PORTED at the other arms, at Wraith Form's body, at Power Link's gain, the Seismic Mastery trigger, the Fairy Ring summons and a drowned
+with `Checkfordrowning`. It halts NOT_PORTED at the other arms, at Power Link's gain, the Seismic Mastery trigger, the Fairy Ring summons and a drowned
 unit's `UnitDies`, and at `OverlandBaseCost`'s item cost (spells 207, 211) and spell 213's
 plane-ratio scaling; a slider spell halts SUPPORT_GAP on the unstated `OverlandSlider`.
 The request list is `COM2_REQUESTS` (`Calculator/control_tables.js`), packed by
@@ -304,7 +304,7 @@ The request list is `COM2_REQUESTS` (`Calculator/control_tables.js`), packed by
 the overland group 1/15 enchantments (family D: Resist Elements, Elemental Armor, Iron Skin, Resist
 Magic, Guardian Wind, Invisibility, Magic Immunity, True Sight, Bless, Lionheart, Invulnerability,
 Cloak of Fear, Immolation, Endurance, Land Linking, Focus Magic, Spell Lock, Holy Weapon, Holy
-Armor, Flame Blade, overland Discipline, Heroism, Flight) and the combat ones (family E: Haste,
+Armor, Flame Blade, overland Discipline, Heroism, Flight, Wraith Form) and the combat ones (family E: Haste,
 Mystic Surge, Discipline cast in combat), and the overland conversions (family H: the Chaos
 Channels outcomes, the Undead marker, Animated earlier, Blood Lust and Destiny), each with its write
 cause (`CASTER_REQUEST_CAUSES`); the overland casts are refused on card b's side (`Checkfordrowning` recalculates card a's
@@ -331,8 +331,8 @@ a select of Necromancy or Animate Dead) cast nothing and run on both cards; the 
 read a trial record without the card's other requests (`raising_refusal`). A Chaos Channels
 outcome no draw stands for is refused at `ChaosChannelsEffect`'s test; a request Destiny's
 `RemoveNormalUniteffects` clears is cast again in the next stage, or, for a Chaos Channels outcome,
-refused (`requests_out_of_effect`). Not ported: the combat-stage returns (family J), the requests
-of a Combat Summoned unit, and Wraith Form (its `SpellEffect` body).
+refused (`requests_out_of_effect`). Not ported: the combat-stage returns (family J) and the requests
+of a Combat Summoned unit.
 The stated wizard state (family C) is in, translated into `GD.Wizards[0..13]`, `GD.Events` and the
 aura table and read by the ported `RecalculateUnits`, with the control table reshaped; the
 `COM2_CONTROLS` rows that remain unported are the requests and the city, click and combat-start
@@ -697,7 +697,8 @@ now. The two configured siblings are modelled: `EnduranceHpBonus=4` and `Lionhea
 
 ### F299 — Wraith Form has no step in any engine
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the Warlord port: resolve within or after F466. The shared `Caster.exe` arm is
+ported from `Reference docs/Caster binary/F299.evidence.md`; Warlord's script writes remain.
 
 Category: **faithfulness**. Filed 2026-09-16 on the user's approval, split out of C09.c so the
 terrain keys could migrate without it.

@@ -247,9 +247,9 @@ function casterCustomSection(state, version, unsupported) {
 // `requests` lists the keys of the request list's rows (COM2_REQUESTS, `control_tables.js`) whose
 // cast the module executes: its screens, its effect routine and that routine's continuation
 // (native/caster/requests.c): the overland unit enchantments `SpellEffect`'s group 1 and 15 arm
-// stores (native/caster/spelleffect.c), Blood Lust and Destiny among them, the other overland
-// conversions (the Chaos Channels outcomes, through `SpellEffect`'s spell-93 arm, and the stages of
-// the Undead marker and Animated earlier, which cast nothing), and the combat ones
+// stores (native/caster/spelleffect.c), Blood Lust, Destiny and Wraith Form among them, the other
+// overland conversions (the Chaos Channels outcomes, through `SpellEffect`'s spell-93 arm, and the
+// stages of the Undead marker and Animated earlier, which cast nothing), and the combat ones
 // `CombatSpellEffect`'s group 1 and 15 store makes (native/caster/combat_spells.c): Haste, Mystic
 // Surge and Discipline cast in combat; and the curses its resistance roll and curse stores make:
 // Mind Storm, the Warp Creature outcomes, Vertigo, Weakness, Black Sleep, Shatter and Mislead.
@@ -267,7 +267,7 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
       'discipline', 'heroism', 'enchantment_flying', 'haste', 'mysticSurge', 'mindStorm',
       'warpResist', 'warpAttack', 'warpDefense', 'vertigo', 'weakness', 'blackSleep', 'shatter',
       'mislead', 'ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'animatedEarlierWay',
-      'bloodLust', 'destiny']),
+      'bloodLust', 'destiny', 'wraithForm']),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
@@ -475,7 +475,7 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   shatter: 'shatter', mislead: 'misfortuneAura',
   ccDefense: 'chaosChannelsArmor', ccFireBreath: 'chaosChannelsBreath',
   ccFlight: 'chaosChannelsFlight', undead: 'undead', animatedEarlierWay: 'animated',
-  bloodLust: 'bloodLust', destiny: 'destiny',
+  bloodLust: 'bloodLust', destiny: 'destiny', wraithForm: 'wraithForm',
 });
 
 // The enchantment each row marking an outcome of a spell drawn at random stores, which the
