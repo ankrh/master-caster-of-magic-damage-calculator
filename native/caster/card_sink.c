@@ -196,7 +196,6 @@ __attribute__((export_name("native_click_card")))
 int32_t native_click_card(void){
   trace_begin(0);
   card_records=(typeof(card_records)){0};
-  closing_begin();
   SolveStatus status=click_run(-1,1);
   for(int side=0;side<2&&!status;side++)status=click_start_hp(side,&card.start_hp[side]);
   if(!status)status=card_terminal_run();

@@ -1,7 +1,7 @@
 // The native card's phase rows, riders and chains on MoM 1.31 probe clicks (`portResolve131`,
 // the card as the page computes it, `dosNativeCard`), and the two sinks of one native plan: the
 // card's distributions and the matrix's means, in MoM 1.31 (`native_card_resolve`,
-// `native_plan_solve`) and in CoM2 (`native_click_card`, `native_click_means`), and the CoM2
+// `native_plan_solve`) and in CoM2 (`native_click_card`, `native_click_solve_means`), and the CoM2
 // card's rider chains.
 
 'use strict';

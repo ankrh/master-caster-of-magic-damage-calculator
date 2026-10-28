@@ -523,11 +523,12 @@ function casterMatrixSeed(attackerKey, defenderKey, ranged, distance) {
 // (casterNativeCardResolve): each row's engine state kept as its card's (native_click_keep_input),
 // and the click planned at the globals' distance with the matrix's kind of attack, `isRanged`,
 // which the globals' Ranged attack control states. A refused click is its statement
-// (casterClickOutcome), `{ refusal }` or `{ invalid }`. An admitted click is solved exactly within
-// `exactTimeoutMs` of the solve's start (none where undefined); where the solve stops at the
-// deadline or at memory, the same plan is sampled ENGINE_MATRIX_SAMPLES times from the cell's seed
-// (casterMatrixSeed). The cell is then `{ means, caps, sampled }`: each side's mean net HP loss
-// and its HP at the start of the attack (native_click_means). A support gap the module reaches, or
+// (casterClickOutcome), `{ refusal }` or `{ invalid }`. An admitted click's means are solved
+// exactly within `exactTimeoutMs` of the solve's start (none where undefined;
+// native_click_solve_means); where the solve stops at the deadline or at memory, the same plan is
+// sampled ENGINE_MATRIX_SAMPLES times from the cell's seed (casterMatrixSeed) and the means taken
+// over the sampled bank (native_click_means). The cell is then `{ means, caps, sampled }`: each
+// side's mean net HP loss and its HP at the start of the attack. A support gap the module reaches, or
 // a native gap, is `{ unsupported }`; any other status halts.
 function casterNativeMatrixCell(wasm, matrix, attackerIndex, defenderIndex, context,
   { isRanged, exactTimeoutMs }) {
@@ -551,14 +552,14 @@ function casterNativeMatrixCell(wasm, matrix, attackerIndex, defenderIndex, cont
       throw new Error(`Caster matrix: the module admitted a ${isRanged ? 'melee' : 'ranged'} click.`);
     }
     const deadline = exactTimeoutMs === undefined ? -1 : performance.now() + exactTimeoutMs;
-    let status = nativeCall(wasm, 'native_click_solve', [deadline]);
+    let status = nativeCall(wasm, 'native_click_solve_means', [deadline]);
     const sampled = status === SOLVE.DEADLINE || status === SOLVE.CAPACITY;
     if (sampled) {
       status = nativeCall(wasm, 'native_click_sample', [ENGINE_MATRIX_SAMPLES,
         casterMatrixSeed(matrix.keys.a[attackerIndex], matrix.keys.b[defenderIndex], isRanged,
           distance)]);
+      if (status === SOLVE.OK) status = nativeCall(wasm, 'native_click_means');
     }
-    if (status === SOLVE.OK) status = nativeCall(wasm, 'native_click_means');
     if (status === SOLVE.NATIVE_GAP) return { unsupported: [CASTER_NATIVE_GAP_REASON] };
     if (status !== SOLVE.OK) {
       const name = Object.keys(SOLVE).find(key => SOLVE[key] === status);

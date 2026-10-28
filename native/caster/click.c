@@ -145,30 +145,38 @@ static int Rangedattackvalid(CasterEngineState *g,int64_t u,int64_t u2,int64_t *
 
 // --- The battle ---
 
-// Keeps the engine state the last preparation left (prep_state) as card `side`'s, 0 for A and 1
-// for B.
-__attribute__((export_name("native_click_keep")))
-void native_click_keep(int32_t side){
-  if(side<0||side>1)HALT("native_click_keep: no card of that side.");
-  click_input[side]=prep_state;
-}
-// Keeps the engine state at `pointer` in the input region (native_input_reserve), which an earlier
-// preparation left and the matrix's loader placed there (casterNativeMatrixLoad,
-// Calculator/caster_card.js), as card `side`'s.
-__attribute__((export_name("native_click_keep_input")))
-void native_click_keep_input(int32_t side,int32_t pointer){
-  if(side<0||side>1)HALT("native_click_keep_input: no card of that side.");
-  const CasterEngineState *state=native_input_at(pointer,sizeof(CasterEngineState));
-  if(!state||((uint32_t)pointer&(_Alignof(CasterEngineState)-1)))
-    HALT("native_click_keep_input: no engine state at that pointer.");
-  click_input[side]=*state;
-}
+// Forgets the closing recalculations made from side `side`'s kept state (closing,
+// native/caster/terminal.c).
+static void closing_forget(int side);
 
 // Whether the `n` bytes at `a` and `b` are the same.
 static int bytes_same(const void *a,const void *b,uint32_t n){
   const uint8_t *x=a,*y=b;
   for(uint32_t i=0;i<n;i++)if(x[i]!=y[i])return 0;
   return 1;
+}
+
+// Keeps the engine state the last preparation left (prep_state) as card `side`'s, 0 for A and 1
+// for B.
+__attribute__((export_name("native_click_keep")))
+void native_click_keep(int32_t side){
+  if(side<0||side>1)HALT("native_click_keep: no card of that side.");
+  click_input[side]=prep_state;
+  closing_forget(side);
+}
+// Keeps the engine state at `pointer` in the input region (native_input_reserve), which an earlier
+// preparation left and the matrix's loader placed there (casterNativeMatrixLoad,
+// Calculator/caster_card.js), as card `side`'s; where it is the state the side already keeps, the
+// closing recalculations made from it are kept too.
+__attribute__((export_name("native_click_keep_input")))
+void native_click_keep_input(int32_t side,int32_t pointer){
+  if(side<0||side>1)HALT("native_click_keep_input: no card of that side.");
+  const CasterEngineState *state=native_input_at(pointer,sizeof(CasterEngineState));
+  if(!state||((uint32_t)pointer&(_Alignof(CasterEngineState)-1)))
+    HALT("native_click_keep_input: no engine state at that pointer.");
+  if(bytes_same(state,&click_input[side],sizeof(CasterEngineState)))return;
+  click_input[side]=*state;
+  closing_forget(side);
 }
 
 // The battle of the kept states: card A's, with card B's unit, unit 2, from card B's. The combat
@@ -340,12 +348,18 @@ static SolveStatus card_step_close(const CasterStep *s);
 static SolveStatus card_row_begin(const FrontierRow *row,int as);
 static SolveStatus card_book(int target,int64_t damage,int64_t entry,double p);
 
+// The means' fold of a final record pair (native/caster/terminal.c): `next`, made from the current
+// bank's row `row` with probability `p` by the plan's last step, weighed into each side's mean.
+static SolveStatus click_fold(const FrontierRow *row,const FrontierRow *next,double p);
+
 // Keeps `next`, made from the current bank's row `row` with probability `p`, in bank `dst`: on the
 // means' run with the row's probability times `p`, and on the card's with the row's histories
 // weighted by `p`, side `healer`'s (unless negative) shifted by the `raw` drain and the `healed` HP
-// its heals made.
+// its heals made. A negative `dst` is the means' run of the plan's last step, whose records are
+// final: `next` is folded into the means (click_fold) and not kept.
 static SolveStatus click_keep_heal(int dst,const FrontierRow *row,FrontierRow *next,double p,
                                    int healer,int64_t raw,int64_t healed){
+  if(dst<0)return click_fold(row,next,p);
   int32_t kept;
   SolveStatus status=frontier_keep(dst,next,row->mass*p,&kept);
   if(status||!frontier.card)return status;
@@ -358,10 +372,13 @@ static SolveStatus click_keep(int dst,const FrontierRow *row,FrontierRow *next,d
   return click_keep_heal(dst,row,next,p,-1,0,0);
 }
 
-// `Dealdamage(u, normal, undead, irrec, False)` of the result `kind` on side `side` of `row`.
+// `Dealdamage(u, normal, undead, irrec, False)` of the result `kind` on side `side`'s row words `w`.
+static SolveStatus click_deal_words(int side,int64_t *w,const int64_t *kind){
+  return Dealdamage(side,w,kind[DAMAGE_normal],kind[DAMAGE_undead],kind[DAMAGE_irrecoverable]);
+}
+// The same on side `side` of `row`.
 static SolveStatus click_deal(FrontierRow *row,int side,const int64_t *kind){
-  return Dealdamage(side,row->side[side],kind[DAMAGE_normal],kind[DAMAGE_undead],
-    kind[DAMAGE_irrecoverable]);
+  return click_deal_words(side,row->side[side],kind);
 }
 
 // Step `s`'s `ApplyAttack` outcomes on a row whose attacker words are `attacker` and whose target
@@ -410,7 +427,8 @@ static SolveStatus click_call_outcomes(const CasterStep *s,const int64_t *attack
   return SOLVE_OK;
 }
 
-// Step `s` on the row `row`, into bank `dst`.
+// Step `s` on the row `row`, into bank `dst`, or folded into the means where `dst` is negative
+// (click_keep_heal).
 static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst){
   SolveStatus status;
   const FrontierOutcome *list;
@@ -551,6 +569,19 @@ static SolveStatus click_step_run(const CasterStep *s){
   }
   if((status=frontier_finish(dst)))return status;
   return frontier.card?card_step_close(s):SOLVE_OK;
+}
+// Runs step `s`, the plan's last, over the current bank's rows on the means' run, polling the
+// deadline every 32 rows: each record pair it leaves is final, and is folded into the means
+// (click_fold) rather than kept.
+static SolveStatus click_step_fold(const CasterStep *s){
+  int src=frontier.current;
+  if(frontier.card)HALT("click_step_fold: the card's run keeps its last step's rows.");
+  for(int n=0;n<frontier.row_count[src];n++){
+    if((n&31)==0&&frontier_deadline_hit())return SOLVE_DEADLINE;
+    SolveStatus status=click_row(s,&frontier.rows[src].at[n],-1);
+    if(status)return status;
+  }
+  return SOLVE_OK;
 }
 
 // The plan's run, on the card's run (`card_run`) into the card sink: the frontier seeded with the
