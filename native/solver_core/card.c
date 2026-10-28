@@ -2,11 +2,11 @@
 // (plan_run, native/plan.c) runs over the frontier in card mode, its phase and Cause Fear records,
 // and the rider captures (native/card_sink.c tallies them).
 // Part of the engine module; included by native/engine.c, not compiled alone.
-// The frontier's steps call it where they book an outcome (frontier_expand), finish a bank
-// (frontier_finish), build a strike's components and draw its Fear and heals, and, in the
-// exchange's steps and the terminal pass, where each side's final record and histories are known
-// (native/terminal.c). Every distribution is a sum of row probabilities times outcome
-// probabilities; nothing is sampled and nothing is pruned.
+// The frontier's steps call it where they book an outcome (frontier_expand), finish a bank that
+// ends a phase (card_destroyed, after frontier_finish), build a strike's components and draw its
+// Fear and heals, and, in the exchange's steps and the terminal pass, where each side's final
+// record and histories are known (native/terminal.c). Every distribution is a sum of row
+// probabilities times outcome probabilities; nothing is sampled and nothing is pruned.
 
 // A distribution over the integers from `low`: `count` bins in `bins`.
 typedef struct { BUFFER(double) bins; int64_t low; int32_t count; } CardDist;
@@ -24,7 +24,26 @@ static struct {
   int64_t start_hp[2];
 } card;
 
-static void card_start(void){card=(typeof(card)){.fear_record=-1};}
+// A strike's rider captures as the strike cache keeps them on the card's run (capture_store): each
+// target rider's `width` probabilities from `start` of capture_scratch.capture_pool.
+typedef struct { int32_t start[CARD_RIDER_TARGETS],width[CARD_RIDER_TARGETS]; } RiderCaptures;
+// The card's scratch buffers, in the arena: each target rider's damage distribution, by value, in
+// the strike last built (capture_reset) or taken from the strike cache (capture_restore), a copy of
+// an earlier strike's, and a convolution's work; and each strike cache entry's rider captures and
+// their probabilities.
+static struct {
+  Doubles capture[CARD_RIDER_TARGETS],first_capture[CARD_RIDER_TARGETS],capture_work;
+  int32_t capture_width[CARD_RIDER_TARGETS],first_width[CARD_RIDER_TARGETS];
+  BUFFER(RiderCaptures) captures;
+  Doubles capture_pool;
+  int32_t captures_count,capture_pool_count;
+} capture_scratch;
+
+// Starts the card's run (frontier_engine_start): its records and its scratch buffers emptied.
+static void card_start(void){
+  card=(typeof(card)){.fear_record=-1};
+  capture_scratch=(typeof(capture_scratch)){0};
+}
 
 // Adds `p` at `value` of distribution `index`, growing it at either end.
 static SolveStatus card_add(int index,int64_t value,double p){
@@ -81,16 +100,16 @@ static SolveStatus card_fear(int side,int64_t removed,double weight){
 }
 
 // --- Rider captures ---
-// Each target rider's distribution in the strike a build makes, in scratch.capture, by value
-// (native/card_sink.c, *Riders*).
+// Each target rider's distribution in the strike a build makes, in capture_scratch.capture, by
+// value (native/card_sink.c, *Riders*).
 
 // Each capture the rider at 0 with certainty.
 static SolveStatus capture_reset(void){
   for(int key=0;key<CARD_RIDER_TARGETS;key++){
-    SolveStatus status=buffer_fit(scratch.capture[key],1);
+    SolveStatus status=buffer_fit(capture_scratch.capture[key],1);
     if(status)return status;
-    scratch.capture[key].at[0]=1;
-    scratch.capture_width[key]=1;
+    capture_scratch.capture[key].at[0]=1;
+    capture_scratch.capture_width[key]=1;
   }
   return SOLVE_OK;
 }
@@ -98,75 +117,78 @@ static SolveStatus capture_reset(void){
 static SolveStatus capture_set(int key,const double *dist,int64_t width,int64_t stride){
   int64_t span=(width-1)*stride+1;
   if(width<1||stride<0||span>INT32_MAX)return SOLVE_CAPACITY;
-  SolveStatus status=buffer_fit(scratch.capture[key],span);
+  SolveStatus status=buffer_fit(capture_scratch.capture[key],span);
   if(status)return status;
-  double *at=scratch.capture[key].at;
+  double *at=capture_scratch.capture[key].at;
   for(int64_t v=0;v<span;v++)at[v]=0;
   for(int64_t k=0;k<width;k++)at[k*stride]+=dist[k];
-  scratch.capture_width[key]=(int32_t)span;
+  capture_scratch.capture_width[key]=(int32_t)span;
   return SOLVE_OK;
 }
 // Adds to rider `key`'s capture an independent component of the `width` probabilities `dist`,
 // entry k at the value k * stride + shift.
 static SolveStatus capture_convolve(int key,const double *dist,int64_t width,int64_t stride,
                                     int64_t shift){
-  int64_t had=scratch.capture_width[key],span=had+(width-1)*stride+shift;
+  int64_t had=capture_scratch.capture_width[key],span=had+(width-1)*stride+shift;
   if(width<1||stride<0||shift<0||span>INT32_MAX)return SOLVE_CAPACITY;
-  SolveStatus status=buffer_fit(scratch.capture_work,span);
-  if(!status)status=buffer_fit(scratch.capture[key],span);
+  SolveStatus status=buffer_fit(capture_scratch.capture_work,span);
+  if(!status)status=buffer_fit(capture_scratch.capture[key],span);
   if(status)return status;
-  double *work=scratch.capture_work.at;
-  const double *at=scratch.capture[key].at;
+  double *work=capture_scratch.capture_work.at;
+  const double *at=capture_scratch.capture[key].at;
   for(int64_t v=0;v<span;v++)work[v]=0;
   for(int64_t i=0;i<had;i++)if(at[i]>0)
     for(int64_t k=0;k<width;k++)if(dist[k]>0)work[i+k*stride+shift]+=at[i]*dist[k];
-  for(int64_t v=0;v<span;v++)scratch.capture[key].at[v]=work[v];
-  scratch.capture_width[key]=(int32_t)span;
+  for(int64_t v=0;v<span;v++)capture_scratch.capture[key].at[v]=work[v];
+  capture_scratch.capture_width[key]=(int32_t)span;
   return SOLVE_OK;
 }
 // Keeps the capture as the first of two strikes whose riders add (card_riders_pair).
 static SolveStatus capture_keep(void){
   for(int key=0;key<CARD_RIDER_TARGETS;key++){
-    int32_t width=scratch.capture_width[key];
-    SolveStatus status=buffer_fit(scratch.first_capture[key],width);
+    int32_t width=capture_scratch.capture_width[key];
+    SolveStatus status=buffer_fit(capture_scratch.first_capture[key],width);
     if(status)return status;
-    for(int32_t v=0;v<width;v++)scratch.first_capture[key].at[v]=scratch.capture[key].at[v];
-    scratch.first_width[key]=width;
+    for(int32_t v=0;v<width;v++)
+      capture_scratch.first_capture[key].at[v]=capture_scratch.capture[key].at[v];
+    capture_scratch.first_width[key]=width;
   }
   return SOLVE_OK;
 }
-// Keeps the capture in scratch.capture_pool as a strike cache entry's rider captures, whose index
-// + 1 in scratch.captures is `*kept`.
+// Keeps the capture in capture_scratch.capture_pool as a strike cache entry's rider captures,
+// whose index + 1 in capture_scratch.captures is `*kept`.
 static SolveStatus capture_store(int32_t *kept){
   RiderCaptures made;
-  int64_t end=scratch.capture_pool_count;
+  int64_t end=capture_scratch.capture_pool_count;
   for(int key=0;key<CARD_RIDER_TARGETS;key++){
     if(end>INT32_MAX)return SOLVE_CAPACITY;
-    made.start[key]=(int32_t)end;made.width[key]=scratch.capture_width[key];
+    made.start[key]=(int32_t)end;made.width[key]=capture_scratch.capture_width[key];
     end+=made.width[key];
   }
   SolveStatus status;
   if(end>INT32_MAX)return SOLVE_CAPACITY;
-  if((status=buffer_fit(scratch.capture_pool,end))||
-    (status=buffer_fit(scratch.captures,(int64_t)scratch.captures_count+1)))return status;
+  if((status=buffer_fit(capture_scratch.capture_pool,end))||
+    (status=buffer_fit(capture_scratch.captures,(int64_t)capture_scratch.captures_count+1)))
+    return status;
   for(int key=0;key<CARD_RIDER_TARGETS;key++)
     for(int32_t v=0;v<made.width[key];v++)
-      scratch.capture_pool.at[made.start[key]+v]=scratch.capture[key].at[v];
-  scratch.capture_pool_count=(int32_t)end;
-  scratch.captures.at[scratch.captures_count]=made;
-  *kept=++scratch.captures_count;
+      capture_scratch.capture_pool.at[made.start[key]+v]=capture_scratch.capture[key].at[v];
+  capture_scratch.capture_pool_count=(int32_t)end;
+  capture_scratch.captures.at[capture_scratch.captures_count]=made;
+  *kept=++capture_scratch.captures_count;
   return SOLVE_OK;
 }
-// Makes the capture the rider captures `kept` (an index + 1 in scratch.captures) capture_store kept.
+// Makes the capture the rider captures `kept` (an index + 1 in capture_scratch.captures)
+// capture_store kept.
 static SolveStatus capture_restore(int32_t kept){
-  const RiderCaptures *made=&scratch.captures.at[kept-1];
+  const RiderCaptures *made=&capture_scratch.captures.at[kept-1];
   for(int key=0;key<CARD_RIDER_TARGETS;key++){
     int32_t width=made->width[key];
-    SolveStatus status=buffer_fit(scratch.capture[key],width);
+    SolveStatus status=buffer_fit(capture_scratch.capture[key],width);
     if(status)return status;
-    const double *at=scratch.capture_pool.at+made->start[key];
-    for(int32_t v=0;v<width;v++)scratch.capture[key].at[v]=at[v];
-    scratch.capture_width[key]=width;
+    const double *at=capture_scratch.capture_pool.at+made->start[key];
+    for(int32_t v=0;v<width;v++)capture_scratch.capture[key].at[v]=at[v];
+    capture_scratch.capture_width[key]=width;
   }
   return SOLVE_OK;
 }
@@ -185,7 +207,7 @@ static SolveStatus card_row(const FrontierRow *row){
   for(int32_t h=row->hist_head[0];h;h=frontier.hist[frontier.current].at[h].next)
     card.row_mass+=frontier.hist[frontier.current].at[h].mass;
   for(int side=0;side<2;side++)
-    if(remaining_hp(row->side[side],&card.row_remaining[side]))return SOLVE_NATIVE_GAP;
+    if(row_remaining_hp(side,row->side[side],&card.row_remaining[side]))return SOLVE_NATIVE_GAP;
   return SOLVE_OK;
 }
 
@@ -199,7 +221,7 @@ static SolveStatus card_transition(int target,const FrontierOutcome *out,int hea
     card_shown(damage,card.row_remaining[target]),card.row_mass*out->probability);
   if(status||heal_source<0||!heal)return status;
   int64_t healed;
-  if(remaining_hp(heal->state,&healed))return SOLVE_NATIVE_GAP;
+  if(row_remaining_hp(heal_source,heal->state,&healed))return SOLVE_NATIVE_GAP;
   shift[heal_source]=heal->raw;
   shift[2+heal_source]=healed-card.row_remaining[heal_source];
   return SOLVE_OK;
@@ -216,9 +238,9 @@ static SolveStatus card_destroyed(int bank){
     for(int32_t h=row->hist_head[0];h;h=frontier.hist[bank].at[h].next)
       mass+=frontier.hist[bank].at[h].mass;
     for(int side=0;side<2;side++){
-      int64_t applied[REC_WORDS];
-      if(record_apply(row->side[side],applied))return SOLVE_NATIVE_GAP;
-      if(applied[REC_CUR_FIGURES]<=0)destroyed[side]+=mass;
+      int none;
+      if(row_destroyed(side,row->side[side],&none))return SOLVE_NATIVE_GAP;
+      if(none)destroyed[side]+=mass;
     }
   }
   return SOLVE_OK;

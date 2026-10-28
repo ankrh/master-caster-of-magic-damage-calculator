@@ -73,7 +73,10 @@ static SolveStatus frontier_run(const FrontierStep *s){
     if(status)return status;
   }
   // The counter's bank ends no phase: the exchange's destroyed probabilities are the click's.
-  if(builds)return frontier_finish(dst,s->kind!=STEP_COUNTER);
+  if(builds){
+    if((status=frontier_finish(dst)))return status;
+    return frontier.card&&s->kind!=STEP_COUNTER?card_destroyed(dst):SOLVE_OK;
+  }
   if(s->kind==STEP_DIRECT)for(int side=0;side<2;side++)
     if(mass[side]<1-1e-9||mass[side]>1+1e-9)return SOLVE_INVALID_OUTCOME;
   return SOLVE_OK;

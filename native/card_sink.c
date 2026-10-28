@@ -7,9 +7,9 @@
 // --- Riders ---
 // The strike builds capture each target rider's distribution as they build its components
 // (touch_build, touch_component, touch_add_area and gaze_row, native/frontier_steps.c): in
-// scratch.capture, by value. The strike cache keeps each entry's capture with its outcomes
-// (capture_store), and a strike taken from the cache restores it (capture_restore, strike_entry).
-// The step then tallies the capture (card_riders), weighted by the
+// capture_scratch.capture, by value. The strike cache keeps each entry's capture with its
+// outcomes (capture_store), and a strike taken from the cache restores it (capture_restore,
+// strike_entry). The step then tallies the capture (card_riders), weighted by the
 // probability of its row and of the strike's own draws (its Fear, the heals before it), into the
 // open record's riders of the striking side; given those, each rider's value is independent of
 // the strike's other components, so the weighted sum is its marginal. Life Steal's two riders are
@@ -32,8 +32,10 @@ static SolveStatus card_strike_riders(int source,uint32_t present,double weight,
   if(!(weight>0))return SOLVE_OK;
   uint32_t captured=present&~ATTACK_ROLL_RIDERS[ATTACK_ROLL_LIFE_STEAL];
   for(int key=0;key<CARD_RIDER_TARGETS;key++)if(captured>>key&1){
-    const double *at=scratch.capture[key].at,*first=scratch.first_capture[key].at;
-    int32_t width=scratch.capture_width[key],first_width=pair?scratch.first_width[key]:1;
+    const double *at=capture_scratch.capture[key].at;
+    const double *first=capture_scratch.first_capture[key].at;
+    int32_t width=capture_scratch.capture_width[key];
+    int32_t first_width=pair?capture_scratch.first_width[key]:1;
     int index=card_rider_dist(record,source,key);
     for(int32_t f=0;f<first_width;f++){
       double before=pair?first[f]:1;

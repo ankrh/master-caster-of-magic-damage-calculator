@@ -36,3 +36,9 @@ static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U);
 #include "spells.c"
 #include "scripts.c"
 #include "prepare.c"
+// The click's solver: the engine-free core (native/solver_core/), included between the Caster hooks
+// it reads (frontier_state.c) and the Caster step driver.
+#include "frontier_state.c"
+#include "../solver_core/frontier.c"
+#include "../solver_core/outcomes.c"
+#include "frontier_steps.c"

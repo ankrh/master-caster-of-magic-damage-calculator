@@ -21,7 +21,7 @@ static SolveStatus outcome_add(Outcomes *list,int32_t *count,const FrontierOutco
   return SOLVE_OK;
 }
 // The strike cache entry's outcomes, at `*outcomes`, `*count` of them, which hold until the next
-// strike is built; on the card's run with its rider captures in scratch.capture.
+// strike is built; on the card's run with its rider captures in capture_scratch.capture.
 static SolveStatus strike_kept(int32_t index,const FrontierOutcome **outcomes,int32_t *count){
   const CacheEntry *kept=&scratch.strike_cache.entries.at[index];
   *outcomes=scratch.strike_pool.at+kept->start;*count=kept->count;

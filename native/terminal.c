@@ -163,12 +163,12 @@ static SolveStatus strike_read(const FrontierPhase *p,const int64_t *target,int 
   return frontier.card?strike_outcomes(p,hp,target,figures,repeats,&read->outcomes,&read->count)
     :strike_totals(p,hp,target,figures,repeats,&read->totals);
 }
-// Fear's failed rolls when `rolled` of the target's figures roll, in scratch.fear_pmf: a strike
+// Fear's failed rolls when `rolled` of the target's figures roll, in kernel.fear_pmf: a strike
 // of `figures` figures strikes with max(figures - failed, 0) after `failed` failures.
 static SolveStatus fear_draws(const FrontierFear *fear,int rolled){
   if(rolled<0)return SOLVE_INVALID_DESCRIPTOR;
-  SolveStatus status=buffer_fit(scratch.fear_pmf,(int64_t)rolled+1);
-  if(!status)binomial(rolled,words_probability(fear->fail),scratch.fear_pmf.at);
+  SolveStatus status=buffer_fit(kernel.fear_pmf,(int64_t)rolled+1);
+  if(!status)binomial(rolled,words_probability(fear->fail),kernel.fear_pmf.at);
   return status;
 }
 // On the card, a strike of `p` by `source` of probability `weight` on the row, with the riders
@@ -182,23 +182,23 @@ static SolveStatus card_strike(const FrontierPhase *p,int source,uint32_t presen
   return status;
 }
 // On the card, the mixture of strike outcomes: `read`'s, each with `raw` more undeath, of
-// probability `weight`, merged into the `*mixed` outcomes of scratch.mix.
+// probability `weight`, merged into the `*mixed` outcomes of kernel.mix.
 static SolveStatus card_mix(const StrikeRead *read,int64_t raw,double weight,int32_t *mixed){
   for(int32_t d=0;d<read->count;d++){
     FrontierOutcome out=read->outcomes[d];
     out.kind[DMG_UNDEATH]+=raw;
     out.probability*=weight;
-    SolveStatus status=outcome_add(&scratch.mix,mixed,&out);
+    SolveStatus status=outcome_add(&kernel.mix,mixed,&out);
     if(status)return status;
   }
   return SOLVE_OK;
 }
-// On the card, the `mixed` outcomes of scratch.mix booked on `target`'s record on the row as its
+// On the card, the `mixed` outcomes of kernel.mix booked on `target`'s record on the row as its
 // final records (terminal_add), and the target's healing histories, which its strike leaves.
 static SolveStatus card_mix_final(const FrontierStep *s,const FrontierRow *row,int target,
                                   int32_t mixed){
   for(int32_t d=0;d<mixed;d++){
-    const FrontierOutcome *out=&scratch.mix.at[d];
+    const FrontierOutcome *out=&kernel.mix.at[d];
     SolveStatus status=terminal_add(target,row->side[target],out->kind[0],out->kind[1],
       out->kind[2],out->probability,card.row_remaining[target],1);
     if(status)return status;
@@ -240,11 +240,11 @@ static SolveStatus card_melee_finals(const FrontierRow *row,uint32_t present,
 // Merges A's healing branches that leave the same repeat figure count and summed raw drain.
 static SolveStatus terminal_raw_add(int32_t *count,int figures,int64_t raw,double p){
   if((++frontier.raw_work&4095)==0&&frontier_deadline_hit())return SOLVE_DEADLINE;
-  for(int i=0;i<*count;i++)if(scratch.raw.at[i].figures==figures&&
-    scratch.raw.at[i].raw==raw){scratch.raw.at[i].probability+=p;return SOLVE_OK;}
-  SolveStatus status=buffer_fit(scratch.raw,(int64_t)*count+1);
+  for(int i=0;i<*count;i++)if(kernel.raw.at[i].figures==figures&&
+    kernel.raw.at[i].raw==raw){kernel.raw.at[i].probability+=p;return SOLVE_OK;}
+  SolveStatus status=buffer_fit(kernel.raw,(int64_t)*count+1);
   if(status)return status;
-  scratch.raw.at[(*count)++]=(DrainGroup){figures,raw,p};
+  kernel.raw.at[(*count)++]=(DrainGroup){figures,raw,p};
   return SOLVE_OK;
 }
 // A's drain groups for its first strike of `figures` figures from its record `initial` and, where
@@ -259,38 +259,38 @@ static SolveStatus drain_groups(const FrontierHeal *heal,const int64_t *initial,
   int32_t entry=-1;
   if(heal->active){
     if((status=heal_entry(heal,initial,figures,&entry)))return status;
-    int32_t made=scratch.heal_cache.entries.at[entry].drains[repeat];
+    int32_t made=kernel.heal_cache.entries.at[entry].drains[repeat];
     if(made){
-      const DrainGroups *kept=&scratch.drains.at[made-1];
-      *groups=scratch.drain_pool.at+kept->start;*count=kept->count;
+      const DrainGroups *kept=&kernel.drains.at[made-1];
+      *groups=kernel.drain_pool.at+kept->start;*count=kept->count;
       return SOLVE_OK;
     }
   }
   int32_t first_heals,merged=0;
   if((status=heal_paths(heal,initial,figures,&first_heals))||
-    (status=buffer_fit(scratch.drain_paths,first_heals)))return status;
-  for(int32_t i=0;i<first_heals;i++)scratch.drain_paths.at[i]=scratch.heal[0].at[i];
+    (status=buffer_fit(kernel.drain_paths,first_heals)))return status;
+  for(int32_t i=0;i<first_heals;i++)kernel.drain_paths.at[i]=kernel.heal[0].at[i];
   for(int32_t ah=0;ah<first_heals;ah++){
-    const HealPath *first=&scratch.drain_paths.at[ah];
+    const HealPath *first=&kernel.drain_paths.at[ah];
     int second_figures;
     int32_t second_heals;
     if((status=repeat_heals(heal,initial,figures,repeat,first,&second_figures,&second_heals)))
       return status;
     for(int32_t sh=0;sh<second_heals;sh++){
-      const HealPath *second=&scratch.heal[0].at[sh];
+      const HealPath *second=&kernel.heal[0].at[sh];
       if((status=terminal_raw_add(&merged,second_figures,first->raw+second->raw,
           first->probability*second->probability)))return status;
     }
   }
-  if(entry<0){*groups=scratch.raw.at;*count=merged;return SOLVE_OK;}
-  DrainGroups made={scratch.drain_pool_count,merged};
-  if((status=buffer_fit(scratch.drains,(int64_t)scratch.drains_count+1))||
-    (status=buffer_fit(scratch.drain_pool,(int64_t)made.start+merged)))return status;
-  for(int32_t g=0;g<merged;g++)scratch.drain_pool.at[made.start+g]=scratch.raw.at[g];
-  scratch.drain_pool_count=made.start+merged;
-  scratch.drains.at[scratch.drains_count]=made;
-  scratch.heal_cache.entries.at[entry].drains[repeat]=++scratch.drains_count;
-  *groups=scratch.drain_pool.at+made.start;*count=merged;
+  if(entry<0){*groups=kernel.raw.at;*count=merged;return SOLVE_OK;}
+  DrainGroups made={kernel.drain_pool_count,merged};
+  if((status=buffer_fit(kernel.drains,(int64_t)kernel.drains_count+1))||
+    (status=buffer_fit(kernel.drain_pool,(int64_t)made.start+merged)))return status;
+  for(int32_t g=0;g<merged;g++)kernel.drain_pool.at[made.start+g]=kernel.raw.at[g];
+  kernel.drain_pool_count=made.start+merged;
+  kernel.drains.at[kernel.drains_count]=made;
+  kernel.heal_cache.entries.at[entry].drains[repeat]=++kernel.drains_count;
+  *groups=kernel.drain_pool.at+made.start;*count=merged;
   return SOLVE_OK;
 }
 
@@ -356,7 +356,7 @@ static SolveStatus counter_row(const FrontierStep *s,const FrontierRow *row,int 
   uint32_t present=frontier.card&&figures>0?card_present(b,target):0;
   int32_t mixed=0;
   for(int failed=0;failed<=rolled;failed++){
-    double draw=scratch.fear_pmf.at[failed];
+    double draw=kernel.fear_pmf.at[failed];
     if(!(draw>0))continue;
     int k=figures-failed;if(k<0)k=0;
     StrikeRead read;
@@ -365,7 +365,7 @@ static SolveStatus counter_row(const FrontierStep *s,const FrontierRow *row,int 
       (status=card_strike(b,1,present,figures-k,draw))||
       (status=heal_paths(&b->heal,row->side[1],k*repeats,&heals)))return status;
     for(int32_t h=0;h<heals;h++){
-      const HealPath *path=&scratch.heal[0].at[h];
+      const HealPath *path=&kernel.heal[0].at[h];
       double weight=draw*path->probability;
       if(b->heal.active&&(status=card_rider_heal(1,present,path->state,path->raw,
           card.row_remaining[1],card.row_mass*weight)))return status;
@@ -393,7 +393,7 @@ static SolveStatus counter_row(const FrontierStep *s,const FrontierRow *row,int 
   return s->deferred?SOLVE_OK:card_heal_histories(row,0,0,0,1);
 }
 // A's melee and its Haste repeat with Life Steal on the row `row` (melee_row), from A's `figures`
-// figures, the Fear draws in scratch.fear_pmf of which `rolled` target figures make (none where `mode` is
+// figures, the Fear draws in kernel.fear_pmf of which `rolled` target figures make (none where `mode` is
 // 2), and the riders `present`. Its first strike's heals restore A's figures before its repeat
 // reads them (repeat_heals); the means read the heal paths by their drain groups.
 static SolveStatus melee_heal_row(const FrontierStep *s,const FrontierRow *row,int figures,
@@ -403,7 +403,7 @@ static SolveStatus melee_heal_row(const FrontierStep *s,const FrontierRow *row,i
   int repeat=s->mode==0&&a->attack.haste;
   SolveStatus status;
   for(int failed=0;failed<=rolled;failed++){
-    double draw=scratch.fear_pmf.at[failed];
+    double draw=kernel.fear_pmf.at[failed];
     if(!(draw>0))continue;
     int k=figures-failed;if(k<0)k=0;
     // A's first strike, its outcomes kept on the card for its repeat's.
@@ -413,8 +413,8 @@ static SolveStatus melee_heal_row(const FrontierStep *s,const FrontierRow *row,i
     // ENGINE-CLAIM[stateCounterHealBeforeRepeat]
     StrikeRead first;
     if((status=strike_read(a,target,k,1,&first))||
-      (frontier.card&&(status=buffer_fit(scratch.first,first.count))))return status;
-    for(int32_t d=0;frontier.card&&d<first.count;d++)scratch.first.at[d]=first.outcomes[d];
+      (frontier.card&&(status=buffer_fit(kernel.first,first.count))))return status;
+    for(int32_t d=0;frontier.card&&d<first.count;d++)kernel.first.at[d]=first.outcomes[d];
     if((present&&(status=capture_keep()))||
       (frontier.card&&a->riders&&(status=card_fear(0,figures-k,card.row_mass*draw))))
       return status;
@@ -424,16 +424,16 @@ static SolveStatus melee_heal_row(const FrontierStep *s,const FrontierRow *row,i
     int32_t first_heals;
     if(frontier.card||s->deferred){
       if((status=heal_paths(&a->heal,row->side[0],k,&first_heals))||
-        (status=buffer_fit(scratch.first_paths,first_heals)))return status;
-      for(int32_t i=0;i<first_heals;i++)scratch.first_paths.at[i]=scratch.heal[0].at[i];
+        (status=buffer_fit(kernel.first_paths,first_heals)))return status;
+      for(int32_t i=0;i<first_heals;i++)kernel.first_paths.at[i]=kernel.heal[0].at[i];
       for(int32_t ah=0;ah<first_heals;ah++){
-        const HealPath *path=&scratch.first_paths.at[ah];
+        const HealPath *path=&kernel.first_paths.at[ah];
         int second_figures;
         int32_t second_heals;
         if((status=repeat_heals(&a->heal,row->side[0],k,repeat,path,&second_figures,
             &second_heals)))return status;
         for(int32_t sh=0;sh<second_heals;sh++){
-          const HealPath *second=&scratch.heal[0].at[sh];
+          const HealPath *second=&kernel.heal[0].at[sh];
           double weight=draw*path->probability*second->probability;
           if((status=frontier.card?card_melee_finals(row,present,second->state,
               path->raw+second->raw,weight):means_final_a(s,row,second->state,weight)))
@@ -465,10 +465,10 @@ static SolveStatus melee_heal_row(const FrontierStep *s,const FrontierRow *row,i
       }else if((status=strike_read(a,target,group.figures,1,&second)))return status;
       if(present&&(status=card_riders_pair(0,present,card.row_mass*p)))return status;
       for(int32_t d1=0;d1<first.count;d1++)
-        if(scratch.first.at[d1].probability>0)
+        if(kernel.first.at[d1].probability>0)
         for(int32_t d2=0;d2<second.count;d2++)
           if(second.outcomes[d2].probability>0){
-          const FrontierOutcome *one=&scratch.first.at[d1],*two=&second.outcomes[d2];
+          const FrontierOutcome *one=&kernel.first.at[d1],*two=&second.outcomes[d2];
           if((status=terminal_add(1,target,one->kind[0]+two->kind[0],
               group.raw+one->kind[1]+two->kind[1],one->kind[2]+two->kind[2],
               p*one->probability*two->probability,card.row_remaining[1],1)))
@@ -516,7 +516,7 @@ static SolveStatus melee_row(const FrontierStep *s,const FrontierRow *row){
   int32_t mixed=0,heals=a->heal.active&&figures>0;
   if(heals)status=melee_heal_row(s,row,figures,rolled,present);
   else for(int failed=0;!status&&failed<=rolled;failed++){
-    double draw=scratch.fear_pmf.at[failed];
+    double draw=kernel.fear_pmf.at[failed];
     if(!(draw>0))continue;
     int k=figures-failed;if(k<0)k=0;
     StrikeRead read;

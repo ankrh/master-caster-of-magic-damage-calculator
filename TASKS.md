@@ -22,8 +22,7 @@ apply the same decision.
 | 7 | **F460** | CoM2's city-build Ruling and Werewolves cards. Category: faithfulness. |
 | 9 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Category: faithfulness. |
 | 10 | **F859** | CoM2 combat start, ported. Needs F461.2. Category: faithfulness. |
-| 11 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F859. Category: faithfulness. |
-| 12 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
+| 12 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Category: faithfulness. |
 | 13 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
 | 14 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
 | 15 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
@@ -266,8 +265,6 @@ resolution (`ApplyAttack`, `PerformAttacks` and their helpers,
 as the Caster step driver on the shared solver core (`native/solver_core/`), as `Reference docs/Modern solver design.md`
 maps the click (its §1).
 The modern gaze rider exclusion has one home here (formerly F153).
-- **F463.1**: the die model (`@System@Random(n)`'s face counts over 2^32 seeds, which do not fit
-  the core's 32-bit word fields) and the record hooks.
 - **F463.2**: `ApplyAttack`'s figure kernel: the front-figure chain (`topfdam := dam2`,
   `$005B3158`), Fear rolled inside each call, the riders, Doom, Supernatural's floor with its
   effective-defense gate (F280's CoM2 half), Blur and Invisibility, Destruction by assignment

@@ -1,13 +1,15 @@
 // The solver core's frontier: its rows, histories, deferred bookings, hash and deadline, the build
-// caches and the scratch buffers, all in the arena (native/common/arena.c) and emptied per run by
-// frontier_start. The core holds no game rule: an engine's unity build includes it after the
-// engine's hooks (for DOS, native/frontier_state.c: the record operations, the die model and the
-// phase descriptors), and supplies the step kinds, kernels, plan and sampler after it.
+// caches and the core's scratch buffers, all in the arena (native/common/arena.c) and emptied per
+// run by frontier_start. The core holds no game rule: an engine's unity build includes it after the
+// engine's hooks (DOS: native/frontier_state.c; Caster: native/caster/frontier_state.c), and
+// supplies the step kinds, kernels, plan and sampler after it.
 // The engine's hooks define the core's parameters: SIDE_WORDS, the words of a side's record on a
 // row; the row extension FrontierRowExtension, with row_extension_start, row_extension_hash and
-// row_extension_same; FRONTIER_OUTCOME_KINDS, the kinds an outcome's damage is held in; and
+// row_extension_same; FRONTIER_OUTCOME_KINDS, the kinds an outcome's damage is held in;
 // RandomWords, the type of a count of the die's RANDOM_WORDS words (the sampler's dice,
-// native/solver_core/sampler_rng.h).
+// native/solver_core/sampler_rng.h); and the record reads of the card sink
+// (native/solver_core/card.c), row_remaining_hp and row_destroyed. After the core the engine
+// defines frontier_engine_start, which frontier_start calls.
 // Part of the engine module; included by native/engine.c, not compiled alone.
 __attribute__((import_module("env"),import_name("frontier_clock_now")))
 extern double frontier_clock_now(void);
@@ -27,7 +29,7 @@ static int64_t outcome_total(const int64_t *kind){
   return total;
 }
 
-// A side's record on a frontier row: the engine's SIDE_WORDS words (native/frontier_state.c).
+// A side's record on a frontier row: the engine's SIDE_WORDS words.
 // The frontier: two banks of rows. A step reads the current bank and builds the other, hashing its
 // rows as it inserts them. A row is keyed on its records and the engine's row extension alone: a side's net HP loss is its HP at
 // the click less its HP on its final record (CLAUDE.md, *Architecture*), so no damage is carried
@@ -85,11 +87,6 @@ typedef struct {
 } StrikeTotals;
 typedef struct { double probability,below,moment,above; } TotalBin;
 
-// A strike's rider captures as the strike cache keeps them on the card's run (capture_store,
-// native/solver_core/card.c): each target rider's `width` probabilities from `start` of
-// scratch.capture_pool.
-typedef struct { int32_t start[CARD_RIDER_TARGETS],width[CARD_RIDER_TARGETS]; } RiderCaptures;
-
 // A build cache (native/frontier_steps.c): each distinct key, CACHE_KEY_WORDS words of what its
 // build reads and zero elsewhere, names the `count` results from `start` of its build's pool; in
 // the strike cache the index + 1 of their totals (strike_totals), each 0 until it is made, and on
@@ -110,43 +107,15 @@ typedef struct {
   int32_t count,slot_count;
 } Cache;
 
-// The scratch buffers, in one struct: the DOS kernels' (native/frontier_steps.c and
-// native/terminal.c, of the path types native/frontier_state.c declares), and the core's outcome
-// lists, caches, pools, totals and rider captures.
+// The core's scratch buffers: the strike cache, which the engine's kernels build, its pool of
+// outcomes, and on the means' run each strike's totals and their bins. The engine's kernels keep
+// their own buffers, which frontier_engine_start empties, and the card sink its rider captures.
 typedef struct {
-  Doubles dist,work,next;                   // a damage distribution and its convolution
-  Doubles hit_pmf,block_pmf,single,chain,blur[3]; // attack_build
-  Doubles area_single,area_top;             // area_build
-  Doubles rider_pmf;                        // touch_component
-  Doubles fear_pmf;                         // Fear's failed rolls
-  Doubles stoning_pmf,death_pmf;            // a gaze's kill loops
-  BUFFER(AreaPath) area_paths[2];
-  Outcomes touch[2];                        // strike outcomes, in two banks
-  Outcomes mix,first;                       // the exchange's outcome lists
-  HealPaths heal[2];                        // heal paths, in two banks
-  HealPaths first_paths,drain_paths;
-  BUFFER(DrainGroup) raw;                   // drain groups as they are merged
-  // On the card: each target rider's damage distribution, by value, in the strike last built
-  // (capture_reset) or taken from the strike cache (capture_restore), a copy of an earlier
-  // strike's, and a convolution's work.
-  Doubles capture[CARD_RIDER_TARGETS],first_capture[CARD_RIDER_TARGETS],capture_work;
-  int32_t capture_width[CARD_RIDER_TARGETS],first_width[CARD_RIDER_TARGETS];
-  // The strike and heal caches (native/frontier_steps.c), their pools of results, and the run's
-  // distinct strike phases, which the strike keys index.
-  // The means' run also keeps each strike's totals, and their bins; the card's run each strike's
-  // rider captures, and their probabilities. The heal cache's entries keep their drain groups.
-  Cache strike_cache,heal_cache;
+  Cache strike_cache;
   Outcomes strike_pool;
-  BUFFER(HealedRecord) heal_pool;
-  BUFFER(FrontierPhase) strike_phases;
   BUFFER(StrikeTotals) totals;
   BUFFER(TotalBin) total_bins;
-  BUFFER(RiderCaptures) captures;
-  Doubles capture_pool;
-  BUFFER(DrainGroups) drains;
-  BUFFER(DrainGroup) drain_pool;
-  int32_t strike_pool_count,heal_pool_count,strike_phase_count,totals_count,total_bin_count;
-  int32_t captures_count,capture_pool_count,drains_count,drain_pool_count;
+  int32_t strike_pool_count,totals_count,total_bin_count;
 } Scratch;
 static Scratch scratch;
 
@@ -279,11 +248,14 @@ static SolveStatus frontier_add_booking(int bank,int row,int side,const int64_t 
   return SOLVE_OK;
 }
 
-// The card sink's entries (native/solver_core/card.c).
-static void card_start(void);
-static SolveStatus card_transition(int target,const FrontierOutcome *out,int heal_source,
-                                   const HealPath *heal,int64_t *shift);
-static SolveStatus card_destroyed(int bank);
+// A heal's outcome on its source: the source's record after it, its raw drain, and its
+// probability.
+typedef struct { int64_t state[SIDE_WORDS],raw; double probability; } HealPath;
+typedef BUFFER(HealPath) HealPaths;
+
+// The engine's start of a run, after the core's (frontier_start): it empties its kernels'
+// buffers, and on a `card_run` starts the card sink (card_start, native/solver_core/card.c).
+static void frontier_engine_start(int card_run);
 
 // Empties the arena and the frontier, and seeds the current bank with the click's records and
 // probability 1. A `card` run feeds the card sink and carries its histories.
@@ -291,7 +263,7 @@ static SolveStatus frontier_start(const int32_t seed[2][SIDE_WORDS],double deadl
   arena_reset();
   frontier=(Frontier){.deadline=deadline,.card=card_run};
   scratch=(Scratch){0};
-  if(card_run)card_start();
+  frontier_engine_start(card_run);
   SolveStatus status=buffer_fit(frontier.rows[0],1);
   if(status)return status;
   FrontierRow *row=&frontier.rows[0].at[0];
@@ -359,9 +331,8 @@ static SolveStatus frontier_shift_histories(int src,int dst,const FrontierRow *b
   return SOLVE_OK;
 }
 // Makes the built bank `dst` current once its mass is 1: the rows' on the means' run, and on the
-// card's each history's; on both, each side's deferred bookings', where any row has some; and,
-// where it ends a phase (`phase_end`), the card's destroyed probabilities on it.
-static SolveStatus frontier_finish(int dst,int phase_end){
+// card's each history's; on both, each side's deferred bookings', where any row has some.
+static SolveStatus frontier_finish(int dst){
   double mass[FRONTIER_CARD_HISTORIES]={0},booked[2]={0};
   int histories=frontier.card?FRONTIER_CARD_HISTORIES:1,bookings[2]={0,0};
   for(int n=0;n<frontier.row_count[dst];n++){
@@ -381,10 +352,6 @@ static SolveStatus frontier_finish(int dst,int phase_end){
   for(int side=0;side<2;side++)
     if(bookings[side]&&(!__builtin_isfinite(booked[side])||booked[side]<1-1e-9||
       booked[side]>1+1e-9))return SOLVE_INVALID_OUTCOME;
-  if(frontier.card&&phase_end){
-    SolveStatus status=card_destroyed(dst);
-    if(status)return status;
-  }
   frontier.current=dst;
   return SOLVE_OK;
 }

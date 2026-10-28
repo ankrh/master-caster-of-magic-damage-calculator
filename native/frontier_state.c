@@ -152,17 +152,15 @@ typedef struct {
 // failing its roll, and the target, the side whose record figures roll.
 typedef struct { int32_t active,fail,side; } FrontierFear;
 
-// The DOS kernels' scratch path types, which the scratch buffers hold (Scratch,
-// native/solver_core/frontier.c).
+// The DOS kernels' scratch path types, which their scratch buffers hold (KernelScratch,
+// native/frontier_steps.c).
 typedef struct { int64_t figure_damage,total; double mass; } AreaPath;
-typedef struct { int64_t state[SIDE_WORDS],raw; double probability; } HealPath;
 // A's Life Steal healing branches in its melee (melee_row, native/terminal.c) that leave the same
 // repeat figure count and summed raw drain, merged, with their probability.
 typedef struct { int32_t figures; int64_t raw; double probability; } DrainGroup;
 // The drain groups of a heal cache entry (drain_groups, native/terminal.c): `count` groups from
-// `start` of scratch.drain_pool.
+// `start` of kernel.drain_pool.
 typedef struct { int32_t start,count; } DrainGroups;
-typedef BUFFER(HealPath) HealPaths;
 // A heal path as the heal cache keeps it: the healed record without its pending damage.
 typedef struct { int64_t record[REC_WORDS],raw; double probability; } HealedRecord;
 
@@ -174,5 +172,19 @@ static SolveStatus remaining_hp(const int64_t *record,int64_t *hp){
   if(record_apply(record,applied))return SOLVE_NATIVE_GAP;
   int64_t value=applied[REC_CUR_FIGURES]*applied[REC_HITS]-applied[REC_FRONT_FIGURE_DAMAGE];
   *hp=value>0?value:0;
+  return SOLVE_OK;
+}
+// The card sink's record reads (native/solver_core/card.c), the same for either side: a side's
+// remaining HP (remaining_hp), and whether it has no figure standing once its pending damage is
+// applied.
+static SolveStatus row_remaining_hp(int side,const int64_t *record,int64_t *hp){
+  (void)side;
+  return remaining_hp(record,hp);
+}
+static SolveStatus row_destroyed(int side,const int64_t *record,int *destroyed){
+  (void)side;
+  int64_t applied[REC_WORDS];
+  if(record_apply(record,applied))return SOLVE_NATIVE_GAP;
+  *destroyed=applied[REC_CUR_FIGURES]<=0;
   return SOLVE_OK;
 }
