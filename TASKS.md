@@ -19,13 +19,25 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 7 | **F460** | CoM2's city-build Ruling and Werewolves cards. Category: faithfulness. |
-| 10 | **F859** | CoM2 combat start, ported: the arms the supported cards do not reach remain. Category: faithfulness. |
-| 17 | **F464** | CoM2 requests, split by request family before starting. Category: faithfulness. |
-| 20 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Needs F464. Category: faithfulness. |
-| 21 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
-| 22 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 24 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 1 | **F882** | CoM2 decisions the port records but the user has not settled. Category: decision. |
+| 2 | **F870** | CoM2 combat requests whose caster is card A's side are cast in card A's half-turn. Category: faithfulness. |
+| 3 | **F464** | CoM2 requests: family G, the combat globals, remains. Needs F870. Category: faithfulness. |
+| 4 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Needs F464. Category: faithfulness. |
+| 5 | **F859** | CoM2 combat start: the pre-click `CETProcess` Ruling ported, and the arms the supported cards do not reach. Category: faithfulness. |
+| 6 | **F872** | The UI suites run CoM2 cases. Category: other. |
+| 7 | **F873** | CoM2 drowning decided in the port, replacing the translation's water refusal. Category: faithfulness. |
+| 8 | **F874** | CoM2's Ally has Wind Walking control. Category: faithfulness. |
+| 9 | **F877** | CoM2 roster cards state their modern ranged, thrown and breath values. Category: faithfulness. |
+| 10 | **F460** | CoM2's city-build Ruling and Werewolves cards on water. Category: faithfulness. |
+| 11 | **F878** | CoM2 city combat. Needs F460. Category: faithfulness. |
+| 12 | **F879** | CoM2 Dark Force: its pre-click damage, then the custom-card control. Category: decision. |
+| 13 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 14 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities. Category: other. |
+| 15 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
+| 16 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 17 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
+| 18 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 19 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
 ### Later: Warlord
 
@@ -38,6 +50,7 @@ F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 23 | **F864** | Warlord's Rulings for the first round and for `EnterCombat.CAS`'s hashed outcomes. Held until Warlord's turn. Category: decision. |
+| 23a | **F883** | Warlord: re-derive `raiseDeadOverridesUndeadWarlord`. Category: faithfulness. |
 | 24 | **F226.2** | Warlord: route Create Undead damage through the engine's native category gates and healing. Category: faithfulness. |
 | 25 | **F229** | Warlord: verify the created-undead extra Exorcise penalty when its port runs. Category: faithfulness. |
 | 26 | **F380** | Modern: Bad Moon, Good Moon and Nature Conjunction move from the unit card to the globals frame. Category: other. |
@@ -187,13 +200,14 @@ effect; citations are under `Reference docs/Caster binary/`.
 Approved 2026-10-25 by the user in conversation. Category: **faithfulness**. As F455.3 for CoM 1:
 the combat-start schedule the F459 evidence reconstructs (`Caster binary/F459.1.evidence.md` and
 its sequels), ported, so the click reads the records it leaves. The schedule card A's side's
-click follows as the strategic attacker is in `native/caster/combat_start.c`; what remains halts
-there: card A's side as the strategic defender (whether its first `CombatEndTurn` runs before
-the requests, undecided); a city on the combat square (`CityOn`, its terrain, and phase 4's
-fortress lightning, which reads the defender's skill and `GD.Difficulty`); the draws no Ruling
-decides (Sky Fires, Call the Wild, Confusion, Pandora's Box); and the arms only a stated effect
-reaches (Mana Leak, vortices, Gate of Hades, Call Lightning, Sky Fires, Dark Force, the healing
-aura's effect, the turn limit, `Insidewalls`).
+click follows as the strategic attacker is in `native/caster/combat_start.c`. What remains: the
+Ruling that a pre-click `CETProcess` phase that would deal damage or heal is taken as not firing
+(user, 2026-10-28), which today halts instead; card A's side as the strategic defender, with the
+Overland defender control (whether its first `CombatEndTurn` runs before the requests,
+undecided); a city on the combat square (F878); and the arms only a stated effect reaches (Mana
+Leak, the turn limit, `Insidewalls`). Out of scope (user, 2026-10-28): the fortress's lightning and
+`GD.Difficulty`, Call the Wild's lair removal, Confusion's roll; Sky Fires is Fate Mastery's pass,
+which CoM2 does not offer; Pandora's Box waits on heroes.
 
 ## F868 — CoM2 human-versus-computer review
 
@@ -212,18 +226,133 @@ family G's reads once it is ported (its group-10 store by `attackerturn`, the Wa
 `MainCaster <> 0` branches), and, once CoM2 offers the Overland defender control, `nonlaircombat`'s
 Stops B and C and `CETProcess` phase 4's `Defender <> 0` scaling.
 
+## F870 — CoM2 card A's combat requests in its half-turn
+
+Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. CLAUDE.md's Rulings
+(user, 2026-10-28): the combat requests whose caster is card A's side are cast in card A's
+half-turn, after its `CombatEndTurn` and before the click. The runner (`native/caster/requests.c`,
+`prepare_combat` in `prepare.c`) runs every combat request before that `CombatEndTurn`; split it.
+
+## F872 — the UI suites run CoM2
+
+Approved 2026-10-28 by the user in conversation. Category: **other**. `TESTS.md` lists CoM2 as
+active for entries 5–12, but `tests/helpers.js` `portedVersions()` reads only
+`DOS_SUPPORT_TABLES`, so no CoM2 case runs. The CoM2 page has not been checked in a browser
+(for example the Level row's no-effect mark on a summoned unit).
+
+## F873 — CoM2 drowning in the port
+
+Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. An overland request
+ends in `Checkfordrowning`, whose `UnitDies` is not ported, so the translation refuses every
+overland request on water for a card whose unit has no Sailing (`CASTER_REQUEST_WATER`,
+`casterRequestOverland`, which restates C's `request_is_overland`). That over-refuses seaworthy
+units (flying, Water Walking, Wind Walking, Non-Corporeal). Decide the drowning in the module and
+report it as the summon's `summon_site` is reported; then offer the Water Walking and Wind
+Walking spells (`spells.ini` [8], [63]) as requests, and lift F460's Werewolves-on-water refusal.
+
+## F874 — CoM2 Ally has Wind Walking
+
+Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. CLAUDE.md states the
+control's CoM2 meaning (another unit of the card's side on the combat tile holds Wind Walking,
+`Caster binary/F459.1.evidence.md`); `allyWindWalking` is not ported for CoM2.
+
+## F875 — CoM2 Haste with Life Steal in the matrix
+
+Approved 2026-10-28 by the user in conversation. Category: **other**. After the kernel cache and
+the means terminal, the melee matrix with Haste on both takes about 17 s (CoM 1: 1.5 s), nearly
+all of it Life Steal attackers (Death Knights, Wraiths): each heal state after the first strike
+is its own key for the Haste repeat. Measure first whether storing each repeat entry's damage and
+heal marginals separately, or narrowing the frontier rows to the words later steps read, pays.
+
+## F876 — the `Caster.exe` oracles state what the port states
+
+Approved 2026-10-28 by the user in conversation. Category: **other**. `tools/caster_oracle.py` and
+`tools/caster_attack_oracle.py` do not write `GD.Maxwizards` or `GD.Events[k].startturn`, so a
+holder count or an event disagrees with the port until written by hand; and the attack oracle
+refuses any spec with a city although the oracle states cities. Changing the spec keys
+invalidates the attack instrument's cache.
+
+## F877 — CoM2 roster cards' modern attack values
+
+Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. A CoM2 roster card
+states `modernAttacks` (ranged, thrown, fire and lightning breath) as 0, so the card's base can
+disagree with the engine's template (Slingers: ranged 0 against 4). State them from `UNITS.INI`
+in the roster translation (`rosterRecordStatement`).
+
+## F878 — CoM2 city combat
+
+Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. The city arm of the
+combat start (`CityOn`, the city's terrain, `GenerateCombatCity`), the City walls and city
+enchantment globals (Spell Ward per realm, Flying Fortress, Wall of Fire, Wall of Darkness,
+Heavenly Light), Guardian, Wall Crusher and Amplifier, and the Overland defender control. Wall of
+Fire's click path (`DamageSpell`) has never been checked against the game. Needs F460.
+
+## F879 — CoM2 Dark Force
+
+Approved 2026-10-28 by the user in conversation. Category: **decision**. Dark Force adds To hit and
+To block in `RecalculateUnits` (`native/caster/recalculate.c`:636), but `CombatEndTurn` also deals
+Dark Force damage before the click (`combat_start.c`:503, NOT_PORTED), which the pre-click
+`CETProcess` Ruling does not cover. Decide how that damage meets Damage Taken, then port it and
+offer the custom card's Dark Force key.
+
+## F880 — the Mystic race on a CoM2 custom card
+
+Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. Race 21 (Mystic,
+`RCNoHeal`) changes `CanHealNaturally`, but the base-race options come from the roster, which has
+no Mystic unit. Low priority.
+
+## F881 — CoM2 port cleanups
+
+Approved 2026-10-28 by the user in conversation. Category: **other**.
+- `card_riders_finish` is in both `native/card_sink.c` and `native/caster/card_sink.c`; move it
+  into `native/solver_core/card.c`, with the DOS digests.
+- `globals.perSide` is assembled in four near-identical places (`card_state.js` `presetGlobals`,
+  `page_state.js`, `ui_card.js`, `ui_matrix.js`).
+- `DOS_REFUSAL_RANKING` (`dos_sites.js`) is read by the Caster engine too; give it a neutral home.
+- CoM2's conversion order lives in `COM2_REQUESTS`, the DOS one in `CONTROL_CONVERSIONS`.
+- `tools/dos_diff_map.py` reads `native/` non-recursively; `port_site_audit` prints `0x0x` in
+  its failure message; `F276-source.evidence.md` and `F276-apotheosis.reconstruction.md` have no
+  row in the Caster binary README; the rider-band open state in `ui.js` is keyed by phase kind;
+  stale comments at `Calculator/presets_curses_and_undead.js` ("CoM2's click is not ported") and
+  `Calculator/caster_translate.js` ("prepares no unit yet").
+
+## F882 — CoM2 decisions to settle
+
+Approved 2026-10-28 by the user in conversation. Category: **decision**. Each is implemented as
+recommended and waits on the user:
+- the card's totals: `TotalHpLeft` floored at 0 in the total and each phase's cap; the closing
+  `RecalculateUnits` on each side's own prepared state; heals measured on the closing record
+  (recommended: keep all three);
+- the received auras enter `BuildAuraTable` after its clear and before the provider scan
+  (recommended: keep, and say so in the CoM2 received-aura paragraph);
+- Destiny's clear refuses a Chaos Channels outcome cast before it (recommended: accept);
+- the Undead marker's and Animated earlier's stages end with `RecalculateUnit`, and the
+  raising's trial recalculates first (recommended: accept);
+- Damage Taken below what a Raise Dead return leaves is healed by one regeneration
+  `Combatheal` (recommended: accept);
+- a hover chain whose value returns to its base after a floor (Thrown "0" under Weakness) is
+  shown (recommended: decide whether such a chain counts as modified);
+- a unit type that more than one combat summon creates is unsupported as Combat Summoned
+  (recommended: decide).
+
 ## F861 — CoM2 sweep
 
 Approved 2026-10-25 by the user in conversation. Category: **other**. As F821 for CoM 1: the
 combination sweep (`tools/combination_sweep.js`) over CoM2 against `tools/caster_oracle.py` and
 `tools/caster_attack_oracle.py`, through the comparison instrument (`tools/caster_attack_compare.js`), each disagreement filed. Ask
-before runs longer than a few minutes.
+before runs longer than a few minutes. Needs F876.
 
 ## F862 — CoM2 control descriptions
 
 Approved 2026-10-25 by the user in conversation. Category: **documentation**. As F270.2 for
 CoM 1: CoM2's control descriptions source-verified against the port, with `TOOLTIPS.md` as the
 wording reference; F270's CoM2 half, including modern Wall of Darkness's targeting evidence.
+
+## F883 — Warlord's Raise Dead fixture
+
+Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. Held until Warlord's
+turn. `raiseDeadOverridesUndeadWarlord` expects 8.0, the value its CoM2 twin had until F860 found
+that `GetReviveTargets` refuses a Fantastic target (`$005BF27C`); re-derive it on the Warlord port.
 
 ## F864 — Warlord's first-round Rulings
 
@@ -331,6 +460,10 @@ The stated wizard state (family C) is in, translated into `GD.Wizards[0..13]`, `
 aura table and read by the ported `RecalculateUnits`, with the control table reshaped; the
 `COM2_CONTROLS` rows that remain unported are the requests and the city, click and combat-start
 settings.
+
+What remains: family G, the group-10 combat globals (Prayer, High Prayer, Supreme Light, Blazing
+March, Black Prayer, Terror, Mass Invisibility, Darkness, Warp Reality, the defender's Blur),
+Breakthrough on card B, Web, and Exaltation with `Combatheal`'s overheal arm.
 
 ## F465 — Warlord stat side
 
