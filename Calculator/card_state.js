@@ -1192,7 +1192,7 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
 // preset states, as its control holds it, and each it does not at its off value (`GLOBAL_FIELDS`,
 // `fields.js`). A value the control does not offer halts.
 //
-// `perSide` is not read from the preset: Eternal Night and Eye of Heaven are ability controls on
+// `perSide` is not read from the preset: the cross-side enchantments are ability controls on
 // an owner's panel (`CROSS_SIDE_ENCHANTMENT_KEYS`), so the finished card states are what state
 // them, and `preset.eternalNight` has already been written into the owning side's abilities by the
 // caller below.

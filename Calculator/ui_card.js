@@ -387,8 +387,8 @@ function writeCardStateToControls(prefix, state, source) {
 
 // The battlefield-wide writer: the inverse of `collectGlobals`, minus the two fields no control of
 // its own holds. `version` is the version selector, which the renderer writes before anything else
-// because the whole page is rebuilt around it; `perSide` is Eternal Night and Eye of Heaven, which
-// are ability rows on the owning side's panel and are therefore written by
+// because the whole page is rebuilt around it; `perSide` is the cross-side enchantments
+// (`CROSS_SIDE_ENCHANTMENT_KEYS`), which are ability rows on the owning side's panel and are therefore written by
 // `writeCardStateToControls`. Halts, before any control is written, on a field whose value its
 // control does not offer (`globalsValueOffences`, `fields.js`).
 function writeGlobalsToControls(globals) {
