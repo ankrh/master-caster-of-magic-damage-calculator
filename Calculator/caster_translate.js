@@ -58,8 +58,9 @@
 //     F854.1.evidence.md). The card's experience is the unit's at the click, stated after the unit
 //     is created, and its stored level is `UnitEXPToLevel` of it (CLAUDE.md, *Rulings*: the stored
 //     level). Ultra Elite and Champion are reached through the Warlord retort and Crusade;
-//   - no wizard holds a retort or a global enchantment no control states, and the map is the zeroed
-//     map startup leaves: every tile without ore and uncorrupted, counted by no city.
+//   - no wizard holds a retort or a global enchantment no control states, no random event is under
+//     way (`GD.Events`), and the map is the zeroed map startup leaves: every tile without ore and
+//     uncorrupted, counted by no city, and without a node's aura.
 'use strict';
 
 // Each card's unit index, which is also its owner's player (conventions above).
@@ -209,16 +210,16 @@ function casterCustomSection(state, version, unsupported) {
 }
 
 // The support tables. CoM2's module creates a unit up to `NewUnit`'s recalculation,
-// `RecalculateUnits`, whose region a it ports and whose region c it does not, so it prepares
-// none. Its table's other rows state what its translation executes: roster cards that are no
-// hero, custom cards, the four levels a unit that is no hero reaches by experience, and Normal
-// weapons and armor; a city's grants wait on the city-build Ruling's CoM2 form, and a Werewolves
+// `RecalculateUnits`, whose regions a and c it ports for a unit not in combat and whose region e it
+// does not, so it prepares none. Its table's other rows state what its translation executes:
+// roster cards that are no hero, custom cards, the four levels a unit that is no hero reaches by
+// experience, and Normal weapons and armor; a city's grants wait on the city-build Ruling's CoM2 form, and a Werewolves
 // card on `SpellEffect`'s common tail after `WereWolfEffect` (native/caster/prepare.c), the
 // reason `werewolves` states.
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
     preparation: false,
-    unprepared: 'CoM2 units are not prepared yet: @Units@RecalculateUnits region c is not ported',
+    unprepared: 'CoM2 units are not prepared yet: @Units@RecalculateUnits region e is not ported',
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),

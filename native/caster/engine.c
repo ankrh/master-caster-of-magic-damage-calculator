@@ -26,6 +26,8 @@
 #include "../common/recorder.c"
 #include "../common/record_store.c"
 #include "translate.c"
+// The recalculation reads whether combat is active (native/caster/units.c).
+static int Iscombat(const CasterEngineState *g);
 #include "recalculate.c"
 // The scripts call the unit routines and the unit routines the scripts.
 static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U);

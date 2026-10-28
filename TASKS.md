@@ -253,7 +253,9 @@ Approved 2026-09-28 by the user in conversation, from the F414 split; split 2026
 Category: **faithfulness**. Port `RecalculateUnits` and its compiled callees
 (`Reference docs/Caster binary/Units.RecalculateUnits.pas` and its R5.1a-c evidence) for CoM2,
 widening the support table as each lands.
-- **F461.2**: regions c and e: the combat globals, the aura table and `applynodeaura` (F18).
+- **F461.2**: regions c and e: the combat globals, the aura table and `applynodeaura` (F18). Region c
+  is ported for a unit not in combat; its combat tail (`$005A2F40..$005A65B2`, the combat globals)
+  and region e (`$005A65DC..$005A7A70`, the aura table) remain.
 
 ## F463 — CoM2 combat readers
 

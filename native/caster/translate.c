@@ -38,17 +38,18 @@ static Rec_Wizards *wizard_record(CasterEngineState *g,int64_t w){
     HALT("GD.Wizards: no stated record of that player.");
   return &g->Wizards[w];
 }
-// The instance of the tile (p, x, y) in the families Map and TileCityCount.
+// The instance of the tile (p, x, y) in the families Map, TileCityCount and NodeAuraOn.
 static int32_t tile_instance(int64_t p,int64_t x,int64_t y){
   if(p<1||p>2||x<1||x>200||y<1||y>200)
     HALT("GD.Map: the tile is outside the declared [1..2, 1..200, 1..200].");
   return (int32_t)(p*40000+x*200+y);
 }
-// `GD.Map[p, x, y]` and `@Vars@TileCityCount[p, x, y]`: a stated tile's records, or for any
-// other tile the zeroed tile the translation states the map as (caster_translate.js,
-// conventions).
+// `GD.Map[p, x, y]`, `@Vars@TileCityCount[p, x, y]` and `@Vars@NodeAuraOn[p, x, y]`: a stated
+// tile's records, or for any other tile the zeroed tile the translation states the map as
+// (caster_translate.js, conventions).
 static const Rec_Map unstated_tile;
 static const Rec_TileCityCount unstated_tile_count;
+static const Rec_NodeAuraOn unstated_node_aura;
 static const Rec_Map *map_tile(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
   int32_t instance=tile_instance(p,x,y);
   for(int32_t k=0;k<g->tile_count;k++)if(g->Map[k].head.instance==instance)return &g->Map[k];
@@ -60,6 +61,13 @@ static const Rec_TileCityCount *tile_city_count(const CasterEngineState *g,int64
   for(int32_t k=0;k<g->tile_count;k++)
     if(g->TileCityCount[k].head.instance==instance)return &g->TileCityCount[k];
   return &unstated_tile_count;
+}
+static const Rec_NodeAuraOn *node_aura_on(const CasterEngineState *g,int64_t p,int64_t x,
+                                          int64_t y){
+  int32_t instance=tile_instance(p,x,y);
+  for(int32_t k=0;k<g->tile_count;k++)
+    if(g->NodeAuraOn[k].head.instance==instance)return &g->NodeAuraOn[k];
+  return &unstated_node_aura;
 }
 
 // --- The statements ---
@@ -137,6 +145,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
       HALT("The preparation input states a tile twice.");
     RECORD_INIT(&g->Map[k],instance);
     RECORD_INIT(&g->TileCityCount[k],instance);
+    RECORD_INIT(&g->NodeAuraOn[k],instance);
     g->tile_count=k+1;
     PUT_STATED(&g->Map[k],OreType,t->ore,CAUSE_RULING,"ruling:the ore near the city");
     PUT_STATED(&g->Map[k],Corruption,t->corrupted,CAUSE_RULING,"ruling:the ore near the city");

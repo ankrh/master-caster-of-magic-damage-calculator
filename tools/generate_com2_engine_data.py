@@ -88,12 +88,22 @@ LEVEL_BONUS_COUNT = 20
 RECALCULATION_GLOBALS = (
     (0x70A070, '@Vars@MagicWeaponBonusHit', 'integer'),
     (0x709AF8, '@Vars@UnitRecalculateScriptEnabled', 'boolean'),
+    # Region c's configured magnitudes (`Units.RecalculateUnits.pas`, the Endurance, Flame Blade,
+    # Lionheart and ChosenUnitID blocks): `[System] ChosenUnitID` and `[Spells]` keys.
+    (0x708E0C, '@Vars@UnitChosen', 'integer'),
+    (0x70A0C8, '@Vars@EnduranceHpBonus', 'integer'),
+    (0x709A34, '@Vars@FlameBladeAttackBonus', 'integer'),
+    (0x709964, '@Vars@FlameBladeThrownBonus', 'integer'),
+    (0x708440, '@Vars@FlameBladeMissileRangedBonus', 'integer'),
+    (0x709094, '@Vars@LionheartHpBonus', 'integer'),
+    (0x709FE4, '@Vars@LionheartoldHPBonus', 'integer'),
 )
 T_BOOLEAN = 0x30   # TD32 type index of `Boolean`
 # `@Vars@Rangedtypedata` (slot $70A144): 16-byte entries, 1-based, of which
-# `@Units@Ismagicalranged` reads byte +$0D for rt in 1..100 (F856.2.evidence.md). Stated as the
-# list of that byte, `@Vars@Rangedtypedata.Ismagic`.
-RANGED_TYPES = (0x70A144, '@Vars@Rangedtypedata', 100, 16, 0x0D)
+# `@Units@Ismagicalranged` reads byte +$0D and `@Units@Ismissileranged` byte +$0C for rt in 1..100
+# (F856.2.evidence.md; `CoM2 binary - map and city.md`). Stated as the list of each byte,
+# `@Vars@Rangedtypedata.<member>`.
+RANGED_TYPES = (0x70A144, '@Vars@Rangedtypedata', 100, 16, (('Ismagic', 0x0D), ('IsMissile', 0x0C)))
 
 
 def check_profile_model(name, text):
@@ -201,13 +211,15 @@ def loaded_vars(m, data):
             out[name] = m.read(a, 1)[0]
         else:
             out[name] = read_var(m, data, name, None)
-    slot, name, count, stride, member = RANGED_TYPES
+    slot, name, count, stride, members = RANGED_TYPES
     if name not in data or m.u32(slot) != data[name][0]:
         raise SystemExit(f'slot {slot:#x} does not hold the address of {name}')
-    flags = [m.read(data[name][0] + rt * stride - stride + member, 1)[0] for rt in range(1, count + 1)]
-    if any(f > 1 for f in flags):
-        raise SystemExit(f'{name}: an Ismagic byte is neither 0 nor 1')
-    out[name + '.Ismagic'] = flags
+    for field, member in members:
+        flags = [m.read(data[name][0] + rt * stride - stride + member, 1)[0]
+                 for rt in range(1, count + 1)]
+        if any(f > 1 for f in flags):
+            raise SystemExit(f'{name}: an {field} byte is neither 0 nor 1')
+        out[f'{name}.{field}'] = flags
     return out
 
 

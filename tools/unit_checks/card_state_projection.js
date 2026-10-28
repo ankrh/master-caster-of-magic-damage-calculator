@@ -231,8 +231,8 @@ function runStandalonePreparationChecks(ctx) {
 
 // CoM2's translation into the Caster module's engine state (`Calculator/caster_translate.js`,
 // `caster_prepare.js`) and its support table, on roster cards: what the translation states, what
-// it refuses, and the records the module's preparation leaves when it reaches `NewUnit`'s
-// recalculation, which it does not port.
+// it refuses, and the records the module's preparation leaves when it reaches region e of
+// `NewUnit`'s recalculation, which it does not port.
 function runCasterTranslationChecks(ctx) {
   const read = expression => evalInContext(ctx, expression);
   const version = 'com2_1.05.11';
@@ -260,15 +260,15 @@ function runCasterTranslationChecks(ctx) {
   "CoM2's table prepares no unit, and names why");
   assertEqual(read('engineRoutines')(version).card(prepared).supported, false,
     'the CoM2 card is unsupported');
-  // The module's preparation runs NewUnit and its recalculation's region a.
-  const regionA = source => {
+  // The module's preparation runs NewUnit and its recalculation's regions a and c.
+  const untilRegionE = source => {
     let left = null;
     assert(haltsWith(() => read('casterNativeRun')(source, version,
-      { onHalt: state => { left = state; } }), /RecalculateUnits region c \(\$0059A02C/),
-    "the module's preparation halts at RecalculateUnits' region c");
+      { onHalt: state => { left = state; } }), /RecalculateUnits region e \(\$005A65DC/),
+    "the module's preparation halts at RecalculateUnits' region e");
     return left;
   };
-  const left = regionA(veteran.source);
+  const left = untilRegionE(veteran.source);
   const unit = left.BaseUnits[1];
   assertEqual(left.GD.Maxunits, 2, "card b's unit is unit 2");
   assertEqual(left.GD.Maxwizards, 1, "the players are the cards' sides");
@@ -291,7 +291,7 @@ function runCasterTranslationChecks(ctx) {
   const golemCard = translate(read('presetToCardState')('casterTranslation',
     { version, aUnitName: 'Golem', bUnitName: 'Golem' }).a, 'a');
   assertEqual(golemCard.supported, true, 'a Golem card is translated');
-  const golem = regionA(golemCard.source);
+  const golem = untilRegionE(golemCard.source);
   assertEqual(golem.Units[0].ItemEnchantmentFlags[15], 1, "a Golem's calculated record gains "
     + 'Resist Elements');
   assertEqual(golem.BaseUnits[0].ItemEnchantmentFlags[15], 0, "a Golem's persistent record does "
@@ -323,8 +323,8 @@ function runCasterCustomCardChecks(read, version) {
     "a custom card that is no special unit is the first row the shipped UNITS.INI lacks");
   let left = null;
   assert(haltsWith(() => read('casterNativeRun')(card.source, version,
-    { onHalt: state => { left = state; } }), /RecalculateUnits region c \(\$0059A02C/),
-  "the custom card's preparation runs the loader and NewUnit up to its recalculation's region c");
+    { onHalt: state => { left = state; } }), /RecalculateUnits region e \(\$005A65DC/),
+  "the custom card's preparation runs the loader and NewUnit up to its recalculation's region e");
   const row = left.Unittable;
   assertEqual(JSON.stringify([row.head.instance, row.unittype, row.attack, row.resistance,
     row.maxammo, row.ammo, row.defendchance, row.combatmaxmoves, row.stoninggaze, row.expvalue,
