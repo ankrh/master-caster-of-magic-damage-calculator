@@ -275,6 +275,83 @@ static void CombatSummonUnit(CasterEngineState *g,int64_t sp,int64_t w,int demon
   RecalculateUnits(g,1,-1,-1,-1);                               // $005CC3D8
 }
 
+// --- The enchantment removal a return makes ---
+
+// `@Spells@UnitEnchantmentToSpellID(e)` ($005C31A8..$005C328A, F856.1.evidence.md extent 8): the
+// first spell, 1..Maxspells, whose `EnchantmentID` is `e` and whose group is 1 or 13..16; else
+// Stasis for 9 and 10, Warp Creature for 6..8, Chaos Channels for 33..35, and -1.
+static int64_t UnitEnchantmentToSpellID(int64_t e){
+  for(int64_t i=1;i<=VAR_MAXSPELLS;i++){                        // $005C31B1..$005C31BF
+    const int64_t group=SpellGroup(i);
+    if(VAR_SPELLTABLE_ENCHANTMENTID[spell_index(i)]==e          // $005C31E5..$005C31EF
+       &&(group==1||(group>=13&&group<=16)))return i;           // $005C3210..$005C3227
+  }
+  if(e==10||e==9)return 0x44;                                   // $005C3231..$005C3244
+  if(e==6||e==7||e==8)return 0x59;                              // $005C3246..$005C325F
+  if(e==0x21||e==0x23||e==0x22)return 0x5D;                     // $005C3261..$005C327A
+  return -1;                                                    // $005C327C
+}
+// `@Spells@IsUnitCurse(e)` ($005C07F4..$005C089A, F856.1.evidence.md extent 6): the enchantment
+// is one of the fixed curses, or a custom spell's of group 13, 14 or 16 stores it.
+static int IsUnitCurse(int64_t e){
+  int result=0;                                                 // $005C07FD
+  if((e>=6&&e<=14)||e==17||e==25||e==46||e==58)result=1;        // $005C0801..$005C0824
+  const int64_t sp=UnitEnchantmentToSpellID(e);                 // $005C0828..$005C0830
+  if(sp>0&&VAR_SPELLTABLE_ISCUSTOM[spell_index(sp)]){           // $005C0837, $005C0858
+    const int64_t group=SpellGroup(sp);
+    if(group==13||group==14||group==16)result=1;                // $005C087E..$005C088F
+  }
+  return result;
+}
+// `@Spells@IsUnitBuff(e)` ($005C089C..$005C0950, F856.1.evidence.md extent 7): the enchantment is
+// one of the fixed buffs, or a custom spell's of group 1 or 15 stores it.
+static int IsUnitBuff(int64_t e){
+  int result=0;                                                 // $005C08A5
+  if(e==15||e==16||(e>=18&&e<=24)||(e>=26&&e<=31)||(e>=36&&e<=45)  // $005C08A9..$005C08DD
+     ||(e>=47&&e<=49)||e==51||e==56)result=1;
+  const int64_t sp=UnitEnchantmentToSpellID(e);                 // $005C08E1..$005C08E9
+  if(sp>0&&VAR_SPELLTABLE_ISCUSTOM[spell_index(sp)]){           // $005C08F0, $005C0911
+    const int64_t group=SpellGroup(sp);
+    if(group==1||group==15)result=1;                            // $005C0937..$005C0945
+  }
+  return result;
+}
+// `@Units@RemoveAllCurses(u)` ($00595668..$00595753, F856.1.evidence.md extent 4): each curse's
+// flag cleared on the persistent record's overland, combat and persistent layers. Its stores name
+// `cause`, its caller's.
+static void RemoveAllCurses(CasterEngineState *g,int64_t u,int32_t cause){
+  ROUTINE();
+  Rec_BaseUnits *b=base_unit(g,u);
+  for(int64_t i=1;i<=100;i++){                                  // $00595671, $00595742..$00595749
+    if(!IsUnitCurse(i))continue;                                // $00595678..$00595682
+    PUT_AT(b,OverlandEnchantmentFlags,i-1,0,cause,0x005956BE);
+    PUT_AT(b,CombatEnchantmentFlags,i-1,0,cause,0x005956FC);
+    PUT_AT(b,EnchantmentFlags,i-1,0,cause,0x0059573A);
+  }
+}
+// `@Units@RemoveAllEnchantments(u)` ($00595544..$00595667, F856.1.evidence.md extent 5): as
+// RemoveAllCurses for each buff or curse, then the combat layer's `EncFrozen` (61) cleared.
+static void RemoveAllEnchantments(CasterEngineState *g,int64_t u,int32_t cause){
+  ROUTINE();
+  Rec_BaseUnits *b=base_unit(g,u);
+  for(int64_t i=1;i<=100;i++){                                  // $0059554D, $0059562A..$00595631
+    if(!IsUnitBuff(i)&&!IsUnitCurse(i))continue;                // $00595557..$0059556A
+    PUT_AT(b,OverlandEnchantmentFlags,i-1,0,cause,0x005955A6);
+    PUT_AT(b,CombatEnchantmentFlags,i-1,0,cause,0x005955E4);
+    PUT_AT(b,EnchantmentFlags,i-1,0,cause,0x00595622);
+  }
+  PUT_AT(b,CombatEnchantmentFlags,61-1,0,cause,0x0059565B);
+}
+
+// --- The start of a combat cast ---
+
+// The checked `SmallInt` a store of `value` narrows to (`add $8000; cmp $FFFF; jbe`, else
+// `BoundErr`).
+static int64_t smallint_checked(int64_t value,const char *bound){
+  if(value<-32768||value>32767)HALT(bound);
+  return value;
+}
+
 // `@Spells@InitializeCombatSpellcasting(sp)` ($005CC49C..$005CD586): the start of a combat cast,
 // its prefix (F856.5.evidence.md), its cases (D36.evidence.md, F856.1.evidence.md) and its shared
 // return. The cost ($005CC4E3..$005CCA38) is not made: a wizard's is its `Mana` and
@@ -284,8 +361,11 @@ static void CombatSummonUnit(CasterEngineState *g,int64_t sp,int64_t w,int demon
 // deviations*: a spell ward's counter of combat spells is not modelled), so its False exits are
 // not reached. `demonlord`: the caster is a Demon Lord of `Vars.Caster`'s player, an off-card unit
 // (CombatSummonUnit), so `Caster` is no wizard's: `MainCaster`, its owner, is the player
-// `Vars.Caster` states.
-static void InitializeCombatSpellcasting(CasterEngineState *g,int64_t sp,int demonlord){
+// `Vars.Caster` states. `cause` names the stores of the Raise Dead and Animate Dead cases. Their
+// `CombatSummonedUnitID` stores ($005CD361, $005CD541), which name the unit to the screen
+// (F459.10d.evidence.md, A16), are not made.
+static void InitializeCombatSpellcasting(CasterEngineState *g,int64_t sp,int demonlord,
+                                         int32_t cause){
   ROUTINE();
   if(!demonlord&&g->Vars.Caster==0)                              // $005CC4AA
     PUT(&g->CD,CastingAvailable,0,CAUSE_COMBAT_CAST,0x005CC4B4);
@@ -294,8 +374,55 @@ static void InitializeCombatSpellcasting(CasterEngineState *g,int64_t sp,int dem
     PUT(&g->CD,LastAISpellTurn,g->CD.Turn,CAUSE_COMBAT_CAST,0x005CC4DD);
   if(SpellGroup(sp)==0)CombatSummonUnit(g,sp,MainCaster(g),demonlord);  // $005CD085, $005CD096
   if(sp==0x73)NOT_PORTED("InitializeCombatSpellcasting's Apocalypse case ($005CD09B..$005CD1FF)");
-  if(sp==0x89||sp==0xC3)
-    NOT_PORTED_VALUE("InitializeCombatSpellcasting's case of spell %d ($005CD1FF..$005CD552)",sp);
+  if(sp==0x89){                                                 // $005CD1FF
+    // Raise Dead (D36.evidence.md) on `SpellTargetUnit`'s persistent record.
+    const int64_t t=g->Vars.SpellTargetUnit;
+    Rec_BaseUnits *b=base_unit(g,t);
+    RemoveAllEnchantments(g,t,cause);                           // $005CD245
+    PUT(b,Irrecoverabledamage,0,cause,0x005CD24D);
+    PUT(b,Undeaddamage,0,cause,0x005CD259);
+    PUT_AT(b,CombatEnchantmentFlags,ENC_NO_HEAL-1,1,cause,0x005CD265);
+    PUT(b,dead,0,cause,0x005CD26F);
+    PUT(b,undeaded,0,cause,0x005CD279);
+    PUT(b,irrecoverable,0,cause,0x005CD283);
+    PUT(b,confusioneffect,0,cause,0x005CD28D);
+    PUT(b,webleft,0,cause,0x005CD297);
+    PUT(b,Displayrace,0,cause,0x005CD2A1);
+    PUT(b,cox,g->Vars.SpellTargetX,cause,0x005CD2B2);
+    PUT(b,coy,g->Vars.SpellTargetY,cause,0x005CD2C2);
+    PUT(b,combatmovesleft,calc_unit(g,t)->combatmaxmoves,cause,0x005CD2FB);
+    RecalculateUnits(g,1,-1,-1,-1);                             // $005CD30C
+    const int64_t full=checked_mul(HpPerFigure(g,t),b->figures, // $005CD318, $005CD320
+      "InitializeCombatSpellcasting: Raise Dead's product overflows (IntOver, $005CD328).");
+    PUT(b,Totaldamage,smallint_checked(full/2,                  // $005CD32D..$005CD331
+      "InitializeCombatSpellcasting: Raise Dead's half is outside SmallInt (BoundErr, $005CD340)."),
+      cause,0x005CD34D);
+    RecalculateUnits(g,1,-1,-1,-1);                             // $005CD36D
+  }
+  if(sp==0xC3){                                                 // $005CD372
+    // Animate Dead (F856.1.evidence.md extent 3) on `SpellTargetUnit`'s persistent record.
+    const int64_t t=g->Vars.SpellTargetUnit;
+    Rec_BaseUnits *b=base_unit(g,t);
+    PUT(b,Totaldamage,0,cause,0x005CD3B4);
+    PUT(b,Irrecoverabledamage,0,cause,0x005CD3C0);
+    PUT(b,Undeaddamage,0,cause,0x005CD3CC);
+    PUT(b,dead,0,cause,0x005CD3D8);
+    PUT(b,undeaded,0,cause,0x005CD3E2);
+    PUT(b,irrecoverable,0,cause,0x005CD3EC);
+    PUT_AT(b,OverlandEnchantmentFlags,ENC_ANIMATED-1,1,cause,0x005CD41B);
+    PUT_AT(b,OverlandEnchantmentFlags,ENC_UNDEAD-1,1,cause,0x005CD44B);
+    if(MainCaster(g)!=b->owner){                                // $005CD453..$005CD464
+      PUT(b,combatsummoned,1,cause,0x005CD469);
+      PUT(b,owner,(int8_t)MainCaster(g),cause,0x005CD4B3);      // $005CD470..$005CD489
+    }
+    RemoveAllCurses(g,t,cause);                                 // $005CD4C1
+    PUT(b,confusioneffect,0,cause,0x005CD4C9);
+    PUT(b,webleft,0,cause,0x005CD4D3);
+    PUT(b,cox,g->Vars.SpellTargetX,cause,0x005CD4E4);
+    PUT(b,coy,g->Vars.SpellTargetY,cause,0x005CD4F4);
+    PUT(b,combatmovesleft,calc_unit(g,t)->combatmaxmoves,cause,0x005CD52D);
+    RecalculateUnits(g,1,-1,-1,-1);                             // $005CD54D
+  }
   if(g->CD.Selectedunit>0&&humancombatturn(g))                  // $005CD552..$005CD57A
     NOT_PORTED("InitializeCombatSpellcasting's move-matrix refresh, CombatGetMoveMatrix "
       "($005CD552..$005CD57A)");

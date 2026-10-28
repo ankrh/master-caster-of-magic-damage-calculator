@@ -152,19 +152,21 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 //   `@Vars@ShipNonCorporealWalk`, which `CombatInitialize` and `InitIncombatStatus` read
 //   (`F459.1.evidence.md`, R10, R13); and `@Vars@ImmolationWebBurn` and
 //   `@Vars@HerbMasteryCombatHeal`, which `CombatEndTurn` reads (`F857.1.evidence.md`);
-//   `@Vars@RoadCompleted`, `GenerateCombatTerrain`'s road gate (`F459.4.evidence.md`); and the globals the click's
+//   `@Vars@RoadCompleted`, `GenerateCombatTerrain`'s road gate (`F459.4.evidence.md`);
+//   `@Vars@Maxspells`, which `UnitEnchantmentToSpellID` reads (F856.1.evidence.md); and the globals the click's
 //   routines read (`Combat.ApplyAttack.pas`, `Combat.ResolutionHelpers.pas` and
 //   `Combat.DamageHandling.pas`, var sections), and
 //   `@Vars@SpellTable[0..400]`'s members CASTER_SPELL_TABLE_MEMBERS, which `SpellEffect`,
 //   `OverlandBaseCost`, `IsOverlandSpell`, the admission screens, `GetSpellSaveModifier` and
-//   `CombatSpellEffect`'s resistance roll, `CombatSummonUnit` and the click's `DamageSpell` read
-//   (native/caster/spelleffect.c, native/caster/spelltargeting.c, native/caster/combat_spells.c,
-//   native/caster/apply_attack.c),
+//   `CombatSpellEffect`'s resistance roll, `CombatSummonUnit`, the click's `DamageSpell`, and
+//   `IsUnitCurse` and `IsUnitBuff` read (native/caster/spelleffect.c,
+//   native/caster/spelltargeting.c, native/caster/combat_spells.c, native/caster/apply_attack.c),
 //   as VAR_SPELLTABLE_<MEMBER>[sp].
 const CASTER_SPELL_TABLE_MEMBERS = Object.freeze(['SpellGroup', 'Loc', 'CCost', 'Illusion',
   'Poison', 'Fire', 'Cold', 'Missile', 'Stoning', 'Death', 'Nonmagic', 'Corporeal', 'Nonhero',
   'EnchantmentID', 'savepen', 'Undeadpen', 'fantasticpen', 'normalpen', 'Realm', 'summonedunit',
-  'Attack', 'Doom', 'Piercing', 'Lightning', 'Area', 'hitchance', 'irrecoverable', 'undeaddamage']);
+  'Attack', 'Doom', 'Piercing', 'Lightning', 'Area', 'hitchance', 'irrecoverable', 'undeaddamage',
+  'iscustom']);
 const CASTER_NATIVE_UNIT_TEMPLATES = (() => {
   const rows = COM2_UNIT_TYPES.map((row, t) => {
     if (row.type !== t) throw new Error(`Native templates: row ${t} is type ${row.type}.`);
@@ -220,6 +222,7 @@ const CASTER_NATIVE_VARS = (() => {
     VAR_LIONHEARTHPBONUS: scalar('@Vars@LionheartHpBonus'),
     VAR_LIONHEARTOLDHPBONUS: scalar('@Vars@LionheartoldHPBonus'),
     VAR_CCRANGEDFBALLOWED: scalar('@Vars@CCRangedFBAllowed'),
+    VAR_MAXSPELLS: scalar('@Vars@Maxspells'),
     ...Object.fromEntries(['BlazingMarchAttackBonus', 'BlazingMarchThrownBonus',
       'BlazingMarchBreathBonus', 'BlazingMarchMissileRangedBonus', 'BreakthroughAffectRanged',
       'BreakthroughAttackBonus', 'BreakthroughDefenseBonus', 'BreakthroughAttackBonus2',

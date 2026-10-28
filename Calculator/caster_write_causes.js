@@ -187,6 +187,11 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   // `SpellTargetUnit`; and its Demon Lord block's, which make the unit a Lesser Demon.
   { key: 'combatSummon', kind: 'change', label: 'Summoned in combat' },
   { key: 'lesserDemon', kind: 'change', label: 'Lesser Demon' },
+  // A combat-stage return's stores: the kill `Dealdamage` makes before it, and
+  // `InitializeCombatSpellcasting`'s Raise Dead and Animate Dead cases with the enchantment removal
+  // they call.
+  { key: 'raiseDead', kind: 'change', label: 'Raise Dead' },
+  { key: 'animateDead', kind: 'change', label: 'Animate Dead' },
 ].map(cause => Object.freeze(cause)));
 
 // The C name of the cause `key`: its key in upper snake case.

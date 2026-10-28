@@ -65,12 +65,36 @@ static void prepare_combat(CasterEngineState *g,const CasterPreparation *in,int 
 // (`incombat` clear) receives no damage during it, so none is dealt. Damage that leaves no figure standing kills the unit
 // (`Dealdamage`'s `dead`, $005B44B5): it cannot make or receive the click, an invalid matchup,
 // which JavaScript reads off the record (casterPrepareUnit, Calculator/caster_prepare.js).
-static void apply_card_damage(CasterEngineState *g,int64_t u,int64_t damage){
-  if(damage==0||!base_unit(g,u)->incombat)return;
-  if(base_unit(g,u)->Totaldamage!=0)
-    HALT("apply_card_damage: the unit holds damage before the card's.");
-  dealdamage_on_unit(g,u,damage,0,0,CAUSE_DAMAGE_TAKEN);
+// A unit a return brought back (`returned`) holds the damage the return and the half-turn start
+// left it: the card's Damage Taken is the unit's damage at the click, whatever the return left
+// (CLAUDE.md, *Rulings*), so damage above what it holds was taken after the return, and is dealt
+// as above, and damage below it was healed after the return. That heal is one `Combatheal(u,
+// held - damage, False, True)`, the heal `CombatEndTurn` makes with Herb Mastery or Regeneration
+// ($005BCB0A, $005BCB72, F857.1.evidence.md), which reaches a unit that cannot heal naturally,
+// as Raise Dead's `EncNoHeal` leaves it; it is capped at the healable damage and lowers it by what
+// it heals, so several such heals leave what one heal of their sum leaves. Where that cap leaves
+// more damage than the card states, the card is unsupported.
+static void apply_card_damage(CasterEngineState *g,int64_t u,int64_t damage,int returned){
+  if(!base_unit(g,u)->incombat)return;
+  const int64_t held=base_unit(g,u)->Totaldamage;
+  if(held!=0&&!returned)HALT("apply_card_damage: the unit holds damage before the card's.");
+  if(held>damage){
+    combatheal_on_unit(g,u,held-damage,0,1,CAUSE_DAMAGE_TAKEN);
+    RecalculateUnits(g,1,-1,-1,-1);
+    if(base_unit(g,u)->Totaldamage!=damage)
+      SUPPORT_GAP("Damage Taken is below what the returned unit's healing can reach.");
+    return;
+  }
+  if(damage==held)return;
+  dealdamage_on_unit(g,u,damage-held,0,0,CAUSE_DAMAGE_TAKEN);
   RecalculateUnits(g,1,-1,-1,-1);
+}
+
+// Whether a return brought the card's unit back in the combat stage (combat_return).
+static int card_returned(const CasterEngineState *g,const CasterPreparation *in){
+  for(int r=0;r<in->request_count;r++)
+    if(request_is_return(&in->requests[r])&&g->outcome[r]==REQUEST_OUTCOME_STORED)return 1;
+  return 0;
 }
 
 __attribute__((export_name("native_prepare_unit")))
@@ -91,7 +115,7 @@ void native_prepare_unit(int32_t traced){
     // runs.
     if(in->city||in->werewolf)HALT("native_prepare_unit: a summoned unit is stated as built.");
     prepare_combat(g,in,0);
-    if(!g->summon_site)apply_card_damage(g,u,in->damage);
+    if(!g->summon_site)apply_card_damage(g,u,in->damage,0);
     trace_end();
     return;
   }
@@ -114,6 +138,6 @@ void native_prepare_unit(int32_t traced){
       "preparation states as the combat's city.");
   int stage=run_overland_stages(g,in);
   prepare_combat(g,in,stage);
-  apply_card_damage(g,u,in->damage);
+  apply_card_damage(g,u,in->damage,card_returned(g,in));
   trace_end();
 }

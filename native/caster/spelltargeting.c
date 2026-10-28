@@ -90,17 +90,24 @@ static int64_t revive_candidate_refusal(CasterEngineState *g,int64_t i,int64_t w
   return 0;
 }
 
+// `GetReviveTargets`' tests of spell `sp` on the unit `i`: in combat, dead and not irrecoverable
+// ($005BF1E3, $005BF215, $005BF247), then revive_candidate_refusal's. The address of the test that
+// refuses the unit, 0 where it is listed.
+static int64_t revive_listing_refusal(CasterEngineState *g,int64_t i,int64_t w,int64_t sp){
+  const Rec_BaseUnits *b=base_unit(g,i);
+  if(!b->incombat)return 0x005BF1E3;                            // $005BF1E3
+  if(!b->dead)return 0x005BF215;                                // $005BF215
+  if(b->irrecoverable)return 0x005BF247;                        // $005BF247
+  return revive_candidate_refusal(g,i,w,sp);
+}
+
 // `@Spells@GetReviveTargets(w, sp, var L)` ($005BF188..$005BF402, F856.1.evidence.md extent 9):
-// the count of the units the list holds, in ascending index: in combat, dead and not
-// irrecoverable, and passing revive_candidate_refusal's tests. The list's members are not kept:
-// the screen reads only their count.
+// the count of the units the list holds, in ascending index, those revive_listing_refusal lists.
+// The list's members are not kept: the screen reads only their count.
 static int64_t GetReviveTargets(CasterEngineState *g,int64_t w,int64_t sp){
   int64_t count=0;                                              // $005BF19C
-  for(int64_t i=1;i<=g->GD.Maxunits;i++){                       // $005BF1A2..$005BF1B8
-    const Rec_BaseUnits *b=base_unit(g,i);
-    if(!b->incombat||!b->dead||b->irrecoverable)continue;       // $005BF1E3, $005BF215, $005BF247
-    if(!revive_candidate_refusal(g,i,w,sp))count++;             // $005BF3C3
-  }
+  for(int64_t i=1;i<=g->GD.Maxunits;i++)                        // $005BF1A2..$005BF1B8
+    if(!revive_listing_refusal(g,i,w,sp))count++;               // $005BF3C3
   return count;
 }
 

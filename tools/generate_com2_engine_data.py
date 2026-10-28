@@ -151,9 +151,11 @@ ATTACK_GLOBALS = (
 )
 # The globals `@Spells@SpellEffect`'s arms read through pointer slots that `F855.evidence.md`'s
 # binding table does not list: `ChaosChannelsEffect`'s `CCRangedFBAllowed` (slot $708F6C,
-# `F346.evidence.md`).
+# `F346.evidence.md`); and `@Spells@UnitEnchantmentToSpellID`'s `Maxspells` (slot $70994C,
+# `F856.1.evidence.md` extent 8).
 SPELL_EFFECT_GLOBALS = (
     (0x708F6C, '@Vars@CCRangedFBAllowed', 'integer'),
+    (0x70994C, '@Vars@Maxspells', 'integer'),
 )
 # `@Vars@SpellTable` (slot $708164), `array[0..400]` of $B8-byte records (`SpellScaled`'s bound and
 # stride, `F273.1d.reconstruction.md`; the offsets of `SpellTableT`, `Typedec.pas`:449,
@@ -168,7 +170,9 @@ SPELL_EFFECT_GLOBALS = (
 # `Combat.ResolutionHelpers.pas`, `inferred_SpellEntryT`); and `CombatSummonUnit`, `Realm` and the
 # dword `summonedunit` (+$8C) (`Spells.CombatSummonUnit.pas`); and the click's `DamageSpell`, the
 # dwords `Attack` (+$48) and `hitchance` (+$60) and the Booleans `Doom`, `Piercing`, `Lightning`,
-# `Area`, `irrecoverable` and `undeaddamage` (`Spells.DamageSpells.pas`, `SpellTableT`). Each (member, offset, kind), an
+# `Area`, `irrecoverable` and `undeaddamage` (`Spells.DamageSpells.pas`, `SpellTableT`); and
+# `IsUnitCurse` and `IsUnitBuff`, the Boolean `iscustom` (+$76) (`F856.1.evidence.md`, extents 6
+# and 7). Each (member, offset, kind), an
 # `integer` a dword and a `boolean` a byte holding 0 or 1. Stated as the list of each member over
 # sp = 0..400, `@Vars@SpellTable.<member>`.
 SPELL_TABLE = (0x708164, '@Vars@SpellTable', 401, 0xB8, (
@@ -182,7 +186,7 @@ SPELL_TABLE = (0x708164, '@Vars@SpellTable', 401, 0xB8, (
     ('summonedunit', 0x8C, 'integer'), ('Attack', 0x48, 'integer'), ('Doom', 0x51, 'boolean'),
     ('Piercing', 0x52, 'boolean'), ('Lightning', 0x53, 'boolean'), ('Area', 0x54, 'boolean'),
     ('hitchance', 0x60, 'integer'), ('irrecoverable', 0x94, 'boolean'),
-    ('undeaddamage', 0x95, 'boolean')))
+    ('undeaddamage', 0x95, 'boolean'), ('iscustom', 0x76, 'boolean')))
 T_BOOLEAN = 0x30   # TD32 type index of `Boolean`
 # `@Vars@Rangedtypedata` (slot $70A144): 16-byte entries, 1-based, of which
 # `@Units@Ismagicalranged` reads byte +$0D and `@Units@Ismissileranged` byte +$0C for rt in 1..100

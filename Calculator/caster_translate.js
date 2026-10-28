@@ -256,7 +256,9 @@ function casterCustomSection(state, version, unsupported) {
 // stages of the Undead marker and Animated earlier, which cast nothing), and the combat ones
 // `CombatSpellEffect`'s group 1 and 15 store makes (native/caster/combat_spells.c): Haste, Mystic
 // Surge and Discipline cast in combat; and the curses its resistance roll and curse stores make:
-// Mind Storm, the Warp Creature outcomes, Vertigo, Weakness, Black Sleep, Shatter and Mislead.
+// Mind Storm, the Warp Creature outcomes, Vertigo, Weakness, Black Sleep, Shatter and Mislead; and
+// the combat stage's conversions, Raise Dead and Animate Dead, through `InitializeCombatSpellcasting`'s
+// cases.
 // An overland request ends in `SpellEffect`'s common tail, whose `Checkfordrowning` meets what
 // CASTER_REQUEST_SIDE_B and CASTER_REQUEST_WATER state: a card's overland requests
 // (casterRequestOverland) are refused on side b, and on water unless its unit has Sailing, which
@@ -274,7 +276,7 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
       'discipline', 'heroism', 'enchantment_flying', 'haste', 'mysticSurge', 'mindStorm',
       'warpResist', 'warpAttack', 'warpDefense', 'vertigo', 'weakness', 'blackSleep', 'shatter',
       'mislead', 'ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'animatedEarlierWay',
-      'bloodLust', 'destiny', 'wraithForm']),
+      'bloodLust', 'destiny', 'wraithForm', 'raiseDead', 'animated']),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
@@ -486,6 +488,7 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   ccDefense: 'chaosChannelsArmor', ccFireBreath: 'chaosChannelsBreath',
   ccFlight: 'chaosChannelsFlight', undead: 'undead', animatedEarlierWay: 'animated',
   bloodLust: 'bloodLust', destiny: 'destiny', wraithForm: 'wraithForm',
+  raiseDead: 'raiseDead', animated: 'animateDead',
 });
 
 // The enchantment each row marking an outcome of a spell drawn at random stores, which the

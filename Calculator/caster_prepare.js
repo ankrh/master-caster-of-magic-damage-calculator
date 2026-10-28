@@ -177,19 +177,36 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
     + 'Immunity',
   0x005B6657: name => `${name} states a raising after combat, which skips a hero`,
   0x005B5A11: name => `${name} states Necromancy's raising, which skips a hero`,
-  // `GetReviveTargets`' Animate Dead tests, which Animated earlier's Animate Dead way passes.
-  0x005BF2EC: name => `${name} states an Animate Dead return, which skips a hero`,
-  0x005BF31E: name => `${name} states an Animate Dead return, which skips a Combat Summoned unit`,
-  0x005BF350: name => `${name} states an Animate Dead return, which skips an Undead unit`,
-  0x005BF3B0: name => `${name} states an Animate Dead return, which skips another player's unit `
-    + 'with Magic Immunity',
+  // `GetReviveTargets`' Animate Dead tests, which Animate Dead and Animated earlier's Animate Dead
+  // way pass.
+  0x005BF2EC: () => 'the unit is a hero, which Animate Dead does not return',
+  0x005BF31E: () => 'the unit is Combat Summoned, which Animate Dead does not return',
+  0x005BF350: () => 'the unit is Undead, which Animate Dead does not return',
+  0x005BF3B0: () => "the unit has Magic Immunity, and Animate Dead returns no such unit of a "
+    + "player other than the human's",
+  // The rest of `GetReviveTargets`' tests, which a return's list reads (combat_return), and its
+  // Raise Dead test.
+  0x005BF1E3: name => `${name} returns a unit that took part in the combat, and this unit does not`,
+  0x005BF247: name => `${name} cannot return a unit whose death was irrecoverable`,
+  0x005BF27C: name => `${name} cannot return a Fantastic unit`,
+  // `ValidCombatSpellTarget`'s placement arm, which refuses every square of the caster's side for
+  // a return (placement_square).
+  0x0053C9C3: name => `${name} has no square of its caster's side to return the unit on: every `
+    + 'square of its side is an intact city wall corner',
+  0x0053CAF8: name => `${name} has no square of its caster's side to return the unit on: every `
+    + 'square of its side is a mountain',
+  0x0053CB3A: name => `${name} has no square of its caster's side to return the unit on: every `
+    + "square of its side is the battlefield's central structure",
 });
 
 // The no-effect marks of the prepared cards `prepared` (casterPrepareCards), each
 // `{ side, control, message }`: each control a supported card's translation refused
 // (casterCardSummon), and each request its preparation refused, explained by the test that
-// refused it (CASTER_REQUEST_REFUSALS) or by the Combat Summoned Ruling. The cards and globals are
-// not read again: the click, which would judge the other marked controls, is not ported.
+// refused it (CASTER_REQUEST_REFUSALS) or by the Ruling that refused it: the Combat Summoned
+// Ruling, or, after a return stored on the card (Raise Dead or Animate Dead), the Ruling that a
+// return cleared a stored overland unit enchantment that cannot be cast in combat. The cards and
+// globals are not read again: the click, which would judge the other marked controls, is not
+// ported.
 function casterNoEffectMarks(stateA, stateB, globals, prepared) {
   const labels = controlTable(globals.version);
   const supported = ['a', 'b'].filter(side => prepared[side].supported);
@@ -199,6 +216,12 @@ function casterNoEffectMarks(stateA, stateB, globals, prepared) {
   return [...refused, ...supported.flatMap(side => prepared[side].requests)
     .filter(outcome => !outcome.stored).map(outcome => {
       const row = labels.panel.get(outcome.key) || labels.globals.get(outcome.key);
+      const returned = prepared[outcome.side].requests.some(other =>
+        CASTER_RETURN_KEYS.includes(other.key) && other.stored);
+      if (outcome.ruledOut && returned) {
+        return { side: outcome.side, control: outcome.key, ...noEffectExplanation(
+          `No effect: the return cleared ${row.label}, which cannot be cast in combat.`) };
+      }
       if (outcome.ruledOut) {
         const conversion = COM2_REQUESTS.find(entry => entry.key === outcome.key).conversion;
         return { side: outcome.side, control: outcome.key, ...noEffectExplanation(conversion
@@ -216,6 +239,10 @@ function casterNoEffectMarks(stateA, stateB, globals, prepared) {
         ...noEffectExplanation(`No effect: ${reason(row.label)}.`) };
     })];
 }
+
+// The request list's rows of the combat stage's returns (COM2_REQUESTS): Raise Dead and Animate
+// Dead.
+const CASTER_RETURN_KEYS = Object.freeze(['raiseDead', 'animated']);
 
 // Both cards' units, prepared (casterPrepareUnit), under the context the globals state.
 function casterPrepareCards(stateA, stateB, globals, options = {}) {

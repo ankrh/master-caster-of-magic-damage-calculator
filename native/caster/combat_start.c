@@ -497,9 +497,9 @@ static void CombatEndTurn(CasterEngineState *g){
     if(activeplayer!=NEUTRAL_PLAYER                             // $005BCA99
        &&wizard_record(g,activeplayer)->GlobalEnchantments[10-1]  // $005BCAC3
        &&u->regeneration<VAR_HERBMASTERYCOMBATHEAL)             // $005BCAF9
-      combatheal_on_unit(g,j,VAR_HERBMASTERYCOMBATHEAL,0,1);    // $005BCB0A
+      combatheal_on_unit(g,j,VAR_HERBMASTERYCOMBATHEAL,0,1,CAUSE_COMBAT_HEAL);  // $005BCB0A
     else if(u->regeneration>0)                                  // $005BCB3D
-      combatheal_on_unit(g,j,u->regeneration,0,1);              // $005BCB72
+      combatheal_on_unit(g,j,u->regeneration,0,1,CAUSE_COMBAT_HEAL);  // $005BCB72
     if(calc_unit(g,j)->darkforce)                               // $005BCBA3
       NOT_PORTED("CombatEndTurn's Dark Force damage, Dealdamage ($005BCBB0)");
   }

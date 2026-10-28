@@ -313,7 +313,7 @@ request's outcome its last admitting stage's. The screens (`native/caster/spellt
 helpers are `F464.1.evidence.md`. An overland request calls `SpellEffect`. A combat request
 (`native/caster/combat_spells.c`) states `@Vars@Caster`, runs `ValidCombatSpellTarget` on the
 unit's square (arms 1 and 2; arms 3–10 halt NOT_PORTED), `InitializeCombatSpellcasting` (its cost
-not made, its counters taken as failing; Apocalypse, Raise Dead and Animate Dead cases halt) and
+not made, its counters taken as failing; the Apocalypse case halts) and
 `CombatSpellEffect`: its prefix with
 `GetSpellSaveModifier` and the immunity refusals, the group 1/15 store with Mystic Surge's
 `SpellMysticSurge.CAS` tail (`SETCOMBATENCHANTMENTFLAG`, `F464.2.evidence.md`), the resistance
@@ -334,7 +334,16 @@ a select of Necromancy or Animate Dead) cast nothing and run on both cards; the 
 read a trial record without the card's other requests (`raising_refusal`). A Chaos Channels
 outcome no draw stands for is refused at `ChaosChannelsEffect`'s test; a request Destiny's
 `RemoveNormalUniteffects` clears is cast again in the next stage, or, for a Chaos Channels outcome,
-refused (`requests_out_of_effect`). Not ported: the combat-stage returns (family J).
+refused (`requests_out_of_effect`). Raise Dead and Animate Dead (family J) are executed as the
+combat stage's conversions (`combat_return`): the kill by `Dealdamage` of the unit's remaining HP,
+the cast's screens with the square `placement_square` picks (shared with the summon), and
+`InitializeCombatSpellcasting`'s cases with `RemoveAllEnchantments`, `RemoveAllCurses`,
+`IsUnitBuff`, `IsUnitCurse` and `UnitEnchantmentToSpellID` (`@Vars@Maxspells` and
+`SpellTable.iscustom` added to the generated data); a refused return names the `GetReviveTargets`
+test that refused the card's unit. After a stored return, each overland request that can be cast in
+combat runs again as a combat cast, and one the return cleared that cannot is `RULED_OUT`
+(`requests_after_return`). Damage Taken below what the return leaves is one `Combatheal(…, False,
+True)`, the Herb Mastery/Regeneration heal (`apply_card_damage`).
 The stated wizard state (family C) is in, translated into `GD.Wizards[0..13]`, `GD.Events` and the
 aura table and read by the ported `RecalculateUnits`, with the control table reshaped; the
 `COM2_CONTROLS` rows that remain unported are the requests and the city, click and combat-start

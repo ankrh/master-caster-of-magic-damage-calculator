@@ -106,8 +106,8 @@ typedef struct {
 static RowSide row_side[2];
 // The persistent record a side's row words stand for where a routine below runs on a unit's records
 // outside the click (combatheal_on_unit, dealdamage_on_unit): each store into the row words is then
-// also its store into that record, through the recorder at its site, Dealdamage's with the cause
-// its caller states. In the click a side has none.
+// also its store into that record, through the recorder at its site, with the cause its caller
+// states. In the click a side has none.
 static Rec_BaseUnits *row_record[2];
 static int32_t row_record_cause[2];
 
@@ -242,8 +242,9 @@ static SolveStatus Combatheal(int side,int64_t *w,int64_t amount,int overheal,in
   const RowSide *c=&row_side[side];
   SolveStatus status;
   // The row word `word`'s store, also made on the side's record where it has one.
+  const int32_t record_cause=row_record_cause[side];
   #define HEAL_RECORD(field,word,address) do{if(row_record[side]) \
-    PUT(row_record[side],field,w[word],CAUSE_COMBAT_HEAL,address);}while(0)
+    PUT(row_record[side],field,w[word],record_cause,address);}while(0)
   int64_t healable=w[ROW_Totaldamage]-w[ROW_Irrecoverabledamage];  // $005B12A0..$005B12BA
   if(!overheal&&healable<amount)amount=healable;                // $005B12BD..$005B12CE
   if(c->heals_naturally||isregen||overheal){                    // $005B12D4
@@ -278,22 +279,25 @@ static SolveStatus Combatheal(int side,int64_t *w,int64_t amount,int overheal,in
 }
 
 // `Combatheal` on unit `u`'s records outside the click: the routine above on a side bound to the
-// unit, its row constants and words loaded from the records and its stores recorded on them. The
-// side's row constants and record are restored after, so a click's are untouched. A native gap
-// halts.
+// unit, its row constants and words loaded from the records and its stores recorded on them with
+// `cause`. The side's row constants and record are restored after, so a click's are untouched. A
+// native gap halts.
 static void combatheal_on_unit(CasterEngineState *g,int64_t u,int64_t amount,int overheal,
-                               int isregen){
+                               int isregen,int32_t cause){
   const RowSide saved=row_side[0];
   Rec_BaseUnits *const saved_record=row_record[0];
+  const int32_t saved_cause=row_record_cause[0];
   int32_t words[SIDE_WORDS];
   int64_t w[SIDE_WORDS];
   row_side_load(g,0,u,0,0);
   row_load(g,u,words);
   for(int k=0;k<SIDE_WORDS;k++)w[k]=words[k];
   row_record[0]=base_unit(g,u);
+  row_record_cause[0]=cause;
   SolveStatus status=Combatheal(0,w,amount,overheal,isregen);
   row_side[0]=saved;
   row_record[0]=saved_record;
+  row_record_cause[0]=saved_cause;
   if(status)HALT("Combatheal: a store fails its SmallInt range on a unit's records.");
 }
 

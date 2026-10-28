@@ -325,6 +325,7 @@ function runCasterTranslationChecks(ctx) {
   runCasterCurseChecks(read, version);
   runCasterCustomCardChecks(read, version);
   runCasterCombatSummonChecks(read, version);
+  runCasterCombatReturnChecks(read, version);
 }
 
 // The Combat Summoned card (native/caster/requests.c, `combat_summon`): the unit
@@ -375,6 +376,48 @@ function runCasterCombatSummonChecks(read, version) {
     [mark.side, mark.control])]), '[false,[["b","lesserDemon"]]]',
   'a unit no combat summon creates is unsupported, and Lesser Demon without Combat Summoned is '
     + 'refused');
+}
+
+// The combat stage's returns (native/caster/requests.c, `combat_return`): the card's unit killed
+// and returned by `InitializeCombatSpellcasting`'s Raise Dead and Animate Dead cases, then given the
+// card's Damage Taken, as Caster.exe's own kill and cases leave it (tools/caster_oracle.py's
+// machine); the overland request the return cleared and that cannot be cast in combat ruled out,
+// one it cleared and that can recast in combat; and `GetReviveTargets`' Magic Immunity refusal.
+function runCasterCombatReturnChecks(read, version) {
+  const prepare = (aUnitName, bUnitName, a, b) => {
+    const states = read('presetToCardState')('casterReturns', { version, aUnitName, bUnitName,
+      a, b });
+    const prepared = read('engineRoutines')(version).prepareCards(states.a, states.b,
+      states.globals);
+    return { prepared, marks: read('casterNoEffectMarks')(states.a, states.b, states.globals,
+      prepared) };
+  };
+  const set = flags => [...flags].flatMap((f, i) => (f ? [i + 1] : []));
+  const fields = (state, i) => {
+    const b = state.BaseUnits[i], c = state.Units[i];
+    return [b.Totaldamage, b.dead, c.race, c.Fantastic, c.attack, c.defense, c.hitchance,
+      set(b.OverlandEnchantmentFlags), set(b.CombatEnchantmentFlags), b.cox, b.coy];
+  };
+  const returned = prepare('Longbowmen', 'Berserkers',
+    { dmg: 2, abilities: { raiseDead: true, flameBlade: true, endurance: true } },
+    { dmg: 4, abilities: { animated: true } });
+  assertEqual(JSON.stringify([fields(returned.prepared.a.state, 0),
+    fields(returned.prepared.b.state, 1), returned.prepared.a.requests.map(outcome =>
+      [outcome.key, outcome.stored, !!outcome.ruledOut]),
+    returned.marks.map(mark => [mark.side, mark.control])]),
+  '[[2,0,21,1,4,2,40,[],[31,62],13,4],[4,0,20,1,8,4,50,[5,50],[],2,11],'
+    + '[["raiseDead",true,false],["flameBlade",true,false],["endurance",false,true]],'
+    + '[["a","endurance"]]]',
+  "Raise Dead returns card a's Longbowmen, healed to its Damage Taken, its Flame Blade recast in "
+    + "combat and its Endurance ruled out, and Animate Dead card b's Berserkers undead");
+  const refused = prepare('War Trolls', 'Sky Drake', { dmg: 30, abilities: { raiseDead: true } },
+    { abilities: { animated: true } });
+  assertEqual(JSON.stringify([fields(refused.prepared.a.state, 0)[0],
+    refused.prepared.b.requests.map(outcome => [outcome.key, outcome.refused]),
+    refused.marks.map(mark => [mark.side, mark.control])]),
+  `[30,[["animated",${0x005BF3B0}]],[["b","animated"]]]`,
+  "damage above what Raise Dead leaves is taken after the return, and Animate Dead returns no "
+    + "Magic Immune unit of player 1");
 }
 
 // The curses (native/caster/combat_spells.c): `CombatSpellEffect`'s curse stores on the persistent
