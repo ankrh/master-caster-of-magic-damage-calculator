@@ -13,7 +13,9 @@
 // through (native/common/record_store.c). tools/build_native.js declares them to C:
 // - CASTER_NATIVE_RECORD_FAMILIES: the families, RECORD_<family>, from 1, so a zeroed record
 //   names none: `BaseUnits` and `Units`, `GD.BaseUnits[u]` and `GD.Units[u]`, each a whole
-//   `unitT` (every member but its strings: `NewUnit` copies the whole template); `Cities`,
+//   `unitT` (every member but its strings: `NewUnit` copies the whole template); `Unittable`,
+//   `@Vars@Unittable[t]` for the one row t the card's own `UNITS.INI` section states, a whole
+//   `unitT` as `BaseUnits`, which `@Init@LoadUnitsINI` builds (native/caster/init.c); `Cities`,
 //   `Wizards` and `Map`, the members of `CityT`, `WizardT` and `MapTileT` the ported routines
 //   read; `GD`, the `GameDataType` scalars they read; `TileCityCount`, `@Vars@TileCityCount`'s
 //   element for a tile; `Vars`, the combat square's cells (`F852.evidence.md`, the data
@@ -25,7 +27,7 @@
 // - CASTER_NATIVE_RECORD_FIELDS: the field descriptors (RecordField), families in their order,
 //   which a store names by index; the header states them as RECORD_FIELDS for the one build.
 const CASTER_NATIVE_RECORD_FAMILIES = Object.freeze(['BaseUnits', 'Units', 'Cities', 'Wizards',
-  'Map', 'GD', 'TileCityCount', 'Vars', 'CD']);
+  'Map', 'GD', 'TileCityCount', 'Vars', 'CD', 'Unittable']);
 // Each family's fields, as [path, layout field] pairs: a layout's members, or the globals' stated
 // here with their `GameDataType` offset (`caster_record_layout.py`, GAMEDATA; F852) or, for a
 // global outside it, offset 0.
@@ -52,6 +54,7 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
     Vars: [global('CombatX', 0, 4, 's'), global('CombatY', 0, 4, 's'),
       global('CombatPlane', 0, 4, 's')],
     CD: from('CombatdataT', ['DefenderSight', 'AttackerSight']),
+    Unittable: from('unitT'),
   });
 })();
 // The C identifier of the layout member path `path`.
@@ -183,6 +186,37 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
   CAS_ALEVEL: 26,
 });
 
+// --- A `UNITS.INI` section ---
+//
+// The keys `@Init@LoadUnitsINI` reads from a unit's section (F273.1e.reconstruction.md), in its
+// order, each [key, kind]: an `integer` key the INI object's integer read takes, with the
+// loader's default where the section does not state it; a `boolean` key `booleanload` reads,
+// whose byte is 1 exactly where the section states it `Yes`; `Custom` is the twenty integer keys
+// `Custom1`..`Custom20`. A key's C member is its text with each space written `_`.
+const CASTER_UNITS_INI_KEYS = Object.freeze([
+  ...['Attack', 'Ranged', 'RangedType', 'Thrown', 'Firebreath', 'LightningBreath', 'StoningGaze',
+    'DeathGaze', 'DoomGaze', 'Ammo', 'Hit', 'ToDefend', 'Defense', 'Resistance', 'Moves', 'Cost',
+    'LairCost', 'Race', 'Building1', 'Building2', 'Building3', 'HP', 'Scouting', 'Transport',
+    'Figures', 'Roadbuilding', 'AIProduction', 'AIgarrsion', 'Sound', 'Caster',
+    'Resistance To All', 'HolyBonus', 'Regeneration', 'Createpower', 'Ignorepact', 'Poison',
+    'Life Steal', 'Destruction', 'StoningTouch', 'DeathTouch', 'Exorcise']
+    .map(key => [key, 'integer']),
+  ...['Sailing', 'Waterwalking', 'Flying', 'Teleporting', 'Forester', 'Mountainwalk', 'Merging',
+    'LightningResist', 'Bloodsucker', 'HealingAura', 'FireImmunity', 'StoningImmunity',
+    'MissileImmunity', 'IllusionImmunity', 'ColdImmunity', 'MagicImmunity', 'DeathImmunity',
+    'PoisonImmunity', 'WeaponImmunity', 'MultipleHeads', 'Lucky', 'DisplayRace', 'LairInvalid',
+    'RampageInvalid', 'CounterImmunity'].map(key => [key, 'boolean']),
+  ['Custom', 'integer', 20],
+  ...['Herotype', 'SpellAbility', 'SpellCharges'].map(key => [key, 'integer']),
+  ...['Immolation', 'Fear', 'Fantastic', 'LargeShield', 'PlaneShifting', 'WallCrusher', 'Healer',
+    'CreateOutpost', 'Invisibility', 'CreateUndead', 'LongRange', 'QuickCasting', 'Meld',
+    'Noncorporeal', 'Windwalking', 'Purify', 'NegateFirstStrike', 'Egoism', 'Stealth',
+    'DarkForce', 'Amplifier', 'ArmorPiercing', 'FirstStrike', 'Doom', 'Illusion', 'Supernatural',
+    'NoHealing'].map(key => [key, 'boolean']),
+  ...['Upkeep', 'Foodupkeep'].map(key => [key, 'integer']),
+].map(([key, kind, count = null]) => Object.freeze({ key, kind, count,
+  member: key.replace(/ /g, '_') })));
+
 // --- The preparation input and the engine state ---
 //
 // One card's preparation (native/caster/translate.c, native/caster/prepare.c) reads one
@@ -190,7 +224,12 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
 // `caster_translate.js`), and states its engine state, CasterEngineState, from it.
 // CasterPreparation's members:
 // - card: the card's index, 0 for a and 1 for b, which is also its owner's player;
-// - type: the unit's template row; experience: the experience the card states;
+// - type: the template row the unit is created from; experience: the experience the card states;
+// - section: whether row `type` is the card's own `UNITS.INI` section, units_ini
+//   (CasterUnitsSection: each integer key's value and whether the section states it, `<key>` and
+//   `<key>_stated`, and each boolean key's `Yes`), which `@Init@LoadUnitsINI` builds the row from;
+// - werewolf: whether the unit created from row `type` is then the one `WereWolfEffect` makes of
+//   it;
 // - city: whether the unit was built in the stated city, `Cities[1]`, through `Newunitfromcity`,
 //   and that city's race, owner, plane, square, the CASTER_CITY_BUILDINGS indices of its
 //   buildings (building_count of them) and of its enchantments (enchantment_count of them, each
@@ -200,7 +239,8 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
 //   `GlobalEnchantments[1..100]`, a byte each.
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
-// (instances 1 and 2, the units' indices), `Cities[1]`, `Wizards[0..1]` and the stated tiles of
+// (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
+// no section is stated), `Cities[1]`, `Wizards[0..1]` and the stated tiles of
 // `Map` and `TileCityCount` (instance p*40000 + x*200 + y), tile_count of them.
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
@@ -209,6 +249,11 @@ const CASTER_PLAYERS = 2;
 const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
   const at = (name, type, options = {}) => nativeField(name, type, { about: name, ...options });
   const flag = name => at(name, 'uint8', { encode: 'flag' });
+  const section = nativeLayout({ name: 'CasterUnitsSection', members:
+    CASTER_UNITS_INI_KEYS.flatMap(({ member, kind, count }) => (kind === 'boolean'
+      ? [at(member, 'uint8', { encode: 'flag' })]
+      : [at(member, 'int32', { count }), at(`${member}_stated`, 'uint8',
+        { encode: 'flag', count })])) });
   const tile = nativeLayout({ name: 'CasterTile', members: [
     at('plane', 'int8', { min: 1, max: 2 }), at('x', 'int16', { min: 1, max: 200 }),
     at('y', 'int16', { min: 1, max: 200 }), at('ore', 'int32'), flag('corrupted'),
@@ -216,8 +261,10 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
   ] });
   const input = nativeLayout({ name: 'CasterPreparation', members: [
     at('card', 'uint8', { max: 1 }), at('type', 'int16', { min: 0,
-      max: CASTER_NATIVE_UNIT_TEMPLATES.length - 1 }),
+      max: 400 }),
     at('experience', 'int32', { min: 0, max: 0x7FFF }),
+    flag('section'), nativeStructMember('units_ini', section, "the card's UNITS.INI section"),
+    flag('werewolf'),
     flag('city'), at('city_race', 'int8'), at('city_owner', 'int8'),
     at('city_plane', 'int8', { min: 1, max: 2 }), at('city_x', 'int16', { min: 1, max: 200 }),
     at('city_y', 'int16', { min: 1, max: 200 }),
@@ -239,6 +286,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
   const state = nativeLayout({ name: 'CasterEngineState', members: [
     record('GD', 'GD', 'GD'), record('Vars', 'Vars', 'the combat square cells'),
     record('CD', 'CD', 'the combat data, @Vars@CD^'),
+    record('Unittable', 'Unittable', "@Vars@Unittable[t], the card's section's row t"),
     record('BaseUnits', 'BaseUnits', 'GD.BaseUnits[1..2]', 2),
     record('Units', 'Units', 'GD.Units[1..2]', 2),
     record('Cities', 'Cities', 'GD.Cities[1]'),
@@ -248,10 +296,10 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       CASTER_STATED_TILES),
     nativeField('tile_count', 'int32', { about: 'the stated tiles' }),
   ] });
-  return Object.freeze([tile, input, state]);
+  return Object.freeze([section, tile, input, state]);
 })();
-const CASTER_NATIVE_PREPARATION = CASTER_NATIVE_PREPARATION_STRUCTS[1];
-const CASTER_NATIVE_ENGINE_STATE = CASTER_NATIVE_PREPARATION_STRUCTS[2];
+const CASTER_NATIVE_PREPARATION = CASTER_NATIVE_PREPARATION_STRUCTS[2];
+const CASTER_NATIVE_ENGINE_STATE = CASTER_NATIVE_PREPARATION_STRUCTS[3];
 
 // --- The declarations and their fingerprint ---
 //

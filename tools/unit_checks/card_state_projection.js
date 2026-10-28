@@ -296,6 +296,110 @@ function runCasterTranslationChecks(ctx) {
     + 'Resist Elements');
   assertEqual(golem.BaseUnits[0].ItemEnchantmentFlags[15], 0, "a Golem's persistent record does "
     + 'not');
+  runCasterCustomCardChecks(read, version);
+}
+
+// A custom CoM2 card: the section the translation states, the row `@Init@LoadUnitsINI` builds
+// from it and `NewUnit`'s copy of that row; the port's loader against the game's own run of it
+// on every shipped `UNITS.INI` section (COM2_UNIT_TYPES); and the Werewolves card's refusal.
+function runCasterCustomCardChecks(read, version) {
+  const custom = (a, b = {}) => read('presetToCardState')('casterCustom', { version, a, b });
+  const translate = (state, side) => read('casterTranslateCard')(state, version, side);
+  const card = translate(custom({ atk: 5, def: 3, res: 0, hp: 7, figs: 4, toBlkMod: 10,
+    modernAttacks: { ranged: { strength: 3, type: 'missile' } },
+    identity: { baseRace: 'Dwarf', baseFantastic: true, specialUnit: 'golem' },
+    abilities: { poison: 2, flying: true } }).a, 'a');
+  assertEqual(card.supported, true, 'a CoM2 custom card is translated');
+  const section = card.source.units_ini;
+  assertEqual(card.source.section, true, "a custom card's row is its own UNITS.INI section");
+  assertEqual(card.source.type, 81, "a custom Golem's section is the Golem's type id's row");
+  assertEqual(JSON.stringify([section.Race, section.RangedType, section.Ammo, section.Moves,
+    section.ToDefend, section.Fantastic, section.Flying, section.Poison]),
+  JSON.stringify([read("COM2_UNIT_TYPES[0].fields.race"), 20, 4, 1, 40, true, true, 2]),
+  "the section states the card's race, ranged type, 4 ammunition, Moves 1 and its abilities");
+  assertEqual(section.Thrown_stated && !section.StoningGaze_stated, true,
+    "the section states every stat key and an ability's key only where the card marks it");
+  assertEqual(translate(custom({}).a, 'a').source.type, read('COM2_UNIT_TYPES.length'),
+    "a custom card that is no special unit is the first row the shipped UNITS.INI lacks");
+  let left = null;
+  assert(haltsWith(() => read('casterNativeRun')(card.source, version,
+    { onHalt: state => { left = state; } }), /RecalculateUnits region c \(\$0059A02C/),
+  "the custom card's preparation runs the loader and NewUnit up to its recalculation's region c");
+  const row = left.Unittable;
+  assertEqual(JSON.stringify([row.head.instance, row.unittype, row.attack, row.resistance,
+    row.maxammo, row.ammo, row.defendchance, row.combatmaxmoves, row.stoninggaze, row.expvalue,
+    row.attackflags_poison, row.owner]),
+  JSON.stringify([81, 81, 5, 0, 4, 4, 40, 1, 100, 1, 1, -1]),
+  "LoadUnitsINI builds the row from the section's keys and its defaults");
+  const fields = read('CASTER_NATIVE_RECORD_FIELDS').filter(field => field.family === 'BaseUnits');
+  const unit = left.BaseUnits[0];
+  assertEqual(fields.filter(field => JSON.stringify(unit[field.name])
+    !== JSON.stringify(row[field.name])).map(field => field.name).join(' '),
+  'overlandx overlandy owner', 'NewUnit copies the stated row, then stores the owner and square');
+  const refused = (a, pattern, message) => {
+    const result = translate(custom(a).a, 'a');
+    assert(!result.supported && result.unsupported.some(reason => pattern.test(reason)), message);
+  };
+  refused({ hitMelee: 10 }, /HitMelee has no UNITS\.INI key/,
+    'a channel To hit modifier has no UNITS.INI key');
+  refused({ abilities: { caster: true } }, /Caster is not ported/,
+    "the Caster checkbox states no mana for the Caster key");
+  const werewolves = read('presetToCardState')('casterWerewolves',
+    { version, aUnitName: 'Werewolves', bUnitName: 'Berserkers' });
+  const ww = translate(werewolves.a, 'a');
+  assert(!ww.supported && ww.unsupported.some(reason => /SpellEffect's common tail/.test(reason)),
+    "a Werewolves card waits on SpellEffect's common tail after WereWolfEffect");
+  // The port's loader on each shipped section, which the INI object reads as Caster.exe's does:
+  // a key matched without regard to case, its first occurrence, an integer read of a decimal
+  // and a boolean of exactly `Yes`.
+  const fs = require('fs');
+  const path = require('path');
+  const text = fs.readFileSync(path.join(__dirname, '..', '..', 'Unit rosters', 'CoM2 unit data',
+    'UNITS.INI'), 'latin1');
+  const sections = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    const head = /^\[(\d+)\]$/.exec(line);
+    if (head) sections.push({ index: Number(head[1]), entries: [] });
+    else if (sections.length && line.includes('=') && !line.startsWith(';')) {
+      const at = line.indexOf('=');
+      sections[sections.length - 1].entries.push([line.slice(0, at).trim().toLowerCase(),
+        line.slice(at + 1).trim()]);
+    }
+  }
+  const keys = read('CASTER_UNITS_INI_KEYS').flatMap(({ key, kind, count }) => (count
+    ? Array.from({ length: count }, (_, k) => [`${key}${k + 1}`, kind]) : [[key, kind]]));
+  const templates = read('COM2_UNIT_TYPES');
+  assertEqual(sections.length, templates.length, 'every shipped section is a template row');
+  const mismatches = [];
+  for (const { index, entries } of sections) {
+    const stated = {};
+    for (const [key, kind] of keys) {
+      const entry = entries.find(([name]) => name === key.toLowerCase());
+      if (!entry) continue;
+      if (kind === 'boolean') { if (entry[1] === 'Yes') stated[key] = true; }
+      else if (/^[+-]?\d+$/.test(entry[1])) stated[key] = Number(entry[1]);
+    }
+    let loaded = null;
+    try {
+      read('casterNativeRun')({ ...card.source, type: index,
+        units_ini: read('casterUnitsIniSection')(stated) }, version,
+      { onHalt: state => { loaded = state; } });
+    } catch (error) {
+      if (!loaded) throw error;
+    }
+    const want = templates[index].fields;
+    for (const field of fields) {
+      const got = loaded.Unittable[field.name];
+      const expected = field.count ? Array.from({ length: field.count },
+        (_, k) => (want[field.path] || {})[k + 1] || 0) : want[field.path] || 0;
+      if (JSON.stringify(field.count ? Array.from(got) : got) !== JSON.stringify(expected)) {
+        mismatches.push(`[${index}] ${field.path}`);
+      }
+    }
+  }
+  assertEqual(mismatches.slice(0, 10).join(', '), '',
+    "the ported LoadUnitsINI builds every shipped section's row as Caster.exe's own run does");
 }
 
 function runCardStateProjectionChecks(ctx) {

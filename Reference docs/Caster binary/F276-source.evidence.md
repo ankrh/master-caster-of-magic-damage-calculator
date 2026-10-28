@@ -88,7 +88,7 @@ the independent `Index` sequence above, and executes the listed store in this or
 | `$5C442F` | byte 0 | `$1AC1D26` | Overland `EncCCFlight` (34) |
 | `$5C445B` | byte 0 | `$1AC1D27` | Overland `EncCCArmor` (35) |
 | `$5C4487` | byte 0 | `$1AC1D08` | Overland `EncOrihalcon` (4) |
-| `$5C44B3` | byte 0 | `$1AC1D3C` | Overland `EncAnimated` (50) |
+| `$5C44B3` | byte 0 | `$1AC1D3C` | Overland `EncDiscipline` (56; Warlord `EncDisciplineOld`) |
 | `$5C44DF` | byte 0 | `$1AC1D06` | Overland `EncMithril` (2) |
 | `$5C450B` | byte 0 | `$1AC1D07` | Overland `EncAdamant` (3) |
 | `$5C4537` | byte 0 | `$1AC1D05` | Overland `EncMagic` (1) |

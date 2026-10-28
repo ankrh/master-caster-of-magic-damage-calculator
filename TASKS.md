@@ -19,7 +19,7 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 7 | **F460** | CoM2's city-build Ruling, custom cards and Werewolves cards. Category: faithfulness. |
+| 7 | **F460** | CoM2's city-build Ruling and Werewolves cards. Category: faithfulness. |
 | 9 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Category: faithfulness. |
 | 10 | **F859** | CoM2 combat start, ported. Needs F461.2. Category: faithfulness. |
 | 11 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F859. Category: faithfulness. |
@@ -235,17 +235,16 @@ A's side's active turn; a Ruling in the spirit of the landed-curse Ruling.
 ## F460 — CoM2 records and translator
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-25.
-Category: **faithfulness**. The Caster module's records, translation of roster cards, support
-table, `NewUnit`, `Newunitfromcity`, `UnitEXPToLevel` and the `CreateUnit` script are in place
-(`Calculator/caster_translate.js`, `native/caster/`). What remains:
+Category: **faithfulness**. The Caster module's records, translation of roster and custom cards,
+support table, `NewUnit`, `Newunitfromcity`, `UnitEXPToLevel`, `@Init@LoadUnitsINI`,
+`WereWolfEffect` and the `CreateUnit` script are in place (`Calculator/caster_translate.js`,
+`native/caster/`). What remains:
 - the city-build Ruling's CoM2 form, over `races.ini` (`DisallowedBuildingN`), `buildings.ini`
   (`Requirement1/2`) and `UNITS.INI` (`Race`, `Building1/2`), formerly F415, and the city the
   translation states for a card whose Weapon or Armor is a grant of `CreateUnit.CAS`
   (`Caster binary/F854.3c.evidence.md`, *Findings*). It waits on a decision: the script also
   grants magic weapons through the owner's Alchemy retort and the Philosopher's Stone city
   enchantment, which no building grants;
-- a custom card, the record the `UNITS.INI` loader builds from the card's keys
-  (`Caster binary/F273.1e.reconstruction.md`), which needs each card control's `UNITS.INI` key;
 - a Werewolves card, the unit `WereWolfEffect` makes (`Caster binary/F854.4.evidence.md`).
 
 ## F461 — CoM2 `RecalculateUnits`

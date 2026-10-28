@@ -73,6 +73,8 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   RECORD_INIT(&g->GD,0);
   RECORD_INIT(&g->Vars,0);
   RECORD_INIT(&g->CD,0);
+  // No template row is the card's own until its section is loaded (native/caster/init.c).
+  __builtin_memset(&g->Unittable,0,sizeof g->Unittable);
   for(int u=1;u<=2;u++){RECORD_INIT(&g->BaseUnits[u-1],u);RECORD_INIT(&g->Units[u-1],u);}
   RECORD_INIT(&g->Cities,1);
   for(int w=0;w<(int)(sizeof g->Wizards/sizeof g->Wizards[0]);w++)RECORD_INIT(&g->Wizards[w],w);

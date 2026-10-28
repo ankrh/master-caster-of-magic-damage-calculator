@@ -23,9 +23,29 @@
 //   - a roster card's unit is `NewUnit` of its own template row (COM2_UNIT_TYPES), and every number
 //     the card states must be the row's: a card stating another is a different unit, which is
 //     unsupported. A Fantastic row's unit is the one `NewUnit` creates, with none of the
-//     `CreateUnit` script's grants (CLAUDE.md, *Rulings*). A Werewolves card's unit is the one
-//     `WereWolfEffect` makes of the unit it converts (CLAUDE.md, *Rulings*; F854.4.evidence.md),
-//     which the port does not have yet;
+//     `CreateUnit` script's grants (CLAUDE.md, *Rulings*);
+//   - a Werewolves card's unit is the one `WereWolfEffect` makes of the unit it converts
+//     (CLAUDE.md, *Rulings*; F854.4.evidence.md), the unit the Lycanthropy arm of `SpellEffect`
+//     converts: High Men Spearmen, the row casterWerewolfSource names, made by `NewUnit`. The
+//     conversion keeps of that unit only its overland enchantments, less twelve, its owner and its
+//     square, and a unit `NewUnit` creates holds the same overland enchantments whatever its row:
+//     every row's are 0 (`@Init@LoadUnitsINI`'s clear, $00629A89), and the recalculation's one
+//     store into them before a request runs, Wind Mastery's Hovering, reads the owner and the
+//     square (`Units.RecalculateUnits.pas`:1338-1340);
+//   - a custom card's unit is `NewUnit` of the row `@Init@LoadUnitsINI` builds from a section
+//     stating only the card's keys (CLAUDE.md, *Rulings*), casterCustomSection: each stat, attack,
+//     identity and ability control's key, `Moves` 1, and `Ammo` 4 where the card states a ranged
+//     type (CLAUDE.md, *Rulings*: the custom card's ammunition). The section is the row of the
+//     card's special unit's type id (`unittypeIdsForVersion`, `card_state.js`), else the first row
+//     the shipped `UNITS.INI` has no section for (COM2_UNIT_TYPES' length). The card's To hit and
+//     To block are `Hit` and `ToDefend`, 30 plus the card's points (the roster's reading of them,
+//     `tools/generate_com2_units_json.py`); its race is `Race`, the id the roster's rows of that
+//     race carry; its Ranged type is `RangedType`, the lowest id `RangedType.INI` gives that class,
+//     magic other than lightning being the lowest magic id but 30, the lightning bolt
+//     `Combat.ApplyAttack.pas`:231 tests (the compiled reads of a ranged type are its class and
+//     that test). A control no key states (the four channel To hit modifiers, which the loader
+//     writes 0, and the Caster checkbox, whose key states the unit's mana, which the card does
+//     not) is unsupported where it is not off;
 //   - a unit no city built is created by `NewUnit` on Arcanus, plane 1, at (10, 10)
 //     (native/caster/prepare.c), the square `tools/caster_oracle.py` states units on;
 //   - a unit with no grant of a city is stated as no city built it. `Newunitfromcity` differs from
@@ -48,13 +68,153 @@ const CASTER_CARD_UNIT = Object.freeze({ a: 0, b: 1 });
 // The template `WereWolfEffect` copies, `Unittable[168]` ($005C46D1, F854.4.evidence.md).
 const CASTER_WEREWOLF_TEMPLATE = 168;
 
+// The template row of the unit a Werewolves card's unit was converted from (conventions): the one
+// row named Spearmen whose race is High Men's in `races.ini`.
+function casterWerewolfSource() {
+  const races = COM2_INI['races.ini'];
+  const highMen = Object.keys(races).filter(id => races[id].name === 'High Men').map(Number);
+  const rows = COM2_UNIT_TYPES.filter(row => row.fields.name === 'Spearmen'
+    && highMen.includes(row.fields.race || 0));
+  if (highMen.length !== 1 || rows.length !== 1) {
+    throw new Error('Preparation: the CoM2 tables name no one High Men Spearmen row.');
+  }
+  return rows[0].type;
+}
+
+// The id `Combat.ApplyAttack.pas`:231 tests a ranged type against, the lightning bolt.
+const CASTER_LIGHTNING_RANGED_TYPE = 30;
+
+// The `RangedType` id a custom card states for the Ranged type `token` (conventions): the lowest
+// id of the token's class in `RangedType.INI`.
+function casterCustomRangedType(token) {
+  const table = COM2_INI['rangedtype.ini'];
+  const ids = Object.keys(table).map(Number).filter(id => table[id].image !== undefined)
+    .sort((x, y) => x - y);
+  const yes = (id, key) => table[id][key] === 'Yes';
+  const of = {
+    missile: ids.filter(id => yes(id, 'ismissile')),
+    boulder: ids.filter(id => !yes(id, 'ismissile') && !yes(id, 'ismagic')),
+    magic: ids.filter(id => yes(id, 'ismagic') && id !== CASTER_LIGHTNING_RANGED_TYPE),
+    magic_lightning: ids.filter(id => yes(id, 'ismagic') && id === CASTER_LIGHTNING_RANGED_TYPE),
+  }[token];
+  if (!of || !of.length) {
+    throw new Error(`Preparation: RangedType.INI gives no id the class ${token}.`);
+  }
+  return of[0];
+}
+
+// The `Race` id of the base race `name` (conventions): the race of the template rows of the
+// version's roster units of that base race.
+function casterCustomRace(version, name) {
+  const ids = new Set(Object.values(VERSION_DATA[version]).filter(unit => unit.baseRace === name)
+    .map(unit => COM2_UNIT_TYPES[unit.templateId].fields.race || 0));
+  if (ids.size !== 1) {
+    throw new Error(`Preparation: the ${version} roster's ${name} units name ${ids.size} races.`);
+  }
+  return [...ids][0];
+}
+
+// The ammunition a custom card that states a ranged type carries (CLAUDE.md, *Rulings*).
+const CASTER_CUSTOM_AMMO = 4;
+// The `Moves` a custom card's section states (CLAUDE.md, *Rulings*).
+const CASTER_CUSTOM_MOVES = 1;
+
+// The `UNITS.INI` key each ability control of a custom card states (CASTER_UNITS_INI_KEYS,
+// `caster_abi.js`): a checkbox's key `Yes` where it is ticked, a number's key its value where it
+// is active.
+const CASTER_CUSTOM_ABILITY_KEYS = Object.freeze({
+  stoningGaze: 'StoningGaze', stoningTouch: 'StoningTouch', deathGaze: 'DeathGaze',
+  deathTouch: 'DeathTouch', doomGaze: 'DoomGaze', createUndead: 'CreateUndead',
+  lifeSteal: 'Life Steal', poison: 'Poison', holyBonus: 'HolyBonus',
+  resistanceToAll: 'Resistance To All', exorcise: 'Exorcise', destruction: 'Destruction',
+  armorPiercing: 'ArmorPiercing', largeShield: 'LargeShield', lightningResist: 'LightningResist',
+  fear: 'Fear', longRange: 'LongRange', lucky: 'Lucky', coldImmunity: 'ColdImmunity',
+  magicImmunity: 'MagicImmunity', deathImmunity: 'DeathImmunity',
+  missileImmunity: 'MissileImmunity', merging: 'Merging', doom: 'Doom',
+  negateFirstStrike: 'NegateFirstStrike', fireImmunity: 'FireImmunity',
+  nonCorporeal: 'Noncorporeal', firstStrike: 'FirstStrike', poisonImmunity: 'PoisonImmunity',
+  flying: 'Flying', stoningImmunity: 'StoningImmunity', illusion: 'Illusion',
+  supernatural: 'Supernatural', illusionImmunity: 'IllusionImmunity', teleporting: 'Teleporting',
+  immolation: 'Immolation', invisibility: 'Invisibility', weaponImmunity: 'WeaponImmunity',
+});
+
+// The preparation input's `units_ini` (CasterUnitsSection) of the section `keys`, each key the
+// section states by its text with its value: an integer key's integer, a boolean key's `true`
+// (`Yes`). A key the loader does not read, or a value of another kind, halts.
+function casterUnitsIniSection(keys) {
+  const known = new Map();
+  for (const entry of CASTER_UNITS_INI_KEYS) {
+    if (entry.count) {
+      for (let k = 1; k <= entry.count; k++) known.set(`${entry.key}${k}`, entry);
+    } else known.set(entry.key, entry);
+  }
+  for (const [key, value] of Object.entries(keys)) {
+    const entry = known.get(key);
+    if (!entry || (entry.kind === 'boolean' ? value !== true : !Number.isInteger(value))) {
+      throw new Error(`Preparation: a UNITS.INI section states ${key}=${JSON.stringify(value)}, `
+        + 'which the loader does not read so.');
+    }
+  }
+  const section = {};
+  for (const { key, kind, count, member } of CASTER_UNITS_INI_KEYS) {
+    if (kind === 'boolean') { section[member] = keys[key] === true; continue; }
+    const texts = count ? Array.from({ length: count }, (_, k) => `${key}${k + 1}`) : [key];
+    const values = texts.map(text => (text in keys ? keys[text] : 0));
+    const stated = texts.map(text => text in keys);
+    section[member] = count ? values : values[0];
+    section[`${member}_stated`] = count ? stated : stated[0];
+  }
+  return section;
+}
+
+// The `UNITS.INI` section of the custom card `state` of `version` (conventions): its `row` and
+// `keys`; a control no key states, where it is not off, is reported to `unsupported`.
+function casterCustomSection(state, version, unsupported) {
+  const number = (key, value) => {
+    const n = Number(value);
+    if (!Number.isInteger(n)) throw new Error(`Preparation: ${key} ${value} is not an integer.`);
+    return n;
+  };
+  const attacks = state.modernAttacks;
+  const keys = {
+    Figures: number('Figs', state.figs), Attack: number('Atk', state.atk),
+    Defense: number('Def', state.def), Resistance: number('Res', state.res),
+    HP: number('HP', state.hp), Hit: 30 + number('HitChance', state.hitChance),
+    ToDefend: 30 + number('ToBlkMod', state.toBlkMod),
+    Ranged: number('ModernRanged', attacks.ranged), Thrown: number('ModernThrown', attacks.thrown),
+    Firebreath: number('ModernFireBreath', attacks.fireBreath),
+    LightningBreath: number('ModernLightningBreath', attacks.lightningBreath),
+    Moves: CASTER_CUSTOM_MOVES,
+    Race: casterCustomRace(version, state.identity.baseRace),
+  };
+  if (attacks.rangedType !== 'none') {
+    keys.RangedType = casterCustomRangedType(attacks.rangedType);
+    keys.Ammo = CASTER_CUSTOM_AMMO;
+  }
+  if (state.identity.baseFantastic) keys.Fantastic = true;
+  for (const key of ['hitMelee', 'hitRanged', 'hitThrown', 'hitBreath']) {
+    if (number(key, state[key]) !== 0) {
+      unsupported(`${cardField(key).control} has no UNITS.INI key on a custom unit`);
+    }
+  }
+  for (const def of abilityUiDefs()) {
+    const uiKey = cardStateAbilityUiKey(def);
+    const key = def.source === 'ability' && CASTER_CUSTOM_ABILITY_KEYS[uiKey];
+    if (!key || !abilityValueIsActive(def, state.abilities[uiKey], version)) continue;
+    const entry = CASTER_UNITS_INI_KEYS.find(row => row.key === key);
+    keys[key] = entry.kind === 'boolean' ? true : number(uiKey, state.abilities[uiKey]);
+  }
+  const special = unittypeIdsForVersion(version)[state.identity.specialUnit];
+  return { row: Number.isInteger(special) ? special : COM2_UNIT_TYPES.length, keys };
+}
+
 // The support tables. CoM2's module creates a unit up to `NewUnit`'s recalculation,
 // `RecalculateUnits`, whose region a it ports and whose region c it does not, so it prepares
-// none. Its table's other rows state
-// what its translation executes: roster cards that are no hero, the four levels a unit that is no
-// hero reaches by experience, and Normal weapons and armor; a custom card is the record the
-// `UNITS.INI` loader builds from the card's keys (CLAUDE.md, *Rulings*), whose loader the port
-// does not have yet, and a city's grants wait on the city-build Ruling's CoM2 form.
+// none. Its table's other rows state what its translation executes: roster cards that are no
+// hero, custom cards, the four levels a unit that is no hero reaches by experience, and Normal
+// weapons and armor; a city's grants wait on the city-build Ruling's CoM2 form, and a Werewolves
+// card on `SpellEffect`'s common tail after `WereWolfEffect` (native/caster/prepare.c), the
+// reason `werewolves` states.
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
     preparation: false,
@@ -62,7 +222,9 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
-    customCards: false,
+    customCards: true,
+    werewolves: 'the unit Lycanthropy makes is not ported for this version yet: '
+      + "@Spells@SpellEffect's common tail after WereWolfEffect is not ported",
   }),
 });
 
@@ -91,19 +253,26 @@ function casterTranslateCard(state, version, side) {
   const unsupported = text => reasons.push(`${label}: ${text}`);
   const identity = state.identity || {};
   const roster = Number.isInteger(identity.templateId);
-  let template = null;
+  let type = identity.templateId;
+  let section = null;
+  const werewolf = roster && identity.templateId === CASTER_WEREWOLF_TEMPLATE;
   if (identity.isHero) unsupported('Heroes are not supported for this version yet');
   if (!roster) {
     if (!table.customCards) unsupported('A custom unit is not ported for this version yet');
+    else {
+      section = casterCustomSection(state, version, unsupported);
+      type = section.row;
+    }
   } else {
-    template = COM2_UNIT_TYPES[identity.templateId];
+    const template = COM2_UNIT_TYPES[identity.templateId];
     if (!template || template.type !== identity.templateId) {
       throw new Error(`Preparation: side ${side} names template ${identity.templateId}, which `
         + `the ${version} unit table does not have.`);
     }
     const name = template.fields.name;
-    if (identity.templateId === CASTER_WEREWOLF_TEMPLATE) {
-      unsupported(`${name}: the unit WereWolfEffect makes is not ported for this version yet`);
+    if (werewolf) {
+      if (table.werewolves !== true) unsupported(`${name}: ${table.werewolves}`);
+      type = casterWerewolfSource();
     }
     const numbers = [['figs', 'figures', 'Figures'], ['atk', 'attack', 'Melee'],
       ['def', 'defense', 'Defense'], ['res', 'resistance', 'Resistance'],
@@ -139,6 +308,7 @@ function casterTranslateCard(state, version, side) {
     if (!(uiKey in state.abilities)) continue;
     if (state.abilities[uiKey] === versionGatedClearedValue(def, version)) continue;
     if (roster && rosterRecordStatesAbility(def, version)) continue;
+    if (!roster && def.source === 'ability' && CASTER_CUSTOM_ABILITY_KEYS[uiKey]) continue;
     const row = controlTable(version).panel.get(uiKey);
     if (!row) {
       throw new Error(`Preparation: side ${side} marks '${uiKey}', which the ${version} control `
@@ -148,8 +318,10 @@ function casterTranslateCard(state, version, side) {
   }
   if (reasons.length) return { supported: false, unsupported: reasons };
   return { supported: true, source: {
-    card: CASTER_CARD_UNIT[side], type: identity.templateId,
+    card: CASTER_CARD_UNIT[side], type,
     experience: casterLevelExperience(table.level[state.level]),
+    section: !!section, units_ini: casterUnitsIniSection(section ? section.keys : {}),
+    werewolf,
     city: false, city_race: 0, city_owner: 0, city_plane: 1, city_x: 1, city_y: 1,
     plane_size_x: 0, plane_size_y: 0,
     building_count: 0, buildings: new Array(CASTER_CITY_BUILDINGS).fill(0),

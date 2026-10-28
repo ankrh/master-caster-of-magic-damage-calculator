@@ -38,9 +38,24 @@ static void UnitEXPToLevel(CasterEngineState *g,int64_t u){
   PUT(b,level,i,CAUSE_UNIT_LEVEL,0x005A8079);
 }
 
+// Whether template row `t` (`@Vars@Unittable[t]`) is the one the card's own section states,
+// which the engine state's `Unittable` holds (native/caster/init.c).
+static int stated_template(const CasterEngineState *g,int64_t t){
+  return g->Unittable.head.family==RECORD_Unittable&&g->Unittable.head.instance==t;
+}
+_Static_assert(sizeof(Rec_Unittable)==sizeof(Rec_BaseUnits),
+  "Unittable and BaseUnits are both whole unitT records, member for member");
+
 // The value template row `t` (`@Vars@Unittable[t]`) holds in the BaseUnits field `field`'s
-// element `element`: its listed value, or 0 (CASTER_NATIVE_UNIT_TEMPLATES).
-static int64_t template_value(int64_t t,int32_t field,int32_t element){
+// element `element`: the stated row's member (stated_template), else the shipped row's listed
+// value, or 0 (CASTER_NATIVE_UNIT_TEMPLATES).
+static int64_t template_value(const CasterEngineState *g,int64_t t,int32_t field,int32_t element){
+  if(stated_template(g,t)){
+    const RecordField *f=&RECORD_FIELDS[field];
+    if(f->family!=RECORD_BaseUnits)HALT("template_value: the field is no BaseUnits field.");
+    return record_load((const unsigned char *)&g->Unittable+f->offset+element*f->bytes,f);
+  }
+  if(t<0||t>=UNIT_TEMPLATE_ROWS)HALT("Unittable: no template row of that index is loaded.");
   for(int32_t k=UNIT_TEMPLATE_START[t];k<UNIT_TEMPLATE_START[t+1];k++)
     if(UNIT_TEMPLATE_ENTRIES[k].field==field&&UNIT_TEMPLATE_ENTRIES[k].element==element)
       return UNIT_TEMPLATE_ENTRIES[k].value;
@@ -56,7 +71,8 @@ static void NewUnit(CasterEngineState *g,int64_t t,int64_t owner,int64_t plane,i
   if(g->GD.Maxunits==INT32_MAX)HALT("NewUnit: Inc(Maxunits) overflows (IntOver, $00596868).");
   PUT(&g->GD,Maxunits,g->GD.Maxunits+1,CAUSE_UNIT_CREATION,0x0059685F);
   if(t<0||t>400)HALT("NewUnit: the template index fails its 0..400 check ($00596877).");
-  if(t>=UNIT_TEMPLATE_ROWS)HALT("NewUnit: no template row of that index is loaded.");
+  if(t>=UNIT_TEMPLATE_ROWS&&!stated_template(g,t))
+    HALT("NewUnit: no template row of that index is loaded.");
   int64_t u=g->GD.Maxunits;
   if(u<1||u>40000)HALT("NewUnit: Maxunits fails its 1..40000 check ($005968A4).");
   Rec_BaseUnits *b=base_unit(g,u);
@@ -66,7 +82,7 @@ static void NewUnit(CasterEngineState *g,int64_t t,int64_t owner,int64_t plane,i
     const RecordField *field=&RECORD_FIELDS[f];
     if(field->family!=RECORD_BaseUnits)continue;
     for(int32_t e=0;e<(field->count?field->count:1);e++)
-      record_put(&b->head,f,field->count?e:RECORD_NO_INDEX,template_value(t,f,e),__func__,
+      record_put(&b->head,f,field->count?e:RECORD_NO_INDEX,template_value(g,t,f,e),__func__,
         0x005968CC,0,CAUSE_UNIT_TEMPLATE);
   }
   if(owner<-128||owner>127)HALT("NewUnit: owner fails its shortint range check ($0059690B).");
@@ -77,7 +93,7 @@ static void NewUnit(CasterEngineState *g,int64_t t,int64_t owner,int64_t plane,i
   if(t>32767)HALT("NewUnit: t fails its smallint range check ($005969F9).");
   PUT(b,unittype,t,CAUSE_UNIT_CREATION,0x00596A04);
   // The fresh source-table test of the template's `ishero` byte ($00596A2E).
-  if(template_value(t,RECORD_FIELD(b,ishero),0)!=0)
+  if(template_value(g,t,RECORD_FIELD(b,ishero),0)!=0)
     NOT_PORTED("NewUnit's hero-template branch ($00596A3C..$00596D09)");
   if(Iscombat(g))PUT(b,incombat,1,CAUSE_UNIT_CREATION,0x00596D3E);  // $00596D09, $00596D3E
   RecalculateUnits(g,Iscombat(g),plane,x,y);                         // $00596D4A, $00596D55

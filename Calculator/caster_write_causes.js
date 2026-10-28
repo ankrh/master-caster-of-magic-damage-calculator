@@ -8,12 +8,17 @@
 'use strict';
 
 const CASTER_WRITE_CAUSES = Object.freeze([
+  // `@Init@LoadUnitsINI`'s stores of a template row from its `UNITS.INI` section.
+  { key: 'unitsIni', kind: 'reset', label: 'UNITS.INI' },
   // `NewUnit`'s copy of the unit's template (`$005968CC`) and its stores of the new unit's owner,
   // plane, square and type.
   { key: 'unitTemplate', kind: 'reset', label: 'Unit template' },
   { key: 'unitCreation', kind: 'reset', label: 'Unit creation' },
   // `UnitEXPToLevel`'s level from experience.
   { key: 'unitLevel', kind: 'recompute', label: 'Experience level' },
+  // `WereWolfEffect`'s conversion of the unit into the Werewolves template's, and
+  // `RemoveNormalUniteffects`'s clears inside it.
+  { key: 'lycanthropy', kind: 'change', label: 'Lycanthropy' },
   // `Newunitfromcity`'s rally-point stores, and the writes of the city's `CreateUnit` script.
   { key: 'rallyPoint', kind: 'reset', label: 'City rally point' },
   { key: 'cityProduction', kind: 'change', label: 'Built in a city' },
