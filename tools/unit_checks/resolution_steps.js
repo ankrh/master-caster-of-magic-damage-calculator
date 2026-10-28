@@ -904,7 +904,7 @@ function runCasterSampleChecks(ctx) {
         `the sampled matchup's ${side} card is prepared`);
       wasm.native_click_keep(i);
     });
-    return wasm.native_click_plan(ranged, ranged ? 3 : 1);
+    return wasm.native_click_plan(ranged, ranged ? 3 : 1, 0);
   };
   const bank = () => Array.from({ length: wasm.native_click_row_count() }, (_, row) => ({
     words: [0, 1].map(side => wasm.native_click_row_word(row, side, 0)),

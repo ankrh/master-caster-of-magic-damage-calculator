@@ -555,9 +555,10 @@ function buildDosFlagCell(prefix, key) {
 let refreshVisibleTooltipForElement = () => {};
 
 // The chain presentation, for both kinds of chain the engine port publishes: a card stat's, read
-// back from the write log (`dosStatChains`, `dos_prepare.js`), and a rider histogram's effective
-// resistance or defense, read back from the native trace of the attack routine that computed it
-// (`dosNativeClickChains`, `dos_card.js`; `renderRiderPanels`, `ui.js`). Each shows its changes by
+// back from the write log (`dosStatChains`, `dos_prepare.js`; `casterStatChains`,
+// `caster_prepare.js`), and a rider histogram's effective resistance or defense, read back from
+// the native trace of the attack routine that computed it (`dosNativeClickChains`, `dos_card.js`;
+// `casterClickChains`, `caster_card.js`; `renderRiderPanels`, `ui.js`). Each shows its changes by
 // cause (formatChainByCause).
 function formatTraceValue(value, trace) {
   if (value === '' || value === null || value === undefined) return 'Not set';
@@ -567,14 +568,16 @@ function formatTraceValue(value, trace) {
 }
 
 // The name of the level a level-bonus write was made at: the persistent `Level` the log carries
-// at the write, or the routine's local level at a term (`dosStatChains`), on the hero ranks'
-// ladder or the normal units'. A local level past the ladder's top (Crusade's increment) is named
-// by its number.
+// at the write, or the routine's local level at a term (`dosStatChains`), or the calculated
+// record's level (`open`, casterStatChains), on the hero ranks' ladder or the normal units'. A
+// local level past the ladder's top (Crusade's increment) is named by its number, and so is an
+// open level past it, counted from Recruit's 1.
 const NORMAL_LEVEL_NAMES = Object.freeze(['Recruit',
   ...CARD_LEVEL_OPTIONS.slice(1).map(([, label]) => label)]);
 function chainLevelName(level) {
   const ladder = level.hero ? DOS_HERO_RANKS.map(rank => rank.label) : NORMAL_LEVEL_NAMES;
   if (level.local && level.value >= ladder.length) return `Level ${level.value}`;
+  if (level.open && level.value >= ladder.length) return `Level ${level.value + 1}`;
   const name = ladder[level.value];
   if (!name) {
     throw new Error(`chainLevelName: no ${level.hero ? 'hero rank' : 'level'} ${level.value}.`);
@@ -582,11 +585,18 @@ function chainLevelName(level) {
   return name + ' level';
 }
 
+// The display name of the write cause `key` in the chain `chain`'s version, as its engine names it
+// (`writeCause`, ENGINE_ROUTINES).
+function chainWriteCauseLabel(key, chain) {
+  return engineRoutines(chain.version).writeCause(key, chain.version).label;
+}
+
 // What a chain entry names as its cause, in the chain's version: the cause's display name
-// (dosWriteCauseLabel). A write where the unit's
+// (chainWriteCauseLabel). A write where the unit's
 // own value enters a fixed-base chain names that value (`entering`, DOS_STAT_CHAINS). A level-bonus
 // write names the level it was made at instead, and its contributors (`contributors`,
-// dosLevelContributors, `dos_prepare.js`), the causes that raised it there. A write of the constructor's Undead block names, where the
+// dosLevelContributors, `dos_prepare.js`; casterStatChains, `caster_prepare.js`), the causes that
+// raised it there. A write of the constructor's Undead block names, where the
 // Undead mutation was not set by the Undead control, the cause that set it (`mutation`,
 // dosStatChains). A cause that is an overland request admitted beside a conversion
 // names the stage it was admitted in (`stage`, dosRequestStages, `dos_prepare.js`).
@@ -595,15 +605,15 @@ function chainCauseLabel(entry, chain) {
   if (entry.entering) return entry.entering;
   if (entry.cause === 'levelBonus' && entry.level) {
     const by = entry.level.contributors.map(({ cause, stage }) =>
-      `${dosWriteCauseLabel(cause, chain.version)}${stage ? `, ${stage}` : ''}`);
+      `${chainWriteCauseLabel(cause, chain)}${stage ? `, ${stage}` : ''}`);
     return `${chainLevelName(entry.level)}${by.length ? ` (${by.join(', ')})` : ''}`;
   }
   if (entry.cause === 'undead' && entry.mutation && entry.mutation.cause !== 'undead') {
     const { cause, stage } = entry.mutation;
-    return `${dosWriteCauseLabel('undead', chain.version)} `
-      + `(${dosWriteCauseLabel(cause, chain.version)}${stage ? `, ${stage}` : ''})`;
+    return `${chainWriteCauseLabel('undead', chain)} `
+      + `(${chainWriteCauseLabel(cause, chain)}${stage ? `, ${stage}` : ''})`;
   }
-  const label = dosWriteCauseLabel(entry.cause, chain.version);
+  const label = chainWriteCauseLabel(entry.cause, chain);
   return entry.stage ? `${label} (${entry.stage})` : label;
 }
 
@@ -716,7 +726,7 @@ function formatChainByCause(chain) {
       k = end + 1;
       continue;
     }
-    const cause = DOS_WRITE_CAUSES[dosWriteCauseCode(entry.cause) - 1];
+    const cause = engineRoutines(chain.version).writeCause(entry.cause, chain.version);
     let amount = '';
     if ((entry.causeKind === 'change' || entry.entering) && !cause.bound
         && typeof before === 'number'

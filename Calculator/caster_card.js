@@ -130,13 +130,16 @@ function casterNativeCardRiderRows(card, j, source) {
 // (CASTER_NATIVE_CARD_PHASES) and label, and by side its marginal, `dist`. A Cause Fear row's
 // marginals are the figures removed from its call's attacker (CASTER_CARD_FEAR_PHASES); a call
 // row's are damage, and it also states by side its probability of being `dead` after it, the
-// attack its target takes (`attackLabels`) and its riders.
-function casterNativeCardPhases(card) {
+// attack its target takes (`attackLabels`) and its riders, each with its hover chains
+// (casterRidersWithChains). Each step of the plan opens one call record, in order, so the k-th
+// call record is step k's; a card whose call records are not the plan's steps halts.
+function casterNativeCardPhases(card, plan) {
   const { CARD_DIST_PHASE, CARD_DESTROYED_PHASE } = CASTER_NATIVE_CARD_INDEX;
   const dist = (j, k) => card.dists[CARD_DIST_PHASE + 2 * j + k] || [1];
   const destroyed = (j, k) => card.destroyed[CARD_DESTROYED_PHASE + 2 * j + k];
   const sideName = k => (k === 0 ? 'Attacker' : 'Defender');
   const phases = [];
+  let step = 0;
   for (let j = 0; j < card.phase_count; j++) {
     const kind = CASTER_NATIVE_CARD_PHASES[card.phase_kind[j]];
     const source = card.phase_attacker[j];
@@ -148,7 +151,13 @@ function casterNativeCardPhases(card) {
       continue;
     }
     const attack = casterCardCallName(card, j);
-    const riders = casterNativeCardRiderRows(card, j, source);
+    if (step >= plan.consults.length) {
+      throw new Error(`Caster card: call record ${j} has no step of the plan's ${
+        plan.consults.length}.`);
+    }
+    const riders = casterRidersWithChains(casterNativeCardRiderRows(card, j, source), kind,
+      source, plan.chains[step], plan.consults[step]);
+    step++;
     // A gaze row's call names its kills; its base roll is the Doom arm's damage, or the strike of
     // a Stoning or Death Gaze's strength 0.
     const gaze = kind === 'gaze';
@@ -161,7 +170,128 @@ function casterNativeCardPhases(card) {
         b: { dist: dist(j, 1), destroyed: destroyed(j, 1) } },
       riders });
   }
+  if (step !== plan.consults.length) {
+    throw new Error(`Caster card: ${step} call records for the plan's ${plan.consults.length} `
+      + 'steps.');
+  }
   return phases;
+}
+
+// --- The click's chains ---
+
+// The realms a resistance roll names (`Combat.ApplyAttack.pas`'s realm constants,
+// native/caster/apply_attack.c), by the names the card heads a chain with; 0 names none.
+const CASTER_REALM_NAMES = Object.freeze({ 0: null, 1: 'nature', 2: 'sorcery', 3: 'chaos',
+  4: 'life', 5: 'death' });
+
+// What a step's rows read (native_click_step_consults, native/caster/click.c): its strike rolls
+// against its call's effective defense, and its `DamageSpell` against the spell's.
+const CASTER_CLICK_CONSULTS = Object.freeze({ STRIKE: 1, SPELL: 2 });
+
+// The chains of the plan's steps, from the trace `entries` of a traced `native_click_plan`
+// (nativeTrace, `native_module.js`), by step (its TRACE_SLOT tag), in `version`: each step's
+// effective-defense chain of its `ApplyAttack` call (`defense`, its EffectiveDefense call), the
+// effective-resistance chain of each of the call's resistance rolls (`rolls`, each
+// `{ roll, riders, realm, chain }`: the roll and card riders its TRACE_ROLL tag names, the realm
+// GetEffectiveResistance was asked, and the chain, ending on the threshold its ResistanceRoll
+// adds the save to), and its `DamageSpell`'s effective-defense chain (`spell`). A step whose call
+// made none of them has no entry. The chains have the stat chains' shape (dosValueChain,
+// `dos_card.js`). Routine calls that trace no value are passed over; any other halts.
+function casterClickChains(entries, version) {
+  const groups = [];
+  let depth = 0;
+  let slot = null;
+  let tag = null;
+  for (const entry of entries) {
+    if (entry.kind === 'STORE' || entry.kind === 'STATED') continue;
+    if (entry.kind === 'SLOT' || entry.kind === 'ROLL') {
+      if (depth !== 0 || tag) throw new Error(`Caster click trace: a ${entry.kind} tag inside a call.`);
+      if (entry.kind === 'SLOT') slot = entry.slot;
+      else tag = { roll: entry.roll, riders: entry.riders };
+      continue;
+    }
+    if (depth === 0) {
+      if (entry.kind !== 'ENTER') {
+        throw new Error(`Caster click trace: a ${entry.kind} entry outside a routine call.`);
+      }
+      if (tag && entry.routine !== 'ResistanceRoll') {
+        throw new Error('Caster click trace: a roll tag is not followed by its ResistanceRoll.');
+      }
+      groups.push({ routine: entry.routine, slot, tag, values: [] });
+      tag = null;
+    }
+    if (entry.kind === 'ENTER') depth++;
+    else if (entry.kind === 'LEAVE') depth--;
+    else if (entry.kind === 'VALUE') groups[groups.length - 1].values.push(entry);
+    else throw new Error(`Caster click trace: a ${entry.kind} entry is not expected here.`);
+  }
+  if (tag || depth !== 0) throw new Error('Caster click trace: a roll tag or call is left open.');
+  const steps = [];
+  const stepOf = group => {
+    if (group.slot === null) {
+      throw new Error(`Caster click trace: ${group.routine} is traced before the first step.`);
+    }
+    return steps[group.slot] || (steps[group.slot] = { defense: null, rolls: [], spell: null });
+  };
+  const only = (values, quantity) => values.filter(entry => entry.quantity === quantity);
+  for (const group of groups) {
+    const { routine, values } = group;
+    if (routine === 'ResistanceRoll') {
+      if (!group.tag) throw new Error('Caster click trace: a ResistanceRoll call is not tagged.');
+      const realm = only(values, 'realm');
+      const resistance = only(values, 'resistance');
+      if (realm.length !== 1 || !resistance.length
+          || !Object.hasOwn(CASTER_REALM_NAMES, realm[0].value)) {
+        throw new Error('Caster click trace: a ResistanceRoll call traces no one realm and '
+          + 'resistance.');
+      }
+      const result = resistance[resistance.length - 1].value;
+      const saves = only(values, 'save').map(term => ({ ...term, value: result + term.value }));
+      stepOf(group).rolls.push({ roll: group.tag.roll, riders: group.tag.riders,
+        realm: CASTER_REALM_NAMES[realm[0].value],
+        chain: dosValueChain([...resistance, ...saves], version) });
+    } else if (routine === 'EffectiveDefense' || routine === 'DamageSpell') {
+      const step = stepOf(group);
+      const key = routine === 'EffectiveDefense' ? 'defense' : 'spell';
+      if (step[key]) throw new Error(`Caster click trace: step ${group.slot} has two ${key} chains.`);
+      step[key] = dosValueChain(only(values, 'defense'), version);
+    } else if (values.length) {
+      throw new Error(`Caster click trace: ${routine} traces values outside the click's chains.`);
+    }
+  }
+  return steps;
+}
+
+// The rider rows `rows` of side `source`'s (0 for A) call record of kind `kind`
+// (casterNativeCardRiderRows), each with its hover chains where it has any, and the side they are
+// about, the call's target, from its step's chains `chains` (casterClickChains) and what its rows
+// read, `consults` (CASTER_CLICK_CONSULTS): each resistance chain on every rider its roll's tag
+// names; on the base-roll slot (`melee`), the call's effective defense where its strike reads it,
+// or, on a Wall of Fire record, the spell's; and on Immolation the spell's where it reads it.
+function casterRidersWithChains(rows, kind, source, chains, consults) {
+  if (!rows.length) return rows;
+  const subject = source === 0 ? 'b' : 'a';
+  const byKey = {};
+  const add = (key, record) => (byKey[key] = byKey[key] || []).push(record);
+  const need = (chain, what) => {
+    if (!chain) throw new Error(`Caster card: a ${kind} record reads its ${what} untraced.`);
+    return chain;
+  };
+  for (const { riders, realm, chain } of chains ? chains.rolls : []) {
+    CASTER_NATIVE_CARD_RIDERS.forEach(({ key }, r) => {
+      if (riders & (1 << r)) add(key, { quantity: 'resistance', realm, chain });
+    });
+  }
+  if (consults & CASTER_CLICK_CONSULTS.STRIKE) {
+    add('melee', { quantity: 'defense', realm: null,
+      chain: need(chains && chains.defense, 'effective defense') });
+  }
+  if (consults & CASTER_CLICK_CONSULTS.SPELL) {
+    add(kind === 'wall_of_fire' ? 'melee' : 'immolation', { quantity: 'defense', realm: null,
+      chain: need(chains && chains.spell, "spell's effective defense") });
+  }
+  return rows.map(row => (byKey[row.key] ? { ...row, chains: byKey[row.key], chainSubject: subject }
+    : row));
 }
 
 // The post-combat categories of card result side `k`, by key (COMBAT_CATEGORY_METRICS,
@@ -179,8 +309,9 @@ function casterNativeCardMetric(card, k, name) {
 // rows. A side states its remaining HP at the click, its HP per figure and its living
 // figures (`LivingFigures`: `BaseUnits.figures` less `Totaldamage div HpPerFigure`); its total
 // damage distribution and its probability of being `dead` at the end of the click; and its
-// post-combat category distributions. A refused click runs no phase.
-function casterNativeCardResult(card, outcome, ranged) {
+// post-combat category distributions. A refused click runs no phase. `plan` holds the steps'
+// chains and what each step's rows read (casterNativeCardPhases).
+function casterNativeCardResult(card, outcome, ranged, plan) {
   const side = k => ({ remainingHp: card.start_hp[k], hitsPerFigure: card.hits[k],
     figures: Math.max(0, card.figures[k] - Math.floor(card.damage[k] / card.hits[k])),
     damage: casterNativeCardMetric(card, k, 'damage'), destroyed: card.destroyed[k],
@@ -189,7 +320,7 @@ function casterNativeCardResult(card, outcome, ranged) {
   const refused = !!(outcome.refusal || outcome.invalid.length);
   return { refusal: outcome.refusal, invalid: outcome.invalid,
     exchange: refused ? null : { ranged }, sides: { a: side(0), b: side(1) },
-    phases: casterNativeCardPhases(card) };
+    phases: casterNativeCardPhases(card, plan) };
 }
 
 // Why a click that reaches a native gap (SOLVE_NATIVE_GAP) is unsupported.
@@ -215,7 +346,15 @@ function casterNativeCardResolve(a, b) {
       nativeCall(wasm, 'native_click_keep', [k]);
     }
     const plan = nativeCall(wasm, 'native_click_plan', [globals.rangedCheck ? 1 : 0,
-      casterClickDistance(globals)]);
+      casterClickDistance(globals), 1]);
+    // The plan's trace, read before another call into the module begins a run.
+    const chains = casterClickChains(nativeTrace(wasm), globals.version);
+    const consults = Array.from({ length: wasm.native_click_step_count() },
+      (_, k) => nativeCall(wasm, 'native_click_step_consults', [k]));
+    if (chains.length > consults.length) {
+      throw new Error(`Caster card: the plan's trace tags step ${chains.length - 1} of `
+        + `${consults.length}.`);
+    }
     const outcome = plan === 1
       ? casterClickOutcome(wasm.native_click_refusal_site() >>> 0, !!globals.rangedCheck)
       : { refusal: null, invalid: [] };
@@ -231,7 +370,7 @@ function casterNativeCardResolve(a, b) {
       throw new Error(`Caster card: solve status ${name || status}.`);
     }
     return casterNativeCardResult(casterNativeCardRead(wasm), outcome,
-      !!wasm.native_click_ranged());
+      !!wasm.native_click_ranged(), { chains, consults });
   } catch (error) {
     if (!error.combatSupportGap) throw error;
     return { unsupported: [error.message] };
@@ -239,14 +378,14 @@ function casterNativeCardResolve(a, b) {
 }
 
 // One prepared unit's displayed stats, read off its calculated record as preparation left it, the
-// record the click reads. Its stat chains are not yet read from the write log.
+// record the click reads, and its stat chains (casterStatChains, `caster_prepare.js`).
 function casterPreparedStatView(prepared) {
   const k = CASTER_CARD_UNIT[prepared.side];
   const unit = prepared.state.Units[k];
   const base = prepared.state.BaseUnits[k];
   return { figs: unit.figures, atk: unit.attack, rtb: unit.rangedtype > 0 ? unit.ranged : 0,
     def: unit.defense, res: unit.resistance, hp: unit.hp + unit.bonushp,
-    dmg: base.Totaldamage, modifierTraces: {} };
+    dmg: base.Totaldamage, modifierTraces: prepared.modifierTraces };
 }
 
 // Both cards' prepared stat views (casterPreparedStatView), or why either card is not prepared.
@@ -401,7 +540,7 @@ function casterNativeMatrixCell(wasm, matrix, attackerIndex, defenderIndex, cont
     nativeCall(wasm, 'native_click_keep_input', [0, matrix.unitPointers.a[attackerIndex]]);
     nativeCall(wasm, 'native_click_keep_input', [1, matrix.unitPointers.b[defenderIndex]]);
     const distance = casterClickDistance(globals);
-    const plan = nativeCall(wasm, 'native_click_plan', [isRanged ? 1 : 0, distance]);
+    const plan = nativeCall(wasm, 'native_click_plan', [isRanged ? 1 : 0, distance, 0]);
     if (plan === CASTER_CLICK_STATUS.REFUSED) {
       const { refusal, invalid } = casterClickOutcome(wasm.native_click_refusal_site() >>> 0,
         isRanged);

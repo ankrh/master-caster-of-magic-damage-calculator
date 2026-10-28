@@ -21,7 +21,6 @@ apply the same decision.
 |---|---|---|
 | 7 | **F460** | CoM2's city-build Ruling and Werewolves cards. Category: faithfulness. |
 | 10 | **F859** | CoM2 combat start, ported: the arms the supported cards do not reach remain. Category: faithfulness. |
-| 15 | **F463.5** | CoM2 solver: the card's hover chains. Category: faithfulness. |
 | 17 | **F464** | CoM2 requests, split by request family before starting. Category: faithfulness. |
 | 20 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Needs F464. Category: faithfulness. |
 | 21 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
@@ -51,7 +50,7 @@ F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 | 11 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
 | 12 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
 | 30 | **F465** | Warlord INI data and script labels on the stat side. Category: faithfulness. |
-| 31 | **F466** | Warlord requests with the absorbed Warlord rows; `wallOfFireBoost` goes. Needs F465, F463. Category: faithfulness. |
+| 31 | **F466** | Warlord requests with the absorbed Warlord rows; `wallOfFireBoost` goes. Needs F465. Category: faithfulness. |
 | 32 | **F467** | Warlord click, attack calls and resolution in native code. Needs F466. Category: faithfulness. |
 | 16 | **C13.b** | Warlord Tactical Drill / Discipline input semantics and native flag-layer mapping. Category: faithfulness. Split out of C13. |
 | 17 | **C13.c** | Warlord Conjuring Pact admission, combat source, Creature Binding branch and continuation. Category: faithfulness. Split out of C13. |
@@ -209,7 +208,7 @@ Stops B and C and `CETProcess` phase 4's `Defender <> 0` scaling.
 
 Approved 2026-10-25 by the user in conversation. Category: **other**. As F821 for CoM 1: the
 combination sweep (`tools/combination_sweep.js`) over CoM2 against `tools/caster_oracle.py` and
-`tools/caster_attack_oracle.py`, through F463.5's comparison tool, each disagreement filed. Ask
+`tools/caster_attack_oracle.py`, through the comparison instrument (`tools/caster_attack_compare.js`), each disagreement filed. Ask
 before runs longer than a few minutes.
 
 ## F862 — CoM2 control descriptions
@@ -244,20 +243,6 @@ support table, `NewUnit`, `Newunitfromcity`, `UnitEXPToLevel`, `@Init@LoadUnitsI
 - a Werewolves card on side b, where `Checkfordrowning` (`native/caster/spelleffect.c`) recalculates
   and tests card a's slot, which holds no record in card b's state; and on water, where it drowns
   the unit through `UnitDies`, which is not reconstructed. Side a on land is supported.
-
-## F463 — CoM2 combat readers
-
-Approved 2026-09-28 by the user in conversation, from the F414 split; split 2026-10-25 after F848.
-Category: **faithfulness**. Re-scoped 2026-10-06 by the user: CoM2's click, attack calls and
-resolution (`ApplyAttack`, `PerformAttacks` and their helpers,
-`Reference docs/Caster binary/Combat.*.pas`) are ported in native code, not JavaScript. They run
-as the Caster step driver on the shared solver core (`native/solver_core/`), as `Reference docs/Modern solver design.md`
-maps the click (its §1).
-The modern gaze rider exclusion has one home here (formerly F153).
-- **F463.5**: the card's hover chains: each prepared stat's chain read from the Caster write log
-  (`casterPreparedStatView`'s `modifierTraces`, `Calculator/caster_card.js`), and each rider's
-  effective resistance and defense chains from the click's calls. The card's distributions and the
-  comparison instrument (`tools/caster_attack_compare.js`) are in place.
 
 ## F464 — CoM2 requests
 
@@ -344,12 +329,12 @@ Approved 2026-09-28 by the user in conversation, from the F414 split. Category: 
 
 ## F466 — Warlord requests
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. The Warlord requests. Resolves the absorbed modern rows that concern Warlord. Removes Warlord's per-unit `wallOfFireBoost` mark, which the Wall of Fire and Strategic defender globals then state, and proposes deleting CLAUDE.md's exception for it (*Input/output contract*). Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F465, F463.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. The Warlord requests. Resolves the absorbed modern rows that concern Warlord. Removes Warlord's per-unit `wallOfFireBoost` mark, which the Wall of Fire and Strategic defender globals then state, and proposes deleting CLAUDE.md's exception for it (*Input/output contract*). Re-check whether the caster of the globals frame's combat enchantments matters in this version, and bring it to the user if it does (user condition, 2026-09-29). Needs F465.
 Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on Warlord once its reader is confirmed.
 
 ## F467 — Warlord combat readers
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As F463 for Warlord. Needs F466. Re-scoped 2026-09-30 by the user: the step runner is already gone (F501).
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As the closed F463 was for CoM2: Warlord's click, attack calls and resolution in native code on the Caster step driver (`native/caster/`), with the card's distributions and hover chains. Needs F466. Re-scoped 2026-09-30 by the user: the step runner is already gone (F501).
 
 ## F334 — Breakthrough control becomes a checkbox
 

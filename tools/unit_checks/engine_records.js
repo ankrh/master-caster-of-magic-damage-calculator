@@ -346,11 +346,85 @@ function runHeroRecordChecks() {
     + 'received maximum');
 }
 
+// The CoM2 stat chains the hover reads back from the Caster write log (casterStatChains,
+// `Calculator/caster_prepare.js`), on roster cards with requests: each chain's steps run without a
+// gap from its first write to its result, which is the stat the card displays; each step names a Caster
+// write cause and a site in the routine that made it; each `RecalculateUnits` call makes its own
+// entries; and an untraced preparation has none.
+function runCasterStatChainChecks(ctx) {
+  const read = expression => evalInContext(ctx, expression);
+  const version = 'com2_1.05.11';
+  const causes = new Set(read('CASTER_WRITE_CAUSES').map(cause => cause.key));
+  const prepare = (aUnitName, abilities, options = { trace: true }) => {
+    const states = read('presetToCardState')(`CoM2 chains ${aUnitName}`,
+      { version, aUnitName, bUnitName: 'Orc Spearmen', a: { abilities } });
+    const prepared = read('casterPrepareUnit')(states.a, 'a',
+      read('casterCreatePreparationContext')(states.a, states.b, states.globals), options);
+    assert(prepared.supported, `the CoM2 ${aUnitName} card is prepared`);
+    return prepared;
+  };
+  const shown = { melee: 'atk', defense: 'def', resistance: 'res', hits: 'hp', figures: 'figs' };
+  const probes = [
+    ['High Men Spearmen', { heroism: true, flameBlade: true, ironSkin: true }],
+    ['Paladins', { weakness: true }],
+    ['Slingers', {}],
+    ['Berserkers', { haste: true }],
+  ];
+  const chainsOf = {};
+  for (const [unitName, abilities] of probes) {
+    const prepared = prepare(unitName, abilities);
+    const view = read('casterPreparedStatView')(prepared);
+    const traces = view.modifierTraces;
+    const all = [...Object.entries(traces).filter(([key]) => key !== 'modernAttacks'),
+      ...Object.entries(traces.modernAttacks).map(([key, chain]) => [`modernAttacks.${key}`, chain])];
+    for (const [key, chain] of all) {
+      let running = chain.entries.length ? chain.entries[0].from : chain.result;
+      for (const entry of chain.entries) {
+        assertEqual(entry.from, running, `${unitName} ${key}: each step starts where the last ended`);
+        assert(causes.has(entry.cause), `${unitName} ${key}: ${entry.cause} is a Caster write cause`);
+        const routine = /^(\w+)@com2:0x[0-9A-F]{8}$/.exec(entry.site);
+        assert(routine && routine[1] === entry.stack[entry.stack.length - 1],
+          `${unitName} ${key}: the step's site ${entry.site} stands in the routine that made it`);
+        running = entry.to;
+      }
+      assertEqual(running, chain.result, `${unitName} ${key}: the chain ends on its result`);
+      if (shown[key]) {
+        assertEqual(chain.result, view[shown[key]], `${unitName} ${key}: the chain ends on the `
+          + 'displayed stat');
+      }
+    }
+    assertEqual(traces.modernAttacks.ranged.result, view.rtb,
+      `${unitName}: the ranged chain ends on the displayed ranged strength`);
+    chainsOf[unitName] = traces;
+    assertEqual(JSON.stringify(prepare(unitName, abilities, {}).modifierTraces), '{}',
+      `an untraced ${unitName} preparation has no chains`);
+  }
+  const spearmen = chainsOf['High Men Spearmen'];
+  const melee = spearmen.melee.entries;
+  const bonus = melee.find(entry => entry.cause === 'levelBonus' && entry.to !== entry.from);
+  assert(spearmen.melee.modified && bonus && bonus.level.value === 3
+    && JSON.stringify(bonus.level.contributors) === JSON.stringify([{ cause: 'heroism' }]),
+  "Heroism's level bonus names the Elite level and Heroism as its contributor");
+  const blades = melee.filter(entry => entry.cause === 'flameBlade');
+  const recalculations = new Set(blades.map(entry =>
+    entry.calls[entry.stack.lastIndexOf('RecalculateUnits')]));
+  assert(blades.length > 1 && recalculations.size === blades.length,
+    'each RecalculateUnits call writes its own Flame Blade entry');
+  assert(spearmen.defense.entries.some(entry => entry.cause === 'ironSkin'),
+    'the defense chain names Iron Skin');
+  assertEqual(chainsOf.Paladins.melee.entries.filter(entry => entry.to !== entry.from)
+    .map(entry => entry.cause).filter(cause => cause === 'weakness').length > 0, true,
+  'the Paladins melee chain names Weakness');
+  assertEqual(chainsOf.Slingers.modernAttacks.ranged.base, chainsOf.Slingers.modernAttacks.ranged
+    .result, "a roster card's ranged chain starts from its template's strength");
+}
+
 function runEngineRecordChecks(ctx) {
   runLayoutChecks(ctx);
   runRecorderChecks(ctx);
   runWriteLogChecks(ctx);
   runHeroRecordChecks();
+  runCasterStatChainChecks(ctx);
 }
 
 module.exports = { run: runEngineRecordChecks };

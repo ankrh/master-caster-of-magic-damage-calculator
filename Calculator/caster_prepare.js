@@ -81,17 +81,172 @@ function casterPreparationInvalid(state, side, damage) {
 }
 
 // One card's unit, prepared, or why not (`supported`, `unsupported`, `invalid`), for the card
-// `state` on `side` under `context` (casterCreatePreparationContext).
+// `state` on `side` under `context` (casterCreatePreparationContext). A traced preparation also
+// carries its stat chains (`modifierTraces`, casterStatChains); an untraced one has none.
 function casterPrepareUnit(state, side, context, options = {}) {
   const input = casterPreparationInput(state, side, context);
   if (!input.supported) {
     return { supported: false, side, context, unsupported: input.unsupported, invalid: [] };
   }
-  const run = casterNativeRun(input.source, context.globals.version, { trace: !!options.trace });
+  const version = context.globals.version;
+  const run = casterNativeRun(input.source, version, { trace: !!options.trace });
   const invalid = casterPreparationInvalid(run.state, side, input.source.damage);
+  const k = CASTER_CARD_UNIT[side];
   return { supported: !invalid.length, side, context, unsupported: [], invalid,
     source: input.source, requests: run.state.summon_site ? [] : casterRequestOutcomes(input.requests, run.state, side),
-    refusals: input.refusals.map(refusal => ({ ...refusal, side })), ...run };
+    refusals: input.refusals.map(refusal => ({ ...refusal, side })), ...run,
+    modifierTraces: options.trace ? casterStatChains(run.log, k + 1, run.state.Units[k], version)
+      : {} };
+}
+
+// --- The hover chains: the write log, read back per displayed stat ---
+//
+// Each chain is one displayed stat of one side's calculated record (`Units`), as the modern card
+// shows it (updateModifiedDisplay, `ui_card.js`): the fields it is read from and how it is read; a
+// chance per die is shown in percent (`unit`), and a To-Hit channel as the modifier it adds to the
+// common chance. Its base is the engine's starting value, the unit template's
+// (`baseLabel`): the stat read from the persistent record as the last whole-template copy left it
+// (CASTER_TEMPLATE_COPY_SITES), which the card's controls state for a custom card through its
+// `UNITS.INI` section, and `UNITS.INI` for a roster card. The chain is every logged write to
+// those fields of the calculated record, in execution order, each with its write site, routine
+// stack, call serials (each `RecalculateUnits` call its own), cause, and the value the stat held
+// before and after it; a write that leaves the stat where it was is not a change and is left out,
+// and the next change after a reset that left it so is marked `afterReset` (chainStepsByCause,
+// `ui_card.js`). It ends on the value the record holds at the click, the displayed result. A
+// write of the experience level bonus (`levelBonus`, `ApplyLevelBonus`) carries the record's
+// `level` as the log has it when the write is made, named on the normal units' ladder from
+// Recruit, level 1, and its contributors: the causes of the writes that moved it in that
+// `RecalculateUnits` call after its reset, of which Heroism's is a floor (chainCauseLabel).
+const CASTER_STAT_CHAINS = (() => {
+  const chance = field => ({ fields: [field], read: r => r[field], unit: 'percent' });
+  const strength = field => ({ fields: [field], read: r => r[field] });
+  return Object.freeze({
+    fantastic: { fields: ['Fantastic'], read: r => !!r.Fantastic },
+    figures: strength('figures'),
+    melee: strength('attack'),
+    defense: strength('defense'),
+    resistance: strength('resistance'),
+    // The stat view's hit points: `hp` with the extra hits `bonushp` (casterPreparedStatView).
+    hits: { fields: ['hp', 'bonushp'], read: r => r.hp + r.bonushp },
+    toHitCommon: chance('hitchance'),
+    toHitMelee: chance('hitchancemelee'),
+    toHitRanged: chance('hitchanceranged'),
+    toHitThrown: chance('hitchancethrown'),
+    toHitBreath: chance('hitchancebreath'),
+    toBlock: chance('defendchance'),
+    // The ranged strength, which the stat view zeroes for a `rangedtype` of 0 or less.
+    'modernAttacks.ranged': { fields: ['ranged', 'rangedtype'],
+      read: r => (r.rangedtype > 0 ? r.ranged : 0) },
+    'modernAttacks.thrown': strength('thrown'),
+    'modernAttacks.fireBreath': strength('firebreath'),
+    'modernAttacks.lightningBreath': strength('lightningbreath'),
+  });
+})();
+
+// The sites that copy a whole unit template into the persistent record: `NewUnit`'s
+// (`BaseUnits[Maxunits] := Templates^[t]`) and `WereWolfEffect`'s (`BaseUnits[u] :=
+// Unittable[168]`) (native/caster/units.c, native/caster/spells.c).
+const CASTER_TEMPLATE_COPY_SITES = Object.freeze(['NewUnit@com2:0x005968CC',
+  'WereWolfEffect@com2:0x005C46D1']);
+
+// The level causes that are floors: the level Heroism sets replaces what the causes before it
+// raised it to (`RecalculateUnits`, $0059A082).
+const CASTER_LEVEL_FLOOR_CAUSES = new Set(['heroism']);
+
+// Every displayed stat's chain (CASTER_STAT_CHAINS) for the calculated record `record` of unit
+// `unit`, from the log `log` of its preparation in `version`; the modern attacks' under
+// `modernAttacks`.
+function casterStatChains(log, unit, record, version) {
+  const key = nativeRecordKey('Units', unit);
+  const persistent = nativeRecordKey('BaseUnits', unit);
+  const specs = Object.entries(CASTER_STAT_CHAINS);
+  const positions = new Map(specs.map(([name]) => [name, []]));
+  const template = {};
+  const levels = new Map();
+  let level = null;
+  log.forEach((entry, position) => {
+    if (entry.record === persistent && CASTER_TEMPLATE_COPY_SITES.includes(entry.site)) {
+      template[entry.field] = entry.after;
+    }
+    if (entry.record !== key) return;
+    if (entry.field === 'level') {
+      let contributors = [];
+      if (entry.causeKind === 'change') {
+        const contributor = { cause: entry.cause };
+        const before = level ? level.contributors : [];
+        contributors = CASTER_LEVEL_FLOOR_CAUSES.has(entry.cause) ? [contributor]
+          : before.some(other => other.cause === entry.cause) ? before : [...before, contributor];
+      }
+      level = { value: entry.after, contributors };
+    }
+    if (entry.cause === 'levelBonus') {
+      if (!level) {
+        throw new Error('casterStatChains: a level-bonus write precedes every logged write to the '
+          + 'level.');
+      }
+      levels.set(position, level);
+    }
+    for (const [name, spec] of specs) {
+      if (spec.fields.includes(entry.field)) positions.get(name).push(position);
+    }
+  });
+  const chains = { modernAttacks: {} };
+  for (const [name, spec] of specs) {
+    if (!spec.fields.every(field => Object.hasOwn(template, field))) {
+      throw new Error(`casterStatChains: no template copy states ${spec.fields.join(', ')}.`);
+    }
+    const chain = casterStatChain(log, positions.get(name), record, spec, spec.read(template),
+      levels, version);
+    if (name.startsWith('modernAttacks.')) chains.modernAttacks[name.slice(14)] = chain;
+    else chains[name] = chain;
+  }
+  return chains;
+}
+
+// One stat's chain from `writes`, the positions in `log` of the logged writes to its fields of
+// `record`, in execution order, from the template's value `base`; `levels` holds the record's
+// level at each level-bonus write (casterStatChains). A chain whose log does not end on the
+// record's value halts: a write reached the record outside the recorder. It is modified where its
+// result is not its base or a change other than a reset moved it.
+function casterStatChain(log, writes, record, spec, base, levels, version) {
+  const held = {};
+  for (const field of spec.fields) {
+    const first = writes.find(position => log[position].field === field);
+    held[field] = first === undefined ? record[field] : log[first].before;
+  }
+  let running = spec.read(held);
+  const entries = [];
+  let afterReset = false;
+  for (const position of writes) {
+    const entry = log[position];
+    if (entry.index !== undefined) {
+      throw new Error(`casterStatChain: ${entry.family}.${entry.field} is an array field.`);
+    }
+    held[entry.field] = entry.after;
+    const value = spec.read(held);
+    if (value === running) {
+      if (entry.causeKind === 'reset') afterReset = true;
+      continue;
+    }
+    const level = levels.get(position);
+    entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls, cause: entry.cause,
+      causeKind: entry.causeKind,
+      ...(level ? { level: { value: level.value - 1, hero: false, open: true,
+        contributors: level.contributors } } : {}),
+      ...(afterReset && entry.causeKind !== 'reset' ? { afterReset } : {}), from: running, to: value });
+    afterReset = false;
+    running = value;
+  }
+  const result = spec.read(record);
+  if (running !== result) {
+    throw new Error(`casterStatChain: the write log of ${spec.fields.join(', ')} ends on `
+      + `${running}, and the record holds ${result}: a write reached the record outside the `
+      + 'recorder.');
+  }
+  return { version, fields: spec.fields, ...(spec.unit ? { unit: spec.unit } : {}),
+    baseLabel: 'Unit template', base,
+    entries, result,
+    modified: result !== base || entries.some(entry => entry.causeKind !== 'reset') };
 }
 
 // The outcomes of the requests `keys` (casterPreparationInput's `requests`, in the order the

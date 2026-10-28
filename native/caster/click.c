@@ -217,10 +217,12 @@ static ApplyAttackCombat click_combat(CasterEngineState *g,int64_t au,int64_t du
   return combat;
 }
 
-// Appends a step of kind `kind` with `au` attacking `du` with attack type `at`.
+// Appends a step of kind `kind` with `au` attacking `du` with attack type `at`. The trace tags the
+// calls that fix it with its index (TRACE_SLOT).
 static CasterStep *click_step(CasterEngineState *g,int kind,int64_t au,int64_t du,int64_t at,
                               int counter){
   if(click_plan.step_count>=CLICK_MAX_STEPS)HALT("click_step: the plan's steps overrun.");
+  trace_tag(TRACE_SLOT,click_plan.step_count,0);
   CasterStep *s=&click_plan.step[click_plan.step_count++];
   *s=(CasterStep){.kind=kind,.as=(int)au-1,.ts=(int)du-1,.repeat=kind==CSTEP_HASTE};
   if(s>click_plan.step&&s[-1].kind==kind&&s[-1].as==s->as&&kind!=CSTEP_SPELL&&
@@ -229,7 +231,7 @@ static CasterStep *click_step(CasterEngineState *g,int kind,int64_t au,int64_t d
   ApplyAttackCombat combat=click_combat(g,au,du);
   ApplyAttack_call(g,au,du,at,counter,0,&combat,&s->call);
   // Immolation's `DamageSpell(du, SImmolation, SpellTable[SImmolation].Attack)` ($005B2527).
-  if(s->call.immolation)DamageSpell_call(g,du,S_IMMOLATION,VAR_SPELLTABLE_ATTACK[S_IMMOLATION],&s->spell);
+  if(s->call.immolation)DamageSpell(g,du,S_IMMOLATION,VAR_SPELLTABLE_ATTACK[S_IMMOLATION],&s->spell);
   return s;
 }
 
@@ -273,7 +275,7 @@ static void PerformMeleeAttack_plan(CasterEngineState *g,int64_t au,int64_t du){
     // SpellTable[SWallofFire].Attack)` unless the unit teleports, merges or flies.
     if(!HasTeleMerge(g,au)&&!a->flying){
       CasterStep *s=click_step(g,CSTEP_SPELL,du,au,0,0);
-      DamageSpell_call(g,au,S_WALL_OF_FIRE,VAR_SPELLTABLE_ATTACK[S_WALL_OF_FIRE],&s->spell);
+      DamageSpell(g,au,S_WALL_OF_FIRE,VAR_SPELLTABLE_ATTACK[S_WALL_OF_FIRE],&s->spell);
       AmplifiedDamage_terms(g,au,s->amplifier);
     }
   }
@@ -527,11 +529,33 @@ static SolveStatus click_run(double deadline,int card_run){
 
 // The click of the kept states (native_click_keep) at `distance` with the Ranged attack control
 // `ranged`: CLICK_ADMITTED or CLICK_REFUSED, whose engine test native_click_refusal_site names.
+// Traced where `traced`: the values the steps' calls take, from which the card reads the riders'
+// chains (casterClickChains, Calculator/caster_card.js).
 __attribute__((export_name("native_click_plan")))
-int32_t native_click_plan(int32_t ranged,int32_t distance){
-  trace_begin(0);
+int32_t native_click_plan(int32_t ranged,int32_t distance,int32_t traced){
+  trace_begin(traced!=0);
   click_make_plan(ranged!=0,distance);
+  trace_end();
   return click_plan.status;
+}
+// The planned click's steps (native_click_plan), and which of step `k`'s figures its rows read:
+// CLICK_CONSULTS_STRIKE, its strike rolls against the call's effective defense (a call that
+// reaches its figure loop, with no Doom arm, and with a strength); CLICK_CONSULTS_SPELL, the
+// `DamageSpell` it makes (Wall of Fire's, or the call's Immolation) rolls against the spell's (a
+// call the target's Magic Immunity does not end, with no Doom flag).
+enum { CLICK_CONSULTS_STRIKE = 1, CLICK_CONSULTS_SPELL = 2 };
+__attribute__((export_name("native_click_step_count")))
+int32_t native_click_step_count(void){return click_plan.step_count;}
+__attribute__((export_name("native_click_step_consults")))
+int32_t native_click_step_consults(int32_t k){
+  if(k<0||k>=click_plan.step_count)HALT("native_click_step_consults: no such step.");
+  const CasterStep *s=&click_plan.step[k];
+  int32_t consults=0;
+  if(s->kind!=CSTEP_SPELL&&!s->call.exits&&!s->call.doom&&s->call.atk>0)
+    consults|=CLICK_CONSULTS_STRIKE;
+  if((s->kind==CSTEP_SPELL||(!s->call.exits&&s->call.immolation))&&!s->spell.immune
+     &&!s->spell.doom)consults|=CLICK_CONSULTS_SPELL;
+  return consults;
 }
 __attribute__((export_name("native_click_refusal_site")))
 int32_t native_click_refusal_site(void){return (int32_t)click_plan.refusal_site;}

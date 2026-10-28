@@ -50,6 +50,7 @@ const ENGINE_NO_ROUTINES = (() => {
     noEffectMarks: () => [],
     grantedAbilities: () => [],
     matchupNoEffectJudgements: () => [],
+    writeCause: none('write cause'),
   });
 })();
 
@@ -68,7 +69,9 @@ const ENGINE_NO_ROUTINES = (() => {
 //   cell(attackerIndex, defenderIndex, context, { isRanged, exactTimeoutMs }) is one cell's click:
 //   `{ unsupported }`, `{ invalid }`, `{ refusal }` or `{ means, caps, sampled }`;
 // - noEffectMarks, grantedAbilities and matchupNoEffectJudgements: the controls with no effect
-//   on the attack, and the facts a card has at the click that its controls do not state.
+//   on the attack, and the facts a card has at the click that its controls do not state;
+// - writeCause(key, version): what a chain names the write cause `key` by in `version`, its
+//   `label`, and whether it holds the value to a bound (`bound`).
 const ENGINE_ROUTINES = Object.freeze({
   dos: Object.freeze({
     createContext: dosCreatePreparationContext,
@@ -86,6 +89,8 @@ const ENGINE_ROUTINES = Object.freeze({
     noEffectMarks: dosNoEffectMarks,
     grantedAbilities: dosGrantedAbilities,
     matchupNoEffectJudgements: dosMatchupNoEffectJudgements,
+    writeCause: (key, version) => ({ label: dosWriteCauseLabel(key, version),
+      bound: !!DOS_WRITE_CAUSES[dosWriteCauseCode(key) - 1].bound }),
   }),
   // The Caster engine translates and prepares cards (casterPrepareUnit, `caster_prepare.js`) and
   // resolves the card's and the matrix's click (casterNativeCard, casterNativeMatrixLoad,
@@ -103,6 +108,10 @@ const ENGINE_ROUTINES = Object.freeze({
     inputImage: casterNativeInputImage,
     matrixLoad: casterNativeMatrixLoad,
     noEffectMarks: casterNoEffectMarks,
+    writeCause: key => {
+      const { label, bound } = casterWriteCause(key);
+      return { label, bound: !!bound };
+    },
   }),
 });
 

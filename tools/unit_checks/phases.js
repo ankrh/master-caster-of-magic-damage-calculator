@@ -1,7 +1,8 @@
 // The native card's phase rows, riders and chains on MoM 1.31 probe clicks (`portResolve131`,
 // the card as the page computes it, `dosNativeCard`), and the two sinks of one native plan: the
 // card's distributions and the matrix's means, in MoM 1.31 (`native_card_resolve`,
-// `native_plan_solve`) and in CoM2 (`native_click_card`, `native_click_means`).
+// `native_plan_solve`) and in CoM2 (`native_click_card`, `native_click_means`), and the CoM2
+// card's rider chains.
 
 'use strict';
 
@@ -699,11 +700,62 @@ function runLifeStealHealingChecks(ctx) {
   assertIs(damaged.Cur_Figures, 1, 'the damaged high-HP figure remains alive');
 }
 
+// The CoM2 card's rider chains (casterClickChains, casterRidersWithChains,
+// `Calculator/caster_card.js`), on roster pairs: each resistance chain is headed by the realm its
+// roll asked and ends on the roll's threshold, its last step the rider's save; each defense chain
+// on a strike starts from the target's stored defense, the stat its card displays; Immolation's
+// ends on the target's Fire Immunity; and a Doom gaze and a gaze kill's strength-0 strike carry no
+// defense chain.
+function runCasterRiderChainChecks(ctx) {
+  const version = 'com2_1.05.11';
+  const card = (aUnitName, bUnitName, abilities = {}) => {
+    const states = ctx.presetToCardState(`CoM2 chains ${aUnitName}`,
+      { version, aUnitName, bUnitName, a: { abilities } });
+    const shown = ctx.casterNativeCard(ctx.casterPrepareCards(states.a, states.b, states.globals,
+      { trace: true }));
+    assert(shown.supported, `the CoM2 ${aUnitName} card is computed`);
+    return shown;
+  };
+  const riders = (shown, key) => shown.result.phases.flatMap(phase => (phase.riders || [])
+    .filter(rider => rider.key === key));
+  const only = (shown, key, quantity) => {
+    const chains = riders(shown, key).flatMap(rider => rider.chains || [])
+      .filter(record => record.quantity === quantity);
+    assert(chains.length > 0, `the ${key} rider carries a ${quantity} chain`);
+    return chains;
+  };
+  const lastCause = chain => chain.entries[chain.entries.length - 1].cause;
+  const wraiths = card('Wraiths', 'High Men Spearmen');
+  for (const key of ['lifeSteal', 'lifeStealHeal']) {
+    const [record] = only(wraiths, key, 'resistance');
+    assertEqual(JSON.stringify([record.realm, record.chain.base, record.chain.result,
+      lastCause(record.chain)]), JSON.stringify(['death', wraiths.b.res, wraiths.b.res - 3,
+      'lifeSteal']), `the ${key} chain asks Death and ends on the resistance with Life Steal's save`);
+    assertEqual(riders(wraiths, key)[0].chainSubject, 'b', `the ${key} chain is about the defender`);
+  }
+  const [strike] = only(wraiths, 'melee', 'defense');
+  assertEqual(strike.chain.base, wraiths.b.def, "the strike's defense chain starts from the "
+    + "defender's displayed defense");
+  const spawn = card('Chaos Spawn', 'Jackal Riders');
+  assertEqual(JSON.stringify(only(spawn, 'stoningGaze', 'resistance').map(record =>
+    [record.realm, lastCause(record.chain)])[0]), JSON.stringify(['nature', 'stoningGaze']),
+  'a Stoning Gaze chain asks Nature and ends on its save');
+  const gazes = spawn.result.phases.filter(phase => phase.kind === 'gaze');
+  assert(gazes.length > 0 && gazes.every(phase => phase.riders.filter(rider => rider.key === 'melee')
+    .every(rider => !(rider.chains || []).some(record => record.quantity === 'defense'))),
+  'no gaze strike of the Chaos Spawn is scored against an effective defense');
+  const immolation = card('Barbarian Spearmen', 'Fire Elemental', { enchantment_immolation: true });
+  const [fire] = only(immolation, 'immolation', 'defense');
+  assertEqual(JSON.stringify([fire.chain.result, lastCause(fire.chain)]),
+    JSON.stringify([100, 'fireImmunity']), "Immolation's defense chain ends on Fire Immunity");
+}
+
 function run(ctx) {
   runPhaseChecks(ctx);
   runCasterSinkChecks(ctx);
   runRiderHistogramChecks(ctx);
   runRiderChainChecks(ctx);
+  runCasterRiderChainChecks(ctx);
   runLifeStealHealingChecks(ctx);
 }
 

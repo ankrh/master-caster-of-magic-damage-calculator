@@ -4,7 +4,8 @@
 // read off the branch the write stands in; this is the one list of them. tools/build_native.js
 // declares each to C as CAUSE_<KEY> (the key in upper snake case), numbered from 1 in the list's
 // order (CASTER_NATIVE_WRITE_CAUSES, `caster_abi.js`). The kinds are the DOS list's
-// (`dos_write_causes.js`): `reset`, `recompute`, `change` and `stated`.
+// (`dos_write_causes.js`): `reset`, `recompute`, `change` and `stated`; and, as there, a change
+// that holds the value to a bound or replaces it outright is marked `bound`.
 'use strict';
 
 const CASTER_WRITE_CAUSES = Object.freeze([
@@ -42,7 +43,7 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   { key: 'fantasticLevel', kind: 'reset', label: 'Fantastic: level 1' },
   { key: 'crusade', kind: 'change', label: 'Crusade' },
   { key: 'warlordRetort', kind: 'change', label: 'Warlord' },
-  { key: 'levelCap', kind: 'change', label: 'Maximum level' },
+  { key: 'levelCap', kind: 'change', label: 'Maximum level', bound: true },
   { key: 'destiny', kind: 'change', label: 'Destiny' },
   { key: 'focusMagic', kind: 'change', label: 'Focus Magic' },
   { key: 'ammunitionSpent', kind: 'change', label: 'No ammunition left' },
@@ -99,8 +100,8 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   // `BuildAuraTable` and `AddtoAuraTable` fill and each aura's effect, Supreme Light, the mana
   // limit, the movement left for a changed maximum, the debug sight of hidden units, and the
   // damage held over.
-  { key: 'toHitLimit', kind: 'change', label: 'To Hit limit' },
-  { key: 'statFloor', kind: 'change', label: 'No negative value' },
+  { key: 'toHitLimit', kind: 'change', label: 'To Hit limit', bound: true },
+  { key: 'statFloor', kind: 'change', label: 'No negative value', bound: true },
   { key: 'auraTable', kind: 'recompute', label: 'Aura table' },
   { key: 'holyBonusAura', kind: 'change', label: 'Holy Bonus aura' },
   { key: 'guidingBeaconAura', kind: 'change', label: 'Guiding Beacon aura' },
@@ -112,7 +113,7 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   { key: 'leadershipAura', kind: 'change', label: 'Leadership aura' },
   { key: 'misfortuneAura', kind: 'change', label: 'Misfortune aura' },
   { key: 'supremeLight', kind: 'change', label: 'Supreme Light' },
-  { key: 'manaLimit', kind: 'change', label: 'Mana limit' },
+  { key: 'manaLimit', kind: 'change', label: 'Mana limit', bound: true },
   { key: 'movesLeft', kind: 'change', label: 'Movement left' },
   { key: 'debugInvisibility', kind: 'change', label: 'Debug: hidden units seen' },
   { key: 'heldDamage', kind: 'change', label: 'Damage held over' },
@@ -192,7 +193,42 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   // they call.
   { key: 'raiseDead', kind: 'change', label: 'Raise Dead' },
   { key: 'animateDead', kind: 'change', label: 'Animate Dead' },
+  // The terms of the click's figures (native/caster/apply_attack.c): `GetEffectiveResistance`'s
+  // and `EffectiveDefense`'s, the city wall's defense `ApplyAttack` passes to it and the immunities
+  // `DamageSpell` adds after it, and the save each of `ApplyAttack`'s resistance rolls adds.
+  { key: 'magicImmunityResistance', kind: 'change', label: 'Magic Immunity', bound: true },
+  { key: 'cityWall', kind: 'change', label: 'City walls' },
+  { key: 'cityWallDamaged', kind: 'change', label: 'Damaged city walls' },
+  { key: 'illusionAttack', kind: 'change', label: 'Illusion', bound: true },
+  { key: 'largeShield', kind: 'change', label: 'Large Shield' },
+  { key: 'armorPiercing', kind: 'change', label: 'Armor Piercing' },
+  { key: 'fireImmunity', kind: 'change', label: 'Fire Immunity', bound: true },
+  { key: 'coldImmunity', kind: 'change', label: 'Cold Immunity', bound: true },
+  { key: 'poisonImmunity', kind: 'change', label: 'Poison Immunity', bound: true },
+  { key: 'magicImmunityDefense', kind: 'change', label: 'Magic Immunity', bound: true },
+  { key: 'missileImmunity', kind: 'change', label: 'Missile Immunity', bound: true },
+  { key: 'deathImmunity', kind: 'change', label: 'Death Immunity', bound: true },
+  { key: 'stoningImmunity', kind: 'change', label: 'Stoning Immunity', bound: true },
+  { key: 'nonCorporeal', kind: 'change', label: 'Non-Corporeal', bound: true },
+  { key: 'weaponImmunity', kind: 'change', label: 'Weapon Immunity' },
+  { key: 'causeFearSave', kind: 'change', label: 'Cause Fear save' },
+  { key: 'deathGaze', kind: 'change', label: 'Death Gaze' },
+  { key: 'stoningGaze', kind: 'change', label: 'Stoning Gaze' },
+  { key: 'exorcise', kind: 'change', label: 'Exorcise' },
+  { key: 'stoningTouch', kind: 'change', label: 'Stoning Touch' },
+  { key: 'deathTouch', kind: 'change', label: 'Death Touch' },
+  { key: 'lifeSteal', kind: 'change', label: 'Life Steal' },
+  { key: 'destruction', kind: 'change', label: 'Destruction' },
+  { key: 'poisonSave', kind: 'change', label: 'Poison save' },
 ].map(cause => Object.freeze(cause)));
+
+// The cause `key` (CASTER_WRITE_CAUSES); a key outside the list halts.
+const CASTER_WRITE_CAUSE_BY_KEY = new Map(CASTER_WRITE_CAUSES.map(cause => [cause.key, cause]));
+function casterWriteCause(key) {
+  const cause = CASTER_WRITE_CAUSE_BY_KEY.get(key);
+  if (!cause) throw new Error(`casterWriteCause: '${key}' is no write cause.`);
+  return cause;
+}
 
 // The C name of the cause `key`: its key in upper snake case.
 function casterWriteCauseName(key) {

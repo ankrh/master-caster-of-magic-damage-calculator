@@ -90,21 +90,36 @@ static int canattackflier(CasterEngineState *g,int64_t u){
 }
 
 // `@Units@GetEffectiveResistance(i, realm, isroll)` ($00595AB8..$00595CE9). A hero's Charmed read
-// ($00595AF5..$00595BCA) is not ported: no hero is offered (CLAUDE.md, *Purpose and scope*).
+// ($00595AF5..$00595BCA) is not ported: no hero is offered (CLAUDE.md, *Purpose and scope*). It
+// traces the realm it is asked, the stored resistance, and each change as a term with its cause
+// (TRACE_TERM), from which the card reads an effective-resistance chain (casterClickChains,
+// Calculator/caster_card.js).
 static int64_t GetEffectiveResistance(CasterEngineState *g,int64_t i,int64_t realm,int isroll){
+  ROUTINE();
   const Rec_Units *c=calc_unit(g,i);
+  TRACE_VALUE("realm",realm,0x00595AB8);
   int64_t result=c->resistance;                                 // $00595AEB..$00595AF2
+  TRACE_VALUE("resistance",result,0x00595AEB);
   if(isroll&&c->ishero)NOT_PORTED("GetEffectiveResistance's hero Charmed read ($00595AF5..$00595BCA)");
-  if(c->magicimmunity&&realm!=0)result=100;                     // $00595BEF..$00595C05
-  if(realm==REALM_NATURE&&c->EnchantmentFlags[ENC_RESIST_ELEMENTS-1])  // $00595C0C..$00595C47
+  if(c->magicimmunity&&realm!=0){                               // $00595BEF..$00595C05
+    result=100;
+    TRACE_TERM("resistance",result,CAUSE_MAGIC_IMMUNITY_RESISTANCE,0x00595BEF);
+  }
+  if(realm==REALM_NATURE&&c->EnchantmentFlags[ENC_RESIST_ELEMENTS-1]){  // $00595C0C..$00595C47
     result=checked_add(result,VAR_RESISTELEMENTSRESISTBONUS,
       "GetEffectiveResistance: Resist Elements overflows ($00595C47).");
-  if((realm==REALM_CHAOS||realm==REALM_DEATH)&&c->EnchantmentFlags[ENC_BLESS-1])  // $00595C51..$00595C93
+    TRACE_TERM("resistance",result,CAUSE_RESIST_ELEMENTS,0x00595C0C);
+  }
+  if((realm==REALM_CHAOS||realm==REALM_DEATH)&&c->EnchantmentFlags[ENC_BLESS-1]){  // $00595C51..$00595C93
     result=checked_add(result,VAR_BLESSRESISTBONUS,
       "GetEffectiveResistance: Bless overflows ($00595C93).");
-  if(realm!=0&&c->EnchantmentFlags[ENC_RESIST_MAGIC-1])        // $00595C9D..$00595CD8
+    TRACE_TERM("resistance",result,CAUSE_BLESS,0x00595C51);
+  }
+  if(realm!=0&&c->EnchantmentFlags[ENC_RESIST_MAGIC-1]){       // $00595C9D..$00595CD8
     result=checked_add(result,VAR_RESISTMAGICBONUS,
       "GetEffectiveResistance: Resist Magic overflows ($00595CD8).");
+    TRACE_TERM("resistance",result,CAUSE_RESIST_MAGIC,0x00595C9D);
+  }
   return result;
 }
 
@@ -115,6 +130,19 @@ static int64_t GetEffectiveResistance(CasterEngineState *g,int64_t i,int64_t rea
 static int64_t ResistanceRoll_threshold(CasterEngineState *g,int64_t u,int64_t realm,int64_t save){
   return checked_add(GetEffectiveResistance(g,u,realm,1),save,
     "ResistanceRoll: the threshold overflows ($00595D08).");
+}
+
+// ResistanceRoll_threshold for an `ApplyAttack` call, tracing after the effective resistance the
+// save it adds ($00595D08): `save` less `part` for the cause `cause`, then `part` for
+// `part_cause`, each nonzero part as the running save (TRACE_TERM "save"). The card ends the call's
+// effective-resistance chain on the threshold (casterClickChains, Calculator/caster_card.js).
+static int64_t ResistanceRoll(CasterEngineState *g,int64_t u,int64_t realm,int64_t save,
+                              int32_t cause,int64_t part,int32_t part_cause){
+  ROUTINE();
+  const int64_t threshold=ResistanceRoll_threshold(g,u,realm,save);
+  if(save!=part)TRACE_TERM("save",save-part,cause,0x00595D08);
+  if(part)TRACE_TERM("save",save,part_cause,0x00595D08);
+  return threshold;
 }
 
 // A `@Vars@SpellTable` entry's members that `DamageSpell` and `EffectiveDefense` read
@@ -143,39 +171,77 @@ static SpellEntry spell_entry(int64_t sp){
 // `@Units@EffectiveDefense(u, flags, ismagic, extradef, spellid, ismissile, isbreath, islightning,
 // isfire, isranged, ismagic2)` ($005965C8..$00596848), on its own copy of the flags. It reads the
 // `SpellTable` tags of `spellid` unguarded, ApplyAttack's 0 among them
-// (`Combat.ResolutionHelpers.R5.2e.evidence.md`).
+// (`Combat.ResolutionHelpers.R5.2e.evidence.md`). It traces the stored defense and each change as
+// a term with its cause (TRACE_TERM), `extradef`'s as `extradef_cause`, from which the card reads
+// an effective-defense chain (casterClickChains, Calculator/caster_card.js).
 static int64_t EffectiveDefense(CasterEngineState *g,int64_t u,AttackFlags flags,int ismagic,
-  int64_t extradef,int64_t spellid,int ismissile,int isbreath,int islightning,int isfire,
-  int isranged,int ismagic2){
+  int64_t extradef,int32_t extradef_cause,int64_t spellid,int ismissile,int isbreath,
+  int islightning,int isfire,int isranged,int ismagic2){
+  ROUTINE();
   const Rec_Units *c=calc_unit(g,u);
   const SpellEntry spell=spell_entry(spellid);
+  TRACE_VALUE("defense",c->defense,0x00596612);
   int64_t result=checked_add(c->defense,extradef,
     "EffectiveDefense: the defense overflows ($00596622).");    // $00596612..$00596622
+  if(extradef)TRACE_TERM("defense",result,extradef_cause,0x00596622);
   if(flags.illusion&&c->illusionimmunity)flags.illusion=0;      // $00596625..$00596637
-  if(flags.illusion)return 0;                                   // $0059663B..$00596646
-  if(isranged&&c->LargeShield)                                  // $0059664B..$00596664
+  if(flags.illusion){                                           // $0059663B..$00596646
+    TRACE_TERM("defense",0,CAUSE_ILLUSION_ATTACK,0x0059663B);
+    return 0;
+  }
+  if(isranged&&c->LargeShield){                                 // $0059664B..$00596664
     result=checked_add(result,VAR_LARGESHIELDBONUS,"EffectiveDefense: Large Shield overflows.");
-  if(c->EnchantmentFlags[ENC_RESIST_ELEMENTS-1]&&(ismagic2||isbreath))  // $0059666E..$00596689
+    TRACE_TERM("defense",result,CAUSE_LARGE_SHIELD,0x0059664B);
+  }
+  if(c->EnchantmentFlags[ENC_RESIST_ELEMENTS-1]&&(ismagic2||isbreath)){  // $0059666E..$00596689
     result=checked_add(result,VAR_RESISTELEMENTSDEFENSEBONUS,
       "EffectiveDefense: Resist Elements overflows.");
-  if(c->EnchantmentFlags[ENC_ELEMENTAL_ARMOR-1]&&(ismagic2||isbreath))  // $00596693..$005966AE
+    TRACE_TERM("defense",result,CAUSE_RESIST_ELEMENTS,0x0059666E);
+  }
+  if(c->EnchantmentFlags[ENC_ELEMENTAL_ARMOR-1]&&(ismagic2||isbreath)){  // $00596693..$005966AE
     result=checked_add(result,VAR_ELEMENTALARMORDEFENSEBONUS,
       "EffectiveDefense: Elemental Armor overflows.");
+    TRACE_TERM("defense",result,CAUSE_ELEMENTAL_ARMOR,0x00596693);
+  }
   if(c->EnchantmentFlags[ENC_BLESS-1]&&ismagic2&&spellid>0&&
-     (spell.realm==REALM_CHAOS||spell.realm==REALM_DEATH))   // $005966B8..$00596700
+     (spell.realm==REALM_CHAOS||spell.realm==REALM_DEATH)){   // $005966B8..$00596700
     result=checked_add(result,VAR_BLESSDEFENSEBONUS,"EffectiveDefense: Bless overflows.");
+    TRACE_TERM("defense",result,CAUSE_BLESS,0x005966B8);
+  }
   if(c->lightningresist&&islightning)flags.armorpiercing=0;     // $0059670A..$00596718
-  if(flags.armorpiercing)result=delphi_div(result,2,
-    "EffectiveDefense: Armor Piercing's division.");            // $00596722..$0059672D
-  if(c->Fireimmunity&&spell.fire)result=100;                    // $00596730..$00596762
-  if(c->Fireimmunity&&isfire)result=100;                        // $00596769..$00596777
-  if(c->coldimmunity&&spell.cold)result=100;                    // $0059677E..$005967B0
-  if(c->poisonimmunity&&spell.poison)result=100;                // $005967B7..$005967E9
-  if(c->magicimmunity&&ismagic2)result=100;                     // $005967F0..$005967FE
-  if(c->missileImmunity&&ismissile)result=100;                  // $00596805..$00596813
-  if(!ismagic&&c->weaponimmunity)                               // $0059681A..$00596833
+  if(flags.armorpiercing){                                      // $00596722..$0059672D
+    result=delphi_div(result,2,"EffectiveDefense: Armor Piercing's division.");
+    TRACE_TERM("defense",result,CAUSE_ARMOR_PIERCING,0x00596722);
+  }
+  if(c->Fireimmunity&&spell.fire){                              // $00596730..$00596762
+    result=100;
+    TRACE_TERM("defense",result,CAUSE_FIRE_IMMUNITY,0x00596730);
+  }
+  if(c->Fireimmunity&&isfire){                                  // $00596769..$00596777
+    result=100;
+    TRACE_TERM("defense",result,CAUSE_FIRE_IMMUNITY,0x00596769);
+  }
+  if(c->coldimmunity&&spell.cold){                              // $0059677E..$005967B0
+    result=100;
+    TRACE_TERM("defense",result,CAUSE_COLD_IMMUNITY,0x0059677E);
+  }
+  if(c->poisonimmunity&&spell.poison){                          // $005967B7..$005967E9
+    result=100;
+    TRACE_TERM("defense",result,CAUSE_POISON_IMMUNITY,0x005967B7);
+  }
+  if(c->magicimmunity&&ismagic2){                               // $005967F0..$005967FE
+    result=100;
+    TRACE_TERM("defense",result,CAUSE_MAGIC_IMMUNITY_DEFENSE,0x005967F0);
+  }
+  if(c->missileImmunity&&ismissile){                            // $00596805..$00596813
+    result=100;
+    TRACE_TERM("defense",result,CAUSE_MISSILE_IMMUNITY,0x00596805);
+  }
+  if(!ismagic&&c->weaponimmunity){                              // $0059681A..$00596833
     result=checked_add(result,VAR_WEAPONIMMUNITYDEFENSEBONUS,
       "EffectiveDefense: Weapon Immunity overflows.");
+    TRACE_TERM("defense",result,CAUSE_WEAPON_IMMUNITY,0x0059681A);
+  }
   return result;
 }
 
@@ -220,6 +286,19 @@ typedef struct {
   int bloodsucker;          // Blood Sucker's damage and heal ($005B3216..$005B3295)
 } ApplyAttackCall;
 
+// The resistance rolls of an `ApplyAttack` call, each query tagged in the trace (TRACE_ROLL) with
+// its roll and the card riders it decides (CARD_RIDER_*; none for Melee Fear, whose roll is the
+// attacker's), from which the card attributes the query's chain (casterClickChains,
+// Calculator/caster_card.js).
+enum { CALL_ROLL_FEAR, CALL_ROLL_DEATH_GAZE, CALL_ROLL_STONING_GAZE, CALL_ROLL_EXORCISE,
+  CALL_ROLL_STONING_TOUCH, CALL_ROLL_DEATH_TOUCH, CALL_ROLL_LIFE_STEAL, CALL_ROLL_DESTRUCTION,
+  CALL_ROLL_POISON };
+static int64_t call_roll(CasterEngineState *g,int roll,uint32_t riders,int64_t u,int64_t realm,
+  int64_t save,int32_t cause,int64_t part,int32_t part_cause){
+  trace_tag(TRACE_ROLL,roll,riders);
+  return ResistanceRoll(g,u,realm,save,cause,part,part_cause);
+}
+
 // `ApplyAttack(au, du, at, figs, counter, simul)` ($005B1970..$005B2994) up to its figure loop, from
 // the records of `au` and `du` and the combat state `combat`, into `call`.
 static void ApplyAttack_call(CasterEngineState *g,int64_t au,int64_t du,int64_t at,int counter,
@@ -248,7 +327,7 @@ static void ApplyAttack_call(CasterEngineState *g,int64_t au,int64_t du,int64_t 
     // The Death Immunity read is BaseUnits' ($005B1D1C).
     if(d->fear&&!ab->deathimmunity){                            // $005B1CEA, $005B1D1C
       call->fear=1;
-      call->fear_save=ResistanceRoll_threshold(g,au,REALM_DEATH,-3);  // $005B1D73
+      call->fear_save=call_roll(g,CALL_ROLL_FEAR,0,au,REALM_DEATH,-3,CAUSE_CAUSE_FEAR_SAVE,0,0);  // $005B1D73
     }
     break;
   case AT_FIREBREATH:
@@ -297,22 +376,25 @@ static void ApplyAttack_call(CasterEngineState *g,int64_t au,int64_t du,int64_t 
   call->immolation=a->immolation&&at==AT_MELEE;                 // $005B24FC
   if(at==AT_DEATHGAZE&&!d->deathimmunity&&!d->magicimmunity){   // $005B2568..$005B259A
     call->death_gaze=1;
-    call->death_gaze_save=ResistanceRoll_threshold(g,du,REALM_DEATH,a->deathgaze);  // $005B2624
+    call->death_gaze_save=call_roll(g,CALL_ROLL_DEATH_GAZE,1u<<CARD_RIDER_DEATH_GAZE,du,
+      REALM_DEATH,a->deathgaze,CAUSE_DEATH_GAZE,0,0);           // $005B2624
   }
   if(at==AT_STONINGGAZE&&!d->stoningimmunity&&!d->magicimmunity){  // $005B267C
     call->stoning_gaze=1;
-    call->stoning_gaze_save=ResistanceRoll_threshold(g,du,REALM_NATURE,a->stoninggaze);  // $005B2738
+    call->stoning_gaze_save=call_roll(g,CALL_ROLL_STONING_GAZE,1u<<CARD_RIDER_STONING_GAZE,du,
+      REALM_NATURE,a->stoninggaze,CAUSE_STONING_GAZE,0,0);      // $005B2738
   }
   if(d->EnchantmentFlags[ENC_BLACK_SLEEP-1]){fulldoom=1;aflags.doom=1;}  // false target $005B279A
   if(tohit<10)tohit=10;                                         // false target $005B27A7
   int64_t def=0;
+  int32_t wall_cause=CAUSE_CITY_WALL;
   if(combat->wall){                                             // $005B27A7
     def=VAR_CITYWALLDEFBONUS;                                   // $005B283E
-    if(combat->wall_state==2)def=VAR_CITYWALLBROKENDEFBONUS;    // $005B284E
-    if(a->teleporting&&simul&&at!=AT_RANGED)def=VAR_CITYWALLBROKENDEFBONUS;  // $005B286F..$005B2891
-    if(a->merging&&simul&&at!=AT_RANGED)def=VAR_CITYWALLBROKENDEFBONUS;      // $005B28AF..$005B28D1
+    if(combat->wall_state==2){def=VAR_CITYWALLBROKENDEFBONUS;wall_cause=CAUSE_CITY_WALL_DAMAGED;}  // $005B284E
+    if(a->teleporting&&simul&&at!=AT_RANGED){def=VAR_CITYWALLBROKENDEFBONUS;wall_cause=CAUSE_CITY_WALL_DAMAGED;}  // $005B286F..$005B2891
+    if(a->merging&&simul&&at!=AT_RANGED){def=VAR_CITYWALLBROKENDEFBONUS;wall_cause=CAUSE_CITY_WALL_DAMAGED;}      // $005B28AF..$005B28D1
   }
-  def=EffectiveDefense(g,du,aflags,a->EnchantmentFlags[ENC_MAGIC-1]||magicranged,def,0,
+  def=EffectiveDefense(g,du,aflags,a->EnchantmentFlags[ENC_MAGIC-1]||magicranged,def,wall_cause,0,
     missileranged,isbreath,islightning,isfire,at==AT_RANGED,magicranged);  // $005B292A
   int64_t todef=d->defendchance;                                // $005B2956
   if(aflags.mysticsurge)todef=checked_add(todef,-VAR_MYSTICSURGETODEFPENALTY,
@@ -320,31 +402,37 @@ static void ApplyAttack_call(CasterEngineState *g,int64_t au,int64_t du,int64_t 
   int gaze=at==AT_DOOMGAZE||at==AT_DEATHGAZE||at==AT_STONINGGAZE;  // $005B2994..$005B299D
   if(!gaze){
     if(aflags.exorcise&&!d->magicimmunity&&!d->EnchantmentFlags[ENC_SPELL_LOCK-1]&&d->Fantastic){
-      int64_t i=aflags.exorcisevalue;
-      if(d->EnchantmentFlags[ENC_UNDEAD-1])i-=3;                // false target $005B2A85
+      int64_t i=aflags.exorcisevalue,undead=0;
+      if(d->EnchantmentFlags[ENC_UNDEAD-1]){i-=3;undead=-3;}    // false target $005B2A85
       call->exorcise=1;
-      call->exorcise_save=ResistanceRoll_threshold(g,du,REALM_LIFE,i);  // $005B2ABF
+      call->exorcise_save=call_roll(g,CALL_ROLL_EXORCISE,1u<<CARD_RIDER_EXORCISE,du,REALM_LIFE,
+        i,CAUSE_EXORCISE,undead,CAUSE_UNDEAD);                  // $005B2ABF
     }
     if(aflags.stoningtouch&&!d->magicimmunity&&!d->stoningimmunity){
       call->stoningtouch=1;
-      call->stoningtouch_save=ResistanceRoll_threshold(g,du,REALM_NATURE,
-        aflags.stoningtouchvalue);                              // $005B2B86
+      call->stoningtouch_save=call_roll(g,CALL_ROLL_STONING_TOUCH,1u<<CARD_RIDER_STONING_TOUCH,du,
+        REALM_NATURE,aflags.stoningtouchvalue,CAUSE_STONING_TOUCH,0,0);  // $005B2B86
     }
     if(aflags.deathtouch&&!d->magicimmunity&&!d->deathimmunity){
       call->deathtouch=1;
-      call->deathtouch_save=ResistanceRoll_threshold(g,du,REALM_DEATH,aflags.deathtouchvalue);  // $005B2C4D
+      call->deathtouch_save=call_roll(g,CALL_ROLL_DEATH_TOUCH,1u<<CARD_RIDER_DEATH_TOUCH,du,
+        REALM_DEATH,aflags.deathtouchvalue,CAUSE_DEATH_TOUCH,0,0);  // $005B2C4D
     }
     if(aflags.lifesteal&&!d->magicimmunity&&!d->deathimmunity){
       call->lifesteal=1;
-      call->lifesteal_save=ResistanceRoll_threshold(g,du,REALM_DEATH,aflags.lifestealvalue);  // $005B2D15
+      call->lifesteal_save=call_roll(g,CALL_ROLL_LIFE_STEAL,
+        1u<<CARD_RIDER_LIFE_STEAL|1u<<CARD_RIDER_LIFE_STEAL_HEAL,du,REALM_DEATH,
+        aflags.lifestealvalue,CAUSE_LIFE_STEAL,0,0);            // $005B2D15
     }
     if(aflags.destruction&&!d->magicimmunity){
       call->destruction=1;
-      call->destruction_save=ResistanceRoll_threshold(g,du,REALM_CHAOS,aflags.destructionvalue);  // $005B2DB6
+      call->destruction_save=call_roll(g,CALL_ROLL_DESTRUCTION,1u<<CARD_RIDER_DESTRUCTION,du,
+        REALM_CHAOS,aflags.destructionvalue,CAUSE_DESTRUCTION,0,0);  // $005B2DB6
     }
     if(aflags.poison&&!d->poisonimmunity&&aflags.poisonvalue>0){  // $005B2DF9..$005B2E0B
       call->poison_rolls=aflags.poisonvalue;
-      call->poison_save=ResistanceRoll_threshold(g,du,0,VAR_POISONSAVEPENALTY);  // $005B2E53
+      call->poison_save=call_roll(g,CALL_ROLL_POISON,1u<<CARD_RIDER_POISON,du,0,
+        VAR_POISONSAVEPENALTY,CAUSE_POISON_SAVE,0,0);           // $005B2E53
     }
   }
   call->doom=aflags.doom;
@@ -417,9 +505,12 @@ static int chaos_conjunction_scaled(int64_t sp){
 // constant at $005C1948, whose mantissa $AB851EB851EB851F is the nearest above 1.34, so for a
 // strength of Integer range the product rounds to no value below str * 134 / 100, and its
 // truncation is that quotient's toward zero. Warp Lightning (sp 101) and the non-area spill
-// ($005C1750..$005C188C) are not ported: Wall of Fire and Immolation carry `Area`.
-static void DamageSpell_call(CasterEngineState *g,int64_t u,int64_t sp,int64_t stroverride,
-                             DamageSpellCall *call){
+// ($005C1750..$005C188C) are not ported: Wall of Fire and Immolation carry `Area`. It traces each
+// immunity that holds the defense, after EffectiveDefense's chain, as a term with its cause
+// (TRACE_TERM).
+static void DamageSpell(CasterEngineState *g,int64_t u,int64_t sp,int64_t stroverride,
+                        DamageSpellCall *call){
+  ROUTINE();
   const Rec_Units *c=calc_unit(g,u);
   const SpellEntry entry=spell_entry(sp),*spell=&entry;
   *call=(DamageSpellCall){.sp=sp};
@@ -437,14 +528,35 @@ static void DamageSpell_call(CasterEngineState *g,int64_t u,int64_t sp,int64_t s
   if(c->magicimmunity&&!spell->nonmagic){call->immune=1;return;}  // $005C12E5..$005C133D
   if(sp==101)NOT_PORTED("DamageSpell's Warp Lightning ($005C1190..$005C11AF, $005C1355..$005C1361)");
   if(!spell->area)NOT_PORTED("DamageSpell's non-area spill ($005C1750..$005C188C)");
-  int64_t def=EffectiveDefense(g,u,flags,1,0,sp,0,0,0,0,1,!spell->nonmagic);  // $005C1361..$005C13A9
-  if(spell->cold&&c->coldimmunity)def=100;                      // $005C13AC..$005C1407
-  if(spell->fire&&c->Fireimmunity)def=100;                      // $005C1407..$005C1462
-  if(spell->missile&&c->missileImmunity)def=100;                // $005C1462..$005C14BD
-  if(spell->poison&&c->poisonimmunity)def=100;                  // $005C14BD..$005C1518
-  if(spell->death&&c->deathimmunity)def=100;                    // $005C1518..$005C1573
-  if(spell->stoning&&c->stoningimmunity)def=100;                // $005C1573..$005C15CE
-  if(spell->corporeal&&c->noncorporeal)def=100;                 // $005C15CE..$005C1629
+  int64_t def=EffectiveDefense(g,u,flags,1,0,0,sp,0,0,0,0,1,!spell->nonmagic);  // $005C1361..$005C13A9
+  if(spell->cold&&c->coldimmunity){                             // $005C13AC..$005C1407
+    def=100;
+    TRACE_TERM("defense",def,CAUSE_COLD_IMMUNITY,0x005C13AC);
+  }
+  if(spell->fire&&c->Fireimmunity){                             // $005C1407..$005C1462
+    def=100;
+    TRACE_TERM("defense",def,CAUSE_FIRE_IMMUNITY,0x005C1407);
+  }
+  if(spell->missile&&c->missileImmunity){                       // $005C1462..$005C14BD
+    def=100;
+    TRACE_TERM("defense",def,CAUSE_MISSILE_IMMUNITY,0x005C1462);
+  }
+  if(spell->poison&&c->poisonimmunity){                         // $005C14BD..$005C1518
+    def=100;
+    TRACE_TERM("defense",def,CAUSE_POISON_IMMUNITY,0x005C14BD);
+  }
+  if(spell->death&&c->deathimmunity){                           // $005C1518..$005C1573
+    def=100;
+    TRACE_TERM("defense",def,CAUSE_DEATH_IMMUNITY,0x005C1518);
+  }
+  if(spell->stoning&&c->stoningimmunity){                       // $005C1573..$005C15CE
+    def=100;
+    TRACE_TERM("defense",def,CAUSE_STONING_IMMUNITY,0x005C1573);
+  }
+  if(spell->corporeal&&c->noncorporeal){                        // $005C15CE..$005C1629
+    def=100;
+    TRACE_TERM("defense",def,CAUSE_NON_CORPOREAL,0x005C15CE);
+  }
   if(c->EnchantmentFlags[ENC_BLACK_SLEEP-1])flags.doom=1;       // $005C1629..$005C165B
   call->doom=flags.doom;
   call->str=str;call->hitchance=spell->hitchance;call->def=def;call->todef=c->defendchance;
