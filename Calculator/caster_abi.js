@@ -22,14 +22,16 @@
 //   symbols); `CD`, the members of `CombatdataT` they read, `@Vars@CD^`
 //   (`Units.RecalculateUnits.pas`, `global_CombatStatePtr`); and `NodeAuraOn`,
 //   `@Vars@NodeAuraOn`'s element for a tile, which `@Map@NodeAuraType` reads
-//   (`F459.1.evidence.md`, R11). A field is named by its C identifier: the layout's member path with each `[k].` and
+//   (`F459.1.evidence.md`, R11); and `Aura`, an entry of the aura table `BuildAuraTable` fills,
+//   `[$00709BF4]^[j]` (`Units.RecalculateUnits.pas`, `inferred_AuraEntryT`), whose count is
+//   `Vars.AuraCount`, `[$00707FA8]^`. `Vars.DebugInvis` is `[$00709BD8]^`, which region e reads. A field is named by its C identifier: the layout's member path with each `[k].` and
 //   `.` written `_k_` and `_` (`equip[1].it` is `equip_1_it`), and keeps the path as `path`.
 // - CASTER_NATIVE_RECORD_STRUCTS: one struct per family, Rec_<family>: its head (RecordHead) at
 //   offset 0, then its fields, each typed by its width and signedness.
 // - CASTER_NATIVE_RECORD_FIELDS: the field descriptors (RecordField), families in their order,
 //   which a store names by index; the header states them as RECORD_FIELDS for the one build.
 const CASTER_NATIVE_RECORD_FAMILIES = Object.freeze(['BaseUnits', 'Units', 'Cities', 'Wizards',
-  'Map', 'GD', 'TileCityCount', 'Vars', 'CD', 'Unittable', 'NodeAuraOn']);
+  'Map', 'GD', 'TileCityCount', 'Vars', 'CD', 'Unittable', 'NodeAuraOn', 'Aura']);
 // Each family's fields, as [path, layout field] pairs: a layout's members, or the globals' stated
 // here with their `GameDataType` offset (`caster_record_layout.py`, GAMEDATA; F852) or, for a
 // global outside it, offset 0.
@@ -57,10 +59,13 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
       global('Events[5].startturn', 0xAF90B10, 4, 's')],
     TileCityCount: [global('count', 0, 4, 's')],
     Vars: [global('CombatX', 0, 4, 's'), global('CombatY', 0, 4, 's'),
-      global('CombatPlane', 0, 4, 's')],
+      global('CombatPlane', 0, 4, 's'), global('AuraCount', 0, 4, 's'),
+      global('DebugInvis', 0, 1, 'u')],
     CD: from('CombatdataT', ['DefenderSight', 'AttackerSight']),
     Unittable: from('unitT'),
     NodeAuraOn: [global('value', 0, 4, 's')],
+    Aura: [global('plane', 0x0, 4, 's'), global('x', 0x4, 4, 's'), global('y', 0x8, 4, 's'),
+      global('kind', 0xC, 4, 's'), global('value', 0x10, 4, 's'), global('owner', 0x14, 4, 's')],
   });
 })();
 // The C identifier of the layout member path `path`.
@@ -258,11 +263,14 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
 // no section is stated), `Cities[1]`, `Wizards[0..1]` and the stated tiles of
-// `Map`, `TileCityCount` and `NodeAuraOn` (instance p*40000 + x*200 + y), tile_count of them.
+// `Map`, `TileCityCount` and `NodeAuraOn` (instance p*40000 + x*200 + y), tile_count of them, and
+// `Aura[1..CASTER_AURA_ENTRIES]`, the aura table's entries (instance j): three per unit that is no
+// hero, the most `BuildAuraTable` adds for the two units.
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
 const CASTER_STATED_TILES = 21;
 const CASTER_PLAYERS = 2;
+const CASTER_AURA_ENTRIES = 6;
 const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
   const at = (name, type, options = {}) => nativeField(name, type, { about: name, ...options });
   const flag = name => at(name, 'uint8', { encode: 'flag' });
@@ -313,6 +321,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       CASTER_STATED_TILES),
     record('NodeAuraOn', 'NodeAuraOn', 'the stated tiles of @Vars@NodeAuraOn',
       CASTER_STATED_TILES),
+    record('Aura', 'Aura', 'the aura table entries 1..CASTER_AURA_ENTRIES', CASTER_AURA_ENTRIES),
     nativeField('tile_count', 'int32', { about: 'the stated tiles' }),
   ] });
   return Object.freeze([section, tile, input, state]);
@@ -330,7 +339,7 @@ const CASTER_NATIVE_DECLARATIONS = Object.freeze({
   writeCauses: CASTER_NATIVE_WRITE_CAUSES, unitTemplates: CASTER_NATIVE_UNIT_TEMPLATES,
   vars: CASTER_NATIVE_VARS, scriptConstants: CASTER_NATIVE_SCRIPT_CONSTANTS,
   limits: Object.freeze({ CASTER_CITY_BUILDINGS, CASTER_CITY_ENCHANTMENTS, CASTER_STATED_TILES,
-    CASTER_PLAYERS }),
+    CASTER_PLAYERS, CASTER_AURA_ENTRIES }),
   preparationStructs: CASTER_NATIVE_PREPARATION_STRUCTS,
 });
 const CASTER_NATIVE_FINGERPRINT = nativeFingerprint(CASTER_NATIVE_DECLARATIONS);

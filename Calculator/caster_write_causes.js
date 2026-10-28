@@ -95,6 +95,27 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   { key: 'badMoon', kind: 'change', label: 'Bad Moon' },
   { key: 'goodMoon', kind: 'change', label: 'Good Moon' },
   { key: 'natureConjunction', kind: 'change', label: 'Nature Conjunction' },
+  // Region e: the To Hit limits and the floor of the attack and defense values, the aura table
+  // `BuildAuraTable` and `AddtoAuraTable` fill and each aura's effect, Supreme Light, the mana
+  // limit, the movement left for a changed maximum, the debug sight of hidden units, and the
+  // damage held over.
+  { key: 'toHitLimit', kind: 'change', label: 'To Hit limit' },
+  { key: 'statFloor', kind: 'change', label: 'No negative value' },
+  { key: 'auraTable', kind: 'recompute', label: 'Aura table' },
+  { key: 'holyBonusAura', kind: 'change', label: 'Holy Bonus aura' },
+  { key: 'guidingBeaconAura', kind: 'change', label: 'Guiding Beacon aura' },
+  { key: 'prayermasterAura', kind: 'change', label: 'Resistance aura' },
+  { key: 'divineBarrierAura', kind: 'change', label: 'Divine Barrier aura' },
+  { key: 'soulLinkerAura', kind: 'change', label: 'Soul Linker aura' },
+  { key: 'supplyCommanderAura', kind: 'change', label: 'Supply Commander aura' },
+  { key: 'logisticsAura', kind: 'change', label: 'Logistics aura' },
+  { key: 'leadershipAura', kind: 'change', label: 'Leadership aura' },
+  { key: 'misfortuneAura', kind: 'change', label: 'Misfortune aura' },
+  { key: 'supremeLight', kind: 'change', label: 'Supreme Light' },
+  { key: 'manaLimit', kind: 'change', label: 'Mana limit' },
+  { key: 'movesLeft', kind: 'change', label: 'Movement left' },
+  { key: 'debugInvisibility', kind: 'change', label: 'Debug: hidden units seen' },
+  { key: 'heldDamage', kind: 'change', label: 'Damage held over' },
   // Translation-stated values.
   { key: 'card', kind: 'stated', label: 'Card' },
   { key: 'globals', kind: 'stated', label: 'Globals' },

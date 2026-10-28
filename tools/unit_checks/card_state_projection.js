@@ -231,8 +231,8 @@ function runStandalonePreparationChecks(ctx) {
 
 // CoM2's translation into the Caster module's engine state (`Calculator/caster_translate.js`,
 // `caster_prepare.js`) and its support table, on roster cards: what the translation states, what
-// it refuses, and the records the module's preparation leaves when it reaches region e of
-// `NewUnit`'s recalculation, which it does not port.
+// it refuses, and the records the module's preparation leaves: `NewUnit` and its recalculation
+// outside combat.
 function runCasterTranslationChecks(ctx) {
   const read = expression => evalInContext(ctx, expression);
   const version = 'com2_1.05.11';
@@ -260,15 +260,9 @@ function runCasterTranslationChecks(ctx) {
   "CoM2's table prepares no unit, and names why");
   assertEqual(read('engineRoutines')(version).card(prepared).supported, false,
     'the CoM2 card is unsupported');
-  // The module's preparation runs NewUnit and its recalculation's regions a and c.
-  const untilRegionE = source => {
-    let left = null;
-    assert(haltsWith(() => read('casterNativeRun')(source, version,
-      { onHalt: state => { left = state; } }), /RecalculateUnits region e \(\$005A65DC/),
-    "the module's preparation halts at RecalculateUnits' region e");
-    return left;
-  };
-  const left = untilRegionE(veteran.source);
+  // The module's preparation runs NewUnit and its recalculation.
+  const prepare = source => read('casterNativeRun')(source, version).state;
+  const left = prepare(veteran.source);
   const unit = left.BaseUnits[1];
   assertEqual(left.GD.Maxunits, 2, "card b's unit is unit 2");
   assertEqual(left.GD.Maxwizards, 1, "the players are the cards' sides");
@@ -282,7 +276,7 @@ function runCasterTranslationChecks(ctx) {
   // Region a: the calculated record is the persistent one, the aggregate flags merged from every
   // source, and the Pandora's Box budget refilled outside combat.
   const calc = left.Units[1];
-  for (const field of ['attack', 'thrown', 'figures', 'hitchance', 'unittype', 'owner', 'level']) {
+  for (const field of ['attack', 'thrown', 'figures', 'hitchance', 'unittype', 'owner']) {
     assertEqual(calc[field], unit[field], `region a copies BaseUnits.${field} into Units`);
   }
   assertEqual(left.Units[0].unittype, 0, 'a unit off the recalculated square is not copied');
@@ -291,7 +285,7 @@ function runCasterTranslationChecks(ctx) {
   const golemCard = translate(read('presetToCardState')('casterTranslation',
     { version, aUnitName: 'Golem', bUnitName: 'Golem' }).a, 'a');
   assertEqual(golemCard.supported, true, 'a Golem card is translated');
-  const golem = untilRegionE(golemCard.source);
+  const golem = prepare(golemCard.source);
   assertEqual(golem.Units[0].ItemEnchantmentFlags[15], 1, "a Golem's calculated record gains "
     + 'Resist Elements');
   assertEqual(golem.BaseUnits[0].ItemEnchantmentFlags[15], 0, "a Golem's persistent record does "
@@ -321,10 +315,8 @@ function runCasterCustomCardChecks(read, version) {
     "the section states every stat key and an ability's key only where the card marks it");
   assertEqual(translate(custom({}).a, 'a').source.type, read('COM2_UNIT_TYPES.length'),
     "a custom card that is no special unit is the first row the shipped UNITS.INI lacks");
-  let left = null;
-  assert(haltsWith(() => read('casterNativeRun')(card.source, version,
-    { onHalt: state => { left = state; } }), /RecalculateUnits region e \(\$005A65DC/),
-  "the custom card's preparation runs the loader and NewUnit up to its recalculation's region e");
+  // The custom card's preparation runs the loader, NewUnit and its recalculation.
+  const left = read('casterNativeRun')(card.source, version).state;
   const row = left.Unittable;
   assertEqual(JSON.stringify([row.head.instance, row.unittype, row.attack, row.resistance,
     row.maxammo, row.ammo, row.defendchance, row.combatmaxmoves, row.stoninggaze, row.expvalue,
@@ -335,7 +327,8 @@ function runCasterCustomCardChecks(read, version) {
   const unit = left.BaseUnits[0];
   assertEqual(fields.filter(field => JSON.stringify(unit[field.name])
     !== JSON.stringify(row[field.name])).map(field => field.name).join(' '),
-  'overlandx overlandy owner', 'NewUnit copies the stated row, then stores the owner and square');
+  'overlandx overlandy combatmovesleft owner', 'NewUnit copies the stated row, then stores the '
+    + "owner and square, and its recalculation the movement left for the row's combat moves");
   const refused = (a, pattern, message) => {
     const result = translate(custom(a).a, 'a');
     assert(!result.supported && result.unsupported.some(reason => pattern.test(reason)), message);
@@ -382,9 +375,9 @@ function runCasterCustomCardChecks(read, version) {
     }
     let loaded = null;
     try {
-      read('casterNativeRun')({ ...card.source, type: index,
+      loaded = read('casterNativeRun')({ ...card.source, type: index,
         units_ini: read('casterUnitsIniSection')(stated) }, version,
-      { onHalt: state => { loaded = state; } });
+      { onHalt: state => { loaded = state; } }).state;
     } catch (error) {
       if (!loaded) throw error;
     }

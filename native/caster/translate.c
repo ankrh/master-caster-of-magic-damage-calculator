@@ -38,6 +38,13 @@ static Rec_Wizards *wizard_record(CasterEngineState *g,int64_t w){
     HALT("GD.Wizards: no stated record of that player.");
   return &g->Wizards[w];
 }
+// `[$00709BF4]^[j]`, the aura table's entry j, `array[1..10000]` ($005973DB): the engine state
+// holds entries 1..CASTER_AURA_ENTRIES.
+static Rec_Aura *aura_entry(CasterEngineState *g,int64_t j){
+  if(j<1||j>10000)HALT("The aura table: the entry is outside its declared [1..10000].");
+  if(j>CASTER_AURA_ENTRIES)HALT("The aura table: the engine state holds no entry of that index.");
+  return &g->Aura[j-1];
+}
 // The instance of the tile (p, x, y) in the families Map, TileCityCount and NodeAuraOn.
 static int32_t tile_instance(int64_t p,int64_t x,int64_t y){
   if(p<1||p>2||x<1||x>200||y<1||y>200)
@@ -86,6 +93,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   for(int u=1;u<=2;u++){RECORD_INIT(&g->BaseUnits[u-1],u);RECORD_INIT(&g->Units[u-1],u);}
   RECORD_INIT(&g->Cities,1);
   for(int w=0;w<(int)(sizeof g->Wizards/sizeof g->Wizards[0]);w++)RECORD_INIT(&g->Wizards[w],w);
+  for(int j=1;j<=CASTER_AURA_ENTRIES;j++)RECORD_INIT(&g->Aura[j-1],j);
   g->tile_count=0;
   if(in->card>1)HALT("The preparation input names no card.");
   // The units before the card's: card a's unit is unit 1 and card b's unit 2, so the units

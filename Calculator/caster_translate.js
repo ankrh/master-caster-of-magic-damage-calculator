@@ -209,17 +209,17 @@ function casterCustomSection(state, version, unsupported) {
   return { row: Number.isInteger(special) ? special : COM2_UNIT_TYPES.length, keys };
 }
 
-// The support tables. CoM2's module creates a unit up to `NewUnit`'s recalculation,
-// `RecalculateUnits`, whose regions a and c it ports for a unit not in combat and whose region e it
-// does not, so it prepares none. Its table's other rows state what its translation executes:
+// The support tables. CoM2's module creates a unit through `NewUnit` and its recalculation outside
+// combat, `RecalculateUnits`; the combat's loading of the units (F859) is not ported, so it prepares
+// none. Its table's other rows state what its translation executes:
 // roster cards that are no hero, custom cards, the four levels a unit that is no hero reaches by
-// experience, and Normal weapons and armor; a city's grants wait on the city-build Ruling's CoM2 form, and a Werewolves
-// card on `SpellEffect`'s common tail after `WereWolfEffect` (native/caster/prepare.c), the
-// reason `werewolves` states.
+// experience, and Normal weapons and armor; a city's grants wait on the city-build Ruling's CoM2
+// form, and a Werewolves card on `SpellEffect`'s common tail after `WereWolfEffect`
+// (native/caster/prepare.c), the reason `werewolves` states.
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
     preparation: false,
-    unprepared: 'CoM2 units are not prepared yet: @Units@RecalculateUnits region e is not ported',
+    unprepared: 'CoM2 units are not prepared yet: the combat start is not ported',
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),

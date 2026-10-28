@@ -1,8 +1,10 @@
 // The unit-stat routines of Caster.exe's `Units` unit, ported on the engine state's records:
-// `RecalculateUnits` (Reference docs/Caster binary/Units.RecalculateUnits.pas; its region a,
-// $00599920..$0059A02C, Units.RecalculateUnits.R5.1a.evidence.md), and its callees
-// `ApplyLevelBonus` (D21.evidence.md), `ApplyMagicWeapons` (D33.evidence.md), `Ismagicalranged`
-// (Units.RecalculateUnits.pas) and `SetMaxMp` (Units.SetMaxMp.evidence.md). Every addition the
+// `RecalculateUnits` (Reference docs/Caster binary/Units.RecalculateUnits.pas; its regions a, c
+// and e, Units.RecalculateUnits.R5.1a, R5.1b and R5.1c-a..c evidence), and its callees
+// `ApplyLevelBonus` (D21.evidence.md), `ApplyMagicWeapons` (D33.evidence.md), `ApplyHeroBonus`
+// (Units.ApplyHeroBonus.evidence.md), `applynodeaura` (F18.evidence.md), `BuildAuraTable` and
+// `AddtoAuraTable` (R5.1c-c), `SetMaxMp` (Units.SetMaxMp.evidence.md) and the predicates they
+// read (Units.RecalculateUnits.pas, Q31.evidence.md). Every addition the
 // routines make is Delphi's checked one and every narrowing assignment range-checked, so a value
 // the game would raise `IntOver` or `BoundErr` on halts here.
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
@@ -15,6 +17,7 @@
 #define ENC_ADAMANT 3
 #define ENC_ORIHALCON 4
 #define ENC_UNDEAD 5
+#define ENC_STASIS_COMBAT 9
 #define ENC_CONFUSION 12
 #define ENC_RESIST_ELEMENTS 16
 #define ENC_WATER_WALKING 18
@@ -42,6 +45,7 @@
 #define ENC_INVULNERABILITY 44
 #define ENC_CLOAK_OF_FEAR 45
 #define ENC_WRAITH_FORM 47
+#define ENC_BLACK_SLEEP 46
 #define ENC_BLOOD_LUST 48
 #define ENC_FOCUS_MAGIC 49
 #define ENC_ANIMATED 50
@@ -49,7 +53,10 @@
 #define ENC_CREATURE_BINDING 53
 #define ENC_DISCIPLINE 56
 #define ENC_DESTINY 57
+#define ENC_MISFORTUNE 58
 #define ENC_HOVERING 59
+#define ENC_BURIED 60
+#define ENC_FROZEN 61
 #define ENC_NO_HEAL 62
 #define GE_ETERNAL_NIGHT 1
 #define GE_CHAOS_SURGE 11
@@ -175,6 +182,97 @@ static void applynodeaura(CasterEngineState *g,int64_t i){
   #undef NODE_ADD16
 }
 
+// A checked signed 32-bit product (`imul; jno`).
+static int64_t checked_mul(int64_t a,int64_t b,const char *overflow){
+  int64_t product=a*b;
+  if(product<INT32_MIN||product>INT32_MAX)HALT(overflow);
+  return product;
+}
+// `@Game@Min(i, j)` ($005FCF7C..$005FCFA5): i when it is smaller, else j.
+static int64_t Min(int64_t i,int64_t j){
+  return i<j?i:j;
+}
+// `@Units@HpPerFigure(u)` ($00595DB0..$00595E24): `Units[u].hp + bonushp`, checked.
+static int64_t HpPerFigure(CasterEngineState *g,int64_t u){
+  const Rec_Units *c=calc_unit(g,u);
+  return checked_add(c->hp,c->bonushp,"HpPerFigure: the sum overflows ($00595E11).");
+}
+// `@Units@TotalHpLeft(u)` ($00595354..$005953D8): `HpPerFigure(u) * Units[u].figures -
+// BaseUnits[u].Totaldamage`, checked.
+static int64_t TotalHpLeft(CasterEngineState *g,int64_t u){
+  int64_t full=checked_mul(HpPerFigure(g,u),calc_unit(g,u)->figures,
+    "TotalHpLeft: the product overflows ($0059538A).");
+  return checked_add(full,-(int64_t)base_unit(g,u)->Totaldamage,
+    "TotalHpLeft: the difference overflows ($005953C5).");
+}
+// `@Units@Immobile(t)` ($005951D4..$005952DB): webbed, or in combat Stasis, Black Sleep, buried
+// or frozen.
+static int Immobile(CasterEngineState *g,int64_t t){
+  const Rec_Units *c=calc_unit(g,t);
+  return c->webleft>0||c->EnchantmentFlags[ENC_STASIS_COMBAT-1]
+    ||c->EnchantmentFlags[ENC_BLACK_SLEEP-1]||c->EnchantmentFlags[ENC_BURIED-1]
+    ||c->EnchantmentFlags[ENC_FROZEN-1];
+}
+// `@Map@unitonoverlandtile(u, checkplane, checkx, checky)` ($005D8CA0..$005D8D07): a live unit on
+// that square of its plane, or on its projection on the other plane.
+static int unitonoverlandtile(CasterEngineState *g,int64_t u,int64_t checkplane,int64_t checkx,
+                              int64_t checky){
+  const Rec_BaseUnits *b=base_unit(g,u);
+  if(b->dead)return 0;
+  if(checkx==b->overlandx&&checky==b->overlandy&&checkplane==b->plane)return 1;
+  if(checkx==b->otherplanex&&checky==b->otherplaney&&checkplane!=b->plane)return 1;
+  return 0;
+}
+
+// `@Units@AddtoAuraTable(uid, at, val, ow)` ($005973A4..$005976C9): the entry of the kind `at`
+// for the unit's square and owner, appended with `ow` as its owner if there is none, holding the
+// larger of its value and `val`.
+static void AddtoAuraTable(CasterEngineState *g,int64_t uid,int64_t at,int64_t val,int64_t ow){
+  ROUTINE();
+  int64_t i=1;                                                  // $005973B3
+  for(;i<=g->Vars.AuraCount;i++){                               // $005973C7..$005974D7
+    const Rec_Aura *a=aura_entry(g,i);
+    if(!unitonoverlandtile(g,uid,a->plane,a->x,a->y))continue;  // $0059744A
+    if(calc_unit(g,uid)->owner!=a->owner)continue;              // $005974A5
+    if(a->kind!=at)continue;                                    // $005974D4
+    break;
+  }
+  if(g->Vars.AuraCount<i){                                      // $005974E4
+    PUT(&g->Vars,AuraCount,checked_add(g->Vars.AuraCount,1,
+      "AddtoAuraTable: the count overflows ($005974F2)."),CAUSE_AURA_TABLE,0x005974F2);
+    i=g->Vars.AuraCount;
+    Rec_Aura *a=aura_entry(g,i);
+    const Rec_BaseUnits *b=base_unit(g,uid);
+    PUT(a,plane,b->plane,CAUSE_AURA_TABLE,0x00597553);
+    PUT(a,x,b->overlandx,CAUSE_AURA_TABLE,0x005975A4);
+    PUT(a,y,b->overlandy,CAUSE_AURA_TABLE,0x005975F5);
+    PUT(a,kind,at,CAUSE_AURA_TABLE,0x0059761D);
+    PUT(a,owner,ow,CAUSE_AURA_TABLE,0x00597645);
+    PUT(a,value,val,CAUSE_AURA_TABLE,0x0059766D);
+  }
+  Rec_Aura *a=aura_entry(g,i);
+  if(a->value<val)PUT(a,value,val,CAUSE_AURA_TABLE,0x005976BF);  // $00597696
+}
+
+// `@Units@BuildAuraTable` ($005976CC..$00597F4F): the aura table rebuilt from every live unit's
+// Holy Bonus, Misfortune and resistance to all, each gated on the calculated record and valued
+// from the persistent one, then a hero's abilities.
+static void BuildAuraTable(CasterEngineState *g){
+  ROUTINE();
+  PUT(&g->Vars,AuraCount,0,CAUSE_AURA_TABLE,0x005976D9);
+  for(int64_t i=1;i<=g->GD.Maxunits;i++){                       // $005976DB..$00597F4B
+    const Rec_BaseUnits *b=base_unit(g,i);
+    const Rec_Units *u=calc_unit(g,i);
+    if(b->dead)continue;                                        // $0059771C
+    if(u->HolyBonus>0)AddtoAuraTable(g,i,1,b->HolyBonus,u->owner);  // $0059774E, $005977B9
+    if(u->EnchantmentFlags[ENC_MISFORTUNE-1])                   // $005977E2
+      AddtoAuraTable(g,i,10,1,u->owner);                        // $00597826
+    if(u->ResistToAll>0)AddtoAuraTable(g,i,3,b->ResistToAll,u->owner);  // $0059784F, $005978BA
+    if(!b->ishero)continue;
+    NOT_PORTED("BuildAuraTable's hero abilities ($005978BF..$00597F3F)");
+  }
+}
+
 // `@Units@SetMaxMp(i)` ($00597F50..$005981F6): for a unit that is no hero with calculated MP,
 // `Units[i].maxmp := LevelBonusNormalMP[level] + maxmp`.
 static void SetMaxMp(CasterEngineState *g,int64_t i){
@@ -193,7 +291,7 @@ static void SetMaxMp(CasterEngineState *g,int64_t i){
 }
 
 // `@Units@ApplyLevelBonus(i)` ($005981F8..$00598D86): the level tables' values for the calculated
-// level, added to the calculated record; then `SetMaxMp`. Its caller, region c, is not ported.
+// level, added to the calculated record; then `SetMaxMp`.
 static void ApplyLevelBonus(CasterEngineState *g,int64_t i){
   ROUTINE();
   Rec_BaseUnits *b=base_unit(g,i);
@@ -228,7 +326,7 @@ static void ApplyLevelBonus(CasterEngineState *g,int64_t i){
 // `@Units@ApplyMagicWeapons(i)` ($00598D88..$005992CC): for a unit whose persistent record has a
 // magic weapon of any material, the calculated magic-weapon flag unless a rival player holds King
 // of the Underworld, the To Hit bonus, and the material's strength: 0 for Magic, 1 for Mithril and
-// 2 for Adamantium. Its caller, region c, is not ported.
+// 2 for Adamantium.
 static void ApplyMagicWeapons(CasterEngineState *g,int64_t i){
   ROUTINE();
   Rec_BaseUnits *b=base_unit(g,i);
@@ -279,18 +377,17 @@ static void ApplyMagicWeapons(CasterEngineState *g,int64_t i){
 
 // `@Units@RecalculateUnits(com, tap, tax, tay)` ($00599920): each live unit, in combat only when
 // `com`, and on the square (tap, tax, tay) unless tax is -1, recalculated from its persistent
-// record. Region a ($00599920..$0059A02C) is ported; region c, which follows it for each unit, is
-// not.
+// record: region a ($00599920..$0059A02C), region c ($0059A02C..$005A65B2) and the first loop's
+// tail ($005A65DC..$005A681C) for each unit, then the aura table and the second loop
+// ($005A6822..$005A7A70). Region c's combat tail is not ported.
 static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t tax,int64_t tay){
   ROUTINE();
   PUT(&g->CD,DefenderSight,0,CAUSE_SIGHT_RESET,0x0059994D);
   PUT(&g->CD,AttackerSight,0,CAUSE_SIGHT_RESET,0x00599959);
   int64_t count=g->GD.Maxunits;                                 // $00599960..$00599973
-  if(count<=0)                                                  // $0059996D
-    NOT_PORTED("RecalculateUnits region e ($005A6822..$005A7A70)");
-  // `prevmaxmoves: array[1..39999] of Integer`, which region e reads; the engine state holds
-  // units 1 and 2.
-  int32_t prevmaxmoves[3];
+  // `prevmaxmoves: array[1..39999] of Integer`, which the second loop reads; the engine state
+  // holds units 1 and 2.
+  int32_t prevmaxmoves[3]={0,0,0};
   for(int64_t i=1;i<=count;i++){
     Rec_BaseUnits *b=base_unit(g,i);
     if(b->dead)continue;                                        // $005999A9
@@ -838,17 +935,171 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
     // The rest of region c runs for a unit in combat only ($005A2F32 -> $005A65B2).
     if(b->incombat)
       NOT_PORTED("RecalculateUnits region c's combat tail ($005A2F40..$005A65B2)");
-    #undef RC_ADD
-    #undef RC_ADD16
-    #undef RC_FLAG
-    #undef RC_ENC
-    #undef OWNER_WIZARD
     // The late script hook, `UnitCalc` with U = i ($005A65C9, $005A65D7), under
     // `UnitRecalculateScriptEnabled`.
     if(VAR_UNITRECALCULATESCRIPTENABLED)
       NOT_PORTED("RecalculateUnits' UnitCalc hook ($005A65C9..$005A65D7)");
-    (void)prevmaxmoves;
-    NOT_PORTED("RecalculateUnits region e ($005A65DC..$005A7A70)");
+    // The limits: common To Hit within 10..100, each channel's To Hit with it within the same,
+    // and no negative attack or defense value (R5.1c-a).
+    if(u->hitchance>100)RC_FLAG(u,hitchance,100,CAUSE_TO_HIT_LIMIT,0x005A6616);  // $005A660D
+    if(u->hitchance<10)RC_FLAG(u,hitchance,10,CAUSE_TO_HIT_LIMIT,0x005A6629);    // $005A6620
+    // A channel whose sum with the common To Hit passes the limit is set to the limit less it.
+    #define TO_HIT_SUM(field) checked_add(u->field,u->hitchance, \
+      "RecalculateUnits: a To Hit sum overflows.")
+    #define TO_HIT_SET(field,limit,address) PUT(u,field,checked_add((limit),-u->hitchance, \
+      "RecalculateUnits: a To Hit limit overflows."),CAUSE_TO_HIT_LIMIT,address)
+    if(TO_HIT_SUM(hitchanceranged)>100)TO_HIT_SET(hitchanceranged,100,0x005A665D);  // $005A6643
+    if(TO_HIT_SUM(hitchancemelee)>100)TO_HIT_SET(hitchancemelee,100,0x005A668D);    // $005A6673
+    if(TO_HIT_SUM(hitchancethrown)>100)TO_HIT_SET(hitchancethrown,100,0x005A66BD);  // $005A66A3
+    if(TO_HIT_SUM(hitchancebreath)>100)TO_HIT_SET(hitchancebreath,100,0x005A66ED);  // $005A66D3
+    if(TO_HIT_SUM(hitchanceranged)<10)TO_HIT_SET(hitchanceranged,10,0x005A671D);    // $005A6703
+    if(TO_HIT_SUM(hitchancemelee)<10)TO_HIT_SET(hitchancemelee,10,0x005A674D);      // $005A6733
+    if(TO_HIT_SUM(hitchancethrown)<10)TO_HIT_SET(hitchancethrown,10,0x005A677D);    // $005A6763
+    if(TO_HIT_SUM(hitchancebreath)<10)TO_HIT_SET(hitchancebreath,10,0x005A67AD);    // $005A6793
+    #undef TO_HIT_SUM
+    #undef TO_HIT_SET
+    if(u->defense<0)RC_FLAG(u,defense,0,CAUSE_STAT_FLOOR,0x005A67BE);              // $005A67B3
+    if(u->attack<0)RC_FLAG(u,attack,0,CAUSE_STAT_FLOOR,0x005A67CF);                // $005A67C4
+    if(u->ranged<0)RC_FLAG(u,ranged,0,CAUSE_STAT_FLOOR,0x005A67E0);                // $005A67D5
+    if(u->thrown<0)RC_FLAG(u,thrown,0,CAUSE_STAT_FLOOR,0x005A67F1);                // $005A67E6
+    if(u->firebreath<0)RC_FLAG(u,firebreath,0,CAUSE_STAT_FLOOR,0x005A6802);        // $005A67F7
+    if(u->lightningbreath<0)RC_FLAG(u,lightningbreath,0,CAUSE_STAT_FLOOR,0x005A6813);  // $005A6808
   }
-  NOT_PORTED("RecalculateUnits region e ($005A6822..$005A7A70)");
+  BuildAuraTable(g);                                            // $005A6822
+  // The second loop: the first loop's filters, each aura of the unit's owner on its square, and
+  // the reconciliation of mana, movement and damage (R5.1c-b).
+  for(int64_t i=1;i<=g->GD.Maxunits;i++){                       // $005A6827..$005A7A5D
+    Rec_BaseUnits *b=base_unit(g,i);
+    if(b->dead)continue;                                        // $005A6868
+    if(com&&!b->incombat)continue;                              // $005A6876, $005A68A0
+    if(tax!=-1){                                                // $005A68AE
+      if(b->plane!=tap)continue;                                // $005A68E3
+      if(b->overlandx!=tax)continue;                            // $005A6917
+      if(b->overlandy!=tay)continue;                            // $005A694B
+    }
+    Rec_Units *u=calc_unit(g,i);
+    for(int64_t j=1;j<=g->Vars.AuraCount;j++){                  // $005A6954..$005A6FD9
+      const Rec_Aura *a=aura_entry(g,j);
+      if(u->owner!=a->owner)continue;                           // $005A69C4
+      if(!unitonoverlandtile(g,i,a->plane,a->x,a->y))continue;  // $005A69E2
+      const int64_t v=a->value;
+      switch(a->kind){                                          // $005A6A23, $005A6A2C
+        case 1:                                                 // $005A6A5F, Holy Bonus
+          RC_ADD(u,resistance,v,CAUSE_HOLY_BONUS_AURA,0x005A6A68);
+          RC_ADD16(u,resistancebonus,v,CAUSE_HOLY_BONUS_AURA,0x005A6AA2);
+          RC_ADD(u,defense,v,CAUSE_HOLY_BONUS_AURA,0x005A6AB2);
+          RC_ADD16(u,defensebonus,v,CAUSE_HOLY_BONUS_AURA,0x005A6AEC);
+          if(b->attack>0){                                      // $005A6B17
+            RC_ADD(u,attack,v,CAUSE_HOLY_BONUS_AURA,0x005A6B2A);
+            RC_ADD16(u,attackbonus,v,CAUSE_HOLY_BONUS_AURA,0x005A6B64);
+          }
+          if(b->ranged>0){                                      // $005A6B8F
+            RC_ADD(u,ranged,v,CAUSE_HOLY_BONUS_AURA,0x005A6BA6);
+            RC_ADD16(u,rangedbonus,v,CAUSE_HOLY_BONUS_AURA,0x005A6BE0);
+          }
+          break;
+        case 2:                                                 // $005A6C3B, Guiding Beacon
+          if(u->ranged>0){
+            RC_ADD(u,ranged,v,CAUSE_GUIDING_BEACON_AURA,0x005A6C51);
+            RC_ADD16(u,rangedbonus,v,CAUSE_GUIDING_BEACON_AURA,0x005A6C8B);
+          }
+          break;
+        case 3:                                                 // $005A6BEC, Prayermaster
+          RC_ADD(u,resistance,v,CAUSE_PRAYERMASTER_AURA,0x005A6BF5);
+          RC_ADD16(u,resistancebonus,v,CAUSE_PRAYERMASTER_AURA,0x005A6C2F);
+          break;
+        case 4:                                                 // $005A6C97, Divine Barrier
+          RC_ADD(u,defense,v,CAUSE_DIVINE_BARRIER_AURA,0x005A6CA0);
+          RC_ADD16(u,defensebonus,v,CAUSE_DIVINE_BARRIER_AURA,0x005A6CDA);
+          break;
+        case 5:                                                 // $005A6CE6, Soul Linker
+          if(u->Fantastic){
+            RC_ADD(u,hitchance,v,CAUSE_SOUL_LINKER_AURA,0x005A6CFF);
+            RC_ADD(u,defendchance,v,CAUSE_SOUL_LINKER_AURA,0x005A6D12);
+          }
+          break;
+        case 6:                                                 // $005A6D25, Supply Commander
+          if(u->maxammo>0)RC_ADD(u,maxammo,v,CAUSE_SUPPLY_COMMANDER_AURA,0x005A6D3B);
+          break;
+        case 7:                                                 // $005A6D4E, Logistics
+          RC_ADD16(u,combatmaxmoves,v,CAUSE_LOGISTICS_AURA,0x005A6D7E);
+          break;
+        case 9:                                                 // $005A6ED9, Leadership
+          if(!u->Fantastic){
+            if(b->attack>0){                                    // $005A6F0D
+              RC_ADD(u,attack,v,CAUSE_LEADERSHIP_AURA,0x005A6F20);
+              RC_ADD16(u,attackbonus,v,CAUSE_LEADERSHIP_AURA,0x005A6F5A);
+            }
+            if(!Ismagicalranged(u->rangedtype)&&u->ranged>0){   // $005A6F67, $005A6F73
+              RC_ADD(u,ranged,v/2,CAUSE_LEADERSHIP_AURA,0x005A6F89);
+              RC_ADD16(u,rangedbonus,v/2,CAUSE_LEADERSHIP_AURA,0x005A6FCC);
+            }
+          }
+          break;
+        case 10:                                                // $005A6D8A, Misfortune
+          if(!u->Fantastic){
+            RC_ADD(u,attack,-1,CAUSE_MISFORTUNE_AURA,0x005A6D9D);
+            RC_ADD16(u,attackpenal,1,CAUSE_MISFORTUNE_AURA,0x005A6DD5);
+            RC_ADD(u,defense,-1,CAUSE_MISFORTUNE_AURA,0x005A6DDF);
+            RC_ADD16(u,defensepenal,1,CAUSE_MISFORTUNE_AURA,0x005A6E17);
+            RC_ADD(u,resistance,-1,CAUSE_MISFORTUNE_AURA,0x005A6E21);
+            RC_ADD16(u,resistancepenal,1,CAUSE_MISFORTUNE_AURA,0x005A6E59);
+            if(b->ranged>0){                                    // $005A6E84
+              RC_ADD(u,ranged,-1,CAUSE_MISFORTUNE_AURA,0x005A6E95);
+              RC_ADD16(u,rangedpenal,1,CAUSE_MISFORTUNE_AURA,0x005A6ECD);
+            }
+          }
+          break;
+        default:break;                                          // 0, 8 and above 10: $005A6FD3
+      }
+    }
+    // Supreme Light reads the side's combat globals ($005A7003..$005A744B).
+    if(b->incombat)
+      NOT_PORTED("RecalculateUnits' Supreme Light block ($005A7011..$005A744B)");
+    if(u->mp>u->maxmp)RC_FLAG(u,mp,u->maxmp,CAUSE_MANA_LIMIT,0x005A74F7);  // $005A749C
+    // A changed movement maximum changes the persistent movement left by the share of it the
+    // unit's attacks done leave, halved toward zero.
+    if(i>39999)HALT("RecalculateUnits: i reads past prevmaxmoves[1..39999] ($005A752F).");
+    if(u->combatmaxmoves!=prevmaxmoves[i]&&!Immobile(g,i)){      // $005A753D, $005A754D
+      int64_t j=checked_add(u->combatmaxmoves,-(int64_t)prevmaxmoves[i],
+        "RecalculateUnits: the movement change overflows ($005A7598).");
+      int64_t share=checked_add(2,-(int64_t)b->combatattacksdone,
+        "RecalculateUnits: the attacks left overflow ($005A7607).");
+      int64_t moved=share*j;
+      if(moved<INT32_MIN||moved>INT32_MAX)
+        HALT("RecalculateUnits: the movement share overflows ($005A7610).");
+      RC_ADD16(b,combatmovesleft,moved/2,CAUSE_MOVES_LEFT,0x005A7666);
+    }
+    if(g->Vars.DebugInvis){                                     // $005A7673
+      RC_FLAG(u,invisible,0,CAUSE_DEBUG_INVISIBILITY,0x005A769C);
+      RC_FLAG(u,stealth,0,CAUSE_DEBUG_INVISIBILITY,0x005A76C8);
+    }
+    // Damage beyond the unit's hit points outside combat is held over, and restored while more
+    // than one hit point is left; Overdamage reads the old Totaldamage.
+    if(TotalHpLeft(g,i)<=0&&!b->dead&&!Iscombat(g)){            // $005A76D3, $005A7704, $005A7712
+      int64_t full=checked_add(checked_mul(HpPerFigure(g,i),u->figures,"RecalculateUnits: the "
+        "full hit points overflow ($005A774C)."),-1,"RecalculateUnits: the full hit points "
+        "overflow ($005A775A).");
+      PUT(b,Overdamage,checked_smallint(checked_add(checked_add(b->Overdamage,b->Totaldamage,
+        "RecalculateUnits: the held damage overflows ($005A77BE)."),-full,"RecalculateUnits: "
+        "the held damage overflows ($005A77C7)."),"RecalculateUnits: the held damage fails its "
+        "SmallInt range ($005A77E9)."),CAUSE_HELD_DAMAGE,0x005A780D);
+      full=checked_add(checked_mul(HpPerFigure(g,i),u->figures,"RecalculateUnits: the full hit "
+        "points overflow ($005A7842)."),-1,"RecalculateUnits: the full hit points overflow "
+        "($005A7850).");
+      PUT(b,Totaldamage,checked_smallint(full,"RecalculateUnits: the damage fails its SmallInt "
+        "range ($005A7870)."),CAUSE_HELD_DAMAGE,0x005A7895);
+    }
+    if(TotalHpLeft(g,i)>1&&!b->dead&&!Iscombat(g)&&b->Overdamage>0){  // $005A78A5, $005A78D0,
+      int64_t k=Min(checked_add(TotalHpLeft(g,i),-1,              // $005A78DE, $005A790F
+        "RecalculateUnits: the hit points left overflow ($005A7926)."),b->Overdamage);
+      RC_ADD16(b,Totaldamage,k,CAUSE_HELD_DAMAGE,0x005A79D6);
+      RC_ADD16(b,Overdamage,-k,CAUSE_HELD_DAMAGE,0x005A7A4F);
+    }
+  }
+  #undef RC_ADD
+  #undef RC_ADD16
+  #undef RC_FLAG
+  #undef RC_ENC
+  #undef OWNER_WIZARD
 }
