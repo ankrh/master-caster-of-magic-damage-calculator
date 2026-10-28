@@ -16,14 +16,6 @@ function preparationReasons(units) {
     invalid: unprepared.flatMap(unit => unit.invalid) };
 }
 
-// Why the Caster engine shows no card for the prepared units `prepared`: why either unit is not
-// prepared, else its click, which is not ported.
-function casterCardReasons(prepared) {
-  const reasons = preparationReasons([prepared.a, prepared.b]);
-  return reasons.unsupported.length || reasons.invalid.length ? reasons
-    : { unsupported: [ENGINE_CLICK_NOT_PORTED], invalid: [] };
-}
-
 // The routines of a version that executes nothing: no unit is prepared, so no click is resolved
 // and no matrix input is built.
 const ENGINE_NO_ROUTINES = (() => {
@@ -95,17 +87,18 @@ const ENGINE_ROUTINES = Object.freeze({
     grantedAbilities: dosGrantedAbilities,
     matchupNoEffectJudgements: dosMatchupNoEffectJudgements,
   }),
-  // The Caster engine translates and prepares cards (casterPrepareUnit, `caster_prepare.js`);
-  // its click is not ported, so each routine of the click is a version that executes nothing's,
-  // and two prepared units show no card, for the click's reason; the requests preparation refused
-  // are marked (casterNoEffectMarks).
+  // The Caster engine translates and prepares cards (casterPrepareUnit, `caster_prepare.js`) and
+  // resolves the card's click (casterNativeCard, `caster_card.js`); its matrix is not ported, so
+  // clickSupported and the matrix's routines are a version that executes nothing's, and the page
+  // computes the card in its main thread. The requests preparation refused are marked
+  // (casterNoEffectMarks).
   caster: Object.freeze({ ...ENGINE_NO_ROUTINES,
     createContext: casterCreatePreparationContext,
     prepareUnit: casterPrepareUnit,
     prepareCards: casterPrepareCards,
     noEffectMarks: casterNoEffectMarks,
-    preparedStats: prepared => ({ supported: false, ...casterCardReasons(prepared) }),
-    card: prepared => ({ supported: false, ...casterCardReasons(prepared), stats: null }),
+    preparedStats: casterPreparedStats,
+    card: casterNativeCard,
   }),
 });
 

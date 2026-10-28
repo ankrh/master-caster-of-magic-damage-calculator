@@ -1376,6 +1376,13 @@ definePresets({
         'Keep, and the absence is the rule under test: CoM v5.45 removed the grant, so Undead status confers no Poison Immunity in CoM2 and the poison lands in full. The poison half is live at delta 1.8. version-dead holds across the version: all three com2_1.05.11 presets that configure undead - this one, raiseDeadOverridesUndeadCoM2 and mysticSurgeOverridesUndeadCoM2 - are absence or override claims, so the key moves no number anywhere in CoM2.',
     },
   },
+  lifeStealSaveBeyondDieCoM2: {
+    desc: 'Wraiths attack a Great Drake: Life Steal -3 against resistance 15 makes a save of 12, past every face of Random(10) + 1, so every margin is 0 and the call drains nothing; the call still resolves its strikes. Matched by tools/caster_attack_compare.js against the game (100000 samples).',
+    version: V_COM2,
+    aUnitName: 'Wraiths',
+    bUnitName: 'Great Drake',
+    expected: { dmgToA: 16.456, sdDmgToA: 2.708, dmgToB: 7.891, sdDmgToB: 3.572 },
+  },
 
   // --- Animate Dead ---
   animatedBypassesWeaponImmunityCoM: {

@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xFEBC7E7Eu
+#define NATIVE_FINGERPRINT 0x969382BFu
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_FAMILY_END = 13 };
@@ -4596,3 +4596,52 @@ _Static_assert(__builtin_offsetof(CasterEngineState,outcome_caster)==16992,"Cast
 _Static_assert(__builtin_offsetof(CasterEngineState,outcome_overland)==17044,"CasterEngineState.outcome_overland");
 _Static_assert(__builtin_offsetof(CasterEngineState,outcome_stage)==17096,"CasterEngineState.outcome_stage");
 _Static_assert(__builtin_offsetof(CasterEngineState,outcome_admitted)==17148,"CasterEngineState.outcome_admitted");
+
+// The card result's metrics (CASTER_NATIVE_CARD_METRICS), phases (CASTER_NATIVE_CARD_PHASES)
+// and riders (CASTER_NATIVE_CARD_RIDERS).
+enum { CARD_METRIC_DAMAGE = 0, CARD_METRIC_REGULAR = 1, CARD_METRIC_UNDEAD = 2, CARD_METRIC_IRREVERSIBLE = 3, CARD_METRIC_EXTRA_HITS = 4, CARD_METRIC_RAW_DRAIN = 5, CARD_METRIC_HEALED = 6, CARD_METRIC_COUNT = 7 };
+enum { CARD_PHASE_WALL_OF_FIRE = 0, CARD_PHASE_GAZE = 1, CARD_PHASE_BREATH = 2, CARD_PHASE_THROWN = 3, CARD_PHASE_RANGED = 4, CARD_PHASE_FIRST_STRIKE = 5, CARD_PHASE_MELEE = 6, CARD_PHASE_HASTE = 7, CARD_PHASE_COUNTER = 8, CARD_PHASE_FEAR = 9 };
+enum { CARD_RIDER_IMMOLATION = 0, CARD_RIDER_STONING_GAZE = 1, CARD_RIDER_DEATH_GAZE = 2, CARD_RIDER_EXORCISE = 3, CARD_RIDER_STONING_TOUCH = 4, CARD_RIDER_DEATH_TOUCH = 5, CARD_RIDER_LIFE_STEAL = 6, CARD_RIDER_DESTRUCTION = 7, CARD_RIDER_POISON = 8, CARD_RIDER_BLOOD_SUCKER = 9, CARD_RIDER_MELEE = 10, CARD_RIDER_LIFE_STEAL_HEAL = 11, CARD_RIDER_COUNT = 12 };
+// The card result's indices (CASTER_NATIVE_CARD_INDEX).
+#define CARD_PHASE_CAP 48
+#define CARD_DIST_PHASE 14
+#define CARD_DIST_RIDER 110
+#define CARD_DIST_COUNT 1262
+#define CARD_DESTROYED_PHASE 2
+#define CARD_DESTROYED_COUNT 98
+#define CARD_RIDER_TARGETS 11
+#define CLICK_MAX_STEPS 24
+
+typedef struct {
+  double destroyed[98];                  // the destroyed probabilities
+  int32_t status;                        // the solve status
+  int32_t phase_count;                   // the phase records
+  int32_t phase_kind[48];                // each phase record's CARD_PHASE_*
+  int32_t phase_attacker[48];            // each phase record's attacking side
+  int32_t phase_at[48];                  // each phase record's attack type
+  int32_t phase_repeat[48];              // each phase record's Haste repeat
+  int32_t figures[2];                    // each side's BaseUnits.figures
+  int32_t hits[2];                       // each side's HpPerFigure
+  int32_t damage[2];                     // each side's Totaldamage
+  int32_t start_hp[2];                   // each side's TotalHpLeft at the click
+  int32_t rider_present[96];             // each record's placed riders per side
+  int32_t dist_low[1262];                // each distribution's lowest value
+  int32_t dist_count[1262];              // each distribution's bins
+  int32_t dist_bins[1262];               // each distribution's bins' address
+} CasterCardResult;
+_Static_assert(sizeof(CasterCardResult)==17120,"CasterCardResult size");
+_Static_assert(__builtin_offsetof(CasterCardResult,destroyed)==0,"CasterCardResult.destroyed");
+_Static_assert(__builtin_offsetof(CasterCardResult,status)==784,"CasterCardResult.status");
+_Static_assert(__builtin_offsetof(CasterCardResult,phase_count)==788,"CasterCardResult.phase_count");
+_Static_assert(__builtin_offsetof(CasterCardResult,phase_kind)==792,"CasterCardResult.phase_kind");
+_Static_assert(__builtin_offsetof(CasterCardResult,phase_attacker)==984,"CasterCardResult.phase_attacker");
+_Static_assert(__builtin_offsetof(CasterCardResult,phase_at)==1176,"CasterCardResult.phase_at");
+_Static_assert(__builtin_offsetof(CasterCardResult,phase_repeat)==1368,"CasterCardResult.phase_repeat");
+_Static_assert(__builtin_offsetof(CasterCardResult,figures)==1560,"CasterCardResult.figures");
+_Static_assert(__builtin_offsetof(CasterCardResult,hits)==1568,"CasterCardResult.hits");
+_Static_assert(__builtin_offsetof(CasterCardResult,damage)==1576,"CasterCardResult.damage");
+_Static_assert(__builtin_offsetof(CasterCardResult,start_hp)==1584,"CasterCardResult.start_hp");
+_Static_assert(__builtin_offsetof(CasterCardResult,rider_present)==1592,"CasterCardResult.rider_present");
+_Static_assert(__builtin_offsetof(CasterCardResult,dist_low)==1976,"CasterCardResult.dist_low");
+_Static_assert(__builtin_offsetof(CasterCardResult,dist_count)==7024,"CasterCardResult.dist_count");
+_Static_assert(__builtin_offsetof(CasterCardResult,dist_bins)==12072,"CasterCardResult.dist_bins");

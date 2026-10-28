@@ -297,10 +297,35 @@ function recordHeaderLines(types, { recordFamilies, recordStructs, recordFields,
   return out;
 }
 
+// A camelCase table name in upper snake case, as the card tables name it in C.
+function cardUpper(name) {
+  return identifier(name).replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase();
+}
+
+// The card result's lines, from an engine's card declarations (`<prefix>_CARD_*`): its metrics,
+// phases and riders, each table an enum in its order, then the engine's own `middle` lines, its
+// indices, and its struct.
+function cardHeaderLines(types, { cardMetrics, cardPhases, cardRiders, cardIndex, card }, prefix,
+  middle) {
+  return ['', `// The card result's metrics (${prefix}_CARD_METRICS), phases (${prefix}_CARD_PHASES)`,
+    `// and riders (${prefix}_CARD_RIDERS).`,
+    `enum { ${cardMetrics.map((name, code) => `CARD_METRIC_${cardUpper(name)} = ${code}`)
+      .join(', ')}, CARD_METRIC_COUNT = ${cardMetrics.length} };`,
+    `enum { ${cardPhases.map((name, code) => `CARD_PHASE_${cardUpper(name)} = ${code}`)
+      .join(', ')} };`,
+    `enum { ${cardRiders.map((name, code) => `CARD_RIDER_${cardUpper(name)} = ${code}`)
+      .join(', ')}, CARD_RIDER_COUNT = ${cardRiders.length} };`,
+    ...middle,
+    `// The card result's indices (${prefix}_CARD_INDEX).`,
+    ...Object.entries(cardIndex).map(([name, value]) => constantLine(name, value, false)),
+    ...structLines(types, card)];
+}
+
 // The Caster header's own lines, from CASTER_NATIVE_DECLARATIONS (`tables`).
 function casterHeaderLines(types, tables, builds) {
   const { recordFamilies, recordStructs, recordFields, writeCauses, unitTemplates, vars,
-    scriptConstants, limits, requestOutcomes, preparationStructs } = tables;
+    scriptConstants, limits, requestOutcomes, preparationStructs, cardMetrics, cardPhases,
+    cardRiders, cardIndex, card } = tables;
   const out = recordHeaderLines(types, { recordFamilies, recordStructs, recordFields,
     writeCauses }, builds, 'CASTER_NATIVE', () => {});
   // The unit templates, each row's entries in order, and where each row's start.
@@ -344,6 +369,8 @@ function casterHeaderLines(types, tables, builds) {
   out.push('', '// The tile, the preparation input and the engine state',
     '// (CASTER_NATIVE_PREPARATION_STRUCTS).');
   for (const struct of preparationStructs) out.push(...structLines(types, struct));
+  out.push(...cardHeaderLines(types, { cardMetrics, cardPhases, cardRiders, cardIndex, card },
+    'CASTER_NATIVE', []));
   return out;
 }
 
@@ -432,25 +459,13 @@ function dosHeaderLines(types, tables, builds) {
   out.push('',
     '// The square, the click, the admission and the cell result (DOS_NATIVE_CELL_STRUCTS).');
   for (const struct of cellStructs) out.push(...structLines(types, struct));
-  // The card result: its metrics, phases and riders, each table an enum in its order, its flag
-  // bits, its indices, and its struct. A camelCase name is upper snake
-  // case in C.
-  const upper = name => identifier(name).replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase();
+  // The card result, with its slot and click flag bits.
   const bits = (prefix, names) => `enum { ${names.map((name, bit) =>
-    `${prefix}_${upper(name)} = 1u << ${bit}`).join(', ')} };`;
-  out.push('', "// The card result's metrics (DOS_NATIVE_CARD_METRICS), phases (DOS_NATIVE_CARD_PHASES)",
-    '// and riders (DOS_NATIVE_CARD_RIDERS).',
-    `enum { ${cardMetrics.map((name, code) => `CARD_METRIC_${upper(name)} = ${code}`)
-      .join(', ')}, CARD_METRIC_COUNT = ${cardMetrics.length} };`,
-    `enum { ${cardPhases.map((name, code) => `CARD_PHASE_${upper(name)} = ${code}`)
-      .join(', ')} };`,
-    `enum { ${cardRiders.map((name, code) => `CARD_RIDER_${upper(name)} = ${code}`)
-      .join(', ')}, CARD_RIDER_COUNT = ${cardRiders.length} };`,
-    "// The card result's slot and click flag bits (DOS_NATIVE_CARD_SLOT_FLAGS, DOS_NATIVE_CARD_CLICK_FLAGS).",
-    bits('CARD_SLOT', cardSlotFlags), bits('CARD_CLICK', cardClickFlags),
-    "// The card result's indices (DOS_NATIVE_CARD_INDEX).",
-    ...Object.entries(cardIndex).map(([name, value]) => constantLine(name, value, false)),
-    ...structLines(types, card));
+    `${prefix}_${cardUpper(name)} = 1u << ${bit}`).join(', ')} };`;
+  out.push(...cardHeaderLines(types, { cardMetrics, cardPhases, cardRiders, cardIndex, card },
+    'DOS_NATIVE', [
+      "// The card result's slot and click flag bits (DOS_NATIVE_CARD_SLOT_FLAGS, DOS_NATIVE_CARD_CLICK_FLAGS).",
+      bits('CARD_SLOT', cardSlotFlags), bits('CARD_CLICK', cardClickFlags)]));
   out.push(...recordHeaderLines(types, { recordFamilies, recordStructs, recordFields,
     writeCauses }, builds, 'DOS_NATIVE', (unionFields, out) => {
     // Each record word's battle record field: its descriptor's index and its element, -1 for a

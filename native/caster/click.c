@@ -38,8 +38,10 @@ typedef struct {
   int haste;                  // CSTEP_COUNTER: `j > 1`, so `dam3` is dealt
   int held;                   // CSTEP_MELEE, CSTEP_HASTE, CSTEP_COUNTER: the exchange holds `dam`
                               // and `dam3` (click_exchange_held)
+  int repeat;                 // its place among the Haste repeats of its call: 0 or 1
 } CasterStep;
-#define CLICK_MAX_STEPS 24
+// CLICK_MAX_STEPS, the plan's step cap, is CASTER_NATIVE_CARD_INDEX's (Calculator/caster_abi.js),
+// which sizes the card's records by it.
 typedef struct {
   int32_t status;             // CLICK_*
   int32_t ranged;             // the routine is PerformRangedAttack
@@ -209,7 +211,9 @@ static CasterStep *click_step(CasterEngineState *g,int kind,int64_t au,int64_t d
                               int counter){
   if(click_plan.step_count>=CLICK_MAX_STEPS)HALT("click_step: the plan's steps overrun.");
   CasterStep *s=&click_plan.step[click_plan.step_count++];
-  *s=(CasterStep){.kind=kind,.as=(int)au-1,.ts=(int)du-1};
+  *s=(CasterStep){.kind=kind,.as=(int)au-1,.ts=(int)du-1,.repeat=kind==CSTEP_HASTE};
+  if(s>click_plan.step&&s[-1].kind==kind&&s[-1].as==s->as&&kind!=CSTEP_SPELL&&
+     s[-1].call.at==at)s->repeat=s[-1].repeat+1;
   if(kind==CSTEP_SPELL)return s;
   ApplyAttackCombat combat=click_combat(g,au,du);
   ApplyAttack_call(g,au,du,at,counter,0,&combat,&s->call);
@@ -316,10 +320,29 @@ static void click_make_plan(int32_t ranged,int64_t distance){
 
 // --- The plan's run ---
 
-// Keeps `next` in bank `dst` with probability `mass`.
-static SolveStatus click_keep(int dst,FrontierRow *next,double mass){
+// The card sink's part of the plan's run (native/caster/card_sink.c): a step's records opened and
+// closed, a row readied, and a call's result booked on its target.
+static SolveStatus card_step_open(const CasterStep *s);
+static SolveStatus card_step_close(const CasterStep *s);
+static SolveStatus card_row_begin(const FrontierRow *row,int as);
+static SolveStatus card_book(int target,int64_t damage,int64_t entry,double p);
+
+// Keeps `next`, made from the current bank's row `row` with probability `p`, in bank `dst`: on the
+// means' run with the row's probability times `p`, and on the card's with the row's histories
+// weighted by `p`, side `healer`'s (unless negative) shifted by the `raw` drain and the `healed` HP
+// its heals made.
+static SolveStatus click_keep_heal(int dst,const FrontierRow *row,FrontierRow *next,double p,
+                                   int healer,int64_t raw,int64_t healed){
   int32_t kept;
-  return frontier_keep(dst,next,mass,&kept);
+  SolveStatus status=frontier_keep(dst,next,row->mass*p,&kept);
+  if(status||!frontier.card)return status;
+  int64_t shift[FRONTIER_CARD_HISTORIES]={0};
+  if(healer>=0){shift[healer]=raw;shift[2+healer]=healed;}
+  return frontier_shift_histories(frontier.current,dst,row,kept,(1u<<FRONTIER_CARD_HISTORIES)-1,
+    shift,p);
+}
+static SolveStatus click_keep(int dst,const FrontierRow *row,FrontierRow *next,double p){
+  return click_keep_heal(dst,row,next,p,-1,0,0);
 }
 
 // `Dealdamage(u, normal, undead, irrec, False)` of the result `kind` on side `side` of `row`.
@@ -333,6 +356,19 @@ static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst)
   SolveStatus status;
   const FrontierOutcome *list;
   int32_t count;
+  if(frontier.card&&(status=card_row_begin(row,s->as)))return status;
+  // The target's remaining HP on entry, where the card's run books the result: as the target's row
+  // words stand, with the exchange's held `dam` dealt before the Haste repeat's.
+  int64_t entry=0;
+  if(frontier.card){
+    int64_t entered[SIDE_WORDS];
+    for(int i=0;i<SIDE_WORDS;i++)entered[i]=row->side[s->ts][i];
+    if(s->kind==CSTEP_HASTE&&s->held&&
+       (status=Dealdamage(s->ts,entered,row->ext.held[HELD_dam][DAMAGE_normal],
+         row->ext.held[HELD_dam][DAMAGE_undead],row->ext.held[HELD_dam][DAMAGE_irrecoverable])))
+      return status;
+    if(row_remaining_hp(s->ts,entered,&entry))return SOLVE_NATIVE_GAP;
+  }
   if(s->kind==CSTEP_SPELL){
     // `ApplyDamageSpell(u, sp, ov)` ($005C1974..$005C1C45): `DamageSpell`, Amplified Damage's
     // point on the first positive category, then `Dealdamage(u, ..., True)`, whose last
@@ -351,14 +387,16 @@ static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst)
       }
       FrontierRow next=*row;
       if((status=click_deal(&next,s->ts,kind))||
-        (status=click_keep(dst,&next,row->mass*list[n].probability)))return status;
+        (frontier.card&&(status=card_book(s->ts,outcome_total(kind),entry,list[n].probability)))||
+        (status=click_keep(dst,row,&next,list[n].probability)))return status;
     }
     return SOLVE_OK;
   }
   // A volley is made only while the attacker's `BaseUnits.ammo` is positive ($005B342C).
   if(s->kind==CSTEP_VOLLEY&&row->side[s->as][ROW_ammo]<=0){
     FrontierRow next=*row;
-    return click_keep(dst,&next,row->mass);
+    if(frontier.card&&(status=card_book(s->ts,0,entry,1)))return status;
+    return click_keep(dst,row,&next,1);
   }
   int64_t figs=1;
   if(!s->one_figure&&LivingFigures(s->as,row->side[s->as],&figs))return SOLVE_NATIVE_GAP;
@@ -389,9 +427,15 @@ static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst)
   const CallOutcome *outcomes;
   if((status=ApplyAttack_outcomes(&s->call,s->as,attacker,s->ts,target,figs,
     immolation,immolation_count,&outcomes,&count)))return status;
+  const int64_t healer_before=frontier.card?card_heal_hp(s->as,attacker):0;
   for(int32_t n=0;n<count;n++){
     const CallOutcome *o=&outcomes[n];
     FrontierRow next=*row;
+    int64_t healed=0;
+    if(frontier.card){
+      healed=card_heal_hp(s->as,o->attacker)-healer_before;
+      if((status=card_book(s->ts,outcome_total(o->kind),entry,o->probability)))return status;
+    }
     if(viewed&&s->kind==CSTEP_COUNTER){
       // The counterattack writes none of B's record here (click_exchange_held).
       for(int i=0;i<SIDE_WORDS;i++)if(o->attacker[i]!=view[i])return SOLVE_INVALID_OUTCOME;
@@ -436,7 +480,8 @@ static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst)
         row_extension_start(&next.ext);
         break;
     }
-    if(status||(status=click_keep(dst,&next,row->mass*o->probability)))return status;
+    if(status||(status=click_keep_heal(dst,row,&next,o->probability,s->as,o->raw,healed)))
+      return status;
   }
   return SOLVE_OK;
 }
@@ -446,19 +491,20 @@ static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst)
 static SolveStatus click_step_run(const CasterStep *s){
   int src=frontier.current,dst=1-src;
   SolveStatus status=frontier_begin(dst);
-  if(status)return status;
+  if(status||(frontier.card&&(status=card_step_open(s))))return status;
   for(int n=0;n<frontier.row_count[src];n++){
     if((n&31)==0&&frontier_deadline_hit())return SOLVE_DEADLINE;
     if((status=click_row(s,&frontier.rows[src].at[n],dst)))return status;
   }
-  return frontier_finish(dst);
+  if((status=frontier_finish(dst)))return status;
+  return frontier.card?card_step_close(s):SOLVE_OK;
 }
 
-// The plan's run: the frontier seeded with the click's records, then each step. A refused click's
-// frontier is its seed.
-static SolveStatus click_run(double deadline){
+// The plan's run, on the card's run (`card_run`) into the card sink: the frontier seeded with the
+// click's records, then each step. A refused click's frontier is its seed.
+static SolveStatus click_run(double deadline,int card_run){
   if(click_plan.status==CLICK_NONE)HALT("click_run: no click is planned.");
-  SolveStatus status=frontier_start(click_plan.seed,deadline,0);
+  SolveStatus status=frontier_start(click_plan.seed,deadline,card_run);
   if(status)return status;
   if(click_plan.status==CLICK_REFUSED)return SOLVE_OK;
   for(int32_t k=0;k<click_plan.step_count;k++)
@@ -486,7 +532,7 @@ int32_t native_click_ranged(void){return click_plan.ranged;}
 __attribute__((export_name("native_click_solve")))
 int32_t native_click_solve(double deadline){
   trace_begin(0);
-  return click_run(deadline);
+  return click_run(deadline,0);
 }
 __attribute__((export_name("native_click_row_count")))
 int32_t native_click_row_count(void){return frontier.row_count[frontier.current];}

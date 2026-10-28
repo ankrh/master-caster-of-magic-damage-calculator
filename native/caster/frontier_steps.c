@@ -1,16 +1,28 @@
 // The Caster step driver of the solver core (native/solver_core/), included after it: the kernel of
-// one `ApplyAttack` call on a frontier row, its scratch buffers, and the start of a run. The card
-// sink (native/solver_core/card.c) is not part of the Caster module.
+// one `ApplyAttack` call on a frontier row, its scratch buffers, and the start of a run. On the
+// card's run the kernel also tallies the call's Cause Fear draws and riders into the card sink
+// (native/solver_core/card.c; native/caster/card_sink.c).
 // Part of the engine module; included by native/caster/engine.c, not compiled alone.
 
 // One `ApplyAttack` call's outcome on a row: its result's damage by kind, the attacker's row words
 // after the call's heals (`Combatheal` writes the healer's record inside the call,
-// `Combat.ApplyAttack.pas`:515, :637), and its probability.
+// `Combat.ApplyAttack.pas`:515, :637), on the card's run the summed Life Steal margins its heals
+// drained (`raw`, 0 on the means' run), and its probability.
 typedef struct {
   int64_t kind[FRONTIER_OUTCOME_KINDS];
   int64_t attacker[SIDE_WORDS];
+  int64_t raw;
   double probability;
 } CallOutcome;
+
+// The card sink's tallies of the call the kernel runs on the card's run (native/caster/card_sink.c):
+// the probability of the row it runs on (`card_call.weight`, 0 on the means' run), the row's
+// attacker side, and the rider `key` (CARD_RIDER_*) placed with `value` at probability `weight`.
+static struct { double weight; int as; } card_call;
+static void card_call_rider(int key,int64_t value,double weight);
+// Side `side`'s HP on its row words `w` as the card reads a heal's (card_heal_hp,
+// native/caster/card_sink.c).
+static int64_t card_heal_hp(int side,const int64_t *w);
 // A list of call outcomes, each distinct by its damage and attacker words, found through an
 // open-addressed table of `slot_count` indices + 1 that doubles before it is half full.
 typedef struct {
@@ -31,20 +43,23 @@ typedef struct {
   CallTable target,out;
   Doubles spell_figure,spell_sum[2];
   Outcomes spell;
+  Doubles card_touch[2];
 } CasterKernelScratch;
 static CasterKernelScratch kernel;
 
-// The Caster start of a run (frontier_start): the kernels' buffers emptied. A card run halts: the
-// module has no card sink.
+// The Caster start of a run (frontier_start): the kernels' buffers emptied, and on a card run the
+// card sink started (card_start, native/solver_core/card.c).
 static void frontier_engine_start(int card_run){
   kernel=(CasterKernelScratch){0};
-  if(card_run)NOT_PORTED("the Caster module's card sink");
+  card_call.weight=0;
+  if(card_run)card_start();
 }
 
-static uint32_t call_hash(const int64_t *kind,const int64_t *attacker){
+static uint32_t call_hash(const int64_t *kind,const int64_t *attacker,int64_t raw){
   uint32_t h=2166136261u;
-  for(int i=0;i<FRONTIER_OUTCOME_KINDS+SIDE_WORDS;i++){
-    uint64_t value=(uint64_t)(i<FRONTIER_OUTCOME_KINDS?kind[i]:attacker[i-FRONTIER_OUTCOME_KINDS]);
+  for(int i=0;i<=FRONTIER_OUTCOME_KINDS+SIDE_WORDS;i++){
+    uint64_t value=(uint64_t)(i<FRONTIER_OUTCOME_KINDS?kind[i]:
+      i<FRONTIER_OUTCOME_KINDS+SIDE_WORDS?attacker[i-FRONTIER_OUTCOME_KINDS]:raw);
     h=(h^(uint32_t)value)*16777619u;
     h=(h^(uint32_t)(value>>32))*16777619u;
   }
@@ -54,14 +69,16 @@ static void call_clear(CallTable *t){
   t->count=0;
   for(int32_t i=0;i<t->slot_count;i++)t->slots[i]=0;
 }
-// Adds probability `p` to the outcome of damage `kind` and attacker words `attacker` in `t`.
-static SolveStatus call_add(CallTable *t,const int64_t *kind,const int64_t *attacker,double p){
+// Adds probability `p` to the outcome of damage `kind`, attacker words `attacker` and drain `raw`
+// in `t`.
+static SolveStatus call_add(CallTable *t,const int64_t *kind,const int64_t *attacker,int64_t raw,
+                            double p){
   if(p==0)return SOLVE_OK;
   if(t->slot_count){
-    int32_t mask=t->slot_count-1,slot=(int32_t)(call_hash(kind,attacker)&(uint32_t)mask);
+    int32_t mask=t->slot_count-1,slot=(int32_t)(call_hash(kind,attacker,raw)&(uint32_t)mask);
     for(;t->slots[slot];slot=(slot+1)&mask){
       CallOutcome *o=&t->list.at[t->slots[slot]-1];
-      int same=1;
+      int same=o->raw==raw;
       for(int i=0;i<FRONTIER_OUTCOME_KINDS&&same;i++)same=o->kind[i]==kind[i];
       for(int i=0;i<SIDE_WORDS&&same;i++)same=o->attacker[i]==attacker[i];
       if(same){o->probability+=p;return SOLVE_OK;}
@@ -76,7 +93,8 @@ static SolveStatus call_add(CallTable *t,const int64_t *kind,const int64_t *atta
     if(!slots)return SOLVE_CAPACITY;
     for(int32_t i=0;i<=mask;i++)slots[i]=0;
     for(int32_t n=0;n<t->count;n++){
-      int32_t slot=(int32_t)(call_hash(t->list.at[n].kind,t->list.at[n].attacker)&(uint32_t)mask);
+      const CallOutcome *o=&t->list.at[n];
+      int32_t slot=(int32_t)(call_hash(o->kind,o->attacker,o->raw)&(uint32_t)mask);
       while(slots[slot])slot=(slot+1)&mask;
       slots[slot]=n+1;
     }
@@ -85,8 +103,9 @@ static SolveStatus call_add(CallTable *t,const int64_t *kind,const int64_t *atta
   CallOutcome *o=&t->list.at[t->count];
   for(int i=0;i<FRONTIER_OUTCOME_KINDS;i++)o->kind[i]=kind[i];
   for(int i=0;i<SIDE_WORDS;i++)o->attacker[i]=attacker[i];
+  o->raw=raw;
   o->probability=p;
-  int32_t mask=t->slot_count-1,slot=(int32_t)(call_hash(kind,attacker)&(uint32_t)mask);
+  int32_t mask=t->slot_count-1,slot=(int32_t)(call_hash(kind,attacker,raw)&(uint32_t)mask);
   while(t->slots[slot])slot=(slot+1)&mask;
   t->slots[slot]=++t->count;
   return SOLVE_OK;
@@ -376,12 +395,46 @@ static SolveStatus DamageSpell_outcomes(const DamageSpellCall *c,int ts,const in
   return SOLVE_OK;
 }
 
+// On the card's run, a touch rider of the figure loop's Result.field_00 chain (f00_chain) over
+// `figures` figures, into the card sink as rider `key` at probability `weight`: the HpPerFigure
+// `hp` each figure's failed roll of chance `p` adds, as the last failed Destruction roll's
+// assignment `field_00 := 150` (chance `pd` per figure, after the figure's own touches) leaves it.
+static SolveStatus card_touch_rider(int key,double p,double pd,int64_t figures,int64_t hp,
+                                    double weight){
+  if(figures>INT32_MAX-1)return SOLVE_CAPACITY;
+  SolveStatus status;
+  if((status=buffer_fit(kernel.card_touch[0],figures+1))||
+    (status=buffer_fit(kernel.card_touch[1],figures+1)))return status;
+  int bank=0;
+  double *dist=kernel.card_touch[0].at;
+  for(int64_t c=0;c<=figures;c++)dist[c]=0;
+  dist[0]=1;
+  for(int64_t f=0;f<figures;f++){
+    const double *src=kernel.card_touch[bank].at;
+    double *dst=kernel.card_touch[1-bank].at;
+    for(int64_t c=0;c<=figures;c++)dst[c]=0;
+    for(int64_t c=0;c<=f;c++)if(src[c]>0){
+      dst[0]+=src[c]*pd;
+      dst[c]+=src[c]*(1-pd)*(1-p);
+      dst[c+1]+=src[c]*(1-pd)*p;
+    }
+    bank=1-bank;
+  }
+  dist=kernel.card_touch[bank].at;
+  for(int64_t c=0;c<=figures;c++)if(dist[c]>0)card_call_rider(key,c*hp,weight*dist[c]);
+  return SOLVE_OK;
+}
+
 // The outcomes of one `ApplyAttack` call of `c` with `figs` attacking figures, on a row whose
 // attacker side `as` has words `attacker` and whose target side `ts` has words `target`: in
 // *outcomes, *count of them, which hold until the next call. `immolation` lists the `DamageSpell`
 // outcomes of Immolation's call ($005B2527) against the target, `immolation_count` of them, where
 // c->immolation; its dice are its own. SOLVE_NATIVE_GAP where the call divides by zero or its
-// spill loop does not end, on any outcome of nonzero probability.
+// spill loop does not end, on any outcome of nonzero probability. On the card's run it tallies
+// into the card sink, at the row's probability, the Cause Fear draws that remove the attacker's
+// figures (card_fear), and each rider's marginal: given the row and the figures Fear leaves, each
+// rider is the sum of its own draws, so its marginal is its draws' distribution weighted by the
+// figures' (card_call_rider).
 static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,int as,const int64_t *attacker,
   int ts,const int64_t *target,int64_t figs,const FrontierOutcome *immolation,
   int32_t immolation_count,const CallOutcome **outcomes,int32_t *count){
@@ -391,8 +444,14 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,int as,const in
   *outcomes=0;*count=0;
   int64_t top;
   if(TopFigureDamage(ts,target,&top))return SOLVE_NATIVE_GAP;   // $005B199E
+  const int card_run=frontier.card;
+  const double w=card_call.weight;
   if(c->exits||figs<=0){                                        // $005B19D9..$005B19DD
-    if((status=call_add(&kernel.out,zero,attacker,1)))return status;
+    if((status=call_add(&kernel.out,zero,attacker,0,1)))return status;
+    if(card_run){
+      if(c->fear&&!c->exits&&(status=card_fear(as,0,w)))return status;
+      card_call_rider(CARD_RIDER_MELEE,0,w);
+    }
     *outcomes=kernel.out.list.at;*count=kernel.out.count;
     return SOLVE_OK;
   }
@@ -406,6 +465,11 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,int as,const in
   if((status=buffer_fit(kernel.alive,figs+1)))return status;
   double *alive=kernel.alive.at;
   for(int64_t k=0;k<=figs;k++)alive[k]=kernel.touch.at[figs-k];
+  if(card_run&&c->fear)for(int64_t k=0;k<=figs;k++)
+    if(alive[k]>0&&(status=card_fear(as,figs-k,w*alive[k])))return status;
+  if(card_run&&c->immolation)for(int32_t m=0;m<immolation_count;m++)
+    card_call_rider(CARD_RIDER_IMMOLATION,outcome_total(immolation[m].kind),
+      w*immolation[m].probability);
   // The strike's parts that hold for every figure.
   int64_t def_dice,dmax=0,offset=0,spills=0;
   if((status=defense_pmf(c->def,c->todef,&def_dice))||
@@ -465,14 +529,31 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,int as,const in
       double *totals=kernel.totals.at;
       for(int64_t v=0;v<total_width;v++)totals[v]=0;
       for(int64_t i=0;i<tops;i++)for(int64_t v=0;v<width;v++){
-        double w=kernel.chain[chain].at[i*width+v];
-        if(w>0)for(int64_t k=0;k<=poison_n;k++)totals[v+k]+=w*kernel.poison.at[k];
+        double pv=kernel.chain[chain].at[i*width+v];
+        if(pv>0)for(int64_t k=0;k<=poison_n;k++)totals[v+k]+=pv*kernel.poison.at[k];
+      }
+      // The riders of f figures: their strikes' TotalDamage (Doom's included), and Poison's.
+      const double wf=w*alive[f];
+      if(card_run){
+        for(int64_t v=0;v<width;v++){
+          double pv=0;
+          for(int64_t i=0;i<tops;i++)pv+=kernel.chain[chain].at[i*width+v];
+          if(pv>0)card_call_rider(CARD_RIDER_MELEE,v,wf*pv);
+        }
+        if(c->poison_rolls)for(int64_t k=0;k<=poison_n;k++)
+          card_call_rider(CARD_RIDER_POISON,k,wf*kernel.poison.at[k]);
       }
       // Result.field_08's kill and touch damage: Death Gaze's and f figures' Death Touch.
       int64_t l=c->death_gaze&&living>0?living:0;
       if((status=successes(&kernel.kills,l,c->death_gaze?resistance_fail_words(c->death_gaze_save):0))||
         (status=successes(&kernel.touch,f,c->deathtouch?resistance_fail_words(c->deathtouch_save):0)))
         return status;
+      if(card_run){
+        if(c->death_gaze)for(int64_t a=0;a<=l;a++)
+          card_call_rider(CARD_RIDER_DEATH_GAZE,a*hp,wf*kernel.kills.at[a]);
+        if(c->deathtouch)for(int64_t b=0;b<=f;b++)
+          card_call_rider(CARD_RIDER_DEATH_TOUCH,b*hp,wf*kernel.touch.at[b]);
+      }
       if((status=buffer_fit(kernel.f08,l+f+1)))return status;
       double *f08=kernel.f08.at;
       for(int64_t v=0;v<=l+f;v++)f08[v]=0;
@@ -481,6 +562,21 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,int as,const in
       int64_t sl=c->stoning_gaze&&living>0?living:0;
       if((status=successes(&kernel.kills,sl,c->stoning_gaze?
         resistance_fail_words(c->stoning_gaze_save):0)))return status;
+      if(card_run){
+        double pd=c->destruction?words_probability(resistance_fail_words(c->destruction_save)):0;
+        if(c->stoning_gaze)for(int64_t a=0;a<=sl;a++)
+          card_call_rider(CARD_RIDER_STONING_GAZE,a*hp,wf*kernel.kills.at[a]);
+        if(c->exorcise&&(status=card_touch_rider(CARD_RIDER_EXORCISE,
+          words_probability(resistance_fail_words(c->exorcise_save)),pd,f,hp,wf)))return status;
+        if(c->stoningtouch&&(status=card_touch_rider(CARD_RIDER_STONING_TOUCH,
+          words_probability(resistance_fail_words(c->stoningtouch_save)),pd,f,hp,wf)))return status;
+        if(c->destruction){
+          double none=1;
+          for(int64_t k=0;k<f;k++)none*=1-pd;
+          card_call_rider(CARD_RIDER_DESTRUCTION,0,wf*none);
+          card_call_rider(CARD_RIDER_DESTRUCTION,150,wf*(1-none));
+        }
+      }
       // The target's kinds, per Immolation outcome: Immolation's damage, then the kills, the
       // touches, Destruction's assignment and the routed TotalDamage ($005B316A..$005B320C).
       call_clear(&kernel.target);
@@ -509,7 +605,7 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,int as,const in
               kind[DAMAGE_irrecoverable]=x;
               kind[DAMAGE_undead]=im->kind[DAMAGE_undead]+(c->createundead?v:0);
               kind[DAMAGE_normal]=im->kind[DAMAGE_normal]+y*hp+(c->createundead?0:v);
-              if((status=call_add(&kernel.target,kind,noone,p)))return status;
+              if((status=call_add(&kernel.target,kind,noone,0,p)))return status;
             }
           }
         }
@@ -519,6 +615,13 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,int as,const in
       // unless simul ($005B3216..$005B3295).
       for(int32_t a=0;a<drain_count;a++){
         const DrainPath *dp=&kernel.drain[drains].at[a];
+        if(card_run&&c->lifesteal){
+          // The drain, and the HP its heals restored to the attacker, read on the attacker's row
+          // words before and after them (card_heal_hp).
+          card_call_rider(CARD_RIDER_LIFE_STEAL,dp->undead,wf*dp->probability);
+          card_call_rider(CARD_RIDER_LIFE_STEAL_HEAL,card_heal_hp(as,dp->attacker)
+            -card_heal_hp(as,attacker),wf*dp->probability);
+        }
         for(int32_t n=0;n<kernel.target.count;n++){
           const CallOutcome *t=&kernel.target.list.at[n];
           int64_t kind[FRONTIER_OUTCOME_KINDS],healed[SIDE_WORDS];
@@ -527,11 +630,14 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,int as,const in
           kind[DAMAGE_undead]+=dp->undead;
           double p=alive[f]*dp->probability*t->probability;
           if(p==0)continue;
-          if(outcome_total(kind)>0&&c->bloodsucker){
+          int sucked=outcome_total(kind)>0&&c->bloodsucker;
+          if(sucked){
             kind[DAMAGE_normal]+=VAR_BLOODSUCKERDAMAGE;
             if(!c->simul&&(status=Combatheal(as,healed,VAR_BLOODSUCKERHEALING,0,1)))return status;
           }
-          if((status=call_add(&kernel.out,kind,healed,p)))return status;
+          if(card_run&&c->bloodsucker)
+            card_call_rider(CARD_RIDER_BLOOD_SUCKER,sucked?VAR_BLOODSUCKERDAMAGE:0,w*p);
+          if((status=call_add(&kernel.out,kind,healed,card_run?dp->undead:0,p)))return status;
         }
       }
     }
@@ -555,8 +661,10 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,int as,const in
       int32_t next=1-drains,next_count=0;
       for(int32_t a=0;a<drain_count;a++){
         const DrainPath *dp=&kernel.drain[drains].at[a];
-        // The margins 1..10 - save of `Random(10) + 1 - save`, and 0 on every other face.
-        for(int64_t m=0;m<=10-c->lifesteal_save;m++){
+        // The margins 1..10 - save of `Random(10) + 1 - save`, and 0 on every other face, which
+        // is every face where the save is 10 or more.
+        const int64_t top=c->lifesteal_save<10?10-c->lifesteal_save:0;
+        for(int64_t m=0;m<=top;m++){
           RandomWords words=m?resistance_margin_words(c->lifesteal_save,m):
             RANDOM_WORDS-resistance_fail_words(c->lifesteal_save);
           if(!words)continue;

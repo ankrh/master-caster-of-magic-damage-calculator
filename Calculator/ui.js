@@ -197,8 +197,10 @@ function riderChainTooltip(title, chains, subject) {
 
 // A rider key with no display name, or a `melee` slot in a row that named no attack, is a
 // resolver/UI mismatch rather than a value the reader can interpret, so it halts naming the
-// offending key (`CLAUDE.md`, *Architecture*, the fail-loud rule).
+// offending key (`CLAUDE.md`, *Architecture*, the fail-loud rule). A Caster card's rider states
+// its own panel name (CASTER_NATIVE_CARD_RIDERS, `caster_card.js`).
 function riderDisplayName(row, rider) {
+  if (rider.panel) return rider.panel;
   if (rider.key !== 'melee') {
     const entry = DOS_NATIVE_CARD_RIDERS.find(({ key }) => key === rider.key);
     if (!entry || !entry.panel) {
@@ -387,7 +389,7 @@ function renderBreakdownGrid(result) {
     panelB.className = 'dist-panel';
     panels.appendChild(panelB);
 
-    if (DOS_CARD_FEAR_PHASES.includes(phase.kind)) {
+    if (DOS_CARD_FEAR_PHASES.includes(phase.kind) || CASTER_CARD_FEAR_PHASES.includes(phase.kind)) {
       // A feared row removes attacking figures and writes to no damage bucket, so it carries no
       // `riders` key at all; its own two panels are the whole story. Each plots the figures
       // removed from that side's strike: the failed rolls, capped by the figures still standing

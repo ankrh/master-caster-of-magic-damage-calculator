@@ -257,9 +257,8 @@ function runCasterTranslationChecks(ctx) {
     states().globals);
   assert(['a', 'b'].every(side => prepared[side].supported), "CoM2's table prepares both units");
   const shown = read('engineRoutines')(version).card(prepared);
-  assertEqual(JSON.stringify([shown.supported, shown.unsupported]),
-    JSON.stringify([false, [read('ENGINE_CLICK_NOT_PORTED')]]),
-  "the CoM2 card is unsupported, for its click, which is not ported");
+  assertEqual(JSON.stringify([shown.supported, shown.unsupported]), JSON.stringify([true, undefined]),
+    'the CoM2 card of two prepared units is resolved by the module');
   // The module's preparation runs NewUnit and its recalculation, then the combat start before
   // card A's side's click: card b's unit is the defender's, placed on its first square, and the
   // one CombatEndTurn has started card A's side's half-turn of round 1, its phases run.

@@ -81,7 +81,7 @@ function casterPrepareUnit(state, side, context, options = {}) {
   const run = casterNativeRun(input.source, context.globals.version, { trace: !!options.trace });
   const invalid = casterPreparationInvalid(run.state, side, input.source.damage);
   return { supported: !invalid.length, side, context, unsupported: [], invalid,
-    requests: run.state.summon_site ? [] : casterRequestOutcomes(input.requests, run.state, side),
+    source: input.source, requests: run.state.summon_site ? [] : casterRequestOutcomes(input.requests, run.state, side),
     refusals: input.refusals.map(refusal => ({ ...refusal, side })), ...run };
 }
 

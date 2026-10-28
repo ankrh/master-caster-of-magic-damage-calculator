@@ -22,7 +22,7 @@ apply the same decision.
 | 7 | **F460** | CoM2's city-build Ruling and Werewolves cards. Category: faithfulness. |
 | 10 | **F859** | CoM2 combat start, ported: the arms the supported cards do not reach remain. Category: faithfulness. |
 | 14 | **F463.4** | CoM2 solver: matrix means. Category: faithfulness. |
-| 15 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Category: faithfulness. |
+| 15 | **F463.5** | CoM2 solver: the card's hover chains. Category: faithfulness. |
 | 17 | **F464** | CoM2 requests, split by request family before starting. Category: faithfulness. |
 | 18 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
 | 19 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
@@ -269,8 +269,10 @@ as the Caster step driver on the shared solver core (`native/solver_core/`), as 
 maps the click (its §1).
 The modern gaze rider exclusion has one home here (formerly F153).
 - **F463.4**: matrix means.
-- **F463.5**: the card, and (user, 2026-10-21, from F826) a modern counterpart of
-  `tools/attack_compare.js` that sets the CoM2 card beside `tools/caster_attack_oracle.py`.
+- **F463.5**: the card's hover chains: each prepared stat's chain read from the Caster write log
+  (`casterPreparedStatView`'s `modifierTraces`, `Calculator/caster_card.js`), and each rider's
+  effective resistance and defense chains from the click's calls. The card's distributions and the
+  comparison instrument (`tools/caster_attack_compare.js`) are in place.
 
 ## F464 — CoM2 requests
 
