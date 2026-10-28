@@ -2433,7 +2433,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
   blackSleepCastAdmittedCoM2: {
-    desc: 'Combat cast [165] sets EncBlackSleep; the continuation recalculates its aggregate for ApplyAttack. One attacker figure at strength 5 deals 5 exact Doom damage through Defense 5, and the sleeping defender cannot counterattack.',
+    desc: 'Combat cast [165] on card B, cast by player 0, sets EncBlackSleep; the continuation recalculates its aggregate for ApplyAttack. Against a sleeping target `ApplyAttack` sets `fulldoom` and `aflags.doom` (false target $005B279A, Combat.ApplyAttack.pas), so the doom arm adds the whole attack strength with no roll: one attacker figure at strength 5 deals 5 through Defense 5. The sleeper\'s own attack has its figures set to 0 ($005B19C4..$005B19D6), so its counter deals nothing: 5.000 and 0. Without the cast, five 30% swings against five 30% blocks give 0.558 and the counter 1.500 (blackSleepRefusedDeathImmuneCoM2). The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_COM2,
     a: { atk: 5, hp: 10 },
     b: { atk: 5, def: 5, hp: 10, abilities: { blackSleep: true } },
@@ -2475,7 +2475,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.400, sdDmgToB: 0.648 },
   },
   shatterCastAdmittedCoM2: {
-    desc: 'Shatter through the admitted cast handler\'s write, not a preloaded flag: the admitted handler writes EncShatter = 11 into BaseUnits[].CombatEnchantmentFlags, the layer the spells.ini of both builds forces with CastingLocation=255 (combat only), the recalculation\'s enchantment merge folds it into the calculated EnchantmentFlags, and `if U.EnchantmentFlags[EncShatter] then` (Units.RecalculateUnits.pas:2341) caps melee 5 at 1 off that flag alone. A normal unit is what the [88] SpellTypeGroup=16 record of base CoM2 admits. One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500, which is the sibling row below.',
+    desc: 'Shatter through the admitted cast handler\'s write, not a preloaded flag: cast on card A by player 1, the admitted handler writes EncShatter = 11 into BaseUnits[].CombatEnchantmentFlags, the layer the spells.ini of both builds forces with CastingLocation=255 (combat only), the recalculation\'s enchantment merge folds it into the calculated EnchantmentFlags, and `if U.EnchantmentFlags[EncShatter] then` ($005A585E..$005A5BB9, Units.RecalculateUnits.pas) caps melee 5 at 1 off that flag alone. A normal unit is what the [88] SpellTypeGroup=16 record of base CoM2 admits. One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500, which is the sibling row below. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_COM2,
     a: { atk: 5, hp: 10, abilities: { shatter: true } },
     b: { def: 0, hp: 10 },

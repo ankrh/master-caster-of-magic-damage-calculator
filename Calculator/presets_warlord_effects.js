@@ -199,7 +199,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
     vacuity: {
       'b.ability.blackSleep':
-        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte, after the [69] request that the same innate byte refuses (F368 C18), so the defender rolls normally instead of taking doom-style assigned damage. Magic Immunity is the live half. version-dead is literally true and uninformative: this is the only preset in Calculator/presets_*.js that runs blackSleep at com2_1.05.11 — the eight in presets_curses_and_undead.js all sit under TEST_TREE\'s mom_1.31 group (test_tree.js) — so CoM2\'s positive Black Sleep behaviour is unasserted.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte, after the [69] request that the same innate byte refuses (F368 C18), so the defender rolls normally instead of taking doom-style assigned damage. Magic Immunity is the live half. CoM2\'s positive Black Sleep is blackSleepCastAdmittedCoM2 (presets_curses_and_undead.js).',
     },
   },
   magicImmunityGatesShatter: {

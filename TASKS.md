@@ -24,7 +24,6 @@ apply the same decision.
 | 14 | **F463.4** | CoM2 solver: matrix means. Category: faithfulness. |
 | 15 | **F463.5** | CoM2 solver: the card's hover chains. Category: faithfulness. |
 | 17 | **F464** | CoM2 requests, split by request family before starting. Category: faithfulness. |
-| 19 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
 | 20 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Needs F464. Category: faithfulness. |
 | 21 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
 | 22 | **F862** | CoM2 control descriptions. Category: documentation. |
@@ -779,26 +778,6 @@ Category: **documentation**.
 C08.D transcribed the DOS `SPELLDAT.LBX` rows for its records. Do the same for the modern
 `spells.ini` rows behind Guardian Wind, both Flame Blade records and Fiery Fury — group, casting
 location and enchantment id per build — in the CoM2 reference docs.
-
-## Version scoping
-
-### F215 — Two effects are asserted only by absence claims in a version
-
-Surfaced by the sweep's `version-dead` flag during T2.11–T2.23 and confirmed by enumerating every
-preset across all seven `Calculator/presets_*.js`. In each case the code path is live in that
-version but every fixture configuring the key there is an exclusion claim, so the **positive**
-behaviour is unasserted and a regression in it would be caught by nothing.
-
-| Key | Version | The only fixtures configuring it there |
-|---|---|---|
-| `blackSleep` | com2_1.05.11 | `magicImmunityGatesBlackSleep` — the eight positive fixtures in `presets_curses_and_undead.js` all resolve to mom_1.31 through `TEST_TREE` |
-| `shatter` | com2_1.05.11 | `magicImmunityGatesShatter` — the sole other, `shatterBeforeSupremeLightCoM`, is com_6.08 |
-
-Add a positive fixture per key with its expected value derived from the code and its `desc` stating
-the arithmetic that derivation implies. This is not mechanical — each needs the value worked out and
-verified, which is why it is split by version.
-
-Subtasks: **F215.1** the two CoM2 keys.
 
 ## Structure and duplication
 
