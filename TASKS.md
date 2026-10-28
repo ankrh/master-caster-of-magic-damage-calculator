@@ -24,19 +24,18 @@ apply the same decision.
 | 14 | **F463.4** | CoM2 solver: matrix means. Category: faithfulness. |
 | 15 | **F463.5** | CoM2 solver: the card's hover chains. Category: faithfulness. |
 | 17 | **F464** | CoM2 requests, split by request family before starting. Category: faithfulness. |
-| 18 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
 | 19 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
 | 20 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Needs F464. Category: faithfulness. |
-| 21 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F860. Category: other. |
-| 22 | **F862** | CoM2 control descriptions. Needs F860. Category: documentation. |
+| 21 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
+| 22 | **F862** | CoM2 control descriptions. Category: documentation. |
 | 24 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
 ### Later: Warlord
 
 Warlord rows, and the Warlord halves of rows shared with CoM2; they become a Warlord plan when
 Warlord starts. The CoM2 halves are in: F464 (F283, F293),
-*CoM2 control set* (F380, F381, F378, F334), F860 (F495)
-and F862 (F270); F299's is done. The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and
+*CoM2 control set* (F380, F381, F378, F334)
+and F862 (F270); F299's and F495's are done. The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and
 F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 
 | # | Subtask | Next outcome |
@@ -46,7 +45,7 @@ F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 | 25 | **F229** | Warlord: verify the created-undead extra Exorcise penalty when its port runs. Category: faithfulness. |
 | 26 | **F380** | Modern: Bad Moon, Good Moon and Nature Conjunction move from the unit card to the globals frame. Category: other. |
 | 27 | **F381** | Modern: Spell Ward moves from the unit card to the globals frame as a combat-city ward select. Category: other. |
-| 28 | **F495** | The modern distance-1 ranged fixtures, against each version's own adjacent ranged test (CoM2 and Warlord: `Caster binary/F521.evidence.md`). Category: other. |
+| 28 | **F495** | Warlord's distance-1 ranged fixtures, against its own adjacent ranged test (`Caster binary/F521.evidence.md`). Category: other. |
 | 29 | **F270** | Finish source verification of control descriptions for the modern versions, including modern Wall of Darkness's missing targeting evidence. Low priority, deliberately late. |
 | 8 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
 | 9 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
@@ -116,6 +115,7 @@ F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 Approved 2026-09-29 by the user in conversation. Category: **other**. At distance 1, 1.31's `Battle_Unit_Attack` makes the click ranged only when the attacker's ranged strength exceeds half its melee, it has a ranged attack, and the defender is not immune to that ranged class (Missile Immunity against missiles, Magic Immunity against magic); otherwise it melees (`Reference docs/DOS reconstructed/combat.c`, 131:0x9AE55..0x9AED6). F410's corrections to the Weapon-over-Missile-Immunity overwrite and to Black Sleep against Missile Immunity rested on distance-1 fixtures that melee'd, and were reversed on 2026-09-29 by restating them at distance 2. Review every fixture with `rangedDist: 1` on every version: move it to distance 2 unless the fixture exists to test the switch itself. Take each 1.31 expectation from the attack instrument. For the other versions, confirm that version's own distance-1 test before relying on it.
 Re-scoped 2026-09-30 by the user: the MoM 1.31 half is done (`b8dad9e`); about 170 fixtures of the other versions remain at distance 1, all pending.
 Re-scoped 2026-10-17: the CP 1.60 half is done (F791). Re-scoped 2026-10-20: the CoM 1 half is in F820.
+Re-scoped 2026-10-28: the CoM2 half is done (F860). CoM2's click has no distance switch (`Rangedattackvalid` has no distance test, F521), so its distance-1 fixtures stay; `adjacentRangedClickStaysRangedCoM2` carries the claim. Warlord remains.
 
 ## F540 — Warlord Blood Sucker notes
 
@@ -190,17 +190,6 @@ decides (Sky Fires, Call the Wild, Confusion, Pandora's Box); and the arms only 
 reaches (Mana Leak, vortices, Gate of Hades, Call Lightning, Sky Fires, Dark Force, the healing
 aura's effect, the turn limit, `Insidewalls`).
 
-## F860 — CoM2 fixtures and UI suites
-
-Approved 2026-10-25 by the user in conversation. Category: **other**. As F820 for CoM 1: the CoM2
-fixtures re-baselined against the port, including F495's CoM2 half against the adjacent ranged test of
-`Caster binary/F521.evidence.md`; `combatDisciplineEliteNegatesFirstStrikeCoM2` (formerly F386), whose B has 11 HP at Elite
-so A's 10 never kills it and First Strike cannot move the number, retargeted or deleted in favour
-of `combatDisciplineNegateSavesFromLethalFirstStrikeCoM2`; and
-`lightningResistKeepsAbilityAPBreathCoM2` (formerly F523), which expects the ability's Armor
-Piercing to survive Lightning Resist. Then propose, through `PROPOSALS.md`, that `TESTS.md`
-resumes the UI suites for CoM2. Needs F464.
-
 ## F868 — CoM2 human-versus-computer review
 
 Approved 2026-10-27 by the user in conversation. Category: **faithfulness**. The CoM2 Rulings take
@@ -223,14 +212,13 @@ Stops B and C and `CETProcess` phase 4's `Defender <> 0` scaling.
 Approved 2026-10-25 by the user in conversation. Category: **other**. As F821 for CoM 1: the
 combination sweep (`tools/combination_sweep.js`) over CoM2 against `tools/caster_oracle.py` and
 `tools/caster_attack_oracle.py`, through F463.5's comparison tool, each disagreement filed. Ask
-before runs longer than a few minutes. Needs F860.
+before runs longer than a few minutes.
 
 ## F862 — CoM2 control descriptions
 
 Approved 2026-10-25 by the user in conversation. Category: **documentation**. As F270.2 for
 CoM 1: CoM2's control descriptions source-verified against the port, with `TOOLTIPS.md` as the
 wording reference; F270's CoM2 half, including modern Wall of Darkness's targeting evidence.
-Needs F860.
 
 ## F864 — Warlord's first-round Rulings
 
@@ -605,7 +593,8 @@ extra-penalty clause in that port.
 
 ### F280 — Modern Supernatural damage floor has an effective-defense gate
 
-Absorbed into the Warlord port: resolve within or after F466.
+Absorbed into the Warlord port: resolve within or after F466. The CoM2 port applies the gate, and
+`supernaturalFloorBelowDefense80CoM2` and `supernaturalFloorWithheldAtDefense100CoM2` carry it.
 
 *Category: faithfulness.* Approved 2026-09-14 from the F180 source-reading review.
 

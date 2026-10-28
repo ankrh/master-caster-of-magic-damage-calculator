@@ -1554,13 +1554,6 @@ definePresets({
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
-  breakthroughMeleeDefAttackCoM2: {
-    desc: 'Breakthrough (CoM2) +1melee/+1def still grants the +1 melee attack on offense: base 1 atk becomes 2 → 2.0 dmg',
-    version: V_COM2,
-    a: { atk:1, hitChance:70, hp:10, abilities: { breakthrough: true } },
-    b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
-  },
   breakthroughLiveFantasticStillNormalCoM2: {
     desc: 'Breakthrough (CoM2) admits the normal package on the permanent record: Chaos Channels makes the attacker live-Fantastic over a non-Fantastic base, and the block tests `not B.Fantastic`, so the +1 melee still lands. atk 1 becomes 2 → 2.0 dmg',
     version: V_COM2,
@@ -1594,8 +1587,8 @@ definePresets({
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
-  breakthroughMeleeDefDefenseCoM2: {
-    desc: 'Breakthrough (CoM2) derives its normal package from identity: the exceptional +def label cannot override a normal unit, so defense stays 0 and 1 hit deals 1 damage.',
+  breakthroughNormalAddsNoDefenseCoM2: {
+    desc: 'Breakthrough (CoM2) on a normal defender: the package is chosen by the unit\'s identity ($005A376D..$005A3DDE), and the normal package adds no Defense (`BreakthroughDefenseBonus=0`); only the Non-Corporeal and combat-summoned packages do. Its +1 melee needs `B.attack > 0`, which this defender with no attack fails. Defense stays 0 and the one hit at 100% deals 1.0; breakthroughNonCorporealDefenseCoM2, the Non-Corporeal card, takes 0.',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10 },
     b: { def:0, hp:10, abilities: { breakthrough: true } },
@@ -1618,7 +1611,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   breakthroughNonCorporealDefenseCoM2: {
-    desc: 'The Defense half of the same Non-Corporeal package: `BreakthroughDefenseBonus2=1`, while the normal package has `BreakthroughDefenseBonus=0` and adds none. Defender def 0 + 1 blocks the single 1-point hit at 100% To Block -> 0.0; breakthroughMeleeDefDefenseCoM2, whose defender is not Non-Corporeal, takes 1.0.',
+    desc: 'The Defense half of the same Non-Corporeal package: `BreakthroughDefenseBonus2=1`, while the normal package has `BreakthroughDefenseBonus=0` and adds none. Defender def 0 + 1 blocks the single 1-point hit at 100% To Block -> 0.0; breakthroughNormalAddsNoDefenseCoM2, whose defender is not Non-Corporeal, takes 1.0.',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, abilities: { nonCorporeal: true, breakthrough: true } },
@@ -1637,20 +1630,9 @@ definePresets({
   },
 
   // --- Combat Discipline / Overland Discipline ---
-  combatDisciplineEliteNegatesFirstStrikeCoM2: {
-    desc: 'Combat Discipline (CoM2): Elite+ grants Negate First Strike, so the defender cancels First Strike and trades damage normally',
-    version: V_COM2,
-    a: { atk:10, hitChance:70, hp:10, abilities: { firstStrike: true, illusion: true } },
-    b: { atk:2, hitChance:70, hp:10, level:'elite', abilities: { discipline: 'combat' } },
-    expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'a.ability.firstStrike':
-        'Keep, and the absence is the rule under test: Combat Discipline at level rank 3 or better writes Negate First Strike ($0059F2A8), and the exchange grants the pre-emptive strike only while the defender lacks that flag. So the attacker\'s First Strike is cancelled and both sides trade, which is why dmgToA is not 0. It has to be on the card for the cancellation to be what is measured. b.ability.discipline and b.level=elite are the two live halves - that test needs both.',
-    },
-  },
   // Combat Discipline's Negate First Strike is the compiled region-c write ($0059F2A8), so
   // Warlord Hierophany's later clear removes it. Its sibling without Hierophany is
-  // combatDisciplineEliteNegatesFirstStrikeCoM2's shape: there the Negate stands and dmgToA is 5.
+  // combatDisciplineNegateSavesFromLethalFirstStrikeCoM2's shape: there the Negate stands and dmgToA is 5.
   combatDisciplineNegateSavesFromLethalFirstStrikeCoM2: {
     desc: 'Combat Discipline at Elite writes Negate First Strike ($0059F2A8), so A\'s First Strike is cancelled: A\'s 11 illusion damage at 100% still takes B\'s 11 HP, but simultaneously, and B counters with 2 (+1 Elite Discipline melee) at 100% vs def 0 → dmgToA 5. Without the Negate, B dies before the counter → dmgToA 0.',
     version: V_COM2,
@@ -1838,15 +1820,15 @@ definePresets({
     },
   },
   goodMoonSkipsDestinyPermanentFantasticCoM2: {
-    desc: 'Good Moon tests the same permanent flag — `(inferred_GoodMoon_State <> 0) and (not B.Fantastic)` at $005A285E — so Destiny\'s `B.Fantastic := True` closes it. Negative claim, the absence being the rule under test: melee 1 doubled by Destiny is 2 at 100% hit vs def 0 → 2.0, the number the verified sibling destinyMeleeRemovesLevelsCoM2 measures. Reading the training-time flag instead added Good Moon\'s +1 to the doubled melee for 3.0.',
+    desc: 'Good Moon tests the same permanent flag — `(inferred_GoodMoon_State <> 0) and (not B.Fantastic)` at $005A285E — so Destiny\'s `B.Fantastic := True` closes it for A, while B, a normal unit, takes its +1 Defense. Melee 2 doubled by Destiny is 4 at 100% hit against Defense 1, one die blocking 30%: 3.700. Reading the training-time flag instead would add Good Moon\'s +1 to the doubled melee for 4.700; without Destiny, Good Moon makes melee 3 for 2.700. Caster.exe agrees (enumerated): tools/caster_attack_compare.js cannot state an event, so its spec was run through caster_attack_oracle.py with `GD.Events[4].startturn` (GD + $0AF90B00, the dword Good Moon\'s block reads) written into the machine before the oracle\'s run.',
     version: V_COM2,
     goodMoon: true,
-    a: { atk:1, hitChance:70, hp:10, abilities: { destiny: true } },
+    a: { atk:2, hitChance:70, hp:10, abilities: { destiny: true } },
     b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.700, sdDmgToB: 0.458 },
   },
   natureConjunctionSeesDestinyPermanentFantasticCoM2: {
-    desc: 'Nature Conjunction is the positive arm of the same permanent test — `(inferred_NatureConjunction_State <> 0) and B.Fantastic` at $005A2BB6 — so Destiny\'s permanent write admits a unit trained as a regular one. Destiny doubles melee 1 to 2 and the event then adds its +2 (the block\'s own `if U.attack > 0` reads the doubled value), for 4 at 100% hit vs def 0 → 4.0. Reading the training-time flag instead would leave the event inert at 2.0.',
+    desc: 'Nature Conjunction is the positive arm of the same permanent test — `(inferred_NatureConjunction_State <> 0) and B.Fantastic` at $005A2BB6 — so Destiny\'s permanent write admits a unit trained as a regular one. Destiny doubles melee 1 to 2 and the event then adds its +2 (the block\'s own `if U.attack > 0` reads the doubled value), for 4 at 100% hit vs def 0 → 4.0. Reading the training-time flag instead would leave the event inert at 2.0. Caster.exe agrees (enumerated): tools/caster_attack_compare.js cannot state an event, so its spec was run through caster_attack_oracle.py with `GD.Events[3].startturn` written into the machine.',
     version: V_COM2,
     natureConjunction: true,
     a: { atk:1, hitChance:70, hp:10, abilities: { destiny: true } },
@@ -2103,7 +2085,7 @@ definePresets({
   // (`Units.RecalculateUnits.pas:1890-1898`), so the globals-frame count states the holders and
   // the grant reaches both cards.
   blazingEyesTwoHoldersConjureFourCoM2: {
-    desc: 'Blazing Eyes (CoM2) held by two wizards: the $005A1E16 block runs once per holder in wizard order, `if U.doomgaze = 0 then Inc(U.doomgaze, 3) else Inc(U.doomgaze, 1)`, so a Chaos creature with no Doom Gaze ends at 3 + 1 = 4 and deals 4 exact damage. One holder gives 3 (blazingEyesChaosCreatureGetsDoomGazeCoM2).',
+    desc: 'Blazing Eyes (CoM2) held by two wizards: the $005A1E16 block runs once per holder in wizard order, `if U.doomgaze = 0 then Inc(U.doomgaze, 3) else Inc(U.doomgaze, 1)`, so a Chaos creature with no Doom Gaze ends at 3 + 1 = 4 and deals 4 exact damage. One holder gives 3 (blazingEyesChaosCreatureGetsDoomGazeCoM2). Caster.exe agrees (enumerated) once `GD.Maxwizards`, the highest player the holder loop visits, is written into the oracle\'s machine as the port states it; tools/caster_attack_compare.js does not state it, and without it the game counts player 0 alone.',
     version: V_COM2,
     blazingEyes: 2,
     a: { hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
@@ -2365,18 +2347,23 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
   },
   guardianToDefendCoM2: {
-    desc: 'Guardian (CoM2): defender gets +10% To Defend, so 5 hits vs 1 shield at 40% block → 4.6 dmg',
+    desc: 'Guardian (CoM2) works only for the strategic defender of a city: `RecalculateUnits` adds 10 To Hit, 10 To Defend and 1 Resistance when the unit\'s owner is the defender player (`global_0070A22C`), the settlement state (`global_00709F14`) is positive and that wizard has the retort ($005A4938..$005A4ACF, Units.RecalculateUnits.pas). Intact walls state the city, B\'s side defends it, and both units stand outside. 5 hits at 100% against Defense 1 at 30% + 10% To Block: 4.600. Derived from the code; not compared with the game, whose oracle cannot state a city. guardianNeedsCityCoM2 is the same retort without a city.',
     version: V_COM2,
+    cityWalls: 'intact',
     a: { atk:5, hitChance:70, hp:10 },
     b: { def:1, toBlkMod:0, hp:10, abilities: { guardian: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.600, sdDmgToB: 0.490 },
   },
-  guardianResistanceCoM2: {
-    desc: 'Guardian (CoM2): +1 resistance, so Death Gaze vs res 5 becomes res 6 → 4 dmg',
+  guardianNeedsCityCoM2: {
+    desc: 'Guardian (CoM2) writes nothing without a city: its block needs the settlement state (`global_00709F14`) positive ($005A4938..$005A4ACF, Units.RecalculateUnits.pas), and no city is stated. Death Gaze against Resistance 5 kills B\'s one 10-HP figure half the time: 5.000. With the retort\'s +1 Resistance it would be 4.000. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_COM2,
     a: { hp:10, abilities: { deathGaze: 0 } },
     b: { res:5, hp:10, abilities: { guardian: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 4.899 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 5.000 },
+    vacuity: {
+      'b.ability.guardian':
+        'Keep, and the absence is the rule under test: without a city the retort\'s block is closed, so ablating it leaves the same 5.000. guardianToDefendCoM2 is the city card.',
+    },
   },
 
   // --- Tactician ---
@@ -2768,6 +2755,32 @@ definePresets({
         'Keep: Create Undead moves the damage category, not the total, and the category pairs carry the claim.',
       'b.ability.deathImmunity':
         'Keep: Death Immunity moves the damage category, not the total; without it the 6 is undeath.',
+    },
+  },
+  createUndeadConventionalCoM2: {
+    desc: 'CoM2 Create Undead routes the attack roll\'s whole damage to undeath: after the figure loop `ApplyAttack` adds `TotalDamage` to the undead field when the attacker has Create Undead and the target is neither Magic Immune nor Death Immune, and to the normal field otherwise ($005B316A..$005B320C, Combat.ApplyAttack.pas). Melee 7 at 100% against no defense crosses two whole figures of 3 hits and damages the third for 1, all undeath: 7.000. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated), records included.',
+    version: V_COM2,
+    a: { atk: 7, hitChance: 70, hp: 10, abilities: { createUndead: true } },
+    b: { figs: 3, atk: 0, hp: 3 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 7.000, sdUndDmgToB: 0.000 },
+    vacuity: {
+      'every-feature-inert':
+        'Keep: the one feature moves the damage category, not the total.',
+      'a.ability.createUndead':
+        'Keep: Create Undead moves the damage category, not the total, and the category pairs carry the claim.',
+    },
+  },
+  createUndeadDeathImmunityCoM2: {
+    desc: 'The same CoM2 card against a Death-Immune defender: `ApplyAttack`\'s Create Undead branch requires `not Units[du].deathimmunity` ($005B316A..$005B320C, Combat.ApplyAttack.pas), so the 7 stay regular damage. createUndeadConventionalCoM2 is this card without Death Immunity, all undeath. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated), records included.',
+    version: V_COM2,
+    a: { atk: 7, hitChance: 70, hp: 10, abilities: { createUndead: true } },
+    b: { figs: 3, atk: 0, hp: 3, abilities: { deathImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
+    vacuity: {
+      'a.ability.createUndead':
+        'Keep: Create Undead is refused by the Death Immunity, and the category pairs carry the claim.',
+      'b.ability.deathImmunity':
+        'Keep: Death Immunity moves the damage category, not the total; without it the 7 are undeath.',
     },
   },
   createUndeadDeathGazeRegularMoM131: {

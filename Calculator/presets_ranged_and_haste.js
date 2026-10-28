@@ -316,16 +316,24 @@ definePresets({
     b: { atk:0, def:2, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
-  lightningResistKeepsAbilityAPBreathCoM2: {
-    desc: 'Lightning Resist + AP ability (CoM 2): ability AP still halves def 2→1, breath 2−1=1',
+  lightningResistCancelsAbilityAPBreathCoM2: {
+    desc: 'Lightning Resist cancels Armor Piercing whatever set it (CoM2): `EffectiveDefense` clears the one `flags.armorpiercing` bit when the target has Lightning Resist and the attack is lightning ($0059670A..$00596718, Combat.ResolutionHelpers.pas), and the attacker\'s own Armor Piercing ability sets that same bit, so it is cancelled with the breath\'s. Breath 2 at 100% against Defense 2 at 100% To Block: 2 − 2 = 0. Were the ability\'s Armor Piercing kept, Defense would halve to 1 for 1. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_COM2,
     a: { atk:1, hitChance:70, modernAttacks: { lightningBreath: { strength:2, type:'lightning' } }, hp:10, abilities: { armorPiercing: true } },
     b: { atk:0, def:2, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
-      'b.ability.lightningResist':
-        'Keep, and the absence is the rule under test. The thrown descriptor of `dosDefenseForAttack` (combat_effects.js) makes the channel\'s AP `aArmorPiercing || (isLightning && !lightningResist)`, so Lightning Resist cancels only the lightning-derived arm and the ability\'s own AP survives. That is the DOS reader; the modern one, `computeCasterDefenseForAttack` with `effectiveDefense:armorPiercing`, cancels the ability\'s AP as well, so the two disagree until CoM 2 is ported. lightningResistCancelsAPBreathCoM2 differs only in a.abilities.armorPiercing and pins 0.',
+      'a.ability.armorPiercing':
+        'Keep, and the absence is the rule under test: Lightning Resist clears the attack\'s one Armor Piercing bit, so the ability has nothing left to add. lightningResistCancelsAPBreathCoM2 is this card without it and pins the same 0; Lightning Resist is the live half (1 without it).',
     },
+  },
+  adjacentRangedClickStaysRangedCoM2: {
+    desc: 'The CoM2 click at distance 1 is ranged whatever the strengths: with Shift up `@Ui@HumanAttackType` chooses ranged whenever `@Combat@Rangedattackvalid` holds, and that test reads only the ranged type and ammunition, with no distance test (Caster binary/F521.evidence.md). So missile 1 at 100% against Defense 0 deals 1.000 and draws no counter, where the DOS builds\' adjacent test, ranged only when ranged strength exceeds half the melee, would melee for 10 and a counter. The attack instrument (tools/caster_attack_compare.js) agrees with the ranged attack\'s numbers (enumerated); it calls the routine the card chose, so the choice itself rests on F521.',
+    version: V_COM2,
+    a: { atk:10, hitChance:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10 },
+    b: { atk:1, def:0, hp:20 },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   // `Combat.ApplyAttack.pas:230-231` sets `islightning` on the modern conventional ranged path
   // from the projectile id — `rangedtype = 30`, the lightning bolt — and Lightning Resist then
@@ -1686,11 +1694,11 @@ definePresets({
     },
   },
   firstStrikeCapRemovedThrownCoM2: {
-    desc: 'CoM2: no 24-HP First Strike cutoff after the same 6-damage Thrown attack',
+    desc: 'CoM2: no 24-HP First Strike cutoff after the same 6-damage Thrown attack. Thrown 6 and melee 30 at 100% against Defense 0: A strikes first and B\'s 30 HP are gone before its counter, so dmgToA 0 and B\'s net loss is its 30 HP. The record holds the uncapped 6 + 30 = 36 regular damage. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated), records included.',
     version: V_COM2,
     a: { atk:30, modernAttacks: { thrown: { strength:6, type:'thrown' } }, hitChance:70, hp:10, abilities: { firstStrike: true } },
     b: { atk:1, hitChance:70, hp:30 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 30, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 30, sdDmgToB: 0.000, regDmgToB: 36.000, sdRegDmgToB: 0.000 },
   },
   firstStrikeVsGazeLifeStealCoM1: {
     desc: 'CoM 1: the Defender’s Life Steal gaze heals it before the First Strike test, but not across it. B’s Stoning Gaze counter (com1:0x99635) drains at most 10 − (5 − 1) = 6 from its one figure, which raises B’s 5 hits through Extra_Hits to at most 11 (Battle_Unit_Heal, com1:0x7FEA0..0x7FF10), still below the 25 that `(int8)(hits − front_figure_damage)` must stay under (com1:0x9969C..0x996B2): A strikes first on every roll, and its 6 kills B before B counters wherever the heal left B 6 hits or fewer. Without First Strike A would take 7.997. Expectations from `tools/attack_compare.js` (CASTER.EXE’s own BU_AttackTarget, enumerated).',
@@ -2004,7 +2012,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.600, sdDmgToB: 0.980 },
   },
   chaosSurgeStackingCoM2: {
-    desc: 'Chaos Surge (CoM2): subsequent copies add +1 melee each, so 3 copies = +5 melee, not +9. atk 1 -> 6',
+    desc: 'Chaos Surge (CoM2): subsequent copies add +1 melee each, so 3 copies = +5 melee, not +9. atk 1 -> 6: `RecalculateUnits` counts the k holders, adds 1, and raises melee by k + 2 ($005A1286..$005A12D9). Caster.exe agrees (enumerated) once `GD.Maxwizards`, the highest player the holder loop visits, is written into the oracle\'s machine as the port states it; tools/caster_attack_compare.js does not state it, and without it the game counts player 0 alone.',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
     b: { hp:10 },

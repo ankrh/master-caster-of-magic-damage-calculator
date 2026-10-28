@@ -1373,7 +1373,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.849 },
     vacuity: {
       'b.ability.undead':
-        'Keep, and the absence is the rule under test: CoM v5.45 removed the grant, so Undead status confers no Poison Immunity in CoM2 and the poison lands in full. The poison half is live at delta 1.8. version-dead holds across the version: all three com2_1.05.11 presets that configure undead - this one, raiseDeadOverridesUndeadCoM2 and mysticSurgeOverridesUndeadCoM2 - are absence or override claims, so the key moves no number anywhere in CoM2.',
+        'Keep, and the absence is the rule under test: CoM v5.45 removed the grant, so Undead status confers no Poison Immunity in CoM2 and the poison lands in full. The poison half is live at delta 1.8. The key is live elsewhere in CoM2: raiseDeadRefusedOnUndeadCoM2 and mysticSurgeKeepsUndeadExorcisePenaltyCoM2 move with it through Exorcise\'s created-undead penalty.',
     },
   },
   lifeStealSaveBeyondDieCoM2: {

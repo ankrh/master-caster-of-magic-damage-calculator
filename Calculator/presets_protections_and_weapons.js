@@ -484,28 +484,23 @@ definePresets({
   },
 
   // --- Supernatural ---
-  supernaturalFormulaCoM2: {
-    desc: 'Supernatural (CoM2): the blocked-attack minimum is Round(hits × 34 / 100), not round(hits/3). Magic Immunity sets effectiveDefense to 100, so all 28 magic ranged hits are blocked and only the minimum lands: Round(28 × 34/100) = 10, where round(28/3) would give 9. A fully-blocked melee probe cannot discriminate the two: the defense-dice cap (Combat.ResolutionHelpers.pas:159-171) holds blocked hits to 15 or fewer, where the formulas agree, and the Defense input is UI-capped at 50. Without Supernatural the same attack deals ~0.',
+  supernaturalFloorBelowDefense80CoM2: {
+    desc: 'Supernatural (CoM2) raises a blocked attack to its floor while the effective defense is below 80: `ApplyAttack` sets `dam2 := supernaturaldam` when `aflags.supernatural`, `def < 80` and `dam2 < supernaturaldam` ($005B308E, Combat.ApplyAttack.pas), the floor being Round((hits − SupernaturalStarts) × SupernaturalRatio / 100) with MODDING.INI\'s 0 and 34 ($005B2ED9..$005B2F1E). Fire breath 6 at 100% against Defense 6 at 100% To Block is blocked whole, and the floor is Round(6 × 0.34) = 2: 2.000. Without Supernatural, 0. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:28, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { supernatural: true } },
-    b: { toBlkMod:70, hp:20, abilities: { magicImmunity: true, enchantment_magicImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
-  },
-  supernaturalMagicImmunityRangedCoM2: {
-    desc: 'Supernatural (CoM2): magic ranged 6 reduced by Magic Immunity still deals the 1/3 minimum = 2 dmg',
-    version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:6, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { supernatural: true } },
-    b: { toBlkMod:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    a: { atk:0, modernAttacks: { fireBreath: { strength:6, type:'fire' } }, hitChance:70, hp:10, abilities: { supernatural: true } },
+    b: { def:6, toBlkMod:70, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
-  supernaturalFireBreathFireImmunityCoM2: {
-    desc: 'Supernatural (CoM2): fire breath 6 reduced by Fire Immunity still deals the 1/3 minimum = 2 dmg',
+  supernaturalFloorWithheldAtDefense100CoM2: {
+    desc: 'Supernatural (CoM2) withholds its floor at an effective defense of 80 or more: Fire Immunity sets `EffectiveDefense` to 100 against a fire attack ($00596769..$00596777, Combat.ResolutionHelpers.pas), which fails `ApplyAttack`\'s `def < 80` ($005B308E). Fire breath 6 at 100% against Defense 1 at 100% To Block under Fire Immunity is blocked whole and stays at 0: 0.000. Without the gate the floor would give Round(6 × 0.34) = 2. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_COM2,
-    a: { atk:1, modernAttacks: { fireBreath: { strength:6, type:'fire' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { supernatural: true } },
+    a: { atk:0, modernAttacks: { fireBreath: { strength:6, type:'fire' } }, hitChance:70, hp:10, abilities: { supernatural: true } },
     b: { def:1, toBlkMod:70, hp:10, abilities: { fireImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
+    vacuity: {
+      'a.ability.supernatural':
+        'Keep, and the absence is the rule under test: the effective defense of 100 closes the floor, so ablating Supernatural leaves the same 0. supernaturalFloorBelowDefense80CoM2 is the open gate; Fire Immunity is the live half here (5 without it).',
+    },
   },
 
   // --- Resistance to All ---

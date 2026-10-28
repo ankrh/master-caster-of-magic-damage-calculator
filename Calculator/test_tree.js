@@ -21,12 +21,12 @@ const TEST_TREE = [
       { name: 'City walls', keys: ['hiddenWallCrusher131', 'cityWallIntact131', 'cityWallGateMelee131', 'cityWallDamaged131', 'cityWallInnerSquareRanged131', 'cityWallInnerSquareRangedCP160', 'cityWallInnerSquareMeleeRefused131', 'cityWallBothInside131', 'cityWallUnwalledCity131', 'cityWallCounterattack131', 'cityWallIllusion131', 'cityWallOfFireFlyingAttacker131', 'cityWallOfDarknessRanged131', 'cityWallOfDarknessIllusionImmunityCP160'] },
       { name: 'Click', keys: ['adjacentShotChosenMoM131', 'adjacentMeleeChosenMoM131', 'adjacentMissileImmunityMeleeMoM131', 'flierOutOfReachMoM131', 'flierMeleeByShooterMoM131', 'waterWalkingRefused131', 'navalCityRefused131', 'cityPositionsAlone131'] },
       { name: 'Combined gaze', keys: ['combinedStoningDeathGaze', 'combinedStoningDeathGazeUnclipped'] },
-      { name: 'Create Undead', keys: ['createUndeadConventionalMoM131', 'createUndeadPoisonMoM131', 'createUndeadMagicImmunityMoM131', 'createUndeadDeathImmunityMoM131', 'createUndeadDeathImmunityCP160', 'createUndeadConventionalCoM1', 'createUndeadPoisonCoM1', 'createUndeadDeathImmunityCoM1', 'createUndeadDeathGazeRegularMoM131', 'createUndeadDoomGazeMoM131'] },
+      { name: 'Create Undead', keys: ['createUndeadConventionalMoM131', 'createUndeadPoisonMoM131', 'createUndeadMagicImmunityMoM131', 'createUndeadDeathImmunityMoM131', 'createUndeadDeathImmunityCP160', 'createUndeadConventionalCoM1', 'createUndeadConventionalCoM2', 'createUndeadDeathImmunityCoM2', 'createUndeadPoisonCoM1', 'createUndeadDeathImmunityCoM1', 'createUndeadDeathGazeRegularMoM131', 'createUndeadDoomGazeMoM131'] },
       { name: 'Hidden gaze attack', keys: ['hiddenGazePerAttackerFigure', 'hiddenGazeStoningKillsPerDefenderFigure', 'hiddenGazeIgnoresWeaponImmunity', 'hiddenGazeLevelLadderNeedsStrength', 'hiddenGazeKeepsFocusMagicRaiseCoM', 'hiddenGazeTakesBlackChannelsTypeGate', 'hiddenGazeTakesBlackPrayerUngatedCoM', 'hiddenGazeMindStormFlooredCoM', 'holyBonusNeedsRangedStrengthCoM'] },
       { name: 'Darkness / True Light', keys: ['darknessDeathVsLife', 'darknessZeroMeleeMoM131', 'darknessZeroThrownMoM131', 'cloudOfShadowDarknessMoM131','trueLightDeathVsLife', 'trueLightDeathVsLifeWarlord', 'trueLightWarlordIllusionToHit', 'trueLightReadsRealmAtItsOwnBlockWarlord', 'trueLightSeesDestinysPermanentLifeRealmWarlord', 'sanctifyTrueLightWarlord', 'sanctifyClergyFantasticWarlord', 'darknessDeathArmReachesChaosChannelsUndeadNoHealCoM2', 'darknessDeathArmStaysScalarChaosChannelsUndeadNoHealCoM'] },
       { name: 'Death gaze', keys: ['deathGazeBasic', 'deathGazeMultiFig', 'deathGazeDeathImmunity', 'deathGazeMagicImmunity', 'deathGazeStoningImmunityNotBlocked', 'deathGazeHighRes'] },
       { name: 'Death touch', keys: ['deathTouchBasic', 'deathTouchDeathImmune', 'deathTouchMagicImmune', 'deathTouchHighRes', 'deathTouchStoningImmunityNotBlocked', 'deathTouchMultiFig', 'deathTouchRighteousness'] },
-      { name: 'Discipline', keys: ['combatDisciplineEliteNegatesFirstStrikeCoM2', 'disciplineCastPrecedesDestinyCoM2', 'disciplineCastReachesHeroWarlord', 'disciplineCastRefusedOnHeroCoM2', 'disciplineCastRefusedOnPermanentFantasticCoM2', 'disciplineCastRefusedOnPermanentFantasticWarlord', 'overlandDisciplineDefenseNormalCoM2', 'overlandDisciplineDefenseRegularCoM2', 'overlandDisciplineVeteranMeleeCoM2', 'overlandDisciplineVeteranMagicRangedNoBonusCoM2', 'overlandDisciplineVeteranMissileCoM2'] },
+      { name: 'Discipline', keys: ['combatDisciplineNegateSavesFromLethalFirstStrikeCoM2', 'disciplineCastPrecedesDestinyCoM2', 'disciplineCastReachesHeroWarlord', 'disciplineCastRefusedOnHeroCoM2', 'disciplineCastRefusedOnPermanentFantasticCoM2', 'disciplineCastRefusedOnPermanentFantasticWarlord', 'overlandDisciplineDefenseNormalCoM2', 'overlandDisciplineDefenseRegularCoM2', 'overlandDisciplineVeteranMeleeCoM2', 'overlandDisciplineVeteranMagicRangedNoBonusCoM2', 'overlandDisciplineVeteranMissileCoM2'] },
       { name: 'Dispel Evil', keys: ['dispelEvilBasicDC', 'dispelEvilUndead', 'dispelEvilUndeadRosterSwordsmen', 'dispelEvilNormalImmune', 'dispelEvilMagicImmune', 'dispelEvilHighRes', 'dispelEvilChaosChanneled', 'dispelEvilChaos', 'dispelEvilMultiFig', 'dispelEvilThrown', 'dispelEvilRanged'] },
       { name: 'Doom damage', keys: ['doomDamageRanged', 'doomDamageThrownAffected', 'doomDamageCounterCoM1',
         'doomStoningGazeCoM1', 'doomStoningGazeAbsentCoM1', 'doomStoningGazeMinotaursCoM1'] },
@@ -409,8 +409,7 @@ const TEST_TREE = [
           'breakthroughRefusedByDestinyPermanentFantasticCoM2',
           'breakthroughReachesSpiritLinkedFantasticWarlord',
           'breakthroughMeleeCoM2',
-          'breakthroughMeleeDefAttackCoM2',
-          'breakthroughMeleeDefDefenseCoM2',
+          'breakthroughNormalAddsNoDefenseCoM2',
           'breakthroughNonCorporealAttackWarlord',
           'breakthroughNonCorporealDefenseCoM2',
           'breakthroughNormalRefusedOnFantasticCoM2',
@@ -508,7 +507,6 @@ const TEST_TREE = [
       {
         name: 'Discipline',
         keys: [
-          'combatDisciplineEliteNegatesFirstStrikeCoM2',
           'combatDisciplineNegateSavesFromLethalFirstStrikeCoM2',
           'combatDisciplineNegateClearedByHierophanyWarlord',
           'disciplineCastPrecedesDestinyCoM2',
@@ -686,7 +684,7 @@ const TEST_TREE = [
       {
         name: 'Guardian',
         keys: [
-          'guardianResistanceCoM2',
+          'guardianNeedsCityCoM2',
           'guardianToDefendCoM2',
           'guardianToHitCoM',
         ],
@@ -799,7 +797,7 @@ const TEST_TREE = [
         name: 'Lightning Resist',
         keys: [
           'lightningResistCancelsAPBreathCoM2',
-          'lightningResistKeepsAbilityAPBreathCoM2',
+          'lightningResistCancelsAbilityAPBreathCoM2',
           'lightningResistCancelsAPLightningBoltRangedCoM2',
           'lightningResistKeepsAPMagicRangedCoM2',
           'lightningResistCancelsAPLightningBoltRangedWarlord',
@@ -1258,8 +1256,8 @@ const TEST_TREE = [
       {
         name: 'Supernatural',
         keys: [
-          'supernaturalFireBreathFireImmunityCoM2',
-          'supernaturalMagicImmunityRangedCoM2',
+          'supernaturalFloorBelowDefense80CoM2',
+          'supernaturalFloorWithheldAtDefense100CoM2',
         ],
       },
       {
@@ -1344,8 +1342,8 @@ const TEST_TREE = [
           'ccFireBreathClearedByDestinyCoM2',
           'ccFlightClearedByDestinyCoM2',
           'ccFlightRefusedOnRosterFlyerCoM2',
-          'mysticSurgeOverridesUndeadCoM2',
-          'raiseDeadOverridesUndeadCoM2',
+          'mysticSurgeKeepsUndeadExorcisePenaltyCoM2',
+          'raiseDeadRefusedOnUndeadCoM2',
         ],
       },
       {
@@ -1487,10 +1485,10 @@ const TEST_TREE = [
       { name: 'Lucky', keys: ['luckyEnemyMeleePenalty131', 'luckyEnemyPenaltyRemovedPatched'] },
       { name: 'Missile Immunity', keys: ['missileImmunityWIOverwrite131', 'missileImmunityWIOverwriteFixed'] },
       { name: 'Prayer', keys: ['prayerEnemyMeleePenalty131', 'prayerEnemyPenaltyRemovedPatched', 'prayerHpStackPairCoM2', 'prayerHpStackPairWarlord'] },
-      { name: 'Raise Dead', keys: ['raiseDeadHealedToDamageTakenCoM', 'raiseDeadRefusedOnPermanentFantasticCoM', 'raiseDeadOverridesUndeadCoM2', 'raiseDeadOverridesUndeadWarlord'] },
-      { name: 'Ranged Distance Penalty', keys: ['distPenaltyMoM3', 'distPenaltyCoM3', 'distPenaltyMoM12', 'distPenaltyCoM12', 'distPenaltyHeroMoM12', 'distPenaltyHeroCoM12', 'distPenaltyCoM6', 'distPenaltyCoM2_6', 'distPenaltyCoM16', 'distPenaltyCoM2_16', 'focusMagicRetypeSkipsDistancePenaltyCoM2',
+      { name: 'Raise Dead', keys: ['raiseDeadHealedToDamageTakenCoM', 'raiseDeadRefusedOnPermanentFantasticCoM', 'raiseDeadRefusedOnUndeadCoM2', 'raiseDeadOverridesUndeadWarlord'] },
+      { name: 'Ranged Distance Penalty', keys: ['distPenaltyMoM3', 'distPenaltyCoM3', 'distPenaltyMoM12', 'distPenaltyCoM12', 'distPenaltyHeroMoM12', 'distPenaltyHeroCoM12', 'distPenaltyCoM6', 'distPenaltyCoM2_6', 'distPenaltyCoM16', 'distPenaltyCoM2_16', 'focusMagicRetypeSkipsDistancePenaltyCoM2', 'adjacentRangedClickStaysRangedCoM2',
         'mom131Distance20Missile', 'mom131Distance21Missile', 'mom131Distance21Magic', 'mom131Distance22Refused', 'mom131Distance99Refused'] },
-      { name: 'Supernatural', keys: ['supernaturalFormulaCoM2'] },
+      { name: 'Supernatural', keys: ['supernaturalFloorBelowDefense80CoM2', 'supernaturalFloorWithheldAtDefense100CoM2'] },
       { name: 'Tactician', keys: ['tacticianHeroDefenseCoM2', 'tacticianHeroDefenseWarlord'] },
       { name: 'Touch flag placement (Warlord)', keys: ['stoningTouchRangedMissileCoM2', 'stoningTouchRangedMissileWarlord', 'stoningTouchRangedMagicCoM2', 'stoningTouchRangedMagicWarlord', 'deathTouchRangedMissileCoM2', 'deathTouchRangedMissileWarlord', 'deathTouchRangedMagicCoM2', 'deathTouchRangedMagicWarlord', 'focusMagicMovesStoningOffRangedWarlord', 'focusMagicMovesDeathOffBreathWarlord', 'stoningTouchMultipleModernChannelsWarlord', 'revenantDeathTouchOnThrownWarlord', 'revenantDeathTouchNotRangedWarlord', 'revenantOverwritesStrongerDeathTouchWarlord', 'revenantClearsIntrinsicRangedDeathTouchWarlord'] },
       { name: 'Touch rider admission at 0 strength', keys: ['stoningTouchMeleeAtkZeroMoM', 'stoningTouchMeleeAtkZeroCoM2', 'stoningTouchMeleeAtkZeroWarlord', 'stoningTouchNegativeResistMoM131'] },

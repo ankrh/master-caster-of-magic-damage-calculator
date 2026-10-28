@@ -1112,19 +1112,19 @@ definePresets({
         'Keep, and the absence is the rule under test: CoM 1 orders Undead\'s Death realm at com1:0x8F4BC before demon-skin armor\'s Chaos realm at com1:0x8F757, so Chaos wins and the unit is not Death. combat.darkness is inert for the same reason and by the same claim - a Death unit would take its +1 Defense, 6 dice instead of 5. Chaos Channels is live: without it the unit is Death, with Defense 2 + 1, for 11.100.',
     },
   },
-  raiseDeadOverridesUndeadCoM2: {
-    desc: 'Type precedence (CoM2): Raise Dead makes the unit unaligned fantastic, overriding Undead, so Exorcise −4 still reaches it but loses the created-undead −3: res 7 stays at effective 3, pFail=0.7, E[banish]=7 plus 1 physical → 8.0 (11.0 without Raise Dead)',
+  raiseDeadRefusedOnUndeadCoM2: {
+    desc: 'Raise Dead (CoM2) is refused on an Undead unit: `GetReviveTargets` lists a Raise Dead target ($89) only where the calculated `Fantastic` is 0 ($005BF255..$005BF2BB, F856.1.evidence.md), and the Undead marker\'s stage has made the unit Fantastic ($0059FBD0). So the unit stays Undead, and Exorcise −4 takes the created-undead −3 its gate reads off `EnchantmentFlags[EncUndead]` ($005B2A85, Combat.ApplyAttack.pas): Resistance 7 − 4 − 3 = 0, which no roll passes, so one 10-HP figure is banished as irrecoverable damage, plus the 1 physical hit at 100% against Defense 0: 11.000. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated), records included.',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10, abilities: { exorcise: -4 } },
     b: { figs:2, def:0, res:7, hp:10, abilities: { undead: true, raiseDead: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.583, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 7.000, sdIrrDmgToB: 4.583 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
     vacuity: {
-      'b.ability.undead':
-        'Keep, and the absence is the rule under test: Raise Dead makes the unit unaligned fantastic, overriding Undead, so Exorcise loses the created-undead -3 and the Undead status contributes nothing. Both other features are live - exorcise at delta 7 and raiseDead at delta 3, the latter being the 11.0 the same card reaches without the override.',
+      'b.ability.raiseDead':
+        'Keep, and the absence is the rule under test: the request is refused at `GetReviveTargets`, so ablating it leaves the same 11.000. Undead and Exorcise are the live halves; without Undead, Raise Dead is admitted, the penalty goes and Resistance 3 fails 70% of the time, 8.000.',
     },
   },
   raiseDeadOverridesUndeadWarlord: {
-    desc: 'The Warlord arm of raiseDeadOverridesUndeadCoM2: Warlord ships the same $005A0420 conversion and the same spells.ini [137], so the Raise Dead cast writes the same EncNoHeal carrier and it overrides Undead here too. Exorcise -4 then loses the created-undead -3: res 7 stays at effective 3, pFail=0.7, E[banish]=7 plus 1 physical -> 8.0 (11.0 without Raise Dead). Warlord is a first-class rule set, and this row is its witness for the conversion.',
+    desc: 'The Warlord card of raiseDeadRefusedOnUndeadCoM2, where the CoM2 port refuses Raise Dead on the Undead unit at `GetReviveTargets` for 11.000; this row\'s claim is re-derived when Warlord is ported. Warlord ships the same $005A0420 conversion and the same spells.ini [137], so the Raise Dead cast writes the same EncNoHeal carrier and it overrides Undead here too. Exorcise -4 then loses the created-undead -3: res 7 stays at effective 3, pFail=0.7, E[banish]=7 plus 1 physical -> 8.0 (11.0 without Raise Dead). Warlord is a first-class rule set, and this row is its witness for the conversion.',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, abilities: { exorcise: -4 } },
     b: { figs:2, def:0, res:7, hp:10, abilities: { undead: true, raiseDead: true } },
@@ -1152,16 +1152,12 @@ definePresets({
         'Keep, and the absence is the rule under test: the race refusal (com1:0xAB0A3) leaves F468_Raise_Dead no candidate on a permanently Fantastic CoM 1 card, so ablating the mark must not move the number. The live halves are a.ability.eternalNight and a.dosSpecial.poison.',
     },
   },
-  mysticSurgeOverridesUndeadCoM2: {
-    desc: 'Type precedence (CoM2): Mystic Surge makes the unit unaligned fantastic, overriding Undead, so Exorcise −4 loses the created-undead −3; its own −2 resistance leaves res 7 at effective 1, pFail=0.9, and its +2 defense cuts the physical hit to 0.49 → 9.49 (11.0 without Mystic Surge)',
+  mysticSurgeKeepsUndeadExorcisePenaltyCoM2: {
+    desc: 'Mystic Surge (CoM2) leaves an Undead unit Undead for Exorcise: the created-undead −3 is gated on `EnchantmentFlags[EncUndead]` alone ($005B2A85, Combat.ApplyAttack.pas), which nothing in Mystic Surge clears, whatever race it writes. Mystic Surge\'s −2 Resistance and Exorcise −4 − 3 leave Resistance 7 at −2, which no roll passes, so one 10-HP figure is banished as irrecoverable damage; its +2 Defense blocks the 1 physical hit at 100% unless both dice fail, 0.7² = 0.49: 10.490. Without Undead the penalty goes and Resistance 1 fails 90% of the time, 9.490; without Mystic Surge, 11.000. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated), records included.',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10, abilities: { exorcise: -4 } },
     b: { figs:2, def:0, res:7, hp:10, abilities: { undead: true, mysticSurge: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.490, sdDmgToB: 3.041, regDmgToB: 0.490, sdRegDmgToB: 0.500, irrDmgToB: 9.000, sdIrrDmgToB: 3.000 },
-    vacuity: {
-      'b.ability.undead':
-        'Keep, and the absence is the rule under test: Mystic Surge makes the unit unaligned fantastic, overriding Undead, so Exorcise loses the created-undead -3. Both other features are live - exorcise at delta 9 and mysticSurge at delta 1.51, the latter being the 11.0 the same card reaches without the override.',
-    },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.490, sdDmgToB: 0.500, regDmgToB: 0.490, sdRegDmgToB: 0.500, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
 
   // --- Heroism ---

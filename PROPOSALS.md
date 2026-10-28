@@ -55,3 +55,15 @@ Text:
   The return's unit list (`GetReviveTargets`) waives Animate Dead's Magic Immunity test for a unit
   whose owner is player 0 (`$005BF382`), so a Magic Immune unit on card A's side can be returned
   and one on card B's side cannot (`Reference docs/Caster binary/F868.evidence.md`).
+
+Document: TESTS.md
+Section: UI test scope and validation
+Change: deletion
+Text:
+Entries 5–12 are active for MoM 1.31, CP 1.60 and CoM 1. Other versions remain paused until the
+
+Document: TESTS.md
+Section: UI test scope and validation
+Change: addition
+Text:
+Entries 5–12 are active for MoM 1.31, CP 1.60, CoM 1 and CoM2. Other versions remain paused until the

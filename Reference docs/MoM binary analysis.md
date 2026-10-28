@@ -1121,9 +1121,8 @@ The F180 source reading found that the four reported splits do not describe four
   discarding the result. Its other live read gates a post-battle undead conversion and is outside
   the calculator's damage scope. Modern `Combat.ApplyAttack` calculates the shipped floor on the
   non-Doom attack arm and applies it when the attack's `supernatural` flag is set, effective
-  defense is below 80, and post-defense damage is below the floor. The calculator currently omits
-  the effective-defense gate; its `supernaturalFormulaCoM2` fixture consequently expects the
-  floor against Magic Immunity's defense 100.
+  defense is below 80, and post-defense damage is below the floor. The CoM2 port applies the
+  gate (`native/caster/apply_attack.c`).
 - **Immolation is active in all five builds.** DOS `BU_ProcessAttack` calls Fireball damage at
   strength 4 in MoM and 10 in CoM 1; MoM 1.31 also reaches it from ranged combat, while CP 1.60
   and CoM 1 restrict it to the non-ranged arm. Modern recalculation derives the unit flag from
