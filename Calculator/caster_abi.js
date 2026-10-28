@@ -67,6 +67,7 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
     Map: from('MapTileT', ['LandType', 'Corruption', 'OreType', 'Road']),
     GD: [global('Maxwizards', 0x3, 1, 'u'), global('Maxunits', 0x1AC1F18, 4, 's'),
       global('PlaneSizeX', 0x1AB7018, 2, 's', 2), global('PlaneSizeY', 0x1AB701C, 2, 's', 2),
+      global('Events[2].startturn', 0xAF90AE0, 4, 's'),
       global('Events[3].startturn', 0xAF90AF0, 4, 's'),
       global('Events[4].startturn', 0xAF90B00, 4, 's'),
       global('Events[5].startturn', 0xAF90B10, 4, 's'),
@@ -153,16 +154,17 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 //   `@Vars@HerbMasteryCombatHeal`, which `CombatEndTurn` reads (`F857.1.evidence.md`);
 //   `@Vars@RoadCompleted`, `GenerateCombatTerrain`'s road gate (`F459.4.evidence.md`); and the globals the click's
 //   routines read (`Combat.ApplyAttack.pas`, `Combat.ResolutionHelpers.pas` and
-//   `Combat.DamageHandling.pas`, var sections), with `@Vars@SpellTable[0]`'s Poison, Fire and Cold
-//   tags, which `EffectiveDefense` reads for an `ApplyAttack` call's spell ID 0; and
+//   `Combat.DamageHandling.pas`, var sections), and
 //   `@Vars@SpellTable[0..400]`'s members CASTER_SPELL_TABLE_MEMBERS, which `SpellEffect`,
 //   `OverlandBaseCost`, `IsOverlandSpell`, the admission screens, `GetSpellSaveModifier` and
-//   `CombatSpellEffect`'s resistance roll and `CombatSummonUnit` read
-//   (native/caster/spelleffect.c, native/caster/spelltargeting.c, native/caster/combat_spells.c),
+//   `CombatSpellEffect`'s resistance roll, `CombatSummonUnit` and the click's `DamageSpell` read
+//   (native/caster/spelleffect.c, native/caster/spelltargeting.c, native/caster/combat_spells.c,
+//   native/caster/apply_attack.c),
 //   as VAR_SPELLTABLE_<MEMBER>[sp].
 const CASTER_SPELL_TABLE_MEMBERS = Object.freeze(['SpellGroup', 'Loc', 'CCost', 'Illusion',
   'Poison', 'Fire', 'Cold', 'Missile', 'Stoning', 'Death', 'Nonmagic', 'Corporeal', 'Nonhero',
-  'EnchantmentID', 'savepen', 'Undeadpen', 'fantasticpen', 'normalpen', 'Realm', 'summonedunit']);
+  'EnchantmentID', 'savepen', 'Undeadpen', 'fantasticpen', 'normalpen', 'Realm', 'summonedunit',
+  'Attack', 'Doom', 'Piercing', 'Lightning', 'Area', 'hitchance', 'irrecoverable', 'undeaddamage']);
 const CASTER_NATIVE_UNIT_TEMPLATES = (() => {
   const rows = COM2_UNIT_TYPES.map((row, t) => {
     if (row.type !== t) throw new Error(`Native templates: row ${t} is type ${row.type}.`);
@@ -232,10 +234,10 @@ const CASTER_NATIVE_VARS = (() => {
       'CityWallDefBonus', 'CityWallBrokenDefBonus', 'WeaponImmunityDefenseBonus', 'ToDefendCap',
       'ToDefendCappedValue', 'ResistElementsResistBonus', 'BlessResistBonus', 'ResistMagicBonus',
       'LargeShieldBonus', 'ResistElementsDefenseBonus', 'ElementalArmorDefenseBonus',
-      'CCIrrecoverable', 'DebugGod'].map(name => [`VAR_${name.toUpperCase()}`,
+      'CCIrrecoverable', 'DebugGod', 'FirstStrikeCap', 'RangedPenaltyStarts', 'RangedPenaltyGap',
+      'RangedPenaltyGrowth', 'RangedPenaltyBase', 'HeroNoRangePenalty', 'MagicNoRangePenalty',
+      'BlessDefenseBonus'].map(name => [`VAR_${name.toUpperCase()}`,
       scalar(`@Vars@${name}`)])),
-    ...Object.fromEntries(['Poison', 'Fire', 'Cold'].map(tag => [
-      `VAR_SPELLTABLE0_${tag.toUpperCase()}`, scalar(`@Vars@SpellTable[0].${tag}`)])),
     ...Object.fromEntries(CASTER_SPELL_TABLE_MEMBERS.map(member => [
       `VAR_SPELLTABLE_${member.toUpperCase()}`, list(`@Vars@SpellTable.${member}`, 401)])) });
 })();

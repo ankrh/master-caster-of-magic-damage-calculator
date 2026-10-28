@@ -21,10 +21,9 @@ apply the same decision.
 |---|---|---|
 | 7 | **F460** | CoM2's city-build Ruling and Werewolves cards. Category: faithfulness. |
 | 10 | **F859** | CoM2 combat start, ported: the arms the supported cards do not reach remain. Category: faithfulness. |
-| 13 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Category: faithfulness. |
-| 14 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
-| 15 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
-| 16 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
+| 14 | **F463.4** | CoM2 solver: matrix means. Category: faithfulness. |
+| 15 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Category: faithfulness. |
+| 16 | **F463.6** | CoM2 solver: the sampler. Category: faithfulness. |
 | 17 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6. Category: faithfulness. |
 | 18 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
 | 19 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
@@ -36,7 +35,7 @@ apply the same decision.
 ### Later: Warlord
 
 Warlord rows, and the Warlord halves of rows shared with CoM2; they become a Warlord plan when
-Warlord starts. The CoM2 halves are in: F463 (F229, F360), F464 (F283, F293),
+Warlord starts. The CoM2 halves are in: F464 (F283, F293),
 *CoM2 control set* (F380, F381, F378, F334), F860 (F495)
 and F862 (F270); F299's is done. The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and
 F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
@@ -45,7 +44,7 @@ F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 |---|---|---|
 | 23 | **F864** | Warlord's Rulings for the first round and for `EnterCombat.CAS`'s hashed outcomes. Held until Warlord's turn. Category: decision. |
 | 24 | **F226.2** | Warlord: route Create Undead damage through the engine's native category gates and healing. Category: faithfulness. |
-| 25 | **F229** | Modern: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 and CP 1.60 are complete. Category: faithfulness. |
+| 25 | **F229** | Warlord: verify the created-undead extra Exorcise penalty when its port runs. Category: faithfulness. |
 | 26 | **F380** | Modern: Bad Moon, Good Moon and Nature Conjunction move from the unit card to the globals frame. Category: other. |
 | 27 | **F381** | Modern: Spell Ward moves from the unit card to the globals frame as a combat-city ward select. Category: other. |
 | 28 | **F495** | The modern distance-1 ranged fixtures, against each version's own adjacent ranged test (CoM2 and Warlord: `Caster binary/F521.evidence.md`). Category: other. |
@@ -71,7 +70,7 @@ F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 | 39 | **F355** | Great Unbinding's own-side exemption: `greatUnbindingActive` also skips when the enemy card marks Great Unbinding. Category: faithfulness. |
 | 40 | **F358** | A Goblin Poxbearers card on either side implies Goblin Pox; the G07.c type-358 refusal goes. Low priority. Category: faithfulness. |
 | 41 | **F359** | The Warlord heavy-unit block: types 189/260/261/331 with Flying lose it and gain Thrown +1. Low priority. Category: faithfulness. |
-| 42 | **F360** | Establish what Explosive's +2 ranged does on a unit with no ranged attack. Low priority. Category: faithfulness. |
+| 42 | **F360** | Warlord: establish what Explosive's +2 ranged does on a unit with no ranged attack. Low priority. Category: faithfulness. |
 | 43 | **F361** | The Sapiens-label overwrite in T02's unique-building blocks. Low priority. Category: faithfulness. |
 | 44 | **F364** | The Air Support Doctrine drone summon, so a drone reads non-Fantastic for the Pillar and Lava grants. Low priority. Category: faithfulness. |
 | 45 | **F365** | A Warlord Water Walking enchantment control (`EncWaterWalking` to `U.waterwalking`). Low priority. Category: faithfulness. |
@@ -266,10 +265,6 @@ resolution (`ApplyAttack`, `PerformAttacks` and their helpers,
 as the Caster step driver on the shared solver core (`native/solver_core/`), as `Reference docs/Modern solver design.md`
 maps the click (its §1).
 The modern gaze rider exclusion has one home here (formerly F153).
-- **F463.3**: the call steps and the melee exchange: gaze, breath, thrown and ranged calls dealt
-  at once, Haste repeats, Wall of Fire through `DamageSpell`, the held exchange and its deals
-  skipped on a dead target, Explosive on a unit with no ranged attack (F360's CoM2 half), and the
-  created-undead Exorcise penalty (F229's CoM2 half).
 - **F463.4**: matrix means.
 - **F463.5**: the card, and (user, 2026-10-21, from F826) a modern counterpart of
   `tools/attack_compare.js` that sets the CoM2 card beside `tools/caster_attack_oracle.py`.
@@ -446,7 +441,7 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 
 ## F360 — Explosive on a unit with no ranged attack
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the Warlord port: resolve within or after F466.
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. Explosive adds +2 ranged even to a unit with no ranged attack; what the engine does with that value is not established. Establish it and model it. Source: T05 filing 1.
 
@@ -590,11 +585,10 @@ native modifier without another realm gate. Canonical evidence is `combat.c`'s
 `BU_Attack` Dispel Evil block (`0x99F72..0x99FF1`); the existing
 `blackChannelsCastUndeadDispelEvilMoM131` fixture covers the persistent cast mutation.
 
-Verify both modern builds (CP 1.60 and CoM 1 are done) against their own gates when their ports run.
-The legacy `isCreatedUndeadTarget` predicate requires `fantastic_death`; the modern
-additional penalty gate is `EncUndead` alone (`Combat.ApplyAttack.pas`, `$005B2A85`),
-and the DOS builds test `mutations & 0x20`. Remove any additional realm requirement
-from the extra-penalty clause in those ports.
+Verify Warlord (the DOS builds and CoM2 are done) against its gate when its port runs: the
+compiled additional penalty gate is `EncUndead` alone (`Combat.ApplyAttack.pas`, `$005B2A85`),
+which a Warlord script may overwrite. Remove any additional realm requirement from the
+extra-penalty clause in that port.
 
 ### F280 — Modern Supernatural damage floor has an effective-defense gate
 

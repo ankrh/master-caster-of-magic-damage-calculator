@@ -35,19 +35,40 @@ static double words_probability(RandomWords words){return (double)words/RANDOM_W
 
 // --- The core's parameters ---
 
-// The row extension: what a frontier row carries beside its two records (FrontierRow,
-// native/solver_core/frontier.c), part of its key. Caster: nothing.
-typedef struct {} FrontierRowExtension;
-static void row_extension_start(FrontierRowExtension *ext){(void)ext;}
-static uint32_t row_extension_hash(uint32_t h,const FrontierRowExtension *ext){(void)ext;return h;}
-static int row_extension_same(const FrontierRowExtension *a,const FrontierRowExtension *b){
-  (void)a;(void)b;
-  return 1;
-}
 // The outcome kinds: an outcome's damage by kind (FrontierOutcome, native/solver_core/frontier.c),
 // the categories of `ApplyAttack`'s result, in `DamageT`'s order (`Combat.DamageHandling.pas`):
 // irrecoverable (+$00), undead (+$04) and normal (+$08).
 enum { DAMAGE_irrecoverable = 0, DAMAGE_undead = 1, DAMAGE_normal = 2, FRONTIER_OUTCOME_KINDS = 3 };
+
+// The row extension: what a frontier row carries beside its two records (FrontierRow,
+// native/solver_core/frontier.c), part of its key, through `PerformMeleeAttack`'s exchange
+// (`Combat.PerformAttacks.pas`:287-304; native/caster/click.c, click_exchange_held). Where the
+// counterattack can heal B, the results the exchange holds before dealing them, `dam` and `dam3`,
+// each by kind: the counterattack's call reads B's record without them, and its deals add them to
+// the record its heals leave, each skipped once B is `dead`. Where it cannot, they are dealt at
+// once and `read_total` is B's `Totaldamage` as the exchange's calls read it, before them. Outside
+// the exchange all are zero.
+enum { HELD_dam = 0, HELD_dam3 = 1, HELD_RESULTS = 2 };
+typedef struct {
+  int64_t held[HELD_RESULTS][FRONTIER_OUTCOME_KINDS];
+  int64_t read_total;
+} FrontierRowExtension;
+static void row_extension_start(FrontierRowExtension *ext){*ext=(FrontierRowExtension){0};}
+static uint32_t row_extension_word(uint32_t h,int64_t word){
+  uint64_t value=(uint64_t)word;
+  h=(h^(uint32_t)value)*16777619u;
+  return (h^(uint32_t)(value>>32))*16777619u;
+}
+static uint32_t row_extension_hash(uint32_t h,const FrontierRowExtension *ext){
+  for(int r=0;r<HELD_RESULTS;r++)for(int k=0;k<FRONTIER_OUTCOME_KINDS;k++)
+    h=row_extension_word(h,ext->held[r][k]);
+  return row_extension_word(h,ext->read_total);
+}
+static int row_extension_same(const FrontierRowExtension *a,const FrontierRowExtension *b){
+  for(int r=0;r<HELD_RESULTS;r++)for(int k=0;k<FRONTIER_OUTCOME_KINDS;k++)
+    if(a->held[r][k]!=b->held[r][k])return 0;
+  return a->read_total==b->read_total;
+}
 
 // --- A side's record on a frontier row ---
 //

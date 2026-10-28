@@ -29,9 +29,9 @@ finding (`Reference docs/CoM2 data tables.md`, *CoM2 templates: Trolls, Draconia
     experience and level globals of `F854.1.evidence.md` (`GameInitialize`, slots below), and the
     level-bonus tables `@Init@LoadLevelBonusINI` fills (`D21.evidence.md`, *Table loading*,
     `array[1..20] of Integer` each, as lists), and the globals `RecalculateUnits` and its callees
-    read (RECALCULATION_GLOBALS, RANGED_TYPES), the click's (ATTACK_GLOBALS, SPELL_ZERO_TAGS),
+    read (RECALCULATION_GLOBALS, RANGED_TYPES), the click's (ATTACK_GLOBALS),
     those `SpellEffect`'s arms read (SPELL_EFFECT_GLOBALS), and the spell-table members
-    `SpellEffect`, `OverlandBaseCost` and the admission screens read (SPELL_TABLE).
+    `SpellEffect`, `OverlandBaseCost`, the admission screens and the click read (SPELL_TABLE).
     A cited slot must hold its symbol's address.
 
 The machine answers `GetPrivateProfileStringW` from `parse_ini`, not from Windows. The run halts
@@ -138,6 +138,16 @@ ATTACK_GLOBALS = (
     (0x70A264, '@Vars@ElementalArmorDefenseBonus', 'integer'),
     (0x708BF4, '@Vars@CCIrrecoverable', 'integer'),
     (0x708A54, '@Vars@DebugGod', 'boolean'),
+    # `PerformMeleeAttack`'s First Strike gate (`Combat.PerformAttacks.pas`, var section),
+    # `RangedPenalty`'s and `EffectiveDefense`'s Bless block (`Combat.ResolutionHelpers.pas`).
+    (0x708E58, '@Vars@FirstStrikeCap', 'integer'),
+    (0x708EFC, '@Vars@RangedPenaltyStarts', 'integer'),
+    (0x708B6C, '@Vars@RangedPenaltyGap', 'integer'),
+    (0x70A098, '@Vars@RangedPenaltyGrowth', 'integer'),
+    (0x7095CC, '@Vars@RangedPenaltyBase', 'integer'),
+    (0x708D50, '@Vars@HeroNoRangePenalty', 'boolean'),
+    (0x708D4C, '@Vars@MagicNoRangePenalty', 'boolean'),
+    (0x708148, '@Vars@BlessDefenseBonus', 'integer'),
 )
 # The globals `@Spells@SpellEffect`'s arms read through pointer slots that `F855.evidence.md`'s
 # binding table does not list: `ChaosChannelsEffect`'s `CCRangedFBAllowed` (slot $708F6C,
@@ -145,10 +155,6 @@ ATTACK_GLOBALS = (
 SPELL_EFFECT_GLOBALS = (
     (0x708F6C, '@Vars@CCRangedFBAllowed', 'integer'),
 )
-# `@Vars@SpellTable[0]`'s tag bytes, which `EffectiveDefense` reads for an `ApplyAttack` call's spell
-# ID 0 (+$55 Poison, +$56 Fire, +$57 Cold; `Combat.ResolutionHelpers.R5.2e.evidence.md`), stated as
-# `@Vars@SpellTable[0].<member>`.
-SPELL_ZERO_TAGS = ('@Vars@SpellTable', (('Poison', 0x55), ('Fire', 0x56), ('Cold', 0x57)))
 # `@Vars@SpellTable` (slot $708164), `array[0..400]` of $B8-byte records (`SpellScaled`'s bound and
 # stride, `F273.1d.reconstruction.md`; the offsets of `SpellTableT`, `Typedec.pas`:449,
 # `F264.1.evidence.md`, *`SpellTableT` layout*): the members `@Spells@SpellEffect` reads, the dword
@@ -160,7 +166,9 @@ SPELL_ZERO_TAGS = ('@Vars@SpellTable', (('Poison', 0x55), ('Fire', 0x56), ('Cold
 # `savepen` (+$4C), `Undeadpen` (+$64), `fantasticpen` (+$68) and `normalpen` (+$6C), and
 # `CombatSpellEffect`'s resistance roll, the dword `Realm` (+$34) (`F250.2.combat.reconstruction.md`;
 # `Combat.ResolutionHelpers.pas`, `inferred_SpellEntryT`); and `CombatSummonUnit`, `Realm` and the
-# dword `summonedunit` (+$8C) (`Spells.CombatSummonUnit.pas`). Each (member, offset, kind), an
+# dword `summonedunit` (+$8C) (`Spells.CombatSummonUnit.pas`); and the click's `DamageSpell`, the
+# dwords `Attack` (+$48) and `hitchance` (+$60) and the Booleans `Doom`, `Piercing`, `Lightning`,
+# `Area`, `irrecoverable` and `undeaddamage` (`Spells.DamageSpells.pas`, `SpellTableT`). Each (member, offset, kind), an
 # `integer` a dword and a `boolean` a byte holding 0 or 1. Stated as the list of each member over
 # sp = 0..400, `@Vars@SpellTable.<member>`.
 SPELL_TABLE = (0x708164, '@Vars@SpellTable', 401, 0xB8, (
@@ -171,7 +179,10 @@ SPELL_TABLE = (0x708164, '@Vars@SpellTable', 401, 0xB8, (
     ('Nonhero', 0x5D, 'boolean'), ('EnchantmentID', 0x90, 'integer'), ('savepen', 0x4C, 'integer'),
     ('Undeadpen', 0x64, 'integer'), ('fantasticpen', 0x68, 'integer'),
     ('normalpen', 0x6C, 'integer'), ('Realm', 0x34, 'integer'),
-    ('summonedunit', 0x8C, 'integer')))
+    ('summonedunit', 0x8C, 'integer'), ('Attack', 0x48, 'integer'), ('Doom', 0x51, 'boolean'),
+    ('Piercing', 0x52, 'boolean'), ('Lightning', 0x53, 'boolean'), ('Area', 0x54, 'boolean'),
+    ('hitchance', 0x60, 'integer'), ('irrecoverable', 0x94, 'boolean'),
+    ('undeaddamage', 0x95, 'boolean')))
 T_BOOLEAN = 0x30   # TD32 type index of `Boolean`
 # `@Vars@Rangedtypedata` (slot $70A144): 16-byte entries, 1-based, of which
 # `@Units@Ismagicalranged` reads byte +$0D and `@Units@Ismissileranged` byte +$0C for rt in 1..100
@@ -294,14 +305,6 @@ def loaded_vars(m, data):
         if any(f > 1 for f in flags):
             raise SystemExit(f'{name}: an {field} byte is neither 0 nor 1')
         out[f'{name}.{field}'] = flags
-    name, members = SPELL_ZERO_TAGS
-    if name not in data:
-        raise SystemExit(f'no TD32 data symbol {name}')
-    for field, member in members:
-        tag = m.read(data[name][0] + member, 1)[0]
-        if tag > 1:
-            raise SystemExit(f'{name}[0].{field} is neither 0 nor 1')
-        out[f'{name}[0].{field}'] = tag
     slot, name, count, stride, members = SPELL_TABLE
     if name not in data or m.u32(slot) != data[name][0]:
         raise SystemExit(f'slot {slot:#x} does not hold the address of {name}')

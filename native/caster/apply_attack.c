@@ -117,14 +117,38 @@ static int64_t ResistanceRoll_threshold(CasterEngineState *g,int64_t u,int64_t r
     "ResistanceRoll: the threshold overflows ($00595D08).");
 }
 
+// A `@Vars@SpellTable` entry's members that `DamageSpell` and `EffectiveDefense` read
+// (`Spells.DamageSpells.pas`, `SpellTableT`; `Combat.ResolutionHelpers.pas`, `Realm`), the table's
+// VAR_SPELLTABLE_<MEMBER>[sp]. The click's calls name Wall of Fire (87), which `FirewallEffect`
+// deals, Immolation (99), which `ApplyAttack` adds ($005B2527), and `ApplyAttack`'s 0.
+typedef struct {
+  int64_t id,realm,attack,hitchance;
+  int illusion,doom,piercing,lightning,area,poison,fire,cold,missile,stoning,death,nonmagic,
+    corporeal,irrecoverable,undeaddamage;
+} SpellEntry;
+#define S_WALL_OF_FIRE 87
+#define S_IMMOLATION 99
+// `@Vars@SpellTable[sp]`, `array[0..400]`.
+static SpellEntry spell_entry(int64_t sp){
+  if(sp<0||sp>400)HALT("@Vars@SpellTable: the spell is outside its [0..400].");
+  return (SpellEntry){sp,VAR_SPELLTABLE_REALM[sp],VAR_SPELLTABLE_ATTACK[sp],
+    VAR_SPELLTABLE_HITCHANCE[sp],VAR_SPELLTABLE_ILLUSION[sp],VAR_SPELLTABLE_DOOM[sp],
+    VAR_SPELLTABLE_PIERCING[sp],VAR_SPELLTABLE_LIGHTNING[sp],VAR_SPELLTABLE_AREA[sp],
+    VAR_SPELLTABLE_POISON[sp],VAR_SPELLTABLE_FIRE[sp],VAR_SPELLTABLE_COLD[sp],
+    VAR_SPELLTABLE_MISSILE[sp],VAR_SPELLTABLE_STONING[sp],VAR_SPELLTABLE_DEATH[sp],
+    VAR_SPELLTABLE_NONMAGIC[sp],VAR_SPELLTABLE_CORPOREAL[sp],VAR_SPELLTABLE_IRRECOVERABLE[sp],
+    VAR_SPELLTABLE_UNDEADDAMAGE[sp]};
+}
+
 // `@Units@EffectiveDefense(u, flags, ismagic, extradef, spellid, ismissile, isbreath, islightning,
-// isfire, isranged, ismagic2)` ($005965C8..$00596848), on its own copy of the flags. ApplyAttack's
-// spell ID is 0, whose `SpellTable` tags it reads unguarded (`Combat.ResolutionHelpers.R5.2e.evidence.md`).
+// isfire, isranged, ismagic2)` ($005965C8..$00596848), on its own copy of the flags. It reads the
+// `SpellTable` tags of `spellid` unguarded, ApplyAttack's 0 among them
+// (`Combat.ResolutionHelpers.R5.2e.evidence.md`).
 static int64_t EffectiveDefense(CasterEngineState *g,int64_t u,AttackFlags flags,int ismagic,
   int64_t extradef,int64_t spellid,int ismissile,int isbreath,int islightning,int isfire,
   int isranged,int ismagic2){
   const Rec_Units *c=calc_unit(g,u);
-  if(spellid!=0)NOT_PORTED("EffectiveDefense for a spell ID other than ApplyAttack's 0");
+  const SpellEntry spell=spell_entry(spellid);
   int64_t result=checked_add(c->defense,extradef,
     "EffectiveDefense: the defense overflows ($00596622).");    // $00596612..$00596622
   if(flags.illusion&&c->illusionimmunity)flags.illusion=0;      // $00596625..$00596637
@@ -137,14 +161,16 @@ static int64_t EffectiveDefense(CasterEngineState *g,int64_t u,AttackFlags flags
   if(c->EnchantmentFlags[ENC_ELEMENTAL_ARMOR-1]&&(ismagic2||isbreath))  // $00596693..$005966AE
     result=checked_add(result,VAR_ELEMENTALARMORDEFENSEBONUS,
       "EffectiveDefense: Elemental Armor overflows.");
-  // Bless's block ($005966B8..$00596700) tests `spellid > 0`, which spell ID 0 fails.
+  if(c->EnchantmentFlags[ENC_BLESS-1]&&ismagic2&&spellid>0&&
+     (spell.realm==REALM_CHAOS||spell.realm==REALM_DEATH))   // $005966B8..$00596700
+    result=checked_add(result,VAR_BLESSDEFENSEBONUS,"EffectiveDefense: Bless overflows.");
   if(c->lightningresist&&islightning)flags.armorpiercing=0;     // $0059670A..$00596718
   if(flags.armorpiercing)result=delphi_div(result,2,
     "EffectiveDefense: Armor Piercing's division.");            // $00596722..$0059672D
-  if(c->Fireimmunity&&VAR_SPELLTABLE0_FIRE)result=100;          // $00596730..$00596762
+  if(c->Fireimmunity&&spell.fire)result=100;                    // $00596730..$00596762
   if(c->Fireimmunity&&isfire)result=100;                        // $00596769..$00596777
-  if(c->coldimmunity&&VAR_SPELLTABLE0_COLD)result=100;          // $0059677E..$005967B0
-  if(c->poisonimmunity&&VAR_SPELLTABLE0_POISON)result=100;      // $005967B7..$005967E9
+  if(c->coldimmunity&&spell.cold)result=100;                    // $0059677E..$005967B0
+  if(c->poisonimmunity&&spell.poison)result=100;                // $005967B7..$005967E9
   if(c->magicimmunity&&ismagic2)result=100;                     // $005967F0..$005967FE
   if(c->missileImmunity&&ismissile)result=100;                  // $00596805..$00596813
   if(!ismagic&&c->weaponimmunity)                               // $0059681A..$00596833
@@ -335,4 +361,95 @@ static void ApplyAttack_call(CasterEngineState *g,int64_t au,int64_t du,int64_t 
   call->supernatural=aflags.supernatural&&def<80;               // false targets $005B308E
   call->createundead=a->createundead&&!d->magicimmunity&&!d->deathimmunity;  // $005B318E
   call->bloodsucker=a->bloodsucker!=0;                          // $005B325D
+}
+
+// `@Combat@CombatDistance(x, y, x2, y2)` ($005BB1CC..$005BB232, `Combat.CallClosureHelpers.pas`),
+// the Chebyshev distance of two squares, and `@Combat@CombatDistanceUnit(u, u2)` ($005BB234..$005BB2FE,
+// `Combat.ResolutionHelpers.pas`) of the units' persistent squares.
+static int64_t CombatDistanceUnit(CasterEngineState *g,int64_t u,int64_t u2){
+  const Rec_BaseUnits *a=base_unit(g,u),*b=base_unit(g,u2);
+  int64_t dx=a->cox-b->cox,dy=a->coy-b->coy;
+  if(dx<0)dx=-dx;
+  if(dy<0)dy=-dy;
+  return dx>dy?dx:dy;
+}
+
+// `@Combat@RangedPenalty(au, du)` ($005B1800..$005B1927, `Combat.ResolutionHelpers.pas`): the To
+// Hit a ranged attack loses to distance.
+static int64_t RangedPenalty(CasterEngineState *g,int64_t au,int64_t du){
+  const Rec_Units *a=calc_unit(g,au);
+  int64_t result=0;
+  int64_t dist=CombatDistanceUnit(g,au,du);                     // $005B1817
+  if(a->ishero&&!VAR_HERONORANGEPENALTY)dist=0;                 // $005B183D..$005B1859
+  if(Ismagicalranged(a->rangedtype)&&!VAR_MAGICNORANGEPENALTY)dist=0;  // $005B185C..$005B189C
+  if(dist>=VAR_RANGEDPENALTYSTARTS){                            // $005B189F
+    dist-=VAR_RANGEDPENALTYSTARTS;                              // $005B18B2
+    if(a->longrange)dist=0;                                     // $005B18DA..$005B18EC
+    result=checked_add(checked_mul(delphi_div(dist,VAR_RANGEDPENALTYGAP,
+      "RangedPenalty: the gap's division."),VAR_RANGEDPENALTYGROWTH,
+      "RangedPenalty: the growth overflows."),VAR_RANGEDPENALTYBASE,
+      "RangedPenalty: the penalty overflows.");                 // $005B18EF..$005B191D
+  }
+  return result;
+}
+
+// One `DamageSpell(u, sp, stroverride)` call ($005C10E8..$005C1954, `Spells.DamageSpells.pas`) as
+// the records fix it: everything its result reads but the target's row, whose living figures are
+// its attack count (DamageSpell_outcomes, native/caster/frontier_steps.c).
+typedef struct {
+  int64_t sp;
+  int immune;               // Magic Immunity's exit with the zero record ($005C12E5..$005C133D)
+  int doom;                 // the Doom flag, the spell's or Black Sleep's ($005C1629..$005C165B)
+  int64_t str,hitchance,def,todef,invulnerability;
+  int kind;                 // the result's one category, DAMAGE_* ($005C18B6..$005C1926)
+} DamageSpellCall;
+
+// Chaos Conjunction's scaled spells (`SChaosConjunctionScaled`, $005C1930..$005C1948).
+static int chaos_conjunction_scaled(int64_t sp){
+  static const int64_t scaled[]={7,13,42,50,83,91,96,99,104,122,177};
+  for(int k=0;k<(int)(sizeof scaled/sizeof scaled[0]);k++)if(scaled[k]==sp)return 1;
+  return 0;
+}
+
+// `DamageSpell(u, sp, stroverride)` ($005C10E8..$005C1954) up to its attacks, from unit `u`'s
+// records, into `call`. Chaos Conjunction is `GD.Events[2].startturn` (`CoM2 binary - unit
+// recalculation.md`, *Global enchantments*). Its `Trunc(str * 1.34)` multiplies by the 80-bit
+// constant at $005C1948, whose mantissa $AB851EB851EB851F is the nearest above 1.34, so for a
+// strength of Integer range the product rounds to no value below str * 134 / 100, and its
+// truncation is that quotient's toward zero. Warp Lightning (sp 101) and the non-area spill
+// ($005C1750..$005C188C) are not ported: Wall of Fire and Immolation carry `Area`.
+static void DamageSpell_call(CasterEngineState *g,int64_t u,int64_t sp,int64_t stroverride,
+                             DamageSpellCall *call){
+  const Rec_Units *c=calc_unit(g,u);
+  const SpellEntry entry=spell_entry(sp),*spell=&entry;
+  *call=(DamageSpellCall){.sp=sp};
+  int64_t str=spell->attack;                                    // $005C110F..$005C1132
+  if(stroverride!=0)str=stroverride;                            // $005C1135..$005C113E
+  if(g->GD.Events_2_startturn>0&&sp<=183&&chaos_conjunction_scaled(sp)){  // $005C1141..$005C118D
+    int64_t magnitude=checked_mul(str<0?-str:str,134,"DamageSpell: Chaos Conjunction's product.")/100;
+    str=str<0?-magnitude:magnitude;
+  }
+  AttackFlags flags={0};                                        // $005C11AF..$005C11DF
+  if(spell->illusion)flags.illusion=1;                          // $005C11DF..$005C1209
+  if(spell->doom)flags.doom=1;                                  // $005C1233..$005C125D
+  if(spell->piercing)flags.armorpiercing=1;                     // $005C125D..$005C1287
+  if(spell->lightning)flags.armorpiercing=!c->lightningresist;  // $005C1287..$005C12E5
+  if(c->magicimmunity&&!spell->nonmagic){call->immune=1;return;}  // $005C12E5..$005C133D
+  if(sp==101)NOT_PORTED("DamageSpell's Warp Lightning ($005C1190..$005C11AF, $005C1355..$005C1361)");
+  if(!spell->area)NOT_PORTED("DamageSpell's non-area spill ($005C1750..$005C188C)");
+  int64_t def=EffectiveDefense(g,u,flags,1,0,sp,0,0,0,0,1,!spell->nonmagic);  // $005C1361..$005C13A9
+  if(spell->cold&&c->coldimmunity)def=100;                      // $005C13AC..$005C1407
+  if(spell->fire&&c->Fireimmunity)def=100;                      // $005C1407..$005C1462
+  if(spell->missile&&c->missileImmunity)def=100;                // $005C1462..$005C14BD
+  if(spell->poison&&c->poisonimmunity)def=100;                  // $005C14BD..$005C1518
+  if(spell->death&&c->deathimmunity)def=100;                    // $005C1518..$005C1573
+  if(spell->stoning&&c->stoningimmunity)def=100;                // $005C1573..$005C15CE
+  if(spell->corporeal&&c->noncorporeal)def=100;                 // $005C15CE..$005C1629
+  if(c->EnchantmentFlags[ENC_BLACK_SLEEP-1])flags.doom=1;       // $005C1629..$005C165B
+  call->doom=flags.doom;
+  call->str=str;call->hitchance=spell->hitchance;call->def=def;call->todef=c->defendchance;
+  call->invulnerability=c->EnchantmentFlags[ENC_INVULNERABILITY-1]?
+    VAR_INVULNERABILITYDAMAGEREDUCTION:0;                       // $005C1702..$005C1741
+  call->kind=spell->irrecoverable?DAMAGE_irrecoverable:spell->undeaddamage?DAMAGE_undead:
+    DAMAGE_normal;                                              // $005C18B6..$005C1926
 }
