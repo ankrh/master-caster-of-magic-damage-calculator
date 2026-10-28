@@ -8,12 +8,13 @@
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
 // MASTER.CAS's `GEPowerLink`, `GETimeStop`, `GEFairyRing` and `GESeismicMastery`, and its spell
-// ids `SSeismicMastery` and Lycanthropy's (spells.ini [173]).
+// ids `SSeismicMastery`, Chaos Channels' (spells.ini [93]) and Lycanthropy's ([173]).
 #define GE_POWER_LINK 6
 #define GE_TIME_STOP 7
 #define GE_FAIRY_RING 8
 #define GE_SEISMIC_MASTERY 9
 #define SP_SEISMIC_MASTERY 34
+#define SP_CHAOS_CHANNELS 93
 #define SP_LYCANTHROPY 173
 // The spells whose bodies stand between the group 1/15 arm's continuation and its recalculation:
 // Destiny's (spells.ini [229]) and Wraith Form's ([168]).
@@ -145,10 +146,13 @@ static void SpellEffect_common_tail(CasterEngineState *g,int64_t sp,int64_t w,
 // cast's flag, its cost with the caster's `CurrentCasting` set to it, Power Link's gain, the
 // dispatch to the spell's arm, and the common tail. The arms ported are the unit enchantments' of
 // groups 1 and 15 (F250.2.overland-store.reconstruction.md, the store;
-// F250.2.truesight-continuation.reconstruction.md, *Overland group-1 continuation*), but for
-// Destiny's and Wraith Form's bodies, and Lycanthropy's; the dispatch halts where it reaches
-// another. `cause` is the translation's: the cause of the store the arm makes, its request's.
-static void SpellEffect(CasterEngineState *g,int64_t sp,int64_t w,int32_t cause){
+// F250.2.truesight-continuation.reconstruction.md, *Overland group-1 continuation*), with
+// Destiny's body (F276-source.evidence.md) but not Wraith Form's (F299.evidence.md), Chaos
+// Channels' (F346.evidence.md) and Lycanthropy's; the dispatch halts where it reaches another.
+// `cause` is the translation's: the cause of the store the arm makes, its request's. `drawn` is the
+// enchantment the outcome of the arm's random draw stores, which the request states (CLAUDE.md,
+// *Rulings*), 0 for a request that states none.
+static void SpellEffect(CasterEngineState *g,int64_t sp,int64_t w,int32_t cause,int64_t drawn){
   ROUTINE();
   PUT(&g->Vars,SpellHadEffect,1,CAUSE_OVERLAND_CAST,0x005C480D);
   Rec_Wizards *caster=wizard_record(g,w);
@@ -182,8 +186,11 @@ static void SpellEffect(CasterEngineState *g,int64_t sp,int64_t w,int32_t cause)
       PUT(calc_unit(g,u),settlertox,-1,cause,0x005C4E19);
       PUT(calc_unit(g,u),settlertoy,-1,cause,0x005C4E4C);
     }
-    if(sp==SP_DESTINY)                                          // $005C4E57..$005C4E64
-      NOT_PORTED("SpellEffect's Destiny body ($005C4E64..$005C4F05)");
+    if(sp==SP_DESTINY){                                         // $005C4E57
+      RemoveNormalUniteffects(g,u,cause);                       // $005C4E6B
+      const Rec_BaseUnits *d=base_unit(g,u);
+      RecalculateUnits(g,0,d->plane,d->overlandx,d->overlandy); // $005C4E70..$005C4F00
+    }
     if(sp==SP_WRAITH_FORM)                                      // $005C4F05..$005C4F12
       NOT_PORTED("SpellEffect's Wraith Form body ($005C4F12..$005C4FA2)");
     const Rec_BaseUnits *b=base_unit(g,u);
@@ -191,7 +198,12 @@ static void SpellEffect(CasterEngineState *g,int64_t sp,int64_t w,int32_t cause)
     SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost);          // $005C5037
     return;
   }
-  if(sp==93)NOT_PORTED("SpellEffect's arm for spell 93 ($005C5042..$005C505A)");  // $005C503C
+  if(sp==SP_CHAOS_CHANNELS){                                    // $005C503C
+    ChaosChannelsEffect(g,g->Vars.SpellTargetUnit,drawn,cause); // $005C5049
+    RecalculateUnit(g,g->Vars.SpellTargetUnit);                 // $005C5055
+    SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost);          // $005C505A
+    return;
+  }
   if(sp==SP_LYCANTHROPY){                                       // $005C505F
     WereWolfEffect(g,g->Vars.SpellTargetUnit);                  // $005C506F
     RecalculateUnit(g,g->Vars.SpellTargetUnit);                 // $005C507B

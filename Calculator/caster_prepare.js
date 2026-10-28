@@ -127,6 +127,32 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
   // `WarpCreatureEffect`'s draw, which never picks an outcome the unit already has.
   0x005C8E8D: name => `this unit already has every outcome of ${name}`,
   0x005C8EDB: name => `this unit already has ${name}`,
+  0x0053DD65: name => `only normal units may have ${name} cast on them, and this unit's type is `
+    + 'Fantastic',
+  0x0053E408: () => 'this unit already has a Chaos Channels outcome',
+  0x0053DFB9: name => `${name} cannot be cast on a unit that founds outposts`,
+  // Destiny's `RemoveNormalUniteffects` call, which clears a Chaos Channels outcome cast before it.
+  0x005C4E6B: name => `Destiny, cast after ${name}, removes it`,
+  // The tests of Chaos Channels' draw (`ChaosChannelsEffect`), which no draw passes for the
+  // outcome the control states (CLAUDE.md, *Rulings*).
+  0x005C41C7: name => `${name} is never drawn for a unit that already flies`,
+  0x005C4234: name => `${name} is never drawn for a unit that has Fire Breath`,
+  0x005C4275: name => `${name} is never drawn for a unit with a ranged attack`,
+  // The raising's tests, which the Undead marker and Animated earlier's Necromancy way pass
+  // (CLAUDE.md, *Rulings*; `Combatend`, F867.evidence.md T2 and T3).
+  0x005B64F9: name => `${name} states a raising after combat, which skips a Non-Corporeal unit`,
+  0x005B652B: name => `${name} states a raising after combat, which skips a unit with Death `
+    + 'Immunity',
+  0x005B655D: name => `${name} states a raising after combat, which skips a unit with Magic `
+    + 'Immunity',
+  0x005B6657: name => `${name} states a raising after combat, which skips a hero`,
+  0x005B5A11: name => `${name} states Necromancy's raising, which skips a hero`,
+  // `GetReviveTargets`' Animate Dead tests, which Animated earlier's Animate Dead way passes.
+  0x005BF2EC: name => `${name} states an Animate Dead return, which skips a hero`,
+  0x005BF31E: name => `${name} states an Animate Dead return, which skips a Combat Summoned unit`,
+  0x005BF350: name => `${name} states an Animate Dead return, which skips an Undead unit`,
+  0x005BF3B0: name => `${name} states an Animate Dead return, which skips another player's unit `
+    + 'with Magic Immunity',
 });
 
 // The no-effect marks of the prepared cards `prepared` (casterPrepareCards), each

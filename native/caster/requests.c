@@ -6,8 +6,9 @@
 // effect is applied by calling the routine the engine applies it with, followed by its caller's
 // continuation). The screens are native/caster/spelltargeting.c's. The overland effect is
 // `SpellEffect` (native/caster/spelleffect.c) and the combat effect `CombatSpellEffect`
-// (native/caster/combat_spells.c), each of which halts at every arm it does not port; the Undead
-// marker and the combat-stage returns are not ported yet (`undead_marker`, `combat_return`). The
+// (native/caster/combat_spells.c), each of which halts at every arm it does not port. The Undead
+// marker and Animated earlier are no casts: each is a stage the Rulings state (`undead_marker`,
+// `animated_earlier`). The combat-stage returns are not ported yet (`combat_return`). The
 // translation's support table lists the requests the module executes (CASTER_SUPPORT_TABLES,
 // Calculator/caster_translate.js).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
@@ -60,15 +61,32 @@ static void request_outcome(CasterEngineState *g,int r,int outcome,int64_t site,
 // ($005C47E4, F853.3.evidence.md: the overland cast's effect, with the caster's player;
 // native/caster/spelleffect.c) on its target `SpellTargetUnit`, through its common tail. The cast
 // starts with `SpellHadEffect` clear, as the cast-start routine `InitializeSpellCasting` leaves it
-// ($005BEF4F, F853.3.evidence.md), which is not ported. Its stores name the request's `cause`.
-// Returns whether it stored the effect: `SpellEffect` halts at every arm it does not port.
-static int overland_effect(CasterEngineState *g,int64_t sp,int64_t w,int64_t u,int32_t cause){
+// ($005BEF4F, F853.3.evidence.md), which is not ported. Its stores name the request's `cause`, and
+// its random draw's outcome is the request's `drawn`. Returns whether it stored the effect: `SpellEffect`
+// halts at every arm it does not port.
+static int overland_effect(CasterEngineState *g,int64_t sp,int64_t w,int64_t u,int32_t cause,
+                           int64_t drawn){
   PUT_STATED(&g->Vars,SpellTargetUnit,u,CAUSE_CONVENTION,
     "convention:a request's target is the card's unit");
   PUT_STATED(&g->Vars,SpellHadEffect,0,CAUSE_CONVENTION,
     "convention:a request's cast starts as InitializeSpellCasting leaves it");
-  SpellEffect(g,sp,w,cause);
+  SpellEffect(g,sp,w,cause,drawn);
   return 1;
+}
+
+// The refusal of the outcome request `rq` states of its spell's random draw on unit `u` (CLAUDE.md,
+// *Rulings*: an outcome the engine's draw can never produce for the unit is refused, as the
+// engine's own redraw would refuse it): the address of the effect routine's test that makes it
+// draw again, 0 where the draw stands or the request states none (`drawn` 0). Chaos Channels' draw is
+// `ChaosChannelsEffect`'s (native/caster/spells.c), whose test reads only the unit's persistent
+// record, which the cast does not write before it.
+static int64_t stated_draw_refusal(CasterEngineState *g,const CasterRequest *rq,int64_t u){
+  if(!rq->drawn)return 0;
+  if(rq->spell!=SP_CHAOS_CHANNELS)HALT("stated_draw_refusal: the request states a draw of a spell "
+    "whose overland effect makes none.");
+  const int64_t i=ChaosChannelsDrawOf(rq->drawn);
+  if(i<0)HALT("stated_draw_refusal: no draw of Chaos Channels stores the request's outcome.");
+  return ChaosChannelsDrawRefusal(g,u,i);
 }
 
 // The effect of a combat request admitted on its target `SpellTargetUnit`:
@@ -88,14 +106,126 @@ static int64_t combat_effect(CasterEngineState *g,int64_t sp,int32_t cause,int64
   return CombatSpellEffect(g,sp,cause,drawn);
 }
 
-// The Undead marker's stage (CLAUDE.md, *Rulings*: the CoM2 Undead marker): its admission, of a unit
-// not a hero and not combat-summoned whose record at the marker's stage, without the card's
-// requests that are not conversions, is not Non-Corporeal, Death Immune or Magic Immune; then the
-// raising's stores of base `EncUndead` and Death Immunity ($005B6718, $005B6744,
-// F867.evidence.md). Returns whether it admitted the unit.
+static int run_overland_request(CasterEngineState *g,const CasterPreparation *in,int r,int stage);
+
+// The engine state the overland stages start from, the card's unit as the translation states it
+// before any request (run_overland_stages), and a trial built from it (raising_refusal).
+static CasterEngineState stages_start,raising_trial;
+
+// The raising's refusal of unit `u` on its record at the stage of the conversion request `r`,
+// without the card's requests that are not conversions (CLAUDE.md, *Rulings*: the CoM2 Undead
+// marker): the address of `Combatend`'s first test, in its order, that refuses the unit, 0 where
+// the raising takes it (F867.evidence.md T3: calculated not Non-Corporeal, not Death Immune and not
+// Magic Immune, ..., not a hero; the Black Sleep test and the casting-skill test are taken as
+// passed). The record is the one the stages start from, with each conversion admitted before `r`
+// cast on it again, and recalculated, as every unit is between one stage's casts and the next's;
+// the trial leaves the engine state and its trace as they were.
+static int64_t raising_refusal(CasterEngineState *g,const CasterPreparation *in,int r,int64_t u){
+  raising_trial=stages_start;
+  CasterEngineState *t=&raising_trial;
+  int32_t mark=trace_mark();
+  for(int k=0;k<r;k++){
+    if(!g->outcome_admitted[k])continue;
+    const CasterRequest *rq=&in->requests[k];
+    if(rq->undead_marker||rq->animated_earlier)
+      HALT("raising_refusal: a stage that states a raised unit precedes another.");
+    if(!run_overland_request(t,in,k,0))
+      HALT("raising_refusal: a conversion the stages admitted is refused without the other "
+        "requests.");
+  }
+  RecalculateUnit(t,u);
+  const Rec_Units *c=calc_unit(t,u);
+  int64_t site=0;
+  if(c->noncorporeal)site=0x005B64F9;                           // $005B64F9
+  else if(c->deathimmunity)site=0x005B652B;                     // $005B652B
+  else if(c->magicimmunity)site=0x005B655D;                     // $005B655D
+  else if(c->ishero)site=0x005B6657;                            // $005B6657
+  trace_rewind(mark);
+  return site;
+}
+
+// A stage that states a raised or animated unit (undead_marker, animated_earlier): its outcome at
+// request `r` from the stage `stage`, refused at `site` or, with `site` 0, stored. It is no cast,
+// so it has no caster. Returns whether it stored.
+static int stated_stage_outcome(CasterEngineState *g,int r,int64_t site,int stage){
+  if(site){
+    request_outcome(g,r,REQUEST_OUTCOME_REFUSED,site,stage,-1,1);
+    return 0;
+  }
+  request_outcome(g,r,REQUEST_OUTCOME_STORED,0,stage,-1,1);
+  return 1;
+}
+
+// The card's unit is the one a city or `NewUnit` made overland (native/caster/prepare.c): no card
+// states a Combat Summoned unit in this translation, which these stages refuse (CLAUDE.md,
+// *Rulings*).
+static void stated_stage_unit_check(CasterEngineState *g,int64_t u){
+  if(base_unit(g,u)->combatsummoned)
+    HALT("A stage that states a raised or animated unit meets a combat-summoned unit.");
+}
+
+// The Undead marker's stage (CLAUDE.md, *Rulings*: the CoM2 Undead marker): a unit `Combatend`
+// raised as Undead after an earlier combat. It is admitted on a unit that is not a hero and not
+// Combat Summoned whose record at the marker's stage, without the card's requests that are not
+// conversions, the raising takes (raising_refusal). An admitted stage makes the raising's stores of
+// base `EncUndead` and Death Immunity ($005B6718, $005B6744, F867.evidence.md), with the marker's
+// cause, and the unit is recalculated, as every unit is before the next stage's casts. Returns
+// whether it admitted the unit.
 static int undead_marker(CasterEngineState *g,const CasterPreparation *in,int r,int stage){
-  (void)g;(void)in;(void)r;(void)stage;
-  NOT_PORTED("The CoM2 Undead marker's stage (CLAUDE.md, Rulings; F867.evidence.md)");
+  const CasterRequest *rq=&in->requests[r];
+  int64_t u=request_target(in,rq);
+  stated_stage_unit_check(g,u);
+  if(!stated_stage_outcome(g,r,raising_refusal(g,in,r,u),stage))return 0;
+  Rec_BaseUnits *b=base_unit(g,u);
+  PUT_STATED_AT(b,EnchantmentFlags,ENC_UNDEAD-1,1,rq->cause,
+    "ruling:the Undead marker's stage makes the raising's EncUndead store ($005B6718)");
+  PUT_STATED(b,deathimmunity,1,rq->cause,
+    "ruling:the Undead marker's stage makes the raising's Death Immunity store ($005B6744)");
+  RecalculateUnit(g,u);
+  return 1;
+}
+
+// Animated earlier's stage (CLAUDE.md, *Rulings*: the CoM2 Animated earlier control), a unit an
+// earlier combat animated, which survived it, in the way the request states:
+// - Necromancy (1): Necromancy animated the unit at that combat's end and the raising copied it to
+//   the card's side. It is admitted on a unit that Necromancy's pass admits, one not a hero
+//   ($005B5A11, the budget taken as having sufficed), and that the raising takes at this stage
+//   (raising_refusal). An admitted stage makes the copy's stores of base `EncAnimated`, `EncUndead`
+//   and Death Immunity ($005B5B2D, $005B6718, $005B6744, F867.evidence.md).
+// - Animate Dead (2): the card's side returned the unit with Animate Dead in that combat. It is
+//   admitted where `GetReviveTargets` admits a unit (revive_candidate_refusal,
+//   native/caster/spelltargeting.c), on its record at this stage. An admitted stage makes the
+//   return's persistent stores, overland `EncAnimated` and `EncUndead` ($005CD41B, $005CD44B,
+//   F856.1.evidence.md).
+// The stores name the control's cause, and the unit is then recalculated, as every unit is before
+// the next stage's casts. Returns whether it admitted the unit.
+static int animated_earlier(CasterEngineState *g,const CasterPreparation *in,int r,int stage){
+  const CasterRequest *rq=&in->requests[r];
+  int64_t u=request_target(in,rq);
+  stated_stage_unit_check(g,u);
+  Rec_BaseUnits *b=base_unit(g,u);
+  if(rq->animated_earlier==1){
+    int64_t site=b->ishero?0x005B5A11:raising_refusal(g,in,r,u);
+    if(!stated_stage_outcome(g,r,site,stage))return 0;
+    PUT_STATED_AT(b,EnchantmentFlags,ENC_ANIMATED-1,1,rq->cause,
+      "ruling:Animated earlier's Necromancy stage makes Necromancy's EncAnimated store "
+      "($005B5B2D)");
+    PUT_STATED_AT(b,EnchantmentFlags,ENC_UNDEAD-1,1,rq->cause,
+      "ruling:Animated earlier's Necromancy stage makes the raising's EncUndead store ($005B6718)");
+    PUT_STATED(b,deathimmunity,1,rq->cause,
+      "ruling:Animated earlier's Necromancy stage makes the raising's Death Immunity store "
+      "($005B6744)");
+  } else if(rq->animated_earlier==2){
+    if(!stated_stage_outcome(g,r,revive_candidate_refusal(g,u,0,0xC3),stage))return 0;
+    PUT_STATED_AT(b,OverlandEnchantmentFlags,ENC_ANIMATED-1,1,rq->cause,
+      "ruling:Animated earlier's Animate Dead stage makes the return's EncAnimated store "
+      "($005CD41B)");
+    PUT_STATED_AT(b,OverlandEnchantmentFlags,ENC_UNDEAD-1,1,rq->cause,
+      "ruling:Animated earlier's Animate Dead stage makes the return's EncUndead store "
+      "($005CD44B)");
+  } else HALT("animated_earlier: the request states no way of Animated earlier.");
+  RecalculateUnit(g,u);
+  return 1;
 }
 
 // A combat-stage conversion, Raise Dead or Animate Dead: the card's unit killed by regular damage
@@ -120,12 +250,17 @@ static int run_overland_request(CasterEngineState *g,const CasterPreparation *in
   ScreenResult screen=SpellInvalidConditions(g,rq->spell,w);
   if(screen.result)screen=ValidUnitSpellTarget(g,w,u,rq->spell);
   else screen.result=-1;
+  if(screen.result==SPT_VALID){
+    int64_t site=stated_draw_refusal(g,rq,u);
+    if(site)screen=(ScreenResult){-1,site};
+  }
   if(screen.result!=SPT_VALID){
     if(g->outcome[r]!=REQUEST_OUTCOME_STORED)
       request_outcome(g,r,REQUEST_OUTCOME_REFUSED,screen.site,stage,w,1);
     return 0;
   }
-  if(!overland_effect(g,rq->spell,w,u,rq->cause))HALT("run_overland_request: the effect stored nothing.");
+  if(!overland_effect(g,rq->spell,w,u,rq->cause,rq->drawn))
+    HALT("run_overland_request: the effect stored nothing.");
   request_outcome(g,r,REQUEST_OUTCOME_STORED,0,stage,w,1);
   return 1;
 }
@@ -165,9 +300,11 @@ static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,i
 // Whether request `r` is cast overland: a spell that can be cast overland is modelled as an
 // overland cast, and one that cannot as a combat cast (CLAUDE.md, *Rulings*), except where the card
 // states it cast in combat (`combat`: CoM2 Discipline's card states the layer, CLAUDE.md,
-// *Rulings*). The Undead marker is no cast, and a marked global is a combat enchantment.
+// *Rulings*). The Undead marker and Animated earlier are no casts, and a marked global is a combat
+// enchantment.
 static int request_is_overland(const CasterRequest *rq){
-  return !rq->undead_marker&&rq->side!=-1&&!rq->combat&&IsOverlandSpell(rq->spell);
+  return !rq->undead_marker&&!rq->animated_earlier&&rq->side!=-1&&!rq->combat
+    &&IsOverlandSpell(rq->spell);
 }
 // Whether request `r` is a conversion of the combat stage, Raise Dead or Animate Dead (CLAUDE.md,
 // *Rulings*).
@@ -185,24 +322,64 @@ static void run_overland_stage(CasterEngineState *g,const CasterPreparation *in,
   }
 }
 
+// The overland enchantment a stored overland request `rq` keeps on the persistent record while it
+// is in effect: its spell's (`SpellIDToUnitEnchantment`), or for a Chaos Channels outcome the
+// outcome's (`ChaosChannelsEffect`, native/caster/spells.c), as an index into
+// `OverlandEnchantmentFlags`.
+static int64_t request_overland_flag(const CasterRequest *rq){
+  if(rq->spell==SP_CHAOS_CHANNELS){
+    if(ChaosChannelsDrawOf(rq->drawn)<0)
+      HALT("request_overland_flag: a Chaos Channels request states no outcome.");
+    return rq->drawn-1;
+  }
+  int64_t e=SpellIDToUnitEnchantment(rq->spell);
+  if(e<1||e>100)HALT("request_overland_flag: the request's spell stores no unit enchantment.");
+  return e-1;
+}
+
+// The requests the admitted conversion `r` took out of effect (CLAUDE.md, *Rulings*: a request's
+// effect is the one its last admitting stage left): each stored overland request whose enchantment
+// the conversion's stage cleared, as Destiny's `RemoveNormalUniteffects` call ($005C4E6B,
+// F276-source.evidence.md) clears twelve of them. Such a request that is no conversion is no longer
+// stored, and the stage after the conversion casts it again; a conversion, which runs once, is
+// refused at the clearing call.
+static void requests_out_of_effect(CasterEngineState *g,const CasterPreparation *in,int r){
+  const CasterRequest *conversion=&in->requests[r];
+  const Rec_BaseUnits *b=base_unit(g,request_target(in,conversion));
+  for(int k=0;k<in->request_count;k++){
+    const CasterRequest *rq=&in->requests[k];
+    if(k==r||g->outcome[k]!=REQUEST_OUTCOME_STORED||!request_is_overland(rq))continue;
+    if(b->OverlandEnchantmentFlags[request_overland_flag(rq)])continue;
+    if(conversion->spell!=SP_DESTINY)
+      HALT("requests_out_of_effect: a conversion other than Destiny cleared a stored request.");
+    if(rq->conversion)
+      request_outcome(g,k,REQUEST_OUTCOME_REFUSED,0x005C4E6B,g->outcome_stage[r],
+        g->outcome_caster[k],1);
+    else request_outcome(g,k,REQUEST_OUTCOME_NOT_RUN,0,0,0,0);
+  }
+}
+
 // The overland stages (CLAUDE.md, *Rulings*: marked effects are admitted in stages): the overland
 // requests run once before any conversion, then each marked overland conversion in the request
 // list's order, which is CoM2's declared conversion order, each followed, where admitted, by every
 // overland request once more. A marked conversion runs once, in the stage after the conversions
-// admitted before it, and is flagged in `outcome_admitted` where admitted. Returns the number of
-// conversions admitted.
+// admitted before it, and is flagged in `outcome_admitted` where admitted; the requests it took out
+// of effect follow requests_out_of_effect. Returns the number of conversions admitted.
 static int run_overland_stages(CasterEngineState *g,const CasterPreparation *in){
   int stage=0;
+  stages_start=*g;
   run_overland_stage(g,in,stage);
   for(int r=0;r<in->request_count;r++){
     const CasterRequest *rq=&in->requests[r];
     if(!rq->conversion||request_is_return(rq))continue;
     int admitted;
     if(rq->undead_marker)admitted=undead_marker(g,in,r,stage);
+    else if(rq->animated_earlier)admitted=animated_earlier(g,in,r,stage);
     else if(request_is_overland(rq))admitted=run_overland_request(g,in,r,stage);
     else HALT("run_overland_stages: an overland conversion is a combat cast.");
     if(admitted){
       g->outcome_admitted[r]=1;
+      requests_out_of_effect(g,in,r);
       run_overland_stage(g,in,++stage);
     }
   }

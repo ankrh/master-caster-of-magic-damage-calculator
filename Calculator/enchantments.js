@@ -26,6 +26,8 @@ const ENCHANTMENT_DEFS = [
   { key: 'fear', type: 'bool', match: 'CauseFear', group: 'Enchantments', realm: 'death' },
   { key: 'animated', type: 'bool', match: 'Animated', group: 'Enchantments', realm: 'death' },
   { key: 'animatedEarlier', type: 'bool', group: 'Enchantments', realm: 'death' },
+  // CoM2: which of the two ways an earlier combat animated the unit (CLAUDE.md, *Rulings*).
+  { key: 'animatedEarlierWay', type: 'select', options: [['none','None'],['necromancy','Necromancy'],['animateDead','Animate Dead']], group: 'Enchantments', realm: 'death' },
   { key: 'blackSleep', type: 'bool', match: 'BlackSleep', group: 'Enchantments', realm: 'death' },
   { key: 'blackPrayer', type: 'bool', match: 'BlackPrayer', group: 'Enchantments', realm: 'death' },
   { key: 'raiseDead', type: 'bool', match: 'RaiseDead', group: 'Enchantments', realm: 'death' },

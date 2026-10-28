@@ -68,22 +68,38 @@ static int HasGlobalEnchantment(CasterEngineState *g,int64_t w,int64_t ge){
   return wizard_record(g,w)->GlobalEnchantments[ge-1]!=0;       // $00590DC4..$00590DFD
 }
 
+// `GetReviveTargets`' tests of spell `sp` on the unit `i` after its `incombat`, `dead` and
+// `irrecoverable` tests ($005BF255..$005BF3BE): for Raise Dead not calculated Fantastic and of
+// calculated owner `w`, for Animate Dead not a calculated hero, not combat-summoned, not calculated
+// Undead and of calculated owner 0, the literal, or not calculated Magic Immune. The address of the
+// test that refuses the unit, 0 where it is listed.
+static int64_t revive_candidate_refusal(CasterEngineState *g,int64_t i,int64_t w,int64_t sp){
+  const Rec_BaseUnits *b=base_unit(g,i);
+  const Rec_Units *c=calc_unit(g,i);
+  if(sp==0x89){                                                 // $005BF255
+    if(c->Fantastic)return 0x005BF27C;                          // $005BF27C
+    if(c->owner!=w)return 0x005BF2AA;                           // $005BF2AA
+    return 0;
+  }
+  if(sp!=0xC3)return 0x005BF2C1;                                // $005BF2C1
+  if(c->ishero)return 0x005BF2EC;                               // $005BF2EC
+  if(b->combatsummoned)return 0x005BF31E;                       // $005BF31E
+  if(c->EnchantmentFlags[ENC_UNDEAD-1])return 0x005BF350;       // $005BF350
+  if(c->owner==0)return 0;                                      // $005BF382
+  if(c->magicimmunity)return 0x005BF3B0;                        // $005BF3B0
+  return 0;
+}
+
 // `@Spells@GetReviveTargets(w, sp, var L)` ($005BF188..$005BF402, F856.1.evidence.md extent 9):
 // the count of the units the list holds, in ascending index: in combat, dead and not
-// irrecoverable, and for Raise Dead also not calculated Fantastic and of calculated owner `w`, for
-// Animate Dead not a calculated hero, not combat-summoned, not calculated Undead and of calculated
-// owner 0, the literal, or not calculated Magic Immune. The list's members are not kept: the screen
-// reads only their count.
+// irrecoverable, and passing revive_candidate_refusal's tests. The list's members are not kept:
+// the screen reads only their count.
 static int64_t GetReviveTargets(CasterEngineState *g,int64_t w,int64_t sp){
   int64_t count=0;                                              // $005BF19C
   for(int64_t i=1;i<=g->GD.Maxunits;i++){                       // $005BF1A2..$005BF1B8
     const Rec_BaseUnits *b=base_unit(g,i);
-    const Rec_Units *c=calc_unit(g,i);
     if(!b->incombat||!b->dead||b->irrecoverable)continue;       // $005BF1E3, $005BF215, $005BF247
-    if((sp==0x89&&!c->Fantastic&&c->owner==w)                   // $005BF255..$005BF2BB
-       ||(sp==0xC3&&!c->ishero&&!b->combatsummoned&&!c->EnchantmentFlags[ENC_UNDEAD-1]
-          &&(c->owner==0||!c->magicimmunity)))                  // $005BF2C1..$005BF3BE
-      count++;                                                  // $005BF3C3
+    if(!revive_candidate_refusal(g,i,w,sp))count++;             // $005BF3C3
   }
   return count;
 }

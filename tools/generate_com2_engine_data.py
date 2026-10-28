@@ -29,9 +29,9 @@ finding (`Reference docs/CoM2 data tables.md`, *CoM2 templates: Trolls, Draconia
     experience and level globals of `F854.1.evidence.md` (`GameInitialize`, slots below), and the
     level-bonus tables `@Init@LoadLevelBonusINI` fills (`D21.evidence.md`, *Table loading*,
     `array[1..20] of Integer` each, as lists), and the globals `RecalculateUnits` and its callees
-    read (RECALCULATION_GLOBALS, RANGED_TYPES), the click's (ATTACK_GLOBALS, SPELL_ZERO_TAGS), and
-    the spell-table members `SpellEffect`, `OverlandBaseCost` and the admission screens read
-    (SPELL_TABLE).
+    read (RECALCULATION_GLOBALS, RANGED_TYPES), the click's (ATTACK_GLOBALS, SPELL_ZERO_TAGS),
+    those `SpellEffect`'s arms read (SPELL_EFFECT_GLOBALS), and the spell-table members
+    `SpellEffect`, `OverlandBaseCost` and the admission screens read (SPELL_TABLE).
     A cited slot must hold its symbol's address.
 
 The machine answers `GetPrivateProfileStringW` from `parse_ini`, not from Windows. The run halts
@@ -136,6 +136,12 @@ ATTACK_GLOBALS = (
     (0x70A264, '@Vars@ElementalArmorDefenseBonus', 'integer'),
     (0x708BF4, '@Vars@CCIrrecoverable', 'integer'),
     (0x708A54, '@Vars@DebugGod', 'boolean'),
+)
+# The globals `@Spells@SpellEffect`'s arms read through pointer slots that `F855.evidence.md`'s
+# binding table does not list: `ChaosChannelsEffect`'s `CCRangedFBAllowed` (slot $708F6C,
+# `F346.evidence.md`).
+SPELL_EFFECT_GLOBALS = (
+    (0x708F6C, '@Vars@CCRangedFBAllowed', 'integer'),
 )
 # `@Vars@SpellTable[0]`'s tag bytes, which `EffectiveDefense` reads for an `ApplyAttack` call's spell
 # ID 0 (+$55 Poison, +$56 Fire, +$57 Cold; `Combat.ResolutionHelpers.R5.2e.evidence.md`), stated as
@@ -263,7 +269,7 @@ def loaded_vars(m, data):
         raise SystemExit('the level-bonus tables are not of one TD32 type')
     for name in bonus:
         out[name] = read_var(m, data, name, LEVEL_BONUS_COUNT)
-    for slot, name, kind in RECALCULATION_GLOBALS + ATTACK_GLOBALS:
+    for slot, name, kind in RECALCULATION_GLOBALS + ATTACK_GLOBALS + SPELL_EFFECT_GLOBALS:
         if name not in data:
             raise SystemExit(f'no TD32 data symbol {name}')
         a, tix = data[name]

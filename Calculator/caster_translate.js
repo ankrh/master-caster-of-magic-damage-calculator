@@ -247,10 +247,12 @@ function casterCustomSection(state, version, unsupported) {
 // `requests` lists the keys of the request list's rows (COM2_REQUESTS, `control_tables.js`) whose
 // cast the module executes: its screens, its effect routine and that routine's continuation
 // (native/caster/requests.c): the overland unit enchantments `SpellEffect`'s group 1 and 15 arm
-// stores (native/caster/spelleffect.c), and the combat ones `CombatSpellEffect`'s group 1 and 15
-// store makes (native/caster/combat_spells.c): Haste, Mystic Surge and Discipline cast in combat;
-// and the curses its resistance roll and curse stores make: Mind Storm, the Warp Creature
-// outcomes, Vertigo, Weakness, Black Sleep, Shatter and Mislead.
+// stores (native/caster/spelleffect.c), Blood Lust and Destiny among them, the other overland
+// conversions (the Chaos Channels outcomes, through `SpellEffect`'s spell-93 arm, and the stages of
+// the Undead marker and Animated earlier, which cast nothing), and the combat ones
+// `CombatSpellEffect`'s group 1 and 15 store makes (native/caster/combat_spells.c): Haste, Mystic
+// Surge and Discipline cast in combat; and the curses its resistance roll and curse stores make:
+// Mind Storm, the Warp Creature outcomes, Vertigo, Weakness, Black Sleep, Shatter and Mislead.
 // An overland request ends in `SpellEffect`'s common tail, whose `Checkfordrowning` meets what
 // CASTER_REQUEST_SIDE_B and CASTER_REQUEST_WATER state: a card's overland requests
 // (casterRequestOverland) are refused on side b, and on water unless its unit has Sailing, which
@@ -264,7 +266,8 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
       'landLinking', 'focusMagic', 'spellLock', 'holyWeapon', 'holyArmor', 'flameBlade',
       'discipline', 'heroism', 'enchantment_flying', 'haste', 'mysticSurge', 'mindStorm',
       'warpResist', 'warpAttack', 'warpDefense', 'vertigo', 'weakness', 'blackSleep', 'shatter',
-      'mislead']),
+      'mislead', 'ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'animatedEarlierWay',
+      'bloodLust', 'destiny']),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
@@ -440,8 +443,8 @@ function casterTranslateCard(state, version, side) {
 function casterRequestSource(requests) {
   return { request_count: requests.length, requests: [...requests.map(({ request }) => request),
     ...Array.from({ length: CASTER_REQUESTS - requests.length }, () => ({ spell: 0, side: 0,
-      beneficial: false, conversion: false, undead_marker: false, cause: 1, combat: false,
-      drawn: 0 }))] };
+      beneficial: false, conversion: false, undead_marker: false, animated_earlier: 0, cause: 1,
+      combat: false, drawn: 0 }))] };
 }
 
 // Whether the card or globals control `key` of `version` is marked in `values`: set to other than
@@ -470,13 +473,19 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   mindStorm: 'mindStorm', warpResist: 'warpResist', warpAttack: 'warpAttack',
   warpDefense: 'warpDefense', vertigo: 'vertigo', weakness: 'weakness', blackSleep: 'blackSleep',
   shatter: 'shatter', mislead: 'misfortuneAura',
+  ccDefense: 'chaosChannelsArmor', ccFireBreath: 'chaosChannelsBreath',
+  ccFlight: 'chaosChannelsFlight', undead: 'undead', animatedEarlierWay: 'animated',
+  bloodLust: 'bloodLust', destiny: 'destiny',
 });
 
 // The enchantment each row marking an outcome of a spell drawn at random stores, which the
 // effect's draw is taken to have picked (CLAUDE.md, *Rulings*): Warp Creature's, whose
 // `WarpCreatureEffect` maps its draw 0 to `EncWarpAttack` (6), 1 to `EncWarpDefense` (7) and any
-// other to `EncWarpResist` (8) (`F250.2.combat.reconstruction.md`, $5C8E9C..$5C8EBA).
-const CASTER_DRAWN_OUTCOMES = Object.freeze({ warpAttack: 6, warpDefense: 7, warpResist: 8 });
+// other to `EncWarpResist` (8) (`F250.2.combat.reconstruction.md`, $5C8E9C..$5C8EBA); and Chaos
+// Channels', whose `ChaosChannelsEffect` stores `EncCCArmor` (35), `EncCCFlight` (34) or
+// `EncCCBreath` (33) for its draw 0, 1 or 2 (F346.evidence.md).
+const CASTER_DRAWN_OUTCOMES = Object.freeze({ warpAttack: 6, warpDefense: 7, warpResist: 8,
+  ccDefense: 35, ccFlight: 34, ccFireBreath: 33 });
 
 // The C code of the request `key`'s write cause (CASTER_REQUEST_CAUSES): its position in
 // CASTER_WRITE_CAUSES, from 1.
@@ -486,33 +495,47 @@ function casterRequestCause(key) {
   return code;
 }
 
+// The ways of Animated earlier, by the value of its control, as CasterRequest's
+// `animated_earlier`.
+const CASTER_ANIMATED_EARLIER_WAYS = Object.freeze({ necromancy: 1, animateDead: 2 });
+
 // The request `row` (COM2_REQUESTS) on the card `side`, or a marked global (side -1), as a
 // CasterRequest, with its control's value `value`: a control whose value names the layer the
-// spell was cast in (CoM2 Discipline, CLAUDE.md, *Rulings*) states a combat cast by `combat`.
+// spell was cast in (CoM2 Discipline, CLAUDE.md, *Rulings*) states a combat cast by `combat`, and
+// Animated earlier's names its way.
 function casterRequest(row, side, value) {
+  const way = row.animated ? CASTER_ANIMATED_EARLIER_WAYS[value] : 0;
+  if (way === undefined) {
+    throw new Error(`Preparation: ${row.key} ${JSON.stringify(value)} names no way of Animated `
+      + 'earlier.');
+  }
   return { spell: row.spell, side: row.addresses === 'global' ? -1 : CASTER_CARD_UNIT[side],
     beneficial: row.addresses !== 'enemy', conversion: row.conversion,
-    undead_marker: row.marker, cause: casterRequestCause(row.key), combat: value === 'combat',
-    drawn: CASTER_DRAWN_OUTCOMES[row.key] || 0 };
+    undead_marker: row.marker, animated_earlier: way, cause: casterRequestCause(row.key),
+    combat: value === 'combat', drawn: CASTER_DRAWN_OUTCOMES[row.key] || 0 };
 }
 
 // Whether the CasterRequest `request` is cast overland: native/caster/requests.c's
 // `request_is_overland`, which decides, restated here so that the translation can refuse what
 // only an overland cast meets: a spell whose `Loc` is below 8 (`IsOverlandSpell`,
-// F464.1.evidence.md), not stated cast in combat; the Undead marker and a global are no overland
-// cast.
+// F464.1.evidence.md), not stated cast in combat; the Undead marker, Animated earlier and a global
+// are no overland cast.
 function casterRequestOverland(request) {
-  return !request.undead_marker && request.side !== -1 && !request.combat
+  return !request.undead_marker && !request.animated_earlier && request.side !== -1
+    && !request.combat
     && (COM2_VARS['@Vars@SpellTable.Loc'][request.spell] >>> 0) < 8;
 }
 
 // The card `state`'s marked requests on `side` that the table of `version` executes, each with
-// its request-list index.
+// its request-list index. On a card that marks both Animated earlier and the Undead marker, the
+// marker is ignored (CLAUDE.md, *Rulings*).
 function casterCardRequests(state, version, side) {
   const table = casterSupportTable(version);
+  const marked = key => table.requests.includes(key)
+    && casterRequestMarked(state.abilities, key, version);
   return COM2_REQUESTS.map((row, index) => ({ row, index }))
-    .filter(({ row }) => row.addresses !== 'global' && table.requests.includes(row.key)
-      && casterRequestMarked(state.abilities, row.key, version))
+    .filter(({ row }) => row.addresses !== 'global' && marked(row.key)
+      && !(row.marker && COM2_REQUESTS.some(other => other.animated && marked(other.key))))
     .map(({ row, index }) => ({ index, key: row.key,
       request: casterRequest(row, side, state.abilities[row.key]) }));
 }

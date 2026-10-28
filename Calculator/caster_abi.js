@@ -211,6 +211,7 @@ const CASTER_NATIVE_VARS = (() => {
     VAR_FLAMEBLADEMISSILERANGEDBONUS: scalar('@Vars@FlameBladeMissileRangedBonus'),
     VAR_LIONHEARTHPBONUS: scalar('@Vars@LionheartHpBonus'),
     VAR_LIONHEARTOLDHPBONUS: scalar('@Vars@LionheartoldHPBonus'),
+    VAR_CCRANGEDFBALLOWED: scalar('@Vars@CCRangedFBAllowed'),
     ...Object.fromEntries(['BlazingMarchAttackBonus', 'BlazingMarchThrownBonus',
       'BlazingMarchBreathBonus', 'BlazingMarchMissileRangedBonus', 'BreakthroughAffectRanged',
       'BreakthroughAttackBonus', 'BreakthroughDefenseBonus', 'BreakthroughAttackBonus2',
@@ -322,11 +323,12 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   `control_tables.js`), the rest zero requests; each a CasterRequest: its spell (0 for the Undead
 //   marker), the side it targets, 0 for card a's and 1 for card b's, or -1 for a marked global,
 //   whether it is beneficial (cast by the targeted side's player) or a curse (cast by the other),
-//   whether it is a conversion, whether it is the Undead marker, the write cause its effect's
-//   stores name (CASTER_REQUEST_CAUSES, `caster_translate.js`), CAUSE_<name>, and whether its card
-//   states it cast in combat where the spell can also be cast overland, and, for a row marking an
-//   outcome of a spell drawn at random, the enchantment its outcome stores, which the effect's draw
-//   is taken to have picked (CASTER_DRAWN_OUTCOMES, `caster_translate.js`), else 0. A request's key
+//   whether it is a conversion, whether it is the Undead marker, which way of Animated earlier it
+//   states (0 none, 1 Necromancy, 2 Animate Dead), the write cause its effect's stores name
+//   (CASTER_REQUEST_CAUSES, `caster_translate.js`), CAUSE_<name>, whether its card states it cast
+//   in combat where the spell can also be cast overland, and, for a row marking an outcome of a
+//   spell drawn at random, the enchantment its outcome stores, which the effect's draw is taken to
+//   have picked (CASTER_DRAWN_OUTCOMES, `caster_translate.js`), else 0. A request's key
 //   stays in JavaScript, which names an outcome by its request's index;
 // - bad_moon, good_moon and nature_conjunction: whether each of those events is under way
 //   (`GD.Events[5]`, `[4]` and `[3]`);
@@ -372,6 +374,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
   const request = nativeLayout({ name: 'CasterRequest', members: [
     at('spell', 'int16', { min: 0, max: 400 }), at('side', 'int8', { min: -1, max: 1 }),
     flag('beneficial'), flag('conversion'), flag('undead_marker'),
+    at('animated_earlier', 'uint8', { max: 2 }),
     at('cause', 'uint8', { min: 1, max: CASTER_NATIVE_WRITE_CAUSES.length }), flag('combat'),
     at('drawn', 'uint8', { max: 100 }),
   ] });

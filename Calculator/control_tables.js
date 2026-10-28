@@ -1373,7 +1373,7 @@ const COM2_CONTROLS = Object.freeze([
     ['poisonImmunity', 'Poison Immunity'], ['flying', 'Flying'],
     ['stoningImmunity', 'Stoning Immunity'], ['illusion', 'Illusion'],
     ['supernatural', 'Supernatural'], ['illusionImmunity', 'Illusion Immunity'],
-    ['teleporting', 'Teleporting'], ['immolation', 'Immolation'], ['undead', 'Undead'],
+    ['teleporting', 'Teleporting'], ['immolation', 'Immolation'],
     ['invisibility', 'Invisibility'], ['weaponImmunity', 'Weapon Immunity'],
     ['bloodSucker', 'Blood Sucker'],
     // Combat Summoned, and its Lesser Demon sub-control: a Demon Lord's Summon Demon made the
@@ -1402,7 +1402,13 @@ const COM2_CONTROLS = Object.freeze([
     ['discipline', 'Discipline'], ['breakthrough', 'Breakthrough'], ['webbed', 'Web'],
     ['destiny', 'Destiny'], ['mislead', 'Mislead'],
     ['allyWindWalking', 'Ally has Wind Walking'],
+    // Animated earlier states which of its two ways an earlier combat animated the unit
+    // (CLAUDE.md, *Rulings*).
+    ['animatedEarlierWay', 'Animated earlier'],
   ].map(([key, label]) => com2Unported('unportedPanel', key, label)),
+  // The Undead marker is a statement of the card, not of the roster record (CLAUDE.md, *Rulings*:
+  // a card that states an already-converted unit), as in the DOS versions.
+  com2Unported('mutation', 'undead', 'Undead'),
   ...[
     ['holyArms', 'Holy Arms', 20, 'Normal units: +10% To hit with melee, thrown and physical '
       + 'ranged\nattacks, and magical weapons.'],
@@ -1481,9 +1487,8 @@ const COM2_CONTROLS = Object.freeze([
 // is an overland or a combat cast is its spell's (`IsOverlandSpell`, native/caster/spelltargeting.c).
 // - The conversions (`conversion`) are admitted in their rows' order, the order CLAUDE.md's
 //   *Rulings* give CoM2's: the Chaos Channels outcomes, the Undead marker (`marker`, a card
-//   statement rather than a cast), Blood Lust and Destiny in the overland stages, then Raise Dead
-//   and Animate Dead, the combat stage's. The Animated earlier control the Rulings name has no row:
-//   COM2_CONTROLS does not offer it yet.
+//   statement rather than a cast), Animated earlier (`animated`, likewise), Blood Lust and Destiny
+//   in the overland stages, then Raise Dead and Animate Dead, the combat stage's.
 // - The globals frame's Blur (`defenderBlur`), the tactical defender's army's, cast by card B's
 //   side, has no row: no addressing here states a global of card B's side. Nor have Exaltation,
 //   Web, Mass Invisibility and Terror.
@@ -1495,10 +1500,11 @@ const COM2_CONTROLS = Object.freeze([
 // A row marking an outcome of a spell drawn at random (the Chaos Channels and Warp Creature rows)
 // states that its outcome was drawn (CLAUDE.md, *Rulings*); the draw each states is its effect
 // routine's: Warp Creature's `WarpCreatureEffect` (native/caster/combat_spells.c), and Chaos
-// Channels', which is not ported yet.
+// Channels' `ChaosChannelsEffect` (native/caster/spells.c).
 const COM2_REQUESTS = Object.freeze([
   ['ccDefense', 93, 'own', 'conversion'], ['ccFireBreath', 93, 'own', 'conversion'],
   ['ccFlight', 93, 'own', 'conversion'], ['undead', 0, 'own', 'marker'],
+  ['animatedEarlierWay', 0, 'own', 'animated'],
   ['bloodLust', 179, 'own', 'conversion'], ['destiny', 229, 'own', 'conversion'],
   ['raiseDead', 137, 'own', 'conversion'], ['animated', 195, 'own', 'conversion'],
   ['enchantment_magicImmunity', 69, 'own'], ['guardianWind', 44, 'own'],
@@ -1519,13 +1525,14 @@ const COM2_REQUESTS = Object.freeze([
   ['mislead', 230, 'enemy'],
 ].map(([key, spell, addresses, role = null]) => {
   const place = addresses === 'global' ? 'globals' : 'panel';
-  const kind = addresses === 'global' ? 'unportedGlobal' : 'unportedPanel';
+  const kind = addresses === 'global' ? 'unportedGlobal'
+    : role === 'marker' ? 'mutation' : 'unportedPanel';
   if (!COM2_CONTROLS.some(row => row.key === key && row.kind === kind)) {
     throw new Error(`Control tables: the CoM2 request list names '${key}', which the CoM2 `
       + `${place} does not offer.`);
   }
   return Object.freeze({ key, spell, addresses, conversion: role !== null,
-    marker: role === 'marker' });
+    marker: role === 'marker', animated: role === 'animated' });
 }));
 
 const WARLORD_CONTROLS = unportedControls({
