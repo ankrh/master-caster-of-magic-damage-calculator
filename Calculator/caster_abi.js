@@ -285,6 +285,7 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // CasterPreparation's members:
 // - card: the card's index, 0 for a and 1 for b, which is also its owner's player;
 // - type: the template row the unit is created from; experience: the experience the card states;
+// - damage: the card's Damage Taken, the damage its unit has at the click (CLAUDE.md, *Rulings*);
 // - section: whether row `type` is the card's own `UNITS.INI` section, units_ini
 //   (CasterUnitsSection: each integer key's value and whether the section states it, `<key>` and
 //   `<key>_stated`, and each boolean key's `Yes`), which `@Init@LoadUnitsINI` builds the row from;
@@ -328,6 +329,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('card', 'uint8', { max: 1 }), at('type', 'int16', { min: 0,
       max: 400 }),
     at('experience', 'int32', { min: 0, max: 0x7FFF }),
+    at('damage', 'int16', { min: 0, max: 0x7FFF }),
     flag('section'), nativeStructMember('units_ini', section, "the card's UNITS.INI section"),
     flag('werewolf'), flag('water'),
     flag('city'), at('city_race', 'int8'), at('city_owner', 'int8'),

@@ -84,9 +84,11 @@ typedef struct {
 } RowSide;
 static RowSide row_side[2];
 // The persistent record a side's row words stand for where a routine below runs on a unit's records
-// outside the click (combatheal_on_unit): each store into the row words is then also its store into
-// that record, through the recorder at its site. In the click a side has none.
+// outside the click (combatheal_on_unit, dealdamage_on_unit): each store into the row words is then
+// also its store into that record, through the recorder at its site, Dealdamage's with the cause
+// its caller states. In the click a side has none.
 static Rec_BaseUnits *row_record[2];
+static int32_t row_record_cause[2];
 
 // `@Game@CanHealNaturally(u)` ($005ECB4C..$005ECBC4, `Combat.CallClosureHelpers.pas`): true unless
 // the unit has `nohealing` ($005ECB59..$005ECB87) or its race is RCNoHeal ($005ECB8B..$005ECBB9).
@@ -163,8 +165,12 @@ static SolveStatus TopFigureDamage(int side,const int64_t *w,int64_t *top){
 // ($005B4422..$005B4486) are not carried: no routine of the click's reconstruction
 // (`Combat.PerformAttacks.pas`, `Combat.ApplyAttack.pas`) reads them.
 static SolveStatus Dealdamage(int side,int64_t *w,int64_t normal,int64_t undead,int64_t irrec){
+  ROUTINE_IF(row_record[side]!=0);
   const RowSide *c=&row_side[side];
   SolveStatus status;
+  // The row word `word`'s store, also made on the side's record where it has one.
+  const int32_t record_cause=row_record_cause[side];
+  #define DEAL_RECORD(field,word,address) do{if(row_record[side])     PUT(row_record[side],field,w[word],record_cause,address);}while(0)
   if(c->debug_god){                                             // $005B4205
     if(c->owner==0){normal=0;undead=0;irrec=0;}                 // $005B4233; $005B4235..$005B4241
     else normal=100;                                            // $005B4246
@@ -174,24 +180,34 @@ static SolveStatus Dealdamage(int side,int64_t *w,int64_t normal,int64_t undead,
     normal=0;undead=0;                                          // $005B432D..$005B4334
   }
   if(w[ROW_dead]||normal+undead+irrec<=0)return SOLVE_OK;       // $005B4341, $005B4360
-  if((status=row_smallint(w,ROW_Irrecoverabledamage,
-      w[ROW_Irrecoverabledamage]+irrec))||                      // $005B4393
-    (status=row_smallint(w,ROW_Undeaddamage,w[ROW_Undeaddamage]+undead))||  // $005B43C7
-    (status=row_smallint(w,ROW_Totaldamage,
-      w[ROW_Totaldamage]+irrec+undead+normal)))                 // $005B43D1..$005B440F
+  if((status=row_smallint(w,ROW_Irrecoverabledamage,w[ROW_Irrecoverabledamage]+irrec)))
     return status;
+  DEAL_RECORD(Irrecoverabledamage,ROW_Irrecoverabledamage,0x005B4393);
+  if((status=row_smallint(w,ROW_Undeaddamage,w[ROW_Undeaddamage]+undead)))return status;
+  DEAL_RECORD(Undeaddamage,ROW_Undeaddamage,0x005B43C7);
+  if((status=row_smallint(w,ROW_Totaldamage,
+      w[ROW_Totaldamage]+irrec+undead+normal)))return status;   // $005B43D1
+  DEAL_RECORD(Totaldamage,ROW_Totaldamage,0x005B440F);
   int64_t full=checked_mul(c->hp_per_figure,c->figures,
     "Dealdamage: the death threshold overflows ($005B4493).");
   if(full>w[ROW_Totaldamage])return SOLVE_OK;                   // $005B44AC
-  w[ROW_dead]=1;                                                // $005B44B5
+  w[ROW_dead]=1;
+  DEAL_RECORD(dead,ROW_dead,0x005B44B5);
   int64_t normaldamage=w[ROW_Totaldamage]-w[ROW_Irrecoverabledamage]
     -w[ROW_Undeaddamage];                                       // $005B44BC..$005B44EC
   if(w[ROW_Irrecoverabledamage]>=w[ROW_Undeaddamage]&&
-     w[ROW_Irrecoverabledamage]>=normaldamage)                  // $005B4503, $005B4512
-    w[ROW_irrecoverable]=1;                                     // $005B4517
-  else if(w[ROW_Undeaddamage]>=normaldamage)                    // $005B452D
-    w[ROW_undeaded]=1;                                          // $005B4532
-  if(c->combatsummoned)w[ROW_irrecoverable]=1;                  // $005B4543; $005B4548
+     w[ROW_Irrecoverabledamage]>=normaldamage){                 // $005B4503, $005B4512
+    w[ROW_irrecoverable]=1;
+    DEAL_RECORD(irrecoverable,ROW_irrecoverable,0x005B4517);
+  }else if(w[ROW_Undeaddamage]>=normaldamage){                  // $005B452D
+    w[ROW_undeaded]=1;
+    DEAL_RECORD(undeaded,ROW_undeaded,0x005B4532);
+  }
+  if(c->combatsummoned){                                        // $005B4543
+    w[ROW_irrecoverable]=1;
+    DEAL_RECORD(irrecoverable,ROW_irrecoverable,0x005B4548);
+  }
+  #undef DEAL_RECORD
   return SOLVE_OK;
 }
 
@@ -258,6 +274,29 @@ static void combatheal_on_unit(CasterEngineState *g,int64_t u,int64_t amount,int
   row_side[0]=saved;
   row_record[0]=saved_record;
   if(status)HALT("Combatheal: a store fails its SmallInt range on a unit's records.");
+}
+
+// `Dealdamage(u, normal, undead, irrec, False)` on unit `u`'s records outside the click, its stores
+// recorded with `cause`: the routine above on a side bound to the unit, as combatheal_on_unit
+// binds one, with the globals `DebugGod^` and `CCIrrecoverable^` as startup loads them
+// (VAR_DEBUGGOD, VAR_CCIRRECOVERABLE).
+static void dealdamage_on_unit(CasterEngineState *g,int64_t u,int64_t normal,int64_t undead,
+                               int64_t irrec,int32_t cause){
+  const RowSide saved=row_side[0];
+  Rec_BaseUnits *const saved_record=row_record[0];
+  const int32_t saved_cause=row_record_cause[0];
+  int32_t words[SIDE_WORDS];
+  int64_t w[SIDE_WORDS];
+  row_side_load(g,0,u,VAR_DEBUGGOD,VAR_CCIRRECOVERABLE);
+  row_load(g,u,words);
+  for(int k=0;k<SIDE_WORDS;k++)w[k]=words[k];
+  row_record[0]=base_unit(g,u);
+  row_record_cause[0]=cause;
+  SolveStatus status=Dealdamage(0,w,normal,undead,irrec);
+  row_side[0]=saved;
+  row_record[0]=saved_record;
+  row_record_cause[0]=saved_cause;
+  if(status)HALT("Dealdamage: a store fails its SmallInt range on a unit's records.");
 }
 
 // --- The card sink's record reads (native/solver_core/card.c) ---

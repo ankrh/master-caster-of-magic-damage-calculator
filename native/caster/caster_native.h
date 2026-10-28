@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xD9E1ADB4u
+#define NATIVE_FINGERPRINT 0x05F63860u
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_FAMILY_END = 13 };
@@ -2661,7 +2661,8 @@ enum {
   CAUSE_GLOBALS = 133,
   CAUSE_CONVENTION = 134,
   CAUSE_RULING = 135,
-  WRITE_CAUSE_END = 136
+  CAUSE_DAMAGE_TAKEN = 136,
+  WRITE_CAUSE_END = 137
 };
 // The halt message of each inactive cause at its code, and null for every other: a store or
 // term stating an inactive cause halts with it (record_put, trace_term).
@@ -4373,6 +4374,7 @@ typedef struct {
   CasterUnitsSection units_ini;          // the card's UNITS.INI section
   CasterTile tiles[21];                  // tiles
   int16_t type;                          // type
+  int16_t damage;                        // damage
   int16_t city_x;                        // city_x
   int16_t city_y;                        // city_y
   int16_t plane_size_x;                  // plane_size_x
@@ -4399,26 +4401,27 @@ _Static_assert(__builtin_offsetof(CasterPreparation,experience)==0,"CasterPrepar
 _Static_assert(__builtin_offsetof(CasterPreparation,units_ini)==4,"CasterPreparation.units_ini");
 _Static_assert(__builtin_offsetof(CasterPreparation,tiles)==388,"CasterPreparation.tiles");
 _Static_assert(__builtin_offsetof(CasterPreparation,type)==724,"CasterPreparation.type");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_x)==726,"CasterPreparation.city_x");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_y)==728,"CasterPreparation.city_y");
-_Static_assert(__builtin_offsetof(CasterPreparation,plane_size_x)==730,"CasterPreparation.plane_size_x");
-_Static_assert(__builtin_offsetof(CasterPreparation,plane_size_y)==732,"CasterPreparation.plane_size_y");
-_Static_assert(__builtin_offsetof(CasterPreparation,card)==734,"CasterPreparation.card");
-_Static_assert(__builtin_offsetof(CasterPreparation,section)==735,"CasterPreparation.section");
-_Static_assert(__builtin_offsetof(CasterPreparation,werewolf)==736,"CasterPreparation.werewolf");
-_Static_assert(__builtin_offsetof(CasterPreparation,water)==737,"CasterPreparation.water");
-_Static_assert(__builtin_offsetof(CasterPreparation,city)==738,"CasterPreparation.city");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_race)==739,"CasterPreparation.city_race");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_owner)==740,"CasterPreparation.city_owner");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_plane)==741,"CasterPreparation.city_plane");
-_Static_assert(__builtin_offsetof(CasterPreparation,building_count)==742,"CasterPreparation.building_count");
-_Static_assert(__builtin_offsetof(CasterPreparation,buildings)==743,"CasterPreparation.buildings");
-_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_count)==843,"CasterPreparation.enchantment_count");
-_Static_assert(__builtin_offsetof(CasterPreparation,enchantments)==844,"CasterPreparation.enchantments");
-_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_values)==944,"CasterPreparation.enchantment_values");
-_Static_assert(__builtin_offsetof(CasterPreparation,tile_count)==1044,"CasterPreparation.tile_count");
-_Static_assert(__builtin_offsetof(CasterPreparation,retorts)==1045,"CasterPreparation.retorts");
-_Static_assert(__builtin_offsetof(CasterPreparation,globals)==1081,"CasterPreparation.globals");
+_Static_assert(__builtin_offsetof(CasterPreparation,damage)==726,"CasterPreparation.damage");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_x)==728,"CasterPreparation.city_x");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_y)==730,"CasterPreparation.city_y");
+_Static_assert(__builtin_offsetof(CasterPreparation,plane_size_x)==732,"CasterPreparation.plane_size_x");
+_Static_assert(__builtin_offsetof(CasterPreparation,plane_size_y)==734,"CasterPreparation.plane_size_y");
+_Static_assert(__builtin_offsetof(CasterPreparation,card)==736,"CasterPreparation.card");
+_Static_assert(__builtin_offsetof(CasterPreparation,section)==737,"CasterPreparation.section");
+_Static_assert(__builtin_offsetof(CasterPreparation,werewolf)==738,"CasterPreparation.werewolf");
+_Static_assert(__builtin_offsetof(CasterPreparation,water)==739,"CasterPreparation.water");
+_Static_assert(__builtin_offsetof(CasterPreparation,city)==740,"CasterPreparation.city");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_race)==741,"CasterPreparation.city_race");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_owner)==742,"CasterPreparation.city_owner");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_plane)==743,"CasterPreparation.city_plane");
+_Static_assert(__builtin_offsetof(CasterPreparation,building_count)==744,"CasterPreparation.building_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,buildings)==745,"CasterPreparation.buildings");
+_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_count)==845,"CasterPreparation.enchantment_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,enchantments)==846,"CasterPreparation.enchantments");
+_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_values)==946,"CasterPreparation.enchantment_values");
+_Static_assert(__builtin_offsetof(CasterPreparation,tile_count)==1046,"CasterPreparation.tile_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,retorts)==1047,"CasterPreparation.retorts");
+_Static_assert(__builtin_offsetof(CasterPreparation,globals)==1083,"CasterPreparation.globals");
 
 typedef struct {
   Rec_GD GD;                             // GD

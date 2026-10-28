@@ -7,7 +7,7 @@
 // `SpellEffect`'s Lycanthropy arm. The card's experience is then the unit's, and its level
 // `UnitEXPToLevel`'s of it (CLAUDE.md, *Rulings*: the stored level). The unit then enters the
 // combat on its own square and the half-turns before card A's side's click start
-// (prepare_combat).
+// (prepare_combat), and it receives the card's Damage Taken (apply_card_damage).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
 // `@Preparecombat@Movetocombat(plane, x, y)` ($00594540..$005946BC, F459.1.evidence.md R2) for a
@@ -45,6 +45,27 @@ static void prepare_combat(CasterEngineState *g){
   EndOfTurnPhases(g);
 }
 
+// Damage Taken is the damage the unit has at the click: it entered the combat undamaged and
+// received the card's damage during the combat, after the combat-start passes and before the
+// click, and healing the engine applies before the click, such as `CombatEndTurn`'s regeneration
+// heal ($005BCB72), does not reduce it (CLAUDE.md, *Rulings*). So it is received after the
+// end-of-turn phases, the last of the combat start before the click. It is regular damage
+// (CLAUDE.md, *Deliberate deviations*: only total Damage Taken is a starting-state input), dealt
+// as every damage of the combat is, by `Dealdamage(u, normal, 0, 0, False)`, whose dealer each
+// path of the game follows with `RecalculateUnits(True, -1, -1, -1)` before the next input (an
+// attack's close, `Combat.PerformAttacks.pas`:123 and :330, $005B3599 and $005B3E4F;
+// `CombatEndTurn`'s Dark Force damage, $005BCBCB). A unit that does not take part in the combat
+// (`incombat` clear) receives no damage during it, so none is dealt. Damage that leaves no figure standing kills the unit
+// (`Dealdamage`'s `dead`, $005B44B5): it cannot make or receive the click, an invalid matchup,
+// which JavaScript reads off the record (casterPrepareUnit, Calculator/caster_prepare.js).
+static void apply_card_damage(CasterEngineState *g,int64_t u,int64_t damage){
+  if(damage==0||!base_unit(g,u)->incombat)return;
+  if(base_unit(g,u)->Totaldamage!=0)
+    HALT("apply_card_damage: the unit holds damage before the card's.");
+  dealdamage_on_unit(g,u,damage,0,0,CAUSE_DAMAGE_TAKEN);
+  RecalculateUnits(g,1,-1,-1,-1);
+}
+
 __attribute__((export_name("native_prepare_unit")))
 void native_prepare_unit(int32_t traced){
   trace_begin(traced);
@@ -75,5 +96,6 @@ void native_prepare_unit(int32_t traced){
     SUPPORT_GAP("The combat square of a unit the stated city built is that city's, which no "
       "preparation states as the combat's city.");
   prepare_combat(g);
+  apply_card_damage(g,u,in->damage);
   trace_end();
 }

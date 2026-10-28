@@ -298,13 +298,12 @@ function casterTranslateCard(state, version, side) {
     }
     unsupported(`Level ${offered[1]} is not ported for this version yet`);
   }
-  // The card's Damage Taken is received after the combat start (CLAUDE.md, *Rulings*), which the
-  // module's preparation does not state yet.
+  // The card's Damage Taken, which the module's preparation deals after the combat start
+  // (apply_card_damage, native/caster/prepare.c).
   const damage = Number(state.dmg);
   if (!Number.isInteger(damage) || damage < 0) {
     throw new Error(`Preparation: side ${side} states Damage Taken ${JSON.stringify(state.dmg)}.`);
   }
-  if (damage !== 0) unsupported('Damage Taken is not ported for this version yet');
   for (const [key, values] of [['weapon', table.weapon], ['armor', table.armor]]) {
     if (values.includes(state[key])) continue;
     const option = cardField(key).options.find(([value]) => value === state[key]);
@@ -331,7 +330,7 @@ function casterTranslateCard(state, version, side) {
   if (reasons.length) return { supported: false, unsupported: reasons };
   return { supported: true, source: {
     card: CASTER_CARD_UNIT[side], type,
-    experience: casterLevelExperience(table.level[state.level]),
+    experience: casterLevelExperience(table.level[state.level]), damage,
     section: !!section, units_ini: casterUnitsIniSection(section ? section.keys : {}),
     werewolf, water: false,
     city: false, city_race: 0, city_owner: 0, city_plane: 1, city_x: 1, city_y: 1,

@@ -34,6 +34,18 @@ function casterNativeRun(source, version, { trace = false, onHalt = null } = {})
   return { state: casterNativeEngineState(wasm), ...(trace ? nativeLog(wasm) : {}) };
 }
 
+// The invalid matchup the preparation `state` (casterNativeEngineState) of the card on `side`,
+// whose Damage Taken is `damage`, leaves: where the Damage Taken killed the unit (`dead`, which
+// `Dealdamage` sets, apply_card_damage in native/caster/prepare.c), it could not make or receive
+// the click. Empty where none.
+function casterPreparationInvalid(state, side, damage) {
+  if (!state.BaseUnits[CASTER_CARD_UNIT[side]].dead) return [];
+  return [{ reason: `the ${side === 'a' ? 'Attacker' : 'Defender'} has no hit points left: `
+    + `Damage Taken ${damage} destroys every figure`, test: 'Damage Taken', site: null,
+  detail: 'The Damage Taken ruling (CLAUDE.md, *Rulings*): the damage leaves the unit no figure '
+    + 'standing at the click.' }];
+}
+
 // One card's unit, prepared, or why not (`supported`, `unsupported`, `invalid`), for the card
 // `state` on `side` under `context` (casterCreatePreparationContext).
 function casterPrepareUnit(state, side, context, options = {}) {
@@ -42,7 +54,8 @@ function casterPrepareUnit(state, side, context, options = {}) {
     return { supported: false, side, context, unsupported: input.unsupported, invalid: [] };
   }
   const run = casterNativeRun(input.source, context.globals.version, { trace: !!options.trace });
-  return { supported: true, side, context, unsupported: [], invalid: [], ...run };
+  const invalid = casterPreparationInvalid(run.state, side, input.source.damage);
+  return { supported: !invalid.length, side, context, unsupported: [], invalid, ...run };
 }
 
 // Both cards' units, prepared (casterPrepareUnit), under the context the globals state.

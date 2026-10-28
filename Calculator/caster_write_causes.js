@@ -167,6 +167,8 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   { key: 'globals', kind: 'stated', label: 'Globals' },
   { key: 'convention', kind: 'stated', label: 'Convention' },
   { key: 'ruling', kind: 'stated', label: 'Ruling' },
+  // The card's Damage Taken, received after the combat start (`Dealdamage`'s stores).
+  { key: 'damageTaken', kind: 'change', label: 'Damage Taken' },
 ].map(cause => Object.freeze(cause)));
 
 // The C name of the cause `key`: its key in upper snake case.
