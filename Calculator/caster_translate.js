@@ -36,7 +36,9 @@
 //     store into them before a request runs, Wind Mastery's Hovering, reads the owner and the
 //     square (`Units.RecalculateUnits.pas`:1338-1340). The conversion is the cast
 //     `SpellEffect(173, w)` (native/caster/spelleffect.c), its `SpellTargetUnit` the card's unit
-//     and its caster `w` the unit's owner, made on the unit `NewUnit` created;
+//     and its caster `w` the unit's owner, made on the unit `NewUnit` created as the first
+//     conversion of the overland stages, after which the card's experience is stated
+//     (werewolf_conversion, native/caster/requests.c; user, 2026-10-28);
 //   - a custom card's unit is `NewUnit` of the row `@Init@LoadUnitsINI` builds from a section
 //     stating only the card's keys (CLAUDE.md, *Rulings*), casterCustomSection: each stat, attack,
 //     identity and ability control's key, `Moves` 1, and `Ammo` 4 where the card states a ranged

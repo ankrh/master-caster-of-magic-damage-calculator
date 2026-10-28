@@ -558,6 +558,25 @@ function runCasterCustomCardChecks(read, version) {
     wolf.Vars.SpellTargetUnit, wolf.Vars.SpellHadEffect, wolf.Wizards[0].CurrentCasting]),
   '[168,1,1,1,0]', "SpellEffect's Lycanthropy arm makes the unit Unittable[168]'s, flags the cast "
     + "and restores the caster's CurrentCasting");
+  // The conversion is a stage of the overland requests (user, 2026-10-28): Holy Weapon is stored
+  // on the High Men Spearmen before it, `WereWolfEffect`'s `RemoveNormalUniteffects` clears it,
+  // and the stage after it refuses it on the Fantastic Werewolves, as Caster.exe's own run of the
+  // casts in that order leaves them (tools/caster_oracle.py); the card's experience follows.
+  const staged = read('presetToCardState')('casterWerewolvesStaged', { version,
+    aUnitName: 'Werewolves', bUnitName: 'Berserkers',
+    a: { level: 'elite', abilities: { holyWeapon: true, bless: true } } });
+  const stagedRun = read('casterPrepareUnit')(staged.a, 'a',
+    read('casterCreatePreparationContext')(staged.a, staged.b, staged.globals), { trace: true });
+  const at = test => stagedRun.log.findIndex(test);
+  const order = [at(e => e.cause === 'holyWeapon' && e.field === 'OverlandEnchantmentFlags'),
+    at(e => e.cause === 'lycanthropy'), at(e => e.cause === 'card' && e.field === 'experience')];
+  assertEqual(JSON.stringify([stagedRun.requests.map(o => [o.key, o.stored, o.refused || 0]),
+    order.every((position, i) => position >= 0 && (!i || position > order[i - 1])),
+    stagedRun.state.BaseUnits[0].experience]),
+  JSON.stringify([[['holyWeapon', false, 0x0053DCCF], ['bless', true, 0]], true,
+    read("casterLevelExperience(casterSupportTable('com2_1.05.11').level.elite)")]),
+  "a Werewolves card's first stage runs before its conversion, and its experience is stated "
+    + 'after it');
   const wwB = translate(read('presetToCardState')('casterWerewolves',
     { version, aUnitName: 'Berserkers', bUnitName: 'Werewolves' }).b, 'b');
   assert(wwB.supported, `a Werewolves card on side b translates: ${wwB.unsupported}`);

@@ -275,7 +275,9 @@ Cloak of Fear, Immolation, Endurance, Land Linking, Focus Magic, Spell Lock, Hol
 Armor, Flame Blade, overland Discipline, Heroism, Flight, Wraith Form) and the combat ones (family E: Haste,
 Mystic Surge, Discipline cast in combat), and the overland conversions (family H: the Chaos
 Channels outcomes, the Undead marker, Animated earlier, Blood Lust and Destiny), each with its write
-cause (`CASTER_REQUEST_CAUSES`); card a's slot in card b's preparation is stated `dead`
+cause (`CASTER_REQUEST_CAUSES`), after a Werewolves card's Lycanthropy conversion, which the
+first stage's requests precede and the card's experience follows (`werewolf_conversion`; user,
+2026-10-28); card a's slot in card b's preparation is stated `dead`
 (user, 2026-10-28), and the overland casts are refused on water for a unit without Sailing
 (`UnitDies`). Their outcomes are published as no-effect
 marks (`casterNoEffectMarks`, `caster_prepare.js`). The runner (`native/caster/requests.c`) runs the overland stages with their conversion re-runs

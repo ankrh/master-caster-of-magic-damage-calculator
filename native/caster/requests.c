@@ -171,13 +171,16 @@ static CasterEngineState stages_start,raising_trial;
 // marker): the address of `Combatend`'s first test, in its order, that refuses the unit, 0 where
 // the raising takes it (F867.evidence.md T3: calculated not Non-Corporeal, not Death Immune and not
 // Magic Immune, ..., not a hero; the Black Sleep test and the casting-skill test are taken as
-// passed). The record is the one the stages start from, with each conversion admitted before `r`
-// cast on it again, and recalculated, as every unit is between one stage's casts and the next's;
-// the trial leaves the engine state and its trace as they were.
+// passed). The record is the one the stages start from, with a Werewolves card's conversion
+// (werewolf_conversion) and each conversion admitted before `r` cast on it again, and
+// recalculated, as every unit is between one stage's casts and the next's; the trial leaves the
+// engine state and its trace as they were.
+static void werewolf_conversion(CasterEngineState *g,const CasterPreparation *in);
 static int64_t raising_refusal(CasterEngineState *g,const CasterPreparation *in,int r,int64_t u){
   raising_trial=stages_start;
   CasterEngineState *t=&raising_trial;
   int32_t mark=trace_mark();
+  if(in->werewolf)werewolf_conversion(t,in);
   for(int k=0;k<r;k++){
     if(!g->outcome_admitted[k])continue;
     const CasterRequest *rq=&in->requests[k];
@@ -431,38 +434,85 @@ static int64_t request_overland_flag(const CasterRequest *rq){
   return e-1;
 }
 
-// The requests the admitted conversion `r` took out of effect (CLAUDE.md, *Rulings*: a request's
+// The requests the admitted conversion took out of effect (CLAUDE.md, *Rulings*: a request's
 // effect is the one its last admitting stage left): each stored overland request whose enchantment
-// the conversion's stage cleared, as Destiny's `RemoveNormalUniteffects` call ($005C4E6B,
-// F276-source.evidence.md) clears twelve of them. Such a request that is no conversion is no longer
-// stored, and the stage after the conversion casts it again; a conversion, which runs once, is
-// refused at the clearing call.
-static void requests_out_of_effect(CasterEngineState *g,const CasterPreparation *in,int r){
-  const CasterRequest *conversion=&in->requests[r];
-  const Rec_BaseUnits *b=base_unit(g,request_target(in,conversion));
+// the conversion's stage cleared, as the `RemoveNormalUniteffects` call of Destiny ($005C4E6B,
+// F276-source.evidence.md) and of `WereWolfEffect` ($005C470B, F854.4.evidence.md) clears twelve
+// of them. The conversion is the marked request `r` whose spell is `sp`, or, with `r` -1, a
+// Werewolves card's conversion (werewolf_conversion). Such a request that is no conversion is no
+// longer stored, and the stage after the conversion casts it again; a conversion, which runs once,
+// is refused at Destiny's clearing call. A Werewolves card's conversion precedes every marked
+// conversion, so none is stored when it clears.
+static void requests_out_of_effect(CasterEngineState *g,const CasterPreparation *in,int r,
+                                   int64_t sp){
+  const Rec_BaseUnits *b=base_unit(g,(int64_t)in->card+1);
   for(int k=0;k<in->request_count;k++){
     const CasterRequest *rq=&in->requests[k];
     if(k==r||g->outcome[k]!=REQUEST_OUTCOME_STORED||!request_is_overland(rq))continue;
     if(b->OverlandEnchantmentFlags[request_overland_flag(rq)])continue;
-    if(conversion->spell!=SP_DESTINY)
-      HALT("requests_out_of_effect: a conversion other than Destiny cleared a stored request.");
-    if(rq->conversion)
+    if(sp!=SP_DESTINY&&sp!=SP_LYCANTHROPY)
+      HALT("requests_out_of_effect: a conversion other than Destiny or Lycanthropy cleared a "
+        "stored request.");
+    if(rq->conversion){
+      if(sp!=SP_DESTINY||r<0)
+        HALT("requests_out_of_effect: a Werewolves card's conversion cleared a conversion.");
       request_outcome(g,k,REQUEST_OUTCOME_REFUSED,0x005C4E6B,g->outcome_stage[r],
         g->outcome_caster[k],1);
+    }
     else request_outcome(g,k,REQUEST_OUTCOME_NOT_RUN,0,0,0,0);
   }
 }
 
+// The card's stated experience on its unit `u`, and its level `UnitEXPToLevel`'s of it
+// (CLAUDE.md, *Rulings*: the stored level). On a Werewolves card it is the Werewolf's, stated
+// after its conversion (werewolf_conversion; user, 2026-10-28).
+static void state_card_experience(CasterEngineState *g,const CasterPreparation *in,int64_t u){
+  PUT_STATED(base_unit(g,u),experience,in->experience,CAUSE_CARD,CARD_SOURCE(in->card,"Level"));
+  UnitEXPToLevel(g,u);
+}
+
+// A Werewolves card's conversion, the conversion of the overland stages it is stated by (user,
+// 2026-10-28; CLAUDE.md, *Rulings*: a card that states an already-converted unit had that
+// conversion run as such a stage): the Lycanthropy cast that made the unit, by its owner, the
+// card's side, on the High Men Spearmen unit the card states (Calculator/caster_translate.js,
+// conventions). Its admission is the overland cast's, `SpellInvalidConditions` and
+// `ValidUnitSpellTarget`, on the records the first stage's requests left; the Rulings state that
+// it admits the unit, so a refusal halts. Its effect is `SpellEffect(173, w)`, whose Lycanthropy
+// arm runs `WereWolfEffect` (native/caster/spelleffect.c), and the requests that arm's
+// `RemoveNormalUniteffects` cleared are cast again in the stage after it
+// (requests_out_of_effect). It precedes the marked conversions, each of which, cast before it,
+// would make its admission fail (CLAUDE.md, *Rulings*: such a request is taken as cast after it):
+// Destiny makes the persistent record Fantastic ($0059A3E3, refused at $0053DE28), Blood Lust,
+// the Undead marker and Animated earlier make the unit Undead ($0053DE66), and a Chaos Channels
+// outcome is refused at $0053DEA4..$0053DF20. The card's experience is then stated, the
+// Werewolf's (state_card_experience).
+static void werewolf_conversion(CasterEngineState *g,const CasterPreparation *in){
+  const int64_t u=(int64_t)in->card+1,w=in->card;
+  ScreenResult screen=SpellInvalidConditions(g,SP_LYCANTHROPY,w);
+  if(screen.result)screen=ValidUnitSpellTarget(g,w,u,SP_LYCANTHROPY);
+  else screen.result=-1;
+  if(screen.result!=SPT_VALID)
+    HALT("werewolf_conversion: Lycanthropy's screens refuse the unit the Werewolves card states.");
+  overland_effect(g,SP_LYCANTHROPY,w,u,CAUSE_LYCANTHROPY,0);
+  requests_out_of_effect(g,in,-1,SP_LYCANTHROPY);
+  state_card_experience(g,in,u);
+}
+
 // The overland stages (CLAUDE.md, *Rulings*: marked effects are admitted in stages): the overland
-// requests run once before any conversion, then each marked overland conversion in the request
-// list's order, which is CoM2's declared conversion order, each followed, where admitted, by every
-// overland request once more. A marked conversion runs once, in the stage after the conversions
-// admitted before it, and is flagged in `outcome_admitted` where admitted; the requests it took out
-// of effect follow requests_out_of_effect. Returns the number of conversions admitted.
+// requests run once before any conversion, then a Werewolves card's conversion
+// (werewolf_conversion) and each marked overland conversion in the request list's order, which is
+// CoM2's declared conversion order, each followed, where admitted, by every overland request once
+// more. A marked conversion runs once, in the stage after the conversions admitted before it, and
+// is flagged in `outcome_admitted` where admitted; the requests a conversion took out of effect
+// follow requests_out_of_effect. Returns the number of conversions admitted.
 static int run_overland_stages(CasterEngineState *g,const CasterPreparation *in){
   int stage=0;
   stages_start=*g;
   run_overland_stage(g,in,stage);
+  if(in->werewolf){
+    werewolf_conversion(g,in);
+    run_overland_stage(g,in,++stage);
+  }
   for(int r=0;r<in->request_count;r++){
     const CasterRequest *rq=&in->requests[r];
     if(!rq->conversion||request_is_return(rq))continue;
@@ -473,7 +523,7 @@ static int run_overland_stages(CasterEngineState *g,const CasterPreparation *in)
     else HALT("run_overland_stages: an overland conversion is a combat cast.");
     if(admitted){
       g->outcome_admitted[r]=1;
-      requests_out_of_effect(g,in,r);
+      requests_out_of_effect(g,in,r,rq->spell);
       run_overland_stage(g,in,++stage);
     }
   }

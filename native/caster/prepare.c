@@ -3,11 +3,11 @@
 // (native/caster/combat_start.c). A card's own `UNITS.INI` section is first loaded into its row by
 // `@Init@LoadUnitsINI` (native/caster/init.c). A unit the stated city built is made by
 // `Newunitfromcity(1, type, False)`, which runs the city's `CreateUnit` script; any other by
-// `NewUnit(type, owner, plane, x, y)`. A Werewolves card's unit is then converted by the
-// Lycanthropy cast, `SpellEffect` (native/caster/spelleffect.c). The card's experience is then the
-// unit's, and its level `UnitEXPToLevel`'s of it (CLAUDE.md, *Rulings*: the stored level). The
+// `NewUnit(type, owner, plane, x, y)`. The card's experience is then the unit's, and its level
+// `UnitEXPToLevel`'s of it (CLAUDE.md, *Rulings*: the stored level; state_card_experience). The
 // card's overland requests and conversions then run in their stages (run_overland_stages,
-// native/caster/requests.c). The unit then enters the combat on its own square and the half-turns
+// native/caster/requests.c), a Werewolves card's conversion by the Lycanthropy cast among them,
+// after which its experience is stated (werewolf_conversion). The unit then enters the combat on its own square and the half-turns
 // before card A's side's click start, with the combat stage's requests (prepare_combat), and it
 // receives the card's Damage Taken (apply_card_damage). A Combat Summoned card's unit is instead
 // created in the combat stage by its summon (combat_summon, native/caster/requests.c).
@@ -122,16 +122,8 @@ void native_prepare_unit(int32_t traced){
   if(in->city)Newunitfromcity(g,1,in->type,0);
   else NewUnit(g,in->type,in->card,UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);
   if(g->GD.Maxunits!=u)HALT("native_prepare_unit: the card's unit is not its own slot.");
-  if(in->werewolf){
-    // The Lycanthropy cast that made the unit (conventions): `SpellEffect(173, w)` with the unit
-    // as `SpellTargetUnit`, cast by its owner, the card's side.
-    PUT_STATED(&g->Vars,SpellTargetUnit,u,CAUSE_CONVENTION,
-      "convention:Lycanthropy's target is the card's unit");
-    SpellEffect(g,SP_LYCANTHROPY,in->card,CAUSE_LYCANTHROPY,0);
-  }
-  Rec_BaseUnits *b=base_unit(g,u);
-  PUT_STATED(b,experience,in->experience,CAUSE_CARD,CARD_SOURCE(in->card,"Level"));
-  UnitEXPToLevel(g,u);
+  // A Werewolves card's experience is stated after its conversion (werewolf_conversion).
+  if(!in->werewolf)state_card_experience(g,in,u);
   // A unit a city built stands in that city, which the cards do not state as the combat's.
   if(in->city)
     SUPPORT_GAP("The combat square of a unit the stated city built is that city's, which no "
