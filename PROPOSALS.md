@@ -47,3 +47,11 @@ Section: 2. node-unit-checks (the family table's `resolution_steps` row)
 Change: addition
 Text:
 | `resolution_steps` | the MoM 1.31 attack calls the native card's click decode reads, the refusals the native card publishes, the native plan's deadline and sampling, and the CoM2 click's deadline and sampling |
+
+Document: CLAUDE.md
+Section: Rulings (the bullet beginning "In CoM 1, a card marked Raise Dead or Animate Dead states"; after its CoM2 sentence, which ends "`F856.1.evidence.md`).")
+Change: addition
+Text:
+  The return's unit list (`GetReviveTargets`) waives Animate Dead's Magic Immunity test for a unit
+  whose owner is player 0 (`$005BF382`), so a Magic Immune unit on card A's side can be returned
+  and one on card B's side cannot (`Reference docs/Caster binary/F868.evidence.md`).

@@ -213,6 +213,10 @@ port treats each as a Ruling states, and name to the user any whose result depen
 is the human, so it gets an explicit Ruling. Leads: `Caster binary/F853.evidence.md`'s census,
 `F853.2.evidence.md`, `F853.3.evidence.md`, and the literal-0 entries in
 `Reference docs/CoM2 apparent bugs.md`.
+The ported paths through family J are reviewed in `Caster binary/F868.evidence.md`. What remains:
+family G's reads once it is ported (its group-10 store by `attackerturn`, the Wall of Fire/Darkness
+`MainCaster <> 0` branches), and, once CoM2 offers the Overland defender control, `nonlaircombat`'s
+Stops B and C and `CETProcess` phase 4's `Defender <> 0` scaling.
 
 ## F861 — CoM2 sweep
 
