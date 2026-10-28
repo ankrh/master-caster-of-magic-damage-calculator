@@ -372,6 +372,15 @@ function applyVersionGating(state, version) {
   // A DOS unit type has no To block (UC:2015, UC:2316 zero the record's `toblock`), so the
   // modern record's control is hidden there and states 0.
   if (isDOSVersion(version) && 'toBlkMod' in state) gated.toBlkMod = '0';
+  // A modern field the version does not offer (`cardFieldOffered`, `fields.js`), CoM2's four
+  // channel To hit modifiers, states its off value. A DOS card reads none of the modern fields.
+  if (isModernVersion(version)) {
+    for (const field of CARD_FIELDS) {
+      if (!cardFieldOffered(field, version) && field.key in state) {
+        gated[field.key] = fieldControlValue(field, fieldOffValue(field));
+      }
+    }
+  }
   return gated;
 }
 
@@ -976,6 +985,13 @@ function assertFixtureMatchesVersionRecord(name, prefix, side, version) {
   const modern = isModernVersion(version);
   const foreign = (modern ? DOS_ONLY_FIXTURE_FIELDS : MODERN_ONLY_FIXTURE_FIELDS)
     .filter(field => Object.prototype.hasOwnProperty.call(side, field));
+  // A modern field the version does not offer (`cardFieldOffered`, `fields.js`) has no control.
+  const withheld = modern ? CARD_FIELDS.filter(field => !cardFieldOffered(field, version)
+    && Object.prototype.hasOwnProperty.call(side, field.key)).map(field => field.key) : [];
+  if (withheld.length) {
+    throw new Error(`Preset '${name}' side ${prefix}: ${version} offers no control for `
+      + `${withheld.join(', ')}, so nothing would read the value.`);
+  }
   if (foreign.length === 0) return;
   throw new Error(
     `Preset '${name}' side ${prefix}: ${version} carries the ${modern ? 'modern' : 'DOS'} unit `

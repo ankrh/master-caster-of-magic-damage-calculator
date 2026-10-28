@@ -51,7 +51,7 @@ const F269_2_WITNESS_RECORDS = [
   ['mom_1.31', 'Unicorns', s => [s.dosSpecial.magnitude, s.dosSpecial.flags.resistanceToAll], [2, true]],
   ['com_6.08', 'Necromancer', s => [s.dosSpecial.magnitude, s.dosSpecial.flags.lifeSteal], [3, true]],
   ['com_6.08', 'Night Stalker', s => [s.rtbType, s.dosSpecial.magnitude], ['gaze_death', 3]],
-  ['com2_1.05.11', 'Trireme', s => [s.abilities.sailing], [false]],
+  ['com2_1.05.11', 'Trireme', s => [s.abilities.sailing, s.abilities.transport], [true, true]],
 ];
 
 function firstDifferingFields(a, b) {

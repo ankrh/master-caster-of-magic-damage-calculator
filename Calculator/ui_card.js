@@ -129,8 +129,10 @@ function cardPanelHtml(p) {
     '', null, true);
   const modernStrength = (key, text, tooltip) => row('modern-attack version-hidden',
     label(key, text, tooltip), control(key), id(key) + 'Mod');
+  // A channel modifier's row shows its calculated value in both modern versions, and its control
+  // only where the version offers it (`cardFieldOffered`, `updateTypeVisibility`).
   const modernChance = (key, text, tooltip) => row('modern-chance version-hidden',
-    label(key, text, tooltip), control(key), id(key) + 'Disp');
+    label(key, text, tooltip), control(key, 'class="channel-hit-control"'), id(key) + 'Disp');
   const select = (key, text, tooltip) => row('', label(key, text, tooltip) + control(key), '', null, true);
   const prefix = cls => `<span class="prefix${cls ? ' ' + cls : ''}">30% +</span>`;
   // A read-only base: the chance the chain starts from (`updateModifiedDisplay`).
@@ -178,10 +180,10 @@ function cardPanelHtml(p) {
   baseVal(p + 'ToHitRtbBase'), p + 'ToHitRtbDisp')}${
   row('modern-chance version-hidden', label('hitChance', 'To hit', 'CoM2 &amp; Warlord: the unit&#39;s one common to-hit chance.&#10;Base 30% + this value.&#10;Every attack adds its own channel modifier below to it.') + prefix(),
   control('hitChance'), id('hitChance') + 'Disp')}${
-  modernChance('hitMelee', 'To hit melee', 'CoM2 &amp; Warlord: melee to-hit modifier.&#10;Added to the common chance for melee attacks only.')}${
-  modernChance('hitRanged', 'To hit ranged', 'CoM2 &amp; Warlord: ranged to-hit modifier.&#10;Added to the common chance for the conventional Ranged channel only.&#10;The range distance penalty applies on top of the total.')}${
-  modernChance('hitThrown', 'To hit thrown', 'CoM2 &amp; Warlord: thrown to-hit modifier.&#10;Added to the common chance for the Thrown channel only.')}${
-  modernChance('hitBreath', 'To hit breath', 'CoM2 &amp; Warlord: breath to-hit modifier.&#10;One value serves Fire Breath and Lightning Breath alike.&#10;Added to the common chance for both breath channels.')}${
+  modernChance('hitMelee', 'To hit melee', 'Melee to-hit modifier, added to the common chance for melee attacks.&#10;CoM2: UNITS.INI has no key for it; it starts at 0.')}${
+  modernChance('hitRanged', 'To hit ranged', 'Ranged to-hit modifier, added to the common chance for ranged attacks.&#10;The range distance penalty applies on top of the total.&#10;CoM2: UNITS.INI has no key for it; it starts at 0.')}${
+  modernChance('hitThrown', 'To hit thrown', 'Thrown to-hit modifier, added to the common chance for thrown attacks.&#10;CoM2: UNITS.INI has no key for it; it starts at 0.')}${
+  modernChance('hitBreath', 'To hit breath', 'Breath to-hit modifier, added to the common chance for breath attacks.&#10;CoM2: UNITS.INI has no key for it; it starts at 0.')}${
   row('', rowLabel('toBlkMod', 'To block', 'ToBlkMod')
     + prefix('modern-chance version-hidden'),
   baseVal(p + 'ToBlkBase', 'dos-chance')

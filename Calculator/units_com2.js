@@ -909,7 +909,8 @@ const COM2_UNITS_DATA = {
     "defense": 4,
     "resist": 6,
     "abilities": [
-      "Sailing"
+      "Sailing",
+      "Transport"
     ],
     "category": "General",
     "moves": 3,
@@ -934,7 +935,8 @@ const COM2_UNITS_DATA = {
     "ranged_type": "Missile",
     "ammo": 8,
     "abilities": [
-      "Sailing"
+      "Sailing",
+      "Transport"
     ],
     "category": "General",
     "moves": 3,
@@ -987,7 +989,8 @@ const COM2_UNITS_DATA = {
     "ammo": 10,
     "abilities": [
       "Sailing",
-      "Long Range"
+      "Long Range",
+      "Transport"
     ],
     "category": "General",
     "moves": 4,
@@ -1012,7 +1015,8 @@ const COM2_UNITS_DATA = {
     "ranged_type": "Missile",
     "ammo": 6,
     "abilities": [
-      "Sailing"
+      "Sailing",
+      "Transport"
     ],
     "category": "Lizardman",
     "moves": 4,
@@ -3971,7 +3975,8 @@ const COM2_UNITS_DATA = {
       "Death Immunity",
       "Poison Immunity",
       "Cold Immunity",
-      "Fantastic"
+      "Fantastic",
+      "No Healing"
     ],
     "category": "Death Creatures",
     "moves": 2,
@@ -4253,7 +4258,8 @@ const COM2_UNITS_DATA = {
       "Death Immunity",
       "Cold Immunity",
       "Fantastic",
-      "Create Undead"
+      "Create Undead",
+      "No Healing"
     ],
     "category": "Death Creatures",
     "moves": 1,

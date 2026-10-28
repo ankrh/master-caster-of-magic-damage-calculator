@@ -60,6 +60,7 @@ ABILITY_NAME_MAP = {
     'LargeShield':       'Large Shield',
     'CreateUndead':      'Create Undead',
     'CreateOutpost':     'Create Outpost',
+    'NoHealing':         'No Healing',
     'Fear':              'Cause Fear',
     'PlaneShifting':     'Plane Shifting',
     'StoningGaze':       'Stoning Gaze',
@@ -319,12 +320,19 @@ def ini_unit_to_record(u):
         'CreateUndead', 'CreateOutpost', 'Lucky', 'Fear', 'Immolation', 'Meld', 'PlaneShifting',
         'StoningGaze', 'StoningTouch', 'StoningImmunity', 'Exorcise',
         'CounterImmunity', 'LightningResist', 'Supernatural', 'Doom', 'Teleporting',
+        'NoHealing', 'Amplifier', 'DarkForce',
     ]:
         val = u.get(ab, '').strip()
         if val.lower() == 'yes':
             abilities.append(ab)
         elif val and val != '0':
             abilities.append(f'{ab}={val}')
+
+    # `Transport` is an integer key the loader reads as a flag, set where it is above 0
+    # (`@Init@LoadUnitsINI`, $006292F3, F273.1e.reconstruction.md).
+    val = u.get('Transport', '').strip()
+    if val and int(val) > 0:
+        abilities.append('Transport')
 
     for ab in ['Caster', 'Poison']:
         val = u.get(ab, '').strip()

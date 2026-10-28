@@ -50,9 +50,10 @@
 //     race carry; its Ranged type is `RangedType`, the lowest id `RangedType.INI` gives that class,
 //     magic other than lightning being the lowest magic id but 30, the lightning bolt
 //     `Combat.ApplyAttack.pas`:231 tests (the compiled reads of a ranged type are its class and
-//     that test). A control no key states (the four channel To hit modifiers, which the loader
-//     writes 0, and the Caster checkbox, whose key states the unit's mana, which the card does
-//     not) is unsupported where it is not off;
+//     that test). A checkbox on an integer key states the value CASTER_CUSTOM_CHECKBOX_VALUES
+//     names: `Caster` 20, the commonest roster mana, since a click reads only whether the mana is
+//     above 0 (`Reference docs/Caster binary/CoM2 custom-card keys.md`), and `Transport` 1, which
+//     the loader reads as a flag where it is above 0 ($006292F3);
 //   - a unit no city built is created by `NewUnit` on Arcanus, plane 1, at (10, 10)
 //     (native/caster/prepare.c), the square `tools/caster_oracle.py` states units on, and the
 //     combat is fought on that square. Its land type is Ocean where either card has Sailing (the
@@ -170,8 +171,12 @@ const CASTER_CUSTOM_ABILITY_KEYS = Object.freeze({
   flying: 'Flying', stoningImmunity: 'StoningImmunity', illusion: 'Illusion',
   supernatural: 'Supernatural', illusionImmunity: 'IllusionImmunity', teleporting: 'Teleporting',
   immolation: 'Immolation', invisibility: 'Invisibility', weaponImmunity: 'WeaponImmunity',
-  waterWalking: 'Waterwalking', innateWindWalking: 'Windwalking',
+  waterWalking: 'Waterwalking', innateWindWalking: 'Windwalking', bloodSucker: 'Bloodsucker',
+  caster: 'Caster', sailing: 'Sailing', transport: 'Transport', wallCrusher: 'WallCrusher',
+  amplifier: 'Amplifier', noHealing: 'NoHealing', createOutpost: 'CreateOutpost',
 });
+// The value a ticked checkbox states for an integer key (conventions).
+const CASTER_CUSTOM_CHECKBOX_VALUES = Object.freeze({ Caster: 20, Transport: 1 });
 
 // The preparation input's `units_ini` (CasterUnitsSection) of the section `keys`, each key the
 // section states by its text with its value: an integer key's integer, a boolean key's `true`
@@ -203,8 +208,8 @@ function casterUnitsIniSection(keys) {
 }
 
 // The `UNITS.INI` section of the custom card `state` of `version` (conventions): its `row` and
-// `keys`; a control no key states, where it is not off, is reported to `unsupported`.
-function casterCustomSection(state, version, unsupported) {
+// `keys`.
+function casterCustomSection(state, version) {
   const number = (key, value) => {
     const n = Number(value);
     if (!Number.isInteger(n)) throw new Error(`Preparation: ${key} ${value} is not an integer.`);
@@ -227,9 +232,12 @@ function casterCustomSection(state, version, unsupported) {
     keys.Ammo = CASTER_CUSTOM_AMMO;
   }
   if (state.identity.baseFantastic) keys.Fantastic = true;
-  for (const key of ['hitMelee', 'hitRanged', 'hitThrown', 'hitBreath']) {
-    if (number(key, state[key]) !== 0) {
-      unsupported(`${cardField(key).control} has no UNITS.INI key on a custom unit`);
+  // A card field the version does not offer, the four channel To hit modifiers, has no key: the
+  // gating states it off (`applyVersionGating`, `card_state.js`).
+  for (const field of CARD_FIELDS) {
+    if (!cardFieldOffered(field, version) && Number(state[field.key]) !== 0) {
+      throw new Error(`Preparation: ${field.control} ${state[field.key]} is a control `
+        + `${version} does not offer.`);
     }
   }
   for (const def of abilityUiDefs()) {
@@ -237,7 +245,9 @@ function casterCustomSection(state, version, unsupported) {
     const key = def.source === 'ability' && CASTER_CUSTOM_ABILITY_KEYS[uiKey];
     if (!key || !abilityValueIsActive(def, state.abilities[uiKey], version)) continue;
     const entry = CASTER_UNITS_INI_KEYS.find(row => row.key === key);
-    keys[key] = entry.kind === 'boolean' ? true : number(uiKey, state.abilities[uiKey]);
+    if (entry.kind === 'boolean') keys[key] = true;
+    else if (state.abilities[uiKey] === true) keys[key] = CASTER_CUSTOM_CHECKBOX_VALUES[key];
+    else keys[key] = number(uiKey, state.abilities[uiKey]);
   }
   const special = unittypeIdsForVersion(version)[state.identity.specialUnit];
   return { row: Number.isInteger(special) ? special : COM2_UNIT_TYPES.length, keys };
@@ -331,7 +341,7 @@ function casterTranslateCard(state, version, side) {
   if (!roster) {
     if (!table.customCards) unsupported('A custom unit is not ported for this version yet');
     else {
-      section = casterCustomSection(state, version, unsupported);
+      section = casterCustomSection(state, version);
       type = section.row;
     }
   } else {
@@ -662,14 +672,15 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     wizards: casterStatedWizards(version, globals),
     events: { bad_moon: event('badMoon'), good_moon: event('goodMoon'),
       nature_conjunction: event('natureConjunction') },
-    water: casterTemplateSails(stateA) || casterTemplateSails(stateB) };
+    water: casterCardSails(stateA) || casterCardSails(stateB) };
 }
 
-// Whether the card `state` has Sailing: a roster card's Sailing is its template row's; a custom
-// card states none (its Sailing control has no section key, CASTER_CUSTOM_ABILITY_KEYS).
-function casterTemplateSails(state) {
+// Whether the card `state` has Sailing: a roster card's Sailing is its template row's, and a
+// custom card's its Sailing control, its section's `Sailing` key (CASTER_CUSTOM_ABILITY_KEYS).
+function casterCardSails(state) {
   const id = state && state.identity && state.identity.templateId;
-  return Number.isInteger(id) && !!(COM2_UNIT_TYPES[id] && COM2_UNIT_TYPES[id].fields.Sailing);
+  if (!Number.isInteger(id)) return !!(state && state.abilities && state.abilities.sailing === true);
+  return !!(COM2_UNIT_TYPES[id] && COM2_UNIT_TYPES[id].fields.Sailing);
 }
 
 // The `GlobalEnchantments` entries the globals state (CasterPreparation's `globals`), under the
@@ -730,7 +741,7 @@ function casterPreparationInput(state, side, context) {
   const unsupported = [...context.globalsUnsupported, ...(card.supported ? [] : card.unsupported),
     ...(card.supported && card.source.werewolf && context.water
       ? [`${side === 'a' ? 'Attacker' : 'Defender'}: Werewolves: ${CASTER_WEREWOLF_WATER}`] : []),
-    ...(card.supported && context.water && !casterTemplateSails(state) && !card.source.summon
+    ...(card.supported && context.water && !casterCardSails(state) && !card.source.summon
       ? card.requests.filter(({ request }) => casterRequestOverland(request))
         .map(({ key }) => `${side === 'a' ? 'Attacker' : 'Defender'}: `
         + `${controlTable(context.globals.version).panel.get(key).label} ${CASTER_REQUEST_WATER}`)

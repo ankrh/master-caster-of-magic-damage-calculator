@@ -60,6 +60,10 @@ const ABILITY_DEFS = [
     { key: 'amplifier', type: 'bool', match: 'Amplifier', group: 'Abilities' },
     { key: 'bloodSucker', type: 'bool', match: 'BloodSucker', group: 'Abilities' },
     { key: 'clergy', type: 'bool', match: 'Clergy', group: 'Abilities' },
+    // `UNITS.INI`'s `CreateOutpost`, `NoHealing`, `Transport` and `WallCrusher`, which CoM2's
+    // Destiny target screen, `CanHealNaturally`, `InitIncombatStatus` and `CrushWall` read
+    // (`Reference docs/Caster binary/CoM2 custom-card keys.md`).
+    { key: 'createOutpost', type: 'bool', match: 'CreateOutpost', group: 'Abilities' },
     // The three terrain flags are `UNITS.INI`'s `Forester`, `Mountainwalk` and `Waterwalking`,
     // the record's AForester, AMountaineer and AWaterwalking (`MASTER.CAS`). Warlord's one modelled
     // reader is Favored Terrain (`UnitCalc.CAS!NOTANGLINGROOT!`), which fires only on a unit
@@ -76,9 +80,12 @@ const ABILITY_DEFS = [
     // flag Rebuild writes.
     { key: 'mechanical', type: 'bool', match: 'Mechanical', group: 'Abilities' },
     { key: 'mountaineer', type: 'bool', match: 'Mountaineer', group: 'Abilities' },
+    { key: 'noHealing', type: 'bool', match: 'NoHealing', group: 'Abilities' },
     { key: 'rage', type: 'bool', match: 'Rage', group: 'Abilities' },
     { key: 'sailing', type: 'bool', match: 'Sailing', group: 'Abilities' },
     { key: 'sapiens', type: 'bool', match: 'Sapiens', group: 'Abilities' },
+    { key: 'transport', type: 'bool', match: 'Transport', group: 'Abilities' },
+    { key: 'wallCrusher', type: 'bool', match: 'WallCrusher', group: 'Abilities' },
     { key: 'waterWalking', type: 'bool', match: 'WaterWalking', group: 'Abilities' },
     // `UNITS.INI`'s `Windwalking`, which CoM2's `InitIncombatStatus` and `Seaworthy` read on water
     // (`Caster binary/F459.1.evidence.md`, R13 and R15). Its key is not `windWalking`, the Wind

@@ -233,7 +233,7 @@ const ABILITY_SUBGROUP_KEYS = Object.freeze({
     'longRange', 'largeShield', 'lucky', 'negateFirstStrike', 'invisibility', 'caster', 'charmed',
     'merging', 'nonCorporeal', 'flying', 'supernatural', 'teleporting', 'undead', 'mountaineer',
     'clergy', 'sailing', 'forester', 'sapiens', 'lordOfStorm', 'waterWalking', 'innateWindWalking',
-    'mechanical'],
+    'mechanical', 'transport', 'wallCrusher', 'noHealing', 'createOutpost'],
 });
 
 // Enchantments and conditions sit in three sections: Unit, the spells cast on the unit itself and
@@ -814,6 +814,13 @@ function updateTypeVisibility(state) {
   // only the modern record has a To Block. The card shows the record the version has.
   document.querySelectorAll('.dos-chance').forEach(el => el.classList.toggle('version-hidden', modern));
   document.querySelectorAll('.modern-chance').forEach(el => el.classList.toggle('version-hidden', !modern));
+  // A modern field the version does not offer keeps its row and loses its control (`cardPanelHtml`).
+  for (const field of CARD_FIELDS.filter(row => row.offered)) {
+    for (const prefix of ['a', 'b']) {
+      document.getElementById(prefix + field.control).classList.toggle('version-hidden',
+        modern && !cardFieldOffered(field, version));
+    }
+  }
   document.querySelectorAll('.modern-special').forEach(el => el.classList.toggle('version-hidden', !modern));
   updateModernSpecialDuplicates(modern);
 

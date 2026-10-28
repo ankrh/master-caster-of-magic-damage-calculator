@@ -169,12 +169,17 @@ effect; citations are under `Reference docs/Caster binary/`.
   Binding (change sides); Stasis (stops the unit acting); Counter Magic, Mana Leak, Call
   Lightning, Gate of Hades and Consecration (outside the click, or taken as landed); Fate Mastery
   (`fate=False` in every attack roll); Alchemy and Altar of Battle (stated by the weapon and
-  experience controls); NoHealing, Amplifier and Egoism.
+  experience controls); Egoism.
 - Water Walking and Wind Walking: a custom card's `UNITS.INI` `Waterwalking` and `Windwalking`,
   which on water `InitIncombatStatus` and `Seaworthy` read (`Caster binary/F459.1.evidence.md`,
   R13, R15). The spells (`spells.ini` [8] and [63], overland only) are not offered yet: off water
   nothing reads them, and on water `CASTER_REQUEST_WATER` refuses every overland request on a card
   whose template has no Sailing.
+- A custom card states every `UNITS.INI` key a click reads and nothing else (user, 2026-10-28;
+  `Reference docs/Caster binary/CoM2 custom-card keys.md`): the four channel To hit modifiers
+  have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
+  Create Outpost are custom-card abilities; Caster states `Caster=20`. Dark Force is
+  combat-relevant but waits on `CombatEndTurn`'s Dark Force damage and a Ruling on it.
 - No saved-state migrations: a retired value stops restoring.
 
 ## F859 — CoM2 combat start

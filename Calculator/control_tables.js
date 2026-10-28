@@ -1364,7 +1364,7 @@ const COM2_CONTROLS = Object.freeze([
     ['createUndead', 'Create Undead'], ['lifeSteal', 'Life Steal'], ['poison', 'Poison Touch'],
     ['holyBonus', 'Holy bonus'], ['resistanceToAll', 'Res. to all'], ['exorcise', 'Exorcise'],
     ['destruction', 'Destruction'], ['armorPiercing', 'Armor Piercing'],
-    ['largeShield', 'Large Shield'], ['caster', 'Caster'], ['lightningResist', 'Lightning Resist'],
+    ['largeShield', 'Large Shield'], ['lightningResist', 'Lightning Resist'],
     ['fear', 'Cause Fear'], ['longRange', 'Long Range'], ['lucky', 'Lucky'],
     ['magicImmunity', 'Magic Immunity'], ['deathImmunity', 'Death Immunity'],
     ['missileImmunity', 'Missile Immunity'], ['merging', 'Merging'], ['doom', 'Doom Damage'],
@@ -1413,6 +1413,27 @@ const COM2_CONTROLS = Object.freeze([
   ...[['waterWalking', 'Water Walking'], ['innateWindWalking', 'Wind Walking']]
     .map(([key, label]) => Object.freeze({ key, label, kind: 'unportedPanel',
       tooltip: 'Can take part in water combat.' })),
+  // A custom card's `UNITS.INI` keys that a click reads (`Reference docs/Caster binary/CoM2
+  // custom-card keys.md`): `Caster`, of which only `maxmp > 0` is read (Supreme Light,
+  // `Units.RecalculateUnits.pas`:2618); `Sailing`, which `Seaworthy` reads and which with no city
+  // states water (CLAUDE.md, *Rulings*); `Transport`, which `InitIncombatStatus` reads (R13);
+  // `WallCrusher`, which `Meleeattackvalid`'s `CrushWall` reads ($005BB3E1); `Amplifier`, which
+  // `AmplifiedDamage` reads on Wall of Fire's damage ($005C19A4); `NoHealing`, which
+  // `CanHealNaturally` reads in Life Steal's overheal arm ($005B152D); and `CreateOutpost`, which
+  // Destiny's target screen refuses (C9, $0053DFAF).
+  ...[
+    ['caster', 'Caster', 'The unit has mana (see Supreme Light tooltip).'],
+    ['sailing', 'Sailing', "Can take part in water combat.\nWith no city, either unit's Sailing "
+      + 'makes the combat a water combat.'],
+    ['transport', 'Transport', 'Takes no part in combat on land unless it flies.\nOn water, '
+      + 'a flying transport lets every unit of its army take part.'],
+    ['wallCrusher', 'Wall Crusher', 'Can melee units behind intact city walls, except when '
+      + 'defending the city.'],
+    ['amplifier', 'Amplifier', 'Wall of Fire deals +1 damage to units of the other army.'],
+    ['noHealing', 'No Healing', "Life Steal: the surplus healing's share for dead figures is "
+      + 'irrecoverable\ndamage, which later healing in the attack cannot restore.'],
+    ['createOutpost', 'Create Outpost', 'Blocks Destiny.'],
+  ].map(([key, label, tooltip]) => Object.freeze({ key, label, kind: 'unportedPanel', tooltip })),
   // The Undead marker is a statement of the card, not of the roster record (CLAUDE.md, *Rulings*:
   // a card that states an already-converted unit), as in the DOS versions.
   com2Unported('mutation', 'undead', 'Undead'),
@@ -1549,7 +1570,7 @@ const WARLORD_CONTROLS = unportedControls({
     ['createUndead', 'Create Undead'], ['lifeSteal', 'Life Steal'], ['poison', 'Poison Touch'],
     ['holyBonus', 'Holy bonus'], ['resistanceToAll', 'Res. to all'], ['exorcise', 'Exorcise'],
     ['destruction', 'Destruction'], ['armorPiercing', 'Armor Piercing'],
-    ['largeShield', 'Large Shield'], ['caster', 'Caster'], ['lightningResist', 'Lightning Resist'],
+    ['largeShield', 'Large Shield'], ['lightningResist', 'Lightning Resist'],
     ['fear', 'Cause Fear'], ['longRange', 'Long Range'], ['charmed', 'Charmed'],
     ['lucky', 'Lucky'], ['coldImmunity', 'Cold Immunity'], ['magicImmunity', 'Magic Immunity'],
     ['deathImmunity', 'Death Immunity'], ['missileImmunity', 'Missile Immunity'],

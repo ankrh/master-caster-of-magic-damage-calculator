@@ -539,14 +539,15 @@ function runCasterCustomCardChecks(read, version) {
   'overlandx overlandy cox owner incombat AIstayBehindWalls', 'NewUnit copies the stated row, '
     + 'then stores the owner and square, and the combat start the unit\'s part in it and its '
     + "attacker's square, the row's own moves, ammunition and mana restored");
-  const refused = (a, pattern, message) => {
-    const result = translate(custom(a).a, 'a');
-    assert(!result.supported && result.unsupported.some(reason => pattern.test(reason)), message);
-  };
-  refused({ hitMelee: 10 }, /HitMelee has no UNITS\.INI key/,
-    'a channel To hit modifier has no UNITS.INI key');
-  refused({ abilities: { caster: true } }, /Caster is not ported/,
-    "the Caster checkbox states no mana for the Caster key");
+  let channelHalt = '';
+  try { custom({ hitMelee: 10 }); } catch (error) { channelHalt = error.message; }
+  assert(/offers no control for hitMelee/.test(channelHalt),
+    'CoM2 offers no channel To hit modifier, whose field the loader writes 0');
+  const keyed = translate(custom({ abilities: { caster: true, transport: true, sailing: true,
+    bloodSucker: true, noHealing: true } }).a, 'a').source.units_ini;
+  assertEqual(JSON.stringify([keyed.Caster, keyed.Transport, keyed.Sailing, keyed.Bloodsucker,
+    keyed.NoHealing]), '[20,1,true,true,true]',
+  "a checkbox on an integer key states its named value, and a boolean key's checkbox Yes");
   const werewolves = read('presetToCardState')('casterWerewolves',
     { version, aUnitName: 'Werewolves', bUnitName: 'Berserkers' });
   const ww = translate(werewolves.a, 'a');
