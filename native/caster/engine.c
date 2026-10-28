@@ -2,8 +2,8 @@
 // the routines of their one Caster.exe, each with its own script functions and INI data): its
 // header, the shared boundary, arena, recorder and record store (native/common/), the
 // translation's engine state, the unit recalculation, the unit-creation routines, the
-// `UNITS.INI` loader, the spell effects, the scripts they run, and the preparation sequence. One
-// module is built per version it serves from these sources, with BUILD
+// `UNITS.INI` loader, the spell effects, the scripts they run, the combat start, and the
+// preparation sequence. One module is built per version it serves from these sources, with BUILD
 // defined to that version's token, by tools/build_native.js, which ships each as
 // Calculator/caster_engine_<build>.wasm.js; the builds and the versions they serve are
 // CASTER_ENGINE_BUILDS (Calculator/caster_module.js). The other engine's unity build is
@@ -35,10 +35,12 @@ static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U);
 #include "init.c"
 #include "spells.c"
 #include "scripts.c"
-#include "prepare.c"
 // The click's solver: the engine-free core (native/solver_core/), included between the Caster hooks
-// it reads (frontier_state.c) and the Caster step driver.
+// it reads (frontier_state.c), whose damage routines the combat start also runs, and the Caster
+// step driver.
 #include "frontier_state.c"
+#include "combat_start.c"
+#include "prepare.c"
 #include "../solver_core/frontier.c"
 #include "../solver_core/outcomes.c"
 #include "frontier_steps.c"

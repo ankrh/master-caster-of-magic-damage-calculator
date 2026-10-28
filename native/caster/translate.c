@@ -76,8 +76,33 @@ static const Rec_NodeAuraOn *node_aura_on(const CasterEngineState *g,int64_t p,i
     if(g->NodeAuraOn[k].head.instance==instance)return &g->NodeAuraOn[k];
   return &unstated_node_aura;
 }
+// `@Vars@CityOn[p, x, y]` and `@Vars@NodeOn[p, x, y]`: the zeroed map's 0, no city and no node, on
+// every tile but the stated city's own, whose `CityOn` the translation does not state.
+static int64_t city_on_tile(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
+  (void)tile_instance(p,x,y);
+  if(g->Cities.plane==p&&g->Cities.x==x&&g->Cities.y==y)
+    SUPPORT_GAP("CityOn: the tile of the city that built the unit, which the translation does "
+      "not state as a combat city.");
+  return 0;
+}
+// `nodeontile` reads `NodeOn` with no index check (F459.6.evidence.md T4), and `RecalculateUnits`
+// reads it on the combat square's cells outside combat too, where they hold -1 and its result is
+// unused ($0059DF6D): such a read is answered 0.
+static int64_t node_on_tile(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
+  if(g->Vars.CombatPlane!=-1)(void)tile_instance(p,x,y);
+  return 0;
+}
 
 // --- The statements ---
+
+// The square a unit no city built is created on and the combat is fought on
+// (Calculator/caster_translate.js, conventions).
+#define UNCITIED_PLANE 1
+#define UNCITIED_X 10
+#define UNCITIED_Y 10
+// MASTER.CAS's `LTOCean` and `LTGrassland`.
+#define LAND_TYPE_OCEAN 0
+#define LAND_TYPE_GRASSLAND 4
 
 // A source naming the card `card` (0 for a, 1 for b): `card a:<rest>` or `card b:<rest>`.
 #define CARD_SOURCE(card,rest) ((card)?"card b:" rest:"card a:" rest)
@@ -115,7 +140,20 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
     for(int k=0;k<100;k++)if(in->globals[w*100+k])
       PUT_STATED_AT(&g->Wizards[w],GlobalEnchantments,k,1,CAUSE_CARD,"card:global enchantment");
   }
-  if(!in->city)return;
+  if(!in->city){
+    // The unit no city built stands on the combat square, whose land type states water where
+    // the card states it and land otherwise (CLAUDE.md, *Rulings*: with no stated city, either
+    // unit's Sailing states water; without it the terrain selects no special rule): Ocean, else
+    // Grassland (conventions).
+    int32_t instance=tile_instance(UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);
+    RECORD_INIT(&g->Map[0],instance);
+    RECORD_INIT(&g->TileCityCount[0],instance);
+    RECORD_INIT(&g->NodeAuraOn[0],instance);
+    g->tile_count=1;
+    PUT_STATED(&g->Map[0],LandType,in->water?LAND_TYPE_OCEAN:LAND_TYPE_GRASSLAND,CAUSE_RULING,
+      in->water?"ruling:a card's Sailing states water":"ruling:the terrain selects no special rule");
+    return;
+  }
   // The city that built the unit, Cities[1], and the map around it.
   Rec_Cities *c=&g->Cities;
   PUT_STATED(c,Race,in->city_race,CAUSE_RULING,"ruling:the city that built the unit");

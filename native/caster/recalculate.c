@@ -17,8 +17,17 @@
 #define ENC_ADAMANT 3
 #define ENC_ORIHALCON 4
 #define ENC_UNDEAD 5
+#define ENC_WARP_ATTACK 6
+#define ENC_WARP_DEFENSE 7
+#define ENC_WARP_RESIST 8
 #define ENC_STASIS_COMBAT 9
+#define ENC_SHATTER 11
 #define ENC_CONFUSION 12
+#define ENC_WEAKNESS 13
+#define ENC_MIND_STORM 14
+#define ENC_HASTE 15
+#define ENC_WEB 17
+#define ENC_VERTIGO 25
 #define ENC_RESIST_ELEMENTS 16
 #define ENC_WATER_WALKING 18
 #define ENC_LAND_LINK 19
@@ -51,6 +60,7 @@
 #define ENC_ANIMATED 50
 #define ENC_POSSESSION 52
 #define ENC_CREATURE_BINDING 53
+#define ENC_SUPREME_LIGHT_REGEN 54
 #define ENC_DISCIPLINE 56
 #define ENC_DESTINY 57
 #define ENC_MISFORTUNE 58
@@ -71,6 +81,26 @@
 #define GE_BLAZING_EYES 32
 #define GE_INNER_POWER 33
 #define RETORT_WARLORD 4
+#define RETORT_TACTICIAN 6
+#define RETORT_GUARDIAN 8
+// The combat-global sides and members (`CD.CombatEnchantments[side, k]`, MASTER.CAS's combat
+// global enchantment ids).
+#define CG_DEFENDER 1
+#define CG_ATTACKER 2
+#define CG_CALL_LIGHTNING 1
+#define CG_ENTANGLE 2
+#define CG_MASS_INVISIBILITY 4
+#define CG_BLAZING_MARCH 6
+#define CG_WARP_REALITY 7
+#define CG_PRAYER 8
+#define CG_SUPREME_LIGHT 9
+#define CG_HIGH_PRAYER 10
+#define CG_DARKNESS 11
+#define CG_MANA_LEAK 12
+#define CG_TERROR 13
+#define CG_GATE_OF_HADES 14
+#define CG_BLACK_PRAYER 15
+#define CG_BREAKTHROUGH 16
 #define RC_NATURE 16
 #define RC_SORCERY 17
 #define RC_CHAOS 18
@@ -151,6 +181,35 @@ static int IsDeathUnit(CasterEngineState *g,int64_t u){
 // `NodeAuraOn[p, x, y]`.
 static int64_t NodeAuraType(CasterEngineState *g,int64_t p,int64_t x,int64_t y){
   return node_aura_on(g,p,x,y)->value;
+}
+// `@Map@cityontile(p, x, y)` ($005D8F20..$005D8F4D, F459.1.evidence.md R4) and `@Map@nodeontile`
+// ($005D8F80..$005D8FAD, F459.6.evidence.md T4): `CityOn[p, x, y]` and `NodeOn[p, x, y]`
+// (city_on_tile, node_on_tile, native/caster/translate.c).
+static int64_t cityontile(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
+  return city_on_tile(g,p,x,y);
+}
+static int64_t nodeontile(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
+  return node_on_tile(g,p,x,y);
+}
+// `@Map@IsNonlandTile(p, x, y)` ($005DAAF8..$005DAB3F, F459.1.evidence.md R14): the tile's
+// `LandType` (F857.4.evidence.md, *Notation*) read as a Cardinal is below 4.
+static int IsNonlandTile(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
+  return (uint32_t)map_tile(g,p,x,y)->LandType<4;                 // $005DAB2C..$005DAB36
+}
+// `CD.CombatEnchantments[side, k]` (`array[1..2] of array[1..100] of Integer`), each index
+// range-checked.
+static int64_t CombatEnchantment(const CasterEngineState *g,int64_t side,int64_t k){
+  if(side<1||side>2)HALT("CD.CombatEnchantments: the side is outside its [1..2].");
+  if(k<1||k>100)HALT("CD.CombatEnchantments: the member is outside its [1..100].");
+  return g->CD.CombatEnchantments[(side-1)*100+k-1];
+}
+// `@Preparecombat@IsStrategic` ($005946BC..$005946F4, F459.1.evidence.md R9): neither side is
+// player 0, or the byte GD+$AFB8410 is set.
+static int IsStrategic(const CasterEngineState *g){
+  int result=0;                                                 // $005946C0
+  if(g->Vars.Attacker!=0&&g->Vars.Defender!=0)result=1;        // $005946CC, $005946D6, $005946D8
+  if(g->GD.options[0]!=0)result=1;                              // $005946E8, $005946EA
+  return result;
 }
 
 // `@Units@ApplyHeroBonus(i)` ($005992CC..$0059991F; Units.ApplyHeroBonus.evidence.md): for a unit
@@ -379,7 +438,7 @@ static void ApplyMagicWeapons(CasterEngineState *g,int64_t i){
 // `com`, and on the square (tap, tax, tay) unless tax is -1, recalculated from its persistent
 // record: region a ($00599920..$0059A02C), region c ($0059A02C..$005A65B2) and the first loop's
 // tail ($005A65DC..$005A681C) for each unit, then the aura table and the second loop
-// ($005A6822..$005A7A70). Region c's combat tail is not ported.
+// ($005A6822..$005A7A70).
 static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t tax,int64_t tay){
   ROUTINE();
   PUT(&g->CD,DefenderSight,0,CAUSE_SIGHT_RESET,0x0059994D);
@@ -422,17 +481,19 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
         ||u->CombatEnchantmentFlags[j-1]||u->OverlandEnchantmentFlags[j-1];  // $00599BE3, $00599BFF
       PUT_AT(u,EnchantmentFlags,j-1,set,CAUSE_ENCHANTMENT_SOURCES,0x00599C19);
     }
-    // The owner swaps read `@Vars@Attacker` and `@Vars@Defender`, the sides of the combat, which
-    // the translation does not state outside combat.
+    // The owner swaps: `Attacker + Defender - owner`, checked, then range-checked as a ShortInt.
+    #define OWNER_SWAP(cause,address) PUT(u,owner,checked_shortint(checked_add(checked_add( \
+      g->Vars.Attacker,g->Vars.Defender,"RecalculateUnits: the owner swap overflows (" #address \
+      ")."),-(int64_t)u->owner,"RecalculateUnits: the owner swap overflows (" #address ")."), \
+      "RecalculateUnits: the swapped owner fails its ShortInt range (" #address ")."),cause,address)
     if(u->EnchantmentFlags[ENC_POSSESSION-1]                    // $00599C59
        ||u->EnchantmentFlags[ENC_CREATURE_BINDING-1])           // $00599C87
-      SUPPORT_GAP("RecalculateUnits: Possession's and Creature Binding's owner swap reads the "
-        "combat sides, which no preparation states ($00599C8D..$00599D12).");
+      OWNER_SWAP(CAUSE_OWNER_SWAP,0x00599D12);
     if(!u->EnchantmentFlags[ENC_CONFUSION-1])                   // $00599D45
       PUT(u,confusioneffect,0,CAUSE_CONFUSION_ENDED,0x00599D6B);
     if(u->confusioneffect==2)                                   // $00599D9F
-      SUPPORT_GAP("RecalculateUnits: Confusion's owner swap reads the combat sides, which no "
-        "preparation states ($00599DA5..$00599E2A).");
+      OWNER_SWAP(CAUSE_CONFUSION_SWAP,0x00599E2A);
+    #undef OWNER_SWAP
     if(b->unittype==UNIT_GOLEM)                                 // $00599E5E
       PUT_AT(u,ItemEnchantmentFlags,ENC_RESIST_ELEMENTS-1,1,CAUSE_GOLEM_RESIST_ELEMENTS,
         0x00599E84);
@@ -536,9 +597,17 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
     if(u->owner!=NEUTRAL_PLAYER){                               // $0059DA8B
       if(OWNER_WIZARD()->GlobalEnchantments[GE_WIND_MASTERY-1])  // $0059DAE2
         RC_ENC(b,OverlandEnchantmentFlags,ENC_HOVERING,1,CAUSE_WIND_MASTERY,0x0059DB10);
-      else if(b->OverlandEnchantmentFlags[ENC_HOVERING-1])      // $0059DB41
-        SUPPORT_GAP("RecalculateUnits: Hovering's @Map@IsNonlandTile reads the land type of the "
-          "unit's tile, which the translation does not state ($0059DBD0).");
+      else if(b->OverlandEnchantmentFlags[ENC_HOVERING-1]){     // $0059DB49
+        // On land Hovering ends in every layer that holds it; over water the unit walks on it in
+        // combat and flies outside.
+        if(!IsNonlandTile(g,b->plane,b->overlandx,b->overlandy)){  // $0059DBD0, $0059DBD7
+          RC_ENC(b,OverlandEnchantmentFlags,ENC_HOVERING,0,CAUSE_HOVERING,0x0059DC01);
+          RC_ENC(u,OverlandEnchantmentFlags,ENC_HOVERING,0,CAUSE_HOVERING,0x0059DC2D);
+          RC_ENC(b,EnchantmentFlags,ENC_HOVERING,0,CAUSE_HOVERING,0x0059DC59);
+          RC_ENC(u,EnchantmentFlags,ENC_HOVERING,0,CAUSE_HOVERING,0x0059DC85);
+        }else if(Iscombat(g))RC_FLAG(u,Waterwalking,1,CAUSE_HOVERING,0x0059DCBC);  // $0059DC96
+        else RC_FLAG(u,flying,1,CAUSE_HOVERING,0x0059DCEA);
+      }
     }
     // The aggregate flags rebuilt from every layer, the aggregate itself first.
     for(int j=1;j<=100;j++){                                    // $0059DCF2..$0059DDBD
@@ -556,11 +625,44 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
       RC_ADD(u,hitchance,10,CAUSE_DARK_FORCE,0x0059DF14);
       RC_ADD(u,defendchance,10,CAUSE_DARK_FORCE,0x0059DF47);
     }
-    // The defending city's or node's package: `@Map@nodeontile` of the combat square
-    // ($0059DF6D), a read whose result only the combat branch below uses.
-    if(Iscombat(g))                                             // $0059DF75
-      SUPPORT_GAP("RecalculateUnits: the defenders' city and node package reads the combat's "
-        "defender, city and node, which no preparation states ($0059DFA6..$0059E4AD).");
+    // The defending city's or node's package, for a unit of the defender in combat: the combat
+    // city's signed byte at CityT +$181 (`Enchantments[22]`) above -1, else a node on the combat
+    // square whose byte at NodeT +$10 is set and whose owner at NodeT +$C is the defender.
+    {
+      int64_t j=nodeontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);  // $0059DF6D
+      if(Iscombat(g)&&u->owner==g->Vars.Defender){              // $0059DF7C, $0059DFB6
+        int qualifies=0;
+        if(g->Vars.CombatCity>0                                 // $0059DFC4
+           &&city_record(g,g->Vars.CombatCity)->Enchantments[22-1]>-1)  // $0059DFF6
+          qualifies=1;
+        if(!qualifies&&j>0)                                     // $0059DFFC
+          SUPPORT_GAP("RecalculateUnits: the defenders' node package reads the combat square's "
+            "node record, which no preparation states ($0059E002..$0059E05F).");
+        if(qualifies){
+          RC_ADD(u,defense,1,CAUSE_DEFENDED_CITY,0x0059E0B9);
+          RC_ADD16(u,defensebonus,1,CAUSE_DEFENDED_CITY,0x0059E0EC);
+          RC_ADD(u,resistance,1,CAUSE_DEFENDED_CITY,0x0059E120);
+          RC_ADD16(u,resistancebonus,1,CAUSE_DEFENDED_CITY,0x0059E153);
+          if(b->attack>0){                                      // $0059E18F
+            RC_ADD(u,attack,1,CAUSE_DEFENDED_CITY,0x0059E1B9);
+            RC_ADD16(u,attackbonus,1,CAUSE_DEFENDED_CITY,0x0059E239);
+          }
+          if(u->ranged>0){                                      // $0059E248
+            RC_ADD(u,ranged,1,CAUSE_DEFENDED_CITY,0x0059E24D);
+            RC_ADD16(u,rangedbonus,1,CAUSE_DEFENDED_CITY,0x0059E285);
+          }
+          RC_ENC(u,EnchantmentFlags,ENC_MAGIC,1,CAUSE_DEFENDED_CITY,0x0059E2B0);
+          // The To Hit tail, for a unit with no weapon material, not Fantastic and no hero.
+          if(!b->EnchantmentFlags[ENC_MAGIC-1]&&!b->EnchantmentFlags[ENC_MITHRIL-1]  // $0059E2E4
+             &&!b->EnchantmentFlags[ENC_ADAMANT-1]&&!b->Fantastic&&!b->ishero){
+            if(b->attack>0)RC_ADD(u,hitchancemelee,10,CAUSE_DEFENDED_CITY,0x0059E404);
+            if(!Ismagicalranged(u->rangedtype))                 // $0059E43E
+              RC_ADD(u,hitchanceranged,10,CAUSE_DEFENDED_CITY,0x0059E46B);
+            RC_ADD(u,hitchancethrown,10,CAUSE_DEFENDED_CITY,0x0059E49E);
+          }
+        }
+      }
+    }
     ApplyMagicWeapons(g,i);                                     // $0059E4B0
     if(u->OverlandEnchantmentFlags[ENC_REGENERATION-1])         // $0059E4D9
       PUT(u,regeneration,checked_shortint(Max(u->regeneration,2),"RecalculateUnits: "
@@ -932,9 +1034,289 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
         RC_ADD16(u,rangedbonus,2,CAUSE_NATURE_CONJUNCTION,0x005A2F06);
       }
     }
-    // The rest of region c runs for a unit in combat only ($005A2F32 -> $005A65B2).
-    if(b->incombat)
-      NOT_PORTED("RecalculateUnits region c's combat tail ($005A2F40..$005A65B2)");
+    // The rest of region c runs for a unit in combat only ($005A2F32 -> $005A65B2): its side's
+    // and the other side's combat enchantments, `ownCG` the defender's side for a unit the
+    // defender owns.
+    if(b->incombat){
+      const int64_t ownCG=u->owner==g->Vars.Defender?CG_DEFENDER:CG_ATTACKER;  // $005A2F74
+      const int64_t otherCG=3-ownCG;
+      if(IsStrategic(g)&&g->GD.options[5]!=0){                  // $005A2F86, $005A2F9B
+        RC_FLAG(u,flying,0,CAUSE_STRATEGIC_COMBAT,0x005A2FC1);
+        RC_FLAG(u,invisible,0,CAUSE_STRATEGIC_COMBAT,0x005A2FED);
+      }
+      // High Prayer, else Prayer.
+      if(CombatEnchantment(g,ownCG,CG_HIGH_PRAYER)>0){         // $005A3014
+        RC_ADD(u,resistance,3,CAUSE_HIGH_PRAYER,0x005A3046);
+        RC_ADD16(u,resistancebonus,3,CAUSE_HIGH_PRAYER,0x005A30C6);
+        RC_ADD(u,defense,2,CAUSE_HIGH_PRAYER,0x005A30F2);
+        RC_ADD16(u,defensebonus,2,CAUSE_HIGH_PRAYER,0x005A3172);
+        RC_ADD(u,hitchance,10,CAUSE_HIGH_PRAYER,0x005A319E);
+        RC_ADD(u,defendchance,10,CAUSE_HIGH_PRAYER,0x005A31D1);
+        if(b->attack>0){
+          RC_ADD(u,attack,2,CAUSE_HIGH_PRAYER,0x005A3236);
+          RC_ADD16(u,attackbonus,2,CAUSE_HIGH_PRAYER,0x005A32B6);
+        }
+      }else if(CombatEnchantment(g,ownCG,CG_PRAYER)>0){
+        RC_ADD(u,hitchance,10,CAUSE_PRAYER,0x005A3314);
+        RC_ADD(u,defendchance,10,CAUSE_PRAYER,0x005A3347);
+        RC_ADD(u,resistance,1,CAUSE_PRAYER,0x005A337A);
+        RC_ADD16(u,resistancebonus,1,CAUSE_PRAYER,0x005A33FA);
+      }
+      if(CombatEnchantment(g,ownCG,CG_BLAZING_MARCH)>0){
+        if(b->attack>0){
+          RC_ADD(u,attack,VAR_BLAZINGMARCHATTACKBONUS,CAUSE_BLAZING_MARCH,0x005A348D);
+          RC_ADD16(u,attackbonus,VAR_BLAZINGMARCHATTACKBONUS,CAUSE_BLAZING_MARCH,0x005A3511);
+        }
+        if(u->thrown>0)RC_ADD(u,thrown,VAR_BLAZINGMARCHTHROWNBONUS,CAUSE_BLAZING_MARCH,0x005A3573);
+        if(u->firebreath>0)
+          RC_ADD(u,firebreath,VAR_BLAZINGMARCHBREATHBONUS,CAUSE_BLAZING_MARCH,0x005A35DB);
+        if(u->lightningbreath>0)
+          RC_ADD(u,lightningbreath,VAR_BLAZINGMARCHBREATHBONUS,CAUSE_BLAZING_MARCH,0x005A3643);
+        if(Ismissileranged(u->rangedtype)){                     // $005A367C
+          RC_ADD(u,ranged,VAR_BLAZINGMARCHMISSILERANGEDBONUS,CAUSE_BLAZING_MARCH,0x005A36B5);
+          RC_ADD16(u,rangedbonus,VAR_BLAZINGMARCHMISSILERANGEDBONUS,CAUSE_BLAZING_MARCH,
+            0x005A3739);
+        }
+        RC_ENC(u,EnchantmentFlags,ENC_MAGIC,1,CAUSE_BLAZING_MARCH,0x005A3765);
+      }
+      // Breakthrough's three independent packages.
+      if(CombatEnchantment(g,ownCG,CG_BREAKTHROUGH)>0){
+        if((!(u->ranged>0&&u->ammo>0)||VAR_BREAKTHROUGHAFFECTRANGED>0)
+           &&!u->combatsummoned&&!b->Fantastic){
+          if(b->attack>0){
+            RC_ADD(u,attack,VAR_BREAKTHROUGHATTACKBONUS,CAUSE_BREAKTHROUGH,0x005A38C6);
+            RC_ADD16(u,attackbonus,VAR_BREAKTHROUGHATTACKBONUS,CAUSE_BREAKTHROUGH,0x005A394A);
+          }
+          RC_ADD(u,defense,VAR_BREAKTHROUGHDEFENSEBONUS,CAUSE_BREAKTHROUGH,0x005A397E);
+          RC_ADD16(u,defensebonus,VAR_BREAKTHROUGHDEFENSEBONUS,CAUSE_BREAKTHROUGH,0x005A3A02);
+          RC_FLAG(u,wallcrusher,1,CAUSE_BREAKTHROUGH,0x005A3A2E);
+        }
+        if(u->noncorporeal){
+          if(b->attack>0){
+            RC_ADD(u,attack,VAR_BREAKTHROUGHATTACKBONUS2,CAUSE_BREAKTHROUGH,0x005A3AC6);
+            RC_ADD16(u,attackbonus,VAR_BREAKTHROUGHATTACKBONUS2,CAUSE_BREAKTHROUGH,0x005A3B4A);
+          }
+          RC_ADD(u,defense,VAR_BREAKTHROUGHDEFENSEBONUS2,CAUSE_BREAKTHROUGH,0x005A3B7E);
+          RC_ADD16(u,defensebonus,VAR_BREAKTHROUGHDEFENSEBONUS2,CAUSE_BREAKTHROUGH,0x005A3C02);
+        }
+        if(u->combatsummoned){
+          if(b->attack>0){
+            RC_ADD(u,attack,VAR_BREAKTHROUGHATTACKBONUS3,CAUSE_BREAKTHROUGH,0x005A3C9A);
+            RC_ADD16(u,attackbonus,VAR_BREAKTHROUGHATTACKBONUS3,CAUSE_BREAKTHROUGH,0x005A3D1E);
+          }
+          RC_ADD(u,defense,VAR_BREAKTHROUGHDEFENSEBONUS3,CAUSE_BREAKTHROUGH,0x005A3D52);
+          RC_ADD16(u,defensebonus,VAR_BREAKTHROUGHDEFENSEBONUS3,CAUSE_BREAKTHROUGH,0x005A3DD6);
+        }
+      }
+      if(CombatEnchantment(g,ownCG,CG_MASS_INVISIBILITY)>0)
+        RC_FLAG(u,invisible,1,CAUSE_MASS_INVISIBILITY,0x005A3E2B);
+      // Warp Reality on either side, for a unit that is not a Chaos unit.
+      if((CombatEnchantment(g,ownCG,CG_WARP_REALITY)>0
+          ||CombatEnchantment(g,otherCG,CG_WARP_REALITY)>0)&&!IsChaosUnit(g,i))  // $005A3E94
+        RC_ADD(u,hitchance,-20,CAUSE_WARP_REALITY,0x005A3EC1);
+      // The other side's Black Prayer, with no positivity gates.
+      if(CombatEnchantment(g,otherCG,CG_BLACK_PRAYER)>0){
+        RC_ADD(u,defense,-1,CAUSE_BLACK_PRAYER,0x005A3F2D);
+        RC_ADD16(u,defensepenal,1,CAUSE_BLACK_PRAYER,0x005A3F60);
+        RC_ADD(u,attack,-1,CAUSE_BLACK_PRAYER,0x005A3F94);
+        RC_ADD16(u,attackpenal,1,CAUSE_BLACK_PRAYER,0x005A3FC7);
+        RC_ADD(u,thrown,-1,CAUSE_BLACK_PRAYER,0x005A3FFB);
+        RC_ADD(u,firebreath,-1,CAUSE_BLACK_PRAYER,0x005A402E);
+        RC_ADD(u,lightningbreath,-1,CAUSE_BLACK_PRAYER,0x005A4061);
+        RC_ADD(u,ranged,-1,CAUSE_BLACK_PRAYER,0x005A4094);
+        RC_ADD16(u,rangedpenal,1,CAUSE_BLACK_PRAYER,0x005A40C7);
+        RC_ADD(u,resistance,-2,CAUSE_BLACK_PRAYER,0x005A40FB);
+        RC_ADD16(u,resistancepenal,2,CAUSE_BLACK_PRAYER,0x005A417B);
+      }
+      // Darkness on either side, or any wizard's Eternal Night, which also makes the Death units'
+      // attack and defense package apply twice.
+      {
+        int64_t k=1;                                            // $005A4183
+        for(int64_t n=0;n<=g->GD.Maxwizards;n++)                // $005A419B..$005A41D3
+          if(wizard_record(g,n)->GlobalEnchantments[GE_ETERNAL_NIGHT-1])k=2;  // $005A41C2, $005A41CC
+        if(CombatEnchantment(g,ownCG,CG_DARKNESS)>0||CombatEnchantment(g,otherCG,CG_DARKNESS)>0
+           ||k==2){
+          if(u->race==RC_LIFE){
+            if(u->attack>0){
+              RC_ADD(u,attack,-1,CAUSE_DARKNESS,0x005A42C7);
+              RC_ADD16(u,attackpenal,1,CAUSE_DARKNESS,0x005A42FA);
+            }
+            if(u->ranged>0){
+              RC_ADD(u,ranged,-1,CAUSE_DARKNESS,0x005A435C);
+              RC_ADD16(u,rangedpenal,1,CAUSE_DARKNESS,0x005A438F);
+            }
+            if(u->thrown>0)RC_ADD(u,thrown,-1,CAUSE_DARKNESS,0x005A43F1);
+            if(u->firebreath>0)RC_ADD(u,firebreath,-1,CAUSE_DARKNESS,0x005A4452);
+            if(u->lightningbreath>0)RC_ADD(u,lightningbreath,-1,CAUSE_DARKNESS,0x005A44B3);
+            if(u->defense>0){
+              RC_ADD(u,defense,-1,CAUSE_DARKNESS,0x005A4514);
+              RC_ADD16(u,defensepenal,1,CAUSE_DARKNESS,0x005A4547);
+            }
+            if(u->resistance>0){
+              RC_ADD(u,resistance,-1,CAUSE_DARKNESS,0x005A45A9);
+              RC_ADD16(u,resistancepenal,1,CAUSE_DARKNESS,0x005A45DC);
+            }
+          }
+          if(IsDeathUnit(g,i)){                                 // $005A45EF
+            for(int64_t j=1;j<=k;j++){                          // $005A460A..$005A48C5
+              if(u->attack>0){
+                RC_ADD(u,attack,1,CAUSE_DARKNESS,0x005A4663);
+                RC_ADD16(u,attackbonus,1,CAUSE_DARKNESS,0x005A4696);
+              }
+              if(u->ranged>0){
+                RC_ADD(u,ranged,1,CAUSE_DARKNESS,0x005A46F8);
+                RC_ADD16(u,rangedbonus,1,CAUSE_DARKNESS,0x005A472B);
+              }
+              if(u->thrown>0)RC_ADD(u,thrown,1,CAUSE_DARKNESS,0x005A478D);
+              if(u->firebreath>0)RC_ADD(u,firebreath,1,CAUSE_DARKNESS,0x005A47EE);
+              if(u->lightningbreath>0)RC_ADD(u,lightningbreath,1,CAUSE_DARKNESS,0x005A484F);
+              RC_ADD(u,defense,1,CAUSE_DARKNESS,0x005A4882);
+              RC_ADD16(u,defensebonus,1,CAUSE_DARKNESS,0x005A48B5);
+            }
+            RC_ADD(u,resistance,1,CAUSE_DARKNESS,0x005A48F5);
+            RC_ADD16(u,resistancebonus,1,CAUSE_DARKNESS,0x005A4928);
+          }
+        }
+      }
+      // Guardian: the defender, a wizard owning the unit, with a combat city.
+      if(g->Vars.Defender!=NEUTRAL_PLAYER&&u->owner==g->Vars.Defender
+         &&g->Vars.CombatCity>0
+         &&wizard_record(g,g->Vars.Defender)->Retorts[RETORT_GUARDIAN-1]){  // $005A49B2
+        RC_ADD(u,hitchance,10,CAUSE_GUARDIAN_RETORT,0x005A49E1);
+        RC_ADD(u,defendchance,10,CAUSE_GUARDIAN_RETORT,0x005A4A14);
+        RC_ADD(u,resistance,1,CAUSE_GUARDIAN_RETORT,0x005A4A47);
+        RC_ADD16(u,resistancebonus,1,CAUSE_GUARDIAN_RETORT,0x005A4AC7);
+      }
+      // The other side's Entangle, which a Non-Corporeal unit ignores.
+      if(CombatEnchantment(g,otherCG,CG_ENTANGLE)>0&&!u->noncorporeal){
+        RC_ADD16(u,combatmaxmoves,-(int64_t)VAR_ENTANGLEMOVEPENALTY,CAUSE_ENTANGLE,0x005A4BB0);
+        if(u->combatmaxmoves<0)RC_FLAG(u,combatmaxmoves,0,CAUSE_ENTANGLE,0x005A4C0B);
+      }
+      if(u->EnchantmentFlags[ENC_FLIGHT-1]&&u->combatmaxmoves<6)  // $005A4C39
+        RC_FLAG(u,combatmaxmoves,6,CAUSE_FLIGHT,0x005A4C96);
+      if(u->EnchantmentFlags[ENC_CC_FLIGHT-1]&&u->combatmaxmoves<4)  // $005A4CC4
+        RC_FLAG(u,combatmaxmoves,4,CAUSE_CHAOS_CHANNELS_FLIGHT,0x005A4D21);
+      if(u->EnchantmentFlags[ENC_HASTE-1])                      // $005A4D4F
+        PUT(u,combatmaxmoves,checked_smallint(checked_mul(u->combatmaxmoves,2,"RecalculateUnits: "
+          "Haste's movement overflows ($005A4DCA)."),"RecalculateUnits: Haste's movement fails "
+          "its SmallInt range ($005A4DCA)."),CAUSE_HASTE,0x005A4DCA);
+      if(u->EnchantmentFlags[ENC_VERTIGO-1]){                   // $005A4DF6
+        RC_ADD(u,hitchance,-25,CAUSE_VERTIGO,0x005A4E24);
+        RC_ADD(u,defendchance,-7,CAUSE_VERTIGO,0x005A4E57);
+      }
+      if(u->EnchantmentFlags[ENC_WEAKNESS-1]){                  // $005A4E8A
+        RC_ADD(u,attack,-3,CAUSE_WEAKNESS,0x005A4EBC);
+        RC_ADD16(u,attackpenal,3,CAUSE_WEAKNESS,0x005A4F3C);
+        RC_ADD(u,ranged,-3,CAUSE_WEAKNESS,0x005A4F68);
+        RC_ADD16(u,rangedpenal,3,CAUSE_WEAKNESS,0x005A4FE8);
+        RC_ADD(u,thrown,-3,CAUSE_WEAKNESS,0x005A5014);
+      }
+      if(u->EnchantmentFlags[ENC_MIND_STORM-1]){                // $005A5047
+        RC_ADD(u,attack,-3,CAUSE_MIND_STORM,0x005A5079);
+        RC_ADD16(u,attackpenal,3,CAUSE_MIND_STORM,0x005A50F9);
+        RC_ADD(u,ranged,-5,CAUSE_MIND_STORM,0x005A5125);
+        RC_ADD16(u,rangedpenal,5,CAUSE_MIND_STORM,0x005A51A5);
+        RC_ADD(u,thrown,-5,CAUSE_MIND_STORM,0x005A51D1);
+        RC_ADD(u,defense,-5,CAUSE_MIND_STORM,0x005A5204);
+        RC_ADD16(u,defensepenal,5,CAUSE_MIND_STORM,0x005A5284);
+        RC_ADD(u,resistance,-5,CAUSE_MIND_STORM,0x005A52B0);
+        RC_ADD16(u,resistancepenal,5,CAUSE_MIND_STORM,0x005A5330);
+      }
+      // The Warps: a penalty of the old value less its truncated quotient, then the quotient.
+      #define WARP_DIV(field,d) delphi_div(u->field,(d),"RecalculateUnits: a Warp's quotient.")
+      #define WARP_PENAL(penal,field,d,cause,address) PUT(u,penal,checked_smallint(checked_add( \
+        u->field,-WARP_DIV(field,d),"RecalculateUnits: a Warp's penalty overflows."), \
+        "RecalculateUnits: a Warp's penalty fails its SmallInt range."),cause,address)
+      if(u->EnchantmentFlags[ENC_WARP_ATTACK-1]){               // $005A535C
+        WARP_PENAL(attackpenal,attack,2,CAUSE_WARP_ATTACK,0x005A540C);
+        RC_FLAG(u,attack,WARP_DIV(attack,2),CAUSE_WARP_ATTACK,0x005A544B);
+        WARP_PENAL(rangedpenal,ranged,2,CAUSE_WARP_ATTACK,0x005A54EF);
+        RC_FLAG(u,ranged,WARP_DIV(ranged,2),CAUSE_WARP_ATTACK,0x005A552E);
+        RC_FLAG(u,thrown,WARP_DIV(thrown,2),CAUSE_WARP_ATTACK,0x005A5567);
+        RC_FLAG(u,firebreath,WARP_DIV(firebreath,2),CAUSE_WARP_ATTACK,0x005A55A0);
+        RC_FLAG(u,lightningbreath,WARP_DIV(lightningbreath,2),CAUSE_WARP_ATTACK,0x005A55D9);
+      }
+      if(u->EnchantmentFlags[ENC_WARP_DEFENSE-1]){              // $005A55FF
+        WARP_PENAL(defensepenal,defense,3,CAUSE_WARP_DEFENSE,0x005A56B2);
+        RC_FLAG(u,defense,WARP_DIV(defense,3),CAUSE_WARP_DEFENSE,0x005A56F1);
+      }
+      #undef WARP_PENAL
+      #undef WARP_DIV
+      if(u->EnchantmentFlags[ENC_WARP_RESIST-1]){               // $005A5717
+        PUT(u,resistancepenal,checked_smallint(u->resistance,"RecalculateUnits: Warp Resist's "
+          "penalty fails its SmallInt range ($005A578B)."),CAUSE_WARP_RESIST,0x005A578B);
+        RC_FLAG(u,resistance,0,CAUSE_WARP_RESIST,0x005A57B9);
+      }
+      // Flying Fortress, for a unit of the defender: the combat city's signed byte at CityT +$174
+      // (`Enchantments[9]`) above -1.
+      if(u->owner==g->Vars.Defender&&g->Vars.CombatCity>0       // $005A57F4, $005A57FE
+         &&city_record(g,g->Vars.CombatCity)->Enchantments[9-1]>-1)
+        RC_FLAG(u,flying,1,CAUSE_FLYING_FORTRESS,0x005A5856);
+      // Shatter: the penalties keep the earlier ones, then each positive attack is 1.
+      if(u->EnchantmentFlags[ENC_SHATTER-1]){                   // $005A5882
+        PUT(u,attackpenal,checked_smallint(checked_add(checked_add(u->attackpenal,u->attack,
+          "RecalculateUnits: Shatter's penalty overflows ($005A5934)."),-1,"RecalculateUnits: "
+          "Shatter's penalty overflows ($005A5934)."),"RecalculateUnits: Shatter's penalty fails "
+          "its SmallInt range ($005A5934)."),CAUSE_SHATTER,0x005A5934);
+        if(u->attack>0)RC_FLAG(u,attack,1,CAUSE_SHATTER,0x005A598E);
+        PUT(u,rangedpenal,checked_smallint(checked_add(checked_add(u->rangedpenal,u->ranged,
+          "RecalculateUnits: Shatter's penalty overflows ($005A5A3D)."),-1,"RecalculateUnits: "
+          "Shatter's penalty overflows ($005A5A3D)."),"RecalculateUnits: Shatter's penalty fails "
+          "its SmallInt range ($005A5A3D)."),CAUSE_SHATTER,0x005A5A3D);
+        if(u->ranged>0)RC_FLAG(u,ranged,1,CAUSE_SHATTER,0x005A5A97);
+        if(u->thrown>0)RC_FLAG(u,thrown,1,CAUSE_SHATTER,0x005A5AF4);
+        if(u->firebreath>0)RC_FLAG(u,firebreath,1,CAUSE_SHATTER,0x005A5B51);
+        if(u->lightningbreath>0)RC_FLAG(u,lightningbreath,1,CAUSE_SHATTER,0x005A5BAE);
+      }
+      if(u->EnchantmentFlags[ENC_WEB-1])RC_FLAG(u,flying,0,CAUSE_WEB,0x005A5C0B);  // $005A5BDD
+      if(u->EnchantmentFlags[ENC_FROZEN-1])RC_FLAG(u,flying,0,CAUSE_FROZEN,0x005A5C65);  // $005A5C37
+      if(u->EnchantmentFlags[ENC_BLACK_SLEEP-1])                 // $005A5C91
+        RC_FLAG(u,flying,0,CAUSE_BLACK_SLEEP,0x005A5CBF);
+      if(CombatEnchantment(g,otherCG,CG_TERROR)>0)
+        RC_ADD(u,hitchance,-(int64_t)VAR_TERRORHITCHANCEPENALTY,CAUSE_TERROR,0x005A5D28);
+      // The combat city's Spell Ward of the unit's realm: the signed bytes at CityT +$175..+$179
+      // (`Enchantments[10..14]`, Nature, Sorcery, Chaos, Life, Death) above -1, tested in the
+      // order Nature, Life, Death, Chaos, Sorcery.
+      if(g->Vars.CombatCity>0){
+        const Rec_Cities *c=city_record(g,g->Vars.CombatCity);
+        if((u->race==RC_NATURE&&c->Enchantments[10-1]>-1)
+           ||(u->race==RC_LIFE&&c->Enchantments[13-1]>-1)
+           ||(IsDeathUnit(g,i)&&c->Enchantments[14-1]>-1)        // $005A5E0F
+           ||(IsChaosUnit(g,i)&&c->Enchantments[12-1]>-1)        // $005A5E51
+           ||(u->race==RC_SORCERY&&c->Enchantments[11-1]>-1)){
+          RC_ADD(u,hitchance,-20,CAUSE_SPELL_WARD,0x005A5F18);
+          RC_ADD(u,defense,-3,CAUSE_SPELL_WARD,0x005A5F4B);
+          RC_ADD16(u,defensepenal,3,CAUSE_SPELL_WARD,0x005A5FCB);
+          RC_ADD(u,resistance,-3,CAUSE_SPELL_WARD,0x005A5FF7);
+          RC_ADD16(u,resistancepenal,3,CAUSE_SPELL_WARD,0x005A6077);
+        }
+      }
+      // Illusion Immunity gives its side the combat sight of Illusions.
+      if(u->illusionimmunity){                                  // $005A60AB
+        if(u->owner==g->Vars.Defender)RC_FLAG(&g->CD,DefenderSight,1,CAUSE_ILLUSION_SIGHT,0x005A60EC);
+        if(u->owner==g->Vars.Attacker)RC_FLAG(&g->CD,AttackerSight,1,CAUSE_ILLUSION_SIGHT,0x005A612E);
+      }
+      // Tactician: four +2 packages for a hero, +1 defense for any other unit.
+      if(u->owner!=NEUTRAL_PLAYER&&OWNER_WIZARD()->Retorts[RETORT_TACTICIAN-1]){  // $005A61B0
+        if(u->ishero){
+          RC_ADD(u,defense,2,CAUSE_TACTICIAN_RETORT,0x005A6211);
+          RC_ADD16(u,defensebonus,2,CAUSE_TACTICIAN_RETORT,0x005A6291);
+          RC_ADD(u,resistance,2,CAUSE_TACTICIAN_RETORT,0x005A62BD);
+          RC_ADD16(u,resistancebonus,2,CAUSE_TACTICIAN_RETORT,0x005A633D);
+          if(b->attack>0){
+            RC_ADD(u,attack,2,CAUSE_TACTICIAN_RETORT,0x005A639B);
+            RC_ADD16(u,attackbonus,2,CAUSE_TACTICIAN_RETORT,0x005A641B);
+          }
+          if(u->ranged>0){
+            RC_ADD(u,ranged,2,CAUSE_TACTICIAN_RETORT,0x005A6479);
+            RC_ADD16(u,rangedbonus,2,CAUSE_TACTICIAN_RETORT,0x005A64F9);
+          }
+        }else{
+          RC_ADD(u,defense,1,CAUSE_TACTICIAN_RETORT,0x005A652A);
+          RC_ADD16(u,defensebonus,1,CAUSE_TACTICIAN_RETORT,0x005A65AA);
+        }
+      }
+    }
     // The late script hook, `UnitCalc` with U = i ($005A65C9, $005A65D7), under
     // `UnitRecalculateScriptEnabled`.
     if(VAR_UNITRECALCULATESCRIPTENABLED)
@@ -1053,9 +1435,30 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
         default:break;                                          // 0, 8 and above 10: $005A6FD3
       }
     }
-    // Supreme Light reads the side's combat globals ($005A7003..$005A744B).
-    if(b->incombat)
-      NOT_PORTED("RecalculateUnits' Supreme Light block ($005A7011..$005A744B)");
+    // Supreme Light, the unit's side's combat enchantment, for a unit with a magic ranged attack
+    // on either record, of the Life race or with mana: +2 to a melee attack the persistent record
+    // has and to a ranged attack, a third of its resistance to its defense, and its regeneration
+    // flag.
+    if(b->incombat){                                            // $005A700B
+      const int64_t ownCG=u->owner==g->Vars.Defender?CG_DEFENDER:CG_ATTACKER;  // $005A7045
+      if(CombatEnchantment(g,ownCG,CG_SUPREME_LIGHT)>0          // $005A707E
+         &&(Ismagicalranged(u->rangedtype)||Ismagicalranged(b->rangedtype)  // $005A70AF, $005A70E7
+            ||u->race==RC_LIFE||u->maxmp>0)){                   // $005A711C, $005A714B
+        if(b->attack>0){                                        // $005A717D
+          RC_ADD(u,attack,2,CAUSE_SUPREME_LIGHT,0x005A71A7);
+          RC_ADD16(u,attackbonus,2,CAUSE_SUPREME_LIGHT,0x005A7227);
+        }
+        if(u->ranged>0){                                        // $005A725B
+          RC_ADD(u,ranged,2,CAUSE_SUPREME_LIGHT,0x005A7285);
+          RC_ADD16(u,rangedbonus,2,CAUSE_SUPREME_LIGHT,0x005A7305);
+        }
+        RC_ADD(u,defense,delphi_div(u->resistance,3,"RecalculateUnits: Supreme Light's third."),
+          CAUSE_SUPREME_LIGHT,0x005A7365);
+        RC_ADD16(u,defensebonus,delphi_div(u->resistance,3,"RecalculateUnits: Supreme Light's "
+          "third."),CAUSE_SUPREME_LIGHT,0x005A7417);
+        RC_ENC(u,EnchantmentFlags,ENC_SUPREME_LIGHT_REGEN,1,CAUSE_SUPREME_LIGHT,0x005A7443);
+      }
+    }
     if(u->mp>u->maxmp)RC_FLAG(u,mp,u->maxmp,CAUSE_MANA_LIMIT,0x005A74F7);  // $005A749C
     // A changed movement maximum changes the persistent movement left by the share of it the
     // unit's attacks done leave, halved toward zero.

@@ -20,8 +20,7 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 7 | **F460** | CoM2's city-build Ruling and Werewolves cards. Category: faithfulness. |
-| 9 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Category: faithfulness. |
-| 10 | **F859** | CoM2 combat start, ported. Needs F461.2. Category: faithfulness. |
+| 10 | **F859** | CoM2 combat start, ported: the arms the supported cards do not reach remain. Category: faithfulness. |
 | 12 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Category: faithfulness. |
 | 13 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
 | 14 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
@@ -57,7 +56,7 @@ F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 | 10 | **Q2** | Warlord: Draconian resistance question. Category: other. |
 | 11 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
 | 12 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 30 | **F465** | Warlord INI data and script labels on the stat side. Needs F461.2. Category: faithfulness. |
+| 30 | **F465** | Warlord INI data and script labels on the stat side. Category: faithfulness. |
 | 31 | **F466** | Warlord requests with the absorbed Warlord rows; `wallOfFireBoost` goes. Needs F465, F463. Category: faithfulness. |
 | 32 | **F467** | Warlord click, attack calls and resolution in native code. Needs F466. Category: faithfulness. |
 | 16 | **C13.b** | Warlord Tactical Drill / Discipline input semantics and native flag-layer mapping. Category: faithfulness. Split out of C13. |
@@ -128,7 +127,7 @@ Approved 2026-09-30 by the user in conversation, from the second parallel run. C
 ## CoM2 control set
 
 Decided by the user 2026-10-25 (F850), from `COM2_CONTROLS` (`Calculator/control_tables.js`);
-F460, F461.1–F461.2 and F464 implement it as each control's effect becomes supported. CoM2's stat
+F460 and F464 implement it as each control's effect becomes supported. CoM2's stat
 scripts do not run (`UnitCalc.CAS` begins with `HALT`), so compiled code decides. Re-derive each
 effect; citations are under `Reference docs/Caster binary/`.
 - Drop: Charmed (hero-only, `Combat.ResolutionHelpers.pas`:114–116); Cold Immunity (read only
@@ -155,8 +154,10 @@ effect; citations are under `Reference docs/Caster binary/`.
   holder, a checkbox (`Units.RecalculateUnits.pas`:612–625); Chaos Surge and Blazing Eyes as
   counts of holders, the latter labelled Blazing Eyes holders. The counts' ranges wait on the
   player count (F853; `GD.Wizards[0..13]`, `Caster binary/F852.evidence.md`).
-- Globals once reconstructed: Cloud of Shadow, whose reader is not confirmed (no read in
-  `RecalculateUnits`; the helptext implies a combat-start store, F859); Wall of Darkness (the
+- Globals once reconstructed: Cloud of Shadow, whose reader is `CombatInitialize`'s seed of the
+  defender's Darkness, Black Prayer, Terror and Mana Leak from city enchantment 7
+  (`Caster binary/F459.1.evidence.md` R10; the index's name rests on the unvalidated `CityT`);
+  Wall of Darkness (the
   ranged-target test); the node aura (`NodeAuraType`'s body). The node aura's form: CoM2 reads it at each unit's own overland tile
   (`Units.RecalculateUnits.pas`:1958), and combat entry stores `CombatNode` from the combat tile
   (`Caster binary/F459.1.evidence.md`); if the attacker reads the combat tile, one globals select
@@ -181,7 +182,14 @@ effect; citations are under `Reference docs/Caster binary/`.
 
 Approved 2026-10-25 by the user in conversation. Category: **faithfulness**. As F455.3 for CoM 1:
 the combat-start schedule the F459 evidence reconstructs (`Caster binary/F459.1.evidence.md` and
-its sequels), ported, so the click reads the records it leaves. Needs F461.2.
+its sequels), ported, so the click reads the records it leaves. The schedule card A's side's
+click follows as the strategic attacker is in `native/caster/combat_start.c`; what remains halts
+there: card A's side as the strategic defender (whether its first `CombatEndTurn` runs before
+the requests, undecided); a city on the combat square (`CityOn`, its terrain, and phase 4's
+fortress lightning, which reads the defender's skill and `GD.Difficulty`); the draws no Ruling
+decides (Sky Fires, Call the Wild, Confusion, Pandora's Box); and the arms only a stated effect
+reaches (Mana Leak, vortices, Gate of Hades, Call Lightning, Sky Fires, Dark Force, the healing
+aura's effect, the turn limit, `Insidewalls`).
 
 ## F860 — CoM2 fixtures and UI suites
 
@@ -246,16 +254,6 @@ support table, `NewUnit`, `Newunitfromcity`, `UnitEXPToLevel`, `@Init@LoadUnitsI
   enchantment, which no building grants;
 - a Werewolves card, the unit `WereWolfEffect` makes (`Caster binary/F854.4.evidence.md`).
 
-## F461 — CoM2 `RecalculateUnits`
-
-Approved 2026-09-28 by the user in conversation, from the F414 split; split 2026-10-25.
-Category: **faithfulness**. Port `RecalculateUnits` and its compiled callees
-(`Reference docs/Caster binary/Units.RecalculateUnits.pas` and its R5.1a-c evidence) for CoM2,
-widening the support table as each lands.
-- **F461.2**: regions c and e: the combat globals, the aura table and `applynodeaura` (F18). Both
-  are ported for a unit not in combat; what a unit in combat reads remains: region c's combat tail
-  (`$005A2F40..$005A65B2`, the combat globals) and region e's Supreme Light (`$005A7011..$005A744B`).
-
 ## F463 — CoM2 combat readers
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; split 2026-10-25 after F848.
@@ -299,7 +297,6 @@ Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on CoM2 onc
 ## F465 — Warlord stat side
 
 Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. Warlord's INI data and its `.CAS` labels on the stat side (`Reference docs/Script source/Warlord 1.5.12.9/`), on the routines F461 ported, and the Warlord half of the city-build Ruling (formerly F415).
-Needs F461.2.
 
 ## F466 — Warlord requests
 

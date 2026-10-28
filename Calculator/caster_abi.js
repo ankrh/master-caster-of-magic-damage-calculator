@@ -24,7 +24,13 @@
 //   `@Vars@NodeAuraOn`'s element for a tile, which `@Map@NodeAuraType` reads
 //   (`F459.1.evidence.md`, R11); and `Aura`, an entry of the aura table `BuildAuraTable` fills,
 //   `[$00709BF4]^[j]` (`Units.RecalculateUnits.pas`, `inferred_AuraEntryT`), whose count is
-//   `Vars.AuraCount`, `[$00707FA8]^`. `Vars.DebugInvis` is `[$00709BD8]^`, which region e reads. A field is named by its C identifier: the layout's member path with each `[k].` and
+//   `Vars.AuraCount`, `[$00707FA8]^`. `Vars.DebugInvis` is `[$00709BD8]^`, which region e reads;
+//   `Vars.Attacker`, `Defender`, `CombatCity`, `CombatNode` and `Destructionrate` are
+//   `[$007092AC]^`, `[$0070A22C]^`, `[$00709F14]^`, `[$00709124]^` and `[$0070965C]^`, which the
+//   combat start writes (`F459.1.evidence.md`); `GD.options` is the six bytes from GD+`$AFB8410`,
+//   of which `IsStrategic` reads the first and region c's combat tail the sixth
+//   (`Units.RecalculateUnits.pas`, `inferred_StrategicSuppressAirAndInvisibility`). A field is
+//   named by its C identifier: the layout's member path with each `[k].` and
 //   `.` written `_k_` and `_` (`equip[1].it` is `equip_1_it`), and keeps the path as `path`.
 // - CASTER_NATIVE_RECORD_STRUCTS: one struct per family, Rec_<family>: its head (RecordHead) at
 //   offset 0, then its fields, each typed by its width and signedness.
@@ -51,17 +57,24 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
     Cities: from('CityT', ['Race', 'plane', 'Owner', 'x', 'y', 'Population', 'Buildings',
       'Enchantments', 'RallyX', 'RallyY']),
     Wizards: from('WizardT', ['Retorts', 'GlobalEnchantments']),
-    Map: from('MapTileT', ['Corruption', 'OreType']),
+    Map: from('MapTileT', ['LandType', 'Corruption', 'OreType']),
     GD: [global('Maxwizards', 0x3, 1, 'u'), global('Maxunits', 0x1AC1F18, 4, 's'),
       global('PlaneSizeX', 0x1AB7018, 2, 's', 2), global('PlaneSizeY', 0x1AB701C, 2, 's', 2),
       global('Events[3].startturn', 0xAF90AF0, 4, 's'),
       global('Events[4].startturn', 0xAF90B00, 4, 's'),
-      global('Events[5].startturn', 0xAF90B10, 4, 's')],
+      global('Events[5].startturn', 0xAF90B10, 4, 's'),
+      global('options', 0xAFB8410, 1, 'u', 6)],
     TileCityCount: [global('count', 0, 4, 's')],
     Vars: [global('CombatX', 0, 4, 's'), global('CombatY', 0, 4, 's'),
       global('CombatPlane', 0, 4, 's'), global('AuraCount', 0, 4, 's'),
-      global('DebugInvis', 0, 1, 'u')],
-    CD: from('CombatdataT', ['DefenderSight', 'AttackerSight']),
+      global('DebugInvis', 0, 1, 'u'), global('Attacker', 0, 4, 's'),
+      global('Defender', 0, 4, 's'), global('CombatCity', 0, 4, 's'),
+      global('CombatNode', 0, 4, 's'), global('Destructionrate', 0, 4, 's')],
+    CD: from('CombatdataT', ['CombatEnchantments', 'DefenderIsland', 'Attackerisland',
+      'DefenderSight', 'AttackerSight', 'CastingAvailable', 'Turn', 'LastAIAction',
+      'attackerturn', 'Selectedunit', 'allimmobilized', 'Wallstate', 'CombatEndPhase', 'HadesID',
+      'VortexCounter', 'VortexStepCounter', 'NofVortex', 'Aiturninit', 'Auto', 'LastAISpellTurn',
+      'Skyfire']),
     Unittable: from('unitT'),
     NodeAuraOn: [global('value', 0, 4, 's')],
     Aura: [global('plane', 0x0, 4, 's'), global('x', 0x4, 4, 's'), global('y', 0x8, 4, 's'),
@@ -120,9 +133,13 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 //   `@Vars@MagicWeaponBonusHit`, which `ApplyMagicWeapons` reads (D33.evidence.md);
 //   `@Vars@UnitRecalculateScriptEnabled`, the gate of `RecalculateUnits`' two script hooks;
 //   `@Vars@Rangedtypedata[1..100].Ismagic` and `.IsMissile`, which `Ismagicalranged` and
-//   `Ismissileranged` read; and the globals region c reads: `@Vars@AbsoluteMaxLevel`, its level
-//   cap, `@Vars@UnitChosen` ([System] ChosenUnitID), and the configured Endurance, Flame Blade and
-//   Lionheart magnitudes (`Units.RecalculateUnits.pas`, region c).
+//   `Ismissileranged` read; the globals region c reads: `@Vars@AbsoluteMaxLevel`, its level
+//   cap, `@Vars@UnitChosen` ([System] ChosenUnitID), and the configured Endurance, Flame Blade,
+//   Lionheart, Blazing March, Breakthrough, Entangle and Terror magnitudes
+//   (`Units.RecalculateUnits.pas`, region c); `@Vars@MaxCombatEnchantments` and
+//   `@Vars@ShipNonCorporealWalk`, which `CombatInitialize` and `InitIncombatStatus` read
+//   (`F459.1.evidence.md`, R10, R13); and `@Vars@ImmolationWebBurn` and
+//   `@Vars@HerbMasteryCombatHeal`, which `CombatEndTurn` reads (`F857.1.evidence.md`).
 const CASTER_NATIVE_UNIT_TEMPLATES = (() => {
   const rows = COM2_UNIT_TYPES.map((row, t) => {
     if (row.type !== t) throw new Error(`Native templates: row ${t} is type ${row.type}.`);
@@ -176,7 +193,14 @@ const CASTER_NATIVE_VARS = (() => {
     VAR_FLAMEBLADETHROWNBONUS: scalar('@Vars@FlameBladeThrownBonus'),
     VAR_FLAMEBLADEMISSILERANGEDBONUS: scalar('@Vars@FlameBladeMissileRangedBonus'),
     VAR_LIONHEARTHPBONUS: scalar('@Vars@LionheartHpBonus'),
-    VAR_LIONHEARTOLDHPBONUS: scalar('@Vars@LionheartoldHPBonus') });
+    VAR_LIONHEARTOLDHPBONUS: scalar('@Vars@LionheartoldHPBonus'),
+    ...Object.fromEntries(['BlazingMarchAttackBonus', 'BlazingMarchThrownBonus',
+      'BlazingMarchBreathBonus', 'BlazingMarchMissileRangedBonus', 'BreakthroughAffectRanged',
+      'BreakthroughAttackBonus', 'BreakthroughDefenseBonus', 'BreakthroughAttackBonus2',
+      'BreakthroughDefenseBonus2', 'BreakthroughAttackBonus3', 'BreakthroughDefenseBonus3',
+      'EntangleMovePenalty', 'TerrorHitchancePenalty', 'MaxCombatEnchantments',
+      'ShipNonCorporealWalk', 'ImmolationWebBurn', 'HerbMasteryCombatHeal'].map(name =>
+      [`VAR_${name.toUpperCase()}`, scalar(`@Vars@${name}`)])) });
 })();
 
 // --- The script constants ---
@@ -252,6 +276,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   `<key>_stated`, and each boolean key's `Yes`), which `@Init@LoadUnitsINI` builds the row from;
 // - werewolf: whether the unit created from row `type` is then the one `WereWolfEffect` makes of
 //   it;
+// - water: whether the combat square is water, which either card's Sailing states where no city
+//   is stated (CLAUDE.md, *Rulings*);
 // - city: whether the unit was built in the stated city, `Cities[1]`, through `Newunitfromcity`,
 //   and that city's race, owner, plane, square, the CASTER_CITY_BUILDINGS indices of its
 //   buildings (building_count of them) and of its enchantments (enchantment_count of them, each
@@ -289,7 +315,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       max: 400 }),
     at('experience', 'int32', { min: 0, max: 0x7FFF }),
     flag('section'), nativeStructMember('units_ini', section, "the card's UNITS.INI section"),
-    flag('werewolf'),
+    flag('werewolf'), flag('water'),
     flag('city'), at('city_race', 'int8'), at('city_owner', 'int8'),
     at('city_plane', 'int8', { min: 1, max: 2 }), at('city_x', 'int16', { min: 1, max: 200 }),
     at('city_y', 'int16', { min: 1, max: 200 }),

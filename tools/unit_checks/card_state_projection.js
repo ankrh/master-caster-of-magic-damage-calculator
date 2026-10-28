@@ -254,21 +254,27 @@ function runCasterTranslationChecks(ctx) {
   refused({ level: 'champion' }, /Level Champion/, 'Champion is not stated by experience');
   const prepared = read('engineRoutines')(version).prepareCards(states().a, states().b,
     states().globals);
-  const unprepared = read("CASTER_SUPPORT_TABLES['com2_1.05.11'].unprepared");
-  assert(['a', 'b'].every(side => !prepared[side].supported
-    && prepared[side].unsupported.includes(unprepared)),
-  "CoM2's table prepares no unit, and names why");
-  assertEqual(read('engineRoutines')(version).card(prepared).supported, false,
-    'the CoM2 card is unsupported');
-  // The module's preparation runs NewUnit and its recalculation.
+  assert(['a', 'b'].every(side => prepared[side].supported), "CoM2's table prepares both units");
+  const shown = read('engineRoutines')(version).card(prepared);
+  assertEqual(JSON.stringify([shown.supported, shown.unsupported]),
+    JSON.stringify([false, [read('ENGINE_CLICK_NOT_PORTED')]]),
+  "the CoM2 card is unsupported, for its click, which is not ported");
+  // The module's preparation runs NewUnit and its recalculation, then the combat start before
+  // card A's side's click: card b's unit is the defender's, placed on its first square, and the
+  // one CombatEndTurn has started card A's side's half-turn of round 1, its phases run.
   const prepare = source => read('casterNativeRun')(source, version).state;
   const left = prepare(veteran.source);
   const unit = left.BaseUnits[1];
   assertEqual(left.GD.Maxunits, 2, "card b's unit is unit 2");
   assertEqual(left.GD.Maxwizards, 1, "the players are the cards' sides");
-  assertEqual(left.Vars.CombatPlane, -1, 'the unit is created outside combat');
-  assertEqual(JSON.stringify([unit.owner, unit.unittype, unit.plane, unit.overlandx, unit.incombat]),
-    '[1,45,1,10,0]', "NewUnit stores the owner, type and square, and no incombat out of combat");
+  assertEqual(JSON.stringify([unit.owner, unit.unittype, unit.plane, unit.overlandx]),
+    '[1,45,1,10]', 'NewUnit stores the owner, type and square');
+  assertEqual(JSON.stringify([left.Vars.CombatPlane, left.Vars.Attacker, left.Vars.Defender,
+    unit.incombat, unit.cox, unit.coy]), '[1,0,1,1,9,12]',
+  "the combat is on the unit's square, card b's side defends, and its unit takes part on the "
+    + "defender's first square");
+  assertEqual(JSON.stringify([left.CD.Turn, left.CD.attackerturn, left.CD.CombatEndPhase]),
+    '[1,1,0]', "the click is in card A's side's half-turn of round 1, after the end-of-turn phases");
   assertEqual(JSON.stringify([unit.attack, unit.thrown, unit.figures, unit.hitchance]),
     JSON.stringify(['attack', 'thrown', 'figures', 'hitchance'].map(field =>
       read(`COM2_UNIT_TYPES[45].fields.${field}`))), 'NewUnit copies the template');
@@ -276,7 +282,7 @@ function runCasterTranslationChecks(ctx) {
   // Region a: the calculated record is the persistent one, the aggregate flags merged from every
   // source, and the Pandora's Box budget refilled outside combat.
   const calc = left.Units[1];
-  for (const field of ['attack', 'thrown', 'figures', 'hitchance', 'unittype', 'owner']) {
+  for (const field of ['figures', 'unittype', 'owner', 'experience']) {
     assertEqual(calc[field], unit[field], `region a copies BaseUnits.${field} into Units`);
   }
   assertEqual(left.Units[0].unittype, 0, 'a unit off the recalculated square is not copied');
@@ -327,8 +333,9 @@ function runCasterCustomCardChecks(read, version) {
   const unit = left.BaseUnits[0];
   assertEqual(fields.filter(field => JSON.stringify(unit[field.name])
     !== JSON.stringify(row[field.name])).map(field => field.name).join(' '),
-  'overlandx overlandy combatmovesleft owner', 'NewUnit copies the stated row, then stores the '
-    + "owner and square, and its recalculation the movement left for the row's combat moves");
+  'overlandx overlandy cox owner incombat AIstayBehindWalls', 'NewUnit copies the stated row, '
+    + 'then stores the owner and square, and the combat start the unit\'s part in it and its '
+    + "attacker's square, the row's own moves, ammunition and mana restored");
   const refused = (a, pattern, message) => {
     const result = translate(custom(a).a, 'a');
     assert(!result.supported && result.unsupported.some(reason => pattern.test(reason)), message);

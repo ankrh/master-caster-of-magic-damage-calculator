@@ -83,6 +83,10 @@ typedef struct {
   int64_t cc_irrecoverable;
 } RowSide;
 static RowSide row_side[2];
+// The persistent record a side's row words stand for where a routine below runs on a unit's records
+// outside the click (combatheal_on_unit): each store into the row words is then also its store into
+// that record, through the recorder at its site. In the click a side has none.
+static Rec_BaseUnits *row_record[2];
 
 // `@Game@CanHealNaturally(u)` ($005ECB4C..$005ECBC4, `Combat.CallClosureHelpers.pas`): true unless
 // the unit has `nohealing` ($005ECB59..$005ECB87) or its race is RCNoHeal ($005ECB8B..$005ECBB9).
@@ -197,21 +201,31 @@ static SolveStatus Dealdamage(int side,int64_t *w,int64_t normal,int64_t undead,
 // words `w`. SOLVE_NATIVE_GAP where its signed division by LivingFigures ($005B1431..$005B1434)
 // divides by zero.
 static SolveStatus Combatheal(int side,int64_t *w,int64_t amount,int overheal,int isregen){
+  ROUTINE_IF(row_record[side]!=0);
   const RowSide *c=&row_side[side];
   SolveStatus status;
+  // The row word `word`'s store, also made on the side's record where it has one.
+  #define HEAL_RECORD(field,word,address) do{if(row_record[side]) \
+    PUT(row_record[side],field,w[word],CAUSE_COMBAT_HEAL,address);}while(0)
   int64_t healable=w[ROW_Totaldamage]-w[ROW_Irrecoverabledamage];  // $005B12A0..$005B12BA
   if(!overheal&&healable<amount)amount=healable;                // $005B12BD..$005B12CE
   if(c->heals_naturally||isregen||overheal){                    // $005B12D4
     int64_t normal=healable-w[ROW_Undeaddamage];                // $005B12E8..$005B12FE
     int64_t i=Min(normal,amount);                               // $005B1307
     if((status=row_smallint(w,ROW_Totaldamage,w[ROW_Totaldamage]-i)))return status;  // $005B133C
+    HEAL_RECORD(Totaldamage,ROW_Totaldamage,0x005B133C);
     amount-=i;                                                  // $005B1343..$005B1350
     i=Min(w[ROW_Undeaddamage],amount);                          // $005B135D
     if((status=row_smallint(w,ROW_Totaldamage,w[ROW_Totaldamage]-i)))return status;  // $005B1392
+    HEAL_RECORD(Totaldamage,ROW_Totaldamage,0x005B1392);
     amount-=i;                                                  // $005B1399..$005B13A6
     if((status=row_smallint(w,ROW_Undeaddamage,w[ROW_Undeaddamage]-i)))return status; // $005B13D3
+    HEAL_RECORD(Undeaddamage,ROW_Undeaddamage,0x005B13D3);
   }
   if(!overheal)return SOLVE_OK;                                 // $005B13DE
+  // The overheal arm's stores are made on the row words only.
+  if(row_record[side])NOT_PORTED("Combatheal's overheal arm on a unit's records ($005B13E7..$005B15B1)");
+  #undef HEAL_RECORD
   int64_t living;
   if(LivingFigures(side,w,&living))return SOLVE_NATIVE_GAP;     // $005B13E7
   int64_t irrecfigures=c->calc_figures-living;
@@ -224,6 +238,26 @@ static SolveStatus Combatheal(int side,int64_t *w,int64_t amount,int overheal,in
   if(!c->heals_naturally&&(status=row_smallint(w,ROW_Irrecoverabledamage,  // $005B152D
     w[ROW_Irrecoverabledamage]+i*irrecfigures)))return status;  // $005B1570
   return row_smallint(w,ROW_Totaldamage,w[ROW_Totaldamage]+i*irrecfigures);  // $005B15B1
+}
+
+// `Combatheal` on unit `u`'s records outside the click: the routine above on a side bound to the
+// unit, its row constants and words loaded from the records and its stores recorded on them. The
+// side's row constants and record are restored after, so a click's are untouched. A native gap
+// halts.
+static void combatheal_on_unit(CasterEngineState *g,int64_t u,int64_t amount,int overheal,
+                               int isregen){
+  const RowSide saved=row_side[0];
+  Rec_BaseUnits *const saved_record=row_record[0];
+  int32_t words[SIDE_WORDS];
+  int64_t w[SIDE_WORDS];
+  row_side_load(g,0,u,0,0);
+  row_load(g,u,words);
+  for(int k=0;k<SIDE_WORDS;k++)w[k]=words[k];
+  row_record[0]=base_unit(g,u);
+  SolveStatus status=Combatheal(0,w,amount,overheal,isregen);
+  row_side[0]=saved;
+  row_record[0]=saved_record;
+  if(status)HALT("Combatheal: a store fails its SmallInt range on a unit's records.");
 }
 
 // --- The card sink's record reads (native/solver_core/card.c) ---

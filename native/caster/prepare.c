@@ -1,16 +1,49 @@
 // Preparation: one card's unit, from the engine state the translation states
-// (native/caster/translate.c) through the routines that create it. A card's own `UNITS.INI`
-// section is first loaded into its row by `@Init@LoadUnitsINI` (native/caster/init.c). A unit the
-// stated city built is made by `Newunitfromcity(1, type, False)`, which runs the city's
-// `CreateUnit` script; any other by `NewUnit(type, owner, plane, x, y)`. A Werewolves card's unit
-// is then converted by `SpellEffect`'s Lycanthropy arm. The card's experience is then the unit's,
-// and its level `UnitEXPToLevel`'s of it (CLAUDE.md, *Rulings*: the stored level).
+// (native/caster/translate.c) through the routines that create it and the combat start
+// (native/caster/combat_start.c). A card's own `UNITS.INI` section is first loaded into its row by
+// `@Init@LoadUnitsINI` (native/caster/init.c). A unit the stated city built is made by
+// `Newunitfromcity(1, type, False)`, which runs the city's `CreateUnit` script; any other by
+// `NewUnit(type, owner, plane, x, y)`. A Werewolves card's unit is then converted by
+// `SpellEffect`'s Lycanthropy arm. The card's experience is then the unit's, and its level
+// `UnitEXPToLevel`'s of it (CLAUDE.md, *Rulings*: the stored level). The unit then enters the
+// combat on its own square and the half-turns before card A's side's click start
+// (prepare_combat).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
-// The square a unit no city built is created on (Calculator/caster_translate.js, conventions).
-#define UNCITIED_PLANE 1
-#define UNCITIED_X 10
-#define UNCITIED_Y 10
+// `@Preparecombat@Movetocombat(plane, x, y)` ($00594540..$005946BC, F459.1.evidence.md R2) for a
+// combat that is not a lair's, and `@Preparecombat@nonlaircombat` ($00594254..$00594540, R3): the
+// combat square, then the attacker, the moving player, and the defender, which the cards state
+// (CLAUDE.md, *Rulings*: card A's side is player 0 and card B's player 1, and with no Overland
+// defender control card B's side is the strategic defender; the translation offers none). With no
+// city on the square, no cancel or treaty stop applies: the sides differ (Stop A, $00594354), the
+// attacker is player 0 (Stop B, $005943D4), and no treaty is stated (Stop C, $00594487).
+static void Movetocombat(CasterEngineState *g,int64_t plane,int64_t x,int64_t y){
+  ROUTINE();
+  PUT(&g->Vars,CombatX,x,CAUSE_COMBAT_SETUP,0x00594583);
+  PUT(&g->Vars,CombatY,y,CAUSE_COMBAT_SETUP,0x0059458D);
+  PUT(&g->Vars,CombatPlane,plane,CAUSE_COMBAT_SETUP,0x00594597);
+  if(cityontile(g,plane,x,y)>0)                                 // $005942D5
+    SUPPORT_GAP("nonlaircombat: a city on the combat square makes its owner the defender "
+      "($00594315), which no preparation states.");
+  PUT_STATED(&g->Vars,Attacker,0,CAUSE_RULING,"ruling:card A's side is player 0");
+  PUT_STATED(&g->Vars,Defender,1,CAUSE_RULING,"ruling:card B's side is player 1");
+}
+
+// The combat start before card A's side's click (CLAUDE.md, *Rulings*): the end of the attacking
+// stack's move onto the combat square (F459.11.evidence.md, *Combat entry from the end of a move*),
+// combat entry (F459.1.evidence.md, *Combat-entry schedule*), and, card A's side being the
+// strategic attacker, the one `CombatEndTurn` that starts its half-turn after card B's side's,
+// with the end-of-turn phases that run before its first input (F459.8.evidence.md, *Which
+// half-turn holds the click*). The end of the move's `RefreshUnitsOnMapStatus(True)` ($00677DCD)
+// is not made: of what it writes, the combat start reads only `otherplanex`/`otherplaney`, through
+// `unitonoverlandtile`'s other-plane clause, which a combat on the unit's own plane never takes.
+static void prepare_combat(CasterEngineState *g){
+  RecalculateUnits(g,0,UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);   // $00677DF2
+  Movetocombat(g,UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);
+  ContinueAttacking(g);
+  CombatEndTurn(g);
+  EndOfTurnPhases(g);
+}
 
 __attribute__((export_name("native_prepare_unit")))
 void native_prepare_unit(int32_t traced){
@@ -37,5 +70,10 @@ void native_prepare_unit(int32_t traced){
   Rec_BaseUnits *b=base_unit(g,u);
   PUT_STATED(b,experience,in->experience,CAUSE_CARD,CARD_SOURCE(in->card,"Level"));
   UnitEXPToLevel(g,u);
+  // A unit a city built stands in that city, which the cards do not state as the combat's.
+  if(in->city)
+    SUPPORT_GAP("The combat square of a unit the stated city built is that city's, which no "
+      "preparation states as the combat's city.");
+  prepare_combat(g);
   trace_end();
 }

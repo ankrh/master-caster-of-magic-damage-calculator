@@ -47,7 +47,10 @@
 //     writes 0, and the Caster checkbox, whose key states the unit's mana, which the card does
 //     not) is unsupported where it is not off;
 //   - a unit no city built is created by `NewUnit` on Arcanus, plane 1, at (10, 10)
-//     (native/caster/prepare.c), the square `tools/caster_oracle.py` states units on;
+//     (native/caster/prepare.c), the square `tools/caster_oracle.py` states units on, and the
+//     combat is fought on that square. Its land type is Ocean where either card has Sailing (the
+//     Ruling that, with no stated city, either unit's Sailing states water), else Grassland: the
+//     two reads of it the port makes, `IsNonlandTile`'s, take only its class;
 //   - a unit with no grant of a city is stated as no city built it. `Newunitfromcity` differs from
 //     `NewUnit` by the city's rally point, which the stated city has none of, by the `CreateUnit`
 //     script, whose level writes the card's experience overwrites (below) and whose Chaos Channel
@@ -60,7 +63,7 @@
 //     level). Ultra Elite and Champion are reached through the Warlord retort and Crusade;
 //   - no wizard holds a retort or a global enchantment no control states, no random event is under
 //     way (`GD.Events`), and the map is the zeroed map startup leaves: every tile without ore and
-//     uncorrupted, counted by no city, and without a node's aura;
+//     uncorrupted, counted by no city, and without a city, a node or a node's aura on it;
 //   - the debug sight of hidden units, `DebugInvis`, is off, as startup leaves it.
 'use strict';
 
@@ -210,17 +213,17 @@ function casterCustomSection(state, version, unsupported) {
   return { row: Number.isInteger(special) ? special : COM2_UNIT_TYPES.length, keys };
 }
 
-// The support tables. CoM2's module creates a unit through `NewUnit` and its recalculation outside
-// combat, `RecalculateUnits`; the combat's loading of the units (F859) is not ported, so it prepares
-// none. Its table's other rows state what its translation executes:
+// The support tables. CoM2's module creates a unit through `NewUnit` and its recalculation, and runs
+// the combat start before card A's side's click (native/caster/combat_start.c); it prepares no unit
+// yet, since a unit with a healing aura or a Dark Force reaches an end-of-turn routine it does not
+// port. Its table's other rows state what its translation executes:
 // roster cards that are no hero, custom cards, the four levels a unit that is no hero reaches by
 // experience, and Normal weapons and armor; a city's grants wait on the city-build Ruling's CoM2
 // form, and a Werewolves card on `SpellEffect`'s common tail after `WereWolfEffect`
 // (native/caster/prepare.c), the reason `werewolves` states.
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
-    preparation: false,
-    unprepared: 'CoM2 units are not prepared yet: the combat start is not ported',
+    preparation: true,
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
@@ -295,6 +298,13 @@ function casterTranslateCard(state, version, side) {
     }
     unsupported(`Level ${offered[1]} is not ported for this version yet`);
   }
+  // The card's Damage Taken is received after the combat start (CLAUDE.md, *Rulings*), which the
+  // module's preparation does not state yet.
+  const damage = Number(state.dmg);
+  if (!Number.isInteger(damage) || damage < 0) {
+    throw new Error(`Preparation: side ${side} states Damage Taken ${JSON.stringify(state.dmg)}.`);
+  }
+  if (damage !== 0) unsupported('Damage Taken is not ported for this version yet');
   for (const [key, values] of [['weapon', table.weapon], ['armor', table.armor]]) {
     if (values.includes(state[key])) continue;
     const option = cardField(key).options.find(([value]) => value === state[key]);
@@ -323,7 +333,7 @@ function casterTranslateCard(state, version, side) {
     card: CASTER_CARD_UNIT[side], type,
     experience: casterLevelExperience(table.level[state.level]),
     section: !!section, units_ini: casterUnitsIniSection(section ? section.keys : {}),
-    werewolf,
+    werewolf, water: false,
     city: false, city_race: 0, city_owner: 0, city_plane: 1, city_x: 1, city_y: 1,
     plane_size_x: 0, plane_size_y: 0,
     building_count: 0, buildings: new Array(CASTER_CITY_BUILDINGS).fill(0),
@@ -360,7 +370,15 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     reasons.push(control ? `${control.label} is not ported for this version yet`
       : `${dosOfferedControlLabel('globals', field)} is not available in this version`);
   }
-  return { supported: true, globals, globalsUnsupported: reasons };
+  // The combat square is water where either card has Sailing (conventions).
+  // A roster card's Sailing is its template row's; a custom card states none (its Sailing control
+  // has no section key, CASTER_CUSTOM_ABILITY_KEYS).
+  const sailing = state => {
+    const id = state && state.identity && state.identity.templateId;
+    return Number.isInteger(id) && !!(COM2_UNIT_TYPES[id] && COM2_UNIT_TYPES[id].fields.Sailing);
+  };
+  return { supported: true, globals, globalsUnsupported: reasons,
+    water: sailing(stateA) || sailing(stateB) };
 }
 
 // The preparation input of the card `state` on `side` under `context`
@@ -374,5 +392,5 @@ function casterPreparationInput(state, side, context) {
   const unsupported = [...context.globalsUnsupported, ...(card.supported ? [] : card.unsupported),
     ...(table.preparation ? [] : [table.unprepared])];
   if (unsupported.length) return { supported: false, unsupported };
-  return { supported: true, source: card.source };
+  return { supported: true, source: { ...card.source, water: context.water } };
 }

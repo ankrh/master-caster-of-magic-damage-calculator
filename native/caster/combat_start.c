@@ -1,0 +1,543 @@
+// The combat start of Caster.exe, ported on the engine state's records: combat entry from
+// `@Preparecombat@Movetocombat` to `@Combat@Normalcombat` (Reference docs/Caster binary/
+// F459.1.evidence.md), the combat city and the starting squares (F459.6.evidence.md), the
+// half-turn start `@Combat@CombatEndTurn` (F857.1.evidence.md) and the end-of-turn phases
+// `@Combat@CETProcess` (F459.10.evidence.md) that run before card A's side's click
+// (F459.8.evidence.md, *Which half-turn holds the click*), with the predicates they read; it runs
+// `Combatheal` and `CanHealNaturally` as the click does (native/caster/frontier_state.c). A write
+// the game makes to a global no ported routine reads (the screen, the dialogs, the AI's and the
+// animations' state) is not made; each such site is named where it stands.
+// Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
+
+// `@Units@Seaworthy(i)` ($005A8760..$005A886E, F459.1.evidence.md R15): calculated flying,
+// Sailing, Water Walking, Wind Walking or Non-Corporeal.
+static int Seaworthy(CasterEngineState *g,int64_t i){
+  const Rec_Units *u=calc_unit(g,i);
+  int result=0;                                                 // $005A8769
+  if(u->flying)result=1;                                        // $005A8799
+  if(u->Sailing)result=1;                                       // $005A87CB
+  if(u->Waterwalking)result=1;                                  // $005A87FD
+  if(u->windwalking)result=1;                                   // $005A882F
+  if(u->noncorporeal)result=1;                                  // $005A8861
+  return result;
+}
+
+// `@Preparecombat@InitIncombatStatus` ($00594750..$00594BDC, F459.1.evidence.md R13): the island
+// flags and each unit's `incombat`. On land every unit on the combat square takes part unless it
+// is a transport that neither flies nor walks as a Non-Corporeal ship, or unit type 190; on water
+// only the two sides' units that are seaworthy or whose side has an island.
+static void InitIncombatStatus(CasterEngineState *g){
+  ROUTINE();
+  Rec_CD *cd=&g->CD;
+  const int64_t P=g->Vars.CombatPlane,X=g->Vars.CombatX,Y=g->Vars.CombatY;
+  PUT(cd,DefenderIsland,0,CAUSE_COMBAT_PARTICIPANT,0x0059475B);
+  PUT(cd,Attackerisland,0,CAUSE_COMBAT_PARTICIPANT,0x00594767);
+  for(int64_t i=1;i<=g->GD.Maxunits;i++){                       // $0059477B..$00594A99
+    Rec_BaseUnits *b=base_unit(g,i);
+    PUT(b,incombat,0,CAUSE_COMBAT_PARTICIPANT,0x005947AF);
+    if(!unitonoverlandtile(g,i,P,X,Y))continue;                 // $005947D9
+    const Rec_Units *u=calc_unit(g,i);
+    if(IsNonlandTile(g,P,X,Y)){                                 // $005947FD
+      if(u->owner==g->Vars.Defender){                           // $00594843
+        if(u->transport&&u->flying)PUT(cd,DefenderIsland,1,CAUSE_COMBAT_PARTICIPANT,0x00594862);
+        if(u->unittype==190)PUT(cd,DefenderIsland,1,CAUSE_COMBAT_PARTICIPANT,0x0059487C);
+        if(u->windwalking)PUT(cd,DefenderIsland,1,CAUSE_COMBAT_PARTICIPANT,0x00594894);
+      }
+      if(u->owner==g->Vars.Attacker){                           // $005948AD
+        if(u->transport&&u->flying)PUT(cd,Attackerisland,1,CAUSE_COMBAT_PARTICIPANT,0x005948D0);
+        if(u->unittype==190)PUT(cd,Attackerisland,1,CAUSE_COMBAT_PARTICIPANT,0x005948EA);
+        if(u->windwalking)PUT(cd,Attackerisland,1,CAUSE_COMBAT_PARTICIPANT,0x00594906);
+      }
+    }else{
+      PUT(b,incombat,!u->transport||u->flying                    // $0059496E, $0059497A
+        ||(u->noncorporeal&&VAR_SHIPNONCORPOREALWALK),          // $00594986, $00594991
+        CAUSE_COMBAT_PARTICIPANT,0x00594999);
+      if(u->unittype==190)PUT(b,incombat,0,CAUSE_COMBAT_PARTICIPANT,0x005949D2);  // $005949AC
+      // Call the Wild's removal of a quarter of the defender's lair content draws Random(100),
+      // which no Ruling decides.
+      if(g->Vars.Attacker!=NEUTRAL_PLAYER&&b->laircontent       // $005949E2, $00594A14
+         &&wizard_record(g,g->Vars.Attacker)->GlobalEnchantments[28-1]  // $00594A42
+         &&u->owner==g->Vars.Defender)                          // $00594A56
+        SUPPORT_GAP("InitIncombatStatus: Call the Wild's removal of the defender's lair content "
+          "draws Random(100), which no Ruling decides ($00594A5D).");
+    }
+  }
+  if(IsNonlandTile(g,P,X,Y))                                    // $00594ABD
+    for(int64_t i=1;i<=g->GD.Maxunits;i++){                     // $00594AD0..$00594BD2
+      Rec_BaseUnits *b=base_unit(g,i);
+      if(!unitonoverlandtile(g,i,P,X,Y)||b->unittype==190)continue;  // $00594B30, $00594B42
+      if(b->owner==g->Vars.Defender){                           // $00594B5A
+        if(Seaworthy(g,i))PUT(b,incombat,1,CAUSE_COMBAT_PARTICIPANT,0x00594B6B);
+        if(cd->DefenderIsland)PUT(b,incombat,1,CAUSE_COMBAT_PARTICIPANT,0x00594B83);
+      }
+      if(b->owner==g->Vars.Attacker){                           // $00594B9C
+        if(Seaworthy(g,i))PUT(b,incombat,1,CAUSE_COMBAT_PARTICIPANT,0x00594BAD);
+        if(cd->Attackerisland)PUT(b,incombat,1,CAUSE_COMBAT_PARTICIPANT,0x00594BC5);
+      }
+    }
+}
+
+// `@Preparecombat@CombatInitialize` ($00594D4C..$00594FE1, F459.1.evidence.md R10).
+static void CombatInitialize(CasterEngineState *g){
+  ROUTINE();
+  Rec_CD *cd=&g->CD;
+  for(int64_t i=1;i<=2;i++)                                     // $00594D52..$00594DB7
+    for(int64_t j=1;j<=VAR_MAXCOMBATENCHANTMENTS;j++){          // $00594D59..$00594DAE
+      if(j>100)HALT("CombatInitialize: MaxCombatEnchantments reads past [1..100] ($00594DA1).");
+      PUT_AT(cd,CombatEnchantments,(i-1)*100+j-1,0,CAUSE_COMBAT_SETUP,0x00594DA1);
+    }
+  PUT(&g->Vars,CombatCity,cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY),
+    CAUSE_COMBAT_SETUP,0x00594DDB);
+  // The combat city's seeds of the defender's combat enchantments, Philosopher's Stone's
+  // Counter Magic and Cloud of Shadow's Darkness, Black Prayer, Terror and Mana Leak.
+  if(g->Vars.CombatCity>0){                                     // $00594DE5
+    const Rec_Cities *c=city_record(g,g->Vars.CombatCity);
+    if(c->Enchantments[27-1]>-1)                                // $00594E1B
+      PUT_AT(cd,CombatEnchantments,5-1,0x46,CAUSE_COMBAT_SETUP,0x00594E22);
+    if(c->Enchantments[7-1]>-1){                                // $00594E59
+      PUT_AT(cd,CombatEnchantments,CG_DARKNESS-1,2,CAUSE_COMBAT_SETUP,0x00594E60);
+      PUT_AT(cd,CombatEnchantments,CG_BLACK_PRAYER-1,2,CAUSE_COMBAT_SETUP,0x00594E6C);
+      PUT_AT(cd,CombatEnchantments,CG_TERROR-1,2,CAUSE_COMBAT_SETUP,0x00594E78);
+      PUT_AT(cd,CombatEnchantments,CG_MANA_LEAK-1,2,CAUSE_COMBAT_SETUP,0x00594E84);
+    }
+  }
+  for(int64_t i=1;i<=2;i++)                                     // $00594E8B..$00594EE3
+    for(int64_t j=1;j<=3;j++)PUT_AT(cd,Skyfire,(i-1)*3+j-1,0,CAUSE_COMBAT_SETUP,0x00594ECC);
+  // `SkyFiresInit(side)` ($00594C28..$00594D4A, R12) draws three distinct turns, `Random(7) + 1`
+  // each, which no Ruling decides.
+  if(g->Vars.Defender!=NEUTRAL_PLAYER                           // $00594EED
+     &&wizard_record(g,g->Vars.Defender)->GlobalEnchantments[35-1])  // $00594F1B
+    SUPPORT_GAP("CombatInitialize: SkyFiresInit draws the defender's Sky Fires turns, which no "
+      "Ruling decides ($00594F22).");
+  if(g->Vars.Attacker!=NEUTRAL_PLAYER                           // $00594F2F
+     &&wizard_record(g,g->Vars.Attacker)->GlobalEnchantments[35-1])  // $00594F5D
+    SUPPORT_GAP("CombatInitialize: SkyFiresInit draws the attacker's Sky Fires turns, which no "
+      "Ruling decides ($00594F64).");
+  PUT(&g->Vars,CombatNode,NodeAuraType(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY),
+    CAUSE_COMBAT_SETUP,0x00594F8B);
+  InitIncombatStatus(g);                                        // $00594F8D
+  RecalculateUnits(g,1,-1,-1,-1);                               // $00594F9C
+  // `Initcombatskill(Defender)` and `(Attacker)` ($00594FA8, $00594FB4, R16) store each wizard's
+  // `Combatskill` from the `EconomySkillScript`: not made, since only the casting of a spell reads
+  // it and the Rulings take a cast's cost test as passing.
+  PUT(&g->Vars,Destructionrate,0,CAUSE_COMBAT_SETUP,0x00594FC0);
+  PUT(cd,LastAISpellTurn,0,CAUSE_COMBAT_SETUP,0x00594FC9);
+  // `RunScript(EnterCombatScript, True)` ($00594FD8): CoM2's `EnterCombat.CAS` holds no statement.
+}
+
+// `@Combat@HasWall` ($005B40AC..$005B411C, Combat.AttackAndWallHelpers.pas): the combat square's
+// city has City Walls, `Buildings[37]`.
+static int HasWall(CasterEngineState *g){
+  int64_t c=cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);  // $005B40C9
+  if(c<=0)return 0;                                             // $005B40D1
+  return city_record(g,c)->Buildings[37-1]>=1;                  // $005B4101
+}
+
+// `@Combat@ctws(cx, cy)` ($005BB0D0..$005BB1CC, Combat.AttackAndWallHelpers.pas): the wall
+// segment 1..12 of the square, or 0.
+static int64_t ctws(int64_t cx,int64_t cy){
+  static const int8_t square[12][2]={{9,13},{9,12},{9,11},{9,10},{8,10},{7,10},{6,10},{6,11},
+    {6,12},{6,13},{7,13},{8,13}};
+  int64_t result=0;                                             // $005BB0DC
+  for(int k=0;k<12;k++)if(cx==square[k][0]&&cy==square[k][1])result=k+1;
+  return result;
+}
+
+// `@Combatterrain@GenerateCombatCity` ($0053FA24..$0053FBEC, F459.6.evidence.md T1): the wall
+// segments, intact where the combat square's city has City Walls. Its stores into the combat
+// map's terrain and road grids, and `CentralStructure`'s `Terrain[7, 11]`, are not made: no
+// ported routine reads those grids but CombatUnitStartingPosition's tenth defender pick, which
+// halts.
+static void GenerateCombatCity(CasterEngineState *g){
+  ROUTINE();
+  int64_t c=cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);  // $0053FA41
+  for(int i=1;i<=12;i++)PUT_AT(&g->CD,Wallstate,i-1,0,CAUSE_COMBAT_SETUP,0x0053FA67);
+  if(c>0){                                                      // $0053FA7B
+    if(city_record(g,c)->Buildings[37-1]>=1)                    // $0053FAAD
+      for(int i=1;i<=12;i++)PUT_AT(&g->CD,Wallstate,i-1,1,CAUSE_COMBAT_SETUP,0x0053FACB);
+    NOT_PORTED("GenerateCombatCity's city terrain ($0053FADF..$0053FBD0)");
+  }
+}
+
+// `@Combat@Unitpositionpriority(u)` ($005BA668..$005BA6EA, F459.6.evidence.md T6): attack plus
+// defense less twice the ranged attack, 50 less for an invisible unit.
+static int64_t Unitpositionpriority(CasterEngineState *g,int64_t u){
+  const Rec_Units *c=calc_unit(g,u);
+  int64_t result=checked_add(checked_add(c->attack,c->defense,"Unitpositionpriority: the sum "
+    "overflows."),-checked_mul(c->ranged,2,"Unitpositionpriority: the product overflows."),
+    "Unitpositionpriority: the difference overflows.");         // $005BA6C9
+  if(c->invisible)result=checked_add(result,-50,"Unitpositionpriority: the difference "
+    "overflows ($005BA6D8).");                                  // $005BA6D6
+  return result;
+}
+
+// The pick of CombatUnitStartingPosition's passes: the unit of `player` in combat and not yet
+// placed (`cox` -1) of strictly greatest Unitpositionpriority above -9999, the lowest index on a
+// tie, or -1 ($005BA77A..$005BA861, $005BABD7..$005BACBE).
+static int64_t starting_position_pick(CasterEngineState *g,int64_t player){
+  int64_t bestprio=-9999,chosenunit=-1;
+  for(int64_t i=1;i<=g->GD.Maxunits;i++){
+    const Rec_BaseUnits *b=base_unit(g,i);
+    if(calc_unit(g,i)->owner!=player||!b->incombat||b->cox!=-1)continue;
+    if(Unitpositionpriority(g,i)>bestprio){
+      bestprio=Unitpositionpriority(g,i);
+      chosenunit=i;
+    }
+  }
+  return chosenunit;
+}
+
+// `@Combat@CombatUnitStartingPosition` ($005BA6EC..$005BAF77, F459.6.evidence.md T5): the
+// defender's units, then the attacker's, each picked by priority and placed on the next square of
+// its side's table (`Defenderpos[k] + (9, 12)`, `Attackerpos[k] + (15, 12)`, *The starting
+// squares*), with its moves, mana, ammunition and charges restored.
+static void CombatUnitStartingPosition(CasterEngineState *g){
+  ROUTINE();
+  static const int8_t defenderpos[16][2]={{9,12},{9,13},{9,11},{9,10},{8,12},{8,11},{8,13},
+    {8,10},{7,12},{7,11},{7,13},{7,10},{6,12},{6,11},{6,13},{6,10}};
+  static const int8_t attackerpos[16][2]={{15,12},{15,13},{15,11},{15,10},{16,12},{16,11},
+    {16,13},{16,10},{17,12},{17,11},{17,13},{17,10},{18,12},{18,11},{18,13},{18,10}};
+  for(int64_t i=1;i<=g->GD.Maxunits;i++)                        // $005BA6FF..$005BA770
+    if(base_unit(g,i)->incombat)PUT(base_unit(g,i),cox,-1,CAUSE_STARTING_POSITION,0x005BA75D);
+  // The defender's pass.
+  int64_t totalunits=0,extra=0,chosenunit;
+  while((chosenunit=starting_position_pick(g,g->Vars.Defender))>0){  // $005BA865, $005BABC7
+    Rec_BaseUnits *p=base_unit(g,chosenunit);
+    const Rec_Units *u=calc_unit(g,chosenunit);
+    if(++totalunits>16)HALT("CombatUnitStartingPosition: a 17th pick reads past Defenderpos "
+      "($005BA8AD).");
+    PUT(p,cox,defenderpos[totalunits-1][0],CAUSE_STARTING_POSITION,0x005BA8C7);
+    PUT(p,coy,defenderpos[totalunits-1][1],CAUSE_STARTING_POSITION,0x005BA8F0);
+    if(g->CD.DefenderIsland&&u->transport&&!u->flying&&extra<4){  // $005BA902..$005BA96C
+      PUT(p,cox,defenderpos[extra+12][0],CAUSE_STARTING_POSITION,0x005BA99B);
+      PUT(p,coy,defenderpos[extra+12][1],CAUSE_STARTING_POSITION,0x005BA9CE);
+      extra++;
+    }
+    if(p->cox==7&&p->coy==11)                                   // $005BA9E9, $005BA9F5
+      NOT_PORTED("CombatUnitStartingPosition's test of the combat map's terrain at (7, 11) "
+        "($005BAA34)");
+    if(HasWall(g)){                                             // $005BAA52
+      int64_t w=ctws(p->cox,p->coy);                            // $005BAA66
+      if(w==1||w==4||w==7||w==10)PUT(p,cox,-1,CAUSE_STARTING_POSITION,0x005BAA82);
+    }
+    PUT(p,combatmovesleft,u->combatmaxmoves,CAUSE_STARTING_POSITION,0x005BAABB);
+    PUT(p,combatattacksdone,0,CAUSE_STARTING_POSITION,0x005BAAC5);
+    PUT(p,AIstayBehindWalls,1,CAUSE_STARTING_POSITION,0x005BAACF);
+    PUT(p,mp,u->maxmp,CAUSE_STARTING_POSITION,0x005BAB05);
+    PUT(p,ammo,u->maxammo,CAUSE_STARTING_POSITION,0x005BAB3A);
+    PUT(p,chargesleft,u->maxcharges,CAUSE_STARTING_POSITION,0x005BAB6B);
+    if(u->darkforce){                                           // $005BAB9D
+      PUT(p,Totaldamage,0,CAUSE_STARTING_POSITION,0x005BABA2);
+      PUT(p,Irrecoverabledamage,0,CAUSE_STARTING_POSITION,0x005BABAE);
+      PUT(p,Undeaddamage,0,CAUSE_STARTING_POSITION,0x005BABBA);
+    }
+  }
+  // The attacker's pass, with no attacks reset and neither of the defender's rejections.
+  totalunits=0;
+  extra=0;
+  while((chosenunit=starting_position_pick(g,g->Vars.Attacker))>0){  // $005BACC2, $005BAF6D
+    Rec_BaseUnits *p=base_unit(g,chosenunit);
+    const Rec_Units *u=calc_unit(g,chosenunit);
+    if(++totalunits>16)HALT("CombatUnitStartingPosition: a 17th pick reads past Attackerpos "
+      "($005BAD0A).");
+    PUT(p,cox,attackerpos[totalunits-1][0],CAUSE_STARTING_POSITION,0x005BAD24);
+    PUT(p,coy,attackerpos[totalunits-1][1],CAUSE_STARTING_POSITION,0x005BAD4D);
+    if(g->CD.Attackerisland&&u->transport&&!u->flying&&extra<4){  // $005BAD5F..$005BADC9
+      PUT(p,cox,attackerpos[extra+12][0],CAUSE_STARTING_POSITION,0x005BADF8);
+      PUT(p,coy,attackerpos[extra+12][1],CAUSE_STARTING_POSITION,0x005BAE2B);
+      extra++;
+    }
+    PUT(p,combatmovesleft,u->combatmaxmoves,CAUSE_STARTING_POSITION,0x005BAE6B);
+    PUT(p,AIstayBehindWalls,1,CAUSE_STARTING_POSITION,0x005BAE75);
+    PUT(p,mp,u->maxmp,CAUSE_STARTING_POSITION,0x005BAEAB);
+    PUT(p,ammo,u->maxammo,CAUSE_STARTING_POSITION,0x005BAEE0);
+    PUT(p,chargesleft,u->maxcharges,CAUSE_STARTING_POSITION,0x005BAF11);
+    if(u->darkforce){                                           // $005BAF43
+      PUT(p,Totaldamage,0,CAUSE_STARTING_POSITION,0x005BAF48);
+      PUT(p,Irrecoverabledamage,0,CAUSE_STARTING_POSITION,0x005BAF54);
+      PUT(p,Undeaddamage,0,CAUSE_STARTING_POSITION,0x005BAF60);
+    }
+  }
+}
+
+// `@Combat@Normalcombat` ($005BE6C8..$005BE782, F459.1.evidence.md R18). `GamestateChangeRequest
+// := 1` ($005BE6D0) and `VortexManualMove := False` ($005BE76E), the screen's and the vortex
+// animation's, are not made; nor are `GenerateCombatTerrain`'s grids ($005BE75A,
+// F459.3..F459.5.evidence.md), which no ported routine reads (GenerateCombatCity, above): the
+// routine reseeds the generator from the combat square and restores it, so it changes no draw.
+static void Normalcombat(CasterEngineState *g){
+  ROUTINE();
+  Rec_CD *cd=&g->CD;
+  PUT(cd,CastingAvailable,1,CAUSE_COMBAT_SETUP,0x005BE6DB);
+  PUT(cd,Aiturninit,0,CAUSE_COMBAT_SETUP,0x005BE6E7);
+  PUT(cd,attackerturn,0,CAUSE_COMBAT_SETUP,0x005BE6F3);
+  PUT(cd,Turn,1,CAUSE_COMBAT_SETUP,0x005BE6FF);
+  PUT(cd,LastAIAction,1,CAUSE_COMBAT_SETUP,0x005BE70E);
+  PUT(cd,Selectedunit,-1,CAUSE_COMBAT_SETUP,0x005BE71D);
+  PUT(cd,allimmobilized,1,CAUSE_COMBAT_SETUP,0x005BE72C);
+  PUT_AT(cd,NofVortex,0,0,CAUSE_COMBAT_SETUP,0x005BE73A);
+  PUT_AT(cd,NofVortex,1,0,CAUSE_COMBAT_SETUP,0x005BE747);
+  PUT(cd,Auto,0,CAUSE_COMBAT_SETUP,0x005BE754);
+  GenerateCombatCity(g);                                        // $005BE75F
+  CombatUnitStartingPosition(g);                                // $005BE764
+  RecalculateUnits(g,1,-1,-1,-1);                               // $005BE77B
+}
+
+// `@Preparecombat@ContinueAttacking` ($005946F4..$0059472C, R7) and `ContinueAttacking2(True)`
+// ($0059472C..$0059474F, R8): combat initialization, then the tactical combat. A battle with
+// player 0 as a side is strategic only through the byte GD+$AFB8410, which the Ruling that the
+// battle is tactical combat leaves clear (CLAUDE.md, *Rulings*), so `Preparecombatui` is not set
+// and `StrategicCombat` is not reached.
+static void ContinueAttacking(CasterEngineState *g){
+  ROUTINE();
+  CombatInitialize(g);                                          // $005946F7
+  if((g->Vars.Attacker==0||g->Vars.Defender==0)&&IsStrategic(g))  // $00594704, $0059470E, $00594717
+    HALT("ContinueAttacking: the combat-UI deferral is reached ($0059471E).");
+  if(IsStrategic(g))                                            // $00594733
+    HALT("ContinueAttacking2: StrategicCombat is reached ($0059473F).");
+  Normalcombat(g);                                              // $00594747
+}
+
+// `@Combat@CGADEnemy` ($005BD25C..$005BD284, F857.1.evidence.md) and `@Combat@CombatturnPlayer`
+// ($005B0EEC..$005B0F1A, F459.8.evidence.md T5): the side of `CD.CombatEnchantments` that is not
+// the moving side's, and the moving side's player.
+static int64_t CGADEnemy(const CasterEngineState *g){
+  return g->CD.attackerturn?CG_DEFENDER:CG_ATTACKER;            // $005BD26C
+}
+static int64_t CombatturnPlayer(const CasterEngineState *g){
+  return g->CD.attackerturn?g->Vars.Attacker:g->Vars.Defender;  // $005B0EFC
+}
+
+// `@Combat@ValidHealingAuraTarget(j, w)` ($005BD0D4..$005BD25B, F459.10b.evidence.md T2): a living
+// unit of w in combat, not Fantastic, with recoverable damage, that can heal.
+static int ValidHealingAuraTarget(CasterEngineState *g,int64_t j,int64_t w){
+  const Rec_BaseUnits *b=base_unit(g,j);
+  const Rec_Units *u=calc_unit(g,j);
+  return b->incombat&&!b->dead&&u->owner==w&&!b->Fantastic       // $005BD104..$005BD19D
+    &&b->Totaldamage-b->Irrecoverabledamage>0                   // $005BD204
+    &&u->race!=RC_NO_HEAL&&CanHealNaturally(g,j);               // $005BD235, $005BD242
+}
+
+// `@Combat@CombatEndTurn` ($005BB9DC..$005BCC04, F857.1.evidence.md): the other side's half-turn
+// starts, and its units are reset.
+static void CombatEndTurn(CasterEngineState *g){
+  ROUTINE();
+  Rec_CD *cd=&g->CD;
+  if(cd->Auto==3||cd->Auto==4)PUT(cd,Auto,0,CAUSE_TURN_START,0x005BBA05);  // $005BB9EE, $005BB9FC
+  PUT(cd,attackerturn,cd->attackerturn^1,CAUSE_TURN_START,0x005BBA1E);
+  if(!cd->attackerturn)                                         // $005BBA30
+    PUT(cd,Turn,checked_add(cd->Turn,1,"CombatEndTurn: Turn overflows ($005BBA3E)."),
+      CAUSE_TURN_START,0x005BBA37);
+  if(cd->Turn>25)                                               // $005BBA51
+    NOT_PORTED("CombatEndTurn's turn limit, Combatend(3) ($005BBA60..$005BBA7B)");
+  const int64_t activeplayer=cd->attackerturn?g->Vars.Attacker:g->Vars.Defender;  // $005BBA8C
+  // `SetScriptNumVar('ACTIVEPLAYER', …)` and `RunScript(CombatEndTurnScript, True)`
+  // ($005BBAB1, $005BBABF): CoM2's `CombatEndTurn.CAS` holds no statement.
+  PUT(cd,CastingAvailable,1,CAUSE_TURN_START,0x005BBAC9);
+  PUT(cd,Aiturninit,0,CAUSE_TURN_START,0x005BBAD5);
+  PUT(cd,allimmobilized,1,CAUSE_TURN_START,0x005BBAE1);
+  // The other side's units leave Confusion's second outcome.
+  for(int64_t j=1;j<=g->GD.Maxunits;j++){                       // $005BBAF5..$005BBBC8
+    Rec_BaseUnits *b=base_unit(g,j);
+    if(b->incombat&&calc_unit(g,j)->owner!=activeplayer&&b->confusioneffect==2)  // $005BBB31,
+      PUT(b,confusioneffect,0,CAUSE_TURN_START,0x005BBBBA);     // $005BBB66, $005BBB94
+  }
+  const int64_t i=CGADEnemy(g);                                 // $005BBBCE
+  if(CombatEnchantment(g,i,CG_MANA_LEAK)>0)                     // $005BBBFD
+    NOT_PORTED("CombatEndTurn's Mana Leak drains ($005BBC03..$005BBE70)");
+  // The attacker's units inside the walls count towards the destruction when the defender's
+  // half-turn starts.
+  if(!cd->attackerturn)                                         // $005BBE7C
+    for(int64_t j=1;j<=g->GD.Maxunits;j++){                     // $005BBE8F..$005BBF52
+      const Rec_BaseUnits *b=base_unit(g,j);
+      if(b->incombat&&calc_unit(g,j)->owner==g->Vars.Attacker&&!b->dead)  // $005BBECB, $005BBF01,
+        NOT_PORTED("CombatEndTurn's Insidewalls test ($005BBF34)");  // $005BBF2F
+    }
+  // The moving side's units: their moves, attacks and suppression reset, then no moves for an
+  // immobile or confused unit.
+  RecalculateUnits(g,1,-1,-1,-1);                               // $005BBF62
+  for(int64_t j=1;j<=g->GD.Maxunits;j++){                       // $005BBF74..$005BC3D4
+    Rec_BaseUnits *b=base_unit(g,j);
+    const Rec_Units *u=calc_unit(g,j);
+    if(!b->incombat||u->owner!=activeplayer)continue;           // $005BBFB0, $005BBFE5
+    PUT(b,combatattacksdone,0,CAUSE_TURN_START,0x005BC00F);
+    PUT(b,suppression,0,CAUSE_TURN_START,0x005BC03B);
+    PUT(b,combatmovesleft,u->combatmaxmoves,CAUSE_TURN_START,0x005BC096);
+    if(b->webleft>0){                                           // $005BC0CA
+      PUT(b,combatmovesleft,0,CAUSE_TURN_START,0x005BC0F0);
+      PUT(b,combatattacksdone,2,CAUSE_TURN_START,0x005BC11E);
+    }
+    if(u->EnchantmentFlags[ENC_BLACK_SLEEP-1]){                 // $005BC152
+      PUT(b,combatmovesleft,0,CAUSE_TURN_START,0x005BC178);
+      PUT(b,combatattacksdone,2,CAUSE_TURN_START,0x005BC1A6);
+    }
+    if(u->EnchantmentFlags[ENC_STASIS_COMBAT-1]){               // $005BC1DA
+      PUT(b,combatmovesleft,0,CAUSE_TURN_START,0x005BC200);
+      PUT(b,combatattacksdone,2,CAUSE_TURN_START,0x005BC22E);
+    }
+    if(u->EnchantmentFlags[ENC_BURIED-1]){                      // $005BC262
+      PUT(b,combatmovesleft,0,CAUSE_TURN_START,0x005BC288);
+      PUT(b,combatattacksdone,2,CAUSE_TURN_START,0x005BC2B6);
+    }
+    if(u->EnchantmentFlags[ENC_FROZEN-1]){                      // $005BC2EA
+      PUT(b,combatmovesleft,0,CAUSE_TURN_START,0x005BC310);
+      PUT(b,combatattacksdone,2,CAUSE_TURN_START,0x005BC33E);
+    }
+    if(b->confusioneffect==1){                                  // $005BC372
+      PUT(b,combatmovesleft,0,CAUSE_TURN_START,0x005BC398);
+      PUT(b,combatattacksdone,2,CAUSE_TURN_START,0x005BC3C6);
+    }
+  }
+  // The other side's units: web burnt by their strongest attack, and Frozen ended.
+  for(int64_t j=1;j<=g->GD.Maxunits;j++){                       // $005BC3E7..$005BC60B
+    Rec_BaseUnits *b=base_unit(g,j);
+    const Rec_Units *u=calc_unit(g,j);
+    if(!b->incombat||u->owner==activeplayer)continue;           // $005BC423, $005BC458
+    if(b->webleft>0){                                           // $005BC48A
+      int64_t k=Max(u->thrown,u->attack);                       // $005BC4E6
+      k=Max(u->firebreath,k);                                   // $005BC51C
+      if(u->immolation)k=checked_add(k,VAR_IMMOLATIONWEBBURN,"CombatEndTurn: the web burn "
+        "overflows ($005BC559).");                              // $005BC550
+      PUT(b,webleft,checked_shortint(checked_add(b->webleft,-k,"CombatEndTurn: the web left "
+        "overflows ($005BC58F)."),"CombatEndTurn: the web left fails its ShortInt range "
+        "($005BC5D2)."),CAUSE_WEB_BURN,0x005BC5D2);
+    }
+    PUT_AT(b,CombatEnchantmentFlags,ENC_FROZEN-1,0,CAUSE_FROZEN_CLEARED,0x005BC5FD);
+  }
+  // Terror, side i's (`$005BC611..$005BC7AB`): every cower roll before the click is taken as
+  // resisted (CLAUDE.md, *Rulings*), so `ResistanceRoll` ($005BC73C) returns no positive result
+  // and no unit of the moving side loses its moves to it.
+  // The other side's confused units roll their outcome, Random(4) + 1, which no Ruling decides.
+  for(int64_t j=1;j<=g->GD.Maxunits;j++){                       // $005BC7B8..$005BC9CA
+    const Rec_BaseUnits *b=base_unit(g,j);
+    if(b->incombat&&b->owner!=activeplayer                      // $005BC7F4, $005BC829
+       &&calc_unit(g,j)->EnchantmentFlags[ENC_CONFUSION-1])     // $005BC85B
+      SUPPORT_GAP("CombatEndTurn: a confused unit rolls its outcome, Random(4) + 1, which no "
+        "Ruling decides ($005BC866).");
+  }
+  // The moving side's units heal by Herb Mastery or their regeneration; a Dark Force unit takes
+  // its damage.
+  RecalculateUnits(g,1,-1,-1,-1);                               // $005BC9DA
+  for(int64_t j=1;j<=g->GD.Maxunits;j++){                       // $005BC9EC..$005BCBBB
+    const Rec_BaseUnits *b=base_unit(g,j);
+    const Rec_Units *u=calc_unit(g,j);
+    if(!b->incombat||b->dead||u->owner!=activeplayer)continue;  // $005BCA28, $005BCA5A, $005BCA8F
+    if(activeplayer!=NEUTRAL_PLAYER                             // $005BCA99
+       &&wizard_record(g,activeplayer)->GlobalEnchantments[10-1]  // $005BCAC3
+       &&u->regeneration<VAR_HERBMASTERYCOMBATHEAL)             // $005BCAF9
+      combatheal_on_unit(g,j,VAR_HERBMASTERYCOMBATHEAL,0,1);    // $005BCB0A
+    else if(u->regeneration>0)                                  // $005BCB3D
+      combatheal_on_unit(g,j,u->regeneration,0,1);              // $005BCB72
+    if(calc_unit(g,j)->darkforce)                               // $005BCBA3
+      NOT_PORTED("CombatEndTurn's Dark Force damage, Dealdamage ($005BCBB0)");
+  }
+  RecalculateUnits(g,1,-1,-1,-1);                               // $005BCBCB
+  PUT(cd,Selectedunit,-1,CAUSE_TURN_START,0x005BCBD5);
+  PUT(cd,CombatEndPhase,1,CAUSE_TURN_START,0x005BCBE4);
+}
+
+// `@Combat@CETProcess` ($005BD2AC..$005BE154, F459.10.evidence.md): one end-of-turn phase, of
+// the side `i` that is not moving and the moving player `w`. A phase whose effect fires sets its
+// trigger and returns without advancing; its effect is an animation's, which is not ported.
+static void CETProcess(CasterEngineState *g){
+  ROUTINE();
+  Rec_CD *cd=&g->CD;
+  const int64_t i=CGADEnemy(g);                                 // $005BD2D8
+  const int64_t w=CombatturnPlayer(g);                          // $005BD2E0
+  #define NEXT_PHASE(address) PUT(cd,CombatEndPhase,checked_add(cd->CombatEndPhase,1, \
+    "CETProcess: the phase overflows."),CAUSE_END_OF_TURN_PHASE,address)
+  switch(cd->CombatEndPhase){                                   // $005BD2ED..$005BD2F6
+    case 1:
+      PUT(cd,VortexCounter,1,CAUSE_END_OF_TURN_PHASE,0x005BD32C);
+      PUT(cd,VortexStepCounter,0,CAUSE_END_OF_TURN_PHASE,0x005BD33D);
+      PUT(cd,HadesID,0,CAUSE_END_OF_TURN_PHASE,0x005BD34A);
+      // `Callligcounter := Random(3) + 3` ($005BD355, $005BD36A) is not made: only phase 5 reads
+      // it, which zeroes it first unless side i holds Call Lightning, and halts if it does.
+      NEXT_PHASE(0x005BD375);
+      break;
+    case 2:
+      if(cd->NofVortex[i-1]>=cd->VortexCounter)                 // $005BD3A1..$005BD3B4
+        NOT_PORTED("CETProcess phase 2's MoveVortex ($005BD3B6)");
+      NEXT_PHASE(0x005BD3C5);
+      break;
+    case 3:
+      if(CombatEnchantment(g,i,CG_GATE_OF_HADES)>0&&cd->HadesID<g->GD.Maxunits)  // $005BD3FB,
+        NOT_PORTED("CETProcess phase 3's Gate of Hades scan ($005BD426..$005BD5CD)");  // $005BD420
+      NEXT_PHASE(0x005BD5DD);
+      break;
+    case 4:{
+      int64_t c=cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);  // $005BD60B
+      if(g->Vars.Defender==NEUTRAL_PLAYER){NEXT_PHASE(0x005BD894);break;}  // $005BD618
+      // The fortress lightning's strength and turns: `CastingskillCombat(Defender)`, the
+      // `FortLigScript` with the defender's skill and player ($005BD628..$005BD6CC) and, for a
+      // defender other than player 0, the scaling by `AILightningMultiplier[GD.Difficulty]`
+      // ($005BD6EF..$005BD71A). They read the defender's skill points and buildings and the game's
+      // difficulty, which no control states, and only the gate's fortress arm reads what they
+      // compute.
+      if(c>0)
+        SUPPORT_GAP("CETProcess phase 4: the fortress lightning of a city on the combat square "
+          "reads the defender's casting skill and the game's difficulty, which no control "
+          "states ($005BD628..$005BD71A).");
+      // With no city on the combat square `c > 0` fails the gate before anything they computed
+      // is read, so they are not made.
+      RecalculateUnits(g,1,-1,-1,-1);                           // $005BD6DB
+      NEXT_PHASE(0x005BD878);                                   // $005BD71D
+      break;
+    }
+    case 5:
+      // `Callligcounter := 0` ($005BD8DB) is not made (phase 1).
+      if(CombatEnchantment(g,i,CG_CALL_LIGHTNING)>0)            // $005BD8CA
+        NOT_PORTED("CETProcess phase 5's Call Lightning ($005BD8E6..$005BD99C)");
+      NEXT_PHASE(0x005BD9B8);                                   // $005BD8ED
+      break;
+    case 6:
+      NEXT_PHASE(0x005BD9D4);
+      // Pandora's Box: a living unit in combat draws Random(2) ($005BDA68), whose face decides
+      // only for a budget of at least 30 ($005BDA98).
+      for(int64_t j=1;j<=g->GD.Maxunits;j++){                   // $005BD9E7..$005BDDA4
+        const Rec_BaseUnits *b=base_unit(g,j);
+        if(!b->dead&&b->incombat&&b->PandoraBoxBudget>=30)      // $005BDA23, $005BDA55
+          SUPPORT_GAP("CETProcess phase 6: Pandora's Box draws its summon, which no Ruling "
+            "decides ($005BDA68..$005BDD7C).");
+      }
+      break;
+    case 7:{
+      int fire=0;                                               // $005BDDAF
+      for(int64_t j=1;j<=3;j++){                                // $005BDDB3..$005BDE17
+        const int64_t s=3-i;
+        if(s<1||s>2)HALT("CETProcess: Skyfire's side is outside its [1..2].");
+        if(cd->Skyfire[(s-1)*3+j-1]==cd->Turn)fire=1;           // $005BDDF7, $005BDE04
+      }
+      if(fire)NOT_PORTED("CETProcess phase 7's Sky Fires ($005BDE1D..$005BDECC)");  // $005BDE19
+      NEXT_PHASE(0x005BDEE8);
+      break;
+    }
+    case 8:{
+      int64_t k=0;                                              // $005BDF01
+      for(int64_t j=1;j<=g->GD.Maxunits;j++){                   // $005BDF09..$005BDFF0
+        const Rec_BaseUnits *b=base_unit(g,j);
+        const Rec_Units *u=calc_unit(g,j);
+        if(b->incombat&&!b->dead&&u->owner==w&&u->healingaura)k++;  // $005BDF45..$005BDFE0
+      }
+      if(k==0){NEXT_PHASE(0x005BE002);break;}                   // $005BDFF7
+      k=0;                                                      // $005BE01B
+      for(int64_t j=1;j<=g->GD.Maxunits;j++)                    // $005BE023..$005BE052
+        if(ValidHealingAuraTarget(g,j,w))k++;                   // $005BE03D
+      if(k==0){NEXT_PHASE(0x005BE064);break;}                   // $005BE059
+      NOT_PORTED("CETProcess phase 8's healing aura, HealingAuraEffect ($005BE079)");
+      break;
+    }
+    default:                                                    // entry 0, and above 8
+      PUT(cd,CombatEndPhase,0,CAUSE_END_OF_TURN_PHASE,0x005BE085);
+      RecalculateUnits(g,1,-1,-1,-1);                           // $005BE095
+      break;
+  }
+  #undef NEXT_PHASE
+}
+
+// The end-of-turn phases as `@Ui@ProcessUI` runs them before the moving side's first input: one
+// `CETProcess` call per frame while `CD.CombatEndPhase` is positive (F459.10.evidence.md,
+// *Result*).
+static void EndOfTurnPhases(CasterEngineState *g){
+  while(g->CD.CombatEndPhase>0)CETProcess(g);
+}

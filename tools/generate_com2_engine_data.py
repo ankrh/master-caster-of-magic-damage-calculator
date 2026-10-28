@@ -97,6 +97,27 @@ RECALCULATION_GLOBALS = (
     (0x708440, '@Vars@FlameBladeMissileRangedBonus', 'integer'),
     (0x709094, '@Vars@LionheartHpBonus', 'integer'),
     (0x709FE4, '@Vars@LionheartoldHPBonus', 'integer'),
+    # Region c's combat tail (`Units.RecalculateUnits.pas`, the Blazing March, Breakthrough,
+    # Entangle and Terror blocks), `CombatInitialize`'s `MaxCombatEnchantments` and the participant
+    # loader's `ShipNonCorporealWalk` (`F459.1.evidence.md`, R10, R13) and `CombatEndTurn`'s web burn and Herb Mastery heal
+    # (`F857.1.evidence.md`).
+    (0x709564, '@Vars@BlazingMarchAttackBonus', 'integer'),
+    (0x70945C, '@Vars@BlazingMarchThrownBonus', 'integer'),
+    (0x70A0CC, '@Vars@BlazingMarchBreathBonus', 'integer'),
+    (0x707FDC, '@Vars@BlazingMarchMissileRangedBonus', 'integer'),
+    (0x709B84, '@Vars@BreakthroughAffectRanged', 'integer'),
+    (0x7081FC, '@Vars@BreakthroughAttackBonus', 'integer'),
+    (0x709444, '@Vars@BreakthroughDefenseBonus', 'integer'),
+    (0x709FD8, '@Vars@BreakthroughAttackBonus2', 'integer'),
+    (0x708D9C, '@Vars@BreakthroughDefenseBonus2', 'integer'),
+    (0x709390, '@Vars@BreakthroughAttackBonus3', 'integer'),
+    (0x708128, '@Vars@BreakthroughDefenseBonus3', 'integer'),
+    (0x708198, '@Vars@EntangleMovePenalty', 'integer'),
+    (0x70930C, '@Vars@TerrorHitchancePenalty', 'integer'),
+    (0x709CBC, '@Vars@MaxCombatEnchantments', 'integer'),
+    (0x709568, '@Vars@ShipNonCorporealWalk', 'boolean'),
+    (0x70974C, '@Vars@ImmolationWebBurn', 'integer'),
+    (0x709714, '@Vars@HerbMasteryCombatHeal', 'integer'),
 )
 T_BOOLEAN = 0x30   # TD32 type index of `Boolean`
 # `@Vars@Rangedtypedata` (slot $70A144): 16-byte entries, 1-based, of which
