@@ -108,8 +108,11 @@ typedef struct {
 } Cache;
 
 // The core's scratch buffers: the strike cache, which the engine's kernels build, its pool of
-// outcomes, and on the means' run each strike's totals and their bins. The engine's kernels keep
-// their own buffers, which frontier_engine_start empties, and the card sink its rider captures.
+// outcomes, and on the means' run each strike's totals and their bins. An engine whose outcomes
+// carry more than a FrontierOutcome keeps their pool among its kernels' buffers, and its strike
+// cache entries name that pool (Caster: kernel.pool, native/caster/frontier_steps.c). The engine's
+// kernels keep their own buffers, which frontier_engine_start empties, and the card sink its rider
+// captures.
 typedef struct {
   Cache strike_cache;
   Outcomes strike_pool;

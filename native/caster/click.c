@@ -364,6 +364,52 @@ static SolveStatus click_deal(FrontierRow *row,int side,const int64_t *kind){
     kind[DAMAGE_irrecoverable]);
 }
 
+// Step `s`'s `ApplyAttack` outcomes on a row whose attacker words are `attacker` and whose target
+// words are `target`, with `figs` attacking figures (ApplyAttack_outcomes, with the step's strike
+// table), at `*outcomes`, `*count` of them; an outcome's attacker words are read through
+// call_outcome_attacker. On the card's run they hold until the next call. On the means' run they
+// are kept in kernel.pool for the run, and named by the core's strike cache (scratch.strike_cache)
+// under the key of what the call reads of the row: the step, `figs`, the target's front figure
+// damage (TopFigureDamage), its LivingFigures where a gaze's kill loop or Immolation's
+// `DamageSpell` reads it, and where the call heals (call_heals) the attacker's words `Combatheal`
+// reads; `*outcomes` then holds until the pool next grows, and `*outcomes - kernel.pool.at` for
+// the run. The card's run tallies each row's call into the card sink, so it keeps none.
+static SolveStatus click_call_outcomes(const CasterStep *s,const int64_t *attacker,
+  const int64_t *target,int64_t figs,const CallOutcome **outcomes,int32_t *count){
+  const int32_t k=(int32_t)(s-click_plan.step);
+  const ApplyAttackCall *c=&s->call;
+  SolveStatus status;
+  int64_t key[CACHE_KEY_WORDS]={0};
+  const int cached=!frontier.card;
+  if(cached){
+    int64_t top,living=0;
+    if(TopFigureDamage(s->ts,target,&top))return SOLVE_NATIVE_GAP;
+    if((c->death_gaze||c->stoning_gaze||c->immolation)&&LivingFigures(s->ts,target,&living))
+      return SOLVE_NATIVE_GAP;
+    key[0]=k;key[1]=figs;key[2]=top;key[3]=living;
+    if(call_heals(c)){
+      key[4]=attacker[ROW_Totaldamage];key[5]=attacker[ROW_Irrecoverabledamage];
+      key[6]=attacker[ROW_Undeaddamage];key[7]=attacker[ROW_bonushp];
+    }
+    const CacheEntry *kept=cache_find(&scratch.strike_cache,key);
+    if(kept){*outcomes=kernel.pool.at+kept->start;*count=kept->count;return SOLVE_OK;}
+  }
+  const FrontierOutcome *immolation=0;
+  int32_t immolation_count=0;
+  if(c->immolation&&figs>0&&(status=DamageSpell_outcomes(&s->spell,s->ts,target,
+    &immolation,&immolation_count)))return status;
+  if((status=ApplyAttack_outcomes(c,&kernel.table[k],s->as,attacker,s->ts,target,figs,
+    immolation,immolation_count,outcomes,count)))return status;
+  if(!cached)return SOLVE_OK;
+  const int32_t start=kernel.pool_count;
+  if((status=buffer_fit(kernel.pool,(int64_t)start+*count)))return status;
+  for(int32_t n=0;n<*count;n++)kernel.pool.at[start+n]=(*outcomes)[n];
+  kernel.pool_count=start+*count;
+  if((status=cache_add(&scratch.strike_cache,key,start,*count)))return status;
+  *outcomes=kernel.pool.at+start;
+  return SOLVE_OK;
+}
+
 // Step `s` on the row `row`, into bank `dst`.
 static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst){
   SolveStatus status;
@@ -433,27 +479,21 @@ static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst)
     else attacker=view;
     if(s->kind==CSTEP_COUNTER&&LivingFigures(s->as,view,&figs))return SOLVE_NATIVE_GAP;
   }
-  const FrontierOutcome *immolation=0;
-  int32_t immolation_count=0;
-  if(s->call.immolation&&figs>0&&(status=DamageSpell_outcomes(&s->spell,s->ts,target,
-    &immolation,&immolation_count)))return status;
+  // The counterattack writes none of B's record here (click_exchange_held).
+  if(viewed&&s->kind==CSTEP_COUNTER&&call_heals(&s->call))return SOLVE_INVALID_DESCRIPTOR;
   const CallOutcome *outcomes;
-  if((status=ApplyAttack_outcomes(&s->call,s->as,attacker,s->ts,target,figs,
-    immolation,immolation_count,&outcomes,&count)))return status;
+  if((status=click_call_outcomes(s,attacker,target,figs,&outcomes,&count)))return status;
   const int64_t healer_before=frontier.card?card_heal_hp(s->as,attacker):0;
   for(int32_t n=0;n<count;n++){
     const CallOutcome *o=&outcomes[n];
     FrontierRow next=*row;
-    int64_t healed=0;
+    int64_t healed=0,after[SIDE_WORDS];
+    call_outcome_attacker(&s->call,o,attacker,after);
     if(frontier.card){
-      healed=card_heal_hp(s->as,o->attacker)-healer_before;
+      healed=card_heal_hp(s->as,after)-healer_before;
       if((status=card_book(s->ts,outcome_total(o->kind),entry,o->probability)))return status;
     }
-    if(viewed&&s->kind==CSTEP_COUNTER){
-      // The counterattack writes none of B's record here (click_exchange_held).
-      for(int i=0;i<SIDE_WORDS;i++)if(o->attacker[i]!=view[i])return SOLVE_INVALID_OUTCOME;
-    }
-    else for(int i=0;i<SIDE_WORDS;i++)next.side[s->as][i]=o->attacker[i];
+    if(!(viewed&&s->kind==CSTEP_COUNTER))for(int i=0;i<SIDE_WORDS;i++)next.side[s->as][i]=after[i];
     switch(s->kind){
       case CSTEP_CALL:                                          // dealt at once
         status=click_deal(&next,s->ts,o->kind);
