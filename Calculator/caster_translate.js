@@ -60,7 +60,8 @@
 //     level). Ultra Elite and Champion are reached through the Warlord retort and Crusade;
 //   - no wizard holds a retort or a global enchantment no control states, no random event is under
 //     way (`GD.Events`), and the map is the zeroed map startup leaves: every tile without ore and
-//     uncorrupted, counted by no city, and without a node's aura.
+//     uncorrupted, counted by no city, and without a node's aura;
+//   - the debug sight of hidden units, `DebugInvis`, is off, as startup leaves it.
 'use strict';
 
 // Each card's unit index, which is also its owner's player (conventions above).
