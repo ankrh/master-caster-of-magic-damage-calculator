@@ -8,7 +8,8 @@
 // `SpellEffect` (native/caster/spelleffect.c) and the combat effect `CombatSpellEffect`
 // (native/caster/combat_spells.c), each of which halts at every arm it does not port. The Undead
 // marker and Animated earlier are no casts: each is a stage the Rulings state (`undead_marker`,
-// `animated_earlier`). The combat-stage returns are not ported yet (`combat_return`). The
+// `animated_earlier`). The combat-stage returns are not ported yet (`combat_return`). A Combat
+// Summoned card's unit is made by its summon, a combat cast (`combat_summon`). The
 // translation's support table lists the requests the module executes (CASTER_SUPPORT_TABLES,
 // Calculator/caster_translate.js).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
@@ -89,21 +90,63 @@ static int64_t stated_draw_refusal(CasterEngineState *g,const CasterRequest *rq,
   return ChaosChannelsDrawRefusal(g,u,i);
 }
 
-// The effect of a combat request admitted on its target `SpellTargetUnit`:
-// `@Spells@CombatSpellEffect(sp)` (native/caster/combat_spells.c), which the cast's animation runs
-// once the cast has started (F250.4.modern.evidence.md: the completed animation runs it with
-// `SpellBeingCast`). The cast's start, `InitializeCombatSpellcasting` (F856.5.evidence.md), is not
-// made but for its clear of `SpellHadEffect` ($005CC4C0): its cost stores the caster's `Mana` and
-// `Combatskill`, which no ported routine reads; its counter rolls are taken as failed (CLAUDE.md,
-// *Rulings*: a marked effect states that its cast landed); its clear of `CastingAvailable` is
-// undone by the `CombatEndTurn` that follows the combat stage ($005BBAC9); and its
-// `LastAISpellTurn` store is read by no ported routine. Its stores name the request's `cause`, and a
-// random outcome is the request's `drawn`. Returns 0 where the effect ran, else the address of the
-// refusal that skipped it.
+// The effect of a combat request admitted on its target `SpellTargetUnit`: the cast's start,
+// `InitializeCombatSpellcasting` (native/caster/combat_spells.c), then
+// `@Spells@CombatSpellEffect(sp)`, which the cast's animation runs once the cast has started
+// (F250.4.modern.evidence.md: the completed animation runs it with `SpellBeingCast`). Its stores
+// name the request's `cause`, and a random outcome is the request's `drawn`. Returns 0 where the
+// effect ran, else the address of the refusal that skipped it.
 static int64_t combat_effect(CasterEngineState *g,int64_t sp,int32_t cause,int64_t drawn){
-  PUT_STATED(&g->Vars,SpellHadEffect,0,CAUSE_CONVENTION,
-    "convention:a request's cast starts as InitializeCombatSpellcasting leaves it");
+  InitializeCombatSpellcasting(g,sp,0);
   return CombatSpellEffect(g,sp,cause,drawn);
+}
+
+// Whether a summon created the card's unit during the combat, the Combat Summoned control's
+// (CLAUDE.md, *Rulings*).
+static int card_summoned_in_combat(const CasterPreparation *in){
+  return in->summon!=0;
+}
+
+// The card's summon, which creates its unit (CLAUDE.md, *Rulings*: a card marked Combat Summoned
+// states the unit as the combat summon makes it, created by the summon during the combat): its
+// side's cast of the spell `in->summon`, the human's combat cast, judged for its caster as a
+// request is: `SpellInvalidConditions`, then `ValidCombatSpellTarget` on the square it targets,
+// stored in `SpellTargetX` and `SpellTargetY`; then `InitializeCombatSpellcasting`, which makes the
+// summon (F856.5.evidence.md). Its caster is the card's side's player, or for the Lesser Demon
+// control that player's off-card Demon Lord (CombatSummonUnit). The square is the first of the
+// squares of its side, those arm 2 does not refuse as the wrong half ($0053C907..$0053C92B),
+// x outer and y inner, that the screen admits (conventions). Where the screens admit none, the
+// summon cannot be cast (CLAUDE.md, *Rulings*: a summon the combat spellbook refuses on every
+// square of its side is an invalid matchup): the unit is not made, and `summon_site` names the
+// last refusal. Returns whether the summon made the unit.
+static int combat_summon(CasterEngineState *g,const CasterPreparation *in){
+  const int64_t sp=in->summon,w=in->card;
+  PUT_STATED(&g->Vars,Caster,w,CAUSE_CONVENTION,"convention:a summon's caster is its side's player");
+  ScreenResult screen=SpellInvalidConditions(g,sp,w);
+  if(!screen.result){
+    g->summon_site=(uint32_t)screen.site;
+    return 0;
+  }
+  for(int64_t x=1;x<=29;x++){
+    if((g->Vars.Defender==w&&x>11)||(g->Vars.Attacker==w&&x<13))continue;
+    for(int64_t y=1;y<=29;y++){
+      if(!Isvalidcombattile(x,y))continue;
+      screen=ValidCombatSpellTarget(g,sp,x,y);
+      if(screen.result<0){
+        g->summon_site=(uint32_t)screen.site;
+        continue;
+      }
+      g->summon_site=0;
+      PUT_STATED(&g->Vars,SpellTargetX,x,CAUSE_CONVENTION,
+        "convention:a summon targets the first square of its side the screen admits");
+      PUT_STATED(&g->Vars,SpellTargetY,y,CAUSE_CONVENTION,
+        "convention:a summon targets the first square of its side the screen admits");
+      InitializeCombatSpellcasting(g,sp,in->lesser_demon);
+      return 1;
+    }
+  }
+  if(!g->summon_site)HALT("combat_summon: its side has no square.");
+  return 0;
 }
 
 static int run_overland_request(CasterEngineState *g,const CasterPreparation *in,int r,int stage);
@@ -156,9 +199,9 @@ static int stated_stage_outcome(CasterEngineState *g,int r,int64_t site,int stag
   return 1;
 }
 
-// The card's unit is the one a city or `NewUnit` made overland (native/caster/prepare.c): no card
-// states a Combat Summoned unit in this translation, which these stages refuse (CLAUDE.md,
-// *Rulings*).
+// The card's unit is the one a city or `NewUnit` made overland (native/caster/prepare.c): these
+// stages do not run on a Combat Summoned card's unit, which the combat stage refuses them
+// (run_combat_stage).
 static void stated_stage_unit_check(CasterEngineState *g,int64_t u){
   if(base_unit(g,u)->combatsummoned)
     HALT("A stage that states a raised or animated unit meets a combat-summoned unit.");
@@ -386,12 +429,21 @@ static int run_overland_stages(CasterEngineState *g,const CasterPreparation *in)
   return stage;
 }
 
-// The combat stage, from the stage `stage` the overland stages reached: its conversions, Raise
-// Dead and Animate Dead, first, then each combat request once in the request list's order, the
-// curses, whose rows are last, last (CLAUDE.md, *Rulings*). What a return leaves for the requests
-// after it, a request for a spell that can be cast in combat run again as a combat cast and the
-// overland requests not run again (CLAUDE.md, *Rulings*), is the return's port (`combat_return`).
+// The combat stage, from the stage `stage` the overland stages reached: a Combat Summoned card's
+// summon, which creates its unit, first; then its conversions, Raise Dead and Animate Dead, then
+// each combat request once in the request list's order, the curses, whose rows are last, last
+// (CLAUDE.md, *Rulings*). What a return leaves for the requests after it, a request for a spell
+// that can be cast in combat run again as a combat cast and the overland requests not run again
+// (CLAUDE.md, *Rulings*), is the return's port (`combat_return`). A summoned unit has no
+// existence before the combat, so the overland stages ran none of its requests: each that can be
+// cast in combat (`IsCombatSpell`) runs here as a combat cast, and each that cannot is refused by
+// the Ruling (REQUEST_OUTCOME_RULED_OUT), with every overland conversion: the Undead marker and
+// Animated earlier, which the Rulings admit only on a unit not Combat Summoned, and the
+// conversions cast overland, of which a combat-castable one halts. Where the summon cannot be
+// cast, no request runs.
 static void run_combat_stage(CasterEngineState *g,const CasterPreparation *in,int stage){
+  const int summoned=card_summoned_in_combat(in);
+  if(summoned&&!combat_summon(g,in))return;
   for(int r=0;r<in->request_count;r++){
     const CasterRequest *rq=&in->requests[r];
     if(!request_is_return(rq))continue;
@@ -399,7 +451,21 @@ static void run_combat_stage(CasterEngineState *g,const CasterPreparation *in,in
   }
   for(int r=0;r<in->request_count;r++){
     const CasterRequest *rq=&in->requests[r];
-    if(rq->conversion||request_is_overland(rq))continue;
+    if(summoned&&rq->conversion&&!request_is_return(rq)){
+      if(!rq->undead_marker&&!rq->animated_earlier&&IsCombatSpell(rq->spell))
+        HALT("run_combat_stage: a summoned unit's overland conversion can be cast in combat.");
+      request_outcome(g,r,REQUEST_OUTCOME_RULED_OUT,0,stage,
+        rq->undead_marker||rq->animated_earlier?-1:request_caster(in,rq),0);
+      continue;
+    }
+    if(rq->conversion)continue;
+    if(request_is_overland(rq)){
+      if(!summoned)continue;
+      if(!IsCombatSpell(rq->spell)){
+        request_outcome(g,r,REQUEST_OUTCOME_RULED_OUT,0,stage,request_caster(in,rq),0);
+        continue;
+      }
+    }
     run_combat_request(g,in,r,stage);
   }
 }

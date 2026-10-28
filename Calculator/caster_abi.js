@@ -30,10 +30,13 @@
 //   combat start writes (`F459.1.evidence.md`); `GD.options` is the six bytes from GD+`$AFB8410`,
 //   of which `IsStrategic` reads the first and region c's combat tail the sixth
 //   (`Units.RecalculateUnits.pas`, `inferred_StrategicSuppressAirAndInvisibility`), and
-//   `GD.TimeStopCounter`, GD+`$AF90AC8`, which `TimeStop` clears; `Vars.SpellTargetUnit` and
+//   `GD.TimeStopCounter`, GD+`$AF90AC8`, which `TimeStop` clears, and `GD.MaxTowers`, GD+`$1AB7038`,
+//   which `CentralStructure` reads (`F459.6.evidence.md` T2); `Vars.SpellTargetUnit` and
 //   `SpellHadEffect` are `[$0070802C]^` and `[$007096E4]^`, which `SpellEffect` reads and writes
 //   (`F250.2.truesight-continuation.reconstruction.md`, `F273.1b.reconstruction.md`), and
-//   `Vars.Caster`, `[$007084BC]^`, the caster `MainCaster` reads (`F856.1.evidence.md`). A field is
+//   `Vars.Caster`, `[$007084BC]^`, the caster `MainCaster` reads (`F856.1.evidence.md`), and
+//   `Vars.SpellTargetX` and `SpellTargetY`, `[$007085B8]^` and `[$007082F8]^`, the square a combat
+//   summon is placed on (`Spells.CombatSummonUnit.pas`). A field is
 //   named by its C identifier: the layout's member path with each `[k].` and
 //   `.` written `_k_` and `_` (`equip[1].it` is `equip_1_it`), and keeps the path as `path`.
 // - CASTER_NATIVE_RECORD_STRUCTS: one struct per family, Rec_<family>: its head (RecordHead) at
@@ -61,13 +64,14 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
     Cities: from('CityT', ['Race', 'plane', 'Owner', 'x', 'y', 'Population', 'Buildings',
       'Enchantments', 'RallyX', 'RallyY']),
     Wizards: from('WizardT', ['Retorts', 'GlobalEnchantments', 'CurrentCasting']),
-    Map: from('MapTileT', ['LandType', 'Corruption', 'OreType']),
+    Map: from('MapTileT', ['LandType', 'Corruption', 'OreType', 'Road']),
     GD: [global('Maxwizards', 0x3, 1, 'u'), global('Maxunits', 0x1AC1F18, 4, 's'),
       global('PlaneSizeX', 0x1AB7018, 2, 's', 2), global('PlaneSizeY', 0x1AB701C, 2, 's', 2),
       global('Events[3].startturn', 0xAF90AF0, 4, 's'),
       global('Events[4].startturn', 0xAF90B00, 4, 's'),
       global('Events[5].startturn', 0xAF90B10, 4, 's'),
-      global('options', 0xAFB8410, 1, 'u', 6), global('TimeStopCounter', 0xAF90AC8, 4, 's')],
+      global('options', 0xAFB8410, 1, 'u', 6), global('TimeStopCounter', 0xAF90AC8, 4, 's'),
+      global('MaxTowers', 0x1AB7038, 4, 's')],
     TileCityCount: [global('count', 0, 4, 's')],
     Vars: [global('CombatX', 0, 4, 's'), global('CombatY', 0, 4, 's'),
       global('CombatPlane', 0, 4, 's'), global('AuraCount', 0, 4, 's'),
@@ -75,9 +79,10 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
       global('Defender', 0, 4, 's'), global('CombatCity', 0, 4, 's'),
       global('CombatNode', 0, 4, 's'), global('Destructionrate', 0, 4, 's'),
       global('SpellTargetUnit', 0, 4, 's'), global('SpellHadEffect', 0, 1, 'u'),
-      global('Caster', 0, 4, 's')],
+      global('Caster', 0, 4, 's'), global('SpellTargetX', 0, 4, 's'),
+      global('SpellTargetY', 0, 4, 's')],
     CD: from('CombatdataT', ['CombatEnchantments', 'DefenderIsland', 'Attackerisland',
-      'DefenderSight', 'AttackerSight', 'CastingAvailable', 'Turn', 'LastAIAction',
+      'DefenderSight', 'AttackerSight', 'CastingAvailable', 'Terrain', 'Turn', 'LastAIAction',
       'attackerturn', 'Selectedunit', 'allimmobilized', 'Wallstate', 'CombatEndPhase', 'HadesID',
       'VortexCounter', 'VortexStepCounter', 'NofVortex', 'Aiturninit', 'Auto', 'LastAISpellTurn',
       'Skyfire']),
@@ -145,18 +150,19 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 //   (`Units.RecalculateUnits.pas`, region c); `@Vars@MaxCombatEnchantments` and
 //   `@Vars@ShipNonCorporealWalk`, which `CombatInitialize` and `InitIncombatStatus` read
 //   (`F459.1.evidence.md`, R10, R13); and `@Vars@ImmolationWebBurn` and
-//   `@Vars@HerbMasteryCombatHeal`, which `CombatEndTurn` reads (`F857.1.evidence.md`); and the globals the click's
+//   `@Vars@HerbMasteryCombatHeal`, which `CombatEndTurn` reads (`F857.1.evidence.md`);
+//   `@Vars@RoadCompleted`, `GenerateCombatTerrain`'s road gate (`F459.4.evidence.md`); and the globals the click's
 //   routines read (`Combat.ApplyAttack.pas`, `Combat.ResolutionHelpers.pas` and
 //   `Combat.DamageHandling.pas`, var sections), with `@Vars@SpellTable[0]`'s Poison, Fire and Cold
 //   tags, which `EffectiveDefense` reads for an `ApplyAttack` call's spell ID 0; and
 //   `@Vars@SpellTable[0..400]`'s members CASTER_SPELL_TABLE_MEMBERS, which `SpellEffect`,
 //   `OverlandBaseCost`, `IsOverlandSpell`, the admission screens, `GetSpellSaveModifier` and
-//   `CombatSpellEffect`'s resistance roll read
+//   `CombatSpellEffect`'s resistance roll and `CombatSummonUnit` read
 //   (native/caster/spelleffect.c, native/caster/spelltargeting.c, native/caster/combat_spells.c),
 //   as VAR_SPELLTABLE_<MEMBER>[sp].
 const CASTER_SPELL_TABLE_MEMBERS = Object.freeze(['SpellGroup', 'Loc', 'CCost', 'Illusion',
   'Poison', 'Fire', 'Cold', 'Missile', 'Stoning', 'Death', 'Nonmagic', 'Corporeal', 'Nonhero',
-  'EnchantmentID', 'savepen', 'Undeadpen', 'fantasticpen', 'normalpen', 'Realm']);
+  'EnchantmentID', 'savepen', 'Undeadpen', 'fantasticpen', 'normalpen', 'Realm', 'summonedunit']);
 const CASTER_NATIVE_UNIT_TEMPLATES = (() => {
   const rows = COM2_UNIT_TYPES.map((row, t) => {
     if (row.type !== t) throw new Error(`Native templates: row ${t} is type ${row.type}.`);
@@ -217,7 +223,7 @@ const CASTER_NATIVE_VARS = (() => {
       'BreakthroughAttackBonus', 'BreakthroughDefenseBonus', 'BreakthroughAttackBonus2',
       'BreakthroughDefenseBonus2', 'BreakthroughAttackBonus3', 'BreakthroughDefenseBonus3',
       'EntangleMovePenalty', 'TerrorHitchancePenalty', 'MaxCombatEnchantments',
-      'ShipNonCorporealWalk', 'ImmolationWebBurn', 'HerbMasteryCombatHeal'].map(name =>
+      'ShipNonCorporealWalk', 'ImmolationWebBurn', 'HerbMasteryCombatHeal', 'RoadCompleted'].map(name =>
       [`VAR_${name.toUpperCase()}`, scalar(`@Vars@${name}`)])),
     ...Object.fromEntries(['PoisonSavePenalty', 'DoomDamagePercentage', 'SupernaturalStarts',
       'SupernaturalRatio', 'MysticSurgeToDefPenalty', 'BlurDamageReduction',
@@ -308,6 +314,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   `<key>_stated`, and each boolean key's `Yes`), which `@Init@LoadUnitsINI` builds the row from;
 // - werewolf: whether the unit created from row `type` is then the one `WereWolfEffect` makes of
 //   it;
+// - summon: the spell whose combat cast created the card's unit, a Combat Summoned card's
+//   (CLAUDE.md, *Rulings*), whose `summonedunit` is row `type`; 0 where no summon made it; and
+//   lesser_demon: whether a Demon Lord cast it, the card's Lesser Demon control;
 // - water: whether the combat square is water, which either card's Sailing states where no city
 //   is stated (CLAUDE.md, *Rulings*);
 // - city: whether the unit was built in the stated city, `Cities[1]`, through `Newunitfromcity`,
@@ -346,7 +355,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // refused one an admission screen refused, and the stage its outcome is from: the number of
 // conversions admitted before that stage; whether each conversion request was admitted at its
 // stage (native/caster/requests.c); and `received`, each unit's received contributions (unit u's
-// at 2*(u-1)), which `BuildAuraTable` enters (native/caster/recalculate.c).
+// at 2*(u-1)), which `BuildAuraTable` enters (native/caster/recalculate.c); and `summon_site`, 0
+// where the card's summon placed its unit or no summon made it, else the address of the last
+// placement test that refused it on the last square of its side (native/caster/requests.c).
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
 const CASTER_STATED_TILES = 21;
@@ -356,8 +367,10 @@ const CASTER_AURA_ENTRIES = 8;
 const CASTER_REQUESTS = COM2_REQUESTS.length;
 // What the module reports for each request (CasterEngineState's `outcome`),
 // REQUEST_OUTCOME_<name>: a request it did not run, one whose effect routine stored its effect,
-// and one an admission screen refused, whose site is the refusing test's address.
-const CASTER_REQUEST_OUTCOMES = Object.freeze(['NOT_RUN', 'STORED', 'REFUSED']);
+// one an admission screen refused, whose site is the refusing test's address, and one the
+// Combat Summoned Ruling refused: a spell that cannot be cast in combat, on a unit summoned during
+// the combat (CLAUDE.md, *Rulings*).
+const CASTER_REQUEST_OUTCOMES = Object.freeze(['NOT_RUN', 'STORED', 'REFUSED', 'RULED_OUT']);
 const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
   const at = (name, type, options = {}) => nativeField(name, type, { about: name, ...options });
   const flag = name => at(name, 'uint8', { encode: 'flag' });
@@ -385,6 +398,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('damage', 'int16', { min: 0, max: 0x7FFF }),
     flag('section'), nativeStructMember('units_ini', section, "the card's UNITS.INI section"),
     flag('werewolf'), flag('water'),
+    at('summon', 'int16', { min: 0, max: 400 }), flag('lesser_demon'),
     flag('city'), at('city_race', 'int8'), at('city_owner', 'int8'),
     at('city_plane', 'int8', { min: 1, max: 2 }), at('city_x', 'int16', { min: 1, max: 200 }),
     at('city_y', 'int16', { min: 1, max: 200 }),
@@ -438,6 +452,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       about: 'whether each conversion request was admitted at its stage',
       encode: 'flag', count: CASTER_REQUESTS }),
     nativeField('received', 'int32', { about: "the units' received contributions", count: 4 }),
+    nativeField('summon_site', 'uint32', {
+      about: "the address of the placement test that refused the card's summon on every square" }),
   ] });
   return Object.freeze([section, tile, request, input, state]);
 })();

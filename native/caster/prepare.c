@@ -9,7 +9,8 @@
 // card's overland requests and conversions then run in their stages (run_overland_stages,
 // native/caster/requests.c). The unit then enters the combat on its own square and the half-turns
 // before card A's side's click start, with the combat stage's requests (prepare_combat), and it
-// receives the card's Damage Taken (apply_card_damage).
+// receives the card's Damage Taken (apply_card_damage). A Combat Summoned card's unit is instead
+// created in the combat stage by its summon (combat_summon, native/caster/requests.c).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
 // `@Preparecombat@Movetocombat(plane, x, y)` ($00594540..$005946BC, F459.1.evidence.md R2) for a
@@ -79,10 +80,24 @@ void native_prepare_unit(int32_t traced){
   const CasterPreparation *in=&prep_input;
   engine_state_new(g,in);
   request_outcomes_clear(g,in);
+  g->summon_site=0;
   if(in->section)LoadUnitsINI(g,in->type,&in->units_ini);
+  // The card's unit: card a's is unit 1 and card b's unit 2 (conventions).
+  const int64_t u=(int64_t)in->card+1;
+  if(card_summoned_in_combat(in)){
+    // A Combat Summoned card's unit is created by its summon during the combat and has no
+    // overland existence (CLAUDE.md, *Rulings*): the combat stage makes it (combat_summon,
+    // native/caster/requests.c), with the experience its template holds, and no overland stage
+    // runs.
+    if(in->city||in->werewolf)HALT("native_prepare_unit: a summoned unit is stated as built.");
+    prepare_combat(g,in,0);
+    if(!g->summon_site)apply_card_damage(g,u,in->damage);
+    trace_end();
+    return;
+  }
   if(in->city)Newunitfromcity(g,1,in->type,0);
   else NewUnit(g,in->type,in->card,UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);
-  int64_t u=g->GD.Maxunits;
+  if(g->GD.Maxunits!=u)HALT("native_prepare_unit: the card's unit is not its own slot.");
   if(in->werewolf){
     // The Lycanthropy cast that made the unit (conventions): `SpellEffect(173, w)` with the unit
     // as `SpellTargetUnit`, cast by its owner, the card's side.

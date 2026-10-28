@@ -67,8 +67,12 @@
 //   - no wizard holds a retort or a global enchantment no control states, and no random event is
 //     under way (`GD.Events`) but those the globals state, each begun on turn 1 (the recalculation
 //     reads only whether its `startturn` is nonzero); the map is the zeroed map startup leaves:
-//     every tile without ore and uncorrupted, counted by no city, and without a city, a node or a
-//     node's aura on it;
+//     every tile without ore, road and uncorrupted, counted by no city, and without a city, a
+//     node, a node's aura or a lair on it, and no tower (`GD.MaxTowers` 0);
+//   - a Combat Summoned card's summon targets the first square of its side, x outer and y inner,
+//     that `ValidCombatSpellTarget` admits (native/caster/requests.c, `combat_summon`), and a Lesser
+//     Demon's off-card Demon Lord caster is stated by its control (CombatSummonUnit,
+//     native/caster/combat_spells.c);
 //   - the debug sight of hidden units, `DebugInvis`, is off, as startup leaves it.
 'use strict';
 
@@ -257,6 +261,9 @@ function casterCustomSection(state, version, unsupported) {
 // CASTER_REQUEST_SIDE_B and CASTER_REQUEST_WATER state: a card's overland requests
 // (casterRequestOverland) are refused on side b, and on water unless its unit has Sailing, which
 // keeps it seaworthy (`Seaworthy`, native/caster/combat_start.c).
+// `combatSummoned`: the Combat Summoned control and its Lesser Demon sub-control are executed, a
+// summon whose `CombatSummonUnit` creates the card's unit in the combat stage (casterCardSummon);
+// the summoned unit's requests are combat casts, so neither overland refusal meets them.
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
     preparation: true,
@@ -273,6 +280,7 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
     armor: Object.freeze(['normal']),
     customCards: true,
     werewolves: true,
+    combatSummoned: true,
   }),
 });
 const CASTER_WEREWOLF_SIDE_B = "the unit Lycanthropy makes is not prepared on the Defender's "
@@ -378,6 +386,7 @@ function casterTranslateCard(state, version, side) {
     if (roster && rosterRecordStatesAbility(def, version)) continue;
     if (!roster && def.source === 'ability' && CASTER_CUSTOM_ABILITY_KEYS[uiKey]) continue;
     if (table.requests.includes(uiKey)) continue;
+    if (table.combatSummoned && CASTER_SUMMON_KEYS.includes(uiKey)) continue;
     const row = controlTable(version).panel.get(uiKey);
     if (!row) {
       throw new Error(`Preparation: side ${side} marks '${uiKey}', which the ${version} control `
@@ -386,8 +395,9 @@ function casterTranslateCard(state, version, side) {
     if (CASTER_STATED_KINDS.includes(row.kind)) continue;
     unsupported(`${row.label} is not ported for this version yet`);
   }
+  const summon = casterCardSummon(state, version, roster, type, unsupported);
   const requests = casterCardRequests(state, version, side);
-  if (side === 'b') {
+  if (side === 'b' && !summon.spell) {
     for (const { key, request } of requests) {
       if (!casterRequestOverland(request)) continue;
       unsupported(`${controlTable(version).panel.get(key).label} ${CASTER_REQUEST_SIDE_B}`);
@@ -425,7 +435,7 @@ function casterTranslateCard(state, version, side) {
     card: CASTER_CARD_UNIT[side], type,
     experience: casterLevelExperience(table.level[state.level]), damage,
     section: !!section, units_ini: casterUnitsIniSection(section ? section.keys : {}),
-    werewolf, water: false,
+    werewolf, water: false, summon: summon.spell, lesser_demon: summon.lesserDemon,
     city: false, city_race: 0, city_owner: 0, city_plane: 1, city_x: 1, city_y: 1,
     plane_size_x: 0, plane_size_y: 0,
     building_count: 0, buildings: new Array(CASTER_CITY_BUILDINGS).fill(0),
@@ -435,7 +445,7 @@ function casterTranslateCard(state, version, side) {
       y: 1, ore: 0, corrupted: false, city_count: 0 })),
     retorts, globals, bad_moon: false, good_moon: false, nature_conjunction: false, received,
     ...casterRequestSource(requests),
-  }, requests };
+  }, requests, refusals: summon.refusals };
 }
 
 // CasterPreparation's `request_count` and `requests` of the ordered requests `requests`
@@ -513,6 +523,63 @@ function casterRequest(row, side, value) {
     beneficial: row.addresses !== 'enemy', conversion: row.conversion,
     undead_marker: row.marker, animated_earlier: way, cause: casterRequestCause(row.key),
     combat: value === 'combat', drawn: CASTER_DRAWN_OUTCOMES[row.key] || 0 };
+}
+
+// The Combat Summoned control and its Lesser Demon sub-control (casterCardSummon).
+const CASTER_SUMMON_KEYS = Object.freeze(['combatSummoned', 'lesserDemon']);
+// The unit type Summon Demon creates, the Demon, `spells.ini` [191]'s `SummonedUnit`.
+const CASTER_LESSER_DEMON_TYPE = 169;
+
+// The summon of the card `state` of `version`, whose unit is a roster row's (`roster`) or a
+// custom one's, row `type` (CLAUDE.md, *Rulings*: a Combat Summoned card's unit is created by the
+// summon during the combat): `spell`, the summon whose combat cast creates it, 0 where the card is
+// not marked Combat Summoned; `lesserDemon`, whether a Demon Lord cast it; and `refusals`, each
+// marked control the card refuses, `{ key, reason }`. The summon is the one spell whose combat
+// cast the combat spellbook offers (`IsCombatSpell`, F853.2.evidence.md: `Loc` 0, 2, 3, 4, 6, 7,
+// 254 or 255) that is a summon (`SpellGroup` 0, F856.5.evidence.md) of row `type`
+// (`summonedunit`). A custom card's unit, and a roster unit no such spell creates, has no summon
+// the Rulings state, which is unsupported (reported to `unsupported`). The summoned unit has the
+// experience its template holds, 0, so a card stating another Level states another unit, which is
+// unsupported. The Lesser Demon control is refused on a card that is not a roster Demon marked
+// Combat Summoned (CLAUDE.md, *Rulings*).
+function casterCardSummon(state, version, roster, type, unsupported) {
+  const table = casterSupportTable(version);
+  const out = { spell: 0, lesserDemon: false, refusals: [] };
+  const marked = key => casterRequestMarked(state.abilities, key, version);
+  if (!table.combatSummoned) return out;
+  const summoned = marked('combatSummoned');
+  if (marked('lesserDemon')) {
+    if (summoned && roster && type === CASTER_LESSER_DEMON_TYPE) out.lesserDemon = true;
+    else {
+      out.refusals.push({ key: 'lesserDemon', reason: summoned
+        ? 'only a Demon summoned during the combat can have been summoned by a Demon Lord'
+        : 'a Lesser Demon is a Demon summoned during the combat, and the unit is not marked '
+          + 'Combat Summoned' });
+    }
+  }
+  if (!summoned) return out;
+  if (!roster) {
+    unsupported('Combat Summoned is not ported on a custom unit: no summon spell creates its '
+      + 'unit type, so nothing states its realm and the spell that placed it');
+    return out;
+  }
+  const v = COM2_VARS;
+  const spells = v['@Vars@SpellTable.summonedunit'].map((unit, sp) => ({ unit, sp }))
+    .filter(({ unit, sp }) => unit === type && v['@Vars@SpellTable.SpellGroup'][sp] === 0
+      && [0, 2, 3, 4, 6, 7, 254, 255].includes(v['@Vars@SpellTable.Loc'][sp]));
+  if (spells.length !== 1) {
+    unsupported(spells.length
+      ? `Combat Summoned: ${spells.length} combat summons create this unit type`
+      : 'Combat Summoned is not ported on a unit no combat summon creates');
+    return out;
+  }
+  if (state.level !== 'normal') {
+    unsupported('Combat Summoned: a unit summoned during the combat has the experience its '
+      + 'template holds, so its Level is Normal');
+    return out;
+  }
+  out.spell = spells[0].sp;
+  return out;
 }
 
 // Whether the CasterRequest `request` is cast overland: native/caster/requests.c's
@@ -662,7 +729,7 @@ function casterPreparationInput(state, side, context) {
   const unsupported = [...context.globalsUnsupported, ...(card.supported ? [] : card.unsupported),
     ...(card.supported && card.source.werewolf && context.water
       ? [`${side === 'a' ? 'Attacker' : 'Defender'}: Werewolves: ${CASTER_WEREWOLF_WATER}`] : []),
-    ...(card.supported && context.water && !casterTemplateSails(state)
+    ...(card.supported && context.water && !casterTemplateSails(state) && !card.source.summon
       ? card.requests.filter(({ request }) => casterRequestOverland(request))
         .map(({ key }) => `${side === 'a' ? 'Attacker' : 'Defender'}: `
         + `${controlTable(context.globals.version).panel.get(key).label} ${CASTER_REQUEST_WATER}`)
@@ -671,7 +738,7 @@ function casterPreparationInput(state, side, context) {
   if (unsupported.length) return { supported: false, unsupported };
   const requests = casterOrderedRequests(card.requests, context.globals);
   const globals = card.source.globals.map((held, k) => (held || context.wizards[k] ? 1 : 0));
-  return { supported: true, requests: requests.map(({ key }) => key),
+  return { supported: true, requests: requests.map(({ key }) => key), refusals: card.refusals,
     source: { ...card.source, globals, ...context.events, water: context.water,
       ...casterRequestSource(requests) } };
 }

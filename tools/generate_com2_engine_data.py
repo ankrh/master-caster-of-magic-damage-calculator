@@ -121,6 +121,8 @@ RECALCULATION_GLOBALS = (
     (0x709568, '@Vars@ShipNonCorporealWalk', 'boolean'),
     (0x70974C, '@Vars@ImmolationWebBurn', 'integer'),
     (0x709714, '@Vars@HerbMasteryCombatHeal', 'integer'),
+    # `GenerateCombatTerrain`'s road gate (`F459.4.evidence.md`, *Runtime constant*).
+    (0x709BAC, '@Vars@RoadCompleted', 'integer'),
 )
 # The globals the click's routines read through pointer slots that `F855.evidence.md`'s binding
 # table does not list (`Combat.ResolutionHelpers.pas` and `Combat.DamageHandling.pas`, var
@@ -157,7 +159,8 @@ SPELL_ZERO_TAGS = ('@Vars@SpellTable', (('Poison', 0x55), ('Fire', 0x56), ('Cold
 # +$50 and +$55..+$5D and the dword `EnchantmentID` (+$90); and `GetSpellSaveModifier`, the dwords
 # `savepen` (+$4C), `Undeadpen` (+$64), `fantasticpen` (+$68) and `normalpen` (+$6C), and
 # `CombatSpellEffect`'s resistance roll, the dword `Realm` (+$34) (`F250.2.combat.reconstruction.md`;
-# `Combat.ResolutionHelpers.pas`, `inferred_SpellEntryT`). Each (member, offset, kind), an
+# `Combat.ResolutionHelpers.pas`, `inferred_SpellEntryT`); and `CombatSummonUnit`, `Realm` and the
+# dword `summonedunit` (+$8C) (`Spells.CombatSummonUnit.pas`). Each (member, offset, kind), an
 # `integer` a dword and a `boolean` a byte holding 0 or 1. Stated as the list of each member over
 # sp = 0..400, `@Vars@SpellTable.<member>`.
 SPELL_TABLE = (0x708164, '@Vars@SpellTable', 401, 0xB8, (
@@ -167,7 +170,8 @@ SPELL_TABLE = (0x708164, '@Vars@SpellTable', 401, 0xB8, (
     ('Death', 0x5A, 'boolean'), ('Nonmagic', 0x5B, 'boolean'), ('Corporeal', 0x5C, 'boolean'),
     ('Nonhero', 0x5D, 'boolean'), ('EnchantmentID', 0x90, 'integer'), ('savepen', 0x4C, 'integer'),
     ('Undeadpen', 0x64, 'integer'), ('fantasticpen', 0x68, 'integer'),
-    ('normalpen', 0x6C, 'integer'), ('Realm', 0x34, 'integer')))
+    ('normalpen', 0x6C, 'integer'), ('Realm', 0x34, 'integer'),
+    ('summonedunit', 0x8C, 'integer')))
 T_BOOLEAN = 0x30   # TD32 type index of `Boolean`
 # `@Vars@Rangedtypedata` (slot $70A144): 16-byte entries, 1-based, of which
 # `@Units@Ismagicalranged` reads byte +$0D and `@Units@Ismissileranged` byte +$0C for rt in 1..100

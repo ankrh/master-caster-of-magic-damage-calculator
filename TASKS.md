@@ -317,7 +317,9 @@ request's outcome its last admitting stage's. The screens (`native/caster/spellt
 `ValidUnitSpellTarget` with `Immunitycheck` true; `IsOverlandSpell` and the enchantment-ID
 helpers are `F464.1.evidence.md`. An overland request calls `SpellEffect`. A combat request
 (`native/caster/combat_spells.c`) states `@Vars@Caster`, runs `ValidCombatSpellTarget` on the
-unit's square (arm 1; arms 2–10 halt NOT_PORTED) and `CombatSpellEffect`: its prefix with
+unit's square (arms 1 and 2; arms 3–10 halt NOT_PORTED), `InitializeCombatSpellcasting` (its cost
+not made, its counters taken as failing; Apocalypse, Raise Dead and Animate Dead cases halt) and
+`CombatSpellEffect`: its prefix with
 `GetSpellSaveModifier` and the immunity refusals, the group 1/15 store with Mystic Surge's
 `SpellMysticSurge.CAS` tail (`SETCOMBATENCHANTMENTFLAG`, `F464.2.evidence.md`), the resistance
 roll (taken as landed unless no die can pass) and curse stores with `WarpCreatureEffect` (its draw
@@ -325,14 +327,19 @@ the request's stated outcome, `drawn`), and the common tail; spells 5, 68, 46, 1
 arms and the group 4/12/10 and special-id arms halt NOT_PORTED. Haste, Mystic Surge, Discipline
 cast in combat, Mind Storm, the Warp Creature outcomes, Vertigo, Weakness, Black Sleep, Shatter
 and Mislead are executed; Black Prayer (group 10) is not; Discipline (group 15) does not reach `ValidUnitSpellTarget`'s immunity tail (groups 4,
-13, 14, 16 and slots 5, 68, 89). `InitializeCombatSpellcasting` is not made but for its
-`SpellHadEffect` clear. The Undead marker's and Animated earlier's stages (`animatedEarlierWay`,
+13, 14, 16 and slots 5, 68, 89). Combat Summoned and Lesser Demon (family I) are executed on a
+roster card one combat summon (`SpellGroup` 0, `IsCombatSpell`) creates, at Level Normal: the
+summon runs first in the combat stage, its square the first of its side arm 2 admits, over the
+`CD.Terrain` `GenerateCombatTerrain` now makes for the stated Ocean and Grassland squares; none
+admitted is an invalid matchup (`summon_site`); the unit's requests run as combat casts, an
+overland-only one and every overland conversion `RULED_OUT`. Lesser Demon states the off-card
+Demon Lord caster; it is refused on any other card. A custom card, or a roster unit no combat
+summon creates, is unsupported pending a decision. The Undead marker's and Animated earlier's stages (`animatedEarlierWay`,
 a select of Necromancy or Animate Dead) cast nothing and run on both cards; the raising's tests
 read a trial record without the card's other requests (`raising_refusal`). A Chaos Channels
 outcome no draw stands for is refused at `ChaosChannelsEffect`'s test; a request Destiny's
 `RemoveNormalUniteffects` clears is cast again in the next stage, or, for a Chaos Channels outcome,
-refused (`requests_out_of_effect`). Not ported: the combat-stage returns (family J) and the requests
-of a Combat Summoned unit.
+refused (`requests_out_of_effect`). Not ported: the combat-stage returns (family J).
 The stated wizard state (family C) is in, translated into `GD.Wizards[0..13]`, `GD.Events` and the
 aura table and read by the ported `RecalculateUnits`, with the control table reshaped; the
 `COM2_CONTROLS` rows that remain unported are the requests and the city, click and combat-start

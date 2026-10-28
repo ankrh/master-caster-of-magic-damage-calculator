@@ -324,6 +324,57 @@ function runCasterTranslationChecks(ctx) {
   runCasterCombatRequestChecks(read, version);
   runCasterCurseChecks(read, version);
   runCasterCustomCardChecks(read, version);
+  runCasterCombatSummonChecks(read, version);
+}
+
+// The Combat Summoned card (native/caster/requests.c, `combat_summon`): the unit
+// `CombatSummonUnit` creates, as Caster.exe's own run of the summon leaves it
+// (tools/caster_oracle.py, the summon called on the square the port picks), on both cards; the
+// Lesser Demon control's Demon Lord stores; the summoned unit's requests run as combat casts and
+// an overland-only one ruled out; the placement test's refusal of a summon on water, an invalid
+// matchup; and the translation's refusals.
+function runCasterCombatSummonChecks(read, version) {
+  const prepare = (name, aUnitName, bUnitName, a, b) => {
+    const states = read('presetToCardState')(name, { version, aUnitName, bUnitName, a, b });
+    const prepared = read('engineRoutines')(version).prepareCards(states.a, states.b,
+      states.globals);
+    return { prepared, marks: read('casterNoEffectMarks')(states.a, states.b, states.globals,
+      prepared) };
+  };
+  const fields = record => ['unittype', 'owner', 'race', 'Fantastic', 'combatsummoned', 'cox',
+    'coy', 'incombat', 'mp', 'maxmp', 'combatmovesleft', 'AIstayBehindWalls',
+    'attackflags_lifesteal', 'attackflags_lifestealvalue', 'level'].map(field => record[field]);
+  const summoned = prepare('casterCombatSummon', 'Fire Elemental', 'Demon',
+    { abilities: { combatSummoned: true } },
+    { abilities: { combatSummoned: true, lesserDemon: true } });
+  const sa = summoned.prepared.a.state, sb = summoned.prepared.b.state;
+  assertEqual(JSON.stringify([fields(sa.Units[0]), fields(sb.Units[1])]),
+    '[[153,0,18,1,1,13,4,1,0,0,4,0,0,-99,1],[169,1,20,1,1,2,11,1,0,0,4,0,1,-2,1]]',
+  "the Fire Elemental card a's side summons and the Demon card b's side's Demon Lord summons are "
+    + 'the units Caster.exe creates, the Demon a Lesser Demon');
+  const warriors = prepare('casterSummonRequests', 'Berserkers', 'Phantom Warrior', {},
+    { abilities: { combatSummoned: true, undead: true, haste: true, ironSkin: true,
+      endurance: true } });
+  const pw = warriors.prepared.b;
+  assertEqual(JSON.stringify([pw.requests.map(outcome => [outcome.key, outcome.stored,
+    !!outcome.ruledOut]), pw.state.BaseUnits[1].combatmovesleft, pw.state.Units[1].combatmaxmoves,
+  pw.state.Units[1].defense, warriors.marks.map(mark => mark.control)]),
+  '[[["undead",false,true],["haste",true,false],["ironSkin",true,false],'
+    + '["endurance",false,true]],8,8,5,["undead","endurance"]]',
+  "a summoned unit's Haste and Iron Skin are combat casts, as Caster.exe's leave them, and the "
+    + 'Undead marker and Endurance, which cannot be cast in combat, are ruled out');
+  const water = prepare('casterSummonWater', 'Earth Elemental', 'Trireme',
+    { abilities: { combatSummoned: true } }, {});
+  assertEqual(JSON.stringify([water.prepared.a.supported, water.prepared.a.state.summon_site,
+    water.prepared.a.invalid.length]), `[false,${0x0053CAB6},1]`,
+  "on water the placement test refuses the Earth Elemental's summon on every square, an invalid "
+    + 'matchup');
+  const refused = prepare('casterSummonRefused', 'War Bears', 'Fire Elemental',
+    { abilities: { combatSummoned: true } }, { abilities: { lesserDemon: true } });
+  assertEqual(JSON.stringify([refused.prepared.a.supported, refused.marks.map(mark =>
+    [mark.side, mark.control])]), '[false,[["b","lesserDemon"]]]',
+  'a unit no combat summon creates is unsupported, and Lesser Demon without Combat Summoned is '
+    + 'refused');
 }
 
 // The curses (native/caster/combat_spells.c): `CombatSpellEffect`'s curse stores on the persistent

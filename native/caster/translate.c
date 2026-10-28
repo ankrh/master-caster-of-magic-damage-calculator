@@ -92,6 +92,12 @@ static int64_t node_on_tile(const CasterEngineState *g,int64_t p,int64_t x,int64
   if(g->Vars.CombatPlane!=-1)(void)tile_instance(p,x,y);
   return 0;
 }
+// `@Map@lairontile(p, x, y)` (F459.6.evidence.md T2, its call at $0053F81F): the stated map holds
+// no lair (Calculator/caster_translate.js, conventions).
+static int64_t lair_on_tile(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
+  (void)g;(void)tile_instance(p,x,y);
+  return 0;
+}
 
 // --- The statements ---
 

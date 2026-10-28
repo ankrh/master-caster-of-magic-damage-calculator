@@ -34,11 +34,36 @@ function casterNativeRun(source, version, { trace = false, onHalt = null } = {})
   return { state: casterNativeEngineState(wasm), ...(trace ? nativeLog(wasm) : {}) };
 }
 
+// The reason a Combat Summoned card's summon could not be cast, by the address of the placement
+// test that refused it on the last square of its side (`ValidCombatSpellTarget`'s arm 2,
+// native/caster/combat_spells.c).
+const CASTER_SUMMON_REFUSALS = Object.freeze({
+  0x0053C9C3: 'every square of its side is an intact city wall corner',
+  0x0053CAB6: "it is a water battle, and the summoned unit neither flies, walks on water, sails nor "
+    + 'is Non-Corporeal',
+  0x0053CAF8: 'every square of its side is a mountain',
+  0x0053CB3A: "every square of its side is the battlefield's central structure",
+});
+
 // The invalid matchup the preparation `state` (casterNativeEngineState) of the card on `side`,
-// whose Damage Taken is `damage`, leaves: where the Damage Taken killed the unit (`dead`, which
-// `Dealdamage` sets, apply_card_damage in native/caster/prepare.c), it could not make or receive
-// the click. Empty where none.
+// whose Damage Taken is `damage`, leaves: where the card's summon could not be cast on any square
+// of its side (`summon_site`, combat_summon in native/caster/requests.c), its unit was never made
+// (CLAUDE.md, *Rulings*); where the Damage Taken killed the unit (`dead`, which `Dealdamage` sets,
+// apply_card_damage in native/caster/prepare.c), it could not make or receive the click. Empty
+// where none.
 function casterPreparationInvalid(state, side, damage) {
+  const who = side === 'a' ? 'Attacker' : 'Defender';
+  if (state.summon_site) {
+    const reason = CASTER_SUMMON_REFUSALS[state.summon_site];
+    if (!reason) {
+      throw new Error(`Caster preparation: the ${who}'s summon was refused at `
+        + `$${state.summon_site.toString(16).toUpperCase()}, which the table does not explain.`);
+    }
+    return [{ reason: `the ${who} is summoned during the combat, and the combat spellbook refuses `
+      + `its summon on every square of its side: ${reason}`, test: 'ValidCombatSpellTarget',
+    site: state.summon_site, detail: 'The Combat Summoned ruling (CLAUDE.md, *Rulings*): a summon '
+      + 'the combat spellbook refuses on every square of its side is an invalid matchup.' }];
+  }
   if (!state.BaseUnits[CASTER_CARD_UNIT[side]].dead) return [];
   return [{ reason: `the ${side === 'a' ? 'Attacker' : 'Defender'} has no hit points left: `
     + `Damage Taken ${damage} destroys every figure`, test: 'Damage Taken', site: null,
@@ -56,14 +81,16 @@ function casterPrepareUnit(state, side, context, options = {}) {
   const run = casterNativeRun(input.source, context.globals.version, { trace: !!options.trace });
   const invalid = casterPreparationInvalid(run.state, side, input.source.damage);
   return { supported: !invalid.length, side, context, unsupported: [], invalid,
-    requests: casterRequestOutcomes(input.requests, run.state, side), ...run };
+    requests: run.state.summon_site ? [] : casterRequestOutcomes(input.requests, run.state, side),
+    refusals: input.refusals.map(refusal => ({ ...refusal, side })), ...run };
 }
 
 // The outcomes of the requests `keys` (casterPreparationInput's `requests`, in the order the
 // preparation input packs them) on the card `side`, from the engine state `state` its
 // preparation left (native/caster/requests.c): each request's key and side (null for a marked
 // global), its caster player, whether it ran as an overland cast, and either `stored: true` or
-// `refused`, the address of the admission test that refused it. A request not run halts: every
+// `refused`, the address of the admission test that refused it, or `ruledOut`, refused by the
+// Combat Summoned Ruling (CASTER_REQUEST_OUTCOMES). A request not run halts: every
 // request the module is given runs in a stage.
 function casterRequestOutcomes(keys, state, side) {
   const OUTCOME = Object.fromEntries(CASTER_REQUEST_OUTCOMES.map((name, code) => [name, code]));
@@ -74,6 +101,7 @@ function casterRequestOutcomes(keys, state, side) {
     const code = state.outcome[i];
     if (code === OUTCOME.STORED) return { ...head, stored: true };
     if (code === OUTCOME.REFUSED) return { ...head, stored: false, refused: state.outcome_site[i] };
+    if (code === OUTCOME.RULED_OUT) return { ...head, stored: false, ruledOut: true };
     throw new Error(`Caster preparation: request '${key}' has the outcome ${code}.`);
   });
   for (let i = keys.length; i < state.outcome.length; i++) {
@@ -158,22 +186,35 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
 });
 
 // The no-effect marks of the prepared cards `prepared` (casterPrepareCards), each
-// `{ side, control, message }`: each request a supported card's preparation refused, explained by
-// the test that refused it (CASTER_REQUEST_REFUSALS). The cards and globals are not read again:
-// the click, which would judge the other marked controls, is not ported.
+// `{ side, control, message }`: each control a supported card's translation refused
+// (casterCardSummon), and each request its preparation refused, explained by the test that
+// refused it (CASTER_REQUEST_REFUSALS) or by the Combat Summoned Ruling. The cards and globals are
+// not read again: the click, which would judge the other marked controls, is not ported.
 function casterNoEffectMarks(stateA, stateB, globals, prepared) {
   const labels = controlTable(globals.version);
-  return ['a', 'b'].flatMap(side => (prepared[side].supported ? prepared[side].requests : []))
+  const supported = ['a', 'b'].filter(side => prepared[side].supported);
+  const refused = supported.flatMap(side => prepared[side].refusals).map(refusal => ({
+    side: refusal.side, control: refusal.key,
+    ...noEffectExplanation(`No effect: ${refusal.reason}.`) }));
+  return [...refused, ...supported.flatMap(side => prepared[side].requests)
     .filter(outcome => !outcome.stored).map(outcome => {
+      const row = labels.panel.get(outcome.key) || labels.globals.get(outcome.key);
+      if (outcome.ruledOut) {
+        const conversion = COM2_REQUESTS.find(entry => entry.key === outcome.key).conversion;
+        return { side: outcome.side, control: outcome.key, ...noEffectExplanation(conversion
+          ? `No effect: ${row.label} states the unit before the combat, and a unit summoned `
+            + 'during the combat did not exist before it.'
+          : `No effect: ${row.label} cannot be cast in combat, and a unit summoned during the `
+            + 'combat has no overland existence.') };
+      }
       const reason = CASTER_REQUEST_REFUSALS[outcome.refused];
       if (!reason) {
         throw new Error(`casterNoEffectMarks: request '${outcome.key}' was refused at `
           + `$${outcome.refused.toString(16).toUpperCase()}, which the table does not explain.`);
       }
-      const row = labels.panel.get(outcome.key) || labels.globals.get(outcome.key);
       return { side: outcome.side, control: outcome.key,
         ...noEffectExplanation(`No effect: ${reason(row.label)}.`) };
-    });
+    })];
 }
 
 // Both cards' units, prepared (casterPrepareUnit), under the context the globals state.

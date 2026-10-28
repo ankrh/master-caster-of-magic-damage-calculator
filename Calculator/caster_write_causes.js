@@ -181,6 +181,12 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   { key: 'spellLock', kind: 'change', label: 'Spell Lock' },
   // `@Spells@CombatSpellEffect`'s bookkeeping of a combat cast: its `SpellHadEffect` flag.
   { key: 'combatCast', kind: 'reset', label: 'Combat spell cast' },
+  // `@Combatterrain@GenerateCombatTerrain`'s and `GenerateCombatCity`'s combat terrain grid.
+  { key: 'combatTerrain', kind: 'reset', label: 'Combat terrain' },
+  // `@Spells@CombatSummonUnit`'s stores of the unit a combat summon creates, and of its
+  // `SpellTargetUnit`; and its Demon Lord block's, which make the unit a Lesser Demon.
+  { key: 'combatSummon', kind: 'change', label: 'Summoned in combat' },
+  { key: 'lesserDemon', kind: 'change', label: 'Lesser Demon' },
 ].map(cause => Object.freeze(cause)));
 
 // The C name of the cause `key`: its key in upper snake case.

@@ -9,6 +9,9 @@
 // them (F250.2.combat.reconstruction.md; F250.2.truesight-continuation.reconstruction.md, the heads
 // at $005CA369) and the common tail every arm joins at $005CBBCA. The dispatch halts NOT_PORTED at
 // each arm it does not port.
+// The start of a combat cast, `@Spells@InitializeCombatSpellcasting` (F856.5.evidence.md), with
+// the summon it makes, `@Spells@CombatSummonUnit` (Spells.CombatSummonUnit.pas), and their
+// helpers `SpellIDToSummon` and `@Game@RealmtoRace` (G06.R.1.evidence.md).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
 // MASTER.CAS's `SMysticSurge` (Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"SMysticSurge = 94;").
@@ -33,6 +36,35 @@ static int64_t UnitCaster(CasterEngineState *g){
   if(c>=0)return 0;
   if(c<=-999999)return -(c+999999);
   return -c;
+}
+
+// `@Spells@SpellIDToSummon(sp)` ($005C2FA4, F856.2.evidence.md, its callees): the spell's
+// `summonedunit` (+$8C, $005C2FCC), the spell range-checked.
+static int64_t SpellIDToSummon(int64_t sp){
+  return VAR_SPELLTABLE_SUMMONEDUNIT[spell_index(sp)];
+}
+// `@Spells@IsCombatSpell(sp)` (F853.2.evidence.md, *The computer's combat path*,
+// $005C23FA..$005C242A): the spell's `Loc` is one the combat spellbook offers, 0, 2, 3, 4, 6, 7,
+// 254 or 255.
+static int IsCombatSpell(int64_t sp){
+  const int64_t loc=VAR_SPELLTABLE_LOC[spell_index(sp)];
+  return loc==0||loc==2||loc==3||loc==4||loc==6||loc==7||loc==254||loc==255;
+}
+// The value `Unittable[t]` holds in the member `field`, as `@Vars@Unittable` (template_value).
+#define UNITTABLE(t,field) template_value(g,(t),RECORD_FIELD((Rec_BaseUnits *)0,field),0)
+
+// `@Game@RealmtoRace(r)` ($005ECA5C..$005ECAD2, G06.R.1.evidence.md): the race of a realm's
+// summoned creatures, 0 outside realms 1..6.
+static int64_t RealmtoRace(int64_t r){
+  switch(r){                                                    // $005ECA68..$005ECA6D
+    case 1:return 16;                                           // $005ECA99
+    case 2:return 17;                                           // $005ECAA2
+    case 3:return 18;                                           // $005ECAAB
+    case 4:return 19;                                           // $005ECA90
+    case 5:return 20;                                           // $005ECAB4
+    case 6:return 15;                                           // $005ECABD
+    default:return 0;                                           // $005ECAC6
+  }
 }
 
 // `@Combat@humancombatturn` ($005BAF78..$005BAFBE, F856.1.evidence.md extent 12): the half-turn
@@ -76,11 +108,10 @@ static int Cansee(int64_t w,int64_t u){
 
 // `@Spelltargeting@ValidCombatSpellTarget(sp, x, y)` ($0053C754..$0053D3F7, F856.2.evidence.md
 // extent 1) for the caster `MainCaster`: -29 off the board; else -999, then each arm whose
-// predicate holds overwrites the result, the last write winning. Arm 1, the unit target, is
-// ported; arms 2 to 10 halt NOT_PORTED where their predicates hold: arm 2 reads the combat terrain
-// grid `CD.Terrain`, which no record states, and no request reaches arms 3 to 10
-// (F856.2.evidence.md, *The CoM2 control set*). A result of 0 or more admits the target
-// (`targetingresult >= 0`, F853.3.evidence.md).
+// predicate holds overwrites the result, the last write winning. Arms 1, the unit target, and 2,
+// the placement, are ported; arms 3 to 10 halt NOT_PORTED where their predicates hold: no request
+// reaches them (F856.2.evidence.md, *The CoM2 control set*). A result of 0 or more admits the
+// target (`targetingresult >= 0`, F853.3.evidence.md).
 static ScreenResult ValidCombatSpellTarget(CasterEngineState *g,int64_t sp,int64_t x,int64_t y){
   ROUTINE();
   if(!Isvalidcombattile(x,y))                                   // $0053C769, $0053C770
@@ -98,9 +129,28 @@ static ScreenResult ValidCombatSpellTarget(CasterEngineState *g,int64_t sp,int64
       else r=ValidUnitSpellTarget(g,w,u,sp);                    // $0053C8A4, $0053C8A9
     }else r=(ScreenResult){-31,0x0053C8AE};
   }
-  if(group==0||sp==137||sp==195)                                // $0053C8D4..$0053C8E8
-    NOT_PORTED("ValidCombatSpellTarget's arm 2, the placement, which reads CD.Terrain "
-      "($0053C8EE..$0053CB41)");
+  // Arm 2: the placement of a summon, or of a unit Raise Dead or Animate Dead returns.
+  if(group==0||sp==137||sp==195){                               // $0053C8D4..$0053C8E8
+    r=(ScreenResult){0,0x0053C8F0};
+    if(u>0)r=(ScreenResult){-27,0x0053C8F9};                    // $0053C8F3
+    if(g->Vars.Defender==w&&x>11)r=(ScreenResult){-28,0x0053C912};  // $0053C907, $0053C90C
+    if(g->Vars.Attacker==w&&x<13)r=(ScreenResult){-28,0x0053C92B};  // $0053C920, $0053C925
+    if(!(SpellGroup(sp)==0                                      // $0053C951
+         &&UNITTABLE(SpellIDToSummon(sp),noncorporeal)!=0)){    // $0053C95B, $0053C97F
+      if(HasWall(g)&&GetWallState(g,x,y)==1){                   // $0053C98D, $0053C99C
+        const int64_t k=ctws(x,y);                              // $0053C9AA
+        if(k==1||k==4||k==7||k==10)r=(ScreenResult){-30,0x0053C9C3};
+      }
+      if(sp!=137&&sp!=195                                       // $0053C9CA, $0053C9D7
+         &&UNITTABLE(SpellIDToSummon(sp),Waterwalking)==0       // $0053C9E7, $0053CA0B
+         &&UNITTABLE(SpellIDToSummon(sp),flying)==0             // $0053CA1C, $0053CA40
+         &&UNITTABLE(SpellIDToSummon(sp),Sailing)==0            // $0053CA4D, $0053CA71
+         &&g->CD.Terrain[terrain_index(x,y)]==2)                // $0053CAAC
+        r=(ScreenResult){-30,0x0053CAB6};
+    }
+    if(g->CD.Terrain[terrain_index(x,y)]==8)r=(ScreenResult){-30,0x0053CAF8};   // $0053CAEE
+    if(g->CD.Terrain[terrain_index(x,y)]==11)r=(ScreenResult){-30,0x0053CB3A};  // $0053CB30
+  }
   if(group==4||group==12||sp==235)                              // $0053CB60..$0053CB94
     NOT_PORTED("ValidCombatSpellTarget's arm 3, the direct damage ($0053CB9A..$0053D096)");
   if(sp==1||sp==11||sp==82||sp==81||sp==204||sp==202||sp==105)  // $0053D096..$0053D3D6
@@ -184,6 +234,71 @@ static int64_t WarpCreatureEffect(CasterEngineState *g,int64_t u,int64_t drawn,i
 // True)` ($005C9A21): CoM2's `CoSpell.CAS` holds no statement.
 static void CallCombatSpellEffectScript(int64_t sp){
   (void)sp;
+}
+
+// `@Spells@CombatSummonUnit(sp, w)` ($005CBEE0..$005CC3E3, Spells.CombatSummonUnit.pas): the unit
+// the summon `sp` creates for the player `w` on the square `SpellTargetX`, `SpellTargetY`. Its
+// `CombatSummoningHappened` and `CombatSummonedUnitID` stores ($005CC1EE, $005CC202), which start
+// the summon's animation and name its unit to the screen (F459.10d.evidence.md), are not made, nor
+// is its name store ($005CC357), a string no record holds. `demonlord`: the casting unit is a Demon
+// Lord, the card's Lesser Demon control. That unit is an off-card unit of `w`'s, which no record
+// holds (CLAUDE.md, *Rulings*: the Lesser Demon control states that a Demon Lord's Summon Demon
+// made the unit), so the control states the test of `UnitCaster` and its type ($005CC204..$005CC241).
+static void CombatSummonUnit(CasterEngineState *g,int64_t sp,int64_t w,int demonlord){
+  ROUTINE();
+  const int64_t i=SpellIDToSummon(sp);                          // $005CBEF1
+  NewUnit(g,i,w,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);  // $005CBF17
+  const int64_t n=g->GD.Maxunits;
+  Rec_BaseUnits *b=base_unit(g,n);
+  PUT(b,combatsummoned,1,CAUSE_COMBAT_SUMMON,0x005CBF48);
+  PUT(b,cox,g->Vars.SpellTargetX,CAUSE_COMBAT_SUMMON,0x005CBF84);
+  PUT(b,coy,g->Vars.SpellTargetY,CAUSE_COMBAT_SUMMON,0x005CBFBF);
+  PUT(b,Fantastic,1,CAUSE_COMBAT_SUMMON,0x005CBFF2);
+  PUT(b,race,RealmtoRace(VAR_SPELLTABLE_REALM[spell_index(sp)]),CAUSE_COMBAT_SUMMON,
+    0x005CC050);                                                // $005CC01D
+  RecalculateUnits(g,1,-1,-1,-1);                               // $005CC061
+  Rec_Units *c=calc_unit(g,n);
+  PUT(b,mp,c->mp,CAUSE_COMBAT_SUMMON,0x005CC0C8);
+  PUT(b,ammo,c->maxammo,CAUSE_COMBAT_SUMMON,0x005CC131);
+  PUT(b,combatmovesleft,c->combatmaxmoves,CAUSE_COMBAT_SUMMON,0x005CC19A);
+  PUT(b,AIstayBehindWalls,0,CAUSE_COMBAT_SUMMON,0x005CC1CE);
+  PUT(&g->Vars,SpellTargetUnit,n,CAUSE_COMBAT_SUMMON,0x005CC1E7);
+  if(demonlord){                                                // $005CC204..$005CC241
+    PUT(c,maxmp,0,CAUSE_LESSER_DEMON,0x005CC273);
+    PUT(b,mp,0,CAUSE_LESSER_DEMON,0x005CC2A9);
+    PUT(c,mp,0,CAUSE_LESSER_DEMON,0x005CC2DF);
+    PUT(b,maxmp,0,CAUSE_LESSER_DEMON,0x005CC315);
+    PUT(b,attackflags_lifesteal,1,CAUSE_LESSER_DEMON,0x005CC387);
+    PUT(b,attackflags_lifestealvalue,-2,CAUSE_LESSER_DEMON,0x005CC3BB);
+  }
+  CallCombatSpellEffectScript(sp);                              // $005CC3C9
+  RecalculateUnits(g,1,-1,-1,-1);                               // $005CC3D8
+}
+
+// `@Spells@InitializeCombatSpellcasting(sp)` ($005CC49C..$005CD586): the start of a combat cast,
+// its prefix (F856.5.evidence.md), its cases (D36.evidence.md, F856.1.evidence.md) and its shared
+// return. The cost ($005CC4E3..$005CCA38) is not made: a wizard's is its `Mana` and
+// `Combatskill`, which no ported routine reads, and a casting unit's is the off-card Demon Lord's
+// `mp` and moves, which no record holds. The counter tests ($005CCA72..$005CD057) are taken as
+// failing (CLAUDE.md, *Rulings*: a marked effect states that its cast landed; *Deliberate
+// deviations*: a spell ward's counter of combat spells is not modelled), so its False exits are
+// not reached. `demonlord`: the caster is a Demon Lord of `Vars.Caster`'s player, an off-card unit
+// (CombatSummonUnit), so `Caster` is no wizard's: `MainCaster`, its owner, is the player
+// `Vars.Caster` states.
+static void InitializeCombatSpellcasting(CasterEngineState *g,int64_t sp,int demonlord){
+  ROUTINE();
+  if(!demonlord&&g->Vars.Caster==0)                              // $005CC4AA
+    PUT(&g->CD,CastingAvailable,0,CAUSE_COMBAT_CAST,0x005CC4B4);
+  PUT(&g->Vars,SpellHadEffect,0,CAUSE_COMBAT_CAST,0x005CC4C0);
+  if(MainCaster(g)!=0)                                          // $005CC4C3, $005CC4CA
+    PUT(&g->CD,LastAISpellTurn,g->CD.Turn,CAUSE_COMBAT_CAST,0x005CC4DD);
+  if(SpellGroup(sp)==0)CombatSummonUnit(g,sp,MainCaster(g),demonlord);  // $005CD085, $005CD096
+  if(sp==0x73)NOT_PORTED("InitializeCombatSpellcasting's Apocalypse case ($005CD09B..$005CD1FF)");
+  if(sp==0x89||sp==0xC3)
+    NOT_PORTED_VALUE("InitializeCombatSpellcasting's case of spell %d ($005CD1FF..$005CD552)",sp);
+  if(g->CD.Selectedunit>0&&humancombatturn(g))                  // $005CD552..$005CD57A
+    NOT_PORTED("InitializeCombatSpellcasting's move-matrix refresh, CombatGetMoveMatrix "
+      "($005CD552..$005CD57A)");
 }
 
 // `CombatSpellEffect`'s common tail ($005CBBCA..$005CBC0E): the script bridge, then

@@ -143,11 +143,82 @@ static int64_t ctws(int64_t cx,int64_t cy){
   return result;
 }
 
+// `@Combat@GetWallState(cx, cy)` ($005BB738..$005BB785, Combat.AttackAndWallHelpers.pas): the
+// state of the square's wall segment, or 0 off the wall.
+static int64_t GetWallState(CasterEngineState *g,int64_t cx,int64_t cy){
+  const int64_t w=ctws(cx,cy);                                  // $005BB74A
+  if(w>0)return g->CD.Wallstate[w-1];                           // $005BB752, $005BB767..$005BB774
+  return 0;                                                     // $005BB779
+}
+
+// `CD.Terrain[x][y]`, `array[1..29] of array[1..29] of Integer` with x the first index
+// (F856.2.evidence.md, *Displacement decoding*): its element (x-1)*29 + (y-1), each index
+// range-checked.
+static int32_t terrain_index(int64_t x,int64_t y){
+  if(x<1||x>29||y<1||y>29)HALT("CD.Terrain: an index is outside its [1..29] (BoundErr).");
+  return (int32_t)((x-1)*29+(y-1));
+}
+
+// `@Map@IsRiverTile(p, x, y)` ($005D9CE8..$005D9D35, F459.4.evidence.md): the tile's `LandType`
+// is 16 or 11.
+static int IsRiverTile(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
+  const int64_t lt=map_tile(g,p,x,y)->LandType;                 // $005D9D1A
+  return lt==16||lt==11;                                        // $005D9D21, $005D9D26
+}
+
+// `@Combatterrain@GenerateCombatTerrain` ($0053FD28..$00541BE2, F459.3.evidence.md,
+// F459.4.evidence.md and F459.5.evidence.md, each R1): the combat map's terrain grid
+// `CD.Terrain`, by the combat square's land type, then the road and river walks and the
+// islands. Its `Saveseed`, its reseed of `RandSeed` from the combat square and its `Loadseed`
+// ($0053FD4D, $0053FD97, $005FD133) leave the caller's generator as they found it, and the arms
+// ported draw nothing. Its clears of the `Ismud`, `Road`, `River`, `Rivertiletype`, `RoadFlowX` and
+// `RoadFlowY` grids ($00540895..$005409D6) are not made: no ported routine reads them. The arms of
+// the land types the translation does not state halt.
+static void GenerateCombatTerrain(CasterEngineState *g){
+  ROUTINE();
+  Rec_CD *cd=&g->CD;
+  const int64_t P=g->Vars.CombatPlane,X=g->Vars.CombatX,Y=g->Vars.CombatY;
+  // `c := cityontile(...)` ($0053FD45) is read only by the road walk's start.
+  const int64_t lt=map_tile(g,P,X,Y)->LandType;                 // $0053FE0A
+  if(lt>=0&&lt<=3){                                             // $0053FE65: Ocean, Shore, Lake, River Mouth
+    for(int64_t i=1;i<=29;i++)for(int64_t j=1;j<=29;j++)
+      PUT_AT(cd,Terrain,terrain_index(i,j),2,CAUSE_COMBAT_TERRAIN,0x0053FEA4);
+  }else if(lt==4||lt==11||lt==15||lt==16){                      // $0053FEC6: Grassland, River,
+    for(int64_t i=1;i<=29;i++)for(int64_t j=1;j<=29;j++)       //   Sorcery Node, River Start
+      PUT_AT(cd,Terrain,terrain_index(i,j),1,CAUSE_COMBAT_TERRAIN,0x0053FF05);
+  }else NOT_PORTED_VALUE("GenerateCombatTerrain's arm for land type %d ($0053FF27..$00540856)",lt);
+  if(map_tile(g,P,X,Y)->Road>=VAR_ROADCOMPLETED)               // $00540A68, $00540A75
+    NOT_PORTED("GenerateCombatTerrain's road walk ($00540A7D..$00540DB3)");
+  if(IsRiverTile(g,P,X,Y))                                      // $00540DCA
+    NOT_PORTED("GenerateCombatTerrain's river walk ($00540DD7..$00541B06)");
+  if(cd->DefenderIsland)                                        // $00541B0B
+    for(int64_t x=6;x<=9;x++)for(int64_t y=9;y<=14;y++)
+      PUT_AT(cd,Terrain,terrain_index(x,y),12,CAUSE_COMBAT_TERRAIN,0x00541B53);
+  if(cd->Attackerisland)                                        // $00541B75
+    for(int64_t x=14;x<=17;x++)for(int64_t y=9;y<=14;y++)
+      PUT_AT(cd,Terrain,terrain_index(x,y),12,CAUSE_COMBAT_TERRAIN,0x00541BBD);
+}
+
+// `@Combatterrain@CentralStructure` ($0053F78C..$0053FA22, F459.6.evidence.md T2): the
+// structure at the centre of the combat map, -1 for none: a city's, a lair's, a node's or a
+// tower's, each later one overwriting the earlier.
+static int64_t CentralStructure(CasterEngineState *g){
+  const int64_t P=g->Vars.CombatPlane,X=g->Vars.CombatX,Y=g->Vars.CombatY;
+  int64_t result=-1;                                            // $0053F792
+  if(cityontile(g,P,X,Y)>0)                                     // $0053F7B0, $0053F7BC
+    NOT_PORTED("CentralStructure's city arm, its Population and fortress tests ($0053F7BE..$0053F808)");
+  if(lair_on_tile(g,P,X,Y)>0)                                   // $0053F81F, $0053F82B
+    NOT_PORTED("CentralStructure's lair arm ($0053F831..$0053F8E9)");
+  if(nodeontile(g,P,X,Y)>0)                                     // $0053F900, $0053F90C
+    NOT_PORTED("CentralStructure's node arm ($0053F912..$0053F95D)");
+  if(g->GD.MaxTowers>0)                                         // $0053F962, $0053F96A
+    NOT_PORTED("CentralStructure's tower scan ($0053F970..$0053FA1B)");
+  return result;
+}
+
 // `@Combatterrain@GenerateCombatCity` ($0053FA24..$0053FBEC, F459.6.evidence.md T1): the wall
-// segments, intact where the combat square's city has City Walls. Its stores into the combat
-// map's terrain and road grids, and `CentralStructure`'s `Terrain[7, 11]`, are not made: no
-// ported routine reads those grids but CombatUnitStartingPosition's tenth defender pick, which
-// halts.
+// segments, intact where the combat square's city has City Walls, and the central structure's
+// square.
 static void GenerateCombatCity(CasterEngineState *g){
   ROUTINE();
   int64_t c=cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);  // $0053FA41
@@ -157,6 +228,8 @@ static void GenerateCombatCity(CasterEngineState *g){
       for(int i=1;i<=12;i++)PUT_AT(&g->CD,Wallstate,i-1,1,CAUSE_COMBAT_SETUP,0x0053FACB);
     NOT_PORTED("GenerateCombatCity's city terrain ($0053FADF..$0053FBD0)");
   }
+  if(CentralStructure(g)>0)                                     // $0053FBD0, $0053FBD7
+    PUT_AT(&g->CD,Terrain,terrain_index(7,11),11,CAUSE_COMBAT_TERRAIN,0x0053FBDE);
 }
 
 // `@Combat@Unitpositionpriority(u)` ($005BA668..$005BA6EA, F459.6.evidence.md T6): attack plus
@@ -213,9 +286,9 @@ static void CombatUnitStartingPosition(CasterEngineState *g){
       PUT(p,coy,defenderpos[extra+12][1],CAUSE_STARTING_POSITION,0x005BA9CE);
       extra++;
     }
-    if(p->cox==7&&p->coy==11)                                   // $005BA9E9, $005BA9F5
-      NOT_PORTED("CombatUnitStartingPosition's test of the combat map's terrain at (7, 11) "
-        "($005BAA34)");
+    if(p->cox==7&&p->coy==11                                    // $005BA9E9, $005BA9F5
+       &&g->CD.Terrain[terrain_index(7,11)]==11)                // $005BAA34
+      PUT(p,cox,-1,CAUSE_STARTING_POSITION,0x005BAA41);
     if(HasWall(g)){                                             // $005BAA52
       int64_t w=ctws(p->cox,p->coy);                            // $005BAA66
       if(w==1||w==4||w==7||w==10)PUT(p,cox,-1,CAUSE_STARTING_POSITION,0x005BAA82);
@@ -262,9 +335,7 @@ static void CombatUnitStartingPosition(CasterEngineState *g){
 
 // `@Combat@Normalcombat` ($005BE6C8..$005BE782, F459.1.evidence.md R18). `GamestateChangeRequest
 // := 1` ($005BE6D0) and `VortexManualMove := False` ($005BE76E), the screen's and the vortex
-// animation's, are not made; nor are `GenerateCombatTerrain`'s grids ($005BE75A,
-// F459.3..F459.5.evidence.md), which no ported routine reads (GenerateCombatCity, above): the
-// routine reseeds the generator from the combat square and restores it, so it changes no draw.
+// animation's, are not made.
 static void Normalcombat(CasterEngineState *g){
   ROUTINE();
   Rec_CD *cd=&g->CD;
@@ -278,6 +349,7 @@ static void Normalcombat(CasterEngineState *g){
   PUT_AT(cd,NofVortex,0,0,CAUSE_COMBAT_SETUP,0x005BE73A);
   PUT_AT(cd,NofVortex,1,0,CAUSE_COMBAT_SETUP,0x005BE747);
   PUT(cd,Auto,0,CAUSE_COMBAT_SETUP,0x005BE754);
+  GenerateCombatTerrain(g);                                     // $005BE75A
   GenerateCombatCity(g);                                        // $005BE75F
   CombatUnitStartingPosition(g);                                // $005BE764
   RecalculateUnits(g,1,-1,-1,-1);                               // $005BE77B
