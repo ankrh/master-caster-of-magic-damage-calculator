@@ -1,6 +1,7 @@
 // The MoM 1.31 click as the native card resolves it (`dosNativeCard`, `Calculator/dos_card.js`):
 // the attack calls its click decode reads (`dosNativeCardClick`), the refusals the card states,
-// and the engine module's deadline and sampling of an admitted plan.
+// and the engine module's deadline and sampling of an admitted plan; and the CoM2 click's deadline
+// and sampling (`native_click_solve`, `native_click_sample`, native/caster/click.c and sampler.c).
 
 'use strict';
 
@@ -883,6 +884,63 @@ function runUnestablishedNoEffectChecks(ctx) {
     + 'without a control propagates from its judgement');
 }
 
-module.exports = { run: ctx => { runResolutionStepChecks(ctx); runRequestSiteChecks(ctx);
+// The CoM2 click's deadline and its sampler (`native_click_sample`, native/caster/sampler.c), which
+// leaves the frontier's current bank holding the sampled final records as the exact solve
+// (`native_click_solve`) leaves the exact ones: on roster matchups that solve exactly, each side's
+// `Totaldamage` has the exact mean within sampling error, a seed samples the same bank again, and
+// a refused click's bank is its seed.
+function runCasterSampleChecks(ctx) {
+  const version = 'com2_1.05.11';
+  const read = expression => evalInContext(ctx, expression);
+  const wasm = read('nativeEngineRoutines')(version);
+  const { solve: SOLVE } = evalInContext(ctx, 'NATIVE_STATUS');
+  const CLICK = { REFUSED: 1, ADMITTED: 2 };
+  // Each matchup's cards prepared and kept, then its click planned (native/caster/click.c).
+  const plan = (aUnitName, bUnitName, a = {}, ranged = 0) => {
+    const states = read('presetToCardState')('casterSampler', { version, aUnitName, bUnitName, a });
+    const context = read('casterCreatePreparationContext')(states.a, states.b, states.globals);
+    ['a', 'b'].forEach((side, i) => {
+      assert(read('casterPrepareUnit')(states[side], side, context).supported,
+        `the sampled matchup's ${side} card is prepared`);
+      wasm.native_click_keep(i);
+    });
+    return wasm.native_click_plan(ranged, ranged ? 3 : 1);
+  };
+  const bank = () => Array.from({ length: wasm.native_click_row_count() }, (_, row) => ({
+    words: [0, 1].map(side => wasm.native_click_row_word(row, side, 0)),
+    mass: wasm.native_click_row_mass(row) }));
+  const samples = 100000;
+  const seed = 0x9e3779b9;
+  // Each a held exchange, a held exchange after First Strike, a hasted volley gated on ammunition,
+  // and hasted gazes, Fear and Doom.
+  for (const [a, b, enchantments, ranged] of [['Hell Hounds', 'Vampire', {}, 0],
+    ['Barbarian Cavalry', 'Wraiths', {}, 0], ['Slingers', 'High Men Spearmen', { haste: true }, 1],
+    ['Chaos Spawn', 'Jackal Riders', { haste: true }, 0]]) {
+    const name = `CoM2 ${a} on ${b}`;
+    assertEqual(plan(a, b, { abilities: enchantments }, ranged), CLICK.ADMITTED, `${name}: admitted`);
+    assertEqual(wasm.native_click_solve(0), SOLVE.DEADLINE, `${name}: a passed deadline stops the solve`);
+    assertEqual(wasm.native_click_solve(-1), SOLVE.OK, `${name}: solves exactly after a stopped solve`);
+    const exact = bank();
+    assertEqual(wasm.native_click_sample(samples, seed), SOLVE.OK, `${name}: samples`);
+    const sampled = bank();
+    assert(sampled.every(row => Math.abs(row.mass * samples - Math.round(row.mass * samples)) < 1e-6),
+      `${name}: each sampled row's mass is its share of the samples`);
+    for (const side of [0, 1]) {
+      const mean = rows => rows.reduce((sum, row) => sum + row.mass * row.words[side], 0);
+      const m = mean(exact);
+      const sd = Math.sqrt(exact.reduce((sum, row) => sum + row.mass * (row.words[side] - m) ** 2, 0));
+      assert(Math.abs(mean(sampled) - m) <= 5 * sd / Math.sqrt(samples) + 1e-9,
+        `${name}: side ${side}'s sampled Totaldamage estimates the exact mean`);
+    }
+    assertEqual(wasm.native_click_sample(samples, seed), SOLVE.OK, `${name}: samples again`);
+    assertEqual(JSON.stringify(bank()), JSON.stringify(sampled), `${name}: a seed samples one bank`);
+  }
+  assertEqual(plan('Paladins', 'Death Knights'), CLICK.REFUSED, 'CoM2 Paladins on Death Knights: refused');
+  const seedBank = (wasm.native_click_solve(-1), JSON.stringify(bank()));
+  assertEqual(wasm.native_click_sample(samples, seed), SOLVE.OK, 'a refused click samples');
+  assertEqual(JSON.stringify(bank()), seedBank, "a refused click's sampled bank is its seed");
+}
+
+module.exports = { run: ctx => { runResolutionStepChecks(ctx); runCasterSampleChecks(ctx); runRequestSiteChecks(ctx);
   runConversionHoldBackChecks(ctx); runNoEffectMarkChecks(ctx);
   runMatchupNoEffectMarkChecks(ctx); runUnestablishedNoEffectChecks(ctx); } };

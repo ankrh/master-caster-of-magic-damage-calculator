@@ -53,5 +53,7 @@ static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U);
 #include "../solver_core/outcomes.c"
 #include "apply_attack.c"
 #include "frontier_steps.c"
-// The click: its admission, the plan of its calls, and the plan's run over the frontier.
+// The click: its admission, the plan of its calls, and the plan's run over the frontier; then its
+// sampler, which walks the plan.
 #include "click.c"
+#include "sampler.c"

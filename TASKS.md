@@ -23,8 +23,7 @@ apply the same decision.
 | 10 | **F859** | CoM2 combat start, ported: the arms the supported cards do not reach remain. Category: faithfulness. |
 | 14 | **F463.4** | CoM2 solver: matrix means. Category: faithfulness. |
 | 15 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Category: faithfulness. |
-| 16 | **F463.6** | CoM2 solver: the sampler. Category: faithfulness. |
-| 17 | **F464** | CoM2 requests, split by request family before starting. Needs F463.6. Category: faithfulness. |
+| 17 | **F464** | CoM2 requests, split by request family before starting. Category: faithfulness. |
 | 18 | **F860** | CoM2 fixtures re-baselined, and the UI suites proposed for CoM2. Needs F464. Category: other. |
 | 19 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
 | 20 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Needs F464. Category: faithfulness. |
@@ -268,7 +267,6 @@ The modern gaze rider exclusion has one home here (formerly F153).
 - **F463.4**: matrix means.
 - **F463.5**: the card, and (user, 2026-10-21, from F826) a modern counterpart of
   `tools/attack_compare.js` that sets the CoM2 card beside `tools/caster_attack_oracle.py`.
-- **F463.6**: the sampler.
 
 ## F464 — CoM2 requests
 
@@ -283,7 +281,7 @@ and base CoM2 Discipline (formerly C13.a): spell [221]
 (`SpellTypeGroup=15`, combat, `EnchantmentID=56`, `NonHero=True`) through its native admission,
 combat carrier and continuation, with the Discipline stat package and the Negate First Strike
 reader; `F264.1.evidence.md` ends before the validator's realm/immunity tail, so establish whether
-that tail is required for this spell. Needs F463.6.
+that tail is required for this spell.
 Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on CoM2 once its reader is confirmed.
 `@Spells@SpellEffect` is ported in `native/caster/spelleffect.c` (entry `SpellEffect(g, sp, w,
 cause, draw)`, on `Vars.SpellTargetUnit`): its prefix with `OverlandBaseCost` and `TimeStop`, the

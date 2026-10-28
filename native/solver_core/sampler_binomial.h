@@ -1,5 +1,6 @@
-// Binomial dice counts for the matrix sampler (native/sampler.c): a Walker/Vose alias lookup for a
-// count of BIN_MIN_N to BIN_MAX_N dice whose table sample_prepare built, found by its dice count and
+// Binomial dice counts for the matrix samplers (DOS: native/sampler.c; Caster:
+// native/caster/sampler.c): a Walker/Vose alias lookup for a count of BIN_MIN_N to BIN_MAX_N dice
+// whose table the sampler's sample_prepare built, found by its dice count and
 // threshold, and the dice one by one otherwise. Sequential Life Steal, Blur and combat transitions stay in the sampler.
 // Tables use the binomial law at threshold/RANDOM_WORDS, not a normal/Poisson approximation.
 // Uniforms have 53 bits.

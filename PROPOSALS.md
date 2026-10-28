@@ -35,3 +35,15 @@ Text:
   Werewolf the one `SpellEffect`'s Lycanthropy arm makes, through `WereWolfEffect`, of a High Men
   Spearmen unit, which Lycanthropy's admission admits
   (`Reference docs/Caster binary/F854.1.evidence.md`, `F854.4.evidence.md`).
+
+Document: TESTS.md
+Section: 2. node-unit-checks (the family table's `resolution_steps` row)
+Change: deletion
+Text:
+| `resolution_steps` | the MoM 1.31 attack calls the native card's click decode reads, the refusals the native card publishes, and the native plan's deadline and sampling |
+
+Document: TESTS.md
+Section: 2. node-unit-checks (the family table's `resolution_steps` row)
+Change: addition
+Text:
+| `resolution_steps` | the MoM 1.31 attack calls the native card's click decode reads, the refusals the native card publishes, the native plan's deadline and sampling, and the CoM2 click's deadline and sampling |

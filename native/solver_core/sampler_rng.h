@@ -1,5 +1,6 @@
-// The matrix sampler's generator and dice (native/sampler.c): JSF32 with 20 warm-up steps, each die
-// the high RANDOM_BITS bits of one output, the engine's RANDOM_BITS (DOS: native/engine_constants.h),
+// The matrix samplers' generator and dice (DOS: native/sampler.c; Caster: native/caster/sampler.c):
+// JSF32 with 20 warm-up steps, each die the high RANDOM_BITS bits of one output, the engine's
+// RANDOM_BITS (DOS: native/engine_constants.h; Caster: native/caster/frontier_state.c),
 // so a die is one of RANDOM_WORDS equiprobable words and a roll's chance its RandomWords count of
 // them. Reference algorithm:
 // https://burtleburtle.net/bob/rand/smallprng.html (jsf32: 27/17, 20 warmups)
