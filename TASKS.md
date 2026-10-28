@@ -21,7 +21,6 @@ apply the same decision.
 |---|---|---|
 | 7 | **F460** | CoM2's city-build Ruling and Werewolves cards. Category: faithfulness. |
 | 10 | **F859** | CoM2 combat start, ported: the arms the supported cards do not reach remain. Category: faithfulness. |
-| 14 | **F463.4** | CoM2 solver: matrix means. Category: faithfulness. |
 | 15 | **F463.5** | CoM2 solver: the card's hover chains. Category: faithfulness. |
 | 17 | **F464** | CoM2 requests, split by request family before starting. Category: faithfulness. |
 | 20 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Needs F464. Category: faithfulness. |
@@ -255,7 +254,6 @@ resolution (`ApplyAttack`, `PerformAttacks` and their helpers,
 as the Caster step driver on the shared solver core (`native/solver_core/`), as `Reference docs/Modern solver design.md`
 maps the click (its §1).
 The modern gaze rider exclusion has one home here (formerly F153).
-- **F463.4**: matrix means.
 - **F463.5**: the card's hover chains: each prepared stat's chain read from the Caster write log
   (`casterPreparedStatView`'s `modifierTraces`, `Calculator/caster_card.js`), and each rider's
   effective resistance and defense chains from the click's calls. The card's distributions and the

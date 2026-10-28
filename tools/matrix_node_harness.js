@@ -92,6 +92,8 @@ const TRACE_HOOK = `
   const instance = nativeEngineInstance;
   nativeEngineInstance = (module, version) => {
     const raw = instance(module, version);
+    // The Caster module's cells are not traced.
+    if (!raw.native_plan_pair) return raw;
     const cell = dosNativeCellResultReader(raw);
     const exports = { ...raw };
     exports.native_plan_pair = (a, b, ...rest) => {

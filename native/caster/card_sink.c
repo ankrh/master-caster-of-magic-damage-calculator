@@ -6,7 +6,7 @@
 // (card_step_open), books each call's result on its target (card_book), the kernel tallies the
 // call's Cause Fear draws and riders (ApplyAttack_outcomes, native/caster/frontier_steps.c), and
 // the step closes its records (card_step_close). The terminal pass (card_terminal_run) reads each
-// side's final record.
+// side's final record as the means' terminal does (native/caster/terminal.c).
 // Part of the engine module; included by native/caster/engine.c, not compiled alone.
 
 // Each record's attacking side, attack type and Haste repeat (CASTER_NATIVE_CARD_RESULT), and the
@@ -112,64 +112,6 @@ static SolveStatus card_riders_finish(void){
 
 // --- The final records ---
 
-// Each side's record as the routine's closing `RecalculateUnits(True, -1, -1, -1)` leaves it
-// (`Combat.PerformAttacks.pas`:123, :330), for the HP the published total reads. The recalculation
-// runs on the side's own prepared state, as its preparation did (CLAUDE.md, *Architecture*: each
-// unit is prepared from its own card and the fixed settings), with the side's row words stored on
-// its unit. In combat it reads none of the three damage words (`Totaldamage` only where `Iscombat`
-// is false, native/caster/recalculate.c, $005A76D3..$005A79D6), so what it leaves for
-// `TotalHpLeft` is kept per side and its other row words: `HpPerFigure` and `Units.figures`.
-#define CLOSING_KEPT 64
-static struct {
-  int32_t count;
-  struct { int side; int64_t words[SIDE_WORDS]; int64_t hp_per_figure,figures; } entry[CLOSING_KEPT];
-} closing;
-static CasterEngineState closing_state;
-
-// Side `side`'s `TotalHpLeft` on its row words `w` after the closing recalculation, unclamped.
-static int64_t closing_hp(int side,const int64_t *w){
-  int32_t found=-1;
-  for(int32_t n=0;n<closing.count&&found<0;n++){
-    int same=closing.entry[n].side==side;
-    for(int k=0;k<SIDE_WORDS&&same;k++)
-      same=k==ROW_Totaldamage||k==ROW_Irrecoverabledamage||k==ROW_Undeaddamage||
-        closing.entry[n].words[k]==w[k];
-    if(same)found=n;
-  }
-  int64_t hp_per_figure,figures;
-  if(found>=0){
-    hp_per_figure=closing.entry[found].hp_per_figure;
-    figures=closing.entry[found].figures;
-  }else{
-    CasterEngineState *g=&closing_state;
-    const int64_t u=side+1;
-    *g=click_input[side];
-    Rec_BaseUnits *b=base_unit(g,u);
-    #define CLOSING_PUT(field,word) PUT_STATED(b,field,w[word],CAUSE_CONVENTION, \
-      "convention:the click's record at its closing RecalculateUnits")
-    CLOSING_PUT(Totaldamage,ROW_Totaldamage);
-    CLOSING_PUT(Irrecoverabledamage,ROW_Irrecoverabledamage);
-    CLOSING_PUT(Undeaddamage,ROW_Undeaddamage);
-    CLOSING_PUT(bonushp,ROW_bonushp);
-    CLOSING_PUT(dead,ROW_dead);
-    CLOSING_PUT(undeaded,ROW_undeaded);
-    CLOSING_PUT(irrecoverable,ROW_irrecoverable);
-    CLOSING_PUT(ammo,ROW_ammo);
-    #undef CLOSING_PUT
-    RecalculateUnits(g,1,-1,-1,-1);                             // $005B3599, $005B3E4F
-    hp_per_figure=HpPerFigure(g,u);
-    figures=calc_unit(g,u)->figures;
-    if(closing.count<CLOSING_KEPT){
-      closing.entry[closing.count].side=side;
-      for(int k=0;k<SIDE_WORDS;k++)closing.entry[closing.count].words[k]=w[k];
-      closing.entry[closing.count].hp_per_figure=hp_per_figure;
-      closing.entry[closing.count++].figures=figures;
-    }
-  }
-  return checked_add(checked_mul(hp_per_figure,figures,"TotalHpLeft: the product overflows."),
-    -w[ROW_Totaldamage],"TotalHpLeft: the difference overflows.");
-}
-
 // Side `side`'s HP on its row words `w` where the card measures a heal: as the closing
 // recalculation would leave it (closing_hp), floored at zero, so a heal's raising of `bonushp`
 // counts as the HP the published total reads it to add.
@@ -179,16 +121,13 @@ static int64_t card_heal_hp(int side,const int64_t *w){
 }
 
 // A final record `record` (SIDE_WORDS row words) of `side`, of probability `p`: the side's net HP
-// loss, its HP at the start of the attack less its HP on the record, each `TotalHpLeft` floored at
-// zero, the HP after an admitted click read on the closing recalculation's record (closing_hp);
-// the categories and `bonushp` the record holds; and whether it is `dead`.
+// loss, its HP at the start of the attack less its HP on the record (click_final_hp,
+// native/caster/terminal.c); the categories and `bonushp` the record holds; and whether it is
+// `dead`.
 static SolveStatus card_final(int side,const int64_t *record,double p){
   int64_t remaining;
-  if(click_plan.status==CLICK_ADMITTED){
-    remaining=closing_hp(side,record);
-    if(remaining<0)remaining=0;
-  }else if(row_remaining_hp(side,record,&remaining))return SOLVE_NATIVE_GAP;
-  SolveStatus status;
+  SolveStatus status=click_final_hp(side,record,&remaining);
+  if(status)return status;
   int64_t irrec=record[ROW_Irrecoverabledamage],undead=record[ROW_Undeaddamage];
   if((status=card_add(card_side_dist(side,CARD_METRIC_DAMAGE),card.start_hp[side]-remaining,p))
     ||(status=card_add(card_side_dist(side,CARD_METRIC_REGULAR),
@@ -257,13 +196,9 @@ __attribute__((export_name("native_click_card")))
 int32_t native_click_card(void){
   trace_begin(0);
   card_records=(typeof(card_records)){0};
-  closing.count=0;
+  closing_begin();
   SolveStatus status=click_run(-1,1);
-  if(!status)for(int side=0;side<2&&!status;side++){
-    int64_t w[SIDE_WORDS];
-    for(int k=0;k<SIDE_WORDS;k++)w[k]=click_plan.seed[side][k];
-    if(row_remaining_hp(side,w,&card.start_hp[side]))status=SOLVE_NATIVE_GAP;
-  }
+  for(int side=0;side<2&&!status;side++)status=click_start_hp(side,&card.start_hp[side]);
   if(!status)status=card_terminal_run();
   card_publish(status);
   return status;

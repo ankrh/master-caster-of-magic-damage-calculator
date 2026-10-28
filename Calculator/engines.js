@@ -8,6 +8,9 @@
 const ENGINE_CLICK_NOT_PORTED = 'The attack is not calculated for this version yet: its click is '
   + 'not ported.';
 
+// The samples a matrix cell whose exact solve stopped is estimated from, of the same plan.
+const ENGINE_MATRIX_SAMPLES = 100000;
+
 // Why the prepared units `units` (`prepareUnit`) are not all prepared: the inputs the port does
 // not execute (`unsupported`), each once, and the invalid matchup's statements (`invalid`).
 function preparationReasons(units) {
@@ -43,9 +46,7 @@ const ENGINE_NO_ROUTINES = (() => {
       return { supported: false, unsupported, invalid, stats: null };
     },
     inputImage: none('matrix input'),
-    inputLoad: none('matrix input'),
-    cellReader: none('cell result'),
-    clickOutcome: none('click'),
+    matrixLoad: none('matrix input'),
     noEffectMarks: () => [],
     grantedAbilities: () => [],
     matchupNoEffectJudgements: () => [],
@@ -62,9 +63,10 @@ const ENGINE_NO_ROUTINES = (() => {
 //   matrix lists it by;
 // - clickSupported(version): whether the engine's module resolves the version's click;
 // - card(prepared): the card the page shows;
-// - inputImage(context, aUnits, bUnits), inputLoad(wasm, image), cellReader(wasm) and
-//   clickOutcome(admission, context): the matrix's input region, its cell result and the reason
-//   for a refused click;
+// - inputImage(context, aUnits, bUnits) and matrixLoad(wasm, image): the matrix's input region,
+//   and the matrix it loads into the module, `{ unitPointers, cell }`, whose
+//   cell(attackerIndex, defenderIndex, context, { isRanged, exactTimeoutMs }) is one cell's click:
+//   `{ unsupported }`, `{ invalid }`, `{ refusal }` or `{ means, caps, sampled }`;
 // - noEffectMarks, grantedAbilities and matchupNoEffectJudgements: the controls with no effect
 //   on the attack, and the facts a card has at the click that its controls do not state.
 const ENGINE_ROUTINES = Object.freeze({
@@ -80,25 +82,27 @@ const ENGINE_ROUTINES = Object.freeze({
     clickSupported: dosClickSupported,
     card: dosNativeCard,
     inputImage: dosNativeInputImage,
-    inputLoad: dosNativeInputLoad,
-    cellReader: dosNativeCellResultReader,
-    clickOutcome: dosClickOutcome,
+    matrixLoad: dosNativeMatrixLoad,
     noEffectMarks: dosNoEffectMarks,
     grantedAbilities: dosGrantedAbilities,
     matchupNoEffectJudgements: dosMatchupNoEffectJudgements,
   }),
   // The Caster engine translates and prepares cards (casterPrepareUnit, `caster_prepare.js`) and
-  // resolves the card's click (casterNativeCard, `caster_card.js`); its matrix is not ported, so
-  // clickSupported and the matrix's routines are a version that executes nothing's, and the page
-  // computes the card in its main thread. The requests preparation refused are marked
-  // (casterNoEffectMarks).
+  // resolves the card's and the matrix's click (casterNativeCard, casterNativeMatrixLoad,
+  // `caster_card.js`). The requests preparation refused are marked (casterNoEffectMarks); the
+  // judgements of the other controls are a version that executes nothing's.
   caster: Object.freeze({ ...ENGINE_NO_ROUTINES,
     createContext: casterCreatePreparationContext,
     prepareUnit: casterPrepareUnit,
     prepareCards: casterPrepareCards,
-    noEffectMarks: casterNoEffectMarks,
+    preparedUnit: casterNativePreparedUnit,
     preparedStats: casterPreparedStats,
+    hasRangedAttack: unit => unit.ranged,
+    clickSupported: casterClickSupported,
     card: casterNativeCard,
+    inputImage: casterNativeInputImage,
+    matrixLoad: casterNativeMatrixLoad,
+    noEffectMarks: casterNoEffectMarks,
   }),
 });
 

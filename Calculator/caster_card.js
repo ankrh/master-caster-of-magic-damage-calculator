@@ -1,30 +1,50 @@
-// The Caster engine's card: the click of two prepared units resolved by the module
+// The Caster engine's card and matrix: the click of two prepared units resolved by the module
 // (native/caster/click.c, native/caster/card_sink.c) and decoded into the card result the page
-// renders, in the shape of the DOS card's (dosNativeCardResult, `dos_card.js`).
+// renders, in the shape of the DOS card's (dosNativeCardResult, `dos_card.js`); and the matrix's
+// cells, the same click's means (native/caster/terminal.c).
 'use strict';
 
+// Whether the module resolves `version`'s click (the support table's `click`,
+// `caster_translate.js`); one it does not resolve is unsupported (ENGINE_CLICK_NOT_PORTED,
+// `engines.js`).
+function casterClickSupported(version) {
+  const table = casterSupportTable(version);
+  return !!(table && table.click);
+}
+
+// What native_click_plan returns: a refused click or an admitted one (native/caster/click.c).
+const CASTER_CLICK_STATUS = Object.freeze({ REFUSED: 1, ADMITTED: 2 });
+
 // The engine tests the click's admission refuses at (native/caster/click.c), by address: each the
-// routine that makes it, and why, in plain words, or, for `CheckCombatEnd`, the invalid matchup
-// combat entry cannot construct (CLAUDE.md, *Rulings*).
-const CASTER_CLICK_REFUSALS = Object.freeze({
-  0x006D38C4: { test: 'CheckCombatEnd', invalid: 'a side has no unit standing in the combat' },
-  0x005BB360: { test: 'Meleeattackvalid', plain: 'the two units have the same owner' },
-  0x005BB373: { test: 'Meleeattackvalid', plain: 'the units are not adjacent, so no melee attack '
-    + 'reaches' },
-  0x005BB3B0: { test: 'Meleeattackvalid', plain: 'the defender flies, and the attacker can neither '
-    + 'fly nor make a thrown, breath or gaze attack' },
-  0x005BB541: { test: 'Meleeattackvalid', plain: "an intact city wall stands between the attacker "
-    + 'and the defender inside it' },
-  0x005BB594: { test: 'Meleeattackvalid', plain: 'the defender is inside a Flying Fortress city, '
-    + 'and the attacker does not fly' },
-  0x005BB60C: { test: 'Rangedattackvalid', plain: 'the two units have the same owner' },
-  0x005BB63D: { test: 'Rangedattackvalid', plain: 'the attacker has no ranged attack' },
-  0x005BB66F: { test: 'Rangedattackvalid', plain: 'the attacker has no ammunition left' },
-  0x005BB6CF: { test: 'Rangedattackvalid', plain: 'the defender is invisible, and the attacker '
-    + 'has no Illusion Immunity' },
-  0x005BB722: { test: 'Rangedattackvalid', plain: 'the defender is behind a Wall of Darkness, and '
-    + 'the attacker has no Illusion Immunity' },
-});
+// routine that makes it, and why, in plain words, with the matrix rankings' group of the refused
+// attack (`ranking`, DOS_REFUSAL_RANKING); or, for `CheckCombatEnd`, the invalid matchup combat
+// entry cannot construct (CLAUDE.md, *Rulings*).
+const CASTER_CLICK_REFUSALS = (() => {
+  const { ATTACKER, DEFENDER } = DOS_REFUSAL_RANKING;
+  return Object.freeze({
+    0x006D38C4: { test: 'CheckCombatEnd', invalid: 'a side has no unit standing in the combat' },
+    0x005BB360: { test: 'Meleeattackvalid', ranking: ATTACKER,
+      plain: 'the two units have the same owner' },
+    0x005BB373: { test: 'Meleeattackvalid', ranking: ATTACKER,
+      plain: 'the units are not adjacent, so no melee attack reaches' },
+    0x005BB3B0: { test: 'Meleeattackvalid', ranking: DEFENDER, plain: 'the defender flies, and the '
+      + 'attacker can neither fly nor make a thrown, breath or gaze attack' },
+    0x005BB541: { test: 'Meleeattackvalid', ranking: DEFENDER, plain: 'an intact city wall stands '
+      + 'between the attacker and the defender inside it' },
+    0x005BB594: { test: 'Meleeattackvalid', ranking: DEFENDER, plain: 'the defender is inside a '
+      + 'Flying Fortress city, and the attacker does not fly' },
+    0x005BB60C: { test: 'Rangedattackvalid', ranking: ATTACKER,
+      plain: 'the two units have the same owner' },
+    0x005BB63D: { test: 'Rangedattackvalid', ranking: ATTACKER,
+      plain: 'the attacker has no ranged attack' },
+    0x005BB66F: { test: 'Rangedattackvalid', ranking: ATTACKER,
+      plain: 'the attacker has no ammunition left' },
+    0x005BB6CF: { test: 'Rangedattackvalid', ranking: DEFENDER, plain: 'the defender is invisible, '
+      + 'and the attacker has no Illusion Immunity' },
+    0x005BB722: { test: 'Rangedattackvalid', ranking: DEFENDER, plain: 'the defender is behind a '
+      + 'Wall of Darkness, and the attacker has no Illusion Immunity' },
+  });
+})();
 
 // The refused click's statement: its engine test at `site`, as a refused attack (`refusal`) or an
 // invalid matchup (`invalid`) the refusal table names (CASTER_CLICK_REFUSALS); a ranged click the
@@ -44,7 +64,8 @@ function casterClickOutcome(site, ranged) {
   const kind = ranged ? 'ranged attack' : 'melee attack';
   return { refusal: { test: entry.test, site: at,
     message: `Attack refused: no ${kind} can be made: ${entry.plain}.`,
-    detail: `Refused by ${entry.test} (${at}): ${entry.plain}.` }, invalid: [] };
+    detail: `Refused by ${entry.test} (${at}): ${entry.plain}.`, ranking: entry.ranking },
+  invalid: [] };
 }
 
 // The card result the last `native_click_card` of `wasm` left (CasterCardResult): each member as
@@ -171,6 +192,9 @@ function casterNativeCardResult(card, outcome, ranged) {
     phases: casterNativeCardPhases(card) };
 }
 
+// Why a click that reaches a native gap (SOLVE_NATIVE_GAP) is unsupported.
+const CASTER_NATIVE_GAP_REASON = 'A unit has 0 hit points per figure, which the click divides by.';
+
 // The click distance the globals `globals` state: the Ranged attack distance for a ranged click,
 // and 1, adjacent, for a melee one.
 function casterClickDistance(globals) {
@@ -201,9 +225,7 @@ function casterNativeCardResolve(a, b) {
       return { unsupported: ['The exact calculation of this attack needs more memory than the '
         + 'calculator has.'] };
     }
-    if (status === SOLVE.NATIVE_GAP) {
-      return { unsupported: ['A unit has 0 hit points per figure, which the click divides by.'] };
-    }
+    if (status === SOLVE.NATIVE_GAP) return { unsupported: [CASTER_NATIVE_GAP_REASON] };
     if (status !== SOLVE.OK) {
       const name = Object.keys(SOLVE).find(key => SOLVE[key] === status);
       throw new Error(`Caster card: solve status ${name || status}.`);
@@ -270,4 +292,143 @@ function casterNativeCard(prepared) {
     return { supported: false, unsupported: result.unsupported, invalid: [], stats };
   }
   return { supported: true, prepared, a: stats.a, b: stats.b, result };
+}
+
+// --- The matrix ---
+
+// A prepared unit as a matrix worker returns it to the page (casterPrepareUnit): the engine state
+// its preparation left, as bytes (`state`, CasterEngineState); whether it has a ranged attack the
+// ranged matrix lists it by (`ranged`: casterPreparedStatView's ranged strength, which a
+// `Units.rangedtype` of 0 or less zeroes); and `key`, the FNV-1a hash of its packed preparation
+// input, from which a sampled cell's seed is derived (casterMatrixSeed). Or why it is not
+// prepared: the inputs the port does not execute (`unsupported`) and the invalid matchup
+// (`invalid`).
+function casterNativePreparedUnit(prepared) {
+  if (!prepared.supported) {
+    return { supported: false, unsupported: prepared.unsupported, invalid: prepared.invalid };
+  }
+  return { supported: true, unit: { state: prepared.stateBytes,
+    ranged: casterPreparedStatView(prepared).rtb > 0,
+    key: casterFnv1a(2166136261, casterNativePreparationBytes(prepared.source)) } };
+}
+
+// The 32-bit FNV-1a hash of the bytes `bytes`, continued from `hash`.
+function casterFnv1a(hash, bytes) {
+  let h = hash >>> 0;
+  for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 16777619) >>> 0;
+  return h;
+}
+
+// The input region's bytes: each supported row's engine state (casterNativePreparedUnit), of
+// `aUnits` and then `bUnits`, at the engine state's alignment, with each row's key; a null row has
+// no struct and a null offset. The click's own settings are read off the context's globals when
+// each cell is made (casterNativeMatrixCell).
+function casterNativeInputImage(context, aUnits, bUnits) {
+  if (!context.supported || !casterClickSupported(context.globals.version)) {
+    throw new Error('Native matrix input requires a supported context of a version whose click '
+      + 'the module resolves');
+  }
+  const { size, align } = CASTER_NATIVE_ENGINE_STATE;
+  const stride = Math.ceil(size / align) * align;
+  const count = [...aUnits, ...bUnits].filter(unit => unit !== null).length;
+  const bytes = new Uint8Array(count * stride);
+  let next = 0;
+  const place = units => units.map(unit => {
+    if (unit === null) return null;
+    if (!nativeIsBytes(unit.state) || unit.state.length !== size) {
+      throw new Error('Native matrix input: a unit is not one CasterEngineState.');
+    }
+    bytes.set(unit.state, next);
+    next += stride;
+    return next - stride;
+  });
+  const keys = units => units.map(unit => (unit === null ? null : unit.key));
+  return { bytes: bytes.buffer, offsets: { a: place(aUnits), b: place(bUnits) },
+    keys: { a: keys(aUnits), b: keys(bUnits) } };
+}
+
+// The matrix of the input region `image` (casterNativeInputImage), loaded into the region `wasm`
+// reserves (native_input_reserve): each row's unit pointer, null where the row has no struct, and
+// the cell of an attacker row and a defender row (casterNativeMatrixCell).
+function casterNativeMatrixLoad(wasm, image) {
+  const { bytes, offsets, keys } = image;
+  if (!nativeIsBytes(bytes, 'ArrayBuffer') || !offsets || !keys) {
+    throw new Error('Native matrix input: the image is not bytes, offsets and keys.');
+  }
+  const base = wasm.native_input_reserve(bytes.byteLength);
+  if (!base) {
+    throw new Error(`Native matrix input: the module cannot reserve ${bytes.byteLength} bytes`);
+  }
+  if (base % CASTER_NATIVE_ENGINE_STATE.align) {
+    throw new Error('Native matrix input: the input region is misaligned');
+  }
+  new Uint8Array(wasm.memory.buffer, base, bytes.byteLength).set(new Uint8Array(bytes));
+  const pointer = offset => (offset === null ? null : base + offset);
+  const matrix = { unitPointers: { a: offsets.a.map(pointer), b: offsets.b.map(pointer) }, keys,
+    cell: (attackerIndex, defenderIndex, context, options) =>
+      casterNativeMatrixCell(wasm, matrix, attackerIndex, defenderIndex, context, options) };
+  return matrix;
+}
+
+// The seed a sampled cell's sampler starts from (native_click_sample): the FNV-1a hash, continued
+// from the attacker's key, of the defender's key, the Ranged attack control and the distance, each
+// as four little-endian bytes. The same pair under the same settings is sampled alike in every
+// matrix.
+function casterMatrixSeed(attackerKey, defenderKey, ranged, distance) {
+  const words = new Uint8Array(new Uint32Array([defenderKey, ranged ? 1 : 0, distance]).buffer);
+  return casterFnv1a(attackerKey, words);
+}
+
+// The cell of attacker row `attackerIndex` and defender row `defenderIndex` of the loaded matrix
+// `matrix` (casterNativeMatrixLoad), whose click is made as the card makes it
+// (casterNativeCardResolve): each row's engine state kept as its card's (native_click_keep_input),
+// and the click planned at the globals' distance with the matrix's kind of attack, `isRanged`,
+// which the globals' Ranged attack control states. A refused click is its statement
+// (casterClickOutcome), `{ refusal }` or `{ invalid }`. An admitted click is solved exactly within
+// `exactTimeoutMs` of the solve's start (none where undefined); where the solve stops at the
+// deadline or at memory, the same plan is sampled ENGINE_MATRIX_SAMPLES times from the cell's seed
+// (casterMatrixSeed). The cell is then `{ means, caps, sampled }`: each side's mean net HP loss
+// and its HP at the start of the attack (native_click_means). A support gap the module reaches, or
+// a native gap, is `{ unsupported }`; any other status halts.
+function casterNativeMatrixCell(wasm, matrix, attackerIndex, defenderIndex, context,
+  { isRanged, exactTimeoutMs }) {
+  const { globals } = context;
+  if (!!globals.rangedCheck !== isRanged) {
+    throw new Error('Caster matrix: the globals state another kind of attack than the matrix.');
+  }
+  const SOLVE = NATIVE_STATUS.solve;
+  try {
+    nativeCall(wasm, 'native_click_keep_input', [0, matrix.unitPointers.a[attackerIndex]]);
+    nativeCall(wasm, 'native_click_keep_input', [1, matrix.unitPointers.b[defenderIndex]]);
+    const distance = casterClickDistance(globals);
+    const plan = nativeCall(wasm, 'native_click_plan', [isRanged ? 1 : 0, distance]);
+    if (plan === CASTER_CLICK_STATUS.REFUSED) {
+      const { refusal, invalid } = casterClickOutcome(wasm.native_click_refusal_site() >>> 0,
+        isRanged);
+      return invalid.length ? { invalid } : { refusal };
+    }
+    if (plan !== CASTER_CLICK_STATUS.ADMITTED) throw new Error(`Caster matrix: plan status ${plan}.`);
+    if (!!wasm.native_click_ranged() !== isRanged) {
+      throw new Error(`Caster matrix: the module admitted a ${isRanged ? 'melee' : 'ranged'} click.`);
+    }
+    const deadline = exactTimeoutMs === undefined ? -1 : performance.now() + exactTimeoutMs;
+    let status = nativeCall(wasm, 'native_click_solve', [deadline]);
+    const sampled = status === SOLVE.DEADLINE || status === SOLVE.CAPACITY;
+    if (sampled) {
+      status = nativeCall(wasm, 'native_click_sample', [ENGINE_MATRIX_SAMPLES,
+        casterMatrixSeed(matrix.keys.a[attackerIndex], matrix.keys.b[defenderIndex], isRanged,
+          distance)]);
+    }
+    if (status === SOLVE.OK) status = nativeCall(wasm, 'native_click_means');
+    if (status === SOLVE.NATIVE_GAP) return { unsupported: [CASTER_NATIVE_GAP_REASON] };
+    if (status !== SOLVE.OK) {
+      const name = Object.keys(SOLVE).find(key => SOLVE[key] === status);
+      throw new Error(`Caster matrix: solve status ${name || status}.`);
+    }
+    return { means: [wasm.native_click_mean(0), wasm.native_click_mean(1)],
+      caps: [wasm.native_click_start_hp(0), wasm.native_click_start_hp(1)], sampled };
+  } catch (error) {
+    if (!error.combatSupportGap) throw error;
+    return { unsupported: [error.message] };
+  }
 }

@@ -453,12 +453,14 @@ function matrixPropertyRowShown(box, row, version) {
 // (`Check_Wall_Of_Fire_Attack`, 131:0x9EE08..0x9EE5E) and Wall of Darkness's concealment of a
 // ranged target (`native/click_admission.c`, 131:0x877EC). Where the matrix's City positions place
 // the units otherwise, a marked one changes no cell, and its row carries a no-effect mark, as the
-// card's control would (`renderNoEffectMarks`, `ui.js`); its tooltip is the mark's message.
+// card's control would (`renderNoEffectMarks`, `ui.js`); its tooltip is the mark's message. These
+// are the DOS engine's reads; the Caster click does not resolve a click in a city
+// (native/caster/click.c), so its cells there are unsupported and the rows carry no mark.
 const MATRIX_WALL_BOX_GLOBALS = Object.freeze(['cityWalls', 'wallOfFire', 'wallOfDarkness']);
 
 function matrixWallBoxNoEffect(row, version) {
   if (!MATRIX_WALL_BOX_GLOBALS.includes(row.key) || !row.enabled
-      || !engineRoutines(version).clickSupported(version)
+      || nativeEngineOf(version) !== 'dos' || !engineRoutines(version).clickSupported(version)
       || row.value === matrixGlobalOffValue({ key: row.key })) return null;
   if (matrixSideSetting('b', 'cityPosition') === 'outside') {
     return 'No effect: the defender stands outside the city.';

@@ -152,6 +152,17 @@ void native_click_keep(int32_t side){
   if(side<0||side>1)HALT("native_click_keep: no card of that side.");
   click_input[side]=prep_state;
 }
+// Keeps the engine state at `pointer` in the input region (native_input_reserve), which an earlier
+// preparation left and the matrix's loader placed there (casterNativeMatrixLoad,
+// Calculator/caster_card.js), as card `side`'s.
+__attribute__((export_name("native_click_keep_input")))
+void native_click_keep_input(int32_t side,int32_t pointer){
+  if(side<0||side>1)HALT("native_click_keep_input: no card of that side.");
+  const CasterEngineState *state=native_input_at(pointer,sizeof(CasterEngineState));
+  if(!state||((uint32_t)pointer&(_Alignof(CasterEngineState)-1)))
+    HALT("native_click_keep_input: no engine state at that pointer.");
+  click_input[side]=*state;
+}
 
 // Whether the `n` bytes at `a` and `b` are the same.
 static int bytes_same(const void *a,const void *b,uint32_t n){

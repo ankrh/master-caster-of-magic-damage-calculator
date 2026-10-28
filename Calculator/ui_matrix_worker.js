@@ -7,15 +7,15 @@
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
 // as the calculator. Unsupported and refused clicks and invalid matchups have no number; a refusal
 // returns the engine's explanation for the cell tooltip and its group for the rankings
-// (DOS_REFUSAL_RANKING), and an invalid matchup its statements (`invalid`,
-// dosInvalidMatchupMessage), whether a row's preparation or the click states it. Every engine
-// routine it calls is its version's engine's (`engineRoutines`, `engines.js`).
+// (DOS_REFUSAL_RANKING), and an invalid matchup its statements (`invalid`), whether a row's
+// preparation or the click states it. Every engine routine it calls is its version's engine's
+// (`engineRoutines`, `engines.js`).
 // A computed cell also returns the two sides' mean damage and remaining HP behind its number
 // (`damage`), and a cell whose calculation halts returns the halt as its error (`errors`) rather
 // than failing the batch. A cell of a version whose click the module resolves
-// (`clickSupported`) is computed by the native engine module, exactly or, where the exact solve
-// stops, from samples of the same plan; any other version's cell of two prepared units is
-// unsupported. The worker adopts an instance of the version's module the page compiled
+// (`clickSupported`) is computed by the native engine module (the loaded matrix's `cell`,
+// `matrixLoad`), exactly or, where the exact solve stops, from samples of the same plan; any other
+// version's cell of two prepared units is unsupported. The worker adopts an instance of the version's module the page compiled
 // (`engine` of `prepare`, `initialize` and `card`, `nativeEngineAdopt`; none where no module serves
 // the version), which its preparation calls too; a module that fails to instantiate fails the
 // matrix.
@@ -36,7 +36,7 @@
 // with no effect on this attack (`pageStateMatchupNoEffectJudgements`), given the no-effect marks
 // the page found (`marks`). `judge` runs one of those judgements of the card `cardId` names, the
 // last one this worker computed, and returns its mark or null.
-let matrixContext, matrixRows, opts, matrixWasm, nativeCell, nativeTransport;
+let matrixContext, matrixRows, opts, matrixWasm, nativeTransport;
 function matrixInitialize(message) {
   matrixContext = message.context;
   matrixRows = { a: message.attackers, b: message.defenders };
@@ -46,8 +46,7 @@ function matrixInitialize(message) {
   if (!engine.clickSupported(opts.version)) return { type: 'ready' };
   try {
     matrixWasm = nativeEngineAdopt(opts.version, message.engine);
-    nativeCell = engine.cellReader(matrixWasm);
-    if (message.input) nativeTransport = engine.inputLoad(matrixWasm, message.input);
+    if (message.input) nativeTransport = engine.matrixLoad(matrixWasm, message.input);
     for (const side of ['a', 'b']) {
       const rows = matrixRows[side];
       const pointers = nativeTransport ? nativeTransport.unitPointers[side] : rows.map(() => null);
@@ -172,44 +171,26 @@ self.onmessage = function(e) {
       reasons[index] = [ENGINE_CLICK_NOT_PORTED];
       return null;
     }
-    const { pair: PAIR, solve: SOLVE } = NATIVE_STATUS;
-    const status = nativeCall(matrixWasm, 'native_plan_pair', [
-      nativeTransport.unitPointers.a[attackerIndex],
-      nativeTransport.unitPointers.b[defenderIndex],
-      nativeTransport.contextPointer]);
-    if (status !== PAIR.ADMITTED && status !== PAIR.REFUSED)
-      throw new Error('Native plan rejected valid prepared rows: status '+status);
-    if (status === PAIR.REFUSED) {
-      const outcome = engine.clickOutcome(nativeCell.admission(), matrixContext);
-      if (outcome.invalid.length) {
-        invalid[index] = outcome.invalid;
-        return null;
-      }
-      const { refusal } = outcome;
-      if (!refusal) throw new Error('Native refusal lacks an explanation');
-      refused[index] = true;
-      rankings[index] = refusal.ranking;
-      notes[index] = refusal.message;
+    const cell = nativeTransport.cell(attackerIndex, defenderIndex, matrixContext,
+      { isRanged, exactTimeoutMs: opts.exactTimeoutMs });
+    if (cell.unsupported) {
+      reasons[index] = cell.unsupported;
       return null;
     }
-    // An admitted click is the kind of attack the matrix states; the other kind is refused.
-    if (!!nativeCell.ranged() !== isRanged)
-      throw new Error('Native plan admitted a '+(isRanged ? 'melee' : 'ranged')+' click');
-    const [aRemHP, bRemHP] = nativeCell.caps();
-    const deadline = opts.exactTimeoutMs === undefined ? -1
-      : performance.now() + opts.exactTimeoutMs;
-    const solveStatus = nativeCall(matrixWasm, 'native_plan_solve', [deadline]);
-    if (solveStatus === SOLVE.OK) {
-      const [meanA, meanB] = nativeCell.means();
-      return ratio(index, meanA, meanB, aRemHP, bRemHP);
+    if (cell.invalid) {
+      invalid[index] = cell.invalid;
+      return null;
     }
-    if (solveStatus !== SOLVE.CAPACITY && solveStatus !== SOLVE.DEADLINE)
-      throw new Error('Unexpected native solve status '+solveStatus);
-    // An exact calculation that stopped is estimated from 100,000 samples of the same plan; the
-    // page shows it as it shows an exact cell (`matrixCellPresentation`, `ui_matrix.js`).
-    nativeCall(matrixWasm, 'native_plan_sample', [100000]);
-    const [meanA, meanB] = nativeCell.means();
-    sampled[index] = true;
+    if (cell.refusal) {
+      refused[index] = true;
+      rankings[index] = cell.refusal.ranking;
+      notes[index] = cell.refusal.message;
+      return null;
+    }
+    // A sampled cell is shown as an exact cell is (`matrixCellPresentation`, `ui_matrix.js`).
+    const [meanA, meanB] = cell.means;
+    const [aRemHP, bRemHP] = cell.caps;
+    sampled[index] = cell.sampled;
     return ratio(index, meanA, meanB, aRemHP, bRemHP);
   };
   const ratios = Array.from({ length: count }, (_, index) => {

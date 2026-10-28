@@ -72,6 +72,53 @@ function dosNativeInputLoad(wasm, image) {
     b: offsets.b.map(pointer) } };
 }
 
+// The matrix of the input region `image` (dosNativeInputImage), loaded (dosNativeInputLoad): the
+// context's pointer, each row's unit pointer, null where the row has no struct, and the cell of an
+// attacker row and a defender row (dosNativeMatrixCell).
+function dosNativeMatrixLoad(wasm, image) {
+  const transport = dosNativeInputLoad(wasm, image);
+  const reader = dosNativeCellResultReader(wasm);
+  return { ...transport, cell: (attackerIndex, defenderIndex, context, options) =>
+    dosNativeMatrixCell(wasm, transport, reader, attackerIndex, defenderIndex, context, options) };
+}
+
+// The cell of attacker row `attackerIndex` and defender row `defenderIndex` of the loaded input
+// `transport` (dosNativeInputLoad), read by the cell result reader `reader`: the pair's admission
+// (native_plan_pair). A refused pair is its statement (dosClickOutcome), `{ refusal }` or
+// `{ invalid }`. An admitted click is the kind of attack the matrix states, `isRanged`, since the
+// other kind is refused; it is solved exactly within `exactTimeoutMs` of the solve's start (none
+// where undefined), and where the solve stops at the deadline or at memory, the same plan is
+// sampled ENGINE_MATRIX_SAMPLES times (native_plan_sample). The cell is then
+// `{ means, caps, sampled }`: each side's mean net HP loss and its remaining HP at the click. Any
+// other status halts.
+function dosNativeMatrixCell(wasm, transport, reader, attackerIndex, defenderIndex, context,
+  { isRanged, exactTimeoutMs }) {
+  const { pair: PAIR, solve: SOLVE } = NATIVE_STATUS;
+  const status = nativeCall(wasm, 'native_plan_pair', [transport.unitPointers.a[attackerIndex],
+    transport.unitPointers.b[defenderIndex], transport.contextPointer]);
+  if (status !== PAIR.ADMITTED && status !== PAIR.REFUSED) {
+    throw new Error('Native plan rejected valid prepared rows: status '+status);
+  }
+  if (status === PAIR.REFUSED) {
+    const { refusal, invalid } = dosClickOutcome(reader.admission(), context);
+    if (invalid.length) return { invalid };
+    if (!refusal) throw new Error('Native refusal lacks an explanation');
+    return { refusal };
+  }
+  if (!!reader.ranged() !== isRanged) {
+    throw new Error('Native plan admitted a '+(isRanged ? 'melee' : 'ranged')+' click');
+  }
+  const caps = reader.caps();
+  const deadline = exactTimeoutMs === undefined ? -1 : performance.now() + exactTimeoutMs;
+  const solveStatus = nativeCall(wasm, 'native_plan_solve', [deadline]);
+  if (solveStatus === SOLVE.OK) return { means: reader.means(), caps, sampled: false };
+  if (solveStatus !== SOLVE.CAPACITY && solveStatus !== SOLVE.DEADLINE) {
+    throw new Error('Unexpected native solve status '+solveStatus);
+  }
+  nativeCall(wasm, 'native_plan_sample', [ENGINE_MATRIX_SAMPLES]);
+  return { means: reader.means(), caps, sampled: true };
+}
+
 // Packs the context and each supported prepared unit of `aRows` and `bRows` into the input
 // region the module reserves (dosNativeInputImage, dosNativeInputLoad).
 function dosNativeTransport(aRows, bRows, context, wasm) {

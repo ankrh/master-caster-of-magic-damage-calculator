@@ -266,6 +266,8 @@ function casterCustomSection(state, version, unsupported) {
 // `combatSummoned`: the Combat Summoned control and its Lesser Demon sub-control are executed, a
 // summon whose `CombatSummonUnit` creates the card's unit in the combat stage (casterCardSummon);
 // the summoned unit's requests are combat casts, so neither overland refusal meets them.
+// `click`: the module resolves the click of two prepared units (native/caster/click.c), for the
+// card and the matrix (casterClickSupported, `caster_card.js`).
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
     preparation: true,
@@ -283,6 +285,7 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
     customCards: true,
     werewolves: true,
     combatSummoned: true,
+    click: true,
   }),
 });
 const CASTER_WEREWOLF_SIDE_B = "the unit Lycanthropy makes is not prepared on the Defender's "
@@ -643,8 +646,7 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     if (table.requests.includes(field)) continue;
     const control = globalEnchantmentAllowedForVersion(field, version)
       && controlTable(version).globals.get(field);
-    // A ported global is translated below; the click's own settings are read by the click, which
-    // is not ported.
+    // A ported global is translated below; the click's own settings are read by the click.
     if (control && (control.kind === 'global' || ['rangedCheck', 'rangedDist'].includes(field))) {
       continue;
     }

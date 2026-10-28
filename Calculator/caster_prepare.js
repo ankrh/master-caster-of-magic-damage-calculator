@@ -8,6 +8,13 @@ function casterNativePreparationBytes(source) {
   return new Uint8Array(view.buffer);
 }
 
+// The bytes of the engine state `wasm`'s last preparation left (CasterEngineState, at
+// native_prep_state), copied.
+function casterNativeEngineStateBytes(wasm) {
+  return new Uint8Array(wasm.memory.buffer, wasm.native_prep_state(),
+    CASTER_NATIVE_ENGINE_STATE.size).slice();
+}
+
 // The engine state `wasm`'s last preparation left (CasterEngineState, at native_prep_state), each
 // member as nativeReadStruct reads it, the stated tiles only (tile_count).
 function casterNativeEngineState(wasm) {
@@ -18,7 +25,8 @@ function casterNativeEngineState(wasm) {
 }
 
 // The module run of the preparation input `source` of `version`, traced or not: the engine state
-// it leaves (casterNativeEngineState) and, traced, its log and terms (nativeLog). A halt throws
+// it leaves (casterNativeEngineState) and its bytes (`stateBytes`, casterNativeEngineStateBytes),
+// and, traced, its log and terms (nativeLog). A halt throws
 // its error (nativeCall); the engine state it leaves is then still `wasm`'s, which `onHalt`, where
 // given, receives before the error is thrown; a halted run leaves no log.
 function casterNativeRun(source, version, { trace = false, onHalt = null } = {}) {
@@ -31,7 +39,8 @@ function casterNativeRun(source, version, { trace = false, onHalt = null } = {})
     if (onHalt) onHalt(casterNativeEngineState(wasm));
     throw error;
   }
-  return { state: casterNativeEngineState(wasm), ...(trace ? nativeLog(wasm) : {}) };
+  return { state: casterNativeEngineState(wasm), stateBytes: casterNativeEngineStateBytes(wasm),
+    ...(trace ? nativeLog(wasm) : {}) };
 }
 
 // The reason a Combat Summoned card's summon could not be cast, by the address of the placement

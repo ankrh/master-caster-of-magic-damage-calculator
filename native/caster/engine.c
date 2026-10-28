@@ -55,7 +55,9 @@ static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U);
 #include "apply_attack.c"
 #include "frontier_steps.c"
 // The click: its admission, the plan of its calls, and the plan's run over the frontier; then its
-// sampler, which walks the plan, and the card sink's Caster part, which reads it.
+// sampler, which walks the plan; its terminal, which reads the final records and makes the
+// matrix's means; and the card sink's Caster part.
 #include "click.c"
 #include "sampler.c"
+#include "terminal.c"
 #include "card_sink.c"
