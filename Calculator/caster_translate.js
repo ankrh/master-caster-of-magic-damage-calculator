@@ -246,11 +246,21 @@ function casterCustomSection(state, version, unsupported) {
 // CASTER_WEREWOLF_SIDE_B and CASTER_WEREWOLF_WATER state.
 // `requests` lists the keys of the request list's rows (COM2_REQUESTS, `control_tables.js`) whose
 // cast the module executes: its screens, its effect routine and that routine's continuation
-// (native/caster/requests.c); none yet.
+// (native/caster/requests.c): the overland unit enchantments `SpellEffect`'s group 1 and 15 arm
+// stores (native/caster/spelleffect.c). `requestValues` limits a select request to the values
+// listed: Discipline's combat cast is not executed. A request ends in `SpellEffect`'s common tail,
+// whose `Checkfordrowning` meets what CASTER_REQUEST_SIDE_B and CASTER_REQUEST_WATER state: a
+// card's requests are refused on side b, and on water unless its unit has Sailing, which keeps it
+// seaworthy (`Seaworthy`, native/caster/combat_start.c).
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
     preparation: true,
-    requests: Object.freeze([]),
+    requests: Object.freeze(['resistElements', 'elementalArmor', 'ironSkin', 'resistMagic',
+      'guardianWind', 'enchantment_invisibility', 'enchantment_magicImmunity', 'trueSight', 'bless',
+      'lionheart', 'invulnerability', 'enchantment_fear', 'enchantment_immolation', 'endurance',
+      'landLinking', 'focusMagic', 'spellLock', 'holyWeapon', 'holyArmor', 'flameBlade',
+      'discipline', 'heroism', 'enchantment_flying']),
+    requestValues: Object.freeze({ discipline: Object.freeze(['overland']) }),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
@@ -263,6 +273,12 @@ const CASTER_WEREWOLF_SIDE_B = "the unit Lycanthropy makes is not prepared on th
   + "slot, the Attacker's among them, which holds no record in the Defender's preparation";
 const CASTER_WEREWOLF_WATER = 'the unit Lycanthropy makes is not prepared on water for this version '
   + "yet: SpellEffect's Checkfordrowning drowns it, and the unit's death (UnitDies) is not ported";
+const CASTER_REQUEST_SIDE_B = "is not cast on the Defender's card for this version yet: "
+  + "SpellEffect's Checkfordrowning recalculates and tests every unit slot, the Attacker's among "
+  + "them, which holds no record in the Defender's preparation";
+const CASTER_REQUEST_WATER = 'is not cast on water for this version yet, on a unit with no Sailing: '
+  + "SpellEffect's Checkfordrowning drowns a unit that is not seaworthy, and the unit's death "
+  + '(UnitDies) is not ported';
 
 // The support table of `version`, or null where no Caster table states one.
 function casterSupportTable(version) {
@@ -354,7 +370,14 @@ function casterTranslateCard(state, version, side) {
     if (state.abilities[uiKey] === versionGatedClearedValue(def, version)) continue;
     if (roster && rosterRecordStatesAbility(def, version)) continue;
     if (!roster && def.source === 'ability' && CASTER_CUSTOM_ABILITY_KEYS[uiKey]) continue;
-    if (table.requests.includes(uiKey)) continue;
+    if (table.requests.includes(uiKey)) {
+      const values = (table.requestValues || {})[uiKey];
+      if (!values || values.includes(state.abilities[uiKey])) continue;
+      const option = def.options.find(([value]) => value === state.abilities[uiKey]);
+      unsupported(`${controlTable(version).panel.get(uiKey).label} ${option ? option[1]
+        : state.abilities[uiKey]} is not ported for this version yet`);
+      continue;
+    }
     const row = controlTable(version).panel.get(uiKey);
     if (!row) {
       throw new Error(`Preparation: side ${side} marks '${uiKey}', which the ${version} control `
@@ -363,8 +386,13 @@ function casterTranslateCard(state, version, side) {
     if (CASTER_STATED_KINDS.includes(row.kind)) continue;
     unsupported(`${row.label} is not ported for this version yet`);
   }
-  if (reasons.length) return { supported: false, unsupported: reasons };
   const requests = casterCardRequests(state, version, side);
+  if (side === 'b') {
+    for (const { key } of requests) {
+      unsupported(`${controlTable(version).panel.get(key).label} ${CASTER_REQUEST_SIDE_B}`);
+    }
+  }
+  if (reasons.length) return { supported: false, unsupported: reasons };
   // The card's side's wizard, player CASTER_CARD_UNIT[side]: each marked global enchantment and
   // retort row's entry. A per-side row is stated from the globals' `perSide`
   // (casterCreatePreparationContext), which carries both cards'.
@@ -414,7 +442,7 @@ function casterTranslateCard(state, version, side) {
 function casterRequestSource(requests) {
   return { request_count: requests.length, requests: [...requests.map(({ request }) => request),
     ...Array.from({ length: CASTER_REQUESTS - requests.length }, () => ({ spell: 0, side: 0,
-      beneficial: false, conversion: false, undead_marker: false }))] };
+      beneficial: false, conversion: false, undead_marker: false, cause: 1 }))] };
 }
 
 // Whether the card or globals control `key` of `version` is marked in `values`: set to other than
@@ -427,12 +455,35 @@ function casterRequestMarked(values, key, version) {
   return row.type === 'num' ? Number(values[key]) !== off : values[key] !== off;
 }
 
+// The write cause (CASTER_WRITE_CAUSES) of each executed request's effect, by its key: the cause
+// of the `RecalculateUnits` block that applies the enchantment it stores, or, where none does, a
+// cause of its own.
+const CASTER_REQUEST_CAUSES = Object.freeze({
+  resistElements: 'resistElements', elementalArmor: 'elementalArmor', ironSkin: 'ironSkin',
+  resistMagic: 'resistMagic', guardianWind: 'guardianWind',
+  enchantment_invisibility: 'invisibility', enchantment_magicImmunity: 'magicImmunity',
+  trueSight: 'trueSight', bless: 'bless', lionheart: 'lionheart',
+  invulnerability: 'invulnerability', enchantment_fear: 'cloakOfFear',
+  enchantment_immolation: 'immolation', endurance: 'endurance', landLinking: 'landLink',
+  focusMagic: 'focusMagic', spellLock: 'spellLock', holyWeapon: 'holyWeapon',
+  holyArmor: 'holyArmor', flameBlade: 'flameBlade', discipline: 'discipline',
+  heroism: 'heroism', enchantment_flying: 'flight',
+});
+
+// The C code of the request `key`'s write cause (CASTER_REQUEST_CAUSES): its position in
+// CASTER_WRITE_CAUSES, from 1.
+function casterRequestCause(key) {
+  const code = CASTER_WRITE_CAUSES.findIndex(cause => cause.key === CASTER_REQUEST_CAUSES[key]) + 1;
+  if (!code) throw new Error(`Preparation: the request '${key}' names no write cause.`);
+  return code;
+}
+
 // The request `row` (COM2_REQUESTS) on the card `side`, or a marked global (side -1), as a
 // CasterRequest.
 function casterRequest(row, side) {
   return { spell: row.spell, side: row.addresses === 'global' ? -1 : CASTER_CARD_UNIT[side],
     beneficial: row.addresses !== 'enemy', conversion: row.conversion,
-    undead_marker: row.marker };
+    undead_marker: row.marker, cause: casterRequestCause(row.key) };
 }
 
 // The card `state`'s marked requests on `side` that the table of `version` executes, each with
@@ -486,12 +537,6 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
       : `${dosOfferedControlLabel('globals', field)} is not available in this version`);
   }
   // The combat square is water where either card has Sailing (conventions).
-  // A roster card's Sailing is its template row's; a custom card states none (its Sailing control
-  // has no section key, CASTER_CUSTOM_ABILITY_KEYS).
-  const sailing = state => {
-    const id = state && state.identity && state.identity.templateId;
-    return Number.isInteger(id) && !!(COM2_UNIT_TYPES[id] && COM2_UNIT_TYPES[id].fields.Sailing);
-  };
   const event = field => {
     if (!globalEnchantmentAllowedForVersion(field, version)) return false;
     if (typeof globals[field] !== 'boolean') {
@@ -504,7 +549,14 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     wizards: casterStatedWizards(version, globals),
     events: { bad_moon: event('badMoon'), good_moon: event('goodMoon'),
       nature_conjunction: event('natureConjunction') },
-    water: sailing(stateA) || sailing(stateB) };
+    water: casterTemplateSails(stateA) || casterTemplateSails(stateB) };
+}
+
+// Whether the card `state` has Sailing: a roster card's Sailing is its template row's; a custom
+// card states none (its Sailing control has no section key, CASTER_CUSTOM_ABILITY_KEYS).
+function casterTemplateSails(state) {
+  const id = state && state.identity && state.identity.templateId;
+  return Number.isInteger(id) && !!(COM2_UNIT_TYPES[id] && COM2_UNIT_TYPES[id].fields.Sailing);
 }
 
 // The `GlobalEnchantments` entries the globals state (CasterPreparation's `globals`), under the
@@ -565,6 +617,10 @@ function casterPreparationInput(state, side, context) {
   const unsupported = [...context.globalsUnsupported, ...(card.supported ? [] : card.unsupported),
     ...(card.supported && card.source.werewolf && context.water
       ? [`${side === 'a' ? 'Attacker' : 'Defender'}: Werewolves: ${CASTER_WEREWOLF_WATER}`] : []),
+    ...(card.supported && context.water && !casterTemplateSails(state)
+      ? card.requests.map(({ key }) => `${side === 'a' ? 'Attacker' : 'Defender'}: `
+        + `${controlTable(context.globals.version).panel.get(key).label} ${CASTER_REQUEST_WATER}`)
+      : []),
     ...(table.preparation ? [] : [table.unprepared])];
   if (unsupported.length) return { supported: false, unsupported };
   const requests = casterOrderedRequests(card.requests, context.globals);

@@ -1485,8 +1485,8 @@ const COM2_CONTROLS = Object.freeze([
 //   and Animate Dead, the combat stage's. The Animated earlier control the Rulings name has no row:
 //   COM2_CONTROLS does not offer it yet.
 // - The globals frame's Blur (`defenderBlur`), the tactical defender's army's, cast by card B's
-//   side, has no row: no addressing here states a global of card B's side. Nor have Heroism,
-//   Exaltation, Flight, Web, Mass Invisibility and Terror.
+//   side, has no row: no addressing here states a global of card B's side. Nor have Exaltation,
+//   Web, Mass Invisibility and Terror.
 // - The globals come after the side spells and before every curse, and the curses last. Of the
 //   curses, those that lower a unit's resistance come first, so that every curse that rolls against
 //   resistance is admitted against the lowered value (the user's condition on the no-roll-can-land
@@ -1510,7 +1510,7 @@ const COM2_REQUESTS = Object.freeze([
   ['landLinking', 16, 'own'], ['focusMagic', 47, 'own'], ['spellLock', 54, 'own'],
   ['discipline', 221, 'own'], ['prayer', 140, 'own'], ['highPrayer', 151, 'own'],
   ['blazingMarch', 102, 'own'], ['supremeLight', 152, 'own'],
-  ['breakthrough', 236, 'own'],
+  ['breakthrough', 236, 'own'], ['heroism', 130, 'own'], ['enchantment_flying', 56, 'own'],
   ['darkness', 169, 'global'], ['warpReality', 117, 'global'],
   ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['warpResist', 89, 'enemy'],
   ['warpAttack', 89, 'enemy'], ['warpDefense', 89, 'enemy'], ['vertigo', 53, 'enemy'],

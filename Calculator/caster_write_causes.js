@@ -172,6 +172,13 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   // `@Spells@SpellEffect`'s bookkeeping of an overland cast: its `SpellHadEffect` flag, the
   // caster's `CurrentCasting` around its cost, and `TimeStop`'s clear of the Time Stop counter.
   { key: 'overlandCast', kind: 'reset', label: 'Overland spell cast' },
+  // The unit enchantments a request stores whose effect no `RecalculateUnits` block applies, as
+  // the request's cause (CASTER_REQUEST_CAUSES, `caster_translate.js`).
+  { key: 'resistElements', kind: 'change', label: 'Resist Elements' },
+  { key: 'elementalArmor', kind: 'change', label: 'Elemental Armor' },
+  { key: 'resistMagic', kind: 'change', label: 'Resist Magic' },
+  { key: 'bless', kind: 'change', label: 'Bless' },
+  { key: 'spellLock', kind: 'change', label: 'Spell Lock' },
 ].map(cause => Object.freeze(cause)));
 
 // The C name of the cause `key`: its key in upper snake case.

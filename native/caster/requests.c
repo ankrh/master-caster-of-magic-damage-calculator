@@ -7,8 +7,8 @@
 // continuation). The screens are native/caster/spelltargeting.c's. The overland effect is
 // `SpellEffect` (native/caster/spelleffect.c), which halts at every arm it does not port; the
 // combat effect, the Undead marker and the combat-stage returns are not ported yet
-// (`combat_effect`, `undead_marker`, `combat_return`). The translation's support table executes no
-// request (CASTER_SUPPORT_TABLES, Calculator/caster_translate.js).
+// (`combat_effect`, `undead_marker`, `combat_return`). The translation's support table lists the
+// requests the module executes (CASTER_SUPPORT_TABLES, Calculator/caster_translate.js).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
 static void request_outcome(CasterEngineState *g,int r,int outcome,int64_t site,int stage,
@@ -59,14 +59,14 @@ static void request_outcome(CasterEngineState *g,int r,int outcome,int64_t site,
 // ($005C47E4, F853.3.evidence.md: the overland cast's effect, with the caster's player;
 // native/caster/spelleffect.c) on its target `SpellTargetUnit`, through its common tail. The cast
 // starts with `SpellHadEffect` clear, as the cast-start routine `InitializeSpellCasting` leaves it
-// ($005BEF4F, F853.3.evidence.md), which is not ported. Returns whether
-// it stored the effect: `SpellEffect` halts at every arm it does not port.
-static int overland_effect(CasterEngineState *g,int64_t sp,int64_t w,int64_t u){
+// ($005BEF4F, F853.3.evidence.md), which is not ported. Its stores name the request's `cause`.
+// Returns whether it stored the effect: `SpellEffect` halts at every arm it does not port.
+static int overland_effect(CasterEngineState *g,int64_t sp,int64_t w,int64_t u,int32_t cause){
   PUT_STATED(&g->Vars,SpellTargetUnit,u,CAUSE_CONVENTION,
     "convention:a request's target is the card's unit");
   PUT_STATED(&g->Vars,SpellHadEffect,0,CAUSE_CONVENTION,
     "convention:a request's cast starts as InitializeSpellCasting leaves it");
-  SpellEffect(g,sp,w);
+  SpellEffect(g,sp,w,cause);
   return 1;
 }
 
@@ -123,7 +123,7 @@ static int run_overland_request(CasterEngineState *g,const CasterPreparation *in
       request_outcome(g,r,REQUEST_OUTCOME_REFUSED,screen.site,stage,w,1);
     return 0;
   }
-  if(!overland_effect(g,rq->spell,w,u))HALT("run_overland_request: the effect stored nothing.");
+  if(!overland_effect(g,rq->spell,w,u,rq->cause))HALT("run_overland_request: the effect stored nothing.");
   request_outcome(g,r,REQUEST_OUTCOME_STORED,0,stage,w,1);
   return 1;
 }

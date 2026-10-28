@@ -55,7 +55,75 @@ function casterPrepareUnit(state, side, context, options = {}) {
   }
   const run = casterNativeRun(input.source, context.globals.version, { trace: !!options.trace });
   const invalid = casterPreparationInvalid(run.state, side, input.source.damage);
-  return { supported: !invalid.length, side, context, unsupported: [], invalid, ...run };
+  return { supported: !invalid.length, side, context, unsupported: [], invalid,
+    requests: casterRequestOutcomes(input.requests, run.state, side), ...run };
+}
+
+// The outcomes of the requests `keys` (casterPreparationInput's `requests`, in the order the
+// preparation input packs them) on the card `side`, from the engine state `state` its
+// preparation left (native/caster/requests.c): each request's key and side (null for a marked
+// global), its caster player, whether it ran as an overland cast, and either `stored: true` or
+// `refused`, the address of the admission test that refused it. A request not run halts: every
+// request the module is given runs in a stage.
+function casterRequestOutcomes(keys, state, side) {
+  const OUTCOME = Object.fromEntries(CASTER_REQUEST_OUTCOMES.map((name, code) => [name, code]));
+  const outcomes = keys.map((key, i) => {
+    const row = COM2_REQUESTS.find(entry => entry.key === key);
+    const head = { key, side: row.addresses === 'global' ? null : side,
+      caster: state.outcome_caster[i], overland: !!state.outcome_overland[i] };
+    const code = state.outcome[i];
+    if (code === OUTCOME.STORED) return { ...head, stored: true };
+    if (code === OUTCOME.REFUSED) return { ...head, stored: false, refused: state.outcome_site[i] };
+    throw new Error(`Caster preparation: request '${key}' has the outcome ${code}.`);
+  });
+  for (let i = keys.length; i < state.outcome.length; i++) {
+    if (state.outcome[i] !== OUTCOME.NOT_RUN) {
+      throw new Error(`Caster preparation: the module reports an outcome for request ${i}, past `
+        + `the ${keys.length} requested.`);
+    }
+  }
+  return outcomes;
+}
+
+// The reason a request was refused, by the address of the admission test that refused it
+// (`SpellInvalidConditions` and `ValidUnitSpellTarget`, native/caster/spelltargeting.c): each a
+// function of the request's control label. A refusal at another site halts.
+const CASTER_REQUEST_REFUSALS = Object.freeze({
+  0x0053DBF7: name => `${name} can be cast only on its caster's own units`,
+  0x0053DCCF: name => `only normal units may have ${name} cast on them, and this unit's type is `
+    + 'Fantastic',
+  0x0053DF7B: name => `${name} cannot be cast on a hero`,
+  0x0053DDAC: name => `${name} cannot be cast on a unit whose experience already reaches Elite`,
+  0x0053E09A: name => `this unit already has ${name}`,
+  0x0053E138: name => `${name} cannot be cast on a unit with Magic Immunity`,
+  0x0053E173: name => `${name} cannot be cast on a unit with Missile Immunity`,
+  0x0053E20F: name => `${name} cannot be cast on a unit that already flies with at least 6 `
+    + 'movement points',
+  0x0053E2D2: name => `${name} cannot be cast on a unit with Magic Immunity`,
+  0x0053E443: name => `${name} cannot be cast on a unit with Immolation`,
+  0x0053E481: name => `${name} cannot be cast on a unit with Illusion Immunity`,
+  0x0053E4BF: name => `${name} cannot be cast on a unit with Cause Fear`,
+  0x0053E4FA: name => `${name} cannot be cast on a unit with Invisibility`,
+  0x0065978B: name => `${name} cannot be cast while its caster holds Holy Arms`,
+});
+
+// The no-effect marks of the prepared cards `prepared` (casterPrepareCards), each
+// `{ side, control, message }`: each request a supported card's preparation refused, explained by
+// the test that refused it (CASTER_REQUEST_REFUSALS). The cards and globals are not read again:
+// the click, which would judge the other marked controls, is not ported.
+function casterNoEffectMarks(stateA, stateB, globals, prepared) {
+  const labels = controlTable(globals.version);
+  return ['a', 'b'].flatMap(side => (prepared[side].supported ? prepared[side].requests : []))
+    .filter(outcome => !outcome.stored).map(outcome => {
+      const reason = CASTER_REQUEST_REFUSALS[outcome.refused];
+      if (!reason) {
+        throw new Error(`casterNoEffectMarks: request '${outcome.key}' was refused at `
+          + `$${outcome.refused.toString(16).toUpperCase()}, which the table does not explain.`);
+      }
+      const row = labels.panel.get(outcome.key) || labels.globals.get(outcome.key);
+      return { side: outcome.side, control: outcome.key,
+        ...noEffectExplanation(`No effect: ${reason(row.label)}.`) };
+    });
 }
 
 // Both cards' units, prepared (casterPrepareUnit), under the context the globals state.

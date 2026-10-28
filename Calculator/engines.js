@@ -97,11 +97,13 @@ const ENGINE_ROUTINES = Object.freeze({
   }),
   // The Caster engine translates and prepares cards (casterPrepareUnit, `caster_prepare.js`);
   // its click is not ported, so each routine of the click is a version that executes nothing's,
-  // and two prepared units show no card, for the click's reason.
+  // and two prepared units show no card, for the click's reason; the requests preparation refused
+  // are marked (casterNoEffectMarks).
   caster: Object.freeze({ ...ENGINE_NO_ROUTINES,
     createContext: casterCreatePreparationContext,
     prepareUnit: casterPrepareUnit,
     prepareCards: casterPrepareCards,
+    noEffectMarks: casterNoEffectMarks,
     preparedStats: prepared => ({ supported: false, ...casterCardReasons(prepared) }),
     card: prepared => ({ supported: false, ...casterCardReasons(prepared), stats: null }),
   }),

@@ -88,7 +88,7 @@ void native_prepare_unit(int32_t traced){
     // as `SpellTargetUnit`, cast by its owner, the card's side.
     PUT_STATED(&g->Vars,SpellTargetUnit,u,CAUSE_CONVENTION,
       "convention:Lycanthropy's target is the card's unit");
-    SpellEffect(g,SP_LYCANTHROPY,in->card);
+    SpellEffect(g,SP_LYCANTHROPY,in->card,CAUSE_LYCANTHROPY);
   }
   Rec_BaseUnits *b=base_unit(g,u);
   PUT_STATED(b,experience,in->experience,CAUSE_CARD,CARD_SOURCE(in->card,"Level"));

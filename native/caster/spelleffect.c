@@ -15,6 +15,13 @@
 #define GE_SEISMIC_MASTERY 9
 #define SP_SEISMIC_MASTERY 34
 #define SP_LYCANTHROPY 173
+// The spells whose bodies stand between the group 1/15 arm's continuation and its recalculation:
+// Destiny's (spells.ini [229]) and Wraith Form's ([168]).
+#define SP_DESTINY 229
+#define SP_WRAITH_FORM 168
+
+// native/caster/spelltargeting.c.
+static int64_t SpellIDToUnitEnchantment(int64_t sp);
 
 // `SpellScaled(sp)`'s bound check (`cmp $190; jbe`, else `@System@@BoundErr`): the spell table
 // is `array[0..400]`.
@@ -136,9 +143,12 @@ static void SpellEffect_common_tail(CasterEngineState *g,int64_t sp,int64_t w,
 
 // `@Spells@SpellEffect(sp, w)` ($005C47E4..$005C8E08) on the unit `Vars.SpellTargetUnit`: the
 // cast's flag, its cost with the caster's `CurrentCasting` set to it, Power Link's gain, the
-// dispatch to the spell's arm, and the common tail. The arms ported are Lycanthropy's; the
-// dispatch halts where it reaches another.
-static void SpellEffect(CasterEngineState *g,int64_t sp,int64_t w){
+// dispatch to the spell's arm, and the common tail. The arms ported are the unit enchantments' of
+// groups 1 and 15 (F250.2.overland-store.reconstruction.md, the store;
+// F250.2.truesight-continuation.reconstruction.md, *Overland group-1 continuation*), but for
+// Destiny's and Wraith Form's bodies, and Lycanthropy's; the dispatch halts where it reaches
+// another. `cause` is the translation's: the cause of the store the arm makes, its request's.
+static void SpellEffect(CasterEngineState *g,int64_t sp,int64_t w,int32_t cause){
   ROUTINE();
   PUT(&g->Vars,SpellHadEffect,1,CAUSE_OVERLAND_CAST,0x005C480D);
   Rec_Wizards *caster=wizard_record(g,w);
@@ -159,8 +169,28 @@ static void SpellEffect(CasterEngineState *g,int64_t sp,int64_t w){
     NOT_PORTED("SpellEffect's arm for a spell of group 0 ($005C4ADD..$005C4C70)");
   if(sp==43)NOT_PORTED("SpellEffect's arm for spell 43 ($005C4C7B..$005C4CF4)");  // $005C4C75
   const int64_t group=VAR_SPELLTABLE_SPELLGROUP[spell_index(sp)];  // $005C4D18
-  if(group==1||group==15)                                       // $005C4D1C..$005C4D24
-    NOT_PORTED("SpellEffect's arms for spells of groups 1 and 15 ($005C4D2A..$005C503C)");
+  if(group==1||group==15){                                      // $005C4D1C..$005C4D24
+    const int64_t e=SpellIDToUnitEnchantment(sp);               // $005C4D2D, $005C4D32
+    if(e<0){SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost);return;}  // $005C4D35..$005C4D39
+    const int64_t u=g->Vars.SpellTargetUnit;                    // $005C4D3F..$005C4D44
+    if(e<1||e>100)                                              // $005C4D6D..$005C4D73
+      HALT("SpellEffect: the enchantment is outside OverlandEnchantmentFlags' [1..100] ($005C4D73).");
+    PUT_AT(base_unit(g,u),OverlandEnchantmentFlags,e-1,1,cause,0x005C4D79);
+    // A unit that founds outposts loses its overland orders when a player other than 0 casts.
+    if(calc_unit(g,u)->createoutpost&&w!=0){                    // $005C4D81..$005C4DB7
+      PUT(calc_unit(g,u),overlandcommand,0,cause,0x005C4DE9);
+      PUT(calc_unit(g,u),settlertox,-1,cause,0x005C4E19);
+      PUT(calc_unit(g,u),settlertoy,-1,cause,0x005C4E4C);
+    }
+    if(sp==SP_DESTINY)                                          // $005C4E57..$005C4E64
+      NOT_PORTED("SpellEffect's Destiny body ($005C4E64..$005C4F05)");
+    if(sp==SP_WRAITH_FORM)                                      // $005C4F05..$005C4F12
+      NOT_PORTED("SpellEffect's Wraith Form body ($005C4F12..$005C4FA2)");
+    const Rec_BaseUnits *b=base_unit(g,u);
+    RecalculateUnits(g,0,b->plane,b->overlandx,b->overlandy);   // $005C4FA2..$005C5032
+    SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost);          // $005C5037
+    return;
+  }
   if(sp==93)NOT_PORTED("SpellEffect's arm for spell 93 ($005C5042..$005C505A)");  // $005C503C
   if(sp==SP_LYCANTHROPY){                                       // $005C505F
     WereWolfEffect(g,g->Vars.SpellTargetUnit);                  // $005C506F

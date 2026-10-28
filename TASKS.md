@@ -290,15 +290,24 @@ combat carrier and continuation, with the Discipline stat package and the Negate
 reader; `F264.1.evidence.md` ends before the validator's realm/immunity tail, so establish whether
 that tail is required for this spell. Needs F463.6.
 Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on CoM2 once its reader is confirmed.
-`@Spells@SpellEffect` is ported in `native/caster/spelleffect.c` (entry `SpellEffect(g, sp, w)`, on
-`Vars.SpellTargetUnit`): its prefix with `OverlandBaseCost` and `TimeStop`, the dispatch down to
-Lycanthropy's arm, and the common tail with `Checkfordrowning`. It halts NOT_PORTED at the other
-arms, at Power Link's gain, the Seismic Mastery trigger, the Fairy Ring summons and a drowned
+`@Spells@SpellEffect` is ported in `native/caster/spelleffect.c` (entry `SpellEffect(g, sp, w,
+cause)`, on `Vars.SpellTargetUnit`): its prefix with `OverlandBaseCost` and `TimeStop`, the dispatch
+down to Lycanthropy's arm, the group 1/15 unit-enchantment arm (generic store, continuation,
+`RecalculateUnits(False, p, x, y)`) but for Destiny's and Wraith Form's bodies
+(`$005C4E64..$005C4F05`, `$005C4F12..$005C4FA2`, unreconstructed), and the common tail with
+`Checkfordrowning`. It halts NOT_PORTED at the other arms, at those two bodies, at Power Link's gain, the Seismic Mastery trigger, the Fairy Ring summons and a drowned
 unit's `UnitDies`, and at `OverlandBaseCost`'s item cost (spells 207, 211) and spell 213's
 plane-ratio scaling; a slider spell halts SUPPORT_GAP on the unstated `OverlandSlider`.
 The request list is `COM2_REQUESTS` (`Calculator/control_tables.js`), packed by
-`casterOrderedRequests` (`caster_translate.js`) for the keys in the support table's `requests`, none
-yet. The runner (`native/caster/requests.c`) runs the overland stages with their conversion re-runs
+`casterOrderedRequests` (`caster_translate.js`) for the keys in the support table's `requests`:
+the overland group 1/15 enchantments (family D: Resist Elements, Elemental Armor, Iron Skin, Resist
+Magic, Guardian Wind, Invisibility, Magic Immunity, True Sight, Bless, Lionheart, Invulnerability,
+Cloak of Fear, Immolation, Endurance, Land Linking, Focus Magic, Spell Lock, Holy Weapon, Holy
+Armor, Flame Blade, overland Discipline, Heroism, Flight), each with its write cause
+(`CASTER_REQUEST_CAUSES`), refused on card b's side (`Checkfordrowning` recalculates card a's
+empty slot, halting at `ApplyLevelBonus` on level 0; a translation-convention decision is open)
+and on water for a unit without Sailing (`UnitDies`). Their outcomes are published as no-effect
+marks (`casterNoEffectMarks`, `caster_prepare.js`). The runner (`native/caster/requests.c`) runs the overland stages with their conversion re-runs
 and the combat stage before the `CombatEndTurn` that starts card A's half-turn, keeping each
 request's outcome its last admitting stage's. The screens (`native/caster/spelltargeting.c`) are
 `SpellInvalidConditions`, both arms, with C1a and O1b passing, and the whole
@@ -306,7 +315,8 @@ request's outcome its last admitting stage's. The screens (`native/caster/spellt
 helpers are `F464.1.evidence.md`. An overland request calls `SpellEffect`. Not ported: the
 combat target screen (`ValidCombatSpellTarget`) and `CombatSpellEffect`, the Undead marker's
 stage, the Animated earlier control and row, the combat-stage returns, the requests of a
-Combat Summoned unit, publishing the outcomes on the page, and each request's write cause.
+Combat Summoned unit, Wraith Form and Destiny (their `SpellEffect` bodies), and Blood Lust (group
+1, the generic arm, as a conversion).
 The stated wizard state (family C) is in, translated into `GD.Wizards[0..13]`, `GD.Events` and the
 aura table and read by the ported `RecalculateUnits`, with the control table reshaped; the
 `COM2_CONTROLS` rows that remain unported are the requests and the city, click and combat-start

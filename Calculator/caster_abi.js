@@ -318,8 +318,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   `control_tables.js`), the rest zero requests; each a CasterRequest: its spell (0 for the Undead
 //   marker), the side it targets, 0 for card a's and 1 for card b's, or -1 for a marked global,
 //   whether it is beneficial (cast by the targeted side's player) or a curse (cast by the other),
-//   whether it is a conversion, and whether it is the Undead marker. A request's key stays in
-//   JavaScript, which names an outcome by its request's index;
+//   whether it is a conversion, whether it is the Undead marker, and the write cause its effect's
+//   stores name (CASTER_REQUEST_CAUSES, `caster_translate.js`), CAUSE_<name>. A request's key stays
+//   in JavaScript, which names an outcome by its request's index;
 // - bad_moon, good_moon and nature_conjunction: whether each of those events is under way
 //   (`GD.Events[5]`, `[4]` and `[3]`);
 // - received: the card's stated strongest contributions of the off-card units of its original side
@@ -364,6 +365,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
   const request = nativeLayout({ name: 'CasterRequest', members: [
     at('spell', 'int16', { min: 0, max: 400 }), at('side', 'int8', { min: -1, max: 1 }),
     flag('beneficial'), flag('conversion'), flag('undead_marker'),
+    at('cause', 'uint8', { min: 1, max: CASTER_NATIVE_WRITE_CAUSES.length }),
   ] });
   const input = nativeLayout({ name: 'CasterPreparation', members: [
     at('card', 'uint8', { max: 1 }), at('type', 'int16', { min: 0,
