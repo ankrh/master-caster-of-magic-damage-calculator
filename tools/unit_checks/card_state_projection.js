@@ -260,13 +260,18 @@ function runCasterTranslationChecks(ctx) {
   "CoM2's table prepares no unit, and names why");
   assertEqual(read('engineRoutines')(version).card(prepared).supported, false,
     'the CoM2 card is unsupported');
-  // The module's preparation runs NewUnit up to its recalculation.
-  let left = null;
-  assert(haltsWith(() => read('casterNativeRun')(veteran.source, version,
-    { onHalt: state => { left = state; } }), /RecalculateUnits \(\$00599920\) is not ported/),
-  "the module's preparation halts at NewUnit's RecalculateUnits");
+  // The module's preparation runs NewUnit and its recalculation's region a.
+  const regionA = source => {
+    let left = null;
+    assert(haltsWith(() => read('casterNativeRun')(source, version,
+      { onHalt: state => { left = state; } }), /RecalculateUnits region c \(\$0059A02C/),
+    "the module's preparation halts at RecalculateUnits' region c");
+    return left;
+  };
+  const left = regionA(veteran.source);
   const unit = left.BaseUnits[1];
   assertEqual(left.GD.Maxunits, 2, "card b's unit is unit 2");
+  assertEqual(left.GD.Maxwizards, 1, "the players are the cards' sides");
   assertEqual(left.Vars.CombatPlane, -1, 'the unit is created outside combat');
   assertEqual(JSON.stringify([unit.owner, unit.unittype, unit.plane, unit.overlandx, unit.incombat]),
     '[1,45,1,10,0]', "NewUnit stores the owner, type and square, and no incombat out of combat");
@@ -274,6 +279,23 @@ function runCasterTranslationChecks(ctx) {
     JSON.stringify(['attack', 'thrown', 'figures', 'hitchance'].map(field =>
       read(`COM2_UNIT_TYPES[45].fields.${field}`))), 'NewUnit copies the template');
   assertEqual(left.BaseUnits[0].attack, 0, "card a's slot holds no record in card b's state");
+  // Region a: the calculated record is the persistent one, the aggregate flags merged from every
+  // source, and the Pandora's Box budget refilled outside combat.
+  const calc = left.Units[1];
+  for (const field of ['attack', 'thrown', 'figures', 'hitchance', 'unittype', 'owner', 'level']) {
+    assertEqual(calc[field], unit[field], `region a copies BaseUnits.${field} into Units`);
+  }
+  assertEqual(left.Units[0].unittype, 0, 'a unit off the recalculated square is not copied');
+  assertEqual(unit.PandoraBoxBudget, 0, "region a refills the Pandora's Box budget out of combat");
+  // A Golem's calculated record gains Resist Elements (EncResistElements, 16) in its item layer.
+  const golemCard = translate(read('presetToCardState')('casterTranslation',
+    { version, aUnitName: 'Golem', bUnitName: 'Golem' }).a, 'a');
+  assertEqual(golemCard.supported, true, 'a Golem card is translated');
+  const golem = regionA(golemCard.source);
+  assertEqual(golem.Units[0].ItemEnchantmentFlags[15], 1, "a Golem's calculated record gains "
+    + 'Resist Elements');
+  assertEqual(golem.BaseUnits[0].ItemEnchantmentFlags[15], 0, "a Golem's persistent record does "
+    + 'not');
 }
 
 function runCardStateProjectionChecks(ctx) {

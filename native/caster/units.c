@@ -1,7 +1,8 @@
 // The unit-creation routines of Caster.exe's `Units` unit, ported on the engine state's records:
 // `NewUnit` (Reference docs/Caster binary/F273.1e.reconstruction.md, its opening and nonhero
 // tail; F854.1.evidence.md, its hero-template branch), `Newunitfromcity` and `UnitEXPToLevel`
-// (F854.1.evidence.md), `Iscombat` (F273.1e) and `RecalculateUnit` (F346.evidence.md). Every
+// (F854.1.evidence.md), `Iscombat` (F273.1e) and `RecalculateUnit` (F346.evidence.md), which call
+// `RecalculateUnits` (native/caster/recalculate.c). Every
 // record index is the engine's, range-checked by the record accessors (native/caster/translate.c).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
@@ -9,12 +10,6 @@
 // -1 ($005B9C5D).
 static int Iscombat(const CasterEngineState *g){
   return g->Vars.CombatPlane!=-1;
-}
-
-// `@Units@RecalculateUnits(com, plane, x, y)` ($00599920; Units.RecalculateUnits.pas).
-static void RecalculateUnits(CasterEngineState *g,int com,int64_t plane,int64_t x,int64_t y){
-  (void)g;(void)com;(void)plane;(void)x;(void)y;
-  NOT_PORTED("@Units@RecalculateUnits ($00599920)");
 }
 
 // `@Units@RecalculateUnit(u)` ($005A8BD8..$005A8C6B, F346.evidence.md): RecalculateUnits(False,

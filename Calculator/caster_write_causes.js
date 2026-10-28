@@ -17,6 +17,21 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   // `Newunitfromcity`'s rally-point stores, and the writes of the city's `CreateUnit` script.
   { key: 'rallyPoint', kind: 'reset', label: 'City rally point' },
   { key: 'cityProduction', kind: 'change', label: 'Built in a city' },
+  // `RecalculateUnits`' region a: its clear of the combat sight flags, its copy of the persistent
+  // record into the calculated one, the enchantment merge, and the stores of its own rules.
+  { key: 'sightReset', kind: 'reset', label: 'Combat sight of Invisible units' },
+  { key: 'persistentUnit', kind: 'reset', label: 'Persistent unit record' },
+  { key: 'enchantmentSources', kind: 'recompute', label: 'Enchantments from every source' },
+  { key: 'confusionEnded', kind: 'reset', label: 'No Confusion' },
+  { key: 'golemResistElements', kind: 'change', label: 'Golem: Resist Elements' },
+  { key: 'pandoraBoxRefill', kind: 'reset', label: "Pandora's Box budget refill" },
+  { key: 'chaosChannelsBreath', kind: 'change', label: 'Chaos Channels: Fire Breath' },
+  { key: 'combatSummoned', kind: 'change', label: 'Combat summoned' },
+  // `ApplyLevelBonus`' and `SetMaxMp`'s level-table additions, and `ApplyMagicWeapons`' magic
+  // weapon and its material.
+  { key: 'levelBonus', kind: 'change', label: 'Experience level bonus' },
+  { key: 'magicWeapon', kind: 'change', label: 'Magic weapon' },
+  { key: 'weaponMaterial', kind: 'change', label: 'Weapon material' },
   // Translation-stated values.
   { key: 'card', kind: 'stated', label: 'Card' },
   { key: 'globals', kind: 'stated', label: 'Globals' },

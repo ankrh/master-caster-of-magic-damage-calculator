@@ -31,6 +31,7 @@ RECORDS = {
     'CityT': (layout.CITYT, layout.CITYT_SHORTINT, layout.CITYT_WORD),
     'WizardT': (layout.WIZARDT, set(), set()),
     'MapTileT': (layout.MAPTILET, set(), set()),
+    'CombatdataT': (layout.COMBATDATA, set(), set()),
 }
 
 

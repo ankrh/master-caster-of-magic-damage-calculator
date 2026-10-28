@@ -20,8 +20,7 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 7 | **F460** | CoM2's city-build Ruling, custom cards and Werewolves cards. Category: faithfulness. |
-| 8 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
-| 9 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
+| 9 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Category: faithfulness. |
 | 10 | **F859** | CoM2 combat start, ported. Needs F461.2. Category: faithfulness. |
 | 11 | **F463.1** | CoM2 solver: the die model and the record hooks. Needs F859. Category: faithfulness. |
 | 12 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Needs F463.1. Category: faithfulness. |
@@ -255,9 +254,6 @@ Approved 2026-09-28 by the user in conversation, from the F414 split; split 2026
 Category: **faithfulness**. Port `RecalculateUnits` and its compiled callees
 (`Reference docs/Caster binary/Units.RecalculateUnits.pas` and its R5.1a-c evidence) for CoM2,
 widening the support table as each lands.
-- **F461.1**: region a, with `ApplyLevelBonus` (D21) and `ApplyMagicWeapons` (D33), and the
-  `UnitRecalculateEnabled` gate on the two stat scripts, read from `MODDING.INI`, which CoM2 sets
-  to 0 (`MODDING.INI`:1099).
 - **F461.2**: regions c and e: the combat globals, the aura table and `applynodeaura` (F18).
 
 ## F463 — CoM2 combat readers

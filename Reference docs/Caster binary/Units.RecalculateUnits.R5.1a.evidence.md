@@ -1,8 +1,8 @@
 # R5.1a region-a verification evidence
 
 This durable companion supports the canonical source-shaped body in
-`Units.RecalculateUnits.pas` for `@Units@RecalculateUnits`,
-`$00599920..$0059A02C`. The binary identity is owned by this directory's
+`Units.RecalculateUnits.pas` for region a of `@Units@RecalculateUnits`, `$00599920..$0059A02C`.
+The binary identity is owned by this directory's
 `README.md`; its md5 was rechecked before this audit of the existing reconstruction.
 
 The whole-routine inbound scan finds no branch that straddles the assigned

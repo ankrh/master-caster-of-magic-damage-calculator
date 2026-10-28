@@ -72,6 +72,7 @@ static const Rec_TileCityCount *tile_city_count(const CasterEngineState *g,int64
 static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   RECORD_INIT(&g->GD,0);
   RECORD_INIT(&g->Vars,0);
+  RECORD_INIT(&g->CD,0);
   for(int u=1;u<=2;u++){RECORD_INIT(&g->BaseUnits[u-1],u);RECORD_INIT(&g->Units[u-1],u);}
   RECORD_INIT(&g->Cities,1);
   for(int w=0;w<(int)(sizeof g->Wizards/sizeof g->Wizards[0]);w++)RECORD_INIT(&g->Wizards[w],w);
@@ -81,6 +82,8 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // created before it are the card's index (conventions).
   PUT_STATED(&g->GD,Maxunits,in->card,CAUSE_CONVENTION,
     in->card?"convention:card b's unit is unit 2":"convention:card a's unit is unit 1");
+  // The players are the cards' sides, 0 and 1 (conventions).
+  PUT_STATED(&g->GD,Maxwizards,1,CAUSE_CONVENTION,"convention:the players are the cards' sides");
   // The unit is created outside combat: the combat square's cells hold SetOutsideCombat's -1
   // ($005B9B37, $005B9B42, $005B9B4D), which Iscombat ($005B9C54) reads as no combat.
   PUT_STATED(&g->Vars,CombatX,-1,CAUSE_CONVENTION,"convention:the unit is created outside combat");

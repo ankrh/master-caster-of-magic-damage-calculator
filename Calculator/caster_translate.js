@@ -16,7 +16,8 @@
 //   - card a's unit is `GD.BaseUnits[1]`, owned by player 0, and card b's is `GD.BaseUnits[2]`,
 //     owned by player 1 (CLAUDE.md, *Rulings*: card A's side is player 0, card B's player 1):
 //     `GD.Maxunits` is the card's index before its unit is created, and the other card's slot holds
-//     no record (each card is prepared independently of its opponent);
+//     no record (each card is prepared independently of its opponent); the players are those two,
+//     `GD.Maxwizards` 1;
 //   - the unit is created outside combat: the combat square's cells hold `SetOutsideCombat`'s -1
 //     (`F852.evidence.md`, F852.1), so `NewUnit` sets no `incombat` and recalculates it overland;
 //   - a roster card's unit is `NewUnit` of its own template row (COM2_UNIT_TYPES), and every number
@@ -48,7 +49,8 @@ const CASTER_CARD_UNIT = Object.freeze({ a: 0, b: 1 });
 const CASTER_WEREWOLF_TEMPLATE = 168;
 
 // The support tables. CoM2's module creates a unit up to `NewUnit`'s recalculation,
-// `RecalculateUnits`, which it does not port, so it prepares none. Its table's other rows state
+// `RecalculateUnits`, whose region a it ports and whose region c it does not, so it prepares
+// none. Its table's other rows state
 // what its translation executes: roster cards that are no hero, the four levels a unit that is no
 // hero reaches by experience, and Normal weapons and armor; a custom card is the record the
 // `UNITS.INI` loader builds from the card's keys (CLAUDE.md, *Rulings*), whose loader the port
@@ -56,7 +58,7 @@ const CASTER_WEREWOLF_TEMPLATE = 168;
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
     preparation: false,
-    unprepared: 'CoM2 units are not prepared yet: @Units@RecalculateUnits is not ported',
+    unprepared: 'CoM2 units are not prepared yet: @Units@RecalculateUnits region c is not ported',
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),

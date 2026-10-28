@@ -1,8 +1,8 @@
 // The Caster engine module, the unity build of the modern versions' engine (CoM2 and Warlord share
 // the routines of their one Caster.exe, each with its own script functions and INI data): its
 // header, the shared boundary, arena, recorder and record store (native/common/), the
-// translation's engine state, the unit-creation routines, the scripts they run, and the
-// preparation sequence. One module is built per version it serves from these sources, with BUILD
+// translation's engine state, the unit recalculation, the unit-creation routines, the scripts they
+// run, and the preparation sequence. One module is built per version it serves from these sources, with BUILD
 // defined to that version's token, by tools/build_native.js, which ships each as
 // Calculator/caster_engine_<build>.wasm.js; the builds and the versions they serve are
 // CASTER_ENGINE_BUILDS (Calculator/caster_module.js). The other engine's unity build is
@@ -25,6 +25,7 @@
 #include "../common/recorder.c"
 #include "../common/record_store.c"
 #include "translate.c"
+#include "recalculate.c"
 // The scripts call the unit routines and the unit routines the scripts.
 static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U);
 #include "units.c"

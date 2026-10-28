@@ -28,7 +28,8 @@ finding (`Reference docs/CoM2 data tables.md`, *CoM2 templates: Trolls, Draconia
     after startup: every `@Vars@` row of `F855.evidence.md`'s binding table (`MODDING.INI`), the
     experience and level globals of `F854.1.evidence.md` (`GameInitialize`, slots below), and the
     level-bonus tables `@Init@LoadLevelBonusINI` fills (`D21.evidence.md`, *Table loading*,
-    `array[1..20] of Integer` each, as lists). A cited slot must hold its symbol's address.
+    `array[1..20] of Integer` each, as lists), and the globals `RecalculateUnits` and its callees
+    read (RECALCULATION_GLOBALS, RANGED_TYPES). A cited slot must hold its symbol's address.
 
 The machine answers `GetPrivateProfileStringW` from `parse_ini`, not from Windows. The run halts
 where the two could differ on the shipped files: a section stated twice, a key stated twice in a
@@ -78,6 +79,21 @@ LEVEL_GLOBALS = (
 )
 LEVEL_BONUS_PREFIX = '@Vars@LevelBonus'
 LEVEL_BONUS_COUNT = 20
+
+# The globals `RecalculateUnits` and its callees read through pointer slots
+# (`Units.RecalculateUnits.pas`, var section): (slot, TD32 name, kind). `MagicWeaponBonusHit` is
+# `ReadInteger([Gameplay] MagicWeaponBonusHit, 10)` ($00633890..$006338AA, D33.evidence.md);
+# `UnitRecalculateScriptEnabled` is stored False ($006355CD) and True ($00635660) only when
+# `ReadInteger([Scripts] UnitRecalculateEnabled, 0)` is 1 ($006355D0..$006355E5).
+RECALCULATION_GLOBALS = (
+    (0x70A070, '@Vars@MagicWeaponBonusHit', 'integer'),
+    (0x709AF8, '@Vars@UnitRecalculateScriptEnabled', 'boolean'),
+)
+T_BOOLEAN = 0x30   # TD32 type index of `Boolean`
+# `@Vars@Rangedtypedata` (slot $70A144): 16-byte entries, 1-based, of which
+# `@Units@Ismagicalranged` reads byte +$0D for rt in 1..100 (F856.2.evidence.md). Stated as the
+# list of that byte, `@Vars@Rangedtypedata.Ismagic`.
+RANGED_TYPES = (0x70A144, '@Vars@Rangedtypedata', 100, 16, 0x0D)
 
 
 def check_profile_model(name, text):
@@ -173,6 +189,25 @@ def loaded_vars(m, data):
         raise SystemExit('the level-bonus tables are not of one TD32 type')
     for name in bonus:
         out[name] = read_var(m, data, name, LEVEL_BONUS_COUNT)
+    for slot, name, kind in RECALCULATION_GLOBALS:
+        if name not in data:
+            raise SystemExit(f'no TD32 data symbol {name}')
+        a, tix = data[name]
+        if m.u32(slot) != a:
+            raise SystemExit(f'slot {slot:#x} does not hold the address of {name}')
+        if kind == 'boolean':
+            if tix != T_BOOLEAN or m.read(a, 1)[0] > 1:
+                raise SystemExit(f'{name} is not a Boolean holding 0 or 1')
+            out[name] = m.read(a, 1)[0]
+        else:
+            out[name] = read_var(m, data, name, None)
+    slot, name, count, stride, member = RANGED_TYPES
+    if name not in data or m.u32(slot) != data[name][0]:
+        raise SystemExit(f'slot {slot:#x} does not hold the address of {name}')
+    flags = [m.read(data[name][0] + rt * stride - stride + member, 1)[0] for rt in range(1, count + 1)]
+    if any(f > 1 for f in flags):
+        raise SystemExit(f'{name}: an Ismagic byte is neither 0 nor 1')
+    out[name + '.Ismagic'] = flags
     return out
 
 

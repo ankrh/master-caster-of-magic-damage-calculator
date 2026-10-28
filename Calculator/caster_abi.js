@@ -16,15 +16,16 @@
 //   `unitT` (every member but its strings: `NewUnit` copies the whole template); `Cities`,
 //   `Wizards` and `Map`, the members of `CityT`, `WizardT` and `MapTileT` the ported routines
 //   read; `GD`, the `GameDataType` scalars they read; `TileCityCount`, `@Vars@TileCityCount`'s
-//   element for a tile; and `Vars`, the combat square's cells (`F852.evidence.md`, the data
-//   symbols). A field is named by its C identifier: the layout's member path with each `[k].` and
+//   element for a tile; `Vars`, the combat square's cells (`F852.evidence.md`, the data
+//   symbols); and `CD`, the members of `CombatdataT` they read, `@Vars@CD^`
+//   (`Units.RecalculateUnits.pas`, `global_CombatStatePtr`). A field is named by its C identifier: the layout's member path with each `[k].` and
 //   `.` written `_k_` and `_` (`equip[1].it` is `equip_1_it`), and keeps the path as `path`.
 // - CASTER_NATIVE_RECORD_STRUCTS: one struct per family, Rec_<family>: its head (RecordHead) at
 //   offset 0, then its fields, each typed by its width and signedness.
 // - CASTER_NATIVE_RECORD_FIELDS: the field descriptors (RecordField), families in their order,
 //   which a store names by index; the header states them as RECORD_FIELDS for the one build.
 const CASTER_NATIVE_RECORD_FAMILIES = Object.freeze(['BaseUnits', 'Units', 'Cities', 'Wizards',
-  'Map', 'GD', 'TileCityCount', 'Vars']);
+  'Map', 'GD', 'TileCityCount', 'Vars', 'CD']);
 // Each family's fields, as [path, layout field] pairs: a layout's members, or the globals' stated
 // here with their `GameDataType` offset (`caster_record_layout.py`, GAMEDATA; F852) or, for a
 // global outside it, offset 0.
@@ -45,11 +46,12 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
       'Enchantments', 'RallyX', 'RallyY']),
     Wizards: from('WizardT', ['Retorts', 'GlobalEnchantments']),
     Map: from('MapTileT', ['Corruption', 'OreType']),
-    GD: [global('Maxunits', 0x1AC1F18, 4, 's'), global('PlaneSizeX', 0x1AB7018, 2, 's', 2),
-      global('PlaneSizeY', 0x1AB701C, 2, 's', 2)],
+    GD: [global('Maxwizards', 0x3, 1, 'u'), global('Maxunits', 0x1AC1F18, 4, 's'),
+      global('PlaneSizeX', 0x1AB7018, 2, 's', 2), global('PlaneSizeY', 0x1AB701C, 2, 's', 2)],
     TileCityCount: [global('count', 0, 4, 's')],
     Vars: [global('CombatX', 0, 4, 's'), global('CombatY', 0, 4, 's'),
       global('CombatPlane', 0, 4, 's')],
+    CD: from('CombatdataT', ['DefenderSight', 'AttackerSight']),
   });
 })();
 // The C identifier of the layout member path `path`.
@@ -99,7 +101,11 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 // - CASTER_NATIVE_VARS: the startup globals the ported routines read (COM2_VARS, `ini_com2.js`):
 //   `@Vars@Maxlevel` and `@Vars@MaxNormalLevel` ([Gameplay] MaxHeroLevel and MaxUnitLevel), and
 //   `@Vars@ExpToLevel[1..20]` ([Gameplay] ExpForLevel1..20), F854.1.evidence.md,
-//   `@Init@GameInitialize`.
+//   `@Init@GameInitialize`; the level-bonus tables `ApplyLevelBonus` and `SetMaxMp` read that are
+//   no hero's, `@Vars@LevelBonusNormal*[1..20]` (D21.evidence.md), as VAR_LEVELBONUS_<KEY>;
+//   `@Vars@MagicWeaponBonusHit`, which `ApplyMagicWeapons` reads (D33.evidence.md);
+//   `@Vars@UnitRecalculateScriptEnabled`, the gate of `RecalculateUnits`' two script hooks; and
+//   `@Vars@Rangedtypedata[1..100].Ismagic`, which `Ismagicalranged` reads.
 const CASTER_NATIVE_UNIT_TEMPLATES = (() => {
   const rows = COM2_UNIT_TYPES.map((row, t) => {
     if (row.type !== t) throw new Error(`Native templates: row ${t} is type ${row.type}.`);
@@ -131,8 +137,21 @@ const CASTER_NATIVE_VARS = (() => {
   if (!Array.isArray(table) || table.length !== 20 || !table.every(Number.isInteger)) {
     throw new Error('Native vars: @Vars@ExpToLevel is not 20 integers.');
   }
+  const list = (name, length) => {
+    const value = COM2_VARS[name];
+    if (!Array.isArray(value) || value.length !== length || !value.every(Number.isInteger)) {
+      throw new Error(`Native vars: ${name} is not ${length} integers.`);
+    }
+    return Object.freeze([...value]);
+  };
+  const levelBonus = Object.fromEntries(['Attack', 'MissileRanged', 'MagicRanged', 'Defense',
+    'Resist', 'Thrown', 'Breath', 'HP', 'Hit', 'ToDef', 'MP'].map(key => [
+    `VAR_LEVELBONUS_NORMAL_${key.toUpperCase()}`, list(`@Vars@LevelBonusNormal${key}`, 20)]));
   return Object.freeze({ VAR_MAXLEVEL: scalar('@Vars@Maxlevel'),
-    VAR_MAXNORMALLEVEL: scalar('@Vars@MaxNormalLevel'), VAR_EXPTOLEVEL: Object.freeze([...table]) });
+    VAR_MAXNORMALLEVEL: scalar('@Vars@MaxNormalLevel'), VAR_EXPTOLEVEL: Object.freeze([...table]),
+    ...levelBonus, VAR_MAGICWEAPONBONUSHIT: scalar('@Vars@MagicWeaponBonusHit'),
+    VAR_UNITRECALCULATESCRIPTENABLED: scalar('@Vars@UnitRecalculateScriptEnabled'),
+    VAR_RANGEDTYPE_ISMAGIC: list('@Vars@Rangedtypedata.Ismagic', 100) });
 })();
 
 // --- The script constants ---
@@ -180,7 +199,7 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
 // - retorts and globals: each player's (card's side and the other) `Retorts[1..18]` and
 //   `GlobalEnchantments[1..100]`, a byte each.
 // CasterEngineState holds the records the translation states and preparation leaves, each the
-// instance of its family its index names: `GD`, `Vars`, `BaseUnits[1..2]` and `Units[1..2]`
+// instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Cities[1]`, `Wizards[0..1]` and the stated tiles of
 // `Map` and `TileCityCount` (instance p*40000 + x*200 + y), tile_count of them.
 const CASTER_CITY_BUILDINGS = 100;
@@ -219,6 +238,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
   const state = nativeLayout({ name: 'CasterEngineState', members: [
     record('GD', 'GD', 'GD'), record('Vars', 'Vars', 'the combat square cells'),
+    record('CD', 'CD', 'the combat data, @Vars@CD^'),
     record('BaseUnits', 'BaseUnits', 'GD.BaseUnits[1..2]', 2),
     record('Units', 'Units', 'GD.Units[1..2]', 2),
     record('Cities', 'Cities', 'GD.Cities[1]'),
