@@ -301,7 +301,7 @@ summon runs first in the combat stage, its square the first of its side arm 2 ad
 `CD.Terrain` `GenerateCombatTerrain` now makes for the stated Ocean and Grassland squares; none
 admitted is an invalid matchup (`summon_site`); the unit's requests run as combat casts, an
 overland-only one and every overland conversion `RULED_OUT`. Lesser Demon states the off-card
-Demon Lord caster; it is refused on any other card. A custom card, or a roster unit no combat
+Demon Lord caster and, marked alone, the summon too (user, 2026-10-28); it is refused on any other card. A custom card, or a roster unit no combat
 summon creates, is unsupported pending a decision. The Undead marker's and Animated earlier's stages (`animatedEarlierWay`,
 a select of Necromancy or Animate Dead) cast nothing and run on both cards; the raising's tests
 read a trial record without the card's other requests (`raising_refusal`). A Chaos Channels

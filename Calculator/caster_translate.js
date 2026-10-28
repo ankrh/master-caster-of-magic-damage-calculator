@@ -74,7 +74,8 @@
 //   - a Combat Summoned card's summon targets the first square of its side, x outer and y inner,
 //     that `ValidCombatSpellTarget` admits (native/caster/requests.c, `combat_summon`), and a Lesser
 //     Demon's off-card Demon Lord caster is stated by its control (CombatSummonUnit,
-//     native/caster/combat_spells.c);
+//     native/caster/combat_spells.c), which on a roster Demon also states the summon, Combat
+//     Summoned marked or not (casterCardSummon; user, 2026-10-28);
 //   - the debug sight of hidden units, `DebugInvis`, is off, as startup leaves it.
 'use strict';
 
@@ -534,24 +535,22 @@ const CASTER_LESSER_DEMON_TYPE = 169;
 // (`summonedunit`). A custom card's unit, and a roster unit no such spell creates, has no summon
 // the Rulings state, which is unsupported (reported to `unsupported`). The summoned unit has the
 // experience its template holds, 0, so a card stating another Level states another unit, which is
-// unsupported. The Lesser Demon control is refused on a card that is not a roster Demon marked
-// Combat Summoned (CLAUDE.md, *Rulings*).
+// unsupported. The Lesser Demon control states that a Demon Lord's Summon Demon made the unit
+// (CLAUDE.md, *Rulings*), so on a roster Demon it states the combat summon whether or not Combat
+// Summoned is marked (user, 2026-10-28); it is refused on any other card.
 function casterCardSummon(state, version, roster, type, unsupported) {
   const table = casterSupportTable(version);
   const out = { spell: 0, lesserDemon: false, refusals: [] };
   const marked = key => casterRequestMarked(state.abilities, key, version);
   if (!table.combatSummoned) return out;
-  const summoned = marked('combatSummoned');
   if (marked('lesserDemon')) {
-    if (summoned && roster && type === CASTER_LESSER_DEMON_TYPE) out.lesserDemon = true;
+    if (roster && type === CASTER_LESSER_DEMON_TYPE) out.lesserDemon = true;
     else {
-      out.refusals.push({ key: 'lesserDemon', reason: summoned
-        ? 'only a Demon summoned during the combat can have been summoned by a Demon Lord'
-        : 'a Lesser Demon is a Demon summoned during the combat, and the unit is not marked '
-          + 'Combat Summoned' });
+      out.refusals.push({ key: 'lesserDemon',
+        reason: 'only a Demon summoned during the combat can have been summoned by a Demon Lord' });
     }
   }
-  if (!summoned) return out;
+  if (!marked('combatSummoned') && !out.lesserDemon) return out;
   if (!roster) {
     unsupported('Combat Summoned is not ported on a custom unit: no summon spell creates its '
       + 'unit type, so nothing states its realm and the spell that placed it');

@@ -352,6 +352,12 @@ function runCasterCombatSummonChecks(read, version) {
     '[[153,0,18,1,1,13,4,1,0,0,4,0,0,-99,1],[169,1,20,1,1,2,11,1,0,0,4,0,1,-2,1]]',
   "the Fire Elemental card a's side summons and the Demon card b's side's Demon Lord summons are "
     + 'the units Caster.exe creates, the Demon a Lesser Demon');
+  const lesser = prepare('casterLesserDemonAlone', 'Fire Elemental', 'Demon',
+    { abilities: { combatSummoned: true } }, { abilities: { lesserDemon: true } });
+  assertEqual(JSON.stringify([fields(lesser.prepared.b.state.Units[1]), lesser.marks.length]),
+    JSON.stringify([fields(sb.Units[1]), 0]),
+  "a Demon marked Lesser Demon alone is the Demon Lord's summon, as if Combat Summoned were "
+    + 'marked');
   const warriors = prepare('casterSummonRequests', 'Berserkers', 'Phantom Warrior', {},
     { abilities: { combatSummoned: true, undead: true, haste: true, ironSkin: true,
       endurance: true } });
@@ -373,8 +379,8 @@ function runCasterCombatSummonChecks(read, version) {
     { abilities: { combatSummoned: true } }, { abilities: { lesserDemon: true } });
   assertEqual(JSON.stringify([refused.prepared.a.supported, refused.marks.map(mark =>
     [mark.side, mark.control])]), '[false,[["b","lesserDemon"]]]',
-  'a unit no combat summon creates is unsupported, and Lesser Demon without Combat Summoned is '
-    + 'refused');
+  'a unit no combat summon creates is unsupported, and Lesser Demon on a unit that is not a Demon '
+    + 'is refused');
 }
 
 // The combat stage's returns (native/caster/requests.c, `combat_return`): the card's unit killed
