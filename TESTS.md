@@ -9,7 +9,7 @@ for page behavior.
 
 ## UI test scope and validation
 
-Entries 5–12 are active for MoM 1.31, CP 1.60 and CoM 1. Other versions remain paused until the
+Entries 5–12 are active for MoM 1.31, CP 1.60, CoM 1 and CoM2. Other versions remain paused until the
 user resumes them. Runs must select active versions' cases and shared page behavior exercised with
 them; tests that iterate over versions or fixtures must scope those inputs too. A filtered run
 must report its coverage and skips. Unscoped `npm run test:ui` and `npm run test:all` remain paused while
@@ -85,7 +85,7 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 | `matrix_readers` | the card states and globals the matrix's own sources (`ui_matrix_properties.js`, `ui_matrix.js`) read from its property rows under a stub DOM, held to the card's (`applyRosterUnit`, `presetToCardState`); and the roster rows the matrix offers, the picker list without heroes |
 | `phases` | the native card's phase rows, riders and rider chains on probe cards, INV-1 on every distribution they publish, and the matrix's means and refusals equal to the card's on the same plan |
 | `preset_applier` | `presetToCardState`'s rules on synthetic fixtures (the DOS special block, side tokens, roster overlays, identity, a roster side's stated loadout, a stated Ranged attack tick, and gating) and its halts, control-free |
-| `resolution_steps` | the MoM 1.31 attack calls the native card's click decode reads, the refusals the native card publishes, and the native plan's deadline and sampling |
+| `resolution_steps` | the MoM 1.31 attack calls the native card's click decode reads, the refusals the native card publishes, the native plan's deadline and sampling, and the CoM2 click's deadline and sampling |
 | `version_gating` | `abilityVersionGated` as the one gating test, and `applyVersionGating` as the one implementation of the clearing |
 
 ## 3. citations
@@ -101,10 +101,12 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
   Every engine site the click's admission names a refusal or an exchange by (`DOS_CLICK_SITES`)
   resolves the same way, in each build the module is compiled for.
   A site is collected for each build whose `#if BUILD` arms compile it, with that build's address
-  (`AT(<131>, <160>[, <com1>])`, `native/recorder.c`), and only for the builds whose
+  (`AT(<131>, <160>[, <com1>])`, `native/engine.c`), and only for the builds whose
   `native/engine.c` includes the site's file. A CP 1.60 site also resolves against a comment of the
   routine that carries a 131 field and no 160 field, in text CP 1.60 compiles: CP 1.60 shares 1.31's
   addresses there (the reconstruction README's `160:=`).
+  The Caster engine's write sites resolve the same way, against the reconstructions under
+  `Reference docs/Caster binary/`.
 
 ## 4. comment-quotations
 

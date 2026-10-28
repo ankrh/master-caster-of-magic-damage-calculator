@@ -162,6 +162,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   such conversion admits and whose type no target-screen test refuses; the conversion's own stores
   then apply. A request whose admission before such an implicit conversion would make the
   conversion's own admission fail is taken as cast after it.
+  In CoM2 a Werewolves card's conversion, `WereWolfEffect`, is the conversion of the overland
+  stages it is stated by, and the card's stated experience is the Werewolf's, stated after that
+  stage (user, 2026-10-28).
   A card marked Combat Summoned states the unit as the combat summon's `Create_Unit` makes it;
   no in-place conversion is stated.
   In CoM 1 the unit of a card marked Combat Summoned is created by the summon during the combat
@@ -176,6 +179,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   so that summon's Demon Lord stores apply: no mana, and Life Steal −2
   (`Spells.CombatSummonUnit.pas`:134–146). The control is refused on a card that is not a roster
   Demon, unit 169, the spell's `SummonedUnit`.
+  A marked Lesser Demon states the summon whether or not Combat Summoned is marked. On a custom
+  card, and on a roster card whose unit no combat summon creates, the Combat Summoned control has
+  no effect. On a card whose unit the summon creates, the Level control has no effect (user,
+  2026-10-28).
   In MoM 1.31 and CP 1.60 a roster card of a type that exists only as a combat summon (Fire
   Elemental, Earth Elemental, Air Elemental, Phantom Beast, Phantom Warriors and Demon: the types
   `Battle_Unit_Is_Summoned_Creature` names, `0x9F0B2`) states a unit a summon created during the
@@ -339,9 +346,14 @@ Where the calculator cannot know what happened before the click, these rulings d
   `0x9E8C0`); it is a combat-start pass, not a round before the click, and runs.
   In CoM2 the click is made in card A's side's first half-turn after one of card B's side's (user,
   2026-10-27). The half-turns before it are not simulated (user, 2026-10-26): what was cast or
-  done in them is stated by the controls, and the requests run before the `CombatEndTurn` that
-  starts card A's side's half-turn (user, 2026-10-27), whose reset of that side's units runs
-  (user, 2026-10-26) (`Reference docs/Caster binary/F857.1.evidence.md`).
+  done in them is stated by the controls. The overland requests, and the combat requests whose
+  caster is card B's side, run before the `CombatEndTurn` that starts card A's side's half-turn
+  (user, 2026-10-27), whose reset of that side's units runs (user, 2026-10-26)
+  (`Reference docs/Caster binary/F857.1.evidence.md`). The combat requests whose caster is card
+  A's side are cast in that half-turn, after its `CombatEndTurn` and before the click (user,
+  2026-10-28).
+  In CoM2 a `CETProcess` phase before the click that would deal damage or heal is taken as not
+  firing (user, 2026-10-28).
 - In CoM 1 every Terror cower roll before the click (`com1:0x6C763`) is taken as resisted, so Terror
   stops no unit. A marked Terror states that the opposing side holds Terror (combat enchantment
   `0x10`/`0x11`) and that the preparation pass has marked the unit (`0x6C73D`). In CoM2 too, every
@@ -401,7 +413,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   com1:0xADA77). A unit that Chaos Channels, Black Channels or Undead makes Fantastic keeps its
   level and weapons.
   In CoM2 such a unit is the one `NewUnit` creates, with none of `CreateUnit.CAS`'s grants, and a
-  Werewolf the one `WereWolfEffect` makes of the unit it converts
+  Werewolf the one `WereWolfEffect` makes of a High Men Spearmen unit
   (`Reference docs/Caster binary/F854.1.evidence.md`, `F854.4.evidence.md`).
 - The grid the click reads (MoM 1.31 `0x6D3EE`'s) is filled from the records at the click, and
   the `Image_Effect` it reads for each unit is the one the redraw pass (MoM 1.31 `0x774FB`)
