@@ -150,12 +150,13 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 //   `Combat.DamageHandling.pas`, var sections), with `@Vars@SpellTable[0]`'s Poison, Fire and Cold
 //   tags, which `EffectiveDefense` reads for an `ApplyAttack` call's spell ID 0; and
 //   `@Vars@SpellTable[0..400]`'s members CASTER_SPELL_TABLE_MEMBERS, which `SpellEffect`,
-//   `OverlandBaseCost`, `IsOverlandSpell`, the admission screens and `GetSpellSaveModifier` read
+//   `OverlandBaseCost`, `IsOverlandSpell`, the admission screens, `GetSpellSaveModifier` and
+//   `CombatSpellEffect`'s resistance roll read
 //   (native/caster/spelleffect.c, native/caster/spelltargeting.c, native/caster/combat_spells.c),
 //   as VAR_SPELLTABLE_<MEMBER>[sp].
 const CASTER_SPELL_TABLE_MEMBERS = Object.freeze(['SpellGroup', 'Loc', 'CCost', 'Illusion',
   'Poison', 'Fire', 'Cold', 'Missile', 'Stoning', 'Death', 'Nonmagic', 'Corporeal', 'Nonhero',
-  'EnchantmentID', 'savepen', 'Undeadpen', 'fantasticpen', 'normalpen']);
+  'EnchantmentID', 'savepen', 'Undeadpen', 'fantasticpen', 'normalpen', 'Realm']);
 const CASTER_NATIVE_UNIT_TEMPLATES = (() => {
   const rows = COM2_UNIT_TYPES.map((row, t) => {
     if (row.type !== t) throw new Error(`Native templates: row ${t} is type ${row.type}.`);
@@ -323,8 +324,10 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   whether it is beneficial (cast by the targeted side's player) or a curse (cast by the other),
 //   whether it is a conversion, whether it is the Undead marker, the write cause its effect's
 //   stores name (CASTER_REQUEST_CAUSES, `caster_translate.js`), CAUSE_<name>, and whether its card
-//   states it cast in combat where the spell can also be cast overland. A request's key stays in
-//   JavaScript, which names an outcome by its request's index;
+//   states it cast in combat where the spell can also be cast overland, and, for a row marking an
+//   outcome of a spell drawn at random, the enchantment its outcome stores, which the effect's draw
+//   is taken to have picked (CASTER_DRAWN_OUTCOMES, `caster_translate.js`), else 0. A request's key
+//   stays in JavaScript, which names an outcome by its request's index;
 // - bad_moon, good_moon and nature_conjunction: whether each of those events is under way
 //   (`GD.Events[5]`, `[4]` and `[3]`);
 // - received: the card's stated strongest contributions of the off-card units of its original side
@@ -370,6 +373,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('spell', 'int16', { min: 0, max: 400 }), at('side', 'int8', { min: -1, max: 1 }),
     flag('beneficial'), flag('conversion'), flag('undead_marker'),
     at('cause', 'uint8', { min: 1, max: CASTER_NATIVE_WRITE_CAUSES.length }), flag('combat'),
+    at('drawn', 'uint8', { max: 100 }),
   ] });
   const input = nativeLayout({ name: 'CasterPreparation', members: [
     at('card', 'uint8', { max: 1 }), at('type', 'int16', { min: 0,

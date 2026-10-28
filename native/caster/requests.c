@@ -79,12 +79,13 @@ static int overland_effect(CasterEngineState *g,int64_t sp,int64_t w,int64_t u,i
 // `Combatskill`, which no ported routine reads; its counter rolls are taken as failed (CLAUDE.md,
 // *Rulings*: a marked effect states that its cast landed); its clear of `CastingAvailable` is
 // undone by the `CombatEndTurn` that follows the combat stage ($005BBAC9); and its
-// `LastAISpellTurn` store is read by no ported routine. Its stores name the request's `cause`.
-// Returns 0 where the effect ran, else the address of the refusal that skipped it.
-static int64_t combat_effect(CasterEngineState *g,int64_t sp,int32_t cause){
+// `LastAISpellTurn` store is read by no ported routine. Its stores name the request's `cause`, and a
+// random outcome is the request's `drawn`. Returns 0 where the effect ran, else the address of the
+// refusal that skipped it.
+static int64_t combat_effect(CasterEngineState *g,int64_t sp,int32_t cause,int64_t drawn){
   PUT_STATED(&g->Vars,SpellHadEffect,0,CAUSE_CONVENTION,
     "convention:a request's cast starts as InitializeCombatSpellcasting leaves it");
-  return CombatSpellEffect(g,sp,cause);
+  return CombatSpellEffect(g,sp,cause,drawn);
 }
 
 // The Undead marker's stage (CLAUDE.md, *Rulings*: the CoM2 Undead marker): its admission, of a unit
@@ -149,7 +150,7 @@ static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,i
   if(screen.result>=0){
     PUT_STATED(&g->Vars,SpellTargetUnit,CombatUnitOnTile(g,x,y),CAUSE_CONVENTION,
       "convention:a request's target is the unit on the card's unit's square");
-    const int64_t refused=combat_effect(g,rq->spell,rq->cause);
+    const int64_t refused=combat_effect(g,rq->spell,rq->cause,rq->drawn);
     if(!refused){
       request_outcome(g,r,REQUEST_OUTCOME_STORED,0,stage,w,0);
       return 1;

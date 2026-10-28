@@ -248,7 +248,9 @@ function casterCustomSection(state, version, unsupported) {
 // cast the module executes: its screens, its effect routine and that routine's continuation
 // (native/caster/requests.c): the overland unit enchantments `SpellEffect`'s group 1 and 15 arm
 // stores (native/caster/spelleffect.c), and the combat ones `CombatSpellEffect`'s group 1 and 15
-// store makes (native/caster/combat_spells.c): Haste, Mystic Surge and Discipline cast in combat.
+// store makes (native/caster/combat_spells.c): Haste, Mystic Surge and Discipline cast in combat;
+// and the curses its resistance roll and curse stores make: Mind Storm, the Warp Creature
+// outcomes, Vertigo, Weakness, Black Sleep, Shatter and Mislead.
 // An overland request ends in `SpellEffect`'s common tail, whose `Checkfordrowning` meets what
 // CASTER_REQUEST_SIDE_B and CASTER_REQUEST_WATER state: a card's overland requests
 // (casterRequestOverland) are refused on side b, and on water unless its unit has Sailing, which
@@ -260,7 +262,9 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
       'guardianWind', 'enchantment_invisibility', 'enchantment_magicImmunity', 'trueSight', 'bless',
       'lionheart', 'invulnerability', 'enchantment_fear', 'enchantment_immolation', 'endurance',
       'landLinking', 'focusMagic', 'spellLock', 'holyWeapon', 'holyArmor', 'flameBlade',
-      'discipline', 'heroism', 'enchantment_flying', 'haste', 'mysticSurge']),
+      'discipline', 'heroism', 'enchantment_flying', 'haste', 'mysticSurge', 'mindStorm',
+      'warpResist', 'warpAttack', 'warpDefense', 'vertigo', 'weakness', 'blackSleep', 'shatter',
+      'mislead']),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
@@ -436,7 +440,8 @@ function casterTranslateCard(state, version, side) {
 function casterRequestSource(requests) {
   return { request_count: requests.length, requests: [...requests.map(({ request }) => request),
     ...Array.from({ length: CASTER_REQUESTS - requests.length }, () => ({ spell: 0, side: 0,
-      beneficial: false, conversion: false, undead_marker: false, cause: 1, combat: false }))] };
+      beneficial: false, conversion: false, undead_marker: false, cause: 1, combat: false,
+      drawn: 0 }))] };
 }
 
 // Whether the card or globals control `key` of `version` is marked in `values`: set to other than
@@ -462,7 +467,16 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   focusMagic: 'focusMagic', spellLock: 'spellLock', holyWeapon: 'holyWeapon',
   holyArmor: 'holyArmor', flameBlade: 'flameBlade', discipline: 'discipline',
   heroism: 'heroism', enchantment_flying: 'flight', haste: 'haste', mysticSurge: 'mysticSurge',
+  mindStorm: 'mindStorm', warpResist: 'warpResist', warpAttack: 'warpAttack',
+  warpDefense: 'warpDefense', vertigo: 'vertigo', weakness: 'weakness', blackSleep: 'blackSleep',
+  shatter: 'shatter', mislead: 'misfortuneAura',
 });
+
+// The enchantment each row marking an outcome of a spell drawn at random stores, which the
+// effect's draw is taken to have picked (CLAUDE.md, *Rulings*): Warp Creature's, whose
+// `WarpCreatureEffect` maps its draw 0 to `EncWarpAttack` (6), 1 to `EncWarpDefense` (7) and any
+// other to `EncWarpResist` (8) (`F250.2.combat.reconstruction.md`, $5C8E9C..$5C8EBA).
+const CASTER_DRAWN_OUTCOMES = Object.freeze({ warpAttack: 6, warpDefense: 7, warpResist: 8 });
 
 // The C code of the request `key`'s write cause (CASTER_REQUEST_CAUSES): its position in
 // CASTER_WRITE_CAUSES, from 1.
@@ -478,7 +492,8 @@ function casterRequestCause(key) {
 function casterRequest(row, side, value) {
   return { spell: row.spell, side: row.addresses === 'global' ? -1 : CASTER_CARD_UNIT[side],
     beneficial: row.addresses !== 'enemy', conversion: row.conversion,
-    undead_marker: row.marker, cause: casterRequestCause(row.key), combat: value === 'combat' };
+    undead_marker: row.marker, cause: casterRequestCause(row.key), combat: value === 'combat',
+    drawn: CASTER_DRAWN_OUTCOMES[row.key] || 0 };
 }
 
 // Whether the CasterRequest `request` is cast overland: native/caster/requests.c's

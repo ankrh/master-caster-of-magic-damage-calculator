@@ -85,9 +85,10 @@ function casterRequestOutcomes(keys, state, side) {
   return outcomes;
 }
 
-// The reason a request was refused, by the address of the admission test that refused it
-// (`SpellInvalidConditions` and `ValidUnitSpellTarget`, native/caster/spelltargeting.c): each a
-// function of the request's control label. A refusal at another site halts.
+// The reason a request was refused, by the address of the test that refused it
+// (`SpellInvalidConditions` and `ValidUnitSpellTarget`, native/caster/spelltargeting.c;
+// `CombatSpellEffect` and `WarpCreatureEffect`, native/caster/combat_spells.c): each a function of
+// the request's control label. A refusal at another site halts.
 const CASTER_REQUEST_REFUSALS = Object.freeze({
   0x0053DBF7: name => `${name} can be cast only on its caster's own units`,
   0x0053DCCF: name => `only normal units may have ${name} cast on them, and this unit's type is `
@@ -105,6 +106,27 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
   0x0053E4BF: name => `${name} cannot be cast on a unit with Cause Fear`,
   0x0053E4FA: name => `${name} cannot be cast on a unit with Invisibility`,
   0x0065978B: name => `${name} cannot be cast while its caster holds Holy Arms`,
+  0x006594CC: name => `${name} needs a normal unit of its caster's own army to cast on, and this `
+    + "unit's type is Fantastic",
+  0x00659458: name => `${name} needs a normal unit of the enemy army to cast on, and this unit is `
+    + 'Fantastic',
+  0x0053DD2A: name => `only normal units may have ${name} cast on them, and this unit is Fantastic`,
+  0x0053E36D: name => `this unit already has every outcome of ${name}`,
+  0x0053E6AE: name => `${name} cannot be cast on a unit with Cold Immunity`,
+  0x0053E709: name => `${name} cannot be cast on a unit with Fire Immunity`,
+  0x0053E764: name => `${name} cannot be cast on a unit with Poison Immunity`,
+  0x0053E7BF: name => `${name} cannot be cast on a Non-Corporeal unit`,
+  0x0053E81A: name => `${name} cannot be cast on a unit with Stoning Immunity`,
+  0x0053E875: name => `${name} cannot be cast on a unit with Death Immunity`,
+  0x0053E8D0: name => `${name} cannot be cast on a unit with Cold Immunity`,
+  0x0053E951: name => `${name} cannot be cast on a unit with Illusion Immunity`,
+  0x0053E9AC: name => `${name} cannot be cast on a unit with Magic Immunity`,
+  // `CombatSpellEffect`'s resistance roll, as the Rulings take it (native/caster/combat_spells.c).
+  0x005CA0EC: () => "no roll of the die can let this curse land: the unit's resistance to it, "
+    + "with the spell's modifier, is 10 or more",
+  // `WarpCreatureEffect`'s draw, which never picks an outcome the unit already has.
+  0x005C8E8D: name => `this unit already has every outcome of ${name}`,
+  0x005C8EDB: name => `this unit already has ${name}`,
 });
 
 // The no-effect marks of the prepared cards `prepared` (casterPrepareCards), each

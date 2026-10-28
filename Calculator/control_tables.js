@@ -1494,7 +1494,8 @@ const COM2_CONTROLS = Object.freeze([
 //   and -5 (`Units.RecalculateUnits.pas`, region c), then Warp Creature's Resistance outcome.
 // A row marking an outcome of a spell drawn at random (the Chaos Channels and Warp Creature rows)
 // states that its outcome was drawn (CLAUDE.md, *Rulings*); the draw each states is its effect
-// routine's, which is not ported yet.
+// routine's: Warp Creature's `WarpCreatureEffect` (native/caster/combat_spells.c), and Chaos
+// Channels', which is not ported yet.
 const COM2_REQUESTS = Object.freeze([
   ['ccDefense', 93, 'own', 'conversion'], ['ccFireBreath', 93, 'own', 'conversion'],
   ['ccFlight', 93, 'own', 'conversion'], ['undead', 0, 'own', 'marker'],

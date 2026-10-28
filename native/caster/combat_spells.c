@@ -4,10 +4,11 @@
 // `@Combat@humancombatturn` (F856.1.evidence.md, extent 12); the combat target screen
 // `@Spelltargeting@ValidCombatSpellTarget` with `@Combat@Isvalidcombattile` and
 // `@Combat@CombatUnitOnTile` (F856.2.evidence.md); and `@Spells@CombatSpellEffect` ($005C9AAC):
-// its prefix with `GetSpellSaveModifier`, its group 1 and 15 store, the dispatch after it
-// (F250.2.combat.reconstruction.md; F250.2.truesight-continuation.reconstruction.md, the heads at
-// $005CA369) and the common tail every arm joins at $005CBBCA. The dispatch halts NOT_PORTED at each
-// arm it does not port.
+// its prefix with `GetSpellSaveModifier` and the calculated-record immunity refusals, its group 1
+// and 15 store, its resistance roll and curse stores with `WarpCreatureEffect`, the dispatch after
+// them (F250.2.combat.reconstruction.md; F250.2.truesight-continuation.reconstruction.md, the heads
+// at $005CA369) and the common tail every arm joins at $005CBBCA. The dispatch halts NOT_PORTED at
+// each arm it does not port.
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
 // MASTER.CAS's `SMysticSurge` (Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"SMysticSurge = 94;").
@@ -110,7 +111,8 @@ static ScreenResult ValidCombatSpellTarget(CasterEngineState *g,int64_t sp,int64
 // --- `@Spells@CombatSpellEffect` ---
 
 // `@Spells@GetSpellSaveModifier(sp, tu)` ($005C9720..$005C9945): Mislead's count of the caster's
-// Fantastic units in combat, halved; the spell's `savepen`; for a target unit its `Undeadpen` when
+// Fantastic units in combat, halved toward zero (a side holds one card's unit, so the count is at
+// most 1 and the halved count 0); the spell's `savepen`; for a target unit its `Undeadpen` when
 // Undead and its `normalpen` or `fantasticpen`; and a casting unit's `SaveModifier`. Every unit read
 // is the calculated record.
 static int64_t GetSpellSaveModifier(CasterEngineState *g,int64_t sp,int64_t tu){
@@ -141,6 +143,40 @@ static int64_t GetSpellSaveModifier(CasterEngineState *g,int64_t sp,int64_t tu){
   const int64_t i=UnitCaster(g);                                // $005C9919, $005C991E
   if(i>0)NOT_PORTED("GetSpellSaveModifier's casting unit, @Units@SaveModifier ($005C9927..$005C9934)");
   return sm;
+}
+
+// `@Units@ResistanceRoll`'s threshold (native/caster/apply_attack.c).
+static int64_t ResistanceRoll_threshold(CasterEngineState *g,int64_t u,int64_t realm,int64_t save);
+
+// `@Units@ResistanceRoll(u, realm, save, fate, w)` ($00595CEC..$00595DAD) of a curse cast in a
+// request, as the Rulings take it: the roll is taken as having landed, returning a positive margin,
+// unless no face of `Random(10) + 1` exceeds the threshold, the effective resistance plus `save`,
+// where it returns 0 (CLAUDE.md, *Rulings*: unit curses are assumed to have succeeded their
+// resistance roll, and a curse whose roll no die can pass is refused). Fate Mastery's reroll
+// ($00595D4B..$00595DA1), reached with `fate` True for a wizard `w`, rolls against the same
+// threshold, so it lands no roll that no die passes.
+static int64_t ResistanceRoll_cast(CasterEngineState *g,int64_t u,int64_t realm,int64_t save,
+                                   int fate,int64_t w){
+  (void)fate;(void)w;
+  return ResistanceRoll_threshold(g,u,realm,save)<10?1:0;
+}
+
+// `@Spells@WarpCreatureEffect(u)` ($005C8E34..$005C8EFA) on the persistent record's combat layer,
+// with its draw `Random(3)` ($5C8E94) taken as having picked the stated outcome `drawn`, its
+// enchantment (CLAUDE.md, *Rulings*: a spell whose effect is one of several outcomes drawn at random
+// is stated by the control for its outcome). The draw repeats until it picks a clear flag, so an
+// outcome whose flag is set is one it can never produce, and is refused; so is any outcome where all
+// three flags are set, where the routine stores nothing ($5C8E6B..$5C8E8D). Returns 0 where it
+// stored the outcome, else the address of the test that refused it.
+static int64_t WarpCreatureEffect(CasterEngineState *g,int64_t u,int64_t drawn,int32_t cause){
+  ROUTINE();
+  Rec_BaseUnits *p=base_unit(g,u);
+  if(p->CombatEnchantmentFlags[6-1]&&p->CombatEnchantmentFlags[7-1]  // $005C8E6B..$005C8E8D
+     &&p->CombatEnchantmentFlags[8-1])return 0x005C8E8D;
+  if(drawn<6||drawn>8)HALT("WarpCreatureEffect: the stated outcome is no enchantment its draw maps to.");
+  if(p->CombatEnchantmentFlags[drawn-1])return 0x005C8EDB;      // $005C8ED0..$005C8EDB
+  PUT_AT(p,CombatEnchantmentFlags,drawn-1,1,cause,0x005C8EEF);
+  return 0;
 }
 
 // `CombatSpellEffect`'s script bridge ($005C9948..$005C9A28): the nine `SetScriptNumVar` calls (SP,
@@ -176,22 +212,35 @@ static void CombatSpellEffect_dispatch(CasterEngineState *g,int64_t sp){
 
 // `@Spells@CombatSpellEffect(sp)` ($005C9AAC..$005CBC37) on the unit `Vars.SpellTargetUnit`: the
 // cast's flag, the save modifier, the prefix's refusals, the group 1 and 15 store with Mystic
-// Surge's script, the dispatch and the common tail. `cause` is the translation's: the cause of the
-// store the group 1 and 15 arm makes, its request's. Returns 0 where the effect ran, else the
-// address of the refusal that left for the routine's cleanup without it.
-static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause){
+// Surge's script, the resistance roll and curse stores, the dispatch and the common tail. `cause`
+// and `drawn` are the translation's: the cause of the store the effect makes, its request's, and
+// the outcome Warp Creature's draw is taken to have picked. Returns 0 where the effect ran, else the
+// address of the refusal that skipped it: a prefix refusal, which leaves for the routine's cleanup,
+// a failed resistance roll, which joins the common tail without the curse's store, or Warp
+// Creature's refused outcome (WarpCreatureEffect).
+static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,int64_t drawn){
   ROUTINE();
   if(g->Vars.SpellHadEffect)return 0x005C9AE9;                  // $005C9AE1..$005C9AE9
   PUT(&g->Vars,SpellHadEffect,1,CAUSE_COMBAT_CAST,0x005C9AF4);
   const int64_t T=g->Vars.SpellTargetUnit;
-  // `sm` is read only by the arms of groups 16, 13 and 14 and spells 68 and 89.
   int64_t sm=0;                                                 // $005C9AF7
   if(sp!=150)sm=GetSpellSaveModifier(g,sp,T);                   // $005C9AFC, $005C9B10
-  (void)sm;
   const int64_t group=SpellGroup(sp);
+  const int64_t k=spell_index(sp);
+  // The calculated-record immunity refusals, each on a tag of the spell and an immunity of the
+  // target; group 14 and a Nonmagic spell skip the Magic Immunity refusal ($5C9CCE, $5C9CF4).
   if(group==4||group==12||group==13||group==14||group==16       // $005C9B3B..$005C9B4B
-     ||sp==5||sp==68||sp==89)                                   // $005C9B50..$005C9B5D
-    NOT_PORTED("CombatSpellEffect's calculated-record immunity refusals ($005C9B5D..$005C9EBA)");
+     ||sp==5||sp==68||sp==89){                                  // $005C9B50..$005C9B5D
+    const Rec_Units *c=calc_unit(g,T);
+    if(VAR_SPELLTABLE_STONING[k]&&c->stoningimmunity)return 0x005C9BBB;
+    if(group!=4&&VAR_SPELLTABLE_ILLUSION[k]&&c->illusionimmunity)return 0x005C9C43;
+    if(VAR_SPELLTABLE_DEATH[k]&&c->deathimmunity)return 0x005C9CA5;
+    if(group!=14&&!VAR_SPELLTABLE_NONMAGIC[k]&&c->magicimmunity)return 0x005C9D2D;
+    if(VAR_SPELLTABLE_FIRE[k]&&c->Fireimmunity)return 0x005C9D8F;
+    if(VAR_SPELLTABLE_COLD[k]&&c->coldimmunity)return 0x005C9DF1;
+    if(VAR_SPELLTABLE_POISON[k]&&c->poisonimmunity)return 0x005C9E53;
+    if(VAR_SPELLTABLE_CORPOREAL[k]&&c->noncorporeal)return 0x005C9EB5;
+  }
   if(sp==134&&calc_unit(g,T)->EnchantmentFlags[26-1])return 0x005C9EFA;  // $005C9EBF..$005C9EFF
   if(sp==64&&calc_unit(g,T)->EnchantmentFlags[26-1])return 0x005C9F3C;   // $005C9F04..$005C9F41
   if(group==15||group==1){                                      // $005C9F46..$005C9F90
@@ -204,8 +253,32 @@ static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause){
     // (F855.evidence.md, `@Vars@MysticSurgeScript`).
     if(sp==SP_MYSTIC_SURGE)SpellMysticSurge_CAS(g,T);           // $005C9FDB
   }
-  if(group==16||group==13||group==14||sp==68||sp==89)           // $005CA006..$005CA082
-    NOT_PORTED("CombatSpellEffect's resistance roll and curse stores ($005CA088..$005CA364)");
-  CombatSpellEffect_dispatch(g,sp);                             // $005CA369
+  if(!(group==16||group==13||group==14||sp==68||sp==89)){       // $005CA006..$005CA082
+    CombatSpellEffect_dispatch(g,sp);                           // $005CA369
+    return 0;
+  }
+  // The resistance roll in the spell's realm, with the caster `@Vars@Caster` for Fate Mastery;
+  // group 14 casts none.
+  if(group!=14                                                  // $005CA088..$005CA0AC
+     &&ResistanceRoll_cast(g,T,VAR_SPELLTABLE_REALM[k],sm,1,g->Vars.Caster)<=0){  // $005CA0E5, $005CA0EC
+    CombatSpellEffect_common_tail(g,sp);                        // $005CBBCA
+    return 0x005CA0EC;
+  }
+  if(sp==68)NOT_PORTED("CombatSpellEffect's arm for spell 68 ($005CA0F2..$005CA128)");
+  if(sp==5)NOT_PORTED("CombatSpellEffect's arm for spell 5 ($005CA12D..$005CA193)");
+  if(sp==89){                                                   // $005CA198
+    const int64_t refused=WarpCreatureEffect(g,T,drawn,cause);  // $005CA1A5
+    if(refused)return refused;
+    CombatSpellEffect_common_tail(g,sp);                        // $005CBBCA
+    return 0;
+  }
+  const int64_t e=SpellIDToUnitEnchantment(sp);                 // $005CA1B2
+  if(e<1||e>100)HALT("CombatSpellEffect: the curse's enchantment is outside "
+    "CombatEnchantmentFlags[1..100] (BoundErr, $005CA1BD).");
+  PUT_AT(base_unit(g,T),CombatEnchantmentFlags,e-1,1,cause,0x005CA1F0);
+  if(sp==46)NOT_PORTED("CombatSpellEffect's arm for spell 46 after its store ($005CA1F8..$005CA2E7)");
+  if(sp==172||sp==73)
+    NOT_PORTED("CombatSpellEffect's word copy for spells 172 and 73 ($005CA2EF..$005CA35C)");
+  CombatSpellEffect_common_tail(g,sp);                          // $005CBBCA
   return 0;
 }

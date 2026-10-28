@@ -316,10 +316,13 @@ request's outcome its last admitting stage's. The screens (`native/caster/spellt
 helpers are `F464.1.evidence.md`. An overland request calls `SpellEffect`. A combat request
 (`native/caster/combat_spells.c`) states `@Vars@Caster`, runs `ValidCombatSpellTarget` on the
 unit's square (arm 1; arms 2–10 halt NOT_PORTED) and `CombatSpellEffect`: its prefix with
-`GetSpellSaveModifier`, the group 1/15 store with Mystic Surge's `SpellMysticSurge.CAS` tail
-(`SETCOMBATENCHANTMENTFLAG`, `F464.2.evidence.md`) and the common tail; the curse, group 4/12/10
-and special-id arms halt NOT_PORTED. Haste, Mystic Surge and Discipline cast in combat are
-executed; Discipline (group 15) does not reach `ValidUnitSpellTarget`'s immunity tail (groups 4,
+`GetSpellSaveModifier` and the immunity refusals, the group 1/15 store with Mystic Surge's
+`SpellMysticSurge.CAS` tail (`SETCOMBATENCHANTMENTFLAG`, `F464.2.evidence.md`), the resistance
+roll (taken as landed unless no die can pass) and curse stores with `WarpCreatureEffect` (its draw
+the request's stated outcome, `drawn`), and the common tail; spells 5, 68, 46, 172 and 73's curse
+arms and the group 4/12/10 and special-id arms halt NOT_PORTED. Haste, Mystic Surge, Discipline
+cast in combat, Mind Storm, the Warp Creature outcomes, Vertigo, Weakness, Black Sleep, Shatter
+and Mislead are executed; Black Prayer (group 10) is not; Discipline (group 15) does not reach `ValidUnitSpellTarget`'s immunity tail (groups 4,
 13, 14, 16 and slots 5, 68, 89). `InitializeCombatSpellcasting` is not made but for its
 `SpellHadEffect` clear. Not ported: the Undead marker's
 stage, the Animated earlier control and row, the combat-stage returns, the requests of a

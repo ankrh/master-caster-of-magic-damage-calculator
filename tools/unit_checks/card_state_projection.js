@@ -322,7 +322,35 @@ function runCasterTranslationChecks(ctx) {
   '[3,[[1,0,2]]]', 'Crusade and the Warlord retort raise the level, and the received holy bonus '
     + "enters the aura table for card a's side");
   runCasterCombatRequestChecks(read, version);
+  runCasterCurseChecks(read, version);
   runCasterCustomCardChecks(read, version);
+}
+
+// The curses (native/caster/combat_spells.c): `CombatSpellEffect`'s curse stores on the persistent
+// record's combat layer and Warp Creature's stated outcomes, as Caster.exe's own run of the same
+// casts leaves them (tools/caster_oracle.py), on both cards; the target screen's immunity
+// refusal; and the resistance roll that no die can pass, refused as the Rulings state.
+function runCasterCurseChecks(read, version) {
+  const curses = { mindStorm: true, warpResist: true, warpAttack: true, warpDefense: true,
+    vertigo: true, weakness: true, blackSleep: true, shatter: true, mislead: true };
+  const states = read('presetToCardState')('casterCurses', { version, aUnitName: 'Berserkers',
+    bUnitName: 'Golem', a: { abilities: curses },
+    b: { abilities: { warpAttack: true, vertigo: true, weakness: true, blackSleep: true } } });
+  const prepared = read('engineRoutines')(version).prepareCards(states.a, states.b,
+    states.globals);
+  const flags = record => [...record.CombatEnchantmentFlags].flatMap((f, i) => (f ? [i + 1] : []));
+  const pa = prepared.a.state, pb = prepared.b.state;
+  const u = pa.Units[0];
+  assertEqual(JSON.stringify([[...pa.outcome].slice(0, 9), [...pa.outcome_caster].slice(0, 9),
+    flags(pa.BaseUnits[0]), u.attack, u.defense, u.resistance, u.hitchance, u.defendchance]),
+  JSON.stringify([Array(9).fill(1), Array(9).fill(1), [6, 7, 8, 11, 13, 14, 25, 46, 58],
+    -1, -1, -1, 15, 23]),
+  "every curse card b's side casts lands on card a's Berserkers, and their stat blocks apply");
+  assertEqual(JSON.stringify([[...pb.outcome].slice(0, 4),
+    [...pb.outcome_site].slice(0, 4), flags(pb.BaseUnits[1])]),
+  JSON.stringify([[2, 2, 1, 2], [0x005CA0EC, 0x005CA0EC, 0, 0x0053E875], [13]]),
+  "on card b's Golem, resistance 15, no die lands Warp Creature or Vertigo, Weakness lands, and "
+    + 'Death Immunity refuses Black Sleep');
 }
 
 // The combat requests (native/caster/combat_spells.c): `CombatSpellEffect`'s group 1 and 15 store
