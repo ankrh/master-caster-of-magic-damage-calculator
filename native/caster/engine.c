@@ -3,8 +3,8 @@
 // header, the shared boundary, arena, recorder and record store (native/common/), the
 // translation's engine state, the unit recalculation, the unit-creation routines, the
 // `UNITS.INI` loader, the spell effects, the scripts they run, the combat start, the overland
-// cast, the requests' admission screens and runner, and the preparation sequence. One module is
-// built per version it serves from these sources, with BUILD
+// cast, the requests' admission screens, the combat cast and the runner, and the preparation
+// sequence. One module is built per version it serves from these sources, with BUILD
 // defined to that version's token, by tools/build_native.js, which ships each as
 // Calculator/caster_engine_<build>.wasm.js; the builds and the versions they serve are
 // CASTER_ENGINE_BUILDS (Calculator/caster_module.js). The other engine's unity build is
@@ -44,8 +44,9 @@ static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U);
 #include "combat_start.c"
 // The overland cast reads `Seaworthy` (native/caster/combat_start.c).
 #include "spelleffect.c"
-// The admission screens and the request runner the preparation runs.
+// The admission screens, the combat cast and the request runner the preparation runs.
 #include "spelltargeting.c"
+#include "combat_spells.c"
 #include "requests.c"
 #include "prepare.c"
 #include "../solver_core/frontier.c"

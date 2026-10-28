@@ -321,7 +321,41 @@ function runCasterTranslationChecks(ctx) {
     wa.Aura.slice(0, wa.Vars.AuraCount).map(entry => [entry.kind, entry.owner, entry.value])]),
   '[3,[[1,0,2]]]', 'Crusade and the Warlord retort raise the level, and the received holy bonus '
     + "enters the aura table for card a's side");
+  runCasterCombatRequestChecks(read, version);
   runCasterCustomCardChecks(read, version);
+}
+
+// The combat requests (native/caster/combat_spells.c): `CombatSpellEffect`'s group 1 and 15 store
+// on the persistent record and Mystic Surge's script tail, as Caster.exe's own run of the same
+// casts leaves them (tools/caster_oracle.py), on both cards; SpellInvalidConditions' test of a
+// normal unit of the caster's side refusing Discipline on a Fantastic unit; and Discipline cast
+// overland, whose layer differs.
+function runCasterCombatRequestChecks(read, version) {
+  const marked = { haste: true, mysticSurge: true, discipline: 'combat' };
+  const states = read('presetToCardState')('casterCombatRequests', { version,
+    aUnitName: 'Paladins', bUnitName: 'Hell Hounds', a: { level: 'elite', abilities: marked },
+    b: { abilities: marked } });
+  const prepared = read('engineRoutines')(version).prepareCards(states.a, states.b,
+    states.globals);
+  const flags = record => [15, 32, 56, 62].map(e => record.CombatEnchantmentFlags[e - 1]);
+  const pa = prepared.a.state, pb = prepared.b.state;
+  assertEqual(JSON.stringify([[...pa.outcome].slice(0, 3), flags(pa.BaseUnits[0]),
+    pa.Units[0].combatmaxmoves, pa.Units[0].negatefirststrike, pa.Units[0].defense]),
+  '[[1,1,1],[1,1,1,1],28,1,12]', "Haste, Mystic Surge and Discipline cast in combat store their "
+    + "combat enchantments and Mystic Surge's No Heal on card a's elite Paladins");
+  assertEqual(JSON.stringify([[...pb.outcome].slice(0, 3), pb.outcome_site[2], flags(pb.BaseUnits[1]),
+    pb.Units[1].combatmaxmoves]), `[[1,1,2],${0x006594CC},[1,1,0,1],24]`,
+  "card b's Hell Hounds take Haste and Mystic Surge, and SpellInvalidConditions refuses "
+    + 'Discipline, a group 15 spell, for want of a normal unit of its side');
+  const overland = read('presetToCardState')('casterDisciplineOverland', { version,
+    aUnitName: 'Paladins', bUnitName: 'Paladins',
+    a: { level: 'elite', abilities: { discipline: 'overland' } } });
+  const po = read('engineRoutines')(version).prepareCards(overland.a, overland.b,
+    overland.globals).a.state;
+  assertEqual(JSON.stringify([po.outcome_overland[0], po.BaseUnits[0].OverlandEnchantmentFlags[55],
+    po.BaseUnits[0].CombatEnchantmentFlags[55], po.Units[0].negatefirststrike]), '[1,1,0,0]',
+  'Discipline cast overland stores the overland layer, whose level 4 tier is not Negate First '
+    + 'Strike');
 }
 
 // A custom CoM2 card: the section the translation states, the row `@Init@LoadUnitsINI` builds

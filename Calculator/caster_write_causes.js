@@ -179,6 +179,8 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   { key: 'resistMagic', kind: 'change', label: 'Resist Magic' },
   { key: 'bless', kind: 'change', label: 'Bless' },
   { key: 'spellLock', kind: 'change', label: 'Spell Lock' },
+  // `@Spells@CombatSpellEffect`'s bookkeeping of a combat cast: its `SpellHadEffect` flag.
+  { key: 'combatCast', kind: 'reset', label: 'Combat spell cast' },
 ].map(cause => Object.freeze(cause)));
 
 // The C name of the cause `key`: its key in upper snake case.

@@ -32,7 +32,8 @@
 //   (`Units.RecalculateUnits.pas`, `inferred_StrategicSuppressAirAndInvisibility`), and
 //   `GD.TimeStopCounter`, GD+`$AF90AC8`, which `TimeStop` clears; `Vars.SpellTargetUnit` and
 //   `SpellHadEffect` are `[$0070802C]^` and `[$007096E4]^`, which `SpellEffect` reads and writes
-//   (`F250.2.truesight-continuation.reconstruction.md`, `F273.1b.reconstruction.md`). A field is
+//   (`F250.2.truesight-continuation.reconstruction.md`, `F273.1b.reconstruction.md`), and
+//   `Vars.Caster`, `[$007084BC]^`, the caster `MainCaster` reads (`F856.1.evidence.md`). A field is
 //   named by its C identifier: the layout's member path with each `[k].` and
 //   `.` written `_k_` and `_` (`equip[1].it` is `equip_1_it`), and keeps the path as `path`.
 // - CASTER_NATIVE_RECORD_STRUCTS: one struct per family, Rec_<family>: its head (RecordHead) at
@@ -73,7 +74,8 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
       global('DebugInvis', 0, 1, 'u'), global('Attacker', 0, 4, 's'),
       global('Defender', 0, 4, 's'), global('CombatCity', 0, 4, 's'),
       global('CombatNode', 0, 4, 's'), global('Destructionrate', 0, 4, 's'),
-      global('SpellTargetUnit', 0, 4, 's'), global('SpellHadEffect', 0, 1, 'u')],
+      global('SpellTargetUnit', 0, 4, 's'), global('SpellHadEffect', 0, 1, 'u'),
+      global('Caster', 0, 4, 's')],
     CD: from('CombatdataT', ['CombatEnchantments', 'DefenderIsland', 'Attackerisland',
       'DefenderSight', 'AttackerSight', 'CastingAvailable', 'Turn', 'LastAIAction',
       'attackerturn', 'Selectedunit', 'allimmobilized', 'Wallstate', 'CombatEndPhase', 'HadesID',
@@ -148,11 +150,12 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 //   `Combat.DamageHandling.pas`, var sections), with `@Vars@SpellTable[0]`'s Poison, Fire and Cold
 //   tags, which `EffectiveDefense` reads for an `ApplyAttack` call's spell ID 0; and
 //   `@Vars@SpellTable[0..400]`'s members CASTER_SPELL_TABLE_MEMBERS, which `SpellEffect`,
-//   `OverlandBaseCost`, `IsOverlandSpell` and the admission screens read
-//   (native/caster/spelleffect.c, native/caster/spelltargeting.c), as VAR_SPELLTABLE_<MEMBER>[sp].
+//   `OverlandBaseCost`, `IsOverlandSpell`, the admission screens and `GetSpellSaveModifier` read
+//   (native/caster/spelleffect.c, native/caster/spelltargeting.c, native/caster/combat_spells.c),
+//   as VAR_SPELLTABLE_<MEMBER>[sp].
 const CASTER_SPELL_TABLE_MEMBERS = Object.freeze(['SpellGroup', 'Loc', 'CCost', 'Illusion',
   'Poison', 'Fire', 'Cold', 'Missile', 'Stoning', 'Death', 'Nonmagic', 'Corporeal', 'Nonhero',
-  'EnchantmentID']);
+  'EnchantmentID', 'savepen', 'Undeadpen', 'fantasticpen', 'normalpen']);
 const CASTER_NATIVE_UNIT_TEMPLATES = (() => {
   const rows = COM2_UNIT_TYPES.map((row, t) => {
     if (row.type !== t) throw new Error(`Native templates: row ${t} is type ${row.type}.`);
@@ -255,7 +258,7 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
   CAS_BALCHEMISTGUILD: 19, CAS_OREMITHRIL: 4, CAS_OREADAMANTIUM: 3, CAS_OREORIHALCON: 5,
   CAS_GEDOOMMASTERY: 12, CAS_CEALTAROFBATTLE: 25, CAS_BWARCOLLEGE: 7, CAS_BBARRACKS: 3,
   CAS_ENCMAGIC: 1, CAS_ENCMITHRIL: 2, CAS_ENCADAMANT: 3, CAS_ENCORIHALCON: 4, CAS_ABASE: 1,
-  CAS_ALEVEL: 26,
+  CAS_ALEVEL: 26, CAS_ENCNOHEAL: 62,
 });
 
 // --- A `UNITS.INI` section ---
@@ -318,9 +321,10 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   `control_tables.js`), the rest zero requests; each a CasterRequest: its spell (0 for the Undead
 //   marker), the side it targets, 0 for card a's and 1 for card b's, or -1 for a marked global,
 //   whether it is beneficial (cast by the targeted side's player) or a curse (cast by the other),
-//   whether it is a conversion, whether it is the Undead marker, and the write cause its effect's
-//   stores name (CASTER_REQUEST_CAUSES, `caster_translate.js`), CAUSE_<name>. A request's key stays
-//   in JavaScript, which names an outcome by its request's index;
+//   whether it is a conversion, whether it is the Undead marker, the write cause its effect's
+//   stores name (CASTER_REQUEST_CAUSES, `caster_translate.js`), CAUSE_<name>, and whether its card
+//   states it cast in combat where the spell can also be cast overland. A request's key stays in
+//   JavaScript, which names an outcome by its request's index;
 // - bad_moon, good_moon and nature_conjunction: whether each of those events is under way
 //   (`GD.Events[5]`, `[4]` and `[3]`);
 // - received: the card's stated strongest contributions of the off-card units of its original side
@@ -365,7 +369,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
   const request = nativeLayout({ name: 'CasterRequest', members: [
     at('spell', 'int16', { min: 0, max: 400 }), at('side', 'int8', { min: -1, max: 1 }),
     flag('beneficial'), flag('conversion'), flag('undead_marker'),
-    at('cause', 'uint8', { min: 1, max: CASTER_NATIVE_WRITE_CAUSES.length }),
+    at('cause', 'uint8', { min: 1, max: CASTER_NATIVE_WRITE_CAUSES.length }), flag('combat'),
   ] });
   const input = nativeLayout({ name: 'CasterPreparation', members: [
     at('card', 'uint8', { max: 1 }), at('type', 'int16', { min: 0,

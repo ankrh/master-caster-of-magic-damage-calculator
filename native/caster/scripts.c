@@ -2,8 +2,9 @@
 // label (a script with no label is one function), with the interpreter's statement and function
 // arms they reach as compiled routines of their own: `CreateUnit.CAS`, which `Newunitfromcity`
 // runs (F854.1.evidence.md), its SETENCHANTMENTFLAG and SETSTAT arms (F854.3a.evidence.md) and
-// its function arms (F854.3c.evidence.md). A condition reads as F854.3b and F854.3d read it:
-// integer comparison, `%AND` and `%OR` evaluating both operands, and `IF` taking its block when
+// its function arms (F854.3c.evidence.md); and `SpellMysticSurge.CAS`, which `CombatSpellEffect`
+// runs, with its SETCOMBATENCHANTMENTFLAG arm (F464.2.evidence.md). A condition reads as F854.3b
+// and F854.3d read it: integer comparison, `%AND` and `%OR` evaluating both operands, and `IF` taking its block when
 // the condition is true; every operand reads memory only, so the order of evaluation changes no
 // truth value (F854.3c.evidence.md, *Findings*). The constants are MASTER.CAS's
 // (CASTER_NATIVE_SCRIPT_CONSTANTS, Calculator/caster_abi.js).
@@ -108,6 +109,21 @@ static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t stat,int64_t b,in
   if(v<1||v>20)HALT("SETSTAT: ExpToLevel[v] is outside its [1..20].");
   PUT(rec,experience,VAR_EXPTOLEVEL[v-1],CAUSE_CITY_PRODUCTION,0x0058DE32);
 }
+// SETCOMBATENCHANTMENTFLAG u, f, b, v ($0058B506..$0058B685, F464.2.evidence.md): `ord(v <> 0)`
+// into `BaseUnits[u].CombatEnchantmentFlags[f]` when b = 1, else into
+// `Units[u].CombatEnchantmentFlags[f]`. `cause` is the script's.
+static void Run_SETCOMBATENCHANTMENTFLAG(CasterEngineState *g,int64_t u,int64_t f,int64_t b,
+                                         int64_t v,int32_t cause){
+  ROUTINE();
+  if(f<1||f>100)HALT("SETCOMBATENCHANTMENTFLAG: the flag is outside CombatEnchantmentFlags[1..100].");
+  if(b==1){
+    if(v==0)PUT_AT(base_unit(g,u),CombatEnchantmentFlags,f-1,0,cause,0x0058B5AB);
+    else PUT_AT(base_unit(g,u),CombatEnchantmentFlags,f-1,1,cause,0x0058B5EE);
+  }else{
+    if(v==0)PUT_AT(calc_unit(g,u),CombatEnchantmentFlags,f-1,0,cause,0x0058B635);
+    else PUT_AT(calc_unit(g,u),CombatEnchantmentFlags,f-1,1,cause,0x0058B678);
+  }
+}
 // APPLYCHAOSCHANNEL u.
 static void Run_APPLYCHAOSCHANNEL(CasterEngineState *g,int64_t u){
   (void)g;(void)u;
@@ -152,4 +168,15 @@ static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U){
     else if(script_ISBUILT(g,C,CAS_BWARCOLLEGE))Run_SETSTAT(g,U,CAS_ALEVEL,CAS_ABASE,3);
     else if(script_ISBUILT(g,C,CAS_BBARRACKS))Run_SETSTAT(g,U,CAS_ALEVEL,CAS_ABASE,2);
   }
+}
+
+// `Reference docs/Script source/CoM2 1.05.11 base/SpellMysticSurge.CAS`, whole, with TU the target
+// unit (`CombatSpellEffect`'s SetScriptNumVar, $005C9FF3).
+static void SpellMysticSurge_CAS(CasterEngineState *g,int64_t TU){
+  ROUTINE();
+  // Reference docs/Script source/CoM2 1.05.11 base/SpellMysticSurge.CAS~"LOOP {"
+  // The loop's random draws are not modelled: every draw is taken to write nothing (CLAUDE.md,
+  // *Deliberate deviations*: modern Mystic Surge's random draws are not modelled).
+  // Reference docs/Script source/CoM2 1.05.11 base/SpellMysticSurge.CAS~"SETCOMBATENCHANTMENTFLAG TU,EncNoHeal,ABase,1;"
+  Run_SETCOMBATENCHANTMENTFLAG(g,TU,CAS_ENCNOHEAL,CAS_ABASE,1,CAUSE_MYSTIC_SURGE);
 }

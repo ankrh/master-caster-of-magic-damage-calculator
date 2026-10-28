@@ -303,8 +303,9 @@ The request list is `COM2_REQUESTS` (`Calculator/control_tables.js`), packed by
 the overland group 1/15 enchantments (family D: Resist Elements, Elemental Armor, Iron Skin, Resist
 Magic, Guardian Wind, Invisibility, Magic Immunity, True Sight, Bless, Lionheart, Invulnerability,
 Cloak of Fear, Immolation, Endurance, Land Linking, Focus Magic, Spell Lock, Holy Weapon, Holy
-Armor, Flame Blade, overland Discipline, Heroism, Flight), each with its write cause
-(`CASTER_REQUEST_CAUSES`), refused on card b's side (`Checkfordrowning` recalculates card a's
+Armor, Flame Blade, overland Discipline, Heroism, Flight) and the combat ones (family E: Haste,
+Mystic Surge, Discipline cast in combat), each with its write cause (`CASTER_REQUEST_CAUSES`);
+the overland ones are refused on card b's side (`Checkfordrowning` recalculates card a's
 empty slot, halting at `ApplyLevelBonus` on level 0; a translation-convention decision is open)
 and on water for a unit without Sailing (`UnitDies`). Their outcomes are published as no-effect
 marks (`casterNoEffectMarks`, `caster_prepare.js`). The runner (`native/caster/requests.c`) runs the overland stages with their conversion re-runs
@@ -312,8 +313,15 @@ and the combat stage before the `CombatEndTurn` that starts card A's half-turn, 
 request's outcome its last admitting stage's. The screens (`native/caster/spelltargeting.c`) are
 `SpellInvalidConditions`, both arms, with C1a and O1b passing, and the whole
 `ValidUnitSpellTarget` with `Immunitycheck` true; `IsOverlandSpell` and the enchantment-ID
-helpers are `F464.1.evidence.md`. An overland request calls `SpellEffect`. Not ported: the
-combat target screen (`ValidCombatSpellTarget`) and `CombatSpellEffect`, the Undead marker's
+helpers are `F464.1.evidence.md`. An overland request calls `SpellEffect`. A combat request
+(`native/caster/combat_spells.c`) states `@Vars@Caster`, runs `ValidCombatSpellTarget` on the
+unit's square (arm 1; arms 2–10 halt NOT_PORTED) and `CombatSpellEffect`: its prefix with
+`GetSpellSaveModifier`, the group 1/15 store with Mystic Surge's `SpellMysticSurge.CAS` tail
+(`SETCOMBATENCHANTMENTFLAG`, `F464.2.evidence.md`) and the common tail; the curse, group 4/12/10
+and special-id arms halt NOT_PORTED. Haste, Mystic Surge and Discipline cast in combat are
+executed; Discipline (group 15) does not reach `ValidUnitSpellTarget`'s immunity tail (groups 4,
+13, 14, 16 and slots 5, 68, 89). `InitializeCombatSpellcasting` is not made but for its
+`SpellHadEffect` clear. Not ported: the Undead marker's
 stage, the Animated earlier control and row, the combat-stage returns, the requests of a
 Combat Summoned unit, Wraith Form and Destiny (their `SpellEffect` bodies), and Blood Lust (group
 1, the generic arm, as a conversion).

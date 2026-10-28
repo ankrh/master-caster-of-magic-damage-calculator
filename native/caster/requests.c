@@ -5,10 +5,11 @@
 // (CLAUDE.md, *Rulings*: in CoM2 a request's admission runs the human's cast; *Architecture*: an
 // effect is applied by calling the routine the engine applies it with, followed by its caller's
 // continuation). The screens are native/caster/spelltargeting.c's. The overland effect is
-// `SpellEffect` (native/caster/spelleffect.c), which halts at every arm it does not port; the
-// combat effect, the Undead marker and the combat-stage returns are not ported yet
-// (`combat_effect`, `undead_marker`, `combat_return`). The translation's support table lists the
-// requests the module executes (CASTER_SUPPORT_TABLES, Calculator/caster_translate.js).
+// `SpellEffect` (native/caster/spelleffect.c) and the combat effect `CombatSpellEffect`
+// (native/caster/combat_spells.c), each of which halts at every arm it does not port; the Undead
+// marker and the combat-stage returns are not ported yet (`undead_marker`, `combat_return`). The
+// translation's support table lists the requests the module executes (CASTER_SUPPORT_TABLES,
+// Calculator/caster_translate.js).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
 static void request_outcome(CasterEngineState *g,int r,int outcome,int64_t site,int stage,
@@ -70,20 +71,20 @@ static int overland_effect(CasterEngineState *g,int64_t sp,int64_t w,int64_t u,i
   return 1;
 }
 
-// The effect of a combat request admitted on unit `u`, cast by `w`: `@Spells@CombatSpellEffect(sp)`
-// ($005C9AAC, F250.2.combat.reconstruction.md), with `@Vars@Caster` the caster's player and
-// `TargetIndex` the unit. Returns whether it stored the effect.
-static int combat_effect(CasterEngineState *g,int64_t sp,int64_t w,int64_t u){
-  (void)g;(void)w;(void)u;
-  NOT_PORTED_VALUE("@Spells@CombatSpellEffect ($005C9AAC) for a combat request of spell %d",sp);
-}
-
-// The combat target screen of request spell `sp` on unit `u` for caster `w`:
-// `@Spelltargeting@ValidCombatSpellTarget(sp, cox, coy)` ($0053C754, F264.1.evidence.md, its head;
-// P2.1.reconstruction.md, the arms after it), which calls ValidUnitSpellTarget for a unit spell.
-static ScreenResult ValidCombatSpellTarget(CasterEngineState *g,int64_t sp,int64_t w,int64_t u){
-  (void)g;(void)w;(void)u;
-  NOT_PORTED_VALUE("@Spelltargeting@ValidCombatSpellTarget ($0053C754) for spell %d",sp);
+// The effect of a combat request admitted on its target `SpellTargetUnit`:
+// `@Spells@CombatSpellEffect(sp)` (native/caster/combat_spells.c), which the cast's animation runs
+// once the cast has started (F250.4.modern.evidence.md: the completed animation runs it with
+// `SpellBeingCast`). The cast's start, `InitializeCombatSpellcasting` (F856.5.evidence.md), is not
+// made but for its clear of `SpellHadEffect` ($005CC4C0): its cost stores the caster's `Mana` and
+// `Combatskill`, which no ported routine reads; its counter rolls are taken as failed (CLAUDE.md,
+// *Rulings*: a marked effect states that its cast landed); its clear of `CastingAvailable` is
+// undone by the `CombatEndTurn` that follows the combat stage ($005BBAC9); and its
+// `LastAISpellTurn` store is read by no ported routine. Its stores name the request's `cause`.
+// Returns 0 where the effect ran, else the address of the refusal that skipped it.
+static int64_t combat_effect(CasterEngineState *g,int64_t sp,int32_t cause){
+  PUT_STATED(&g->Vars,SpellHadEffect,0,CAUSE_CONVENTION,
+    "convention:a request's cast starts as InitializeCombatSpellcasting leaves it");
+  return CombatSpellEffect(g,sp,cause);
 }
 
 // The Undead marker's stage (CLAUDE.md, *Rulings*: the CoM2 Undead marker): its admission, of a unit
@@ -130,29 +131,42 @@ static int run_overland_request(CasterEngineState *g,const CasterPreparation *in
 
 // One run of request `r` as a combat cast from the stage `stage`: `SpellInvalidConditions` (its
 // combat arm) and `ValidCombatSpellTarget` judge it for its caster, and an admitted cast's effect
-// is `CombatSpellEffect`'s. Returns whether the cast stored its effect.
+// is `CombatSpellEffect`'s. The cast is the human's on the target's square: `@Vars@Caster` is the
+// caster's player (CLAUDE.md, *Rulings*: the screens take the caster's side's player in place of
+// the 0 the human's cast passes), the screen is called on the unit's combat square, and the target
+// unit is the one there, as the targeting handler stores it (`SetSpellTargetUnit(CombatUnitOntile(
+// tx, ty))`, $006D755C, F853.evidence.md T2). A result of 0 or more admits the target. Returns
+// whether the cast stored its effect.
 static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,int r,int stage){
   const CasterRequest *rq=&in->requests[r];
   int64_t u=request_target(in,rq);
   int64_t w=request_caster(in,rq);
+  PUT_STATED(&g->Vars,Caster,w,CAUSE_CONVENTION,"convention:a request's caster is its side's player");
+  const int64_t x=base_unit(g,u)->cox,y=base_unit(g,u)->coy;
   ScreenResult screen=SpellInvalidConditions(g,rq->spell,w);
-  if(screen.result)screen=ValidCombatSpellTarget(g,rq->spell,w,u);
+  if(screen.result)screen=ValidCombatSpellTarget(g,rq->spell,x,y);
   else screen.result=-1;
-  if(screen.result!=SPT_VALID){
-    if(g->outcome[r]!=REQUEST_OUTCOME_STORED)
-      request_outcome(g,r,REQUEST_OUTCOME_REFUSED,screen.site,stage,w,0);
-    return 0;
+  if(screen.result>=0){
+    PUT_STATED(&g->Vars,SpellTargetUnit,CombatUnitOnTile(g,x,y),CAUSE_CONVENTION,
+      "convention:a request's target is the unit on the card's unit's square");
+    const int64_t refused=combat_effect(g,rq->spell,rq->cause);
+    if(!refused){
+      request_outcome(g,r,REQUEST_OUTCOME_STORED,0,stage,w,0);
+      return 1;
+    }
+    screen.site=refused;
   }
-  if(!combat_effect(g,rq->spell,w,u))HALT("run_combat_request: the effect stored nothing.");
-  request_outcome(g,r,REQUEST_OUTCOME_STORED,0,stage,w,0);
-  return 1;
+  if(g->outcome[r]!=REQUEST_OUTCOME_STORED)
+    request_outcome(g,r,REQUEST_OUTCOME_REFUSED,screen.site,stage,w,0);
+  return 0;
 }
 
 // Whether request `r` is cast overland: a spell that can be cast overland is modelled as an
-// overland cast, and one that cannot as a combat cast (CLAUDE.md, *Rulings*). The Undead marker
-// is no cast, and a marked global is a combat enchantment.
+// overland cast, and one that cannot as a combat cast (CLAUDE.md, *Rulings*), except where the card
+// states it cast in combat (`combat`: CoM2 Discipline's card states the layer, CLAUDE.md,
+// *Rulings*). The Undead marker is no cast, and a marked global is a combat enchantment.
 static int request_is_overland(const CasterRequest *rq){
-  return !rq->undead_marker&&rq->side!=-1&&IsOverlandSpell(rq->spell);
+  return !rq->undead_marker&&rq->side!=-1&&!rq->combat&&IsOverlandSpell(rq->spell);
 }
 // Whether request `r` is a conversion of the combat stage, Raise Dead or Animate Dead (CLAUDE.md,
 // *Rulings*).
