@@ -1,12 +1,21 @@
 #!/usr/bin/env node
 'use strict';
 
-// The DOS engine port's write-site check, run by `npm run citations`. Every record store the DOS
+// The engine ports' write-site check, run by `npm run citations`. Every record store an engine
 // module makes goes through its recorder (`native/common/record_store.c`), and every value it
-// traces is listed, with the site `<routine>@<build>:<address>`. A site resolves when the reconstruction of
-// `<routine>` in `Reference docs/DOS reconstructed/*.c` carries, inside that routine's
-// definition, an address annotation for `<build>` naming `<address>`: a single address, or an
-// address inside an annotated range.
+// traces is listed, with the site `<routine>@<build>:<address>`. A DOS site resolves when the
+// reconstruction of `<routine>` in `Reference docs/DOS reconstructed/*.c` carries, inside that
+// routine's definition, an address annotation for `<build>` naming `<address>`: a single address,
+// or an address inside an annotated range.
+//
+// A Caster site (`<routine>@com2:<address>`, the module's files under native/caster/, whose unity
+// build is native/caster/engine.c and whose one build's addresses are Caster.exe's virtual
+// addresses) resolves when a reference document under `Reference docs/Caster binary/` has a line
+// naming an extent `$<start>..$<end>` that holds the address beside the routine, every
+// `_`-separated part of the C function's name standing there as a word (`Run_SETSTAT` on the line
+// of `@Scripts@Run`'s `SETSTAT` arm), and that document annotates the address itself as a `$`
+// literal (`$5968CC` and `$005968CC` name one address). Its stores' causes are the Caster header's
+// (native/caster/caster_native.h).
 //
 // Every routine site in the DOS module's C files (nativeCFiles) is collected: each use of a site
 // macro (`PUT`, `PUT_AT`,
@@ -44,7 +53,8 @@ const reconstructionDir = path.join(repoRoot, 'Reference docs', 'DOS reconstruct
 const nativeDir = path.join(repoRoot, 'native');
 // The DOS module's C files: those under native/ and its subdirectories but the Caster engine's
 // unity build directory (native/caster/), as paths relative to native/ with `/` separators, sorted.
-const OTHER_ENGINE_DIRECTORIES = Object.freeze(['caster/']);
+const CASTER_DIRECTORY = 'caster/';
+const OTHER_ENGINE_DIRECTORIES = Object.freeze([CASTER_DIRECTORY]);
 function nativeCFiles() {
   const files = [];
   (function walk(dir, prefix) {
@@ -60,7 +70,8 @@ function nativeCFiles() {
 }
 
 // The build tokens a site names, and the token the reconstruction's annotations use for them.
-const BUILD_ANNOTATION = Object.freeze({ mom131: '131', mom160: '160', com1: 'com1' });
+const BUILD_ANNOTATION = Object.freeze({ mom131: '131', mom160: '160', com1: 'com1',
+  com2: 'com2' });
 const BUILDS = Object.keys(BUILD_ANNOTATION).join('|');
 const SITE_RE = new RegExp(`^([A-Za-z_]\\w*)@(${BUILDS}):(0x[0-9A-F]+)$`);
 
@@ -140,7 +151,8 @@ function annotationsIn(commentText, cp160) {
 // The build tokens of the `#if BUILD == ...` branches (`native/engine.c`; the reconstruction's
 // README, *One source, three builds*), their values, and the site build each names.
 const BUILD_TOKENS = Object.freeze({ MOM131: 1, CP160: 2, COM1: 3 });
-const SITE_BUILD = Object.freeze({ MOM131: 'mom131', CP160: 'mom160', COM1: 'com1' });
+const SITE_BUILD = Object.freeze({ MOM131: 'mom131', CP160: 'mom160', COM1: 'com1',
+  COM2: 'com2' });
 
 // The value of the preprocessor condition `expression` with BUILD the build `token`: an
 // expression of BUILD, the build tokens, `defined(BUILD)`, comparisons, `!`, `&&`, `||` and
@@ -323,7 +335,7 @@ const ADDRESS_LITERAL_RE = /^\(?\s*0x([0-9A-Fa-f]+)\s*\)?$/;
 const ADDRESS_AT_RE = /^AT\(\s*0x([0-9A-Fa-f]+)\s*,\s*0x([0-9A-Fa-f]+)\s*(?:,\s*0x([0-9A-Fa-f]+)\s*)?\)$/;
 function siteAddresses(address) {
   const literal = ADDRESS_LITERAL_RE.exec(address);
-  if (literal) return { MOM131: literal[1], CP160: literal[1], COM1: literal[1] };
+  if (literal) return { MOM131: literal[1], CP160: literal[1], COM1: literal[1], COM2: literal[1] };
   const at = ADDRESS_AT_RE.exec(address);
   if (at) return { MOM131: at[1], CP160: at[2], ...(at[3] ? { COM1: at[3] } : {}) };
   return null;
@@ -428,9 +440,10 @@ function routineStores(sources, fail) {
 
 // --- The native module: the causes its stores state ---
 
-// The causes the generated header declares (DOS_NATIVE_WRITE_CAUSES): every CAUSE_* enumerator.
-function declaredCauses() {
-  const header = fs.readFileSync(path.join(nativeDir, 'dos_native.h'), 'utf8');
+// The causes the generated header `header` (under native/) declares (DOS_NATIVE_WRITE_CAUSES,
+// CASTER_NATIVE_WRITE_CAUSES): every CAUSE_* enumerator.
+function declaredCauses(headerFile) {
+  const header = fs.readFileSync(path.join(nativeDir, ...headerFile.split('/')), 'utf8');
   return new Set(Array.from(header.matchAll(/^\s*(CAUSE_[A-Z0-9_]+)\s*=\s*\d+,/gm), m => m[1]));
 }
 
@@ -445,9 +458,9 @@ const PROTOTYPE_PREFIX_RE = /^\s*(?:static\s+)?(?:const\s+)?\w+\s*\**\s*$/;
 // The cause arguments of the module: at each call of a C function or a macro whose parameter list
 // names `cause`, the argument at that position, which must name declared causes or hand one
 // through; and every CAUSE_* token, which must be declared. Returns the count of cause arguments.
-function causeArguments(sources, fail) {
-  const declared = declaredCauses();
-  if (!declared.size) fail('native/dos_native.h declares no write cause.');
+function causeArguments(sources, fail, headerFile = 'dos_native.h') {
+  const declared = declaredCauses(headerFile);
+  if (!declared.size) fail(`native/${headerFile} declares no write cause.`);
   const takers = new Map();
   const noteTaker = (name, params, where) => {
     const position = params.findIndex(param => /(?:^|[\s*])cause$/.test(param.trim()));
@@ -546,13 +559,65 @@ function clickSites(fail) {
   return sites;
 }
 
+// --- The Caster module ---
+
+// The Caster module's sources: the shared files under native/common/, whose macros its stores
+// and causes are written with and which hold no site of their own, then the files under
+// native/caster/ its unity build includes, each compiled for the one build, COM2.
+function casterSources() {
+  const common = nativeSources().filter(({ rel }) => rel.startsWith('native/common/'))
+    .map(source => ({ ...source, buildsAt: () => new Set() }));
+  return [...common, ...casterFiles()];
+}
+function casterFiles() {
+  const dir = path.join(nativeDir, ...CASTER_DIRECTORY.split('/'));
+  const unity = fs.readFileSync(path.join(dir, 'engine.c'), 'utf8');
+  const included = new Set([...unity.matchAll(/^\s*#\s*include\s+"([^"/]+\.c)"/gm)].map(m => m[1]));
+  return fs.readdirSync(dir).filter(file => file.endsWith('.c') && file !== 'engine.c').sort()
+    .map(file => {
+      const text = fs.readFileSync(path.join(dir, file), 'utf8');
+      const { blanked } = blankC(text);
+      const directives = [...blanked.matchAll(DIRECTIVE_RE)].map(m => m[0]);
+      const code = blanked.replace(DIRECTIVE_RE, line => line.replace(/[^\n]/g, ' '));
+      const lineIndex = lineIndexer(text);
+      const builds = new Set(included.has(file) ? ['COM2'] : []);
+      return { rel: `native/${CASTER_DIRECTORY}${file}`, text, code, directives,
+        functions: cFunctions(code), lineOf: offset => lineIndex(offset) + 1, buildsAt: () => builds };
+    });
+}
+
+// The Caster reference documents: for each, its lines and the addresses it annotates as `$`
+// literals.
+const CASTER_DOCS_DIR = path.join(repoRoot, 'Reference docs', 'Caster binary');
+const CASTER_EXTENT_RE = /\$([0-9A-Fa-f]{5,8})\s*\.\.\s*\$([0-9A-Fa-f]{5,8})/g;
+function casterDocuments() {
+  return fs.readdirSync(CASTER_DOCS_DIR).filter(file => /\.(md|pas)$/.test(file)).sort()
+    .map(file => {
+      const text = fs.readFileSync(path.join(CASTER_DOCS_DIR, file), 'utf8');
+      const annotated = new Set([...text.matchAll(/\$([0-9A-Fa-f]{5,8})\b/g)]
+        .map(m => parseInt(m[1], 16)));
+      return { file, lines: text.split('\n'), annotated };
+    });
+}
+
+// The documents in which the site `routine` at `address` resolves.
+function casterSiteFiles(documents, routine, address) {
+  const parts = routine.split('_').filter(Boolean);
+  const words = parts.map(part => new RegExp(`(^|[^A-Za-z0-9_])${part}($|[^A-Za-z0-9_])`));
+  return documents.filter(({ lines, annotated }) => annotated.has(address)
+    && lines.some(line => words.every(word => word.test(line))
+      && [...line.matchAll(CASTER_EXTENT_RE)].some(m => address >= parseInt(m[1], 16)
+        && address < parseInt(m[2], 16)))).map(({ file }) => file);
+}
+
 // --- The collector as a library ---
 
 // The routine sites of `native/` (site -> [file:line, ...]). A site the collector cannot read
 // halts, since the set it returns would then be short of it.
 function nativeSites() {
   const unread = [];
-  const sites = routineStores(nativeSources(), message => unread.push(message));
+  const sites = routineStores([...nativeSources(), ...casterSources()],
+    message => unread.push(message));
   if (unread.length) {
     throw new Error(`port_site_audit: ${unread.length} site(s) in native/ cannot be read: `
       + unread.join(' | '));
@@ -567,7 +632,19 @@ function main() {
   const index = reconstructionIndex();
   const sites = routineStores(nativeSources(), fail);
   const clicks = clickSites(fail);
+  const casterStores = routineStores(casterSources(), fail);
+  const documents = casterDocuments();
   let resolved = 0;
+  for (const [site, where] of [...casterStores].sort()) {
+    const [, routine, , address] = SITE_RE.exec(site);
+    if (!casterSiteFiles(documents, routine, parseInt(address, 16)).length) {
+      fail(`${where.join(', ')}: ${site}: no document under Reference docs/Caster binary/ names `
+        + `an extent holding 0x${address} beside ${routine} and annotates that address.`);
+      continue;
+    }
+    resolved++;
+    if (list) console.log(`${site}  ${where.join(', ')}`);
+  }
   for (const [site, where] of [...sites, ...clicks].sort()) {
     const [, routine, build, address] = SITE_RE.exec(site);
     const entry = index.get(routine);
@@ -585,9 +662,10 @@ function main() {
     resolved++;
     if (list) console.log(`${site}  ${where.join(', ')}`);
   }
-  const causes = causeArguments(nativeSources(), fail);
-  console.log(`port_site_audit: ${sites.size} store sites and ${clicks.size} click sites, `
-    + `${resolved} resolved; ${causes} cause arguments.`);
+  const causes = causeArguments(nativeSources(), fail)
+    + causeArguments(casterSources(), fail, `${CASTER_DIRECTORY}caster_native.h`);
+  console.log(`port_site_audit: ${sites.size} DOS and ${casterStores.size} Caster store sites and `
+    + `${clicks.size} click sites, ${resolved} resolved; ${causes} cause arguments.`);
   if (failures.length) {
     for (const message of failures) console.error(`  FAIL ${message}`);
     console.error(`port_site_audit: ${failures.length} failure(s).`);

@@ -87,8 +87,13 @@ const ENGINE_ROUTINES = Object.freeze({
     grantedAbilities: dosGrantedAbilities,
     matchupNoEffectJudgements: dosMatchupNoEffectJudgements,
   }),
-  // The Caster engine's versions have no support table, so it executes nothing.
-  caster: ENGINE_NO_ROUTINES,
+  // The Caster engine translates and prepares cards (casterPrepareUnit, `caster_prepare.js`);
+  // its click is not ported, so each routine of the click is a version that executes nothing's.
+  caster: Object.freeze({ ...ENGINE_NO_ROUTINES,
+    createContext: casterCreatePreparationContext,
+    prepareUnit: casterPrepareUnit,
+    prepareCards: casterPrepareCards,
+  }),
 });
 
 // The routines `version`'s engine supplies (ENGINE_ROUTINES), or ENGINE_NO_ROUTINES for a version

@@ -1,14 +1,15 @@
 // The Caster engine module, the unity build of the modern versions' engine (CoM2 and Warlord share
 // the routines of their one Caster.exe, each with its own script functions and INI data): its
-// header and the shared boundary, arena and recorder (native/common/). One module is built per
-// version it serves from these sources, with BUILD defined to that version's token, by
-// tools/build_native.js, which ships each as Calculator/caster_engine_<build>.wasm.js; the builds
-// and the versions they serve are CASTER_ENGINE_BUILDS (Calculator/caster_module.js). The other
-// engine's unity build is native/engine.c.
-// The module runs no routine and holds no record, so it includes neither the solver core
-// (native/solver_core/), whose engine hooks are the engine's records, die model and row extension,
-// nor the record store (native/common/record_store.c), which reads the engine's records.
+// header, the shared boundary, arena, recorder and record store (native/common/), the
+// translation's engine state, the unit-creation routines, the scripts they run, and the
+// preparation sequence. One module is built per version it serves from these sources, with BUILD
+// defined to that version's token, by tools/build_native.js, which ships each as
+// Calculator/caster_engine_<build>.wasm.js; the builds and the versions they serve are
+// CASTER_ENGINE_BUILDS (Calculator/caster_module.js). The other engine's unity build is
+// native/engine.c.
 // A unity build: each layer is included once, in this order, into this one translation unit.
+// Every site the module names is a Caster.exe virtual address, the one build's
+// (tools/port_site_audit.js).
 
 // The build tokens, one per version the engine serves.
 #define COM2 1
@@ -22,3 +23,10 @@
 #include "../common/boundary.c"
 #include "../common/arena.c"
 #include "../common/recorder.c"
+#include "../common/record_store.c"
+#include "translate.c"
+// The scripts call the unit routines and the unit routines the scripts.
+static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U);
+#include "units.c"
+#include "scripts.c"
+#include "prepare.c"

@@ -1,9 +1,249 @@
 // The Caster native engine module's interface: the declarations tools/build_native.js generates
-// the module's C header, native/caster/caster_native.h, from, collected in
-// CASTER_NATIVE_DECLARATIONS and fingerprinted with the shared declarations (nativeFingerprint,
-// `native_abi.js`). The module runs no routine and holds no record, so it declares nothing of its
-// own.
+// the module's C header, native/caster/caster_native.h, from — the engine records with their field
+// descriptors, the write causes, the unit templates and loaded globals the module reads, the
+// script constants its ported scripts read, and the preparation input and engine state — collected
+// in CASTER_NATIVE_DECLARATIONS and fingerprinted with the shared declarations (nativeFingerprint,
+// `native_abi.js`).
 'use strict';
 
-const CASTER_NATIVE_DECLARATIONS = Object.freeze({});
+// --- The engine records and their recorder ---
+//
+// The module's records, each family a record of Caster.exe (CASTER_RECORD_LAYOUTS,
+// `caster_records.js`) or a group of its globals, and the recorder every store into one goes
+// through (native/common/record_store.c). tools/build_native.js declares them to C:
+// - CASTER_NATIVE_RECORD_FAMILIES: the families, RECORD_<family>, from 1, so a zeroed record
+//   names none: `BaseUnits` and `Units`, `GD.BaseUnits[u]` and `GD.Units[u]`, each a whole
+//   `unitT` (every member but its strings: `NewUnit` copies the whole template); `Cities`,
+//   `Wizards` and `Map`, the members of `CityT`, `WizardT` and `MapTileT` the ported routines
+//   read; `GD`, the `GameDataType` scalars they read; `TileCityCount`, `@Vars@TileCityCount`'s
+//   element for a tile; and `Vars`, the combat square's cells (`F852.evidence.md`, the data
+//   symbols). A field is named by its C identifier: the layout's member path with each `[k].` and
+//   `.` written `_k_` and `_` (`equip[1].it` is `equip_1_it`), and keeps the path as `path`.
+// - CASTER_NATIVE_RECORD_STRUCTS: one struct per family, Rec_<family>: its head (RecordHead) at
+//   offset 0, then its fields, each typed by its width and signedness.
+// - CASTER_NATIVE_RECORD_FIELDS: the field descriptors (RecordField), families in their order,
+//   which a store names by index; the header states them as RECORD_FIELDS for the one build.
+const CASTER_NATIVE_RECORD_FAMILIES = Object.freeze(['BaseUnits', 'Units', 'Cities', 'Wizards',
+  'Map', 'GD', 'TileCityCount', 'Vars']);
+// Each family's fields, as [path, layout field] pairs: a layout's members, or the globals' stated
+// here with their `GameDataType` offset (`caster_record_layout.py`, GAMEDATA; F852) or, for a
+// global outside it, offset 0.
+const CASTER_NATIVE_FAMILY_FIELDS = (() => {
+  const from = (record, paths = null) => {
+    const fields = CASTER_RECORD_LAYOUTS[record].fields;
+    const chosen = paths || Object.keys(fields);
+    return chosen.map(path => {
+      if (!fields[path]) throw new Error(`Native records: ${record} has no member ${path}.`);
+      return [path, fields[path]];
+    });
+  };
+  const global = (path, offset, width, sign, count = 0) => [path, { offset, width, sign, count }];
+  return Object.freeze({
+    BaseUnits: from('unitT'),
+    Units: from('unitT'),
+    Cities: from('CityT', ['Race', 'plane', 'Owner', 'x', 'y', 'Population', 'Buildings',
+      'Enchantments', 'RallyX', 'RallyY']),
+    Wizards: from('WizardT', ['Retorts', 'GlobalEnchantments']),
+    Map: from('MapTileT', ['Corruption', 'OreType']),
+    GD: [global('Maxunits', 0x1AC1F18, 4, 's'), global('PlaneSizeX', 0x1AB7018, 2, 's', 2),
+      global('PlaneSizeY', 0x1AB701C, 2, 's', 2)],
+    TileCityCount: [global('count', 0, 4, 's')],
+    Vars: [global('CombatX', 0, 4, 's'), global('CombatY', 0, 4, 's'),
+      global('CombatPlane', 0, 4, 's')],
+  });
+})();
+// The C identifier of the layout member path `path`.
+function casterNativeFieldName(path) {
+  const name = path.replace(/\[(\d+)\]\./g, '_$1_').replace(/\./g, '_');
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || name === 'head') {
+    throw new Error(`Native records: ${path} has no C name.`);
+  }
+  return name;
+}
+const CASTER_NATIVE_RECORD_STRUCTS = Object.freeze(CASTER_NATIVE_RECORD_FAMILIES.map(family =>
+  nativeLayout({ name: `Rec_${family}`, members: [
+    nativeStructMember('head', NATIVE_RECORD_HEAD, 'the record\'s family and instance'),
+    ...CASTER_NATIVE_FAMILY_FIELDS[family].map(([path, field]) => nativeField(
+      casterNativeFieldName(path), `${field.sign === 's' ? 'int' : 'uint'}${8 * field.width}`,
+      { about: `${family}.${path}`, count: field.count || null })),
+  ] })));
+const CASTER_NATIVE_RECORD_FIELDS = Object.freeze(CASTER_NATIVE_RECORD_FAMILIES.flatMap((family,
+  f) => CASTER_NATIVE_FAMILY_FIELDS[family].map(([path, field]) => {
+  const name = casterNativeFieldName(path);
+  const member = CASTER_NATIVE_RECORD_STRUCTS[f].members.find(entry => entry.name === name);
+  return Object.freeze({ family, name, path, offset: member.offset,
+    bytes: NATIVE_TYPES[member.type].bytes, count: member.count || 0, width: field.width,
+    store: field.sign === 's' ? 'SIGNED' : 'UNSIGNED', layout_offset: field.offset });
+})));
+// The field descriptor of `family`'s field at layout path `path`, and its index; halts on none.
+function casterNativeRecordField(family, path) {
+  const code = CASTER_NATIVE_RECORD_FIELDS.findIndex(field => field.family === family
+    && field.path === path);
+  if (code < 0) throw new Error(`Native records: ${family} has no field ${path}.`);
+  return { code, field: CASTER_NATIVE_RECORD_FIELDS[code] };
+}
+
+// The write causes (CASTER_WRITE_CAUSES, `caster_write_causes.js`), CAUSE_<name> in C, numbered
+// from 1; none is inactive.
+const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause => Object.freeze({
+  name: casterWriteCauseName(cause.key), halt: null })));
+
+// --- The unit templates and the loaded globals ---
+//
+// - CASTER_NATIVE_UNIT_TEMPLATES: `@Vars@Unittable[t]` for each template t (COM2_UNIT_TYPES,
+//   `unit_types_com2.js`, the build product of the executable's own `UNITS.INI` loader), which
+//   `NewUnit` copies whole (`$005968CC`): for each row, the BaseUnits field descriptor, element
+//   (0 for a scalar) and value of each member it lists, every member it does not list 0. A
+//   template's `name`, a string, is no field. The header states them as UNIT_TEMPLATE_ENTRIES,
+//   row t's from UNIT_TEMPLATE_START[t] to UNIT_TEMPLATE_START[t + 1].
+// - CASTER_NATIVE_VARS: the startup globals the ported routines read (COM2_VARS, `ini_com2.js`):
+//   `@Vars@Maxlevel` and `@Vars@MaxNormalLevel` ([Gameplay] MaxHeroLevel and MaxUnitLevel), and
+//   `@Vars@ExpToLevel[1..20]` ([Gameplay] ExpForLevel1..20), F854.1.evidence.md,
+//   `@Init@GameInitialize`.
+const CASTER_NATIVE_UNIT_TEMPLATES = (() => {
+  const rows = COM2_UNIT_TYPES.map((row, t) => {
+    if (row.type !== t) throw new Error(`Native templates: row ${t} is type ${row.type}.`);
+    const entries = [];
+    for (const [path, value] of Object.entries(row.fields)) {
+      if (path === 'name') continue;
+      const { code, field } = casterNativeRecordField('BaseUnits', path);
+      const elements = typeof value === 'object' ? Object.entries(value)
+        .map(([k, v]) => [Number(k) - 1, v]) : [[0, value]];
+      for (const [element, v] of elements) {
+        if (!Number.isInteger(v) || !Number.isInteger(element) || element < 0
+            || element >= (field.count || 1)) {
+          throw new Error(`Native templates: row ${t} ${path}[${element}] = ${v} is no element.`);
+        }
+        entries.push(Object.freeze([code, element, v]));
+      }
+    }
+    return Object.freeze(entries);
+  });
+  return Object.freeze(rows);
+})();
+const CASTER_NATIVE_VARS = (() => {
+  const scalar = name => {
+    const value = COM2_VARS[name];
+    if (!Number.isInteger(value)) throw new Error(`Native vars: ${name} is not an integer.`);
+    return value;
+  };
+  const table = COM2_VARS['@Vars@ExpToLevel'];
+  if (!Array.isArray(table) || table.length !== 20 || !table.every(Number.isInteger)) {
+    throw new Error('Native vars: @Vars@ExpToLevel is not 20 integers.');
+  }
+  return Object.freeze({ VAR_MAXLEVEL: scalar('@Vars@Maxlevel'),
+    VAR_MAXNORMALLEVEL: scalar('@Vars@MaxNormalLevel'), VAR_EXPTOLEVEL: Object.freeze([...table]) });
+})();
+
+// --- The script constants ---
+//
+// The `MASTER.CAS` constants the ported `CreateUnit.CAS` reads, CAS_<NAME> in C, each the value
+// its `MASTER.CAS` line assigns; F854.3a and F854.3c read the same values from the post-startup
+// machine.
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"Alchemy=1;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"RCBarbarian = 0;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"GEDoomMastery = 12;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"BAlchemistguild=19;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"CEPhilStone = 27;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"ABase=1;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"ALevel=26;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"CEEvilPresence = 4;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"CEAltarofBattle = 25;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"BWarCollege=7;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"BBarracks=3;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncMagic = 1;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncMithril = 2;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncAdamant = 3;"
+// - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncOrihalcon = 4;"
+// The three ores, which `MASTER.CAS` assigns twice each, are F854.3c.evidence.md's (*Findings*).
+const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
+  CAS_ALCHEMY: 1, CAS_RCBARBARIAN: 0, CAS_CEPHILSTONE: 27, CAS_CEEVILPRESENCE: 4,
+  CAS_BALCHEMISTGUILD: 19, CAS_OREMITHRIL: 4, CAS_OREADAMANTIUM: 3, CAS_OREORIHALCON: 5,
+  CAS_GEDOOMMASTERY: 12, CAS_CEALTAROFBATTLE: 25, CAS_BWARCOLLEGE: 7, CAS_BBARRACKS: 3,
+  CAS_ENCMAGIC: 1, CAS_ENCMITHRIL: 2, CAS_ENCADAMANT: 3, CAS_ENCORIHALCON: 4, CAS_ABASE: 1,
+  CAS_ALEVEL: 26,
+});
+
+// --- The preparation input and the engine state ---
+//
+// One card's preparation (native/caster/translate.c, native/caster/prepare.c) reads one
+// CasterPreparation, which JavaScript packs from the translated card (casterPreparationInput,
+// `caster_translate.js`), and states its engine state, CasterEngineState, from it.
+// CasterPreparation's members:
+// - card: the card's index, 0 for a and 1 for b, which is also its owner's player;
+// - type: the unit's template row; experience: the experience the card states;
+// - city: whether the unit was built in the stated city, `Cities[1]`, through `Newunitfromcity`,
+//   and that city's race, owner, plane, square, the CASTER_CITY_BUILDINGS indices of its
+//   buildings (building_count of them) and of its enchantments (enchantment_count of them, each
+//   stated with its value), and the map tiles stated around it, each its plane, square, ore and
+//   corruption (tile_count of them), with the plane sizes `PlaneSizeX`/`PlaneSizeY` of its plane;
+// - retorts and globals: each player's (card's side and the other) `Retorts[1..18]` and
+//   `GlobalEnchantments[1..100]`, a byte each.
+// CasterEngineState holds the records the translation states and preparation leaves, each the
+// instance of its family its index names: `GD`, `Vars`, `BaseUnits[1..2]` and `Units[1..2]`
+// (instances 1 and 2, the units' indices), `Cities[1]`, `Wizards[0..1]` and the stated tiles of
+// `Map` and `TileCityCount` (instance p*40000 + x*200 + y), tile_count of them.
+const CASTER_CITY_BUILDINGS = 100;
+const CASTER_CITY_ENCHANTMENTS = 100;
+const CASTER_STATED_TILES = 21;
+const CASTER_PLAYERS = 2;
+const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
+  const at = (name, type, options = {}) => nativeField(name, type, { about: name, ...options });
+  const flag = name => at(name, 'uint8', { encode: 'flag' });
+  const tile = nativeLayout({ name: 'CasterTile', members: [
+    at('plane', 'int8', { min: 1, max: 2 }), at('x', 'int16', { min: 1, max: 200 }),
+    at('y', 'int16', { min: 1, max: 200 }), at('ore', 'int32'), flag('corrupted'),
+    at('city_count', 'int32', { min: 0 }),
+  ] });
+  const input = nativeLayout({ name: 'CasterPreparation', members: [
+    at('card', 'uint8', { max: 1 }), at('type', 'int16', { min: 0,
+      max: CASTER_NATIVE_UNIT_TEMPLATES.length - 1 }),
+    at('experience', 'int32', { min: 0, max: 0x7FFF }),
+    flag('city'), at('city_race', 'int8'), at('city_owner', 'int8'),
+    at('city_plane', 'int8', { min: 1, max: 2 }), at('city_x', 'int16', { min: 1, max: 200 }),
+    at('city_y', 'int16', { min: 1, max: 200 }),
+    at('plane_size_x', 'int16', { min: 0, max: 200 }),
+    at('plane_size_y', 'int16', { min: 0, max: 200 }),
+    at('building_count', 'uint8', { max: CASTER_CITY_BUILDINGS }),
+    at('buildings', 'uint8', { count: CASTER_CITY_BUILDINGS, max: CASTER_CITY_BUILDINGS }),
+    at('enchantment_count', 'uint8', { max: CASTER_CITY_ENCHANTMENTS }),
+    at('enchantments', 'uint8', { count: CASTER_CITY_ENCHANTMENTS,
+      max: CASTER_CITY_ENCHANTMENTS }),
+    at('enchantment_values', 'int8', { count: CASTER_CITY_ENCHANTMENTS }),
+    at('tile_count', 'uint8', { max: CASTER_STATED_TILES }),
+    nativeStructMember('tiles', tile, 'tiles', CASTER_STATED_TILES),
+    at('retorts', 'uint8', { count: CASTER_PLAYERS * 18, max: 1 }),
+    at('globals', 'uint8', { count: CASTER_PLAYERS * 100, max: 1 }),
+  ] });
+  const record = (name, family, about, count = null) => nativeStructMember(name,
+    CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
+  const state = nativeLayout({ name: 'CasterEngineState', members: [
+    record('GD', 'GD', 'GD'), record('Vars', 'Vars', 'the combat square cells'),
+    record('BaseUnits', 'BaseUnits', 'GD.BaseUnits[1..2]', 2),
+    record('Units', 'Units', 'GD.Units[1..2]', 2),
+    record('Cities', 'Cities', 'GD.Cities[1]'),
+    record('Wizards', 'Wizards', 'GD.Wizards[0..1]', CASTER_PLAYERS),
+    record('Map', 'Map', 'the stated tiles of GD.Map', CASTER_STATED_TILES),
+    record('TileCityCount', 'TileCityCount', 'the stated tiles of @Vars@TileCityCount',
+      CASTER_STATED_TILES),
+    nativeField('tile_count', 'int32', { about: 'the stated tiles' }),
+  ] });
+  return Object.freeze([tile, input, state]);
+})();
+const CASTER_NATIVE_PREPARATION = CASTER_NATIVE_PREPARATION_STRUCTS[1];
+const CASTER_NATIVE_ENGINE_STATE = CASTER_NATIVE_PREPARATION_STRUCTS[2];
+
+// --- The declarations and their fingerprint ---
+//
+// Every table tools/build_native.js declares to C in the Caster header, under the name it reads it
+// by; the generator reads no other, and halts on one here it does not emit.
+const CASTER_NATIVE_DECLARATIONS = Object.freeze({
+  recordFamilies: CASTER_NATIVE_RECORD_FAMILIES, recordStructs: CASTER_NATIVE_RECORD_STRUCTS,
+  recordFields: Object.freeze([Object.freeze(['com2_1.05.11', CASTER_NATIVE_RECORD_FIELDS])]),
+  writeCauses: CASTER_NATIVE_WRITE_CAUSES, unitTemplates: CASTER_NATIVE_UNIT_TEMPLATES,
+  vars: CASTER_NATIVE_VARS, scriptConstants: CASTER_NATIVE_SCRIPT_CONSTANTS,
+  limits: Object.freeze({ CASTER_CITY_BUILDINGS, CASTER_CITY_ENCHANTMENTS, CASTER_STATED_TILES,
+    CASTER_PLAYERS }),
+  preparationStructs: CASTER_NATIVE_PREPARATION_STRUCTS,
+});
 const CASTER_NATIVE_FINGERPRINT = nativeFingerprint(CASTER_NATIVE_DECLARATIONS);

@@ -224,9 +224,125 @@ function engineHeader(engine, common, declarations, fingerprint, builds) {
     ...lines].join('\n') + '\n');
 }
 
-// The Caster header's own lines: it declares nothing of its own (CASTER_NATIVE_DECLARATIONS).
-function casterHeaderLines() {
-  return [];
+// The engine records' declarations, from an engine's record tables (`what` names them, its
+// <what>_RECORD_FAMILIES and the rest): the families, the record structs, each family's size, the
+// field descriptors, each family's field indices, `afterFields(unionFields, out)`'s lines, the
+// selectors by which a store (native/common/record_store.c) names its field and its record's
+// family from the record's type, and the write causes.
+function recordHeaderLines(types, { recordFamilies, recordStructs, recordFields, writeCauses },
+  builds, what, afterFields) {
+  const out = [];
+  const families = recordFamilies.map(identifier);
+  out.push('', `// The record families, from 1 (${what}_RECORD_FAMILIES).`,
+    `enum { ${families.map((family, code) => `RECORD_${family} = ${code + 1}`).join(', ')}, `
+      + `RECORD_FAMILY_END = ${families.length + 1} };`, '',
+    `// The records (${what}_RECORD_STRUCTS).`);
+  for (const struct of recordStructs) out.push(...structLines(types, struct));
+  const records = recordStructs;
+  if (records.length !== families.length
+      || records.some((struct, f) => struct.name !== `Rec_${families[f]}`)) {
+    throw new Error(`${what}_RECORD_STRUCTS does not follow ${what}_RECORD_FAMILIES`);
+  }
+  // The fields, the same in every version's table, each as the first version's lays it out.
+  const [[, unionFields]] = recordFields;
+  if (recordFields.some(([, table]) => table.length !== unionFields.length
+      || table.some((field, code) => field.family !== unionFields[code].family
+        || field.name !== unionFields[code].name))) {
+    throw new Error(`${what}_RECORD_FIELD_TABLES do not list the same fields in one order`);
+  }
+  out.push('', "// Each family's record size, by RECORD_* (0 names none).",
+    `static const int32_t RECORD_SIZES[RECORD_FAMILY_END] = { 0, ${records.map(struct =>
+      struct.size).join(', ')} };`,
+    `// The field descriptors (${what}_RECORD_FIELDS), by the index a store names: every`,
+    "// binary's fields, each laid out as the build's binary lays it out (width 0 where it does",
+    "// not), and each family's field indices into RECORD_FIELDS, by field name, of the fields the",
+    "// build's binary lays out.",
+    `#define RECORD_FIELD_COUNT ${unionFields.length}`,
+    ...buildBranches(builds, recordFields, 'RECORD_FIELDS', table => [
+      'static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {',
+      ...table.map((field, code) => `  {.family = RECORD_${identifier(field.family)}, `
+        + `.offset = ${field.offset}, .width = ${field.width}, .bytes = ${field.bytes}, `
+        + `.store = FIELD_STORE_${identifier(field.store)}, .count = ${field.count}, `
+        + `.layout_offset = ${field.layout_offset}},`
+        + ` // ${code}: ${field.family}.${field.name}`),
+      '};',
+      ...families.flatMap(family => {
+        const fields = table.map((field, code) => [field, code])
+          .filter(([field]) => field.family === family && field.store !== 'ABSENT');
+        return [`typedef struct { ${fields.map(([field]) => `int32_t ${identifier(field.name)};`)
+          .join(' ')} } RecordFieldIndex_${family};`,
+        `static const RecordFieldIndex_${family} record_field_index_${family} = { ${fields.map(
+          ([field, code]) => `.${field.name} = ${code}`).join(', ')} };`];
+      })]));
+  afterFields(unionFields, out);
+  // A selector on the record type `rec` points to; a pointer to anything else does not compile.
+  const select = (name, value) => [`#define ${name}(rec) _Generic((rec), \\`,
+    ...families.map((family, f) => `  Rec_${family} *: ${value(family)}`
+      + (f < families.length - 1 ? ', \\' : ')'))];
+  out.push('', '// The field indices and the family of the record `rec` points to, and the index of',
+    '// its field `field`.',
+    ...select('RECORD_FIELD_INDEX', family => `record_field_index_${family}`),
+    ...select('RECORD_FAMILY', family => `RECORD_${family}`),
+    '#define RECORD_FIELD(rec,field) (RECORD_FIELD_INDEX(rec).field)');
+  out.push('', `// The write causes (${what}_WRITE_CAUSES), numbered from 1; a store states one, below`,
+    '// WRITE_CAUSE_END.',
+    'enum {', ...writeCauses.map(({ name }, k) => `  CAUSE_${identifier(name)} = ${k + 1},`),
+    `  WRITE_CAUSE_END = ${writeCauses.length + 1}`, '};',
+    '// The halt message of each inactive cause at its code, and null for every other: a store or',
+    '// term stating an inactive cause halts with it (record_put, trace_term).',
+    'static const char *const WRITE_CAUSE_INACTIVE[WRITE_CAUSE_END] = {',
+    ...writeCauses.filter(({ halt }) => halt !== null)
+      .map(({ name, halt }) => `  [CAUSE_${identifier(name)}] = ${cString(halt)},`),
+    '};');
+  return out;
+}
+
+// The Caster header's own lines, from CASTER_NATIVE_DECLARATIONS (`tables`).
+function casterHeaderLines(types, tables, builds) {
+  const { recordFamilies, recordStructs, recordFields, writeCauses, unitTemplates, vars,
+    scriptConstants, limits, preparationStructs } = tables;
+  const out = recordHeaderLines(types, { recordFamilies, recordStructs, recordFields,
+    writeCauses }, builds, 'CASTER_NATIVE', () => {});
+  // The unit templates, each row's entries in order, and where each row's start.
+  const starts = [];
+  const entries = [];
+  for (const row of unitTemplates) {
+    starts.push(entries.length);
+    for (const [field, element, value] of row) {
+      if (!Number.isInteger(value) || value < -0x80000000 || value > 0x7fffffff) {
+        throw new Error(`CASTER_NATIVE_UNIT_TEMPLATES: ${value} is not 32 bits`);
+      }
+      entries.push(`{${field}, ${element}, ${value}}`);
+    }
+  }
+  starts.push(entries.length);
+  out.push('', "// The unit templates (CASTER_NATIVE_UNIT_TEMPLATES): each listed member of row t, as its",
+    '// BaseUnits field descriptor, element and value, from UNIT_TEMPLATE_START[t] to',
+    '// UNIT_TEMPLATE_START[t+1]; every member a row does not list is 0.',
+    `#define UNIT_TEMPLATE_ROWS ${unitTemplates.length}`,
+    'typedef struct { int32_t field; int32_t element; int32_t value; } TemplateEntry;',
+    `static const TemplateEntry UNIT_TEMPLATE_ENTRIES[${entries.length}] = {`,
+    ...Array.from({ length: Math.ceil(entries.length / 8) }, (_, k) =>
+      `  ${entries.slice(8 * k, 8 * k + 8).join(', ')},`),
+    '};',
+    `static const int32_t UNIT_TEMPLATE_START[UNIT_TEMPLATE_ROWS+1] = { ${starts.join(', ')} };`);
+  out.push('', '// The startup globals (CASTER_NATIVE_VARS) and the script constants',
+    '// (CASTER_NATIVE_SCRIPT_CONSTANTS).');
+  for (const [name, value] of Object.entries(vars)) {
+    if (Array.isArray(value)) {
+      out.push(`static const int32_t ${identifier(name)}[${value.length}] = { ${value.map(v => {
+        constantLine(name, v, false);
+        return v;
+      }).join(', ')} };`);
+    } else out.push(constantLine(name, value, false));
+  }
+  for (const [name, value] of Object.entries(scriptConstants)) out.push(constantLine(name, value, false));
+  out.push('', "// The preparation input's list lengths (CASTER_NATIVE_DECLARATIONS.limits).",
+    ...Object.entries(limits).map(([name, value]) => constantLine(name, value, false)));
+  out.push('', '// The tile, the preparation input and the engine state',
+    '// (CASTER_NATIVE_PREPARATION_STRUCTS).');
+  for (const struct of preparationStructs) out.push(...structLines(types, struct));
+  return out;
 }
 
 // The DOS header's own lines, from DOS_NATIVE_DECLARATIONS (`tables`).
@@ -333,90 +449,28 @@ function dosHeaderLines(types, tables, builds) {
     "// The card result's indices (DOS_NATIVE_CARD_INDEX).",
     ...Object.entries(cardIndex).map(([name, value]) => constantLine(name, value, false)),
     ...structLines(types, card));
-  // The engine records: the families, the record structs, each family's size, the field
-  // descriptors, each family's field indices, and the selectors by which a store
-  // (native/common/record_store.c) names its field and its record's family from the record's type.
-  const families = recordFamilies.map(identifier);
-  out.push('', '// The record families, from 1 (DOS_NATIVE_RECORD_FAMILIES).',
-    `enum { ${families.map((family, code) => `RECORD_${family} = ${code + 1}`).join(', ')}, `
-      + `RECORD_FAMILY_END = ${families.length + 1} };`, '',
-    '// The records (DOS_NATIVE_RECORD_STRUCTS).');
-  for (const struct of recordStructs) out.push(...structLines(types, struct));
-  const records = recordStructs;
-  if (records.length !== families.length
-      || records.some((struct, f) => struct.name !== `Rec_${families[f]}`)) {
-    throw new Error('DOS_NATIVE_RECORD_STRUCTS does not follow DOS_NATIVE_RECORD_FAMILIES');
-  }
-  // The fields, the same in every version's table (DOS_NATIVE_RECORD_FIELD_TABLES), each as the
-  // first version's lays it out.
-  const [[, unionFields]] = recordFields;
-  if (recordFields.some(([, table]) => table.length !== unionFields.length
-      || table.some((field, code) => field.family !== unionFields[code].family
-        || field.name !== unionFields[code].name))) {
-    throw new Error('DOS_NATIVE_RECORD_FIELD_TABLES do not list the same fields in one order');
-  }
-  out.push('', "// Each family's record size, by RECORD_* (0 names none).",
-    `static const int32_t RECORD_SIZES[RECORD_FAMILY_END] = { 0, ${records.map(struct =>
-      struct.size).join(', ')} };`,
-    '// The field descriptors (DOS_NATIVE_RECORD_FIELDS), by the index a store names: every',
-    "// binary's fields, each laid out as the build's binary lays it out (width 0 where it does",
-    "// not), and each family's field indices into RECORD_FIELDS, by field name, of the fields the",
-    "// build's binary lays out.",
-    `#define RECORD_FIELD_COUNT ${unionFields.length}`,
-    ...buildBranches(builds, recordFields, 'RECORD_FIELDS', table => [
-      'static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {',
-      ...table.map((field, code) => `  {.family = RECORD_${identifier(field.family)}, `
-        + `.offset = ${field.offset}, .width = ${field.width}, .bytes = ${field.bytes}, `
-        + `.store = FIELD_STORE_${identifier(field.store)}, .count = ${field.count}, `
-        + `.layout_offset = ${field.layout_offset}},`
-        + ` // ${code}: ${field.family}.${field.name}`),
-      '};',
-      ...families.flatMap(family => {
-        const fields = table.map((field, code) => [field, code])
-          .filter(([field]) => field.family === family && field.store !== 'ABSENT');
-        return [`typedef struct { ${fields.map(([field]) => `int32_t ${identifier(field.name)};`)
-          .join(' ')} } RecordFieldIndex_${family};`,
-        `static const RecordFieldIndex_${family} record_field_index_${family} = { ${fields.map(
-          ([field, code]) => `.${field.name} = ${code}`).join(', ')} };`];
-      })]));
-  // Each record word's battle record field: its descriptor's index and its element, -1 for a
-  // scalar.
-  const wordFields = recordWords.map(([name, element]) => {
-    const code = unionFields.findIndex(field => field.family === 'BATTLE_UNIT'
-      && field.name === name);
-    const count = code < 0 ? 0 : unionFields[code].count;
-    if (code < 0 || recordFields.some(([, table]) => table[code].store === 'ABSENT')
-        || (element === undefined ? count !== 0
-      : !(Number.isInteger(element) && element >= 0 && element < count))) {
-      throw new Error(`DOS_NATIVE_RECORD_WORDS: ${name}[${element}] is no BATTLE_UNIT field `
-        + 'element');
-    }
-    return `{${code}, ${element === undefined ? -1 : element}}`;
-  });
-  out.push('', "// Each record word's battle record field (DOS_NATIVE_RECORD_WORDS): its",
-    "// descriptor's index in RECORD_FIELDS and its element, -1 for a scalar.",
-    'typedef struct { int32_t field; int32_t element; } RecordWord;',
-    `static const RecordWord RECORD_WORDS[REC_WORDS] = { ${wordFields.join(', ')} };`);
-  // A selector on the record type `rec` points to; a pointer to anything else does not compile.
-  const select = (name, value) => [`#define ${name}(rec) _Generic((rec), \\`,
-    ...families.map((family, f) => `  Rec_${family} *: ${value(family)}`
-      + (f < families.length - 1 ? ', \\' : ')'))];
-  out.push('', '// The field indices and the family of the record `rec` points to, and the index of',
-    '// its field `field`.',
-    ...select('RECORD_FIELD_INDEX', family => `record_field_index_${family}`),
-    ...select('RECORD_FAMILY', family => `RECORD_${family}`),
-    '#define RECORD_FIELD(rec,field) (RECORD_FIELD_INDEX(rec).field)');
+  out.push(...recordHeaderLines(types, { recordFamilies, recordStructs, recordFields,
+    writeCauses }, builds, 'DOS_NATIVE', (unionFields, out) => {
+    // Each record word's battle record field: its descriptor's index and its element, -1 for a
+    // scalar.
+    const wordFields = recordWords.map(([name, element]) => {
+      const code = unionFields.findIndex(field => field.family === 'BATTLE_UNIT'
+        && field.name === name);
+      const count = code < 0 ? 0 : unionFields[code].count;
+      if (code < 0 || recordFields.some(([, table]) => table[code].store === 'ABSENT')
+          || (element === undefined ? count !== 0
+        : !(Number.isInteger(element) && element >= 0 && element < count))) {
+        throw new Error(`DOS_NATIVE_RECORD_WORDS: ${name}[${element}] is no BATTLE_UNIT field `
+          + 'element');
+      }
+      return `{${code}, ${element === undefined ? -1 : element}}`;
+    });
+    out.push('', "// Each record word's battle record field (DOS_NATIVE_RECORD_WORDS): its",
+      "// descriptor's index in RECORD_FIELDS and its element, -1 for a scalar.",
+      'typedef struct { int32_t field; int32_t element; } RecordWord;',
+      `static const RecordWord RECORD_WORDS[REC_WORDS] = { ${wordFields.join(', ')} };`);
+  }));
   const count = (struct, name) => struct.members.find(member => member.name === name).count;
-  out.push('', "// The write causes (DOS_NATIVE_WRITE_CAUSES), numbered from 1; a store states one, below",
-    '// WRITE_CAUSE_END.',
-    'enum {', ...writeCauses.map(({ name }, k) => `  CAUSE_${identifier(name)} = ${k + 1},`),
-    `  WRITE_CAUSE_END = ${writeCauses.length + 1}`, '};',
-    '// The halt message of each inactive cause at its code, and null for every other: a store or',
-    '// term stating an inactive cause halts with it (record_put, trace_term).',
-    'static const char *const WRITE_CAUSE_INACTIVE[WRITE_CAUSE_END] = {',
-    ...writeCauses.filter(({ halt }) => halt !== null)
-      .map(({ name, halt }) => `  [CAUSE_${identifier(name)}] = ${cString(halt)},`),
-    '};');
   // The preparation's tables, each build's under its `#if BUILD` (buildBranches): the shipped
   // unit_types rows with the zero row after them, and the SPELLDAT records, each unstated field
   // with spell_field's halt message; then the received bonuses' records, the preparation input,

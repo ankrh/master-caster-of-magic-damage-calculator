@@ -26,6 +26,10 @@ const NATIVE_ENGINES = Object.freeze({
   caster: Object.freeze({
     builds: () => CASTER_ENGINE_BUILDS,
     fingerprint: () => CASTER_NATIVE_FINGERPRINT,
+    storeHaltError: (wasm, halt, message) => casterNativeStoreHaltError(wasm, halt, message),
+    traceField: (wasm, code) => CASTER_NATIVE_RECORD_FIELDS[code],
+    traceCause: code => casterWriteCauseOfCode(code),
+    traceSite: (wasm, stated, site, address) => casterNativeSite(wasm, stated, site, address),
   }),
 });
 

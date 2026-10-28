@@ -19,7 +19,7 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 7 | **F460** | CoM2 build, records, translator, support table, `NewUnit` with `CreateUnit.CAS`, and the city-build Ruling. Category: faithfulness. |
+| 7 | **F460** | CoM2's city-build Ruling, custom cards and Werewolves cards. Category: faithfulness. |
 | 8 | **F461.1** | CoM2 `RecalculateUnits` region a, its level and magic-weapon callees, and the script gate. Needs F460. Category: faithfulness. |
 | 9 | **F461.2** | CoM2 `RecalculateUnits` regions c and e: combat globals and auras. Needs F461.1. Category: faithfulness. |
 | 10 | **F859** | CoM2 combat start, ported. Needs F461.2. Category: faithfulness. |
@@ -236,12 +236,18 @@ A's side's active turn; a Ruling in the spirit of the landed-curse Ruling.
 ## F460 — CoM2 records and translator
 
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-25.
-Category: **faithfulness**. As F455.1 for CoM 1: CoM2's native build on the Caster engine (`native/caster/engine.c`), its records (`Caster binary/F852.evidence.md`),
-the translator from card to engine state, a CoM2 support table that widens as rows land, `NewUnit`
-with the `CreateUnit` script (`Caster binary/F854.2.evidence.md`, `F854.3a.evidence.md`, `F854.3b.evidence.md`, `F854.3c.evidence.md`, `F854.3d.evidence.md`), and CLAUDE.md's city-build Ruling over `races.ini`
-(`DisallowedBuildingN`), `buildings.ini` (`Requirement1/2`) and `UNITS.INI` (`Race`,
-`Building1/2`), formerly F415. The dice are weighted by `@System@Random`'s exact face counts over
-its seeds (`Reference docs/Caster binary/F347.evidence.md`:195-210).
+Category: **faithfulness**. The Caster module's records, translation of roster cards, support
+table, `NewUnit`, `Newunitfromcity`, `UnitEXPToLevel` and the `CreateUnit` script are in place
+(`Calculator/caster_translate.js`, `native/caster/`). What remains:
+- the city-build Ruling's CoM2 form, over `races.ini` (`DisallowedBuildingN`), `buildings.ini`
+  (`Requirement1/2`) and `UNITS.INI` (`Race`, `Building1/2`), formerly F415, and the city the
+  translation states for a card whose Weapon or Armor is a grant of `CreateUnit.CAS`
+  (`Caster binary/F854.3c.evidence.md`, *Findings*). It waits on a decision: the script also
+  grants magic weapons through the owner's Alchemy retort and the Philosopher's Stone city
+  enchantment, which no building grants;
+- a custom card, the record the `UNITS.INI` loader builds from the card's keys
+  (`Caster binary/F273.1e.reconstruction.md`), which needs each card control's `UNITS.INI` key;
+- a Werewolves card, the unit `WereWolfEffect` makes (`Caster binary/F854.4.evidence.md`).
 
 ## F461 — CoM2 `RecalculateUnits`
 

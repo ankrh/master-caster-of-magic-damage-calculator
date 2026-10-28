@@ -229,6 +229,53 @@ function runStandalonePreparationChecks(ctx) {
   }
 }
 
+// CoM2's translation into the Caster module's engine state (`Calculator/caster_translate.js`,
+// `caster_prepare.js`) and its support table, on roster cards: what the translation states, what
+// it refuses, and the records the module's preparation leaves when it reaches `NewUnit`'s
+// recalculation, which it does not port.
+function runCasterTranslationChecks(ctx) {
+  const read = expression => evalInContext(ctx, expression);
+  const version = 'com2_1.05.11';
+  const states = (b = {}) => read('presetToCardState')('casterTranslation',
+    { version, aUnitName: 'Berserkers', bUnitName: 'Berserkers', b });
+  const translate = (state, side) => read('casterTranslateCard')(state, version, side);
+  const veteran = translate(states({ level: 'veteran' }).b, 'b');
+  assertEqual(veteran.supported, true, 'a CoM2 roster card that is no hero is translated');
+  assertEqual(veteran.source.card, 1, "card b's unit is player 1's");
+  assertEqual(veteran.source.type, 45, "a roster card's unit is its template's");
+  assertEqual(veteran.source.experience, read("COM2_VARS['@Vars@ExpToLevel'][2]"),
+    "Veteran states level 3's least experience, @Vars@ExpToLevel[3]");
+  assertEqual(veteran.source.city, false, 'a unit with no grant is stated as no city built it');
+  const refused = (b, pattern, message) => {
+    const card = translate(states(b).b, 'b');
+    assert(!card.supported && card.unsupported.some(reason => pattern.test(reason)), message);
+  };
+  refused({ weapon: 'magic' }, /Weapon Magic/, "a city's weapon grant is not ported yet");
+  refused({ level: 'champion' }, /Level Champion/, 'Champion is not stated by experience');
+  const prepared = read('engineRoutines')(version).prepareCards(states().a, states().b,
+    states().globals);
+  const unprepared = read("CASTER_SUPPORT_TABLES['com2_1.05.11'].unprepared");
+  assert(['a', 'b'].every(side => !prepared[side].supported
+    && prepared[side].unsupported.includes(unprepared)),
+  "CoM2's table prepares no unit, and names why");
+  assertEqual(read('engineRoutines')(version).card(prepared).supported, false,
+    'the CoM2 card is unsupported');
+  // The module's preparation runs NewUnit up to its recalculation.
+  let left = null;
+  assert(haltsWith(() => read('casterNativeRun')(veteran.source, version,
+    { onHalt: state => { left = state; } }), /RecalculateUnits \(\$00599920\) is not ported/),
+  "the module's preparation halts at NewUnit's RecalculateUnits");
+  const unit = left.BaseUnits[1];
+  assertEqual(left.GD.Maxunits, 2, "card b's unit is unit 2");
+  assertEqual(left.Vars.CombatPlane, -1, 'the unit is created outside combat');
+  assertEqual(JSON.stringify([unit.owner, unit.unittype, unit.plane, unit.overlandx, unit.incombat]),
+    '[1,45,1,10,0]', "NewUnit stores the owner, type and square, and no incombat out of combat");
+  assertEqual(JSON.stringify([unit.attack, unit.thrown, unit.figures, unit.hitchance]),
+    JSON.stringify(['attack', 'thrown', 'figures', 'hitchance'].map(field =>
+      read(`COM2_UNIT_TYPES[45].fields.${field}`))), 'NewUnit copies the template');
+  assertEqual(left.BaseUnits[0].attack, 0, "card a's slot holds no record in card b's state");
+}
+
 function runCardStateProjectionChecks(ctx) {
   // `const` declarations in a vm script live in the context's lexical scope, not on the context
   // object, so every symbol below is read by evaluating its name.
@@ -466,6 +513,7 @@ function runCardStateProjectionChecks(ctx) {
 
   runPreparedMatrixChecks(ctx);
   runStandalonePreparationChecks(ctx);
+  runCasterTranslationChecks(ctx);
 }
 
 module.exports = {

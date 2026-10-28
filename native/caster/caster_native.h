@@ -3,4 +3,3051 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x04DDA0ECu
+#define NATIVE_FINGERPRINT 0x7A0FA305u
+
+// The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
+enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_FAMILY_END = 9 };
+
+// The records (CASTER_NATIVE_RECORD_STRUCTS).
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int32_t attack;                        // BaseUnits.attack
+  int32_t ranged;                        // BaseUnits.ranged
+  int32_t rangedtype;                    // BaseUnits.rangedtype
+  int32_t thrown;                        // BaseUnits.thrown
+  int32_t firebreath;                    // BaseUnits.firebreath
+  int32_t lightningbreath;               // BaseUnits.lightningbreath
+  int32_t deathgaze;                     // BaseUnits.deathgaze
+  int32_t stoninggaze;                   // BaseUnits.stoninggaze
+  int32_t doomgaze;                      // BaseUnits.doomgaze
+  int32_t maxammo;                       // BaseUnits.maxammo
+  int32_t ammo;                          // BaseUnits.ammo
+  int32_t hitchance;                     // BaseUnits.hitchance
+  int32_t defendchance;                  // BaseUnits.defendchance
+  int32_t hitchancethrown;               // BaseUnits.hitchancethrown
+  int32_t hitchancebreath;               // BaseUnits.hitchancebreath
+  int32_t hitchancemelee;                // BaseUnits.hitchancemelee
+  int32_t hitchanceranged;               // BaseUnits.hitchanceranged
+  int32_t defense;                       // BaseUnits.defense
+  int32_t resistance;                    // BaseUnits.resistance
+  int32_t expvalue;                      // BaseUnits.expvalue
+  int32_t goldupkeep;                    // BaseUnits.goldupkeep
+  int32_t manaupkeep;                    // BaseUnits.manaupkeep
+  int32_t foodupkeep;                    // BaseUnits.foodupkeep
+  int32_t race;                          // BaseUnits.race
+  int32_t hp;                            // BaseUnits.hp
+  int32_t scouting;                      // BaseUnits.scouting
+  int32_t figures;                       // BaseUnits.figures
+  int32_t roadbuilding;                  // BaseUnits.roadbuilding
+  int32_t savemodifier;                  // BaseUnits.savemodifier
+  int32_t rqbuilding[3];                 // BaseUnits.rqbuilding
+  int32_t famerequirement;               // BaseUnits.famerequirement
+  int32_t laircost;                      // BaseUnits.laircost
+  int32_t productioncost;                // BaseUnits.productioncost
+  int32_t aigroupingpriority;            // BaseUnits.aigroupingpriority
+  int32_t aiproductionpriority;          // BaseUnits.aiproductionpriority
+  int32_t aigarrisonpriority;            // BaseUnits.aigarrisonpriority
+  int32_t equip_1_spellcharge;           // BaseUnits.equip[1].spellcharge
+  int32_t equip_1_chargeamount;          // BaseUnits.equip[1].chargeamount
+  int32_t equip_1_it;                    // BaseUnits.equip[1].it
+  int32_t equip_1_icon;                  // BaseUnits.equip[1].icon
+  int32_t equip_2_spellcharge;           // BaseUnits.equip[2].spellcharge
+  int32_t equip_2_chargeamount;          // BaseUnits.equip[2].chargeamount
+  int32_t equip_2_it;                    // BaseUnits.equip[2].it
+  int32_t equip_2_icon;                  // BaseUnits.equip[2].icon
+  int32_t equip_3_spellcharge;           // BaseUnits.equip[3].spellcharge
+  int32_t equip_3_chargeamount;          // BaseUnits.equip[3].chargeamount
+  int32_t equip_3_it;                    // BaseUnits.equip[3].it
+  int32_t equip_3_icon;                  // BaseUnits.equip[3].icon
+  int32_t attackflags_lifestealvalue;    // BaseUnits.attackflags.lifestealvalue
+  int32_t attackflags_poisonvalue;       // BaseUnits.attackflags.poisonvalue
+  int32_t attackflags_destructionvalue;  // BaseUnits.attackflags.destructionvalue
+  int32_t attackflags_stoningtouchvalue; // BaseUnits.attackflags.stoningtouchvalue
+  int32_t attackflags_deathtouchvalue;   // BaseUnits.attackflags.deathtouchvalue
+  int32_t attackflags_exorcisevalue;     // BaseUnits.attackflags.exorcisevalue
+  int32_t attackflags_placeholder[10];   // BaseUnits.attackflags.placeholder
+  int32_t meleeflags_lifestealvalue;     // BaseUnits.meleeflags.lifestealvalue
+  int32_t meleeflags_poisonvalue;        // BaseUnits.meleeflags.poisonvalue
+  int32_t meleeflags_destructionvalue;   // BaseUnits.meleeflags.destructionvalue
+  int32_t meleeflags_stoningtouchvalue;  // BaseUnits.meleeflags.stoningtouchvalue
+  int32_t meleeflags_deathtouchvalue;    // BaseUnits.meleeflags.deathtouchvalue
+  int32_t meleeflags_exorcisevalue;      // BaseUnits.meleeflags.exorcisevalue
+  int32_t meleeflags_placeholder[10];    // BaseUnits.meleeflags.placeholder
+  int32_t rangedflags_lifestealvalue;    // BaseUnits.rangedflags.lifestealvalue
+  int32_t rangedflags_poisonvalue;       // BaseUnits.rangedflags.poisonvalue
+  int32_t rangedflags_destructionvalue;  // BaseUnits.rangedflags.destructionvalue
+  int32_t rangedflags_stoningtouchvalue; // BaseUnits.rangedflags.stoningtouchvalue
+  int32_t rangedflags_deathtouchvalue;   // BaseUnits.rangedflags.deathtouchvalue
+  int32_t rangedflags_exorcisevalue;     // BaseUnits.rangedflags.exorcisevalue
+  int32_t rangedflags_placeholder[10];   // BaseUnits.rangedflags.placeholder
+  int32_t overlandx;                     // BaseUnits.overlandx
+  int32_t overlandy;                     // BaseUnits.overlandy
+  int32_t otherplanex;                   // BaseUnits.otherplanex
+  int32_t otherplaney;                   // BaseUnits.otherplaney
+  int32_t overlandtox;                   // BaseUnits.overlandtox
+  int32_t overlandtoy;                   // BaseUnits.overlandtoy
+  int32_t combattox;                     // BaseUnits.combattox
+  int32_t combattoy;                     // BaseUnits.combattoy
+  int32_t disembarktox;                  // BaseUnits.disembarktox
+  int32_t disembarktoy;                  // BaseUnits.disembarktoy
+  int32_t settlertox;                    // BaseUnits.settlertox
+  int32_t settlertoy;                    // BaseUnits.settlertoy
+  int32_t plane;                         // BaseUnits.plane
+  int32_t overlandmaxmoves;              // BaseUnits.overlandmaxmoves
+  int32_t overlandmovesleft;             // BaseUnits.overlandmovesleft
+  int32_t cox;                           // BaseUnits.cox
+  int32_t coy;                           // BaseUnits.coy
+  int32_t unused1;                       // BaseUnits.unused1
+  int32_t custom[20];                    // BaseUnits.custom
+  uint16_t sound;                        // BaseUnits.sound
+  int16_t Spellability;                  // BaseUnits.Spellability
+  int16_t combatmaxmoves;                // BaseUnits.combatmaxmoves
+  int16_t combatmovesleft;               // BaseUnits.combatmovesleft
+  int16_t experience;                    // BaseUnits.experience
+  int16_t Totaldamage;                   // BaseUnits.Totaldamage
+  int16_t Irrecoverabledamage;           // BaseUnits.Irrecoverabledamage
+  int16_t Undeaddamage;                  // BaseUnits.Undeaddamage
+  int16_t Overdamage;                    // BaseUnits.Overdamage
+  int16_t PandoraBoxBudget;              // BaseUnits.PandoraBoxBudget
+  int16_t bonushp;                       // BaseUnits.bonushp
+  int16_t goldhp;                        // BaseUnits.goldhp
+  int16_t maxmp;                         // BaseUnits.maxmp
+  int16_t mp;                            // BaseUnits.mp
+  int16_t suppression;                   // BaseUnits.suppression
+  int16_t unittype;                      // BaseUnits.unittype
+  int16_t herotype;                      // BaseUnits.herotype
+  int16_t attackbonus;                   // BaseUnits.attackbonus
+  int16_t defensebonus;                  // BaseUnits.defensebonus
+  int16_t resistancebonus;               // BaseUnits.resistancebonus
+  int16_t rangedbonus;                   // BaseUnits.rangedbonus
+  int16_t attackpenal;                   // BaseUnits.attackpenal
+  int16_t defensepenal;                  // BaseUnits.defensepenal
+  int16_t resistancepenal;               // BaseUnits.resistancepenal
+  int16_t rangedpenal;                   // BaseUnits.rangedpenal
+  uint8_t Sailing;                       // BaseUnits.Sailing
+  uint8_t Waterwalking;                  // BaseUnits.Waterwalking
+  uint8_t flying;                        // BaseUnits.flying
+  uint8_t teleporting;                   // BaseUnits.teleporting
+  uint8_t forester;                      // BaseUnits.forester
+  uint8_t mountaineer;                   // BaseUnits.mountaineer
+  uint8_t merging;                       // BaseUnits.merging
+  uint8_t Fireimmunity;                  // BaseUnits.Fireimmunity
+  uint8_t stoningimmunity;               // BaseUnits.stoningimmunity
+  uint8_t missileImmunity;               // BaseUnits.missileImmunity
+  uint8_t illusionimmunity;              // BaseUnits.illusionimmunity
+  uint8_t coldimmunity;                  // BaseUnits.coldimmunity
+  uint8_t magicimmunity;                 // BaseUnits.magicimmunity
+  uint8_t deathimmunity;                 // BaseUnits.deathimmunity
+  uint8_t poisonimmunity;                // BaseUnits.poisonimmunity
+  uint8_t weaponimmunity;                // BaseUnits.weaponimmunity
+  uint8_t transport;                     // BaseUnits.transport
+  uint8_t Lucky;                         // BaseUnits.Lucky
+  uint8_t Displayrace;                   // BaseUnits.Displayrace
+  uint8_t immolation;                    // BaseUnits.immolation
+  uint8_t fear;                          // BaseUnits.fear
+  uint8_t Fantastic;                     // BaseUnits.Fantastic
+  uint8_t LargeShield;                   // BaseUnits.LargeShield
+  uint8_t Planeshifting;                 // BaseUnits.Planeshifting
+  uint8_t wallcrusher;                   // BaseUnits.wallcrusher
+  uint8_t healer;                        // BaseUnits.healer
+  uint8_t createoutpost;                 // BaseUnits.createoutpost
+  uint8_t invisible;                     // BaseUnits.invisible
+  uint8_t createundead;                  // BaseUnits.createundead
+  uint8_t longrange;                     // BaseUnits.longrange
+  uint8_t quickcasting;                  // BaseUnits.quickcasting
+  uint8_t meld;                          // BaseUnits.meld
+  uint8_t noncorporeal;                  // BaseUnits.noncorporeal
+  uint8_t windwalking;                   // BaseUnits.windwalking
+  uint8_t purify;                        // BaseUnits.purify
+  uint8_t negatefirststrike;             // BaseUnits.negatefirststrike
+  uint8_t firststrike;                   // BaseUnits.firststrike
+  uint8_t lightningresist;               // BaseUnits.lightningresist
+  uint8_t healingaura;                   // BaseUnits.healingaura
+  uint8_t bloodsucker;                   // BaseUnits.bloodsucker
+  uint8_t ishero;                        // BaseUnits.ishero
+  uint8_t equip_1_named;                 // BaseUnits.equip[1].named
+  uint8_t equip_1_powers[150];           // BaseUnits.equip[1].powers
+  uint8_t equip_1_PLACEHOLDER[44];       // BaseUnits.equip[1].PLACEHOLDER
+  uint8_t equip_2_named;                 // BaseUnits.equip[2].named
+  uint8_t equip_2_powers[150];           // BaseUnits.equip[2].powers
+  uint8_t equip_2_PLACEHOLDER[44];       // BaseUnits.equip[2].PLACEHOLDER
+  uint8_t equip_3_named;                 // BaseUnits.equip[3].named
+  uint8_t equip_3_powers[150];           // BaseUnits.equip[3].powers
+  uint8_t equip_3_PLACEHOLDER[44];       // BaseUnits.equip[3].PLACEHOLDER
+  int8_t maxcharges;                     // BaseUnits.maxcharges
+  int8_t chargesleft;                    // BaseUnits.chargesleft
+  int8_t ResistToAll;                    // BaseUnits.ResistToAll
+  int8_t HolyBonus;                      // BaseUnits.HolyBonus
+  int8_t regeneration;                   // BaseUnits.regeneration
+  uint8_t attackflags_doom;              // BaseUnits.attackflags.doom
+  uint8_t attackflags_illusion;          // BaseUnits.attackflags.illusion
+  uint8_t attackflags_supernatural;      // BaseUnits.attackflags.supernatural
+  uint8_t attackflags_armorpiercing;     // BaseUnits.attackflags.armorpiercing
+  uint8_t attackflags_mysticsurge;       // BaseUnits.attackflags.mysticsurge
+  uint8_t attackflags_lifesteal;         // BaseUnits.attackflags.lifesteal
+  uint8_t attackflags_poison;            // BaseUnits.attackflags.poison
+  uint8_t attackflags_destruction;       // BaseUnits.attackflags.destruction
+  uint8_t attackflags_stoningtouch;      // BaseUnits.attackflags.stoningtouch
+  uint8_t attackflags_deathtouch;        // BaseUnits.attackflags.deathtouch
+  uint8_t attackflags_exorcise;          // BaseUnits.attackflags.exorcise
+  uint8_t meleeflags_doom;               // BaseUnits.meleeflags.doom
+  uint8_t meleeflags_illusion;           // BaseUnits.meleeflags.illusion
+  uint8_t meleeflags_supernatural;       // BaseUnits.meleeflags.supernatural
+  uint8_t meleeflags_armorpiercing;      // BaseUnits.meleeflags.armorpiercing
+  uint8_t meleeflags_mysticsurge;        // BaseUnits.meleeflags.mysticsurge
+  uint8_t meleeflags_lifesteal;          // BaseUnits.meleeflags.lifesteal
+  uint8_t meleeflags_poison;             // BaseUnits.meleeflags.poison
+  uint8_t meleeflags_destruction;        // BaseUnits.meleeflags.destruction
+  uint8_t meleeflags_stoningtouch;       // BaseUnits.meleeflags.stoningtouch
+  uint8_t meleeflags_deathtouch;         // BaseUnits.meleeflags.deathtouch
+  uint8_t meleeflags_exorcise;           // BaseUnits.meleeflags.exorcise
+  uint8_t rangedflags_doom;              // BaseUnits.rangedflags.doom
+  uint8_t rangedflags_illusion;          // BaseUnits.rangedflags.illusion
+  uint8_t rangedflags_supernatural;      // BaseUnits.rangedflags.supernatural
+  uint8_t rangedflags_armorpiercing;     // BaseUnits.rangedflags.armorpiercing
+  uint8_t rangedflags_mysticsurge;       // BaseUnits.rangedflags.mysticsurge
+  uint8_t rangedflags_lifesteal;         // BaseUnits.rangedflags.lifesteal
+  uint8_t rangedflags_poison;            // BaseUnits.rangedflags.poison
+  uint8_t rangedflags_destruction;       // BaseUnits.rangedflags.destruction
+  uint8_t rangedflags_stoningtouch;      // BaseUnits.rangedflags.stoningtouch
+  uint8_t rangedflags_deathtouch;        // BaseUnits.rangedflags.deathtouch
+  uint8_t rangedflags_exorcise;          // BaseUnits.rangedflags.exorcise
+  int8_t unused2;                        // BaseUnits.unused2
+  int8_t unused3;                        // BaseUnits.unused3
+  int8_t unused4;                        // BaseUnits.unused4
+  int8_t unused5;                        // BaseUnits.unused5
+  int8_t overlandcommand;                // BaseUnits.overlandcommand
+  int8_t level;                          // BaseUnits.level
+  uint8_t foughtalready;                 // BaseUnits.foughtalready
+  uint8_t EnchantmentFlags[100];         // BaseUnits.EnchantmentFlags
+  uint8_t OverlandEnchantmentFlags[100]; // BaseUnits.OverlandEnchantmentFlags
+  uint8_t CombatEnchantmentFlags[100];   // BaseUnits.CombatEnchantmentFlags
+  uint8_t ItemEnchantmentFlags[100];     // BaseUnits.ItemEnchantmentFlags
+  int8_t owner;                          // BaseUnits.owner
+  int8_t combatattacksdone;              // BaseUnits.combatattacksdone
+  uint8_t dead;                          // BaseUnits.dead
+  uint8_t fleeing;                       // BaseUnits.fleeing
+  uint8_t undeaded;                      // BaseUnits.undeaded
+  uint8_t irrecoverable;                 // BaseUnits.irrecoverable
+  uint8_t incombat;                      // BaseUnits.incombat
+  int8_t webleft;                        // BaseUnits.webleft
+  int8_t confusioneffect;                // BaseUnits.confusioneffect
+  uint8_t combatsummoned;                // BaseUnits.combatsummoned
+  uint8_t laircontent;                   // BaseUnits.laircontent
+  uint8_t stasisnextturn;                // BaseUnits.stasisnextturn
+  uint8_t ainotdone;                     // BaseUnits.ainotdone
+  uint8_t AIstayBehindWalls;             // BaseUnits.AIstayBehindWalls
+  uint8_t Aicombatwaiting;               // BaseUnits.Aicombatwaiting
+  int8_t Neutrallock;                    // BaseUnits.Neutrallock
+  uint8_t stopmove;                      // BaseUnits.stopmove
+  uint8_t egoism;                        // BaseUnits.egoism
+  uint8_t darkforce;                     // BaseUnits.darkforce
+  uint8_t amplifier;                     // BaseUnits.amplifier
+  uint8_t stealth;                       // BaseUnits.stealth
+  uint8_t ignorepact;                    // BaseUnits.ignorepact
+  uint8_t multihead;                     // BaseUnits.multihead
+  uint8_t createpower;                   // BaseUnits.createpower
+  uint8_t lairinvalid;                   // BaseUnits.lairinvalid
+  uint8_t rampageinvalid;                // BaseUnits.rampageinvalid
+  uint8_t counterimmunity;               // BaseUnits.counterimmunity
+  uint8_t nohealing;                     // BaseUnits.nohealing
+  int8_t eotheal;                        // BaseUnits.eotheal
+  int8_t eothealperc;                    // BaseUnits.eothealperc
+  uint8_t PLACEHOLDER[86];               // BaseUnits.PLACEHOLDER
+} Rec_BaseUnits;
+_Static_assert(sizeof(Rec_BaseUnits)==1792,"Rec_BaseUnits size");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,head)==0,"Rec_BaseUnits.head");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attack)==8,"Rec_BaseUnits.attack");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,ranged)==12,"Rec_BaseUnits.ranged");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedtype)==16,"Rec_BaseUnits.rangedtype");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,thrown)==20,"Rec_BaseUnits.thrown");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,firebreath)==24,"Rec_BaseUnits.firebreath");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,lightningbreath)==28,"Rec_BaseUnits.lightningbreath");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,deathgaze)==32,"Rec_BaseUnits.deathgaze");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,stoninggaze)==36,"Rec_BaseUnits.stoninggaze");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,doomgaze)==40,"Rec_BaseUnits.doomgaze");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,maxammo)==44,"Rec_BaseUnits.maxammo");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,ammo)==48,"Rec_BaseUnits.ammo");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,hitchance)==52,"Rec_BaseUnits.hitchance");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,defendchance)==56,"Rec_BaseUnits.defendchance");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,hitchancethrown)==60,"Rec_BaseUnits.hitchancethrown");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,hitchancebreath)==64,"Rec_BaseUnits.hitchancebreath");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,hitchancemelee)==68,"Rec_BaseUnits.hitchancemelee");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,hitchanceranged)==72,"Rec_BaseUnits.hitchanceranged");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,defense)==76,"Rec_BaseUnits.defense");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,resistance)==80,"Rec_BaseUnits.resistance");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,expvalue)==84,"Rec_BaseUnits.expvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,goldupkeep)==88,"Rec_BaseUnits.goldupkeep");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,manaupkeep)==92,"Rec_BaseUnits.manaupkeep");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,foodupkeep)==96,"Rec_BaseUnits.foodupkeep");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,race)==100,"Rec_BaseUnits.race");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,hp)==104,"Rec_BaseUnits.hp");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,scouting)==108,"Rec_BaseUnits.scouting");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,figures)==112,"Rec_BaseUnits.figures");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,roadbuilding)==116,"Rec_BaseUnits.roadbuilding");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,savemodifier)==120,"Rec_BaseUnits.savemodifier");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rqbuilding)==124,"Rec_BaseUnits.rqbuilding");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,famerequirement)==136,"Rec_BaseUnits.famerequirement");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,laircost)==140,"Rec_BaseUnits.laircost");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,productioncost)==144,"Rec_BaseUnits.productioncost");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,aigroupingpriority)==148,"Rec_BaseUnits.aigroupingpriority");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,aiproductionpriority)==152,"Rec_BaseUnits.aiproductionpriority");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,aigarrisonpriority)==156,"Rec_BaseUnits.aigarrisonpriority");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_1_spellcharge)==160,"Rec_BaseUnits.equip_1_spellcharge");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_1_chargeamount)==164,"Rec_BaseUnits.equip_1_chargeamount");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_1_it)==168,"Rec_BaseUnits.equip_1_it");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_1_icon)==172,"Rec_BaseUnits.equip_1_icon");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_2_spellcharge)==176,"Rec_BaseUnits.equip_2_spellcharge");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_2_chargeamount)==180,"Rec_BaseUnits.equip_2_chargeamount");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_2_it)==184,"Rec_BaseUnits.equip_2_it");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_2_icon)==188,"Rec_BaseUnits.equip_2_icon");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_3_spellcharge)==192,"Rec_BaseUnits.equip_3_spellcharge");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_3_chargeamount)==196,"Rec_BaseUnits.equip_3_chargeamount");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_3_it)==200,"Rec_BaseUnits.equip_3_it");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_3_icon)==204,"Rec_BaseUnits.equip_3_icon");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_lifestealvalue)==208,"Rec_BaseUnits.attackflags_lifestealvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_poisonvalue)==212,"Rec_BaseUnits.attackflags_poisonvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_destructionvalue)==216,"Rec_BaseUnits.attackflags_destructionvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_stoningtouchvalue)==220,"Rec_BaseUnits.attackflags_stoningtouchvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_deathtouchvalue)==224,"Rec_BaseUnits.attackflags_deathtouchvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_exorcisevalue)==228,"Rec_BaseUnits.attackflags_exorcisevalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_placeholder)==232,"Rec_BaseUnits.attackflags_placeholder");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_lifestealvalue)==272,"Rec_BaseUnits.meleeflags_lifestealvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_poisonvalue)==276,"Rec_BaseUnits.meleeflags_poisonvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_destructionvalue)==280,"Rec_BaseUnits.meleeflags_destructionvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_stoningtouchvalue)==284,"Rec_BaseUnits.meleeflags_stoningtouchvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_deathtouchvalue)==288,"Rec_BaseUnits.meleeflags_deathtouchvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_exorcisevalue)==292,"Rec_BaseUnits.meleeflags_exorcisevalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_placeholder)==296,"Rec_BaseUnits.meleeflags_placeholder");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_lifestealvalue)==336,"Rec_BaseUnits.rangedflags_lifestealvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_poisonvalue)==340,"Rec_BaseUnits.rangedflags_poisonvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_destructionvalue)==344,"Rec_BaseUnits.rangedflags_destructionvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_stoningtouchvalue)==348,"Rec_BaseUnits.rangedflags_stoningtouchvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_deathtouchvalue)==352,"Rec_BaseUnits.rangedflags_deathtouchvalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_exorcisevalue)==356,"Rec_BaseUnits.rangedflags_exorcisevalue");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_placeholder)==360,"Rec_BaseUnits.rangedflags_placeholder");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,overlandx)==400,"Rec_BaseUnits.overlandx");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,overlandy)==404,"Rec_BaseUnits.overlandy");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,otherplanex)==408,"Rec_BaseUnits.otherplanex");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,otherplaney)==412,"Rec_BaseUnits.otherplaney");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,overlandtox)==416,"Rec_BaseUnits.overlandtox");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,overlandtoy)==420,"Rec_BaseUnits.overlandtoy");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,combattox)==424,"Rec_BaseUnits.combattox");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,combattoy)==428,"Rec_BaseUnits.combattoy");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,disembarktox)==432,"Rec_BaseUnits.disembarktox");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,disembarktoy)==436,"Rec_BaseUnits.disembarktoy");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,settlertox)==440,"Rec_BaseUnits.settlertox");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,settlertoy)==444,"Rec_BaseUnits.settlertoy");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,plane)==448,"Rec_BaseUnits.plane");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,overlandmaxmoves)==452,"Rec_BaseUnits.overlandmaxmoves");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,overlandmovesleft)==456,"Rec_BaseUnits.overlandmovesleft");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,cox)==460,"Rec_BaseUnits.cox");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,coy)==464,"Rec_BaseUnits.coy");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,unused1)==468,"Rec_BaseUnits.unused1");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,custom)==472,"Rec_BaseUnits.custom");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,sound)==552,"Rec_BaseUnits.sound");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Spellability)==554,"Rec_BaseUnits.Spellability");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,combatmaxmoves)==556,"Rec_BaseUnits.combatmaxmoves");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,combatmovesleft)==558,"Rec_BaseUnits.combatmovesleft");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,experience)==560,"Rec_BaseUnits.experience");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Totaldamage)==562,"Rec_BaseUnits.Totaldamage");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Irrecoverabledamage)==564,"Rec_BaseUnits.Irrecoverabledamage");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Undeaddamage)==566,"Rec_BaseUnits.Undeaddamage");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Overdamage)==568,"Rec_BaseUnits.Overdamage");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,PandoraBoxBudget)==570,"Rec_BaseUnits.PandoraBoxBudget");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,bonushp)==572,"Rec_BaseUnits.bonushp");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,goldhp)==574,"Rec_BaseUnits.goldhp");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,maxmp)==576,"Rec_BaseUnits.maxmp");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,mp)==578,"Rec_BaseUnits.mp");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,suppression)==580,"Rec_BaseUnits.suppression");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,unittype)==582,"Rec_BaseUnits.unittype");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,herotype)==584,"Rec_BaseUnits.herotype");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackbonus)==586,"Rec_BaseUnits.attackbonus");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,defensebonus)==588,"Rec_BaseUnits.defensebonus");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,resistancebonus)==590,"Rec_BaseUnits.resistancebonus");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedbonus)==592,"Rec_BaseUnits.rangedbonus");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackpenal)==594,"Rec_BaseUnits.attackpenal");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,defensepenal)==596,"Rec_BaseUnits.defensepenal");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,resistancepenal)==598,"Rec_BaseUnits.resistancepenal");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedpenal)==600,"Rec_BaseUnits.rangedpenal");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Sailing)==602,"Rec_BaseUnits.Sailing");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Waterwalking)==603,"Rec_BaseUnits.Waterwalking");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,flying)==604,"Rec_BaseUnits.flying");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,teleporting)==605,"Rec_BaseUnits.teleporting");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,forester)==606,"Rec_BaseUnits.forester");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,mountaineer)==607,"Rec_BaseUnits.mountaineer");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,merging)==608,"Rec_BaseUnits.merging");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Fireimmunity)==609,"Rec_BaseUnits.Fireimmunity");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,stoningimmunity)==610,"Rec_BaseUnits.stoningimmunity");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,missileImmunity)==611,"Rec_BaseUnits.missileImmunity");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,illusionimmunity)==612,"Rec_BaseUnits.illusionimmunity");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,coldimmunity)==613,"Rec_BaseUnits.coldimmunity");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,magicimmunity)==614,"Rec_BaseUnits.magicimmunity");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,deathimmunity)==615,"Rec_BaseUnits.deathimmunity");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,poisonimmunity)==616,"Rec_BaseUnits.poisonimmunity");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,weaponimmunity)==617,"Rec_BaseUnits.weaponimmunity");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,transport)==618,"Rec_BaseUnits.transport");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Lucky)==619,"Rec_BaseUnits.Lucky");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Displayrace)==620,"Rec_BaseUnits.Displayrace");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,immolation)==621,"Rec_BaseUnits.immolation");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,fear)==622,"Rec_BaseUnits.fear");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Fantastic)==623,"Rec_BaseUnits.Fantastic");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,LargeShield)==624,"Rec_BaseUnits.LargeShield");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Planeshifting)==625,"Rec_BaseUnits.Planeshifting");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,wallcrusher)==626,"Rec_BaseUnits.wallcrusher");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,healer)==627,"Rec_BaseUnits.healer");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,createoutpost)==628,"Rec_BaseUnits.createoutpost");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,invisible)==629,"Rec_BaseUnits.invisible");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,createundead)==630,"Rec_BaseUnits.createundead");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,longrange)==631,"Rec_BaseUnits.longrange");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,quickcasting)==632,"Rec_BaseUnits.quickcasting");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meld)==633,"Rec_BaseUnits.meld");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,noncorporeal)==634,"Rec_BaseUnits.noncorporeal");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,windwalking)==635,"Rec_BaseUnits.windwalking");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,purify)==636,"Rec_BaseUnits.purify");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,negatefirststrike)==637,"Rec_BaseUnits.negatefirststrike");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,firststrike)==638,"Rec_BaseUnits.firststrike");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,lightningresist)==639,"Rec_BaseUnits.lightningresist");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,healingaura)==640,"Rec_BaseUnits.healingaura");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,bloodsucker)==641,"Rec_BaseUnits.bloodsucker");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,ishero)==642,"Rec_BaseUnits.ishero");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_1_named)==643,"Rec_BaseUnits.equip_1_named");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_1_powers)==644,"Rec_BaseUnits.equip_1_powers");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_1_PLACEHOLDER)==794,"Rec_BaseUnits.equip_1_PLACEHOLDER");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_2_named)==838,"Rec_BaseUnits.equip_2_named");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_2_powers)==839,"Rec_BaseUnits.equip_2_powers");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_2_PLACEHOLDER)==989,"Rec_BaseUnits.equip_2_PLACEHOLDER");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_3_named)==1033,"Rec_BaseUnits.equip_3_named");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_3_powers)==1034,"Rec_BaseUnits.equip_3_powers");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,equip_3_PLACEHOLDER)==1184,"Rec_BaseUnits.equip_3_PLACEHOLDER");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,maxcharges)==1228,"Rec_BaseUnits.maxcharges");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,chargesleft)==1229,"Rec_BaseUnits.chargesleft");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,ResistToAll)==1230,"Rec_BaseUnits.ResistToAll");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,HolyBonus)==1231,"Rec_BaseUnits.HolyBonus");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,regeneration)==1232,"Rec_BaseUnits.regeneration");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_doom)==1233,"Rec_BaseUnits.attackflags_doom");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_illusion)==1234,"Rec_BaseUnits.attackflags_illusion");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_supernatural)==1235,"Rec_BaseUnits.attackflags_supernatural");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_armorpiercing)==1236,"Rec_BaseUnits.attackflags_armorpiercing");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_mysticsurge)==1237,"Rec_BaseUnits.attackflags_mysticsurge");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_lifesteal)==1238,"Rec_BaseUnits.attackflags_lifesteal");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_poison)==1239,"Rec_BaseUnits.attackflags_poison");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_destruction)==1240,"Rec_BaseUnits.attackflags_destruction");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_stoningtouch)==1241,"Rec_BaseUnits.attackflags_stoningtouch");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_deathtouch)==1242,"Rec_BaseUnits.attackflags_deathtouch");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,attackflags_exorcise)==1243,"Rec_BaseUnits.attackflags_exorcise");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_doom)==1244,"Rec_BaseUnits.meleeflags_doom");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_illusion)==1245,"Rec_BaseUnits.meleeflags_illusion");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_supernatural)==1246,"Rec_BaseUnits.meleeflags_supernatural");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_armorpiercing)==1247,"Rec_BaseUnits.meleeflags_armorpiercing");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_mysticsurge)==1248,"Rec_BaseUnits.meleeflags_mysticsurge");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_lifesteal)==1249,"Rec_BaseUnits.meleeflags_lifesteal");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_poison)==1250,"Rec_BaseUnits.meleeflags_poison");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_destruction)==1251,"Rec_BaseUnits.meleeflags_destruction");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_stoningtouch)==1252,"Rec_BaseUnits.meleeflags_stoningtouch");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_deathtouch)==1253,"Rec_BaseUnits.meleeflags_deathtouch");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,meleeflags_exorcise)==1254,"Rec_BaseUnits.meleeflags_exorcise");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_doom)==1255,"Rec_BaseUnits.rangedflags_doom");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_illusion)==1256,"Rec_BaseUnits.rangedflags_illusion");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_supernatural)==1257,"Rec_BaseUnits.rangedflags_supernatural");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_armorpiercing)==1258,"Rec_BaseUnits.rangedflags_armorpiercing");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_mysticsurge)==1259,"Rec_BaseUnits.rangedflags_mysticsurge");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_lifesteal)==1260,"Rec_BaseUnits.rangedflags_lifesteal");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_poison)==1261,"Rec_BaseUnits.rangedflags_poison");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_destruction)==1262,"Rec_BaseUnits.rangedflags_destruction");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_stoningtouch)==1263,"Rec_BaseUnits.rangedflags_stoningtouch");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_deathtouch)==1264,"Rec_BaseUnits.rangedflags_deathtouch");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rangedflags_exorcise)==1265,"Rec_BaseUnits.rangedflags_exorcise");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,unused2)==1266,"Rec_BaseUnits.unused2");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,unused3)==1267,"Rec_BaseUnits.unused3");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,unused4)==1268,"Rec_BaseUnits.unused4");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,unused5)==1269,"Rec_BaseUnits.unused5");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,overlandcommand)==1270,"Rec_BaseUnits.overlandcommand");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,level)==1271,"Rec_BaseUnits.level");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,foughtalready)==1272,"Rec_BaseUnits.foughtalready");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,EnchantmentFlags)==1273,"Rec_BaseUnits.EnchantmentFlags");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,OverlandEnchantmentFlags)==1373,"Rec_BaseUnits.OverlandEnchantmentFlags");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,CombatEnchantmentFlags)==1473,"Rec_BaseUnits.CombatEnchantmentFlags");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,ItemEnchantmentFlags)==1573,"Rec_BaseUnits.ItemEnchantmentFlags");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,owner)==1673,"Rec_BaseUnits.owner");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,combatattacksdone)==1674,"Rec_BaseUnits.combatattacksdone");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,dead)==1675,"Rec_BaseUnits.dead");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,fleeing)==1676,"Rec_BaseUnits.fleeing");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,undeaded)==1677,"Rec_BaseUnits.undeaded");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,irrecoverable)==1678,"Rec_BaseUnits.irrecoverable");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,incombat)==1679,"Rec_BaseUnits.incombat");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,webleft)==1680,"Rec_BaseUnits.webleft");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,confusioneffect)==1681,"Rec_BaseUnits.confusioneffect");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,combatsummoned)==1682,"Rec_BaseUnits.combatsummoned");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,laircontent)==1683,"Rec_BaseUnits.laircontent");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,stasisnextturn)==1684,"Rec_BaseUnits.stasisnextturn");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,ainotdone)==1685,"Rec_BaseUnits.ainotdone");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,AIstayBehindWalls)==1686,"Rec_BaseUnits.AIstayBehindWalls");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Aicombatwaiting)==1687,"Rec_BaseUnits.Aicombatwaiting");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,Neutrallock)==1688,"Rec_BaseUnits.Neutrallock");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,stopmove)==1689,"Rec_BaseUnits.stopmove");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,egoism)==1690,"Rec_BaseUnits.egoism");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,darkforce)==1691,"Rec_BaseUnits.darkforce");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,amplifier)==1692,"Rec_BaseUnits.amplifier");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,stealth)==1693,"Rec_BaseUnits.stealth");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,ignorepact)==1694,"Rec_BaseUnits.ignorepact");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,multihead)==1695,"Rec_BaseUnits.multihead");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,createpower)==1696,"Rec_BaseUnits.createpower");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,lairinvalid)==1697,"Rec_BaseUnits.lairinvalid");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,rampageinvalid)==1698,"Rec_BaseUnits.rampageinvalid");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,counterimmunity)==1699,"Rec_BaseUnits.counterimmunity");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,nohealing)==1700,"Rec_BaseUnits.nohealing");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,eotheal)==1701,"Rec_BaseUnits.eotheal");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,eothealperc)==1702,"Rec_BaseUnits.eothealperc");
+_Static_assert(__builtin_offsetof(Rec_BaseUnits,PLACEHOLDER)==1703,"Rec_BaseUnits.PLACEHOLDER");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int32_t attack;                        // Units.attack
+  int32_t ranged;                        // Units.ranged
+  int32_t rangedtype;                    // Units.rangedtype
+  int32_t thrown;                        // Units.thrown
+  int32_t firebreath;                    // Units.firebreath
+  int32_t lightningbreath;               // Units.lightningbreath
+  int32_t deathgaze;                     // Units.deathgaze
+  int32_t stoninggaze;                   // Units.stoninggaze
+  int32_t doomgaze;                      // Units.doomgaze
+  int32_t maxammo;                       // Units.maxammo
+  int32_t ammo;                          // Units.ammo
+  int32_t hitchance;                     // Units.hitchance
+  int32_t defendchance;                  // Units.defendchance
+  int32_t hitchancethrown;               // Units.hitchancethrown
+  int32_t hitchancebreath;               // Units.hitchancebreath
+  int32_t hitchancemelee;                // Units.hitchancemelee
+  int32_t hitchanceranged;               // Units.hitchanceranged
+  int32_t defense;                       // Units.defense
+  int32_t resistance;                    // Units.resistance
+  int32_t expvalue;                      // Units.expvalue
+  int32_t goldupkeep;                    // Units.goldupkeep
+  int32_t manaupkeep;                    // Units.manaupkeep
+  int32_t foodupkeep;                    // Units.foodupkeep
+  int32_t race;                          // Units.race
+  int32_t hp;                            // Units.hp
+  int32_t scouting;                      // Units.scouting
+  int32_t figures;                       // Units.figures
+  int32_t roadbuilding;                  // Units.roadbuilding
+  int32_t savemodifier;                  // Units.savemodifier
+  int32_t rqbuilding[3];                 // Units.rqbuilding
+  int32_t famerequirement;               // Units.famerequirement
+  int32_t laircost;                      // Units.laircost
+  int32_t productioncost;                // Units.productioncost
+  int32_t aigroupingpriority;            // Units.aigroupingpriority
+  int32_t aiproductionpriority;          // Units.aiproductionpriority
+  int32_t aigarrisonpriority;            // Units.aigarrisonpriority
+  int32_t equip_1_spellcharge;           // Units.equip[1].spellcharge
+  int32_t equip_1_chargeamount;          // Units.equip[1].chargeamount
+  int32_t equip_1_it;                    // Units.equip[1].it
+  int32_t equip_1_icon;                  // Units.equip[1].icon
+  int32_t equip_2_spellcharge;           // Units.equip[2].spellcharge
+  int32_t equip_2_chargeamount;          // Units.equip[2].chargeamount
+  int32_t equip_2_it;                    // Units.equip[2].it
+  int32_t equip_2_icon;                  // Units.equip[2].icon
+  int32_t equip_3_spellcharge;           // Units.equip[3].spellcharge
+  int32_t equip_3_chargeamount;          // Units.equip[3].chargeamount
+  int32_t equip_3_it;                    // Units.equip[3].it
+  int32_t equip_3_icon;                  // Units.equip[3].icon
+  int32_t attackflags_lifestealvalue;    // Units.attackflags.lifestealvalue
+  int32_t attackflags_poisonvalue;       // Units.attackflags.poisonvalue
+  int32_t attackflags_destructionvalue;  // Units.attackflags.destructionvalue
+  int32_t attackflags_stoningtouchvalue; // Units.attackflags.stoningtouchvalue
+  int32_t attackflags_deathtouchvalue;   // Units.attackflags.deathtouchvalue
+  int32_t attackflags_exorcisevalue;     // Units.attackflags.exorcisevalue
+  int32_t attackflags_placeholder[10];   // Units.attackflags.placeholder
+  int32_t meleeflags_lifestealvalue;     // Units.meleeflags.lifestealvalue
+  int32_t meleeflags_poisonvalue;        // Units.meleeflags.poisonvalue
+  int32_t meleeflags_destructionvalue;   // Units.meleeflags.destructionvalue
+  int32_t meleeflags_stoningtouchvalue;  // Units.meleeflags.stoningtouchvalue
+  int32_t meleeflags_deathtouchvalue;    // Units.meleeflags.deathtouchvalue
+  int32_t meleeflags_exorcisevalue;      // Units.meleeflags.exorcisevalue
+  int32_t meleeflags_placeholder[10];    // Units.meleeflags.placeholder
+  int32_t rangedflags_lifestealvalue;    // Units.rangedflags.lifestealvalue
+  int32_t rangedflags_poisonvalue;       // Units.rangedflags.poisonvalue
+  int32_t rangedflags_destructionvalue;  // Units.rangedflags.destructionvalue
+  int32_t rangedflags_stoningtouchvalue; // Units.rangedflags.stoningtouchvalue
+  int32_t rangedflags_deathtouchvalue;   // Units.rangedflags.deathtouchvalue
+  int32_t rangedflags_exorcisevalue;     // Units.rangedflags.exorcisevalue
+  int32_t rangedflags_placeholder[10];   // Units.rangedflags.placeholder
+  int32_t overlandx;                     // Units.overlandx
+  int32_t overlandy;                     // Units.overlandy
+  int32_t otherplanex;                   // Units.otherplanex
+  int32_t otherplaney;                   // Units.otherplaney
+  int32_t overlandtox;                   // Units.overlandtox
+  int32_t overlandtoy;                   // Units.overlandtoy
+  int32_t combattox;                     // Units.combattox
+  int32_t combattoy;                     // Units.combattoy
+  int32_t disembarktox;                  // Units.disembarktox
+  int32_t disembarktoy;                  // Units.disembarktoy
+  int32_t settlertox;                    // Units.settlertox
+  int32_t settlertoy;                    // Units.settlertoy
+  int32_t plane;                         // Units.plane
+  int32_t overlandmaxmoves;              // Units.overlandmaxmoves
+  int32_t overlandmovesleft;             // Units.overlandmovesleft
+  int32_t cox;                           // Units.cox
+  int32_t coy;                           // Units.coy
+  int32_t unused1;                       // Units.unused1
+  int32_t custom[20];                    // Units.custom
+  uint16_t sound;                        // Units.sound
+  int16_t Spellability;                  // Units.Spellability
+  int16_t combatmaxmoves;                // Units.combatmaxmoves
+  int16_t combatmovesleft;               // Units.combatmovesleft
+  int16_t experience;                    // Units.experience
+  int16_t Totaldamage;                   // Units.Totaldamage
+  int16_t Irrecoverabledamage;           // Units.Irrecoverabledamage
+  int16_t Undeaddamage;                  // Units.Undeaddamage
+  int16_t Overdamage;                    // Units.Overdamage
+  int16_t PandoraBoxBudget;              // Units.PandoraBoxBudget
+  int16_t bonushp;                       // Units.bonushp
+  int16_t goldhp;                        // Units.goldhp
+  int16_t maxmp;                         // Units.maxmp
+  int16_t mp;                            // Units.mp
+  int16_t suppression;                   // Units.suppression
+  int16_t unittype;                      // Units.unittype
+  int16_t herotype;                      // Units.herotype
+  int16_t attackbonus;                   // Units.attackbonus
+  int16_t defensebonus;                  // Units.defensebonus
+  int16_t resistancebonus;               // Units.resistancebonus
+  int16_t rangedbonus;                   // Units.rangedbonus
+  int16_t attackpenal;                   // Units.attackpenal
+  int16_t defensepenal;                  // Units.defensepenal
+  int16_t resistancepenal;               // Units.resistancepenal
+  int16_t rangedpenal;                   // Units.rangedpenal
+  uint8_t Sailing;                       // Units.Sailing
+  uint8_t Waterwalking;                  // Units.Waterwalking
+  uint8_t flying;                        // Units.flying
+  uint8_t teleporting;                   // Units.teleporting
+  uint8_t forester;                      // Units.forester
+  uint8_t mountaineer;                   // Units.mountaineer
+  uint8_t merging;                       // Units.merging
+  uint8_t Fireimmunity;                  // Units.Fireimmunity
+  uint8_t stoningimmunity;               // Units.stoningimmunity
+  uint8_t missileImmunity;               // Units.missileImmunity
+  uint8_t illusionimmunity;              // Units.illusionimmunity
+  uint8_t coldimmunity;                  // Units.coldimmunity
+  uint8_t magicimmunity;                 // Units.magicimmunity
+  uint8_t deathimmunity;                 // Units.deathimmunity
+  uint8_t poisonimmunity;                // Units.poisonimmunity
+  uint8_t weaponimmunity;                // Units.weaponimmunity
+  uint8_t transport;                     // Units.transport
+  uint8_t Lucky;                         // Units.Lucky
+  uint8_t Displayrace;                   // Units.Displayrace
+  uint8_t immolation;                    // Units.immolation
+  uint8_t fear;                          // Units.fear
+  uint8_t Fantastic;                     // Units.Fantastic
+  uint8_t LargeShield;                   // Units.LargeShield
+  uint8_t Planeshifting;                 // Units.Planeshifting
+  uint8_t wallcrusher;                   // Units.wallcrusher
+  uint8_t healer;                        // Units.healer
+  uint8_t createoutpost;                 // Units.createoutpost
+  uint8_t invisible;                     // Units.invisible
+  uint8_t createundead;                  // Units.createundead
+  uint8_t longrange;                     // Units.longrange
+  uint8_t quickcasting;                  // Units.quickcasting
+  uint8_t meld;                          // Units.meld
+  uint8_t noncorporeal;                  // Units.noncorporeal
+  uint8_t windwalking;                   // Units.windwalking
+  uint8_t purify;                        // Units.purify
+  uint8_t negatefirststrike;             // Units.negatefirststrike
+  uint8_t firststrike;                   // Units.firststrike
+  uint8_t lightningresist;               // Units.lightningresist
+  uint8_t healingaura;                   // Units.healingaura
+  uint8_t bloodsucker;                   // Units.bloodsucker
+  uint8_t ishero;                        // Units.ishero
+  uint8_t equip_1_named;                 // Units.equip[1].named
+  uint8_t equip_1_powers[150];           // Units.equip[1].powers
+  uint8_t equip_1_PLACEHOLDER[44];       // Units.equip[1].PLACEHOLDER
+  uint8_t equip_2_named;                 // Units.equip[2].named
+  uint8_t equip_2_powers[150];           // Units.equip[2].powers
+  uint8_t equip_2_PLACEHOLDER[44];       // Units.equip[2].PLACEHOLDER
+  uint8_t equip_3_named;                 // Units.equip[3].named
+  uint8_t equip_3_powers[150];           // Units.equip[3].powers
+  uint8_t equip_3_PLACEHOLDER[44];       // Units.equip[3].PLACEHOLDER
+  int8_t maxcharges;                     // Units.maxcharges
+  int8_t chargesleft;                    // Units.chargesleft
+  int8_t ResistToAll;                    // Units.ResistToAll
+  int8_t HolyBonus;                      // Units.HolyBonus
+  int8_t regeneration;                   // Units.regeneration
+  uint8_t attackflags_doom;              // Units.attackflags.doom
+  uint8_t attackflags_illusion;          // Units.attackflags.illusion
+  uint8_t attackflags_supernatural;      // Units.attackflags.supernatural
+  uint8_t attackflags_armorpiercing;     // Units.attackflags.armorpiercing
+  uint8_t attackflags_mysticsurge;       // Units.attackflags.mysticsurge
+  uint8_t attackflags_lifesteal;         // Units.attackflags.lifesteal
+  uint8_t attackflags_poison;            // Units.attackflags.poison
+  uint8_t attackflags_destruction;       // Units.attackflags.destruction
+  uint8_t attackflags_stoningtouch;      // Units.attackflags.stoningtouch
+  uint8_t attackflags_deathtouch;        // Units.attackflags.deathtouch
+  uint8_t attackflags_exorcise;          // Units.attackflags.exorcise
+  uint8_t meleeflags_doom;               // Units.meleeflags.doom
+  uint8_t meleeflags_illusion;           // Units.meleeflags.illusion
+  uint8_t meleeflags_supernatural;       // Units.meleeflags.supernatural
+  uint8_t meleeflags_armorpiercing;      // Units.meleeflags.armorpiercing
+  uint8_t meleeflags_mysticsurge;        // Units.meleeflags.mysticsurge
+  uint8_t meleeflags_lifesteal;          // Units.meleeflags.lifesteal
+  uint8_t meleeflags_poison;             // Units.meleeflags.poison
+  uint8_t meleeflags_destruction;        // Units.meleeflags.destruction
+  uint8_t meleeflags_stoningtouch;       // Units.meleeflags.stoningtouch
+  uint8_t meleeflags_deathtouch;         // Units.meleeflags.deathtouch
+  uint8_t meleeflags_exorcise;           // Units.meleeflags.exorcise
+  uint8_t rangedflags_doom;              // Units.rangedflags.doom
+  uint8_t rangedflags_illusion;          // Units.rangedflags.illusion
+  uint8_t rangedflags_supernatural;      // Units.rangedflags.supernatural
+  uint8_t rangedflags_armorpiercing;     // Units.rangedflags.armorpiercing
+  uint8_t rangedflags_mysticsurge;       // Units.rangedflags.mysticsurge
+  uint8_t rangedflags_lifesteal;         // Units.rangedflags.lifesteal
+  uint8_t rangedflags_poison;            // Units.rangedflags.poison
+  uint8_t rangedflags_destruction;       // Units.rangedflags.destruction
+  uint8_t rangedflags_stoningtouch;      // Units.rangedflags.stoningtouch
+  uint8_t rangedflags_deathtouch;        // Units.rangedflags.deathtouch
+  uint8_t rangedflags_exorcise;          // Units.rangedflags.exorcise
+  int8_t unused2;                        // Units.unused2
+  int8_t unused3;                        // Units.unused3
+  int8_t unused4;                        // Units.unused4
+  int8_t unused5;                        // Units.unused5
+  int8_t overlandcommand;                // Units.overlandcommand
+  int8_t level;                          // Units.level
+  uint8_t foughtalready;                 // Units.foughtalready
+  uint8_t EnchantmentFlags[100];         // Units.EnchantmentFlags
+  uint8_t OverlandEnchantmentFlags[100]; // Units.OverlandEnchantmentFlags
+  uint8_t CombatEnchantmentFlags[100];   // Units.CombatEnchantmentFlags
+  uint8_t ItemEnchantmentFlags[100];     // Units.ItemEnchantmentFlags
+  int8_t owner;                          // Units.owner
+  int8_t combatattacksdone;              // Units.combatattacksdone
+  uint8_t dead;                          // Units.dead
+  uint8_t fleeing;                       // Units.fleeing
+  uint8_t undeaded;                      // Units.undeaded
+  uint8_t irrecoverable;                 // Units.irrecoverable
+  uint8_t incombat;                      // Units.incombat
+  int8_t webleft;                        // Units.webleft
+  int8_t confusioneffect;                // Units.confusioneffect
+  uint8_t combatsummoned;                // Units.combatsummoned
+  uint8_t laircontent;                   // Units.laircontent
+  uint8_t stasisnextturn;                // Units.stasisnextturn
+  uint8_t ainotdone;                     // Units.ainotdone
+  uint8_t AIstayBehindWalls;             // Units.AIstayBehindWalls
+  uint8_t Aicombatwaiting;               // Units.Aicombatwaiting
+  int8_t Neutrallock;                    // Units.Neutrallock
+  uint8_t stopmove;                      // Units.stopmove
+  uint8_t egoism;                        // Units.egoism
+  uint8_t darkforce;                     // Units.darkforce
+  uint8_t amplifier;                     // Units.amplifier
+  uint8_t stealth;                       // Units.stealth
+  uint8_t ignorepact;                    // Units.ignorepact
+  uint8_t multihead;                     // Units.multihead
+  uint8_t createpower;                   // Units.createpower
+  uint8_t lairinvalid;                   // Units.lairinvalid
+  uint8_t rampageinvalid;                // Units.rampageinvalid
+  uint8_t counterimmunity;               // Units.counterimmunity
+  uint8_t nohealing;                     // Units.nohealing
+  int8_t eotheal;                        // Units.eotheal
+  int8_t eothealperc;                    // Units.eothealperc
+  uint8_t PLACEHOLDER[86];               // Units.PLACEHOLDER
+} Rec_Units;
+_Static_assert(sizeof(Rec_Units)==1792,"Rec_Units size");
+_Static_assert(__builtin_offsetof(Rec_Units,head)==0,"Rec_Units.head");
+_Static_assert(__builtin_offsetof(Rec_Units,attack)==8,"Rec_Units.attack");
+_Static_assert(__builtin_offsetof(Rec_Units,ranged)==12,"Rec_Units.ranged");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedtype)==16,"Rec_Units.rangedtype");
+_Static_assert(__builtin_offsetof(Rec_Units,thrown)==20,"Rec_Units.thrown");
+_Static_assert(__builtin_offsetof(Rec_Units,firebreath)==24,"Rec_Units.firebreath");
+_Static_assert(__builtin_offsetof(Rec_Units,lightningbreath)==28,"Rec_Units.lightningbreath");
+_Static_assert(__builtin_offsetof(Rec_Units,deathgaze)==32,"Rec_Units.deathgaze");
+_Static_assert(__builtin_offsetof(Rec_Units,stoninggaze)==36,"Rec_Units.stoninggaze");
+_Static_assert(__builtin_offsetof(Rec_Units,doomgaze)==40,"Rec_Units.doomgaze");
+_Static_assert(__builtin_offsetof(Rec_Units,maxammo)==44,"Rec_Units.maxammo");
+_Static_assert(__builtin_offsetof(Rec_Units,ammo)==48,"Rec_Units.ammo");
+_Static_assert(__builtin_offsetof(Rec_Units,hitchance)==52,"Rec_Units.hitchance");
+_Static_assert(__builtin_offsetof(Rec_Units,defendchance)==56,"Rec_Units.defendchance");
+_Static_assert(__builtin_offsetof(Rec_Units,hitchancethrown)==60,"Rec_Units.hitchancethrown");
+_Static_assert(__builtin_offsetof(Rec_Units,hitchancebreath)==64,"Rec_Units.hitchancebreath");
+_Static_assert(__builtin_offsetof(Rec_Units,hitchancemelee)==68,"Rec_Units.hitchancemelee");
+_Static_assert(__builtin_offsetof(Rec_Units,hitchanceranged)==72,"Rec_Units.hitchanceranged");
+_Static_assert(__builtin_offsetof(Rec_Units,defense)==76,"Rec_Units.defense");
+_Static_assert(__builtin_offsetof(Rec_Units,resistance)==80,"Rec_Units.resistance");
+_Static_assert(__builtin_offsetof(Rec_Units,expvalue)==84,"Rec_Units.expvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,goldupkeep)==88,"Rec_Units.goldupkeep");
+_Static_assert(__builtin_offsetof(Rec_Units,manaupkeep)==92,"Rec_Units.manaupkeep");
+_Static_assert(__builtin_offsetof(Rec_Units,foodupkeep)==96,"Rec_Units.foodupkeep");
+_Static_assert(__builtin_offsetof(Rec_Units,race)==100,"Rec_Units.race");
+_Static_assert(__builtin_offsetof(Rec_Units,hp)==104,"Rec_Units.hp");
+_Static_assert(__builtin_offsetof(Rec_Units,scouting)==108,"Rec_Units.scouting");
+_Static_assert(__builtin_offsetof(Rec_Units,figures)==112,"Rec_Units.figures");
+_Static_assert(__builtin_offsetof(Rec_Units,roadbuilding)==116,"Rec_Units.roadbuilding");
+_Static_assert(__builtin_offsetof(Rec_Units,savemodifier)==120,"Rec_Units.savemodifier");
+_Static_assert(__builtin_offsetof(Rec_Units,rqbuilding)==124,"Rec_Units.rqbuilding");
+_Static_assert(__builtin_offsetof(Rec_Units,famerequirement)==136,"Rec_Units.famerequirement");
+_Static_assert(__builtin_offsetof(Rec_Units,laircost)==140,"Rec_Units.laircost");
+_Static_assert(__builtin_offsetof(Rec_Units,productioncost)==144,"Rec_Units.productioncost");
+_Static_assert(__builtin_offsetof(Rec_Units,aigroupingpriority)==148,"Rec_Units.aigroupingpriority");
+_Static_assert(__builtin_offsetof(Rec_Units,aiproductionpriority)==152,"Rec_Units.aiproductionpriority");
+_Static_assert(__builtin_offsetof(Rec_Units,aigarrisonpriority)==156,"Rec_Units.aigarrisonpriority");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_1_spellcharge)==160,"Rec_Units.equip_1_spellcharge");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_1_chargeamount)==164,"Rec_Units.equip_1_chargeamount");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_1_it)==168,"Rec_Units.equip_1_it");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_1_icon)==172,"Rec_Units.equip_1_icon");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_2_spellcharge)==176,"Rec_Units.equip_2_spellcharge");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_2_chargeamount)==180,"Rec_Units.equip_2_chargeamount");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_2_it)==184,"Rec_Units.equip_2_it");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_2_icon)==188,"Rec_Units.equip_2_icon");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_3_spellcharge)==192,"Rec_Units.equip_3_spellcharge");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_3_chargeamount)==196,"Rec_Units.equip_3_chargeamount");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_3_it)==200,"Rec_Units.equip_3_it");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_3_icon)==204,"Rec_Units.equip_3_icon");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_lifestealvalue)==208,"Rec_Units.attackflags_lifestealvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_poisonvalue)==212,"Rec_Units.attackflags_poisonvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_destructionvalue)==216,"Rec_Units.attackflags_destructionvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_stoningtouchvalue)==220,"Rec_Units.attackflags_stoningtouchvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_deathtouchvalue)==224,"Rec_Units.attackflags_deathtouchvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_exorcisevalue)==228,"Rec_Units.attackflags_exorcisevalue");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_placeholder)==232,"Rec_Units.attackflags_placeholder");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_lifestealvalue)==272,"Rec_Units.meleeflags_lifestealvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_poisonvalue)==276,"Rec_Units.meleeflags_poisonvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_destructionvalue)==280,"Rec_Units.meleeflags_destructionvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_stoningtouchvalue)==284,"Rec_Units.meleeflags_stoningtouchvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_deathtouchvalue)==288,"Rec_Units.meleeflags_deathtouchvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_exorcisevalue)==292,"Rec_Units.meleeflags_exorcisevalue");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_placeholder)==296,"Rec_Units.meleeflags_placeholder");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_lifestealvalue)==336,"Rec_Units.rangedflags_lifestealvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_poisonvalue)==340,"Rec_Units.rangedflags_poisonvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_destructionvalue)==344,"Rec_Units.rangedflags_destructionvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_stoningtouchvalue)==348,"Rec_Units.rangedflags_stoningtouchvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_deathtouchvalue)==352,"Rec_Units.rangedflags_deathtouchvalue");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_exorcisevalue)==356,"Rec_Units.rangedflags_exorcisevalue");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_placeholder)==360,"Rec_Units.rangedflags_placeholder");
+_Static_assert(__builtin_offsetof(Rec_Units,overlandx)==400,"Rec_Units.overlandx");
+_Static_assert(__builtin_offsetof(Rec_Units,overlandy)==404,"Rec_Units.overlandy");
+_Static_assert(__builtin_offsetof(Rec_Units,otherplanex)==408,"Rec_Units.otherplanex");
+_Static_assert(__builtin_offsetof(Rec_Units,otherplaney)==412,"Rec_Units.otherplaney");
+_Static_assert(__builtin_offsetof(Rec_Units,overlandtox)==416,"Rec_Units.overlandtox");
+_Static_assert(__builtin_offsetof(Rec_Units,overlandtoy)==420,"Rec_Units.overlandtoy");
+_Static_assert(__builtin_offsetof(Rec_Units,combattox)==424,"Rec_Units.combattox");
+_Static_assert(__builtin_offsetof(Rec_Units,combattoy)==428,"Rec_Units.combattoy");
+_Static_assert(__builtin_offsetof(Rec_Units,disembarktox)==432,"Rec_Units.disembarktox");
+_Static_assert(__builtin_offsetof(Rec_Units,disembarktoy)==436,"Rec_Units.disembarktoy");
+_Static_assert(__builtin_offsetof(Rec_Units,settlertox)==440,"Rec_Units.settlertox");
+_Static_assert(__builtin_offsetof(Rec_Units,settlertoy)==444,"Rec_Units.settlertoy");
+_Static_assert(__builtin_offsetof(Rec_Units,plane)==448,"Rec_Units.plane");
+_Static_assert(__builtin_offsetof(Rec_Units,overlandmaxmoves)==452,"Rec_Units.overlandmaxmoves");
+_Static_assert(__builtin_offsetof(Rec_Units,overlandmovesleft)==456,"Rec_Units.overlandmovesleft");
+_Static_assert(__builtin_offsetof(Rec_Units,cox)==460,"Rec_Units.cox");
+_Static_assert(__builtin_offsetof(Rec_Units,coy)==464,"Rec_Units.coy");
+_Static_assert(__builtin_offsetof(Rec_Units,unused1)==468,"Rec_Units.unused1");
+_Static_assert(__builtin_offsetof(Rec_Units,custom)==472,"Rec_Units.custom");
+_Static_assert(__builtin_offsetof(Rec_Units,sound)==552,"Rec_Units.sound");
+_Static_assert(__builtin_offsetof(Rec_Units,Spellability)==554,"Rec_Units.Spellability");
+_Static_assert(__builtin_offsetof(Rec_Units,combatmaxmoves)==556,"Rec_Units.combatmaxmoves");
+_Static_assert(__builtin_offsetof(Rec_Units,combatmovesleft)==558,"Rec_Units.combatmovesleft");
+_Static_assert(__builtin_offsetof(Rec_Units,experience)==560,"Rec_Units.experience");
+_Static_assert(__builtin_offsetof(Rec_Units,Totaldamage)==562,"Rec_Units.Totaldamage");
+_Static_assert(__builtin_offsetof(Rec_Units,Irrecoverabledamage)==564,"Rec_Units.Irrecoverabledamage");
+_Static_assert(__builtin_offsetof(Rec_Units,Undeaddamage)==566,"Rec_Units.Undeaddamage");
+_Static_assert(__builtin_offsetof(Rec_Units,Overdamage)==568,"Rec_Units.Overdamage");
+_Static_assert(__builtin_offsetof(Rec_Units,PandoraBoxBudget)==570,"Rec_Units.PandoraBoxBudget");
+_Static_assert(__builtin_offsetof(Rec_Units,bonushp)==572,"Rec_Units.bonushp");
+_Static_assert(__builtin_offsetof(Rec_Units,goldhp)==574,"Rec_Units.goldhp");
+_Static_assert(__builtin_offsetof(Rec_Units,maxmp)==576,"Rec_Units.maxmp");
+_Static_assert(__builtin_offsetof(Rec_Units,mp)==578,"Rec_Units.mp");
+_Static_assert(__builtin_offsetof(Rec_Units,suppression)==580,"Rec_Units.suppression");
+_Static_assert(__builtin_offsetof(Rec_Units,unittype)==582,"Rec_Units.unittype");
+_Static_assert(__builtin_offsetof(Rec_Units,herotype)==584,"Rec_Units.herotype");
+_Static_assert(__builtin_offsetof(Rec_Units,attackbonus)==586,"Rec_Units.attackbonus");
+_Static_assert(__builtin_offsetof(Rec_Units,defensebonus)==588,"Rec_Units.defensebonus");
+_Static_assert(__builtin_offsetof(Rec_Units,resistancebonus)==590,"Rec_Units.resistancebonus");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedbonus)==592,"Rec_Units.rangedbonus");
+_Static_assert(__builtin_offsetof(Rec_Units,attackpenal)==594,"Rec_Units.attackpenal");
+_Static_assert(__builtin_offsetof(Rec_Units,defensepenal)==596,"Rec_Units.defensepenal");
+_Static_assert(__builtin_offsetof(Rec_Units,resistancepenal)==598,"Rec_Units.resistancepenal");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedpenal)==600,"Rec_Units.rangedpenal");
+_Static_assert(__builtin_offsetof(Rec_Units,Sailing)==602,"Rec_Units.Sailing");
+_Static_assert(__builtin_offsetof(Rec_Units,Waterwalking)==603,"Rec_Units.Waterwalking");
+_Static_assert(__builtin_offsetof(Rec_Units,flying)==604,"Rec_Units.flying");
+_Static_assert(__builtin_offsetof(Rec_Units,teleporting)==605,"Rec_Units.teleporting");
+_Static_assert(__builtin_offsetof(Rec_Units,forester)==606,"Rec_Units.forester");
+_Static_assert(__builtin_offsetof(Rec_Units,mountaineer)==607,"Rec_Units.mountaineer");
+_Static_assert(__builtin_offsetof(Rec_Units,merging)==608,"Rec_Units.merging");
+_Static_assert(__builtin_offsetof(Rec_Units,Fireimmunity)==609,"Rec_Units.Fireimmunity");
+_Static_assert(__builtin_offsetof(Rec_Units,stoningimmunity)==610,"Rec_Units.stoningimmunity");
+_Static_assert(__builtin_offsetof(Rec_Units,missileImmunity)==611,"Rec_Units.missileImmunity");
+_Static_assert(__builtin_offsetof(Rec_Units,illusionimmunity)==612,"Rec_Units.illusionimmunity");
+_Static_assert(__builtin_offsetof(Rec_Units,coldimmunity)==613,"Rec_Units.coldimmunity");
+_Static_assert(__builtin_offsetof(Rec_Units,magicimmunity)==614,"Rec_Units.magicimmunity");
+_Static_assert(__builtin_offsetof(Rec_Units,deathimmunity)==615,"Rec_Units.deathimmunity");
+_Static_assert(__builtin_offsetof(Rec_Units,poisonimmunity)==616,"Rec_Units.poisonimmunity");
+_Static_assert(__builtin_offsetof(Rec_Units,weaponimmunity)==617,"Rec_Units.weaponimmunity");
+_Static_assert(__builtin_offsetof(Rec_Units,transport)==618,"Rec_Units.transport");
+_Static_assert(__builtin_offsetof(Rec_Units,Lucky)==619,"Rec_Units.Lucky");
+_Static_assert(__builtin_offsetof(Rec_Units,Displayrace)==620,"Rec_Units.Displayrace");
+_Static_assert(__builtin_offsetof(Rec_Units,immolation)==621,"Rec_Units.immolation");
+_Static_assert(__builtin_offsetof(Rec_Units,fear)==622,"Rec_Units.fear");
+_Static_assert(__builtin_offsetof(Rec_Units,Fantastic)==623,"Rec_Units.Fantastic");
+_Static_assert(__builtin_offsetof(Rec_Units,LargeShield)==624,"Rec_Units.LargeShield");
+_Static_assert(__builtin_offsetof(Rec_Units,Planeshifting)==625,"Rec_Units.Planeshifting");
+_Static_assert(__builtin_offsetof(Rec_Units,wallcrusher)==626,"Rec_Units.wallcrusher");
+_Static_assert(__builtin_offsetof(Rec_Units,healer)==627,"Rec_Units.healer");
+_Static_assert(__builtin_offsetof(Rec_Units,createoutpost)==628,"Rec_Units.createoutpost");
+_Static_assert(__builtin_offsetof(Rec_Units,invisible)==629,"Rec_Units.invisible");
+_Static_assert(__builtin_offsetof(Rec_Units,createundead)==630,"Rec_Units.createundead");
+_Static_assert(__builtin_offsetof(Rec_Units,longrange)==631,"Rec_Units.longrange");
+_Static_assert(__builtin_offsetof(Rec_Units,quickcasting)==632,"Rec_Units.quickcasting");
+_Static_assert(__builtin_offsetof(Rec_Units,meld)==633,"Rec_Units.meld");
+_Static_assert(__builtin_offsetof(Rec_Units,noncorporeal)==634,"Rec_Units.noncorporeal");
+_Static_assert(__builtin_offsetof(Rec_Units,windwalking)==635,"Rec_Units.windwalking");
+_Static_assert(__builtin_offsetof(Rec_Units,purify)==636,"Rec_Units.purify");
+_Static_assert(__builtin_offsetof(Rec_Units,negatefirststrike)==637,"Rec_Units.negatefirststrike");
+_Static_assert(__builtin_offsetof(Rec_Units,firststrike)==638,"Rec_Units.firststrike");
+_Static_assert(__builtin_offsetof(Rec_Units,lightningresist)==639,"Rec_Units.lightningresist");
+_Static_assert(__builtin_offsetof(Rec_Units,healingaura)==640,"Rec_Units.healingaura");
+_Static_assert(__builtin_offsetof(Rec_Units,bloodsucker)==641,"Rec_Units.bloodsucker");
+_Static_assert(__builtin_offsetof(Rec_Units,ishero)==642,"Rec_Units.ishero");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_1_named)==643,"Rec_Units.equip_1_named");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_1_powers)==644,"Rec_Units.equip_1_powers");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_1_PLACEHOLDER)==794,"Rec_Units.equip_1_PLACEHOLDER");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_2_named)==838,"Rec_Units.equip_2_named");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_2_powers)==839,"Rec_Units.equip_2_powers");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_2_PLACEHOLDER)==989,"Rec_Units.equip_2_PLACEHOLDER");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_3_named)==1033,"Rec_Units.equip_3_named");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_3_powers)==1034,"Rec_Units.equip_3_powers");
+_Static_assert(__builtin_offsetof(Rec_Units,equip_3_PLACEHOLDER)==1184,"Rec_Units.equip_3_PLACEHOLDER");
+_Static_assert(__builtin_offsetof(Rec_Units,maxcharges)==1228,"Rec_Units.maxcharges");
+_Static_assert(__builtin_offsetof(Rec_Units,chargesleft)==1229,"Rec_Units.chargesleft");
+_Static_assert(__builtin_offsetof(Rec_Units,ResistToAll)==1230,"Rec_Units.ResistToAll");
+_Static_assert(__builtin_offsetof(Rec_Units,HolyBonus)==1231,"Rec_Units.HolyBonus");
+_Static_assert(__builtin_offsetof(Rec_Units,regeneration)==1232,"Rec_Units.regeneration");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_doom)==1233,"Rec_Units.attackflags_doom");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_illusion)==1234,"Rec_Units.attackflags_illusion");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_supernatural)==1235,"Rec_Units.attackflags_supernatural");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_armorpiercing)==1236,"Rec_Units.attackflags_armorpiercing");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_mysticsurge)==1237,"Rec_Units.attackflags_mysticsurge");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_lifesteal)==1238,"Rec_Units.attackflags_lifesteal");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_poison)==1239,"Rec_Units.attackflags_poison");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_destruction)==1240,"Rec_Units.attackflags_destruction");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_stoningtouch)==1241,"Rec_Units.attackflags_stoningtouch");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_deathtouch)==1242,"Rec_Units.attackflags_deathtouch");
+_Static_assert(__builtin_offsetof(Rec_Units,attackflags_exorcise)==1243,"Rec_Units.attackflags_exorcise");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_doom)==1244,"Rec_Units.meleeflags_doom");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_illusion)==1245,"Rec_Units.meleeflags_illusion");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_supernatural)==1246,"Rec_Units.meleeflags_supernatural");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_armorpiercing)==1247,"Rec_Units.meleeflags_armorpiercing");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_mysticsurge)==1248,"Rec_Units.meleeflags_mysticsurge");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_lifesteal)==1249,"Rec_Units.meleeflags_lifesteal");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_poison)==1250,"Rec_Units.meleeflags_poison");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_destruction)==1251,"Rec_Units.meleeflags_destruction");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_stoningtouch)==1252,"Rec_Units.meleeflags_stoningtouch");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_deathtouch)==1253,"Rec_Units.meleeflags_deathtouch");
+_Static_assert(__builtin_offsetof(Rec_Units,meleeflags_exorcise)==1254,"Rec_Units.meleeflags_exorcise");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_doom)==1255,"Rec_Units.rangedflags_doom");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_illusion)==1256,"Rec_Units.rangedflags_illusion");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_supernatural)==1257,"Rec_Units.rangedflags_supernatural");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_armorpiercing)==1258,"Rec_Units.rangedflags_armorpiercing");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_mysticsurge)==1259,"Rec_Units.rangedflags_mysticsurge");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_lifesteal)==1260,"Rec_Units.rangedflags_lifesteal");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_poison)==1261,"Rec_Units.rangedflags_poison");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_destruction)==1262,"Rec_Units.rangedflags_destruction");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_stoningtouch)==1263,"Rec_Units.rangedflags_stoningtouch");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_deathtouch)==1264,"Rec_Units.rangedflags_deathtouch");
+_Static_assert(__builtin_offsetof(Rec_Units,rangedflags_exorcise)==1265,"Rec_Units.rangedflags_exorcise");
+_Static_assert(__builtin_offsetof(Rec_Units,unused2)==1266,"Rec_Units.unused2");
+_Static_assert(__builtin_offsetof(Rec_Units,unused3)==1267,"Rec_Units.unused3");
+_Static_assert(__builtin_offsetof(Rec_Units,unused4)==1268,"Rec_Units.unused4");
+_Static_assert(__builtin_offsetof(Rec_Units,unused5)==1269,"Rec_Units.unused5");
+_Static_assert(__builtin_offsetof(Rec_Units,overlandcommand)==1270,"Rec_Units.overlandcommand");
+_Static_assert(__builtin_offsetof(Rec_Units,level)==1271,"Rec_Units.level");
+_Static_assert(__builtin_offsetof(Rec_Units,foughtalready)==1272,"Rec_Units.foughtalready");
+_Static_assert(__builtin_offsetof(Rec_Units,EnchantmentFlags)==1273,"Rec_Units.EnchantmentFlags");
+_Static_assert(__builtin_offsetof(Rec_Units,OverlandEnchantmentFlags)==1373,"Rec_Units.OverlandEnchantmentFlags");
+_Static_assert(__builtin_offsetof(Rec_Units,CombatEnchantmentFlags)==1473,"Rec_Units.CombatEnchantmentFlags");
+_Static_assert(__builtin_offsetof(Rec_Units,ItemEnchantmentFlags)==1573,"Rec_Units.ItemEnchantmentFlags");
+_Static_assert(__builtin_offsetof(Rec_Units,owner)==1673,"Rec_Units.owner");
+_Static_assert(__builtin_offsetof(Rec_Units,combatattacksdone)==1674,"Rec_Units.combatattacksdone");
+_Static_assert(__builtin_offsetof(Rec_Units,dead)==1675,"Rec_Units.dead");
+_Static_assert(__builtin_offsetof(Rec_Units,fleeing)==1676,"Rec_Units.fleeing");
+_Static_assert(__builtin_offsetof(Rec_Units,undeaded)==1677,"Rec_Units.undeaded");
+_Static_assert(__builtin_offsetof(Rec_Units,irrecoverable)==1678,"Rec_Units.irrecoverable");
+_Static_assert(__builtin_offsetof(Rec_Units,incombat)==1679,"Rec_Units.incombat");
+_Static_assert(__builtin_offsetof(Rec_Units,webleft)==1680,"Rec_Units.webleft");
+_Static_assert(__builtin_offsetof(Rec_Units,confusioneffect)==1681,"Rec_Units.confusioneffect");
+_Static_assert(__builtin_offsetof(Rec_Units,combatsummoned)==1682,"Rec_Units.combatsummoned");
+_Static_assert(__builtin_offsetof(Rec_Units,laircontent)==1683,"Rec_Units.laircontent");
+_Static_assert(__builtin_offsetof(Rec_Units,stasisnextturn)==1684,"Rec_Units.stasisnextturn");
+_Static_assert(__builtin_offsetof(Rec_Units,ainotdone)==1685,"Rec_Units.ainotdone");
+_Static_assert(__builtin_offsetof(Rec_Units,AIstayBehindWalls)==1686,"Rec_Units.AIstayBehindWalls");
+_Static_assert(__builtin_offsetof(Rec_Units,Aicombatwaiting)==1687,"Rec_Units.Aicombatwaiting");
+_Static_assert(__builtin_offsetof(Rec_Units,Neutrallock)==1688,"Rec_Units.Neutrallock");
+_Static_assert(__builtin_offsetof(Rec_Units,stopmove)==1689,"Rec_Units.stopmove");
+_Static_assert(__builtin_offsetof(Rec_Units,egoism)==1690,"Rec_Units.egoism");
+_Static_assert(__builtin_offsetof(Rec_Units,darkforce)==1691,"Rec_Units.darkforce");
+_Static_assert(__builtin_offsetof(Rec_Units,amplifier)==1692,"Rec_Units.amplifier");
+_Static_assert(__builtin_offsetof(Rec_Units,stealth)==1693,"Rec_Units.stealth");
+_Static_assert(__builtin_offsetof(Rec_Units,ignorepact)==1694,"Rec_Units.ignorepact");
+_Static_assert(__builtin_offsetof(Rec_Units,multihead)==1695,"Rec_Units.multihead");
+_Static_assert(__builtin_offsetof(Rec_Units,createpower)==1696,"Rec_Units.createpower");
+_Static_assert(__builtin_offsetof(Rec_Units,lairinvalid)==1697,"Rec_Units.lairinvalid");
+_Static_assert(__builtin_offsetof(Rec_Units,rampageinvalid)==1698,"Rec_Units.rampageinvalid");
+_Static_assert(__builtin_offsetof(Rec_Units,counterimmunity)==1699,"Rec_Units.counterimmunity");
+_Static_assert(__builtin_offsetof(Rec_Units,nohealing)==1700,"Rec_Units.nohealing");
+_Static_assert(__builtin_offsetof(Rec_Units,eotheal)==1701,"Rec_Units.eotheal");
+_Static_assert(__builtin_offsetof(Rec_Units,eothealperc)==1702,"Rec_Units.eothealperc");
+_Static_assert(__builtin_offsetof(Rec_Units,PLACEHOLDER)==1703,"Rec_Units.PLACEHOLDER");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int16_t x;                             // Cities.x
+  int16_t y;                             // Cities.y
+  uint16_t Population;                   // Cities.Population
+  int16_t RallyX;                        // Cities.RallyX
+  int16_t RallyY;                        // Cities.RallyY
+  int8_t Race;                           // Cities.Race
+  int8_t plane;                          // Cities.plane
+  int8_t Owner;                          // Cities.Owner
+  int8_t Buildings[100];                 // Cities.Buildings
+  int8_t Enchantments[100];              // Cities.Enchantments
+} Rec_Cities;
+_Static_assert(sizeof(Rec_Cities)==224,"Rec_Cities size");
+_Static_assert(__builtin_offsetof(Rec_Cities,head)==0,"Rec_Cities.head");
+_Static_assert(__builtin_offsetof(Rec_Cities,x)==8,"Rec_Cities.x");
+_Static_assert(__builtin_offsetof(Rec_Cities,y)==10,"Rec_Cities.y");
+_Static_assert(__builtin_offsetof(Rec_Cities,Population)==12,"Rec_Cities.Population");
+_Static_assert(__builtin_offsetof(Rec_Cities,RallyX)==14,"Rec_Cities.RallyX");
+_Static_assert(__builtin_offsetof(Rec_Cities,RallyY)==16,"Rec_Cities.RallyY");
+_Static_assert(__builtin_offsetof(Rec_Cities,Race)==18,"Rec_Cities.Race");
+_Static_assert(__builtin_offsetof(Rec_Cities,plane)==19,"Rec_Cities.plane");
+_Static_assert(__builtin_offsetof(Rec_Cities,Owner)==20,"Rec_Cities.Owner");
+_Static_assert(__builtin_offsetof(Rec_Cities,Buildings)==21,"Rec_Cities.Buildings");
+_Static_assert(__builtin_offsetof(Rec_Cities,Enchantments)==121,"Rec_Cities.Enchantments");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  uint8_t Retorts[18];                   // Wizards.Retorts
+  uint8_t GlobalEnchantments[100];       // Wizards.GlobalEnchantments
+} Rec_Wizards;
+_Static_assert(sizeof(Rec_Wizards)==128,"Rec_Wizards size");
+_Static_assert(__builtin_offsetof(Rec_Wizards,head)==0,"Rec_Wizards.head");
+_Static_assert(__builtin_offsetof(Rec_Wizards,Retorts)==8,"Rec_Wizards.Retorts");
+_Static_assert(__builtin_offsetof(Rec_Wizards,GlobalEnchantments)==26,"Rec_Wizards.GlobalEnchantments");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int32_t OreType;                       // Map.OreType
+  uint8_t Corruption;                    // Map.Corruption
+} Rec_Map;
+_Static_assert(sizeof(Rec_Map)==16,"Rec_Map size");
+_Static_assert(__builtin_offsetof(Rec_Map,head)==0,"Rec_Map.head");
+_Static_assert(__builtin_offsetof(Rec_Map,OreType)==8,"Rec_Map.OreType");
+_Static_assert(__builtin_offsetof(Rec_Map,Corruption)==12,"Rec_Map.Corruption");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int32_t Maxunits;                      // GD.Maxunits
+  int16_t PlaneSizeX[2];                 // GD.PlaneSizeX
+  int16_t PlaneSizeY[2];                 // GD.PlaneSizeY
+} Rec_GD;
+_Static_assert(sizeof(Rec_GD)==20,"Rec_GD size");
+_Static_assert(__builtin_offsetof(Rec_GD,head)==0,"Rec_GD.head");
+_Static_assert(__builtin_offsetof(Rec_GD,Maxunits)==8,"Rec_GD.Maxunits");
+_Static_assert(__builtin_offsetof(Rec_GD,PlaneSizeX)==12,"Rec_GD.PlaneSizeX");
+_Static_assert(__builtin_offsetof(Rec_GD,PlaneSizeY)==16,"Rec_GD.PlaneSizeY");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int32_t count;                         // TileCityCount.count
+} Rec_TileCityCount;
+_Static_assert(sizeof(Rec_TileCityCount)==12,"Rec_TileCityCount size");
+_Static_assert(__builtin_offsetof(Rec_TileCityCount,head)==0,"Rec_TileCityCount.head");
+_Static_assert(__builtin_offsetof(Rec_TileCityCount,count)==8,"Rec_TileCityCount.count");
+
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int32_t CombatX;                       // Vars.CombatX
+  int32_t CombatY;                       // Vars.CombatY
+  int32_t CombatPlane;                   // Vars.CombatPlane
+} Rec_Vars;
+_Static_assert(sizeof(Rec_Vars)==20,"Rec_Vars size");
+_Static_assert(__builtin_offsetof(Rec_Vars,head)==0,"Rec_Vars.head");
+_Static_assert(__builtin_offsetof(Rec_Vars,CombatX)==8,"Rec_Vars.CombatX");
+_Static_assert(__builtin_offsetof(Rec_Vars,CombatY)==12,"Rec_Vars.CombatY");
+_Static_assert(__builtin_offsetof(Rec_Vars,CombatPlane)==16,"Rec_Vars.CombatPlane");
+
+// Each family's record size, by RECORD_* (0 names none).
+static const int32_t RECORD_SIZES[RECORD_FAMILY_END] = { 0, 1792, 1792, 224, 128, 16, 20, 12, 20 };
+// The field descriptors (CASTER_NATIVE_RECORD_FIELDS), by the index a store names: every
+// binary's fields, each laid out as the build's binary lays it out (width 0 where it does
+// not), and each family's field indices into RECORD_FIELDS, by field name, of the fields the
+// build's binary lays out.
+#define RECORD_FIELD_COUNT 507
+#if BUILD == COM2
+static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {
+  {.family = RECORD_BaseUnits, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 32}, // 0: BaseUnits.attack
+  {.family = RECORD_BaseUnits, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 36}, // 1: BaseUnits.ranged
+  {.family = RECORD_BaseUnits, .offset = 16, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 40}, // 2: BaseUnits.rangedtype
+  {.family = RECORD_BaseUnits, .offset = 20, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 44}, // 3: BaseUnits.thrown
+  {.family = RECORD_BaseUnits, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 48}, // 4: BaseUnits.firebreath
+  {.family = RECORD_BaseUnits, .offset = 28, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 52}, // 5: BaseUnits.lightningbreath
+  {.family = RECORD_BaseUnits, .offset = 32, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 56}, // 6: BaseUnits.deathgaze
+  {.family = RECORD_BaseUnits, .offset = 36, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 60}, // 7: BaseUnits.stoninggaze
+  {.family = RECORD_BaseUnits, .offset = 40, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 64}, // 8: BaseUnits.doomgaze
+  {.family = RECORD_BaseUnits, .offset = 44, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 68}, // 9: BaseUnits.maxammo
+  {.family = RECORD_BaseUnits, .offset = 48, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 72}, // 10: BaseUnits.ammo
+  {.family = RECORD_BaseUnits, .offset = 52, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 76}, // 11: BaseUnits.hitchance
+  {.family = RECORD_BaseUnits, .offset = 56, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 80}, // 12: BaseUnits.defendchance
+  {.family = RECORD_BaseUnits, .offset = 60, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 84}, // 13: BaseUnits.hitchancethrown
+  {.family = RECORD_BaseUnits, .offset = 64, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 88}, // 14: BaseUnits.hitchancebreath
+  {.family = RECORD_BaseUnits, .offset = 68, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 92}, // 15: BaseUnits.hitchancemelee
+  {.family = RECORD_BaseUnits, .offset = 72, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 96}, // 16: BaseUnits.hitchanceranged
+  {.family = RECORD_BaseUnits, .offset = 76, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 100}, // 17: BaseUnits.defense
+  {.family = RECORD_BaseUnits, .offset = 80, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 104}, // 18: BaseUnits.resistance
+  {.family = RECORD_BaseUnits, .offset = 84, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 108}, // 19: BaseUnits.expvalue
+  {.family = RECORD_BaseUnits, .offset = 88, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 112}, // 20: BaseUnits.goldupkeep
+  {.family = RECORD_BaseUnits, .offset = 92, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 116}, // 21: BaseUnits.manaupkeep
+  {.family = RECORD_BaseUnits, .offset = 96, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 120}, // 22: BaseUnits.foodupkeep
+  {.family = RECORD_BaseUnits, .offset = 100, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 124}, // 23: BaseUnits.race
+  {.family = RECORD_BaseUnits, .offset = 104, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 128}, // 24: BaseUnits.hp
+  {.family = RECORD_BaseUnits, .offset = 108, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 132}, // 25: BaseUnits.scouting
+  {.family = RECORD_BaseUnits, .offset = 112, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 136}, // 26: BaseUnits.figures
+  {.family = RECORD_BaseUnits, .offset = 116, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 140}, // 27: BaseUnits.roadbuilding
+  {.family = RECORD_BaseUnits, .offset = 120, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 144}, // 28: BaseUnits.savemodifier
+  {.family = RECORD_BaseUnits, .offset = 124, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 3, .layout_offset = 148}, // 29: BaseUnits.rqbuilding
+  {.family = RECORD_BaseUnits, .offset = 136, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 160}, // 30: BaseUnits.famerequirement
+  {.family = RECORD_BaseUnits, .offset = 140, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 164}, // 31: BaseUnits.laircost
+  {.family = RECORD_BaseUnits, .offset = 144, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 168}, // 32: BaseUnits.productioncost
+  {.family = RECORD_BaseUnits, .offset = 148, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 172}, // 33: BaseUnits.aigroupingpriority
+  {.family = RECORD_BaseUnits, .offset = 152, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 176}, // 34: BaseUnits.aiproductionpriority
+  {.family = RECORD_BaseUnits, .offset = 156, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 180}, // 35: BaseUnits.aigarrisonpriority
+  {.family = RECORD_BaseUnits, .offset = 552, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 184}, // 36: BaseUnits.sound
+  {.family = RECORD_BaseUnits, .offset = 602, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 186}, // 37: BaseUnits.Sailing
+  {.family = RECORD_BaseUnits, .offset = 603, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 187}, // 38: BaseUnits.Waterwalking
+  {.family = RECORD_BaseUnits, .offset = 604, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 188}, // 39: BaseUnits.flying
+  {.family = RECORD_BaseUnits, .offset = 605, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 189}, // 40: BaseUnits.teleporting
+  {.family = RECORD_BaseUnits, .offset = 606, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 190}, // 41: BaseUnits.forester
+  {.family = RECORD_BaseUnits, .offset = 607, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 191}, // 42: BaseUnits.mountaineer
+  {.family = RECORD_BaseUnits, .offset = 608, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 192}, // 43: BaseUnits.merging
+  {.family = RECORD_BaseUnits, .offset = 609, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 193}, // 44: BaseUnits.Fireimmunity
+  {.family = RECORD_BaseUnits, .offset = 610, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 194}, // 45: BaseUnits.stoningimmunity
+  {.family = RECORD_BaseUnits, .offset = 611, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 195}, // 46: BaseUnits.missileImmunity
+  {.family = RECORD_BaseUnits, .offset = 612, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 196}, // 47: BaseUnits.illusionimmunity
+  {.family = RECORD_BaseUnits, .offset = 613, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 197}, // 48: BaseUnits.coldimmunity
+  {.family = RECORD_BaseUnits, .offset = 614, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 198}, // 49: BaseUnits.magicimmunity
+  {.family = RECORD_BaseUnits, .offset = 615, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 199}, // 50: BaseUnits.deathimmunity
+  {.family = RECORD_BaseUnits, .offset = 616, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 200}, // 51: BaseUnits.poisonimmunity
+  {.family = RECORD_BaseUnits, .offset = 617, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 201}, // 52: BaseUnits.weaponimmunity
+  {.family = RECORD_BaseUnits, .offset = 618, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 202}, // 53: BaseUnits.transport
+  {.family = RECORD_BaseUnits, .offset = 619, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 203}, // 54: BaseUnits.Lucky
+  {.family = RECORD_BaseUnits, .offset = 620, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 204}, // 55: BaseUnits.Displayrace
+  {.family = RECORD_BaseUnits, .offset = 621, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 205}, // 56: BaseUnits.immolation
+  {.family = RECORD_BaseUnits, .offset = 622, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 206}, // 57: BaseUnits.fear
+  {.family = RECORD_BaseUnits, .offset = 623, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 207}, // 58: BaseUnits.Fantastic
+  {.family = RECORD_BaseUnits, .offset = 624, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 208}, // 59: BaseUnits.LargeShield
+  {.family = RECORD_BaseUnits, .offset = 625, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 209}, // 60: BaseUnits.Planeshifting
+  {.family = RECORD_BaseUnits, .offset = 626, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 210}, // 61: BaseUnits.wallcrusher
+  {.family = RECORD_BaseUnits, .offset = 627, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 211}, // 62: BaseUnits.healer
+  {.family = RECORD_BaseUnits, .offset = 628, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 212}, // 63: BaseUnits.createoutpost
+  {.family = RECORD_BaseUnits, .offset = 629, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 213}, // 64: BaseUnits.invisible
+  {.family = RECORD_BaseUnits, .offset = 630, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 214}, // 65: BaseUnits.createundead
+  {.family = RECORD_BaseUnits, .offset = 631, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 215}, // 66: BaseUnits.longrange
+  {.family = RECORD_BaseUnits, .offset = 632, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 216}, // 67: BaseUnits.quickcasting
+  {.family = RECORD_BaseUnits, .offset = 633, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 217}, // 68: BaseUnits.meld
+  {.family = RECORD_BaseUnits, .offset = 634, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 218}, // 69: BaseUnits.noncorporeal
+  {.family = RECORD_BaseUnits, .offset = 635, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 219}, // 70: BaseUnits.windwalking
+  {.family = RECORD_BaseUnits, .offset = 636, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 220}, // 71: BaseUnits.purify
+  {.family = RECORD_BaseUnits, .offset = 637, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 221}, // 72: BaseUnits.negatefirststrike
+  {.family = RECORD_BaseUnits, .offset = 638, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 222}, // 73: BaseUnits.firststrike
+  {.family = RECORD_BaseUnits, .offset = 639, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 223}, // 74: BaseUnits.lightningresist
+  {.family = RECORD_BaseUnits, .offset = 640, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 224}, // 75: BaseUnits.healingaura
+  {.family = RECORD_BaseUnits, .offset = 641, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 225}, // 76: BaseUnits.bloodsucker
+  {.family = RECORD_BaseUnits, .offset = 642, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 226}, // 77: BaseUnits.ishero
+  {.family = RECORD_BaseUnits, .offset = 160, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 260}, // 78: BaseUnits.equip_1_spellcharge
+  {.family = RECORD_BaseUnits, .offset = 164, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 264}, // 79: BaseUnits.equip_1_chargeamount
+  {.family = RECORD_BaseUnits, .offset = 168, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 268}, // 80: BaseUnits.equip_1_it
+  {.family = RECORD_BaseUnits, .offset = 172, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 272}, // 81: BaseUnits.equip_1_icon
+  {.family = RECORD_BaseUnits, .offset = 643, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 276}, // 82: BaseUnits.equip_1_named
+  {.family = RECORD_BaseUnits, .offset = 644, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 150, .layout_offset = 277}, // 83: BaseUnits.equip_1_powers
+  {.family = RECORD_BaseUnits, .offset = 794, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 44, .layout_offset = 427}, // 84: BaseUnits.equip_1_PLACEHOLDER
+  {.family = RECORD_BaseUnits, .offset = 176, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 504}, // 85: BaseUnits.equip_2_spellcharge
+  {.family = RECORD_BaseUnits, .offset = 180, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 508}, // 86: BaseUnits.equip_2_chargeamount
+  {.family = RECORD_BaseUnits, .offset = 184, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 512}, // 87: BaseUnits.equip_2_it
+  {.family = RECORD_BaseUnits, .offset = 188, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 516}, // 88: BaseUnits.equip_2_icon
+  {.family = RECORD_BaseUnits, .offset = 838, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 520}, // 89: BaseUnits.equip_2_named
+  {.family = RECORD_BaseUnits, .offset = 839, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 150, .layout_offset = 521}, // 90: BaseUnits.equip_2_powers
+  {.family = RECORD_BaseUnits, .offset = 989, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 44, .layout_offset = 671}, // 91: BaseUnits.equip_2_PLACEHOLDER
+  {.family = RECORD_BaseUnits, .offset = 192, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 748}, // 92: BaseUnits.equip_3_spellcharge
+  {.family = RECORD_BaseUnits, .offset = 196, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 752}, // 93: BaseUnits.equip_3_chargeamount
+  {.family = RECORD_BaseUnits, .offset = 200, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 756}, // 94: BaseUnits.equip_3_it
+  {.family = RECORD_BaseUnits, .offset = 204, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 760}, // 95: BaseUnits.equip_3_icon
+  {.family = RECORD_BaseUnits, .offset = 1033, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 764}, // 96: BaseUnits.equip_3_named
+  {.family = RECORD_BaseUnits, .offset = 1034, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 150, .layout_offset = 765}, // 97: BaseUnits.equip_3_powers
+  {.family = RECORD_BaseUnits, .offset = 1184, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 44, .layout_offset = 915}, // 98: BaseUnits.equip_3_PLACEHOLDER
+  {.family = RECORD_BaseUnits, .offset = 554, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 960}, // 99: BaseUnits.Spellability
+  {.family = RECORD_BaseUnits, .offset = 1228, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 962}, // 100: BaseUnits.maxcharges
+  {.family = RECORD_BaseUnits, .offset = 1229, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 963}, // 101: BaseUnits.chargesleft
+  {.family = RECORD_BaseUnits, .offset = 1230, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 964}, // 102: BaseUnits.ResistToAll
+  {.family = RECORD_BaseUnits, .offset = 1231, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 965}, // 103: BaseUnits.HolyBonus
+  {.family = RECORD_BaseUnits, .offset = 1232, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 966}, // 104: BaseUnits.regeneration
+  {.family = RECORD_BaseUnits, .offset = 1233, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 968}, // 105: BaseUnits.attackflags_doom
+  {.family = RECORD_BaseUnits, .offset = 1234, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 969}, // 106: BaseUnits.attackflags_illusion
+  {.family = RECORD_BaseUnits, .offset = 1235, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 970}, // 107: BaseUnits.attackflags_supernatural
+  {.family = RECORD_BaseUnits, .offset = 1236, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 971}, // 108: BaseUnits.attackflags_armorpiercing
+  {.family = RECORD_BaseUnits, .offset = 1237, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 972}, // 109: BaseUnits.attackflags_mysticsurge
+  {.family = RECORD_BaseUnits, .offset = 1238, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 973}, // 110: BaseUnits.attackflags_lifesteal
+  {.family = RECORD_BaseUnits, .offset = 1239, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 974}, // 111: BaseUnits.attackflags_poison
+  {.family = RECORD_BaseUnits, .offset = 1240, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 975}, // 112: BaseUnits.attackflags_destruction
+  {.family = RECORD_BaseUnits, .offset = 1241, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 976}, // 113: BaseUnits.attackflags_stoningtouch
+  {.family = RECORD_BaseUnits, .offset = 1242, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 977}, // 114: BaseUnits.attackflags_deathtouch
+  {.family = RECORD_BaseUnits, .offset = 1243, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 978}, // 115: BaseUnits.attackflags_exorcise
+  {.family = RECORD_BaseUnits, .offset = 208, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 980}, // 116: BaseUnits.attackflags_lifestealvalue
+  {.family = RECORD_BaseUnits, .offset = 212, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 984}, // 117: BaseUnits.attackflags_poisonvalue
+  {.family = RECORD_BaseUnits, .offset = 216, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 988}, // 118: BaseUnits.attackflags_destructionvalue
+  {.family = RECORD_BaseUnits, .offset = 220, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 992}, // 119: BaseUnits.attackflags_stoningtouchvalue
+  {.family = RECORD_BaseUnits, .offset = 224, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 996}, // 120: BaseUnits.attackflags_deathtouchvalue
+  {.family = RECORD_BaseUnits, .offset = 228, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1000}, // 121: BaseUnits.attackflags_exorcisevalue
+  {.family = RECORD_BaseUnits, .offset = 232, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 10, .layout_offset = 1004}, // 122: BaseUnits.attackflags_placeholder
+  {.family = RECORD_BaseUnits, .offset = 1244, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1044}, // 123: BaseUnits.meleeflags_doom
+  {.family = RECORD_BaseUnits, .offset = 1245, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1045}, // 124: BaseUnits.meleeflags_illusion
+  {.family = RECORD_BaseUnits, .offset = 1246, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1046}, // 125: BaseUnits.meleeflags_supernatural
+  {.family = RECORD_BaseUnits, .offset = 1247, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1047}, // 126: BaseUnits.meleeflags_armorpiercing
+  {.family = RECORD_BaseUnits, .offset = 1248, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1048}, // 127: BaseUnits.meleeflags_mysticsurge
+  {.family = RECORD_BaseUnits, .offset = 1249, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1049}, // 128: BaseUnits.meleeflags_lifesteal
+  {.family = RECORD_BaseUnits, .offset = 1250, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1050}, // 129: BaseUnits.meleeflags_poison
+  {.family = RECORD_BaseUnits, .offset = 1251, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1051}, // 130: BaseUnits.meleeflags_destruction
+  {.family = RECORD_BaseUnits, .offset = 1252, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1052}, // 131: BaseUnits.meleeflags_stoningtouch
+  {.family = RECORD_BaseUnits, .offset = 1253, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1053}, // 132: BaseUnits.meleeflags_deathtouch
+  {.family = RECORD_BaseUnits, .offset = 1254, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1054}, // 133: BaseUnits.meleeflags_exorcise
+  {.family = RECORD_BaseUnits, .offset = 272, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1056}, // 134: BaseUnits.meleeflags_lifestealvalue
+  {.family = RECORD_BaseUnits, .offset = 276, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1060}, // 135: BaseUnits.meleeflags_poisonvalue
+  {.family = RECORD_BaseUnits, .offset = 280, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1064}, // 136: BaseUnits.meleeflags_destructionvalue
+  {.family = RECORD_BaseUnits, .offset = 284, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1068}, // 137: BaseUnits.meleeflags_stoningtouchvalue
+  {.family = RECORD_BaseUnits, .offset = 288, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1072}, // 138: BaseUnits.meleeflags_deathtouchvalue
+  {.family = RECORD_BaseUnits, .offset = 292, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1076}, // 139: BaseUnits.meleeflags_exorcisevalue
+  {.family = RECORD_BaseUnits, .offset = 296, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 10, .layout_offset = 1080}, // 140: BaseUnits.meleeflags_placeholder
+  {.family = RECORD_BaseUnits, .offset = 1255, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1120}, // 141: BaseUnits.rangedflags_doom
+  {.family = RECORD_BaseUnits, .offset = 1256, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1121}, // 142: BaseUnits.rangedflags_illusion
+  {.family = RECORD_BaseUnits, .offset = 1257, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1122}, // 143: BaseUnits.rangedflags_supernatural
+  {.family = RECORD_BaseUnits, .offset = 1258, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1123}, // 144: BaseUnits.rangedflags_armorpiercing
+  {.family = RECORD_BaseUnits, .offset = 1259, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1124}, // 145: BaseUnits.rangedflags_mysticsurge
+  {.family = RECORD_BaseUnits, .offset = 1260, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1125}, // 146: BaseUnits.rangedflags_lifesteal
+  {.family = RECORD_BaseUnits, .offset = 1261, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1126}, // 147: BaseUnits.rangedflags_poison
+  {.family = RECORD_BaseUnits, .offset = 1262, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1127}, // 148: BaseUnits.rangedflags_destruction
+  {.family = RECORD_BaseUnits, .offset = 1263, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1128}, // 149: BaseUnits.rangedflags_stoningtouch
+  {.family = RECORD_BaseUnits, .offset = 1264, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1129}, // 150: BaseUnits.rangedflags_deathtouch
+  {.family = RECORD_BaseUnits, .offset = 1265, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1130}, // 151: BaseUnits.rangedflags_exorcise
+  {.family = RECORD_BaseUnits, .offset = 336, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1132}, // 152: BaseUnits.rangedflags_lifestealvalue
+  {.family = RECORD_BaseUnits, .offset = 340, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1136}, // 153: BaseUnits.rangedflags_poisonvalue
+  {.family = RECORD_BaseUnits, .offset = 344, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1140}, // 154: BaseUnits.rangedflags_destructionvalue
+  {.family = RECORD_BaseUnits, .offset = 348, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1144}, // 155: BaseUnits.rangedflags_stoningtouchvalue
+  {.family = RECORD_BaseUnits, .offset = 352, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1148}, // 156: BaseUnits.rangedflags_deathtouchvalue
+  {.family = RECORD_BaseUnits, .offset = 356, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1152}, // 157: BaseUnits.rangedflags_exorcisevalue
+  {.family = RECORD_BaseUnits, .offset = 360, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 10, .layout_offset = 1156}, // 158: BaseUnits.rangedflags_placeholder
+  {.family = RECORD_BaseUnits, .offset = 400, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1196}, // 159: BaseUnits.overlandx
+  {.family = RECORD_BaseUnits, .offset = 404, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1200}, // 160: BaseUnits.overlandy
+  {.family = RECORD_BaseUnits, .offset = 408, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1204}, // 161: BaseUnits.otherplanex
+  {.family = RECORD_BaseUnits, .offset = 412, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1208}, // 162: BaseUnits.otherplaney
+  {.family = RECORD_BaseUnits, .offset = 416, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1212}, // 163: BaseUnits.overlandtox
+  {.family = RECORD_BaseUnits, .offset = 420, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1216}, // 164: BaseUnits.overlandtoy
+  {.family = RECORD_BaseUnits, .offset = 424, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1220}, // 165: BaseUnits.combattox
+  {.family = RECORD_BaseUnits, .offset = 428, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1224}, // 166: BaseUnits.combattoy
+  {.family = RECORD_BaseUnits, .offset = 432, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1228}, // 167: BaseUnits.disembarktox
+  {.family = RECORD_BaseUnits, .offset = 436, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1232}, // 168: BaseUnits.disembarktoy
+  {.family = RECORD_BaseUnits, .offset = 440, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1236}, // 169: BaseUnits.settlertox
+  {.family = RECORD_BaseUnits, .offset = 444, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1240}, // 170: BaseUnits.settlertoy
+  {.family = RECORD_BaseUnits, .offset = 448, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1244}, // 171: BaseUnits.plane
+  {.family = RECORD_BaseUnits, .offset = 452, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1248}, // 172: BaseUnits.overlandmaxmoves
+  {.family = RECORD_BaseUnits, .offset = 456, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1252}, // 173: BaseUnits.overlandmovesleft
+  {.family = RECORD_BaseUnits, .offset = 460, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1256}, // 174: BaseUnits.cox
+  {.family = RECORD_BaseUnits, .offset = 464, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1260}, // 175: BaseUnits.coy
+  {.family = RECORD_BaseUnits, .offset = 468, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1264}, // 176: BaseUnits.unused1
+  {.family = RECORD_BaseUnits, .offset = 1266, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1268}, // 177: BaseUnits.unused2
+  {.family = RECORD_BaseUnits, .offset = 1267, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1269}, // 178: BaseUnits.unused3
+  {.family = RECORD_BaseUnits, .offset = 1268, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1270}, // 179: BaseUnits.unused4
+  {.family = RECORD_BaseUnits, .offset = 1269, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1271}, // 180: BaseUnits.unused5
+  {.family = RECORD_BaseUnits, .offset = 556, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1272}, // 181: BaseUnits.combatmaxmoves
+  {.family = RECORD_BaseUnits, .offset = 558, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1274}, // 182: BaseUnits.combatmovesleft
+  {.family = RECORD_BaseUnits, .offset = 1270, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1276}, // 183: BaseUnits.overlandcommand
+  {.family = RECORD_BaseUnits, .offset = 1271, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1277}, // 184: BaseUnits.level
+  {.family = RECORD_BaseUnits, .offset = 560, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1278}, // 185: BaseUnits.experience
+  {.family = RECORD_BaseUnits, .offset = 562, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1280}, // 186: BaseUnits.Totaldamage
+  {.family = RECORD_BaseUnits, .offset = 564, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1282}, // 187: BaseUnits.Irrecoverabledamage
+  {.family = RECORD_BaseUnits, .offset = 566, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1284}, // 188: BaseUnits.Undeaddamage
+  {.family = RECORD_BaseUnits, .offset = 568, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1286}, // 189: BaseUnits.Overdamage
+  {.family = RECORD_BaseUnits, .offset = 1272, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1288}, // 190: BaseUnits.foughtalready
+  {.family = RECORD_BaseUnits, .offset = 1273, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1289}, // 191: BaseUnits.EnchantmentFlags
+  {.family = RECORD_BaseUnits, .offset = 1373, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1389}, // 192: BaseUnits.OverlandEnchantmentFlags
+  {.family = RECORD_BaseUnits, .offset = 1473, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1489}, // 193: BaseUnits.CombatEnchantmentFlags
+  {.family = RECORD_BaseUnits, .offset = 1573, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1589}, // 194: BaseUnits.ItemEnchantmentFlags
+  {.family = RECORD_BaseUnits, .offset = 1673, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1689}, // 195: BaseUnits.owner
+  {.family = RECORD_BaseUnits, .offset = 1674, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1690}, // 196: BaseUnits.combatattacksdone
+  {.family = RECORD_BaseUnits, .offset = 570, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1692}, // 197: BaseUnits.PandoraBoxBudget
+  {.family = RECORD_BaseUnits, .offset = 1675, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1694}, // 198: BaseUnits.dead
+  {.family = RECORD_BaseUnits, .offset = 1676, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1695}, // 199: BaseUnits.fleeing
+  {.family = RECORD_BaseUnits, .offset = 1677, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1696}, // 200: BaseUnits.undeaded
+  {.family = RECORD_BaseUnits, .offset = 1678, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1697}, // 201: BaseUnits.irrecoverable
+  {.family = RECORD_BaseUnits, .offset = 1679, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1698}, // 202: BaseUnits.incombat
+  {.family = RECORD_BaseUnits, .offset = 572, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1700}, // 203: BaseUnits.bonushp
+  {.family = RECORD_BaseUnits, .offset = 574, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1702}, // 204: BaseUnits.goldhp
+  {.family = RECORD_BaseUnits, .offset = 576, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1704}, // 205: BaseUnits.maxmp
+  {.family = RECORD_BaseUnits, .offset = 578, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1706}, // 206: BaseUnits.mp
+  {.family = RECORD_BaseUnits, .offset = 580, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1708}, // 207: BaseUnits.suppression
+  {.family = RECORD_BaseUnits, .offset = 582, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1710}, // 208: BaseUnits.unittype
+  {.family = RECORD_BaseUnits, .offset = 584, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1712}, // 209: BaseUnits.herotype
+  {.family = RECORD_BaseUnits, .offset = 1680, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1714}, // 210: BaseUnits.webleft
+  {.family = RECORD_BaseUnits, .offset = 1681, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1715}, // 211: BaseUnits.confusioneffect
+  {.family = RECORD_BaseUnits, .offset = 1682, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1716}, // 212: BaseUnits.combatsummoned
+  {.family = RECORD_BaseUnits, .offset = 1683, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1717}, // 213: BaseUnits.laircontent
+  {.family = RECORD_BaseUnits, .offset = 1684, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1718}, // 214: BaseUnits.stasisnextturn
+  {.family = RECORD_BaseUnits, .offset = 1685, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1719}, // 215: BaseUnits.ainotdone
+  {.family = RECORD_BaseUnits, .offset = 1686, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1720}, // 216: BaseUnits.AIstayBehindWalls
+  {.family = RECORD_BaseUnits, .offset = 1687, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1721}, // 217: BaseUnits.Aicombatwaiting
+  {.family = RECORD_BaseUnits, .offset = 1688, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1722}, // 218: BaseUnits.Neutrallock
+  {.family = RECORD_BaseUnits, .offset = 586, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1724}, // 219: BaseUnits.attackbonus
+  {.family = RECORD_BaseUnits, .offset = 588, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1726}, // 220: BaseUnits.defensebonus
+  {.family = RECORD_BaseUnits, .offset = 590, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1728}, // 221: BaseUnits.resistancebonus
+  {.family = RECORD_BaseUnits, .offset = 592, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1730}, // 222: BaseUnits.rangedbonus
+  {.family = RECORD_BaseUnits, .offset = 594, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1732}, // 223: BaseUnits.attackpenal
+  {.family = RECORD_BaseUnits, .offset = 596, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1734}, // 224: BaseUnits.defensepenal
+  {.family = RECORD_BaseUnits, .offset = 598, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1736}, // 225: BaseUnits.resistancepenal
+  {.family = RECORD_BaseUnits, .offset = 600, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1738}, // 226: BaseUnits.rangedpenal
+  {.family = RECORD_BaseUnits, .offset = 1689, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1740}, // 227: BaseUnits.stopmove
+  {.family = RECORD_BaseUnits, .offset = 1690, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1741}, // 228: BaseUnits.egoism
+  {.family = RECORD_BaseUnits, .offset = 1691, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1742}, // 229: BaseUnits.darkforce
+  {.family = RECORD_BaseUnits, .offset = 1692, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1743}, // 230: BaseUnits.amplifier
+  {.family = RECORD_BaseUnits, .offset = 1693, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1744}, // 231: BaseUnits.stealth
+  {.family = RECORD_BaseUnits, .offset = 472, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 20, .layout_offset = 1748}, // 232: BaseUnits.custom
+  {.family = RECORD_BaseUnits, .offset = 1694, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1828}, // 233: BaseUnits.ignorepact
+  {.family = RECORD_BaseUnits, .offset = 1695, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1829}, // 234: BaseUnits.multihead
+  {.family = RECORD_BaseUnits, .offset = 1696, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1830}, // 235: BaseUnits.createpower
+  {.family = RECORD_BaseUnits, .offset = 1697, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1831}, // 236: BaseUnits.lairinvalid
+  {.family = RECORD_BaseUnits, .offset = 1698, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1832}, // 237: BaseUnits.rampageinvalid
+  {.family = RECORD_BaseUnits, .offset = 1699, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1833}, // 238: BaseUnits.counterimmunity
+  {.family = RECORD_BaseUnits, .offset = 1700, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1834}, // 239: BaseUnits.nohealing
+  {.family = RECORD_BaseUnits, .offset = 1701, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1835}, // 240: BaseUnits.eotheal
+  {.family = RECORD_BaseUnits, .offset = 1702, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1836}, // 241: BaseUnits.eothealperc
+  {.family = RECORD_BaseUnits, .offset = 1703, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 86, .layout_offset = 1837}, // 242: BaseUnits.PLACEHOLDER
+  {.family = RECORD_Units, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 32}, // 243: Units.attack
+  {.family = RECORD_Units, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 36}, // 244: Units.ranged
+  {.family = RECORD_Units, .offset = 16, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 40}, // 245: Units.rangedtype
+  {.family = RECORD_Units, .offset = 20, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 44}, // 246: Units.thrown
+  {.family = RECORD_Units, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 48}, // 247: Units.firebreath
+  {.family = RECORD_Units, .offset = 28, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 52}, // 248: Units.lightningbreath
+  {.family = RECORD_Units, .offset = 32, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 56}, // 249: Units.deathgaze
+  {.family = RECORD_Units, .offset = 36, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 60}, // 250: Units.stoninggaze
+  {.family = RECORD_Units, .offset = 40, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 64}, // 251: Units.doomgaze
+  {.family = RECORD_Units, .offset = 44, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 68}, // 252: Units.maxammo
+  {.family = RECORD_Units, .offset = 48, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 72}, // 253: Units.ammo
+  {.family = RECORD_Units, .offset = 52, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 76}, // 254: Units.hitchance
+  {.family = RECORD_Units, .offset = 56, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 80}, // 255: Units.defendchance
+  {.family = RECORD_Units, .offset = 60, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 84}, // 256: Units.hitchancethrown
+  {.family = RECORD_Units, .offset = 64, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 88}, // 257: Units.hitchancebreath
+  {.family = RECORD_Units, .offset = 68, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 92}, // 258: Units.hitchancemelee
+  {.family = RECORD_Units, .offset = 72, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 96}, // 259: Units.hitchanceranged
+  {.family = RECORD_Units, .offset = 76, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 100}, // 260: Units.defense
+  {.family = RECORD_Units, .offset = 80, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 104}, // 261: Units.resistance
+  {.family = RECORD_Units, .offset = 84, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 108}, // 262: Units.expvalue
+  {.family = RECORD_Units, .offset = 88, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 112}, // 263: Units.goldupkeep
+  {.family = RECORD_Units, .offset = 92, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 116}, // 264: Units.manaupkeep
+  {.family = RECORD_Units, .offset = 96, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 120}, // 265: Units.foodupkeep
+  {.family = RECORD_Units, .offset = 100, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 124}, // 266: Units.race
+  {.family = RECORD_Units, .offset = 104, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 128}, // 267: Units.hp
+  {.family = RECORD_Units, .offset = 108, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 132}, // 268: Units.scouting
+  {.family = RECORD_Units, .offset = 112, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 136}, // 269: Units.figures
+  {.family = RECORD_Units, .offset = 116, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 140}, // 270: Units.roadbuilding
+  {.family = RECORD_Units, .offset = 120, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 144}, // 271: Units.savemodifier
+  {.family = RECORD_Units, .offset = 124, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 3, .layout_offset = 148}, // 272: Units.rqbuilding
+  {.family = RECORD_Units, .offset = 136, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 160}, // 273: Units.famerequirement
+  {.family = RECORD_Units, .offset = 140, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 164}, // 274: Units.laircost
+  {.family = RECORD_Units, .offset = 144, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 168}, // 275: Units.productioncost
+  {.family = RECORD_Units, .offset = 148, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 172}, // 276: Units.aigroupingpriority
+  {.family = RECORD_Units, .offset = 152, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 176}, // 277: Units.aiproductionpriority
+  {.family = RECORD_Units, .offset = 156, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 180}, // 278: Units.aigarrisonpriority
+  {.family = RECORD_Units, .offset = 552, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 184}, // 279: Units.sound
+  {.family = RECORD_Units, .offset = 602, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 186}, // 280: Units.Sailing
+  {.family = RECORD_Units, .offset = 603, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 187}, // 281: Units.Waterwalking
+  {.family = RECORD_Units, .offset = 604, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 188}, // 282: Units.flying
+  {.family = RECORD_Units, .offset = 605, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 189}, // 283: Units.teleporting
+  {.family = RECORD_Units, .offset = 606, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 190}, // 284: Units.forester
+  {.family = RECORD_Units, .offset = 607, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 191}, // 285: Units.mountaineer
+  {.family = RECORD_Units, .offset = 608, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 192}, // 286: Units.merging
+  {.family = RECORD_Units, .offset = 609, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 193}, // 287: Units.Fireimmunity
+  {.family = RECORD_Units, .offset = 610, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 194}, // 288: Units.stoningimmunity
+  {.family = RECORD_Units, .offset = 611, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 195}, // 289: Units.missileImmunity
+  {.family = RECORD_Units, .offset = 612, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 196}, // 290: Units.illusionimmunity
+  {.family = RECORD_Units, .offset = 613, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 197}, // 291: Units.coldimmunity
+  {.family = RECORD_Units, .offset = 614, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 198}, // 292: Units.magicimmunity
+  {.family = RECORD_Units, .offset = 615, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 199}, // 293: Units.deathimmunity
+  {.family = RECORD_Units, .offset = 616, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 200}, // 294: Units.poisonimmunity
+  {.family = RECORD_Units, .offset = 617, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 201}, // 295: Units.weaponimmunity
+  {.family = RECORD_Units, .offset = 618, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 202}, // 296: Units.transport
+  {.family = RECORD_Units, .offset = 619, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 203}, // 297: Units.Lucky
+  {.family = RECORD_Units, .offset = 620, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 204}, // 298: Units.Displayrace
+  {.family = RECORD_Units, .offset = 621, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 205}, // 299: Units.immolation
+  {.family = RECORD_Units, .offset = 622, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 206}, // 300: Units.fear
+  {.family = RECORD_Units, .offset = 623, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 207}, // 301: Units.Fantastic
+  {.family = RECORD_Units, .offset = 624, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 208}, // 302: Units.LargeShield
+  {.family = RECORD_Units, .offset = 625, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 209}, // 303: Units.Planeshifting
+  {.family = RECORD_Units, .offset = 626, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 210}, // 304: Units.wallcrusher
+  {.family = RECORD_Units, .offset = 627, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 211}, // 305: Units.healer
+  {.family = RECORD_Units, .offset = 628, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 212}, // 306: Units.createoutpost
+  {.family = RECORD_Units, .offset = 629, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 213}, // 307: Units.invisible
+  {.family = RECORD_Units, .offset = 630, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 214}, // 308: Units.createundead
+  {.family = RECORD_Units, .offset = 631, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 215}, // 309: Units.longrange
+  {.family = RECORD_Units, .offset = 632, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 216}, // 310: Units.quickcasting
+  {.family = RECORD_Units, .offset = 633, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 217}, // 311: Units.meld
+  {.family = RECORD_Units, .offset = 634, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 218}, // 312: Units.noncorporeal
+  {.family = RECORD_Units, .offset = 635, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 219}, // 313: Units.windwalking
+  {.family = RECORD_Units, .offset = 636, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 220}, // 314: Units.purify
+  {.family = RECORD_Units, .offset = 637, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 221}, // 315: Units.negatefirststrike
+  {.family = RECORD_Units, .offset = 638, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 222}, // 316: Units.firststrike
+  {.family = RECORD_Units, .offset = 639, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 223}, // 317: Units.lightningresist
+  {.family = RECORD_Units, .offset = 640, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 224}, // 318: Units.healingaura
+  {.family = RECORD_Units, .offset = 641, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 225}, // 319: Units.bloodsucker
+  {.family = RECORD_Units, .offset = 642, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 226}, // 320: Units.ishero
+  {.family = RECORD_Units, .offset = 160, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 260}, // 321: Units.equip_1_spellcharge
+  {.family = RECORD_Units, .offset = 164, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 264}, // 322: Units.equip_1_chargeamount
+  {.family = RECORD_Units, .offset = 168, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 268}, // 323: Units.equip_1_it
+  {.family = RECORD_Units, .offset = 172, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 272}, // 324: Units.equip_1_icon
+  {.family = RECORD_Units, .offset = 643, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 276}, // 325: Units.equip_1_named
+  {.family = RECORD_Units, .offset = 644, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 150, .layout_offset = 277}, // 326: Units.equip_1_powers
+  {.family = RECORD_Units, .offset = 794, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 44, .layout_offset = 427}, // 327: Units.equip_1_PLACEHOLDER
+  {.family = RECORD_Units, .offset = 176, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 504}, // 328: Units.equip_2_spellcharge
+  {.family = RECORD_Units, .offset = 180, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 508}, // 329: Units.equip_2_chargeamount
+  {.family = RECORD_Units, .offset = 184, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 512}, // 330: Units.equip_2_it
+  {.family = RECORD_Units, .offset = 188, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 516}, // 331: Units.equip_2_icon
+  {.family = RECORD_Units, .offset = 838, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 520}, // 332: Units.equip_2_named
+  {.family = RECORD_Units, .offset = 839, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 150, .layout_offset = 521}, // 333: Units.equip_2_powers
+  {.family = RECORD_Units, .offset = 989, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 44, .layout_offset = 671}, // 334: Units.equip_2_PLACEHOLDER
+  {.family = RECORD_Units, .offset = 192, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 748}, // 335: Units.equip_3_spellcharge
+  {.family = RECORD_Units, .offset = 196, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 752}, // 336: Units.equip_3_chargeamount
+  {.family = RECORD_Units, .offset = 200, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 756}, // 337: Units.equip_3_it
+  {.family = RECORD_Units, .offset = 204, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 760}, // 338: Units.equip_3_icon
+  {.family = RECORD_Units, .offset = 1033, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 764}, // 339: Units.equip_3_named
+  {.family = RECORD_Units, .offset = 1034, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 150, .layout_offset = 765}, // 340: Units.equip_3_powers
+  {.family = RECORD_Units, .offset = 1184, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 44, .layout_offset = 915}, // 341: Units.equip_3_PLACEHOLDER
+  {.family = RECORD_Units, .offset = 554, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 960}, // 342: Units.Spellability
+  {.family = RECORD_Units, .offset = 1228, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 962}, // 343: Units.maxcharges
+  {.family = RECORD_Units, .offset = 1229, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 963}, // 344: Units.chargesleft
+  {.family = RECORD_Units, .offset = 1230, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 964}, // 345: Units.ResistToAll
+  {.family = RECORD_Units, .offset = 1231, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 965}, // 346: Units.HolyBonus
+  {.family = RECORD_Units, .offset = 1232, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 966}, // 347: Units.regeneration
+  {.family = RECORD_Units, .offset = 1233, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 968}, // 348: Units.attackflags_doom
+  {.family = RECORD_Units, .offset = 1234, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 969}, // 349: Units.attackflags_illusion
+  {.family = RECORD_Units, .offset = 1235, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 970}, // 350: Units.attackflags_supernatural
+  {.family = RECORD_Units, .offset = 1236, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 971}, // 351: Units.attackflags_armorpiercing
+  {.family = RECORD_Units, .offset = 1237, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 972}, // 352: Units.attackflags_mysticsurge
+  {.family = RECORD_Units, .offset = 1238, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 973}, // 353: Units.attackflags_lifesteal
+  {.family = RECORD_Units, .offset = 1239, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 974}, // 354: Units.attackflags_poison
+  {.family = RECORD_Units, .offset = 1240, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 975}, // 355: Units.attackflags_destruction
+  {.family = RECORD_Units, .offset = 1241, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 976}, // 356: Units.attackflags_stoningtouch
+  {.family = RECORD_Units, .offset = 1242, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 977}, // 357: Units.attackflags_deathtouch
+  {.family = RECORD_Units, .offset = 1243, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 978}, // 358: Units.attackflags_exorcise
+  {.family = RECORD_Units, .offset = 208, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 980}, // 359: Units.attackflags_lifestealvalue
+  {.family = RECORD_Units, .offset = 212, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 984}, // 360: Units.attackflags_poisonvalue
+  {.family = RECORD_Units, .offset = 216, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 988}, // 361: Units.attackflags_destructionvalue
+  {.family = RECORD_Units, .offset = 220, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 992}, // 362: Units.attackflags_stoningtouchvalue
+  {.family = RECORD_Units, .offset = 224, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 996}, // 363: Units.attackflags_deathtouchvalue
+  {.family = RECORD_Units, .offset = 228, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1000}, // 364: Units.attackflags_exorcisevalue
+  {.family = RECORD_Units, .offset = 232, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 10, .layout_offset = 1004}, // 365: Units.attackflags_placeholder
+  {.family = RECORD_Units, .offset = 1244, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1044}, // 366: Units.meleeflags_doom
+  {.family = RECORD_Units, .offset = 1245, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1045}, // 367: Units.meleeflags_illusion
+  {.family = RECORD_Units, .offset = 1246, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1046}, // 368: Units.meleeflags_supernatural
+  {.family = RECORD_Units, .offset = 1247, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1047}, // 369: Units.meleeflags_armorpiercing
+  {.family = RECORD_Units, .offset = 1248, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1048}, // 370: Units.meleeflags_mysticsurge
+  {.family = RECORD_Units, .offset = 1249, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1049}, // 371: Units.meleeflags_lifesteal
+  {.family = RECORD_Units, .offset = 1250, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1050}, // 372: Units.meleeflags_poison
+  {.family = RECORD_Units, .offset = 1251, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1051}, // 373: Units.meleeflags_destruction
+  {.family = RECORD_Units, .offset = 1252, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1052}, // 374: Units.meleeflags_stoningtouch
+  {.family = RECORD_Units, .offset = 1253, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1053}, // 375: Units.meleeflags_deathtouch
+  {.family = RECORD_Units, .offset = 1254, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1054}, // 376: Units.meleeflags_exorcise
+  {.family = RECORD_Units, .offset = 272, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1056}, // 377: Units.meleeflags_lifestealvalue
+  {.family = RECORD_Units, .offset = 276, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1060}, // 378: Units.meleeflags_poisonvalue
+  {.family = RECORD_Units, .offset = 280, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1064}, // 379: Units.meleeflags_destructionvalue
+  {.family = RECORD_Units, .offset = 284, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1068}, // 380: Units.meleeflags_stoningtouchvalue
+  {.family = RECORD_Units, .offset = 288, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1072}, // 381: Units.meleeflags_deathtouchvalue
+  {.family = RECORD_Units, .offset = 292, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1076}, // 382: Units.meleeflags_exorcisevalue
+  {.family = RECORD_Units, .offset = 296, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 10, .layout_offset = 1080}, // 383: Units.meleeflags_placeholder
+  {.family = RECORD_Units, .offset = 1255, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1120}, // 384: Units.rangedflags_doom
+  {.family = RECORD_Units, .offset = 1256, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1121}, // 385: Units.rangedflags_illusion
+  {.family = RECORD_Units, .offset = 1257, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1122}, // 386: Units.rangedflags_supernatural
+  {.family = RECORD_Units, .offset = 1258, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1123}, // 387: Units.rangedflags_armorpiercing
+  {.family = RECORD_Units, .offset = 1259, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1124}, // 388: Units.rangedflags_mysticsurge
+  {.family = RECORD_Units, .offset = 1260, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1125}, // 389: Units.rangedflags_lifesteal
+  {.family = RECORD_Units, .offset = 1261, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1126}, // 390: Units.rangedflags_poison
+  {.family = RECORD_Units, .offset = 1262, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1127}, // 391: Units.rangedflags_destruction
+  {.family = RECORD_Units, .offset = 1263, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1128}, // 392: Units.rangedflags_stoningtouch
+  {.family = RECORD_Units, .offset = 1264, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1129}, // 393: Units.rangedflags_deathtouch
+  {.family = RECORD_Units, .offset = 1265, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1130}, // 394: Units.rangedflags_exorcise
+  {.family = RECORD_Units, .offset = 336, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1132}, // 395: Units.rangedflags_lifestealvalue
+  {.family = RECORD_Units, .offset = 340, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1136}, // 396: Units.rangedflags_poisonvalue
+  {.family = RECORD_Units, .offset = 344, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1140}, // 397: Units.rangedflags_destructionvalue
+  {.family = RECORD_Units, .offset = 348, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1144}, // 398: Units.rangedflags_stoningtouchvalue
+  {.family = RECORD_Units, .offset = 352, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1148}, // 399: Units.rangedflags_deathtouchvalue
+  {.family = RECORD_Units, .offset = 356, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1152}, // 400: Units.rangedflags_exorcisevalue
+  {.family = RECORD_Units, .offset = 360, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 10, .layout_offset = 1156}, // 401: Units.rangedflags_placeholder
+  {.family = RECORD_Units, .offset = 400, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1196}, // 402: Units.overlandx
+  {.family = RECORD_Units, .offset = 404, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1200}, // 403: Units.overlandy
+  {.family = RECORD_Units, .offset = 408, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1204}, // 404: Units.otherplanex
+  {.family = RECORD_Units, .offset = 412, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1208}, // 405: Units.otherplaney
+  {.family = RECORD_Units, .offset = 416, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1212}, // 406: Units.overlandtox
+  {.family = RECORD_Units, .offset = 420, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1216}, // 407: Units.overlandtoy
+  {.family = RECORD_Units, .offset = 424, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1220}, // 408: Units.combattox
+  {.family = RECORD_Units, .offset = 428, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1224}, // 409: Units.combattoy
+  {.family = RECORD_Units, .offset = 432, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1228}, // 410: Units.disembarktox
+  {.family = RECORD_Units, .offset = 436, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1232}, // 411: Units.disembarktoy
+  {.family = RECORD_Units, .offset = 440, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1236}, // 412: Units.settlertox
+  {.family = RECORD_Units, .offset = 444, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1240}, // 413: Units.settlertoy
+  {.family = RECORD_Units, .offset = 448, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1244}, // 414: Units.plane
+  {.family = RECORD_Units, .offset = 452, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1248}, // 415: Units.overlandmaxmoves
+  {.family = RECORD_Units, .offset = 456, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1252}, // 416: Units.overlandmovesleft
+  {.family = RECORD_Units, .offset = 460, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1256}, // 417: Units.cox
+  {.family = RECORD_Units, .offset = 464, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1260}, // 418: Units.coy
+  {.family = RECORD_Units, .offset = 468, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1264}, // 419: Units.unused1
+  {.family = RECORD_Units, .offset = 1266, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1268}, // 420: Units.unused2
+  {.family = RECORD_Units, .offset = 1267, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1269}, // 421: Units.unused3
+  {.family = RECORD_Units, .offset = 1268, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1270}, // 422: Units.unused4
+  {.family = RECORD_Units, .offset = 1269, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1271}, // 423: Units.unused5
+  {.family = RECORD_Units, .offset = 556, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1272}, // 424: Units.combatmaxmoves
+  {.family = RECORD_Units, .offset = 558, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1274}, // 425: Units.combatmovesleft
+  {.family = RECORD_Units, .offset = 1270, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1276}, // 426: Units.overlandcommand
+  {.family = RECORD_Units, .offset = 1271, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1277}, // 427: Units.level
+  {.family = RECORD_Units, .offset = 560, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1278}, // 428: Units.experience
+  {.family = RECORD_Units, .offset = 562, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1280}, // 429: Units.Totaldamage
+  {.family = RECORD_Units, .offset = 564, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1282}, // 430: Units.Irrecoverabledamage
+  {.family = RECORD_Units, .offset = 566, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1284}, // 431: Units.Undeaddamage
+  {.family = RECORD_Units, .offset = 568, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1286}, // 432: Units.Overdamage
+  {.family = RECORD_Units, .offset = 1272, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1288}, // 433: Units.foughtalready
+  {.family = RECORD_Units, .offset = 1273, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1289}, // 434: Units.EnchantmentFlags
+  {.family = RECORD_Units, .offset = 1373, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1389}, // 435: Units.OverlandEnchantmentFlags
+  {.family = RECORD_Units, .offset = 1473, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1489}, // 436: Units.CombatEnchantmentFlags
+  {.family = RECORD_Units, .offset = 1573, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 1589}, // 437: Units.ItemEnchantmentFlags
+  {.family = RECORD_Units, .offset = 1673, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1689}, // 438: Units.owner
+  {.family = RECORD_Units, .offset = 1674, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1690}, // 439: Units.combatattacksdone
+  {.family = RECORD_Units, .offset = 570, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1692}, // 440: Units.PandoraBoxBudget
+  {.family = RECORD_Units, .offset = 1675, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1694}, // 441: Units.dead
+  {.family = RECORD_Units, .offset = 1676, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1695}, // 442: Units.fleeing
+  {.family = RECORD_Units, .offset = 1677, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1696}, // 443: Units.undeaded
+  {.family = RECORD_Units, .offset = 1678, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1697}, // 444: Units.irrecoverable
+  {.family = RECORD_Units, .offset = 1679, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1698}, // 445: Units.incombat
+  {.family = RECORD_Units, .offset = 572, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1700}, // 446: Units.bonushp
+  {.family = RECORD_Units, .offset = 574, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1702}, // 447: Units.goldhp
+  {.family = RECORD_Units, .offset = 576, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1704}, // 448: Units.maxmp
+  {.family = RECORD_Units, .offset = 578, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1706}, // 449: Units.mp
+  {.family = RECORD_Units, .offset = 580, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1708}, // 450: Units.suppression
+  {.family = RECORD_Units, .offset = 582, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1710}, // 451: Units.unittype
+  {.family = RECORD_Units, .offset = 584, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1712}, // 452: Units.herotype
+  {.family = RECORD_Units, .offset = 1680, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1714}, // 453: Units.webleft
+  {.family = RECORD_Units, .offset = 1681, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1715}, // 454: Units.confusioneffect
+  {.family = RECORD_Units, .offset = 1682, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1716}, // 455: Units.combatsummoned
+  {.family = RECORD_Units, .offset = 1683, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1717}, // 456: Units.laircontent
+  {.family = RECORD_Units, .offset = 1684, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1718}, // 457: Units.stasisnextturn
+  {.family = RECORD_Units, .offset = 1685, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1719}, // 458: Units.ainotdone
+  {.family = RECORD_Units, .offset = 1686, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1720}, // 459: Units.AIstayBehindWalls
+  {.family = RECORD_Units, .offset = 1687, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1721}, // 460: Units.Aicombatwaiting
+  {.family = RECORD_Units, .offset = 1688, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1722}, // 461: Units.Neutrallock
+  {.family = RECORD_Units, .offset = 586, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1724}, // 462: Units.attackbonus
+  {.family = RECORD_Units, .offset = 588, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1726}, // 463: Units.defensebonus
+  {.family = RECORD_Units, .offset = 590, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1728}, // 464: Units.resistancebonus
+  {.family = RECORD_Units, .offset = 592, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1730}, // 465: Units.rangedbonus
+  {.family = RECORD_Units, .offset = 594, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1732}, // 466: Units.attackpenal
+  {.family = RECORD_Units, .offset = 596, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1734}, // 467: Units.defensepenal
+  {.family = RECORD_Units, .offset = 598, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1736}, // 468: Units.resistancepenal
+  {.family = RECORD_Units, .offset = 600, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1738}, // 469: Units.rangedpenal
+  {.family = RECORD_Units, .offset = 1689, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1740}, // 470: Units.stopmove
+  {.family = RECORD_Units, .offset = 1690, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1741}, // 471: Units.egoism
+  {.family = RECORD_Units, .offset = 1691, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1742}, // 472: Units.darkforce
+  {.family = RECORD_Units, .offset = 1692, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1743}, // 473: Units.amplifier
+  {.family = RECORD_Units, .offset = 1693, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1744}, // 474: Units.stealth
+  {.family = RECORD_Units, .offset = 472, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 20, .layout_offset = 1748}, // 475: Units.custom
+  {.family = RECORD_Units, .offset = 1694, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1828}, // 476: Units.ignorepact
+  {.family = RECORD_Units, .offset = 1695, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1829}, // 477: Units.multihead
+  {.family = RECORD_Units, .offset = 1696, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1830}, // 478: Units.createpower
+  {.family = RECORD_Units, .offset = 1697, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1831}, // 479: Units.lairinvalid
+  {.family = RECORD_Units, .offset = 1698, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1832}, // 480: Units.rampageinvalid
+  {.family = RECORD_Units, .offset = 1699, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1833}, // 481: Units.counterimmunity
+  {.family = RECORD_Units, .offset = 1700, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 1834}, // 482: Units.nohealing
+  {.family = RECORD_Units, .offset = 1701, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1835}, // 483: Units.eotheal
+  {.family = RECORD_Units, .offset = 1702, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 1836}, // 484: Units.eothealperc
+  {.family = RECORD_Units, .offset = 1703, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 86, .layout_offset = 1837}, // 485: Units.PLACEHOLDER
+  {.family = RECORD_Cities, .offset = 18, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 31}, // 486: Cities.Race
+  {.family = RECORD_Cities, .offset = 19, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 32}, // 487: Cities.plane
+  {.family = RECORD_Cities, .offset = 20, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 33}, // 488: Cities.Owner
+  {.family = RECORD_Cities, .offset = 8, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 34}, // 489: Cities.x
+  {.family = RECORD_Cities, .offset = 10, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 36}, // 490: Cities.y
+  {.family = RECORD_Cities, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 38}, // 491: Cities.Population
+  {.family = RECORD_Cities, .offset = 21, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 100, .layout_offset = 264}, // 492: Cities.Buildings
+  {.family = RECORD_Cities, .offset = 121, .width = 1, .bytes = 1, .store = FIELD_STORE_SIGNED, .count = 100, .layout_offset = 364}, // 493: Cities.Enchantments
+  {.family = RECORD_Cities, .offset = 14, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 468}, // 494: Cities.RallyX
+  {.family = RECORD_Cities, .offset = 16, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 470}, // 495: Cities.RallyY
+  {.family = RECORD_Wizards, .offset = 8, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 18, .layout_offset = 20}, // 496: Wizards.Retorts
+  {.family = RECORD_Wizards, .offset = 26, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 100, .layout_offset = 563948}, // 497: Wizards.GlobalEnchantments
+  {.family = RECORD_Map, .offset = 12, .width = 1, .bytes = 1, .store = FIELD_STORE_UNSIGNED, .count = 0, .layout_offset = 8}, // 498: Map.Corruption
+  {.family = RECORD_Map, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 12}, // 499: Map.OreType
+  {.family = RECORD_GD, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 28057368}, // 500: GD.Maxunits
+  {.family = RECORD_GD, .offset = 12, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 2, .layout_offset = 28012568}, // 501: GD.PlaneSizeX
+  {.family = RECORD_GD, .offset = 16, .width = 2, .bytes = 2, .store = FIELD_STORE_SIGNED, .count = 2, .layout_offset = 28012572}, // 502: GD.PlaneSizeY
+  {.family = RECORD_TileCityCount, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 503: TileCityCount.count
+  {.family = RECORD_Vars, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 504: Vars.CombatX
+  {.family = RECORD_Vars, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 505: Vars.CombatY
+  {.family = RECORD_Vars, .offset = 16, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 506: Vars.CombatPlane
+};
+typedef struct { int32_t attack; int32_t ranged; int32_t rangedtype; int32_t thrown; int32_t firebreath; int32_t lightningbreath; int32_t deathgaze; int32_t stoninggaze; int32_t doomgaze; int32_t maxammo; int32_t ammo; int32_t hitchance; int32_t defendchance; int32_t hitchancethrown; int32_t hitchancebreath; int32_t hitchancemelee; int32_t hitchanceranged; int32_t defense; int32_t resistance; int32_t expvalue; int32_t goldupkeep; int32_t manaupkeep; int32_t foodupkeep; int32_t race; int32_t hp; int32_t scouting; int32_t figures; int32_t roadbuilding; int32_t savemodifier; int32_t rqbuilding; int32_t famerequirement; int32_t laircost; int32_t productioncost; int32_t aigroupingpriority; int32_t aiproductionpriority; int32_t aigarrisonpriority; int32_t sound; int32_t Sailing; int32_t Waterwalking; int32_t flying; int32_t teleporting; int32_t forester; int32_t mountaineer; int32_t merging; int32_t Fireimmunity; int32_t stoningimmunity; int32_t missileImmunity; int32_t illusionimmunity; int32_t coldimmunity; int32_t magicimmunity; int32_t deathimmunity; int32_t poisonimmunity; int32_t weaponimmunity; int32_t transport; int32_t Lucky; int32_t Displayrace; int32_t immolation; int32_t fear; int32_t Fantastic; int32_t LargeShield; int32_t Planeshifting; int32_t wallcrusher; int32_t healer; int32_t createoutpost; int32_t invisible; int32_t createundead; int32_t longrange; int32_t quickcasting; int32_t meld; int32_t noncorporeal; int32_t windwalking; int32_t purify; int32_t negatefirststrike; int32_t firststrike; int32_t lightningresist; int32_t healingaura; int32_t bloodsucker; int32_t ishero; int32_t equip_1_spellcharge; int32_t equip_1_chargeamount; int32_t equip_1_it; int32_t equip_1_icon; int32_t equip_1_named; int32_t equip_1_powers; int32_t equip_1_PLACEHOLDER; int32_t equip_2_spellcharge; int32_t equip_2_chargeamount; int32_t equip_2_it; int32_t equip_2_icon; int32_t equip_2_named; int32_t equip_2_powers; int32_t equip_2_PLACEHOLDER; int32_t equip_3_spellcharge; int32_t equip_3_chargeamount; int32_t equip_3_it; int32_t equip_3_icon; int32_t equip_3_named; int32_t equip_3_powers; int32_t equip_3_PLACEHOLDER; int32_t Spellability; int32_t maxcharges; int32_t chargesleft; int32_t ResistToAll; int32_t HolyBonus; int32_t regeneration; int32_t attackflags_doom; int32_t attackflags_illusion; int32_t attackflags_supernatural; int32_t attackflags_armorpiercing; int32_t attackflags_mysticsurge; int32_t attackflags_lifesteal; int32_t attackflags_poison; int32_t attackflags_destruction; int32_t attackflags_stoningtouch; int32_t attackflags_deathtouch; int32_t attackflags_exorcise; int32_t attackflags_lifestealvalue; int32_t attackflags_poisonvalue; int32_t attackflags_destructionvalue; int32_t attackflags_stoningtouchvalue; int32_t attackflags_deathtouchvalue; int32_t attackflags_exorcisevalue; int32_t attackflags_placeholder; int32_t meleeflags_doom; int32_t meleeflags_illusion; int32_t meleeflags_supernatural; int32_t meleeflags_armorpiercing; int32_t meleeflags_mysticsurge; int32_t meleeflags_lifesteal; int32_t meleeflags_poison; int32_t meleeflags_destruction; int32_t meleeflags_stoningtouch; int32_t meleeflags_deathtouch; int32_t meleeflags_exorcise; int32_t meleeflags_lifestealvalue; int32_t meleeflags_poisonvalue; int32_t meleeflags_destructionvalue; int32_t meleeflags_stoningtouchvalue; int32_t meleeflags_deathtouchvalue; int32_t meleeflags_exorcisevalue; int32_t meleeflags_placeholder; int32_t rangedflags_doom; int32_t rangedflags_illusion; int32_t rangedflags_supernatural; int32_t rangedflags_armorpiercing; int32_t rangedflags_mysticsurge; int32_t rangedflags_lifesteal; int32_t rangedflags_poison; int32_t rangedflags_destruction; int32_t rangedflags_stoningtouch; int32_t rangedflags_deathtouch; int32_t rangedflags_exorcise; int32_t rangedflags_lifestealvalue; int32_t rangedflags_poisonvalue; int32_t rangedflags_destructionvalue; int32_t rangedflags_stoningtouchvalue; int32_t rangedflags_deathtouchvalue; int32_t rangedflags_exorcisevalue; int32_t rangedflags_placeholder; int32_t overlandx; int32_t overlandy; int32_t otherplanex; int32_t otherplaney; int32_t overlandtox; int32_t overlandtoy; int32_t combattox; int32_t combattoy; int32_t disembarktox; int32_t disembarktoy; int32_t settlertox; int32_t settlertoy; int32_t plane; int32_t overlandmaxmoves; int32_t overlandmovesleft; int32_t cox; int32_t coy; int32_t unused1; int32_t unused2; int32_t unused3; int32_t unused4; int32_t unused5; int32_t combatmaxmoves; int32_t combatmovesleft; int32_t overlandcommand; int32_t level; int32_t experience; int32_t Totaldamage; int32_t Irrecoverabledamage; int32_t Undeaddamage; int32_t Overdamage; int32_t foughtalready; int32_t EnchantmentFlags; int32_t OverlandEnchantmentFlags; int32_t CombatEnchantmentFlags; int32_t ItemEnchantmentFlags; int32_t owner; int32_t combatattacksdone; int32_t PandoraBoxBudget; int32_t dead; int32_t fleeing; int32_t undeaded; int32_t irrecoverable; int32_t incombat; int32_t bonushp; int32_t goldhp; int32_t maxmp; int32_t mp; int32_t suppression; int32_t unittype; int32_t herotype; int32_t webleft; int32_t confusioneffect; int32_t combatsummoned; int32_t laircontent; int32_t stasisnextturn; int32_t ainotdone; int32_t AIstayBehindWalls; int32_t Aicombatwaiting; int32_t Neutrallock; int32_t attackbonus; int32_t defensebonus; int32_t resistancebonus; int32_t rangedbonus; int32_t attackpenal; int32_t defensepenal; int32_t resistancepenal; int32_t rangedpenal; int32_t stopmove; int32_t egoism; int32_t darkforce; int32_t amplifier; int32_t stealth; int32_t custom; int32_t ignorepact; int32_t multihead; int32_t createpower; int32_t lairinvalid; int32_t rampageinvalid; int32_t counterimmunity; int32_t nohealing; int32_t eotheal; int32_t eothealperc; int32_t PLACEHOLDER; } RecordFieldIndex_BaseUnits;
+static const RecordFieldIndex_BaseUnits record_field_index_BaseUnits = { .attack = 0, .ranged = 1, .rangedtype = 2, .thrown = 3, .firebreath = 4, .lightningbreath = 5, .deathgaze = 6, .stoninggaze = 7, .doomgaze = 8, .maxammo = 9, .ammo = 10, .hitchance = 11, .defendchance = 12, .hitchancethrown = 13, .hitchancebreath = 14, .hitchancemelee = 15, .hitchanceranged = 16, .defense = 17, .resistance = 18, .expvalue = 19, .goldupkeep = 20, .manaupkeep = 21, .foodupkeep = 22, .race = 23, .hp = 24, .scouting = 25, .figures = 26, .roadbuilding = 27, .savemodifier = 28, .rqbuilding = 29, .famerequirement = 30, .laircost = 31, .productioncost = 32, .aigroupingpriority = 33, .aiproductionpriority = 34, .aigarrisonpriority = 35, .sound = 36, .Sailing = 37, .Waterwalking = 38, .flying = 39, .teleporting = 40, .forester = 41, .mountaineer = 42, .merging = 43, .Fireimmunity = 44, .stoningimmunity = 45, .missileImmunity = 46, .illusionimmunity = 47, .coldimmunity = 48, .magicimmunity = 49, .deathimmunity = 50, .poisonimmunity = 51, .weaponimmunity = 52, .transport = 53, .Lucky = 54, .Displayrace = 55, .immolation = 56, .fear = 57, .Fantastic = 58, .LargeShield = 59, .Planeshifting = 60, .wallcrusher = 61, .healer = 62, .createoutpost = 63, .invisible = 64, .createundead = 65, .longrange = 66, .quickcasting = 67, .meld = 68, .noncorporeal = 69, .windwalking = 70, .purify = 71, .negatefirststrike = 72, .firststrike = 73, .lightningresist = 74, .healingaura = 75, .bloodsucker = 76, .ishero = 77, .equip_1_spellcharge = 78, .equip_1_chargeamount = 79, .equip_1_it = 80, .equip_1_icon = 81, .equip_1_named = 82, .equip_1_powers = 83, .equip_1_PLACEHOLDER = 84, .equip_2_spellcharge = 85, .equip_2_chargeamount = 86, .equip_2_it = 87, .equip_2_icon = 88, .equip_2_named = 89, .equip_2_powers = 90, .equip_2_PLACEHOLDER = 91, .equip_3_spellcharge = 92, .equip_3_chargeamount = 93, .equip_3_it = 94, .equip_3_icon = 95, .equip_3_named = 96, .equip_3_powers = 97, .equip_3_PLACEHOLDER = 98, .Spellability = 99, .maxcharges = 100, .chargesleft = 101, .ResistToAll = 102, .HolyBonus = 103, .regeneration = 104, .attackflags_doom = 105, .attackflags_illusion = 106, .attackflags_supernatural = 107, .attackflags_armorpiercing = 108, .attackflags_mysticsurge = 109, .attackflags_lifesteal = 110, .attackflags_poison = 111, .attackflags_destruction = 112, .attackflags_stoningtouch = 113, .attackflags_deathtouch = 114, .attackflags_exorcise = 115, .attackflags_lifestealvalue = 116, .attackflags_poisonvalue = 117, .attackflags_destructionvalue = 118, .attackflags_stoningtouchvalue = 119, .attackflags_deathtouchvalue = 120, .attackflags_exorcisevalue = 121, .attackflags_placeholder = 122, .meleeflags_doom = 123, .meleeflags_illusion = 124, .meleeflags_supernatural = 125, .meleeflags_armorpiercing = 126, .meleeflags_mysticsurge = 127, .meleeflags_lifesteal = 128, .meleeflags_poison = 129, .meleeflags_destruction = 130, .meleeflags_stoningtouch = 131, .meleeflags_deathtouch = 132, .meleeflags_exorcise = 133, .meleeflags_lifestealvalue = 134, .meleeflags_poisonvalue = 135, .meleeflags_destructionvalue = 136, .meleeflags_stoningtouchvalue = 137, .meleeflags_deathtouchvalue = 138, .meleeflags_exorcisevalue = 139, .meleeflags_placeholder = 140, .rangedflags_doom = 141, .rangedflags_illusion = 142, .rangedflags_supernatural = 143, .rangedflags_armorpiercing = 144, .rangedflags_mysticsurge = 145, .rangedflags_lifesteal = 146, .rangedflags_poison = 147, .rangedflags_destruction = 148, .rangedflags_stoningtouch = 149, .rangedflags_deathtouch = 150, .rangedflags_exorcise = 151, .rangedflags_lifestealvalue = 152, .rangedflags_poisonvalue = 153, .rangedflags_destructionvalue = 154, .rangedflags_stoningtouchvalue = 155, .rangedflags_deathtouchvalue = 156, .rangedflags_exorcisevalue = 157, .rangedflags_placeholder = 158, .overlandx = 159, .overlandy = 160, .otherplanex = 161, .otherplaney = 162, .overlandtox = 163, .overlandtoy = 164, .combattox = 165, .combattoy = 166, .disembarktox = 167, .disembarktoy = 168, .settlertox = 169, .settlertoy = 170, .plane = 171, .overlandmaxmoves = 172, .overlandmovesleft = 173, .cox = 174, .coy = 175, .unused1 = 176, .unused2 = 177, .unused3 = 178, .unused4 = 179, .unused5 = 180, .combatmaxmoves = 181, .combatmovesleft = 182, .overlandcommand = 183, .level = 184, .experience = 185, .Totaldamage = 186, .Irrecoverabledamage = 187, .Undeaddamage = 188, .Overdamage = 189, .foughtalready = 190, .EnchantmentFlags = 191, .OverlandEnchantmentFlags = 192, .CombatEnchantmentFlags = 193, .ItemEnchantmentFlags = 194, .owner = 195, .combatattacksdone = 196, .PandoraBoxBudget = 197, .dead = 198, .fleeing = 199, .undeaded = 200, .irrecoverable = 201, .incombat = 202, .bonushp = 203, .goldhp = 204, .maxmp = 205, .mp = 206, .suppression = 207, .unittype = 208, .herotype = 209, .webleft = 210, .confusioneffect = 211, .combatsummoned = 212, .laircontent = 213, .stasisnextturn = 214, .ainotdone = 215, .AIstayBehindWalls = 216, .Aicombatwaiting = 217, .Neutrallock = 218, .attackbonus = 219, .defensebonus = 220, .resistancebonus = 221, .rangedbonus = 222, .attackpenal = 223, .defensepenal = 224, .resistancepenal = 225, .rangedpenal = 226, .stopmove = 227, .egoism = 228, .darkforce = 229, .amplifier = 230, .stealth = 231, .custom = 232, .ignorepact = 233, .multihead = 234, .createpower = 235, .lairinvalid = 236, .rampageinvalid = 237, .counterimmunity = 238, .nohealing = 239, .eotheal = 240, .eothealperc = 241, .PLACEHOLDER = 242 };
+typedef struct { int32_t attack; int32_t ranged; int32_t rangedtype; int32_t thrown; int32_t firebreath; int32_t lightningbreath; int32_t deathgaze; int32_t stoninggaze; int32_t doomgaze; int32_t maxammo; int32_t ammo; int32_t hitchance; int32_t defendchance; int32_t hitchancethrown; int32_t hitchancebreath; int32_t hitchancemelee; int32_t hitchanceranged; int32_t defense; int32_t resistance; int32_t expvalue; int32_t goldupkeep; int32_t manaupkeep; int32_t foodupkeep; int32_t race; int32_t hp; int32_t scouting; int32_t figures; int32_t roadbuilding; int32_t savemodifier; int32_t rqbuilding; int32_t famerequirement; int32_t laircost; int32_t productioncost; int32_t aigroupingpriority; int32_t aiproductionpriority; int32_t aigarrisonpriority; int32_t sound; int32_t Sailing; int32_t Waterwalking; int32_t flying; int32_t teleporting; int32_t forester; int32_t mountaineer; int32_t merging; int32_t Fireimmunity; int32_t stoningimmunity; int32_t missileImmunity; int32_t illusionimmunity; int32_t coldimmunity; int32_t magicimmunity; int32_t deathimmunity; int32_t poisonimmunity; int32_t weaponimmunity; int32_t transport; int32_t Lucky; int32_t Displayrace; int32_t immolation; int32_t fear; int32_t Fantastic; int32_t LargeShield; int32_t Planeshifting; int32_t wallcrusher; int32_t healer; int32_t createoutpost; int32_t invisible; int32_t createundead; int32_t longrange; int32_t quickcasting; int32_t meld; int32_t noncorporeal; int32_t windwalking; int32_t purify; int32_t negatefirststrike; int32_t firststrike; int32_t lightningresist; int32_t healingaura; int32_t bloodsucker; int32_t ishero; int32_t equip_1_spellcharge; int32_t equip_1_chargeamount; int32_t equip_1_it; int32_t equip_1_icon; int32_t equip_1_named; int32_t equip_1_powers; int32_t equip_1_PLACEHOLDER; int32_t equip_2_spellcharge; int32_t equip_2_chargeamount; int32_t equip_2_it; int32_t equip_2_icon; int32_t equip_2_named; int32_t equip_2_powers; int32_t equip_2_PLACEHOLDER; int32_t equip_3_spellcharge; int32_t equip_3_chargeamount; int32_t equip_3_it; int32_t equip_3_icon; int32_t equip_3_named; int32_t equip_3_powers; int32_t equip_3_PLACEHOLDER; int32_t Spellability; int32_t maxcharges; int32_t chargesleft; int32_t ResistToAll; int32_t HolyBonus; int32_t regeneration; int32_t attackflags_doom; int32_t attackflags_illusion; int32_t attackflags_supernatural; int32_t attackflags_armorpiercing; int32_t attackflags_mysticsurge; int32_t attackflags_lifesteal; int32_t attackflags_poison; int32_t attackflags_destruction; int32_t attackflags_stoningtouch; int32_t attackflags_deathtouch; int32_t attackflags_exorcise; int32_t attackflags_lifestealvalue; int32_t attackflags_poisonvalue; int32_t attackflags_destructionvalue; int32_t attackflags_stoningtouchvalue; int32_t attackflags_deathtouchvalue; int32_t attackflags_exorcisevalue; int32_t attackflags_placeholder; int32_t meleeflags_doom; int32_t meleeflags_illusion; int32_t meleeflags_supernatural; int32_t meleeflags_armorpiercing; int32_t meleeflags_mysticsurge; int32_t meleeflags_lifesteal; int32_t meleeflags_poison; int32_t meleeflags_destruction; int32_t meleeflags_stoningtouch; int32_t meleeflags_deathtouch; int32_t meleeflags_exorcise; int32_t meleeflags_lifestealvalue; int32_t meleeflags_poisonvalue; int32_t meleeflags_destructionvalue; int32_t meleeflags_stoningtouchvalue; int32_t meleeflags_deathtouchvalue; int32_t meleeflags_exorcisevalue; int32_t meleeflags_placeholder; int32_t rangedflags_doom; int32_t rangedflags_illusion; int32_t rangedflags_supernatural; int32_t rangedflags_armorpiercing; int32_t rangedflags_mysticsurge; int32_t rangedflags_lifesteal; int32_t rangedflags_poison; int32_t rangedflags_destruction; int32_t rangedflags_stoningtouch; int32_t rangedflags_deathtouch; int32_t rangedflags_exorcise; int32_t rangedflags_lifestealvalue; int32_t rangedflags_poisonvalue; int32_t rangedflags_destructionvalue; int32_t rangedflags_stoningtouchvalue; int32_t rangedflags_deathtouchvalue; int32_t rangedflags_exorcisevalue; int32_t rangedflags_placeholder; int32_t overlandx; int32_t overlandy; int32_t otherplanex; int32_t otherplaney; int32_t overlandtox; int32_t overlandtoy; int32_t combattox; int32_t combattoy; int32_t disembarktox; int32_t disembarktoy; int32_t settlertox; int32_t settlertoy; int32_t plane; int32_t overlandmaxmoves; int32_t overlandmovesleft; int32_t cox; int32_t coy; int32_t unused1; int32_t unused2; int32_t unused3; int32_t unused4; int32_t unused5; int32_t combatmaxmoves; int32_t combatmovesleft; int32_t overlandcommand; int32_t level; int32_t experience; int32_t Totaldamage; int32_t Irrecoverabledamage; int32_t Undeaddamage; int32_t Overdamage; int32_t foughtalready; int32_t EnchantmentFlags; int32_t OverlandEnchantmentFlags; int32_t CombatEnchantmentFlags; int32_t ItemEnchantmentFlags; int32_t owner; int32_t combatattacksdone; int32_t PandoraBoxBudget; int32_t dead; int32_t fleeing; int32_t undeaded; int32_t irrecoverable; int32_t incombat; int32_t bonushp; int32_t goldhp; int32_t maxmp; int32_t mp; int32_t suppression; int32_t unittype; int32_t herotype; int32_t webleft; int32_t confusioneffect; int32_t combatsummoned; int32_t laircontent; int32_t stasisnextturn; int32_t ainotdone; int32_t AIstayBehindWalls; int32_t Aicombatwaiting; int32_t Neutrallock; int32_t attackbonus; int32_t defensebonus; int32_t resistancebonus; int32_t rangedbonus; int32_t attackpenal; int32_t defensepenal; int32_t resistancepenal; int32_t rangedpenal; int32_t stopmove; int32_t egoism; int32_t darkforce; int32_t amplifier; int32_t stealth; int32_t custom; int32_t ignorepact; int32_t multihead; int32_t createpower; int32_t lairinvalid; int32_t rampageinvalid; int32_t counterimmunity; int32_t nohealing; int32_t eotheal; int32_t eothealperc; int32_t PLACEHOLDER; } RecordFieldIndex_Units;
+static const RecordFieldIndex_Units record_field_index_Units = { .attack = 243, .ranged = 244, .rangedtype = 245, .thrown = 246, .firebreath = 247, .lightningbreath = 248, .deathgaze = 249, .stoninggaze = 250, .doomgaze = 251, .maxammo = 252, .ammo = 253, .hitchance = 254, .defendchance = 255, .hitchancethrown = 256, .hitchancebreath = 257, .hitchancemelee = 258, .hitchanceranged = 259, .defense = 260, .resistance = 261, .expvalue = 262, .goldupkeep = 263, .manaupkeep = 264, .foodupkeep = 265, .race = 266, .hp = 267, .scouting = 268, .figures = 269, .roadbuilding = 270, .savemodifier = 271, .rqbuilding = 272, .famerequirement = 273, .laircost = 274, .productioncost = 275, .aigroupingpriority = 276, .aiproductionpriority = 277, .aigarrisonpriority = 278, .sound = 279, .Sailing = 280, .Waterwalking = 281, .flying = 282, .teleporting = 283, .forester = 284, .mountaineer = 285, .merging = 286, .Fireimmunity = 287, .stoningimmunity = 288, .missileImmunity = 289, .illusionimmunity = 290, .coldimmunity = 291, .magicimmunity = 292, .deathimmunity = 293, .poisonimmunity = 294, .weaponimmunity = 295, .transport = 296, .Lucky = 297, .Displayrace = 298, .immolation = 299, .fear = 300, .Fantastic = 301, .LargeShield = 302, .Planeshifting = 303, .wallcrusher = 304, .healer = 305, .createoutpost = 306, .invisible = 307, .createundead = 308, .longrange = 309, .quickcasting = 310, .meld = 311, .noncorporeal = 312, .windwalking = 313, .purify = 314, .negatefirststrike = 315, .firststrike = 316, .lightningresist = 317, .healingaura = 318, .bloodsucker = 319, .ishero = 320, .equip_1_spellcharge = 321, .equip_1_chargeamount = 322, .equip_1_it = 323, .equip_1_icon = 324, .equip_1_named = 325, .equip_1_powers = 326, .equip_1_PLACEHOLDER = 327, .equip_2_spellcharge = 328, .equip_2_chargeamount = 329, .equip_2_it = 330, .equip_2_icon = 331, .equip_2_named = 332, .equip_2_powers = 333, .equip_2_PLACEHOLDER = 334, .equip_3_spellcharge = 335, .equip_3_chargeamount = 336, .equip_3_it = 337, .equip_3_icon = 338, .equip_3_named = 339, .equip_3_powers = 340, .equip_3_PLACEHOLDER = 341, .Spellability = 342, .maxcharges = 343, .chargesleft = 344, .ResistToAll = 345, .HolyBonus = 346, .regeneration = 347, .attackflags_doom = 348, .attackflags_illusion = 349, .attackflags_supernatural = 350, .attackflags_armorpiercing = 351, .attackflags_mysticsurge = 352, .attackflags_lifesteal = 353, .attackflags_poison = 354, .attackflags_destruction = 355, .attackflags_stoningtouch = 356, .attackflags_deathtouch = 357, .attackflags_exorcise = 358, .attackflags_lifestealvalue = 359, .attackflags_poisonvalue = 360, .attackflags_destructionvalue = 361, .attackflags_stoningtouchvalue = 362, .attackflags_deathtouchvalue = 363, .attackflags_exorcisevalue = 364, .attackflags_placeholder = 365, .meleeflags_doom = 366, .meleeflags_illusion = 367, .meleeflags_supernatural = 368, .meleeflags_armorpiercing = 369, .meleeflags_mysticsurge = 370, .meleeflags_lifesteal = 371, .meleeflags_poison = 372, .meleeflags_destruction = 373, .meleeflags_stoningtouch = 374, .meleeflags_deathtouch = 375, .meleeflags_exorcise = 376, .meleeflags_lifestealvalue = 377, .meleeflags_poisonvalue = 378, .meleeflags_destructionvalue = 379, .meleeflags_stoningtouchvalue = 380, .meleeflags_deathtouchvalue = 381, .meleeflags_exorcisevalue = 382, .meleeflags_placeholder = 383, .rangedflags_doom = 384, .rangedflags_illusion = 385, .rangedflags_supernatural = 386, .rangedflags_armorpiercing = 387, .rangedflags_mysticsurge = 388, .rangedflags_lifesteal = 389, .rangedflags_poison = 390, .rangedflags_destruction = 391, .rangedflags_stoningtouch = 392, .rangedflags_deathtouch = 393, .rangedflags_exorcise = 394, .rangedflags_lifestealvalue = 395, .rangedflags_poisonvalue = 396, .rangedflags_destructionvalue = 397, .rangedflags_stoningtouchvalue = 398, .rangedflags_deathtouchvalue = 399, .rangedflags_exorcisevalue = 400, .rangedflags_placeholder = 401, .overlandx = 402, .overlandy = 403, .otherplanex = 404, .otherplaney = 405, .overlandtox = 406, .overlandtoy = 407, .combattox = 408, .combattoy = 409, .disembarktox = 410, .disembarktoy = 411, .settlertox = 412, .settlertoy = 413, .plane = 414, .overlandmaxmoves = 415, .overlandmovesleft = 416, .cox = 417, .coy = 418, .unused1 = 419, .unused2 = 420, .unused3 = 421, .unused4 = 422, .unused5 = 423, .combatmaxmoves = 424, .combatmovesleft = 425, .overlandcommand = 426, .level = 427, .experience = 428, .Totaldamage = 429, .Irrecoverabledamage = 430, .Undeaddamage = 431, .Overdamage = 432, .foughtalready = 433, .EnchantmentFlags = 434, .OverlandEnchantmentFlags = 435, .CombatEnchantmentFlags = 436, .ItemEnchantmentFlags = 437, .owner = 438, .combatattacksdone = 439, .PandoraBoxBudget = 440, .dead = 441, .fleeing = 442, .undeaded = 443, .irrecoverable = 444, .incombat = 445, .bonushp = 446, .goldhp = 447, .maxmp = 448, .mp = 449, .suppression = 450, .unittype = 451, .herotype = 452, .webleft = 453, .confusioneffect = 454, .combatsummoned = 455, .laircontent = 456, .stasisnextturn = 457, .ainotdone = 458, .AIstayBehindWalls = 459, .Aicombatwaiting = 460, .Neutrallock = 461, .attackbonus = 462, .defensebonus = 463, .resistancebonus = 464, .rangedbonus = 465, .attackpenal = 466, .defensepenal = 467, .resistancepenal = 468, .rangedpenal = 469, .stopmove = 470, .egoism = 471, .darkforce = 472, .amplifier = 473, .stealth = 474, .custom = 475, .ignorepact = 476, .multihead = 477, .createpower = 478, .lairinvalid = 479, .rampageinvalid = 480, .counterimmunity = 481, .nohealing = 482, .eotheal = 483, .eothealperc = 484, .PLACEHOLDER = 485 };
+typedef struct { int32_t Race; int32_t plane; int32_t Owner; int32_t x; int32_t y; int32_t Population; int32_t Buildings; int32_t Enchantments; int32_t RallyX; int32_t RallyY; } RecordFieldIndex_Cities;
+static const RecordFieldIndex_Cities record_field_index_Cities = { .Race = 486, .plane = 487, .Owner = 488, .x = 489, .y = 490, .Population = 491, .Buildings = 492, .Enchantments = 493, .RallyX = 494, .RallyY = 495 };
+typedef struct { int32_t Retorts; int32_t GlobalEnchantments; } RecordFieldIndex_Wizards;
+static const RecordFieldIndex_Wizards record_field_index_Wizards = { .Retorts = 496, .GlobalEnchantments = 497 };
+typedef struct { int32_t Corruption; int32_t OreType; } RecordFieldIndex_Map;
+static const RecordFieldIndex_Map record_field_index_Map = { .Corruption = 498, .OreType = 499 };
+typedef struct { int32_t Maxunits; int32_t PlaneSizeX; int32_t PlaneSizeY; } RecordFieldIndex_GD;
+static const RecordFieldIndex_GD record_field_index_GD = { .Maxunits = 500, .PlaneSizeX = 501, .PlaneSizeY = 502 };
+typedef struct { int32_t count; } RecordFieldIndex_TileCityCount;
+static const RecordFieldIndex_TileCityCount record_field_index_TileCityCount = { .count = 503 };
+typedef struct { int32_t CombatX; int32_t CombatY; int32_t CombatPlane; } RecordFieldIndex_Vars;
+static const RecordFieldIndex_Vars record_field_index_Vars = { .CombatX = 504, .CombatY = 505, .CombatPlane = 506 };
+#else
+#error "No RECORD_FIELDS table is stated for this BUILD"
+#endif
+
+// The field indices and the family of the record `rec` points to, and the index of
+// its field `field`.
+#define RECORD_FIELD_INDEX(rec) _Generic((rec), \
+  Rec_BaseUnits *: record_field_index_BaseUnits, \
+  Rec_Units *: record_field_index_Units, \
+  Rec_Cities *: record_field_index_Cities, \
+  Rec_Wizards *: record_field_index_Wizards, \
+  Rec_Map *: record_field_index_Map, \
+  Rec_GD *: record_field_index_GD, \
+  Rec_TileCityCount *: record_field_index_TileCityCount, \
+  Rec_Vars *: record_field_index_Vars)
+#define RECORD_FAMILY(rec) _Generic((rec), \
+  Rec_BaseUnits *: RECORD_BaseUnits, \
+  Rec_Units *: RECORD_Units, \
+  Rec_Cities *: RECORD_Cities, \
+  Rec_Wizards *: RECORD_Wizards, \
+  Rec_Map *: RECORD_Map, \
+  Rec_GD *: RECORD_GD, \
+  Rec_TileCityCount *: RECORD_TileCityCount, \
+  Rec_Vars *: RECORD_Vars)
+#define RECORD_FIELD(rec,field) (RECORD_FIELD_INDEX(rec).field)
+
+// The write causes (CASTER_NATIVE_WRITE_CAUSES), numbered from 1; a store states one, below
+// WRITE_CAUSE_END.
+enum {
+  CAUSE_UNIT_TEMPLATE = 1,
+  CAUSE_UNIT_CREATION = 2,
+  CAUSE_UNIT_LEVEL = 3,
+  CAUSE_RALLY_POINT = 4,
+  CAUSE_CITY_PRODUCTION = 5,
+  CAUSE_CARD = 6,
+  CAUSE_GLOBALS = 7,
+  CAUSE_CONVENTION = 8,
+  CAUSE_RULING = 9,
+  WRITE_CAUSE_END = 10
+};
+// The halt message of each inactive cause at its code, and null for every other: a store or
+// term stating an inactive cause halts with it (record_put, trace_term).
+static const char *const WRITE_CAUSE_INACTIVE[WRITE_CAUSE_END] = {
+};
+
+// The unit templates (CASTER_NATIVE_UNIT_TEMPLATES): each listed member of row t, as its
+// BaseUnits field descriptor, element and value, from UNIT_TEMPLATE_START[t] to
+// UNIT_TEMPLATE_START[t+1]; every member a row does not list is 0.
+#define UNIT_TEMPLATE_ROWS 201
+typedef struct { int32_t field; int32_t element; int32_t value; } TemplateEntry;
+static const TemplateEntry UNIT_TEMPLATE_ENTRIES[10224] = {
+  {0, 0, 9}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 5}, {18, 0, 10},
+  {19, 0, 4}, {20, 0, 2}, {23, 0, 4}, {24, 0, 15}, {25, 0, 1}, {26, 0, 1}, {29, 0, 10}, {32, 0, 100},
+  {33, 0, 100}, {35, 0, 67}, {36, 0, 102}, {42, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {209, 0, 1}, {0, 0, 8}, {2, 0, -1},
+  {3, 0, 5}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 5}, {19, 0, 4},
+  {20, 0, 2}, {24, 0, 14}, {25, 0, 1}, {26, 0, 1}, {29, 0, 17}, {32, 0, 100}, {33, 0, 100}, {35, 0, 10},
+  {36, 0, 102}, {48, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6},
+  {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 1}, {209, 0, 2}, {0, 0, 1}, {1, 0, 10}, {2, 0, 32},
+  {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 6},
+  {19, 0, 7}, {20, 0, 3}, {23, 0, 8}, {24, 0, 10}, {25, 0, 1}, {26, 0, 1}, {29, 0, 28}, {29, 1, 3},
+  {32, 0, 200}, {33, 0, 200}, {35, 0, 70}, {36, 0, 103}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 2}, {209, 0, 3}, {0, 0, 8},
+  {1, 0, 9}, {2, 0, 20}, {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8}, {11, 0, 30}, {12, 0, 30},
+  {17, 0, 5}, {18, 0, 5}, {19, 0, 7}, {20, 0, 2}, {23, 0, 8}, {24, 0, 11}, {25, 0, 1}, {26, 0, 1},
+  {29, 0, 2}, {29, 1, 1}, {32, 0, 200}, {33, 0, 200}, {35, 0, 15}, {36, 0, 102}, {77, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6},
+  {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 3},
+  {209, 0, 4}, {0, 0, 7}, {1, 0, 9}, {2, 0, 20}, {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 5}, {18, 0, 6}, {19, 0, 7}, {20, 0, 4}, {23, 0, 1}, {24, 0, 12},
+  {25, 0, 2}, {26, 0, 1}, {29, 0, 18}, {29, 1, 1}, {32, 0, 200}, {33, 0, 200}, {35, 0, 110}, {36, 0, 102},
+  {41, 0, 1}, {72, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6},
+  {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 4}, {209, 0, 5}, {0, 0, 8}, {2, 0, -1}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 5}, {18, 0, 6}, {19, 0, 7}, {20, 0, 4}, {23, 0, 8},
+  {24, 0, 11}, {25, 0, 1}, {26, 0, 1}, {29, 0, 22}, {32, 0, 200}, {33, 0, 200}, {35, 0, 20}, {36, 0, 102},
+  {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {103, 0, 1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 5}, {209, 0, 6}, {0, 0, 7}, {1, 0, 10}, {2, 0, 20}, {6, 0, 100},
+  {7, 0, 100}, {9, 0, 8}, {10, 0, 8}, {11, 0, 30}, {12, 0, 30}, {17, 0, 6}, {18, 0, 7}, {19, 0, 7},
+  {20, 0, 4}, {23, 0, 12}, {24, 0, 12}, {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {29, 1, 1}, {32, 0, 200},
+  {33, 0, 200}, {35, 0, 15}, {36, 0, 102}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 6}, {209, 0, 7}, {0, 0, 3}, {1, 0, 10},
+  {2, 0, 35}, {6, 0, 100}, {7, 0, 100}, {9, 0, 6}, {10, 0, 6}, {11, 0, 30}, {12, 0, 30}, {17, 0, 6},
+  {18, 0, 8}, {19, 0, 7}, {20, 0, 4}, {23, 0, 8}, {24, 0, 10}, {25, 0, 1}, {26, 0, 1}, {29, 0, 30},
+  {29, 1, 2}, {32, 0, 200}, {33, 0, 200}, {35, 0, 15}, {36, 0, 102}, {62, 0, 1}, {77, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6},
+  {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 7},
+  {209, 0, 8}, {0, 0, 4}, {1, 0, 12}, {2, 0, 20}, {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8},
+  {11, 0, 35}, {12, 0, 30}, {17, 0, 5}, {18, 0, 5}, {19, 0, 7}, {20, 0, 2}, {23, 0, 8}, {24, 0, 12},
+  {25, 0, 1}, {26, 0, 1}, {29, 0, 31}, {29, 1, 1}, {30, 0, 10}, {32, 0, 200}, {33, 0, 200}, {34, 0, 10},
+  {35, 0, 15}, {36, 0, 102}, {41, 0, 1}, {42, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 8}, {209, 0, 9}, {0, 0, 9},
+  {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 5}, {19, 0, 16},
+  {20, 0, 8}, {23, 0, 8}, {24, 0, 12}, {25, 0, 1}, {26, 0, 1}, {29, 0, 32}, {30, 0, 10}, {32, 0, 500},
+  {33, 0, 500}, {34, 0, 10}, {35, 0, 10}, {36, 0, 102}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {208, 0, 9}, {209, 0, 10}, {231, 0, 1},
+  {0, 0, 1}, {1, 0, 10}, {2, 0, 38}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 5}, {18, 0, 5}, {19, 0, 7}, {20, 0, 2}, {23, 0, 8}, {24, 0, 10}, {25, 0, 2},
+  {26, 0, 1}, {29, 0, 12}, {29, 1, 3}, {32, 0, 200}, {33, 0, 200}, {35, 0, 10}, {36, 0, 103}, {71, 0, 1},
+  {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 10}, {209, 0, 11}, {0, 0, 10}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 6}, {18, 0, 5}, {19, 0, 13}, {20, 0, 6}, {23, 0, 8}, {24, 0, 11}, {25, 0, 1},
+  {26, 0, 1}, {29, 0, 20}, {30, 0, 10}, {32, 0, 400}, {33, 0, 400}, {34, 0, 10}, {35, 0, 70}, {36, 0, 102},
+  {72, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 11}, {209, 0, 12}, {0, 0, 8}, {1, 0, 8}, {2, 0, 31}, {6, 0, 100},
+  {7, 0, 100}, {9, 0, 6}, {10, 0, 6}, {11, 0, 30}, {12, 0, 30}, {17, 0, 6}, {18, 0, 5}, {19, 0, 7},
+  {20, 0, 4}, {23, 0, 8}, {24, 0, 12}, {25, 0, 1}, {26, 0, 1}, {29, 0, 26}, {29, 1, 2}, {30, 0, 10},
+  {32, 0, 200}, {33, 0, 200}, {34, 0, 10}, {35, 0, 10}, {36, 0, 102}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 12}, {209, 0, 13},
+  {0, 0, 1}, {1, 0, 12}, {2, 0, 31}, {6, 0, 100}, {7, 0, 100}, {9, 0, 6}, {10, 0, 6}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 5}, {18, 0, 8}, {19, 0, 19}, {20, 0, 10}, {23, 0, 8}, {24, 0, 10}, {25, 0, 1},
+  {26, 0, 1}, {29, 0, 15}, {29, 1, 3}, {30, 0, 40}, {32, 0, 600}, {33, 0, 600}, {34, 0, 40}, {35, 0, 70},
+  {36, 0, 103}, {46, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {112, 0, 1},
+  {116, 0, -99}, {117, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6},
+  {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 13}, {209, 0, 14}, {0, 0, 10}, {2, 0, -1}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 5}, {18, 0, 5}, {19, 0, 13}, {20, 0, 6}, {23, 0, 8},
+  {24, 0, 12}, {25, 0, 1}, {26, 0, 1}, {29, 0, 33}, {30, 0, 10}, {32, 0, 400}, {33, 0, 400}, {34, 0, 10},
+  {35, 0, 10}, {36, 0, 102}, {73, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {111, 0, 1}, {116, 0, -99}, {117, 0, 9}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {208, 0, 14}, {209, 0, 15}, {231, 0, 1},
+  {0, 0, 1}, {1, 0, 10}, {2, 0, 32}, {6, 0, 100}, {7, 0, 100}, {9, 0, 6}, {10, 0, 6}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 5}, {18, 0, 5}, {19, 0, 16}, {20, 0, 10}, {23, 0, 8}, {24, 0, 10}, {25, 0, 1},
+  {26, 0, 1}, {29, 0, 19}, {29, 1, 3}, {30, 0, 20}, {32, 0, 500}, {33, 0, 500}, {34, 0, 20}, {35, 0, 10},
+  {36, 0, 103}, {46, 0, 1}, {70, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 15}, {209, 0, 16}, {0, 0, 8}, {1, 0, 11},
+  {2, 0, 20}, {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8}, {11, 0, 30}, {12, 0, 30}, {17, 0, 5},
+  {18, 0, 6}, {19, 0, 13}, {20, 0, 6}, {23, 0, 8}, {24, 0, 13}, {25, 0, 3}, {26, 0, 1}, {29, 0, 25},
+  {29, 1, 1}, {30, 0, 20}, {32, 0, 400}, {33, 0, 400}, {34, 0, 20}, {35, 0, 10}, {36, 0, 102}, {41, 0, 1},
+  {42, 0, 1}, {51, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6},
+  {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 16}, {209, 0, 17}, {0, 0, 10}, {2, 0, -1}, {4, 0, 5},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 5}, {18, 0, 6}, {19, 0, 13}, {20, 0, 8},
+  {23, 0, 3}, {24, 0, 13}, {25, 0, 2}, {26, 0, 1}, {29, 0, 1}, {30, 0, 20}, {32, 0, 400}, {33, 0, 400},
+  {34, 0, 20}, {35, 0, 10}, {36, 0, 134}, {39, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 17}, {209, 0, 18}, {0, 0, 1},
+  {1, 0, 12}, {2, 0, 31}, {6, 0, 100}, {7, 0, 100}, {9, 0, 6}, {10, 0, 6}, {11, 0, 30}, {12, 0, 30},
+  {17, 0, 5}, {18, 0, 5}, {19, 0, 16}, {20, 0, 8}, {23, 0, 8}, {24, 0, 10}, {25, 0, 1}, {26, 0, 1},
+  {29, 0, 3}, {29, 1, 3}, {30, 0, 20}, {32, 0, 500}, {33, 0, 500}, {34, 0, 20}, {35, 0, 70}, {36, 0, 103},
+  {46, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 18}, {209, 0, 19}, {0, 0, 10}, {1, 0, 10}, {2, 0, 31}, {6, 0, 100},
+  {7, 0, 100}, {9, 0, 8}, {10, 0, 8}, {11, 0, 30}, {12, 0, 30}, {17, 0, 7}, {18, 0, 9}, {19, 0, 13},
+  {20, 0, 10}, {23, 0, 8}, {24, 0, 11}, {25, 0, 1}, {26, 0, 1}, {29, 0, 34}, {29, 1, 2}, {30, 0, 20},
+  {32, 0, 400}, {33, 0, 400}, {34, 0, 20}, {35, 0, 10}, {36, 0, 102}, {72, 0, 1}, {77, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6},
+  {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 19},
+  {209, 0, 20}, {0, 0, 10}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 6},
+  {18, 0, 5}, {19, 0, 19}, {20, 0, 10}, {23, 0, 8}, {24, 0, 12}, {25, 0, 1}, {26, 0, 1}, {29, 0, 29},
+  {30, 0, 40}, {32, 0, 600}, {33, 0, 600}, {34, 0, 40}, {35, 0, 10}, {36, 0, 102}, {64, 0, 1}, {77, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 20}, {209, 0, 21}, {0, 0, 11}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30},
+  {17, 0, 6}, {18, 0, 5}, {19, 0, 8}, {20, 0, 6}, {23, 0, 8}, {24, 0, 13}, {25, 0, 1}, {26, 0, 1},
+  {29, 0, 8}, {32, 0, 250}, {33, 0, 250}, {35, 0, 10}, {36, 0, 102}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 21}, {209, 0, 22},
+  {0, 0, 10}, {2, 0, -1}, {3, 0, 4}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 5},
+  {18, 0, 5}, {19, 0, 19}, {20, 0, 10}, {23, 0, 8}, {24, 0, 12}, {25, 0, 1}, {26, 0, 1}, {29, 0, 13},
+  {30, 0, 40}, {32, 0, 600}, {33, 0, 600}, {34, 0, 40}, {35, 0, 10}, {36, 0, 102}, {72, 0, 1}, {77, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 22}, {209, 0, 23}, {0, 0, 1}, {1, 0, 12}, {2, 0, 30}, {6, 0, 100}, {7, 0, 100}, {9, 0, 6},
+  {10, 0, 6}, {11, 0, 30}, {12, 0, 30}, {17, 0, 5}, {18, 0, 8}, {19, 0, 19}, {20, 0, 10}, {23, 0, 8},
+  {24, 0, 10}, {25, 0, 1}, {26, 0, 1}, {29, 0, 21}, {29, 1, 3}, {30, 0, 40}, {32, 0, 600}, {33, 0, 600},
+  {34, 0, 40}, {35, 0, 70}, {36, 0, 103}, {46, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 23}, {209, 0, 24}, {0, 0, 9},
+  {1, 0, 9}, {2, 0, 31}, {6, 0, 100}, {7, 0, 100}, {9, 0, 6}, {10, 0, 6}, {11, 0, 30}, {12, 0, 30},
+  {17, 0, 6}, {18, 0, 8}, {19, 0, 19}, {20, 0, 10}, {23, 0, 8}, {24, 0, 13}, {25, 0, 1}, {26, 0, 1},
+  {29, 0, 5}, {29, 1, 2}, {30, 0, 40}, {32, 0, 600}, {33, 0, 600}, {34, 0, 40}, {35, 0, 10}, {36, 0, 102},
+  {38, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 24}, {209, 0, 25}, {0, 0, 1}, {1, 0, 9}, {2, 0, 32}, {6, 0, 100},
+  {7, 0, 100}, {9, 0, 6}, {10, 0, 6}, {11, 0, 30}, {12, 0, 30}, {17, 0, 6}, {18, 0, 6}, {19, 0, 32},
+  {20, 0, 12}, {23, 0, 8}, {24, 0, 10}, {25, 0, 1}, {26, 0, 1}, {29, 0, 24}, {29, 1, 3}, {30, 0, 80},
+  {32, 0, 999}, {33, 0, 999}, {34, 0, 80}, {35, 0, 90}, {36, 0, 103}, {46, 0, 1}, {67, 0, 1}, {77, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {106, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 25}, {209, 0, 26}, {0, 0, 10}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 7}, {18, 0, 6}, {19, 0, 32}, {20, 0, 12}, {23, 0, 8}, {24, 0, 15}, {25, 0, 1},
+  {26, 0, 1}, {29, 0, 7}, {30, 0, 80}, {32, 0, 999}, {33, 0, 999}, {34, 0, 80}, {35, 0, 74}, {36, 0, 102},
+  {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 26}, {209, 0, 27}, {0, 0, 2}, {1, 0, 12}, {2, 0, 35}, {6, 0, 100}, {7, 0, 100},
+  {9, 0, 9}, {10, 0, 9}, {11, 0, 30}, {12, 0, 30}, {17, 0, 7}, {18, 0, 8}, {19, 0, 32}, {20, 0, 12},
+  {23, 0, 8}, {24, 0, 10}, {25, 0, 1}, {26, 0, 1}, {29, 0, 23}, {29, 1, 3}, {30, 0, 80}, {32, 0, 999},
+  {33, 0, 999}, {34, 0, 80}, {35, 0, 72}, {36, 0, 103}, {62, 0, 1}, {71, 0, 1}, {72, 0, 1}, {77, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 27}, {209, 0, 28}, {0, 0, 11}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30},
+  {17, 0, 7}, {18, 0, 6}, {19, 0, 32}, {20, 0, 12}, {23, 0, 8}, {24, 0, 13}, {25, 0, 1}, {26, 0, 1},
+  {29, 0, 14}, {30, 0, 80}, {32, 0, 999}, {33, 0, 999}, {34, 0, 80}, {35, 0, 20}, {36, 0, 102}, {47, 0, 1},
+  {62, 0, 1}, {72, 0, 1}, {73, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {108, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 28}, {209, 0, 29}, {0, 0, 11},
+  {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 7}, {18, 0, 6}, {19, 0, 32},
+  {20, 0, 12}, {23, 0, 8}, {24, 0, 15}, {25, 0, 1}, {26, 0, 1}, {29, 0, 16}, {30, 0, 80}, {32, 0, 999},
+  {33, 0, 999}, {34, 0, 80}, {35, 0, 20}, {36, 0, 102}, {50, 0, 1}, {72, 0, 1}, {73, 0, 1}, {77, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {108, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 29}, {209, 0, 30}, {0, 0, 5}, {1, 0, 12}, {2, 0, 38}, {6, 0, 100}, {7, 0, 100},
+  {9, 0, 8}, {10, 0, 8}, {11, 0, 40}, {12, 0, 30}, {17, 0, 8}, {18, 0, 8}, {19, 0, 32}, {20, 0, 12},
+  {23, 0, 7}, {24, 0, 11}, {25, 0, 4}, {26, 0, 1}, {29, 0, 27}, {29, 1, 1}, {30, 0, 80}, {32, 0, 999},
+  {33, 0, 999}, {34, 0, 80}, {35, 0, 10}, {36, 0, 102}, {41, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 30}, {209, 0, 31},
+  {0, 0, 12}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 7}, {18, 0, 6},
+  {19, 0, 32}, {20, 0, 12}, {23, 0, 8}, {24, 0, 18}, {25, 0, 1}, {26, 0, 1}, {29, 0, 9}, {30, 0, 80},
+  {32, 0, 999}, {33, 0, 999}, {34, 0, 80}, {35, 0, 10}, {36, 0, 102}, {72, 0, 1}, {77, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6},
+  {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 31},
+  {209, 0, 32}, {0, 0, 1}, {1, 0, 11}, {2, 0, 33}, {6, 0, 100}, {7, 0, 100}, {9, 0, 6}, {10, 0, 6},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 7}, {18, 0, 8}, {19, 0, 32}, {20, 0, 12}, {23, 0, 8}, {24, 0, 10},
+  {25, 0, 1}, {26, 0, 1}, {29, 0, 11}, {29, 1, 3}, {30, 0, 80}, {32, 0, 999}, {33, 0, 999}, {34, 0, 80},
+  {35, 0, 120}, {36, 0, 103}, {46, 0, 1}, {47, 0, 1}, {50, 0, 1}, {72, 0, 1}, {77, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {110, 0, 1}, {116, 0, -3}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 32}, {209, 0, 33}, {0, 0, 12}, {1, 0, 12}, {2, 0, 30}, {6, 0, 100}, {7, 0, 100}, {9, 0, 6},
+  {10, 0, 6}, {11, 0, 30}, {12, 0, 30}, {17, 0, 7}, {18, 0, 7}, {19, 0, 32}, {20, 0, 12}, {23, 0, 8},
+  {24, 0, 13}, {25, 0, 1}, {26, 0, 1}, {29, 0, 4}, {29, 1, 2}, {30, 0, 80}, {32, 0, 999}, {33, 0, 999},
+  {34, 0, 80}, {35, 0, 80}, {36, 0, 102}, {72, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {108, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 33}, {209, 0, 34},
+  {0, 0, 12}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 8}, {18, 0, 12},
+  {19, 0, 8}, {21, 0, 12}, {23, 0, 19}, {24, 0, 13}, {25, 0, 4}, {26, 0, 1}, {32, 0, 230}, {33, 0, 230},
+  {35, 0, 10}, {36, 0, 102}, {72, 0, 1}, {77, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {103, 0, 1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {208, 0, 34}, {209, 0, 35}, {0, 0, 12},
+  {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 6}, {19, 0, 2},
+  {23, 0, 14}, {24, 0, 15}, {25, 0, 1}, {26, 0, 1}, {29, 0, 12}, {30, 0, 10}, {32, 0, 60}, {33, 0, 60},
+  {34, 0, 10}, {36, 0, 134}, {37, 0, 1}, {53, 0, 1}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 35}, {0, 0, 14}, {1, 0, 10},
+  {2, 0, 20}, {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4},
+  {18, 0, 7}, {19, 0, 4}, {23, 0, 14}, {24, 0, 20}, {25, 0, 2}, {26, 0, 1}, {29, 0, 12}, {29, 1, 5},
+  {30, 0, 10}, {32, 0, 100}, {33, 0, 100}, {34, 0, 10}, {36, 0, 134}, {37, 0, 1}, {53, 0, 1}, {55, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 36}, {1, 0, 9}, {2, 0, 10}, {6, 0, 100}, {7, 0, 100}, {9, 0, 10}, {10, 0, 10}, {11, 0, 50},
+  {12, 0, 30}, {17, 0, 2}, {18, 0, 3}, {19, 0, 2}, {20, 0, 1}, {23, 0, 14}, {24, 0, 10}, {25, 0, 1},
+  {26, 0, 1}, {29, 0, 33}, {30, 0, 24}, {32, 0, 62}, {33, 0, 62}, {34, 0, 24}, {35, 0, 13}, {36, 0, 134},
+  {55, 0, 1}, {61, 0, 1}, {66, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 2}, {173, 0, 2}, {174, 0, 12}, {175, 0, 12}, {181, 0, 2},
+  {182, 0, 2}, {184, 0, 1}, {195, 0, -1}, {208, 0, 37}, {0, 0, 16}, {1, 0, 14}, {2, 0, 10}, {6, 0, 100},
+  {7, 0, 100}, {9, 0, 10}, {10, 0, 10}, {11, 0, 30}, {12, 0, 30}, {17, 0, 5}, {18, 0, 7}, {19, 0, 5},
+  {23, 0, 14}, {24, 0, 25}, {25, 0, 2}, {26, 0, 1}, {29, 0, 14}, {30, 0, 10}, {32, 0, 140}, {33, 0, 140},
+  {34, 0, 10}, {36, 0, 134}, {37, 0, 1}, {53, 0, 1}, {55, 0, 1}, {66, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8}, {173, 0, 8},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {208, 0, 38}, {0, 0, 14},
+  {1, 0, 8}, {2, 0, 20}, {6, 0, 100}, {7, 0, 100}, {9, 0, 6}, {10, 0, 6}, {11, 0, 30}, {12, 0, 30},
+  {17, 0, 4}, {18, 0, 6}, {19, 0, 3}, {23, 0, 10}, {24, 0, 15}, {25, 0, 2}, {26, 0, 1}, {29, 0, 110},
+  {29, 1, 31}, {30, 0, 10}, {32, 0, 80}, {33, 0, 80}, {34, 0, 10}, {36, 0, 134}, {37, 0, 1}, {53, 0, 1},
+  {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 39}, {0, 0, 3}, {2, 0, -1}, {3, 0, 2}, {6, 0, 100}, {7, 0, 100}, {11, 0, 40},
+  {12, 0, 30}, {17, 0, 3}, {18, 0, 3}, {19, 0, 1}, {20, 0, 1}, {22, 0, 1}, {24, 0, 1}, {25, 0, 1},
+  {26, 0, 6}, {29, 0, 8}, {30, 0, 7}, {32, 0, 25}, {33, 0, 25}, {34, 0, 7}, {35, 0, 7}, {36, 0, 86},
+  {41, 0, 1}, {42, 0, 1}, {55, 0, 1}, {59, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 40}, {0, 0, 1}, {1, 0, 3}, {2, 0, 20},
+  {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8}, {11, 0, 40}, {12, 0, 30}, {17, 0, 1}, {18, 0, 3},
+  {19, 0, 1}, {20, 0, 1}, {22, 0, 1}, {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {29, 0, 15}, {29, 1, 8},
+  {30, 0, 7}, {32, 0, 30}, {33, 0, 30}, {34, 0, 7}, {35, 0, 9}, {36, 0, 86}, {41, 0, 1}, {42, 0, 1},
+  {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 41}, {0, 0, 5}, {2, 0, -1}, {3, 0, 3}, {6, 0, 100}, {7, 0, 100}, {11, 0, 40},
+  {12, 0, 30}, {17, 0, 2}, {18, 0, 3}, {19, 0, 2}, {20, 0, 1}, {22, 0, 1}, {24, 0, 3}, {25, 0, 1},
+  {26, 0, 4}, {29, 0, 9}, {29, 1, 8}, {30, 0, 12}, {32, 0, 40}, {33, 0, 40}, {34, 0, 12}, {35, 0, 3},
+  {36, 0, 102}, {55, 0, 1}, {73, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 10}, {173, 0, 10}, {174, 0, 12}, {175, 0, 12}, {181, 0, 10},
+  {182, 0, 10}, {184, 0, 1}, {195, 0, -1}, {208, 0, 42}, {0, 0, 2}, {1, 0, 3}, {2, 0, 35}, {6, 0, 100},
+  {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 40}, {12, 0, 30}, {17, 0, 3}, {18, 0, 5}, {19, 0, 2},
+  {20, 0, 2}, {22, 0, 1}, {24, 0, 1}, {25, 0, 2}, {26, 0, 4}, {29, 0, 22}, {30, 0, 12}, {32, 0, 50},
+  {33, 0, 50}, {34, 0, 12}, {35, 0, 12}, {36, 0, 151}, {41, 0, 1}, {42, 0, 1}, {55, 0, 1}, {62, 0, 1},
+  {71, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {99, 0, 125}, {100, 0, 1}, {101, 0, 1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 43}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 5}, {19, 0, 5}, {20, 0, 1}, {23, 0, 14}, {24, 0, 10},
+  {25, 0, 1}, {26, 0, 1}, {30, 0, 10}, {32, 0, 150}, {33, 0, 150}, {34, 0, 10}, {36, 0, 150}, {63, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 2}, {173, 0, 2}, {174, 0, 12}, {175, 0, 12}, {181, 0, 2}, {182, 0, 2}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 44}, {233, 0, 1}, {0, 0, 7}, {2, 0, -1}, {3, 0, 3}, {6, 0, 100}, {7, 0, 100}, {11, 0, 40},
+  {12, 0, 30}, {17, 0, 3}, {18, 0, 3}, {19, 0, 4}, {20, 0, 2}, {22, 0, 1}, {24, 0, 3}, {25, 0, 1},
+  {26, 0, 6}, {29, 0, 5}, {30, 0, 24}, {32, 0, 100}, {33, 0, 100}, {34, 0, 24}, {35, 0, 12}, {36, 0, 86},
+  {41, 0, 1}, {42, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 45}, {0, 0, 3}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 1}, {18, 0, 3}, {19, 0, 1}, {22, 0, 1}, {23, 0, 1}, {24, 0, 2}, {25, 0, 1},
+  {26, 0, 6}, {32, 0, 10}, {33, 0, 10}, {35, 0, 3}, {36, 0, 86}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 46}, {0, 0, 4},
+  {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 4}, {19, 0, 1},
+  {20, 0, 1}, {22, 0, 1}, {23, 0, 1}, {24, 0, 2}, {25, 0, 1}, {26, 0, 6}, {29, 0, 8}, {30, 0, 7},
+  {32, 0, 25}, {33, 0, 25}, {34, 0, 7}, {35, 0, 7}, {36, 0, 86}, {55, 0, 1}, {59, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4},
+  {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 47},
+  {0, 0, 6}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 5},
+  {19, 0, 2}, {20, 0, 2}, {22, 0, 1}, {23, 0, 1}, {24, 0, 3}, {25, 0, 1}, {26, 0, 6}, {29, 0, 5},
+  {30, 0, 27}, {32, 0, 60}, {33, 0, 60}, {34, 0, 27}, {35, 0, 8}, {36, 0, 86}, {55, 0, 1}, {72, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 48}, {0, 0, 2}, {1, 0, 3}, {2, 0, 20}, {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 4}, {19, 0, 1}, {20, 0, 1}, {22, 0, 1}, {23, 0, 1},
+  {24, 0, 2}, {25, 0, 1}, {26, 0, 6}, {29, 0, 15}, {29, 1, 8}, {30, 0, 10}, {32, 0, 30}, {33, 0, 30},
+  {34, 0, 10}, {35, 0, 9}, {36, 0, 86}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 49}, {0, 0, 4}, {1, 0, 5}, {2, 0, 35},
+  {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 8},
+  {19, 0, 4}, {20, 0, 3}, {22, 0, 1}, {23, 0, 1}, {24, 0, 3}, {25, 0, 2}, {26, 0, 4}, {29, 0, 24},
+  {30, 0, 20}, {32, 0, 100}, {33, 0, 100}, {34, 0, 20}, {35, 0, 16}, {36, 0, 151}, {55, 0, 1}, {62, 0, 1},
+  {71, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {99, 0, 125}, {100, 0, 1}, {101, 0, 1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 50}, {0, 0, 2}, {1, 0, 7}, {2, 0, 31},
+  {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 8},
+  {19, 0, 4}, {20, 0, 3}, {22, 0, 1}, {23, 0, 1}, {24, 0, 2}, {25, 0, 1}, {26, 0, 4}, {29, 0, 21},
+  {29, 1, 8}, {30, 0, 35}, {32, 0, 120}, {33, 0, 120}, {34, 0, 35}, {35, 0, 43}, {36, 0, 151}, {46, 0, 1},
+  {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1},
+  {195, 0, -1}, {205, 0, 20}, {206, 0, 20}, {208, 0, 51}, {0, 0, 2}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 4}, {19, 0, 1}, {20, 0, 1}, {22, 0, 1}, {23, 0, 1},
+  {24, 0, 2}, {25, 0, 1}, {26, 0, 6}, {27, 0, 1}, {29, 0, 32}, {30, 0, 10}, {32, 0, 30}, {33, 0, 30},
+  {34, 0, 10}, {36, 0, 86}, {55, 0, 1}, {61, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 2}, {173, 0, 2}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 2}, {182, 0, 2}, {184, 0, 1}, {195, 0, -1}, {208, 0, 52}, {233, 0, 1}, {0, 0, 1}, {2, 0, -1},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 5}, {19, 0, 5}, {20, 0, 1},
+  {22, 0, 1}, {24, 0, 20}, {25, 0, 1}, {26, 0, 1}, {29, 0, 11}, {30, 0, 10}, {32, 0, 150}, {33, 0, 150},
+  {34, 0, 10}, {36, 0, 150}, {63, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 2}, {173, 0, 2}, {174, 0, 12}, {175, 0, 12}, {181, 0, 2},
+  {182, 0, 2}, {184, 0, 1}, {195, 0, -1}, {208, 0, 53}, {233, 0, 1}, {0, 0, 5}, {1, 0, 5}, {2, 0, 20},
+  {6, 0, 100}, {7, 0, 100}, {9, 0, 6}, {10, 0, 6}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 5},
+  {19, 0, 3}, {20, 0, 2}, {22, 0, 1}, {23, 0, 1}, {24, 0, 4}, {25, 0, 1}, {26, 0, 4}, {29, 0, 9},
+  {29, 1, 5}, {30, 0, 27}, {32, 0, 90}, {33, 0, 90}, {34, 0, 27}, {35, 0, 7}, {36, 0, 102}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8},
+  {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {208, 0, 54},
+  {0, 0, 7}, {1, 0, 1}, {2, 0, 20}, {6, 0, 100}, {7, 0, 100}, {9, 0, 2}, {10, 0, 2}, {11, 0, 40},
+  {12, 0, 30}, {17, 0, 3}, {18, 0, 8}, {19, 0, 6}, {20, 0, 2}, {22, 0, 1}, {23, 0, 1}, {24, 0, 6},
+  {25, 0, 3}, {26, 0, 3}, {29, 0, 11}, {30, 0, 38}, {32, 0, 160}, {33, 0, 160}, {34, 0, 38}, {35, 0, 14},
+  {36, 0, 131}, {39, 0, 1}, {52, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {111, 0, 1},
+  {116, 0, -99}, {117, 0, 4}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 55}, {0, 0, 12}, {2, 0, -1}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 50}, {12, 0, 30}, {17, 0, 5}, {18, 0, 7}, {19, 0, 7}, {20, 0, 5}, {22, 0, 1},
+  {23, 0, 1}, {24, 0, 12}, {25, 0, 1}, {26, 0, 2}, {29, 0, 6}, {30, 0, 42}, {32, 0, 200}, {33, 0, 200},
+  {34, 0, 42}, {35, 0, 16}, {36, 0, 85}, {59, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 56}, {0, 0, 2}, {1, 0, 1}, {2, 0, 36},
+  {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 5},
+  {19, 0, 1}, {22, 0, 1}, {23, 0, 2}, {24, 0, 1}, {25, 0, 2}, {26, 0, 6}, {32, 0, 10}, {33, 0, 10},
+  {35, 0, 5}, {36, 0, 86}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4},
+  {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 57}, {0, 0, 3}, {1, 0, 2}, {2, 0, 36}, {6, 0, 100},
+  {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 6}, {19, 0, 1},
+  {20, 0, 1}, {22, 0, 1}, {23, 0, 2}, {24, 0, 1}, {25, 0, 2}, {26, 0, 6}, {29, 0, 8}, {30, 0, 17},
+  {32, 0, 25}, {33, 0, 25}, {34, 0, 17}, {35, 0, 9}, {36, 0, 86}, {55, 0, 1}, {59, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4},
+  {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 58},
+  {0, 0, 5}, {1, 0, 3}, {2, 0, 36}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 4}, {18, 0, 7}, {19, 0, 2}, {20, 0, 2}, {22, 0, 1}, {23, 0, 2}, {24, 0, 2},
+  {25, 0, 2}, {26, 0, 6}, {29, 0, 5}, {30, 0, 27}, {32, 0, 60}, {33, 0, 60}, {34, 0, 27}, {35, 0, 12},
+  {36, 0, 86}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 59}, {0, 0, 5}, {1, 0, 3}, {2, 0, 36}, {6, 0, 100}, {7, 0, 100},
+  {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 2}, {18, 0, 6}, {19, 0, 2}, {20, 0, 1},
+  {22, 0, 1}, {23, 0, 2}, {24, 0, 3}, {25, 0, 2}, {26, 0, 4}, {29, 0, 8}, {29, 1, 9}, {30, 0, 25},
+  {32, 0, 40}, {33, 0, 40}, {34, 0, 25}, {35, 0, 7}, {36, 0, 102}, {55, 0, 1}, {73, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 10},
+  {173, 0, 10}, {174, 0, 12}, {175, 0, 12}, {181, 0, 10}, {182, 0, 10}, {184, 0, 1}, {195, 0, -1}, {208, 0, 60},
+  {0, 0, 3}, {1, 0, 7}, {2, 0, 35}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 4}, {18, 0, 10}, {19, 0, 4}, {20, 0, 3}, {22, 0, 1}, {23, 0, 2}, {24, 0, 2},
+  {25, 0, 2}, {26, 0, 4}, {29, 0, 24}, {30, 0, 28}, {32, 0, 120}, {33, 0, 120}, {34, 0, 28}, {35, 0, 15},
+  {36, 0, 151}, {55, 0, 1}, {62, 0, 1}, {71, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {99, 0, 125},
+  {100, 0, 1}, {101, 0, 1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4},
+  {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 61},
+  {0, 0, 1}, {1, 0, 3}, {2, 0, 36}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 2}, {18, 0, 6}, {19, 0, 2}, {20, 0, 1}, {22, 0, 1}, {23, 0, 2}, {24, 0, 1},
+  {25, 0, 2}, {26, 0, 6}, {29, 0, 8}, {29, 1, 16}, {29, 2, 13}, {30, 0, 25}, {32, 0, 40}, {33, 0, 40},
+  {34, 0, 25}, {35, 0, 12}, {36, 0, 86}, {59, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {205, 0, 14}, {206, 0, 14}, {208, 0, 62}, {0, 0, 5},
+  {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 7}, {19, 0, 5},
+  {20, 0, 4}, {22, 0, 1}, {23, 0, 2}, {24, 0, 3}, {25, 0, 2}, {26, 0, 6}, {29, 0, 6}, {30, 0, 47},
+  {32, 0, 150}, {33, 0, 150}, {34, 0, 47}, {35, 0, 8}, {36, 0, 6}, {64, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {111, 0, 1}, {116, 0, -99}, {117, 0, 2}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4},
+  {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 63},
+  {0, 0, 1}, {1, 0, 9}, {2, 0, 31}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 4}, {18, 0, 9}, {19, 0, 6}, {20, 0, 3}, {22, 0, 1}, {23, 0, 2}, {24, 0, 1},
+  {25, 0, 2}, {26, 0, 4}, {29, 0, 21}, {30, 0, 47}, {32, 0, 160}, {33, 0, 160}, {34, 0, 47}, {35, 0, 65},
+  {36, 0, 151}, {46, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {99, 0, 104}, {100, 0, 1}, {101, 0, 1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 64}, {0, 0, 8}, {1, 0, 8},
+  {2, 0, 36}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 50}, {12, 0, 30}, {17, 0, 4},
+  {18, 0, 12}, {19, 0, 7}, {20, 0, 5}, {22, 0, 1}, {23, 0, 2}, {24, 0, 8}, {25, 0, 2}, {26, 0, 2},
+  {29, 0, 11}, {30, 0, 52}, {32, 0, 200}, {33, 0, 200}, {34, 0, 52}, {35, 0, 61}, {36, 0, 134}, {39, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 8}, {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 65}, {0, 0, 2}, {2, 0, -1}, {4, 0, 1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30},
+  {17, 0, 2}, {18, 0, 4}, {19, 0, 1}, {22, 0, 1}, {23, 0, 3}, {24, 0, 1}, {25, 0, 2}, {26, 0, 6},
+  {32, 0, 10}, {33, 0, 10}, {35, 0, 5}, {36, 0, 134}, {39, 0, 1}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 66}, {0, 0, 3},
+  {2, 0, -1}, {4, 0, 2}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 5},
+  {19, 0, 1}, {20, 0, 1}, {22, 0, 1}, {23, 0, 3}, {24, 0, 1}, {25, 0, 2}, {26, 0, 6}, {29, 0, 8},
+  {30, 0, 7}, {32, 0, 25}, {33, 0, 25}, {34, 0, 7}, {35, 0, 9}, {36, 0, 134}, {39, 0, 1}, {55, 0, 1},
+  {59, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 67}, {0, 0, 5}, {2, 0, -1}, {4, 0, 3}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 5}, {18, 0, 6}, {19, 0, 2}, {20, 0, 2}, {22, 0, 1}, {23, 0, 3}, {24, 0, 2},
+  {25, 0, 2}, {26, 0, 6}, {29, 0, 5}, {30, 0, 27}, {32, 0, 60}, {33, 0, 60}, {34, 0, 27}, {35, 0, 12},
+  {36, 0, 134}, {39, 0, 1}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4},
+  {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 68}, {0, 0, 1}, {1, 0, 3}, {2, 0, 20}, {6, 0, 100},
+  {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 5}, {19, 0, 2},
+  {20, 0, 1}, {22, 0, 1}, {23, 0, 3}, {24, 0, 1}, {25, 0, 2}, {26, 0, 5}, {29, 0, 15}, {29, 1, 8},
+  {30, 0, 22}, {32, 0, 40}, {33, 0, 40}, {34, 0, 22}, {35, 0, 13}, {36, 0, 134}, {39, 0, 1}, {55, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 69}, {0, 0, 2}, {1, 0, 4}, {2, 0, 35}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 5}, {18, 0, 7}, {19, 0, 4}, {20, 0, 2}, {22, 0, 1}, {23, 0, 3},
+  {24, 0, 2}, {25, 0, 2}, {26, 0, 5}, {29, 0, 22}, {29, 1, 24}, {30, 0, 29}, {32, 0, 100}, {33, 0, 100},
+  {34, 0, 29}, {35, 0, 17}, {36, 0, 135}, {39, 0, 1}, {55, 0, 1}, {62, 0, 1}, {71, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {99, 0, 125}, {100, 0, 1}, {101, 0, 1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 70}, {0, 0, 1}, {1, 0, 7}, {2, 0, 31}, {6, 0, 100}, {7, 0, 100},
+  {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 9}, {19, 0, 4}, {20, 0, 3},
+  {22, 0, 1}, {23, 0, 3}, {24, 0, 1}, {25, 0, 2}, {26, 0, 4}, {29, 0, 21}, {29, 1, 8}, {30, 0, 37},
+  {32, 0, 120}, {33, 0, 120}, {34, 0, 37}, {35, 0, 50}, {36, 0, 135}, {39, 0, 1}, {46, 0, 1}, {55, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1},
+  {205, 0, 20}, {206, 0, 20}, {208, 0, 71}, {0, 0, 6}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 5}, {18, 0, 5}, {19, 0, 3}, {20, 0, 1}, {22, 0, 1}, {23, 0, 12}, {24, 0, 2},
+  {25, 0, 1}, {26, 0, 8}, {29, 0, 6}, {30, 0, 37}, {32, 0, 75}, {33, 0, 75}, {34, 0, 37}, {35, 0, 15},
+  {36, 0, 86}, {55, 0, 1}, {59, 0, 1}, {72, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 72}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 2}, {18, 0, 5}, {19, 0, 5}, {20, 0, 1}, {22, 0, 1}, {24, 0, 10},
+  {25, 0, 1}, {26, 0, 1}, {29, 0, 11}, {30, 0, 10}, {32, 0, 150}, {33, 0, 150}, {34, 0, 10}, {36, 0, 150},
+  {39, 0, 1}, {63, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 2}, {173, 0, 2}, {174, 0, 12}, {175, 0, 12}, {181, 0, 2}, {182, 0, 2},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 73}, {233, 0, 1}, {0, 0, 10}, {2, 0, -1}, {4, 0, 7}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 5}, {18, 0, 7}, {19, 0, 7}, {20, 0, 5}, {22, 0, 1},
+  {23, 0, 3}, {24, 0, 10}, {25, 0, 2}, {26, 0, 2}, {29, 0, 9}, {29, 1, 6}, {30, 0, 42}, {32, 0, 210},
+  {33, 0, 210}, {34, 0, 42}, {35, 0, 15}, {36, 0, 116}, {39, 0, 1}, {57, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 10}, {173, 0, 10},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 10}, {182, 0, 10}, {184, 0, 1}, {195, 0, -1}, {208, 0, 74}, {0, 0, 5},
+  {1, 0, 15}, {2, 0, 10}, {6, 0, 100}, {7, 0, 100}, {9, 0, 10}, {10, 0, 10}, {11, 0, 30}, {12, 0, 30},
+  {17, 0, 5}, {18, 0, 8}, {19, 0, 7}, {20, 0, 4}, {22, 0, 1}, {23, 0, 3}, {24, 0, 20}, {25, 0, 2},
+  {26, 0, 1}, {29, 0, 14}, {30, 0, 32}, {32, 0, 200}, {33, 0, 200}, {34, 0, 32}, {35, 0, 23}, {36, 0, 134},
+  {39, 0, 1}, {61, 0, 1}, {70, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8},
+  {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {208, 0, 75}, {0, 0, 3}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 6}, {19, 0, 1}, {20, 0, 1}, {22, 0, 1}, {23, 0, 4},
+  {24, 0, 2}, {25, 0, 1}, {26, 0, 6}, {29, 0, 8}, {32, 0, 25}, {33, 0, 25}, {35, 0, 7}, {36, 0, 86},
+  {42, 0, 1}, {55, 0, 1}, {59, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4},
+  {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 76}, {0, 0, 5}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 7}, {19, 0, 2}, {20, 0, 2}, {22, 0, 1}, {23, 0, 4},
+  {24, 0, 3}, {25, 0, 1}, {26, 0, 6}, {29, 0, 5}, {30, 0, 20}, {32, 0, 60}, {33, 0, 60}, {34, 0, 20},
+  {35, 0, 10}, {36, 0, 86}, {42, 0, 1}, {55, 0, 1}, {72, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 77}, {0, 0, 1}, {2, 0, -1},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 8}, {19, 0, 2}, {20, 0, 1},
+  {22, 0, 1}, {23, 0, 4}, {24, 0, 2}, {25, 0, 1}, {26, 0, 6}, {27, 0, 2}, {29, 0, 32}, {30, 0, 10},
+  {32, 0, 40}, {33, 0, 40}, {34, 0, 10}, {36, 0, 86}, {42, 0, 1}, {55, 0, 1}, {61, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 2},
+  {173, 0, 2}, {174, 0, 12}, {175, 0, 12}, {181, 0, 2}, {182, 0, 2}, {184, 0, 1}, {195, 0, -1}, {208, 0, 78},
+  {233, 0, 1}, {0, 0, 8}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4},
+  {18, 0, 10}, {19, 0, 5}, {20, 0, 4}, {22, 0, 1}, {23, 0, 4}, {24, 0, 4}, {25, 0, 1}, {26, 0, 6},
+  {29, 0, 6}, {30, 0, 40}, {32, 0, 140}, {33, 0, 140}, {34, 0, 40}, {35, 0, 17}, {36, 0, 86}, {42, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 79}, {1, 0, 15}, {2, 0, 11}, {6, 0, 100}, {7, 0, 100}, {9, 0, 10}, {10, 0, 10}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 5}, {18, 0, 9}, {19, 0, 4}, {20, 0, 2}, {22, 0, 1}, {23, 0, 4}, {24, 0, 12},
+  {25, 0, 1}, {26, 0, 1}, {29, 0, 20}, {29, 1, 8}, {30, 0, 40}, {32, 0, 100}, {33, 0, 100}, {34, 0, 40},
+  {35, 0, 20}, {36, 0, 150}, {42, 0, 1}, {51, 0, 1}, {61, 0, 1}, {66, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 2}, {173, 0, 2},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 2}, {182, 0, 2}, {184, 0, 1}, {195, 0, -1}, {208, 0, 80}, {0, 0, 14},
+  {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 7}, {18, 0, 15}, {19, 0, 6},
+  {20, 0, 5}, {22, 0, 1}, {23, 0, 4}, {24, 0, 20}, {25, 0, 1}, {26, 0, 1}, {29, 0, 5}, {29, 1, 33},
+  {30, 0, 40}, {32, 0, 180}, {33, 0, 180}, {34, 0, 40}, {35, 0, 50}, {36, 0, 214}, {44, 0, 1}, {45, 0, 1},
+  {48, 0, 1}, {50, 0, 1}, {51, 0, 1}, {61, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 81}, {0, 0, 2}, {2, 0, -1}, {3, 0, 1},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {17, 0, 1}, {18, 0, 2}, {19, 0, 1}, {22, 0, 1},
+  {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {32, 0, 10}, {33, 0, 10}, {35, 0, 3}, {36, 0, 86}, {41, 0, 1},
+  {42, 0, 1}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 82}, {0, 0, 4}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 1}, {18, 0, 3}, {19, 0, 1}, {22, 0, 1}, {23, 0, 5}, {24, 0, 1}, {25, 0, 1},
+  {26, 0, 6}, {32, 0, 10}, {33, 0, 10}, {35, 0, 3}, {36, 0, 86}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 83}, {0, 0, 5},
+  {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 4}, {19, 0, 1},
+  {20, 0, 1}, {22, 0, 1}, {23, 0, 5}, {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {29, 0, 8}, {30, 0, 6},
+  {32, 0, 25}, {33, 0, 25}, {34, 0, 6}, {35, 0, 7}, {36, 0, 86}, {55, 0, 1}, {59, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6},
+  {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 84},
+  {0, 0, 7}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 5},
+  {19, 0, 2}, {20, 0, 2}, {22, 0, 1}, {23, 0, 5}, {24, 0, 2}, {25, 0, 1}, {26, 0, 6}, {29, 0, 5},
+  {30, 0, 26}, {32, 0, 60}, {33, 0, 60}, {34, 0, 26}, {35, 0, 10}, {36, 0, 86}, {55, 0, 1}, {72, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 85}, {0, 0, 6}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3},
+  {18, 0, 5}, {19, 0, 5}, {20, 0, 2}, {22, 0, 1}, {23, 0, 5}, {24, 0, 3}, {25, 0, 1}, {26, 0, 8},
+  {29, 0, 6}, {29, 1, 9}, {30, 0, 29}, {32, 0, 150}, {33, 0, 150}, {34, 0, 29}, {35, 0, 16}, {36, 0, 150},
+  {57, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 86}, {0, 0, 5}, {2, 0, -1}, {3, 0, 4}, {6, 0, 100}, {7, 0, 100}, {11, 0, 50},
+  {12, 0, 30}, {17, 0, 6}, {18, 0, 5}, {19, 0, 4}, {20, 0, 3}, {22, 0, 1}, {24, 0, 6}, {25, 0, 1},
+  {26, 0, 3}, {29, 0, 4}, {30, 0, 26}, {32, 0, 120}, {33, 0, 120}, {34, 0, 26}, {35, 0, 15}, {36, 0, 86},
+  {41, 0, 1}, {42, 0, 1}, {59, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6},
+  {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 87}, {0, 0, 7}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 5}, {19, 0, 3}, {20, 0, 2}, {22, 0, 1}, {23, 0, 5},
+  {24, 0, 5}, {25, 0, 3}, {26, 0, 4}, {29, 0, 9}, {30, 0, 26}, {32, 0, 80}, {33, 0, 80}, {34, 0, 26},
+  {35, 0, 7}, {36, 0, 150}, {41, 0, 1}, {42, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 10}, {173, 0, 10}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 10}, {182, 0, 10}, {184, 0, 1}, {195, 0, -1}, {208, 0, 88}, {0, 0, 1}, {2, 0, -1}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 3}, {19, 0, 1}, {22, 0, 1}, {23, 0, 6},
+  {24, 0, 1}, {25, 0, 1}, {26, 0, 8}, {32, 0, 15}, {33, 0, 15}, {35, 0, 1}, {36, 0, 86}, {54, 0, 1},
+  {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 89}, {0, 0, 2}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30},
+  {17, 0, 3}, {18, 0, 4}, {19, 0, 2}, {20, 0, 1}, {22, 0, 1}, {23, 0, 6}, {24, 0, 1}, {25, 0, 1},
+  {26, 0, 8}, {29, 0, 8}, {30, 0, 7}, {32, 0, 36}, {33, 0, 36}, {34, 0, 7}, {35, 0, 5}, {36, 0, 86},
+  {54, 0, 1}, {55, 0, 1}, {59, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4},
+  {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 90}, {0, 0, 1}, {1, 0, 7}, {2, 0, 31}, {6, 0, 100},
+  {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 8}, {19, 0, 5},
+  {20, 0, 3}, {22, 0, 1}, {23, 0, 6}, {24, 0, 1}, {25, 0, 1}, {26, 0, 4}, {29, 0, 21}, {29, 1, 8},
+  {30, 0, 40}, {32, 0, 150}, {33, 0, 150}, {34, 0, 40}, {35, 0, 50}, {36, 0, 151}, {46, 0, 1}, {54, 0, 1},
+  {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1},
+  {195, 0, -1}, {205, 0, 20}, {206, 0, 20}, {208, 0, 91}, {0, 0, 1}, {1, 0, 3}, {2, 0, 35}, {6, 0, 100},
+  {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 6}, {19, 0, 3},
+  {20, 0, 2}, {22, 0, 1}, {23, 0, 6}, {24, 0, 1}, {25, 0, 1}, {26, 0, 4}, {29, 0, 22}, {30, 0, 20},
+  {32, 0, 75}, {33, 0, 75}, {34, 0, 20}, {35, 0, 15}, {36, 0, 151}, {54, 0, 1}, {55, 0, 1}, {62, 0, 1},
+  {71, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {99, 0, 125}, {100, 0, 1}, {101, 0, 1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 92}, {0, 0, 3}, {2, 0, -1}, {3, 0, 5},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {17, 0, 4}, {18, 0, 6}, {19, 0, 4}, {20, 0, 3},
+  {22, 0, 1}, {24, 0, 4}, {25, 0, 1}, {26, 0, 4}, {29, 0, 21}, {30, 0, 27}, {32, 0, 120}, {33, 0, 120},
+  {34, 0, 27}, {35, 0, 26}, {36, 0, 86}, {41, 0, 1}, {42, 0, 1}, {46, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {205, 0, 20}, {206, 0, 20},
+  {208, 0, 93}, {0, 0, 1}, {1, 0, 4}, {2, 0, 21}, {6, 0, 100}, {7, 0, 100}, {9, 0, 6}, {10, 0, 6},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 4}, {19, 0, 4}, {20, 0, 1}, {22, 0, 1}, {23, 0, 6},
+  {24, 0, 1}, {25, 0, 1}, {26, 0, 8}, {29, 0, 5}, {30, 0, 36}, {32, 0, 100}, {33, 0, 100}, {34, 0, 36},
+  {35, 0, 18}, {36, 0, 150}, {54, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4},
+  {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 94}, {0, 0, 2}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 40}, {12, 0, 30}, {17, 0, 1}, {18, 0, 4}, {19, 0, 1}, {22, 0, 1}, {23, 0, 7}, {24, 0, 1},
+  {25, 0, 1}, {26, 0, 6}, {32, 0, 10}, {33, 0, 10}, {35, 0, 1}, {36, 0, 86}, {41, 0, 1}, {55, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 95}, {0, 0, 3}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {17, 0, 3},
+  {18, 0, 5}, {19, 0, 1}, {20, 0, 1}, {22, 0, 1}, {23, 0, 7}, {24, 0, 1}, {25, 0, 1}, {26, 0, 6},
+  {29, 0, 8}, {30, 0, 7}, {32, 0, 25}, {33, 0, 25}, {34, 0, 7}, {35, 0, 5}, {36, 0, 86}, {41, 0, 1},
+  {55, 0, 1}, {59, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 96}, {0, 0, 5}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 40},
+  {12, 0, 30}, {17, 0, 4}, {18, 0, 6}, {19, 0, 2}, {20, 0, 2}, {22, 0, 1}, {23, 0, 7}, {24, 0, 2},
+  {25, 0, 1}, {26, 0, 6}, {29, 0, 5}, {30, 0, 27}, {32, 0, 60}, {33, 0, 60}, {34, 0, 27}, {35, 0, 8},
+  {36, 0, 86}, {41, 0, 1}, {55, 0, 1}, {72, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 97}, {0, 0, 5}, {2, 0, -1}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {17, 0, 2}, {18, 0, 5}, {19, 0, 2}, {20, 0, 1}, {22, 0, 1},
+  {23, 0, 7}, {24, 0, 3}, {25, 0, 1}, {26, 0, 4}, {29, 0, 9}, {30, 0, 12}, {32, 0, 40}, {33, 0, 40},
+  {34, 0, 12}, {35, 0, 3}, {36, 0, 102}, {41, 0, 1}, {55, 0, 1}, {73, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 10}, {173, 0, 10},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 10}, {182, 0, 10}, {184, 0, 1}, {195, 0, -1}, {208, 0, 98}, {0, 0, 1},
+  {1, 0, 7}, {2, 0, 31}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 40}, {12, 0, 30},
+  {17, 0, 3}, {18, 0, 9}, {19, 0, 4}, {20, 0, 3}, {22, 0, 1}, {23, 0, 7}, {24, 0, 1}, {25, 0, 1},
+  {26, 0, 4}, {29, 0, 21}, {29, 1, 8}, {30, 0, 35}, {32, 0, 120}, {33, 0, 120}, {34, 0, 35}, {35, 0, 46},
+  {36, 0, 151}, {41, 0, 1}, {46, 0, 1}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {205, 0, 20}, {206, 0, 20}, {208, 0, 99}, {2, 0, -1},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 5}, {19, 0, 5}, {20, 0, 1},
+  {22, 0, 1}, {24, 0, 40}, {25, 0, 1}, {26, 0, 1}, {29, 0, 11}, {30, 0, 10}, {32, 0, 150}, {33, 0, 150},
+  {34, 0, 10}, {36, 0, 149}, {63, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, 1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 2}, {173, 0, 2}, {174, 0, 12}, {175, 0, 12}, {181, 0, 2},
+  {182, 0, 2}, {184, 0, 1}, {195, 0, -1}, {208, 0, 100}, {233, 0, 1}, {0, 0, 1}, {1, 0, 3}, {2, 0, 20},
+  {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8}, {11, 0, 40}, {12, 0, 30}, {17, 0, 2}, {18, 0, 5},
+  {19, 0, 2}, {20, 0, 1}, {22, 0, 1}, {23, 0, 7}, {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {29, 0, 31},
+  {29, 1, 8}, {30, 0, 20}, {32, 0, 50}, {33, 0, 50}, {34, 0, 20}, {35, 0, 12}, {36, 0, 86}, {41, 0, 1},
+  {66, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 101}, {0, 0, 5}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 50}, {12, 0, 30},
+  {17, 0, 6}, {18, 0, 10}, {19, 0, 6}, {20, 0, 4}, {22, 0, 1}, {23, 0, 7}, {24, 0, 4}, {25, 0, 1},
+  {26, 0, 4}, {29, 0, 6}, {30, 0, 39}, {32, 0, 160}, {33, 0, 160}, {34, 0, 39}, {35, 0, 14}, {36, 0, 102},
+  {41, 0, 1}, {51, 0, 1}, {73, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {108, 0, 1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 8}, {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {208, 0, 102}, {0, 0, 4}, {1, 0, 3}, {2, 0, 20},
+  {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8}, {11, 0, 40}, {12, 0, 30}, {17, 0, 4}, {18, 0, 8},
+  {19, 0, 4}, {20, 0, 2}, {22, 0, 1}, {23, 0, 7}, {24, 0, 4}, {25, 0, 3}, {26, 0, 4}, {29, 0, 11},
+  {30, 0, 37}, {32, 0, 120}, {33, 0, 120}, {34, 0, 37}, {35, 0, 22}, {36, 0, 134}, {39, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 10},
+  {173, 0, 10}, {174, 0, 12}, {175, 0, 12}, {181, 0, 10}, {182, 0, 10}, {184, 0, 1}, {195, 0, -1}, {208, 0, 103},
+  {0, 0, 2}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 1},
+  {19, 0, 1}, {22, 0, 1}, {23, 0, 8}, {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {32, 0, 10}, {33, 0, 10},
+  {35, 0, 1}, {36, 0, 86}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4},
+  {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 104}, {0, 0, 3}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 2}, {19, 0, 1}, {20, 0, 1}, {22, 0, 1}, {23, 0, 8},
+  {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {29, 0, 8}, {30, 0, 7}, {32, 0, 25}, {33, 0, 25}, {34, 0, 7},
+  {35, 0, 5}, {36, 0, 86}, {55, 0, 1}, {59, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 105}, {0, 0, 1}, {1, 0, 3}, {2, 0, 20},
+  {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8}, {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 2},
+  {19, 0, 1}, {20, 0, 1}, {22, 0, 1}, {23, 0, 8}, {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {29, 0, 15},
+  {29, 1, 8}, {30, 0, 12}, {32, 0, 30}, {33, 0, 30}, {34, 0, 12}, {35, 0, 9}, {36, 0, 86}, {55, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 106}, {0, 0, 5}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 2},
+  {18, 0, 2}, {19, 0, 2}, {20, 0, 1}, {22, 0, 1}, {23, 0, 8}, {24, 0, 3}, {25, 0, 1}, {26, 0, 4},
+  {29, 0, 9}, {30, 0, 14}, {32, 0, 40}, {33, 0, 40}, {34, 0, 14}, {35, 0, 3}, {36, 0, 102}, {55, 0, 1},
+  {73, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 10}, {173, 0, 10}, {174, 0, 12}, {175, 0, 12}, {181, 0, 10}, {182, 0, 10}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 107}, {0, 0, 3}, {1, 0, 5}, {2, 0, 35}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4},
+  {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 6}, {19, 0, 4}, {20, 0, 3}, {22, 0, 1},
+  {23, 0, 8}, {24, 0, 2}, {25, 0, 2}, {26, 0, 4}, {29, 0, 24}, {30, 0, 20}, {32, 0, 100}, {33, 0, 100},
+  {34, 0, 20}, {35, 0, 18}, {36, 0, 151}, {55, 0, 1}, {62, 0, 1}, {71, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {99, 0, 125}, {100, 0, 1}, {101, 0, 1}, {102, 0, 1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 108}, {0, 0, 1}, {1, 0, 7}, {2, 0, 31}, {6, 0, 100}, {7, 0, 100},
+  {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 6}, {19, 0, 4}, {20, 0, 3},
+  {22, 0, 1}, {23, 0, 8}, {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {29, 0, 21}, {29, 1, 8}, {30, 0, 33},
+  {32, 0, 120}, {33, 0, 120}, {34, 0, 33}, {35, 0, 50}, {36, 0, 151}, {46, 0, 1}, {55, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6},
+  {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {205, 0, 20},
+  {206, 0, 20}, {208, 0, 109}, {0, 0, 1}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30},
+  {17, 0, 1}, {18, 0, 4}, {19, 0, 2}, {20, 0, 1}, {22, 0, 1}, {23, 0, 8}, {24, 0, 1}, {25, 0, 1},
+  {26, 0, 6}, {27, 0, 1}, {29, 0, 32}, {30, 0, 10}, {32, 0, 40}, {33, 0, 40}, {34, 0, 10}, {36, 0, 86},
+  {55, 0, 1}, {61, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 2}, {173, 0, 2}, {174, 0, 12}, {175, 0, 12}, {181, 0, 2}, {182, 0, 2},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 110}, {233, 0, 1}, {0, 0, 5}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 6}, {19, 0, 2}, {20, 0, 2}, {22, 0, 1}, {23, 0, 8},
+  {24, 0, 2}, {25, 0, 1}, {26, 0, 8}, {29, 0, 5}, {29, 1, 22}, {30, 0, 25}, {32, 0, 60}, {33, 0, 60},
+  {34, 0, 25}, {35, 0, 16}, {36, 0, 86}, {59, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {99, 0, 125},
+  {100, 0, 1}, {101, 0, 1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4},
+  {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 111},
+  {0, 0, 4}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 4},
+  {19, 0, 3}, {20, 0, 2}, {22, 0, 1}, {23, 0, 8}, {24, 0, 2}, {25, 0, 1}, {26, 0, 8}, {29, 0, 5},
+  {30, 0, 27}, {32, 0, 75}, {33, 0, 75}, {34, 0, 27}, {35, 0, 10}, {36, 0, 86}, {72, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {108, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 112}, {0, 0, 6}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 5},
+  {18, 0, 8}, {19, 0, 8}, {20, 0, 5}, {22, 0, 1}, {23, 0, 8}, {24, 0, 5}, {25, 0, 1}, {26, 0, 4},
+  {29, 0, 25}, {29, 1, 6}, {30, 0, 35}, {32, 0, 240}, {33, 0, 240}, {34, 0, 35}, {35, 0, 50}, {36, 0, 102},
+  {47, 0, 1}, {50, 0, 1}, {73, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {103, 0, 1}, {104, 0, -1},
+  {108, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {208, 0, 113}, {0, 0, 2}, {2, 0, -1},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 3}, {19, 0, 1}, {22, 0, 1},
+  {23, 0, 9}, {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {32, 0, 10}, {33, 0, 10}, {35, 0, 3}, {36, 0, 150},
+  {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 114}, {0, 0, 3}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30},
+  {17, 0, 5}, {18, 0, 4}, {19, 0, 1}, {20, 0, 1}, {22, 0, 1}, {23, 0, 9}, {24, 0, 1}, {25, 0, 1},
+  {26, 0, 6}, {29, 0, 8}, {30, 0, 7}, {32, 0, 25}, {33, 0, 25}, {34, 0, 7}, {35, 0, 7}, {36, 0, 150},
+  {55, 0, 1}, {59, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 115}, {0, 0, 5}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 6}, {18, 0, 5}, {19, 0, 2}, {20, 0, 2}, {22, 0, 1}, {23, 0, 9}, {24, 0, 2},
+  {25, 0, 1}, {26, 0, 6}, {29, 0, 5}, {30, 0, 27}, {32, 0, 60}, {33, 0, 60}, {34, 0, 27}, {35, 0, 10},
+  {36, 0, 150}, {55, 0, 1}, {72, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4},
+  {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 116}, {0, 0, 1}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 4}, {19, 0, 1}, {20, 0, 1}, {22, 0, 1}, {23, 0, 9},
+  {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {27, 0, 1}, {29, 0, 32}, {30, 0, 10}, {32, 0, 20}, {33, 0, 20},
+  {34, 0, 10}, {36, 0, 150}, {55, 0, 1}, {61, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 2}, {173, 0, 2}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 2}, {182, 0, 2}, {184, 0, 1}, {195, 0, -1}, {208, 0, 117}, {233, 0, 1}, {0, 0, 6}, {2, 0, -1},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 5}, {18, 0, 5}, {19, 0, 2}, {20, 0, 3},
+  {22, 0, 1}, {23, 0, 8}, {24, 0, 3}, {25, 0, 1}, {26, 0, 4}, {29, 0, 9}, {29, 1, 5}, {30, 0, 27},
+  {32, 0, 60}, {33, 0, 60}, {34, 0, 27}, {35, 0, 10}, {36, 0, 102}, {73, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 10}, {173, 0, 10},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 10}, {182, 0, 10}, {184, 0, 1}, {195, 0, -1}, {208, 0, 118}, {0, 0, 15},
+  {2, 0, -1}, {4, 0, 5}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 7}, {18, 0, 7},
+  {19, 0, 6}, {20, 0, 2}, {22, 0, 1}, {23, 0, 9}, {24, 0, 20}, {25, 0, 1}, {26, 0, 1}, {29, 0, 9},
+  {29, 1, 6}, {30, 0, 34}, {32, 0, 160}, {33, 0, 160}, {34, 0, 34}, {35, 0, 15}, {36, 0, 150}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8},
+  {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {208, 0, 119},
+  {0, 0, 2}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 2},
+  {19, 0, 1}, {22, 0, 1}, {23, 0, 10}, {24, 0, 2}, {25, 0, 1}, {26, 0, 6}, {32, 0, 10}, {33, 0, 10},
+  {35, 0, 3}, {36, 0, 86}, {38, 0, 1}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 120}, {0, 0, 3}, {2, 0, -1}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 3}, {19, 0, 1}, {20, 0, 1}, {22, 0, 1},
+  {23, 0, 10}, {24, 0, 2}, {25, 0, 1}, {26, 0, 6}, {29, 0, 8}, {30, 0, 5}, {32, 0, 25}, {33, 0, 25},
+  {34, 0, 5}, {35, 0, 7}, {36, 0, 86}, {38, 0, 1}, {55, 0, 1}, {59, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 121}, {0, 0, 5},
+  {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 4}, {19, 0, 2},
+  {20, 0, 2}, {22, 0, 1}, {23, 0, 10}, {24, 0, 3}, {25, 0, 1}, {26, 0, 6}, {29, 0, 5}, {30, 0, 17},
+  {32, 0, 60}, {33, 0, 60}, {34, 0, 17}, {35, 0, 10}, {36, 0, 86}, {38, 0, 1}, {55, 0, 1}, {72, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 122}, {0, 0, 5}, {1, 0, 4}, {2, 0, 20}, {6, 0, 100}, {7, 0, 100}, {9, 0, 6}, {10, 0, 6},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 5}, {19, 0, 3}, {20, 0, 2}, {22, 0, 1}, {23, 0, 10},
+  {24, 0, 2}, {25, 0, 1}, {26, 0, 6}, {29, 0, 5}, {30, 0, 18}, {32, 0, 75}, {33, 0, 75}, {34, 0, 18},
+  {35, 0, 17}, {36, 0, 86}, {38, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4},
+  {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 123}, {0, 0, 2}, {1, 0, 3}, {2, 0, 35}, {6, 0, 100},
+  {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 2}, {18, 0, 5}, {19, 0, 2},
+  {20, 0, 2}, {22, 0, 1}, {23, 0, 10}, {24, 0, 2}, {25, 0, 2}, {26, 0, 4}, {29, 0, 22}, {30, 0, 7},
+  {32, 0, 60}, {33, 0, 60}, {34, 0, 7}, {35, 0, 12}, {36, 0, 151}, {38, 0, 1}, {55, 0, 1}, {62, 0, 1},
+  {71, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {99, 0, 125}, {100, 0, 1}, {101, 0, 1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 124}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 3}, {19, 0, 4}, {20, 0, 1}, {22, 0, 1}, {24, 0, 20},
+  {25, 0, 1}, {26, 0, 1}, {29, 0, 11}, {30, 0, 10}, {32, 0, 120}, {33, 0, 120}, {34, 0, 10}, {36, 0, 150},
+  {38, 0, 1}, {63, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 125}, {233, 0, 1}, {0, 0, 10}, {2, 0, -1}, {5, 0, 5}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 9}, {18, 0, 12}, {19, 0, 4}, {20, 0, 1}, {22, 0, 1},
+  {23, 0, 10}, {24, 0, 20}, {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {30, 0, 28}, {32, 0, 100}, {33, 0, 100},
+  {34, 0, 28}, {35, 0, 25}, {36, 0, 214}, {38, 0, 1}, {44, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 126}, {0, 0, 2}, {1, 0, 1},
+  {2, 0, 20}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 1},
+  {18, 0, 6}, {19, 0, 1}, {22, 0, 1}, {23, 0, 11}, {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {32, 0, 10},
+  {33, 0, 10}, {35, 0, 5}, {36, 0, 86}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 127}, {0, 0, 3}, {1, 0, 2}, {2, 0, 20},
+  {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 7},
+  {19, 0, 1}, {20, 0, 1}, {22, 0, 1}, {23, 0, 11}, {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {29, 0, 8},
+  {30, 0, 7}, {32, 0, 25}, {33, 0, 25}, {34, 0, 7}, {35, 0, 9}, {36, 0, 86}, {55, 0, 1}, {59, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 128}, {0, 0, 4}, {1, 0, 7}, {2, 0, 31}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 2}, {18, 0, 8}, {19, 0, 6}, {20, 0, 3}, {22, 0, 1}, {23, 0, 13},
+  {24, 0, 4}, {25, 0, 1}, {26, 0, 4}, {29, 0, 21}, {29, 1, 8}, {30, 0, 47}, {32, 0, 180}, {33, 0, 180},
+  {34, 0, 47}, {35, 0, 55}, {36, 0, 151}, {46, 0, 1}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {205, 0, 20}, {206, 0, 20}, {208, 0, 129},
+  {0, 0, 3}, {1, 0, 5}, {2, 0, 35}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 4}, {18, 0, 11}, {19, 0, 4}, {20, 0, 3}, {22, 0, 1}, {23, 0, 11}, {24, 0, 2},
+  {25, 0, 2}, {26, 0, 4}, {29, 0, 24}, {30, 0, 17}, {32, 0, 100}, {33, 0, 100}, {34, 0, 17}, {35, 0, 15},
+  {36, 0, 151}, {55, 0, 1}, {62, 0, 1}, {71, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {99, 0, 125},
+  {100, 0, 1}, {101, 0, 1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4},
+  {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 130},
+  {0, 0, 1}, {1, 0, 7}, {2, 0, 31}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 3}, {18, 0, 11}, {19, 0, 4}, {20, 0, 3}, {22, 0, 1}, {23, 0, 11}, {24, 0, 1},
+  {25, 0, 1}, {26, 0, 4}, {29, 0, 21}, {29, 1, 8}, {30, 0, 32}, {32, 0, 120}, {33, 0, 120}, {34, 0, 32},
+  {35, 0, 42}, {36, 0, 151}, {46, 0, 1}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {205, 0, 20}, {206, 0, 20}, {208, 0, 131}, {0, 0, 8},
+  {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 6}, {19, 0, 5},
+  {20, 0, 3}, {22, 0, 1}, {23, 0, 13}, {24, 0, 8}, {25, 0, 1}, {26, 0, 4}, {29, 0, 6}, {30, 0, 47},
+  {32, 0, 150}, {33, 0, 150}, {34, 0, 47}, {35, 0, 17}, {36, 0, 85}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 132}, {0, 0, 4}, {1, 0, 4},
+  {2, 0, 20}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 2},
+  {18, 0, 7}, {19, 0, 2}, {20, 0, 1}, {22, 0, 1}, {23, 0, 11}, {24, 0, 3}, {25, 0, 1}, {26, 0, 4},
+  {29, 0, 9}, {29, 1, 15}, {30, 0, 22}, {32, 0, 50}, {33, 0, 50}, {34, 0, 22}, {35, 0, 7}, {36, 0, 102},
+  {73, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 133}, {0, 0, 4}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30},
+  {17, 0, 4}, {18, 0, 8}, {19, 0, 3}, {20, 0, 2}, {22, 0, 1}, {23, 0, 11}, {24, 0, 2}, {25, 0, 1},
+  {26, 0, 6}, {29, 0, 5}, {30, 0, 27}, {32, 0, 75}, {33, 0, 75}, {34, 0, 27}, {35, 0, 14}, {36, 0, 86},
+  {72, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {108, 0, 1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 134}, {0, 0, 6}, {1, 0, 7}, {2, 0, 20}, {6, 0, 100}, {7, 0, 100},
+  {9, 0, 6}, {10, 0, 6}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 8}, {19, 0, 5}, {20, 0, 3},
+  {22, 0, 1}, {23, 0, 11}, {24, 0, 3}, {25, 0, 3}, {26, 0, 4}, {29, 0, 6}, {30, 0, 37}, {32, 0, 150},
+  {33, 0, 150}, {34, 0, 37}, {35, 0, 25}, {36, 0, 86}, {41, 0, 1}, {42, 0, 1}, {51, 0, 1}, {66, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 135}, {0, 0, 9}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 5},
+  {18, 0, 8}, {19, 0, 6}, {20, 0, 3}, {22, 0, 1}, {23, 0, 11}, {24, 0, 10}, {25, 0, 1}, {26, 0, 2},
+  {29, 0, 11}, {29, 1, 8}, {30, 0, 42}, {32, 0, 180}, {33, 0, 180}, {34, 0, 42}, {35, 0, 14}, {36, 0, 132},
+  {39, 0, 1}, {73, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {108, 0, 1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8},
+  {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {208, 0, 136}, {0, 0, 2}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 3}, {19, 0, 1}, {22, 0, 1}, {23, 0, 12}, {24, 0, 1},
+  {25, 0, 1}, {26, 0, 6}, {32, 0, 10}, {33, 0, 10}, {35, 0, 1}, {36, 0, 86}, {55, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4},
+  {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 137},
+  {0, 0, 3}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 4},
+  {19, 0, 1}, {22, 0, 1}, {23, 0, 12}, {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {29, 0, 8}, {30, 0, 7},
+  {32, 0, 25}, {33, 0, 25}, {34, 0, 7}, {35, 0, 5}, {36, 0, 86}, {55, 0, 1}, {59, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4},
+  {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 138},
+  {0, 0, 5}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 5},
+  {19, 0, 2}, {22, 0, 1}, {23, 0, 12}, {24, 0, 2}, {25, 0, 1}, {26, 0, 6}, {29, 0, 5}, {30, 0, 27},
+  {32, 0, 60}, {33, 0, 60}, {34, 0, 27}, {35, 0, 8}, {36, 0, 86}, {55, 0, 1}, {72, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4},
+  {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 139},
+  {0, 0, 1}, {1, 0, 3}, {2, 0, 20}, {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 1}, {18, 0, 4}, {19, 0, 1}, {22, 0, 1}, {23, 0, 12}, {24, 0, 1}, {25, 0, 1},
+  {26, 0, 6}, {29, 0, 15}, {29, 1, 8}, {30, 0, 9}, {32, 0, 30}, {33, 0, 30}, {34, 0, 9}, {35, 0, 9},
+  {36, 0, 86}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 140}, {0, 0, 5}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 2}, {18, 0, 4}, {19, 0, 2}, {22, 0, 1}, {23, 0, 12}, {24, 0, 3}, {25, 0, 1},
+  {26, 0, 4}, {29, 0, 9}, {30, 0, 11}, {32, 0, 40}, {33, 0, 40}, {34, 0, 11}, {35, 0, 7}, {36, 0, 102},
+  {55, 0, 1}, {73, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 10}, {173, 0, 10}, {174, 0, 12}, {175, 0, 12}, {181, 0, 10}, {182, 0, 10},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 141}, {0, 0, 2}, {1, 0, 3}, {2, 0, 35}, {6, 0, 100}, {7, 0, 100},
+  {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 6}, {19, 0, 2}, {22, 0, 1},
+  {23, 0, 12}, {24, 0, 1}, {25, 0, 2}, {26, 0, 4}, {29, 0, 22}, {30, 0, 10}, {32, 0, 50}, {33, 0, 50},
+  {34, 0, 10}, {35, 0, 12}, {36, 0, 151}, {55, 0, 1}, {62, 0, 1}, {71, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {99, 0, 125}, {100, 0, 1}, {101, 0, 1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 142}, {0, 0, 1}, {1, 0, 7}, {2, 0, 31}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4},
+  {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 8}, {19, 0, 4}, {20, 0, 1}, {22, 0, 1},
+  {23, 0, 12}, {24, 0, 1}, {25, 0, 1}, {26, 0, 4}, {29, 0, 21}, {29, 1, 8}, {30, 0, 32}, {32, 0, 120},
+  {33, 0, 120}, {34, 0, 32}, {35, 0, 42}, {36, 0, 151}, {46, 0, 1}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {205, 0, 20}, {206, 0, 20},
+  {208, 0, 143}, {0, 0, 1}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 1},
+  {18, 0, 4}, {19, 0, 2}, {20, 0, 1}, {22, 0, 1}, {23, 0, 12}, {24, 0, 1}, {25, 0, 1}, {26, 0, 6},
+  {27, 0, 1}, {29, 0, 32}, {30, 0, 10}, {32, 0, 40}, {33, 0, 40}, {34, 0, 10}, {36, 0, 86}, {55, 0, 1},
+  {61, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 2}, {173, 0, 2}, {174, 0, 12}, {175, 0, 12}, {181, 0, 2}, {182, 0, 2}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 144}, {233, 0, 1}, {0, 0, 12}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 6}, {18, 0, 8}, {19, 0, 6}, {20, 0, 5}, {22, 0, 1}, {23, 0, 13}, {24, 0, 12},
+  {25, 0, 1}, {26, 0, 3}, {29, 0, 9}, {29, 1, 6}, {30, 0, 52}, {32, 0, 180}, {33, 0, 180}, {34, 0, 52},
+  {35, 0, 14}, {36, 0, 162}, {48, 0, 1}, {61, 0, 1}, {73, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 145}, {0, 0, 7}, {2, 0, -1},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 5}, {18, 0, 7}, {19, 0, 5}, {20, 0, 2},
+  {22, 0, 1}, {23, 0, 12}, {24, 0, 10}, {25, 0, 1}, {26, 0, 2}, {29, 0, 11}, {30, 0, 43}, {32, 0, 150},
+  {33, 0, 150}, {34, 0, 43}, {35, 0, 15}, {36, 0, 116}, {39, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {111, 0, 1}, {116, 0, -99}, {117, 0, 5}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 10}, {173, 0, 10},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 10}, {182, 0, 10}, {184, 0, 1}, {195, 0, -1}, {208, 0, 146}, {0, 0, 4},
+  {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 5}, {19, 0, 1},
+  {22, 0, 1}, {23, 0, 13}, {24, 0, 4}, {25, 0, 1}, {26, 0, 4}, {32, 0, 15}, {33, 0, 15}, {35, 0, 3},
+  {36, 0, 85}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, 1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 147}, {0, 0, 5}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30},
+  {12, 0, 30}, {17, 0, 3}, {18, 0, 5}, {19, 0, 2}, {20, 0, 1}, {22, 0, 1}, {23, 0, 13}, {24, 0, 4},
+  {25, 0, 1}, {26, 0, 4}, {29, 0, 8}, {30, 0, 7}, {32, 0, 40}, {33, 0, 40}, {34, 0, 7}, {35, 0, 7},
+  {36, 0, 85}, {55, 0, 1}, {59, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, 1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4},
+  {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 148}, {0, 0, 7}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 5}, {19, 0, 3}, {20, 0, 2}, {22, 0, 1}, {23, 0, 13},
+  {24, 0, 6}, {25, 0, 1}, {26, 0, 4}, {29, 0, 5}, {30, 0, 27}, {32, 0, 90}, {33, 0, 90}, {34, 0, 27},
+  {35, 0, 12}, {36, 0, 85}, {55, 0, 1}, {72, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, 1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 149}, {0, 0, 4}, {1, 0, 3}, {2, 0, 35},
+  {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 6},
+  {19, 0, 3}, {20, 0, 2}, {22, 0, 1}, {23, 0, 13}, {24, 0, 4}, {25, 0, 2}, {26, 0, 4}, {29, 0, 22},
+  {30, 0, 22}, {32, 0, 80}, {33, 0, 80}, {34, 0, 22}, {35, 0, 17}, {36, 0, 151}, {55, 0, 1}, {62, 0, 1},
+  {71, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {99, 0, 125}, {100, 0, 1}, {101, 0, 1}, {104, 0, 2},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 150}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 40}, {12, 0, 30}, {17, 0, 1}, {18, 0, 5}, {19, 0, 5}, {20, 0, 1}, {22, 0, 1}, {24, 0, 10},
+  {25, 0, 1}, {26, 0, 1}, {29, 0, 11}, {30, 0, 10}, {32, 0, 150}, {33, 0, 150}, {34, 0, 10}, {36, 0, 150},
+  {41, 0, 1}, {55, 0, 1}, {63, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 2}, {173, 0, 2}, {174, 0, 12}, {175, 0, 12}, {181, 0, 2},
+  {182, 0, 2}, {184, 0, 1}, {195, 0, -1}, {208, 0, 151}, {233, 0, 1}, {0, 0, 6}, {2, 0, -1}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {17, 0, 5}, {18, 0, 5}, {19, 0, 2}, {21, 0, 1}, {23, 0, 16},
+  {24, 0, 5}, {25, 0, 1}, {26, 0, 3}, {29, 0, 6}, {31, 0, 50}, {32, 0, 50}, {33, 0, 50}, {35, 0, 5},
+  {36, 0, 150}, {41, 0, 1}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6},
+  {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 152}, {0, 0, 12}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 5}, {18, 0, 4}, {19, 0, 3}, {21, 0, 1}, {23, 0, 18}, {24, 0, 10},
+  {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {31, 0, 55}, {32, 0, 70}, {33, 0, 70}, {35, 0, 5}, {36, 0, 131},
+  {44, 0, 1}, {45, 0, 1}, {51, 0, 1}, {52, 0, 1}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 153}, {0, 0, 5}, {2, 0, -1},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {17, 0, 4}, {18, 0, 8}, {19, 0, 1}, {21, 0, 1},
+  {23, 0, 15}, {24, 0, 10}, {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {31, 0, 30}, {32, 0, 30}, {33, 0, 30},
+  {36, 0, 147}, {38, 0, 1}, {51, 0, 1}, {58, 0, 1}, {68, 0, 1}, {69, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 154}, {0, 0, 4},
+  {2, 0, -1}, {4, 0, 4}, {6, 0, 100}, {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {17, 0, 2}, {18, 0, 5},
+  {19, 0, 2}, {21, 0, 1}, {23, 0, 18}, {24, 0, 4}, {25, 0, 2}, {26, 0, 4}, {29, 0, 6}, {31, 0, 60},
+  {32, 0, 40}, {33, 0, 40}, {35, 0, 6}, {36, 0, 147}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 155}, {0, 0, 5}, {2, 0, -1},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {17, 0, 9}, {18, 0, 9}, {19, 0, 5}, {21, 0, 1},
+  {23, 0, 18}, {24, 0, 4}, {25, 0, 1}, {26, 0, 4}, {29, 0, 6}, {31, 0, 160}, {32, 0, 130}, {33, 0, 130},
+  {35, 0, 27}, {36, 0, 130}, {39, 0, 1}, {45, 0, 1}, {51, 0, 1}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99},
+  {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6},
+  {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 156}, {0, 0, 18},
+  {1, 0, 12}, {2, 0, 31}, {6, 0, 100}, {7, 0, 100}, {9, 0, 3}, {10, 0, 3}, {11, 0, 40}, {12, 0, 30},
+  {17, 0, 5}, {18, 0, 7}, {19, 0, 7}, {21, 0, 3}, {23, 0, 18}, {24, 0, 18}, {25, 0, 2}, {26, 0, 1},
+  {29, 0, 6}, {31, 0, 210}, {32, 0, 210}, {33, 0, 210}, {35, 0, 28}, {36, 0, 213}, {42, 0, 1}, {44, 0, 1},
+  {58, 0, 1}, {61, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {99, 0, 96}, {100, 0, 1}, {101, 0, 1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 157}, {0, 0, 14}, {1, 0, 14},
+  {2, 0, 34}, {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 50}, {12, 0, 30}, {17, 0, 7},
+  {18, 0, 7}, {19, 0, 7}, {21, 0, 3}, {23, 0, 17}, {24, 0, 15}, {25, 0, 1}, {26, 0, 1}, {29, 0, 6},
+  {31, 0, 240}, {32, 0, 210}, {33, 0, 210}, {35, 0, 29}, {36, 0, 135}, {38, 0, 1}, {44, 0, 1}, {51, 0, 1},
+  {52, 0, 1}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 158}, {0, 0, 1}, {2, 0, -1}, {6, 0, -4}, {7, 0, -4}, {8, 0, 4},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 8}, {18, 0, 12}, {19, 0, 8}, {21, 0, 5}, {23, 0, 18}, {24, 0, 22},
+  {25, 0, 4}, {26, 0, 1}, {29, 0, 6}, {31, 0, 300}, {32, 0, 238}, {33, 0, 238}, {35, 0, 55}, {36, 0, 130},
+  {39, 0, 1}, {47, 0, 1}, {57, 0, 1}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {111, 0, 1}, {116, 0, -99}, {117, 0, 4}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 159}, {0, 0, 10}, {2, 0, -1},
+  {4, 0, 6}, {6, 0, 100}, {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {17, 0, 5}, {18, 0, 8}, {19, 0, 7},
+  {21, 0, 4}, {23, 0, 18}, {24, 0, 8}, {25, 0, 1}, {26, 0, 4}, {29, 0, 6}, {31, 0, 275}, {32, 0, 210},
+  {33, 0, 210}, {35, 0, 55}, {36, 0, 130}, {39, 0, 1}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 160}, {0, 0, 16}, {2, 0, -1},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 50}, {12, 0, 30}, {17, 0, 7}, {18, 0, 10}, {19, 0, 12}, {21, 0, 7},
+  {23, 0, 18}, {24, 0, 30}, {25, 0, 2}, {26, 0, 1}, {29, 0, 6}, {31, 0, 600}, {32, 0, 360}, {33, 0, 360},
+  {35, 0, 30}, {36, 0, 130}, {39, 0, 1}, {56, 0, 1}, {58, 0, 1}, {72, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {105, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 12},
+  {173, 0, 12}, {174, 0, 12}, {175, 0, 12}, {181, 0, 12}, {182, 0, 12}, {184, 0, 1}, {195, 0, -1}, {208, 0, 161},
+  {0, 0, 15}, {1, 0, 18}, {2, 0, 31}, {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8}, {11, 0, 50},
+  {12, 0, 30}, {17, 0, 7}, {18, 0, 9}, {19, 0, 11}, {21, 0, 9}, {23, 0, 18}, {24, 0, 27}, {25, 0, 3},
+  {26, 0, 1}, {29, 0, 6}, {31, 0, 700}, {32, 0, 330}, {33, 0, 330}, {35, 0, 85}, {36, 0, 134}, {39, 0, 1},
+  {44, 0, 1}, {56, 0, 1}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8},
+  {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {205, 0, 40}, {206, 0, 40}, {208, 0, 162}, {0, 0, 9}, {2, 0, -1},
+  {4, 0, 6}, {6, 0, 100}, {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {17, 0, 4}, {18, 0, 12}, {19, 0, 10},
+  {21, 0, 11}, {23, 0, 18}, {24, 0, 10}, {25, 0, 1}, {26, 0, 9}, {29, 0, 6}, {31, 0, 550}, {32, 0, 300},
+  {33, 0, 300}, {35, 0, 75}, {36, 0, 161}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, 7},
+  {107, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 163}, {234, 0, 1}, {237, 0, 1},
+  {0, 0, 35}, {2, 0, -1}, {4, 0, 35}, {6, 0, 100}, {7, 0, 100}, {11, 0, 60}, {12, 0, 30}, {17, 0, 11},
+  {18, 0, 15}, {19, 0, 18}, {21, 0, 15}, {23, 0, 18}, {24, 0, 40}, {25, 0, 3}, {26, 0, 1}, {29, 0, 6},
+  {31, 0, 1000}, {32, 0, 550}, {33, 0, 550}, {35, 0, 95}, {36, 0, 112}, {39, 0, 1}, {58, 0, 1}, {72, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {107, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 164}, {0, 0, 3}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 40}, {12, 0, 30},
+  {17, 0, 4}, {18, 0, 3}, {19, 0, 2}, {23, 0, 20}, {24, 0, 1}, {25, 0, 1}, {26, 0, 7}, {29, 0, 6},
+  {31, 0, 30}, {32, 0, 40}, {33, 0, 40}, {35, 0, 5}, {36, 0, 150}, {46, 0, 1}, {47, 0, 1}, {48, 0, 1},
+  {50, 0, 1}, {51, 0, 1}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4},
+  {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 165}, {239, 0, 1}, {0, 0, 5}, {1, 0, 4}, {2, 0, 33},
+  {6, 0, 100}, {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 30}, {12, 0, 30}, {17, 0, 3}, {18, 0, 6},
+  {19, 0, 4}, {21, 0, 1}, {23, 0, 20}, {24, 0, 3}, {25, 0, 1}, {26, 0, 4}, {29, 0, 6}, {31, 0, 90},
+  {32, 0, 110}, {33, 0, 110}, {35, 0, 22}, {36, 0, 150}, {47, 0, 1}, {48, 0, 1}, {50, 0, 1}, {51, 0, 1},
+  {58, 0, 1}, {65, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {111, 0, 1}, {116, 0, -99},
+  {117, 0, 1}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4},
+  {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 166}, {0, 0, 7}, {2, 0, -1}, {6, 0, -3}, {7, 0, 100},
+  {11, 0, 40}, {12, 0, 30}, {17, 0, 5}, {18, 0, 8}, {19, 0, 8}, {21, 0, 1}, {23, 0, 20}, {24, 0, 13},
+  {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {31, 0, 200}, {32, 0, 239}, {33, 0, 239}, {35, 0, 7}, {36, 0, 147},
+  {47, 0, 1}, {48, 0, 1}, {50, 0, 1}, {51, 0, 1}, {52, 0, 1}, {58, 0, 1}, {64, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6},
+  {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 167},
+  {0, 0, 6}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 50}, {12, 0, 30}, {17, 0, 3}, {18, 0, 4},
+  {19, 0, 5}, {21, 0, 2}, {23, 0, 20}, {24, 0, 5}, {25, 0, 1}, {26, 0, 6}, {29, 0, 6}, {31, 0, 140},
+  {32, 0, 130}, {33, 0, 130}, {35, 0, 12}, {36, 0, 147}, {48, 0, 1}, {50, 0, 1}, {52, 0, 1}, {58, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6},
+  {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 168},
+  {0, 0, 14}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {17, 0, 5}, {18, 0, 7},
+  {19, 0, 8}, {21, 0, 3}, {23, 0, 20}, {24, 0, 12}, {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {31, 0, 240},
+  {32, 0, 238}, {33, 0, 238}, {35, 0, 50}, {36, 0, 130}, {39, 0, 1}, {46, 0, 1}, {47, 0, 1}, {50, 0, 1},
+  {52, 0, 1}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4},
+  {184, 0, 1}, {195, 0, -1}, {205, 0, 40}, {206, 0, 40}, {208, 0, 169}, {0, 0, 10}, {2, 0, -1}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 50}, {12, 0, 30}, {17, 0, 6}, {18, 0, 8}, {19, 0, 12}, {21, 0, 5}, {23, 0, 20},
+  {24, 0, 8}, {25, 0, 1}, {26, 0, 4}, {29, 0, 6}, {31, 0, 600}, {32, 0, 360}, {33, 0, 360}, {35, 0, 55},
+  {36, 0, 130}, {39, 0, 1}, {47, 0, 1}, {48, 0, 1}, {50, 0, 1}, {51, 0, 1}, {52, 0, 1}, {58, 0, 1},
+  {69, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {110, 0, 1}, {116, 0, -3}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 10}, {173, 0, 10}, {174, 0, 12}, {175, 0, 12}, {181, 0, 10}, {182, 0, 10},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 170}, {0, 0, 5}, {1, 0, 5}, {2, 0, 33}, {6, 0, 100}, {7, 0, 100},
+  {9, 0, 8}, {10, 0, 8}, {11, 0, 50}, {12, 0, 30}, {17, 0, 4}, {18, 0, 6}, {19, 0, 8}, {21, 0, 4},
+  {23, 0, 20}, {24, 0, 5}, {25, 0, 1}, {26, 0, 4}, {29, 0, 6}, {31, 0, 301}, {32, 0, 240}, {33, 0, 240},
+  {35, 0, 70}, {36, 0, 130}, {39, 0, 1}, {47, 0, 1}, {48, 0, 1}, {50, 0, 1}, {51, 0, 1}, {52, 0, 1},
+  {58, 0, 1}, {60, 0, 1}, {69, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, 2}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4},
+  {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 171}, {0, 0, 12}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 60}, {12, 0, 30}, {17, 0, 9}, {18, 0, 10}, {19, 0, 18}, {21, 0, 8}, {23, 0, 20}, {24, 0, 8},
+  {25, 0, 3}, {26, 0, 4}, {29, 0, 6}, {31, 0, 900}, {32, 0, 550}, {33, 0, 550}, {35, 0, 75}, {36, 0, 102},
+  {39, 0, 1}, {47, 0, 1}, {48, 0, 1}, {50, 0, 1}, {51, 0, 1}, {52, 0, 1}, {58, 0, 1}, {69, 0, 1},
+  {72, 0, 1}, {73, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {107, 0, 1}, {108, 0, 1},
+  {110, 0, 1}, {116, 0, -5}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 10}, {173, 0, 10}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 10}, {182, 0, 10}, {184, 0, 1}, {195, 0, -1}, {208, 0, 172}, {0, 0, 25}, {1, 0, 20},
+  {2, 0, 33}, {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8}, {11, 0, 60}, {12, 0, 30}, {17, 0, 8},
+  {18, 0, 13}, {19, 0, 20}, {21, 0, 18}, {23, 0, 20}, {24, 0, 35}, {25, 0, 5}, {26, 0, 1}, {29, 0, 6},
+  {31, 0, 1200}, {32, 0, 610}, {33, 0, 610}, {35, 0, 95}, {36, 0, 113}, {39, 0, 1}, {46, 0, 1}, {47, 0, 1},
+  {50, 0, 1}, {52, 0, 1}, {57, 0, 1}, {58, 0, 1}, {67, 0, 1}, {72, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {99, 0, 191}, {100, 0, 3}, {101, 0, 3}, {104, 0, -1}, {107, 0, 1}, {110, 0, 1}, {116, 0, -2},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8},
+  {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {208, 0, 173}, {235, 0, 12}, {0, 0, 4}, {2, 0, -1}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 40}, {12, 0, 20}, {17, 0, 3}, {18, 0, 3}, {19, 0, 3}, {23, 0, 20}, {24, 0, 3},
+  {25, 0, 1}, {26, 0, 6}, {29, 0, 6}, {31, 0, 40}, {32, 0, 70}, {33, 0, 70}, {35, 0, 8}, {36, 0, 150},
+  {47, 0, 1}, {48, 0, 1}, {50, 0, 1}, {58, 0, 1}, {65, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 2}, {173, 0, 2}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 2}, {182, 0, 2}, {184, 0, 1}, {195, 0, -1}, {208, 0, 174}, {239, 0, 1}, {0, 0, 6},
+  {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 50}, {12, 0, 30}, {17, 0, 4}, {18, 0, 7}, {19, 0, 7},
+  {21, 0, 4}, {23, 0, 19}, {24, 0, 8}, {25, 0, 2}, {26, 0, 4}, {29, 0, 6}, {31, 0, 240}, {32, 0, 210},
+  {33, 0, 210}, {35, 0, 50}, {36, 0, 179}, {40, 0, 1}, {51, 0, 1}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {102, 0, 2}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8},
+  {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {208, 0, 175},
+  {0, 0, 7}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 60}, {12, 0, 30}, {17, 0, 6}, {18, 0, 10},
+  {19, 0, 2}, {21, 0, 1}, {23, 0, 19}, {24, 0, 10}, {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {31, 0, 50},
+  {32, 0, 55}, {33, 0, 55}, {36, 0, 131}, {51, 0, 1}, {58, 0, 1}, {68, 0, 1}, {69, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {102, 0, 1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 176}, {0, 0, 18}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 50}, {12, 0, 30}, {17, 0, 9},
+  {18, 0, 11}, {19, 0, 12}, {21, 0, 8}, {23, 0, 19}, {24, 0, 27}, {25, 0, 4}, {26, 0, 1}, {29, 0, 6},
+  {31, 0, 450}, {32, 0, 360}, {33, 0, 360}, {35, 0, 56}, {36, 0, 134}, {39, 0, 1}, {47, 0, 1}, {58, 0, 1},
+  {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {103, 0, 1}, {104, 0, -1}, {115, 0, 1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -1}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 10}, {173, 0, 10}, {174, 0, 12}, {175, 0, 12}, {181, 0, 10}, {182, 0, 10},
+  {184, 0, 1}, {195, 0, -1}, {205, 0, 24}, {206, 0, 24}, {208, 0, 177}, {0, 0, 21}, {2, 0, -1}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 70}, {12, 0, 30}, {17, 0, 12}, {18, 0, 18}, {19, 0, 20}, {21, 0, 18}, {23, 0, 19},
+  {24, 0, 37}, {25, 0, 5}, {26, 0, 1}, {29, 0, 6}, {31, 0, 1000}, {32, 0, 610}, {33, 0, 610}, {35, 0, 95},
+  {36, 0, 134}, {39, 0, 1}, {47, 0, 1}, {58, 0, 1}, {62, 0, 1}, {72, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {103, 0, 2}, {104, 0, -1}, {107, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 8}, {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1}, {195, 0, -1},
+  {205, 0, 29}, {206, 0, 29}, {208, 0, 178}, {235, 0, 12}, {0, 0, 7}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 40}, {12, 0, 30}, {17, 0, 5}, {18, 0, 6}, {19, 0, 3}, {21, 0, 1}, {23, 0, 16}, {24, 0, 7},
+  {25, 0, 1}, {26, 0, 3}, {29, 0, 6}, {31, 0, 70}, {32, 0, 85}, {33, 0, 85}, {35, 0, 10}, {36, 0, 147},
+  {41, 0, 1}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 179}, {0, 0, 2}, {1, 0, 4}, {2, 0, 37}, {6, 0, 100}, {7, 0, 100},
+  {9, 0, 4}, {10, 0, 4}, {11, 0, 40}, {12, 0, 30}, {17, 0, 2}, {18, 0, 8}, {19, 0, 3}, {21, 0, 2},
+  {23, 0, 16}, {24, 0, 1}, {25, 0, 2}, {26, 0, 5}, {29, 0, 6}, {31, 0, 90}, {32, 0, 69}, {33, 0, 69},
+  {35, 0, 20}, {36, 0, 135}, {39, 0, 1}, {41, 0, 1}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 180}, {0, 0, 4}, {2, 0, -1},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {17, 0, 5}, {18, 0, 7}, {19, 0, 7}, {21, 0, 4},
+  {23, 0, 16}, {24, 0, 7}, {25, 0, 1}, {26, 0, 4}, {29, 0, 6}, {31, 0, 250}, {32, 0, 210}, {33, 0, 210},
+  {35, 0, 12}, {36, 0, 135}, {39, 0, 1}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {113, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -4}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 181}, {0, 0, 18}, {2, 0, -1},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 50}, {12, 0, 30}, {17, 0, 7}, {18, 0, 7}, {19, 0, 8}, {21, 0, 5},
+  {23, 0, 16}, {24, 0, 30}, {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {31, 0, 290}, {32, 0, 240}, {33, 0, 240},
+  {35, 0, 55}, {36, 0, 210}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, 2}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6},
+  {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 182}, {0, 0, 6}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 40}, {12, 0, 30}, {17, 0, 5}, {18, 0, 9}, {19, 0, 5}, {21, 0, 2}, {23, 0, 16}, {24, 0, 5},
+  {25, 0, 1}, {26, 0, 4}, {29, 0, 6}, {31, 0, 150}, {32, 0, 130}, {33, 0, 130}, {35, 0, 15}, {36, 0, 147},
+  {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {99, 0, 5}, {100, 0, 1}, {101, 0, 1}, {104, 0, -1},
+  {111, 0, 1}, {116, 0, -99}, {117, 0, 3}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 10}, {173, 0, 10}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 10}, {182, 0, 10}, {184, 0, 1}, {195, 0, -1}, {208, 0, 183}, {238, 0, 1}, {0, 0, 20},
+  {1, 0, 20}, {2, 0, 10}, {6, 0, 100}, {7, 0, 100}, {9, 0, 3}, {10, 0, 3}, {11, 0, 50}, {12, 0, 30},
+  {17, 0, 12}, {18, 0, 10}, {19, 0, 11}, {21, 0, 5}, {23, 0, 16}, {24, 0, 25}, {25, 0, 2}, {26, 0, 1},
+  {29, 0, 6}, {31, 0, 600}, {32, 0, 329}, {33, 0, 329}, {35, 0, 80}, {36, 0, 213}, {42, 0, 1}, {45, 0, 1},
+  {51, 0, 1}, {58, 0, 1}, {61, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6},
+  {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 184}, {0, 0, 25}, {1, 0, 25}, {2, 0, 10}, {6, 0, 100},
+  {7, 0, 100}, {9, 0, 4}, {10, 0, 4}, {11, 0, 60}, {12, 0, 30}, {17, 0, 12}, {18, 0, 15}, {19, 0, 20},
+  {21, 0, 12}, {23, 0, 16}, {24, 0, 37}, {25, 0, 4}, {26, 0, 1}, {29, 0, 6}, {31, 0, 1200}, {32, 0, 610},
+  {33, 0, 610}, {35, 0, 100}, {36, 0, 165}, {41, 0, 1}, {42, 0, 1}, {45, 0, 1}, {47, 0, 1}, {51, 0, 1},
+  {58, 0, 1}, {61, 0, 1}, {73, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {107, 0, 1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 185}, {0, 0, 15}, {2, 0, -1}, {6, 0, 100},
+  {7, 0, -3}, {11, 0, 50}, {12, 0, 30}, {17, 0, 7}, {18, 0, 9}, {19, 0, 15}, {21, 0, 8}, {23, 0, 16},
+  {24, 0, 14}, {25, 0, 1}, {26, 0, 3}, {29, 0, 6}, {31, 0, 550}, {32, 0, 450}, {33, 0, 450}, {35, 0, 75},
+  {36, 0, 146}, {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {107, 0, 1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6},
+  {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 186}, {0, 0, 25}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 40}, {12, 0, 30}, {17, 0, 4}, {18, 0, 8}, {19, 0, 8}, {21, 0, 5}, {23, 0, 16}, {24, 0, 30},
+  {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {31, 0, 200}, {32, 0, 237}, {33, 0, 237}, {35, 0, 50}, {36, 0, 161},
+  {45, 0, 1}, {51, 0, 1}, {58, 0, 1}, {61, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 2}, {173, 0, 2}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 2}, {182, 0, 2}, {184, 0, 1}, {195, 0, -1}, {208, 0, 187}, {0, 0, 25}, {2, 0, -1}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 50}, {12, 0, 30}, {17, 0, 15}, {18, 0, 13}, {19, 0, 15}, {21, 0, 12}, {23, 0, 16},
+  {24, 0, 42}, {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {31, 0, 1000}, {32, 0, 450}, {33, 0, 450}, {35, 0, 87},
+  {36, 0, 161}, {58, 0, 1}, {72, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, 3}, {107, 0, 1},
+  {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1},
+  {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12},
+  {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {205, 0, 40}, {206, 0, 40}, {208, 0, 188}, {0, 0, 36},
+  {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 60}, {12, 0, 30}, {17, 0, 8}, {18, 0, 14}, {19, 0, 20},
+  {21, 0, 15}, {23, 0, 16}, {24, 0, 45}, {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {31, 0, 1000}, {32, 0, 610},
+  {33, 0, 610}, {35, 0, 87}, {36, 0, 192}, {43, 0, 1}, {58, 0, 1}, {72, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {107, 0, 1}, {108, 0, 1}, {111, 0, 1}, {116, 0, -99}, {117, 0, 25}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 189}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {18, 0, 9},
+  {19, 0, 1}, {21, 0, 1}, {23, 0, 17}, {24, 0, 45}, {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {31, 0, 50},
+  {32, 0, 30}, {33, 0, 30}, {36, 0, 8}, {37, 0, 1}, {45, 0, 1}, {50, 0, 1}, {51, 0, 1}, {53, 0, 1},
+  {58, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99},
+  {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1},
+  {171, 0, 1}, {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1},
+  {195, 0, -1}, {208, 0, 190}, {233, 0, 1}, {236, 0, 1}, {237, 0, 1}, {0, 0, 18}, {2, 0, -1}, {6, 0, 100},
+  {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {18, 0, 6}, {19, 0, 3}, {21, 0, 3}, {23, 0, 17}, {24, 0, 25},
+  {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {31, 0, 125}, {32, 0, 70}, {33, 0, 70}, {35, 0, 9}, {36, 0, 8},
+  {38, 0, 1}, {45, 0, 1}, {50, 0, 1}, {51, 0, 1}, {58, 0, 1}, {69, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {106, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4},
+  {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 191},
+  {0, 0, 3}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 30}, {12, 0, 30}, {18, 0, 4}, {19, 0, 1},
+  {21, 0, 1}, {23, 0, 17}, {24, 0, 1}, {25, 0, 1}, {26, 0, 7}, {29, 0, 6}, {31, 0, 30}, {32, 0, 30},
+  {33, 0, 30}, {35, 0, 2}, {36, 0, 8}, {38, 0, 1}, {45, 0, 1}, {50, 0, 1}, {51, 0, 1}, {58, 0, 1},
+  {69, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {106, 0, 1}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12}, {175, 0, 12}, {181, 0, 4}, {182, 0, 4},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 192}, {0, 0, 18}, {1, 0, 18}, {2, 0, 30}, {6, 0, 100}, {7, 0, 100},
+  {9, 0, 5}, {10, 0, 5}, {11, 0, 50}, {12, 0, 30}, {17, 0, 7}, {18, 0, 9}, {19, 0, 11}, {21, 0, 5},
+  {23, 0, 17}, {24, 0, 25}, {25, 0, 2}, {26, 0, 1}, {29, 0, 6}, {31, 0, 600}, {32, 0, 330}, {33, 0, 330},
+  {35, 0, 80}, {36, 0, 165}, {46, 0, 1}, {58, 0, 1}, {61, 0, 1}, {74, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {108, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 6},
+  {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1}, {208, 0, 193},
+  {0, 0, 15}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {17, 0, 7}, {18, 0, 9},
+  {19, 0, 8}, {21, 0, 5}, {23, 0, 17}, {24, 0, 10}, {25, 0, 1}, {26, 0, 1}, {29, 0, 6}, {31, 0, 250},
+  {32, 0, 239}, {33, 0, 239}, {36, 0, 130}, {39, 0, 1}, {45, 0, 1}, {51, 0, 1}, {52, 0, 1}, {58, 0, 1},
+  {64, 0, 1}, {69, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {108, 0, 1}, {116, 0, -99},
+  {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1},
+  {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 10}, {173, 0, 10}, {174, 0, 12}, {175, 0, 12}, {181, 0, 10},
+  {182, 0, 10}, {184, 0, 1}, {195, 0, -1}, {208, 0, 194}, {0, 0, 18}, {1, 0, 15}, {2, 0, 32}, {6, 0, 100},
+  {7, 0, 100}, {9, 0, 8}, {10, 0, 8}, {11, 0, 60}, {12, 0, 30}, {17, 0, 8}, {18, 0, 12}, {19, 0, 15},
+  {21, 0, 9}, {23, 0, 17}, {24, 0, 29}, {25, 0, 3}, {26, 0, 1}, {29, 0, 6}, {31, 0, 900}, {32, 0, 450},
+  {33, 0, 450}, {35, 0, 87}, {36, 0, 182}, {39, 0, 1}, {40, 0, 1}, {58, 0, 1}, {70, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {107, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 8}, {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1}, {195, 0, -1},
+  {205, 0, 35}, {206, 0, 35}, {208, 0, 195}, {0, 0, 28}, {2, 0, -1}, {5, 0, 21}, {6, 0, 100}, {7, 0, 100},
+  {11, 0, 60}, {12, 0, 30}, {17, 0, 10}, {18, 0, 14}, {19, 0, 20}, {21, 0, 15}, {23, 0, 17}, {24, 0, 30},
+  {25, 0, 3}, {26, 0, 1}, {29, 0, 6}, {31, 0, 1000}, {32, 0, 611}, {33, 0, 611}, {35, 0, 100}, {36, 0, 112},
+  {39, 0, 1}, {47, 0, 1}, {49, 0, 1}, {58, 0, 1}, {72, 0, 1}, {74, 0, 1}, {80, 0, -1}, {87, 0, -1},
+  {94, 0, -1}, {104, 0, -1}, {107, 0, 1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 8},
+  {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8}, {182, 0, 8}, {184, 0, 1}, {195, 0, -1}, {208, 0, 196},
+  {0, 0, 5}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 40}, {12, 0, 30}, {17, 0, 4}, {18, 0, 7},
+  {19, 0, 3}, {21, 0, 2}, {23, 0, 17}, {24, 0, 5}, {25, 0, 1}, {26, 0, 3}, {29, 0, 6}, {31, 0, 140},
+  {32, 0, 85}, {33, 0, 85}, {35, 0, 6}, {36, 0, 146}, {38, 0, 1}, {58, 0, 1}, {73, 0, 1}, {80, 0, -1},
+  {87, 0, -1}, {94, 0, -1}, {104, 0, -1}, {111, 0, 1}, {116, 0, -99}, {117, 0, 3}, {118, 0, -99}, {119, 0, -99},
+  {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1},
+  {172, 0, 6}, {173, 0, 6}, {174, 0, 12}, {175, 0, 12}, {181, 0, 6}, {182, 0, 6}, {184, 0, 1}, {195, 0, -1},
+  {208, 0, 197}, {0, 0, 1}, {1, 0, 3}, {2, 0, 20}, {6, 0, 100}, {7, 0, 100}, {9, 0, 8}, {10, 0, 8},
+  {11, 0, 30}, {12, 0, 30}, {17, 0, 1}, {18, 0, 4}, {19, 0, 1}, {20, 0, 1}, {22, 0, 1}, {23, 0, 6},
+  {24, 0, 1}, {25, 0, 1}, {26, 0, 6}, {29, 0, 15}, {29, 1, 8}, {30, 0, 7}, {32, 0, 30}, {33, 0, 30},
+  {34, 0, 7}, {35, 0, 11}, {36, 0, 86}, {54, 0, 1}, {55, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1},
+  {104, 0, -1}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1},
+  {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 4}, {173, 0, 4}, {174, 0, 12},
+  {175, 0, 12}, {181, 0, 4}, {182, 0, 4}, {184, 0, 1}, {195, 0, -1}, {208, 0, 198}, {0, 0, 20}, {2, 0, -1},
+  {6, 0, 100}, {7, 0, 100}, {11, 0, 50}, {12, 0, 30}, {17, 0, 10}, {18, 0, 6}, {19, 0, 11}, {21, 0, 10},
+  {23, 0, 20}, {24, 0, 25}, {25, 0, 2}, {26, 0, 1}, {29, 0, 6}, {31, 0, 500}, {32, 0, 329}, {33, 0, 329},
+  {35, 0, 56}, {36, 0, 135}, {39, 0, 1}, {47, 0, 1}, {48, 0, 1}, {50, 0, 1}, {51, 0, 1}, {52, 0, 1},
+  {58, 0, 1}, {76, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {104, 0, 2}, {116, 0, -99}, {117, 0, -99},
+  {118, 0, -99}, {119, 0, -99}, {120, 0, -99}, {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1},
+  {170, 0, -1}, {171, 0, 1}, {172, 0, 8}, {173, 0, 8}, {174, 0, 12}, {175, 0, 12}, {181, 0, 8}, {182, 0, 8},
+  {184, 0, 1}, {195, 0, -1}, {208, 0, 199}, {0, 0, 20}, {2, 0, -1}, {6, 0, 100}, {7, 0, 100}, {11, 0, 50},
+  {12, 0, 30}, {17, 0, 6}, {18, 0, 10}, {19, 0, 18}, {21, 0, 12}, {23, 0, 19}, {24, 0, 32}, {25, 0, 1},
+  {26, 0, 1}, {29, 0, 6}, {31, 0, 800}, {32, 0, 550}, {33, 0, 550}, {35, 0, 77}, {36, 0, 112}, {39, 0, 1},
+  {44, 0, 1}, {50, 0, 1}, {58, 0, 1}, {75, 0, 1}, {80, 0, -1}, {87, 0, -1}, {94, 0, -1}, {99, 0, 137},
+  {100, 0, 3}, {101, 0, 3}, {104, 0, 3}, {116, 0, -99}, {117, 0, -99}, {118, 0, -99}, {119, 0, -99}, {120, 0, -99},
+  {121, 0, -99}, {159, 0, 1}, {160, 0, 1}, {161, 0, -1}, {169, 0, -1}, {170, 0, -1}, {171, 0, 1}, {172, 0, 10},
+  {173, 0, 10}, {174, 0, 12}, {175, 0, 12}, {181, 0, 10}, {182, 0, 10}, {184, 0, 1}, {195, 0, -1}, {208, 0, 200},
+};
+static const int32_t UNIT_TEMPLATE_START[UNIT_TEMPLATE_ROWS+1] = { 0, 46, 93, 143, 193, 245, 292, 342, 393, 447, 496, 547, 596, 648, 701, 752, 806, 861, 911, 964, 1017, 1066, 1112, 1162, 1215, 1268, 1323, 1371, 1426, 1479, 1531, 1584, 1633, 1690, 1744, 1791, 1838, 1889, 1940, 1991, 2042, 2093, 2146, 2196, 2253, 2298, 2347, 2391, 2440, 2489, 2541, 2597, 2652, 2702, 2749, 2800, 2853, 2901, 2948, 3000, 3051, 3104, 3160, 3215, 3264, 3318, 3369, 3415, 3466, 3516, 3569, 3627, 3683, 3733, 3780, 3831, 3884, 3932, 3982, 4033, 4081, 4135, 4189, 4235, 4279, 4328, 4377, 4426, 4476, 4525, 4570, 4620, 4676, 4733, 4785, 4836, 4881, 4931, 4981, 5031, 5087, 5133, 5186, 5237, 5288, 5332, 5381, 5433, 5482, 5539, 5594, 5644, 5696, 5745, 5798, 5842, 5891, 5940, 5990, 6039, 6088, 6133, 6183, 6233, 6284, 6341, 6388, 6438, 6485, 6537, 6592, 6648, 6703, 6750, 6802, 6851, 6905, 6956, 7000, 7048, 7096, 7147, 7195, 7250, 7305, 7355, 7406, 7455, 7499, 7548, 7597, 7653, 7701, 7748, 7798, 7847, 7894, 7943, 7998, 8051, 8102, 8150, 8200, 8254, 8304, 8354, 8405, 8460, 8512, 8560, 8613, 8667, 8724, 8782, 8845, 8895, 8944, 8993, 9045, 9100, 9147, 9198, 9246, 9292, 9343, 9396, 9453, 9500, 9549, 9599, 9650, 9701, 9752, 9803, 9856, 9908, 9963, 10016, 10065, 10118, 10171, 10224 };
+
+// The startup globals (CASTER_NATIVE_VARS) and the script constants
+// (CASTER_NATIVE_SCRIPT_CONSTANTS).
+#define VAR_MAXLEVEL 9
+#define VAR_MAXNORMALLEVEL 4
+static const int32_t VAR_EXPTOLEVEL[20] = { 0, 30, 80, 180, 300, 550, 900, 1400, 2000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+#define CAS_ALCHEMY 1
+#define CAS_RCBARBARIAN 0
+#define CAS_CEPHILSTONE 27
+#define CAS_CEEVILPRESENCE 4
+#define CAS_BALCHEMISTGUILD 19
+#define CAS_OREMITHRIL 4
+#define CAS_OREADAMANTIUM 3
+#define CAS_OREORIHALCON 5
+#define CAS_GEDOOMMASTERY 12
+#define CAS_CEALTAROFBATTLE 25
+#define CAS_BWARCOLLEGE 7
+#define CAS_BBARRACKS 3
+#define CAS_ENCMAGIC 1
+#define CAS_ENCMITHRIL 2
+#define CAS_ENCADAMANT 3
+#define CAS_ENCORIHALCON 4
+#define CAS_ABASE 1
+#define CAS_ALEVEL 26
+
+// The preparation input's list lengths (CASTER_NATIVE_DECLARATIONS.limits).
+#define CASTER_CITY_BUILDINGS 100
+#define CASTER_CITY_ENCHANTMENTS 100
+#define CASTER_STATED_TILES 21
+#define CASTER_PLAYERS 2
+
+// The tile, the preparation input and the engine state
+// (CASTER_NATIVE_PREPARATION_STRUCTS).
+
+typedef struct {
+  int32_t ore;                           // ore
+  int32_t city_count;                    // city_count
+  int16_t x;                             // x
+  int16_t y;                             // y
+  int8_t plane;                          // plane
+  uint8_t corrupted;                     // corrupted
+} CasterTile;
+_Static_assert(sizeof(CasterTile)==16,"CasterTile size");
+_Static_assert(__builtin_offsetof(CasterTile,ore)==0,"CasterTile.ore");
+_Static_assert(__builtin_offsetof(CasterTile,city_count)==4,"CasterTile.city_count");
+_Static_assert(__builtin_offsetof(CasterTile,x)==8,"CasterTile.x");
+_Static_assert(__builtin_offsetof(CasterTile,y)==10,"CasterTile.y");
+_Static_assert(__builtin_offsetof(CasterTile,plane)==12,"CasterTile.plane");
+_Static_assert(__builtin_offsetof(CasterTile,corrupted)==13,"CasterTile.corrupted");
+
+typedef struct {
+  int32_t experience;                    // experience
+  CasterTile tiles[21];                  // tiles
+  int16_t type;                          // type
+  int16_t city_x;                        // city_x
+  int16_t city_y;                        // city_y
+  int16_t plane_size_x;                  // plane_size_x
+  int16_t plane_size_y;                  // plane_size_y
+  uint8_t card;                          // card
+  uint8_t city;                          // city
+  int8_t city_race;                      // city_race
+  int8_t city_owner;                     // city_owner
+  int8_t city_plane;                     // city_plane
+  uint8_t building_count;                // building_count
+  uint8_t buildings[100];                // buildings
+  uint8_t enchantment_count;             // enchantment_count
+  uint8_t enchantments[100];             // enchantments
+  int8_t enchantment_values[100];        // enchantment_values
+  uint8_t tile_count;                    // tile_count
+  uint8_t retorts[36];                   // retorts
+  uint8_t globals[200];                  // globals
+} CasterPreparation;
+_Static_assert(sizeof(CasterPreparation)==896,"CasterPreparation size");
+_Static_assert(__builtin_offsetof(CasterPreparation,experience)==0,"CasterPreparation.experience");
+_Static_assert(__builtin_offsetof(CasterPreparation,tiles)==4,"CasterPreparation.tiles");
+_Static_assert(__builtin_offsetof(CasterPreparation,type)==340,"CasterPreparation.type");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_x)==342,"CasterPreparation.city_x");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_y)==344,"CasterPreparation.city_y");
+_Static_assert(__builtin_offsetof(CasterPreparation,plane_size_x)==346,"CasterPreparation.plane_size_x");
+_Static_assert(__builtin_offsetof(CasterPreparation,plane_size_y)==348,"CasterPreparation.plane_size_y");
+_Static_assert(__builtin_offsetof(CasterPreparation,card)==350,"CasterPreparation.card");
+_Static_assert(__builtin_offsetof(CasterPreparation,city)==351,"CasterPreparation.city");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_race)==352,"CasterPreparation.city_race");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_owner)==353,"CasterPreparation.city_owner");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_plane)==354,"CasterPreparation.city_plane");
+_Static_assert(__builtin_offsetof(CasterPreparation,building_count)==355,"CasterPreparation.building_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,buildings)==356,"CasterPreparation.buildings");
+_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_count)==456,"CasterPreparation.enchantment_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,enchantments)==457,"CasterPreparation.enchantments");
+_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_values)==557,"CasterPreparation.enchantment_values");
+_Static_assert(__builtin_offsetof(CasterPreparation,tile_count)==657,"CasterPreparation.tile_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,retorts)==658,"CasterPreparation.retorts");
+_Static_assert(__builtin_offsetof(CasterPreparation,globals)==694,"CasterPreparation.globals");
+
+typedef struct {
+  Rec_GD GD;                             // GD
+  Rec_Vars Vars;                         // the combat square cells
+  Rec_BaseUnits BaseUnits[2];            // GD.BaseUnits[1..2]
+  Rec_Units Units[2];                    // GD.Units[1..2]
+  Rec_Cities Cities;                     // GD.Cities[1]
+  Rec_Wizards Wizards[2];                // GD.Wizards[0..1]
+  Rec_Map Map[21];                       // the stated tiles of GD.Map
+  Rec_TileCityCount TileCityCount[21];   // the stated tiles of @Vars@TileCityCount
+  int32_t tile_count;                    // the stated tiles
+} CasterEngineState;
+_Static_assert(sizeof(CasterEngineState)==8280,"CasterEngineState size");
+_Static_assert(__builtin_offsetof(CasterEngineState,GD)==0,"CasterEngineState.GD");
+_Static_assert(__builtin_offsetof(CasterEngineState,Vars)==20,"CasterEngineState.Vars");
+_Static_assert(__builtin_offsetof(CasterEngineState,BaseUnits)==40,"CasterEngineState.BaseUnits");
+_Static_assert(__builtin_offsetof(CasterEngineState,Units)==3624,"CasterEngineState.Units");
+_Static_assert(__builtin_offsetof(CasterEngineState,Cities)==7208,"CasterEngineState.Cities");
+_Static_assert(__builtin_offsetof(CasterEngineState,Wizards)==7432,"CasterEngineState.Wizards");
+_Static_assert(__builtin_offsetof(CasterEngineState,Map)==7688,"CasterEngineState.Map");
+_Static_assert(__builtin_offsetof(CasterEngineState,TileCityCount)==8024,"CasterEngineState.TileCityCount");
+_Static_assert(__builtin_offsetof(CasterEngineState,tile_count)==8276,"CasterEngineState.tile_count");
