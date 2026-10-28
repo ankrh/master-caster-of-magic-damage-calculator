@@ -139,7 +139,10 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 //   (`Units.RecalculateUnits.pas`, region c); `@Vars@MaxCombatEnchantments` and
 //   `@Vars@ShipNonCorporealWalk`, which `CombatInitialize` and `InitIncombatStatus` read
 //   (`F459.1.evidence.md`, R10, R13); and `@Vars@ImmolationWebBurn` and
-//   `@Vars@HerbMasteryCombatHeal`, which `CombatEndTurn` reads (`F857.1.evidence.md`).
+//   `@Vars@HerbMasteryCombatHeal`, which `CombatEndTurn` reads (`F857.1.evidence.md`); and the globals the click's
+//   routines read (`Combat.ApplyAttack.pas`, `Combat.ResolutionHelpers.pas` and
+//   `Combat.DamageHandling.pas`, var sections), with `@Vars@SpellTable[0]`'s Poison, Fire and Cold
+//   tags, which `EffectiveDefense` reads for an `ApplyAttack` call's spell ID 0.
 const CASTER_NATIVE_UNIT_TEMPLATES = (() => {
   const rows = COM2_UNIT_TYPES.map((row, t) => {
     if (row.type !== t) throw new Error(`Native templates: row ${t} is type ${row.type}.`);
@@ -200,7 +203,18 @@ const CASTER_NATIVE_VARS = (() => {
       'BreakthroughDefenseBonus2', 'BreakthroughAttackBonus3', 'BreakthroughDefenseBonus3',
       'EntangleMovePenalty', 'TerrorHitchancePenalty', 'MaxCombatEnchantments',
       'ShipNonCorporealWalk', 'ImmolationWebBurn', 'HerbMasteryCombatHeal'].map(name =>
-      [`VAR_${name.toUpperCase()}`, scalar(`@Vars@${name}`)])) });
+      [`VAR_${name.toUpperCase()}`, scalar(`@Vars@${name}`)])),
+    ...Object.fromEntries(['PoisonSavePenalty', 'DoomDamagePercentage', 'SupernaturalStarts',
+      'SupernaturalRatio', 'MysticSurgeToDefPenalty', 'BlurDamageReduction',
+      'InvisibilitydamageReduction', 'BlurInvisibilityTotalReduction',
+      'InvulnerabilityDamagereduction', 'BloodsuckerDamage', 'BloodsuckerHealing',
+      'CityWallDefBonus', 'CityWallBrokenDefBonus', 'WeaponImmunityDefenseBonus', 'ToDefendCap',
+      'ToDefendCappedValue', 'ResistElementsResistBonus', 'BlessResistBonus', 'ResistMagicBonus',
+      'LargeShieldBonus', 'ResistElementsDefenseBonus', 'ElementalArmorDefenseBonus',
+      'CCIrrecoverable', 'DebugGod'].map(name => [`VAR_${name.toUpperCase()}`,
+      scalar(`@Vars@${name}`)])),
+    ...Object.fromEntries(['Poison', 'Fire', 'Cold'].map(tag => [
+      `VAR_SPELLTABLE0_${tag.toUpperCase()}`, scalar(`@Vars@SpellTable[0].${tag}`)])) });
 })();
 
 // --- The script constants ---

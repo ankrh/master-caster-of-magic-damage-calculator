@@ -437,6 +437,19 @@ const COM2_VARS = {
   "@Vars@ShipNonCorporealWalk": 0,
   "@Vars@ImmolationWebBurn": 4,
   "@Vars@HerbMasteryCombatHeal": 2,
+  "@Vars@ToDefendCap": 15,
+  "@Vars@ToDefendCappedValue": 30,
+  "@Vars@ResistElementsResistBonus": 4,
+  "@Vars@BlessResistBonus": 5,
+  "@Vars@ResistMagicBonus": 5,
+  "@Vars@LargeShieldBonus": 3,
+  "@Vars@ResistElementsDefenseBonus": 4,
+  "@Vars@ElementalArmorDefenseBonus": 12,
+  "@Vars@CCIrrecoverable": 2,
+  "@Vars@DebugGod": 0,
   "@Vars@Rangedtypedata.Ismagic": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  "@Vars@Rangedtypedata.IsMissile": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  "@Vars@Rangedtypedata.IsMissile": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "@Vars@SpellTable[0].Poison": 0,
+  "@Vars@SpellTable[0].Fire": 0,
+  "@Vars@SpellTable[0].Cold": 0
 };

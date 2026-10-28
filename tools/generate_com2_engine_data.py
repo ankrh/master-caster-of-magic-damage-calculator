@@ -29,7 +29,8 @@ finding (`Reference docs/CoM2 data tables.md`, *CoM2 templates: Trolls, Draconia
     experience and level globals of `F854.1.evidence.md` (`GameInitialize`, slots below), and the
     level-bonus tables `@Init@LoadLevelBonusINI` fills (`D21.evidence.md`, *Table loading*,
     `array[1..20] of Integer` each, as lists), and the globals `RecalculateUnits` and its callees
-    read (RECALCULATION_GLOBALS, RANGED_TYPES). A cited slot must hold its symbol's address.
+    read (RECALCULATION_GLOBALS, RANGED_TYPES), and the click's (ATTACK_GLOBALS, SPELL_ZERO_TAGS).
+    A cited slot must hold its symbol's address.
 
 The machine answers `GetPrivateProfileStringW` from `parse_ini`, not from Windows. The run halts
 where the two could differ on the shipped files: a section stated twice, a key stated twice in a
@@ -119,6 +120,25 @@ RECALCULATION_GLOBALS = (
     (0x70974C, '@Vars@ImmolationWebBurn', 'integer'),
     (0x709714, '@Vars@HerbMasteryCombatHeal', 'integer'),
 )
+# The globals the click's routines read through pointer slots that `F855.evidence.md`'s binding
+# table does not list (`Combat.ResolutionHelpers.pas` and `Combat.DamageHandling.pas`, var
+# sections; `Combat.ResolutionHelpers.R5.2e.evidence.md`, `Combat.DamageHandling.R5.2f.evidence.md`).
+ATTACK_GLOBALS = (
+    (0x70A284, '@Vars@ToDefendCap', 'integer'),
+    (0x7099EC, '@Vars@ToDefendCappedValue', 'integer'),
+    (0x7099E8, '@Vars@ResistElementsResistBonus', 'integer'),
+    (0x708F50, '@Vars@BlessResistBonus', 'integer'),
+    (0x70A20C, '@Vars@ResistMagicBonus', 'integer'),
+    (0x70920C, '@Vars@LargeShieldBonus', 'integer'),
+    (0x708BA0, '@Vars@ResistElementsDefenseBonus', 'integer'),
+    (0x70A264, '@Vars@ElementalArmorDefenseBonus', 'integer'),
+    (0x708BF4, '@Vars@CCIrrecoverable', 'integer'),
+    (0x708A54, '@Vars@DebugGod', 'boolean'),
+)
+# `@Vars@SpellTable[0]`'s tag bytes, which `EffectiveDefense` reads for an `ApplyAttack` call's spell
+# ID 0 (+$55 Poison, +$56 Fire, +$57 Cold; `Combat.ResolutionHelpers.R5.2e.evidence.md`), stated as
+# `@Vars@SpellTable[0].<member>`.
+SPELL_ZERO_TAGS = ('@Vars@SpellTable', (('Poison', 0x55), ('Fire', 0x56), ('Cold', 0x57)))
 T_BOOLEAN = 0x30   # TD32 type index of `Boolean`
 # `@Vars@Rangedtypedata` (slot $70A144): 16-byte entries, 1-based, of which
 # `@Units@Ismagicalranged` reads byte +$0D and `@Units@Ismissileranged` byte +$0C for rt in 1..100
@@ -220,7 +240,7 @@ def loaded_vars(m, data):
         raise SystemExit('the level-bonus tables are not of one TD32 type')
     for name in bonus:
         out[name] = read_var(m, data, name, LEVEL_BONUS_COUNT)
-    for slot, name, kind in RECALCULATION_GLOBALS:
+    for slot, name, kind in RECALCULATION_GLOBALS + ATTACK_GLOBALS:
         if name not in data:
             raise SystemExit(f'no TD32 data symbol {name}')
         a, tix = data[name]
@@ -241,6 +261,14 @@ def loaded_vars(m, data):
         if any(f > 1 for f in flags):
             raise SystemExit(f'{name}: an {field} byte is neither 0 nor 1')
         out[f'{name}.{field}'] = flags
+    name, members = SPELL_ZERO_TAGS
+    if name not in data:
+        raise SystemExit(f'no TD32 data symbol {name}')
+    for field, member in members:
+        tag = m.read(data[name][0] + member, 1)[0]
+        if tag > 1:
+            raise SystemExit(f'{name}[0].{field} is neither 0 nor 1')
+        out[f'{name}[0].{field}'] = tag
     return out
 
 

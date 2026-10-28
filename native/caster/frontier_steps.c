@@ -1,8 +1,512 @@
-// The Caster step driver of the solver core (native/solver_core/), included after it: the start of
-// a run. The card sink (native/solver_core/card.c) is not part of the Caster module.
+// The Caster step driver of the solver core (native/solver_core/), included after it: the kernel of
+// one `ApplyAttack` call on a frontier row, its scratch buffers, and the start of a run. The card
+// sink (native/solver_core/card.c) is not part of the Caster module.
 // Part of the engine module; included by native/caster/engine.c, not compiled alone.
 
-// The Caster start of a run (frontier_start). A card run halts: the module has no card sink.
+// One `ApplyAttack` call's outcome on a row: its result's damage by kind, the attacker's row words
+// after the call's heals (`Combatheal` writes the healer's record inside the call,
+// `Combat.ApplyAttack.pas`:515, :637), and its probability.
+typedef struct {
+  int64_t kind[FRONTIER_OUTCOME_KINDS];
+  int64_t attacker[SIDE_WORDS];
+  double probability;
+} CallOutcome;
+// A list of call outcomes, each distinct by its damage and attacker words, found through an
+// open-addressed table of `slot_count` indices + 1 that doubles before it is half full.
+typedef struct {
+  BUFFER(CallOutcome) list;
+  int32_t *slots;
+  int32_t count,slot_count;
+} CallTable;
+// An attacker's row words after a run of Life Steal heals, with the drained damage the heals'
+// margins add to the result's undead kind.
+typedef struct { int64_t attacker[SIDE_WORDS],undead; double probability; } DrainPath;
+
+// The Caster kernels' scratch buffers, in the arena, emptied per run (frontier_engine_start).
+typedef struct {
+  Doubles hit,block,blur,first,spill,trans,chain[2],totals,poison,alive,kills,touch,f00[2],f08,work;
+  BUFFER(int64_t) trans_inc,trans_top;
+  BUFFER(int32_t) trans_start;
+  BUFFER(DrainPath) drain[2];
+  CallTable target,out;
+} CasterKernelScratch;
+static CasterKernelScratch kernel;
+
+// The Caster start of a run (frontier_start): the kernels' buffers emptied. A card run halts: the
+// module has no card sink.
 static void frontier_engine_start(int card_run){
+  kernel=(CasterKernelScratch){0};
   if(card_run)NOT_PORTED("the Caster module's card sink");
+}
+
+static uint32_t call_hash(const int64_t *kind,const int64_t *attacker){
+  uint32_t h=2166136261u;
+  for(int i=0;i<FRONTIER_OUTCOME_KINDS+SIDE_WORDS;i++){
+    uint64_t value=(uint64_t)(i<FRONTIER_OUTCOME_KINDS?kind[i]:attacker[i-FRONTIER_OUTCOME_KINDS]);
+    h=(h^(uint32_t)value)*16777619u;
+    h=(h^(uint32_t)(value>>32))*16777619u;
+  }
+  return h;
+}
+static void call_clear(CallTable *t){
+  t->count=0;
+  for(int32_t i=0;i<t->slot_count;i++)t->slots[i]=0;
+}
+// Adds probability `p` to the outcome of damage `kind` and attacker words `attacker` in `t`.
+static SolveStatus call_add(CallTable *t,const int64_t *kind,const int64_t *attacker,double p){
+  if(p==0)return SOLVE_OK;
+  if(t->slot_count){
+    int32_t mask=t->slot_count-1,slot=(int32_t)(call_hash(kind,attacker)&(uint32_t)mask);
+    for(;t->slots[slot];slot=(slot+1)&mask){
+      CallOutcome *o=&t->list.at[t->slots[slot]-1];
+      int same=1;
+      for(int i=0;i<FRONTIER_OUTCOME_KINDS&&same;i++)same=o->kind[i]==kind[i];
+      for(int i=0;i<SIDE_WORDS&&same;i++)same=o->attacker[i]==attacker[i];
+      if(same){o->probability+=p;return SOLVE_OK;}
+    }
+  }
+  SolveStatus status=buffer_fit(t->list,(int64_t)t->count+1);
+  if(status)return status;
+  if(((int64_t)t->count+1)*2>t->slot_count){
+    int64_t grown=t->slot_count?(int64_t)t->slot_count*2:1024;
+    if(grown>INT32_MAX)return SOLVE_CAPACITY;
+    int32_t *slots=arena_allocate((uint64_t)grown*sizeof *slots),mask=(int32_t)grown-1;
+    if(!slots)return SOLVE_CAPACITY;
+    for(int32_t i=0;i<=mask;i++)slots[i]=0;
+    for(int32_t n=0;n<t->count;n++){
+      int32_t slot=(int32_t)(call_hash(t->list.at[n].kind,t->list.at[n].attacker)&(uint32_t)mask);
+      while(slots[slot])slot=(slot+1)&mask;
+      slots[slot]=n+1;
+    }
+    t->slots=slots;t->slot_count=(int32_t)grown;
+  }
+  CallOutcome *o=&t->list.at[t->count];
+  for(int i=0;i<FRONTIER_OUTCOME_KINDS;i++)o->kind[i]=kind[i];
+  for(int i=0;i<SIDE_WORDS;i++)o->attacker[i]=attacker[i];
+  o->probability=p;
+  int32_t mask=t->slot_count-1,slot=(int32_t)(call_hash(kind,attacker)&(uint32_t)mask);
+  while(t->slots[slot])slot=(slot+1)&mask;
+  t->slots[slot]=++t->count;
+  return SOLVE_OK;
+}
+
+// The words of `ResistanceRoll` at threshold `save` returning more than 0: `Random(10) + 1 > save`,
+// the faces v >= save of `Random(10)` ($00595D1A..$00595D48).
+static RandomWords resistance_fail_words(int64_t save){
+  return RANDOM_WORDS-Random_words_below(10,save);
+}
+// The words of `ResistanceRoll` at threshold `save` returning the margin `m` >= 1: the face
+// save + m - 1 of `Random(10)`.
+static RandomWords resistance_margin_words(int64_t save,int64_t m){
+  int64_t v=save+m-1;
+  return v<0||v>9?0:Random_face_words(10,v);
+}
+// The words of `Random(100) < bound`.
+static RandomWords percent_words(int64_t bound){
+  return Random_words_below(100,bound);
+}
+// The distribution of `rolls` independent rolls each succeeding on `words`, in `out` (rolls + 1
+// entries); none where `rolls` <= 0.
+static SolveStatus successes(Doubles *out,int64_t rolls,RandomWords words){
+  if(rolls<0)rolls=0;
+  if(rolls>INT32_MAX-1)return SOLVE_CAPACITY;
+  SolveStatus status=buffer_fit(*out,rolls+1);
+  if(status)return status;
+  binomial((int)rolls,words_probability(words),out->at);
+  return SOLVE_OK;
+}
+
+// `@Units@DefenseRoll(def, todef)`'s blocks ($00595E7C..$00595EE9), in kernel.block, def + 1
+// entries (one where def <= 0): its dice past `ToDefendCap` roll at `ToDefendCappedValue` where
+// To Defend exceeds it ($00595E9E..$00595EBD).
+static SolveStatus defense_pmf(int64_t def,int64_t todef,int64_t *dice){
+  if(def<0)def=0;
+  if(def>INT32_MAX-1)return SOLVE_CAPACITY;
+  SolveStatus status=buffer_fit(kernel.block,def+1);
+  if(status)return status;
+  int64_t near=def<VAR_TODEFENDCAP?def:VAR_TODEFENDCAP;
+  if(near<0)near=0;
+  double *out=kernel.block.at;
+  binomial((int)near,words_probability(percent_words(todef)),out);
+  for(int64_t k=near+1;k<=def;k++)out[k]=0;
+  double p=words_probability(percent_words(todef>VAR_TODEFENDCAPPEDVALUE?
+    VAR_TODEFENDCAPPEDVALUE:todef));
+  for(int64_t die=near;die<def;die++)for(int64_t k=die+1;k>=0;k--)
+    out[k]=out[k]*(1-p)+(k?out[k-1]*p:0);
+  *dice=def;
+  return SOLVE_OK;
+}
+
+// `Round(x / 100.0)` of an integer x: `@System@@ROUND` rounds to nearest, ties to even
+// ($005B2ED9..$005B2F1E; `Reference docs/CoM2 data tables.md`, *Supernatural minimum damage*).
+static int64_t round_hundredths(int64_t x){
+  int64_t q=x/100,r=x%100;
+  if(r>50||(r==50&&(q&1)))q++;
+  else if(r<-50||(r==-50&&(q&1)))q--;
+  return q;
+}
+
+// One figure's strike ($005B2E6F..$005B3145) up to its spill loop: dam2's distribution, in
+// kernel.first, over 0..*dmax, and the damage the Doom arm adds to TotalDamage before it.
+static SolveStatus strike_first(const ApplyAttackCall *c,int64_t def_dice,int64_t *dmax,
+                                int64_t *offset){
+  SolveStatus status;
+  if(c->doom){
+    // The Doom arm: dam2 := 0 and TotalDamage gains the Doom damage ($005B2E76..$005B2EAF).
+    if((status=buffer_fit(kernel.first,1)))return status;
+    kernel.first.at[0]=1;*dmax=0;*offset=c->doom_damage;
+    return SOLVE_OK;
+  }
+  int64_t atk=c->atk<0?0:c->atk;
+  // `AttackRoll(atk, tohit)` ($00595E24..$00595E7C): each die hits on `Random(100) < tohit`, To Hit
+  // floored at 10.
+  if((status=successes(&kernel.hit,atk,percent_words(c->tohit<10?10:c->tohit))))return status;
+  int64_t top=atk;
+  for(int64_t h=0;h<=atk;h++){
+    int64_t sd=round_hundredths(checked_mul(h-VAR_SUPERNATURALSTARTS,VAR_SUPERNATURALRATIO,
+      "ApplyAttack: the Supernatural product overflows."));
+    if(c->supernatural&&sd>top)top=sd;
+  }
+  if(top>INT32_MAX-1)return SOLVE_CAPACITY;
+  if((status=buffer_fit(kernel.first,top+1))||(status=buffer_fit(kernel.work,atk+1)))return status;
+  double *first=kernel.first.at,*hit=kernel.hit.at;
+  for(int64_t d=0;d<=top;d++)first[d]=0;
+  for(int64_t h=0;h<=atk;h++)if(hit[h]>0){
+    // Blur and Invisibility's loop removes each of the dam3 hits on `Random(100) < redper`
+    // ($005B2FD7..$005B3010).
+    double *left=kernel.work.at;
+    for(int64_t n=0;n<=h;n++)left[n]=0;
+    if(c->redper>0&&h>0){
+      if((status=successes(&kernel.blur,h,percent_words(c->redper))))return status;
+      for(int64_t r=0;r<=h;r++)left[h-r]=kernel.blur.at[r];
+    }else left[h]=1;
+    int64_t sd=round_hundredths((h-VAR_SUPERNATURALSTARTS)*VAR_SUPERNATURALRATIO);
+    for(int64_t n=0;n<=h;n++)if(left[n]>0)for(int64_t b=0;b<=def_dice;b++){
+      double w=hit[h]*left[n]*kernel.block.at[b];
+      if(w==0)continue;
+      int64_t d=n-b-c->invulnerability;                         // $005B3018..$005B3066
+      if(d<0)d=0;                                               // $005B3066..$005B3071
+      if(c->supernatural&&d<sd)d=sd;                            // $005B3075..$005B308E
+      first[d]+=w;
+    }
+  }
+  *dmax=top;*offset=0;
+  return SOLVE_OK;
+}
+
+// The spill loop from a front figure of no damage ($005B309E..$005B3145, `topfdam` 0): for each
+// dam2 d in 0..dmax, the distribution of the spills it books and the remainder it leaves, in
+// kernel.spill at [(d * (spills + 1) + n) * (hp + 1) + t], n spills of hp and remainder t.
+static SolveStatus spill_build(const ApplyAttackCall *c,int64_t hp,int64_t dmax,int64_t def_dice,
+                               int64_t spills){
+  int64_t stride=(spills+1)*(hp+1);
+  int64_t size=(dmax+1)*stride;
+  if(size>INT32_MAX)return SOLVE_CAPACITY;
+  SolveStatus status=buffer_fit(kernel.spill,size);
+  if(status)return status;
+  double *g=kernel.spill.at;
+  for(int64_t i=0;i<size;i++)g[i]=0;
+  for(int64_t d=0;d<=dmax;d++){
+    double *gd=g+d*stride;
+    if(d<=hp){gd[d]=1;continue;}
+    // `while dam2 + topfdam > enemyhpperfigure`: the front figure's hp booked, and a fresh
+    // DefenseRoll and Invulnerability off the rest ($005B30A0..$005B3130).
+    for(int64_t b=0;b<=def_dice;b++){
+      double w=kernel.block.at[b];
+      if(w==0)continue;
+      int64_t rest=d-hp-b-c->invulnerability;
+      if(rest<0)rest=0;
+      const double *gr=g+rest*stride;
+      for(int64_t n=0;n<spills;n++)for(int64_t t=0;t<=hp;t++)
+        gd[(n+1)*(hp+1)+t]+=w*gr[n*(hp+1)+t];
+    }
+  }
+  return SOLVE_OK;
+}
+
+// One figure's strike from a front figure of `top` damage, as a list in kernel.trans_inc,
+// trans_top and trans (from `*start`, `*count` entries): the damage it adds to TotalDamage, the
+// `topfdam := dam2` it leaves ($005B3158), and its probability.
+static SolveStatus strike_from(const ApplyAttackCall *c,int64_t hp,int64_t top,int64_t dmax,
+  int64_t offset,int64_t def_dice,int64_t spills,int32_t start,int32_t *count){
+  int64_t stride=(spills+1)*(hp+1);
+  int32_t n=0;
+  SolveStatus status;
+  for(int64_t d=0;d<=dmax;d++){
+    double w=kernel.first.at[d];
+    if(w==0)continue;
+    if(d+top<=hp){
+      // No spill: TotalDamage gains dam2 and topfdam := dam2 ($005B3145..$005B315B).
+      if((status=buffer_fit(kernel.trans,(int64_t)start+n+1))||
+        (status=buffer_fit(kernel.trans_inc,(int64_t)start+n+1))||
+        (status=buffer_fit(kernel.trans_top,(int64_t)start+n+1)))return status;
+      kernel.trans.at[start+n]=w;kernel.trans_inc.at[start+n]=offset+d;
+      kernel.trans_top.at[start+n]=d;n++;
+      continue;
+    }
+    // The first spill books the rest of the front figure, hp - topfdam
+    // ($005B30A0..$005B30E3), then topfdam := 0.
+    for(int64_t b=0;b<=def_dice;b++){
+      double wb=w*kernel.block.at[b];
+      if(wb==0)continue;
+      int64_t rest=d-hp+top-b-c->invulnerability;
+      if(rest<0)rest=0;
+      if(rest>dmax)return SOLVE_INVALID_DESCRIPTOR;
+      const double *gr=kernel.spill.at+rest*stride;
+      for(int64_t s=0;s<=spills;s++)for(int64_t t=0;t<=hp;t++){
+        double p=wb*gr[s*(hp+1)+t];
+        if(p==0)continue;
+        if((status=buffer_fit(kernel.trans,(int64_t)start+n+1))||
+          (status=buffer_fit(kernel.trans_inc,(int64_t)start+n+1))||
+          (status=buffer_fit(kernel.trans_top,(int64_t)start+n+1)))return status;
+        kernel.trans.at[start+n]=p;
+        kernel.trans_inc.at[start+n]=offset+hp-top+s*hp+t;
+        kernel.trans_top.at[start+n]=t;n++;
+      }
+    }
+  }
+  *count=n;
+  return SOLVE_OK;
+}
+
+// The figure loop's Destruction and touch chain on Result.field_00 ($005B29A6..$005B2DC8): from
+// the distribution in kernel.f00[*bank] over 0..*width - 1, each of `figures` figures adds
+// HpPerFigure on each failed Exorcise and Stoning Touch roll, then a failed Destruction roll
+// assigns field_00 := 150 ($005B2DC2).
+static SolveStatus f00_chain(const ApplyAttackCall *c,int64_t hp,int64_t figures,int32_t *bank,
+                             int64_t *width){
+  double pe=c->exorcise?words_probability(resistance_fail_words(c->exorcise_save)):0;
+  double ps=c->stoningtouch?words_probability(resistance_fail_words(c->stoningtouch_save)):0;
+  double pd=c->destruction?words_probability(resistance_fail_words(c->destruction_save)):0;
+  SolveStatus status;
+  for(int64_t f=0;f<figures;f++){
+    int64_t next=*width+2*hp;
+    if(next<151)next=151;
+    if(next>INT32_MAX)return SOLVE_CAPACITY;
+    int32_t to=1-*bank;
+    if((status=buffer_fit(kernel.f00[to],next))||(status=buffer_fit(kernel.f00[*bank],next)))
+      return status;
+    double *src=kernel.f00[*bank].at,*dst=kernel.f00[to].at;
+    for(int64_t v=*width;v<next;v++)src[v]=0;
+    for(int64_t v=0;v<next;v++)dst[v]=0;
+    for(int64_t v=0;v<*width;v++)if(src[v]>0){
+      double w=src[v];
+      double e[2]={1-pe,pe},s[2]={1-ps,ps};
+      for(int i=0;i<2;i++)for(int j=0;j<2;j++){
+        double p=w*e[i]*s[j];
+        if(p==0)continue;
+        dst[150]+=p*pd;
+        dst[v+(i+j)*hp]+=p*(1-pd);
+      }
+    }
+    *width=next;*bank=to;
+  }
+  return SOLVE_OK;
+}
+
+// The outcomes of one `ApplyAttack` call of `c` with `figs` attacking figures, on a row whose
+// attacker side `as` has words `attacker` and whose target side `ts` has words `target`: in
+// *outcomes, *count of them, which hold until the next call. `immolation` lists the `DamageSpell`
+// outcomes of Immolation's call ($005B2527) against the target, `immolation_count` of them, where
+// c->immolation; its dice are its own. SOLVE_NATIVE_GAP where the call divides by zero or its
+// spill loop does not end, on any outcome of nonzero probability.
+static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,int as,const int64_t *attacker,
+  int ts,const int64_t *target,int64_t figs,const FrontierOutcome *immolation,
+  int32_t immolation_count,const CallOutcome **outcomes,int32_t *count){
+  SolveStatus status;
+  int64_t zero[FRONTIER_OUTCOME_KINDS]={0};
+  call_clear(&kernel.out);
+  *outcomes=0;*count=0;
+  int64_t top;
+  if(TopFigureDamage(ts,target,&top))return SOLVE_NATIVE_GAP;   // $005B199E
+  if(c->exits||figs<=0){                                        // $005B19D9..$005B19DD
+    if((status=call_add(&kernel.out,zero,attacker,1)))return status;
+    *outcomes=kernel.out.list.at;*count=kernel.out.count;
+    return SOLVE_OK;
+  }
+  if(c->immolation&&!immolation_count)return SOLVE_INVALID_DESCRIPTOR;
+  FrontierOutcome none={{0},1};
+  if(!c->immolation){immolation=&none;immolation_count=1;}
+  int64_t hp=row_side[ts].hp_per_figure;
+  // Melee Fear: each figure that fails `ResistanceRoll(au, Death, -3)` is lost ($005B1D37..$005B1D8D).
+  if((status=successes(&kernel.touch,figs,c->fear?resistance_fail_words(c->fear_save):0)))
+    return status;
+  if((status=buffer_fit(kernel.alive,figs+1)))return status;
+  double *alive=kernel.alive.at;
+  for(int64_t k=0;k<=figs;k++)alive[k]=kernel.touch.at[figs-k];
+  // The strike's parts that hold for every figure.
+  int64_t def_dice,dmax=0,offset=0,spills=0;
+  if((status=defense_pmf(c->def,c->todef,&def_dice))||
+    (status=strike_first(c,def_dice,&dmax,&offset)))return status;
+  int64_t reached=0;
+  for(int64_t k=1;k<=figs;k++)if(alive[k]>0)reached=1;
+  if(reached){
+    // `while dam2 + topfdam > enemyhpperfigure` ends only where each spill takes hp >= 1 off.
+    if(hp<1)return SOLVE_NATIVE_GAP;
+    spills=dmax/hp+1;
+    if((status=spill_build(c,hp,dmax,def_dice,spills)))return status;
+  }
+  // The strike's transitions from each front figure: `top`, then 0..hp, the chain's index.
+  int64_t tops=hp+2;
+  if(tops>INT32_MAX/2)return SOLVE_CAPACITY;
+  if((status=buffer_fit(kernel.trans_start,tops+1)))return status;
+  int32_t used=0;
+  int64_t inc_max=0;
+  for(int64_t i=0;i<tops;i++){
+    int64_t t=i==0?top:i-1;
+    int32_t n;
+    kernel.trans_start.at[i]=used;
+    if(!reached)continue;
+    if((status=strike_from(c,hp,t,dmax,offset,def_dice,spills,used,&n)))return status;
+    for(int32_t e=used;e<used+n;e++){
+      if(kernel.trans_inc.at[e]<0)return SOLVE_INVALID_DESCRIPTOR;
+      if(kernel.trans_inc.at[e]>inc_max)inc_max=kernel.trans_inc.at[e];
+    }
+    used+=n;
+  }
+  kernel.trans_start.at[tops]=used;
+  int64_t width=figs*inc_max+1;
+  if(width*tops>INT32_MAX)return SOLVE_CAPACITY;
+  if((status=buffer_fit(kernel.chain[0],width*tops))||(status=buffer_fit(kernel.chain[1],width*tops)))
+    return status;
+  int32_t chain=0;
+  for(int64_t i=0;i<width*tops;i++)kernel.chain[0].at[i]=0;
+  kernel.chain[0].at[0]=1;
+  // The attacker's Life Steal heals: `Combatheal(au, i, True, False)` on each margin unless simul
+  // ($005B2D15..$005B2D3D).
+  int32_t drains=0,drain_count=1;
+  if((status=buffer_fit(kernel.drain[0],1)))return status;
+  for(int i=0;i<SIDE_WORDS;i++)kernel.drain[0].at[0].attacker[i]=attacker[i];
+  kernel.drain[0].at[0].undead=0;kernel.drain[0].at[0].probability=1;
+  // The gaze kill loops over LivingFigures(du), each failure HpPerFigure ($005B25AB..$005B275B).
+  int64_t living=0;
+  if((c->death_gaze||c->stoning_gaze)&&LivingFigures(ts,target,&living))return SOLVE_NATIVE_GAP;
+  for(int64_t f=0;f<=figs;f++){
+    if(alive[f]>0){
+      // The figure loop's TotalDamage after f figures, with f figures' Poison rolls
+      // ($005B2E17..$005B2E6D), each failure 1.
+      if((status=successes(&kernel.poison,f*c->poison_rolls,c->poison_rolls?
+        resistance_fail_words(c->poison_save):0)))return status;
+      int64_t poison_n=f*c->poison_rolls,total_width=width+poison_n;
+      if(total_width>INT32_MAX)return SOLVE_CAPACITY;
+      if((status=buffer_fit(kernel.totals,total_width)))return status;
+      double *totals=kernel.totals.at;
+      for(int64_t v=0;v<total_width;v++)totals[v]=0;
+      for(int64_t i=0;i<tops;i++)for(int64_t v=0;v<width;v++){
+        double w=kernel.chain[chain].at[i*width+v];
+        if(w>0)for(int64_t k=0;k<=poison_n;k++)totals[v+k]+=w*kernel.poison.at[k];
+      }
+      // Result.field_08's kill and touch damage: Death Gaze's and f figures' Death Touch.
+      int64_t l=c->death_gaze&&living>0?living:0;
+      if((status=successes(&kernel.kills,l,c->death_gaze?resistance_fail_words(c->death_gaze_save):0))||
+        (status=successes(&kernel.touch,f,c->deathtouch?resistance_fail_words(c->deathtouch_save):0)))
+        return status;
+      if((status=buffer_fit(kernel.f08,l+f+1)))return status;
+      double *f08=kernel.f08.at;
+      for(int64_t v=0;v<=l+f;v++)f08[v]=0;
+      for(int64_t a=0;a<=l;a++)for(int64_t b=0;b<=f;b++)f08[a+b]+=kernel.kills.at[a]*kernel.touch.at[b];
+      // Result.field_00's: Stoning Gaze's kills, then the touch and Destruction chain.
+      int64_t sl=c->stoning_gaze&&living>0?living:0;
+      if((status=successes(&kernel.kills,sl,c->stoning_gaze?
+        resistance_fail_words(c->stoning_gaze_save):0)))return status;
+      // The target's kinds, per Immolation outcome: Immolation's damage, then the kills, the
+      // touches, Destruction's assignment and the routed TotalDamage ($005B316A..$005B320C).
+      call_clear(&kernel.target);
+      int64_t noone[SIDE_WORDS]={0};
+      for(int32_t m=0;m<immolation_count;m++){
+        const FrontierOutcome *im=&immolation[m];
+        if(im->probability==0)continue;
+        int64_t f00_width=im->kind[DAMAGE_irrecoverable]+sl*hp+1;
+        if(im->kind[DAMAGE_irrecoverable]<0||f00_width>INT32_MAX)return SOLVE_INVALID_OUTCOME;
+        int32_t bank=0;
+        if((status=buffer_fit(kernel.f00[0],f00_width)))return status;
+        for(int64_t v=0;v<f00_width;v++)kernel.f00[0].at[v]=0;
+        for(int64_t a=0;a<=sl;a++)
+          kernel.f00[0].at[im->kind[DAMAGE_irrecoverable]+a*hp]+=kernel.kills.at[a];
+        if((status=f00_chain(c,hp,f,&bank,&f00_width)))return status;
+        for(int64_t x=0;x<f00_width;x++){
+          double px=kernel.f00[bank].at[x];
+          if(px==0)continue;
+          for(int64_t y=0;y<=l+f;y++){
+            double py=px*f08[y];
+            if(py==0)continue;
+            for(int64_t v=0;v<total_width;v++){
+              double p=py*totals[v]*im->probability;
+              if(p==0)continue;
+              int64_t kind[FRONTIER_OUTCOME_KINDS];
+              kind[DAMAGE_irrecoverable]=x;
+              kind[DAMAGE_undead]=im->kind[DAMAGE_undead]+(c->createundead?v:0);
+              kind[DAMAGE_normal]=im->kind[DAMAGE_normal]+y*hp+(c->createundead?0:v);
+              if((status=call_add(&kernel.target,kind,noone,p)))return status;
+            }
+          }
+        }
+      }
+      // With the attacker's heals: Life Steal's drain joins the undead kind, then Blood Sucker on
+      // a positive result: its damage, and `Combatheal(au, BloodsuckerHealing, False, True)`
+      // unless simul ($005B3216..$005B3295).
+      for(int32_t a=0;a<drain_count;a++){
+        const DrainPath *dp=&kernel.drain[drains].at[a];
+        for(int32_t n=0;n<kernel.target.count;n++){
+          const CallOutcome *t=&kernel.target.list.at[n];
+          int64_t kind[FRONTIER_OUTCOME_KINDS],healed[SIDE_WORDS];
+          for(int i=0;i<FRONTIER_OUTCOME_KINDS;i++)kind[i]=t->kind[i];
+          for(int i=0;i<SIDE_WORDS;i++)healed[i]=dp->attacker[i];
+          kind[DAMAGE_undead]+=dp->undead;
+          double p=alive[f]*dp->probability*t->probability;
+          if(p==0)continue;
+          if(outcome_total(kind)>0&&c->bloodsucker){
+            kind[DAMAGE_normal]+=VAR_BLOODSUCKERDAMAGE;
+            if(!c->simul&&(status=Combatheal(as,healed,VAR_BLOODSUCKERHEALING,0,1)))return status;
+          }
+          if((status=call_add(&kernel.out,kind,healed,p)))return status;
+        }
+      }
+    }
+    if(f==figs)break;
+    // The next figure's strike on the chain over (front figure, TotalDamage).
+    int32_t to=1-chain;
+    double *src=kernel.chain[chain].at,*dst=kernel.chain[to].at;
+    for(int64_t i=0;i<width*tops;i++)dst[i]=0;
+    for(int64_t i=0;i<tops;i++)for(int64_t v=0;v<width;v++){
+      double w=src[i*width+v];
+      if(w==0)continue;
+      for(int32_t e=kernel.trans_start.at[i];e<kernel.trans_start.at[i+1];e++){
+        int64_t nv=v+kernel.trans_inc.at[e];
+        if(nv>=width)return SOLVE_INVALID_DESCRIPTOR;
+        dst[(kernel.trans_top.at[e]+1)*width+nv]+=w*kernel.trans.at[e];
+      }
+    }
+    chain=to;
+    // The next figure's Life Steal: margin m of `ResistanceRoll`, healed at once.
+    if(c->lifesteal){
+      int32_t next=1-drains,next_count=0;
+      for(int32_t a=0;a<drain_count;a++){
+        const DrainPath *dp=&kernel.drain[drains].at[a];
+        // The margins 1..10 - save of `Random(10) + 1 - save`, and 0 on every other face.
+        for(int64_t m=0;m<=10-c->lifesteal_save;m++){
+          RandomWords words=m?resistance_margin_words(c->lifesteal_save,m):
+            RANDOM_WORDS-resistance_fail_words(c->lifesteal_save);
+          if(!words)continue;
+          DrainPath step=*dp;
+          step.undead+=m;
+          step.probability*=words_probability(words);
+          if(!c->simul&&(status=Combatheal(as,step.attacker,m,1,0)))return status;
+          int32_t found=-1;
+          for(int32_t e=0;e<next_count&&found<0;e++){
+            const DrainPath *o=&kernel.drain[next].at[e];
+            int same=o->undead==step.undead;
+            for(int i=0;i<SIDE_WORDS&&same;i++)same=o->attacker[i]==step.attacker[i];
+            if(same)found=e;
+          }
+          if(found>=0){kernel.drain[next].at[found].probability+=step.probability;continue;}
+          if((status=buffer_fit(kernel.drain[next],(int64_t)next_count+1)))return status;
+          kernel.drain[next].at[next_count++]=step;
+        }
+      }
+      drains=next;drain_count=next_count;
+    }
+  }
+  *outcomes=kernel.out.list.at;*count=kernel.out.count;
+  return SOLVE_OK;
 }

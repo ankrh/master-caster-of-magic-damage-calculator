@@ -37,10 +37,12 @@ static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U);
 #include "scripts.c"
 // The click's solver: the engine-free core (native/solver_core/), included between the Caster hooks
 // it reads (frontier_state.c), whose damage routines the combat start also runs, and the Caster
-// step driver.
+// step driver; before the driver, the records' reads of an `ApplyAttack` call, which its kernel
+// takes.
 #include "frontier_state.c"
 #include "combat_start.c"
 #include "prepare.c"
 #include "../solver_core/frontier.c"
 #include "../solver_core/outcomes.c"
+#include "apply_attack.c"
 #include "frontier_steps.c"

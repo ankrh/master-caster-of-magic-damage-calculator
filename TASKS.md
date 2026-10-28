@@ -21,8 +21,7 @@ apply the same decision.
 |---|---|---|
 | 7 | **F460** | CoM2's city-build Ruling and Werewolves cards. Category: faithfulness. |
 | 10 | **F859** | CoM2 combat start, ported: the arms the supported cards do not reach remain. Category: faithfulness. |
-| 12 | **F463.2** | CoM2 solver: the `ApplyAttack` figure kernel. Category: faithfulness. |
-| 13 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Needs F463.2. Category: faithfulness. |
+| 13 | **F463.3** | CoM2 solver: the call steps and the melee exchange. Category: faithfulness. |
 | 14 | **F463.4** | CoM2 solver: matrix means. Needs F463.3. Category: faithfulness. |
 | 15 | **F463.5** | CoM2 solver: the card, and a comparison tool beside the attack instrument. Needs F463.3. Category: faithfulness. |
 | 16 | **F463.6** | CoM2 solver: the sampler. Needs F463.3. Category: faithfulness. |
@@ -37,7 +36,7 @@ apply the same decision.
 ### Later: Warlord
 
 Warlord rows, and the Warlord halves of rows shared with CoM2; they become a Warlord plan when
-Warlord starts. The CoM2 halves are in: F463 (F226.2, F229, F280, F360), F464 (F283, F293,
+Warlord starts. The CoM2 halves are in: F463 (F229, F360), F464 (F283, F293,
 F299, C05.c.M, C05.d.M), *CoM2 control set* (F380, F381, F378, F334), F860 (F495)
 and F862 (F270). The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and
 F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
@@ -45,7 +44,7 @@ F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 23 | **F864** | Warlord's Rulings for the first round and for `EnterCombat.CAS`'s hashed outcomes. Held until Warlord's turn. Category: decision. |
-| 24 | **F226.2** | Modern: route Create Undead damage through each engine's native category gates and healing. MoM 1.31 and CP 1.60 are complete. Category: faithfulness. |
+| 24 | **F226.2** | Warlord: route Create Undead damage through the engine's native category gates and healing. Category: faithfulness. |
 | 25 | **F229** | Modern: verify the created-undead extra Dispel Evil / Exorcise penalty when their ports run. MoM 1.31 and CP 1.60 are complete. Category: faithfulness. |
 | 26 | **F380** | Modern: Bad Moon, Good Moon and Nature Conjunction move from the unit card to the globals frame. Category: other. |
 | 27 | **F381** | Modern: Spell Ward moves from the unit card to the globals frame as a combat-city ward select. Category: other. |
@@ -79,7 +78,7 @@ F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 | 46 | **F366** | A Warlord Clairvoyance global control granting Forester. Low priority. Category: faithfulness. |
 | 47 | **F367** | A Warlord Baray city control (type-219 creation and city-defender Water Walking). Low priority. Category: faithfulness. |
 | 48 | **F373** | Warlord Midget Submarine's creation-time `EncInvisibility` is missing from its roster unit. Low priority. Category: faithfulness. |
-| 49 | **F280** | Enforce modern Supernatural's effective-defense-below-80 gate and correct affected fixtures. |
+| 49 | **F280** | Enforce Warlord Supernatural's effective-defense-below-80 gate and correct affected fixtures. |
 | 50 | **F283** | Settle whether the base `EncTransmuteEquipment` grant refuses a Transmute Equipment cast. |
 | 51 | **F285** | Warlord's stacked-Prayer arm makes its `SRanged`/`SRangedBuff` write. |
 | 52 | **F286** | Poor Vision honours its own-wizard Eternal Night exclusion, with `ETERNALNIGHTCOUNT`'s population settled. |
@@ -263,12 +262,6 @@ resolution (`ApplyAttack`, `PerformAttacks` and their helpers,
 as the Caster step driver on the shared solver core (`native/solver_core/`), as `Reference docs/Modern solver design.md`
 maps the click (its §1).
 The modern gaze rider exclusion has one home here (formerly F153).
-- **F463.2**: `ApplyAttack`'s figure kernel: the front-figure chain (`topfdam := dam2`,
-  `$005B3158`), Fear rolled inside each call, the riders, Doom, Supernatural's floor with its
-  effective-defense gate (F280's CoM2 half), Blur and Invisibility, Destruction by assignment
-  (`field_00 := 150`), and Create Undead's routing (F226.2's CoM2 half). `FirstStrikeCap` is 999
-  in both shipped tables (`Reference docs/CoM2 data tables.md`:164), so the First Strike gate can
-  be decided when the plan is built.
 - **F463.3**: the call steps and the melee exchange: gaze, breath, thrown and ranged calls dealt
   at once, Haste repeats, Wall of Fire through `DamageSpell`, the held exchange and its deals
   skipped on a dead target, Explosive on a unit with no ranged attack (F360's CoM2 half), and the
@@ -521,10 +514,10 @@ Five native-enumerated fixtures cover the gates, and `runRiderHistogramChecks` i
 Create Undead in its DOS non-normal composition family. Native healing consumes these
 categories in its existing regular-then-undeath order.
 
-For both modern ports (CP 1.60 and CoM 1 are done), send the damage Create Undead colours into the
-undead bucket to the extent each engine does it: the whole conventional roll on Caster,
-and each DOS site that tests the flag. Add the corresponding composition rows and check
-affected fixtures and combat healing against each build's source.
+For Warlord (the DOS builds and CoM2 are done), send the damage Create Undead colours into the
+undead bucket as the engine does it: the whole conventional roll on Caster. Add the
+corresponding composition rows and check affected fixtures and combat healing against the
+build's source.
 
 ### F229 — Exorcise's created-undead penalty carries a realm term no version tests
 
@@ -544,7 +537,7 @@ from the extra-penalty clause in those ports.
 
 ### F280 — Modern Supernatural damage floor has an effective-defense gate
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the Warlord port: resolve within or after F466.
 
 *Category: faithfulness.* Approved 2026-09-14 from the F180 source-reading review.
 
