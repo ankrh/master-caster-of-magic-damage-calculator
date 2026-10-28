@@ -131,6 +131,12 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // created before it are the card's index (conventions).
   PUT_STATED(&g->GD,Maxunits,in->card,CAUSE_CONVENTION,
     in->card?"convention:card b's unit is unit 2":"convention:card a's unit is unit 1");
+  // Card a's slot in card b's preparation, a unit before card b's, holds no record of card a's
+  // unit (each card is prepared independently of its opponent) and is dead, as a unit `Dealdamage`
+  // killed is ($005B44B5): every unit loop skips it (conventions). Card b's slot in card a's
+  // preparation lies above `Maxunits`, where no loop reaches.
+  if(in->card)PUT_STATED(base_unit(g,1),dead,1,CAUSE_CONVENTION,
+    "convention:card a's slot in card b's preparation is dead");
   // The players are the cards' sides, 0 and 1, and the other holders the globals state, players
   // 2 upward: `Maxwizards`, the highest player, is the highest that holds a stated retort or
   // global, and at least 1 (conventions).

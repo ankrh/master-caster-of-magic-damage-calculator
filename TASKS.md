@@ -240,9 +240,8 @@ support table, `NewUnit`, `Newunitfromcity`, `UnitEXPToLevel`, `@Init@LoadUnitsI
   (`Caster binary/F854.3c.evidence.md`, *Findings*). It waits on a decision: the script also
   grants magic weapons through the owner's Alchemy retort and the Philosopher's Stone city
   enchantment, which no building grants;
-- a Werewolves card on side b, where `Checkfordrowning` (`native/caster/spelleffect.c`) recalculates
-  and tests card a's slot, which holds no record in card b's state; and on water, where it drowns
-  the unit through `UnitDies`, which is not reconstructed. Side a on land is supported.
+- a Werewolves card on water, where `Checkfordrowning` (`native/caster/spelleffect.c`) drowns
+  the unit through `UnitDies`, which is not reconstructed. On land it is supported.
 
 ## F464 — CoM2 requests
 
@@ -276,9 +275,9 @@ Cloak of Fear, Immolation, Endurance, Land Linking, Focus Magic, Spell Lock, Hol
 Armor, Flame Blade, overland Discipline, Heroism, Flight, Wraith Form) and the combat ones (family E: Haste,
 Mystic Surge, Discipline cast in combat), and the overland conversions (family H: the Chaos
 Channels outcomes, the Undead marker, Animated earlier, Blood Lust and Destiny), each with its write
-cause (`CASTER_REQUEST_CAUSES`); the overland casts are refused on card b's side (`Checkfordrowning` recalculates card a's
-empty slot, halting at `ApplyLevelBonus` on level 0; a translation-convention decision is open)
-and on water for a unit without Sailing (`UnitDies`). Their outcomes are published as no-effect
+cause (`CASTER_REQUEST_CAUSES`); card a's slot in card b's preparation is stated `dead`
+(user, 2026-10-28), and the overland casts are refused on water for a unit without Sailing
+(`UnitDies`). Their outcomes are published as no-effect
 marks (`casterNoEffectMarks`, `caster_prepare.js`). The runner (`native/caster/requests.c`) runs the overland stages with their conversion re-runs
 and the combat stage before the `CombatEndTurn` that starts card A's half-turn, keeping each
 request's outcome its last admitting stage's. The screens (`native/caster/spelltargeting.c`) are

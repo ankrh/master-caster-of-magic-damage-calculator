@@ -16,7 +16,9 @@
 //   - card a's unit is `GD.BaseUnits[1]`, owned by player 0, and card b's is `GD.BaseUnits[2]`,
 //     owned by player 1 (CLAUDE.md, *Rulings*: card A's side is player 0, card B's player 1):
 //     `GD.Maxunits` is the card's index before its unit is created, and the other card's slot holds
-//     no record (each card is prepared independently of its opponent); the players are those two
+//     no record (each card is prepared independently of its opponent): card a's slot in card b's
+//     preparation is `dead`, which every unit loop skips (native/caster/translate.c; user,
+//     2026-10-28), and card b's in card a's lies above `Maxunits`; the players are those two
 //     and the other holders the globals state (casterStatedWizards), `GD.Maxwizards` the highest
 //     player that holds a stated retort or global, and at least 1;
 //   - the unit is created outside combat: the combat square's cells hold `SetOutsideCombat`'s -1
@@ -242,12 +244,11 @@ function casterCustomSection(state, version, unsupported) {
 // yet, since a unit with a healing aura or a Dark Force reaches an end-of-turn routine it does not
 // port. Its table's other rows state what its translation executes:
 // roster cards that are no hero, custom cards, the four levels a unit that is no hero reaches by
-// experience, Normal weapons and armor, and a Werewolves card on side a on land (`werewolves`); a
+// experience, Normal weapons and armor, and a Werewolves card on land (`werewolves`); a
 // city's grants wait on the city-build Ruling's CoM2 form. The Lycanthropy cast that makes a
-// Werewolves card's unit ends in `Checkfordrowning` (native/caster/spelleffect.c), which
-// recalculates and tests every unit slot, card a's among them in card b's state, where it holds no
-// record, and which on water drowns the unit, whose death (`UnitDies`) is not ported: the reasons
-// CASTER_WEREWOLF_SIDE_B and CASTER_WEREWOLF_WATER state.
+// Werewolves card's unit ends in `Checkfordrowning` (native/caster/spelleffect.c), which on water
+// drowns the unit, whose death (`UnitDies`) is not ported: the reason CASTER_WEREWOLF_WATER
+// states.
 // `requests` lists the keys of the request list's rows (COM2_REQUESTS, `control_tables.js`) whose
 // cast the module executes: its screens, its effect routine and that routine's continuation
 // (native/caster/requests.c): the overland unit enchantments `SpellEffect`'s group 1 and 15 arm
@@ -260,12 +261,12 @@ function casterCustomSection(state, version, unsupported) {
 // the combat stage's conversions, Raise Dead and Animate Dead, through `InitializeCombatSpellcasting`'s
 // cases.
 // An overland request ends in `SpellEffect`'s common tail, whose `Checkfordrowning` meets what
-// CASTER_REQUEST_SIDE_B and CASTER_REQUEST_WATER state: a card's overland requests
-// (casterRequestOverland) are refused on side b, and on water unless its unit has Sailing, which
-// keeps it seaworthy (`Seaworthy`, native/caster/combat_start.c).
+// CASTER_REQUEST_WATER states: a card's overland requests (casterRequestOverland) are refused on
+// water unless its unit has Sailing, which keeps it seaworthy (`Seaworthy`,
+// native/caster/combat_start.c).
 // `combatSummoned`: the Combat Summoned control and its Lesser Demon sub-control are executed, a
 // summon whose `CombatSummonUnit` creates the card's unit in the combat stage (casterCardSummon);
-// the summoned unit's requests are combat casts, so neither overland refusal meets them.
+// the summoned unit's requests are combat casts, so the overland refusal does not meet them.
 // `click`: the module resolves the click of two prepared units (native/caster/click.c), for the
 // card and the matrix (casterClickSupported, `caster_card.js`).
 const CASTER_SUPPORT_TABLES = Object.freeze({
@@ -288,14 +289,8 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
     click: true,
   }),
 });
-const CASTER_WEREWOLF_SIDE_B = "the unit Lycanthropy makes is not prepared on the Defender's "
-  + "card for this version yet: SpellEffect's Checkfordrowning recalculates and tests every unit "
-  + "slot, the Attacker's among them, which holds no record in the Defender's preparation";
 const CASTER_WEREWOLF_WATER = 'the unit Lycanthropy makes is not prepared on water for this version '
   + "yet: SpellEffect's Checkfordrowning drowns it, and the unit's death (UnitDies) is not ported";
-const CASTER_REQUEST_SIDE_B = "is not cast on the Defender's card for this version yet: "
-  + "SpellEffect's Checkfordrowning recalculates and tests every unit slot, the Attacker's among "
-  + "them, which holds no record in the Defender's preparation";
 const CASTER_REQUEST_WATER = 'is not cast on water for this version yet, on a unit with no Sailing: '
   + "SpellEffect's Checkfordrowning drowns a unit that is not seaworthy, and the unit's death "
   + '(UnitDies) is not ported';
@@ -344,7 +339,6 @@ function casterTranslateCard(state, version, side) {
     const name = template.fields.name;
     if (werewolf) {
       if (table.werewolves !== true) unsupported(`${name}: ${table.werewolves}`);
-      else if (side === 'b') unsupported(`${name}: ${CASTER_WEREWOLF_SIDE_B}`);
       type = casterWerewolfSource();
     }
     const numbers = [['figs', 'figures', 'Figures'], ['atk', 'attack', 'Melee'],
@@ -402,12 +396,6 @@ function casterTranslateCard(state, version, side) {
   }
   const summon = casterCardSummon(state, version, roster, type, unsupported);
   const requests = casterCardRequests(state, version, side);
-  if (side === 'b' && !summon.spell) {
-    for (const { key, request } of requests) {
-      if (!casterRequestOverland(request)) continue;
-      unsupported(`${controlTable(version).panel.get(key).label} ${CASTER_REQUEST_SIDE_B}`);
-    }
-  }
   if (reasons.length) return { supported: false, unsupported: reasons };
   // The card's side's wizard, player CASTER_CARD_UNIT[side]: each marked global enchantment and
   // retort row's entry. A per-side row is stated from the globals' `perSide`
@@ -590,7 +578,7 @@ function casterCardSummon(state, version, roster, type, unsupported) {
 
 // Whether the CasterRequest `request` is cast overland: native/caster/requests.c's
 // `request_is_overland`, which decides, restated here so that the translation can refuse what
-// only an overland cast meets: a spell whose `Loc` is below 8 (`IsOverlandSpell`,
+// only an overland cast meets (CASTER_REQUEST_WATER): a spell whose `Loc` is below 8 (`IsOverlandSpell`,
 // F464.1.evidence.md), not stated cast in combat; the Undead marker, Animated earlier and a global
 // are no overland cast.
 function casterRequestOverland(request) {

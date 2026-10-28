@@ -538,9 +538,12 @@ function runCasterCustomCardChecks(read, version) {
     + "and restores the caster's CurrentCasting");
   const wwB = translate(read('presetToCardState')('casterWerewolves',
     { version, aUnitName: 'Berserkers', bUnitName: 'Werewolves' }).b, 'b');
-  assert(!wwB.supported && wwB.unsupported.some(reason => /Checkfordrowning recalculates/
-    .test(reason)), "a Werewolves card on side b is refused: Checkfordrowning reaches card a's "
-    + 'slot, which holds no record');
+  assert(wwB.supported, `a Werewolves card on side b translates: ${wwB.unsupported}`);
+  const wolfB = read('casterNativeRun')(wwB.source, version).state;
+  assertEqual(JSON.stringify([wolfB.BaseUnits[0].dead, wolfB.BaseUnits[1].unittype,
+    wolfB.Vars.SpellTargetUnit, wolfB.Vars.SpellHadEffect]), '[1,168,2,1]',
+  "in card b's preparation card a's slot is dead, so Checkfordrowning's recalculation skips it "
+    + "and the Lycanthropy arm makes card b's unit Unittable[168]'s");
   // The port's loader on each shipped section, which the INI object reads as Caster.exe's does:
   // a key matched without regard to case, its first occurrence, an integer read of a decimal
   // and a boolean of exactly `Yes`.
