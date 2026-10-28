@@ -32,7 +32,7 @@ static Rec_Cities *city_record(CasterEngineState *g,int64_t c){
   if(c!=1)HALT("GD.Cities: no stated record of that index.");
   return &g->Cities;
 }
-// `GD.Wizards[w]`: the engine state holds players 0 and 1, the two cards' sides.
+// `GD.Wizards[w]`: the engine state holds players 0..13, `GD.Wizards[0..13]`.
 static Rec_Wizards *wizard_record(CasterEngineState *g,int64_t w){
   if(w<0||w>=(int64_t)(sizeof g->Wizards/sizeof g->Wizards[0]))
     HALT("GD.Wizards: no stated record of that player.");
@@ -125,21 +125,44 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // created before it are the card's index (conventions).
   PUT_STATED(&g->GD,Maxunits,in->card,CAUSE_CONVENTION,
     in->card?"convention:card b's unit is unit 2":"convention:card a's unit is unit 1");
-  // The players are the cards' sides, 0 and 1 (conventions).
-  PUT_STATED(&g->GD,Maxwizards,1,CAUSE_CONVENTION,"convention:the players are the cards' sides");
+  // The players are the cards' sides, 0 and 1, and the other holders the globals state, players
+  // 2 upward: `Maxwizards`, the highest player, is the highest that holds a stated retort or
+  // global, and at least 1 (conventions).
+  int64_t maxwizards=1;
+  for(int w=2;w<CASTER_PLAYERS;w++){
+    for(int k=0;k<18;k++)if(in->retorts[w*18+k])maxwizards=w;
+    for(int k=0;k<100;k++)if(in->globals[w*100+k])maxwizards=w;
+  }
+  PUT_STATED(&g->GD,Maxwizards,maxwizards,CAUSE_CONVENTION,
+    "convention:the players are the cards' sides and the holders the globals state");
   // The unit is created outside combat: the combat square's cells hold SetOutsideCombat's -1
   // ($005B9B37, $005B9B42, $005B9B4D), which Iscombat ($005B9C54) reads as no combat.
   PUT_STATED(&g->Vars,CombatX,-1,CAUSE_CONVENTION,"convention:the unit is created outside combat");
   PUT_STATED(&g->Vars,CombatY,-1,CAUSE_CONVENTION,"convention:the unit is created outside combat");
   PUT_STATED(&g->Vars,CombatPlane,-1,CAUSE_CONVENTION,
     "convention:the unit is created outside combat");
-  // Each side's wizard: the retorts and global enchantments the card and the globals state.
-  for(int w=0;w<(int)(sizeof g->Wizards/sizeof g->Wizards[0]);w++){
+  // Each player's retorts and global enchantments: the cards' sides' from their cards' controls,
+  // and the other holders' from the globals (Calculator/caster_translate.js).
+  for(int w=0;w<CASTER_PLAYERS;w++){
     for(int k=0;k<18;k++)if(in->retorts[w*18+k])
-      PUT_STATED_AT(&g->Wizards[w],Retorts,k,1,CAUSE_CARD,"card:retort");
+      PUT_STATED_AT(&g->Wizards[w],Retorts,k,1,w<=1?CAUSE_CARD:CAUSE_GLOBALS,
+        w==0?"card a:retort":w==1?"card b:retort":"globals:holders of a retort");
     for(int k=0;k<100;k++)if(in->globals[w*100+k])
-      PUT_STATED_AT(&g->Wizards[w],GlobalEnchantments,k,1,CAUSE_CARD,"card:global enchantment");
+      PUT_STATED_AT(&g->Wizards[w],GlobalEnchantments,k,1,w<=1?CAUSE_CARD:CAUSE_GLOBALS,
+        w==0?"card a:global enchantment":w==1?"card b:global enchantment"
+        :"globals:holders of a global enchantment");
   }
+  // The events under way: `GD.Events[k].startturn`, the turn the event began, which the
+  // recalculation reads only as nonzero ($005A2741, $005A2863, $005A2BBB); an event the globals
+  // state began on turn 1 (conventions).
+  if(in->bad_moon)PUT_STATED(&g->GD,Events_5_startturn,1,CAUSE_GLOBALS,"globals:Bad Moon");
+  if(in->good_moon)PUT_STATED(&g->GD,Events_4_startturn,1,CAUSE_GLOBALS,"globals:Good Moon");
+  if(in->nature_conjunction)
+    PUT_STATED(&g->GD,Events_3_startturn,1,CAUSE_GLOBALS,"globals:Nature Conjunction");
+  // The card's received contributions, entered by `BuildAuraTable` for its unit (CLAUDE.md,
+  // *Rulings*; native/caster/recalculate.c).
+  for(int k=0;k<4;k++)g->received[k]=0;
+  for(int r=0;r<2;r++)g->received[in->card*2+r]=in->received[r];
   if(!in->city){
     // The unit no city built stands on the combat square, whose land type states water where
     // the card states it and land otherwise (CLAUDE.md, *Rulings*: with no stated city, either

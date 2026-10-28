@@ -43,9 +43,10 @@ function handBuiltGlobals(version) {
     hurricane: false, poxHost: false, blazingEyes: '0', cityWalls: 'none', wallOfDarkness: false,
     strategicDefender: 'b', spellWard: 'none', heavenlyLight: false, cloudOfShadow: false,
     flyingFortress: false, eternalNightOthers: '0', badMoon: false, natureConjunction: false, spellWardNature: false, spellWardSorcery: false, spellWardChaos: false, spellWardLife: false, spellWardDeath: false,
+    goodMoon: false, defenderBlur: false, rulerOfUnderworldOther: false,
     perSide: {
-      a: { eternalNight: false, eyeOfHeaven: false },
-      b: { eternalNight: false, eyeOfHeaven: false },
+      a: { eternalNight: false, eyeOfHeaven: false, rulerOfUnderworld: false },
+      b: { eternalNight: false, eyeOfHeaven: false, rulerOfUnderworld: false },
     },
   };
 }
@@ -296,6 +297,30 @@ function runCasterTranslationChecks(ctx) {
     + 'Resist Elements');
   assertEqual(golem.BaseUnits[0].ItemEnchantmentFlags[15], 0, "a Golem's persistent record does "
     + 'not');
+  // The wizards the cards and the globals state: a card's own global enchantments and retorts on
+  // its side's player, a per-side row on its card's side's player in both preparations, the
+  // holder counts on players 0 and 2 upward, an event, and a received contribution as an aura
+  // entry of the card's side.
+  const wizardStates = read('presetToCardState')('casterWizards', { version,
+    aUnitName: 'Berserkers', bUnitName: 'Berserkers', chaosSurge: 3, eternalNightOthers: 2,
+    rulerOfUnderworldOther: true, goodMoon: true,
+    a: { abilities: { crusade: true, warlordRetort: true, enchantment_holyBonus: 2 } },
+    b: { abilities: { eternalNight: true } } });
+  const wizards = read('engineRoutines')(version).prepareCards(wizardStates.a, wizardStates.b,
+    wizardStates.globals);
+  const [wa, wb] = [wizards.a.state, wizards.b.state];
+  assertEqual(JSON.stringify([wa.GD.Maxwizards, wa.Wizards[0].GlobalEnchantments[17],
+    wa.Wizards[0].Retorts[3], wb.Wizards[0].GlobalEnchantments[17],
+    wa.Wizards[1].GlobalEnchantments[0], wb.Wizards[1].GlobalEnchantments[0],
+    wa.Wizards[2].GlobalEnchantments[10], wa.Wizards[3].GlobalEnchantments[10],
+    wa.Wizards[3].GlobalEnchantments[0], wa.Wizards[4].GlobalEnchantments[0],
+    wa.Wizards[2].GlobalEnchantments[29], wa.GD.Events_4_startturn]),
+  '[3,1,1,0,1,1,1,0,1,0,1,1]', "the translation states each card's wizard, the per-side rows, the "
+    + 'holders and the event the cards and the globals state');
+  assertEqual(JSON.stringify([wa.Units[0].level,
+    wa.Aura.slice(0, wa.Vars.AuraCount).map(entry => [entry.kind, entry.owner, entry.value])]),
+  '[3,[[1,0,2]]]', 'Crusade and the Warlord retort raise the level, and the received holy bonus '
+    + "enters the aura table for card a's side");
   runCasterCustomCardChecks(read, version);
 }
 
@@ -309,7 +334,7 @@ function runCasterCustomCardChecks(read, version) {
   const card = translate(custom({ atk: 5, def: 3, res: 0, hp: 7, figs: 4, toBlkMod: 10,
     modernAttacks: { ranged: { strength: 3, type: 'missile' } },
     identity: { baseRace: 'Dwarf', baseFantastic: true, specialUnit: 'golem' },
-    abilities: { poison: 2, flying: true } }).a, 'a');
+    abilities: { poison: 2, flying: true, enchantment_flying: false } }).a, 'a');
   assertEqual(card.supported, true, 'a CoM2 custom card is translated');
   const section = card.source.units_ini;
   assertEqual(card.source.section, true, "a custom card's row is its own UNITS.INI section");

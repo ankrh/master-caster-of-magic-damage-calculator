@@ -155,17 +155,25 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'darkness', type: 'bool', frame: 'battlefield', realm: 'death' },
   // MoM 1.31 and CP 1.60: whether player 0 holds Eternal Night.
   { key: 'eternalNightHeld', type: 'bool', frame: 'battlefield', realm: 'death' },
-  // CoM 1: the number of players who own neither card's side and hold Eternal Night.
-  { key: 'eternalNightOthers', type: 'num', min: 0, max: 3, frame: 'battlefield', realm: 'death' },
+  // CoM 1 and CoM2: the number of players who own neither card's side and hold Eternal Night;
+  // CoM 1's control states 0 to 3, CoM2's 0 to 12 (CLAUDE.md, *Rulings*).
+  { key: 'eternalNightOthers', type: 'num', min: 0, max: 12, maxIn: { 'com_6.08': 3 },
+    frame: 'battlefield', realm: 'death' },
+  // CoM2: whether a player who owns neither card's side holds Ruler of Underworld.
+  { key: 'rulerOfUnderworldOther', type: 'bool', frame: 'battlefield', realm: 'death' },
   { key: 'warpReality', type: 'bool', frame: 'battlefield', realm: 'chaos' },
   { key: 'chaosConjunction', type: 'bool', frame: 'battlefield', realm: 'chaos' },
   { key: 'hurricane', type: 'bool', frame: 'battlefield', realm: 'nature' },
-  // CoM 1's Bad Moon and Conjunction of Nature events.
+  // The Bad Moon, Good Moon and Conjunction of Nature events.
   { key: 'badMoon', type: 'bool', frame: 'battlefield', realm: 'death' },
+  { key: 'goodMoon', type: 'bool', frame: 'battlefield', realm: 'life' },
   { key: 'natureConjunction', type: 'bool', frame: 'battlefield', realm: 'nature' },
-  // The number of wizards holding Chaos Surge; CoM 1's control states 0 to 5 (CLAUDE.md, *Rulings*).
-  { key: 'chaosSurge', type: 'num', min: 0, max: 99, maxIn: { 'com_6.08': 5 }, frame: 'battlefield',
-    realm: 'chaos' },
+  // CoM2: Blur in the tactical defender's army.
+  { key: 'defenderBlur', type: 'bool', frame: 'battlefield', realm: 'sorcery' },
+  // The number of wizards holding Chaos Surge; CoM 1's control states 0 to 5, CoM2's 0 to 14
+  // (CLAUDE.md, *Rulings*).
+  { key: 'chaosSurge', type: 'num', min: 0, max: 99, maxIn: { 'com_6.08': 5, 'com2_1.05.11': 14 },
+    frame: 'battlefield', realm: 'chaos' },
   // MoM 1.31: whether player 0 holds Chaos Surge; CP 1.60: whether any wizard does.
   { key: 'chaosSurgeHeld', type: 'bool', frame: 'battlefield', realm: 'chaos' },
   // The number of wizards holding the Blazing Eyes global (Chaos Embrace in Warlord).

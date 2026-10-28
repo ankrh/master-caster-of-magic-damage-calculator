@@ -316,9 +316,21 @@ static void AddtoAuraTable(CasterEngineState *g,int64_t uid,int64_t at,int64_t v
 // `@Units@BuildAuraTable` ($005976CC..$00597F4F): the aura table rebuilt from every live unit's
 // Holy Bonus, Misfortune and resistance to all, each gated on the calculated record and valued
 // from the persistent one, then a hero's abilities.
+// The received auras (CLAUDE.md, *Rulings*) enter the table after its clear and before the
+// provider scan: each card's stated strongest contribution of the off-card units of its original
+// side on its unit's overland tile, as such a provider's `AddtoAuraTable` call enters it, under the
+// Holy Bonus (1) and Prayermaster (3) kinds, with the card's side as the owner. A contribution
+// that is not positive is none: the scan enters only positive ones ($0059774E, $0059784F).
 static void BuildAuraTable(CasterEngineState *g){
   ROUTINE();
   PUT(&g->Vars,AuraCount,0,CAUSE_AURA_TABLE,0x005976D9);
+  for(int64_t u=1;u<=2&&u<=g->GD.Maxunits;u++){
+    static const int64_t kinds[2]={1,3};
+    for(int r=0;r<2;r++){
+      int64_t value=g->received[(u-1)*2+r];
+      if(value>0)AddtoAuraTable(g,u,kinds[r],value,u-1);
+    }
+  }
   for(int64_t i=1;i<=g->GD.Maxunits;i++){                       // $005976DB..$00597F4B
     const Rec_BaseUnits *b=base_unit(g,i);
     const Rec_Units *u=calc_unit(g,i);

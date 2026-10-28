@@ -82,7 +82,7 @@ function firstDifferingFields(a, b) {
 const F269_2_ENCHANTMENT_ROWS = [
   { uiKey: 'haste', presetKey: 'haste', value: true },
   { uiKey: 'enchantment_holyBonus', presetKey: 'enchantment_holyBonus', value: 2 },
-  { uiKey: 'breakthrough', presetKey: 'breakthrough', value: 'melee' },
+  { uiKey: 'discipline', presetKey: 'discipline', value: 'combat' },
   { uiKey: 'planewalking', presetKey: 'planewalking', value: true },
   { uiKey: 'apotheosis', presetKey: 'apotheosis', value: true },
   { uiKey: 'elementalArmor', presetKey: 'elementalArmor', value: true },
@@ -374,7 +374,7 @@ function runMatrixValueRestoreChecks(context, state) {
   haltsOn({ global: [{ key: 'nodeAura', enabled: true, value: 'life' }] },
     /global nodeAura="life" \(offered: none, chaos, nature, sorcery\)/, 'a Node aura no option names');
   haltsOn({ global: [{ key: 'chaosSurge', enabled: true, value: 100 }] },
-    /chaosSurge=100 \(offered: integers 0 to 99\)/, 'a count above its max');
+    /chaosSurge=100 \(offered: integers 0 to 14\)/, 'a count above its max');
   haltsOn({ global: [{ key: 'rangedDist', enabled: false, value: 0 }] },
     /rangedDist=0/, 'a disabled row whose number is below its min');
   haltsOn({ a: [{ key: 'damageTaken', enabled: true, value: 2.5 }] },
@@ -384,8 +384,8 @@ function runMatrixValueRestoreChecks(context, state) {
   haltsOn({ a: [{ key: 'enchantment_holyBonus', enabled: true, value: 51 }] },
     /enchantment_holyBonus=51 \(offered: integers -50 to 50\)/,
     "an enchantment number outside the card field's default range");
-  haltsOn({ b: [{ key: 'breakthrough', enabled: true, value: 'ranged' }] },
-    /b breakthrough="ranged"/, 'an enchantment select value no option names');
+  haltsOn({ b: [{ key: 'discipline', enabled: true, value: 'ranged' }] },
+    /b discipline="ranged"/, 'an enchantment select value no option names');
   haltsOn({ a: [{ key: 'haste', enabled: 'yes', value: true }] },
     /a haste: enabled="yes"/, 'an enabled flag that is not a checkbox state');
   haltsOn({ a: [{ key: 'haste', enabled: true, value: 1 }] }, /a haste=1/,
@@ -477,32 +477,32 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   }
   // The live set of withheld cells, named so a rule change says which cell moved.
   assertEqual(withheld.sort().join(' '), [
-    'badMoon@com2_1.05.11', 'badMoon@com2_warlord_1.5.12.9', 'badMoon@mom_1.31',
-    'badMoon@mom_cp_1.60.00', 'blazingEyes@com_6.08', 'blazingEyes@mom_1.31',
-    'blazingEyes@mom_cp_1.60.00', 'chaosConjunction@com_6.08', 'chaosConjunction@mom_1.31',
-    'chaosConjunction@mom_cp_1.60.00', 'chaosSurge@mom_1.31', 'chaosSurge@mom_cp_1.60.00',
-    'chaosSurgeHeld@com2_1.05.11', 'chaosSurgeHeld@com2_warlord_1.5.12.9',
-    'chaosSurgeHeld@com_6.08', 'cloudOfShadow@com2_1.05.11', 'cloudOfShadow@com2_warlord_1.5.12.9',
+    'badMoon@com2_warlord_1.5.12.9', 'badMoon@mom_1.31', 'badMoon@mom_cp_1.60.00',
+    'blazingEyes@com_6.08', 'blazingEyes@mom_1.31', 'blazingEyes@mom_cp_1.60.00',
+    'chaosConjunction@com_6.08', 'chaosConjunction@mom_1.31', 'chaosConjunction@mom_cp_1.60.00',
+    'chaosSurge@mom_1.31', 'chaosSurge@mom_cp_1.60.00', 'chaosSurgeHeld@com2_1.05.11',
+    'chaosSurgeHeld@com2_warlord_1.5.12.9', 'chaosSurgeHeld@com_6.08', 'cloudOfShadow@com2_1.05.11',
+    'cloudOfShadow@com2_warlord_1.5.12.9', 'defenderBlur@com2_warlord_1.5.12.9',
+    'defenderBlur@com_6.08', 'defenderBlur@mom_1.31', 'defenderBlur@mom_cp_1.60.00',
     'eternalNightHeld@com2_1.05.11', 'eternalNightHeld@com2_warlord_1.5.12.9',
-    'eternalNightHeld@com_6.08', 'eternalNightOthers@com2_1.05.11',
-    'eternalNightOthers@com2_warlord_1.5.12.9', 'eternalNightOthers@mom_1.31',
-    'eternalNightOthers@mom_cp_1.60.00', 'flyingFortress@com2_1.05.11',
-    'flyingFortress@com2_warlord_1.5.12.9', 'flyingFortress@mom_1.31', 'hurricane@com2_1.05.11',
-    'hurricane@com_6.08', 'hurricane@mom_1.31', 'hurricane@mom_cp_1.60.00',
-    'natureConjunction@com2_1.05.11', 'natureConjunction@com2_warlord_1.5.12.9',
+    'eternalNightHeld@com_6.08', 'eternalNightOthers@com2_warlord_1.5.12.9',
+    'eternalNightOthers@mom_1.31', 'eternalNightOthers@mom_cp_1.60.00',
+    'flyingFortress@com2_warlord_1.5.12.9', 'flyingFortress@mom_1.31',
+    'goodMoon@com2_warlord_1.5.12.9', 'goodMoon@com_6.08', 'goodMoon@mom_1.31',
+    'goodMoon@mom_cp_1.60.00', 'hurricane@com2_1.05.11', 'hurricane@com_6.08', 'hurricane@mom_1.31',
+    'hurricane@mom_cp_1.60.00', 'natureConjunction@com2_warlord_1.5.12.9',
     'natureConjunction@mom_1.31', 'natureConjunction@mom_cp_1.60.00', 'poxHost@com2_1.05.11',
-    'poxHost@com_6.08', 'poxHost@mom_1.31', 'poxHost@mom_cp_1.60.00', 'spellWard@com_6.08',
-    'spellWard@mom_1.31', 'spellWard@mom_cp_1.60.00', 'spellWardChaos@com2_1.05.11',
-    'spellWardChaos@com2_warlord_1.5.12.9', 'spellWardChaos@mom_1.31',
-    'spellWardChaos@mom_cp_1.60.00', 'spellWardDeath@com2_1.05.11',
-    'spellWardDeath@com2_warlord_1.5.12.9', 'spellWardDeath@mom_1.31',
-    'spellWardDeath@mom_cp_1.60.00', 'spellWardLife@com2_1.05.11',
-    'spellWardLife@com2_warlord_1.5.12.9', 'spellWardLife@mom_1.31',
-    'spellWardLife@mom_cp_1.60.00', 'spellWardNature@com2_1.05.11',
+    'poxHost@com_6.08', 'poxHost@mom_1.31', 'poxHost@mom_cp_1.60.00',
+    'rulerOfUnderworldOther@com2_warlord_1.5.12.9', 'rulerOfUnderworldOther@com_6.08',
+    'rulerOfUnderworldOther@mom_1.31', 'rulerOfUnderworldOther@mom_cp_1.60.00',
+    'spellWard@com2_1.05.11', 'spellWard@com_6.08', 'spellWard@mom_1.31',
+    'spellWard@mom_cp_1.60.00', 'spellWardChaos@com2_warlord_1.5.12.9', 'spellWardChaos@mom_1.31',
+    'spellWardChaos@mom_cp_1.60.00', 'spellWardDeath@com2_warlord_1.5.12.9',
+    'spellWardDeath@mom_1.31', 'spellWardDeath@mom_cp_1.60.00',
+    'spellWardLife@com2_warlord_1.5.12.9', 'spellWardLife@mom_1.31', 'spellWardLife@mom_cp_1.60.00',
     'spellWardNature@com2_warlord_1.5.12.9', 'spellWardNature@mom_1.31',
-    'spellWardNature@mom_cp_1.60.00', 'spellWardSorcery@com2_1.05.11',
-    'spellWardSorcery@com2_warlord_1.5.12.9', 'spellWardSorcery@mom_1.31',
-    'spellWardSorcery@mom_cp_1.60.00', 'strategicDefender@mom_1.31',
+    'spellWardNature@mom_cp_1.60.00', 'spellWardSorcery@com2_warlord_1.5.12.9',
+    'spellWardSorcery@mom_1.31', 'spellWardSorcery@mom_cp_1.60.00', 'strategicDefender@mom_1.31',
     'strategicDefender@mom_cp_1.60.00', 'trueLight@com2_1.05.11', 'trueLight@com_6.08',
   ].join(' '), 'the matrix withholds exactly the global/version cells the card rule withholds');
 

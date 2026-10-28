@@ -8,6 +8,7 @@ const ENCHANTMENT_DEFS = [
   // All versions: Received bonuses on top, then Chaos Channels.
   { key: 'combatSummoned', type: 'bool', alwaysVisible: true, group: 'Enchantments' },
   { key: 'demonNoGrant', type: 'bool', group: 'Enchantments', realm: 'death' },
+  { key: 'lesserDemon', type: 'bool', group: 'Enchantments', realm: 'death' },
   { key: 'resistanceToAll', type: 'num', match: 'ResistancetoAll', group: 'Enchantments' },
   { key: 'holyBonus', type: 'num', match: 'HolyBonus', group: 'Enchantments' },
   { key: 'holyArms', type: 'bool', group: 'Enchantments', realm: 'life' },
@@ -83,7 +84,7 @@ const ENCHANTMENT_DEFS = [
   // Enchantments — CoM2 & Warlord — select first, then bools interleaved for life → death → chaos → sorcery
   { key: 'discipline', type: 'select', options: [['none','None'],['overland','Overland'],['combat','Combat']], match: 'Discipline', group: 'Enchantments', realm: 'life' },
   { key: 'disciplineWarlord', calcKey: 'discipline', type: 'select', options: [['none','None'],['overland','Overland'],['combat','Combat']], match: 'Discipline', group: 'Enchantments', realm: 'arcane' },
-  { key: 'breakthrough', type: 'select', options: [['none','None'],['melee','+1mel'],['meleeDef','+1mel/+1def']], match: 'Breakthrough', group: 'Enchantments', realm: 'chaos' },
+  { key: 'breakthrough', type: 'bool', match: 'Breakthrough', group: 'Enchantments', realm: 'chaos' },
   { key: 'guidingBeaconAura', type: 'num', min: 0, max: 99, group: 'Enchantments', realm: 'sorcery' },
   { key: 'prayermasterAura', type: 'num', min: 0, max: 99, group: 'Enchantments', realm: 'life' },
   { key: 'divineBarrierAura', type: 'num', min: 0, max: 99, group: 'Enchantments', realm: 'life' },
@@ -98,6 +99,7 @@ const ENCHANTMENT_DEFS = [
   { key: 'mislead', type: 'bool', match: 'Mislead', group: 'Enchantments', realm: 'death' },
   { key: 'innerPower', type: 'bool', match: 'InnerPower', group: 'Enchantments', realm: 'chaos' },
   { key: 'reinforceMagic', type: 'bool', match: 'ReinforceMagic', group: 'Enchantments', realm: 'sorcery' },
+  { key: 'windMastery', type: 'bool', group: 'Enchantments', realm: 'sorcery' },
   // Enchantments — Renamed in Warlord (CoM2 spells given new names in the Warlord mod;
   // Warlord's control table offers these and not the matching CoM2-named entries above).
   { key: 'apotheosis', calcKey: 'destiny', type: 'bool', match: 'Apotheosis', group: 'Enchantments', realm: 'life' },

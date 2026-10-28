@@ -16,8 +16,9 @@
 //   - card a's unit is `GD.BaseUnits[1]`, owned by player 0, and card b's is `GD.BaseUnits[2]`,
 //     owned by player 1 (CLAUDE.md, *Rulings*: card A's side is player 0, card B's player 1):
 //     `GD.Maxunits` is the card's index before its unit is created, and the other card's slot holds
-//     no record (each card is prepared independently of its opponent); the players are those two,
-//     `GD.Maxwizards` 1;
+//     no record (each card is prepared independently of its opponent); the players are those two
+//     and the other holders the globals state (casterStatedWizards), `GD.Maxwizards` the highest
+//     player that holds a stated retort or global, and at least 1;
 //   - the unit is created outside combat: the combat square's cells hold `SetOutsideCombat`'s -1
 //     (`F852.evidence.md`, F852.1), so `NewUnit` sets no `incombat` and recalculates it overland;
 //   - a roster card's unit is `NewUnit` of its own template row (COM2_UNIT_TYPES), and every number
@@ -63,11 +64,28 @@
 //     F854.1.evidence.md). The card's experience is the unit's at the click, stated after the unit
 //     is created, and its stored level is `UnitEXPToLevel` of it (CLAUDE.md, *Rulings*: the stored
 //     level). Ultra Elite and Champion are reached through the Warlord retort and Crusade;
-//   - no wizard holds a retort or a global enchantment no control states, no random event is under
-//     way (`GD.Events`), and the map is the zeroed map startup leaves: every tile without ore and
-//     uncorrupted, counted by no city, and without a city, a node or a node's aura on it;
+//   - no wizard holds a retort or a global enchantment no control states, and no random event is
+//     under way (`GD.Events`) but those the globals state, each begun on turn 1 (the recalculation
+//     reads only whether its `startturn` is nonzero); the map is the zeroed map startup leaves:
+//     every tile without ore and uncorrupted, counted by no city, and without a city, a node or a
+//     node's aura on it;
 //   - the debug sight of hidden units, `DebugInvis`, is off, as startup leaves it.
 'use strict';
+
+// The panel kinds whose marked control states engine state the translation makes rather than
+// a cast (`control_tables.js`): the card's side's wizard's global enchantments and retorts, a
+// global its wizard holds that the other card's units also read, and the off-card units' received
+// contributions.
+const CASTER_STATED_KINDS = Object.freeze(['wizardGlobal', 'retort', 'perSide', 'receivedBonus']);
+// The received rows' fields, in CasterPreparation's `received` order.
+const CASTER_RECEIVED_FIELDS = Object.freeze(['holy_bonus', 'resistance_to_all']);
+// The globals' holder counts: each field, the `GlobalEnchantments` index it states (MASTER.CAS's
+// `GEChaosSurge`, `GEBlazingEyes` and `GEEternalNight`) and the first player holding it
+// (casterStatedWizards).
+const CASTER_HOLDER_COUNTS = Object.freeze([['chaosSurge', 11, 0], ['blazingEyes', 32, 0],
+  ['eternalNightOthers', 1, 2]]);
+// MASTER.CAS's `GEKingOfUnderworld`, Ruler of Underworld.
+const CASTER_GE_KING_OF_UNDERWORLD = 30;
 
 // Each card's unit index, which is also its owner's player (conventions above).
 const CASTER_CARD_UNIT = Object.freeze({ a: 0, b: 1 });
@@ -328,7 +346,8 @@ function casterTranslateCard(state, version, side) {
     unsupported(`${cardField(key).control} ${option[1]} is not ported for this version yet`);
   }
   // A marked control the roster record does not state is an effect the port does not execute,
-  // unless it is a request the table executes (casterOrderedRequests).
+  // unless it is a request the table executes (casterOrderedRequests), or it states the card's
+  // side's wizard or the off-card units of its side (below).
   for (const def of abilityUiDefs()) {
     const uiKey = cardStateAbilityUiKey(def);
     if (!(uiKey in state.abilities)) continue;
@@ -341,10 +360,38 @@ function casterTranslateCard(state, version, side) {
       throw new Error(`Preparation: side ${side} marks '${uiKey}', which the ${version} control `
         + 'table does not offer.');
     }
+    if (CASTER_STATED_KINDS.includes(row.kind)) continue;
     unsupported(`${row.label} is not ported for this version yet`);
   }
   if (reasons.length) return { supported: false, unsupported: reasons };
   const requests = casterCardRequests(state, version, side);
+  // The card's side's wizard, player CASTER_CARD_UNIT[side]: each marked global enchantment and
+  // retort row's entry. A per-side row is stated from the globals' `perSide`
+  // (casterCreatePreparationContext), which carries both cards'.
+  const player = CASTER_CARD_UNIT[side];
+  const retorts = new Array(CASTER_PLAYERS * 18).fill(0);
+  const globals = new Array(CASTER_PLAYERS * 100).fill(0);
+  const received = [0, 0];
+  for (const row of controlTable(version).panel.values()) {
+    if (row.kind === 'receivedBonus') {
+      const def = abilityUiDefs().find(entry => cardStateAbilityUiKey(entry) === row.key);
+      const value = numberControlEntry(abilityNumberRange(def), state.abilities[row.key]);
+      if (value === null) {
+        throw new Error(`Preparation: side ${side} ${row.label} `
+          + `${JSON.stringify(state.abilities[row.key])} is outside its integer range.`);
+      }
+      received[CASTER_RECEIVED_FIELDS.indexOf(row.field)] = value;
+      continue;
+    }
+    if (!['wizardGlobal', 'retort'].includes(row.kind)) continue;
+    if (typeof state.abilities[row.key] !== 'boolean') {
+      throw new Error(`Preparation: side ${side} ${row.label} is `
+        + `${JSON.stringify(state.abilities[row.key])}, not a checkbox state.`);
+    }
+    if (!state.abilities[row.key]) continue;
+    if (row.kind === 'wizardGlobal') globals[player * 100 + row.index - 1] = 1;
+    else if (row.kind === 'retort') retorts[player * 18 + row.index - 1] = 1;
+  }
   return { supported: true, source: {
     card: CASTER_CARD_UNIT[side], type,
     experience: casterLevelExperience(table.level[state.level]), damage,
@@ -357,8 +404,7 @@ function casterTranslateCard(state, version, side) {
     enchantment_values: new Array(CASTER_CITY_ENCHANTMENTS).fill(0),
     tile_count: 0, tiles: Array.from({ length: CASTER_STATED_TILES }, () => ({ plane: 1, x: 1,
       y: 1, ore: 0, corrupted: false, city_count: 0 })),
-    retorts: new Array(CASTER_PLAYERS * 18).fill(0),
-    globals: new Array(CASTER_PLAYERS * 100).fill(0),
+    retorts, globals, bad_moon: false, good_moon: false, nature_conjunction: false, received,
     ...casterRequestSource(requests),
   }, requests };
 }
@@ -412,8 +458,8 @@ function casterOrderedRequests(cardRequests, globals) {
 }
 
 // The fixed settings both cards are prepared under: `supported` false, with the reasons, where a
-// global the version's table does not execute is set. Every global the control table offers is
-// unported.
+// global the version's table does not execute is set; the wizards the globals state
+// (`wizards`, casterStatedWizards); the events under way; and whether the combat square is water.
 function casterCreatePreparationContext(stateA, stateB, globals) {
   if (!globals || typeof globals.version !== 'string') {
     throw new Error('Preparation: globals state no version.');
@@ -431,8 +477,11 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     if (table.requests.includes(field)) continue;
     const control = globalEnchantmentAllowedForVersion(field, version)
       && controlTable(version).globals.get(field);
-    // The click's own settings are read by the click, which is not ported.
-    if (control && ['rangedCheck', 'rangedDist'].includes(field)) continue;
+    // A ported global is translated below; the click's own settings are read by the click, which
+    // is not ported.
+    if (control && (control.kind === 'global' || ['rangedCheck', 'rangedDist'].includes(field))) {
+      continue;
+    }
     reasons.push(control ? `${control.label} is not ported for this version yet`
       : `${dosOfferedControlLabel('globals', field)} is not available in this version`);
   }
@@ -443,14 +492,72 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     const id = state && state.identity && state.identity.templateId;
     return Number.isInteger(id) && !!(COM2_UNIT_TYPES[id] && COM2_UNIT_TYPES[id].fields.Sailing);
   };
+  const event = field => {
+    if (!globalEnchantmentAllowedForVersion(field, version)) return false;
+    if (typeof globals[field] !== 'boolean') {
+      throw new Error(`Preparation: global ${field} is ${JSON.stringify(globals[field])}, not a `
+        + 'boolean.');
+    }
+    return globals[field];
+  };
   return { supported: true, globals, globalsUnsupported: reasons,
+    wizards: casterStatedWizards(version, globals),
+    events: { bad_moon: event('badMoon'), good_moon: event('goodMoon'),
+      nature_conjunction: event('natureConjunction') },
     water: sailing(stateA) || sailing(stateB) };
 }
 
+// The `GlobalEnchantments` entries the globals state (CasterPreparation's `globals`), under the
+// version's controls (CLAUDE.md, *Rulings*): each card's per-side rows, from the globals'
+// `perSide`, on its side's player (CASTER_CARD_UNIT); the Chaos Surge and Blazing Eyes holders,
+// which the recalculation only counts, as players 0 upward; the Eternal Night holders who own
+// neither card's side as players 2 upward; and the other Ruler of Underworld holder as player 2.
+function casterStatedWizards(version, globals) {
+  const entries = new Array(CASTER_PLAYERS * 100).fill(0);
+  const hold = (player, index) => { entries[player * 100 + index - 1] = 1; };
+  const rows = controlTable(version);
+  const perSide = globals.perSide || {};
+  for (const row of rows.panel.values()) {
+    if (row.kind !== 'perSide') continue;
+    for (const side of ['a', 'b']) {
+      const held = (perSide[side] || {})[row.key];
+      if (held === undefined) {
+        throw new Error(`Preparation: the globals' perSide states no ${row.key} for side ${side}.`);
+      }
+      if (held) hold(CASTER_CARD_UNIT[side], row.index);
+    }
+  }
+  const count = field => {
+    if (!rows.globals.has(field)) return 0;
+    const value = numberControlEntry(fieldNumberRange(globalField(field), version), globals[field]);
+    if (value === null) {
+      throw new Error(`Preparation: global ${field} ${JSON.stringify(globals[field])} is outside `
+        + 'its integer range.');
+    }
+    return value;
+  };
+  for (const [field, index, first] of CASTER_HOLDER_COUNTS) {
+    const holders = count(field);
+    if (first + holders > CASTER_PLAYERS) {
+      throw new Error(`Preparation: ${holders} holders of ${field} from player ${first} overrun `
+        + `the ${CASTER_PLAYERS} players.`);
+    }
+    for (let k = 0; k < holders; k++) hold(first + k, index);
+  }
+  if (rows.globals.has('rulerOfUnderworldOther')) {
+    if (typeof globals.rulerOfUnderworldOther !== 'boolean') {
+      throw new Error('Preparation: global rulerOfUnderworldOther is '
+        + `${JSON.stringify(globals.rulerOfUnderworldOther)}, not a boolean.`);
+    }
+    if (globals.rulerOfUnderworldOther) hold(2, CASTER_GE_KING_OF_UNDERWORLD);
+  }
+  return entries;
+}
+
 // The preparation input of the card `state` on `side` under `context`
-// (casterCreatePreparationContext): `source`, CasterPreparation's members by name; or the reasons
-// it is unsupported, the context's and then the card's, with the table's own where it prepares no
-// unit.
+// (casterCreatePreparationContext): `source`, CasterPreparation's members by name, the card's
+// own wizard entries joined with the globals'; or the reasons it is unsupported, the context's
+// and then the card's, with the table's own where it prepares no unit.
 function casterPreparationInput(state, side, context) {
   if (!context.supported) return { supported: false, unsupported: context.unsupported };
   const table = casterSupportTable(context.globals.version);
@@ -461,6 +568,8 @@ function casterPreparationInput(state, side, context) {
     ...(table.preparation ? [] : [table.unprepared])];
   if (unsupported.length) return { supported: false, unsupported };
   const requests = casterOrderedRequests(card.requests, context.globals);
+  const globals = card.source.globals.map((held, k) => (held || context.wizards[k] ? 1 : 0));
   return { supported: true, requests: requests.map(({ key }) => key),
-    source: { ...card.source, water: context.water, ...casterRequestSource(requests) } };
+    source: { ...card.source, globals, ...context.events, water: context.water,
+      ...casterRequestSource(requests) } };
 }

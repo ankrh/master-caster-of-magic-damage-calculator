@@ -126,7 +126,9 @@ Approved 2026-09-30 by the user in conversation, from the second parallel run. C
 ## CoM2 control set
 
 Decided by the user 2026-10-25 (F850), from `COM2_CONTROLS` (`Calculator/control_tables.js`);
-F460 and F464 implement it as each control's effect becomes supported. CoM2's stat
+F460 and F464 implement it as each control's effect becomes supported. `COM2_CONTROLS` holds
+every decision below except the globals still waiting on a reconstruction; a row whose effect is
+not executed is unported. CoM2's stat
 scripts do not run (`UnitCalc.CAS` begins with `HALT`), so compiled code decides. Re-derive each
 effect; citations are under `Reference docs/Caster binary/`.
 - Drop: Charmed (hero-only, `Combat.ResolutionHelpers.pas`:114–116); Cold Immunity (read only
@@ -151,8 +153,8 @@ effect; citations are under `Reference docs/Caster binary/`.
   Nature Conjunction; Flying Fortress (`Units.RecalculateUnits.pas`:2332–2335); Eternal Night,
   other holders, a count (`Units.RecalculateUnits.pas`:1926–1932); Ruler of Underworld, another
   holder, a checkbox (`Units.RecalculateUnits.pas`:612–625); Chaos Surge and Blazing Eyes as
-  counts of holders, the latter labelled Blazing Eyes holders. The counts' ranges wait on the
-  player count (F853; `GD.Wizards[0..13]`, `Caster binary/F852.evidence.md`).
+  counts of holders, the latter labelled Blazing Eyes holders, ranged as CLAUDE.md's *Rulings*
+  state.
 - Globals once reconstructed: Cloud of Shadow, whose reader is `CombatInitialize`'s seed of the
   defender's Darkness, Black Prayer, Terror and Mana Leak from city enchantment 7
   (`Caster binary/F459.1.evidence.md` R10; the index's name rests on the unvalidated `CityT`);
@@ -305,6 +307,10 @@ helpers are `F464.1.evidence.md`. An overland request calls `SpellEffect`. Not p
 combat target screen (`ValidCombatSpellTarget`) and `CombatSpellEffect`, the Undead marker's
 stage, the Animated earlier control and row, the combat-stage returns, the requests of a
 Combat Summoned unit, publishing the outcomes on the page, and each request's write cause.
+The stated wizard state (family C) is in, translated into `GD.Wizards[0..13]`, `GD.Events` and the
+aura table and read by the ported `RecalculateUnits`, with the control table reshaped; the
+`COM2_CONTROLS` rows that remain unported are the requests and the city, click and combat-start
+settings.
 
 ## F465 — Warlord stat side
 
@@ -328,6 +334,9 @@ against the reconstructed engine code, then
 replace the select with a checkbox. Retiring the options obliges a stated migration of saved states
 and share links holding `melee`/`meleeDef`/`none` (CLAUDE.md, Input/output contract). Presets using
 the select move with it.
+The checkbox is in, for both modern versions, which share the def, and the fixtures moved with it;
+CoM2 takes no migration (*CoM2 control set*). What remains is Warlord's: whether its saved states
+get one.
 
 ## F335 — Destiny/Apotheosis labels and the stale Rust tooltip
 

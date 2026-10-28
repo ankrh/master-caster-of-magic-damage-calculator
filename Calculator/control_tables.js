@@ -29,9 +29,12 @@
 //                  also sets `_UNITS[].enchantments` to Animate Dead's bit alone
 //                  (`animated_earlier`, `native/prepare.c`);
 //   specialFlag    `bit`, `positiveOnly`: a DOS special block flag;
-//   wizardGlobal   `index`: the owning wizard's `Globals[]` entry;
-//   retort         `byte`: the owning wizard's `players[]` byte;
-//   receivedBonus  `field`: the side maximum the value joins;
+//   wizardGlobal   `index`: the owning wizard's `Globals[]` entry (DOS), or its
+//                  `GlobalEnchantments[index]` (CoM2);
+//   retort         `byte`: the owning wizard's `players[]` byte (DOS), or `index`: its
+//                  `Retorts[index]` (CoM2);
+//   receivedBonus  `field`: the side maximum the value joins (DOS), or the aura it enters the aura
+//                  table as (CoM2, `COM2_CONTROLS`);
 //   ally           `member`: the NativePreparation flag stating that another unit of the card's
 //                  original side holds an effect the engine reads off any unit of that side;
 //   summon         `member`: the NativePreparation flag stating how the card's unit was summoned
@@ -41,13 +44,15 @@
 //                  `native/combat_start.c`);
 //   perSide        a battlefield effect the card's owning wizard holds, which both sides'
 //                  preparations read: it travels in `globals.perSide` (`CROSS_SIDE_ENCHANTMENT_KEYS`,
-//                  `card_state.js`; `dosHolderPlayers`, `dos_translate.js`);
-//   request        `request`, `curse`: a marked spell's cast, and whether it is a curse, cast by
+//                  `card_state.js`; `dosHolderPlayers`, `dos_translate.js`; `casterStatedWizards`,
+//                  `caster_translate.js`, where `index` is its `GlobalEnchantments` entry);
+//   request       `request`, `curse`: a marked spell's cast, and whether it is a curse, cast by
 //                  the enemy and run last;
 //   globalRequest  `request`: the cast of a globals-frame combat enchantment;
 //   global         a globals-frame setting the translation reads by its field;
 //   unportedPanel, unportedSpecialFlag, unportedGlobal
-//                  a paused version's control, by place (`unportedControls`).
+//                  a control whose effect the port does not execute, by place: a paused version's
+//                  (`unportedControls`), or a CoM2 control (`com2Unported`).
 // A panel row may state `grants`, the keys of the panel rows it grants, instead of `tooltip`: its
 // description is then one generated Grants line, naming each granted row by its own label and
 // referring to that row's tooltip, between the row's optional `tooltipBefore` and `tooltipAfter`
@@ -1317,64 +1322,154 @@ for (const key of Object.keys(COM1_DESCRIPTIONS)) {
   }
 }
 
-const COM2_CONTROLS = unportedControls({
-  panel: [
+// CoM2's table, the control set the user decided (2026-10-25; `TASKS.md`, *CoM2 control set*).
+// A control whose effect the Caster port executes is a ported row; any other is unported
+// (`com2Unported`), described as unported and refused by the translation where it is marked
+// (`casterTranslateCard`, caster_translate.js). An ability row is unported in the table, while
+// the translation states it from a roster card's template row or a custom card's `UNITS.INI`
+// section. CoM2's stat scripts do not run (`UnitCalc.CAS` begins with `HALT`), so the compiled
+// `RecalculateUnits` (native/caster/recalculate.c; `Reference docs/Caster binary/
+// Units.RecalculateUnits.pas`) decides each ported row's effect:
+//   - wizardGlobal, `index` the owning wizard's `GlobalEnchantments[index]` (MASTER.CAS's `GE…`
+//     ids), each read off `Wizards[U.owner]`: Holy Arms (20), Charm of Life (22), Crusade (18),
+//     Survival Instinct (24), Wind Mastery (27), Reinforce Magic (29) and Inner Power (33);
+//   - retort, `index` the owning wizard's `Retorts[index]` (MASTER.CAS's retort ids): Warlord (4),
+//     Tactician (6) and Guardian (8, read off the strategic defender's wizard with a combat city);
+//   - perSide, `index` as wizardGlobal: a global the card's original side's wizard holds whose
+//     effect reaches the other card's units too (CLAUDE.md, *Rulings*), Eternal Night (1, read
+//     for every player) and Ruler of Underworld (30, King of the Underworld: the owner's own in
+//     combat, every other player's in `ApplyMagicWeapons`, :612–625);
+//   - receivedBonus, `field`: the aura the stated contribution enters `BuildAuraTable`'s table
+//     as (CLAUDE.md, *Rulings*), Holy Bonus (`holy_bonus`, kind 1) and Prayermaster
+//     (`resistance_to_all`, kind 3) (`AddtoAuraTable`, :2753–2767);
+//   - global: the globals frame's holder counts and events, read by their fields
+//     (`casterCreatePreparationContext`, caster_translate.js): Chaos Surge and Blazing Eyes,
+//     counted over every player (:1821–1845, :1887–1898); Eternal Night and Ruler of Underworld
+//     held by players who own neither card's side; and Bad Moon, Good Moon and Nature
+//     Conjunction, `GD.Events[5]`, `[4]` and `[3]`.
+// Dropped (the control set): Charmed, Cold Immunity, the five hero auras and Dark Force. Not
+// offered (CLAUDE.md, *Purpose and scope*): Stone Skin, which CoM2 does not define, and the spells
+// the control set lists.
+function com2Unported(kind, key, label) {
+  return Object.freeze({ key, label, kind, tooltip: UNPORTED_CONTROL_TOOLTIP });
+}
+const COM2_LEVEL_TOOLTIP = '+1 level for normal units.';
+const COM2_DARKNESS_TWICE_LINES = 'Applies Darkness (see Darkness tooltip), with its bonus to '
+  + "Death units'\nmelee, ranged, thrown, breath and defense applied twice.\n"
+  + 'Does not stack with Darkness.';
+const COM2_CONTROLS = Object.freeze([
+  ...[
     ['stoningGaze', 'Stoning Gaze'], ['stoningTouch', 'Stoning Touch'],
     ['deathGaze', 'Death Gaze'], ['deathTouch', 'Death Touch'], ['doomGaze', 'Doom Gaze'],
     ['createUndead', 'Create Undead'], ['lifeSteal', 'Life Steal'], ['poison', 'Poison Touch'],
     ['holyBonus', 'Holy bonus'], ['resistanceToAll', 'Res. to all'], ['exorcise', 'Exorcise'],
     ['destruction', 'Destruction'], ['armorPiercing', 'Armor Piercing'],
     ['largeShield', 'Large Shield'], ['caster', 'Caster'], ['lightningResist', 'Lightning Resist'],
-    ['fear', 'Cause Fear'], ['longRange', 'Long Range'], ['charmed', 'Charmed'],
-    ['lucky', 'Lucky'], ['coldImmunity', 'Cold Immunity'], ['magicImmunity', 'Magic Immunity'],
-    ['deathImmunity', 'Death Immunity'], ['missileImmunity', 'Missile Immunity'],
-    ['merging', 'Merging'], ['doom', 'Doom Damage'], ['negateFirstStrike', 'Negate First Strike'],
-    ['fireImmunity', 'Fire Immunity'], ['nonCorporeal', 'Non-Corporeal'],
-    ['firstStrike', 'First Strike'], ['poisonImmunity', 'Poison Immunity'], ['flying', 'Flying'],
+    ['fear', 'Cause Fear'], ['longRange', 'Long Range'], ['lucky', 'Lucky'],
+    ['magicImmunity', 'Magic Immunity'], ['deathImmunity', 'Death Immunity'],
+    ['missileImmunity', 'Missile Immunity'], ['merging', 'Merging'], ['doom', 'Doom Damage'],
+    ['negateFirstStrike', 'Negate First Strike'], ['fireImmunity', 'Fire Immunity'],
+    ['nonCorporeal', 'Non-Corporeal'], ['firstStrike', 'First Strike'],
+    ['poisonImmunity', 'Poison Immunity'], ['flying', 'Flying'],
     ['stoningImmunity', 'Stoning Immunity'], ['illusion', 'Illusion'],
     ['supernatural', 'Supernatural'], ['illusionImmunity', 'Illusion Immunity'],
     ['teleporting', 'Teleporting'], ['immolation', 'Immolation'], ['undead', 'Undead'],
     ['invisibility', 'Invisibility'], ['weaponImmunity', 'Weapon Immunity'],
-    ['combatSummoned', 'Combat Summoned'], ['enchantment_resistanceToAll', 'Received res. to all'],
-    ['enchantment_holyBonus', 'Received holy bonus'], ['holyArms', 'Holy Arms'],
+    ['bloodSucker', 'Blood Sucker'],
+    // Combat Summoned, and its Lesser Demon sub-control: a Demon Lord's Summon Demon made the
+    // unit (CLAUDE.md, *Rulings*; `Spells.CombatSummonUnit.pas`:134–146).
+    ['combatSummoned', 'Combat Summoned'], ['lesserDemon', 'Lesser Demon'],
     ['resistElements', 'Resist Elements'], ['elementalArmor', 'Elemental Armor'],
     ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['trueSight', 'True Sight'],
     ['bless', 'Bless'], ['invulnerability', 'Invulnerability'], ['holyWeapon', 'Holy Weapon'],
-    ['lionheart', 'Lionheart'], ['holyArmor', 'Holy Armor'], ['charmOfLife', 'Charm of Life'],
-    ['enchantment_fear', 'Cloak of Fear'], ['animated', 'Animate Dead'],
-    ['blackSleep', 'Black Sleep'], ['blackPrayer', 'Black Prayer'], ['raiseDead', 'Raise Dead'],
-    ['weakness', 'Weakness'], ['wraithForm', 'Wraith Form'], ['eternalNight', 'Eternal Night'],
-    ['ccDefense', 'CC: +Defense'], ['ccFireBreath', 'CC: +Fire Breath'],
+    ['lionheart', 'Lionheart'], ['holyArmor', 'Holy Armor'], ['heroism', 'Heroism'],
+    ['exaltation', 'Exaltation'], ['enchantment_fear', 'Cloak of Fear'],
+    ['animated', 'Animate Dead'], ['blackSleep', 'Black Sleep'], ['blackPrayer', 'Black Prayer'],
+    ['raiseDead', 'Raise Dead'], ['weakness', 'Weakness'], ['wraithForm', 'Wraith Form'],
+    ['terror', 'Terror'], ['ccDefense', 'CC: +Defense'], ['ccFireBreath', 'CC: +Fire Breath'],
     ['ccFlight', 'CC: +Flight'], ['enchantment_immolation', 'Immolation'],
     ['flameBlade', 'Flame Blade'], ['shatter', 'Shatter'], ['warpAttack', 'Warp: Attack'],
     ['warpDefense', 'Warp: Defense'], ['warpResist', 'Warp: Resist'], ['ironSkin', 'Iron Skin'],
     ['enchantment_invisibility', 'Invisibility'], ['enchantment_magicImmunity', 'Magic Immunity'],
-    ['guardianWind', 'Guardian Wind'], ['blur', 'Blur'], ['resistMagic', 'Resist Magic'],
+    ['guardianWind', 'Guardian Wind'], ['enchantment_flying', 'Flight'],
+    ['massInvisibility', 'Mass Invisibility'], ['resistMagic', 'Resist Magic'],
     ['haste', 'Haste'], ['vertigo', 'Vertigo'], ['mindStorm', 'Mind Storm'],
-    ['guardian', 'Guardian retort'], ['tactician', 'Tactician retort'],
     ['supremeLight', 'Supreme Light'], ['endurance', 'Endurance'], ['bloodLust', 'Blood Lust'],
     ['mysticSurge', 'Mystic Surge'], ['blazingMarch', 'Blazing March'],
-    ['survivalInstinct', 'Survival Instinct'], ['landLinking', 'Land Linking'],
-    ['focusMagic', 'Focus Magic'], ['spellLock', 'Spell Lock'], ['discipline', 'Discipline'],
-    ['breakthrough', 'Breakthrough'], ['guidingBeaconAura', 'Guiding Beacon aura'],
-    ['prayermasterAura', 'Prayermaster aura'], ['divineBarrierAura', 'Divine Barrier aura'],
-    ['soulLinkerAura', 'Soul Linker aura'], ['leadershipAura', 'Leadership aura'],
-    ['darkForce', 'Dark Force'], ['badMoon', 'Bad Moon'], ['goodMoon', 'Good Moon'],
-    ['natureConjunction', 'Nature Conjunction'], ['destiny', 'Destiny'],
-    ['rulerOfUnderworld', 'Ruler of Underworld'], ['mislead', 'Mislead'],
-    ['innerPower', 'Inner Power'], ['reinforceMagic', 'Reinforce Magic'],
-  ],
-  specialFlags: [],
-  globals: [
-    ['nodeAura', 'Node aura'], ['wallOfFire', 'Wall of Fire'], ['darkness', 'Darkness'],
-    ['chaosSurge', 'Chaos Surge enchantments'], ['rangedCheck', 'Ranged attack'],
-    ['rangedDist', 'Ranged attack distance'], ['warpReality', 'Warp Reality'],
-    ['chaosConjunction', 'Chaos Conjunction'],
-    ['blazingEyes', 'Blazing Eyes / Chaos Embrace holders'], ['cityWalls', 'City walls'],
-    ['wallOfDarkness', 'Wall of Darkness'], ['strategicDefender', 'Overland defender'],
-    ['spellWard', 'Spell Ward'], ['heavenlyLight', 'Heavenly Light'],
-  ],
-});
+    ['landLinking', 'Land Linking'], ['focusMagic', 'Focus Magic'], ['spellLock', 'Spell Lock'],
+    // Discipline states whether it was cast overland or in combat (CLAUDE.md, *Rulings*), and
+    // Breakthrough's package is picked by the unit (`Units.RecalculateUnits.pas`:2086–2120).
+    ['discipline', 'Discipline'], ['breakthrough', 'Breakthrough'], ['webbed', 'Web'],
+    ['destiny', 'Destiny'], ['mislead', 'Mislead'],
+    ['allyWindWalking', 'Ally has Wind Walking'],
+  ].map(([key, label]) => com2Unported('unportedPanel', key, label)),
+  ...[
+    ['holyArms', 'Holy Arms', 20, 'Normal units: +10% To hit with melee, thrown and physical '
+      + 'ranged\nattacks, and magical weapons.'],
+    ['charmOfLife', 'Charm of Life', 22, '+25% HP, rounded down; at least +1 HP.'],
+    ['crusade', 'Crusade', 18, COM2_LEVEL_TOOLTIP],
+    ['survivalInstinct', 'Survival Instinct', 24,
+      'Fantastic units: +10% To hit, +1 defense and +2 resistance.'],
+    ['reinforceMagic', 'Reinforce Magic', 29, '+2 resistance and +2 magical ranged strength.'],
+    ['innerPower', 'Inner Power', 33, 'Units with Fire Immunity or Lightning Resist: +3 melee, '
+      + 'ranged and\nbreath strength, +2 defense and +2 resistance.'],
+  ].map(([key, label, index, tooltip]) => Object.freeze({ key, label, kind: 'wizardGlobal', index,
+    tooltip })),
+  Object.freeze({ key: 'windMastery', label: 'Wind Mastery', kind: 'wizardGlobal', index: 27,
+    grants: ['flying'] }),
+  ...[
+    ['warlordRetort', 'Warlord retort', 4, COM2_LEVEL_TOOLTIP],
+    ['tactician', 'Tactician retort', 6, '+1 defense.'],
+    ['guardian', 'Guardian retort', 8, 'When this army defends its city: +10% To hit, +10% To '
+      + 'block and\n+1 resistance.'],
+  ].map(([key, label, index, tooltip]) => Object.freeze({ key, label, kind: 'retort', index,
+    tooltip })),
+  Object.freeze({ key: 'eternalNight', label: 'Eternal Night', kind: 'perSide', index: 1,
+    tooltip: `${COM2_DARKNESS_TWICE_LINES}\n`
+      + 'Units of the other army, other than Death units: −1 resistance.' }),
+  Object.freeze({ key: 'rulerOfUnderworld', label: 'Ruler of Underworld', kind: 'perSide',
+    index: 30, tooltip: 'In combat, grants Wraith Form (see Wraith Form tooltip).\n'
+      + "The other army's Magic, Mithril and Adamantium weapons are not magical\n"
+      + 'weapons; their To hit and strength bonuses remain.' }),
+  Object.freeze({ key: 'enchantment_holyBonus', label: 'Received holy bonus',
+    kind: 'receivedBonus', field: 'holy_bonus', tooltip: 'The strongest Holy Bonus among the '
+      + 'other units of this army on its\nsquare (see Holy bonus tooltip).' }),
+  Object.freeze({ key: 'enchantment_resistanceToAll', label: 'Received res. to all',
+    kind: 'receivedBonus', field: 'resistance_to_all', tooltip: 'The strongest Resistance to All '
+      + 'or Prayermaster among the other units of\nthis army on its square (see Res. to all '
+      + 'tooltip).' }),
+  ...[
+    ['rangedCheck', 'Ranged attack'], ['rangedDist', 'Ranged attack distance'],
+    ['nodeAura', 'Node aura'], ['darkness', 'Darkness'], ['warpReality', 'Warp Reality'],
+    ['chaosConjunction', 'Chaos Conjunction'], ['defenderBlur', 'Blur'],
+  ].map(([key, label]) => com2Unported('unportedGlobal', key, label)),
+  ...[
+    ['chaosSurge', 'Chaos Surge holders', 'The number of wizards holding Chaos Surge, N. With N '
+      + 'above 0, Chaos\nunits get +N+2 melee, +N+1 ranged and breath strength, and +N+1\n'
+      + 'resistance.'],
+    ['blazingEyes', 'Blazing Eyes holders', 'The number of wizards holding Blazing Eyes, N. With '
+      + 'N above 0, Chaos\nunits get a strength N+2 Doom Gaze, or +N to the Doom Gaze they have.'],
+    ['eternalNightOthers', 'Eternal Night, other holders', "Wizards other than the two armies' "
+      + `owners that hold Eternal Night.\n${COM2_DARKNESS_TWICE_LINES}\n`
+      + 'Each holder: −1 resistance for every unit other than Death units.'],
+    ['rulerOfUnderworldOther', 'Ruler of Underworld, another holder', 'A wizard other than the '
+      + "two armies' owners holds Ruler of Underworld.\n"
+      + 'Magic, Mithril and Adamantium weapons are not magical weapons; their\n'
+      + 'To hit and strength bonuses remain.'],
+    ['badMoon', 'Bad Moon', 'Normal units: −3 resistance.'],
+    ['goodMoon', 'Good Moon', 'Normal units: +1 melee, +1 ranged strength and +1 defense.'],
+    ['natureConjunction', 'Nature Conjunction', 'Fantastic units: +2 melee, +2 ranged strength, '
+      + '+2 defense and +2\nresistance.'],
+  ].map(([key, label, tooltip]) => Object.freeze({ key, label, kind: 'global', tooltip })),
+  ...[
+    ['cityWalls', 'City walls'], ['wallOfFire', 'Wall of Fire'],
+    ['wallOfDarkness', 'Wall of Darkness'], ['heavenlyLight', 'Heavenly Light'],
+    ['flyingFortress', 'Flying Fortress'], ['spellWardLife', 'Spell Ward: Life'],
+    ['spellWardDeath', 'Spell Ward: Death'], ['spellWardChaos', 'Spell Ward: Chaos'],
+    ['spellWardNature', 'Spell Ward: Nature'], ['spellWardSorcery', 'Spell Ward: Sorcery'],
+    ['strategicDefender', 'Overland defender'],
+  ].map(([key, label]) => com2Unported('unportedGlobal', key, label)),
+]);
 
 // The CoM2 request list: the marked spells a preparation attempts, in the order it attempts them
 // within a stage (CLAUDE.md, *Rulings*: marked effects are admitted in stages). The calculator has
@@ -1389,6 +1484,9 @@ const COM2_CONTROLS = unportedControls({
 //   statement rather than a cast), Blood Lust and Destiny in the overland stages, then Raise Dead
 //   and Animate Dead, the combat stage's. The Animated earlier control the Rulings name has no row:
 //   COM2_CONTROLS does not offer it yet.
+// - The globals frame's Blur (`defenderBlur`), the tactical defender's army's, cast by card B's
+//   side, has no row: no addressing here states a global of card B's side. Nor have Heroism,
+//   Exaltation, Flight, Web, Mass Invisibility and Terror.
 // - The globals come after the side spells and before every curse, and the curses last. Of the
 //   curses, those that lower a unit's resistance come first, so that every curse that rolls against
 //   resistance is admitted against the lowered value (the user's condition on the no-roll-can-land
@@ -1411,7 +1509,7 @@ const COM2_REQUESTS = Object.freeze([
   ['enchantment_fear', 164, 'own'], ['endurance', 123, 'own'], ['mysticSurge', 94, 'own'],
   ['landLinking', 16, 'own'], ['focusMagic', 47, 'own'], ['spellLock', 54, 'own'],
   ['discipline', 221, 'own'], ['prayer', 140, 'own'], ['highPrayer', 151, 'own'],
-  ['blur', 48, 'own'], ['blazingMarch', 102, 'own'], ['supremeLight', 152, 'own'],
+  ['blazingMarch', 102, 'own'], ['supremeLight', 152, 'own'],
   ['breakthrough', 236, 'own'],
   ['darkness', 169, 'global'], ['warpReality', 117, 'global'],
   ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['warpResist', 89, 'enemy'],

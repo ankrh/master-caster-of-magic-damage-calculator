@@ -2243,15 +2243,17 @@ definePresets({
   blurCoM2: {
     desc: 'Blur CoM2 (20%): tactical defender Card B\'s army has Blur; E[dmg]=8.0',
     version: V_COM2,
+    defenderBlur: true,
     a: { atk:10, hitChance:70, hp:10 },
-    b: { def:0, hp:100, abilities: { blur: true } },
+    b: { def:0, hp:100 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 1.265 },
   },
   blurCoM2CounterOwnSide: {
     desc: 'CoM2 Card B army Blur reduces both the initiating strike and Card B\'s counterattack; E[dmg]=8 each',
     version: V_COM2,
     a: { atk:10, def:0, hitChance:70, hp:100 },
-    b: { atk:10, def:0, hitChance:70, hp:100, abilities: { blur: true } },
+    defenderBlur: true,
+    b: { atk:10, def:0, hitChance:70, hp:100 },
     expected: { dmgToA: 8.000, sdDmgToA: 1.265, dmgToB: 8.000, sdDmgToB: 1.265 },
   },
   blurIllImmBugV131: {
@@ -2336,8 +2338,9 @@ definePresets({
   blurPlusInvisCoM2v2: {
     desc: 'Card B army Blur + Card B Invisibility CoM2 combined 30%: 10 atk 100% hit → E[dmg]=7.0',
     version: V_COM2,
+    defenderBlur: true,
     a: { atk:10, hitChance:70, hp:10 },
-    b: { def:0, hp:100, abilities: { blur: true, invisibility: true, enchantment_invisibility: true } },
+    b: { def:0, hp:100, abilities: { invisibility: true, enchantment_invisibility: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 1.449 },
   },
   blurPlusInvisWarlord: {

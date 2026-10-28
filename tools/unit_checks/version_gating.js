@@ -44,7 +44,7 @@ const MATRIX_GATE_SITE_COUNT = 3;
 // silently losing its restriction is visible here.
 const GATED_GLOBAL_FIELDS = ['trueLight', 'hurricane', 'poxHost', 'heavenlyLight', 'cloudOfShadow',
   'chaosSurgeHeld', 'eternalNightHeld', 'flyingFortress', 'badMoon', 'natureConjunction',
-  'spellWardNature', 'spellWardSorcery', 'spellWardChaos', 'spellWardLife', 'spellWardDeath'];
+  'goodMoon', 'defenderBlur', 'rulerOfUnderworldOther', 'spellWardNature', 'spellWardSorcery', 'spellWardChaos', 'spellWardLife', 'spellWardDeath'];
 
 // An active value for each control type, so a gated def has something to be cleared *from*.
 function activeValueFor(def) {
@@ -90,10 +90,11 @@ function globalsWithEveryEnchantmentOn(version) {
     strategicDefender: 'a', spellWard: 'chaos', heavenlyLight: true,
     cloudOfShadow: true, flyingFortress: true, eternalNightOthers: '2', badMoon: true,
     natureConjunction: true, spellWardNature: true, spellWardSorcery: true, spellWardChaos: true,
-    spellWardLife: true, spellWardDeath: true,
+    spellWardLife: true, spellWardDeath: true, goodMoon: true, defenderBlur: true,
+    rulerOfUnderworldOther: true,
     perSide: {
-      a: { eternalNight: false, eyeOfHeaven: false },
-      b: { eternalNight: false, eyeOfHeaven: false },
+      a: { eternalNight: false, eyeOfHeaven: false, rulerOfUnderworld: false },
+      b: { eternalNight: false, eyeOfHeaven: false, rulerOfUnderworld: false },
     },
   };
 }

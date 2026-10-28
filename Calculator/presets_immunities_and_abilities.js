@@ -1550,35 +1550,35 @@ definePresets({
   breakthroughMeleeCoM2: {
     desc: 'Breakthrough (CoM2) +1melee: base 1 atk becomes 2, 100% hit vs 0 def → 2.0 dmg',
     version: V_COM2,
-    a: { atk:1, hitChance:70, hp:10, abilities: { breakthrough: 'melee' } },
+    a: { atk:1, hitChance:70, hp:10, abilities: { breakthrough: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   breakthroughMeleeDefAttackCoM2: {
     desc: 'Breakthrough (CoM2) +1melee/+1def still grants the +1 melee attack on offense: base 1 atk becomes 2 → 2.0 dmg',
     version: V_COM2,
-    a: { atk:1, hitChance:70, hp:10, abilities: { breakthrough: 'meleeDef' } },
+    a: { atk:1, hitChance:70, hp:10, abilities: { breakthrough: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   breakthroughLiveFantasticStillNormalCoM2: {
     desc: 'Breakthrough (CoM2) admits the normal package on the permanent record: Chaos Channels makes the attacker live-Fantastic over a non-Fantastic base, and the block tests `not B.Fantastic`, so the +1 melee still lands. atk 1 becomes 2 → 2.0 dmg',
     version: V_COM2,
-    a: { atk:1, hitChance:70, hp:10, abilities: { breakthrough: 'melee', ccDefense: true } },
+    a: { atk:1, hitChance:70, hp:10, abilities: { breakthrough: true, ccDefense: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   breakthroughLiveFantasticStillNormalWarlord: {
     desc: 'Breakthrough (Warlord) admits the normal package on the permanent record: Chaos Channels makes the attacker live-Fantastic over a non-Fantastic base, and the block tests `not B.Fantastic`, so the +1 melee still lands. atk 1 becomes 2 → 2.0 dmg',
     version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { breakthrough: 'melee', ccDefense: true } },
+    a: { atk:1, hitChance:70, hp:10, abilities: { breakthrough: true, ccDefense: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   breakthroughRefusedByDestinyPermanentFantasticCoM2: {
     desc: 'The other side of the same `not B.Fantastic` test ($005A376D..$005A3DDE): `B.` is the permanent record, and Destiny writes `B.Fantastic := True` at $0059A390 before the recalculation copies it, so a unit trained as a regular one is outside the normal package. Negative claim, the absence being the rule under test: melee 1 doubled by Destiny is 2 at 100% hit vs def 0 -> 2.0, which is what its Destiny-only sibling destinyMeleeRemovesLevelsCoM2 measures. Reading the training-time flag instead admitted the package for 3 -> 3.000. Paired with breakthroughLiveFantasticStillNormalCoM2, which is the live-Fantastic direction of the same gate.',
     version: V_COM2,
-    a: { atk:1, hitChance:70, hp:10, abilities: { destiny: true, breakthrough: 'melee' } },
+    a: { atk:1, hitChance:70, hp:10, abilities: { destiny: true, breakthrough: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1590,7 +1590,7 @@ definePresets({
     desc: 'The positive direction of the same permanent-record read: Spirit Link clears the permanent flag with `SETSTAT(TU,AFantastic,1,0)`, and that clear stands on the permanent record the recalculation reads as `B`, so a base-Fantastic unit passes `not B.Fantastic` ($005A376D) and takes the normal package. melee 1 + 1 = 2 at 100% hit vs def 0 -> 2.0; reading the training-time flag instead would refuse it for 1.000, which is what the same card without Breakthrough gives.',
     version: V_WARLORD,
     a: { identity: { baseFantastic: true, baseRace: 'Nature' }, atk:1, hitChance:70, hp:10,
-      abilities: { spiritLink: true, breakthrough: 'melee' } },
+      abilities: { spiritLink: true, breakthrough: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
@@ -1598,7 +1598,7 @@ definePresets({
     desc: 'Breakthrough (CoM2) derives its normal package from identity: the exceptional +def label cannot override a normal unit, so defense stays 0 and 1 hit deals 1 damage.',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10 },
-    b: { def:0, hp:10, abilities: { breakthrough: 'meleeDef' } },
+    b: { def:0, hp:10, abilities: { breakthrough: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1613,7 +1613,7 @@ definePresets({
   breakthroughNonCorporealAttackWarlord: {
     desc: 'The Breakthrough packages are independent ($005A376D..$005A3DDE): a permanent normal Non-Corporeal unit takes the normal +1 melee and the `if U.noncorporeal then` +1 melee as well. atk 1 + 1 + 1 = 3 at 100% hit vs def 0 -> 3.0; breakthroughMeleeCoM2 is the same card without Non-Corporeal at 2.0.',
     version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { nonCorporeal: true, breakthrough: 'melee' } },
+    a: { atk:1, hitChance:70, hp:10, abilities: { nonCorporeal: true, breakthrough: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
@@ -1621,13 +1621,13 @@ definePresets({
     desc: 'The Defense half of the same Non-Corporeal package: `BreakthroughDefenseBonus2=1`, while the normal package has `BreakthroughDefenseBonus=0` and adds none. Defender def 0 + 1 blocks the single 1-point hit at 100% To Block -> 0.0; breakthroughMeleeDefDefenseCoM2, whose defender is not Non-Corporeal, takes 1.0.',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { nonCorporeal: true, breakthrough: 'melee' } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { nonCorporeal: true, breakthrough: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   breakthroughNormalRefusedOnFantasticCoM2: {
     desc: 'The `not B.Fantastic` test of the normal package refuses a permanently Fantastic unit that is neither Non-Corporeal nor combat-summoned, so none of the three packages fires. melee 1 at 100% hit vs def 0 -> 1.0; breakthroughReachesSpiritLinkedFantasticWarlord is the Fantastic card whose permanent flag Spirit Link cleared, at 2.0.',
     version: V_COM2,
-    a: { identity: { baseFantastic: true, baseRace: 'Nature' }, atk:1, hitChance:70, hp:10, abilities: { breakthrough: 'melee' } },
+    a: { identity: { baseFantastic: true, baseRace: 'Nature' }, atk:1, hitChance:70, hp:10, abilities: { breakthrough: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1828,8 +1828,9 @@ definePresets({
   badMoonSkipsDestinyPermanentFantasticCoM2: {
     desc: 'Bad Moon tests the **permanent** record — `(inferred_BadMoon_State <> 0) and B.incombat and (not B.Fantastic)` at $005A273C (Units.RecalculateUnits.pas), the `B.` selector beside `U.*` siblings — and Destiny writes `B.Fantastic := True` at $0059A390, so the enchanted unit is outside the event. Negative claim, and the absence is the rule under test: the fixture reproduces its verified sibling destinyResistanceAndHpCoM2 exactly, res 3 + 4 = 7 and hp 10 → 20 giving Death Gaze 6.0. Reading the training-time flag instead let Bad Moon take 3 Resistance off, for res 4 and 12.0.',
     version: V_COM2,
+    badMoon: true,
     a: { hp:10, abilities: { deathGaze: 0 } },
-    b: { res:3, hp:10, abilities: { destiny: true, badMoon: true } },
+    b: { res:3, hp:10, abilities: { destiny: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 9.165 },
     vacuity: {
       'b.ability.badMoon':
@@ -1839,14 +1840,16 @@ definePresets({
   goodMoonSkipsDestinyPermanentFantasticCoM2: {
     desc: 'Good Moon tests the same permanent flag — `(inferred_GoodMoon_State <> 0) and (not B.Fantastic)` at $005A285E — so Destiny\'s `B.Fantastic := True` closes it. Negative claim, the absence being the rule under test: melee 1 doubled by Destiny is 2 at 100% hit vs def 0 → 2.0, the number the verified sibling destinyMeleeRemovesLevelsCoM2 measures. Reading the training-time flag instead added Good Moon\'s +1 to the doubled melee for 3.0.',
     version: V_COM2,
-    a: { atk:1, hitChance:70, hp:10, abilities: { destiny: true, goodMoon: true } },
+    goodMoon: true,
+    a: { atk:1, hitChance:70, hp:10, abilities: { destiny: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   natureConjunctionSeesDestinyPermanentFantasticCoM2: {
     desc: 'Nature Conjunction is the positive arm of the same permanent test — `(inferred_NatureConjunction_State <> 0) and B.Fantastic` at $005A2BB6 — so Destiny\'s permanent write admits a unit trained as a regular one. Destiny doubles melee 1 to 2 and the event then adds its +2 (the block\'s own `if U.attack > 0` reads the doubled value), for 4 at 100% hit vs def 0 → 4.0. Reading the training-time flag instead would leave the event inert at 2.0.',
     version: V_COM2,
-    a: { atk:1, hitChance:70, hp:10, abilities: { destiny: true, natureConjunction: true } },
+    natureConjunction: true,
+    a: { atk:1, hitChance:70, hp:10, abilities: { destiny: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },

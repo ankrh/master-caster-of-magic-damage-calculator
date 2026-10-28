@@ -310,31 +310,38 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   buildings (building_count of them) and of its enchantments (enchantment_count of them, each
 //   stated with its value), and the map tiles stated around it, each its plane, square, ore and
 //   corruption (tile_count of them), with the plane sizes `PlaneSizeX`/`PlaneSizeY` of its plane;
-// - retorts and globals: each player's (card's side and the other) `Retorts[1..18]` and
-//   `GlobalEnchantments[1..100]`, a byte each;
+// - retorts and globals: each player's `Retorts[1..18]` and `GlobalEnchantments[1..100]`, a byte
+//   each, for the players 0..CASTER_PLAYERS-1: the cards' sides and the other holders the globals
+//   state;
 // - requests: the card's requests and the marked globals' (casterOrderedRequests,
 //   `caster_translate.js`), request_count of them, in the request list's order (COM2_REQUESTS,
 //   `control_tables.js`), the rest zero requests; each a CasterRequest: its spell (0 for the Undead
 //   marker), the side it targets, 0 for card a's and 1 for card b's, or -1 for a marked global,
 //   whether it is beneficial (cast by the targeted side's player) or a curse (cast by the other),
 //   whether it is a conversion, and whether it is the Undead marker. A request's key stays in
-//   JavaScript, which names an outcome by its request's index.
+//   JavaScript, which names an outcome by its request's index;
+// - bad_moon, good_moon and nature_conjunction: whether each of those events is under way
+//   (`GD.Events[5]`, `[4]` and `[3]`);
+// - received: the card's stated strongest contributions of the off-card units of its original side
+//   (CLAUDE.md, *Rulings*), its Received holy bonus and its Received res. to all, in that order.
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
-// no section is stated), `Cities[1]`, `Wizards[0..1]` and the stated tiles of
-// `Map`, `TileCityCount` and `NodeAuraOn` (instance p*40000 + x*200 + y), tile_count of them, and
+// no section is stated), `Cities[1]`, `Wizards[0..CASTER_PLAYERS-1]` and the stated tiles of
+// `Map`, `TileCityCount` and `NodeAuraOn` (instance p*40000 + x*200 + y), tile_count of them,
 // `Aura[1..CASTER_AURA_ENTRIES]`, the aura table's entries (instance j): three per unit that is no
-// hero, the most `BuildAuraTable` adds for the two units; and by request index, each request's
-// outcome (CASTER_REQUEST_OUTCOMES), the caster player of one the module ran, whether it ran as an
-// overland cast, the address of the site that refused one an admission screen refused, and the
-// stage its outcome is from: the number of conversions admitted before that stage; and whether
-// each conversion request was admitted at its stage (native/caster/requests.c).
+// hero, the most `BuildAuraTable` adds for the two units, and the card's two received
+// contributions; by request index, each request's outcome (CASTER_REQUEST_OUTCOMES), the caster
+// player of one the module ran, whether it ran as an overland cast, the address of the site that
+// refused one an admission screen refused, and the stage its outcome is from: the number of
+// conversions admitted before that stage; whether each conversion request was admitted at its
+// stage (native/caster/requests.c); and `received`, each unit's received contributions (unit u's
+// at 2*(u-1)), which `BuildAuraTable` enters (native/caster/recalculate.c).
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
 const CASTER_STATED_TILES = 21;
-const CASTER_PLAYERS = 2;
-const CASTER_AURA_ENTRIES = 6;
+const CASTER_PLAYERS = 14;
+const CASTER_AURA_ENTRIES = 8;
 // The most requests a card's preparation can carry: every row of the request list.
 const CASTER_REQUESTS = COM2_REQUESTS.length;
 // What the module reports for each request (CasterEngineState's `outcome`),
@@ -382,6 +389,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('globals', 'uint8', { count: CASTER_PLAYERS * 100, max: 1 }),
     at('request_count', 'uint8', { max: CASTER_REQUESTS }),
     nativeStructMember('requests', request, 'requests', CASTER_REQUESTS),
+    flag('bad_moon'), flag('good_moon'), flag('nature_conjunction'),
+    at('received', 'int16', { count: 2, min: -0x8000, max: 0x7FFF }),
   ] });
   const record = (name, family, about, count = null) => nativeStructMember(name,
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
@@ -392,7 +401,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     record('BaseUnits', 'BaseUnits', 'GD.BaseUnits[1..2]', 2),
     record('Units', 'Units', 'GD.Units[1..2]', 2),
     record('Cities', 'Cities', 'GD.Cities[1]'),
-    record('Wizards', 'Wizards', 'GD.Wizards[0..1]', CASTER_PLAYERS),
+    record('Wizards', 'Wizards', 'GD.Wizards[0..13]', CASTER_PLAYERS),
     record('Map', 'Map', 'the stated tiles of GD.Map', CASTER_STATED_TILES),
     record('TileCityCount', 'TileCityCount', 'the stated tiles of @Vars@TileCityCount',
       CASTER_STATED_TILES),
@@ -415,6 +424,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     nativeField('outcome_admitted', 'uint8', {
       about: 'whether each conversion request was admitted at its stage',
       encode: 'flag', count: CASTER_REQUESTS }),
+    nativeField('received', 'int32', { about: "the units' received contributions", count: 4 }),
   ] });
   return Object.freeze([section, tile, request, input, state]);
 })();

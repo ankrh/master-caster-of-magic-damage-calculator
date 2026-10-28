@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x662E78E4u
+#define NATIVE_FINGERPRINT 0xBB154745u
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_FAMILY_END = 13 };
@@ -4078,9 +4078,9 @@ static const int32_t VAR_SPELLTABLE_ENCHANTMENTID[401] = { -1, -1, 16, 15, -1, 1
 #define CASTER_CITY_BUILDINGS 100
 #define CASTER_CITY_ENCHANTMENTS 100
 #define CASTER_STATED_TILES 21
-#define CASTER_PLAYERS 2
-#define CASTER_AURA_ENTRIES 6
-#define CASTER_REQUESTS 50
+#define CASTER_PLAYERS 14
+#define CASTER_AURA_ENTRIES 8
+#define CASTER_REQUESTS 49
 
 // Each request's outcome (CASTER_NATIVE_DECLARATIONS.requestOutcomes), numbered from 0.
 #define REQUEST_OUTCOME_NOT_RUN 0
@@ -4426,7 +4426,8 @@ typedef struct {
   int16_t city_y;                        // city_y
   int16_t plane_size_x;                  // plane_size_x
   int16_t plane_size_y;                  // plane_size_y
-  CasterRequest requests[50];            // requests
+  CasterRequest requests[49];            // requests
+  int16_t received[2];                   // received
   uint8_t card;                          // card
   uint8_t section;                       // section
   uint8_t werewolf;                      // werewolf
@@ -4441,11 +4442,14 @@ typedef struct {
   uint8_t enchantments[100];             // enchantments
   int8_t enchantment_values[100];        // enchantment_values
   uint8_t tile_count;                    // tile_count
-  uint8_t retorts[36];                   // retorts
-  uint8_t globals[200];                  // globals
+  uint8_t retorts[252];                  // retorts
+  uint8_t globals[1400];                 // globals
   uint8_t request_count;                 // request_count
+  uint8_t bad_moon;                      // bad_moon
+  uint8_t good_moon;                     // good_moon
+  uint8_t nature_conjunction;            // nature_conjunction
 } CasterPreparation;
-_Static_assert(sizeof(CasterPreparation)==1584,"CasterPreparation size");
+_Static_assert(sizeof(CasterPreparation)==3004,"CasterPreparation size");
 _Static_assert(__builtin_offsetof(CasterPreparation,experience)==0,"CasterPreparation.experience");
 _Static_assert(__builtin_offsetof(CasterPreparation,units_ini)==4,"CasterPreparation.units_ini");
 _Static_assert(__builtin_offsetof(CasterPreparation,tiles)==388,"CasterPreparation.tiles");
@@ -4456,23 +4460,27 @@ _Static_assert(__builtin_offsetof(CasterPreparation,city_y)==730,"CasterPreparat
 _Static_assert(__builtin_offsetof(CasterPreparation,plane_size_x)==732,"CasterPreparation.plane_size_x");
 _Static_assert(__builtin_offsetof(CasterPreparation,plane_size_y)==734,"CasterPreparation.plane_size_y");
 _Static_assert(__builtin_offsetof(CasterPreparation,requests)==736,"CasterPreparation.requests");
-_Static_assert(__builtin_offsetof(CasterPreparation,card)==1036,"CasterPreparation.card");
-_Static_assert(__builtin_offsetof(CasterPreparation,section)==1037,"CasterPreparation.section");
-_Static_assert(__builtin_offsetof(CasterPreparation,werewolf)==1038,"CasterPreparation.werewolf");
-_Static_assert(__builtin_offsetof(CasterPreparation,water)==1039,"CasterPreparation.water");
-_Static_assert(__builtin_offsetof(CasterPreparation,city)==1040,"CasterPreparation.city");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_race)==1041,"CasterPreparation.city_race");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_owner)==1042,"CasterPreparation.city_owner");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_plane)==1043,"CasterPreparation.city_plane");
-_Static_assert(__builtin_offsetof(CasterPreparation,building_count)==1044,"CasterPreparation.building_count");
-_Static_assert(__builtin_offsetof(CasterPreparation,buildings)==1045,"CasterPreparation.buildings");
-_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_count)==1145,"CasterPreparation.enchantment_count");
-_Static_assert(__builtin_offsetof(CasterPreparation,enchantments)==1146,"CasterPreparation.enchantments");
-_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_values)==1246,"CasterPreparation.enchantment_values");
-_Static_assert(__builtin_offsetof(CasterPreparation,tile_count)==1346,"CasterPreparation.tile_count");
-_Static_assert(__builtin_offsetof(CasterPreparation,retorts)==1347,"CasterPreparation.retorts");
-_Static_assert(__builtin_offsetof(CasterPreparation,globals)==1383,"CasterPreparation.globals");
-_Static_assert(__builtin_offsetof(CasterPreparation,request_count)==1583,"CasterPreparation.request_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,received)==1030,"CasterPreparation.received");
+_Static_assert(__builtin_offsetof(CasterPreparation,card)==1034,"CasterPreparation.card");
+_Static_assert(__builtin_offsetof(CasterPreparation,section)==1035,"CasterPreparation.section");
+_Static_assert(__builtin_offsetof(CasterPreparation,werewolf)==1036,"CasterPreparation.werewolf");
+_Static_assert(__builtin_offsetof(CasterPreparation,water)==1037,"CasterPreparation.water");
+_Static_assert(__builtin_offsetof(CasterPreparation,city)==1038,"CasterPreparation.city");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_race)==1039,"CasterPreparation.city_race");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_owner)==1040,"CasterPreparation.city_owner");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_plane)==1041,"CasterPreparation.city_plane");
+_Static_assert(__builtin_offsetof(CasterPreparation,building_count)==1042,"CasterPreparation.building_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,buildings)==1043,"CasterPreparation.buildings");
+_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_count)==1143,"CasterPreparation.enchantment_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,enchantments)==1144,"CasterPreparation.enchantments");
+_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_values)==1244,"CasterPreparation.enchantment_values");
+_Static_assert(__builtin_offsetof(CasterPreparation,tile_count)==1344,"CasterPreparation.tile_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,retorts)==1345,"CasterPreparation.retorts");
+_Static_assert(__builtin_offsetof(CasterPreparation,globals)==1597,"CasterPreparation.globals");
+_Static_assert(__builtin_offsetof(CasterPreparation,request_count)==2997,"CasterPreparation.request_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,bad_moon)==2998,"CasterPreparation.bad_moon");
+_Static_assert(__builtin_offsetof(CasterPreparation,good_moon)==2999,"CasterPreparation.good_moon");
+_Static_assert(__builtin_offsetof(CasterPreparation,nature_conjunction)==3000,"CasterPreparation.nature_conjunction");
 
 typedef struct {
   Rec_GD GD;                             // GD
@@ -4482,20 +4490,21 @@ typedef struct {
   Rec_BaseUnits BaseUnits[2];            // GD.BaseUnits[1..2]
   Rec_Units Units[2];                    // GD.Units[1..2]
   Rec_Cities Cities;                     // GD.Cities[1]
-  Rec_Wizards Wizards[2];                // GD.Wizards[0..1]
+  Rec_Wizards Wizards[14];               // GD.Wizards[0..13]
   Rec_Map Map[21];                       // the stated tiles of GD.Map
   Rec_TileCityCount TileCityCount[21];   // the stated tiles of @Vars@TileCityCount
   Rec_NodeAuraOn NodeAuraOn[21];         // the stated tiles of @Vars@NodeAuraOn
-  Rec_Aura Aura[6];                      // the aura table entries 1..CASTER_AURA_ENTRIES
+  Rec_Aura Aura[8];                      // the aura table entries 1..CASTER_AURA_ENTRIES
   int32_t tile_count;                    // the stated tiles
-  uint32_t outcome_site[50];             // the address of the test that refused each refused request
-  uint8_t outcome[50];                   // each request's outcome, REQUEST_OUTCOME_*
-  int8_t outcome_caster[50];             // each run request's caster player
-  uint8_t outcome_overland[50];          // whether each run request is overland
-  uint8_t outcome_stage[50];             // the number of conversions admitted before each run request's outcome stage
-  uint8_t outcome_admitted[50];          // whether each conversion request was admitted at its stage
+  uint32_t outcome_site[49];             // the address of the test that refused each refused request
+  int32_t received[4];                   // the units' received contributions
+  uint8_t outcome[49];                   // each request's outcome, REQUEST_OUTCOME_*
+  int8_t outcome_caster[49];             // each run request's caster player
+  uint8_t outcome_overland[49];          // whether each run request is overland
+  uint8_t outcome_stage[49];             // the number of conversions admitted before each run request's outcome stage
+  uint8_t outcome_admitted[49];          // whether each conversion request was admitted at its stage
 } CasterEngineState;
-_Static_assert(sizeof(CasterEngineState)==12048,"CasterEngineState size");
+_Static_assert(sizeof(CasterEngineState)==13704,"CasterEngineState size");
 _Static_assert(__builtin_offsetof(CasterEngineState,GD)==0,"CasterEngineState.GD");
 _Static_assert(__builtin_offsetof(CasterEngineState,Vars)==44,"CasterEngineState.Vars");
 _Static_assert(__builtin_offsetof(CasterEngineState,CD)==96,"CasterEngineState.CD");
@@ -4504,14 +4513,15 @@ _Static_assert(__builtin_offsetof(CasterEngineState,BaseUnits)==2820,"CasterEngi
 _Static_assert(__builtin_offsetof(CasterEngineState,Units)==6404,"CasterEngineState.Units");
 _Static_assert(__builtin_offsetof(CasterEngineState,Cities)==9988,"CasterEngineState.Cities");
 _Static_assert(__builtin_offsetof(CasterEngineState,Wizards)==10212,"CasterEngineState.Wizards");
-_Static_assert(__builtin_offsetof(CasterEngineState,Map)==10476,"CasterEngineState.Map");
-_Static_assert(__builtin_offsetof(CasterEngineState,TileCityCount)==10896,"CasterEngineState.TileCityCount");
-_Static_assert(__builtin_offsetof(CasterEngineState,NodeAuraOn)==11148,"CasterEngineState.NodeAuraOn");
-_Static_assert(__builtin_offsetof(CasterEngineState,Aura)==11400,"CasterEngineState.Aura");
-_Static_assert(__builtin_offsetof(CasterEngineState,tile_count)==11592,"CasterEngineState.tile_count");
-_Static_assert(__builtin_offsetof(CasterEngineState,outcome_site)==11596,"CasterEngineState.outcome_site");
-_Static_assert(__builtin_offsetof(CasterEngineState,outcome)==11796,"CasterEngineState.outcome");
-_Static_assert(__builtin_offsetof(CasterEngineState,outcome_caster)==11846,"CasterEngineState.outcome_caster");
-_Static_assert(__builtin_offsetof(CasterEngineState,outcome_overland)==11896,"CasterEngineState.outcome_overland");
-_Static_assert(__builtin_offsetof(CasterEngineState,outcome_stage)==11946,"CasterEngineState.outcome_stage");
-_Static_assert(__builtin_offsetof(CasterEngineState,outcome_admitted)==11996,"CasterEngineState.outcome_admitted");
+_Static_assert(__builtin_offsetof(CasterEngineState,Map)==12060,"CasterEngineState.Map");
+_Static_assert(__builtin_offsetof(CasterEngineState,TileCityCount)==12480,"CasterEngineState.TileCityCount");
+_Static_assert(__builtin_offsetof(CasterEngineState,NodeAuraOn)==12732,"CasterEngineState.NodeAuraOn");
+_Static_assert(__builtin_offsetof(CasterEngineState,Aura)==12984,"CasterEngineState.Aura");
+_Static_assert(__builtin_offsetof(CasterEngineState,tile_count)==13240,"CasterEngineState.tile_count");
+_Static_assert(__builtin_offsetof(CasterEngineState,outcome_site)==13244,"CasterEngineState.outcome_site");
+_Static_assert(__builtin_offsetof(CasterEngineState,received)==13440,"CasterEngineState.received");
+_Static_assert(__builtin_offsetof(CasterEngineState,outcome)==13456,"CasterEngineState.outcome");
+_Static_assert(__builtin_offsetof(CasterEngineState,outcome_caster)==13505,"CasterEngineState.outcome_caster");
+_Static_assert(__builtin_offsetof(CasterEngineState,outcome_overland)==13554,"CasterEngineState.outcome_overland");
+_Static_assert(__builtin_offsetof(CasterEngineState,outcome_stage)==13603,"CasterEngineState.outcome_stage");
+_Static_assert(__builtin_offsetof(CasterEngineState,outcome_admitted)==13652,"CasterEngineState.outcome_admitted");
