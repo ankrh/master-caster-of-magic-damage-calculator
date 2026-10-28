@@ -294,6 +294,17 @@ Lycanthropy's arm, and the common tail with `Checkfordrowning`. It halts NOT_POR
 arms, at Power Link's gain, the Seismic Mastery trigger, the Fairy Ring summons and a drowned
 unit's `UnitDies`, and at `OverlandBaseCost`'s item cost (spells 207, 211) and spell 213's
 plane-ratio scaling; a slider spell halts SUPPORT_GAP on the unstated `OverlandSlider`.
+The request list is `COM2_REQUESTS` (`Calculator/control_tables.js`), packed by
+`casterOrderedRequests` (`caster_translate.js`) for the keys in the support table's `requests`, none
+yet. The runner (`native/caster/requests.c`) runs the overland stages with their conversion re-runs
+and the combat stage before the `CombatEndTurn` that starts card A's half-turn, keeping each
+request's outcome its last admitting stage's. The screens (`native/caster/spelltargeting.c`) are
+`SpellInvalidConditions`, both arms, with C1a and O1b passing, and the whole
+`ValidUnitSpellTarget` with `Immunitycheck` true; `IsOverlandSpell` and the enchantment-ID
+helpers are `F464.1.evidence.md`. An overland request calls `SpellEffect`. Not ported: the
+combat target screen (`ValidCombatSpellTarget`) and `CombatSpellEffect`, the Undead marker's
+stage, the Animated earlier control and row, the combat-stage returns, the requests of a
+Combat Summoned unit, publishing the outcomes on the page, and each request's write cause.
 
 ## F465 — Warlord stat side
 

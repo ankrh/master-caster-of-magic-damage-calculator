@@ -147,8 +147,12 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 //   routines read (`Combat.ApplyAttack.pas`, `Combat.ResolutionHelpers.pas` and
 //   `Combat.DamageHandling.pas`, var sections), with `@Vars@SpellTable[0]`'s Poison, Fire and Cold
 //   tags, which `EffectiveDefense` reads for an `ApplyAttack` call's spell ID 0; and
-//   `@Vars@SpellTable[0..400]`'s `SpellGroup`, `Loc` and `CCost`, which `SpellEffect` and
-//   `OverlandBaseCost` read, as VAR_SPELLTABLE_<MEMBER>[sp].
+//   `@Vars@SpellTable[0..400]`'s members CASTER_SPELL_TABLE_MEMBERS, which `SpellEffect`,
+//   `OverlandBaseCost`, `IsOverlandSpell` and the admission screens read
+//   (native/caster/spelleffect.c, native/caster/spelltargeting.c), as VAR_SPELLTABLE_<MEMBER>[sp].
+const CASTER_SPELL_TABLE_MEMBERS = Object.freeze(['SpellGroup', 'Loc', 'CCost', 'Illusion',
+  'Poison', 'Fire', 'Cold', 'Missile', 'Stoning', 'Death', 'Nonmagic', 'Corporeal', 'Nonhero',
+  'EnchantmentID']);
 const CASTER_NATIVE_UNIT_TEMPLATES = (() => {
   const rows = COM2_UNIT_TYPES.map((row, t) => {
     if (row.type !== t) throw new Error(`Native templates: row ${t} is type ${row.type}.`);
@@ -221,7 +225,7 @@ const CASTER_NATIVE_VARS = (() => {
       scalar(`@Vars@${name}`)])),
     ...Object.fromEntries(['Poison', 'Fire', 'Cold'].map(tag => [
       `VAR_SPELLTABLE0_${tag.toUpperCase()}`, scalar(`@Vars@SpellTable[0].${tag}`)])),
-    ...Object.fromEntries(['SpellGroup', 'Loc', 'CCost'].map(member => [
+    ...Object.fromEntries(CASTER_SPELL_TABLE_MEMBERS.map(member => [
       `VAR_SPELLTABLE_${member.toUpperCase()}`, list(`@Vars@SpellTable.${member}`, 401)])) });
 })();
 
@@ -307,19 +311,36 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   stated with its value), and the map tiles stated around it, each its plane, square, ore and
 //   corruption (tile_count of them), with the plane sizes `PlaneSizeX`/`PlaneSizeY` of its plane;
 // - retorts and globals: each player's (card's side and the other) `Retorts[1..18]` and
-//   `GlobalEnchantments[1..100]`, a byte each.
+//   `GlobalEnchantments[1..100]`, a byte each;
+// - requests: the card's requests and the marked globals' (casterOrderedRequests,
+//   `caster_translate.js`), request_count of them, in the request list's order (COM2_REQUESTS,
+//   `control_tables.js`), the rest zero requests; each a CasterRequest: its spell (0 for the Undead
+//   marker), the side it targets, 0 for card a's and 1 for card b's, or -1 for a marked global,
+//   whether it is beneficial (cast by the targeted side's player) or a curse (cast by the other),
+//   whether it is a conversion, and whether it is the Undead marker. A request's key stays in
+//   JavaScript, which names an outcome by its request's index.
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
 // no section is stated), `Cities[1]`, `Wizards[0..1]` and the stated tiles of
 // `Map`, `TileCityCount` and `NodeAuraOn` (instance p*40000 + x*200 + y), tile_count of them, and
 // `Aura[1..CASTER_AURA_ENTRIES]`, the aura table's entries (instance j): three per unit that is no
-// hero, the most `BuildAuraTable` adds for the two units.
+// hero, the most `BuildAuraTable` adds for the two units; and by request index, each request's
+// outcome (CASTER_REQUEST_OUTCOMES), the caster player of one the module ran, whether it ran as an
+// overland cast, the address of the site that refused one an admission screen refused, and the
+// stage its outcome is from: the number of conversions admitted before that stage; and whether
+// each conversion request was admitted at its stage (native/caster/requests.c).
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
 const CASTER_STATED_TILES = 21;
 const CASTER_PLAYERS = 2;
 const CASTER_AURA_ENTRIES = 6;
+// The most requests a card's preparation can carry: every row of the request list.
+const CASTER_REQUESTS = COM2_REQUESTS.length;
+// What the module reports for each request (CasterEngineState's `outcome`),
+// REQUEST_OUTCOME_<name>: a request it did not run, one whose effect routine stored its effect,
+// and one an admission screen refused, whose site is the refusing test's address.
+const CASTER_REQUEST_OUTCOMES = Object.freeze(['NOT_RUN', 'STORED', 'REFUSED']);
 const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
   const at = (name, type, options = {}) => nativeField(name, type, { about: name, ...options });
   const flag = name => at(name, 'uint8', { encode: 'flag' });
@@ -332,6 +353,10 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('plane', 'int8', { min: 1, max: 2 }), at('x', 'int16', { min: 1, max: 200 }),
     at('y', 'int16', { min: 1, max: 200 }), at('ore', 'int32'), flag('corrupted'),
     at('city_count', 'int32', { min: 0 }),
+  ] });
+  const request = nativeLayout({ name: 'CasterRequest', members: [
+    at('spell', 'int16', { min: 0, max: 400 }), at('side', 'int8', { min: -1, max: 1 }),
+    flag('beneficial'), flag('conversion'), flag('undead_marker'),
   ] });
   const input = nativeLayout({ name: 'CasterPreparation', members: [
     at('card', 'uint8', { max: 1 }), at('type', 'int16', { min: 0,
@@ -355,6 +380,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     nativeStructMember('tiles', tile, 'tiles', CASTER_STATED_TILES),
     at('retorts', 'uint8', { count: CASTER_PLAYERS * 18, max: 1 }),
     at('globals', 'uint8', { count: CASTER_PLAYERS * 100, max: 1 }),
+    at('request_count', 'uint8', { max: CASTER_REQUESTS }),
+    nativeStructMember('requests', request, 'requests', CASTER_REQUESTS),
   ] });
   const record = (name, family, about, count = null) => nativeStructMember(name,
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
@@ -373,11 +400,26 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       CASTER_STATED_TILES),
     record('Aura', 'Aura', 'the aura table entries 1..CASTER_AURA_ENTRIES', CASTER_AURA_ENTRIES),
     nativeField('tile_count', 'int32', { about: 'the stated tiles' }),
+    nativeField('outcome', 'uint8', { about: "each request's outcome, REQUEST_OUTCOME_*",
+      count: CASTER_REQUESTS }),
+    nativeField('outcome_caster', 'int8', { about: "each run request's caster player",
+      count: CASTER_REQUESTS }),
+    nativeField('outcome_overland', 'uint8', { about: 'whether each run request is overland',
+      encode: 'flag', count: CASTER_REQUESTS }),
+    nativeField('outcome_site', 'uint32', {
+      about: 'the address of the test that refused each refused request',
+      count: CASTER_REQUESTS }),
+    nativeField('outcome_stage', 'uint8', {
+      about: "the number of conversions admitted before each run request's outcome stage",
+      count: CASTER_REQUESTS }),
+    nativeField('outcome_admitted', 'uint8', {
+      about: 'whether each conversion request was admitted at its stage',
+      encode: 'flag', count: CASTER_REQUESTS }),
   ] });
-  return Object.freeze([section, tile, input, state]);
+  return Object.freeze([section, tile, request, input, state]);
 })();
-const CASTER_NATIVE_PREPARATION = CASTER_NATIVE_PREPARATION_STRUCTS[2];
-const CASTER_NATIVE_ENGINE_STATE = CASTER_NATIVE_PREPARATION_STRUCTS[3];
+const CASTER_NATIVE_PREPARATION = CASTER_NATIVE_PREPARATION_STRUCTS[3];
+const CASTER_NATIVE_ENGINE_STATE = CASTER_NATIVE_PREPARATION_STRUCTS[4];
 
 // --- The declarations and their fingerprint ---
 //
@@ -389,7 +431,8 @@ const CASTER_NATIVE_DECLARATIONS = Object.freeze({
   writeCauses: CASTER_NATIVE_WRITE_CAUSES, unitTemplates: CASTER_NATIVE_UNIT_TEMPLATES,
   vars: CASTER_NATIVE_VARS, scriptConstants: CASTER_NATIVE_SCRIPT_CONSTANTS,
   limits: Object.freeze({ CASTER_CITY_BUILDINGS, CASTER_CITY_ENCHANTMENTS, CASTER_STATED_TILES,
-    CASTER_PLAYERS, CASTER_AURA_ENTRIES }),
+    CASTER_PLAYERS, CASTER_AURA_ENTRIES, CASTER_REQUESTS }),
+  requestOutcomes: CASTER_REQUEST_OUTCOMES,
   preparationStructs: CASTER_NATIVE_PREPARATION_STRUCTS,
 });
 const CASTER_NATIVE_FINGERPRINT = nativeFingerprint(CASTER_NATIVE_DECLARATIONS);

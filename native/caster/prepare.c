@@ -5,10 +5,11 @@
 // `Newunitfromcity(1, type, False)`, which runs the city's `CreateUnit` script; any other by
 // `NewUnit(type, owner, plane, x, y)`. A Werewolves card's unit is then converted by the
 // Lycanthropy cast, `SpellEffect` (native/caster/spelleffect.c). The card's experience is then the
-// unit's, and its level
-// `UnitEXPToLevel`'s of it (CLAUDE.md, *Rulings*: the stored level). The unit then enters the
-// combat on its own square and the half-turns before card A's side's click start
-// (prepare_combat), and it receives the card's Damage Taken (apply_card_damage).
+// unit's, and its level `UnitEXPToLevel`'s of it (CLAUDE.md, *Rulings*: the stored level). The
+// card's overland requests and conversions then run in their stages (run_overland_stages,
+// native/caster/requests.c). The unit then enters the combat on its own square and the half-turns
+// before card A's side's click start, with the combat stage's requests (prepare_combat), and it
+// receives the card's Damage Taken (apply_card_damage).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
 // `@Preparecombat@Movetocombat(plane, x, y)` ($00594540..$005946BC, F459.1.evidence.md R2) for a
@@ -35,13 +36,17 @@ static void Movetocombat(CasterEngineState *g,int64_t plane,int64_t x,int64_t y)
 // combat entry (F459.1.evidence.md, *Combat-entry schedule*), and, card A's side being the
 // strategic attacker, the one `CombatEndTurn` that starts its half-turn after card B's side's,
 // with the end-of-turn phases that run before its first input (F459.8.evidence.md, *Which
-// half-turn holds the click*). The end of the move's `RefreshUnitsOnMapStatus(True)` ($00677DCD)
-// is not made: of what it writes, the combat start reads only `otherplanex`/`otherplaney`, through
-// `unitonoverlandtile`'s other-plane clause, which a combat on the unit's own plane never takes.
-static void prepare_combat(CasterEngineState *g){
+// half-turn holds the click*). The combat stage's requests, from the stage `stage` the overland
+// stages reached, run before that `CombatEndTurn` (CLAUDE.md, *Rulings*: the requests run before
+// the `CombatEndTurn` that starts card A's side's half-turn). The end of the move's
+// `RefreshUnitsOnMapStatus(True)` ($00677DCD) is not made: of what it writes, the combat start
+// reads only `otherplanex`/`otherplaney`, through `unitonoverlandtile`'s other-plane clause, which
+// a combat on the unit's own plane never takes.
+static void prepare_combat(CasterEngineState *g,const CasterPreparation *in,int stage){
   RecalculateUnits(g,0,UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);   // $00677DF2
   Movetocombat(g,UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);
   ContinueAttacking(g);
+  run_combat_stage(g,in,stage);
   CombatEndTurn(g);
   EndOfTurnPhases(g);
 }
@@ -73,6 +78,7 @@ void native_prepare_unit(int32_t traced){
   CasterEngineState *g=&prep_state;
   const CasterPreparation *in=&prep_input;
   engine_state_new(g,in);
+  request_outcomes_clear(g,in);
   if(in->section)LoadUnitsINI(g,in->type,&in->units_ini);
   if(in->city)Newunitfromcity(g,1,in->type,0);
   else NewUnit(g,in->type,in->card,UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);
@@ -91,7 +97,8 @@ void native_prepare_unit(int32_t traced){
   if(in->city)
     SUPPORT_GAP("The combat square of a unit the stated city built is that city's, which no "
       "preparation states as the combat's city.");
-  prepare_combat(g);
+  int stage=run_overland_stages(g,in);
+  prepare_combat(g,in,stage);
   apply_card_damage(g,u,in->damage);
   trace_end();
 }

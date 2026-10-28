@@ -30,7 +30,8 @@ finding (`Reference docs/CoM2 data tables.md`, *CoM2 templates: Trolls, Draconia
     level-bonus tables `@Init@LoadLevelBonusINI` fills (`D21.evidence.md`, *Table loading*,
     `array[1..20] of Integer` each, as lists), and the globals `RecalculateUnits` and its callees
     read (RECALCULATION_GLOBALS, RANGED_TYPES), the click's (ATTACK_GLOBALS, SPELL_ZERO_TAGS), and
-    the spell-table members `SpellEffect` and `OverlandBaseCost` read (SPELL_TABLE).
+    the spell-table members `SpellEffect`, `OverlandBaseCost` and the admission screens read
+    (SPELL_TABLE).
     A cited slot must hold its symbol's address.
 
 The machine answers `GetPrivateProfileStringW` from `parse_ini`, not from Windows. The run halts
@@ -141,12 +142,21 @@ ATTACK_GLOBALS = (
 # `@Vars@SpellTable[0].<member>`.
 SPELL_ZERO_TAGS = ('@Vars@SpellTable', (('Poison', 0x55), ('Fire', 0x56), ('Cold', 0x57)))
 # `@Vars@SpellTable` (slot $708164), `array[0..400]` of $B8-byte records (`SpellScaled`'s bound and
-# stride, `F273.1d.reconstruction.md`), of which `@Spells@SpellEffect` reads the dword `SpellGroup`
-# (+$2C) and `OverlandBaseCost` the dwords `Loc` (+$38) and `CCost` (+$3C) (TD32 record $11A30,
-# `F853.2.evidence.md`). Stated as the list of each member over sp = 0..400,
-# `@Vars@SpellTable.<member>`.
-SPELL_TABLE = (0x708164, '@Vars@SpellTable', 401, 0xB8, (('SpellGroup', 0x2C), ('Loc', 0x38),
-                                                        ('CCost', 0x3C)))
+# stride, `F273.1d.reconstruction.md`; the offsets of `SpellTableT`, `Typedec.pas`:449,
+# `F264.1.evidence.md`, *`SpellTableT` layout*): the members `@Spells@SpellEffect` reads, the dword
+# `SpellGroup` (+$2C); `OverlandBaseCost`, the dwords `Loc` (+$38) and `CCost` (+$3C) (TD32 record
+# $11A30, `F853.2.evidence.md`); `IsOverlandSpell`, `Loc` (`F464.1.evidence.md`); and the admission
+# screens (`SpellInvalidConditions`, `F853.2.evidence.md`; `ValidUnitSpellTarget`,
+# `F264.1.evidence.md`, `F368.evidence.md` and `F347.evidence.md`), `SpellGroup`, the Boolean tags
+# +$50 and +$55..+$5D and the dword `EnchantmentID` (+$90). Each (member, offset, kind), an
+# `integer` a dword and a `boolean` a byte holding 0 or 1. Stated as the list of each member over
+# sp = 0..400, `@Vars@SpellTable.<member>`.
+SPELL_TABLE = (0x708164, '@Vars@SpellTable', 401, 0xB8, (
+    ('SpellGroup', 0x2C, 'integer'), ('Loc', 0x38, 'integer'), ('CCost', 0x3C, 'integer'),
+    ('Illusion', 0x50, 'boolean'), ('Poison', 0x55, 'boolean'), ('Fire', 0x56, 'boolean'),
+    ('Cold', 0x57, 'boolean'), ('Missile', 0x58, 'boolean'), ('Stoning', 0x59, 'boolean'),
+    ('Death', 0x5A, 'boolean'), ('Nonmagic', 0x5B, 'boolean'), ('Corporeal', 0x5C, 'boolean'),
+    ('Nonhero', 0x5D, 'boolean'), ('EnchantmentID', 0x90, 'integer')))
 T_BOOLEAN = 0x30   # TD32 type index of `Boolean`
 # `@Vars@Rangedtypedata` (slot $70A144): 16-byte entries, 1-based, of which
 # `@Units@Ismagicalranged` reads byte +$0D and `@Units@Ismissileranged` byte +$0C for rt in 1..100
@@ -280,8 +290,18 @@ def loaded_vars(m, data):
     slot, name, count, stride, members = SPELL_TABLE
     if name not in data or m.u32(slot) != data[name][0]:
         raise SystemExit(f'slot {slot:#x} does not hold the address of {name}')
-    for field, member in members:
-        out[f'{name}.{field}'] = [m.i32(data[name][0] + sp * stride + member) for sp in range(count)]
+    for field, member, kind in members:
+        values = []
+        for sp in range(count):
+            at = data[name][0] + sp * stride + member
+            if kind == 'boolean':
+                v = m.read(at, 1)[0]
+                if v > 1:
+                    raise SystemExit(f'{name}[{sp}].{field} is neither 0 nor 1')
+            else:
+                v = m.i32(at)
+            values.append(v)
+        out[f'{name}.{field}'] = values
     return out
 
 

@@ -226,9 +226,13 @@ function casterCustomSection(state, version, unsupported) {
 // recalculates and tests every unit slot, card a's among them in card b's state, where it holds no
 // record, and which on water drowns the unit, whose death (`UnitDies`) is not ported: the reasons
 // CASTER_WEREWOLF_SIDE_B and CASTER_WEREWOLF_WATER state.
+// `requests` lists the keys of the request list's rows (COM2_REQUESTS, `control_tables.js`) whose
+// cast the module executes: its screens, its effect routine and that routine's continuation
+// (native/caster/requests.c); none yet.
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
     preparation: true,
+    requests: Object.freeze([]),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
@@ -323,13 +327,15 @@ function casterTranslateCard(state, version, side) {
     }
     unsupported(`${cardField(key).control} ${option[1]} is not ported for this version yet`);
   }
-  // A marked control the roster record does not state is an effect the port does not execute.
+  // A marked control the roster record does not state is an effect the port does not execute,
+  // unless it is a request the table executes (casterOrderedRequests).
   for (const def of abilityUiDefs()) {
     const uiKey = cardStateAbilityUiKey(def);
     if (!(uiKey in state.abilities)) continue;
     if (state.abilities[uiKey] === versionGatedClearedValue(def, version)) continue;
     if (roster && rosterRecordStatesAbility(def, version)) continue;
     if (!roster && def.source === 'ability' && CASTER_CUSTOM_ABILITY_KEYS[uiKey]) continue;
+    if (table.requests.includes(uiKey)) continue;
     const row = controlTable(version).panel.get(uiKey);
     if (!row) {
       throw new Error(`Preparation: side ${side} marks '${uiKey}', which the ${version} control `
@@ -338,6 +344,7 @@ function casterTranslateCard(state, version, side) {
     unsupported(`${row.label} is not ported for this version yet`);
   }
   if (reasons.length) return { supported: false, unsupported: reasons };
+  const requests = casterCardRequests(state, version, side);
   return { supported: true, source: {
     card: CASTER_CARD_UNIT[side], type,
     experience: casterLevelExperience(table.level[state.level]), damage,
@@ -352,7 +359,56 @@ function casterTranslateCard(state, version, side) {
       y: 1, ore: 0, corrupted: false, city_count: 0 })),
     retorts: new Array(CASTER_PLAYERS * 18).fill(0),
     globals: new Array(CASTER_PLAYERS * 100).fill(0),
-  } };
+    ...casterRequestSource(requests),
+  }, requests };
+}
+
+// CasterPreparation's `request_count` and `requests` of the ordered requests `requests`
+// (casterCardRequests, casterOrderedRequests), the rest zero requests.
+function casterRequestSource(requests) {
+  return { request_count: requests.length, requests: [...requests.map(({ request }) => request),
+    ...Array.from({ length: CASTER_REQUESTS - requests.length }, () => ({ spell: 0, side: 0,
+      beneficial: false, conversion: false, undead_marker: false }))] };
+}
+
+// Whether the card or globals control `key` of `version` is marked in `values`: set to other than
+// its off value.
+function casterRequestMarked(values, key, version) {
+  const def = abilityUiDefs().find(entry => cardStateAbilityUiKey(entry) === key);
+  if (def) return key in values && values[key] !== versionGatedClearedValue(def, version);
+  const row = globalField(key);
+  const off = fieldOffValue(row);
+  return row.type === 'num' ? Number(values[key]) !== off : values[key] !== off;
+}
+
+// The request `row` (COM2_REQUESTS) on the card `side`, or a marked global (side -1), as a
+// CasterRequest.
+function casterRequest(row, side) {
+  return { spell: row.spell, side: row.addresses === 'global' ? -1 : CASTER_CARD_UNIT[side],
+    beneficial: row.addresses !== 'enemy', conversion: row.conversion,
+    undead_marker: row.marker };
+}
+
+// The card `state`'s marked requests on `side` that the table of `version` executes, each with
+// its request-list index.
+function casterCardRequests(state, version, side) {
+  const table = casterSupportTable(version);
+  return COM2_REQUESTS.map((row, index) => ({ row, index }))
+    .filter(({ row }) => row.addresses !== 'global' && table.requests.includes(row.key)
+      && casterRequestMarked(state.abilities, row.key, version))
+    .map(({ row, index }) => ({ index, key: row.key, request: casterRequest(row, side) }));
+}
+
+// The preparation's requests (CasterPreparation's `requests`): the card's (casterCardRequests) and
+// the marked globals' the table executes, in the request list's order.
+function casterOrderedRequests(cardRequests, globals) {
+  const version = globals.version;
+  const table = casterSupportTable(version);
+  const marked = COM2_REQUESTS.map((row, index) => ({ row, index }))
+    .filter(({ row }) => row.addresses === 'global' && table.requests.includes(row.key)
+      && casterRequestMarked(globals, row.key, version))
+    .map(({ row, index }) => ({ index, key: row.key, request: casterRequest(row, null) }));
+  return [...cardRequests, ...marked].sort((x, y) => x.index - y.index);
 }
 
 // The fixed settings both cards are prepared under: `supported` false, with the reasons, where a
@@ -372,6 +428,7 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     const value = globals[field];
     const isOff = row.type === 'num' ? Number(value) === off : value === off;
     if (isOff) continue;
+    if (table.requests.includes(field)) continue;
     const control = globalEnchantmentAllowedForVersion(field, version)
       && controlTable(version).globals.get(field);
     // The click's own settings are read by the click, which is not ported.
@@ -403,5 +460,7 @@ function casterPreparationInput(state, side, context) {
       ? [`${side === 'a' ? 'Attacker' : 'Defender'}: Werewolves: ${CASTER_WEREWOLF_WATER}`] : []),
     ...(table.preparation ? [] : [table.unprepared])];
   if (unsupported.length) return { supported: false, unsupported };
-  return { supported: true, source: { ...card.source, water: context.water } };
+  const requests = casterOrderedRequests(card.requests, context.globals);
+  return { supported: true, requests: requests.map(({ key }) => key),
+    source: { ...card.source, water: context.water, ...casterRequestSource(requests) } };
 }

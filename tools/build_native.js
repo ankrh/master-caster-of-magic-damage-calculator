@@ -300,7 +300,7 @@ function recordHeaderLines(types, { recordFamilies, recordStructs, recordFields,
 // The Caster header's own lines, from CASTER_NATIVE_DECLARATIONS (`tables`).
 function casterHeaderLines(types, tables, builds) {
   const { recordFamilies, recordStructs, recordFields, writeCauses, unitTemplates, vars,
-    scriptConstants, limits, preparationStructs } = tables;
+    scriptConstants, limits, requestOutcomes, preparationStructs } = tables;
   const out = recordHeaderLines(types, { recordFamilies, recordStructs, recordFields,
     writeCauses }, builds, 'CASTER_NATIVE', () => {});
   // The unit templates, each row's entries in order, and where each row's start.
@@ -339,6 +339,8 @@ function casterHeaderLines(types, tables, builds) {
   for (const [name, value] of Object.entries(scriptConstants)) out.push(constantLine(name, value, false));
   out.push('', "// The preparation input's list lengths (CASTER_NATIVE_DECLARATIONS.limits).",
     ...Object.entries(limits).map(([name, value]) => constantLine(name, value, false)));
+  out.push('', "// Each request's outcome (CASTER_NATIVE_DECLARATIONS.requestOutcomes), numbered from 0.",
+    ...requestOutcomes.map((name, k) => constantLine(`REQUEST_OUTCOME_${name}`, k, false)));
   out.push('', '// The tile, the preparation input and the engine state',
     '// (CASTER_NATIVE_PREPARATION_STRUCTS).');
   for (const struct of preparationStructs) out.push(...structLines(types, struct));
