@@ -55,14 +55,16 @@ const ABILITY_DEFS = [
     { key: 'undead', type: 'bool', match: 'Undead', group: 'Abilities', realm: 'death' },
     { key: 'weaponImmunity', type: 'bool', match: 'WeaponImmunity', group: 'Abilities' },
   ]),
-  // Warlord-mod-only unit tags, in column-major alphabetical order of their labels.
+  // Modern-version unit tags, in column-major alphabetical order of their labels.
   ...twoColumnMajor([
     { key: 'amplifier', type: 'bool', match: 'Amplifier', group: 'Abilities' },
     { key: 'bloodSucker', type: 'bool', match: 'BloodSucker', group: 'Abilities' },
     { key: 'clergy', type: 'bool', match: 'Clergy', group: 'Abilities' },
     // The three terrain flags are `UNITS.INI`'s `Forester`, `Mountainwalk` and `Waterwalking`,
-    // the record's AForester, AMountaineer and AWaterwalking (`MASTER.CAS`). Their one modelled reader
-    // is Favored Terrain (`UnitCalc.CAS!NOTANGLINGROOT!`), which fires only on a unit carrying one.
+    // the record's AForester, AMountaineer and AWaterwalking (`MASTER.CAS`). Warlord's one modelled
+    // reader is Favored Terrain (`UnitCalc.CAS!NOTANGLINGROOT!`), which fires only on a unit
+    // carrying one; CoM2 offers Water Walking alone, which `Seaworthy` reads on water
+    // (`Caster binary/F459.1.evidence.md`, R13 and R15).
     { key: 'forester', type: 'bool', match: 'Forester', group: 'Abilities' },
     // `UNITS.INI` `Custom2`, which `MASTER.CAS` names `SLordOfStorm` (stat 101). Its one
     // modelled reader is the Hurricane block's skip (`UnitCalc.CAS`, ending at UnitCalc.CAS!NOHURRICANE!).
@@ -78,6 +80,10 @@ const ABILITY_DEFS = [
     { key: 'sailing', type: 'bool', match: 'Sailing', group: 'Abilities' },
     { key: 'sapiens', type: 'bool', match: 'Sapiens', group: 'Abilities' },
     { key: 'waterWalking', type: 'bool', match: 'WaterWalking', group: 'Abilities' },
+    // `UNITS.INI`'s `Windwalking`, which CoM2's `InitIncombatStatus` and `Seaworthy` read on water
+    // (`Caster binary/F459.1.evidence.md`, R13 and R15). Its key is not `windWalking`, the Wind
+    // Walking spell's control.
+    { key: 'innateWindWalking', type: 'bool', match: 'WindWalking', group: 'Abilities' },
   ]),
 ];
 

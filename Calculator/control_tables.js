@@ -1406,6 +1406,13 @@ const COM2_CONTROLS = Object.freeze([
     // (CLAUDE.md, *Rulings*).
     ['animatedEarlierWay', 'Animated earlier'],
   ].map(([key, label]) => com2Unported('unportedPanel', key, label)),
+  // Water Walking and Wind Walking, a custom card's `UNITS.INI` `Waterwalking` and `Windwalking`:
+  // on water `InitIncombatStatus` sets aside a unit that is not `Seaworthy` and whose side has no
+  // island, and each makes the unit seaworthy, Wind Walking also its side an island
+  // (`Caster binary/F459.1.evidence.md`, R13 and R15).
+  ...[['waterWalking', 'Water Walking'], ['innateWindWalking', 'Wind Walking']]
+    .map(([key, label]) => Object.freeze({ key, label, kind: 'unportedPanel',
+      tooltip: 'Can take part in water combat.' })),
   // The Undead marker is a statement of the card, not of the roster record (CLAUDE.md, *Rulings*:
   // a card that states an already-converted unit), as in the DOS versions.
   com2Unported('mutation', 'undead', 'Undead'),

@@ -170,8 +170,11 @@ effect; citations are under `Reference docs/Caster binary/`.
   Lightning, Gate of Hades and Consecration (outside the click, or taken as landed); Fate Mastery
   (`fate=False` in every attack roll); Alchemy and Altar of Battle (stated by the weapon and
   experience controls); NoHealing, Amplifier and Egoism.
-- Water Walking and Wind Walking: the water tests are `InitIncombatStatus`'s
-  (`Caster binary/F459.1.evidence.md`).
+- Water Walking and Wind Walking: a custom card's `UNITS.INI` `Waterwalking` and `Windwalking`,
+  which on water `InitIncombatStatus` and `Seaworthy` read (`Caster binary/F459.1.evidence.md`,
+  R13, R15). The spells (`spells.ini` [8] and [63], overland only) are not offered yet: off water
+  nothing reads them, and on water `CASTER_REQUEST_WATER` refuses every overland request on a card
+  whose template has no Sailing.
 - No saved-state migrations: a retired value stops restoring.
 
 ## F859 — CoM2 combat start

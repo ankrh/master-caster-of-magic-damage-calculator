@@ -170,6 +170,7 @@ const CASTER_CUSTOM_ABILITY_KEYS = Object.freeze({
   flying: 'Flying', stoningImmunity: 'StoningImmunity', illusion: 'Illusion',
   supernatural: 'Supernatural', illusionImmunity: 'IllusionImmunity', teleporting: 'Teleporting',
   immolation: 'Immolation', invisibility: 'Invisibility', weaponImmunity: 'WeaponImmunity',
+  waterWalking: 'Waterwalking', innateWindWalking: 'Windwalking',
 });
 
 // The preparation input's `units_ini` (CasterUnitsSection) of the section `keys`, each key the
