@@ -37,14 +37,15 @@ before relying on an entry. Entries are suspected bugs, not findings that the au
   the helptext also promises breath, gaze and touch attacks. Adding `or isbreath` would not change
   this. `Source discrepancies.md` §17; a question to the author is `TASKS.md` H2.
 - **Cause Fear's Death Immunity shortcut reads the base record** (`$005B1D1C`), so Death Immunity
-  that recalculation grants, as Undead does, does not take it. `Caster binary/CoM2 binary - combat flow.md`.
+  that recalculation grants does not take it, and `GetEffectiveResistance` has no Death Immunity
+  test to catch it later. Recalculation's Undead block (`$0059FCAD`) and Divine Protection write
+  only the calculated flag, so a unit Animate Dead returned, or a hero with Divine Protection,
+  still rolls against fear. `Combatend`'s raising also writes the base flag (`$005B6744`).
+  `Caster binary/CoM2 binary - combat flow.md`.
 - **Area damage spells ignore a wounded front figure.** `DamageSpell`'s area branch reads
   `TopFigureDamage` but never uses it, capping each figure's damage at the full `HpPerFigure`
   (`$005C174C`). A wounded front figure's overkill therefore lands on the figures behind it, and
   can kill one more figure than it should. `Caster binary/CoM2 binary - direct spells.md`.
-- **The Teleporting and Merging city-wall override runs only in the AI's simulation**
-  (`simul = True`); both real attack callers pass False. Not yet checked beyond the reconstruction.
-  `Caster binary/Combat.ApplyAttack.pas`:440–443.
 - **`PerformRangedAttack` tests Wall Crusher on the `CAAttackerunit` global, not on its attacker
   parameter;** whether the two can differ is open. `Caster binary/F856.3.evidence.md`.
 - **A combat-summoned unit that dies of mostly undead damage keeps both death flags.**
@@ -52,8 +53,11 @@ before relying on an entry. Entries are suspected bugs, not findings that the au
 
 ## Unit recalculation
 
-- **`IsDeathUnit` misses a unit that is Undead alone** in the No Heal case (BUG-Q31), and a unit
-  can test as both Chaos and Death. `Caster binary/Q31.evidence.md`.
+- **`IsDeathUnit` is a copy of `IsChaosUnit`** with only the race constant changed (`$00595089`):
+  race Death, or Chaos Channels and `EncUndead`. When the combat No Heal flag (Raise Dead, Mystic
+  Surge) overwrites an Undead unit's race (`$005A0472`), it stays a Death unit only if it also has a
+  Chaos Channels outcome, for Eternal Night, Darkness and the Death Spell Ward. A Chaos Channels
+  unit raised as Undead tests as both Chaos and Death (BUG-Q31). `Caster binary/Q31.evidence.md`.
 - **Spell Ward decides realm membership three ways:** by `race` for Nature, Sorcery and Life, and
   by the Chaos and Death predicates for the other two, so a unit converted earlier in the pass is
   warded inconsistently. `Caster binary/CoM2 binary - unit recalculation.md`.
@@ -67,8 +71,10 @@ before relying on an entry. Entries are suspected bugs, not findings that the au
 - **Entangle's movement loss is undone for fliers** by the Flight minimums applied after it
   (movement only). Same file.
 - **Lionheart's HP bonus has no floor of 1,** where Endurance's has. Same file.
-- **The Chosen rule sets only the calculated `Fantastic`,** so tests of the base flag, such as the
-  Moons and Nature Conjunction, miss it. Same file.
+- **The Chosen rule sets only the calculated `Fantastic`** (`$0059F76B..$0059F7D0`), so tests of
+  the base flag miss it: The Chosen gets Good Moon's normal-unit bonus (`$005A2894`) and Bad Moon's
+  −3 resistance (`$005A27A4`), and no Nature Conjunction bonus (`$005A2BEC`), while calculated-flag
+  readers such as Land Link treat it as Fantastic. Destiny writes both flags (`$0059A3E3`). Same file.
 - **The level-bonus loader binds `[Hero]ToDefend` to both arms,** so `[Normal]ToDefend` is never
   read. Inert with the shipped values. `Caster binary/D21.evidence.md`.
 
@@ -86,7 +92,10 @@ before relying on an entry. Entries are suspected bugs, not findings that the au
 - **The group-15 and group-16 "normal unit" tests read `Fantastic` from different records** (base
   and calculated); whether this ever changes a result is open. `Caster binary/F264.1.evidence.md`;
   `TASKS.md` F293.
-- **Resist Elements compares the unit's index with 81,** apparently meant as a spell or type id.
+- **Resist Elements compares the unit's slot index with 81** (`$0053E0A7`), where the type
+  constant `@Constants@UnitGolem` is 81: Golems have the effect built in (`$00599E55`), so the
+  refusal evidently meant `BaseUnits[u].unittype`. A Golem can be given it, and the unit in slot 81
+  is refused.
   `Caster binary/F264.1.evidence.md`, `F368.evidence.md` (C11).
 - **The `Missile` spell flag is checked against Cold Immunity, not Missile Immunity,** in both
   target screens. Latent: no CoM2 spell sets the flag. `Caster binary/F856.2.evidence.md`,
