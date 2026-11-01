@@ -18,22 +18,30 @@ before relying on an entry. Entries are suspected bugs, not findings that the au
   spills into rolls again. At the end of the volley the front figure's damage is set to what the
   volley left (`topfdam := dam2`, a `mov` at `$005B3158`). When the volley did not spill, that
   drops the wound the figure already had, from earlier volleys or from before the attack, so later
-  volleys spill later and fewer defending figures roll defence. Direct-damage spells add instead
+  volleys spill later and fewer defending figures roll defence, so the defender takes more damage
+  than an additive wound would let through. Direct-damage spells add instead
   (`Inc(topfdam, dam)`, `Caster binary/Spells.DamageSpells.pas`:229).
   `Caster binary/Combat.ApplyAttack.pas`:604–618; `Modern solver design.md`, *One `ApplyAttack` call*.
-- **An exact kill carries over as a wound.** The spill test is `dam2 + topfdam > HpPerFigure`,
-  strict, so damage that exactly kills the front figure does not spill, and the store above then
-  counts it as a wound on the next figure (same lines).
+- **An exact kill costs the attacker an extra defence roll.** The spill test is
+  `dam2 + topfdam > HpPerFigure`, strict, so damage that exactly kills the front figure does not
+  spill, and the store above leaves `topfdam = HpPerFigure`. The next volley's first `DefenseRoll`
+  is then spent on the dead figure, which takes 0, before the volley spills to the next figure,
+  which rolls again (same lines).
 - **Destruction replaces irrecoverable damage instead of adding to it.** It stores 150 with a
   `mov` (`$005B2DC2`), discarding Exorcise or Stoning damage already booked in the same call.
   `Caster binary/Combat.ApplyAttack.R5.2c.evidence.md`.
-- **Bless's defence bonus never applies against breath or gaze.** The test lacks the `or isbreath`
-  its two neighbours have (`$005966B8..$00596703`), although the helptext promises it.
-  `Source discrepancies.md` (H2); a question to the author is `TASKS.md` H2.
+- **Bless's defence bonus never applies to a unit attack.** The `EncBless` term of
+  `EffectiveDefense` (`$005966B8..$00596703`) needs `spellid > 0` and a Chaos or Death spell realm,
+  and `ApplyAttack` passes `spellid` 0 (`$005B28ED`) for every unit attack, breath and gaze
+  included. So Bless defends only against Chaos and Death damage spells (`DamageSpell`), although
+  the helptext also promises breath, gaze and touch attacks. Adding `or isbreath` would not change
+  this. `Source discrepancies.md` §17; a question to the author is `TASKS.md` H2.
 - **Cause Fear's Death Immunity shortcut reads the base record** (`$005B1D1C`), so Death Immunity
   that recalculation grants, as Undead does, does not take it. `Caster binary/CoM2 binary - combat flow.md`.
 - **Area damage spells ignore a wounded front figure.** `DamageSpell`'s area branch reads
-  `TopFigureDamage` but never uses it. `Caster binary/CoM2 binary - direct spells.md`.
+  `TopFigureDamage` but never uses it, capping each figure's damage at the full `HpPerFigure`
+  (`$005C174C`). A wounded front figure's overkill therefore lands on the figures behind it, and
+  can kill one more figure than it should. `Caster binary/CoM2 binary - direct spells.md`.
 - **The Teleporting and Merging city-wall override runs only in the AI's simulation**
   (`simul = True`); both real attack callers pass False. Not yet checked beyond the reconstruction.
   `Caster binary/Combat.ApplyAttack.pas`:440–443.
@@ -66,15 +74,15 @@ before relying on an entry. Entries are suspected bugs, not findings that the au
 
 ## Spell admission
 
-- **Animate Dead waives Magic Immunity for player 0's units, not the caster's.** The helptext
-  says the spell raises "one slain enemy (not protected by magic immunity) or ally unit". The
-  target list instead admits a Magic Immune unit only when its owner is literally 0
-  (`$005BF388..$005BF3BE`). This is right for the human, but a computer caster cannot animate its
-  own Magic Immune units and can animate the human's. Marking only an enemy unit Combat Summoned
+- **The computer's Animate Dead ignores Magic Immunity.** The helptext says the spell raises "one
+  slain enemy (not protected by magic immunity) or ally unit". The human's target list,
+  `GetReviveTargets`, does this: it admits a Magic Immune unit only when its owner is 0
+  (`$005BF388..$005BF3BE`), and every caller passes the human, `w = 0`. The computer never calls
+  it: `AICombatSummonTargeting` (`$0054F13C`) refuses only heroes, combat-summoned and Undead
+  units, and the cast (`$005CD372..$005CD54D`) does not re-check, so a computer wizard can animate
+  the human's Magic Immune dead. Marking only an enemy unit Combat Summoned
   (`$005CD453..$005CD4B3`) is as the helptext describes: "Animated enemy units return to death
   after the battle is over." `Caster binary/F856.1.evidence.md`.
-- **Regeneration's threshold for a computer caster is 0,** so the computer is refused on every
-  unit whose base regeneration is not negative. `Caster binary/F368.evidence.md` (A7).
 - **The group-15 and group-16 "normal unit" tests read `Fantastic` from different records** (base
   and calculated); whether this ever changes a result is open. `Caster binary/F264.1.evidence.md`;
   `TASKS.md` F293.

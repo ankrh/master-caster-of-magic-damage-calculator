@@ -108,7 +108,7 @@ F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 | 69 | **F387** | Method B: the script `GETSTAT`/`SETSTAT` handling of selectors 100-119 and the recalculation copy of `UnitT.custom`. Low priority. Category: binary reconstruction. |
 | 70 | **F540** | The Warlord Blood Sucker fixture notes cite code that no longer exists. Low priority. Category: documentation. |
 | 59 | **H1** | Contact Seravy about the Blur bug. |
-| 60 | **H2** | Contact Seravy about the Bless defense term's missing breath flag. |
+| 60 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
@@ -1017,11 +1017,11 @@ Each is one prompt: read the named sources, answer, record the answer where the 
 
 ## Blocked on people
 
-**H2** — Contact Seravy about the Bless defense term's missing breath flag. The `EncBless` term
-at `Caster.exe` `0x5966B8`-`0x596703` requires `spellid > 0`, so it cannot admit breath or gaze,
-while Resist Elements (`0x59667D`) and Elemental Armor (`0x5966A2`) two instructions away each do
-`ismagic2 OR isbreath`. The CoM 2 helptext describes the behaviour the missing clause would
-produce. Ask whether the omission is intended. Evidence in `Reference docs/Source
+**H2** — Contact Seravy about the Bless defense term admitting no unit attack. The `EncBless`
+term at `Caster.exe` `0x5966B8`-`0x596703` requires `spellid > 0` and a Chaos or Death realm, and
+`ApplyAttack` passes `spellid` 0 (`0x5B28ED`), so Bless defends against no breath, gaze, touch or
+other unit attack, only against Chaos and Death damage spells. The CoM 2 helptext promises breath,
+gaze and touch too. Ask whether this is intended. Evidence in `Reference docs/Source
 discrepancies.md` §17, which records the resolution.
 
 **H1** — Contact Seravy about the confirmed CoM2/Warlord Blur bug: turn-relative `CGADEnemy` makes

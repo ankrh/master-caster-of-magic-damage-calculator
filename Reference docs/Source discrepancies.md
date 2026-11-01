@@ -485,8 +485,9 @@ Death Gaze, Death Touch and Life Steal, and Chaos for Destruction. Warlord's `:3
 that set. The CoM 2 helptext welds that true clause to a false defense clause.
 
 **Resolved (binary).** Bless gives no defense against breath or gaze. The calculator's gate is
-already correct and F211's tooltip stands; nothing moved. Whether the missing `or isbreath` is an
-engine bug rather than a design choice is **H2**.
+already correct and F211's tooltip stands; nothing moved. Because `ApplyAttack` passes `spellid` 0,
+an `or isbreath` would not change this: the term admits no unit attack. Whether that is an engine
+bug rather than a design choice is **H2**.
 
 ## 18. CoM 1 High Prayer — attack and To Hit
 
