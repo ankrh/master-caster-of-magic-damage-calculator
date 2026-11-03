@@ -20,14 +20,14 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
-| 3 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Category: faithfulness. |
-| 4 | **F859** | CoM2 combat start: the pre-click `CETProcess` Ruling ported, and the arms the supported cards do not reach. Category: faithfulness. |
-| 5 | **F872** | The UI suites run CoM2 cases. Category: other. |
-| 6 | **F873** | CoM2 drowning decided in the port, replacing the translation's water refusal. Category: faithfulness. |
-| 7 | **F874** | CoM2's Ally has Wind Walking control. Category: faithfulness. |
-| 8 | **F877** | CoM2 roster cards state their modern ranged, thrown and breath values. Category: faithfulness. |
-| 9 | **F460** | CoM2's city-build Ruling and Werewolves cards on water. Category: faithfulness. |
-| 10 | **F878** | CoM2 city combat. Needs F460. Category: faithfulness. |
+| 3 | **F859** | CoM2 combat start: the pre-click `CETProcess` Ruling ported, and the arms the supported cards do not reach. Category: faithfulness. |
+| 4 | **F872** | The UI suites run CoM2 cases. Category: other. |
+| 5 | **F873** | CoM2 drowning decided in the port, replacing the translation's water refusal. Category: faithfulness. |
+| 6 | **F874** | CoM2's Ally has Wind Walking control. Category: faithfulness. |
+| 7 | **F877** | CoM2 roster cards state their modern ranged, thrown and breath values. Category: faithfulness. |
+| 8 | **F460** | CoM2's city-build Ruling and Werewolves cards on water. Category: faithfulness. |
+| 9 | **F878** | CoM2 city combat. Needs F460. Category: faithfulness. |
+| 10 | **F868** | `nonlaircombat`'s Stops B and C checked once CoM2 offers the Overland defender control. Needs F878. Category: faithfulness. |
 | 11 | **F879** | CoM2 Dark Force: its pre-click damage, then the custom-card control. Category: decision. |
 | 12 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
 | 13 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities. Category: other. |
@@ -219,10 +219,10 @@ port treats each as a Ruling states, and name to the user any whose result depen
 is the human, so it gets an explicit Ruling. Leads: `Caster binary/F853.evidence.md`'s census,
 `F853.2.evidence.md`, `F853.3.evidence.md`, and the literal-0 entries in
 `Reference docs/CoM2 apparent bugs.md`.
-The ported paths through family J are reviewed in `Caster binary/F868.evidence.md`. What remains:
-family G's reads (its group-10 store by `attackerturn`, `native/caster/combat_spells.c`), the Wall
-of Fire/Darkness `MainCaster <> 0` branches once ported, and, once CoM2 offers the Overland defender control, `nonlaircombat`'s
-Stops B and C and `CETProcess` phase 4's `Defender <> 0` scaling.
+The ported paths, family G's included, are reviewed in `Caster binary/F868.evidence.md`. What
+remains, once CoM2 offers the Overland defender control (F878): `nonlaircombat`'s Stop B
+(`Attacker <> 0` and no hostility, `$005943D4`), which card B's side as the strategic attacker
+reaches, and Stop C (`Attacker = 0` and a treaty, `$00594487`).
 
 ## F872 — the UI suites run CoM2
 
