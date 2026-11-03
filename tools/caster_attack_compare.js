@@ -27,9 +27,9 @@
 //   - the routine is the one the card's admission chose (`exchange.ranged`): the oracle calls it
 //     directly, without `HumanAttackType`'s choice (its step 1). A click the card refuses is
 //     reported as the card refuses it, with no game run;
-//   - a combat tile the port does not state as grassland, or an event under way (`GD.Events`), is
-//     skipped: the oracle states neither, and a stated city, which it cannot state either, leaves
-//     the card pending.
+//   - a combat tile the port does not state as grassland, an event under way (`GD.Events`), or a
+//     combat city (`Cities[2]`, native/caster/translate.c) is skipped: the oracle states none of
+//     them.
 //
 // Totals. The card's total is each side's net HP loss, its `TotalHpLeft` at the click less its
 // `TotalHpLeft` on the record the closing `RecalculateUnits` leaves, each floored at zero. The
@@ -109,6 +109,9 @@ function specOf(state, prepared, ranged) {
   // ore around the city that built a unit, which the click does not read.
   if (sa.Map[0].LandType !== 4 || sb.Map[0].LandType !== 4) {
     return { skip: 'a combat tile the port does not state as grassland (unmapped)' };
+  }
+  if (sa.Cities[1].plane !== 0 || sb.Cities[1].plane !== 0) {
+    return { skip: 'a combat city, which the oracle cannot state' };
   }
   const events = [sa, sb].flatMap(s => Object.entries(s.GD)
     .filter(([key, value]) => /^Events_\d+_startturn$/.test(key) && value));

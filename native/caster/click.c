@@ -69,18 +69,8 @@ static int CrushWall(CasterEngineState *g,int64_t u){
   const Rec_Units *c=calc_unit(g,u);
   return c->wallcrusher&&c->owner!=g->Vars.Defender;           // $005B32ED, $005B3329
 }
-// `@Combat@HasWallOfFire` ($005B403C..$005B40AC), `@Combat@HasWallOfDarkness`
-// ($005B3F5C..$005B3FCC) and `@Combat@HasFlyingCity` ($005B3FCC..$005B403C): the combat square's
-// city holds the enchantment (`F521.evidence.md`; CEWallofFire 1, CEFlyingFortress 9,
-// CEWallofDarkness 24).
-static int city_enchanted(CasterEngineState *g,int64_t ce){
-  int64_t c=cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);
-  if(c<=0)return 0;
-  return city_record(g,c)->Enchantments[ce-1]>=0;
-}
-static int HasWallOfFire(CasterEngineState *g){return city_enchanted(g,1);}     // $005B4091
-static int HasWallOfDarkness(CasterEngineState *g){return city_enchanted(g,24);} // $005B3FB1
-static int HasFlyingCity(CasterEngineState *g){return city_enchanted(g,9);}      // $005B4021
+// `@Combat@HasWallOfFire`, `HasWallOfDarkness` and `HasFlyingCity` are defined with the combat
+// start (native/caster/combat_start.c).
 // `@Units@HasTeleMerge(u)` ($005952DC..$00595352, `Combat.CallClosureHelpers.pas`): the calculated
 // record's Teleporting or Merging.
 static int HasTeleMerge(CasterEngineState *g,int64_t u){
@@ -197,22 +187,20 @@ static void click_combat_enchantments(CasterEngineState *g,const CasterEngineSta
 
 // The battle of the kept states: card A's, with card B's unit, unit 2, from card B's. The combat
 // records the click reads beside the units' (the wall state, the moving side, the combat square
-// and its players) are card A's, and a battle whose two preparations state them differently
-// halts; its combat enchantments are both preparations' (click_combat_enchantments). What each
-// preparation builds from its own unit alone, each side's sight and the aura table, no routine of
-// the click reads. Card B's unit keeps the
-// square the combat start gave it (CombatUnitStartingPosition's first defender square, (9, 12)),
-// and card A's stands `distance` squares from it in x, where the attacker's starting squares lie:
-// with no city, no click test reads the squares but their distance (CLAUDE.md, *Rulings*, City
-// positions).
-static void click_battle(int64_t distance){
+// and its players, and the combat city) are card A's, and a battle whose two preparations state
+// them differently halts; its combat enchantments are both preparations'
+// (click_combat_enchantments). What each preparation builds from its own unit alone, each side's
+// sight and the aura table, no routine of the click reads. The units' squares are the click's
+// (click_squares).
+static void click_battle(void){
   const CasterEngineState *a=&click_input[0],*b=&click_input[1];
   if(a->GD.Maxunits!=1||b->GD.Maxunits!=2)
     HALT("click_battle: the kept states are not card a's and card b's preparations.");
   if(!bytes_same(a->CD.Wallstate,b->CD.Wallstate,sizeof a->CD.Wallstate)
      ||a->CD.attackerturn!=b->CD.attackerturn||a->Vars.Attacker!=b->Vars.Attacker
      ||a->Vars.Defender!=b->Vars.Defender||a->Vars.CombatX!=b->Vars.CombatX
-     ||a->Vars.CombatY!=b->Vars.CombatY||a->Vars.CombatPlane!=b->Vars.CombatPlane)
+     ||a->Vars.CombatY!=b->Vars.CombatY||a->Vars.CombatPlane!=b->Vars.CombatPlane
+     ||!bytes_same(&a->Cities[1],&b->Cities[1],sizeof a->Cities[1]))
     HALT("click_battle: the two preparations state the combat differently.");
   click_state=*a;
   CasterEngineState *g=&click_state;
@@ -220,15 +208,78 @@ static void click_battle(int64_t distance){
   g->BaseUnits[1]=b->BaseUnits[1];
   g->Units[1]=b->Units[1];
   g->GD.Maxunits=2;
-  if(cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY)>0)
-    SUPPORT_GAP("The click's squares in a city, which the City positions state.");
+}
+
+// The refusals the Rulings and deviations make, at no engine test: their sites, below every
+// address (CASTER_CLICK_REFUSALS, Calculator/caster_card.js).
+enum { CLICK_SITE_SAILING_CITY = 1, CLICK_SITE_CITY_POSITIONS = 2 };
+
+// The City positions' kinds of square (CASTER_CITY_POSITIONS, Calculator/caster_translate.js).
+enum { CITY_POSITION_OUTSIDE = 0, CITY_POSITION_WALL = 1, CITY_POSITION_INNER = 2 };
+// Whether the square (x, y) of the 29 by 29 combat map is of the kind `kind`: outside the city's
+// 4x4 (`Insidewalls`), one of its twelve wall squares (`ctws` 1..12), or one of its four inner
+// squares (F459.6.evidence.md, *The city squares*).
+static int city_position_square(int kind,int64_t x,int64_t y){
+  if(kind==CITY_POSITION_OUTSIDE)return !InsideWallCoordinates(x,y);
+  if(kind==CITY_POSITION_WALL)return ctws(x,y)>0;
+  return InsideWallCoordinates(x,y)&&ctws(x,y)==0;
+}
+
+// The units' squares at the click's distance `distance` (CLAUDE.md, *Rulings*: City positions),
+// stated on the battle `g`, where the click's admission `ranged` states the kind of attack the
+// Ranged attack control states (click_make_plan): whether a pair is stated, else the refusal is
+// in click_plan. A click distance outside 1..9 has no established square. With no city, card B's
+// unit keeps the square the combat start gave it (CombatUnitStartingPosition's first defender
+// square, (9, 12)) and card A's stands `distance` squares from it in x, where the attacker's
+// starting squares lie: no click test reads the squares but their distance. With a city, the
+// pairs of squares of the two cards' City positions' kinds at that Chebyshev distance
+// (`CombatDistanceUnit`) are tried in turn, card B's square by rows and then columns and, for
+// each, card A's likewise: the first pair on which `Rangedattackvalid` (a ranged click) or
+// `Meleeattackvalid` (a melee one) admits the click; else the pair whose tests then name the
+// refusal, the first on which the intact wall does not stand between the units (the one test of
+// either routine that reads the squares beyond their kinds, `Meleeattackvalid`'s at $005BB541),
+// else the first; where there is no pair, the click is refused. Each trial square is set on a
+// copy of the battle, which no record keeps; the chosen pair is stated on the battle.
+static int click_squares(CasterEngineState *g,int32_t ranged,int64_t distance){
   if(distance<1||distance>9)
     SUPPORT_GAP("A click distance outside 1..9, where no square of the combat map is established.");
-  const Rec_BaseUnits *bu=base_unit(g,2);
-  PUT_STATED(base_unit(g,1),cox,bu->cox+distance,CAUSE_RULING,
-    "ruling:the units stand at the click's distance");
-  PUT_STATED(base_unit(g,1),coy,bu->coy,CAUSE_RULING,
-    "ruling:the units stand at the click's distance");
+  int64_t ax=0,ay=0,bx=0,by=0;
+  if(cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY)<=0){
+    bx=base_unit(g,2)->cox;by=base_unit(g,2)->coy;
+    ax=bx+distance;ay=by;
+  }else{
+    const int pa=click_input[0].city_position[0],pb=click_input[1].city_position[1];
+    static CasterEngineState trial;
+    trial=*g;
+    Rec_BaseUnits *ta=&trial.BaseUnits[0],*tb=&trial.BaseUnits[1];
+    int found=0,admitted=0,walled=0;
+    for(int64_t y=1;y<=29&&!admitted;y++)for(int64_t x=1;x<=29&&!admitted;x++){
+      if(!city_position_square(pb,x,y))continue;
+      for(int64_t y2=y-distance;y2<=y+distance&&!admitted;y2++)
+        for(int64_t x2=x-distance;x2<=x+distance&&!admitted;x2++){
+          if(x2<1||x2>29||y2<1||y2>29||!city_position_square(pa,x2,y2))continue;
+          const int64_t dx=x2>x?x2-x:x-x2,dy=y2>y?y2-y:y-y2;
+          if((dx>dy?dx:dy)!=distance)continue;
+          tb->cox=(int32_t)x;tb->coy=(int32_t)y;ta->cox=(int32_t)x2;ta->coy=(int32_t)y2;
+          int64_t site;
+          admitted=ranged?Rangedattackvalid(&trial,1,2,&site):Meleeattackvalid(&trial,1,2,&site);
+          if(!found||admitted||(walled&&site!=0x005BB541)){
+            ax=x2;ay=y2;bx=x;by=y;
+            walled=site==0x005BB541;
+          }
+          found=1;
+        }
+    }
+    if(!found){
+      click_plan.status=CLICK_REFUSED;click_plan.refusal_site=CLICK_SITE_CITY_POSITIONS;
+      return 0;
+    }
+  }
+  PUT_STATED(base_unit(g,2),cox,bx,CAUSE_RULING,"ruling:the units stand at the click's distance");
+  PUT_STATED(base_unit(g,2),coy,by,CAUSE_RULING,"ruling:the units stand at the click's distance");
+  PUT_STATED(base_unit(g,1),cox,ax,CAUSE_RULING,"ruling:the units stand at the click's distance");
+  PUT_STATED(base_unit(g,1),coy,ay,CAUSE_RULING,"ruling:the units stand at the click's distance");
+  return 1;
 }
 
 // The combat state an `ApplyAttack(au, du, ...)` call reads beside the records ($005B1B23,
@@ -327,16 +378,24 @@ static void PerformMeleeAttack_plan(CasterEngineState *g,int64_t au,int64_t du){
 // and for an admitted click its plan, into click_plan.
 static void click_make_plan(int32_t ranged,int64_t distance){
   click_plan=(CasterClickPlan){.status=CLICK_NONE};
-  click_battle(distance);
+  click_battle();
   CasterEngineState *g=&click_state;
   for(int side=0;side<2;side++){
     row_side_load(g,side,side+1,VAR_DEBUGGOD,VAR_CCIRRECOVERABLE);
     row_load(g,side+1,click_plan.seed[side]);
   }
+  // A unit with Sailing in a city battle refuses the matchup (CLAUDE.md, *Deliberate
+  // deviations*: Sailing with a stated city).
+  if(cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY)>0
+     &&(calc_unit(g,1)->Sailing||calc_unit(g,2)->Sailing)){
+    click_plan.status=CLICK_REFUSED;click_plan.refusal_site=CLICK_SITE_SAILING_CITY;
+    return;
+  }
   if(CheckCombatEnd(g)){                                        // $006D38C4..$006D38CB
     click_plan.status=CLICK_REFUSED;click_plan.refusal_site=0x006D38C4;
     return;
   }
+  if(!click_squares(g,ranged,distance))return;
   // `@Ui@HumanAttackType(ua, ud)` ($006D20AC..$006D2110): the control states Shift up where
   // ticked (CLAUDE.md, *Rulings*). Shift down skips the ranged test.
   int64_t ranged_site=0,melee_site;

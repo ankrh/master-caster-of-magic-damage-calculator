@@ -150,6 +150,19 @@ static int HasWall(CasterEngineState *g){
   return city_record(g,c)->Buildings[37-1]>=1;                  // $005B4101
 }
 
+// `@Combat@HasWallOfFire` ($005B403C..$005B40AC), `@Combat@HasWallOfDarkness`
+// ($005B3F5C..$005B3FCC) and `@Combat@HasFlyingCity` ($005B3FCC..$005B403C): the combat square's
+// city holds the enchantment (`F521.evidence.md`; CEWallofFire 1, CEFlyingFortress 9,
+// CEWallofDarkness 24).
+static int city_enchanted(CasterEngineState *g,int64_t ce){
+  int64_t c=cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);
+  if(c<=0)return 0;
+  return city_record(g,c)->Enchantments[ce-1]>=0;
+}
+static int HasWallOfFire(CasterEngineState *g){return city_enchanted(g,1);}     // $005B4091
+static int HasWallOfDarkness(CasterEngineState *g){return city_enchanted(g,24);} // $005B3FB1
+static int HasFlyingCity(CasterEngineState *g){return city_enchanted(g,9);}      // $005B4021
+
 // `@Combat@ctws(cx, cy)` ($005BB0D0..$005BB1CC, Combat.AttackAndWallHelpers.pas): the wall
 // segment 1..12 of the square, or 0.
 static int64_t ctws(int64_t cx,int64_t cy){
@@ -216,14 +229,28 @@ static void GenerateCombatTerrain(CasterEngineState *g){
       PUT_AT(cd,Terrain,terrain_index(x,y),12,CAUSE_COMBAT_TERRAIN,0x00541BBD);
 }
 
+// `@City@fortress(cityID)` ($005347D0..$0053491A, F459.6.evidence.md T3): the city is its owner's
+// fortress city, and the owner, a wizard, is neither banished nor defeated.
+static int fortress(CasterEngineState *g,int64_t cityID){
+  if(cityID<=0)return 0;                                        // $005347E1
+  const int64_t owner=city_record(g,cityID)->Owner;
+  if(owner==NEUTRAL_PLAYER)return 0;                            // $00534813
+  const Rec_Wizards *w=wizard_record(g,owner);
+  return w->FortressCity==cityID                                // $00534869
+    &&w->banished==0&&w->defeated==0;                           // $005348BD, $0053490D
+}
+
 // `@Combatterrain@CentralStructure` ($0053F78C..$0053FA22, F459.6.evidence.md T2): the
 // structure at the centre of the combat map, -1 for none: a city's, a lair's, a node's or a
 // tower's, each later one overwriting the earlier.
 static int64_t CentralStructure(CasterEngineState *g){
   const int64_t P=g->Vars.CombatPlane,X=g->Vars.CombatX,Y=g->Vars.CombatY;
   int64_t result=-1;                                            // $0053F792
-  if(cityontile(g,P,X,Y)>0)                                     // $0053F7B0, $0053F7BC
-    NOT_PORTED("CentralStructure's city arm, its Population and fortress tests ($0053F7BE..$0053F808)");
+  const int64_t c=cityontile(g,P,X,Y);                          // $0053F7B0
+  if(c>0){                                                      // $0053F7BC
+    if(city_record(g,c)->Population<1000)result=2;              // $0053F7E2, $0053F7EE
+    if(fortress(g,c))result=1;                                  // $0053F7F8, $0053F801
+  }
   if(lair_on_tile(g,P,X,Y)>0)                                   // $0053F81F, $0053F82B
     NOT_PORTED("CentralStructure's lair arm ($0053F831..$0053F8E9)");
   if(nodeontile(g,P,X,Y)>0)                                     // $0053F900, $0053F90C
@@ -233,9 +260,21 @@ static int64_t CentralStructure(CasterEngineState *g){
   return result;
 }
 
+// `@Combatterrain@CityTile` ($0053F6D4..$0053F78C, F459.4.evidence.md R2): the city's terrain,
+// by the combat square's overland land type.
+static int64_t CityTile(CasterEngineState *g){
+  const int64_t lt=map_tile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY)->LandType;
+  if(lt==6||lt==7||lt==13)return 6;                             // $0053F764
+  if(lt==10)return 4;                                           // $0053F76D
+  if(lt==8)return 9;                                            // $0053F776
+  return 1;                                                     // $0053F77F
+}
+
 // `@Combatterrain@GenerateCombatCity` ($0053FA24..$0053FBEC, F459.6.evidence.md T1): the wall
-// segments, intact where the combat square's city has City Walls, and the central structure's
-// square.
+// segments, intact where the combat square's city has City Walls; the city's squares, floating
+// under Flying Fortress but for the column outside the walls, else the city's terrain; and the
+// central structure's square. Its clears of `CD.Road` in the city's squares ($0053FBAE) are not
+// made: no ported routine reads `CD.Road`.
 static void GenerateCombatCity(CasterEngineState *g){
   ROUTINE();
   int64_t c=cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);  // $0053FA41
@@ -243,7 +282,11 @@ static void GenerateCombatCity(CasterEngineState *g){
   if(c>0){                                                      // $0053FA7B
     if(city_record(g,c)->Buildings[37-1]>=1)                    // $0053FAAD
       for(int i=1;i<=12;i++)PUT_AT(&g->CD,Wallstate,i-1,1,CAUSE_COMBAT_SETUP,0x0053FACB);
-    NOT_PORTED("GenerateCombatCity's city terrain ($0053FADF..$0053FBD0)");
+    for(int64_t i=5;i<=9;i++)for(int64_t j=10;j<=13;j++){       // $0053FADF..$0053FBCA
+      if(HasFlyingCity(g)&&i!=5)                                // $0053FAED, $0053FAFA
+        PUT_AT(&g->CD,Terrain,terrain_index(i,j),12,CAUSE_COMBAT_TERRAIN,0x0053FB2D);
+      else PUT_AT(&g->CD,Terrain,terrain_index(i,j),CityTile(g),CAUSE_COMBAT_TERRAIN,0x0053FB70);
+    }
   }
   if(CentralStructure(g)>0)                                     // $0053FBD0, $0053FBD7
     PUT_AT(&g->CD,Terrain,terrain_index(7,11),11,CAUSE_COMBAT_TERRAIN,0x0053FBDE);

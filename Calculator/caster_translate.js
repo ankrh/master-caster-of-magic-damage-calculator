@@ -56,9 +56,19 @@
 //     the loader reads as a flag where it is above 0 ($006292F3);
 //   - a unit no city built is created by `NewUnit` on Arcanus, plane 1, at (10, 10)
 //     (native/caster/prepare.c), the square `tools/caster_oracle.py` states units on, and the
-//     combat is fought on that square. Its land type is Ocean where either card has Sailing (the
-//     Ruling that, with no stated city, either unit's Sailing states water), else Grassland: the
-//     two reads of it the port makes, `IsNonlandTile`'s, take only its class;
+//     combat is fought on that square. Its land type is Ocean where no city is stated and either
+//     card has Sailing (the Ruling that, with no stated city, either unit's Sailing states water),
+//     else Grassland: the port's reads of it, `IsNonlandTile`'s and `CityTile`'s, take only its
+//     class;
+//   - where the globals state a city (CLAUDE.md, *Rulings*: city context), it is the combat city,
+//     city 2, on the combat square (casterCombatCity): the strategic defender's, card B's side's,
+//     not its owner's fortress (no wizard's `FortressCity` is stated), of population 1000, the
+//     least `CentralStructure` does not read as an outpost's, with City Walls where City walls is
+//     not None, and the city enchantments the globals state, each held by its owner. Its race is
+//     not stated: no ported routine reads it. The units are on its square, card A's unit having
+//     moved onto it (CLAUDE.md, *Rulings*: a city combat is the strategic attacker's overland move
+//     into the city). Damaged walls are stated once the combat has started
+//     (native/caster/prepare.c);
 //   - a unit with no grant of a city is stated as no city built it. `Newunitfromcity` differs from
 //     `NewUnit` by the city's rally point, which the stated city has none of, by the `CreateUnit`
 //     script, whose level writes the card's experience overwrites (below) and whose Chaos Channel
@@ -109,6 +119,16 @@ const CASTER_GE_KING_OF_UNDERWORLD = 30;
 
 // Each card's unit index, which is also its owner's player (conventions above).
 const CASTER_CARD_UNIT = Object.freeze({ a: 0, b: 1 });
+
+// CasterPreparation's codes of the City walls and of the City positions, by their values.
+const CASTER_CITY_WALLS = Object.freeze(['none', 'damaged', 'intact']);
+const CASTER_CITY_POSITIONS = Object.freeze(['outside', 'wall', 'inner']);
+// The city enchantment each city global states, by MASTER.CAS's index: `CEWallofFire`,
+// `CEFlyingFortress`, the wards `CENatureWard`..`CEDeathWard`, `CEHeavenlyLight` and
+// `CEWallofDarkness`.
+const CASTER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ wallOfFire: 1, flyingFortress: 9,
+  spellWardNature: 10, spellWardSorcery: 11, spellWardChaos: 12, spellWardLife: 13,
+  spellWardDeath: 14, heavenlyLight: 22, wallOfDarkness: 24 });
 
 // The template `WereWolfEffect` copies, `Unittable[168]` ($005C46D1, F854.4.evidence.md).
 const CASTER_WEREWOLF_TEMPLATE = 168;
@@ -267,8 +287,9 @@ function casterCustomSection(state, version) {
 }
 
 // The support tables. CoM2's module creates a unit through `NewUnit` and its recalculation, and runs
-// the combat start before card A's side's click (native/caster/combat_start.c). Its table's rows
-// state what its translation executes:
+// the combat start before card A's side's click (native/caster/combat_start.c), with the combat
+// city the globals frame's city settings state (casterCombatCity) and the click's squares its City
+// positions state (native/caster/click.c). Its table's rows state what its translation executes:
 // roster cards that are no hero, custom cards, the four levels a unit that is no hero reaches by
 // experience, each weapon and armor the card offers, Orihalcon only beside a weapon of the city's
 // grants (casterCityBuild), and a Werewolves card (`werewolves`).
@@ -431,6 +452,10 @@ function casterTranslateCard(state, version, side) {
     if (CASTER_STATED_KINDS.includes(row.kind)) continue;
     unsupported(`${row.label} is not ported for this version yet`);
   }
+  if (!CASTER_CITY_POSITIONS.includes(state.cityPosition)) {
+    throw new Error(`Preparation: side ${side} states City position `
+      + `${JSON.stringify(state.cityPosition)}, which no control offers.`);
+  }
   const summon = casterCardSummon(state, version, roster, type, unsupported);
   const city = casterCityBuild(state, roster ? identity.templateId : null, werewolf, summon.spell,
     section, side, unsupported);
@@ -483,7 +508,8 @@ function casterTranslateCard(state, version, side) {
     werewolf, water: false, summon: summon.spell, lesser_demon: summon.lesserDemon,
     ...city,
     retorts, globals, bad_moon: false, good_moon: false, nature_conjunction: false, received,
-    ally_wind_walking: allyWindWalking,
+    ally_wind_walking: allyWindWalking, ...casterCombatCity(null),
+    city_position: CASTER_CITY_POSITIONS.indexOf(state.cityPosition),
     ...casterRequestSource(requests),
   }, requests, refusals: summon.refusals };
 }
@@ -748,7 +774,8 @@ function casterOrderedRequests(cardRequests, globals) {
 
 // The fixed settings both cards are prepared under: `supported` false, with the reasons, where a
 // global the version's table does not execute is set; the wizards the globals state
-// (`wizards`, casterStatedWizards); the events under way; and whether the combat square is water.
+// (`wizards`, casterStatedWizards); the events under way; whether the combat square is water; and
+// the combat city the globals state (`combatCity`, casterCombatCity).
 function casterCreatePreparationContext(stateA, stateB, globals) {
   if (!globals || typeof globals.version !== 'string') {
     throw new Error('Preparation: globals state no version.');
@@ -773,7 +800,9 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     reasons.push(control ? `${control.label} is not ported for this version yet`
       : `${dosOfferedControlLabel('globals', field)} is not available in this version`);
   }
-  // The combat square is water where either card has Sailing (conventions).
+  // The combat square is water where no city is stated and either card has Sailing
+  // (conventions).
+  const city = globalsStateCity(globals);
   const event = field => {
     if (!globalEnchantmentAllowedForVersion(field, version)) return false;
     if (typeof globals[field] !== 'boolean') {
@@ -786,7 +815,35 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     wizards: casterStatedWizards(version, globals),
     events: { bad_moon: event('badMoon'), good_moon: event('goodMoon'),
       nature_conjunction: event('natureConjunction') },
-    water: casterCardSails(stateA) || casterCardSails(stateB) };
+    water: !city && (casterCardSails(stateA) || casterCardSails(stateB)),
+    combatCity: casterCombatCity(city ? globals : null) };
+}
+
+// CasterPreparation's combat city members (conventions): none where `globals` is null, else the
+// city the globals state, the strategic defender's, card B's side's (the Overland defender
+// control's off value; the translation offers no other), with its City walls and the city
+// enchantments its globals mark (CASTER_CITY_ENCHANTMENT_GLOBALS).
+function casterCombatCity(globals) {
+  const enchantments = new Array(CASTER_CITY_ENCHANTMENTS).fill(0);
+  if (!globals) {
+    return { combat_city: false, combat_city_owner: 0, city_walls: 0,
+      combat_city_enchantment_count: 0, combat_city_enchantments: enchantments };
+  }
+  const walls = CASTER_CITY_WALLS.indexOf(globals.cityWalls);
+  if (walls < 0) {
+    throw new Error(`Preparation: City walls ${JSON.stringify(globals.cityWalls)} is none of `
+      + `${CASTER_CITY_WALLS.join(', ')}.`);
+  }
+  const marked = Object.keys(CASTER_CITY_ENCHANTMENT_GLOBALS).filter(field => {
+    if (typeof globals[field] !== 'boolean') {
+      throw new Error(`Preparation: global ${field} is ${JSON.stringify(globals[field])}, not a `
+        + 'boolean.');
+    }
+    return globals[field];
+  });
+  marked.forEach((field, k) => { enchantments[k] = CASTER_CITY_ENCHANTMENT_GLOBALS[field]; });
+  return { combat_city: true, combat_city_owner: CASTER_CARD_UNIT.b, city_walls: walls,
+    combat_city_enchantment_count: marked.length, combat_city_enchantments: enchantments };
 }
 
 // Whether the card `state` has Sailing: a roster card's Sailing is its template row's, and a
@@ -859,5 +916,7 @@ function casterPreparationInput(state, side, context) {
   const globals = card.source.globals.map((held, k) => (held || context.wizards[k] ? 1 : 0));
   return { supported: true, requests: requests.map(({ key }) => key), refusals: card.refusals,
     source: { ...card.source, globals, ...context.events, water: context.water,
+      ...context.combatCity,
+      city_position: context.combatCity.combat_city ? card.source.city_position : 0,
       ...casterRequestSource(requests) } };
 }

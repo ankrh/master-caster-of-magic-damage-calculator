@@ -27,10 +27,11 @@ static Rec_Units *calc_unit(CasterEngineState *g,int64_t u){
   if(u<1||u>2)HALT("GD.Units: no stated record of that index.");
   return &g->Units[u-1];
 }
-// `GD.Cities[c]`: the engine state holds city 1, the stated one.
+// `GD.Cities[c]`: the engine state holds cities 1 and 2, the city that built the unit and the
+// combat city, each where it is stated (its `plane` is not 0).
 static Rec_Cities *city_record(CasterEngineState *g,int64_t c){
-  if(c!=1)HALT("GD.Cities: no stated record of that index.");
-  return &g->Cities;
+  if(c<1||c>2||g->Cities[c-1].plane==0)HALT("GD.Cities: no stated record of that index.");
+  return &g->Cities[c-1];
 }
 // `GD.Wizards[w]`: the engine state holds players 0..13, `GD.Wizards[0..13]`.
 static Rec_Wizards *wizard_record(CasterEngineState *g,int64_t w){
@@ -77,10 +78,14 @@ static const Rec_NodeAuraOn *node_aura_on(const CasterEngineState *g,int64_t p,i
   return &unstated_node_aura;
 }
 // `@Vars@CityOn[p, x, y]` and `@Vars@NodeOn[p, x, y]`: the zeroed map's 0, no city and no node, on
-// every tile but the stated city's own, whose `CityOn` the translation does not state.
+// every tile but the stated cities' own: the combat city's tile holds 2, and the tile of the city
+// that built the unit, whose `CityOn` the translation does not state, is not read.
 static int64_t city_on_tile(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
   (void)tile_instance(p,x,y);
-  if(g->Cities.plane==p&&g->Cities.x==x&&g->Cities.y==y)
+  const Rec_Cities *combat=&g->Cities[1];
+  if(combat->plane!=0&&combat->plane==p&&combat->x==x&&combat->y==y)return 2;
+  const Rec_Cities *built=&g->Cities[0];
+  if(built->plane!=0&&built->plane==p&&built->x==x&&built->y==y)
     SUPPORT_GAP("CityOn: the tile of the city that built the unit, which the translation does "
       "not state as a combat city.");
   return 0;
@@ -113,6 +118,41 @@ static int64_t lair_on_tile(const CasterEngineState *g,int64_t p,int64_t x,int64
 // A source naming the card `card` (0 for a, 1 for b): `card a:<rest>` or `card b:<rest>`.
 #define CARD_SOURCE(card,rest) ((card)?"card b:" rest:"card a:" rest)
 
+// MASTER.CAS's `BCityWalls`.
+#define BUILDING_CITY_WALLS 37
+// The population of the combat city (Calculator/caster_translate.js, conventions): the least that
+// `CentralStructure` does not read as an outpost's ($0053F7E2, F459.6.evidence.md T2).
+#define COMBAT_CITY_POPULATION 1000
+
+// The combat city, `Cities[2]`, on the combat square (CLAUDE.md, *Rulings*: a city combat; the
+// conventions in Calculator/caster_translate.js): the strategic defender's, with City Walls where
+// the globals state walls, and each enchantment the globals state held by its owner. Its race,
+// which no ported routine reads of it, is not stated. Damaged walls are stated after the combat
+// starts (prepare_combat, native/caster/prepare.c).
+static void state_combat_city(CasterEngineState *g,const CasterPreparation *in){
+  Rec_Cities *c=&g->Cities[1];
+  PUT_STATED(c,Owner,in->combat_city_owner,CAUSE_RULING,
+    "ruling:the city belongs to the strategic defender");
+  PUT_STATED(c,plane,COMBAT_PLANE,CAUSE_RULING,"ruling:a city on the combat square");
+  PUT_STATED(c,x,COMBAT_X,CAUSE_RULING,"ruling:a city on the combat square");
+  PUT_STATED(c,y,COMBAT_Y,CAUSE_RULING,"ruling:a city on the combat square");
+  PUT_STATED(c,Population,COMBAT_CITY_POPULATION,CAUSE_CONVENTION,
+    "convention:the combat city is no outpost");
+  for(int k=0;k<CASTER_CITY_ENCHANTMENTS;k++)
+    PUT_STATED_AT(c,Enchantments,k,-1,CAUSE_CONVENTION,"convention:no other city enchantment");
+  if(in->city_walls>2)HALT("The preparation input names no City walls state.");
+  if(in->city_walls)
+    PUT_STATED_AT(c,Buildings,BUILDING_CITY_WALLS-1,1,CAUSE_GLOBALS,"globals:City walls");
+  if(in->combat_city_enchantment_count>CASTER_CITY_ENCHANTMENTS)
+    HALT("The preparation input's combat city enchantments overrun.");
+  for(int k=0;k<in->combat_city_enchantment_count;k++){
+    const int e=in->combat_city_enchantments[k];
+    if(e<1||e>CASTER_CITY_ENCHANTMENTS)HALT("The preparation input names no city enchantment.");
+    PUT_STATED_AT(c,Enchantments,e-1,in->combat_city_owner,CAUSE_GLOBALS,
+      "globals:the city's enchantments");
+  }
+}
+
 // The engine state the card's preparation starts from: every record zeroed, then the statements
 // below.
 static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
@@ -122,7 +162,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // No template row is the card's own until its section is loaded (native/caster/init.c).
   __builtin_memset(&g->Unittable,0,sizeof g->Unittable);
   for(int u=1;u<=2;u++){RECORD_INIT(&g->BaseUnits[u-1],u);RECORD_INIT(&g->Units[u-1],u);}
-  RECORD_INIT(&g->Cities,1);
+  for(int c=1;c<=2;c++)RECORD_INIT(&g->Cities[c-1],c);
   for(int w=0;w<(int)(sizeof g->Wizards/sizeof g->Wizards[0]);w++)RECORD_INIT(&g->Wizards[w],w);
   for(int j=1;j<=CASTER_AURA_ENTRIES;j++)RECORD_INIT(&g->Aura[j-1],j);
   g->tile_count=0;
@@ -189,11 +229,18 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   g->tile_count=1;
   PUT_STATED(&g->Map[0],LandType,in->water?LAND_TYPE_OCEAN:LAND_TYPE_GRASSLAND,CAUSE_RULING,
     in->water?"ruling:a card's Sailing states water":"ruling:the terrain selects no special rule");
+  if(in->combat_city&&in->water)HALT("The preparation input states a combat city on water.");
+  for(int k=0;k<2;k++)g->city_position[k]=0;
+  if(in->combat_city){
+    state_combat_city(g,in);
+    g->city_position[in->card]=in->city_position;
+  }else if(in->city_walls||in->combat_city_enchantment_count||in->city_position)
+    HALT("The preparation input states a combat city's settings with no combat city.");
   if(!in->city)return;
   // The city that built the unit, Cities[1], off the combat square, and the map around it.
   if(in->city_plane==COMBAT_PLANE&&in->city_x==COMBAT_X&&in->city_y==COMBAT_Y)
     HALT("The preparation input states the city that built the unit on the combat square.");
-  Rec_Cities *c=&g->Cities;
+  Rec_Cities *c=&g->Cities[0];
   PUT_STATED(c,Race,in->city_race,CAUSE_RULING,"ruling:the city that built the unit");
   PUT_STATED(c,Owner,in->city_owner,CAUSE_RULING,"ruling:the city that built the unit");
   PUT_STATED(c,plane,in->city_plane,CAUSE_RULING,"ruling:the city that built the unit");

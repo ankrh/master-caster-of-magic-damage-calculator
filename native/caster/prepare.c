@@ -14,23 +14,41 @@
 // created in the combat stage by its summon (combat_summon, native/caster/requests.c).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
+// `@Preparecombat@nonlaircombat` ($00594254..$00594540, F459.1.evidence.md R3): the attacker, the
+// moving player, which the cards state (CLAUDE.md, *Rulings*: card A's side is player 0), and the
+// defender: the owner of a city on the combat square, the strategic defender the translation
+// states as the city's owner (the combat city, native/caster/translate.c), else card B's side,
+// player 1, the other player on the square (`otherplayerontile`, $00594338, which the cards
+// state). The translation states card B's side as the strategic defender, so no cancel or treaty
+// stop applies: the sides differ (Stop A, $00594354), the attacker is player 0 (Stop B,
+// $005943D4), and no treaty is stated (Stop C, $00594487).
+static void nonlaircombat(CasterEngineState *g){
+  ROUTINE();
+  PUT_STATED(&g->Vars,Attacker,0,CAUSE_RULING,"ruling:card A's side is player 0");
+  const int64_t k=cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);  // $005942D5
+  if(k>0)PUT(&g->Vars,Defender,city_record(g,k)->Owner,CAUSE_COMBAT_SETUP,0x00594315);
+  else PUT_STATED(&g->Vars,Defender,1,CAUSE_RULING,"ruling:card B's side is player 1");
+  if(g->Vars.Attacker==g->Vars.Defender)                        // $00594354
+    HALT("nonlaircombat: the attacker owns the combat city, which cancels the attack "
+      "($00594356).");
+}
+
 // `@Preparecombat@Movetocombat(plane, x, y)` ($00594540..$005946BC, F459.1.evidence.md R2) for a
-// combat that is not a lair's, and `@Preparecombat@nonlaircombat` ($00594254..$00594540, R3): the
-// combat square, then the attacker, the moving player, and the defender, which the cards state
-// (CLAUDE.md, *Rulings*: card A's side is player 0 and card B's player 1, and with no Overland
-// defender control card B's side is the strategic defender; the translation offers none). With no
-// city on the square, no cancel or treaty stop applies: the sides differ (Stop A, $00594354), the
-// attacker is player 0 (Stop B, $005943D4), and no treaty is stated (Stop C, $00594487).
+// combat that is not a lair's: the combat square, then `nonlaircombat`.
 static void Movetocombat(CasterEngineState *g,int64_t plane,int64_t x,int64_t y){
   ROUTINE();
   PUT(&g->Vars,CombatX,x,CAUSE_COMBAT_SETUP,0x00594583);
   PUT(&g->Vars,CombatY,y,CAUSE_COMBAT_SETUP,0x0059458D);
   PUT(&g->Vars,CombatPlane,plane,CAUSE_COMBAT_SETUP,0x00594597);
-  if(cityontile(g,plane,x,y)>0)                                 // $005942D5
-    SUPPORT_GAP("nonlaircombat: a city on the combat square makes its owner the defender "
-      "($00594315), which no preparation states.");
-  PUT_STATED(&g->Vars,Attacker,0,CAUSE_RULING,"ruling:card A's side is player 0");
-  PUT_STATED(&g->Vars,Defender,1,CAUSE_RULING,"ruling:card B's side is player 1");
+  nonlaircombat(g);                                             // $00594626
+}
+
+// Damaged city walls, every segment in state 2 (CLAUDE.md, *Rulings*: a damaged segment is one
+// Wall Crusher, Disrupt or Cracks Call left in state 2 of the combat wall-state array): the walls
+// were damaged during the combat, after `GenerateCombatCity` stated them intact.
+static void damage_city_walls(CasterEngineState *g){
+  for(int i=1;i<=12;i++)
+    PUT_STATED_AT(&g->CD,Wallstate,i-1,2,CAUSE_RULING,"ruling:damaged city walls");
 }
 
 // Whether the half-turn under way is card A's side's, player 0's: the attacker's half-turn with
@@ -56,13 +74,15 @@ static void next_half_turn(CasterEngineState *g){
 // (run_half_turn, native/caster/requests.c). Round 1 opens with the defender's half-turn
 // (F459.8.evidence.md), so with card A's side the strategic attacker one `CombatEndTurn` first
 // starts card A's side's. The combat stage runs from the stage `stage` the overland stages
-// reached. The end of the move's `RefreshUnitsOnMapStatus(True)` ($00677DCD) is not made: of what
+// reached. Damaged city walls are stated once the combat has started (damage_city_walls). The end
+// of the move's `RefreshUnitsOnMapStatus(True)` ($00677DCD) is not made: of what
 // it writes, the combat start reads only `otherplanex`/`otherplaney`, through
 // `unitonoverlandtile`'s other-plane clause, which a combat on the unit's own plane never takes.
 static void prepare_combat(CasterEngineState *g,const CasterPreparation *in,int stage){
   RecalculateUnits(g,0,COMBAT_PLANE,COMBAT_X,COMBAT_Y);         // $00677DF2
   Movetocombat(g,COMBAT_PLANE,COMBAT_X,COMBAT_Y);
   ContinueAttacking(g);
+  if(in->city_walls==1)damage_city_walls(g);
   if(!card_a_half_turn_under_way(g))next_half_turn(g);
   int combat=run_half_turn(g,in,stage,HALF_TURN_A_EARLIER);
   next_half_turn(g);

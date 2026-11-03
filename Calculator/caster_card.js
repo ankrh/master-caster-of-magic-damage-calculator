@@ -18,10 +18,19 @@ const CASTER_CLICK_STATUS = Object.freeze({ REFUSED: 1, ADMITTED: 2 });
 // The engine tests the click's admission refuses at (native/caster/click.c), by address: each the
 // routine that makes it, and why, in plain words, with the matrix rankings' group of the refused
 // attack (`ranking`, DOS_REFUSAL_RANKING); or, for `CheckCombatEnd`, the invalid matchup combat
-// entry cannot construct (CLAUDE.md, *Rulings*).
+// entry cannot construct (CLAUDE.md, *Rulings*). Below every address, the refusals a Ruling or a
+// deviation makes at no engine test (`CLICK_SITE_*`), each an invalid matchup with the rule it
+// follows (`rule`).
 const CASTER_CLICK_REFUSALS = (() => {
   const { ATTACKER, DEFENDER } = DOS_REFUSAL_RANKING;
   return Object.freeze({
+    1: { test: 'Sailing with a stated city', rule: 'A deliberate deviation: Sailing with a '
+      + 'stated city refuses the matchup (CLAUDE.md, deliberate deviations).',
+    invalid: 'the calculator does not model a unit with Sailing in a city battle (city walls or a '
+      + 'city enchantment is set)' },
+    2: { test: 'city positions', rule: 'The City positions ruling (CLAUDE.md, *Rulings*: '
+      + 'positions).', invalid: "no square of the Attacker's city position lies at the attack's "
+      + "distance from one of the Defender's" },
     0x006D38C4: { test: 'CheckCombatEnd', invalid: 'a side has no unit standing in the combat' },
     0x005BB360: { test: 'Meleeattackvalid', ranking: ATTACKER,
       plain: 'the two units have the same owner' },
@@ -55,6 +64,10 @@ function casterClickOutcome(site, ranged) {
   if (!entry) {
     throw new Error(`casterClickOutcome: the click was refused at $${site.toString(16)
       .toUpperCase()}, which the table does not explain.`);
+  }
+  if (entry.rule) {
+    return { refusal: null, invalid: [{ reason: entry.invalid, test: entry.test, site: null,
+      detail: entry.rule }] };
   }
   const at = `$${site.toString(16).toUpperCase().padStart(8, '0')}`;
   if (entry.invalid) {

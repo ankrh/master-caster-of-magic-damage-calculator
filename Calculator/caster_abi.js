@@ -63,7 +63,8 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
     Units: from('unitT'),
     Cities: from('CityT', ['Race', 'plane', 'Owner', 'x', 'y', 'Population', 'Buildings',
       'Enchantments', 'RallyX', 'RallyY']),
-    Wizards: from('WizardT', ['Retorts', 'GlobalEnchantments', 'CurrentCasting']),
+    Wizards: from('WizardT', ['Retorts', 'GlobalEnchantments', 'CurrentCasting', 'FortressCity',
+      'banished', 'defeated']),
     Map: from('MapTileT', ['LandType', 'Corruption', 'OreType', 'Road']),
     GD: [global('Maxwizards', 0x3, 1, 'u'), global('Maxunits', 0x1AC1F18, 4, 's'),
       global('PlaneSizeX', 0x1AB7018, 2, 's', 2), global('PlaneSizeY', 0x1AB701C, 2, 's', 2),
@@ -326,12 +327,19 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   lesser_demon: whether a Demon Lord cast it, the card's Lesser Demon control;
 // - water: whether the combat square is water, which either card's Sailing states where no city
 //   is stated (CLAUDE.md, *Rulings*);
-// - city: whether the unit was built in the stated city, `Cities[1]`, through `Newunitfromcity`,
+// - city: whether the unit was built in a city, `Cities[1]`, through `Newunitfromcity`,
 //   and that city's race, owner, plane, square, the CASTER_CITY_BUILDINGS indices of its
 //   buildings (building_count of them) and of its enchantments (enchantment_count of them, each
 //   stated with its value), and the map tiles stated around it, each its plane, square, ore and
 //   corruption (tile_count of them, at most CASTER_STATED_TILES - 1: the combat square is the
 //   engine state's first stated tile), with the plane sizes `PlaneSizeX`/`PlaneSizeY` of its plane;
+// - combat_city: whether the globals state a city on the combat square (CLAUDE.md, *Rulings*), the
+//   combat city, `Cities[2]`, and its owner, combat_city_owner, the strategic defender's player;
+//   city_walls, its City walls, 0 none, 1 damaged and 2 intact (CASTER_CITY_WALLS,
+//   `caster_translate.js`); and the indices of its enchantments (combat_city_enchantment_count of
+//   them);
+// - city_position: the card's City position, 0 outside, 1 a wall square and 2 an inner square
+//   (CASTER_CITY_POSITIONS, `caster_translate.js`), 0 where no combat city is stated;
 // - retorts and globals: each player's `Retorts[1..18]` and `GlobalEnchantments[1..100]`, a byte
 //   each, for the players 0..CASTER_PLAYERS-1: the cards' sides and the other holders the globals
 //   state;
@@ -357,7 +365,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
-// no section is stated), `Cities[1]`, `Wizards[0..CASTER_PLAYERS-1]` and the stated tiles of
+// no section is stated), `Cities[1..2]`, the city that built the unit and the combat city, each
+// stated where its `plane` is not 0, `Wizards[0..CASTER_PLAYERS-1]` and the stated tiles of
 // `Map`, `TileCityCount` and `NodeAuraOn` (instance p*40000 + x*200 + y), tile_count of them,
 // `Aura[1..CASTER_AURA_ENTRIES]`, the aura table's entries (instance j): three per unit that is no
 // hero, the most `BuildAuraTable` adds for the two units, and the card's two received
@@ -370,7 +379,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // where the card's summon placed its unit or no summon made it, else the address of the last
 // placement test that refused it on the last square of its side (native/caster/requests.c); and
 // `ally_wind_walking`, whether each unit's card states the Wind Walking ally (unit u's at u-1),
-// which `InitIncombatStatus` reads (native/caster/combat_start.c).
+// which `InitIncombatStatus` reads (native/caster/combat_start.c); and `city_position`, each unit's
+// card's City position (unit u's at u-1), which the click reads (native/caster/click.c).
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
 const CASTER_STATED_TILES = 21;
@@ -432,6 +442,12 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     flag('bad_moon'), flag('good_moon'), flag('nature_conjunction'),
     at('received', 'int16', { count: 2, min: -0x8000, max: 0x7FFF }),
     flag('ally_wind_walking'),
+    flag('combat_city'), at('combat_city_owner', 'int8', { min: 0, max: CASTER_PLAYERS - 1 }),
+    at('city_walls', 'uint8', { max: 2 }),
+    at('combat_city_enchantment_count', 'uint8', { max: CASTER_CITY_ENCHANTMENTS }),
+    at('combat_city_enchantments', 'uint8', { count: CASTER_CITY_ENCHANTMENTS,
+      max: CASTER_CITY_ENCHANTMENTS }),
+    at('city_position', 'uint8', { max: 2 }),
   ] });
   const record = (name, family, about, count = null) => nativeStructMember(name,
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
@@ -441,7 +457,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     record('Unittable', 'Unittable', "@Vars@Unittable[t], the card's section's row t"),
     record('BaseUnits', 'BaseUnits', 'GD.BaseUnits[1..2]', 2),
     record('Units', 'Units', 'GD.Units[1..2]', 2),
-    record('Cities', 'Cities', 'GD.Cities[1]'),
+    record('Cities', 'Cities', 'GD.Cities[1..2]', 2),
     record('Wizards', 'Wizards', 'GD.Wizards[0..13]', CASTER_PLAYERS),
     record('Map', 'Map', 'the stated tiles of GD.Map', CASTER_STATED_TILES),
     record('TileCityCount', 'TileCityCount', 'the stated tiles of @Vars@TileCityCount',
@@ -470,6 +486,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       about: "the address of the placement test that refused the card's summon on every square" }),
     nativeField('ally_wind_walking', 'uint8', {
       about: "whether each unit's card states the Wind Walking ally", encode: 'flag', count: 2 }),
+    nativeField('city_position', 'uint8', { about: "each unit's card's City position",
+      count: 2 }),
   ] });
   return Object.freeze([section, tile, request, input, state]);
 })();

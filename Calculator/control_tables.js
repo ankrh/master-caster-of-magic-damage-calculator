@@ -1360,8 +1360,8 @@ for (const key of Object.keys(COM1_DESCRIPTIONS)) {
 //   - global: the globals frame's holder counts and events, read by their fields
 //     (`casterCreatePreparationContext`, caster_translate.js): Chaos Surge and Blazing Eyes,
 //     counted over every player (:1821–1845, :1887–1898); Eternal Night and Ruler of Underworld
-//     held by players who own neither card's side; and Bad Moon, Good Moon and Nature
-//     Conjunction, `GD.Events[5]`, `[4]` and `[3]`.
+//     held by players who own neither card's side; Bad Moon, Good Moon and Nature
+//     Conjunction, `GD.Events[5]`, `[4]` and `[3]`; and the combat city's settings (below).
 // Dropped (the control set): Charmed, Cold Immunity, the five hero auras and Dark Force. Not
 // offered (CLAUDE.md, *Purpose and scope*): Stone Skin, which CoM2 does not define, and the spells
 // the control set lists.
@@ -1522,14 +1522,50 @@ const COM2_CONTROLS = Object.freeze([
     ['natureConjunction', 'Nature Conjunction', 'Fantastic units: +2 melee, +2 ranged strength, '
       + '+2 defense and +2\nresistance.'],
   ].map(([key, label, tooltip]) => Object.freeze({ key, label, kind: 'global', tooltip })),
-  ...[
-    ['cityWalls', 'City walls'], ['wallOfFire', 'Wall of Fire'],
-    ['wallOfDarkness', 'Wall of Darkness'], ['heavenlyLight', 'Heavenly Light'],
-    ['flyingFortress', 'Flying Fortress'], ['spellWardLife', 'Spell Ward: Life'],
-    ['spellWardDeath', 'Spell Ward: Death'], ['spellWardChaos', 'Spell Ward: Chaos'],
-    ['spellWardNature', 'Spell Ward: Nature'], ['spellWardSorcery', 'Spell Ward: Sorcery'],
-    ['strategicDefender', 'Overland defender'],
-  ].map(([key, label]) => com2Unported('unportedGlobal', key, label)),
+  // The combat city's settings, which state the city the translation makes on the combat square
+  // (`casterCombatCity`, caster_translate.js), the strategic defender's: City walls, its City
+  // Walls building and, damaged, every wall segment in state 2 (CLAUDE.md, *Rulings*), read by
+  // `ApplyAttack`'s wall bonus ($005B27A7..$005B28D1) and by `Meleeattackvalid`
+  // ($005BB3E1..$005BB541), whose refusal of a melee onto a wall square no click meets, since the
+  // gate's square admits it (CLAUDE.md, *Rulings*: City positions; click_squares,
+  // native/caster/click.c); Wall of Fire, `FirewallEffect` in `PerformMeleeAttack`
+  // ($005B3619..$005B36C2, $005C1C48) and `DamageSpell` with `SpellTable[SWallofFire]`,
+  // strength 10 at 30%; Wall of Darkness,
+  // `Rangedattackvalid` ($005BB6E0..$005BB72A); Heavenly Light, the defending city's package
+  // ($0059DF6D..$0059E49E), which the defenders' node also gives; Flying Fortress,
+  // `Meleeattackvalid` ($005BB552..$005BB594) and the defenders' Flying ($005A57F4..$005A5856);
+  // and the wards, the block at $005A5D36..$005A6077 (native/caster/recalculate.c).
+  Object.freeze({ key: 'cityWalls', label: 'City walls', kind: 'global',
+    tooltip: 'Units inside the city get +3 defense against attacks from outside it, or\n'
+      + '+1 on a damaged wall square.\n'
+      + 'Illusion removes this bonus with the defense; Armor Piercing halves it.\n'
+      + 'Does not apply to Wall of Fire or Immolation.' }),
+  Object.freeze({ key: 'wallOfFire', label: 'Wall of Fire', kind: 'global',
+    tooltip: 'When a unit of the attacking army outside the city makes a melee attack\n'
+      + 'on a unit inside, each of its figures takes a strength-10 attack at 30%\n'
+      + 'To hit; no figure takes more damage than its HP.\n'
+      + 'Units that fly, teleport or merge are not burned.' }),
+  Object.freeze({ key: 'wallOfDarkness', label: 'Wall of Darkness', kind: 'global',
+    tooltip: 'Units outside the city cannot make ranged attacks on units inside,\n'
+      + 'unless they have Illusion Immunity.' }),
+  Object.freeze({ key: 'heavenlyLight', label: 'Heavenly Light', kind: 'global',
+    tooltip: "Units of the city's army: +1 melee and ranged strength, +1 defense and\n"
+      + '+1 resistance.\n'
+      + 'Normal non-hero units with Normal weapons: +10% To hit for melee, thrown\n'
+      + 'and physical ranged attacks.\n'
+      + 'Gives magical weapons.\n'
+      + "Also stands for a node melded with the defenders' Guardian Spirit,\n"
+      + 'which gives the same bonus; the combat is then treated as in a city.' }),
+  Object.freeze({ key: 'flyingFortress', label: 'Flying Fortress', kind: 'global',
+    tooltip: 'Units outside the city that do not fly cannot make melee attacks on units\n'
+      + 'inside.\n'
+      + "Grants Flying to the units of the city's army (see ability tooltip)." }),
+  ...[['spellWardLife', 'Life'], ['spellWardDeath', 'Death'], ['spellWardChaos', 'Chaos'],
+    ['spellWardNature', 'Nature'], ['spellWardSorcery', 'Sorcery']]
+    .map(([key, realm]) => Object.freeze({ key, label: `Spell Ward: ${realm}`, kind: 'global',
+      tooltip: `${realm} units of both armies: −20% To hit, −3 defense and `
+        + '−3 resistance.' })),
+  com2Unported('unportedGlobal', 'strategicDefender', 'Overland defender'),
 ]);
 
 // The CoM2 request list: the marked spells a preparation attempts, in the order it attempts them

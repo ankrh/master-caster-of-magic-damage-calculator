@@ -21,7 +21,7 @@ apply the same decision.
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
 | 8 | **F460** | CoM2 Armor Orihalcon with Weapon Normal. Category: faithfulness. |
-| 9 | **F878** | CoM2 city combat. Category: faithfulness. |
+| 9 | **F878** | CoM2 city combat: the Overland defender control. Category: faithfulness. |
 | 9a | **F859** | CoM2 combat start with card A's side the strategic defender. Needs F878. Category: faithfulness. |
 | 10 | **F868** | `nonlaircombat`'s Stops B and C checked once CoM2 offers the Overland defender control. Needs F878. Category: faithfulness. |
 | 11 | **F879** | CoM2 Dark Force: its pre-click damage, then the custom-card control. Category: decision. |
@@ -233,11 +233,11 @@ invalidates the attack instrument's cache.
 
 ## F878 — CoM2 city combat
 
-Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. The city arm of the
-combat start (`CityOn`, the city's terrain, `GenerateCombatCity`), the City walls and city
-enchantment globals (Spell Ward per realm, Flying Fortress, Wall of Fire, Wall of Darkness,
-Heavenly Light), Guardian, Wall Crusher and Amplifier, and the Overland defender control. Wall of
-Fire's click path (`DamageSpell`) has never been checked against the game.
+Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. What remains: the
+Overland defender control, card A's side as the strategic defender and so the owner of the combat
+city (`casterCombatCity`, `caster_translate.js`; `nonlaircombat`, `native/caster/prepare.c`),
+which F859 and F868 need; and the city clicks, Wall of Fire's `DamageSpell` path among them,
+checked against the game once the attack oracle states a city (F876).
 
 ## F879 — CoM2 Dark Force
 
