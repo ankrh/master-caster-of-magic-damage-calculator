@@ -71,8 +71,10 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
   9. Combat entry (`F459.1.evidence.md`, *Combat-entry schedule*). CONVENTION combat X, Y and
      plane are written as `@Preparecombat@Movetocombat` writes them ($594583..$594597), and the
      attacker and defender players to `[$7092AC]^` and `[$70A22C]^` as
-     `@Preparecombat@nonlaircombat` writes them ($5942BC, $594343); its cancel and treaty stops
-     are not run, and a spec its first stop or its city store contradicts halts: attacker and
+     `@Preparecombat@nonlaircombat` writes them ($5942BC, $594343), with the attacker's
+     `Diplomacy[defender]` hostile (`Hostility` 2) and holding no treaty (`Treaty` 0), CLAUDE.md's
+     Ruling, which its stops B and C read ($5943D4, $594487); its stops are not run, and a spec
+     its first stop or its city store contradicts halts: attacker and
      defender equal (Stop A, $594354), or a city on the combat tile not owned by the defender
      ($594315). One side is player 0, the human, whose click this is (`F459.8.evidence.md`,
      *Which half-turn holds the click*); a spec without one halts. Then the game's own
@@ -619,8 +621,14 @@ class Oracle:
             self.set_global(p, v)
         self.set_global(P_ATTACKER, attacker)
         self.set_global(P_DEFENDER, defender)
+        # CLAUDE.md's Ruling: the strategic attacker's wizard is hostile to the strategic
+        # defender's (MASTER.CAS `HosHostile`) and holds no treaty with it (`TSNone`).
+        if attacker != 15 and 0 <= defender < WIZARDS:
+            write_fields(m, self.gd + attacker * WIZARD_STRIDE,
+                         {f'Diplomacy[{defender}].Hostility': 2,
+                          f'Diplomacy[{defender}].Treaty': 0}, WIZARD_FIELDS, f'wizard {attacker}')
         self.trace.append(f'CONVENTION Movetocombat/nonlaircombat: combat tile ({plane},{x},{y}), '
-                          f'Attacker {attacker}, Defender {defender}')
+                          f'Attacker {attacker}, Defender {defender}, the attacker hostile with no treaty')
         sym = m.sym
         hooks = [m.hook_code(sym.addr('@Combatterrain@GenerateCombatTerrain'),
                              lambda *a: setattr(self, 'native', True)),

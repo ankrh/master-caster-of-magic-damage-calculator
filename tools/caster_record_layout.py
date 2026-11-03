@@ -183,14 +183,19 @@ def offsets(fields):
     return {name: off for name, off, _es, _c, _in in measure(fields)[2]}
 
 
+# The arrays of sub-records whose first index is 0 (the declarations below).
+ZERO_BASED = {'Diplomacy'}
+
+
 def flatten(fields, prefix='', base=0, out=None):
     out = [] if out is None else out
     _size, _al, flat = measure(fields)
     for name, off, esize, count, inner in flat:
         a = base + off
         if inner is not None:
+            first = 0 if name in ZERO_BASED else 1
             for k in range(count):
-                flatten(inner, f'{prefix}{name}[{k+1}].' if count > 1 else f'{prefix}{name}.',
+                flatten(inner, f'{prefix}{name}[{k+first}].' if count > 1 else f'{prefix}{name}.',
                         a + k * esize, out)
         else:
             out.append((f'{prefix}{name}', a, esize, count))

@@ -21,12 +21,12 @@
 // then the defender: the owner of a city on the combat square, the strategic defender the
 // translation states as the city's owner (the combat city, native/caster/translate.c), else
 // `otherplayerontile(Attacker, ...)` ($00594338), the other card's side, the one other player on
-// the square. The sides differ, so Stop A ($00594354) does not cancel, and neither is the neutral
-// player 15. Stop B ($005943D4, $005943E0) cancels the move of an attacker other than player 0
-// whose wizard has no hostility towards the defender, and Stop C ($00594487..$0059449F) asks
-// player 0, the attacker, to break a treaty with the defender: `Wizards[].Diplomacy`, which the
-// translation does not state. With card A's side the strategic attacker, Stop B is not reached and
-// Stop C reads the treaty as the zeroed record's 0, none; with card B's, Stop B is a support gap.
+// the square. Then its stops, each a cancel or a dialog that no click follows: the attacker owns
+// the city (Stop A); an attacker other than player 0 whose wizard has no hostility towards the
+// defender cancels its move (Stop B); player 0 attacking a wizard it holds a pact or an alliance
+// with is asked to break it (Stop C). The translation states the attacker's `Diplomacy[defender]`
+// (CLAUDE.md, *Rulings*: hostile, no treaty), so neither B nor C stops the combat, and
+// `ContinueAttacking` follows (prepare_combat).
 static void nonlaircombat(CasterEngineState *g,const CasterPreparation *in){
   ROUTINE();
   if(in->strategic_defender!=0&&in->strategic_defender!=1)
@@ -37,12 +37,20 @@ static void nonlaircombat(CasterEngineState *g,const CasterPreparation *in){
   if(k>0)PUT(&g->Vars,Defender,city_record(g,k)->Owner,CAUSE_COMBAT_SETUP,0x00594315);
   else PUT_STATED(&g->Vars,Defender,in->strategic_defender,CAUSE_GLOBALS,
     "globals:the strategic defender's unit is the other on the square");  // $00594343
-  if(g->Vars.Attacker==g->Vars.Defender)                        // $00594354
+  const int64_t attacker=g->Vars.Attacker,defender=g->Vars.Defender;
+  if(attacker==defender)                                        // $00594354
     HALT("nonlaircombat: the attacker owns the combat city, which cancels the attack "
       "($00594356).");
-  if(g->Vars.Attacker!=0)                                       // $005943D4
-    SUPPORT_GAP("nonlaircombat: Stop B reads whether the strategic attacker's wizard is hostile "
-      "to the defender ($005943E0), which no Ruling states.");
+  if(attacker==NEUTRAL_PLAYER||defender==NEUTRAL_PLAYER)return; // $00594368, $00594376
+  if(defender<0||defender>1)HALT("nonlaircombat: the defender is neither card's side.");
+  const Rec_Wizards *w=wizard_record(g,attacker);                // $005943C9
+  const int64_t hostility=defender?w->Diplomacy_1_Hostility:w->Diplomacy_0_Hostility;
+  const int64_t treaty=defender?w->Diplomacy_1_Treaty:w->Diplomacy_0_Treaty;
+  if(attacker!=0&&hostility==0)                                 // $005943D4, $005943E0
+    HALT("nonlaircombat: the computer attacker has no hostility and cancels its move "
+      "($00594478).");
+  if(attacker==0&&(treaty==1||treaty==2))                       // $00594487..$0059449F
+    HALT("nonlaircombat: player 0 is asked to break a treaty before the combat ($005944A6).");
 }
 
 // `@Preparecombat@Movetocombat(plane, x, y)` ($00594540..$005946BC, F459.1.evidence.md R2) for a

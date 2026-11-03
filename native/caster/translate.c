@@ -120,6 +120,9 @@ static int64_t lair_on_tile(const CasterEngineState *g,int64_t p,int64_t x,int64
 
 // MASTER.CAS's `BCityWalls`.
 #define BUILDING_CITY_WALLS 37
+// MASTER.CAS's `HosHostile` and `TSNone`.
+#define HOSTILITY_HOSTILE 2
+#define TREATY_NONE 0
 // The population of the combat city (Calculator/caster_translate.js, conventions): the least that
 // `CentralStructure` does not read as an outpost's ($0053F7E2, F459.6.evidence.md T2).
 #define COMBAT_CITY_POPULATION 1000
@@ -203,6 +206,22 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
       PUT_STATED_AT(&g->Wizards[w],GlobalEnchantments,k,1,w<=1?CAUSE_CARD:CAUSE_GLOBALS,
         w==0?"card a:global enchantment":w==1?"card b:global enchantment"
         :"globals:holders of a global enchantment");
+  }
+  // The strategic attacker's wizard is hostile to the strategic defender's and holds no treaty
+  // with it (CLAUDE.md, *Rulings*): its `Diplomacy[defender]`, `Hostility` MASTER.CAS's
+  // `HosHostile` and `Treaty` its `TSNone`, which `nonlaircombat` reads (native/caster/prepare.c).
+  if(in->strategic_defender>1)HALT("The preparation input names no strategic defender.");
+  Rec_Wizards *attacker=&g->Wizards[1-in->strategic_defender];
+  if(in->strategic_defender){
+    PUT_STATED(attacker,Diplomacy_1_Hostility,HOSTILITY_HOSTILE,CAUSE_RULING,
+      "ruling:the strategic attacker is hostile to the strategic defender");
+    PUT_STATED(attacker,Diplomacy_1_Treaty,TREATY_NONE,CAUSE_RULING,
+      "ruling:the strategic attacker holds no treaty with the strategic defender");
+  }else{
+    PUT_STATED(attacker,Diplomacy_0_Hostility,HOSTILITY_HOSTILE,CAUSE_RULING,
+      "ruling:the strategic attacker is hostile to the strategic defender");
+    PUT_STATED(attacker,Diplomacy_0_Treaty,TREATY_NONE,CAUSE_RULING,
+      "ruling:the strategic attacker holds no treaty with the strategic defender");
   }
   // The events under way: `GD.Events[k].startturn`, the turn the event began, which the
   // recalculation reads only as nonzero ($005A2741, $005A2863, $005A2BBB); an event the globals
