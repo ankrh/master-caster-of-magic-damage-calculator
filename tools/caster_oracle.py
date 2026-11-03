@@ -112,10 +112,12 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      `+ s*$190 - $190 + (k-1)*4` (`Units.RecalculateUnits.pas`, `inferred_CombatStateT`), are
      written before the last `CombatEndTurn`, followed, where any is stated, by
      `RecalculateUnits(True, -1, -1, -1)`, the call a move's ($6774EF) and a cast's ($5CBBDC)
-     tails make. Then the combat requests (step 11), then the last `CombatEndTurn` and its phases.
-     Warlord: which half-turn holds the click is undecided (`TASKS.md` F864), so no
-     `CombatEndTurn` or `CETProcess` is run; the stated squares and enchantments and the combat
-     requests follow entry directly.
+     tails make. Then the combat requests whose caster is not player 0 (step 11), then the last
+     `CombatEndTurn` and its phases, then the combat requests whose caster is player 0 (CLAUDE.md,
+     Rulings: in CoM2 the combat requests whose caster is card A's side are cast in its half-turn,
+     after its `CombatEndTurn` and before the click). Warlord: which half-turn holds the click is
+     undecided (`TASKS.md` F864), so no `CombatEndTurn` or `CETProcess` is run; the stated squares
+     and enchantments and the combat requests follow entry directly.
  11. Combat requests, each: `TargetIndex` (`[$70802C]^`) is the target and the casting player
      `[$7084BC]^` the caster wizard (`@Spells@MainCaster` $5C328C returns it when nonnegative);
      CONVENTION `SpellHadEffect^` is cleared, as `@Spells@InitializeCombatSpellcasting` does at
@@ -850,10 +852,13 @@ class Oracle:
             self.end_turn(passes)
         self.stated_combat_state(c, units, slots)
         for k, r in enumerate(requests):
-            if r['stage'] == 'combat':
+            if r['stage'] == 'combat' and not (turns and num(r['caster']) == 0):
                 self.request(k, r, slots, 'combat')
         if turns:
             self.end_turn(passes)
+            for k, r in enumerate(requests):
+                if r['stage'] == 'combat' and num(r['caster']) == 0:
+                    self.request(k, r, slots, 'combat')
         if passes:
             raise SystemExit(f'combat: {len(passes)} stated draws were not drawn')
         self.click_records(units, slots)

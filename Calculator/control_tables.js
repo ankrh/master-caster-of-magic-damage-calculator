@@ -1525,6 +1525,9 @@ const COM2_CONTROLS = Object.freeze([
 //   resistance is admitted against the lowered value (the user's condition on the no-roll-can-land
 //   curse Ruling, 2026-09-29): Black Prayer and Mind Storm, which the recalculation applies as -2
 //   and -5 (`Units.RecalculateUnits.pas`, region c), then Warp Creature's Resistance outcome.
+// - In the combat stage the order holds within each side's casts: card B's side's are cast before
+//   the `CombatEndTurn` that starts card A's side's half-turn, and card A's side's in that
+//   half-turn, after it (CLAUDE.md, *Rulings*; `run_card_a_half_turn`, native/caster/requests.c).
 // A row marking an outcome of a spell drawn at random (the Chaos Channels and Warp Creature rows)
 // states that its outcome was drawn (CLAUDE.md, *Rulings*); the draw each states is its effect
 // routine's: Warp Creature's `WarpCreatureEffect` (native/caster/combat_spells.c), and Chaos

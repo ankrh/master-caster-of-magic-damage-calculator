@@ -19,7 +19,7 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F870** | CoM2 combat requests whose caster is card A's side are cast in card A's half-turn. Category: faithfulness. |
+| 1 | **F870** | CoM2: whether card A's summon and returns are cast in card A's half-turn (decision), then the port follows. Category: faithfulness. |
 | 2 | **F464** | CoM2 requests: family G, the combat globals, remains. Needs F870. Category: faithfulness. |
 | 3 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Needs F464. Category: faithfulness. |
 | 4 | **F859** | CoM2 combat start: the pre-click `CETProcess` Ruling ported, and the arms the supported cards do not reach. Category: faithfulness. |
@@ -229,8 +229,16 @@ Stops B and C and `CETProcess` phase 4's `Defender <> 0` scaling.
 
 Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. CLAUDE.md's Rulings
 (user, 2026-10-28): the combat requests whose caster is card A's side are cast in card A's
-half-turn, after its `CombatEndTurn` and before the click. The runner (`native/caster/requests.c`,
-`prepare_combat` in `prepare.c`) runs every combat request before that `CombatEndTurn`; split it.
+half-turn, after its `CombatEndTurn` and before the click. The runner casts card A's side's combat
+requests, and its recasts after a return, after that `CombatEndTurn` and its end-of-turn phases
+(`run_card_a_half_turn`, `native/caster/requests.c`); `tools/caster_oracle.py` does the same.
+
+What remains is a decision. A Combat Summoned card A's summon and card A's Raise Dead and Animate
+Dead are casts of card A's side, but still run before that `CombatEndTurn` (`run_combat_stage`).
+Round 1 opens with card B's side's half-turn (`F459.10b.evidence.md`), so moving them into card A's
+half-turn puts card B's side's curses on that unit before the summon creates it or the return
+brings it back, against the Rulings' "after the summon" and "curses last, after every
+conversion".
 
 ## F872 — the UI suites run CoM2
 
@@ -398,7 +406,8 @@ first stage's requests precede and the card's experience follows (`werewolf_conv
 (user, 2026-10-28), and the overland casts are refused on water for a unit without Sailing
 (`UnitDies`). Their outcomes are published as no-effect
 marks (`casterNoEffectMarks`, `caster_prepare.js`). The runner (`native/caster/requests.c`) runs the overland stages with their conversion re-runs
-and the combat stage before the `CombatEndTurn` that starts card A's half-turn, keeping each
+and the combat stage before the `CombatEndTurn` that starts card A's half-turn, and card A's
+side's combat casts after it and its end-of-turn phases (`run_card_a_half_turn`), keeping each
 request's outcome its last admitting stage's. The screens (`native/caster/spelltargeting.c`) are
 `SpellInvalidConditions`, both arms, with C1a and O1b passing, and the whole
 `ValidUnitSpellTarget` with `Immunitycheck` true; `IsOverlandSpell` and the enchantment-ID

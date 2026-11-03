@@ -8,7 +8,8 @@
 // card's overland requests and conversions then run in their stages (run_overland_stages,
 // native/caster/requests.c), a Werewolves card's conversion by the Lycanthropy cast among them,
 // after which its experience is stated (werewolf_conversion). The unit then enters the combat on its own square and the half-turns
-// before card A's side's click start, with the combat stage's requests (prepare_combat), and it
+// before card A's side's click start, with the combat stage's requests, card A's side's casts in
+// its half-turn (prepare_combat), and it
 // receives the card's Damage Taken (apply_card_damage). A Combat Summoned card's unit is instead
 // created in the combat stage by its summon (combat_summon, native/caster/requests.c).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
@@ -37,9 +38,13 @@ static void Movetocombat(CasterEngineState *g,int64_t plane,int64_t x,int64_t y)
 // combat entry (F459.1.evidence.md, *Combat-entry schedule*), and, card A's side being the
 // strategic attacker, the one `CombatEndTurn` that starts its half-turn after card B's side's,
 // with the end-of-turn phases that run before its first input (F459.8.evidence.md, *Which
-// half-turn holds the click*). The combat stage's requests, from the stage `stage` the overland
-// stages reached, run before that `CombatEndTurn` (CLAUDE.md, *Rulings*: the requests run before
-// the `CombatEndTurn` that starts card A's side's half-turn). The end of the move's
+// half-turn holds the click*). The combat stage, from the stage `stage` the overland stages
+// reached, runs before that `CombatEndTurn` (run_combat_stage), and card A's side's combat casts
+// after it and the end-of-turn phases, which run before the side's first input
+// (run_card_a_half_turn) (CLAUDE.md, *Rulings*: the overland requests, and the combat requests
+// whose caster is card B's side, run before the `CombatEndTurn` that starts card A's side's
+// half-turn; the combat requests whose caster is card A's side are cast in that half-turn, after
+// its `CombatEndTurn` and before the click). The end of the move's
 // `RefreshUnitsOnMapStatus(True)` ($00677DCD) is not made: of what it writes, the combat start
 // reads only `otherplanex`/`otherplaney`, through `unitonoverlandtile`'s other-plane clause, which
 // a combat on the unit's own plane never takes.
@@ -47,9 +52,10 @@ static void prepare_combat(CasterEngineState *g,const CasterPreparation *in,int 
   RecalculateUnits(g,0,UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);   // $00677DF2
   Movetocombat(g,UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);
   ContinueAttacking(g);
-  run_combat_stage(g,in,stage);
+  const int combat=run_combat_stage(g,in,stage);
   CombatEndTurn(g);
   EndOfTurnPhases(g);
+  run_card_a_half_turn(g,in,combat);
 }
 
 // Damage Taken is the damage the unit has at the click: it entered the combat undamaged and
@@ -88,13 +94,6 @@ static void apply_card_damage(CasterEngineState *g,int64_t u,int64_t damage,int 
   if(damage==held)return;
   dealdamage_on_unit(g,u,damage-held,0,0,CAUSE_DAMAGE_TAKEN);
   RecalculateUnits(g,1,-1,-1,-1);
-}
-
-// Whether a return brought the card's unit back in the combat stage (combat_return).
-static int card_returned(const CasterEngineState *g,const CasterPreparation *in){
-  for(int r=0;r<in->request_count;r++)
-    if(request_is_return(&in->requests[r])&&g->outcome[r]==REQUEST_OUTCOME_STORED)return 1;
-  return 0;
 }
 
 __attribute__((export_name("native_prepare_unit")))

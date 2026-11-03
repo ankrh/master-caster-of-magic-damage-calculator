@@ -461,12 +461,19 @@ definePresets({
     b: { def:0, hp:10, abilities: { mysticSurge: true, ccDefense: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.500, sdDmgToB: 1.025 },
   },
-  mysticSurgeRefusesShatterCoM2: {
-    desc: 'Order case. Mystic Surge is a buff and Shatter a curse, so the phase table attempts Mystic Surge first; its recalculation converts the unit through combat No Heal to race 21, Fantastic ($005A0420). Base CoM2 Shatter [88] is SpellTypeGroup=16, whose normal-unit term reads the calculated Fantastic (F264.1, $0053DD20), so the curse is refused and all 5 melee dice land at 100% against defense 0: 5.000 at sd 0. Attempted in the other order Shatter lands first and caps melee at 1, the 1.000 its fixture without Mystic Surge gives.',
+  shatterBeforeMysticSurgeCoM2: {
+    desc: "Order case, card A. Shatter on card A is card B's side's cast, made before the `CombatEndTurn` that starts card A's side's half-turn; Mystic Surge is card A's side's own, cast in that half-turn after it (CLAUDE.md, Rulings). Base CoM2 Shatter [88] is SpellTypeGroup=16, whose normal-unit term reads the calculated Fantastic (F264.1, $0053DD20): the unit is not yet surged, so the curse lands and caps melee 5 at 1. Mystic Surge then lands, and its To Hit carries the 1 die at 100% against defense 0: 1.000 at sd 0. Cast in the other order Mystic Surge's recalculation would make the unit Fantastic ($005A0420), the curse would be refused, and 5 dice would land: 5.000, as mysticSurgeRefusesShatterOnDefenderCoM2 gives.",
     version: V_COM2,
     a: { atk:5, hitChance:70, hp:10, abilities: { mysticSurge: true, shatter: true } },
     b: { def:0, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  mysticSurgeRefusesShatterOnDefenderCoM2: {
+    desc: "Order case, card B. Mystic Surge on card B is card B's side's cast, made before the `CombatEndTurn` that starts card A's side's half-turn; Shatter on card B is card A's side's, cast in that half-turn after it (CLAUDE.md, Rulings). Mystic Surge's recalculation makes the unit Fantastic ($005A0420), and base CoM2 Shatter [88], SpellTypeGroup=16, reads the calculated Fantastic in its normal-unit term (F264.1, $0053DD20), so the curse is refused. Card A's melee click of attack 0 deals nothing, and card B's counterattack lands all 5 dice at 100% against defense 0: 5.000 at sd 0. Shatter landing would cap the counterattack at 1, as shatterBeforeMysticSurgeCoM2 gives.",
+    version: V_COM2,
+    a: { atk:0, def:0, hp:10 },
+    b: { atk:5, hitChance:70, def:0, hp:10, abilities: { mysticSurge: true, shatter: true } },
+    expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   mysticSurgeResistPenaltyCoM2: {
     desc: 'Mystic Surge (CoM2): surged unit loses 2 resistance. Death Gaze vs 2-figure res 5 stack becomes res 3 → pFail=0.7 per figure → 14.0 dmg',
