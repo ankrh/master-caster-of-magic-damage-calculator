@@ -33,3 +33,10 @@ Text:
   ore in range Mithril, Adamantium or Orihalcon, whatever its race and buildings (user, 2026-11-03;
   `Reference docs/Caster binary/F854.3c.evidence.md`, *Findings*): the translation states such a
   city for a card whose Weapon is one of these grants.
+
+Document: CLAUDE.md
+Section: Rulings, the city-build bullet, after the Philosopher's Stone addition above
+Change: addition
+Text:
+  In CoM2 the Orihalcon mark states that the Philosopher's Stone city granted Orihalcon with magic
+  weapons, and is refused on a card whose Weapon is Normal (user, 2026-11-03).
