@@ -1424,10 +1424,18 @@ const COM2_CONTROLS = Object.freeze([
   // Water Walking and Wind Walking, a custom card's `UNITS.INI` `Waterwalking` and `Windwalking`:
   // on water `InitIncombatStatus` sets aside a unit that is not `Seaworthy` and whose side has no
   // island, and each makes the unit seaworthy, Wind Walking also its side an island
-  // (`Caster binary/F459.1.evidence.md`, R13 and R15).
+  // (`Caster binary/F459.1.evidence.md`, R13 and R15), and `Checkfordrowning` drowns no
+  // seaworthy unit (native/caster/spelleffect.c).
   ...[['waterWalking', 'Water Walking'], ['innateWindWalking', 'Wind Walking']]
     .map(([key, label]) => Object.freeze({ key, label, kind: 'unportedPanel',
       tooltip: 'Can take part in water combat.' })),
+  // The Water Walking and Wind Walking spells (`spells.ini` [8], [63]), group-1 unit enchantments
+  // cast overland: the recalculation sets `Waterwalking` and `windwalking` from their enchantments
+  // (`Units.RecalculateUnits.pas`:1466–1474), the fields the abilities above state.
+  Object.freeze({ key: 'enchantment_waterWalking', label: 'Water Walking', kind: 'unportedPanel',
+    grants: ['waterWalking'] }),
+  Object.freeze({ key: 'windWalking', label: 'Wind Walking', kind: 'unportedPanel',
+    grants: ['innateWindWalking'] }),
   // A custom card's `UNITS.INI` keys that a click reads (`Reference docs/Caster binary/CoM2
   // custom-card keys.md`): `Caster`, of which only `maxmp > 0` is read (Supreme Light,
   // `Units.RecalculateUnits.pas`:2618); `Sailing`, which `Seaworthy` reads and which with no city
@@ -1577,6 +1585,7 @@ const COM2_REQUESTS = Object.freeze([
   ['discipline', 221, 'own'], ['prayer', 140, 'own'], ['highPrayer', 151, 'own'],
   ['blazingMarch', 102, 'own'], ['supremeLight', 152, 'own'],
   ['breakthrough', 236, 'own'], ['heroism', 130, 'own'], ['enchantment_flying', 56, 'own'],
+  ['enchantment_waterWalking', 8, 'own'], ['windWalking', 63, 'own'],
   ['massInvisibility', 74, 'own'],
   ['darkness', 169, 'global'], ['warpReality', 117, 'global'], ['defenderBlur', 48, 'defenderGlobal'],
   ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['terror', 181, 'enemy'],

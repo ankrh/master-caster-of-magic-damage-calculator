@@ -257,11 +257,8 @@ function casterCustomSection(state, version) {
 // the combat start before card A's side's click (native/caster/combat_start.c). Its table's rows
 // state what its translation executes:
 // roster cards that are no hero, custom cards, the four levels a unit that is no hero reaches by
-// experience, Normal weapons and armor, and a Werewolves card on land (`werewolves`); a
-// city's grants wait on the city-build Ruling's CoM2 form. The Lycanthropy cast that makes a
-// Werewolves card's unit ends in `Checkfordrowning` (native/caster/spelleffect.c), which on water
-// drowns the unit, whose death (`UnitDies`) is not ported: the reason CASTER_WEREWOLF_WATER
-// states.
+// experience, Normal weapons and armor, and a Werewolves card (`werewolves`); a city's grants
+// wait on the city-build Ruling's CoM2 form.
 // `requests` lists the keys of the request list's rows (COM2_REQUESTS, `control_tables.js`) whose
 // cast the module executes: its screens, its effect routine and that routine's continuation
 // (native/caster/requests.c): the overland unit enchantments `SpellEffect`'s group 1 and 15 arm
@@ -274,14 +271,13 @@ function casterCustomSection(state, version) {
 // combat globals its group-10 body stores (Prayer, High Prayer, Blazing March, Supreme Light,
 // Breakthrough, Mass Invisibility, Black Prayer and Terror on a card, and the globals frame's
 // Darkness, Warp Reality and Blur); and the combat stage's conversions, Raise Dead and Animate
-// Dead, through `InitializeCombatSpellcasting`'s cases.
-// An overland request ends in `SpellEffect`'s common tail, whose `Checkfordrowning` meets what
-// CASTER_REQUEST_WATER states: a card's overland requests (casterRequestOverland) are refused on
-// water unless its unit has Sailing, which keeps it seaworthy (`Seaworthy`,
-// native/caster/combat_start.c).
+// Dead, through `InitializeCombatSpellcasting`'s cases. An overland cast, a Werewolves card's
+// Lycanthropy among them, ends in `SpellEffect`'s common tail, whose `Checkfordrowning` on water
+// drowns a unit that is not seaworthy (native/caster/spelleffect.c): an invalid matchup
+// (casterPreparationInvalid, `caster_prepare.js`).
 // `combatSummoned`: the Combat Summoned control and its Lesser Demon sub-control are executed, a
 // summon whose `CombatSummonUnit` creates the card's unit in the combat stage (casterCardSummon);
-// the summoned unit's requests are combat casts, so the overland refusal does not meet them.
+// the summoned unit's requests are combat casts.
 // `click`: the module resolves the click of two prepared units (native/caster/click.c), for the
 // card and the matrix (casterClickSupported, `caster_card.js`).
 const CASTER_SUPPORT_TABLES = Object.freeze({
@@ -291,7 +287,8 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
       'guardianWind', 'enchantment_invisibility', 'enchantment_magicImmunity', 'trueSight', 'bless',
       'lionheart', 'invulnerability', 'enchantment_fear', 'enchantment_immolation', 'endurance',
       'landLinking', 'focusMagic', 'spellLock', 'holyWeapon', 'holyArmor', 'flameBlade',
-      'discipline', 'heroism', 'enchantment_flying', 'haste', 'mysticSurge', 'mindStorm',
+      'discipline', 'heroism', 'enchantment_flying', 'enchantment_waterWalking', 'windWalking',
+      'haste', 'mysticSurge', 'mindStorm',
       'warpResist', 'warpAttack', 'warpDefense', 'vertigo', 'weakness', 'blackSleep', 'shatter',
       'mislead', 'ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'animatedEarlierWay',
       'bloodLust', 'destiny', 'wraithForm', 'raiseDead', 'animated', 'prayer', 'highPrayer',
@@ -306,11 +303,6 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
     click: true,
   }),
 });
-const CASTER_WEREWOLF_WATER = 'the unit Lycanthropy makes is not prepared on water for this version '
-  + "yet: SpellEffect's Checkfordrowning drowns it, and the unit's death (UnitDies) is not ported";
-const CASTER_REQUEST_WATER = 'is not cast on water for this version yet, on a unit with no Sailing: '
-  + "SpellEffect's Checkfordrowning drowns a unit that is not seaworthy, and the unit's death "
-  + '(UnitDies) is not ported';
 
 // The support table of `version`, or null where no Caster table states one.
 function casterSupportTable(version) {
@@ -489,7 +481,8 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   enchantment_immolation: 'immolation', endurance: 'endurance', landLinking: 'landLink',
   focusMagic: 'focusMagic', spellLock: 'spellLock', holyWeapon: 'holyWeapon',
   holyArmor: 'holyArmor', flameBlade: 'flameBlade', discipline: 'discipline',
-  heroism: 'heroism', enchantment_flying: 'flight', haste: 'haste', mysticSurge: 'mysticSurge',
+  heroism: 'heroism', enchantment_flying: 'flight', enchantment_waterWalking: 'waterWalking',
+  windWalking: 'windWalking', haste: 'haste', mysticSurge: 'mysticSurge',
   mindStorm: 'mindStorm', warpResist: 'warpResist', warpAttack: 'warpAttack',
   warpDefense: 'warpDefense', vertigo: 'vertigo', weakness: 'weakness', blackSleep: 'blackSleep',
   shatter: 'shatter', mislead: 'misfortuneAura',
@@ -617,17 +610,6 @@ function casterCardSummon(state, version, roster, type, unsupported) {
   }
   out.spell = spells[0].sp;
   return out;
-}
-
-// Whether the CasterRequest `request` is cast overland: native/caster/requests.c's
-// `request_is_overland`, which decides, restated here so that the translation can refuse what
-// only an overland cast meets (CASTER_REQUEST_WATER): a spell whose `Loc` is below 8 (`IsOverlandSpell`,
-// F464.1.evidence.md), not stated cast in combat; the Undead marker, Animated earlier and a global
-// are no overland cast.
-function casterRequestOverland(request) {
-  return !request.undead_marker && !request.animated_earlier && request.side >= 0
-    && !request.combat
-    && (COM2_VARS['@Vars@SpellTable.Loc'][request.spell] >>> 0) < 8;
 }
 
 // The card `state`'s marked requests on `side` that the table of `version` executes, each with
@@ -765,13 +747,6 @@ function casterPreparationInput(state, side, context) {
   const table = casterSupportTable(context.globals.version);
   const card = casterTranslateCard(state, context.globals.version, side);
   const unsupported = [...context.globalsUnsupported, ...(card.supported ? [] : card.unsupported),
-    ...(card.supported && card.source.werewolf && context.water
-      ? [`${side === 'a' ? 'Attacker' : 'Defender'}: Werewolves: ${CASTER_WEREWOLF_WATER}`] : []),
-    ...(card.supported && context.water && !casterCardSails(state) && !card.source.summon
-      ? card.requests.filter(({ request }) => casterRequestOverland(request))
-        .map(({ key }) => `${side === 'a' ? 'Attacker' : 'Defender'}: `
-        + `${controlTable(context.globals.version).panel.get(key).label} ${CASTER_REQUEST_WATER}`)
-      : []),
     ...(table.preparation ? [] : [table.unprepared])];
   if (unsupported.length) return { supported: false, unsupported };
   const requests = casterOrderedRequests(card.requests, context.globals);

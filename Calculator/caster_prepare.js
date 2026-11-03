@@ -57,9 +57,11 @@ const CASTER_SUMMON_REFUSALS = Object.freeze({
 // The invalid matchup the preparation `state` (casterNativeEngineState) of the card on `side`,
 // whose Damage Taken is `damage`, leaves: where the card's summon could not be cast on any square
 // of its side (`summon_site`, combat_summon in native/caster/requests.c), its unit was never made
-// (CLAUDE.md, *Rulings*); where the Damage Taken killed the unit (`dead`, which `Dealdamage` sets,
-// apply_card_damage in native/caster/prepare.c), it could not make or receive the click. Empty
-// where none.
+// (CLAUDE.md, *Rulings*); where it drowned at an overland cast (`drowned_site`, Checkfordrowning
+// in native/caster/spelleffect.c), it died before the combat (CLAUDE.md, *Rulings*: a matchup that
+// combat entry cannot construct); where the Damage Taken killed the unit (`dead`, which
+// `Dealdamage` sets, apply_card_damage in native/caster/prepare.c), it could not make or receive
+// the click. Empty where none.
 function casterPreparationInvalid(state, side, damage) {
   const who = side === 'a' ? 'Attacker' : 'Defender';
   if (state.summon_site) {
@@ -72,6 +74,13 @@ function casterPreparationInvalid(state, side, damage) {
       + `its summon on every square of its side: ${reason}`, test: 'ValidCombatSpellTarget',
     site: state.summon_site, detail: 'The Combat Summoned ruling (CLAUDE.md, *Rulings*): a summon '
       + 'the combat spellbook refuses on every square of its side is an invalid matchup.' }];
+  }
+  if (state.drowned_site) {
+    return [{ reason: `the ${who} drowns before the combat: an overland spell is cast on it while `
+      + 'it stands on water, and it neither flies, sails, walks on water or with the wind, nor is '
+      + 'Non-Corporeal', test: 'Checkfordrowning', site: state.drowned_site,
+    detail: 'The combat-entry ruling (CLAUDE.md, *Rulings*): a matchup that combat entry cannot '
+      + 'construct deals no damage.' }];
   }
   if (!state.BaseUnits[CASTER_CARD_UNIT[side]].dead) return [];
   return [{ reason: `the ${side === 'a' ? 'Attacker' : 'Defender'} has no hit points left: `
@@ -93,7 +102,8 @@ function casterPrepareUnit(state, side, context, options = {}) {
   const invalid = casterPreparationInvalid(run.state, side, input.source.damage);
   const k = CASTER_CARD_UNIT[side];
   return { supported: !invalid.length, side, context, unsupported: [], invalid,
-    source: input.source, requests: run.state.summon_site ? [] : casterRequestOutcomes(input.requests, run.state, side),
+    source: input.source, requests: run.state.summon_site || run.state.drowned_site ? []
+      : casterRequestOutcomes(input.requests, run.state, side),
     refusals: input.refusals.map(refusal => ({ ...refusal, side })), ...run,
     modifierTraces: options.trace ? casterStatChains(run.log, k + 1, run.state.Units[k], version)
       : {} };

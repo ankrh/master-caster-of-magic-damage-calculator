@@ -7,7 +7,8 @@
 // `UnitEXPToLevel`'s of it (CLAUDE.md, *Rulings*: the stored level; state_card_experience). The
 // card's overland requests and conversions then run in their stages (run_overland_stages,
 // native/caster/requests.c), a Werewolves card's conversion by the Lycanthropy cast among them,
-// after which its experience is stated (werewolf_conversion). The unit then enters the combat on its own square and the half-turns
+// after which its experience is stated (werewolf_conversion); each overland cast ends in
+// `Checkfordrowning`, which on water can drown the unit (card_drowned). The unit then enters the combat on its own square and the half-turns
 // before card A's side's click start, with the combat stage's requests cast in their half-turns
 // (prepare_combat), and it
 // receives the card's Damage Taken (apply_card_damage). A Combat Summoned card's unit is instead
@@ -119,6 +120,7 @@ void native_prepare_unit(int32_t traced){
   engine_state_new(g,in);
   request_outcomes_clear(g,in);
   g->summon_site=0;
+  g->drowned_site=0;
   if(in->section)LoadUnitsINI(g,in->type,&in->units_ini);
   // The card's unit: card a's is unit 1 and card b's unit 2 (conventions).
   const int64_t u=(int64_t)in->card+1;
@@ -143,6 +145,12 @@ void native_prepare_unit(int32_t traced){
     SUPPORT_GAP("The combat square of a unit the stated city built is that city's, which no "
       "preparation states as the combat's city.");
   int stage=run_overland_stages(g,in);
+  // A unit that drowned is dead before the combat starts: it takes no part in it (card_drowned,
+  // native/caster/requests.c).
+  if(card_drowned(g)){
+    trace_end();
+    return;
+  }
   prepare_combat(g,in,stage);
   apply_card_damage(g,u,in->damage,card_returned(g,in));
   trace_end();

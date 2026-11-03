@@ -20,10 +20,9 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
-| 5 | **F873** | CoM2 drowning decided in the port, replacing the translation's water refusal. Category: faithfulness. |
 | 6 | **F874** | CoM2's Ally has Wind Walking control. Category: faithfulness. |
 | 7 | **F877** | CoM2 roster cards state their modern ranged, thrown and breath values. Category: faithfulness. |
-| 8 | **F460** | CoM2's city-build Ruling and Werewolves cards on water. Category: faithfulness. |
+| 8 | **F460** | CoM2's city-build Ruling. Category: faithfulness. |
 | 9 | **F878** | CoM2 city combat. Needs F460. Category: faithfulness. |
 | 9a | **F859** | CoM2 combat start with card A's side the strategic defender. Needs F878. Category: faithfulness. |
 | 10 | **F868** | `nonlaircombat`'s Stops B and C checked once CoM2 offers the Overland defender control. Needs F878. Category: faithfulness. |
@@ -182,9 +181,7 @@ effect; citations are under `Reference docs/Caster binary/`.
   experience controls); Egoism.
 - Water Walking and Wind Walking: a custom card's `UNITS.INI` `Waterwalking` and `Windwalking`,
   which on water `InitIncombatStatus` and `Seaworthy` read (`Caster binary/F459.1.evidence.md`,
-  R13, R15). The spells (`spells.ini` [8] and [63], overland only) are not offered yet: off water
-  nothing reads them, and on water `CASTER_REQUEST_WATER` refuses every overland request on a card
-  whose template has no Sailing.
+  R13, R15), and the spells (`spells.ini` [8] and [63], overland only), requests.
 - A custom card states every `UNITS.INI` key a click reads and nothing else (user, 2026-10-28;
   `Reference docs/Caster binary/CoM2 custom-card keys.md`): the four channel To hit modifiers
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
@@ -219,16 +216,6 @@ The ported paths, family G's included, are reviewed in `Caster binary/F868.evide
 remains, once CoM2 offers the Overland defender control (F878): `nonlaircombat`'s Stop B
 (`Attacker <> 0` and no hostility, `$005943D4`), which card B's side as the strategic attacker
 reaches, and Stop C (`Attacker = 0` and a treaty, `$00594487`).
-
-## F873 — CoM2 drowning in the port
-
-Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. An overland request
-ends in `Checkfordrowning`, whose `UnitDies` is not ported, so the translation refuses every
-overland request on water for a card whose unit has no Sailing (`CASTER_REQUEST_WATER`,
-`casterRequestOverland`, which restates C's `request_is_overland`). That over-refuses seaworthy
-units (flying, Water Walking, Wind Walking, Non-Corporeal). Decide the drowning in the module and
-report it as the summon's `summon_site` is reported; then offer the Water Walking and Wind
-Walking spells (`spells.ini` [8], [63]) as requests, and lift F460's Werewolves-on-water refusal.
 
 ## F874 — CoM2 Ally has Wind Walking
 
@@ -337,9 +324,7 @@ support table, `NewUnit`, `Newunitfromcity`, `UnitEXPToLevel`, `@Init@LoadUnitsI
   translation states for a card whose Weapon or Armor is a grant of `CreateUnit.CAS`
   (`Caster binary/F854.3c.evidence.md`, *Findings*). It waits on a decision: the script also
   grants magic weapons through the owner's Alchemy retort and the Philosopher's Stone city
-  enchantment, which no building grants;
-- a Werewolves card on water, where `Checkfordrowning` (`native/caster/spelleffect.c`) drowns
-  the unit through `UnitDies`, which is not reconstructed. On land it is supported.
+  enchantment, which no building grants.
 
 ## F464 — CoM2 requests
 
@@ -362,22 +347,21 @@ dispatch down to Lycanthropy's arm, the group 1/15 unit-enchantment arm (generic
 continuation, Destiny's body from `F276-source.evidence.md`, Wraith Form's from `F299.evidence.md`,
 `RecalculateUnits(False, p, x, y)`), Chaos Channels' arm
 (`ChaosChannelsEffect` with the request's stated draw, `F346.evidence.md`), and the common tail
-with `Checkfordrowning`. It halts NOT_PORTED at the other arms, at Power Link's gain, the Seismic Mastery trigger, the Fairy Ring summons and a drowned
-unit's `UnitDies`, and at `OverlandBaseCost`'s item cost (spells 207, 211) and spell 213's
+with `Checkfordrowning` and the drowned unit's `UnitDies` (`drowned_site`, an invalid matchup). It halts NOT_PORTED at the other arms, at Power Link's gain, the Seismic Mastery trigger, the Fairy Ring summons and a hero's
+`UnitDies` bookkeeping, and at `OverlandBaseCost`'s item cost (spells 207, 211) and spell 213's
 plane-ratio scaling; a slider spell halts SUPPORT_GAP on the unstated `OverlandSlider`.
 The request list is `COM2_REQUESTS` (`Calculator/control_tables.js`), packed by
 `casterOrderedRequests` (`caster_translate.js`) for the keys in the support table's `requests`:
 the overland group 1/15 enchantments (family D: Resist Elements, Elemental Armor, Iron Skin, Resist
 Magic, Guardian Wind, Invisibility, Magic Immunity, True Sight, Bless, Lionheart, Invulnerability,
 Cloak of Fear, Immolation, Endurance, Land Linking, Focus Magic, Spell Lock, Holy Weapon, Holy
-Armor, Flame Blade, overland Discipline, Heroism, Flight, Wraith Form) and the combat ones (family E: Haste,
+Armor, Flame Blade, overland Discipline, Heroism, Flight, Water Walking, Wind Walking, Wraith Form) and the combat ones (family E: Haste,
 Mystic Surge, Discipline cast in combat), and the overland conversions (family H: the Chaos
 Channels outcomes, the Undead marker, Animated earlier, Blood Lust and Destiny), each with its write
 cause (`CASTER_REQUEST_CAUSES`), after a Werewolves card's Lycanthropy conversion, which the
 first stage's requests precede and the card's experience follows (`werewolf_conversion`; user,
 2026-10-28); card a's slot in card b's preparation is stated `dead`
-(user, 2026-10-28), and the overland casts are refused on water for a unit without Sailing
-(`UnitDies`). Their outcomes are published as no-effect
+(user, 2026-10-28). Their outcomes are published as no-effect
 marks (`casterNoEffectMarks`, `caster_prepare.js`). The runner (`native/caster/requests.c`) runs the overland stages with their conversion re-runs
 and the combat stage's casts in their half-turns (`run_half_turn`), keeping each
 request's outcome its last admitting stage's. The screens (`native/caster/spelltargeting.c`) are

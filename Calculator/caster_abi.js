@@ -365,7 +365,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // stage (native/caster/requests.c); and `received`, each unit's received contributions (unit u's
 // at 2*(u-1)), which `BuildAuraTable` enters (native/caster/recalculate.c); and `summon_site`, 0
 // where the card's summon placed its unit or no summon made it, else the address of the last
-// placement test that refused it on the last square of its side (native/caster/requests.c).
+// placement test that refused it on the last square of its side (native/caster/requests.c); and
+// `drowned_site`, 0 where the card's unit did not drown, else the address of `Checkfordrowning`'s
+// `UnitDies` call that killed it (native/caster/spelleffect.c).
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
 const CASTER_STATED_TILES = 21;
@@ -462,6 +464,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     nativeField('received', 'int32', { about: "the units' received contributions", count: 4 }),
     nativeField('summon_site', 'uint32', {
       about: "the address of the placement test that refused the card's summon on every square" }),
+    nativeField('drowned_site', 'uint32', {
+      about: "the address of the UnitDies call by which the card's unit drowned" }),
   ] });
   return Object.freeze([section, tile, request, input, state]);
 })();
