@@ -17,21 +17,24 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
+Rows 1–5 finish the port, 6–8 check it against the game, 9 is performance and 10–13 polish it.
+F876 touches only the tools and may run beside rows 1–5.
+
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
-| 2a | **F888** | A CoM2 attacker with no moves left at the click is refused, by the click handler's moves test. Category: faithfulness. |
-| 3 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
-| 11 | **F879** | CoM2 Dark Force: its pre-click damage taken as part of Damage Taken, and the custom-card control. Category: faithfulness. |
-| 12 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 13 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
-| 14 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
-| 15 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 16 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
-| 17 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 18 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
-| 19 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 20 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F888** | A CoM2 attacker with no moves left at the click is refused, by the click handler's moves test. Category: faithfulness. |
+| 2 | **F879** | CoM2 Dark Force: its pre-click damage taken as part of Damage Taken, and the custom-card control. Category: faithfulness. |
+| 3 | **F464** | CoM2 Web: its `CombatSpellEffect` arm and the click's read of a webbed unit. Needs F888. Category: faithfulness. |
+| 4 | **F890** | CoM2 Exaltation, with `Combatheal`'s overheal arm on a unit's records. Category: faithfulness. |
+| 5 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
+| 6 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
+| 7 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
+| 8 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
+| 9 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 10 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 11 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 12 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 13 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -388,9 +391,15 @@ Warp Reality, cast by card A's side, and its Blur, by card B's) are cast with no
 (`UntargetedSpell`, read at its group-10 test only) and stored by `CombatSpellEffect`'s group-10
 body; the click's combat enchantments are both preparations' (`click_combat_enchantments`).
 
-What remains: Web, whose `CombatSpellEffect` arm (`$005CA12D..$005CA193`) is not ported and whose
-`webleft` the click does not read (on card A, `CombatEndTurn` leaves a webbed unit's
-`combatattacksdone` 2); and Exaltation, with `Combatheal`'s overheal arm on a unit's records.
+What remains (re-scoped 2026-11-04 by the user; Exaltation is F890): Web, whose `CombatSpellEffect`
+arm (`$005CA12D..$005CA193`) is not ported and whose `webleft` the click does not read (on card A,
+`CombatEndTurn` leaves a webbed unit's `combatattacksdone` 2). Needs F888's moves test.
+
+## F890 — CoM2 Exaltation
+
+Approved 2026-11-04 by the user in conversation, split out of F464. Category: **faithfulness**.
+Exaltation (`Caster binary/F856.1.evidence.md`), with `Combatheal`'s overheal arm on a unit's
+records.
 
 ## F465 — Warlord stat side
 
