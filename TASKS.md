@@ -21,7 +21,6 @@ apply the same decision.
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
 | 3 | **F884** | CoM2's half-turn split and return recasts follow the cast-order Ruling. Waits on the user's decision on card A's earlier half-turn. Category: faithfulness. |
-| 4 | **F872** | The UI suites run CoM2 cases. Category: other. |
 | 5 | **F873** | CoM2 drowning decided in the port, replacing the translation's water refusal. Category: faithfulness. |
 | 6 | **F874** | CoM2's Ally has Wind Walking control. Category: faithfulness. |
 | 7 | **F877** | CoM2 roster cards state their modern ranged, thrown and breath values. Category: faithfulness. |
@@ -236,13 +235,6 @@ in the three groups and every DOS runner follows them; remaining, in CoM2:
   whose half-turn it is ($005CBB5A), and `SpellInvalidConditions` C9 tests that side ($006593B5).
 - After a stored return, its recasts (`requests_after_return`) run before the stage's other
   combat requests rather than in the request list's order.
-
-## F872 — the UI suites run CoM2
-
-Approved 2026-10-28 by the user in conversation. Category: **other**. `TESTS.md` lists CoM2 as
-active for entries 5–12, but `tests/helpers.js` `portedVersions()` reads only
-`DOS_SUPPORT_TABLES`, so no CoM2 case runs. The CoM2 page has not been checked in a browser
-(for example the Level row's no-effect mark on a summoned unit).
 
 ## F873 — CoM2 drowning in the port
 

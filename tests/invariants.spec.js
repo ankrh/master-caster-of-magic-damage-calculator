@@ -474,7 +474,11 @@ for (const version of portedVersions()) {
     await setValue(page, 'aUnit', ids['Chaos Spawn']);
     await setValue(page, 'bUnit', ids.Gorgons);
     await setValue(page, 'aDmg', '3');
-    await setValue(page, 'wallOfFire', true);
+    // A globals frame value in the saved state, where the port executes it: the Caster port
+    // executes no city global (`casterCreatePreparationContext`, `caster_translate.js`).
+    if (await page.evaluate(version => nativeEngineOf(version) === 'dos', version)) {
+      await setValue(page, 'wallOfFire', true);
+    }
     const expected = await page.evaluate(() => ({ a: pageState.a, b: pageState.b,
       saved: collectState() }));
     expect(expected.a.abilities.flying, 'the Chaos Spawn row states Flying').toBe(true);

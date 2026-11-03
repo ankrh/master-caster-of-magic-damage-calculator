@@ -6,6 +6,7 @@ const { pathToFileURL } = require('url');
 const { test, expect } = require('@playwright/test');
 const {
   expectNoConsoleErrors, openCalculator, gameVersions, versionEnabled, portedVersions, setValue,
+  versionEngine,
 } = require('./helpers');
 
 // --- Matrix drawers ---
@@ -343,8 +344,12 @@ for (const version of portedVersions()) {
     expect(report.shown).toEqual([[[true, 'outside']], [[true, 'wall']]]);
     expect(report.placed).toEqual([]);
     expect(report.required).toBe(true);
-    expect(report.defenderOutside).toEqual(['No effect: the defender stands outside the city.']);
-    expect(report.attackerInside).toEqual([expect.stringMatching(
+    // The Caster click resolves no click in a city, so its wall globals carry no mark
+    // (`matrixWallBoxNoEffect`, `ui_matrix_properties.js`).
+    const caster = versionEngine(version) === 'caster';
+    expect(report.defenderOutside).toEqual(caster ? []
+      : ['No effect: the defender stands outside the city.']);
+    expect(report.attackerInside).toEqual(caster ? [] : [expect.stringMatching(
       /^No effect: the attacker stands inside the city, and .+ acts only on an attack from outside it\.$/)]);
     expect(report.dropped).toEqual([[], []]);
     expectNoConsoleErrors(errors);
@@ -446,8 +451,9 @@ for (const version of portedVersions()) {
       const globals = matrixGlobals('melee', version);
       let maxDifference = 0;
       let annotationsMatch = true;
+      const engine = engineRoutines(version);
       for (const row of cache.rows) for (const [index, defender] of cache.defenders.entries()) {
-        const card = dosNativeCard(portPrepareCards(row.info.state, defender.state, globals));
+        const card = engine.card(engine.prepareCards(row.info.state, defender.state, globals));
         const orNull = list => (list.length ? list : null);
         if (!card.supported) {
           annotationsMatch &&= JSON.stringify(row.cells[index].unsupported)
@@ -489,24 +495,35 @@ for (const version of portedVersions()) {
     expect(healingTransport.annotationsMatch).toBe(true);
     expect(healingTransport.dispatchKeys.every(keys => keys.sort().join(',') === 'count,id,start,type')).toBe(true);
     expect(healingTransport.maxDifference).toBeLessThan(1e-9);
-    const annotations = await page.evaluate(async () => {
+    // The refusal each mode is asked of: in the DOS versions Black Sleep, which leaves the attacker
+    // no movement, a refusal of the group whose attacker cannot attack any defender; CoM2's click
+    // tests no movement, and is asked of a defender that cannot be hit, which Flight keeps from a
+    // melee attacker that neither flies nor throws, breathes or gazes, and Invisibility from a
+    // ranged attacker with no Illusion Immunity.
+    const caster = versionEngine(version) === 'caster';
+    const refusals = caster ? { ranking: 'defender',
+      melee: { b: [{ key: 'enchantment_flying', enabled: true, value: true }] },
+      ranged: { b: [{ key: 'enchantment_invisibility', enabled: true, value: true }] } }
+      : { ranking: 'attacker', melee: { a: [{ key: 'blackSleep', enabled: true, value: true }] },
+        ranged: { a: [{ key: 'blackSleep', enabled: true, value: true }] } };
+    const annotations = await page.evaluate(async refusals => {
       const version = document.getElementById('gameVersion').value;
+      const engine = engineRoutines(version);
       // One unit with a missile attack, so the ranged matrix has an attacker too.
       unitDatabases[version] = rosterRecordsForVersion(version)
         .filter(u => u.name === 'High Men Bowmen');
       for (const side of ['a', 'b']) populateUnitDropdown(side + 'Unit', unitDatabases[version]);
       const reports = [];
       for (const mode of ['melee', 'ranged']) for (const kind of ['invalid', 'refusal']) {
-        pageState = { ...pageState, matrix: { a: kind === 'invalid'
-          ? [{ key: 'damageTaken', enabled: true, value: 100 }]
-          : [{ key: 'blackSleep', enabled: true, value: true }], b: [], global: [] } };
+        pageState = { ...pageState, matrix: kind === 'invalid'
+          ? { a: [{ key: 'damageTaken', enabled: true, value: 100 }], b: [], global: [] }
+          : { a: [], b: [], global: [], ...refusals[mode] } };
         const cache = await buildMatrixCache(matrixEnchantmentRows('a'), matrixEnchantmentRows('b'), mode);
         const cell = cache.rows[0].cells[0];
-        const card = dosNativeCard(portPrepareCards(cache.rows[0].info.state,
+        const card = engine.card(engine.prepareCards(cache.rows[0].info.state,
           cache.defenders[0].state, matrixGlobals(mode, version)));
         // Either shows a dash with its reason: Damage Taken 100 leaves the attacker no figure, an
-        // invalid matchup; Black Sleep leaves the attacker no movement, a refusal of the group
-        // whose attacker cannot attack any defender.
+        // invalid matchup; the refusal names its engine test.
         const view = matrixCellPresentation(cell, mode);
         const sortKey = mode === 'ranged' ? rangedMatrixAttackerMeanDamage(cache.rows[0].cells, [0])
           : meleeMatrixAttackerSortKey(cache.rows[0].cells, [0]);
@@ -519,7 +536,7 @@ for (const version of portedVersions()) {
           defenderSortKey });
       }
       return reports;
-    });
+    }, refusals);
     for (const { mode, kind, cell, expectedInvalid, expectedNote, text, tooltip, className,
       sortKey, defenderSortKey } of annotations) {
       expect(cell.unsupported).toBeNull();
@@ -529,16 +546,20 @@ for (const version of portedVersions()) {
       expect(className).toBe(`matrix-cell matrix-cell-${kind === 'invalid' ? 'invalid' : 'refused'}`);
       expect(tooltip).toBe(kind === 'invalid' ? 'Invalid matchup: the Attacker has no hit points '
         + 'left: Damage Taken 100 destroys every figure.' : expectedNote);
-      expect(defenderSortKey).toBeNull();
       if (kind === 'invalid') {
+        expect(defenderSortKey).toBeNull();
         expect(sortKey).toBeNull();
         expect(cell.ratio).toBeNull();
         expect(cell.invalid.map(statement => statement.reason).join(' ')).toContain('Damage Taken 100');
       } else {
+        // A refusal counts in the attacker's ranking as its loss, and in the defender's ranking
+        // only where the defender cannot be hit, as its win.
+        expect(defenderSortKey).toEqual(refusals.ranking === 'defender'
+          ? (mode === 'ranged' ? 0 : { winShare: 1, meanLog: 2 }) : null);
         expect(sortKey).toEqual(mode === 'ranged' ? 0 : { winShare: 0, meanLog: -2 });
         expect(cell.ratio).toBeNull();
         expect(cell.refused).toBe(true);
-        expect(cell.refusalRanking).toBe('attacker');
+        expect(cell.refusalRanking).toBe(refusals.ranking);
         expect(cell.note).toContain('Attack refused');
       }
     }

@@ -23,11 +23,20 @@ function gameVersions() {
 }
 function versionEnabled(version) { return gameVersions().includes(version); }
 // The selected versions the engine port executes: those with a support table
-// (`DOS_SUPPORT_TABLES`, `dos_translate.js`). A test that computes a click, reads its traces or
-// drives the DOS controls runs once for each.
-const supportedVersions = evalInContext(loadCalculatorContext(), 'Object.keys(DOS_SUPPORT_TABLES)');
+// (`DOS_SUPPORT_TABLES`, `dos_translate.js`; `CASTER_SUPPORT_TABLES`, `caster_translate.js`). A
+// test that computes a click or reads its traces runs once for each.
+const coreContext = loadCalculatorContext();
+const supportedVersions = evalInContext(coreContext,
+  '[...Object.keys(DOS_SUPPORT_TABLES), ...Object.keys(CASTER_SUPPORT_TABLES)]');
 function portedVersions() {
   return gameVersions().filter(v => supportedVersions.includes(v));
+}
+// The engine serving each version (`nativeEngineOf`, `native_module.js`): 'dos', 'caster' or null.
+const versionEngines = evalInContext(coreContext,
+  `Object.fromEntries(${JSON.stringify(allGameVersions())}.map(v => [v, nativeEngineOf(v)]))`);
+function versionEngine(version) {
+  if (!Object.hasOwn(versionEngines, version)) throw new Error('Unknown version: ' + version);
+  return versionEngines[version];
 }
 if (!versionEnabled(defaultSelectedVersion())) {
   throw new Error('UI_TEST_VERSION must include the page startup version; other versions may not execute even during setup.');
@@ -41,17 +50,31 @@ function scopedPresetNames(fixtures) {
 // preset application and matrix cells must not silently execute another rule set.
 async function installVersionScope(page) {
   const install = versions => {
+    // Every engine's preparation context is created through its routine of that name
+    // (`dosCreatePreparationContext`, `casterCreatePreparationContext`) or through the page's
+    // dispatch (`engineRoutines`, `engines.js`).
     const activate = () => {
-      const original = window.dosCreatePreparationContext;
-      if (!original || original.uiVersionGuard) return;
-      const guarded = function(a, b, globals, ...rest) {
-        if (!versions.includes(globals.version)) {
-          throw new Error('UI version scope violation: ' + globals.version);
-        }
-        return original(a, b, globals, ...rest);
-      };
-      guarded.uiVersionGuard = true;
-      window.dosCreatePreparationContext = guarded;
+      for (const name of ['dosCreatePreparationContext', 'casterCreatePreparationContext']) {
+        const original = window[name];
+        if (!original || original.uiVersionGuard) continue;
+        const guarded = function(a, b, globals, ...rest) {
+          if (!versions.includes(globals.version)) {
+            throw new Error('UI version scope violation: ' + globals.version);
+          }
+          return original(a, b, globals, ...rest);
+        };
+        guarded.uiVersionGuard = true;
+        window[name] = guarded;
+      }
+      const dispatch = window.engineRoutines;
+      if (dispatch && !dispatch.uiVersionGuard) {
+        const guarded = function(version, ...rest) {
+          if (!versions.includes(version)) throw new Error('UI version scope violation: ' + version);
+          return dispatch(version, ...rest);
+        };
+        guarded.uiVersionGuard = true;
+        window.engineRoutines = guarded;
+      }
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', activate);
     else activate();
@@ -175,5 +198,5 @@ async function setValue(page, id, value) {
 }
 
 module.exports = {
-  openCalculator, expectNoConsoleErrors, expectClickExecuted, setValue, gameVersions, versionEnabled, portedVersions, scopedPresetNames, installVersionScope,
+  openCalculator, expectNoConsoleErrors, expectClickExecuted, setValue, gameVersions, versionEnabled, portedVersions, versionEngine, scopedPresetNames, installVersionScope,
 };

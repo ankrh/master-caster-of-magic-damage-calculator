@@ -43,26 +43,27 @@ for (const version of VERSIONS) {
         // The page state's identity (`pageState`, `ui_state.js`) carries the
         // record's ids. Where the engine port executes the click, the ids and the permanent
         // race and Fantastic flag it stated reach the published record: `unittype` is the
-        // record's `unit_types` row, and the race and Fantastic chains start from that row's
-        // bytes (`dosStatChains`, `dos_prepare.js`) and end, for a roster unit no marked effect
-        // converts, where they started. A click the port does not execute publishes no record,
-        // and must name why.
+        // record's unit type row, and the race and Fantastic chains start from that row
+        // (`dosStatChains`, `dos_prepare.js`; `casterStatChains`, `caster_prepare.js`, which
+        // chains no race) and end, for a roster unit no marked effect converts, where they
+        // started. A click the port does not execute publishes no record, and must name why.
         const identity = pageState.a.identity;
         const click = await readCardClick();
+        const caster = nativeEngineOf(document.getElementById('gameVersion').value) === 'caster';
         if (click.supported) {
           supported += 1;
           const traces = click.a.modifierTraces;
+          const race = caster ? null : traces.race;
           if (!(click.a.unittype === source.templateId
-                && (!source.isHero || (engine => !!engine.hero && engine.hero_owner === 0
+                && (!source.isHero || caster || (engine => !!engine.hero && engine.hero_owner === 0
                   && engine.hero_type === source.heroTypeId)(dosNativePreparation(
                   collectCardState('a'), 'a', dosCreatePreparationContext(collectCardState('a'),
                     collectCardState('b'), collectGlobals()), { engineState: true }).state))
-                && traces.race.base === source.baseRace
-                && traces.race.result === source.baseRace
+                && (caster || (race.base === source.baseRace && race.result === source.baseRace))
                 && traces.fantastic.base === source.baseFantastic
                 && traces.fantastic.result === source.baseFantastic)) {
             identityBad.push({ id: u.id, name: u.name, source, unittype: click.a.unittype,
-              race: [traces.race.base, traces.race.result],
+              race: race && [race.base, race.result],
               fantastic: [traces.fantastic.base, traces.fantastic.result] });
           }
         } else if (!Array.isArray(click.unsupported) || !click.unsupported.length) {
@@ -98,7 +99,7 @@ for (const version of VERSIONS) {
       hero.dispatchEvent(new Event('change'));
       const heroVersion = document.getElementById('gameVersion').value;
       return { count: list.length, bad, identityBad, supported,
-        ported: !!dosSupportTable(heroVersion),
+        ported: !!(dosSupportTable(heroVersion) || casterSupportTable(heroVersion)),
         heroesOffered: dosHeroesOffered(heroVersion), heroRowBefore, heroRowAfter: heroRowShown(),
         fantasticIdentity, storedCustomIdentity: pageState.a.identity };
     });

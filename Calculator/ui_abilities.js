@@ -782,14 +782,15 @@ function updateArmorVisibility(prefix, state) {
   if (armorLabel) armorLabel.classList.toggle('version-hidden', noArmor);
 }
 
-// The Hero row of side `prefix` under the page state `state`. A DOS version that offers no heroes
-// (`dosHeroesOffered`, dos_translate.js) does not offer it, and a card there that states a hero
-// is unsupported (`dosTranslateCard`); a version without a support table, which executes
-// nothing, keeps it. The row still
-// shows while the card states one, which a version switch, a saved state, a share link or a
-// fixture can bring, so that the hero the card is refused for is shown and can be unticked.
+// The Hero row of side `prefix` under the page state `state`. A version with a support table
+// that offers no heroes (`dosHeroesOffered`, dos_translate.js; no Caster table offers them) does
+// not offer it, and a card there that states a hero is unsupported (`dosTranslateCard`,
+// `casterTranslateCard`); a version without a support table, which executes nothing, keeps it.
+// The row still shows while the card states one, which a version switch, a saved state, a share
+// link or a fixture can bring, so that the hero the card is refused for is shown and can be
+// unticked.
 function updateHeroIdentityVisibility(prefix, state) {
-  const table = dosSupportTable(state.version);
+  const table = dosSupportTable(state.version) || casterSupportTable(state.version);
   const offered = !table || dosHeroesOffered(state.version) || state[prefix].identity.isHero;
   document.getElementById(prefix + 'BaseHero').closest('.card-row')
     .classList.toggle('version-hidden', !offered);

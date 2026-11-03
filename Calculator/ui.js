@@ -1293,8 +1293,12 @@ function initTooltip() {
     clearTimeout(pressTimer);
     if (!touchInTooltip) hideTooltip();
   }, { passive: true });
+  // A scroll moves the owner from under the pointer or its anchor only where the scrolled box
+  // holds it: a histogram panel's own scroll, which a recalculation re-centres on its mean
+  // (`settleDistScroll`), leaves an owner outside the panel where it was.
   document.addEventListener('scroll', e => {
     if (tip.contains(e.target)) return;
+    if (activeTooltip && e.target instanceof Element && !e.target.contains(activeTooltip.el)) return;
     if (activeTooltip && activeTooltip.mode === 'focus') renderActiveTooltip();
     else hideTooltip();
   }, true);

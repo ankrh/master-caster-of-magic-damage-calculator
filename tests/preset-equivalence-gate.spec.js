@@ -40,7 +40,7 @@ const pageWalk = async ({ names, walkSource }) => {
     // The rendered means, read where `runTests` reads them. `applyPreset` has just rendered the
     // card, so this costs nothing here and closes what comparing *inputs* cannot see: everything
     // the page does with its state — `commitPageState` handing the cards to the engine port and
-    // resolving the click in the engine module (`dosNativeCard`), and `renderDistPanel` computing
+    // resolving the click in the engine module (`engineRoutines`' card), and `renderDistPanel` computing
     // the mean it prints. A defect there moves a number while every card-state field still
     // matches.
     // A click the port does not execute renders no damage panel (`renderUnsupportedClick`), so
@@ -194,14 +194,15 @@ async function runGate(page, { fixtures, names = scopedPresetNames(fixtures), vi
 }
 
 // The names, among the finished states a Node walk returns, whose click the engine port executes:
-// `dosNativeCard` (`dos_card.js`) run on each state in one Node realm, the call the page's commit
-// makes in its card worker (`commitPageState`). The states cross into the realm as JSON, so every object the port reads is
+// the version's engine's card (`engineRoutines`, `engines.js`) run on each state in one Node
+// realm, the call the page's commit makes in its card worker (`commitPageState`). The states cross into the realm as JSON, so every object the port reads is
 // that realm's own.
 function nodeExecutedPresets(states) {
   const realm = loadCalculatorContext({ fixtures: true });
   realm.__gateStates = JSON.stringify(states);
   return new Set(evalInContext(realm, `Object.entries(JSON.parse(__gateStates))
-    .filter(([, st]) => dosNativeCard(portPrepareCards(st.a, st.b, st.globals)).supported)
+    .filter(([, st]) => (engine => engine.card(engine.prepareCards(st.a, st.b, st.globals)))(
+      engineRoutines(st.globals.version)).supported)
     .map(([name]) => name)`));
 }
 
@@ -308,8 +309,8 @@ test('every shipped preset builds the same card states in Node as on the page, a
 //
 // It is not empty: some shipped fixtures finish on a different **card state** when applied
 // independently. What this asserts is the part that decides whether the evaluator may parallelise — that
-// no such difference reaches what the card publishes for the click: `dosNativeCard`
-// (`dos_card.js`) is run in Node on both finished states of every differing fixture, and its
+// no such difference reaches what the card publishes for the click: the version's engine's card
+// (`engineRoutines`, `engines.js`) is run in Node on both finished states of every differing fixture, and its
 // outcome (both stat views and the card, or the reasons the click is not executed) must be the
 // same. A
 // fixture whose outcome differed would be a fixture whose number depends on what was applied
@@ -358,7 +359,8 @@ test('a preset states the same unit applied on its own as applied after the othe
       const distributions = (key, value) => Array.isArray(value) && value.offset !== undefined
         ? { offset: value.offset, bins: [...value] } : value;
       const outcome = st => {
-        const card = dosNativeCard(portPrepareCards(st.a, st.b, st.globals));
+        const engine = engineRoutines(st.globals.version);
+        const card = engine.card(engine.prepareCards(st.a, st.b, st.globals));
         return JSON.stringify(card.supported ? { a: card.a, b: card.b, result: card.result }
           : { unsupported: card.unsupported, invalid: card.invalid }, distributions);
       };

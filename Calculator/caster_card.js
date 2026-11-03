@@ -378,13 +378,14 @@ function casterNativeCardResolve(a, b) {
 }
 
 // One prepared unit's displayed stats, read off its calculated record as preparation left it, the
-// record the click reads, and its stat chains (casterStatChains, `caster_prepare.js`).
+// record the click reads, its unit type (`unittype`) and its stat chains (casterStatChains,
+// `caster_prepare.js`).
 function casterPreparedStatView(prepared) {
   const k = CASTER_CARD_UNIT[prepared.side];
   const unit = prepared.state.Units[k];
   const base = prepared.state.BaseUnits[k];
   return { figs: unit.figures, atk: unit.attack, rtb: unit.rangedtype > 0 ? unit.ranged : 0,
-    def: unit.defense, res: unit.resistance, hp: unit.hp + unit.bonushp,
+    def: unit.defense, res: unit.resistance, hp: unit.hp + unit.bonushp, unittype: unit.unittype,
     dmg: base.Totaldamage, modifierTraces: prepared.modifierTraces };
 }
 

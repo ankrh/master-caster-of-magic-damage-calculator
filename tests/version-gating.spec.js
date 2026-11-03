@@ -85,45 +85,49 @@ async function expectGated(page, key, version) {
   `${version} hides ${key}`).toBe(true);
 }
 
-// A carried Supernatural mark must be cleared when the destination version's gating runs. Seed
-// the control directly so this destination-version test never executes a paused source version.
+// A carried hidden mark must be cleared when the destination version's gating runs: Supernatural,
+// which the DOS versions hide, and in CoM2 Dispel Evil. Seed the control directly so this
+// destination-version test never executes a paused source version.
+const HIDDEN_BOOL = { 'com2_1.05.11': 'dispelEvil' };
 for (const version of portedVersions()) {
   test(`a hidden ability does not leak into the result (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
     await setValue(page, 'gameVersion', version);
-    await expectGated(page, 'supernatural', version);
+    const key = HIDDEN_BOOL[version] || 'supernatural';
+    await expectGated(page, key, version);
     await configureMatchup(page);
     const off = await meanB(page);
 
     // Seed a carried hidden value into the page state, as a switch from a version offering it would
     // leave it, without executing a paused version.
-    await page.evaluate(() => {
+    await page.evaluate(key => {
       pageState = { ...pageState,
-        a: { ...pageState.a, abilities: { ...pageState.a.abilities, supernatural: true } } };
+        a: { ...pageState.a, abilities: { ...pageState.a.abilities, [key]: true } } };
       renderControls(pageState);
-    });
-    await expect(page.locator('#aAbil_supernatural')).toBeChecked();
+    }, key);
+    await expect(page.locator(`#aAbil_${key}`)).toBeChecked();
 
     await setValue(page, 'gameVersion', version);
     await configureMatchup(page);
-    expect(await page.locator('#aAbil_supernatural').isChecked()).toBe(false);
-    expect(await page.evaluate(() => collectCardState('a').abilities.supernatural)).toBe(false);
+    expect(await page.locator(`#aAbil_${key}`).isChecked()).toBe(false);
+    expect(await page.evaluate(key => collectCardState('a').abilities[key], key)).toBe(false);
     expect(await meanB(page)).toEqual(off);
 
     // Mutation sanity: the value the switch cleared would have moved the click, had it survived.
-    const leaked = await page.evaluate(async () => {
+    const leaked = await page.evaluate(async key => {
       const state = collectCardState('a');
-      state.abilities.supernatural = true;
+      state.abilities[key] = true;
       const clean = await readCardClick();
       try {
-        const click = dosNativeCard(portPrepareCards(state, collectCardState('b'), collectGlobals()));
+        const engine = engineRoutines(document.getElementById('gameVersion').value);
+        const click = engine.card(engine.prepareCards(state, collectCardState('b'), collectGlobals()));
         const why = card => JSON.stringify([card.unsupported || null, card.invalid || null]);
         return { halted: false, same: why(click) === why(clean) && click.supported === clean.supported };
       } catch (err) {
         return { halted: true, same: false };
       }
-    });
-    expect(leaked.halted || !leaked.same, 'a carried Merging would reach the port').toBe(true);
+    }, key);
+    expect(leaked.halted || !leaked.same, `a carried ${key} would reach the port`).toBe(true);
 
     expectNoConsoleErrors(errors);
   });
@@ -133,8 +137,9 @@ for (const version of portedVersions()) {
 // page's clearing pass must not leave a `num`/`numcheck` value in place when the version hides the
 // control. Exorcise is a `numcheck` the modern versions offer and both MoM builds hide; CoM 1, where
 // it is a checkbox, is asked of Stoning Gaze, a `numcheck` the modern versions offer and every DOS
-// version hides (its gaze is the shared attack slot's type there).
-const HIDDEN_NUMERIC = { 'com_6.08': 'stoningGaze' };
+// version hides (its gaze is the shared attack slot's type there). CoM2 hides no `numcheck`, and
+// is asked of the Guiding Beacon aura, a `num` hidden until heroes are supported.
+const HIDDEN_NUMERIC = { 'com_6.08': 'stoningGaze', 'com2_1.05.11': 'guidingBeaconAura' };
 for (const version of portedVersions()) {
   test(`a carried hidden numeric ability is cleared on version application (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
@@ -143,17 +148,29 @@ for (const version of portedVersions()) {
     await expectGated(page, key, version);
     await configureMatchup(page);
     const off = await meanB(page);
+    const numcheck = await page.locator(`#aAbil_${key}_on`).count() > 0;
 
-    // Seed the carried numeric value before the version clearing pass.
-    await setValue(page, `aAbil_${key}_on`, true);
-    await setValue(page, `aAbil_${key}`, '-4');
-    expect(await page.locator(`#aAbil_${key}`).inputValue()).toEqual('-4');
+    // Seed the carried numeric value before the version clearing pass. An edit of a `num` the
+    // gating clears is undone at once (`dispatchPageState`), so its value is seeded into the page
+    // state, as the hidden-ability test above seeds its mark.
+    if (numcheck) {
+      await setValue(page, `aAbil_${key}_on`, true);
+      await setValue(page, `aAbil_${key}`, '-4');
+    } else {
+      await page.evaluate(key => {
+        pageState = { ...pageState,
+          a: { ...pageState.a, abilities: { ...pageState.a.abilities, [key]: 4 } } };
+        renderControls(pageState);
+      }, key);
+    }
+    expect(await page.locator(`#aAbil_${key}`).inputValue()).toEqual(numcheck ? '-4' : '4');
 
-    // The control is unticked by the switch, the card still computes, and nothing reaches the
+    // The control is cleared by the switch, the card still computes, and nothing reaches the
     // console.
     await setValue(page, 'gameVersion', version);
-    expect(await page.locator(`#aAbil_${key}_on`).isChecked()).toBe(false);
-    expect(await page.evaluate(key => collectCardState('a').abilities[key], key)).toBeNull();
+    if (numcheck) expect(await page.locator(`#aAbil_${key}_on`).isChecked()).toBe(false);
+    expect(await page.evaluate(key => collectCardState('a').abilities[key], key))
+      .toBe(numcheck ? null : 0);
     expect(await meanB(page)).toEqual(off);
 
     expectNoConsoleErrors(errors);
@@ -300,15 +317,26 @@ for (const version of portedVersions()) {
     // the shared secondary-attack selector and binds roster strength into that slot.
     await expect(page.locator('#aAbil_gazeRanged')).toHaveCount(0);
     await setValue(page, 'gameVersion', version);
-    // The roster's own strength: 1 in the MoM builds, 0 in CoM 1's.
-    const strength = await page.evaluate((version) => {
+    // The roster's own strength: 1 in the MoM builds, 0 in CoM 1's; in CoM2 the Stoning Gaze
+    // modifier its record states.
+    const { strength, modern } = await page.evaluate((version) => {
       const gorgons = (unitDatabases[version] || []).find(u => u.name === 'Gorgons');
       if (!gorgons) throw new Error(`${version} Gorgons not found`);
       const select = document.getElementById('aUnit');
       select.value = String(gorgons.id);
       select.dispatchEvent(new Event('change', { bubbles: true }));
-      return gorgons.ranged;
+      if (!isModernVersion(version)) return { strength: gorgons.ranged, modern: false };
+      const gaze = gorgons.abilities.find(a => a.startsWith('Stoning Gaze='));
+      if (!gaze) throw new Error(`${version} Gorgons state no Stoning Gaze`);
+      return { strength: Number(gaze.slice('Stoning Gaze='.length)), modern: true };
     }, version);
+    if (modern) {
+      await expect(page.locator('#aRtbType')).toBeHidden();
+      await expect(page.locator('#aModern_stoningGaze')).toBeVisible();
+      await expect(page.locator('#aModern_stoningGaze')).toHaveValue(String(strength));
+      expectNoConsoleErrors(errors);
+      return;
+    }
     await expect(page.locator('#aRtbType')).toHaveValue('gaze_stoning');
     await expect(page.locator('#aRtb')).toHaveValue(String(strength));
     await expect(page.locator('#aRtbType')).toBeVisible();

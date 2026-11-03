@@ -3,7 +3,7 @@
 // on the card's outputs and on the per-rider histograms.
 const { test, expect } = require('@playwright/test');
 const {
-  expectNoConsoleErrors, openCalculator, setValue, versionEnabled, portedVersions,
+  expectNoConsoleErrors, openCalculator, setValue, versionEnabled, portedVersions, versionEngine,
 } = require('./helpers');
 
 // A fixture installed through the harness door `applyPreset` documents and applied by the app's
@@ -30,16 +30,39 @@ const LEVELLED_CARDS = {
     dosSpecial: NO_SPECIAL },
   expected: { dmgToA: 0, dmgToB: 0 },
 };
+// The same cards in CoM2, whose port offers no weapon material and has no DOS special block.
+const LEVELLED_CARDS_CASTER = {
+  desc: 'modifier-traces: two levelled CoM2 custom cards.',
+  version: 'com2_1.05.11',
+  a: { figs: 2, atk: 3, def: 2, res: 5, hp: 4, level: 'elite' },
+  b: { figs: 3, atk: 4, def: 3, res: 6, hp: 5, level: 'veteran' },
+  expected: { dmgToA: 0, dmgToB: 0 },
+};
+const levelledCards = version => (versionEngine(version) === 'caster'
+  ? { ...LEVELLED_CARDS_CASTER, version } : { ...LEVELLED_CARDS, version });
 
 // The card's calculated outputs, by the chain key the port publishes (`DOS_STAT_CHAINS`,
-// `dos_prepare.js`; `updateModifiedDisplay`, `ui_card.js`), with the editable control each one's
-// chain starts from where the card has one.
-const STAT_OUTPUTS = {
-  figures: ['FigsMod', 'Figs'], melee: ['AtkMod', 'Atk'], sharedAttack: ['RtbMod', 'Rtb'],
-  defense: ['DefMod', 'Def'], resistance: ['ResMod', 'Res'], hits: ['HPMod', 'HP'],
-  toHitGeneric: ['ToHitGenDisp', null], toHitMelee: ['ToHitMeleeMod', null],
-  toHitShared: ['ToHitRtbDisp', null],
-  toBlock: ['ToBlkModDisp', null], race: ['RaceMod', null], fantastic: ['FantasticMod', null],
+// `dos_prepare.js`; `CASTER_STAT_CHAINS`, `caster_prepare.js`; `updateModifiedDisplay`,
+// `ui_card.js`), with the editable control each one's chain starts from where the card has one.
+const STAT_OUTPUTS_BY_ENGINE = {
+  dos: {
+    figures: ['FigsMod', 'Figs'], melee: ['AtkMod', 'Atk'], sharedAttack: ['RtbMod', 'Rtb'],
+    defense: ['DefMod', 'Def'], resistance: ['ResMod', 'Res'], hits: ['HPMod', 'HP'],
+    toHitGeneric: ['ToHitGenDisp', null], toHitMelee: ['ToHitMeleeMod', null],
+    toHitShared: ['ToHitRtbDisp', null],
+    toBlock: ['ToBlkModDisp', null], race: ['RaceMod', null], fantastic: ['FantasticMod', null],
+  },
+  caster: {
+    figures: ['FigsMod', 'Figs'], melee: ['AtkMod', 'Atk'], defense: ['DefMod', 'Def'],
+    resistance: ['ResMod', 'Res'], hits: ['HPMod', 'HP'], toHitCommon: ['HitChanceDisp', null],
+    toHitMelee: ['HitMeleeDisp', null], toHitRanged: ['HitRangedDisp', null],
+    toHitThrown: ['HitThrownDisp', null], toHitBreath: ['HitBreathDisp', null],
+    toBlock: ['ToBlkModDisp', null], fantastic: ['FantasticMod', null],
+    'modernAttacks.ranged': ['ModernRangedMod', null],
+    'modernAttacks.thrown': ['ModernThrownMod', null],
+    'modernAttacks.fireBreath': ['ModernFireBreathMod', null],
+    'modernAttacks.lightningBreath': ['ModernLightningBreathMod', null],
+  },
 };
 
 // No line of the changes by cause names an engine routine or address.
@@ -213,7 +236,7 @@ for (const version of portedVersions()) {
     // Tall enough that both cards' outputs stand inside the viewport: CoM 1's cards carry more
     // controls, and a hover that has to scroll the page to its output closes the tooltip it opens.
     await page.setViewportSize({ width: 1280, height: 1200 });
-    await applySyntheticPreset(page, 'modifierTracesLevelled', { ...LEVELLED_CARDS, version });
+    await applySyntheticPreset(page, 'modifierTracesLevelled', levelledCards(version));
 
     const report = await page.evaluate(async outputs => {
       const click = await readCardClick();
@@ -221,7 +244,8 @@ for (const version of portedVersions()) {
       const rows = [];
       for (const side of ['a', 'b']) {
         for (const [key, [output, control]] of Object.entries(outputs)) {
-          const chain = click[side].modifierTraces[key];
+          const chain = key.split('.').reduce((at, part) => at && at[part],
+            click[side].modifierTraces);
           const el = document.getElementById(side + output);
           rows.push({
             id: side + output,
@@ -232,6 +256,7 @@ for (const version of portedVersions()) {
             chain: chain && chain.modified ? {
               text: formatTraceValue(chain.result, chain),
               tooltip: formatChainByCause(chain),
+              baseLabel: chain.baseLabel || 'Editable base',
               entries: chain.entries.map(({ site, stack, calls, cause, from, to }) =>
                 ({ site, stack, calls, cause, from, to })),
               steps: chain.entries.map(entry => [entry.from, entry.to]),
@@ -241,7 +266,7 @@ for (const version of portedVersions()) {
         }
       }
       return { rows };
-    }, STAT_OUTPUTS);
+    }, STAT_OUTPUTS_BY_ENGINE[versionEngine(version)]);
 
     expect(report.unsupported, 'the port executes this click').toBeUndefined();
     for (const row of report.rows) {
@@ -262,8 +287,37 @@ for (const version of portedVersions()) {
       if (row.chain.steps.length) expect(row.chain.steps.at(-1)[1], row.id).toBe(row.chain.result);
       const lines = row.tooltip.split('\n').map(line => line.replace(/ +/g, ' '));
       expect(lines.at(-1).endsWith(' ' + row.text), row.id).toBe(true);
-      if (row.control !== null) expect(lines[0], row.id).toBe(`Editable base ${row.control}`);
+      if (row.control !== null) {
+        expect(lines[0], row.id).toBe(`${row.chain.baseLabel} ${row.control}`);
+      }
       expect(row.tooltip, row.id).not.toMatch(ENGINE_DETAIL);
+    }
+
+    if (versionEngine(version) === 'caster') {
+      // Elite adds two melee through `ApplyLevelBonus` on each `RecalculateUnits` call the click
+      // makes, each after the call's copy of the persistent unit: the chain keeps each call, and
+      // the changes by cause name the level once, from the unit template's value. The card states
+      // the level, so no cause of it is named.
+      const melee = report.rows.find(row => row.id === 'aAtkMod');
+      expect(melee.text).toBe('5');
+      const levelWrites = melee.chain.entries.filter(entry => entry.cause === 'levelBonus');
+      expect(levelWrites.length).toBeGreaterThan(1);
+      for (const entry of levelWrites) {
+        expect([entry.stack.at(-2), entry.stack.at(-1), entry.from, entry.to])
+          .toEqual(['RecalculateUnits', 'ApplyLevelBonus', 3, 5]);
+      }
+      const recalculations = new Set(levelWrites.map(entry => entry.calls.at(-2)));
+      expect(recalculations.size).toBe(levelWrites.length);
+      expect(melee.tooltip.split('\n').map(line => line.replace(/ +/g, ' '))).toEqual([
+        'Unit template 3', '+2 Elite level → 5']);
+      for (const selector of ['#aAtkMod', '#bAtkMod']) {
+        const summary = await page.locator(selector).getAttribute('data-tooltip');
+        await page.locator(selector).hover();
+        await expect(page.locator('#tt')).toBeVisible();
+        await expect(page.locator('#tt')).toHaveText(summary);
+      }
+      expectNoConsoleErrors(errors);
+      return;
     }
 
     // Elite adds two melee through the level ladder on each `BU_Construct` call the click makes,
@@ -302,7 +356,9 @@ for (const version of portedVersions()) {
   });
 }
 
-for (const version of portedVersions()) {
+// The DOS chances' fixed 30% base; a modern record's chances start from the unit template's, as
+// its other stats do, which the test of every calculated stat above reads.
+for (const version of portedVersions().filter(v => versionEngine(v) === 'dos')) {
   test(`the chances per die start from the fixed 30%, with the unit's own To hit as a change (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
     // To hit 20 and Mithril on one side, which adds its melee To hit to a unit with positive
@@ -385,7 +441,7 @@ for (const version of portedVersions()) {
     // Tall enough that both cards' outputs stand inside the viewport: CoM 1's cards carry more
     // controls, and a hover that has to scroll the page to its output closes the tooltip it opens.
     await page.setViewportSize({ width: 1280, height: 1200 });
-    await applySyntheticPreset(page, 'modifierTracesLevelled', { ...LEVELLED_CARDS, version });
+    await applySyntheticPreset(page, 'modifierTracesLevelled', levelledCards(version));
 
     const output = page.locator('#aAtkMod');
     const tip = page.locator('#tt');
@@ -404,7 +460,8 @@ for (const version of portedVersions()) {
     // value or chain, the open tooltip closes, the results area names the invalid matchup, and
     // both totals are zero.
     await setValue(page, 'aDmg', '100');
-    for (const id of Object.values(STAT_OUTPUTS).map(([suffix]) => suffix)) {
+    for (const id of Object.values(STAT_OUTPUTS_BY_ENGINE[versionEngine(version)])
+      .map(([suffix]) => suffix)) {
       await expect(page.locator(`#a${id}`)).not.toHaveClass(/\bvisible\b/);
       await expect(page.locator(`#a${id}`)).not.toHaveAttribute('data-tooltip', /.+/);
       await expect(page.locator(`#a${id}`)).not.toHaveAttribute('tabindex', /.+/);
@@ -430,7 +487,7 @@ for (const version of portedVersions()) {
     }
     // Chains belong to calculated outputs only; the controls keep their model descriptions.
     await setValue(page, 'gameVersion', version);
-    await applySyntheticPreset(page, 'modifierTracesLevelled', { ...LEVELLED_CARDS, version });
+    await applySyntheticPreset(page, 'modifierTracesLevelled', levelledCards(version));
     for (const selector of ['#aAtk', '#aAbil_highPrayer', '#rangedCheck']) {
       const text = await page.locator(selector).getAttribute('data-tooltip');
       expect(text || '').not.toMatch(/^Editable base/m);
@@ -464,7 +521,16 @@ for (const version of portedVersions()) {
     const errors = await openCalculator(page);
     // Stoning Touch (Nature), Death Touch (Death) and Poison (no realm) on one attacker, against a
     // defender on a damaged wall square, which adds one defence in `BU_ProcessAttack`.
-    await applySyntheticPreset(page, 'modifierTracesRiderRealms', {
+    // In CoM2, whose port executes no city, the same riders with their own save modifiers on
+    // an open field.
+    const caster = versionEngine(version) === 'caster';
+    await applySyntheticPreset(page, 'modifierTracesRiderRealms', caster ? {
+      desc: 'modifier-traces: three rider realms of one defender inside one CoM2 attack.',
+      version,
+      a: { atk: 4, hp: 10, abilities: { stoningTouch: -2, deathTouch: -2, poison: 2 } },
+      b: { figs: 2, def: 4, res: 8, hp: 6 },
+      expected: { dmgToA: 0, dmgToB: 0 },
+    } : {
       desc: 'modifier-traces: three rider realms of one defender inside one attack.',
       version,
       cityWalls: 'damaged',
@@ -480,6 +546,25 @@ for (const version of portedVersions()) {
     expect(chains['stoningTouch|b']).toContain('Effective Resistance (defender) vs Nature');
     expect(chains['deathTouch|b']).toContain('Effective Resistance (defender) vs Death');
     expect(chains['poison|b']).toContain('Effective Resistance (defender), realm-less roll');
+    if (caster) {
+      // Each touch's stated save modifier is the one change after the stored value; Poison's
+      // roll passes the version's Poison save penalty (`ResistanceRoll(du, 0,
+      // inferred_PoisonSavePenalty`, Combat.ApplyAttack.pas:533).
+      expect(chains['stoningTouch|b'].split('\n').slice(-2))
+        .toEqual(['Stored value 8', '-2 Stoning Touch → 6']);
+      expect(chains['deathTouch|b'].split('\n').slice(-2))
+        .toEqual(['Stored value 8', '-2 Death Touch → 6']);
+      expect(chains['poison|b'].split('\n').at(-2)).toBe('Stored value 8');
+      expect(chains['poison|b'].split('\n').at(-1)).toMatch(/Poison save/);
+      expect(chains['melee|b']).toContain('Effective Defense (defender)');
+      expect(chains['melee|b']).not.toContain('Effective Resistance');
+      expect(chains['melee|b'].split('\n').at(-1)).toBe('Stored value 4');
+      for (const key of ['stoningTouch|b', 'deathTouch|b', 'poison|b', 'melee|b']) {
+        expect(chains[key], key).not.toMatch(ENGINE_DETAIL);
+      }
+      expectNoConsoleErrors(errors);
+      return;
+    }
     // Poison's load clears the shared Special value, so no roll has a save modifier, and the
     // stored value reaches each roll unchanged: it is the chain's last line. CoM 1's Poison passes
     // its own -1 as the modifier (com1:0x9A30F), the one change after the stored value.
@@ -516,19 +601,23 @@ for (const version of portedVersions()) {
     // Stoning Touch with a save modifier of 3 against Resistance 13 leaves 10, which no petrify roll
     // can fail. The rider draws with all its mass at 0 (R5), and its chain ends on the figure it had
     // to beat.
+    // In CoM2 the save modifier is Stoning Touch's own, and `ResistanceRoll`'s d10 cannot exceed
+    // 10 (Combat.ResolutionHelpers.pas:137-139).
+    const caster = versionEngine(version) === 'caster';
     await applySyntheticPreset(page, 'modifierTracesStoningHighRes', {
       desc: 'modifier-traces: Stoning Touch that cannot land.',
       version,
-      a: { atk: 1, hp: 10, dosSpecial: { magnitude: 3, flags: {
-        stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false,
-        resistanceToAll: false } } },
-      b: { def: 1, res: 13, hp: 10, dosSpecial: NO_SPECIAL },
+      a: caster ? { atk: 1, hp: 10, abilities: { stoningTouch: -3 } }
+        : { atk: 1, hp: 10, dosSpecial: { magnitude: 3, flags: {
+          stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false,
+          resistanceToAll: false } } },
+      b: caster ? { def: 1, res: 13, hp: 10 } : { def: 1, res: 13, hp: 10, dosSpecial: NO_SPECIAL },
       expected: { dmgToA: 0, dmgToB: 0 },
     });
     const chains = await riderChainTooltips(page);
     expect(chains['stoningTouch|b']).toContain('Effective Resistance (defender) vs Nature');
     expect(chains['stoningTouch|b'].split('\n').slice(-2)).toEqual(['Stored value 13',
-      '-3 Special value → 10']);
+      caster ? '-3 Stoning Touch → 10' : '-3 Special value → 10']);
     expectNoConsoleErrors(errors);
   });
 }

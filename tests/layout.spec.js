@@ -3,6 +3,7 @@
 const { test, expect } = require('@playwright/test');
 const {
   expectClickExecuted, expectNoConsoleErrors, gameVersions, openCalculator, portedVersions, setValue,
+  versionEngine,
 } = require('./helpers');
 
 // --- Layout invariants ---
@@ -223,10 +224,13 @@ for (const version of portedVersions()) {
     await expect(strip).toHaveText(/Invalid matchup/);
     await setValue(page, 'aDmg', '0');
     await expect(strip).toContainText(means[0]);
-    // Black Sleep leaves the attacker no movement, so the engine refuses the click.
-    await setValue(page, 'aAbil_blackSleep', true);
+    // Black Sleep leaves a DOS attacker no movement, so the engine refuses the click; CoM2's
+    // click tests no movement (`Meleeattackvalid`, native/caster/click.c), and refuses a ranged
+    // click by an attacker with no ranged attack.
+    const refuse = versionEngine(version) === 'caster' ? 'rangedCheck' : 'aAbil_blackSleep';
+    await setValue(page, refuse, true);
     await expect(strip).toHaveText(/Attack refused/);
-    await setValue(page, 'aAbil_blackSleep', false);
+    await setValue(page, refuse, false);
     expectNoConsoleErrors(errors);
   });
 }
@@ -236,7 +240,7 @@ for (const version of portedVersions()) {
 // refused or unstored request, why; for any other, that the attack's results are the same
 // without it. The control's tooltip does not, and the
 // control stays enabled and undimmed. A card the port does not prepare shows no mark.
-for (const version of portedVersions()) {
+for (const version of portedVersions().filter(v => versionEngine(v) === 'dos')) {
   test(`a ticked control with no effect is marked and stays enabled (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
     await setValue(page, 'gameVersion', version);
@@ -327,6 +331,71 @@ for (const version of portedVersions()) {
     await setValue(page, 'bDmg', '100');
     await expect(page.locator('#panelB .no-effect-mark')).toHaveCount(0);
     await expect(mark('aAbil_holyWeapon')).toBeVisible();
+    expectNoConsoleErrors(errors);
+  });
+}
+
+// CoM2 marks the requests and card fields its preparation refuses (`casterNoEffectMarks`,
+// `caster_prepare.js`), and judges no other control.
+for (const version of portedVersions().filter(v => versionEngine(v) === 'caster')) {
+  test(`a refused request or field is marked and stays enabled (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    await setValue(page, 'gameVersion', version);
+    const ids = await page.evaluate(version => Object.fromEntries(
+      ['Hell Hounds', 'Fire Elemental'].map(name =>
+        [name, String(loadUnitDatabase(version).find(unit => unit.name === name).id)])), version);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const item = id => page.locator(`#${id}`).locator('xpath=ancestor::*[contains(@class, "abil-item")][1]');
+    const mark = id => item(id).locator('.no-effect-mark');
+    const levelMark = page.locator('#aLevel').locator('xpath=ancestor::*[contains(@class, "card-row")][1]')
+      .locator('.no-effect-mark');
+    const keyFocus = async locator => { await page.keyboard.press('Shift'); await locator.focus(); };
+    const tip = page.locator('#tt');
+
+    // Holy Weapon on Hell Hounds: the target screen refuses it (`ValidUnitSpellTarget`).
+    await setValue(page, 'aUnit', ids['Hell Hounds']);
+    await setValue(page, 'aAbil_holyWeapon', true);
+    await expect(mark('aAbil_holyWeapon')).toBeVisible();
+    await expect(page.locator('#aAbil_holyWeapon')).toBeEnabled();
+    expect(await item('aAbil_holyWeapon').evaluate(el => getComputedStyle(el).opacity)).toBe('1');
+    await keyFocus(mark('aAbil_holyWeapon'));
+    await expect(tip).toHaveText('No effect: only normal units may have Holy Weapon cast on them, '
+      + "and this unit's type is Fantastic.");
+    await mark('aAbil_holyWeapon').click();
+    await expect(page.locator('#aAbil_holyWeapon')).toBeChecked();
+
+    // Vertigo on a custom unit whose resistance no face of the die exceeds: refused.
+    await setValue(page, 'bUnit', 'custom');
+    await setValue(page, 'bRes', '50');
+    await setValue(page, 'bAbil_vertigo', true);
+    await expect(mark('bAbil_vertigo')).toBeVisible();
+    await keyFocus(mark('bAbil_vertigo'));
+    await expect(tip).toContainText('No effect: no roll of the die can let this curse land');
+    await setValue(page, 'bRes', '5');
+    await expect(mark('bAbil_vertigo')).toHaveCount(0);
+    await setValue(page, 'bRes', '50');
+    await expect(mark('bAbil_vertigo')).toBeVisible();
+
+    // A combat-summoned Fire Elemental: the summon creates it with no experience, so its Level
+    // row is marked while it states a level above Normal.
+    await setValue(page, 'aUnit', ids['Fire Elemental']);
+    await setValue(page, 'aAbil_combatSummoned', true);
+    await setValue(page, 'aLevel', 'veteran');
+    await expect(levelMark).toBeVisible();
+    await expect(page.locator('#aLevel')).toBeEnabled();
+    await keyFocus(levelMark);
+    await expect(tip).toContainText('No effect: the summon creates the unit with no experience');
+    await setValue(page, 'aLevel', 'normal');
+    await expect(levelMark).toHaveCount(0);
+    await setValue(page, 'aLevel', 'veteran');
+    await expect(levelMark).toBeVisible();
+
+    // Card b unprepared (its stated damage leaves it no figure, an invalid matchup): its marks go,
+    // card a's stay.
+    await setValue(page, 'bDmg', '100');
+    await expect(page.locator('#panelB .no-effect-mark')).toHaveCount(0);
+    await expect(mark('aAbil_holyWeapon')).toBeVisible();
+    await expect(levelMark).toBeVisible();
     expectNoConsoleErrors(errors);
   });
 }

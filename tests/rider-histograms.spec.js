@@ -20,21 +20,46 @@
 const { test, expect } = require('@playwright/test');
 const {
   openCalculator, expectClickExecuted, expectNoConsoleErrors, setValue, portedVersions,
+  versionEngine,
 } = require('./helpers');
 
+// The shipped MoM 1.31 fixtures these checks restate, each restated for the modern record: its
+// To hit as `hitChance`, its attacks as `modernAttacks`, and the DOS special block's riders as the
+// abilities that carry them, each with its own value.
+const MODERN_RESTATEMENTS = {
+  stoningHighRes: { a: { atk: 1, hitChance: 70, hp: 10, abilities: { stoningTouch: -3 } },
+    b: { def: 0, res: 13, hp: 10 } },
+  magicImmunityPoisonTouch: { a: { atk: 1, hitChance: 70, hp: 10, abilities: { poison: 4 } },
+    b: { def: 0, res: 5, hp: 10,
+      abilities: { magicImmunity: true, enchantment_magicImmunity: false } } },
+  poisonThrown: { a: { atk: 1, hitChance: 70, hp: 10,
+    modernAttacks: { thrown: { strength: 1, type: 'thrown' } }, abilities: { poison: 2 } },
+  b: { res: 5, hp: 20 } },
+  lifeStealBasic: { a: { atk: 1, hitChance: 70, hp: 10, abilities: { lifeSteal: -3 } },
+    b: { def: 0, res: 5, hp: 20 } },
+  stoningTouchBasic: { a: { atk: 1, hitChance: 70, hp: 10, abilities: { stoningTouch: -3 } },
+    b: { def: 0, res: 5, hp: 10 } },
+  poisonRanged: { a: { hitChance: 70, hp: 10,
+    modernAttacks: { ranged: { strength: 1, type: 'missile' } }, abilities: { poison: 2 } },
+  b: { res: 5, hp: 10 } },
+};
+
 // Applies a shipped fixture, or with `version` its cards and globals restated under that version
-// through the same harness door, for the checks whose riders are the version's engine output.
+// through the same harness door, for the checks whose riders are the version's engine output; a
+// modern version's cards are the fixture's modern restatement.
 async function preset(page, key, version) {
-  const missing = await page.evaluate(async ([k, version]) => {
+  const restated = version && versionEngine(version) === 'caster' ? MODERN_RESTATEMENTS[key] : {};
+  expect(restated, `the fixture '${key}' has a modern restatement`).toBeTruthy();
+  const missing = await page.evaluate(async ([k, version, restated]) => {
     if (!PRESETS[k]) return k;
     if (version) {
-      PRESETS[`${k}@${version}`] = { ...PRESETS[k], version };
+      PRESETS[`${k}@${version}`] = { ...PRESETS[k], version, ...restated };
       await applyPreset(`${k}@${version}`);
     } else {
       await applyPreset(k);
     }
     return null;
-  }, [key, version]);
+  }, [key, version, restated]);
   expect(missing, 'the fixture preset still exists').toBeNull();
   // A fixture the engine port does not execute draws no rider, so every check below would fail
   // on an absence rather than on the rule it states.
@@ -158,8 +183,10 @@ for (const version of portedVersions()) {
     // Stoning Touch block outright, while Poison sits outside that gate and still rolls. Ticking
     // the DOS Stoning Touch flag arms the same shared special value the Poison rider reads, so
     // the two riders differ only in reachability — the omission cannot be blamed on the value.
+    // A modern card carries Stoning Touch as its own ability, ticked at save modifier 0.
     await preset(page, 'magicImmunityPoisonTouch', version);
-    await setValue(page, 'aDosFlag_stoningTouch', true);
+    await setValue(page, versionEngine(version) === 'caster' ? 'aAbil_stoningTouch_on'
+      : 'aDosFlag_stoningTouch', true);
     await expectClickExecuted(page, 'magicImmunityPoisonTouch with the Stoning Touch flag');
     const riders = (await riderRows(page)).flatMap(row => row.riders);
     const keys = riders.map(rider => rider.key);
@@ -172,7 +199,7 @@ for (const version of portedVersions()) {
 for (const version of portedVersions()) {
   test(`the melee base-roll slot is labelled with the row's own attack (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
-    // poisonThrown gives a Thrown row and a melee+counter row. The resolver calls the base-roll
+    // poisonThrown gives a Thrown row and a melee and counter row, or rows. The resolver calls the base-roll
     // slot `melee` in all three places; the page has to name each after its own phase.
     await preset(page, 'poisonThrown', version);
     const named = {};
@@ -188,7 +215,10 @@ for (const version of portedVersions()) {
     const melee = entries.find(([label]) => /^Melee/.test(label) && label.endsWith('| b'));
     expect(melee, 'the melee row has a base-roll slot on the defender side').toBeTruthy();
     expect(melee[1]).toBe('Melee');
-    const counter = entries.find(([label]) => /^Melee/.test(label) && label.endsWith('| a'));
+    // The DOS engines resolve the counter-attack inside the melee row; CoM2 draws it as a row of
+    // its own.
+    const counter = entries.find(([label]) => /^(Melee|Counter-attack)/.test(label)
+      && label.endsWith('| a'));
     expect(counter, 'the counter half names the counter-attack').toBeTruthy();
     expect(counter[1]).toBe('Counter-attack');
     expectNoConsoleErrors(errors);
@@ -271,7 +301,8 @@ for (const version of portedVersions()) {
   });
 }
 
-for (const version of portedVersions()) {
+// The Caster port executes no city, so no Wall of Fire phase.
+for (const version of portedVersions().filter(v => versionEngine(v) === 'dos')) {
   test(`a phase that places no rider draws no rider band (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
     // Wall of Fire is not an `ApplyAttack` call, so it places no riders in any version.
