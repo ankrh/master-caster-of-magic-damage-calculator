@@ -182,7 +182,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   A marked Lesser Demon states the summon whether or not Combat Summoned is marked. On a custom
   card, and on a roster card whose unit no combat summon creates, the Combat Summoned control has
   no effect. On a card whose unit the summon creates, the Level control has no effect (user,
-  2026-10-28).
+  2026-10-28). A unit type that more than one combat summon creates is unsupported as Combat
+  Summoned (user, 2026-11-03).
   In MoM 1.31 and CP 1.60 a roster card of a type that exists only as a combat summon (Fire
   Elemental, Earth Elemental, Air Elemental, Phantom Beast, Phantom Warriors and Demon: the types
   `Battle_Unit_Is_Summoned_Creature` names, `0x9F0B2`) states a unit a summon created during the
@@ -209,6 +210,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   `Dealdamage` in this combat after the combat-start passes, and returned by that spell cast by
   its own side (user, 2026-10-27); its Damage Taken is likewise the unit's damage at the click
   (`Reference docs/Caster binary/D36.evidence.md`, `F856.1.evidence.md`).
+  Damage below what the return left was healed by one `Combatheal(u, d, False, True)`, the Herb
+  Mastery and Regeneration heal (`$005BCB0A`, `$005BCB72`) (user, 2026-11-03).
 - The returned unit is killed by its remaining hit points as regular damage through
   `BU_ApplyDamage`. The square its caster clicks is one the screen's no-unit arm admits on the
   caster's half, and the screen's test of whether player 0 attacks is a test of the caster's side.
@@ -253,6 +256,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   record at the marker's stage, without the card's requests that are not conversions, is not
   Non-Corporeal, not Death Immune and not Magic Immune; the raising's Black Sleep test and, for a
   supernatural unit, its casting-skill test are taken as passed.
+  Its stage, and Animated earlier's, ends with `RecalculateUnit` of the unit, and the raising's
+  tests read the record recalculated after the earlier conversions (user, 2026-11-03).
 - The battle is tactical combat: an engine or script test of whether it is, is taken as true.
 - Doom Mastery is absent: an engine or script test of whether a wizard has it is taken as false.
 - A `.CAS` `IF` condition whose brackets do not balance is read as its author evidently intended:
@@ -457,7 +462,8 @@ In CoM2, each Received holy bonus and Received resistance to all control states 
 contribution supplied by off-card units of that card's original side on its unit's overland
 tile. At each `BuildAuraTable` (`Units.RecalculateUnits.pas`:2492), these stated contributions
 enter the aura table as a provider's do, under the Holy Bonus and Prayermaster kinds, which keep
-the largest value per tile, owner and kind (`AddtoAuraTable`, :2753–2767). Off-card units supply
+the largest value per tile, owner and kind (`AddtoAuraTable`, :2753–2767). They enter after the
+table's clear and before the provider scan (user, 2026-11-03). Off-card units supply
 no other state and are not combat participants. The receiving unit reads the entries of its
 current owner as the engine does (:2512–2518).
 
@@ -570,7 +576,7 @@ exported as an exact cell is (user, 2026-10-23).
 
 Damage is applied in phases, e.g. thrown, breath, gaze, first strike, counterattack. Damage is not
 truncated within a combat phase: the per-rider accumulators, the per-category accumulators and the
-combat-healing state all carry the engine's uncapped figures. Each phase’s displayed damage is capped at the target’s non-negative remaining HP on entry to that phase. The published cumulative total is the target's net HP loss over the click: its remaining HP at the start of the attack less its remaining HP in the record the click leaves, each read as the engine reads a unit's HP, Extra Hits included (user, 2026-10-25). It is negative where the click's heals added more HP than its damage removed. A rider histogram is not capped, so in an overkill cell the riders bound their
+combat-healing state all carry the engine's uncapped figures. Each phase’s displayed damage is capped at the target’s non-negative remaining HP on entry to that phase. The published cumulative total is the target's net HP loss over the click: its remaining HP at the start of the attack less its remaining HP in the record the click leaves, each read as the engine reads a unit's HP, Extra Hits included (user, 2026-10-25). A remaining HP below zero is read as zero (user, 2026-11-03). In CoM2 the record the click leaves is read after the attack's closing `RecalculateUnits` (`Combat.PerformAttacks.pas`:123, :330), run on each side's own prepared state (user, 2026-11-03). It is negative where the click's heals added more HP than its damage removed. A rider histogram is not capped, so in an overkill cell the riders bound their
 phase total rather than summing to it.
 
 A click's pending damage in any one damage category never reaches the 16-bit word bound
@@ -602,7 +608,8 @@ DOM references and loads headlessly. `index.html`'s `<script>` tags are the sing
 and each tag's scope marks whether the source is calculation, page or the page's workers (matrix
 and card).
 
-`Calculator/units_<version>.js` and `Calculator/unit_types_<build>.js` are build products of the
+`Calculator/units_<version>.js`, `Calculator/unit_types_<build>.js`, `Calculator/ini_com2.js` and
+`Calculator/caster_records.js` are build products of the
 generators under `tools/`. A wrong value is fixed in the generator or in its source data, never in
 the output.
 
@@ -650,7 +657,8 @@ engine's fixed starting value where the editable value enters as a change), then
 named by its cause (the spell, ability, level, battlefield effect or rule the engine applied) with
 the running value after it; the last running value is the displayed result, and is not repeated
 on a line of its own. A routine that resets a value and rebuilds it to the same result is not a
-change. It follows the applicable binary/CAS execution order, not UI grouping, and each cause is stated by
+change. A value that changes and returns to its base, as a floor can return it, is a modified
+value (user, 2026-11-03). It follows the applicable binary/CAS execution order, not UI grouping, and each cause is stated by
 the write site that makes the write. It is emitted from the same ordered transform path that
 computes the value, never reconstructed independently after calculation. The write log behind it
 is recorded but not shown (user, 2026-10-25).
@@ -701,7 +709,7 @@ Steal's healing plots source HP; it is the only rider off the shared axis. Cause
 its own, whose histograms plot figures removed. A rider whose gate is false for the matchup is
 omitted; a rider that is gated on but lands with probability zero is drawn with all mass at 0.
 
-Life Steal’s source-HP histogram shows the sum of the HP gained from each heal, measured with pending attack damage applied and remaining HP floored at zero. Each record transition is retained for later calls, subject to the deliberate deviations.
+Life Steal’s source-HP histogram shows the sum of the HP gained from each heal, measured with pending attack damage applied and remaining HP floored at zero. Each record transition is retained for later calls, subject to the deliberate deviations. In CoM2 each heal's HP is read as the closing `RecalculateUnits` would leave it (user, 2026-11-03).
 
 ## Invariants
 
