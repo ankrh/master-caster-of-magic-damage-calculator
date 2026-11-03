@@ -478,6 +478,10 @@ In MoM 1.31, CP 1.60 and CoM 1, the Ally has Wind Walking control states that an
 In CoM2 the control states the same, with that unit on the combat tile
 (`Reference docs/Caster binary/F459.1.evidence.md`).
 
+In CoM2 a card's unit on water stands in a stack that `Checkfordrowning` finds seaworthy (user,
+2026-11-03): its test of the stack is taken as passing, so no request drowns the unit. Whether the
+unit takes part in the combat is `InitIncombatStatus`'s own test.
+
 - In every version, city context is fixed before preparing units. A city is present exactly
   when City walls is not None or a city enchantment is selected. City positions alone do not
   state a city. Fixed settings include both sides' City positions, distance, wall condition,

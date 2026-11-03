@@ -20,7 +20,7 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
-| 6 | **F874** | CoM2's Ally has Wind Walking control. Category: faithfulness. |
+| 6 | **F874** | CoM2's Ally has Wind Walking control, and the seaworthy-stack Ruling in the port. Category: faithfulness. |
 | 8 | **F460** | CoM2's city-build Ruling. Category: faithfulness. |
 | 9 | **F878** | CoM2 city combat. Needs F460. Category: faithfulness. |
 | 9a | **F859** | CoM2 combat start with card A's side the strategic defender. Needs F878. Category: faithfulness. |
@@ -221,6 +221,9 @@ reaches, and Stop C (`Attacker = 0` and a treaty, `$00594487`).
 Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. CLAUDE.md states the
 control's CoM2 meaning (another unit of the card's side on the combat tile holds Wind Walking,
 `Caster binary/F459.1.evidence.md`); `allyWindWalking` is not ported for CoM2.
+Also (user, 2026-11-03): CLAUDE.md's seaworthy-stack Ruling, which takes `Checkfordrowning`'s test
+of the stack as passing, so no request drowns a CoM2 card's unit; F873's drowning fixtures
+(`drownedByOverlandCastCoM2`, `drownedWerewolvesCoM2`) become ordinary matchups.
 
 ## F875 — CoM2 Haste with Life Steal in the matrix
 
