@@ -2,7 +2,8 @@
 // is card A's state with card B's unit, each unit as its own preparation left it (CLAUDE.md,
 // *Architecture*: each unit is prepared from its own card and the fixed settings), on a pair of
 // squares at the click's distance (*Rulings*, City positions). Its admission is the human click's
-// (`F521.evidence.md`): `CheckCombatEnd`, then `HumanAttackType`'s choice of
+// (`F521.evidence.md`): `CheckCombatEnd`, the selection's `UnitCombatMovesLeft` test, then
+// `HumanAttackType`'s choice of
 // `PerformRangedAttack` or `PerformMeleeAttack`, held to the Ranged attack control. The admitted
 // routine is the plan: each of its `ApplyAttack` calls and Wall of Fire's `ApplyDamageSpell` is one
 // step over the frontier's rows (`Combat.PerformAttacks.pas`; `Reference docs/Modern solver
@@ -91,6 +92,12 @@ static int CheckCombatEnd(CasterEngineState *g){
     else deu++;                                                 // $005BB91E
   }
   return au==0||deu==0;                                         // $005BB935, $005BB96F, $005BB9A3
+}
+
+// `@Castercore@UnitCombatMovesLeft(u)` ($0064833C..$0064837B, F857.1.evidence.md): the persistent
+// record's `combatmovesleft`, sign-extended ($00648369).
+static int64_t UnitCombatMovesLeft(CasterEngineState *g,int64_t u){
+  return base_unit(g,u)->combatmovesleft;
 }
 
 // `@Combat@Meleeattackvalid(u, u2)` ($005BB300..$005BB5A9, F521.evidence.md): every test runs, and
@@ -393,6 +400,16 @@ static void click_make_plan(int32_t ranged,int64_t distance){
   }
   if(CheckCombatEnd(g)){                                        // $006D38C4..$006D38CB
     click_plan.status=CLICK_REFUSED;click_plan.refusal_site=0x006D38C4;
+    return;
+  }
+  // `@Ui@CombatUI`'s selection of the clicking unit (F521.evidence.md): a click selects card A's
+  // unit only while `UnitCombatMovesLeft` is above 0 ($006D3A22..$006D3A29), and a selected unit
+  // with none is replaced by `Autoselectnextcombatunit` ($006D392F..$006D393D), so without moves
+  // left no unit is selected and arm B makes no attack ($006D3AA2). `CombatEndTurn`'s reset leaves
+  // none to a unit webbed, in Black Sleep, combat Stasis, Buried or Frozen, or of
+  // `confusioneffect` 1 ($005BC0F0..$005BC398, F857.1.evidence.md).
+  if(UnitCombatMovesLeft(g,1)<=0){                              // $006D3A22, $006D3A29
+    click_plan.status=CLICK_REFUSED;click_plan.refusal_site=0x006D3A22;
     return;
   }
   if(!click_squares(g,ranged,distance))return;

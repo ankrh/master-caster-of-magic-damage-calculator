@@ -2467,6 +2467,13 @@ definePresets({
     b: { atk: 5, def: 5, hp: 10, abilities: { blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
+  blackSleepAttackerRefusedCoM2: {
+    desc: 'Black Sleep [165] on the CoM2 attacker, cast by card B\'s side in its half-turn. The `CombatEndTurn` that starts card A\'s side\'s half-turn leaves the sleeper no moves ($005BC152..$005BC178, F857.1.evidence.md), and `CombatUI` selects a unit to click with only while `UnitCombatMovesLeft` is above 0 ($006D3A22..$006D3A29, F521.evidence.md), so the attack is refused: zero damage to both sides. blackSleepCastAdmittedCoM2 is the same pair with the defender asleep, at 5.000 and 0. Derived from the code; not compared with the game: tools/caster_attack_compare.js reports a click the card refuses without running the game, whose attack oracle calls the attack routine directly, without the click handler.',
+    version: V_COM2,
+    a: { atk: 5, hp: 10, abilities: { blackSleep: true } },
+    b: { atk: 5, def: 5, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
   blackSleepRefusedDeathImmuneCoM2: {
     desc: 'Base CoM2 Black Sleep [165] is group 13 with Death=True (spells.ini:2883), so the target tail\'s T6 ($0053E821..$0053E87C, F347) and `CombatSpellEffect`\'s Death guard ($5C9CA5, F250.2) both refuse it on the calculated Death Immunity byte this innate Death-Immune defender carries. No EncBlackSleep is written, so the defender blocks and counterattacks: five 30% swings against five 30% blocks give 0.558 (sd 0.860), and its counter gives 1.500 (sd 1.025). blackSleepCastAdmittedCoM2 is this card without Death Immunity, at 5.000 and 0.',
     version: V_COM2,

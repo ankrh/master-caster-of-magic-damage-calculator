@@ -32,6 +32,8 @@ const CASTER_CLICK_REFUSALS = (() => {
       + 'positions).', invalid: "no square of the Attacker's city position lies at the attack's "
       + "distance from one of the Defender's" },
     0x006D38C4: { test: 'CheckCombatEnd', invalid: 'a side has no unit standing in the combat' },
+    0x006D3A22: { test: 'CombatUI', ranking: ATTACKER, plain: 'the attacker has no moves left, so '
+      + 'it cannot be selected to make the click' },
     0x005BB360: { test: 'Meleeattackvalid', ranking: ATTACKER,
       plain: 'the two units have the same owner' },
     0x005BB373: { test: 'Meleeattackvalid', ranking: ATTACKER,

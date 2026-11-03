@@ -17,24 +17,23 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Rows 1–5 finish the port, 6–8 check it against the game, 9 is performance and 10–13 polish it.
-F876 touches only the tools and may run beside rows 1–5.
+Rows 1–4 finish the port, 5–7 check it against the game, 8 is performance and 9–12 polish it.
+F876 touches only the tools and may run beside rows 1–4.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F888** | A CoM2 attacker with no moves left at the click is refused, by the click handler's moves test. Category: faithfulness. |
-| 2 | **F879** | CoM2 Dark Force: its pre-click damage taken as part of Damage Taken, and the custom-card control. Category: faithfulness. |
-| 3 | **F464** | CoM2 Web: its `CombatSpellEffect` arm and the click's read of a webbed unit. Needs F888. Category: faithfulness. |
-| 4 | **F890** | CoM2 Exaltation, with `Combatheal`'s overheal arm on a unit's records. Category: faithfulness. |
-| 5 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
-| 6 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
-| 7 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
-| 8 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
-| 9 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 10 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 11 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 12 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 13 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F879** | CoM2 Dark Force: its pre-click damage taken as part of Damage Taken, and the custom-card control. Category: faithfulness. |
+| 2 | **F464** | CoM2 Web: its `CombatSpellEffect` arm and the click's read of a webbed unit. Category: faithfulness. |
+| 3 | **F890** | CoM2 Exaltation, with `Combatheal`'s overheal arm on a unit's records. Category: faithfulness. |
+| 4 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
+| 5 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
+| 6 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
+| 7 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
+| 8 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 9 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 10 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 11 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 12 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -209,17 +208,6 @@ Re-scoped 2026-11-04 by the user (from F878): once the attack oracle states a ci
 city clicks against the game, Wall of Fire's `DamageSpell` path among them; until then
 `tools/caster_attack_compare.js` skips every fixture with a combat city.
 
-## F888 — CoM2 click handler's moves test
-
-Approved 2026-11-04 by the user in conversation. Category: **faithfulness**. `CombatEndTurn`'s
-reset gives a unit of the starting side zero moves when it is webbed, in Black Sleep, combat
-Stasis, Buried or Frozen, or confused with effect 1 (`$005BC0F0..$005BC398`,
-`Caster binary/F857.1.evidence.md`), and the click handler selects a unit only when
-`UnitCombatMovesLeft` is above 0 (`$006D3A22..$006D3A29`, `Caster binary/F521.evidence.md`). The
-port has no such test, so a CoM2 attacker in Black Sleep still makes its click (Hell Hounds
-against War Bears: 16.000 to the attacker), where the DOS versions refuse. Port the test with the
-click's refusal naming it, as CLAUDE.md's movement-left Ruling says.
-
 ## F885 — CoM2 fixtures for the unstated fields
 
 Approved 2026-11-04 by the user in conversation. Category: **other**. Under
@@ -393,7 +381,7 @@ body; the click's combat enchantments are both preparations' (`click_combat_ench
 
 What remains (re-scoped 2026-11-04 by the user; Exaltation is F890): Web, whose `CombatSpellEffect`
 arm (`$005CA12D..$005CA193`) is not ported and whose `webleft` the click does not read (on card A,
-`CombatEndTurn` leaves a webbed unit's `combatattacksdone` 2). Needs F888's moves test.
+`CombatEndTurn` leaves a webbed unit's `combatattacksdone` 2).
 
 ## F890 — CoM2 Exaltation
 
