@@ -19,7 +19,6 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F870** | CoM2: whether card A's summon and returns are cast in card A's half-turn (decision), then the port follows. Category: faithfulness. |
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
 | 3 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Category: faithfulness. |
 | 4 | **F859** | CoM2 combat start: the pre-click `CETProcess` Ruling ported, and the arms the supported cards do not reach. Category: faithfulness. |
@@ -224,21 +223,6 @@ The ported paths through family J are reviewed in `Caster binary/F868.evidence.m
 family G's reads (its group-10 store by `attackerturn`, `native/caster/combat_spells.c`), the Wall
 of Fire/Darkness `MainCaster <> 0` branches once ported, and, once CoM2 offers the Overland defender control, `nonlaircombat`'s
 Stops B and C and `CETProcess` phase 4's `Defender <> 0` scaling.
-
-## F870 — CoM2 card A's combat requests in its half-turn
-
-Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. CLAUDE.md's Rulings
-(user, 2026-10-28): the combat requests whose caster is card A's side are cast in card A's
-half-turn, after its `CombatEndTurn` and before the click. The runner casts card A's side's combat
-requests, and its recasts after a return, after that `CombatEndTurn` and its end-of-turn phases
-(`run_card_a_half_turn`, `native/caster/requests.c`); `tools/caster_oracle.py` does the same.
-
-What remains is a decision. A Combat Summoned card A's summon and card A's Raise Dead and Animate
-Dead are casts of card A's side, but still run before that `CombatEndTurn` (`run_combat_stage`).
-Round 1 opens with card B's side's half-turn (`F459.10b.evidence.md`), so moving them into card A's
-half-turn puts card B's side's curses on that unit before the summon creates it or the return
-brings it back, against the Rulings' "after the summon" and "curses last, after every
-conversion".
 
 ## F872 — the UI suites run CoM2
 
