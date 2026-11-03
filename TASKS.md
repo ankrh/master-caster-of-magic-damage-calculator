@@ -20,6 +20,7 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
+| 2a | **F888** | A CoM2 attacker with no moves left at the click is refused, by the click handler's moves test. Category: faithfulness. |
 | 3 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
 | 11 | **F879** | CoM2 Dark Force: its pre-click damage, then the custom-card control. Category: decision. |
 | 12 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
@@ -204,6 +205,17 @@ invalidates the attack instrument's cache.
 Re-scoped 2026-11-04 by the user (from F878): once the attack oracle states a city, check the CoM2
 city clicks against the game, Wall of Fire's `DamageSpell` path among them; until then
 `tools/caster_attack_compare.js` skips every fixture with a combat city.
+
+## F888 — CoM2 click handler's moves test
+
+Approved 2026-11-04 by the user in conversation. Category: **faithfulness**. `CombatEndTurn`'s
+reset gives a unit of the starting side zero moves when it is webbed, in Black Sleep, combat
+Stasis, Buried or Frozen, or confused with effect 1 (`$005BC0F0..$005BC398`,
+`Caster binary/F857.1.evidence.md`), and the click handler selects a unit only when
+`UnitCombatMovesLeft` is above 0 (`$006D3A22..$006D3A29`, `Caster binary/F521.evidence.md`). The
+port has no such test, so a CoM2 attacker in Black Sleep still makes its click (Hell Hounds
+against War Bears: 16.000 to the attacker), where the DOS versions refuse. Port the test with the
+click's refusal naming it, as CLAUDE.md's movement-left Ruling says.
 
 ## F885 — CoM2 fixtures for the unstated fields
 
