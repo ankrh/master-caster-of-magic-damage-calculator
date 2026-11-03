@@ -20,13 +20,13 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
-| 3 | **F859** | CoM2 combat start: the pre-click `CETProcess` Ruling ported, and the arms the supported cards do not reach. Category: faithfulness. |
 | 4 | **F872** | The UI suites run CoM2 cases. Category: other. |
 | 5 | **F873** | CoM2 drowning decided in the port, replacing the translation's water refusal. Category: faithfulness. |
 | 6 | **F874** | CoM2's Ally has Wind Walking control. Category: faithfulness. |
 | 7 | **F877** | CoM2 roster cards state their modern ranged, thrown and breath values. Category: faithfulness. |
 | 8 | **F460** | CoM2's city-build Ruling and Werewolves cards on water. Category: faithfulness. |
 | 9 | **F878** | CoM2 city combat. Needs F460. Category: faithfulness. |
+| 9a | **F859** | CoM2 combat start with card A's side the strategic defender. Needs F878. Category: faithfulness. |
 | 10 | **F868** | `nonlaircombat`'s Stops B and C checked once CoM2 offers the Overland defender control. Needs F878. Category: faithfulness. |
 | 11 | **F879** | CoM2 Dark Force: its pre-click damage, then the custom-card control. Category: decision. |
 | 12 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
@@ -198,14 +198,11 @@ effect; citations are under `Reference docs/Caster binary/`.
 Approved 2026-10-25 by the user in conversation. Category: **faithfulness**. As F455.3 for CoM 1:
 the combat-start schedule the F459 evidence reconstructs (`Caster binary/F459.1.evidence.md` and
 its sequels), ported, so the click reads the records it leaves. The schedule card A's side's
-click follows as the strategic attacker is in `native/caster/combat_start.c`. What remains: the
-Ruling that a pre-click `CETProcess` phase that would deal damage or heal is taken as not firing
-(user, 2026-10-28), which today halts instead; card A's side as the strategic defender, with the
-Overland defender control (whether its first `CombatEndTurn` runs before the requests,
-undecided); a city on the combat square (F878); and the arms only a stated effect reaches (Mana
-Leak, the turn limit, `Insidewalls`). Out of scope (user, 2026-10-28): the fortress's lightning and
-`GD.Difficulty`, Call the Wild's lair removal, Confusion's roll; Sky Fires is Fate Mastery's pass,
-which CoM2 does not offer; Pandora's Box waits on heroes.
+click follows as the strategic attacker is in `native/caster/combat_start.c`. What remains:
+card A's side as the strategic defender, with F878's Overland defender control (whether its
+first `CombatEndTurn` runs before the requests, undecided). Out of scope (user, 2026-10-28): the
+fortress's lightning and `GD.Difficulty`, Call the Wild's lair removal, Confusion's roll; Sky
+Fires is Fate Mastery's pass, which CoM2 does not offer; Pandora's Box waits on heroes.
 
 ## F868 — CoM2 human-versus-computer review
 
@@ -282,7 +279,7 @@ Fire's click path (`DamageSpell`) has never been checked against the game. Needs
 
 Approved 2026-10-28 by the user in conversation. Category: **decision**. Dark Force adds To hit and
 To block in `RecalculateUnits` (`native/caster/recalculate.c`:636), but `CombatEndTurn` also deals
-Dark Force damage before the click (`combat_start.c`:503, NOT_PORTED), which the pre-click
+Dark Force damage before the click (`combat_start.c`:510, NOT_PORTED), which the pre-click
 `CETProcess` Ruling does not cover. Decide how that damage meets Damage Taken, then port it and
 offer the custom card's Dark Force key.
 

@@ -254,9 +254,8 @@ function casterCustomSection(state, version) {
 }
 
 // The support tables. CoM2's module creates a unit through `NewUnit` and its recalculation, and runs
-// the combat start before card A's side's click (native/caster/combat_start.c); it prepares no unit
-// yet, since a unit with a healing aura or a Dark Force reaches an end-of-turn routine it does not
-// port. Its table's other rows state what its translation executes:
+// the combat start before card A's side's click (native/caster/combat_start.c). Its table's rows
+// state what its translation executes:
 // roster cards that are no hero, custom cards, the four levels a unit that is no hero reaches by
 // experience, Normal weapons and armor, and a Werewolves card on land (`werewolves`); a
 // city's grants wait on the city-build Ruling's CoM2 form. The Lycanthropy cast that makes a

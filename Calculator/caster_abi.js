@@ -150,8 +150,9 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 //   Lionheart, Blazing March, Breakthrough, Entangle and Terror magnitudes
 //   (`Units.RecalculateUnits.pas`, region c); `@Vars@MaxCombatEnchantments` and
 //   `@Vars@ShipNonCorporealWalk`, which `CombatInitialize` and `InitIncombatStatus` read
-//   (`F459.1.evidence.md`, R10, R13); and `@Vars@ImmolationWebBurn` and
-//   `@Vars@HerbMasteryCombatHeal`, which `CombatEndTurn` reads (`F857.1.evidence.md`);
+//   (`F459.1.evidence.md`, R10, R13); and `@Vars@ImmolationWebBurn`,
+//   `@Vars@HerbMasteryCombatHeal` and `@Vars@ManaLeakMpDrainFromUnit`, which `CombatEndTurn` reads
+//   (`F857.1.evidence.md`);
 //   `@Vars@RoadCompleted`, `GenerateCombatTerrain`'s road gate (`F459.4.evidence.md`);
 //   `@Vars@Maxspells`, which `UnitEnchantmentToSpellID` reads (F856.1.evidence.md); and the globals the click's
 //   routines read (`Combat.ApplyAttack.pas`, `Combat.ResolutionHelpers.pas` and
@@ -228,7 +229,8 @@ const CASTER_NATIVE_VARS = (() => {
       'BreakthroughAttackBonus', 'BreakthroughDefenseBonus', 'BreakthroughAttackBonus2',
       'BreakthroughDefenseBonus2', 'BreakthroughAttackBonus3', 'BreakthroughDefenseBonus3',
       'EntangleMovePenalty', 'TerrorHitchancePenalty', 'MaxCombatEnchantments',
-      'ShipNonCorporealWalk', 'ImmolationWebBurn', 'HerbMasteryCombatHeal', 'RoadCompleted'].map(name =>
+      'ShipNonCorporealWalk', 'ImmolationWebBurn', 'HerbMasteryCombatHeal',
+      'ManaLeakMpDrainFromUnit', 'RoadCompleted'].map(name =>
       [`VAR_${name.toUpperCase()}`, scalar(`@Vars@${name}`)])),
     ...Object.fromEntries(['PoisonSavePenalty', 'DoomDamagePercentage', 'SupernaturalStarts',
       'SupernaturalRatio', 'MysticSurgeToDefPenalty', 'BlurDamageReduction',

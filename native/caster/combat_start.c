@@ -4,10 +4,13 @@
 // half-turn start `@Combat@CombatEndTurn` (F857.1.evidence.md) and the end-of-turn phases
 // `@Combat@CETProcess` (F459.10.evidence.md) that run before card A's side's click
 // (F459.8.evidence.md, *Which half-turn holds the click*), with the predicates they read; it runs
-// `Combatheal` and `CanHealNaturally` as the click does (native/caster/frontier_state.c). A write
+// `Combatheal` as the click does (native/caster/frontier_state.c). A write
 // the game makes to a global no ported routine reads (the screen, the dialogs, the AI's and the
 // animations' state) is not made; each such site is named where it stands.
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
+
+// `@Combat@Insidewalls(u)`, defined with the click's tests (native/caster/click.c).
+static int Insidewalls(CasterEngineState *g,int64_t u);
 
 // `@Units@Seaworthy(i)` ($005A8760..$005A886E, F459.1.evidence.md R15): calculated flying,
 // Sailing, Water Walking, Wind Walking or Non-Corporeal.
@@ -370,24 +373,10 @@ static void ContinueAttacking(CasterEngineState *g){
   Normalcombat(g);                                              // $00594747
 }
 
-// `@Combat@CGADEnemy` ($005BD25C..$005BD284, F857.1.evidence.md) and `@Combat@CombatturnPlayer`
-// ($005B0EEC..$005B0F1A, F459.8.evidence.md T5): the side of `CD.CombatEnchantments` that is not
-// the moving side's, and the moving side's player.
+// `@Combat@CGADEnemy` ($005BD25C..$005BD284, F857.1.evidence.md): the side of
+// `CD.CombatEnchantments` that is not the moving side's.
 static int64_t CGADEnemy(const CasterEngineState *g){
   return g->CD.attackerturn?CG_DEFENDER:CG_ATTACKER;            // $005BD26C
-}
-static int64_t CombatturnPlayer(const CasterEngineState *g){
-  return g->CD.attackerturn?g->Vars.Attacker:g->Vars.Defender;  // $005B0EFC
-}
-
-// `@Combat@ValidHealingAuraTarget(j, w)` ($005BD0D4..$005BD25B, F459.10b.evidence.md T2): a living
-// unit of w in combat, not Fantastic, with recoverable damage, that can heal.
-static int ValidHealingAuraTarget(CasterEngineState *g,int64_t j,int64_t w){
-  const Rec_BaseUnits *b=base_unit(g,j);
-  const Rec_Units *u=calc_unit(g,j);
-  return b->incombat&&!b->dead&&u->owner==w&&!b->Fantastic       // $005BD104..$005BD19D
-    &&b->Totaldamage-b->Irrecoverabledamage>0                   // $005BD204
-    &&u->race!=RC_NO_HEAL&&CanHealNaturally(g,j);               // $005BD235, $005BD242
 }
 
 // `@Combat@CombatEndTurn` ($005BB9DC..$005BCC04, F857.1.evidence.md): the other side's half-turn
@@ -415,15 +404,32 @@ static void CombatEndTurn(CasterEngineState *g){
       PUT(b,confusioneffect,0,CAUSE_TURN_START,0x005BBBBA);     // $005BBB66, $005BBB94
   }
   const int64_t i=CGADEnemy(g);                                 // $005BBBCE
+  // The other side's Mana Leak drains the moving side's units: their mana, and a shot of a
+  // magical ranged attack, with the ranged attack gone once the shots are below zero. Its drain
+  // of the moving player's wizard mana ($005BBE0C..$005BBE6C) is not made: no ported routine
+  // reads a wizard's mana.
   if(CombatEnchantment(g,i,CG_MANA_LEAK)>0)                     // $005BBBFD
-    NOT_PORTED("CombatEndTurn's Mana Leak drains ($005BBC03..$005BBE70)");
+    for(int64_t j=1;j<=g->GD.Maxunits;j++){                     // $005BBC10..$005BBE06
+      Rec_BaseUnits *b=base_unit(g,j);
+      Rec_Units *u=calc_unit(g,j);
+      if(!b->incombat||u->owner!=activeplayer)continue;         // $005BBC4C, $005BBC81
+      if(u->maxmp>0)                                            // $005BBCB4
+        PUT(b,mp,checked_smallint(Max(0,b->mp-VAR_MANALEAKMPDRAINFROMUNIT),"CombatEndTurn: "
+          "the mana left fails its SmallInt range ($005BBD36)."),CAUSE_MANA_LEAK,0x005BBD36);
+      if(Ismagicalranged(u->rangedtype))                        // $005BBD69
+        PUT(b,ammo,checked_add(b->ammo,-1,"CombatEndTurn: the shots left overflow ($005BBD96)."),
+          CAUSE_MANA_LEAK,0x005BBD96);
+      if(b->ammo<0)PUT(u,rangedtype,0,CAUSE_MANA_LEAK,0x005BBDF9);  // $005BBDD1
+    }
   // The attacker's units inside the walls count towards the destruction when the defender's
   // half-turn starts.
   if(!cd->attackerturn)                                         // $005BBE7C
     for(int64_t j=1;j<=g->GD.Maxunits;j++){                     // $005BBE8F..$005BBF52
       const Rec_BaseUnits *b=base_unit(g,j);
-      if(b->incombat&&calc_unit(g,j)->owner==g->Vars.Attacker&&!b->dead)  // $005BBECB, $005BBF01,
-        NOT_PORTED("CombatEndTurn's Insidewalls test ($005BBF34)");  // $005BBF2F
+      if(b->incombat&&calc_unit(g,j)->owner==g->Vars.Attacker&&!b->dead  // $005BBECB, $005BBF01,
+         &&Insidewalls(g,j))                                    // $005BBF2F, $005BBF3B
+        PUT(&g->Vars,Destructionrate,checked_add(g->Vars.Destructionrate,1,"CombatEndTurn: the "
+          "destruction rate overflows ($005BBF42)."),CAUSE_TURN_START,0x005BBF42);
     }
   // The moving side's units: their moves, attacks and suppression reset, then no moves for an
   // immobile or confused unit.
@@ -508,14 +514,16 @@ static void CombatEndTurn(CasterEngineState *g){
   PUT(cd,CombatEndPhase,1,CAUSE_TURN_START,0x005BCBE4);
 }
 
-// `@Combat@CETProcess` ($005BD2AC..$005BE154, F459.10.evidence.md): one end-of-turn phase, of
-// the side `i` that is not moving and the moving player `w`. A phase whose effect fires sets its
-// trigger and returns without advancing; its effect is an animation's, which is not ported.
+// `@Combat@CETProcess` ($005BD2AC..$005BE154, F459.10.evidence.md): one end-of-turn phase. A
+// phase whose effect fires sets its trigger, or moves a vortex, and returns without advancing, and
+// an animation deals its damage or heals (F459.10c.evidence.md, *Result*). Each phase that would
+// deal damage or heal before the click is taken as not firing (CLAUDE.md, *Rulings*): it advances
+// as its gate's failing branch does, at that branch's site, and its gate's reads, of the side `i`
+// that is not moving (`CGADEnemy`, $005BD2D8) and the moving player `w` (`CombatturnPlayer`,
+// $005BD2E0), are not made.
 static void CETProcess(CasterEngineState *g){
   ROUTINE();
   Rec_CD *cd=&g->CD;
-  const int64_t i=CGADEnemy(g);                                 // $005BD2D8
-  const int64_t w=CombatturnPlayer(g);                          // $005BD2E0
   #define NEXT_PHASE(address) PUT(cd,CombatEndPhase,checked_add(cd->CombatEndPhase,1, \
     "CETProcess: the phase overflows."),CAUSE_END_OF_TURN_PHASE,address)
   switch(cd->CombatEndPhase){                                   // $005BD2ED..$005BD2F6
@@ -523,44 +531,39 @@ static void CETProcess(CasterEngineState *g){
       PUT(cd,VortexCounter,1,CAUSE_END_OF_TURN_PHASE,0x005BD32C);
       PUT(cd,VortexStepCounter,0,CAUSE_END_OF_TURN_PHASE,0x005BD33D);
       PUT(cd,HadesID,0,CAUSE_END_OF_TURN_PHASE,0x005BD34A);
-      // `Callligcounter := Random(3) + 3` ($005BD355, $005BD36A) is not made: only phase 5 reads
-      // it, which zeroes it first unless side i holds Call Lightning, and halts if it does.
+      // `Callligcounter := Random(3) + 3` ($005BD355, $005BD36A) is not made: only phase 5's
+      // Call Lightning reads it.
       NEXT_PHASE(0x005BD375);
       break;
     case 2:
-      if(cd->NofVortex[i-1]>=cd->VortexCounter)                 // $005BD3A1..$005BD3B4
-        NOT_PORTED("CETProcess phase 2's MoveVortex ($005BD3B6)");
+      // `MoveVortex` ($005BD3B6): side i's vortices move and damage the units they meet
+      // (`Vortexdamage`) while `NofVortex[i] >= VortexCounter` ($005BD3A1..$005BD3B4). Not firing.
       NEXT_PHASE(0x005BD3C5);
       break;
     case 3:
-      if(CombatEnchantment(g,i,CG_GATE_OF_HADES)>0&&cd->HadesID<g->GD.Maxunits)  // $005BD3FB,
-        NOT_PORTED("CETProcess phase 3's Gate of Hades scan ($005BD426..$005BD5CD)");  // $005BD420
+      // Gate of Hades: while side i holds it and `HadesID < Maxunits` ($005BD3FB, $005BD420), the
+      // scan rolls the figures of w's units for the damage its animation deals
+      // ($005BD426..$005BD5CD). Not firing.
       NEXT_PHASE(0x005BD5DD);
       break;
-    case 4:{
-      int64_t c=cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);  // $005BD60B
+    case 4:
+      // `c := cityontile(...)` ($005BD60B) is read only by the fortress lightning's gate.
       if(g->Vars.Defender==NEUTRAL_PLAYER){NEXT_PHASE(0x005BD894);break;}  // $005BD618
       // The fortress lightning's strength and turns: `CastingskillCombat(Defender)`, the
       // `FortLigScript` with the defender's skill and player ($005BD628..$005BD6CC) and, for a
       // defender other than player 0, the scaling by `AILightningMultiplier[GD.Difficulty]`
-      // ($005BD6EF..$005BD71A). They read the defender's skill points and buildings and the game's
-      // difficulty, which no control states, and only the gate's fortress arm reads what they
-      // compute.
-      if(c>0)
-        SUPPORT_GAP("CETProcess phase 4: the fortress lightning of a city on the combat square "
-          "reads the defender's casting skill and the game's difficulty, which no control "
-          "states ($005BD628..$005BD71A).");
-      // With no city on the combat square `c > 0` fails the gate before anything they computed
-      // is read, so they are not made.
+      // ($005BD6EF..$005BD71A). Only the fortress lightning reads what they compute, so they are
+      // not made.
       RecalculateUnits(g,1,-1,-1,-1);                           // $005BD6DB
-      NEXT_PHASE(0x005BD878);                                   // $005BD71D
+      // The fortress lightning, at a unit not the defender's, from a city with a fortress on the
+      // combat square ($005BD71D..$005BD776). Not firing.
+      NEXT_PHASE(0x005BD878);
       break;
-    }
     case 5:
-      // `Callligcounter := 0` ($005BD8DB) is not made (phase 1).
-      if(CombatEnchantment(g,i,CG_CALL_LIGHTNING)>0)            // $005BD8CA
-        NOT_PORTED("CETProcess phase 5's Call Lightning ($005BD8E6..$005BD99C)");
-      NEXT_PHASE(0x005BD9B8);                                   // $005BD8ED
+      // Call Lightning: while side i holds it ($005BD8CA), its bolts strike
+      // ($005BD8E6..$005BD99C). Not firing. `Callligcounter := 0` ($005BD8DB) is not made
+      // (phase 1).
+      NEXT_PHASE(0x005BD9B8);
       break;
     case 6:
       NEXT_PHASE(0x005BD9D4);
@@ -573,32 +576,17 @@ static void CETProcess(CasterEngineState *g){
             "decides ($005BDA68..$005BDD7C).");
       }
       break;
-    case 7:{
-      int fire=0;                                               // $005BDDAF
-      for(int64_t j=1;j<=3;j++){                                // $005BDDB3..$005BDE17
-        const int64_t s=3-i;
-        if(s<1||s>2)HALT("CETProcess: Skyfire's side is outside its [1..2].");
-        if(cd->Skyfire[(s-1)*3+j-1]==cd->Turn)fire=1;           // $005BDDF7, $005BDE04
-      }
-      if(fire)NOT_PORTED("CETProcess phase 7's Sky Fires ($005BDE1D..$005BDECC)");  // $005BDE19
+    case 7:
+      // Sky Fires: on a turn side 3 - i's schedule holds (`Skyfire[3 - i, j] = Turn`,
+      // $005BDDB3..$005BDE19), a bolt strikes ($005BDE1D..$005BDECC). Not firing.
       NEXT_PHASE(0x005BDEE8);
       break;
-    }
-    case 8:{
-      int64_t k=0;                                              // $005BDF01
-      for(int64_t j=1;j<=g->GD.Maxunits;j++){                   // $005BDF09..$005BDFF0
-        const Rec_BaseUnits *b=base_unit(g,j);
-        const Rec_Units *u=calc_unit(g,j);
-        if(b->incombat&&!b->dead&&u->owner==w&&u->healingaura)k++;  // $005BDF45..$005BDFE0
-      }
-      if(k==0){NEXT_PHASE(0x005BE002);break;}                   // $005BDFF7
-      k=0;                                                      // $005BE01B
-      for(int64_t j=1;j<=g->GD.Maxunits;j++)                    // $005BE023..$005BE052
-        if(ValidHealingAuraTarget(g,j,w))k++;                   // $005BE03D
-      if(k==0){NEXT_PHASE(0x005BE064);break;}                   // $005BE059
-      NOT_PORTED("CETProcess phase 8's healing aura, HealingAuraEffect ($005BE079)");
+    case 8:
+      // The healing aura: where w has a unit with a healing aura and a unit
+      // `ValidHealingAuraTarget` admits ($005BDF01..$005BE059), `HealingAuraEffect` heals
+      // ($005BE079). Not firing.
+      NEXT_PHASE(0x005BE064);
       break;
-    }
     default:                                                    // entry 0, and above 8
       PUT(cd,CombatEndPhase,0,CAUSE_END_OF_TURN_PHASE,0x005BE085);
       RecalculateUnits(g,1,-1,-1,-1);                           // $005BE095

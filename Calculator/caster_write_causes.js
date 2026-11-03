@@ -154,7 +154,7 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   // The combat start (`F459.1.evidence.md`, `F459.6.evidence.md`): the combat's own state and its
   // participants, the starting squares and what they restore, and each half-turn's start
   // (`CombatEndTurn`, `F857.1.evidence.md`) with its end-of-turn phases (`CETProcess`,
-  // `F459.10.evidence.md`) and the regeneration heal it makes (`Combatheal`).
+  // `F459.10.evidence.md`), the regeneration heal it makes (`Combatheal`) and its Mana Leak drains.
   { key: 'combatSetup', kind: 'reset', label: 'Combat start' },
   { key: 'combatParticipant', kind: 'reset', label: 'Takes part in the combat' },
   { key: 'startingPosition', kind: 'reset', label: 'Starting position' },
@@ -163,6 +163,7 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   { key: 'combatHeal', kind: 'change', label: 'Regeneration heal' },
   { key: 'webBurn', kind: 'change', label: 'Web burnt' },
   { key: 'frozenCleared', kind: 'reset', label: 'Frozen ends' },
+  { key: 'manaLeak', kind: 'change', label: 'Mana Leak' },
   // Translation-stated values.
   { key: 'card', kind: 'stated', label: 'Card' },
   { key: 'globals', kind: 'stated', label: 'Globals' },

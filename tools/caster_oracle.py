@@ -99,8 +99,17 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      one player 0's, in round 2. Each `CombatEndTurn` is followed by the `@Combat@CETProcess`
      phases ($5BD2AC), one call per frame as `@Ui@ProcessUI` makes them while
      `CD.CombatEndPhase > 0` (`F459.10.evidence.md`), until the phase returns to 0. A phase that
-     fires sets a trigger and returns without advancing; its effect and its advance are made by
-     an animation (`F459.10c.evidence.md`), which the instrument does not run, so a phase that
+     fires sets a trigger, or moves a vortex, and returns without advancing; its damage or healing
+     and its advance are made by an animation (`F459.10c.evidence.md`), which the instrument does
+     not run. CLAUDE.md, Rulings: a phase before the click that would deal damage or heal is taken
+     as not firing. So `CD.CombatEndPhase` is advanced in place of the call where the phase's gate
+     admits its effect: phase 2 (`NofVortex[i] >= VortexCounter`, $5BD3A1), 3 (side i's Gate of
+     Hades and `HadesID < Maxunits`, $5BD3FB, $5BD420), 5 (side i's Call Lightning and
+     `Callligcounter > 0`, $5BD8CA, $5BD8E6) and 7 (`Skyfire[3 - i, j] = Turn`, $5BDDF7), with i
+     `CGADEnemy`; and phases 4 and 8, whose gates read routines (`fortress`, the `FortLigScript`,
+     `ValidHealingAuraTarget`), are called, and where one returns without advancing its trigger
+     (`FortressLightningTrigger`, `HealingAuraTrigger`) is cleared, phase 4's `SpellTargetUnit`,
+     `SpellTargetX` and `SpellTargetY` are restored, and the phase is advanced. Another phase that
      does not advance halts, naming it. Phase 4 reads `GD.Difficulty` (GD+0, 1..9, $5BD6EF) for
      a computer defender, which startup leaves 0: the spec states it as "difficulty". Unstated,
      CONVENTION with no city on the combat tile it reads 1 for that call and 0 again after it:
@@ -148,9 +157,11 @@ In the combat's own passes (steps 9 and 10), CONVENTION:
   - `CombatEndTurn`'s Terror roll (its `ResistanceRoll`, returning to $5BC741) takes face 0, the
     CoM2 Ruling that every Terror cower roll before the click is resisted;
   - phase 1's `Callligcounter := Random(3) + 3` ($5BD355) takes face 0: only Call Lightning's
-    bolts read the counter, and its firing phase halts;
+    bolts read the counter, and they do not fire;
   - phase 6's `Random(2) = 1` ($5BDA68) takes face 0 for a unit whose `PandoraBoxBudget` is
     below 30, where the conjunction's next test fails whatever the face;
+  - `SetCallLightningtarget`'s target draw ($5B1088), which only phase 4's fortress lightning
+    makes before the click, takes face 0: the lightning does not fire, and its target is restored;
   - every other draw takes the next value of the combat's "draws".
 A draw with no value left halts, naming its caller; so does a draw outside a request and these
 passes. Warlord's `EnterCombat.CAS` draws none. Warlord's first-turn combat-map blocks,
@@ -260,6 +271,19 @@ CITY_ENCHANTMENTS = 100
 CD_TURN = 0x44DC               # dword, := 1 by `Normalcombat` ($5BE6FF)
 CD_ATTACKERTURN = 0x44E4       # byte, flipped by `CombatEndTurn` ($5BBA1E)
 CD_END_PHASE = 0x4520          # dword `CombatEndPhase`, := 1 by `CombatEndTurn` ($5BCBE4)
+# The fields the gates of the phases that would deal damage or heal read (`F459.10.evidence.md`).
+CD_HADES_ID = 0x4524
+CD_CALLLIG_COUNTER = 0x4530
+CD_VORTEX_COUNTER = 0x4534
+CD_NOF_VORTEX = 0x4538         # NofVortex[s] at + s*4, s in 1..2
+CD_SKYFIRE = 0x458C            # Skyfire[s, k] at + 12*s + 4*k, s in 1..2, k in 1..3
+CG_GATE_OF_HADES = 14
+CG_CALL_LIGHTNING = 1
+# The pointer cells of the phases' triggers and of the target `SetCallLightningtarget` stores.
+P_FORTRESS_LIGHTNING_TRIGGER = 0x7098F4
+P_HEALING_AURA_TRIGGER = 0x709ADC
+P_SPELL_TARGET_X = 0x7085B8
+P_SPELL_TARGET_Y = 0x7082F8
 DIFFICULTY = 0x0
 DIFFICULTIES = range(1, 10)    # `AILightningMultiplier[1..9]`, range-checked at $5BD6F3
 END_PHASE_CALLS = 20           # bound on `CETProcess` calls per `CombatEndTurn`; each advances
@@ -269,6 +293,7 @@ TERRAIN_RET = 0x541BE2
 # return address of the `Random` call, or of the `ResistanceRoll` call for the Terror roll.
 TERROR_ROLL_RETURN = 0x5BC741  # `CombatEndTurn`'s `ResistanceRoll` call at $5BC73C
 CALLLIG_RETURN = 0x5BD35A      # phase 1, `Random(3)` at $5BD355
+LIGHTNING_TARGET_RETURN = 0x5B108D  # `SetCallLightningtarget`'s `Random(j)` at $5B1088
 PANDORA_RETURN = 0x5BDA6D      # phase 6, `Random(2)` at $5BDA68; the unit `i` is CETProcess's [ebp-8]
 PANDORA_MIN = 30               # `PandoraBoxBudget >= 30` ($5BDA98)
 
@@ -421,6 +446,8 @@ class Oracle:
                 value, why = 0, ' (Terror roll resisted)'
             elif ret == CALLLIG_RETURN:
                 value, why = 0, ' (Callligcounter)'
+            elif ret == LIGHTNING_TARGET_RETURN:
+                value, why = 0, ' (the fortress lightning, not firing)'
             elif ret == PANDORA_RETURN and read_field(
                     m, self.base(m.i32(ebp - 8)), 'PandoraBoxBudget') < PANDORA_MIN:
                 value, why = 0, ' (PandoraBoxBudget below 30)'
@@ -647,10 +674,21 @@ class Oracle:
                     m.write(self.gd + DIFFICULTY, bytes([DIFFICULTIES[0]]))
                     self.trace.append('CONVENTION GD.Difficulty := 1 for phase 4, whose product '
                                       'the test `c > 0` ($5BD71D) leaves unread without a city')
+                if self.gate_admits(phase):
+                    self.advance_phase(phase)
+                    continue
+                targets = [m.u32(self.g(p)) for p in (P_TARGET, P_SPELL_TARGET_X, P_SPELL_TARGET_Y)]
                 self.call('@Combat@CETProcess')
                 if stand_in:
                     m.write(self.gd + DIFFICULTY, b'\0')
-                if self.cd(CD_END_PHASE) == phase:
+                if self.cd(CD_END_PHASE) == phase and phase in (4, 8):
+                    m.write(self.g(P_FORTRESS_LIGHTNING_TRIGGER if phase == 4
+                                   else P_HEALING_AURA_TRIGGER), b'\0')
+                    if phase == 4:
+                        for p, v in zip((P_TARGET, P_SPELL_TARGET_X, P_SPELL_TARGET_Y), targets):
+                            m.w32(self.g(p), v)
+                    self.advance_phase(phase)
+                elif self.cd(CD_END_PHASE) == phase:
                     raise SystemExit(f'CETProcess phase {phase} fired: its effect and its advance '
                                      'wait on an animation the instrument does not run '
                                      '(F459.10, F459.10c)')
@@ -659,6 +697,27 @@ class Oracle:
         finally:
             self.passes = None
         self.trace.append(f'CD.Turn {self.cd(CD_TURN)}, attackerturn {self.cd(CD_ATTACKERTURN, 1)}')
+
+    def gate_admits(self, phase):
+        """Whether phase 2, 3, 5 or 7's gate admits its damage (step 10)."""
+        i = 1 if self.cd(CD_ATTACKERTURN, 1) else 2
+        enchantment = lambda k: self.cd((i - 1) * SIDE_STRIDE + (k - 1) * 4)
+        if phase == 2:
+            return self.cd(CD_NOF_VORTEX + i * 4) >= self.cd(CD_VORTEX_COUNTER)
+        if phase == 3:
+            return enchantment(CG_GATE_OF_HADES) > 0 and self.cd(CD_HADES_ID) < self.maxunits()
+        if phase == 5:
+            return enchantment(CG_CALL_LIGHTNING) > 0 and self.cd(CD_CALLLIG_COUNTER) > 0
+        if phase == 7:
+            return any(self.cd(CD_SKYFIRE + 12 * (3 - i) + 4 * k) == self.cd(CD_TURN)
+                       for k in (1, 2, 3))
+        return False
+
+    def advance_phase(self, phase):
+        """A phase that would deal damage or heal, taken as not firing (step 10)."""
+        self.m.w32(self.g(P_COMBAT_STATE) + CD_END_PHASE, phase + 1)
+        self.trace.append(f'RULING CETProcess phase {phase} not firing: CD.CombatEndPhase := '
+                          f'{phase + 1}')
 
     def click_records(self, units, slots):
         """Step 12."""

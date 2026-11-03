@@ -29,7 +29,7 @@ movement, upkeep, overland orders or AI is not combat-relevant. Audit of 2026-10
 | `Bloodsucker` | the click's Blood Sucker call | Blood Sucker |
 | `LightningResist`, `Lucky`, `LargeShield`, `LongRange`, `FirstStrike`, `NegateFirstStrike`, `ArmorPiercing`, `Doom`, `Illusion`, `Supernatural`, `Fear`, `Immolation`, `Invisibility`, `CreateUndead`, `Fantastic` | `RecalculateUnits`, `ApplyAttack`, the click | one control each |
 | the immunities (`Fire`, `Stoning`, `Missile`, `Illusion`, `Cold`, `Magic`, `Death`, `Poison`, `Weapon`) | `ApplyAttack`, the target screens | one control each; Cold Immunity is read only against a Cold spell and is not offered |
-| `DarkForce` | `RecalculateUnits` +10% To hit and To block (`recalculate.c`:636); `CombatEndTurn`'s damage is not ported (`combat_start.c`:503) | none (see below) |
+| `DarkForce` | `RecalculateUnits` +10% To hit and To block (`recalculate.c`:636); `CombatEndTurn`'s damage is not ported (`combat_start.c`:510) | none (see below) |
 | `Moves` | Flight's target screen C15 (`spelltargeting.c`:319), combat moves | none: 1 by Ruling |
 | `Ammo` | the ranged admission (`> 0`) | none: 4 by Ruling |
 
