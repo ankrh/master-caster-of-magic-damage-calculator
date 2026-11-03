@@ -101,11 +101,11 @@ static int64_t lair_on_tile(const CasterEngineState *g,int64_t p,int64_t x,int64
 
 // --- The statements ---
 
-// The square a unit no city built is created on and the combat is fought on
-// (Calculator/caster_translate.js, conventions).
-#define UNCITIED_PLANE 1
-#define UNCITIED_X 10
-#define UNCITIED_Y 10
+// The combat square, on which a unit no city built is created and to which a unit the stated city
+// built has moved (Calculator/caster_translate.js, conventions).
+#define COMBAT_PLANE 1
+#define COMBAT_X 10
+#define COMBAT_Y 10
 // MASTER.CAS's `LTOCean` and `LTGrassland`.
 #define LAND_TYPE_OCEAN 0
 #define LAND_TYPE_GRASSLAND 4
@@ -179,21 +179,20 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // native/caster/combat_start.c).
   for(int k=0;k<2;k++)g->ally_wind_walking[k]=0;
   g->ally_wind_walking[in->card]=in->ally_wind_walking;
-  if(!in->city){
-    // The unit no city built stands on the combat square, whose land type states water where
-    // the card states it and land otherwise (CLAUDE.md, *Rulings*: with no stated city, either
-    // unit's Sailing states water; without it the terrain selects no special rule): Ocean, else
-    // Grassland (conventions).
-    int32_t instance=tile_instance(UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);
-    RECORD_INIT(&g->Map[0],instance);
-    RECORD_INIT(&g->TileCityCount[0],instance);
-    RECORD_INIT(&g->NodeAuraOn[0],instance);
-    g->tile_count=1;
-    PUT_STATED(&g->Map[0],LandType,in->water?LAND_TYPE_OCEAN:LAND_TYPE_GRASSLAND,CAUSE_RULING,
-      in->water?"ruling:a card's Sailing states water":"ruling:the terrain selects no special rule");
-    return;
-  }
-  // The city that built the unit, Cities[1], and the map around it.
+  // The combat square, whose land type states water where the card states it and land otherwise
+  // (CLAUDE.md, *Rulings*: with no stated city, either unit's Sailing states water; without it the
+  // terrain selects no special rule): Ocean, else Grassland (conventions).
+  int32_t instance=tile_instance(COMBAT_PLANE,COMBAT_X,COMBAT_Y);
+  RECORD_INIT(&g->Map[0],instance);
+  RECORD_INIT(&g->TileCityCount[0],instance);
+  RECORD_INIT(&g->NodeAuraOn[0],instance);
+  g->tile_count=1;
+  PUT_STATED(&g->Map[0],LandType,in->water?LAND_TYPE_OCEAN:LAND_TYPE_GRASSLAND,CAUSE_RULING,
+    in->water?"ruling:a card's Sailing states water":"ruling:the terrain selects no special rule");
+  if(!in->city)return;
+  // The city that built the unit, Cities[1], off the combat square, and the map around it.
+  if(in->city_plane==COMBAT_PLANE&&in->city_x==COMBAT_X&&in->city_y==COMBAT_Y)
+    HALT("The preparation input states the city that built the unit on the combat square.");
   Rec_Cities *c=&g->Cities;
   PUT_STATED(c,Race,in->city_race,CAUSE_RULING,"ruling:the city that built the unit");
   PUT_STATED(c,Owner,in->city_owner,CAUSE_RULING,"ruling:the city that built the unit");
@@ -207,7 +206,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   for(int k=0;k<CASTER_CITY_ENCHANTMENTS;k++)
     PUT_STATED_AT(c,Enchantments,k,-1,CAUSE_CONVENTION,"convention:no other city enchantment");
   if(in->building_count>CASTER_CITY_BUILDINGS||in->enchantment_count>CASTER_CITY_ENCHANTMENTS
-     ||in->tile_count>CASTER_STATED_TILES)HALT("The preparation input's city lists overrun.");
+     ||in->tile_count>CASTER_STATED_TILES-1)HALT("The preparation input's city lists overrun.");
   for(int k=0;k<in->building_count;k++){
     if(in->buildings[k]<1||in->buildings[k]>CASTER_CITY_BUILDINGS)
       HALT("The preparation input names no building of the city.");
@@ -223,18 +222,20 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
     "convention:the city's plane");
   PUT_STATED_AT(&g->GD,PlaneSizeY,in->city_plane-1,in->plane_size_y,CAUSE_CONVENTION,
     "convention:the city's plane");
+  // Its tiles follow the combat square's.
   for(int k=0;k<in->tile_count;k++){
     const CasterTile *t=&in->tiles[k];
-    int32_t instance=tile_instance(t->plane,t->x,t->y);
-    for(int j=0;j<k;j++)if(g->Map[j].head.instance==instance)
+    int32_t m=k+1;
+    int32_t tile=tile_instance(t->plane,t->x,t->y);
+    for(int j=0;j<m;j++)if(g->Map[j].head.instance==tile)
       HALT("The preparation input states a tile twice.");
-    RECORD_INIT(&g->Map[k],instance);
-    RECORD_INIT(&g->TileCityCount[k],instance);
-    RECORD_INIT(&g->NodeAuraOn[k],instance);
-    g->tile_count=k+1;
-    PUT_STATED(&g->Map[k],OreType,t->ore,CAUSE_RULING,"ruling:the ore near the city");
-    PUT_STATED(&g->Map[k],Corruption,t->corrupted,CAUSE_RULING,"ruling:the ore near the city");
-    PUT_STATED(&g->TileCityCount[k],count,t->city_count,CAUSE_RULING,
+    RECORD_INIT(&g->Map[m],tile);
+    RECORD_INIT(&g->TileCityCount[m],tile);
+    RECORD_INIT(&g->NodeAuraOn[m],tile);
+    g->tile_count=m+1;
+    PUT_STATED(&g->Map[m],OreType,t->ore,CAUSE_RULING,"ruling:the ore near the city");
+    PUT_STATED(&g->Map[m],Corruption,t->corrupted,CAUSE_RULING,"ruling:the ore near the city");
+    PUT_STATED(&g->TileCityCount[m],count,t->city_count,CAUSE_RULING,
       "ruling:the ore near the city");
   }
 }

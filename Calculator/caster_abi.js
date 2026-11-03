@@ -330,7 +330,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   and that city's race, owner, plane, square, the CASTER_CITY_BUILDINGS indices of its
 //   buildings (building_count of them) and of its enchantments (enchantment_count of them, each
 //   stated with its value), and the map tiles stated around it, each its plane, square, ore and
-//   corruption (tile_count of them), with the plane sizes `PlaneSizeX`/`PlaneSizeY` of its plane;
+//   corruption (tile_count of them, at most CASTER_STATED_TILES - 1: the combat square is the
+//   engine state's first stated tile), with the plane sizes `PlaneSizeX`/`PlaneSizeY` of its plane;
 // - retorts and globals: each player's `Retorts[1..18]` and `GlobalEnchantments[1..100]`, a byte
 //   each, for the players 0..CASTER_PLAYERS-1: the cards' sides and the other holders the globals
 //   state;

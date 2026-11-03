@@ -251,8 +251,25 @@ function runCasterTranslationChecks(ctx) {
     const card = translate(states(b).b, 'b');
     assert(!card.supported && card.unsupported.some(reason => pattern.test(reason)), message);
   };
-  refused({ weapon: 'magic' }, /Weapon Magic/, "a city's weapon grant is not ported yet");
+  refused({ armor: 'orihalcon' }, /Armor Orihalcon with Weapon Normal/,
+    'no city grants Orihalcon without magic weapons');
   refused({ level: 'champion' }, /Level Champion/, 'Champion is not stated by experience');
+  // A card whose Weapon is a city's grant: its unit is built by the stated Philosopher's Stone city
+  // off the combat square, with the ore of its Weapon and Armor in range, and has moved to the
+  // combat square.
+  const built = translate(states({ weapon: 'adamantium', armor: 'orihalcon' }).b, 'b');
+  assertEqual(JSON.stringify([built.supported, built.source.city, built.source.city_owner,
+    built.source.enchantment_count, built.source.tile_count]), '[true,true,1,1,2]',
+  "Weapon Adamantium and Armor Orihalcon state the city with Philosopher's Stone and both ores");
+  const grants = read('casterNativeRun')(built.source, version).state.BaseUnits[1];
+  assertEqual(JSON.stringify([grants.EnchantmentFlags.slice(0, 4), grants.plane, grants.overlandx,
+    grants.overlandy]), '[[1,0,1,1],1,10,10]',
+  "CreateUnit.CAS grants magic weapons, Adamantium and Orihalcon, and the unit stands on the "
+    + 'combat square');
+  const bears = translate(read('presetToCardState')('casterTranslation',
+    { version, aUnitName: 'War Bears', bUnitName: 'War Bears', a: { weapon: 'magic' } }).a, 'a');
+  assertEqual(JSON.stringify([bears.supported, bears.source.city]), '[true,false]',
+    "a Fantastic row's unit is created with none of the city's grants");
   const prepared = read('engineRoutines')(version).prepareCards(states().a, states().b,
     states().globals);
   assert(['a', 'b'].every(side => prepared[side].supported), "CoM2's table prepares both units");

@@ -1409,8 +1409,36 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.weapon=magic':
-        'Keep, and the absence is the rule under test: the claim is that a material-only Magic Weapon grant cannot bypass a Ruler of Underworld defender, so the material has to be inert. `modernAttackIsMagic` answers a Ruler-of-Underworld defender from `encMagicIndependentOfMaterial` alone (combat_special_attacks.js), and this attacker\'s only EncMagic source is the material (`BaseUnits[i].EnchantmentFlags[EncMagic] or EncMithril or EncAdamant`, $00598D91), so the attack stays non-magical either way, Weapon Immunity holds and CoM 2\'s +8 (combat_effects.js) leaves 10 - 8 = 2.000. Delete that Ruler branch and the helper falls through to `encMagic` (combat_special_attacks.js), the material is admitted and this reads 10.000. version-dead is arithmetic rather than a second finding: this is the only com2_1.05.11 preset in the suite that sets a weapon material on either side.',
+        "Keep, and the absence is the rule under test: the claim is that city-built magic weapons cannot bypass a Ruler of Underworld defender, so the grant has to be inert. `ApplyMagicWeapons` (native/caster/recalculate.c) sets the calculated magic-weapon flag only where no player other than the unit's owner holds King of the Underworld ($00598E6A..$00598E96), and the defender's owner holds it, which also gives the defender Wraith Form's Weapon Immunity in combat ($0059EB17, $0059EBA3). So 10 - 8 = 2.000; cityMagicWeaponBypassesWICoM2 is the same attacker against plain Weapon Immunity and pins 10.000.",
     },
+  },
+  cityMagicWeaponBypassesWICoM2: {
+    desc: "City-built magic weapons (CoM2): the Philosopher's Stone city grants EncMagic, so 10 atk bypasses Weapon Immunity's +8 → 10.0 dmg",
+    version: V_COM2,
+    a: { atk:10, hitChance:70, hp:10, weapon: 'magic' },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
+  },
+  cityMithrilWeaponCoM2: {
+    desc: "City-built Mithril weapons (CoM2): Mithril ore in the Philosopher's Stone city's range adds 1 attack, so 10 atk vs def 0 → 11.0 dmg",
+    version: V_COM2,
+    a: { atk:10, hitChance:70, hp:10, weapon: 'mithril' },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000 },
+  },
+  cityAdamantiumWeaponCoM2: {
+    desc: "City-built Adamantium weapons (CoM2): Adamantium ore in the Philosopher's Stone city's range adds 2 attack, so 10 atk vs def 0 → 12.0 dmg",
+    version: V_COM2,
+    a: { atk:10, hitChance:70, hp:10, weapon: 'adamantium' },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.000, sdDmgToB: 0.000 },
+  },
+  cityOrihalconResBonusCoM2: {
+    desc: "City-built Orihalcon (CoM2): beside magic weapons, Orihalcon ore in range gives +1 resistance, so res 5 becomes 6 → death gaze 40% kill chance → 4 expected damage",
+    version: V_COM2,
+    a: { hp:10, abilities: { deathGaze: 0 } },
+    b: { res:5, hp:10, weapon: 'magic', armor:'orihalcon' },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 4.899 },
   },
 
   // --- Metal Fires / Flame Blade / Fiery Blade ---

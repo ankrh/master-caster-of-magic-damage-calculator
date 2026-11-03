@@ -2,8 +2,8 @@
 // (native/caster/translate.c) through the routines that create it and the combat start
 // (native/caster/combat_start.c). A card's own `UNITS.INI` section is first loaded into its row by
 // `@Init@LoadUnitsINI` (native/caster/init.c). A unit the stated city built is made by
-// `Newunitfromcity(1, type, False)`, which runs the city's `CreateUnit` script; any other by
-// `NewUnit(type, owner, plane, x, y)`. The card's experience is then the unit's, and its level
+// `Newunitfromcity(1, type, False)`, which runs the city's `CreateUnit` script, and has since moved
+// to the combat square; any other by `NewUnit(type, owner, plane, x, y)` there. The card's experience is then the unit's, and its level
 // `UnitEXPToLevel`'s of it (CLAUDE.md, *Rulings*: the stored level; state_card_experience). The
 // card's overland requests and conversions then run in their stages (run_overland_stages,
 // native/caster/requests.c), a Werewolves card's conversion by the Lycanthropy cast among them,
@@ -60,8 +60,8 @@ static void next_half_turn(CasterEngineState *g){
 // it writes, the combat start reads only `otherplanex`/`otherplaney`, through
 // `unitonoverlandtile`'s other-plane clause, which a combat on the unit's own plane never takes.
 static void prepare_combat(CasterEngineState *g,const CasterPreparation *in,int stage){
-  RecalculateUnits(g,0,UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);   // $00677DF2
-  Movetocombat(g,UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);
+  RecalculateUnits(g,0,COMBAT_PLANE,COMBAT_X,COMBAT_Y);         // $00677DF2
+  Movetocombat(g,COMBAT_PLANE,COMBAT_X,COMBAT_Y);
   ContinueAttacking(g);
   if(!card_a_half_turn_under_way(g))next_half_turn(g);
   int combat=run_half_turn(g,in,stage,HALF_TURN_A_EARLIER);
@@ -134,14 +134,20 @@ void native_prepare_unit(int32_t traced){
     return;
   }
   if(in->city)Newunitfromcity(g,1,in->type,0);
-  else NewUnit(g,in->type,in->card,UNCITIED_PLANE,UNCITIED_X,UNCITIED_Y);
+  else NewUnit(g,in->type,in->card,COMBAT_PLANE,COMBAT_X,COMBAT_Y);
   if(g->GD.Maxunits!=u)HALT("native_prepare_unit: the card's unit is not its own slot.");
+  // A unit the stated city built has since moved to the combat square (conventions).
+  if(in->city){
+    Rec_BaseUnits *b=base_unit(g,u);
+    PUT_STATED(b,plane,COMBAT_PLANE,CAUSE_CONVENTION,
+      "convention:the unit moved from the city to the combat square");
+    PUT_STATED(b,overlandx,COMBAT_X,CAUSE_CONVENTION,
+      "convention:the unit moved from the city to the combat square");
+    PUT_STATED(b,overlandy,COMBAT_Y,CAUSE_CONVENTION,
+      "convention:the unit moved from the city to the combat square");
+  }
   // A Werewolves card's experience is stated after its conversion (werewolf_conversion).
   if(!in->werewolf)state_card_experience(g,in,u);
-  // A unit a city built stands in that city, which the cards do not state as the combat's.
-  if(in->city)
-    SUPPORT_GAP("The combat square of a unit the stated city built is that city's, which no "
-      "preparation states as the combat's city.");
   int stage=run_overland_stages(g,in);
   prepare_combat(g,in,stage);
   apply_card_damage(g,u,in->damage,card_returned(g,in));

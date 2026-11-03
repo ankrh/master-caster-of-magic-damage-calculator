@@ -20,8 +20,8 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
-| 8 | **F460** | CoM2's city-build Ruling. Category: faithfulness. |
-| 9 | **F878** | CoM2 city combat. Needs F460. Category: faithfulness. |
+| 8 | **F460** | CoM2 Armor Orihalcon with Weapon Normal. Category: faithfulness. |
+| 9 | **F878** | CoM2 city combat. Category: faithfulness. |
 | 9a | **F859** | CoM2 combat start with card A's side the strategic defender. Needs F878. Category: faithfulness. |
 | 10 | **F868** | `nonlaircombat`'s Stops B and C checked once CoM2 offers the Overland defender control. Needs F878. Category: faithfulness. |
 | 11 | **F879** | CoM2 Dark Force: its pre-click damage, then the custom-card control. Category: decision. |
@@ -237,7 +237,7 @@ Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. The
 combat start (`CityOn`, the city's terrain, `GenerateCombatCity`), the City walls and city
 enchantment globals (Spell Ward per realm, Flying Fortress, Wall of Fire, Wall of Darkness,
 Heavenly Light), Guardian, Wall Crusher and Amplifier, and the Overland defender control. Wall of
-Fire's click path (`DamageSpell`) has never been checked against the game. Needs F460.
+Fire's click path (`DamageSpell`) has never been checked against the game.
 
 ## F879 — CoM2 Dark Force
 
@@ -302,14 +302,11 @@ A's side's active turn; a Ruling in the spirit of the landed-curse Ruling.
 Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-25.
 Category: **faithfulness**. The Caster module's records, translation of roster and custom cards,
 support table, `NewUnit`, `Newunitfromcity`, `UnitEXPToLevel`, `@Init@LoadUnitsINI`,
-`WereWolfEffect` and the `CreateUnit` script are in place (`Calculator/caster_translate.js`,
-`native/caster/`). What remains:
-- the city-build Ruling's CoM2 form, over `races.ini` (`DisallowedBuildingN`), `buildings.ini`
-  (`Requirement1/2`) and `UNITS.INI` (`Race`, `Building1/2`), formerly F415, and the city the
-  translation states for a card whose Weapon or Armor is a grant of `CreateUnit.CAS`
-  (`Caster binary/F854.3c.evidence.md`, *Findings*). It waits on a decision: the script also
-  grants magic weapons through the owner's Alchemy retort and the Philosopher's Stone city
-  enchantment, which no building grants.
+`WereWolfEffect`, the `CreateUnit` script and the Philosopher's Stone city that grants a card's
+Weapon are in place (`Calculator/caster_translate.js`, `native/caster/`). What remains: Armor
+Orihalcon with Weapon Normal, which no city builds, since `CreateUnit.CAS` grants Orihalcon only
+with magic weapons; it is unsupported and waits on a decision (refused, as CoM 1's Orihalcon mark
+is, or left unsupported). The `orihalcon*CoM2` fixtures state it.
 
 ## F464 — CoM2 requests
 

@@ -63,6 +63,15 @@
 //     `NewUnit` by the city's rally point, which the stated city has none of, by the `CreateUnit`
 //     script, whose level writes the card's experience overwrites (below) and whose Chaos Channel
 //     needs Doom Mastery, which is absent (CLAUDE.md, *Rulings*), and by a second recalculation;
+//   - a unit whose Weapon is a grant of a city was built by `Newunitfromcity` in the city with
+//     Philosopher's Stone the city-build Ruling states (casterCityBuild), city 1, owned by the
+//     card's side and of the unit's race, with no building and no other enchantment, on Arcanus
+//     at (20, 10), on a plane of 60 by 40 tiles. The ore of the card's Weapon lies uncorrupted at
+//     (21, 10), and for Armor Orihalcon Orihalcon at (19, 10), each counted by no city (which
+//     changes only `OREINRANGE`'s magnitude, F854.3c.evidence.md, *Findings*). The city's
+//     Philosopher's Stone holds the owner's player; the script tests only that it is not below 0
+//     (F854.3c.evidence.md, *Findings*). The unit has since moved to the combat square, which is stated as its square once it is built
+//     (native/caster/prepare.c);
 //   - the card's Level states the unit's experience as the least of that level's,
 //     `@Vars@ExpToLevel[level]` (COM2_VARS): Normal is level 1, Regular 2, Veteran 3 and Elite 4,
 //     the levels `UnitEXPToLevel` gives a unit that is no hero (`@Vars@MaxNormalLevel` 4,
@@ -261,8 +270,8 @@ function casterCustomSection(state, version) {
 // the combat start before card A's side's click (native/caster/combat_start.c). Its table's rows
 // state what its translation executes:
 // roster cards that are no hero, custom cards, the four levels a unit that is no hero reaches by
-// experience, Normal weapons and armor, and a Werewolves card (`werewolves`); a city's grants
-// wait on the city-build Ruling's CoM2 form.
+// experience, each weapon and armor the card offers, Orihalcon only beside a weapon of the city's
+// grants (casterCityBuild), and a Werewolves card (`werewolves`).
 // `requests` lists the keys of the request list's rows (COM2_REQUESTS, `control_tables.js`) whose
 // cast the module executes: its screens, its effect routine and that routine's continuation
 // (native/caster/requests.c): the overland unit enchantments `SpellEffect`'s group 1 and 15 arm
@@ -298,8 +307,8 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
       'blazingMarch', 'supremeLight', 'breakthrough', 'massInvisibility', 'blackPrayer', 'terror',
       'darkness', 'warpReality', 'defenderBlur']),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
-    weapon: Object.freeze(['normal']),
-    armor: Object.freeze(['normal']),
+    weapon: Object.freeze(['normal', 'magic', 'mithril', 'adamantium']),
+    armor: Object.freeze(['normal', 'orihalcon']),
     customCards: true,
     werewolves: true,
     combatSummoned: true,
@@ -423,6 +432,8 @@ function casterTranslateCard(state, version, side) {
     unsupported(`${row.label} is not ported for this version yet`);
   }
   const summon = casterCardSummon(state, version, roster, type, unsupported);
+  const city = casterCityBuild(state, roster ? identity.templateId : null, werewolf, summon.spell,
+    section, side, unsupported);
   const requests = casterCardRequests(state, version, side);
   if (reasons.length) return { supported: false, unsupported: reasons };
   // The card's side's wizard, player CASTER_CARD_UNIT[side]: each marked global enchantment and
@@ -470,13 +481,7 @@ function casterTranslateCard(state, version, side) {
     experience: casterLevelExperience(table.level[state.level]), damage,
     section: !!section, units_ini: casterUnitsIniSection(section ? section.keys : {}),
     werewolf, water: false, summon: summon.spell, lesser_demon: summon.lesserDemon,
-    city: false, city_race: 0, city_owner: 0, city_plane: 1, city_x: 1, city_y: 1,
-    plane_size_x: 0, plane_size_y: 0,
-    building_count: 0, buildings: new Array(CASTER_CITY_BUILDINGS).fill(0),
-    enchantment_count: 0, enchantments: new Array(CASTER_CITY_ENCHANTMENTS).fill(0),
-    enchantment_values: new Array(CASTER_CITY_ENCHANTMENTS).fill(0),
-    tile_count: 0, tiles: Array.from({ length: CASTER_STATED_TILES }, () => ({ plane: 1, x: 1,
-      y: 1, ore: 0, corrupted: false, city_count: 0 })),
+    ...city,
     retorts, globals, bad_moon: false, good_moon: false, nature_conjunction: false, received,
     ally_wind_walking: allyWindWalking,
     ...casterRequestSource(requests),
@@ -588,6 +593,74 @@ function casterRequest(row, side, value) {
 const CASTER_SUMMON_KEYS = Object.freeze(['combatSummoned', 'lesserDemon']);
 // The unit type Summon Demon creates, the Demon, `spells.ini` [191]'s `SummonedUnit`.
 const CASTER_LESSER_DEMON_TYPE = 169;
+
+// The city that built a card's unit (conventions): its square and the plane's size, the square of
+// the ore granting the card's Weapon and of the Orihalcon granting its Armor.
+const CASTER_CITY_SQUARE = Object.freeze({ plane: 1, x: 20, y: 10 });
+const CASTER_CITY_PLANE_SIZE = Object.freeze({ x: 60, y: 40 });
+const CASTER_WEAPON_ORE_SQUARE = Object.freeze({ x: 21, y: 10 });
+const CASTER_ORIHALCON_ORE_SQUARE = Object.freeze({ x: 19, y: 10 });
+// The `CreateUnit.CAS` constant of the ore whose tile in the city's range grants each Weapon's
+// material (CASTER_NATIVE_SCRIPT_CONSTANTS, `caster_abi.js`).
+const CASTER_WEAPON_ORES = Object.freeze({ magic: null, mithril: 'CAS_OREMITHRIL',
+  adamantium: 'CAS_OREADAMANTIUM' });
+
+// CasterPreparation's city members of the card `state` (conventions): no city, or the city with
+// Philosopher's Stone that built the unit, for a card whose Weapon is a grant of that city's
+// `CreateUnit.CAS` (CLAUDE.md, *Rulings*: the city-build Ruling; F854.3c.evidence.md, *Findings*).
+// `template` is a roster card's template row, null for a custom card, whose `section`
+// (casterCustomSection) states its race. A Fantastic row's unit, a Werewolves card's, which
+// `WereWolfEffect` makes keeping none of the converted unit's grants, and a Combat Summoned card's
+// (`summon`) are the units the game creates with none of the script's grants, so their Weapon and
+// Armor state none. The script grants Orihalcon only beside magic weapons, so Armor Orihalcon
+// with Weapon Normal is unsupported.
+function casterCityBuild(state, template, werewolf, summon, section, side, unsupported) {
+  const none = { city: false, city_race: 0, city_owner: 0, city_plane: 1, city_x: 1, city_y: 1,
+    plane_size_x: 0, plane_size_y: 0,
+    building_count: 0, buildings: new Array(CASTER_CITY_BUILDINGS).fill(0),
+    enchantment_count: 0, enchantments: new Array(CASTER_CITY_ENCHANTMENTS).fill(0),
+    enchantment_values: new Array(CASTER_CITY_ENCHANTMENTS).fill(0),
+    tile_count: 0, tiles: Array.from({ length: CASTER_STATED_TILES }, () => ({ plane: 1, x: 1,
+      y: 1, ore: 0, corrupted: false, city_count: 0 })) };
+  if (template === null && !section) return none;
+  const fantastic = template === null ? !!state.identity.baseFantastic
+    : !!COM2_UNIT_TYPES[template].fields.Fantastic;
+  if (fantastic || werewolf || summon) return none;
+  if (state.weapon === 'normal') {
+    if (state.armor === 'orihalcon') {
+      unsupported('Armor Orihalcon with Weapon Normal: the city grants Orihalcon only with magic '
+        + 'weapons');
+    }
+    return none;
+  }
+  if (!(state.weapon in CASTER_WEAPON_ORES)) {
+    throw new Error(`Preparation: side ${side} states weapon ${JSON.stringify(state.weapon)}, `
+      + 'which no city grant makes.');
+  }
+  const owner = CASTER_CARD_UNIT[side];
+  const ores = [];
+  if (CASTER_WEAPON_ORES[state.weapon] !== null) {
+    ores.push({ ...CASTER_WEAPON_ORE_SQUARE,
+      ore: CASTER_NATIVE_SCRIPT_CONSTANTS[CASTER_WEAPON_ORES[state.weapon]] });
+  }
+  if (state.armor === 'orihalcon') {
+    ores.push({ ...CASTER_ORIHALCON_ORE_SQUARE,
+      ore: CASTER_NATIVE_SCRIPT_CONSTANTS.CAS_OREORIHALCON });
+  }
+  const enchantments = [...none.enchantments];
+  const values = [...none.enchantment_values];
+  enchantments[0] = CASTER_NATIVE_SCRIPT_CONSTANTS.CAS_CEPHILSTONE;
+  values[0] = owner;
+  const tiles = none.tiles.map((tile, k) => (k < ores.length
+    ? { plane: CASTER_CITY_SQUARE.plane, x: ores[k].x, y: ores[k].y, ore: ores[k].ore,
+      corrupted: false, city_count: 0 } : tile));
+  return { ...none, city: true,
+    city_race: template === null ? section.keys.Race : COM2_UNIT_TYPES[template].fields.race || 0,
+    city_owner: owner, city_plane: CASTER_CITY_SQUARE.plane, city_x: CASTER_CITY_SQUARE.x,
+    city_y: CASTER_CITY_SQUARE.y, plane_size_x: CASTER_CITY_PLANE_SIZE.x,
+    plane_size_y: CASTER_CITY_PLANE_SIZE.y, enchantment_count: 1, enchantments,
+    enchantment_values: values, tile_count: ores.length, tiles };
+}
 
 // The summon of the card `state` of `version`, whose unit is a roster row's (`roster`) or a
 // custom one's, row `type` (CLAUDE.md, *Rulings*: a Combat Summoned card's unit is created by the

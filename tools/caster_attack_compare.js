@@ -105,8 +105,10 @@ const nonzero = array => Object.fromEntries(array.map((v, k) => [k + 1, v]).filt
 function specOf(state, prepared, ranged) {
   const sa = prepared.a.state;
   const sb = prepared.b.state;
-  if (sa.Map.some(tile => tile.LandType !== 4) || sb.Map.some(tile => tile.LandType !== 4)) {
-    return { skip: 'a tile the port does not state as grassland (unmapped)' };
+  // The first stated tile is the combat square (native/caster/translate.c); the others are the
+  // ore around the city that built a unit, which the click does not read.
+  if (sa.Map[0].LandType !== 4 || sb.Map[0].LandType !== 4) {
+    return { skip: 'a combat tile the port does not state as grassland (unmapped)' };
   }
   const events = [sa, sb].flatMap(s => Object.entries(s.GD)
     .filter(([key, value]) => /^Events_\d+_startturn$/.test(key) && value));
