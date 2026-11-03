@@ -15,3 +15,12 @@ Text:
 , curses last
 (in "The combat then loads and its requests run, curses last, after every conversion.": the
 order within the stage is the cast-order bullet's, which this restates in part)
+
+Document: CLAUDE.md
+Section: Rulings, the paragraph beginning "In CoM2 the click is made in card A's side's first half-turn"
+Change: addition (after "before the click (user, 2026-10-28).")
+Text:
+  The half-turns are made by `CombatEndTurn` (user, 2026-11-03): card A's side's half-turn, in
+  which its benefiting combat requests, the globals frame's combat enchantments it casts, its
+  combat summon and its returns are cast; then card B's side's, in which its combat requests are
+  cast; then the `CombatEndTurn` that starts the click's half-turn.
