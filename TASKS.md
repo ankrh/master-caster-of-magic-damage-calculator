@@ -20,7 +20,6 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
-| 8 | **F460** | CoM2 Armor Orihalcon with Weapon Normal. Category: faithfulness. |
 | 9 | **F878** | CoM2 city combat: the Overland defender control. Category: faithfulness. |
 | 9a | **F859** | CoM2 combat start with card A's side the strategic defender. Needs F878. Category: faithfulness. |
 | 10 | **F868** | `nonlaircombat`'s Stops B and C checked once CoM2 offers the Overland defender control. Needs F878. Category: faithfulness. |
@@ -128,7 +127,7 @@ Approved 2026-09-30 by the user in conversation, from the second parallel run. C
 ## CoM2 control set
 
 Decided by the user 2026-10-25 (F850), from `COM2_CONTROLS` (`Calculator/control_tables.js`);
-F460 and F464 implement it as each control's effect becomes supported. `COM2_CONTROLS` holds
+F464 implements it as each control's effect becomes supported. `COM2_CONTROLS` holds
 every decision below except the globals still waiting on a reconstruction; a row whose effect is
 not executed is unported. CoM2's stat
 scripts do not run (`UnitCalc.CAS` begins with `HALT`), so compiled code decides. Re-derive each
@@ -296,17 +295,6 @@ first-turn sneak-attack, Stasis and lifted-ship effects (`COMBATACTIVESIDE`, `CO
 hashed from `BASETURN`, the combat tile and the unit's slot (Great Unbinding, Time Stop, Gods Play
 Dices, the city curses), which the calculator cannot know. F829's leads: the click falls in card
 A's side's active turn; a Ruling in the spirit of the landed-curse Ruling.
-
-## F460 — CoM2 records and translator
-
-Approved 2026-09-28 by the user in conversation, from the F414 split; re-scoped 2026-10-25.
-Category: **faithfulness**. The Caster module's records, translation of roster and custom cards,
-support table, `NewUnit`, `Newunitfromcity`, `UnitEXPToLevel`, `@Init@LoadUnitsINI`,
-`WereWolfEffect`, the `CreateUnit` script and the Philosopher's Stone city that grants a card's
-Weapon are in place (`Calculator/caster_translate.js`, `native/caster/`). What remains: Armor
-Orihalcon with Weapon Normal, which no city builds, since `CreateUnit.CAS` grants Orihalcon only
-with magic weapons; it is unsupported and waits on a decision (refused, as CoM 1's Orihalcon mark
-is, or left unsupported). The `orihalcon*CoM2` fixtures state it.
 
 ## F464 — CoM2 requests
 

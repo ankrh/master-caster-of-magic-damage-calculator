@@ -291,8 +291,8 @@ function casterCustomSection(state, version) {
 // city the globals frame's city settings state (casterCombatCity) and the click's squares its City
 // positions state (native/caster/click.c). Its table's rows state what its translation executes:
 // roster cards that are no hero, custom cards, the four levels a unit that is no hero reaches by
-// experience, each weapon and armor the card offers, Orihalcon only beside a weapon of the city's
-// grants (casterCityBuild), and a Werewolves card (`werewolves`).
+// experience, each weapon and armor the card offers, Orihalcon refused beside Normal weapons
+// (casterCityBuild), and a Werewolves card (`werewolves`).
 // `requests` lists the keys of the request list's rows (COM2_REQUESTS, `control_tables.js`) whose
 // cast the module executes: its screens, its effect routine and that routine's continuation
 // (native/caster/requests.c): the overland unit enchantments `SpellEffect`'s group 1 and 15 arm
@@ -457,8 +457,9 @@ function casterTranslateCard(state, version, side) {
       + `${JSON.stringify(state.cityPosition)}, which no control offers.`);
   }
   const summon = casterCardSummon(state, version, roster, type, unsupported);
+  const refusals = [...summon.refusals];
   const city = casterCityBuild(state, roster ? identity.templateId : null, werewolf, summon.spell,
-    section, side, unsupported);
+    section, side, refusal => refusals.push(refusal));
   const requests = casterCardRequests(state, version, side);
   if (reasons.length) return { supported: false, unsupported: reasons };
   // The card's side's wizard, player CASTER_CARD_UNIT[side]: each marked global enchantment and
@@ -511,7 +512,7 @@ function casterTranslateCard(state, version, side) {
     ally_wind_walking: allyWindWalking, ...casterCombatCity(null),
     city_position: CASTER_CITY_POSITIONS.indexOf(state.cityPosition),
     ...casterRequestSource(requests),
-  }, requests, refusals: summon.refusals };
+  }, requests, refusals };
 }
 
 // CasterPreparation's `request_count` and `requests` of the ordered requests `requests`
@@ -638,9 +639,10 @@ const CASTER_WEAPON_ORES = Object.freeze({ magic: null, mithril: 'CAS_OREMITHRIL
 // (casterCustomSection) states its race. A Fantastic row's unit, a Werewolves card's, which
 // `WereWolfEffect` makes keeping none of the converted unit's grants, and a Combat Summoned card's
 // (`summon`) are the units the game creates with none of the script's grants, so their Weapon and
-// Armor state none. The script grants Orihalcon only beside magic weapons, so Armor Orihalcon
-// with Weapon Normal is unsupported.
-function casterCityBuild(state, template, werewolf, summon, section, side, unsupported) {
+// Armor state none. The script grants Orihalcon only beside magic weapons, so Armor Orihalcon is
+// refused (`refuse`, a `{ key, reason }` no-effect mark) on a card whose Weapon is Normal
+// (CLAUDE.md, *Rulings*: the city-build Ruling), and the unit is stated as no city built it.
+function casterCityBuild(state, template, werewolf, summon, section, side, refuse) {
   const none = { city: false, city_race: 0, city_owner: 0, city_plane: 1, city_x: 1, city_y: 1,
     plane_size_x: 0, plane_size_y: 0,
     building_count: 0, buildings: new Array(CASTER_CITY_BUILDINGS).fill(0),
@@ -654,8 +656,8 @@ function casterCityBuild(state, template, werewolf, summon, section, side, unsup
   if (fantastic || werewolf || summon) return none;
   if (state.weapon === 'normal') {
     if (state.armor === 'orihalcon') {
-      unsupported('Armor Orihalcon with Weapon Normal: the city grants Orihalcon only with magic '
-        + 'weapons');
+      refuse({ key: 'armor', reason: 'the city grants Orihalcon only with magic weapons, and the '
+        + 'unit has Normal weapons' });
     }
     return none;
   }

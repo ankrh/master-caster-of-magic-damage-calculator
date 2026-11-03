@@ -2324,24 +2324,24 @@ definePresets({
 
   // --- Orihalcon ---
   orihalconMagicRangedBonusCoM2: {
-    desc: 'Orihalcon (CoM2): magical ranged gets +2 strength, so magic 2 becomes 4 → 4 dmg',
+    desc: 'Orihalcon (CoM2), which the Philosopher’s Stone city grants with magic weapons: magical ranged gets +2 strength, so magic 2 becomes 4 → 4 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitChance:70, hp:10, armor:'orihalcon' },
+    a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitChance:70, hp:10, weapon:'magic', armor:'orihalcon' },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   orihalconResBonusCoM2: {
-    desc: 'Orihalcon (CoM2): +1 resistance, so res 5 becomes 6 → death gaze 40% kill chance → 4 expected damage',
+    desc: 'Orihalcon (CoM2), which the Philosopher’s Stone city grants with magic weapons: +1 resistance, so res 5 becomes 6 → death gaze 40% kill chance → 4 expected damage',
     version: V_COM2,
     a: { hp:10, abilities: { deathGaze: 0 } },
-    b: { res:5, hp:10, armor:'orihalcon' },
+    b: { res:5, hp:10, weapon:'magic', armor:'orihalcon' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 4.899 },
   },
   orihalconNoMissileBonusCoM2: {
-    desc: 'Orihalcon (CoM2): non-magical missile ranged gets no +2 attack bonus, so missile 2 stays 2 → 2 dmg',
+    desc: 'Orihalcon (CoM2), which the Philosopher’s Stone city grants with magic weapons: non-magical missile ranged gets no +2 attack bonus, so missile 2 stays 2 → 2 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, armor:'orihalcon' },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, weapon:'magic', armor:'orihalcon' },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
@@ -2353,12 +2353,24 @@ definePresets({
     },
   },
   orihalconFocusMagicConvertedCoM2: {
-    desc: 'Orihalcon (CoM2): Focus Magic preserves missile strength 2 while converting it to magic, then Orihalcon adds +2 → 4 dmg',
+    desc: 'Orihalcon (CoM2), which the Philosopher’s Stone city grants with magic weapons: Focus Magic preserves missile strength 2 while converting it to magic, then Orihalcon adds +2 → 4 dmg',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, armor:'orihalcon', abilities: { focusMagic: true } },
+    a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitChance:70, hp:10, weapon:'magic', armor:'orihalcon', abilities: { focusMagic: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  orihalconRefusedNormalWeaponCoM2: {
+    desc: 'Orihalcon (CoM2) is refused on a unit with Normal weapons: `CreateUnit.CAS` grants Orihalcon only with magic weapons, so no city builds a unit with Orihalcon and Normal weapons (CLAUDE.md, *Rulings*). The card is orihalconMagicRangedBonusCoM2 at Weapon Normal, and its magic shot stays 2 → 2 dmg, where Orihalcon would give 4.',
+    version: V_COM2,
+    a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitChance:70, hp:10, armor:'orihalcon' },
+    b: { hp:10 },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+    vacuity: {
+      'a.armor=orihalcon':
+        'Keep, and the absence is the rule under test: the mark is refused on a unit with Normal weapons, so it moves nothing. orihalconMagicRangedBonusCoM2 differs only in its magic weapons and pins 4.000 against this 2.000.',
+    },
   },
 
   orihalconResistanceCoM1: {

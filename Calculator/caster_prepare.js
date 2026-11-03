@@ -368,14 +368,14 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
     + "square of its side is the battlefield's central structure",
 });
 
-// The no-effect marks of the prepared cards `prepared` (casterPrepareCards), each
-// `{ side, control, message }`: each control a supported card's translation refused
-// (casterCardSummon), and each request its preparation refused, explained by the test that
-// refused it (CASTER_REQUEST_REFUSALS) or by the Ruling that refused it: the Combat Summoned
-// Ruling, or, after a return stored on the card (Raise Dead or Animate Dead), the Ruling that a
-// return cleared a stored overland unit enchantment that cannot be cast in combat. The cards and
-// globals are not read again: the click, which would judge the other marked controls, is not
-// ported. A marked global runs in both cards' preparations, and is marked once (side null).
+// The no-effect marks of the prepared cards `prepared` (casterPrepareCards), each `{ side, control,
+// message }`: each control a supported card's translation refused (casterCardSummon,
+// casterCityBuild), and each request its preparation refused, explained by the test that refused it
+// (CASTER_REQUEST_REFUSALS) or by the Ruling that refused it: the Combat Summoned Ruling, or, after
+// a return stored on the card (Raise Dead or Animate Dead), the Ruling that a return cleared a
+// stored overland unit enchantment that cannot be cast in combat. The cards and globals are not
+// read again: the click, which would judge the other marked controls, is not ported. A marked
+// global runs in both cards' preparations, and is marked once (side null).
 function casterNoEffectMarks(stateA, stateB, globals, prepared) {
   const labels = controlTable(globals.version);
   const supported = ['a', 'b'].filter(side => prepared[side].supported);

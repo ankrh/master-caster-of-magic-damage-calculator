@@ -965,6 +965,7 @@ const TEST_TREE = [
           'orihalconResBonusCoM2',
           'orihalconNoMissileBonusCoM2',
           'orihalconFocusMagicConvertedCoM2',
+          'orihalconRefusedNormalWeaponCoM2',
           'orihalconResistanceCoM1',
           'orihalconMagicRangedCoM1',
           'orihalconRefusedNormalWeaponCoM1',
