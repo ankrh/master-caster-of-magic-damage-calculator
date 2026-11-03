@@ -24,3 +24,12 @@ Text:
   which its benefiting combat requests, the globals frame's combat enchantments it casts, its
   combat summon and its returns are cast; then card B's side's, in which its combat requests are
   cast; then the `CombatEndTurn` that starts the click's half-turn.
+
+Document: CLAUDE.md
+Section: Rulings, the city-build bullet, after "In CoM2 the grants are those `CreateUnit.CAS` makes for a unit a city builds (`Reference docs/Caster binary/F854.1.evidence.md`)."
+Change: addition
+Text:
+  As CoM 1's Uranus' Blessing, a city with Philosopher's Stone grants magic weapons, and with the
+  ore in range Mithril, Adamantium or Orihalcon, whatever its race and buildings (user, 2026-11-03;
+  `Reference docs/Caster binary/F854.3c.evidence.md`, *Findings*): the translation states such a
+  city for a card whose Weapon is one of these grants.
