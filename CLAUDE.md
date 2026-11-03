@@ -143,7 +143,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   Mastery, the game's undead conversions, Animated earlier, and Raise Dead and Animate Dead); each
   version declares its conversions and their order. The overland requests run once on the unit
   before any conversion, and after each conversion they all run once more. The combat then loads
-  and its requests run, curses last, after every conversion. In CoM 1 Raise Dead and Animate Dead are
+  and its requests run, after every conversion. In CoM 1 Raise Dead and Animate Dead are
   conversions of the combat stage and run before its other requests; after one of them, a request
   for a spell that can be cast in combat runs again as a combat cast, and the overland requests do
   not run again. A request's effect is the one its last admitting stage left; a request not in
@@ -298,6 +298,9 @@ Where the calculator cannot know what happened before the click, these rulings d
 - In CoM2 card A's side is player 0, the human, and card B's side is player 1, a wizard rather
   than the neutral player 15 (`Reference docs/Caster binary/F853.evidence.md`). A count of the
   players holding an effect ranges 0 to 14, and of holders owning neither card's side 0 to 12.
+  The strategic attacker's wizard is hostile to the strategic defender's and holds no treaty with
+  it (user, 2026-11-03), so `nonlaircombat`'s tests of hostility and treaties
+  (`$005943D4`, `$00594487`) do not stop the combat.
 - In CoM 1 a card's Eternal Night control states that the wizard of the card's original side holds
   Eternal Night, and the globals' Eternal Night count, 0 to 3, states how many players who own
   neither card's side hold it (`com1:0x90B11`). In CoM2 the same two controls state the same
@@ -326,6 +329,12 @@ Where the calculator cannot know what happened before the click, these rulings d
   on a unit created with none.
   In CoM2 the grants are those `CreateUnit.CAS` makes for a unit a city builds
   (`Reference docs/Caster binary/F854.1.evidence.md`).
+  As CoM 1's Uranus' Blessing, a city with Philosopher's Stone grants magic weapons, and with the
+  ore in range Mithril, Adamantium or Orihalcon, whatever its race and buildings (user, 2026-11-03;
+  `Reference docs/Caster binary/F854.3c.evidence.md`, *Findings*): the translation states such a
+  city for a card whose Weapon is one of these grants.
+  In CoM2 the Orihalcon mark states that the Philosopher's Stone city granted Orihalcon with magic
+  weapons, and is refused on a card whose Weapon is Normal (user, 2026-11-03).
 - A custom card's unit answers an engine test of its unit-type row against a range of rows
   (MoM 1.31 `Calc_Unit_Level`'s tests against Magic Spirit's row, `0x97654` and `0x977EF`) from
   its Fantastic control: a non-Fantastic custom card is below the first summoned creature's row,
@@ -363,6 +372,13 @@ Where the calculator cannot know what happened before the click, these rulings d
   (`Reference docs/Caster binary/F857.1.evidence.md`). Card A's side's combat requests that hinder
   card B's side are cast in that half-turn, after its `CombatEndTurn` and before the click (user,
   2026-10-28).
+  The half-turns are made by `CombatEndTurn` (user, 2026-11-03): card A's side's half-turn, in
+  which its benefiting combat requests, the globals frame's combat enchantments it casts, its
+  combat summon and its returns are cast; then card B's side's, in which its combat requests are
+  cast; then the `CombatEndTurn` that starts the click's half-turn.
+  Whichever side is the strategic attacker, the half-turns follow the engine's own order from
+  combat entry, with the same casts in each (user, 2026-11-03): round 1 opens with the strategic
+  defender's half-turn, and where that is card B's side, a `CombatEndTurn` first starts card A's.
   In CoM2 a `CETProcess` phase before the click that would deal damage or heal is taken as not
   firing (user, 2026-10-28).
 - In CoM 1 every Terror cower roll before the click (`com1:0x6C763`) is taken as resisted, so Terror

@@ -20,15 +20,17 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
-| 9 | **F878** | CoM2 city clicks checked against the game. Needs F876. Category: faithfulness. |
+| 3 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
 | 11 | **F879** | CoM2 Dark Force: its pre-click damage, then the custom-card control. Category: decision. |
 | 12 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 13 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities. Category: other. |
+| 13 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
 | 14 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
 | 15 | **F862** | CoM2 control descriptions. Category: documentation. |
 | 16 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
 | 17 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
 | 18 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 19 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 20 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -199,12 +201,34 @@ Approved 2026-10-28 by the user in conversation. Category: **other**. `tools/cas
 holder count or an event disagrees with the port until written by hand; and the attack oracle
 refuses any spec with a city although the oracle states cities. Changing the spec keys
 invalidates the attack instrument's cache.
+Re-scoped 2026-11-04 by the user (from F878): once the attack oracle states a city, check the CoM2
+city clicks against the game, Wall of Fire's `DamageSpell` path among them; until then
+`tools/caster_attack_compare.js` skips every fixture with a combat city.
 
-## F878 — CoM2 city combat
+## F885 — CoM2 fixtures for the unstated fields
 
-Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. What remains: the
-city clicks, Wall of Fire's `DamageSpell` path among them, checked against the game once the
-attack oracle states a city (F876).
+Approved 2026-11-04 by the user in conversation. Category: **other**. Under
+`UI_TEST_VERSION=mom_1.31,com2_1.05.11`, preset-equivalence-gate's check that no card-state or
+globals field is compared at one single value fails: no active-version fixture states `hitMelee`,
+`hitRanged`, `hitThrown` or `hitBreath` on either card, `eternalNightOthers`,
+`rulerOfUnderworldOther` or `spellWardSorcery`. Add CoM2 fixtures that state them, checked with
+`tools/caster_attack_compare.js`.
+
+## F886 — `UntargetedSpell`
+
+Approved 2026-11-04 by the user in conversation. Category: **binary reconstruction**. Low
+priority. `@Spelltargeting@UntargetedSpell` (`$0053D6E0..$0053D808`) by Method B, so the request
+runner's test (`UntargetedCombatGlobal`, `native/caster/`) is the whole routine rather than its
+group-10 test (`$0053D76F`).
+
+## F887 — "no effect" marks on ignored Weapon and Armor
+
+Approved 2026-11-04 by the user in conversation. Category: **other**. Low priority. A card that
+ignores its Weapon or Armor control shows no mark: in CoM 1 a refused Orihalcon mark, which the
+translation drops with a `ruling:` write cause (`native/translate.c`) and `dosNoEffectMarks` does
+not judge, and its Fantastic and hero cases; in CoM2 a Fantastic, Werewolves or Combat Summoned
+card, which `casterCityBuild` (`Calculator/caster_translate.js`) gives no city. CoM2's Armor
+Orihalcon beside Normal weapons already shows its mark; give the others the same.
 
 ## F879 — CoM2 Dark Force
 
