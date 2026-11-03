@@ -20,6 +20,7 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
+| 3 | **F884** | Request order follows the cast-order Ruling in every version. Category: faithfulness. |
 | 4 | **F872** | The UI suites run CoM2 cases. Category: other. |
 | 5 | **F873** | CoM2 drowning decided in the port, replacing the translation's water refusal. Category: faithfulness. |
 | 6 | **F874** | CoM2's Ally has Wind Walking control. Category: faithfulness. |
@@ -220,6 +221,16 @@ The ported paths, family G's included, are reviewed in `Caster binary/F868.evide
 remains, once CoM2 offers the Overland defender control (F878): `nonlaircombat`'s Stop B
 (`Attacker <> 0` and no hostility, `$005943D4`), which card B's side as the strategic attacker
 reaches, and Stop C (`Attacker = 0` and a treaty, `$00594487`).
+
+## F884 — the cast-order Ruling
+
+Approved 2026-11-03 by the user in conversation. Category: **faithfulness**. CLAUDE.md's Rulings
+(user, 2026-11-03): within a stage, requests that benefit the side of the unit they land on, and
+the globals frame's combat enchantments, are cast first; then those that hinder it with no
+resistance roll; then those that hinder it with one. In CoM2 card A's side's benefiting combat
+requests and the globals run before its `CombatEndTurn`, and only its hindering ones after it.
+Bring every version's request list and runner into this order (`COM2_REQUESTS`, the DOS lists and
+runners, `tools/caster_oracle.py`), with the fixtures the reorder moves re-derived.
 
 ## F872 — the UI suites run CoM2
 

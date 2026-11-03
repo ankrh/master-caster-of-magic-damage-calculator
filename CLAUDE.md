@@ -152,6 +152,11 @@ Where the calculator cannot know what happened before the click, these rulings d
   Animated earlier, Blood Lust and Destiny in the overland stages, and Raise Dead and Animate Dead,
   conversions of the combat stage as in CoM 1 (`Reference docs/Caster binary/Units.RecalculateUnits.pas`,
   `F368.evidence.md`).
+- Within a stage, the requests are assumed cast in three groups (user, 2026-11-03): first every
+  request that benefits the side of the unit it lands on, and every combat enchantment of the
+  globals frame; then the requests that hinder that side and make no resistance roll; then those
+  that hinder it and make one. Within a group the request list's order holds. This holds in every
+  version.
 - In CoM 1 Blood Lust is an undead conversion after the Chaos Channels outcomes and the Undead
   marker; its stage states the Undead mutation the constructor stores on the persistent record
   (`com1:0x8F4AC`), as a build of the unit after the cast leaves it.
@@ -351,11 +356,12 @@ Where the calculator cannot know what happened before the click, these rulings d
   `0x9E8C0`); it is a combat-start pass, not a round before the click, and runs.
   In CoM2 the click is made in card A's side's first half-turn after one of card B's side's (user,
   2026-10-27). The half-turns before it are not simulated (user, 2026-10-26): what was cast or
-  done in them is stated by the controls. The overland requests, and the combat requests whose
-  caster is card B's side, run before the `CombatEndTurn` that starts card A's side's half-turn
-  (user, 2026-10-27), whose reset of that side's units runs (user, 2026-10-26)
-  (`Reference docs/Caster binary/F857.1.evidence.md`). The combat requests whose caster is card
-  A's side are cast in that half-turn, after its `CombatEndTurn` and before the click (user,
+  done in them is stated by the controls. The overland requests, the combat requests whose
+  caster is card B's side, and card A's side's combat requests that benefit its own side, the
+  globals frame's among them, run before the `CombatEndTurn` that starts card A's side's half-turn
+  (user, 2026-10-27, 2026-11-03), whose reset of that side's units runs (user, 2026-10-26)
+  (`Reference docs/Caster binary/F857.1.evidence.md`). Card A's side's combat requests that hinder
+  card B's side are cast in that half-turn, after its `CombatEndTurn` and before the click (user,
   2026-10-28).
   In CoM2 a `CETProcess` phase before the click that would deal damage or heal is taken as not
   firing (user, 2026-10-28).
