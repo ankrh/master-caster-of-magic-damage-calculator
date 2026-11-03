@@ -64,6 +64,9 @@ const ABILITY_DEFS = [
     // Destiny target screen, `CanHealNaturally`, `InitIncombatStatus` and `CrushWall` read
     // (`Reference docs/Caster binary/CoM2 custom-card keys.md`).
     { key: 'createOutpost', type: 'bool', match: 'CreateOutpost', group: 'Abilities' },
+    // `UNITS.INI`'s `DarkForce`, which CoM2's `RecalculateUnits` reads ($0059DEE6). Its key is
+    // not `darkForce`, Warlord's enchantment-group control.
+    { key: 'innateDarkForce', type: 'bool', match: 'DarkForce', group: 'Abilities' },
     // The three terrain flags are `UNITS.INI`'s `Forester`, `Mountainwalk` and `Waterwalking`,
     // the record's AForester, AMountaineer and AWaterwalking (`MASTER.CAS`). Warlord's one modelled
     // reader is Favored Terrain (`UnitCalc.CAS!NOTANGLINGROOT!`), which fires only on a unit

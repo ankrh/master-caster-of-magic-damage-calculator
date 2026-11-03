@@ -2104,6 +2104,14 @@ definePresets({
     b: { def:1, hp:10, abilities: { lucky: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.540, sdDmgToB: 0.498 },
   },
+  darkForceDamageTakenCoM2: {
+    summary: 'A CoM2 custom unit with Dark Force gets +10% To hit and +10% To block, and its Damage Taken is its damage at the click.',
+    desc: "CoM2 `UNITS.INI` `DarkForce` adds 10 to `hitchance` and `defendchance` in `RecalculateUnits` ($0059DEE6..$0059DF47): A's melee 5 at 80% against Defense 0 deals 4.000. B's counter of 7 at 100% meets A's Defense 2 at 80% To block, 7 - Bin(2, 0.8), and A holds 10 - 4 = 6 HP: 5 with probability 0.64, else 6, mean 5.360. `CombatEndTurn`'s Dark Force damage before the click ($005BCBB0) is part of the card's Damage Taken (CLAUDE.md, *Rulings*), so A's damage at the click is the card's 4; dealt, it would leave 5 HP and 5.000. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated), records included; it states the port's record at the click, so the Damage Taken Ruling is the port's, not the game's.",
+    version: V_COM2,
+    a: { atk:5, hitChance:40, def:2, toBlkMod:40, hp:10, dmg:4, abilities: { innateDarkForce: true } },
+    b: { atk:7, hitChance:70, def:0, hp:20 },
+    expected: { dmgToA: 5.360, sdDmgToA: 0.480, dmgToB: 4.000, sdDmgToB: 0.894, regDmgToA: 9.362, sdRegDmgToA: 0.484 },
+  },
   luckyResistance: {
     version: 'mom_1.31',
     summary: 'A Lucky defender gets +1 resistance against Poison Touch and lowers the melee to-hit.',

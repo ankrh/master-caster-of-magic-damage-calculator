@@ -29,7 +29,7 @@ movement, upkeep, overland orders or AI is not combat-relevant. Audit of 2026-10
 | `Bloodsucker` | the click's Blood Sucker call | Blood Sucker |
 | `LightningResist`, `Lucky`, `LargeShield`, `LongRange`, `FirstStrike`, `NegateFirstStrike`, `ArmorPiercing`, `Doom`, `Illusion`, `Supernatural`, `Fear`, `Immolation`, `Invisibility`, `CreateUndead`, `Fantastic` | `RecalculateUnits`, `ApplyAttack`, the click | one control each |
 | the immunities (`Fire`, `Stoning`, `Missile`, `Illusion`, `Cold`, `Magic`, `Death`, `Poison`, `Weapon`) | `ApplyAttack`, the target screens | one control each; Cold Immunity is read only against a Cold spell and is not offered |
-| `DarkForce` | `RecalculateUnits` +10% To hit and To block (`recalculate.c`:636); `CombatEndTurn`'s damage is not ported (`combat_start.c`:510) | none (see below) |
+| `DarkForce` | `RecalculateUnits` +10% To hit and To block (`recalculate.c`:636); `CombatEndTurn`'s damage before the click is part of the card's Damage Taken (CLAUDE.md, *Rulings*) | Dark Force |
 | `Moves` | Flight's target screen C15 (`spelltargeting.c`:319), combat moves | none: 1 by Ruling |
 | `Ammo` | the ranged admission (`> 0`) | none: 4 by Ruling |
 
@@ -52,6 +52,4 @@ their calculated values and offers no control for them.
 
 ## Open
 
-- `DarkForce`: combat-relevant; `CombatEndTurn`'s pre-click Dark Force damage is part of the
-  card's Damage Taken (user, 2026-11-04), and the port and the control wait on F879.
 - Race 21 (`RCNoHeal`, `races.ini` "Mystic"): the card's race options come from the roster.

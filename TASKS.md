@@ -17,23 +17,22 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Rows 1–4 finish the port, 5–7 check it against the game, 8 is performance and 9–12 polish it.
-F876 touches only the tools and may run beside rows 1–4.
+Rows 1–3 finish the port, 4–6 check it against the game, 7 is performance and 8–11 polish it.
+F876 touches only the tools and may run beside rows 1–3.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F879** | CoM2 Dark Force: its pre-click damage taken as part of Damage Taken, and the custom-card control. Category: faithfulness. |
-| 2 | **F464** | CoM2 Web: its `CombatSpellEffect` arm and the click's read of a webbed unit. Category: faithfulness. |
-| 3 | **F890** | CoM2 Exaltation, with `Combatheal`'s overheal arm on a unit's records. Category: faithfulness. |
-| 4 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
-| 5 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
-| 6 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
-| 7 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
-| 8 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 9 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 10 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 11 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 12 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F464** | CoM2 Web: its `CombatSpellEffect` arm and the click's read of a webbed unit. Category: faithfulness. |
+| 2 | **F890** | CoM2 Exaltation, with `Combatheal`'s overheal arm on a unit's records. Category: faithfulness. |
+| 3 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
+| 4 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
+| 5 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
+| 6 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
+| 7 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 8 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 9 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 10 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 11 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -185,8 +184,7 @@ effect; citations are under `Reference docs/Caster binary/`.
 - A custom card states every `UNITS.INI` key a click reads and nothing else (user, 2026-10-28;
   `Reference docs/Caster binary/CoM2 custom-card keys.md`): the four channel To hit modifiers
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
-  Create Outpost are custom-card abilities; Caster states `Caster=20`. Dark Force is
-  combat-relevant and waits on F879.
+  Create Outpost and Dark Force are custom-card abilities; Caster states `Caster=20`.
 - No saved-state migrations: a retired value stops restoring.
 
 ## F875 — CoM2 Haste with Life Steal in the matrix
@@ -232,15 +230,6 @@ translation drops with a `ruling:` write cause (`native/translate.c`) and `dosNo
 not judge, and its Fantastic and hero cases; in CoM2 a Fantastic, Werewolves or Combat Summoned
 card, which `casterCityBuild` (`Calculator/caster_translate.js`) gives no city. CoM2's Armor
 Orihalcon beside Normal weapons already shows its mark; give the others the same.
-
-## F879 — CoM2 Dark Force
-
-Approved 2026-10-28 by the user in conversation. Category: **decision**. Dark Force adds To hit and
-To block in `RecalculateUnits` (`native/caster/recalculate.c`:636), but `CombatEndTurn` also deals
-Dark Force damage before the click (`combat_start.c`:510, NOT_PORTED), which the pre-click
-`CETProcess` Ruling does not cover. Decided 2026-11-04 by the user: the card's Damage Taken
-includes it, so it is taken as not dealt (`PROPOSALS.md`). Category now **faithfulness**: replace
-the NOT_PORTED with that Ruling's skip and offer the custom card's Dark Force key.
 
 ## F880 — the Mystic race on a CoM2 custom card
 

@@ -211,6 +211,7 @@ const CASTER_CUSTOM_ABILITY_KEYS = Object.freeze({
   waterWalking: 'Waterwalking', innateWindWalking: 'Windwalking', bloodSucker: 'Bloodsucker',
   caster: 'Caster', sailing: 'Sailing', transport: 'Transport', wallCrusher: 'WallCrusher',
   amplifier: 'Amplifier', noHealing: 'NoHealing', createOutpost: 'CreateOutpost',
+  innateDarkForce: 'DarkForce',
 });
 // The value a ticked checkbox states for an integer key (conventions).
 const CASTER_CUSTOM_CHECKBOX_VALUES = Object.freeze({ Caster: 20, Transport: 1 });

@@ -233,7 +233,7 @@ const ABILITY_SUBGROUP_KEYS = Object.freeze({
     'longRange', 'largeShield', 'lucky', 'negateFirstStrike', 'invisibility', 'caster', 'charmed',
     'merging', 'nonCorporeal', 'flying', 'supernatural', 'teleporting', 'undead', 'mountaineer',
     'clergy', 'sailing', 'forester', 'sapiens', 'lordOfStorm', 'waterWalking', 'innateWindWalking',
-    'mechanical', 'transport', 'wallCrusher', 'noHealing', 'createOutpost'],
+    'mechanical', 'transport', 'wallCrusher', 'noHealing', 'createOutpost', 'innateDarkForce'],
 });
 
 // Enchantments and conditions sit in three sections: Unit, the spells cast on the unit itself and

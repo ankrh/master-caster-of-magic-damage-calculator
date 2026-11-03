@@ -1365,7 +1365,7 @@ for (const key of Object.keys(COM1_DESCRIPTIONS)) {
 //     held by players who own neither card's side; Bad Moon, Good Moon and Nature
 //     Conjunction, `GD.Events[5]`, `[4]` and `[3]`; and the combat city's settings and the
 //     Overland defender (below).
-// Dropped (the control set): Charmed, Cold Immunity, the five hero auras and Dark Force. Not
+// Dropped (the control set): Charmed, Cold Immunity and the five hero auras. Not
 // offered (CLAUDE.md, *Purpose and scope*): Stone Skin, which CoM2 does not define, and the spells
 // the control set lists.
 function com2Unported(kind, key, label) {
@@ -1443,8 +1443,10 @@ const COM2_CONTROLS = Object.freeze([
   // states water (CLAUDE.md, *Rulings*); `Transport`, which `InitIncombatStatus` reads (R13);
   // `WallCrusher`, which `Meleeattackvalid`'s `CrushWall` reads ($005BB3E1); `Amplifier`, which
   // `AmplifiedDamage` reads on Wall of Fire's damage ($005C19A4); `NoHealing`, which
-  // `CanHealNaturally` reads in Life Steal's overheal arm ($005B152D); and `CreateOutpost`, which
-  // Destiny's target screen refuses (C9, $0053DFAF).
+  // `CanHealNaturally` reads in Life Steal's overheal arm ($005B152D); `CreateOutpost`, which
+  // Destiny's target screen refuses (C9, $0053DFAF); and `DarkForce`, which `RecalculateUnits`
+  // reads ($0059DEE6) and whose `CombatEndTurn` damage before the click is part of the card's
+  // Damage Taken (CLAUDE.md, *Rulings*).
   ...[
     ['caster', 'Caster', 'The unit has mana (see Supreme Light tooltip).'],
     ['sailing', 'Sailing', "Can take part in water combat.\nWith no city, either unit's Sailing "
@@ -1457,6 +1459,7 @@ const COM2_CONTROLS = Object.freeze([
     ['noHealing', 'No Healing', "Life Steal: the surplus healing's share for dead figures is "
       + 'irrecoverable\ndamage, which later healing in the attack cannot restore.'],
     ['createOutpost', 'Create Outpost', 'Blocks Destiny.'],
+    ['innateDarkForce', 'Dark Force', '+10% To hit and +10% To block.'],
   ].map(([key, label, tooltip]) => Object.freeze({ key, label, kind: 'unportedPanel', tooltip })),
   // The Undead marker is a statement of the card, not of the roster record (CLAUDE.md, *Rulings*:
   // a card that states an already-converted unit), as in the DOS versions.

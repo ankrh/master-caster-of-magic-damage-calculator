@@ -550,8 +550,10 @@ static void CombatEndTurn(CasterEngineState *g){
       SUPPORT_GAP("CombatEndTurn: a confused unit rolls its outcome, Random(4) + 1, which no "
         "Ruling decides ($005BC866).");
   }
-  // The moving side's units heal by Herb Mastery or their regeneration; a Dark Force unit takes
-  // its damage.
+  // The moving side's units heal by Herb Mastery or their regeneration. A Dark Force unit's
+  // damage, `Dealdamage(j, 0, 0, 1, False)` ($005BCBB0, F857.1.evidence.md), is part of the card's
+  // Damage Taken (user, 2026-11-04; CLAUDE.md, *Rulings*): it is taken as not dealt, and the
+  // unit's damage at the click is the Damage Taken the card states.
   RecalculateUnits(g,1,-1,-1,-1);                               // $005BC9DA
   for(int64_t j=1;j<=g->GD.Maxunits;j++){                       // $005BC9EC..$005BCBBB
     const Rec_BaseUnits *b=base_unit(g,j);
@@ -563,8 +565,6 @@ static void CombatEndTurn(CasterEngineState *g){
       combatheal_on_unit(g,j,VAR_HERBMASTERYCOMBATHEAL,0,1,CAUSE_COMBAT_HEAL);  // $005BCB0A
     else if(u->regeneration>0)                                  // $005BCB3D
       combatheal_on_unit(g,j,u->regeneration,0,1,CAUSE_COMBAT_HEAL);  // $005BCB72
-    if(calc_unit(g,j)->darkforce)                               // $005BCBA3
-      NOT_PORTED("CombatEndTurn's Dark Force damage, Dealdamage ($005BCBB0)");
   }
   RecalculateUnits(g,1,-1,-1,-1);                               // $005BCBCB
   PUT(cd,Selectedunit,-1,CAUSE_TURN_START,0x005BCBD5);
