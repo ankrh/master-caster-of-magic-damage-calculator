@@ -333,11 +333,13 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   stated with its value), and the map tiles stated around it, each its plane, square, ore and
 //   corruption (tile_count of them, at most CASTER_STATED_TILES - 1: the combat square is the
 //   engine state's first stated tile), with the plane sizes `PlaneSizeX`/`PlaneSizeY` of its plane;
+// - strategic_defender: the strategic defender's player, card B's side's (1) unless the Overland
+//   defender control states card A's (0) (CLAUDE.md, *Rulings*); the other card's side is the
+//   strategic attacker, whose unit moved onto the combat square;
 // - combat_city: whether the globals state a city on the combat square (CLAUDE.md, *Rulings*), the
-//   combat city, `Cities[2]`, and its owner, combat_city_owner, the strategic defender's player;
-//   city_walls, its City walls, 0 none, 1 damaged and 2 intact (CASTER_CITY_WALLS,
-//   `caster_translate.js`); and the indices of its enchantments (combat_city_enchantment_count of
-//   them);
+//   combat city, `Cities[2]`, the strategic defender's; city_walls, its City walls, 0 none,
+//   1 damaged and 2 intact (CASTER_CITY_WALLS, `caster_translate.js`); and the indices of its
+//   enchantments (combat_city_enchantment_count of them);
 // - city_position: the card's City position, 0 outside, 1 a wall square and 2 an inner square
 //   (CASTER_CITY_POSITIONS, `caster_translate.js`), 0 where no combat city is stated;
 // - retorts and globals: each player's `Retorts[1..18]` and `GlobalEnchantments[1..100]`, a byte
@@ -442,7 +444,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     flag('bad_moon'), flag('good_moon'), flag('nature_conjunction'),
     at('received', 'int16', { count: 2, min: -0x8000, max: 0x7FFF }),
     flag('ally_wind_walking'),
-    flag('combat_city'), at('combat_city_owner', 'int8', { min: 0, max: CASTER_PLAYERS - 1 }),
+    at('strategic_defender', 'int8', { min: 0, max: 1 }), flag('combat_city'),
     at('city_walls', 'uint8', { max: 2 }),
     at('combat_city_enchantment_count', 'uint8', { max: CASTER_CITY_ENCHANTMENTS }),
     at('combat_city_enchantments', 'uint8', { count: CASTER_CITY_ENCHANTMENTS,

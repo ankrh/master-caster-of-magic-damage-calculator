@@ -15,32 +15,45 @@
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
 // `@Preparecombat@nonlaircombat` ($00594254..$00594540, F459.1.evidence.md R3): the attacker, the
-// moving player, which the cards state (CLAUDE.md, *Rulings*: card A's side is player 0), and the
-// defender: the owner of a city on the combat square, the strategic defender the translation
-// states as the city's owner (the combat city, native/caster/translate.c), else card B's side,
-// player 1, the other player on the square (`otherplayerontile`, $00594338, which the cards
-// state). The translation states card B's side as the strategic defender, so no cancel or treaty
-// stop applies: the sides differ (Stop A, $00594354), the attacker is player 0 (Stop B,
-// $005943D4), and no treaty is stated (Stop C, $00594487).
-static void nonlaircombat(CasterEngineState *g){
+// owner of the moving stack's first unit, which is the strategic attacker's (`in`'s
+// strategic_defender names the other side; CLAUDE.md, *Rulings*: card A's side is player 0 and
+// card B's player 1, and the Overland defender control states which is the strategic defender);
+// then the defender: the owner of a city on the combat square, the strategic defender the
+// translation states as the city's owner (the combat city, native/caster/translate.c), else
+// `otherplayerontile(Attacker, ...)` ($00594338), the other card's side, the one other player on
+// the square. The sides differ, so Stop A ($00594354) does not cancel, and neither is the neutral
+// player 15. Stop B ($005943D4, $005943E0) cancels the move of an attacker other than player 0
+// whose wizard has no hostility towards the defender, and Stop C ($00594487..$0059449F) asks
+// player 0, the attacker, to break a treaty with the defender: `Wizards[].Diplomacy`, which the
+// translation does not state. With card A's side the strategic attacker, Stop B is not reached and
+// Stop C reads the treaty as the zeroed record's 0, none; with card B's, Stop B is a support gap.
+static void nonlaircombat(CasterEngineState *g,const CasterPreparation *in){
   ROUTINE();
-  PUT_STATED(&g->Vars,Attacker,0,CAUSE_RULING,"ruling:card A's side is player 0");
+  if(in->strategic_defender!=0&&in->strategic_defender!=1)
+    HALT("nonlaircombat: the preparation input names no strategic defender.");
+  PUT_STATED(&g->Vars,Attacker,1-in->strategic_defender,CAUSE_GLOBALS,
+    "globals:the strategic attacker's unit moves");             // $005942BC
   const int64_t k=cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);  // $005942D5
   if(k>0)PUT(&g->Vars,Defender,city_record(g,k)->Owner,CAUSE_COMBAT_SETUP,0x00594315);
-  else PUT_STATED(&g->Vars,Defender,1,CAUSE_RULING,"ruling:card B's side is player 1");
+  else PUT_STATED(&g->Vars,Defender,in->strategic_defender,CAUSE_GLOBALS,
+    "globals:the strategic defender's unit is the other on the square");  // $00594343
   if(g->Vars.Attacker==g->Vars.Defender)                        // $00594354
     HALT("nonlaircombat: the attacker owns the combat city, which cancels the attack "
       "($00594356).");
+  if(g->Vars.Attacker!=0)                                       // $005943D4
+    SUPPORT_GAP("nonlaircombat: Stop B reads whether the strategic attacker's wizard is hostile "
+      "to the defender ($005943E0), which no Ruling states.");
 }
 
 // `@Preparecombat@Movetocombat(plane, x, y)` ($00594540..$005946BC, F459.1.evidence.md R2) for a
 // combat that is not a lair's: the combat square, then `nonlaircombat`.
-static void Movetocombat(CasterEngineState *g,int64_t plane,int64_t x,int64_t y){
+static void Movetocombat(CasterEngineState *g,const CasterPreparation *in,int64_t plane,int64_t x,
+                         int64_t y){
   ROUTINE();
   PUT(&g->Vars,CombatX,x,CAUSE_COMBAT_SETUP,0x00594583);
   PUT(&g->Vars,CombatY,y,CAUSE_COMBAT_SETUP,0x0059458D);
   PUT(&g->Vars,CombatPlane,plane,CAUSE_COMBAT_SETUP,0x00594597);
-  nonlaircombat(g);                                             // $00594626
+  nonlaircombat(g,in);                                          // $00594626
 }
 
 // Damaged city walls, every segment in state 2 (CLAUDE.md, *Rulings*: a damaged segment is one
@@ -72,15 +85,16 @@ static void next_half_turn(CasterEngineState *g){
 // casts, its summon and its returns are cast; card B's side's, in which its combat requests are
 // cast; and the click's, card A's side's, in which its requests that hinder card B's side are cast
 // (run_half_turn, native/caster/requests.c). Round 1 opens with the defender's half-turn
-// (F459.8.evidence.md), so with card A's side the strategic attacker one `CombatEndTurn` first
-// starts card A's side's. The combat stage runs from the stage `stage` the overland stages
+// (F459.8.evidence.md): with card A's side the strategic defender it is card A's side's, and with
+// card A's side the strategic attacker one `CombatEndTurn` first starts card A's side's. The
+// combat stage runs from the stage `stage` the overland stages
 // reached. Damaged city walls are stated once the combat has started (damage_city_walls). The end
 // of the move's `RefreshUnitsOnMapStatus(True)` ($00677DCD) is not made: of what
 // it writes, the combat start reads only `otherplanex`/`otherplaney`, through
 // `unitonoverlandtile`'s other-plane clause, which a combat on the unit's own plane never takes.
 static void prepare_combat(CasterEngineState *g,const CasterPreparation *in,int stage){
   RecalculateUnits(g,0,COMBAT_PLANE,COMBAT_X,COMBAT_Y);         // $00677DF2
-  Movetocombat(g,COMBAT_PLANE,COMBAT_X,COMBAT_Y);
+  Movetocombat(g,in,COMBAT_PLANE,COMBAT_X,COMBAT_Y);
   ContinueAttacking(g);
   if(in->city_walls==1)damage_city_walls(g);
   if(!card_a_half_turn_under_way(g))next_half_turn(g);

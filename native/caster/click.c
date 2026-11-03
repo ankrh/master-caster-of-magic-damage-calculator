@@ -229,9 +229,9 @@ static int city_position_square(int kind,int64_t x,int64_t y){
 // stated on the battle `g`, where the click's admission `ranged` states the kind of attack the
 // Ranged attack control states (click_make_plan): whether a pair is stated, else the refusal is
 // in click_plan. A click distance outside 1..9 has no established square. With no city, card B's
-// unit keeps the square the combat start gave it (CombatUnitStartingPosition's first defender
-// square, (9, 12)) and card A's stands `distance` squares from it in x, where the attacker's
-// starting squares lie: no click test reads the squares but their distance. With a city, the
+// unit keeps the square the combat start gave it (CombatUnitStartingPosition's first square of
+// its side, (9, 12) for the defender and (15, 12) for the attacker) and card A's stands
+// `distance` squares from it in x: no click test reads the squares but their distance. With a city, the
 // pairs of squares of the two cards' City positions' kinds at that Chebyshev distance
 // (`CombatDistanceUnit`) are tried in turn, card B's square by rows and then columns and, for
 // each, card A's likewise: the first pair on which `Rangedattackvalid` (a ranged click) or

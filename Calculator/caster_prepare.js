@@ -81,15 +81,24 @@ function casterPreparationInvalid(state, side, damage) {
 }
 
 // One card's unit, prepared, or why not (`supported`, `unsupported`, `invalid`), for the card
-// `state` on `side` under `context` (casterCreatePreparationContext). A traced preparation also
-// carries its stat chains (`modifierTraces`, casterStatChains); an untraced one has none.
+// `state` on `side` under `context` (casterCreatePreparationContext). A support gap the module
+// reaches (combatSupportGap) is the card's unsupported reason, after its side. A traced
+// preparation also carries its stat chains (`modifierTraces`, casterStatChains); an untraced one
+// has none.
 function casterPrepareUnit(state, side, context, options = {}) {
   const input = casterPreparationInput(state, side, context);
   if (!input.supported) {
     return { supported: false, side, context, unsupported: input.unsupported, invalid: [] };
   }
   const version = context.globals.version;
-  const run = casterNativeRun(input.source, version, { trace: !!options.trace });
+  let run;
+  try {
+    run = casterNativeRun(input.source, version, { trace: !!options.trace });
+  } catch (error) {
+    if (!error.combatSupportGap) throw error;
+    return { supported: false, side, context,
+      unsupported: [`${side === 'a' ? 'Attacker' : 'Defender'}: ${error.message}`], invalid: [] };
+  }
   const invalid = casterPreparationInvalid(run.state, side, input.source.damage);
   const k = CASTER_CARD_UNIT[side];
   return { supported: !invalid.length, side, context, unsupported: [], invalid,

@@ -22,6 +22,8 @@
 //     distance for a ranged click and 1 otherwise;
 //   - wizard 0's and wizard 1's retorts and global enchantments are their own card's preparation's,
 //     every other wizard's card A's;
+//   - the combat's attacker and defender players are card A's preparation's (`nonlaircombat`,
+//     native/caster/prepare.c);
 //   - the combat enchantments of each side (`CD.CombatEnchantments`, side 1 the defender's and 2
 //     the attacker's) are card A's preparation's;
 //   - the routine is the one the card's admission chose (`exchange.ranged`): the oracle calls it
@@ -142,7 +144,7 @@ function specOf(state, prepared, ranged) {
   });
   const combat = sa.CD.CombatEnchantments;
   return { spec: { wizards, units,
-    combat: { attacker: 0, defender: 1, plane, x, y,
+    combat: { attacker: sa.Vars.Attacker, defender: sa.Vars.Defender, plane, x, y,
       enchantments: { defender: nonzero(combat.slice(0, 100)),
         attacker: nonzero(combat.slice(100, 200)) } },
     attack: { kind: ranged ? 'ranged' : 'melee', attacker: 0, defender: 1, report: 'damage' } } };

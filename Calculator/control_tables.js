@@ -977,6 +977,9 @@ const COM1_RETURN_ENCHANTMENTS_LINE = 'It keeps only the enchantments that can b
 const COM1_SPELL_WARD_TOOLTIP = realm => `${realm} units: −20% To hit, −3 defense and `
   + `−3 resistance.\n${COM1_TOHIT_FLOOR_LINE}\n`
   + `Not modeled: Spell Ward's counter of ${realm} spells cast in the combat.`;
+// The Overland defender's description, CoM 1's and CoM2's.
+const OVERLAND_DEFENDER_TOOLTIP = 'Which army defends against the overland attack: the city on '
+  + 'the combat\nsquare is its city, and the other army is the attacking army.';
 const COM1_DESCRIPTIONS = Object.freeze({
   fireImmunity: { tooltip: '100 defense against Fire Breath, Immolation and Wall of Fire.' },
   stoningImmunity: { tooltip: 'Blocks Stoning Gaze and Stoning Touch.' },
@@ -1240,8 +1243,7 @@ const COM1_DESCRIPTIONS = Object.freeze({
   spellWardChaos: { tooltip: COM1_SPELL_WARD_TOOLTIP('Chaos') },
   spellWardLife: { tooltip: COM1_SPELL_WARD_TOOLTIP('Life') },
   spellWardDeath: { tooltip: COM1_SPELL_WARD_TOOLTIP('Death') },
-  strategicDefender: { tooltip: 'Which army defends against the overland attack: the city on '
-    + 'the combat\nsquare is its city, and the other army is the attacking army.' },
+  strategicDefender: { tooltip: OVERLAND_DEFENDER_TOOLTIP },
 
   stoningTouch: { tooltip: 'Each attacking figure forces a resistance check vs Nature at −X;\n'
     + 'each failure destroys one figure (irreversible damage).\n'
@@ -1361,7 +1363,8 @@ for (const key of Object.keys(COM1_DESCRIPTIONS)) {
 //     (`casterCreatePreparationContext`, caster_translate.js): Chaos Surge and Blazing Eyes,
 //     counted over every player (:1821–1845, :1887–1898); Eternal Night and Ruler of Underworld
 //     held by players who own neither card's side; Bad Moon, Good Moon and Nature
-//     Conjunction, `GD.Events[5]`, `[4]` and `[3]`; and the combat city's settings (below).
+//     Conjunction, `GD.Events[5]`, `[4]` and `[3]`; and the combat city's settings and the
+//     Overland defender (below).
 // Dropped (the control set): Charmed, Cold Immunity, the five hero auras and Dark Force. Not
 // offered (CLAUDE.md, *Purpose and scope*): Stone Skin, which CoM2 does not define, and the spells
 // the control set lists.
@@ -1565,7 +1568,12 @@ const COM2_CONTROLS = Object.freeze([
     .map(([key, realm]) => Object.freeze({ key, label: `Spell Ward: ${realm}`, kind: 'global',
       tooltip: `${realm} units of both armies: −20% To hit, −3 defense and `
         + '−3 resistance.' })),
-  com2Unported('unportedGlobal', 'strategicDefender', 'Overland defender'),
+  // The Overland defender: which card's side is the strategic defender, and so owns the combat
+  // city, and which the strategic attacker, whose unit moved onto the combat square
+  // (`casterStrategicDefender`, caster_translate.js): `nonlaircombat`'s `Attacker` and
+  // `Defender` (native/caster/prepare.c), which every later read of the two sides takes.
+  Object.freeze({ key: 'strategicDefender', label: 'Overland defender', kind: 'global',
+    tooltip: OVERLAND_DEFENDER_TOOLTIP }),
 ]);
 
 // The CoM2 request list: the marked spells a preparation attempts, in the order it attempts them

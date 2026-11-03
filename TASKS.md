@@ -20,9 +20,9 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
-| 9 | **F878** | CoM2 city combat: the Overland defender control. Category: faithfulness. |
-| 9a | **F859** | CoM2 combat start with card A's side the strategic defender. Needs F878. Category: faithfulness. |
-| 10 | **F868** | `nonlaircombat`'s Stops B and C checked once CoM2 offers the Overland defender control. Needs F878. Category: faithfulness. |
+| 9 | **F868** | A Ruling for `nonlaircombat`'s Stops B and C, the attacker's diplomacy. Category: faithfulness. |
+| 9a | **F878** | CoM2 city combat with card A's side the strategic defender, once F868 rules. Category: faithfulness. |
+| 9b | **F859** | CoM2 combat start with card A's side the strategic defender, once F868 rules. Category: faithfulness. |
 | 11 | **F879** | CoM2 Dark Force: its pre-click damage, then the custom-card control. Category: decision. |
 | 12 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
 | 13 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities. Category: other. |
@@ -191,9 +191,10 @@ effect; citations are under `Reference docs/Caster binary/`.
 Approved 2026-10-25 by the user in conversation. Category: **faithfulness**. As F455.3 for CoM 1:
 the combat-start schedule the F459 evidence reconstructs (`Caster binary/F459.1.evidence.md` and
 its sequels), ported, so the click reads the records it leaves. The schedule card A's side's
-click follows as the strategic attacker is in `native/caster/combat_start.c`. What remains:
-card A's side as the strategic defender, with F878's Overland defender control (whether its
-first `CombatEndTurn` runs before the requests, undecided). Out of scope (user, 2026-10-28): the
+click follows is in `native/caster/combat_start.c`, with the half-turns in the engine's own order
+from combat entry whichever side is the strategic attacker (user, 2026-11-03). What remains:
+checking card A's side as the strategic defender once `nonlaircombat` reaches the combat with it
+(F868). Out of scope (user, 2026-10-28): the
 fortress's lightning and `GD.Difficulty`, Call the Wild's lair removal, Confusion's roll; Sky
 Fires is Fate Mastery's pass, which CoM2 does not offer; Pandora's Box waits on heroes.
 
@@ -210,9 +211,9 @@ is the human, so it gets an explicit Ruling. Leads: `Caster binary/F853.evidence
 `F853.2.evidence.md`, `F853.3.evidence.md`, and the literal-0 entries in
 `Reference docs/CoM2 apparent bugs.md`.
 The ported paths, family G's included, are reviewed in `Caster binary/F868.evidence.md`. What
-remains, once CoM2 offers the Overland defender control (F878): `nonlaircombat`'s Stop B
-(`Attacker <> 0` and no hostility, `$005943D4`), which card B's side as the strategic attacker
-reaches, and Stop C (`Attacker = 0` and a treaty, `$00594487`).
+remains: a Ruling for `nonlaircombat`'s Stop B (`Attacker <> 0` and no hostility, `$005943D4`),
+which card B's side as the strategic attacker reaches and the port halts at as a support gap, and
+Stop C (`Attacker = 0` and a treaty, `$00594487`), which reads the zeroed `Treaty`.
 
 ## F875 — CoM2 Haste with Life Steal in the matrix
 
@@ -232,11 +233,11 @@ invalidates the attack instrument's cache.
 
 ## F878 — CoM2 city combat
 
-Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. What remains: the
-Overland defender control, card A's side as the strategic defender and so the owner of the combat
-city (`casterCombatCity`, `caster_translate.js`; `nonlaircombat`, `native/caster/prepare.c`),
-which F859 and F868 need; and the city clicks, Wall of Fire's `DamageSpell` path among them,
-checked against the game once the attack oracle states a city (F876).
+Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. CoM2 offers the
+Overland defender control; with card A's side the strategic defender the preparation halts at
+`nonlaircombat`'s Stop B (F868). What remains: once F868 rules, that path, with its fixtures; and
+the city clicks, Wall of Fire's `DamageSpell` path among them, checked against the game once the
+attack oracle states a city (F876).
 
 ## F879 — CoM2 Dark Force
 

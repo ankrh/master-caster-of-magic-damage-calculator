@@ -60,14 +60,18 @@
 //     card has Sailing (the Ruling that, with no stated city, either unit's Sailing states water),
 //     else Grassland: the port's reads of it, `IsNonlandTile`'s and `CityTile`'s, take only its
 //     class;
+//   - the strategic defender is card B's side unless the globals' Overland defender control
+//     states card A's (CLAUDE.md, *Rulings*), and the strategic attacker is the other card's side,
+//     whose unit moved onto the defender's square (casterStrategicDefender;
+//     `nonlaircombat`, native/caster/prepare.c);
 //   - where the globals state a city (CLAUDE.md, *Rulings*: city context), it is the combat city,
-//     city 2, on the combat square (casterCombatCity): the strategic defender's, card B's side's,
-//     not its owner's fortress (no wizard's `FortressCity` is stated), of population 1000, the
-//     least `CentralStructure` does not read as an outpost's, with City Walls where City walls is
-//     not None, and the city enchantments the globals state, each held by its owner. Its race is
-//     not stated: no ported routine reads it. The units are on its square, card A's unit having
-//     moved onto it (CLAUDE.md, *Rulings*: a city combat is the strategic attacker's overland move
-//     into the city). Damaged walls are stated once the combat has started
+//     city 2, on the combat square (casterCombatCity): the strategic defender's, not its owner's
+//     fortress (no wizard's `FortressCity` is stated), of population 1000, the least
+//     `CentralStructure` does not read as an outpost's, with City Walls where City walls is not
+//     None, and the city enchantments the globals state, each held by its owner. Its race is not
+//     stated: no ported routine reads it. The units are on its square, the strategic attacker's
+//     unit having moved onto it (CLAUDE.md, *Rulings*: a city combat is the strategic attacker's
+//     overland move into the city). Damaged walls are stated once the combat has started
 //     (native/caster/prepare.c);
 //   - a unit with no grant of a city is stated as no city built it. `Newunitfromcity` differs from
 //     `NewUnit` by the city's rally point, which the stated city has none of, by the `CreateUnit`
@@ -509,7 +513,8 @@ function casterTranslateCard(state, version, side) {
     werewolf, water: false, summon: summon.spell, lesser_demon: summon.lesserDemon,
     ...city,
     retorts, globals, bad_moon: false, good_moon: false, nature_conjunction: false, received,
-    ally_wind_walking: allyWindWalking, ...casterCombatCity(null),
+    ally_wind_walking: allyWindWalking, strategic_defender: CASTER_CARD_UNIT.b,
+    ...casterCombatCity(null),
     city_position: CASTER_CITY_POSITIONS.indexOf(state.cityPosition),
     ...casterRequestSource(requests),
   }, requests, refusals };
@@ -776,8 +781,9 @@ function casterOrderedRequests(cardRequests, globals) {
 
 // The fixed settings both cards are prepared under: `supported` false, with the reasons, where a
 // global the version's table does not execute is set; the wizards the globals state
-// (`wizards`, casterStatedWizards); the events under way; whether the combat square is water; and
-// the combat city the globals state (`combatCity`, casterCombatCity).
+// (`wizards`, casterStatedWizards); the events under way; whether the combat square is water; the
+// strategic defender's player (`strategicDefender`, casterStrategicDefender); and the combat city
+// the globals state (`combatCity`, casterCombatCity).
 function casterCreatePreparationContext(stateA, stateB, globals) {
   if (!globals || typeof globals.version !== 'string') {
     throw new Error('Preparation: globals state no version.');
@@ -818,17 +824,27 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     events: { bad_moon: event('badMoon'), good_moon: event('goodMoon'),
       nature_conjunction: event('natureConjunction') },
     water: !city && (casterCardSails(stateA) || casterCardSails(stateB)),
+    strategicDefender: casterStrategicDefender(globals),
     combatCity: casterCombatCity(city ? globals : null) };
 }
 
+// The strategic defender's player (conventions): card A's side's where the globals' Overland
+// defender control states it, else card B's.
+function casterStrategicDefender(globals) {
+  if (!['a', 'b'].includes(globals.strategicDefender)) {
+    throw new Error('Preparation: the Overland defender is '
+      + `${JSON.stringify(globals.strategicDefender)}, neither card's side.`);
+  }
+  return CASTER_CARD_UNIT[globals.strategicDefender];
+}
+
 // CasterPreparation's combat city members (conventions): none where `globals` is null, else the
-// city the globals state, the strategic defender's, card B's side's (the Overland defender
-// control's off value; the translation offers no other), with its City walls and the city
-// enchantments its globals mark (CASTER_CITY_ENCHANTMENT_GLOBALS).
+// city the globals state, with its City walls and the city enchantments its globals mark
+// (CASTER_CITY_ENCHANTMENT_GLOBALS). It is the strategic defender's (`strategic_defender`).
 function casterCombatCity(globals) {
   const enchantments = new Array(CASTER_CITY_ENCHANTMENTS).fill(0);
   if (!globals) {
-    return { combat_city: false, combat_city_owner: 0, city_walls: 0,
+    return { combat_city: false, city_walls: 0,
       combat_city_enchantment_count: 0, combat_city_enchantments: enchantments };
   }
   const walls = CASTER_CITY_WALLS.indexOf(globals.cityWalls);
@@ -844,7 +860,7 @@ function casterCombatCity(globals) {
     return globals[field];
   });
   marked.forEach((field, k) => { enchantments[k] = CASTER_CITY_ENCHANTMENT_GLOBALS[field]; });
-  return { combat_city: true, combat_city_owner: CASTER_CARD_UNIT.b, city_walls: walls,
+  return { combat_city: true, city_walls: walls,
     combat_city_enchantment_count: marked.length, combat_city_enchantments: enchantments };
 }
 
@@ -918,7 +934,7 @@ function casterPreparationInput(state, side, context) {
   const globals = card.source.globals.map((held, k) => (held || context.wizards[k] ? 1 : 0));
   return { supported: true, requests: requests.map(({ key }) => key), refusals: card.refusals,
     source: { ...card.source, globals, ...context.events, water: context.water,
-      ...context.combatCity,
+      strategic_defender: context.strategicDefender, ...context.combatCity,
       city_position: context.combatCity.combat_city ? card.source.city_position : 0,
       ...casterRequestSource(requests) } };
 }

@@ -131,7 +131,7 @@ static int64_t lair_on_tile(const CasterEngineState *g,int64_t p,int64_t x,int64
 // starts (prepare_combat, native/caster/prepare.c).
 static void state_combat_city(CasterEngineState *g,const CasterPreparation *in){
   Rec_Cities *c=&g->Cities[1];
-  PUT_STATED(c,Owner,in->combat_city_owner,CAUSE_RULING,
+  PUT_STATED(c,Owner,in->strategic_defender,CAUSE_RULING,
     "ruling:the city belongs to the strategic defender");
   PUT_STATED(c,plane,COMBAT_PLANE,CAUSE_RULING,"ruling:a city on the combat square");
   PUT_STATED(c,x,COMBAT_X,CAUSE_RULING,"ruling:a city on the combat square");
@@ -148,7 +148,7 @@ static void state_combat_city(CasterEngineState *g,const CasterPreparation *in){
   for(int k=0;k<in->combat_city_enchantment_count;k++){
     const int e=in->combat_city_enchantments[k];
     if(e<1||e>CASTER_CITY_ENCHANTMENTS)HALT("The preparation input names no city enchantment.");
-    PUT_STATED_AT(c,Enchantments,e-1,in->combat_city_owner,CAUSE_GLOBALS,
+    PUT_STATED_AT(c,Enchantments,e-1,in->strategic_defender,CAUSE_GLOBALS,
       "globals:the city's enchantments");
   }
 }

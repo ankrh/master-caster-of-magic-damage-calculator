@@ -40,3 +40,11 @@ Change: addition
 Text:
   In CoM2 the Orihalcon mark states that the Philosopher's Stone city granted Orihalcon with magic
   weapons, and is refused on a card whose Weapon is Normal (user, 2026-11-03).
+
+Document: CLAUDE.md
+Section: Rulings, the paragraph beginning "In CoM2 the click is made in card A's side's first half-turn"
+Change: addition (after the half-turn addition above, "then the `CombatEndTurn` that starts the click's half-turn.")
+Text:
+  Whichever side is the strategic attacker, the half-turns follow the engine's own order from
+  combat entry, with the same casts in each (user, 2026-11-03): round 1 opens with the strategic
+  defender's half-turn, and where that is card B's side, a `CombatEndTurn` first starts card A's.
