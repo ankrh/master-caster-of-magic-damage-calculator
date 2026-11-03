@@ -22,7 +22,7 @@ apply the same decision.
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
 | 2a | **F888** | A CoM2 attacker with no moves left at the click is refused, by the click handler's moves test. Category: faithfulness. |
 | 3 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
-| 11 | **F879** | CoM2 Dark Force: its pre-click damage, then the custom-card control. Category: decision. |
+| 11 | **F879** | CoM2 Dark Force: its pre-click damage taken as part of Damage Taken, and the custom-card control. Category: faithfulness. |
 | 12 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
 | 13 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
 | 14 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
@@ -184,7 +184,7 @@ effect; citations are under `Reference docs/Caster binary/`.
   `Reference docs/Caster binary/CoM2 custom-card keys.md`): the four channel To hit modifiers
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
   Create Outpost are custom-card abilities; Caster states `Caster=20`. Dark Force is
-  combat-relevant but waits on `CombatEndTurn`'s Dark Force damage and a Ruling on it.
+  combat-relevant and waits on F879.
 - No saved-state migrations: a retired value stops restoring.
 
 ## F875 — CoM2 Haste with Life Steal in the matrix
@@ -247,8 +247,9 @@ Orihalcon beside Normal weapons already shows its mark; give the others the same
 Approved 2026-10-28 by the user in conversation. Category: **decision**. Dark Force adds To hit and
 To block in `RecalculateUnits` (`native/caster/recalculate.c`:636), but `CombatEndTurn` also deals
 Dark Force damage before the click (`combat_start.c`:510, NOT_PORTED), which the pre-click
-`CETProcess` Ruling does not cover. Decide how that damage meets Damage Taken, then port it and
-offer the custom card's Dark Force key.
+`CETProcess` Ruling does not cover. Decided 2026-11-04 by the user: the card's Damage Taken
+includes it, so it is taken as not dealt (`PROPOSALS.md`). Category now **faithfulness**: replace
+the NOT_PORTED with that Ruling's skip and offer the custom card's Dark Force key.
 
 ## F880 — the Mystic race on a CoM2 custom card
 

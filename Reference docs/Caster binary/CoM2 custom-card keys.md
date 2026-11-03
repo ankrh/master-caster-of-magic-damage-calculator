@@ -52,6 +52,6 @@ their calculated values and offers no control for them.
 
 ## Open
 
-- `DarkForce`: combat-relevant, but a unit with it reaches `CombatEndTurn`'s Dark Force damage,
-  which is not ported, and how that pre-click damage meets the Damage Taken Ruling is undecided.
+- `DarkForce`: combat-relevant; `CombatEndTurn`'s pre-click Dark Force damage is part of the
+  card's Damage Taken (user, 2026-11-04), and the port and the control wait on F879.
 - Race 21 (`RCNoHeal`, `races.ini` "Mystic"): the card's race options come from the roster.
