@@ -609,8 +609,9 @@ static int request_combat_cast(const CasterRequest *rq,int summoned){
 // first; then its conversions, Raise Dead and Animate Dead, each in the stage after the returns
 // stored before it (combat_return), each stored one followed by the requests after a return
 // (requests_after_return); then each combat request whose caster is card B's side once in the
-// request list's order, the curses, whose rows are last, last (CLAUDE.md, *Rulings*). The combat
-// requests whose caster is card A's side are cast after that `CombatEndTurn`
+// request list's order, which is the cast-order Ruling's (CLAUDE.md, *Rulings*: within a stage,
+// the requests are assumed cast in three groups; COM2_REQUESTS, Calculator/control_tables.js).
+// The combat requests whose caster is card A's side are cast after that `CombatEndTurn`
 // (run_card_a_half_turn). A summoned unit has no existence before the combat, so the overland
 // stages ran none of its requests: each that can be cast in combat (`IsCombatSpell`) is a combat
 // cast, and each that cannot is refused by the Ruling (REQUEST_OUTCOME_RULED_OUT), with every
@@ -659,7 +660,7 @@ static int card_returned(const CasterEngineState *g,const CasterPreparation *in)
 // before the click (CLAUDE.md, *Rulings*), from the stage `stage` run_combat_stage returned: where
 // a return stored, each recast after a return whose caster is card A's side
 // (requests_after_return); then each combat request whose caster is card A's side; each in the
-// request list's order, so the curses, whose rows are last, last.
+// request list's order, the cast-order Ruling's.
 static void run_card_a_half_turn(CasterEngineState *g,const CasterPreparation *in,int stage){
   if(stage<0)return;
   const int summoned=card_summoned_in_combat(in);

@@ -46,8 +46,9 @@
 //                  preparations read: it travels in `globals.perSide` (`CROSS_SIDE_ENCHANTMENT_KEYS`,
 //                  `card_state.js`; `dosHolderPlayers`, `dos_translate.js`; `casterStatedWizards`,
 //                  `caster_translate.js`, where `index` is its `GlobalEnchantments` entry);
-//   request       `request`, `curse`: a marked spell's cast, and whether it is a curse, cast by
-//                  the enemy and run last;
+//   request       `request`, `curse`, `resistanceRoll`: a marked spell's cast, whether it is a
+//                  curse, cast by the enemy, and whether the routine that applies the curse rolls
+//                  against the unit's resistance (`controlRequestRows`: the cast order);
 //   globalRequest  `request`: the cast of a globals-frame combat enchantment;
 //   global         a globals-frame setting the translation reads by its field;
 //   unportedPanel, unportedSpecialFlag, unportedGlobal
@@ -232,10 +233,12 @@ const MOM131_CONTROLS = Object.freeze([
   // rather than a derivation (CLAUDE.md, *Architecture*). The overland requests run before the
   // combat loads, once before any conversion and once more after each admitted conversion; the
   // conversions among these rows run in their own declared order (`CONTROL_CONVERSIONS`, below).
-  // The combat requests run after the combat loads, and the curses (`curse`), whose rows come
-  // last, run last. A unit's preparation runs its own card's requests and the marked globals';
-  // where both cards mark one effect, the published outcomes list card a's first
-  // (`dosPreparedRequestOutcomes`).
+  // The combat requests run after the combat loads. The rows are in the three groups of the
+  // cast-order Ruling (CLAUDE.md, *Rulings*; `controlRequestRows`): the spells cast on the
+  // caster's own unit and the globals, then the curses (`curse`) that roll no resistance check,
+  // then those that roll one (`resistanceRoll`). A unit's preparation runs its own card's
+  // requests and the marked globals'; where both cards mark one effect, the published outcomes
+  // list card a's first (`dosPreparedRequestOutcomes`).
   // A request states the SPELLDAT record cast (dos_records.js) and whether the spell addresses its
   // caster's own side (a beneficial spell) or the enemy's (a curse; CLAUDE.md, *Rulings*: the target
   // screen). Whether a request is an overland or a combat cast is its record's
@@ -409,15 +412,20 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'warpReality', label: 'Warp Reality', kind: 'globalRequest',
     request: { spell: SPELL_WARP_REALITY, caster: 0 },
     tooltip: 'Non-Chaos units: −20% To hit.' },
-  // The user's condition on the no-roll-can-land curse Ruling (2026-09-29): "approve B, but we
-  // need to make sure that all resistance-reducing curses land first". The curses that lower a
-  // unit's resistance come first: Black Prayer (-2, 131:0x90800) and Mind Storm (-5, 0x9096E), which
-  // roll no resistance check, then Warp Creature's Resistance outcome (0, 0x90AC9), which rolls one;
-  // then the curses whose admission rolls against resistance. True Light and Darkness, which lower a
-  // Death or a Life unit's resistance (0x905F5, 0x904AB), and Warp Reality are no curses and come
-  // before every curse. Webbed, which rolls no resistance check, comes first: the other curses are
-  // taken to be cast after its web was destroyed, so their stores, such as Black Sleep's movement
-  // (131:0x8237F), follow its stated state.
+  // The curses, in the cast-order Ruling's groups (CLAUDE.md, *Rulings*): first those whose
+  // routine rolls no resistance check, Web and Mind Storm (the resolver's class-14 case) and Black
+  // Prayer (the class-0x0A combat-enchantment store, `F402_Resolve_Combat_Enchantment`); then those
+  // that roll one (`resistanceRoll`), the class-13/16 island's check (131:0x82280..0x822A6,
+  // `A32_apply_class_16_effect`) for Weakness, Black Sleep, Shatter and Vertigo, and the class-5
+  // case's (131:0x82D73..0x82D99) for Warp Creature (`native/combat_casts.c`). So Black Prayer
+  // (-2, 131:0x90800) and Mind Storm (-5, 0x9096E) lower a unit's resistance before any curse rolls
+  // against it, and Warp Creature's Resistance outcome (0, 0x90AC9) comes first among those that
+  // roll (the user's condition on the no-roll-can-land curse Ruling, 2026-09-29: "approve B, but
+  // we need to make sure that all resistance-reducing curses land first"). True Light and
+  // Darkness, which lower a Death or a Life unit's resistance (0x905F5, 0x904AB), and Warp Reality
+  // are combat enchantments of the globals frame, before every curse. Webbed comes first: the
+  // other curses are taken to be cast after its web was destroyed, so their stores, such as Black
+  // Sleep's movement (131:0x8237F), follow its stated state.
   // Webbed states Web cast and its web destroyed since (`state_destroyed_web`,
   // `native/combat_casts.c`).
   { key: 'webbed', label: 'Web', kind: 'request', curse: true,
@@ -433,35 +441,35 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: '−5 melee, ranged, thrown, breath and gaze strength.\n'
       + '−5 defense and −5 resistance.' },
   { key: 'warpResist', label: 'Warp Creature: Resistance', kind: 'request', curse: true,
-    request: { spell: SPELL_WARP_CREATURE, beneficial: false, draw: 3 },
+    resistanceRoll: true, request: { spell: SPELL_WARP_CREATURE, beneficial: false, draw: 3 },
     tooltip: 'Valid targets: resistance < 11.\n'
       + 'Sets resistance to 0.' },
   { key: 'weakness', label: 'Weakness', kind: 'request', curse: true,
-    request: { spell: SPELL_WEAKNESS, beneficial: false },
+    resistanceRoll: true, request: { spell: SPELL_WEAKNESS, beneficial: false },
     tooltip: 'Valid targets: resistance < 12.\n'
       + '−2 melee and −2 missile strength.\n'
       + 'MoM 1.31 bug: thrown strength is unaffected.' },
   { key: 'blackSleep', label: 'Black Sleep', kind: 'request', curse: true,
-    request: { spell: SPELL_BLACK_SLEEP, beneficial: false },
+    resistanceRoll: true, request: { spell: SPELL_BLACK_SLEEP, beneficial: false },
     tooltip: 'Valid targets: resistance < 12.\n'
       + 'Cannot attack or counterattack, gaze attacks included.\n'
       + 'Attacks on the unit hit automatically: no To hit or defense rolls.\n'
       + 'Blur and Invulnerability do not reduce that damage.\n'
       + 'Resistance checks against the unit are made as usual.' },
   { key: 'shatter', label: 'Shatter', kind: 'request', curse: true,
-    request: { spell: SPELL_SHATTER, beneficial: false },
+    resistanceRoll: true, request: { spell: SPELL_SHATTER, beneficial: false },
     tooltip: 'Valid targets: normal units with resistance < 10.\n'
       + 'Melee, ranged, thrown, breath and gaze strength above 1 becomes 1.' },
   { key: 'vertigo', label: 'Vertigo', kind: 'request', curse: true,
-    request: { spell: SPELL_VERTIGO, beneficial: false },
+    resistanceRoll: true, request: { spell: SPELL_VERTIGO, beneficial: false },
     tooltip: 'Valid targets: resistance < 10.\n'
       + '−20% To hit and −1 defense.' },
   { key: 'warpAttack', label: 'Warp Creature: Attack', kind: 'request', curse: true,
-    request: { spell: SPELL_WARP_CREATURE, beneficial: false, draw: 1 },
+    resistanceRoll: true, request: { spell: SPELL_WARP_CREATURE, beneficial: false, draw: 1 },
     tooltip: 'Valid targets: resistance < 11.\n'
       + 'Halves melee strength, rounding down.' },
   { key: 'warpDefense', label: 'Warp Creature: Defense', kind: 'request', curse: true,
-    request: { spell: SPELL_WARP_CREATURE, beneficial: false, draw: 2 },
+    resistanceRoll: true, request: { spell: SPELL_WARP_CREATURE, beneficial: false, draw: 2 },
     tooltip: 'Valid targets: resistance < 11.\n'
       + 'Halves defense, rounding down.' },
 
@@ -854,7 +862,10 @@ const COM1_CONVERSION_ROWS = Object.freeze([
 // globals' Darkness and Warp Reality cast by player 0 (CLAUDE.md, *Rulings*), which CoM 1's
 // battlefield routines read without a side test (F449.5b); and the curses, cast by the enemy, in
 // MOM131_CONTROLS' order (see its comment on the curses), with Black Prayer after Webbed and Terror
-// after it, neither rolling resistance. Terror's request is its slot's store, and the preparation
+// after it, neither rolling resistance: Terror's cast is its slot's store, and its cower roll is
+// the preparation pass's, not the cast's (CLAUDE.md, *Rulings*: taken as resisted). The curses
+// that roll one (`roll`) are those of the class-13/16 island, whose check is 1.31's bytes
+// (`A32_apply_class_16_effect`), and Warp Creature, the class-5 case's check (com1:0x82D73). Terror's request is its slot's store, and the preparation
 // pass's mark it states (`state_terror_mark`, native/prepare.c; CLAUDE.md, *Rulings*, as F818
 // proposes it). Webbed states Web cast and its web
 // destroyed since, as in MoM 1.31 (`state_destroyed_web`, native/combat_casts.c). A Warp Creature
@@ -880,16 +891,20 @@ const COM1_COMBAT_REQUESTS = Object.freeze([
   { key: 'blackPrayer', label: 'Black Prayer', spell: SPELL_BLACK_PRAYER },
   { key: 'terror', label: 'Terror', spell: SPELL_TERROR_COM1 },
   { key: 'mindStorm', label: 'Mind Storm', spell: SPELL_MIND_STORM },
-  { key: 'warpResist', label: 'Warp Creature: Resistance', spell: SPELL_WARP_CREATURE, draw: 3 },
-  { key: 'weakness', label: 'Weakness', spell: SPELL_WEAKNESS },
-  { key: 'blackSleep', label: 'Black Sleep', spell: SPELL_BLACK_SLEEP },
-  { key: 'shatter', label: 'Shatter', spell: SPELL_SHATTER },
-  { key: 'vertigo', label: 'Vertigo', spell: SPELL_VERTIGO },
-  { key: 'warpAttack', label: 'Warp Creature: Attack', spell: SPELL_WARP_CREATURE, draw: 1 },
-  { key: 'warpDefense', label: 'Warp Creature: Defense', spell: SPELL_WARP_CREATURE, draw: 2 },
-].map(({ key, label, spell, beneficial = false, draw, destroyedWeb, global }) => (global
+  { key: 'warpResist', label: 'Warp Creature: Resistance', spell: SPELL_WARP_CREATURE, draw: 3,
+    roll: true },
+  { key: 'weakness', label: 'Weakness', spell: SPELL_WEAKNESS, roll: true },
+  { key: 'blackSleep', label: 'Black Sleep', spell: SPELL_BLACK_SLEEP, roll: true },
+  { key: 'shatter', label: 'Shatter', spell: SPELL_SHATTER, roll: true },
+  { key: 'vertigo', label: 'Vertigo', spell: SPELL_VERTIGO, roll: true },
+  { key: 'warpAttack', label: 'Warp Creature: Attack', spell: SPELL_WARP_CREATURE, draw: 1,
+    roll: true },
+  { key: 'warpDefense', label: 'Warp Creature: Defense', spell: SPELL_WARP_CREATURE, draw: 2,
+    roll: true },
+].map(({ key, label, spell, beneficial = false, draw, destroyedWeb, global, roll }) => (global
   ? { key, label, kind: 'globalRequest', request: Object.freeze({ spell, caster: 0 }) }
   : { key, label, kind: 'request', ...(beneficial ? {} : { curse: true }),
+    ...(roll ? { resistanceRoll: true } : {}),
     request: Object.freeze({ spell, beneficial, ...(draw ? { draw } : {}),
       ...(destroyedWeb ? { destroyedWeb } : {}) }) })));
 // CoM 1's other ported card controls: the owning wizard's globals (`Globals[]`, read by
@@ -1524,11 +1539,16 @@ const COM2_CONTROLS = Object.freeze([
 //   (`CombatSpellEffect`, F856.3.evidence.md), its caster's: an army's own for a beneficial one,
 //   and the enemy's for a curse (Black Prayer, Terror), which the recalculation reads as the
 //   other side's (`Units.RecalculateUnits.pas`, region c).
-// - The globals come after the side spells and before every curse, and the curses last. Of the
-//   curses, those that lower a unit's resistance come first, so that every curse that rolls against
-//   resistance is admitted against the lowered value (the user's condition on the no-roll-can-land
-//   curse Ruling, 2026-09-29): Black Prayer and Mind Storm, which the recalculation applies as -2
-//   and -5 (`Units.RecalculateUnits.pas`, region c), then Warp Creature's Resistance outcome.
+// - The rows that are no conversion are in the three groups of the cast-order Ruling (CLAUDE.md,
+//   *Rulings*; `com2RequestCastGroup`): the side spells and the globals; then the curses whose
+//   cast rolls no resistance check, Black Prayer and Terror (combat globals, `SpellGroup` 10) and
+//   Mind Storm (group 14, which `CombatSpellEffect` exempts, $005CA088..$005CA0AC); then those
+//   whose cast rolls one (`roll`: groups 13 and 16 and Warp Creature, `CombatSpellEffect`'s
+//   `ResistanceRoll`, $005CA006..$005CA0EC). So Black Prayer and Mind Storm, which the
+//   recalculation applies as -2 and -5 (`Units.RecalculateUnits.pas`, region c), lower a unit's
+//   resistance before any curse rolls against it, and Warp Creature's Resistance outcome comes
+//   first among those that roll (the user's condition on the no-roll-can-land curse Ruling,
+//   2026-09-29).
 // - In the combat stage the order holds within each side's casts: card B's side's are cast before
 //   the `CombatEndTurn` that starts card A's side's half-turn, and card A's side's in that
 //   half-turn, after it (CLAUDE.md, *Rulings*; `run_card_a_half_turn`, native/caster/requests.c).
@@ -1558,10 +1578,11 @@ const COM2_REQUESTS = Object.freeze([
   ['breakthrough', 236, 'own'], ['heroism', 130, 'own'], ['enchantment_flying', 56, 'own'],
   ['massInvisibility', 74, 'own'],
   ['darkness', 169, 'global'], ['warpReality', 117, 'global'], ['defenderBlur', 48, 'defenderGlobal'],
-  ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['warpResist', 89, 'enemy'],
-  ['warpAttack', 89, 'enemy'], ['warpDefense', 89, 'enemy'], ['vertigo', 53, 'enemy'],
-  ['weakness', 162, 'enemy'], ['blackSleep', 165, 'enemy'], ['shatter', 88, 'enemy'],
-  ['mislead', 230, 'enemy'], ['terror', 181, 'enemy'],
+  ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['terror', 181, 'enemy'],
+  ['warpResist', 89, 'enemy', 'roll'], ['warpAttack', 89, 'enemy', 'roll'],
+  ['warpDefense', 89, 'enemy', 'roll'], ['vertigo', 53, 'enemy', 'roll'],
+  ['weakness', 162, 'enemy', 'roll'], ['blackSleep', 165, 'enemy', 'roll'],
+  ['shatter', 88, 'enemy', 'roll'], ['mislead', 230, 'enemy', 'roll'],
 ].map(([key, spell, addresses, role = null]) => {
   const global = COM2_GLOBAL_ADDRESSES.includes(addresses);
   const place = global ? 'globals' : 'panel';
@@ -1570,9 +1591,27 @@ const COM2_REQUESTS = Object.freeze([
     throw new Error(`Control tables: the CoM2 request list names '${key}', which the CoM2 `
       + `${place} does not offer.`);
   }
-  return Object.freeze({ key, spell, addresses, conversion: role !== null,
+  const conversion = ['conversion', 'marker', 'animated'].includes(role);
+  if (role === 'roll' && addresses !== 'enemy') {
+    throw new Error(`Control tables: the CoM2 request '${key}' rolls but is no curse.`);
+  }
+  return Object.freeze({ key, spell, addresses, conversion, resistanceRoll: role === 'roll',
     marker: role === 'marker', animated: role === 'animated' });
 }));
+// The cast-order group of a CoM2 request row, as `requestCastGroup`'s: 0 for a side spell or a
+// global, 1 for a curse that rolls no resistance check, 2 for one that rolls one. The rows that
+// are no conversion are in non-decreasing group order; halts when the page loads otherwise.
+function com2RequestCastGroup(row) {
+  if (row.addresses !== 'enemy') return 0;
+  return row.resistanceRoll ? 2 : 1;
+}
+COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
+  if (com2RequestCastGroup(row) < group) {
+    throw new Error(`Control tables: the CoM2 request '${row.key}' is in cast-order group `
+      + `${com2RequestCastGroup(row)} and follows group ${group}.`);
+  }
+  return com2RequestCastGroup(row);
+}, 0);
 
 const WARLORD_CONTROLS = unportedControls({
   panel: [
@@ -1782,25 +1821,38 @@ const DOS_SPECIAL_CONSUMERS = (() => {
   return Object.freeze(keys);
 })();
 
-// The version's request rows, in the request list's order. Halts on a row that is not a curse
-// after a curse, and on a curse that is not a request cast by the enemy. It reads the rows alone,
-// so the translation can derive its request order when it loads.
+// The cast-order group of a request row (CLAUDE.md, *Rulings*: within a stage, the requests are
+// assumed cast in three groups): 0 for a spell on its caster's own unit or a globals-frame combat
+// enchantment, 1 for a curse whose routine rolls no resistance check, 2 for one that rolls one.
+function requestCastGroup(row) {
+  if (!row.curse) return 0;
+  return row.resistanceRoll ? 2 : 1;
+}
+
+// The version's request rows, in the request list's order. Halts on a row whose cast-order group
+// (`requestCastGroup`) is below an earlier row's, on a curse that is not a request cast by the
+// enemy, and on a resistance roll stated on a row that is no curse. It reads the rows alone, so
+// the translation can derive its request order when it loads.
 function controlRequestRows(version) {
   const rows = CONTROL_TABLES[version];
   if (!rows) throw new Error(`controlRequestRows: ${version} has no control table.`);
   const requests = rows.filter(row => row.kind === 'request' || row.kind === 'globalRequest');
-  let cursed = false;
+  let group = 0;
   for (const row of requests) {
     if (row.curse !== undefined
         && (row.curse !== true || row.kind !== 'request' || row.request.beneficial !== false)) {
       throw new Error(`controlRequestRows: ${version} row '${row.key}' states curse `
         + `${JSON.stringify(row.curse)}; a curse is a request row cast by the enemy.`);
     }
-    if (cursed && !row.curse) {
-      throw new Error(`controlRequestRows: ${version} row '${row.key}' is no curse and follows `
-        + 'a curse; the curses run last.');
+    if (row.resistanceRoll !== undefined && (row.resistanceRoll !== true || !row.curse)) {
+      throw new Error(`controlRequestRows: ${version} row '${row.key}' states resistanceRoll `
+        + `${JSON.stringify(row.resistanceRoll)}; only a curse rolls.`);
     }
-    cursed = !!row.curse;
+    if (requestCastGroup(row) < group) {
+      throw new Error(`controlRequestRows: ${version} row '${row.key}' is in cast-order group `
+        + `${requestCastGroup(row)} and follows group ${group}.`);
+    }
+    group = requestCastGroup(row);
   }
   return requests;
 }

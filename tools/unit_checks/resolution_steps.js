@@ -478,9 +478,9 @@ function nativeRequestSites(build) {
   const stores = [...prepare.matchAll(/outcome_site\[[^\]]*\]\s*=([^;]*);/g)]
     .map(m => m[1].replace(/\s+/g, ''));
   // Every build names its Ruling's refusal on a unit summoned during the combat
-  // (`run_summoned_requests`). CoM 1's combat stage also restores a return's own site after
+  // (`run_summoned_request`). CoM 1's combat stage also restores a return's own site after
   // taking its stores back (`site`), and names its Ruling's refusal after a return
-  // (`run_combat_stage`); its Animated earlier names the test its admission returns
+  // (`run_recast_after_return`); its Animated earlier names the test its admission returns
   // (`animated_earlier`, `refused`).
   const returnStores = ['RULING_REFUSAL_SUMMONED_OVERLAND_ONLY', ...(build === 'COM1'
     ? ['(uint32_t)refused', 'RULING_REFUSAL_RETURN_CLEARED', 'site'] : [])];

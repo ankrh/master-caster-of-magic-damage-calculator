@@ -764,7 +764,7 @@ function stagedRequests(requests, staged, conversions) {
   }
   // A combat-summoned unit has no overland existence: after CoM 1's returns, each of its
   // overland requests, conversions included, is cast as a combat cast, or, cast only overland,
-  // refused (the oracle's "after_summon"; `run_summoned_requests`, native/prepare.c).
+  // refused (the oracle's "after_summon"; `run_summoned_request`, native/prepare.c).
   for (const side of ['a', 'b']) {
     if (!staged[side].summoned) continue;
     for (const request of requests) {

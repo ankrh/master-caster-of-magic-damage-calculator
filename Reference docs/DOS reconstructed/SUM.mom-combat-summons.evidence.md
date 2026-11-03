@@ -137,7 +137,7 @@ landed one byte before the message word, so after the DI store the body runs
 
 ## Port and oracle
 
-- `card_summoned_in_combat` (`native/translate.c`), `run_summoned_requests` (`native/prepare.c`): a roster card of one of
+- `card_summoned_in_combat` (`native/translate.c`), `run_summoned_request` (`native/prepare.c`): a roster card of one of
   the six, not a hero, runs no overland stage; after the combat loads, each overland request that
   can also be cast in combat is a combat cast, and an overland-only one is refused
   (`RULING_REFUSAL_SUMMONED_OVERLAND_ONLY`). Its stored level is the translation's 0, with no

@@ -10,10 +10,10 @@
 // from (run_overland_stages, through native/overland.c; none on a unit summoned during the
 // combat, card_summoned_in_combat, which has no overland existence), then the combat start
 // (FUN_6B110, native/combat_start.c) and the damaged city walls on the battlefield it built, then,
-// for a unit summoned during the combat, the summon and its overland requests as combat casts
-// (run_summoned_requests; in CoM 1 after the returns), then the combat
-// requests (run_requests, through native/combat_casts.c; in CoM 1 the combat stage,
-// run_combat_stage, whose returns come first, then the Ruling's one more all-unit rebuild,
+// for a unit summoned during the combat, the summon, then the combat requests in the request
+// list's order, with a summoned unit's overland requests as combat casts among them
+// (run_requests, through native/combat_casts.c; in CoM 1 the combat stage, run_combat_stage,
+// whose returns come first, then the Ruling's one more all-unit rebuild,
 // Ruling_Rebuild_Before_Click), and then the card's Damage Taken is applied to its unit; the
 // records as they stand are the click's state. Which of the combat
 // requests and the damage comes first is a convention: both fall after the combat start and
@@ -242,44 +242,56 @@ static void run_request(EngineState *g,const NativePreparation *in,int r,
   g->outcome_site[r]=(uint32_t)resolved.site;
 }
 
-// The input's combat requests, in the request list's order, the curses last: those that are not
-// overland casts. They run after every conversion, in the stage after the `stage` conversions the
-// overland stages admitted.
-static void run_requests(EngineState *g,const NativePreparation *in,int stage){
+#if BUILD == COM1
+static void run_recast_after_return(EngineState *g,const NativePreparation *in,int r,
+                                    const NativeRequest *request,int stage);
+#endif
+
+// The overland request `request`, the input's request `r`, of a unit summoned during the combat
+// (card_summoned_in_combat), which has no overland existence (CLAUDE.md, *Rulings*), so the
+// overland stages ran none of its requests (run_overland_stages). It runs as a combat cast where
+// it can be cast in combat; where it cannot, its eligibility DOS_ELIGIBILITY_OVERLAND_ONLY, it is
+// refused by the Ruling (RULING_REFUSAL_SUMMONED_OVERLAND_ONLY), a conversion among them, as after
+// a return. No conversion the version offers can be cast in combat; one that could halts.
+static void run_summoned_request(EngineState *g,const NativePreparation *in,int r,
+                                 const NativeRequest *request,int stage){
+  if(spell_field(request->spell,SPELL_FIELD_ELIGIBILITY)==DOS_ELIGIBILITY_OVERLAND_ONLY){
+    g->outcome[r]=REQUEST_OUTCOME_RULED_OUT;
+    g->outcome_site[r]=RULING_REFUSAL_SUMMONED_OVERLAND_ONLY;
+    g->outcome_caster[r]=(int8_t)(request->beneficial?request->side:1-request->side);
+    g->outcome_stage[r]=(uint8_t)stage;
+    g->outcome_overland[r]=0;
+    return;
+  }
+  if(request->conversion)
+    HALT("run_summoned_request: a conversion on a summoned unit can be cast in combat.");
+  run_request(g,in,r,request,stage);
+}
+
+// The combat stage's casts after every conversion, from the stage `stage`, once each in the
+// request list's order, which is the cast-order Ruling's (CLAUDE.md, *Rulings*: within a stage,
+// the requests are assumed cast in three groups; controlRequestRows,
+// Calculator/control_tables.js): each combat request; on a unit summoned during the combat, each
+// overland request (run_summoned_request); and in CoM 1, where a return stored (`returned`), each
+// overland request it makes run again or refuses (run_recast_after_return). The Undead marker,
+// Animated earlier and CoM 1's returns are stages of their own.
+static void run_requests(EngineState *g,const NativePreparation *in,int stage,int returned){
+  const int summoned=card_summoned_in_combat(in);
+  if(summoned&&returned)HALT("run_requests: a return stored on a unit summoned during the combat.");
   for(int r=0;r<in->request_count;r++){
     const NativeRequest *request=&in->requests[r];
-    if(request->undead_marker||request->animated_earlier||request_is_overland(request->spell))
-      continue;
+    if(request->undead_marker||request->animated_earlier)continue;
 #if BUILD == COM1
     if(request_is_return(request))continue;
 #endif
-    if(request->conversion)HALT("run_requests: a combat request is a conversion.");
-    run_request(g,in,r,request,stage);
-  }
-}
-
-// The overland requests of a unit summoned during the combat (card_summoned_in_combat), which has
-// no overland existence (CLAUDE.md, *Rulings*), so the overland stages ran none of them
-// (run_overland_stages). After the summon, each that can be cast in combat runs as a combat cast,
-// and each that cannot, its eligibility DOS_ELIGIBILITY_OVERLAND_ONLY, is refused by the Ruling
-// (RULING_REFUSAL_SUMMONED_OVERLAND_ONLY), conversions among them, as after a return. No
-// conversion the version offers can be cast in combat; one that could halts. They run before the
-// combat requests, in the stage `stage`.
-static void run_summoned_requests(EngineState *g,const NativePreparation *in,int stage){
-  for(int r=0;r<in->request_count;r++){
-    const NativeRequest *request=&in->requests[r];
-    if(request->undead_marker||request->animated_earlier||!request_is_overland(request->spell))
-      continue;
-    if(spell_field(request->spell,SPELL_FIELD_ELIGIBILITY)==DOS_ELIGIBILITY_OVERLAND_ONLY){
-      g->outcome[r]=REQUEST_OUTCOME_RULED_OUT;
-      g->outcome_site[r]=RULING_REFUSAL_SUMMONED_OVERLAND_ONLY;
-      g->outcome_caster[r]=(int8_t)(request->beneficial?request->side:1-request->side);
-      g->outcome_stage[r]=(uint8_t)stage;
-      g->outcome_overland[r]=0;
+    if(request_is_overland(request->spell)){
+      if(summoned)run_summoned_request(g,in,r,request,stage);
+#if BUILD == COM1
+      else if(returned)run_recast_after_return(g,in,r,request,stage);
+#endif
       continue;
     }
-    if(request->conversion)
-      HALT("run_summoned_requests: a conversion on a summoned unit can be cast in combat.");
+    if(request->conversion)HALT("run_requests: a combat request is a conversion.");
     run_request(g,in,r,request,stage);
   }
 }
@@ -299,12 +311,13 @@ static EngineState trial_return;
 // stored return, the overland unit enchantments (class 1 and 15), which the return cleared from
 // the persistent record (com1:0xAB32A, 0xAB724), are in effect only as combat casts: each request
 // for such a spell that can be cast in combat runs again as one, and each that cannot and was
-// stored is refused by the Ruling (RULING_REFUSAL_RETURN_CLEARED); the overland requests do not
-// run again. The combat requests then run once.
+// stored is refused by the Ruling (RULING_REFUSAL_RETURN_CLEARED) (run_recast_after_return); the
+// overland requests do not run again. Those runs and the combat requests then run once, in the
+// stage after the last stored return (run_requests).
 //
 // A unit summoned during the combat (Combat Summoned) has no overland existence: here, after the
 // summon and the returns, which refuse it (com1:0xAB0B3..0xAB0C6, 0xAB53A), its overland requests
-// run (run_summoned_requests).
+// run among the combat requests (run_requests).
 static void run_combat_stage(EngineState *g,const NativePreparation *in,int stage){
   int last=-1;
   for(int r=0;r<in->request_count;r++){
@@ -335,28 +348,29 @@ static void run_combat_stage(EngineState *g,const NativePreparation *in,int stag
     stage++;
     last=r;
   }
-  if(last>=0){
-    for(int r=0;r<in->request_count;r++){
-      const NativeRequest *request=&in->requests[r];
-      if(request->undead_marker||request->animated_earlier||!request_is_overland(request->spell))
-        continue;
-      int64_t type=spell_field(request->spell,SPELL_FIELD_TYPE);
-      if(type!=SPELL_CLASS_UNIT_ENCHANTMENT&&type!=SPELL_CLASS_UNKNOWN_0F)continue;
-      int64_t eligibility=spell_field(request->spell,SPELL_FIELD_ELIGIBILITY);
-      if(eligibility!=DOS_ELIGIBILITY_OVERLAND_ONLY)run_request(g,in,r,request,stage);
-      else if(g->outcome[r]==REQUEST_OUTCOME_STORED){
-        g->outcome[r]=REQUEST_OUTCOME_RULED_OUT;
-        g->outcome_site[r]=RULING_REFUSAL_RETURN_CLEARED;
-        g->outcome_stage[r]=(uint8_t)stage;
-        g->outcome_overland[r]=0;
-      }
-    }
+  if(card_summoned_in_combat(in)&&last>=0)
+    HALT("run_combat_stage: a return stored on a unit summoned during the combat.");
+  run_requests(g,in,stage,last>=0);
+}
+
+// After a stored return, the overland request `request`, the input's request `r`, of an overland
+// unit enchantment (class 1 or 15), which the return cleared from the persistent record
+// (com1:0xAB32A, 0xAB724): it is in effect only as a combat cast. One that can be cast in combat
+// runs again as one; one that cannot and was stored is refused by the Ruling
+// (RULING_REFUSAL_RETURN_CLEARED). An overland request of another class is left as its stage
+// left it.
+static void run_recast_after_return(EngineState *g,const NativePreparation *in,int r,
+                                    const NativeRequest *request,int stage){
+  int64_t type=spell_field(request->spell,SPELL_FIELD_TYPE);
+  if(type!=SPELL_CLASS_UNIT_ENCHANTMENT&&type!=SPELL_CLASS_UNKNOWN_0F)return;
+  int64_t eligibility=spell_field(request->spell,SPELL_FIELD_ELIGIBILITY);
+  if(eligibility!=DOS_ELIGIBILITY_OVERLAND_ONLY)run_request(g,in,r,request,stage);
+  else if(g->outcome[r]==REQUEST_OUTCOME_STORED){
+    g->outcome[r]=REQUEST_OUTCOME_RULED_OUT;
+    g->outcome_site[r]=RULING_REFUSAL_RETURN_CLEARED;
+    g->outcome_stage[r]=(uint8_t)stage;
+    g->outcome_overland[r]=0;
   }
-  if(card_summoned_in_combat(in)){
-    if(last>=0)HALT("run_combat_stage: a return stored on a unit summoned during the combat.");
-    run_summoned_requests(g,in,stage);
-  }
-  run_requests(g,in,stage);
 }
 
 // The battle records at the click are those one more all-unit rebuild leaves after the last
@@ -673,8 +687,8 @@ static uint32_t run_overland_stage(EngineState *g,const NativePreparation *in,in
 // number of conversions admitted.
 static int run_overland_stages(EngineState *g,const NativePreparation *in){
   // A unit summoned during the combat has no overland existence (CLAUDE.md, *Rulings*): no
-  // overland request or conversion runs on it here, and run_summoned_requests states them after
-  // the combat loads. The Undead marker and CoM 1's Animated earlier, which are no casts, state
+  // overland request or conversion runs on it here, and run_requests states them after the
+  // combat loads. The Undead marker and CoM 1's Animated earlier, which are no casts, state
   // their refusals of it, which no overland request can change.
   if(card_summoned_in_combat(in)){
     for(int r=0;r<in->request_count;r++){
@@ -833,8 +847,7 @@ static void prepare_unit(EngineState *g,const NativePreparation *in){
   run_combat_stage(g,in,stage);
   Ruling_Rebuild_Before_Click(g);
 #else
-  if(card_summoned_in_combat(in))run_summoned_requests(g,in,stage);
-  run_requests(g,in,stage);
+  run_requests(g,in,stage,0);
 #endif
   apply_card_damage(g,in);
   if(g->unsupported[0]||g->no_figure_standing)__builtin_memset(&prep_unit,0,sizeof prep_unit);

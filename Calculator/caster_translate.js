@@ -519,6 +519,20 @@ function casterRequestCause(key) {
   return code;
 }
 
+// Each CoM2 curse row's `resistanceRoll` (COM2_REQUESTS) is `CombatSpellEffect`'s: the cast of a
+// spell of `SpellGroup` 13 or 16, or of spell 68 or 89, rolls `ResistanceRoll`
+// ($005CA006..$005CA0EC), except in group 14 ($005CA088..$005CA0AC); every other cast joins the
+// dispatch without one (native/caster/combat_spells.c). Halts when the page loads otherwise.
+for (const row of COM2_REQUESTS.filter(entry => entry.addresses === 'enemy')) {
+  const group = COM2_VARS['@Vars@SpellTable.SpellGroup'][row.spell];
+  const rolls = (group === 13 || group === 16 || row.spell === 68 || row.spell === 89)
+    && group !== 14;
+  if (rolls !== row.resistanceRoll) {
+    throw new Error(`Preparation: the CoM2 curse '${row.key}' states resistanceRoll `
+      + `${row.resistanceRoll}; CombatSpellEffect's cast of spell ${row.spell} rolls ${rolls}.`);
+  }
+}
+
 // The ways of Animated earlier, by the value of its control, as CasterRequest's
 // `animated_earlier`.
 const CASTER_ANIMATED_EARLIER_WAYS = Object.freeze({ necromancy: 1, animateDead: 2 });

@@ -627,11 +627,11 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
       + 'Elemental, Phantom Beast, Phantom Warriors or Demon), or in CoM 1 was summoned during '
       + 'the combat'],
   ].map(([name, plain]) => [`ruling:${name}`, `no game path makes this unit undead: ${plain}`]),
-  // CoM 1's returns (`run_combat_stage`, native/prepare.c; CLAUDE.md, *Rulings*, as F818
+  // CoM 1's returns (`run_recast_after_return`, native/prepare.c; CLAUDE.md, *Rulings*, as F818
   // proposes them): the return cleared an enchantment only an overland cast gives.
   ['ruling:RETURN_CLEARED', 'the unit was killed and returned, which cleared this enchantment, '
     + 'and it can be cast only overland'],
-  // A unit summoned during the combat (`run_summoned_requests`, native/prepare.c; CLAUDE.md,
+  // A unit summoned during the combat (`run_summoned_request`, native/prepare.c; CLAUDE.md,
   // *Rulings*: a card that states an already-converted unit): CoM 1's Combat Summoned, and in
   // MoM 1.31 and CP 1.60 a roster card of a type that exists only as a combat summon.
   ['ruling:SUMMONED_OVERLAND_ONLY', 'the unit was summoned during the combat, and this spell can '

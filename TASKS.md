@@ -20,7 +20,7 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
-| 3 | **F884** | Request order follows the cast-order Ruling in every version. Category: faithfulness. |
+| 3 | **F884** | CoM2's half-turn split and return recasts follow the cast-order Ruling. Waits on the user's decision on card A's earlier half-turn. Category: faithfulness. |
 | 4 | **F872** | The UI suites run CoM2 cases. Category: other. |
 | 5 | **F873** | CoM2 drowning decided in the port, replacing the translation's water refusal. Category: faithfulness. |
 | 6 | **F874** | CoM2's Ally has Wind Walking control. Category: faithfulness. |
@@ -225,12 +225,17 @@ reaches, and Stop C (`Attacker = 0` and a treaty, `$00594487`).
 ## F884 — the cast-order Ruling
 
 Approved 2026-11-03 by the user in conversation. Category: **faithfulness**. CLAUDE.md's Rulings
-(user, 2026-11-03): within a stage, requests that benefit the side of the unit they land on, and
-the globals frame's combat enchantments, are cast first; then those that hinder it with no
-resistance roll; then those that hinder it with one. In CoM2 card A's side's benefiting combat
-requests and the globals run before its `CombatEndTurn`, and only its hindering ones after it.
-Bring every version's request list and runner into this order (`COM2_REQUESTS`, the DOS lists and
-runners, `tools/caster_oracle.py`), with the fixtures the reorder moves re-derived.
+(user, 2026-11-03): within a stage, requests are cast in three groups, and in CoM2 card A's side's
+benefiting combat requests and the globals run before its `CombatEndTurn`. The request lists are
+in the three groups and every DOS runner follows them; remaining, in CoM2:
+- Card A's side's benefiting combat requests and the globals still run after its `CombatEndTurn`
+  (`cast_in_card_a_half_turn`, `native/caster/requests.c`; `tools/caster_oracle.py` step 10).
+  Moving them waits on a decision: before that `CombatEndTurn` the half-turn is card B's side's,
+  and `CombatSpellEffect` stores a combat global (`SpellGroup` 10: Prayer, High Prayer, Blazing
+  March, Supreme Light, Breakthrough, Mass Invisibility, Darkness, Warp Reality) for the side
+  whose half-turn it is ($005CBB5A), and `SpellInvalidConditions` C9 tests that side ($006593B5).
+- After a stored return, its recasts (`requests_after_return`) run before the stage's other
+  combat requests rather than in the request list's order.
 
 ## F872 — the UI suites run CoM2
 
