@@ -48,3 +48,11 @@ Text:
   Whichever side is the strategic attacker, the half-turns follow the engine's own order from
   combat entry, with the same casts in each (user, 2026-11-03): round 1 opens with the strategic
   defender's half-turn, and where that is card B's side, a `CombatEndTurn` first starts card A's.
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "In CoM2 card A's side is player 0, the human"
+Change: addition (at the end of the bullet)
+Text:
+  The strategic attacker's wizard is hostile to the strategic defender's and holds no treaty with
+  it (user, 2026-11-03), so `nonlaircombat`'s tests of hostility and treaties
+  (`$005943D4`, `$00594487`) do not stop the combat.
