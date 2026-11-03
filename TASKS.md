@@ -19,25 +19,24 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F882** | CoM2 decisions the port records but the user has not settled. Category: decision. |
-| 2 | **F870** | CoM2 combat requests whose caster is card A's side are cast in card A's half-turn. Category: faithfulness. |
-| 3 | **F464** | CoM2 requests: family G, the combat globals, remains. Needs F870. Category: faithfulness. |
-| 4 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Needs F464. Category: faithfulness. |
-| 5 | **F859** | CoM2 combat start: the pre-click `CETProcess` Ruling ported, and the arms the supported cards do not reach. Category: faithfulness. |
-| 6 | **F872** | The UI suites run CoM2 cases. Category: other. |
-| 7 | **F873** | CoM2 drowning decided in the port, replacing the translation's water refusal. Category: faithfulness. |
-| 8 | **F874** | CoM2's Ally has Wind Walking control. Category: faithfulness. |
-| 9 | **F877** | CoM2 roster cards state their modern ranged, thrown and breath values. Category: faithfulness. |
-| 10 | **F460** | CoM2's city-build Ruling and Werewolves cards on water. Category: faithfulness. |
-| 11 | **F878** | CoM2 city combat. Needs F460. Category: faithfulness. |
-| 12 | **F879** | CoM2 Dark Force: its pre-click damage, then the custom-card control. Category: decision. |
-| 13 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 14 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities. Category: other. |
-| 15 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
-| 16 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 17 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
-| 18 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 19 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 1 | **F870** | CoM2 combat requests whose caster is card A's side are cast in card A's half-turn. Category: faithfulness. |
+| 2 | **F464** | CoM2 requests: family G, the combat globals, remains. Needs F870. Category: faithfulness. |
+| 3 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Needs F464. Category: faithfulness. |
+| 4 | **F859** | CoM2 combat start: the pre-click `CETProcess` Ruling ported, and the arms the supported cards do not reach. Category: faithfulness. |
+| 5 | **F872** | The UI suites run CoM2 cases. Category: other. |
+| 6 | **F873** | CoM2 drowning decided in the port, replacing the translation's water refusal. Category: faithfulness. |
+| 7 | **F874** | CoM2's Ally has Wind Walking control. Category: faithfulness. |
+| 8 | **F877** | CoM2 roster cards state their modern ranged, thrown and breath values. Category: faithfulness. |
+| 9 | **F460** | CoM2's city-build Ruling and Werewolves cards on water. Category: faithfulness. |
+| 10 | **F878** | CoM2 city combat. Needs F460. Category: faithfulness. |
+| 11 | **F879** | CoM2 Dark Force: its pre-click damage, then the custom-card control. Category: decision. |
+| 12 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 13 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities. Category: other. |
+| 14 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
+| 15 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 16 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
+| 17 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 18 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
 
 ### Later: Warlord
 
@@ -315,25 +314,6 @@ Approved 2026-10-28 by the user in conversation. Category: **other**.
   row in the Caster binary README; the rider-band open state in `ui.js` is keyed by phase kind;
   stale comments at `Calculator/presets_curses_and_undead.js` ("CoM2's click is not ported") and
   `Calculator/caster_translate.js` ("prepares no unit yet").
-
-## F882 — CoM2 decisions to settle
-
-Approved 2026-10-28 by the user in conversation. Category: **decision**. Each is implemented as
-recommended and waits on the user:
-- the card's totals: `TotalHpLeft` floored at 0 in the total and each phase's cap; the closing
-  `RecalculateUnits` on each side's own prepared state; heals measured on the closing record
-  (recommended: keep all three);
-- the received auras enter `BuildAuraTable` after its clear and before the provider scan
-  (recommended: keep, and say so in the CoM2 received-aura paragraph);
-- Destiny's clear refuses a Chaos Channels outcome cast before it (recommended: accept);
-- the Undead marker's and Animated earlier's stages end with `RecalculateUnit`, and the
-  raising's trial recalculates first (recommended: accept);
-- Damage Taken below what a Raise Dead return leaves is healed by one regeneration
-  `Combatheal` (recommended: accept);
-- a hover chain whose value returns to its base after a floor (Thrown "0" under Weakness) is
-  shown (recommended: decide whether such a chain counts as modified);
-- a unit type that more than one combat summon creates is unsupported as Combat Summoned
-  (recommended: decide).
 
 ## F861 — CoM2 sweep
 
