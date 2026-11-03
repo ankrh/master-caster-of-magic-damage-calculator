@@ -125,7 +125,10 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      returns at once ($5C9AE1); the admission is `@Spelltargeting@ValidCombatSpellTarget(sp,
      cox, coy)` ($53C754) on the target's square, and a result other than `SPTValid` refuses the
      cast; an admitted cast runs `@Spells@CombatSpellEffect(sp)` ($5C9AAC), whose tail runs the
-     combat spell script and `RecalculateUnits(True, -1, -1, -1)` itself.
+     combat spell script and `RecalculateUnits(True, -1, -1, -1)` itself. A spell
+     `@Spelltargeting@UntargetedSpell` ($53D6E0) calls untargeted, a combat global among them,
+     has no target screen (`@Ui@ProcessUI` hands it to `CastSpell`, $6E05FB..$6E0613): CONVENTION
+     `TargetIndex` is -1 and its admission is `SPTValid`.
  12. CONVENTION, CLAUDE.md's Damage Taken Ruling (the damage is received after the combat-start
      passes and before the click, and healing before the click does not reduce it): each unit's
      stated "click_record" fields are written to its `BaseUnits` record, followed, where any is
@@ -530,9 +533,13 @@ class Oracle:
             res = self.call('@Spelltargeting@ValidUnitSpellTarget', eax=caster, edx=u, ecx=sp)
         else:
             self.set_global(P_CASTER, caster)
-            res = self.call('@Spelltargeting@ValidCombatSpellTarget', eax=sp,
-                            edx=self.m.i32(self.base(u) + UNIT_FIELDS['cox'][0]),
-                            ecx=self.m.i32(self.base(u) + UNIT_FIELDS['coy'][0]))
+            if self.call('@Spelltargeting@UntargetedSpell', eax=sp) & 0xFF:
+                self.set_global(P_TARGET, -1 & 0xFFFFFFFF)
+                res = SPT_VALID
+            else:
+                res = self.call('@Spelltargeting@ValidCombatSpellTarget', eax=sp,
+                                edx=self.m.i32(self.base(u) + UNIT_FIELDS['cox'][0]),
+                                ecx=self.m.i32(self.base(u) + UNIT_FIELDS['coy'][0]))
         res = struct.unpack('<i', struct.pack('<I', res))[0]
         cast['admission'] = res
         if res != SPT_VALID:

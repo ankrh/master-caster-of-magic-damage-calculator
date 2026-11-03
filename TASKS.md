@@ -20,8 +20,8 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F870** | CoM2: whether card A's summon and returns are cast in card A's half-turn (decision), then the port follows. Category: faithfulness. |
-| 2 | **F464** | CoM2 requests: family G, the combat globals, remains. Needs F870. Category: faithfulness. |
-| 3 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Needs F464. Category: faithfulness. |
+| 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
+| 3 | **F868** | Every CoM2 read that tests whether a side is the human's is checked against the Rulings, and any whose result depends on card A being the human is named for an explicit Ruling. Category: faithfulness. |
 | 4 | **F859** | CoM2 combat start: the pre-click `CETProcess` Ruling ported, and the arms the supported cards do not reach. Category: faithfulness. |
 | 5 | **F872** | The UI suites run CoM2 cases. Category: other. |
 | 6 | **F873** | CoM2 drowning decided in the port, replacing the translation's water refusal. Category: faithfulness. |
@@ -221,8 +221,8 @@ is the human, so it gets an explicit Ruling. Leads: `Caster binary/F853.evidence
 `F853.2.evidence.md`, `F853.3.evidence.md`, and the literal-0 entries in
 `Reference docs/CoM2 apparent bugs.md`.
 The ported paths through family J are reviewed in `Caster binary/F868.evidence.md`. What remains:
-family G's reads once it is ported (its group-10 store by `attackerturn`, the Wall of Fire/Darkness
-`MainCaster <> 0` branches), and, once CoM2 offers the Overland defender control, `nonlaircombat`'s
+family G's reads (its group-10 store by `attackerturn`, `native/caster/combat_spells.c`), the Wall
+of Fire/Darkness `MainCaster <> 0` branches once ported, and, once CoM2 offers the Overland defender control, `nonlaircombat`'s
 Stops B and C and `CETProcess` phase 4's `Defender <> 0` scaling.
 
 ## F870 — CoM2 card A's combat requests in its half-turn
@@ -422,7 +422,7 @@ roll (taken as landed unless no die can pass) and curse stores with `WarpCreatur
 the request's stated outcome, `drawn`), and the common tail; spells 5, 68, 46, 172 and 73's curse
 arms and the group 4/12/10 and special-id arms halt NOT_PORTED. Haste, Mystic Surge, Discipline
 cast in combat, Mind Storm, the Warp Creature outcomes, Vertigo, Weakness, Black Sleep, Shatter
-and Mislead are executed; Black Prayer (group 10) is not; Discipline (group 15) does not reach `ValidUnitSpellTarget`'s immunity tail (groups 4,
+and Mislead are executed; Discipline (group 15) does not reach `ValidUnitSpellTarget`'s immunity tail (groups 4,
 13, 14, 16 and slots 5, 68, 89). Combat Summoned and Lesser Demon (family I) are executed on a
 roster card one combat summon (`SpellGroup` 0, `IsCombatSpell`) creates, where the Level has no
 effect (user, 2026-10-28): the summon runs first in the combat stage, its square the first of its side arm 2 admits, over the
@@ -450,9 +450,15 @@ aura table and read by the ported `RecalculateUnits`, with the control table res
 `COM2_CONTROLS` rows that remain unported are the requests and the city, click and combat-start
 settings.
 
-What remains: family G, the group-10 combat globals (Prayer, High Prayer, Supreme Light, Blazing
-March, Black Prayer, Terror, Mass Invisibility, Darkness, Warp Reality, the defender's Blur),
-Breakthrough on card B, Web, and Exaltation with `Combatheal`'s overheal arm.
+The combat globals (family G, `SpellGroup` 10: Prayer, High Prayer, Supreme Light, Blazing March,
+Breakthrough, Mass Invisibility, Black Prayer and Terror on a card, the globals frame's Darkness and
+Warp Reality, cast by card A's side, and its Blur, by card B's) are cast with no target screen
+(`UntargetedSpell`, read at its group-10 test only) and stored by `CombatSpellEffect`'s group-10
+body; the click's combat enchantments are both preparations' (`click_combat_enchantments`).
+
+What remains: Web, whose `CombatSpellEffect` arm (`$005CA12D..$005CA193`) is not ported and whose
+`webleft` the click does not read (on card A, `CombatEndTurn` leaves a webbed unit's
+`combatattacksdone` 2); and Exaltation, with `Combatheal`'s overheal arm on a unit's records.
 
 ## F465 — Warlord stat side
 

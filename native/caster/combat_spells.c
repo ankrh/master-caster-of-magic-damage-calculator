@@ -440,21 +440,22 @@ static void CombatSpellEffect_common_tail(CasterEngineState *g,int64_t sp){
 
 // The heads of `CombatSpellEffect`'s dispatch from $005CA369 (F250.2.truesight-continuation.
 // reconstruction.md, *Combat continuation*): group 4, group 12, nineteen spell ids, then group 10,
-// each to its arm; a spell that meets none joins the common tail. No arm it reaches is ported.
-static void CombatSpellEffect_dispatch(CasterEngineState *g,int64_t sp){
+// each to its arm. No arm before group 10's is ported; group 10's body is CombatSpellEffect's, and
+// a spell that meets none joins the common tail.
+static void CombatSpellEffect_dispatch_heads(CasterEngineState *g,int64_t sp){
+  (void)g;
   static const int16_t ids[]={125,148,235,109,150,149,194,187,115,52,1,81,82,11,202,204,105,87,178};
   const int64_t group=SpellGroup(sp);
   if(group==4)NOT_PORTED("CombatSpellEffect's arm for group 4 ($005CA393)");  // $005CA388
   if(group==12)NOT_PORTED("CombatSpellEffect's arm for group 12 ($005CA49F)");  // $005CA494
   for(unsigned k=0;k<sizeof ids/sizeof ids[0];k++)              // $005CA575..$005CBAA3
     if(sp==ids[k])NOT_PORTED_VALUE("CombatSpellEffect's arm for spell %d ($005CA57B..$005CBAA3)",sp);
-  if(group==10)NOT_PORTED("CombatSpellEffect's arm for group 10 ($005CBB55)");  // $005CBB4E, $005CBB53
-  CombatSpellEffect_common_tail(g,sp);                          // $005CBBCA
 }
 
 // `@Spells@CombatSpellEffect(sp)` ($005C9AAC..$005CBC37) on the unit `Vars.SpellTargetUnit`: the
 // cast's flag, the save modifier, the prefix's refusals, the group 1 and 15 store with Mystic
-// Surge's script, the resistance roll and curse stores, the dispatch and the common tail. `cause`
+// Surge's script, the resistance roll and curse stores, the dispatch with the combat-global body,
+// and the common tail. `cause`
 // and `drawn` are the translation's: the cause of the store the effect makes, its request's, and
 // the outcome Warp Creature's draw is taken to have picked. Returns 0 where the effect ran, else the
 // address of the refusal that skipped it: a prefix refusal, which leaves for the routine's cleanup,
@@ -496,7 +497,23 @@ static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,i
     if(sp==SP_MYSTIC_SURGE)SpellMysticSurge_CAS(g,T);           // $005C9FDB
   }
   if(!(group==16||group==13||group==14||sp==68||sp==89)){       // $005CA006..$005CA082
-    CombatSpellEffect_dispatch(g,sp);                           // $005CA369
+    CombatSpellEffect_dispatch_heads(g,sp);                     // $005CA369
+    if(group==10){                                              // $005CBB4E, $005CBB53
+      // The combat-global body ($005CBB55..$005CBBCA, F856.3.evidence.md extent 5):
+      // `CD.CombatEnchantments[j, SpellIDToCombatGlobalEnchantment(sp)] := k`, `j` the side whose
+      // half-turn it is, 2 on an attacker turn and 1 otherwise, and `k` 1, or
+      // `CounterMagicStartingStrength` for Counter Magic, which no request casts.
+      const int64_t j=g->CD.attackerturn?2:1;                   // $005CBB5A..$005CBB6C
+      const int64_t v=1;                                        // $005CBB73
+      if(sp==0x33)                                              // $005CBB7A
+        NOT_PORTED("CombatSpellEffect's Counter Magic strength, CounterMagicStartingStrength "
+          "($005CBB87)");
+      const int64_t e=SpellIDToCombatGlobalEnchantment(sp);     // $005CBB8D
+      if(e<1||e>100)HALT("CombatSpellEffect: the combat global is outside "
+        "CombatEnchantments[.., 1..100] (BoundErr, $005CBB92).");
+      PUT_AT(&g->CD,CombatEnchantments,(j-1)*100+e-1,v,cause,0x005CBBC3);
+    }
+    CombatSpellEffect_common_tail(g,sp);                        // $005CBBCA
     return 0;
   }
   // The resistance roll in the spell's realm, with the caster `@Vars@Caster` for Fate Mastery;

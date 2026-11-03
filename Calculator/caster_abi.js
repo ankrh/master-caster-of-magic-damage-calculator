@@ -335,7 +335,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // - requests: the card's requests and the marked globals' (casterOrderedRequests,
 //   `caster_translate.js`), request_count of them, in the request list's order (COM2_REQUESTS,
 //   `control_tables.js`), the rest zero requests; each a CasterRequest: its spell (0 for the Undead
-//   marker), the side it targets, 0 for card a's and 1 for card b's, or -1 for a marked global,
+//   marker), the side it targets, 0 for card a's and 1 for card b's, or for a marked global -1
+//   where card a's side casts it and -2 where card b's does (CASTER_GLOBAL_SIDES),
 //   whether it is beneficial (cast by the targeted side's player) or a curse (cast by the other),
 //   whether it is a conversion, whether it is the Undead marker, which way of Animated earlier it
 //   states (0 none, 1 Necromancy, 2 Animate Dead), the write cause its effect's stores name
@@ -390,7 +391,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('city_count', 'int32', { min: 0 }),
   ] });
   const request = nativeLayout({ name: 'CasterRequest', members: [
-    at('spell', 'int16', { min: 0, max: 400 }), at('side', 'int8', { min: -1, max: 1 }),
+    at('spell', 'int16', { min: 0, max: 400 }), at('side', 'int8', { min: -2, max: 1 }),
     flag('beneficial'), flag('conversion'), flag('undead_marker'),
     at('animated_earlier', 'uint8', { max: 2 }),
     at('cause', 'uint8', { min: 1, max: CASTER_NATIVE_WRITE_CAUSES.length }), flag('combat'),

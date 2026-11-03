@@ -271,9 +271,11 @@ function casterCustomSection(state, version) {
 // stages of the Undead marker and Animated earlier, which cast nothing), and the combat ones
 // `CombatSpellEffect`'s group 1 and 15 store makes (native/caster/combat_spells.c): Haste, Mystic
 // Surge and Discipline cast in combat; and the curses its resistance roll and curse stores make:
-// Mind Storm, the Warp Creature outcomes, Vertigo, Weakness, Black Sleep, Shatter and Mislead; and
-// the combat stage's conversions, Raise Dead and Animate Dead, through `InitializeCombatSpellcasting`'s
-// cases.
+// Mind Storm, the Warp Creature outcomes, Vertigo, Weakness, Black Sleep, Shatter and Mislead; the
+// combat globals its group-10 body stores (Prayer, High Prayer, Blazing March, Supreme Light,
+// Breakthrough, Mass Invisibility, Black Prayer and Terror on a card, and the globals frame's
+// Darkness, Warp Reality and Blur); and the combat stage's conversions, Raise Dead and Animate
+// Dead, through `InitializeCombatSpellcasting`'s cases.
 // An overland request ends in `SpellEffect`'s common tail, whose `Checkfordrowning` meets what
 // CASTER_REQUEST_WATER states: a card's overland requests (casterRequestOverland) are refused on
 // water unless its unit has Sailing, which keeps it seaworthy (`Seaworthy`,
@@ -293,7 +295,9 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
       'discipline', 'heroism', 'enchantment_flying', 'haste', 'mysticSurge', 'mindStorm',
       'warpResist', 'warpAttack', 'warpDefense', 'vertigo', 'weakness', 'blackSleep', 'shatter',
       'mislead', 'ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'animatedEarlierWay',
-      'bloodLust', 'destiny', 'wraithForm', 'raiseDead', 'animated']),
+      'bloodLust', 'destiny', 'wraithForm', 'raiseDead', 'animated', 'prayer', 'highPrayer',
+      'blazingMarch', 'supremeLight', 'breakthrough', 'massInvisibility', 'blackPrayer', 'terror',
+      'darkness', 'warpReality', 'defenderBlur']),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
@@ -493,7 +497,10 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   ccDefense: 'chaosChannelsArmor', ccFireBreath: 'chaosChannelsBreath',
   ccFlight: 'chaosChannelsFlight', undead: 'undead', animatedEarlierWay: 'animated',
   bloodLust: 'bloodLust', destiny: 'destiny', wraithForm: 'wraithForm',
-  raiseDead: 'raiseDead', animated: 'animateDead',
+  raiseDead: 'raiseDead', animated: 'animateDead', prayer: 'prayer', highPrayer: 'highPrayer',
+  blazingMarch: 'blazingMarch', supremeLight: 'supremeLight', breakthrough: 'breakthrough',
+  massInvisibility: 'massInvisibility', blackPrayer: 'blackPrayer', terror: 'terror',
+  darkness: 'darkness', warpReality: 'warpReality', defenderBlur: 'blur',
 });
 
 // The enchantment each row marking an outcome of a spell drawn at random stores, which the
@@ -517,8 +524,12 @@ function casterRequestCause(key) {
 // `animated_earlier`.
 const CASTER_ANIMATED_EARLIER_WAYS = Object.freeze({ necromancy: 1, animateDead: 2 });
 
-// The request `row` (COM2_REQUESTS) on the card `side`, or a marked global (side -1), as a
-// CasterRequest, with its control's value `value`: a control whose value names the layer the
+// The side CasterRequest states for a marked global of the addressing `addresses`
+// (COM2_GLOBAL_ADDRESSES): -1 for one card A's side casts, -2 for one card B's side casts.
+const CASTER_GLOBAL_SIDES = Object.freeze({ global: -1, defenderGlobal: -2 });
+
+// The request `row` (COM2_REQUESTS) on the card `side`, or a marked global (CASTER_GLOBAL_SIDES), as
+// a CasterRequest, with its control's value `value`: a control whose value names the layer the
 // spell was cast in (CoM2 Discipline, CLAUDE.md, *Rulings*) states a combat cast by `combat`, and
 // Animated earlier's names its way.
 function casterRequest(row, side, value) {
@@ -527,7 +538,8 @@ function casterRequest(row, side, value) {
     throw new Error(`Preparation: ${row.key} ${JSON.stringify(value)} names no way of Animated `
       + 'earlier.');
   }
-  return { spell: row.spell, side: row.addresses === 'global' ? -1 : CASTER_CARD_UNIT[side],
+  const global = CASTER_GLOBAL_SIDES[row.addresses];
+  return { spell: row.spell, side: global === undefined ? CASTER_CARD_UNIT[side] : global,
     beneficial: row.addresses !== 'enemy', conversion: row.conversion,
     undead_marker: row.marker, animated_earlier: way, cause: casterRequestCause(row.key),
     combat: value === 'combat', drawn: CASTER_DRAWN_OUTCOMES[row.key] || 0 };
@@ -600,7 +612,7 @@ function casterCardSummon(state, version, roster, type, unsupported) {
 // F464.1.evidence.md), not stated cast in combat; the Undead marker, Animated earlier and a global
 // are no overland cast.
 function casterRequestOverland(request) {
-  return !request.undead_marker && !request.animated_earlier && request.side !== -1
+  return !request.undead_marker && !request.animated_earlier && request.side >= 0
     && !request.combat
     && (COM2_VARS['@Vars@SpellTable.Loc'][request.spell] >>> 0) < 8;
 }
@@ -613,7 +625,7 @@ function casterCardRequests(state, version, side) {
   const marked = key => table.requests.includes(key)
     && casterRequestMarked(state.abilities, key, version);
   return COM2_REQUESTS.map((row, index) => ({ row, index }))
-    .filter(({ row }) => row.addresses !== 'global' && marked(row.key)
+    .filter(({ row }) => !COM2_GLOBAL_ADDRESSES.includes(row.addresses) && marked(row.key)
       && !(row.marker && COM2_REQUESTS.some(other => other.animated && marked(other.key))))
     .map(({ row, index }) => ({ index, key: row.key,
       request: casterRequest(row, side, state.abilities[row.key]) }));
@@ -625,7 +637,8 @@ function casterOrderedRequests(cardRequests, globals) {
   const version = globals.version;
   const table = casterSupportTable(version);
   const marked = COM2_REQUESTS.map((row, index) => ({ row, index }))
-    .filter(({ row }) => row.addresses === 'global' && table.requests.includes(row.key)
+    .filter(({ row }) => COM2_GLOBAL_ADDRESSES.includes(row.addresses)
+      && table.requests.includes(row.key)
       && casterRequestMarked(globals, row.key, version))
     .map(({ row, index }) => ({ index, key: row.key,
       request: casterRequest(row, null, globals[row.key]) }));

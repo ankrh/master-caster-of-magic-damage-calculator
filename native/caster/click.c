@@ -179,11 +179,28 @@ void native_click_keep_input(int32_t side,int32_t pointer){
   closing_forget(side);
 }
 
+// The combat enchantments of the battle (`CD.CombatEnchantments`): each entry as both
+// preparations left it, or, where one left it 0, the other's. Each preparation runs its own card's
+// requests and the marked globals (native/caster/requests.c), so a side's combat global that one
+// card's request cast is absent from the other card's preparation; its reads do not depend on it:
+// a unit reads its own side's entries for its army's enchantments and the other side's for the
+// curses on it, both of which its own card states, and Darkness and Warp Reality, the entries it
+// reads on both sides, are globals both preparations cast. Two different nonzero entries halt.
+static void click_combat_enchantments(CasterEngineState *g,const CasterEngineState *b){
+  for(int k=0;k<(int)(sizeof g->CD.CombatEnchantments/sizeof g->CD.CombatEnchantments[0]);k++){
+    const int32_t x=g->CD.CombatEnchantments[k],y=b->CD.CombatEnchantments[k];
+    if(x==y||y==0)continue;
+    if(x!=0)HALT("click_battle: the two preparations store a combat enchantment differently.");
+    g->CD.CombatEnchantments[k]=y;
+  }
+}
+
 // The battle of the kept states: card A's, with card B's unit, unit 2, from card B's. The combat
-// records the click reads beside the units' (the combat enchantments, the wall state, the moving
-// side, the combat square and its players) are card A's, and a battle whose two preparations state
-// them differently halts. What each preparation builds from its own unit alone, each side's sight
-// and the aura table, no routine of the click reads. Card B's unit keeps the
+// records the click reads beside the units' (the wall state, the moving side, the combat square
+// and its players) are card A's, and a battle whose two preparations state them differently
+// halts; its combat enchantments are both preparations' (click_combat_enchantments). What each
+// preparation builds from its own unit alone, each side's sight and the aura table, no routine of
+// the click reads. Card B's unit keeps the
 // square the combat start gave it (CombatUnitStartingPosition's first defender square, (9, 12)),
 // and card A's stands `distance` squares from it in x, where the attacker's starting squares lie:
 // with no city, no click test reads the squares but their distance (CLAUDE.md, *Rulings*, City
@@ -192,14 +209,14 @@ static void click_battle(int64_t distance){
   const CasterEngineState *a=&click_input[0],*b=&click_input[1];
   if(a->GD.Maxunits!=1||b->GD.Maxunits!=2)
     HALT("click_battle: the kept states are not card a's and card b's preparations.");
-  if(!bytes_same(a->CD.CombatEnchantments,b->CD.CombatEnchantments,sizeof a->CD.CombatEnchantments)
-     ||!bytes_same(a->CD.Wallstate,b->CD.Wallstate,sizeof a->CD.Wallstate)
+  if(!bytes_same(a->CD.Wallstate,b->CD.Wallstate,sizeof a->CD.Wallstate)
      ||a->CD.attackerturn!=b->CD.attackerturn||a->Vars.Attacker!=b->Vars.Attacker
      ||a->Vars.Defender!=b->Vars.Defender||a->Vars.CombatX!=b->Vars.CombatX
      ||a->Vars.CombatY!=b->Vars.CombatY||a->Vars.CombatPlane!=b->Vars.CombatPlane)
     HALT("click_battle: the two preparations state the combat differently.");
   click_state=*a;
   CasterEngineState *g=&click_state;
+  click_combat_enchantments(g,b);
   g->BaseUnits[1]=b->BaseUnits[1];
   g->Units[1]=b->Units[1];
   g->GD.Maxunits=2;

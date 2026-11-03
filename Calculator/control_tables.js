@@ -1511,15 +1511,19 @@ const COM2_CONTROLS = Object.freeze([
 // ruling rather than a derivation (CLAUDE.md, *Architecture*). Each row names its COM2_CONTROLS key,
 // the `spells.ini` spell its cast is (the executable's id; `@Vars@SpellTable`, COM2_VARS), and
 // whom it addresses: its caster's own side for a beneficial spell, the enemy for a curse, or, for a
-// global, the whole battlefield, stored for card A's side (CLAUDE.md, *Rulings*). Whether a request
+// globals-frame control, the whole battlefield (`global`), stored for card A's side (CLAUDE.md,
+// *Rulings*: the globals frame's Darkness and Warp Reality), or the tactical defender's army
+// (`defenderGlobal`), card B's side's, which casts it (the globals frame's Blur). Whether a request
 // is an overland or a combat cast is its spell's (`IsOverlandSpell`, native/caster/spelltargeting.c).
 // - The conversions (`conversion`) are admitted in their rows' order, the order CLAUDE.md's
 //   *Rulings* give CoM2's: the Chaos Channels outcomes, the Undead marker (`marker`, a card
 //   statement rather than a cast), Animated earlier (`animated`, likewise), Blood Lust and Destiny
 //   in the overland stages, then Raise Dead and Animate Dead, the combat stage's.
-// - The globals frame's Blur (`defenderBlur`), the tactical defender's army's, cast by card B's
-//   side, has no row: no addressing here states a global of card B's side. Nor have Exaltation,
-//   Web, Mass Invisibility and Terror.
+// - Exaltation and Web have no row.
+// - A combat global (`SpellGroup` 10) is stored for the side whose half-turn casts it
+//   (`CombatSpellEffect`, F856.3.evidence.md), its caster's: an army's own for a beneficial one,
+//   and the enemy's for a curse (Black Prayer, Terror), which the recalculation reads as the
+//   other side's (`Units.RecalculateUnits.pas`, region c).
 // - The globals come after the side spells and before every curse, and the curses last. Of the
 //   curses, those that lower a unit's resistance come first, so that every curse that rolls against
 //   resistance is admitted against the lowered value (the user's condition on the no-roll-can-land
@@ -1532,6 +1536,9 @@ const COM2_CONTROLS = Object.freeze([
 // states that its outcome was drawn (CLAUDE.md, *Rulings*); the draw each states is its effect
 // routine's: Warp Creature's `WarpCreatureEffect` (native/caster/combat_spells.c), and Chaos
 // Channels' `ChaosChannelsEffect` (native/caster/spells.c).
+// The addressings of a globals-frame request (COM2_REQUESTS): card A's side casts a `global`, and
+// card B's a `defenderGlobal`.
+const COM2_GLOBAL_ADDRESSES = Object.freeze(['global', 'defenderGlobal']);
 const COM2_REQUESTS = Object.freeze([
   ['ccDefense', 93, 'own', 'conversion'], ['ccFireBreath', 93, 'own', 'conversion'],
   ['ccFlight', 93, 'own', 'conversion'], ['undead', 0, 'own', 'marker'],
@@ -1549,15 +1556,16 @@ const COM2_REQUESTS = Object.freeze([
   ['discipline', 221, 'own'], ['prayer', 140, 'own'], ['highPrayer', 151, 'own'],
   ['blazingMarch', 102, 'own'], ['supremeLight', 152, 'own'],
   ['breakthrough', 236, 'own'], ['heroism', 130, 'own'], ['enchantment_flying', 56, 'own'],
-  ['darkness', 169, 'global'], ['warpReality', 117, 'global'],
+  ['massInvisibility', 74, 'own'],
+  ['darkness', 169, 'global'], ['warpReality', 117, 'global'], ['defenderBlur', 48, 'defenderGlobal'],
   ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['warpResist', 89, 'enemy'],
   ['warpAttack', 89, 'enemy'], ['warpDefense', 89, 'enemy'], ['vertigo', 53, 'enemy'],
   ['weakness', 162, 'enemy'], ['blackSleep', 165, 'enemy'], ['shatter', 88, 'enemy'],
-  ['mislead', 230, 'enemy'],
+  ['mislead', 230, 'enemy'], ['terror', 181, 'enemy'],
 ].map(([key, spell, addresses, role = null]) => {
-  const place = addresses === 'global' ? 'globals' : 'panel';
-  const kind = addresses === 'global' ? 'unportedGlobal'
-    : role === 'marker' ? 'mutation' : 'unportedPanel';
+  const global = COM2_GLOBAL_ADDRESSES.includes(addresses);
+  const place = global ? 'globals' : 'panel';
+  const kind = global ? 'unportedGlobal' : role === 'marker' ? 'mutation' : 'unportedPanel';
   if (!COM2_CONTROLS.some(row => row.key === key && row.kind === kind)) {
     throw new Error(`Control tables: the CoM2 request list names '${key}', which the CoM2 `
       + `${place} does not offer.`);

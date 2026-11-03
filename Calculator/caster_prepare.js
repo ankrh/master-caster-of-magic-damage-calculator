@@ -260,7 +260,7 @@ function casterRequestOutcomes(keys, state, side) {
   const OUTCOME = Object.fromEntries(CASTER_REQUEST_OUTCOMES.map((name, code) => [name, code]));
   const outcomes = keys.map((key, i) => {
     const row = COM2_REQUESTS.find(entry => entry.key === key);
-    const head = { key, side: row.addresses === 'global' ? null : side,
+    const head = { key, side: COM2_GLOBAL_ADDRESSES.includes(row.addresses) ? null : side,
       caster: state.outcome_caster[i], overland: !!state.outcome_overland[i] };
     const code = state.outcome[i];
     if (code === OUTCOME.STORED) return { ...head, stored: true };
@@ -300,6 +300,10 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
   0x0053E5A4: name => `${name} cannot be cast on a unit that already has Weapon Immunity and is `
     + 'Non-Corporeal',
   0x0065978B: name => `${name} cannot be cast while its caster holds Holy Arms`,
+  // `SpellInvalidConditions`' combat tests of a combat global (native/caster/spelltargeting.c):
+  // Darkness under any wizard's Eternal Night (C6), and one its caster's army already holds (C9).
+  0x00659340: name => `${name} cannot be cast while a wizard holds Eternal Night`,
+  0x006593EE: name => `its caster's army already holds ${name}`,
   0x006594CC: name => `${name} needs a normal unit of its caster's own army to cast on, and this `
     + "unit's type is Fantastic",
   0x00659458: name => `${name} needs a normal unit of the enemy army to cast on, and this unit is `
@@ -370,17 +374,17 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
 // Ruling, or, after a return stored on the card (Raise Dead or Animate Dead), the Ruling that a
 // return cleared a stored overland unit enchantment that cannot be cast in combat. The cards and
 // globals are not read again: the click, which would judge the other marked controls, is not
-// ported.
+// ported. A marked global runs in both cards' preparations, and is marked once (side null).
 function casterNoEffectMarks(stateA, stateB, globals, prepared) {
   const labels = controlTable(globals.version);
   const supported = ['a', 'b'].filter(side => prepared[side].supported);
   const refused = supported.flatMap(side => prepared[side].refusals).map(refusal => ({
     side: refusal.side, control: refusal.key,
     ...noEffectExplanation(`No effect: ${refusal.reason}.`) }));
-  return [...refused, ...supported.flatMap(side => prepared[side].requests)
+  const marks = [...refused, ...supported.flatMap(side => prepared[side].requests)
     .filter(outcome => !outcome.stored).map(outcome => {
       const row = labels.panel.get(outcome.key) || labels.globals.get(outcome.key);
-      const returned = prepared[outcome.side].requests.some(other =>
+      const returned = outcome.side !== null && prepared[outcome.side].requests.some(other =>
         CASTER_RETURN_KEYS.includes(other.key) && other.stored);
       if (outcome.ruledOut && returned) {
         return { side: outcome.side, control: outcome.key, ...noEffectExplanation(
@@ -402,6 +406,20 @@ function casterNoEffectMarks(stateA, stateB, globals, prepared) {
       return { side: outcome.side, control: outcome.key,
         ...noEffectExplanation(`No effect: ${reason(row.label)}.`) };
     })];
+  const globalMarks = new Map();
+  return marks.filter(mark => {
+    if (mark.side !== null) return true;
+    const earlier = globalMarks.get(mark.control);
+    if (!earlier) {
+      globalMarks.set(mark.control, mark);
+      return true;
+    }
+    if (JSON.stringify(earlier) !== JSON.stringify(mark)) {
+      throw new Error(`casterNoEffectMarks: the two preparations refuse the global '${mark.control}' `
+        + 'differently.');
+    }
+    return false;
+  });
 }
 
 // The request list's rows of the combat stage's returns (COM2_REQUESTS): Raise Dead and Animate

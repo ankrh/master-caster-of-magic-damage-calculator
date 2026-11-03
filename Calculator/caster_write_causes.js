@@ -180,6 +180,9 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   { key: 'resistMagic', kind: 'change', label: 'Resist Magic' },
   { key: 'bless', kind: 'change', label: 'Bless' },
   { key: 'spellLock', kind: 'change', label: 'Spell Lock' },
+  // The combat global a request stores whose effect no `RecalculateUnits` block applies: Blur,
+  // which the click reads (`ApplyAttack`, native/caster/apply_attack.c).
+  { key: 'blur', kind: 'change', label: 'Blur' },
   // `@Spells@CombatSpellEffect`'s bookkeeping of a combat cast: its `SpellHadEffect` flag.
   { key: 'combatCast', kind: 'reset', label: 'Combat spell cast' },
   // `@Combatterrain@GenerateCombatTerrain`'s and `GenerateCombatCity`'s combat terrain grid.

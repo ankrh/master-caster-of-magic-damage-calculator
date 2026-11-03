@@ -28,22 +28,30 @@ static void request_outcomes_clear(CasterEngineState *g,const CasterPreparation 
   }
 }
 
+// Whether request `rq` is a marked global: side -1 for one card A's side casts, -2 for one card
+// B's side casts. A global addresses the whole battlefield, or a whole army, and no unit.
+static int request_is_global(const CasterRequest *rq){
+  return rq->side<0;
+}
+
 // The unit a request targets: the card's own (CLAUDE.md, *Rulings*: the target is on the side the
 // spell addresses, and each card is prepared independently, so a request names the card's own
-// side; a marked global, side -1, addresses the whole battlefield).
+// side). A marked global targets none.
 static int64_t request_target(const CasterPreparation *in,const CasterRequest *rq){
-  if(rq->side!=-1&&rq->side!=in->card)
+  if(request_is_global(rq)||rq->side!=in->card)
     HALT("request_target: the request names no unit of the translation.");
   return (int64_t)in->card+1;
 }
 
 // The player who casts the request: the targeted side's player for a beneficial spell, the other
 // side's for a curse (CLAUDE.md, *Rulings*: the caster's side). A card's side is the player its
-// index names (Calculator/caster_translate.js, conventions). A marked global is stored for card
-// A's side (CLAUDE.md, *Rulings*: the globals frame's Darkness and Warp Reality), so player 0
-// casts it.
+// index names (Calculator/caster_translate.js, conventions). A marked global is cast by the side
+// it names: the globals frame's Darkness and Warp Reality are stored for card A's side (CLAUDE.md,
+// *Rulings*), so player 0 casts them, and its Blur is the tactical defender's army's, card B's
+// side's, so player 1 casts it.
 static int64_t request_caster(const CasterPreparation *in,const CasterRequest *rq){
   if(rq->side==-1)return 0;
+  if(rq->side==-2)return 1;
   return rq->beneficial?(int64_t)in->card:1-(int64_t)in->card;
 }
 
@@ -368,20 +376,33 @@ static int run_overland_request(CasterEngineState *g,const CasterPreparation *in
 // caster's player (CLAUDE.md, *Rulings*: the screens take the caster's side's player in place of
 // the 0 the human's cast passes), the screen is called on the unit's combat square, and the target
 // unit is the one there, as the targeting handler stores it (`SetSpellTargetUnit(CombatUnitOntile(
-// tx, ty))`, $006D755C, F853.evidence.md T2). A result of 0 or more admits the target. Returns
-// whether the cast stored its effect.
+// tx, ty))`, $006D755C, F853.evidence.md T2). A result of 0 or more admits the target. An
+// untargeted spell (UntargetedCombatGlobal, native/caster/spelltargeting.c) has no target screen:
+// `ProcessUI` hands it to `CastSpell` directly ($006E05FB..$006E0613, F459.8.evidence.md), so
+// `SpellInvalidConditions` alone judges it, and the cast names no unit: `SpellTargetUnit` is stated
+// -1, which `CombatSpellEffect` reads only through `GetSpellSaveModifier`'s unit terms, gated on a
+// positive unit. Returns whether the cast stored its effect.
 static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,int r,int stage){
   const CasterRequest *rq=&in->requests[r];
-  int64_t u=request_target(in,rq);
   int64_t w=request_caster(in,rq);
   PUT_STATED(&g->Vars,Caster,w,CAUSE_CONVENTION,"convention:a request's caster is its side's player");
-  const int64_t x=base_unit(g,u)->cox,y=base_unit(g,u)->coy;
   ScreenResult screen=SpellInvalidConditions(g,rq->spell,w);
-  if(screen.result)screen=ValidCombatSpellTarget(g,rq->spell,x,y);
-  else screen.result=-1;
+  if(UntargetedCombatGlobal(rq->spell)){
+    if(screen.result)screen.result=0;
+    else screen.result=-1;
+    if(screen.result>=0)
+      PUT_STATED(&g->Vars,SpellTargetUnit,-1,CAUSE_CONVENTION,
+        "convention:an untargeted cast names no unit");
+  }else{
+    const int64_t u=request_target(in,rq);
+    const int64_t x=base_unit(g,u)->cox,y=base_unit(g,u)->coy;
+    if(screen.result)screen=ValidCombatSpellTarget(g,rq->spell,x,y);
+    else screen.result=-1;
+    if(screen.result>=0)
+      PUT_STATED(&g->Vars,SpellTargetUnit,CombatUnitOnTile(g,x,y),CAUSE_CONVENTION,
+        "convention:a request's target is the unit on the card's unit's square");
+  }
   if(screen.result>=0){
-    PUT_STATED(&g->Vars,SpellTargetUnit,CombatUnitOnTile(g,x,y),CAUSE_CONVENTION,
-      "convention:a request's target is the unit on the card's unit's square");
     const int64_t refused=combat_effect(g,rq->spell,rq->cause,rq->drawn);
     if(!refused){
       request_outcome(g,r,REQUEST_OUTCOME_STORED,0,stage,w,0);
@@ -400,7 +421,7 @@ static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,i
 // *Rulings*). The Undead marker and Animated earlier are no casts, and a marked global is a combat
 // enchantment.
 static int request_is_overland(const CasterRequest *rq){
-  return !rq->undead_marker&&!rq->animated_earlier&&rq->side!=-1&&!rq->combat
+  return !rq->undead_marker&&!rq->animated_earlier&&!request_is_global(rq)&&!rq->combat
     &&IsOverlandSpell(rq->spell);
 }
 // Whether request `r` is a conversion of the combat stage, Raise Dead or Animate Dead (CLAUDE.md,

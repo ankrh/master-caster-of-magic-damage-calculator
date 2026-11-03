@@ -1200,6 +1200,27 @@ definePresets({
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.250, sdDmgToB: 0.433 },
   },
+  terrorMeleeHitCoM2: {
+    desc: 'CoM2 Terror on Card A: Card B\'s side holds Terror, cast in its half-turn before Card A\'s (CombatSpellEffect\'s combat-global store for the side whose turn it is, $005CBBC3, F856.3.evidence.md), and the recalculation takes TerrorHitchancePenalty, 10, off the hitchance of a unit whose other side holds it (Units.RecalculateUnits.pas:2368). Every cower roll is taken as resisted (CLAUDE.md, Rulings). 10 melee at 100% To Hit becomes 90% against Defense 0: 9.000. Without Terror, 10.000.',
+    version: V_COM2,
+    a: { atk:10, hitChance:70, hp:10, abilities: { terror: true } },
+    b: { def:0, hp:100 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.949 },
+  },
+  massInvisibilityCoM2: {
+    desc: 'CoM2 Mass Invisibility on Card B: its side\'s combat global, cast before Card A\'s half-turn ($005CBBC3, F856.3.evidence.md), makes each of its units invisible (Units.RecalculateUnits.pas, region c), and ApplyAttack removes each landed hit on an invisible defender at InvisibilityDamageReduction, 20%. 10 melee hits at 100% against Defense 0: 8.000. Without it, 10.000.',
+    version: V_COM2,
+    a: { atk:10, hitChance:70, hp:10 },
+    b: { def:0, hp:100, abilities: { massInvisibility: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 1.265 },
+  },
+  prayerAndDefenderBlackPrayerCoM2: {
+    desc: 'CoM2 Prayer on Card A and Black Prayer on Card B, both cast by Card A\'s side in its half-turn and stored for it, side 2 ($005CBBC3, F856.3.evidence.md), each read in its own card\'s preparation: Prayer adds 10 to Card A\'s hitchance, 90% to 100%, and Black Prayer, Card B\'s other side\'s, takes 1 off its Defense (Units.RecalculateUnits.pas, region c), so its one die, which blocks at 100%, is gone. 1 melee hit: 1.000. Without Prayer 0.900; without Black Prayer 0.',
+    version: V_COM2,
+    a: { atk:1, hitChance:60, hp:10, abilities: { prayer: true } },
+    b: { def:1, toBlkMod:70, hp:10, abilities: { blackPrayer: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
   vertigoMeleeHitCoM: {
     desc: 'CoM Vertigo: -30% to hit on melee. Base 50% hit becomes 20%, so 1 atk vs 0 def → 0.2 dmg',
     version: V_COM,
