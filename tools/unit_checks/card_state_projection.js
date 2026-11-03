@@ -260,8 +260,9 @@ function runCasterTranslationChecks(ctx) {
   assertEqual(JSON.stringify([shown.supported, shown.unsupported]), JSON.stringify([true, undefined]),
     'the CoM2 card of two prepared units is resolved by the module');
   // The module's preparation runs NewUnit and its recalculation, then the combat start before
-  // card A's side's click: card b's unit is the defender's, placed on its first square, and the
-  // one CombatEndTurn has started card A's side's half-turn of round 1, its phases run.
+  // card A's side's click: card b's unit is the defender's, placed on its first square, and three
+  // CombatEndTurns have started card A's side's earlier half-turn, card B's side's and the
+  // click's, card A's side's of round 2, each with its phases run.
   const prepare = source => read('casterNativeRun')(source, version).state;
   const left = prepare(veteran.source);
   const unit = left.BaseUnits[1];
@@ -274,7 +275,7 @@ function runCasterTranslationChecks(ctx) {
   "the combat is on the unit's square, card b's side defends, and its unit takes part on the "
     + "defender's first square");
   assertEqual(JSON.stringify([left.CD.Turn, left.CD.attackerturn, left.CD.CombatEndPhase]),
-    '[1,1,0]', "the click is in card A's side's half-turn of round 1, after the end-of-turn phases");
+    '[2,1,0]', "the click is in card A's side's half-turn of round 2, after the end-of-turn phases");
   assertEqual(JSON.stringify([unit.attack, unit.thrown, unit.figures, unit.hitchance]),
     JSON.stringify(['attack', 'thrown', 'figures', 'hitchance'].map(field =>
       read(`COM2_UNIT_TYPES[45].fields.${field}`))), 'NewUnit copies the template');

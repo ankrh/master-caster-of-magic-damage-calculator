@@ -916,7 +916,7 @@ const TEST_TREE = [
           'mysticSurgeDefenseBonusWarlord',
           'mysticSurgeBesideChaosChannelsDefenseWarlord',
           'mysticSurgeFantasticAndToDefendCoM2',
-          'shatterBeforeMysticSurgeCoM2',
+          'mysticSurgeRefusesShatterOnAttackerCoM2',
           'mysticSurgeRefusesShatterOnDefenderCoM2',
           'mysticSurgeResistPenaltyCoM2',
         ],

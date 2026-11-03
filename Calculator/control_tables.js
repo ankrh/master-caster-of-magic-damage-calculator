@@ -1549,9 +1549,10 @@ const COM2_CONTROLS = Object.freeze([
 //   resistance before any curse rolls against it, and Warp Creature's Resistance outcome comes
 //   first among those that roll (the user's condition on the no-roll-can-land curse Ruling,
 //   2026-09-29).
-// - In the combat stage the order holds within each side's casts: card B's side's are cast before
-//   the `CombatEndTurn` that starts card A's side's half-turn, and card A's side's in that
-//   half-turn, after it (CLAUDE.md, *Rulings*; `run_card_a_half_turn`, native/caster/requests.c).
+// - In the combat stage the order holds within each half-turn's casts (CLAUDE.md, *Rulings*: in
+//   CoM2 the half-turns are made by `CombatEndTurn`; `run_half_turn`, native/caster/requests.c):
+//   card A's side's benefiting casts and globals, then card B's side's casts, then card A's
+//   side's curses.
 // A row marking an outcome of a spell drawn at random (the Chaos Channels and Warp Creature rows)
 // states that its outcome was drawn (CLAUDE.md, *Rulings*); the draw each states is its effect
 // routine's: Warp Creature's `WarpCreatureEffect` (native/caster/combat_spells.c), and Chaos

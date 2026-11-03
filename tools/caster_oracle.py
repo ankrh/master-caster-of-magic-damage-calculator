@@ -91,12 +91,12 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      handler's) and its result replaced by 1 on return; the script's other reads are untouched,
      and every later test of tactical combat reads the `TACTICALCOMBAT` switch the script raises.
      A script with no such test runs unchanged; a test found other than once halts.
- 10. The half-turns before the click (CLAUDE.md, Rulings: in CoM2 the click is made in card A's
-     side's, player 0's, first half-turn after one of the other side's). Round 1 opens with the
-     defender's half-turn and each `@Combat@CombatEndTurn` ($5BB9DC) starts the other side's
-     (`F459.8.evidence.md`), so with player 0 the attacker one `CombatEndTurn` starts its
-     half-turn, and with player 0 the defender a first one starts the attacker's and a second
-     one player 0's, in round 2. Each `CombatEndTurn` is followed by the `@Combat@CETProcess`
+ 10. The half-turns before the click (CLAUDE.md, Rulings: in CoM2 the half-turns are made by
+     `CombatEndTurn`): player 0's, then the other side's, then the click's, player 0's. Round 1
+     opens with the defender's half-turn and each `@Combat@CombatEndTurn` ($5BB9DC) starts the
+     other side's (`F459.8.evidence.md`), so with player 0 the attacker a first one starts its
+     earlier half-turn, and with player 0 the defender round 1's is it; two more start the other
+     side's and the click's. Each `CombatEndTurn` is followed by the `@Combat@CETProcess`
      phases ($5BD2AC), one call per frame as `@Ui@ProcessUI` makes them while
      `CD.CombatEndPhase > 0` (`F459.10.evidence.md`), until the phase returns to 0. A phase that
      fires sets a trigger, or moves a vortex, and returns without advancing; its damage or healing
@@ -119,14 +119,15 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      `CombatUnitStartingPosition` gave it) and each side's stated combat enchantments, the combat
      state `[$70969C]^`, side s (`CGDefender` 1, `CGAttacker` 2) element k at
      `+ s*$190 - $190 + (k-1)*4` (`Units.RecalculateUnits.pas`, `inferred_CombatStateT`), are
-     written before the last `CombatEndTurn`, followed, where any is stated, by
-     `RecalculateUnits(True, -1, -1, -1)`, the call a move's ($6774EF) and a cast's ($5CBBDC)
-     tails make. Then the combat requests whose caster is not player 0 (step 11), then the last
-     `CombatEndTurn` and its phases, then the combat requests whose caster is player 0 (CLAUDE.md,
-     Rulings: in CoM2 the combat requests whose caster is card A's side are cast in its half-turn,
-     after its `CombatEndTurn` and before the click). Warlord: which half-turn holds the click is
-     undecided (`TASKS.md` F864), so no `CombatEndTurn` or `CETProcess` is run; the stated squares
-     and enchantments and the combat requests follow entry directly.
+     written at the start of player 0's earlier half-turn, before any combat request, followed,
+     where any is stated, by `RecalculateUnits(True, -1, -1, -1)`, the call a move's ($6774EF)
+     and a cast's ($5CBBDC) tails make. The combat requests (step 11) are cast in their
+     half-turns, each in spec order: in player 0's earlier half-turn those player 0 casts on a
+     unit of its own (a globals-frame combat enchantment states a target of its caster's side);
+     in the other side's those its players cast; and in the click's those player 0 casts on
+     another player's unit. Warlord: which half-turn holds the click is undecided (`TASKS.md`
+     F864), so no `CombatEndTurn` or `CETProcess` is run; the stated squares and enchantments and
+     the combat requests, in that half-turn order, follow entry directly.
  11. Combat requests, each: `TargetIndex` (`[$70802C]^`) is the target and the casting player
      `[$7084BC]^` the caster wizard (`@Spells@MainCaster` $5C328C returns it when nonnegative);
      CONVENTION `SpellHadEffect^` is cleared, as `@Spells@InitializeCombatSpellcasting` does at
@@ -908,22 +909,26 @@ class Oracle:
             self.recalculate(False)
             return slots
         passes = self.enter_combat(spec, units, slots)
-        # Step 10: the `CombatEndTurn` calls before player 0's click, none for Warlord (F864).
-        if self.version == WARLORD:
-            turns = 0
+
+        # Step 10: the half-turn of each combat request, 0 player 0's earlier one, 1 the other
+        # side's, 2 the click's.
+        def half_turn(r):
+            if num(r['caster']) != 0:
+                return 1
+            return 0 if num(units[num(r['target'])].get('owner', 0)) == 0 else 2
+
+        # The `CombatEndTurn` calls before player 0's click, none for Warlord (F864).
+        warlord = self.version == WARLORD
+        if warlord:
             self.trace.append('CONVENTION Warlord: no CombatEndTurn is run (TASKS.md F864)')
-        else:
-            turns = 1 if num(c['attacker']) == 0 else 2
-        for _ in range(turns - 1):
+        elif num(c['attacker']) == 0:
             self.end_turn(passes)
         self.stated_combat_state(c, units, slots)
-        for k, r in enumerate(requests):
-            if r['stage'] == 'combat' and not (turns and num(r['caster']) == 0):
-                self.request(k, r, slots, 'combat')
-        if turns:
-            self.end_turn(passes)
+        for half in range(3):
+            if half and not warlord:
+                self.end_turn(passes)
             for k, r in enumerate(requests):
-                if r['stage'] == 'combat' and num(r['caster']) == 0:
+                if r['stage'] == 'combat' and half_turn(r) == half:
                     self.request(k, r, slots, 'combat')
         if passes:
             raise SystemExit(f'combat: {len(passes)} stated draws were not drawn')
