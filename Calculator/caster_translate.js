@@ -119,23 +119,26 @@ function casterWerewolfSource() {
 // The id `Combat.ApplyAttack.pas`:231 tests a ranged type against, the lightning bolt.
 const CASTER_LIGHTNING_RANGED_TYPE = 30;
 
+// The Ranged type token (`MODERN_RANGED_TYPES`) of `RangedType` id `id`: its class in
+// `RangedType.INI`, or 'none' for an id of 0 or less or one with no image.
+function casterRangedTypeToken(id) {
+  const table = COM2_INI['rangedtype.ini'];
+  if (!(id > 0) || !table[id] || table[id].image === undefined) return 'none';
+  if (table[id].ismissile === 'Yes') return 'missile';
+  if (table[id].ismagic !== 'Yes') return 'boulder';
+  return id === CASTER_LIGHTNING_RANGED_TYPE ? 'magic_lightning' : 'magic';
+}
+
 // The `RangedType` id a custom card states for the Ranged type `token` (conventions): the lowest
-// id of the token's class in `RangedType.INI`.
+// id of the token's class in `RangedType.INI` (casterRangedTypeToken).
 function casterCustomRangedType(token) {
   const table = COM2_INI['rangedtype.ini'];
-  const ids = Object.keys(table).map(Number).filter(id => table[id].image !== undefined)
-    .sort((x, y) => x - y);
-  const yes = (id, key) => table[id][key] === 'Yes';
-  const of = {
-    missile: ids.filter(id => yes(id, 'ismissile')),
-    boulder: ids.filter(id => !yes(id, 'ismissile') && !yes(id, 'ismagic')),
-    magic: ids.filter(id => yes(id, 'ismagic') && id !== CASTER_LIGHTNING_RANGED_TYPE),
-    magic_lightning: ids.filter(id => yes(id, 'ismagic') && id === CASTER_LIGHTNING_RANGED_TYPE),
-  }[token];
-  if (!of || !of.length) {
+  const id = Object.keys(table).map(Number).sort((x, y) => x - y)
+    .find(entry => token !== 'none' && casterRangedTypeToken(entry) === token);
+  if (id === undefined) {
     throw new Error(`Preparation: RangedType.INI gives no id the class ${token}.`);
   }
-  return of[0];
+  return id;
 }
 
 // The `Race` id of the base race `name` (conventions): the race of the template rows of the
@@ -359,6 +362,22 @@ function casterTranslateCard(state, version, side) {
         unsupported(`${what} ${state[key]} differs from the ${name} template's `
           + `${template.fields[field] || 0}`);
       }
+    }
+    // The modern attack channels; the ranged strength as the stat view reads it, 0 for a
+    // `rangedtype` of 0 or less (CASTER_STAT_CHAINS, `caster_prepare.js`).
+    const fields = template.fields;
+    const channels = [['ranged', fields.rangedtype > 0 ? fields.ranged || 0 : 0, 'Ranged'],
+      ['thrown', fields.thrown || 0, 'Thrown'], ['fireBreath', fields.firebreath || 0, 'Fire Breath'],
+      ['lightningBreath', fields.lightningbreath || 0, 'Lightning Breath']];
+    for (const [key, base, what] of channels) {
+      if (Number(state.modernAttacks[key]) !== base) {
+        unsupported(`${what} ${state.modernAttacks[key]} differs from the ${name} template's ${base}`);
+      }
+    }
+    const rangedType = casterRangedTypeToken(fields.rangedtype);
+    if (state.modernAttacks.rangedType !== rangedType) {
+      unsupported(`Ranged type ${state.modernAttacks.rangedType} differs from the ${name} `
+        + `template's ${rangedType}`);
     }
   }
   if (!(state.level in table.level)) {

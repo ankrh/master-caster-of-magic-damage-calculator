@@ -752,7 +752,24 @@ function dosRosterRowStatement(unit, version) {
     toHitMod: String(10 * row.To_Hit),
     // A DOS unit type has no To block (`applyVersionGating`).
     toBlkMod: '0',
+    // Nor the modern record's named attack channels.
+    modernAttacks: {
+      ranged: '0', rangedType: 'none', thrown: '0', fireBreath: '0', lightningBreath: '0',
+    },
   };
+}
+
+// The modern Ranged channel's projectile of roster record `unit`: its `ranged_type`, in the token
+// the control offers (`cardField('rangedType')`, `fields.js`), or 'none' where it states none. A
+// type the control does not offer halts.
+function rosterModernRangedType(unit) {
+  if (unit.ranged_type === undefined) return 'none';
+  const token = RANGED_TYPE_NORMALIZE[unit.ranged_type];
+  if (!fieldValues(cardField('rangedType')).includes(token)) {
+    throw new Error(`${rosterRecordLabel(unit)} states ranged_type `
+      + `${JSON.stringify(unit.ranged_type)}, which names no type the modern Ranged control offers.`);
+  }
+  return token;
 }
 
 // The other versions' roster cards, from the roster text: the ability tokens
@@ -784,6 +801,17 @@ function rosterTextStatement(unit, version) {
     toHitMod: String(rosterOptionalNumber(unit, 'to_hit', unit.to_hit, 0) || 0),
     // Modern roster To Block uses the card's percentage-point delta above 30%.
     toBlkMod: String(rosterOptionalNumber(unit, 'to_block', unit.to_block, 0) || 0),
+    // The modern record's named attack channels, from the `UNITS.INI` section's `Ranged`,
+    // `RangedType`, `Thrown`, `FireBreath` and `LightningBreath` keys. The CoM2 translation holds
+    // a roster card to its template's (`casterTranslateCard`, `caster_translate.js`).
+    modernAttacks: {
+      ranged: String(rosterOptionalNumber(unit, 'ranged', unit.ranged, 0)),
+      rangedType: rosterModernRangedType(unit),
+      thrown: String(rosterOptionalNumber(unit, 'thrown', unit.thrown, 0)),
+      fireBreath: String(rosterOptionalNumber(unit, 'fire_breath', unit.fire_breath, 0)),
+      lightningBreath: String(rosterOptionalNumber(unit, 'lightning_breath', unit.lightning_breath,
+        0)),
+    },
   };
 }
 
@@ -861,10 +889,7 @@ function rosterRecordStatement(unit, version) {
     figs: record.figs,
     rtb: record.rtb,
     rtbType: record.rtbType,
-    // No roster record states the modern channels: the modern versions are not ported.
-    modernAttacks: {
-      ranged: '0', rangedType: 'none', thrown: '0', fireBreath: '0', lightningBreath: '0',
-    },
+    modernAttacks: record.modernAttacks,
     // The four modern channel modifiers have no roster source and are 0.
     toHitMod: record.toHitMod,
     hitChance: record.toHitMod,

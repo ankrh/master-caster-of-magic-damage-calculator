@@ -21,7 +21,6 @@ apply the same decision.
 |---|---|---|
 | 2 | **F464** | CoM2 requests: Web, and Exaltation with `Combatheal`'s overheal arm, remain. Category: faithfulness. |
 | 6 | **F874** | CoM2's Ally has Wind Walking control. Category: faithfulness. |
-| 7 | **F877** | CoM2 roster cards state their modern ranged, thrown and breath values. Category: faithfulness. |
 | 8 | **F460** | CoM2's city-build Ruling. Category: faithfulness. |
 | 9 | **F878** | CoM2 city combat. Needs F460. Category: faithfulness. |
 | 9a | **F859** | CoM2 combat start with card A's side the strategic defender. Needs F878. Category: faithfulness. |
@@ -238,13 +237,6 @@ Approved 2026-10-28 by the user in conversation. Category: **other**. `tools/cas
 holder count or an event disagrees with the port until written by hand; and the attack oracle
 refuses any spec with a city although the oracle states cities. Changing the spec keys
 invalidates the attack instrument's cache.
-
-## F877 — CoM2 roster cards' modern attack values
-
-Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. A CoM2 roster card
-states `modernAttacks` (ranged, thrown, fire and lightning breath) as 0, so the card's base can
-disagree with the engine's template (Slingers: ranged 0 against 4). State them from `UNITS.INI`
-in the roster translation (`rosterRecordStatement`).
 
 ## F878 — CoM2 city combat
 
