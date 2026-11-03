@@ -84,9 +84,10 @@
 
 // The panel kinds whose marked control states engine state the translation makes rather than
 // a cast (`control_tables.js`): the card's side's wizard's global enchantments and retorts, a
-// global its wizard holds that the other card's units also read, and the off-card units' received
-// contributions.
-const CASTER_STATED_KINDS = Object.freeze(['wizardGlobal', 'retort', 'perSide', 'receivedBonus']);
+// global its wizard holds that the other card's units also read, the off-card units' received
+// contributions, and the off-card Wind Walking ally.
+const CASTER_STATED_KINDS = Object.freeze(['wizardGlobal', 'retort', 'perSide', 'receivedBonus',
+  'ally']);
 // The received rows' fields, in CasterPreparation's `received` order.
 const CASTER_RECEIVED_FIELDS = Object.freeze(['holy_bonus', 'resistance_to_all']);
 // The globals' holder counts: each field, the `GlobalEnchantments` index it states (MASTER.CAS's
@@ -275,9 +276,8 @@ function casterCustomSection(state, version) {
 // Breakthrough, Mass Invisibility, Black Prayer and Terror on a card, and the globals frame's
 // Darkness, Warp Reality and Blur); and the combat stage's conversions, Raise Dead and Animate
 // Dead, through `InitializeCombatSpellcasting`'s cases. An overland cast, a Werewolves card's
-// Lycanthropy among them, ends in `SpellEffect`'s common tail, whose `Checkfordrowning` on water
-// drowns a unit that is not seaworthy (native/caster/spelleffect.c): an invalid matchup
-// (casterPreparationInvalid, `caster_prepare.js`).
+// Lycanthropy among them, ends in `SpellEffect`'s common tail, whose `Checkfordrowning` drowns no
+// unit (CLAUDE.md, *Rulings*: the seaworthy stack; native/caster/spelleffect.c).
 // `combatSummoned`: the Combat Summoned control and its Lesser Demon sub-control are executed, a
 // summon whose `CombatSummonUnit` creates the card's unit in the combat stage (casterCardSummon);
 // the summoned unit's requests are combat casts.
@@ -432,7 +432,20 @@ function casterTranslateCard(state, version, side) {
   const retorts = new Array(CASTER_PLAYERS * 18).fill(0);
   const globals = new Array(CASTER_PLAYERS * 100).fill(0);
   const received = [0, 0];
+  let allyWindWalking = false;
   for (const row of controlTable(version).panel.values()) {
+    if (row.kind === 'ally') {
+      if (typeof state.abilities[row.key] !== 'boolean') {
+        throw new Error(`Preparation: side ${side} ${row.label} is `
+          + `${JSON.stringify(state.abilities[row.key])}, not a checkbox state.`);
+      }
+      if (row.member !== 'ally_wind_walking') {
+        throw new Error(`Preparation: the ${version} ally row '${row.key}' states no `
+          + 'CasterPreparation member.');
+      }
+      allyWindWalking = state.abilities[row.key];
+      continue;
+    }
     if (row.kind === 'receivedBonus') {
       const def = abilityUiDefs().find(entry => cardStateAbilityUiKey(entry) === row.key);
       const value = numberControlEntry(abilityNumberRange(def), state.abilities[row.key]);
@@ -465,6 +478,7 @@ function casterTranslateCard(state, version, side) {
     tile_count: 0, tiles: Array.from({ length: CASTER_STATED_TILES }, () => ({ plane: 1, x: 1,
       y: 1, ore: 0, corrupted: false, city_count: 0 })),
     retorts, globals, bad_moon: false, good_moon: false, nature_conjunction: false, received,
+    ally_wind_walking: allyWindWalking,
     ...casterRequestSource(requests),
   }, requests, refusals: summon.refusals };
 }

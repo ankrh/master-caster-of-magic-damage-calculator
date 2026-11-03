@@ -79,65 +79,14 @@ static int64_t TimeStop(CasterEngineState *g){
   return Result;
 }
 
-// `@Game@SeaworthyStack(p, x, y)` ($00537024..$0053710A): no unit on the tile is a transport or
-// Wind Walking while one of them is not seaworthy, else true; true for an empty tile.
-static int SeaworthyStack(CasterEngineState *g,int64_t p,int64_t x,int64_t y){
-  int seaok=0,seabad=0;                                         // $00537033..$00537037
-  for(int64_t i=1;i<=g->GD.Maxunits;i++){
-    if(!unitonoverlandtile(g,i,p,x,y))continue;                 // $00537065
-    const Rec_Units *u=calc_unit(g,i);
-    if(u->transport)seaok=1;                                    // $00537092..$0053709C
-    if(u->windwalking)seaok=1;                                  // $005370C4..$005370CE
-    if(!Seaworthy(g,i))seabad=1;                                // $005370D5..$005370DE
-  }
-  return !(seaok==0&&seabad);                                   // $005370FA, $005370FE
-}
-
-static void Checkfordrowning(CasterEngineState *g);
-
-// `@Units@UnitDies(u, irrecoverable, w)` ($00595F3C..$005963E3; F867.2.evidence.md, X1's context,
-// and F867.4.evidence.md): on a unit not yet dead, base `dead`, then for a hero the wizard's hero
-// bookkeeping, and outside combat the drowning check, the recalculation of the unit's tile and the
-// reset of a city there. `cause` is the caller's, the cause of the `dead` store.
-static void UnitDies(CasterEngineState *g,int64_t u,int irrecoverable,int64_t w,int32_t cause){
-  ROUTINE();
-  (void)irrecoverable;(void)w;
-  Rec_BaseUnits *b=base_unit(g,u);
-  const int64_t dep=b->plane,dex=b->overlandx,dey=b->overlandy;  // $00595F7D..$00595F9B
-  if(b->dead)return;                                            // $00595FCA
-  PUT(b,dead,1,cause,0x00595FF4);
-  // `w := Units[u].owner` for `w = -1` ($00595FFC..$0059602E) is read only by the hero arm.
-  if(b->ishero)                                                 // $00596055
-    NOT_PORTED("UnitDies' hero bookkeeping and item transfer ($00596063..$00596317)");
-  // `RefreshUnitsOnMapStatus(True)` ($0059631F) is not made: of what it writes, the ported
-  // routines read only `otherplanex`/`otherplaney`, through `unitonoverlandtile`'s other-plane
-  // clause, which no query before the click takes.
-  if(Iscombat(g))return;                                        // $00596324..$0059632B
-  Checkfordrowning(g);                                          // $00596331
-  RecalculateUnits(g,0,dep,dex,dey);                            // $00596342
-  // `ResetCitydata(c)` of a city on the unit's tile ($005963C8..$005963D9) is not made: it writes
-  // -999 into `CityResCache` (F827.evidence.md), which no ported routine reads.
-}
-
-// `@Game@Checkfordrowning` ($005F298C..$005F2B4B): every live unit that is not seaworthy, on a
-// tile that is not land, in a stack that is not seaworthy, dies, `UnitDies(i, True, -1)`
-// ($005F2B2E..$005F2B36, F857.4.evidence.md). The one live unit is the card's, the other card's
-// slot being dead (native/caster/translate.c); where it dies, `drowned_site` names the call, and
-// the unit takes no part in the combat (native/caster/requests.c).
+// `@Game@Checkfordrowning` ($005F298C..$005F2B4B): the recalculation of every unit, then the
+// death, `UnitDies(i, True, -1)` ($005F2B36, F857.4.evidence.md), of every live unit that is not
+// `Seaworthy`, on a tile that is not land, in a stack that `SeaworthyStack` ($005F2AA9) does not
+// find seaworthy. That stack test is taken as passing (CLAUDE.md, *Rulings*: a card's unit on
+// water stands in a stack `Checkfordrowning` finds seaworthy), so no unit dies, and the loop
+// ($005F29A1..$005F2B4B) stores nothing.
 static void Checkfordrowning(CasterEngineState *g){
   RecalculateUnits(g,0,-1,-1,-1);                               // $005F299C
-  const int64_t count=g->GD.Maxunits;                           // $005F29A1
-  for(int64_t i=1;i<=count;i++){
-    const Rec_BaseUnits *b=base_unit(g,i);
-    if(b->dead)continue;                                        // $005F29BE..$005F29EA
-    const int64_t p=b->plane,x=b->overlandx,y=b->overlandy;     // $005F29F0..$005F2A77
-    if(Seaworthy(g,i))continue;                                 // $005F2A7D
-    if(!IsNonlandTile(g,p,x,y))continue;                        // $005F2A93
-    if(SeaworthyStack(g,p,x,y))continue;                        // $005F2AA9
-    // For a unit of player 0 the drowning report ($005F2AB6..$005F2B29) is presentation only.
-    g->drowned_site=0x005F2B36;
-    UnitDies(g,i,1,-1,CAUSE_DROWNING);                          // $005F2B36
-  }
 }
 
 // `SpellEffect`'s common tail ($005C84B5..$005C8A0B), which every arm joins with the cost

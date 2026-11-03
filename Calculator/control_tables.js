@@ -1416,7 +1416,6 @@ const COM2_CONTROLS = Object.freeze([
     // Breakthrough's package is picked by the unit (`Units.RecalculateUnits.pas`:2086–2120).
     ['discipline', 'Discipline'], ['breakthrough', 'Breakthrough'], ['webbed', 'Web'],
     ['destiny', 'Destiny'], ['mislead', 'Mislead'],
-    ['allyWindWalking', 'Ally has Wind Walking'],
     // Animated earlier states which of its two ways an earlier combat animated the unit
     // (CLAUDE.md, *Rulings*).
     ['animatedEarlierWay', 'Animated earlier'],
@@ -1424,8 +1423,7 @@ const COM2_CONTROLS = Object.freeze([
   // Water Walking and Wind Walking, a custom card's `UNITS.INI` `Waterwalking` and `Windwalking`:
   // on water `InitIncombatStatus` sets aside a unit that is not `Seaworthy` and whose side has no
   // island, and each makes the unit seaworthy, Wind Walking also its side an island
-  // (`Caster binary/F459.1.evidence.md`, R13 and R15), and `Checkfordrowning` drowns no
-  // seaworthy unit (native/caster/spelleffect.c).
+  // (`Caster binary/F459.1.evidence.md`, R13 and R15).
   ...[['waterWalking', 'Water Walking'], ['innateWindWalking', 'Wind Walking']]
     .map(([key, label]) => Object.freeze({ key, label, kind: 'unportedPanel',
       tooltip: 'Can take part in water combat.' })),
@@ -1495,6 +1493,12 @@ const COM2_CONTROLS = Object.freeze([
     kind: 'receivedBonus', field: 'resistance_to_all', tooltip: 'The strongest Resistance to All '
       + 'or Prayermaster among the other units of\nthis army on its square (see Res. to all '
       + 'tooltip).' }),
+  // Another unit of the card's original side on the combat square holds Wind Walking (CLAUDE.md,
+  // *Rulings*): `InitIncombatStatus` reads it as that side's unit, whose `windwalking` gives the
+  // side an island on water (`Caster binary/F459.1.evidence.md`, R13; native/caster/combat_start.c).
+  Object.freeze({ key: 'allyWindWalking', label: 'Ally has Wind Walking', kind: 'ally',
+    member: 'ally_wind_walking', tooltip: 'Another unit of this army on its square has Wind '
+      + 'Walking: the unit can take\npart in water combat.' }),
   ...[
     ['rangedCheck', 'Ranged attack'], ['rangedDist', 'Ranged attack distance'],
     ['nodeAura', 'Node aura'], ['darkness', 'Darkness'], ['warpReality', 'Warp Reality'],

@@ -42,7 +42,6 @@ static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U);
 // takes.
 #include "frontier_state.c"
 #include "combat_start.c"
-// The overland cast reads `Seaworthy` (native/caster/combat_start.c).
 #include "spelleffect.c"
 // The admission screens, the combat cast and the request runner the preparation runs.
 #include "spelltargeting.c"

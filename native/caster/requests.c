@@ -18,13 +18,6 @@
 static void request_outcome(CasterEngineState *g,int r,int outcome,int64_t site,int stage,
                             int64_t caster,int overland);
 
-// Whether the card's unit drowned at an overland cast's `Checkfordrowning`
-// (native/caster/spelleffect.c): it is dead, no later request is cast on it, and it takes no part
-// in the combat (CLAUDE.md, *Rulings*: a matchup that combat entry cannot construct).
-static int card_drowned(const CasterEngineState *g){
-  return g->drowned_site!=0;
-}
-
 // Every request not run, before the first stage: the engine state is reused from one preparation
 // to the next, and its outcomes are no record the translation states.
 static void request_outcomes_clear(CasterEngineState *g,const CasterPreparation *in){
@@ -205,9 +198,6 @@ static int64_t raising_refusal(CasterEngineState *g,const CasterPreparation *in,
       HALT("raising_refusal: a conversion the stages admitted is refused without the other "
         "requests.");
   }
-  if(card_drowned(t))
-    SUPPORT_GAP("The raising's record without the card's other requests drowns on water, which "
-      "no Ruling states.");
   RecalculateUnit(t,u);
   const Rec_Units *c=calc_unit(t,u);
   int64_t site=0;
@@ -441,10 +431,9 @@ static int request_is_return(const CasterRequest *rq){
 }
 
 // One overland stage: each overland request that is no conversion, once, in the request list's
-// order, until the card's unit drowns.
+// order.
 static void run_overland_stage(CasterEngineState *g,const CasterPreparation *in,int stage){
   for(int r=0;r<in->request_count;r++){
-    if(card_drowned(g))return;
     const CasterRequest *rq=&in->requests[r];
     if(rq->conversion||!request_is_overland(rq))continue;
     run_overland_request(g,in,r,stage);
@@ -526,7 +515,6 @@ static void werewolf_conversion(CasterEngineState *g,const CasterPreparation *in
   if(screen.result!=SPT_VALID)
     HALT("werewolf_conversion: Lycanthropy's screens refuse the unit the Werewolves card states.");
   overland_effect(g,SP_LYCANTHROPY,w,u,CAUSE_LYCANTHROPY,0);
-  if(card_drowned(g))return;
   requests_out_of_effect(g,in,-1,SP_LYCANTHROPY);
   state_card_experience(g,in,u);
 }
@@ -537,18 +525,16 @@ static void werewolf_conversion(CasterEngineState *g,const CasterPreparation *in
 // CoM2's declared conversion order, each followed, where admitted, by every overland request once
 // more. A marked conversion runs once, in the stage after the conversions admitted before it, and
 // is flagged in `outcome_admitted` where admitted; the requests a conversion took out of effect
-// follow requests_out_of_effect. The stages end where the card's unit drowns (card_drowned).
-// Returns the number of conversions admitted.
+// follow requests_out_of_effect. Returns the number of conversions admitted.
 static int run_overland_stages(CasterEngineState *g,const CasterPreparation *in){
   int stage=0;
   stages_start=*g;
   run_overland_stage(g,in,stage);
-  if(in->werewolf&&!card_drowned(g)){
+  if(in->werewolf){
     werewolf_conversion(g,in);
     run_overland_stage(g,in,++stage);
   }
   for(int r=0;r<in->request_count;r++){
-    if(card_drowned(g))break;
     const CasterRequest *rq=&in->requests[r];
     if(!rq->conversion||request_is_return(rq))continue;
     int admitted;

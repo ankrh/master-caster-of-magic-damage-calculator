@@ -20,8 +20,6 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   // `WereWolfEffect`'s conversion of the unit into the Werewolves template's, and
   // `RemoveNormalUniteffects`'s clears inside it.
   { key: 'lycanthropy', kind: 'change', label: 'Lycanthropy' },
-  // `Checkfordrowning`'s death of a unit that is not seaworthy, `UnitDies`' store of `dead`.
-  { key: 'drowning', kind: 'change', label: 'Drowned' },
   // `Newunitfromcity`'s rally-point stores, and the writes of the city's `CreateUnit` script.
   { key: 'rallyPoint', kind: 'reset', label: 'City rally point' },
   { key: 'cityProduction', kind: 'change', label: 'Built in a city' },

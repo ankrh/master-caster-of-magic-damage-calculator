@@ -29,6 +29,11 @@ static int Seaworthy(CasterEngineState *g,int64_t i){
 // flags and each unit's `incombat`. On land every unit on the combat square takes part unless it
 // is a transport that neither flies nor walks as a Non-Corporeal ship, or unit type 190; on water
 // only the two sides' units that are seaworthy or whose side has an island.
+// A card's stated Wind Walking ally (CLAUDE.md, *Rulings*: the Ally has Wind Walking control) is a
+// unit of the card's original side on the combat square, whose `windwalking` the scan reads as it
+// reads that side's units' ($00594894, $00594906); it is no unit of the engine state, so no
+// `incombat` of it is stored, and the scan reads nothing else of it. It is read after the units,
+// since the scan only sets the island flags.
 static void InitIncombatStatus(CasterEngineState *g){
   ROUTINE();
   Rec_CD *cd=&g->CD;
@@ -65,6 +70,15 @@ static void InitIncombatStatus(CasterEngineState *g){
           "draws Random(100), which no Ruling decides ($00594A5D).");
     }
   }
+  if(IsNonlandTile(g,P,X,Y))
+    for(int64_t u=1;u<=2&&u<=g->GD.Maxunits;u++){
+      if(!g->ally_wind_walking[u-1])continue;
+      // The card's original side is its unit's player (Calculator/caster_translate.js,
+      // conventions).
+      const int64_t owner=u-1;
+      if(owner==g->Vars.Defender)PUT(cd,DefenderIsland,1,CAUSE_COMBAT_PARTICIPANT,0x00594894);
+      if(owner==g->Vars.Attacker)PUT(cd,Attackerisland,1,CAUSE_COMBAT_PARTICIPANT,0x00594906);
+    }
   if(IsNonlandTile(g,P,X,Y))                                    // $00594ABD
     for(int64_t i=1;i<=g->GD.Maxunits;i++){                     // $00594AD0..$00594BD2
       Rec_BaseUnits *b=base_unit(g,i);

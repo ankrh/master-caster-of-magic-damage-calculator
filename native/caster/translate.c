@@ -175,6 +175,10 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // *Rulings*; native/caster/recalculate.c).
   for(int k=0;k<4;k++)g->received[k]=0;
   for(int r=0;r<2;r++)g->received[in->card*2+r]=in->received[r];
+  // The card's Wind Walking ally, read by `InitIncombatStatus` for its unit (CLAUDE.md, *Rulings*;
+  // native/caster/combat_start.c).
+  for(int k=0;k<2;k++)g->ally_wind_walking[k]=0;
+  g->ally_wind_walking[in->card]=in->ally_wind_walking;
   if(!in->city){
     // The unit no city built stands on the combat square, whose land type states water where
     // the card states it and land otherwise (CLAUDE.md, *Rulings*: with no stated city, either

@@ -350,7 +350,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // - bad_moon, good_moon and nature_conjunction: whether each of those events is under way
 //   (`GD.Events[5]`, `[4]` and `[3]`);
 // - received: the card's stated strongest contributions of the off-card units of its original side
-//   (CLAUDE.md, *Rulings*), its Received holy bonus and its Received res. to all, in that order.
+//   (CLAUDE.md, *Rulings*), its Received holy bonus and its Received res. to all, in that order;
+// - ally_wind_walking: whether another unit of the card's original side on the combat square holds
+//   Wind Walking (CLAUDE.md, *Rulings*: the Ally has Wind Walking control).
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
@@ -366,8 +368,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // at 2*(u-1)), which `BuildAuraTable` enters (native/caster/recalculate.c); and `summon_site`, 0
 // where the card's summon placed its unit or no summon made it, else the address of the last
 // placement test that refused it on the last square of its side (native/caster/requests.c); and
-// `drowned_site`, 0 where the card's unit did not drown, else the address of `Checkfordrowning`'s
-// `UnitDies` call that killed it (native/caster/spelleffect.c).
+// `ally_wind_walking`, whether each unit's card states the Wind Walking ally (unit u's at u-1),
+// which `InitIncombatStatus` reads (native/caster/combat_start.c).
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
 const CASTER_STATED_TILES = 21;
@@ -428,6 +430,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     nativeStructMember('requests', request, 'requests', CASTER_REQUESTS),
     flag('bad_moon'), flag('good_moon'), flag('nature_conjunction'),
     at('received', 'int16', { count: 2, min: -0x8000, max: 0x7FFF }),
+    flag('ally_wind_walking'),
   ] });
   const record = (name, family, about, count = null) => nativeStructMember(name,
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
@@ -464,8 +467,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     nativeField('received', 'int32', { about: "the units' received contributions", count: 4 }),
     nativeField('summon_site', 'uint32', {
       about: "the address of the placement test that refused the card's summon on every square" }),
-    nativeField('drowned_site', 'uint32', {
-      about: "the address of the UnitDies call by which the card's unit drowned" }),
+    nativeField('ally_wind_walking', 'uint8', {
+      about: "whether each unit's card states the Wind Walking ally", encode: 'flag', count: 2 }),
   ] });
   return Object.freeze([section, tile, request, input, state]);
 })();
