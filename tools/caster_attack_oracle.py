@@ -110,10 +110,31 @@ Modes:
              Equal states run on identically, so the cost is the number of distinct
              states at each pause times the faces, not the product of all faces. --seconds
              bounds the wall time; the states paused at one pause are run by --jobs processes.
+             CONVENTION, face classes: at the three draws THRESHOLD_SITES names, the faces run are
+             two, v = 0 for the faces below the compared threshold T and v = T for the others,
+             each weighted by its class's `face_weight` sum (a class that is empty is not run).
+             Each site is `mov eax,64h; call Random`, then `cmp eax,[ebp+d]; jge` (bytes
+             `3B 45 d 7D`, checked at start-up) and nothing else reads EAX before
+             the loop's next `mov eax,64h` or the routine's `mov eax,[ebp-0Ch]`:
+             `@Units@AttackRoll` $595E5D (hits counted, d = -8), `@Units@DefenseRoll` $595ECA
+             (blocks counted, d = -8) and `@Combat@ApplyAttack` $5B2FFA (d = -$44). EDX, which an
+             answered draw writes, is written before it is read on every path out: Random's
+             own `imul edx` ($40495F) in the loop; `mov edx,[ebp-24h]` at $5B3012 after
+             ApplyAttack's loop; and after AttackRoll's and DefenseRoll's returns at their
+             callers $5B2ED0, $5B301D (`mov edx,[709188h]` at $5B3045), $5B30C3,
+             $5C16C1 ($5C16E1), $5C16F6 and $5C17F5 ($5C1720, $5C181F), and $5CADF3
+             (`mov edx,eax`). Faces of one class therefore run on identically.
   sample     --samples runs from the attack's start, in --jobs parts, each with the game's own
              generator: part i seeds `RandSeed` with `attack_oracle.sample_seed(--seed, i)` and
              carries it over between its runs. Each probability carries its standard error.
+             Random is not hooked: a run's draws are the generator steps from its seed to the
+             `RandSeed` it leaves (`draws_between`).
+
   auto       enumerate bounded by --seconds; where that does not finish, sample.
+
+Restoring the start. The pages a run writes are tracked by a write hook over every page outside
+a set that is restored after every run; a page found written joins that set and leaves the hook's
+ranges. That set starts as the stack page holding the attack's starting ESP.
 
 Cache. enumerate, sample and auto results are cached, one file per key, outside the repository:
 --cache DIR, else $CASTER_ATTACK_ORACLE_CACHE, else ~/.cache/caster-attack-oracle; --no-cache
@@ -194,6 +215,12 @@ PAGE = cm.PAGE
 # The stack page holding the attack's starting ESP takes most of a run's writes. It is restored
 # and compared on every run instead of being tracked write by write.
 TOP_STACK_PAGE = (cm.STACK_TOP - 1) & ~(PAGE - 1)
+# Face classes (module docstring): the return address of a `call Random` whose result is only
+# compared, `cmp eax,[ebp+d]; jge`, -> d.
+THRESHOLD_SITES = {0x595E5D: -8, 0x595ECA: -8, 0x5B2FFA: -0x44}
+LCG_MUL = 0x08088405
+MAX_DRAWS = 1 << 20            # draws_between halts past this many steps
+STRADDLE = 16                  # bytes before a page's end a write may start and cross it
 
 
 def s32(v):
@@ -213,10 +240,35 @@ def faces(n):
     return None if n < 0 else max(n, 1)
 
 
+def all_faces(n):
+    """Every face of Random(n), as (v, weight)."""
+    return tuple((v, face_weight(v, n)) for v in range(faces(n)))
+
+
+def threshold_classes(n, t):
+    """The faces of Random(n) at a THRESHOLD_SITES draw compared with `t`, as (v, weight): v = 0
+    for the faces below t and v = t for the others, a class that is empty left out."""
+    t = min(max(t, 0), n)
+    classes = ((0, range(t)), (t, range(t, n)))
+    return tuple((v, sum(face_weight(f, n) for f in fs)) for v, fs in classes if len(fs))
+
+
+def draws_between(seed, final):
+    """The generator steps from `seed` to `final`: the draws of a run that started at `seed`."""
+    k = 0
+    while seed != final:
+        seed = (seed * LCG_MUL + 1) & 0xFFFFFFFF
+        k += 1
+        if k > MAX_DRAWS:
+            raise cm.Halt(f'RandSeed {final:#x} is not within {MAX_DRAWS} draws of the run\'s seed')
+    return k
+
+
 class Attack:
     """The machine at the attack's start, with its hooks and its phase bookkeeping."""
 
-    def __init__(self, spec, version, start=None):
+    def __init__(self, spec, version, start=None, sampling=False):
+        """`sampling`: the game's own generator only, and Random not hooked (sample mode)."""
         a = spec.get('attack')
         if not a or a.get('kind') not in ROUTINES:
             raise SystemExit('"attack": {"kind": "melee" | "ranged", "attacker": i, "defender": j}')
@@ -254,12 +306,21 @@ class Attack:
         self.sites = {}             # return address -> its TD32 name
         self.pause = False          # pause at each Random entry and at a closing recalculation
         self.resuming = False       # the next pause point is the one the state stopped at
-        self.paused = None          # (faces, site) of a paused draw; (1, 'recalculate') there
+        # (faces, site, answers) of a paused draw, `answers` the (v, weight) it runs;
+        # (1, 'recalculate', ((0, 1.0),)) at a closing recalculation
+        self.paused = None
         self.reset_log()
         sym = m.sym
         self.random_at = sym.addr(RANDOM)
-        m.hook_code(self.random_at, self._random_entry)
-        m.hook_code(RANDOM_RESULT, self._random_result)
+        if not sampling:
+            m.hook_code(self.random_at, self._random_entry)
+            m.hook_code(RANDOM_RESULT, self._random_result)
+            for ret, d in THRESHOLD_SITES.items():
+                code = m.read(ret - 5, 9)
+                target = (ret + struct.unpack('<i', code[1:5])[0]) & 0xFFFFFFFF
+                if code[0] != 0xE8 or target != self.random_at \
+                        or code[5:9] != bytes((0x3B, 0x45, d & 0xFF, 0x7D)):
+                    raise cm.Halt(f'{ret:#x} is not `call Random; cmp eax,[ebp{d:+#x}]; jge`')
         m.hook_code(sym.addr(APPLY_ATTACK), self._apply_entry)
         m.hook_code(APPLY_ATTACK_RETURN, self._apply_return)
         m.hook_code(sym.addr(DEALDAMAGE), self._deal_entry)
@@ -279,9 +340,10 @@ class Attack:
         self.base_pages = {p: np.frombuffer(b, np.uint8) for p, b in self.base[0].items()}
         self.base_digest = hashlib.blake2b(b''.join(
             p.to_bytes(4, 'little') + b for p, b in sorted(self.base[0].items()))).digest()
-        # Pages written since memory last equalled `base`, and TOP_STACK_PAGE; None when not
-        # tracked.
-        self.dirty = {TOP_STACK_PAGE}
+        # The pages restored after every run (the module docstring), and the pages written since
+        # memory last equalled `base` with those; None when not tracked.
+        self.restored = {TOP_STACK_PAGE}
+        self.dirty = set(self.restored)
         self.write_hooks = None
         self.track(True)
         machine_write = m.write
@@ -357,14 +419,21 @@ class Attack:
         self.dirty.add((addr + size - 1) & ~(PAGE - 1))
 
     def track(self, on):
-        """Record the pages each write outside TOP_STACK_PAGE touches, or stop (the closing
-        recalculation's writes are many, and it is followed by a full restore)."""
+        """Record the pages each write outside the restored pages touches, or stop (the closing
+        recalculation's writes are many, and it is followed by a full restore). A hook range
+        takes in the last STRADDLE bytes of each restored page, so that a write starting there
+        and running into the next page is seen."""
         uc = self.m.uc
         if on and self.write_hooks is None:
-            self.write_hooks = [
-                uc.hook_add(UC_HOOK_MEM_WRITE, self._written, begin=0, end=TOP_STACK_PAGE - 1),
-                uc.hook_add(UC_HOOK_MEM_WRITE, self._written, begin=TOP_STACK_PAGE + PAGE,
-                            end=0xFFFFFFFF)]
+            self.write_hooks, begin = [], 0
+            for p in sorted(self.restored):
+                if p + PAGE - STRADDLE > begin:
+                    if p > begin:
+                        self.write_hooks.append(
+                            uc.hook_add(UC_HOOK_MEM_WRITE, self._written, begin=begin, end=p - 1))
+                    begin = p + PAGE - STRADDLE
+            self.write_hooks.append(
+                uc.hook_add(UC_HOOK_MEM_WRITE, self._written, begin=begin, end=0xFFFFFFFF))
         elif not on and self.write_hooks is not None:
             for h in self.write_hooks:
                 uc.hook_del(h)
@@ -378,14 +447,18 @@ class Attack:
         return b
 
     def to_base(self):
-        """Memory and context as at the attack's start."""
+        """Memory and context as at the attack's start. The pages the run wrote join the
+        restored pages."""
         if self.dirty is None:
             self.m.restore(self.base)
         else:
             for p in self.dirty:
                 self.m.uc.mem_write(p, self.base_page(p).tobytes())
             self.m.uc.context_restore(self.base[1])
-        self.dirty = {TOP_STACK_PAGE}
+            if not self.dirty <= self.restored:
+                self.restored |= self.dirty
+                self.track(False)
+        self.dirty = set(self.restored)
         self.track(True)
 
     # hooks ----------------------------------------------------------------------------------
@@ -424,7 +497,10 @@ class Attack:
             uc.emu_stop()
             return
         if self.pause and not self.resuming:
-            self._stop((faces(n), site))
+            d = THRESHOLD_SITES.get(ret)
+            answers = all_faces(n) if d is None else threshold_classes(
+                n, m.i32(uc.reg_read(UC_X86_REG_EBP) + d))
+            self._stop((faces(n), site, answers))
             return
         self.resuming = False
         current = self.phases[self.pending[-1]]['site'] if self.pending else None
@@ -505,7 +581,7 @@ class Attack:
             self.closed = True
             uc.emu_stop()
         elif self.pause:
-            self._stop((1, 'recalculate'))
+            self._stop((1, 'recalculate', ((0, 1.0),)))
         else:
             self.track(False)
 
@@ -598,7 +674,8 @@ class Attack:
             regs = regs[:LIVE_AT_DRAW]
         pages = sorted(self.dirty if self.dirty is not None else m.mapped)
         h = hashlib.blake2b(digest_size=16)
-        h.update(repr((self.paused, [{k: v for k, v in p.items() if k != '_ptr'} for p in self.phases],
+        h.update(repr((self.paused[:2],
+                       [{k: v for k, v in p.items() if k != '_ptr'} for p in self.phases],
                        self.pending, sorted(self.counts.items()))).encode())
         h.update(struct.pack('<%dI' % len(regs), *regs))
         diffs = []
@@ -650,9 +727,8 @@ class Attack:
                 page = self.base_page(p).copy()
                 page[np.frombuffer(at, np.uint32)] = np.frombuffer(vals, np.uint8)
                 pages[p] = page.tobytes()
-            n, site = paused
-            for v in range(n):
-                w = w0 if site == 'recalculate' else w0 * face_weight(v, n)
+            for v, fw in paused[2]:
+                w = w0 * fw
                 again = self.resume(ctx, pages, book, paused, v)
                 runs += 1
                 self.book_phases(pmfs, w)
@@ -788,7 +864,7 @@ def run_enumerate(spec, version, seconds, jobs):
 
 def _sample_part(args):
     spec, version, samples, seed = args
-    at = Attack(spec, version)
+    at = Attack(spec, version, sampling=True)
     pmfs = defaultdict(lambda: defaultdict(int))
     deepest = 0
     if at.refused:
@@ -799,8 +875,9 @@ def _sample_part(args):
         at.reset_log()
         at.m.w32(RANDSEED, seed)
         at.run(at.begin)
-        seed = at.m.u32(RANDSEED)
-        deepest = max(deepest, at.depth)
+        final = at.m.u32(RANDSEED)
+        deepest = max(deepest, draws_between(seed, final))
+        seed = final
         at.book_phases(pmfs, 1)
         add(pmfs, at.leaf_keys(), 1)
     return {k: dict(v) for k, v in pmfs.items()}, seed, deepest, header(at)
