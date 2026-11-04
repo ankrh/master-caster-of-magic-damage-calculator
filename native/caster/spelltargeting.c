@@ -60,11 +60,11 @@ static int64_t SpellIDToCombatGlobalEnchantment(int64_t sp){
 
 // Whether a combat cast of `sp` is untargeted, `@Spelltargeting@UntargetedSpell(sp)`
 // ($0053D6E0..$0053D808), which `ProcessUI` reads to hand the spell to `CastSpell` with no target
-// screen ($006E05FB..$006E0613, F459.8.evidence.md). The routine is not reconstructed; read at its
-// group-10 test only: its result starts False ($0053D6E9), each of its tests can only set it True,
-// and the group-10 test sets it ($0053D76F..$0053D776), so it is True for every combat global.
-// Every other combat request is screened by `ValidCombatSpellTarget`, whose arms 1 and 2 admit
-// each of them (F856.2.evidence.md, *The CoM2 control set*).
+// screen ($006E05FB..$006E0613, F459.8.evidence.md). Its result starts False and each of its eight
+// tests can only set it True (F886.evidence.md); in combat, of the spells the request list offers,
+// only the group-10 test ($0053D76F..$0053D776) sets it, so the routine is this test for every
+// offered request. Every other combat request is screened by `ValidCombatSpellTarget`, whose arms
+// 1 and 2 admit each of them (F856.2.evidence.md, *The CoM2 control set*).
 static int UntargetedCombatGlobal(int64_t sp){
   return SpellGroup(sp)==10;
 }
