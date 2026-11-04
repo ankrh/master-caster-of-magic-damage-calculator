@@ -17,22 +17,18 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Rows 1–6 finish the port: the three globals still waiting on a reconstruction. Row 7 checks it against the game, 8 is performance and 9–12 polish it.
+Rows 1–2 finish the port: the node aura and Cloud of Shadow controls. Row 3 checks it against the game, 4 is performance and 5–8 polish it.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F897** | CoM2 node aura reconstructed by Method B (`NodeAuraType`'s body and its readers). Category: binary reconstruction. |
-| 2 | **F899** | CoM2 Cloud of Shadow reconstructed by Method B (`CombatInitialize`'s seed from city enchantment 7, and the `CityT` index it rests on). Category: binary reconstruction. |
-| 3 | **F901** | CoM2 Wall of Darkness's ranged-target test reconstructed by Method B. Category: binary reconstruction. |
-| 4 | **F898** | CoM2 node aura ported. Category: faithfulness. |
-| 5 | **F900** | CoM2 Cloud of Shadow ported. Category: faithfulness. |
-| 6 | **F902** | CoM2 Wall of Darkness ported. Category: faithfulness. |
-| 7 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
-| 8 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 9 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 10 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 11 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 12 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F898** | CoM2 node aura ported. Category: faithfulness. |
+| 2 | **F900** | CoM2 Cloud of Shadow ported. Category: faithfulness. |
+| 3 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
+| 4 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 5 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 6 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 7 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 8 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -226,14 +222,13 @@ Approved 2026-10-28 by the user in conversation. Category: **other**.
   stale comments at `Calculator/presets_curses_and_undead.js` ("CoM2's click is not ported") and
   `Calculator/caster_translate.js` ("prepares no unit yet").
 
-## F897–F902 — The CoM2 globals waiting on a reconstruction
+## F898, F900 — CoM2 node aura and Cloud of Shadow ported
 
-Approved 2026-11-04 by the user in conversation, before the sweep. Category: **binary
-reconstruction** (F897, F899, F901) and **faithfulness** (F898, F900, F902). The three globals the
-*CoM2 control set* lists under "Globals once reconstructed", each reconstructed by Method B and
-then ported, with its fixtures checked by `tools/caster_attack_compare.js` and
-`tools/caster_records_compare.js`. The node aura's form follows that section; a decision it leaves
-open is raised with the user.
+Approved 2026-11-04 by the user in conversation, before the sweep. Category: **faithfulness**.
+Reconstructed in `Reference docs/Caster binary/F897.evidence.md` and `F899.evidence.md`. The node
+aura is one globals select stating the combat tile's aura (user, 2026-11-04; the Ruling is in
+`PROPOSALS.md`). Fixtures checked by `tools/caster_attack_compare.js` and
+`tools/caster_records_compare.js`.
 
 ## F861 — CoM2 sweep
 
