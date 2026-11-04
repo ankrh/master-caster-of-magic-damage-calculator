@@ -395,6 +395,14 @@ definePresets({
   // The ward block's five arms split per arm: Death ($005A5E0F) and Chaos ($005A5E51)
   // call the classifiers, whose second arm `ChaosChannel(u) and EncUndead` recovers a realm the
   // scalar `race` no longer states; Nature, Life and Sorcery compare `U.race` and recover nothing.
+  spellWardSorceryCoM2: {
+    desc: 'CoM2 matching Sorcery Spell Ward removes 3 Defense through the Sorcery-race arm of the block at Units.RecalculateUnits.pas $005A5D36: def 6 becomes 3, so 8 certain hits against 3 certain blocks deal 5 (2 without the ward). The Caster.exe oracle agrees, enumerated.',
+    spellWardSorcery: true,
+    version: V_COM2,
+    a: { atk:8, hitChance:70, hp:10 },
+    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, identity: { baseFantastic: true, baseRace: 'Sorcery' } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5, sdDmgToB: 0.000 },
+  },
   spellWardChaosReachesChaosChannelsUndeadCoM2: {
     desc: 'The Chaos ward arm calls IsChaosUnit(i) at $005A5E51, and the helper is `(race = RCChaos) or (ChaosChannel(u) and EncUndead)` at $00594FE4, so a Chaos-Channelled unit that the Undead normalization ($0059FBD0) re-tagged Death is still Chaos to the ward. Defense 6 + 3 Chaos Channels armor = 9, ward -3 = 6, so 12 certain hits against 6 certain blocks deal 6.000. Reading the scalar realm alone sees Death, the ward stays shut at Defense 9, and the card deals 3.000.',
     spellWardChaos: true,
@@ -1439,7 +1447,7 @@ definePresets({
     version: V_COM2,
     a: { identity: { baseRace: 'Mystic' }, figs:2, atk:1, hitChance:70, def:0, res:9, hp:3, abilities: { lifeSteal: -3 } },
     b: { atk:0, def:0, res:0, hp:60, abilities: { stoningGaze: -1 } },
-    expected: { dmgToA: -11.760, sdDmgToA: 7.039, dmgToB: 15.200, sdDmgToB: 6.487, regDmgToA: 0.000, sdRegDmgToA: 0.000, irrDmgToA: 3.920, sdIrrDmgToA: 5.571, regDmgToB: 1.600, sdRegDmgToB: 0.566, undDmgToB: 13.600, sdUndDmgToB: 6.027, healToA: 12.960, sdHealToA: 5.646 },
+    expected: { dmgToA: -11.760, sdDmgToA: 7.039, dmgToB: 15.200, sdDmgToB: 6.487, regDmgToA: 0.000, sdRegDmgToA: 0.000, irrDmgToA: 3.920, sdIrrDmgToA: 5.571, healToA: 12.960, sdHealToA: 5.646, regDmgToB: 1.600, sdRegDmgToB: 0.566, undDmgToB: 13.600, sdUndDmgToB: 6.027 },
   },
 
   // --- Animate Dead ---

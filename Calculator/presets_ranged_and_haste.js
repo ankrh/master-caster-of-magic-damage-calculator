@@ -2398,6 +2398,14 @@ definePresets({
     b: { def:3, toBlkMod:70, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Life' } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.200, sdDmgToB: 0.800 },
   },
+  eternalNightOthersResistanceCoM2: {
+    desc: "Eternal Night held by a player owning neither side (CoM2): the loop at $005A22C8 lowers the non-Death defender's Resistance by 1 for a holder other than its owner, so res 5 becomes 4 and Poison 4 deals 2.800 (2.400 without the holder). The Caster.exe oracle agrees, enumerated.",
+    eternalNightOthers: 1,
+    version: V_COM2,
+    a: { atk:1, hitChance:70, hp:10, abilities: { poison:4 } },
+    b: { def:3, toBlkMod:70, res:5, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.917 },
+  },
   eternalNightDoubleDarknessReachesChaosChannelsUndeadNoHealCoM2: {
     desc: 'Eternal Night (CoM2) still doubles Darkness for a Chaos-Channelled Undead unit that Raise Dead re-tagged No Heal. The doubling is the `for j := 1 to k` loop inside the `IsDeathUnit(i)` branch at $005A45EF, so it reads the same helper as the arm, and the helper\'s `ChaosChannel(u) and EncUndead` term recovers the Death realm the No Heal conversion ($005A0420) overwrote with No Heal. atk 1 + 2 = 3, 100% To Hit against Defense 0 -> 3.000. Reading the scalar realm alone sees No Heal and the card deals 1.000.',
     version: V_COM2,

@@ -427,11 +427,12 @@ function scopedConstants() {
       }
       if (scopeVersions.every(isDOSVersion)) {
         for (const field of DOS_SPECIAL_ABILITY_KEYS) out[side + '.abilities.' + field] = 'DOS special block replaces per-ability control';
-        for (const field of ['hitMelee', 'hitRanged', 'hitThrown', 'hitBreath', 'toBlkMod'])
-          out[side + '.' + field] = 'modern-only control';
+        out[side + '.toBlkMod'] = 'modern-only control';
         for (const field of ['ranged', 'rangedType', 'thrown', 'fireBreath', 'lightningBreath'])
           out[side + '.modernAttacks.' + field] = 'modern-only channel';
       }
+      for (const field of CARD_FIELDS) if (scopeVersions.every(v => !cardFieldOffered(field, v)))
+        out[side + '.' + (field.record ? field.record + '.' : '') + field.key] = 'version-unoffered card field';
       if (scopeVersions.every(v => !versionHasArmorQuality(v))) out[side + '.armor'] = 'armor unavailable';
       if (scopeVersions.every(v => !heroTalentControlsOffered(v)))
         out[side + '.hero.extraTalents'] = 'version-hidden hero talent controls';

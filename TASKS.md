@@ -17,17 +17,16 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-The port is finished. Rows 1–2 check it against the game, 3 is performance and 4–7 polish it.
+The port is finished. Row 1 checks it against the game, 2 is performance and 3–6 polish it.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
-| 2 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
-| 3 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 4 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 5 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 6 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 7 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
+| 2 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 3 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 4 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 5 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 6 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -189,15 +188,6 @@ the means terminal, the melee matrix with Haste on both takes about 17 s (CoM 1:
 all of it Life Steal attackers (Death Knights, Wraiths): each heal state after the first strike
 is its own key for the Haste repeat. Measure first whether storing each repeat entry's damage and
 heal marginals separately, or narrowing the frontier rows to the words later steps read, pays.
-
-## F885 — CoM2 fixtures for the unstated fields
-
-Approved 2026-11-04 by the user in conversation. Category: **other**. Under
-`UI_TEST_VERSION=mom_1.31,com2_1.05.11`, preset-equivalence-gate's check that no card-state or
-globals field is compared at one single value fails: no active-version fixture states `hitMelee`,
-`hitRanged`, `hitThrown` or `hitBreath` on either card, `eternalNightOthers`,
-`rulerOfUnderworldOther` or `spellWardSorcery`. Add CoM2 fixtures that state them, checked with
-`tools/caster_attack_compare.js`.
 
 ## F886 — `UntargetedSpell`
 

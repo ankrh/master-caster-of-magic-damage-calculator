@@ -581,6 +581,7 @@ const TEST_TREE = [
           'eternalNightDarknessCoM',
           'eternalNightDoubleDarknessCoM2',
           'eternalNightEnemyLifeResistanceCoM2',
+          'eternalNightOthersResistanceCoM2',
           'eternalNightEnemyResistanceCoM',
           'eternalNightOthersStackCoM1',
           'eternalNightDoubleDarknessReachesChaosChannelsUndeadNoHealCoM2',
@@ -1129,6 +1130,7 @@ const TEST_TREE = [
         keys: [
           'rulerOfUnderworldBypassesWICoM2',
           'rulerOfUnderworldPreservesMagicWICoM2',
+          'rulerOfUnderworldOtherStripsMagicWeaponCoM2',
         ],
       },
       {
@@ -1201,6 +1203,7 @@ const TEST_TREE = [
           'spellWardFantasticCoM2',
           'spellWardNonFantasticCoM2',
           'spellWardWrongRealmCoM2',
+          'spellWardSorceryCoM2',
           'spellWardChaosReachesChaosChannelsUndeadCoM2',
           'spellWardDeathRecoversRaisedChaosChannelsUndeadCoM2',
           'spellWardLifeStaysScalarUnderUndeadCoM2',

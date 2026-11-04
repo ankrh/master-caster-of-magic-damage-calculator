@@ -1433,6 +1433,14 @@ definePresets({
         "Keep, and the absence is the rule under test: the claim is that city-built magic weapons cannot bypass a Ruler of Underworld defender, so the grant has to be inert. `ApplyMagicWeapons` (native/caster/recalculate.c) sets the calculated magic-weapon flag only where no player other than the unit's owner holds King of the Underworld ($00598E6A..$00598E96), and the defender's owner holds it, which also gives the defender Wraith Form's Weapon Immunity in combat ($0059EB17, $0059EBA3). So 10 - 8 = 2.000; cityMagicWeaponBypassesWICoM2 is the same attacker against plain Weapon Immunity and pins 10.000.",
     },
   },
+  rulerOfUnderworldOtherStripsMagicWeaponCoM2: {
+    desc: "Ruler of Underworld held by a player owning neither side (CoM2): `ApplyMagicWeapons` sets EncMagic only where no player other than the unit's owner holds King of the Underworld ($00598E6A..$00598E96), so the city-built magic weapons no longer bypass Weapon Immunity's +8 and 10 atk deals 2.0 (10.0 in cityMagicWeaponBypassesWICoM2). The Caster.exe oracle agrees, enumerated.",
+    rulerOfUnderworldOther: true,
+    version: V_COM2,
+    a: { atk:10, hitChance:70, hp:10, weapon: 'magic' },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+  },
   cityMagicWeaponBypassesWICoM2: {
     desc: "City-built magic weapons (CoM2): the Philosopher's Stone city grants EncMagic, so 10 atk bypasses Weapon Immunity's +8 → 10.0 dmg",
     version: V_COM2,
