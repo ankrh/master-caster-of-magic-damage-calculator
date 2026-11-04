@@ -172,9 +172,9 @@ const HOLDERS = [['chaosSurge', GE.chaosSurge, 0], ['blazingEyes', GE.blazingEye
 const EVENTS = { natureConjunction: 3, goodMoon: 4, badMoon: 5 };
 // MASTER.CAS `BCityWalls` and the `CE…` city enchantments the globals state.
 const CITY_WALLS_BUILDING = 37;
-const CITY_ENCHANTMENTS = { wallOfFire: 1, flyingFortress: 9, spellWardNature: 10,
-  spellWardSorcery: 11, spellWardChaos: 12, spellWardLife: 13, spellWardDeath: 14,
-  heavenlyLight: 22, wallOfDarkness: 24 };
+const CITY_ENCHANTMENTS = { wallOfFire: 1, cloudOfShadow: 7, flyingFortress: 9,
+  spellWardNature: 10, spellWardSorcery: 11, spellWardChaos: 12, spellWardLife: 13,
+  spellWardDeath: 14, heavenlyLight: 22, wallOfDarkness: 24 };
 // The node aura's `NodeAuraOn` value of each realm (F897.evidence.md, *Realm per value*).
 const NODE_AURAS = { none: null, nature: 1, sorcery: 2, chaos: 3 };
 const CITY_POPULATION = 1000;

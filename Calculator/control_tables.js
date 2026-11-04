@@ -1575,6 +1575,17 @@ const COM2_CONTROLS = Object.freeze([
       + 'Gives magical weapons.\n'
       + "Also stands for a node melded with the defenders' Guardian Spirit,\n"
       + 'which gives the same bonus; the combat is then treated as in a city.' }),
+  // Cloud of Shadow, city enchantment 7 (spell 185): `CombatInitialize` stores 2 into the
+  // strategic defender's (`Defender`'s, side 1) Darkness, Black Prayer, Terror and Mana Leak
+  // slots whoever holds it ($00594E51..$00594E84; `Caster binary/F899.evidence.md`); every
+  // reader tests the slot above 0, and `SpellInvalidConditions` C9 refuses that side's cast of
+  // one of them ($006593EE). Mana Leak drains the other side's units in `CombatEndTurn`
+  // ($005BBBFD..$005BBDF9).
+  Object.freeze({ key: 'cloudOfShadow', label: 'Cloud of Shadow', kind: 'global',
+    tooltip: "The city's army gets Darkness, Black Prayer, Terror and Mana Leak, whoever\n"
+      + 'cast Cloud of Shadow (see their tooltips). Does not stack with them.\n'
+      + 'Mana Leak: each unit of the other army loses 5 mana and one magical ranged\n'
+      + "shot at the start of each of that army's turns." }),
   Object.freeze({ key: 'flyingFortress', label: 'Flying Fortress', kind: 'global',
     tooltip: 'Units outside the city that do not fly cannot make melee attacks on units\n'
       + 'inside.\n'

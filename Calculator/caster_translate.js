@@ -133,9 +133,10 @@ const CASTER_CITY_POSITIONS = Object.freeze(['outside', 'wall', 'inner']);
 // 2 Sorcery and 3 Chaos (`RecalculateUnits` $005A26AB..$005A2737, F897.evidence.md).
 const CASTER_NODE_AURAS = Object.freeze(['none', 'nature', 'sorcery', 'chaos']);
 // The city enchantment each city global states, by MASTER.CAS's index: `CEWallofFire`,
-// `CEFlyingFortress`, the wards `CENatureWard`..`CEDeathWard`, `CEHeavenlyLight` and
-// `CEWallofDarkness`.
-const CASTER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ wallOfFire: 1, flyingFortress: 9,
+// `CECloudofShadow`, `CEFlyingFortress`, the wards `CENatureWard`..`CEDeathWard`,
+// `CEHeavenlyLight` and `CEWallofDarkness`.
+const CASTER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ wallOfFire: 1, cloudOfShadow: 7,
+  flyingFortress: 9,
   spellWardNature: 10, spellWardSorcery: 11, spellWardChaos: 12, spellWardLife: 13,
   spellWardDeath: 14, heavenlyLight: 22, wallOfDarkness: 24 });
 

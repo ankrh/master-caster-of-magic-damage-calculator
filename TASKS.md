@@ -17,17 +17,16 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Row 1 finishes the port: the Cloud of Shadow control. Row 2 checks it against the game, 3 is performance and 4–7 polish it.
+Row 1 checks the port against the game, 2 is performance and 3–6 polish it.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F900** | CoM2 Cloud of Shadow ported. Category: faithfulness. |
-| 2 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
-| 3 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 4 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 5 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 6 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 7 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
+| 2 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 3 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 4 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 5 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 6 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -130,8 +129,7 @@ Approved 2026-09-30 by the user in conversation, from the second parallel run. C
 
 Decided by the user 2026-10-25 (F850), from `COM2_CONTROLS` (`Calculator/control_tables.js`);
 its effects are implemented. `COM2_CONTROLS` holds
-every decision below except the globals still waiting on a reconstruction; a row whose effect is
-not executed is unported. CoM2's stat
+every decision below; a row whose effect is not executed is unported. CoM2's stat
 scripts do not run (`UnitCalc.CAS` begins with `HALT`), so compiled code decides. Re-derive each
 effect; citations are under `Reference docs/Caster binary/`.
 - Drop: Charmed (hero-only, `Combat.ResolutionHelpers.pas`:114–116); Cold Immunity (read only
@@ -161,7 +159,8 @@ effect; citations are under `Reference docs/Caster binary/`.
 - Globals reconstructed after the decision: the node aura (`Caster binary/F897.evidence.md`), a
   select of the combat square's aura (user, 2026-11-04; the Ruling is in `PROPOSALS.md`); Wall of
   Darkness (`Caster binary/F901.evidence.md`), confirming the existing checkbox; Cloud of Shadow
-  (`Caster binary/F899.evidence.md`), F900.
+  (`Caster binary/F899.evidence.md`), a checkbox stating city enchantment 7, which seeds the
+  strategic defender's Darkness, Black Prayer, Terror and Mana Leak.
 - Mithril, Adamantium and Orihalcon: the weapon controls and the city-build Ruling state them, as
   in CoM 1 (Adamantium overrides Mithril, `Units.RecalculateUnits.pas`:629–632).
 - Not offered: Stone Skin (not defined in CoM2: `MASTER.CAS`:466 is a comment); Sanctify,
@@ -218,12 +217,6 @@ Approved 2026-10-28 by the user in conversation. Category: **other**.
   row in the Caster binary README; the rider-band open state in `ui.js` is keyed by phase kind;
   stale comments at `Calculator/presets_curses_and_undead.js` ("CoM2's click is not ported") and
   `Calculator/caster_translate.js` ("prepares no unit yet").
-
-## F900 — CoM2 Cloud of Shadow ported
-
-Approved 2026-11-04 by the user in conversation, before the sweep. Category: **faithfulness**.
-Reconstructed in `Reference docs/Caster binary/F899.evidence.md`. Fixtures checked by
-`tools/caster_attack_compare.js` and `tools/caster_records_compare.js`.
 
 ## F861 — CoM2 sweep
 

@@ -481,7 +481,7 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
     'blazingEyes@com_6.08', 'blazingEyes@mom_1.31', 'blazingEyes@mom_cp_1.60.00',
     'chaosConjunction@com_6.08', 'chaosConjunction@mom_1.31', 'chaosConjunction@mom_cp_1.60.00',
     'chaosSurge@mom_1.31', 'chaosSurge@mom_cp_1.60.00', 'chaosSurgeHeld@com2_1.05.11',
-    'chaosSurgeHeld@com2_warlord_1.5.12.9', 'chaosSurgeHeld@com_6.08', 'cloudOfShadow@com2_1.05.11',
+    'chaosSurgeHeld@com2_warlord_1.5.12.9', 'chaosSurgeHeld@com_6.08',
     'cloudOfShadow@com2_warlord_1.5.12.9', 'defenderBlur@com2_warlord_1.5.12.9',
     'defenderBlur@com_6.08', 'defenderBlur@mom_1.31', 'defenderBlur@mom_cp_1.60.00',
     'eternalNightHeld@com2_1.05.11', 'eternalNightHeld@com2_warlord_1.5.12.9',
