@@ -6,7 +6,7 @@
 // compared as a fixture of the build --version names is: its records and admissions by
 // tools/oracle_compare.js (`compareFixtures`), and its attack distributions by tools/attack_compare.js
 // (`compareFixture`, auto mode, enumeration bounded by --seconds, then sampled --samples times
-// with --oracle-seed as its --seed, that tool's defaults where not given).
+// with --oracle-seed as its --seed, that tool's defaults where not given, save CoM2's samples).
 // A CoM2 case's records and admissions are compared by tools/caster_records_compare.js
 // (`compareFixtures`), and its click by tools/caster_attack_compare.js (`compareFixture`, the same
 // options): the click stated to Caster.exe with the records the port's preparation leaves, and the
@@ -542,7 +542,8 @@ function main() {
   const out = option(args, '--out', replayDir ?? path.join(os.homedir(), '.cache',
     modern ? 'caster-combination-sweep' : 'dos-combination-sweep', version, `seed-${seed}`));
   const passed = ['--version', version, '--seconds', seconds];
-  const samples = option(args, '--samples', undefined);
+  // A CoM2 case that does not enumerate is sampled 250 000 times unless --samples says otherwise.
+  const samples = option(args, '--samples', modern ? '250000' : undefined);
   if (samples !== undefined) passed.push('--samples', samples);
   const oracleSeed = option(args, '--oracle-seed', undefined);
   if (oracleSeed !== undefined) passed.push('--seed', oracleSeed);
