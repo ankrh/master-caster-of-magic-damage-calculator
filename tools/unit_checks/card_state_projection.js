@@ -247,15 +247,13 @@ function runCasterTranslationChecks(ctx) {
   assertEqual(veteran.source.experience, read("COM2_VARS['@Vars@ExpToLevel'][2]"),
     "Veteran states level 3's least experience, @Vars@ExpToLevel[3]");
   assertEqual(veteran.source.city, false, 'a unit with no grant is stated as no city built it');
-  const refused = (b, pattern, message) => {
-    const card = translate(states(b).b, 'b');
-    assert(!card.supported && card.unsupported.some(reason => pattern.test(reason)), message);
-  };
   const normal = translate(states({ armor: 'orihalcon' }).b, 'b');
   assertEqual(JSON.stringify([normal.supported, normal.source.city,
     normal.refusals.map(({ key }) => key)]), '[true,false,["armor"]]',
   'Armor Orihalcon with Weapon Normal is refused and the unit stated as no city built it');
-  refused({ level: 'champion' }, /Level Champion/, 'Champion is not stated by experience');
+  assert(haltsWith(() => translate(states({ level: 'champion' }).b, 'b'),
+    /level "champion", which com2_1\.05\.11 does not offer/),
+  'Champion, which no experience states, is a level CoM2 does not offer');
   // A card whose Weapon is a city's grant: its unit is built by the stated Philosopher's Stone city
   // off the combat square, with the ore of its Weapon and Armor in range, and has moved to the
   // combat square.

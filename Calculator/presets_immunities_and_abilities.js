@@ -2062,16 +2062,20 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
   },
   focusMagicCreatedRangedNoLevelBonusCoM2: {
-    desc: 'Focus Magic (CoM2): the level ladder does not reach an attack Focus Magic created. An attack-less unit takes the creation arm and ends holding strength-3 magic ranged, and every attack gate the CoM2 ladder applies to a normal unit reads the permanent record, where this unit has no attack of any kind — so Champion rank adds nothing to the created field. (The hero path is the one that tests the calculated Thrown and Breath instead, and this unit is not a hero.) 3 at 100% hit → 3.0, and the same card at Normal rank reaches the same 3.0. That the rank never reaches the created attack is the assertion.',
+    desc: 'Focus Magic (CoM2): the level ladder does not reach an attack Focus Magic created. An attack-less unit takes the creation arm and ends holding strength-3 magic ranged, and every attack gate the CoM2 ladder applies to a normal unit reads the permanent record, where this unit has no attack of any kind — so Champion rank, Elite with the Warlord retort and Crusade, adds nothing to the created field. (The hero path is the one that tests the calculated Thrown and Breath instead, and this unit is not a hero.) 3 at 100% hit → 3.0, and the same card at Normal rank reaches the same 3.0. That the rank never reaches the created attack is the assertion. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
     version: V_COM2,
-    a: { atk:0, level:'champion', hitChance:70, hp:10,
-      abilities: { focusMagic: true } },
+    a: { atk:0, level:'elite', hitChance:70, hp:10,
+      abilities: { focusMagic: true, warlordRetort: true, crusade: true } },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
-      'a.level=champion':
+      'a.level=elite':
         'Keep, and the absence is the rule under test: the CoM2 level ladder (`ApplyLevelBonus`, Units.RecalculateUnits.pas) selects its ranged table from the permanent record\'s ranged type and gates its melee step on the permanent melee. Focus Magic writes only the calculated record - this fixture takes the creation arm, `U.ranged := 3` with `U.rangedtype := 34` ($0059A63B) - so an attack-less unit\'s created field is outside every arm of the ladder. The ladder\'s remaining writes cannot show either: its Resistance, Defense and HP land on an attacker nothing strikes, and its To Hit step cannot raise a shot the card already fires at 100%. The number does not turn on the order of the two blocks (the ladder runs first, at $0059A633) - the gates read the permanent record, which neither block writes.',
+      'a.ability.warlordRetort':
+        'Keep: with a.level=elite and a.ability.crusade it states the Champion rank, inert for the reason a.level=elite gives.',
+      'a.ability.crusade':
+        'Keep: with a.level=elite and a.ability.warlordRetort it states the Champion rank, inert for the reason a.level=elite gives.',
     },
   },
   focusMagicDoomGazeBoostCoM2: {

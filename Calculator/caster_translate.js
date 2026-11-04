@@ -91,7 +91,8 @@
 //     the levels `UnitEXPToLevel` gives a unit that is no hero (`@Vars@MaxNormalLevel` 4,
 //     F854.1.evidence.md). The card's experience is the unit's at the click, stated after the unit
 //     is created, and its stored level is `UnitEXPToLevel` of it (CLAUDE.md, *Rulings*: the stored
-//     level). Ultra Elite and Champion are reached through the Warlord retort and Crusade;
+//     level). The Level control offers no level above Elite (`cardLevelOptions`): Ultra Elite and
+//     Champion are reached through the Warlord retort and Crusade;
 //   - no wizard holds a retort or a global enchantment no control states, and no random event is
 //     under way (`GD.Events`) but those the globals state, each begun on turn 1 (the recalculation
 //     reads only whether its `startturn` is nonzero); the map is the zeroed map startup leaves:
@@ -419,12 +420,8 @@ function casterTranslateCard(state, version, side) {
     }
   }
   if (!(state.level in table.level)) {
-    const offered = cardLevelOptions(version).find(([value]) => value === state.level);
-    if (!offered) {
-      throw new Error(`Preparation: side ${side} states level ${JSON.stringify(state.level)}, `
-        + `which ${version} does not offer.`);
-    }
-    unsupported(`Level ${offered[1]} is not ported for this version yet`);
+    throw new Error(`Preparation: side ${side} states level ${JSON.stringify(state.level)}, `
+      + `which ${version} does not offer.`);
   }
   // The card's Damage Taken, which the module's preparation deals after the combat start
   // (apply_card_damage, native/caster/prepare.c).

@@ -358,7 +358,7 @@ function matrixGlobalOffValue(def) {
 //
 // Restoration policy: a saved global row is version-independent state, like a side
 // enchantment row (`matrixEnchantmentValue` below). Switching version never rewrites the matrix
-// rows but for a level MoM 1.31 does not offer (`migratedMatrixLevel`, `page_state.js`), and the
+// rows but for a level the version does not offer (`migratedMatrixLevel`, `page_state.js`), and the
 // restore (`restoreMatrixPropertyState`) applies no version gating, so a row for a global the
 // active version withholds is kept, neither dropped nor a halt: its key is one this build has and
 // its value is one the control offers in the versions that have it. It is read here as the off

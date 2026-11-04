@@ -17,23 +17,22 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Rows 1–7 finish the port: the levels and the three globals still waiting on a reconstruction. Row 8 checks it against the game, 9 is performance and 10–13 polish it.
+Rows 1–6 finish the port: the three globals still waiting on a reconstruction. Row 7 checks it against the game, 8 is performance and 9–12 polish it.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F896** | CoM2's Level control stops at Elite. Category: other. |
-| 2 | **F897** | CoM2 node aura reconstructed by Method B (`NodeAuraType`'s body and its readers). Category: binary reconstruction. |
-| 3 | **F899** | CoM2 Cloud of Shadow reconstructed by Method B (`CombatInitialize`'s seed from city enchantment 7, and the `CityT` index it rests on). Category: binary reconstruction. |
-| 4 | **F901** | CoM2 Wall of Darkness's ranged-target test reconstructed by Method B. Category: binary reconstruction. |
-| 5 | **F898** | CoM2 node aura ported. Category: faithfulness. |
-| 6 | **F900** | CoM2 Cloud of Shadow ported. Category: faithfulness. |
-| 7 | **F902** | CoM2 Wall of Darkness ported. Category: faithfulness. |
-| 8 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
-| 9 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 10 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 11 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 12 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 13 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F897** | CoM2 node aura reconstructed by Method B (`NodeAuraType`'s body and its readers). Category: binary reconstruction. |
+| 2 | **F899** | CoM2 Cloud of Shadow reconstructed by Method B (`CombatInitialize`'s seed from city enchantment 7, and the `CityT` index it rests on). Category: binary reconstruction. |
+| 3 | **F901** | CoM2 Wall of Darkness's ranged-target test reconstructed by Method B. Category: binary reconstruction. |
+| 4 | **F898** | CoM2 node aura ported. Category: faithfulness. |
+| 5 | **F900** | CoM2 Cloud of Shadow ported. Category: faithfulness. |
+| 6 | **F902** | CoM2 Wall of Darkness ported. Category: faithfulness. |
+| 7 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
+| 8 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 9 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 10 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 11 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 12 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -226,15 +225,6 @@ Approved 2026-10-28 by the user in conversation. Category: **other**.
   row in the Caster binary README; the rider-band open state in `ui.js` is keyed by phase kind;
   stale comments at `Calculator/presets_curses_and_undead.js` ("CoM2's click is not ported") and
   `Calculator/caster_translate.js` ("prepares no unit yet").
-
-## F896 — CoM2's Level control stops at Elite
-
-Approved 2026-11-04 by the user in conversation. Category: **other**. A CoM2 card states its
-level by experience, which takes a unit that is no hero to Elite at most (`@Vars@MaxNormalLevel`
-4); Ultra Elite and Champion come from the Warlord retort and Crusade, which CoM2 offers as their
-own controls. Drop Ultra Elite and Champion from CoM2's Level control, and restate the fixtures
-that use them as Elite with the Warlord retort and Crusade. A saved state holding a retired value
-needs the contract's choice: a stated migration, or it stops.
 
 ## F897–F902 — The CoM2 globals waiting on a reconstruction
 

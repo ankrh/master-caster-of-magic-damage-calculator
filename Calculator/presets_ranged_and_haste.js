@@ -557,60 +557,62 @@ definePresets({
   },
 
   // --- Warlord experience bonuses (Ultra Elite / Champion differ from CoM2) ---
-  // Each Warlord case is paired with the identical CoM2 scenario so only the version differs.
+  // Each Warlord case is paired with a CoM2 scenario at the same level. CoM2's Level control stops
+  // at Elite, so the CoM2 case states Ultra Elite as Elite with the Warlord retort, and Champion as
+  // Elite with the Warlord retort and Crusade.
   experienceChampionMeleeCoM2: {
-    desc: 'Champion melee (CoM2): +3 attack. base 2 + 3 = 5 → 5 dmg at 100% hit vs def 0',
+    desc: 'Champion melee (CoM2), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838): +3 attack. base 2 + 3 = 5 → 5 dmg at 100% hit vs def 0. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
     version: V_COM2,
-    a: { atk:2, hitChance:70, hp:10, level:'champion' },
+    a: { atk:2, hitChance:70, hp:10, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   experienceChampionMeleeWarlord: {
-    desc: 'Champion melee (Warlord): +4 attack (vs CoM2 +3). base 2 + 4 = 6 → 6 dmg at 100% hit vs def 0',
+    desc: 'Champion melee (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +4 attack (vs CoM2 +3). base 2 + 4 = 6 → 6 dmg at 100% hit vs def 0',
     version: V_WARLORD,
-    a: { atk:2, hitChance:70, hp:10, level:'champion' },
+    a: { atk:2, hitChance:70, hp:10, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   experienceUltraEliteThrownCoM2: {
-    desc: 'Ultra Elite thrown (CoM2): +1 thrown (melee +3 same both versions). melee 1+3=4 + thrown 1+1=2 = 6 dmg at 100% hit vs def 0',
+    desc: 'Ultra Elite thrown (CoM2), Elite with the Warlord retort (+1 level, `Units.RecalculateUnits.pas`:826–838): +1 thrown (melee +3 same both versions). melee 1+3=4 + thrown 1+1=2 = 6 dmg at 100% hit vs def 0. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
     version: V_COM2,
-    a: { atk:1, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10, level:'ultra_elite' },
+    a: { atk:1, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10, level:'elite', abilities: { warlordRetort: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   experienceUltraEliteThrownWarlord: {
-    desc: 'Ultra Elite thrown (Warlord): +2 thrown (vs CoM2 +1; melee +3 same). melee 1+3=4 + thrown 1+2=3 = 7 dmg at 100% hit vs def 0',
+    desc: 'Ultra Elite thrown (Warlord), Elite with the Warlord retort (+1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +2 thrown (vs CoM2 +1; melee +3 same). melee 1+3=4 + thrown 1+2=3 = 7 dmg at 100% hit vs def 0',
     version: V_WARLORD,
-    a: { atk:1, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10, level:'ultra_elite' },
+    a: { atk:1, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10, level:'elite', abilities: { warlordRetort: true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   experienceChampionDefenseCoM2: {
-    desc: 'Champion defense (CoM2): +3 armor. atk 10 at 100% block vs def 3 → 7 dmg',
+    desc: 'Champion defense (CoM2), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838): +3 armor. atk 10 at 100% block vs def 3 → 7 dmg. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
     version: V_COM2,
     a: { atk:10, hitChance:70, hp:10 },
-    b: { atk:0, def:0, toBlkMod:70, hp:30, level:'champion' },
+    b: { atk:0, def:0, toBlkMod:70, hp:30, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   experienceChampionDefenseWarlord: {
-    desc: 'Champion defense (Warlord): +5 armor (vs CoM2 +3). atk 10 at 100% block vs def 5 → 5 dmg',
+    desc: 'Champion defense (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +5 armor (vs CoM2 +3). atk 10 at 100% block vs def 5 → 5 dmg',
     version: V_WARLORD,
     a: { atk:10, hitChance:70, hp:10 },
-    b: { atk:0, def:0, toBlkMod:70, hp:30, level:'champion' },
+    b: { atk:0, def:0, toBlkMod:70, hp:30, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   experienceUltraEliteToHitCoM2: {
-    desc: 'Ultra Elite to-hit (CoM2): +0% to-hit. atk 10 + UE 3 = 13 at base 30% vs def 0 → 13×0.30 = 3.9',
+    desc: 'Ultra Elite to-hit (CoM2), Elite with the Warlord retort (+1 level, `Units.RecalculateUnits.pas`:826–838): +0% to-hit. atk 10 + UE 3 = 13 at base 30% vs def 0 → 13×0.30 = 3.9. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
     version: V_COM2,
-    a: { atk:10, hp:10, level:'ultra_elite' },
+    a: { atk:10, hp:10, level:'elite', abilities: { warlordRetort: true } },
     b: { atk:0, def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.900, sdDmgToB: 1.652 },
   },
   experienceUltraEliteToHitWarlord: {
-    desc: 'Ultra Elite to-hit (Warlord): +5% to-hit (vs CoM2 +0%). atk 10 + UE 3 = 13 at 35% vs def 0 → 13×0.35 = 4.55',
+    desc: 'Ultra Elite to-hit (Warlord), Elite with the Warlord retort (+1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +5% to-hit (vs CoM2 +0%). atk 10 + UE 3 = 13 at 35% vs def 0 → 13×0.35 = 4.55',
     version: V_WARLORD,
-    a: { atk:10, hp:10, level:'ultra_elite' },
+    a: { atk:10, hp:10, level:'elite', abilities: { warlordRetort: true } },
     b: { atk:0, def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.550, sdDmgToB: 1.720 },
   },
@@ -618,17 +620,17 @@ definePresets({
   // strength is set far above any possible block to overwhelm defense — damage then
   // caps deterministically at the single figure's HP pool, isolating the HP difference.
   experienceChampionHpCoM2: {
-    desc: 'Champion HP (CoM2): +2 hp → single figure pool 1+2=3. 20 melee overwhelms def, dmg caps at pool → 3',
+    desc: 'Champion HP (CoM2), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838): +2 hp → single figure pool 1+2=3. 20 melee overwhelms def, dmg caps at pool → 3; the pending regular damage is uncapped, 15.102. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
     version: V_COM2,
     a: { atk:20, hitChance:70, hp:10 },
-    b: { atk:0, def:0, hp:1, level:'champion' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+    b: { atk:0, def:0, hp:1, level:'elite', abilities: { warlordRetort: true, crusade: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToB: 15.102, sdRegDmgToB: 1.448 },
   },
   experienceChampionHpWarlord: {
-    desc: 'Champion HP (Warlord): +1 hp (vs CoM2 +2) → single figure pool 1+1=2. 20 melee overwhelms def, dmg caps at pool → 2',
+    desc: 'Champion HP (Warlord), Elite with the Warlord retort and Crusade (each +1 level, `Units.RecalculateUnits.pas`:826–838, UnitCalcPre.CAS~": Theorectical Level of unit :"): +1 hp (vs CoM2 +2) → single figure pool 1+1=2. 20 melee overwhelms def, dmg caps at pool → 2',
     version: V_WARLORD,
     a: { atk:20, hitChance:70, hp:10 },
-    b: { atk:0, def:0, hp:1, level:'champion' },
+    b: { atk:0, def:0, hp:1, level:'elite', abilities: { warlordRetort: true, crusade: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
 
@@ -638,19 +640,21 @@ definePresets({
   // `.firebreath` and `.lightningbreath` being positive — the permanent record in the normal
   // arm, the calculated fields in the hero arm (Units.RecalculateUnits.pas:548-571, :509-530).
   levelRangedGateZeroStrengthCoM2: {
-    desc: 'The ranged level bonus is gated on the permanent ranged *type*, with no strength test: a record carrying a magical ranged type at strength 0 finishes Champion on the CoM2 MagicRanged column, 0 + 3 = 3, so the ladder creates the attack. UNITS.INI ships one such record (Warlord [362] Wanderer, RangedType=30 with Ranged=0). The same card at level normal deals 0.',
+    desc: 'The ranged level bonus is gated on the permanent ranged *type*, with no strength test: a record carrying a magical ranged type at strength 0 finishes Champion, Elite with the Warlord retort and Crusade, on the CoM2 MagicRanged column, 0 + 3 = 3, so the ladder creates the attack. UNITS.INI ships one such record (Warlord [362] Wanderer, RangedType=30 with Ranged=0). The same card at level normal deals 0. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
     version: V_COM2,
     a: { figs:1, atk:0, modernAttacks: { ranged: { strength: 0, type: 'magic' } },
-      level:'champion', hitChance:70, hp:10 },
+      level:'elite', hitChance:70, hp:10,
+      abilities: { warlordRetort: true, crusade: true } },
     b: { atk:0, def:0, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   levelRangedGateZeroStrengthWarlord: {
-    desc: 'The same zero-strength typed ranged record under Warlord, whose MagicRanged column gives Champion 4 where CoM2 gives 3: 0 + 4 = 4. The same card at level normal deals 0.',
+    desc: 'The same zero-strength typed ranged record under Warlord, whose MagicRanged column gives Champion (Elite with the Warlord retort and Crusade) 4 where CoM2 gives 3: 0 + 4 = 4. The same card at level normal deals 0.',
     version: V_WARLORD,
     a: { figs:1, atk:0, modernAttacks: { ranged: { strength: 0, type: 'magic' } },
-      level:'champion', hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+      level:'elite', hitRanged:70, hitThrown:70, hitBreath:70, hp:10,
+      abilities: { warlordRetort: true, crusade: true } },
     b: { atk:0, def:0, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
@@ -672,16 +676,16 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 18.000, sdDmgToB: 0.000 },
   },
   wandererRosterRangedTypeWarlord: {
-    desc: 'The one shipped record of that shape, read from the roster instead of a projection: `UNITS.INI [362]` Wanderer states `RangedType=30` (`RangedType.INI [30] IsMagic=Yes`) with `Ranged=0`, so `ranged_type` is a roster fact and `Ranged` is not. A Champion strayed Wanderer therefore takes the Warlord MagicRanged ladder on a record it has no strength in, and Transmute Equipment adds 2: 0 + 4 + 2 = 6 at the Champion 50% To Hit, for 3.0. A build whose roster generation drops `RangedType` when `Ranged` is zero leaves the record typeless, the ladder skips it, and the same card deals 1.0 (Transmute Equipment\'s 2 at 50%).',
+    desc: 'The one shipped record of that shape, read from the roster instead of a projection: `UNITS.INI [362]` Wanderer states `RangedType=30` (`RangedType.INI [30] IsMagic=Yes`) with `Ranged=0`, so `ranged_type` is a roster fact and `Ranged` is not. A Champion (Elite with the Warlord retort and Crusade) strayed Wanderer therefore takes the Warlord MagicRanged ladder on a record it has no strength in, and Transmute Equipment adds 2: 0 + 4 + 2 = 6 at the Champion 50% To Hit, for 3.0. A build whose roster generation drops `RangedType` when `Ranged` is zero leaves the record typeless, the ladder skips it, and the same card deals 1.0 (Transmute Equipment\'s 2 at 50%).',
     version: V_WARLORD,
     aUnitName: 'Wanderer',
-    a: { level: 'champion' },
+    a: { level: 'elite', abilities: { warlordRetort: true, crusade: true } },
     b: { atk:0, def:0, hp:50 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.225 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A tokenisation artefact, not a defect: the key names the roster record and its RangedType, neither of which candidates() enumerates, and the one feature it does enumerate is live - ablating a.level=champion moves 3.0 to 0.8.',
+        'Keep. A tokenisation artefact, not a defect: the key names the roster record and its RangedType, neither of which candidates() enumerates, and the one feature it does enumerate is live - taking the Champion rank (a.level=elite with a.ability.warlordRetort and a.ability.crusade) down to Normal moves 3.0 to 0.8.',
     },
   },
 

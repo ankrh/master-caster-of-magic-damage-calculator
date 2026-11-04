@@ -983,6 +983,8 @@ function presetModernRangedToken(token, source) {
 // version and null otherwise. Every conversion runs through this one mapping: a switch into the
 // version, of the card (`pageStateSetVersion`) and of the matrix rows (`migratedMatrixLevel`,
 // `page_state.js`), and a saved state or share link restored under it (`migratedSavedLevels`, `page_state.js`).
+// The modern versions offer neither value either, and convert none: a saved state holding one
+// halts the restore and is discarded (user, 2026-11-04).
 function migrateRetiredLevel(level, version) {
   if (!isDOSVersion(version)) return null;
   if (level === 'ultra_elite') return { level: 'elite', warlordRetort: true, crusade: false };

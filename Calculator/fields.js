@@ -81,19 +81,24 @@ const WARD_REALM_OPTIONS = Object.freeze([['none', 'None'], ['life', 'Life'], ['
 // The Level control's options, as `[value, label]`, under a version. A DOS version's control
 // states the base experience the XP bands give a normal unit, Recruit to Elite: the stored level
 // is `Calc_Unit_Level` of it, Heroism, Crusade and the owner's Warlord retort (CLAUDE.md,
-// *Rulings*), and the last two are their own controls there. The modern versions' control states
-// the level.
+// *Rulings*), and the last two are their own controls there. A modern version's control states the
+// experience of a level `UnitEXPToLevel` gives a unit that is no hero, Normal to Elite
+// (`@Vars@MaxNormalLevel` 4, `casterSupportTable`, `caster_translate.js`; Warlord's `MODDING.INI`
+// `MaxUnitLevel=4`), and the Warlord retort and Crusade are their own controls there too. The
+// options past Elite name the levels Crusade's and the Warlord retort's increments reach
+// (`NORMAL_LEVEL_NAMES`, `ui_card.js`), which no version's control offers.
 const CARD_LEVEL_OPTIONS = Object.freeze([['normal', 'Normal'], ['regular', 'Regular'],
   ['veteran', 'Veteran'], ['elite', 'Elite'], ['ultra_elite', 'Ultra Elite'],
   ['champion', 'Champion']]);
 const BASE_EXPERIENCE_OPTIONS = 4;
 function cardLevelOptions(version) {
-  return isDOSVersion(version) ? CARD_LEVEL_OPTIONS.slice(0, BASE_EXPERIENCE_OPTIONS)
-    // MoM 1.31's WIZARDS.EXE DS:3F46's first pointer names Recruit at file 0x2D973
-    // (F41.1-labels.evidence.md), and CoM 1's names it Recruit too; the saved-state key remains
-    // `normal`.
-    .map(([value, label], index) => [value, index === 0 ? 'Recruit' : label])
-    : CARD_LEVEL_OPTIONS.slice();
+  const options = CARD_LEVEL_OPTIONS.slice(0, BASE_EXPERIENCE_OPTIONS);
+  // MoM 1.31's WIZARDS.EXE DS:3F46's first pointer names Recruit at file 0x2D973
+  // (F41.1-labels.evidence.md), and CoM 1's names it Recruit too; the saved-state key remains
+  // `normal`.
+  return isDOSVersion(version)
+    ? options.map(([value, label], index) => [value, index === 0 ? 'Recruit' : label])
+    : options;
 }
 
 // The shared slot's labels, by the tokens it offers (`SHARED_SLOT_ATTACK_TYPES`, `data.js`), and

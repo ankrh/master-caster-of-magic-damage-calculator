@@ -1715,6 +1715,7 @@ const WARLORD_CONTROLS = unportedControls({
     ['guardianWind', 'Guardian Wind'], ['blur', 'Blur'], ['resistMagic', 'Resist Magic'],
     ['haste', 'Haste'], ['vertigo', 'Vertigo'], ['mindStorm', 'Mind Storm'],
     ['guardian', 'Guardian retort'], ['tactician', 'Tactician retort'],
+    ['warlordRetort', 'Warlord retort'], ['crusade', 'Crusade'],
     ['supremeLight', 'Supreme Light'], ['endurance', 'Endurance'], ['bloodLust', 'Blood Lust'],
     ['mysticSurge', 'Mystic Surge'], ['blazingMarch', 'Blazing March'],
     ['survivalInstinct', 'Survival Instinct'], ['focusMagic', 'Focus Magic'],

@@ -266,10 +266,8 @@ const pick = (rand, list) => list[Math.floor(rand() * list.length)];
 // attack, or a custom card with one of those types.
 // With `pinned`, the roster unit --roster-unit names.
 function drawUnit(rand, core, draw, ranged, roster, pinned = false) {
-  // The Levels the build's support table ports (`DOS_SUPPORT_TABLES`): CoM 1's control also offers
-  // Ultra Elite and Champion, which its table names unsupported.
-  // CoM2's support table (`casterSupportTable`) likewise names the Levels it ports, and its
-  // Weapon and Armor values.
+  // The Levels the build's support table ports (`DOS_SUPPORT_TABLES`; CoM2's `casterSupportTable`,
+  // which also names its Weapon and Armor values).
   const table = core.supportTable(core.version);
   const ported = table.level;
   const levels = core.fieldValues(core.cardField('level'), core.version).filter(l => l in ported);

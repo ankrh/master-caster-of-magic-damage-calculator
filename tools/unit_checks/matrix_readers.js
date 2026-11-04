@@ -397,7 +397,7 @@ function runMatrixValueRestoreChecks(context, state) {
     /godsPlayDices=-3 \(offered: integers -2 to 2\)/, 'a Warlord number below its min');
 
   const kept = restore({
-    a: [{ key: 'level', enabled: true, value: 'champion' }, { key: 'noSuchControl', enabled: 1 },
+    a: [{ key: 'level', enabled: true, value: 'elite' }, { key: 'noSuchControl', enabled: 1 },
       { key: 'godsPlayDices', enabled: false, value: -2 }],
     b: [{ key: 'elementalArmor', enabled: false, value: false }],
     global: [{ key: 'nodeAura', enabled: true, value: 'chaos' }, { key: 'blazingEyes', enabled: true,
