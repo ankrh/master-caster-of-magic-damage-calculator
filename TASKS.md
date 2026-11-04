@@ -17,18 +17,17 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-The port is finished. Rows 1–3 check it against the game, 4 is performance and 5–8 polish it.
+The port is finished. Rows 1–2 check it against the game, 3 is performance and 4–7 polish it.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
-| 2 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
-| 3 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
-| 4 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 5 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 6 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 7 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 8 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
+| 2 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
+| 3 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 4 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 5 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 6 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 7 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -191,17 +190,6 @@ all of it Life Steal attackers (Death Knights, Wraiths): each heal state after t
 is its own key for the Haste repeat. Measure first whether storing each repeat entry's damage and
 heal marginals separately, or narrowing the frontier rows to the words later steps read, pays.
 
-## F876 — the `Caster.exe` oracles state what the port states
-
-Approved 2026-10-28 by the user in conversation. Category: **other**. `tools/caster_oracle.py` and
-`tools/caster_attack_oracle.py` do not write `GD.Maxwizards` or `GD.Events[k].startturn`, so a
-holder count or an event disagrees with the port until written by hand; and the attack oracle
-refuses any spec with a city although the oracle states cities. Changing the spec keys
-invalidates the attack instrument's cache.
-Re-scoped 2026-11-04 by the user (from F878): once the attack oracle states a city, check the CoM2
-city clicks against the game, Wall of Fire's `DamageSpell` path among them; until then
-`tools/caster_attack_compare.js` skips every fixture with a combat city.
-
 ## F885 — CoM2 fixtures for the unstated fields
 
 Approved 2026-11-04 by the user in conversation. Category: **other**. Under
@@ -247,7 +235,7 @@ Approved 2026-10-28 by the user in conversation. Category: **other**.
 Approved 2026-10-25 by the user in conversation. Category: **other**. As F821 for CoM 1: the
 combination sweep (`tools/combination_sweep.js`) over CoM2 against `tools/caster_oracle.py` and
 `tools/caster_attack_oracle.py`, through the comparison instrument (`tools/caster_attack_compare.js`), each disagreement filed. Ask
-before runs longer than a few minutes. Needs F876.
+before runs longer than a few minutes.
 
 ## F862 — CoM2 control descriptions
 

@@ -67,7 +67,6 @@ game's own routine unless marked CONVENTION:
      raises and the block itself lowers; `caster_oracle.py`'s combat entry, whose `Normalcombat`
      recalculates after the script, reaches them first, and answers their draws from the
      combat's "draws".
-A city cannot be stated (`caster_oracle.py` cannot write `CityT`): a spec with "city" halts.
 
 Results. Nothing is capped. Per side ("attacker" is card unit `attack.attacker`):
   - "<side> total", "<side> irrecoverable", "<side> undead", "<side> normal": the change the
@@ -218,8 +217,6 @@ class Attack:
     """The machine at the attack's start, with its hooks and its phase bookkeeping."""
 
     def __init__(self, spec, version, start=None):
-        if spec.get('city') is not None:
-            raise SystemExit('a city cannot be stated (caster_oracle.py cannot write CityT)')
         a = spec.get('attack')
         if not a or a.get('kind') not in ROUTINES:
             raise SystemExit('"attack": {"kind": "melee" | "ranged", "attacker": i, "defender": j}')

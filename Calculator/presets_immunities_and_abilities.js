@@ -1154,7 +1154,7 @@ definePresets({
     expected: { dmgToA: 1.298, sdDmgToA: 1.147, dmgToB: 1.298, sdDmgToB: 1.147 },
   },
   cityWallDamagedWallSquareCoM2: {
-    desc: 'CoM2 damaged city walls on a wall square: every segment is in state 2, so `ApplyAttack` takes `CityWallBrokenDefBonus` (+1) for a defender on a wall square attacked from outside ($005B284E). 4 certain hits against Defense 0 + 1 at 100% To Block deal 3.000; intact walls would deal 1.000. Derived from the code; not compared with the game, whose attack oracle cannot state a city (F876).',
+    desc: 'CoM2 damaged city walls on a wall square: every segment is in state 2, so `ApplyAttack` takes `CityWallBrokenDefBonus` (+1) for a defender on a wall square attacked from outside ($005B284E). 4 certain hits against Defense 0 + 1 at 100% To Block deal 3.000; intact walls would deal 1.000. Caster.exe agrees (enumerated).',
     version: V_COM2,
     cityWalls: 'damaged',
     a: { atk:4, hitChance:70, hp:20 },
@@ -1162,7 +1162,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   cityWallDamagedInnerSquareCoM2: {
-    desc: "CoM2 damaged city walls on an inner square: `GetWallState` returns 0 off the wall's twelve segments ($005BB779), so a unit on an inner square keeps the full `CityWallDefBonus` (+3) behind damaged walls. A missile 4 at 100% from outside, 2 squares away, against Defense 0 + 3 at 100% To Block deals 1.000; the wall square's +1 would deal 3.000. Derived from the code; not compared with the game, whose attack oracle cannot state a city (F876).",
+    desc: "CoM2 damaged city walls on an inner square: `GetWallState` returns 0 off the wall's twelve segments ($005BB779), so a unit on an inner square keeps the full `CityWallDefBonus` (+3) behind damaged walls. A missile 4 at 100% from outside, 2 squares away, against Defense 0 + 3 at 100% To Block deals 1.000; the wall square's +1 would deal 3.000. Caster.exe agrees (enumerated).",
     version: V_COM2,
     cityWalls: 'damaged',
     a: { atk:0, modernAttacks: { ranged: { strength:4, type:'missile' } }, hitChance:70, hp:20 },
@@ -1187,7 +1187,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   wallOfDarknessRangedRefusedCoM2: {
-    desc: "CoM2 Wall of Darkness refuses a ranged attack from outside the city on a unit inside (`Rangedattackvalid`, $005BB6E0..$005BB722): a refused attack deals no damage to either side. wallOfDarknessIllusionImmunityCoM2 is this card with the attacker's Illusion Immunity, at 4.000. Derived from the code; not compared with the game, whose attack oracle cannot state a city (F876).",
+    desc: "CoM2 Wall of Darkness refuses a ranged attack from outside the city on a unit inside (`Rangedattackvalid`, $005BB6E0..$005BB722): a refused attack deals no damage to either side. wallOfDarknessIllusionImmunityCoM2 is this card with the attacker's Illusion Immunity, at 4.000. Derived from the code; not compared with the game: tools/caster_attack_compare.js reports a click the card refuses without running the game.",
     version: V_COM2,
     wallOfDarkness: true,
     a: { atk:0, modernAttacks: { ranged: { strength:4, type:'missile' } }, hitChance:70, hp:20 },
@@ -1196,7 +1196,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   wallOfDarknessIllusionImmunityCoM2: {
-    desc: "CoM2 Wall of Darkness spares an attacker with Illusion Immunity (`Rangedattackvalid`, $005BB6E0..$005BB72A): the missile 4 at 100% is made against Defense 0, 4.000. The city has no walls, so no defence bonus. Derived from the code; not compared with the game, whose attack oracle cannot state a city (F876).",
+    desc: "CoM2 Wall of Darkness spares an attacker with Illusion Immunity (`Rangedattackvalid`, $005BB6E0..$005BB72A): the missile 4 at 100% is made against Defense 0, 4.000. The city has no walls, so no defence bonus. Caster.exe agrees (enumerated).",
     version: V_COM2,
     wallOfDarkness: true,
     a: { atk:0, modernAttacks: { ranged: { strength:4, type:'missile' } }, hitChance:70, hp:20, abilities: { illusionImmunity: true } },
@@ -1205,7 +1205,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   flyingFortressMeleeRefusedCoM2: {
-    desc: "CoM2 Flying Fortress: the city's army flies ($005A57F4..$005A5856), and a melee attack from outside on a unit inside by a unit that does not fly is refused (`Meleeattackvalid`, $005BB3B0 and $005BB594), zero damage to both sides. flyingFortressFlyingAttackerCoM2 is this card with a flying attacker. Derived from the code; not compared with the game, whose attack oracle cannot state a city (F876).",
+    desc: "CoM2 Flying Fortress: the city's army flies ($005A57F4..$005A5856), and a melee attack from outside on a unit inside by a unit that does not fly is refused (`Meleeattackvalid`, $005BB3B0 and $005BB594), zero damage to both sides. flyingFortressFlyingAttackerCoM2 is this card with a flying attacker. Derived from the code; not compared with the game: tools/caster_attack_compare.js reports a click the card refuses without running the game.",
     version: V_COM2,
     flyingFortress: true,
     a: { atk:4, hitChance:70, def:0, toBlkMod:70, hp:20 },
@@ -1213,7 +1213,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   flyingFortressFlyingAttackerCoM2: {
-    desc: 'CoM2 Flying Fortress spares a flying attacker: as flyingFortressMeleeRefusedCoM2, the melee and the counterattack are made, 4 certain hits against Defense 0 each way, 4.000 each. The city has no walls, so no defence bonus. Derived from the code; not compared with the game, whose attack oracle cannot state a city (F876).',
+    desc: 'CoM2 Flying Fortress spares a flying attacker: as flyingFortressMeleeRefusedCoM2, the melee and the counterattack are made, 4 certain hits against Defense 0 each way, 4.000 each. The city has no walls, so no defence bonus. Caster.exe agrees (enumerated).',
     version: V_COM2,
     flyingFortress: true,
     a: { atk:4, hitChance:70, def:0, toBlkMod:70, hp:20, abilities: { flying: true, enchantment_flying: false } },
@@ -1221,7 +1221,7 @@ definePresets({
     expected: { dmgToA: 4.000, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   heavenlyLightDefenderCoM2: {
-    desc: "CoM2 Heavenly Light gives the city's army, card B's side as the strategic defender, +1 Defense ($0059E0B9): 5 certain hits against Defense 1 + 1 at 100% To Block deal 3.000; without it, 4.000. The defender has no melee, so its +1 melee does not apply. Derived from the code; not compared with the game, whose attack oracle cannot state a city (F876).",
+    desc: "CoM2 Heavenly Light gives the city's army, card B's side as the strategic defender, +1 Defense ($0059E0B9): 5 certain hits against Defense 1 + 1 at 100% To Block deal 3.000; without it, 4.000. The defender has no melee, so its +1 melee does not apply. Caster.exe agrees (enumerated).",
     version: V_COM2,
     heavenlyLight: true,
     a: { atk:5, hitChance:70, hp:20 },
@@ -1229,7 +1229,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   wallOfFireAmplifierCoM2: {
-    desc: "CoM2 Amplifier adds 1 to Wall of Fire's damage where it deals any (`ApplyDamageSpell`, $005C19A4..$005C19DB; `AmplifiedDamage`, an Amplifier of the other army in combat): the strength-10 fire at 30% against Defense 0 is X ~ Bin(10, 0.3), plus 1 where X > 0, mean 3 + (1 - 0.7^10) = 3.972. A's melee 1 at 100% deals 1.000. Derived from the code; not compared with the game, whose attack oracle cannot state a city (F876).",
+    desc: "CoM2 Amplifier adds 1 to Wall of Fire's damage where it deals any (`ApplyDamageSpell`, $005C19A4..$005C19DB; `AmplifiedDamage`, an Amplifier of the other army in combat): the strength-10 fire at 30% against Defense 0 is X ~ Bin(10, 0.3), plus 1 where X > 0, mean 3 + (1 - 0.7^10) = 3.972. A's melee 1 at 100% deals 1.000. Caster.exe agrees (enumerated).",
     version: V_COM2,
     wallOfFire: true,
     a: { atk:1, hitChance:70, def:0, hp:20 },
@@ -1968,7 +1968,7 @@ definePresets({
     },
   },
   goodMoonSkipsDestinyPermanentFantasticCoM2: {
-    desc: 'Good Moon tests the same permanent flag — `(inferred_GoodMoon_State <> 0) and (not B.Fantastic)` at $005A285E — so Destiny\'s `B.Fantastic := True` closes it for A, while B, a normal unit, takes its +1 Defense. Melee 2 doubled by Destiny is 4 at 100% hit against Defense 1, one die blocking 30%: 3.700. Reading the training-time flag instead would add Good Moon\'s +1 to the doubled melee for 4.700; without Destiny, Good Moon makes melee 3 for 2.700. Caster.exe agrees (enumerated): tools/caster_attack_compare.js cannot state an event, so its spec was run through caster_attack_oracle.py with `GD.Events[4].startturn` (GD + $0AF90B00, the dword Good Moon\'s block reads) written into the machine before the oracle\'s run.',
+    desc: 'Good Moon tests the same permanent flag — `(inferred_GoodMoon_State <> 0) and (not B.Fantastic)` at $005A285E — so Destiny\'s `B.Fantastic := True` closes it for A, while B, a normal unit, takes its +1 Defense. Melee 2 doubled by Destiny is 4 at 100% hit against Defense 1, one die blocking 30%: 3.700. Reading the training-time flag instead would add Good Moon\'s +1 to the doubled melee for 4.700; without Destiny, Good Moon makes melee 3 for 2.700. Caster.exe agrees (enumerated).',
     version: V_COM2,
     goodMoon: true,
     a: { atk:2, hitChance:70, hp:10, abilities: { destiny: true } },
@@ -1976,7 +1976,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.700, sdDmgToB: 0.458 },
   },
   natureConjunctionSeesDestinyPermanentFantasticCoM2: {
-    desc: 'Nature Conjunction is the positive arm of the same permanent test — `(inferred_NatureConjunction_State <> 0) and B.Fantastic` at $005A2BB6 — so Destiny\'s permanent write admits a unit trained as a regular one. Destiny doubles melee 1 to 2 and the event then adds its +2 (the block\'s own `if U.attack > 0` reads the doubled value), for 4 at 100% hit vs def 0 → 4.0. Reading the training-time flag instead would leave the event inert at 2.0. Caster.exe agrees (enumerated): tools/caster_attack_compare.js cannot state an event, so its spec was run through caster_attack_oracle.py with `GD.Events[3].startturn` written into the machine.',
+    desc: 'Nature Conjunction is the positive arm of the same permanent test — `(inferred_NatureConjunction_State <> 0) and B.Fantastic` at $005A2BB6 — so Destiny\'s permanent write admits a unit trained as a regular one. Destiny doubles melee 1 to 2 and the event then adds its +2 (the block\'s own `if U.attack > 0` reads the doubled value), for 4 at 100% hit vs def 0 → 4.0. Reading the training-time flag instead would leave the event inert at 2.0. Caster.exe agrees (enumerated).',
     version: V_COM2,
     natureConjunction: true,
     a: { atk:1, hitChance:70, hp:10, abilities: { destiny: true } },
@@ -2233,7 +2233,7 @@ definePresets({
   // (`Units.RecalculateUnits.pas:1890-1898`), so the globals-frame count states the holders and
   // the grant reaches both cards.
   blazingEyesTwoHoldersConjureFourCoM2: {
-    desc: 'Blazing Eyes (CoM2) held by two wizards: the $005A1E16 block runs once per holder in wizard order, `if U.doomgaze = 0 then Inc(U.doomgaze, 3) else Inc(U.doomgaze, 1)`, so a Chaos creature with no Doom Gaze ends at 3 + 1 = 4 and deals 4 exact damage. One holder gives 3 (blazingEyesChaosCreatureGetsDoomGazeCoM2). Caster.exe agrees (enumerated) once `GD.Maxwizards`, the highest player the holder loop visits, is written into the oracle\'s machine as the port states it; tools/caster_attack_compare.js does not state it, and without it the game counts player 0 alone.',
+    desc: 'Blazing Eyes (CoM2) held by two wizards: the $005A1E16 block runs once per holder in wizard order, `if U.doomgaze = 0 then Inc(U.doomgaze, 3) else Inc(U.doomgaze, 1)`, so a Chaos creature with no Doom Gaze ends at 3 + 1 = 4 and deals 4 exact damage. One holder gives 3 (blazingEyesChaosCreatureGetsDoomGazeCoM2). Caster.exe agrees (enumerated).',
     version: V_COM2,
     blazingEyes: 2,
     a: { hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
@@ -2507,7 +2507,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
   },
   guardianToDefendCoM2: {
-    desc: 'Guardian (CoM2) works only for the strategic defender of a city: `RecalculateUnits` adds 10 To Hit, 10 To Defend and 1 Resistance when the unit\'s owner is the defender player (`global_0070A22C`), the settlement state (`global_00709F14`) is positive and that wizard has the retort ($005A4938..$005A4ACF, Units.RecalculateUnits.pas). Intact walls state the city, B\'s side defends it, and both units stand outside. 5 hits at 100% against Defense 1 at 30% + 10% To Block: 4.600. Derived from the code; not compared with the game, whose oracle cannot state a city. guardianNeedsCityCoM2 is the same retort without a city.',
+    desc: 'Guardian (CoM2) works only for the strategic defender of a city: `RecalculateUnits` adds 10 To Hit, 10 To Defend and 1 Resistance when the unit\'s owner is the defender player (`global_0070A22C`), the settlement state (`global_00709F14`) is positive and that wizard has the retort ($005A4938..$005A4ACF, Units.RecalculateUnits.pas). Intact walls state the city, B\'s side defends it, and both units stand outside. 5 hits at 100% against Defense 1 at 30% + 10% To Block: 4.600. Caster.exe agrees (enumerated). guardianNeedsCityCoM2 is the same retort without a city.',
     version: V_COM2,
     cityWalls: 'intact',
     a: { atk:5, hitChance:70, hp:10 },

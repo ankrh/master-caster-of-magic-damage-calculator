@@ -23,6 +23,10 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
   1. The machine after startup (`caster_machine.boot_cached`).
   2. CONVENTION wizards: each stated wizard's `Retorts[k]`, `GlobalEnchantments[k]` and any other
      `WizardT` field are written into its record. Nothing else of a wizard is stated.
+  2a. CONVENTION game data: the stated `GD.Maxwizards`, the highest player the wizard loops visit
+     (startup leaves 0), and each stated `GD.Events[k].startturn`, the turn event k began (0, none
+     under way, after startup), are written. Nothing else of `GameDataType` is stated but
+     "difficulty" (step 10).
   3. CONVENTION map: the map is the zeroed one startup leaves, every tile `LandType` 0, ocean
      (`SharedConstants.pas` `LTOCean`), on which `@Game@Checkfordrowning` ($5F298C, run by
      `SpellEffect`) drowns a unit. Each stated tile's `LandType`, and `LTGrassland` (4) on every
@@ -37,7 +41,8 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      are written to the record (`Settlewith` writes the first five, $5F0517..$5F0702; a building is
      present at 1, absent at 0, walls `BCityWalls` 37); `@Castercore@SetCityEnchantmentOwner(1,
      ce, owner)` ($643384) for each stated enchantment, the owning player (`>= 0`) where -1 is
-     absent; then `@City@ResetAllCityData` ($536FF0) and `@Map@RefreshCityNodeLairStatus`
+     absent; CONVENTION any other stated `CityT` field ("fields", such as `Population`); then
+     `@City@ResetAllCityData` ($536FF0) and `@Map@RefreshCityNodeLairStatus`
      ($5D8D38), which `Settlewith` calls after founding ($5F089B..$5F08AF) and which writes
      `CityOn[plane, x, y]` := 1 for `@Map@cityontile`. Nothing else of a city is stated: no name
      but `EmptyCitySlot`'s, no population, queue or production. A unit on the city's tile is made by
@@ -85,7 +90,10 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      battle not being strategic, `ContinueAttacking2(True)` and `@Combat@Normalcombat` ($5BE6C8):
      the combat terrain, the combat city, `CombatUnitStartingPosition`'s squares, moves,
      ammunition, mana and charges, and `RecalculateUnits(True, -1, -1, -1)`. A run in which
-     `Normalcombat` does not store `CD.Turn` 1 ($5BE6FF) halts. The EnterCombat script is
+     `Normalcombat` does not store `CD.Turn` 1 ($5BE6FF) halts. CONVENTION: each stated wall
+     segment's state ("wall_states", `CD.Wallstate[i]`, i in 1..12, which `GenerateCombatCity`
+     leaves 1 for an intact wall; 2 is a segment Wall Crusher, Disrupt or Cracks Call damaged) is
+     written after combat entry, as damage the walls took in the combat. The EnterCombat script is
      `MODDING.INI`'s `EnterCombat` (`[$70A260]^`, $6352D6..$6352FA); CoM2's is comment-only.
      CONVENTION, CLAUDE.md's Ruling that the battle is tactical combat: the script's own test of
      it, Warlord `EnterCombat.CAS~"MASTERVARSET TACTICALCOMBAT = TACTICALCOMBAT + 1"`, is taken as
@@ -188,13 +196,15 @@ executable's, which are the INI and MASTER.CAS numbers):
                        "fields": {"Mana": 100}}},
      "tiles": [{"plane": 1, "x": 10, "y": 10, "land_type": 4}],
      "city": {"owner": 1, "race": 0, "plane": 1, "x": 10, "y": 10,
-              "buildings": {"37": 1}, "enchantments": {"9": 1}},
+              "buildings": {"37": 1}, "enchantments": {"9": 1}, "fields": {"Population": 1000}},
      "units": [{"type": 150 | "Spearmen", "owner": 0, "plane": 1, "x": 10, "y": 10,
                 "record": {"experience": 120, "level": 3, "OverlandEnchantmentFlags": {"40": 1}},
                 "square": [3, 4], "click_record": {"Totaldamage": 2}}],
      "difficulty": 3,
+     "game": {"Maxwizards": 3, "Events[5].startturn": 1},
      "combat": {"attacker": 0, "defender": 1, "plane": 1, "x": 10, "y": 10,
-                "enchantments": {"attacker": {"8": 1}, "defender": {}}, "draws": [1]},
+                "enchantments": {"attacker": {"8": 1}, "defender": {}},
+                "wall_states": {"1": 2}, "draws": [1]},
      "requests": [{"spell": 126 | "Holy Armor", "target": 0, "caster": 0,
                    "stage": "overland" | "combat", "draws": [2]}]}
 A unit index is its position in "units"; its slot is reported. A type name must name one
@@ -202,7 +212,8 @@ A unit index is its position in "units"; its slot is reported. A type name must 
 `caster_record_layout.UNITT` field; an array field takes {1-based index: value}. The city's
 "owner" and "race" are required; its tile defaults to the combat tile, else to the first unit's;
 "buildings" maps a building id (1..Maxbuildings) to its state, "enchantments" a city enchantment
-id (1..100) to its owning player. "square" and "click_record" need "combat"; "click_record" is a
+id (1..100) to its owning player, "fields" any other `caster_record_layout.CITYT` field to its
+value. "game" names `Maxwizards` (0..13) and `Events[k].startturn` (k in 1..100). "square" and "click_record" need "combat"; "click_record" is a
 "record" written at step 12.
 
 Output: {"version", "protocol": [steps], "casts": [{"spell", "name", "stage", "target",
@@ -269,11 +280,20 @@ CITY_STRIDE = layout.CITY_SIZE
 CITY_SLOT = 1
 CITY_ENCHANTMENTS = 100
 
+# The `GameDataType` fields "game" states (step 2a), at GD + their compiled offset.
+GD_MAXWIZARDS = layout.GAMEDATA_COMPILED['Maxwizards']     # a byte
+GD_EVENTS = layout.GAMEDATA_COMPILED['Events']             # `Events[1..100]`, `startturn` first
+EVENT_STRIDE = layout.COMPILED_SIZES['Event']
+EVENTS = 100
+EVENT_FIELD = re.compile(r'Events\[(\d+)\]\.startturn')
+
 # The combat state `CD` (`[$70969C]^`) fields steps 9 and 10 read (`F459.8.evidence.md`,
 # `F459.10.evidence.md`), and `GD.Difficulty`, GD+0, a byte (`$5BD6EF`).
 CD_TURN = 0x44DC               # dword, := 1 by `Normalcombat` ($5BE6FF)
 CD_ATTACKERTURN = 0x44E4       # byte, flipped by `CombatEndTurn` ($5BBA1E)
 CD_END_PHASE = 0x4520          # dword `CombatEndPhase`, := 1 by `CombatEndTurn` ($5BCBE4)
+CD_WALLSTATE = layout.COMBATDATA_COMPILED['Wallstate']   # `Wallstate[1..12]`, dwords
+WALL_SEGMENTS = 12
 # The fields the gates of the phases that would deal damage or heal read (`F459.10.evidence.md`).
 CD_HADES_ID = 0x4524
 CD_CALLLIG_COUNTER = 0x4530
@@ -491,6 +511,24 @@ class Oracle:
             write_fields(self.m, base, fields, WIZARD_FIELDS, f'wizard {w}')
             self.trace.append(f'CONVENTION wizard {w}: {sorted(fields)}')
 
+    def game(self, st):
+        """Step 2a."""
+        for name, v in (st or {}).items():
+            v = num(v)
+            event = EVENT_FIELD.fullmatch(name)
+            if name == 'Maxwizards':
+                if not 0 <= v < WIZARDS:
+                    raise SystemExit(f'game: Maxwizards {v} is outside 0..{WIZARDS - 1}')
+                self.m.write(self.gd + GD_MAXWIZARDS, bytes([v]))
+            elif event and 1 <= int(event.group(1)) <= EVENTS:
+                self.m.w32(self.gd + GD_EVENTS + (int(event.group(1)) - 1) * EVENT_STRIDE,
+                           v & 0xFFFFFFFF)
+            else:
+                raise SystemExit(f'game: no field {name!r}; Maxwizards or Events[k].startturn, '
+                                 f'k in 1..{EVENTS}')
+        if st:
+            self.trace.append(f'CONVENTION game data: {st}')
+
     def template(self, t):
         if isinstance(t, str) and not t.lower().startswith('0x'):
             table = self.g(TEMPLATES)
@@ -645,6 +683,14 @@ class Oracle:
             raise SystemExit('combat: `ContinueAttacking` did not reach `Normalcombat` '
                              f'(CD.Turn {self.cd(CD_TURN)}, attackerturn '
                              f'{self.cd(CD_ATTACKERTURN, 1)})')
+        walls = c.get('wall_states') or {}
+        for i, v in walls.items():
+            i = num(i)
+            if not 1 <= i <= WALL_SEGMENTS:
+                raise SystemExit(f'combat: wall segment {i} is outside 1..{WALL_SEGMENTS}')
+            m.w32(self.g(P_COMBAT_STATE) + CD_WALLSTATE + (i - 1) * 4, num(v) & 0xFFFFFFFF)
+        if walls:
+            self.trace.append(f'CONVENTION CD.Wallstate {walls}')
         return passes
 
     def stated_combat_state(self, c, units, slots):
@@ -749,7 +795,8 @@ class Oracle:
         for key in ('owner', 'race'):
             if key not in c:
                 raise SystemExit(f'city: "{key}" is not stated')
-        unknown = set(c) - {'owner', 'race', 'plane', 'x', 'y', 'buildings', 'enchantments'}
+        unknown = set(c) - {'owner', 'race', 'plane', 'x', 'y', 'buildings', 'enchantments',
+                            'fields'}
         if unknown:
             raise SystemExit(f'city: no key {sorted(unknown)}')
         maxbuildings = m.i32(self.g(P_MAXBUILDINGS))
@@ -764,6 +811,10 @@ class Oracle:
                   'Owner': num(c['owner']), 'Race': num(c['race'])}
         if buildings:
             fields['Buildings'] = buildings
+        for name, v in c.get('fields', {}).items():
+            if name in fields or name in ('Buildings', 'Enchantments'):
+                raise SystemExit(f'city: {name} is not stated through "fields"')
+            fields[name] = v
         write_fields(m, self.city_base(), fields, CITY_FIELDS, 'city')
         self.trace.append(f'CONVENTION city {CITY_SLOT}: stated ' + ', '.join(
             f'{k}={v}' for k, v in fields.items()))
@@ -880,6 +931,7 @@ class Oracle:
 
     def run(self, spec):
         self.wizards(spec.get('wizards'))
+        self.game(spec.get('game'))
         if spec.get('difficulty') is not None:
             d = num(spec['difficulty'])
             if d not in DIFFICULTIES:

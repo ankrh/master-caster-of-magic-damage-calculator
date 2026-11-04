@@ -2012,7 +2012,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.600, sdDmgToB: 0.980 },
   },
   chaosSurgeStackingCoM2: {
-    desc: 'Chaos Surge (CoM2): subsequent copies add +1 melee each, so 3 copies = +5 melee, not +9. atk 1 -> 6: `RecalculateUnits` counts the k holders, adds 1, and raises melee by k + 2 ($005A1286..$005A12D9). Caster.exe agrees (enumerated) once `GD.Maxwizards`, the highest player the holder loop visits, is written into the oracle\'s machine as the port states it; tools/caster_attack_compare.js does not state it, and without it the game counts player 0 alone.',
+    desc: 'Chaos Surge (CoM2): subsequent copies add +1 melee each, so 3 copies = +5 melee, not +9. atk 1 -> 6: `RecalculateUnits` counts the k holders, adds 1, and raises melee by k + 2 ($005A1286..$005A12D9). Caster.exe agrees (enumerated).',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10, identity: { baseFantastic: true, baseRace: 'Chaos' } },
     b: { hp:10 },

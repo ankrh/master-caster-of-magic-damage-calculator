@@ -17,21 +17,28 @@
 //     (`record`) and again at its step 12 (`click_record`), after the combat entry and the
 //     half-turns, so the click reads the port's persistent record and the game's own
 //     recalculation of it;
-//   - the squares are the click's (native/caster/click.c, click_battle): card B's unit where its
-//     combat start put it, card A's `distance` squares from it in x, the distance the Ranged attack
-//     distance for a ranged click and 1 otherwise;
+//   - the squares are those the port's click states (click_squares, native/caster/click.c), read
+//     off the stated stores of a traced `native_click_plan` of the two cards' kept preparations;
 //   - wizard 0's and wizard 1's retorts and global enchantments are their own card's preparation's,
 //     every other wizard's card A's;
+//   - `GD.Maxwizards` and each `GD.Events[k].startturn` are the preparations', which state them
+//     alike (native/caster/translate.c);
 //   - the combat's attacker and defender players are card A's preparation's (`nonlaircombat`,
 //     native/caster/prepare.c);
 //   - the combat enchantments of each side (`CD.CombatEnchantments`, side 1 the defender's and 2
-//     the attacker's) are card A's preparation's;
+//     the attacker's) are card A's preparation's, or, where it left one 0, card B's, as the click's
+//     battle merges them (click_combat_enchantments, native/caster/click.c);
+//   - the combat city (`Cities[2]`, native/caster/translate.c), where the port states one, is the
+//     oracle's city with the port's record: its owner, race, tile, buildings, enchantments and
+//     every other nonzero field. Damaged walls are the port's `CD.Wallstate`, which the oracle
+//     writes after combat entry, as the port states them then (damage_city_walls,
+//     native/caster/prepare.c). `GD.Difficulty`, which the port does not state, is 1:
+//     `CETProcess`'s phase 4 reads it for a computer defender of a city ($5BD6EF), and only the
+//     fortress lightning, which no stated fortress fires, reads what it scales;
 //   - the routine is the one the card's admission chose (`exchange.ranged`): the oracle calls it
 //     directly, without `HumanAttackType`'s choice (its step 1). A click the card refuses is
 //     reported as the card refuses it, with no game run;
-//   - a combat tile the port does not state as grassland, an event under way (`GD.Events`), or a
-//     combat city (`Cities[2]`, native/caster/translate.c) is skipped: the oracle states none of
-//     them.
+//   - a combat tile the port does not state as grassland is skipped: the oracle states none.
 //
 // Totals. The card's total is each side's net HP loss, its `TotalHpLeft` at the click less its
 // `TotalHpLeft` on the record the closing `RecalculateUnits` leaves, each floored at zero. The
@@ -58,7 +65,7 @@
 const { execFileSync } = require('child_process');
 const path = require('path');
 const { prepareRealm, resolvePreset } = require('./preset_evaluation');
-const { defaultSelectedVersion } = require('./calculator_sources');
+const { bindings, defaultSelectedVersion } = require('./calculator_sources');
 
 const VERSION = 'com2_1.05.11';
 const ORACLE = path.join(__dirname, 'caster_attack_oracle.py');
@@ -102,9 +109,55 @@ function specRecord(record) {
 // The 1-based nonzero elements of an array.
 const nonzero = array => Object.fromEntries(array.map((v, k) => [k + 1, v]).filter(([, v]) => v));
 
+// The units' squares the port's click states for the cards' preparations `prepared` and the
+// globals `globals` (click_squares, native/caster/click.c): each preparation run again and kept as
+// its side's, as the card does (casterNativeCardResolve), and the click planned traced; card A's
+// unit's [cox, coy] and card B's, from the plan's stated stores.
+function clickSquares(context, prepared, globals) {
+  const { nativeEngineRoutines, casterNativeRun, nativeCall, casterClickDistance, nativeTrace }
+    = bindings(context, ['nativeEngineRoutines', 'casterNativeRun', 'nativeCall',
+      'casterClickDistance', 'nativeTrace']);
+  const wasm = nativeEngineRoutines(VERSION);
+  [prepared.a, prepared.b].forEach((unit, k) => {
+    casterNativeRun(unit.source, VERSION);
+    nativeCall(wasm, 'native_click_keep', [k]);
+  });
+  nativeCall(wasm, 'native_click_plan', [globals.rangedCheck ? 1 : 0,
+    casterClickDistance(globals), 1]);
+  const squares = [[null, null], [null, null]];
+  for (const entry of nativeTrace(wasm)) {
+    const unit = ['BaseUnits[1]', 'BaseUnits[2]'].indexOf(entry.record);
+    const axis = ['cox', 'coy'].indexOf(entry.field);
+    if (entry.kind === 'STATED' && unit >= 0 && axis >= 0) squares[unit][axis] = entry.after;
+  }
+  if (squares.flat().includes(null)) throw new Error('the click states no squares');
+  return squares;
+}
+
+// The members of record `record` that `omit` does not name, as the oracle's spec states a record's
+// fields: each scalar that is not 0, and each array's nonzero elements.
+function nonzeroFields(record, omit) {
+  const out = {};
+  for (const [key, value] of Object.entries(record)) {
+    if (key === 'head' || omit.includes(key) || /placeholder$/i.test(key)) continue;
+    if (Array.isArray(value)) {
+      if (value.some(v => v)) out[key] = nonzero(value);
+    } else if (value) out[key] = value;
+  }
+  return out;
+}
+
+// The one value of `values`, which the two preparations state alike.
+function same(what, values) {
+  if (values.some(v => JSON.stringify(v) !== JSON.stringify(values[0]))) {
+    throw new Error(`the two preparations state ${what} differently`);
+  }
+  return values[0];
+}
+
 // The spec of the click of fixture state `state` whose cards' preparations are `prepared` and
 // whose card admitted the click as `ranged`, or { skip }.
-function specOf(state, prepared, ranged) {
+function specOf(context, state, prepared, ranged) {
   const sa = prepared.a.state;
   const sb = prepared.b.state;
   // The first stated tile is the combat square (native/caster/translate.c); the others are the
@@ -112,18 +165,12 @@ function specOf(state, prepared, ranged) {
   if (sa.Map[0].LandType !== 4 || sb.Map[0].LandType !== 4) {
     return { skip: 'a combat tile the port does not state as grassland (unmapped)' };
   }
-  if (sa.Cities[1].plane !== 0 || sb.Cities[1].plane !== 0) {
-    return { skip: 'a combat city, which the oracle cannot state' };
+  const game = { Maxwizards: same('GD.Maxwizards', [sa, sb].map(s => s.GD.Maxwizards)) };
+  for (const [key, value] of Object.entries(sa.GD)) {
+    const event = /^Events_(\d+)_startturn$/.exec(key);
+    if (event && same(key, [value, sb.GD[key]])) game[`Events[${event[1]}].startturn`] = value;
   }
-  const events = [sa, sb].flatMap(s => Object.entries(s.GD)
-    .filter(([key, value]) => /^Events_\d+_startturn$/.test(key) && value));
-  if (events.length) {
-    return { skip: `an event under way (${events.map(([key]) => key).join(', ')}), which the `
-      + 'oracle cannot state' };
-  }
-  const distance = state.globals.rangedCheck ? Number(state.globals.rangedDist) : 1;
-  const ub = sb.BaseUnits[1];
-  const squares = [[ub.cox + distance, ub.coy], [ub.cox, ub.coy]];
+  const squares = clickSquares(context, prepared, state.globals);
   const { CombatX: x, CombatY: y, CombatPlane: plane } = sa.Vars;
   const wizards = {};
   sa.Wizards.forEach((wizard, w) => {
@@ -134,7 +181,7 @@ function specOf(state, prepared, ranged) {
       wizards[String(w)] = entry;
     }
   });
-  const units = [sa.BaseUnits[0], ub].map((record, k) => {
+  const units = [sa.BaseUnits[0], sb.BaseUnits[1]].map((record, k) => {
     const full = specRecord(record);
     const before = { ...full };
     for (const field of ['Totaldamage', 'Irrecoverabledamage', 'Undeaddamage', 'dead', 'cox',
@@ -142,12 +189,25 @@ function specOf(state, prepared, ranged) {
     return { owner: k, plane, x, y, record: before, square: squares[k],
       click_record: { ...full, cox: squares[k][0], coy: squares[k][1] } };
   });
-  const combat = sa.CD.CombatEnchantments;
-  return { spec: { wizards, units,
+  const combat = sa.CD.CombatEnchantments.map((v, k) => v || sb.CD.CombatEnchantments[k]);
+  const spec = { wizards, game, units,
     combat: { attacker: sa.Vars.Attacker, defender: sa.Vars.Defender, plane, x, y,
       enchantments: { defender: nonzero(combat.slice(0, 100)),
         attacker: nonzero(combat.slice(100, 200)) } },
-    attack: { kind: ranged ? 'ranged' : 'melee', attacker: 0, defender: 1, report: 'damage' } } };
+    attack: { kind: ranged ? 'ranged' : 'melee', attacker: 0, defender: 1, report: 'damage' } };
+  const city = same('the combat city', [sa, sb].map(s => s.Cities[1]));
+  if (city.plane !== 0) {
+    spec.city = { owner: city.Owner, race: city.Race, plane: city.plane, x: city.x, y: city.y,
+      buildings: nonzero(city.Buildings),
+      enchantments: Object.fromEntries(city.Enchantments.map((owner, k) => [k + 1, owner])
+        .filter(([, owner]) => owner >= 0)),
+      fields: nonzeroFields(city, ['Race', 'plane', 'Owner', 'x', 'y', 'Buildings',
+        'Enchantments']) };
+    spec.difficulty = 1;
+    const walls = same('CD.Wallstate', [sa, sb].map(s => s.CD.Wallstate));
+    if (state.globals.cityWalls === 'damaged') spec.combat.wall_states = nonzero(walls);
+  }
+  return { spec };
 }
 
 function runOracle(spec, args) {
@@ -224,7 +284,7 @@ function compareSide(realm, calc, engine, method, samples) {
 const RECORD_METRICS = [['normal', 'regularDamage'], ['record Undeaddamage', 'undeadDamage'],
   ['record Irrecoverabledamage', 'irreversibleDamage'], ['record bonushp', 'extraHits']];
 
-function compareFixture(realm, name, args) {
+function compareFixture(realm, context, name, args) {
   const preset = realm.PRESETS[name];
   if (!preset) throw new Error(`no fixture ${name}`);
   if (preset.version !== VERSION) throw new Error(`${name} is not ${VERSION}`);
@@ -234,7 +294,7 @@ function compareFixture(realm, name, args) {
     return { name, skip: `invalid matchup: ${result.invalid.map(s => s.reason).join('; ')}` };
   }
   if (result.refusal) return { name, skip: `the card refuses the click: ${result.refusal.message}` };
-  const made = specOf(state, prepared, result.exchange.ranged);
+  const made = specOf(context, state, prepared, result.exchange.ranged);
   if (made.skip) return { name, skip: made.skip };
   const out = runOracle(made.spec, args);
   if (out.error) return { name, error: out.error };
@@ -307,14 +367,14 @@ function print(report, args, all) {
 function main() {
   const args = process.argv.slice(2);
   const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--cache']);
-  const { realm } = prepareRealm(defaultSelectedVersion());
+  const { realm, context } = prepareRealm(defaultSelectedVersion());
   const all = args.includes('--all');
   const names = all ? Object.keys(realm.PRESETS).filter(n => realm.PRESETS[n].version === VERSION)
     : args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
   if (!names.length) throw new Error(`name at least one ${VERSION} fixture, or pass --all`);
   const report = [];
   for (const name of names) {
-    const entry = compareFixture(realm, name, args);
+    const entry = compareFixture(realm, context, name, args);
     report.push(entry);
     if (all && !entry.skip) {
       process.stderr.write(`[${report.length}/${names.length}] ${name}: ${entry.error ? 'error'
