@@ -17,18 +17,17 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-The port is finished. Rows 1–3 check it against the game, 4 is performance and 5–8 polish it.
+The port is finished. Rows 1–2 check it against the game, 3 is performance and 4–7 polish it.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F895** | The CoM2 preparation records instrument covers what sweep cases mark. Category: other. |
-| 2 | **F893** | CoM2 melee click with Immolation against a Magic Immune unit halts. Category: other. |
-| 3 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
-| 4 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 5 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 6 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 7 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 8 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F893** | CoM2 melee click with Immolation against a Magic Immune unit halts. Category: other. |
+| 2 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
+| 3 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 4 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 5 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 6 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 7 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -221,14 +220,6 @@ Approved 2026-10-28 by the user in conversation. Category: **other**.
   row in the Caster binary README; the rider-band open state in `ui.js` is keyed by phase kind;
   stale comments at `Calculator/presets_curses_and_undead.js` ("CoM2's click is not ported") and
   `Calculator/caster_translate.js` ("prepares no unit yet").
-
-## F895 — CoM2 preparation records cover the sweep's marks
-
-Approved 2026-11-04 by the user in conversation. Category: **other**.
-`tools/caster_records_compare.js` skips most sweep cases: the Undead marker, Animate Dead's
-return, combat summons, Werewolves, received holy bonus and resistance, a Wind Walking ally, and
-a city-built unit beside a combat city. Its oracle also never runs `SpellInvalidConditions`, the
-admission's first screen. State each to the game so the sweep's cases are compared.
 
 ## F893 — Immolation against Magic Immunity halts
 

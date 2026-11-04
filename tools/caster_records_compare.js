@@ -4,8 +4,7 @@
 // The modern counterpart of tools/oracle_compare.js. For every CoM2 fixture (or those named), each
 // card is mapped onto engine state by this instrument's own reading of the card, not the port's
 // translation; Caster.exe's own routines prepare it under emulation (tools/caster_oracle.py's
-// protocol, with tools/caster_preparation_oracle.py's `UNITS.INI` section, experience and damage
-// steps); and the records the click is made with are set field by field beside those the port's
+// protocol, with the steps tools/caster_preparation_oracle.py adds); and the records the click is made with are set field by field beside those the port's
 // preparation (`prepareCards`, Calculator/caster_prepare.js) leaves, with each request's admission.
 // It reports; it asserts nothing. A disagreement can come from the port, from the fixture or from
 // this mapping: read each one before believing it.
@@ -26,7 +25,9 @@
 //   - each card is its own spec: the project CLAUDE.md prepares each unit independently of its
 //     opponent. Card a's unit is slot 1, owned by player 0; card b's is slot 2, owned by player 1,
 //     after a slot-1 unit of player 0 stated `dead` and otherwise zeroed, which no unit loop reads.
-//     Every unit is on plane 1 at (10, 10), the combat tile;
+//     A summoned card's spec holds only such dead units, player 0's and for card b then player
+//     1's, and its unit is the one the summon makes, after them. Every unit is on plane 1 at
+//     (10, 10), the combat tile;
 //   - the strategic defender is player 1 unless the Overland defender states card a's side, and
 //     is then the combat's defender, the other player its attacker;
 //   - a roster card is `NewUnit` of its template; a custom card is `NewUnit` of the row the
@@ -48,7 +49,16 @@
 //     by 40 tiles, with the Weapon's ore at (21, 10) and, for Armor Orihalcon, Orihalcon at
 //     (19, 10) (the city-build Ruling), and has since moved to the combat tile. A Fantastic unit
 //     takes no grant, and Armor Orihalcon beside Normal weapons is no grant (the Rulings): such a
-//     unit is `NewUnit`'s;
+//     unit is `NewUnit`'s. A combat city beside it is city 2;
+//   - a Werewolves card's unit is `NewUnit` of High Men Spearmen, converted by its owner's
+//     overland Lycanthropy (spell 173) as the first conversion of the overland stages, after which
+//     its experience is stated (the Rulings on an in-place conversion and CoM2's Werewolves);
+//   - a roster card marked Combat Summoned, or a roster Demon marked Lesser Demon, states the unit
+//     its side's combat summon makes (`summonOf`, the one combat-castable `SpellTypeGroup` 0
+//     spell whose `SummonedUnit` is its type), cast first in its side's half-turn, a Lesser Demon
+//     by a Demon Lord; the control has no effect on any other card. Its experience is the
+//     template's; its overland requests that can be cast in combat are combat casts after the
+//     summon, and the others, conversions among them, are refused (the Rulings);
 //   - the card's Level is its experience, `@Vars@ExpToLevel[level]` with Normal level 1 to Elite
 //     level 4, stated after `NewUnit`, its stored level `UnitEXPToLevel`'s; its Damage Taken is
 //     `Dealdamage` after the half-turns (tools/caster_preparation_oracle.py);
@@ -73,9 +83,19 @@
 //     or 1 (`defenderGlobal`). A spell targets the card's unit; a globals-frame one names its
 //     caster's player-0 or own unit as the target the oracle needs for its half-turn, and is then
 //     untargeted. The overland stages are the Ruling's: the overland requests that are no
-//     conversion run once, and after each conversion (the Chaos Channels outcomes, Blood Lust and
-//     Destiny, in the list's order) once more; then the combat requests, in the half-turns the
-//     oracle assigns by caster and target. A Chaos Channels or Warp Creature outcome states its
+//     conversion run once, and after each conversion (the Werewolves conversion, the Chaos
+//     Channels outcomes, the Undead marker, Animated earlier, Blood Lust and Destiny, in the list's
+//     order) once more; then the combat requests, in the half-turns the oracle assigns by caster
+//     and target: in the card's own side's half-turn its summon first, then its returns (Raise
+//     Dead, Animate Dead), then the requests in the list's order, among them, once a return
+//     stored, each overland request that can be cast in combat again as a combat cast. The Undead
+//     marker and Animated earlier are the oracle's stated stages; on a card marking both, the
+//     marker is ignored (the Rulings). The raising's tests of the Undead marker and of
+//     Animated earlier's Necromancy way read the unit at that stage without the requests that are
+//     no conversion: a trial spec, overland only, with the conversions before it, whose
+//     calculated record `raisingRefusal` reads; a stage it refuses is not run.
+//     The received holy bonus and resistance to all are the oracle's "received" aura entries,
+//     and the Wind Walking ally, on water, its "island" for the card's side. A Chaos Channels or Warp Creature outcome states its
 //     draw: Chaos Channels' `Random(3)` face 0 Armor, 1 Flight, 2 Breath ($5C4288..$5C431A,
 //     F346.evidence.md), Warp Creature's 0 Attack, 1 Defense, 2 Resistance ($5C8E94,
 //     F250.2.combat.reconstruction.md). Where the game draws again, finding the outcome already
@@ -83,21 +103,14 @@
 //     stands");
 //   - an outcome. The port's: stored, or refused at its test (`requests`, casterRequestOutcomes).
 //     The game's, of a request the stages run several times: stored where any run's admission
-//     admitted it and some field its cast wrote on the target's persistent record still holds that
-//     value at the click (so a store a later conversion removed, as Destiny's
+//     admitted it and its cast changed the target's persistent record in some field that no later
+//     cast changed back (so a store a later conversion removed, as Destiny's
 //     `RemoveNormalUniteffects` does, is not in effect), or the spell is a combat global
-//     (`SpellTypeGroup` 10), which writes the combat state; else the last run's refusal.
+//     (`SpellTypeGroup` 10), which writes the combat state, or a stated stage; else the last
+//     run's refusal.
 //
-// The oracle's admission is the target screen alone (`ValidUnitSpellTarget`,
-// `ValidCombatSpellTarget`, tools/caster_oracle.py steps 6 and 11): the Ruling's first screen,
-// `SpellInvalidConditions`, which reads the literal player 0 and tests the cost the Ruling takes as
-// passing, is not run. A request the port refuses there is labelled so; the game then stores it.
-//
-// Skipped, each with its reason: what the oracle protocol does not make (a unit a city built
-// beside a combat city, since the oracle states one city; a Werewolves card's Lycanthropy conversion; a combat summon;
-// the Undead marker; Animated earlier; Raise Dead and Animate Dead's returns; the received auras;
-// the Wind Walking ally), a hero, and a request whose spell `spells.ini` states no
-// `CastingLocation`. A fixture the port does not prepare is pending, with its reasons; one whose
+// Skipped, each with its reason: a hero; a received aura on a summoned unit; more than one combat
+// summon making a unit type; and a request whose spell `spells.ini` states no `CastingLocation`. A fixture the port does not prepare is pending, with its reasons; one whose
 // unit the port states an invalid matchup is skipped with it.
 //
 // Usage: node tools/caster_records_compare.js [fixtureName ...] [--all] [--json]
@@ -172,17 +185,18 @@ const DIFFICULTY = 1;
 const DRAW_FACES = { ccDefense: [0], ccFlight: [1], ccFireBreath: [2], warpAttack: [0],
   warpDefense: [1], warpResist: [2], mysticSurge: [31, 0, 70] };
 const COMBAT_GLOBAL_GROUP = 10;
-// `@Uispell@SpellInvalidConditions`' extent ($006590A4..$006598CE), the screen the Ruling runs
-// before the target screen, which the oracle protocol does not run (see the header).
-const INVALID_CONDITIONS = [0x006590A4, 0x006598CE];
 const OVERLAND_LOCATIONS = 8;
-// The controls whose state the oracle protocol does not make (see the header).
-const UNMAPPED = { combatSummoned: 'a combat summon', lesserDemon: 'a combat summon',
-  undead: 'the Undead marker', animatedEarlierWay: 'Animated earlier',
-  raiseDead: "Raise Dead's return", animated: "Animate Dead's return",
-  enchantment_holyBonus: 'a received holy bonus', enchantment_resistanceToAll:
-    'a received resistance to all', allyWindWalking: 'the Wind Walking ally' };
+// The card statements among the innate ability controls, which state no `UNITS.INI` key.
+const CARD_STATEMENTS = new Set(['undead', 'combatSummoned', 'lesserDemon', 'demonNoGrant']);
 const WEREWOLF_TEMPLATE = 168;
+const SP_LYCANTHROPY = 173;
+// Raise Dead and Animate Dead, the combat stage's returns.
+const RETURNS = [137, 195];
+// The Demon, the unit Summon Demon makes (`spells.ini` [191] `SummonedUnit`).
+const LESSER_DEMON_TYPE = 169;
+// The `CastingLocation` values of the spells the combat spellbook offers (`IsCombatSpell`,
+// F853.2.evidence.md).
+const COMBAT_LOCATIONS = [0, 2, 3, 4, 6, 7, 254, 255];
 // The city that built a non-Fantastic unit with a Weapon other than Normal (the project CLAUDE.md's
 // city-build Ruling: Philosopher's Stone grants magic weapons, and with the ore in range Mithril,
 // Adamantium or Orihalcon): MASTER.CAS `CEPhilStone` held by the card's player, and `OreMithril`,
@@ -249,7 +263,7 @@ function customSection(card) {
     const ui = R.cardStateAbilityUiKey(def);
     const value = card.abilities[ui];
     if (!R.abilityValueIsActive(def, value, VERSION)) continue;
-    if (ui in UNMAPPED) continue;
+    if (CARD_STATEMENTS.has(ui)) continue;
     if (!ABILITY_KEYS[ui]) return { skip: `custom ability ${ui}` };
     const [key, kind] = ABILITY_KEYS[ui];
     if (kind === 'bool') keys[key] = true;
@@ -260,31 +274,31 @@ function customSection(card) {
   return { row: Number.isInteger(special) ? special : R.COM2_UNIT_TYPES.length, keys };
 }
 
-// The card `card` on `side` as a spec unit, or { skip }.
+// The card `card` on `side` as a spec unit, with what else its card states, or { skip }.
 function unitOf(card, side) {
   const id = card.identity;
   if (id.isHero) return { skip: 'a hero' };
-  if (id.templateId === WEREWOLF_TEMPLATE) return { skip: "a Werewolves card (Lycanthropy's conversion)" };
-  for (const [key, what] of Object.entries(UNMAPPED)) {
-    if (marked(card.abilities[key])) return { skip: what };
-  }
   if (!(card.level in LEVELS)) return { skip: `Level ${card.level}` };
-  const unit = { owner: PLAYER[side], ...TILE,
-    experience: R.COM2_VARS['@Vars@ExpToLevel'][LEVELS[card.level] - 1],
-    damage: Number(card.dmg) };
+  const roster = Number.isInteger(id.templateId);
+  const werewolf = id.templateId === WEREWOLF_TEMPLATE;
+  const unit = { owner: PLAYER[side], ...TILE, damage: Number(card.dmg) };
+  const experience = R.COM2_VARS['@Vars@ExpToLevel'][LEVELS[card.level] - 1];
   let section = null;
-  if (Number.isInteger(id.templateId)) unit.type = id.templateId;
+  if (werewolf) unit.type = spearmenRow();
+  else if (roster) unit.type = id.templateId;
   else {
     section = customSection(card);
     if (section.skip) return section;
     unit.type = section.row;
   }
-  const fields = Number.isInteger(id.templateId) ? R.COM2_UNIT_TYPES[id.templateId].fields : null;
+  const fields = roster ? R.COM2_UNIT_TYPES[id.templateId].fields : null;
   const sails = fields ? !!(fields.Sailing || fields.sailing) : !!section.keys.Sailing;
   const fantastic = fields ? !!(fields.Fantastic || fields.fantastic) : !!section.keys.Fantastic;
-  // The city that built the unit (see the header).
+  const summon = summonOf(card, roster);
+  if (summon.skip) return summon;
+  // The city that built the unit (see the header): none for a unit a summon or Lycanthropy made.
   let city = null;
-  if (card.weapon !== 'normal' && !fantastic) {
+  if (card.weapon !== 'normal' && !fantastic && !werewolf && !summon.spell) {
     if (!(card.weapon in WEAPON_ORES)) return { skip: `Weapon ${card.weapon}` };
     const ores = [];
     if (WEAPON_ORES[card.weapon] !== null) ores.push({ ...WEAPON_ORE_TILE, ore: WEAPON_ORES[card.weapon] });
@@ -294,19 +308,66 @@ function unitOf(card, side) {
       plane_size: BUILD_PLANE_SIZE, ores };
     unit.built = true;
   }
-  return { unit, section, sails, city };
+  if (!werewolf && !summon.spell) unit.experience = experience;
+  return { unit, section, sails, city, werewolf, experience, summon };
 }
 
-// The rows of `COM2_REQUESTS` the card or globals mark, with their stage, caster and target, or
-// { skip }.
-function requestsOf(state, side, target, placeholder) {
+// The High Men Spearmen row a Werewolves card's unit was converted from (the project CLAUDE.md's
+// Ruling on an in-place conversion): the one template named Spearmen of `races.ini`'s High Men.
+function spearmenRow() {
+  const races = R.COM2_INI['races.ini'];
+  const highMen = Object.keys(races).filter(k => races[k].name === 'High Men').map(Number);
+  const rows = R.COM2_UNIT_TYPES.filter(row => row.fields.name === 'Spearmen'
+    && highMen.includes(row.fields.race || 0));
+  if (rows.length !== 1) throw new Error('no one High Men Spearmen template');
+  return rows[0].type;
+}
+
+// The combat summon that made card `card`'s unit (the project CLAUDE.md's Rulings on Combat
+// Summoned and the Lesser Demon control): `spell`, the one `spells.ini` spell of `SpellTypeGroup`
+// 0 whose `CastingLocation` the combat spellbook offers (`COMBAT_LOCATIONS`) and whose
+// `SummonedUnit` is the card's roster type; none on a custom card or a type no summon makes, where
+// the control has no effect. The Lesser Demon control states the summon on a roster Demon, and has
+// no effect on any other card.
+function summonOf(card, roster) {
+  const type = card.identity.templateId;
+  const lesserDemon = roster && type === LESSER_DEMON_TYPE && marked(card.abilities.lesserDemon);
+  if (!roster || (!marked(card.abilities.combatSummoned) && !lesserDemon)) return { spell: 0 };
+  const spells = R.COM2_INI['spells.ini'];
+  const found = Object.keys(spells).filter(sp => Number(spells[sp].summonedunit) === type
+    && Number(spells[sp].spelltypegroup || 0) === 0
+    && COMBAT_LOCATIONS.includes(Number(spells[sp].castinglocation))).map(Number);
+  if (found.length > 1) return { skip: `${found.length} combat summons make the unit` };
+  return { spell: found[0] || 0, lesserDemon };
+}
+
+// Whether `spells.ini` spell `sp` can be cast in combat (`IsCombatSpell`, F853.2.evidence.md).
+function combatSpell(sp) {
+  return COMBAT_LOCATIONS.includes(Number(R.COM2_INI['spells.ini'][sp].castinglocation));
+}
+
+// The rows of `COM2_REQUESTS` the card or globals mark, in the list's order, each with its spell
+// stage, caster and target, or { skip }. `target` is the card's unit's spec index and `player0`
+// a unit of player 0's.
+function requestsOf(state, side, target, player0) {
   const out = [];
   const spells = R.COM2_INI['spells.ini'];
   const other = 1 - PLAYER[side];
-  for (const row of R.COM2_REQUESTS) {
+  const way = state[side].abilities.animatedEarlierWay;
+  for (const [index, row] of R.COM2_REQUESTS.entries()) {
     const global = ['global', 'defenderGlobal'].includes(row.addresses);
     const value = global ? state.globals[row.key] : state[side].abilities[row.key];
     if (!marked(value)) continue;
+    // On a card that marks Animated earlier, the Undead marker is ignored (CLAUDE.md, Rulings).
+    if (row.marker && marked(way)) continue;
+    const entry = { key: row.key, index, side: global ? null : side, conversion: row.conversion };
+    if (row.marker || row.animated) {
+      const kind = row.marker ? 'undead_marker'
+        : value === 'necromancy' ? 'animated_necromancy' : 'animated_dead';
+      out.push({ ...entry, stated: true, untargeted: true,
+        request: { kind, spell: 0, stage: 'overland', caster: PLAYER[side], target } });
+      continue;
+    }
     const spell = spells[row.spell];
     if (!spell || spell.castinglocation === undefined) {
       return { skip: `spell ${row.spell} (${row.key}) states no CastingLocation` };
@@ -316,23 +377,68 @@ function requestsOf(state, side, target, placeholder) {
     const caster = row.addresses === 'own' ? PLAYER[side] : row.addresses === 'enemy' ? other
       : row.addresses === 'global' ? 0 : 1;
     const request = { spell: row.spell, stage, caster,
-      target: row.addresses === 'global' ? placeholder : target };
+      target: row.addresses === 'global' ? player0 : target };
+    if (RETURNS.includes(row.spell)) {
+      out.push({ ...entry, untargeted: true, request: { ...request, kind: 'return', stage: 'combat' } });
+      continue;
+    }
     if (row.key in DRAW_FACES) request.draws = [...DRAW_FACES[row.key]];
-    out.push({ key: row.key, side: global ? null : side, conversion: row.conversion,
-      untargeted: Number(spell.spelltypegroup) === COMBAT_GLOBAL_GROUP || global, request });
+    out.push({ ...entry, untargeted: Number(spell.spelltypegroup) === COMBAT_GLOBAL_GROUP || global,
+      request });
   }
   return { requests: out };
 }
 
-// The staged request list (see the header): the overland requests that are no conversion, then
-// each conversion followed by them again, then the combat requests.
-function staged(requests) {
+// The staged request list (see the header) of a card's requests `requests` (requestsOf), whose
+// unit `mine` (unitOf) is the spec's unit `target`, with `summonTarget` the unit of the card's
+// player a summon's casts name: `entries`, and `ruledOut`, the requests the Ruling on Combat
+// Summoned refuses.
+function staged(requests, mine, target, summonTarget) {
+  const clone = r => ({ ...r, request: { ...r.request } });
   const overland = requests.filter(r => r.request.stage === 'overland');
   const plain = overland.filter(r => !r.conversion);
-  const out = [...plain];
-  for (const conversion of overland.filter(r => r.conversion)) out.push(conversion, ...plain);
-  out.push(...requests.filter(r => r.request.stage === 'combat'));
-  return out.map(r => ({ ...r, request: { ...r.request } }));
+  const out = [];
+  const ruledOut = [];
+  const combat = [];
+  if (!mine.summon.spell) {
+    out.push(...plain.map(clone));
+    if (mine.werewolf) {
+      out.push({ key: 'lycanthropy', side: mine.side, noCompare: true,
+        request: { spell: SP_LYCANTHROPY, stage: 'overland', caster: PLAYER[mine.side], target } },
+      { key: 'experience', side: mine.side, noCompare: true,
+        request: { kind: 'experience', experience: mine.experience, spell: 0, stage: 'overland',
+          caster: PLAYER[mine.side], target } }, ...plain.map(clone));
+    }
+    for (const conversion of overland.filter(r => r.conversion)) {
+      out.push(clone(conversion), ...plain.map(clone));
+    }
+    combat.push(...requests.filter(r => r.request.stage === 'combat' && !r.request.kind));
+    // After a stored return, each overland request that can be cast in combat runs again as a
+    // combat cast (CLAUDE.md, Rulings).
+    if (requests.some(r => r.request.kind === 'return')) {
+      combat.push(...plain.filter(r => combatSpell(r.request.spell)).map(r => ({ ...clone(r),
+        request: { ...r.request, stage: 'combat', if_returned: true } })));
+    }
+  } else {
+    // A summoned unit has no overland existence (CLAUDE.md, Rulings): its requests that can be
+    // cast in combat are combat casts after the summon, and the others, conversions among them,
+    // are refused.
+    for (const r of requests) {
+      if (r.side === null) { combat.push(r); continue; }
+      const castable = !r.conversion && !r.request.kind
+        && (r.request.stage === 'combat' || combatSpell(r.request.spell));
+      if (!castable) { ruledOut.push(r); continue; }
+      combat.push({ ...clone(r), request: { ...r.request, stage: 'combat', on_summoned: true,
+        target: summonTarget } });
+    }
+  }
+  const summon = mine.summon.spell ? [{ key: 'summon', side: mine.side, noCompare: true,
+    request: { kind: 'summon', spell: mine.summon.spell, stage: 'combat',
+      caster: PLAYER[mine.side], target: summonTarget, lesser_demon: !!mine.summon.lesserDemon } }]
+    : [];
+  const returns = mine.summon.spell ? [] : requests.filter(r => r.request.kind === 'return').map(clone);
+  combat.sort((x, y) => x.index - y.index);
+  return { entries: [...out, ...summon, ...returns, ...combat.map(clone)], ruledOut };
 }
 
 // The spec of card `side` of fixture state `state`, with its request list, or { skip }.
@@ -340,13 +446,24 @@ function specOf(state, side) {
   const g = state.globals;
   const mine = unitOf(state[side], side);
   if (mine.skip) return mine;
+  mine.side = side;
   const otherSide = side === 'a' ? 'b' : 'a';
   const theirs = unitOf(state[otherSide], otherSide);
-  const units = side === 'a' ? [mine.unit]
-    : [{ owner: 0, ...TILE, record: { dead: 1 } }, mine.unit];
-  const target = units.length - 1;
+  const dead = owner => ({ owner, ...TILE, record: { dead: 1 } });
+  let units;
+  let target;
+  let summonTarget = null;
+  if (mine.summon.spell) {
+    units = side === 'a' ? [dead(0)] : [dead(0), dead(1)];
+    summonTarget = units.length - 1;
+    target = summonTarget;
+  } else {
+    units = side === 'a' ? [mine.unit] : [dead(0), mine.unit];
+    target = units.length - 1;
+  }
   const req = requestsOf(state, side, target, 0);
   if (req.skip) return req;
+  const { entries, ruledOut } = staged(req.requests, mine, target, summonTarget);
   const players = new Map();
   const hold = (p, kind, index) => {
     if (!players.has(p)) players.set(p, { retorts: {}, global_enchantments: {} });
@@ -373,9 +490,9 @@ function specOf(state, side) {
   for (const [field, k] of Object.entries(EVENTS)) if (g[field]) game[`Events[${k}].startturn`] = 1;
   const defender = g.strategicDefender === 'a' ? 0 : 1;
   const combat = { attacker: 1 - defender, defender, ...TILE };
-  const spec = { wizards, game, units, combat,
-    requests: staged(req.requests).map(r => r.request) };
+  const spec = { wizards, game, units, combat, requests: entries.map(r => r.request) };
   const enchantments = Object.keys(CITY_ENCHANTMENTS).filter(key => g[key]);
+  let water = false;
   if (g.cityWalls !== 'none' || enchantments.length) {
     spec.city = { owner: defender, race: 0, ...TILE,
       buildings: g.cityWalls !== 'none' ? { [CITY_WALLS_BUILDING]: 1 } : {},
@@ -388,13 +505,51 @@ function specOf(state, side) {
     }
   } else if (mine.sails || (!theirs.skip && theirs.sails)) {
     spec.tiles = [{ ...TILE, land_type: 0 }];
+    water = true;
   }
   if (mine.section) spec.units_ini = { [mine.section.row]: mine.section.keys };
-  if (mine.city) {
-    if (spec.city) return { skip: 'a unit a city built, beside a combat city (the oracle states one city)' };
-    spec.build_city = mine.city;
+  if (mine.city) spec.build_city = mine.city;
+  if (mine.summon.spell) spec.summoned_damage = mine.unit.damage;
+  const abilities = state[side].abilities;
+  const received = [[1, Number(abilities.enchantment_holyBonus || 0)],
+    [3, Number(abilities.enchantment_resistanceToAll || 0)]].filter(([, v]) => v > 0);
+  if (received.length) {
+    if (mine.summon.spell) return { skip: 'a received aura on a summoned unit' };
+    spec.received = received.map(([kind, value]) => [target, kind, value]);
   }
-  return { spec, requests: staged(req.requests), slot: target };
+  if (abilities.allyWindWalking && water) spec.island = [PLAYER[side]];
+  return { spec, requests: entries, ruledOut, slot: mine.summon.spell ? units.length : target,
+    trials: raisingTrials(spec, entries, target) };
+}
+
+// The raising trials of the stated stages that read one (CLAUDE.md, Rulings: the CoM2 Undead
+// marker): for each Undead marker or Necromancy way of Animated earlier among `entries`, the spec
+// `spec` overland only, with no combat and no damage, whose requests are the conversions before it
+// (and a Werewolves card's conversion), and whose unit `target`'s calculated record the raising's
+// tests then read (`raisingRefusal`).
+function raisingTrials(spec, entries, target) {
+  const trials = [];
+  entries.forEach((entry, k) => {
+    const kind = entry.request.kind;
+    if (kind !== 'undead_marker' && kind !== 'animated_necromancy') return;
+    const before = entries.slice(0, k).filter(e => e.request.stage === 'overland'
+      && (e.conversion || e.key === 'lycanthropy' || e.key === 'experience'));
+    const { combat, city, difficulty, ...rest } = spec;
+    trials.push({ at: k, spec: { ...rest, units: spec.units.map(u => ({ ...u, damage: 0 })),
+      requests: before.map(e => e.request) }, requests: before, target });
+  });
+  return trials;
+}
+
+// The raising's refusal of the trial's unit `record` (its calculated record), the first of
+// `Combatend`'s tests, in its order, that skips it (F867.evidence.md T3): Non-Corporeal, Death
+// Immune, Magic Immune, a hero; else null.
+function raisingRefusal(record) {
+  if (record.noncorporeal) return '$5B64F9 Non-Corporeal';
+  if (record.deathimmunity) return '$5B652B Death Immune';
+  if (record.magicimmunity) return '$5B655D Magic Immune';
+  if (record.ishero) return '$5B6657 hero';
+  return null;
 }
 
 function runOracle(specs) {
@@ -435,9 +590,11 @@ function compareRecord(which, port, engine) {
 }
 
 // Each request's outcome, the port's beside the game's (see the header).
-function compareCasts(portRequests, requests, casts, dropped, final) {
+function compareCasts(portRequests, requests, casts, dropped) {
+  const sameTarget = c => casts.filter(x => x.target === c.target);
   const byKey = new Map();
   requests.forEach((r, k) => {
+    if (r.noCompare) return;
     const id = `${r.key} ${r.side}`;
     if (!byKey.has(id)) byKey.set(id, { r, runs: [] });
     const cast = casts.find(c => c.request === k);
@@ -446,40 +603,74 @@ function compareCasts(portRequests, requests, casts, dropped, final) {
   for (const r of dropped) {
     const id = `${r.key} ${r.side}`;
     if (!byKey.has(id)) byKey.set(id, { r, runs: [] });
-    byKey.get(id).dropped = true;
+    byKey.get(id).dropped = r.why;
   }
-  return [...byKey.values()].map(({ r, runs, dropped: noDraw }) => {
+  return [...byKey.values()].map(({ r, runs, dropped: why }) => {
     const port = portRequests.find(q => q.key === r.key && q.side === r.side);
-    const stored = runs.find(c => !c.refused && (r.untargeted || persists(c, final)));
+    const stored = runs.find(c => !c.refused && (r.untargeted || persists(c, sameTarget(c))));
     const last = runs[runs.length - 1];
-    const engine = stored ? 'stored' : noDraw ? 'refused: no draw stands'
+    const engine = stored ? 'stored' : why ? `refused: ${why}`
       : !last ? 'not run' : last.refused ? `refused: ${last.refused}` : 'admitted, stored nothing';
-    const unscreened = port && port.refused >= INVALID_CONDITIONS[0]
-      && port.refused < INVALID_CONDITIONS[1];
     const portText = !port ? 'not reached' : port.stored ? 'stored'
-      : port.ruledOut ? 'ruled out' : `refused at $${port.refused.toString(16).toUpperCase()}`
-        + (unscreened ? ' (SpellInvalidConditions, which the oracle does not run)' : '');
+      : port.ruledOut ? 'ruled out' : `refused at $${port.refused.toString(16).toUpperCase()}`;
+    const ok = !!port && (why === RULED_OUT ? !!port.ruledOut : !!port.stored === !!stored);
     return { what: `request ${r.key}${r.side ? ` on ${r.side}` : ' (global)'}`, port: portText,
-      engine, ok: !!port && !!port.stored === !!stored };
+      engine, ok };
   });
 }
 
-// Whether a store of cast `cast` on the target's persistent record still holds in the final
-// record `final`: some field, or array element, it changed holds the value it wrote.
-function persists(cast, final) {
-  return Object.entries(cast.target_base_writes || {}).some(([field, [before, after]]) => {
-    if (after === null || typeof after !== 'object') return final[field] === after;
+// The fields and array elements cast `cast` changed on its target's persistent record, each as
+// [name, value before, value after].
+function changes(cast) {
+  const out = [];
+  for (const [field, [before, after]] of Object.entries(cast.target_base_writes || {})) {
+    if (after === null || typeof after !== 'object') { out.push([field, before, after]); continue; }
     const b = before || {};
-    return Object.keys({ ...b, ...after }).some(k => (b[k] || 0) !== (after[k] || 0)
-      && ((final[field] || {})[k] || 0) === (after[k] || 0));
-  });
+    for (const k of Object.keys({ ...b, ...after })) {
+      if ((b[k] || 0) !== (after[k] || 0)) out.push([`${field}[${k}]`, b[k] || 0, after[k] || 0]);
+    }
+  }
+  return out;
 }
+
+// Whether cast `cast`, one of `casts` (in run order, on one target), left a store in effect: it
+// changed its target's persistent record, and no later cast changed every such field back.
+function persists(cast, casts) {
+  const mine = changes(cast);
+  const later = casts.slice(casts.indexOf(cast) + 1).flatMap(changes);
+  return mine.some(([name, before]) => !later.some(([n, , after]) => n === name && after === before));
+}
+
+const RULED_OUT = 'ruled out (no overland existence)';
 
 // A draw-exhaustion halt in a drawn request: the request index, or -1.
 function noDrawRequest(result, requests) {
   if (!/the request states no draw/.test(result.error || '')) return -1;
   const last = result.casts[result.casts.length - 1];
   return last && 'request' in last && requests[last.request].request.draws ? last.request : -1;
+}
+
+// Each of the runs `runs` ({ spec, requests, dropped? }) through the oracle, a spec whose drawn
+// request finds no draw standing run again without it (see the header): a Map of each run to its
+// result.
+function runWithDraws(runs) {
+  const results = new Map();
+  let pendingRuns = runs;
+  for (let round = 0; pendingRuns.length; round++) {
+    const out = runOracle(pendingRuns.map(run => run.spec));
+    const again = [];
+    pendingRuns.forEach((run, i) => {
+      const k = noDrawRequest(out[i], run.requests);
+      if (k < 0 || round > 6) { results.set(run, out[i]); return; }
+      const r = run.requests[k];
+      if (run.dropped) run.dropped.push({ ...r, why: 'no draw stands' });
+      run.requests = run.requests.filter(q => !(q.key === r.key && q.side === r.side));
+      run.spec = { ...run.spec, requests: run.requests.map(q => q.request) };
+      again.push(run);
+    });
+    pendingRuns = again;
+  }
+  return results;
 }
 
 // The fixtures `names` of the realm's corpus, each card mapped, run through the oracle and set
@@ -500,26 +691,28 @@ function compareFixtures(realm, names) {
     const made = ['a', 'b'].map(side => specOf(state, side));
     const bad = made.find(m => m.skip);
     if (bad) { skip(bad.skip, name); continue; }
-    jobs.push({ name, prepared, made: made.map(m => ({ ...m, dropped: [] })) });
+    jobs.push({ name, prepared, made: made.map(m => ({ ...m,
+      dropped: m.ruledOut.map(r => ({ ...r, why: RULED_OUT })) })) });
   }
-  let pendingRuns = jobs.flatMap(job => job.made.map(m => ({ job, m })));
-  const results = new Map();
-  // A spec whose drawn request finds no draw standing runs again without it.
-  for (let round = 0; pendingRuns.length; round++) {
-    const out = runOracle(pendingRuns.map(({ m }) => m.spec));
-    const again = [];
-    pendingRuns.forEach((run, i) => {
-      const k = noDrawRequest(out[i], run.m.requests);
-      if (k < 0 || round > 6) { results.set(run.m, out[i]); return; }
-      const r = run.m.requests[k];
-      run.m.dropped.push(r);
-      const keep = (q) => !(q.key === r.key && q.side === r.side);
-      run.m.requests = run.m.requests.filter(keep);
-      run.m.spec = { ...run.m.spec, requests: run.m.requests.map(q => q.request) };
-      again.push(run);
-    });
-    pendingRuns = again;
+  // The raising trials (raisingTrials): a stated stage the raising refuses is not run.
+  const trials = jobs.flatMap(job => job.made.flatMap(m => m.trials.map(t => ({ m, t }))));
+  const trialOut = runWithDraws(trials.map(({ t }) => t));
+  const drop = new Map();
+  trials.forEach(({ m, t }, i) => {
+    const res = trialOut.get(t);
+    const why = res.error ? `the raising trial halts: ${res.error.split('\n')[0]}`
+      : raisingRefusal(res.units[t.target].calculated);
+    if (why) {
+      if (!drop.has(m)) drop.set(m, new Set());
+      drop.get(m).add(t.at);
+      m.dropped.push({ ...m.requests[t.at], why: `the raising skips the unit: ${why}` });
+    }
+  });
+  for (const [m, at] of drop) {
+    m.requests = m.requests.filter((_, k) => !at.has(k));
+    m.spec = { ...m.spec, requests: m.requests.map(q => q.request) };
   }
+  const results = runWithDraws(jobs.flatMap(job => job.made));
   const report = [];
   for (const job of jobs) {
     const sides = {};
@@ -532,7 +725,7 @@ function compareFixtures(realm, names) {
       const p = job.prepared[side];
       sides[side] = [...compareRecord('BaseUnits', p.state.BaseUnits[k], engine.base),
         ...compareRecord('Units', p.state.Units[k], engine.calculated)];
-      const casts = compareCasts(p.requests, m.requests, res.casts, m.dropped, engine.base);
+      const casts = compareCasts(p.requests, m.requests, res.casts, m.dropped);
       if (casts.length) sides[`${side} casts`] = casts;
     });
     if (error) { report.push({ name: job.name, error }); continue; }

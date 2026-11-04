@@ -1,55 +1,122 @@
-# INSTRUMENT: CoM2 1.05.11 unit records after a card's preparation, computed by Caster.exe itself: `caster_oracle.py`'s protocol with three more of the game's own steps. Read by tools/caster_records_compare.js.
-"""`tools/caster_oracle.py`'s protocol, extended by three steps a card's preparation needs.
+# INSTRUMENT: CoM2 1.05.11 unit records after a card's preparation, computed by Caster.exe itself: `caster_oracle.py`'s protocol with the further steps a card's preparation needs. Read by tools/caster_records_compare.js.
+"""`tools/caster_oracle.py`'s protocol, extended by the steps a card's preparation needs.
 
 It is a separate module, not an edit of `caster_oracle.py`, so that the attack oracle's result
 cache, keyed by the sources of the modules it loads (`caster_attack_oracle.fingerprint`), is not
-invalidated by it. Each step is the game's own routine unless marked CONVENTION:
+invalidated by it. Each step is the game's own routine unless marked CONVENTION. Addresses are
+`Caster.exe`'s; CLAUDE.md is the project contract, whose Rulings the conventions state.
 
-  3b. "units_ini", {row: {key: value}}: CONVENTION each stated section replaces section `[row]` of
-      the virtual `UNITS.INI` (`caster_machine.Win`, which answers `GetPrivateProfileStringW`), a
-      value `true` read as `Yes`; then `@Init@LoadUnitsINI` ($628D34) runs once more over the
-      table. The loader reads rows 0..`Maxunittypes` (`[$708AF8]^`, read once at $628D88,
-      F273.1e.reconstruction.md); CONVENTION, where a stated row lies above it, `Maxunittypes` is
-      raised to that row for the call and restored after it. Rows the spec does not state reload
-      as startup loaded them. The section stays replaced for the rest of the spec only.
-  3c. "build_city", {"owner", "race", "plane", "x", "y", "enchantments": {ce: player},
-      "plane_size": [x, y], "ores": [{"x", "y", "ore"}]}: the city that built a unit, in slot 1,
-      stated as step 3a states a city (`EmptyCitySlot`, the stated tile, owner and race,
-      `SetCityEnchantmentOwner` for each enchantment, `ResetAllCityData`,
-      `RefreshCityNodeLairStatus`), its tile Grassland; CONVENTION the plane's `PlaneSizeX`/`Y`
-      (`GD + $1AB7018`, `+ $1AB701C`, a word per plane), which `ValidCoords` reads, and each ore
-      tile's `OreType` with `Corruption` 0 (`GameDataType.Map`, `MapTileT` +$0C and +$08), which
-      `CreateUnit.CAS`'s `OREINRANGE` reads. A spec with "build_city" states no "city".
-  4a. A unit with "built": `@Units@Newunitfromcity(1, type, False)` ($596D64) in place of
-      `NewUnit`, which runs the city's `CreateUnit` script; CONVENTION the unit has since moved to
-      its stated tile (`plane`, `overlandx`, `overlandy`).
-  4b. A unit's "experience": its `BaseUnits` `experience` (CONVENTION, written after the unit's
-      "record") and `@Units@UnitEXPToLevel(slot)` ($5A7F30), the stored level of it
-      (F854.1.evidence.md).
-  12b. A unit's "damage", after step 12, the damage it holds at the click (CLAUDE.md, Rulings:
-      Damage Taken): CONVENTION the damage the unit holds then, which before the click only a Dark
-      Force unit's `CombatEndTurn` damage deals ($5BCBB0) and which the Damage Taken includes, is
-      cleared (`Totaldamage`, `Irrecoverabledamage`, `Undeaddamage`); then, where the unit is
-      `incombat`, `@Combat@Dealdamage(slot, damage, 0, 0, False)` ($5B41C0), regular damage dealt
-      during the combat, and `RecalculateUnits(True, -1, -1, -1)`, the call that closes the attack
-      that dealt it ($5B3E4F). A unit that takes no part in the combat receives none.
-  10b. CONVENTION, CLAUDE.md's Ruling that every Terror cower roll before the click is resisted:
-      `CombatEndTurn`'s Terror `ResistanceRoll` returns 0, resisted, whatever its face
-      (`caster_oracle.py` answers its draw with face 0, which a unit whose resistance is below 1
-      does not resist).
+Spec additions to `caster_oracle.py`'s:
+  "units_ini", {row: {key: value}} (step 3b): CONVENTION each stated section replaces section
+      `[row]` of the virtual `UNITS.INI` (`caster_machine.Win`, which answers
+      `GetPrivateProfileStringW`), a value `true` read as `Yes`; then `@Init@LoadUnitsINI`
+      ($628D34) runs once more over the table. The loader reads rows 0..`Maxunittypes`
+      (`[$708AF8]^`, read once at $628D88, F273.1e.reconstruction.md); CONVENTION, where a stated
+      row lies above it, `Maxunittypes` is raised to that row for the call and restored after it.
+      Rows the spec does not state reload as startup loaded them. The section stays replaced for
+      the rest of the spec only.
+  "build_city", {"owner", "race", "plane", "x", "y", "enchantments": {ce: player},
+      "plane_size": [x, y], "ores": [{"x", "y", "ore"}]} (step 3c, after the map): the city that
+      built a unit, in slot 1, stated as step 3a states a city (`EmptyCitySlot`, the stated tile,
+      owner and race, `SetCityEnchantmentOwner` for each enchantment, `ResetAllCityData`,
+      `RefreshCityNodeLairStatus`), its tile Grassland; CONVENTION the plane's
+      `PlaneSizeX`/`PlaneSizeY` (`GameDataType`, a word per plane), which `ValidCoords` reads, and
+      each ore tile's `OreType` with `Corruption` 0 (`MapTileT`), which `CreateUnit.CAS`'s
+      `OREINRANGE` reads. With "city" too, the combat city is CONVENTION city 2, made as step 3a
+      makes city 1 (`caster_oracle.CITY_SLOT` is 2 for the run), after the build city.
+  a unit's "built": `@Units@Newunitfromcity(1, type, False)` ($596D64) in place of `NewUnit`,
+      which runs the city's `CreateUnit` script; CONVENTION the unit has since moved to its stated
+      tile (`plane`, `overlandx`, `overlandy`).
+  a unit's "experience": CONVENTION its `BaseUnits` `experience`, written after its "record", then
+      `@Units@UnitEXPToLevel(slot)` ($5A7F30), the stored level of it (F854.1.evidence.md).
+  a unit's "damage" (step 12b, after step 12), the damage it holds at the click (CLAUDE.md,
+      Rulings: Damage Taken). CONVENTION the damage it holds then, which before the click only a
+      Dark Force unit's `CombatEndTurn` damage deals ($5BCBB0) and which the Damage Taken
+      includes, is cleared (`Totaldamage`, `Irrecoverabledamage`, `Undeaddamage`); then, where it
+      is `incombat`, `@Combat@Dealdamage(slot, damage, 0, 0, False)` ($5B41C0), and
+      `RecalculateUnits(True, -1, -1, -1)`, the call that closes the attack that dealt it
+      ($5B3E4F). A unit a return brought back keeps what the return left: damage above it is
+      dealt so, and damage below it was healed by one `@Combat@Combatheal(u, held - damage,
+      False, True)`, the Herb Mastery and Regeneration heal ($5BCB0A, $5BCB72; CLAUDE.md, Rulings).
+      A spec's "summoned_damage" is the summoned unit's.
+  "received", [[unit index, kind, value]] (CLAUDE.md, Rulings: received holy bonus and resistance
+      to all): CONVENTION after each `BuildAuraTable`'s clear of `AuraCount` ($5976D9), the
+      entries the off-card providers' `AddtoAuraTable` calls ($5973A4) append to an empty table:
+      each positive value under its kind (1 Holy Bonus, 3 Prayermaster), on the unit's overland
+      tile, with the unit's owner as its owner; `AuraCount` the number of entries. A unit not yet
+      made is skipped.
+  "island", [player] (CLAUDE.md, Rulings: the Wind Walking ally): CONVENTION where
+      `InitIncombatStatus` reaches its participation pass on a water tile ($594ABD), each stated
+      player's side has an island (`CD.DefenderIsland`, `CD.Attackerisland`, the stores a Wind
+      Walking unit of that side makes, $594894, $594906).
 
-Each cast record also carries "request", the index of the spec request it is. CONVENTION a
-request's stated draws that its cast did not draw (its admission refused it, or its effect ended
-before the draw) are reported as "undrawn" instead of halting the run.
+Requests (steps 6 and 11). Every cast's admission is CLAUDE.md's Ruling on the target screen: "In
+CoM2 a request's admission likewise runs the human's cast: `SpellInvalidConditions`, with its cost
+test (C1a) and its test of an overland spell already being cast (O1b) taken as passing, then the
+target screen ... each takes the caster's side's player in place of the 0 the human's cast passes
+as its caster". So `@Uispell@SpellInvalidConditions(sp)` ($6590A4, F853.2.evidence.md) runs first,
+with `Caster` (`[$7084BC]^`) the caster for a combat cast, and CONVENTION its literal player 0 is
+the caster `w`: each call it passes 0 as a player receives `w` (`SIC_PLAYER_ARGS`), and each
+player it reads to compare with 0 (`UnitOwner`, `CityOwner`, `Defender`; `SIC_PLAYER_READS`) is
+read with 0 and `w` exchanged; C1a's cost test ($659106..$65914A, `CanAffordCombatSpell`, whose
+`RangePenalty` reads a fortress city no spec states) is skipped, as passing, and O1b's
+`CurrentCasting` returns 0 ($659531). A cast it refuses reports "SpellInvalidConditions". Then the
+protocol's own admission and effect. A request may also be:
+  "draws" not drawn: CONVENTION a stated draw the cast did not draw (its admission refused it, or
+      its effect ended before the draw) is reported as "undrawn" instead of halting the run.
+  "on_summoned": the request's unit is the summoned one; its "target" names a unit of the spec
+      for the protocol's half-turn assignment only.
+  "if_returned": cast only once a return stored (CLAUDE.md, Rulings: after a return, a request
+      for a spell that can be cast in combat runs again as a combat cast).
+  "kind", a stated stage rather than a plain cast:
+    "undead_marker": the raising's stores of base `EncUndead` and Death Immunity ($5B6718,
+        $5B6744, F867.evidence.md), then `@Units@RecalculateUnit(u)` (CLAUDE.md, Rulings: the
+        CoM2 Undead marker; its admission is the caller's, on a trial).
+    "animated_necromancy": Necromancy's base `EncAnimated` ($5B5B2D) and the raising's stores as
+        above, then `RecalculateUnit`; refused at $5B5A11 on a calculated hero.
+    "animated_dead": the return's overland `EncAnimated` and `EncUndead` stores ($5CD41B,
+        $5CD44B, F856.1.evidence.md), then `RecalculateUnit`; admitted where `GetReviveTargets`'
+        candidate tests ($5BF2EC..$5BF3B0, as `revive_candidate_refusal` reads them) admit the unit
+        for the human, player 0, on its records at this stage.
+    "experience": the unit's "experience" statement, after a Werewolves card's conversion.
+    "summon": the combat summon "spell" of the caster's side (CLAUDE.md, Rulings: Combat
+        Summoned): `SpellInvalidConditions`, then the placement square, then
+        `@Spells@InitializeCombatSpellcasting(sp)` ($5CC49C), whose summon case runs
+        `CombatSummonUnit`. CONVENTION its cost block ($5CC4E3..$5CCA38) and its counter tests
+        ($5CCA72..$5CD05C) are skipped: the Ruling takes the cast as landed and the port makes
+        neither. With "lesser_demon", CONVENTION `CombatSummonUnit`'s test of a Demon Lord caster
+        ($5CC204..$5CC241) is taken as passed (CLAUDE.md, Rulings: the Lesser Demon control). The
+        unit it makes is read after the spec's units.
+    "return": Raise Dead or Animate Dead on the unit (CLAUDE.md, Rulings): where it takes part,
+        it is killed by `Dealdamage(u, TotalHpLeft(u), 0, 0, False)` and `RecalculateUnits(True)`;
+        `SpellInvalidConditions`; the placement square; `SpellTargetUnit` := u (the unit list
+        picks the card's unit); `InitializeCombatSpellcasting(sp)` as above. A refused return
+        leaves the machine as it was before the kill.
+  The placement square (CONVENTION, CLAUDE.md, Rulings: the square a return's caster clicks is one
+  the screen's no-unit arm admits on the caster's half): the first square, x 1..29 outer and y
+  inner, on the caster's half (not x > 11 for the defender, not x < 13 for the attacker) that
+  `@Combat@Isvalidcombattile` admits and `ValidCombatSpellTarget(sp, x, y)` returns 0 or more for,
+  stored in `SpellTargetX`/`SpellTargetY`.
+
+CONVENTION, CLAUDE.md's Ruling that a curse's caster is taken to have been able to target it:
+`@Combat@Cansee(w, u)` ($5B0C30) returns True without running.
+
+CONVENTION, CLAUDE.md's Ruling that a card's unit on water stands in a stack `Checkfordrowning`
+finds seaworthy: `@Overlandmovement@SeaworthyStack`'s return to `Checkfordrowning` ($5F2AA9) is
+True, so no unit drowns.
+
+Each cast record carries "request", the index of the spec request it is.
 
 Usage:
     python tools/caster_preparation_oracle.py spec.json|-
 A JSON list of specs runs as a batch, each from the post-startup machine; the records are read as
-`caster_oracle.py --all-fields` reads them.
+`caster_oracle.py --all-fields` reads them, the summoned unit's last.
 """
 import json
 import os
 import sys
+
+from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EIP, UC_X86_REG_ESP
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import caster_machine  # noqa: E402
@@ -58,61 +125,101 @@ import caster_oracle as co  # noqa: E402
 VERSION = 'com2_1.05.11'
 P_MAXUNITTYPES = 0x708AF8      # pointer to `Maxunittypes`, read by the loader at $628D88
 BUILD_CITY = 1
+COMBAT_CITY_WITH_BUILD_CITY = 2
 PLANE_SIZE_X = co.layout.GAMEDATA_COMPILED['PlaneSizeX']
 PLANE_SIZE_Y = co.layout.GAMEDATA_COMPILED['PlaneSizeY']
 _TILE = co.layout.offsets(co.layout.MAPTILET)
 TILE_LANDTYPE, TILE_ORETYPE, TILE_CORRUPTION = _TILE['LandType'], _TILE['OreType'], _TILE['Corruption']
 
+# `@Uispell@SpellInvalidConditions` (F853.2.evidence.md): the calls that pass the literal player 0
+# in EAX (`xor eax, eax` before each): ownedvortexes, GetReviveTargets (2),
+# HasGlobalEnchantment (C12, O9, O11), CurrentCasting (O1, O1b), Heroesowned, SpellBindingCooldown
+# (2), SpellBindingUses, TreeCast, GetResurrectTargets, DiplomaticContact.
+SIC_PLAYER_ARGS = (0x659152, 0x659362, 0x65938F, 0x6594EB, 0x659517, 0x65952C,
+                   0x659561, 0x659582, 0x659592, 0x6595EA, 0x65965A, 0x659758, 0x659782,
+                   0x6597D1, 0x659811)
+# The instruction after each read of a player that the routine compares with 0: Defender (C3b),
+# UnitOwner (C4, C5, C10, C11, O6), CityOwner (O12).
+SIC_PLAYER_READS = (0x6591B3, 0x659262, 0x6592D8, 0x659442, 0x6594B6, 0x659699, 0x659866)
+SIC_C1A = (0x659106, 0x65914A)  # C1a's `CanAffordCombatSpell` call and test, skipped as passing
+SIC_O1B_RESULT = 0x659531      # after O1b's CurrentCasting: EAX
+# `InitializeCombatSpellcasting`'s blocks skipped (see the module docstring).
+ICS_COST = (0x5CC4E3, 0x5CCA38)
+ICS_COUNTERS = (0x5CCA72, 0x5CD05C)
+DEMON_LORD_TEST = (0x5CC204, 0x5CC247)
+SEAWORTHY_STACK_RESULT = 0x5F2AAE  # `Checkfordrowning`, after `SeaworthyStack` at $5F2AA9
+AURA_CLEARED = 0x5976DB        # `BuildAuraTable`, after `AuraCount := 0` at $5976D9
+P_AURA_COUNT = 0x707FA8
+P_AURA_TABLE = 0x709BF4        # `array[1..10000] of {plane, x, y, kind, value, owner}`, dwords
+AURA_STRIDE = 0x18
+PARTICIPATION_PASS = 0x594ABD  # `InitIncombatStatus`'s water test before its participation pass
+CD_ISLAND = {'defender': co.layout.COMBATDATA_COMPILED['DefenderIsland'],
+             'attacker': co.layout.COMBATDATA_COMPILED['Attackerisland']}
+ENC_UNDEAD = 5                 # MASTER.CAS `EncUndead`
+ENC_ANIMATED = 50              # MASTER.CAS `EncAnimated`
+SP_ANIMATE_DEAD = 195
+COMBAT_SIDE = 29
+DEAD_FIELDS = ('Totaldamage', 'Irrecoverabledamage', 'Undeaddamage')
+
+
+def signed(v):
+    v &= 0xFFFFFFFF
+    return v - (1 << 32) if v & 0x80000000 else v
+
 
 class PreparationOracle(co.Oracle):
     def __init__(self, m, version):
         super().__init__(m, version)
-        self.terror_hook = m.hook_code(
-            co.TERROR_ROLL_RETURN, lambda uc, *a: uc.reg_write(co.UC_X86_REG_EAX, 0))
+        self.hooks = []
+        # CLAUDE.md, Rulings: a curse's caster was able to target it.
+        self.hook(m.sym.addr('@Combat@Cansee'), self.cansee)
+        # CLAUDE.md, Rulings: the card's unit on water stands in a seaworthy stack.
+        self.hook(SEAWORTHY_STACK_RESULT, lambda uc, *a: uc.reg_write(
+            UC_X86_REG_EAX, (uc.reg_read(UC_X86_REG_EAX) & ~0xFF) | 1))
+        self.summoned = None
+        self.returned = set()
+        self.saved_sections = {}
+        self.slots_by_index = {}
+
+    def hook(self, addr, callback):
+        h = self.m.hook_code(addr, callback)
+        self.hooks.append(h)
+        return h
+
+    def drop_hook(self, h):
+        self.m.uc.hook_del(h)
+        self.hooks.remove(h)
 
     def run(self, spec):
         self.spec = spec
-        return super().run(spec)
+        if spec.get('received'):
+            self.hook(AURA_CLEARED, self.received)
+        if spec.get('island'):
+            self.hook(PARTICIPATION_PASS, self.island)
+        slots = super().run(spec)
+        return slots + ([self.summoned] if self.summoned else [])
 
-    def make_units(self, units):
-        self.units_ini(self.spec.get('units_ini'))
-        if self.spec.get('build_city'):
-            self.build_city(self.spec['build_city'])
-        slots = []
-        for k, u in enumerate(units):
-            if not u.get('built'):
-                slots += super().make_units([u])
-                continue
-            self.call('@Units@Newunitfromcity', eax=BUILD_CITY, edx=self.template(u['type']), ecx=0)
-            slot = self.maxunits()
-            if co.read_field(self.m, self.base(slot), 'owner') != co.num(u.get('owner', 0)):
-                raise SystemExit(f'unit {k}: the building city is not its owner\'s')
-            co.write_fields(self.m, self.base(slot), {
-                'plane': co.num(u.get('plane', co.DEFAULT_TILE[0])),
-                'overlandx': co.num(u.get('x', co.DEFAULT_TILE[1])),
-                'overlandy': co.num(u.get('y', co.DEFAULT_TILE[2]))}, co.UNIT_FIELDS, f'unit {k}')
-            self.trace.append(f'CONVENTION unit {k} (slot {slot}): moved from the city to its tile')
-            if u.get('record'):
-                co.write_fields(self.m, self.base(slot), u['record'], co.UNIT_FIELDS, f'unit {k}')
-            slots.append(slot)
-        for k, (u, slot) in enumerate(zip(units, slots)):
-            if u.get('experience') is not None:
-                co.write_fields(self.m, self.base(slot), {'experience': co.num(u['experience'])},
-                                co.UNIT_FIELDS, f'unit {k}')
-                self.trace.append(f'CONVENTION unit {k} (slot {slot}): experience {u["experience"]}')
-                self.call('@Units@UnitEXPToLevel', eax=slot)
-        return slots
+    # The map, then the build city, then the combat city in slot 2.
+    def map(self, spec, units):
+        super().map(spec, units)
+        if spec.get('build_city'):
+            self.build_city(spec['build_city'])
+
+    def city(self, c):
+        if not self.spec.get('build_city'):
+            return super().city(c)
+        co.CITY_SLOT = COMBAT_CITY_WITH_BUILD_CITY
+        self.trace.append(f'CONVENTION the combat city is city {co.CITY_SLOT}')
+        return super().city(c)
 
     def build_city(self, c):
-        if self.spec.get('city') is not None:
-            raise SystemExit('build_city: the spec also states a city')
         m = self.m
         plane, x, y = co.num(c['plane']), co.num(c['x']), co.num(c['y'])
         m.w32(self.gd + co.MAXCITIES, BUILD_CITY)
         self.call('@City@EmptyCitySlot', eax=BUILD_CITY)
-        co.write_fields(m, self.city_base(), {'plane': plane, 'x': x, 'y': y,
-                                              'Owner': co.num(c['owner']), 'Race': co.num(c['race'])},
-                        co.CITY_FIELDS, 'build city')
+        base = self.gd + co.CITIES + BUILD_CITY * co.CITY_STRIDE
+        co.write_fields(m, base, {'plane': plane, 'x': x, 'y': y, 'Owner': co.num(c['owner']),
+                                  'Race': co.num(c['race'])}, co.CITY_FIELDS, 'build city')
         for ce, owner in c.get('enchantments', {}).items():
             self.call('@Castercore@SetCityEnchantmentOwner', eax=BUILD_CITY, edx=co.num(ce),
                       ecx=co.num(owner))
@@ -149,13 +256,142 @@ class PreparationOracle(co.Oracle):
         finally:
             self.m.w32(cell, top)
 
+    def make_units(self, units):
+        self.units_ini(self.spec.get('units_ini'))
+        slots = []
+        for k, u in enumerate(units):
+            if not u.get('built'):
+                slots += super().make_units([u])
+                self.slots_by_index[k] = slots[-1]
+                continue
+            self.call('@Units@Newunitfromcity', eax=BUILD_CITY, edx=self.template(u['type']), ecx=0)
+            slot = self.maxunits()
+            if co.read_field(self.m, self.base(slot), 'owner') != co.num(u.get('owner', 0)):
+                raise SystemExit(f'unit {k}: the building city is not its owner\'s')
+            co.write_fields(self.m, self.base(slot), {
+                'plane': co.num(u.get('plane', co.DEFAULT_TILE[0])),
+                'overlandx': co.num(u.get('x', co.DEFAULT_TILE[1])),
+                'overlandy': co.num(u.get('y', co.DEFAULT_TILE[2]))}, co.UNIT_FIELDS, f'unit {k}')
+            self.trace.append(f'CONVENTION unit {k} (slot {slot}): moved from the city to its tile')
+            if u.get('record'):
+                co.write_fields(self.m, self.base(slot), u['record'], co.UNIT_FIELDS, f'unit {k}')
+            slots.append(slot)
+            self.slots_by_index[k] = slot
+        for k, (u, slot) in enumerate(zip(units, slots)):
+            if u.get('experience') is not None:
+                self.experience(slot, u['experience'])
+        return slots
+
+    def experience(self, slot, xp):
+        co.write_fields(self.m, self.base(slot), {'experience': co.num(xp)}, co.UNIT_FIELDS,
+                        f'slot {slot}')
+        self.trace.append(f'CONVENTION slot {slot}: experience {xp}')
+        self.call('@Units@UnitEXPToLevel', eax=slot)
+
+    # Hooks -------------------------------------------------------------------------------------
+    def cansee(self, uc, *a):
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        uc.reg_write(UC_X86_REG_EAX, 1)
+        uc.reg_write(UC_X86_REG_EIP, self.m.u32(esp))
+        uc.reg_write(UC_X86_REG_ESP, esp + 4)
+
+    def received(self, uc, *a):
+        m = self.m
+        table = m.u32(P_AURA_TABLE)
+        n = 0
+        for index, kind, value in self.spec['received']:
+            slot = self.slots_by_index.get(index)
+            if slot is None or slot > self.maxunits() or value <= 0:
+                continue
+            b = self.base(slot)
+            entry = [co.read_field(m, b, 'plane'), co.read_field(m, b, 'overlandx'),
+                     co.read_field(m, b, 'overlandy'), kind, value,
+                     co.read_field(m, self.units(slot), 'owner')]
+            n += 1
+            for j, v in enumerate(entry):
+                m.w32(table + (n - 1) * AURA_STRIDE + 4 * j, v)
+        m.w32(m.u32(P_AURA_COUNT), n)
+
+    def island(self, uc, *a):
+        cd = self.g(co.P_COMBAT_STATE)
+        for player in self.spec['island']:
+            for cell, pointer in (('defender', co.P_DEFENDER), ('attacker', co.P_ATTACKER)):
+                if signed(self.m.u32(self.g(pointer))) == player:
+                    self.m.write(cd + CD_ISLAND[cell], b'\1')
+
+    # SpellInvalidConditions, judged for the caster `w` (see the module docstring).
+    def invalid_conditions(self, sp, w):
+        uc = self.m.uc
+        hooks = []
+
+        def player_arg(uc, *a):
+            uc.reg_write(UC_X86_REG_EAX, w & 0xFFFFFFFF)
+
+        def player_read(uc, *a):
+            v = signed(uc.reg_read(UC_X86_REG_EAX))
+            uc.reg_write(UC_X86_REG_EAX, (w if v == 0 else 0 if v == w else v) & 0xFFFFFFFF)
+        try:
+            hooks += [self.hook(a, player_arg) for a in SIC_PLAYER_ARGS]
+            hooks += [self.hook(a, player_read) for a in SIC_PLAYER_READS]
+            hooks.append(self.hook(SIC_C1A[0], lambda uc, *a: uc.reg_write(UC_X86_REG_EIP,
+                                                                          SIC_C1A[1])))
+            hooks.append(self.hook(SIC_O1B_RESULT, lambda uc, *a: uc.reg_write(UC_X86_REG_EAX, 0)))
+            return bool(self.call('@Uispell@SpellInvalidConditions', eax=sp) & 0xFF)
+        finally:
+            for h in hooks:
+                self.drop_hook(h)
+
+    def initialize_combat_spellcasting(self, sp, lesser_demon=False):
+        jumps = [ICS_COST, ICS_COUNTERS] + ([DEMON_LORD_TEST] if lesser_demon else [])
+        hooks = [self.hook(a, lambda uc, *x, to=to: uc.reg_write(UC_X86_REG_EIP, to))
+                 for a, to in jumps]
+        try:
+            self.call('@Spells@InitializeCombatSpellcasting', eax=sp)
+        finally:
+            for h in hooks:
+                self.drop_hook(h)
+
+    def placement(self, sp, w):
+        attacker, defender = signed(self.m.u32(self.g(co.P_ATTACKER))), signed(self.m.u32(self.g(co.P_DEFENDER)))
+        for x in range(1, COMBAT_SIDE + 1):
+            if (defender == w and x > 11) or (attacker == w and x < 13):
+                continue
+            for y in range(1, COMBAT_SIDE + 1):
+                if not self.call('@Combat@Isvalidcombattile', eax=x, edx=y) & 0xFF:
+                    continue
+                if signed(self.call('@Spelltargeting@ValidCombatSpellTarget', eax=sp, edx=x, ecx=y)) < 0:
+                    continue
+                self.set_global(co.P_SPELL_TARGET_X, x)
+                self.set_global(co.P_SPELL_TARGET_Y, y)
+                return (x, y)
+        return None
+
+    # Requests ----------------------------------------------------------------------------------
     def request(self, k, r, slots, stage):
+        if r.get('if_returned') and not self.returned:
+            return
+        if r.get('on_summoned'):
+            if self.summoned is None:
+                return
+            slots = list(slots)
+            slots[co.num(r['target'])] = self.summoned
         n = len(self.casts)
         try:
+            if r.get('kind'):
+                self.stated(k, r, slots, stage)
+                return
+            sp, name = self.spell(r['spell'])
+            w = co.num(r['caster'])
+            if stage == 'combat':
+                self.set_global(co.P_CASTER, w)
+            if not self.invalid_conditions(sp, w):
+                self.casts.append({'spell': sp, 'name': name, 'stage': stage,
+                                   'target': co.num(r['target']), 'admission': None,
+                                   'refused': 'SpellInvalidConditions', 'draws': [],
+                                   'undrawn': r.get('draws', []), 'target_base_writes': {}})
+                return
             super().request(k, r, slots, stage)
         except SystemExit as err:
-            # A stated draw the cast did not draw: its admission refused it, or its effect stored
-            # before drawing (a resisted curse). CONVENTION the draw is dropped, not a halt.
             if len(self.casts) == n or 'stated draws were not drawn' not in str(err):
                 raise
             cast = self.casts[n]
@@ -165,25 +401,101 @@ class PreparationOracle(co.Oracle):
             if len(self.casts) > n:
                 self.casts[n]['request'] = k
 
+    def stated(self, k, r, slots, stage):
+        m, kind = self.m, r['kind']
+        u = slots[co.num(r['target'])]
+        cast = {'kind': kind, 'stage': stage, 'target': co.num(r['target']), 'refused': None,
+                'target_base_writes': {}}
+        self.casts.append(cast)
+        before = co.read_record(m, self.base(u))
+        if kind in ('undead_marker', 'animated_necromancy'):
+            if kind == 'animated_necromancy' and co.read_field(m, self.units(u), 'ishero'):
+                cast['refused'] = '$5B5A11 hero'
+            else:
+                flags = {ENC_UNDEAD: 1}
+                if kind == 'animated_necromancy':
+                    flags[ENC_ANIMATED] = 1
+                co.write_fields(m, self.base(u), {'EnchantmentFlags': flags, 'deathimmunity': 1},
+                                co.UNIT_FIELDS, kind)
+                self.call('@Units@RecalculateUnit', eax=u)
+        elif kind == 'animated_dead':
+            c, b = self.units(u), self.base(u)
+            refusal = ('$5BF2EC hero' if co.read_field(m, c, 'ishero')
+                       else '$5BF31E combat summoned' if co.read_field(m, b, 'combatsummoned')
+                       else '$5BF350 Undead' if co.read_field(m, c, 'EnchantmentFlags').get(ENC_UNDEAD)
+                       else None if co.read_field(m, c, 'owner') == 0
+                       else '$5BF3B0 Magic Immune' if co.read_field(m, c, 'magicimmunity') else None)
+            if refusal:
+                cast['refused'] = refusal
+            else:
+                co.write_fields(m, b, {'OverlandEnchantmentFlags': {ENC_ANIMATED: 1, ENC_UNDEAD: 1}},
+                                co.UNIT_FIELDS, kind)
+                self.call('@Units@RecalculateUnit', eax=u)
+        elif kind == 'experience':
+            self.experience(u, r['experience'])
+        elif kind == 'summon':
+            sp, w = co.num(r['spell']), co.num(r['caster'])
+            self.set_global(co.P_CASTER, w)
+            if not self.invalid_conditions(sp, w):
+                cast['refused'] = 'SpellInvalidConditions'
+            elif self.placement(sp, w) is None:
+                cast['refused'] = 'no placement square'
+            else:
+                self.m.write(self.g(co.P_HAD_EFFECT), b'\0')
+                self.initialize_combat_spellcasting(sp, bool(r.get('lesser_demon')))
+                self.summoned = self.maxunits()
+                cast['slot'] = self.summoned
+        elif kind == 'return':
+            sp, w = co.num(r['spell']), co.num(r['caster'])
+            start = m.snapshot()
+            b = self.base(u)
+            if co.read_field(m, b, 'incombat') and not co.read_field(m, b, 'dead'):
+                hp = signed(self.call('@Units@TotalHpLeft', eax=u))
+                self.call('@Combat@Dealdamage', eax=u, edx=hp, ecx=0, stack=[0, 0])
+                self.recalculate(True)
+            self.set_global(co.P_CASTER, w)
+            if not self.invalid_conditions(sp, w):
+                cast['refused'] = 'SpellInvalidConditions'
+            elif self.placement(sp, w) is None:
+                cast['refused'] = 'no placement square'
+            if cast['refused']:
+                m.restore(start)
+                return
+            self.set_global(co.P_TARGET, u)
+            self.initialize_combat_spellcasting(sp)
+            self.returned.add(u)
+        else:
+            raise SystemExit(f'request {k}: no stated kind {kind!r}')
+        after = co.read_record(m, self.base(u))
+        cast['target_base_writes'] = {f: [before[f], after[f]] for f in before if before[f] != after[f]}
+
+    # Step 12b ----------------------------------------------------------------------------------
     def click_records(self, units, slots):
         super().click_records(units, slots)
+        targets = [(slot, u['damage']) for u, slot in zip(units, slots) if 'damage' in u]
+        if self.summoned is not None and 'summoned_damage' in self.spec:
+            targets.append((self.summoned, self.spec['summoned_damage']))
         dealt = False
-        for k, (u, slot) in enumerate(zip(units, slots)):
-            if 'damage' not in u:
-                continue
-            held = {f: co.read_field(self.m, self.base(slot), f)
-                    for f in ('Totaldamage', 'Irrecoverabledamage', 'Undeaddamage')}
-            if any(held.values()):
-                co.write_fields(self.m, self.base(slot), {f: 0 for f in held}, co.UNIT_FIELDS,
-                                f'unit {k}')
-                self.trace.append(f'CONVENTION unit {k} (slot {slot}): held damage {held} cleared')
+        for slot, damage in targets:
+            b = self.base(slot)
+            held = {f: co.read_field(self.m, b, f) for f in DEAD_FIELDS}
+            if slot in self.returned:
+                if held['Totaldamage'] > damage:
+                    self.call('@Combat@Combatheal', eax=slot, edx=held['Totaldamage'] - damage, ecx=0,
+                              stack=[1])
+                    dealt = True
+                    continue
+                damage -= held['Totaldamage']
+            elif any(held.values()):
+                co.write_fields(self.m, b, {f: 0 for f in held}, co.UNIT_FIELDS, f'slot {slot}')
+                self.trace.append(f'CONVENTION slot {slot}: held damage {held} cleared')
                 dealt = True
-            if not u['damage']:
+            if damage <= 0:
                 continue
-            if not co.read_field(self.m, self.base(slot), 'incombat'):
-                self.trace.append(f'unit {k} (slot {slot}): not in combat, no damage dealt')
+            if not co.read_field(self.m, b, 'incombat'):
+                self.trace.append(f'slot {slot}: not in combat, no damage dealt')
                 continue
-            self.call('@Combat@Dealdamage', eax=slot, edx=co.num(u['damage']), ecx=0, stack=[0, 0])
+            self.call('@Combat@Dealdamage', eax=slot, edx=damage, ecx=0, stack=[0, 0])
             dealt = True
         if dealt:
             self.recalculate(True)
@@ -193,14 +505,16 @@ def run(spec, start):
     m, snap = start
     m.restore(snap)
     o = PreparationOracle(m, VERSION)
-    o.saved_sections = {}
+    slot0 = co.CITY_SLOT
     try:
         slots = o.run(spec)
     except (caster_machine.Halt, SystemExit) as err:
         return {'protocol': o.trace, 'casts': o.casts, 'error': f'{type(err).__name__}: {err}'}
     finally:
-        m.uc.hook_del(o.random_hook)
-        m.uc.hook_del(o.terror_hook)
+        co.CITY_SLOT = slot0
+        o.unhook()
+        for h in list(o.hooks):
+            o.drop_hook(h)
         for c in o.casts:
             c.pop('_draws', None)
         table = m.win.ini['units.ini']
