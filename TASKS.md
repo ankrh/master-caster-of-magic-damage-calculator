@@ -17,7 +17,7 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Row 1 checks the port against the game, 2 is performance and 3–6 polish it.
+Row 1 checks the port against the game, 2 is performance and 3–5 polish it.
 
 | # | Subtask | Next outcome |
 |---|---|---|
@@ -26,7 +26,6 @@ Row 1 checks the port against the game, 2 is performance and 3–6 polish it.
 | 3 | **F862** | CoM2 control descriptions. Category: documentation. |
 | 4 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
 | 5 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 6 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -186,13 +185,6 @@ the means terminal, the melee matrix with Haste on both takes about 17 s (CoM 1:
 all of it Life Steal attackers (Death Knights, Wraiths): each heal state after the first strike
 is its own key for the Haste repeat. Measure first whether storing each repeat entry's damage and
 heal marginals separately, or narrowing the frontier rows to the words later steps read, pays.
-
-## F886 — `UntargetedSpell`
-
-Approved 2026-11-04 by the user in conversation. Category: **binary reconstruction**. Low
-priority. `@Spelltargeting@UntargetedSpell` (`$0053D6E0..$0053D808`) by Method B, so the request
-runner's test (`UntargetedCombatGlobal`, `native/caster/`) is the whole routine rather than its
-group-10 test (`$0053D76F`).
 
 ## F887 — "no effect" marks on ignored Weapon and Armor
 

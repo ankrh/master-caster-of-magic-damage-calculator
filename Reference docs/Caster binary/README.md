@@ -242,6 +242,7 @@ This is a navigation and evidence index, not a status register; open work is in 
 | F857.1 | [`F857.1.evidence.md`](./F857.1.evidence.md) | Complete `CombatEndTurn` (per-turn reset, immobilisers, Terror cower roll, Mana Leak, web, Confusion, healing), `UnitCombatMovesLeft`, `CGADEnemy`, and a census of every compiled `combatmovesleft` store |
 | F857.4 | [`F857.4.evidence.md`](./F857.4.evidence.md) | Census of compiled terrain-class tests (`CD.Terrain`, `GD.Map`, `IsNonlandTile`) on the stat, admission and attack paths, with each no-rule answer; complete `Checkfordrowning` and `SeaworthyStack`, and a second derivation of the node counters and `Counterroll` (also in F856.5) |
 | F897 | [`F897.evidence.md`](./F897.evidence.md) | Complete `@Map@NodeAuraType`, `RecalculateUnits`' node-aura block `$005A25F0..$005A273C`, `IsChaosUnit`, `ChaosChannel`, `applynodeaura` and `CombatInitialize`; each unit reads its own persistent tile's aura, `CombatNode` has no reader, the realm and race admission per value (Method B) |
+| F886 | [`F886.evidence.md`](./F886.evidence.md) | Complete `@Spelltargeting@UntargetedSpell`: its eight tests (groups 0, 9 and 10, a bit set, two `AITURN` ids and two subtract chains, one gated on `Iscombat`), the per-spell result, and an emulator check against the CoM2 port's group-10 test (Method B) |
 
 ## F250.2 modern cast-store reconciliation
 
