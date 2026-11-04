@@ -384,6 +384,6 @@ function main() {
   print(report, args, all);
 }
 
-module.exports = { compareFixture, specOf };
+module.exports = { compareFixture, specOf, layoutName };
 
 if (require.main === module) main();

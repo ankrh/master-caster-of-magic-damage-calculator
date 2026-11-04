@@ -1,4 +1,4 @@
-// INSTRUMENT: DOS combination sweep (MoM 1.31, MoM CP 1.60, CoM 1), seeded cases that mark many effects at once, each compared with the build's executable by both DOS instruments. Read by whoever runs a sweep row (F792, F821) and diagnoses its disagreements.
+// INSTRUMENT: combination sweep (MoM 1.31, MoM CP 1.60, CoM 1, CoM2), seeded cases that mark many effects at once, each compared with the build's executable: a DOS build's by both DOS instruments, CoM2's by both Caster instruments. Read by whoever runs a sweep row (F792, F821, F861) and diagnoses its disagreements.
 'use strict';
 
 // Each case is a fixture-shaped object (the preset applier's input, `presetToCardState`) added
@@ -7,13 +7,21 @@
 // tools/oracle_compare.js (`compareFixtures`), and its attack distributions by tools/attack_compare.js
 // (`compareFixture`, auto mode, enumeration bounded by --seconds, then sampled --samples times
 // with --oracle-seed as its --seed, that tool's defaults where not given).
+// A CoM2 case's records and admissions are compared by tools/caster_records_compare.js
+// (`compareFixtures`), and its click by tools/caster_attack_compare.js (`compareFixture`, the same
+// options): the click stated to Caster.exe with the records the port's preparation leaves, and the
+// records the click leaves.
 //
 // The marks are the build's control table's rows (`CONTROL_TABLES`): on each side its requests,
 // curses included, its mutation, wizard globals, retort, received bonuses, ally and summon rows,
-// and on a custom side its innate abilities and DOS special flags; in the globals, the global
+// and on a custom side its innate abilities and DOS special flags; in CoM2, whose panel rows are all
+// of one kind, a row the roster record states is a custom side's innate ability and the others are
+// the card's own, a select row (Discipline, Animated earlier) a mark per value; in the globals, the global
 // requests and settings, each select setting by value, each number setting NUM_GLOBALS names by
 // value, and each side's City position by value. A side is a non-hero roster unit or a custom
-// unit with random numbers, a Level the support table ports, Weapon and Damage Taken.
+// unit with random numbers, a Level the support table ports, Weapon and Damage Taken. A CoM2
+// custom unit draws its To hit, To block and one of the modern attack channels, and a numeric
+// innate ability its strength (NUM_ABILITIES).
 //
 // Two kinds of case, in this order:
 //   - covering: each is the best of CANDIDATES random cases, each starting from a pair of marks no
@@ -33,7 +41,8 @@
 //
 // A case the applier refuses is reported as invalid, with its reason. The run stops starting new
 // cases once --hours has passed; a case in flight finishes. Cases, results and the summary are
-// written to --out (default ~/.cache/dos-combination-sweep/<version>/seed-<seed>); the attack
+// written to --out (default ~/.cache/dos-combination-sweep/<version>/seed-<seed>, for CoM2
+// ~/.cache/caster-combination-sweep/<version>/seed-<seed>); the attack
 // oracle's cache (attack_compare.js) makes a rerun of the same seed resume.
 //
 // A sampled attack comparison flags any bin past its limit, so over many sampled cases a few
@@ -67,7 +76,7 @@
 // --plan generates the cases and prints the coverage after each tenth of them, without
 // running any; with --out, it also writes cases.json there.
 //
-// Usage: node tools/combination_sweep.js --version mom_1.31|mom_cp_1.60.00|com_6.08
+// Usage: node tools/combination_sweep.js --version mom_1.31|mom_cp_1.60.00|com_6.08|com2_1.05.11
 //          [--seed N] [--cases N] [--heavy N] [--hours H]
 //          [--seconds S] [--samples N] [--oracle-seed S] [--roster-share X] [--ranged-share X]
 //          [--city-share X]
@@ -75,7 +84,8 @@
 //          [--background-marks LO,HI] [--fragile-share X] [--anchor NAME]
 //          [--roster-unit NAME [--roster-unit-share X]] [--replay DIR] [--out DIR]
 //          [--cache DIR | --no-cache] [--plan]
-// Requires python with unicorn on PATH (see tools/oracle.py).
+// Requires python with unicorn on PATH (see tools/oracle.py), and for CoM2 numpy
+// (tools/caster_attack_oracle.py).
 
 const fs = require('fs');
 const os = require('os');
@@ -84,6 +94,8 @@ const { prepareRealm } = require('./preset_evaluation');
 const { bindings } = require('./calculator_sources');
 const { versionOption, useRealm, compareFixtures } = require('./oracle_compare');
 const { compareFixture } = require('./attack_compare');
+const casterAttack = require('./caster_attack_compare');
+const casterRecords = require('./caster_records_compare');
 
 // The oracle seeds a sampled disagreement is re-sampled with: the first that is not the run's.
 const RECHECK_SEEDS = ['1', '2'];
@@ -96,7 +108,8 @@ const RECEIVED_BONUSES = [1, 2, 3, 5, 10];
 const CUSTOM_RANGES = { figs: [1, 8], atk: [0, 10], def: [0, 8], res: [0, 10], hp: [1, 12],
   rtb: [1, 8] };
 const TO_HIT = [-20, -10, 0, 10, 20, 30];
-const MAX_DISTANCE = 6;
+const MAX_DISTANCE = 6;            // CoM2: its ladder's slope reaches past 6 (distPenaltyCoM2_16)
+const MAX_DISTANCE_COM2 = 10;
 const ADJACENT_SHOT = 0.15;       // --ranged-share: the share of ranged clicks made at distance 1
 // A roster unit's ranged attack the Ranged attack control can click with (`units_mom.js`).
 const CLICK_RANGED = /^(Missile|Boulder|Magic)/;
@@ -139,7 +152,19 @@ const ANCHOR_SETS = {
 // The number globals the sweep draws, each a mark per value: CoM 1's holder counts, Chaos Surge
 // 1..5 (CLAUDE.md, *Rulings*: "how many players hold Chaos Surge, 0 to 5") and Eternal Night's other
 // holders 1..3 (its field's range).
-const NUM_GLOBALS = { chaosSurge: [1, 5], eternalNightOthers: [1, 3] };
+// CoM2's, each 1..3 of its wider counts (CLAUDE.md, *Rulings*: 0 to 14, others 0 to 12).
+const NUM_GLOBALS_BY_VERSION = {
+  'com2_1.05.11': { chaosSurge: [1, 3], blazingEyes: [1, 3], eternalNightOthers: [1, 3] },
+};
+const NUM_GLOBALS_DOS = { chaosSurge: [1, 5], eternalNightOthers: [1, 3] };
+// CoM2: a numeric ability's strength, by control type: a `numcheck` (the touches and gazes, Life
+// Steal, Exorcise, Destruction) its resistance modifier, a `num` (Poison, Doom Gaze, Holy Bonus,
+// Resistance to All) its strength.
+const NUM_ABILITIES = { numcheck: [-5, 0], num: [1, 5] };
+const MODERN_CHANNELS = ['thrown', 'fireBreath', 'lightningBreath'];
+const MODERN_CHANNEL_TYPE = { thrown: 'thrown', fireBreath: 'fire', lightningBreath: 'lightning' };
+const MODERN_RANGED_TYPES = ['missile', 'boulder', 'magic', 'magic_lightning'];
+const TO_BLOCK = [-10, 0, 0, 10, 20];
 const FOCUS_ATTACKS = 0.6;        // --focus: a custom side's share with a thrown, breath or gaze
 const FRAGILE_LEFT = 0.3;         // --fragile-share: the most of its total HP a fragile side keeps
 
@@ -165,13 +190,37 @@ function generator(seed) {
 function markUniverse(core) {
   const marks = [];
   for (const row of core.CONTROL_TABLES[core.version]) {
+    // CoM2's panel rows: an innate ability where the roster record states the row, the card's own
+    // otherwise; a select row's mark is one of its values, a numeric ability's carries its type.
+    if (core.modern && row.kind === 'unportedPanel') {
+      const def = core.abilityUiDefs().find(d => core.cardStateAbilityUiKey(d) === row.key);
+      if (!def) throw new Error(`markUniverse: no ability control ${row.key}`);
+      const customOnly = core.rosterRecordStatesAbility(def, core.version);
+      for (const side of ['a', 'b']) {
+        if (def.type === 'select') {
+          for (const [value] of def.options.slice(1)) {
+            marks.push({ id: `${side}.${row.key}=${value}`, side, key: row.key, kind: 'panel', value,
+              customOnly });
+          }
+        } else {
+          marks.push({ id: `${side}.${row.key}`, side, key: row.key, kind: 'panel', customOnly,
+            numeric: def.type === 'bool' ? undefined : def.type });
+        }
+      }
+      continue;
+    }
+    // A CoM2 global row the support table does not execute (Node aura, Chaos Conjunction) would
+    // only make the case pending; the Ranged attack distance is drawn with the Ranged attack.
+    if (core.modern && row.kind === 'unportedGlobal' && row.key !== 'rangedCheck'
+      && !core.supportTable(core.version).requests.includes(row.key)) continue;
     if (['request', 'mutation', 'wizardGlobal', 'retort', 'receivedBonus', 'ally', 'summon',
       'perSide', 'innate', 'specialFlag'].includes(row.kind)) {
       for (const side of ['a', 'b']) {
         marks.push({ id: `${side}.${row.key}`, side, key: row.key, kind: row.kind,
           customOnly: row.kind === 'innate' || row.kind === 'specialFlag' });
       }
-    } else if (row.kind === 'globalRequest' || row.kind === 'global') {
+    } else if (row.kind === 'globalRequest' || row.kind === 'global'
+      || (core.modern && row.kind === 'unportedGlobal')) {
       if (row.key === 'rangedDist') continue;            // drawn with rangedCheck
       const field = core.globalField(row.key);
       // `city`: 'states' for a mark that states a city on the square (`GLOBAL_FIELDS`' city rows).
@@ -184,9 +233,9 @@ function markUniverse(core) {
           marks.push({ id: `g.${row.key}=${value}`, side: null, key: row.key, kind: row.kind, value,
             city });
         }
-      } else if (field.type === 'num' && NUM_GLOBALS[row.key]) {
-        const [lo, hi] = NUM_GLOBALS[row.key];
-        if (lo < Math.max(1, field.min) || hi > field.max) {
+      } else if (field.type === 'num' && core.numGlobals[row.key]) {
+        const [lo, hi] = core.numGlobals[row.key];
+        if (lo < Math.max(1, field.min ?? 0) || hi > (field.max ?? Infinity)) {
           throw new Error(`markUniverse: NUM_GLOBALS ${row.key} ${lo}..${hi} is outside its field`);
         }
         for (let value = lo; value <= hi; value++) {
@@ -219,13 +268,16 @@ const pick = (rand, list) => list[Math.floor(rand() * list.length)];
 function drawUnit(rand, core, draw, ranged, roster, pinned = false) {
   // The Levels the build's support table ports (`DOS_SUPPORT_TABLES`): CoM 1's control also offers
   // Ultra Elite and Champion, which its table names unsupported.
-  const ported = core.dosSupportTable(core.version).level;
+  // CoM2's support table (`casterSupportTable`) likewise names the Levels it ports, and its
+  // Weapon and Armor values.
+  const table = core.supportTable(core.version);
+  const ported = table.level;
   const levels = core.fieldValues(core.cardField('level'), core.version).filter(l => l in ported);
-  const weapons = core.fieldValues(core.cardField('weapon'));
+  const weapons = core.modern ? table.weapon : core.fieldValues(core.cardField('weapon'));
   const unit = { level: pick(rand, levels), weapon: pick(rand, weapons) };
   // The Armor values the table ports, drawn only where it ports more than Normal (CoM 1's
   // Orihalcon), so that the other builds' draws are unchanged.
-  const armors = core.dosSupportTable(core.version).armor;
+  const armors = table.armor;
   unit.armor = armors.length > 1 ? pick(rand, armors) : 'normal';
   if (pinned) {
     unit.unitName = draw.rosterUnit.name;
@@ -236,6 +288,26 @@ function drawUnit(rand, core, draw, ranged, roster, pinned = false) {
     const record = pick(rand, deck.filter(u => (draw.usage.get(u.name) || 0) === least));
     unit.unitName = record.name;
     unit.total = record.figures * record.hp;
+  } else if (core.modern) {
+    for (const [key, range] of Object.entries(CUSTOM_RANGES)) {
+      if (key !== 'rtb') unit[key] = int(rand, range);
+    }
+    if (draw.focus) unit.figs = int(rand, [2, CUSTOM_RANGES.figs[1]]);
+    unit.hitChance = pick(rand, TO_HIT);
+    unit.toBlkMod = pick(rand, TO_BLOCK);
+    // One modern attack channel: a ranged one the control clicks with, or for a melee click none
+    // (at 0.4) or a thrown or breath channel.
+    const strength = int(rand, CUSTOM_RANGES.rtb);
+    unit.modernAttacks = {};
+    if (ranged || (!draw.focus && rand() < 0.2)) {
+      unit.modernAttacks.ranged = { strength, type: pick(rand, MODERN_RANGED_TYPES) };
+    } else if (draw.focus ? rand() < FOCUS_ATTACKS : rand() >= 0.4) {
+      const channel = pick(rand, MODERN_CHANNELS);
+      unit.modernAttacks[channel] = { strength, type: MODERN_CHANNEL_TYPE[channel] };
+    }
+    unit.identity = { baseRace: pick(rand, core.versionBaseRaces(core.version)),
+      baseFantastic: rand() < 0.3 };
+    unit.total = unit.figs * unit.hp;
   } else {
     for (const [key, range] of Object.entries(CUSTOM_RANGES)) unit[key] = int(rand, range);
     // A focused run's custom units have several figures, and most melee ones a thrown, breath or
@@ -302,7 +374,10 @@ function fixture(core, rand, units, marks, ranged) {
     const u = units[side];
     const card = { level: u.level, weapon: u.weapon, armor: u.armor, dmg: u.dmg, abilities: {} };
     if (u.unitName) preset[`${side}UnitName`] = u.unitName;
-    else {
+    else if (core.modern) {
+      for (const key of ['figs', 'atk', 'def', 'res', 'hp', 'hitChance', 'toBlkMod', 'modernAttacks',
+        'identity']) card[key] = u[key];
+    } else {
       for (const key of [...Object.keys(CUSTOM_RANGES), 'toHitMod', 'rtbType', 'identity']) {
         card[key] = u[key];
       }
@@ -312,6 +387,8 @@ function fixture(core, rand, units, marks, ranged) {
       if (m.kind === 'position') card.cityPosition = m.value;
       else if (m.kind === 'receivedBonus') card.abilities[m.key] = pick(rand, RECEIVED_BONUSES);
       else if (m.kind === 'specialFlag') flags[m.key] = true;
+      else if (m.value !== undefined) card.abilities[m.key] = m.value;
+      else if (m.numeric) card.abilities[m.key] = int(rand, NUM_ABILITIES[m.numeric]);
       else card.abilities[m.key] = true;
     }
     // An innate control that shares its key with a request control is stated beside it, as the
@@ -319,7 +396,7 @@ function fixture(core, rand, units, marks, ranged) {
     for (const key of Object.keys(card.abilities)) {
       if (TWINNED.has(key)) card.abilities[`enchantment_${key}`] ??= false;
     }
-    if (!u.unitName) {
+    if (!u.unitName && !core.modern) {
       const keys = ['stoningTouch', 'deathTouch', 'lifeSteal', 'poison', 'holyBonus',
         'resistanceToAll'];
       card.dosSpecial = { magnitude: Object.keys(flags).length ? int(rand, [1, 5]) : 0,
@@ -330,8 +407,9 @@ function fixture(core, rand, units, marks, ranged) {
   for (const m of marks.filter(x => x.side === null)) preset[m.key] = m.value;
   if (ranged !== undefined) preset.rangedCheck = ranged;
   if (preset.rangedCheck) {
-    preset.rangedDist = ranged === undefined ? int(rand, [1, MAX_DISTANCE])
-      : rand() < ADJACENT_SHOT ? 1 : int(rand, [2, MAX_DISTANCE]);
+    const far = core.modern ? MAX_DISTANCE_COM2 : MAX_DISTANCE;
+    preset.rangedDist = ranged === undefined ? int(rand, [1, far])
+      : rand() < ADJACENT_SHOT ? 1 : int(rand, [2, far]);
   }
   return preset;
 }
@@ -460,8 +538,9 @@ function main() {
   const seconds = option(args, '--seconds', '120');
   const version = versionOption(args);
   const replayDir = option(args, '--replay', null);
+  const modern = version === 'com2_1.05.11';
   const out = option(args, '--out', replayDir ?? path.join(os.homedir(), '.cache',
-    'dos-combination-sweep', version, `seed-${seed}`));
+    modern ? 'caster-combination-sweep' : 'dos-combination-sweep', version, `seed-${seed}`));
   const passed = ['--version', version, '--seconds', seconds];
   const samples = option(args, '--samples', undefined);
   if (samples !== undefined) passed.push('--samples', samples);
@@ -473,17 +552,24 @@ function main() {
 
   const prepared = prepareRealm(version);
   const { realm, context } = prepared;
-  useRealm(prepared, version);
+  // The records instrument's realm.
+  if (modern) casterRecords.useRealm(prepared);
+  else useRealm(prepared, version);
   const core = bindings(context, ['CONTROL_TABLES', 'VERSION_DATA', 'versionBaseRaces',
     'fieldValues', 'cardField', 'globalField', 'DOS_RANGED_TYPES', 'THROWN_TYPES', 'GAZE_TYPES',
-    'dosSupportTable']);
+    'dosSupportTable', 'casterSupportTable', 'abilityUiDefs', 'cardStateAbilityUiKey',
+    'rosterRecordStatesAbility']);
   core.DOS_ATTACK_TYPES = [...core.DOS_RANGED_TYPES, ...core.THROWN_TYPES, ...core.GAZE_TYPES];
   core.version = version;
+  core.modern = modern;
+  core.supportTable = modern ? core.casterSupportTable : core.dosSupportTable;
+  core.numGlobals = NUM_GLOBALS_BY_VERSION[version] || NUM_GLOBALS_DOS;
   core.roster = Object.values(core.VERSION_DATA[version]).filter(u => !u.isHero);
   core.rangedRoster = core.roster.filter(u => u.ranged > 0 && CLICK_RANGED.test(u.ranged_type || ''));
   const universe = markUniverse(core);
   for (const m of universe) {
-    if (m.kind === 'innate' && universe.some(x => x.key === `enchantment_${m.key}`)) TWINNED.add(m.key);
+    if ((m.kind === 'innate' || (m.kind === 'panel' && m.customOnly))
+      && universe.some(x => x.key === `enchantment_${m.key}`)) TWINNED.add(m.key);
   }
   const plan = args.includes('--plan');
   const step = Math.max(1, Math.round(count / 10));
@@ -579,60 +665,8 @@ function main() {
     }
     realm.PRESETS[c.name] = c.preset;
     try {
-      const records = compareFixtures(realm, [c.name], false);
-      if (records.pending.length) result.pending = records.pending[0].reasons;
-      const skip = Object.keys(records.skipped)[0];
-      if (skip) result.skip = skip;
-      const r = records.report[0];
-      if (r) {
-        if (r.error) result.recordsError = r.error;
-        else if (r.ended) result.recordsEnded = r.ended;
-        else {
-          result.recordsAgree = r.agree;
-          if (!r.agree) {
-            result.recordsDiff = Object.fromEntries(Object.entries(r.sides)
-              .map(([side, rows]) => [side, rows.filter(x => !x.ok)]).filter(([, rows]) => rows.length));
-          }
-        }
-      }
-      if (!result.pending && !result.skip) {
-        let a = compareFixture(realm, c.name, passed);
-        if (a.method === 'sample' && !a.error && !a.agree) {
-          const seed = RECHECK_SEEDS.find(x => x !== oracleSeed);
-          const recheck = [...passed];
-          const at = recheck.indexOf('--seed');
-          if (at >= 0) recheck[at + 1] = seed;
-          else recheck.push('--seed', seed);
-          const again = compareFixture(realm, c.name, recheck);
-          if (again.method !== 'sample') {
-            throw new Error(`${c.name}: the re-sample with oracle seed ${seed} ran as ${again.method}`);
-          }
-          result.resampled = { seed, firstDiff: Object.fromEntries(Object.entries(a.sides)
-            .filter(([, x]) => x.fail).map(([side, x]) => [side, { calcMean: x.calcMean,
-              engineMean: x.engineMean, worst: x.worst }])) };
-          again.timing = { ...again.timing, seconds: a.timing.seconds + again.timing.seconds };
-          a = again;
-        }
-        if (a.skip) result.attackSkip = a.skip;
-        else {
-          result.method = a.method;
-          result.oracleSeconds = a.timing.seconds;
-          if (a.error) result.attackError = a.error.split('\n').pop();
-          else {
-            result.attackAgree = a.agree;
-            result.attackRecordsAgree = a.recordsAgree;
-            if (a.method === 'ruling') {
-              result.ruling = a.ruling;
-              result.calcRefusal = a.calcRefusal;
-            } else if (!a.agree || !a.recordsAgree) {
-              result.attackDiff = Object.fromEntries(Object.entries(a.sides).filter(([, s]) => s.fail)
-                .map(([side, s]) => [side, { calcMean: s.calcMean, engineMean: s.engineMean,
-                  worst: s.worst }]));
-              result.records = a.records.rows;
-            }
-          }
-        }
-      }
+      if (modern) compareCaster(realm, context, c.name, passed, oracleSeed, result);
+      else compareDos(realm, c.name, passed, oracleSeed, result);
     } catch (err) {
       result.halt = err.stack.split('\n').slice(0, 3).join(' | ');
     } finally {
@@ -650,13 +684,130 @@ function main() {
   if (rosterUnit) console.log(`${rosterUnit.name} dealt on ${dealt} of ${2 * cases.length} sides`);
 }
 
+// The records comparison `records` of one fixture (tools/oracle_compare.js's or
+// tools/caster_records_compare.js's `compareFixtures`) into `result`.
+function recordsInto(records, result) {
+  if (records.pending.length) result.pending = records.pending[0].reasons;
+  const skip = Object.keys(records.skipped)[0];
+  if (skip) result.skip = skip;
+  const r = records.report[0];
+  if (r) {
+    if (r.error) result.recordsError = r.error;
+    else if (r.ended) result.recordsEnded = r.ended;
+    else {
+      result.recordsAgree = r.agree;
+      if (!r.agree) {
+        result.recordsDiff = Object.fromEntries(Object.entries(r.sides)
+          .map(([side, rows]) => [side, rows.filter(x => !x.ok)]).filter(([, rows]) => rows.length));
+      }
+    }
+  }
+}
+
+// The DOS comparison of fixture `name` into `result`: its records by tools/oracle_compare.js, and
+// its attack by tools/attack_compare.js, a sampled disagreement re-sampled (RECHECK_SEEDS).
+function compareDos(realm, name, passed, oracleSeed, result) {
+  recordsInto(compareFixtures(realm, [name], false), result);
+  if (!result.pending && !result.skip) {
+    let a = compareFixture(realm, name, passed);
+    if (a.method === 'sample' && !a.error && !a.agree) {
+      const seed = RECHECK_SEEDS.find(x => x !== oracleSeed);
+      const recheck = [...passed];
+      const at = recheck.indexOf('--seed');
+      if (at >= 0) recheck[at + 1] = seed;
+      else recheck.push('--seed', seed);
+      const again = compareFixture(realm, name, recheck);
+      if (again.method !== 'sample') {
+        throw new Error(`${name}: the re-sample with oracle seed ${seed} ran as ${again.method}`);
+      }
+      result.resampled = { seed, firstDiff: Object.fromEntries(Object.entries(a.sides)
+        .filter(([, x]) => x.fail).map(([side, x]) => [side, { calcMean: x.calcMean,
+          engineMean: x.engineMean, worst: x.worst }])) };
+      again.timing = { ...again.timing, seconds: a.timing.seconds + again.timing.seconds };
+      a = again;
+    }
+    if (a.skip) result.attackSkip = a.skip;
+    else {
+      result.method = a.method;
+      result.oracleSeconds = a.timing.seconds;
+      if (a.error) result.attackError = a.error.split('\n').pop();
+      else {
+        result.attackAgree = a.agree;
+        result.attackRecordsAgree = a.recordsAgree;
+        if (a.method === 'ruling') {
+          result.ruling = a.ruling;
+          result.calcRefusal = a.calcRefusal;
+        } else if (!a.agree || !a.recordsAgree) {
+          result.attackDiff = Object.fromEntries(Object.entries(a.sides).filter(([, s]) => s.fail)
+            .map(([side, s]) => [side, { calcMean: s.calcMean, engineMean: s.engineMean,
+              worst: s.worst }]));
+          result.records = a.records.rows;
+        }
+      }
+    }
+  }
+}
+
+// The CoM2 comparison of fixture `name` into `result`: its preparation's records and admissions by
+// tools/caster_records_compare.js, and its attack and the records the click leaves by
+// tools/caster_attack_compare.js, a sampled disagreement re-sampled (RECHECK_SEEDS). A records skip
+// does not stop the attack comparison, which states the port's records to the game.
+function compareCaster(realm, context, name, passed, oracleSeed, result) {
+  recordsInto(casterRecords.compareFixtures(realm, [name]), result);
+  if (result.pending) return;
+  if (result.skip) {
+    result.recordsSkip = result.skip;
+    delete result.skip;
+  }
+  const run = args => {
+    const t0 = Date.now();
+    const a = casterAttack.compareFixture(realm, context, name, args);
+    return { ...a, timing: { seconds: (Date.now() - t0) / 1000 } };
+  };
+  let a = run(passed);
+  if (a.method === 'sample' && !a.error && !a.agree) {
+    const seed = RECHECK_SEEDS.find(x => x !== oracleSeed);
+    const recheck = [...passed];
+    const at = recheck.indexOf('--seed');
+    if (at >= 0) recheck[at + 1] = seed;
+    else recheck.push('--seed', seed);
+    const again = run(recheck);
+    if (again.method !== 'sample') {
+      throw new Error(`${name}: the re-sample with oracle seed ${seed} ran as ${again.method}`);
+    }
+    result.resampled = { seed, firstDiff: Object.fromEntries(Object.entries(a.sides)
+      .filter(([, x]) => x.fail).map(([side, x]) => [side, { calcMean: x.calcMean,
+        engineMean: x.engineMean, worst: x.worst }])) };
+    again.timing.seconds += a.timing.seconds;
+    a = again;
+  }
+  if (a.skip) {
+    // The card's own pending inputs are the DOS sweep's `pending`; any other skip is the mapping's.
+    if (a.skip.startsWith('pending: ')) result.pending = a.skip.slice(9).split('; ');
+    else result.attackSkip = a.skip;
+    return;
+  }
+  result.method = a.method;
+  result.oracleSeconds = a.timing.seconds;
+  if (a.error) { result.attackError = a.error.split('\n').pop(); return; }
+  result.attackAgree = a.agree;
+  result.attackRecordsAgree = a.recordsAgree;
+  if (!a.totalsCompared) result.totalsNotCompared = true;
+  if (!a.agree || !a.recordsAgree) {
+    result.attackDiff = Object.fromEntries(Object.entries(a.sides).filter(([, s]) => s.fail)
+      .map(([side, s]) => [side, { calcMean: s.calcMean, engineMean: s.engineMean,
+        worst: s.worst }]));
+    result.clickRecords = a.records;
+  }
+}
+
 function verdict(r) {
   if (r.invalid) return 'invalid';
   if (r.halt) return 'HALT';
   if (r.pending) return 'pending';
   if (r.skip || r.attackSkip) return 'skipped';
-  const parts = [r.recordsError ? 'records ERROR' : r.recordsEnded ? 'records not compared (ended at combat entry)'
-    : r.recordsAgree ? 'records agree' : 'RECORDS DISAGREE'];
+  const parts = [r.recordsSkip ? `records skipped (${r.recordsSkip})` : r.recordsError ? 'records ERROR'
+    : r.recordsEnded ? 'records not compared (ended at combat entry)' : r.recordsAgree ? 'records agree' : 'RECORDS DISAGREE'];
   if (r.attackError) parts.push('attack ERROR');
   else if (r.attackAgree !== undefined) {
     parts.push((r.attackAgree && r.attackRecordsAgree ? 'attack agree' : 'ATTACK DISAGREES')
@@ -678,7 +829,8 @@ function summary(version, results, cases, covered, universePairs, what, universe
     + `${count(r => r.pending)}; skipped by the mapping ${count(r => r.skip || r.attackSkip)}`);
   console.log(`records: agree ${count(r => r.recordsAgree === true)}; disagree `
     + `${count(r => r.recordsAgree === false)}; oracle errors ${count(r => r.recordsError)}; `
-    + `ended at combat entry, not compared ${count(r => r.recordsEnded)}`);
+    + `ended at combat entry, not compared ${count(r => r.recordsEnded)}; skipped by the CoM2 `
+    + `records mapping ${count(r => r.recordsSkip)}`);
   console.log(`attack: compared ${compared.length}; agree ${count(r => r.attackAgree && r.attackRecordsAgree)}; `
     + `disagree ${count(r => r.attackAgree === false || r.attackRecordsAgree === false)}; oracle errors `
     + `${count(r => r.attackError)}; refused by the City positions Ruling ${count(r => r.ruling)}; `
@@ -694,6 +846,7 @@ function summary(version, results, cases, covered, universePairs, what, universe
     ['invalid, by reason', results.filter(r => r.invalid).map(r => r.invalid)],
     ['pending, by unsupported input', results.filter(r => r.pending).flatMap(r => r.pending)],
     ['skipped, by reason', results.filter(r => r.skip || r.attackSkip).map(r => r.skip || r.attackSkip)],
+    ['records skipped, by reason (CoM2)', results.filter(r => r.recordsSkip).map(r => r.recordsSkip)],
     ['halted', results.filter(r => r.halt).map(r => r.halt)],
     ['oracle errors', results.filter(r => r.recordsError || r.attackError)
       .map(r => r.recordsError || r.attackError)]]) {
@@ -713,6 +866,14 @@ function summary(version, results, cases, covered, universePairs, what, universe
     if (r.attackDiff) {
       for (const [side, s] of Object.entries(r.attackDiff)) {
         console.log(`  ${side}: mean calc ${s.calcMean.toFixed(4)} engine ${s.engineMean.toFixed(4)}`);
+      }
+    }
+    // CoM2: the records the click leaves, calc / engine mean, where they differ.
+    if (r.clickRecords) {
+      const rows = r.clickRecords.filter(x => Math.abs(x.calc - x.engine) >= 1e-9);
+      if (rows.length) {
+        console.log('  records: ' + rows.map(x => `${x.side} ${x.metric} ${x.calc.toFixed(4)} / `
+          + `${x.engine.toFixed(4)}`).join('; '));
       }
     }
   }

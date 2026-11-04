@@ -17,16 +17,18 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-The port is finished. Row 1 checks it against the game, 2 is performance and 3–6 polish it.
+The port is finished. Rows 1–3 check it against the game, 4 is performance and 5–8 polish it.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
-| 2 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 3 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 4 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 5 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 6 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F892** | Faster CoM2 sweep cases. Category: other. |
+| 2 | **F893** | CoM2 melee click with Immolation against a Magic Immune unit halts. Category: other. |
+| 3 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
+| 4 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 5 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 6 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 7 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 8 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -219,6 +221,20 @@ Approved 2026-10-28 by the user in conversation. Category: **other**.
   row in the Caster binary README; the rider-band open state in `ui.js` is keyed by phase kind;
   stale comments at `Calculator/presets_curses_and_undead.js` ("CoM2's click is not ported") and
   `Calculator/caster_translate.js` ("prepares no unit yet").
+
+## F892 — Faster CoM2 sweep cases
+
+Approved 2026-11-04 by the user in conversation. Category: **other**. A sweep case whose game
+oracle does not enumerate within its deadline falls back to sampling and costs about 340 s.
+Investigated; the user chose (2026-11-04): two-outcome enumeration at the three `Random(100)`
+threshold sites, cheaper sample-mode hooks, and 250 000 samples in the CoM2 sweep. The 120 s
+enumeration deadline stays.
+
+## F893 — Immolation against Magic Immunity halts
+
+Approved 2026-11-04 by the user in conversation. Category: **other**. In CoM2, a melee click
+where Immolation hits a Magic Immune unit halts with `dosValueChain: the routine logged no
+value.`, from `casterClickChains` (`Calculator/caster_card.js`). Found by F861's setup run.
 
 ## F861 — CoM2 sweep
 
