@@ -115,13 +115,44 @@ const BASE_RACE_ALIASES = Object.freeze({
 // the ablation defaults in `tools/preset_vacuity_sweep.js` all read it.
 const DEFAULT_BASE_RACE = 'Barbarian';
 
-// The base races a version offers: the races its roster states (`units_<version>.js`, generated
-// from the version's own race table) and, on a DOS version, every other race a custom card can
-// state (`DOS_RACE_BYTES`, `dos_translate.js`). The races of none of its Fantastic units come
-// first and the realms after, each alphabetically; a DOS race no roster unit has goes with the
-// realms when its byte is `RACE_FIRST_FANTASTIC` or above. The `Base race / realm` select is built
-// from this list (`populateBaseRaceOptions`, `ui_units.js`), and a card identity stating another
-// race halts (`customCardIdentity`, `card_state.js`).
+// The `races.ini` of each version this build carries one for (CoM2's, generated into
+// `ini_com2.js`), whose section ids are the `Race` ids a `UNITS.INI` section can state.
+const VERSION_RACES_INI = Object.freeze({ [V_COM2]: COM2_INI['races.ini'] });
+
+// The races of a version's `races.ini` that no roster unit's template row carries, keyed by the
+// section's `Name`, each `{ id, realm }`: a custom card can state them although no roster unit
+// has them (CoM2: race 21, `Mystic`, the `RCNoHeal` `CanHealNaturally` tests). Each goes with
+// the realms (`realm`) when its section states no city data (`CityGrowth`). A section with an
+// empty `Name` (race 14, which the roster names Special) halts if no roster unit carries it.
+const _versionUnrosteredRaces = {};
+function versionUnrosteredRaces(version) {
+  if (_versionUnrosteredRaces[version]) return _versionUnrosteredRaces[version];
+  const table = VERSION_RACES_INI[version];
+  const out = {};
+  if (table) {
+    const carried = new Set(Object.values(VERSION_DATA[version])
+      .map(unit => COM2_UNIT_TYPES[unit.templateId].fields.race || 0));
+    for (const [id, section] of Object.entries(table)) {
+      if (carried.has(Number(id))) continue;
+      if (!section.name) {
+        throw new Error(`versionUnrosteredRaces: ${version} races.ini race ${id} has no Name and `
+          + 'no roster unit carries it.');
+      }
+      out[section.name] = Object.freeze({ id: Number(id), realm: !('citygrowth' in section) });
+    }
+  }
+  _versionUnrosteredRaces[version] = Object.freeze(out);
+  return _versionUnrosteredRaces[version];
+}
+
+// The base races a version offers: the races its roster states (`units_<version>.js`), on a
+// modern version the races of its `races.ini` no roster unit has (`versionUnrosteredRaces`), and,
+// on a DOS version, every other race a custom card can state (`DOS_RACE_BYTES`,
+// `dos_translate.js`). The races of none of its Fantastic units come first and the realms after,
+// each alphabetically; a race no roster unit has goes with the realms when `races.ini` gives it no
+// city, or on a DOS version when its byte is `RACE_FIRST_FANTASTIC` or above. The `Base race /
+// realm` select is built from this list (`populateBaseRaceOptions`, `ui_units.js`), and a card
+// identity stating another race halts (`customCardIdentity`, `card_state.js`).
 const _versionBaseRaces = {};
 function versionBaseRaces(version) {
   if (_versionBaseRaces[version]) return _versionBaseRaces[version];
@@ -136,6 +167,14 @@ function versionBaseRaces(version) {
     }
     races.add(unit.baseRace);
     if (unit.baseFantastic) realms.add(unit.baseRace);
+  }
+  for (const [race, { realm }] of Object.entries(versionUnrosteredRaces(version))) {
+    if (races.has(race)) {
+      throw new Error(`versionBaseRaces: ${version} races.ini names '${race}', a roster race, `
+        + 'for a race no roster unit carries.');
+    }
+    races.add(race);
+    if (realm) realms.add(race);
   }
   if (!isModernVersion(version)) {
     for (const [race, byte] of Object.entries(DOS_RACE_BYTES)) {

@@ -1434,6 +1434,13 @@ definePresets({
     bUnitName: 'Great Drake',
     expected: { dmgToA: 16.456, sdDmgToA: 2.708, dmgToB: 7.891, sdDmgToB: 3.572 },
   },
+  lifeStealMysticRaceIrrecoverableCoM2: {
+    desc: "A custom card of race Mystic, `races.ini` [21], the `RCNoHeal` that `CanHealNaturally` tests ($005ECB8B..$005ECBB9): two figures of 3 HP with Life Steal -3 attack a defender with Stoning Gaze -1, which stones each of A's figures with probability 0.2 before A's melee, irrecoverable 1.2. Each Life Steal heal past A's healable damage banks bonus HP on every figure and adds the dead figures' share to `Totaldamage` ($005B1431..$005B15B1); because the unit cannot heal naturally, that share is also irrecoverable ($005B152D..$005B1570), so A's irrecoverable damage is 1.2 + 2.72 = 3.92 and its regular 0. The totals are those of the same card of race Barbarian, which books the 2.72 as regular damage. The attack instrument (tools/caster_attack_compare.js) agrees on the defender's PMF and on both records (enumerated); A's total is not compared, as its `bonushp` varies.",
+    version: V_COM2,
+    a: { identity: { baseRace: 'Mystic' }, figs:2, atk:1, hitChance:70, def:0, res:9, hp:3, abilities: { lifeSteal: -3 } },
+    b: { atk:0, def:0, res:0, hp:60, abilities: { stoningGaze: -1 } },
+    expected: { dmgToA: -11.760, sdDmgToA: 7.039, dmgToB: 15.200, sdDmgToB: 6.487, regDmgToA: 0.000, sdRegDmgToA: 0.000, irrDmgToA: 3.920, sdIrrDmgToA: 5.571, regDmgToB: 1.600, sdRegDmgToB: 0.566, undDmgToB: 13.600, sdUndDmgToB: 6.027, healToA: 12.960, sdHealToA: 5.646 },
+  },
 
   // --- Animate Dead ---
   animatedBypassesWeaponImmunityCoM: {

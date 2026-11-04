@@ -15,7 +15,7 @@ movement, upkeep, overland orders or AI is not combat-relevant. Audit of 2026-10
 | `StoningGaze`, `DeathGaze` (default 100), `DoomGaze` | `PerformMeleeAttack` (`click.c`), `ApplyAttack` | Stoning Gaze, Death Gaze, Doom Gaze |
 | `Hit`, `ToDefend` | every attack roll | To hit, To block: 30 + the card's points |
 | `Defense`, `Resistance`, `HP`, `Figures` | everywhere | Defense, Resistance, Hit Points, Figures |
-| `Race` | realm tests, `CanHealNaturally` (`RCNoHeal` 21) | Base race / realm; race 21 (Mystic, `RCNoHeal`) has no roster unit and is not offered |
+| `Race` | realm tests, `CanHealNaturally` (`RCNoHeal` 21) | Base race / realm: the roster's races, and the `races.ini` races no roster unit has (race 21, Mystic, `RCNoHeal`; `versionUnrosteredRaces`, `data.js`) |
 | `Caster` | only `maxmp > 0`: Supreme Light (`recalculate.c`:1458), Focus Magic, `SetMaxMp`; `ApplyAttack`'s mana read is hero-only | Caster: `Caster=20`, the commonest roster value; no other amount changes a number |
 | `Resistance To All`, `HolyBonus` | aura table | Res. to all, Holy bonus |
 | `Poison`, `Life Steal`, `Destruction`, `StoningTouch`, `DeathTouch`, `Exorcise` | `ApplyAttack` | the six touch controls |
@@ -50,6 +50,3 @@ The four per-attack To hit modifiers (`hitMelee`, `hitRanged`, `hitThrown`, `hit
 loader writes their fields 0 (`init.c`:70–73) and only modelled effects change them. CoM2 shows
 their calculated values and offers no control for them.
 
-## Open
-
-- Race 21 (`RCNoHeal`, `races.ini` "Mystic"): the card's race options come from the roster.

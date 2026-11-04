@@ -47,7 +47,7 @@
 //     the shipped `UNITS.INI` has no section for (COM2_UNIT_TYPES' length). The card's To hit and
 //     To block are `Hit` and `ToDefend`, 30 plus the card's points (the roster's reading of them,
 //     `tools/generate_com2_units_json.py`); its race is `Race`, the id the roster's rows of that
-//     race carry; its Ranged type is `RangedType`, the lowest id `RangedType.INI` gives that class,
+//     race carry, or `races.ini`'s for a race no roster unit has; its Ranged type is `RangedType`, the lowest id `RangedType.INI` gives that class,
 //     magic other than lightning being the lowest magic id but 30, the lightning bolt
 //     `Combat.ApplyAttack.pas`:231 tests (the compiled reads of a ranged type are its class and
 //     that test). A checkbox on an integer key states the value CASTER_CUSTOM_CHECKBOX_VALUES
@@ -176,8 +176,11 @@ function casterCustomRangedType(token) {
 }
 
 // The `Race` id of the base race `name` (conventions): the race of the template rows of the
-// version's roster units of that base race.
+// version's roster units of that base race, or for a race no roster unit has, its `races.ini` id
+// (`versionUnrosteredRaces`, `data.js`).
 function casterCustomRace(version, name) {
+  const unrostered = versionUnrosteredRaces(version);
+  if (Object.prototype.hasOwnProperty.call(unrostered, name)) return unrostered[name].id;
   const ids = new Set(Object.values(VERSION_DATA[version]).filter(unit => unit.baseRace === name)
     .map(unit => COM2_UNIT_TYPES[unit.templateId].fields.race || 0));
   if (ids.size !== 1) {

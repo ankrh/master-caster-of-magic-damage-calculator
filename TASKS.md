@@ -17,20 +17,18 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Row 1 finishes the port, 2–4 check it against the game, 5 is performance and 6–9 polish it.
-F876 touches only the tools and may run beside row 1.
+The port is finished. Rows 1–3 check it against the game, 4 is performance and 5–8 polish it.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
-| 2 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
-| 3 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
-| 4 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
-| 5 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 6 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 7 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 8 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 9 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
+| 2 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
+| 3 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
+| 4 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 5 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 6 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 7 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 8 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -228,12 +226,6 @@ translation drops with a `ruling:` write cause (`native/translate.c`) and `dosNo
 not judge, and its Fantastic and hero cases; in CoM2 a Fantastic, Werewolves or Combat Summoned
 card, which `casterCityBuild` (`Calculator/caster_translate.js`) gives no city. CoM2's Armor
 Orihalcon beside Normal weapons already shows its mark; give the others the same.
-
-## F880 — the Mystic race on a CoM2 custom card
-
-Approved 2026-10-28 by the user in conversation. Category: **faithfulness**. Race 21 (Mystic,
-`RCNoHeal`) changes `CanHealNaturally`, but the base-race options come from the roster, which has
-no Mystic unit. Low priority.
 
 ## F881 — CoM2 port cleanups
 
