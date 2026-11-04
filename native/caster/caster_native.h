@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x457E996Cu
+#define NATIVE_FINGERPRINT 0xD2874D5Du
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_FAMILY_END = 13 };
@@ -4572,6 +4572,7 @@ typedef struct {
   uint8_t combat_city_enchantment_count; // combat_city_enchantment_count
   uint8_t combat_city_enchantments[100]; // combat_city_enchantments
   uint8_t city_position;                 // city_position
+  uint8_t node_aura;                     // node_aura
 } CasterPreparation;
 _Static_assert(sizeof(CasterPreparation)==3408,"CasterPreparation size");
 _Static_assert(__builtin_offsetof(CasterPreparation,experience)==0,"CasterPreparation.experience");
@@ -4614,6 +4615,7 @@ _Static_assert(__builtin_offsetof(CasterPreparation,city_walls)==3303,"CasterPre
 _Static_assert(__builtin_offsetof(CasterPreparation,combat_city_enchantment_count)==3304,"CasterPreparation.combat_city_enchantment_count");
 _Static_assert(__builtin_offsetof(CasterPreparation,combat_city_enchantments)==3305,"CasterPreparation.combat_city_enchantments");
 _Static_assert(__builtin_offsetof(CasterPreparation,city_position)==3405,"CasterPreparation.city_position");
+_Static_assert(__builtin_offsetof(CasterPreparation,node_aura)==3406,"CasterPreparation.node_aura");
 
 typedef struct {
   Rec_GD GD;                             // GD

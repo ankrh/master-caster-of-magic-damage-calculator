@@ -367,6 +367,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   (CLAUDE.md, *Rulings*), its Received holy bonus and its Received res. to all, in that order;
 // - ally_wind_walking: whether another unit of the card's original side on the combat square holds
 //   Wind Walking (CLAUDE.md, *Rulings*: the Ally has Wind Walking control).
+// - node_aura: the aura of the combat square, `NodeAuraOn` on its tile, 0 none, 1 Nature,
+//   2 Sorcery and 3 Chaos (CASTER_NODE_AURAS, `caster_translate.js`; user, 2026-11-04).
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
@@ -453,6 +455,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('combat_city_enchantments', 'uint8', { count: CASTER_CITY_ENCHANTMENTS,
       max: CASTER_CITY_ENCHANTMENTS }),
     at('city_position', 'uint8', { max: 2 }),
+    at('node_aura', 'uint8', { max: 3 }),
   ] });
   const record = (name, family, about, count = null) => nativeStructMember(name,
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);

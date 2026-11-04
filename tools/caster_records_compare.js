@@ -76,6 +76,8 @@
 //     tools/caster_attack_compare.js states it);
 //   - with no city, either card's Sailing makes the combat tile Ocean (land type 0), else it is
 //     Grassland (the oracle's default);
+//   - the globals' Node aura is `NodeAuraOn` on the combat tile (the oracle's "node_auras"), 1
+//     Nature, 2 Sorcery, 3 Chaos (user, 2026-11-04: every participant reads the combat tile's);
 //   - a marked request is a cast of its row's spell, in the request list's order: its stage is
 //     overland where `spells.ini`'s `CastingLocation` is below 8 (`IsOverlandSpell`), else
 //     combat, and Discipline's is the one its control names. A row addressing its own side is cast
@@ -173,6 +175,8 @@ const CITY_WALLS_BUILDING = 37;
 const CITY_ENCHANTMENTS = { wallOfFire: 1, flyingFortress: 9, spellWardNature: 10,
   spellWardSorcery: 11, spellWardChaos: 12, spellWardLife: 13, spellWardDeath: 14,
   heavenlyLight: 22, wallOfDarkness: 24 };
+// The node aura's `NodeAuraOn` value of each realm (F897.evidence.md, *Realm per value*).
+const NODE_AURAS = { none: null, nature: 1, sorcery: 2, chaos: 3 };
 const CITY_POPULATION = 1000;
 const WALL_SEGMENTS = 12;
 const DAMAGED_WALL = 2;
@@ -491,6 +495,8 @@ function specOf(state, side) {
   const defender = g.strategicDefender === 'a' ? 0 : 1;
   const combat = { attacker: 1 - defender, defender, ...TILE };
   const spec = { wizards, game, units, combat, requests: entries.map(r => r.request) };
+  if (!(g.nodeAura in NODE_AURAS)) return { skip: `node aura ${g.nodeAura}` };
+  if (NODE_AURAS[g.nodeAura]) spec.node_auras = [{ ...TILE, aura: NODE_AURAS[g.nodeAura] }];
   const enchantments = Object.keys(CITY_ENCHANTMENTS).filter(key => g[key]);
   let water = false;
   if (g.cityWalls !== 'none' || enchantments.length) {

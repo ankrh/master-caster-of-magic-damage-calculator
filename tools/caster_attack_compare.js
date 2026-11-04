@@ -25,6 +25,8 @@
 //     alike (native/caster/translate.c);
 //   - the combat's attacker and defender players are card A's preparation's (`nonlaircombat`,
 //     native/caster/prepare.c);
+//   - the combat square's `NodeAuraOn`, the preparations', which state it alike
+//     (native/caster/translate.c), is the oracle's "node_auras";
 //   - the combat enchantments of each side (`CD.CombatEnchantments`, side 1 the defender's and 2
 //     the attacker's) are card A's preparation's, or, where it left one 0, card B's, as the click's
 //     battle merges them (click_combat_enchantments, native/caster/click.c);
@@ -190,11 +192,13 @@ function specOf(context, state, prepared, ranged) {
       click_record: { ...full, cox: squares[k][0], coy: squares[k][1] } };
   });
   const combat = sa.CD.CombatEnchantments.map((v, k) => v || sb.CD.CombatEnchantments[k]);
+  const aura = same("the combat square's NodeAuraOn", [sa, sb].map(s => s.NodeAuraOn[0].value));
   const spec = { wizards, game, units,
     combat: { attacker: sa.Vars.Attacker, defender: sa.Vars.Defender, plane, x, y,
       enchantments: { defender: nonzero(combat.slice(0, 100)),
         attacker: nonzero(combat.slice(100, 200)) } },
     attack: { kind: ranged ? 'ranged' : 'melee', attacker: 0, defender: 1, report: 'damage' } };
+  if (aura) spec.node_auras = [{ plane, x, y, aura }];
   const city = same('the combat city', [sa, sb].map(s => s.Cities[1]));
   if (city.plane !== 0) {
     spec.city = { owner: city.Owner, race: city.Race, plane: city.plane, x: city.x, y: city.y,

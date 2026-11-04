@@ -1509,9 +1509,20 @@ const COM2_CONTROLS = Object.freeze([
       + 'Walking: the unit can take\npart in water combat.' }),
   ...[
     ['rangedCheck', 'Ranged attack'], ['rangedDist', 'Ranged attack distance'],
-    ['nodeAura', 'Node aura'], ['darkness', 'Darkness'], ['warpReality', 'Warp Reality'],
+    ['darkness', 'Darkness'], ['warpReality', 'Warp Reality'],
     ['chaosConjunction', 'Chaos Conjunction'], ['defenderBlur', 'Blur'],
   ].map(([key, label]) => com2Unported('unportedGlobal', key, label)),
+  // The combat square's node aura, `NodeAuraOn` on its tile, which `RecalculateUnits` reads at
+  // each participant's persistent tile, the combat square ($005A2671; `applynodeaura`,
+  // $0059718C; `Caster binary/F897.evidence.md`; user, 2026-11-04): Nature units (race 16),
+  // Sorcery units (17) and Chaos units (`IsChaosUnit`: race 18, or a Chaos Channels outcome with
+  // Undead); melee where the persistent record's attack is above 0, ranged and each breath where
+  // the unit has it, never thrown or gaze.
+  Object.freeze({ key: 'nodeAura', label: 'Node aura', kind: 'global',
+    tooltip: "The aura of the combat square's node.\n"
+      + 'Units of its realm: +2 melee, ranged and breath strength, +2 defense and\n'
+      + '+2 resistance.\n'
+      + 'Chaos units include undead units with a Chaos Channels outcome.' }),
   ...[
     ['chaosSurge', 'Chaos Surge holders', 'The number of wizards holding Chaos Surge, N. With N '
       + 'above 0, Chaos\nunits get +N+2 melee, +N+1 ranged and breath strength, and +N+1\n'

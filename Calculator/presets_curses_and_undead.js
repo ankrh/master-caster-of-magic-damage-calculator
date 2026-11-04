@@ -2352,10 +2352,10 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13.000, sdDmgToB: 0.000 },
   },
   holyArmorThresholdBeforeNodeAuraCoM2: {
-    desc: 'Holy Armor is +0x07407, ahead of the node aura, so its "armor above 5" test sees 4 and takes the +2 defense branch: 4 + 2 + 2 node = 8 → 12 atk − 8 = 4 (testing after the node aura would take the To Block branch and leave defense at 6).',
+    desc: 'Holy Armor ($005A0D27) is ahead of the node aura ($005A25F0) in `RecalculateUnits`, so its "defense above 5" test sees 4 and takes the +2 defense branch: 4 + 2 + 2 node = 8 → 12 atk − 8 = 4 (testing after the node aura would take the To Block branch and leave defense at 6). The defender is a normal unit of the Chaos race, which Holy Armor admits (a Fantastic one is refused, SPTMustBeNormal) and the Chaos aura reaches by race alone. tools/caster_attack_compare.js (enumerated) and tools/caster_records_compare.js agree.',
     version: V_COM2,
     a: { figs:1, atk:12, hitChance:70, hp:20 },
-    b: { figs:1, atk:0, def:4, toBlkMod:70, hp:20, identity: { baseFantastic: true, baseRace: 'Chaos' },
+    b: { figs:1, atk:0, def:4, toBlkMod:70, hp:20, identity: { baseFantastic: false, baseRace: 'Chaos' },
       abilities: { holyArmor: true } },
     nodeAura: 'chaos',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },

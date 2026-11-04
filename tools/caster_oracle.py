@@ -34,6 +34,10 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      `@Map@IsNonlandTile` ($5DAAF8) reads it: `[$709188] + $13D6400 + plane*$249F00 + x*$2EE0 +
      y*$3C`, `GameDataType.Map[plane, x, y].LandType`. The plane sizes `PlaneSizeX`/`PlaneSizeY`
      read 0 after startup and are not stated, so `ValidCoords` refuses every tile.
+     `@Vars@NodeAuraOn`, which `InitNodeAuraOn` fills only for a new or loaded game, reads 0, no
+     aura, on every tile; CONVENTION each "node_auras" entry's `aura` is written to its tile's
+     `NodeAuraOn[plane, x, y]`, the cell `RecalculateUnits` reads through `@Map@NodeAuraType`
+     ($005A2671, F897.evidence.md): 1 Nature, 2 Sorcery, 3 Chaos.
   3a. With `city`, the city in slot 1, stated as `F827.evidence.md` (*What a harness must state for
      a city*) says: CONVENTION `MaxCities` := 1, as `@Game@Settlewith` increments it ($5F04AE);
      `@City@EmptyCitySlot(1)` ($534628), the game's empty record (every enchantment -1, buildings
@@ -199,6 +203,7 @@ executable's, which are the INI and MASTER.CAS numbers):
     {"wizards": {"0": {"retorts": {"4": 1}, "global_enchantments": {"30": 1},
                        "fields": {"Mana": 100}}},
      "tiles": [{"plane": 1, "x": 10, "y": 10, "land_type": 4}],
+     "node_auras": [{"plane": 1, "x": 10, "y": 10, "aura": 1}],
      "city": {"owner": 1, "race": 0, "plane": 1, "x": 10, "y": 10,
               "buildings": {"37": 1}, "enchantments": {"9": 1}, "fields": {"Population": 1000}},
      "units": [{"type": 150 | "Spearmen", "owner": 0, "plane": 1, "x": 10, "y": 10,
@@ -331,6 +336,11 @@ DEFAULT_TILE = (1, 10, 10)     # plane, x, y
 MAP = 0x13D6400                # LandType of tile (plane, x, y) at + plane*MAP_PLANE + x*MAP_X + y*MAP_Y
 MAP_PLANE, MAP_X, MAP_Y = 0x249F00, 0x2EE0, 0x3C
 LT_GRASSLAND = 4
+# `@Vars@NodeAuraOn[plane, x, y]`, a dword at [cell] + plane*$27100 + x*$320 + y*4 - $27424
+# (`@Map@NodeAuraType`, $005D94CD..$005D94F0, F897.evidence.md T1).
+NODE_AURA_CELL = 0x7093B8
+NODE_AURA_PLANE, NODE_AURA_X, NODE_AURA_Y, NODE_AURA_BIAS = 0x27100, 0x320, 4, 0x27424
+NODE_AURAS = (-1, 0, 1, 2, 3)  # `InitNodeAuraOn`'s -1 off a node, and the three realms (F897)
 
 # The script interpreter (`@Scripts@GetNext` $5826B0, `@Scripts@RunScript` $582C14): the loaded
 # scripts are records of stride $5C from `[$708234]`, script j (1-based) at + (j-1)*$5C, its text
@@ -942,6 +952,16 @@ class Oracle:
             self.m.w32(self.tile(plane, x, y), lt)
         self.trace.append('CONVENTION map: LandType ' + ', '.join(
             f'({p},{x},{y})={lt}' for (p, x, y), lt in sorted(stated.items())))
+        for t in spec.get('node_auras', []):
+            at = (num(t['plane']), num(t['x']), num(t['y']))
+            check_tile(at, 'node_auras')
+            aura = num(t['aura'])
+            if aura not in NODE_AURAS:
+                raise SystemExit(f'node_auras: aura {aura} is none of {NODE_AURAS}')
+            cell = self.m.u32(NODE_AURA_CELL)
+            self.m.w32(cell + at[0] * NODE_AURA_PLANE + at[1] * NODE_AURA_X + at[2] * NODE_AURA_Y
+                       - NODE_AURA_BIAS, aura)
+            self.trace.append(f'CONVENTION NodeAuraOn[{at[0]},{at[1]},{at[2]}] := {aura}')
 
     def run(self, spec):
         self.wizards(spec.get('wizards'))

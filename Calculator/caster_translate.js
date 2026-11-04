@@ -97,7 +97,8 @@
 //     under way (`GD.Events`) but those the globals state, each begun on turn 1 (the recalculation
 //     reads only whether its `startturn` is nonzero); the map is the zeroed map startup leaves:
 //     every tile without ore, road and uncorrupted, counted by no city, and without a city, a
-//     node, a node's aura or a lair on it, and no tower (`GD.MaxTowers` 0);
+//     node, a node's aura or a lair on it, and no tower (`GD.MaxTowers` 0), but the combat
+//     square's aura the globals' Node aura states (casterNodeAura);
 //   - a Combat Summoned card's summon targets the first square of its side, x outer and y inner,
 //     that `ValidCombatSpellTarget` admits (native/caster/requests.c, `combat_summon`), and a Lesser
 //     Demon's off-card Demon Lord caster is stated by its control (CombatSummonUnit,
@@ -128,6 +129,9 @@ const CASTER_CARD_UNIT = Object.freeze({ a: 0, b: 1 });
 // CasterPreparation's codes of the City walls and of the City positions, by their values.
 const CASTER_CITY_WALLS = Object.freeze(['none', 'damaged', 'intact']);
 const CASTER_CITY_POSITIONS = Object.freeze(['outside', 'wall', 'inner']);
+// CasterPreparation's codes of the node aura, by their values: `NodeAuraOn`'s realms, 1 Nature,
+// 2 Sorcery and 3 Chaos (`RecalculateUnits` $005A26AB..$005A2737, F897.evidence.md).
+const CASTER_NODE_AURAS = Object.freeze(['none', 'nature', 'sorcery', 'chaos']);
 // The city enchantment each city global states, by MASTER.CAS's index: `CEWallofFire`,
 // `CEFlyingFortress`, the wards `CENatureWard`..`CEDeathWard`, `CEHeavenlyLight` and
 // `CEWallofDarkness`.
@@ -516,7 +520,7 @@ function casterTranslateCard(state, version, side) {
     retorts, globals, bad_moon: false, good_moon: false, nature_conjunction: false, received,
     ally_wind_walking: allyWindWalking, strategic_defender: CASTER_CARD_UNIT.b,
     ...casterCombatCity(null),
-    city_position: CASTER_CITY_POSITIONS.indexOf(state.cityPosition),
+    city_position: CASTER_CITY_POSITIONS.indexOf(state.cityPosition), node_aura: 0,
     ...casterRequestSource(requests),
   }, requests, refusals };
 }
@@ -825,8 +829,21 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     events: { bad_moon: event('badMoon'), good_moon: event('goodMoon'),
       nature_conjunction: event('natureConjunction') },
     water: !city && (casterCardSails(stateA) || casterCardSails(stateB)),
+    nodeAura: casterNodeAura(globals),
     strategicDefender: casterStrategicDefender(globals),
     combatCity: casterCombatCity(city ? globals : null) };
+}
+
+// CasterPreparation's `node_aura` (conventions): the aura the globals state on the combat square,
+// which every participant reads at its own persistent tile, the combat square (CLAUDE.md,
+// *Rulings*, as proposed; user, 2026-11-04).
+function casterNodeAura(globals) {
+  const code = CASTER_NODE_AURAS.indexOf(globals.nodeAura);
+  if (code < 0) {
+    throw new Error(`Preparation: the node aura ${JSON.stringify(globals.nodeAura)} is none of `
+      + `${CASTER_NODE_AURAS.join(', ')}.`);
+  }
+  return code;
 }
 
 // The strategic defender's player (conventions): card A's side's where the globals' Overland
@@ -935,6 +952,7 @@ function casterPreparationInput(state, side, context) {
   const globals = card.source.globals.map((held, k) => (held || context.wizards[k] ? 1 : 0));
   return { supported: true, requests: requests.map(({ key }) => key), refusals: card.refusals,
     source: { ...card.source, globals, ...context.events, water: context.water,
+      node_aura: context.nodeAura,
       strategic_defender: context.strategicDefender, ...context.combatCity,
       city_position: context.combatCity.combat_city ? card.source.city_position : 0,
       ...casterRequestSource(requests) } };

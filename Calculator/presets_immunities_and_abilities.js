@@ -1187,7 +1187,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   wallOfDarknessRangedRefusedCoM2: {
-    desc: "CoM2 Wall of Darkness refuses a ranged attack from outside the city on a unit inside (`Rangedattackvalid`, $005BB6E0..$005BB722): a refused attack deals no damage to either side. wallOfDarknessIllusionImmunityCoM2 is this card with the attacker's Illusion Immunity, at 4.000. Derived from the code; not compared with the game: tools/caster_attack_compare.js reports a click the card refuses without running the game.",
+    desc: "CoM2 Wall of Darkness refuses a ranged attack from outside the city on a unit inside (`Rangedattackvalid`, $005BB6E0..$005BB722): a refused attack deals no damage to either side. wallOfDarknessIllusionImmunityCoM2 is this card with the attacker's Illusion Immunity, at 4.000. tools/caster_attack_compare.js reports a click the card refuses without running the game; the game's own `Rangedattackvalid`, run under emulation on wallOfDarknessIllusionImmunityCoM2's state without the Illusion Immunity, which is this card's, refuses it too (`Reference docs/Caster binary/F901.evidence.md`, *Coordinator's check*).",
     version: V_COM2,
     wallOfDarkness: true,
     a: { atk:0, modernAttacks: { ranged: { strength:4, type:'missile' } }, hitChance:70, hp:20 },

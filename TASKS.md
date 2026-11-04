@@ -17,18 +17,17 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Rows 1–2 finish the port: the node aura and Cloud of Shadow controls. Row 3 checks it against the game, 4 is performance and 5–8 polish it.
+Row 1 finishes the port: the Cloud of Shadow control. Row 2 checks it against the game, 3 is performance and 4–7 polish it.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F898** | CoM2 node aura ported. Category: faithfulness. |
-| 2 | **F900** | CoM2 Cloud of Shadow ported. Category: faithfulness. |
-| 3 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
-| 4 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 5 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 6 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 7 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 8 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F900** | CoM2 Cloud of Shadow ported. Category: faithfulness. |
+| 2 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
+| 3 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 4 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 5 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 6 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 7 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -37,6 +36,11 @@ Warlord starts. The CoM2 halves of F283 and F293 were in the finished CoM2 reque
 *CoM2 control set* (F380, F381, F378, F334)
 and F862 (F270); F299's and F495's are done. The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and
 F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
+
+Four Warlord fixtures still state Champion, which an Outlander wizard cannot reach (no spellbooks,
+so no Crusade; `EnterGame.CAS`, `EcoSkill.CAS`): `psychoForceWarlord`,
+`levelBonusAfterUpgradedExplosiveWarlord`, `levelThrownGateBaseRecordWarlord`,
+`levelThrownGateHeroCalculatedWarlord`. Restate them when Warlord starts (user, 2026-11-04).
 
 | # | Subtask | Next outcome |
 |---|---|---|
@@ -154,17 +158,10 @@ effect; citations are under `Reference docs/Caster binary/`.
   holder, a checkbox (`Units.RecalculateUnits.pas`:612–625); Chaos Surge and Blazing Eyes as
   counts of holders, the latter labelled Blazing Eyes holders, ranged as CLAUDE.md's *Rulings*
   state.
-- Globals once reconstructed: Cloud of Shadow, whose reader is `CombatInitialize`'s seed of the
-  defender's Darkness, Black Prayer, Terror and Mana Leak from city enchantment 7
-  (`Caster binary/F459.1.evidence.md` R10; the index's name rests on the unvalidated `CityT`);
-  Wall of Darkness (the
-  ranged-target test); the node aura (`NodeAuraType`'s body). The node aura's form: CoM2 reads it at each unit's own overland tile
-  (`Units.RecalculateUnits.pas`:1958), and combat entry stores `CombatNode` from the combat tile
-  (`Caster binary/F459.1.evidence.md`); if the attacker reads the combat tile, one globals select
-  (the user's lean), else to be decided. `Caster binary/F459.2.evidence.md`: a guarded node is fought as
-  a lair, and every participant reads the combat square's aura except a conquered tower's garrison,
-  on the defender's side, when the combat is on the tower's other square: it reads its own square's
-  aura, which can differ (`Caster binary/F459.11.evidence.md`).
+- Globals reconstructed after the decision: the node aura (`Caster binary/F897.evidence.md`), a
+  select of the combat square's aura (user, 2026-11-04; the Ruling is in `PROPOSALS.md`); Wall of
+  Darkness (`Caster binary/F901.evidence.md`), confirming the existing checkbox; Cloud of Shadow
+  (`Caster binary/F899.evidence.md`), F900.
 - Mithril, Adamantium and Orihalcon: the weapon controls and the city-build Ruling state them, as
   in CoM 1 (Adamantium overrides Mithril, `Units.RecalculateUnits.pas`:629–632).
 - Not offered: Stone Skin (not defined in CoM2: `MASTER.CAS`:466 is a comment); Sanctify,
@@ -222,13 +219,11 @@ Approved 2026-10-28 by the user in conversation. Category: **other**.
   stale comments at `Calculator/presets_curses_and_undead.js` ("CoM2's click is not ported") and
   `Calculator/caster_translate.js` ("prepares no unit yet").
 
-## F898, F900 — CoM2 node aura and Cloud of Shadow ported
+## F900 — CoM2 Cloud of Shadow ported
 
 Approved 2026-11-04 by the user in conversation, before the sweep. Category: **faithfulness**.
-Reconstructed in `Reference docs/Caster binary/F897.evidence.md` and `F899.evidence.md`. The node
-aura is one globals select stating the combat tile's aura (user, 2026-11-04; the Ruling is in
-`PROPOSALS.md`). Fixtures checked by `tools/caster_attack_compare.js` and
-`tools/caster_records_compare.js`.
+Reconstructed in `Reference docs/Caster binary/F899.evidence.md`. Fixtures checked by
+`tools/caster_attack_compare.js` and `tools/caster_records_compare.js`.
 
 ## F861 — CoM2 sweep
 

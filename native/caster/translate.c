@@ -246,6 +246,11 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   RECORD_INIT(&g->TileCityCount[0],instance);
   RECORD_INIT(&g->NodeAuraOn[0],instance);
   g->tile_count=1;
+  // The combat square's node aura, which every participant reads at its own persistent tile, the
+  // combat square (`RecalculateUnits` $005A2671, F897.evidence.md; user, 2026-11-04).
+  if(in->node_aura>3)HALT("The preparation input states a node aura outside 0..3.");
+  if(in->node_aura)PUT_STATED(&g->NodeAuraOn[0],value,in->node_aura,CAUSE_GLOBALS,
+    "globals:Node aura");
   PUT_STATED(&g->Map[0],LandType,in->water?LAND_TYPE_OCEAN:LAND_TYPE_GRASSLAND,CAUSE_RULING,
     in->water?"ruling:a card's Sailing states water":"ruling:the terrain selects no special rule");
   if(in->combat_city&&in->water)HALT("The preparation input states a combat city on water.");
