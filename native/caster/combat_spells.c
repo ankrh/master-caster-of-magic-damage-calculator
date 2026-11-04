@@ -454,13 +454,12 @@ static void CombatSpellEffect_dispatch_heads(CasterEngineState *g,int64_t sp){
 
 // `@Spells@CombatSpellEffect(sp)` ($005C9AAC..$005CBC37) on the unit `Vars.SpellTargetUnit`: the
 // cast's flag, the save modifier, the prefix's refusals, the group 1 and 15 store with Mystic
-// Surge's script, the resistance roll and curse stores, the dispatch with the combat-global body,
-// and the common tail. `cause`
-// and `drawn` are the translation's: the cause of the store the effect makes, its request's, and
-// the outcome Warp Creature's draw is taken to have picked. Returns 0 where the effect ran, else the
-// address of the refusal that skipped it: a prefix refusal, which leaves for the routine's cleanup,
-// a failed resistance roll, which joins the common tail without the curse's store, or Warp
-// Creature's refused outcome (WarpCreatureEffect).
+// Surge's script, the resistance roll, Web's arm and the curse stores, the dispatch with the
+// combat-global body, and the common tail. `cause` and `drawn` are the translation's: the cause
+// of the store the effect makes, its request's, and the outcome Warp Creature's draw is taken to
+// have picked. Returns 0 where the effect ran, else the address of the refusal that skipped it: a
+// prefix refusal, which leaves for the routine's cleanup, a failed resistance roll, which joins the
+// common tail without the curse's store, or Warp Creature's refused outcome (WarpCreatureEffect).
 static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,int64_t drawn){
   ROUTINE();
   if(g->Vars.SpellHadEffect)return 0x005C9AE9;                  // $005C9AE1..$005C9AE9
@@ -524,7 +523,13 @@ static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,i
     return 0x005CA0EC;
   }
   if(sp==68)NOT_PORTED("CombatSpellEffect's arm for spell 68 ($005CA0F2..$005CA128)");
-  if(sp==5)NOT_PORTED("CombatSpellEffect's arm for spell 5 ($005CA12D..$005CA193)");
+  if(sp==5){                                                    // $005CA12D
+    // Web: twelve web left and the combat-layer `EncWeb` (17).
+    PUT(base_unit(g,T),webleft,12,cause,0x005CA15B);
+    PUT_AT(base_unit(g,T),CombatEnchantmentFlags,ENC_WEB-1,1,cause,0x005CA18B);
+    CombatSpellEffect_common_tail(g,sp);                        // $005CA193 → $005CBBCA
+    return 0;
+  }
   if(sp==89){                                                   // $005CA198
     const int64_t refused=WarpCreatureEffect(g,T,drawn,cause);  // $005CA1A5
     if(refused)return refused;

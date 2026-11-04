@@ -306,13 +306,13 @@ function casterCustomSection(state, version) {
 // stages of the Undead marker and Animated earlier, which cast nothing), and the combat ones
 // `CombatSpellEffect`'s group 1 and 15 store makes (native/caster/combat_spells.c): Haste, Mystic
 // Surge and Discipline cast in combat; and the curses its resistance roll and curse stores make:
-// Mind Storm, the Warp Creature outcomes, Vertigo, Weakness, Black Sleep, Shatter and Mislead; the
-// combat globals its group-10 body stores (Prayer, High Prayer, Blazing March, Supreme Light,
-// Breakthrough, Mass Invisibility, Black Prayer and Terror on a card, and the globals frame's
-// Darkness, Warp Reality and Blur); and the combat stage's conversions, Raise Dead and Animate
-// Dead, through `InitializeCombatSpellcasting`'s cases. An overland cast, a Werewolves card's
-// Lycanthropy among them, ends in `SpellEffect`'s common tail, whose `Checkfordrowning` drowns no
-// unit (CLAUDE.md, *Rulings*: the seaworthy stack; native/caster/spelleffect.c).
+// Mind Storm, Web (its spell-5 arm), the Warp Creature outcomes, Vertigo, Weakness, Black Sleep,
+// Shatter and Mislead; the combat globals its group-10 body stores (Prayer, High Prayer, Blazing
+// March, Supreme Light, Breakthrough, Mass Invisibility, Black Prayer and Terror on a card, and the
+// globals frame's Darkness, Warp Reality and Blur); and the combat stage's conversions, Raise Dead
+// and Animate Dead, through `InitializeCombatSpellcasting`'s cases. An overland cast, a Werewolves
+// card's Lycanthropy among them, ends in `SpellEffect`'s common tail, whose `Checkfordrowning`
+// drowns no unit (CLAUDE.md, *Rulings*: the seaworthy stack; native/caster/spelleffect.c).
 // `combatSummoned`: the Combat Summoned control and its Lesser Demon sub-control are executed, a
 // summon whose `CombatSummonUnit` creates the card's unit in the combat stage (casterCardSummon);
 // the summoned unit's requests are combat casts.
@@ -331,7 +331,7 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
       'mislead', 'ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'animatedEarlierWay',
       'bloodLust', 'destiny', 'wraithForm', 'raiseDead', 'animated', 'prayer', 'highPrayer',
       'blazingMarch', 'supremeLight', 'breakthrough', 'massInvisibility', 'blackPrayer', 'terror',
-      'darkness', 'warpReality', 'defenderBlur']),
+      'webbed', 'darkness', 'warpReality', 'defenderBlur']),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal', 'magic', 'mithril', 'adamantium']),
     armor: Object.freeze(['normal', 'orihalcon']),
@@ -554,7 +554,7 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   holyArmor: 'holyArmor', flameBlade: 'flameBlade', discipline: 'discipline',
   heroism: 'heroism', enchantment_flying: 'flight', enchantment_waterWalking: 'waterWalking',
   windWalking: 'windWalking', haste: 'haste', mysticSurge: 'mysticSurge',
-  mindStorm: 'mindStorm', warpResist: 'warpResist', warpAttack: 'warpAttack',
+  mindStorm: 'mindStorm', webbed: 'web', warpResist: 'warpResist', warpAttack: 'warpAttack',
   warpDefense: 'warpDefense', vertigo: 'vertigo', weakness: 'weakness', blackSleep: 'blackSleep',
   shatter: 'shatter', mislead: 'misfortuneAura',
   ccDefense: 'chaosChannelsArmor', ccFireBreath: 'chaosChannelsBreath',

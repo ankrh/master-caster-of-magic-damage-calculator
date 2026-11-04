@@ -1129,6 +1129,36 @@ definePresets({
     bUnitName: 'Trireme',
     expected: { dmgToA: 1.793, sdDmgToA: 1.121, dmgToB: 0.895, sdDmgToB: 0.760 },
   },
+  webbedFlyingDefenderCoM2: {
+    desc: 'CoM2 Web [5] (group 14, so no resistance roll, $005CA088..$005CA0AC) on a flying defender, cast by card A\'s side in its half-turn: `CombatSpellEffect`\'s spell-5 arm stores `webleft` 12 and the combat-layer `EncWeb` (17) ($005CA15B, $005CA18B), and the recalculation clears the calculated flying of a unit with `EncWeb` ($005A5BDD). So the ground attacker\'s melee is made: 3 dice at 30% against Defense 0, 0.900. Without Web, `Meleeattackvalid` refuses the melee on a flier the attacker cannot reach ($005BB3B0): zero damage to both sides. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
+    version: V_COM2,
+    a: { atk:3, hp:10 },
+    b: { def:0, hp:10, abilities: { flying: true, enchantment_flying: false, webbed: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
+  },
+  webbedMagicImmuneDefenderCoM2: {
+    desc: 'CoM2 Web [5] is NonMagic (spells.ini [5]), so neither the target tail\'s Magic Immunity test (T9, $0053E97C) nor `CombatSpellEffect`\'s ($005C9D2D) refuses it on this Magic Immune flier, and it lands as in webbedFlyingDefenderCoM2: 0.900. Refused, the flier keeps flying and the melee is refused: zero damage to both sides. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
+    version: V_COM2,
+    a: { atk:3, hp:10 },
+    b: { def:0, hp:10, abilities: { flying: true, enchantment_flying: false, magicImmunity: true,
+      enchantment_magicImmunity: false, webbed: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
+  },
+  webbedNonCorporealRefusedCoM2: {
+    desc: 'CoM2 Web [5] is Corporeal (spells.ini [5]), so the target tail refuses it on a Non-Corporeal unit (T4, $0053E7BF): no web is stored, this flier keeps flying, and the ground attacker\'s melee is refused by `Meleeattackvalid` ($005BB3B0): zero damage to both sides (without Non-Corporeal: 0.900, webbedFlyingDefenderCoM2). Derived from the code; not compared with the game: tools/caster_attack_compare.js reports a click the card refuses without running the game.',
+    version: V_COM2,
+    a: { atk:3, hp:10 },
+    b: { def:0, hp:10, abilities: { flying: true, enchantment_flying: false, nonCorporeal: true,
+      webbed: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  webbedAttackerRefusedCoM2: {
+    desc: 'CoM2 Web [5] on the attacker, cast by card B\'s side in its half-turn, stores `webleft` 12 ($005CA15B). The `CombatEndTurn` that starts card A\'s side\'s half-turn leaves a unit with `webleft` above 0 no moves ($005BC0CA..$005BC0F0, F857.1.evidence.md); the web burn that would lower it reads only the other side\'s units ($005BC48A). `CombatUI` selects a unit to click with only while `UnitCombatMovesLeft` is above 0 ($006D3A22, F521.evidence.md), so the attack is refused: zero damage to both sides (without Web: 0.900). Derived from the code; not compared with the game: tools/caster_attack_compare.js reports a click the card refuses without running the game, whose attack oracle calls the attack routine directly, without the click handler.',
+    version: V_COM2,
+    a: { atk:3, hp:10, abilities: { webbed: true } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
 
   // --- Vertigo ---
   vertigoCastDefenseMoM131: {

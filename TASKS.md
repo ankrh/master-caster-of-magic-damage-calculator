@@ -17,27 +17,26 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Rows 1–3 finish the port, 4–6 check it against the game, 7 is performance and 8–11 polish it.
-F876 touches only the tools and may run beside rows 1–3.
+Rows 1–2 finish the port, 3–5 check it against the game, 6 is performance and 7–10 polish it.
+F876 touches only the tools and may run beside rows 1–2.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F464** | CoM2 Web: its `CombatSpellEffect` arm and the click's read of a webbed unit. Category: faithfulness. |
-| 2 | **F890** | CoM2 Exaltation, with `Combatheal`'s overheal arm on a unit's records. Category: faithfulness. |
-| 3 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
-| 4 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
-| 5 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
-| 6 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
-| 7 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 8 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 9 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 10 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 11 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F890** | CoM2 Exaltation, with `Combatheal`'s overheal arm on a unit's records. Category: faithfulness. |
+| 2 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
+| 3 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
+| 4 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
+| 5 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
+| 6 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 7 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 8 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 9 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 10 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
 Warlord rows, and the Warlord halves of rows shared with CoM2; they become a Warlord plan when
-Warlord starts. The CoM2 halves are in: F464 (F283, F293),
+Warlord starts. The CoM2 halves of F283 and F293 were in the finished CoM2 requests row; the others are in:
 *CoM2 control set* (F380, F381, F378, F334)
 and F862 (F270); F299's and F495's are done. The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and
 F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
@@ -129,7 +128,7 @@ Approved 2026-09-30 by the user in conversation, from the second parallel run. C
 ## CoM2 control set
 
 Decided by the user 2026-10-25 (F850), from `COM2_CONTROLS` (`Calculator/control_tables.js`);
-F464 implements it as each control's effect becomes supported. `COM2_CONTROLS` holds
+its effects are implemented, except Exaltation's (F890). `COM2_CONTROLS` holds
 every decision below except the globals still waiting on a reconstruction; a row whose effect is
 not executed is unported. CoM2's stat
 scripts do not run (`UnitCalc.CAS` begins with `HALT`), so compiled code decides. Re-derive each
@@ -281,100 +280,9 @@ hashed from `BASETURN`, the combat tile and the unit's slot (Great Unbinding, Ti
 Dices, the city curses), which the calculator cannot know. F829's leads: the click falls in card
 A's side's active turn; a Ruling in the spirit of the landed-curse Ruling.
 
-## F464 — CoM2 requests
-
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**.
-Split by request family before starting, against *CoM2 control set*. The CoM2 requests through
-`ValidUnitSpellTarget` (`F264.1.evidence.md`), `CombatSpellEffect` (`F250.2.combat.reconstruction.md`,
-`F856.1.evidence.md`, `F856.2.evidence.md`, `F856.3.evidence.md` and `F856.5.evidence.md`) and the overland store (`F250.2.overland-store.reconstruction.md`), all
-under `Reference docs/Caster binary/`, applying the Guardian Spirit decision above. Re-check
-whether the caster of the globals frame's combat enchantments matters in this version, and bring
-it to the user if it does (user condition, 2026-09-29). Includes the CoM2 halves of F283 and F293,
-and base CoM2 Discipline (formerly C13.a): spell [221]
-(`SpellTypeGroup=15`, combat, `EnchantmentID=56`, `NonHero=True`) through its native admission,
-combat carrier and continuation, with the Discipline stat package and the Negate First Strike
-reader; `F264.1.evidence.md` ends before the validator's realm/immunity tail, so establish whether
-that tail is required for this spell.
-Also (user, 2026-09-29, from F485): offer the `cloudOfShadow` global on CoM2 once its reader is confirmed.
-`@Spells@SpellEffect` is ported in `native/caster/spelleffect.c` (entry `SpellEffect(g, sp, w,
-cause, draw)`, on `Vars.SpellTargetUnit`): its prefix with `OverlandBaseCost` and `TimeStop`, the
-dispatch down to Lycanthropy's arm, the group 1/15 unit-enchantment arm (generic store,
-continuation, Destiny's body from `F276-source.evidence.md`, Wraith Form's from `F299.evidence.md`,
-`RecalculateUnits(False, p, x, y)`), Chaos Channels' arm
-(`ChaosChannelsEffect` with the request's stated draw, `F346.evidence.md`), and the common tail
-with `Checkfordrowning`, whose stack test the seaworthy-stack Ruling takes as passing. It halts
-NOT_PORTED at the other arms, at Power Link's gain, the Seismic Mastery trigger and the Fairy Ring
-summons, and at `OverlandBaseCost`'s item cost (spells 207, 211) and spell 213's
-plane-ratio scaling; a slider spell halts SUPPORT_GAP on the unstated `OverlandSlider`.
-The request list is `COM2_REQUESTS` (`Calculator/control_tables.js`), packed by
-`casterOrderedRequests` (`caster_translate.js`) for the keys in the support table's `requests`:
-the overland group 1/15 enchantments (family D: Resist Elements, Elemental Armor, Iron Skin, Resist
-Magic, Guardian Wind, Invisibility, Magic Immunity, True Sight, Bless, Lionheart, Invulnerability,
-Cloak of Fear, Immolation, Endurance, Land Linking, Focus Magic, Spell Lock, Holy Weapon, Holy
-Armor, Flame Blade, overland Discipline, Heroism, Flight, Water Walking, Wind Walking, Wraith Form) and the combat ones (family E: Haste,
-Mystic Surge, Discipline cast in combat), and the overland conversions (family H: the Chaos
-Channels outcomes, the Undead marker, Animated earlier, Blood Lust and Destiny), each with its write
-cause (`CASTER_REQUEST_CAUSES`), after a Werewolves card's Lycanthropy conversion, which the
-first stage's requests precede and the card's experience follows (`werewolf_conversion`; user,
-2026-10-28); card a's slot in card b's preparation is stated `dead`
-(user, 2026-10-28). Their outcomes are published as no-effect
-marks (`casterNoEffectMarks`, `caster_prepare.js`). The runner (`native/caster/requests.c`) runs the overland stages with their conversion re-runs
-and the combat stage's casts in their half-turns (`run_half_turn`), keeping each
-request's outcome its last admitting stage's. The screens (`native/caster/spelltargeting.c`) are
-`SpellInvalidConditions`, both arms, with C1a and O1b passing, and the whole
-`ValidUnitSpellTarget` with `Immunitycheck` true; `IsOverlandSpell` and the enchantment-ID
-helpers are `F464.1.evidence.md`. An overland request calls `SpellEffect`. A combat request
-(`native/caster/combat_spells.c`) states `@Vars@Caster`, runs `ValidCombatSpellTarget` on the
-unit's square (arms 1 and 2; arms 3–10 halt NOT_PORTED), `InitializeCombatSpellcasting` (its cost
-not made, its counters taken as failing; the Apocalypse case halts) and
-`CombatSpellEffect`: its prefix with
-`GetSpellSaveModifier` and the immunity refusals, the group 1/15 store with Mystic Surge's
-`SpellMysticSurge.CAS` tail (`SETCOMBATENCHANTMENTFLAG`, `F464.2.evidence.md`), the resistance
-roll (taken as landed unless no die can pass) and curse stores with `WarpCreatureEffect` (its draw
-the request's stated outcome, `drawn`), and the common tail; spells 5, 68, 46, 172 and 73's curse
-arms and the group 4/12/10 and special-id arms halt NOT_PORTED. Haste, Mystic Surge, Discipline
-cast in combat, Mind Storm, the Warp Creature outcomes, Vertigo, Weakness, Black Sleep, Shatter
-and Mislead are executed; Discipline (group 15) does not reach `ValidUnitSpellTarget`'s immunity tail (groups 4,
-13, 14, 16 and slots 5, 68, 89). Combat Summoned and Lesser Demon (family I) are executed on a
-roster card one combat summon (`SpellGroup` 0, `IsCombatSpell`) creates, where the Level has no
-effect (user, 2026-10-28): the summon runs first in the combat stage, its square the first of its side arm 2 admits, over the
-`CD.Terrain` `GenerateCombatTerrain` now makes for the stated Ocean and Grassland squares; none
-admitted is an invalid matchup (`summon_site`); the unit's requests run as combat casts, an
-overland-only one and every overland conversion `RULED_OUT`. Lesser Demon states the off-card
-Demon Lord caster and, marked alone, the summon too (user, 2026-10-28); it is refused on any other card. On a custom card, or a roster unit no combat
-summon creates, Combat Summoned has no effect (user, 2026-10-28). The Undead marker's and Animated earlier's stages (`animatedEarlierWay`,
-a select of Necromancy or Animate Dead) cast nothing and run on both cards; the raising's tests
-read a trial record without the card's other requests (`raising_refusal`). A Chaos Channels
-outcome no draw stands for is refused at `ChaosChannelsEffect`'s test; a request Destiny's
-`RemoveNormalUniteffects` clears is cast again in the next stage, or, for a Chaos Channels outcome,
-refused (`requests_out_of_effect`). Raise Dead and Animate Dead (family J) are executed as the
-combat stage's conversions (`combat_return`): the kill by `Dealdamage` of the unit's remaining HP,
-the cast's screens with the square `placement_square` picks (shared with the summon), and
-`InitializeCombatSpellcasting`'s cases with `RemoveAllEnchantments`, `RemoveAllCurses`,
-`IsUnitBuff`, `IsUnitCurse` and `UnitEnchantmentToSpellID` (`@Vars@Maxspells` and
-`SpellTable.iscustom` added to the generated data); a refused return names the `GetReviveTargets`
-test that refused the card's unit. After a stored return, each overland request that can be cast in
-combat runs again as a combat cast, and one the return cleared that cannot is `RULED_OUT`
-(`requests_after_return`). Damage Taken below what the return leaves is one `Combatheal(…, False,
-True)`, the Herb Mastery/Regeneration heal (`apply_card_damage`).
-The stated wizard state (family C) is in, translated into `GD.Wizards[0..13]`, `GD.Events` and the
-aura table and read by the ported `RecalculateUnits`, with the control table reshaped; the
-`COM2_CONTROLS` rows that remain unported are the requests and the city, click and combat-start
-settings.
-
-The combat globals (family G, `SpellGroup` 10: Prayer, High Prayer, Supreme Light, Blazing March,
-Breakthrough, Mass Invisibility, Black Prayer and Terror on a card, the globals frame's Darkness and
-Warp Reality, cast by card A's side, and its Blur, by card B's) are cast with no target screen
-(`UntargetedSpell`, read at its group-10 test only) and stored by `CombatSpellEffect`'s group-10
-body; the click's combat enchantments are both preparations' (`click_combat_enchantments`).
-
-What remains (re-scoped 2026-11-04 by the user; Exaltation is F890): Web, whose `CombatSpellEffect`
-arm (`$005CA12D..$005CA193`) is not ported and whose `webleft` the click does not read (on card A,
-`CombatEndTurn` leaves a webbed unit's `combatattacksdone` 2).
-
 ## F890 — CoM2 Exaltation
 
-Approved 2026-11-04 by the user in conversation, split out of F464. Category: **faithfulness**.
+Approved 2026-11-04 by the user in conversation, split out of the CoM2 requests row. Category: **faithfulness**.
 Exaltation (`Caster binary/F856.1.evidence.md`), with `Combatheal`'s overheal arm on a unit's
 records.
 
@@ -443,37 +351,37 @@ present them for a decision. Implements nothing.
 
 ## F352 — rulings applied to Altar of the Sun and Alumni of Academy
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Apply CLAUDE.md's city-build rulings (off-race refused, generic benefits, type-id matching on custom cards, Fantastic units not city-built) to Altar of the Sun and Alumni of Academy, which F243 migrated before the rulings. F340 names Holy Mother by type id 323 and the Settlers `<>44` term; F341 names the Fantastic half. Re-derive from `CreateUnit.CAS`. Sources: F340 filing A, F341 filing B.
 
 ## F353 — narrow T03's Wild game generic refusal
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. T03 refuses Wild game on a generic card because the generic unit's conversion to the city race precedes the block. F340 measured that the only type whose `RNG>0` test the conversion can change is type 37 in a Dark Elf city. Narrow the refusal to that case and add discriminating fixtures. Re-derive. Source: F340 To close item 4.
 
 ## F354 — Pillar of Faith on a generic card runs native
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Under the generic-unit ruling a generic card receives Pillar of Faith. F340 left Pillar on a generic card refused because the script converts a generic unit to the city race first; Pillar's own writes (+FAITH, Lucky) do not depend on that conversion. Let it run native and remove that part of the refusal; Military Workshop keeps its refusal because its ranged branch reads the converted ranged type. Re-derive. Source: F340 To close item 2.
 
 ## F355 — Great Unbinding own-side exemption
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. User fact, stated 2026-09-23: "Both wizards can have great unbinding". `UnitCalcPre.CAS:1362-1382` exempts a unit when `HASGLOBAL(W,GEGreatUnbinding)`, i.e. its own wizard also holds the global. The unit mark `greatUnbinding` states that the unit's opponent holds it, so the unit's own wizard holding it is the enemy card's mark. Project the enemy card's mark into the derivation (as `card_state.js` does for `enemyEternalNight`), make `greatUnbindingActive` skip the penalty when it is set, correct the tooltip's "Not modeled" note for the exemption, and pin the both-sides-marked case with a fixture on the native path. Source: G07.b unresolved item 1.
 
 ## F358 — Goblin Poxbearers imply Goblin Pox on both sides
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. Type 358 raises its own side's `CGGoblinPox` during recalculation (`UnitCalc.CAS:259-264`), and Goblin Pox opens on either side's global. Derive the global from a Poxbearers card on either side through a cross-side projection, and delete G07.c's type-358 refusal and `WARLORD_POXBEARER_TEMPLATE`. Source: G07.c filing B.
 
 ## F359 — Warlord heavy-unit Flying to Thrown block
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. `UnitCalc.CAS:1270-1282`: types 189/260/261/331 with calculated Flying lose it and gain Thrown +1. Not modelled on either path. Model it at its rank, after Hurricane's Flying clear. Source: G07.c filing C.
 
@@ -485,7 +393,7 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 
 ## F361 — Sapiens-label overwrite in the unique-building blocks
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. T05 refuses the Altar of Storm over a stated Sapiens label because the block overwrites the label; T02's other unique buildings have the same overwrite and no refusal. Re-derive from `CreateUnit.CAS` and make them agree. Source: T05 filing 2.
 
@@ -495,13 +403,13 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 
 ## F364 — Air Support Doctrine drone summon
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. Air Support Doctrine (spell 380, unit 364) clears the drone's Fantastic flag before its Pillar and Lava blocks (`OLSpell.CAS:181-230`, `:325-348`; `COSpell.CAS:208-257`, `:352-375`). The calculator does not model the summon, so a drone card cannot receive them. Source: F341 filing A.
 
 ## F365 — Warlord Water Walking enchantment control
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. `EncWaterWalking` grants `U.waterwalking` (`$0059E6A1`), one of Favored Terrain's three abilities; no control states it. Source: F343 filing A.
 
@@ -533,43 +441,43 @@ Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 cl
 
 ## F366 — Warlord Clairvoyance global control
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. The Clairvoyance global grants `U.forester` (`$005A18AA`); no control states it. Source: F343 filing B.
 
 ## F367 — Warlord Baray city control
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. The Baray grants Water Walking at type-219 creation and to city defenders; no control states it. Source: F343 filing C.
 
 ## F375 — Warlord `OLSpell.CAS` `SChaosChannels` under the bracket rule
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block. Category: **faithfulness**. Takes over the remainder of C04.M and F371. Model the `OLSpell.CAS`:800-813 arm (condition line `IF (HASGLOBAL(W,GEDoomMastery) THEN {`, Doom Mastery absent) on the branch the CLAUDE.md bracket ruling selects (per F374's readings, accepted by the user on 2026-09-24: the ELSE copy at :808-811; re-derive), then remove the Warlord branch of `modernC04Refusals` (formerly `Calculator/cast_execution.js`, in the deleted JavaScript port) so Warlord Apotheosis beside a Chaos Channels mark runs native, and confirm or correct the Warlord Chaos Channels single-outcome qualification (F371 claim 5).
 
 ## F376 — modelled unbalanced `IF` lines against the bracket rule
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block. Category: **faithfulness**. For each line of `Reference docs/Script source/Unbalanced IF conditions.md` whose effect the calculator models (candidates include Warlord `UnitCalc.CAS`:134 and :626, `UnitCalcPre.CAS`:881, :1567, :1611 and :1821, `COSpell.CAS`:56 and :669, `DisAbil.CAS`, `CombatEndTurn.CAS`; re-derive which are modelled), compare the modelled reading with the CLAUDE.md bracket ruling and fix or narrow what differs. F374's readings table (`Reference docs/Script source/Unbalanced IF conditions.md`, Readings) is a lead; re-derive. F350 kept the Tactician gate (`UnitCalc.CAS`:626) as the card's mark alone; re-check it here. `OLSpell.CAS`:802 is F375's.
 
 ## F372 — combat-time Undead immunities after the Hierophany strip
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-23 closing block. Category: **faithfulness**. Low priority. `applyUndeadImmunities` grants Undead immunities at combat time and so re-adds Death, Cold and Illusion Immunity after Warlord Hierophany's `d:hierophany:immunities` and `d:hierophany:abilityStrip` clears. `applyAnimatedEffects` (Weapon Immunity) and the flat path's `applyRebuildEffects` also grant after the strip in `normalizeCombatUnit`. It also serves the flat-only Blood Lust, Vampirism and Revenant grants.
 
 ## F373 — Warlord Midget Submarine creation-time Invisibility
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-23 closing block. Category: **faithfulness**. Low priority. Warlord `CreateUnit.CAS`:233-235 sets `EncInvisibility` on the Midget Submarine at creation; roster unit 361 shows no Invisibility. Re-derive.
 
 ## C13.b — Warlord Tactical Drill and Discipline
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-21. Category: **faithfulness**. Split out of C13.
 Define faithful input semantics for Warlord [221] Tactical Drill and disabled/custom [271]
@@ -582,7 +490,7 @@ proxy for both routes.
 
 ## C13.c — Warlord Conjuring Pact
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Approved 2026-09-21. Category: **faithfulness**. Split out of C13.
 Replace the synthetic permanent `nausea` path with Warlord spell [343] Conjuring Pact
@@ -656,7 +564,7 @@ difference stays unfiled: the cutover erased it by deleting the flat path.
 
 ### F283 — The base `EncTransmuteEquipment` grant may be a duplicate-cast gate
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Category: **binary reconstruction**.
 
@@ -668,7 +576,7 @@ binary whether the grant is meant to refuse that cast, and follow the result.
 
 ### F285 — Warlord's stacked-Prayer arm omits its ranged write
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Category: **faithfulness**. Found by review during G01.M, verified against the script, and
 deliberately left unasserted there rather than pinning the wrong value.
@@ -681,7 +589,7 @@ block. Expect preset movement.
 
 ### F286 — Poor Vision ignores its own-wizard Eternal Night exclusion
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Category: **faithfulness**. Same provenance as F285.
 
@@ -695,7 +603,7 @@ turns on is unambiguous. Expect preset movement.
 
 ### F293 — The modern group-15 permanent-Fantastic refusal is unwitnessed
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Category: **other** (coverage). Filed 2026-09-16 on the user's approval, out of F282.
 
@@ -722,7 +630,7 @@ wrong grant went with the cutover, not this item.
 
 ### F296 — `LionheartoldHPBonus` is silently dropped
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Category: **faithfulness**. Low priority. Filed 2026-09-16 on the user's approval, out of C09.b.
 
@@ -778,7 +686,7 @@ Death) and `COSpell.CAS:481` + `CreateUnit.CAS:745` (a Necropolis-built unit get
 
 ### F295 — Unmodelled script writes to `EncIronSkin` and `EncLandLink`
 
-Absorbed into the modern port: resolve within or after F464 (CoM2) or F466 (Warlord).
+Absorbed into the modern port: resolve within or after F466 (Warlord).
 
 Category: **faithfulness**. Filed 2026-09-16 on the user's approval, out of C09.a.D's review.
 

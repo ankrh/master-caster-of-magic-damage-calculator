@@ -1593,16 +1593,16 @@ const COM2_CONTROLS = Object.freeze([
 //   *Rulings* give CoM2's: the Chaos Channels outcomes, the Undead marker (`marker`, a card
 //   statement rather than a cast), Animated earlier (`animated`, likewise), Blood Lust and Destiny
 //   in the overland stages, then Raise Dead and Animate Dead, the combat stage's.
-// - Exaltation and Web have no row.
+// - Exaltation has no row.
 // - A combat global (`SpellGroup` 10) is stored for the side whose half-turn casts it
 //   (`CombatSpellEffect`, F856.3.evidence.md), its caster's: an army's own for a beneficial one,
 //   and the enemy's for a curse (Black Prayer, Terror), which the recalculation reads as the
 //   other side's (`Units.RecalculateUnits.pas`, region c).
 // - The rows that are no conversion are in the three groups of the cast-order Ruling (CLAUDE.md,
 //   *Rulings*; `com2RequestCastGroup`): the side spells and the globals; then the curses whose
-//   cast rolls no resistance check, Black Prayer and Terror (combat globals, `SpellGroup` 10) and
-//   Mind Storm (group 14, which `CombatSpellEffect` exempts, $005CA088..$005CA0AC); then those
-//   whose cast rolls one (`roll`: groups 13 and 16 and Warp Creature, `CombatSpellEffect`'s
+//   cast rolls no resistance check, Black Prayer and Terror (combat globals, `SpellGroup` 10),
+//   Mind Storm and Web (group 14, which `CombatSpellEffect` exempts, $005CA088..$005CA0AC); then
+//   those whose cast rolls one (`roll`: groups 13 and 16 and Warp Creature, `CombatSpellEffect`'s
 //   `ResistanceRoll`, $005CA006..$005CA0EC). So Black Prayer and Mind Storm, which the
 //   recalculation applies as -2 and -5 (`Units.RecalculateUnits.pas`, region c), lower a unit's
 //   resistance before any curse rolls against it, and Warp Creature's Resistance outcome comes
@@ -1640,6 +1640,7 @@ const COM2_REQUESTS = Object.freeze([
   ['massInvisibility', 74, 'own'],
   ['darkness', 169, 'global'], ['warpReality', 117, 'global'], ['defenderBlur', 48, 'defenderGlobal'],
   ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['terror', 181, 'enemy'],
+  ['webbed', 5, 'enemy'],
   ['warpResist', 89, 'enemy', 'roll'], ['warpAttack', 89, 'enemy', 'roll'],
   ['warpDefense', 89, 'enemy', 'roll'], ['vertigo', 53, 'enemy', 'roll'],
   ['weakness', 162, 'enemy', 'roll'], ['blackSleep', 165, 'enemy', 'roll'],
