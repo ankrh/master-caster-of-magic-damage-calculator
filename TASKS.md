@@ -17,17 +17,23 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-The port is finished. Rows 1–2 check it against the game, 3 is performance and 4–7 polish it.
+Rows 1–7 finish the port: the levels and the three globals still waiting on a reconstruction. Row 8 checks it against the game, 9 is performance and 10–13 polish it.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F893** | CoM2 melee click with Immolation against a Magic Immune unit halts. Category: other. |
-| 2 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
-| 3 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 4 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 5 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 6 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 7 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F896** | CoM2's Level control stops at Elite. Category: other. |
+| 2 | **F897** | CoM2 node aura reconstructed by Method B (`NodeAuraType`'s body and its readers). Category: binary reconstruction. |
+| 3 | **F899** | CoM2 Cloud of Shadow reconstructed by Method B (`CombatInitialize`'s seed from city enchantment 7, and the `CityT` index it rests on). Category: binary reconstruction. |
+| 4 | **F901** | CoM2 Wall of Darkness's ranged-target test reconstructed by Method B. Category: binary reconstruction. |
+| 5 | **F898** | CoM2 node aura ported. Category: faithfulness. |
+| 6 | **F900** | CoM2 Cloud of Shadow ported. Category: faithfulness. |
+| 7 | **F902** | CoM2 Wall of Darkness ported. Category: faithfulness. |
+| 8 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
+| 9 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 10 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 11 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 12 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 13 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -221,11 +227,23 @@ Approved 2026-10-28 by the user in conversation. Category: **other**.
   stale comments at `Calculator/presets_curses_and_undead.js` ("CoM2's click is not ported") and
   `Calculator/caster_translate.js` ("prepares no unit yet").
 
-## F893 — Immolation against Magic Immunity halts
+## F896 — CoM2's Level control stops at Elite
 
-Approved 2026-11-04 by the user in conversation. Category: **other**. In CoM2, a melee click
-where Immolation hits a Magic Immune unit halts with `dosValueChain: the routine logged no
-value.`, from `casterClickChains` (`Calculator/caster_card.js`). Found by F861's setup run.
+Approved 2026-11-04 by the user in conversation. Category: **other**. A CoM2 card states its
+level by experience, which takes a unit that is no hero to Elite at most (`@Vars@MaxNormalLevel`
+4); Ultra Elite and Champion come from the Warlord retort and Crusade, which CoM2 offers as their
+own controls. Drop Ultra Elite and Champion from CoM2's Level control, and restate the fixtures
+that use them as Elite with the Warlord retort and Crusade. A saved state holding a retired value
+needs the contract's choice: a stated migration, or it stops.
+
+## F897–F902 — The CoM2 globals waiting on a reconstruction
+
+Approved 2026-11-04 by the user in conversation, before the sweep. Category: **binary
+reconstruction** (F897, F899, F901) and **faithfulness** (F898, F900, F902). The three globals the
+*CoM2 control set* lists under "Globals once reconstructed", each reconstructed by Method B and
+then ported, with its fixtures checked by `tools/caster_attack_compare.js` and
+`tools/caster_records_compare.js`. The node aura's form follows that section; a decision it leaves
+open is raised with the user.
 
 ## F861 — CoM2 sweep
 

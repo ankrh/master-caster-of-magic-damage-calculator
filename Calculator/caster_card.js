@@ -210,8 +210,9 @@ const CASTER_CLICK_CONSULTS = Object.freeze({ STRIKE: 1, SPELL: 2 });
 // `{ roll, riders, realm, chain }`: the roll and card riders its TRACE_ROLL tag names, the realm
 // GetEffectiveResistance was asked, and the chain, ending on the threshold its ResistanceRoll
 // adds the save to), and its `DamageSpell`'s effective-defense chain (`spell`). A step whose call
-// made none of them has no entry. The chains have the stat chains' shape (dosValueChain,
-// `dos_card.js`). Routine calls that trace no value are passed over; any other halts.
+// made none of them has no entry, nor has a `DamageSpell` that Magic Immunity ends. The chains
+// have the stat chains' shape (dosValueChain, `dos_card.js`). Routine calls that trace no value
+// are passed over; any other halts.
 function casterClickChains(entries, version) {
   const groups = [];
   let depth = 0;
@@ -265,6 +266,10 @@ function casterClickChains(entries, version) {
       stepOf(group).rolls.push({ roll: group.tag.roll, riders: group.tag.riders,
         realm: CASTER_REALM_NAMES[realm[0].value],
         chain: dosValueChain([...resistance, ...saves], version) });
+    } else if (routine === 'DamageSpell' && !values.length) {
+      // Magic Immunity's exit ($005C12E5..$005C133D) leaves before EffectiveDefense: the call
+      // reads no defense, and native_click_step_consults reads none of it.
+      continue;
     } else if (routine === 'EffectiveDefense' || routine === 'DamageSpell') {
       const step = stepOf(group);
       const key = routine === 'EffectiveDefense' ? 'defense' : 'spell';

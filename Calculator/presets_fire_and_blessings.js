@@ -435,6 +435,13 @@ definePresets({
     b: { def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 1.449 },
   },
+  immolationMagicImmuneCoM2: {
+    desc: 'Magic Immunity stops Immolation in both directions in CoM2: ApplyAttack\'s melee call makes Immolation\'s `DamageSpell` (Combat.ApplyAttack.pas:378-384, $005B2527), and the target\'s `magicimmunity` takes its exit before any roll (Spells.DamageSpells.pas:155-158, $005C12E5..$005C133D), so the Immolation rider is drawn with all its mass at 0 on both the strike and the counterattack. Melee 1 at 100% against defense 0 each way: 1.000 to each side. Without Magic Immunity each Immolation adds 10 dice at 30%: 4.000. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree.',
+    version: V_COM2,
+    a: { atk:1, hitChance:70, hp:10, abilities: { immolation: true, enchantment_immolation: false, magicImmunity: true, enchantment_magicImmunity: false } },
+    b: { atk:1, hitChance:70, def:0, hp:20, abilities: { immolation: true, enchantment_immolation: false, magicImmunity: true, enchantment_magicImmunity: false } },
+    expected: { dmgToA: 1.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
   immolationCoMStrength10: {
     desc: 'Immolation Strength (CoM): strength 10 — 1atk 100% + imm(10)@30% vs 0def 20HP → 1 + 3 = 4',
     version: V_COM,
