@@ -124,6 +124,23 @@ Modes:
              callers $5B2ED0, $5B301D (`mov edx,[709188h]` at $5B3045), $5B30C3,
              $5C16C1 ($5C16E1), $5C16F6 and $5C17F5 ($5C1720, $5C181F), and $5CADF3
              (`mov edx,eax`). Faces of one class therefore run on identically.
+             CONVENTION, the same for `@Units@ResistanceRoll`'s draw `Random(10)` ($595D1A) where
+             its caller is one of RESISTANCE_TEST_CALLERS: the faces below the threshold
+             `i = [ebp-14h]` (the unit's resistance plus the modifier, stored at $595D12) give a
+             margin of 0 and the others `v + 1 - i > 0` ($595D1F..$595D48); faces v = 0 and v = i
+             are run, i clamped to 0..10. The routine reads the drawn value only there, and the
+             Fate Mastery re-draw ($595D73) runs only where the margin is 0, with `mov edx,23h`
+             first ($595D57), its caller's `fate` byte `[ebp+8]` set ($595D52) and its player
+             holding Fate Mastery; every such caller pushes `fate` 0 (`push 0` before the call).
+             Each caller's next instructions are `test eax,eax; jle` (bytes `85 C0 7E`, checked at
+             start-up with the routine's bytes $595D1A..$595D55), and on every path from that
+             test neither EAX nor EDX is read before it is written (walked over the instructions
+             and the callees they reach, error calls $406EE0 and $406EE8 ending a path):
+             `@Combat@ApplyAttack`'s calls returning to $5B2629, $5B273D, $5B2AC4, $5B2B8B,
+             $5B2C52, $5B2DBB and $5B2E58 (Death Gaze, Stoning Gaze, Exorcise, Stoning Touch,
+             Death Touch, Destruction and Poison, `Combat.ApplyAttack.pas`). Life Steal's call
+             (returning to $5B2D1A) stores the margin as damage, and every other caller keeps
+             every face.
   sample     --samples runs from the attack's start, in --jobs parts, each with the game's own
              generator: part i seeds `RandSeed` with `attack_oracle.sample_seed(--seed, i)` and
              carries it over between its runs. Each probability carries its standard error.
@@ -218,6 +235,15 @@ TOP_STACK_PAGE = (cm.STACK_TOP - 1) & ~(PAGE - 1)
 # Face classes (module docstring): the return address of a `call Random` whose result is only
 # compared, `cmp eax,[ebp+d]; jge`, -> d.
 THRESHOLD_SITES = {0x595E5D: -8, 0x595ECA: -8, 0x5B2FFA: -0x44}
+# `ResistanceRoll`'s draw (module docstring): the return address of its `call Random`, the
+# routine's bytes from that call to its `fate` test, the [ebp+d] of its threshold, and the return
+# addresses of the callers that only test the margin `> 0`.
+RESISTANCE_DRAW_RETURN = 0x595D1F
+RESISTANCE_BYTES = bytes.fromhex(
+    'e83dece6ff83c0017105e8bf11e7ff8945e88b45e83b45ec7f0733c08945f0eb108b45e82b45ec7105e8a011e7'
+    'ff8945f0837d0c000f9dc022450874')
+RESISTANCE_THRESHOLD = -0x14
+RESISTANCE_TEST_CALLERS = {0x5B2629, 0x5B273D, 0x5B2AC4, 0x5B2B8B, 0x5B2C52, 0x5B2DBB, 0x5B2E58}
 LCG_MUL = 0x08088405
 MAX_DRAWS = 1 << 20            # draws_between halts past this many steps
 STRADDLE = 16                  # bytes before a page's end a write may start and cross it
@@ -284,7 +310,7 @@ class Attack:
         try:
             slots = o.run(spec)
         finally:
-            m.uc.hook_del(o.random_hook)
+            o.unhook()
         for c in o.casts:
             c.pop('_draws', None)
         n = len(slots)
@@ -321,6 +347,14 @@ class Attack:
                 if code[0] != 0xE8 or target != self.random_at \
                         or code[5:9] != bytes((0x3B, 0x45, d & 0xFF, 0x7D)):
                     raise cm.Halt(f'{ret:#x} is not `call Random; cmp eax,[ebp{d:+#x}]; jge`')
+            if m.read(RESISTANCE_DRAW_RETURN - 5, len(RESISTANCE_BYTES)) != RESISTANCE_BYTES:
+                raise cm.Halt('@Units@ResistanceRoll is not the routine RESISTANCE_BYTES states')
+            rr = sym.addr('@Units@ResistanceRoll')
+            for ret in RESISTANCE_TEST_CALLERS:
+                code = m.read(ret - 5, 8)
+                target = (ret + struct.unpack('<i', code[1:5])[0]) & 0xFFFFFFFF
+                if code[0] != 0xE8 or target != rr or code[5:8] != bytes((0x85, 0xC0, 0x7E)):
+                    raise cm.Halt(f'{ret:#x} is not `call ResistanceRoll; test eax,eax; jle`')
         m.hook_code(sym.addr(APPLY_ATTACK), self._apply_entry)
         m.hook_code(APPLY_ATTACK_RETURN, self._apply_return)
         m.hook_code(sym.addr(DEALDAMAGE), self._deal_entry)
@@ -497,9 +531,12 @@ class Attack:
             uc.emu_stop()
             return
         if self.pause and not self.resuming:
+            ebp = uc.reg_read(UC_X86_REG_EBP)
             d = THRESHOLD_SITES.get(ret)
-            answers = all_faces(n) if d is None else threshold_classes(
-                n, m.i32(uc.reg_read(UC_X86_REG_EBP) + d))
+            if d is None and ret == RESISTANCE_DRAW_RETURN \
+                    and m.u32(ebp + 4) in RESISTANCE_TEST_CALLERS:
+                d = RESISTANCE_THRESHOLD
+            answers = all_faces(n) if d is None else threshold_classes(n, m.i32(ebp + d))
             self._stop((faces(n), site, answers))
             return
         self.resuming = False

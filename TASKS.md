@@ -17,19 +17,18 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-The port is finished. Rows 1–4 check it against the game, 5 is performance and 6–9 polish it.
+The port is finished. Rows 1–3 check it against the game, 4 is performance and 5–8 polish it.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F894** | Two-outcome resistance rolls and the resisted Terror roll in the CoM2 attack oracle. Category: other. |
-| 2 | **F895** | The CoM2 preparation records instrument covers what sweep cases mark. Category: other. |
-| 3 | **F893** | CoM2 melee click with Immolation against a Magic Immune unit halts. Category: other. |
-| 4 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
-| 5 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 6 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 7 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 8 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 9 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F895** | The CoM2 preparation records instrument covers what sweep cases mark. Category: other. |
+| 2 | **F893** | CoM2 melee click with Immolation against a Magic Immune unit halts. Category: other. |
+| 3 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Category: other. |
+| 4 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 5 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 6 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 7 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 8 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -222,16 +221,6 @@ Approved 2026-10-28 by the user in conversation. Category: **other**.
   row in the Caster binary README; the rider-band open state in `ui.js` is keyed by phase kind;
   stale comments at `Calculator/presets_curses_and_undead.js` ("CoM2's click is not ported") and
   `Calculator/caster_translate.js` ("prepares no unit yet").
-
-## F894 — Faster resistance rolls and the Terror roll in the CoM2 attack oracle
-
-Approved 2026-11-04 by the user in conversation. Category: **other**. In
-`tools/caster_attack_oracle.py`, as F892 did for the three `Random(100)` threshold draws, the
-`ResistanceRoll` draw (`$00595D1A`) enumerates two outcomes where its caller only tests the
-result `> 0`: Exorcise, Stoning Touch, Death Touch, Destruction, Poison, Death Gaze and Stoning
-Gaze (`Combat.ApplyAttack.pas`). Disassembly first confirms each caller reads nothing of the
-returned margin beyond that test. Also, every Terror cower roll before the click is resisted
-(the Ruling), which the attack oracle does not yet state for a unit of resistance below 1.
 
 ## F895 — CoM2 preparation records cover the sweep's marks
 

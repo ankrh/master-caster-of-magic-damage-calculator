@@ -165,8 +165,12 @@ combat tile and restores it before returning (`F459.3.evidence.md` and `F459.5.e
 the modern counterpart of the DOS Ruling that a curse landed; whether any face lands is still the
 routine's own arithmetic. Every other draw of a request takes the request's next `draws` value.
 In the combat's own passes (steps 9 and 10), CONVENTION:
-  - `CombatEndTurn`'s Terror roll (its `ResistanceRoll`, returning to $5BC741) takes face 0, the
-    CoM2 Ruling that every Terror cower roll before the click is resisted;
+  - `CombatEndTurn`'s Terror roll (its `ResistanceRoll`, returning to $5BC741) takes face 0, and
+    that `ResistanceRoll` returns 0, the CoM2 Ruling that every Terror cower roll before the click
+    is resisted: face 0 alone leaves a positive margin, a cower, for a unit whose resistance is
+    below 1. Its caller passes `fate` False (`push 0` before $5BC73C), so the roll draws once,
+    and reads the result only by `test eax,eax; jle` ($5BC741), skipping the cower's stores,
+    `combatmovesleft := 0` ($5BC769) and `combatattacksdone := 2` ($5BC797);
   - phase 1's `Callligcounter := Random(3) + 3` ($5BD355) takes face 0: only Call Lightning's
     bolts read the counter, and they do not fire;
   - phase 6's `Random(2) = 1` ($5BDA68) takes face 0 for a unit whose `PandoraBoxBudget` is
@@ -418,6 +422,7 @@ class Oracle:
         rr_va, _fo, rr_len, _mod = m.sym.procs['@Units@ResistanceRoll']
         self.resistance_roll = (rr_va, rr_va + rr_len)
         self.random_hook = m.hook_code(m.sym.addr('@System@Random'), self.random)
+        self.terror_resisted_hook = m.hook_code(TERROR_ROLL_RETURN, self.terror_resisted)
 
     # globals
     def g(self, pointer):
@@ -447,7 +452,16 @@ class Oracle:
             '%s=%s' % (k, signed(v)) for k, v in kw.items())))
         return self.m.call(name, **kw)
 
+    def unhook(self):
+        """Remove the hooks `__init__` adds."""
+        self.m.uc.hook_del(self.random_hook)
+        self.m.uc.hook_del(self.terror_resisted_hook)
+
     # draws
+    def terror_resisted(self, uc, addr, size, user):
+        """The Terror roll's `ResistanceRoll` returns 0 (the module docstring, *Draws*)."""
+        uc.reg_write(UC_X86_REG_EAX, 0)
+
     def random(self, uc, addr, size, user):
         m = self.m
         if self.native:
@@ -1020,7 +1034,7 @@ def run(spec, version, all_fields=False, start=None):
         return {'version': version, 'protocol': o.trace, 'casts': o.casts,
                 'error': f'{type(err).__name__}: {err}'}
     finally:
-        m.uc.hook_del(o.random_hook)
+        o.unhook()
         for c in o.casts:
             c.pop('_draws', None)
     out = []
