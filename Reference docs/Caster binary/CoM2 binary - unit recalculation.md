@@ -940,7 +940,8 @@ After Sanctify and the generic Flying/scouting normalization, `@Map@NodeAuraType
 node realm. Nature race 16, Sorcery race 17 and `@Units@IsChaosUnit` dispatch to
 `@Units@applynodeaura`. The helper reads persistent/base melee for its positive gate, but reads
 the current conventional Ranged, Fire Breath and Lightning Breath fields for theirs; each admitted
-field gains 2. Defense and Resistance gain 2 unconditionally. There is no Thrown or Gaze write.
+field gains 2. Defense and Resistance gain 2 unconditionally. There is no Thrown or Gaze write. The tile is the unit's persistent `plane/overlandx/overlandy`, not `CombatNode`
+([`F897.evidence.md`](./F897.evidence.md)).
 
 The three adjacent fixed globals are astronomical events, identifiable from their exact stat
 shapes:

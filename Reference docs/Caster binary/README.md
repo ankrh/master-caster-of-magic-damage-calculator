@@ -240,6 +240,7 @@ This is a navigation and evidence index, not a status register; open work is in 
 | F299 | [`F299.evidence.md`](./F299.evidence.md) | Complete `SpellEffect`'s group-1/15 arm `$005C4D18..$005C503C` with Wraith Form's body (permanent `webleft` and combat-layer Web/Frozen cleared) and the path to the common tail, `SpellIDToUnitEnchantment`, `Iscombat`, and `RecalculateUnits`' loop head, copy and layer merge, King of Underworld / Wraith Form block and Web/Frozen flying block |
 | F857.1 | [`F857.1.evidence.md`](./F857.1.evidence.md) | Complete `CombatEndTurn` (per-turn reset, immobilisers, Terror cower roll, Mana Leak, web, Confusion, healing), `UnitCombatMovesLeft`, `CGADEnemy`, and a census of every compiled `combatmovesleft` store |
 | F857.4 | [`F857.4.evidence.md`](./F857.4.evidence.md) | Census of compiled terrain-class tests (`CD.Terrain`, `GD.Map`, `IsNonlandTile`) on the stat, admission and attack paths, with each no-rule answer; complete `Checkfordrowning` and `SeaworthyStack`, and a second derivation of the node counters and `Counterroll` (also in F856.5) |
+| F897 | [`F897.evidence.md`](./F897.evidence.md) | Complete `@Map@NodeAuraType`, `RecalculateUnits`' node-aura block `$005A25F0..$005A273C`, `IsChaosUnit`, `ChaosChannel`, `applynodeaura` and `CombatInitialize`; each unit reads its own persistent tile's aura, `CombatNode` has no reader, the realm and race admission per value (Method B) |
 
 ## F250.2 modern cast-store reconciliation
 
