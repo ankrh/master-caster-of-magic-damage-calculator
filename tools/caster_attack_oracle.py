@@ -136,11 +136,12 @@ Modes:
              start-up with the routine's bytes $595D1A..$595D55), and on every path from that
              test neither EAX nor EDX is read before it is written (walked over the instructions
              and the callees they reach, error calls $406EE0 and $406EE8 ending a path):
-             `@Combat@ApplyAttack`'s calls returning to $5B2629, $5B273D, $5B2AC4, $5B2B8B,
-             $5B2C52, $5B2DBB and $5B2E58 (Death Gaze, Stoning Gaze, Exorcise, Stoning Touch,
-             Death Touch, Destruction and Poison, `Combat.ApplyAttack.pas`). Life Steal's call
-             (returning to $5B2D1A) stores the margin as damage, and every other caller keeps
-             every face.
+             `@Combat@ApplyAttack`'s calls returning to $5B1D78, $5B2629, $5B273D, $5B2AC4,
+             $5B2B8B, $5B2C52, $5B2DBB and $5B2E58 (Cause Fear, each attacking figure's roll
+             against a defender with `fear`, modifier -3; Death Gaze, Stoning Gaze, Exorcise,
+             Stoning Touch, Death Touch, Destruction and Poison; `Combat.ApplyAttack.pas`).
+             Life Steal's call (returning to $5B2D1A) stores the margin as damage, and every
+             other caller keeps every face.
   sample     --samples runs from the attack's start, in --jobs parts, each with the game's own
              generator: part i seeds `RandSeed` with `attack_oracle.sample_seed(--seed, i)` and
              carries it over between its runs. Each probability carries its standard error.
@@ -243,7 +244,8 @@ RESISTANCE_BYTES = bytes.fromhex(
     'e83dece6ff83c0017105e8bf11e7ff8945e88b45e83b45ec7f0733c08945f0eb108b45e82b45ec7105e8a011e7'
     'ff8945f0837d0c000f9dc022450874')
 RESISTANCE_THRESHOLD = -0x14
-RESISTANCE_TEST_CALLERS = {0x5B2629, 0x5B273D, 0x5B2AC4, 0x5B2B8B, 0x5B2C52, 0x5B2DBB, 0x5B2E58}
+RESISTANCE_TEST_CALLERS = {0x5B1D78, 0x5B2629, 0x5B273D, 0x5B2AC4, 0x5B2B8B, 0x5B2C52, 0x5B2DBB,
+                           0x5B2E58}
 LCG_MUL = 0x08088405
 MAX_DRAWS = 1 << 20            # draws_between halts past this many steps
 STRADDLE = 16                  # bytes before a page's end a write may start and cross it
