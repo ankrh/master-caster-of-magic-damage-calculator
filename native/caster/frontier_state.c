@@ -261,9 +261,6 @@ static SolveStatus Combatheal(int side,int64_t *w,int64_t amount,int overheal,in
     HEAL_RECORD(Undeaddamage,ROW_Undeaddamage,0x005B13D3);
   }
   if(!overheal)return SOLVE_OK;                                 // $005B13DE
-  // The overheal arm's stores are made on the row words only.
-  if(row_record[side])NOT_PORTED("Combatheal's overheal arm on a unit's records ($005B13E7..$005B15B1)");
-  #undef HEAL_RECORD
   int64_t living;
   if(LivingFigures(side,w,&living))return SOLVE_NATIVE_GAP;     // $005B13E7
   int64_t irrecfigures=c->calc_figures-living;
@@ -273,9 +270,16 @@ static SolveStatus Combatheal(int side,int64_t *w,int64_t amount,int overheal,in
   if(w[ROW_bonushp]+i>COMBATHEAL_BONUS_HP_CAP)                  // $005B1472
     i=COMBATHEAL_BONUS_HP_CAP-w[ROW_bonushp];                   // $005B1474..$005B14AE
   if((status=row_smallint(w,ROW_bonushp,w[ROW_bonushp]+i)))return status;  // $005B1522
-  if(!c->heals_naturally&&(status=row_smallint(w,ROW_Irrecoverabledamage,  // $005B152D
-    w[ROW_Irrecoverabledamage]+i*irrecfigures)))return status;  // $005B1570
-  return row_smallint(w,ROW_Totaldamage,w[ROW_Totaldamage]+i*irrecfigures);  // $005B15B1
+  HEAL_RECORD(bonushp,ROW_bonushp,0x005B1522);
+  if(!c->heals_naturally){                                      // $005B152D
+    if((status=row_smallint(w,ROW_Irrecoverabledamage,
+      w[ROW_Irrecoverabledamage]+i*irrecfigures)))return status;  // $005B1570
+    HEAL_RECORD(Irrecoverabledamage,ROW_Irrecoverabledamage,0x005B1570);
+  }
+  if((status=row_smallint(w,ROW_Totaldamage,w[ROW_Totaldamage]+i*irrecfigures)))return status;
+  HEAL_RECORD(Totaldamage,ROW_Totaldamage,0x005B15B1);
+  #undef HEAL_RECORD
+  return SOLVE_OK;
 }
 
 // `Combatheal` on unit `u`'s records outside the click: the routine above on a side bound to the

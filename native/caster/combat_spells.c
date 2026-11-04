@@ -7,8 +7,9 @@
 // its prefix with `GetSpellSaveModifier` and the calculated-record immunity refusals, its group 1
 // and 15 store, its resistance roll and curse stores with `WarpCreatureEffect`, the dispatch after
 // them (F250.2.combat.reconstruction.md; F250.2.truesight-continuation.reconstruction.md, the heads
-// at $005CA369) and the common tail every arm joins at $005CBBCA. The dispatch halts NOT_PORTED at
-// each arm it does not port.
+// at $005CA369) with Exaltation's arm and `@Combat@AmplifiedHeal` (F856.1.evidence.md), and the
+// common tail every arm joins at $005CBBCA. The dispatch halts NOT_PORTED at each arm it does not
+// port.
 // The start of a combat cast, `@Spells@InitializeCombatSpellcasting` (F856.5.evidence.md), with
 // the summon it makes, `@Spells@CombatSummonUnit` (Spells.CombatSummonUnit.pas), and their
 // helpers `SpellIDToSummon` and `@Game@RealmtoRace` (G06.R.1.evidence.md).
@@ -438,28 +439,64 @@ static void CombatSpellEffect_common_tail(CasterEngineState *g,int64_t sp){
   NOT_PORTED("CombatSpellEffect's move-matrix refresh, CombatGetMoveMatrix ($005CBC09)");
 }
 
+// `@Combat@AmplifiedHeal(u, sp)` ($005BED8C..$005BEED3, F856.1.evidence.md extent 2): in combat,
+// whether a unit not `dead` and in combat is an Amplifier of `u`'s calculated owner, `u` included;
+// `sp` is not read.
+static int AmplifiedHeal(CasterEngineState *g,int64_t u){
+  ROUTINE();
+  if(!Iscombat(g))return 0;                                     // $005BED98..$005BEDA1
+  int b=0;                                                      // $005BEDAA
+  for(int64_t i=1;i<=g->GD.Maxunits;i++){                       // $005BEDAE..$005BEEC0
+    if(base_unit(g,i)->dead)continue;                           // $005BEDEF
+    if(!base_unit(g,i)->incombat)continue;                      // $005BEE21
+    if(!calc_unit(g,i)->amplifier)continue;                     // $005BEE53
+    if(calc_unit(g,i)->owner==calc_unit(g,u)->owner)b=1;        // $005BEEAD, $005BEEB6
+  }
+  return b;                                                     // $005BEEC6
+}
+
+// The arm for Exaltation, `sp` 148 ($005CA5C4..$005CA604, F856.1.evidence.md extent 1):
+// `ExaltationHealedamount`, 1 more where `AmplifiedHeal`, healed with `Combatheal(SpellTargetUnit,
+// j, True, False)`, whose overheal arm banks what no damage takes as bonus HP; then the common tail.
+static void CombatSpellEffect_exaltation(CasterEngineState *g,int64_t sp,int32_t cause){
+  const int64_t T=g->Vars.SpellTargetUnit;
+  int64_t j=VAR_EXALTATIONHEALEDAMOUNT;                          // $005CA5C4..$005CA5CB
+  if(AmplifiedHeal(g,T))                                        // $005CA5D8, $005CA5DF
+    j=checked_add(j,1,"CombatSpellEffect: Exaltation's amount overflows ($005CA5E1).");
+  combatheal_on_unit(g,T,j,1,0,cause);                          // $005CA5FA
+  CombatSpellEffect_common_tail(g,sp);                          // $005CA5FF → $005CBBCA
+}
+
 // The heads of `CombatSpellEffect`'s dispatch from $005CA369 (F250.2.truesight-continuation.
 // reconstruction.md, *Combat continuation*): group 4, group 12, nineteen spell ids, then group 10,
-// each to its arm. No arm before group 10's is ported; group 10's body is CombatSpellEffect's, and
-// a spell that meets none joins the common tail.
-static void CombatSpellEffect_dispatch_heads(CasterEngineState *g,int64_t sp){
-  (void)g;
+// each to its arm. Of the arms before group 10's only Exaltation's is ported; group 10's body is
+// CombatSpellEffect's, and a spell that meets none joins the common tail. Returns whether an arm
+// ran, which joins the common tail itself.
+static int CombatSpellEffect_dispatch_heads(CasterEngineState *g,int64_t sp,int32_t cause){
   static const int16_t ids[]={125,148,235,109,150,149,194,187,115,52,1,81,82,11,202,204,105,87,178};
   const int64_t group=SpellGroup(sp);
   if(group==4)NOT_PORTED("CombatSpellEffect's arm for group 4 ($005CA393)");  // $005CA388
   if(group==12)NOT_PORTED("CombatSpellEffect's arm for group 12 ($005CA49F)");  // $005CA494
-  for(unsigned k=0;k<sizeof ids/sizeof ids[0];k++)              // $005CA575..$005CBAA3
-    if(sp==ids[k])NOT_PORTED_VALUE("CombatSpellEffect's arm for spell %d ($005CA57B..$005CBAA3)",sp);
+  for(unsigned k=0;k<sizeof ids/sizeof ids[0];k++){             // $005CA575..$005CBAA3
+    if(sp!=ids[k])continue;
+    if(sp==148){                                                // $005CA5BB
+      CombatSpellEffect_exaltation(g,sp,cause);
+      return 1;
+    }
+    NOT_PORTED_VALUE("CombatSpellEffect's arm for spell %d ($005CA57B..$005CBAA3)",sp);
+  }
+  return 0;
 }
 
 // `@Spells@CombatSpellEffect(sp)` ($005C9AAC..$005CBC37) on the unit `Vars.SpellTargetUnit`: the
 // cast's flag, the save modifier, the prefix's refusals, the group 1 and 15 store with Mystic
-// Surge's script, the resistance roll, Web's arm and the curse stores, the dispatch with the
-// combat-global body, and the common tail. `cause` and `drawn` are the translation's: the cause
-// of the store the effect makes, its request's, and the outcome Warp Creature's draw is taken to
-// have picked. Returns 0 where the effect ran, else the address of the refusal that skipped it: a
-// prefix refusal, which leaves for the routine's cleanup, a failed resistance roll, which joins the
-// common tail without the curse's store, or Warp Creature's refused outcome (WarpCreatureEffect).
+// Surge's script, the resistance roll, Web's arm and the curse stores, the dispatch with
+// Exaltation's arm and the combat-global body, and the common tail. `cause` and `drawn` are the
+// translation's: the cause of the store the effect makes, its request's, and the outcome Warp
+// Creature's draw is taken to have picked. Returns 0 where the effect ran, else the address of the
+// refusal that skipped it: a prefix refusal, which leaves for the routine's cleanup, a failed
+// resistance roll, which joins the common tail without the curse's store, or Warp Creature's
+// refused outcome (WarpCreatureEffect).
 static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,int64_t drawn){
   ROUTINE();
   if(g->Vars.SpellHadEffect)return 0x005C9AE9;                  // $005C9AE1..$005C9AE9
@@ -496,7 +533,7 @@ static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,i
     if(sp==SP_MYSTIC_SURGE)SpellMysticSurge_CAS(g,T);           // $005C9FDB
   }
   if(!(group==16||group==13||group==14||sp==68||sp==89)){       // $005CA006..$005CA082
-    CombatSpellEffect_dispatch_heads(g,sp);                     // $005CA369
+    if(CombatSpellEffect_dispatch_heads(g,sp,cause))return 0;   // $005CA369
     if(group==10){                                              // $005CBB4E, $005CBB53
       // The combat-global body ($005CBB55..$005CBBCA, F856.3.evidence.md extent 5):
       // `CD.CombatEnchantments[j, SpellIDToCombatGlobalEnchantment(sp)] := k`, `j` the side whose

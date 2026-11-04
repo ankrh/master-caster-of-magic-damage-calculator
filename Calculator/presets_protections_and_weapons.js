@@ -425,6 +425,27 @@ definePresets({
     b: { figs:1, atk:15, def:0, toHitMod:70, hp:50 },
     expected: { dmgToA: 15.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
+  exaltationBonusHpCoM2: {
+    desc: "CoM2 Exaltation [148] on card A's own unit, a combat cast in its side's half-turn: `CombatSpellEffect`'s arm heals `ExaltationHealedamount` 8 with `Combatheal(u, 8, True, False)` ($005CA5C4..$005CA5FA). The combat requests are cast before the card's Damage Taken (CLAUDE.md, *Rulings*), so the unit is undamaged and the overheal arm banks 8 div 1 living figure = 8 bonus HP ($005B1431, $005B1522), none of it healing the card's 5. A holds 10 + 8 - 5 = 13 HP, so B's certain 20-point counter deals 13.000; without the cast, 5.000. The record oracle (tools/caster_oracle.py) agrees on the cast's `bonushp` store, and the attack instrument (tools/caster_attack_compare.js) on the click (enumerated), records included.",
+    version: V_COM2,
+    a: { figs:1, atk:1, hitChance:70, def:0, hp:10, dmg:5, abilities: { exaltation: true } },
+    b: { atk:20, hitChance:70, def:0, hp:50 },
+    expected: { dmgToA: 13.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000, regDmgToA: 25.000, sdRegDmgToA: 0.000 },
+  },
+  exaltationAmplifierCoM2: {
+    desc: "CoM2 Exaltation beside the `UNITS.INI` `Amplifier` key on the target itself: `AmplifiedHeal` is true for a living, in-combat Amplifier of the target's owner, the target included ($005BED98..$005BEEC9), so the amount is 8 + 1 = 9 ($005CA5E1) and A holds 10 + 9 - 5 = 14 HP: B's certain 20-point counter deals 14.000, against 13.000 in exaltationBonusHpCoM2. The record oracle (tools/caster_oracle.py) agrees on the cast's `bonushp` store, and the attack instrument (tools/caster_attack_compare.js) on the click (enumerated), records included.",
+    version: V_COM2,
+    a: { figs:1, atk:1, hitChance:70, def:0, hp:10, dmg:5, abilities: { exaltation: true, amplifier: true } },
+    b: { atk:20, hitChance:70, def:0, hp:50 },
+    expected: { dmgToA: 14.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000, regDmgToA: 25.000, sdRegDmgToA: 0.000 },
+  },
+  exaltationFiguresCoM2: {
+    desc: "CoM2 Exaltation on four figures of 2 HP: the overheal arm banks the amount divided among the living figures, 8 div 4 = 2 bonus HP each ($005B1431..$005B1434, $005B1522), so A holds 4 x (2 + 2) = 16 HP and B's certain 20-point counter deals 16.000; without the cast, 8.000. The record oracle (tools/caster_oracle.py) agrees on the cast's `bonushp` store, and the attack instrument (tools/caster_attack_compare.js) on the click (enumerated), records included.",
+    version: V_COM2,
+    a: { figs:4, atk:1, hitChance:70, def:0, hp:2, abilities: { exaltation: true } },
+    b: { atk:20, hitChance:70, def:0, hp:50 },
+    expected: { dmgToA: 16.000, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000, regDmgToA: 20.000, sdRegDmgToA: 0.000 },
+  },
   // --- Mystic Surge ---
   mysticSurgeDefenseBonusCoM1: {
     desc: 'CoM 1 Mystic Surge through its cast route: the opaque random-grant helper is not sampled, then the fixed battle high-word 0x0020 is stored and the bounded continuation reaches the +2 Defense consumer. Five certain hits against two 30% defense dice deal 4.4 damage.',

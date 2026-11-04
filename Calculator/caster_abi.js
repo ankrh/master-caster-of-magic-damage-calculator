@@ -156,7 +156,8 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 //   `@Vars@HerbMasteryCombatHeal` and `@Vars@ManaLeakMpDrainFromUnit`, which `CombatEndTurn` reads
 //   (`F857.1.evidence.md`);
 //   `@Vars@RoadCompleted`, `GenerateCombatTerrain`'s road gate (`F459.4.evidence.md`);
-//   `@Vars@Maxspells`, which `UnitEnchantmentToSpellID` reads (F856.1.evidence.md); and the globals the click's
+//   `@Vars@Maxspells`, which `UnitEnchantmentToSpellID` reads, and `@Vars@ExaltationHealedamount`,
+//   which `CombatSpellEffect`'s Exaltation arm reads (F856.1.evidence.md); and the globals the click's
 //   routines read (`Combat.ApplyAttack.pas`, `Combat.ResolutionHelpers.pas` and
 //   `Combat.DamageHandling.pas`, var sections), and
 //   `@Vars@SpellTable[0..400]`'s members CASTER_SPELL_TABLE_MEMBERS, which `SpellEffect`,
@@ -226,6 +227,7 @@ const CASTER_NATIVE_VARS = (() => {
     VAR_LIONHEARTOLDHPBONUS: scalar('@Vars@LionheartoldHPBonus'),
     VAR_CCRANGEDFBALLOWED: scalar('@Vars@CCRangedFBAllowed'),
     VAR_MAXSPELLS: scalar('@Vars@Maxspells'),
+    VAR_EXALTATIONHEALEDAMOUNT: scalar('@Vars@ExaltationHealedamount'),
     ...Object.fromEntries(['BlazingMarchAttackBonus', 'BlazingMarchThrownBonus',
       'BlazingMarchBreathBonus', 'BlazingMarchMissileRangedBonus', 'BreakthroughAffectRanged',
       'BreakthroughAttackBonus', 'BreakthroughDefenseBonus', 'BreakthroughAttackBonus2',

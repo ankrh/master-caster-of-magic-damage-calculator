@@ -17,21 +17,20 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Rows 1–2 finish the port, 3–5 check it against the game, 6 is performance and 7–10 polish it.
-F876 touches only the tools and may run beside rows 1–2.
+Row 1 finishes the port, 2–4 check it against the game, 5 is performance and 6–9 polish it.
+F876 touches only the tools and may run beside row 1.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F890** | CoM2 Exaltation, with `Combatheal`'s overheal arm on a unit's records. Category: faithfulness. |
-| 2 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
-| 3 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
-| 4 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
-| 5 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
-| 6 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 7 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 8 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 9 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 10 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
+| 1 | **F880** | The Mystic race as a CoM2 custom card's base race. Category: faithfulness. |
+| 2 | **F876** | The `Caster.exe` oracles state `GD.Maxwizards`, events and cities, and the CoM2 city clicks are checked against the game. Category: other. |
+| 3 | **F885** | CoM2 fixtures state the fields no active-version fixture states, so preset-equivalence-gate's single-value check passes. Category: other. |
+| 4 | **F861** | CoM2 sweep against the `Caster.exe` oracles. Needs F876. Category: other. |
+| 5 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
+| 6 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 7 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 8 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 9 | **F886** | `@Spelltargeting@UntargetedSpell` reconstructed by Method B. Low priority. Category: binary reconstruction. |
 
 ### Later: Warlord
 
@@ -128,7 +127,7 @@ Approved 2026-09-30 by the user in conversation, from the second parallel run. C
 ## CoM2 control set
 
 Decided by the user 2026-10-25 (F850), from `COM2_CONTROLS` (`Calculator/control_tables.js`);
-its effects are implemented, except Exaltation's (F890). `COM2_CONTROLS` holds
+its effects are implemented. `COM2_CONTROLS` holds
 every decision below except the globals still waiting on a reconstruction; a row whose effect is
 not executed is unported. CoM2's stat
 scripts do not run (`UnitCalc.CAS` begins with `HALT`), so compiled code decides. Re-derive each
@@ -279,12 +278,6 @@ first-turn sneak-attack, Stasis and lifted-ship effects (`COMBATACTIVESIDE`, `CO
 hashed from `BASETURN`, the combat tile and the unit's slot (Great Unbinding, Time Stop, Gods Play
 Dices, the city curses), which the calculator cannot know. F829's leads: the click falls in card
 A's side's active turn; a Ruling in the spirit of the landed-curse Ruling.
-
-## F890 — CoM2 Exaltation
-
-Approved 2026-11-04 by the user in conversation, split out of the CoM2 requests row. Category: **faithfulness**.
-Exaltation (`Caster binary/F856.1.evidence.md`), with `Combatheal`'s overheal arm on a unit's
-records.
 
 ## F465 — Warlord stat side
 

@@ -118,7 +118,8 @@ function casterPrepareUnit(state, side, context, options = {}) {
 // (`baseLabel`): the stat read from the persistent record as the last whole-template copy left it
 // (CASTER_TEMPLATE_COPY_SITES), which the card's controls state for a custom card through its
 // `UNITS.INI` section, and `UNITS.INI` for a roster card. The chain is every logged write to
-// those fields of the calculated record, in execution order, each with its write site, routine
+// those fields of the calculated record, or of the persistent record for a field the stat's
+// `persistent` names, in execution order, each with its write site, routine
 // stack, call serials (each `RecalculateUnits` call its own), cause, and the value the stat held
 // before and after it; a write that leaves the stat where it was is not a change and is left out,
 // and the next change after a reset that left it so is marked `afterReset` (chainStepsByCause,
@@ -137,7 +138,11 @@ const CASTER_STAT_CHAINS = (() => {
     defense: strength('defense'),
     resistance: strength('resistance'),
     // The stat view's hit points: `hp` with the extra hits `bonushp` (casterPreparedStatView).
-    hits: { fields: ['hp', 'bonushp'], read: r => r.hp + r.bonushp },
+    // The calculated `bonushp` is only ever the recalculation's whole-record copy of the
+    // persistent one ($00599B2E, native/caster/recalculate.c), so its writes are read off the
+    // persistent record (`persistent`), where the heal that banks it makes them (`Combatheal`'s
+    // overheal arm, $005B1522, native/caster/frontier_state.c).
+    hits: { fields: ['hp', 'bonushp'], persistent: ['bonushp'], read: r => r.hp + r.bonushp },
     toHitCommon: chance('hitchance'),
     toHitMelee: chance('hitchancemelee'),
     toHitRanged: chance('hitchanceranged'),
@@ -178,6 +183,11 @@ function casterStatChains(log, unit, record, version) {
     if (entry.record === persistent && CASTER_TEMPLATE_COPY_SITES.includes(entry.site)) {
       template[entry.field] = entry.after;
     }
+    if (entry.record === persistent) {
+      for (const [name, spec] of specs) {
+        if ((spec.persistent || []).includes(entry.field)) positions.get(name).push(position);
+      }
+    }
     if (entry.record !== key) return;
     if (entry.field === 'level') {
       let contributors = [];
@@ -197,7 +207,9 @@ function casterStatChains(log, unit, record, version) {
       levels.set(position, level);
     }
     for (const [name, spec] of specs) {
-      if (spec.fields.includes(entry.field)) positions.get(name).push(position);
+      if (spec.fields.includes(entry.field) && !(spec.persistent || []).includes(entry.field)) {
+        positions.get(name).push(position);
+      }
     }
   });
   const chains = { modernAttacks: {} };

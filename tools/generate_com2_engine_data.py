@@ -30,7 +30,7 @@ finding (`Reference docs/CoM2 data tables.md`, *CoM2 templates: Trolls, Draconia
     level-bonus tables `@Init@LoadLevelBonusINI` fills (`D21.evidence.md`, *Table loading*,
     `array[1..20] of Integer` each, as lists), and the globals `RecalculateUnits` and its callees
     read (RECALCULATION_GLOBALS, RANGED_TYPES), the click's (ATTACK_GLOBALS),
-    those `SpellEffect`'s arms read (SPELL_EFFECT_GLOBALS), and the spell-table members
+    those the spell effects read (SPELL_EFFECT_GLOBALS), and the spell-table members
     `SpellEffect`, `OverlandBaseCost`, the admission screens and the click read (SPELL_TABLE).
     A cited slot must hold its symbol's address.
 
@@ -149,13 +149,14 @@ ATTACK_GLOBALS = (
     (0x708D4C, '@Vars@MagicNoRangePenalty', 'boolean'),
     (0x708148, '@Vars@BlessDefenseBonus', 'integer'),
 )
-# The globals `@Spells@SpellEffect`'s arms read through pointer slots that `F855.evidence.md`'s
-# binding table does not list: `ChaosChannelsEffect`'s `CCRangedFBAllowed` (slot $708F6C,
-# `F346.evidence.md`); and `@Spells@UnitEnchantmentToSpellID`'s `Maxspells` (slot $70994C,
-# `F856.1.evidence.md` extent 8).
+# The globals the spell effects read through pointer slots that `F855.evidence.md`'s binding table
+# does not list: `ChaosChannelsEffect`'s `CCRangedFBAllowed` (slot $708F6C, `F346.evidence.md`);
+# `@Spells@UnitEnchantmentToSpellID`'s `Maxspells` (slot $70994C, `F856.1.evidence.md` extent 8);
+# and `@Spells@CombatSpellEffect`'s Exaltation amount (slot $7080C8, `F856.1.evidence.md` extent 1).
 SPELL_EFFECT_GLOBALS = (
     (0x708F6C, '@Vars@CCRangedFBAllowed', 'integer'),
     (0x70994C, '@Vars@Maxspells', 'integer'),
+    (0x7080C8, '@Vars@ExaltationHealedamount', 'integer'),
 )
 # `@Vars@SpellTable` (slot $708164), `array[0..400]` of $B8-byte records (`SpellScaled`'s bound and
 # stride, `F273.1d.reconstruction.md`; the offsets of `SpellTableT`, `Typedec.pas`:449,

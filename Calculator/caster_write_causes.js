@@ -197,6 +197,8 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   // they call.
   { key: 'raiseDead', kind: 'change', label: 'Raise Dead' },
   { key: 'animateDead', kind: 'change', label: 'Animate Dead' },
+  // `CombatSpellEffect`'s Exaltation arm: its `Combatheal`'s stores.
+  { key: 'exaltation', kind: 'change', label: 'Exaltation' },
   // The terms of the click's figures (native/caster/apply_attack.c): `GetEffectiveResistance`'s
   // and `EffectiveDefense`'s, the city wall's defense `ApplyAttack` passes to it and the immunities
   // `DamageSpell` adds after it, and the save each of `ApplyAttack`'s resistance rolls adds.

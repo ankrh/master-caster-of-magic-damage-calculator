@@ -908,6 +908,9 @@ const TEST_TREE = [
         name: 'Exaltation',
         keys: [
           'exaltationCustomFantasticAttackerCoM1',
+          'exaltationBonusHpCoM2',
+          'exaltationAmplifierCoM2',
+          'exaltationFiguresCoM2',
         ],
       },
       {

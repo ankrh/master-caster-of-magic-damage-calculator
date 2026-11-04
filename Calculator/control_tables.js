@@ -1442,8 +1442,9 @@ const COM2_CONTROLS = Object.freeze([
   // `Units.RecalculateUnits.pas`:2618); `Sailing`, which `Seaworthy` reads and which with no city
   // states water (CLAUDE.md, *Rulings*); `Transport`, which `InitIncombatStatus` reads (R13);
   // `WallCrusher`, which `Meleeattackvalid`'s `CrushWall` reads ($005BB3E1); `Amplifier`, which
-  // `AmplifiedDamage` reads on Wall of Fire's damage ($005C19A4); `NoHealing`, which
-  // `CanHealNaturally` reads in Life Steal's overheal arm ($005B152D); `CreateOutpost`, which
+  // `AmplifiedDamage` reads on Wall of Fire's damage ($005C19A4) and `AmplifiedHeal` on
+  // Exaltation's amount ($005BEE53); `NoHealing`, which `CanHealNaturally` reads in `Combatheal`'s
+  // overheal arm, Life Steal's and Exaltation's ($005B152D); `CreateOutpost`, which
   // Destiny's target screen refuses (C9, $0053DFAF); and `DarkForce`, which `RecalculateUnits`
   // reads ($0059DEE6) and whose `CombatEndTurn` damage before the click is part of the card's
   // Damage Taken (CLAUDE.md, *Rulings*).
@@ -1455,7 +1456,8 @@ const COM2_CONTROLS = Object.freeze([
       + 'a flying transport lets every unit of its army take part.'],
     ['wallCrusher', 'Wall Crusher', 'Can melee units behind intact city walls, except when '
       + 'defending the city.'],
-    ['amplifier', 'Amplifier', 'Wall of Fire deals +1 damage to units of the other army.'],
+    ['amplifier', 'Amplifier', 'Wall of Fire deals +1 damage to units of the other army.\n'
+      + 'Exaltation heals +1 HP on units of its own army.'],
     ['noHealing', 'No Healing', "Life Steal: the surplus healing's share for dead figures is "
       + 'irrecoverable\ndamage, which later healing in the attack cannot restore.'],
     ['createOutpost', 'Create Outpost', 'Blocks Destiny.'],
@@ -1593,7 +1595,6 @@ const COM2_CONTROLS = Object.freeze([
 //   *Rulings* give CoM2's: the Chaos Channels outcomes, the Undead marker (`marker`, a card
 //   statement rather than a cast), Animated earlier (`animated`, likewise), Blood Lust and Destiny
 //   in the overland stages, then Raise Dead and Animate Dead, the combat stage's.
-// - Exaltation has no row.
 // - A combat global (`SpellGroup` 10) is stored for the side whose half-turn casts it
 //   (`CombatSpellEffect`, F856.3.evidence.md), its caster's: an army's own for a beneficial one,
 //   and the enemy's for a curse (Black Prayer, Terror), which the recalculation reads as the
@@ -1637,7 +1638,7 @@ const COM2_REQUESTS = Object.freeze([
   ['blazingMarch', 102, 'own'], ['supremeLight', 152, 'own'],
   ['breakthrough', 236, 'own'], ['heroism', 130, 'own'], ['enchantment_flying', 56, 'own'],
   ['enchantment_waterWalking', 8, 'own'], ['windWalking', 63, 'own'],
-  ['massInvisibility', 74, 'own'],
+  ['massInvisibility', 74, 'own'], ['exaltation', 148, 'own'],
   ['darkness', 169, 'global'], ['warpReality', 117, 'global'], ['defenderBlur', 48, 'defenderGlobal'],
   ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['terror', 181, 'enemy'],
   ['webbed', 5, 'enemy'],
