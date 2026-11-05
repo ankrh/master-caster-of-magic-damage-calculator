@@ -620,7 +620,10 @@ function compareCasts(portRequests, requests, casts, dropped) {
       : !last ? 'not run' : last.refused ? `refused: ${last.refused}` : 'admitted, stored nothing';
     const portText = !port ? 'not reached' : port.stored ? 'stored'
       : port.ruledOut ? 'ruled out' : `refused at $${port.refused.toString(16).toUpperCase()}`;
-    const ok = !!port && (why === RULED_OUT ? !!port.ruledOut : !!port.stored === !!stored);
+    // A conversion ruled out on a summoned unit is refused by the port's own admission, which
+    // names a summoned unit (CLAUDE.md, Rulings: the Undead marker and Animated earlier).
+    const ok = !!port && (why === RULED_OUT ? !!port.ruledOut || (!!r.conversion && !port.stored)
+      : !!port.stored === !!stored);
     return { what: `request ${r.key}${r.side ? ` on ${r.side}` : ' (global)'}`, port: portText,
       engine, ok };
   });

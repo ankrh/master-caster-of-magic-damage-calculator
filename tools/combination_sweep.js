@@ -135,6 +135,18 @@ const FOCUS_SETS = {
     'webbed', 'blackSleep', 'ccFireBreath', 'resistMagic', 'blackPrayer', 'wraithForm', 'terror',
     'lionheart', 'exaltation', 'animatedEarlier', 'raiseDead', 'animated', 'bloodLust',
     'cityWalls', 'wallOfFire']),
+  // CoM2's: `dynamicCom1`'s under CoM2's keys, with the gazes, the other immunities and the
+  // controls that gate the attack's rolls (Lucky, Destiny, Charm of Life, Illusion, Invisibility,
+  // True Sight, Dark Force, Supernatural).
+  dynamicCom2: new Set(['firstStrike', 'negateFirstStrike', 'immolation', 'fear', 'createUndead',
+    'armorPiercing', 'destruction', 'exorcise', 'doom', 'fireImmunity', 'stoningImmunity',
+    'deathImmunity', 'poisonImmunity', 'magicImmunity', 'weaponImmunity', 'missileImmunity',
+    'illusionImmunity', 'lifeSteal', 'poison', 'stoningTouch', 'deathTouch', 'deathGaze',
+    'stoningGaze', 'undead', 'haste', 'enchantment_immolation', 'enchantment_fear', 'webbed',
+    'blackSleep', 'ccFireBreath', 'resistMagic', 'blackPrayer', 'wraithForm', 'terror',
+    'lionheart', 'exaltation', 'raiseDead', 'animated', 'bloodLust', 'cityWalls', 'wallOfFire',
+    'invisibility', 'trueSight', 'lucky', 'destiny', 'charmOfLife', 'illusion', 'innateDarkForce',
+    'supernatural']),
 };
 // --anchor: named sets of control keys, any of which a covered combination must contain.
 // `newControls`: Eternal Night, Mass Invisibility, Flying Fortress, Wind Walking, Ally has Wind Walking.
