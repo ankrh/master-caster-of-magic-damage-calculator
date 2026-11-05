@@ -442,6 +442,7 @@ class PreparationOracle(co.Oracle):
                     co.write_fields(self.m, b, left, co.UNIT_FIELDS, f'slot {slot}')
                     self.trace.append(f'CONVENTION slot {slot}: damage {held} since the return reset to {left}')
                     held = left
+                    dealt = True
                 if held['Totaldamage'] > damage:
                     self.call('@Combat@Combatheal', eax=slot, edx=held['Totaldamage'] - damage, ecx=0,
                               stack=[1])

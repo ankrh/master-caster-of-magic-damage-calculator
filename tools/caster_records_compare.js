@@ -105,11 +105,11 @@
 //     stands");
 //   - an outcome. The port's: stored, or refused at its test (`requests`, casterRequestOutcomes).
 //     The game's, of a request the stages run several times: stored where any run's admission
-//     admitted it and its cast changed the target's persistent record in some field that no later
-//     cast changed back (so a store a later conversion removed, as Destiny's
-//     `RemoveNormalUniteffects` does, is not in effect), or the spell is a combat global
-//     (`SpellTypeGroup` 10), which writes the combat state, or a stated stage; else the last
-//     run's refusal.
+//     admitted it and its cast changed the target's persistent record in some field other than
+//     `combatmovesleft` (DERIVED) that no later cast changed back (so a store a later conversion
+//     removed, as Destiny's `RemoveNormalUniteffects` does, is not in effect), or the spell is a
+//     combat global (`SpellTypeGroup` 10), which writes the combat state, or a stated stage; else
+//     the last run's refusal.
 //
 // Skipped, each with its reason: a hero; a received aura on a summoned unit; more than one combat
 // summon making a unit type; and a request whose spell `spells.ini` states no `CastingLocation`. A fixture the port does not prepare is pending, with its reasons; one whose
@@ -634,6 +634,7 @@ function compareCasts(portRequests, requests, casts, dropped) {
 function changes(cast) {
   const out = [];
   for (const [field, [before, after]] of Object.entries(cast.target_base_writes || {})) {
+    if (DERIVED.has(field)) continue;
     if (after === null || typeof after !== 'object') { out.push([field, before, after]); continue; }
     const b = before || {};
     for (const k of Object.keys({ ...b, ...after })) {
@@ -658,6 +659,11 @@ const RULED_OUT = 'ruled out (no overland existence)';
 // `8 div LivingFigures(u)` as bonus HP (`Combat.DamageHandling.pas`, $5B1427..$5B1434), which is
 // 0 on a unit of more than 8 figures.
 const ADMISSION_STORES = new Set(['exaltation']);
+
+// Persistent fields a cast changes only through `RecalculateUnits`, never as its own store:
+// `combatmovesleft` moves by the change in `combatmaxmoves` (`Units.RecalculateUnits.pas`:2646–2650),
+// so a later cast removing the store does not return it to its earlier value.
+const DERIVED = new Set(['combatmovesleft']);
 
 // A draw-exhaustion halt in a drawn request: the request index, or -1.
 function noDrawRequest(result, requests) {
