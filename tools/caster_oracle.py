@@ -159,6 +159,10 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      stated, by `RecalculateUnits(True, -1, -1, -1)`, the call that closes the attack that dealt
      it ($5B3E4F). Then the records are read.
 
+Admission. CONVENTION, CLAUDE.md's Ruling that a unit-targeted spell's immunity screen runs:
+`@Spelltargeting@Immunitycheck(w)` ($53C714) returns True at its entry, so the target screens'
+immunity tail runs whoever casts (`F347.evidence.md`).
+
 Spec conventions that hold for the whole run, from the first unit made (`unhook(spec=False)`
 keeps them for a caller that runs more of the game on the machine, as the attack oracle does):
   "received", [[unit index, kind, value]] (CLAUDE.md, Rulings: received holy bonus and resistance
@@ -453,6 +457,8 @@ class Oracle:
         self.resistance_roll = (rr_va, rr_va + rr_len)
         self.random_hook = m.hook_code(m.sym.addr('@System@Random'), self.random)
         self.terror_resisted_hook = m.hook_code(TERROR_ROLL_RETURN, self.terror_resisted)
+        self.immunitycheck_hook = m.hook_code(m.sym.addr('@Spelltargeting@Immunitycheck'),
+                                              self.immunitycheck_true)
         self.spec_hooks = []
         self.slots_by_index = {}
 
@@ -488,6 +494,7 @@ class Oracle:
         """Remove the hooks `__init__` adds, and with `spec` those of the spec's conventions."""
         self.m.uc.hook_del(self.random_hook)
         self.m.uc.hook_del(self.terror_resisted_hook)
+        self.m.uc.hook_del(self.immunitycheck_hook)
         if spec:
             for h in self.spec_hooks:
                 self.m.uc.hook_del(h)
@@ -522,6 +529,13 @@ class Oracle:
     def terror_resisted(self, uc, addr, size, user):
         """The Terror roll's `ResistanceRoll` returns 0 (the module docstring, *Draws*)."""
         uc.reg_write(UC_X86_REG_EAX, 0)
+
+    def immunitycheck_true(self, uc, addr, size, user):
+        """`Immunitycheck(w)` returns True (the module docstring, *Admission*)."""
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        uc.reg_write(UC_X86_REG_EAX, (uc.reg_read(UC_X86_REG_EAX) & ~0xFF) | 1)
+        uc.reg_write(UC_X86_REG_ESP, esp + 4)
+        uc.reg_write(UC_X86_REG_EIP, self.m.u32(esp))
 
     def random(self, uc, addr, size, user):
         m = self.m
