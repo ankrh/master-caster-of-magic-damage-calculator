@@ -35,7 +35,8 @@ Spec additions to `caster_oracle.py`'s:
       includes, is cleared (`Totaldamage`, `Irrecoverabledamage`, `Undeaddamage`); then, where it
       is `incombat`, `@Combat@Dealdamage(slot, damage, 0, 0, False)` ($5B41C0), and
       `RecalculateUnits(True, -1, -1, -1)`, the call that closes the attack that dealt it
-      ($5B3E4F). A unit a return brought back keeps what the return left: damage above it is
+      ($5B3E4F). A unit a return brought back keeps what the return left, the damage dealt since
+      the return cleared as above: damage above it is
       dealt so, and damage below it was healed by one `@Combat@Combatheal(u, held - damage,
       False, True)`, the Herb Mastery and Regeneration heal ($5BCB0A, $5BCB72; CLAUDE.md, Rulings).
       A spec's "summoned_damage" is the summoned unit's.
@@ -162,6 +163,7 @@ class PreparationOracle(co.Oracle):
             UC_X86_REG_EAX, (uc.reg_read(UC_X86_REG_EAX) & ~0xFF) | 1))
         self.summoned = None
         self.returned = set()
+        self.return_left = {}
         self.saved_sections = {}
 
     def hook(self, addr, callback):
@@ -418,6 +420,7 @@ class PreparationOracle(co.Oracle):
             self.set_global(co.P_TARGET, u)
             self.initialize_combat_spellcasting(sp)
             self.returned.add(u)
+            self.return_left[u] = {f: co.read_field(m, self.base(u), f) for f in DEAD_FIELDS}
         else:
             raise SystemExit(f'request {k}: no stated kind {kind!r}')
         after = co.read_record(m, self.base(u))
@@ -434,6 +437,11 @@ class PreparationOracle(co.Oracle):
             b = self.base(slot)
             held = {f: co.read_field(self.m, b, f) for f in DEAD_FIELDS}
             if slot in self.returned:
+                left = self.return_left[slot]
+                if held != left:
+                    co.write_fields(self.m, b, left, co.UNIT_FIELDS, f'slot {slot}')
+                    self.trace.append(f'CONVENTION slot {slot}: damage {held} since the return reset to {left}')
+                    held = left
                 if held['Totaldamage'] > damage:
                     self.call('@Combat@Combatheal', eax=slot, edx=held['Totaldamage'] - damage, ecx=0,
                               stack=[1])
