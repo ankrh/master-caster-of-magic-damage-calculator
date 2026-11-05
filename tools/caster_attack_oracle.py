@@ -166,6 +166,7 @@ renamed into place, and records its wall time.
 Usage:
     python tools/caster_attack_oracle.py --version com2_1.05.11|com2_warlord_1.5.12.9 spec.json|-
         [--mode log|enumerate|sample|auto] [--samples N] [--seed S] [--seconds S] [--jobs N]
+        [--hang-seconds S]
         [--cache DIR | --no-cache]
     python tools/caster_attack_oracle.py --version ... --fingerprint
 
@@ -178,8 +179,10 @@ Requires numpy, beside `caster_oracle.py`'s unicorn, pefile and capstone.
 import argparse
 import hashlib
 import json
+import faulthandler
 import math
 import multiprocessing
+import multiprocessing.connection
 import os
 import pickle
 import re
@@ -819,6 +822,91 @@ def run_log(spec, version, seed):
     return out
 
 
+# -- workers ------------------------------------------------------------------------------------
+
+def _serve(conn, init, initargs):
+    """A worker: `init(*initargs)`, then for each (fn, item) received, send (True, fn(item)), or
+    (False, the exception); it exits on None or when its parent is gone."""
+    try:
+        try:
+            if init is not None:
+                init(*initargs)
+        except Exception as e:
+            conn.send((False, e))
+            return
+        while True:
+            task = conn.recv()
+            if task is None:
+                return
+            fn, item = task
+            try:
+                conn.send((True, fn(item)))
+            except Exception as e:
+                conn.send((False, e))
+    except (EOFError, OSError):
+        return
+
+
+class Workers:
+    """`jobs` worker processes, each on its own pipe, all driven by the calling thread. No pipe has
+    two writers, a worker's death is seen by its process sentinel, and `close` kills them all; a
+    worker whose parent is gone exits at its next send or receive.
+    (`multiprocessing.Pool.terminate` on Windows writes one unlocked pipe from two threads, which
+    raised "concurrent send_bytes() calls are not supported" or blocked for good.)"""
+
+    def __init__(self, jobs, init=None, initargs=()):
+        self.procs, self.conns = [], []
+        try:
+            for _ in range(jobs):
+                mine, theirs = multiprocessing.Pipe()
+                p = multiprocessing.Process(target=_serve, args=(theirs, init, initargs),
+                                            daemon=True)
+                p.start()
+                theirs.close()
+                self.procs.append(p)
+                self.conns.append(mine)
+        except BaseException:
+            self.close()
+            raise
+
+    def map(self, fn, items, deadline=None, late=None):
+        """Yield fn(item) for each of `items`, in order. Past `deadline` (time.monotonic()), raise
+        SystemExit(late)."""
+        idle = list(range(len(self.procs)))
+        busy, done, sent, nxt = {}, {}, 0, 0
+        while nxt < len(items):
+            while idle and sent < len(items):
+                w = idle.pop()
+                self.conns[w].send((fn, items[sent]))
+                busy[w] = sent
+                sent += 1
+            timeout = None if deadline is None else max(0.0, deadline - time.monotonic())
+            ready = set(multiprocessing.connection.wait(
+                [self.conns[w] for w in busy] + [self.procs[w].sentinel for w in busy], timeout))
+            for w in list(busy):
+                if self.conns[w] in ready:
+                    ok, r = self.conns[w].recv()
+                    if not ok:
+                        raise r
+                    done[busy.pop(w)] = r
+                    idle.append(w)
+                elif self.procs[w].sentinel in ready:
+                    raise RuntimeError(f'worker {w} died, exit code {self.procs[w].exitcode}')
+            while nxt in done:
+                yield done.pop(nxt)
+                nxt += 1
+            if deadline is not None and time.monotonic() > deadline:
+                raise SystemExit(late)
+
+    def close(self):
+        for p in self.procs:
+            p.kill()
+        for p in self.procs:
+            p.join()
+        for c in self.conns:
+            c.close()
+
+
 _worker = None
 
 
@@ -864,8 +952,9 @@ def run_enumerate(spec, version, seconds, jobs):
             chunks = [items[a:b] for a, b in zip(cuts, cuts[1:])]
             if jobs > 1 and len(items) > 1:
                 if pool is None:
-                    pool = multiprocessing.Pool(jobs, _start_worker, (spec, version, at.base_digest))
-                results = pool.imap(_expand, chunks)
+                    pool = Workers(jobs, _start_worker, (spec, version, at.base_digest))
+                results = pool.map(_expand, chunks, None if seconds is None else started + seconds,
+                                   f'enumeration exceeds --seconds {seconds}')
             else:
                 def local(chunk):
                     at.leaves = []
@@ -890,7 +979,7 @@ def run_enumerate(spec, version, seconds, jobs):
             layer = following
     finally:
         if pool is not None:
-            pool.terminate()
+            pool.close()
     total = sum(pmfs['defender total'].values())
     if abs(total - 1) > 1e-9:
         raise RuntimeError(f'enumerated mass {total}, not 1')
@@ -929,8 +1018,11 @@ def run_sample(spec, version, samples, seed, jobs):
     parts = [(spec, version, samples // n + (i < samples % n), sample_seed(seed, i))
              for i in range(n)]
     if n > 1:
-        with multiprocessing.Pool(n) as pool:
-            results = pool.map(_sample_part, parts)
+        pool = Workers(n)
+        try:
+            results = list(pool.map(_sample_part, parts))
+        finally:
+            pool.close()
     else:
         results = [_sample_part(parts[0])]
     pmfs = defaultdict(lambda: defaultdict(int))
@@ -1013,6 +1105,9 @@ def main():
     ap.add_argument('--jobs', type=int, default=os.cpu_count())
     ap.add_argument('--cache', help='the cache directory (the module docstring)')
     ap.add_argument('--no-cache', action='store_true')
+    ap.add_argument('--hang-seconds', type=float,
+                    help='dump every thread and exit once this has passed (default: 3600 plus '
+                         'twice --seconds; none for an unbounded enumeration)')
     a = ap.parse_args()
     if a.fingerprint:
         print(json.dumps(fingerprint(a.version), indent=1))
@@ -1026,6 +1121,11 @@ def main():
             res = run_log(spec, a.version, a.seed)
         else:
             seconds = a.seconds if a.seconds is not None or a.mode != 'auto' else 600.0
+            hang = a.hang_seconds
+            if hang is None and (seconds is not None or a.mode == 'sample'):
+                hang = 3600 + 2 * (seconds or 0)
+            if hang:
+                faulthandler.dump_traceback_later(hang, exit=True)
             samples = a.samples or (1000000 if a.mode == 'auto' else 2000)
             res = None
             if a.mode in ('enumerate', 'auto'):
