@@ -159,6 +159,19 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      stated, by `RecalculateUnits(True, -1, -1, -1)`, the call that closes the attack that dealt
      it ($5B3E4F). Then the records are read.
 
+Spec conventions that hold for the whole run, from the first unit made (`unhook(spec=False)`
+keeps them for a caller that runs more of the game on the machine, as the attack oracle does):
+  "received", [[unit index, kind, value]] (CLAUDE.md, Rulings: received holy bonus and resistance
+      to all): CONVENTION after each `BuildAuraTable`'s clear of `AuraCount` ($5976D9), the
+      entries the off-card providers' `AddtoAuraTable` calls ($5973A4) append to an empty table:
+      each positive value under its kind (1 Holy Bonus, 3 Prayermaster), on the unit's overland
+      tile, with the unit's owner as its owner; `AuraCount` the number of entries. A unit not yet
+      made is skipped.
+  "island", [player] (CLAUDE.md, Rulings: the Wind Walking ally): CONVENTION where
+      `InitIncombatStatus` reaches its participation pass on a water tile ($594ABD), each stated
+      player's side has an island (`CD.DefenderIsland`, `CD.Attackerisland`, the stores a Wind
+      Walking unit of that side makes, $594894, $594906).
+
 Draws. Every `@System@Random` ($40495C) call during a request or the combat's own passes is
 answered by the instrument, and `RandSeed` does not advance, except inside
 `@Combatterrain@GenerateCombatTerrain` ($53FD28..$541BE2), which reseeds `RandSeed` from the
@@ -324,6 +337,13 @@ TERRAIN_RET = 0x541BE2
 # Draws of the combat's own passes answered by CONVENTION (the module docstring, *Draws*): the
 # return address of the `Random` call, or of the `ResistanceRoll` call for the Terror roll.
 TERROR_ROLL_RETURN = 0x5BC741  # `CombatEndTurn`'s `ResistanceRoll` call at $5BC73C
+AURA_CLEARED = 0x5976DB        # `BuildAuraTable`, after `AuraCount := 0` at $5976D9
+P_AURA_COUNT = 0x707FA8
+P_AURA_TABLE = 0x709BF4        # `array[1..10000] of {plane, x, y, kind, value, owner}`, dwords
+AURA_STRIDE = 0x18
+PARTICIPATION_PASS = 0x594ABD  # `InitIncombatStatus`'s water test before its participation pass
+CD_ISLAND = {'defender': layout.COMBATDATA_COMPILED['DefenderIsland'],
+             'attacker': layout.COMBATDATA_COMPILED['Attackerisland']}
 CALLLIG_RETURN = 0x5BD35A      # phase 1, `Random(3)` at $5BD355
 LIGHTNING_TARGET_RETURN = 0x5B108D  # `SetCallLightningtarget`'s `Random(j)` at $5B1088
 PANDORA_RETURN = 0x5BDA6D      # phase 6, `Random(2)` at $5BDA68; the unit `i` is CETProcess's [ebp-8]
@@ -433,6 +453,8 @@ class Oracle:
         self.resistance_roll = (rr_va, rr_va + rr_len)
         self.random_hook = m.hook_code(m.sym.addr('@System@Random'), self.random)
         self.terror_resisted_hook = m.hook_code(TERROR_ROLL_RETURN, self.terror_resisted)
+        self.spec_hooks = []
+        self.slots_by_index = {}
 
     # globals
     def g(self, pointer):
@@ -462,10 +484,39 @@ class Oracle:
             '%s=%s' % (k, signed(v)) for k, v in kw.items())))
         return self.m.call(name, **kw)
 
-    def unhook(self):
-        """Remove the hooks `__init__` adds."""
+    def unhook(self, spec=True):
+        """Remove the hooks `__init__` adds, and with `spec` those of the spec's conventions."""
         self.m.uc.hook_del(self.random_hook)
         self.m.uc.hook_del(self.terror_resisted_hook)
+        if spec:
+            for h in self.spec_hooks:
+                self.m.uc.hook_del(h)
+            self.spec_hooks = []
+
+    # the spec's conventions (the module docstring)
+    def received(self, uc, *a):
+        m = self.m
+        table = m.u32(P_AURA_TABLE)
+        n = 0
+        for index, kind, value in self.spec['received']:
+            slot = self.slots_by_index.get(index)
+            if slot is None or slot > self.maxunits() or value <= 0:
+                continue
+            b = self.base(slot)
+            entry = [read_field(m, b, 'plane'), read_field(m, b, 'overlandx'),
+                     read_field(m, b, 'overlandy'), kind, value,
+                     read_field(m, self.units(slot), 'owner')]
+            n += 1
+            for j, v in enumerate(entry):
+                m.w32(table + (n - 1) * AURA_STRIDE + 4 * j, v)
+        m.w32(m.u32(P_AURA_COUNT), n)
+
+    def island(self, uc, *a):
+        cd = self.g(P_COMBAT_STATE)
+        for player in self.spec['island']:
+            for cell, pointer in (('defender', P_DEFENDER), ('attacker', P_ATTACKER)):
+                if self.m.i32(self.g(pointer)) == player:
+                    self.m.write(cd + CD_ISLAND[cell], b'')
 
     # draws
     def terror_resisted(self, uc, addr, size, user):
@@ -569,7 +620,8 @@ class Oracle:
             raise SystemExit(f'type {t} is outside 0..{TEMPLATE_MAX}')
         return t
 
-    def make_units(self, units):
+    def make_units(self, units, first=0):
+        """`first`: the spec index of `units[0]`."""
         slots = []
         for k, u in enumerate(units):
             owner, plane = num(u.get('owner', 0)), num(u.get('plane', DEFAULT_TILE[0]))
@@ -592,6 +644,7 @@ class Oracle:
                 write_fields(self.m, self.base(slot), u['record'], UNIT_FIELDS, f'unit {k}')
                 self.trace.append(f'unit {k} (slot {slot}): stated {sorted(u["record"])}')
             slots.append(slot)
+            self.slots_by_index[first + k] = slot
         return slots
 
     def spell(self, s):
@@ -964,6 +1017,11 @@ class Oracle:
             self.trace.append(f'CONVENTION NodeAuraOn[{at[0]},{at[1]},{at[2]}] := {aura}')
 
     def run(self, spec):
+        self.spec = spec
+        if spec.get('received'):
+            self.spec_hooks.append(self.m.hook_code(AURA_CLEARED, self.received))
+        if spec.get('island'):
+            self.spec_hooks.append(self.m.hook_code(PARTICIPATION_PASS, self.island))
         self.wizards(spec.get('wizards'))
         self.game(spec.get('game'))
         if spec.get('difficulty') is not None:

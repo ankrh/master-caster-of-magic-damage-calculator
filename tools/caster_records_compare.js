@@ -613,7 +613,8 @@ function compareCasts(portRequests, requests, casts, dropped) {
   }
   return [...byKey.values()].map(({ r, runs, dropped: why }) => {
     const port = portRequests.find(q => q.key === r.key && q.side === r.side);
-    const stored = runs.find(c => !c.refused && (r.untargeted || persists(c, sameTarget(c))));
+    const stored = runs.find(c => !c.refused && (r.untargeted || ADMISSION_STORES.has(r.key)
+      || persists(c, sameTarget(c))));
     const last = runs[runs.length - 1];
     const engine = stored ? 'stored' : why ? `refused: ${why}`
       : !last ? 'not run' : last.refused ? `refused: ${last.refused}` : 'admitted, stored nothing';
@@ -648,6 +649,12 @@ function persists(cast, casts) {
 }
 
 const RULED_OUT = 'ruled out (no overland existence)';
+
+// Requests whose admitted cast is their store even where it changes no field: Exaltation's
+// `Combatheal(u, 8, True, False)` (F856.1.evidence.md) on an undamaged unit banks
+// `8 div LivingFigures(u)` as bonus HP (`Combat.DamageHandling.pas`, $5B1427..$5B1434), which is
+// 0 on a unit of more than 8 figures.
+const ADMISSION_STORES = new Set(['exaltation']);
 
 // A draw-exhaustion halt in a drawn request: the request index, or -1.
 function noDrawRequest(result, requests) {

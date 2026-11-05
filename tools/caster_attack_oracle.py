@@ -312,7 +312,9 @@ class Attack:
         try:
             slots = o.run(spec)
         finally:
-            o.unhook()
+            # The spec's conventions ("received") hold through the attack's own recalculations;
+            # the Attack owns the machine for the rest of its life.
+            o.unhook(spec=False)
         for c in o.casts:
             c.pop('_draws', None)
         n = len(slots)

@@ -39,16 +39,7 @@ Spec additions to `caster_oracle.py`'s:
       dealt so, and damage below it was healed by one `@Combat@Combatheal(u, held - damage,
       False, True)`, the Herb Mastery and Regeneration heal ($5BCB0A, $5BCB72; CLAUDE.md, Rulings).
       A spec's "summoned_damage" is the summoned unit's.
-  "received", [[unit index, kind, value]] (CLAUDE.md, Rulings: received holy bonus and resistance
-      to all): CONVENTION after each `BuildAuraTable`'s clear of `AuraCount` ($5976D9), the
-      entries the off-card providers' `AddtoAuraTable` calls ($5973A4) append to an empty table:
-      each positive value under its kind (1 Holy Bonus, 3 Prayermaster), on the unit's overland
-      tile, with the unit's owner as its owner; `AuraCount` the number of entries. A unit not yet
-      made is skipped.
-  "island", [player] (CLAUDE.md, Rulings: the Wind Walking ally): CONVENTION where
-      `InitIncombatStatus` reaches its participation pass on a water tile ($594ABD), each stated
-      player's side has an island (`CD.DefenderIsland`, `CD.Attackerisland`, the stores a Wind
-      Walking unit of that side makes, $594894, $594906).
+"received" and "island" are `caster_oracle.py`'s.
 
 Requests (steps 6 and 11). Every cast's admission is CLAUDE.md's Ruling on the target screen: "In
 CoM2 a request's admission likewise runs the human's cast: `SpellInvalidConditions`, with its cost
@@ -148,13 +139,6 @@ ICS_COST = (0x5CC4E3, 0x5CCA38)
 ICS_COUNTERS = (0x5CCA72, 0x5CD05C)
 DEMON_LORD_TEST = (0x5CC204, 0x5CC247)
 SEAWORTHY_STACK_RESULT = 0x5F2AAE  # `Checkfordrowning`, after `SeaworthyStack` at $5F2AA9
-AURA_CLEARED = 0x5976DB        # `BuildAuraTable`, after `AuraCount := 0` at $5976D9
-P_AURA_COUNT = 0x707FA8
-P_AURA_TABLE = 0x709BF4        # `array[1..10000] of {plane, x, y, kind, value, owner}`, dwords
-AURA_STRIDE = 0x18
-PARTICIPATION_PASS = 0x594ABD  # `InitIncombatStatus`'s water test before its participation pass
-CD_ISLAND = {'defender': co.layout.COMBATDATA_COMPILED['DefenderIsland'],
-             'attacker': co.layout.COMBATDATA_COMPILED['Attackerisland']}
 ENC_UNDEAD = 5                 # MASTER.CAS `EncUndead`
 ENC_ANIMATED = 50              # MASTER.CAS `EncAnimated`
 SP_ANIMATE_DEAD = 195
@@ -179,7 +163,6 @@ class PreparationOracle(co.Oracle):
         self.summoned = None
         self.returned = set()
         self.saved_sections = {}
-        self.slots_by_index = {}
 
     def hook(self, addr, callback):
         h = self.m.hook_code(addr, callback)
@@ -192,10 +175,6 @@ class PreparationOracle(co.Oracle):
 
     def run(self, spec):
         self.spec = spec
-        if spec.get('received'):
-            self.hook(AURA_CLEARED, self.received)
-        if spec.get('island'):
-            self.hook(PARTICIPATION_PASS, self.island)
         slots = super().run(spec)
         return slots + ([self.summoned] if self.summoned else [])
 
@@ -261,8 +240,7 @@ class PreparationOracle(co.Oracle):
         slots = []
         for k, u in enumerate(units):
             if not u.get('built'):
-                slots += super().make_units([u])
-                self.slots_by_index[k] = slots[-1]
+                slots += super().make_units([u], k)
                 continue
             self.call('@Units@Newunitfromcity', eax=BUILD_CITY, edx=self.template(u['type']), ecx=0)
             slot = self.maxunits()
@@ -294,30 +272,6 @@ class PreparationOracle(co.Oracle):
         uc.reg_write(UC_X86_REG_EAX, 1)
         uc.reg_write(UC_X86_REG_EIP, self.m.u32(esp))
         uc.reg_write(UC_X86_REG_ESP, esp + 4)
-
-    def received(self, uc, *a):
-        m = self.m
-        table = m.u32(P_AURA_TABLE)
-        n = 0
-        for index, kind, value in self.spec['received']:
-            slot = self.slots_by_index.get(index)
-            if slot is None or slot > self.maxunits() or value <= 0:
-                continue
-            b = self.base(slot)
-            entry = [co.read_field(m, b, 'plane'), co.read_field(m, b, 'overlandx'),
-                     co.read_field(m, b, 'overlandy'), kind, value,
-                     co.read_field(m, self.units(slot), 'owner')]
-            n += 1
-            for j, v in enumerate(entry):
-                m.w32(table + (n - 1) * AURA_STRIDE + 4 * j, v)
-        m.w32(m.u32(P_AURA_COUNT), n)
-
-    def island(self, uc, *a):
-        cd = self.g(co.P_COMBAT_STATE)
-        for player in self.spec['island']:
-            for cell, pointer in (('defender', co.P_DEFENDER), ('attacker', co.P_ATTACKER)):
-                if signed(self.m.u32(self.g(pointer))) == player:
-                    self.m.write(cd + CD_ISLAND[cell], b'\1')
 
     # SpellInvalidConditions, judged for the caster `w` (see the module docstring).
     def invalid_conditions(self, sp, w):

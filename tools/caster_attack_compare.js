@@ -27,6 +27,8 @@
 //     native/caster/prepare.c);
 //   - the combat square's `NodeAuraOn`, the preparations', which state it alike
 //     (native/caster/translate.c), is the oracle's "node_auras";
+//   - each card's received holy bonus and resistance to all are the oracle's "received" aura
+//     entries for its unit, which hold through the click's recalculations (CLAUDE.md, Rulings);
 //   - the combat enchantments of each side (`CD.CombatEnchantments`, side 1 the defender's and 2
 //     the attacker's) are card A's preparation's, or, where it left one 0, card B's, as the click's
 //     battle merges them (click_combat_enchantments, native/caster/click.c);
@@ -199,6 +201,14 @@ function specOf(context, state, prepared, ranged) {
         attacker: nonzero(combat.slice(100, 200)) } },
     attack: { kind: ranged ? 'ranged' : 'melee', attacker: 0, defender: 1, report: 'damage' } };
   if (aura) spec.node_auras = [{ plane, x, y, aura }];
+  // The cards' received holy bonus and resistance to all, as caster_records_compare.js states them.
+  const received = ['a', 'b'].flatMap((side, k) => {
+    const abilities = state[side].abilities;
+    return [[1, Number(abilities.enchantment_holyBonus || 0)],
+      [3, Number(abilities.enchantment_resistanceToAll || 0)]]
+      .filter(([, v]) => v > 0).map(([kind, value]) => [k, kind, value]);
+  });
+  if (received.length) spec.received = received;
   const city = same('the combat city', [sa, sb].map(s => s.Cities[1]));
   if (city.plane !== 0) {
     spec.city = { owner: city.Owner, race: city.Race, plane: city.plane, x: city.x, y: city.y,
