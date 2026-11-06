@@ -30,15 +30,15 @@ Spec additions to `caster_oracle.py`'s:
   a unit's "experience": CONVENTION its `BaseUnits` `experience`, written after its "record", then
       `@Units@UnitEXPToLevel(slot)` ($5A7F30), the stored level of it (F854.1.evidence.md).
   a unit's "damage" (step 12b, after step 12), the damage it holds at the click (CLAUDE.md,
-      Rulings: Damage Taken). CONVENTION the damage it holds then, which before the click only a
-      Dark Force unit's `CombatEndTurn` damage deals ($5BCBB0) and which the Damage Taken
-      includes, is cleared (`Totaldamage`, `Irrecoverabledamage`, `Undeaddamage`); then, where it
-      is `incombat`, `@Combat@Dealdamage(slot, damage, 0, 0, False)` ($5B41C0), and
+      Rulings: Damage Taken). It is reached from the damage the unit holds then (`Totaldamage`),
+      which a return and the requests may have left (`CombatEndTurn`'s Dark Force damage is not
+      dealt, `caster_oracle.py` step 10): damage above it is dealt, where the unit is `incombat`,
+      by `@Combat@Dealdamage(slot, damage - held, 0, 0, False)` ($5B41C0), and damage below it was
+      healed, for a unit a return brought back, by one `@Combat@Combatheal(u, held - damage,
+      False, True)`, the Herb Mastery and Regeneration heal ($5BCB0A, $5BCB72; CLAUDE.md,
+      Rulings); a unit no return brought back that holds more halts. Then
       `RecalculateUnits(True, -1, -1, -1)`, the call that closes the attack that dealt it
-      ($5B3E4F). A unit a return brought back keeps what the return left, the damage dealt since
-      the return cleared as above: damage above it is
-      dealt so, and damage below it was healed by one `@Combat@Combatheal(u, held - damage,
-      False, True)`, the Herb Mastery and Regeneration heal ($5BCB0A, $5BCB72; CLAUDE.md, Rulings).
+      ($5B3E4F).
       A spec's "summoned_damage" is the summoned unit's.
 "received" and "island" are `caster_oracle.py`'s.
 
@@ -163,7 +163,6 @@ class PreparationOracle(co.Oracle):
             UC_X86_REG_EAX, (uc.reg_read(UC_X86_REG_EAX) & ~0xFF) | 1))
         self.summoned = None
         self.returned = set()
-        self.return_left = {}
         self.saved_sections = {}
 
     def hook(self, addr, callback):
@@ -420,7 +419,6 @@ class PreparationOracle(co.Oracle):
             self.set_global(co.P_TARGET, u)
             self.initialize_combat_spellcasting(sp)
             self.returned.add(u)
-            self.return_left[u] = {f: co.read_field(m, self.base(u), f) for f in DEAD_FIELDS}
         else:
             raise SystemExit(f'request {k}: no stated kind {kind!r}')
         after = co.read_record(m, self.base(u))
@@ -436,23 +434,15 @@ class PreparationOracle(co.Oracle):
         for slot, damage in targets:
             b = self.base(slot)
             held = {f: co.read_field(self.m, b, f) for f in DEAD_FIELDS}
-            if slot in self.returned:
-                left = self.return_left[slot]
-                if held != left:
-                    co.write_fields(self.m, b, left, co.UNIT_FIELDS, f'slot {slot}')
-                    self.trace.append(f'CONVENTION slot {slot}: damage {held} since the return reset to {left}')
-                    held = left
-                    dealt = True
-                if held['Totaldamage'] > damage:
-                    self.call('@Combat@Combatheal', eax=slot, edx=held['Totaldamage'] - damage, ecx=0,
-                              stack=[1])
-                    dealt = True
-                    continue
-                damage -= held['Totaldamage']
-            elif any(held.values()):
-                co.write_fields(self.m, b, {f: 0 for f in held}, co.UNIT_FIELDS, f'slot {slot}')
-                self.trace.append(f'CONVENTION slot {slot}: held damage {held} cleared')
+            if held['Totaldamage'] > damage:
+                if slot not in self.returned:
+                    raise SystemExit(f'slot {slot} holds damage {held} before the click, above its '
+                                     f'stated damage {damage}, and no return left it')
+                self.call('@Combat@Combatheal', eax=slot, edx=held['Totaldamage'] - damage, ecx=0,
+                          stack=[1])
                 dealt = True
+                continue
+            damage -= held['Totaldamage']
             if damage <= 0:
                 continue
             if not co.read_field(self.m, b, 'incombat'):

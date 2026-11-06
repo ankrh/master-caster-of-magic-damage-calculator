@@ -112,9 +112,11 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      earlier half-turn, and with player 0 the defender round 1's is it; two more start the other
      side's and the click's. Each `CombatEndTurn` is followed by the `@Combat@CETProcess`
      phases ($5BD2AC), one call per frame as `@Ui@ProcessUI` makes them while
-     `CD.CombatEndPhase > 0` (`F459.10.evidence.md`), until the phase returns to 0. A phase that
-     fires sets a trigger, or moves a vortex, and returns without advancing; its damage or healing
-     and its advance are made by an animation (`F459.10c.evidence.md`), which the instrument does
+     `CD.CombatEndPhase > 0` (`F459.10.evidence.md`), until the phase returns to 0. CLAUDE.md,
+     Rulings (Damage Taken, the damage the unit has at the click): `CombatEndTurn`'s Dark Force
+     damage ($5BCBB0) is not dealt; the call is skipped. A phase that fires sets a trigger, or
+     moves a vortex, and returns without advancing; its damage or healing and its advance are made
+     by an animation (`F459.10c.evidence.md`), which the instrument does
      not run. CLAUDE.md, Rulings: a phase before the click that would deal damage or heal is taken
      as not firing. So `CD.CombatEndPhase` is advanced in place of the call where the phase's gate
      admits its effect: phase 2 (`NofVortex[i] >= VortexCounter`, $5BD3A1), 3 (side i's Gate of
@@ -350,6 +352,8 @@ CD_ISLAND = {'defender': layout.COMBATDATA_COMPILED['DefenderIsland'],
              'attacker': layout.COMBATDATA_COMPILED['Attackerisland']}
 CALLLIG_RETURN = 0x5BD35A      # phase 1, `Random(3)` at $5BD355
 LIGHTNING_TARGET_RETURN = 0x5B108D  # `SetCallLightningtarget`'s `Random(j)` at $5B1088
+DARK_FORCE_CALL = 0x5BCBB0     # `CombatEndTurn`'s `Dealdamage(j, 0, 0, 1, 0)` of a Dark Force unit:
+                               # `push 1; push 0` ($5BCBA5), the 5-byte call, then $5BCBB5
 PANDORA_RETURN = 0x5BDA6D      # phase 6, `Random(2)` at $5BDA68; the unit `i` is CETProcess's [ebp-8]
 PANDORA_MIN = 30               # `PandoraBoxBudget >= 30` ($5BDA98)
 
@@ -805,6 +809,7 @@ class Oracle:
         """One `CombatEndTurn` and its `CETProcess` phases (step 10)."""
         m = self.m
         self.passes = passes
+        dark_force = m.hook_code(DARK_FORCE_CALL, self.dark_force_not_dealt)
         try:
             self.call('@Combat@CombatEndTurn')
             for _ in range(END_PHASE_CALLS):
@@ -841,8 +846,17 @@ class Oracle:
             else:
                 raise SystemExit(f'CETProcess did not return to phase 0 in {END_PHASE_CALLS} calls')
         finally:
+            m.uc.hook_del(dark_force)
             self.passes = None
         self.trace.append(f'CD.Turn {self.cd(CD_TURN)}, attackerturn {self.cd(CD_ATTACKERTURN, 1)}')
+
+    def dark_force_not_dealt(self, uc, addr, size, user):
+        """`CombatEndTurn`'s Dark Force damage, taken as not dealt (step 10): the call's two pushed
+        arguments are popped, as the callee's `ret 8` would, and the routine runs on."""
+        uc.reg_write(UC_X86_REG_ESP, uc.reg_read(UC_X86_REG_ESP) + 8)
+        uc.reg_write(UC_X86_REG_EIP, DARK_FORCE_CALL + 5)
+        self.trace.append(f'RULING Dark Force damage of unit {uc.reg_read(UC_X86_REG_EAX)} not '
+                          f'dealt ($5BCBB0)')
 
     def gate_admits(self, phase):
         """Whether phase 2, 3, 5 or 7's gate admits its damage (step 10)."""
