@@ -127,6 +127,7 @@ import hashlib
 import json
 import math
 import multiprocessing
+import multiprocessing.connection
 import os
 import pickle
 import random
@@ -983,6 +984,91 @@ def _expand(items):
     return _worker.expand(items)
 
 
+# -- workers ------------------------------------------------------------------------------------
+
+def _serve(conn, init, initargs):
+    """A worker: `init(*initargs)`, then for each (fn, item) received, send (True, fn(item)), or
+    (False, the exception); it exits on None or when its parent is gone."""
+    try:
+        try:
+            if init is not None:
+                init(*initargs)
+        except Exception as e:
+            conn.send((False, e))
+            return
+        while True:
+            task = conn.recv()
+            if task is None:
+                return
+            fn, item = task
+            try:
+                conn.send((True, fn(item)))
+            except Exception as e:
+                conn.send((False, e))
+    except (EOFError, OSError):
+        return
+
+
+class Workers:
+    """`jobs` worker processes, each on its own pipe, all driven by the calling thread. No pipe has
+    two writers, a worker's death is seen by its process sentinel, and `close` kills them all; a
+    worker whose parent is gone exits at its next send or receive.
+    (`multiprocessing.Pool.terminate` on Windows writes one unlocked pipe from two threads, which
+    raised "concurrent send_bytes() calls are not supported" or blocked for good.)"""
+
+    def __init__(self, jobs, init=None, initargs=()):
+        self.procs, self.conns = [], []
+        try:
+            for _ in range(jobs):
+                mine, theirs = multiprocessing.Pipe()
+                p = multiprocessing.Process(target=_serve, args=(theirs, init, initargs),
+                                            daemon=True)
+                p.start()
+                theirs.close()
+                self.procs.append(p)
+                self.conns.append(mine)
+        except BaseException:
+            self.close()
+            raise
+
+    def map(self, fn, items, deadline=None, late=None):
+        """Yield fn(item) for each of `items`, in order. Past `deadline` (time.monotonic()), raise
+        SystemExit(late)."""
+        idle = list(range(len(self.procs)))
+        busy, done, sent, nxt = {}, {}, 0, 0
+        while nxt < len(items):
+            while idle and sent < len(items):
+                w = idle.pop()
+                self.conns[w].send((fn, items[sent]))
+                busy[w] = sent
+                sent += 1
+            timeout = None if deadline is None else max(0.0, deadline - time.monotonic())
+            ready = set(multiprocessing.connection.wait(
+                [self.conns[w] for w in busy] + [self.procs[w].sentinel for w in busy], timeout))
+            for w in list(busy):
+                if self.conns[w] in ready:
+                    ok, r = self.conns[w].recv()
+                    if not ok:
+                        raise r
+                    done[busy.pop(w)] = r
+                    idle.append(w)
+                elif self.procs[w].sentinel in ready:
+                    raise RuntimeError(f'worker {w} died, exit code {self.procs[w].exitcode}')
+            while nxt in done:
+                yield done.pop(nxt)
+                nxt += 1
+            if deadline is not None and time.monotonic() > deadline:
+                raise SystemExit(late)
+
+    def close(self):
+        for p in self.procs:
+            p.kill()
+        for p in self.procs:
+            p.join()
+        for c in self.conns:
+            c.close()
+
+
 def run_enumerate(spec, exe, version, max_runs, merge, jobs, seconds=None):
     """`max_runs` 0 bounds nothing; `seconds` bounds the wall time, checked as runs return."""
     pmfs = {w: defaultdict(lambda: defaultdict(float)) for w in ('uniform', 'game')}
@@ -1038,12 +1124,13 @@ def run_enumerate(spec, exe, version, max_runs, merge, jobs, seconds=None):
                 layer = None
                 n = min(len(items), jobs * 16)
                 cuts = [len(items) * i // n for i in range(n + 1)]
-                chunks = (items[a:b] for a, b in zip(cuts, cuts[1:]))
+                chunks = [items[a:b] for a, b in zip(cuts, cuts[1:])]
                 if jobs > 1 and len(items) > 1:
                     if pool is None:
-                        pool = multiprocessing.Pool(jobs, _start_worker,
-                                                    (spec, exe, version, e.base_digest))
-                    results = pool.imap(_expand, chunks)
+                        pool = Workers(jobs, _start_worker, (spec, exe, version, e.base_digest))
+                    results = pool.map(_expand, chunks,
+                                       None if seconds is None else started + seconds,
+                                       f'enumeration exceeds --seconds {seconds}')
                 else:
                     results = map(e.expand, chunks)
                 following = {}
@@ -1063,7 +1150,7 @@ def run_enumerate(spec, exe, version, max_runs, merge, jobs, seconds=None):
                 layer = following
         finally:
             if pool is not None:
-                pool.terminate()
+                pool.close()
     else:
         begin = m.enter_attack(att, dfn, ranged)
         start = snapshot(m)
@@ -1137,8 +1224,11 @@ def run_sample(spec, exe, version, samples, seed, dice, jobs):
     parts = [(spec, exe, version, samples // n + (i < samples % n), sample_seed(seed, i), dice)
              for i in range(n)]
     if n > 1:
-        with multiprocessing.Pool(n) as pool:
-            results = pool.map(_sample_part, parts)
+        pool = Workers(n)
+        try:
+            results = list(pool.map(_sample_part, parts))
+        finally:
+            pool.close()
     else:
         results = [_sample_part(parts[0])]
     pmfs = defaultdict(lambda: defaultdict(int))

@@ -181,8 +181,6 @@ import hashlib
 import json
 import faulthandler
 import math
-import multiprocessing
-import multiprocessing.connection
 import os
 import pickle
 import re
@@ -202,7 +200,7 @@ from unicorn.x86_const import (UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ECX, U
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import caster_machine as cm  # noqa: E402
 import caster_oracle as co  # noqa: E402
-from attack_oracle import add, publish, sample_seed  # noqa: E402
+from attack_oracle import Workers, add, publish, sample_seed  # noqa: E402
 
 ROUTINES = {'melee': '@Combat@PerformMeleeAttack', 'ranged': '@Combat@PerformRangedAttack'}
 REPORTS = ('all', 'damage')
@@ -820,91 +818,6 @@ def run_log(spec, version, seed):
     out['results']['joint (to defender, to attacker)'] = list(
         out['results']['joint (to defender, to attacker)'])
     return out
-
-
-# -- workers ------------------------------------------------------------------------------------
-
-def _serve(conn, init, initargs):
-    """A worker: `init(*initargs)`, then for each (fn, item) received, send (True, fn(item)), or
-    (False, the exception); it exits on None or when its parent is gone."""
-    try:
-        try:
-            if init is not None:
-                init(*initargs)
-        except Exception as e:
-            conn.send((False, e))
-            return
-        while True:
-            task = conn.recv()
-            if task is None:
-                return
-            fn, item = task
-            try:
-                conn.send((True, fn(item)))
-            except Exception as e:
-                conn.send((False, e))
-    except (EOFError, OSError):
-        return
-
-
-class Workers:
-    """`jobs` worker processes, each on its own pipe, all driven by the calling thread. No pipe has
-    two writers, a worker's death is seen by its process sentinel, and `close` kills them all; a
-    worker whose parent is gone exits at its next send or receive.
-    (`multiprocessing.Pool.terminate` on Windows writes one unlocked pipe from two threads, which
-    raised "concurrent send_bytes() calls are not supported" or blocked for good.)"""
-
-    def __init__(self, jobs, init=None, initargs=()):
-        self.procs, self.conns = [], []
-        try:
-            for _ in range(jobs):
-                mine, theirs = multiprocessing.Pipe()
-                p = multiprocessing.Process(target=_serve, args=(theirs, init, initargs),
-                                            daemon=True)
-                p.start()
-                theirs.close()
-                self.procs.append(p)
-                self.conns.append(mine)
-        except BaseException:
-            self.close()
-            raise
-
-    def map(self, fn, items, deadline=None, late=None):
-        """Yield fn(item) for each of `items`, in order. Past `deadline` (time.monotonic()), raise
-        SystemExit(late)."""
-        idle = list(range(len(self.procs)))
-        busy, done, sent, nxt = {}, {}, 0, 0
-        while nxt < len(items):
-            while idle and sent < len(items):
-                w = idle.pop()
-                self.conns[w].send((fn, items[sent]))
-                busy[w] = sent
-                sent += 1
-            timeout = None if deadline is None else max(0.0, deadline - time.monotonic())
-            ready = set(multiprocessing.connection.wait(
-                [self.conns[w] for w in busy] + [self.procs[w].sentinel for w in busy], timeout))
-            for w in list(busy):
-                if self.conns[w] in ready:
-                    ok, r = self.conns[w].recv()
-                    if not ok:
-                        raise r
-                    done[busy.pop(w)] = r
-                    idle.append(w)
-                elif self.procs[w].sentinel in ready:
-                    raise RuntimeError(f'worker {w} died, exit code {self.procs[w].exitcode}')
-            while nxt in done:
-                yield done.pop(nxt)
-                nxt += 1
-            if deadline is not None and time.monotonic() > deadline:
-                raise SystemExit(late)
-
-    def close(self):
-        for p in self.procs:
-            p.kill()
-        for p in self.procs:
-            p.join()
-        for c in self.conns:
-            c.close()
 
 
 _worker = None
