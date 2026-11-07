@@ -41,8 +41,21 @@
 //     fortress lightning, which no stated fortress fires, reads what it scales;
 //   - the routine is the one the card's admission chose (`exchange.ranged`): the oracle calls it
 //     directly, without `HumanAttackType`'s choice (its step 1). A click the card refuses is
-//     reported as the card refuses it, with no game run;
-//   - a combat tile the port does not state as grassland is skipped: the oracle states none.
+//     reported as the card refuses it, with no game run, except a matchup the card refuses at
+//     `CheckCombatEnd` alone ($6D38C4: a side has no unit standing): the game is run over the
+//     same state, its units on `CombatUnitStartingPosition`'s squares, as the click states none,
+//     and agreement is the game's step 0 ending the combat at `CheckCombatEnd` too, with the
+//     same units counted standing on each side as the port's records give. A click the
+//     card makes and the game refuses at its step 0 is a disagreement;
+//   - the combat square's land type is the port's (native/caster/translate.c: Ocean where a card's
+//     Sailing states water, else Grassland), the oracle's "tiles" entry for an Ocean one; on
+//     water the unit's `incombat` is not stated at the click, so participation is the game's own
+//     `InitIncombatStatus` (CLAUDE.md, Rulings: on water "Whether the unit takes part in the
+//     combat is `InitIncombatStatus`'s own test"; F459.1.evidence.md R13, R15), and each card's
+//     Wind Walking ally is the oracle's "island" for its player (CLAUDE.md, Rulings; as
+//     caster_records_compare.js states it). No request is cast, so `Checkfordrowning`, which
+//     `SpellEffect` and `UnitDies` run, is not reached: the attack routines call neither
+//     (Combat.PerformAttacks.pas, Combat.DamageHandling.pas). Another land type is skipped.
 //
 // Totals. The card's total is each side's net HP loss, its `TotalHpLeft` at the click less its
 // `TotalHpLeft` on the record the closing `RecalculateUnits` leaves, each floored at zero. The
@@ -159,22 +172,31 @@ function same(what, values) {
   return values[0];
 }
 
+// MASTER.CAS's `LTOCean` and `LTGrassland`, the combat square's two land types
+// (native/caster/translate.c).
+const LAND_TYPE_OCEAN = 0;
+const LAND_TYPE_GRASSLAND = 4;
+
 // The spec of the click of fixture state `state` whose cards' preparations are `prepared` and
-// whose card admitted the click as `ranged`, or { skip }.
-function specOf(context, state, prepared, ranged) {
+// whose card admitted the click as `ranged`, or { skip }. `squared` false: the click states no
+// squares (a click the card refuses at `CheckCombatEnd`, before click_squares runs), and the
+// oracle's units keep `CombatUnitStartingPosition`'s.
+function specOf(context, state, prepared, ranged, squared = true) {
   const sa = prepared.a.state;
   const sb = prepared.b.state;
   // The first stated tile is the combat square (native/caster/translate.c); the others are the
   // ore around the city that built a unit, which the click does not read.
-  if (sa.Map[0].LandType !== 4 || sb.Map[0].LandType !== 4) {
-    return { skip: 'a combat tile the port does not state as grassland (unmapped)' };
+  const land = same("the combat square's LandType", [sa, sb].map(s => s.Map[0].LandType));
+  if (land !== LAND_TYPE_GRASSLAND && land !== LAND_TYPE_OCEAN) {
+    return { skip: `a combat tile of land type ${land} (unmapped)` };
   }
+  const water = land === LAND_TYPE_OCEAN;
   const game = { Maxwizards: same('GD.Maxwizards', [sa, sb].map(s => s.GD.Maxwizards)) };
   for (const [key, value] of Object.entries(sa.GD)) {
     const event = /^Events_(\d+)_startturn$/.exec(key);
     if (event && same(key, [value, sb.GD[key]])) game[`Events[${event[1]}].startturn`] = value;
   }
-  const squares = clickSquares(context, prepared, state.globals);
+  const squares = squared ? clickSquares(context, prepared, state.globals) : null;
   const { CombatX: x, CombatY: y, CombatPlane: plane } = sa.Vars;
   const wizards = {};
   sa.Wizards.forEach((wizard, w) => {
@@ -190,8 +212,18 @@ function specOf(context, state, prepared, ranged) {
     const before = { ...full };
     for (const field of ['Totaldamage', 'Irrecoverabledamage', 'Undeaddamage', 'dead', 'cox',
       'coy', 'incombat']) delete before[field];
-    return { owner: k, plane, x, y, record: before, square: squares[k],
-      click_record: { ...full, cox: squares[k][0], coy: squares[k][1] } };
+    const click = { ...full };
+    // On water the game's own `InitIncombatStatus` decides who takes part (CLAUDE.md, Rulings).
+    if (water) delete click.incombat;
+    const unit = { owner: k, plane, x, y, record: before, click_record: click };
+    if (squares) {
+      unit.square = squares[k];
+      [click.cox, click.coy] = squares[k];
+    } else {
+      delete click.cox;
+      delete click.coy;
+    }
+    return unit;
   });
   const combat = sa.CD.CombatEnchantments.map((v, k) => v || sb.CD.CombatEnchantments[k]);
   const aura = same("the combat square's NodeAuraOn", [sa, sb].map(s => s.NodeAuraOn[0].value));
@@ -201,6 +233,13 @@ function specOf(context, state, prepared, ranged) {
         attacker: nonzero(combat.slice(100, 200)) } },
     attack: { kind: ranged ? 'ranged' : 'melee', attacker: 0, defender: 1, report: 'damage' } };
   if (aura) spec.node_auras = [{ plane, x, y, aura }];
+  if (water) {
+    spec.tiles = [{ plane, x, y, land_type: LAND_TYPE_OCEAN }];
+    // Each card's Wind Walking ally, as caster_records_compare.js states it: its player's island.
+    const island = ['a', 'b'].map((side, k) => (state[side].abilities.allyWindWalking ? k : -1))
+      .filter(k => k >= 0);
+    if (island.length) spec.island = island;
+  }
   // The cards' received holy bonus and resistance to all, as caster_records_compare.js states them.
   const received = ['a', 'b'].flatMap((side, k) => {
     const abilities = state[side].abilities;
@@ -246,6 +285,21 @@ function asDist(realm, pmf, map = v => v) {
     realm.addDistProbability(dist, map(Number(value)), Array.isArray(weight) ? weight[0] : weight);
   }
   return dist;
+}
+
+// The standing units `CheckCombatEnd` counts on the port's records (click.c): [the attacking
+// player's, the other's], each card unit `incombat` and not `dead`, one of `confusioneffect` 2 on
+// both sides.
+function standingCounts(prepared) {
+  const counts = [0, 0];
+  const attacker = prepared.a.state.Vars.Attacker;
+  [[prepared.a.state, 0], [prepared.b.state, 1]].forEach(([s, k]) => {
+    const base = s.BaseUnits[k];
+    if (!base.incombat || base.dead) return;
+    if (base.confusioneffect === 2) { counts[0]++; counts[1]++; }
+    else counts[s.Units[k].owner === attacker ? 0 : 1]++;
+  });
+  return counts;
 }
 
 // The two distributions compared bin by bin (attack_compare.js's compareSide).
@@ -304,15 +358,33 @@ function compareFixture(realm, context, name, args) {
   if (preset.version !== VERSION) throw new Error(`${name} is not ${VERSION}`);
   const { state, prepared, result, pending } = resolvePreset(realm, name, preset);
   if (pending) return { name, skip: `pending: ${pending.join('; ')}` };
-  if (!prepared.a.supported || !prepared.b.supported || result.invalid.length) {
+  // A matchup the card refuses at `CheckCombatEnd` alone is set beside the game's own: the oracle
+  // runs combat entry over the same records and reports whether its `CheckCombatEnd` ends the
+  // combat (caster_attack_oracle.py, step 0).
+  const ended = prepared.a.supported && prepared.b.supported && result.invalid.length === 1
+    && result.invalid[0].test === 'CheckCombatEnd';
+  if (!prepared.a.supported || !prepared.b.supported || (result.invalid.length && !ended)) {
     return { name, skip: `invalid matchup: ${result.invalid.map(s => s.reason).join('; ')}` };
   }
   if (result.refusal) return { name, skip: `the card refuses the click: ${result.refusal.message}` };
-  const made = specOf(context, state, prepared, result.exchange.ranged);
+  const made = ended ? specOf(context, state, prepared, !!state.globals.rangedCheck, false)
+    : specOf(context, state, prepared, result.exchange.ranged);
   if (made.skip) return { name, skip: made.skip };
   const out = runOracle(made.spec, args);
   if (out.error) return { name, error: out.error };
-  if (out.refused) return { name, error: `the oracle refuses: ${out.refused}` };
+  if (ended || out.refused) {
+    // Agreement is the game ending the combat at the same test, `CheckCombatEnd`, with the same
+    // count of standing units on each side.
+    const counted = /counts (\d+) living units on the attacking player's side and (\d+) on the other/
+      .exec(out.refused || '');
+    const engineCounts = counted ? [Number(counted[1]), Number(counted[2])] : null;
+    const calcCounts = ended ? standingCounts(prepared) : null;
+    return { name, method: 'combat end', samples: 0, runs: 0, sides: {}, records: [],
+      calcRefusal: ended ? `${result.invalid[0].reason} (${calcCounts.join(' and ')} standing)`
+        : null, engineRefusal: out.refused || null,
+      agree: ended && !!engineCounts && engineCounts.join() === calcCounts.join(),
+      recordsAgree: true, totalsCompared: true };
+  }
   const method = out.sampled ? 'sample' : 'enumerate';
   const pmfs = out.sampled || out.game;
   const samples = out.samples || 0;
@@ -354,6 +426,11 @@ function print(report, args, all) {
     if (r.skip) { if (!all) console.log(`${r.name}: skipped (${r.skip})`); continue; }
     if (r.error) { console.log(`${r.name}: ORACLE ERROR ${r.error.split('\n').pop()}`); continue; }
     if (all && r.agree && r.recordsAgree) continue;
+    if (r.method === 'combat end') {
+      console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}, combat end; card: `
+        + `${r.calcRefusal || 'the click is made'}; game: ${r.engineRefusal || 'the click is made'}`);
+      continue;
+    }
     console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}${r.recordsAgree ? ''
       : ', RECORDS DISAGREE'}${r.totalsCompared ? '' : ', totals not compared (bonushp varies)'}, `
       + `${r.method}${r.runs ? `, ${r.runs} runs` : `, ${r.samples} samples`}`);
