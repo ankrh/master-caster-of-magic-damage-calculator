@@ -673,7 +673,7 @@ definePresets({
   },
   summonedEarthElementalWaterCombatMoM131: {
     summary: 'MoM 1.31: an Earth Elemental, a combat summon, cannot be summoned in a water battle with a Trireme: an invalid matchup.',
-    desc: 'A MoM 1.31 Earth Elemental attacks a Trireme, whose Sailing states water combat. The Earth Elemental exists only as a combat summon (SPELLDAT record 30, eligibility -1), so the card states a unit summoned during the combat. The combat spellbook\'s click loop refuses a class-0 summon in a water battle whose unit type neither flies nor is Non-Corporeal (131:0x8441D..0x84471), and the Earth Elemental walks: the matchup is invalid (CLAUDE.md, Rulings), with zero damage to both sides. Summoned, it would have dealt 8.232 to the Trireme and taken 0.903, since the water participation test (FUN_9E979) runs only at the combat start, before a summon. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) call FUN_75BE4 directly and cannot run the spellbook, so they confirm only that 8.232 and 0.903.',
+    desc: 'A MoM 1.31 Earth Elemental attacks a Trireme, whose Sailing states water combat. The Earth Elemental exists only as a combat summon (SPELLDAT record 30, eligibility -1), so the card states a unit summoned during the combat. The combat spellbook\'s click loop refuses a class-0 summon in a water battle whose unit type neither flies nor is Non-Corporeal (131:0x8441D..0x84471), and the Earth Elemental walks: the matchup is invalid (CLAUDE.md, Rulings), with zero damage to both sides. Summoned, it would have dealt 8.232 to the Trireme and taken 0.903, since the water participation test (FUN_9E979) runs only at the combat start, before a summon. The record and attack instruments (tools/oracle_compare.js, tools/attack_compare.js) call FUN_75BE4 directly and cannot run the spellbook, so the attack instrument holds the matchup to the Ruling, reading the walk from the game\'s own unit-type row.',
     version: V_MOM_131,
     aUnitName: 'Earth Elemental',
     bUnitName: 'Trireme',
@@ -689,7 +689,7 @@ definePresets({
   },
   combatSummonedEarthElementalWaterCombatCoM1: {
     summary: 'CoM 1: a Combat Summoned Earth Elemental cannot be summoned in a water battle with a Trireme: an invalid matchup.',
-    desc: 'A CoM 1 roster Earth Elemental marked Combat Summoned attacks a Trireme, whose Sailing states water combat. The combat spellbook\'s click loop refuses a class-0 summon in a water battle whose unit type neither flies nor is Non-Corporeal (com1:0x8441D..0x84471, 1.31\'s bytes), and the Earth Elemental walks: the matchup is invalid (CLAUDE.md, Rulings), with zero damage to both sides. The attack instrument (tools/attack_compare.js) loads the summon directly and cannot run the spellbook: it makes the click, for 8.791 to the Trireme and 2.465 back.',
+    desc: 'A CoM 1 roster Earth Elemental marked Combat Summoned attacks a Trireme, whose Sailing states water combat. The combat spellbook\'s click loop refuses a class-0 summon in a water battle whose unit type neither flies nor is Non-Corporeal (com1:0x8441D..0x84471, 1.31\'s bytes), and the Earth Elemental walks: the matchup is invalid (CLAUDE.md, Rulings), with zero damage to both sides. Summoned, it would deal 8.791 to the Trireme and take 2.465. The attack instrument (tools/attack_compare.js) loads the summon directly and cannot run the spellbook, so it holds the matchup to the Ruling, reading the walk from the game\'s own unit-type row.',
     version: V_COM,
     aUnitName: 'Earth Elemental',
     bUnitName: 'Trireme',
