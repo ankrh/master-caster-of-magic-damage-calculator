@@ -70,7 +70,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { prepareRealm, resolvePreset } = require('./preset_evaluation');
-const { versionOption, specFor, useRealm, cityOnSquare } = require('./oracle_compare');
+const { versionOption, specFor, useRealm, cityOnSquare, shippedUnitTypes } = require('./oracle_compare');
 
 // The squares an ally unit may stand on (see below), in order of preference.
 const ALLY_CELLS = [[20, 21], [0, 21], [20, 0]];
@@ -113,6 +113,20 @@ const ALLY_CELLS = [[20, 21], [0, 21], [20, 0]];
 //   - where the game's click makes the other kind of exchange than the Ranged attack control
 //     states (the oracle's `click_ranged`), the project CLAUDE.md's Ranged attack Ruling refuses
 //     the click, and the card is held to that refusal in the same way;
+//   - the oracle loads a combat-summoned card's unit directly (FUN_75BE4) and does not run the
+//     combat spellbook (131:0x83F12, unreconstructed), whose click loop refuses a class-0 summon
+//     in a water battle (`g_C520 == 6`, 131:0x8441D; 160:= com1:=) whose unit type neither flies
+//     (`test [bx+0x1B4],8`, unit_types +0x18 Move_Flags, 0x84443) nor is Non-Corporeal
+//     (`test [bx+0x1BA],0x800`, +0x1E Abilities, 0x84469), storing no selection (0x84471;
+//     `Reference docs/DOS reconstructed/SEA.water-combat-summon.evidence.md`). Where the spec
+//     states water (`specFor`'s structure 6, from either roster's Sailing) and a card's unit is
+//     its combat summon (`specFor`'s `summoned`: CoM 1's Combat Summoned, or a MoM 1.31 / CP 1.60
+//     roster card of a combat-only summon type), and that unit's row in the game's unit-type table
+//     (the spec's custom row, which the oracle writes into it, else the build's shipped row) has
+//     neither bit, the project CLAUDE.md's water-summon Ruling makes the matchup invalid, and the
+//     card is held to it as above (`waterSummon`). A combat the game's entry ends first (its
+//     water participation test of the other side's unit, 0x9E979) is compared as the game ends it.
+//     DOS custom cards offer no Sailing control, so a roster's Sailing is every water battle;
 //   - each ally unit `specFor` adds (its ally controls) stands on the first of `ALLY_CELLS` that
 //     neither card's unit nor an earlier ally stands on, away from both cards' units and from the
 //     city's 4x4.
@@ -161,6 +175,28 @@ function attackState(state, spec) {
     .find(([x, y]) => !cells.some(([px, py]) => px === x && py === y))], pair);
   if (candidates) spec.attack.cell_candidates = candidates.map(withAllies);
   else spec.attack.cells = withAllies(cells);
+  return null;
+}
+
+// The combat structure 0x9E8C0 makes of an Ocean square, `g_C520 == 6` (specFor's `structure`).
+const WATER_STRUCTURE = 6;
+const MV_FLYING = 0x0008;                 // unit_types +0x18; the spellbook's test, 131:0x84443
+const UA_NONCORPOREAL = 0x0800;           // unit_types +0x1E; the spellbook's test, 131:0x84469
+
+// The water-summon Ruling's reason where a card's unit is a combat summon the combat spellbook
+// refuses in this water battle (the header), else null. Units 0 and 1 are cards a and b.
+function waterSummon(spec) {
+  if (spec.combat.structure !== WATER_STRUCTURE) return null;
+  const shipped = shippedUnitTypes();
+  for (const [i, side] of [[0, 'a'], [1, 'b']]) {
+    const unit = spec.units[i];
+    if (!unit.summoned) continue;
+    const row = unit.row || shipped[unit.type];
+    if (!(row.Move_Flags & MV_FLYING) && !(row.Abilities & UA_NONCORPOREAL)) {
+      return `card ${side}'s unit is summoned in the combat, and the combat spellbook refuses a `
+        + 'summon that neither flies nor is Non-Corporeal in a water battle';
+    }
+  }
   return null;
 }
 
@@ -487,6 +523,10 @@ function compareFixture(realm, name, args) {
   const gated = Object.entries(pmfs.refused.pmf).filter(([v]) => v === '1')
     .reduce((p, [, w]) => p + (Array.isArray(w) ? w[0] : w), 0);
   const game = gameVerdict(out.click, intended, gated);
+  // A summon the combat spellbook refuses on water, in a combat the entry did not end: the
+  // water-summon Ruling's invalid matchup, named as the card's site table names it (the header).
+  const summon = out.click.status === 'ended' ? null : waterSummon(r.spec);
+  if (summon) return ruled(summon, timing, { verdict: 'invalid', site: 'combat spellbook' });
   if (out.click_ranged !== null && out.click_ranged !== undefined && !!out.click_ranged !== intended) {
     return ruled(`the game makes this ${intended ? 'ranged' : 'melee'} click a `
       + `${intended ? 'melee' : 'ranged'} exchange`, timing, game);

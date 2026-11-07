@@ -405,7 +405,7 @@ function waterOnSquare(state) {
   return ['a', 'b'].some(side => {
     const type = state[side].identity.templateId;
     return type !== null && type !== undefined
-      && !!(buildFacts().moveFlags[type] & realmRef.MV_SAILING);
+      && !!(buildFacts().unitTypes[type].Move_Flags & realmRef.MV_SAILING);
   });
 }
 
@@ -672,7 +672,8 @@ function specFor(state) {
 // The build's binaries as the oracle's own readers (tools/oracle.py, `spelldat`,
 // `shipped_unit_types`) give them: each SPELLDAT.LBX record, in record order, with its name,
 // whether it is an overland cast (its eligibility byte +0x18 `e` has `e > -1 && e != 5`, the
-// oracle's test) and its word +0x20; and each shipped unit-type row's Move_Flags. Read once.
+// oracle's test) and its word +0x20; and each shipped unit-type row's Move_Flags and Abilities.
+// Read once.
 let buildFactsMemo = null;
 function buildFacts() {
   if (buildFactsMemo && buildFactsMemo.version === realmRef.version) return buildFactsMemo;
@@ -687,8 +688,9 @@ function buildFacts() {
     "    spells.append({'name': name, 'overland': e > -1 and e != o.ELIGIBILITY_NO_BOOK,",
     "                   'class': rec[o.SPELL_CLASS], 'eligibility': e,",
     "                   'word20': struct.unpack_from('<H', rec, 0x20)[0]})",
-    "rows = [row['Move_Flags'] for row in o.shipped_unit_types(sys.argv[1])]",
-    "print(json.dumps({'spells': spells, 'moveFlags': rows}))"].join('\n');
+    "rows = [{k: row[k] for k in ('Move_Flags', 'Abilities')}",
+    "        for row in o.shipped_unit_types(sys.argv[1])]",
+    "print(json.dumps({'spells': spells, 'unitTypes': rows}))"].join('\n');
   const facts = JSON.parse(execFileSync('python', ['-c', script, realmRef.version],
     { cwd: __dirname }).toString());
   const byName = {};
@@ -949,6 +951,10 @@ function main() {
 
 // tools/attack_compare.js reads the same card-to-engine mapping, and
 // tools/combination_sweep.js compares its generated cases.
-module.exports = { versionOption, specFor, useRealm, cityOnSquare, compareFixtures };
+// The build's shipped unit_types rows, each as { Move_Flags, Abilities } (`buildFacts`).
+const shippedUnitTypes = () => buildFacts().unitTypes;
+
+module.exports = { versionOption, specFor, useRealm, cityOnSquare, compareFixtures,
+  shippedUnitTypes };
 
 if (require.main === module) main();
