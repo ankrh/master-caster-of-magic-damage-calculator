@@ -464,6 +464,9 @@ class Win:
         self.libs = {}
         self.opened = []
         self.missing = set()
+        # Whether Shift is held, as `GetKeyState(VK_SHIFT)` answers it; None: no caller stated it,
+        # and a read halts.
+        self.shift = None
         h = m.handlers
         for dll, table in CONSTANT.items():
             for name, (n, v) in table.items():
@@ -481,7 +484,8 @@ class Win:
             h[k + name] = getattr(self, name)
         h['oleaut32.dll!SysAllocStringLen'] = self.SysAllocStringLen
         h['oleaut32.dll!SysReAllocStringLen'] = self.SysReAllocStringLen
-        for name in ('CharUpperBuffW', 'CharLowerBuffW', 'CharUpperW', 'CharNextW', 'GetKeyboardType'):
+        for name in ('CharUpperBuffW', 'CharLowerBuffW', 'CharUpperW', 'CharNextW', 'GetKeyboardType',
+                     'GetKeyState'):
             h['user32.dll!' + name] = getattr(self, name)
         self.dynamic = {}
 
@@ -681,6 +685,17 @@ class Win:
 
     def GetKeyboardType(self, mm):
         return (4 if mm.arg(0) == 0 else 0), 1
+
+    def GetKeyState(self, mm):
+        """Shift alone, from `shift`: held, the high bit of the SHORT set (the caller tests its
+        sign, `@Ui@HumanAttackType` $006D20BF); else 0. Another key, or Shift unstated, halts."""
+        vk = mm.arg(0)
+        if vk != 0x10 or self.shift is None:
+            mm.halt = (f'GetKeyState({vk:#x}) is not answered: only VK_SHIFT, once a caller '
+                       'states Shift')
+            mm.uc.emu_stop()
+            return 0, 1
+        return (0xFFFF8000 if self.shift else 0), 1
 
     def _xchg(self, mm, new):
         a = mm.arg(0)

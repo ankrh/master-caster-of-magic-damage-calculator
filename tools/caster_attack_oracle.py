@@ -10,29 +10,50 @@ game's own routine unless marked CONVENTION:
      `@Castercore@CheckCombatEnd`) and on True returns ($6D38CB) without reaching the click
      (`CombatattackOrderByHuman`, $6D3B16): a side with no unit `incombat` and not `dead` ends
      the combat. CONVENTION: its `@Combat@Combatend` call is not run. Where it ends the combat,
-     or where the attacker or defender is `dead` though both sides keep a living unit (a dead
-     defender is no click target: `@Combat@CombatUnitOnTile`, $5B411C, skips `dead` units; no
-     test at the click keeps a dead attacker from making it, only the freshness of its selection,
-     `Caster binary/F459.8.evidence.md`, *What keeps a dead attacker from making the click*), the
-     matchup is one combat
-     entry cannot construct (CLAUDE.md, Rulings): "refused" names why, steps 1 to 4 do not run,
-     and the results are those of no attack, every change 0.
-  1. CONVENTION the routine: `@Combat@PerformMeleeAttack(au, du)` ($5B35A4) or
-     `@Combat@PerformRangedAttack(au, du)` ($5B3338), as the spec's "attack" names, is called
-     directly. Which of the two a click makes is chosen by `@Ui@HumanAttackType` ($6D20AC, called
-     by `@Ui@CombatattackOrderByHuman` at $6D27B2): ranged iff Shift is up and
-     `Rangedattackvalid`, else melee iff `Meleeattackvalid` (`Caster binary/F521.evidence.md`).
-  2. `@Castercore@SetCombatAttackerandDefender(au, du)` ($64C474) writes `CAAttackerunit^`
+     the matchup is one combat entry cannot construct (CLAUDE.md, Rulings).
+  1. The click's admission, the human click's tests after `CheckCombatEnd` in `@Ui@CombatUI`'s
+     order (`Caster binary/F521.evidence.md`, `F459.8.evidence.md`), each read-only (the run
+     halts on a write outside the stack):
+       - `@Castercore@HumanCombatTurn` ($643164; `CombatUI` $6D391A): the click is in player 0's
+         half-turn;
+       - the selection: `@Combat@Iscombatunitof(0, au)` ($5B0DC8) and
+         `@Castercore@UnitCombatMovesLeft(au)` ($64833C) above 0, the test both of the round's
+         selections make (`@Combat@autoselectnextcombatunit` $5BB013..$5BB090; arm A
+         $6D3A09..$6D3A29: `CombatUnitOntile` skips a unit `dead` or not `incombat`, and
+         `UnitOwner(u) = 0`; F459.8, *What keeps a dead attacker from making the click*);
+       - the target: `@Combat@CombatUnitOnTile(cox, coy)` ($5B411C; arm B $6D3ACF) of the
+         defender's square returns the defender;
+       - the choice: `@Ui@HumanAttackType(au, du)` ($6D20AC), 2 ranged, 1 melee, 0 neither.
+         CONVENTION Shift (`GetKeyState(VK_SHIFT)`, $6D20BA) is held iff the spec's attack is
+         melee (CLAUDE.md, Rulings: the Ranged attack control states that the player clicks
+         without Shift when ticked and holds Shift when unticked). Each failing test of
+         `@Combat@Meleeattackvalid` ($5BB300) and `@Combat@Rangedattackvalid` ($5BB5AC) clears
+         the result at its own `mov byte [ebp-9],0` (VALIDITY_CLEARS, checked at start-up to be
+         each routine's only such stores); each store reached is recorded by its test's site.
+     The click is admitted where the choice is the spec's kind; else it is refused at the first
+     test that failed: in that order, and within the choice, the first failing site of the
+     routine the spec's kind names (CLAUDE.md, Rulings: a ranged click the engine would make as
+     melee is refused, naming the ranged test). "admission" reports each test. Where the matchup
+     ends at step 0 or the click is refused, "refused" names why, steps 2 to 5 do not run, and
+     the results are those of no attack, every change 0.
+     "admission" also reports, as "pre_click", each card unit's `combatmovesleft`, `dead` and
+     `incombat` as the game's own combat entry and half-turns left them, before the
+     "click_record" (`caster_oracle.py` step 12) overwrote them.
+  2. CONVENTION the routine: `@Combat@PerformMeleeAttack(au, du)` ($5B35A4) or
+     `@Combat@PerformRangedAttack(au, du)` ($5B3338), as the admission chose it, is called
+     directly, without the animation that calls it (`Caster binary/F521.evidence.md`: nothing
+     writes a unit record between the click and the attack routine).
+  3. `@Castercore@SetCombatAttackerandDefender(au, du)` ($64C474) writes `CAAttackerunit^`
      (`[$708534]`) and `CADefenderunit^` (`[$709588]`), as `CombatattackOrderByHuman` does before
      either attack ($6D27D0, $6D27ED). `PerformRangedAttack` passes `CAAttackerunit^` to
      `CrushWall` ($5B334B) and `Dealdamage` books its accumulators by them ($5B4422, $5B445B).
      CONVENTION: the human order's call; the AI's orders write the same two globals
      (`@Aicombat@AiCombatUnitOrders` $549B96, $549BA0).
-  3. The routine runs to its return. CONVENTION: where `PerformMeleeAttack` reaches its call of
+  4. The routine runs to its return. CONVENTION: where `PerformMeleeAttack` reaches its call of
      `CombatGetMoveMatrix` ($5B3EC1; only for a living attacker of owner 0,
      `Combat.PerformAttacks.pas`), the run ends before that call: it computes movement, which is
      out of scope ("ended before CombatGetMoveMatrix" says so).
-  4. The run ends at the routine's closing `RecalculateUnits(True, -1, -1, -1)` call ($5B3E4F
+  5. The run ends at the routine's closing `RecalculateUnits(True, -1, -1, -1)` call ($5B3E4F
      melee, $5B3599 ranged) unless something reported can depend on it, which is when either:
        - the spec reports "all", the attack is melee and the attacker's `BaseUnits.dead` is 0:
          the `CombatGetMoveMatrix` gate after the call reads the recalculated `Units.owner`;
@@ -99,9 +120,9 @@ Modes:
              value, caller and the `ApplyAttack` call it happened in; each `ApplyAttack` call's
              arguments and result; each `Dealdamage` call's arguments by their TD32 names
              (`u, normal, undead, irrec, overland`); whether the closing
-             `RecalculateUnits` ran (step 4); and the results.
+             `RecalculateUnits` ran (step 5); and the results.
   enumerate  every face of every draw, weighted by `face_weight`. The run pauses at each Random
-             entry, and at the routine's closing `RecalculateUnits` call where step 4 runs it,
+             entry, and at the routine's closing `RecalculateUnits` call where step 5 runs it,
              and paused states that are equal are merged: the CPU registers (at a draw,
              less EDX and the flags, which Random writes before reading), every byte that differs
              from the attack's start except the dead stack below ESP, and the phase bookkeeping.
@@ -211,6 +232,26 @@ SET_ATTACKER_AND_DEFENDER = '@Castercore@SetCombatAttackerandDefender'
 CHECK_COMBAT_END = '@Combat@CheckCombatEnd'
 CHECK_COMBAT_END_COUNTED = 0x5BB935  # the unit loop's exit: `au` [EBP-$0C], `deu` [EBP-8] counted
 COMBAT_END = '@Combat@Combatend'
+# The click's admission (step 1).
+HUMAN_COMBAT_TURN = '@Castercore@HumanCombatTurn'
+IS_COMBAT_UNIT_OF = '@Combat@Iscombatunitof'
+MOVES_LEFT = '@Castercore@UnitCombatMovesLeft'
+UNIT_ON_TILE = '@Combat@CombatUnitOnTile'
+HUMAN_ATTACK_TYPE = '@Ui@HumanAttackType'
+ATTACK_TYPE_NAMES = {0: 'neither', 1: 'melee', 2: 'ranged'}
+# The validity routines' tests: each failing test's `mov byte [ebp-9],0` -> the test's site, its
+# conditional jump or call, as native/caster/click.c names them.
+VALIDITY_CLEARS = {
+    '@Combat@Meleeattackvalid': {0x5BB369: 0x5BB360, 0x5BB37B: 0x5BB373, 0x5BB3B9: 0x5BB3B0,
+                                 0x5BB54B: 0x5BB541, 0x5BB59E: 0x5BB594},
+    '@Combat@Rangedattackvalid': {0x5BB615: 0x5BB60C, 0x5BB647: 0x5BB63D, 0x5BB679: 0x5BB66F,
+                                  0x5BB6D9: 0x5BB6CF, 0x5BB72C: 0x5BB722}}
+VALIDITY_EXTENT = {'@Combat@Meleeattackvalid': 0x2AC, '@Combat@Rangedattackvalid': 0x18C}
+CLEAR_RESULT = bytes.fromhex('c645f700')        # mov byte ptr [ebp-9], 0
+# The sites the admission names where it refuses before the choice.
+SITE_COMBAT_END, SITE_HUMAN_TURN, SITE_SELECTION_UNIT, SITE_MOVES_LEFT, SITE_TARGET = \
+    0x6D38C4, 0x6D391A, 0x5BB013, 0x6D3A22, 0x6D3ACF
+PRE_CLICK = ('combatmovesleft', 'dead', 'incombat')
 RANDOM = '@System@Random'
 RANDOM_RESULT = 0x404974       # `pop ebx`: the result is in EAX
 RANDSEED = 0x6F0008            # @System@RandSeed, read and written at $0040495F, $0040496A
@@ -310,6 +351,15 @@ class Attack:
         m.restore(snap)
         self.m = m
         o = self.oracle = co.Oracle(m, version)
+        # Each unit's fields the click record overwrites, as the game left them (step 1).
+        self.pre_click = {}
+        click_records = o.click_records
+
+        def pre_click(units, slots):
+            for k, slot in enumerate(slots):
+                self.pre_click[k] = {f: co.read_field(m, o.base(slot), f) for f in PRE_CLICK}
+            click_records(units, slots)
+        o.click_records = pre_click
         try:
             slots = o.run(spec)
         finally:
@@ -324,7 +374,12 @@ class Attack:
             raise SystemExit(f'attack: attacker {ai} and defender {di} are not two of the {n} units')
         self.au, self.du = slots[ai], slots[di]
         self.before = {s: self.record(u) for s, u in self.sides()}
-        self.refused = self.combat_ended() or self.dead_card_unit()
+        self.refused = self.combat_ended()
+        if self.refused is not None:
+            self.admission = {'verdict': 'ended', 'site': f'${SITE_COMBAT_END:08X}',
+                              'pre_click': self.pre_click_of(ai, di)}
+        else:
+            self.refused = self.admit(ai, di)
         if self.refused is None:
             o.call(SET_ATTACKER_AND_DEFENDER, eax=self.au, edx=self.du)
             o.trace.append(f'CONVENTION {ROUTINES[self.kind]}({self.au}, {self.du}) is called '
@@ -433,21 +488,86 @@ class Attack:
                 f'player\'s side and {deu} on the other, and calls {COMBAT_END}({ended[0]}); '
                 'combat entry cannot construct the matchup (CLAUDE.md, Rulings)')
 
-    def dead_card_unit(self):
-        """A card unit `dead` while both sides keep a living unit. A dead defender is no click
-        target: `@Combat@CombatUnitOnTile` ($5B411C) skips `dead` units
-        (`Caster binary/F521.evidence.md`). The test that keeps a dead attacker from making the
-        click is not reconstructed (F459.8). The reason, or None."""
-        sides = dict(self.sides())
-        if self.before['defender']['dead']:
-            return (f'the defender (slot {sides["defender"]}) is dead (BaseUnits.dead) before the '
-                    'click: @Combat@CombatUnitOnTile ($5B411C) skips dead units, so the click has '
-                    'no target; combat entry cannot construct the matchup (CLAUDE.md, Rulings)')
-        if self.before['attacker']['dead']:
-            return (f'the attacker (slot {sides["attacker"]}) is dead (BaseUnits.dead) before the '
-                    'click; the test that refuses it is not reconstructed (TASKS.md F459.8); '
-                    'combat entry cannot construct the matchup (CLAUDE.md, Rulings)')
-        return None
+    def pre_click_of(self, ai, di):
+        return {'attacker': self.pre_click.get(ai), 'defender': self.pre_click.get(di)}
+
+    def admit(self, ai, di):
+        """The click's admission (step 1) into `admission`; the reason it refuses, or None."""
+        m, o = self.m, self.oracle
+        sym = m.sym
+        for routine, clears in VALIDITY_CLEARS.items():
+            begin = sym.addr(routine)
+            code = m.read(begin, VALIDITY_EXTENT[routine])
+            found = {begin + k for k in range(len(code)) if code.startswith(CLEAR_RESULT, k)}
+            if found != set(clears):
+                raise cm.Halt(f'{routine}: its result clears are at '
+                              f'{sorted(hex(a) for a in found)}, not VALIDITY_CLEARS')
+        writes = []
+
+        def written(uc, access, addr, size, value, user):
+            if not cm.STACK_TOP - cm.STACK_SIZE <= addr < cm.STACK_TOP:
+                writes.append(addr)
+        failed = []
+
+        def cleared(site):
+            return lambda uc, addr, size, user: failed.append(site)
+        hooks = [m.uc.hook_add(UC_HOOK_MEM_WRITE, written)]
+        hooks += [m.hook_code(store, cleared(site))
+                  for clears in VALIDITY_CLEARS.values() for store, site in clears.items()]
+        shift = self.kind == 'melee'
+        m.win.shift = shift
+        au, du = self.au, self.du
+        out = {'shift': shift, 'pre_click': self.pre_click_of(ai, di)}
+        try:
+            out['human_turn'] = bool(o.call(HUMAN_COMBAT_TURN) & 0xFF)
+            out['selection'] = {
+                'Iscombatunitof(0, attacker)': bool(o.call(IS_COMBAT_UNIT_OF, eax=0, edx=au) & 0xFF),
+                'UnitCombatMovesLeft(attacker)': s32(o.call(MOVES_LEFT, eax=au))}
+            x, y = (co.read_field(m, o.base(du), f) for f in ('cox', 'coy'))
+            out['target'] = s32(o.call(UNIT_ON_TILE, eax=x, edx=y))
+            kind = s32(o.call(HUMAN_ATTACK_TYPE, eax=au, edx=du))
+        finally:
+            m.win.shift = None
+            for h in hooks:
+                m.uc.hook_del(h)
+        if writes:
+            raise cm.Halt('the admission wrote outside the stack: '
+                          f'{sorted(set(map(hex, writes)))[:8]}')
+        routines = {r: [site for site in failed if site in clears.values()]
+                    for r, clears in VALIDITY_CLEARS.items()}
+        out['kind'] = ATTACK_TYPE_NAMES[kind]
+        out['failed_sites'] = {r.split('@')[-1]: [f'${a:08X}' for a in v]
+                               for r, v in routines.items()}
+        sel = out['selection']
+        moves = sel['UnitCombatMovesLeft(attacker)']
+        site = why = None
+        if not out['human_turn']:
+            site, why = SITE_HUMAN_TURN, f"{HUMAN_COMBAT_TURN} is False: not player 0's half-turn"
+        elif not sel['Iscombatunitof(0, attacker)']:
+            site, why = SITE_SELECTION_UNIT, (f'{IS_COMBAT_UNIT_OF}(0, {au}) is False: the attacker '
+                                              'is not a living player 0 unit in the combat')
+        elif moves <= 0:
+            site, why = SITE_MOVES_LEFT, (f'{MOVES_LEFT}({au}) is {moves}: the attacker cannot be '
+                                          'selected to make the click')
+        elif out['target'] != du:
+            site, why = SITE_TARGET, (f'{UNIT_ON_TILE}({x}, {y}) is {out["target"]}, not the '
+                                      f'defender {du}')
+        elif out['kind'] != self.kind:
+            named = routines['@Combat@Rangedattackvalid' if self.kind == 'ranged'
+                             else '@Combat@Meleeattackvalid']
+            if not named:
+                raise cm.Halt(f'{HUMAN_ATTACK_TYPE} chose {out["kind"]} for a {self.kind} click, '
+                              'and no test of its routine failed')
+            site, why = named[0], (f'{HUMAN_ATTACK_TYPE} chose {out["kind"]} for a {self.kind} '
+                                   f'click (Shift {"held" if shift else "up"}); the first failing '
+                                   f'test is at ${named[0]:08X}')
+        out['verdict'] = 'admitted' if site is None else 'refused'
+        if site is not None:
+            out['site'] = f'${site:08X}'
+        self.admission = out
+        if site is None:
+            return None
+        return f'the click is refused: {why} (CLAUDE.md, Rulings: a refused click deals no damage)'
 
     def record(self, slot):
         return {f: co.read_field(self.m, self.oracle.base(slot), f) for f in RECORD}
@@ -599,7 +719,7 @@ class Attack:
                            'overland': overland & 0xFF})
 
     def closing_needed(self):
-        """Why the closing RecalculateUnits must run (step 4 of the module docstring), or None."""
+        """Why the closing RecalculateUnits must run (step 5 of the module docstring), or None."""
         m, o = self.m, self.oracle
         if self.kind == 'melee' and self.report == 'all' and not self.record(self.au)['dead']:
             return 'the attacker is alive and CombatGetMoveMatrix\'s gate reads its owner'
@@ -796,6 +916,7 @@ def header(at):
                       'before': at.before}}
     if at.refused:
         out['refused'] = at.refused
+    out['admission'] = at.admission
     return out
 
 
