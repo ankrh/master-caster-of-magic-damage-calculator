@@ -11,45 +11,17 @@ const {
   assertStrictArrayEqual, nativeClick131, portClick131, portResolve131,
 } = require('./assertions');
 const { evalInContext } = require('../calculator_sources');
+const { matrixAgreement } = require('../preset_evaluation');
 
-// The matrix's means against the card's distributions, on the same prepared pair: the matrix
-// worker's calls (`Calculator/ui_matrix_worker.js`: the version's engine's `preparedUnit`,
-// `inputImage`, `matrixLoad` and the loaded matrix's `cell`, solved exactly) on the engine module
-// the card resolved with. An admitted plan's two terminal means are the expectations of the card's
-// two published totals, and its caps are the card's remaining HP; a refused plan's statement is
-// the card's refusal or invalid matchup.
+// The matrix's means against the card's distributions, on the same prepared pair
+// (`matrixAgreement`, `tools/preset_evaluation.js`), solved exactly.
 function nativeSinkAgreement(ctx, card) {
-  const { a, b } = card.prepared;
-  const { context } = a;
-  const { version } = context.globals;
-  const engine = ctx.engineRoutines(version);
-  const unit = prepared => engine.preparedUnit(prepared).unit;
-  const matrix = engine.matrixLoad(ctx.nativeEngineRoutines(version),
-    engine.inputImage(context, [unit(a)], [unit(b)]));
-  const cell = matrix.cell(0, 0, context, { isRanged: !!context.globals.rangedCheck });
-  const { result } = card;
-  if (cell.unsupported) throw new Error(`nativeSinkAgreement: ${cell.unsupported.join('; ')}`);
-  if (cell.refusal || cell.invalid) {
-    return { refused: true,
-      same: JSON.stringify({ refusal: cell.refusal || null, invalid: cell.invalid || [] })
-        === JSON.stringify({ refusal: result.refusal, invalid: result.invalid })
-        && !!(result.refusal || result.invalid.length) };
-  }
-  if (cell.sampled) throw new Error('nativeSinkAgreement: an exact solve was sampled');
-  const { means } = cell;
-  const { a: sideA, b: sideB } = result.sides;
-  const expected = [ctx.expectedDamage(sideA.damage), ctx.expectedDamage(sideB.damage)];
-  const [aRemHP, bRemHP] = cell.caps;
-  return { refused: false, means, expected,
-    caps: aRemHP === sideA.remainingHp && bRemHP === sideB.remainingHp,
-    same: !result.refusal && means.every((mean, side) => Math.abs(mean - expected[side]) <= 1e-12
-      * Math.max(1, Math.abs(expected[side]))) };
+  const sinks = matrixAgreement(ctx, card);
+  if (sinks.unsupported) throw new Error(`nativeSinkAgreement: ${sinks.unsupported.join('; ')}`);
+  if (sinks.sampled) throw new Error('nativeSinkAgreement: an exact solve was sampled');
+  return sinks;
 }
 
-// The two sinks of one CoM2 plan on roster pairs (casterNativeCard, the card as the page computes
-// it): a melee exchange, a held exchange whose counterattack heals, a First Strike exchange with
-// Life Steal, a hasted volley gated on ammunition, hasted gazes with Fear and Doom, a refused
-// click and an invalid matchup.
 function runCasterSinkChecks(ctx) {
   const version = 'com2_1.05.11';
   const probes = [

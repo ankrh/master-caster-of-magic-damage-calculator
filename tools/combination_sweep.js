@@ -12,6 +12,12 @@
 // options): the click stated to Caster.exe with the records the port's preparation leaves, and the
 // records the click leaves.
 //
+// Every case's card is also compared with the matrix's cell on the same prepared pair
+// (`matrixAgreement`, tools/preset_evaluation.js, solved with no deadline): the cell's means are
+// the expectations of the card's totals, or the cell refuses with the card's statement. A cell the
+// solve sampled is reported, not compared. --matrix-only runs that comparison alone, with no
+// executable.
+//
 // The marks are the build's control table's rows (`CONTROL_TABLES`): on each side its requests,
 // curses included, its mutation, wizard globals, retort, received bonuses, ally and summon rows,
 // and on a custom side its innate abilities and DOS special flags; in CoM2, whose panel rows are all
@@ -83,14 +89,14 @@
 //          [--side-marks LO,HI] [--global-marks LO,HI] [--focus NAME] [--strength 2|3]
 //          [--background-marks LO,HI] [--fragile-share X] [--anchor NAME]
 //          [--roster-unit NAME [--roster-unit-share X]] [--replay DIR] [--out DIR]
-//          [--cache DIR | --no-cache] [--plan]
+//          [--cache DIR | --no-cache] [--plan] [--matrix-only]
 // Requires python with unicorn on PATH (see tools/oracle.py), and for CoM2 numpy
 // (tools/caster_attack_oracle.py).
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { prepareRealm } = require('./preset_evaluation');
+const { prepareRealm, resolvePreset, matrixAgreement } = require('./preset_evaluation');
 const { bindings } = require('./calculator_sources');
 const { versionOption, useRealm, compareFixtures } = require('./oracle_compare');
 const { compareFixture } = require('./attack_compare');
@@ -151,6 +157,8 @@ const FOCUS_SETS = {
 // --anchor: named sets of control keys, any of which a covered combination must contain.
 // `newControls`: Eternal Night, Mass Invisibility, Flying Fortress, Wind Walking, Ally has Wind Walking.
 const ANCHOR_SETS = {
+  // `sailing`: a card's Sailing, which with no city states a water combat; with --city-share 0.
+  sailing: new Set(['sailing']),
   newControls: new Set(['eternalNightHeld', 'massInvisibility', 'flyingFortress', 'windWalking',
     'allyWindWalking']),
   // `com1New`: the controls CoM 1 offers and neither MoM 1.31 nor CP 1.60 does.
@@ -583,6 +591,7 @@ function main() {
       && universe.some(x => x.key === `enchantment_${m.key}`)) TWINNED.add(m.key);
   }
   const plan = args.includes('--plan');
+  const matrixOnly = args.includes('--matrix-only');
   const step = Math.max(1, Math.round(count / 10));
   const range = (name, fallback) => {
     const v = option(args, name, null);
@@ -676,8 +685,11 @@ function main() {
     }
     realm.PRESETS[c.name] = c.preset;
     try {
-      if (modern) compareCaster(realm, context, c.name, passed, oracleSeed, result);
-      else compareDos(realm, c.name, passed, oracleSeed, result);
+      matrixInto(realm, c.name, c.preset, result);
+      if (!matrixOnly) {
+        if (modern) compareCaster(realm, context, c.name, passed, oracleSeed, result);
+        else compareDos(realm, c.name, passed, oracleSeed, result);
+      }
     } catch (err) {
       result.halt = err.stack.split('\n').slice(0, 3).join(' | ');
     } finally {
@@ -693,6 +705,27 @@ function main() {
   summary(version, results, cases, covered, universePairs, what, universe, out,
     (Date.now() - started) / 1000);
   if (rosterUnit) console.log(`${rosterUnit.name} dealt on ${dealt} of ${2 * cases.length} sides`);
+}
+
+// The matrix's cell of case `name` beside its card (`matrixAgreement`) into `result`; a card the
+// port does not compute has none.
+function matrixInto(realm, name, preset, result) {
+  const { card, pending } = resolvePreset(realm, name, preset);
+  if (!card) {
+    result.matrixPending = pending;
+    return;
+  }
+  const m = matrixAgreement(realm, card);
+  if (m.unsupported) result.matrixUnsupported = m.unsupported.join('; ');
+  else if (m.sampled) result.matrixSampled = true;
+  else {
+    result.matrixAgree = m.same && (m.refused || m.caps);
+    if (m.refused && m.same && !m.worded) result.matrixWorded = { cell: m.cell, card: m.card };
+    if (!result.matrixAgree) {
+      result.matrixDiff = m.refused ? { refused: true, cell: m.cell, card: m.card }
+        : { means: m.means, expected: m.expected, caps: m.caps };
+    }
+  }
 }
 
 // The records comparison `records` of one fixture (tools/oracle_compare.js's or
@@ -816,7 +849,12 @@ function verdict(r) {
   if (r.invalid) return 'invalid';
   if (r.halt) return 'HALT';
   if (r.pending) return 'pending';
-  if (r.skip || r.attackSkip) return 'skipped';
+  const matrix = r.matrixAgree === false ? 'MATRIX DISAGREES' : r.matrixAgree ? 'matrix agrees'
+    : r.matrixSampled ? 'matrix sampled' : r.matrixPending ? 'card pending' : null;
+  if (r.skip || r.attackSkip || r.recordsAgree === undefined && !r.recordsError && !r.recordsEnded
+    && !r.recordsSkip) {
+    return [r.skip || r.attackSkip ? 'skipped' : null, matrix].filter(Boolean).join(', ');
+  }
   const parts = [r.recordsSkip ? `records skipped (${r.recordsSkip})` : r.recordsError ? 'records ERROR'
     : r.recordsEnded ? 'records not compared (ended at combat entry)' : r.recordsAgree ? 'records agree' : 'RECORDS DISAGREE'];
   if (r.attackError) parts.push('attack ERROR');
@@ -825,6 +863,7 @@ function verdict(r) {
       + (r.resampled ? ` (re-sampled with oracle seed ${r.resampled.seed})` : ''));
   }
   if (r.method) parts.push(r.method);
+  if (matrix) parts.push(matrix);
   return parts.join(', ');
 }
 
@@ -848,6 +887,11 @@ function summary(version, results, cases, covered, universePairs, what, universe
     + `enumeration timeouts ${sampled.length} of ${count(r => r.method && r.method !== 'ruling')}; `
     + `sampled disagreements re-sampled ${count(r => r.resampled)}, cleared by the re-sample `
     + `${count(r => r.resampled && r.attackAgree)}`);
+  console.log(`matrix: agree ${count(r => r.matrixAgree === true)}; disagree `
+    + `${count(r => r.matrixAgree === false)} (of which refusing tests differ `
+    + `${count(r => r.matrixDiff && r.matrixDiff.refused)}); same refusing test, other message `
+    + `${count(r => r.matrixWorded)}; sampled, not compared ${count(r => r.matrixSampled)}; `
+    + `unsupported ${count(r => r.matrixUnsupported)}; card not computed ${count(r => r.matrixPending)}`);
   const secs = compared.filter(r => !r.ruling).map(r => r.oracleSeconds).sort((x, y) => x - y);
   if (secs.length) {
     console.log(`oracle seconds per compared case: median ${secs[secs.length >> 1].toFixed(1)}, `
@@ -866,7 +910,7 @@ function summary(version, results, cases, covered, universePairs, what, universe
     for (const [why, n] of census(list)) console.log(`  ${n}  ${why}`);
   }
   const bad = results.filter(r => r.recordsAgree === false || r.attackAgree === false
-    || r.attackRecordsAgree === false);
+    || r.attackRecordsAgree === false || r.matrixAgree === false);
   for (const r of bad) {
     console.log(`\n${r.name} (${r.kind}): ${verdict(r)}; marks ${r.marks.join(' ')}`);
     if (r.recordsDiff) {
@@ -878,6 +922,12 @@ function summary(version, results, cases, covered, universePairs, what, universe
       for (const [side, s] of Object.entries(r.attackDiff)) {
         console.log(`  ${side}: mean calc ${s.calcMean.toFixed(4)} engine ${s.engineMean.toFixed(4)}`);
       }
+    }
+    if (r.matrixDiff) {
+      const d = r.matrixDiff;
+      console.log(d.refused ? `  matrix: cell ${JSON.stringify(d.cell)} card ${JSON.stringify(d.card)}`
+        : `  matrix: means ${d.means.map(x => x.toPrecision(17))} card ${d.expected.map(x => x.toPrecision(17))}`
+          + (d.caps ? '' : '; caps differ from the card HP'));
     }
     // CoM2: the records the click leaves, calc / engine mean, where they differ.
     if (r.clickRecords) {

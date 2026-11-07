@@ -14,7 +14,7 @@ const { bindings, loadCalculatorContext } = require('./calculator_sources');
 // The bindings an evaluation needs.
 const REALM_BINDINGS = [
   'PRESETS', 'TEST_TREE', 'VERSION_DATA', 'assertPresetCorpus', 'presetToCardState',
-  'engineRoutines', 'nativeTrace', 'nativeEngineRoutines',
+  'engineRoutines', 'nativeTrace', 'nativeEngineRoutines', 'preparationReasons',
   // The corpus's expectation reader, shared with the page's `runTests` (`Calculator/presets.js`).
   'presetExpectation',
   // The second moment, shared with the page's `renderDistPanel` (`Calculator/distributions.js`).
@@ -114,6 +114,56 @@ function resolvePreset(realm, name, preset, options) {
   return { state, prepared, card, result: card.result };
 }
 
+// The matrix's cell beside the card `card` (resolvePreset's), on the card's own prepared pair: the
+// matrix worker's calls (`Calculator/ui_matrix_worker.js`: the version's engine's `preparedUnit`,
+// `inputImage`, `matrixLoad` and the loaded matrix's `cell`), solved with no deadline. `ctx` is
+// the calculator context or a realm binding its engine routines and `expectedDamage`. An admitted
+// cell's two means are the expectations of the card's two published totals (`same`, within INV-1's 1e-9
+// relative) and its caps the card's HP at the start of the attack (`caps`); a refused cell's
+// statement is the card's: the same refusing test and site, or the same invalid statements
+// (`same`), and `worded` where the messages are the same too. A cell the solve sampled, having
+// run out of memory, is `{ sampled }`; one the module does not support, `{ unsupported }`.
+function matrixAgreement(ctx, card) {
+  const { a, b } = card.prepared;
+  const { context } = a;
+  const { version } = context.globals;
+  const engine = ctx.engineRoutines(version);
+  const rows = [engine.preparedUnit(a), engine.preparedUnit(b)];
+  // An unprepared pair is no cell (`nativeRatio`, Calculator/ui_matrix_worker.js): its
+  // preparation reasons are the cell's statement, as the worker returns them.
+  let cell;
+  if (rows.every(row => row.supported)) {
+    const matrix = engine.matrixLoad(ctx.nativeEngineRoutines(version),
+      engine.inputImage(context, [rows[0].unit], [rows[1].unit]));
+    cell = matrix.cell(0, 0, context, { isRanged: !!context.globals.rangedCheck });
+  } else {
+    const why = ctx.preparationReasons(rows);
+    cell = why.unsupported.length ? { unsupported: why.unsupported } : { invalid: why.invalid };
+  }
+  const { result } = card;
+  if (cell.unsupported) return { unsupported: cell.unsupported };
+  if (cell.refusal || cell.invalid) {
+    // The same refusal is the same test at the same site, or the same invalid statements; the
+    // card's message may name more of the cause than the cell's (`worded`).
+    const sites = x => JSON.stringify({ refusal: x.refusal ? [x.refusal.test, x.refusal.site] : null,
+      invalid: x.invalid || [] });
+    const text = x => JSON.stringify({ refusal: x.refusal || null, invalid: x.invalid || [] });
+    return { refused: true,
+      same: sites(cell) === sites(result) && !!(result.refusal || result.invalid.length),
+      worded: text(cell) === text(result), cell: { refusal: cell.refusal, invalid: cell.invalid },
+      card: { refusal: result.refusal, invalid: result.invalid } };
+  }
+  if (cell.sampled) return { sampled: true, means: cell.means };
+  const { means } = cell;
+  const { a: sideA, b: sideB } = result.sides;
+  const expected = [ctx.expectedDamage(sideA.damage), ctx.expectedDamage(sideB.damage)];
+  const [aRemHP, bRemHP] = cell.caps;
+  return { refused: false, means, expected,
+    caps: aRemHP === sideA.remainingHp && bRemHP === sideB.remainingHp,
+    same: !result.refusal && means.every((mean, side) => Math.abs(mean - expected[side]) <= 1e-9
+      * Math.max(1, Math.abs(expected[side]))) };
+}
+
 // The four numbers the page would publish of a card result, and its category moments.
 function publishedMoments(realm, name, result) {
   return {
@@ -135,5 +185,5 @@ function evaluatePreset(realm, name, preset, options) {
 
 module.exports = {
   REALM_BINDINGS, renderedMean, renderedStdDev, renderedCategoryMoments,
-  prepareRealm, resolvePreset, publishedMoments, evaluatePreset,
+  prepareRealm, resolvePreset, matrixAgreement, publishedMoments, evaluatePreset,
 };
