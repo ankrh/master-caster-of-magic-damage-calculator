@@ -16,7 +16,15 @@ before the call: it writes the defender's cell into the attacker's target cell (
 asks for the click: then the game's own click handler (0x6D1AB) is run for the attacker on the
 defender's square, through its tests and `Battle_Unit_Attack` (0x9AD04), up to the entry of the
 `BU_AttackTarget` call it makes, and the ranged flag that call passes is used; a click that makes
-no such call deals no damage to either side. The state is restored after that run. Nothing
+no such call deals no damage to either side. The run stops at the first failed test, so a click
+on a move target is not moved (0x6CC78 is not run). The state is restored after that run. The
+result's "click" is the click's verdict as the game's own code reaches it (`AttackMachine.click`,
+CLICK_STOPS, EXCHANGE_SITES): its status, 'attack' (with the ranged flag and the
+`Battle_Unit_Attack` statement that set it), 'stopped' (a failed test of the handler), 'refused'
+(`Battle_Unit_Attack`'s ranged refusal, 0x9ADD0), 'wall' (the wall arm's test, F549) or 'ended'
+(the combat-entry test that ended the combat; no click); the routine and the test's address,
+as Calculator/dos_sites.js names them; and the clicked grid byte. BU_AttackTarget's own ranged
+gate is the "refused" key below. Nothing
 after `BU_AttackTarget` is run: the result is the pair of damage arrays it fills, before the
 caller applies them. Values are the engine's, uncapped.
 
@@ -107,10 +115,13 @@ and SPELLDAT.LBX, and unicorn's version. `tools/attack_compare.js` keys its resu
 Spec: `oracle.py`'s, plus
     "attack": {"attacker": 0, "defender": 1, "ranged": 0, "click": 0,
                "cells": [[cgx, cgy], [cgx, cgy]]}      # optional; every cell defaults to (0, 0)
-("click": 1 runs the click handler and ignores "ranged"). With "click": 1, "cell_candidates"
-may replace "cells": a list of cell lists, each tried in turn, and the units stand on the first
-on which the click handler reaches a BU_AttackTarget call, or on the first when none does. The
-result's "cells" are the cells the attack ran on. With "click": 1, "spend_shots": 1 states a
+("click": 1 runs the click handler, and "ranged", where stated, is the kind of attack the
+click is meant to make). With "click": 1, "cell_candidates" may replace "cells": a list of cell
+lists, each tried in turn, and the units stand on the first on which the click handler reaches a
+BU_AttackTarget call of the stated kind (of any kind where "ranged" is not stated); else on the
+first on which it reaches one of the other kind; else on the first whose clicked byte is not a
+move target (-1); else on the first: the port's choice (match_prepared_units,
+native/click_admission.c). The result's "cells" are the cells the attack ran on. With "click": 1, "spend_shots": 1 states a
 melee click as the project CLAUDE.md's melee-click Ruling makes it: where the attacker's
 `ranged_type` is one Battle_Unit_Has_Ranged_Attack admits (131:0x9BB1E..0x9BB34), the attacker's
 record is given SPENT_SHOTS before the candidates are tried, and the protocol says so ("spent
@@ -162,6 +173,35 @@ GRID_WALL_CELL = 0x63          # its wall-cell pass (0x6D5DF; F544)
 COMBAT_GRID_CELL_HAS_CITY_WALL = 0x9F046               # F413; the pass's test (0x6D5CF)
 UA_WALL_CRUSHER = 0x0008                               # Abilities; the pass's test (0x6D5B1)
 G_C432 = 0xC432                # 1 suppresses Battle_Unit_Attack's two messages (F442)
+# The click's verdict (the module docstring). The three builds' bytes are identical over
+# [0x6D1AB,0x6D3EE), [0x9AD04,0x9AF46) and [0x9B1F4,0x9B2BF) (F449.3, F448.3), so these are each
+# build's. CLICK_STOPS: the first instruction of each branch on which a test fails, and the run
+# reaches no BU_AttackTarget call, -> (its status, routine, the test's site). The handler's
+# failures all leave for its exit (F442, *The click handler*); the run stops at the first, so a
+# shared target (0x6D303, 0x6D380, 0x6D3BF) is reached only from its own test, BUA's returns being
+# stopped at 0x9ADD0 or at BU_AttackTarget's entry. The sites are the tests' addresses as the
+# port's site table names them (Calculator/dos_sites.js, DOS_CLICK_SITES).
+CLICK_STOPS = {
+    0x6D1D0: ('stopped', 'Combat_Click_Grid_Square', 0x6D3C1),   # clicked byte negative
+    0x6D1F9: ('stopped', 'Combat_Click_Grid_Square', 0x6D1F3),   # same controller_idx
+    0x6D210: ('stopped', 'Combat_Click_Grid_Square', 0x6D209),   # status != 0
+    0x6D2A0: ('stopped', 'Combat_Click_Grid_Square', 0x6D299),   # movement_points <= 0
+    0x6D303: ('stopped', 'Combat_Click_Grid_Square', 0x6D2ED),   # wall cell: class not 1..3
+    0x6D314: ('stopped', 'Combat_Click_Grid_Square', 0x6D30F),   # BU_Can_Reach_Target != 1
+    0x6D380: ('stopped', 'Combat_Click_Grid_Square', 0x6D36A),   # across the wall: class not 1..3
+    0x6D3BF: ('stopped', 'Combat_Click_Grid_Square', 0x6D3A9),   # not adjacent: class not 1..3
+    0x9ADD0: ('refused', 'Battle_Unit_Attack', 0x9ADD0),         # ranged_block, distance > 1
+    0x9B20E: ('wall', 'Battle_Unit_Attack', 0x9B20E),            # F549: no Wall Crusher
+    0x9B229: ('wall', 'Battle_Unit_Attack', 0x9B229),            # the city's owner
+    0x9B23D: ('wall', 'Battle_Unit_Attack', 0x9B23B),            # segment not intact
+    0x9B240: ('wall', 'Battle_Unit_Attack', 0x9B28F),            # every test passed
+}
+# Battle_Unit_Attack's statements that set the ranged flag [bp-0x14] it passes BU_AttackTarget
+# (F442, steps 4-6): the last one run decides the exchange. 0x9AEE1 decides it only where it
+# clears a flag of 1, which it is read for before it runs.
+EXCHANGE_SITES = (0x9AE23, 0x9AE55, 0x9AE5C, 0x9AE8E, 0x9AEC0, 0x9AECF)
+EXCHANGE_BLOCKED = 0x9AEE1
+MOVE_TARGET = -1               # the clicked byte the handler moves the attacker to (0x6D3C1)
 # The redraw's Image_Effect (F509): the per-unit pass 0x774FB's callees, and the loader's g_C436.
 UPDATE_SEES_ILLUSIONS = 0x7BDA0                        # far 0348:003E, called at 0x77512
 IMAGE_EFFECT_OVERLAY = 0x7BFC0                         # far 0348:0048, called at 0x775B5
@@ -422,17 +462,45 @@ class AttackMachine(oracle.Machine):
         if not self.catching:
             return
         _, self.caught = self.stack_words(6)
+        self.verdict = {'status': 'attack', 'routine': 'Battle_Unit_Attack',
+                        'site': f'0x{self.exchange_site:X}',
+                        'ranged': self.caught[4]}
         self.paused = True
         self.mu.emu_stop()
 
-    def _wall_arm_entry(self):
-        """F549's target99 arm has no BU_AttackTarget call. Stop at its entry:
-        this instrument verifies native dispatch, not wall destruction, resource
-        spending or renderer effects (F572/F579). No native body is replaced."""
-        if self.catching:
-            self.wall_dispatch = True
-            self.paused = True
-            self.mu.emu_stop()
+    def _click_stop(self, fa):
+        """A test of the click failed (CLICK_STOPS): stop with its verdict. The wall arm's
+        stops leave its continuation unrun (F549/F572/F579): this instrument verifies native
+        dispatch, not wall destruction, resource spending or renderer effects."""
+        if not self.catching:
+            return
+        status, routine, site = CLICK_STOPS[fa]
+        self.verdict = {'status': status, 'routine': routine, 'site': f'0x{site:X}',
+                        'ranged': None}
+        self.wall_dispatch = status == 'wall'
+        self.paused = True
+        self.mu.emu_stop()
+
+    def _exchange_site(self, fa):
+        if fa != EXCHANGE_BLOCKED:
+            self.exchange_site = fa
+            return
+        bp = self.mu.reg_read(UC_X86_REG_BP)
+        if self.r16(self.ds((bp - 0x14) & 0xFFFF)) == 1:               # [bp-0x14], F442 step 6
+            self.exchange_site = fa
+
+    def watch_click(self):
+        """The verdict hooks, each on its one instruction (`oracle.Machine.hook_at`: the
+        shared exits and the statements in Battle_Unit_Attack need not start a translation
+        block). They are installed before the click handler first runs, and stay."""
+        if getattr(self, 'click_watched', False):
+            return
+        self.click_watched = True
+        self.hook_at(self.lin(BU_ATTACK_TARGET), self._attack_target_entry)
+        for fa in CLICK_STOPS:
+            oracle.Machine.hook_at(self, self.lin(fa), lambda fa=fa: self._click_stop(fa))
+        for fa in (*EXCHANGE_SITES, EXCHANGE_BLOCKED):
+            oracle.Machine.hook_at(self, self.lin(fa), lambda fa=fa: self._exchange_site(fa))
 
     def redraw(self, bu_base, n_units):
         """The redraw's Image_Effect on the units as they stand (the module docstring): the pass
@@ -448,10 +516,12 @@ class AttackMachine(oracle.Machine):
 
     def click(self, att, dfn, bu_base, n_units):
         """Run the click handler for unit `att` on unit `dfn`'s square, to the entry of the
-        BU_AttackTarget call it makes; return that call's ranged flag, or None when it makes
-        none. A wall target stops at 0x9B1F4 and is explicitly reported as
-        dispatch-only evidence; its continuation is source-composed. The state
-        is restored afterwards."""
+        BU_AttackTarget call it makes or the first failed test (CLICK_STOPS); return that
+        call's ranged flag, or None when it makes none. `self.verdict` is the click's: its
+        status ('attack', 'stopped', 'refused' or 'wall'), the routine and site that decided it
+        (for an attack, the exchange's statement, EXCHANGE_SITES), the ranged flag, and the
+        clicked byte. A wall target is explicitly reported as dispatch-only evidence; its
+        continuation is source-composed. The state is restored afterwards."""
         snap = snapshot(self)
         for r in range(GRID_ROWS):
             row = GRID_BASE + GRID_WIDTH * r
@@ -475,15 +545,18 @@ class AttackMachine(oracle.Machine):
             self.grid_fill[name] = list(self.mu.mem_read(bf + off, 462))
         self.w16(self.ds(G_C432), 1)
         d = oracle.read_battle_unit(self, bu_base + oracle.BU_STRIDE * dfn)
-        self.hook_at(self.lin(BU_ATTACK_TARGET), self._attack_target_entry)
-        self.hook_at(self.lin(0x9B1F4), self._wall_arm_entry)
-        self.catching, self.caught = True, None
-        self.wall_dispatch = False
+        self.watch_click()
+        self.catching, self.caught, self.verdict = True, None, None
+        self.wall_dispatch, self.exchange_site = False, None
         try:
             self.run_from(self.enter(COMBAT_CLICK_GRID_SQUARE, att, d['cgx'], d['cgy']),
                           what='the click handler')
         finally:
             self.catching = False
+        if self.verdict is None:
+            raise RuntimeError('the click handler returned through no verdict site')
+        self.verdict['clicked_cell'] = self.grid_fill['combat_grid'][GRID_WIDTH * d['cgy']
+                                                                     + d['cgx']]
         caught = self.caught
         restore(self, snap)
         return None if caught is None else caught[4]
@@ -535,7 +608,20 @@ def setup(spec, exe, version):
     bu_att, bu_def = (bu_base + oracle.BU_STRIDE * i for i in (att, dfn))
 
     if m.entry_ended != -1:
-        # No click or redraw is reached after the first-input end test ends combat.
+        # No click or redraw is reached after the first-input end test ends combat. The
+        # verdict names the first combat-entry test, in the loader's order, that excluded a
+        # unit: the special-type store (0x75E39, 0x75FF5), the water test (0x9E979, its
+        # exclusion at 0x9EA99), else the end test itself (oracle.prepare's protocol lines).
+        site = ('FUN_7B750', 0x7B750)
+        for step in trace:
+            if step.startswith('FUN_75D93: '):
+                site = ('FUN_75D93', int(step.rsplit(' ', 1)[1], 16))
+                break
+            if step.startswith('FUN_9E979(') and not step.endswith(': 0 excluded'):
+                site = ('FUN_9E979', 0x9EA99)
+                break
+        m.verdict = {'status': 'ended', 'routine': site[0], 'site': f'0x{site[1]:X}',
+                     'ranged': None}
         m.watch_attack(bu_base, att, dfn)
         units = [oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * slot) for slot in slots]
         for u in units:
@@ -605,20 +691,33 @@ def setup(spec, exe, version):
                          'melee click is made with ranged_type RAT_NONE, ranged 0, ammo 0 and '
                          'mana 0 (CLAUDE.md, *Rulings*, the melee-click bullet)')
     ranged = oracle.num(a.get('ranged', 0))
+    m.verdict = None
     cells = candidates[0]
-    for c in candidates:
-        place(c)
-        if not click:
-            break
-        ranged = m.click(att, dfn, bu_base, count)
-        if ranged is not None:
-            cells = c
-            break
-    if cells is not c:
+    if not click:
         place(cells)
-        ranged = m.click(att, dfn, bu_base, count)
+    else:
+        # The pair the port's matchup query takes (match_prepared_units, native/click_admission.c):
+        # the first on which the click reaches BU_AttackTarget as the stated kind ("ranged"; any
+        # kind where none is stated), else the first on which it reaches it as the other kind,
+        # else the first whose clicked byte is not a move target, else the first.
+        intended = oracle.num(a['ranged']) if 'ranged' in a else None
+        chosen = converted = first = None
+        for c in candidates:
+            place(c)
+            ranged = m.click(att, dfn, bu_base, count)
+            if ranged is not None and (intended is None or bool(ranged) == bool(intended)):
+                chosen = c
+                break
+            if ranged is not None and converted is None:
+                converted = c
+            if first is None and m.verdict['clicked_cell'] != MOVE_TARGET:
+                first = c
+        cells = next(x for x in (chosen, converted, first, candidates[0]) if x is not None)
+        if cells is not c:
+            place(cells)
+            ranged = m.click(att, dfn, bu_base, count)
     if getattr(m, 'wall_dispatch', False):
-        trace.append('wall-dispatch-only: native stop at 0x9B1F4; no wall/resource/renderer effects executed; zero unit damage composed from F549/F572/F579')
+        trace.append('wall-dispatch-only: native stop at the wall arm tests (CLICK_STOPS); no wall/resource/renderer effects executed; zero unit damage composed from F549/F572/F579')
     m.watch_attack(bu_base, att, dfn)
     units = [oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * slot) for slot in slots]
     for u in units:
@@ -807,7 +906,7 @@ def run_log(spec, exe, version, seed):
     m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe, version)
     if ranged is None:
         return {'protocol': trace, 'units': units, 'cells': cells,
-                'grid_fill': getattr(m, 'grid_fill', None), 'click': 'no BU_AttackTarget call'}
+                'grid_fill': getattr(m, 'grid_fill', None), 'click': m.verdict}
     m.w32(m.ds(SEED), seed)
     m.watch_draws(values=True)
     seen, hooks = census(m, bu_base)
@@ -820,7 +919,7 @@ def run_log(spec, exe, version, seed):
     for p in r['phases']:
         p['site'] = f"{p['site']:#x}"
     sort = lambda s: sorted(s, key=lambda x: (len(x), x))  # noqa: E731
-    return {'protocol': trace, 'units': units, 'cells': cells,
+    return {'protocol': trace, 'units': units, 'cells': cells, 'click': m.verdict,
             'grid_fill': getattr(m, 'grid_fill', None), 'defender': r['defender'],
             'attacker': r['attacker'], 'wall_of_fire': r['wall_of_fire'], 'healed': r['healed'],
             'refused': refused(r['defender'], bool(r['phases'])),
@@ -1175,7 +1274,8 @@ def run_enumerate(spec, exe, version, max_runs, merge, jobs, seconds=None):
     total = sum(pmfs['uniform']['defender total'].values())
     if abs(total - 1) > 1e-9:
         raise RuntimeError(f'enumerated uniform mass {total}, not 1')
-    return {'protocol': trace, 'units': units, 'cells': cells, 'click_ranged': ranged, 'runs': runs,
+    return {'protocol': trace, 'units': units, 'cells': cells, 'click_ranged': ranged,
+            'click': m.verdict, 'runs': runs,
             'merge': merge,
             'most_draws_on_a_path': draws_deep, 'most_distinct_states_at_one_draw': most_states,
             'uniform': publish(pmfs['uniform']), 'game': publish(pmfs['game'])}
@@ -1213,7 +1313,7 @@ def _sample_part(args):
         keys.update(record_keys(m, bu_base, att, dfn))
         add(pmfs, keys, 1)
     return ({k: dict(v) for k, v in pmfs.items()}, seed if dice == 'game' else None,
-            (units, trace, cells, ranged))
+            (units, trace, cells, ranged, m.verdict))
 
 
 def run_sample(spec, exe, version, samples, seed, dice, jobs):
@@ -1236,8 +1336,9 @@ def run_sample(spec, exe, version, samples, seed, dice, jobs):
         for k, pmf in part.items():
             for v, c in pmf.items():
                 pmfs[k][v] += c
-    units, trace, cells, ranged = results[0][2]
-    return {'protocol': trace, 'units': units, 'cells': cells, 'click_ranged': ranged, 'samples': samples,
+    units, trace, cells, ranged, verdict = results[0][2]
+    return {'protocol': trace, 'units': units, 'cells': cells, 'click_ranged': ranged,
+            'click': verdict, 'samples': samples,
             'dice': dice, 'parts': n,
             'final_seeds': [r[1] for r in results] if dice == 'game' else None,
             'note': 'each pmf entry is [p, standard error sqrt(p(1-p)/N)]',

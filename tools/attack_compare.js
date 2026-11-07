@@ -34,6 +34,13 @@
 // is set beside the calculator's post-combat means, and an enumerated mean more than 1e-9 off is
 // reported as a records disagreement.
 //
+// Apart from the damage, the click's verdict (invalid matchup, refused, or admitted with its kind)
+// and the test that decided it are set beside the card's (`cardVerdict`: its `invalid`, `refusal`
+// or `exchange`, with their sites from Calculator/dos_sites.js). The game's is the one its code
+// reaches (`gameVerdict`, from the oracle's `click`: the combat-entry test that ended the combat,
+// the click handler's or Battle_Unit_Attack's failed test, or the exchange's statement, and
+// BU_AttackTarget's ranged gate). Each fixture reports "same", "same verdict, other test" or
+// "VERDICT DISAGREES"; a disagreeing verdict is reported even where the damage agrees.
 //
 // Each oracle result is cached, one file per key, in one directory outside the repository that
 // every worktree and build shares: --cache DIR, else $DOS_ATTACK_ORACLE_CACHE, else
@@ -74,8 +81,8 @@ const ALLY_CELLS = [[20, 21], [0, 21], [20, 0]];
 //     with no city a stands at (0,0), b along x through distance 20 or y at distance 21. A
 //     greater distance has no native 21-column, 22-row grid pair, so is not run;
 //   - the attack is the click: the game's own click handler decides whether it is made and which
-//     exchange it is (the oracle's `click`, with its conventions), and a click that makes no
-//     attack deals no damage to either side;
+//     exchange it is (the oracle's `click`, with its conventions and its choice of the pair of
+//     squares, the port's), and a click that makes no attack deals no damage to either side;
 //   - a melee click (the Ranged attack control unticked) is the oracle's `spend_shots` click: where
 //     the attacker's ranged attack is one the game spends, the click is made with the record the
 //     last-shot stores leave, as the calculator's click is
@@ -97,8 +104,7 @@ const ALLY_CELLS = [[20, 21], [0, 21], [20, 0]];
 //     Fire or Wall of Darkness lies between two squares outside the 4x4, and the distance is
 //     the click's, so every pair gets the game's decision on the first (checked on 26 sweep
 //     cases, 20 pairs spread over each candidate list, every decision equal to the first's);
-//   - with no city, CoM 1's candidates are b along x, then along y, at the click's distance, b
-//     along y alone for a Teleporting or Merging attacker at distance 1;
+//   - with no city, CoM 1's candidates are b along x, then along y, at the click's distance;
 //   - where no pair of squares realizes the positions or the distance, the game has no click to
 //     run: the project CLAUDE.md's City positions Ruling refuses the matchup, with zero damage to
 //     both sides. This instrument's own geometry decides that, and the calculator's card is held
@@ -144,14 +150,11 @@ function attackState(state, spec) {
   } else if (gl.version === 'com_6.08') {
     // CoM 1 makes the defender on (1,0) a move target for a Teleporting or Merging attacker
     // (F449.3, *The grid fill*), so the no-city pairs are the defender along x, then along y,
-    // the first on which the click attacks (open_square_pair, native/click_admission.c). For such
-    // an attacker at distance 1 the first pair is left out: the game's click on it moves the unit,
-    // which the oracle cannot run (it halts on the move's INT 0x21).
-    const moves = ['teleporting', 'merging'].some(key => state.a.abilities && state.a.abilities[key]);
-    candidates = [...(dist < 21 && !(moves && dist === 1) ? [[[0, 0], [dist, 0]]] : []),
-      [[0, 0], [0, dist]]];
+    // as the port's (open_square_pair, native/click_admission.c); the oracle's click stops before
+    // the move, and its choice of pair is the port's.
+    candidates = [...(dist < 21 ? [[[0, 0], [dist, 0]]] : []), [[0, 0], [0, dist]]];
   }
-  spec.attack = { attacker: 0, defender: 1, click: 1 };
+  spec.attack = { attacker: 0, defender: 1, click: 1, ranged: ranged ? 1 : 0 };
   if (!ranged) spec.attack.spend_shots = 1;
   // Each pair with the ally units' squares after it, each on its own square.
   const withAllies = pair => spec.units.slice(2).reduce((cells, _ally) => [...cells, ALLY_CELLS
@@ -378,13 +381,57 @@ function main() {
     report.push(entry);
     if (all && !entry.skip) {
       const what = entry.error ? 'error' : `${entry.agree ? 'agree' : 'DISAGREE'}`
-        + `${entry.recordsAgree ? '' : ', RECORDS DISAGREE'}${entry.spent ? ', spent shots' : ''}`;
+        + `${entry.recordsAgree ? '' : ', RECORDS DISAGREE'}, ${verdictText(entry.verdict)}`
+        + `${entry.spent ? ', spent shots' : ''}`;
       process.stderr.write(`[${report.length - 1}/${names.length}] ${name}: ${what}, `
         + `${entry.method}, ${entry.timing.seconds.toFixed(1)} s oracle, `
         + `${entry.timing.emulated ? 'emulated' : 'cached'}\n`);
     }
   }
   print(report, args, names, samples, all, version);
+}
+
+// --- The click's verdict ---
+//
+// A side of the comparison states the click's verdict: 'invalid' (the matchup cannot be set up),
+// 'refused' (no attack on either unit), or 'admitted' with the kind of attack; and the site of
+// the test that decided it, '<routine>:0x<address>' as Calculator/dos_sites.js names the sites
+// (the three builds' addresses are one), or the test's name for a site a ruling names. An admitted
+// click's site is the Battle_Unit_Attack statement that set its exchange.
+
+// '<routine>:0x<address>' of a card site label '<routine>@<build>:0x<address>'
+// (dosEngineSiteLabel), or `test` where the card names no engine site.
+const siteKey = (label, test) => (label ? label.replace(/@[^:]+:/, ':') : test);
+
+// The card's verdict, from its result (dosNativeCardResult, dosClickOutcome, dosClickExchange).
+function cardVerdict(result) {
+  if (result.invalid.length) {
+    const [s] = result.invalid;
+    return { verdict: 'invalid', site: siteKey(s.site, s.test) };
+  }
+  if (result.refusal) return { verdict: 'refused', site: siteKey(result.refusal.site, result.refusal.test) };
+  return { verdict: 'admitted', kind: result.exchange.ranged ? 'ranged' : 'melee',
+    site: siteKey(result.exchange.site) };
+}
+
+// The game's verdict, from the oracle's `click` (attack_oracle.py) for a click meant as
+// `intended` ranged or melee, and the probability `gated` that BU_AttackTarget's ranged gate
+// (131:0x992EF; the oracle's "refused" key) refuses the attack. An attack of the other kind than
+// intended is refused at its exchange's site (the project CLAUDE.md's Ranged attack Ruling).
+function gameVerdict(click, intended, gated) {
+  const site = `${click.routine}:${click.site}`;
+  if (click.status === 'ended') return { verdict: 'invalid', site };
+  if (click.status !== 'attack' || !!click.ranged !== intended) return { verdict: 'refused', site };
+  if (gated > 1 - 1e-9) return { verdict: 'refused', site: 'BU_AttackTarget:0x992EF' };
+  if (gated > 1e-9) return { verdict: `refused with probability ${gated}`, site: 'BU_AttackTarget:0x992EF' };
+  return { verdict: 'admitted', kind: click.ranged ? 'ranged' : 'melee', site };
+}
+
+// 'same' (verdict, kind and site), 'other test' (the same verdict and kind, another site) or
+// 'disagrees'.
+function verdictAgreement(card, game) {
+  if (card.verdict !== game.verdict || card.kind !== game.kind) return 'disagrees';
+  return card.site === game.site ? 'same' : 'other test';
 }
 
 // The comparison of the fixture `name` of `realm.PRESETS` (the realm and build `useRealm` was
@@ -410,13 +457,20 @@ function compareFixture(realm, name, args) {
   if (r.skip) return { name, skip: r.skip };
   const why = attackState(state, r.spec);
   const certainZero = dist => realm.expectedDamage(dist) === 0 && realm.distributionStdDev(dist) === 0;
-  const ruled = (ruling, timing) => ({ name, method: 'ruling', ruling,
+  const card = cardVerdict(result);
+  const verdictOf = game => ({ card, game, agreement: verdictAgreement(card, game) });
+  const ruled = (ruling, timing, game) => ({ name, method: 'ruling', ruling, verdict: verdictOf(game),
     calcRefusal: result.refusal ? result.refusal.message
       : result.invalid.length ? realm.dosInvalidMatchupMessage(result.invalid) : null, sides: {},
     agree: !!(result.refusal || result.invalid.length) && certainZero(result.sides.a.damage)
       && certainZero(result.sides.b.damage),
     recordsAgree: true, timing });
-  if (why && why.ruling) return ruled(why.ruling, { seconds: 0, emulated: 0, cached: 0 });
+  // No pair of squares realizes the positions or the distance: the instrument's geometry
+  // decides the City positions Ruling's invalid matchup, named as the card's site table names it.
+  if (why && why.ruling) {
+    return ruled(why.ruling, { seconds: 0, emulated: 0, cached: 0 }, { verdict: 'invalid',
+      site: cityOnSquare(state) ? 'city positions' : 'combat grid distance' });
+  }
   if (why) return { name, skip: why };
   let method = mode === 'sample' ? 'sample' : 'enumerate';
   const calls = [runOracle(name, r.spec, method, args, samples, seconds)];
@@ -429,11 +483,14 @@ function compareFixture(realm, name, args) {
     emulated: calls.filter(c => !c.cached).length, cached: calls.filter(c => c.cached).length };
   if (out.error) return { name, error: out.error, method, timing };
   const intended = !!state.globals.rangedCheck;
+  const pmfs = method === 'sample' ? out.sampled : out.game;
+  const gated = Object.entries(pmfs.refused.pmf).filter(([v]) => v === '1')
+    .reduce((p, [, w]) => p + (Array.isArray(w) ? w[0] : w), 0);
+  const game = gameVerdict(out.click, intended, gated);
   if (out.click_ranged !== null && out.click_ranged !== undefined && !!out.click_ranged !== intended) {
     return ruled(`the game makes this ${intended ? 'ranged' : 'melee'} click a `
-      + `${intended ? 'melee' : 'ranged'} exchange`, timing);
+      + `${intended ? 'melee' : 'ranged'} exchange`, timing, game);
   }
-  const pmfs = method === 'sample' ? out.sampled : out.game;
   const remaining = (u) => u.Cur_Figures * u.hits - u.front_figure_damage;
   const [ua, ub] = out.units;
   const sides = {
@@ -456,9 +513,17 @@ function compareFixture(realm, name, args) {
   // records are not compared, and the refused attack is.
   const ended = (out.protocol || []).find(step => /^FUN_7B750: /.test(step) && step !== 'FUN_7B750: -1');
   return { name, method, scope, spent, ended: ended || null, spec: r.spec, runs: out.runs,
-    cells: out.cells, sides, records,
+    cells: out.cells, sides, records, verdict: verdictOf(game),
     agree: Object.values(sides).every(x => !x.fail),
     recordsAgree: !!ended || method === 'sample' || records.worst < 1e-9, engineDetail: pmfs, timing };
+}
+
+// The verdict comparison (compareFixture's `verdict`) in words.
+function verdictText({ card, game, agreement }) {
+  const say = v => `${v.verdict}${v.kind ? ` ${v.kind}` : ''} at ${v.site}`;
+  if (agreement === 'same') return `verdict ${say(card)}`;
+  return `${agreement === 'disagrees' ? 'VERDICT DISAGREES' : 'same verdict, other test'}: card `
+    + `${say(card)}, game ${say(game)}`;
 }
 
 function print(report, args, names, samples, all, version) {
@@ -467,6 +532,9 @@ function print(report, args, names, samples, all, version) {
   console.log(`${version} fixtures: ${names.length}; agree ${count(r => r.agree)}; `
     + `disagree ${count(r => r.sides && !r.agree)}; oracle errors ${count(r => r.error)}; `
     + `skipped ${count(r => r.skip)}; records disagree ${count(r => r.sides && !r.recordsAgree)}`);
+  console.log(`verdicts: same ${count(r => r.verdict && r.verdict.agreement === 'same')}; same verdict, `
+    + `other test ${count(r => r.verdict && r.verdict.agreement === 'other test')}; disagree `
+    + `${count(r => r.verdict && r.verdict.agreement === 'disagrees')}`);
   const timed = report.filter(r => r.timing);
   const sum = (f) => timed.reduce((s, r) => s + f(r.timing), 0);
   console.log(`oracle: ${sum(t => t.emulated)} runs emulated, ${sum(t => t.cached)} from the cache `
@@ -475,10 +543,11 @@ function print(report, args, names, samples, all, version) {
     if (r.skip) { if (!all) console.log(`${r.name}: skipped (${r.skip})`); continue; }
     if (r.error) { console.log(`${r.name}: ORACLE ERROR ${r.error.split(String.fromCharCode(10)).pop()}`); continue; }
     if (r.scope) console.log(`${r.name}: ${r.scope}`);
-    if (all && r.agree && r.recordsAgree) continue;
+    if (all && r.agree && r.recordsAgree && r.verdict.agreement === 'same') continue;
     if (r.method === 'ruling') {
       console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}, ruling: ${r.ruling}; the card `
         + (r.calcRefusal ? `refuses: ${r.calcRefusal}` : 'makes the click'));
+      console.log(`  ${verdictText(r.verdict)}`);
       continue;
     }
     console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}`
@@ -486,6 +555,7 @@ function print(report, args, names, samples, all, version) {
       + `${r.runs ? `, ${r.runs} runs` : `, ${samples} samples`}`
       + (r.spent ? ', spent shots' : '')
       + (r.cells.length ? `; squares a (${r.cells[0]}), b (${r.cells[1]})` : '; combat ended before click'));
+    console.log(`  ${verdictText(r.verdict)}`);
     for (const [side, s] of Object.entries(r.sides)) {
       console.log(`  ${side}: mean calc ${s.calcMean.toFixed(4)} engine ${s.engineMean.toFixed(4)}`
         + (s.meanZ !== undefined ? ` (z ${s.meanZ.toFixed(2)})` : '')

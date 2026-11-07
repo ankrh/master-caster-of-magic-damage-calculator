@@ -307,6 +307,10 @@ ESTABLISHED = {
         # entry 0x6C580 (F399, *CoM 1*); the click handler and the grid fill, entered directly,
         # are 1.31's bytes but for the fill's 0x6D695 (F449.3.com1-click.evidence.md).
         0x6D1AB: 'Combat_Click_Grid_Square, identical at 1.31\'s address (F449.3)',
+        # Its failed tests' branches, the click's verdict sites (attack_oracle.CLICK_STOPS),
+        # inside [0x6D1AB,0x6D3EE), whose bytes are 1.31's (F449.3).
+        **{fa: "a failed test's branch in Combat_Click_Grid_Square, 1.31's bytes (F449.3)"
+           for fa in (0x6D1D0, 0x6D1F9, 0x6D210, 0x6D2A0, 0x6D303, 0x6D314, 0x6D380, 0x6D3BF)},
         0x6D3EE: "the grid fill FUN_6D3EE; CoM 1 differs only at 0x6D695 (F449.3)",
         0x99292: "BU_AttackTarget entry, called at com1:0x9AF40 as in 1.31; frame sub sp,0x14 "
                  "(1.31 0x12), one more local, the First Strike flag (F449.5d)",
@@ -1897,10 +1901,15 @@ def prepare(spec, exe, version, machine=Machine, bu_slots=1, vacant=None):
             # translation block, so use Machine's instruction hook even when an
             # attack machine overrides hook_at with a block hook.
             stop = Machine.hook_at(m, m.lin(join), lambda: m.far_return(0))
+            status = bu_base + BU_STRIDE * m.slots[i] + BU_FIELDS['status'][0]
+            before = m.mu.mem_read(status, 1)[0]
             try:
                 m.call(entry)
             finally:
                 m.mu.hook_del(stop)
+            if m.mu.mem_read(status, 1)[0] != before:
+                # The block's one status store, 3 at 0x75E39 or 0x75FF5 (join - 5).
+                trace.append('FUN_75D93: unit %d excluded at %#x' % (i, join - 5))
         m.w16(m.ds(DS_BU_COUNT), n_battle)
         trace.append('outer loader special-type status tests x%d' % (len(units) - len(summoned)))
         grid = m.alloc(2 * 2 * 0x12C0, LAYOUTS['grid']['pointer'])

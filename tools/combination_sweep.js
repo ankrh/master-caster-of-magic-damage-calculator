@@ -4,7 +4,7 @@
 // Each case is a fixture-shaped object (the preset applier's input, `presetToCardState`) added
 // to the realm's in-memory corpus under a generated name, never to the corpus files. It is then
 // compared as a fixture of the build --version names is: its records and admissions by
-// tools/oracle_compare.js (`compareFixtures`), and its attack distributions by tools/attack_compare.js
+// tools/oracle_compare.js (`compareFixtures`), and its attack distributions and click verdict by tools/attack_compare.js
 // (`compareFixture`, auto mode, enumeration bounded by --seconds, then sampled --samples times
 // with --oracle-seed as its --seed, that tool's defaults where not given, save CoM2's samples).
 // A CoM2 case's records and admissions are compared by tools/caster_records_compare.js
@@ -778,6 +778,7 @@ function compareDos(realm, name, passed, oracleSeed, result) {
       else {
         result.attackAgree = a.agree;
         result.attackRecordsAgree = a.recordsAgree;
+        result.clickVerdict = a.verdict;
         if (a.method === 'ruling') {
           result.ruling = a.ruling;
           result.calcRefusal = a.calcRefusal;
@@ -862,6 +863,10 @@ function verdict(r) {
     parts.push((r.attackAgree && r.attackRecordsAgree ? 'attack agree' : 'ATTACK DISAGREES')
       + (r.resampled ? ` (re-sampled with oracle seed ${r.resampled.seed})` : ''));
   }
+  if (r.clickVerdict) {
+    parts.push({ same: 'verdict same', 'other test': 'same verdict, OTHER TEST',
+      disagrees: 'VERDICT DISAGREES' }[r.clickVerdict.agreement]);
+  }
   if (r.method) parts.push(r.method);
   if (matrix) parts.push(matrix);
   return parts.join(', ');
@@ -887,6 +892,12 @@ function summary(version, results, cases, covered, universePairs, what, universe
     + `enumeration timeouts ${sampled.length} of ${count(r => r.method && r.method !== 'ruling')}; `
     + `sampled disagreements re-sampled ${count(r => r.resampled)}, cleared by the re-sample `
     + `${count(r => r.resampled && r.attackAgree)}`);
+  const verdicts = results.filter(r => r.clickVerdict);
+  console.log(`click verdicts (DOS): compared ${verdicts.length}; same ${count(r => r.clickVerdict
+    && r.clickVerdict.agreement === 'same')}; same verdict, other test ${count(r => r.clickVerdict
+    && r.clickVerdict.agreement === 'other test')}; disagree ${count(r => r.clickVerdict
+    && r.clickVerdict.agreement === 'disagrees')}; refused or invalid in the game `
+    + `${count(r => r.clickVerdict && r.clickVerdict.game.verdict !== 'admitted')}`);
   console.log(`matrix: agree ${count(r => r.matrixAgree === true)}; disagree `
     + `${count(r => r.matrixAgree === false)} (of which refusing tests differ `
     + `${count(r => r.matrixDiff && r.matrixDiff.refused)}); same refusing test, other message `
@@ -910,13 +921,18 @@ function summary(version, results, cases, covered, universePairs, what, universe
     for (const [why, n] of census(list)) console.log(`  ${n}  ${why}`);
   }
   const bad = results.filter(r => r.recordsAgree === false || r.attackAgree === false
-    || r.attackRecordsAgree === false || r.matrixAgree === false);
+    || r.attackRecordsAgree === false || r.matrixAgree === false
+    || r.clickVerdict && r.clickVerdict.agreement !== 'same');
   for (const r of bad) {
     console.log(`\n${r.name} (${r.kind}): ${verdict(r)}; marks ${r.marks.join(' ')}`);
     if (r.recordsDiff) {
       for (const [side, rows] of Object.entries(r.recordsDiff)) {
         console.log(`  ${side}: ` + rows.map(x => `${x.what} port ${x.port} engine ${x.engine}`).join('; '));
       }
+    }
+    if (r.clickVerdict && r.clickVerdict.agreement !== 'same') {
+      const say = v => `${v.verdict}${v.kind ? ` ${v.kind}` : ''} at ${v.site}`;
+      console.log(`  click: card ${say(r.clickVerdict.card)}, game ${say(r.clickVerdict.game)}`);
     }
     if (r.attackDiff) {
       for (const [side, s] of Object.entries(r.attackDiff)) {
