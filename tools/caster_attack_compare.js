@@ -39,14 +39,23 @@
 //     native/caster/prepare.c). `GD.Difficulty`, which the port does not state, is 1:
 //     `CETProcess`'s phase 4 reads it for a computer defender of a city ($5BD6EF), and only the
 //     fortress lightning, which no stated fortress fires, reads what it scales;
-//   - the routine is the one the card's admission chose (`exchange.ranged`): the oracle calls it
-//     directly, without `HumanAttackType`'s choice (its step 1). A click the card refuses is
-//     reported as the card refuses it, with no game run, except a matchup the card refuses at
-//     `CheckCombatEnd` alone ($6D38C4: a side has no unit standing): the game is run over the
-//     same state, its units on `CombatUnitStartingPosition`'s squares, as the click states none,
-//     and agreement is the game's step 0 ending the combat at `CheckCombatEnd` too, with the
-//     same units counted standing on each side as the port's records give. A click the
-//     card makes and the game refuses at its step 0 is a disagreement;
+//   - the click's verdict is the game's own admission (the oracle's steps 0 and 1:
+//     `CheckCombatEnd`, `HumanCombatTurn`, the selection's `Iscombatunitof` and
+//     `UnitCombatMovesLeft`, the target's `CombatUnitOnTile` and `HumanAttackType`'s choice, Shift
+//     held iff the Ranged attack control is unticked), set beside the card's: the card's invalid
+//     matchup at `CheckCombatEnd` beside the game's combat end, with the same units counted
+//     standing on each side; its refused click beside the game's refusal, by the refusing test's
+//     site (CASTER_CLICK_REFUSALS, Calculator/caster_card.js); and its admitted click beside the
+//     game's admission, after which the attack is compared. Where the card states no squares (a
+//     refusal before click_squares), the oracle's units keep `CombatUnitStartingPosition`'s. The
+//     game's `incombat`, and for a unit it has in the combat its `dead` and, for the attacker,
+//     its `combatmovesleft`, before the click record overwrote them, are set beside the port's,
+//     since the admission reads the port's (`preClick`);
+//   - a matchup a Ruling or a deviation refuses at no engine test is held to that rule, by this
+//     instrument's own reading of it, not compared with the game (method "ruling"): Sailing with a
+//     stated city (CLAUDE.md, Deliberate deviations), at once; and, with a stated city, no pair
+//     of squares of the two City positions' kinds at the click's distance (CLAUDE.md, Rulings:
+//     City positions), unless the game refuses first, at a test that reads no square;
 //   - the combat square's land type is the port's (native/caster/translate.c: Ocean where a card's
 //     Sailing states water, else Grassland), the oracle's "tiles" entry for an Ocean one; on
 //     water the unit's `incombat` is not stated at the click, so participation is the game's own
@@ -74,6 +83,10 @@
 // oracle itself, outside the repository (its --cache, else $CASTER_ATTACK_ORACLE_CACHE, else
 // ~/.cache/caster-attack-oracle), each entry written as its run returns, so a sweep with --all is
 // resumable.
+//
+// A refusal agrees where both refuse with the same verdict (invalid or refused) at the same test,
+// and the card's totals are certain at 0; "same verdict, other test" and "verdict disagrees" are
+// its two disagreements.
 //
 // Usage: node tools/caster_attack_compare.js fixtureName ... | --all [--mode auto|enumerate|sample]
 //          [--samples N] [--seconds S] [--seed S] [--cache DIR | --no-cache] [--json]
@@ -129,7 +142,8 @@ const nonzero = array => Object.fromEntries(array.map((v, k) => [k + 1, v]).filt
 // The units' squares the port's click states for the cards' preparations `prepared` and the
 // globals `globals` (click_squares, native/caster/click.c): each preparation run again and kept as
 // its side's, as the card does (casterNativeCardResolve), and the click planned traced; card A's
-// unit's [cox, coy] and card B's, from the plan's stated stores.
+// unit's [cox, coy] and card B's, from the plan's stated stores, or null where the plan states
+// none (a click refused before click_squares).
 function clickSquares(context, prepared, globals) {
   const { nativeEngineRoutines, casterNativeRun, nativeCall, casterClickDistance, nativeTrace }
     = bindings(context, ['nativeEngineRoutines', 'casterNativeRun', 'nativeCall',
@@ -147,7 +161,8 @@ function clickSquares(context, prepared, globals) {
     const axis = ['cox', 'coy'].indexOf(entry.field);
     if (entry.kind === 'STATED' && unit >= 0 && axis >= 0) squares[unit][axis] = entry.after;
   }
-  if (squares.flat().includes(null)) throw new Error('the click states no squares');
+  if (squares.flat().every(v => v === null)) return null;
+  if (squares.flat().includes(null)) throw new Error('the click states some squares, not all');
   return squares;
 }
 
@@ -177,10 +192,9 @@ function same(what, values) {
 const LAND_TYPE_OCEAN = 0;
 const LAND_TYPE_GRASSLAND = 4;
 
-// The spec of the click of fixture state `state` whose cards' preparations are `prepared` and
-// whose card admitted the click as `ranged`, or { skip }. `squared` false: the click states no
-// squares (a click the card refuses at `CheckCombatEnd`, before click_squares runs), and the
-// oracle's units keep `CombatUnitStartingPosition`'s.
+// The spec of the click of fixture state `state` whose cards' preparations are `prepared`, its
+// kind `ranged` the Ranged attack control's, or { skip }. Where `squared` is false, or the click
+// states no squares, the oracle's units keep `CombatUnitStartingPosition`'s.
 function specOf(context, state, prepared, ranged, squared = true) {
   const sa = prepared.a.state;
   const sb = prepared.b.state;
@@ -197,6 +211,9 @@ function specOf(context, state, prepared, ranged, squared = true) {
     if (event && same(key, [value, sb.GD[key]])) game[`Events[${event[1]}].startturn`] = value;
   }
   const squares = squared ? clickSquares(context, prepared, state.globals) : null;
+  // The port's fields the click record states that the game's selection reads (preClick).
+  const preClick = [sa.BaseUnits[0], sb.BaseUnits[1]].map(record => Object.fromEntries(
+    ['combatmovesleft', 'dead', 'incombat'].map(f => [f, record[f]])));
   const { CombatX: x, CombatY: y, CombatPlane: plane } = sa.Vars;
   const wizards = {};
   sa.Wizards.forEach((wizard, w) => {
@@ -260,8 +277,68 @@ function specOf(context, state, prepared, ranged, squared = true) {
     const walls = same('CD.Wallstate', [sa, sb].map(s => s.CD.Wallstate));
     if (state.globals.cityWalls === 'damaged') spec.combat.wall_states = nonzero(walls);
   }
-  return { spec };
+  return { spec, preClick, water };
 }
+
+// The rules this instrument holds a matchup to at no engine test, by its own reading of them:
+// 'Sailing with a stated city' (CLAUDE.md, Deliberate deviations: a unit with Sailing where the
+// fixed settings state a city), or 'city positions' (CLAUDE.md, Rulings: City positions; no
+// square of card A's position's kind lies at the click's distance from one of card B's), or
+// null. The city is the port's combat city (`Cities[1]`, as specOf states it); the kinds are the
+// Ruling's: Outside a square of the 29 by 29 map not in the city's 4x4, 6 <= x <= 9 and
+// 10 <= y <= 13 (`inferred_InsideWallCoordinates` $005B3ECC..$005B3EFC, F459.6.evidence.md), Wall
+// one of its twelve boundary squares, Inner one of its four inner squares; the distance is
+// Chebyshev (`CombatDistance`), the Ranged attack control's distance on a ranged click, else 1.
+function ruleOf(state, prepared) {
+  const city = same('the combat city', [prepared.a.state, prepared.b.state].map(s => s.Cities[1]));
+  if (city.plane === 0) return null;
+  if (prepared.a.state.Units[0].Sailing || prepared.b.state.Units[1].Sailing) {
+    return 'Sailing with a stated city';
+  }
+  const inside = (x, y) => x >= 6 && x <= 9 && y >= 10 && y <= 13;
+  const kind = (x, y) => (!inside(x, y) ? 'outside'
+    : x === 6 || x === 9 || y === 10 || y === 13 ? 'wall' : 'inner');
+  const distance = state.globals.rangedCheck ? Number(state.globals.rangedDist) : 1;
+  for (let y = 1; y <= 29; y++) for (let x = 1; x <= 29; x++) {
+    if (kind(x, y) !== state.b.cityPosition) continue;
+    for (let y2 = 1; y2 <= 29; y2++) for (let x2 = 1; x2 <= 29; x2++) {
+      if (kind(x2, y2) === state.a.cityPosition
+        && Math.max(Math.abs(x2 - x), Math.abs(y2 - y)) === distance) return null;
+    }
+  }
+  return 'city positions';
+}
+
+// The card's verdict: { verdict: 'admitted', ranged }, { verdict: 'refused', site, test },
+// { verdict: 'invalid', site, test } (CheckCombatEnd), { verdict: 'ruling', test } (a refusal at
+// no engine test, CASTER_CLICK_REFUSALS' rules), or null for an invalid matchup of another
+// kind.
+function cardVerdict(result) {
+  if (result.refusal) {
+    return { verdict: 'refused', site: result.refusal.site, test: result.refusal.test };
+  }
+  if (result.invalid.length === 1) {
+    const [x] = result.invalid;
+    if (x.site === null) return { verdict: 'ruling', test: x.test };
+    if (x.test === 'CheckCombatEnd') return { verdict: 'invalid', site: x.site, test: x.test };
+  }
+  if (result.invalid.length) return null;
+  return { verdict: 'admitted', ranged: result.exchange.ranged };
+}
+
+// The game's verdict, from the oracle's "admission".
+function gameVerdict(admission) {
+  if (admission.verdict === 'ended') return { verdict: 'invalid', site: admission.site };
+  if (admission.verdict === 'refused') return { verdict: 'refused', site: admission.site };
+  return { verdict: 'admitted', ranged: admission.kind === 'ranged' };
+}
+// The admission's sites that read no square (the oracle's step 1): its combat end, half-turn
+// and selection tests.
+const SQUARELESS_SITES = ['$006D38C4', '$006D391A', '$005BB013', '$006D3A22'];
+
+const verdictText = v => (v.verdict === 'admitted' ? `admitted ${v.ranged ? 'ranged' : 'melee'}`
+  : v.verdict === 'ruling' ? `refused by the rule: ${v.test}`
+    : `${v.verdict} at ${v.site}${v.test ? ` (${v.test})` : ''}`);
 
 function runOracle(spec, args) {
   const py = [ORACLE, '--version', VERSION, '-', '--mode', option(args, '--mode', 'auto')];
@@ -358,31 +435,70 @@ function compareFixture(realm, context, name, args) {
   if (preset.version !== VERSION) throw new Error(`${name} is not ${VERSION}`);
   const { state, prepared, result, pending } = resolvePreset(realm, name, preset);
   if (pending) return { name, skip: `pending: ${pending.join('; ')}` };
-  // A matchup the card refuses at `CheckCombatEnd` alone is set beside the game's own: the oracle
-  // runs combat entry over the same records and reports whether its `CheckCombatEnd` ends the
-  // combat (caster_attack_oracle.py, step 0).
-  const ended = prepared.a.supported && prepared.b.supported && result.invalid.length === 1
-    && result.invalid[0].test === 'CheckCombatEnd';
-  if (!prepared.a.supported || !prepared.b.supported || (result.invalid.length && !ended)) {
+  const card = prepared.a.supported && prepared.b.supported ? cardVerdict(result) : null;
+  if (!card) {
     return { name, skip: `invalid matchup: ${result.invalid.map(s => s.reason).join('; ')}` };
   }
-  if (result.refusal) return { name, skip: `the card refuses the click: ${result.refusal.message}` };
-  const made = ended ? specOf(context, state, prepared, !!state.globals.rangedCheck, false)
-    : specOf(context, state, prepared, result.exchange.ranged);
+  const ranged = !!state.globals.rangedCheck;
+  if (card.verdict === 'admitted' && card.ranged !== ranged) {
+    throw new Error(`${name}: the card admits a ${card.ranged ? 'ranged' : 'melee'} click the `
+      + 'Ranged attack control does not state');
+  }
+  const certainZero = dist => realm.expectedDamage(dist) === 0
+    && realm.distributionStdDev(dist) === 0;
+  const zero = card.verdict !== 'admitted' && certainZero(result.sides.a.damage)
+    && certainZero(result.sides.b.damage);
+  const ruled = rule => ({ name, method: 'ruling', ruling: rule, samples: 0, runs: 0, sides: {},
+    records: [], calcRefusal: card.verdict === 'admitted' ? null : verdictText(card),
+    agree: card.verdict === 'ruling' && card.test === rule && zero, recordsAgree: true,
+    totalsCompared: true });
+  const rule = ruleOf(state, prepared);
+  if (rule === 'Sailing with a stated city') return ruled(rule);
+  const made = specOf(context, state, prepared, ranged, !rule);
   if (made.skip) return { name, skip: made.skip };
   const out = runOracle(made.spec, args);
   if (out.error) return { name, error: out.error };
-  if (ended || out.refused) {
-    // Agreement is the game ending the combat at the same test, `CheckCombatEnd`, with the same
-    // count of standing units on each side.
-    const counted = /counts (\d+) living units on the attacking player's side and (\d+) on the other/
-      .exec(out.refused || '');
-    const engineCounts = counted ? [Number(counted[1]), Number(counted[2])] : null;
-    const calcCounts = ended ? standingCounts(prepared) : null;
-    return { name, method: 'combat end', samples: 0, runs: 0, sides: {}, records: [],
-      calcRefusal: ended ? `${result.invalid[0].reason} (${calcCounts.join(' and ')} standing)`
-        : null, engineRefusal: out.refused || null,
-      agree: ended && !!engineCounts && engineCounts.join() === calcCounts.join(),
+  const game = gameVerdict(out.admission);
+  const preClick = [];
+  ['attacker', 'defender'].forEach((side, k) => {
+    const gameRecord = out.admission.pre_click[side];
+    for (const [field, port] of Object.entries(made.preClick[k])) {
+      const engine = gameRecord[field];
+      // On water the click record does not state `incombat` (specOf).
+      if (field === 'incombat' && made.water) continue;
+      // A unit the game has out of the combat is read by no test of the click for its moves or
+      // `dead`: `CheckCombatEnd` ($005BB855), `Iscombatunitof` ($005B0DF8) and `CombatUnitOnTile`
+      // (F459.8.evidence.md S2) each test `incombat` first.
+      if (field !== 'incombat' && !gameRecord.incombat) continue;
+      // The defender's moves are read by no test of the click; the half-turns the oracle runs
+      // over the stated records reset them with the curses card A's side casts in the click's
+      // half-turn already on the record (Web: `CombatEndTurn` $005BC0F0), which the port casts
+      // after that reset (CLAUDE.md, Rulings: the half-turns).
+      if (field === 'combatmovesleft' && side === 'defender') continue;
+      if (engine !== port) preClick.push({ side, field, port, engine });
+    }
+  });
+  if (rule && !(game.verdict !== 'admitted' && SQUARELESS_SITES.includes(game.site))) {
+    return { ...ruled(rule), preClick };
+  }
+  if (card.verdict !== 'admitted' || game.verdict !== 'admitted') {
+    const verdictAgrees = card.verdict === game.verdict;
+    const testAgrees = verdictAgrees && card.site === game.site;
+    // A combat end agrees where the game counts the same units standing on each side as the
+    // port's records give.
+    let counts = null;
+    if (testAgrees && card.verdict === 'invalid') {
+      const counted = /counts (\d+) living units on the attacking player's side and (\d+) on the other/
+        .exec(out.refused || '');
+      counts = { calc: standingCounts(prepared),
+        engine: counted ? [Number(counted[1]), Number(counted[2])] : null };
+    }
+    const countsAgree = !counts || (!!counts.engine && counts.engine.join() === counts.calc.join());
+    return { name, method: 'refusal', samples: 0, runs: 0, sides: {}, records: [],
+      calcRefusal: verdictText(card), engineRefusal: verdictText(game), engineReason: out.refused,
+      refusal: !verdictAgrees ? 'verdict disagrees' : !testAgrees ? 'same verdict, other test'
+        : 'same verdict and test', counts, preClick,
+      agree: testAgrees && countsAgree && (card.verdict === 'admitted' || zero),
       recordsAgree: true, totalsCompared: true };
   }
   const method = out.sampled ? 'sample' : 'enumerate';
@@ -409,7 +525,7 @@ function compareFixture(realm, context, name, args) {
       engine: pmfs[`${side} record dead`].mean });
   }
   const recordsWorst = Math.max(...records.map(r => Math.abs(r.calc - r.engine)));
-  return { name, method, samples, runs: out.runs, sides, records,
+  return { name, method, samples, runs: out.runs, sides, records, preClick,
     agree: Object.values(sides).every(s => !s.fail),
     recordsAgree: method === 'sample' || recordsWorst < 1e-9,
     totalsCompared: Object.keys(sides).length === 2 };
@@ -421,19 +537,34 @@ function print(report, args, all) {
   console.log(`${VERSION} fixtures: ${report.length}; agree ${count(r => r.sides && r.agree)}; `
     + `disagree ${count(r => r.sides && !r.agree)}; records disagree `
     + `${count(r => r.sides && !r.recordsAgree)}; oracle errors ${count(r => r.error)}; `
-    + `skipped ${count(r => r.skip)}`);
+    + `skipped ${count(r => r.skip)}; refusals ${count(r => r.method === 'refusal')} (same test `
+    + `${count(r => r.refusal === 'same verdict and test')}, other test `
+    + `${count(r => r.refusal === 'same verdict, other test')}, verdict disagrees `
+    + `${count(r => r.refusal === 'verdict disagrees')}); held to a ruling `
+    + `${count(r => r.method === 'ruling')}; port and game differ before the click record `
+    + `${count(r => r.preClick && r.preClick.length)}`);
   for (const r of report) {
     if (r.skip) { if (!all) console.log(`${r.name}: skipped (${r.skip})`); continue; }
     if (r.error) { console.log(`${r.name}: ORACLE ERROR ${r.error.split('\n').pop()}`); continue; }
-    if (all && r.agree && r.recordsAgree) continue;
-    if (r.method === 'combat end') {
-      console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}, combat end; card: `
-        + `${r.calcRefusal || 'the click is made'}; game: ${r.engineRefusal || 'the click is made'}`);
+    if (all && r.agree && r.recordsAgree && !(r.preClick && r.preClick.length)) continue;
+    const preClick = r.preClick && r.preClick.length ? '; before the click record, port / game: '
+      + r.preClick.map(x => `${x.side} ${x.field} ${x.port} / ${x.engine}`).join(', ') : '';
+    if (r.method === 'ruling') {
+      console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}, ruling: ${r.ruling}; the card `
+        + `${r.calcRefusal ? `refuses: ${r.calcRefusal}` : 'makes the click'}${preClick}`);
+      continue;
+    }
+    if (r.method === 'refusal') {
+      console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}, ${r.refusal}; card: `
+        + `${r.calcRefusal}; game: ${r.engineRefusal}`
+        + (r.counts ? `; standing, card ${r.counts.calc.join(' and ')}, game `
+          + `${r.counts.engine ? r.counts.engine.join(' and ') : 'not counted'}` : '') + preClick);
+      if (r.engineReason) console.log(`  game: ${r.engineReason}`);
       continue;
     }
     console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}${r.recordsAgree ? ''
       : ', RECORDS DISAGREE'}${r.totalsCompared ? '' : ', totals not compared (bonushp varies)'}, `
-      + `${r.method}${r.runs ? `, ${r.runs} runs` : `, ${r.samples} samples`}`);
+      + `${r.method}${r.runs ? `, ${r.runs} runs` : `, ${r.samples} samples`}${preClick}`);
     for (const [side, s] of Object.entries(r.sides)) {
       console.log(`  ${side}: mean calc ${s.calcMean.toFixed(4)} engine ${s.engineMean.toFixed(4)}`
         + (s.meanZ !== undefined ? ` (z ${s.meanZ.toFixed(2)})` : '')

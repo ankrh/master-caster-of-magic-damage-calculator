@@ -837,6 +837,20 @@ function compareCaster(realm, context, name, passed, oracleSeed, result) {
   result.attackAgree = a.agree;
   result.attackRecordsAgree = a.recordsAgree;
   if (!a.totalsCompared) result.totalsNotCompared = true;
+  // The game's fields the click record overwrote, where they differ from the port's.
+  if (a.preClick && a.preClick.length) result.preClick = a.preClick;
+  if (a.method === 'ruling') {
+    result.ruling = a.ruling;
+    result.calcRefusal = a.calcRefusal;
+    return;
+  }
+  if (a.method === 'refusal') {
+    result.refusal = a.refusal;
+    result.calcRefusal = a.calcRefusal;
+    result.engineRefusal = a.engineRefusal;
+    if (a.counts) result.counts = a.counts;
+    return;
+  }
   if (!a.agree || !a.recordsAgree) {
     result.attackDiff = Object.fromEntries(Object.entries(a.sides).filter(([, s]) => s.fail)
       .map(([side, s]) => [side, { calcMean: s.calcMean, engineMean: s.engineMean,
@@ -862,7 +876,8 @@ function verdict(r) {
     parts.push((r.attackAgree && r.attackRecordsAgree ? 'attack agree' : 'ATTACK DISAGREES')
       + (r.resampled ? ` (re-sampled with oracle seed ${r.resampled.seed})` : ''));
   }
-  if (r.method) parts.push(r.method);
+  if (r.method) parts.push(r.refusal ? `refusal, ${r.refusal}` : r.method);
+  if (r.preClick) parts.push('PORT AND GAME DIFFER BEFORE THE CLICK RECORD');
   if (matrix) parts.push(matrix);
   return parts.join(', ');
 }
@@ -883,10 +898,20 @@ function summary(version, results, cases, covered, universePairs, what, universe
     + `records mapping ${count(r => r.recordsSkip)}`);
   console.log(`attack: compared ${compared.length}; agree ${count(r => r.attackAgree && r.attackRecordsAgree)}; `
     + `disagree ${count(r => r.attackAgree === false || r.attackRecordsAgree === false)}; oracle errors `
-    + `${count(r => r.attackError)}; refused by the City positions Ruling ${count(r => r.ruling)}; `
-    + `enumeration timeouts ${sampled.length} of ${count(r => r.method && r.method !== 'ruling')}; `
+    + `${count(r => r.attackError)}; held to a Ruling ${count(r => r.ruling)}; `
+    + `enumeration timeouts ${sampled.length} of `
+    + `${count(r => r.method && r.method !== 'ruling' && r.method !== 'refusal')}; `
     + `sampled disagreements re-sampled ${count(r => r.resampled)}, cleared by the re-sample `
     + `${count(r => r.resampled && r.attackAgree)}`);
+  // CoM2: the click's verdicts, the card's beside the game's (tools/caster_attack_compare.js).
+  const refusals = results.filter(r => r.refusal);
+  if (refusals.length || results.some(r => r.preClick)) {
+    console.log(`click verdicts, refused by the card or the game: ${refusals.length}; same verdict `
+      + `and test ${count(r => r.refusal === 'same verdict and test')}; same verdict, other test `
+      + `${count(r => r.refusal === 'same verdict, other test')}; verdict disagrees `
+      + `${count(r => r.refusal === 'verdict disagrees')}; port and game differ before the click `
+      + `record ${count(r => r.preClick)}`);
+  }
   console.log(`matrix: agree ${count(r => r.matrixAgree === true)}; disagree `
     + `${count(r => r.matrixAgree === false)} (of which refusing tests differ `
     + `${count(r => r.matrixDiff && r.matrixDiff.refused)}); same refusing test, other message `
@@ -910,13 +935,22 @@ function summary(version, results, cases, covered, universePairs, what, universe
     for (const [why, n] of census(list)) console.log(`  ${n}  ${why}`);
   }
   const bad = results.filter(r => r.recordsAgree === false || r.attackAgree === false
-    || r.attackRecordsAgree === false || r.matrixAgree === false);
+    || r.attackRecordsAgree === false || r.matrixAgree === false || r.preClick);
   for (const r of bad) {
     console.log(`\n${r.name} (${r.kind}): ${verdict(r)}; marks ${r.marks.join(' ')}`);
     if (r.recordsDiff) {
       for (const [side, rows] of Object.entries(r.recordsDiff)) {
         console.log(`  ${side}: ` + rows.map(x => `${x.what} port ${x.port} engine ${x.engine}`).join('; '));
       }
+    }
+    if (r.refusal || r.ruling) {
+      console.log(`  click: ${r.refusal || `ruling: ${r.ruling}`}; card `
+        + `${r.calcRefusal || 'makes the click'}${r.engineRefusal ? `; game ${r.engineRefusal}` : ''}`
+        + (r.counts ? `; standing, card ${r.counts.calc}, game ${r.counts.engine}` : ''));
+    }
+    if (r.preClick) {
+      console.log('  before the click record, port / game: ' + r.preClick.map(x => `${x.side} `
+        + `${x.field} ${x.port} / ${x.engine}`).join(', '));
     }
     if (r.attackDiff) {
       for (const [side, s] of Object.entries(r.attackDiff)) {
