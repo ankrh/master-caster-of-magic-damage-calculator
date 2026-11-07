@@ -4,9 +4,9 @@
 // For every fixture of the build --version names, map each card onto that build's engine state,
 // run its WIZARDS.EXE's own Load_Battle_Unit / Calc_Battlefield_Bonuses / BU_Construct /
 // BU_Apply_Battlefield_Effects over it (tools/oracle.py, which states the builds it runs), and set
-// each battle record beside the one the engine port's preparation (`portPrepareCards`,
-// `Calculator/dos_prepare.js`) leaves, the record the click is made with, field by field. It
-// reports; it asserts nothing.
+// each battle record beside the one the engine port's preparation (`prepareCards`,
+// `portPrepareCards`, `Calculator/dos_prepare.js`) leaves, the record the click is made with,
+// field by field. It reports; it asserts nothing.
 //
 // The mapping below is this instrument's own reading of the card, not the port's translation: it
 // is built from the reconstruction's field constants (`Reference docs/DOS reconstructed/unitcalc.c`
@@ -857,7 +857,8 @@ function compareFixtures(realm, names, oracleOnly) {
   const pending = [];
   for (const name of names) {
     const state = realm.presetToCardState(name, realm.PRESETS[name]);
-    const prepared = realm.portPrepareCards(state.a, state.b, state.globals);
+    const prepared = realm.engineRoutines(state.globals.version)
+      .prepareCards(state.a, state.b, state.globals);
     const unprepared = [prepared.a, prepared.b].filter(p => !p.supported);
     const unsupported = [...new Set(unprepared.flatMap(p => p.unsupported))];
     if (unsupported.length && !oracleOnly) { pending.push({ name, reasons: unsupported }); continue; }
