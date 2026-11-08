@@ -472,7 +472,7 @@ function compareFixture(realm, context, name, args) {
       if (field !== 'incombat' && !gameRecord.incombat) continue;
       // The defender's moves are read by no test of the click; the half-turns the oracle runs
       // over the stated records reset them with the curses card A's side casts in the click's
-      // half-turn already on the record (Web: `CombatEndTurn` $005BC0F0), which the port casts
+      // half-turn already on the record (Black Sleep: `CombatEndTurn` $005BC178), which the port casts
       // after that reset (CLAUDE.md, Rulings: the half-turns).
       if (field === 'combatmovesleft' && side === 'defender') continue;
       if (engine !== port) preClick.push({ side, field, port, engine });

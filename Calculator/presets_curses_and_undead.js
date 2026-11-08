@@ -1160,12 +1160,13 @@ definePresets({
       webbed: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
-  webbedAttackerRefusedCoM2: {
-    desc: 'CoM2 Web [5] on the attacker, cast by card B\'s side in its half-turn, stores `webleft` 12 ($005CA15B). The `CombatEndTurn` that starts card A\'s side\'s half-turn leaves a unit with `webleft` above 0 no moves ($005BC0CA..$005BC0F0, F857.1.evidence.md); the web burn that would lower it reads only the other side\'s units ($005BC48A). `CombatUI` selects a unit to click with only while `UnitCombatMovesLeft` is above 0 ($006D3A22, F521.evidence.md), so the attack is refused: zero damage to both sides (without Web: 0.900). Derived from the code; not compared with the game: tools/caster_attack_compare.js reports a click the card refuses without running the game, whose attack oracle calls the attack routine directly, without the click handler.',
+  webbedAttackerHasMovementCoM2: {
+    summary: 'An attacker that has broken free of Web can still move and melee.',
+    desc: 'CoM2 Web [5] on the attacker, cast by card B\'s side in its half-turn, stores `webleft` 12 ($005CA15B), and a `CombatEndTurn` reset leaves a unit with `webleft` above 0 no moves ($005BC0CA..$005BC0F0), which `CombatUI` refuses to click with ($006D3A22). The destroyed web states what `CombatEndTurn`\'s web burn leaves ($005BC48A..$005BC5D2), `webleft` 0, so the reset that starts card A\'s side\'s half-turn gives the unit its moves and the click is made: 0.900, as without Web. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
     version: V_COM2,
     a: { atk:3, hp:10, abilities: { webbed: true } },
     b: { def:0, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
   },
 
   // --- Vertigo ---

@@ -234,7 +234,7 @@ executable's, which are the INI and MASTER.CAS numbers):
                 "enchantments": {"attacker": {"8": 1}, "defender": {}},
                 "wall_states": {"1": 2}, "draws": [1]},
      "requests": [{"spell": 126 | "Holy Armor", "target": 0, "caster": 0,
-                   "stage": "overland" | "combat", "draws": [2]}]}
+                   "stage": "overland" | "combat", "draws": [2], "destroyed_web": true}]}
 A unit index is its position in "units"; its slot is reported. A type name must name one
 `UNITS.INI` template only (several races share names such as Shaman). A record field names a
 `caster_record_layout.UNITT` field; an array field takes {1-based index: value}. The city's
@@ -242,7 +242,11 @@ A unit index is its position in "units"; its slot is reported. A type name must 
 "buildings" maps a building id (1..Maxbuildings) to its state, "enchantments" a city enchantment
 id (1..100) to its owning player, "fields" any other `caster_record_layout.CITYT` field to its
 value. "game" names `Maxwizards` (0..13) and `Events[k].startturn` (k in 1..100). "square" and "click_record" need "combat"; "click_record" is a
-"record" written at step 12.
+"record" written at step 12. A "destroyed_web" request states, after a Web cast that left the
+target a web, what `CombatEndTurn`'s web burn leaves once the web is destroyed ($5BC48A..$5BC5D2;
+the calculator's convention for its Webbed control, `state_destroyed_web`,
+native/caster/requests.c): `BaseUnits` `webleft` 0, then the burn's call's
+`RecalculateUnits(True, -1, -1, -1)` ($5BC9DA).
 
 Output: {"version", "protocol": [steps], "casts": [{"spell", "name", "stage", "target",
 "admission", "refused", "draws", "target_base_writes"}], "combat_draws", "units": [{"slot", "calculated": {...},
@@ -711,6 +715,9 @@ class Oracle:
             self.call('@Spells@SpellEffect', eax=sp, edx=caster)
         else:
             self.call('@Spells@CombatSpellEffect', eax=sp)
+            if r.get('destroyed_web') and read_field(self.m, self.base(u), 'webleft') > 0:
+                write_fields(self.m, self.base(u), {'webleft': 0}, UNIT_FIELDS, f'request {k}')
+                self.recalculate(True)
         after = read_record(self.m, self.base(u))
         cast['target_base_writes'] = {f: [before[f], after[f]] for f in before if before[f] != after[f]}
         if cast['_draws']:

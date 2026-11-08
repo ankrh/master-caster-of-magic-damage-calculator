@@ -387,6 +387,8 @@ function requestsOf(state, side, target, player0) {
       continue;
     }
     if (row.key in DRAW_FACES) request.draws = [...DRAW_FACES[row.key]];
+    // The Webbed control states a destroyed web (`state_destroyed_web`, native/caster/requests.c).
+    if (row.key === 'webbed') request.destroyed_web = true;
     out.push({ ...entry, untargeted: Number(spell.spelltypegroup) === COMBAT_GLOBAL_GROUP || global,
       request });
   }

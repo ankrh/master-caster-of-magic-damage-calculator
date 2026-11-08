@@ -382,6 +382,23 @@ static int run_overland_request(CasterEngineState *g,const CasterPreparation *in
 // `SpellInvalidConditions` alone judges it, and the cast names no unit: `SpellTargetUnit` is stated
 // -1, which `CombatSpellEffect` reads only through `GetSpellSaveModifier`'s unit terms, gated on a
 // positive unit. Returns whether the cast stored its effect.
+#define SP_WEB 5
+// The Webbed control's destroyed web: Web landed on the unit and its web was destroyed since, so
+// only its remnants remain (user, 2026-10-06 and 2026-11-08), the combat-layer `EncWeb` that
+// `CombatSpellEffect` stored ($005CA18B), which nothing clears. Web [5] is the Webbed control's
+// spell alone (COM2_REQUESTS, Calculator/control_tables.js). The game breaks a web in
+// `CombatEndTurn`'s burn of the other side's webs ($005BC48A..$005BC5D2), and that call's
+// `RecalculateUnits(True, -1, -1, -1)` ($005BC9DA) carries it to the calculated record. The rounds
+// before the click are not simulated (CLAUDE.md, *Rulings*), so this states what the burn leaves:
+// `webleft` 0. Every read of it tests `webleft > 0` (`Immobile`, $005951D4; `CombatEndTurn`,
+// $005BC0CA, $005BC48A; the Web screen, $0053E5EE), so any web left at or below 0 reads alike.
+static void state_destroyed_web(CasterEngineState *g,int32_t cause){
+  const int64_t u=g->Vars.SpellTargetUnit;
+  PUT_STATED(base_unit(g,u),webleft,0,cause,
+    "control:Webbed (the web was destroyed in an earlier round)");
+  RecalculateUnits(g,1,-1,-1,-1);                               // $005BC9DA
+}
+
 static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,int r,int stage){
   const CasterRequest *rq=&in->requests[r];
   int64_t w=request_caster(in,rq);
@@ -405,6 +422,7 @@ static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,i
   if(screen.result>=0){
     const int64_t refused=combat_effect(g,rq->spell,rq->cause,rq->drawn);
     if(!refused){
+      if(rq->spell==SP_WEB)state_destroyed_web(g,rq->cause);
       request_outcome(g,r,REQUEST_OUTCOME_STORED,0,stage,w,0);
       return 1;
     }
