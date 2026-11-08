@@ -16,3 +16,12 @@ Text:
   each unit's aura at its persistent tile, and every participant stands on the combat tile
   (`Reference docs/Caster binary/F897.evidence.md`); a conquered tower's garrison admitted from
   the other plane, which reads its own square, is taken to read the same aura (user, 2026-11-04).
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "In CoM 1, a card marked Raise Dead or Animate Dead", after "The target the engine takes for a caster other than player 0 (`DS:0x4995`, `DS:0x4997`) is the card's unit."
+Change: addition
+Text:
+  The computer is taken to return only a unit player 0's list would list (user, 2026-11-08), so
+  a return is refused on a unit that list's tests refuse, whichever side casts it: Animate Dead
+  on a unit that is Undead or that a combat summon created in this combat (`com1:0xAB52B`,
+  `0xAB53A`).
