@@ -316,6 +316,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   card's original side holds it, and the globals' Ruler of Underworld, another holder, that a
   player who owns neither card's side holds it: a holder other than a unit's owner takes the
   magic from its weapons (`Units.RecalculateUnits.pas`:612–625).
+- In CoM2 the globals' node aura states the aura of the combat tile. `RecalculateUnits` reads
+  each unit's aura at its persistent tile, and every participant stands on the combat tile
+  (`Reference docs/Caster binary/F897.evidence.md`); a conquered tower's garrison admitted from
+  the other plane, which reads its own square, is taken to read the same aura (user, 2026-11-04).
 - A DOS combat enchantment the globals frame states for the whole battlefield rather than for one
   card's side (in MoM 1.31: True Light, Darkness and Warp Reality; in CoM 1: Darkness and Warp
   Reality) is cast by player 0, the wizard of card A's side.
@@ -384,6 +388,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   defender's half-turn, and where that is card B's side, a `CombatEndTurn` first starts card A's.
   In CoM2 a `CETProcess` phase before the click that would deal damage or heal is taken as not
   firing (user, 2026-10-28).
+  In CoM2 `CombatEndTurn`'s Dark Force damage before the click (`Dealdamage`, `$005BCBB0`) is
+  part of the card's Damage Taken (user, 2026-11-04): it is taken as not dealt, and the unit's
+  damage at the click is the Damage Taken the card states.
 - In CoM 1 every Terror cower roll before the click (`com1:0x6C763`) is taken as resisted, so Terror
   stops no unit. A marked Terror states that the opposing side holds Terror (combat enchantment
   `0x10`/`0x11`) and that the preparation pass has marked the unit (`0x6C73D`). In CoM2 too, every
