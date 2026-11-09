@@ -246,9 +246,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   (`F856.1.evidence.md`, `F867.2.evidence.md`–`F867.8.evidence.md`): its stage makes the return's
   persistent stores, `OverlandEnchantmentFlags[EncAnimated]` and `[EncUndead]` (`$005CD41B`,
   `$005CD44B`), and it is admitted where `GetReviveTargets` admits a unit (`$005BF388..$005BF3BE`):
-  one not a hero, not Combat Summoned and not Undead at this stage, and, unless the card's side is
-  player 0, not Magic Immune. The card states the unit's owner, damage and position. A computer
-  player's simulation of a combat (`@Castercore@SimulateCombat`, `@Ai@considerattack`) is taken to
+  one not a hero, not Combat Summoned and not Undead at this stage, and not Magic Immune (the
+  deviation on Magic Immune units below). The card states the unit's owner, damage and position.
+  A computer player's simulation of a combat (`@Castercore@SimulateCombat`, `@Ai@considerattack`) is taken to
   change no unit record (user, 2026-10-27).
   In CoM 1 and CoM2, on a card that marks both the Animated earlier control and the Undead marker,
   the marker is ignored: the animated unit is Undead (user, 2026-10-27).
@@ -564,6 +564,11 @@ named as one when it is proposed, and listed here.
   preparation leaves it, with the ranged attack it has while it still has shots. The spent-shots
   record a melee click is made with (*Rulings*) is stated for the click only, so the card shows a
   ranged strength the click does not use.
+- **CoM2 Magic Immune units are not animated.** `GetReviveTargets` waives Animate Dead's Magic
+  Immunity test for a unit whose owner is player 0, the human (`$005BF382`). The calculator runs
+  the test for every owner, so a Magic Immune unit is refused by the Animate Dead control and by
+  Animated earlier's Animate Dead outcome on either card (user, 2026-11-09): no result depends on
+  which side is the human.
 
 ## Architecture
 
