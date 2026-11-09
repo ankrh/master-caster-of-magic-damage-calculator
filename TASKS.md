@@ -17,13 +17,14 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Rows 1–3 polish the port.
+Rows 1–4 polish the port.
 
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F862** | CoM2 control descriptions. Category: documentation. |
 | 2 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
 | 3 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 4 | **F903** | CoM2 matrix: the remaining sampled Haste cells, Hydra against Life Steal defenders. Category: other. |
 
 ### Later: Warlord
 
@@ -199,6 +200,16 @@ Approved 2026-10-28 by the user in conversation. Category: **other**.
   row in the Caster binary README; the rider-band open state in `ui.js` is keyed by phase kind;
   stale comments at `Calculator/presets_curses_and_undead.js` ("CoM2's click is not ported") and
   `Calculator/caster_translate.js` ("prepares no unit yet").
+
+## F903 — CoM2 matrix cells still sampled under Haste
+
+Approved 2026-11-09 by the user in conversation. Category: **other**. After F875 the CoM2 melee
+matrix with Haste on both sides still samples about 10 cells at the 60 ms deadline: Hydra against
+the Life Steal defenders (Vampire, Death Knights, Wraiths, Demon Lord), about 350 ms each, and the
+cells whose counter heals the defender, about 60 ms. Both run the general frontier path
+(`click_solve_means`'s held branch, `native/caster/terminal.c`), not F875's split exchange.
+Measure first where those cells spend their time, then make them exact within the deadline or
+report why they cannot be.
 
 ## F862 — CoM2 control descriptions
 
