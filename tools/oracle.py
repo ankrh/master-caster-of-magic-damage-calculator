@@ -945,15 +945,11 @@ OUTCOME_DRAWS = {
 }
 # CoM 1's returns (see *Cast requests*): the square each return's caster clicks, which holds no
 # unit, a convention the calculator states (`return_clicked_square`, native/prepare.c): column 12
-# where the caster's side attacks, 9 otherwise, row 10; the faces the square draws of a computer
-# caster are answered with (their return sites in Raise Dead, com1:0xAB1D4..0xAB1F8, and Animate
-# Dead, 0xAB5FB..0xAB61F), which draw the same squares; the computer's target words DS:0x4995 and
-# DS:0x4997, which state the card's unit (the project CLAUDE.md, *Rulings*, as F818 proposes it);
-# and player 0's unit list 0xCF89D (far 04A8:003E), which picks the card's unit, the first
-# candidate, or is cancelled when it lists none.
+# where the caster's side attacks, 9 otherwise, row 10; and player 0's unit list 0xCF89D (far
+# 04A8:003E), which picks the card's unit, the first candidate, or is cancelled when it lists none.
+# A return takes player 0's branch whichever side casts it (the project CLAUDE.md, *Rulings*), so
+# the computer's target words DS:0x4995 and DS:0x4997 are not read.
 RETURN_SQUARES = {'attacker': (12, 10), 'other': (9, 10)}
-RETURN_SQUARE_DRAWS = {0xAB1D9: 2, 0xAB1ED: 1, 0xAB1FD: 2, 0xAB600: 2, 0xAB614: 1, 0xAB624: 2}
-DS_RAISE_DEAD_TARGET, DS_ANIMATE_DEAD_TARGET = 0x4995, 0x4997
 RETURN_LIST = 0xCF89D
 # The stated Undead marker's rule (see *Cast requests*). The types `Battle_Unit_Is_Summoned_Creature`
 # names (131:0x9F0B2..0x9F122): SPELLDAT's unit-type words of Fire Elemental, Earth Elemental,
@@ -1157,8 +1153,6 @@ class Casts:
             k = len(cast['answered'])                 # the run's answers, then 1s (`answers_after`)
             value = cast['answers'][k] if k < len(cast['answers']) else 1
             cast['answered'].append((site, faces, value))
-        elif cast.get('return') and site in RETURN_SQUARE_DRAWS:
-            value = RETURN_SQUARE_DRAWS[site]
         elif site in MYSTIC_SURGE_DRAWS.get(m.version, {}):
             draws = MYSTIC_SURGE_DRAWS[m.version][site]
             if faces not in draws:
@@ -1425,9 +1419,6 @@ class Casts:
                 return 'target screen'
             if target != NO_TARGET:
                 raise RuntimeError(f'{cast["name"]}: the screen returned {target}')
-            slot = self.slots[cast['target']]
-            m.w16(m.ds(DS_RAISE_DEAD_TARGET), slot)
-            m.w16(m.ds(DS_ANIMATE_DEAD_TARGET), slot)
         else:
             if cast['target'] is None:
                 raise SystemExit(f'{cast["name"]}: a unit-targeted request names its target')
@@ -1446,8 +1437,14 @@ class Casts:
             if target != cast['target']:
                 raise RuntimeError(f'{cast["name"]}: the screen returned {target}')
             square = (m.r16(m.ds(REQUEST_SQUARE)), m.r16(m.ds(REQUEST_SQUARE + 2)))
-        self.call(SPELL_RESOLVE, cast['spell'], target, CASTER_WIZARD_BASE + cast['caster'],
-                  square[0], square[1], 0, 1)
+        if cast.get('return'):
+            # A return takes player 0's branch whichever side casts it (the project CLAUDE.md,
+            # *Rulings*): the resolver runs relabelled, so its caster is player 0.
+            self.relabelled_call(SPELL_RESOLVE, cast['spell'], target, CASTER_WIZARD_BASE,
+                                 square[0], square[1], 0, 1)
+        else:
+            self.call(SPELL_RESOLVE, cast['spell'], target, CASTER_WIZARD_BASE + cast['caster'],
+                      square[0], square[1], 0, 1)
         if cast['terror_mark']:
             # A marked Terror states the preparation pass's mark and its rebuild (the module
             # docstring), on every unit the pass marks.

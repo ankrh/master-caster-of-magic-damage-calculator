@@ -205,8 +205,11 @@ Where the calculator cannot know what happened before the click, these rulings d
   refuses on every square of its side (`Reference docs/Caster binary/F856.2.evidence.md`).
 - In CoM 1, a card marked Raise Dead or Animate Dead states a unit killed by regular damage in
   this combat after the combat-start passes and returned by that spell (`com1:0xAB04D`,
-  `0xAB474`). The target the engine takes for a caster other than player 0 (`DS:0x4995`,
-  `DS:0x4997`) is the card's unit. The card's Damage Taken is the unit's damage at the click,
+  `0xAB474`). The return takes player 0's branch whichever side casts it, as an overland cast
+  takes the human's (user, 2026-11-08): the computer's target words (`DS:0x4995`, `DS:0x4997`)
+  are not read, and player 0's list picks the card's unit (`com1:0xAB16B`, `0xAB19E`,
+  `0xAB63C`), so a unit the list's tests refuse is refused whichever side casts the return. The
+  card's Damage Taken is the unit's damage at the click,
   whatever the return left (user, 2026-10-21): damage below it was healed after the return, which
   `Battle_Unit_Heal` applies, and damage above it was taken after the return.
   Animate Dead does not recompute the unit's stored level, so a unit it returns keeps the level

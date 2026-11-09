@@ -891,11 +891,12 @@ static void Warp_Creature_Writer(EngineState *g,int64_t target_idx,int64_t draw)
 // (com1:0xAB1C7..0xAB213, 0xAB5EE..0xAB63A); the picture handle `bufpi` (com1:0xAB401, 0xAB7EC),
 // which no ported routine reads; and the display, sound and list calls (0xF2840, 0x1278A,
 // 0x767A0, 0x6DC3, 0x127E3, 0x883E4, 0xF2D72; F468, *Binding*), whose writes are display fields
-// (F468, *What each writes*). The computer's target words DS:0x4995 and DS:0x4997, whose
-// producers are not located, are the card's unit (CLAUDE.md, *Rulings*, as F818 proposes it):
-// `ai_target` here. Player 0's list (0xCF89D) is taken to return the card's unit where it is a
-// candidate, as the target screen's click holds the request's target, and to be cancelled where
-// no unit is listed (F468, *Open questions* 2).
+// (F468, *What each writes*). A return takes player 0's branch whichever side casts it
+// (CLAUDE.md, *Rulings*): the computer's branches, which read the target words DS:0x4995 and
+// DS:0x4997 (com1:0xAB15E, 0xAB215; 0xAB5BA..0xAB5C4), are not taken. Player 0's list (0xCF89D)
+// is taken to return the card's unit, `pick` here, where it is a candidate, as the target
+// screen's click holds the request's target, and to be cancelled where it is none (F468, *Open
+// questions* 2).
 
 // F468_Post_Raise(bu_idx, cgx, cgy, spell_idx, caster) -- CoM 1's arrival animation 0xAF380,
 // rewritten in place (F457.4.com1-returns.evidence.md, diff pass): its record writes are the
@@ -909,27 +910,23 @@ static void F468_Post_Raise(EngineState *g,int64_t bu_idx,int32_t cause){
   PUT(bu,status,bus_Active,cause,0xAF4E2);                                     // frame 14, com1:0xAF4DA
 }
 
-// The candidate a return takes, from its `count` candidates `candidates`, for the caster player
-// `player`: the computer's target word `ai_target` for a player other than 0, else the list's
-// pick, the card's unit where it is a candidate; -1 where the player's list is cancelled.
-static int64_t F468_return_pick(const int64_t *candidates,int64_t count,int64_t player,
-                                int64_t ai_target){
-  if(player!=HUMAN_PLAYER_IDX)return ai_target;
-  for(int64_t k=0;k<count;k++)if(candidates[k]==ai_target)return ai_target;
+// The candidate player 0's list (0xCF89D) returns from a return's `count` candidates
+// `candidates`: the card's unit `pick` where it is a candidate, else -1, the list cancelled.
+static int64_t F468_return_pick(const int64_t *candidates,int64_t count,int64_t pick){
+  for(int64_t k=0;k<count;k++)if(candidates[k]==pick)return pick;
   return -1;
 }
 
 // F468_Raise_Dead(player, caster, cgx, cgy) -- com1:0xAB04D. Admits a dead unit of the caster's
 // player: status above 3 and neither 6 nor 3, a race below the first Fantastic, and a persistent
-// record not on the combat-summon plane (com1:0xAB08A..0xAB0C6). A computer caster takes the unit
-// at DS:0x4995 when there is any candidate (com1:0xAB15E..0xAB164, 0xAB215); player 0 takes its
-// sole candidate, or the list's pick. The unit gets half its figures, rounded up, with front
+// record not on the combat-summon plane (com1:0xAB08A..0xAB0C6). Player 0's branch, which every
+// caster takes (CLAUDE.md, *Rulings*), takes the sole candidate, or the list's pick. The unit gets half its figures, rounded up, with front
 // damage of half its hits for an odd count (com1:0xAB23B..0xAB25E); its battle enchantments,
 // combat effects and the movement bits 0x1800 cleared, the race Fantastic of no realm, Attribs_1
 // bit 0x8000 cleared, the movement cache reset; its persistent enchantments cleared and its level
 // recomputed; then status 0, the rebuild and the arrival. Returns the resolution, unstored at
 // the pick test (com1:0xAB1B8) where no unit is taken.
-static Resolution F468_Raise_Dead(EngineState *g,int64_t player,int64_t ai_target,int32_t cause){
+static Resolution F468_Raise_Dead(EngineState *g,int64_t player,int64_t pick,int32_t cause){
   ROUTINE();
   Rec_DGROUP *D=&g->DGROUP;
   int64_t candidates[F468_RAISE_DEAD_CANDIDATES],count=0;
@@ -947,9 +944,8 @@ static Resolution F468_Raise_Dead(EngineState *g,int64_t player,int64_t ai_targe
   }
   int64_t si=-1;
   if(count>0){                                                                 // com1:0xAB158..0xAB15C
-    if(player!=HUMAN_PLAYER_IDX)si=ai_target;                                  // com1:0xAB15E, 0xAB215
-    else if(count==1)si=candidates[0];                                         // com1:0xAB16B, 0xAB222
-    else si=F468_return_pick(candidates,count,player,ai_target);               // com1:0xAB19E
+    if(count==1)si=candidates[0];                                              // com1:0xAB16B, 0xAB222
+    else si=F468_return_pick(candidates,count,pick);                           // com1:0xAB19E
   }
   if(si<0)return (Resolution){.stored=0,.site=0xAB1B8};                       // com1:0xAB1B8..0xAB1BE
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,si);
@@ -986,15 +982,15 @@ static Resolution F468_Raise_Dead(EngineState *g,int64_t player,int64_t ai_targe
 
 // F468_Animate_Dead(player, caster) -- com1:0xAB474. Admits a dead unit of either side, status
 // above 3 and not 6, unless it has Magic Immunity and another controller, is Undead, is a hero or
-// is on the combat-summon plane (com1:0xAB4B1..0xAB53F). A computer caster takes the unit at
-// DS:0x4997 (com1:0xAB5BA..0xAB5C4); player 0 the list's pick, the list open whatever the count.
+// is on the combat-summon plane (com1:0xAB4B1..0xAB53F). Player 0's branch, which every caster
+// takes (CLAUDE.md, *Rulings*), takes the list's pick, the list open whatever the count.
 // The unit becomes the caster's, at full figures, its battle enchantments, combat effects,
 // movement bits 0x1800, web and confusion cleared and its movement cache reset; its persistent
 // enchantments are Animate Dead's bit alone, an owner other than the caster moves it to the
 // combat-summon plane and makes the caster its owner, and it is Undead; then status 0, the
 // rebuild and the arrival. Returns the resolution, unstored at the pick test (com1:0xAB5E5) where
 // player 0's list is cancelled.
-static Resolution F468_Animate_Dead(EngineState *g,int64_t player,int64_t ai_target,
+static Resolution F468_Animate_Dead(EngineState *g,int64_t player,int64_t pick,
                                     int32_t cause){
   ROUTINE();
   Rec_DGROUP *D=&g->DGROUP;
@@ -1013,7 +1009,7 @@ static Resolution F468_Animate_Dead(EngineState *g,int64_t player,int64_t ai_tar
         "(com1:0xAB55C).");
     candidates[count++]=di;                                                    // com1:0xAB55C..0xAB566
   }
-  int64_t si=F468_return_pick(candidates,count,player,ai_target);              // com1:0xAB5BA..0xAB5E2
+  int64_t si=F468_return_pick(candidates,count,pick);                         // com1:0xAB5CC..0xAB5E2
   if(si<0)return (Resolution){.stored=0,.site=0xAB5E5};                       // com1:0xAB5E5..0xAB5EB
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,si);
   PUT(bu,controller_idx,(int8_t)player,cause,0xAB665);
@@ -1055,15 +1051,15 @@ static Resolution F468_Animate_Dead(EngineState *g,int64_t player,int64_t ai_tar
 // not ported: CoM 1 does not offer Stasis.
 static Resolution F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t target_idx,
                                       int64_t resistance_modifier,int64_t draw,int64_t caster_player,
-                                      int64_t ai_target,int32_t cause){
+                                      int64_t return_pick,int32_t cause){
   ROUTINE();
 #if BUILD == COM1
   // Raise Dead and Animate Dead skip the prefix and every test before 1.31's arms at 0x82ED0 and
   // 0x82EEA, which call them with the caster's player (com1:0x82B89..0x82B93, 0x82ED0..0x82EF6).
   if(spell_idx==SPELL_RAISE_DEAD)                                              // com1:0x82ED0
-    return F468_Raise_Dead(g,caster_player,ai_target,cause);                   // com1:0x82EE2
+    return F468_Raise_Dead(g,caster_player,return_pick,cause);                 // com1:0x82EE2
   if(spell_idx==SPELL_ANIMATE_DEAD)                                            // com1:0x82EEA
-    return F468_Animate_Dead(g,caster_player,ai_target,cause);                 // com1:0x82EF6
+    return F468_Animate_Dead(g,caster_player,return_pick,cause);               // com1:0x82EF6
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
   if(spell_idx==SPELL_STASIS_COM1)                                             // com1:0x82B84
     NOT_PORTED("the resolver's class-5 Stasis arm (com1:0x82B84..0x82BB2)");
@@ -1102,7 +1098,7 @@ static Resolution F471_Resolve_Class5(EngineState *g,int64_t spell_idx,int64_t t
   // (com1:0x82EFD).
   return resolved;
 #else
-  (void)cause;(void)caster_player;(void)ai_target;
+  (void)cause;(void)caster_player;(void)return_pick;
   Rec_BATTLE_UNIT *bu=engine_battle_unit(g,target_idx);
   if(spell_idx==0x03||spell_idx==0x89||spell_idx==0xC3){                       // 131:0x82B84..0x82B8F
     NOT_PORTED_VALUE("the resolver's class-5 case for record %d (131:0x82BAD)",spell_idx);
@@ -1208,8 +1204,8 @@ static void FUN_87BAA_Summon_Tail(EngineState *g,int64_t ctrl_idx,int64_t unit_i
 // (DOS_CASTER_WIZARD_BASE plus a player: 131:0x81DCC, 0x81DD2; a smaller value is a battle unit
 // casting). The other arguments are not taken: they feed the prefix's opaque animation or Counter
 // Magic's store, which is not ported, and `arg_12` is DOS_RESOLVER_ARG_12. `draw` is the Warp
-// writer's die, which the random-outcome Ruling states (Warp_Creature_Writer), and `ai_target`
-// the battle unit a return takes for a computer caster (F468_Raise_Dead). The target is read
+// writer's die, which the random-outcome Ruling states (Warp_Creature_Writer), and `return_pick`
+// the card's unit, which player 0's list picks for a return (F468_return_pick). The target is read
 // only by the islands that read it: a class-0x0A/0x15 cast's is DOS_NO_TARGET. `cause` is the
 // cast's, its request's control (NativeRequest), which the stores of the spell's own effect state.
 // Returns the resolution: an island's, where the effect was not stored the test that left it
@@ -1219,7 +1215,7 @@ static void FUN_87BAA_Summon_Tail(EngineState *g,int64_t ctrl_idx,int64_t unit_i
 // and each of its cases leaves through the exit's all-unit rebuild (Spell_Resolve_Exit) instead of
 // rebuilding its target.
 static Resolution Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_idx,int64_t arg_0A,
-                                int64_t draw,int64_t ai_target,int32_t cause){
+                                int64_t draw,int64_t return_pick,int32_t cause){
   ROUTINE();
 #if BUILD == COM1
   // com1:0x81DC9 -> 0x82039..0x82043: a negative target goes to the exit; a request's target is
@@ -1313,7 +1309,7 @@ static Resolution Spell_Resolve(EngineState *g,int64_t spell_idx,int64_t target_
     if(resolved.stored)F449_5e_class13_16_post_store(g,spell_idx,target_idx,cause); // 131:0x822E9
   }else if(type==SPELL_CLASS_UNKNOWN_05){                                      // table slot 5 -> 0x82B84
     resolved=F471_Resolve_Class5(g,spell_idx,target_idx,local_0A,draw,
-      arg_0A-DOS_CASTER_WIZARD_BASE,ai_target,cause);
+      arg_0A-DOS_CASTER_WIZARD_BASE,return_pick,cause);
   }else if(type==SPELL_CLASS_UNKNOWN_0A
       ||type==SPELL_CLASS_UNKNOWN_15){                                         // table slots 10, 21 -> 0x8277B
     resolved=F402_Resolve_Combat_Enchantment(g,spell_idx,arg_0A-DOS_CASTER_WIZARD_BASE,cause);
