@@ -526,10 +526,16 @@ static SolveStatus card_touch_rider(int key,double p,double pd,int64_t figures,i
 // and each rider's marginal: given the row and the figures Fear leaves, each rider is the sum of
 // its own draws, so its marginal is its draws' distribution weighted by the figures'
 // (card_call_rider).
+// `part` (CALL_*) is the part of the outcomes made: their joint; their damage alone, each with the
+// row's attacker words, as the call's heals do not change what it deals (a figure's strikes,
+// touches and Life Steal margins read the target and `figs`, never the healed record); or the
+// attacker's heals alone, each with no damage, for which the target's outcomes are made only where
+// Blood Sucker's heal reads whether the result is positive.
+enum { CALL_JOINT, CALL_DAMAGE, CALL_HEALS };
 static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,StrikeTable *t,int as,
   const int64_t *attacker,int ts,const int64_t *target,int64_t figs,
-  const FrontierOutcome *immolation,int32_t immolation_count,const CallOutcome **outcomes,
-  int32_t *count){
+  const FrontierOutcome *immolation,int32_t immolation_count,int part,
+  const CallOutcome **outcomes,int32_t *count){
   SolveStatus status;
   int64_t zero[FRONTIER_OUTCOME_KINDS]={0};
   call_clear(&kernel.out);
@@ -537,6 +543,8 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,StrikeTable *t,
   int64_t top;
   if(TopFigureDamage(ts,target,&top))return SOLVE_NATIVE_GAP;   // $005B199E
   const int card_run=frontier.card;
+  if(card_run&&part!=CALL_JOINT)HALT("ApplyAttack_outcomes: the card's run makes the joint.");
+  const int healing=part!=CALL_DAMAGE,targets=part!=CALL_HEALS||c->bloodsucker;
   const double w=card_call.weight;
   if(c->exits||figs<=0){                                        // $005B19D9..$005B19DD
     if((status=call_add(&kernel.out,zero,attacker,0,1)))return status;
@@ -599,7 +607,14 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,StrikeTable *t,
   int64_t living=0;
   if((c->death_gaze||c->stoning_gaze)&&LivingFigures(ts,target,&living))return SOLVE_NATIVE_GAP;
   for(int64_t f=0;f<=figs;f++){
-    if(alive[f]>0){
+    if(alive[f]>0&&!targets){
+      // The heals alone, without Blood Sucker: each drain path's attacker words.
+      for(int32_t a=0;a<drain_count;a++){
+        const DrainPath *dp=&kernel.drain[drains].at[a];
+        if((status=call_add(&kernel.out,zero,dp->attacker,0,alive[f]*dp->probability)))
+          return status;
+      }
+    }else if(alive[f]>0){
       // The figure loop's TotalDamage after f figures, with f figures' Poison rolls
       // ($005B2E17..$005B2E6D), each failure 1.
       if((status=successes(&kernel.poison,f*c->poison_rolls,c->poison_rolls?
@@ -714,11 +729,13 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,StrikeTable *t,
           int sucked=outcome_total(kind)>0&&c->bloodsucker;
           if(sucked){
             kind[DAMAGE_normal]+=VAR_BLOODSUCKERDAMAGE;
-            if(!c->simul&&(status=Combatheal(as,healed,VAR_BLOODSUCKERHEALING,0,1)))return status;
+            if(healing&&!c->simul&&(status=Combatheal(as,healed,VAR_BLOODSUCKERHEALING,0,1)))
+              return status;
           }
           if(card_run&&c->bloodsucker)
             card_call_rider(CARD_RIDER_BLOOD_SUCKER,sucked?VAR_BLOODSUCKERDAMAGE:0,w*p);
-          if((status=call_add(&kernel.out,kind,healed,card_run?dp->undead:0,p)))return status;
+          if((status=call_add(&kernel.out,part==CALL_HEALS?zero:kind,
+            healed,card_run?dp->undead:0,p)))return status;
         }
       }
     }
@@ -727,7 +744,7 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,StrikeTable *t,
     int32_t to=1-chain;
     double *src=kernel.chain[chain].at,*dst=kernel.chain[to].at;
     for(int64_t i=0;i<width*tops;i++)dst[i]=0;
-    if(reached)for(int64_t i=0;i<tops;i++){
+    if(reached&&targets)for(int64_t i=0;i<tops;i++){
       // Index 0's transitions are the row's own; index i's the table's from front figure i - 1.
       const StrikeTransitions *from=i?&t->trans:&kernel.row_trans;
       int32_t begin=i?t->start.at[i-1]:0,end=i?t->start.at[i]:row_count;
@@ -757,7 +774,7 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,StrikeTable *t,
           DrainPath step=*dp;
           step.undead+=m;
           step.probability*=words_probability(words);
-          if(!c->simul&&(status=Combatheal(as,step.attacker,m,1,0)))return status;
+          if(healing&&!c->simul&&(status=Combatheal(as,step.attacker,m,1,0)))return status;
           int32_t found=-1;
           for(int32_t e=0;e<next_count&&found<0;e++){
             const DrainPath *o=&kernel.drain[next].at[e];

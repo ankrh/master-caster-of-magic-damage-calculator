@@ -89,7 +89,8 @@ typedef struct { double probability,below,moment,above; } TotalBin;
 
 // A build cache (native/frontier_steps.c): each distinct key, CACHE_KEY_WORDS words of what its
 // build reads and zero elsewhere, names the `count` results from `start` of its build's pool; in
-// the strike cache the index + 1 of their totals (strike_totals), each 0 until it is made, and on
+// the strike cache the index + 1 of their totals (outcomes_totals: DOS strike_totals, Caster
+// damage_part_loss), each 0 until it is made, and on
 // the card's run the index + 1 of their rider captures, made with the entry; and in the heal cache
 // the index + 1 of its drain groups without and with A's Haste repeat (drain_groups,
 // native/terminal.c), each 0 until it is made. The

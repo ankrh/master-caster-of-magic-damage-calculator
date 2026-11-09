@@ -599,44 +599,9 @@ static SolveStatus strike_totals(const FrontierPhase *p,int hp,const int64_t *ta
   SolveStatus status=strike_entry(p,hp,target,figures*repeats,figures>0?repeats:0,&index);
   if(status)return status;
   CacheEntry *entry=&scratch.strike_cache.entries.at[index];
-  if(entry->totals){*totals=scratch.totals.at[entry->totals-1];return SOLVE_OK;}
-  const FrontierOutcome *outcomes=scratch.strike_pool.at+entry->start;
-  StrikeTotals made={0};
-  int64_t high=0;
-  int any=0;
-  for(int32_t n=0;n<entry->count;n++)if(outcomes[n].probability>0){
-    const int64_t *kind=outcomes[n].kind;
-    int64_t total=outcome_total(kind);
-    if(!any||total<made.low)made.low=total;
-    if(!any||total>high)high=total;
-    for(int i=0;i<FRONTIER_OUTCOME_KINDS;i++){
-      if(!any||kind[i]<made.kind_min[i])made.kind_min[i]=kind[i];
-      if(!any||kind[i]>made.kind_max[i])made.kind_max[i]=kind[i];
-    }
-    any=1;
-  }
-  if(!any)return SOLVE_INVALID_OUTCOME;
-  if(high-made.low+1>INT32_MAX)return SOLVE_CAPACITY;
-  made.width=(int32_t)(high-made.low+1);
-  made.bins=scratch.total_bin_count;
-  if((status=buffer_fit(scratch.total_bins,(int64_t)made.bins+made.width))||
-    (status=buffer_fit(scratch.totals,(int64_t)scratch.totals_count+1)))return status;
-  TotalBin *bins=scratch.total_bins.at+made.bins;
-  for(int32_t i=0;i<made.width;i++)bins[i]=(TotalBin){0,0,0,0};
-  for(int32_t n=0;n<entry->count;n++)if(outcomes[n].probability>0){
-    const int64_t *kind=outcomes[n].kind;
-    bins[outcome_total(kind)-made.low].probability+=outcomes[n].probability;
-  }
-  double below=0,moment=0,above=0;
-  for(int32_t i=0;i<made.width;i++){
-    below+=bins[i].probability;moment+=bins[i].probability*(double)(made.low+i);
-    bins[i].below=below;bins[i].moment=moment;
-  }
-  for(int32_t i=made.width-1;i>=0;i--){bins[i].above=above;above+=bins[i].probability;}
-  scratch.total_bin_count=made.bins+made.width;
-  scratch.totals.at[scratch.totals_count]=made;
-  entry->totals=++scratch.totals_count;
-  *totals=made;
+  if(!entry->totals&&(status=outcomes_totals(scratch.strike_pool.at+entry->start,entry->count,
+    &entry->totals)))return status;
+  *totals=scratch.totals.at[entry->totals-1];
   return SOLVE_OK;
 }
 

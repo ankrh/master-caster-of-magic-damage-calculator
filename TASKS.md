@@ -17,14 +17,13 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Row 1 is performance and 2–4 polish the port.
+Rows 1–3 polish the port.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F875** | CoM2 matrix cost of Haste with Life Steal. Category: other. |
-| 2 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 3 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 4 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 1 | **F862** | CoM2 control descriptions. Category: documentation. |
+| 2 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
+| 3 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
 
 ### Later: Warlord
 
@@ -176,14 +175,6 @@ effect; citations are under `Reference docs/Caster binary/`.
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
   Create Outpost and Dark Force are custom-card abilities; Caster states `Caster=20`.
 - No saved-state migrations: a retired value stops restoring.
-
-## F875 — CoM2 Haste with Life Steal in the matrix
-
-Approved 2026-10-28 by the user in conversation. Category: **other**. After the kernel cache and
-the means terminal, the melee matrix with Haste on both takes about 17 s (CoM 1: 1.5 s), nearly
-all of it Life Steal attackers (Death Knights, Wraiths): each heal state after the first strike
-is its own key for the Haste repeat. Measure first whether storing each repeat entry's damage and
-heal marginals separately, or narrowing the frontier rows to the words later steps read, pays.
 
 ## F887 — "no effect" marks on ignored Weapon and Armor
 

@@ -444,6 +444,9 @@ static SolveStatus card_book(int target,int64_t damage,int64_t entry,double p);
 // The means' fold of a final record pair (native/caster/terminal.c): `next`, made from the current
 // bank's row `row` with probability `p` by the plan's last step, weighed into each side's mean.
 static SolveStatus click_fold(const FrontierRow *row,const FrontierRow *next,double p);
+// The means' fold of the held exchange's counterattack `s` on the row `row`, B striking with
+// `figs` figures (native/caster/terminal.c).
+static SolveStatus held_counter_fold(const CasterStep *s,const FrontierRow *row,int64_t figs);
 
 // Keeps `next`, made from the current bank's row `row` with probability `p`, in bank `dst`: on the
 // means' run with the row's probability times `p`, and on the card's with the row's histories
@@ -484,8 +487,12 @@ static SolveStatus click_deal(FrontierRow *row,int side,const int64_t *kind){
 // `DamageSpell` reads it, and where the call heals (call_heals) the attacker's words `Combatheal`
 // reads; `*outcomes` then holds until the pool next grows, and `*outcomes - kernel.pool.at` for
 // the run. The card's run tallies each row's call into the card sink, so it keeps none.
-static SolveStatus click_call_outcomes(const CasterStep *s,const int64_t *attacker,
-  const int64_t *target,int64_t figs,const CallOutcome **outcomes,int32_t *count){
+// click_call_part makes the part `part` (CALL_*, ApplyAttack_outcomes) of them on the means' run:
+// the damage alone is keyed without the attacker's words, and the heals alone without the target's
+// where they do not read it. `*entry` is its strike cache entry's index, -1 on the card's run.
+static SolveStatus click_call_part(const CasterStep *s,const int64_t *attacker,
+  const int64_t *target,int64_t figs,int part,const CallOutcome **outcomes,int32_t *count,
+  int32_t *entry){
   const int32_t k=(int32_t)(s-click_plan.step);
   const ApplyAttackCall *c=&s->call;
   SolveStatus status;
@@ -496,28 +503,40 @@ static SolveStatus click_call_outcomes(const CasterStep *s,const int64_t *attack
     if(TopFigureDamage(s->ts,target,&top))return SOLVE_NATIVE_GAP;
     if((c->death_gaze||c->stoning_gaze||c->immolation)&&LivingFigures(s->ts,target,&living))
       return SOLVE_NATIVE_GAP;
-    key[0]=k;key[1]=figs;key[2]=top;key[3]=living;
-    if(call_heals(c)){
+    key[0]=k;key[1]=figs;key[8]=part;
+    if(part!=CALL_HEALS||c->bloodsucker){key[2]=top;key[3]=living;}
+    if(call_heals(c)&&part!=CALL_DAMAGE){
       key[4]=attacker[ROW_Totaldamage];key[5]=attacker[ROW_Irrecoverabledamage];
       key[6]=attacker[ROW_Undeaddamage];key[7]=attacker[ROW_bonushp];
     }
     const CacheEntry *kept=cache_find(&scratch.strike_cache,key);
-    if(kept){*outcomes=kernel.pool.at+kept->start;*count=kept->count;return SOLVE_OK;}
+    if(kept){
+      *outcomes=kernel.pool.at+kept->start;*count=kept->count;
+      *entry=(int32_t)(kept-scratch.strike_cache.entries.at);
+      return SOLVE_OK;
+    }
   }
+  *entry=-1;
   const FrontierOutcome *immolation=0;
   int32_t immolation_count=0;
   if(c->immolation&&figs>0&&(status=DamageSpell_outcomes(&s->spell,s->ts,target,
     &immolation,&immolation_count)))return status;
   if((status=ApplyAttack_outcomes(c,&kernel.table[k],s->as,attacker,s->ts,target,figs,
-    immolation,immolation_count,outcomes,count)))return status;
+    immolation,immolation_count,part,outcomes,count)))return status;
   if(!cached)return SOLVE_OK;
   const int32_t start=kernel.pool_count;
   if((status=buffer_fit(kernel.pool,(int64_t)start+*count)))return status;
   for(int32_t n=0;n<*count;n++)kernel.pool.at[start+n]=(*outcomes)[n];
   kernel.pool_count=start+*count;
+  *entry=scratch.strike_cache.count;
   if((status=cache_add(&scratch.strike_cache,key,start,*count)))return status;
   *outcomes=kernel.pool.at+start;
   return SOLVE_OK;
+}
+static SolveStatus click_call_outcomes(const CasterStep *s,const int64_t *attacker,
+  const int64_t *target,int64_t figs,const CallOutcome **outcomes,int32_t *count){
+  int32_t entry;
+  return click_call_part(s,attacker,target,figs,CALL_JOINT,outcomes,count,&entry);
 }
 
 // Step `s` on the row `row`, into bank `dst`, or folded into the means where `dst` is negative
@@ -592,6 +611,7 @@ static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst)
   }
   // The counterattack writes none of B's record here (click_exchange_held).
   if(viewed&&s->kind==CSTEP_COUNTER&&call_heals(&s->call))return SOLVE_INVALID_DESCRIPTOR;
+  if(dst<0&&s->kind==CSTEP_COUNTER&&s->held)return held_counter_fold(s,row,figs);
   const CallOutcome *outcomes;
   if((status=click_call_outcomes(s,attacker,target,figs,&outcomes,&count)))return status;
   const int64_t healer_before=frontier.card?card_heal_hp(s->as,attacker):0;

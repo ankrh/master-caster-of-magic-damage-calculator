@@ -27,6 +27,46 @@ static SolveStatus strike_kept(int32_t index,const FrontierOutcome **outcomes,in
   *outcomes=scratch.strike_pool.at+kept->start;*count=kept->count;
   return SOLVE_OK;
 }
+// The totals of the `count` outcomes `outcomes` (StrikeTotals), their bins appended to
+// scratch.total_bins and the totals to scratch.totals, whose index + 1 is `*index`;
+// SOLVE_INVALID_OUTCOME where no outcome has nonzero probability.
+static SolveStatus outcomes_totals(const FrontierOutcome *outcomes,int32_t count,int32_t *index){
+  StrikeTotals made={0};
+  int64_t high=0;
+  int any=0;
+  for(int32_t n=0;n<count;n++)if(outcomes[n].probability>0){
+    const int64_t *kind=outcomes[n].kind;
+    int64_t total=outcome_total(kind);
+    if(!any||total<made.low)made.low=total;
+    if(!any||total>high)high=total;
+    for(int i=0;i<FRONTIER_OUTCOME_KINDS;i++){
+      if(!any||kind[i]<made.kind_min[i])made.kind_min[i]=kind[i];
+      if(!any||kind[i]>made.kind_max[i])made.kind_max[i]=kind[i];
+    }
+    any=1;
+  }
+  if(!any)return SOLVE_INVALID_OUTCOME;
+  if(high-made.low+1>INT32_MAX)return SOLVE_CAPACITY;
+  made.width=(int32_t)(high-made.low+1);
+  made.bins=scratch.total_bin_count;
+  SolveStatus status;
+  if((status=buffer_fit(scratch.total_bins,(int64_t)made.bins+made.width))||
+    (status=buffer_fit(scratch.totals,(int64_t)scratch.totals_count+1)))return status;
+  TotalBin *bins=scratch.total_bins.at+made.bins;
+  for(int32_t i=0;i<made.width;i++)bins[i]=(TotalBin){0,0,0,0};
+  for(int32_t n=0;n<count;n++)if(outcomes[n].probability>0)
+    bins[outcome_total(outcomes[n].kind)-made.low].probability+=outcomes[n].probability;
+  double below=0,moment=0,above=0;
+  for(int32_t i=0;i<made.width;i++){
+    below+=bins[i].probability;moment+=bins[i].probability*(double)(made.low+i);
+    bins[i].below=below;bins[i].moment=moment;
+  }
+  for(int32_t i=made.width-1;i>=0;i--){bins[i].above=above;above+=bins[i].probability;}
+  scratch.total_bin_count=made.bins+made.width;
+  scratch.totals.at[scratch.totals_count]=made;
+  *index=++scratch.totals_count;
+  return SOLVE_OK;
+}
 // One outcome's work in the exchange, which polls the deadline every 4096.
 static SolveStatus exchange_work(void){
   return (++frontier.add_work&4095)==0&&frontier_deadline_hit()?SOLVE_DEADLINE:SOLVE_OK;
