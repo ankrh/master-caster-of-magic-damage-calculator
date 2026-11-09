@@ -69,7 +69,7 @@ protocol's own admission and effect. A request may also be:
     "animated_dead": the return's overland `EncAnimated` and `EncUndead` stores ($5CD41B,
         $5CD44B, F856.1.evidence.md), then `RecalculateUnit`; admitted where `GetReviveTargets`'
         candidate tests ($5BF2EC..$5BF3B0, as `revive_candidate_refusal` reads them) admit the unit
-        for the human, player 0, on its records at this stage.
+        on its records at this stage, the Magic Immunity test with no waiver (see below).
     "experience": the unit's "experience" statement, after a Werewolves card's conversion.
     "summon": the combat summon "spell" of the caster's side (CLAUDE.md, Rulings: Combat
         Summoned): `SpellInvalidConditions`, then the placement square, then
@@ -89,6 +89,10 @@ protocol's own admission and effect. A request may also be:
   inner, on the caster's half (not x > 11 for the defender, not x < 13 for the attacker) that
   `@Combat@Isvalidcombattile` admits and `ValidCombatSpellTarget(sp, x, y)` returns 0 or more for,
   stored in `SpellTargetX`/`SpellTargetY`.
+
+DEVIATION, CLAUDE.md's deviation that Magic Immune units are not animated: `GetReviveTargets`'
+test of a calculated owner literally 0 ($5BF382..$5BF390), which waives its Magic Immunity test,
+is skipped, so the Magic Immunity test runs for every owner.
 
 CONVENTION, CLAUDE.md's Ruling that a curse's caster is taken to have been able to target it:
 `@Combat@Cansee(w, u)` ($5B0C30) returns True without running.
@@ -140,6 +144,9 @@ ICS_COST = (0x5CC4E3, 0x5CCA38)
 ICS_COUNTERS = (0x5CCA72, 0x5CD05C)
 DEMON_LORD_TEST = (0x5CC204, 0x5CC247)
 SEAWORTHY_STACK_RESULT = 0x5F2AAE  # `Checkfordrowning`, after `SeaworthyStack` at $5F2AA9
+# `GetReviveTargets`' test of a calculated owner literally 0, which waives Animate Dead's Magic
+# Immunity test (`je $5BF3C0` at $5BF390), and the Magic Immunity test it skips to.
+REVIVE_OWNER_ZERO = (0x5BF382, 0x5BF392)
 ENC_UNDEAD = 5                 # MASTER.CAS `EncUndead`
 ENC_ANIMATED = 50              # MASTER.CAS `EncAnimated`
 SP_ANIMATE_DEAD = 195
@@ -161,6 +168,10 @@ class PreparationOracle(co.Oracle):
         # CLAUDE.md, Rulings: the card's unit on water stands in a seaworthy stack.
         self.hook(SEAWORTHY_STACK_RESULT, lambda uc, *a: uc.reg_write(
             UC_X86_REG_EAX, (uc.reg_read(UC_X86_REG_EAX) & ~0xFF) | 1))
+        # CLAUDE.md, Deliberate deviations: Magic Immune units are not animated, whichever side
+        # owns them; `GetReviveTargets` runs its Magic Immunity test for an owner 0 too.
+        self.hook(REVIVE_OWNER_ZERO[0], lambda uc, *a: uc.reg_write(UC_X86_REG_EIP,
+                                                                   REVIVE_OWNER_ZERO[1]))
         self.summoned = None
         self.returned = set()
         self.saved_sections = {}
@@ -378,7 +389,6 @@ class PreparationOracle(co.Oracle):
             refusal = ('$5BF2EC hero' if co.read_field(m, c, 'ishero')
                        else '$5BF31E combat summoned' if co.read_field(m, b, 'combatsummoned')
                        else '$5BF350 Undead' if co.read_field(m, c, 'EnchantmentFlags').get(ENC_UNDEAD)
-                       else None if co.read_field(m, c, 'owner') == 0
                        else '$5BF3B0 Magic Immune' if co.read_field(m, c, 'magicimmunity') else None)
             if refusal:
                 cast['refused'] = refusal

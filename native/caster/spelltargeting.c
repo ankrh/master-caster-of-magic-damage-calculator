@@ -82,8 +82,10 @@ static int HasGlobalEnchantment(CasterEngineState *g,int64_t w,int64_t ge){
 // `GetReviveTargets`' tests of spell `sp` on the unit `i` after its `incombat`, `dead` and
 // `irrecoverable` tests ($005BF255..$005BF3BE): for Raise Dead not calculated Fantastic and of
 // calculated owner `w`, for Animate Dead not a calculated hero, not combat-summoned, not calculated
-// Undead and of calculated owner 0, the literal, or not calculated Magic Immune. The address of the
-// test that refuses the unit, 0 where it is listed.
+// Undead and not calculated Magic Immune. The game waives the Magic Immunity test for a unit of
+// calculated owner 0, the literal ($005BF382); the port does not, so that no result depends on
+// which side is the human (CLAUDE.md, *Deliberate deviations*: Magic Immune units are not
+// animated). The address of the test that refuses the unit, 0 where it is listed.
 static int64_t revive_candidate_refusal(CasterEngineState *g,int64_t i,int64_t w,int64_t sp){
   const Rec_BaseUnits *b=base_unit(g,i);
   const Rec_Units *c=calc_unit(g,i);
@@ -96,7 +98,6 @@ static int64_t revive_candidate_refusal(CasterEngineState *g,int64_t i,int64_t w
   if(c->ishero)return 0x005BF2EC;                               // $005BF2EC
   if(b->combatsummoned)return 0x005BF31E;                       // $005BF31E
   if(c->EnchantmentFlags[ENC_UNDEAD-1])return 0x005BF350;       // $005BF350
-  if(c->owner==0)return 0;                                      // $005BF382
   if(c->magicimmunity)return 0x005BF3B0;                        // $005BF3B0
   return 0;
 }

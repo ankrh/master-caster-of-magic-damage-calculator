@@ -1525,6 +1525,13 @@ definePresets({
     b: { def:0, hp:10, abilities: { enchantment_magicImmunity: true, guardianWind: true, flameBlade: true, enchantment_immolation: true, holyWeapon: true, trueSight: true, resistMagic: true, resistElements: true, elementalArmor: true, bless: true, holyArmor: true, invulnerability: true, ironSkin: true, lionheart: true, heroism: true, enchantment_invisibility: true, enchantment_waterWalking: true, wraithForm: true, enchantment_fear: true, endurance: true, bloodLust: true, landLinking: true, focusMagic: true, spellLock: true, undead: true, animatedEarlier: true, ccDefense: true, ccFireBreath: true, raiseDead: true, animated: true, haste: true, mysticSurge: true, exaltation: true, prayer: true, highPrayer: true, blur: true, blazingMarch: true, supremeLight: true, massInvisibility: true, webbed: true, blackPrayer: true, terror: true, mindStorm: true, warpResist: true, weakness: true, blackSleep: true, shatter: true, vertigo: true, warpAttack: true, warpDefense: true } },
     expected: { dmgToA: 9.448, sdDmgToA: 1.085, dmgToB: 0, sdDmgToB: 0.000, regDmgToA: 10.997, sdRegDmgToA: 2.470 },
   },
+  animatedMagicImmuneAttackerRefusedCoM2: {
+    desc: "CoM2 Animate Dead on a card A unit made Magic Immune by an overland Magic Immunity. The game waives `GetReviveTargets`' Magic Immunity test for a unit of owner 0 ($005BF382), which would admit it on card A only; by the deviation on Magic Immune units (CLAUDE.md) the test runs for every owner, so the return is refused at $005BF3B0 on either card. The unit keeps its 1 thrown: 1.0 at 100% against no defense, against 2.0 animated (animatedBreathBonusCoM2). The record oracle (tools/caster_records_compare.js) and the attack instrument (tools/caster_attack_compare.js) agree (enumerated), the oracle with the deviation stated.",
+    version: V_COM2,
+    a: { atk:0, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10, abilities: { enchantment_magicImmunity: true, animated: true } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
   animatedBreathBonusCoM2: {
     desc: 'Animated grants +1 thrown strength in CoM2: 1 thrown → 2, 100% hit vs 0 def → 2.0, against 1.0 without it. Base melee is 0 so the thrown channel is measured alone, and the defender holds 10 hit points: at the earlier 1 melee against a 2 HP defender the pool clipped 3 to 2 and printed the same 2.0 with the bonus removed.',
     version: V_COM2,

@@ -214,6 +214,7 @@ const TEST_TREE = [
           'animatedAttackAndToHitCoM',
           'animatedBypassesWeaponImmunityCoM',
           'animatedBreathBonusCoM2',
+          'animatedMagicImmuneAttackerRefusedCoM2',
           'animatedDoomGazeUnchangedCoM2',
           'animatedGrantsWeaponImmunityCoM',
           'animatedEarlierCrusadeLevelDroppedCoM1',
