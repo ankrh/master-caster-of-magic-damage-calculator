@@ -266,13 +266,7 @@ function collectGlobals() {
     if (!control) throw new Error(`collectGlobals: the page has no control '${field.key}'.`);
     globals[field.key] = field.type === 'bool' ? control.checked : control.value;
   }
-  const perSide = { a: {}, b: {} };
-  for (const def of crossSideEnchantmentDefs()) {
-    for (const side of ['a', 'b']) {
-      perSide[side][def.key] = !!getAbilityControlValue(side, def);
-    }
-  }
-  return { ...globals, perSide };
+  return { ...globals, perSide: crossSidePerSide(getAbilityControlValue) };
 }
 
 // The values a card writes, by control id, without touching controls: the writer below writes

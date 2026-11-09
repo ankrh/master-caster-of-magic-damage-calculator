@@ -50,6 +50,21 @@ function crossSideEnchantmentDefs() {
   return found;
 }
 
+// The globals' `perSide`: for each side, each cross-side enchantment's key, held where
+// `held(side, def)` is truthy.
+function crossSidePerSide(held) {
+  const perSide = { a: {}, b: {} };
+  for (const def of crossSideEnchantmentDefs()) {
+    for (const side of ['a', 'b']) perSide[side][def.key] = !!held(side, def);
+  }
+  return perSide;
+}
+
+// The `perSide` the card states `states` hold on their panels.
+function cardStatesPerSide(states) {
+  return crossSidePerSide((side, def) => states[side].abilities[cardStateAbilityUiKey(def)]);
+}
+
 // --- Unit identity ---
 //
 // What a card states about which unit it is: the roster template and hero-type ids where a
@@ -1240,19 +1255,13 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
 // them, and `preset.eternalNight` has already been written into the owning side's abilities by the
 // caller below.
 function presetGlobals(preset, version, states) {
-  const perSide = { a: {}, b: {} };
-  for (const def of crossSideEnchantmentDefs()) {
-    for (const side of ['a', 'b']) {
-      perSide[side][def.key] = !!states[side].abilities[cardStateAbilityUiKey(def)];
-    }
-  }
   const globals = { version };
   for (const field of GLOBAL_FIELDS) {
     const stated = preset[field.key];
     globals[field.key] = presetFieldValue(field,
       stated === undefined ? fieldOffValue(field) : stated, `Preset globals for ${version}`);
   }
-  return { ...globals, perSide };
+  return { ...globals, perSide: cardStatesPerSide(states) };
 }
 
 // The side an `eternalNight` fixture names. The page reads the token as a two-valued one — the

@@ -7,7 +7,7 @@
 // The handler runs after the core imports, so it uses the same resolution and moment helpers
 // as the calculator. Unsupported and refused clicks and invalid matchups have no number; a refusal
 // returns the engine's explanation for the cell tooltip and its group for the rankings
-// (DOS_REFUSAL_RANKING), and an invalid matchup its statements (`invalid`), whether a row's
+// (NATIVE_REFUSAL_RANKING), and an invalid matchup its statements (`invalid`), whether a row's
 // preparation or the click states it. Every engine routine it calls is its version's engine's
 // (`engineRoutines`, `engines.js`).
 // A computed cell also returns the two sides' mean damage and remaining HP behind its number

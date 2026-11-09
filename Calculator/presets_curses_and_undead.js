@@ -2324,11 +2324,9 @@ definePresets({
     a: { figs:1, atk:0, modernAttacks: { ranged: { strength:5, type:'magic' } }, hitChance:70, hp:20,
       abilities: { supremeLight: true, mindStorm: true } },
     b: { figs:1, atk:0, def:0, toBlkMod:70, hp:20 },
-    // The tick is the measuring instrument: the emptied Ranged field carries no conventional
-    // ranged attack, and the expected 0 assumes the engine's click then makes the melee exchange.
-    // Let the +2 land on the emptied field and the volley fires for 2, which is the regression
-    // this fixture exists to catch. CoM2's click is not ported, so the fallback is unverified
-    // until it is.
+    // The tick is the measuring instrument: the click is ranged, and the volley of
+    // the emptied Ranged field deals 0. Let the +2 land on the emptied field and the volley fires
+    // for 2, which is the regression this fixture exists to catch.
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {

@@ -27,6 +27,13 @@ const NATIVE_STATUS = Object.freeze({
     INVALID_DESCRIPTOR: 4, DEADLINE: 5 }),
 });
 
+// The matrix rankings' groups of a refused attack (ui_matrix.js), which each engine's refusal
+// sites state (DOS_CLICK_SITES, `dos_sites.js`; CASTER_CLICK_REFUSALS, `caster_card.js`): the
+// attacker cannot attack any defender, a loss in the attacker's ranking only; and the defender
+// cannot be hit, a loss for the attacker and a win for the defender. An invalid matchup counts in
+// neither ranking.
+const NATIVE_REFUSAL_RANKING = Object.freeze({ ATTACKER: 'attacker', DEFENDER: 'defender' });
+
 // --- The layout tool ---
 //
 // Each struct is declared once: tools/build_native.js generates its C struct from the

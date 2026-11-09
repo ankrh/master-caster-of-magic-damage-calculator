@@ -80,10 +80,6 @@ static SolveStatus card_book(int target,int64_t damage,int64_t entry,double p){
 }
 
 // --- Riders ---
-
-static int card_rider_dist(int record,int source,int key){
-  return CARD_DIST_RIDER+(2*record+source)*CARD_RIDER_COUNT+key;
-}
 // Rider `key` of the call the kernel runs, of `value` at probability `weight`, into the open
 // record's riders of the call's attacking side, which it marks placed.
 static void card_call_rider(int key,int64_t value,double weight){
@@ -92,22 +88,6 @@ static void card_call_rider(int key,int64_t value,double weight){
   if(!(weight>0))return;
   if(card_add(card_rider_dist(record,card_call.as,key),value,weight))
     HALT("card_call_rider: a rider's distribution cannot grow.");
-}
-// Each placed rider's mass on the rows that did not make its strike, at 0.
-static SolveStatus card_riders_finish(void){
-  for(int record=0;record<card.phase_count;record++)for(int source=0;source<2;source++)
-    for(int key=0;key<CARD_RIDER_COUNT;key++)
-      if(card.rider_present[2*record+source]>>key&1){
-        int index=card_rider_dist(record,source,key);
-        const CardDist *d=&card.dist[index];
-        double total=0;
-        for(int32_t i=0;i<d->count;i++)total+=d->bins.at[i];
-        if(1-total>1e-12){
-          SolveStatus status=card_add(index,0,1-total);
-          if(status)return status;
-        }
-      }
-  return SOLVE_OK;
 }
 
 // --- The final records ---

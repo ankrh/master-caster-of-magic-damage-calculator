@@ -20,9 +20,6 @@
 static uint32_t card_present(const FrontierPhase *p,const int64_t *target){
   return p->riders&~(target[REC_CUR_FIGURES]>0?0u:1u<<CARD_RIDER_IMMOLATION);
 }
-static int card_rider_dist(int record,int source,int key){
-  return CARD_DIST_RIDER+(2*record+source)*CARD_RIDER_COUNT+key;
-}
 // The captured target riders `present` of a strike by `source`, of probability `weight`, into the
 // open record, which they mark placed; with `pair`, each the sum of the kept first strike's
 // (capture_keep) and the capture's. Life Steal's riders are its heal paths' (card_rider_heal).
@@ -71,22 +68,6 @@ static SolveStatus card_rider_heal(int source,uint32_t present,const int64_t *st
   SolveStatus status=card_add(card_rider_dist(record,source,CARD_RIDER_LIFE_STEAL),raw,weight);
   return status?status:card_add(card_rider_dist(record,source,CARD_RIDER_LIFE_STEAL_HEAL),
     healed-entry,weight);
-}
-// Each placed rider's mass on the rows that did not make its strike, at 0.
-static SolveStatus card_riders_finish(void){
-  for(int record=0;record<card.phase_count;record++)for(int source=0;source<2;source++)
-    for(int key=0;key<CARD_RIDER_COUNT;key++)
-      if(card.rider_present[2*record+source]>>key&1){
-        int index=card_rider_dist(record,source,key);
-        const CardDist *d=&card.dist[index];
-        double total=0;
-        for(int32_t i=0;i<d->count;i++)total+=d->bins.at[i];
-        if(1-total>1e-12){
-          SolveStatus status=card_add(index,0,1-total);
-          if(status)return status;
-        }
-      }
-  return SOLVE_OK;
 }
 
 // A final record of `side` (SIDE_WORDS words: the record and its pending damage) of probability

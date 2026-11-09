@@ -241,20 +241,22 @@ function leadFigureRemainingHp(remHP, perFig, figs) {
 // band is two columns rather than one wrapping run, and a side with no riders still holds its
 // column so the other stays under its own unit. `sides` is the result's (`result.sides`).
 // The band opens and closes under its caption, closed until the reader opens it; it stays open
-// for its phase kind (`openRiderBands`) across the renders that follow.
-function renderRiderPanels(container, row, riders, sides) {
+// across the renders that follow for the phase of its kind at its place `index` in the click
+// (`openRiderBands`), so two phases of one kind open and close apart.
+function renderRiderPanels(container, row, index, riders, sides) {
   if (!riders || !riders.length) return;
 
+  const bandKey = `${index}:${row.kind}`;
   const band = document.createElement('details');
   band.className = 'breakdown-rider-band';
-  band.open = openRiderBands.has(row.kind);
+  band.open = openRiderBands.has(bandKey);
   container.appendChild(band);
   band.addEventListener('toggle', () => {
     if (band.open) {
-      openRiderBands.add(row.kind);
+      openRiderBands.add(bandKey);
       for (const panel of band.querySelectorAll('.rider-panel')) settleDistScroll(panel);
     } else {
-      openRiderBands.delete(row.kind);
+      openRiderBands.delete(bandKey);
     }
   });
 
@@ -336,8 +338,8 @@ function renderRiderPanels(container, row, riders, sides) {
   }
 }
 
-// The phase kinds whose rider band the reader has opened (`renderRiderPanels`). View state, not
-// calculator state: it is not saved.
+// The phases, each its place in the click and its kind, whose rider band the reader has opened
+// (`renderRiderPanels`). View state, not calculator state: it is not saved.
 const openRiderBands = new Set();
 
 // The phase rows of the card result `result` (`dosNativeCardResult`, `dos_card.js`), each label
@@ -410,7 +412,7 @@ function renderBreakdownGrid(result) {
       };
       sidePanel(panelA, 'Mean damage to attacker', 'a');
       sidePanel(panelB, 'Mean damage to defender', 'b');
-      renderRiderPanels(row, phase, phase.riders, sides);
+      renderRiderPanels(row, phase, i, phase.riders, sides);
     }
   }
 }
@@ -430,7 +432,7 @@ function renderRangedRiderGrid(grid, phase, sides) {
   row.className = 'breakdown-phase-row first-phase';
   grid.appendChild(row);
 
-  renderRiderPanels(row, phase, phase.riders, sides);
+  renderRiderPanels(row, phase, 0, phase.riders, sides);
 }
 
 // What the three damage categories are worth to a reader is their proportions, not their

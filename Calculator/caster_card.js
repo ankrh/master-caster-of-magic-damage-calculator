@@ -17,12 +17,12 @@ const CASTER_CLICK_STATUS = Object.freeze({ REFUSED: 1, ADMITTED: 2 });
 
 // The engine tests the click's admission refuses at (native/caster/click.c), by address: each the
 // routine that makes it, and why, in plain words, with the matrix rankings' group of the refused
-// attack (`ranking`, DOS_REFUSAL_RANKING); or, for `CheckCombatEnd`, the invalid matchup combat
+// attack (`ranking`, NATIVE_REFUSAL_RANKING); or, for `CheckCombatEnd`, the invalid matchup combat
 // entry cannot construct (CLAUDE.md, *Rulings*). Below every address, the refusals a Ruling or a
 // deviation makes at no engine test (`CLICK_SITE_*`), each an invalid matchup with the rule it
 // follows (`rule`).
 const CASTER_CLICK_REFUSALS = (() => {
-  const { ATTACKER, DEFENDER } = DOS_REFUSAL_RANKING;
+  const { ATTACKER, DEFENDER } = NATIVE_REFUSAL_RANKING;
   return Object.freeze({
     1: { test: 'Sailing with a stated city', rule: 'A deliberate deviation: Sailing with a '
       + 'stated city refuses the matchup (CLAUDE.md, deliberate deviations).',

@@ -263,11 +263,10 @@ function matrixGlobals(matrixMode, version) {
         : matrixGlobalValue(field.key);
     globals[field.key] = fieldControlValue(field, value);
   }
-  const perSide = { a: {}, b: {} };
-  for (const def of crossSideEnchantmentDefs()) {
-    for (const side of ['a', 'b']) perSide[side][def.key] = matrixHasActiveEnchantment(side, def.key);
-  }
-  return { ...globals, perSide };
+  return {
+    ...globals,
+    perSide: crossSidePerSide((side, def) => matrixHasActiveEnchantment(side, def.key)),
+  };
 }
 
 // One roster row's card state: the card's own roster statement, over the matrix's own settings.
@@ -564,14 +563,14 @@ async function matrixPrepareRows(groups, context, workers, run, engine) {
 
 // A cell the port does not execute, an invalid matchup and a refused attack have no ratio. An
 // invalid matchup (`invalid`) counts in neither ranking. The rankings read a refused attack by its
-// group (`refusalRanking`, DOS_REFUSAL_RANKING): one whose attacker cannot attack any defender is
+// group (`refusalRanking`, NATIVE_REFUSAL_RANKING): one whose attacker cannot attack any defender is
 // a loss in the attacker's ranking only; one whose defender cannot be hit is a loss for the
 // attacker and a win for the defender. A unit with no counted cell has no sort key, and sorts
 // after every unit that has one.
 const matrixCellCounted = (cell, groups) => !cell.invalid
   && (!cell.refused || groups.includes(cell.refusalRanking));
-const MATRIX_ATTACKER_COUNTS = [DOS_REFUSAL_RANKING.ATTACKER, DOS_REFUSAL_RANKING.DEFENDER];
-const MATRIX_DEFENDER_COUNTS = [DOS_REFUSAL_RANKING.DEFENDER];
+const MATRIX_ATTACKER_COUNTS = [NATIVE_REFUSAL_RANKING.ATTACKER, NATIVE_REFUSAL_RANKING.DEFENDER];
+const MATRIX_DEFENDER_COUNTS = [NATIVE_REFUSAL_RANKING.DEFENDER];
 
 function cappedLog10Ratio(value) {
   if (value <= 0) return -2;

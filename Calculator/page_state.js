@@ -39,13 +39,7 @@ function defaultMatrixState() {
 function pageStateGlobals(state) {
   const globals = { version: state.version };
   for (const field of GLOBAL_FIELDS) globals[field.key] = state.globals[field.key];
-  const perSide = { a: {}, b: {} };
-  for (const def of crossSideEnchantmentDefs()) {
-    for (const side of ['a', 'b']) {
-      perSide[side][def.key] = !!state[side].abilities[cardStateAbilityUiKey(def)];
-    }
-  }
-  return { ...globals, perSide };
+  return { ...globals, perSide: cardStatesPerSide(state) };
 }
 
 // A globals object's globals frame fields alone, without the version and `perSide`.

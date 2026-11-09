@@ -639,7 +639,7 @@ function main() {
     const [, routine, , address] = SITE_RE.exec(site);
     if (!casterSiteFiles(documents, routine, parseInt(address, 16)).length) {
       fail(`${where.join(', ')}: ${site}: no document under Reference docs/Caster binary/ names `
-        + `an extent holding 0x${address} beside ${routine} and annotates that address.`);
+        + `an extent holding ${address} beside ${routine} and annotates that address.`);
       continue;
     }
     resolved++;

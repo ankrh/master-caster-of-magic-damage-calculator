@@ -1,6 +1,6 @@
 // The solver core's card sink: the card's distributions, accumulated as the plan's phase sequence
 // (plan_run, native/plan.c) runs over the frontier in card mode, its phase and Cause Fear records,
-// and the rider captures (native/card_sink.c tallies them).
+// the riders' distributions, and the rider captures (native/card_sink.c tallies them).
 // Part of the engine module; included by native/engine.c, not compiled alone.
 // The frontier's steps call it where they book an outcome (frontier_expand), finish a bank that
 // ends a phase (card_destroyed, after frontier_finish), build a strike's components and draw its
@@ -97,6 +97,29 @@ static SolveStatus card_fear_phase(int kind,int open){
 static SolveStatus card_fear(int side,int64_t removed,double weight){
   if(card.fear_record<0||!(weight>0))return SOLVE_OK;
   return card_add(CARD_DIST_PHASE+2*card.fear_record+side,removed,weight);
+}
+
+// --- Riders ---
+// The distribution of rider `key` of side `source`'s strikes in record `record`, which the engine's
+// card sink fills and marks placed in card.rider_present.
+static int card_rider_dist(int record,int source,int key){
+  return CARD_DIST_RIDER+(2*record+source)*CARD_RIDER_COUNT+key;
+}
+// Each placed rider's mass on the rows that did not make its strike, at 0.
+static SolveStatus card_riders_finish(void){
+  for(int record=0;record<card.phase_count;record++)for(int source=0;source<2;source++)
+    for(int key=0;key<CARD_RIDER_COUNT;key++)
+      if(card.rider_present[2*record+source]>>key&1){
+        int index=card_rider_dist(record,source,key);
+        const CardDist *d=&card.dist[index];
+        double total=0;
+        for(int32_t i=0;i<d->count;i++)total+=d->bins.at[i];
+        if(1-total>1e-12){
+          SolveStatus status=card_add(index,0,1-total);
+          if(status)return status;
+        }
+      }
+  return SOLVE_OK;
 }
 
 // --- Rider captures ---

@@ -22,7 +22,7 @@ Rows 1–3 polish the port.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 2 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 2 | **F881** | The conversion order, declared in `COM2_REQUESTS` for CoM2 and `CONTROL_CONVERSIONS` for DOS: one home or two. Category: other. |
 | 3 | **F903** | CoM2 matrix: the remaining sampled Haste cells, Hydra against Life Steal defenders. Category: other. |
 
 ### Later: Warlord
@@ -179,17 +179,7 @@ effect; citations are under `Reference docs/Caster binary/`.
 ## F881 — CoM2 port cleanups
 
 Approved 2026-10-28 by the user in conversation. Category: **other**.
-- `card_riders_finish` is in both `native/card_sink.c` and `native/caster/card_sink.c`; move it
-  into `native/solver_core/card.c`, with the DOS digests.
-- `globals.perSide` is assembled in four near-identical places (`card_state.js` `presetGlobals`,
-  `page_state.js`, `ui_card.js`, `ui_matrix.js`).
-- `DOS_REFUSAL_RANKING` (`dos_sites.js`) is read by the Caster engine too; give it a neutral home.
 - CoM2's conversion order lives in `COM2_REQUESTS`, the DOS one in `CONTROL_CONVERSIONS`.
-- `tools/dos_diff_map.py` reads `native/` non-recursively; `port_site_audit` prints `0x0x` in
-  its failure message; `F276-source.evidence.md` and `F276-apotheosis.reconstruction.md` have no
-  row in the Caster binary README; the rider-band open state in `ui.js` is keyed by phase kind;
-  stale comments at `Calculator/presets_curses_and_undead.js` ("CoM2's click is not ported") and
-  `Calculator/caster_translate.js` ("prepares no unit yet").
 
 ## F903 — CoM2 matrix cells still sampled under Haste
 

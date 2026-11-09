@@ -8,8 +8,7 @@
 // **The support table.** Each version the Caster engine serves has one, below. It declares what
 // the port executes; an input outside it makes the translation return `unsupported` with the list
 // of what fell outside, rather than throw. A value that is not a value its control offers still
-// halts. A table whose `preparation` is false prepares no unit: the module's preparation runs into
-// a routine it does not port yet.
+// halts.
 //
 // Translation conventions — statements the card cannot make and the engine needs, each a choice
 // named here rather than a derivation:
@@ -329,7 +328,6 @@ function casterCustomSection(state, version) {
 // card and the matrix (casterClickSupported, `caster_card.js`).
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
-    preparation: true,
     requests: Object.freeze(['resistElements', 'elementalArmor', 'ironSkin', 'resistMagic',
       'guardianWind', 'enchantment_invisibility', 'enchantment_magicImmunity', 'trueSight', 'bless',
       'lionheart', 'invulnerability', 'enchantment_fear', 'enchantment_immolation', 'endurance',
@@ -954,13 +952,11 @@ function casterStatedWizards(version, globals) {
 // The preparation input of the card `state` on `side` under `context`
 // (casterCreatePreparationContext): `source`, CasterPreparation's members by name, the card's
 // own wizard entries joined with the globals'; or the reasons it is unsupported, the context's
-// and then the card's, with the table's own where it prepares no unit.
+// and then the card's.
 function casterPreparationInput(state, side, context) {
   if (!context.supported) return { supported: false, unsupported: context.unsupported };
-  const table = casterSupportTable(context.globals.version);
   const card = casterTranslateCard(state, context.globals.version, side);
-  const unsupported = [...context.globalsUnsupported, ...(card.supported ? [] : card.unsupported),
-    ...(table.preparation ? [] : [table.unprepared])];
+  const unsupported = [...context.globalsUnsupported, ...(card.supported ? [] : card.unsupported)];
   if (unsupported.length) return { supported: false, unsupported };
   const requests = casterOrderedRequests(card.requests, context.globals);
   const globals = card.source.globals.map((held, k) => (held || context.wizards[k] ? 1 : 0));

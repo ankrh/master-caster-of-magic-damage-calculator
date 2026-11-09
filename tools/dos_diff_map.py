@@ -12,7 +12,8 @@ Inputs it reads:
   annotations (and, for CP 1.60, its `160:` ones), split into spans at gaps over SPAN_GAP and
   widened by SPAN_TAIL past the last annotated statement (an annotation names a statement's first
   instruction);
-* `native/*.c` and `*.h`: their function names, and every five-digit hex literal they cite;
+* the DOS engine's sources, `native/**/*.c` and `*.h` outside `native/caster/`: their function
+  names, and every five-digit hex literal they cite;
 * the evidence files' five-digit hex literals, to name those citing a differing cluster;
 * the VROOMM overlay map (`tools/resolve_dos_overlays.py`): each overlay body and its exported
   entries in both builds;
@@ -326,20 +327,32 @@ def spans(addrs):
     return [(lo, hi + SPAN_TAIL) for lo, hi in out]
 
 
+def native_sources():
+    """The DOS engine's sources: every `.c` and `.h` under `native/` outside `native/caster/`, as
+    paths relative to `native/`, sorted."""
+    out = []
+    for directory, subdirs, files in os.walk(NATIVE):
+        rel = os.path.relpath(directory, NATIVE)
+        if rel == 'caster':
+            subdirs[:] = []
+            continue
+        out += [os.path.normpath(os.path.join(rel, fn)).replace(os.sep, '/')
+                for fn in files if fn.endswith(('.c', '.h'))]
+    return sorted(out)
+
+
 def native_names_and_addrs():
     names, addrs = set(), set()
     fdef = re.compile(r'^(?:static\s+)?(?:inline\s+)?[A-Za-z_][\w \t\*]*?\b([A-Za-z_]\w*)\s*\([^;]*\)\s*\{')
     text_all = ''
-    for fn in sorted(os.listdir(NATIVE)):
-        if not fn.endswith(('.c', '.h')):
-            continue
+    for fn in native_sources():
         t = open(os.path.join(NATIVE, fn), encoding='utf-8').read()
         text_all += t
         for line in t.split('\n'):
             m = fdef.match(line)
             if m:
                 names.add(m.group(1))
-        addrs.update(int(x, 16) for x in re.findall(r'\b0x([0-9A-Fa-f]{5})\b', t))
+        addrs.update(cited_in(t))
     return names, addrs, text_all
 
 
@@ -357,13 +370,17 @@ def port_sites():
     return sites
 
 
+def cited_in(text):
+    """The set of five-digit hex literals `text` cites."""
+    return {int(x, 16) for x in re.findall(r'\b0x([0-9A-Fa-f]{5})\b', text)}
+
+
 def cited_addresses(directory, suffixes):
     """{file name: set of five-digit hex literals it cites}"""
     out = {}
     for fn in sorted(os.listdir(directory)):
         if fn.endswith(suffixes):
-            t = open(os.path.join(directory, fn), encoding='utf-8').read()
-            out[fn] = {int(x, 16) for x in re.findall(r'\b0x([0-9A-Fa-f]{5})\b', t)}
+            out[fn] = cited_in(open(os.path.join(directory, fn), encoding='utf-8').read())
     return out
 
 
@@ -819,10 +836,10 @@ def main_cp160(args):
         rows.append((min(lo for lo, _ in sp), name, tag, e['where'], sp, span_bytes, hits,
                      f"{e['n131']}/{e['n160']}"))
     evidence = cited_addresses(RECON, ('.evidence.md',))
-    native_files = cited_addresses(NATIVE, ('.c', '.h'))
-    for fn in native_files:
+    native_files = {}
+    for fn in native_sources():
         t = open(os.path.join(NATIVE, fn), encoding='utf-8').read()
-        native_files[fn] = (native_files[fn], t)
+        native_files[fn] = (cited_in(t), t)
     for lo0, name, tag, where, sp, sb, hits, ann in sorted(rows):
         n = sum(c[2] for c in hits)
         if n:
