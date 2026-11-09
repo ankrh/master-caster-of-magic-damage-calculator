@@ -17,14 +17,13 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Rows 1–4 polish the port.
+Rows 1–3 polish the port.
 
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 2 | **F887** | "No effect" marks on the Weapon and Armor controls where a card ignores them, in CoM 1 and CoM2. Low priority. Category: other. |
-| 3 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
-| 4 | **F903** | CoM2 matrix: the remaining sampled Haste cells, Hydra against Life Steal defenders. Category: other. |
+| 2 | **F881** | Single-source and stale-text cleanups from the CoM2 port. Category: other. |
+| 3 | **F903** | CoM2 matrix: the remaining sampled Haste cells, Hydra against Life Steal defenders. Category: other. |
 
 ### Later: Warlord
 
@@ -176,15 +175,6 @@ effect; citations are under `Reference docs/Caster binary/`.
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
   Create Outpost and Dark Force are custom-card abilities; Caster states `Caster=20`.
 - No saved-state migrations: a retired value stops restoring.
-
-## F887 — "no effect" marks on ignored Weapon and Armor
-
-Approved 2026-11-04 by the user in conversation. Category: **other**. Low priority. A card that
-ignores its Weapon or Armor control shows no mark: in CoM 1 a refused Orihalcon mark, which the
-translation drops with a `ruling:` write cause (`native/translate.c`) and `dosNoEffectMarks` does
-not judge, and its Fantastic and hero cases; in CoM2 a Fantastic, Werewolves or Combat Summoned
-card, which `casterCityBuild` (`Calculator/caster_translate.js`) gives no city. CoM2's Armor
-Orihalcon beside Normal weapons already shows its mark; give the others the same.
 
 ## F881 — CoM2 port cleanups
 

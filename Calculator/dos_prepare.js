@@ -805,6 +805,9 @@ function dosSameClickRead(prepared, again) {
     && dosClickReadText(unit) === JSON.stringify(dosClickReadUnit(again[k])));
 }
 
+// The card fields dosNoEffectMarks judges as marked controls where they are not at their off value.
+const DOS_JUDGED_CARD_FIELDS = Object.freeze(['weapon', 'armor']);
+
 // The page's marks of the controls the cards `stateA` and `stateB` and the globals `globals` mark
 // that have no effect, given their traced preparation `prepared` (portPrepareCards), each
 // `{ side, control, message }`, by its side ('a', 'b', or null for a globals-frame
@@ -815,9 +818,12 @@ function dosSameClickRead(prepared, again) {
 //   click reads the same (dosSameClickRead), whose attack's results are therefore the same
 //   (dosSameResultsExplanation). A card's controls are those it attempts, not those that state the
 //   unit's own record (rosterRecordStatesAbility), and are judged on its own card, which alone
-//   reads them, where that card is prepared. A global is judged on both cards, where both are
-//   prepared; a global the preparation input does not read (dosPreparationInput) is the click's
-//   own setting, and none of preparation's.
+//   reads them, where that card is prepared. Its Weapon and Armor (DOS_JUDGED_CARD_FIELDS) are
+//   judged the same way, at their off values: the translation states no weapon quality on a
+//   Fantastic-type or combat-summoned unit, and refuses Orihalcon on a unit with none and on a
+//   hero (native/translate.c). A global is judged on both cards, where both are prepared; a global
+//   the preparation input does not read (dosPreparationInput) is the click's own setting, and
+//   none of preparation's.
 // Each judgement prepares one card, or both, once more. A control whose card, prepared again
 // without it, is not supported or halts on a value not established (dosUnlessUnestablished) is
 // not marked.
@@ -841,6 +847,14 @@ function dosNoEffectMarks(stateA, stateB, globals, prepared) {
       if (!again || !dosSameClickRead([unit], [again])) continue;
       marks.push({ side, control: uiKey,
         ...dosSameResultsExplanation(dosCardOffCondition(def, version)) });
+    }
+    for (const key of DOS_JUDGED_CARD_FIELDS) {
+      const off = fieldOffValue(cardField(key));
+      if (states[side][key] === off) continue;
+      const again = dosUnlessUnestablished(() => dosPrepareUnit({ ...states[side], [key]: off },
+        side, unit.context));
+      if (!again || !dosSameClickRead([unit], [again])) continue;
+      marks.push({ side, control: key, ...dosSameResultsExplanation(dosCardFieldOffCondition(key)) });
     }
   }
   if (!prepared.a.supported || !prepared.b.supported) return marks;

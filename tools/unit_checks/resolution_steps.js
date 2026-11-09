@@ -753,6 +753,25 @@ function runNoEffectMarkChecks(ctx) {
       + 'attack control is not one preparation reads');
   assertEqual(noEffectMarks(ctx, {}, { identity: { baseFantastic: true, baseRace: 'Life' } },
     { trueLight: true }).keys, '', 'MoM 1.31: True Light on a Life unit has an effect');
+  // The Weapon and Armor are judged at Normal: a Fantastic-type unit is stated with no weapon
+  // quality, and CoM 1 refuses Orihalcon on a unit with none (native/translate.c).
+  const weapon = noEffectMarks(ctx, { ...fantastic, weapon: 'magic' }, { weapon: 'magic' });
+  assert(weapon.keys === 'a:weapon' && weapon.marks[0].message
+    === 'No effect on this attack: its results are the same with Weapon at Normal.',
+  'MoM 1.31: Magic weapons have no effect on a Fantastic unit, and have one on a normal unit');
+  const com1Marks = (aUnitName, a) => {
+    const states = ctx.presetToCardState('weapon and armor marks check', {
+      version: 'com_6.08', aUnitName, bUnitName: 'High Men Spearmen', a });
+    const prepared = ctx.portPrepareCards(states.a, states.b, states.globals, { trace: true });
+    return ctx.dosNoEffectMarks(states.a, states.b, states.globals, prepared)
+      .map(mark => `${mark.side}:${mark.control}`).sort().join(' ');
+  };
+  assertEqual(JSON.stringify([com1Marks('High Men Swordsmen', { armor: 'orihalcon' }),
+    com1Marks('High Men Swordsmen', { weapon: 'mithril', armor: 'orihalcon' }),
+    com1Marks('War Bears', { weapon: 'mithril', armor: 'orihalcon' })]),
+  JSON.stringify(['a:armor', '', 'a:armor a:weapon']),
+  'CoM 1: Orihalcon beside Normal weapons, and the Weapon and Orihalcon of a Fantastic unit, '
+    + 'have no effect');
 }
 
 // --- The no-effect marks of this attack (dosMatchupNoEffectJudgements, Calculator/dos_card.js) ---

@@ -650,9 +650,10 @@ const CASTER_WEAPON_ORES = Object.freeze({ magic: null, mithril: 'CAS_OREMITHRIL
 // (casterCustomSection) states its race. A Fantastic row's unit, a Werewolves card's, which
 // `WereWolfEffect` makes keeping none of the converted unit's grants, and a Combat Summoned card's
 // (`summon`) are the units the game creates with none of the script's grants, so their Weapon and
-// Armor state none. The script grants Orihalcon only beside magic weapons, so Armor Orihalcon is
-// refused (`refuse`, a `{ key, reason }` no-effect mark) on a card whose Weapon is Normal
-// (CLAUDE.md, *Rulings*: the city-build Ruling), and the unit is stated as no city built it.
+// Armor state none, and each that is not Normal is refused (`refuse`, a `{ key, reason }`
+// no-effect mark). The script grants Orihalcon only beside magic weapons, so Armor Orihalcon is
+// refused on a card whose Weapon is Normal (CLAUDE.md, *Rulings*: the city-build Ruling), and the
+// unit is stated as no city built it.
 function casterCityBuild(state, template, werewolf, summon, section, side, refuse) {
   const none = { city: false, city_race: 0, city_owner: 0, city_plane: 1, city_x: 1, city_y: 1,
     plane_size_x: 0, plane_size_y: 0,
@@ -664,7 +665,19 @@ function casterCityBuild(state, template, werewolf, summon, section, side, refus
   if (template === null && !section) return none;
   const fantastic = template === null ? !!state.identity.baseFantastic
     : !!COM2_UNIT_TYPES[template].fields.Fantastic;
-  if (fantastic || werewolf || summon) return none;
+  if (fantastic || werewolf || summon) {
+    const created = werewolf
+      ? "Werewolves are made from a converted unit, keeping none of its city's grants"
+      : summon ? "the summon creates the unit with none of a city's grants"
+        : "a Fantastic unit is created with none of a city's grants";
+    if (state.weapon !== 'normal') {
+      refuse({ key: 'weapon', reason: `${created}, so its weapons are Normal` });
+    }
+    if (state.armor === 'orihalcon') {
+      refuse({ key: 'armor', reason: `${created}, so it has no Orihalcon` });
+    }
+    return none;
+  }
   if (state.weapon === 'normal') {
     if (state.armor === 'orihalcon') {
       refuse({ key: 'armor', reason: 'the city grants Orihalcon only with magic weapons, and the '

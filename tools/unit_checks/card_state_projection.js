@@ -266,10 +266,24 @@ function runCasterTranslationChecks(ctx) {
     grants.overlandy]), '[[1,0,1,1],1,10,10]',
   "CreateUnit.CAS grants magic weapons, Adamantium and Orihalcon, and the unit stands on the "
     + 'combat square');
-  const bears = translate(read('presetToCardState')('casterTranslation',
-    { version, aUnitName: 'War Bears', bUnitName: 'War Bears', a: { weapon: 'magic' } }).a, 'a');
-  assertEqual(JSON.stringify([bears.supported, bears.source.city]), '[true,false]',
-    "a Fantastic row's unit is created with none of the city's grants");
+  const ignored = (aUnitName, abilities = {}) => translate(read('presetToCardState')(
+    'casterTranslation', { version, aUnitName, bUnitName: 'Berserkers',
+      a: { weapon: 'magic', armor: 'orihalcon', abilities } }).a, 'a');
+  const bears = ignored('War Bears');
+  assertEqual(JSON.stringify([bears.supported, bears.source.city,
+    bears.refusals.map(({ key }) => key)]), '[true,false,["weapon","armor"]]',
+  "a Fantastic row's unit is created with none of the city's grants, and its Weapon and Armor "
+    + 'are refused');
+  // Paladins, a row no Fantastic flag marks, which a combat summon creates.
+  assertEqual(JSON.stringify(['Werewolves', 'Paladins'].map((name, k) => {
+    const card = ignored(name, k ? { combatSummoned: true } : {});
+    return [card.supported, card.source.city, card.refusals.map(({ key, reason }) =>
+      [key, reason.split(',')[0]])];
+  })), JSON.stringify([[true, false, [['weapon', 'Werewolves are made from a converted unit'],
+    ['armor', 'Werewolves are made from a converted unit']]],
+  [true, false, [['weapon', "the summon creates the unit with none of a city's grants"],
+    ['armor', "the summon creates the unit with none of a city's grants"]]]]),
+  "a Werewolves card's and a Combat Summoned card's Weapon and Armor are refused");
   const prepared = read('engineRoutines')(version).prepareCards(states().a, states().b,
     states().globals);
   assert(['a', 'b'].every(side => prepared[side].supported), "CoM2's table prepares both units");
