@@ -444,9 +444,6 @@ static SolveStatus card_book(int target,int64_t damage,int64_t entry,double p);
 // The means' fold of a final record pair (native/caster/terminal.c): `next`, made from the current
 // bank's row `row` with probability `p` by the plan's last step, weighed into each side's mean.
 static SolveStatus click_fold(const FrontierRow *row,const FrontierRow *next,double p);
-// The means' fold of the held exchange's counterattack `s` on the row `row`, B striking with
-// `figs` figures (native/caster/terminal.c).
-static SolveStatus held_counter_fold(const CasterStep *s,const FrontierRow *row,int64_t figs);
 
 // Keeps `next`, made from the current bank's row `row` with probability `p`, in bank `dst`: on the
 // means' run with the row's probability times `p`, and on the card's with the row's histories
@@ -611,7 +608,6 @@ static SolveStatus click_row(const CasterStep *s,const FrontierRow *row,int dst)
   }
   // The counterattack writes none of B's record here (click_exchange_held).
   if(viewed&&s->kind==CSTEP_COUNTER&&call_heals(&s->call))return SOLVE_INVALID_DESCRIPTOR;
-  if(dst<0&&s->kind==CSTEP_COUNTER&&s->held)return held_counter_fold(s,row,figs);
   const CallOutcome *outcomes;
   if((status=click_call_outcomes(s,attacker,target,figs,&outcomes,&count)))return status;
   const int64_t healer_before=frontier.card?card_heal_hp(s->as,attacker):0;

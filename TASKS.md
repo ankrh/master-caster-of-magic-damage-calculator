@@ -17,13 +17,12 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Rows 1–3 polish the port.
+Rows 1–2 polish the port.
 
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F862** | CoM2 control descriptions. Category: documentation. |
 | 2 | **F881** | The conversion order, declared in `COM2_REQUESTS` for CoM2 and `CONTROL_CONVERSIONS` for DOS: one home or two. Category: other. |
-| 3 | **F903** | CoM2 matrix: the remaining sampled Haste cells, Hydra against Life Steal defenders. Category: other. |
 
 ### Later: Warlord
 
@@ -180,16 +179,6 @@ effect; citations are under `Reference docs/Caster binary/`.
 
 Approved 2026-10-28 by the user in conversation. Category: **other**.
 - CoM2's conversion order lives in `COM2_REQUESTS`, the DOS one in `CONTROL_CONVERSIONS`.
-
-## F903 — CoM2 matrix cells still sampled under Haste
-
-Approved 2026-11-09 by the user in conversation. Category: **other**. After F875 the CoM2 melee
-matrix with Haste on both sides still samples about 10 cells at the 60 ms deadline: Hydra against
-the Life Steal defenders (Vampire, Death Knights, Wraiths, Demon Lord), about 350 ms each, and the
-cells whose counter heals the defender, about 60 ms. Both run the general frontier path
-(`click_solve_means`'s held branch, `native/caster/terminal.c`), not F875's split exchange.
-Measure first where those cells spend their time, then make them exact within the deadline or
-report why they cannot be.
 
 ## F862 — CoM2 control descriptions
 

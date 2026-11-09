@@ -151,7 +151,9 @@ static SolveStatus click_fold(const FrontierRow *row,const FrontierRow *next,dou
 static struct {
   Cache counter;                 // A's expected net HP loss, by A's words and B's read Totaldamage
   Cache repeat[2];               // each side's over the repeat's part (exchange_repeat)
-  Cache held_a;                  // A's over the held counterattack's damage (held_counter_fold)
+  Cache held_a;                  // A's over the held counterattack's damage (held_counter_damage)
+  Cache held_repeat_a;           // A's over the held repeat's heals (held_a_loss)
+  Cache held_b;                  // B's over the held repeat's damage (held_b_heal_loss)
   Outcomes kinds;                // a damage part's outcomes as the core's (damage_part_loss)
   Doubles loss;                  // the values the caches name: one per counter entry, two per
   int32_t loss_count;            // repeat entry (the expectation and the mass weighed)
@@ -342,6 +344,20 @@ static SolveStatus exchange_repeat(const CasterStep *haste,const CasterStep *cou
   return SOLVE_OK;
 }
 
+// The melee's attacking figures on the row `row`, into `*figs`, and whether First Strike's gate
+// passes, `HpPerFigure(du) - TopFigureDamage(du) <= FirstStrikeCap` ($005B3B00), into `*first`.
+static SolveStatus exchange_melee_gate(const CasterStep *melee,const FrontierRow *row,
+                                       int64_t *figs,int *first){
+  *first=0;
+  if(LivingFigures(melee->as,row->side[melee->as],figs))return SOLVE_NATIVE_GAP;
+  if(melee->first_strike){
+    int64_t top;
+    if(TopFigureDamage(melee->ts,row->side[melee->ts],&top))return SOLVE_NATIVE_GAP;
+    *first=row_side[melee->ts].hp_per_figure-top<=VAR_FIRSTSTRIKECAP;
+  }
+  return SOLVE_OK;
+}
+
 // The exchange's means (above) from the bank's row `row`.
 static SolveStatus exchange_row(const CasterStep *melee,const CasterStep *haste,
                                 const CasterStep *counter,const FrontierRow *row){
@@ -349,14 +365,8 @@ static SolveStatus exchange_row(const CasterStep *melee,const CasterStep *haste,
   const int64_t *a0=row->side[as],*b0=row->side[ts];
   SolveStatus status;
   int64_t figs;
-  if(LivingFigures(as,a0,&figs))return SOLVE_NATIVE_GAP;
-  // First Strike's gate: `HpPerFigure(du) - TopFigureDamage(du) <= FirstStrikeCap` ($005B3B00).
-  int first=0;
-  if(melee->first_strike){
-    int64_t top;
-    if(TopFigureDamage(ts,b0,&top))return SOLVE_NATIVE_GAP;
-    first=row_side[ts].hp_per_figure-top<=VAR_FIRSTSTRIKECAP;
-  }
+  int first;
+  if((status=exchange_melee_gate(melee,row,&figs,&first)))return status;
   const CallOutcome *outcomes;
   int32_t count;
   if((status=click_call_outcomes(melee,a0,b0,figs,&outcomes,&count)))return status;
@@ -390,59 +400,222 @@ static SolveStatus exchange_row(const CasterStep *melee,const CasterStep *haste,
   return SOLVE_OK;
 }
 
-// The held exchange's counterattack `s` (B on A) on the row `row`, folded into the means, B
-// striking with `figs` figures: its outcomes deal `dam2` to A, and the record its heals leave B
-// takes the held `dam` and `dam3` (click_row's CSTEP_COUNTER). A's net HP loss reads only the
-// outcome's damage and B's only its heals, so each mean is taken over that part's outcomes alone
-// (click_call_part); A's is kept in exchange.held_a by A's words and `figs`, all the damage part
-// reads of the row. SOLVE_INVALID_OUTCOME where the two parts' masses differ.
-static SolveStatus held_counter_fold(const CasterStep *s,const FrontierRow *row,int64_t figs){
-  const int as=s->as,ts=s->ts;
-  const int64_t *b=row->side[as],*a=row->side[ts];
-  SolveStatus status;
+// The held exchange's means (click_exchange_held), from the bank before its first step: A's melee
+// `dam` (step `melee`), its Haste repeat `dam3` (`haste`, or none) and B's counterattack `dam2`
+// (`counter`), each taken over the outcomes of the one before as click_row runs them over the
+// rows. `dam` is held unless First Strike's gate deals it at once ($005B3B32), and `dam3` is
+// held, so the repeat reads B's record as the melee left it and A's as the melee's heals left it,
+// and the counterattack reads B's likewise and A's as the repeat's heals left it. After the
+// counterattack's call `dam` is dealt to B, `dam2` to A, then `dam3` to B ($005B3BC0, $005B3BD4,
+// $005B3BEE). So A's final record is the counterattack's deal on the record the repeat's heals
+// leave, and B's the deals of `dam` and then `dam3` on the record the counterattack's heals leave.
+// A mean is linear, so for each melee outcome each side's is taken over the parts it reads
+// (click_call_part): A's over the repeat's heals and then the counterattack's damage (held_a_loss),
+// B's over the counterattack's heals and the repeat's damage (held_b_loss). The counterattack's
+// heals read A's record only for Blood Sucker (ApplyAttack_outcomes), and the repeat leaves
+// another only where it heals: there B's is taken over the repeat's outcomes and, on each, the
+// counterattack's heals. No row is kept.
+
+// A's expected net HP loss over the held counterattack's damage (CALL_DAMAGE) on A's record `a`,
+// B's record `b` striking with `figs` figures, into `*loss`, and the mass weighed into `*mass`:
+// kept in exchange.held_a by A's words and `figs`, all the damage part reads.
+static SolveStatus held_counter_damage(const CasterStep *counter,const int64_t *b,const int64_t *a,
+                                       int64_t figs,double *loss,double *mass){
   int64_t key[CACHE_KEY_WORDS]={0};
   for(int i=0;i<SIDE_WORDS;i++)key[i]=a[i];
   key[SIDE_WORDS]=figs;
-  double la,ma;
   const CacheEntry *kept=cache_find(&exchange.held_a,key);
-  if(kept){la=exchange.loss.at[kept->start];ma=exchange.loss.at[kept->start+1];}
-  else{
-    const CallOutcome *part;
-    int32_t count,entry;
-    if((status=click_call_part(s,b,a,figs,CALL_DAMAGE,&part,&count,&entry))||
-      (status=damage_part_loss(ts,a,part,count,entry,&la,&ma)))return status;
-    const int32_t at=exchange.loss_count;
-    if((status=buffer_fit(exchange.loss,(int64_t)at+2))||
-      (status=cache_add(&exchange.held_a,key,at,2)))return status;
-    exchange.loss.at[at]=la;exchange.loss.at[at+1]=ma;
-    exchange.loss_count=at+2;
+  if(kept){
+    *loss=exchange.loss.at[kept->start];*mass=exchange.loss.at[kept->start+1];
+    return SOLVE_OK;
   }
   const CallOutcome *part;
   int32_t count,entry;
-  if((status=click_call_part(s,b,a,figs,CALL_HEALS,&part,&count,&entry)))return status;
-  Sum sum={0},weighed={0};
-  for(int32_t n=0;n<count;n++){
-    int64_t w[SIDE_WORDS];
-    double each;
-    call_outcome_attacker(&s->call,&part[n],b,w);
-    if((status=exchange_work())||(status=click_deal_words(as,w,row->ext.held[HELD_dam]))||
-      (s->haste&&(status=click_deal_words(as,w,row->ext.held[HELD_dam3])))||
-      (status=click_loss(as,w,&each)))return status;
-    sum_add(&sum,part[n].probability*each);
-    sum_add(&weighed,part[n].probability);
+  SolveStatus status;
+  if((status=click_call_part(counter,b,a,figs,CALL_DAMAGE,&part,&count,&entry))||
+    (status=damage_part_loss(counter->ts,a,part,count,entry,loss,mass)))return status;
+  if(!__builtin_isfinite(*mass))return SOLVE_INVALID_OUTCOME;
+  const int32_t at=exchange.loss_count;
+  if((status=buffer_fit(exchange.loss,(int64_t)at+2))||
+    (status=cache_add(&exchange.held_a,key,at,2)))return status;
+  exchange.loss.at[at]=*loss;exchange.loss.at[at+1]=*mass;
+  exchange.loss_count=at+2;
+  return SOLVE_OK;
+}
+
+// A's expected net HP loss after a melee outcome that left A's record `a1` and B's `b1`, B
+// counterattacking with `figs` figures, into `*loss`, and the mass weighed into `*mass`: over the
+// repeat's heals (CALL_HEALS), where there is a repeat, and then the counterattack's damage
+// (held_counter_damage). Kept in exchange.held_repeat_a by `a1`, B's `Totaldamage`, the one word
+// of B's record the repeat reads (ApplyAttack_outcomes), and `figs`.
+static SolveStatus held_a_loss(const CasterStep *haste,const CasterStep *counter,const int64_t *a1,
+                               const int64_t *b1,int64_t figs,double *loss,double *mass){
+  if(!haste)return held_counter_damage(counter,b1,a1,figs,loss,mass);
+  int64_t key[CACHE_KEY_WORDS]={0};
+  for(int i=0;i<SIDE_WORDS;i++)key[i]=a1[i];
+  key[SIDE_WORDS]=b1[ROW_Totaldamage];
+  key[SIDE_WORDS+1]=figs;
+  const CacheEntry *kept=cache_find(&exchange.held_repeat_a,key);
+  if(kept){
+    *loss=exchange.loss.at[kept->start];*mass=exchange.loss.at[kept->start+1];
+    return SOLVE_OK;
   }
-  const double mb=sum_value(&weighed);
-  if(!__builtin_isfinite(ma)||__builtin_fabs(ma-mb)>1e-9)return SOLVE_INVALID_OUTCOME;
-  sum_add(&click_means.mean[ts],row->mass*la);
-  sum_add(&click_means.mean[as],row->mass*sum_value(&sum));
-  sum_add(&click_means.mass,row->mass*ma);
+  int64_t figs3;
+  if(LivingFigures(haste->as,a1,&figs3))return SOLVE_NATIVE_GAP;
+  const CallOutcome *part;
+  int32_t count,entry;
+  SolveStatus status=click_call_part(haste,a1,b1,figs3,CALL_HEALS,&part,&count,&entry);
+  if(status)return status;
+  const int32_t start=(int32_t)(part-kernel.pool.at);
+  Sum sum={0},weighed={0};
+  for(int32_t r=0;r<count;r++){
+    // The counterattack's outcomes can grow the pool, so the outcome is read before them.
+    const CallOutcome *o=&kernel.pool.at[start+r];
+    const double p=o->probability;
+    int64_t a2[SIDE_WORDS];
+    double each,m;
+    call_outcome_attacker(&haste->call,o,a1,a2);
+    if((status=exchange_work())||
+      (status=held_counter_damage(counter,b1,a2,figs,&each,&m)))return status;
+    sum_add(&sum,p*each);
+    sum_add(&weighed,p*m);
+  }
+  *loss=sum_value(&sum);*mass=sum_value(&weighed);
+  const int32_t at=exchange.loss_count;
+  if((status=buffer_fit(exchange.loss,(int64_t)at+2))||
+    (status=cache_add(&exchange.held_repeat_a,key,at,2)))return status;
+  exchange.loss.at[at]=*loss;exchange.loss.at[at+1]=*mass;
+  exchange.loss_count=at+2;
+  return SOLVE_OK;
+}
+
+// Side `side`'s (B's) expected net HP loss where the counterattack's heals left its record `b`:
+// the held `dam` (`held`) dealt, then the repeat's damage part (CALL_DAMAGE), its `count` outcomes
+// from `start` of kernel.pool and strike cache entry `entry`, over damage_part_loss, or no repeat
+// where `entry` is negative; into `*loss`, and the mass weighed into `*mass`. With a repeat, kept
+// in exchange.held_b by the record `dam` leaves and `entry`.
+static SolveStatus held_b_heal_loss(int side,const int64_t *b,const int64_t *held,int32_t start,
+                                    int32_t count,int32_t entry,double *loss,double *mass){
+  int64_t w[SIDE_WORDS];
+  for(int i=0;i<SIDE_WORDS;i++)w[i]=b[i];
+  SolveStatus status=click_deal_words(side,w,held);
+  if(status)return status;
+  if(entry<0){*mass=1;return click_loss(side,w,loss);}
+  int64_t key[CACHE_KEY_WORDS]={0};
+  for(int i=0;i<SIDE_WORDS;i++)key[i]=w[i];
+  key[SIDE_WORDS]=entry;
+  const CacheEntry *kept=cache_find(&exchange.held_b,key);
+  if(kept){
+    *loss=exchange.loss.at[kept->start];*mass=exchange.loss.at[kept->start+1];
+    return SOLVE_OK;
+  }
+  if((status=damage_part_loss(side,w,kernel.pool.at+start,count,entry,loss,mass)))return status;
+  if(!__builtin_isfinite(*mass))return SOLVE_INVALID_OUTCOME;
+  const int32_t at=exchange.loss_count;
+  if((status=buffer_fit(exchange.loss,(int64_t)at+2))||
+    (status=cache_add(&exchange.held_b,key,at,2)))return status;
+  exchange.loss.at[at]=*loss;exchange.loss.at[at+1]=*mass;
+  exchange.loss_count=at+2;
+  return SOLVE_OK;
+}
+
+// B's expected net HP loss after a melee outcome that left A's record `a1`, B's `b1` and the held
+// `dam` `held`, B counterattacking with `figs` figures, into `*loss`, and the mass weighed into
+// `*mass` (above).
+static SolveStatus held_b_loss(const CasterStep *haste,const CasterStep *counter,const int64_t *a1,
+  const int64_t *b1,const int64_t *held,int64_t figs,double *loss,double *mass){
+  const int ts=counter->as;
+  SolveStatus status;
+  const CallOutcome *part;
+  int32_t count,entry;
+  Sum sum={0},weighed={0};
+  int64_t figs3=0;
+  if(haste&&LivingFigures(haste->as,a1,&figs3))return SOLVE_NATIVE_GAP;
+  if(haste&&counter->call.bloodsucker&&call_heals(&haste->call)){
+    if((status=click_call_outcomes(haste,a1,b1,figs3,&part,&count)))return status;
+    const int32_t start=(int32_t)(part-kernel.pool.at);
+    for(int32_t r=0;r<count;r++){
+      // The heals' outcomes can grow the pool, so the outcome is read before them.
+      const CallOutcome *o=&kernel.pool.at[start+r];
+      const double p3=o->probability;
+      int64_t a2[SIDE_WORDS],kind3[FRONTIER_OUTCOME_KINDS];
+      call_outcome_attacker(&haste->call,o,a1,a2);
+      for(int k=0;k<FRONTIER_OUTCOME_KINDS;k++)kind3[k]=o->kind[k];
+      const CallOutcome *heals;
+      int32_t heal_count,heal_entry;
+      if((status=click_call_part(counter,b1,a2,figs,CALL_HEALS,&heals,&heal_count,&heal_entry)))
+        return status;
+      for(int32_t q=0;q<heal_count;q++){
+        int64_t w[SIDE_WORDS];
+        double each;
+        call_outcome_attacker(&counter->call,&heals[q],b1,w);
+        if((status=exchange_work())||(status=click_deal_words(ts,w,held))||
+          (status=click_deal_words(ts,w,kind3))||(status=click_loss(ts,w,&each)))return status;
+        sum_add(&sum,p3*heals[q].probability*each);
+        sum_add(&weighed,p3*heals[q].probability);
+      }
+    }
+  }else{
+    int32_t damage_start=0,damage_count=0,damage_entry=-1;
+    if(haste){
+      if((status=click_call_part(haste,a1,b1,figs3,CALL_DAMAGE,&part,&damage_count,&damage_entry)))
+        return status;
+      damage_start=(int32_t)(part-kernel.pool.at);
+    }
+    if((status=click_call_part(counter,b1,a1,figs,CALL_HEALS,&part,&count,&entry)))return status;
+    for(int32_t q=0;q<count;q++){
+      int64_t w[SIDE_WORDS];
+      double each,m;
+      call_outcome_attacker(&counter->call,&part[q],b1,w);
+      if((status=exchange_work())||(status=held_b_heal_loss(ts,w,held,damage_start,damage_count,
+        damage_entry,&each,&m)))return status;
+      sum_add(&sum,part[q].probability*each);
+      sum_add(&weighed,part[q].probability*m);
+    }
+  }
+  *loss=sum_value(&sum);*mass=sum_value(&weighed);
+  return SOLVE_OK;
+}
+
+// The held exchange's means (above) from the bank's row `row`.
+static SolveStatus held_row(const CasterStep *melee,const CasterStep *haste,
+                            const CasterStep *counter,const FrontierRow *row){
+  const int as=melee->as,ts=melee->ts;
+  const int64_t *a0=row->side[as],*b0=row->side[ts];
+  SolveStatus status;
+  int64_t figs;
+  int first;
+  if((status=exchange_melee_gate(melee,row,&figs,&first)))return status;
+  const CallOutcome *outcomes;
+  int32_t count;
+  if((status=click_call_outcomes(melee,a0,b0,figs,&outcomes,&count)))return status;
+  const int32_t start=(int32_t)(outcomes-kernel.pool.at);
+  for(int32_t n=0;n<count;n++){
+    const CallOutcome *o=&kernel.pool.at[start+n];
+    const double p1=o->probability;
+    int64_t a1[SIDE_WORDS],b1[SIDE_WORDS],held[FRONTIER_OUTCOME_KINDS]={0},figs2;
+    call_outcome_attacker(&melee->call,o,a0,a1);
+    for(int i=0;i<SIDE_WORDS;i++)b1[i]=b0[i];
+    // `dam` held, or dealt at once where First Strike's gate passes ($005B3B32).
+    if(first){if((status=click_deal_words(ts,b1,o->kind)))return status;}
+    else for(int k=0;k<FRONTIER_OUTCOME_KINDS;k++)held[k]=o->kind[k];
+    if(LivingFigures(ts,b1,&figs2))return SOLVE_NATIVE_GAP;
+    double la,ma,lb,mb;
+    if((status=held_a_loss(haste,counter,a1,b1,figs2,&la,&ma))||
+      (status=held_b_loss(haste,counter,a1,b1,held,figs2,&lb,&mb)))return status;
+    if(!__builtin_isfinite(ma)||__builtin_fabs(ma-mb)>1e-9)return SOLVE_INVALID_OUTCOME;
+    sum_add(&click_means.mean[ts],row->mass*p1*lb);
+    sum_add(&click_means.mean[as],row->mass*p1*la);
+    sum_add(&click_means.mass,row->mass*p1*mb);
+  }
   return SOLVE_OK;
 }
 
 // The planned click's means, solved with a negative `deadline` none: the plan's steps run over the
 // frontier as click_run runs them, until the last, whose record pairs are final and are folded
-// into the means (click_step_fold); where the exchange holds nothing (click_exchange_held), the
-// bank before it is taken into the means through the exchange's outcomes instead (exchange_row).
+// into the means (click_step_fold); where the plan has a melee exchange, the bank before it is
+// taken into the means through the exchange's outcomes instead (exchange_row, or held_row where
+// the exchange holds `dam` and `dam3`, click_exchange_held).
 // A refused click's means are its seed's. SOLVE_INVALID_OUTCOME where the probability weighed is
 // not 1.
 static SolveStatus click_solve_means(double deadline){
@@ -456,7 +629,7 @@ static SolveStatus click_solve_means(double deadline){
   const int32_t last=click_plan.step_count-1;
   int32_t melee=-1;
   for(int32_t k=0;k<=last;k++)if(click_plan.step[k].kind==CSTEP_MELEE)melee=k;
-  const int direct=melee>=0&&!click_plan.step[melee].held;
+  const int direct=melee>=0;
   const int32_t steps=direct?melee:last;
   for(int32_t k=0;k<steps;k++)
     if((status=click_step_run(&click_plan.step[k])))return status;
@@ -467,8 +640,8 @@ static SolveStatus click_solve_means(double deadline){
     const int src=frontier.current;
     for(int n=0;n<frontier.row_count[src];n++){
       if((n&31)==0&&frontier_deadline_hit())return SOLVE_DEADLINE;
-      if((status=exchange_row(&click_plan.step[melee],haste,&click_plan.step[last],
-        &frontier.rows[src].at[n])))return status;
+      if((status=(click_plan.step[melee].held?held_row:exchange_row)(&click_plan.step[melee],haste,
+        &click_plan.step[last],&frontier.rows[src].at[n])))return status;
     }
   }else if((status=click_step_fold(&click_plan.step[last])))return status;
   const double mass=sum_value(&click_means.mass);
