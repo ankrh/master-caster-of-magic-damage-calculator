@@ -663,15 +663,19 @@ function dosCardOffCondition(def, version) {
 
 // The labels of the card fields judged as marked controls (DOS_JUDGED_CARD_FIELDS, `dos_prepare.js`),
 // as the card names them (`cardPanelHtml`, `ui_card.js`).
-const DOS_JUDGED_CARD_FIELD_LABELS = Object.freeze({ weapon: 'Weapon', armor: 'Armor' });
+const DOS_JUDGED_CARD_FIELD_LABELS = Object.freeze({ level: 'Level', weapon: 'Weapon',
+  armor: 'Armor' });
 
-// The condition the card field `key` is judged at, its off value: `with <label> at <off value>`.
-function dosCardFieldOffCondition(key) {
+// The condition the card field `key` is judged at, its off value, in `version`:
+// `with <label> at <off value>`, the value named as `version`'s control names it (the Level's
+// Recruit, `cardLevelOptions`, `fields.js`).
+function dosCardFieldOffCondition(key, version) {
   const label = DOS_JUDGED_CARD_FIELD_LABELS[key];
   if (!label) throw new Error(`dosCardFieldOffCondition: card field '${key}' has no label.`);
   const field = cardField(key);
   const off = fieldOffValue(field);
-  return `with ${label} at ${field.options.find(([value]) => value === off)[1]}`;
+  const options = field.levelOptions ? field.levelOptions(version) : field.options;
+  return `with ${label} at ${options.find(([value]) => value === off)[1]}`;
 }
 
 // The condition the global `key` is judged at, its off value, in `version`: `without <label>`

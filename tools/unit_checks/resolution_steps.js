@@ -772,6 +772,17 @@ function runNoEffectMarkChecks(ctx) {
   JSON.stringify(['a:armor', '', 'a:armor a:weapon']),
   'CoM 1: Orihalcon beside Normal weapons, and the Weapon and Orihalcon of a Fantastic unit, '
     + 'have no effect');
+  // The Level is judged at Recruit: a Fantastic-type or combat-summoned unit is stated at level 0
+  // and XP 0 (native/translate.c).
+  const level = noEffectMarks(ctx, { ...fantastic, level: 'veteran' }, { level: 'veteran' });
+  assert(level.keys === 'a:level' && level.marks[0].message
+    === 'No effect on this attack: its results are the same with Level at Recruit.',
+  'MoM 1.31: a Fantastic unit\'s Level has no effect, and a normal unit\'s has one');
+  assertEqual(JSON.stringify([com1Marks('War Bears', { level: 'elite' }),
+    com1Marks('Phantom Warriors', { level: 'elite', abilities: { combatSummoned: true } }),
+    com1Marks('High Men Swordsmen', { level: 'regular' })]),
+  JSON.stringify(['a:level', 'a:level', '']),
+  "CoM 1: a Fantastic or combat-summoned unit's Level has no effect, and a normal unit's has one");
 }
 
 // --- The no-effect marks of this attack (dosMatchupNoEffectJudgements, Calculator/dos_card.js) ---

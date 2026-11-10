@@ -17,13 +17,12 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Rows 1–3 polish the port.
+Rows 1–2 polish the port.
 
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 2 | **F904** | DOS: a "no effect" mark on the Level control where a card ignores it. Category: other. |
-| 3 | **F905** | DOS: the matchup's no-effect judgement covers Weapon and Armor. Category: other. |
+| 2 | **F905** | DOS: the matchup's no-effect judgement covers Weapon and Armor. Category: other. |
 
 ### Later: Warlord
 
@@ -175,14 +174,6 @@ effect; citations are under `Reference docs/Caster binary/`.
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
   Create Outpost and Dark Force are custom-card abilities; Caster states `Caster=20`.
 - No saved-state migrations: a retired value stops restoring.
-
-## F904 — DOS Level mark where the card ignores it
-
-Approved 2026-11-10 by the user in conversation, from F887. Category: **other**. A DOS card of a
-Fantastic type row or a combat-summoned unit is stated at level 0 whatever its Level control says
-(CLAUDE.md, *Rulings*), and shows no "no effect" mark for it. `dosNoEffectMarks`
-(`Calculator/dos_prepare.js`) judges the fields in `DOS_JUDGED_CARD_FIELDS`, Weapon and Armor;
-re-derive whether Level joins them.
 
 ## F905 — DOS matchup judgement of Weapon and Armor
 
