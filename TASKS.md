@@ -17,18 +17,11 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Row 1 polishes the port.
-
-| # | Subtask | Next outcome |
-|---|---|---|
-| 1 | **F862** | CoM2 control descriptions. Category: documentation. |
-
 ### Later: Warlord
 
 Warlord rows, and the Warlord halves of rows shared with CoM2; they become a Warlord plan when
 Warlord starts. The CoM2 halves of F283 and F293 were in the finished CoM2 requests row; the others are in:
-*CoM2 control set* (F380, F381, F378, F334)
-and F862 (F270); F299's and F495's are done. The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and
+*CoM2 control set* (F380, F381, F378, F334); F270's, F299's and F495's are done. The CoM 1 halves of F226.2 and F229 are done (F456, F457.4); of F380, F381 and
 F522 in CoM 1's control set; of F495 in F820; of F270 in F270.2.
 
 Four Warlord fixtures still state Champion, which an Outlander wizard cannot reach (no spellbooks,
@@ -45,7 +38,7 @@ so no Crusade; `EnterGame.CAS`, `EcoSkill.CAS`): `psychoForceWarlord`,
 | 26 | **F380** | Modern: Bad Moon, Good Moon and Nature Conjunction move from the unit card to the globals frame. Category: other. |
 | 27 | **F381** | Modern: Spell Ward moves from the unit card to the globals frame as a combat-city ward select. Category: other. |
 | 28 | **F495** | Warlord's distance-1 ranged fixtures, against its own adjacent ranged test (`Caster binary/F521.evidence.md`). Category: other. |
-| 29 | **F270** | Finish source verification of control descriptions for the modern versions, including modern Wall of Darkness's missing targeting evidence. Low priority, deliberately late. |
+| 29 | **F270** | Source-verify Warlord's control descriptions. Low priority, deliberately late. |
 | 8 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
 | 9 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
 | 10 | **Q2** | Warlord: Draconian resistance question. Category: other. |
@@ -173,12 +166,6 @@ effect; citations are under `Reference docs/Caster binary/`.
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
   Create Outpost and Dark Force are custom-card abilities; Caster states `Caster=20`.
 - No saved-state migrations: a retired value stops restoring.
-
-## F862 — CoM2 control descriptions
-
-Approved 2026-10-25 by the user in conversation. Category: **documentation**. As F270.2 for
-CoM 1: CoM2's control descriptions source-verified against the port, with `TOOLTIPS.md` as the
-wording reference; F270's CoM2 half, including modern Wall of Darkness's targeting evidence.
 
 ## F883 — Warlord's Raise Dead fixture
 
@@ -655,12 +642,11 @@ not supplied by an inferred formula.
 *Category: other.* Low priority and deliberately late, on the user's 2026-09-07 ruling.
 Nothing depends on this rewrite.
 
-Write and source-verify the control descriptions for CoM2 and Warlord in each
-version's control table (`Calculator/control_tables.js`) against each version's sources. Drafts
+Write and source-verify Warlord's control descriptions in its control table
+(`Calculator/control_tables.js`) against its sources, as CoM2's were. Drafts
 are the `tooltip` prose `ABILITY_DEFS` and `ENCHANTMENT_DEFS` carried at `92ac007`.
-The modern Wall of Darkness description remains unsupported: the retained reconstructions
-do not establish its targeting/visibility tests or which abilities see through it. Establish
-that source before replacing the unsupported description with a precise mechanic.
+Wall of Darkness's compiled test is `Caster binary/F901.evidence.md`'s; Warlord's scripts are
+checked against it.
 Keep calculated-output and rider
 chains sourced from the port's write logs through `formatChainByCause` and
 `formatWriteChainTooltip` (`Calculator/ui_card.js`).

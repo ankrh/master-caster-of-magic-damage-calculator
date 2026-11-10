@@ -5,18 +5,20 @@ be judged without re-deriving it.
 
 **Scope.** Warlord's script-against-prose conflicts (§1–§16), where a three-way comparison is
 possible, and, for the versions that ship no combat scripts, the conflicts between the executable
-and its shipped prose that a control description had to settle (§17 onward: CoM2 §17, CoM 1
-§18–§27). Unresolved mechanic questions belong in `Engine verification evidence.md`, and open
+and its shipped prose that a control description had to settle (§17 onward: CoM2 §17 and
+§28–§34, CoM 1 §18–§27). Unresolved mechanic questions belong in `Engine verification evidence.md`, and open
 work in `TASKS.md`.
 
 Sources cited:
 - **Manual** — `Warlord manual v1.5.12.9.html`, by PDF-page anchor; verify visual details
   against `Warlord_Manual v1.5.12.9.pdf`. For CoM 1, `CoM1manual.HTML`, by line.
 - **Helptext** — `Unit rosters/Warlord mod unit data/HELP.TXT`, by entry (`#Spell X` / `#UA X`).
-  For CoM 1, `CoM helptext.txt`, by line.
+  For CoM 1, `CoM helptext.txt`, by line; for CoM2, `CoM2 helptext.TXT`, by line.
 - **Script** — `Script source/Warlord 1.5.12.9/`, by `file:line`.
 - **Binary** — for CoM 1, `WIZARDS.EXE` (`MoM binary analysis.md`, *The binaries*), by `com1:`
-  address, through the reconstructions under `DOS reconstructed/`.
+  address, through the reconstructions under `DOS reconstructed/`. For CoM2, `Caster.exe`
+  1.05.11, by address, through the reconstructions under `Caster binary/` and their port under
+  `native/caster/`.
 
 **The script wins on contested behaviour** — it is what executes. Two caveats:
 `MASTER.CAS`'s trailing `:comments:` are *not* script, and have been wrong every time they were
@@ -52,6 +54,13 @@ file shows.
 | 25 | CoM 1 Haste — the counterattack | helptext | resolved (binary) |
 | 26 | CoM 1 Blur and Invisibility — what is negated | helptext | resolved (binary) |
 | 27 | CoM 1 Wind Walking — in combat | helptext | resolved (binary) |
+| 28 | CoM2 Haste — the counterattack | helptext | resolved (binary) |
+| 29 | CoM2 Blur — whose hits are negated | helptext | resolved (binary) |
+| 30 | CoM2 Invulnerability — the reduction | helptext | resolved (binary) |
+| 31 | CoM2 Supernatural — the damage floor | helptext | resolved (binary) |
+| 32 | CoM2 Destruction — the damage | helptext | resolved (binary) |
+| 33 | CoM2 Destiny — what is doubled | helptext | resolved (binary) |
+| 34 | CoM2 Flying Fortress — who can melee in | helptext | resolved (binary) |
 
 The table's `Status` column records the durable **source-resolution outcome**, not project work
 state. Any calculator or documentation follow-up is tracked in `TASKS.md`.
@@ -612,6 +621,84 @@ Invisibility: `:2627` (*"As invisibility"*) agrees with the store, which sets th
 ability bit (`com1:0x904C5`). Terror: `:1266` (resist at −3, −1 To Hit whether or not the unit
 cowers) agrees with the preparation pass (`com1:0x6C73D`, `0x6C763`) and the recompute
 (`com1:0x9056B`).
+
+## 28. CoM2 Haste — the counterattack
+
+- **Helptext** `CoM2 helptext.TXT:758`: Haste doubles the *"number of attacks (both melee and
+  ranged)"*.
+- **Binary** `PerformRangedAttack` makes `j` volleys, 2 with Haste ($005B33AF..$005B33E2), and
+  `PerformMeleeAttack` repeats the attacker's gazes, breaths, thrown attack and melee
+  ($005B3757..$005B3B8B); the counterattack is one call ($005B3B93..$005B3BEE)
+  (`Combat.PerformAttacks.pas`; `native/caster/click.c`).
+
+**Resolved (binary).** Haste repeats the unit's own ranged, gaze, breath, thrown and melee
+attacks, not its counterattack.
+
+## 29. CoM2 Blur — whose hits are negated
+
+- **Helptext** `CoM2 helptext.TXT:558`: Blur protects *"all friendly units"*, each *"point of
+  damage"* missing at 20%.
+- **Binary** `ApplyAttack` reads Blur from `CGADEnemy`, the side whose turn it is not
+  ($005B2F26..$005B2F55), and removes each hit before the defense roll ($005B2FD7..$005B3010).
+  The counterattack swaps the units without changing the turn ($005B3BA6..$005B3BAC), so it reads
+  the counterattacker's own Blur (`Combat.ApplyAttack.R5.2c.evidence.md`;
+  `CoM2 apparent bugs.md`).
+
+**Resolved (binary).** Hits, before defense; in the click the Defender card's army's Blur also
+negates its own counterattack's hits, which its description states as a bug.
+
+## 30. CoM2 Invulnerability — the reduction
+
+- **Helptext** `CoM2 helptext.TXT:1232`, `:2281`: *"the first two hits sustained by the unit
+  from any attack are ignored"*.
+- **Binary** `ApplyAttack`'s figure strike subtracts `InvulnerabilityDamagereduction` (2) after
+  the defense roll ($005B3018..$005B3066), and again with each fresh defense roll of a figure the
+  damage spills into ($005B30A0..$005B3130); `DamageSpell` subtracts it from each figure's attack
+  ($005C1702..$005C1741).
+
+**Resolved (binary).** 2 less damage per attacking figure, and per further figure its damage
+carries into; 2 less per figure from Immolation and Wall of Fire.
+
+## 31. CoM2 Supernatural — the damage floor
+
+- **Helptext** `CoM2 helptext.TXT:2877`: damage *"cannot be reduced below one third of the
+  original amount"*.
+- **Binary** `ApplyAttack`'s figure strike floors the damage at `Round(hits ×
+  SupernaturalRatio / 100)`, the ratio 34, where the target's effective defense is below 80
+  ($005B2ED9..$005B2F1E, $005B3075..$005B308E; `CoM2 data tables.md`, *Supernatural minimum
+  damage*).
+
+**Resolved (binary).** At least 34% of the figure's hits, rounded, and none against 80 or more
+defense.
+
+## 32. CoM2 Destruction — the damage
+
+- **Helptext** `CoM2 helptext.TXT:2117`: a failed roll disintegrates the unit; it *"Affects the
+  entire unit"*.
+- **Binary** a failed Destruction roll stores 150 into the call's irrecoverable damage
+  ($005B2DC2; `Combat.ApplyAttack.R5.2c.evidence.md`).
+
+**Resolved (binary).** 150 irrecoverable damage, whatever the target's HP.
+
+## 33. CoM2 Destiny — what is doubled
+
+- **Helptext** `CoM2 helptext.TXT:2999`, `:3102`: *"doubled base melee and ranged attack
+  strength, health"*.
+- **Binary** the recalculation's Destiny block doubles melee, ranged, HP, both breaths and thrown
+  ($0059A49D..$0059A5BF; `Units.RecalculateUnits.pas`).
+
+**Resolved (binary).** Thrown and breath strength are doubled too.
+
+## 34. CoM2 Flying Fortress — who can melee in
+
+- **Helptext** `CoM2 helptext.TXT:711`: *"Only flying, non-corporeal and teleporting units may
+  enter the city tiles"*.
+- **Binary** `Meleeattackvalid` refuses a melee from outside the walls on a unit inside where the
+  attacker does not fly, with no Non-Corporeal or Teleporting test ($005BB552..$005BB594;
+  `F521.evidence.md`).
+
+**Resolved (binary).** In the click only flying units can melee into the city; entering it is
+movement, which the calculator does not model.
 
 ## Script checks with no calculator discrepancy
 
