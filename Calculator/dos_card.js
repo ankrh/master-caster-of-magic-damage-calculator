@@ -803,6 +803,8 @@ function dosShownAttack(card) {
 // - each marked ability or enchantment control of a card (dosMarkedControls), save on a roster
 //   card the rows its record states (rosterRecordStatesAbility), which preparation does not let
 //   differ from its row (dosTranslateCard);
+// - each card field of DOS_JUDGED_CARD_FIELDS (`dos_prepare.js`) not at its off value, which it
+//   is judged at;
 // - each global not at its off value, which it is judged at, save the Ranged attack control,
 //   which states the kind of click (CLAUDE.md, *Rulings*), not an effect.
 // A card not computed has no judgements. Each judgement prepares both cards and resolves the
@@ -832,6 +834,13 @@ function dosMatchupNoEffectJudgements(stateA, stateB, globals, card, marks) {
       const without = { ...state, abilities: { ...state.abilities,
         [uiKey]: versionGatedClearedValue(def, version) } };
       judgements.push(judgement(side, uiKey, dosCardOffCondition(def, version),
+        () => side === 'a' ? [without, stateB, globals] : [stateA, without, globals]));
+    }
+    for (const key of DOS_JUDGED_CARD_FIELDS) {
+      const off = fieldOffValue(cardField(key));
+      if (state[key] === off || marked.has(`${side}:${key}`)) continue;
+      const without = { ...state, [key]: off };
+      judgements.push(judgement(side, key, dosCardFieldOffCondition(key, version),
         () => side === 'a' ? [without, stateB, globals] : [stateA, without, globals]));
     }
   }

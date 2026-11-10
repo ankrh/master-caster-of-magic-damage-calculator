@@ -844,11 +844,21 @@ function runMatchupNoEffectMarkChecks(ctx) {
   assertEqual(matchupMarks(ctx, { abilities: { flying: true, enchantment_flying: true } }, {}).keys,
     'a:enchantment_flying a:flying', 'MoM 1.31: Flight on a flier and Flying beside Flight are '
       + 'each marked');
+  // The card's Level, Weapon and Armor are judged at their off values: a defender's weapon
+  // quality changes its record but no attack of a ranged click it does not answer, and changes
+  // its counterattack on a melee click.
+  const quality = matchupMarks(ctx, ranged, { weapon: 'magic' }, { rangedCheck: true });
+  assert(quality.judged === 'b:weapon' && quality.keys === 'b:weapon'
+    && quality.marks[0].message
+      === 'No effect on this attack: its results are the same with Weapon at Normal.',
+  "MoM 1.31: the defender's Magic weapons have no effect on a ranged click");
+  assertEqual(matchupMarks(ctx, {}, { weapon: 'magic', level: 'veteran' }).keys, '',
+    "MoM 1.31: the defender's Magic weapons and Level have an effect on a melee click");
   // A control a mark of preparation's already carries is not judged; nor, on a roster card, are
   // the rows its record states.
   assertEqual(matchupMarks(ctx, { identity: { baseFantastic: true, baseRace: 'Chaos' },
-    abilities: { holyArms: true } }, {}).judged, '', 'MoM 1.31: Holy Arms on a Fantastic unit, '
-      + 'marked by preparation, is not judged again');
+    abilities: { holyArms: true }, weapon: 'magic' }, {}).judged, '', 'MoM 1.31: Holy Arms and '
+      + 'Magic weapons on a Fantastic unit, marked by preparation, are not judged again');
   assertEqual(matchupMarks(ctx, { roster: 'High Men Swordsmen' },
     { roster: 'High Men Swordsmen', abilities: { haste: true } }).judged, 'b:haste',
   'MoM 1.31: the Large Shield row of a roster card\'s record is not judged');

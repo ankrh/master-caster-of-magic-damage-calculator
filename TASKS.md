@@ -17,12 +17,11 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Rows 1–2 polish the port.
+Row 1 polishes the port.
 
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 2 | **F905** | DOS: the matchup's no-effect judgement covers Weapon and Armor. Category: other. |
 
 ### Later: Warlord
 
@@ -174,13 +173,6 @@ effect; citations are under `Reference docs/Caster binary/`.
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
   Create Outpost and Dark Force are custom-card abilities; Caster states `Caster=20`.
 - No saved-state migrations: a retired value stops restoring.
-
-## F905 — DOS matchup judgement of Weapon and Armor
-
-Approved 2026-11-10 by the user in conversation, from F887. Category: **other**.
-`dosMatchupNoEffectJudgements` (`Calculator/dos_card.js`) judges marked controls against the
-attack but not the card's Weapon and Armor, so a weapon quality that changes nothing against the
-chosen defender carries no mark.
 
 ## F862 — CoM2 control descriptions
 
