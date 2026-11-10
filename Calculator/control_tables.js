@@ -12,8 +12,8 @@
 //     value (`dosCreatePreparationContext`, `dos_translate.js`);
 //   - a row's label is the control's label in that version, which the page renders on a version
 //     switch (`refreshControlLabels`, `ui_abilities.js`);
-//   - the rows' order is the request order within a stage, and `CONTROL_CONVERSIONS` the order of
-//     the conversions (`DOS_REQUEST_ORDER`, `dos_translate.js`);
+//   - the rows' order is the request order within a stage, and the order of the conversions, the
+//     rows that state `conversion` (`controlConversionRows`; `DOS_REQUEST_ORDER`, `dos_translate.js`);
 //   - the support table's control sections are views of the rows (`dosControlSections`,
 //     `dos_translate.js`).
 //   - a panel row's control type is its kind's (`CONTROL_KIND_TYPES`), which is what the
@@ -24,7 +24,7 @@
 //   innate         `bit`: the `unit_types` row field and bit the control states, and `mask`, where
 //                  stated, the bits of that field any one of which marks a roster card's control
 //                  (by default the bit);
-//   mutation       `bits`: the `_UNITS[].mutations` bits a conversion stores (`CONTROL_CONVERSIONS`);
+//   mutation       `bits`: the `_UNITS[].mutations` bits the conversion stores;
 //                  `animated`, where true: the conversion is CoM 1's Animated earlier, whose stage
 //                  also sets `_UNITS[].enchantments` to Animate Dead's bit alone
 //                  (`animated_earlier`, `native/prepare.c`);
@@ -54,6 +54,8 @@
 //   unportedPanel, unportedSpecialFlag, unportedGlobal
 //                  a control whose effect the port does not execute, by place: a paused version's
 //                  (`unportedControls`), or a CoM2 control (`com2Unported`).
+// A request or mutation row stating `conversion` is one of the version's conversions
+// (`controlConversionRows`); every DOS mutation row states it (`dosRequestOrder`).
 // A panel row may state `grants`, the keys of the panel rows it grants, instead of `tooltip`: its
 // description is then one generated Grants line, naming each granted row by its own label and
 // referring to that row's tooltip, between the row's optional `tooltipBefore` and `tooltipAfter`
@@ -160,13 +162,6 @@ const MOM131_CONTROLS = Object.freeze([
     bit: ['attack_attributes', ATT_DESTRUCTION],
     tooltip: "Each attacking figure forces a resistance check vs Chaos;\neach failure destroys one figure (irreversible damage).\nAlso applies to the unit's ranged, thrown, breath and gaze attacks.\nMoM 1.31 bug: Destruction does nothing on an attack lowered to\nstrength 0." },
 
-  // A persistent mutation on `_UNITS[].mutations` (UC:126, read in Specials at UC:763), which a
-  // roster card states as well as a custom one (`UNIT_RECORD_KINDS`). The Undead marker is a
-  // conversion after the first stage, admitted by its Ruling (CLAUDE.md, *Rulings*: a card that
-  // states an already-converted unit; `undead_marker`, `native/prepare.c`).
-  { key: 'undead', label: 'Undead', kind: 'mutation', bits: UM_UNDEAD,
-    tooltip: "Valid targets: normal units, and Fantastic units other than Death units,\nElementals, Phantom Beasts and Phantom Warriors.\nMakes the unit a Fantastic Death unit, with Death Immunity.\nMoM 1.31 bug: the unit gains no Poison or Illusion Immunity." },
-
   // The DOS special block's flags: each consumer's bit beside the shared `Spec_Att_Attrib` byte
   // the block's magnitude states (`combat.c`, `BU_ProcessAttack` and `Calc_Battlefield_Bonuses`;
   // `unitcalc.c`, `Load_Battle_Unit`, for Poison). They are the special block's controls, not
@@ -232,7 +227,7 @@ const MOM131_CONTROLS = Object.freeze([
   // history, so that order is an assumed cast order, declared here once and treated as a ruling
   // rather than a derivation (CLAUDE.md, *Architecture*). The overland requests run before the
   // combat loads, once before any conversion and once more after each admitted conversion; the
-  // conversions among these rows run in their own declared order (`CONTROL_CONVERSIONS`, below).
+  // conversions among these rows (`conversion`) run in their rows' order (`controlConversionRows`).
   // The combat requests run after the combat loads. The rows are in the three groups of the
   // cast-order Ruling (CLAUDE.md, *Rulings*; `controlRequestRows`): the spells cast on the
   // caster's own unit and the globals, then the curses (`curse`) that roll no resistance check,
@@ -337,12 +332,12 @@ const MOM131_CONTROLS = Object.freeze([
       + '+30 resistance vs Chaos and Death.\nBlocks Immolation and Wall of Fire.\n'
       + 'Blocks Weakness, Black Sleep, Shatter and Warp Creature.' },
   // Chaos Channels' options: `Random(3) - 1` is 0 Wings, 1 Fire Breath, 2 Armor (UC:133-136).
-  { key: 'ccDefense', label: 'Chaos Channels: +Defense', kind: 'request',
+  { key: 'ccDefense', label: 'Chaos Channels: +Defense', kind: 'request', conversion: true,
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 3 },
     tooltip: 'Valid targets: normal units without a Chaos Channels outcome.\n+3 defense.\n'
       + 'The unit becomes a Fantastic Chaos unit.\n'
       + 'MoM 1.31 bug: the +3 defense is applied twice, for +6.' },
-  { key: 'ccFireBreath', label: 'Chaos Channels: +Fire Breath', kind: 'request',
+  { key: 'ccFireBreath', label: 'Chaos Channels: +Fire Breath', kind: 'request', conversion: true,
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 2 },
     tooltip: 'Valid targets: normal units without a Chaos Channels outcome, and\n'
       + 'with no ranged attack or a thrown attack of strength 3 or less.\n'
@@ -352,12 +347,18 @@ const MOM131_CONTROLS = Object.freeze([
       + 'level, do not apply.\n'
       + 'MoM 1.31 bug: a node aura, Black Prayer and Mind Storm do not change\n'
       + 'the breath strength either.' },
-  { key: 'ccFlight', label: 'Chaos Channels: +Flight', kind: 'request',
+  { key: 'ccFlight', label: 'Chaos Channels: +Flight', kind: 'request', conversion: true,
     request: { spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 1 },
     tooltipBefore: 'Valid targets: normal units without innate Flying or Sailing, and\n'
       + 'without a Chaos Channels outcome.\nThe unit becomes a Fantastic Chaos unit.',
     grants: ['flying'] },
-  { key: 'blackChannels', label: 'Black Channels', kind: 'request',
+  // A persistent mutation on `_UNITS[].mutations` (UC:126, read in Specials at UC:763), which a
+  // roster card states as well as a custom one (`UNIT_RECORD_KINDS`). The Undead marker is a
+  // conversion after the first stage, admitted by its Ruling (CLAUDE.md, *Rulings*: a card that
+  // states an already-converted unit; `undead_marker`, `native/prepare.c`).
+  { key: 'undead', label: 'Undead', kind: 'mutation', conversion: true, bits: UM_UNDEAD,
+    tooltip: "Valid targets: normal units, and Fantastic units other than Death units,\nElementals, Phantom Beasts and Phantom Warriors.\nMakes the unit a Fantastic Death unit, with Death Immunity.\nMoM 1.31 bug: the unit gains no Poison or Illusion Immunity." },
+  { key: 'blackChannels', label: 'Black Channels', kind: 'request', conversion: true,
     request: { spell: SPELL_BLACK_CHANNELS, beneficial: true },
     tooltipBefore: 'Valid targets: normal and undead units.\n'
       + '+2 melee and +1 ranged, thrown, breath and gaze strength.\n'
@@ -798,12 +799,10 @@ for (const key of Object.keys(CP160_DESCRIPTIONS)) {
 // comment on the list) for the spells both versions offer, then CoM 1's own. Each record's
 // eligibility makes it an overland cast (`request_is_overland`, `native/prepare.c`; CLAUDE.md,
 // *Rulings*): the spells CoM 1's combat book also holds are cast overland, and Endurance, Blood
-// Lust, Land Linking, Focus Magic, Spell Lock, Holy Armor, Water Walking and Wind Walking can be
-// cast only overland (eligibility 1). Each runs the overland cast routine's class-1/15 case and
-// the writer (`OverlandCast_B29D4`, native/overland.c; `Reference docs/DOS reconstructed/
-// F404.target-screen.evidence.md`, *CoM 1*). Blood Lust's request is its enchantment store, and a
-// conversion (CONTROL_CONVERSIONS) whose stage states the constructor's Undead store
-// (`state_blood_lust_undead`, native/prepare.c).
+// Lust (a conversion, `COM1_CONVERSION_ROWS`), Land Linking, Focus Magic, Spell Lock, Holy Armor,
+// Water Walking and Wind Walking can be cast only overland (eligibility 1). Each runs the overland
+// cast routine's class-1/15 case and the writer (`OverlandCast_B29D4`, native/overland.c;
+// `Reference docs/DOS reconstructed/F404.target-screen.evidence.md`, *CoM 1*).
 const COM1_OVERLAND_ENCHANTMENTS = Object.freeze([
   ['enchantment_magicImmunity', 'Magic Immunity', SPELL_MAGIC_IMMUNITY],
   ['guardianWind', 'Guardian Wind', SPELL_GUARDIAN_WIND],
@@ -827,28 +826,31 @@ const COM1_OVERLAND_ENCHANTMENTS = Object.freeze([
   ['wraithForm', 'Wraith Form', SPELL_WRAITH_FORM_COM1],
   ['enchantment_fear', 'Cloak of Fear', SPELL_CLOAK_OF_FEAR],
   ['endurance', 'Endurance', SPELL_ENDURANCE],
-  ['bloodLust', 'Blood Lust', SPELL_BLOOD_LUST_COM1],
   ['landLinking', 'Land Linking', SPELL_LAND_LINKING_COM1],
   ['focusMagic', 'Focus Magic', SPELL_FOCUS_MAGIC_COM1],
   ['spellLock', 'Spell Lock', SPELL_SPELL_LOCK],
 ].map(([key, label, spell]) => ({ key, label, kind: 'request',
   request: Object.freeze({ spell, beneficial: true }) })));
-// CoM 1's marked conversions besides Blood Lust (CONTROL_CONVERSIONS): the Undead marker, a
-// persistent mutation as in MoM 1.31 (its CoM 1 admission is `undead_marker_refusal`'s,
-// native/prepare.c); Animated earlier, a unit Animate Dead returned in an earlier combat, whose
-// stage makes the return's persistent stores (CLAUDE.md, *Rulings*; `animated_earlier`,
-// native/prepare.c); and Chaos Channels' three outcomes, each an overland cast of record 93 whose
-// `Random(3)` face the control states (`Apply_Chaos_Channels`, native/unitcalc.c; CoM 1's
-// eligibility 1 makes it an overland cast only).
+// CoM 1's marked conversions (`conversion`), in the order they are admitted (`controlConversionRows`):
+// Chaos Channels' three outcomes, each an overland cast of record 93 whose `Random(3)` face the
+// control states (`Apply_Chaos_Channels`, native/unitcalc.c; CoM 1's eligibility 1 makes it an
+// overland cast only); the Undead marker, a persistent mutation as in MoM 1.31 (its CoM 1
+// admission is `undead_marker_refusal`'s, native/prepare.c); Animated earlier, a unit Animate Dead
+// returned in an earlier combat, whose stage makes the return's persistent stores (CLAUDE.md,
+// *Rulings*; `animated_earlier`, native/prepare.c); and Blood Lust, an overland unit enchantment
+// as `COM1_OVERLAND_ENCHANTMENTS`' rows are, whose request is its enchantment store and whose
+// stage states the constructor's Undead store (`state_blood_lust_undead`, native/prepare.c).
 const COM1_CONVERSION_ROWS = Object.freeze([
-  { key: 'undead', label: 'Undead', kind: 'mutation', bits: UM_UNDEAD },
-  { key: 'animatedEarlier', label: 'Animated earlier', kind: 'mutation', bits: UM_UNDEAD,
-    animated: true },
   ...[
     ['ccDefense', 'CC: +Defense', 3], ['ccFireBreath', 'CC: +Fire Breath', 2],
     ['ccFlight', 'CC: +Flight', 1],
-  ].map(([key, label, draw]) => ({ key, label, kind: 'request',
+  ].map(([key, label, draw]) => ({ key, label, kind: 'request', conversion: true,
     request: Object.freeze({ spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw }) })),
+  { key: 'undead', label: 'Undead', kind: 'mutation', conversion: true, bits: UM_UNDEAD },
+  { key: 'animatedEarlier', label: 'Animated earlier', kind: 'mutation', conversion: true,
+    bits: UM_UNDEAD, animated: true },
+  { key: 'bloodLust', label: 'Blood Lust', kind: 'request', conversion: true,
+    request: Object.freeze({ spell: SPELL_BLOOD_LUST_COM1, beneficial: true }) },
 ]);
 // CoM 1's combat unit spells, each a combat cast through the combat target screen and the
 // resolver (`Combat_Spell_Target_Screen`, `Spell_Resolve`, native/combat_casts.c;
@@ -1821,38 +1823,6 @@ const CONTROL_TABLES = Object.freeze({
   [V_WARLORD]: WARLORD_CONTROLS,
 });
 
-// Each version's conversions (CLAUDE.md, *Rulings*: marked effects are admitted in stages), by
-// control key, in the order they are admitted; a paused version declares none. MoM 1.31's follow
-// the conversion of a roster Zombies or Werewolves card, which the card's own unit undergoes
-// before every marked one (`in_place_conversion`, `native/prepare.c`). The order is the one that
-// lets a card marking several of them have each that some order of the game's own casts admits:
-//   - the Chaos Channels outcomes first, in their rows' order: Chaos Channels refuses a unit with
-//     a Chaos Channels outcome or Undead (131:0xA4F9A), and Black Channels (131:0xB35DE..0xB35FE)
-//     and the Undead paths, whose race tests read Death (131:0x9C231, 0xAB4DF;
-//     `F777.undead-paths.evidence.md`), admit a unit Chaos Channels made Chaos (131:0x8F6FE);
-//   - the Undead marker before Black Channels, which admits an undead unit (131:0xB35FE) and
-//     makes a unit Death (131:0x8F4A1), which the marker's paths refuse.
-// CP 1.60's are 1.31's in the same order. Its Black Channels also refuses a unit with a Chaos
-// Channels outcome (160:0x986D4), so no order admits both, and the order's other reasons stand
-// (`Reference docs/DOS reconstructed/F404.target-screen.evidence.md`, *CP 1.60*).
-// CoM 1's (CLAUDE.md, *Rulings*, as F818 proposes them) follow its in-place conversion too:
-//   - the Chaos Channels outcomes first, for the same reason (its screen, 1.31's bytes, refuses
-//     0x3C, com1:0xA4F9A);
-//   - the Undead marker, which CoM 1 admits on any unit not Combat Summoned (undead_marker_refusal);
-//   - Animated earlier after the Undead marker (CLAUDE.md, *Rulings*), whose admission refuses
-//     an Undead unit (animated_earlier_refusal, native/prepare.c), so no order admits both;
-//   - Blood Lust last, whose cast admits an Undead unit (`F329.evidence.md`) and whose
-//     constructor block makes the unit Undead (com1:0x8F4AC), which the marker would halt on and
-//     Chaos Channels refuses.
-// Raise Dead and Animate Dead are the combat stage's conversions (run_combat_conversions,
-// native/prepare.c), not overland ones, and are not listed here.
-const CONTROL_CONVERSIONS = Object.freeze({
-  [V_MOM_131]: Object.freeze(['ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'blackChannels']),
-  [V_MOM_CP]: Object.freeze(['ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'blackChannels']),
-  [V_COM]: Object.freeze(['ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'animatedEarlier',
-    'bloodLust']),
-});
-
 // Where each kind's controls are: the card's ability panels, the DOS special block, the globals
 // frame.
 const CONTROL_KIND_PLACES = Object.freeze({
@@ -1943,18 +1913,44 @@ function controlRequestRows(version) {
   return requests;
 }
 
-// The version's conversion rows, in `CONTROL_CONVERSIONS`' order: each a request or a mutation
-// row of its table. Halts on a key naming no such row.
+// A DOS version's conversions (CLAUDE.md, *Rulings*: marked effects are admitted in stages): its
+// table's request and mutation rows that state `conversion`, admitted in their rows' order; CoM2's
+// are its request list's (`COM2_REQUESTS`), and Warlord declares none. MoM 1.31's follow
+// the conversion of a roster Zombies or Werewolves card, which the card's own unit undergoes
+// before every marked one (`in_place_conversion`, `native/prepare.c`). The order is the one that
+// lets a card marking several of them have each that some order of the game's own casts admits:
+//   - the Chaos Channels outcomes first, in their rows' order: Chaos Channels refuses a unit with
+//     a Chaos Channels outcome or Undead (131:0xA4F9A), and Black Channels (131:0xB35DE..0xB35FE)
+//     and the Undead paths, whose race tests read Death (131:0x9C231, 0xAB4DF;
+//     `F777.undead-paths.evidence.md`), admit a unit Chaos Channels made Chaos (131:0x8F6FE);
+//   - the Undead marker before Black Channels, which admits an undead unit (131:0xB35FE) and
+//     makes a unit Death (131:0x8F4A1), which the marker's paths refuse.
+// CP 1.60's are 1.31's in the same order. Its Black Channels also refuses a unit with a Chaos
+// Channels outcome (160:0x986D4), so no order admits both, and the order's other reasons stand
+// (`Reference docs/DOS reconstructed/F404.target-screen.evidence.md`, *CP 1.60*).
+// CoM 1's (CLAUDE.md, *Rulings*, as F818 proposes them) follow its in-place conversion too:
+//   - the Chaos Channels outcomes first, for the same reason (its screen, 1.31's bytes, refuses
+//     0x3C, com1:0xA4F9A);
+//   - the Undead marker, which CoM 1 admits on any unit not Combat Summoned (undead_marker_refusal);
+//   - Animated earlier after the Undead marker (CLAUDE.md, *Rulings*), whose admission refuses
+//     an Undead unit (animated_earlier_refusal, native/prepare.c), so no order admits both;
+//   - Blood Lust last, whose cast admits an Undead unit (`F329.evidence.md`) and whose
+//     constructor block makes the unit Undead (com1:0x8F4AC), which the marker would halt on and
+//     Chaos Channels refuses.
+// Raise Dead and Animate Dead are the combat stage's conversions (run_combat_conversions,
+// native/prepare.c), not overland ones, and are not marked.
+// Halts on a row stating `conversion` other than true, or on a conversion row that is no request
+// or mutation row.
 function controlConversionRows(version) {
   const rows = CONTROL_TABLES[version];
   if (!rows) throw new Error(`controlConversionRows: ${version} has no control table.`);
-  return (CONTROL_CONVERSIONS[version] || []).map(key => {
-    const row = rows.find(entry => entry.key === key);
-    if (!row || (row.kind !== 'request' && row.kind !== 'mutation')) {
-      throw new Error(`controlConversionRows: ${version} conversion '${key}' names no request or `
-        + 'mutation row.');
+  return rows.filter(row => {
+    if (row.conversion === undefined) return false;
+    if (row.conversion !== true || (row.kind !== 'request' && row.kind !== 'mutation')) {
+      throw new Error(`controlConversionRows: ${version} row '${row.key}' states conversion `
+        + `${JSON.stringify(row.conversion)}; a conversion is a request or mutation row.`);
     }
-    return row;
+    return true;
   });
 }
 

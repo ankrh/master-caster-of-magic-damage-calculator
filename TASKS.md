@@ -17,12 +17,11 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-Rows 1–2 polish the port.
+Row 1 polishes the port.
 
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F862** | CoM2 control descriptions. Category: documentation. |
-| 2 | **F881** | The conversion order, declared in `COM2_REQUESTS` for CoM2 and `CONTROL_CONVERSIONS` for DOS: one home or two. Category: other. |
 
 ### Later: Warlord
 
@@ -174,11 +173,6 @@ effect; citations are under `Reference docs/Caster binary/`.
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
   Create Outpost and Dark Force are custom-card abilities; Caster states `Caster=20`.
 - No saved-state migrations: a retired value stops restoring.
-
-## F881 — CoM2 port cleanups
-
-Approved 2026-10-28 by the user in conversation. Category: **other**.
-- CoM2's conversion order lives in `COM2_REQUESTS`, the DOS one in `CONTROL_CONVERSIONS`.
 
 ## F862 — CoM2 control descriptions
 

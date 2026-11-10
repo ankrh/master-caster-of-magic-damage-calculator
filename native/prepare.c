@@ -483,7 +483,7 @@ static void in_place_conversion(EngineState *g,const NativePreparation *in){
 // native/overland.c): the type's, or Chaos where a Chaos Channels outcome makes it Chaos
 // (BU_Apply_Specials, 131:0x8F6FE, 0x8F71B, 0x8F738). Undead and Black Channels, whose Death race
 // (0x8F3E4, 0x8F4A1) would decide it, follow the marker in the conversions' order
-// (CONTROL_CONVERSIONS, Calculator/control_tables.js), and halt here; in CoM 1 Blood Lust, whose
+// (controlConversionRows, Calculator/control_tables.js), and halt here; in CoM 1 Blood Lust, whose
 // Undead store follows the marker, and Animate Dead, whose `UE_ANIMATED` is Black Channels' bit.
 static int64_t undead_marker_refusal(EngineState *g,const NativePreparation *in){
   const Rec__UNITS *unit=engine_unit(g,in->card);
@@ -535,7 +535,7 @@ static int undead_marker(EngineState *g,const NativePreparation *in,int r,
 }
 
 #if BUILD == COM1
-// Blood Lust, a conversion in CoM 1 (CONTROL_CONVERSIONS, Calculator/control_tables.js): its cast
+// Blood Lust, a conversion in CoM 1 (controlConversionRows, Calculator/control_tables.js): its cast
 // stores only its enchantment bit, and the constructor's Blood Lust block makes the unit Undead on
 // its persistent record (`BU_Apply_Specials`, com1:0x8F4AC) the next time it builds the unit. The
 // conversion's stage states that store, as a build of the unit between the cast and the later
@@ -564,7 +564,7 @@ static int64_t animated_earlier_refusal(EngineState *g,const NativePreparation *
 }
 
 // Animated earlier (the card's Animated earlier control; CLAUDE.md, *Rulings*), a conversion of
-// the overland stages after the Undead marker (CONTROL_CONVERSIONS, Calculator/control_tables.js):
+// the overland stages after the Undead marker (controlConversionRows, Calculator/control_tables.js):
 // a unit Animate Dead returned in an earlier combat, which survived it. An admitted stage makes
 // the return's persistent stores, the enchantments Animate Dead's bit alone and the Undead
 // mutation (com1:0xAB724, 0xAB782), with its control's cause; the unit is the card side's own and
