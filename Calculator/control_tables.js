@@ -1612,10 +1612,12 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + 'Cast in combat, Elite and above: grants Negate First Strike (see ability\n'
     + 'tooltip).' },
   // Destiny: `RemoveNormalUniteffects` ($005C4E6B), then the recalculation's block
-  // ($0059A382..$0059A624); the requests it clears are cast again after it (requests.c).
+  // ($0059A382..$0059A624); the requests it clears are cast again after it (requests.c). Neither
+  // clears the city's weapon grants, which `CreateUnit.CAS` stores in `BaseUnits.EnchantmentFlags`
+  // (scripts.c) and `ApplyMagicWeapons` ($00598D91) reads, nor sets `EncMagic`.
   destiny: { tooltip: 'Valid targets: normal units, including those made undead or Fantastic.\n'
     + 'The unit becomes a Fantastic Life unit at level 1, with no experience.\n'
-    + 'Its Weapon and Armor give nothing; it has magical weapons.\n'
+    + 'Its Weapon and Armor still apply.\n'
     + 'Doubled melee, ranged, thrown and breath strength, and doubled HP.\n'
     + '+4 defense and +4 resistance.\n'
     + 'Grants Supernatural (see ability tooltip).\n'
