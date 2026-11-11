@@ -20,6 +20,8 @@ apply the same decision.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F906** | CoM2's condition, special-row and card-row tooltips. Category: documentation. |
+| 2 | **F907** | CoM2: Chaos Conjunction executed, its translation stating `GD.Events[2].startturn`. Category: faithfulness. |
+| 3 | **F908** | CoM2's control rows get their own kinds in place of `unportedPanel` and `unportedGlobal`. Category: other. |
 
 ### Later: Warlord
 
@@ -178,6 +180,25 @@ for CoM 1: CoM2's condition tooltips (Level, Weapon, Armor, City position, Damag
 race), its special-row tooltips (RtbType, Rtb) and its card-row tooltips in
 `Calculator/ui_abilities.js` still show the "not implemented" text; each gets text
 source-verified against the CoM2 port, with `TOOLTIPS.md` as the wording reference.
+
+## F907 — CoM2 Chaos Conjunction
+
+Approved 2026-11-11 by the user in conversation, from F862. Category: **faithfulness**. CoM2's
+support table refuses the `chaosConjunction` global, although `DamageSpell`'s ×1.34 for the
+spells of `SChaosConjunctionScaled` is ported (`native/caster/apply_attack.c`, `$005C1141..$005C118D`).
+In a click it reaches Immolation (spell 99, `native/caster/click.c`), not Wall of Fire (87,
+`Reference docs/Caster binary/CoM2 binary - direct spells.md`). The translation states the
+event, the support table executes the control, and fixtures carry the Immolation result;
+re-derive every other read of the event the click reaches.
+
+## F908 — CoM2 control kinds
+
+Approved 2026-11-11 by the user in conversation, from F862. Category: **other**. CoM2's rows keep
+a paused version's kinds (`unportedPanel`, `unportedGlobal`; `Calculator/control_tables.js`, the
+comment above CoM2's table), so `grantsTooltip` does not recognise a granted CoM2 spell and Holy
+Arms and Ruler of Underworld write their Grants lines by hand. The rows get the kinds their
+translation reads them as (`casterTranslateCard`, `COM2_REQUESTS`), and the hand-written Grants
+lines go.
 
 ## F883 — Warlord's Raise Dead fixture
 
