@@ -17,6 +17,10 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
+| # | Subtask | Next outcome |
+|---|---|---|
+| 1 | **F909** | CoM2: source-verify the attack-channel and To hit tooltips hardcoded in `Calculator/ui_card.js`. Category: documentation. |
+
 ### Later: Warlord
 
 Warlord rows, and the Warlord halves of rows shared with CoM2; they become a Warlord plan when
@@ -101,6 +105,17 @@ so no Crusade; `EnterGame.CAS`, `EcoSkill.CAS`): `psychoForceWarlord`,
 | 73 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
 | 74 | **F41.3** | The modern nine-step hero table. |
 | 75 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+
+## F909 — CoM2 attack-channel and To hit tooltips
+
+Approved 2026-11-12 by the user in conversation. Category: **documentation**. The modern card rows'
+tooltips are literals in `Calculator/ui_card.js` (`MODERN_RANGED_TOOLTIP`, and the `modernStrength`,
+`modernChance` and `hitChance` rows): Ranged type, Ranged strength, Thrown, Fire Breath, Lightning
+Breath, To hit and the four channel To hit rows. They were not checked against the CoM2 sources,
+and they break `TOOLTIPS.md` (a "CoM2 &amp; Warlord" prefix, mechanics prose). Re-derive each
+claim against the CoM2 port and its citations, and reword them to `TOOLTIPS.md`. Choose whether
+they move into `COM2_DESCRIPTIONS` (`Calculator/control_tables.js`), as F906 moved the condition
+rows. Warlord's wording waits for F270.
 
 ## F495 — Ranged fixtures at distance 1 move to distance 2 unless the ranged/melee switch is their claim
 
