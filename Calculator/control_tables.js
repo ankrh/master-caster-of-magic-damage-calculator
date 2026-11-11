@@ -12,18 +12,22 @@
 //     value (`dosCreatePreparationContext`, `dos_translate.js`);
 //   - a row's label is the control's label in that version, which the page renders on a version
 //     switch (`refreshControlLabels`, `ui_abilities.js`);
-//   - the rows' order is the request order within a stage, and the order of the conversions, the
-//     rows that state `conversion` (`controlConversionRows`; `DOS_REQUEST_ORDER`, `dos_translate.js`);
+//   - in a DOS table, the rows' order is the request order within a stage, and the order of the
+//     conversions, the rows that state `conversion` (`controlConversionRows`; `DOS_REQUEST_ORDER`,
+//     `dos_translate.js`); CoM2's are its request list's (`COM2_REQUESTS`);
 //   - the support table's control sections are views of the rows (`dosControlSections`,
 //     `dos_translate.js`).
 //   - a panel row's control type is its kind's (`CONTROL_KIND_TYPES`), which is what the
-//     translation reads of the control; a paused version's row takes its def's (`abilities.js`,
-//     `enchantments.js`). The globals frame's controls take their field's type.
+//     translation reads of the control; a row of a kind that fixes none takes its def's
+//     (`abilities.js`, `enchantments.js`). The globals frame's controls take their field's type.
 //
 // Row kinds and their fields:
 //   innate         `bit`: the `unit_types` row field and bit the control states, and `mask`, where
 //                  stated, the bits of that field any one of which marks a roster card's control
 //                  (by default the bit);
+//   unitsIni       a CoM2 ability: its unit type's `UNITS.INI` key, which a roster card's template
+//                  row states and a custom card's section (`CASTER_CUSTOM_ABILITY_KEYS`,
+//                  `caster_translate.js`);
 //   mutation       `bits`: the `_UNITS[].mutations` bits the conversion stores;
 //                  `animated`, where true: the conversion is CoM 1's Animated earlier, whose stage
 //                  also sets `_UNITS[].enchantments` to Animate Dead's bit alone
@@ -37,24 +41,27 @@
 //                  table as (CoM2, `COM2_CONTROLS`);
 //   ally           `member`: the NativePreparation flag stating that another unit of the card's
 //                  original side holds an effect the engine reads off any unit of that side;
-//   summon         `member`: the NativePreparation flag stating how the card's unit was summoned
-//                  during the combat: `combat_summoned`, that it was (CoM 1's Combat Summoned;
-//                  `native/prepare.c`), and `demon_lost_draw`, that a Demon's draw in the
+//   summon         how the card's unit was summoned during the combat. A DOS row states `member`,
+//                  the NativePreparation flag: `combat_summoned`, that it was (CoM 1's Combat
+//                  Summoned; `native/prepare.c`), and `demon_lost_draw`, that a Demon's draw in the
 //                  combat-summon loader withheld the grant (`BU_UnitLoadToBattle`,
-//                  `native/combat_start.c`);
+//                  `native/combat_start.c`); CoM2's are read by key (`CASTER_SUMMON_KEYS`,
+//                  `casterCardSummon`, `caster_translate.js`);
 //   perSide        a battlefield effect the card's owning wizard holds, which both sides'
 //                  preparations read: it travels in `globals.perSide` (`CROSS_SIDE_ENCHANTMENT_KEYS`,
 //                  `card_state.js`; `dosHolderPlayers`, `dos_translate.js`; `casterStatedWizards`,
 //                  `caster_translate.js`, where `index` is its `GlobalEnchantments` entry);
-//   request       `request`, `curse`, `resistanceRoll`: a marked spell's cast, whether it is a
-//                  curse, cast by the enemy, and whether the routine that applies the curse rolls
-//                  against the unit's resistance (`controlRequestRows`: the cast order);
-//   globalRequest  `request`: the cast of a globals-frame combat enchantment;
+//   request        a marked spell's cast. A DOS row states `request`, `curse` and
+//                  `resistanceRoll`: the cast, whether it is a curse, cast by the enemy, and whether
+//                  the routine that applies the curse rolls against the unit's resistance
+//                  (`controlRequestRows`: the cast order); CoM2's state these in its request list
+//                  (`COM2_REQUESTS`);
+//   globalRequest  the cast of a globals-frame combat enchantment: a DOS row's `request`, and
+//                  CoM2's request list's row;
 //   global         a globals-frame setting the translation reads by its field;
 //   unportedPanel, unportedSpecialFlag, unportedGlobal
-//                  by place, a control no DOS translation states: a paused version's, whose port
-//                  does not execute it (`unportedControls`), or a CoM2 control, which the Caster
-//                  translation states from its own tables (`COM2_CONTROLS`).
+//                  by place, a paused version's control, whose port does not execute it
+//                  (`unportedControls`).
 // A request or mutation row stating `conversion` is one of the version's conversions
 // (`controlConversionRows`); every DOS mutation row states it (`dosRequestOrder`).
 // A panel row may state `grants`, the keys of the panel rows it grants, instead of `tooltip`: its
@@ -1343,12 +1350,16 @@ for (const key of Object.keys(COM1_DESCRIPTIONS)) {
 }
 
 // CoM2's table, the control set the user decided (2026-10-25; `TASKS.md`, *CoM2 control set*).
-// Its rows keep the kinds of a paused version's (`unportedPanel`, `unportedGlobal`), but for the
-// Undead marker's `mutation` and the wizard, retort, per-side, received and ally rows: the Caster
-// translation states each from its own tables (`casterTranslateCard`, caster_translate.js), an
-// ability from a roster card's template row or a custom card's `UNITS.INI` section, a request
-// from the request list (`COM2_REQUESTS`), and refuses a marked control its support table does not
-// execute. CoM2's stat scripts do not run (`UnitCalc.CAS` begins with
+// Each row's kind is what the Caster translation reads it as (`casterTranslateCard`,
+// caster_translate.js), which refuses a marked control its support table does not execute:
+//   - unitsIni, an ability, from a roster card's template row or a custom card's `UNITS.INI`
+//     section;
+//   - summon, Combat Summoned and its Lesser Demon sub-control (`casterCardSummon`);
+//   - request and globalRequest, a cast of the request list (`COM2_REQUESTS`), on the card or in
+//     the globals frame, and mutation, the Undead marker, a stage of that list;
+//   - wizardGlobal, retort, perSide, receivedBonus, ally and global, engine state the translation
+//     states from the row's own fields.
+// CoM2's stat scripts do not run (`UnitCalc.CAS` begins with
 // `HALT`), so the compiled `RecalculateUnits` (native/caster/recalculate.c; `Reference
 // docs/Caster binary/Units.RecalculateUnits.pas`) decides each row's stats:
 //   - wizardGlobal, `index` the owning wizard's `GlobalEnchantments[index]` (MASTER.CAS's `GE…`
@@ -1363,11 +1374,12 @@ for (const key of Object.keys(COM1_DESCRIPTIONS)) {
 //   - receivedBonus, `field`: the aura the stated contribution enters `BuildAuraTable`'s table
 //     as (CLAUDE.md, *Rulings*), Holy Bonus (`holy_bonus`, kind 1) and Prayermaster
 //     (`resistance_to_all`, kind 3) (`AddtoAuraTable`, :2753–2767);
-//   - global: the globals frame's holder counts and events, read by their fields
-//     (`casterCreatePreparationContext`, caster_translate.js): Chaos Surge and Blazing Eyes,
-//     counted over every player (:1821–1845, :1887–1898); Eternal Night and Ruler of Underworld
-//     held by players who own neither card's side; Bad Moon, Good Moon and Nature
-//     Conjunction, `GD.Events[5]`, `[4]` and `[3]`; and the combat city's settings and the
+//   - global: the globals frame's settings, read by their fields
+//     (`casterCreatePreparationContext`, caster_translate.js): the Ranged attack and its
+//     distance, which the click reads; the node aura; Chaos Surge and Blazing Eyes, counted over
+//     every player (:1821–1845, :1887–1898); Eternal Night and Ruler of Underworld held by
+//     players who own neither card's side; Bad Moon, Good Moon, Nature Conjunction and Chaos
+//     Conjunction, `GD.Events[5]`, `[4]`, `[3]` and `[2]`; and the combat city's settings and the
 //     Overland defender (below).
 // Dropped (the control set): Charmed, Cold Immunity and the five hero auras. Not
 // offered (CLAUDE.md, *Purpose and scope*): Stone Skin, which CoM2 does not define, and the spells
@@ -1708,8 +1720,7 @@ const COM2_DESCRIPTIONS = Object.freeze({
   mislead: { tooltip: 'Valid targets: normal units not made undead or Fantastic, with\n'
     + 'resistance < 10.\n−1 melee and ranged strength, −1 defense and −1 resistance.' },
 
-  holyArms: { tooltip: `${COM2_GROUP15_TARGETS_LINE}\n`
-    + 'Grants Holy Weapon (see Holy Weapon tooltip).' },
+  holyArms: { tooltipBefore: COM2_GROUP15_TARGETS_LINE, grants: ['holyWeapon'] },
   charmOfLife: { tooltip: '+25% HP, rounded down; at least +1 HP.' },
   crusade: { tooltip: COM2_LEVEL_TOOLTIP },
   survivalInstinct: { tooltip: 'Fantastic units: +10% To hit, +1 defense and +2 resistance.' },
@@ -1723,8 +1734,8 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + '+1 resistance.' },
   eternalNight: { tooltip: `${COM2_DARKNESS_TWICE_LINES}\n`
     + 'Units of the other army, other than Death units: −1 resistance.' },
-  rulerOfUnderworld: { tooltip: 'Grants Wraith Form (see Wraith Form tooltip).\n'
-    + "The other army's Magic, Mithril and Adamantium weapons are not magical\n"
+  rulerOfUnderworld: { grants: ['wraithForm'],
+    tooltipAfter: "The other army's Magic, Mithril and Adamantium weapons are not magical\n"
     + 'weapons; their To hit and strength bonuses remain.' },
   enchantment_holyBonus: { tooltip: 'The strongest Holy Bonus among the other units of this army '
     + 'on its\nsquare (see Holy bonus tooltip).' },
@@ -1836,9 +1847,32 @@ const COM2_CONTROLS = Object.freeze([
     ['teleporting', 'Teleporting'], ['immolation', 'Immolation'],
     ['invisibility', 'Invisibility'], ['weaponImmunity', 'Weapon Immunity'],
     ['bloodSucker', 'Blood Sucker'],
+    // Water Walking and Wind Walking, a custom card's `UNITS.INI` `Waterwalking` and
+    // `Windwalking`: on water `InitIncombatStatus` sets aside a unit that is not `Seaworthy` and
+    // whose side has no island, and each makes the unit seaworthy, Wind Walking also its side an
+    // island (`Caster binary/F459.1.evidence.md`, R13 and R15).
+    ['waterWalking', 'Water Walking'], ['innateWindWalking', 'Wind Walking'],
+    // A custom card's `UNITS.INI` keys that a click reads (`Reference docs/Caster binary/CoM2
+    // custom-card keys.md`): `Caster`, of which only `maxmp > 0` is read (Supreme Light,
+    // `Units.RecalculateUnits.pas`:2618); `Sailing`, which `Seaworthy` reads and which with no
+    // city states water (CLAUDE.md, *Rulings*); `Transport`, which `InitIncombatStatus` reads
+    // (R13); `WallCrusher`, which `Meleeattackvalid`'s `CrushWall` reads ($005BB3E1);
+    // `Amplifier`, which `AmplifiedDamage` reads on Wall of Fire's damage ($005C19A4) and
+    // `AmplifiedHeal` on Exaltation's amount ($005BEE53); `NoHealing`, which `CanHealNaturally`
+    // reads in `Combatheal`'s overheal arm, Life Steal's and Exaltation's ($005B152D);
+    // `CreateOutpost`, which Destiny's target screen refuses (C9, $0053DFAF); and `DarkForce`,
+    // which `RecalculateUnits` reads ($0059DEE6) and whose `CombatEndTurn` damage before the
+    // click is part of the card's Damage Taken (CLAUDE.md, *Rulings*).
+    ['caster', 'Caster'], ['sailing', 'Sailing'], ['transport', 'Transport'],
+    ['wallCrusher', 'Wall Crusher'], ['amplifier', 'Amplifier'], ['noHealing', 'No Healing'],
+    ['createOutpost', 'Create Outpost'], ['innateDarkForce', 'Dark Force'],
+  ].map(([key, label]) => ({ key, label, kind: 'unitsIni' })),
+  ...[
     // Combat Summoned, and its Lesser Demon sub-control: a Demon Lord's Summon Demon made the
     // unit (CLAUDE.md, *Rulings*; `Spells.CombatSummonUnit.pas`:134–146).
     ['combatSummoned', 'Combat Summoned'], ['lesserDemon', 'Lesser Demon'],
+  ].map(([key, label]) => ({ key, label, kind: 'summon' })),
+  ...[
     ['resistElements', 'Resist Elements'], ['elementalArmor', 'Elemental Armor'],
     ['prayer', 'Prayer'], ['highPrayer', 'High Prayer'], ['trueSight', 'True Sight'],
     ['bless', 'Bless'], ['invulnerability', 'Invulnerability'], ['holyWeapon', 'Holy Weapon'],
@@ -1864,31 +1898,12 @@ const COM2_CONTROLS = Object.freeze([
     // Animated earlier states which of its two ways an earlier combat animated the unit
     // (CLAUDE.md, *Rulings*).
     ['animatedEarlierWay', 'Animated earlier'],
-    // Water Walking and Wind Walking, a custom card's `UNITS.INI` `Waterwalking` and
-    // `Windwalking`: on water `InitIncombatStatus` sets aside a unit that is not `Seaworthy` and
-    // whose side has no island, and each makes the unit seaworthy, Wind Walking also its side an
-    // island (`Caster binary/F459.1.evidence.md`, R13 and R15).
-    ['waterWalking', 'Water Walking'], ['innateWindWalking', 'Wind Walking'],
     // The Water Walking and Wind Walking spells (`spells.ini` [8], [63]), group-1 unit
     // enchantments cast overland: the recalculation sets `Waterwalking` and `windwalking` from
     // their enchantments (`Units.RecalculateUnits.pas`:1466–1474), the fields the abilities above
     // state.
     ['enchantment_waterWalking', 'Water Walking'], ['windWalking', 'Wind Walking'],
-    // A custom card's `UNITS.INI` keys that a click reads (`Reference docs/Caster binary/CoM2
-    // custom-card keys.md`): `Caster`, of which only `maxmp > 0` is read (Supreme Light,
-    // `Units.RecalculateUnits.pas`:2618); `Sailing`, which `Seaworthy` reads and which with no
-    // city states water (CLAUDE.md, *Rulings*); `Transport`, which `InitIncombatStatus` reads
-    // (R13); `WallCrusher`, which `Meleeattackvalid`'s `CrushWall` reads ($005BB3E1);
-    // `Amplifier`, which `AmplifiedDamage` reads on Wall of Fire's damage ($005C19A4) and
-    // `AmplifiedHeal` on Exaltation's amount ($005BEE53); `NoHealing`, which `CanHealNaturally`
-    // reads in `Combatheal`'s overheal arm, Life Steal's and Exaltation's ($005B152D);
-    // `CreateOutpost`, which Destiny's target screen refuses (C9, $0053DFAF); and `DarkForce`,
-    // which `RecalculateUnits` reads ($0059DEE6) and whose `CombatEndTurn` damage before the
-    // click is part of the card's Damage Taken (CLAUDE.md, *Rulings*).
-    ['caster', 'Caster'], ['sailing', 'Sailing'], ['transport', 'Transport'],
-    ['wallCrusher', 'Wall Crusher'], ['amplifier', 'Amplifier'], ['noHealing', 'No Healing'],
-    ['createOutpost', 'Create Outpost'], ['innateDarkForce', 'Dark Force'],
-  ].map(([key, label]) => ({ key, label, kind: 'unportedPanel' })),
+  ].map(([key, label]) => ({ key, label, kind: 'request' })),
   // The Undead marker is a statement of the card, not of the roster record (CLAUDE.md, *Rulings*:
   // a card that states an already-converted unit), as in the DOS versions.
   { key: 'undead', label: 'Undead', kind: 'mutation' },
@@ -1914,9 +1929,8 @@ const COM2_CONTROLS = Object.freeze([
   { key: 'allyWindWalking', label: 'Ally has Wind Walking', kind: 'ally',
     member: 'ally_wind_walking' },
   ...[
-    ['rangedCheck', 'Ranged attack'], ['rangedDist', 'Ranged attack distance'],
     ['darkness', 'Darkness'], ['warpReality', 'Warp Reality'], ['defenderBlur', 'Blur'],
-  ].map(([key, label]) => ({ key, label, kind: 'unportedGlobal' })),
+  ].map(([key, label]) => ({ key, label, kind: 'globalRequest' })),
   // The combat square's node aura, `NodeAuraOn` on its tile, which `RecalculateUnits` reads at
   // each participant's persistent tile, the combat square ($005A2671; `applynodeaura`,
   // $0059718C; `Caster binary/F897.evidence.md`; user, 2026-11-04): Nature units (race 16),
@@ -1925,6 +1939,7 @@ const COM2_CONTROLS = Object.freeze([
   // the unit has it, never thrown or gaze.
   { key: 'nodeAura', label: 'Node aura', kind: 'global' },
   ...[
+    ['rangedCheck', 'Ranged attack'], ['rangedDist', 'Ranged attack distance'],
     ['chaosSurge', 'Chaos Surge holders'], ['blazingEyes', 'Blazing Eyes holders'],
     ['eternalNightOthers', 'Eternal Night, other holders'],
     ['rulerOfUnderworldOther', 'Ruler of Underworld, another holder'],
@@ -2037,7 +2052,7 @@ const COM2_REQUESTS = Object.freeze([
 ].map(([key, spell, addresses, role = null]) => {
   const global = COM2_GLOBAL_ADDRESSES.includes(addresses);
   const place = global ? 'globals' : 'panel';
-  const kind = global ? 'unportedGlobal' : role === 'marker' ? 'mutation' : 'unportedPanel';
+  const kind = global ? 'globalRequest' : role === 'marker' ? 'mutation' : 'request';
   if (!COM2_CONTROLS.some(row => row.key === key && row.kind === kind)) {
     throw new Error(`Control tables: the CoM2 request list names '${key}', which the CoM2 `
       + `${place} does not offer.`);
@@ -2049,6 +2064,13 @@ const COM2_REQUESTS = Object.freeze([
   return Object.freeze({ key, spell, addresses, conversion, resistanceRoll: role === 'roll',
     marker: role === 'marker', animated: role === 'animated' });
 }));
+for (const row of COM2_CONTROLS) {
+  if (['request', 'globalRequest', 'mutation'].includes(row.kind)
+      && !COM2_REQUESTS.some(entry => entry.key === row.key)) {
+    throw new Error(`Control tables: the CoM2 ${row.kind} row '${row.key}' is not on the request `
+      + 'list.');
+  }
+}
 // The cast-order group of a CoM2 request row, as `requestCastGroup`'s: 0 for a side spell or a
 // global, 1 for a curse that rolls no resistance check, 2 for one that rolls one. The rows that
 // are no conversion are in non-decreasing group order; halts when the page loads otherwise.
@@ -2190,7 +2212,7 @@ const CONTROL_TABLES = Object.freeze({
 // Where each kind's controls are: the card's ability panels, the DOS special block, the globals
 // frame.
 const CONTROL_KIND_PLACES = Object.freeze({
-  innate: 'panel', mutation: 'panel', wizardGlobal: 'panel', retort: 'panel',
+  innate: 'panel', unitsIni: 'panel', mutation: 'panel', wizardGlobal: 'panel', retort: 'panel',
   receivedBonus: 'panel', ally: 'panel', summon: 'panel', request: 'panel', perSide: 'panel',
   unportedPanel: 'panel',
   specialFlag: 'specialFlags', unportedSpecialFlag: 'specialFlags',
@@ -2202,12 +2224,13 @@ const CONTROL_KIND_PLACES = Object.freeze({
 // (`rosterRecordStatesAbility`, `card_state.js`).
 const UNIT_RECORD_KINDS = Object.freeze(['mutation']);
 
-// The control type of each ported panel kind: a marked bit or cast is a checkbox, and a received
-// side maximum is the number it joins. `unportedPanel` is absent: a paused version's row takes its
-// def's type.
+// The control type of each panel kind that fixes one: a marked bit is a checkbox, and a received
+// side maximum is the number it joins. Absent, a row takes its def's type: a CoM2 ability's
+// `UNITS.INI` value (`unitsIni`), a cast's checkbox or the select of its ways (`request`: CoM2's
+// Discipline and Animated earlier), and a paused version's row (`unportedPanel`).
 const CONTROL_KIND_TYPES = Object.freeze({
   innate: 'bool', mutation: 'bool', wizardGlobal: 'bool', retort: 'bool',
-  request: 'bool', receivedBonus: 'num', ally: 'bool', summon: 'bool', perSide: 'bool',
+  receivedBonus: 'num', ally: 'bool', summon: 'bool', perSide: 'bool',
 });
 
 // The DOS special block's flags, by key: each DOS version's special-flag rows, in its table's

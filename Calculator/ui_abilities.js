@@ -259,9 +259,9 @@ const ENCHANTMENT_SECTIONS = Object.freeze([
   ] },
 ]);
 // A realm subgroup's sections, after its unheaded `flat` one, which holds the rows whose version
-// states no data to place them by (a paused version's `unportedPanel` row, or a control the
-// version does not offer), so a paused version's panel is one flat list per realm, and Other for
-// no realm. Other's sections have one leaf each.
+// states no data to place them by (a paused version's `unportedPanel` row, a CoM2 `request` row, or
+// a control the version does not offer), so a paused version's panel is one flat list per realm,
+// and Other for no realm. Other's sections have one leaf each.
 const FLAT_SECTION = Object.freeze({ key: 'flat', leaves: [{ key: 'all' }] });
 const REALM_SECTIONS = Object.freeze([FLAT_SECTION, ...ENCHANTMENT_SECTIONS]);
 const OTHER_SECTIONS = Object.freeze([FLAT_SECTION,
@@ -282,7 +282,7 @@ const ENCHANTMENT_SUBGROUPS = Object.freeze([
 const ENCHANTMENT_REALMS = Object.freeze(ENCHANTMENT_SUBGROUPS
   .filter(sub => sub.realm).map(sub => sub.realm));
 
-// The section and leaf of each panel kind whose place its row alone decides; a `request` row's
+// The section and leaf of each panel kind whose place its row alone decides; a DOS `request` row's
 // place is its SPELLDAT record's (`enchantmentPlace`).
 //   wizardGlobal, perSide  the owning wizard's overland global enchantment;
 //   retort                 the owning wizard's retort;
@@ -315,17 +315,18 @@ function spellCastingLeaf(spell, where) {
 
 // Where an enchantment-group control, or a def stating the unit's own record, sits under
 // `version`: its section and leaf, or no section where its row states nothing to place it by, and
-// the realm it shows, its def's. A request row is a combat enchantment on the card's side when its
-// record is of the combat-enchantment class (`SPELL_CLASS_UNKNOWN_0A`, F402) and a spell on the
-// unit otherwise, a curse when the row says so (`curse`, control_tables.js), and otherwise in the
-// leaf its record's spellbooks name. Halts on a def no place takes.
+// the realm it shows, its def's. A DOS request row is a combat enchantment on the card's side
+// when its record is of the combat-enchantment class (`SPELL_CLASS_UNKNOWN_0A`, F402) and a spell
+// on the unit otherwise, a curse when the row says so (`curse`, control_tables.js), and otherwise
+// in the leaf its record's spellbooks name. A CoM2 request row states no SPELLDAT record, and has
+// no section. Halts on a def no place takes.
 function enchantmentPlace(abil, version) {
   const realm = abil.realm || null;
   if (realm && !ENCHANTMENT_REALMS.includes(realm)) {
     throw new Error(`Enchantment '${abil.uiKey}' names realm '${realm}', which has no heading.`);
   }
   const row = controlTable(version).panel.get(abil.uiKey);
-  if (row && row.kind === 'request') {
+  if (row && row.kind === 'request' && isDOSVersion(version)) {
     const where = `Enchantment '${abil.uiKey}' in ${version}`;
     const spell = (DOS_SPELL_DATA[version] || {})[row.request.spell];
     if (!spell) throw new Error(`${where}: its version states no SPELLDAT record ${row.request.spell}.`);

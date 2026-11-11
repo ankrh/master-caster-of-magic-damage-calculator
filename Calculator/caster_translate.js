@@ -820,9 +820,7 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     const control = globalEnchantmentAllowedForVersion(field, version)
       && controlTable(version).globals.get(field);
     // A ported global is translated below; the click's own settings are read by the click.
-    if (control && (control.kind === 'global' || ['rangedCheck', 'rangedDist'].includes(field))) {
-      continue;
-    }
+    if (control && control.kind === 'global') continue;
     reasons.push(control ? `${control.label} is not ported for this version yet`
       : `${dosOfferedControlLabel('globals', field)} is not available in this version`);
   }

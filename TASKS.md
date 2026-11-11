@@ -17,10 +17,6 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-| # | Subtask | Next outcome |
-|---|---|---|
-| 1 | **F908** | CoM2's control rows get their own kinds in place of `unportedPanel` and `unportedGlobal`. Category: other. |
-
 ### Later: Warlord
 
 Warlord rows, and the Warlord halves of rows shared with CoM2; they become a Warlord plan when
@@ -170,15 +166,6 @@ effect; citations are under `Reference docs/Caster binary/`.
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
   Create Outpost and Dark Force are custom-card abilities; Caster states `Caster=20`.
 - No saved-state migrations: a retired value stops restoring.
-
-## F908 — CoM2 control kinds
-
-Approved 2026-11-11 by the user in conversation, from F862. Category: **other**. CoM2's rows keep
-a paused version's kinds (`unportedPanel`, `unportedGlobal`; `Calculator/control_tables.js`, the
-comment above CoM2's table), so `grantsTooltip` does not recognise a granted CoM2 spell and Holy
-Arms and Ruler of Underworld write their Grants lines by hand. The rows get the kinds their
-translation reads them as (`casterTranslateCard`, `COM2_REQUESTS`), and the hand-written Grants
-lines go.
 
 ## F883 — Warlord's Raise Dead fixture
 

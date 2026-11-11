@@ -210,9 +210,10 @@ function generator(seed) {
 function markUniverse(core) {
   const marks = [];
   for (const row of core.CONTROL_TABLES[core.version]) {
-    // CoM2's panel rows: an innate ability where the roster record states the row, the card's own
-    // otherwise; a select row's mark is one of its values, a numeric ability's carries its type.
-    if (core.modern && row.kind === 'unportedPanel') {
+    // CoM2's ability, summon and request rows: an innate ability where the roster record states
+    // the row, the card's own otherwise; a select row's mark is one of its values, a numeric
+    // ability's carries its type.
+    if (core.modern && ['unitsIni', 'summon', 'request'].includes(row.kind)) {
       const def = core.abilityUiDefs().find(d => core.cardStateAbilityUiKey(d) === row.key);
       if (!def) throw new Error(`markUniverse: no ability control ${row.key}`);
       const customOnly = core.rosterRecordStatesAbility(def, core.version);
@@ -235,8 +236,7 @@ function markUniverse(core) {
         marks.push({ id: `${side}.${row.key}`, side, key: row.key, kind: row.kind,
           customOnly: row.kind === 'innate' || row.kind === 'specialFlag' });
       }
-    } else if (row.kind === 'globalRequest' || row.kind === 'global'
-      || (core.modern && row.kind === 'unportedGlobal')) {
+    } else if (row.kind === 'globalRequest' || row.kind === 'global') {
       if (row.key === 'rangedDist') continue;            // drawn with rangedCheck
       const field = core.globalField(row.key);
       // `city`: 'states' for a mark that states a city on the square (`GLOBAL_FIELDS`' city rows).
