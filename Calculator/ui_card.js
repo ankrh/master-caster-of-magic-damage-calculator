@@ -97,7 +97,8 @@ const CARD_PANEL_HEADINGS = Object.freeze({ a: 'Attacker', b: 'Defender' });
 // the hero rank's (`buildHeroControls`). A row's description is its label's `data-tooltip`; Base
 // race / realm, City position, Level, Hero rank, Weapon Type, Armor and Damage Taken take theirs
 // from the condition descriptions, the Ranged/special type and strength theirs from
-// `rangedSpecialTooltip`, and Hero, Fantastic and the chance rows theirs from `cardRowTooltip`
+// `rangedSpecialTooltip`, and Hero, Fantastic, the modern attack rows and the chance rows theirs
+// from `cardRowTooltip`
 // (`refreshControlTooltips`, `ui_abilities.js`).
 const CARD_BASE_HEADING_TOOLTIP = 'The unit type’s own value, before any modifier.\n'
   + 'Editable on a custom card; a roster unit shows its record’s.\n'
@@ -106,7 +107,6 @@ const CARD_MODIFIED_HEADING_TOOLTIP = 'The value after enchantments, levels and 
   + 'Hover a value for the changes that produced it.\n'
   + 'Attack-specific modifiers, such as Armor Piercing or Large Shield,\n'
   + 'appear in each attack’s histogram tooltip instead.';
-const MODERN_RANGED_TOOLTIP = 'CoM2 &amp; Warlord: independent conventional ranged channel.&#10;Choose its projectile type and enter strength (dice per figure).&#10;It can coexist with Thrown and both Breath channels.&#10;Only this channel can initiate ranged combat.';
 function cardPanelHtml(p) {
   const id = key => p + cardField(key).control;
   const control = (key, attrs) => fieldControlHtml(cardField(key), id(key), attrs);
@@ -127,12 +127,13 @@ function cardPanelHtml(p) {
   // selects of the card do.
   const typeRow = (cls, key, text, tooltip) => row(cls, label(key, text, tooltip) + control(key),
     '', null, true);
-  const modernStrength = (key, text, tooltip) => row('modern-attack version-hidden',
-    label(key, text, tooltip), control(key), id(key) + 'Mod');
+  const modernStrength = (key, text) => row('modern-attack version-hidden',
+    rowLabel(key, text, cardField(key).control), control(key), id(key) + 'Mod');
   // A channel modifier's row shows its calculated value in both modern versions, and its control
   // only where the version offers it (`cardFieldOffered`, `updateTypeVisibility`).
-  const modernChance = (key, text, tooltip) => row('modern-chance version-hidden',
-    label(key, text, tooltip), control(key, 'class="channel-hit-control"'), id(key) + 'Disp');
+  const modernChance = (key, text) => row('modern-chance version-hidden',
+    rowLabel(key, text, cardField(key).control), control(key, 'class="channel-hit-control"'),
+    id(key) + 'Disp');
   const select = (key, text, tooltip) => row('', label(key, text, tooltip) + control(key), '', null, true);
   const prefix = cls => `<span class="prefix${cls ? ' ' + cls : ''}">30% +</span>`;
   // A read-only base: the chance the chain starts from (`updateModifiedDisplay`).
@@ -162,11 +163,12 @@ function cardPanelHtml(p) {
   stat('atk', 'Melee', 'Melee attack strength — number of dice rolled per figure.', 'AtkMod')}${
   typeRow('dos-special-attack', 'rtbType', 'Ranged/special type')}${
   stat('rtb', 'Ranged/special strength', '', 'RtbMod', 'dos-special-attack')}${
-  typeRow('modern-attack version-hidden', 'rangedType', 'Ranged type', MODERN_RANGED_TOOLTIP)}${
-  modernStrength('ranged', 'Ranged strength', MODERN_RANGED_TOOLTIP)}${
-  modernStrength('thrown', 'Thrown', 'CoM2 &amp; Warlord: independent Thrown channel.&#10;Strength is dice per figure.&#10;Fires in the melee engagement before melee attacks.&#10;Can coexist with Ranged and both Breath channels.')}${
-  modernStrength('fireBreath', 'Fire Breath', 'CoM2 &amp; Warlord: independent Fire Breath channel.&#10;Strength is dice per figure.&#10;Fires in the melee engagement and is a Fire attack.&#10;Can coexist with Ranged, Thrown, and Lightning Breath.')}${
-  modernStrength('lightningBreath', 'Lightning Breath', 'CoM2 &amp; Warlord: independent Lightning Breath channel.&#10;Strength is dice per figure.&#10;Fires in the melee engagement and is a Lightning attack.&#10;Can coexist with Ranged, Thrown, and Fire Breath.')}${
+  row('modern-attack version-hidden',
+    rowLabel('rangedType', 'Ranged type', 'ModernRangedType') + control('rangedType'), '', null, true)}${
+  modernStrength('ranged', 'Ranged strength')}${
+  modernStrength('thrown', 'Thrown')}${
+  modernStrength('fireBreath', 'Fire Breath')}${
+  modernStrength('lightningBreath', 'Lightning Breath')}${
   stat('def', 'Defense', 'Number of defense dice rolled. Each block removes one incoming hit.', 'DefMod')}${
   stat('res', 'Resistance', 'Base resistance before bonuses and penalties.&#10;A resistance attempt fails when its d10 roll (1–10) exceeds&#10;effective resistance plus the effect&#39;s save modifier.&#10;The attack tooltip shows the effective resistance used.', 'ResMod')}${
   stat('hp', 'Hit Points', 'Hit points per figure.', 'HPMod')}${
@@ -178,12 +180,12 @@ function cardPanelHtml(p) {
   baseVal(p + 'ToHitMeleeBase'), p + 'ToHitMeleeMod')}${
   row('dos-chance', '<label data-card-row-tooltip="ToHitRtb">To hit, ranged</label>',
   baseVal(p + 'ToHitRtbBase'), p + 'ToHitRtbDisp')}${
-  row('modern-chance version-hidden', label('hitChance', 'To hit', 'CoM2 &amp; Warlord: the unit&#39;s one common to-hit chance.&#10;Base 30% + this value.&#10;Every attack adds its own channel modifier below to it.') + prefix(),
+  row('modern-chance version-hidden', rowLabel('hitChance', 'To hit', 'HitChance') + prefix(),
   control('hitChance'), id('hitChance') + 'Disp')}${
-  modernChance('hitMelee', 'To hit melee', 'Melee to-hit modifier, added to the common chance for melee attacks.&#10;CoM2: UNITS.INI has no key for it; it starts at 0.')}${
-  modernChance('hitRanged', 'To hit ranged', 'Ranged to-hit modifier, added to the common chance for ranged attacks.&#10;The range distance penalty applies on top of the total.&#10;CoM2: UNITS.INI has no key for it; it starts at 0.')}${
-  modernChance('hitThrown', 'To hit thrown', 'Thrown to-hit modifier, added to the common chance for thrown attacks.&#10;CoM2: UNITS.INI has no key for it; it starts at 0.')}${
-  modernChance('hitBreath', 'To hit breath', 'Breath to-hit modifier, added to the common chance for breath attacks.&#10;CoM2: UNITS.INI has no key for it; it starts at 0.')}${
+  modernChance('hitMelee', 'To hit melee')}${
+  modernChance('hitRanged', 'To hit ranged')}${
+  modernChance('hitThrown', 'To hit thrown')}${
+  modernChance('hitBreath', 'To hit breath')}${
   row('', rowLabel('toBlkMod', 'To block', 'ToBlkMod')
     + prefix('modern-chance version-hidden'),
   baseVal(p + 'ToBlkBase', 'dos-chance')

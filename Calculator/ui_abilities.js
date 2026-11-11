@@ -1132,6 +1132,13 @@ function rangedSpecialTooltip(control, version) {
 // `ToDefendCappedValue` (30) where To Defend exceeds it (`defense_pmf`,
 // native/caster/frontier_steps.c, $00595E9E..$00595EBD), and its heroes are not ported
 // (`CASTER_SUPPORT_TABLES`, caster_translate.js).
+// CoM2's attack rows are `ApplyAttack`'s ($005B1A22..$005B1F9F, native/caster/apply_attack.c):
+// each attack's To Hit is the common `hitchance` plus its own modifier, the ranged one less
+// `RangedPenalty`; breath is magical ranged and lightning breath Armor Piercing ($005B1D9A); a
+// ranged type is magical by `Ismagicalranged`, and the lightning bolt's is Armor Piercing
+// ($005B1B5D..$005B1BD9; `CASTER_LIGHTNING_RANGED_TYPE`, caster_translate.js). Breath and thrown
+// attacks are made only by `PerformMeleeAttack`'s attacker ($005B35A4..$005B3ECB,
+// native/caster/click.c). The DOS versions do not show these rows (`null`).
 // `CARD_ROW_MOM131` keeps MoM 1.31's text, `CARD_ROW_CP160` MoM CP 1.60's.
 const CARD_ROW_MOM131 = Symbol('MoM 1.31 card-row description');
 const CARD_ROW_CP160 = Symbol('MoM CP 1.60 card-row description');
@@ -1162,6 +1169,34 @@ const CARD_ROW_TOOLTIPS = Object.freeze({
       + 'each further die blocks at 30%.',
     com2: 'The chance per defense die to block a hit, for the first 15 dice;\n'
       + 'each further die blocks at 30%, or at that chance where it is lower.' },
+  ModernRangedType: { mom131: null, cp160: null, com1: null,
+    com2: "The unit's ranged attack type.\n"
+      + 'Magic and Magic lightning are magical ranged attacks.\n'
+      + 'Magic lightning has Armor Piercing.' },
+  ModernRanged: { mom131: null, cp160: null, com1: null,
+    com2: 'Ranged attack strength — number of dice rolled per figure.' },
+  ModernThrown: { mom131: null, cp160: null, com1: null,
+    com2: 'Thrown attack strength — number of dice rolled per figure.\n'
+      + 'Made only when the unit attacks in melee.' },
+  ModernFireBreath: { mom131: null, cp160: null, com1: null,
+    com2: 'Fire breath strength — number of dice rolled per figure.\n'
+      + 'Made only when the unit attacks in melee.' },
+  ModernLightningBreath: { mom131: null, cp160: null, com1: null,
+    com2: 'Lightning breath strength — number of dice rolled per figure.\n'
+      + 'Made only when the unit attacks in melee.\n'
+      + 'Has Armor Piercing.' },
+  HitChance: { mom131: null, cp160: null, com1: null,
+    com2: "The unit type's To hit, added to the 30% chance per die to score a hit\n"
+      + 'with every attack.' },
+  HitMelee: { mom131: null, cp160: null, com1: null,
+    com2: 'The chance per die to score a hit with melee attacks.' },
+  HitRanged: { mom131: null, cp160: null, com1: null,
+    com2: 'The chance per die to score a hit with ranged attacks, before the\n'
+      + 'distance penalty.' },
+  HitThrown: { mom131: null, cp160: null, com1: null,
+    com2: 'The chance per die to score a hit with thrown attacks.' },
+  HitBreath: { mom131: null, cp160: null, com1: null,
+    com2: 'The chance per die to score a hit with breath attacks.' },
 });
 function cardRowTooltip(key, version) {
   if (!Object.hasOwn(CARD_ROW_TOOLTIPS, key)) {
