@@ -361,8 +361,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   spell drawn at random, the enchantment its outcome stores, which the effect's draw is taken to
 //   have picked (CASTER_DRAWN_OUTCOMES, `caster_translate.js`), else 0. A request's key
 //   stays in JavaScript, which names an outcome by its request's index;
-// - bad_moon, good_moon and nature_conjunction: whether each of those events is under way
-//   (`GD.Events[5]`, `[4]` and `[3]`);
+// - bad_moon, good_moon, nature_conjunction and chaos_conjunction: whether each of those events is
+//   under way (`GD.Events[5]`, `[4]`, `[3]` and `[2]`);
 // - received: the card's stated strongest contributions of the off-card units of its original side
 //   (CLAUDE.md, *Rulings*), its Received holy bonus and its Received res. to all, in that order;
 // - ally_wind_walking: whether another unit of the card's original side on the combat square holds
@@ -446,7 +446,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('globals', 'uint8', { count: CASTER_PLAYERS * 100, max: 1 }),
     at('request_count', 'uint8', { max: CASTER_REQUESTS }),
     nativeStructMember('requests', request, 'requests', CASTER_REQUESTS),
-    flag('bad_moon'), flag('good_moon'), flag('nature_conjunction'),
+    flag('bad_moon'), flag('good_moon'), flag('nature_conjunction'), flag('chaos_conjunction'),
     at('received', 'int16', { count: 2, min: -0x8000, max: 0x7FFF }),
     flag('ally_wind_walking'),
     at('strategic_defender', 'int8', { min: 0, max: 1 }), flag('combat_city'),

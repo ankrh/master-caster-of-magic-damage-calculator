@@ -229,10 +229,6 @@ function markUniverse(core) {
       }
       continue;
     }
-    // A CoM2 global row the support table does not execute (Node aura, Chaos Conjunction) would
-    // only make the case pending; the Ranged attack distance is drawn with the Ranged attack.
-    if (core.modern && row.kind === 'unportedGlobal' && row.key !== 'rangedCheck'
-      && !core.supportTable(core.version).requests.includes(row.key)) continue;
     if (['request', 'mutation', 'wizardGlobal', 'retort', 'receivedBonus', 'ally', 'summon',
       'perSide', 'innate', 'specialFlag'].includes(row.kind)) {
       for (const side of ['a', 'b']) {

@@ -442,6 +442,14 @@ definePresets({
     b: { atk:1, hitChance:70, def:0, hp:20, abilities: { immolation: true, enchantment_immolation: false, magicImmunity: true, enchantment_magicImmunity: false } },
     expected: { dmgToA: 1.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
+  chaosConjunctionImmolationCoM2: {
+    desc: 'Chaos Conjunction scales Immolation in CoM2: ApplyAttack\'s melee call makes Immolation\'s `DamageSpell(du, 99, SpellTable[99].Attack)` ($005B2527), and with `GD.Events[2].startturn` above 0 `DamageSpell` takes Trunc(10 * 1.34) = 13 for spell 99, one of `SChaosConjunctionScaled` (Spells.DamageSpells.pas:117-121, $005C1141..$005C118D). Melee 1 at 100% against defense 0, then 13 Immolation dice at 30%: 1 + 3.9 = 4.900. Without the event, 10 dice give 1 + 3 = 4.000. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
+    version: V_COM2,
+    chaosConjunction: true,
+    a: { atk:1, hitChance:70, hp:10, abilities: { immolation: true, enchantment_immolation: false } },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.900, sdDmgToB: 1.652 },
+  },
   immolationCoMStrength10: {
     desc: 'Immolation Strength (CoM): strength 10 — 1atk 100% + imm(10)@30% vs 0def 20HP → 1 + 3 = 4',
     version: V_COM,
@@ -563,6 +571,15 @@ definePresets({
   wallOfFireCoM2Strength: {
     desc: 'Wall of Fire CoM2 strength 10: str 10 @ 30% vs 0 def → mean 3.0 dmg to A',
     version: V_COM2,
+    a: { atk:1, hitChance:70, def:0, hp:20 },
+    b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
+    wallOfFire: true,
+    expected: { dmgToA: 3.000, sdDmgToA: 1.449, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  chaosConjunctionWallOfFireUnscaledCoM2: {
+    desc: 'Chaos Conjunction does not scale Wall of Fire in CoM2: `FirewallEffect` makes `DamageSpell(au, 87, SpellTable[87].Attack)` ($005C1C48..$005C1CA5), and spell 87 is not in `SChaosConjunctionScaled` (Spells.DamageSpells.pas:85-86, 117-121), so its strength stays 10 at 30%: 3.000 to A, as wallOfFireCoM2Strength without the event. The attack and records instruments (tools/caster_attack_compare.js, tools/caster_records_compare.js) agree (enumerated).',
+    version: V_COM2,
+    chaosConjunction: true,
     a: { atk:1, hitChance:70, def:0, hp:20 },
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
     wallOfFire: true,

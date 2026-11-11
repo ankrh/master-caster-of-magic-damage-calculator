@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xD2874D5Du
+#define NATIVE_FINGERPRINT 0x5CC0CA6Du
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_FAMILY_END = 13 };
@@ -4565,6 +4565,7 @@ typedef struct {
   uint8_t bad_moon;                      // bad_moon
   uint8_t good_moon;                     // good_moon
   uint8_t nature_conjunction;            // nature_conjunction
+  uint8_t chaos_conjunction;             // chaos_conjunction
   uint8_t ally_wind_walking;             // ally_wind_walking
   int8_t strategic_defender;             // strategic_defender
   uint8_t combat_city;                   // combat_city
@@ -4608,14 +4609,15 @@ _Static_assert(__builtin_offsetof(CasterPreparation,request_count)==3296,"Caster
 _Static_assert(__builtin_offsetof(CasterPreparation,bad_moon)==3297,"CasterPreparation.bad_moon");
 _Static_assert(__builtin_offsetof(CasterPreparation,good_moon)==3298,"CasterPreparation.good_moon");
 _Static_assert(__builtin_offsetof(CasterPreparation,nature_conjunction)==3299,"CasterPreparation.nature_conjunction");
-_Static_assert(__builtin_offsetof(CasterPreparation,ally_wind_walking)==3300,"CasterPreparation.ally_wind_walking");
-_Static_assert(__builtin_offsetof(CasterPreparation,strategic_defender)==3301,"CasterPreparation.strategic_defender");
-_Static_assert(__builtin_offsetof(CasterPreparation,combat_city)==3302,"CasterPreparation.combat_city");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_walls)==3303,"CasterPreparation.city_walls");
-_Static_assert(__builtin_offsetof(CasterPreparation,combat_city_enchantment_count)==3304,"CasterPreparation.combat_city_enchantment_count");
-_Static_assert(__builtin_offsetof(CasterPreparation,combat_city_enchantments)==3305,"CasterPreparation.combat_city_enchantments");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_position)==3405,"CasterPreparation.city_position");
-_Static_assert(__builtin_offsetof(CasterPreparation,node_aura)==3406,"CasterPreparation.node_aura");
+_Static_assert(__builtin_offsetof(CasterPreparation,chaos_conjunction)==3300,"CasterPreparation.chaos_conjunction");
+_Static_assert(__builtin_offsetof(CasterPreparation,ally_wind_walking)==3301,"CasterPreparation.ally_wind_walking");
+_Static_assert(__builtin_offsetof(CasterPreparation,strategic_defender)==3302,"CasterPreparation.strategic_defender");
+_Static_assert(__builtin_offsetof(CasterPreparation,combat_city)==3303,"CasterPreparation.combat_city");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_walls)==3304,"CasterPreparation.city_walls");
+_Static_assert(__builtin_offsetof(CasterPreparation,combat_city_enchantment_count)==3305,"CasterPreparation.combat_city_enchantment_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,combat_city_enchantments)==3306,"CasterPreparation.combat_city_enchantments");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_position)==3406,"CasterPreparation.city_position");
+_Static_assert(__builtin_offsetof(CasterPreparation,node_aura)==3407,"CasterPreparation.node_aura");
 
 typedef struct {
   Rec_GD GD;                             // GD

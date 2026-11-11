@@ -1348,7 +1348,7 @@ for (const key of Object.keys(COM1_DESCRIPTIONS)) {
 // translation states each from its own tables (`casterTranslateCard`, caster_translate.js), an
 // ability from a roster card's template row or a custom card's `UNITS.INI` section, a request
 // from the request list (`COM2_REQUESTS`), and refuses a marked control its support table does not
-// execute, Chaos Conjunction alone. CoM2's stat scripts do not run (`UnitCalc.CAS` begins with
+// execute. CoM2's stat scripts do not run (`UnitCalc.CAS` begins with
 // `HALT`), so the compiled `RecalculateUnits` (native/caster/recalculate.c; `Reference
 // docs/Caster binary/Units.RecalculateUnits.pas`) decides each row's stats:
 //   - wizardGlobal, `index` the owning wizard's `GlobalEnchantments[index]` (MASTER.CAS's `GE…`
@@ -1746,8 +1746,10 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + 'Life units: −1 melee, ranged, thrown and breath strength, −1 defense and\n'
     + '−1 resistance.' },
   warpReality: { tooltip: `Non-Chaos units: −20% To hit.\n${COM2_TOHIT_FLOOR_LINE}` },
-  chaosConjunction: { tooltip: `Not yet supported on ${COM2_VERSION_NAME}: a card that marks it `
-    + 'shows no result.' },
+  // `DamageSpell`'s Trunc(str * 1.34) for the spells of `SChaosConjunctionScaled`
+  // ($005C1141..$005C118D): of the click's two, Immolation (99) and not Wall of Fire (87).
+  chaosConjunction: { tooltip: 'Immolation: strength 13 instead of 10.\n'
+    + 'Does not apply to Wall of Fire.' },
   // Blur, the side `CGADEnemy` names: in the click, the Defender card's side for its
   // counterattack too ($005B2F26..$005B2F55; `Caster binary/Combat.ApplyAttack.R5.2c.evidence.md`).
   defenderBlur: { tooltip: "Cast by the Defender card's army.\n"
@@ -1913,8 +1915,7 @@ const COM2_CONTROLS = Object.freeze([
     member: 'ally_wind_walking' },
   ...[
     ['rangedCheck', 'Ranged attack'], ['rangedDist', 'Ranged attack distance'],
-    ['darkness', 'Darkness'], ['warpReality', 'Warp Reality'],
-    ['chaosConjunction', 'Chaos Conjunction'], ['defenderBlur', 'Blur'],
+    ['darkness', 'Darkness'], ['warpReality', 'Warp Reality'], ['defenderBlur', 'Blur'],
   ].map(([key, label]) => ({ key, label, kind: 'unportedGlobal' })),
   // The combat square's node aura, `NodeAuraOn` on its tile, which `RecalculateUnits` reads at
   // each participant's persistent tile, the combat square ($005A2671; `applynodeaura`,
@@ -1928,7 +1929,7 @@ const COM2_CONTROLS = Object.freeze([
     ['eternalNightOthers', 'Eternal Night, other holders'],
     ['rulerOfUnderworldOther', 'Ruler of Underworld, another holder'],
     ['badMoon', 'Bad Moon'], ['goodMoon', 'Good Moon'],
-    ['natureConjunction', 'Nature Conjunction'],
+    ['natureConjunction', 'Nature Conjunction'], ['chaosConjunction', 'Chaos Conjunction'],
   ].map(([key, label]) => ({ key, label, kind: 'global' })),
   // The combat city's settings, which state the city the translation makes on the combat square
   // (`casterCombatCity`, caster_translate.js), the strategic defender's: City walls, its City

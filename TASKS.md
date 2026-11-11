@@ -19,8 +19,7 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F907** | CoM2: Chaos Conjunction executed, its translation stating `GD.Events[2].startturn`. Category: faithfulness. |
-| 2 | **F908** | CoM2's control rows get their own kinds in place of `unportedPanel` and `unportedGlobal`. Category: other. |
+| 1 | **F908** | CoM2's control rows get their own kinds in place of `unportedPanel` and `unportedGlobal`. Category: other. |
 
 ### Later: Warlord
 
@@ -171,16 +170,6 @@ effect; citations are under `Reference docs/Caster binary/`.
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
   Create Outpost and Dark Force are custom-card abilities; Caster states `Caster=20`.
 - No saved-state migrations: a retired value stops restoring.
-
-## F907 — CoM2 Chaos Conjunction
-
-Approved 2026-11-11 by the user in conversation, from F862. Category: **faithfulness**. CoM2's
-support table refuses the `chaosConjunction` global, although `DamageSpell`'s ×1.34 for the
-spells of `SChaosConjunctionScaled` is ported (`native/caster/apply_attack.c`, `$005C1141..$005C118D`).
-In a click it reaches Immolation (spell 99, `native/caster/click.c`), not Wall of Fire (87,
-`Reference docs/Caster binary/CoM2 binary - direct spells.md`). The translation states the
-event, the support table executes the control, and fixtures carry the Immolation result;
-re-derive every other read of the event the click reaches.
 
 ## F908 — CoM2 control kinds
 

@@ -224,12 +224,15 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
       "ruling:the strategic attacker holds no treaty with the strategic defender");
   }
   // The events under way: `GD.Events[k].startturn`, the turn the event began, which the
-  // recalculation reads only as nonzero ($005A2741, $005A2863, $005A2BBB); an event the globals
-  // state began on turn 1 (conventions).
+  // recalculation reads only as nonzero ($005A2741, $005A2863, $005A2BBB) and `DamageSpell` only
+  // as positive ($005C1141, $005C1190; native/caster/apply_attack.c); an event the globals state
+  // began on turn 1 (conventions).
   if(in->bad_moon)PUT_STATED(&g->GD,Events_5_startturn,1,CAUSE_GLOBALS,"globals:Bad Moon");
   if(in->good_moon)PUT_STATED(&g->GD,Events_4_startturn,1,CAUSE_GLOBALS,"globals:Good Moon");
   if(in->nature_conjunction)
     PUT_STATED(&g->GD,Events_3_startturn,1,CAUSE_GLOBALS,"globals:Nature Conjunction");
+  if(in->chaos_conjunction)
+    PUT_STATED(&g->GD,Events_2_startturn,1,CAUSE_GLOBALS,"globals:Chaos Conjunction");
   // The card's received contributions, entered by `BuildAuraTable` for its unit (CLAUDE.md,
   // *Rulings*; native/caster/recalculate.c).
   for(int k=0;k<4;k++)g->received[k]=0;

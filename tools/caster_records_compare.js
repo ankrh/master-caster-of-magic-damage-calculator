@@ -168,8 +168,8 @@ const LIGHTNING_RANGED_TYPE = 30;
 const GE = { chaosSurge: 11, blazingEyes: 32, eternalNight: 1, kingOfUnderworld: 30 };
 const HOLDERS = [['chaosSurge', GE.chaosSurge, 0], ['blazingEyes', GE.blazingEyes, 0],
   ['eternalNightOthers', GE.eternalNight, 2]];
-// MASTER.CAS `EvNatureC`, `EvGoodMoon`, `EvBadMoon`.
-const EVENTS = { natureConjunction: 3, goodMoon: 4, badMoon: 5 };
+// MASTER.CAS `EvChaosC`, `EvNatureC`, `EvGoodMoon`, `EvBadMoon`.
+const EVENTS = { chaosConjunction: 2, natureConjunction: 3, goodMoon: 4, badMoon: 5 };
 // MASTER.CAS `BCityWalls` and the `CE…` city enchantments the globals state.
 const CITY_WALLS_BUILDING = 37;
 const CITY_ENCHANTMENTS = { wallOfFire: 1, cloudOfShadow: 7, flyingFortress: 9,
