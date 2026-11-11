@@ -7,7 +7,7 @@ version. A version's ability, enchantment, DOS special-flag and globals-frame de
 control table's (`Calculator/control_tables.js`). Card-condition descriptions are shared with
 matrix rows in `ui_abilities.js`. Do not select sentences by filtering version names from prose.
 
-MoM 1.31, MoM CP 1.60 and CoM 6.08 have authored descriptions. Other versions show that combat
+MoM 1.31, MoM CP 1.60, CoM 6.08 and CoM2 1.05.11 have authored descriptions. Other versions show that combat
 calculation is not yet implemented. A control a version with authored descriptions offers but its
 port does not yet execute reads
 `Not yet supported on <version>: a card that marks it shows no result.` The older all-version strings in
@@ -31,7 +31,7 @@ and no more. Lines come in this order:
 2. The main effect, as a fragment with numbers: `−2 melee and −2 missile strength.`
 3. Each further effect on the numbers.
 4. Bugs, each line starting with the version's name and `bug:` (`MoM 1.31 bug:`,
-   `MoM CP 1.60 bug:`, `CoM 6.08 bug:`), with as many lines as the bugs need. A bug the
+   `MoM CP 1.60 bug:`, `CoM 6.08 bug:`, `CoM2 1.05.11 bug:`), with as many lines as the bugs need. A bug the
    calculator does not reproduce, because a Ruling decides the value instead, reads
    `MoM 1.31 bug, not modeled: …` (`MoM CP 1.60 bug, not modeled: …`).
 
@@ -79,8 +79,8 @@ control that misbehaves.
 - Units are named with the game's terms, even where the engine's test differs slightly: normal,
   normal non-hero, hero, Fantastic, undead, and the realm units (Life, Death, Chaos, Nature and
   Sorcery units, and non-Chaos units). The units with magical weapons are, in MoM 1.31,
-  "Fantastic and Generic units (Trireme, Galley, Warship and Catapult)", and in MoM CP 1.60 and
-  CoM 6.08 "Fantastic units".
+  "Fantastic and Generic units (Trireme, Galley, Warship and Catapult)", and in MoM CP 1.60,
+  CoM 6.08 and CoM2 1.05.11 "Fantastic units".
 - "Blocks X" means the whole effect; its rolls are not mentioned.
 - The parts of one attack are its phases, as the page's Breakdown numbers them; a tooltip
   says "in earlier phases", never "earlier in the click".

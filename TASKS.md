@@ -17,6 +17,10 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
+| # | Subtask | Next outcome |
+|---|---|---|
+| 1 | **F906** | CoM2's condition, special-row and card-row tooltips. Category: documentation. |
+
 ### Later: Warlord
 
 Warlord rows, and the Warlord halves of rows shared with CoM2; they become a Warlord plan when
@@ -166,6 +170,14 @@ effect; citations are under `Reference docs/Caster binary/`.
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
   Create Outpost and Dark Force are custom-card abilities; Caster states `Caster=20`.
 - No saved-state migrations: a retired value stops restoring.
+
+## F906 — CoM2 condition and special-row tooltips
+
+Approved 2026-11-11 by the user in conversation, from F862. Category: **documentation**. As F832
+for CoM 1: CoM2's condition tooltips (Level, Weapon, Armor, City position, Damage Taken, Base
+race), its special-row tooltips (RtbType, Rtb) and its card-row tooltips in
+`Calculator/ui_abilities.js` still show the "not implemented" text; each gets text
+source-verified against the CoM2 port, with `TOOLTIPS.md` as the wording reference.
 
 ## F883 — Warlord's Raise Dead fixture
 
