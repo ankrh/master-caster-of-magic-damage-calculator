@@ -873,14 +873,15 @@ function refreshControlLabels(version) {
   }
 }
 
-// Card conditions have one description for both cards and matrix rows: MoM 1.31's, MoM CP 1.60's
-// and CoM 6.08's (below), and the unported text in the other versions. The Level and Weapon
-// descriptions are column tables, which the monospace tooltip aligns.
+// Card conditions have one description for both cards and matrix rows: MoM 1.31's, MoM CP 1.60's,
+// CoM 6.08's and CoM2 1.05.11's (below), and the unported text in the other versions. The Level
+// and Weapon descriptions are column tables, which the monospace tooltip aligns.
 // The weapon quality table, the same in the three DOS builds: the block adds quality − 1 to melee
 // where melee is positive, to the ranged strength of a missile, boulder or Thrown type and to
 // defense, and 1 to `melee_tohit` and `ranged_tohit` on the same tests (131:0x8F035..0x8F10F,
 // 160:0x8F048..0x8F10F, com1:0x8F02F..0x8F0D2); Magic, Mithril and Adamantium are qualities 1..3
-// (`DOS_SUPPORT_VALUES`, dos_translate.js), and each stores `Weapon_Plus1`.
+// (`DOS_SUPPORT_VALUES`, dos_translate.js), and each stores `Weapon_Plus1`. CoM2's
+// `ApplyMagicWeapons` gives the same numbers (`COM2_CONDITION_TOOLTIPS`).
 const DOS_WEAPON_TABLE = '            To hit  Strength  Defense\n'
   + 'Magic:      +10%    —         —\n'
   + 'Mithril:    +10%    +1        +1\n'
@@ -991,16 +992,65 @@ const CP160_CONDITION_TOOLTIPS = Object.freeze({
     + 'Death units have Death, Poison and Illusion Immunity.\n'
     + 'Units of a realm, or Fantastic with no realm, have magical weapons.',
 });
+// CoM2 1.05.11's, from what its port runs (native/caster/recalculate.c, units.c, scripts.c;
+// `casterTranslateCard`, `casterCityBuild`, caster_translate.js; `Reference docs/Caster binary/`
+// D21.evidence.md, D33.evidence.md, F854.1.evidence.md). The Level states the experience of levels
+// 1..4, Normal to Elite (CASTER_SUPPORT_TABLES), and Crusade and the Warlord retort add a level to
+// a unit whose persistent record is not Fantastic ($0059A196..$0059A2D0). `ApplyLevelBonus`
+// ($005981F8..$00598D86) adds `@Vars@LevelBonusNormal*[level]` (COM2_VARS, ini_com2.js): melee
+// where the persistent melee is positive, the ranged column to any ranged type (MissileRanged and
+// MagicRanged hold the same values), Thrown and Breath to those the persistent record has,
+// defense, resistance, HP and the common To hit; its MP column changes no number a click reads.
+// `UnitEXPToLevel` stores level 1 for a persistent Fantastic record ($005A802B), and the
+// recalculation sets it without Heroism ($0059A13C); the spells that make a unit Fantastic set the
+// calculated record's flag, but Destiny, which sets the persistent one and level 1 ($0059A3E3,
+// $0059A469). `ApplyMagicWeapons` ($00598D88..$005992CC) reads the persistent record's Magic,
+// Mithril and Adamantium flags, which `CreateUnit.CAS` sets for a unit the Philosopher's Stone
+// city builds (scripts.c): the magic-weapon flag, `MagicWeaponBonusHit` (10) To hit to a positive
+// persistent melee, a physical ranged type and a positive thrown, and the material's 0, 1 or 2 to
+// the same strengths and to defense; no Fantastic unit, Werewolf or combat summon is city-built
+// (`casterCityBuild`), and no conversion clears those flags. Orihalcon ($005A0E6F..$005A1005)
+// gives +1 resistance and +2 to a magical ranged type, and the city grants it only beside a
+// weapon. City position (click.c, `city_position_square`) and Damage Taken (prepare.c,
+// `apply_card_damage`: `Dealdamage`'s normal damage) are stated as in the DOS versions (CLAUDE.md,
+// *Rulings*). No race grants an immunity or magical weapons; the realm tests read the calculated
+// race (`IsChaosUnit`, `IsDeathUnit`).
+const COM2_CONDITION_TOOLTIPS = Object.freeze({
+  Level: '             Melee,  Thrown,\n'
+    + '             ranged  breath  Resistance  Defense  HP  To hit\n'
+    + 'Regular:     +1      —       +1          —        —   —\n'
+    + 'Veteran:     +2      +1      +1          +1       —   —\n'
+    + 'Elite:       +2      +1      +2          +2       +1  —\n'
+    + 'Ultra Elite: +3      +1      +2          +3       +1  —\n'
+    + 'Champion:    +3      +1      +2          +3       +2  +10%\n'
+    + 'Warlord and Crusade each add a level (see their tooltips); only they\n'
+    + 'reach Ultra Elite and Champion.\n'
+    + 'Has no effect on Fantastic units, which the game keeps at Normal.\n'
+    + 'Units made undead or Fantastic keep their level (except by Destiny).',
+  Weapon: DOS_WEAPON_TABLE
+    + 'All three give magical weapons.\n'
+    + 'To hit and strength: melee, thrown and physical ranged attacks only.\n'
+    + 'Has no effect on Fantastic units.\n'
+    + 'Units made undead or Fantastic keep their weapons.',
+  Armor: 'Orihalcon: +1 resistance and +2 magical ranged strength.\n'
+    + 'Only with Magic, Mithril or Adamantium weapons.\n'
+    + 'Has no effect on Fantastic units.\n'
+    + 'Units made undead or Fantastic keep their Orihalcon.',
+  CityPosition: MOM131_CONDITION_TOOLTIPS.CityPosition,
+  Dmg: MOM131_CONDITION_TOOLTIPS.Dmg,
+  BaseRace: "The unit's race or realm, before Undead or a spell changes the race.",
+});
 // A version's condition descriptions, or none where its port does not run them.
 function conditionTooltipTable(version) {
   if (isMoM131Version(version)) return MOM131_CONDITION_TOOLTIPS;
   if (isMoMCPVersion(version)) return CP160_CONDITION_TOOLTIPS;
   if (isCoM1Version(version)) return COM1_CONDITION_TOOLTIPS;
+  if (version === V_COM2) return COM2_CONDITION_TOOLTIPS;
   return null;
 }
 const CONDITION_TOOLTIP_KEYS = Object.freeze([...new Set([
   ...Object.keys(MOM131_CONDITION_TOOLTIPS), ...Object.keys(CP160_CONDITION_TOOLTIPS),
-  ...Object.keys(COM1_CONDITION_TOOLTIPS)])]);
+  ...Object.keys(COM1_CONDITION_TOOLTIPS), ...Object.keys(COM2_CONDITION_TOOLTIPS)])]);
 function conditionControlTooltip(key, version) {
   const table = conditionTooltipTable(version);
   if (!table) return UNPORTED_CONTROL_TOOLTIP;
@@ -1008,7 +1058,8 @@ function conditionControlTooltip(key, version) {
 }
 
 // The Ranged/special type and strength rows' descriptions: MoM 1.31, MoM CP 1.60 and CoM 6.08
-// give each row their own, and the other versions show the unported text.
+// give each row their own; CoM2 1.05.11 has no such rows, its attacks having a row each
+// (`cardPanelHtml`, ui_card.js); and the other versions show the unported text.
 const MOM131_RANGED_SPECIAL_TOOLTIPS = Object.freeze({
   RtbType: "The unit's ranged, thrown, breath or gaze attack type.\n"
     + 'Thrown and breath attacks are made only when the unit attacks in melee.\n'
@@ -1060,12 +1111,13 @@ function rangedSpecialTooltip(control, version) {
   if (isMoM131Version(version)) return MOM131_RANGED_SPECIAL_TOOLTIPS[control];
   if (isMoMCPVersion(version)) return CP160_RANGED_SPECIAL_TOOLTIPS[control];
   if (isCoM1Version(version)) return COM1_RANGED_SPECIAL_TOOLTIPS[control];
+  if (version === V_COM2) return '';
   return UNPORTED_CONTROL_TOOLTIP;
 }
 
 // The identity and chance rows' descriptions, keyed by the `data-card-row-tooltip` of the row's
-// label (`cardPanelHtml`, `ui_card.js`): MoM 1.31's own, MoM CP 1.60's own and CoM 6.08's
-// own, and the unported text in the other versions. CP 1.60's chances (`DOS_STAT_CHAINS`,
+// label (`cardPanelHtml`, `ui_card.js`): MoM 1.31's own, MoM CP 1.60's own, CoM 6.08's own and
+// CoM2 1.05.11's own, and the unported text in the other versions. CP 1.60's chances (`DOS_STAT_CHAINS`,
 // dos_prepare.js) are 1.31's records read by its own `BU_ProcessAttack`: melee adds `melee_tohit` and no defender To
 // Block (160:0x99C34), every other call adds `ranged_tohit` (160:0x99B71), so no attack uses
 // `tohit` alone; the type's To hit enters `tohit` (160:0x8EE1F) and `CMB_DefenseRoll` is identical. Its heroes are not
@@ -1074,33 +1126,41 @@ function rangedSpecialTooltip(control, version) {
 // `ranged_tohit` (com1:0x99B49..0x99B4E), and the type's To hit enters `tohit` (com1:0x8EE47). Its
 // `CMB_DefenseRoll` lowers the block threshold by To Block for the first 15 dice alone
 // (`COM1_TOBLOCK_DIE_LIMIT`, com1:0x9A8CA..0x9A8CF; F449.5d), and its heroes are not ported.
+// CoM2's card has no To hit rows of the DOS kind (`com2` null): its chances are the common To hit
+// and the channel rows. Its `DefenseRoll` rolls the dice past `ToDefendCap` (15) at
+// `ToDefendCappedValue` (30) where To Defend exceeds it (`defense_pmf`,
+// native/caster/frontier_steps.c, $00595E9E..$00595EBD), and its heroes are not ported
+// (`CASTER_SUPPORT_TABLES`, caster_translate.js).
 // `CARD_ROW_MOM131` keeps MoM 1.31's text, `CARD_ROW_CP160` MoM CP 1.60's.
 const CARD_ROW_MOM131 = Symbol('MoM 1.31 card-row description');
 const CARD_ROW_CP160 = Symbol('MoM CP 1.60 card-row description');
 const CARD_ROW_TOOLTIPS = Object.freeze({
   BaseHero: { mom131: 'The unit is a hero.',
     cp160: 'Not yet supported on MoM CP 1.60: a card that marks it shows no result.',
-    com1: 'Not yet supported on CoM 6.08: a card that marks it shows no result.' },
+    com1: 'Not yet supported on CoM 6.08: a card that marks it shows no result.',
+    com2: 'Not yet supported on CoM2 1.05.11: a card that marks it shows no result.' },
   BaseFantastic: { mom131: 'The unit is a Fantastic unit.',
-    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131 },
+    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131, com2: CARD_ROW_MOM131 },
   ToHitMod: { mom131: "The unit type's To hit, added to the 30% chance per die to score a hit\n"
       + 'with every attack.',
-    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131 },
+    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131, com2: null },
   ToHitGen: { mom131: 'The chance per die to score a hit with thrown, breath and gaze attacks.',
     cp160: 'The chance per die to score a hit before each attack adds its own bonus:\n'
       + 'melee attacks use To hit, melee, and ranged, thrown, breath and gaze\n'
       + 'attacks use To hit, ranged.',
-    com1: CARD_ROW_CP160 },
+    com1: CARD_ROW_CP160, com2: null },
   ToHitMelee: { mom131: 'The chance per die to score a hit with melee attacks.',
-    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131 },
+    cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131, com2: null },
   ToHitRtb: { mom131: 'The chance per die to score a hit with ranged attacks.',
     cp160: 'The chance per die to score a hit with ranged, thrown, breath and gaze\n'
       + 'attacks.',
-    com1: CARD_ROW_CP160 },
+    com1: CARD_ROW_CP160, com2: null },
   ToBlkMod: { mom131: 'The chance per defense die to block a hit.',
     cp160: CARD_ROW_MOM131,
     com1: 'The chance per defense die to block a hit, for the first 15 dice;\n'
-      + 'each further die blocks at 30%.' },
+      + 'each further die blocks at 30%.',
+    com2: 'The chance per defense die to block a hit, for the first 15 dice;\n'
+      + 'each further die blocks at 30%, or at that chance where it is lower.' },
 });
 function cardRowTooltip(key, version) {
   if (!Object.hasOwn(CARD_ROW_TOOLTIPS, key)) {
@@ -1112,6 +1172,7 @@ function cardRowTooltip(key, version) {
   if (isMoM131Version(version)) return row.mom131;
   if (isMoMCPVersion(version)) return resolve(row.cp160);
   if (isCoM1Version(version)) return resolve(row.com1);
+  if (version === V_COM2) return row.com2 === null ? '' : resolve(row.com2);
   return UNPORTED_CONTROL_TOOLTIP;
 }
 

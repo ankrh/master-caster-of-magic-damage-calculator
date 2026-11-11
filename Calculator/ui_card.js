@@ -499,8 +499,10 @@ function buildModernSpecialCard(prefix) {
 
 // MoM 1.31's, MoM CP 1.60's and CoM 6.08's: the X their consumers' descriptions and the gaze
 // rows' name (`CP160_DESCRIPTIONS`, `COM1_DESCRIPTIONS`, control_tables.js;
-// `rangedSpecialTooltip`, ui_abilities.js).
+// `rangedSpecialTooltip`, ui_abilities.js). CoM2 1.05.11's card has no Special value row: each
+// ability states its own value.
 function dosSpecialControlTooltip(version) {
+  if (version === V_COM2) return '';
   if (!isDOSVersion(version)) return UNPORTED_CONTROL_TOOLTIP;
   return 'X in the tooltips of the abilities below and of the gazes.';
 }
@@ -517,10 +519,10 @@ function buildDosSpecialCard(prefix) {
   magInput.id = prefix + 'DosSpecial';
   magInput.type = 'number'; magInput.min = '0'; magInput.max = '255'; magInput.value = '0';
   magInput.className = 'dos-special-magnitude';
-  magInput.dataset.tooltip = magTip;
+  if (magTip) magInput.dataset.tooltip = magTip;
   const magRow = specialRow([magLabel], magInput);
   magRow.classList.add('dos-special-magnitude');
-  magRow.dataset.tooltip = magTip;
+  if (magTip) magRow.dataset.tooltip = magTip;
   const flags = document.createElement('div');
   flags.className = 'special-checks';
   for (const key of DOS_SPECIAL_CONSUMERS) flags.append(buildDosFlagCell(prefix, key));

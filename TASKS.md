@@ -19,9 +19,8 @@ apply the same decision.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F906** | CoM2's condition, special-row and card-row tooltips. Category: documentation. |
-| 2 | **F907** | CoM2: Chaos Conjunction executed, its translation stating `GD.Events[2].startturn`. Category: faithfulness. |
-| 3 | **F908** | CoM2's control rows get their own kinds in place of `unportedPanel` and `unportedGlobal`. Category: other. |
+| 1 | **F907** | CoM2: Chaos Conjunction executed, its translation stating `GD.Events[2].startturn`. Category: faithfulness. |
+| 2 | **F908** | CoM2's control rows get their own kinds in place of `unportedPanel` and `unportedGlobal`. Category: other. |
 
 ### Later: Warlord
 
@@ -172,14 +171,6 @@ effect; citations are under `Reference docs/Caster binary/`.
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
   Create Outpost and Dark Force are custom-card abilities; Caster states `Caster=20`.
 - No saved-state migrations: a retired value stops restoring.
-
-## F906 — CoM2 condition and special-row tooltips
-
-Approved 2026-11-11 by the user in conversation, from F862. Category: **documentation**. As F832
-for CoM 1: CoM2's condition tooltips (Level, Weapon, Armor, City position, Damage Taken, Base
-race), its special-row tooltips (RtbType, Rtb) and its card-row tooltips in
-`Calculator/ui_abilities.js` still show the "not implemented" text; each gets text
-source-verified against the CoM2 port, with `TOOLTIPS.md` as the wording reference.
 
 ## F907 — CoM2 Chaos Conjunction
 
