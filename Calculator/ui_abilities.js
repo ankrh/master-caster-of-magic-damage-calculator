@@ -259,8 +259,8 @@ const ENCHANTMENT_SECTIONS = Object.freeze([
   ] },
 ]);
 // A realm subgroup's sections, after its unheaded `flat` one, which holds the rows whose version
-// states no data to place them by (a paused version's `unportedPanel` row, a CoM2 `request` row, or
-// a control the version does not offer), so a paused version's panel is one flat list per realm,
+// states no data to place them by (a paused version's `unportedPanel` row, or a control the
+// version does not offer), so a paused version's panel is one flat list per realm,
 // and Other for no realm. Other's sections have one leaf each.
 const FLAT_SECTION = Object.freeze({ key: 'flat', leaves: [{ key: 'all' }] });
 const REALM_SECTIONS = Object.freeze([FLAT_SECTION, ...ENCHANTMENT_SECTIONS]);
@@ -313,13 +313,31 @@ function spellCastingLeaf(spell, where) {
   throw new Error(`${where}: its SPELLDAT record is in no spellbook.`);
 }
 
+// A CoM2 `spells.ini` spell's spellbooks (COM2_INI): it is in the overland book when its
+// `castinglocation` (`Loc`) is below 8 (`IsOverlandSpell`, native/caster/spelltargeting.c), and in
+// the combat book when it is 0, 2, 3, 4, 6, 7, 254 or 255 (`IsCombatSpell`,
+// native/caster/combat_spells.c).
+function com2SpellCastingLeaf(spell, where) {
+  const loc = Number(spell.castinglocation);
+  if (!Number.isInteger(loc)) throw new Error(`${where}: its spells.ini record states no castinglocation.`);
+  const overland = loc < 8;
+  const combat = [0, 2, 3, 4, 6, 7, 254, 255].includes(loc);
+  if (overland && combat) return 'both';
+  if (overland) return 'overland';
+  if (combat) return 'combat';
+  throw new Error(`${where}: its spells.ini record is in no spellbook.`);
+}
+
 // Where an enchantment-group control, or a def stating the unit's own record, sits under
 // `version`: its section and leaf, or no section where its row states nothing to place it by, and
 // the realm it shows, its def's. A DOS request row is a combat enchantment on the card's side
 // when its record is of the combat-enchantment class (`SPELL_CLASS_UNKNOWN_0A`, F402) and a spell
 // on the unit otherwise, a curse when the row says so (`curse`, control_tables.js), and otherwise
-// in the leaf its record's spellbooks name. A CoM2 request row states no SPELLDAT record, and has
-// no section. Halts on a def no place takes.
+// in the leaf its record's spellbooks name. A CoM2 request row is placed alike by its request
+// list entry (COM2_REQUESTS): a combat enchantment when its spell's `spelltypegroup` is 10, a
+// curse when it addresses the enemy, otherwise in the leaf its spell's spellbooks name; a row
+// casting no spell (Animated earlier, a card statement) is a condition. Halts on a def no place
+// takes.
 function enchantmentPlace(abil, version) {
   const realm = abil.realm || null;
   if (realm && !ENCHANTMENT_REALMS.includes(realm)) {
@@ -332,6 +350,18 @@ function enchantmentPlace(abil, version) {
     if (!spell) throw new Error(`${where}: its version states no SPELLDAT record ${row.request.spell}.`);
     const combat = spell.type === SPELL_CLASS_UNKNOWN_0A;
     const leaf = row.curse ? 'curses' : combat ? 'beneficial' : spellCastingLeaf(spell, where);
+    return { section: combat ? 'combat' : 'unit', leaf, realm };
+  }
+  if (row && row.kind === 'request' && !isDOSVersion(version)) {
+    const where = `Enchantment '${abil.uiKey}' in ${version}`;
+    const entry = COM2_REQUESTS.find(e => e.key === abil.uiKey);
+    if (!entry) throw new Error(`${where}: the request list has no entry for it.`);
+    if (entry.spell === 0) return { section: 'unit', leaf: 'state', realm };
+    const spell = COM2_INI['spells.ini'][entry.spell];
+    if (!spell) throw new Error(`${where}: spells.ini has no record ${entry.spell}.`);
+    const combat = Number(spell.spelltypegroup) === 10;
+    const leaf = entry.addresses === 'enemy' ? 'curses'
+      : combat ? 'beneficial' : com2SpellCastingLeaf(spell, where);
     return { section: combat ? 'combat' : 'unit', leaf, realm };
   }
   const kind = row && ENCHANTMENT_KIND_SECTIONS[row.kind];
@@ -722,8 +752,8 @@ function rebuildAbilityItemsForVersion(version) {
 }
 
 // Each place's items (`placeAbilityItems`) read alphabetically by `version`'s labels, the rows
-// too wide for a column (`abilityRowIsWide`) after the rest; a section layout's leaves read by
-// realm first (`ENCHANTMENT_REALMS`, then no realm).
+// too wide for a column (`abilityRowIsWide`) after the rest; within each, a section layout's
+// leaves read by realm first (`ENCHANTMENT_REALMS`, then no realm).
 function sortAbilityGrids(prefix, version) {
   const defs = new Map(abilityUiDefs().map(def => [def.uiKey, def]));
   const realmRank = el => el.closest('.abil-subgroup[data-section]')
@@ -733,7 +763,7 @@ function sortAbilityGrids(prefix, version) {
     [...grid.children]
       .map(el => [el, realmRank(el), +abilityRowIsWide(grid, el, version),
         controlLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
-      .sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[3].localeCompare(b[3]))
+      .sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[3].localeCompare(b[3]))
       .forEach(([el]) => grid.appendChild(el));
   }
 }
