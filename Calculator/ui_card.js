@@ -129,11 +129,15 @@ function cardPanelHtml(p) {
     '', null, true);
   const modernStrength = (key, text) => row('modern-attack version-hidden',
     rowLabel(key, text, cardField(key).control), control(key), id(key) + 'Mod');
-  // A channel modifier's row shows its calculated value in both modern versions, and its control
-  // only where the version offers it (`cardFieldOffered`, `updateTypeVisibility`).
+  // A channel modifier's control, in a row of its own shown only where the version offers it
+  // (`cardFieldOffered`, `updateTypeVisibility`).
+  const channelBonus = (key, text) => row('modern-chance version-hidden',
+    rowLabel(key, text, 'HitChannelBonus'), control(key));
+  // An attack's chance per die to hit, read-only: its fixed base and its calculated value
+  // (`toHit`, CASTER_STAT_CHAINS).
   const modernChance = (key, text) => row('modern-chance version-hidden',
-    rowLabel(key, text, cardField(key).control), control(key, 'class="channel-hit-control"'),
-    id(key) + 'Disp');
+    `<label data-card-row-tooltip="${cardField(key).control}">${text}</label>`,
+    baseVal(id(key) + 'Base'), id(key) + 'Disp');
   const select = (key, text, tooltip) => row('', label(key, text, tooltip) + control(key), '', null, true);
   const prefix = cls => `<span class="prefix${cls ? ' ' + cls : ''}">30% +</span>`;
   // A read-only base: the chance the chain starts from (`updateModifiedDisplay`).
@@ -180,12 +184,16 @@ function cardPanelHtml(p) {
   baseVal(p + 'ToHitMeleeBase'), p + 'ToHitMeleeMod')}${
   row('dos-chance', '<label data-card-row-tooltip="ToHitRtb">To hit, ranged</label>',
   baseVal(p + 'ToHitRtbBase'), p + 'ToHitRtbDisp')}${
-  row('modern-chance version-hidden', rowLabel('hitChance', 'To hit', 'HitChance') + prefix(),
-  control('hitChance'), id('hitChance') + 'Disp')}${
-  modernChance('hitMelee', 'To hit melee')}${
-  modernChance('hitRanged', 'To hit ranged')}${
-  modernChance('hitThrown', 'To hit thrown')}${
-  modernChance('hitBreath', 'To hit breath')}${
+  row('modern-chance version-hidden', rowLabel('hitChance', 'To hit bonus %', 'HitChance'),
+  control('hitChance'))}${
+  channelBonus('hitMelee', 'To hit melee bonus %')}${
+  channelBonus('hitRanged', 'To hit ranged bonus %')}${
+  channelBonus('hitThrown', 'To hit thrown bonus %')}${
+  channelBonus('hitBreath', 'To hit breath bonus %')}${
+  modernChance('hitMelee', 'To hit, melee')}${
+  modernChance('hitRanged', 'To hit, ranged')}${
+  modernChance('hitThrown', 'To hit, thrown')}${
+  modernChance('hitBreath', 'To hit, breath')}${
   row('', rowLabel('toBlkMod', 'To block', 'ToBlkMod')
     + prefix('modern-chance version-hidden'),
   baseVal(p + 'ToBlkBase', 'dos-chance')
@@ -759,8 +767,8 @@ function modifiedValueDirection(trace) {
 // the chain both come from the engine port's write log; the UI only formats them. A click the
 // port does not execute has no chains, and shows no value. Loading alone does not
 // mark a stat, except one from a fixed base: the chain records whether it is modified.
-// Every stat, a chance per die included, shows its value only where its chain is modified; a DOS
-// chance's base, the fixed 30%, shows whenever the click publishes its chain.
+// Every stat, a chance per die included, shows its value only where its chain is modified; a To
+// hit's base, the fixed 30%, and a DOS To Block's show whenever the click publishes the chain.
 function updateModifiedDisplay(prefix, stats) {
   const traces = (stats && stats.modifierTraces) || {};
 
@@ -785,7 +793,7 @@ function updateModifiedDisplay(prefix, stats) {
     refreshVisibleTooltipForElement(el);
   }
 
-  // A DOS chance's read-only base: the chain's base, shown whenever the click publishes the chain.
+  // A chance's read-only base: the chain's base, shown whenever the click publishes the chain.
   function showBase(id, trace) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -802,8 +810,7 @@ function updateModifiedDisplay(prefix, stats) {
   showTrace(prefix + 'HPMod', traces.hits);
 
   // The DOS rows project the generic, the melee and the ranged chance, all from the one To hit; the
-  // modern rows project the record's five To-Hit fields, each channel row resolving the common
-  // value plus its own modifier.
+  // modern rows each attack's chance, the common To hit plus that attack's own modifier.
   showTrace(prefix + 'ToHitGenDisp', traces.toHitGeneric);
   showBase(prefix + 'ToHitGenBase', traces.toHitGeneric);
   showTrace(prefix + 'ToHitMeleeMod', traces.toHitMelee);
@@ -813,15 +820,19 @@ function updateModifiedDisplay(prefix, stats) {
   // Where the port publishes the chances, a chance it does not publish is one no attack of the
   // unit reads (`shown`, DOS_STAT_CHAINS): the generic chance outside MoM 1.31, and the ranged
   // chance of a unit with no ranged, thrown, breath or gaze type. Its row is hidden.
-  for (const [id, key] of [['ToHitGenDisp', 'toHitGeneric'], ['ToHitRtbDisp', 'toHitShared']]) {
+  // The modern port likewise publishes no ranged, thrown or breath chance for a record whose
+  // attacks do not read it (`toHit`, CASTER_STAT_CHAINS).
+  for (const [id, key] of [['ToHitGenDisp', 'toHitGeneric'], ['ToHitRtbDisp', 'toHitShared'],
+    ['HitRangedDisp', 'toHitRanged'], ['HitThrownDisp', 'toHitThrown'],
+    ['HitBreathDisp', 'toHitBreath']]) {
     const row = document.getElementById(prefix + id)?.closest('.card-row');
     if (row) row.classList.toggle('chance-unread', !!traces.toHitMelee && !traces[key]);
   }
-  showTrace(prefix + 'HitChanceDisp', traces.toHitCommon);
-  showTrace(prefix + 'HitMeleeDisp', traces.toHitMelee);
-  showTrace(prefix + 'HitRangedDisp', traces.toHitRanged);
-  showTrace(prefix + 'HitThrownDisp', traces.toHitThrown);
-  showTrace(prefix + 'HitBreathDisp', traces.toHitBreath);
+  for (const [id, key] of [['HitMelee', 'toHitMelee'], ['HitRanged', 'toHitRanged'],
+    ['HitThrown', 'toHitThrown'], ['HitBreath', 'toHitBreath']]) {
+    showTrace(prefix + id + 'Disp', traces[key]);
+    showBase(prefix + id + 'Base', traces[key]);
+  }
   showTrace(prefix + 'ToBlkModDisp', traces.toBlock);
   showBase(prefix + 'ToBlkBase', traces.toBlock);
 

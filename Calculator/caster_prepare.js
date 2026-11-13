@@ -113,8 +113,8 @@ function casterPrepareUnit(state, side, context, options = {}) {
 //
 // Each chain is one displayed stat of one side's calculated record (`Units`), as the modern card
 // shows it (updateModifiedDisplay, `ui_card.js`): the fields it is read from and how it is read; a
-// chance per die is shown in percent (`unit`), and a To-Hit channel as the modifier it adds to the
-// common chance. Its base is the engine's starting value, the unit template's
+// chance per die is shown in percent (`unit`). Its base is a To hit's fixed base (`fixedBase`), or
+// else the engine's starting value, the unit template's
 // (`baseLabel`): the stat read from the persistent record as the last whole-template copy left it
 // (CASTER_TEMPLATE_COPY_SITES), which the card's controls state for a custom card through its
 // `UNITS.INI` section, and `UNITS.INI` for a roster card. The chain is every logged write to
@@ -131,6 +131,17 @@ function casterPrepareUnit(state, side, context, options = {}) {
 const CASTER_STAT_CHAINS = (() => {
   const chance = field => ({ fields: [field], read: r => r[field], unit: 'percent' });
   const strength = field => ({ fields: [field], read: r => r[field] });
+  // An attack's chance per die to hit: the common `hitchance` plus the attack's own modifier, as
+  // `ApplyAttack` sums them ($005B1A56..$005B1EBF, native/caster/apply_attack.c), the ranged one
+  // before its distance penalty. It starts from the game's fixed 30% (`fixedBase`), the
+  // `UNITS.INI` loader's default `hitchance` ($00629009, native/caster/init.c), and the unit's
+  // own To hit enters at the first write of `hitchance` (`entering`), the recalculation's copy of
+  // the persistent unit. A chance no attack of the record at the click reads (`shown`) has no
+  // chain: ranged without a ranged type (`Rangedattackvalid`, $005BB63D), thrown and breath
+  // without their strength (`PerformMeleeAttack`, native/caster/click.c).
+  const toHit = (field, shown) => ({ fields: ['hitchance', field],
+    read: r => r.hitchance + r[field], unit: 'percent', fixedBase: 30,
+    entering: { field: 'hitchance', label: "Unit's To hit" }, ...(shown ? { shown } : {}) });
   return Object.freeze({
     fantastic: { fields: ['Fantastic'], read: r => !!r.Fantastic },
     figures: strength('figures'),
@@ -143,11 +154,10 @@ const CASTER_STAT_CHAINS = (() => {
     // persistent record (`persistent`), where the heal that banks it makes them (`Combatheal`'s
     // overheal arm, $005B1522, native/caster/frontier_state.c).
     hits: { fields: ['hp', 'bonushp'], persistent: ['bonushp'], read: r => r.hp + r.bonushp },
-    toHitCommon: chance('hitchance'),
-    toHitMelee: chance('hitchancemelee'),
-    toHitRanged: chance('hitchanceranged'),
-    toHitThrown: chance('hitchancethrown'),
-    toHitBreath: chance('hitchancebreath'),
+    toHitMelee: toHit('hitchancemelee'),
+    toHitRanged: toHit('hitchanceranged', r => r.rangedtype > 0),
+    toHitThrown: toHit('hitchancethrown', r => r.thrown > 0),
+    toHitBreath: toHit('hitchancebreath', r => r.firebreath > 0 || r.lightningbreath > 0),
     toBlock: chance('defendchance'),
     // The ranged strength, which the stat view zeroes for a `rangedtype` of 0 or less.
     'modernAttacks.ranged': { fields: ['ranged', 'rangedtype'],
@@ -170,7 +180,7 @@ const CASTER_LEVEL_FLOOR_CAUSES = new Set(['heroism']);
 
 // Every displayed stat's chain (CASTER_STAT_CHAINS) for the calculated record `record` of unit
 // `unit`, from the log `log` of its preparation in `version`; the modern attacks' under
-// `modernAttacks`.
+// `modernAttacks`. A chain whose `shown` the record refuses is not published.
 function casterStatChains(log, unit, record, version) {
   const key = nativeRecordKey('Units', unit);
   const persistent = nativeRecordKey('BaseUnits', unit);
@@ -217,8 +227,9 @@ function casterStatChains(log, unit, record, version) {
     if (!spec.fields.every(field => Object.hasOwn(template, field))) {
       throw new Error(`casterStatChains: no template copy states ${spec.fields.join(', ')}.`);
     }
-    const chain = casterStatChain(log, positions.get(name), record, spec, spec.read(template),
-      levels, version);
+    if (spec.shown && !spec.shown(record)) continue;
+    const chain = casterStatChain(log, positions.get(name), record, spec,
+      spec.fixedBase ?? spec.read(template), levels, version);
     if (name.startsWith('modernAttacks.')) chains.modernAttacks[name.slice(14)] = chain;
     else chains[name] = chain;
   }
@@ -227,16 +238,19 @@ function casterStatChains(log, unit, record, version) {
 
 // One stat's chain from `writes`, the positions in `log` of the logged writes to its fields of
 // `record`, in execution order, from the template's value `base`; `levels` holds the record's
-// level at each level-bonus write (casterStatChains). A chain whose log does not end on the
-// record's value halts: a write reached the record outside the recorder. It is modified where its
-// result is not its base or a change other than a reset moved it.
+// level at each level-bonus write (casterStatChains). A fixed-base chain runs from its base; the
+// writes before its `entering` write leave no entry, and that write, where the unit's own value
+// enters, is a change from the base named by the entry's label. A chain whose log does not end on
+// the record's value halts: a write reached the record outside the recorder. It is modified where
+// its result is not its base or a change other than a reset or the entering write moved it.
 function casterStatChain(log, writes, record, spec, base, levels, version) {
   const held = {};
   for (const field of spec.fields) {
     const first = writes.find(position => log[position].field === field);
     held[field] = first === undefined ? record[field] : log[first].before;
   }
-  let running = spec.read(held);
+  let running = spec.fixedBase === undefined ? spec.read(held) : base;
+  let entered = !spec.entering;
   const entries = [];
   let afterReset = false;
   for (const position of writes) {
@@ -245,6 +259,9 @@ function casterStatChain(log, writes, record, spec, base, levels, version) {
       throw new Error(`casterStatChain: ${entry.family}.${entry.field} is an array field.`);
     }
     held[entry.field] = entry.after;
+    const entering = !entered && entry.field === spec.entering.field;
+    if (!entered && !entering) continue;
+    entered = true;
     const value = spec.read(held);
     if (value === running) {
       if (entry.causeKind === 'reset') afterReset = true;
@@ -252,12 +269,15 @@ function casterStatChain(log, writes, record, spec, base, levels, version) {
     }
     const level = levels.get(position);
     entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls, cause: entry.cause,
-      causeKind: entry.causeKind,
+      causeKind: entry.causeKind, ...(entering ? { entering: spec.entering.label } : {}),
       ...(level ? { level: { value: level.value - 1, hero: false, open: true,
         contributors: level.contributors } } : {}),
       ...(afterReset && entry.causeKind !== 'reset' ? { afterReset } : {}), from: running, to: value });
     afterReset = false;
     running = value;
+  }
+  if (!entered) {
+    throw new Error(`casterStatChain: no write of ${spec.entering.field} enters the unit's value.`);
   }
   const result = spec.read(record);
   if (running !== result) {
@@ -266,9 +286,10 @@ function casterStatChain(log, writes, record, spec, base, levels, version) {
       + 'recorder.');
   }
   return { version, fields: spec.fields, ...(spec.unit ? { unit: spec.unit } : {}),
-    baseLabel: 'Unit template', base,
+    baseLabel: spec.fixedBase === undefined ? 'Unit template' : 'Base', base,
     entries, result,
-    modified: result !== base || entries.some(entry => entry.causeKind !== 'reset') };
+    modified: result !== base
+      || entries.some(entry => entry.causeKind !== 'reset' && !entry.entering) };
 }
 
 // The outcomes of the requests `keys` (casterPreparationInput's `requests`, in the order the

@@ -54,9 +54,8 @@ const STAT_OUTPUTS_BY_ENGINE = {
   },
   caster: {
     figures: ['FigsMod', 'Figs'], melee: ['AtkMod', 'Atk'], defense: ['DefMod', 'Def'],
-    resistance: ['ResMod', 'Res'], hits: ['HPMod', 'HP'], toHitCommon: ['HitChanceDisp', null],
-    toHitMelee: ['HitMeleeDisp', null], toHitRanged: ['HitRangedDisp', null],
-    toHitThrown: ['HitThrownDisp', null], toHitBreath: ['HitBreathDisp', null],
+    resistance: ['ResMod', 'Res'], hits: ['HPMod', 'HP'], toHitMelee: ['HitMeleeDisp', null],
+    toHitRanged: ['HitRangedDisp', null], toHitThrown: ['HitThrownDisp', null], toHitBreath: ['HitBreathDisp', null],
     toBlock: ['ToBlkModDisp', null], fantastic: ['FantasticMod', null],
     'modernAttacks.ranged': ['ModernRangedMod', null],
     'modernAttacks.thrown': ['ModernThrownMod', null],
@@ -356,8 +355,8 @@ for (const version of portedVersions()) {
   });
 }
 
-// The DOS chances' fixed 30% base; a modern record's chances start from the unit template's, as
-// its other stats do, which the test of every calculated stat above reads.
+// The chances per die to hit start from the fixed 30% in every engine; a DOS To Block does too,
+// and a modern one from the unit template's, as the modern record's other stats do.
 for (const version of portedVersions().filter(v => versionEngine(v) === 'dos')) {
   test(`the chances per die start from the fixed 30%, with the unit's own To hit as a change (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
@@ -431,6 +430,43 @@ for (const version of portedVersions().filter(v => versionEngine(v) === 'dos')) 
       expect({ ...cells[id], hidden: undefined }, id)
         .toEqual({ text: '', tooltip: undefined, hidden: undefined });
     }
+    expectNoConsoleErrors(errors);
+  });
+}
+
+for (const version of portedVersions().filter(v => versionEngine(v) === 'caster')) {
+  test(`each attack's chance to hit starts from the fixed 30%, with the To hit bonus as a change (${version})`, async ({ page }) => {
+    const errors = await openCalculator(page);
+    // To hit bonus 20 and Holy Weapon on one side, which adds its own melee To hit; a plain unit
+    // on the other. Neither has a ranged, thrown or breath attack.
+    await applySyntheticPreset(page, 'modifierTracesChances', {
+      desc: 'modifier-traces: the chances per die from the fixed 30%.',
+      version,
+      a: { figs: 2, atk: 3, def: 2, res: 5, hp: 4, hitChance: 20,
+        abilities: { holyWeapon: true } },
+      b: { figs: 3, atk: 4, def: 3, res: 6, hp: 5 },
+      expected: { dmgToA: 0, dmgToB: 0 },
+    });
+    const cells = await page.evaluate(() => Object.fromEntries(['a', 'b'].flatMap(side =>
+      ['HitMelee', 'HitRanged', 'HitThrown', 'HitBreath'].flatMap(id => [id + 'Base', id + 'Disp'])
+        .map(id => {
+          const el = document.getElementById(side + id);
+          const collapse = text => text && text.split('\n').map(line => line.replace(/ +/g, ' '));
+          return [side + id, { text: el.textContent, tooltip: collapse(el.dataset.tooltip),
+            hidden: el.closest('.card-row').classList.contains('chance-unread') }];
+        }))));
+    for (const side of ['a', 'b']) {
+      expect(cells[side + 'HitMeleeBase'].text).toBe('30%');
+      for (const id of ['HitRanged', 'HitThrown', 'HitBreath']) {
+        expect(cells[side + id + 'Base'], side + id)
+          .toEqual({ text: '', tooltip: undefined, hidden: true });
+      }
+    }
+    expect(cells.aHitMeleeDisp.text).toBe('60%');
+    expect(cells.aHitMeleeDisp.tooltip).toEqual([
+      'Base 30%', "+20% Unit's To hit → 50%", '+10% Holy Weapon → 60%']);
+    expect({ ...cells.bHitMeleeDisp, hidden: undefined })
+      .toEqual({ text: '', tooltip: undefined, hidden: undefined });
     expectNoConsoleErrors(errors);
   });
 }
