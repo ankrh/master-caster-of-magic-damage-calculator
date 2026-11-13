@@ -2019,13 +2019,16 @@ select:disabled[data-tooltip] {
   }
   /* A number row in a two-column grid (`layoutEnchantmentSections`): its name, a narrow number
      field and its mark, in one column's width. */
-  .abil-checks > .abil-num-row {
+  .abil-checks > .abil-num-row:not(.abil-wide) {
     grid-template-columns: minmax(0, 1fr) var(--mod-width) auto;
   }
-  .abil-checks > .abil-num-row > .row-name-wide { grid-column: 1; }
-  .abil-checks > .abil-num-row > .cell-strength { grid-column: 2; }
-  .abil-checks > .abil-num-row > .no-effect-mark,
-  .abil-checks > .abil-num-row > .granted-mark { grid-column: 3; }
+  .abil-checks > .abil-num-row:not(.abil-wide) > .row-name-wide { grid-column: 1; }
+  .abil-checks > .abil-num-row:not(.abil-wide) > .cell-strength { grid-column: 2; }
+  .abil-checks > .abil-num-row:not(.abil-wide) > .no-effect-mark,
+  .abil-checks > .abil-num-row:not(.abil-wide) > .granted-mark { grid-column: 3; }
+  /* A row too wide for a column (`abilityRowIsWide`, ui_abilities.js), sorted after the
+     checkboxes, spans both below them. */
+  .abil-checks > .abil-wide { column-span: all; }
 }
 /* A row whose unit has its fact at the attack though no control states it (`renderGrantedMarks`,
    ui.js): marked, at full strength, and shown while its panel hides inactive rows. */

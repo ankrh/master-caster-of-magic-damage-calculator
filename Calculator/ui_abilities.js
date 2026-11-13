@@ -499,9 +499,9 @@ function abilityItemElement(prefix, abil, version) {
   return item;
 }
 
-// One grid of items, at place `key` (`abilityPlaceKey`). A grid whose items are all checkboxes
-// flows into two table columns where the card is wide enough (`.abil-checks`, set by
-// `placeAbilityItems`); one holding a number or a select stays in one.
+// One grid of items, at place `key` (`abilityPlaceKey`). Its checkbox rows flow into two table
+// columns where the card is wide enough (`.abil-checks`, set by `layoutEnchantmentSections`); a
+// row too wide for a column follows them across both (`.abil-wide`).
 function abilityGrid(group, key) {
   const grid = document.createElement('div');
   grid.className = `abil-grid group-${group.toLowerCase()}`;
@@ -669,10 +669,19 @@ function placeAbilityItems(prefix, version) {
   layoutEnchantmentSections(prefix, version);
 }
 
+// Whether `el`, an item of `grid`, is too wide for one of its two columns: a row that is neither a
+// checkbox nor, in a DOS version's enchantments, a number, whose compact row fits a column
+// (`style.css`).
+function abilityRowIsWide(grid, el, version) {
+  const narrow = grid.dataset.abilGroup === 'Enchantments' && isDOSVersion(version)
+    ? ['bool', 'num'] : ['bool'];
+  return !narrow.includes(el.dataset.controlType);
+}
+
 // What side `prefix`'s grids and sections offer under `version`, counting only the items the
-// version offers (`abilityVersionGated`): a grid takes two columns when its rows are all
-// checkboxes, or in a DOS version's enchantments checkboxes and numbers, whose compact rows fit a
-// column (`style.css`); a section that offers one leaf drops that leaf's heading, and its own
+// version offers (`abilityVersionGated`): a grid takes two columns when it offers a row that fits
+// one, and its wide rows (`abilityRowIsWide`, sorted last by `sortAbilityGrids`) span both; a
+// section that offers one leaf drops that leaf's heading, and its own
 // heading names the leaf instead ("Combat · curses"), except a leaf the section's name already
 // implies (Beneficial).
 function layoutEnchantmentSections(prefix, version) {
@@ -680,10 +689,8 @@ function layoutEnchantmentSections(prefix, version) {
   const offered = grid => [...grid.children]
     .filter(el => !abilityVersionGated(defs.get(el.dataset.abilKey), version));
   for (const grid of document.querySelectorAll(`#${prefix}Abilities .abil-grid`)) {
-    const types = grid.dataset.abilGroup === 'Enchantments' && isDOSVersion(version)
-      ? ['bool', 'num'] : ['bool'];
-    grid.classList.toggle('abil-checks',
-      offered(grid).every(el => types.includes(el.dataset.controlType)));
+    for (const el of grid.children) el.classList.toggle('abil-wide', abilityRowIsWide(grid, el, version));
+    grid.classList.toggle('abil-checks', offered(grid).some(el => !el.classList.contains('abil-wide')));
   }
   for (const section of document.querySelectorAll(`#${prefix}Abilities [data-section]`)) {
     const suffix = section.querySelector(':scope > * > .abil-section-suffix');
@@ -714,8 +721,9 @@ function rebuildAbilityItemsForVersion(version) {
   }
 }
 
-// Each place's items (`placeAbilityItems`) read alphabetically by `version`'s labels; a section
-// layout's leaves read by realm first (`ENCHANTMENT_REALMS`, then no realm).
+// Each place's items (`placeAbilityItems`) read alphabetically by `version`'s labels, the rows
+// too wide for a column (`abilityRowIsWide`) after the rest; a section layout's leaves read by
+// realm first (`ENCHANTMENT_REALMS`, then no realm).
 function sortAbilityGrids(prefix, version) {
   const defs = new Map(abilityUiDefs().map(def => [def.uiKey, def]));
   const realmRank = el => el.closest('.abil-subgroup[data-section]')
@@ -723,8 +731,9 @@ function sortAbilityGrids(prefix, version) {
     : 0;
   for (const grid of document.querySelectorAll(`#${prefix}Abilities .abil-grid`)) {
     [...grid.children]
-      .map(el => [el, realmRank(el), controlLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
-      .sort((a, b) => a[1] - b[1] || a[2].localeCompare(b[2]))
+      .map(el => [el, realmRank(el), +abilityRowIsWide(grid, el, version),
+        controlLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
+      .sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[3].localeCompare(b[3]))
       .forEach(([el]) => grid.appendChild(el));
   }
 }
