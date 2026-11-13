@@ -2017,15 +2017,18 @@ select:disabled[data-tooltip] {
     column-count: 2;
     column-gap: 1rem;
   }
-  /* A number row in a two-column grid (`layoutEnchantmentSections`): its name, a narrow number
-     field and its mark, in one column's width. */
-  .abil-checks > .abil-num-row:not(.abil-wide) {
+  /* A number row in a two-column grid (`layoutEnchantmentSections`) or special-values block
+     (`buildModernSpecialCard`, ui_card.js): its name, a narrow number field and its mark, in one
+     column's width. */
+  :is(.abil-checks > .abil-num-row:not(.abil-wide), .special-checks > .special-row:has(> .cell-strength)) {
     grid-template-columns: minmax(0, 1fr) var(--mod-width) auto;
   }
-  .abil-checks > .abil-num-row:not(.abil-wide) > .row-name-wide { grid-column: 1; }
-  .abil-checks > .abil-num-row:not(.abil-wide) > .cell-strength { grid-column: 2; }
-  .abil-checks > .abil-num-row:not(.abil-wide) > .no-effect-mark,
-  .abil-checks > .abil-num-row:not(.abil-wide) > .granted-mark { grid-column: 3; }
+  :is(.abil-checks > .abil-num-row:not(.abil-wide), .special-checks > .special-row:has(> .cell-strength))
+    > .row-name-wide { grid-column: 1; }
+  :is(.abil-checks > .abil-num-row:not(.abil-wide), .special-checks > .special-row:has(> .cell-strength))
+    > .cell-strength { grid-column: 2; }
+  :is(.abil-checks > .abil-num-row:not(.abil-wide), .special-checks > .special-row:has(> .cell-strength))
+    > :is(.no-effect-mark, .granted-mark) { grid-column: 3; }
   /* A row too wide for a column (`abilityRowIsWide`, ui_abilities.js), sorted after the
      checkboxes, spans both below them. */
   .abil-checks > .abil-wide { column-span: all; }

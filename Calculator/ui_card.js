@@ -464,10 +464,13 @@ function specialRow(name, input = null, strength = false) {
 }
 
 // Each row has its def's type, which is the ability control's in every modern version, the only
-// versions showing the block; halts otherwise.
+// versions showing the block; halts otherwise. The rows flow into two table columns where the card
+// is wide enough (`.special-checks`, `style.css`).
 function buildModernSpecialCard(prefix) {
   const version = document.getElementById('gameVersion').value;
-  const block = specialValuesBlock(prefix, 'modern-special version-hidden', false);
+  const block = document.createElement('div');
+  block.className = 'special-checks';
+  specialValuesBlock(prefix, 'modern-special version-hidden', false).append(block);
   for (const [key, label] of MODERN_SPECIAL_FIELDS) {
     const id = prefix + 'Modern_' + key;
     const def = abilityDefByKey(key);

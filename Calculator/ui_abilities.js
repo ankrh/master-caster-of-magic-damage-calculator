@@ -699,13 +699,10 @@ function placeAbilityItems(prefix, version) {
   layoutEnchantmentSections(prefix, version);
 }
 
-// Whether `el`, an item of `grid`, is too wide for one of its two columns: a row that is neither a
-// checkbox nor, in a DOS version's enchantments, a number, whose compact row fits a column
-// (`style.css`).
-function abilityRowIsWide(grid, el, version) {
-  const narrow = grid.dataset.abilGroup === 'Enchantments' && isDOSVersion(version)
-    ? ['bool', 'num'] : ['bool'];
-  return !narrow.includes(el.dataset.controlType);
+// Whether `el`, an ability grid item, is too wide for one of its two columns: a row that is neither a
+// checkbox nor a number, whose compact row fits a column (`style.css`).
+function abilityRowIsWide(el) {
+  return !['bool', 'num', 'numcheck'].includes(el.dataset.controlType);
 }
 
 // What side `prefix`'s grids and sections offer under `version`, counting only the items the
@@ -719,7 +716,7 @@ function layoutEnchantmentSections(prefix, version) {
   const offered = grid => [...grid.children]
     .filter(el => !abilityVersionGated(defs.get(el.dataset.abilKey), version));
   for (const grid of document.querySelectorAll(`#${prefix}Abilities .abil-grid`)) {
-    for (const el of grid.children) el.classList.toggle('abil-wide', abilityRowIsWide(grid, el, version));
+    for (const el of grid.children) el.classList.toggle('abil-wide', abilityRowIsWide(el));
     grid.classList.toggle('abil-checks', offered(grid).some(el => !el.classList.contains('abil-wide')));
   }
   for (const section of document.querySelectorAll(`#${prefix}Abilities [data-section]`)) {
@@ -761,7 +758,7 @@ function sortAbilityGrids(prefix, version) {
     : 0;
   for (const grid of document.querySelectorAll(`#${prefix}Abilities .abil-grid`)) {
     [...grid.children]
-      .map(el => [el, realmRank(el), +abilityRowIsWide(grid, el, version),
+      .map(el => [el, realmRank(el), +abilityRowIsWide(el),
         controlLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
       .sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[3].localeCompare(b[3]))
       .forEach(([el]) => grid.appendChild(el));
