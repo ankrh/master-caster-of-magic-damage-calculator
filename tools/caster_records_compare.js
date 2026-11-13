@@ -155,7 +155,7 @@ const ABILITY_KEYS = {
   bloodSucker: ['Bloodsucker', 'bool'], caster: ['Caster', 'int'], sailing: ['Sailing', 'bool'],
   transport: ['Transport', 'int'], wallCrusher: ['WallCrusher', 'bool'],
   amplifier: ['Amplifier', 'bool'], noHealing: ['NoHealing', 'bool'],
-  createOutpost: ['CreateOutpost', 'bool'], innateDarkForce: ['DarkForce', 'bool'],
+  innateDarkForce: ['DarkForce', 'bool'],
 };
 const CHECKBOX_VALUES = { Caster: 20, Transport: 1 };
 // The card races `races.ini` names otherwise: the roster's Lizardman ("Lizardmen") and the

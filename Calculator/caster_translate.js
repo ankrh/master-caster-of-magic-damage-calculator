@@ -218,7 +218,7 @@ const CASTER_CUSTOM_ABILITY_KEYS = Object.freeze({
   immolation: 'Immolation', invisibility: 'Invisibility', weaponImmunity: 'WeaponImmunity',
   waterWalking: 'Waterwalking', innateWindWalking: 'Windwalking', bloodSucker: 'Bloodsucker',
   caster: 'Caster', sailing: 'Sailing', transport: 'Transport', wallCrusher: 'WallCrusher',
-  amplifier: 'Amplifier', noHealing: 'NoHealing', createOutpost: 'CreateOutpost',
+  amplifier: 'Amplifier', noHealing: 'NoHealing',
   innateDarkForce: 'DarkForce',
 });
 // The value a ticked checkbox states for an integer key (conventions).

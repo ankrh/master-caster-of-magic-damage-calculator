@@ -60,10 +60,6 @@ const ABILITY_DEFS = [
     { key: 'amplifier', type: 'bool', match: 'Amplifier', group: 'Abilities' },
     { key: 'bloodSucker', type: 'bool', match: 'BloodSucker', group: 'Abilities' },
     { key: 'clergy', type: 'bool', match: 'Clergy', group: 'Abilities' },
-    // `UNITS.INI`'s `CreateOutpost`, `NoHealing`, `Transport` and `WallCrusher`, which CoM2's
-    // Destiny target screen, `CanHealNaturally`, `InitIncombatStatus` and `CrushWall` read
-    // (`Reference docs/Caster binary/CoM2 custom-card keys.md`).
-    { key: 'createOutpost', type: 'bool', match: 'CreateOutpost', group: 'Abilities' },
     // `UNITS.INI`'s `DarkForce`, which CoM2's `RecalculateUnits` reads ($0059DEE6). Its key is
     // not `darkForce`, Warlord's enchantment-group control.
     { key: 'innateDarkForce', type: 'bool', match: 'DarkForce', group: 'Abilities' },
@@ -83,6 +79,9 @@ const ABILITY_DEFS = [
     // flag Rebuild writes.
     { key: 'mechanical', type: 'bool', match: 'Mechanical', group: 'Abilities' },
     { key: 'mountaineer', type: 'bool', match: 'Mountaineer', group: 'Abilities' },
+    // `UNITS.INI`'s `NoHealing`, `Transport` and `WallCrusher`, which CoM2's `CanHealNaturally`,
+    // `InitIncombatStatus` and `CrushWall` read
+    // (`Reference docs/Caster binary/CoM2 custom-card keys.md`).
     { key: 'noHealing', type: 'bool', match: 'NoHealing', group: 'Abilities' },
     { key: 'rage', type: 'bool', match: 'Rage', group: 'Abilities' },
     { key: 'sailing', type: 'bool', match: 'Sailing', group: 'Abilities' },

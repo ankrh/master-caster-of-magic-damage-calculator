@@ -1548,7 +1548,6 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + "Exaltation gives units of its own army 9 rather than 8 (see Exaltation\ntooltip)." },
   noHealing: { tooltip: "Life Steal: the surplus healing's share for dead figures is "
     + 'irrecoverable\ndamage, which later healing in the attack cannot restore.' },
-  createOutpost: { tooltip: 'Blocks Destiny.' },
   innateDarkForce: { tooltip: '+10% To hit and +10% To block.' },
 
   enchantment_magicImmunity: { tooltipBefore: 'Valid targets: units without innate Magic Immunity.',
@@ -1862,12 +1861,11 @@ const COM2_CONTROLS = Object.freeze([
     // `Amplifier`, which `AmplifiedDamage` reads on Wall of Fire's damage ($005C19A4) and
     // `AmplifiedHeal` on Exaltation's amount ($005BEE53); `NoHealing`, which `CanHealNaturally`
     // reads in `Combatheal`'s overheal arm, Life Steal's and Exaltation's ($005B152D);
-    // `CreateOutpost`, which Destiny's target screen refuses (C9, $0053DFAF); and `DarkForce`,
-    // which `RecalculateUnits` reads ($0059DEE6) and whose `CombatEndTurn` damage before the
-    // click is part of the card's Damage Taken (CLAUDE.md, *Rulings*).
+    // and `DarkForce`, which `RecalculateUnits` reads ($0059DEE6) and whose `CombatEndTurn`
+    // damage before the click is part of the card's Damage Taken (CLAUDE.md, *Rulings*).
     ['caster', 'Caster'], ['sailing', 'Sailing'], ['transport', 'Transport'],
     ['wallCrusher', 'Wall Crusher'], ['amplifier', 'Amplifier'], ['noHealing', 'No Healing'],
-    ['createOutpost', 'Create Outpost'], ['innateDarkForce', 'Dark Force'],
+    ['innateDarkForce', 'Dark Force'],
   ].map(([key, label]) => ({ key, label, kind: 'unitsIni' })),
   ...[
     // Combat Summoned, and its Lesser Demon sub-control: a Demon Lord's Summon Demon made the

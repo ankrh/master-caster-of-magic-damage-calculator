@@ -164,7 +164,9 @@ effect; citations are under `Reference docs/Caster binary/`.
 - A custom card states every `UNITS.INI` key a click reads and nothing else (user, 2026-10-28;
   `Reference docs/Caster binary/CoM2 custom-card keys.md`): the four channel To hit modifiers
   have no key and no CoM2 control; Sailing, Transport, Wall Crusher, Amplifier, No Healing and
-  Create Outpost and Dark Force are custom-card abilities; Caster states `Caster=20`.
+  Dark Force are custom-card abilities; Caster states `Caster=20`. Exception: `CreateOutpost`,
+  read only by Destiny's target screen, is not offered, since settlers are not in the roster
+  (user, 2026-11-13).
 - No saved-state migrations: a retired value stops restoring.
 
 ## F883 — Warlord's Raise Dead fixture
