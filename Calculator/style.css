@@ -2071,6 +2071,37 @@ select:disabled[data-tooltip] {
 .abilities-content.locked .group-abilities .abil-item:not(.abil-active):has(:disabled) {
   opacity: 0.5;
 }
+/* A locked checkbox is drawn rather than left to the browser, which greys every disabled one: a
+   fact the record states is a box filled with the accent and checked, one it does not an empty
+   dashed box, as the locked fields' dashed outline. */
+.roster-locked input[type="checkbox"]:disabled,
+.abilities-content.locked .group-abilities input[type="checkbox"]:disabled {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border: 1px dashed var(--control-border);
+  border-radius: 2px;
+  background: transparent;
+}
+.roster-locked input[type="checkbox"]:disabled:checked,
+.abilities-content.locked .group-abilities input[type="checkbox"]:disabled:checked {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+}
+.roster-locked input[type="checkbox"]:disabled:checked::after,
+.abilities-content.locked .group-abilities input[type="checkbox"]:disabled:checked::after {
+  content: '';
+  position: absolute;
+  left: 3.5px;
+  top: 0.5px;
+  width: 3px;
+  height: 7px;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
 .abil-num-row select,
 .abil-num-row input[type="number"] {
   padding: 0.2rem 0.3rem;
