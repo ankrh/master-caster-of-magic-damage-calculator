@@ -1961,7 +1961,9 @@ select:disabled[data-tooltip] {
 /* The enchantment sections (Unit, Combat, Global; `buildAbilitiesUI`). In the section layout each
    is a subgroup with no stripe of its own, since each row carries its realm's; grouped by realm,
    each is a part of its realm's subgroup under a bold heading. Their leaves' headings are in the
-   muted colour, at the body size, which no heading goes below (*Unit cards*, `--card-body`); a
+   muted colour, at the body size, which no heading goes below (*Unit cards*, `--card-body`);
+   grouped by realm, each headed leaf is indented under its section's heading, so the two levels
+   read apart; a
    section offering one leaf shows none, and names it in its own heading
    (`layoutEnchantmentSections`). */
 .abil-section-header {
@@ -1983,6 +1985,7 @@ select:disabled[data-tooltip] {
   margin: 0.25rem 0 0.1rem;
 }
 .abil-leaf-lone > .abil-leaf-header { display: none; }
+.abil-section > .abil-leaf:has(> .abil-leaf-header):not(.abil-leaf-lone) { padding-left: 0.85rem; }
 /* A section's row carries its realm's stripe and tint, as the globals frame's realm spells do
    (`.globals-row-controls > [data-realm]`); a row of no realm keeps the same inset untinted. */
 .abil-subgroup[data-section] .abil-item {
