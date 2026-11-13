@@ -355,8 +355,7 @@ for (const version of portedVersions()) {
   });
 }
 
-// The chances per die to hit start from the fixed 30% in every engine; a DOS To Block does too,
-// and a modern one from the unit template's, as the modern record's other stats do.
+// The chances per die start from the fixed 30% in every engine.
 for (const version of portedVersions().filter(v => versionEngine(v) === 'dos')) {
   test(`the chances per die start from the fixed 30%, with the unit's own To hit as a change (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
@@ -435,20 +434,21 @@ for (const version of portedVersions().filter(v => versionEngine(v) === 'dos')) 
 }
 
 for (const version of portedVersions().filter(v => versionEngine(v) === 'caster')) {
-  test(`each attack's chance to hit starts from the fixed 30%, with the To hit bonus as a change (${version})`, async ({ page }) => {
+  test(`each chance per die starts from the fixed 30%, with the unit's bonus as a change (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
-    // To hit bonus 20 and Holy Weapon on one side, which adds its own melee To hit; a plain unit
-    // on the other. Neither has a ranged, thrown or breath attack.
+    // To hit bonus 20, To block bonus 10 and Holy Weapon on one side, which adds its own melee
+    // To hit; a plain unit on the other. Neither has a ranged, thrown or breath attack.
     await applySyntheticPreset(page, 'modifierTracesChances', {
       desc: 'modifier-traces: the chances per die from the fixed 30%.',
       version,
-      a: { figs: 2, atk: 3, def: 2, res: 5, hp: 4, hitChance: 20,
+      a: { figs: 2, atk: 3, def: 2, res: 5, hp: 4, hitChance: 20, toBlkMod: 10,
         abilities: { holyWeapon: true } },
       b: { figs: 3, atk: 4, def: 3, res: 6, hp: 5 },
       expected: { dmgToA: 0, dmgToB: 0 },
     });
     const cells = await page.evaluate(() => Object.fromEntries(['a', 'b'].flatMap(side =>
       ['HitMelee', 'HitRanged', 'HitThrown', 'HitBreath'].flatMap(id => [id + 'Base', id + 'Disp'])
+        .concat(['ToBlkBase', 'ToBlkModDisp'])
         .map(id => {
           const el = document.getElementById(side + id);
           const collapse = text => text && text.split('\n').map(line => line.replace(/ +/g, ' '));
@@ -457,6 +457,7 @@ for (const version of portedVersions().filter(v => versionEngine(v) === 'caster'
         }))));
     for (const side of ['a', 'b']) {
       expect(cells[side + 'HitMeleeBase'].text).toBe('30%');
+      expect(cells[side + 'ToBlkBase'].text).toBe('30%');
       for (const id of ['HitRanged', 'HitThrown', 'HitBreath']) {
         expect(cells[side + id + 'Base'], side + id)
           .toEqual({ text: '', tooltip: undefined, hidden: true });
@@ -465,8 +466,12 @@ for (const version of portedVersions().filter(v => versionEngine(v) === 'caster'
     expect(cells.aHitMeleeDisp.text).toBe('60%');
     expect(cells.aHitMeleeDisp.tooltip).toEqual([
       'Base 30%', "+20% Unit's To hit → 50%", '+10% Holy Weapon → 60%']);
-    expect({ ...cells.bHitMeleeDisp, hidden: undefined })
-      .toEqual({ text: '', tooltip: undefined, hidden: undefined });
+    expect(cells.aToBlkModDisp.text).toBe('40%');
+    expect(cells.aToBlkModDisp.tooltip).toEqual(['Base 30%', "+10% Unit's To block → 40%"]);
+    for (const id of ['bHitMeleeDisp', 'bToBlkModDisp']) {
+      expect({ ...cells[id], hidden: undefined }, id)
+        .toEqual({ text: '', tooltip: undefined, hidden: undefined });
+    }
     expectNoConsoleErrors(errors);
   });
 }

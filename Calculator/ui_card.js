@@ -139,7 +139,6 @@ function cardPanelHtml(p) {
     `<label data-card-row-tooltip="${cardField(key).control}">${text}</label>`,
     baseVal(id(key) + 'Base'), id(key) + 'Disp');
   const select = (key, text, tooltip) => row('', label(key, text, tooltip) + control(key), '', null, true);
-  const prefix = cls => `<span class="prefix${cls ? ' ' + cls : ''}">30% +</span>`;
   // A read-only base: the chance the chain starts from (`updateModifiedDisplay`).
   const baseVal = (valId, cls) => `<span class="base-val${cls ? ' ' + cls : ''}" id="${valId}"></span>`;
   return `
@@ -194,10 +193,10 @@ function cardPanelHtml(p) {
   modernChance('hitRanged', 'To hit, ranged')}${
   modernChance('hitThrown', 'To hit, thrown')}${
   modernChance('hitBreath', 'To hit, breath')}${
-  row('', rowLabel('toBlkMod', 'To block', 'ToBlkMod')
-    + prefix('modern-chance version-hidden'),
-  baseVal(p + 'ToBlkBase', 'dos-chance')
-    + control('toBlkMod', 'class="modern-chance version-hidden"'), id('toBlkMod') + 'Disp')}
+  row('modern-chance version-hidden', rowLabel('toBlkMod', 'To block bonus %', 'ToBlkBonus'),
+  control('toBlkMod'))}${
+  row('', '<label data-card-row-tooltip="ToBlkMod">To block</label>',
+  baseVal(p + 'ToBlkBase'), id('toBlkMod') + 'Disp')}
     </div>
     <div class="panel-section-header loadout-header">Training and condition</div>
     <div class="panel-fields loadout-fields">${
@@ -767,8 +766,8 @@ function modifiedValueDirection(trace) {
 // the chain both come from the engine port's write log; the UI only formats them. A click the
 // port does not execute has no chains, and shows no value. Loading alone does not
 // mark a stat, except one from a fixed base: the chain records whether it is modified.
-// Every stat, a chance per die included, shows its value only where its chain is modified; a To
-// hit's base, the fixed 30%, and a DOS To Block's show whenever the click publishes the chain.
+// Every stat, a chance per die included, shows its value only where its chain is modified; a
+// chance's base, the fixed 30%, shows whenever the click publishes its chain.
 function updateModifiedDisplay(prefix, stats) {
   const traces = (stats && stats.modifierTraces) || {};
 

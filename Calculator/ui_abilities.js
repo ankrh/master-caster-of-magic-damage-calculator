@@ -1170,6 +1170,9 @@ const CARD_ROW_TOOLTIPS = Object.freeze({
       + 'each further die blocks at 30%.',
     com2: 'The chance per defense die to block a hit, for the first 15 dice;\n'
       + 'each further die blocks at 30%, or at that chance where it is lower.' },
+  ToBlkBonus: { mom131: null, cp160: null, com1: null,
+    com2: "The unit type's To block, added to the 30% chance per defense die\n"
+      + 'to block a hit.' },
   ModernRangedType: { mom131: null, cp160: null, com1: null,
     com2: "The unit's ranged attack type.\n"
       + 'Magic and Magic lightning are magical ranged attacks.\n'

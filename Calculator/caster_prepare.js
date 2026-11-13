@@ -113,7 +113,7 @@ function casterPrepareUnit(state, side, context, options = {}) {
 //
 // Each chain is one displayed stat of one side's calculated record (`Units`), as the modern card
 // shows it (updateModifiedDisplay, `ui_card.js`): the fields it is read from and how it is read; a
-// chance per die is shown in percent (`unit`). Its base is a To hit's fixed base (`fixedBase`), or
+// chance per die is shown in percent (`unit`). Its base is a chance's fixed base (`fixedBase`), or
 // else the engine's starting value, the unit template's
 // (`baseLabel`): the stat read from the persistent record as the last whole-template copy left it
 // (CASTER_TEMPLATE_COPY_SITES), which the card's controls state for a custom card through its
@@ -129,7 +129,6 @@ function casterPrepareUnit(state, side, context, options = {}) {
 // Recruit, level 1, and its contributors: the causes of the writes that moved it in that
 // `RecalculateUnits` call after its reset, of which Heroism's is a floor (chainCauseLabel).
 const CASTER_STAT_CHAINS = (() => {
-  const chance = field => ({ fields: [field], read: r => r[field], unit: 'percent' });
   const strength = field => ({ fields: [field], read: r => r[field] });
   // An attack's chance per die to hit: the common `hitchance` plus the attack's own modifier, as
   // `ApplyAttack` sums them ($005B1A56..$005B1EBF, native/caster/apply_attack.c), the ranged one
@@ -142,6 +141,10 @@ const CASTER_STAT_CHAINS = (() => {
   const toHit = (field, shown) => ({ fields: ['hitchance', field],
     read: r => r.hitchance + r[field], unit: 'percent', fixedBase: 30,
     entering: { field: 'hitchance', label: "Unit's To hit" }, ...(shown ? { shown } : {}) });
+  // The chance per defense die to block, likewise from the fixed 30%, the loader's default
+  // `defendchance` ($00629052), with the unit's own To block entering at its first write.
+  const toBlock = { fields: ['defendchance'], read: r => r.defendchance, unit: 'percent',
+    fixedBase: 30, entering: { field: 'defendchance', label: "Unit's To block" } };
   return Object.freeze({
     fantastic: { fields: ['Fantastic'], read: r => !!r.Fantastic },
     figures: strength('figures'),
@@ -158,7 +161,7 @@ const CASTER_STAT_CHAINS = (() => {
     toHitRanged: toHit('hitchanceranged', r => r.rangedtype > 0),
     toHitThrown: toHit('hitchancethrown', r => r.thrown > 0),
     toHitBreath: toHit('hitchancebreath', r => r.firebreath > 0 || r.lightningbreath > 0),
-    toBlock: chance('defendchance'),
+    toBlock,
     // The ranged strength, which the stat view zeroes for a `rangedtype` of 0 or less.
     'modernAttacks.ranged': { fields: ['ranged', 'rangedtype'],
       read: r => (r.rangedtype > 0 ? r.ranged : 0) },

@@ -599,14 +599,7 @@ h1 {
 .loadout-header {
   margin-top: 0.85rem;
 }
-/* "30% +" at the end of a to-hit row's name, before its input. */
-.prefix {
-  flex: none;
-  margin-left: auto;
-  color: var(--muted);
-  white-space: nowrap;
-}
-/* A read-only base, in its row's second column: a DOS chance's fixed 30% (`showBase`, ui_card.js). */
+/* A read-only base, in its row's second column: a chance's fixed 30% (`showBase`, ui_card.js). */
 .base-val {
   grid-column: 2;
   color: var(--text);
@@ -813,9 +806,6 @@ h1 {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.75rem 1.25rem;
-  justify-self: center;
-  width: fit-content;
-  max-width: 100%;
   min-width: 0;
 }
 .combat-enchantments .abil-check {
