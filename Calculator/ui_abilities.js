@@ -1368,8 +1368,9 @@ function updateAbilityVisibility() {
     });
 
     // The special values' rows follow the Abilities group's toggle: a row is active when its
-    // checkbox is ticked or, without one, when its number is not 0; a block's number row without a
-    // checkbox (the DOS Special value) also stays while any of the block's checkboxes is ticked.
+    // checkbox is ticked or, without one, when its number is not 0; the DOS Special value, which
+    // the block's checkboxes read, also stays while any of them is ticked.
+    // A roster unit's locked inactive rows recede (`style.css`).
     const hidingAbilities = isGroupHiding(section, 'Abilities');
     section.querySelectorAll('.special-block').forEach(block => {
       const rows = [...block.querySelectorAll('.special-row')];
@@ -1381,9 +1382,11 @@ function updateAbilityVisibility() {
       rows.forEach(row => {
         const chk = row.querySelector('input[type="checkbox"]');
         const num = row.querySelector('input[type="number"]');
-        const active = chk ? chk.checked : (!!num && (parseInt(num.value) !== 0 || anyTicked));
+        const readByTicked = row.classList.contains('dos-special-magnitude') && anyTicked;
+        const active = chk ? chk.checked : (!!num && (parseInt(num.value) !== 0 || readByTicked));
         const focused = row.contains(document.activeElement);
         row.classList.toggle('abil-hidden', hidingAbilities && !active && !focused);
+        row.classList.toggle('abil-active', active);
       });
     });
 

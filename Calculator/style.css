@@ -450,8 +450,8 @@ h1 {
    (.row-name-wide), and every column but the mark's in a checkbox row (.row-name-full). Long names
    wrap within their cell. The checkbox groups flow into two table columns where the card's content
    box is at least 372px wide. */
-/* A disabled card control greys out. A roster selection's locked controls (refreshUnitLockDom)
-   instead read as fixed values: the record's value in full-strength text, with no field surface
+/* A disabled card control greys out. A roster selection's locked controls (refreshUnitLockDom,
+   and the ability grid's, updateTypeVisibility) instead read as fixed values: the record's value in full-strength text, with no field surface
    and a dashed outline where an editable field has a solid one. A special-value flag or an
    ability the record does not state recedes (`.abil-active`, `updateAbilityVisibility`). */
 .panel-fields input:disabled,
@@ -459,8 +459,10 @@ h1 {
   opacity: 0.5;
   pointer-events: none;
 }
-.roster-locked input:disabled,
-.roster-locked select:disabled {
+.roster-locked input:disabled:not([type="checkbox"]),
+.roster-locked select:disabled,
+.abilities-content.locked .group-abilities input:disabled:not([type="checkbox"]),
+.abilities-content.locked .group-abilities select:disabled {
   opacity: 1;
   color: var(--text);
   -webkit-text-fill-color: var(--text);
@@ -469,12 +471,13 @@ h1 {
   border-color: var(--border);
   pointer-events: none;
 }
-.roster-locked select:disabled { appearance: none; }
+.roster-locked select:disabled,
+.abilities-content.locked .group-abilities select:disabled { appearance: none; }
 .roster-locked input[type="checkbox"]:disabled { opacity: 1; }
 .special-block input:disabled { pointer-events: none; }
 .special-row:has(input:disabled) { opacity: 0.35; }
 .roster-locked .special-row:has(input:disabled) { opacity: 1; }
-.roster-locked .special-row:has(input[type="checkbox"]:disabled:not(:checked)) { opacity: 0.5; }
+.roster-locked .special-row:not(.abil-active):has(input:disabled) { opacity: 0.5; }
 /* Controls that don't exist in the selected game version (e.g. armor in MoM). */
 .panel-fields .version-hidden,
 .loadout-fields .card-row:has(select.version-hidden),
@@ -2052,7 +2055,7 @@ select:disabled[data-tooltip] {
 .abil-section.abil-hidden:has(.abil-granted),
 .abil-subgroup.abil-hidden:has(.abil-granted) { display: block; }
 .abilities-content.locked .group-abilities .abil-item.abil-granted:not(.abil-active):has(:disabled),
-.roster-locked .special-row.abil-granted:has(input[type="checkbox"]:disabled:not(:checked)) {
+.roster-locked .special-row.abil-granted:not(.abil-active):has(input:disabled) {
   opacity: 1;
 }
 /* A marked control with no effect (`renderNoEffectMarks`); the control is not dimmed. */
