@@ -76,10 +76,11 @@ function cardStatesPerSide(states) {
 // `rosterOnly` lists the version prefixes under which only a roster card states the key: a custom
 // card there does not offer it (`specialUnitCustomAllowed`). CoM 1 offers
 // no custom special unit (user, 2026-10-23); its roster Golem, Zombies and Catapult cards keep
-// their keys.
+// their keys. Chosen / Avatar names a hero, so no version offers it until heroes are supported
+// (CLAUDE.md, *Purpose and scope*); a state that carries it clamps to none.
 const SPECIAL_UNIT_DEFS = [
   { key: 'golem', label: 'Golem', versions: ['com_', 'com2_'], rosterOnly: ['com_6.08'] },
-  { key: 'chosen', label: 'Chosen / Avatar', versions: ['com2_'] },
+  { key: 'chosen', label: 'Chosen / Avatar', versions: [] },
   { key: 'zombies', label: 'Zombies', versions: ['com_6.08'], rosterOnly: ['com_6.08'] },
   { key: 'catapult', label: 'Catapult', versions: ['com_6.08'], rosterOnly: ['com_6.08'] },
   { key: 'nightGoblins', label: 'Night Goblins', versions: ['com2_warlord'] },
@@ -517,7 +518,7 @@ function parseAbilitiesFromUnit(unit, version) {
 // the vocabulary it reads are `specialUnitDef` and `SPECIAL_UNIT_DEFS` (above), so
 // the page and the core identity boundary share one list. A key that is defined but not allowed
 // in the selected version is version scope, not retirement — the version select really can move a
-// `chosen` card to MoM — so that one still clamps, and that question is the page's own.
+// `golem` card to MoM — so that one still clamps, and that question is the page's own.
 function specialUnitAllowed(version, key, context) {
   const def = specialUnitDef(key, context);
   // The scope test itself is `specialUnitScopedToVersion` (above), beside the table

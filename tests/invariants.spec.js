@@ -652,10 +652,10 @@ test('an undefined special-unit key throws while a version-disallowed one still 
     const select = document.getElementById('gameVersion');
     select.value = 'com2_1.05.11';
     select.dispatchEvent(new Event('change'));
-    populateSpecialUnitOptions('a', 'com2_1.05.11', 'chosen');
+    populateSpecialUnitOptions('a', 'com2_1.05.11', 'golem');
     const allowed = document.getElementById('aSpecialUnit').value;
     // MoM has no special-unit templates at all, so a known key clamps rather than halting.
-    populateSpecialUnitOptions('a', 'mom_1.31', 'chosen');
+    populateSpecialUnitOptions('a', 'mom_1.31', 'golem');
     const clamped = document.getElementById('aSpecialUnit').value;
     let threw = null;
     try {
@@ -667,7 +667,7 @@ test('an undefined special-unit key throws while a version-disallowed one still 
     } catch (err) { identityThrew = String(err.message || err); }
     return { allowed, clamped, threw, identityThrew };
   });
-  expect(result.allowed).toBe('chosen');
+  expect(result.allowed).toBe('golem');
   expect(result.clamped).toBe('none');
   expect(result.threw).toContain('juggernaut');
   expect(result.identityThrew).toContain('juggernaut');
