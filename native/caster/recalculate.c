@@ -472,7 +472,7 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
     if(i>39999)HALT("RecalculateUnits: i reads past prevmaxmoves[1..39999] ($00599ABD).");
     prevmaxmoves[i]=u->combatmaxmoves;                          // $00599ACB
     // Units[i] := BaseUnits[i], the whole record ($00599B2E): each Units field the BaseUnits
-    // field at the same place holds.
+    // field at the same place holds, keeping its origin (record_put_copy).
     for(int32_t f=0;f<RECORD_FIELD_COUNT;f++){
       const RecordField *from=&RECORD_FIELDS[f];
       if(from->family!=RECORD_BaseUnits)continue;
@@ -481,9 +481,8 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
          ||RECORD_FIELDS[to].offset!=from->offset||RECORD_FIELDS[to].count!=from->count)
         HALT("RecalculateUnits: the Units fields do not match the BaseUnits fields.");
       for(int32_t e=0;e<(from->count?from->count:1);e++)
-        record_put(&u->head,to,from->count?e:RECORD_NO_INDEX,
-          record_load((const unsigned char *)b+from->offset+e*from->bytes,from),__func__,
-          0x00599B2E,0,CAUSE_PERSISTENT_UNIT);
+        record_put_copy(&u->head,to,from->count?e:RECORD_NO_INDEX,&b->head,f,__func__,
+          0x00599B2E,CAUSE_PERSISTENT_UNIT);
     }
     // The merge of every source layer into the aggregate flags, after the aggregate's own Magic
     // weapon flag is cleared; the chain stops at the first set source.
@@ -842,9 +841,13 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
       RC_FLAG(u,Displayrace,0,CAUSE_MYSTIC_SURGE,0x005A03EC);
       RC_FLAG(u,attackflags_mysticsurge,1,CAUSE_MYSTIC_SURGE,0x005A0418);
     }
+    // The No Heal conversion, credited to what set the flag: Mystic Surge's block above or Raise
+    // Dead's persistent store, which the whole-record copy carries.
     if(u->CombatEnchantmentFlags[ENC_NO_HEAL-1]){               // $005A0444
-      RC_FLAG(u,race,RC_NO_HEAL,CAUSE_NO_HEAL,0x005A0472);
-      RC_FLAG(u,Fantastic,1,CAUSE_NO_HEAL,0x005A04A1);
+      const int32_t noheal_cause=
+        ORIGIN_CAUSE_AT(u,CombatEnchantmentFlags,ENC_NO_HEAL-1,CAUSE_NO_HEAL);
+      RC_FLAG(u,race,RC_NO_HEAL,noheal_cause,0x005A0472);
+      RC_FLAG(u,Fantastic,1,noheal_cause,0x005A04A1);
     }
     // Lionheart: +3 melee, non-magical ranged and resistance, and LionheartHpBonus spread over
     // the figures with no minimum, read twice, then LionheartoldHPBonus.

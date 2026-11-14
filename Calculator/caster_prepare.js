@@ -113,7 +113,7 @@ function casterPrepareUnit(state, side, context, options = {}) {
 //
 // Each chain is one displayed stat of one side's calculated record (`Units`), as the modern card
 // shows it (updateModifiedDisplay, `ui_card.js`): the fields it is read from and how it is read; a
-// chance per die is shown in percent (`unit`). Its base is a chance's fixed base (`fixedBase`), or
+// chance per die is shown in percent (`unit`); `read` takes the record and the version. Its base is a chance's fixed base (`fixedBase`), or
 // else the engine's starting value, the unit template's
 // (`baseLabel`): the stat read from the persistent record as the last whole-template copy left it
 // (CASTER_TEMPLATE_COPY_SITES), which the card's controls state for a custom card through its
@@ -146,6 +146,8 @@ const CASTER_STAT_CHAINS = (() => {
   const toBlock = { fields: ['defendchance'], read: r => r.defendchance, unit: 'percent',
     fixedBase: 30, entering: { field: 'defendchance', label: "Unit's To block" } };
   return Object.freeze({
+    // The race, which is the realm of a Fantastic unit, named as the card's base races name it.
+    race: { fields: ['race'], read: (r, version) => casterRaceName(version, r.race) },
     fantastic: { fields: ['Fantastic'], read: r => !!r.Fantastic },
     figures: strength('figures'),
     melee: strength('attack'),
@@ -232,7 +234,7 @@ function casterStatChains(log, unit, record, version) {
     }
     if (spec.shown && !spec.shown(record)) continue;
     const chain = casterStatChain(log, positions.get(name), record, spec,
-      spec.fixedBase ?? spec.read(template), levels, version);
+      spec.fixedBase ?? spec.read(template, version), levels, version);
     if (name.startsWith('modernAttacks.')) chains.modernAttacks[name.slice(14)] = chain;
     else chains[name] = chain;
   }
@@ -252,7 +254,7 @@ function casterStatChain(log, writes, record, spec, base, levels, version) {
     const first = writes.find(position => log[position].field === field);
     held[field] = first === undefined ? record[field] : log[first].before;
   }
-  let running = spec.fixedBase === undefined ? spec.read(held) : base;
+  let running = spec.fixedBase === undefined ? spec.read(held, version) : base;
   let entered = !spec.entering;
   const entries = [];
   let afterReset = false;
@@ -265,7 +267,7 @@ function casterStatChain(log, writes, record, spec, base, levels, version) {
     const entering = !entered && entry.field === spec.entering.field;
     if (!entered && !entering) continue;
     entered = true;
-    const value = spec.read(held);
+    const value = spec.read(held, version);
     if (value === running) {
       if (entry.causeKind === 'reset') afterReset = true;
       continue;
@@ -282,7 +284,7 @@ function casterStatChain(log, writes, record, spec, base, levels, version) {
   if (!entered) {
     throw new Error(`casterStatChain: no write of ${spec.entering.field} enters the unit's value.`);
   }
-  const result = spec.read(record);
+  const result = spec.read(record, version);
   if (running !== result) {
     throw new Error(`casterStatChain: the write log of ${spec.fields.join(', ')} ends on `
       + `${running}, and the record holds ${result}: a write reached the record outside the `

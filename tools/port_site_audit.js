@@ -20,7 +20,8 @@
 // Every routine site in the DOS module's C files (nativeCFiles) is collected: each use of a site
 // macro (`PUT`, `PUT_AT`,
 // `PUT_WORD`, `TRACE_VALUE` and the macros built on them, such as `unitcalc.c`'s `ADD` and
-// `OR_BITS`), and each direct `record_put` naming `__func__`, inside a C function. Its site is
+// `OR_BITS`), and each direct `record_put` or `record_put_copy` naming `__func__`, inside a C
+// function. Its site is
 // that function's name, which the macros pass as `__func__`, and its address, for each build the
 // module is compiled for whose `#if BUILD` arms include the store, and whose `#if BUILD` arms of
 // `native/engine.c` include its file: a hexadecimal literal, the address in every build, or
@@ -386,26 +387,33 @@ function storeMacros(sources, fail) {
   return macros;
 }
 
+// The recorder's store functions a routine calls directly, each with the positions of its site
+// and its address arguments (native/common/record_store.c).
+const DIRECT_STORES = Object.freeze({ record_put: [4, 5], record_put_copy: [5, 6] });
+
 // The routine sites of the module (site -> [file:line, ...]): each site macro's address, its last
-// argument, and each direct record_put naming `__func__`, its sixth, in the C function it stands
-// in. `fail` is told of a site outside a function, one in a function that opens no routine frame
-// of its own, and one whose address is no hexadecimal literal.
+// argument, and each direct store (DIRECT_STORES) naming `__func__`, its address argument, in the
+// C function it stands in. `fail` is told of a site outside a function, one in a function that
+// opens no routine frame of its own, and one whose address is no hexadecimal literal.
 function routineStores(sources, fail) {
   const macros = storeMacros(sources, fail);
-  const call = new RegExp(`\\b(${[...macros, 'record_put'].join('|')})\\s*\\(`, 'g');
+  const call = new RegExp(`\\b(${[...macros, ...Object.keys(DIRECT_STORES)].join('|')})\\s*\\(`,
+    'g');
   const sites = new Map();
   for (const { rel, code, functions, lineOf, buildsAt: sourceBuildsAt } of sources) {
     for (const m of code.matchAll(call)) {
       const open = m.index + m[0].length - 1;
       const where = `${rel}:${lineOf(m.index)}`;
       const inside = functions.find(f => m.index > f.start && m.index < f.end);
-      if (inside && (inside.name === 'record_put' || PROBE_FUNCTIONS.has(inside.name))) continue;
+      if (inside && (Object.hasOwn(DIRECT_STORES, inside.name)
+        || PROBE_FUNCTIONS.has(inside.name))) continue;
       const args = callArguments(code, open);
       let address = args[args.length - 1];
-      if (m[1] === 'record_put') {
-        // A record_put naming its caller's site (record_store) is that caller's site macro's.
-        if (args[4] !== '__func__') continue;
-        address = args[5];
+      if (Object.hasOwn(DIRECT_STORES, m[1])) {
+        // A direct store naming its caller's site (record_store) is that caller's site macro's.
+        const [site, at] = DIRECT_STORES[m[1]];
+        if (args[site] !== '__func__') continue;
+        address = args[at];
       }
       if (!inside) {
         fail(`${where}: a ${m[1]} store stands in no C function.`);

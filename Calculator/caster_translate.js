@@ -194,6 +194,19 @@ function casterCustomRace(version, name) {
   return [...ids][0];
 }
 
+// The base race (`versionBaseRaces`, `data.js`) whose `Race` id is `id` in `version`, the
+// inverse of casterCustomRace. An id no base race has halts.
+const _casterRaceNames = {};
+function casterRaceName(version, id) {
+  if (!_casterRaceNames[version]) {
+    _casterRaceNames[version] = new Map(versionBaseRaces(version)
+      .map(name => [casterCustomRace(version, name), name]));
+  }
+  const name = _casterRaceNames[version].get(id);
+  if (name === undefined) throw new Error(`casterRaceName: ${version} has no base race with Race ${id}.`);
+  return name;
+}
+
 // The ammunition a custom card that states a ranged type carries (CLAUDE.md, *Rulings*).
 const CASTER_CUSTOM_AMMO = 4;
 // The `Moves` a custom card's section states (CLAUDE.md, *Rulings*).

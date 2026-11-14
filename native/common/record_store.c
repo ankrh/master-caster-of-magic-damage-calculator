@@ -6,7 +6,8 @@
 // trace (native/common/recorder.c). A store names its site as a traced value does; a value the
 // translation states on a record carries its source instead (PUT_STATED). Every store also states
 // its cause, CAUSE_*, read off the branch it stands in; a store stating none halts, and so does
-// one stating an inactive cause.
+// one stating an inactive cause. A branch that tests a stored value reads that value's origin
+// cause (ORIGIN_CAUSE) to state.
 // The engine's header defines what this reads: RECORD_FIELD_COUNT field descriptors
 // RECORD_FIELDS (RecordField) with the selectors RECORD_FIELD and RECORD_FAMILY, and the write
 // causes CAUSE_* below WRITE_CAUSE_END with each inactive cause's halt message in
@@ -70,24 +71,99 @@ __attribute__((noreturn)) static void record_refuse(const char *message,int32_t 
   __builtin_trap();
 }
 
+// --- The origin causes ---
+//
+// While tracing, each record element a store of the run reaches keeps its origin: the cause its
+// value came from. That is the store's own cause, or for a copy of one record's element into
+// another (record_put_copy) the origin of the element it copies. A store whose branch tests a
+// stored value states that value's origin as its own cause (ORIGIN_CAUSE), so a write a flag
+// gates is credited to what set the flag. The table holds the current run's origins only
+// (`trace_run`, native/common/recorder.c); an untraced run keeps none. A run whose distinct
+// elements fill three quarters of it halts.
+#define ORIGIN_CAP 65536
+typedef struct { int32_t field,instance,index,cause; uint32_t run; } OriginSlot;
+static OriginSlot origins[ORIGIN_CAP];
+static uint32_t origin_run;
+static int32_t origin_count;
+
+// The slot of element `index` (-1 for a scalar) of the field whose descriptor is `field` in the
+// record whose instance is `instance`, inserting it when `insert` is set; else null when the run
+// has none.
+static OriginSlot *origin_slot(int32_t field,int32_t instance,int32_t index,int insert){
+  if(origin_run!=trace_run){origin_run=trace_run;origin_count=0;}
+  uint32_t h=(uint32_t)field*0x9E3779B1u^(uint32_t)instance*0x85EBCA77u
+    ^(uint32_t)index*0xC2B2AE3Du;
+  h^=h>>15;
+  for(uint32_t i=0;i<ORIGIN_CAP;i++){
+    OriginSlot *s=&origins[(h+i)&(ORIGIN_CAP-1)];
+    if(s->run!=trace_run){
+      if(!insert)return 0;
+      if(++origin_count>ORIGIN_CAP/4*3)HALT("The traced run's origin causes fill their table.");
+      *s=(OriginSlot){.field=field,.instance=instance,.index=index,.run=trace_run};
+      return s;
+    }
+    if(s->field==field&&s->instance==instance&&s->index==index)return s;
+  }
+  HALT("The traced run's origin causes fill their table.");
+}
+
+// The origin of element `index` (RECORD_NO_INDEX for a scalar) of the field whose descriptor is
+// `field` in the record at `record`: while tracing, the cause its value came from in this run;
+// `fallback` where no store of the run reached the element, and in an untraced run.
+static int32_t record_origin(const RecordHead *record,int32_t field,int64_t index,
+                             int32_t fallback){
+  if(!tracing)return fallback;
+  const OriginSlot *s=origin_slot(field,record->instance,
+    index==RECORD_NO_INDEX?-1:(int32_t)index,0);
+  return s?s->cause:fallback;
+}
+
 // Stores `value` into element `index` (RECORD_NO_INDEX for a scalar) of the field whose
 // descriptor is `field` in the record at `record`, at the site `site` (a routine's name) and
-// `address`, or with `stated` from the source `site`, for the cause `cause` (CAUSE_*); returns
-// the value the field holds after. A cause outside the list halts, and an inactive one halts with
-// its message.
+// `address`, or with `stated` from the source `site`, for the cause `cause` (CAUSE_*), whose
+// origin (above) is `origin`; returns the value the field holds after. A cause outside the list
+// halts, and an inactive one halts with its message.
+static int64_t record_put_origin(RecordHead *record,int32_t field,int64_t index,int64_t value,
+                            const char *site,int64_t address,int stated,int32_t cause,
+                            int32_t origin);
+// A store (record_put_origin) whose origin is its own cause.
+static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t value,
+                            const char *site,int64_t address,int stated,int32_t cause){
+  return record_put_origin(record,field,index,value,site,address,stated,cause,cause);
+}
+// A store of the value element `index` of field `source_field` of the record at `source` holds
+// into the same element of field `field` of the record at `record`, at the site `site` and
+// `address` for the cause `cause`; the element keeps the copied element's origin, or `cause`
+// where it has none.
+static int64_t record_put_copy(RecordHead *record,int32_t field,int64_t index,
+                               const RecordHead *source,int32_t source_field,const char *site,
+                               int64_t address,int32_t cause){
+  const RecordField *from=&RECORD_FIELDS[source_field];
+  if(source->family!=from->family)HALT("A copied record is not of its field's family.");
+  if(from->count){if(index<0||index>=from->count)HALT("A copied element is outside its array.");}
+  else if(index!=RECORD_NO_INDEX)HALT("A copy indexes a scalar field.");
+  int64_t value=record_load((const unsigned char *)source+from->offset
+    +(from->count?index:0)*from->bytes,from);
+  return record_put_origin(record,field,index,value,site,address,0,cause,
+    record_origin(source,source_field,index,cause));
+}
+
 // The value is wrapped to the field's width and read back signed or unsigned; a field of
 // unresolved signedness halts on any value outside [0, half); a field of the integer-HP deviation
 // holds the integer itself, the int32 the field's member holds, outside which the store halts. A
 // record of another family than the field's, a field the module's binary does not lay out, an
-// index outside the field's array and an index on a scalar halt.
-static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t value,
-                            const char *site,int64_t address,int stated,int32_t cause){
+// index outside the field's array and an index on a scalar halt. An origin outside the causes
+// halts as a cause does.
+static int64_t record_put_origin(RecordHead *record,int32_t field,int64_t index,int64_t value,
+                            const char *site,int64_t address,int stated,int32_t cause,
+                            int32_t origin){
   #define REFUSE(message) record_refuse((message),field,index,value,site,address,stated)
   if(field<0||field>=RECORD_FIELD_COUNT)REFUSE("the store names no field descriptor");
   const RecordField *f=&RECORD_FIELDS[field];
   if(stated&&(!site||!*site))REFUSE("the value is stated with no source");
   if(cause<1||cause>=WRITE_CAUSE_END)REFUSE("the store states no cause of the engine's write causes");
   if(WRITE_CAUSE_INACTIVE[cause])REFUSE(WRITE_CAUSE_INACTIVE[cause]);
+  if(origin<1||origin>=WRITE_CAUSE_END)REFUSE("the store's origin is not one of the engine's write causes");
   if(tracing&&!stated&&(!frame_depth||frames[frame_depth-1]!=site))
     REFUSE("the site's routine is not the innermost routine frame");
   if(!record||record->family!=f->family)REFUSE("the target is not a record of the field's family");
@@ -120,6 +196,7 @@ static int64_t record_put(RecordHead *record,int32_t field,int64_t index,int64_t
     .field=field,.instance=record->instance,.index=f->count?(int32_t)index:-1,
     .before=(int32_t)before,.after=(int32_t)after,.site=(uint32_t)(uintptr_t)site,
     .address=stated?0:(uint32_t)address,.cause=cause};
+  if(tracing)origin_slot(field,record->instance,f->count?(int32_t)index:-1,1)->cause=origin;
   return after;
 }
 
@@ -149,6 +226,13 @@ static void trace_term(const char *quantity,int64_t value,int32_t cause,const ch
 #define PUT_AT(rec,field,index,value,cause,address) \
   record_put(&(rec)->head,RECORD_FIELD(rec,field)+0*(int32_t)sizeof((rec)->field[0]), \
     (index),(value),__func__,(address),0,(cause))
+// The origin (record_origin) of field `field` of the record `rec` points to, or of its element
+// `index`, or `fallback` where it has none: the cause a store a test of that value gates states.
+#define ORIGIN_CAUSE(rec,field,fallback) \
+  record_origin(&(rec)->head,RECORD_FIELD(rec,field),RECORD_NO_INDEX,(fallback))
+#define ORIGIN_CAUSE_AT(rec,field,index,fallback) \
+  record_origin(&(rec)->head,RECORD_FIELD(rec,field)+0*(int32_t)sizeof((rec)->field[0]), \
+    (index),(fallback))
 // A value stated on the record for the cause `cause` from `source`, a string literal: the card
 // control, global or convention it comes from, logged with the site `stated:<source>`.
 #define PUT_STATED(rec,field,value,cause,source) \

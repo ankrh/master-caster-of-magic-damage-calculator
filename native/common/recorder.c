@@ -65,11 +65,15 @@ static void halt_values(int32_t kind,const char *message,int64_t value,int64_t s
 #define FRAME_CAP 64
 static int tracing,frame_depth;
 static const char *frames[FRAME_CAP];
+// The serial of the current run, which the stores' origin causes are kept for
+// (native/common/record_store.c).
+static uint32_t trace_run;
 
 // Starts a run, traced or not, with an empty trace and no frames.
 static void trace_begin(int traced){
   tracing=traced;
   frame_depth=0;
+  trace_run++;
   run_area.trace.count=0;
   run_area.trace.capacity=TRACE_CAP;
   run_area.trace.at=(uint32_t)(uintptr_t)run_area.trace.entry;
