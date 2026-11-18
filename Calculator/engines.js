@@ -38,6 +38,10 @@ const ENGINE_NO_ROUTINES = (() => {
     },
     preparedUnit: prepared => ({ supported: false, unsupported: prepared.unsupported,
       invalid: prepared.invalid }),
+    matrixUnit: (state, side, context) => {
+      const { unsupported, invalid } = prepareUnit(state, side, context);
+      return { supported: false, unsupported, invalid };
+    },
     preparedStats: ({ a, b }) => ({ supported: false, ...preparationReasons([a, b]) }),
     hasRangedAttack: none('prepared unit'),
     clickSupported: () => false,
@@ -59,6 +63,8 @@ const ENGINE_NO_ROUTINES = (() => {
 // - prepareUnit(state, side, context, options): one card's unit, prepared, or why not
 //   (`supported`, `unsupported`, `invalid`); prepareCards(stateA, stateB, globals, options): both;
 // - preparedUnit(prepared): a prepared unit as a worker returns it to the page;
+//   matrixUnit(state, side, context): the same of the card's untraced preparation,
+//   preparedUnit(prepareUnit(state, side, context)), which an engine may make reading less;
 // - preparedStats(prepared): both cards' stat views, or why either is not prepared;
 // - hasRangedAttack(unit): whether a worker's prepared unit has a ranged attack the ranged
 //   matrix lists it by;
@@ -78,6 +84,8 @@ const ENGINE_ROUTINES = Object.freeze({
     prepareUnit: dosPrepareUnit,
     prepareCards: portPrepareCards,
     preparedUnit: dosNativePreparedUnit,
+    matrixUnit: (state, side, context) =>
+      dosNativePreparedUnit(dosPrepareUnit(state, side, context)),
     preparedStats: portPreparedStats,
     hasRangedAttack: unit =>
       !!dosConventionalRangedType(dosNativeUnitValue(unit, 'battle.ranged_type'))
@@ -101,6 +109,7 @@ const ENGINE_ROUTINES = Object.freeze({
     prepareUnit: casterPrepareUnit,
     prepareCards: casterPrepareCards,
     preparedUnit: casterNativePreparedUnit,
+    matrixUnit: casterMatrixUnit,
     preparedStats: casterPreparedStats,
     hasRangedAttack: unit => unit.ranged,
     clickSupported: casterClickSupported,

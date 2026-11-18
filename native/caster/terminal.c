@@ -14,36 +14,57 @@
 // unit is prepared from its own card and the fixed settings), with the side's row words stored on
 // its unit. In combat it reads none of the three damage words (`Totaldamage` only where `Iscombat`
 // is false, native/caster/recalculate.c, $005A76D3..$005A79D6), so what it leaves for
-// `TotalHpLeft` is kept per side and its other row words: `HpPerFigure` and `Units.figures`. A
-// side's entries were made from its kept state (click_input), and are forgotten when another state
-// is kept for it (closing_forget).
-#define CLOSING_KEPT 32
-static struct {
-  int32_t count;
-  struct { int64_t words[SIDE_WORDS]; int64_t hp_per_figure,figures; } entry[CLOSING_KEPT];
-} closing[2];
+// `TotalHpLeft` is kept, by the kept state it was made from (click_input, named by its pointer
+// and click_input_tag, native/caster/click.c) and its other row words: `HpPerFigure` and
+// `Units.figures`. So a state kept again, as each matrix row's is for every cell it is in, finds
+// the recalculations made from it before. The entries are an open-addressed table of
+// CLOSING_SLOTS, emptied before it is half full.
+#define CLOSING_SLOTS 4096
+typedef struct {
+  const CasterEngineState *state;
+  uint32_t tag;
+  int64_t words[SIDE_WORDS],hp_per_figure,figures;
+} ClosingEntry;
+static ClosingEntry closing_entry[CLOSING_SLOTS];
+static uint8_t closing_used[CLOSING_SLOTS];
+static int32_t closing_count;
 static CasterEngineState closing_state;
 
-static void closing_forget(int side){closing[side].count=0;}
+// Whether the closing recalculation reads row word `k` (above: not the three damage words).
+static int closing_reads(int k){
+  return k!=ROW_Totaldamage&&k!=ROW_Irrecoverabledamage&&k!=ROW_Undeaddamage;
+}
+// The slot the entry of side `side`'s kept state and its row words `w` starts its probe at.
+static uint32_t closing_slot(int side,const int64_t *w){
+  uint32_t h=2166136261u;
+  h=(h^(uint32_t)(uintptr_t)click_input[side])*16777619u;
+  h=(h^click_input_tag[side])*16777619u;
+  for(int k=0;k<SIDE_WORDS;k++)if(closing_reads(k)){
+    const uint64_t value=(uint64_t)w[k];
+    h=(h^(uint32_t)value)*16777619u;
+    h=(h^(uint32_t)(value>>32))*16777619u;
+  }
+  return h&(CLOSING_SLOTS-1);
+}
 
 // Side `side`'s `TotalHpLeft` on its row words `w` after the closing recalculation, unclamped.
 static int64_t closing_hp(int side,const int64_t *w){
-  int32_t found=-1;
-  for(int32_t n=0;n<closing[side].count&&found<0;n++){
-    int same=1;
-    for(int k=0;k<SIDE_WORDS&&same;k++)
-      same=k==ROW_Totaldamage||k==ROW_Irrecoverabledamage||k==ROW_Undeaddamage||
-        closing[side].entry[n].words[k]==w[k];
-    if(same)found=n;
+  uint32_t slot=closing_slot(side,w);
+  const ClosingEntry *found=0;
+  for(;closing_used[slot]&&!found;slot=(slot+1)&(CLOSING_SLOTS-1)){
+    const ClosingEntry *e=&closing_entry[slot];
+    int same=e->state==click_input[side]&&e->tag==click_input_tag[side];
+    for(int k=0;k<SIDE_WORDS&&same;k++)same=!closing_reads(k)||e->words[k]==w[k];
+    if(same)found=e;
   }
   int64_t hp_per_figure,figures;
-  if(found>=0){
-    hp_per_figure=closing[side].entry[found].hp_per_figure;
-    figures=closing[side].entry[found].figures;
+  if(found){
+    hp_per_figure=found->hp_per_figure;
+    figures=found->figures;
   }else{
     CasterEngineState *g=&closing_state;
     const int64_t u=side+1;
-    *g=click_input[side];
+    *g=*click_input[side];
     Rec_BaseUnits *b=base_unit(g,u);
     #define CLOSING_PUT(field,word) PUT_STATED(b,field,w[word],CAUSE_CONVENTION, \
       "convention:the click's record at its closing RecalculateUnits")
@@ -59,12 +80,20 @@ static int64_t closing_hp(int side,const int64_t *w){
     RecalculateUnits(g,1,-1,-1,-1);                             // $005B3599, $005B3E4F
     hp_per_figure=HpPerFigure(g,u);
     figures=calc_unit(g,u)->figures;
-    if(closing[side].count<CLOSING_KEPT){
-      int32_t n=closing[side].count++;
-      for(int k=0;k<SIDE_WORDS;k++)closing[side].entry[n].words[k]=w[k];
-      closing[side].entry[n].hp_per_figure=hp_per_figure;
-      closing[side].entry[n].figures=figures;
+    if(closing_count+1>CLOSING_SLOTS/2){
+      for(int32_t n=0;n<CLOSING_SLOTS;n++)closing_used[n]=0;
+      closing_count=0;
+      slot=closing_slot(side,w);
+      while(closing_used[slot])slot=(slot+1)&(CLOSING_SLOTS-1);
     }
+    ClosingEntry *e=&closing_entry[slot];
+    e->state=click_input[side];
+    e->tag=click_input_tag[side];
+    for(int k=0;k<SIDE_WORDS;k++)e->words[k]=w[k];
+    e->hp_per_figure=hp_per_figure;
+    e->figures=figures;
+    closing_used[slot]=1;
+    closing_count++;
   }
   return checked_add(checked_mul(hp_per_figure,figures,"TotalHpLeft: the product overflows."),
     -w[ROW_Totaldamage],"TotalHpLeft: the difference overflows.");

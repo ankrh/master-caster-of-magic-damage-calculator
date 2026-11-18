@@ -467,9 +467,16 @@ function casterNativePreparedUnit(prepared) {
   if (!prepared.supported) {
     return { supported: false, unsupported: prepared.unsupported, invalid: prepared.invalid };
   }
-  return { supported: true, unit: { state: prepared.stateBytes,
-    ranged: casterPreparedStatView(prepared).rtb > 0,
-    key: casterFnv1a(2166136261, casterNativePreparationBytes(prepared.source)) } };
+  const unit = prepared.state.Units[CASTER_CARD_UNIT[prepared.side]];
+  return casterPackedUnit(prepared.stateBytes, unit.rangedtype, unit.ranged, prepared.source);
+}
+
+// A supported prepared unit as a worker returns it: its engine state's bytes `stateBytes`,
+// whether its calculated record's `rangedtype` and `ranged` give it a ranged attack (the stat
+// view's `rtb`, casterPreparedStatView), and the key of its preparation input `source`.
+function casterPackedUnit(stateBytes, rangedtype, ranged, source) {
+  return { supported: true, unit: { state: stateBytes, ranged: rangedtype > 0 && ranged > 0,
+    key: casterFnv1a(2166136261, casterNativePreparationBytes(source)) } };
 }
 
 // The 32-bit FNV-1a hash of the bytes `bytes`, continued from `hash`.

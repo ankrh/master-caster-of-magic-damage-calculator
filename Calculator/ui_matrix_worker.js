@@ -60,7 +60,7 @@ function matrixInitialize(message) {
     return { type: 'error', message: 'Matrix native module: '+error.message };
   }
 }
-// One row's preparation for the matrix (`prepare`): its packed unit (`preparedUnit`).
+// One row's preparation for the matrix (`prepare`): its packed unit (`matrixUnit`).
 // A preparation that halts is an error, not an unsupported input, and fails the row alone:
 // `failed` is the engine's message, and
 // `culprits` are those of the row's matrix-marked controls `marked` (uiKeys) without any one of
@@ -68,7 +68,7 @@ function matrixInitialize(message) {
 function matrixPrepareItem({ state, side, marked = [] }, context) {
   const engine = engineRoutines(context.globals.version);
   try {
-    return engine.preparedUnit(engine.prepareUnit(state, side, context));
+    return engine.matrixUnit(state, side, context);
   } catch (error) {
     const version = context.globals.version;
     const culprits = marked.filter(uiKey => {

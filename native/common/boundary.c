@@ -30,14 +30,16 @@ static int memory_cover(uint64_t end){
 
 // The input region, [input_start, input_end), from the heap base. The solver's arena follows it
 // (native/common/arena.c). Its units are the `input_unit_count` units of the engine's unit struct
-// from `input_units` that the engine last admitted, none after a reservation.
+// from `input_units` that the engine last admitted, none after a reservation. `input_reservation`
+// counts the reservations made, so it names the region's contents; 0 is none, and after a wrap.
 extern unsigned char __heap_base;
-static uint32_t input_start,input_end,input_units,input_unit_count;
+static uint32_t input_start,input_end,input_units,input_unit_count,input_reservation;
 
 // Reserves `bytes` of input and returns where they start, or 0 where memory cannot hold them. A
 // reservation replaces the one before it and its admitted units; the loader makes one per load.
 __attribute__((export_name("native_input_reserve")))
 int32_t native_input_reserve(uint32_t bytes){
+  input_reservation++;
   uint64_t start=((uint64_t)(uintptr_t)&__heap_base+7)&~7ull;
   input_start=input_end=(uint32_t)start;
   input_units=input_unit_count=0;

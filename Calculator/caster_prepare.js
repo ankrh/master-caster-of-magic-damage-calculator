@@ -24,12 +24,28 @@ function casterNativeEngineState(wasm) {
     TileCityCount: state.TileCityCount.slice(0, state.tile_count) };
 }
 
-// The module run of the preparation input `source` of `version`, traced or not: the engine state
-// it leaves (casterNativeEngineState) and its bytes (`stateBytes`, casterNativeEngineStateBytes),
-// and, traced, its log and terms (nativeLog). A halt throws
-// its error (nativeCall); the engine state it leaves is then still `wasm`'s, which `onHalt`, where
-// given, receives before the error is thrown; a halted run leaves no log.
-function casterNativeRun(source, version, { trace = false, onHalt = null } = {}) {
+// A reader of the engine state bytes `bytes` (casterNativeEngineStateBytes), each member as
+// nativeReadMember reads it: `read(name)` the member at the dotted path `name`, and
+// `read(name, k, field)` the member `field` of record `k` of the record array `name`.
+function casterEngineStateReader(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return (name, k, field) => {
+    const { offset, member } = nativeMemberAt(CASTER_NATIVE_ENGINE_STATE, name);
+    if (field === undefined) return nativeReadMember(view, offset, member);
+    if (!member.struct || !(Number.isInteger(k) && k >= 0 && k < member.count)) {
+      throw new Error(`Caster engine state: ${name} has no record ${k}.`);
+    }
+    const inner = nativeMemberAt(member.struct, field);
+    return nativeReadMember(view, offset + k * member.struct.size + inner.offset, inner.member);
+  };
+}
+
+// The module run of the preparation input `source` of `version`, traced or not: the bytes of the
+// engine state it leaves (`stateBytes`, casterNativeEngineStateBytes), that state decoded
+// (casterNativeEngineState) unless `decode` is false, and, traced, its log and terms (nativeLog).
+// A halt throws its error (nativeCall); the engine state it leaves is then still `wasm`'s, which
+// `onHalt`, where given, receives decoded before the error is thrown; a halted run leaves no log.
+function casterNativeRun(source, version, { trace = false, onHalt = null, decode = true } = {}) {
   const wasm = nativeEngineRoutines(version);
   const bytes = casterNativePreparationBytes(source);
   new Uint8Array(wasm.memory.buffer, wasm.native_prep_input(), bytes.length).set(bytes);
@@ -39,8 +55,8 @@ function casterNativeRun(source, version, { trace = false, onHalt = null } = {})
     if (onHalt) onHalt(casterNativeEngineState(wasm));
     throw error;
   }
-  return { state: casterNativeEngineState(wasm), stateBytes: casterNativeEngineStateBytes(wasm),
-    ...(trace ? nativeLog(wasm) : {}) };
+  return { ...(decode ? { state: casterNativeEngineState(wasm) } : {}),
+    stateBytes: casterNativeEngineStateBytes(wasm), ...(trace ? nativeLog(wasm) : {}) };
 }
 
 // The reason a Combat Summoned card's summon could not be cast, by the address of the placement
@@ -54,59 +70,85 @@ const CASTER_SUMMON_REFUSALS = Object.freeze({
   0x0053CB3A: "every square of its side is the battlefield's central structure",
 });
 
-// The invalid matchup the preparation `state` (casterNativeEngineState) of the card on `side`,
-// whose Damage Taken is `damage`, leaves: where the card's summon could not be cast on any square
-// of its side (`summon_site`, combat_summon in native/caster/requests.c), its unit was never made
-// (CLAUDE.md, *Rulings*); where the Damage Taken killed the unit (`dead`, which `Dealdamage` sets,
-// apply_card_damage in native/caster/prepare.c), it could not make or receive the click. Empty
-// where none.
-function casterPreparationInvalid(state, side, damage) {
+// The invalid matchup the preparation of the card on `side`, whose Damage Taken is `damage`,
+// leaves, from its engine state's `summonSite` (`summon_site`) and its unit's `dead`: where the
+// card's summon could not be cast on any square of its side (combat_summon in
+// native/caster/requests.c), its unit was never made (CLAUDE.md, *Rulings*); where the Damage
+// Taken killed the unit (`dead`, which `Dealdamage` sets, apply_card_damage in
+// native/caster/prepare.c), it could not make or receive the click. Empty where none.
+function casterPreparationInvalid({ summonSite, dead }, side, damage) {
   const who = side === 'a' ? 'Attacker' : 'Defender';
-  if (state.summon_site) {
-    const reason = CASTER_SUMMON_REFUSALS[state.summon_site];
+  if (summonSite) {
+    const reason = CASTER_SUMMON_REFUSALS[summonSite];
     if (!reason) {
       throw new Error(`Caster preparation: the ${who}'s summon was refused at `
-        + `$${state.summon_site.toString(16).toUpperCase()}, which the table does not explain.`);
+        + `$${summonSite.toString(16).toUpperCase()}, which the table does not explain.`);
     }
     return [{ reason: `the ${who} is summoned during the combat, and the combat spellbook refuses `
       + `its summon on every square of its side: ${reason}`, test: 'ValidCombatSpellTarget',
-    site: state.summon_site, detail: 'The Combat Summoned ruling (CLAUDE.md, *Rulings*): a summon '
+    site: summonSite, detail: 'The Combat Summoned ruling (CLAUDE.md, *Rulings*): a summon '
       + 'the combat spellbook refuses on every square of its side is an invalid matchup.' }];
   }
-  if (!state.BaseUnits[CASTER_CARD_UNIT[side]].dead) return [];
+  if (!dead) return [];
   return [{ reason: `the ${side === 'a' ? 'Attacker' : 'Defender'} has no hit points left: `
     + `Damage Taken ${damage} destroys every figure`, test: 'Damage Taken', site: null,
   detail: 'The Damage Taken ruling (CLAUDE.md, *Rulings*): the damage leaves the unit no figure '
     + 'standing at the click.' }];
 }
 
-// One card's unit, prepared, or why not (`supported`, `unsupported`, `invalid`), for the card
-// `state` on `side` under `context` (casterCreatePreparationContext). A support gap the module
-// reaches (combatSupportGap) is the card's unsupported reason, after its side. A traced
-// preparation also carries its stat chains (`modifierTraces`, casterStatChains); an untraced one
-// has none.
-function casterPrepareUnit(state, side, context, options = {}) {
+// The preparation input of the card `state` on `side` under `context` and the module run of it
+// (casterNativeRun, with `options`), as `{ input, run }`; or, where the card is not prepared,
+// `{ unsupported }`: the input's unsupported reasons, or a support gap the module reaches
+// (combatSupportGap), after its side.
+function casterPreparationRun(state, side, context, options) {
   const input = casterPreparationInput(state, side, context);
-  if (!input.supported) {
-    return { supported: false, side, context, unsupported: input.unsupported, invalid: [] };
-  }
-  const version = context.globals.version;
-  let run;
+  if (!input.supported) return { unsupported: input.unsupported };
   try {
-    run = casterNativeRun(input.source, version, { trace: !!options.trace });
+    return { input, run: casterNativeRun(input.source, context.globals.version, options) };
   } catch (error) {
     if (!error.combatSupportGap) throw error;
-    return { supported: false, side, context,
-      unsupported: [`${side === 'a' ? 'Attacker' : 'Defender'}: ${error.message}`], invalid: [] };
+    return { unsupported: [`${side === 'a' ? 'Attacker' : 'Defender'}: ${error.message}`] };
   }
-  const invalid = casterPreparationInvalid(run.state, side, input.source.damage);
+}
+
+// One card's unit, prepared, or why not (`supported`, `unsupported`, `invalid`), for the card
+// `state` on `side` under `context` (casterCreatePreparationContext; casterPreparationRun). A
+// traced preparation also carries its stat chains (`modifierTraces`, casterStatChains); an
+// untraced one has none.
+function casterPrepareUnit(state, side, context, options = {}) {
+  const { unsupported, input, run } = casterPreparationRun(state, side, context,
+    { trace: !!options.trace });
+  if (unsupported) return { supported: false, side, context, unsupported, invalid: [] };
   const k = CASTER_CARD_UNIT[side];
+  const invalid = casterPreparationInvalid({ summonSite: run.state.summon_site,
+    dead: run.state.BaseUnits[k].dead }, side, input.source.damage);
   return { supported: !invalid.length, side, context, unsupported: [], invalid,
     source: input.source, requests: run.state.summon_site ? []
       : casterRequestOutcomes(input.requests, run.state, side),
     refusals: input.refusals.map(refusal => ({ ...refusal, side })), ...run,
-    modifierTraces: options.trace ? casterStatChains(run.log, k + 1, run.state.Units[k], version)
-      : {} };
+    modifierTraces: options.trace
+      ? casterStatChains(run.log, k + 1, run.state.Units[k], context.globals.version) : {} };
+}
+
+// One card's unit as a matrix worker returns it to the page (casterNativePreparedUnit), from the
+// same preparation as casterPrepareUnit's untraced one, reading of the engine state it leaves only
+// the members that reads and the request outcomes' (casterRequestOutcomes), whose halts it keeps.
+function casterMatrixUnit(state, side, context) {
+  const { unsupported, input, run } = casterPreparationRun(state, side, context, { decode: false });
+  if (unsupported) return { supported: false, unsupported, invalid: [] };
+  const k = CASTER_CARD_UNIT[side];
+  const read = casterEngineStateReader(run.stateBytes);
+  const summonSite = read('summon_site');
+  const invalid = casterPreparationInvalid({ summonSite, dead: read('BaseUnits', k, 'dead') },
+    side, input.source.damage);
+  if (!summonSite) {
+    casterRequestOutcomes(input.requests, { outcome: read('outcome'),
+      outcome_caster: read('outcome_caster'), outcome_overland: read('outcome_overland'),
+      outcome_site: read('outcome_site') }, side);
+  }
+  if (invalid.length) return { supported: false, unsupported: [], invalid };
+  return casterPackedUnit(run.stateBytes, read('Units', k, 'rangedtype'), read('Units', k, 'ranged'),
+    input.source);
 }
 
 // --- The hover chains: the write log, read back per displayed stat ---

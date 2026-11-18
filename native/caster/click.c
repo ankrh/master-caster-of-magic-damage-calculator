@@ -12,9 +12,15 @@
 // `RecalculateUnits` (:123, :330).
 // Part of the engine module; included by native/caster/engine.c, not compiled alone.
 
-// The two cards' prepared engine states (native_prepare_unit), each kept by native_click_keep,
-// and the battle the plan is made from.
-static CasterEngineState click_input[2];
+// The two cards' prepared engine states (native_prepare_unit), and the battle the plan is made
+// from. Each side's is a copy of the state its preparation left (native_click_keep, into
+// click_kept) or a state in the input region (native_click_keep_input), which nothing writes
+// while it is kept. `click_input_tag` names the state's contents for the closing recalculations
+// made from it (closing_hp, native/caster/terminal.c): a copy's serial, or the input region's
+// reservation (input_reservation, native/common/boundary.c).
+static CasterEngineState click_kept[2];
+static const CasterEngineState *click_input[2]={&click_kept[0],&click_kept[1]};
+static uint32_t click_input_tag[2],click_kept_serial;
 static CasterEngineState click_state;
 // `CGBlur`, the combat global `ApplyAttack` reads for Blur (`Combat.ApplyAttack.pas`, const section).
 #define CG_BLUR 3
@@ -142,10 +148,6 @@ static int Rangedattackvalid(CasterEngineState *g,int64_t u,int64_t u2,int64_t *
 
 // --- The battle ---
 
-// Forgets the closing recalculations made from side `side`'s kept state (closing,
-// native/caster/terminal.c).
-static void closing_forget(int side);
-
 // Whether the `n` bytes at `a` and `b` are the same.
 static int bytes_same(const void *a,const void *b,uint32_t n){
   const uint8_t *x=a,*y=b;
@@ -158,22 +160,23 @@ static int bytes_same(const void *a,const void *b,uint32_t n){
 __attribute__((export_name("native_click_keep")))
 void native_click_keep(int32_t side){
   if(side<0||side>1)HALT("native_click_keep: no card of that side.");
-  click_input[side]=prep_state;
-  closing_forget(side);
+  if(!++click_kept_serial)HALT("native_click_keep: the kept copies' serials are spent.");
+  click_kept[side]=prep_state;
+  click_input[side]=&click_kept[side];
+  click_input_tag[side]=click_kept_serial;
 }
 // Keeps the engine state at `pointer` in the input region (native_input_reserve), which an earlier
 // preparation left and the matrix's loader placed there (casterNativeMatrixLoad,
-// Calculator/caster_card.js), as card `side`'s; where it is the state the side already keeps, the
-// closing recalculations made from it are kept too.
+// Calculator/caster_card.js), as card `side`'s, in place.
 __attribute__((export_name("native_click_keep_input")))
 void native_click_keep_input(int32_t side,int32_t pointer){
   if(side<0||side>1)HALT("native_click_keep_input: no card of that side.");
   const CasterEngineState *state=native_input_at(pointer,sizeof(CasterEngineState));
   if(!state||((uint32_t)pointer&(_Alignof(CasterEngineState)-1)))
     HALT("native_click_keep_input: no engine state at that pointer.");
-  if(bytes_same(state,&click_input[side],sizeof(CasterEngineState)))return;
-  click_input[side]=*state;
-  closing_forget(side);
+  if(!input_reservation)HALT("native_click_keep_input: the input reservations' count wrapped.");
+  click_input[side]=state;
+  click_input_tag[side]=input_reservation;
 }
 
 // The combat enchantments of the battle (`CD.CombatEnchantments`): each entry as both
@@ -200,7 +203,7 @@ static void click_combat_enchantments(CasterEngineState *g,const CasterEngineSta
 // sight and the aura table, no routine of the click reads. The units' squares are the click's
 // (click_squares).
 static void click_battle(void){
-  const CasterEngineState *a=&click_input[0],*b=&click_input[1];
+  const CasterEngineState *a=click_input[0],*b=click_input[1];
   if(a->GD.Maxunits!=1||b->GD.Maxunits!=2)
     HALT("click_battle: the kept states are not card a's and card b's preparations.");
   if(!bytes_same(a->CD.Wallstate,b->CD.Wallstate,sizeof a->CD.Wallstate)
@@ -255,7 +258,7 @@ static int click_squares(CasterEngineState *g,int32_t ranged,int64_t distance){
     bx=base_unit(g,2)->cox;by=base_unit(g,2)->coy;
     ax=bx+distance;ay=by;
   }else{
-    const int pa=click_input[0].city_position[0],pb=click_input[1].city_position[1];
+    const int pa=click_input[0]->city_position[0],pb=click_input[1]->city_position[1];
     static CasterEngineState trial;
     trial=*g;
     Rec_BaseUnits *ta=&trial.BaseUnits[0],*tb=&trial.BaseUnits[1];
