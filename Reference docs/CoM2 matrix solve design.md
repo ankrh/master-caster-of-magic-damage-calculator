@@ -109,6 +109,16 @@ Ranged, tile 4 × 4 at 16 MB: 39% and 51%. The builds that repeat are mostly the
 Phase 1 the tables are cheaper, so the cache's value is to be measured again before it is built.
 Phase 2's results are bit-identical to the uncached solve.
 
+Tried after Phase 1 (F912, not committed). The cache was built with the explicit input split into a
+per-step and a per-row struct, held padding-free by `-Wpadded` as an error, in a 16 MB kept arena
+block with linear batches. It was bit-identical. It cut the kernel's own time by about 12%: about
+45% of the lookups the run's cache missed were found in it, but mostly small lists. The kernel was
+about a quarter of worker CPU in the digest's runs, so the CoM2 melee workloads changed by about
+2%, within run noise. The digest's `elapsedMs` includes its trace hook and fresh workers per
+workload, so it cannot show reuse across matrices, which the page's pooled workers would have.
+Warm in the browser after Phase 1, the CoM2 cells sum to ~2,000 ms over five workers against
+MoM 1.31's ~720 ms (~2,300 ms before Phase 1).
+
 ## Phase 3 (only if measured worth it): dense single-kind outcomes
 
 A call with one damage kind and no heal has one outcome per TotalDamage value, yet each is hashed
