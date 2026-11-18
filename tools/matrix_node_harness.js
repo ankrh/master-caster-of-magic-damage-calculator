@@ -13,9 +13,10 @@
 // source unchanged, with `importScripts` reading the repository's files, and instantiates the
 // engine module this realm compiles (`nativeEngineModule`, `Calculator/native_module.js`).
 //
-// The thread hook records the native per-cell facts through the production boundary: the pair,
-// solve and sample exports of the instance `nativeEngineInstance` returns, whose calls it wraps, and
-// the cell result reader (`dosNativeCellResultReader`).
+// The thread hook records the native per-cell facts through the production boundary: the exports
+// of the instance `nativeEngineInstance` returns, whose calls it wraps, for the DOS module its pair,
+// solve and sample exports and the cell result reader (`dosNativeCellResultReader`), for the Caster
+// module its click's keep, plan, solve, sample and means exports and their result reads.
 
 const fs = require('fs');
 const os = require('os');
@@ -92,8 +93,7 @@ const TRACE_HOOK = `
   const instance = nativeEngineInstance;
   nativeEngineInstance = (module, version) => {
     const raw = instance(module, version);
-    // The Caster module's cells are not traced.
-    if (!raw.native_plan_pair) return raw;
+    if (raw.native_click_keep_input) return casterExports(raw);
     const cell = dosNativeCellResultReader(raw);
     const exports = { ...raw };
     exports.native_plan_pair = (a, b, ...rest) => {
@@ -119,6 +119,70 @@ const TRACE_HOOK = `
     exports.native_plan_sample = samples => {
       raw.native_plan_sample(samples);
       current.sample = { samples, seed: cell.sampleSeed(), means: cell.means() };
+    };
+    return exports;
+  };
+  // The Caster module's cell (casterNativeMatrixCell, Calculator/caster_card.js): the plan status,
+  // the refusal site of a refused plan and the ranged flag of an admitted one, the solve status,
+  // and the means and start-HP caps each SOLVE_OK of native_click_solve_means or native_click_means
+  // leaves; for a sampled cell, the sample count, seed and status. A cell begins at its keep of
+  // card B's input row, and the card's own click (native_click_keep) is not traced.
+  const casterExports = raw => {
+    const exports = { ...raw };
+    const read = () => ({ means: [raw.native_click_mean(0), raw.native_click_mean(1)],
+      caps: [raw.native_click_start_hp(0), raw.native_click_start_hp(1)] });
+    let attacker = -1;
+    exports.native_click_keep = (...args) => {
+      current = null;
+      return raw.native_click_keep(...args);
+    };
+    exports.native_click_keep_input = (side, pointer) => {
+      raw.native_click_keep_input(side, pointer);
+      current = null;
+      if (side === 0) {
+        attacker = nativeTransport.unitPointers.a.indexOf(pointer);
+        if (attacker < 0) throw new Error('Harness trace: unknown native row pointer');
+        return;
+      }
+      const defender = nativeTransport.unitPointers.b.indexOf(pointer);
+      if (attacker < 0 || defender < 0) throw new Error('Harness trace: unknown native row pointer');
+      current = { cell: attacker * opts.totalDefenders + defender + opts.defenderOffset };
+      attacker = -1;
+      trace.push(current);
+    };
+    exports.native_click_plan = (...args) => {
+      const status = raw.native_click_plan(...args);
+      if (current) {
+        current.plan = status;
+        if (status === CASTER_CLICK_STATUS.REFUSED) current.refusalSite = raw.native_click_refusal_site() >>> 0;
+        else if (status === CASTER_CLICK_STATUS.ADMITTED) current.ranged = raw.native_click_ranged();
+      }
+      return status;
+    };
+    exports.native_click_solve_means = deadline => {
+      const status = raw.native_click_solve_means(deadline);
+      if (current) {
+        current.solve = status;
+        if (status === NATIVE_STATUS.solve.OK) Object.assign(current, read());
+      }
+      return status;
+    };
+    exports.native_click_sample = (samples, seed) => {
+      const status = raw.native_click_sample(samples, seed);
+      if (current) current.sample = { samples, seed, status };
+      return status;
+    };
+    exports.native_click_means = () => {
+      const status = raw.native_click_means();
+      if (current && current.sample) {
+        current.sample.meansStatus = status;
+        if (status === NATIVE_STATUS.solve.OK) {
+          const { means, caps } = read();
+          current.sample.means = means;
+          current.caps = caps;
+        }
+      }
+      return status;
     };
     return exports;
   };
@@ -309,6 +373,20 @@ function matrixSweepWorkloads(version) {
   return frozen;
 }
 
+// The first row `{ box, key }` of the workload `marked` that the version's matrix does not offer in
+// `mode`, or null.
+function unofferedRow(setters, version, mode, marked) {
+  for (const box of ['a', 'b', 'global']) {
+    const offered = new Set(offeredKeys(setters, box, mode));
+    for (const { key } of marked[box]) {
+      const def = matrixPropertyDef(box, key);
+      if (!def || !(offered.has(key) || def.shownWhen
+          && (box !== 'global' || globalEnchantmentAllowedForVersion(key, version)))) return { box, key };
+    }
+  }
+  return null;
+}
+
 // The workload `name`: a core one, or one of the version's sweep.
 function matrixWorkload(version, name) {
   const found = MATRIX_WORKLOADS[name] || matrixSweepWorkloads(version)[name];
@@ -317,7 +395,8 @@ function matrixWorkload(version, name) {
 }
 
 // The `mode:name` runs a tool's command line selects: `--workloads mode:name,...`, or the core
-// workloads in each of their modes, followed with `--sweep` by the sweep's.
+// workloads in each of their modes whose rows the version's matrix offers in that mode, followed
+// with `--sweep` by the sweep's. A named run the matrix does not offer halts when it runs.
 function matrixWorkloadRuns(version, argv) {
   const index = argv.indexOf('--workloads');
   const sweep = argv.includes('--sweep');
@@ -325,8 +404,15 @@ function matrixWorkloadRuns(version, argv) {
     .flatMap(([name, marked]) => marked.modes.map(mode => `${mode}:${name}`));
   if (index >= 0 && sweep) throw new Error('--sweep and --workloads exclude each other');
   if (index >= 0 && argv[index + 1] === undefined) throw new Error('--workloads needs a value');
+  const offeredCore = () => {
+    const { setters } = loadMatrixRealm(version);
+    return runs(MATRIX_WORKLOADS).filter(run => {
+      const [mode, name] = run.split(':');
+      return !unofferedRow(setters, version, mode, MATRIX_WORKLOADS[name]);
+    });
+  };
   const selected = index >= 0 ? argv[index + 1].split(',')
-    : runs(MATRIX_WORKLOADS).concat(sweep ? runs(matrixSweepWorkloads(version)) : []);
+    : offeredCore().concat(sweep ? runs(matrixSweepWorkloads(version)) : []);
   for (const run of selected) {
     const [mode, name] = run.split(':');
     if (!matrixWorkload(version, name).modes.includes(mode)) throw new Error(`Unknown workload ${run}`);
@@ -342,17 +428,13 @@ async function runMatrixWorkload(version, mode, settings, { deadlineMs, workers 
   const { trace, setters } = loadMatrixRealm(version, { workers });
   const marked = matrixWorkload(version, settings);
   if (!marked.modes.includes(mode)) throw new Error(`Matrix harness: workload ${settings} has no ${mode} run`);
+  const unoffered = unofferedRow(setters, version, mode, marked);
+  if (unoffered) {
+    throw new Error(`Matrix harness: ${settings} marks ${unoffered.box} ${unoffered.key}, which the ${version} ${mode} matrix does not offer`);
+  }
   const state = { a: [], b: [], global: [] };
   for (const box of ['a', 'b', 'global']) {
-    const offered = new Set(offeredKeys(setters, box, mode));
-    for (const { key, value } of marked[box]) {
-      const def = matrixPropertyDef(box, key);
-      if (!def || !(offered.has(key) || def.shownWhen
-          && (box !== 'global' || globalEnchantmentAllowedForVersion(key, version)))) {
-        throw new Error(`Matrix harness: ${settings} marks ${box} ${key}, which the ${version} ${mode} matrix does not offer`);
-      }
-      state[box].push({ key, enabled: true, value });
-    }
+    for (const { key, value } of marked[box]) state[box].push({ key, enabled: true, value });
   }
   if (mode === 'ranged' && !state.global.some(row => row.key === 'rangedDist')) {
     state.global.push({ key: 'rangedDist', enabled: true, value: RANGED_DISTANCE });

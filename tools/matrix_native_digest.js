@@ -1,15 +1,22 @@
-// INSTRUMENT: digest of the MoM 1.31 matrix's native per-cell output over the matrix workloads; read by whoever restructures the native matrix path and must show its output unchanged.
-// Run: node tools/matrix_native_digest.js [--out <file.jsonl.gz>] [--compare <baseline file>
-//   [--tolerance <relative>]] [--deadline <ms>|exact] [--sweep | --workloads melee:default,...]
+// INSTRUMENT: digest of the MoM 1.31 and CoM2 matrices' native per-cell output over the matrix workloads; read by whoever restructures a native matrix path and must show its output unchanged.
+// Run: node tools/matrix_native_digest.js [--version mom_1.31|com2_1.05.11] [--out <file.jsonl.gz>]
+//   [--compare <baseline file> [--tolerance <relative>]] [--deadline <ms>|exact]
+//   [--sweep | --workloads melee:default,...]
 // Runs the shipped matrix headlessly (tools/matrix_node_harness.js) and records, per cell, the page's
 // published value (ratio, unsupported reasons, invalid matchup, note, sampled, refused) and the
-// native facts behind it:
-// the pair status, its 17 admission words, the ranged flag, the two caps, the solve status and the
-// two terminal means as exact doubles, and for a sampled cell the sample count, seed and sampled
-// means. The default deadline is `exact`, so no cell is sampled and the
-// output does not depend on timing. Each workload's digest is the SHA-256 of its cell list.
-// The default runs the core workloads (MATRIX_WORKLOADS) in each of their modes; --sweep adds the
-// sweep of every control the matrix offers (`matrixSweepWorkloads`).
+// native facts behind it (the harness's TRACE_HOOK):
+// - MoM 1.31 (the default version): the pair status, its 17 admission words, the ranged flag, the
+//   two caps, the solve status and the two terminal means as exact doubles, and for a sampled cell
+//   the sample count, seed and sampled means;
+// - CoM2: the plan status, the refusal site of a refused click and the ranged flag of an admitted
+//   one, the solve status, the two means and the two start-HP caps as exact doubles, and for a
+//   sampled cell the sample count, seed, sample and means statuses and sampled means.
+// The default deadline is `exact`, so no cell is sampled and the output does not depend on timing.
+// Each workload's digest is the SHA-256 of its cell list.
+// The default runs the core workloads (MATRIX_WORKLOADS) the version's matrix offers, in each of
+// their modes: for CoM2 `default`, `bless` and `haste`, whose rows it offers. --sweep adds the sweep
+// of every control the matrix offers (`matrixSweepWorkloads`), which needs the version's request
+// order (`DOS_REQUEST_ORDER`) and halts for CoM2.
 // The file is gzipped JSON Lines, one gzip member per line, written as each workload finishes: a
 // header line, then one line per workload with its cells. (The sweep's cells run to gigabytes of
 // JSON, which no single string holds.)
@@ -30,7 +37,7 @@ const { spawnSync } = require('child_process');
 const { matrixWorkloadRuns, runMatrixWorkload, closeMatrixRealm } = require('./matrix_node_harness');
 const { repoRoot } = require('./calculator_sources');
 
-const VERSION = 'mom_1.31';
+const VERSIONS = Object.freeze(['mom_1.31', 'com2_1.05.11']);
 
 function argument(name) {
   const index = process.argv.indexOf(name);
@@ -114,7 +121,9 @@ async function main() {
   const deadlineText = argument('--deadline') || 'exact';
   const deadlineMs = deadlineText === 'exact' ? null : Number(deadlineText);
   if (deadlineMs !== null && (!Number.isFinite(deadlineMs) || deadlineMs < 0)) throw new Error('Invalid --deadline');
-  const workloads = matrixWorkloadRuns(VERSION, process.argv);
+  const version = argument('--version') || VERSIONS[0];
+  if (!VERSIONS.includes(version)) throw new Error(`--version is one of ${VERSIONS.join(', ')}`);
+  const workloads = matrixWorkloadRuns(version, process.argv);
   const out = argument('--out') || path.join(os.tmpdir(), `matrix-native-digest-${Date.now()}.jsonl.gz`);
   const baselineFile = argument('--compare');
   const toleranceText = argument('--tolerance');
@@ -126,11 +135,11 @@ async function main() {
   fs.writeFileSync(out, '');
   write({ source: spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).stdout.trim(),
     dirty: spawnSync('git', ['status', '--porcelain'], { cwd: repoRoot, encoding: 'utf8' }).stdout.trim() !== '',
-    deadline: deadlineText, generatedAt: new Date().toISOString() });
+    version, deadline: deadlineText, generatedAt: new Date().toISOString() });
   try {
     for (const workload of workloads) {
       const [mode, settings] = workload.split(':');
-      const run = await runMatrixWorkload(VERSION, mode, settings, { deadlineMs });
+      const run = await runMatrixWorkload(version, mode, settings, { deadlineMs });
       const text = canonical(run.cells);
       const counts = { cells: run.cells.length, unsupported: 0, invalid: 0, refused: 0, exact: 0,
         sampled: 0 };

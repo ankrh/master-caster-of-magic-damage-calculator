@@ -272,8 +272,8 @@ generic machinery copied in.
 - Each of C1 and C2 carries the DOS proof:
   - byte-identical `.wasm` per build where the change only moves code;
   - otherwise `preset-checks` for the three builds, plus `matrix_native_digest.js` and
-    `native_card_digest.js` against a baseline. Both instruments cover MoM 1.31 only, so CP 1.60
-    and CoM 1 rest on their fixtures.
+    `native_card_digest.js` against a baseline. Of the DOS builds both instruments cover MoM 1.31
+    only, so CP 1.60 and CoM 1 rest on their fixtures.
 - After C1 and C2, the shared 6 touch only Caster files.
 
 **Performance.** No dispatch cost: one engine per wasm module, and the step call is a direct

@@ -118,8 +118,8 @@ already reduce to.
 - `npm test`: the fixture corpus at 0.002 and the families, for the card.
 - Every phase: every cell of the CoM2 matrix compared against a pre-change baseline across the
   default, Haste and Bless workloads, melee and ranged: exact for Phase 2, relative 1e-9 for Phases 1
-  and 3. `tools/matrix_native_digest.js` does this for MoM 1.31 only; extending it to CoM2 is the
-  natural home.
+  and 3: `tools/matrix_native_digest.js --version com2_1.05.11`, with `--compare` and, for 1e-9,
+  `--tolerance 1e-9`.
 
 ## Not part of this
 
