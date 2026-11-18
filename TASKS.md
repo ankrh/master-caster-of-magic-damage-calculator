@@ -23,7 +23,6 @@ Approved 2026-11-18 by the user in conversation. Design: `Reference docs/CoM2 ma
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F911** | Strike tables built merged from the spill excess (design, *Phase 1*); every CoM2 cell within 1e-9 relative of the F910 baseline. Category: other. |
 | 3 | **F912** | `ApplyAttack_outcomes` reads one explicit input struct, and its strike tables and outcome lists are cached by that struct in a pinned region that outlives the cell (design, *Phase 2*); every CoM2 cell identical to the pre-change digest. Category: other. |
 | 4 | **F913** | The matrix deals 4 × 4 tiles of attackers × defenders instead of 16 consecutive cells (design, *Phase 2*); measured against F912. Category: other. |
 

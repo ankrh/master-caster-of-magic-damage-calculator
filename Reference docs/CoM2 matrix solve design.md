@@ -69,9 +69,12 @@ so results agree to rounding, not bit for bit.
 A quicker alternative merges duplicates after `strike_from` builds them. It cuts the chain the same
 way but keeps the table's build cost. The excess form is about as small a change and removes both.
 
-Expected effect, unmeasured: the chain's transition loop scales with the transitions it applies, so
-up to ~5.5 times less there, and the table build drops by about the defence-dice factor. The card
-uses the same kernel and gains the same.
+Implemented (F911) in `excess_build` and `strike_from`. The spill grid `g` is kept per table
+(`StrikeTable.spill`), since the row's `X` is built from its own table's `g`. An excess the old
+loop refused (a nonzero block leaving more than `dmax`) is refused from the smallest nonzero block
+count, `block_min`. Measured with `tools/matrix_native_digest.js`, CoM2 melee workloads fell by
+15–20% (default ~1,410 to ~1,170 ms, Bless ~820 to ~670, Haste ~1,420 to ~1,190); ranged by ~10%.
+Every cell is within 2.5e-15 relative of the F910 baseline.
 
 ## Phase 2: a kernel cache that outlives the cell
 

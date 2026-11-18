@@ -43,14 +43,15 @@ typedef struct {
 // The parts of an `ApplyAttack` call's figure strike that no row changes, built once per step of a
 // run (strike_table_open, strike_table_reach): `DefenseRoll`'s blocks and their dice, the first
 // strike's dam2 distribution (strike_first) over 0..dmax with the Doom arm's `offset`, and, once a
-// row's figure loop reaches a strike, the spill count and the transitions from each front figure of
-// 0..hp damage, the target's HpPerFigure: those from front figure t at entries start[t] to
-// start[t + 1] - 1, the largest damage any of them adds `inc_max`. `ready` is 0 before the first
-// part, 1 after it, and 2 after the transitions.
+// row's figure loop reaches a strike, the spill count, the smallest block count of nonzero
+// probability `block_min`, the spill loop (spill_build) and the transitions from each front figure
+// of 0..hp damage, the target's HpPerFigure, one per distinct (damage added, `topfdam` left): those
+// from front figure t at entries start[t] to start[t + 1] - 1, the largest damage any of them adds
+// `inc_max`. `ready` is 0 before the first part, 1 after it, and 2 after the transitions.
 typedef struct {
   int32_t ready;
-  int64_t def_dice,dmax,offset,spills,inc_max;
-  Doubles block,first;
+  int64_t def_dice,dmax,offset,spills,block_min,inc_max;
+  Doubles block,first,spill;
   StrikeTransitions trans;
   BUFFER(int32_t) start;
 } StrikeTable;
@@ -59,7 +60,7 @@ typedef struct {
 // kernels' working buffers, each step's strike table (by its index in the plan), and the pool of
 // the call outcomes the core's strike cache names (scratch.strike_cache, click_call_outcomes).
 typedef struct {
-  Doubles hit,block,blur,spill,chain[2],totals,poison,alive,kills,touch,f00[2],f08,work;
+  Doubles hit,block,blur,excess,spilled,chain[2],totals,poison,alive,kills,touch,f00[2],f08,work;
   StrikeTransitions row_trans;
   BUFFER(DrainPath) drain[2];
   CallTable target,out;
@@ -263,15 +264,15 @@ static SolveStatus strike_first(const ApplyAttackCall *c,StrikeTable *t){
 
 // The spill loop from a front figure of no damage ($005B309E..$005B3145, `topfdam` 0), against the
 // table `t`: for each dam2 d in 0..t->dmax, the distribution of the spills it books and the
-// remainder it leaves, in kernel.spill at [(d * (spills + 1) + n) * (hp + 1) + r], n spills of hp
-// and remainder r.
-static SolveStatus spill_build(const ApplyAttackCall *c,int64_t hp,const StrikeTable *t){
+// remainder it leaves, in t->spill at [(d * (spills + 1) + n) * (hp + 1) + r], n spills of hp and
+// remainder r.
+static SolveStatus spill_build(const ApplyAttackCall *c,int64_t hp,StrikeTable *t){
   int64_t spills=t->spills,stride=(spills+1)*(hp+1);
   int64_t size=(t->dmax+1)*stride;
   if(size>INT32_MAX)return SOLVE_CAPACITY;
-  SolveStatus status=buffer_fit(kernel.spill,size);
+  SolveStatus status=buffer_fit(t->spill,size);
   if(status)return status;
-  double *g=kernel.spill.at;
+  double *g=t->spill.at;
   for(int64_t i=0;i<size;i++)g[i]=0;
   for(int64_t d=0;d<=t->dmax;d++){
     double *gd=g+d*stride;
@@ -291,6 +292,39 @@ static SolveStatus spill_build(const ApplyAttackCall *c,int64_t hp,const StrikeT
   return SOLVE_OK;
 }
 
+// The spill loop after the first spill from an excess e = dam2 + topfdam - hp of 1 or more: the
+// first spill books the rest of the front figure, hp - topfdam ($005B30A0..$005B30E3), then
+// topfdam := 0, and a fresh DefenseRoll and Invulnerability come off the rest, e
+// ($005B30E3..$005B3130), so the spills and remainder that follow depend on dam2 and topfdam only
+// through e. For each e in lo..hi, their distribution in kernel.excess at
+// [((e - lo) * (spills + 1) + s) * (hp + 1) + r], s further spills of hp and remainder r. A block
+// count that leaves more than t->dmax adds nothing here; strike_from refuses the excesses that
+// reach one.
+static SolveStatus excess_build(const ApplyAttackCall *c,int64_t hp,const StrikeTable *t,int64_t lo,
+                                int64_t hi){
+  if(hi<lo)return SOLVE_OK;
+  int64_t stride=(t->spills+1)*(hp+1);
+  if(hi-lo+1>INT32_MAX/stride)return SOLVE_CAPACITY;
+  int64_t size=(hi-lo+1)*stride;
+  SolveStatus status=buffer_fit(kernel.excess,size);
+  if(status)return status;
+  double *x=kernel.excess.at;
+  for(int64_t i=0;i<size;i++)x[i]=0;
+  for(int64_t e=lo;e<=hi;e++){
+    double *xe=x+(e-lo)*stride;
+    for(int64_t b=0;b<=t->def_dice;b++){
+      double w=t->block.at[b];
+      if(w==0)continue;
+      int64_t rest=e-b-c->invulnerability;
+      if(rest<0)rest=0;
+      if(rest>t->dmax)continue;
+      const double *gr=t->spill.at+rest*stride;
+      for(int64_t i=0;i<stride;i++)xe[i]+=w*gr[i];
+    }
+  }
+  return SOLVE_OK;
+}
+
 // Appends to `out` at entry `at` the transition of probability `p` that adds `inc` to TotalDamage
 // and leaves `topfdam` `top`.
 static SolveStatus transition_add(StrikeTransitions *out,int32_t at,double p,int64_t inc,
@@ -303,14 +337,20 @@ static SolveStatus transition_add(StrikeTransitions *out,int32_t at,double p,int
 }
 
 // One figure's strike from a front figure of `top` damage, against the table `t` and the spill
-// loop kernel.spill (spill_build), as transitions in `out` from entry `start`, `*count` of them: the
+// loop from each excess in kernel.excess (excess_build, its first excess `lo`), as transitions in
+// `out` from entry `start`, `*count` of them, one per distinct (damage added, `topfdam` left): the
 // damage it adds to TotalDamage, the `topfdam := dam2` it leaves ($005B3158), and its probability.
-// SOLVE_INVALID_DESCRIPTOR where a transition adds negative damage.
+// SOLVE_INVALID_DESCRIPTOR where a transition adds negative damage, or where a spill's DefenseRoll
+// of nonzero probability leaves more than t->dmax.
 static SolveStatus strike_from(const ApplyAttackCall *c,int64_t hp,int64_t top,const StrikeTable *t,
-                               StrikeTransitions *out,int32_t start,int32_t *count){
+                               int64_t lo,StrikeTransitions *out,int32_t start,int32_t *count){
   int64_t spills=t->spills,stride=(spills+1)*(hp+1);
   int32_t n=0;
   SolveStatus status;
+  if((status=buffer_fit(kernel.spilled,stride)))return status;
+  double *z=kernel.spilled.at;
+  for(int64_t i=0;i<stride;i++)z[i]=0;
+  int spilled=0;
   for(int64_t d=0;d<=t->dmax;d++){
     double w=t->first.at[d];
     if(w==0)continue;
@@ -320,22 +360,23 @@ static SolveStatus strike_from(const ApplyAttackCall *c,int64_t hp,int64_t top,c
       n++;
       continue;
     }
-    // The first spill books the rest of the front figure, hp - topfdam
-    // ($005B30A0..$005B30E3), then topfdam := 0.
-    for(int64_t b=0;b<=t->def_dice;b++){
-      double wb=w*t->block.at[b];
-      if(wb==0)continue;
-      int64_t rest=d-hp+top-b-c->invulnerability;
-      if(rest<0)rest=0;
-      if(rest>t->dmax)return SOLVE_INVALID_DESCRIPTOR;
-      const double *gr=kernel.spill.at+rest*stride;
-      for(int64_t s=0;s<=spills;s++)for(int64_t r=0;r<=hp;r++){
-        double p=wb*gr[s*(hp+1)+r];
-        if(p==0)continue;
-        if((status=transition_add(out,start+n,p,t->offset+hp-top+s*hp+r,r)))return status;
-        n++;
-      }
-    }
+    // A spill ($005B30A0..$005B3130): the loop from the excess e (excess_build).
+    int64_t e=d+top-hp;
+    if(e-t->block_min-c->invulnerability>t->dmax)return SOLVE_INVALID_DESCRIPTOR;
+    const double *xe=kernel.excess.at+(e-lo)*stride;
+    for(int64_t i=0;i<stride;i++)z[i]+=w*xe[i];
+    spilled=1;
+  }
+  // The spills' TotalDamage gains hp - topfdam + s * hp + r, and topfdam := r. Only from a front
+  // figure of hp does one, (0 spills, remainder 0), add what a no-spill dam2 adds and leave its
+  // topfdam: dam2 0's, the first transition, which it joins where dam2 0 has one.
+  if(spilled)for(int64_t s=0;s<=spills;s++)for(int64_t r=0;r<=hp;r++){
+    double p=z[s*(hp+1)+r];
+    if(p==0)continue;
+    int64_t inc=t->offset+hp-top+s*hp+r;
+    if(n&&out->inc.at[start]==inc&&out->top.at[start]==r){out->p.at[start]+=p;continue;}
+    if((status=transition_add(out,start+n,p,inc,r)))return status;
+    n++;
   }
   for(int32_t e=start;e<start+n;e++)if(out->inc.at[e]<0)return SOLVE_INVALID_DESCRIPTOR;
   *count=n;
@@ -353,15 +394,19 @@ static SolveStatus strike_table_open(const ApplyAttackCall *c,StrikeTable *t){
   return SOLVE_OK;
 }
 // The rest of the strike table `t` of the call `c` against a target of HpPerFigure `hp`, made where
-// the table lacks it: the spill count and the transitions from each front figure of 0..hp damage.
-// SOLVE_NATIVE_GAP where the spill loop would not end, a spill taking no HP off.
+// the table lacks it: the spill count, the spill loop and the transitions from each front figure of
+// 0..hp damage, whose excesses lie in 1..dmax. SOLVE_NATIVE_GAP where the spill loop would not end,
+// a spill taking no HP off.
 static SolveStatus strike_table_reach(const ApplyAttackCall *c,int64_t hp,StrikeTable *t){
   if(t->ready==2)return SOLVE_OK;
   // `while dam2 + topfdam > enemyhpperfigure` ends only where each spill takes hp >= 1 off.
   if(hp<1)return SOLVE_NATIVE_GAP;
   if(hp+2>INT32_MAX/2)return SOLVE_CAPACITY;
   t->spills=t->dmax/hp+1;
+  t->block_min=0;
+  while(t->block_min<t->def_dice&&t->block.at[t->block_min]==0)t->block_min++;
   SolveStatus status=spill_build(c,hp,t);
+  if(!status)status=excess_build(c,hp,t,1,t->dmax);
   if(!status)status=buffer_fit(t->start,hp+2);
   if(status)return status;
   int32_t used=0;
@@ -369,7 +414,7 @@ static SolveStatus strike_table_reach(const ApplyAttackCall *c,int64_t hp,Strike
   for(int64_t top=0;top<=hp;top++){
     int32_t n;
     t->start.at[top]=used;
-    if((status=strike_from(c,hp,top,t,&t->trans,used,&n)))return status;
+    if((status=strike_from(c,hp,top,t,1,&t->trans,used,&n)))return status;
     for(int32_t e=used;e<used+n;e++)if(t->trans.inc.at[e]>t->inc_max)t->inc_max=t->trans.inc.at[e];
     used+=n;
   }
@@ -585,7 +630,10 @@ static SolveStatus ApplyAttack_outcomes(const ApplyAttackCall *c,StrikeTable *t,
   if(reached){
     if(top>=0&&top<=hp)first_index=top+1;
     else{
-      if((status=strike_from(c,hp,top,t,&kernel.row_trans,0,&row_count)))return status;
+      // The row's excesses: dam2 + top - hp over the dam2 that spill.
+      int64_t lo=top-hp>1?top-hp:1,hi=t->dmax+top-hp;
+      if((status=excess_build(c,hp,t,lo,hi))||
+        (status=strike_from(c,hp,top,t,lo,&kernel.row_trans,0,&row_count)))return status;
       for(int32_t e=0;e<row_count;e++)
         if(kernel.row_trans.inc.at[e]>inc_max)inc_max=kernel.row_trans.inc.at[e];
     }
