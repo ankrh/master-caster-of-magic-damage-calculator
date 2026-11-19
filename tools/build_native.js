@@ -325,7 +325,7 @@ function cardHeaderLines(types, { cardMetrics, cardPhases, cardRiders, cardIndex
 function casterHeaderLines(types, tables, builds) {
   const { recordFamilies, recordStructs, recordFields, writeCauses, unitTemplates, vars,
     scriptConstants, limits, requestOutcomes, preparationStructs, cardMetrics, cardPhases,
-    cardRiders, cardIndex, card } = tables;
+    cardRiders, cardIndex, card, matrixIndex, matrixCell } = tables;
   const out = recordHeaderLines(types, { recordFamilies, recordStructs, recordFields,
     writeCauses }, builds, 'CASTER_NATIVE', () => {});
   // The unit templates, each row's entries in order, and where each row's start.
@@ -371,6 +371,9 @@ function casterHeaderLines(types, tables, builds) {
   for (const struct of preparationStructs) out.push(...structLines(types, struct));
   out.push(...cardHeaderLines(types, { cardMetrics, cardPhases, cardRiders, cardIndex, card },
     'CASTER_NATIVE', []));
+  out.push('', "// The matrix batch's indices (CASTER_NATIVE_MATRIX_INDEX) and cell (CASTER_NATIVE_MATRIX_CELL).",
+    ...Object.entries(matrixIndex).map(([name, value]) => constantLine(name, value, false)),
+    ...structLines(types, matrixCell));
   return out;
 }
 

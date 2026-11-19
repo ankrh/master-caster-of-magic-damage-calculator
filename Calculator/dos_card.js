@@ -73,13 +73,21 @@ function dosNativeInputLoad(wasm, image) {
 }
 
 // The matrix of the input region `image` (dosNativeInputImage), loaded (dosNativeInputLoad): the
-// context's pointer, each row's unit pointer, null where the row has no struct, and the cell of an
-// attacker row and a defender row (dosNativeMatrixCell).
+// context's pointer, each row's unit pointer, null where the row has no struct, and the cells of a
+// list of attacker and defender row indices, in the shape the Caster matrix's batch returns them
+// (casterNativeMatrixCells, `caster_card.js`). Each DOS cell is still its own calls of the module
+// (dosNativeMatrixCell), until F918 runs them in a batch as the Caster matrix does; a cell that
+// halts is its `{ error }`.
 function dosNativeMatrixLoad(wasm, image) {
   const transport = dosNativeInputLoad(wasm, image);
   const reader = dosNativeCellResultReader(wasm);
-  return { ...transport, cell: (attackerIndex, defenderIndex, context, options) =>
-    dosNativeMatrixCell(wasm, transport, reader, attackerIndex, defenderIndex, context, options) };
+  return { ...transport, cells: (pairs, context, options) =>
+    pairs.map(([attackerIndex, defenderIndex]) => {
+      try {
+        return dosNativeMatrixCell(wasm, transport, reader, attackerIndex, defenderIndex, context,
+          options);
+      } catch (error) { return { error: error.message }; }
+    }) };
 }
 
 // The cell of attacker row `attackerIndex` and defender row `defenderIndex` of the loaded input

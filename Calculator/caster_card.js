@@ -460,9 +460,9 @@ function casterNativeCard(prepared) {
 // its preparation left, as bytes (`state`, CasterEngineState); whether it has a ranged attack the
 // ranged matrix lists it by (`ranged`: casterPreparedStatView's ranged strength, which a
 // `Units.rangedtype` of 0 or less zeroes); and `key`, the FNV-1a hash of its packed preparation
-// input, from which a sampled cell's seed is derived (casterMatrixSeed). Or why it is not
-// prepared: the inputs the port does not execute (`unsupported`) and the invalid matchup
-// (`invalid`).
+// input, from which a sampled cell's seed is derived (click_matrix_seed, native/caster/matrix.c).
+// Or why it is not prepared: the inputs the port does not execute (`unsupported`) and the invalid
+// matchup (`invalid`).
 function casterNativePreparedUnit(prepared) {
   if (!prepared.supported) {
     return { supported: false, unsupported: prepared.unsupported, invalid: prepared.invalid };
@@ -490,7 +490,7 @@ function casterFnv1a(hash, bytes) {
 // The input region's bytes: each supported row's engine state (casterNativePreparedUnit), of
 // `aUnits` and then `bUnits`, at the engine state's alignment, with each row's key; a null row has
 // no struct and a null offset. The click's own settings are read off the context's globals when
-// each cell is made (casterNativeMatrixCell).
+// each batch of cells is made (casterNativeMatrixCells).
 function casterNativeInputImage(context, aUnits, bUnits) {
   if (!context.supported || !casterClickSupported(context.globals.version)) {
     throw new Error('Native matrix input requires a supported context of a version whose click '
@@ -516,8 +516,8 @@ function casterNativeInputImage(context, aUnits, bUnits) {
 }
 
 // The matrix of the input region `image` (casterNativeInputImage), loaded into the region `wasm`
-// reserves (native_input_reserve): each row's unit pointer, null where the row has no struct, and
-// the cell of an attacker row and a defender row (casterNativeMatrixCell).
+// reserves (native_input_reserve): each row's unit pointer, null where the row has no struct, each
+// row's key, and the cells of a list of attacker and defender rows (casterNativeMatrixCells).
 function casterNativeMatrixLoad(wasm, image) {
   const { bytes, offsets, keys } = image;
   if (!nativeIsBytes(bytes, 'ArrayBuffer') || !offsets || !keys) {
@@ -533,71 +533,111 @@ function casterNativeMatrixLoad(wasm, image) {
   new Uint8Array(wasm.memory.buffer, base, bytes.byteLength).set(new Uint8Array(bytes));
   const pointer = offset => (offset === null ? null : base + offset);
   const matrix = { unitPointers: { a: offsets.a.map(pointer), b: offsets.b.map(pointer) }, keys,
-    cell: (attackerIndex, defenderIndex, context, options) =>
-      casterNativeMatrixCell(wasm, matrix, attackerIndex, defenderIndex, context, options) };
+    cells: (pairs, context, options) => casterNativeMatrixCells(wasm, matrix, pairs, context,
+      options) };
   return matrix;
 }
 
-// The seed a sampled cell's sampler starts from (native_click_sample): the FNV-1a hash, continued
-// from the attacker's key, of the defender's key, the Ranged attack control and the distance, each
-// as four little-endian bytes. The same pair under the same settings is sampled alike in every
-// matrix.
-function casterMatrixSeed(attackerKey, defenderKey, ranged, distance) {
-  const words = new Uint8Array(new Uint32Array([defenderKey, ranged ? 1 : 0, distance]).buffer);
-  return casterFnv1a(attackerKey, words);
-}
+// Each CasterMatrixCell member's offset in its cell, by name; every member is 4- or 8-aligned.
+const CASTER_MATRIX_CELL_AT = Object.freeze(Object.fromEntries(
+  CASTER_NATIVE_MATRIX_CELL.members.map(member => [member.name, member.offset])));
 
-// The cell of attacker row `attackerIndex` and defender row `defenderIndex` of the loaded matrix
-// `matrix` (casterNativeMatrixLoad), whose click is made as the card makes it
-// (casterNativeCardResolve): each row's engine state kept as its card's (native_click_keep_input),
-// and the click planned at the globals' distance with the matrix's kind of attack, `isRanged`,
-// which the globals' Ranged attack control states. A refused click is its statement
-// (casterClickOutcome), `{ refusal }` or `{ invalid }`. An admitted click's means are solved
-// exactly within `exactTimeoutMs` of the solve's start (none where undefined;
-// native_click_solve_means); where the solve stops at the deadline or at memory, the same plan is
-// sampled ENGINE_MATRIX_SAMPLES times from the cell's seed (casterMatrixSeed) and the means taken
-// over the sampled bank (native_click_means). The cell is then `{ means, caps, sampled }`: each
-// side's mean net HP loss and its HP at the start of the attack. A support gap the module reaches, or
-// a native gap, is `{ unsupported }`; any other status halts.
-function casterNativeMatrixCell(wasm, matrix, attackerIndex, defenderIndex, context,
-  { isRanged, exactTimeoutMs }) {
+// The cells of the loaded matrix `matrix` (casterNativeMatrixLoad) at `pairs`, each an attacker
+// row's and a defender row's index, run in the module's batch area (native_click_matrix_cells,
+// native/caster/matrix.c), MATRIX_BATCH_CAP cells to a call. Each cell's click is made as the
+// card makes it (casterNativeCardResolve): each row's engine state kept as its card's, and the
+// click planned at the globals' distance with the matrix's kind of attack, `isRanged`, which the
+// globals' Ranged attack control states. An admitted click's means are solved exactly within
+// `exactTimeoutMs` of the solve's start (none where undefined); where the solve stops at the
+// deadline or at memory, the same plan is sampled ENGINE_MATRIX_SAMPLES times from the cell's seed
+// and the means taken over the sampled bank. A halt ends the call in the cell it halted in, which
+// is that cell's error, and the batch resumes after it.
+// The cells are read once the batch has run (casterMatrixCellOutcome).
+function casterNativeMatrixCells(wasm, matrix, pairs, context, { isRanged, exactTimeoutMs }) {
   const { globals } = context;
   if (!!globals.rangedCheck !== isRanged) {
     throw new Error('Caster matrix: the globals state another kind of attack than the matrix.');
   }
-  const SOLVE = NATIVE_STATUS.solve;
-  try {
-    nativeCall(wasm, 'native_click_keep_input', [0, matrix.unitPointers.a[attackerIndex]]);
-    nativeCall(wasm, 'native_click_keep_input', [1, matrix.unitPointers.b[defenderIndex]]);
-    const distance = casterClickDistance(globals);
-    const plan = nativeCall(wasm, 'native_click_plan', [isRanged ? 1 : 0, distance, 0]);
-    if (plan === CASTER_CLICK_STATUS.REFUSED) {
-      const { refusal, invalid } = casterClickOutcome(wasm.native_click_refusal_site() >>> 0,
+  const { MATRIX_BATCH_CAP } = CASTER_NATIVE_MATRIX_INDEX;
+  const at = CASTER_MATRIX_CELL_AT;
+  const words = CASTER_NATIVE_MATRIX_CELL.size / 4;
+  const distance = casterClickDistance(globals);
+  const args = [isRanged ? 1 : 0, distance, exactTimeoutMs === undefined ? -1 : exactTimeoutMs,
+    ENGINE_MATRIX_SAMPLES];
+  const base = wasm.native_click_matrix_batch();
+  const outcomes = new Array(pairs.length);
+  for (let first = 0; first < pairs.length; first += MATRIX_BATCH_CAP) {
+    const count = Math.min(MATRIX_BATCH_CAP, pairs.length - first);
+    const input = new Uint32Array(wasm.memory.buffer, base, count * words);
+    for (let k = 0; k < count; k++) {
+      const [attackerIndex, defenderIndex] = pairs[first + k];
+      const cell = k * words;
+      input[cell + at.attacker / 4] = matrix.unitPointers.a[attackerIndex];
+      input[cell + at.defender / 4] = matrix.unitPointers.b[defenderIndex];
+      input[cell + at.attacker_key / 4] = matrix.keys.a[attackerIndex];
+      input[cell + at.defender_key / 4] = matrix.keys.b[defenderIndex];
+    }
+    const errors = new Array(count).fill(null);
+    for (let from = 0; from < count;) {
+      try {
+        nativeCall(wasm, 'native_click_matrix_cells', [from, count, ...args]);
+        from = count;
+      } catch (error) {
+        const halted = wasm.native_click_matrix_at();
+        if (halted < from || halted >= count) throw error;
+        errors[halted] = error;
+        from = halted + 1;
+      }
+    }
+    // The module's memory can grow while the batch runs, so the cells are read through views
+    // made after it.
+    const int32 = new Int32Array(wasm.memory.buffer, base, count * words);
+    const float64 = new Float64Array(wasm.memory.buffer, base, count * words / 2);
+    for (let k = 0; k < count; k++) {
+      outcomes[first + k] = casterMatrixCellOutcome(int32, float64, k * words, errors[k],
         isRanged);
+    }
+  }
+  return outcomes;
+}
+
+// The outcome of the batch cell at word `cell` of the views `int32` and `float64` of the batch
+// area (CasterMatrixCell), which halted with `halt` where not null. A refused click is its
+// statement (casterClickOutcome), `{ refusal }` or `{ invalid }`. An admitted click is
+// `{ means, caps, sampled }`: each side's mean net HP loss and its HP at the start of the attack.
+// A support gap the module reaches, or a native gap, is `{ unsupported }`; any other halt, and any
+// other status, is the cell's `{ error }`.
+function casterMatrixCellOutcome(int32, float64, cell, halt, isRanged) {
+  const SOLVE = NATIVE_STATUS.solve;
+  const at = CASTER_MATRIX_CELL_AT;
+  const word = name => int32[cell + at[name] / 4];
+  try {
+    if (halt) throw halt;
+    const plan = word('plan');
+    if (plan === CASTER_CLICK_STATUS.REFUSED) {
+      const { refusal, invalid } = casterClickOutcome(word('refusal_site') >>> 0, isRanged);
       return invalid.length ? { invalid } : { refusal };
     }
     if (plan !== CASTER_CLICK_STATUS.ADMITTED) throw new Error(`Caster matrix: plan status ${plan}.`);
-    if (!!wasm.native_click_ranged() !== isRanged) {
+    if (!!word('ranged') !== isRanged) {
       throw new Error(`Caster matrix: the module admitted a ${isRanged ? 'melee' : 'ranged'} click.`);
     }
-    const deadline = exactTimeoutMs === undefined ? -1 : performance.now() + exactTimeoutMs;
-    let status = nativeCall(wasm, 'native_click_solve_means', [deadline]);
+    let status = word('solve');
     const sampled = status === SOLVE.DEADLINE || status === SOLVE.CAPACITY;
     if (sampled) {
-      status = nativeCall(wasm, 'native_click_sample', [ENGINE_MATRIX_SAMPLES,
-        casterMatrixSeed(matrix.keys.a[attackerIndex], matrix.keys.b[defenderIndex], isRanged,
-          distance)]);
-      if (status === SOLVE.OK) status = nativeCall(wasm, 'native_click_means');
+      status = word('sample_status');
+      if (status === SOLVE.OK) status = word('means_status');
     }
     if (status === SOLVE.NATIVE_GAP) return { unsupported: [CASTER_NATIVE_GAP_REASON] };
     if (status !== SOLVE.OK) {
       const name = Object.keys(SOLVE).find(key => SOLVE[key] === status);
       throw new Error(`Caster matrix: solve status ${name || status}.`);
     }
-    return { means: [wasm.native_click_mean(0), wasm.native_click_mean(1)],
-      caps: [wasm.native_click_start_hp(0), wasm.native_click_start_hp(1)], sampled };
+    const mean = cell / 2 + at.mean / 8;
+    const startHp = cell + at.start_hp / 4;
+    return { means: [float64[mean], float64[mean + 1]], caps: [int32[startHp], int32[startHp + 1]],
+      sampled };
   } catch (error) {
-    if (!error.combatSupportGap) throw error;
-    return { unsupported: [error.message] };
+    return error.combatSupportGap ? { unsupported: [error.message] } : { error: error.message };
   }
 }

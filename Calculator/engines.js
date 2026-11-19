@@ -71,9 +71,10 @@ const ENGINE_NO_ROUTINES = (() => {
 // - clickSupported(version): whether the engine's module resolves the version's click;
 // - card(prepared): the card the page shows;
 // - inputImage(context, aUnits, bUnits) and matrixLoad(wasm, image): the matrix's input region,
-//   and the matrix it loads into the module, `{ unitPointers, cell }`, whose
-//   cell(attackerIndex, defenderIndex, context, { isRanged, exactTimeoutMs }) is one cell's click:
-//   `{ unsupported }`, `{ invalid }`, `{ refusal }` or `{ means, caps, sampled }`;
+//   and the matrix it loads into the module, `{ unitPointers, cells }`, whose
+//   cells(pairs, context, { isRanged, exactTimeoutMs }) are the clicks of the cells `pairs`, each
+//   `[attackerIndex, defenderIndex]`: each `{ unsupported }`, `{ invalid }`, `{ refusal }`,
+//   `{ means, caps, sampled }`, or `{ error }`, the message of a halt in that cell;
 // - noEffectMarks, grantedAbilities and matchupNoEffectJudgements: the controls with no effect
 //   on the attack, and the facts a card has at the click that its controls do not state;
 // - writeCause(key, version): what a chain names the write cause `key` by in `version`, its

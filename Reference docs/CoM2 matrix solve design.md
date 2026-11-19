@@ -166,6 +166,11 @@ tables and `call_add`.
 - Node and Chrome agree on preparation (each part within ~10%). Chrome's solve is 15–25% above
   Node's, and its keep (16 ms for 50,562 calls) is mostly the profiler's per-call timing, which
   Node's sampled 1 ms does not carry.
+- Since F917 a CoM2 cells request runs its cells in one export (`native_click_matrix_cells`,
+  `native/caster/matrix.c`). Measured 2026-11-19 on the page (run 2, three runs each, alternated,
+  under unrelated background load): cells handler less its native calls, summed, 168–188 ms
+  before and 86–105 after; cells handler 1,883–2,043 before and 1,931–2,281 after, wall 472–525
+  and 486–623, both dominated by the solve's noise under the load.
 - CoM2's preparation is mostly JS: its native run is 29%. Since F916, `casterRequestMarked`
   (`Calculator/caster_translate.js`) finds a key's def through a map, and `casterPackedUnit`
   hashes the input bytes `casterNativeRun` packed. Measured 2026-11-19 on the page (run 2,

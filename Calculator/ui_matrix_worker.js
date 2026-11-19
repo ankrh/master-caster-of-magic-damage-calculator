@@ -12,9 +12,10 @@
 // (`engineRoutines`, `engines.js`).
 // A computed cell also returns the two sides' mean damage and remaining HP behind its number
 // (`damage`), and a cell whose calculation halts returns the halt as its error (`errors`) rather
-// than failing the batch. A cell of a version whose click the module resolves
-// (`clickSupported`) is computed by the native engine module (the loaded matrix's `cell`,
-// `matrixLoad`), exactly or, where the exact solve stops, from samples of the same plan; any other
+// than failing the batch. The cells of a version whose click the module resolves
+// (`clickSupported`) are computed by the native engine module, all of a request's cells of two
+// prepared units in one call of the loaded matrix's `cells` (`matrixLoad`), exactly or, where the
+// exact solve stops, from samples of the same plan; any other
 // version's cell of two prepared units is unsupported. The worker adopts an instance of the version's module the page compiled
 // (`engine` of `prepare`, `initialize` and `card`, `nativeEngineAdopt`; none where no module serves
 // the version), which its preparation calls too; a module that fails to instantiate fails the
@@ -160,19 +161,19 @@ self.onmessage = function(e) {
     return pctB > pctA ? Infinity : 0;
   };
   const engine = engineRoutines(opts.version);
-  const nativeRatio = (index, attackerIndex, defenderIndex, attacker, defender) => {
-    if (!attacker.supported || !defender.supported) {
-      const why = preparationReasons([attacker, defender]);
-      reasons[index] = why.unsupported.length ? why.unsupported : null;
-      invalid[index] = why.invalid.length ? why.invalid : null;
+  // A halt in one cell is that cell's error, not the matrix's.
+  const fail = (index, message) => {
+    errors[index] = message;
+    reasons[index] = invalid[index] = notes[index] = damage[index] = null;
+    sampled[index] = refused[index] = false;
+    rankings[index] = null;
+  };
+  // The ratio of a computed cell `cell` (the loaded matrix's `cells`).
+  const nativeRatio = (index, cell) => {
+    if (cell.error) {
+      fail(index, cell.error);
       return null;
     }
-    if (!engine.clickSupported(opts.version)) {
-      reasons[index] = [ENGINE_CLICK_NOT_PORTED];
-      return null;
-    }
-    const cell = nativeTransport.cell(attackerIndex, defenderIndex, matrixContext,
-      { isRanged, exactTimeoutMs: opts.exactTimeoutMs });
     if (cell.unsupported) {
       reasons[index] = cell.unsupported;
       return null;
@@ -193,22 +194,38 @@ self.onmessage = function(e) {
     sampled[index] = cell.sampled;
     return ratio(index, meanA, meanB, aRemHP, bRemHP);
   };
-  const ratios = Array.from({ length: count }, (_, index) => {
+  // A cell with an unprepared row has its preparation's reasons, and a cell of a version whose
+  // click the module does not resolve is unsupported; the others are computed together.
+  const ratios = new Array(count).fill(null);
+  const pairs = [];
+  const computed = [];
+  for (let index = 0; index < count; index++) {
     const cell = start + index;
     const attackerIndex = Math.floor(cell / opts.totalDefenders);
     const defenderIndex = cell % opts.totalDefenders - opts.defenderOffset;
     const attacker = matrixRows.a[attackerIndex];
     const defender = matrixRows.b[defenderIndex];
-    // A halt in one cell is that cell's error, not the matrix's.
-    try { return nativeRatio(index, attackerIndex, defenderIndex, attacker, defender); }
-    catch (error) {
-      errors[index] = error.message;
-      reasons[index] = invalid[index] = notes[index] = damage[index] = null;
-      sampled[index] = refused[index] = false;
-      rankings[index] = null;
-      return null;
-    }
-  });
+    try {
+      if (!attacker.supported || !defender.supported) {
+        const why = preparationReasons([attacker, defender]);
+        reasons[index] = why.unsupported.length ? why.unsupported : null;
+        invalid[index] = why.invalid.length ? why.invalid : null;
+      } else if (!engine.clickSupported(opts.version)) {
+        reasons[index] = [ENGINE_CLICK_NOT_PORTED];
+      } else {
+        pairs.push([attackerIndex, defenderIndex]);
+        computed.push(index);
+      }
+    } catch (error) { fail(index, error.message); }
+  }
+  if (pairs.length) {
+    nativeTransport.cells(pairs, matrixContext, { isRanged, exactTimeoutMs: opts.exactTimeoutMs })
+      .forEach((cell, k) => {
+        const index = computed[k];
+        try { ratios[index] = nativeRatio(index, cell); }
+        catch (error) { fail(index, error.message); }
+      });
+  }
   self.postMessage({ id, type: 'cells', start, count, ratios, reasons, invalid, notes, sampled,
     refused, rankings, damage, errors });
 };

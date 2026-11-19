@@ -116,7 +116,8 @@ function resolvePreset(realm, name, preset, options) {
 
 // The matrix's cell beside the card `card` (resolvePreset's), on the card's own prepared pair: the
 // matrix worker's calls (`Calculator/ui_matrix_worker.js`: the version's engine's `preparedUnit`,
-// `inputImage`, `matrixLoad` and the loaded matrix's `cell`), solved with no deadline. `ctx` is
+// `inputImage`, `matrixLoad` and the loaded matrix's `cells`), solved with no deadline; a halt in
+// the cell halts. `ctx` is
 // the calculator context or a realm binding its engine routines and `expectedDamage`. An admitted
 // cell's two means are the expectations of the card's two published totals (`same`, within INV-1's 1e-9
 // relative) and its caps the card's HP at the start of the attack (`caps`); a refused cell's
@@ -135,7 +136,8 @@ function matrixAgreement(ctx, card) {
   if (rows.every(row => row.supported)) {
     const matrix = engine.matrixLoad(ctx.nativeEngineRoutines(version),
       engine.inputImage(context, [rows[0].unit], [rows[1].unit]));
-    cell = matrix.cell(0, 0, context, { isRanged: !!context.globals.rangedCheck });
+    [cell] = matrix.cells([[0, 0]], context, { isRanged: !!context.globals.rangedCheck });
+    if (cell.error) throw new Error(cell.error);
   } else {
     const why = ctx.preparationReasons(rows);
     cell = why.unsupported.length ? { unsupported: why.unsupported } : { invalid: why.invalid };

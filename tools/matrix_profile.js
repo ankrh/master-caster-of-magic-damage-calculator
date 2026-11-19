@@ -15,8 +15,9 @@
 // type). Each type also carries the native calls its handlers made (`native`), the engine
 // routines they called (`routines`, `engineRoutines`) and, with MATRIX_PROFILE_SUBCALLS=1, the
 // engine's preparation subroutines (`subcalls`), each as calls and summed ms. Native calls timed
-// (PROFILE_NATIVE): DOS pair, solve, sample; Caster keep (native_click_keep_input, two per cell),
-// plan, solveMeans, sample, means. The instance's construction is nativeStartupMs. `functions`
+// (PROFILE_NATIVE): DOS pair, solve, sample; Caster batch (native_click_matrix_cells), one per
+// cells request, whose cells' keeps, plans, solves and samples run inside the module and are not
+// timed apart. The instance's construction is nativeStartupMs. `functions`
 // is the page thread's engine routines, such as the input image. Translation is inside
 // preparation. Prefilter accepts comma-separated name terms; omit it for complete matrices.
 // Batch-size overrides only the served copy of ui_matrix.js.
@@ -69,10 +70,9 @@ const profileImportMs = performance.now();
 let profileStats = null;
 const PROFILE_NATIVE = {
   dos: { native_plan_pair:'pair', native_plan_solve:'solve', native_plan_sample:'sample' },
-  caster: { native_click_keep_input:'keep', native_click_plan:'plan',
-    native_click_solve_means:'solveMeans', native_click_sample:'sample', native_click_means:'means' },
+  caster: { native_click_matrix_cells:'batch' },
 };
-const PROFILE_SOLVE = { dos:'solve', caster:'solveMeans' };
+const PROFILE_SOLVE = { dos:'solve' };
 const PROFILE_SUBCALLS = {
   dos: ['dosPreparationInput','dosNativeEngineState','dosNativePreparedRecords','dosStatChains',
     'dosNativePreparedUnit','dosNativeInputLoad'],
@@ -128,7 +128,6 @@ nativeEngineInstance = function(module, version) {
           solveStatus:Object.keys(SOLVE).find(k => SOLVE[k] === result) });
       }
       if (cell && name === 'sample') { cell.samples = args[0]; if (reader) cell.sampledMeans = reader.means(); }
-      if (cell && name === 'means') cell.sampledMeans = [raw.native_click_mean(0), raw.native_click_mean(1)];
       return result;
     };
   }

@@ -23,8 +23,7 @@ Approved 2026-11-19 by the user in conversation. Measurements: `Reference docs/C
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F917** | The CoM2 matrix runs a batch of cells inside the module through one export, writing each cell's results to a flat array the worker reads once; the worker builds refusal and invalid statements only for the cells that need them, and the digest still traces every cell. Every CoM2 cell identical, sampled cells included. Category: other. |
-| 2 | **F918** | The same batched cell loop for the DOS module (MoM 1.31, CP 1.60, CoM 1), after F917. Every MoM 1.31 cell identical. Category: other. |
+| 1 | **F918** | The batched cell loop of the CoM2 matrix (`native_click_matrix_cells`, `casterNativeMatrixCells`) for the DOS module (MoM 1.31, CP 1.60, CoM 1), which deletes the per-cell path `dosNativeMatrixLoad` still loops over. Every MoM 1.31 cell identical. Category: other. |
 
 ### Later: Warlord
 

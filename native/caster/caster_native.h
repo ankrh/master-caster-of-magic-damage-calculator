@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x5CC0CA6Du
+#define NATIVE_FINGERPRINT 0x64289CB6u
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_FAMILY_END = 13 };
@@ -4717,3 +4717,37 @@ _Static_assert(__builtin_offsetof(CasterCardResult,rider_present)==1592,"CasterC
 _Static_assert(__builtin_offsetof(CasterCardResult,dist_low)==1976,"CasterCardResult.dist_low");
 _Static_assert(__builtin_offsetof(CasterCardResult,dist_count)==7024,"CasterCardResult.dist_count");
 _Static_assert(__builtin_offsetof(CasterCardResult,dist_bins)==12072,"CasterCardResult.dist_bins");
+
+// The matrix batch's indices (CASTER_NATIVE_MATRIX_INDEX) and cell (CASTER_NATIVE_MATRIX_CELL).
+#define MATRIX_BATCH_CAP 256
+#define MATRIX_NOT_RUN (-1)
+
+typedef struct {
+  double mean[2];                        // each side's mean net HP loss
+  int32_t attacker;                      // the attacker row's engine state in the input region
+  int32_t defender;                      // the defender row's engine state in the input region
+  uint32_t attacker_key;                 // the attacker row's key
+  uint32_t defender_key;                 // the defender row's key
+  int32_t plan;                          // the plan's status, CLICK_*
+  uint32_t refusal_site;                 // a refused plan's engine test, as its address
+  int32_t ranged;                        // an admitted plan's ranged flag
+  int32_t solve;                         // the exact solve's status
+  int32_t sample_status;                 // the sample's status
+  int32_t means_status;                  // the status of the means over the sampled bank
+  uint32_t seed;                         // the sample's seed
+  int32_t start_hp[2];                   // each side's HP at the start of the attack
+} CasterMatrixCell;
+_Static_assert(sizeof(CasterMatrixCell)==72,"CasterMatrixCell size");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,mean)==0,"CasterMatrixCell.mean");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,attacker)==16,"CasterMatrixCell.attacker");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,defender)==20,"CasterMatrixCell.defender");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,attacker_key)==24,"CasterMatrixCell.attacker_key");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,defender_key)==28,"CasterMatrixCell.defender_key");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,plan)==32,"CasterMatrixCell.plan");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,refusal_site)==36,"CasterMatrixCell.refusal_site");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,ranged)==40,"CasterMatrixCell.ranged");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,solve)==44,"CasterMatrixCell.solve");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,sample_status)==48,"CasterMatrixCell.sample_status");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,means_status)==52,"CasterMatrixCell.means_status");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,seed)==56,"CasterMatrixCell.seed");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,start_hp)==60,"CasterMatrixCell.start_hp");

@@ -16,7 +16,7 @@
 // The thread hook records the native per-cell facts through the production boundary: the exports
 // of the instance `nativeEngineInstance` returns, whose calls it wraps, for the DOS module its pair,
 // solve and sample exports and the cell result reader (`dosNativeCellResultReader`), for the Caster
-// module its click's keep, plan, solve, sample and means exports and their result reads.
+// module its batch of cells (`native_click_matrix_cells`) and the batch area it leaves.
 
 const fs = require('fs');
 const os = require('os');
@@ -93,7 +93,7 @@ const TRACE_HOOK = `
   const instance = nativeEngineInstance;
   nativeEngineInstance = (module, version) => {
     const raw = instance(module, version);
-    if (raw.native_click_keep_input) return casterExports(raw);
+    if (raw.native_click_matrix_cells) return casterExports(raw);
     const cell = dosNativeCellResultReader(raw);
     const exports = { ...raw };
     exports.native_plan_pair = (a, b, ...rest) => {
@@ -122,67 +122,56 @@ const TRACE_HOOK = `
     };
     return exports;
   };
-  // The Caster module's cell (casterNativeMatrixCell, Calculator/caster_card.js): the plan status,
-  // the refusal site of a refused plan and the ranged flag of an admitted one, the solve status,
-  // and the means and start-HP caps each SOLVE_OK of native_click_solve_means or native_click_means
-  // leaves; for a sampled cell, the sample count, seed and status. A cell begins at its keep of
-  // card B's input row, and the card's own click (native_click_keep) is not traced.
+  // The Caster module's cells (casterNativeMatrixCells, Calculator/caster_card.js), read from the
+  // batch area each native_click_matrix_cells call leaves (CasterMatrixCell): for each cell it
+  // ran, the halted one included, the plan status, the refusal site of a refused plan and the
+  // ranged flag of an admitted one, the solve status, and the means and start-HP caps a SOLVE_OK
+  // of the solve or of the means over the sampled bank leaves; for a sampled cell, the sample
+  // count, seed and status. A fact is recorded where its call returned (MATRIX_NOT_RUN).
   const casterExports = raw => {
     const exports = { ...raw };
-    const read = () => ({ means: [raw.native_click_mean(0), raw.native_click_mean(1)],
-      caps: [raw.native_click_start_hp(0), raw.native_click_start_hp(1)] });
-    let attacker = -1;
-    exports.native_click_keep = (...args) => {
-      current = null;
-      return raw.native_click_keep(...args);
-    };
-    exports.native_click_keep_input = (side, pointer) => {
-      raw.native_click_keep_input(side, pointer);
-      current = null;
-      if (side === 0) {
-        attacker = nativeTransport.unitPointers.a.indexOf(pointer);
-        if (attacker < 0) throw new Error('Harness trace: unknown native row pointer');
-        return;
-      }
-      const defender = nativeTransport.unitPointers.b.indexOf(pointer);
+    const { OK } = NATIVE_STATUS.solve;
+    const { MATRIX_NOT_RUN } = CASTER_NATIVE_MATRIX_INDEX;
+    const record = (cell, samples) => {
+      const attacker = nativeTransport.unitPointers.a.indexOf(cell.attacker);
+      const defender = nativeTransport.unitPointers.b.indexOf(cell.defender);
       if (attacker < 0 || defender < 0) throw new Error('Harness trace: unknown native row pointer');
-      current = { cell: attacker * opts.totalDefenders + defender + opts.defenderOffset };
-      attacker = -1;
-      trace.push(current);
-    };
-    exports.native_click_plan = (...args) => {
-      const status = raw.native_click_plan(...args);
-      if (current) {
-        current.plan = status;
-        if (status === CASTER_CLICK_STATUS.REFUSED) current.refusalSite = raw.native_click_refusal_site() >>> 0;
-        else if (status === CASTER_CLICK_STATUS.ADMITTED) current.ranged = raw.native_click_ranged();
+      const entry = { cell: attacker * opts.totalDefenders + defender + opts.defenderOffset };
+      if (cell.plan) {
+        entry.plan = cell.plan;
+        if (cell.plan === CASTER_CLICK_STATUS.REFUSED) entry.refusalSite = cell.refusal_site;
+        else if (cell.plan === CASTER_CLICK_STATUS.ADMITTED) entry.ranged = cell.ranged;
       }
-      return status;
-    };
-    exports.native_click_solve_means = deadline => {
-      const status = raw.native_click_solve_means(deadline);
-      if (current) {
-        current.solve = status;
-        if (status === NATIVE_STATUS.solve.OK) Object.assign(current, read());
+      if (cell.solve !== MATRIX_NOT_RUN) {
+        entry.solve = cell.solve;
+        if (cell.solve === OK) Object.assign(entry, { means: cell.mean, caps: cell.start_hp });
       }
-      return status;
-    };
-    exports.native_click_sample = (samples, seed) => {
-      const status = raw.native_click_sample(samples, seed);
-      if (current) current.sample = { samples, seed, status };
-      return status;
-    };
-    exports.native_click_means = () => {
-      const status = raw.native_click_means();
-      if (current && current.sample) {
-        current.sample.meansStatus = status;
-        if (status === NATIVE_STATUS.solve.OK) {
-          const { means, caps } = read();
-          current.sample.means = means;
-          current.caps = caps;
+      if (cell.sample_status !== MATRIX_NOT_RUN) {
+        entry.sample = { samples, seed: cell.seed, status: cell.sample_status };
+        if (cell.means_status !== MATRIX_NOT_RUN) {
+          entry.sample.meansStatus = cell.means_status;
+          if (cell.means_status === OK) {
+            entry.sample.means = cell.mean;
+            entry.caps = cell.start_hp;
+          }
         }
       }
-      return status;
+      return entry;
+    };
+    exports.native_click_matrix_cells = (from, to, ranged, distance, timeout, samples) => {
+      let last = to;
+      try { raw.native_click_matrix_cells(from, to, ranged, distance, timeout, samples); }
+      catch (error) {
+        last = raw.native_click_matrix_at() + 1;
+        throw error;
+      } finally {
+        const view = new DataView(raw.memory.buffer);
+        const base = raw.native_click_matrix_batch();
+        for (let k = from; k < last; k++) {
+          trace.push(record(nativeReadStruct(view, base + k * CASTER_NATIVE_MATRIX_CELL.size,
+            CASTER_NATIVE_MATRIX_CELL), samples));
+        }
+      }
     };
     return exports;
   };

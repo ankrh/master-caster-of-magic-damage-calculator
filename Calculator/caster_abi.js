@@ -601,6 +601,39 @@ const CASTER_NATIVE_CARD_RESULT = (() => {
   ] });
 })();
 
+// --- The matrix batch ---
+//
+// What `native_click_matrix_cells` (native/caster/matrix.c) runs: a batch of the matrix's cells in
+// the module's batch area (`native_click_matrix_batch`), each a CasterMatrixCell, run as
+// casterNativeMatrixCells (`caster_card.js`) states. The loader writes each cell's input: its two
+// rows' engine states in the input region (`attacker`, `defender`) and the rows' keys, from which
+// the module derives a sampled cell's seed (`seed`). The module writes the rest as the cell runs:
+// the plan's status (CLICK_REFUSED or CLICK_ADMITTED; 0 before the plan is made), a refused plan's
+// site and an admitted one's ranged flag; then the status of the exact solve of the means, and
+// where it stops at the deadline or at memory, of the sample and of the means over its bank, each
+// MATRIX_NOT_RUN until its call returns (NATIVE_STATUS.solve); and each side's mean net HP loss and
+// HP at the start of the attack where the last of those is SOLVE_OK. MATRIX_BATCH_CAP is the
+// area's cells.
+const CASTER_NATIVE_MATRIX_INDEX = Object.freeze({ MATRIX_BATCH_CAP: 256, MATRIX_NOT_RUN: -1 });
+const CASTER_NATIVE_MATRIX_CELL = (() => {
+  const field = (name, type, about, count = null) => nativeField(name, type, { about, count });
+  return nativeLayout({ name: 'CasterMatrixCell', members: [
+    field('attacker', 'int32', 'the attacker row\'s engine state in the input region'),
+    field('defender', 'int32', 'the defender row\'s engine state in the input region'),
+    field('attacker_key', 'uint32', 'the attacker row\'s key'),
+    field('defender_key', 'uint32', 'the defender row\'s key'),
+    field('plan', 'int32', 'the plan\'s status, CLICK_*'),
+    field('refusal_site', 'uint32', 'a refused plan\'s engine test, as its address'),
+    field('ranged', 'int32', 'an admitted plan\'s ranged flag'),
+    field('solve', 'int32', 'the exact solve\'s status'),
+    field('sample_status', 'int32', 'the sample\'s status'),
+    field('means_status', 'int32', 'the status of the means over the sampled bank'),
+    field('seed', 'uint32', 'the sample\'s seed'),
+    field('start_hp', 'int32', 'each side\'s HP at the start of the attack', 2),
+    field('mean', 'float64', 'each side\'s mean net HP loss', 2),
+  ] });
+})();
+
 // --- The declarations and their fingerprint ---
 //
 // Every table tools/build_native.js declares to C in the Caster header, under the name it reads it
@@ -617,5 +650,6 @@ const CASTER_NATIVE_DECLARATIONS = Object.freeze({
   cardMetrics: CASTER_NATIVE_CARD_METRICS, cardPhases: CASTER_NATIVE_CARD_PHASES,
   cardRiders: CASTER_NATIVE_CARD_RIDERS.map(({ key }) => key),
   cardIndex: CASTER_NATIVE_CARD_INDEX, card: CASTER_NATIVE_CARD_RESULT,
+  matrixIndex: CASTER_NATIVE_MATRIX_INDEX, matrixCell: CASTER_NATIVE_MATRIX_CELL,
 });
 const CASTER_NATIVE_FINGERPRINT = nativeFingerprint(CASTER_NATIVE_DECLARATIONS);
