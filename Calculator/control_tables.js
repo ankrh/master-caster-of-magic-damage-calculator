@@ -1123,7 +1123,7 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + 'Chaos\nChannels outcome.\nThe unit becomes a Fantastic Chaos unit.',
     grants: ['flying'] },
 
-  raiseDead: { tooltip: 'Valid targets: normal units not Combat Summoned.\n'
+  raiseDead: { tooltip: 'Valid targets: normal units.\n'
     + 'The unit died earlier in the combat and was returned.\n'
     + "Damage Taken is the unit's damage at the click, after the return.\n"
     + "The unit's race becomes Fantastic, no realm.\n"
@@ -1643,8 +1643,8 @@ const COM2_DESCRIPTIONS = Object.freeze({
   // The combat stage's returns (CLAUDE.md, *Rulings*): Raise Dead's `RemoveAllEnchantments` and
   // `EncNoHeal` ($005CD245, $005CD265), Animate Dead's `RemoveAllCurses` and stores
   // ($005CD41B..$005CD4C1), each followed by the recalculation's blocks.
-  raiseDead: { tooltip: 'Valid targets: normal units, other than those made undead or '
-    + 'Fantastic.\nThe unit died earlier in the combat and was returned.\n'
+  raiseDead: { tooltip: 'Valid targets: normal units.\n'
+    + 'The unit died earlier in the combat and was returned.\n'
     + "Damage Taken is the unit's damage at the click, after the return.\n"
     + 'The unit becomes Fantastic, of no realm.\n'
     + 'The unit cannot heal naturally (see No Healing tooltip).\n'
