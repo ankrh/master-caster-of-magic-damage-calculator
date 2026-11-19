@@ -1062,7 +1062,7 @@ const COM2_CONDITION_TOOLTIPS = Object.freeze({
     + 'Champion:    +3      +1      +2          +3       +2  +10%\n'
     + 'Warlord and Crusade each add a level (see their tooltips); only they\n'
     + 'reach Ultra Elite and Champion.\n'
-    + 'Has no effect on Fantastic units, which the game keeps at Normal.\n'
+    + 'Has no effect on Fantastic units, which the game keeps at Recruit.\n'
     + 'Units made undead or Fantastic keep their level (except by Destiny).',
   Weapon: DOS_WEAPON_TABLE
     + 'All three give magical weapons.\n'
