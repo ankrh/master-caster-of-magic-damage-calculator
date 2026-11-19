@@ -1406,8 +1406,8 @@ for (const key of Object.keys(COM1_DESCRIPTIONS)) {
 // discrepancies.md`).
 const COM2_VERSION_NAME = 'CoM2 1.05.11';
 const COM2_TOHIT_FLOOR_LINE = 'To hit does not drop below 10%.';
-const COM2_GROUP15_TARGETS_LINE = 'Valid targets: normal units, including those made undead or '
-  + 'Fantastic\n(except by Destiny).';
+const COM2_GROUP15_TARGETS_LINE =
+  'Valid targets: normal units, including those made undead or Fantastic.';
 const COM2_RIDER_DELIVERY_LINE = "Also applies to the unit's ranged, thrown and breath attacks.";
 const COM2_GAZE_BACK_LINE = 'The unit also gazes at a unit that attacks it in melee.';
 const COM2_CHAOS_UNDEAD_LINE = 'An undead unit with this outcome is both a Chaos and a Death unit.';
@@ -1552,8 +1552,7 @@ const COM2_DESCRIPTIONS = Object.freeze({
 
   enchantment_magicImmunity: { tooltipBefore: 'Valid targets: units without innate Magic Immunity.',
     grants: ['magicImmunity'] },
-  guardianWind: { tooltipBefore: 'Valid targets: units without innate Missile Immunity.',
-    grants: ['missileImmunity'] },
+  guardianWind: { grants: ['missileImmunity'] },
   flameBlade: { tooltip: `${COM2_GROUP15_TARGETS_LINE}\n+3 melee and +2 missile strength.\n`
     + 'Gives magical weapons.' },
   enchantment_immolation: { tooltipBefore: 'Valid targets: units without innate Immolation.',
@@ -1562,8 +1561,7 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + '+10% To hit for melee, thrown, missile and boulder attacks.\nGives magical weapons.' },
   trueSight: { tooltipBefore: 'Valid targets: units without innate Illusion Immunity.',
     grants: ['illusionImmunity'] },
-  resistMagic: { tooltip: 'Valid targets: units without innate Magic Immunity.\n'
-    + '+5 resistance, except against Poison Touch.' },
+  resistMagic: { tooltip: '+5 resistance, except against Poison Touch.' },
   resistElements: { tooltip: '+4 defense against magical ranged and breath attacks, Immolation '
     + 'and\nWall of Fire.\n+4 resistance vs Nature.' },
   elementalArmor: { tooltip: '+12 defense against magical ranged and breath attacks, Immolation '
@@ -1580,8 +1578,7 @@ const COM2_DESCRIPTIONS = Object.freeze({
   lionheart: { tooltip: '+3 melee, missile and boulder strength.\n+3 resistance.\n'
     + '+HP: 8 divided by the figure count, rounded down.' },
   // Heroism's admission refuses an Elite unit ($0053DD99); its store makes level 4 ($0059A0B0).
-  heroism: { tooltip: 'Valid targets: normal units below Elite, including those made undead '
-    + 'or\nFantastic (except by Destiny).\n'
+  heroism: { tooltip: `${COM2_GROUP15_TARGETS_LINE}\n`
     + 'The unit is Elite, before Crusade and the Warlord retort.' },
   enchantment_invisibility: { tooltipBefore: 'Valid targets: units without innate Invisibility.',
     grants: ['invisibility'] },
