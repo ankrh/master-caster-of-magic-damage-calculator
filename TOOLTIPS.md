@@ -28,7 +28,7 @@ and no more. Lines come in this order:
 1. `Valid targets: …`, only for a spell with a target restriction, and only the spell's own
    restriction. For a curse it includes the resistance at which the curse is refused because no
    roll can land it, as `resistance < N`. The landing roll itself is never described.
-2. The main effect, as a fragment with numbers: `−2 melee and −2 missile strength.`
+2. The main effect, as a fragment with numbers: `−2 melee and missile strength.`
 3. Each further effect on the numbers.
 4. Bugs, each line starting with the version's name and `bug:` (`MoM 1.31 bug:`,
    `MoM CP 1.60 bug:`, `CoM 6.08 bug:`, `CoM2 1.05.11 bug:`), with as many lines as the bugs need. A bug the
@@ -103,8 +103,15 @@ control that misbehaves.
   ```
 
   `ranged` already includes magical ranged: write `ranged attacks`, never `ranged or magical
-  ranged`. Split into `physical ranged`, `missile`, `boulder` and `magical ranged` only where the
-  behaviour differs. The spelling is `magical ranged`, not `magic ranged`.
+  ranged`. Split into `missile and boulder`, `missile`, `boulder` and `magical ranged` only where
+  the behaviour differs; the physical ranged attacks are written `missile and boulder`, never
+  `physical ranged`. The spelling is `magical ranged`, not `magic ranged`.
+- Attack categories that take the same change share one number: `+1 melee, ranged, thrown and
+  breath strength`, not `+1 melee and +1 ranged, thrown and breath strength`.
+- Rounding is written `rounded down` or `rounded toward zero`, not `rounding down`.
+- A damage category is named in the version's helptext terms: `irrecoverable damage` in CoM 6.08
+  and CoM2 1.05.11, and `irreversible damage` in MoM CP 1.60 and in MoM 1.31, whose helptext
+  names none.
 
 ### Verification
 
@@ -116,7 +123,7 @@ accuracy is unclear.
 
 ```
 Valid targets: resistance < 12.
-−2 melee and −2 missile strength.
+−2 melee and missile strength.
 MoM 1.31 bug: thrown strength is unaffected.
 ```
 
