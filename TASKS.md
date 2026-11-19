@@ -17,14 +17,6 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-### CoM2 matrix speed
-
-Approved 2026-11-19 by the user in conversation. Measurements so far: `Reference docs/CoM2 matrix solve design.md`.
-
-| # | Subtask | Next outcome |
-|---|---|---|
-| 1 | **F914** | Where a CoM2 matrix cell's time goes outside the `ApplyAttack` kernel (about a quarter of worker CPU after F911): the closing `RecalculateUnits`, record writes, the plan, the JS around each cell, and preparation, measured warm on the page and recorded in the design doc, with the next change it points to. No calculator change. Category: other. |
-
 ### Later: Warlord
 
 Warlord rows, and the Warlord halves of rows shared with CoM2; they become a Warlord plan when

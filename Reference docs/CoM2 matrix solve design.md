@@ -6,15 +6,9 @@ distributions, and only the arithmetic that builds them changes.
 
 ## Where the time goes
 
-The default melee matrix with no enchantments, warm in the browser (workers reused), five workers:
-
-| | Setup | Preparation (wall / summed) | Cells (wall / summed) | Total |
-|---|---|---|---|---|
-| CoM2 1.05.11, 159 rows | ~90 ms | 120 / 540 ms | 465 / ~2,300 ms | ~700 ms |
-| MoM 1.31, 148 rows | ~80 ms | 30 / 135 ms | 135 / ~600 ms | ~250 ms |
-
-The cells are two thirds of the CoM2 matrix, and cost ~3.8 times MoM 1.31's. A CPU profile of one
-worker in Node, built without inlining, splits the CoM2 exact solve (1,964 ms serial):
+The matrix as a whole, after Phase 1, is under *Outside the kernel* below. Before Phase 1, a CPU
+profile of one worker in Node, built without inlining, split the CoM2 exact solve of the default
+melee matrix (1,964 ms serial):
 
 | Part | ms | Share |
 |---|---|---|
@@ -112,12 +106,11 @@ Phase 2's results are bit-identical to the uncached solve.
 Tried after Phase 1 (F912, not committed). The cache was built with the explicit input split into a
 per-step and a per-row struct, held padding-free by `-Wpadded` as an error, in a 16 MB kept arena
 block with linear batches. It was bit-identical. It cut the kernel's own time by about 12%: about
-45% of the lookups the run's cache missed were found in it, but mostly small lists. The kernel was
-about a quarter of worker CPU in the digest's runs, so the CoM2 melee workloads changed by about
-2%, within run noise. The digest's `elapsedMs` includes its trace hook and fresh workers per
-workload, so it cannot show reuse across matrices, which the page's pooled workers would have.
-Warm in the browser after Phase 1, the CoM2 cells sum to ~2,000 ms over five workers against
-MoM 1.31's ~720 ms (~2,300 ms before Phase 1).
+45% of the lookups the run's cache missed were found in it, but mostly small lists. The CoM2
+melee workloads changed by about 2%, within run noise. The digest's `elapsedMs` includes its trace
+hook and fresh workers per workload, so it cannot show reuse across matrices, which the page's
+pooled workers would have. Warm, the kernel is ~45% of worker CPU (*Outside the kernel*), so a 12%
+cut of it is ~5% of the matrix's worker CPU.
 
 ## Phase 3 (only if measured worth it): dense single-kind outcomes
 
@@ -126,6 +119,64 @@ into the call table (`call_add`, 8%) as a full `CallOutcome` of 13 words. Such c
 dense array over the total, which the exchange's consumers (`damage_part_loss`, `outcomes_totals`)
 already reduce to.
 
+## Outside the kernel
+
+Measured 2026-11-19 at `7d4ca38a` with the user's uncommitted edits to six page and translation
+sources, default melee matrix, five workers, warm (pooled workers, second and later matrices).
+
+On the page (Chrome, `tools/matrix_profile.js <version> melee default warm`, run 2, two runs for
+CoM2), in ms; summed is over workers:
+
+| | Total | Preparation wall / summed | Cells wall / summed | Solve | Plan or pair | Keep |
+|---|---|---|---|---|---|---|
+| CoM2 1.05.11 | 931–986 | 125–132 / 581–600 | 512–571 / 1,713–1,925 | 1,469–1,653 | 71–80 | 16–17 |
+| MoM 1.31 | 642 | 83 / 174 | 314 / 654 | 447 | 27 | — |
+
+Worker CPU per matrix in Node (`node --cpu-prof` over `runMatrixWorkload`, which profiles the
+`worker_threads`; samples of three warm matrices, divided by three; shipped `-O3` build). The
+kernel is `click_call_part` inclusive: the call cache lookup, `ApplyAttack_outcomes`, its strike
+tables and `call_add`.
+
+| CoM2, ms summed | | MoM 1.31, ms summed | |
+|---|---|---|---|
+| **Preparation** | **574** | **Preparation** | **137** |
+| translation (`casterPreparationInput`) | 213 | translation (`dosPreparationInput`) | 53 |
+| of it `casterRequestMarked` | 102 | | |
+| input packing (`nativePack`) | 77 | input packing | 17 |
+| `native_prepare_unit` | 167 | `native_prepare_unit` | 4 |
+| key re-pack (`casterPackedUnit`) | 64 | state readback | 52 |
+| reads, outcomes, wrappers | 53 | records, wrappers | 11 |
+| **Cells** | **1,404** | **Cells** | **676** |
+| kernel | 941 | solve (`native_plan_solve`) | 404 |
+| of it `call_add` / strike tables | 168 / 169 | | |
+| exchange's counter cache lookup (`cache_find`) | 79 | | |
+| closing `closing_hp`: own (hash, compare, copy) | 78 | | |
+| closing `RecalculateUnits` (of it `record_put_origin`) | 32 (16) | | |
+| `Dealdamage` | 32 | | |
+| exchange loops and the rest of the solve | 132 | | |
+| plan (`native_click_plan`) | 60 | pair (native 23, JS reads 157) | 180 |
+| keep (inside the JS per cell) | ~1 | | |
+| JS per cell (`casterNativeMatrixCell`, `nativeCall`) | 50 | JS per cell | 92 |
+| **Handler and messaging** | **69** | **Handler and messaging** | **83** |
+| **Worker CPU** | **2,076** | **Worker CPU** | **932** |
+
+- The closing recalculation is cached (`closing_hp`, `native/caster/terminal.c`): its
+  `RecalculateUnits` is 2% of worker CPU, less than the cache's own hashing and compare. A build
+  without inlining puts `call_clear`, which zeroes the whole call table per kernel call, at 3.5%.
+- Node and Chrome agree on preparation (each part within ~10%). Chrome's solve is 15–25% above
+  Node's, and its keep (16 ms for 50,562 calls) is mostly the profiler's per-call timing, which
+  Node's sampled 1 ms does not carry.
+- CoM2's preparation is mostly JS: its native run is 29%. `casterRequestMarked`
+  (`Calculator/caster_translate.js`) finds each key's def by a linear search of `abilityUiDefs()`,
+  and `casterPackedUnit` (`Calculator/caster_card.js`) packs the input a second time to hash its
+  key, which `casterNativeRun` has already packed.
+
+**Next change:** the preparation JS: a key-to-def map for `casterRequestMarked`, and the key hashed
+from the bytes `casterNativeRun` packs. Estimated from the profile: ~160 ms of 574 ms summed
+(~8% of worker CPU), ~35 ms of the page's ~130 ms preparation wall. It is JS only and moves no
+number. After it, the largest remaining part is still the kernel, where Phase 3 removes `call_add`
+and `call_clear` (~11% of worker CPU, estimated).
+
 ## Validation
 
 - `npm test`: the fixture corpus at 0.002 and the families, for the card.
@@ -133,11 +184,6 @@ already reduce to.
   default, Haste and Bless workloads, melee and ranged: exact for Phase 2, relative 1e-9 for Phases 1
   and 3: `tools/matrix_native_digest.js --version com2_1.05.11`, with `--compare` and, for 1e-9,
   `--tolerance 1e-9`.
-
-## Not part of this
-
-- Preparation: CoM2's costs ~4 times MoM 1.31's (540 against 135 ms summed). It has not been
-  profiled since `90b64b16`.
 
 ## Cost
 
