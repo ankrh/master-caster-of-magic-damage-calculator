@@ -17,6 +17,16 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
+### Matrix speed
+
+Approved 2026-11-19 by the user in conversation. Measurements: `Reference docs/CoM2 matrix solve design.md`, *Outside the kernel*.
+
+| # | Subtask | Next outcome |
+|---|---|---|
+| 1 | **F916** | CoM2 preparation JS: `casterRequestMarked` finds a key's definition through a map, and the packed unit's key hashes the bytes `casterNativeRun` already packed; no number moves. Category: other. |
+| 2 | **F917** | The CoM2 matrix runs a batch of cells inside the module through one export, writing each cell's results to a flat array the worker reads once; the worker builds refusal and invalid statements only for the cells that need them, and the digest still traces every cell. Every CoM2 cell identical, sampled cells included. Category: other. |
+| 3 | **F918** | The same batched cell loop for the DOS module (MoM 1.31, CP 1.60, CoM 1), after F917. Every MoM 1.31 cell identical. Category: other. |
+
 ### Later: Warlord
 
 Warlord rows, and the Warlord halves of rows shared with CoM2; they become a Warlord plan when
