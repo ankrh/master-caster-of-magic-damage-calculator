@@ -57,7 +57,7 @@
 // The click: its admission, attack calls, plan, solver and sampler. The solver is the engine-free
 // core (native/solver_core/), included between the DOS hooks it reads (frontier_state.c) and the
 // DOS step driver that runs it: the card sink's riders and final records, the steps, the
-// exchange, the row driver, the plan and the sampler.
+// exchange, the row driver, the plan and the sampler; and the matrix's batch of cells.
 #include "click_admission.c"
 #include "attack_calls.c"
 #include "frontier_state.c"
@@ -71,4 +71,5 @@
 #include "plan.c"
 #include "sampler.c"
 #include "plan_sample.c"
+#include "plan_matrix.c"
 #include "probes.c"

@@ -171,6 +171,11 @@ tables and `call_add`.
   under unrelated background load): cells handler less its native calls, summed, 168–188 ms
   before and 86–105 after; cells handler 1,883–2,043 before and 1,931–2,281 after, wall 472–525
   and 486–623, both dominated by the solve's noise under the load.
+- Since F918 a DOS cells request does the same (`native_plan_matrix_cells`, `native/plan_matrix.c`).
+  Measured 2026-11-19 on the page, MoM 1.31 default melee warm (run 2, three runs each,
+  alternated, under unrelated background load): cells handler less its native calls, summed,
+  190–242 ms before and 100–103 after; cells handler 770–925 before and 664–848 after, wall
+  322–418 and 285–370.
 - CoM2's preparation is mostly JS: its native run is 29%. Since F916, `casterRequestMarked`
   (`Calculator/caster_translate.js`) finds a key's def through a map, and `casterPackedUnit`
   hashes the input bytes `casterNativeRun` packed. Measured 2026-11-19 on the page (run 2,

@@ -382,7 +382,7 @@ function dosHeaderLines(types, tables, builds) {
   const { input, flags, values, arrays, buildArrays, clicks, sites, queries,
     recordWords,
     pendingWords, slots, routineStructs, attackExits, spellExits, attackRolls,
-    clickStructs, cellStructs, cardMetrics, cardPhases, cardRiders, cardSlotFlags, cardClickFlags,
+    clickStructs, cellStructs, matrixIndex, matrixCell, cardMetrics, cardPhases, cardRiders, cardSlotFlags, cardClickFlags,
     cardIndex, card, recordFamilies, recordStructs, recordFields,
     writeCauses, unitTypes, spellData, receivedFields,
     preparationStructs } = tables;
@@ -462,6 +462,9 @@ function dosHeaderLines(types, tables, builds) {
   out.push('',
     '// The square, the click, the admission and the cell result (DOS_NATIVE_CELL_STRUCTS).');
   for (const struct of cellStructs) out.push(...structLines(types, struct));
+  out.push('', "// The matrix batch's indices (DOS_NATIVE_MATRIX_INDEX) and cell (DOS_NATIVE_MATRIX_CELL).",
+    ...Object.entries(matrixIndex).map(([name, value]) => constantLine(name, value, false)),
+    ...structLines(types, matrixCell));
   // The card result, with its slot and click flag bits.
   const bits = (prefix, names) => `enum { ${names.map((name, bit) =>
     `${prefix}_${cardUpper(name)} = 1u << ${bit}`).join(', ')} };`;

@@ -229,6 +229,26 @@ const DOS_NATIVE_CELL_STRUCTS = (() => {
 })();
 const DOS_NATIVE_CELL_RESULT = DOS_NATIVE_CELL_STRUCTS[3];
 
+// --- The matrix batch ---
+//
+// What `native_plan_matrix_cells` (native/plan_matrix.c) runs: a batch of the matrix's cells in
+// the module's batch area (`native_plan_matrix_batch`), each a MatrixCell, run as
+// dosNativeMatrixCells (`dos_card.js`) states. The loader writes each cell's input: its two rows'
+// NativeUnits in the input region (`attacker`, `defender`). The module writes the rest as the cell
+// runs: the pair's status (`native_plan_pair`), the exact solve's (`native_plan_solve`) and
+// whether the plan was sampled (`native_plan_sample`), each MATRIX_NOT_RUN, a value no status
+// (NATIVE_STATUS) takes, until its call returns; and the cell result each call left (`result`).
+// MATRIX_BATCH_CAP is the area's cells.
+const DOS_NATIVE_MATRIX_INDEX = Object.freeze({ MATRIX_BATCH_CAP: 256, MATRIX_NOT_RUN: -2 });
+const DOS_NATIVE_MATRIX_CELL = nativeLayout({ name: 'MatrixCell', members: [
+  nativeField('attacker', 'int32', { about: 'the attacker row\'s NativeUnit in the input region' }),
+  nativeField('defender', 'int32', { about: 'the defender row\'s NativeUnit in the input region' }),
+  nativeField('pair', 'int32', { about: 'the pair\'s status, PAIR_*' }),
+  nativeField('solve', 'int32', { about: 'the exact solve\'s status' }),
+  nativeField('sampled', 'int32', { about: '1 once the plan is sampled' }),
+  nativeStructMember('result', DOS_NATIVE_CELL_RESULT, 'the cell result the cell\'s calls left'),
+] });
+
 // --- The card result ---
 //
 // What `native_card_resolve` publishes for one card click: the plan's phase sequence run once into
@@ -777,6 +797,7 @@ const DOS_NATIVE_DECLARATIONS = Object.freeze({
   attackExits: DOS_NATIVE_ATTACK_EXITS, spellExits: DOS_NATIVE_SPELL_EXITS,
   attackRolls: DOS_NATIVE_ATTACK_ROLLS, clickStructs: DOS_NATIVE_CLICK_STRUCTS,
   cellStructs: DOS_NATIVE_CELL_STRUCTS,
+  matrixIndex: DOS_NATIVE_MATRIX_INDEX, matrixCell: DOS_NATIVE_MATRIX_CELL,
   cardMetrics: DOS_NATIVE_CARD_METRICS, cardPhases: DOS_NATIVE_CARD_PHASES,
   cardRiders: DOS_NATIVE_CARD_RIDERS.map(({ key }) => key),
   cardSlotFlags: DOS_NATIVE_CARD_SLOT_FLAGS, cardClickFlags: DOS_NATIVE_CARD_CLICK_FLAGS,

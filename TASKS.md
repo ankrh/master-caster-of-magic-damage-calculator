@@ -17,14 +17,6 @@ tooltip says it also stands for a node melded with the defenders' Guardian Spiri
 battlefield Heavenly Light from such a node (`0x9EDD2..0x9EE15`, F449.1/F449.5h). The modern rows
 apply the same decision.
 
-### Matrix speed
-
-Approved 2026-11-19 by the user in conversation. Measurements: `Reference docs/CoM2 matrix solve design.md`, *Outside the kernel*.
-
-| # | Subtask | Next outcome |
-|---|---|---|
-| 1 | **F918** | The batched cell loop of the CoM2 matrix (`native_click_matrix_cells`, `casterNativeMatrixCells`) for the DOS module (MoM 1.31, CP 1.60, CoM 1), which deletes the per-cell path `dosNativeMatrixLoad` still loops over. Every MoM 1.31 cell identical. Category: other. |
-
 ### Later: Warlord
 
 Warlord rows, and the Warlord halves of rows shared with CoM2; they become a Warlord plan when

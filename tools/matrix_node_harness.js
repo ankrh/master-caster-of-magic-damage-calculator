@@ -14,9 +14,9 @@
 // engine module this realm compiles (`nativeEngineModule`, `Calculator/native_module.js`).
 //
 // The thread hook records the native per-cell facts through the production boundary: the exports
-// of the instance `nativeEngineInstance` returns, whose calls it wraps, for the DOS module its pair,
-// solve and sample exports and the cell result reader (`dosNativeCellResultReader`), for the Caster
-// module its batch of cells (`native_click_matrix_cells`) and the batch area it leaves.
+// of the instance `nativeEngineInstance` returns, whose batch of cells it wraps
+// (`native_plan_matrix_cells` for the DOS module, `native_click_matrix_cells` for the Caster
+// module), and the batch area each call leaves.
 
 const fs = require('fs');
 const os = require('os');
@@ -89,36 +89,58 @@ parentPort.on('message', data => {
 const TRACE_HOOK = `
 (() => {
   const trace = [];
-  let current = null;
   const instance = nativeEngineInstance;
   nativeEngineInstance = (module, version) => {
     const raw = instance(module, version);
-    if (raw.native_click_matrix_cells) return casterExports(raw);
-    const cell = dosNativeCellResultReader(raw);
+    return raw.native_click_matrix_cells ? casterExports(raw) : dosExports(raw);
+  };
+  // The trace entry of a batch cell, named by its attacker and defender pointers.
+  const cellEntry = cell => {
+    const attacker = nativeTransport.unitPointers.a.indexOf(cell.attacker);
+    const defender = nativeTransport.unitPointers.b.indexOf(cell.defender);
+    if (attacker < 0 || defender < 0) throw new Error('Harness trace: unknown native row pointer');
+    return { cell: attacker * opts.totalDefenders + defender + opts.defenderOffset };
+  };
+  // The DOS module's cells (dosNativeMatrixCells, Calculator/dos_card.js), read from the batch
+  // area each native_plan_matrix_cells call leaves (MatrixCell): for each cell whose pair call
+  // returned, the halted one included, the pair status and the admission's words in its layout's
+  // order, and for an admitted pair the ranged flag and the caps; the solve status where the solve
+  // returned, and the means a SOLVE_OK leaves; and for a sampled cell the sample count, seed and
+  // sampled means.
+  const leaves = value => typeof value === 'number' ? [value]
+    : (Array.isArray(value) ? value : Object.values(value)).flatMap(leaves);
+  const dosExports = raw => {
     const exports = { ...raw };
-    exports.native_plan_pair = (a, b, ...rest) => {
-      const status = raw.native_plan_pair(a, b, ...rest);
-      const attacker = nativeTransport.unitPointers.a.indexOf(a);
-      const defender = nativeTransport.unitPointers.b.indexOf(b);
-      if (attacker < 0 || defender < 0) throw new Error('Harness trace: unknown native row pointer');
-      current = { cell: attacker * opts.totalDefenders + defender + opts.defenderOffset, pair: status,
-        admission: cell.admissionWords() };
-      if (status === 0) {
-        current.ranged = cell.ranged();
-        current.caps = cell.caps();
+    const { MATRIX_NOT_RUN } = DOS_NATIVE_MATRIX_INDEX;
+    const record = (cell, samples) => {
+      const { result } = cell;
+      const entry = { ...cellEntry(cell), pair: cell.pair, admission: leaves(result.admission) };
+      if (cell.pair === 0) {
+        entry.ranged = result.admission.click.ranged;
+        entry.caps = result.cap;
       }
-      trace.push(current);
-      return status;
+      if (cell.solve !== MATRIX_NOT_RUN) {
+        entry.solve = cell.solve;
+        if (cell.solve === 0) entry.means = result.mean;
+      }
+      if (cell.sampled === 1) entry.sample = { samples, seed: result.sample_seed, means: result.mean };
+      return entry;
     };
-    exports.native_plan_solve = deadline => {
-      const status = raw.native_plan_solve(deadline);
-      current.solve = status;
-      if (status === 0) current.means = cell.means();
-      return status;
-    };
-    exports.native_plan_sample = samples => {
-      raw.native_plan_sample(samples);
-      current.sample = { samples, seed: cell.sampleSeed(), means: cell.means() };
+    exports.native_plan_matrix_cells = (from, to, context, ranged, timeout, samples) => {
+      let last = to;
+      try { raw.native_plan_matrix_cells(from, to, context, ranged, timeout, samples); }
+      catch (error) {
+        last = raw.native_plan_matrix_at() + 1;
+        throw error;
+      } finally {
+        const view = new DataView(raw.memory.buffer);
+        const base = raw.native_plan_matrix_batch();
+        for (let k = from; k < last; k++) {
+          const cell = nativeReadStruct(view, base + k * DOS_NATIVE_MATRIX_CELL.size,
+            DOS_NATIVE_MATRIX_CELL);
+          if (cell.pair !== MATRIX_NOT_RUN) trace.push(record(cell, samples));
+        }
+      }
     };
     return exports;
   };
@@ -133,10 +155,7 @@ const TRACE_HOOK = `
     const { OK } = NATIVE_STATUS.solve;
     const { MATRIX_NOT_RUN } = CASTER_NATIVE_MATRIX_INDEX;
     const record = (cell, samples) => {
-      const attacker = nativeTransport.unitPointers.a.indexOf(cell.attacker);
-      const defender = nativeTransport.unitPointers.b.indexOf(cell.defender);
-      if (attacker < 0 || defender < 0) throw new Error('Harness trace: unknown native row pointer');
-      const entry = { cell: attacker * opts.totalDefenders + defender + opts.defenderOffset };
+      const entry = cellEntry(cell);
       if (cell.plan) {
         entry.plan = cell.plan;
         if (cell.plan === CASTER_CLICK_STATUS.REFUSED) entry.refusalSite = cell.refusal_site;

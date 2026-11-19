@@ -74,57 +74,113 @@ function dosNativeInputLoad(wasm, image) {
 
 // The matrix of the input region `image` (dosNativeInputImage), loaded (dosNativeInputLoad): the
 // context's pointer, each row's unit pointer, null where the row has no struct, and the cells of a
-// list of attacker and defender row indices, in the shape the Caster matrix's batch returns them
-// (casterNativeMatrixCells, `caster_card.js`). Each DOS cell is still its own calls of the module
-// (dosNativeMatrixCell), until F918 runs them in a batch as the Caster matrix does; a cell that
-// halts is its `{ error }`.
+// list of attacker and defender row indices (dosNativeMatrixCells).
 function dosNativeMatrixLoad(wasm, image) {
   const transport = dosNativeInputLoad(wasm, image);
-  const reader = dosNativeCellResultReader(wasm);
   return { ...transport, cells: (pairs, context, options) =>
-    pairs.map(([attackerIndex, defenderIndex]) => {
-      try {
-        return dosNativeMatrixCell(wasm, transport, reader, attackerIndex, defenderIndex, context,
-          options);
-      } catch (error) { return { error: error.message }; }
-    }) };
+    dosNativeMatrixCells(wasm, transport, pairs, context, options) };
 }
 
-// The cell of attacker row `attackerIndex` and defender row `defenderIndex` of the loaded input
-// `transport` (dosNativeInputLoad), read by the cell result reader `reader`: the pair's admission
-// (native_plan_pair). A refused pair is its statement (dosClickOutcome), `{ refusal }` or
-// `{ invalid }`. An admitted click is the kind of attack the matrix states, `isRanged`, since the
-// other kind is refused; it is solved exactly within `exactTimeoutMs` of the solve's start (none
-// where undefined), and where the solve stops at the deadline or at memory, the same plan is
-// sampled ENGINE_MATRIX_SAMPLES times (native_plan_sample). The cell is then
+// Each MatrixCell member's offset in its cell, by path; every member is 4- or 8-aligned. The
+// cell result's admission member, which a refused cell's statement reads.
+const DOS_MATRIX_CELL_AT = Object.freeze(Object.fromEntries(['attacker', 'defender', 'pair',
+  'solve', 'sampled', 'result.cap', 'result.mean', 'result.admission',
+  'result.admission.click.ranged']
+  .map(path => [path, nativeMemberAt(DOS_NATIVE_MATRIX_CELL, path).offset])));
+const DOS_MATRIX_CELL_ADMISSION = nativeMemberAt(DOS_NATIVE_MATRIX_CELL, 'result.admission').member;
+
+// The cells of the loaded input `transport` (dosNativeInputLoad) at `pairs`, each an attacker
+// row's and a defender row's index, run in the module's batch area (native_plan_matrix_cells,
+// native/plan_matrix.c), MATRIX_BATCH_CAP cells to a call: each cell's pair admitted
+// (native_plan_pair); an admitted click of the kind of attack the matrix states, `isRanged`,
+// solved exactly within `exactTimeoutMs` of the solve's start (none where undefined); and where
+// the solve stops at the deadline or at memory, the same plan sampled ENGINE_MATRIX_SAMPLES times
+// (native_plan_sample). A halt ends the call in the cell it halted in, which is that cell's error,
+// and the batch resumes after it. The cells are read once the batch has run
+// (dosMatrixCellOutcome).
+function dosNativeMatrixCells(wasm, transport, pairs, context, { isRanged, exactTimeoutMs }) {
+  const { MATRIX_BATCH_CAP } = DOS_NATIVE_MATRIX_INDEX;
+  const at = DOS_MATRIX_CELL_AT;
+  const words = DOS_NATIVE_MATRIX_CELL.size / 4;
+  const args = [transport.contextPointer, isRanged ? 1 : 0,
+    exactTimeoutMs === undefined ? -1 : exactTimeoutMs, ENGINE_MATRIX_SAMPLES];
+  const base = wasm.native_plan_matrix_batch();
+  const outcomes = new Array(pairs.length);
+  for (let first = 0; first < pairs.length; first += MATRIX_BATCH_CAP) {
+    const count = Math.min(MATRIX_BATCH_CAP, pairs.length - first);
+    const input = new Int32Array(wasm.memory.buffer, base, count * words);
+    for (let k = 0; k < count; k++) {
+      const [attackerIndex, defenderIndex] = pairs[first + k];
+      input[k * words + at.attacker / 4] = transport.unitPointers.a[attackerIndex];
+      input[k * words + at.defender / 4] = transport.unitPointers.b[defenderIndex];
+    }
+    const errors = new Array(count).fill(null);
+    for (let from = 0; from < count;) {
+      try {
+        nativeCall(wasm, 'native_plan_matrix_cells', [from, count, ...args]);
+        from = count;
+      } catch (error) {
+        const halted = wasm.native_plan_matrix_at();
+        if (halted < from || halted >= count) throw error;
+        errors[halted] = error;
+        from = halted + 1;
+      }
+    }
+    // The module's memory can grow while the batch runs, so the cells are read through views
+    // made after it.
+    const views = { int32: new Int32Array(wasm.memory.buffer, base, count * words),
+      float64: new Float64Array(wasm.memory.buffer, base, count * words / 2),
+      data: new DataView(wasm.memory.buffer) };
+    for (let k = 0; k < count; k++) {
+      outcomes[first + k] = dosMatrixCellOutcome(wasm, views, base, k * words, errors[k],
+        context, isRanged);
+    }
+  }
+  return outcomes;
+}
+
+// The outcome of the batch cell at word `cell` of the views `views` of the batch area at `base`
+// (MatrixCell), which halted with `halt` where not null. A refused pair is its statement
+// (dosClickOutcome), `{ refusal }` or `{ invalid }`. An admitted click is
 // `{ means, caps, sampled }`: each side's mean net HP loss and its remaining HP at the click. Any
-// other status halts.
-function dosNativeMatrixCell(wasm, transport, reader, attackerIndex, defenderIndex, context,
-  { isRanged, exactTimeoutMs }) {
+// other status, and a halt, is the cell's `{ error }`.
+function dosMatrixCellOutcome(wasm, { int32, float64, data }, base, cell, halt, context,
+  isRanged) {
   const { pair: PAIR, solve: SOLVE } = NATIVE_STATUS;
-  const status = nativeCall(wasm, 'native_plan_pair', [transport.unitPointers.a[attackerIndex],
-    transport.unitPointers.b[defenderIndex], transport.contextPointer]);
-  if (status !== PAIR.ADMITTED && status !== PAIR.REFUSED) {
-    throw new Error('Native plan rejected valid prepared rows: status '+status);
+  const at = DOS_MATRIX_CELL_AT;
+  const word = path => int32[cell + at[path] / 4];
+  try {
+    if (halt) throw halt;
+    const status = word('pair');
+    if (status !== PAIR.ADMITTED && status !== PAIR.REFUSED) {
+      throw new Error('Native plan rejected valid prepared rows: status '+status);
+    }
+    if (status === PAIR.REFUSED) {
+      const admission = nativeReadMember(data, base + 4 * cell + at['result.admission'],
+        DOS_MATRIX_CELL_ADMISSION);
+      const { refusal, invalid } = dosClickOutcome(
+        dosNativeAdmissionResult(admission, dosNativeSiteBuild(wasm)), context);
+      if (invalid.length) return { invalid };
+      if (!refusal) throw new Error('Native refusal lacks an explanation');
+      return { refusal };
+    }
+    if (!!word('result.admission.click.ranged') !== isRanged) {
+      throw new Error('Native plan admitted a '+(isRanged ? 'melee' : 'ranged')+' click');
+    }
+    const cap = cell + at['result.cap'] / 4;
+    const caps = [int32[cap], int32[cap + 1]];
+    const mean = cell / 2 + at['result.mean'] / 8;
+    const means = () => [float64[mean], float64[mean + 1]];
+    const solve = word('solve');
+    if (solve === SOLVE.OK) return { means: means(), caps, sampled: false };
+    if (solve !== SOLVE.CAPACITY && solve !== SOLVE.DEADLINE) {
+      throw new Error('Unexpected native solve status '+solve);
+    }
+    if (word('sampled') !== 1) throw new Error('Native matrix: a stopped cell was not sampled.');
+    return { means: means(), caps, sampled: true };
+  } catch (error) {
+    return { error: error.message };
   }
-  if (status === PAIR.REFUSED) {
-    const { refusal, invalid } = dosClickOutcome(reader.admission(), context);
-    if (invalid.length) return { invalid };
-    if (!refusal) throw new Error('Native refusal lacks an explanation');
-    return { refusal };
-  }
-  if (!!reader.ranged() !== isRanged) {
-    throw new Error('Native plan admitted a '+(isRanged ? 'melee' : 'ranged')+' click');
-  }
-  const caps = reader.caps();
-  const deadline = exactTimeoutMs === undefined ? -1 : performance.now() + exactTimeoutMs;
-  const solveStatus = nativeCall(wasm, 'native_plan_solve', [deadline]);
-  if (solveStatus === SOLVE.OK) return { means: reader.means(), caps, sampled: false };
-  if (solveStatus !== SOLVE.CAPACITY && solveStatus !== SOLVE.DEADLINE) {
-    throw new Error('Unexpected native solve status '+solveStatus);
-  }
-  nativeCall(wasm, 'native_plan_sample', [ENGINE_MATRIX_SAMPLES]);
-  return { means: reader.means(), caps, sampled: true };
 }
 
 // Packs the context and each supported prepared unit of `aRows` and `bRows` into the input
