@@ -1734,11 +1734,8 @@ const COM2_DESCRIPTIONS = Object.freeze({
   allyWindWalking: { tooltip: 'Another unit of this army on its square has Wind Walking: the '
     + 'unit can take\npart in water combat.' },
 
-  // The click's admission (`HumanAttackType`, `Rangedattackvalid`; F521.evidence.md) and
+  rangedCheck: { tooltip: null },
   // `RangedPenalty` ($005B1800..$005B1927).
-  rangedCheck: { tooltip: 'Ticked, the click is a ranged attack; unticked, a melee attack.\n'
-    + 'Where the game would make a ticked click a melee attack, the calculator\n'
-    + 'refuses it.' },
   rangedDist: { tooltip: "The ranged attack's distance in squares; adjacent units are 1 apart.\n"
     + 'Missile and boulder attacks: −10% To hit at 4 or more squares, and −3% more\n'
     + 'for each square beyond 4.' },
@@ -2431,7 +2428,9 @@ function controlTable(version) {
       throw new Error(`${where} states lines around a Grants or Applies line but grants and `
         + 'applies nothing.');
     }
-    if (typeof tooltip !== 'string' || !tooltip) throw new Error(`${where} has no tooltip.`);
+    // `tooltip: null` states that the control deliberately carries no tooltip.
+    if (tooltip === null) tooltip = '';
+    else if (typeof tooltip !== 'string' || !tooltip) throw new Error(`${where} has no tooltip.`);
     const type = place !== 'panel' ? {}
       : { type: CONTROL_KIND_TYPES[row.kind] || panelDefs.get(row.key).type };
     places[place].set(row.key, Object.freeze({ ...row, tooltip, ...type }));
