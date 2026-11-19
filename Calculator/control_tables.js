@@ -122,7 +122,7 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Blocks Poison Touch." },
   { key: 'weaponImmunity', label: 'Weapon Immunity', kind: 'innate',
     bit: ['Attribs_1', USA_IMMUNITY_WEAPON],
-    tooltip: "At least 10 defense against melee, missile and boulder attacks\nfrom units without magical weapons.\nFantastic and Generic units (Trireme, Galley, Warship and Catapult)\nand heroes have magical weapons.\nMoM 1.31 bug: thrown attacks bypass Weapon Immunity." },
+    tooltip: "At least 10 defense against melee, missile and boulder attacks\nfrom units without magical weapons.\nFantastic and Generic units (Trireme, Galley, Warship and Catapult)\nhave magical weapons.\nMoM 1.31 bug: thrown attacks bypass Weapon Immunity." },
   { key: 'lucky', label: 'Lucky', kind: 'innate', bit: ['Attribs_1', USA_LUCKY],
     tooltip: "+10% To hit, +10% To block and +1 resistance.\nMoM 1.31 bug: opponents' melee attacks on the unit also get −10% To hit." },
   { key: 'fear', label: 'Cause Fear', kind: 'innate', bit: ['Attribs_2', USA2_CAUSE_FEAR],
@@ -135,7 +135,7 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "Opponents cannot target the unit with ranged attacks.\nOpponents' other attacks on the unit have −10% To hit." },
   { key: 'createUndead', label: 'Create Undead', kind: 'innate',
     bit: ['Abilities', UA_CREATE_UNDEAD],
-    tooltip: "Damage from the unit's hits and Poison Touch is Undeath damage." },
+    tooltip: "Damage from the unit's hits and Poison Touch is undeath damage." },
   { key: 'longRange', label: 'Long Range', kind: 'innate', bit: ['Abilities', UA_LONG_RANGE],
     tooltip: "The unit's missile and boulder attacks lose at most 10% To hit to distance." },
   { key: 'nonCorporeal', label: 'Non-Corporeal', kind: 'innate',
@@ -282,7 +282,7 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "+10 defense vs Chaos and Nature, except against melee.\n+10 resistance vs Chaos and Nature.\nSupersedes Resist Elements." },
   { key: 'haste', label: 'Haste', kind: 'request',
     request: { spell: SPELL_HASTE_131, beneficial: true },
-    tooltip: "Repeats the unit's ranged, thrown, breath and melee attacks and its\ncounterattack.\nMoM 1.31 bug: a hero's magical ranged attack is not repeated." },
+    tooltip: "Repeats the unit's ranged, thrown, breath and melee attacks and its\ncounterattack." },
   { key: 'bless', label: 'Bless', kind: 'request',
     request: { spell: SPELL_BLESS, beneficial: true },
     tooltip: "+3 defense and +3 resistance vs Chaos and Death, including melee." },
@@ -292,8 +292,8 @@ const MOM131_CONTROLS = Object.freeze([
   { key: 'invulnerability', label: 'Invulnerability', kind: 'request',
     request: { spell: SPELL_INVULNERABILITY, beneficial: true },
     grants: ['weaponImmunity'],
-    tooltipAfter: 'Damage from each attacking figure is reduced by 2 after defense,\n'
-      + 'and by 2 again for each further figure the damage carries into.' },
+    tooltipAfter: "Each attacking figure deals 2 less damage to each of the unit's figures\n"
+      + 'it reaches.' },
   { key: 'ironSkin', label: 'Iron Skin', kind: 'request',
     request: { spell: SPELL_IRON_SKIN, beneficial: true },
     tooltip: "+5 defense.\nSupersedes Stone Skin." },
@@ -302,7 +302,7 @@ const MOM131_CONTROLS = Object.freeze([
     tooltip: "+3 melee, thrown, missile and boulder strength.\n+3 resistance and +3 HP." },
   { key: 'heroism', label: 'Heroism', kind: 'request',
     request: { spell: SPELL_HEROISM, beneficial: true },
-    tooltip: "Valid targets: normal units.\nExperience level of at least Elite (Commander for a hero)." },
+    tooltip: "Valid targets: normal units.\nExperience level of at least Elite." },
   { key: 'enchantment_invisibility', label: 'Invisibility', kind: 'request',
     request: { spell: SPELL_INVISIBILITY, beneficial: true }, grants: ['invisibility'] },
   { key: 'enchantment_flying', label: 'Flight', kind: 'request',
@@ -318,8 +318,7 @@ const MOM131_CONTROLS = Object.freeze([
     request: { spell: SPELL_WIND_WALKING, beneficial: true },
     tooltip: 'Valid targets: units without innate Wind Walking.\n'
       + 'Can take part in water combat.\n'
-      + 'MoM 1.31 bug: the unit counts as flying. Opponents that neither fly nor\n'
-      + 'have a thrown, breath or gaze attack cannot melee the unit.\n'
+      + 'MoM 1.31 bug: the unit counts as flying (see Flying tooltip).\n'
       + 'MoM 1.31 bug: the unit can melee flying units, but its melee attack\n'
       + 'deals them no damage, and they still counterattack.' },
   { key: 'wraithForm', label: 'Wraith Form', kind: 'request',
@@ -601,7 +600,7 @@ const CP160_DESCRIPTIONS = Object.freeze({
   poisonImmunity: MOM131_DESCRIPTION,
   weaponImmunity: { tooltip: 'At least 10 defense against melee, thrown, missile and boulder '
     + 'attacks\nfrom units without magical weapons.\n'
-    + 'Fantastic units and heroes have magical weapons.' },
+    + 'Fantastic units have magical weapons.' },
   lucky: { tooltip: '+10% To hit, +10% To block and +1 resistance.' },
   fear: { tooltip: 'In melee, each opposing figure makes a resistance check vs Death;\n'
     + 'each failure keeps that figure from attacking.\n'
@@ -984,8 +983,7 @@ const COM1_CLASS15_TARGETS_LINE =
   'Valid targets: normal units, including those made undead or Fantastic.';
 const COM1_RETURN_ENCHANTMENTS_LINE = 'It keeps only the enchantments that can be cast in combat.';
 const COM1_SPELL_WARD_TOOLTIP = realm => `${realm} units: −20% To hit, −3 defense and `
-  + `−3 resistance.\n${COM1_TOHIT_FLOOR_LINE}\n`
-  + `Not modeled: Spell Ward's counter of ${realm} spells cast in the combat.`;
+  + `−3 resistance.\n${COM1_TOHIT_FLOOR_LINE}`;
 // The Overland defender's description, CoM 1's and CoM2's.
 const OVERLAND_DEFENDER_TOOLTIP = 'The army defending overland; a city on the combat square belongs to it.';
 const COM1_DESCRIPTIONS = Object.freeze({
@@ -1017,7 +1015,7 @@ const COM1_DESCRIPTIONS = Object.freeze({
   invisibility: { tooltip: 'Opponents cannot target the unit with ranged attacks from more than\n'
     + '1 square away.\nEach hit scored on the unit has a 20% chance to be negated.\n'
     + 'Does not apply to Immolation or Wall of Fire.' },
-  createUndead: { tooltip: "Damage from the unit's hits and Poison Touch is Undeath damage." },
+  createUndead: { tooltip: "Damage from the unit's hits and Poison Touch is undeath damage." },
   longRange: { tooltip: "The unit's missile and boulder attacks lose at most 10% To hit to "
     + 'distance.' },
   nonCorporeal: { tooltip: 'Can take part in water combat.' },
@@ -1071,8 +1069,8 @@ const COM1_DESCRIPTIONS = Object.freeze({
   holyArmor: { tooltip: `${COM1_CLASS15_TARGETS_LINE}\n`
     + '+2 defense; a unit with more than 5 defense gets +10% To block instead.' },
   invulnerability: { grants: ['weaponImmunity'],
-    tooltipAfter: 'Damage from each attacking figure is reduced by 2 after defense,\n'
-      + 'and by 2 again for each further figure the damage carries into.' },
+    tooltipAfter: "Each attacking figure deals 2 less damage to each of the unit's figures\n"
+      + 'it reaches.' },
   ironSkin: { tooltip: '+5 defense.' },
   lionheart: { tooltip: '+3 melee, missile and boulder strength.\n+3 resistance.\n'
     + '+HP: 8 divided by the figure count, rounded down.' },
@@ -1104,14 +1102,14 @@ const COM1_DESCRIPTIONS = Object.freeze({
   // A Grants line naming three abilities passes a line's 75 characters, so it is written out.
   animatedEarlier: { tooltip: 'Valid targets: units that are not undead, heroes or Combat '
     + 'Summoned.\n'
-    + 'Animate Dead returned the unit in an earlier combat, which it survived.\n'
+    + 'Animate Dead returned the unit in an earlier combat.\n'
     + 'The unit is undead: a Fantastic Death unit.\n'
     + '+1 melee, ranged, thrown, breath and gaze strength.\n'
     + '+1 defense and +10% To hit.\n'
     + 'Grants Weapon Immunity, Death Immunity and Illusion Immunity (see ability\n'
     + 'tooltips).\n'
     + 'Crusade gives the unit no level.\n'
-    + 'Loses Orihalcon. Other enchantments marked here are cast after it returned.' },
+    + 'Loses Orihalcon.' },
   ccDefense: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome.\n'
     + '+3 defense.\nThe unit becomes a Fantastic Chaos unit.' },
   ccFireBreath: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome, and\n'
@@ -1123,13 +1121,11 @@ const COM1_DESCRIPTIONS = Object.freeze({
 
   raiseDead: { tooltip: 'Valid targets: normal units.\n'
     + 'The unit died earlier in the combat and was returned.\n'
-    + "Damage Taken is the unit's damage at the click, after the return.\n"
     + "The unit's race becomes Fantastic, no realm.\n"
     + COM1_RETURN_ENCHANTMENTS_LINE },
   // A Grants line naming three abilities passes a line's 75 characters, so it is written out.
   animated: { tooltip: 'Valid targets: units that are not undead, heroes or Combat Summoned.\n'
     + 'The unit died earlier in the combat and returns undead: a Fantastic Death\nunit.\n'
-    + "Damage Taken is the unit's damage at the click, after the return.\n"
     + "The unit keeps the level it had before it died, Crusade's included.\n"
     + '+1 melee, ranged, thrown, breath and gaze strength.\n'
     + '+1 defense and +10% To hit.\n'
@@ -1198,7 +1194,7 @@ const COM1_DESCRIPTIONS = Object.freeze({
     + '+1 resistance.' },
   eternalNight: { tooltip: 'Applies Darkness (see Darkness tooltip).\n'
     + 'Does not stack with Darkness.\n'
-    + 'Units of the other army, other than Death units: −1 resistance.' },
+    + 'Non-Death units of the other army: −1 resistance.' },
   enchantment_holyBonus: { tooltip: 'The strongest Holy Bonus among the other units of this army\n'
     + '(see Holy bonus tooltip).' },
   enchantment_resistanceToAll: { tooltip: 'The strongest Resistance to All or Prayermaster among '
@@ -1214,12 +1210,12 @@ const COM1_DESCRIPTIONS = Object.freeze({
   nodeAura: { tooltip: "Units of the node's realm: +2 melee (even without a melee attack),\n"
     + 'ranged, thrown, breath and gaze strength, +2 defense and +2 resistance.' },
   chaosSurge: { tooltip: 'The number of wizards holding Chaos Surge, N. With N above 0, Chaos\n'
-    + 'units get +N+2 melee, +N+1 ranged, thrown, breath and gaze strength,\n'
-    + 'and +N+1 resistance.' },
+    + 'units get +(N+2) melee, +(N+1) ranged, thrown, breath and gaze\n'
+    + 'strength, and +(N+1) resistance.' },
   eternalNightOthers: { tooltip: "Wizards other than the two armies' owners that hold Eternal "
     + 'Night.\nApplies Darkness (see Darkness tooltip) when above 0.\n'
     + 'Does not stack with Darkness.\n'
-    + 'Each holder: −1 resistance for every unit other than Death units.' },
+    + 'Non-Death units: −1 resistance per holder.' },
   badMoon: { tooltip: 'All units: −2 resistance.' },
   natureConjunction: { tooltip: 'Fantastic units other than Death units: +2 defense and +2 '
     + 'resistance.' },
@@ -1413,8 +1409,7 @@ const COM2_DARKNESS_TWICE_LINES = 'Applies Darkness (see Darkness tooltip); Deat
   + 'except to resistance.\n'
   + 'Does not stack with Darkness.';
 const COM2_SPELL_WARD_TOOLTIP = realm => `${realm} units of both armies: −20% To hit, −3 defense `
-  + `and −3 resistance.\n${COM2_TOHIT_FLOOR_LINE}\n`
-  + `Not modeled: Spell Ward's counter of ${realm} spells cast in the combat.`;
+  + `and −3 resistance.\n${COM2_TOHIT_FLOOR_LINE}`;
 const COM2_DESCRIPTIONS = Object.freeze({
   // The gazes, made in `PerformMeleeAttack` alone, the attacker's and then the target's back at
   // it ($005B3757..$005B396B); a Death or Stoning Gaze has no strength, and its kills are
@@ -1496,8 +1491,8 @@ const COM2_DESCRIPTIONS = Object.freeze({
   stoningImmunity: { tooltip: 'Blocks Stoning Gaze and Stoning Touch.' },
   illusion: { tooltip: "The target has defense 0 against the unit's attacks." },
   // Supernatural: `Round(hits * SupernaturalRatio / 100)`, 34, below 80 defense ($005B3075).
-  supernatural: { tooltip: 'Each attacking figure deals at least 34% of its hits as damage, '
-    + 'rounded,\nunless the target has 80 or more defense against the attack.\n'
+  supernatural: { tooltip: 'Each attacking figure deals at least 34% of its hits scored, rounded '
+    + 'to\nnearest, unless the target has 80 or more defense against the attack.\n'
     + COM2_RIDER_DELIVERY_LINE },
   illusionImmunity: { tooltip: "Blocks Illusion.\nThe unit's attacks ignore Invisibility and "
     + 'Blur, and it can make ranged\nattacks through Wall of Darkness.\n'
@@ -1530,7 +1525,7 @@ const COM2_DESCRIPTIONS = Object.freeze({
   caster: { tooltip: 'The unit has mana (see Supreme Light tooltip).' },
   // Sailing in a stated city refuses the matchup (CLAUDE.md, *Deliberate deviations*).
   sailing: { tooltip: "Can take part in water combat.\nWith no city, either unit's Sailing "
-    + 'makes the combat a water combat.\nWith a city, the matchup is refused.' },
+    + 'makes the combat a water combat.\nWith a city, the matchup is considered invalid.' },
   transport: { tooltip: 'Takes no part in combat on land unless it flies.\nOn water, '
     + 'a flying transport lets every unit of its army take part.' },
   // `Meleeattackvalid`'s intact-wall refusal no click meets, since the gate's square admits the
@@ -1564,8 +1559,8 @@ const COM2_DESCRIPTIONS = Object.freeze({
   holyArmor: { tooltip: `${COM2_GROUP15_TARGETS_LINE}\n`
     + '+2 defense; a unit with more than 5 defense gets +10% To block instead.' },
   invulnerability: { grants: ['weaponImmunity'],
-    tooltipAfter: 'Damage from each attacking figure is reduced by 2 after defense,\n'
-      + 'and by 2 again for each further figure the damage carries into.\n'
+    tooltipAfter: "Each attacking figure deals 2 less damage to each of the unit's figures\n"
+      + 'it reaches.\n'
       + 'Immolation and Wall of Fire deal 2 less to each figure.' },
   ironSkin: { tooltip: '+5 defense.' },
   lionheart: { tooltip: '+3 melee, missile and boulder strength.\n+3 resistance.\n'
@@ -1596,7 +1591,7 @@ const COM2_DESCRIPTIONS = Object.freeze({
   // Discipline's tiers read the calculated level ($0059EE9A..$0059F328); the card states the
   // layer it was cast in (CLAUDE.md, *Rulings*).
   discipline: { tooltip: `${COM2_GROUP15_TARGETS_LINE}\n`
-    + '+1 defense; Regular and above, +2 defense.\n'
+    + '+1 defense, or +2 at Regular and above.\n'
     + 'Veteran and above: +1 melee, missile and boulder strength.\n'
     + 'Cast in combat, Elite and above: grants Negate First Strike (see ability\n'
     + 'tooltip).' },
@@ -1638,13 +1633,11 @@ const COM2_DESCRIPTIONS = Object.freeze({
   // ($005CD41B..$005CD4C1), each followed by the recalculation's blocks.
   raiseDead: { tooltip: 'Valid targets: normal units.\n'
     + 'The unit died earlier in the combat and was returned.\n'
-    + "Damage Taken is the unit's damage at the click, after the return.\n"
     + 'The unit becomes Fantastic, of no realm.\n'
     + 'The unit cannot heal naturally (see No Healing tooltip).\n'
     + 'It keeps only the enchantments that can be cast in combat.' },
   animated: { tooltip: 'Valid targets: units that are not undead or Combat Summoned.\n'
     + 'The unit died earlier in the combat and returns undead: a Fantastic Death\nunit.\n'
-    + "Damage Taken is the unit's damage at the click, after the return.\n"
     + '+1 melee, ranged, thrown and breath strength.\n'
     + '+1 defense and +10% To hit.\n'
     + 'Grants Weapon Immunity, Death Immunity, Illusion Immunity and No Healing\n'
@@ -1680,8 +1673,7 @@ const COM2_DESCRIPTIONS = Object.freeze({
   massInvisibility: { grants: ['invisibility'] },
   // The destroyed web of the Webbed control (state_destroyed_web, native/caster/requests.c),
   // cast after the combat entry's participation test.
-  webbed: { tooltip: 'Web landed and its web has since been destroyed: the unit cannot fly,\n'
-    + 'but can still take part in water combat.' },
+  webbed: { tooltip: 'The unit cannot fly, but can still take part in water combat.' },
   blackPrayer: { tooltip: '−1 melee, ranged, thrown and breath strength.\n'
     + '−1 defense and −2 resistance.' },
   terror: { tooltip: `−10% To hit.\n${COM2_TOHIT_FLOOR_LINE}` },
@@ -1723,7 +1715,7 @@ const COM2_DESCRIPTIONS = Object.freeze({
   guardian: { tooltip: 'When this army defends its city: +10% To hit, +10% To block and\n'
     + '+1 resistance.' },
   eternalNight: { tooltip: `${COM2_DARKNESS_TWICE_LINES}\n`
-    + 'Units of the other army, other than Death units: −1 resistance.' },
+    + 'Non-Death units of the other army: −1 resistance.' },
   rulerOfUnderworld: { grants: ['wraithForm'],
     tooltipAfter: "The other army's Magic, Mithril and Adamantium weapons are not magical\n"
     + 'weapons; their To hit and strength bonuses remain.' },
@@ -1758,14 +1750,15 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + 'Units of its realm: +2 melee, ranged and breath strength, +2 defense and\n'
     + '+2 resistance.' },
   chaosSurge: { tooltip: 'The number of wizards holding Chaos Surge, N. With N above 0, Chaos\n'
-    + 'units get +N+2 melee, +N+1 ranged and breath strength, and +N+1\nresistance.' },
+    + 'units get +(N+2) melee, +(N+1) ranged and breath strength, and +(N+1)\n'
+    + 'resistance.' },
   blazingEyes: { tooltip: 'The number of wizards holding Blazing Eyes, N. With N above 0, '
-    + 'Chaos\nunits get a strength N+2 Doom Gaze, or +N to the Doom Gaze they have.' },
+    + 'Chaos\nunits get a strength-(N+2) Doom Gaze, or +N to the Doom Gaze they have.' },
   eternalNightOthers: { tooltip: "The number of wizards other than the two armies' owners "
     + 'holding Eternal\nNight. Above 0, it applies Darkness (see Darkness tooltip); Death '
     + 'units get\nits bonus twice, except to resistance.\n'
     + 'Does not stack with Darkness.\n'
-    + 'Each holder: −1 resistance for every unit other than Death units.' },
+    + 'Non-Death units: −1 resistance per holder.' },
   rulerOfUnderworldOther: { tooltip: "A wizard other than the two armies' owners holds Ruler of "
     + 'Underworld.\nMagic, Mithril and Adamantium weapons are not magical weapons; their\n'
     + 'To hit and strength bonuses remain.' },
@@ -1786,8 +1779,8 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + 'inside.' },
   heavenlyLight: { tooltip: "Units of the city's army: +1 melee and ranged strength, +1 defense "
     + 'and\n+1 resistance.\n'
-    + 'Normal non-hero units with Normal weapons: +10% To hit for melee, thrown,\n'
-    + 'missile and boulder attacks.\n'
+    + 'Normal units with Normal weapons: +10% To hit for melee, thrown, missile\n'
+    + 'and boulder attacks.\n'
     + 'Gives magical weapons.\n'
     + "Also stands for a node melded by the defenders' Guardian Spirit: same\n"
     + 'bonus, and the combat counts as a city combat.' },

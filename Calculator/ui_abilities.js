@@ -1190,9 +1190,8 @@ const CARD_ROW_TOOLTIPS = Object.freeze({
       + 'with every attack.',
     cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131, com2: null },
   ToHitGen: { mom131: 'The chance per die to score a hit with thrown, breath and gaze attacks.',
-    cp160: 'The chance per die to score a hit before each attack adds its own bonus:\n'
-      + 'melee attacks use To hit, melee, and ranged, thrown, breath and gaze\n'
-      + 'attacks use To hit, ranged.',
+    cp160: "The chance per die to score a hit, before each attack's own bonus (see\n"
+      + 'To hit, melee and To hit, ranged).',
     com1: CARD_ROW_CP160, com2: null },
   ToHitMelee: { mom131: 'The chance per die to score a hit with melee attacks.',
     cp160: CARD_ROW_MOM131, com1: CARD_ROW_MOM131, com2: null },
@@ -1205,7 +1204,7 @@ const CARD_ROW_TOOLTIPS = Object.freeze({
     com1: 'The chance per defense die to block a hit, for the first 15 dice;\n'
       + 'each further die blocks at 30%.',
     com2: 'The chance per defense die to block a hit, for the first 15 dice;\n'
-      + 'each further die blocks at 30%, or at that chance where it is lower.' },
+      + 'each further die blocks at no more than 30%.' },
   ToBlkBonus: { mom131: null, cp160: null, com1: null,
     com2: "The unit type's To block, added to the 30% chance per defense die\n"
       + 'to block a hit.' },
