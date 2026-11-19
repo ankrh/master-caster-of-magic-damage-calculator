@@ -1712,11 +1712,11 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + 'Blur, Invisibility and Invulnerability do not reduce that damage.\n'
     + 'Resistance checks against the unit are made as usual.\n'
     + 'The unit loses Flying.' },
-  shatter: { tooltip: 'Valid targets: normal units not made undead or Fantastic, with\n'
-    + 'resistance < 12.\nMelee, ranged, thrown and breath strength above 1 becomes 1.' },
+  shatter: { tooltip: 'Valid targets: normal units with resistance < 12.\n'
+    + 'Melee, ranged, thrown and breath strength above 1 becomes 1.' },
   // Mislead's Misfortune aura (kind 10) on its own army's units on its square.
-  mislead: { tooltip: 'Valid targets: normal units not made undead or Fantastic, with\n'
-    + 'resistance < 10.\n−1 melee and ranged strength, −1 defense and −1 resistance.' },
+  mislead: { tooltip: 'Valid targets: normal units with resistance < 10.\n'
+    + '−1 melee and ranged strength, −1 defense and −1 resistance.' },
 
   holyArms: { tooltipBefore: COM2_GROUP15_TARGETS_LINE, grants: ['holyWeapon'] },
   charmOfLife: { tooltip: '+25% HP, rounded down; at least +1 HP.' },
