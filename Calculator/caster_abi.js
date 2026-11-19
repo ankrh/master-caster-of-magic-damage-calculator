@@ -611,9 +611,10 @@ const CASTER_NATIVE_CARD_RESULT = (() => {
 // the plan's status (CLICK_REFUSED or CLICK_ADMITTED; 0 before the plan is made), a refused plan's
 // site and an admitted one's ranged flag; then the status of the exact solve of the means, and
 // where it stops at the deadline or at memory, of the sample and of the means over its bank, each
-// MATRIX_NOT_RUN until its call returns (NATIVE_STATUS.solve); and each side's mean net HP loss and
-// HP at the start of the attack where the last of those is SOLVE_OK. MATRIX_BATCH_CAP is the
-// area's cells.
+// MATRIX_NOT_RUN until its call returns (NATIVE_STATUS.solve); the milliseconds on the module's
+// clock (`frontier_clock_now`) of the exact solve and of the sample with the means over its bank,
+// each 0 until its calls return; and each side's mean net HP loss and HP at the start of the
+// attack where the last of those is SOLVE_OK. MATRIX_BATCH_CAP is the area's cells.
 const CASTER_NATIVE_MATRIX_INDEX = Object.freeze({ MATRIX_BATCH_CAP: 256, MATRIX_NOT_RUN: -1 });
 const CASTER_NATIVE_MATRIX_CELL = (() => {
   const field = (name, type, about, count = null) => nativeField(name, type, { about, count });
@@ -629,6 +630,8 @@ const CASTER_NATIVE_MATRIX_CELL = (() => {
     field('sample_status', 'int32', 'the sample\'s status'),
     field('means_status', 'int32', 'the status of the means over the sampled bank'),
     field('seed', 'uint32', 'the sample\'s seed'),
+    field('solve_ms', 'float64', 'the exact solve\'s milliseconds'),
+    field('sample_ms', 'float64', 'the milliseconds of the sample and the means over its bank'),
     field('start_hp', 'int32', 'each side\'s HP at the start of the attack', 2),
     field('mean', 'float64', 'each side\'s mean net HP loss', 2),
   ] });

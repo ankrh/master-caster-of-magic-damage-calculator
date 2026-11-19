@@ -3,7 +3,7 @@
 #include "common/native_abi.h"
 
 // The fingerprint of the declarations (DOS_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x73702EA7u
+#define NATIVE_FINGERPRINT 0xB8C73C49u
 
 // The engine constants (DOS_NATIVE_FLAGS, DOS_NATIVE_VALUES).
 #define UE_BLACK_CHANNELS 0x0010u
@@ -466,6 +466,8 @@ _Static_assert(__builtin_offsetof(NativeCellResult,sample_seed)==92,"NativeCellR
 #define MATRIX_NOT_RUN (-2)
 
 typedef struct {
+  double solve_ms;                       // the exact solve's milliseconds
+  double sample_ms;                      // the sample's milliseconds
   NativeCellResult result;               // the cell result the cell's calls left
   int32_t attacker;                      // the attacker row's NativeUnit in the input region
   int32_t defender;                      // the defender row's NativeUnit in the input region
@@ -473,13 +475,15 @@ typedef struct {
   int32_t solve;                         // the exact solve's status
   int32_t sampled;                       // 1 once the plan is sampled
 } MatrixCell;
-_Static_assert(sizeof(MatrixCell)==120,"MatrixCell size");
-_Static_assert(__builtin_offsetof(MatrixCell,result)==0,"MatrixCell.result");
-_Static_assert(__builtin_offsetof(MatrixCell,attacker)==96,"MatrixCell.attacker");
-_Static_assert(__builtin_offsetof(MatrixCell,defender)==100,"MatrixCell.defender");
-_Static_assert(__builtin_offsetof(MatrixCell,pair)==104,"MatrixCell.pair");
-_Static_assert(__builtin_offsetof(MatrixCell,solve)==108,"MatrixCell.solve");
-_Static_assert(__builtin_offsetof(MatrixCell,sampled)==112,"MatrixCell.sampled");
+_Static_assert(sizeof(MatrixCell)==136,"MatrixCell size");
+_Static_assert(__builtin_offsetof(MatrixCell,solve_ms)==0,"MatrixCell.solve_ms");
+_Static_assert(__builtin_offsetof(MatrixCell,sample_ms)==8,"MatrixCell.sample_ms");
+_Static_assert(__builtin_offsetof(MatrixCell,result)==16,"MatrixCell.result");
+_Static_assert(__builtin_offsetof(MatrixCell,attacker)==112,"MatrixCell.attacker");
+_Static_assert(__builtin_offsetof(MatrixCell,defender)==116,"MatrixCell.defender");
+_Static_assert(__builtin_offsetof(MatrixCell,pair)==120,"MatrixCell.pair");
+_Static_assert(__builtin_offsetof(MatrixCell,solve)==124,"MatrixCell.solve");
+_Static_assert(__builtin_offsetof(MatrixCell,sampled)==128,"MatrixCell.sampled");
 
 // The card result's metrics (DOS_NATIVE_CARD_METRICS), phases (DOS_NATIVE_CARD_PHASES)
 // and riders (DOS_NATIVE_CARD_RIDERS).

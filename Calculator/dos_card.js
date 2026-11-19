@@ -84,7 +84,7 @@ function dosNativeMatrixLoad(wasm, image) {
 // Each MatrixCell member's offset in its cell, by path; every member is 4- or 8-aligned. The
 // cell result's admission member, which a refused cell's statement reads.
 const DOS_MATRIX_CELL_AT = Object.freeze(Object.fromEntries(['attacker', 'defender', 'pair',
-  'solve', 'sampled', 'result.cap', 'result.mean', 'result.admission',
+  'solve', 'sampled', 'solve_ms', 'sample_ms', 'result.cap', 'result.mean', 'result.admission',
   'result.admission.click.ranged']
   .map(path => [path, nativeMemberAt(DOS_NATIVE_MATRIX_CELL, path).offset])));
 const DOS_MATRIX_CELL_ADMISSION = nativeMemberAt(DOS_NATIVE_MATRIX_CELL, 'result.admission').member;
@@ -142,8 +142,10 @@ function dosNativeMatrixCells(wasm, transport, pairs, context, { isRanged, exact
 // The outcome of the batch cell at word `cell` of the views `views` of the batch area at `base`
 // (MatrixCell), which halted with `halt` where not null. A refused pair is its statement
 // (dosClickOutcome), `{ refusal }` or `{ invalid }`. An admitted click is
-// `{ means, caps, sampled }`: each side's mean net HP loss and its remaining HP at the click. Any
-// other status, and a halt, is the cell's `{ error }`.
+// `{ means, caps, sampled, solveStatus, solveMs, sampleMs }`: each side's mean net HP loss and its
+// remaining HP at the click, whether it was sampled, the exact solve's status by name, and the
+// milliseconds of the solve and of the sample (0 where not sampled). Any other status, and a halt,
+// is the cell's `{ error }`.
 function dosMatrixCellOutcome(wasm, { int32, float64, data }, base, cell, halt, context,
   isRanged) {
   const { pair: PAIR, solve: SOLVE } = NATIVE_STATUS;
@@ -172,12 +174,14 @@ function dosMatrixCellOutcome(wasm, { int32, float64, data }, base, cell, halt, 
     const mean = cell / 2 + at['result.mean'] / 8;
     const means = () => [float64[mean], float64[mean + 1]];
     const solve = word('solve');
-    if (solve === SOLVE.OK) return { means: means(), caps, sampled: false };
+    const timings = () => ({ solveStatus: Object.keys(SOLVE).find(key => SOLVE[key] === solve),
+      solveMs: float64[cell / 2 + at.solve_ms / 8], sampleMs: float64[cell / 2 + at.sample_ms / 8] });
+    if (solve === SOLVE.OK) return { means: means(), caps, sampled: false, ...timings() };
     if (solve !== SOLVE.CAPACITY && solve !== SOLVE.DEADLINE) {
       throw new Error('Unexpected native solve status '+solve);
     }
     if (word('sampled') !== 1) throw new Error('Native matrix: a stopped cell was not sampled.');
-    return { means: means(), caps, sampled: true };
+    return { means: means(), caps, sampled: true, ...timings() };
   } catch (error) {
     return { error: error.message };
   }

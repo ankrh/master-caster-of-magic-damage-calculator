@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x64289CB6u
+#define NATIVE_FINGERPRINT 0xDEB896B2u
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_FAMILY_END = 13 };
@@ -4723,6 +4723,8 @@ _Static_assert(__builtin_offsetof(CasterCardResult,dist_bins)==12072,"CasterCard
 #define MATRIX_NOT_RUN (-1)
 
 typedef struct {
+  double solve_ms;                       // the exact solve's milliseconds
+  double sample_ms;                      // the milliseconds of the sample and the means over its bank
   double mean[2];                        // each side's mean net HP loss
   int32_t attacker;                      // the attacker row's engine state in the input region
   int32_t defender;                      // the defender row's engine state in the input region
@@ -4737,17 +4739,19 @@ typedef struct {
   uint32_t seed;                         // the sample's seed
   int32_t start_hp[2];                   // each side's HP at the start of the attack
 } CasterMatrixCell;
-_Static_assert(sizeof(CasterMatrixCell)==72,"CasterMatrixCell size");
-_Static_assert(__builtin_offsetof(CasterMatrixCell,mean)==0,"CasterMatrixCell.mean");
-_Static_assert(__builtin_offsetof(CasterMatrixCell,attacker)==16,"CasterMatrixCell.attacker");
-_Static_assert(__builtin_offsetof(CasterMatrixCell,defender)==20,"CasterMatrixCell.defender");
-_Static_assert(__builtin_offsetof(CasterMatrixCell,attacker_key)==24,"CasterMatrixCell.attacker_key");
-_Static_assert(__builtin_offsetof(CasterMatrixCell,defender_key)==28,"CasterMatrixCell.defender_key");
-_Static_assert(__builtin_offsetof(CasterMatrixCell,plan)==32,"CasterMatrixCell.plan");
-_Static_assert(__builtin_offsetof(CasterMatrixCell,refusal_site)==36,"CasterMatrixCell.refusal_site");
-_Static_assert(__builtin_offsetof(CasterMatrixCell,ranged)==40,"CasterMatrixCell.ranged");
-_Static_assert(__builtin_offsetof(CasterMatrixCell,solve)==44,"CasterMatrixCell.solve");
-_Static_assert(__builtin_offsetof(CasterMatrixCell,sample_status)==48,"CasterMatrixCell.sample_status");
-_Static_assert(__builtin_offsetof(CasterMatrixCell,means_status)==52,"CasterMatrixCell.means_status");
-_Static_assert(__builtin_offsetof(CasterMatrixCell,seed)==56,"CasterMatrixCell.seed");
-_Static_assert(__builtin_offsetof(CasterMatrixCell,start_hp)==60,"CasterMatrixCell.start_hp");
+_Static_assert(sizeof(CasterMatrixCell)==88,"CasterMatrixCell size");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,solve_ms)==0,"CasterMatrixCell.solve_ms");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,sample_ms)==8,"CasterMatrixCell.sample_ms");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,mean)==16,"CasterMatrixCell.mean");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,attacker)==32,"CasterMatrixCell.attacker");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,defender)==36,"CasterMatrixCell.defender");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,attacker_key)==40,"CasterMatrixCell.attacker_key");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,defender_key)==44,"CasterMatrixCell.defender_key");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,plan)==48,"CasterMatrixCell.plan");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,refusal_site)==52,"CasterMatrixCell.refusal_site");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,ranged)==56,"CasterMatrixCell.ranged");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,solve)==60,"CasterMatrixCell.solve");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,sample_status)==64,"CasterMatrixCell.sample_status");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,means_status)==68,"CasterMatrixCell.means_status");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,seed)==72,"CasterMatrixCell.seed");
+_Static_assert(__builtin_offsetof(CasterMatrixCell,start_hp)==76,"CasterMatrixCell.start_hp");

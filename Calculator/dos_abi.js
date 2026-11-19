@@ -237,8 +237,9 @@ const DOS_NATIVE_CELL_RESULT = DOS_NATIVE_CELL_STRUCTS[3];
 // NativeUnits in the input region (`attacker`, `defender`). The module writes the rest as the cell
 // runs: the pair's status (`native_plan_pair`), the exact solve's (`native_plan_solve`) and
 // whether the plan was sampled (`native_plan_sample`), each MATRIX_NOT_RUN, a value no status
-// (NATIVE_STATUS) takes, until its call returns; and the cell result each call left (`result`).
-// MATRIX_BATCH_CAP is the area's cells.
+// (NATIVE_STATUS) takes, until its call returns; the milliseconds the solve's and the sample's
+// calls took on the module's clock (`frontier_clock_now`), each 0 until its call returns; and the
+// cell result each call left (`result`). MATRIX_BATCH_CAP is the area's cells.
 const DOS_NATIVE_MATRIX_INDEX = Object.freeze({ MATRIX_BATCH_CAP: 256, MATRIX_NOT_RUN: -2 });
 const DOS_NATIVE_MATRIX_CELL = nativeLayout({ name: 'MatrixCell', members: [
   nativeField('attacker', 'int32', { about: 'the attacker row\'s NativeUnit in the input region' }),
@@ -246,6 +247,8 @@ const DOS_NATIVE_MATRIX_CELL = nativeLayout({ name: 'MatrixCell', members: [
   nativeField('pair', 'int32', { about: 'the pair\'s status, PAIR_*' }),
   nativeField('solve', 'int32', { about: 'the exact solve\'s status' }),
   nativeField('sampled', 'int32', { about: '1 once the plan is sampled' }),
+  nativeField('solve_ms', 'float64', { about: 'the exact solve\'s milliseconds' }),
+  nativeField('sample_ms', 'float64', { about: 'the sample\'s milliseconds' }),
   nativeStructMember('result', DOS_NATIVE_CELL_RESULT, 'the cell result the cell\'s calls left'),
 ] });
 

@@ -604,7 +604,9 @@ function casterNativeMatrixCells(wasm, matrix, pairs, context, { isRanged, exact
 // The outcome of the batch cell at word `cell` of the views `int32` and `float64` of the batch
 // area (CasterMatrixCell), which halted with `halt` where not null. A refused click is its
 // statement (casterClickOutcome), `{ refusal }` or `{ invalid }`. An admitted click is
-// `{ means, caps, sampled }`: each side's mean net HP loss and its HP at the start of the attack.
+// `{ means, caps, sampled, solveStatus, solveMs, sampleMs }`: each side's mean net HP loss and its
+// HP at the start of the attack, whether it was sampled, the exact solve's status by name, and the
+// milliseconds of the solve and of the sample with the means over its bank (0 where not sampled).
 // A support gap the module reaches, or a native gap, is `{ unsupported }`; any other halt, and any
 // other status, is the cell's `{ error }`.
 function casterMatrixCellOutcome(int32, float64, cell, halt, isRanged) {
@@ -622,7 +624,8 @@ function casterMatrixCellOutcome(int32, float64, cell, halt, isRanged) {
     if (!!word('ranged') !== isRanged) {
       throw new Error(`Caster matrix: the module admitted a ${isRanged ? 'melee' : 'ranged'} click.`);
     }
-    let status = word('solve');
+    const solve = word('solve');
+    let status = solve;
     const sampled = status === SOLVE.DEADLINE || status === SOLVE.CAPACITY;
     if (sampled) {
       status = word('sample_status');
@@ -636,7 +639,8 @@ function casterMatrixCellOutcome(int32, float64, cell, halt, isRanged) {
     const mean = cell / 2 + at.mean / 8;
     const startHp = cell + at.start_hp / 4;
     return { means: [float64[mean], float64[mean + 1]], caps: [int32[startHp], int32[startHp + 1]],
-      sampled };
+      sampled, solveStatus: Object.keys(SOLVE).find(key => SOLVE[key] === solve),
+      solveMs: float64[cell / 2 + at.solve_ms / 8], sampleMs: float64[cell / 2 + at.sample_ms / 8] };
   } catch (error) {
     return error.combatSupportGap ? { unsupported: [error.message] } : { error: error.message };
   }

@@ -30,7 +30,8 @@ static uint32_t click_matrix_seed(const CasterMatrixCell *c,int32_t ranged,int32
 // of that kind solved exactly within `timeout` milliseconds of the solve's start, a negative
 // `timeout` none (native_click_solve_means); where the solve stops at the deadline or at memory,
 // the plan sampled `samples` times from the cell's seed (native_click_sample) and the means taken
-// over the sampled bank (native_click_means).
+// over the sampled bank (native_click_means). The cell records the milliseconds on the module's
+// clock (frontier_clock_now) of the solve, and of the sample with the means over its bank.
 static void click_matrix_cell(CasterMatrixCell *c,int32_t ranged,int32_t distance,double timeout,
   int32_t samples){
   c->plan=CLICK_NONE;
@@ -38,6 +39,7 @@ static void click_matrix_cell(CasterMatrixCell *c,int32_t ranged,int32_t distanc
   c->ranged=0;
   c->solve=c->sample_status=c->means_status=MATRIX_NOT_RUN;
   c->seed=0;
+  c->solve_ms=c->sample_ms=0;
   for(int side=0;side<2;side++){c->start_hp[side]=0;c->mean[side]=0;}
   native_click_keep_input(0,c->attacker);
   native_click_keep_input(1,c->defender);
@@ -46,12 +48,15 @@ static void click_matrix_cell(CasterMatrixCell *c,int32_t ranged,int32_t distanc
   if(c->plan!=CLICK_ADMITTED)return;
   c->ranged=native_click_ranged();
   if((c->ranged!=0)!=(ranged!=0))return;
-  int32_t status=c->solve=native_click_solve_means(timeout<0?-1:frontier_clock_now()+timeout);
+  const double solve_start=frontier_clock_now();
+  int32_t status=c->solve=native_click_solve_means(timeout<0?-1:solve_start+timeout);
+  c->solve_ms=frontier_clock_now()-solve_start;
   if(status==SOLVE_DEADLINE||status==SOLVE_CAPACITY){
     c->seed=click_matrix_seed(c,ranged,distance);
+    const double sample_start=frontier_clock_now();
     status=c->sample_status=native_click_sample(samples,c->seed);
-    if(status!=SOLVE_OK)return;
-    status=c->means_status=native_click_means();
+    if(status==SOLVE_OK)status=c->means_status=native_click_means();
+    c->sample_ms=frontier_clock_now()-sample_start;
   }
   if(status!=SOLVE_OK)return;
   for(int side=0;side<2;side++){

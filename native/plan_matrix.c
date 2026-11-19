@@ -18,19 +18,25 @@ int32_t native_plan_matrix_at(void){return plan_matrix_at;}
 // plan of the kind of attack `ranged` states solved exactly within `timeout` milliseconds of the
 // solve's start, a negative `timeout` none (native_plan_solve); and where the solve stops at the
 // deadline or at memory, the plan sampled `samples` times (native_plan_sample). The cell result
-// each call leaves is copied to the cell as it returns.
+// each call leaves is copied to the cell as it returns, and the solve's and the sample's
+// milliseconds on the module's clock (frontier_clock_now).
 static void plan_matrix_cell(MatrixCell *c,int32_t context,int32_t ranged,double timeout,
   int32_t samples){
   c->pair=c->solve=c->sampled=MATRIX_NOT_RUN;
+  c->solve_ms=c->sample_ms=0;
   c->result=(NativeCellResult){0};
   c->pair=native_plan_pair(c->attacker,c->defender,context);
   c->result=native_cell;
   if(c->pair!=PAIR_ADMITTED)return;
   if((native_cell.admission.click.ranged!=0)!=(ranged!=0))return;
-  c->solve=native_plan_solve(timeout<0?-1:frontier_clock_now()+timeout);
+  const double solve_start=frontier_clock_now();
+  c->solve=native_plan_solve(timeout<0?-1:solve_start+timeout);
+  c->solve_ms=frontier_clock_now()-solve_start;
   c->result=native_cell;
   if(c->solve!=SOLVE_CAPACITY&&c->solve!=SOLVE_DEADLINE)return;
+  const double sample_start=frontier_clock_now();
   native_plan_sample(samples);
+  c->sample_ms=frontier_clock_now()-sample_start;
   c->sampled=1;
   c->result=native_cell;
 }

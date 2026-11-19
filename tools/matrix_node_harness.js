@@ -106,7 +106,7 @@ const TRACE_HOOK = `
   // returned, the halted one included, the pair status and the admission's words in its layout's
   // order, and for an admitted pair the ranged flag and the caps; the solve status where the solve
   // returned, and the means a SOLVE_OK leaves; and for a sampled cell the sample count, seed and
-  // sampled means.
+  // sampled means. The cell's solve and sample milliseconds are not traced.
   const leaves = value => typeof value === 'number' ? [value]
     : (Array.isArray(value) ? value : Object.values(value)).flatMap(leaves);
   const dosExports = raw => {
@@ -149,7 +149,8 @@ const TRACE_HOOK = `
   // ran, the halted one included, the plan status, the refusal site of a refused plan and the
   // ranged flag of an admitted one, the solve status, and the means and start-HP caps a SOLVE_OK
   // of the solve or of the means over the sampled bank leaves; for a sampled cell, the sample
-  // count, seed and status. A fact is recorded where its call returned (MATRIX_NOT_RUN).
+  // count, seed and status. A fact is recorded where its call returned (MATRIX_NOT_RUN). The cell's
+  // solve and sample milliseconds are not traced.
   const casterExports = raw => {
     const exports = { ...raw };
     const { OK } = NATIVE_STATUS.solve;
