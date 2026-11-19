@@ -582,8 +582,7 @@ function formatTraceValue(value, trace) {
 // record's level (`open`, casterStatChains), on the hero ranks' ladder or the normal units'. A
 // local level past the ladder's top (Crusade's increment) is named by its number, and so is an
 // open level past it, counted from Recruit's 1.
-const NORMAL_LEVEL_NAMES = Object.freeze(['Recruit',
-  ...CARD_LEVEL_OPTIONS.slice(1).map(([, label]) => label)]);
+const NORMAL_LEVEL_NAMES = Object.freeze(CARD_LEVEL_OPTIONS.map(([, label]) => label));
 function chainLevelName(level) {
   const ladder = level.hero ? DOS_HERO_RANKS.map(rank => rank.label) : NORMAL_LEVEL_NAMES;
   if (level.local && level.value >= ladder.length) return `Level ${level.value}`;

@@ -336,7 +336,7 @@ function populateSpecialUnitOptions(prefix, version, preferred) {
 // retires before it gets here (`migrateRetiredLevel`, `card_state.js`).
 function populateLevelOptions(prefix, version, value) {
   const select = document.getElementById(prefix + 'Level');
-  const options = cardLevelOptions(version);
+  const options = cardLevelOptions();
   if (!options.some(([option]) => option === value)) {
     throw new Error(`populateLevelOptions: #${prefix}Level='${value}' is not a level ${version} `
       + `offers (${options.map(([option]) => option).join(', ')}).`);

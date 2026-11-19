@@ -529,7 +529,7 @@ function dosTranslateCard(state, table, version, side) {
       throw new Error(`Preparation: side ${side} states level ${JSON.stringify(state.level)}, `
         + `which is none of ${Object.keys(table.level).join(', ')}.`);
     }
-    const [, label] = cardLevelOptions(version).find(([value]) => value === state.level);
+    const [, label] = cardLevelOptions().find(([value]) => value === state.level);
     unsupported(`Level ${label} is not ported for this version yet`);
   }
   if (!(state.weapon in table.weapon)) {
