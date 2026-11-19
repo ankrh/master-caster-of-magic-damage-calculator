@@ -505,7 +505,7 @@ function casterTranslateCard(state, version, side) {
       continue;
     }
     if (row.kind === 'receivedBonus') {
-      const def = abilityUiDefs().find(entry => cardStateAbilityUiKey(entry) === row.key);
+      const def = casterAbilityUiDef(row.key);
       const value = numberControlEntry(abilityNumberRange(def), state.abilities[row.key]);
       if (value === null) {
         throw new Error(`Preparation: side ${side} ${row.label} `
@@ -547,10 +547,24 @@ function casterRequestSource(requests) {
       combat: false, drawn: 0 }))] };
 }
 
+// The ability or enchantment def (abilityUiDefs, built once) whose control key
+// (cardStateAbilityUiKey) is `key`, the first where several share it; undefined where none does.
+let casterAbilityUiDefsByKey = null;
+function casterAbilityUiDef(key) {
+  if (!casterAbilityUiDefsByKey) {
+    casterAbilityUiDefsByKey = new Map();
+    for (const def of abilityUiDefs()) {
+      const uiKey = cardStateAbilityUiKey(def);
+      if (!casterAbilityUiDefsByKey.has(uiKey)) casterAbilityUiDefsByKey.set(uiKey, def);
+    }
+  }
+  return casterAbilityUiDefsByKey.get(key);
+}
+
 // Whether the card or globals control `key` of `version` is marked in `values`: set to other than
 // its off value.
 function casterRequestMarked(values, key, version) {
-  const def = abilityUiDefs().find(entry => cardStateAbilityUiKey(entry) === key);
+  const def = casterAbilityUiDef(key);
   if (def) return key in values && values[key] !== versionGatedClearedValue(def, version);
   const row = globalField(key);
   const off = fieldOffValue(row);

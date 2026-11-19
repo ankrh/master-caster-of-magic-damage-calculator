@@ -40,7 +40,8 @@ function casterEngineStateReader(bytes) {
   };
 }
 
-// The module run of the preparation input `source` of `version`, traced or not: the bytes of the
+// The module run of the preparation input `source` of `version`, traced or not: the input's
+// packed bytes (`inputBytes`, casterNativePreparationBytes), the bytes of the
 // engine state it leaves (`stateBytes`, casterNativeEngineStateBytes), that state decoded
 // (casterNativeEngineState) unless `decode` is false, and, traced, its log and terms (nativeLog).
 // A halt throws its error (nativeCall); the engine state it leaves is then still `wasm`'s, which
@@ -56,7 +57,8 @@ function casterNativeRun(source, version, { trace = false, onHalt = null, decode
     throw error;
   }
   return { ...(decode ? { state: casterNativeEngineState(wasm) } : {}),
-    stateBytes: casterNativeEngineStateBytes(wasm), ...(trace ? nativeLog(wasm) : {}) };
+    inputBytes: bytes, stateBytes: casterNativeEngineStateBytes(wasm),
+    ...(trace ? nativeLog(wasm) : {}) };
 }
 
 // The reason a Combat Summoned card's summon could not be cast, by the address of the placement
@@ -148,7 +150,7 @@ function casterMatrixUnit(state, side, context) {
   }
   if (invalid.length) return { supported: false, unsupported: [], invalid };
   return casterPackedUnit(run.stateBytes, read('Units', k, 'rangedtype'), read('Units', k, 'ranged'),
-    input.source);
+    run.inputBytes);
 }
 
 // --- The hover chains: the write log, read back per displayed stat ---

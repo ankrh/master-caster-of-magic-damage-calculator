@@ -166,16 +166,14 @@ tables and `call_add`.
 - Node and Chrome agree on preparation (each part within ~10%). Chrome's solve is 15–25% above
   Node's, and its keep (16 ms for 50,562 calls) is mostly the profiler's per-call timing, which
   Node's sampled 1 ms does not carry.
-- CoM2's preparation is mostly JS: its native run is 29%. `casterRequestMarked`
-  (`Calculator/caster_translate.js`) finds each key's def by a linear search of `abilityUiDefs()`,
-  and `casterPackedUnit` (`Calculator/caster_card.js`) packs the input a second time to hash its
-  key, which `casterNativeRun` has already packed.
+- CoM2's preparation is mostly JS: its native run is 29%. Since F916, `casterRequestMarked`
+  (`Calculator/caster_translate.js`) finds a key's def through a map, and `casterPackedUnit`
+  hashes the input bytes `casterNativeRun` packed. Measured 2026-11-19 on the page (run 2,
+  three runs each, alternated, under unrelated background load): prepare handler 728–746 ms summed
+  before, 490–538 after; preparation wall 174–187 before, 121–135 after.
 
-**Next change:** the preparation JS: a key-to-def map for `casterRequestMarked`, and the key hashed
-from the bytes `casterNativeRun` packs. Estimated from the profile: ~160 ms of 574 ms summed
-(~8% of worker CPU), ~35 ms of the page's ~130 ms preparation wall. It is JS only and moves no
-number. After it, the largest remaining part is still the kernel, where Phase 3 removes `call_add`
-and `call_clear` (~11% of worker CPU, estimated).
+**Next change:** the largest remaining part is the kernel, where Phase 3 removes `call_add` and
+`call_clear` (~11% of worker CPU, estimated).
 
 ## Validation
 
