@@ -13,7 +13,7 @@ console.log('Study log ' + filename);
 for (let repeat = 0; repeat < repeats; repeat++) {
   const ordered = repeat % 2 ? [...limits].reverse() : limits;
   for (const deadline of ordered) for (const settings of ['default', 'haste']) {
-    const run = spawnSync(process.execPath, [path.join(__dirname,'matrix_profile.js'), 'melee',settings,'cold'], {
+    const run = spawnSync(process.execPath, [path.join(__dirname,'matrix_profile.js'), 'mom_1.31','melee',settings,'cold'], {
       encoding:'utf8', windowsHide:true, maxBuffer:10*1024*1024,
       env:{...process.env,MATRIX_PROFILE_CELLS:'1',MATRIX_PROFILE_DEADLINE_MS:String(deadline)} });
     if (run.error || run.status !== 0) throw Error(run.error?.message || run.stdout + run.stderr);

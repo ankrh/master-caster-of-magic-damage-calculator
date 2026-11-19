@@ -136,8 +136,6 @@ already reduce to.
 
 ## Not part of this
 
-- `tools/matrix_profile.js` no longer runs (`stats is not defined` in its patched worker, even on
-  MoM 1.31), and it times only DOS exports.
 - Preparation: CoM2's costs ~4 times MoM 1.31's (540 against 135 ms summed). It has not been
   profiled since `90b64b16`.
 

@@ -24,7 +24,6 @@ Approved 2026-11-19 by the user in conversation. Measurements so far: `Reference
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F914** | Where a CoM2 matrix cell's time goes outside the `ApplyAttack` kernel (about a quarter of worker CPU after F911): the closing `RecalculateUnits`, record writes, the plan, the JS around each cell, and preparation, measured warm on the page and recorded in the design doc, with the next change it points to. No calculator change. Category: other. |
-| 2 | **F915** | `tools/matrix_profile.js` runs again or is retired: it fails with `stats is not defined` on every version and hooks only the DOS exports. Category: other. |
 
 ### Later: Warlord
 
