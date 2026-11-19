@@ -494,8 +494,9 @@ function writeCombatCategoryAttributes(summary, prefix, dists) {
 function renderCombatStateSummary(container, prefix, dists, version) {
   const values = Object.fromEntries(['regularDamage', 'undeadDamage', 'irreversibleDamage']
     .map(key => [key, expectedDamage(dists[key])]));
-  const modern = isModernVersion(version);
-  const categoryLabel = modern ? 'Irrecoverable' : 'Irreversible';
+  // The word each version's own manual and helptext use: MoM's Irreversible, Caster of Magic's
+  // Irrecoverable.
+  const categoryLabel = isMoMVersion(version) ? 'Irreversible' : 'Irrecoverable';
   const previous = container.querySelector('#' + prefix + 'CombatStateSummary');
   if (previous) previous.remove();
   const summary = document.createElement('div');

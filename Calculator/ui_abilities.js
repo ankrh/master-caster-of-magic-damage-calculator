@@ -1066,7 +1066,7 @@ const COM2_CONDITION_TOOLTIPS = Object.freeze({
     + 'Units made undead or Fantastic keep their level (except by Destiny).',
   Weapon: DOS_WEAPON_TABLE
     + 'All three give magical weapons.\n'
-    + 'To hit and strength: melee, thrown and physical ranged attacks only.\n'
+    + 'To hit and strength: melee, thrown, missile and boulder attacks only.\n'
     + 'Has no effect on Fantastic units.\n'
     + 'Units made undead or Fantastic keep their weapons.',
   Armor: 'Orihalcon: +1 resistance and +2 magical ranged strength.\n'
