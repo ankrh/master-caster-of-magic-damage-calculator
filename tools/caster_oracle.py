@@ -142,7 +142,7 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      unit of its own (a globals-frame combat enchantment states a target of its caster's side);
      in the other side's those its players cast; and in the click's those player 0 casts on
      another player's unit. Warlord: which half-turn holds the click is undecided (`TASKS.md`
-     F864), so no `CombatEndTurn` or `CETProcess` is run; the stated squares and enchantments and
+     F920), so no `CombatEndTurn` or `CETProcess` is run; the stated squares and enchantments and
      the combat requests, in that half-turn order, follow entry directly.
  11. Combat requests, each: `TargetIndex` (`[$70802C]^`) is the target and the casting player
      `[$7084BC]^` the caster wizard (`@Spells@MainCaster` $5C328C returns it when nonnegative);
@@ -1104,10 +1104,10 @@ class Oracle:
                 return 1
             return 0 if num(units[num(r['target'])].get('owner', 0)) == 0 else 2
 
-        # The `CombatEndTurn` calls before player 0's click, none for Warlord (F864).
+        # The `CombatEndTurn` calls before player 0's click, none for Warlord (TASKS.md F920).
         warlord = self.version == WARLORD
         if warlord:
-            self.trace.append('CONVENTION Warlord: no CombatEndTurn is run (TASKS.md F864)')
+            self.trace.append('CONVENTION Warlord: no CombatEndTurn is run (TASKS.md F920)')
         elif num(c['attacker']) == 0:
             self.end_turn(passes)
         self.stated_combat_state(c, units, slots)
