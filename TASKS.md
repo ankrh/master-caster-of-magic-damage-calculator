@@ -264,7 +264,7 @@ Retreat flags and the Raise/Animate Dead recount. Items:
   `NonMagic=True`), joined to the base combat flag F465.a.1's hook reads (C13.c). The request is
   refused on a Fantastic unit (user, 2026-11-20, control-set D9).
 - Flame Blade [281], Discipline [271], Zeal [240] and Berserk [280] are `Disabled`; their request
-  is a casting unit's cast (`PROPOSALS.md`, control-set D7), whose admission takes `SpellInvalidConditions`'
+  is a casting unit's cast (CLAUDE.md *Rulings*, control-set D7), whose admission takes `SpellInvalidConditions`'
   unit-caster arm, C1b (`Caster binary/F853.2.evidence.md`:707), which the port does not reach yet
   (`native/caster/spelltargeting.c`:144).
 
@@ -347,7 +347,7 @@ effect; citations are under `Reference docs/Caster binary/`.
   counts of holders, the latter labelled Blazing Eyes holders, ranged as CLAUDE.md's *Rulings*
   state.
 - Globals reconstructed after the decision: the node aura (`Caster binary/F897.evidence.md`), a
-  select of the combat square's aura (user, 2026-11-04; the Ruling is in `PROPOSALS.md`); Wall of
+  select of the combat square's aura (user, 2026-11-04; the Ruling is in CLAUDE.md); Wall of
   Darkness (`Caster binary/F901.evidence.md`), confirming the existing checkbox; Cloud of Shadow
   (`Caster binary/F899.evidence.md`), a checkbox stating city enchantment 7, which seeds the
   strategic defender's Darkness, Black Prayer, Terror and Mana Leak.

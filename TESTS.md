@@ -9,8 +9,7 @@ for page behavior.
 
 ## UI test scope and validation
 
-Entries 5–12 are active for MoM 1.31, CP 1.60, CoM 1 and CoM2. Other versions remain paused until the
-user resumes them. Runs must select active versions' cases and shared page behavior exercised with
+Entries 5–12 are active for MoM 1.31, CP 1.60, CoM 1, CoM2 and Warlord. Runs must select active versions' cases and shared page behavior exercised with
 them; tests that iterate over versions or fixtures must scope those inputs too. A filtered run
 must report its coverage and skips. Unscoped `npm run test:ui` and `npm run test:all` remain paused while
 they include other versions.

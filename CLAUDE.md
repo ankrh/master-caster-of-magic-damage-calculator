@@ -76,6 +76,22 @@ not made. Confusion, Possession and Creature Binding only move a unit to the oth
 cards state by where the unit is placed. The Guiding Beacon, Prayermaster, Divine Barrier, Soul
 Linker and Leadership auras, hero abilities, are not offered until heroes are supported.
 
+In Warlord (user, 2026-11-20), Ruler of Heaven, Darkest Hour, Evil Omens, Roots of Genesis,
+Sorcery Conjunction, Call the Wild, Consecration, Alchemy, Altar of Battle, Counter Magic, Mana
+Leak, Call Lightning, Gate of Hades, Fate Mastery, Egoism, Domain of Enchanter, Tabula Rasa, Death
+Reckoning, Strategic Combat, the Power spells (Power of Nature to Power of Death) and the
+super-global spells (Force of Nature to Night of Death) are not offered, because nothing in a
+click reads them, another control already states their outcome, or the Rulings take the cast as
+landed. Direct-damage spells, Tree of Life, Nursing and Surgery and Regeneration are not offered:
+their damage and healing before the click are the card's Damage Taken. Entangle, Mariner Mastery
+and Floating Island change only movement. Stasis and Time Stop are not offered, because they only
+stop the unit acting, so the attack is not made. Confusion, Possession, Creature Binding and
+Whispering Echo only move a unit to the other side, and Tactical Retreat, Tactical Recall and
+Strategic Recall take it out of the combat, which the cards state by where the unit is placed.
+Plague is not offered: only hero equipment grants it. The Guiding
+Beacon, Prayermaster, Divine Barrier, Soul Linker and Leadership auras, hero abilities, are not
+offered until heroes are supported.
+
 Game bugs are reproduced faithfully, except where a deliberate deviation below says otherwise. The source of truth for formulas and sequence is the binaries, `WIZARDS.EXE` and `CASTER.EXE`. Gaps in the reconstructed source are filled as `TASKS.md` rows, by the method *Working on tasks* names.
 
 ## Sources and authority
@@ -137,6 +153,11 @@ Where the calculator cannot know what happened before the click, these rulings d
   unit record before the combat loads. In CoM2 Discipline's card states whether it was cast overland
   or in combat (user, 2026-10-25), since its level-4 tier reads the layer it was cast in: movement
   overland, Negate First Strike in combat (`Units.RecalculateUnits.pas`:1563, 1571).
+- In Warlord a request for a spell `spells.ini` marks `Disabled` (Flame Blade, Discipline [271],
+  Zeal, Berserk) states its cast by a unit of the side the spell addresses whose `UNITS.INI`
+  `SpellAbility` is that spell (user, 2026-11-20). Its admission is that unit's cast:
+  `SpellInvalidConditions` with the unit as `@Castercore@Caster`, its mana test (C1b,
+  `$00659124..$0065914A`) taken as passing, then the target screen.
 - Marked effects are admitted in stages. A conversion is an effect that can change whether
   another request is admitted (MoM 1.31: Chaos Channels, Black Channels, Lycanthropy, Zombie
   Mastery and the game's other undead conversions; CoM 1: Chaos Channels, Lycanthropy, Zombie
@@ -349,9 +370,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   `0x977EF`), and a non-Fantastic custom card is below it.
 - The `wallOfFire` global states that the city on the combat square has Wall of Fire; whether
   the click crosses the wall and burns the attacker is the engine's own test of the units'
-  squares. Warlord's Wall of Fire has a second, separately stated effect: the per-unit
-  `wallOfFireBoost` mark states that the unit is a non-Fantastic defender of a Wall of Fire city
-  and carries that block's +1 melee, +1 physical ranged, +1 thrown and magic weapon.
+  squares.
 - A matchup that combat entry cannot construct, including one that loses the last unit on a
   side, returns zero damage to both sides and names the engine test that prevented the click.
   Once both sides have a participant, an engine test before the first action that would make a
@@ -720,7 +739,7 @@ disabled are those a roster unit selection locks.
 A condition that always applies equally to both sides, or always to the tactical attacker, or always
 to the tactical defender, or that is a condition of the combat itself (its city, the city's walls
 and enchantments, which side is the strategic defender), is a control in the globals frame, not on
-the unit card. Warlord's per-unit `wallOfFireBoost` mark is the one exception, until Warlord is ported.
+the unit card.
 
 Every ability and enchantment control carries a tooltip describing its modelled effect.
 

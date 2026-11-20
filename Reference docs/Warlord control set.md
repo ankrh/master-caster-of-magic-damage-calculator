@@ -112,7 +112,7 @@ permanently Fantastic target (F293).
 | `hillfort`, `fortification` | move to globals: combat city, `BHillfort` 50 and `BMoats` 41 | strategic defender (`W=D`) inside the city square range: `UnitCalc.CAS!NOTFIRSTTURN!` block, `UnitCalc.CAS!NOHILLFORT!` block. Whether `SCoX` 6..9, `SCoY` 10..13 is the City positions Ruling's Inner/Wall set is not established |
 | `disheartenProphecy` | move to globals: combat city enchantment 40 ([342], group 3) | `UnitCalcPre.CAS!NOLUCKYSTAR!` block: strategic defender's units −2 resistance |
 | `uphillBattle` | move to globals: option 35 | `UnitCalcPre.CAS!NOCONJURERINGPACT!` block tests `(A=0) %OR (D=0)` and owner `>0`: with card A's side player 0, it applies to card B's unit always |
-| `wallOfFireBoost` | drop | `UnitCalcPre.CAS!NOLUCKYSTAR!` block's Wall of Fire arm reads only the combat city's enchantment 1, the side (`W=A` skips) and base Fantastic: the `wallOfFire` and Overland defender globals state it. Proposal: delete CLAUDE.md's exception (*Input/output contract*) |
+| `wallOfFireBoost` | drop | `UnitCalcPre.CAS!NOLUCKYSTAR!` block's Wall of Fire arm reads only the combat city's enchantment 1, the side (`W=A` skips) and base Fantastic: the `wallOfFire` and Overland defender globals state it. CLAUDE.md's exception (*Input/output contract*) is deleted |
 | `guidingBeaconAura` `prayermasterAura` `divineBarrierAura` `soulLinkerAura` `leadershipAura` | drop | heroes supply them (CoM2, `Units.RecalculateUnits.pas`:2811) |
 | `channeler` `sageMaster` `astrologer` `charismatic` `enchanter` `marionetteBaseSkill` `marionettePrimary` `marionetteNatureBooks` `marionetteSorceryBooks` `marionetteChaosBooks` `marionetteLifeBooks` `marionetteDeathBooks` `marionetteAscension` `marionetteConjurer` | drop | the Marionette hero (type 48) only: `UnitCalcPre.CAS!NOVAMPIRISM!` … `!NOTMARIONETTE!` blocks (census: H) |
 
@@ -240,7 +240,7 @@ Nature … Night of Death [359–363] set combat globals. Not offered, stated by
 controls (recommended), or offered as requests. The combat-layer flags differ from overland casts
 only as D3 says.
 
-Resolved, recorded for the proposal: `wallOfFireBoost` drops; `cloudOfShadow` is added (reader
+Resolved: `wallOfFireBoost` drops; `cloudOfShadow` is added (reader
 confirmed).
 
 ## 4. Custom card
