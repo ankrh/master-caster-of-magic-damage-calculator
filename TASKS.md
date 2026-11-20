@@ -149,8 +149,9 @@ differs. Warlord's `MODDING.INI` raises `MaxCombatEnchantment` from 16 to 33 (th
 It also applies the control-set verdicts to `WARLORD_CONTROLS` (`Calculator/control_tables.js`):
 drops, moves to the globals frame, type changes, renames and the controls to add, including D1's
 creation-city inputs, D2's terrain controls, D8's states and F931's control. Each control is
-unsupported until the row that ports its effect declares it in the support table. Retired saved
-values get no migration (control-set D4) (user, 2026-11-20).
+unsupported until the row that ports its effect declares it in the support table (user,
+2026-11-20). Breakthrough's retired values get no migration (control-set D4); for a type change
+that retires other saved values, ask the user whether to migrate them.
 
 ### F465 — Warlord stat side
 
