@@ -11,8 +11,7 @@ for page behavior.
 
 Entries 5–12 are active for MoM 1.31, CP 1.60, CoM 1, CoM2 and Warlord. Runs must select active versions' cases and shared page behavior exercised with
 them; tests that iterate over versions or fixtures must scope those inputs too. A filtered run
-must report its coverage and skips. Unscoped `npm run test:ui` and `npm run test:all` remain paused while
-they include other versions.
+must report its coverage and skips.
 
 Set `UI_TEST_VERSION` before running entries 5–12, to `mom_1.31` or to a comma-separated list
 of active versions that includes it (`mom_1.31,mom_cp_1.60.00,com_6.08`). In PowerShell:

@@ -410,7 +410,7 @@ for (const [label, version, edits, path, value, reported] of [
     ['#matrixAttackerNameFilter', 'Life\\r\\nBears']],
 ]) {
   test(`a saved ${label} this build does not offer halts the restore`, async ({ browser }) => {
-    test.skip(!versionEnabled(version), 'Version remains paused');
+    test.skip(!versionEnabled(version), 'Version outside UI_TEST_VERSION');
     const context = await browser.newContext();
     const page = await context.newPage();
     const errors = await openPersistent(page);
@@ -580,7 +580,7 @@ test('an older saved state and share link are discarded', async ({ browser }) =>
 // channel and through a roster record's ranged type in the shared slot, Warlord [362] Wanderer
 // being `magic`; each select has to offer what it is handed.
 test('no control is left holding a value its own option list does not offer', async ({ page }) => {
-  test.skip(!versionEnabled('com2_warlord_1.5.12.9'), 'Modern-version coverage remains paused');
+  test.skip(!versionEnabled('com2_warlord_1.5.12.9'), 'Version outside UI_TEST_VERSION');
   const errors = await openCalculator(page);
   const result = await page.evaluate(() => {
     const blanks = [];
@@ -646,7 +646,7 @@ test('a saved special-unit key this build does not define halts the restore', as
 // not allow it, keeps its version-scoped clamp to `none`. Retirement and version scope are
 // different things, and only the first is out of range.
 test('an undefined special-unit key throws while a version-disallowed one still clamps', async ({ page }) => {
-  test.skip(!versionEnabled('com2_1.05.11'), 'Modern-version coverage remains paused');
+  test.skip(!versionEnabled('com2_1.05.11'), 'Version outside UI_TEST_VERSION');
   const errors = await openCalculator(page);
   const result = await page.evaluate(() => {
     const select = document.getElementById('gameVersion');

@@ -354,7 +354,7 @@ for (const version of portedVersions()) {
 }
 
 test('reform controls stay editable on predefined Warlord units', async ({ page }) => {
-  test.skip(!versionEnabled('com2_warlord_1.5.12.9'), 'Warlord coverage remains paused');
+  test.skip(!versionEnabled('com2_warlord_1.5.12.9'), 'Version outside UI_TEST_VERSION');
   const errors = await openCalculator(page);
   await setValue(page, 'gameVersion', 'com2_warlord_1.5.12.9');
 
