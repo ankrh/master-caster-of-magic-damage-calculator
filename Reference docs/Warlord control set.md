@@ -179,13 +179,14 @@ Water Walking and Mariner change nothing: drop `mountaineer`, `forester`, `favor
 add a per-card combat-tile kind (forest, rock, ice/swamp, sea, other), which keeps them and also
 decides Mariner, Water Elemental (types 158, 285) and Submarine (361). F920 owns the map rewrite.
 The user chose to model it. What the scripts read: `CT=GETTERRAIN(CBX,CBY,0)`, the kind of the
-unit's own square on the tactical map (`UnitCalc.CAS`:185, `UnitCalcPre.CAS`:991), so it differs
+unit's own square on the tactical map (`UnitCalc.CAS!NOTUNDEAD!+18 "CT=GETTERRAIN(CBX,CBY,0);"`, `UnitCalcPre.CAS!NOOUTLANDER!+15 "CT=GETTERRAIN(CBX,CBY,0);"`), so it differs
 per unit (`GETTERRAIN`'s plane 0 reads `CD.Terrain[x, y]`, `Caster binary/F459.7.evidence.md`
-G2); `LT`, the overland combat tile (`UnitCalc.CAS`:29: corruption, the Chaos-node and
-Highfort rewrites at :916–1012); `OLT`, the unit's overland tile (`UnitCalc.CAS`:26, read at
-:1336), which the combat-tile Ruling makes `LT`; and the sea-map squares (1,11) and (1,12)
-(`UnitCalcPre.CAS`:1272–1295, `UnitCalc.CAS`:1523). `UnitCalc.CAS`:700–1000 rewrites squares
-(`SETTERRAIN`), some under `RND`.
+G2); `LT`, the overland combat tile (`UnitCalc.CAS~"LT=GETTERRAIN(combatX(),combatY()"`: corruption, the Chaos-node and
+Highfort rewrites from `UnitCalc.CAS!NOTGREENVOLCANO!+10 "IF (LT=LTChaosNode) THEN {"`); `OLT`, the unit's overland tile (`UnitCalc.CAS~"OLT=GETTERRAIN(OX,OY,P);"`, read at
+`UnitCalc.CAS!NOTOVERLANDSUBMARINE!+17 "IF (OLT>LTRiverMouth) THEN {"`), which the combat-tile Ruling makes `LT`; and the sea-map squares (1,11) and (1,12)
+(`UnitCalcPre.CAS!NOTSANCTIFY!+8 "%AND (GETTERRAIN(1,11,0)=CTSea)"`, `UnitCalcPre.CAS!NOTMARINER!+5 "IF (GETTERRAIN(1,11,0)=CTSea)"`,
+`UnitCalc.CAS!NOBEATOFSWIFTNESS!+8 "IF (GETTERRAIN(1,11,0)=CTSea) THEN {"`). `UnitCalc.CAS` rewrites squares (`SETTERRAIN`) from
+`UnitCalc.CAS!SKIPFIRSTTURN!` on, some under `RND`.
 
 **D3. Discipline (C13.b).** The compiled level-4 tiers read flag 56: overland layer → movement,
 combat layer → Negate First Strike (`Units.RecalculateUnits.pas`:1555–1566). Warlord's combat
@@ -205,13 +206,14 @@ Engineering and Xenoveterinary's Armorclad, and Frenzy under Pneuma Reactor. (a)
 the research, running the pass's grants on the card: moves base `EncArmorClad`/`EncPowerEngine`
 for units not city-built with them. (b) A Ruling that the fresh-unit convention excludes the
 end-of-turn pass: moves nothing; a card states those flags only through D1.
-The pass (`OverlandEndTurn.CAS`:389–674, the turn owner's units) reaches states creation cannot:
-Armorclad (+6 defense) on a Fantastic unit under Xenoveterinary (:400–409; `CreateUnit.CAS`'s grant
-is mechanical units only, :677); Frenzy on any Undead unit under Pneuma Reactor (:391–398; creation
-grants it only with Necropolis, `CreateUnit.CAS`:746); Resist Magic on any Armorclad unit
-(:436–444); and, for units built before the research or not in a city, Power Engine, Armorclad,
-Discipline under Military Drilling, Rocketry's blackpowder upgrade (:455–), the Anti-Gravity and
-Beam Weapon upgrades (:649–672).
+The pass (`OverlandEndTurn.CAS!SKIPCHAOSEMBRACE!+8 "IF (SPELLSTATE(W,STObsolescenceRearmamen"` to
+`OverlandEndTurn.CAS!SKIPOBSOLESCENCEUPGRADE!`, the turn owner's units) reaches states creation cannot:
+Armorclad (+6 defense) on a Fantastic unit under Xenoveterinary (`OverlandEndTurn.CAS!NOPNEUMA!+2 "IF (SPELLSTATE(W,STMagitekXenoveterinary"`; `CreateUnit.CAS`'s grant
+is mechanical units only, `CreateUnit.CAS!HASEVILPRESENCE!+65 "IF (GetStat(U,SCustomAttribute,1)<>1) TH"`); Frenzy on any Undead unit under Pneuma Reactor (`OverlandEndTurn.CAS!SKIPCHAOSEMBRACE!+10 "IF (SPELLSTATE(W,STMagitekPneumaReactor)"`; creation
+grants it only with Necropolis, `CreateUnit.CAS!NOMECHUPGRADE!+35 "IF (SPELLSTATE(W,STMagitekPneumaReactor)"`); Resist Magic on any Armorclad unit
+(`OverlandEndTurn.CAS!NOMECHANICALUPGRADE!+2 "IF (GETENCHANTMENTFLAG(U,EncArmorClad,1)"`); and, for units built before the research or not in a city, Power Engine, Armorclad,
+Discipline under Military Drilling, Rocketry's blackpowder upgrade (`OverlandEndTurn.CAS!NOMAGITEKSCI!+11 ": Rocketry give blackpowder upgrade :"`), the Anti-Gravity and
+Beam Weapon upgrades (`OverlandEndTurn.CAS!NOOUTLANDERUPGRADE!+2 "IF (SPELLSTATE(W,STMagitekAntiGravityDri"` to `OverlandEndTurn.CAS!NOBEAMCANNON!`).
 
 **D6. Freezing Rain before the click.** Keep `coldImmunity` and add Freezing Rain/Ice Age only if
 F920 runs `CombatEndTurn.CAS`'s Freezing Rain block; otherwise drop it.
