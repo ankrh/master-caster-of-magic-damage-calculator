@@ -27,24 +27,24 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F919** | Warlord control set, as F850 was CoM2's. Category: decision. |
-| 2 | **F920** | Warlord's Rulings, F864's first-round questions among them. Category: decision. |
-| 3 | **F921** | Warlord groundwork: wasm build, INI data, unit types and a support table running a bare roster card through both script hooks. Category: faithfulness. |
-| 4 | **F924** | Method B: the script interpreter's `GOTO`, `FOR`/`NEXT` and `LOOP`/`ENDLP`. Category: binary reconstruction. |
-| 5 | **F925** | Method B: `GETSTAT` and every `SETSTAT` selector but 26, with the ability-strength forms. Category: binary reconstruction. |
-| 6 | **F926** | Method B: `GETENCHANTMENTFLAG`, `GETCOMBATENCHANTMENTFLAG`, `GETOLENCHANTMENTFLAG`, `SETOLENCHANTMENTFLAG`. Category: binary reconstruction. |
-| 7 | **F927** | Method B: `HASCOMBATGLOBAL` and `SETCOMBATGLOBAL`. Category: binary reconstruction. |
-| 8 | **F928** | Method B: the interpreter's unit and combat queries. Category: binary reconstruction. |
-| 9 | **F929** | Method B: the interpreter's wizard and game queries. Category: binary reconstruction. |
-| 10 | **F930** | Method B: the interpreter's state-changing statements. Category: binary reconstruction. |
-| 11 | **F465.a.1** | Warlord `UnitCalcPre.CAS` lines 1–77 and 829–1205 ported. Category: faithfulness. |
-| 12 | **F465.a.2** | Warlord `UnitCalcPre.CAS` lines 1206–1381, 1475–1792 and 1848–1915 ported. Category: faithfulness. |
-| 13 | **F465.b.1** | Warlord `UnitCalc.CAS` lines 1–104, 157–360, 438–673 and 1215–1294 ported. Category: faithfulness. |
-| 14 | **F465.b.2** | Warlord `UnitCalc.CAS` lines 674–1214 ported. Needs F920. Category: faithfulness. |
-| 15 | **F465.b.3** | Warlord `UnitCalc.CAS` lines 1295–1659 ported. Category: faithfulness. |
-| 16 | **F465.c** | Warlord `CreateUnit.CAS` and `Settler.CAS` blocks and the city-build Ruling. Category: faithfulness. |
-| 17 | **F465.d** | Warlord `EnterCombat.CAS` and `CombatEndTurn.CAS`. Needs F920. Category: faithfulness. |
-| 18 | **F466.a.1** | Warlord overland requests and `OLSpell.CAS`'s non-summon blocks. Category: faithfulness. |
+| 1 | **F920** | Warlord's Rulings, F864's first-round questions among them. Category: decision. |
+| 2 | **F921** | Warlord groundwork: wasm build, INI data, unit types and a support table running a bare roster card through both script hooks. Category: faithfulness. |
+| 3 | **F924** | Method B: the script interpreter's `GOTO`, `FOR`/`NEXT` and `LOOP`/`ENDLP`. Category: binary reconstruction. |
+| 4 | **F925** | Method B: `GETSTAT` and every `SETSTAT` selector but 26, with the ability-strength forms. Category: binary reconstruction. |
+| 5 | **F926** | Method B: `GETENCHANTMENTFLAG`, `GETCOMBATENCHANTMENTFLAG`, `GETOLENCHANTMENTFLAG`, `SETOLENCHANTMENTFLAG`. Category: binary reconstruction. |
+| 6 | **F927** | Method B: `HASCOMBATGLOBAL` and `SETCOMBATGLOBAL`. Category: binary reconstruction. |
+| 7 | **F928** | Method B: the interpreter's unit and combat queries. Category: binary reconstruction. |
+| 8 | **F929** | Method B: the interpreter's wizard and game queries. Category: binary reconstruction. |
+| 9 | **F930** | Method B: the interpreter's state-changing statements. Category: binary reconstruction. |
+| 10 | **F465.a.1** | Warlord `UnitCalcPre.CAS` lines 1–77 and 829–1205 ported. Category: faithfulness. |
+| 11 | **F465.a.2** | Warlord `UnitCalcPre.CAS` lines 1206–1381, 1475–1792 and 1848–1915 ported. Category: faithfulness. |
+| 12 | **F465.b.1** | Warlord `UnitCalc.CAS` lines 1–104, 157–360, 438–673 and 1215–1294 ported. Category: faithfulness. |
+| 13 | **F465.b.2** | Warlord `UnitCalc.CAS` lines 674–1214 ported. Needs F920. Category: faithfulness. |
+| 14 | **F465.b.3** | Warlord `UnitCalc.CAS` lines 1295–1659 ported. Category: faithfulness. |
+| 15 | **F465.c** | Warlord `CreateUnit.CAS` and `Settler.CAS` blocks and the city-build Ruling. Category: faithfulness. |
+| 16 | **F465.d** | Warlord `EnterCombat.CAS` and `CombatEndTurn.CAS`. Needs F920. Category: faithfulness. |
+| 17 | **F466.a.1** | Warlord overland requests and `OLSpell.CAS`'s non-summon blocks. Category: faithfulness. |
+| 18 | **F931** | Warlord `OverlandEndTurn.CAS`'s Obsolescence Rearmament pass as a card control. Category: faithfulness. |
 | 19 | **F466.b.1** | Warlord combat requests and `COSpell.CAS`'s non-summon, non-damage blocks. Category: faithfulness. |
 | 20 | **F466.b.2** | Warlord `COSpell.CAS` combat summons, for Combat Summoned cards. Category: faithfulness. |
 | 21 | **F466.c** | Warlord conversions. Category: faithfulness. |
@@ -89,13 +89,8 @@ Readings table, F374's, is a lead). Candidates found earlier: `UnitCalc.CAS`:134
 runs, their call sites, labels and extents, the interpreter arms they use, and the INI and
 `MASTER.CAS` values Warlord changes. The F465 and F466 sub-rows follow its proposed split (user,
 2026-11-20); their line ranges are file extents for sizing, and each row ports whole labels.
-
-### F919 — Warlord control set
-
-Category: **decision**. `Reference docs/Warlord control set.md` holds the verdicts and the user's
-answers of 2026-11-20. Open: D5 (Obsolescence Rearmament, F345) and D7 (the `Disabled` spells).
-Closing files the proposals: Warlord's not-offered list (§5) and deleting CLAUDE.md's
-`wallOfFireBoost` exception (*Input/output contract*) and its `wallOfFireBoost` Ruling text.
+`Reference docs/Warlord control set.md` (F919) holds each control's verdict and the user's
+answers, cited below as control-set D1–D10.
 
 ### F920 — Warlord's Rulings
 
@@ -127,11 +122,15 @@ Ruling in `PROPOSALS.md`. Also:
 - `CombatEndTurn.CAS`'s `DEALCOMBATDAMAGE` and `COMBATHEAL` before the click, as CoM2's
   `CETProcess` damage and heals are taken as not firing.
 - Which units the scripts' combat-tile loops visit, and Tactical Retreat's `W<>0` player-0 test.
-- Terrain, which the user decided is modelled (F919 D2): Warlord's replacement for the Ruling that
-  a terrain test selects none. Each card's square kind on the tactical map (`CT`), the globals'
+- Terrain, which the user decided is modelled (control-set D2): Warlord's replacement for the Ruling that
+  a terrain test selects none. Each card's square kind on the tactical map (`CT`, the
+  per-square `CD.Terrain[x, y]`, `Caster binary/F459.7.evidence.md` G2), the globals'
   overland combat tile (`LT`, and `OLT` under the combat-tile Ruling), the sea map, how a stated
   square meets the combat-map rewrite (F465.b.2) and the City positions Ruling.
-- Cold Immunity (F919 D6): offered only if `CombatEndTurn.CAS`'s Freezing Rain block runs before
+- Obsolescence Rearmament's card control (F931): where its pass runs among the overland stages,
+  and what the card states about the owner's research when it ran.
+- Aether Surge [266]: offered only if a click reads its maximum-MP write.
+- Cold Immunity (control-set D6): offered only if `CombatEndTurn.CAS`'s Freezing Rain block runs before
   the click.
 
 ### F921 — Warlord groundwork
@@ -236,18 +235,27 @@ Chaos Channels, Transmute Equipment, Vampirism and the global-count recount. Ite
   sibling for Flame Blade [281], Destiny/Apotheosis [229] and Transmute Equipment [264] (F293).
 - Discipline's overland route, `OLSpell.CAS`:68-140, which writes generic Discipline and clears
   the old overland flag under Tattoo Magic (C13.b). Once F926 reconstructs
-  `SETOLENCHANTMENTFLAG`, bring F919 D3 back to the user: whether the overland/combat select moves
+  `SETOLENCHANTMENTFLAG`, bring control-set D3 back to the user: whether the overland/combat select moves
   a number.
 - Destiny/Apotheosis step labels use Warlord's name (F335).
 - `OLSpell.CAS`:800-813's `SChaosChannels` arm, condition `IF (HASGLOBAL(W,GEDoomMastery) THEN {`,
   on the branch the bracket ruling selects (F374's reading, accepted 2026-09-24: the ELSE copy
   at :808-811), and whether Warlord's Chaos Channels has a single outcome (F375, F371).
 
+**F931 — Obsolescence Rearmament.** User decision (2026-11-20, control-set D5): a card control states
+that `OverlandEndTurn.CAS`'s upgrade pass (:389–674, `STObsolescenceRearmament`) ran on the unit,
+with the owner's research as D1's inputs state it. Port that span's labels; the control's Ruling is
+F920's. Needs F465.c and F466.a.1.
+
 **F466.b.1 — combat requests.** `COSpell.CAS`'s head counter, 514–747 and 1616–1718: Focus Magic, Revenant, Hierophany, Rust, the Tactical
 Retreat flags and the Raise/Animate Dead recount. Items:
 - Conjuring Pact [343] (`SpellTypeGroup=13`, combat, `EnchantmentID=94`, `Custom=True`,
   `NonMagic=True`), joined to the base combat flag F465.a.1's hook reads (C13.c). The request is
-  refused on a Fantastic unit (user, 2026-11-20, F919 D9).
+  refused on a Fantastic unit (user, 2026-11-20, control-set D9).
+- Flame Blade [281], Discipline [271], Zeal [240] and Berserk [280] are `Disabled`; their request
+  is a casting unit's cast (`PROPOSALS.md`, control-set D7), whose admission takes `SpellInvalidConditions`'
+  unit-caster arm, C1b (`Caster binary/F853.2.evidence.md`:707), which the port does not reach yet
+  (`native/caster/spelltargeting.c`:144).
 
 **F466.b.2 — combat summons.** `COSpell.CAS` 1–513: the combat summons, Budding, Earth Elemental
 and Air Support Doctrine, which `CombatSummonUnit` (`$005CC3C9`) runs for a Combat Summoned card.

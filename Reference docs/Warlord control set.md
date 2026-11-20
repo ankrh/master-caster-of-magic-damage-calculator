@@ -162,7 +162,9 @@ permanently Fantastic target (F293).
 ## 3. Decisions for the user
 
 The user's answers (2026-11-20): D1 (a); D2 modelled, not dropped; D3 deferred until F926; D4 no
-migration; D6 with F920; D8 offered as statements; D9 refused; D10 not offered. D5 and D7 are open.
+migration; D5 (a), as a card control (TASKS F931); D6 with F920; D7 a Ruling that the request is
+the casting unit's cast, Plague not offered; D8 offered as statements; D9 refused; D10 not
+offered.
 
 **D1. Creation city.** 31 controls state `CreateUnit.CAS` outcomes, not engine state.
 (a) Replace them with creation-city inputs per card (buildings, city enchantments, ore counts,
@@ -178,7 +180,8 @@ add a per-card combat-tile kind (forest, rock, ice/swamp, sea, other), which kee
 decides Mariner, Water Elemental (types 158, 285) and Submarine (361). F920 owns the map rewrite.
 The user chose to model it. What the scripts read: `CT=GETTERRAIN(CBX,CBY,0)`, the kind of the
 unit's own square on the tactical map (`UnitCalc.CAS`:185, `UnitCalcPre.CAS`:991), so it differs
-per unit; `LT`, the overland combat tile (`UnitCalc.CAS`:29: corruption, the Chaos-node and
+per unit (`GETTERRAIN`'s plane 0 reads `CD.Terrain[x, y]`, `Caster binary/F459.7.evidence.md`
+G2); `LT`, the overland combat tile (`UnitCalc.CAS`:29: corruption, the Chaos-node and
 Highfort rewrites at :916–1012); `OLT`, the unit's overland tile (`UnitCalc.CAS`:26, read at
 :1336), which the combat-tile Ruling makes `LT`; and the sea-map squares (1,11) and (1,12)
 (`UnitCalcPre.CAS`:1272–1295, `UnitCalc.CAS`:1523). `UnitCalc.CAS`:700–1000 rewrites squares
