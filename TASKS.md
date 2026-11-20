@@ -28,7 +28,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F920** | Warlord's Rulings, F864's first-round questions among them. Category: decision. |
-| 2 | **F921** | Warlord groundwork: wasm build, INI data, unit types and a support table running a bare roster card through both script hooks. Category: faithfulness. |
+| 2 | **F921** | Warlord groundwork: wasm build, INI data, unit types, the control table as the control set decided, and a support table running a bare roster card through both script hooks. Category: faithfulness. |
 | 3 | **F924** | Method B: the script interpreter's `GOTO`, `FOR`/`NEXT` and `LOOP`/`ENDLP`. Category: binary reconstruction. |
 | 4 | **F925** | Method B: `GETSTAT` and every `SETSTAT` selector but 26, with the ability-strength forms. Category: binary reconstruction. |
 | 5 | **F926** | Method B: `GETENCHANTMENTFLAG`, `GETCOMBATENCHANTMENTFLAG`, `GETOLENCHANTMENTFLAG`, `SETOLENCHANTMENTFLAG`. Category: binary reconstruction. |
@@ -146,6 +146,11 @@ differs. Warlord's `MODDING.INI` raises `MaxCombatEnchantment` from 16 to 33 (th
 400; its `MASTER.CAS` defines 1187 names to CoM2's 741 and changes eleven values
 (`EncDiscipline` 56 to 87, `SFlameBlade` 86 to 281), while `CASTER_NATIVE_SCRIPT_CONSTANTS`
 (`Calculator/caster_abi.js`) holds CoM2's. Each version gets its own. No requests and no click.
+It also applies the control-set verdicts to `WARLORD_CONTROLS` (`Calculator/control_tables.js`):
+drops, moves to the globals frame, type changes, renames and the controls to add, including D1's
+creation-city inputs, D2's terrain controls, D8's states and F931's control. Each control is
+unsupported until the row that ports its effect declares it in the support table. Retired saved
+values get no migration (control-set D4) (user, 2026-11-20).
 
 ### F465 — Warlord stat side
 
