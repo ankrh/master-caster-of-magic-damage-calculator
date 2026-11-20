@@ -27,43 +27,47 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F918** | Census of the Warlord script labels the click's path runs, with the compiled site that calls each, and the INI keys Warlord changes. Sizes F465 and F466. Category: other (data collation). |
-| 2 | **F919** | Warlord control set, as F850 was CoM2's. Category: decision. |
-| 3 | **F920** | Warlord's Rulings, F864's first-round questions among them. Category: decision. |
-| 4 | **F921** | Warlord groundwork: wasm build, INI data, unit types and a support table running a bare roster card through both script hooks. Category: faithfulness. |
-| 5 | **F363** | Method B: the CAS `%R` operator's tie rounding, which decides Beat of Swiftness at Defense 5, 15, 25. Category: binary reconstruction. |
-| 6 | **F387** | Method B: the script `GETSTAT`/`SETSTAT` handling of selectors 100-119 and the recalculation copy of `UnitT.custom`. Category: binary reconstruction. |
-| 7 | **F465.a** | Warlord `UnitCalcPre.CAS`, ported by label. F918 may split it. Category: faithfulness. |
-| 8 | **F465.b** | Warlord `UnitCalc.CAS`, ported by label. F918 may split it. Category: faithfulness. |
-| 9 | **F465.c** | Warlord `CreateUnit.CAS` blocks and the city-build Ruling. Category: faithfulness. |
-| 10 | **F465.d** | Warlord `EnterCombat.CAS` and `CombatEndTurn.CAS`. Needs F920. Category: faithfulness. |
-| 11 | **F466.a** | Warlord overland requests (`OLSpell.CAS`). Category: faithfulness. |
-| 12 | **F466.b** | Warlord combat requests (`COSpell.CAS`). Category: faithfulness. |
-| 13 | **F466.c** | Warlord conversions. Category: faithfulness. |
-| 14 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
-| 15 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 16 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 17 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 18 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 19 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 20 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
-| 21 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 22 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 23 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 24 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 25 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 26 | **H1** | Contact Seravy about the Blur bug. |
-| 27 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 1 | **F919** | Warlord control set, as F850 was CoM2's. Category: decision. |
+| 2 | **F920** | Warlord's Rulings, F864's first-round questions among them. Category: decision. |
+| 3 | **F921** | Warlord groundwork: wasm build, INI data, unit types and a support table running a bare roster card through both script hooks. Category: faithfulness. |
+| 4 | **F924** | Method B: the script interpreter's `GOTO`, `FOR`/`NEXT` and `LOOP`/`ENDLP`. Category: binary reconstruction. |
+| 5 | **F925** | Method B: `GETSTAT` and every `SETSTAT` selector but 26, with the ability-strength forms. Category: binary reconstruction. |
+| 6 | **F926** | Method B: `GETENCHANTMENTFLAG`, `GETCOMBATENCHANTMENTFLAG`, `GETOLENCHANTMENTFLAG`, `SETOLENCHANTMENTFLAG`. Category: binary reconstruction. |
+| 7 | **F927** | Method B: `HASCOMBATGLOBAL` and `SETCOMBATGLOBAL`. Category: binary reconstruction. |
+| 8 | **F928** | Method B: the interpreter's unit and combat queries. Category: binary reconstruction. |
+| 9 | **F929** | Method B: the interpreter's wizard and game queries. Category: binary reconstruction. |
+| 10 | **F930** | Method B: the interpreter's state-changing statements. Category: binary reconstruction. |
+| 11 | **F465.a** | Warlord `UnitCalcPre.CAS`, ported by label. Category: faithfulness. |
+| 12 | **F465.b** | Warlord `UnitCalc.CAS`, ported by label. Category: faithfulness. |
+| 13 | **F465.c** | Warlord `CreateUnit.CAS` and `Settler.CAS` blocks and the city-build Ruling. Category: faithfulness. |
+| 14 | **F465.d** | Warlord `EnterCombat.CAS` and `CombatEndTurn.CAS`. Needs F920. Category: faithfulness. |
+| 15 | **F466.a** | Warlord overland requests (`OLSpell.CAS`). Category: faithfulness. |
+| 16 | **F466.b** | Warlord combat requests (`COSpell.CAS`). Category: faithfulness. |
+| 17 | **F466.c** | Warlord conversions. Category: faithfulness. |
+| 18 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
+| 19 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 20 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 21 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 22 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 23 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 24 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
+| 25 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 26 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 27 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 28 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 29 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 30 | **H1** | Contact Seravy about the Blur bug. |
+| 31 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 28 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 29 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 30 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 31 | **F41.3** | The modern nine-step hero table. |
-| 32 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 32 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 33 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 34 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 35 | **F41.3** | The modern nine-step hero table. |
+| 36 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -75,18 +79,12 @@ called from the compiled site that runs it. Every unbalanced `IF` a row ports is
 CLAUDE.md bracket ruling (`Reference docs/Script source/Unbalanced IF conditions.md`, whose
 Readings table, F374's, is a lead). Candidates found earlier: `UnitCalc.CAS`:134 and :626,
 `UnitCalcPre.CAS`:881, :1567, :1611 and :1821, `COSpell.CAS`:56 and :669, `CombatEndTurn.CAS`
-(F376).
+(F376); `UnitCalc.CAS`:134 is hero-only.
 
-### F918 — Warlord script census
-
-Category: **other** (data collation). Record, in `Reference docs/`, every Warlord `.CAS` label
-that a unit's preparation, a request or the click can run; the compiled site that runs its
-script (`UnitCalcPre` at `$0059A027` and `UnitCalc` at `$005A65D7`,
-`Reference docs/Caster binary/Units.RecalculateUnits.pas`:784–791, :2437–2446; locate the
-others: `CreateUnit`, `EnterCombat`, `CombatEndTurn`, the spell scripts, `SpellMysticSurge`,
-`SpellCracksCall`); its line extent; and the `MODDING.INI`, `spells.ini`, `UNITS.INI` and
-other INI keys whose Warlord values differ from CoM2's. Propose the split of F465.a, F465.b,
-F466.a and F466.b into one-prompt rows from the extents. Changes no calculator code.
+`Reference docs/Script source/Warlord script census.md` (F918) lists the scripts the click's path
+runs, their call sites, labels and extents, the interpreter arms they use, and the INI and
+`MASTER.CAS` values Warlord changes. F465.a, F465.b, F466.a and F466.b split into the rows it
+proposes once the user approves them.
 
 ### F919 — Warlord control set
 
@@ -124,8 +122,8 @@ For each, establish whether Warlord's scripts change what it decides, and propos
 Ruling in `PROPOSALS.md`. Also:
 - F864 (approved 2026-10-25): which half-turn of round 1 the click is in, which decides
   Irresistible Charge and the first-turn sneak-attack, Stasis and lifted-ship effects
-  (`COMBATACTIVESIDE`, `COMBATTURN`, `SNEAKATTACK`; `EnterCombat.CAS`:24-48,
-  `UnitCalcPre.CAS`:1426); and `EnterCombat.CAS`'s outcomes hashed from `BASETURN`, the combat
+  (`COMBATACTIVESIDE`, `COMBATTURN`, `SNEAKATTACK`; `EnterCombat.CAS`:24-48; Irresistible
+  Charge, `UnitCalcPre.CAS`:1426, sits behind `HEROINCOMBAT` and waits for heroes); and `EnterCombat.CAS`'s outcomes hashed from `BASETURN`, the combat
   tile and the unit's slot (Great Unbinding, Time Stop, Gods Play Dices, the city curses), which
   the calculator cannot know. F829's leads: the click falls in card A's side's active turn; a
   Ruling in the spirit of the landed-curse Ruling. `tools/caster_oracle.py` runs no
@@ -137,6 +135,16 @@ Ruling in `PROPOSALS.md`. Also:
   unbinding"), and a Goblin Poxbearers card, type 358, raising its own side's `CGGoblinPox`
   (`UnitCalc.CAS`:259-264), which Goblin Pox opens on either side's global.
 - The Outlander wizard: it has no spellbooks, so no Crusade (`EnterGame.CAS`, `EcoSkill.CAS`).
+- The master variables the path reads and off-path scripts write (the census's table):
+  `OVERLANDACTIVEPLAYER`, which several `UnitCalcPre.CAS` blocks test; the global-enchantment
+  counts; `TACTICALCOMBAT`, `COMBATTURN`, `COMBATACTIVESIDE`, `SNEAKATTACK`; the terrain flags.
+- The `SCORINGOPTION` game options the scripts read (Khan the Conqueror, Uphill Battle, Gods Play
+  Dices, Nodeborne Souls, Unstoppable Stampede, Strategic Combat).
+- `RND` in `UnitCalc.CAS`'s combat-map terrain rewrite and in `CombatEndTurn.CAS`; whether a
+  `COMBATTURN=0` recalculation precedes the click.
+- `CombatEndTurn.CAS`'s `DEALCOMBATDAMAGE` and `COMBATHEAL` before the click, as CoM2's
+  `CETProcess` damage and heals are taken as not firing.
+- Which units the scripts' combat-tile loops visit, and Tactical Retreat's `W<>0` player-0 test.
 
 ### F921 — Warlord groundwork
 
@@ -146,19 +154,22 @@ and the Warlord script set), and a Warlord support table (`Calculator/caster_tra
 prepares a roster card with no requests through `RecalculateUnits` with both script hooks
 calling empty label functions. A custom card's Warlord keys follow CoM2's custom-card Ruling and
 `Reference docs/Caster binary/CoM2 custom-card keys.md`; record where Warlord's `UNITS.INI`
-differs. No requests and no click.
+differs. Warlord's `MODDING.INI` raises `MaxCombatEnchantment` from 16 to 33 (the port's
+`VAR_MAXCOMBATENCHANTMENTS` is 16, `native/caster/caster_native.h`) and `MaxSpells` from 236 to
+400; its `MASTER.CAS` defines 1187 names to CoM2's 741 and changes eleven values
+(`EncDiscipline` 56 to 87, `SFlameBlade` 86 to 281), while `CASTER_NATIVE_SCRIPT_CONSTANTS`
+(`Calculator/caster_abi.js`) holds CoM2's. Each version gets its own. No requests and no click.
 
 ### F465 — Warlord stat side
 
 Category: **faithfulness**. The Warlord labels on the stat side, on the shared routines, each
-checked against `tools/caster_oracle.py`. Needs F921. Each part may be split by F918.
+checked against `tools/caster_oracle.py`. Needs F921. Each part splits as the census proposes, once approved.
 
 **F465.a — `UnitCalcPre.CAS`.** Items found earlier, to re-derive:
 - The stacked-Prayer arm writes `SRanged`/`SRangedBuff` as well as attack, defense and resistance
   (`UnitCalcPre.CAS!NORAGE!+9`; F285).
 - Poor Vision requires the unit's own wizard not to hold Eternal Night (`!NOBLOODANDIRON!+5`);
   settle whether `ETERNALNIGHTCOUNT` counts every wizard or the opponents only (F286).
-- Arcane Ward above 8 sets `EncIronSkin` (`UnitCalcPre.CAS`:455-459 and :659-662; F295).
 - Discipline: the calculated new flag maps to the old one before the compiled consumer (C13.b).
 - Conjuring Pact's early hook (`UnitCalcPre.CAS`:1131-1141): Fantastic units receive base combat
   Creature Binding, others To Hit and To Block penalties (C13.c; the cast is F466.b's).
@@ -166,15 +177,20 @@ checked against `tools/caster_oracle.py`. Needs F921. Each part may be split by 
   establish what the engine does with it (F360).
 - Hierophany's immunity and ability strip: the Undead and Animated grants must not run after it
   unless the engine runs them after it (F372).
-- Item powers 83, 74 and 55 are hero equipment, out of scope (F295).
+- Out of scope: the Arcane Ward `EncIronSkin` grant (`UnitCalcPre.CAS`:455-459, a hero ability)
+  and item powers 83, 74 and 55 (`!NOSACRED!`, hero equipment) (F295).
 
 **F465.b — `UnitCalc.CAS`.** Items: the heavy-unit block, types 189/260/261/331 with calculated
 Flying lose it and gain Thrown +1 (`UnitCalc.CAS`:1270-1282, after Hurricane's Flying clear;
 F359); the Tactician gate (`UnitCalc.CAS`:626, an unbalanced `IF`; F350 kept it as the card's
-mark alone).
+mark alone); Beat of Swiftness's `%R`, which rounds half up for values >= 0 and truncates
+negatives toward 0 (`Caster binary/F854.3b.evidence.md`:64-67).
 
-**F465.c — `CreateUnit.CAS` and the city-build Ruling.** The Warlord half of the city-build
-Ruling (formerly F415). Items:
+**F465.c — `CreateUnit.CAS`, `Settler.CAS` and the city-build Ruling.** The Warlord half of the
+city-build Ruling (formerly F415). Items:
+- A Settlers card built in a stated city runs the settler script (`TurnToSettler` `$005A8B67`,
+  which reads the binary's `SettlerScript` key); the port halts on that branch
+  (`native/caster/units.c`:110).
 - Altar of the Sun and Alumni of Academy under the city-build rulings: Holy Mother by type id 323,
   the Settlers `<>44` term, Fantastic units not city-built (F352; F340 filing A, F341 filing B).
 - Wild game on a generic card: the only type whose `RNG>0` test the race conversion changes is 37
@@ -192,7 +208,8 @@ Ruling (formerly F415). Items:
   `CreateUnit.CAS`:745; F299).
 
 **F465.d — `EnterCombat.CAS` and `CombatEndTurn.CAS`.** Needs F920. Items: `EnterCombat.CAS`:527
-writes `EncLandLink` under `IF (BUFF=1)` (F295).
+writes `EncLandLink` under `IF (BUFF=1)` (F295), in the neutral-lair re-buff that runs only for
+`D>=NeutralPlayerID` (`EnterCombat.CAS`:464), so unreachable while card B's side is player 1.
 
 ### F466 — Warlord requests
 
@@ -213,7 +230,8 @@ Category: **faithfulness**. The Warlord requests on the shared request path
 **F466.b — combat requests.** Items:
 - Conjuring Pact [343] (`SpellTypeGroup=13`, combat, `EnchantmentID=94`, `Custom=True`,
   `NonMagic=True`), joined to the base combat flag F465.a's hook reads (C13.c).
-- Power of Nature's mass grant writes `EncLandLink` and `EncIronSkin` (`COSpell.CAS`:573, :575);
+- Power of Nature writes `EncLandLink` and `EncIronSkin` on `TU` (`COSpell.CAS`:573, :575);
+  whether the compiled code runs it once per unit is not established;
   Power of Death writes `EncWraithForm` (`COSpell.CAS`:627) (F295, F299).
 
 **F466.c — conversions.** Items:
@@ -225,6 +243,9 @@ Category: **faithfulness**. The Warlord requests on the shared request path
   on the branch the bracket ruling selects (F374's reading, accepted 2026-09-24: the ELSE copy
   at :808-811); then Apotheosis beside a Chaos Channels mark, and whether Warlord's Chaos
   Channels has a single outcome (F375, F371).
+- Persistent stores inside every recalculation bear on the Undead conversion's order:
+  `UnitCalc.CAS!NOCOLOSSALSTRENGTH!`'s Vampirism block writes base `EncUndead`, and
+  `UnitCalcPre.CAS`'s Domain of Enchanter and Conjuring Pact blocks write base flags.
 
 ### F467 — Warlord click
 
@@ -315,13 +336,50 @@ effect; citations are under `Reference docs/Caster binary/`.
 
 ## Binary reconstruction
 
-### F363 — CAS `%R` tie rounding
+Rows F924-F930 reconstruct the `Caster.exe` script-interpreter arms that Warlord's on-path
+scripts use and no reconstruction covers (`Reference docs/Script source/Warlord script census.md`,
+*Interpreter arms*; filed by F918). Already covered: the statement loop and `HALT`, assignment and
+`MASTERVARSET`, `IF`/`ELSE`, the expression evaluator (`F854.3b`, `%R` included),
+`SETENCHANTMENTFLAG`, `SETCOMBATENCHANTMENTFLAG`, `SETSTAT`'s dispatch and selector 26,
+`CreateUnit.CAS`'s functions (`F854.3c`) and `GETTERRAIN` (`F459.7`). A row may split by arm where
+one prompt cannot hold it.
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **binary reconstruction (Method B)**. `Scripts.TXT:43` defines `%R` only as "Round the operand (3.75->4)"; the calculator uses ties-to-even, which is evidenced for compiled `@System@@ROUND`, not for this script operator. It decides Beat of Swiftness at Defense 5, 15, 25. Reconstruct the CAS expression evaluator's `%R` in `CASTER.EXE` (address range unknown). Source: G07.a.
+### F924 — control-flow statements
 
-### F387 — script custom stat selectors
+`GOTO`, `FOR`/`NEXT` and `LOOP`/`ENDLP`, including a `GOTO` to a label inside a `FOR` loop, which
+the one-function-per-label port must express.
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **binary reconstruction** (Method B). F351 filing A. Reconstruct the `Caster.exe` script interpreter's `GETSTAT`/`SETSTAT` handling of selectors 100-119 (`UnitT.custom`) and the per-recalculation copy of `custom` into the calculated `Units[]` record. This address-backs Custom2 (Lord of Storm, F351), Custom19 (Warlord Mechanical), Custom13 and Custom17, which now rest on `MASTER.CAS` declarations.
+### F925 — `GETSTAT` and `SETSTAT`
+
+`GETSTAT` and every `SETSTAT` selector but 26 (about 115), the four-argument `GETSTAT` and
+five-argument `SETSTAT` ability-strength forms, and selectors 100-119 (`UnitT.custom`) with the
+per-recalculation copy of `custom` into the calculated `Units[]` record, which address-backs
+Custom2 (Lord of Storm, F351), Custom19 (Warlord Mechanical), Custom13 and Custom17 (formerly
+F387). Likely splits by selector range.
+
+### F926 — enchantment-flag arms
+
+`GETENCHANTMENTFLAG`, `GETCOMBATENCHANTMENTFLAG`, `GETOLENCHANTMENTFLAG` and
+`SETOLENCHANTMENTFLAG`.
+
+### F927 — combat globals
+
+`HASCOMBATGLOBAL` and `SETCOMBATGLOBAL`, with `SETCOMBATGLOBAL`'s side mapping.
+
+### F928 — unit and combat queries
+
+`BASEFANTASTIC`, `FANTASTIC`, `ISHERO`, `INCOMBAT`, `ALIVE`, `ATTACKER`, `DEFENDER`,
+`COMBATX`/`COMBATY`/`COMBATP`, `CITYONTILE`, `NOFUNITSONTILE`, `UNITONTILE`, `MAXUNIT`,
+`GETDAMAGE`, and `GETHEAB` and `GETITEMPOWER`, which the scripts call on units that are no hero.
+
+### F929 — wizard and game queries
+
+`SPELLSTATE`, `GETWIZARDDATA`, `HOMERACE`, `SCORINGOPTION`, `CLIMATE`, `BASETURN`, `OVERLANDTURN`,
+`MAXCITY`, `GETCITYDATA`, `POPUNITS`, `ISFORTRESS`, `BANISHED`, `BUILDINGSOWNED`, `RND`, `ABS`.
+
+### F930 — state-changing statements
+
+`SETTERRAIN`, `DEALCOMBATDAMAGE`, `COMBATHEAL`, `APPLYCHAOSCHANNEL`, `SETCITYENCHANTOWNER`.
 
 ### F344 — city resource range for the resource counts
 
