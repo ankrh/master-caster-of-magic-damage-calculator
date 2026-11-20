@@ -142,7 +142,7 @@ Writes are to the calculated record unless "base" or "OL" (the overland layer) i
 | `!NOINNERPOWER!` | 1760–1776 | Eye of Storm base flag → Lord of Storm, Cold Immunity; Revenant → Death Touch, Regeneration | |
 | `!NOTREVENANT!`, `!NOMARINERMASTERY!` | 1777–1788, 1789–1792 | Mariner Mastery on water walkers → combat moves; `GOTO "ENDOFCOMBAT"` | |
 | `!NOTTACTICALCOMBAT!` | 1793–1818 | Water Elemental in auto combat | S |
-| `!NOTWATERELEMENTALAUTO!` | 1819–1847 | Tactician (or Khan neutral) → First Strike, attack; city defender with Moats/Hillfort → defense, Missile Immunity or Large Shield | |
+| `!NOTWATERELEMENTALAUTO!` | 1819–1847 | Tactician (or Khan neutral) → First Strike, attack; city defender with Moats/Hillfort → defense, Missile Immunity or Large Shield | S |
 | `!ENDOFCOMBAT!` | 1848–1858 | Eye of Heaven → True Sight; `HALT` | |
 | `!NOTCOMBAT!` | 1859–1875 | overland: clear OL Strategic Recall; Plane Carry → Plane Shifting, base flag | |
 | `!NOTPLANECARRY!` | 1876–1889 | `HALT` unless the owner's overland turn; Holy Mother (323) → base Wind Walking, moves | |

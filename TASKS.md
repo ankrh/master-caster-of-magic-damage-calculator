@@ -38,42 +38,41 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 9 | **F929** | Method B: the interpreter's wizard and game queries. Category: binary reconstruction. |
 | 10 | **F930** | Method B: the interpreter's state-changing statements. Category: binary reconstruction. |
 | 11 | **F465.a.1** | Warlord `UnitCalcPre.CAS` lines 1–77 and 829–1205 ported. Category: faithfulness. |
-| 12 | **F465.a.2** | Warlord `UnitCalcPre.CAS` lines 1206–1381, 1475–1792 and 1819–1915 ported. Category: faithfulness. |
+| 12 | **F465.a.2** | Warlord `UnitCalcPre.CAS` lines 1206–1381, 1475–1792 and 1848–1915 ported. Category: faithfulness. |
 | 13 | **F465.b.1** | Warlord `UnitCalc.CAS` lines 1–104, 157–360, 438–673 and 1215–1294 ported. Category: faithfulness. |
 | 14 | **F465.b.2** | Warlord `UnitCalc.CAS` lines 674–1214 ported. Needs F920. Category: faithfulness. |
 | 15 | **F465.b.3** | Warlord `UnitCalc.CAS` lines 1295–1659 ported. Category: faithfulness. |
 | 16 | **F465.c** | Warlord `CreateUnit.CAS` and `Settler.CAS` blocks and the city-build Ruling. Category: faithfulness. |
 | 17 | **F465.d** | Warlord `EnterCombat.CAS` and `CombatEndTurn.CAS`. Needs F920. Category: faithfulness. |
 | 18 | **F466.a.1** | Warlord overland requests and `OLSpell.CAS`'s non-summon blocks. Category: faithfulness. |
-| 19 | **F466.a.2** | Warlord `OLSpell.CAS` overland summons. Only if F919/F920 state overland-summoned cards. Category: faithfulness. |
-| 20 | **F466.b.1** | Warlord combat requests and `COSpell.CAS`'s non-summon, non-damage blocks. Category: faithfulness. |
-| 21 | **F466.b.2** | Warlord `COSpell.CAS` combat summons, for Combat Summoned cards. Category: faithfulness. |
-| 22 | **F466.b.3** | Warlord `COSpell.CAS` direct-damage spells. Only if F919 offers them. Category: faithfulness. |
-| 23 | **F466.c** | Warlord conversions. Category: faithfulness. |
-| 24 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
-| 25 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 26 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 27 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 28 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 29 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 30 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
-| 31 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 32 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 33 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 34 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 35 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 36 | **H1** | Contact Seravy about the Blur bug. |
-| 37 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 19 | **F466.b.1** | Warlord combat requests and `COSpell.CAS`'s non-summon, non-damage blocks. Category: faithfulness. |
+| 20 | **F466.b.2** | Warlord `COSpell.CAS` combat summons, for Combat Summoned cards. Category: faithfulness. |
+| 21 | **F466.b.3** | Warlord `COSpell.CAS` direct-damage spells. Only if F919 offers them. Category: faithfulness. |
+| 22 | **F466.c** | Warlord conversions. Category: faithfulness. |
+| 23 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
+| 24 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 25 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 26 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 27 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 28 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 29 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
+| 30 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 31 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 32 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 33 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 34 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 35 | **H1** | Contact Seravy about the Blur bug. |
+| 36 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 38 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 39 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 40 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 41 | **F41.3** | The modern nine-step hero table. |
-| 42 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 37 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 38 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 39 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 40 | **F41.3** | The modern nine-step hero table. |
+| 41 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -173,7 +172,7 @@ checked against `tools/caster_oracle.py`. Needs F921 and the interpreter arms ea
 use (F924–F930).
 
 `UnitCalcPre.CAS`'s hero-only spans (78–828, 1442–1474), the span that needs a hero (1382–1441)
-and the strategic-combat span (1793–1818) are not ported. Out of scope with them: the Arcane Ward
+and the strategic-combat span (1793–1847, after the tactical path's `GOTO "ENDOFCOMBAT"` at :1791) are not ported. Out of scope with them: the Arcane Ward
 `EncIronSkin` grant (`UnitCalcPre.CAS`:455-459, a hero ability) and item powers 83, 74 and 55
 (`!NOSACRED!`, hero equipment) (F295).
 
@@ -187,7 +186,7 @@ blocks, the stack loop, Berserk, Conjuring Pact, Uphill Battle and Lucky Star. I
 - Explosive adds +2 ranged to a unit with no ranged attack (`UnitCalcPre.CAS`:1066-1080);
   establish what the engine does with it (F360).
 
-**F465.a.2 — `UnitCalcPre.CAS` 1206–1381, 1475–1792 and 1819–1915.** Domain of Enchanter through
+**F465.a.2 — `UnitCalcPre.CAS` 1206–1381, 1475–1792 and 1848–1915.** Domain of Enchanter through
 Great Unbinding, Rage through the city and Tactician blocks, Eye of Heaven, and the overland tail.
 Items:
 - Poor Vision requires the unit's own wizard not to hold Eternal Night (`!NOBLOODANDIRON!+5`);
@@ -259,11 +258,6 @@ Chaos Channels, Transmute Equipment, Vampirism and the global-count recount. Ite
   on the branch the bracket ruling selects (F374's reading, accepted 2026-09-24: the ELSE copy
   at :808-811), and whether Warlord's Chaos Channels has a single outcome (F375, F371).
 
-**F466.a.2 — overland summons.** `OLSpell.CAS` 179–486 (Air Support Doctrine) and 839–920
-(Floating Island, Earth Elemental). Only if F919 or F920 states overland-summoned cards
-(F364 is F919's); the Air Support Doctrine text is `COSpell.CAS`'s 180–486, so it may share a
-port with F466.b.2.
-
 **F466.b.1 — combat requests.** `COSpell.CAS`'s head counter, 514–747 and 1616–1718: the five
 combat super-globals, the five Power spells, Focus Magic, Revenant, Hierophany, Rust, the Tactical
 Retreat flags and the Raise/Animate Dead recount. Items:
@@ -285,6 +279,9 @@ spell cast before the click is the card's Damage Taken.
   `SETCOMBATENCHANTMENTFLAG …EncAnimated` in a shipped script is `SpellMysticSurge.CAS`:33, a
   random grant the Mystic Surge deviation leaves unmodelled (C05.c.M, C05.d.M).
 - Apotheosis beside a Chaos Channels mark, after F466.a.1 ports the `SChaosChannels` arm (F375).
+- Blood Lust is no conversion in Warlord: CoM2's [179] is `Disabled=True` in Warlord's
+  `spells.ini`, and the cast is [237] "Bloodlust" (group 1, `EnchantmentID=71`), which makes no
+  unit Undead (`Reference docs/Warlord control set.md`).
 - Persistent stores inside every recalculation bear on the Undead conversion's order:
   `UnitCalc.CAS!NOCOLOSSALSTRENGTH!`'s Vampirism block writes base `EncUndead`, and
   `UnitCalcPre.CAS`'s Domain of Enchanter and Conjuring Pact blocks write base flags.
