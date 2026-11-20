@@ -117,6 +117,11 @@ Ruling in `PROPOSALS.md`. Also:
   counts; `TACTICALCOMBAT`, `COMBATTURN`, `COMBATACTIVESIDE`, `SNEAKATTACK`; the terrain flags.
 - The `SCORINGOPTION` game options the scripts read (Khan the Conqueror, Uphill Battle, Gods Play
   Dices, Nodeborne Souls, Unstoppable Stampede, Strategic Combat).
+- Which player card B's side is. CoM2's Ruling makes it player 1, but that Ruling names only CoM2.
+  If it can be the neutral player, Khan the Conqueror, Unstoppable Stampede and Nodeborne Souls
+  become reachable, as they act only when a side is neutral (`UnitCalcPre.CAS`:863–870,
+  `UnitCalc.CAS`:626 and :1443–1451, `EnterCombat.CAS`:35–43, :157–158 and :512), and so do the
+  neutral-lair re-buffs (`EnterCombat.CAS`:464–).
 - `RND` in `UnitCalc.CAS`'s combat-map terrain rewrite and in `CombatEndTurn.CAS`; whether a
   `COMBATTURN=0` recalculation precedes the click.
 - `CombatEndTurn.CAS`'s `DEALCOMBATDAMAGE` and `COMBATHEAL` before the click, as CoM2's

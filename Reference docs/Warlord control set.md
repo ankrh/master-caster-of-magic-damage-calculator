@@ -280,7 +280,7 @@ changes and Confusion); Time Stop (stops the unit); Tabula Rasa [358] (clears gl
 click, stated by them); Death Reckoning (strategic, and pre-click damage); Domain of Enchanter
 (copies curses to the base layer); Tree of Life, Nursing and Surgery, Regeneration (healing before
 the click); Floating Island (movement); every direct-damage spell (Damage Taken); Khan the
-Conqueror, Unstoppable Stampede, Nodeborne Souls (neutral player only, and card B is player 1);
+Conqueror, Unstoppable Stampede, Nodeborne Souls (neutral player only; whether card B's side can be neutral is F920's);
 Strategic Combat (tactical Ruling); Power and super-global spells (D10); Aether Surge
 [266] unless a click reads its maximum-MP write (not established).
 
