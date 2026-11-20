@@ -161,6 +161,9 @@ permanently Fantastic target (F293).
 
 ## 3. Decisions for the user
 
+The user's answers (2026-11-20): D1 (a); D2 modelled, not dropped; D3 deferred until F926; D4 no
+migration; D6 with F920; D8 offered as statements; D9 refused; D10 not offered. D5 and D7 are open.
+
 **D1. Creation city.** 31 controls state `CreateUnit.CAS` outcomes, not engine state.
 (a) Replace them with creation-city inputs per card (buildings, city enchantments, ore counts,
 famine, the Pillar of Faith and Chaos Rift draws) and the owner's research and retorts, and run
@@ -173,6 +176,13 @@ that, favored terrain, Mountaineer, Forester, Clairvoyance, Inner Power's Mounta
 Water Walking and Mariner change nothing: drop `mountaineer`, `forester`, `favoredTerrain`. Or
 add a per-card combat-tile kind (forest, rock, ice/swamp, sea, other), which keeps them and also
 decides Mariner, Water Elemental (types 158, 285) and Submarine (361). F920 owns the map rewrite.
+The user chose to model it. What the scripts read: `CT=GETTERRAIN(CBX,CBY,0)`, the kind of the
+unit's own square on the tactical map (`UnitCalc.CAS`:185, `UnitCalcPre.CAS`:991), so it differs
+per unit; `LT`, the overland combat tile (`UnitCalc.CAS`:29: corruption, the Chaos-node and
+Highfort rewrites at :916–1012); `OLT`, the unit's overland tile (`UnitCalc.CAS`:26, read at
+:1336), which the combat-tile Ruling makes `LT`; and the sea-map squares (1,11) and (1,12)
+(`UnitCalcPre.CAS`:1272–1295, `UnitCalc.CAS`:1523). `UnitCalc.CAS`:700–1000 rewrites squares
+(`SETTERRAIN`), some under `RND`.
 
 **D3. Discipline (C13.b).** The compiled level-4 tiers read flag 56: overland layer → movement,
 combat layer → Negate First Strike (`Units.RecalculateUnits.pas`:1555–1566). Warlord's combat
@@ -192,6 +202,13 @@ Engineering and Xenoveterinary's Armorclad, and Frenzy under Pneuma Reactor. (a)
 the research, running the pass's grants on the card: moves base `EncArmorClad`/`EncPowerEngine`
 for units not city-built with them. (b) A Ruling that the fresh-unit convention excludes the
 end-of-turn pass: moves nothing; a card states those flags only through D1.
+The pass (`OverlandEndTurn.CAS`:389–674, the turn owner's units) reaches states creation cannot:
+Armorclad (+6 defense) on a Fantastic unit under Xenoveterinary (:400–409; `CreateUnit.CAS`'s grant
+is mechanical units only, :677); Frenzy on any Undead unit under Pneuma Reactor (:391–398; creation
+grants it only with Necropolis, `CreateUnit.CAS`:746); Resist Magic on any Armorclad unit
+(:436–444); and, for units built before the research or not in a city, Power Engine, Armorclad,
+Discipline under Military Drilling, Rocketry's blackpowder upgrade (:455–), the Anti-Gravity and
+Beam Weapon upgrades (:649–672).
 
 **D6. Freezing Rain before the click.** Keep `coldImmunity` and add Freezing Rain/Ice Age only if
 F920 runs `CombatEndTurn.CAS`'s Freezing Rain block; otherwise drop it.
@@ -200,6 +217,12 @@ F920 runs `CombatEndTurn.CAS`'s Freezing Rain block; otherwise drop it.
 [280] and Plague [282] are `Disabled=True`; units cast them as spell abilities. Whether the
 human's cast path (`SpellInvalidConditions`) refuses a disabled spell is not established. If it
 does: a Ruling that the request is the unit ability's cast, or drop them.
+`spells.ini`:711–712: such spells "cannot be cast by human or AI players". `SpellInvalidConditions`
+($006590A4..$006598CE, `native/caster/spelltargeting.c`:147) has no `Disabled` test. The casters,
+`UNITS.INI` `SpellAbility`: Centurion [6] Discipline; Combat Engineers [78] Flame Blade;
+Medicinemans [150] and War Chief [283] Berserk; Inquisitors [231] and Grand Inquisitor [276] Zeal.
+No unit casts Plague; it comes from the Plague Lord item power (`itempow.ini`:2249), hero
+equipment.
 
 **D8. Off-click states.** Frozen, Trapped and Buried come from draws and damage before the
 click. Offer each as a statement (as the random-outcome Ruling does), or not at all. Direct-damage
@@ -246,8 +269,7 @@ Sorcery Conjunction (no path read); Call the Wild, Consecration, Alchemy, Altar 
 only: D1, or the Weapon and experience controls); Entangle (movement; Temporal Twist's read of it
 is movement); Confusion, Possession, Creature Binding (side change); Stasis (stops the unit; its
 first-turn arm is F920's); Counter Magic, Mana Leak, Call Lightning, Gate of Hades (taken as
-landed or off the click); Fate Mastery (read only by Hierophany's roll, taken as failed); Egoism;
-Clairvoyance unless D2 keeps favored terrain.
+landed or off the click); Fate Mastery (read only by Hierophany's roll, taken as failed); Egoism.
 
 Warlord's own: Mariner Mastery (movement only); Tactical Retreat [300], Tactical Recall [328],
 Strategic Recall [349] (the unit leaves); Whispering Echo [346] (Persuasive Whisperer: side
@@ -256,7 +278,7 @@ click, stated by them); Death Reckoning (strategic, and pre-click damage); Domai
 (copies curses to the base layer); Tree of Life, Nursing and Surgery, Regeneration (healing before
 the click); Floating Island (movement); every direct-damage spell (Damage Taken); Khan the
 Conqueror, Unstoppable Stampede, Nodeborne Souls (neutral player only, and card B is player 1);
-Strategic Combat (tactical Ruling); Power and super-global spells if D10 so decides; Aether Surge
+Strategic Combat (tactical Ruling); Power and super-global spells (D10); Aether Surge
 [266] unless a click reads its maximum-MP write (not established).
 
 ## 6. Against `TASKS.md` and the census
@@ -269,4 +291,4 @@ Strategic Combat (tactical Ruling); Power and super-global spells if D10 so deci
   writes movement only. No overland summon changes a click.
 - CoM2's conversions include Blood Lust [179] (CLAUDE.md, *Rulings*); Warlord's Blood Lust is
   cast as [237] and makes no unit Undead, so F466.c has no Blood Lust conversion.
-- F466.b.3 (direct-damage spells) is needed only if D8 offers them; this document recommends not.
+- F466.b.3 (direct-damage spells) is not needed: D8 offers none.

@@ -47,32 +47,31 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 18 | **F466.a.1** | Warlord overland requests and `OLSpell.CAS`'s non-summon blocks. Category: faithfulness. |
 | 19 | **F466.b.1** | Warlord combat requests and `COSpell.CAS`'s non-summon, non-damage blocks. Category: faithfulness. |
 | 20 | **F466.b.2** | Warlord `COSpell.CAS` combat summons, for Combat Summoned cards. Category: faithfulness. |
-| 21 | **F466.b.3** | Warlord `COSpell.CAS` direct-damage spells. Only if F919 offers them. Category: faithfulness. |
-| 22 | **F466.c** | Warlord conversions. Category: faithfulness. |
-| 23 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
-| 24 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 25 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 26 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 27 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 28 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 29 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
-| 30 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 31 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 32 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 33 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 34 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 35 | **H1** | Contact Seravy about the Blur bug. |
-| 36 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 21 | **F466.c** | Warlord conversions. Category: faithfulness. |
+| 22 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
+| 23 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 24 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 25 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 26 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 27 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 28 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
+| 29 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 30 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 31 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 32 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 33 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 34 | **H1** | Contact Seravy about the Blur bug. |
+| 35 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 37 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 38 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 39 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 40 | **F41.3** | The modern nine-step hero table. |
-| 41 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 36 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 37 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 38 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 39 | **F41.3** | The modern nine-step hero table. |
+| 40 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -93,32 +92,10 @@ runs, their call sites, labels and extents, the interpreter arms they use, and t
 
 ### F919 — Warlord control set
 
-Category: **decision**. As F850 decided CoM2's (*CoM2 control set* below): a table, from
-`WARLORD_CONTROLS` (`Calculator/control_tables.js`), of each control to drop, keep, add or move,
-with its source, presented to the user. It decides:
-- The heroes-only controls, and the controls CoM2 dropped because no click reads them; re-check
-  each against Warlord's scripts.
-- Bad Moon, Good Moon and Nature Conjunction (F380) and Spell Ward (F381) to the globals frame,
-  as CoM2's moved. Blur to the globals frame as the tactical defender's army Blur, the tooltip
-  stating the `CGADEnemy` bug (F378, user 2026-09-24; H1).
-- The `wallOfFireBoost` mark goes, the Wall of Fire and Overland defender globals stating it;
-  propose deleting CLAUDE.md's exception for it (*Input/output contract*).
-- Breakthrough's checkbox (F334): whether Warlord's saved states holding `melee`/`meleeDef`/`none`
-  get a migration.
-- `cloudOfShadow` on Warlord once its reader is confirmed (user, 2026-09-29, from F485).
-- Tactical Drill [221] and Discipline [271] input semantics, including whether Tattoo Magic is
-  researched for the overland route (C13.b); their implementation is F466's.
-- New controls: Water Walking, `EncWaterWalking` to `U.waterwalking` (`$0059E6A1`, F365);
-  Clairvoyance granting `U.forester` (`$005A18AA`, F366); the Baray city, type-219 creation and
-  city-defender Water Walking (F367); the Air Support Doctrine drone summon (spell 380, unit 364),
-  which clears the drone's Fantastic flag before its Pillar and Lava blocks (`OLSpell.CAS`:181-230,
-  :325-348; `COSpell.CAS`:208-257, :352-375; F364).
-- Obsolescence Rearmament (F345). User instruction, quoted: "don't add a Obsolescence Rearmament
-  input but file a task with low priority to evaluate whether we should model it or not". The
-  `OverlandEndTurn.CAS` upgrade pass behind `STObsolescenceRearmament` grants Armorclad, Heat
-  Power Engine, Magitek Science, Temporal Engineering and Xenoveterinary's Armorclad arm, and a
-  permanent Frenzy under Pneuma Reactor. Present the options, an input stating the research or a
-  ruling that the fresh-unit convention excludes the end-of-turn pass, with what each moves.
+Category: **decision**. `Reference docs/Warlord control set.md` holds the verdicts and the user's
+answers of 2026-11-20. Open: D5 (Obsolescence Rearmament, F345) and D7 (the `Disabled` spells).
+Closing files the proposals: Warlord's not-offered list (§5) and deleting CLAUDE.md's
+`wallOfFireBoost` exception (*Input/output contract*) and its `wallOfFireBoost` Ruling text.
 
 ### F920 — Warlord's Rulings
 
@@ -150,6 +127,12 @@ Ruling in `PROPOSALS.md`. Also:
 - `CombatEndTurn.CAS`'s `DEALCOMBATDAMAGE` and `COMBATHEAL` before the click, as CoM2's
   `CETProcess` damage and heals are taken as not firing.
 - Which units the scripts' combat-tile loops visit, and Tactical Retreat's `W<>0` player-0 test.
+- Terrain, which the user decided is modelled (F919 D2): Warlord's replacement for the Ruling that
+  a terrain test selects none. Each card's square kind on the tactical map (`CT`), the globals'
+  overland combat tile (`LT`, and `OLT` under the combat-tile Ruling), the sea map, how a stated
+  square meets the combat-map rewrite (F465.b.2) and the City positions Ruling.
+- Cold Immunity (F919 D6): offered only if `CombatEndTurn.CAS`'s Freezing Rain block runs before
+  the click.
 
 ### F921 — Warlord groundwork
 
@@ -252,26 +235,22 @@ Chaos Channels, Transmute Equipment, Vampirism and the global-count recount. Ite
   (`$0053DC9A`/`$0053DCC5`, `F264.1.evidence.md`): fixtures for the refusal and its admitted
   sibling for Flame Blade [281], Destiny/Apotheosis [229] and Transmute Equipment [264] (F293).
 - Discipline's overland route, `OLSpell.CAS`:68-140, which writes generic Discipline and clears
-  the old overland flag under Tattoo Magic (C13.b).
+  the old overland flag under Tattoo Magic (C13.b). Once F926 reconstructs
+  `SETOLENCHANTMENTFLAG`, bring F919 D3 back to the user: whether the overland/combat select moves
+  a number.
 - Destiny/Apotheosis step labels use Warlord's name (F335).
 - `OLSpell.CAS`:800-813's `SChaosChannels` arm, condition `IF (HASGLOBAL(W,GEDoomMastery) THEN {`,
   on the branch the bracket ruling selects (F374's reading, accepted 2026-09-24: the ELSE copy
   at :808-811), and whether Warlord's Chaos Channels has a single outcome (F375, F371).
 
-**F466.b.1 — combat requests.** `COSpell.CAS`'s head counter, 514–747 and 1616–1718: the five
-combat super-globals, the five Power spells, Focus Magic, Revenant, Hierophany, Rust, the Tactical
+**F466.b.1 — combat requests.** `COSpell.CAS`'s head counter, 514–747 and 1616–1718: Focus Magic, Revenant, Hierophany, Rust, the Tactical
 Retreat flags and the Raise/Animate Dead recount. Items:
 - Conjuring Pact [343] (`SpellTypeGroup=13`, combat, `EnchantmentID=94`, `Custom=True`,
-  `NonMagic=True`), joined to the base combat flag F465.a.1's hook reads (C13.c).
-- Power of Nature writes `EncLandLink` and `EncIronSkin` on `TU` (`COSpell.CAS`:573, :575);
-  whether the compiled code runs it once per unit is not established;
-  Power of Death writes `EncWraithForm` (`COSpell.CAS`:627) (F295, F299).
+  `NonMagic=True`), joined to the base combat flag F465.a.1's hook reads (C13.c). The request is
+  refused on a Fantastic unit (user, 2026-11-20, F919 D9).
 
 **F466.b.2 — combat summons.** `COSpell.CAS` 1–513: the combat summons, Budding, Earth Elemental
 and Air Support Doctrine, which `CombatSummonUnit` (`$005CC3C9`) runs for a Combat Summoned card.
-
-**F466.b.3 — direct-damage spells.** `COSpell.CAS` 748–1607. Only if F919 offers them: a damage
-spell cast before the click is the card's Damage Taken.
 
 **F466.c — conversions.** Items:
 - Animate Dead's cast is compiled (`Caster binary/F856.1.evidence.md`) and ported for CoM2;
