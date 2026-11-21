@@ -381,6 +381,14 @@ scripts use and no reconstruction covers (`Reference docs/Script source/Warlord 
 `CreateUnit.CAS`'s functions (`F854.3c`) and `GETTERRAIN` (`F459.7`). A row may split by arm where
 one prompt cannot hold it.
 
+F924–F930 (2026-11-21): each row's packet and GPT derivation are in `.reviews/<ID>/` (untracked),
+with the commands for the remaining stages in the directory's `RESUME.md`, `NEXT.md`,
+`next_steps.md` or `next_stages.sh`. The Claude derivations failed on the Claude CLI login
+("OAuth session expired"); they, the reviews, the revisions and the merges wait for it. F925 has
+only F925.1's packet. `.reviews/F926/` and `.reviews/F927/` hold in-session Agent-tool derivations
+labelled `UNAPPROVED-FALLBACK`, which are not Method B inputs; F926's GPT session reviewed one, so
+F926 restarts its GPT derivation fresh (`next_steps.md`, 1b).
+
 ### F924 — control-flow statements
 
 `GOTO`, `FOR`/`NEXT` and `LOOP`/`ENDLP`, including a `GOTO` to a label inside a `FOR` loop, which
@@ -392,7 +400,21 @@ the one-function-per-label port must express.
 five-argument `SETSTAT` ability-strength forms, and selectors 100-119 (`UnitT.custom`) with the
 per-recalculation copy of `custom` into the calculated `Units[]` record, which address-backs
 Custom2 (Lord of Storm, F351), Custom19 (Warlord Mechanical), Custom13 and Custom17 (formerly
-F387). Likely splits by selector range.
+F387). The per-recalculation copy of `custom` is `RecalculateUnits`' whole-record copy
+(`Units.RecalculateUnits.pas`:713–717). Split into subunits of at most 1200 instructions, ordered
+by how many Warlord path labels each completes:
+- **F925.1**: `GETSTAT`'s dispatch and exit; `GETSTAT` 1–3, 5–7, 9, 10, 12, 13, 15–17, 23, 26, 40,
+  45, 47–49, 52, 56, 67, 70, 75, 76, 78–80, 82, 83, 85, 88, 94–96, 100–119; `SETSTAT` 2, 15, 16,
+  40, 56, 70, 93–96, 100–119.
+- **F925.2**: `GETSTAT` 4, 11, 14, 21, 22, 27, 32, 33, 55, 69, 72–74, 77; `SETSTAT` 1, 4, 6, 9, 11,
+  12, 17, 21–24, 32, 33, 49, 55, 69, 77, 79, 85, 87, 88, 98.
+- **F925.3**: `GETSTAT` 24, 25, 28–31, 34–38, 89, 91; `SETSTAT` 5, 8, 10, 13, 14, 25, 27–31, 34–37,
+  48, 50, 51, 53, 67, 89, 91.
+- **F925.4**: the ability-strength forms (selectors 58–66, `GETSTAT` `$58734C`, `SETSTAT`
+  `$5907DD`); `GETSTAT` 8, 18–20, 39, 41–44, 54, 86; `SETSTAT` 18–20, 42–45, 47, 52, 54, 86, 97.
+- **F925.5**: the off-path remainder: `GETSTAT` 46, 50, 51, 53, 57, 68, 71, 81, 84, 87, 90, 92, 93,
+  97, 98; `SETSTAT` 3, 7, 38, 39, 41, 46, 57, 68, 71–76, 78, 80–84.
+- **F925.6**: `SETSTAT` 90 and 92 (76 instructions; folds into F925.5 if its context fits).
 
 ### F926 — enchantment-flag arms
 
