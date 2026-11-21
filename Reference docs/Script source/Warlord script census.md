@@ -362,6 +362,7 @@ Adamantium with Orihalcon, and Doom Mastery's three Chaos Channels (Doom Mastery
 | `GETSTAT` 4, 11, 14, 21, 22, 27, 32, 33, 55, 69, 72–74, 77; `SETSTAT` 1, 4, 6, 9, 11, 12, 17, 21–24, 32, 33, 49, 55, 69, 77, 79, 85, 87, 88, 98 | `F925.2.evidence.md` |
 | `BASEFANTASTIC`, `FANTASTIC`, `ISHERO`, `INCOMBAT`, `ALIVE`, `ATTACKER`, `DEFENDER`, `COMBATX`/`COMBATY`/`COMBATP`, `CITYONTILE` (both forms), `NOFUNITSONTILE`, `UNITONTILE`, `MAXUNIT`, `GETDAMAGE`, `GETHEAB`, `GETITEMPOWER`; the call-parsing rules | `F928.evidence.md` |
 | `GOTO`, `FOR`/`NEXT` (`AddToForStack`), `LOOP`/`ENDLP` (with E19's block-end handling), `findlabel` | `F924.evidence.md` |
+| a statement's last argument with an unclosed `(` at its `;` or at the next statement (read as if closed there); the `(` operand itself is F854.3b T1 | `F932.evidence.md` |
 
 Gaps, each a future binary-reconstruction row:
 
