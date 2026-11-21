@@ -30,7 +30,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 1 | **F920** | Warlord's Rulings, F864's first-round questions among them. Category: decision. |
 | 2 | **F921** | Warlord groundwork: wasm build, INI data, unit types, the control table as the control set decided, and a support table running a bare roster card through both script hooks. Category: faithfulness. |
 | 3 | **F924** | Method B: the script interpreter's `GOTO`, `FOR`/`NEXT` and `LOOP`/`ENDLP`. Category: binary reconstruction. |
-| 4 | **F925** | Method B: `GETSTAT` and every `SETSTAT` selector but 26, with the ability-strength forms. Category: binary reconstruction. |
+| 4 | **F925** | Method B: the `GETSTAT` and `SETSTAT` selectors F925.1 left, F925.2 next. Category: binary reconstruction. |
 | 5 | **F928** | Method B: the interpreter's unit and combat queries. Category: binary reconstruction. |
 | 6 | **F465.a.1** | Warlord `UnitCalcPre.CAS` lines 1–77 and 829–1205 ported. Category: faithfulness. |
 | 7 | **F465.a.2** | Warlord `UnitCalcPre.CAS` lines 1206–1381, 1475–1792 and 1848–1915 ported. Category: faithfulness. |
@@ -389,11 +389,10 @@ five-argument `SETSTAT` ability-strength forms, and selectors 100-119 (`UnitT.cu
 per-recalculation copy of `custom` into the calculated `Units[]` record, which address-backs
 Custom2 (Lord of Storm, F351), Custom19 (Warlord Mechanical), Custom13 and Custom17 (formerly
 F387). The per-recalculation copy of `custom` is `RecalculateUnits`' whole-record copy
-(`Units.RecalculateUnits.pas`:713–717). Split into subunits of at most 1200 instructions, ordered
-by how many Warlord path labels each completes:
-- **F925.1**: `GETSTAT`'s dispatch and exit; `GETSTAT` 1–3, 5–7, 9, 10, 12, 13, 15–17, 23, 26, 40,
-  45, 47–49, 52, 56, 67, 70, 75, 76, 78–80, 82, 83, 85, 88, 94–96, 100–119; `SETSTAT` 2, 15, 16,
-  40, 56, 70, 93–96, 100–119.
+(`Units.RecalculateUnits.pas`:713–717). F925.1 (`Caster binary/F925.1.evidence.md`) has
+`GETSTAT`'s dispatch and exit and the first selectors, 100–119 among them. The rest, in subunits of
+at most 1200 instructions ordered by how many Warlord path labels each completes; the packet and
+selection scripts are kept in `.reviews/F925/` (`build_packet.py` reads a per-subunit `choice.json`):
 - **F925.2**: `GETSTAT` 4, 11, 14, 21, 22, 27, 32, 33, 55, 69, 72–74, 77; `SETSTAT` 1, 4, 6, 9, 11,
   12, 17, 21–24, 32, 33, 49, 55, 69, 77, 79, 85, 87, 88, 98.
 - **F925.3**: `GETSTAT` 24, 25, 28–31, 34–38, 89, 91; `SETSTAT` 5, 8, 10, 13, 14, 25, 27–31, 34–37,

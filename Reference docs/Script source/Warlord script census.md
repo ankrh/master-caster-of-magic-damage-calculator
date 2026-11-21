@@ -358,6 +358,7 @@ Adamantium with Orihalcon, and Doom Mastery's three Chaos Channels (Doom Mastery
 | `HASCOMBATGLOBAL`, `SETCOMBATGLOBAL` (side mapping) | `F927.evidence.md` |
 | `RND`, `ABS`, `CLIMATE`, `HOMERACE`, `SPELLSTATE`, `OVERLANDTURN`, `BASETURN`, `SCORINGOPTION`, `BANISHED`, `GETCITYDATA`, `GETWIZARDDATA`, `BUILDINGSOWNED`, `POPUNITS`, `ISFORTRESS`, `MAXCITY` | `F929.evidence.md` |
 | `SETTERRAIN`, `DEALCOMBATDAMAGE`, `APPLYCHAOSCHANNEL`, `SETCITYENCHANTOWNER`, `COMBATHEAL` | `F930.evidence.md` |
+| `GETSTAT`'s arguments, dispatch and exit; `GETSTAT` 1–3, 5–7, 9, 10, 12, 13, 15–17, 23, 26, 40, 45, 47–49, 52, 56, 67, 70, 75, 76, 78–80, 82, 83, 85, 88, 94–96, 100–119; `SETSTAT` 2, 15, 16, 40, 56, 70, 93–96, 100–119 | `F925.1.evidence.md` |
 
 Gaps, each a future binary-reconstruction row:
 
@@ -365,9 +366,9 @@ Gaps, each a future binary-reconstruction row:
    only is read in `F854.3a.evidence.md` E19). Every path script uses `GOTO`; labels sit inside
    `FOR` loops (`UnitCalcPre.CAS!NOTTRANSPORT!`, `UnitCalc.CAS!NOTOURHERO!`,
    `EnterCombat.CAS!ENDOFUNIT!`), which "one function per label" has to express.
-2. **`GETSTAT` and every other `SETSTAT` selector**: about 115 distinct selectors in the path
-   scripts, including the four-argument `GETSTAT` and five-argument `SETSTAT` ability-strength forms
-   (`AFPoison`, `AFLifeSteal`, `AFExorcise`). F387 covers 100–119 only.
+2. **The `GETSTAT` and `SETSTAT` selectors F925.1 does not cover** (TASKS F925.2–F925.6), including
+   the four-argument `GETSTAT` and five-argument `SETSTAT` ability-strength forms (`AFPoison`,
+   `AFLifeSteal`, `AFExorcise`).
 3. **Unit and combat queries**: `BASEFANTASTIC`, `FANTASTIC`, `ISHERO`, `INCOMBAT`, `ALIVE`,
    `ATTACKER`, `DEFENDER`, `COMBATX`/`COMBATY`/`COMBATP`, `CITYONTILE` (one- and three-argument; the
    arm is located only, keyword 106, `F459.7.evidence.md`:118), `NOFUNITSONTILE`, `UNITONTILE`,
