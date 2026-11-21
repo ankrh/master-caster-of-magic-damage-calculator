@@ -243,7 +243,8 @@ a script set keeps every line where it was, so they hold for a cut script too.
     unit's index are stated. The storm's tests, and the `IF (RE<CONFUSE)` and `IF (RE<STOP)` of
     Great Unbinding's Confusion and Time Stop's Stasis (`EC_FORCED`), are evaluated as written
     and their results replaced by 0 on return (`EvaluateBoolean`, as above): the storm's Hurricane
-    is stated by the Hurricane holders, and the Confusion and the Stasis are not drawn. Each other
+    is stated by the Hurricane holders, its Call Lightning stores nothing (user, 2026-11-22), and
+    the Confusion and the Stasis are not drawn. Each other
     hash (`EC_HASHES`) is the spec's "hashes" value, written in place of the value its assignment
     computed (the assignment arm's `SetNumVar(name, a, b, lv)`, $58A7D4, receives `a` = the value,
     `b` = 1), so the script's own tests read it; a per-unit hash is stated by the unit index of
@@ -519,7 +520,8 @@ EC_FORCED = [
     ('EnterCombat.CAS~"STORM=100 * %F("',
      'EnterCombat.CAS!NOWETMODIFY!-19..-6 "IF (STORM<20) THEN {" "IF (STORM<2) THEN {"',
      "the storm stores nothing: its Hurricane is stated by the Hurricane holders (CLAUDE.md, "
-     "Rulings), and its Call Lightning, which Warlord does not offer, by no control"),
+     "Rulings), and its Call Lightning, which Warlord does not offer, by no control (user, "
+     "2026-11-22)"),
     ('EnterCombat.CAS!NOGREATUNBINDING!-8 "CONFUSE=4+%I(10*%F(TILESUM*U/10));"',
      'EnterCombat.CAS!NOGREATUNBINDING!-4 "IF (RE<CONFUSE) THEN {"',
      "Great Unbinding's Confusion is taken as not drawn (CLAUDE.md, Rulings)"),
