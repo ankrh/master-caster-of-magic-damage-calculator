@@ -354,6 +354,7 @@ Adamantium with Orihalcon, and Doom Mastery's three Chaos Channels (Doom Mastery
 | `SETSTAT`: selector dispatch (0 and 99, and outside 0..119, write nothing) and selector 26 | `F854.3a.evidence.md` E21, E22 |
 | `RETORT`, `HASGLOBAL`, `ISBUILT`, `CITYENCHANT`, `CITYOWNER`, `OREINRANGE`, `CITYRACE` | `F854.3c.evidence.md` |
 | `GETTERRAIN` | `F459.7.evidence.md` G2 |
+| `GETENCHANTMENTFLAG`, `GETCOMBATENCHANTMENTFLAG`, `GETOLENCHANTMENTFLAG`, `SETOLENCHANTMENTFLAG` | `F926.evidence.md` |
 
 Gaps, each a future binary-reconstruction row:
 
@@ -364,19 +365,17 @@ Gaps, each a future binary-reconstruction row:
 2. **`GETSTAT` and every other `SETSTAT` selector**: about 115 distinct selectors in the path
    scripts, including the four-argument `GETSTAT` and five-argument `SETSTAT` ability-strength forms
    (`AFPoison`, `AFLifeSteal`, `AFExorcise`). F387 covers 100–119 only.
-3. **`GETENCHANTMENTFLAG`, `GETCOMBATENCHANTMENTFLAG`, `GETOLENCHANTMENTFLAG`, `SETOLENCHANTMENTFLAG`**
-   (`SETOLENCHANTMENTFLAG` is id 69, arm at `$0058B685`, `F464.2.evidence.md`:24; not reconstructed).
-4. **`HASCOMBATGLOBAL`, `SETCOMBATGLOBAL`**: `SETCOMBATGLOBAL`'s side mapping is read at
+3. **`HASCOMBATGLOBAL`, `SETCOMBATGLOBAL`**: `SETCOMBATGLOBAL`'s side mapping is read at
    `$0058C586..$0058C62D` (`F459.10b.evidence.md`:692–694), not reconstructed.
-5. **Unit and combat queries**: `BASEFANTASTIC`, `FANTASTIC`, `ISHERO`, `INCOMBAT`, `ALIVE`,
+4. **Unit and combat queries**: `BASEFANTASTIC`, `FANTASTIC`, `ISHERO`, `INCOMBAT`, `ALIVE`,
    `ATTACKER`, `DEFENDER`, `COMBATX`/`COMBATY`/`COMBATP`, `CITYONTILE` (one- and three-argument; the
    arm is located only, keyword 106, `F459.7.evidence.md`:118), `NOFUNITSONTILE`, `UNITONTILE`,
    `MAXUNIT`, `GETDAMAGE`, and `GETHEAB`, `GETITEMPOWER` on non-hero units (both are called on
    non-heroes, and `%AND`/`%OR` evaluate both operands, `F854.3b.evidence.md`:19).
-6. **Wizard and game queries**: `SPELLSTATE`, `GETWIZARDDATA`, `HOMERACE`, `SCORINGOPTION`,
+5. **Wizard and game queries**: `SPELLSTATE`, `GETWIZARDDATA`, `HOMERACE`, `SCORINGOPTION`,
    `CLIMATE`, `BASETURN`, `OVERLANDTURN`, `MAXCITY`, `GETCITYDATA`, `POPUNITS`, `ISFORTRESS`,
    `BANISHED`, `BUILDINGSOWNED`, `RND`, `ABS`.
-7. **State-changing statements**: `SETTERRAIN`, `DEALCOMBATDAMAGE`, `COMBATHEAL`,
+6. **State-changing statements**: `SETTERRAIN`, `DEALCOMBATDAMAGE`, `COMBATHEAL`,
    `APPLYCHAOSCHANNEL` (the port halts on it, `native/caster/scripts.c`:127–131),
    `SETCITYENCHANTOWNER`.
 
