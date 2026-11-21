@@ -27,34 +27,35 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F920** | Warlord's Rulings, F864's first-round questions among them. Category: decision. |
-| 2 | **F921** | Warlord groundwork: wasm build, INI data, unit types, the control table as the control set decided, and a support table running a bare roster card through both script hooks. Category: faithfulness. |
-| 3 | **F465.a.1** | Warlord `UnitCalcPre.CAS` lines 1–77 and 829–1205 ported. Category: faithfulness. |
-| 4 | **F465.a.2** | Warlord `UnitCalcPre.CAS` lines 1206–1381, 1475–1792 and 1848–1915 ported. Category: faithfulness. |
-| 5 | **F465.b.1** | Warlord `UnitCalc.CAS` lines 1–104, 157–360, 438–673 and 1215–1294 ported. Category: faithfulness. |
-| 6 | **F465.b.2** | Warlord `UnitCalc.CAS` lines 674–1214 ported. Needs F920. Category: faithfulness. |
-| 7 | **F465.b.3** | Warlord `UnitCalc.CAS` lines 1295–1659 ported. Category: faithfulness. |
-| 8 | **F465.c** | Warlord `CreateUnit.CAS` and `Settler.CAS` blocks and the city-build Ruling. Category: faithfulness. |
-| 9 | **F465.d** | Warlord `EnterCombat.CAS` and `CombatEndTurn.CAS`. Needs F920. Category: faithfulness. |
-| 10 | **F466.a.1** | Warlord overland requests and `OLSpell.CAS`'s non-summon blocks. Category: faithfulness. |
-| 11 | **F931** | Warlord `OverlandEndTurn.CAS`'s Obsolescence Rearmament pass as a card control. Category: faithfulness. |
-| 12 | **F466.b.1** | Warlord combat requests and `COSpell.CAS`'s non-summon, non-damage blocks. Category: faithfulness. |
-| 13 | **F466.b.2** | Warlord `COSpell.CAS` combat summons, for Combat Summoned cards. Category: faithfulness. |
-| 14 | **F466.c** | Warlord conversions. Category: faithfulness. |
-| 15 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
-| 16 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 17 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 18 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 19 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 20 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 21 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
-| 22 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 23 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 24 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 25 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 26 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 27 | **H1** | Contact Seravy about the Blur bug. |
-| 28 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 1 | **F933** | CoM2: Ice Bolt's freeze is stated by a card control, and Cold Immunity returns. Category: faithfulness. |
+| 2 | **F920** | Warlord's Rulings, F864's first-round questions among them. Category: decision. |
+| 3 | **F921** | Warlord groundwork: wasm build, INI data, unit types, the control table as the control set decided, and a support table running a bare roster card through both script hooks. Category: faithfulness. |
+| 4 | **F465.a.1** | Warlord `UnitCalcPre.CAS` lines 1–77 and 829–1205 ported. Category: faithfulness. |
+| 5 | **F465.a.2** | Warlord `UnitCalcPre.CAS` lines 1206–1381, 1475–1792 and 1848–1915 ported. Category: faithfulness. |
+| 6 | **F465.b.1** | Warlord `UnitCalc.CAS` lines 1–104, 157–360, 438–673 and 1215–1294 ported. Category: faithfulness. |
+| 7 | **F465.b.2** | Warlord `UnitCalc.CAS` lines 674–1214 ported. Needs F920. Category: faithfulness. |
+| 8 | **F465.b.3** | Warlord `UnitCalc.CAS` lines 1295–1659 ported. Category: faithfulness. |
+| 9 | **F465.c** | Warlord `CreateUnit.CAS` and `Settler.CAS` blocks and the city-build Ruling. Category: faithfulness. |
+| 10 | **F465.d** | Warlord `EnterCombat.CAS` and `CombatEndTurn.CAS`. Needs F920. Category: faithfulness. |
+| 11 | **F466.a.1** | Warlord overland requests and `OLSpell.CAS`'s non-summon blocks. Category: faithfulness. |
+| 12 | **F931** | Warlord `OverlandEndTurn.CAS`'s Obsolescence Rearmament pass as a card control. Category: faithfulness. |
+| 13 | **F466.b.1** | Warlord combat requests and `COSpell.CAS`'s non-summon, non-damage blocks. Category: faithfulness. |
+| 14 | **F466.b.2** | Warlord `COSpell.CAS` combat summons, for Combat Summoned cards. Category: faithfulness. |
+| 15 | **F466.c** | Warlord conversions. Category: faithfulness. |
+| 16 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
+| 17 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 18 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 19 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 20 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 21 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 22 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
+| 23 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 24 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 25 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 26 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 27 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 28 | **H1** | Contact Seravy about the Blur bug. |
+| 29 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
@@ -363,6 +364,20 @@ effect; citations are under `Reference docs/Caster binary/`.
   read only by Destiny's target screen, is not offered, since settlers are not in the roster
   (user, 2026-11-13).
 - No saved-state migrations: a retired value stops restoring.
+
+### F933 — CoM2 Frozen
+
+Approved 2026-11-21 by the user in conversation, from F920's question 8. Category:
+**faithfulness**. CoM2 has a Frozen state the cards cannot state. Ice Bolt sets the target's
+combat-layer `EncFrozen` unless the target is Cold Immune, Non-Corporeal or under Immolation
+(`Caster binary/Spells.DamageSpells.pas`, `$005C1B10..$005C1BD4`). Frozen removes Flying
+(`Units.RecalculateUnits.pas`:2354), each `CombatEndTurn` leaves a frozen unit of the side whose
+turn starts no moves (`$005BC2EA`) and clears the other side's combat-layer Frozen (`$005BC5FD`),
+so a frozen card A unit cannot click. Ice Bolt is not offered, its damage being the card's Damage
+Taken, so nothing states its freeze. Add a Frozen control, admitted where Ice Bolt's own test
+admits it, and bring back the Cold Immunity control the F850 decision dropped (its reason, "read
+only against a Cold spell", no longer holds). The store sits inside the damage-spell routine:
+establish how to apply it as that routine does without its damage, and propose the Ruling.
 
 ## Binary reconstruction
 
