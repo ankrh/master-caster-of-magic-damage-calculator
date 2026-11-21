@@ -26,7 +26,6 @@ const { evalInContext, repoRoot } = require('../calculator_sources');
 const WARLORD_RENAME_PAIRS = [
   ['flameBlade', 'flameBladeWarlord'],
   ['landLinking', 'natureLink'],
-  ['discipline', 'disciplineWarlord'],
   ['destiny', 'apotheosis'],
   ['mislead', 'liability'],
 ];
@@ -42,9 +41,10 @@ const MATRIX_GATE_SITE_COUNT = 3;
 
 // The globals whose availability is version-dependent. Named rather than derived so a global
 // silently losing its restriction is visible here.
-const GATED_GLOBAL_FIELDS = ['trueLight', 'hurricane', 'poxHost', 'heavenlyLight', 'cloudOfShadow',
+const GATED_GLOBAL_FIELDS = ['trueLight', 'poxHost', 'heavenlyLight', 'cloudOfShadow',
   'chaosSurgeHeld', 'eternalNightHeld', 'flyingFortress', 'badMoon', 'natureConjunction',
-  'goodMoon', 'defenderBlur', 'rulerOfUnderworldOther', 'spellWardNature', 'spellWardSorcery', 'spellWardChaos', 'spellWardLife', 'spellWardDeath'];
+  'goodMoon', 'defenderBlur', 'rulerOfUnderworldOther', 'spellWardNature', 'spellWardSorcery', 'spellWardChaos', 'spellWardLife', 'spellWardDeath', 'uphillBattle',
+  'godsPlayDicesOption', 'disheartenProphecy', 'hillfort', 'fortification', 'baray', 'hiveNetwork'];
 
 // An active value for each control type, so a gated def has something to be cleared *from*.
 function activeValueFor(def) {
@@ -86,8 +86,9 @@ function globalsWithEveryEnchantmentOn(version) {
     version,
     nodeAura: 'none', wallOfFire: true, trueLight: true, darkness: true, chaosSurge: '2',
     chaosSurgeHeld: true, eternalNightHeld: true, rangedCheck: false, rangedDist: 1, warpReality: true, chaosConjunction: true,
-    hurricane: true, poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
-    strategicDefender: 'a', spellWard: 'chaos', heavenlyLight: true,
+    hurricaneHolders: '2', poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
+    strategicDefender: 'a', heavenlyLight: true, uphillBattle: true, godsPlayDicesOption: true,
+    disheartenProphecy: true, hillfort: true, fortification: true, baray: true, hiveNetwork: true,
     cloudOfShadow: true, flyingFortress: true, eternalNightOthers: '2', badMoon: true,
     natureConjunction: true, spellWardNature: true, spellWardSorcery: true, spellWardChaos: true,
     spellWardLife: true, spellWardDeath: true, goodMoon: true, defenderBlur: true,
@@ -208,8 +209,7 @@ function runVersionGateDivergenceChecks(ctx) {
     }
     assert(clearedBools + clearedSelects > 0,
       `every version has gated controls to clear (${version})`);
-    assertEqual(carriedNumerics > 0, !version.startsWith('com2_warlord_'),
-      `only Warlord gates no number control (${version})`);
+    assert(carriedNumerics > 0, `every version gates a number control (${version})`);
 
     // The armor reset for a version without armor quality, on the state.
     assertEqual(gated.armor, versionHasArmorQuality(version) ? 'orihalcon' : 'normal',
@@ -318,10 +318,9 @@ function runVersionGateDivergenceChecks(ctx) {
     assertEqual(gated.eternalNightOthers,
       globalEnchantmentAllowedForVersion('eternalNightOthers', version) ? '2' : '0',
       `the Eternal Night count of other holders survives exactly where the version has it (${version})`);
-    for (const ward of ['spellWard']) {
-      assertEqual(gated[ward], globalEnchantmentAllowedForVersion(ward, version) ? 'chaos' : 'none',
-        `a city ward survives exactly where the version has it (${version}|${ward})`);
-    }
+    assertEqual(gated.hurricaneHolders,
+      globalEnchantmentAllowedForVersion('hurricaneHolders', version) ? '2' : '0',
+      `the Hurricane holder count survives exactly where the version has it (${version})`);
     assertEqual(gated.strategicDefender,
       globalEnchantmentAllowedForVersion('strategicDefender', version) ? 'a' : 'b',
       `the Overland defender survives exactly where the version has it (${version})`);
@@ -333,9 +332,9 @@ function runVersionGateDivergenceChecks(ctx) {
   assert(threwMessage(() => applyGlobalVersionGating({ nodeAura: 'none' })) !== null,
     'applyGlobalVersionGating halts on globals stating no version');
   const nonBoolean = globalsWithEveryEnchantmentOn('mom_1.31');
-  nonBoolean.hurricane = 'yes';
+  nonBoolean.hiveNetwork = 'yes';
   const nonBooleanMessage = threwMessage(() => applyGlobalVersionGating(nonBoolean));
-  assert(nonBooleanMessage !== null && nonBooleanMessage.includes('hurricane'),
+  assert(nonBooleanMessage !== null && nonBooleanMessage.includes('hiveNetwork'),
     'applyGlobalVersionGating halts naming a disallowed global it cannot clear');
 }
 

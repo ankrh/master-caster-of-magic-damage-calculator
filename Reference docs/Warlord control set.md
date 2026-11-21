@@ -1,9 +1,12 @@
 # Warlord control set
 
 Reference tier: evidence for F919, the user's decision on Warlord 1.5.12.9's controls, as F850 was
-CoM2's (`TASKS.md`, *CoM2 control set*). Not binding. Rows start from `WARLORD_CONTROLS`
-(`Calculator/control_tables.js`), whose 212 panel and 17 globals rows are `unportedControls` and
-carry no kind; the kinds named here are those of `control_tables.js`'s header, plus:
+CoM2's (`TASKS.md`, *CoM2 control set*). Not binding. `WARLORD_CONTROLS`
+(`Calculator/control_tables.js`) applies these verdicts as `unportedControls`, which carry no kind;
+the inputs only a ported script defines (D1's creation city, D2's terrain, the neutral options'
+drawn outcomes, Lord Liberator, Gospel of Evangelism and the home race) are added by the rows
+that port those scripts (user, 2026-11-21). The kinds named here are those of
+`control_tables.js`'s header, plus:
 
 - **research**: the owning wizard's `SPELLSTATE(W, ST…)=2` (an Outlander reform or a Mastery);
 - **wizardData**: `GETWIZARDDATA(W, WDMuggleWizard)`, the Outlander wizard;
@@ -164,7 +167,8 @@ permanently Fantastic target (F293).
 
 ## 3. Decisions for the user
 
-The user's answers (2026-11-20): D1 (a); D2 modelled, not dropped; D3 deferred until F926; D4 no
+The user's answers (2026-11-20): D1 (a); D2 modelled, not dropped; D3 (2026-11-21) two checkboxes,
+Tactical Drill [221] and Discipline [271], which the engine admits together; D4 no
 migration; D5 (a), as a card control (TASKS F931); D6 resolved; D7 a Ruling that the request is
 the casting unit's cast, Plague not offered; D8 offered as statements; D9 refused; D10 not
 offered.

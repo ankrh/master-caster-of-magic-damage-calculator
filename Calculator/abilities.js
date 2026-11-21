@@ -59,7 +59,6 @@ const ABILITY_DEFS = [
   ...twoColumnMajor([
     { key: 'amplifier', type: 'bool', match: 'Amplifier', group: 'Abilities' },
     { key: 'bloodSucker', type: 'bool', match: 'BloodSucker', group: 'Abilities' },
-    { key: 'clergy', type: 'bool', match: 'Clergy', group: 'Abilities' },
     // `UNITS.INI`'s `DarkForce`, which CoM2's `RecalculateUnits` reads ($0059DEE6). Its key is
     // not `darkForce`, Warlord's enchantment-group control.
     { key: 'innateDarkForce', type: 'bool', match: 'DarkForce', group: 'Abilities' },
@@ -77,8 +76,14 @@ const ABILITY_DEFS = [
     // at `CreateUnit.CAS!NOLOGISTIC!+9 "SETENCHANTMENTFLAG(U,EncMagic,1,1);"`, the weapon material the unit is built with. Artificer applies at
     // training: CreateUnit.CAS runs when the city builds the unit, so it cannot see the cast-time
     // flag Rebuild writes.
-    { key: 'mechanical', type: 'bool', match: 'Mechanical', group: 'Abilities' },
     { key: 'mountaineer', type: 'bool', match: 'Mountaineer', group: 'Abilities' },
+    // Warlord: `UNITS.INI` `Custom19` (`SCustomAttribute`), one value of four, whose roster tokens
+    // are Mechanical and Clergy; and `Custom1` (`SMariner`).
+    { key: 'customAttribute', type: 'select', options: [['none', 'None'],
+      ['mechanical', 'Mechanical'], ['clergy', 'Clergy'], ['tanglingRoot', 'Tangling Root']],
+    rosterOptions: { Mechanical: 'mechanical', Clergy: 'clergy' }, group: 'Abilities' },
+    { key: 'mariner', type: 'select', options: [['none', 'None'], ['mariner', 'Mariner'],
+      ['echoOfAbyss', 'Echo of Abyss']], rosterOptions: {}, group: 'Abilities' },
     // `UNITS.INI`'s `NoHealing`, `Transport` and `WallCrusher`, which CoM2's `CanHealNaturally`,
     // `InitIncombatStatus` and `CrushWall` read
     // (`Reference docs/Caster binary/CoM2 custom-card keys.md`).

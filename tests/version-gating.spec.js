@@ -225,8 +225,7 @@ test('the matrix reader gates on control-table membership', async ({ page }) => 
   // twin.
   const PAIRS = [
     ['flameBlade', 'flameBladeWarlord'], ['landLinking', 'natureLink'],
-    ['discipline', 'disciplineWarlord'], ['destiny', 'apotheosis'],
-    ['mislead', 'liability'],
+    ['destiny', 'apotheosis'], ['mislead', 'liability'],
   ];
 
   // The pairs above witness the renamed twins; this loop witnesses every enchantment def in every
@@ -275,7 +274,7 @@ test('the matrix reader gates on control-table membership', async ({ page }) => 
   await setValue(page, 'gameVersion', 'com2_warlord_1.5.12.9');
 
   const result = await page.evaluate(pairs => {
-    const value = key => (key === 'discipline' || key === 'disciplineWarlord') ? 'combat' : true;
+    const value = () => true;
     // Both halves of every pair are stored and enabled, exactly as a version switch would leave
     // them: nothing clears the matrix rows, so the reader is the only filter.
     pageState.matrix.b = pairs.flatMap(([hidden, twin]) =>
@@ -367,17 +366,12 @@ test('reform controls stay editable on predefined Warlord units', async ({ page 
   });
 
   const causalControls = [
-    'armorcladReform',
     'energyBeamWeapons',
     'explosive',
-    'heatPowerEngine',
     'magitekEngineering',
-    'militaryWorkshop',
     'outlanderWizard',
     'pneumaReactor',
     'psychoConverter',
-    'rocketry',
-    'temporalEngineering',
   ];
   for (const key of causalControls) {
     const control = page.locator(`#aAbil_${key}`);
@@ -388,12 +382,12 @@ test('reform controls stay editable on predefined Warlord units', async ({ page 
 
   // The marks reach the card state `readCardClick` hands the engine port.
   await setValue(page, 'aAbil_outlanderWizard', true);
-  await setValue(page, 'aAbil_armorcladReform', true);
+  await setValue(page, 'aAbil_explosive', true);
   const marked = await page.evaluate(() => {
     const abilities = collectCardState('a').abilities;
-    return { outlanderWizard: abilities.outlanderWizard, armorcladReform: abilities.armorcladReform };
+    return { outlanderWizard: abilities.outlanderWizard, explosive: abilities.explosive };
   });
-  expect(marked).toEqual({ outlanderWizard: true, armorcladReform: true });
+  expect(marked).toEqual({ outlanderWizard: true, explosive: true });
 
   // Derived labels are calculated internally, not exposed as competing UI state.
   const derivedStates = [

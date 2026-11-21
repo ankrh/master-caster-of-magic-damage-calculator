@@ -202,10 +202,7 @@ function runPresetApplierChecks() {
     const plain = abilityUiDefs().find(def => rosterRecordStatesAbility(def, version)
       && !abilityVersionGated(def, version) && !shared.includes(def.key)
       && !DOS_SPECIAL_ABILITY_KEYS.includes(def.key));
-    if (!innateOnly || !plain) {
-      throw new Error('preset_applier: no shared key whose innate control alone a version offers ('
-        + JSON.stringify(innateOnly) + ') or no unshared innate control (' + plain + ')');
-    }
+    if (!plain) throw new Error('preset_applier: no unshared innate control to test with');
     const halt = (v, name, abilities) => {
       try {
         __apply('probe', { version: v, aUnitName: name, a: { abilities } });
@@ -220,7 +217,7 @@ function runPresetApplierChecks() {
       a: { abilities: { [ench(both).uiKey]: true } } });
     const alone = __apply('probe', { version, aUnitName: unit.name,
       a: { abilities: { [only]: true } } });
-    const otherUnit = Object.values(VERSION_DATA[innateOnly.version])[0];
+    const otherUnit = innateOnly && Object.values(VERSION_DATA[innateOnly.version])[0];
     return {
       both, bothUiKey: ench(both).uiKey, only, onlyUiKey: ench(only).uiKey,
       plain: plain.key, innateOnly,
@@ -230,7 +227,8 @@ function runPresetApplierChecks() {
       aloneHeld: alone.a.abilities[ench(only).uiKey],
       pairHalt: halt(version, unit.name, { [both]: true, [ench(both).uiKey]: true }),
       plainHalt: halt(version, unit.name, { [plain.key]: stated[cardStateAbilityUiKey(plain)] }),
-      innateOnlyHalt: halt(innateOnly.version, otherUnit.name, { [innateOnly.key]: true }),
+      innateOnlyHalt: innateOnly ? halt(innateOnly.version, otherUnit.name,
+        { [innateOnly.key]: true }) : null,
     };
   })()`);
   assert(overlay.bothUiKey !== overlay.both && overlay.onlyUiKey !== overlay.only,
@@ -247,8 +245,9 @@ function runPresetApplierChecks() {
   for (const [what, message, key] of [
     [`'${overlay.both}' beside '${overlay.bothUiKey}'`, overlay.pairHalt, overlay.both],
     [`the innate '${overlay.plain}' at the record's own value`, overlay.plainHalt, overlay.plain],
-    [`'${overlay.innateOnly.key}' on ${overlay.innateOnly.version}, which offers only its innate `
-      + 'control', overlay.innateOnlyHalt, overlay.innateOnly.key],
+    // A shared key whose innate control alone a version offers, where some version has one.
+    ...(overlay.innateOnly ? [[`'${overlay.innateOnly.key}' on ${overlay.innateOnly.version}, `
+      + 'which offers only its innate control', overlay.innateOnlyHalt, overlay.innateOnly.key]] : []),
   ]) {
     assert(message !== null && message.includes(`whose record states abilities.${key};`),
       `A roster fixture stating ${what} halts naming the innate row (got ${JSON.stringify(message)})`);

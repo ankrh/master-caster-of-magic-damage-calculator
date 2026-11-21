@@ -309,7 +309,6 @@ const PER_SIDE_GLOBALS = { eternalNight: 0 };
 // `ALLY_ROW`.
 const ALLIES = { allyWindWalking: 0x00010000 };
 const ALLY_ROW = SPEARMEN_ROW;
-const IGNORED = new Set(['marionettePrimary']);
 // CoM 1's combat summon (tools/oracle.py, step 4a): its two controls, and the faces of the
 // loader's Demon `Random(4)` (com1:0x75D27): 1 gives the grant, and 2 stands for the faces that
 // withhold it, whose writes are the same (F837.com1-demon-draw.evidence.md).
@@ -413,8 +412,7 @@ function cityOnSquare(state) {
   const g = state.globals;
   // Independent input mapping for the native oracle, deliberately separate from the port.
   return (g.cityWalls || 'none') !== 'none' || !!(g.wallOfFire || g.wallOfDarkness
-    || Object.keys(CITY_ENCHANTMENTS).some(key => g[key]))
-    || (g.spellWard || 'none') !== 'none';
+    || Object.keys(CITY_ENCHANTMENTS).some(key => g[key]));
 }
 
 // Returns { spec } or { skip: reason }.
@@ -472,7 +470,7 @@ function specFor(state) {
   for (const side of ['a', 'b']) {
     if (g.perSide[side].eyeOfHeaven) return skip(`${side}: eyeOfHeaven`);
   }
-  for (const k of ['hurricane', 'poxHost', 'chaosConjunction']) if (g[k]) return skip(`global ${k}`);
+  for (const k of ['poxHost', 'chaosConjunction']) if (g[k]) return skip(`global ${k}`);
   if (int(g.blazingEyes || 0, 'blazingEyes')) return skip('global blazingEyes');
 
   const marks = { a: [], b: [] };
@@ -507,8 +505,7 @@ function specFor(state) {
       resistance_to_all: int(c.abilities.enchantment_resistanceToAll, `${side}:Received res. to all`) };
     spec.combat.received_bonuses.push(received);
     const enchantments = markedKeys(c, 'enchantment');
-    const marked = enchantments.filter(k => !IGNORED.has(k)
-      && k !== 'holyBonus' && k !== 'resistanceToAll'
+    const marked = enchantments.filter(k => k !== 'holyBonus' && k !== 'resistanceToAll'
       && !(com1 && k in PER_SIDE_GLOBALS) && !(com1 && SUMMON_KEYS.has(k))
       && !(com1 && k === ANIMATED_EARLIER));
     // CoM 1's Combat Summoned is the oracle's combat summon, its Demon draw the stated face (see

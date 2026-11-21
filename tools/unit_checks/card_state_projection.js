@@ -40,10 +40,12 @@ function handBuiltGlobals(version) {
     nodeAura: 'none', wallOfFire: false, trueLight: false, darkness: false, chaosSurge: '0',
     chaosSurgeHeld: false, eternalNightHeld: false, rangedCheck: false, rangedDist: '1', warpReality: false,
     chaosConjunction: false,
-    hurricane: false, poxHost: false, blazingEyes: '0', cityWalls: 'none', wallOfDarkness: false,
-    strategicDefender: 'b', spellWard: 'none', heavenlyLight: false, cloudOfShadow: false,
+    hurricaneHolders: '0', poxHost: false, blazingEyes: '0', cityWalls: 'none', wallOfDarkness: false,
+    strategicDefender: 'b', heavenlyLight: false, cloudOfShadow: false,
     flyingFortress: false, eternalNightOthers: '0', badMoon: false, natureConjunction: false, spellWardNature: false, spellWardSorcery: false, spellWardChaos: false, spellWardLife: false, spellWardDeath: false,
     goodMoon: false, defenderBlur: false, rulerOfUnderworldOther: false,
+    uphillBattle: false, godsPlayDicesOption: false, disheartenProphecy: false, hillfort: false,
+    fortification: false, baray: false, hiveNetwork: false,
     perSide: {
       a: { eternalNight: false, eyeOfHeaven: false, rulerOfUnderworld: false },
       b: { eternalNight: false, eyeOfHeaven: false, rulerOfUnderworld: false },
@@ -831,7 +833,7 @@ function runCardStateProjectionChecks(ctx) {
   } finally {
     ctx.dosHeroesOffered = heroesOffered;
   }
-  refused({}, { hurricane: true }, /^Hurricane is not available in this version$/,
+  refused({}, { hurricaneHolders: '1' }, /^Hurricane holders is not available in this version$/,
     'a global the port does not execute');
   refused({}, { strategicDefender: 'a' }, /^Overland defender is not available in this version$/,
     "card a's side as the strategic defender, which MoM 1.31 does not offer");

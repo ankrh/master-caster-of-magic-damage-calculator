@@ -589,7 +589,7 @@ test('no control is left holding a value its own option list does not offer', as
         if (el.selectedIndex === -1) blanks.push(where + ':' + el.id);
       }
     };
-    applyPreset('alumniOfAcademyMagicRangedWarlord');  // fixture modern Ranged 'magic'
+    applyPreset('stoningTouchRangedMagicWarlord');  // fixture modern Ranged 'magic'
     check('fixture');
     applyPreset('wandererRosterRangedTypeWarlord');    // roster ranged type 'magic'
     check('roster');

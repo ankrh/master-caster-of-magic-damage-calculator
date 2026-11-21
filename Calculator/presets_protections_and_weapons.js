@@ -311,34 +311,6 @@ definePresets({
   },
 
   // --- Malnourished ---
-  malnourishedMeleePenaltyWarlord: {
-    desc: 'Malnourished (Warlord): −1 melee, so atk 5 → 4, 100% hit vs 0 def → 4 dmg',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, hp:10, abilities: { malnourished: true } },
-    b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
-  },
-  malnourishedDefensePenaltyWarlord: {
-    desc: 'Malnourished (Warlord): −2 def, so def 3 → 1, 5 atk 100% hit, 1 of 5 blocked → 4 dmg',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, hp:10 },
-    b: { def:3, toBlkMod:70, hp:10, abilities: { malnourished: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
-  },
-  malnourishedFantasticRefusedWarlord: {
-    desc: 'Negative claim, and the absence is the rule under test: the famine block reads the training city, and Fantastic units cannot be built in a city (CLAUDE.md, *Rulings*), so Malnourished writes nothing on a permanently Fantastic card. def 3 stays 3, 5 atk 100% hit, 3 of 5 blocked → 2 dmg; malnourishedDefensePenaltyWarlord differs only in unitType and reads def 1 → 4 dmg.',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, hp:10 },
-    b: { identity: { baseFantastic: true, baseRace: 'Nature' }, def:3, toBlkMod:70, hp:10, abilities: { malnourished: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
-  },
-  malnourishedClosesMeleeSlotWarlord: {
-    desc: 'Malnourished (Warlord) writes −1 melee at ABase, so a 1-melee unit enters the recalculation with BaseUnits.attack 0 and every later melee-presence gate is shut — the exclusion is the rule under test. Holy Bonus\'s `if B.attack > 0` therefore skips melee: 0 dmg (reading the card\'s atk instead would leave 1 − 1 + 2 = 2 → 2.0)',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { malnourished: true, holyBonus: 2, enchantment_holyBonus: 2 } },
-    b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
-  },
 
   // --- Mislead / Misfortune ---
   misleadMisfortuneNormalMeleeCoM2: {
@@ -607,23 +579,6 @@ definePresets({
     b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { resistMagic: true, hierophany: true, magicImmunity: true, enchantment_magicImmunity: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.200, sdDmgToB: 3.600, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
-  magitekScienceResistMagicWarlord: {
-    desc: 'Resist Magic from Magitek Material Science rather than from a cast: the Magitek Material Science block writes SETENCHANTMENTFLAG(U,EncResistMagic,...,1), the permanent selector, on an Armorclad unit. res 5+5=10, stoningTouch -3 → effectiveRes 7, 30% → 3.000, sd 4.583. Drop the Magitek reform and res stays 5 → 8.000. The unit is Mechanical and Armorclad, so its defense is 1+6=7, which the 1-die melee cannot reach either way.',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10,
-      abilities: { outlanderWizard: true, armorcladReform: true, magitekScience: true, mechanical: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 3.000, sdIrrDmgToB: 4.583 },
-  },
-  marionetteSorceryBooksResistMagicWarlord: {
-    desc: 'The third modern writer of EncResistMagic, the Marionette grant. A Channeler-owned Wanderer (res 10, hp 12, defense 5, one figure) with 5 Sorcery books takes the UnitCalcPre.CAS BOOKS(W,Sorcery)>4 arm. Stoning Touch at -8: with the grant, effectiveRes 10+5-8=7, the d10 fails on 8-10, 30% of 12 hp → irreversible 3.600, sd 12*sqrt(0.21)=5.499; without it, effectiveRes 2, 80% → 9.600 and sd 4.800. The melee half is the same either way: 1 die at 100% hit against 5 defense dice at the ordinary 30% gives P(unblocked)=0.7^5=0.168, sd sqrt(0.168*0.832)=0.374. The two halves are not independent, because the stoned figure caps the total at its 12 hp: E = 0.3*12 + 0.7*0.168 = 3.718, E[X^2] = 0.3*144 + 0.7*0.168 = 43.318, sd = sqrt(43.318 - 3.718^2) = 5.431. The Wanderer counterattacks with its roster melee 5 on its roster 40% To Hit against the attacker defense 0, which is 5*0.4 = 2.000 and sd sqrt(5*0.4*0.6) = 1.095.',
-    version: V_WARLORD,
-    bUnitName: 'Wanderer',
-    a: { atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -8 } },
-    b: { abilities: { channeler: true, marionetteSorceryBooks: 5 } },
-    expected: { dmgToA: 2.000, sdDmgToA: 1.095, dmgToB: 3.718, sdDmgToB: 5.431,
-      regDmgToB: 0.168, sdRegDmgToB: 0.374, irrDmgToB: 3.600, sdIrrDmgToB: 5.499 },
-  },
   resistMagicNotPoisonCoM2: {
     desc: 'The realm gate on the modern consumer, which is a different step from the DOS one that resistMagicNotPoison pins: `if (realm <> 0) and Units[i].EnchantmentFlags[EncResistMagic]` (Combat.ResolutionHelpers.pas:128) refuses the realm-less Poison roll, so the +5 never lands. Poison reads the realm-less resistance 5, the CoM family takes its -1 (poisonFailProb, combat_special_attacks.js), effectiveRes 4 → each of the 4 poison rolls fails 60% → Binomial(4,0.6): E=2.400, sd=sqrt(4*0.6*0.4)=0.980. This is 2.400 rather than the MoM value 2.000 because of that -1, not because of anything Resist Magic does. Drop the realm term and res 5+5=10 → effectiveRes 9 → 10% → 0.400.',
     version: V_COM2,
@@ -815,7 +770,7 @@ definePresets({
   sanctifyOverlandClergyHolyWeapon: {
     desc: 'Warlord overland Sanctify sets calculated clergy Fantastic, retaining permanent non-Fantastic for combat Holy Weapon admission: one melee die at 30% + 10% = 0.4.',
     version: V_WARLORD,
-    a: { atk:1, hp:10, dmg:3, identity: { templateId:50, baseRace:'High Men', baseFantastic:false }, abilities: { clergy:true, sanctify:true, holyWeapon:true } },
+    a: { atk:1, hp:10, dmg:3, identity: { templateId:50, baseRace:'High Men', baseFantastic:false }, abilities: { customAttribute: 'clergy', sanctify:true, holyWeapon:true } },
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490, regDmgToA: 3.000, sdRegDmgToA: 0.000 },
   },
@@ -1287,7 +1242,7 @@ definePresets({
     version: V_WARLORD,
     a: { atk:0, modernAttacks: { thrown: { strength:2, type:'thrown' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { ccFireBreath: true } },
     b: { hp:10 },
-    hurricane: true,
+    hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 1.077 },
   },
   weaponToHitReadsOwnRangedChannelWarlord: {
@@ -1368,15 +1323,6 @@ definePresets({
       'a.weapon=adamantium':
         'Keep, and the absence is the rule under test: the DOS melee half is gated on the *calculated* melee being positive, and this card enters the block with melee 0, so the material is withheld and only Supreme Light\'s +2 lands. Drop the gate and the material\'s +2 joins it for 4.000. The material\'s other two arms are deliberately out of reach here - its Defence write is on the attacker in a one-way exchange, and the DOS secondary body admits Missile, Boulder and Thrown only, not the magic_s slot this card carries. weaponMaterialDosThrownHasNoStrengthGateCoM1 is the same engine with melee 3 > 0, where the material\'s +2 melee does land.',
     },
-  },
-  weaponMaterialMeleeGateReadsPermanentRecordWarlord: {
-    desc: 'The modern engine makes the same melee-presence test on the *permanent* record instead: `if BaseUnits[i].attack > 0` wraps `hitchancemelee`, `attack` and `attackbonus` (Units.RecalculateUnits.pas:637-642). Malnourished writes its −1 melee into ABase at `CreateUnit.CAS!HASEVILPRESENCE!+4..+8 ": If city suffer from famine, impaired newly trained units" "SETSTAT(U,SMalnourished,ABase,1);"`, so this card\'s melee 1 enters ApplyMagicWeapons as a permanent 0 and adamantium is withheld: melee 1 − 1 = 0, then Blaze of Glory moves the whole armour — 4 − 2 Malnourished + 2 adamantium = 4 — onto it, for 4.0. This fixture separates all three readings of the gate: no gate at all, or a gate on the card\'s own melee input, both leave the +2 in place for 6.0. (Without the material, armour 2 alone gives 2.0.) The Ranged record is typed magical at strength 0 so `Ismagicalranged` withholds the material\'s secondary write, leaving Blaze of Glory nothing to transfer — otherwise this fixture would also carry weaponMaterialRangedHasNoStrengthGateWarlord\'s Thrown 2 and state two rules at once.',
-    version: V_WARLORD,
-    a: { figs:1, atk:1, def:4, hp:20, weapon:'adamantium', hitChance:70,
-      modernAttacks: { ranged: { strength: 0, type: 'magic' } },
-      abilities: { blazeOfGlory: true, malnourished: true } },
-    b: { atk:0, def:0, toBlkMod:70, hp:60 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   weaponMaterialDosSecondarySkippedByFocusMagicCoM1: {
     desc: 'Negative claim — the exclusion is the rule under test. CoM 1 alone wraps the whole secondary half of the material block in `if (!(ench_lo & UE_FOCUS_MAGIC))` (`unitcalc.c`, com1:0x8F095), so a Focus Magic unit takes none of its strength, display bonus or threshold even though the block runs before the conversion at com1:0x8F7E6 and the slot still carries its Thrown type. Only the melee half lands: 3 + 2 = 5.0. Its control is weaponMaterialDosThrownHasNoStrengthGateCoM1, the identical fixture without Focus Magic, which reaches 7.0; removing the exclusion from the calculator raises this fixture to 7.0 too, so the inertness is the engine\'s and not the fixture\'s.',
@@ -1685,28 +1631,6 @@ definePresets({
     b: { def:0, toBlkMod:70, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
-  fieryBladeMeleeWarlord: {
-    desc: 'Warlord Lava Smelter Fiery Blade +3 melee: 1 atk + Fiery Blade → 4 atk, 100% hit vs 0 def → E[dmg]=4.0',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, identity: { baseRace: 'Dwarf' }, abilities: { lavaSmelterFieryBlade: true } },
-    b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep. The gap is in the naming, not the fixture: the control is registered as `lavaSmelterFieryBlade`, label "Lava Smelter: Fiery Blade" (`ENCHANTMENT_DEFS`, enchantments.js), and the sweep binds a feature only when the whole token run `lava smelter fiery blade` appears in the key, while this key names the effect without its Lava Smelter source. The feature is live all the same - the Lava Smelter retrain writes the Flame Blade flag onto the unit (`OverlandEndTurn.CAS`) and the compiled Flame Blade block adds the modern melee bonus of 3, taking atk 1 to 4. The other candidate, `race: \'Dwarf\'`, is not read by that grant: the retrain\'s admission test is the mineral pair and the permanent Fantastic flag, and no race test appears anywhere in the block.',
-    },
-  },
-  fieryBladeNoFireBreathWarlord: {
-    desc: 'Warlord Lava Smelter Fiery Blade does NOT add fire breath: breath stays 1 while melee is 1+3=4 → E[dmg]=5.0',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, modernAttacks: { fireBreath: { strength:1, type:'fire' } }, hp:10, identity: { baseRace: 'Dwarf' }, abilities: { lavaSmelterFieryBlade: true } },
-    b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep. Same naming gap as fieryBladeMeleeWarlord - the control is `lavaSmelterFieryBlade` / "Lava Smelter: Fiery Blade" (`ENCHANTMENT_DEFS`, enchantments.js) and the key names only the effect, so no candidate\'s token run appears in it. The claim itself is live and negative at once: the +1 Fire Breath is a late-script-hook write gated on `GETCOMBATENCHANTMENTFLAG(U,EncFlameBlade,0)` (`UnitCalc.CAS`) and so reads the combat-cast enchantment rather than the Lava Smelter grant, leaving breath 1 beside the melee 1 + 3 that the compiled block does land. Widen that gate to the grant and this reads 6.000, which flameBladeFireBreathWarlord pins - it is this card with the combat-cast Flame Blade in place of the grant, and stating Barbarian rather than this card\'s Dwarf. Ablating the grant leaves the Flame Blade flag unwritten, which is the compiled block\'s own gate, so the melee +3 goes and the candidate is not inert.',
-    },
-  },
   fieryFuryMeleeWarlord: {
     desc: 'Warlord Fiery Fury +3 melee (regular unit): 1 atk + FF → 4 atk, 100% hit vs 0 def → E[dmg]=4.0',
     version: V_WARLORD,
@@ -1804,19 +1728,6 @@ definePresets({
         'Keep. Same shape as fieryFuryUndeadNoChaosConversion, with the override coming from the other source: the stat package needs a non-Fantastic permanent record and this unit is base-Fantastic, while the Chaos realm the Fiery Fury block writes (ending at UnitCalcPre.CAS!NOFIERYFURY!) is replaced by Sanctify\'s race Life, written later, so Chaos Surge finds no Chaos unit and pays nothing. Ablating Fiery Fury changes neither answer; Sanctify is the live half, and fieryFuryFantasticChaosConversion is this fixture with Sanctify removed and nothing else changed, pinning 4.000.',
     },
   },
-  fieryFuryFieryBladeNoStack: {
-    desc: 'Warlord Fiery Fury + Fiery Blade: shared bonuses do NOT stack (melee stays +3, missile +2). atk 1+3=4 → E[dmg]=4.0',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, identity: { baseRace: 'Dwarf' }, abilities: { fieryFury: true, lavaSmelterFieryBlade: true } },
-    b: { hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'every-feature-inert':
-        'Inert by construction, and the inertness is the whole assertion: the claim is that the two sources supply one +3 melee between them, so removing either has to leave 4.000. The third candidate, `race: \'Dwarf\'`, is not read by the Lava Smelter grant: the retrain\'s admission test is the mineral pair and the permanent Fantastic flag, and no race test appears anywhere in the block.',
-      'a.ability.fieryFury':
-        'Keep: Fiery Fury writes calculated EncFlameBlade for a non-Fantastic target. The compiled Flame Blade consumer applies the one melee bonus, so an existing permanent or combat blade does not stack another bonus. The Fantastic branch does not write this flag.',
-    },
-  },
   fieryFuryWeaponImmunityBypass: {
     desc: 'Warlord Fiery Fury bypasses Weapon Immunity (effective weapon → magic). atk 4+3=7 hits WI 10 def 0+10=10 normally but bypass leaves def 0 → E[dmg]=7.0',
     version: V_WARLORD,
@@ -1898,7 +1809,8 @@ definePresets({
     desc: 'The two permanent identity writes on one card, and the order between them is what the number measures. Spirit Link’s cast clears the flag once — `SETSTAT(TU,AFantastic,1,0)` (OLSpell.CAS!NOTAIRSUPPORT!+9 "SETSTAT(TU,AFantastic,1,0);") — while Apotheosis’ `B.race := 19; B.Fantastic := True` ($0059A390) is a write the recalculation re-makes on every pass, so it stands behind Spirit Link\'s clear and the permanent record the recalculation reads is Fantastic. Bad Moon is the probe: its `(not B.Fantastic)` arm ($005A273C) therefore refuses the unit and the −3 Resistance is never written. res 6 + 2 (Spirit Link’s cast) + 4 (Apotheosis) = 12, Stoning Gaze −3 → effRes 9 → pFail 0.1 against hp 10 × 2 (Apotheosis) = 20 → 2.0. Ordering the two writes the other way round would leave the permanent record non-Fantastic, Bad Moon would land for res 9 → effRes 6 → 0.4 → 8.0, and this is the only fixture in the corpus that marks both.',
     version: V_WARLORD,
     a: { hp:10, abilities: { stoningGaze: -3 } },
-    b: { res:6, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' }, abilities: { spiritLink: true, apotheosis: true, badMoon: true } },
+    b: { res:6, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' }, abilities: { spiritLink: true, apotheosis: true } },
+    badMoon: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 6.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 2.000, sdIrrDmgToB: 6.000 },
     vacuity: {
       'b.ability.badMoon':
@@ -2066,7 +1978,7 @@ definePresets({
   ccFlightRefusedOnFlyerWarlord: {
     desc: 'Chaos Channels cannot draw Flight for a unit whose base record flies (F346 $005C41C7): the Flight outcome is refused, the unit stays a normal Barbarian, and Warp Reality charges its -20% To Hit: 10% of melee 1 = 0.1. Admitted, the unit would be Chaos, exempt, and deal 0.3.',
     version: V_WARLORD,
-    a: { atk:1, hp:10, abilities: { flying: true, ccFlight: true } },
+    a: { atk:1, hp:10, abilities: { flying: true, enchantment_flying: false, ccFlight: true } },
     b: { hp:10 },
     warpReality: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.100, sdDmgToB: 0.300 },
@@ -2414,7 +2326,8 @@ definePresets({
     desc: 'Card B army Blur + Card B Invisibility Warlord combined 40% → E[dmg]=6.0',
     version: V_WARLORD,
     a: { atk:10, hitChance:70, hp:10 },
-    b: { def:0, hp:100, abilities: { blur: true, invisibility: true, enchantment_invisibility: true } },
+    b: { def:0, hp:100, abilities: { invisibility: true, enchantment_invisibility: true } },
+    defenderBlur: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 1.549 },
   },
   // Blur applies to missile, boulder, magic ranged, thrown, fire breath, gaze ranged (v1.31 buggy 10%)

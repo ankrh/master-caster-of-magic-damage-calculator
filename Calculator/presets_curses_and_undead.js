@@ -1962,49 +1962,6 @@ definePresets({
   },
 
   // --- Warlord v1.5.12.7 Outlander-derived unit abilities ---
-  armorcladArmorWarlord: {
-    desc: 'Armorclad reform on predefined mechanical Catapult: Armor 4+6=10; atk 10 at 100% hit vs the Catapult\'s 30% block deals 7.0.',
-    version: V_WARLORD,
-    a: { atk:10, hitChance:70, hp:10 },
-    bUnitName: 'Catapult',
-    b: { abilities: { outlanderWizard: true, armorcladReform: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 1.449 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep. A pure tokenisation artefact - containsRun looks for \'outlander wizard\' and \'armorclad reform\' and the key says \'armorclad armor warlord\'. Both features are live at delta 1.8, and the roster record the key relies on, the Catapult\'s mechanical Armor 4, is reached through bUnitName, which candidates() does not enumerate.',
-    },
-  },
-  battleArmorWarlord: {
-    desc: 'Armorclad reform derives Battle Armor for a non-mechanical regular unit: Armor 1+3=4; atk 10 deals 6.0.',
-    version: V_WARLORD,
-    a: { atk:10, hitChance:70, hp:10 },
-    b: { def:1, toBlkMod:70, hp:20, abilities: { outlanderWizard: true, armorcladReform: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep. A pure tokenisation artefact - containsRun looks for \'outlander wizard\' and \'armorclad reform\' and the key says \'battle armor warlord\'. Both features are live at delta 3, and battleArmorSkipsApotheosisPermanentFantasticWarlord is the paired exclusion that names this fixture as its control.',
-    },
-  },
-  battleArmorSkipsApotheosisPermanentFantasticWarlord: {
-    desc: 'The +3 branch is closed twice by `BASEFANTASTIC(U)`: once at UnitCalcPre.CAS!NOTSAPIENS!+2 "IF (BASEFANTASTIC(U)>0) THEN { GOTO", which skips the whole combat-Outlander tail, and again inside its own test at UnitCalcPre.CAS!NOTSAPIENS!+8 "%AND (BASEFANTASTIC(U)=0)". Both read the permanent record, and Apotheosis writes `B.Fantastic := True` at $0059A390, so a unit given Apotheosis takes no Battle Armor. Negative claim, and the absence is the rule under test: Armor 1 + Apotheosis 4 = 5, and atk 10 at 100% hit against a 100% block chance deals 10 - 5 = 5.0. Reading the training-time flag instead added the +3 for Armor 8 and 2.0; the sibling battleArmorWarlord without Apotheosis shows the +3 is otherwise live.',
-    version: V_WARLORD,
-    a: { atk:10, hitChance:70, hp:10 },
-    b: { def:1, toBlkMod:70, hp:60,
-      abilities: { outlanderWizard: true, armorcladReform: true, apotheosis: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
-  },
-  blackpowderMissileWarlord: {
-    desc: 'Rocketry derives Blackpowder: missile becomes heavy and gains AP; rtb 4 vs def 2 deals 3 physical, Poison 1 adds 1 → 4.0.',
-    version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:4, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { outlanderWizard: true, rocketry: true } },
-    b: { def:2, toBlkMod:70, hp:20, abilities: { missileImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep. A tokenisation artefact - containsRun looks for \'outlander wizard\' and \'rocketry\' and the key says \'blackpowder missile warlord\'. Both are live at delta 4. b.abilities.missileImmunity is inert on purpose and is the fixture\'s second claim: Blackpowder makes the missile heavy, and a heavy missile is outside Missile Immunity, so the defender\'s immunity never bites.',
-    },
-  },
   bombsGrenadesWarlord: {
     desc: 'Explosive derives Bombs&Grenades for a 4-figure melee unit: Thrown 6 plus melee 1 at 100% hit = 28.0.',
     version: V_WARLORD,
@@ -2075,22 +2032,6 @@ definePresets({
     b: { def:0, toBlkMod:70, hp:60 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
-  upgradedExplosiveFireWarlord: {
-    desc: 'Rocketry + Explosive derives Upgraded Explosive: the Blackpowder branch (UnitCalcPre.CAS!NOMAGITEKENGINE!+14..+17 "IF (GETSTAT(U,SBlackpowderUpgrade,1)>0) THEN {" "SETSTAT( U,SFireBreath,0,( 2*GETSTAT(U,SFireBreath,0) ) );") doubles Fire Breath 3+4 to 14, and Blackpowder Poison rides both that call and the unconditional melee call for 16.0. Base melee 0 keeps the separate Explosive Thrown grant at UnitCalcPre.CAS!NOMAGITEKENGINE!+6..+20 "IF (SPELLSTATE(W,STExplosive)<>2) THEN { GOTO" "!NOEXPLOSIVE!" shut — that one is gated on base melee > 0 or Flying — so the doubling is measured alone. Dropping Explosive leaves 9.0; dropping Rocketry leaves 3.0. The earlier 20.0 reading was the 20 HP defender capping a 25.0 total that included the Thrown channel, not a measurement of the doubling.',
-    version: V_WARLORD,
-    a: { atk:0, modernAttacks: { fireBreath: { strength:3, type:'fire' } }, hitChance:70, hp:10, abilities: { outlanderWizard: true, rocketry: true, explosive: true } },
-    b: { def:0, toBlkMod:70, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 16.000, sdDmgToB: 0.000 },
-  },
-  trueLightSkipsExplosiveChannelsWarlord: {
-    desc: 'True Light\'s Life branch (UnitCalcPre.CAS!NOUPLIFTSPEECH!+3..+32 "IF ((HASCOMBATGLOBAL(W,CGTrueLight,1))=0)" "}") writes only SAttack, SRanged, SDefense and SResist (plus a To Hit penalty for illusion attacks), never breath or thrown, so neither channel Explosive produced can be touched by it and no ordering between the two can change a number. Sanctify makes this normal unit Life; Fire Breath 3+4 doubles to 14, Explosive adds Thrown %I(8 - figures/2) = 7, melee is 1 + True Light 1 = 2, and Blackpowder Poison rides all three attacks: 26.0. A True Light that also wrote breath and thrown would deal 28.0. Dropping Explosive leaves 11.0.',
-    version: V_WARLORD,
-    a: { atk:1, modernAttacks: { fireBreath: { strength:3, type:'fire' } }, hitChance:70, hp:10,
-      abilities: { outlanderWizard: true, sanctify: true, rocketry: true, explosive: true } },
-    b: { def:0, toBlkMod:70, hp:30 },
-    trueLight: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 26.000, sdDmgToB: 0.000 },
-  },
   energyWeaponryMeleeWarlord: {
     desc: 'Energy Beam Weapons derives Energy Weaponry for a regular unit: melee 5 becomes exact Doom 2 through def 10.',
     version: V_WARLORD,
@@ -2124,34 +2065,11 @@ definePresets({
         'Keep, and the absence is the rule under test. A tokenisation artefact as well - containsRun looks for \'energy beam weapons\' and the key says \'energy weaponry ranged unaffected\'. energyWeaponryMeleeWarlord is the positive arm, where the same pair is live at delta 2.',
     },
   },
-  energyCannonDoomWarlord: {
-    desc: 'Energy Cannon: ranged 5 gains floor(50%)=2, then Beam Doom deals floor(7/2)=3; Magic Immunity blocks Destruction but not Beam Doom.',
-    version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:5, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { outlanderWizard: true, mechanical: true, heatPowerEngine: true, energyBeamWeapons: true } },
-    b: { def:20, toBlkMod:70, res:5, hp:20, abilities: { magicImmunity: true, enchantment_magicImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep. A pure tokenisation artefact - containsRun looks for each of the four attacker abilities and the key says \'energy cannon doom warlord\'. All five features are live: the four attacker abilities at delta 3, and b.abilities.magicImmunity at delta 17, which is the fixture\'s second claim - Magic Immunity blocks Destruction but not Beam Doom.',
-    },
-  },
-  energyCannonDestructionWarlord: {
-    desc: 'Energy Cannon at 30% Ranged To-Hit grants Destruction -2. Beam strength 1 halves to 0; Res 5→3 gives a 70% whole-unit kill, and the engine\'s flat 150 clips at the 10 HP pool for 7.0 EV.',
-    version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10, abilities: { outlanderWizard: true, mechanical: true, heatPowerEngine: true, energyBeamWeapons: true } },
-    b: { def:20, toBlkMod:70, res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 105.000, sdIrrDmgToB: 68.739 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep. A pure tokenisation artefact - containsRun looks for each of the four abilities and the key says \'energy cannon destruction warlord\'. All four are live at delta 7.',
-    },
-  },
   psychoForceWarlord: {
     desc: 'Psycho Converter derives Psycho Force: Champion current Res 7 × engine Level 6 / 2 = 21% (`GETSTAT(U,ALevel,0)` counts Recruit as 1); atk 5 at 61% → 3.05.',
     version: V_WARLORD,
-    a: { atk:1, level:'champion', res:4, hp:10, abilities: { outlanderWizard: true, psychoConverter: true } },
+    a: { atk:1, level:'elite', res:4, hp:10, abilities: { outlanderWizard: true, psychoConverter: true,
+      warlordRetort: true, crusade: true } },
     b: { def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.050, sdDmgToB: 1.091 },
     vacuity: {
@@ -2176,13 +2094,6 @@ definePresets({
     a: { atk:1, hitChance:70, res:5, hp:10, abilities: { lifeSteal: -1, outlanderWizard: true, pneumaReactor: true } },
     b: { def:1, toBlkMod:70, res:5, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 2.728, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 3.600, sdUndDmgToB: 2.728 },
-  },
-  magitekEngineeringWarlord: {
-    desc: 'Heat Power Engine + Magitek Engineering gives a mechanical defender +20% To-Defend: atk 10 at 100% hit vs 50% block deals 5.0.',
-    version: V_WARLORD,
-    a: { atk:10, hitChance:70, hp:10 },
-    b: { def:10, hp:20, abilities: { outlanderWizard: true, mechanical: true, heatPowerEngine: true, magitekEngineering: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 1.581 },
   },
   radioSkipsApotheosisPermanentFantasticWarlord: {
     desc: 'Radio, Xenopsychology and Ballistics Training sit under the same `NOTSAPIENS` gate as Bombs&Grenades — `IF (BASEFANTASTIC(U)>0) %AND (GETSTAT(U,SMultiLabel,1)<>14) THEN { GOTO "NOTSAPIENS"; }` (UnitCalcPre.CAS!NOMAGITEKENGINE!+2..+4 "IF (BASEFANTASTIC(U)>0)" "THEN { GOTO") — and both terms read the permanent record, which Apotheosis writes at $0059A390. Negative claim, and the absence is the rule under test: melee 10 doubled by Apotheosis is 20 at the bare 30% To Hit, for 6.0. Reading the training-time flag instead granted Radio\'s +10% To Hit for 40% and 8.0; the sibling radioToHitWarlord without Apotheosis shows the +10% is otherwise live.',
@@ -2219,22 +2130,6 @@ definePresets({
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.500, sdDmgToB: 0.500 },
   },
-  militaryDrillingReadsFantasticAtItsOwnRankWarlord: {
-    desc: 'Military Drilling’s permanent Discipline is written under a `BASEFANTASTIC(U)` test (OverlandEndTurn.CAS!NOMAGITEKSCI!+2 "IF (BASEFANTASTIC(U)>0) THEN { GOTO"), and the creation entrance reads the record the unit was created with, before Apotheosis has written it: the grant lands, Discipline adds +1 Armor, and Armor 1 + Discipline 1 + Apotheosis 4 = 6 against atk 10 at 100% hit and a 100% block chance for 10 - 6 = 4.0. Reading the finished permanent record instead would close the grant and give 5.0. The two entrances genuinely disagree for an Apotheosised unit — the creation one grants, the every-turn OverlandEndTurn upgrade pass refuses — and the calculator models the creation position (on the user’s ruling).',
-    version: V_WARLORD,
-    a: { atk:10, hitChance:70, hp:10 },
-    b: { def:1, toBlkMod:70, hp:60,
-      abilities: { outlanderWizard: true, militaryDrilling: true, apotheosis: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
-  },
-  militaryDrillingDefenseWarlord: {
-    desc: 'Military Drilling grants a non-fantastic unit permanent Discipline, whose Normal-level armor bonus is +1: Armor 1+1 = 2, and atk 10 at 100% hit against a 100% block chance deals 8.0 against the 9.0 the same unit takes without the reform.',
-    version: V_WARLORD,
-    a: { atk:10, hitChance:70, hp:10 },
-    b: { def:1, toBlkMod:70, hp:60,
-      abilities: { outlanderWizard: true, militaryDrilling: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
-  },
   xenoveterinaryReadsFantasticAtItsOwnBlockWarlord: {
     desc: 'Xenoveterinary is the one live-Fantastic gate in the Outlander block: `IF FANTASTIC(U)` (UnitCalcPre.CAS!COMRADENOTSURVIVE!+16 "IF FANTASTIC(U) THEN {") reads the calculated record at its own position, where the four gates around it read `BASEFANTASTIC(U)`. Spirit Link asserts the calculated flag at the head of region b (`SETSTAT(U,AFantastic,0,1)`, UnitCalcPre.CAS!NOSPIRITLINK!-11 "SETSTAT(U,AFantastic,0,1);") and clears it only at the tail of UnitCalc.CAS, so a spirit-linked regular unit is Fantastic here and takes the +10% To Hit: melee 10 at 30% + 10% is 4.0. Reading the training-time flag instead withheld it for 3.0; dropping Spirit Link leaves 3.0 as well, so both named features are live.',
     version: V_WARLORD,
@@ -2243,43 +2138,28 @@ definePresets({
     b: { def:0, toBlkMod:70, hp:60 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 1.549 },
   },
-  temporalEngineeringHasteWarlord: {
-    desc: 'Heat Power Engine + Temporal Engineering gives a mechanical unit Haste: melee 3 strikes twice for 6.0.',
-    version: V_WARLORD,
-    a: { atk:3, hitChance:70, hp:10, abilities: { outlanderWizard: true, mechanical: true, heatPowerEngine: true, temporalEngineering: true } },
-    b: { def:0, toBlkMod:70, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
-  },
-  temporalGravityDriveWarlord: {
-    desc: 'A Sailing mechanical unit with Heat Power Engine + Temporal Engineering derives Temporal-Gravity Drive and Illusion Immunity.',
-    version: V_WARLORD,
-    a: { atk:10, hitChance:70, hp:10, abilities: { illusion: true } },
-    b: { def:10, toBlkMod:70, hp:20, abilities: { outlanderWizard: true, mechanical: true, sailing: true, heatPowerEngine: true, temporalEngineering: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep. A tokenisation artefact for the five defender abilities, all live at delta 10. a.abilities.illusion is inert on purpose and is half the fixture\'s claim: the derived Temporal-Gravity Drive carries Illusion Immunity, so the attacker\'s Illusion does not bypass the 10 Defense and nothing gets through.',
-    },
-  },
   uphillBattleToHitWarlord: {
     desc: 'Uphill Battle on an AI attacker: 90% base To-Hit + 10% = 100%; melee 10 vs no armor deals 10.0 (without the option: 9.0).',
     version: V_WARLORD,
-    a: { figs:1, atk:10, hitChance:60, def:1, toBlkMod:70, hp:20, abilities: { uphillBattle: true } },
+    a: { figs:1, atk:10, hitChance:60, def:1, toBlkMod:70, hp:20 },
     b: { figs:1, atk:0, def:0, toBlkMod:70, hp:20 },
+    uphillBattle: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   uphillBattleResistanceWarlord: {
     desc: 'Uphill Battle on an AI defender: Resistance 12 + 1 makes Death Touch −3 ineffective (without the option: 10% kill chance, 1.0 expected damage).',
     version: V_WARLORD,
     a: { figs:1, atk:1, hitChance:70, def:1, toBlkMod:70, hp:20, abilities: { deathTouch: -3 } },
-    b: { figs:1, atk:0, def:1, toBlkMod:70, res:12, hp:10, abilities: { uphillBattle: true } },
+    b: { figs:1, atk:0, def:1, toBlkMod:70, res:12, hp:10 },
+    uphillBattle: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   godsPlayDicesResistanceWarlord: {
     desc: 'Gods Play Dices fixed −2 result: Resistance 13 becomes 11; Death Touch −3 then has a 20% kill chance against a 10 HP figure, for 2.0 expected damage.',
     version: V_WARLORD,
     a: { figs:1, atk:1, hitChance:70, def:1, toBlkMod:70, hp:20, abilities: { deathTouch: -3 } },
-    b: { figs:1, atk:0, def:1, toBlkMod:70, res:13, hp:10, abilities: { godsPlayDices: -2 } },
+    b: { figs:1, atk:0, def:1, toBlkMod:70, res:13, hp:10, abilities: { godsPlayDicesFlag: 'dice2' } },
+    godsPlayDicesOption: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 4.000 },
   },
 
@@ -2317,8 +2197,7 @@ definePresets({
   holyBonusReachesThrownCoM1: {
     desc: 'CoM 1 adds Holy Bonus to the one shared `ranged` field of the DOS battle record (BU_Apply_Battlefield_Effects, com1:0x900EF), as well as to melee (0x900E1), so the same Thrown attack the CoM2 aura skips does take it. All at 100% to hit against 5 Defense dice at 30% each (1.5 blocked on average): melee 1 + 4 = 5 for 3.5, thrown 6 + 4 = 10 for 8.5, total 12.001. If the thrown kept its 6 it would deal 4.5, for 8.0 in all.',
     version: V_COM,
-    a: { figs:1, atk:1, rtbType:'thrown', rtb:6, toHitMod:70, hp:20,
-      abilities: { }, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
+    a: { figs:1, atk:1, rtbType:'thrown', rtb:6, toHitMod:70, hp:20, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
     b: { figs:1, atk:0, def:5, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.001, sdDmgToB: 1.449 },
   },
@@ -2381,18 +2260,6 @@ definePresets({
         'Keep, and the absence is the rule under test: the ranged half is a live strength test, `if U.ranged > 0` (:2632), not a type test, so a magic ranged that Mind Storm and the region-e clamp have left at zero takes no +2 and the attack stays gone. The six-name type test it replaced added 2 to the emptied field, for 2. Mind Storm is the live half at delta 7.',
     },
   },
-  guidingBeaconSkipsBlazedRangedWarlord: {
-    desc: 'Guiding Beacon reads `U.ranged` where the aura runs (:2543), after region d, so Blaze of Glory having emptied the Ranged field leaves it nothing to add to: Focus Magic takes the Thrown 4 into conventional Ranged, Blaze of Glory moves it back onto the Thrown field, and the surviving Thrown 4 against the 2 defense its Armor Piercing halves to 1 gives 3 (reading the pre-sequence type instead applies the aura\'s +3, for 6).',
-    version: V_WARLORD,
-    a: { figs:1, atk:0, modernAttacks: { thrown: { strength:4, type:'thrown' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:20,
-      abilities: { focusMagic: true, blazeOfGlory: true, guidingBeaconAura: 3 } },
-    b: { figs:1, atk:0, def:2, toBlkMod:70, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep, and the absence is the rule under test. A tokenisation artefact as well - containsRun looks for \'guiding beacon aura\' and the key says \'guiding beacon skips blazed ranged\'. The aura reads U.ranged where it runs (:2543), after region d, so Blaze of Glory having emptied the Ranged field leaves it nothing to add to. a.abilities.focusMagic is inert for the composed reason the desc gives: it moves the Thrown 4 into conventional Ranged and Blaze of Glory moves it back, so the pair is a round trip. Blaze of Glory is the live half at delta 3; reading the pre-sequence type applies the aura\'s +3, for 6.',
-    },
-  },
   supremeLightSkipsBlazedRangedWarlord: {
     desc: 'The same emptied Ranged field for Supreme Light: its +2 is gated on the live `U.ranged > 0` at the end of region e, so after Blaze of Glory has moved the Focus-converted attack onto the Thrown field the bonus is not made — Thrown 4 against the 2 defense Blaze of Glory\'s Armor Piercing halves to 1 gives 3 (a precomputed type test still sees the conventional Ranged identity and adds 2, for 5).',
     version: V_WARLORD,
@@ -2404,14 +2271,6 @@ definePresets({
       'a.ability.supremeLight':
         'Keep, and the absence is the rule under test: the +2 is gated on the live `U.ranged > 0` at the end of region e, and Blaze of Glory has moved the Focus-converted attack onto the Thrown field, so the bonus is not made. A precomputed type test still sees the conventional Ranged identity and adds 2, for 5. a.abilities.focusMagic is inert as the same round trip guidingBeaconSkipsBlazedRangedWarlord describes; Blaze of Glory is the live half at delta 3. version-dead is literally true and uninformative: this is the only Warlord preset that configures supremeLight at all, so Warlord\'s positive Supreme Light behaviour is unasserted.',
     },
-  },
-  levelBonusAfterUpgradedExplosiveWarlord: {
-    desc: 'The level ladder is @Units@ApplyLevelBonus in region c, so Upgraded Explosive\'s end-of-region-b doubling cannot see it: fire breath 4 + 4 workshop = 8, doubled to 16, then +2 champion = 18. Base melee 0 keeps Explosive\'s independent Thrown grant (UnitCalcPre.CAS!NOMAGITEKENGINE!+6..+20 "IF (SPELLSTATE(W,STExplosive)<>2) THEN { GOTO" "!NOEXPLOSIVE!", gated on base melee > 0 or Flying) shut, so only the breath is in play; the 0 + 4 champion melee is fully blocked by 5 defense, leaving 18 − 5 = 13 (doubling the levelled value would make the breath 20, for 15). At level normal the same unit deals 11. The defender is Poison Immune so the Military Workshop poison rider does not add to the total.',
-    version: V_WARLORD,
-    a: { figs:1, atk:0, modernAttacks: { fireBreath: { strength:4, type:'fire' } }, level:'champion', hitChance:70, hp:20,
-      abilities: { outlanderWizard: true, explosive: true, militaryWorkshop: true } },
-    b: { figs:1, atk:0, def:5, toBlkMod:70, hp:30, abilities: { poisonImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 13.000, sdDmgToB: 0.000 },
   },
   cloudOfShadowBlackPrayerTerrorCoM2: {
     desc: "CoM2 Cloud of Shadow (city enchantment 7): `CombatInitialize` stores 2 into the strategic defender's Darkness, Black Prayer, Terror and Mana Leak slots ($00594E51..$00594E84; `Reference docs/Caster binary/F899.evidence.md`), whoever holds it. The strategic attacker's unit, card A's, takes Black Prayer (melee 4 -> 3, resistance -2) and Terror (To hit 100% -> 90%): 3 x 0.9 = 2.700 against Defense 0. tools/caster_attack_compare.js (enumerated) and tools/caster_records_compare.js agree.",

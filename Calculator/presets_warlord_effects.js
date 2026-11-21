@@ -295,23 +295,6 @@ definePresets({
   // The grant/strip combination: every fixture above states its immunity directly, so none of
   // them says what happens when the immunity is *granted* during the derivation. These two do,
   // one per grant that reaches the strip's own gates.
-  sanctaBasilicaMagicImmunityStripsWeaknessWarlord: {
-    desc: 'Template 113 gains Magic Immunity at training before Weakness admission. Four roster Paladins have melee 6 plus Holy Bonus 1 at 30% hit: 4*7*0.3=8.4 against zero defense. Weakness would lower each attack by 3.',
-    version: V_WARLORD,aUnitName:'Paladins',
-    a:{abilities:{sanctaBasilica:true,weakness:true}},
-    b:{atk:0,def:0,hp:100},
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.400, sdDmgToB: 2.425 },
-    vacuity:{'a.ability.weakness':'Keep: the training Magic Immunity refuses this curse, which is the absence asserted.'},
-  },
-  marionetteRegionBGrantDoesNotRefuseMindStormWarlord: {
-    desc: 'An early-script-hook grant is made too late to refuse a curse, and this is the case that shows it. A Channeler-owned Marionette with three Life books receives Illusion Immunity from the Marionette books grant in `UnitCalcPre.CAS`, in the recalculation after Mind Storm has already been cast, so Mind Storm lands and the Wanderer attacks at melee 5-3 = 2 on its roster 40% To Hit for 0.8. A grant standing before the cast would refuse the curse for 2.0. A *stated* Illusion Immunity still refuses it - illusionImmunityGatesMindStorm and illusionImmunityGatesVertigo are that arm - because the card\'s own mark rides the template seed.',
-    version: V_WARLORD,
-    aUnitName: 'Wanderer',
-    a: { abilities: { channeler: true, marionetteBaseSkill: 0, marionettePrimary: 'life',
-      marionetteLifeBooks: 3, mindStorm: true } },
-    b: { def:0, toBlkMod:70, hp:60 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
-  },
   blackPrayerBypassesMagicImmunity: {
     desc: 'Black Prayer is NOT gated by Magic Immunity (on the MoM bypass list): melee 10 still −1 → 9 vs def 0 at 100% hit',
     version: V_COM2,
@@ -686,9 +669,8 @@ definePresets({
   revenantUndeadTakesTrueLightPenaltyWarlord: {
     desc: 'A landed Revenant cast stores permanent EncUndead before recalculation, so True Light reduces melee 5 to 4. At 100% hit against Defense 0 that deals 4.0; Death Immunity suppresses Revenant Death Touch so the one-point difference isolates the True Light reader. A gate that ignored the Revenant cast mark would deal 5.0.',
     version: V_WARLORD,
-    a: { atk:5, hitChance:70, hp:10, abilities: { revenant: true } },
+    a: { atk:5, hitChance:70, hp:10, abilities: { ownTrueLight: true, revenant: true } },
     b: { def:0, toBlkMod:70, res:5, hp:20, abilities: { deathImmunity: true } },
-    trueLight: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   // --- Exorcise (Warlord touch: resist-or-banish vs fantastic units) ---
@@ -936,13 +918,6 @@ definePresets({
     b: { def:1, toBlkMod:70, res:5, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
-  angelicGuardiansInquisitorsNativeWarlord: {
-    desc: 'Angelic Guardians over a Sancta Basilica Inquisitor. Template 231 writes Sanctify and Exorcise -3 at creation (CreateUnit.CAS); Sanctify makes the calculated race Life in combat, so the Angelic Guardians block lowers the existing -3 by 2 + 1 to -6 (UnitCalc.CAS!NOANGELICGUARDIAN!). Four Inquisitors each test Fantastic Res 9: effective 3, fail 70%, so the target survives with 0.3^4 and the damage is 10*(1-0.0081) = 9.919, sd 10*sqrt(0.9919*0.0081) = 0.896. Without the global, -3 gives effective 6 and 10*(1-0.6^4) = 8.704; a -2 regular tier would give -5, effective 4 and 10*(1-0.4^4) = 9.744. The Exorcise rider total is uncapped: 4 * 0.7 * 10 = 28, sd 10*sqrt(4*0.7*0.3) = 9.165. Defense blocks every melee hit.',
-    version: V_WARLORD, aUnitName: 'High Men Inquisitors',
-    a: { abilities: { sanctaBasilica: true, angelicGuardians: true } },
-    b: { atk:0, def:100, toBlkMod:70, res:9, hp:10, identity: { baseFantastic: true, baseRace: 'Nature' } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.919, sdDmgToB: 0.896, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 28.000, sdIrrDmgToB: 9.165 },
-  },
   angelicGuardiansSpiritLinkedChaosWarlord: {
     desc: 'Angelic Guardians reads BASEFANTASTIC where its block runs (UnitCalc.CAS!NOANGELICGUARDIAN!), after Spirit Link has cleared the permanent Fantastic flag: `IF BASEFANTASTIC(TU) THEN { ... SETSTAT(TU,AFantastic,1,0); ... }` (OLSpell.CAS). A Spirit-Linked fantastic Chaos unit is therefore base non-Fantastic and gains Exorcise -0 even though its race stays Chaos: vs fantastic Res 5, effRes 5 -> pFail 0.5 x 10 = 5.0. angelicGuardiansFantasticChaosNotBuffedWarlord is the same card without Spirit Link and pins 0. A post-chain rewrite reading the pre-cast Fantastic flag would give 0 here.',
     version: V_WARLORD,
@@ -1053,42 +1028,6 @@ definePresets({
   },
 
   // --- Plague (Warlord combat curse: −3 melee / −3 ranged / −3 armor / −6 resistance / −10% To Hit) ---
-  plagueMeleeWarlord: {
-    desc: 'Plague (Warlord) on the attacker: melee 8 − 3 = 5, 100% base hit − 10% Plague = 90% vs def 0 → 5 × 0.9 = 4.5 (without Plague it would be 8.0)',
-    version: V_WARLORD,
-    a: { atk:8, hitChance:70, hp:10, abilities: { plague: true } },
-    b: { def:0, toBlkMod:70, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.500, sdDmgToB: 0.671 },
-  },
-  plagueRangedWarlord: {
-    desc: 'Plague (Warlord) on a missile attacker: SRanged 8 − 3 = 5, 100% base hit − 10% Plague = 90% vs def 0 → 5 × 0.9 = 4.5. Without the ranged write it would be 8 × 0.9 = 7.2; without Plague entirely, 8.0.',
-    version: V_WARLORD,
-    a: { atk:0, modernAttacks: { ranged: { strength:8, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { plague: true } },
-    b: { def:0, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.500, sdDmgToB: 0.671 },
-  },
-  plagueArmorWarlord: {
-    desc: 'Plague (Warlord) on the defender: armor 3 − 3 = 0, so atk 3 (100% hit/block) passes a defenseless target → 3.0 (without Plague, def 3 blocks all → 0.0)',
-    version: V_WARLORD,
-    a: { atk:3, hitChance:70, hp:10 },
-    b: { def:3, toBlkMod:70, hp:10, abilities: { plague: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
-  },
-  plagueResistanceWarlord: {
-    desc: 'Plague (Warlord) on the defender: resistance 8 − 6 = 2. Death Touch 0 vs res 2 → pFail (10−2)/10 = 0.8 × 10 hp = 8.0. Melee atk 1 fully blocked by armor 4−3=1. (Without Plague, res 8 → pFail 0.2 → 2.0)',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { deathTouch: 0 } },
-    b: { def:4, toBlkMod:70, res:8, hp:10, abilities: { plague: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
-  },
-  plagueToHitWarlord: {
-    desc: 'Plague (Warlord) −10% To Hit: melee 13 − 3 = 10, 100% base hit − 10% = 90% vs def 0 → 10 × 0.9 = 9.0 (without Plague, 13 × 100% = 13.0)',
-    version: V_WARLORD,
-    a: { atk:13, hitChance:70, hp:10, abilities: { plague: true } },
-    b: { def:0, toBlkMod:70, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.949 },
-  },
 
   // --- Pox Host / Goblin Pox (Warlord global combat debuff, race-dependent) ---
   // Non-Goblin: −3 melee / −3 ranged / −3 armor / −1 resistance, no To Hit. Goblin: −1 melee / −1 ranged / −1 armor (no resistance penalty).
@@ -1216,7 +1155,7 @@ definePresets({
   greatUnbindingLiveFantasticWarlord: {
     desc: 'Great Unbinding (Warlord) on a Sanctified Clergy attacker with a non-fantastic base: `FANTASTIC(U)` at `UnitCalcPre.CAS!NOETERNALNIGHT!+7 "IF FANTASTIC(U)"` is a live read, and the Sanctify block earlier in region b has already made a non-hero Clergy fantastic, so the gate admits it. To Hit 100% − 20% = 80%: melee 10 (1 fig) vs def 0 → 10 × 0.8 = 8.0 (a base-Fantastic gate would read 10.0)',
     version: V_WARLORD,
-    a: { figs:1, atk:10, hitChance:70, hp:10, abilities: { greatUnbinding: true, sanctify: true, clergy: true } },
+    a: { figs:1, atk:10, hitChance:70, hp:10, abilities: { customAttribute: 'clergy', greatUnbinding: true, sanctify: true } },
     b: { def:0, toBlkMod:70, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 1.265 },
   },
@@ -1229,127 +1168,8 @@ definePresets({
   },
 
   // --- Natural Selection (Warlord Nature global: recruitment bonuses from city resources) ---
-  naturalSelectionCoalWarlord: {
-    desc: 'Natural Selection Coal (Warlord): +1 melee. melee 5 + 1 = 6 (1 fig, 100% hit) vs def 0 → 6.0 (without Coal → 5.0)',
-    version: V_WARLORD,
-    a: { figs:1, atk:5, hitChance:70, hp:10, abilities: { coal: true } },
-    b: { def:0, toBlkMod:70, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
-  },
-  naturalSelectionCoalCreatesMeleeWarlord: {
-    desc: 'Natural Selection Coal (Warlord) on a melee-less defender: CreateUnit.CAS writes SAttack at ABase ungated, so BaseUnits.attack becomes 1 and the melee slot is open. The counterattack is melee 0 + 1 = 1 (1 fig, 100% hit) vs def 0 → dmgToA 1.0 (reading the card input instead of the permanent record discards it → 0.0)',
-    version: V_WARLORD,
-    a: { figs:1, atk:5, hitChance:70, hp:30 },
-    b: { figs:1, atk:0, def:0, toBlkMod:70, hitChance:70, hp:20, abilities: { coal: true } },
-    expected: { dmgToA: 1.000, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
-  },
-  naturalSelectionCoalOpensHolyBonusWarlord: {
-    desc: 'Holy Bonus reads the permanent record (`if B.attack > 0`, Units.RecalculateUnits.pas:2530), which Coal has raised: the counterattack is 0 + 1 (Coal) + 2 (Holy Bonus) = 3 (1 fig, 100% hit) vs def 0 → dmgToA 3.0 (without Coal the permanent record stays 0 and the aura skips melee → 0.0). Holy Bonus also gives the defender +2 armor, blocking 2 of the incoming 5 at 100% To Block → dmgToB 3.0',
-    version: V_WARLORD,
-    a: { figs:1, atk:5, hitChance:70, hp:30 },
-    b: { figs:1, atk:0, def:0, toBlkMod:70, hitChance:70, hp:20, abilities: { coal: true, holyBonus: 2, enchantment_holyBonus: 2 } },
-    expected: { dmgToA: 3.000, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
-  },
-  naturalSelectionCoalOpensNodeAuraWarlord: {
-    desc: '`applynodeaura` gates melee on the permanent record (Units.RecalculateUnits.pas:466), which Coal has raised: the counterattack is 0 + 1 (Coal) + 2 (node aura) = 3 (1 fig, 100% hit) vs def 0 → dmgToA 3.0 (without Coal the node aura skips melee → 0.0). The node aura also gives the Nature defender +2 armor, blocking 2 of the incoming 5 at 100% To Block → dmgToB 3.0',
-    version: V_WARLORD,
-    a: { figs:1, atk:5, hitChance:70, hp:30 },
-    b: { figs:1, atk:0, def:0, toBlkMod:70, hitChance:70, hp:20, identity: { baseRace: 'Nature' }, abilities: { coal: true } },
-    nodeAura: 'nature',
-    expected: { dmgToA: 3.000, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
-  },
-  naturalSelectionCoalAttacksWarlord: {
-    desc: 'The same Coal-created melee on the *attacking* card, which no melee-initiation guard may refuse: the exchange is admitted regardless of attack strength, so melee 0 + 1 = 1 (1 fig, 100% hit) vs def 0 → dmgToB 1.0, and the defender still counterattacks for 5 (without Coal the attacker deals 0.0 and only the counterattack lands)',
-    version: V_WARLORD,
-    a: { figs:1, atk:0, def:0, toBlkMod:70, hitChance:70, hp:20, abilities: { coal: true } },
-    b: { figs:1, atk:5, hitChance:70, hp:30 },
-    expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
-  },
-  naturalSelectionIronWarlord: {
-    desc: 'Natural Selection Iron (Warlord): +1 armor on defender. armor 4 + 1 = 5 (100% block) fully blocks atk 5 → 0.0 (without Iron, def 4 lets 1 leak → 1.0)',
-    version: V_WARLORD,
-    a: { figs:1, atk:5, hitChance:70, hp:20 },
-    b: { def:4, toBlkMod:70, hp:20, abilities: { iron: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
-  },
-  naturalSelectionWildGameWarlord: {
-    desc: 'Natural Selection Wild game (Warlord): +1 ranged attack. missile 5 + 1 = 6 (1 fig, 100% hit) vs def 0 → 6.0 (without Wild game → 5.0)',
-    version: V_WARLORD,
-    a: { figs:1, modernAttacks: { ranged: { strength:5, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { wildGame: true } },
-    b: { def:0, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
-  },
-  naturalSelectionWildGameMagicRangedWarlord: {
-    desc: 'Natural Selection Wild game (Warlord): +1 also applies to magic ranged. magic 5 + 1 = 6 (1 fig, 100% hit) vs def 0 → 6.0 (without Wild game → 5.0)',
-    version: V_WARLORD,
-    a: { figs:1, modernAttacks: { ranged: { strength:5, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { wildGame: true } },
-    b: { def:0, toBlkMod:70, hp:20 },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
-  },
-  naturalSelectionWildGameThrownNoBonusWarlord: {
-    desc: 'Natural Selection Wild game (Warlord): thrown is NOT a "ranged attack" for this bonus. Base thrown 7, 100% hit, def 2 blocks 2 → 5.0 (melee atk 1 fully blocked by def 2). With the bonus wrongly applied → 8 − 2 = 6.',
-    version: V_WARLORD,
-    a: { atk:1, modernAttacks: { thrown: { strength:7, type:'thrown' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { wildGame: true } },
-    b: { def:2, toBlkMod:70, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'every-feature-inert':
-        'Inert by construction: the claim is that Wild game does not reach the Thrown channel, so the one feature the fixture adds cannot move the thrown 7 less the defender\'s armor 2.',
-      'a.ability.wildGame':
-        'Keep, and the absence is the rule under test. The Natural Selection wild-game grant raises the ranged attack alone (`CreateUnit.CAS`, under `OREINRANGE(C,OreWildgame)`), so the fixture\'s Thrown field is out of the write\'s reach and the ablation has nothing to take away. naturalSelectionWildGameWarlord is the positive arm on the conventional ranged channel at 6.000 and naturalSelectionWildGameMagicRangedWarlord the magical one at the same 6.000; neither is a one-value sibling of this fixture.',
-    },
-  },
-  naturalSelectionNightshadeWarlord: {
-    desc: 'Natural Selection Nightshade (Warlord): +1 Resistance on defender. res 4 + 1 = 5. Death Touch 0 vs res 5 → pFail (10−5)/10 = 0.5 × 10 hp = 5.0 (without Nightshade, res 4 → 0.6 → 6.0). Melee atk 1 fully blocked by armor 4.',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { deathTouch: 0 } },
-    b: { def:4, toBlkMod:70, res:4, hp:10, abilities: { nightshade: 1 } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 5.000 },
-  },
-  naturalSelectionPowerMineralsWarlord: {
-    desc: 'Natural Selection Power minerals (Warlord): +N Resistance directly; 2 → +2. res 3 + 2 = 5. Death Touch 0 vs res 5 → 0.5 × 10 hp = 5.0 (without Power minerals, res 3 → 0.7 → 7.0). Melee atk 1 fully blocked by armor 4.',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { deathTouch: 0 } },
-    b: { def:4, toBlkMod:70, res:3, hp:10, abilities: { powerMinerals: 2 } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 5.000 },
-  },
-  naturalSelectionNightshadeReplacesPowerMineralsWarlord: {
-    desc: 'Natural Selection Power minerals 2 with Nightshade 1 (Warlord): the block reads `RESIST=GETSTAT(U,SResist,ABase)` once, then writes `RESIST+OREPOWER` and after it `RESIST+(1*(OREINRANGE(C,OreNightshade))` (CreateUnit.CAS), so the Nightshade write replaces the mineral bonus. res 3 + 1 = 4. Death Touch 0 vs res 4 → 0.6 × 10 hp = 6.0 (the two bonuses stacking, res 6 → 4.0; Power minerals alone, res 5 → 5.0). Melee atk 1 fully blocked by armor 4.',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { deathTouch: 0 } },
-    b: { def:4, toBlkMod:70, res:3, hp:10, abilities: { powerMinerals: 2, nightshade: 1 } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 4.899 },
-  },
 
   // --- Survival Instinct +To Block (Warlord recruitment bonus: +N% To Defend on normal units) ---
-  survivalInstinctToBlockNormalWarlord: {
-    desc: 'Survival Instinct +To Block (Warlord) on a normal defender: +40% raises To Block from 30% base to 70%. atk 10 (100% hit, 1 fig) vs def 10 → 10 × (1 − 0.70) = 3.0 (without the bonus, 30% block → 7.0)',
-    version: V_WARLORD,
-    a: { figs:1, atk:10, hitChance:70, hp:20 },
-    b: { def:10, hp:20, abilities: { survivalInstinctToBlock: 40 } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
-  },
-  survivalInstinctToBlockFantasticUnaffectedWarlord: {
-    desc: 'Survival Instinct +To Block (Warlord): no effect on fantastic creatures (normal-unit recruitment bonus). def 10 at 30% base block: atk 10 (100% hit) → 10 × 0.70 = 7.0 (same as without the bonus)',
-    version: V_WARLORD,
-    a: { figs:1, atk:10, hitChance:70, hp:20 },
-    b: { def:10, hp:20, identity: { baseFantastic: true, baseRace: 'Chaos' }, abilities: { survivalInstinctToBlock: 40 } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 1.449 },
-    vacuity: {
-      'b.ability.survivalInstinctToBlock':
-        'Keep, and the absence is the rule under test. The Survival Instinct bonus is gated on the *base* identity, because `CreateUnit.CAS!NOTARCHMAGE!+5..+6 "IF HASGLOBAL(W,GESurvivalInstinct) %AND (OREGUILED>0) THEN {" "SETSTAT(U,SToDefend,ABase,((GETSTAT(U,SToDefend,ABase))+OREGUILED));"` makes this a permanent training-time write. The fixture\'s `unitType: \'fantastic_chaos\'` makes the unit base-Fantastic, leaving the bonus 0. b.unitType=fantastic_chaos is the live half — it is the fixture\'s only other candidate and the sweep reports no `every-feature-inert` — and survivalInstinctToBlockNormalWarlord differs only in b.unitType \'normal\', pinning 3.000 against this 7.000.',
-    },
-  },
-  survivalInstinctToBlockSurvivesCombatConversionWarlord: {
-    desc: 'The write is `SETSTAT(U,SToDefend,ABase,…)` in CreateUnit.CAS!NOTARCHMAGE!+5..+6 "IF HASGLOBAL(W,GESurvivalInstinct) %AND (OREGUILED>0) THEN {" "SETSTAT(U,SToDefend,ABase,((GETSTAT(U,SToDefend,ABase))+OREGUILED));" — a permanent training-time write on a unit the city produced, so the only identity it can read is the permanent one. Raise Dead makes the defender an unaligned fantastic creature during combat, and the bonus its city gave it stands: +40% still raises To Block from 30% to 70%, so atk 10 (1 fig, 100% hit) vs def 10 deals 10 x (1 - 0.70) = 3.0, the same as the sibling survivalInstinctToBlockNormalWarlord. Gating on the combat-converted identity instead dropped the bonus and gave 7.0.',
-    version: V_WARLORD,
-    a: { figs:1, atk:10, hitChance:70, hp:20 },
-    b: { def:10, hp:20, 
-      abilities: { survivalInstinctToBlock: 40, raiseDead: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
-  },
 
   // --- Hierophany (Warlord Life curse: halves Defense, strips all immunities / Lightning Resist / Negate First Strike) ---
   hierophanyHalvesDefenseWarlord: {
@@ -1452,77 +1272,6 @@ definePresets({
   },
 
   // --- Pillar of Faith (Warlord Life city enchantment: 20% Lucky grant, +1 Resistance per Religious Building) ---
-  pillarOfFaithLuckyResistanceWarlord: {
-    desc: 'Pillar of Faith Lucky grants +1 Resistance: Poison 4 (CoM −1) vs res 5+1=6 → pFail (11−6)/10=0.5, E[dmg]=2.0 (without Lucky, res 5 → pFail 0.6 → 2.4)',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { poison: 4 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { pillarOfFaithLucky: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
-  },
-  pillarOfFaithLuckyHitZeroFaithWarlord: {
-    desc: 'Landed Pillar Lucky with zero faith: ten melee dice at 30%+10% hit against zero armor give mean 4. Innate Lucky, when also selected, cannot add a second bonus.',
-    version: V_WARLORD,
-    a: { atk:10, hp:100, abilities: { pillarOfFaithLucky:true, pillarOfFaithRes:0 } },
-    b: { atk:0, def:0, hp:100 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 1.549 },
-  },
-  pillarOfFaithLuckyInnateCompositionWarlord: {
-    desc: 'Landed Pillar Lucky with zero faith: ten melee dice at 30%+10% hit against zero armor give mean 4. Innate Lucky, when also selected, cannot add a second bonus.',
-    version: V_WARLORD,
-    a: { atk:10, hp:100, abilities: { pillarOfFaithLucky:true, pillarOfFaithRes:0, lucky:true } },
-    b: { atk:0, def:0, hp:100 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 1.549 },
-  },
-  pillarOfFaithLuckyPositiveFaithWarlord: {
-    desc: 'Landed Lucky adds one resistance independently of faith eligibility. Poison 4 vs base resistance 5: normal faith count 3 plus Lucky gives res 9 and mean 0.8; retained hero/Fantastic faith exclusion leaves res 6 and mean 2.',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities:{poison:4} },
-    b: { def:1,toBlkMod:70,res:5,hp:10,abilities:{pillarOfFaithLucky:true,pillarOfFaithRes:3} },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.800 },
-  },
-  pillarOfFaithLuckyHeroWarlord: {
-    desc: 'Landed Lucky adds one resistance independently of faith eligibility. Poison 4 vs base resistance 5: normal faith count 3 plus Lucky gives res 9 and mean 0.8; retained hero/Fantastic faith exclusion leaves res 6 and mean 2.',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities:{poison:4} },
-    b: { identity: { isHero: true }, def:1,toBlkMod:70,res:5,hp:10,abilities:{pillarOfFaithLucky:true,pillarOfFaithRes:3} },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
-  },
-  pillarOfFaithLuckyFantasticWarlord: {
-    desc: 'Negative claim, and the absence is the rule under test: Fantastic units cannot be built in a city (CLAUDE.md, *Rulings*), and the Air Support Doctrine summon clears AFantastic before its own Pillar block, so neither the faith Resistance nor the landed Lucky reaches a permanently Fantastic card. Poison 4 (CoM -1) vs res 5 -> pFail 0.6 over 4 dice = 2.4. pillarOfFaithLuckyPositiveFaithWarlord is the normal card with faith 3 and Lucky (res 9, 0.8); Lucky alone would give res 6 and 2.0.',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities:{poison:4} },
-    b: { identity: { baseFantastic: true, baseRace: 'Nature' },def:1,toBlkMod:70,res:5,hp:10,abilities:{pillarOfFaithLucky:true,pillarOfFaithRes:3} },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 0.980 },
-  },
-  pillarOfFaithLuckyBasilicaCompositionWarlord: {
-    desc: 'Roster Crusaders already receive Basilica Lucky: adding landed Pillar cannot duplicate it. Four certain boulder hits against nine defense dice at 40% block give mean 0.79501824.',
-    version: V_WARLORD, bUnitName:'Crusaders',
-    a: { modernAttacks:{ranged:{strength:4,type:'boulder'}},hitRanged:70,hp:20 },
-    b: { abilities:{sanctaBasilica:true,pillarOfFaithLucky:true} },rangedCheck:true,rangedDist:1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.795, sdDmgToB: 0.984 },
-  },
-  pillarOfFaithResistanceWarlord: {
-    desc: 'Pillar of Faith grants +1 Resistance per Religious Building: 3 buildings → +3 res. Poison 4 (CoM −1) vs res 5+3=8 → pFail (11−8)/10=0.3, E[dmg]=1.2 (without the bonus, res 5 → 2.4)',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { poison: 4 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { pillarOfFaithRes: 3 } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.917 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep. A pure tokenisation artefact. Both terms the Pillar of Faith candidate offers — its key `pillarOfFaithRes` and its label \'Pillar of Faith: +Res\' (tools/preset_vacuity_sweep.js; enchantments.js) — tokenise to \'pillar of faith res\', while the key tokenises to \'pillar of faith resistance warlord\', so `containsRun` matches the first three tokens and breaks on the fourth (tools/preset_vacuity_sweep.js). The other candidate, Poison Touch, is not named either: its terms are its key and the label \'Poison Touch\' (abilities.js), neither of which appears in the key. The fixture pins the per-building sum: the stated count is added whole to resistance, so 3 buildings give +3.',
-    },
-  },
-  pillarOfFaithResistanceUncappedWarlord: {
-    desc: 'Pillar of Faith has no script-side cap: 12 qualifying buildings → +12 res. Poison 10 (CoM −1) vs res 0+12=12 → immune → 0.0 (an artificial +8 cap would produce 3.0 damage)',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, hp:10, abilities: { poison: 10 } },
-    b: { def:1, toBlkMod:70, res:0, hp:20, abilities: { pillarOfFaithRes: 12 } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep. The same tokenisation artefact: both of the candidate\'s terms reduce to \'pillar of faith res\' (tools/preset_vacuity_sweep.js; enchantments.js) while the key reads \'pillar of faith resistance uncapped warlord\' (tools/preset_vacuity_sweep.js), and Poison Touch is not named either (abilities.js). The absence the key claims is of an upper bound, and it is what the number asserts: the whole count is added to resistance, so 12 buildings give +12 and `poisonFailProb` returns 0 on `effectiveRes >= 10` (combat_special_attacks.js) after the CoM save modifier of 1 has been taken off.',
-    },
-  },
 
   // --- Blaze of Glory (Warlord Chaos enchantment: Armor→Melee, Defense→0, Ranged→Thrown, +Armor Piercing, +Wall Crusher, −First Strike) ---
   blazeOfGloryArmorToMeleeWarlord: {

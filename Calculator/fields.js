@@ -73,10 +73,6 @@ function numberEntryPrompt(range) {
     : `Enter a multiple of ${range.step} from ${range.min} to ${range.max}.`;
 }
 
-// The realms in the card's realm group order (Life, Death, Chaos, Nature, Sorcery), which the
-// Spell Ward controls follow.
-const WARD_REALM_OPTIONS = Object.freeze([['none', 'None'], ['life', 'Life'], ['death', 'Death'],
-  ['chaos', 'Chaos'], ['nature', 'Nature'], ['sorcery', 'Sorcery']]);
 
 // The Level control's options, as `[value, label]`, in every version. A DOS version's control
 // states the base experience the XP bands give a normal unit, Recruit to Elite: the stored level
@@ -165,7 +161,8 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'rulerOfUnderworldOther', type: 'bool', frame: 'battlefield', realm: 'death' },
   { key: 'warpReality', type: 'bool', frame: 'battlefield', realm: 'chaos' },
   { key: 'chaosConjunction', type: 'bool', frame: 'battlefield', realm: 'chaos' },
-  { key: 'hurricane', type: 'bool', frame: 'battlefield', realm: 'nature' },
+  // Warlord: the number of players holding Hurricane.
+  { key: 'hurricaneHolders', type: 'num', min: 0, max: 2, frame: 'battlefield', realm: 'nature' },
   // The Bad Moon, Good Moon and Conjunction of Nature events.
   { key: 'badMoon', type: 'bool', frame: 'battlefield', realm: 'death' },
   { key: 'goodMoon', type: 'bool', frame: 'battlefield', realm: 'life' },
@@ -174,7 +171,8 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'defenderBlur', type: 'bool', frame: 'battlefield', realm: 'sorcery' },
   // The number of wizards holding Chaos Surge; CoM 1's control states 0 to 5, CoM2's 0 to 14
   // (CLAUDE.md, *Rulings*).
-  { key: 'chaosSurge', type: 'num', min: 0, max: 99, maxIn: { 'com_6.08': 5, 'com2_1.05.11': 14 },
+  { key: 'chaosSurge', type: 'num', min: 0, max: 99,
+    maxIn: { 'com_6.08': 5, 'com2_1.05.11': 14, 'com2_warlord_1.5.12.9': 14 },
     frame: 'battlefield', realm: 'chaos' },
   // MoM 1.31: whether player 0 holds Chaos Surge; CP 1.60: whether any wizard does.
   { key: 'chaosSurgeHeld', type: 'bool', frame: 'battlefield', realm: 'chaos' },
@@ -183,6 +181,9 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'nodeAura', type: 'select', frame: 'battlefield',
     options: [['none', 'None'], ['chaos', 'Chaos'], ['nature', 'Nature'], ['sorcery', 'Sorcery']] },
   { key: 'poxHost', type: 'bool', frame: 'battlefield' },
+  // Warlord: the game options that act on every side (CLAUDE.md, *Rulings*).
+  { key: 'uphillBattle', type: 'bool', frame: 'battlefield' },
+  { key: 'godsPlayDicesOption', type: 'bool', frame: 'battlefield' },
   { key: 'cityWalls', type: 'select', frame: 'city',
     options: [['none', 'None'], ['damaged', 'Damaged'], ['intact', 'Intact']], city: true },
   { key: 'wallOfFire', type: 'bool', frame: 'city', realm: 'chaos', city: true },
@@ -190,15 +191,21 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'heavenlyLight', type: 'bool', frame: 'city', realm: 'life', city: true },
   { key: 'cloudOfShadow', type: 'bool', frame: 'city', realm: 'death', city: true },
   { key: 'flyingFortress', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
-  // The defending city's wards: CoM 1's, one per warded realm in the card's realm group order, and
-  // the modern versions' one ward. Spell Ward is a Sorcery spell (CoM 1 SPELLDAT record 72), so
-  // each is coloured Sorcery whatever realm it wards.
+  // Warlord: the combat city's Dishearten Prophecy, and its Hillfort, Moats, Baray and Hive
+  // Network buildings.
+  { key: 'disheartenProphecy', type: 'bool', frame: 'city', city: true },
+  { key: 'hillfort', type: 'bool', frame: 'city', city: true },
+  { key: 'fortification', type: 'bool', frame: 'city', city: true },
+  { key: 'baray', type: 'bool', frame: 'city', city: true },
+  { key: 'hiveNetwork', type: 'bool', frame: 'city', city: true },
+  // The defending city's wards, one per warded realm in the card's realm group order. Spell Ward
+  // is a Sorcery spell (CoM 1 SPELLDAT record 72), so each is coloured Sorcery whatever realm it
+  // wards.
   { key: 'spellWardLife', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
   { key: 'spellWardDeath', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
   { key: 'spellWardChaos', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
   { key: 'spellWardNature', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
   { key: 'spellWardSorcery', type: 'bool', frame: 'city', realm: 'sorcery', city: true },
-  { key: 'spellWard', type: 'select', frame: 'city', options: WARD_REALM_OPTIONS, city: true },
   { key: 'strategicDefender', type: 'select', frame: 'city',
     options: [['b', "Defender's side"], ['a', "Attacker's side"]], matrix: 'city' },
 ].map(fieldRow));

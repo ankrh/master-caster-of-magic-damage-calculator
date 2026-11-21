@@ -493,7 +493,6 @@ definePresets({
     },
   },
 
-
   // --- Wall of Fire ---
   wallOfFireBasic: {
     version: 'mom_1.31',
@@ -616,81 +615,6 @@ definePresets({
     b: { cityPosition: 'wall', atk:0, def:0, hp:10 },
     wallOfFire: true,
     expected: { dmgToA: 7.200, sdDmgToA: 1.697, dmgToB: 4.000, sdDmgToB: 0.000 },
-  },
-  wallOfFireWarlordDefenderMetalFires: {
-    desc: 'Wall of Fire garrison boost grants defender +1 non-magic attack (Metal Fires): B melee counter 5→6 vs 0 def; WoF fire 7.2 + counter 6 = 13.2 to A',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, def:0, hp:100 },
-    b: { cityPosition: 'wall', atk:5, hitChance:70, def:0, hp:10, abilities: { wallOfFireBoost: true } },
-    wallOfFire: true,
-    expected: { dmgToA: 13.200, sdDmgToA: 1.697, dmgToB: 1.000, sdDmgToB: 0.000 },
-  },
-  wallOfFireWarlordDefenderMagicWeapon: {
-    desc: 'Wall of Fire garrison boost grants defender magic weapons (Metal Fires): B counter (atk 5+1) bypasses A Weapon Immunity (def 0+10 → 0). WoF fire 7.2 + counter 6 = 13.2 to A (0 without bypass)',
-    version: V_WARLORD,
-    a: { atk:1, hitChance:70, def:0, toBlkMod:70, hp:100, abilities: { weaponImmunity: true } },
-    b: { cityPosition: 'wall', atk:5, hitChance:70, def:0, hp:10, abilities: { wallOfFireBoost: true } },
-    wallOfFire: true,
-    expected: { dmgToA: 13.200, sdDmgToA: 1.697, dmgToB: 1.000, sdDmgToB: 0.000 },
-  },
-  wallOfFireWarlordBoostOnAttacker: {
-    desc: 'Garrison boost is per-unit and side-independent: boost on attacker A (no fire line). A melee 5→6 vs B def 0 → 6.0 to B (5.0 without the boost)',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, def:0, hp:10, abilities: { wallOfFireBoost: true } },
-    b: { atk:0, toBlkMod:70, def:0, hp:20 },
-    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep. A pure tokenisation artefact - containsRun looks for \'wall of fire boost\' and the key says \'wall of fire warlord boost\'. The feature is live at delta 1, and the claim is that the garrison bonus is per-unit and side-independent, so it lands on an attacker with no fire line at all.',
-    },
-  },
-  wallOfFireWarlordBoostAfterCombatConversion: {
-    desc: 'The block skips on `IF (BASEFANTASTIC(U)>0)` (UnitCalcPre.CAS!NOLUCKYSTAR!+15 "IF (BASEFANTASTIC(U)>0) THEN { GOTO") — the permanent record — so a combat conversion cannot withdraw the garrison bonus. Raise Dead makes A an unaligned fantastic creature during combat and the +1 melee stands: 5 -> 6 vs B def 0 gives 6.0, the same as the sibling wallOfFireWarlordBoostOnAttacker. Gating on the converted identity instead dropped the bonus and left 5.0.',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, def:0, hp:10,
-      abilities: { wallOfFireBoost: true, raiseDead: true } },
-    b: { atk:0, toBlkMod:70, def:0, hp:20 },
-    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep. The same tokenisation artefact; the boost is live at delta 1. a.abilities.raiseDead is inert on purpose and is the fixture\'s claim: the block skips on BASEFANTASTIC(U) (UnitCalcPre.CAS!NOLUCKYSTAR!+15 "IF (BASEFANTASTIC(U)>0) THEN { GOTO"), the permanent record, so a combat conversion cannot withdraw the bonus and the total stays at wallOfFireWarlordBoostOnAttacker\'s 6.0. Gating on the converted identity instead dropped it to 5.0.',
-    },
-  },
-  wallOfFireGarrisonSkipsApotheosisPermanentFantasticWarlord: {
-    desc: 'The garrison block skips on `IF (BASEFANTASTIC(U)>0)` (UnitCalcPre.CAS!NOLUCKYSTAR!+15 "IF (BASEFANTASTIC(U)>0) THEN { GOTO"), the permanent record, and Apotheosis writes `B.Fantastic := True` at $0059A390 into BaseUnits, where every later recalculation reads it. So the enchanted unit is Fantastic to this gate and takes no garrison bonus. Negative claim, the absence being the rule under test: melee 5 doubled by Apotheosis is 10 at 100% hit vs def 0 → 10.0. Reading the training-time flag instead added the +1 before the doubling, for 12.0; the sibling wallOfFireWarlordBoostOnAttacker without Apotheosis still measures the +1 at 6.0.',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, def:0, hp:10,
-      abilities: { wallOfFireBoost: true, apotheosis: true } },
-    b: { atk:0, toBlkMod:70, def:0, hp:30 },
-    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'a.ability.wallOfFireBoost':
-        'Keep, and the absence is the rule under test: Apotheosis writes B.Fantastic into the permanent record the garrison gate at UnitCalcPre.CAS!NOLUCKYSTAR!+15 "IF (BASEFANTASTIC(U)>0) THEN { GOTO" reads, so the unit is Fantastic to that gate and takes no bonus. Apotheosis is the live half at delta 4; reading the training-time flag instead added the +1 before the doubling, for 12.0, and wallOfFireWarlordBoostOnAttacker measures the +1 without Apotheosis at 6.0.',
-    },
-  },
-  wallOfFireGarrisonReachesHeroWarlord: {
-    desc: 'The garrison block skips only on `IF (BASEFANTASTIC(U)>0)` (UnitCalcPre.CAS!NOLUCKYSTAR!+15 "IF (BASEFANTASTIC(U)>0) THEN { GOTO") and has no hero arm of its own, so a hero takes the +1 melee like any other non-Fantastic unit: 5 -> 6 at 100% hit vs def 0 gives 6.0, the same as the sibling wallOfFireWarlordBoostOnAttacker on a normal identity. A `!isHero` term taken from the helptext\'s "regular units" — prose, which the script outranks — would leave 5.0.',
-    version: V_WARLORD,
-    a: { identity: { isHero: true }, atk:5, hitChance:70, def:0, hp:10, 
-      abilities: { wallOfFireBoost: true } },
-    b: { atk:0, toBlkMod:70, def:0, hp:20 },
-    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'a.identity.isHero=true':
-        'Keep, and the inertness is the claim: the sweep ablates unitType to \'normal\' (UNIT_FIELD_DEFAULTS, tools/preset_vacuity_sweep.js), and \'normal\' is precisely the identity a hero is asserted to answer alike. The block\'s only eligibility test is BASEFANTASTIC(U) (UnitCalcPre.CAS!NOLUCKYSTAR!+15 "IF (BASEFANTASTIC(U)>0) THEN { GOTO"), so the gate admits both; no ablation between the two can move a number. a.ability.wallOfFireBoost is the live half at delta 1, and wallOfFireWarlordBoostOnAttacker pins the same 6.000 on the normal identity.',
-    },
-  },
-  wallOfFireWarlordBoostBoulder: {
-    desc: 'Garrison boost now covers boulder physical ranged: A boulder 5→6 @100% vs B def 0 → 6.0 to B (5.0 without boulder coverage)',
-    version: V_WARLORD,
-    rangedCheck: true, rangedDist: 1,
-    a: { modernAttacks: { ranged: { strength:5, type:'boulder' } }, hitRanged:70, hitThrown:70, hitBreath:70, def:0, hp:10, abilities: { wallOfFireBoost: true } },
-    b: { atk:0, toBlkMod:70, def:0, hp:20 },
-    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'name-binds-nothing':
-        'Keep. The same tokenisation artefact; the feature is live at delta 1. The claim is the boulder coverage, and the discriminator for that is the modernAttacks ranged type, which candidates() does not enumerate.',
-    },
   },
   wallOfFireWarlordFireLineNoBoost: {
     desc: 'Split: fire-line global alone does NOT grant the garrison boost. B has no boost → counter stays 5; WoF fire 7.2 + counter 5 = 12.2 to A (13.2 if the fire line still boosted)',
@@ -992,7 +916,7 @@ definePresets({
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10 },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
-    hurricane: true,
+    hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.100, sdDmgToB: 0.300 },
   },
   hurricaneBreath: {
@@ -1001,7 +925,7 @@ definePresets({
     a: { atk:1, modernAttacks: { fireBreath: { strength:1, type:'fire' } }, hp:10 },
     b: { hp:10 },
     rangedCheck: false,
-    hurricane: true,
+    hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.548 },
   },
   hurricaneMeleeUnaffected: {
@@ -1009,7 +933,7 @@ definePresets({
     version: V_WARLORD,
     a: { atk:1, hp:10 },
     b: { hp:10 },
-    hurricane: true,
+    hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':
@@ -1024,7 +948,7 @@ definePresets({
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
-    hurricane: true,
+    hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.600, sdDmgToB: 0.566 },
   },
   hurricanePenaltySizeBreath: {
@@ -1033,7 +957,7 @@ definePresets({
     a: { atk:1, modernAttacks: { fireBreath: { strength:2, type:'fire' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
     b: { hp:10 },
     rangedCheck: false,
-    hurricane: true,
+    hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.700, sdDmgToB: 0.794 },
   },
   // The Hurricane block skips a unit whose calculated `SLordOfStorm` is positive,
@@ -1045,7 +969,7 @@ definePresets({
     aUnitName: 'Storm Giant',
     b: { def: 0, hp: 100 },
     rangedCheck: true, rangedDist: 1,
-    hurricane: true,
+    hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 2.121 },
   },
   hurricaneFireGiantControlWarlord: {
@@ -1054,7 +978,7 @@ definePresets({
     aUnitName: 'Fire Giant',
     b: { def: 0, hp: 100 },
     rangedCheck: true, rangedDist: 1,
-    hurricane: true,
+    hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.900, sdDmgToB: 1.652 },
   },
   hurricaneLordOfStormCustomWarlord: {
@@ -1063,7 +987,7 @@ definePresets({
     a: { atk:1, modernAttacks: { fireBreath: { strength:2, type:'fire' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { lordOfStorm: true } },
     b: { hp:10 },
     rangedCheck: false,
-    hurricane: true,
+    hurricaneHolders: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.300, sdDmgToB: 0.458 },
   },
 

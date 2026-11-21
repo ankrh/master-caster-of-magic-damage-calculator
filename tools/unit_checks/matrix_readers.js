@@ -393,18 +393,18 @@ function runMatrixValueRestoreChecks(context, state) {
   haltsOn({ a: [{ key: 'level', enabled: true, value: 'legendary' }] }, /a level="legendary"/,
     'a level no option names');
   state.version = 'com2_warlord_1.5.12.9';
-  haltsOn({ b: [{ key: 'godsPlayDices', enabled: true, value: -3 }] },
-    /godsPlayDices=-3 \(offered: integers -2 to 2\)/, 'a Warlord number below its min');
+  haltsOn({ b: [{ key: 'allyGoblins', enabled: true, value: -1 }] },
+    /allyGoblins=-1 \(offered: integers 0 to 99\)/, 'a Warlord number below its min');
 
   const kept = restore({
     a: [{ key: 'level', enabled: true, value: 'elite' }, { key: 'noSuchControl', enabled: 1 },
-      { key: 'godsPlayDices', enabled: false, value: -2 }],
+      { key: 'allyGoblins', enabled: false, value: 2 }],
     b: [{ key: 'elementalArmor', enabled: false, value: false }],
     global: [{ key: 'nodeAura', enabled: true, value: 'chaos' }, { key: 'blazingEyes', enabled: true,
       value: 14 }, { key: 'noSuchGlobal', enabled: true, value: 'x' }],
   });
   assertEqual(JSON.stringify([kept.a.map(row => row.key), kept.global.map(row => row.key)]),
-    JSON.stringify([['level', 'godsPlayDices'], ['nodeAura', 'blazingEyes']]),
+    JSON.stringify([['level', 'allyGoblins'], ['nodeAura', 'blazingEyes']]),
     'the matrix restore drops a row whose key no def names and keeps the others');
   state.version = 'mom_1.31';
   haltsOn({ a: [{ key: 'level', enabled: true, value: 'champion' }] }, /a level="champion"/,
@@ -418,10 +418,10 @@ function runMatrixValueRestoreChecks(context, state) {
   const entry = read('(function (box, key, text) { return matrixNumberEntry(matrixPropertyDef(box, key), text); })');
   state.version = 'com2_warlord_1.5.12.9';
   for (const [box, key, text, expected] of [
-    ['global', 'chaosSurge', '99', 99], ['global', 'chaosSurge', '100', null],
+    ['global', 'chaosSurge', '14', 14], ['global', 'chaosSurge', '15', null],
     ['global', 'rangedDist', '0', null], ['global', 'rangedDist', '', null],
     ['a', 'damageTaken', '2.5', null], ['a', 'damageTaken', ' 12 ', 12],
-    ['b', 'godsPlayDices', '-2', -2], ['b', 'godsPlayDices', '-3', null],
+    ['b', 'allyGoblins', '5', 5], ['b', 'allyGoblins', '-1', null],
     ['a', 'enchantment_holyBonus', '-50', -50], ['a', 'enchantment_holyBonus', '51', null],
   ]) {
     assertEqual(entry(box, key, text), expected,
@@ -477,48 +477,50 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   }
   // The live set of withheld cells, named so a rule change says which cell moved.
   assertEqual(withheld.sort().join(' '), [
-    'badMoon@com2_warlord_1.5.12.9', 'badMoon@mom_1.31', 'badMoon@mom_cp_1.60.00',
-    'blazingEyes@com_6.08', 'blazingEyes@mom_1.31', 'blazingEyes@mom_cp_1.60.00',
-    'chaosConjunction@com_6.08', 'chaosConjunction@mom_1.31', 'chaosConjunction@mom_cp_1.60.00',
-    'chaosSurge@mom_1.31', 'chaosSurge@mom_cp_1.60.00', 'chaosSurgeHeld@com2_1.05.11',
-    'chaosSurgeHeld@com2_warlord_1.5.12.9', 'chaosSurgeHeld@com_6.08',
-    'cloudOfShadow@com2_warlord_1.5.12.9', 'defenderBlur@com2_warlord_1.5.12.9',
-    'defenderBlur@com_6.08', 'defenderBlur@mom_1.31', 'defenderBlur@mom_cp_1.60.00',
+    'badMoon@mom_1.31', 'badMoon@mom_cp_1.60.00', 'baray@com2_1.05.11', 'baray@com_6.08',
+    'baray@mom_1.31', 'baray@mom_cp_1.60.00', 'blazingEyes@com_6.08', 'blazingEyes@mom_1.31',
+    'blazingEyes@mom_cp_1.60.00', 'chaosConjunction@com_6.08', 'chaosConjunction@mom_1.31',
+    'chaosConjunction@mom_cp_1.60.00', 'chaosSurge@mom_1.31', 'chaosSurge@mom_cp_1.60.00',
+    'chaosSurgeHeld@com2_1.05.11', 'chaosSurgeHeld@com2_warlord_1.5.12.9',
+    'chaosSurgeHeld@com_6.08', 'defenderBlur@com_6.08', 'defenderBlur@mom_1.31',
+    'defenderBlur@mom_cp_1.60.00', 'disheartenProphecy@com2_1.05.11', 'disheartenProphecy@com_6.08',
+    'disheartenProphecy@mom_1.31', 'disheartenProphecy@mom_cp_1.60.00',
     'eternalNightHeld@com2_1.05.11', 'eternalNightHeld@com2_warlord_1.5.12.9',
-    'eternalNightHeld@com_6.08', 'eternalNightOthers@com2_warlord_1.5.12.9',
-    'eternalNightOthers@mom_1.31', 'eternalNightOthers@mom_cp_1.60.00',
-    'flyingFortress@com2_warlord_1.5.12.9', 'flyingFortress@mom_1.31',
-    'goodMoon@com2_warlord_1.5.12.9', 'goodMoon@com_6.08', 'goodMoon@mom_1.31',
-    'goodMoon@mom_cp_1.60.00', 'hurricane@com2_1.05.11', 'hurricane@com_6.08', 'hurricane@mom_1.31',
-    'hurricane@mom_cp_1.60.00', 'natureConjunction@com2_warlord_1.5.12.9',
+    'eternalNightHeld@com_6.08', 'eternalNightOthers@mom_1.31', 'eternalNightOthers@mom_cp_1.60.00',
+    'flyingFortress@mom_1.31', 'fortification@com2_1.05.11', 'fortification@com_6.08',
+    'fortification@mom_1.31', 'fortification@mom_cp_1.60.00', 'godsPlayDicesOption@com2_1.05.11',
+    'godsPlayDicesOption@com_6.08', 'godsPlayDicesOption@mom_1.31',
+    'godsPlayDicesOption@mom_cp_1.60.00', 'goodMoon@com_6.08', 'goodMoon@mom_1.31',
+    'goodMoon@mom_cp_1.60.00', 'hillfort@com2_1.05.11', 'hillfort@com_6.08', 'hillfort@mom_1.31',
+    'hillfort@mom_cp_1.60.00', 'hiveNetwork@com2_1.05.11', 'hiveNetwork@com_6.08',
+    'hiveNetwork@mom_1.31', 'hiveNetwork@mom_cp_1.60.00', 'hurricaneHolders@com2_1.05.11',
+    'hurricaneHolders@com_6.08', 'hurricaneHolders@mom_1.31', 'hurricaneHolders@mom_cp_1.60.00',
     'natureConjunction@mom_1.31', 'natureConjunction@mom_cp_1.60.00', 'poxHost@com2_1.05.11',
     'poxHost@com_6.08', 'poxHost@mom_1.31', 'poxHost@mom_cp_1.60.00',
-    'rulerOfUnderworldOther@com2_warlord_1.5.12.9', 'rulerOfUnderworldOther@com_6.08',
-    'rulerOfUnderworldOther@mom_1.31', 'rulerOfUnderworldOther@mom_cp_1.60.00',
-    'spellWard@com2_1.05.11', 'spellWard@com_6.08', 'spellWard@mom_1.31',
-    'spellWard@mom_cp_1.60.00', 'spellWardChaos@com2_warlord_1.5.12.9', 'spellWardChaos@mom_1.31',
-    'spellWardChaos@mom_cp_1.60.00', 'spellWardDeath@com2_warlord_1.5.12.9',
-    'spellWardDeath@mom_1.31', 'spellWardDeath@mom_cp_1.60.00',
-    'spellWardLife@com2_warlord_1.5.12.9', 'spellWardLife@mom_1.31', 'spellWardLife@mom_cp_1.60.00',
-    'spellWardNature@com2_warlord_1.5.12.9', 'spellWardNature@mom_1.31',
-    'spellWardNature@mom_cp_1.60.00', 'spellWardSorcery@com2_warlord_1.5.12.9',
-    'spellWardSorcery@mom_1.31', 'spellWardSorcery@mom_cp_1.60.00', 'strategicDefender@mom_1.31',
-    'strategicDefender@mom_cp_1.60.00', 'trueLight@com2_1.05.11', 'trueLight@com_6.08',
+    'rulerOfUnderworldOther@com_6.08', 'rulerOfUnderworldOther@mom_1.31',
+    'rulerOfUnderworldOther@mom_cp_1.60.00', 'spellWardChaos@mom_1.31',
+    'spellWardChaos@mom_cp_1.60.00', 'spellWardDeath@mom_1.31', 'spellWardDeath@mom_cp_1.60.00',
+    'spellWardLife@mom_1.31', 'spellWardLife@mom_cp_1.60.00', 'spellWardNature@mom_1.31',
+    'spellWardNature@mom_cp_1.60.00', 'spellWardSorcery@mom_1.31',
+    'spellWardSorcery@mom_cp_1.60.00', 'strategicDefender@mom_1.31',
+    'strategicDefender@mom_cp_1.60.00', 'trueLight@com2_1.05.11', 'trueLight@com2_warlord_1.5.12.9',
+    'trueLight@com_6.08', 'uphillBattle@com2_1.05.11', 'uphillBattle@com_6.08',
+    'uphillBattle@mom_1.31', 'uphillBattle@mom_cp_1.60.00',
   ].join(' '), 'the matrix withholds exactly the global/version cells the card rule withholds');
 
   const restored = read('restoreMatrixPropertyState')({
-    a: [], b: [], global: [{ key: 'hurricane', enabled: true, value: true }],
+    a: [], b: [], global: [{ key: 'hurricaneHolders', enabled: true, value: 1 }],
   }, state.version);
   assertEqual(JSON.stringify(restored.global),
-    JSON.stringify([{ key: 'hurricane', enabled: true, value: true }]),
+    JSON.stringify([{ key: 'hurricaneHolders', enabled: true, value: 1 }]),
     'a saved row for a global some versions withhold is restored unchanged');
   evalInContext(context, 'pageState.matrix = ' + JSON.stringify(restored) + ';');
   state.version = 'mom_1.31';
-  assertEqual(read("matrixGlobalValue('hurricane')"), false,
-    'the restored Hurricane row reads off under a version withholding it');
+  assertEqual(read("matrixGlobalValue('hurricaneHolders')"), 0,
+    'the restored Hurricane holders row reads off under a version withholding it');
   state.version = 'com2_warlord_1.5.12.9';
-  assertEqual(read("matrixGlobalValue('hurricane')"), true,
-    'the restored Hurricane row reads on again under Warlord');
+  assertEqual(read("matrixGlobalValue('hurricaneHolders')"), 1,
+    'the restored Hurricane holders row reads on again under Warlord');
   let unknownKeyHalted = false;
   try { read("matrixGlobalValue('cityPosition')"); } catch (err) { unknownKeyHalted = true; }
   assert(unknownKeyHalted, 'the matrix global reader halts on a key no global def names');
@@ -536,7 +538,7 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   state.version = 'com_6.08';
   assertEqual(syncedStrategic([{ key: 'strategicDefender', enabled: true, value: 'a' }]), 'null',
     'a Overland defender row with no city stated is dropped');
-  assertEqual(syncedStrategic([{ key: 'spellWard', enabled: true, value: 'chaos' }]), 'null',
+  assertEqual(syncedStrategic([{ key: 'disheartenProphecy', enabled: true, value: true }]), 'null',
     'a city enchantment the version withholds states no city for the Overland defender row');
   assertEqual(syncedStrategic([{ key: 'cityWalls', enabled: true, value: 'intact' }]),
     JSON.stringify({ key: 'strategicDefender', enabled: true, value: 'b' }),

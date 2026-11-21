@@ -97,10 +97,11 @@ function runHiddenControlGatingChecks(ctx) {
 
     for (const field of globalFields) {
       if (globalEnchantmentAllowedForVersion(field, version)) continue;
-      // A value off the field's off value: ticked, a select's last option, a count of 3.
+      // A value off the field's off value: ticked, a select's last option, a count of 3 or the
+      // field's maximum below it.
       const row = globalField(field);
       const marked = row.type === 'bool' ? true
-        : row.type === 'select' ? row.options[row.options.length - 1][0] : '3';
+        : row.type === 'select' ? row.options[row.options.length - 1][0] : String(Math.min(3, row.max));
       const set = { ...globals, [field]: marked };
       const off = fieldControlValue(row, fieldOffValue(row));
       if (applyGlobalVersionGating(set)[field] !== off) uncleared.push(`${version}|globals|${field}`);

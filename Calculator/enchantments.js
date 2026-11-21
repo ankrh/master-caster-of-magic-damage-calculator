@@ -87,14 +87,12 @@ const ENCHANTMENT_DEFS = [
   { key: 'exaltation', type: 'bool', group: 'Enchantments', realm: 'life' },
   // Enchantments — CoM2 & Warlord — select first, then bools interleaved for life → death → chaos → sorcery
   { key: 'discipline', type: 'select', options: [['none','None'],['overland','Overland'],['combat','Combat']], match: 'Discipline', group: 'Enchantments', realm: 'life' },
-  { key: 'disciplineWarlord', calcKey: 'discipline', type: 'select', options: [['none','None'],['overland','Overland'],['combat','Combat']], match: 'Discipline', group: 'Enchantments', realm: 'arcane' },
   { key: 'breakthrough', type: 'bool', match: 'Breakthrough', group: 'Enchantments', realm: 'chaos' },
   { key: 'guidingBeaconAura', type: 'num', min: 0, max: 99, group: 'Enchantments', realm: 'sorcery' },
   { key: 'prayermasterAura', type: 'num', min: 0, max: 99, group: 'Enchantments', realm: 'life' },
   { key: 'divineBarrierAura', type: 'num', min: 0, max: 99, group: 'Enchantments', realm: 'life' },
   { key: 'soulLinkerAura', type: 'num', min: 0, max: 99, group: 'Enchantments', realm: 'life' },
   { key: 'leadershipAura', type: 'num', min: 0, max: 99, group: 'Enchantments', realm: 'life' },
-  { key: 'darkForce', type: 'bool', match: 'DarkForce', group: 'Enchantments', realm: 'death' },
   { key: 'badMoon', type: 'bool', match: 'BadMoon', group: 'Enchantments', realm: 'death' },
   { key: 'goodMoon', type: 'bool', match: 'GoodMoon', group: 'Enchantments', realm: 'life' },
   { key: 'natureConjunction', type: 'bool', match: 'NatureConjunction', group: 'Enchantments', realm: 'nature' },
@@ -110,103 +108,85 @@ const ENCHANTMENT_DEFS = [
   { key: 'liability', calcKey: 'mislead', type: 'bool', match: 'Liability', group: 'Enchantments', realm: 'death' },
   { key: 'natureLink', calcKey: 'landLinking', type: 'bool', match: 'NatureLink', group: 'Enchantments', realm: 'nature' },
   // Enchantments — Warlord only
-  { key: 'lavaSmelterWeaponImmunity', type: 'bool', group: 'Enchantments' },
-  { key: 'lavaSmelterMissileImmunity', type: 'bool', group: 'Enchantments' },
-  { key: 'lavaSmelterResistElements', type: 'bool', group: 'Enchantments' },
-  { key: 'lavaSmelterElementalArmor', type: 'bool', group: 'Enchantments' },
-  { key: 'lavaSmelterFieryBlade', type: 'bool', group: 'Enchantments' },
-  { key: 'godsPlayDices', type: 'num', min: -2, max: 2, signed: true, match: 'GodsPlayDices', group: 'Enchantments' },
-  // The four wizard retorts the Marionette ascension tail reads that do not already have a
-  // control (`Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS`). Each
-  // states a property of the *owning wizard*, the shape `guardian`, `tactician`, `artificer`,
-  // `channeler` and `marionetteConjurer` already take. The tail's fifth retort is Artificer,
-  // whose existing control is reused: one wizard fact, one control (`CLAUDE.md`, single source
-  // of truth).
-  { key: 'sageMaster', type: 'bool', group: 'Enchantments' },
-  { key: 'astrologer', type: 'bool', group: 'Enchantments' },
-  { key: 'charismatic', type: 'bool', group: 'Enchantments' },
-  { key: 'enchanter', type: 'bool', group: 'Enchantments' },
-  { key: 'channeler', type: 'bool', group: 'Enchantments' },
-  { key: 'marionetteBaseSkill', type: 'num', min: 0, max: 999, group: 'Enchantments' },
-  { key: 'marionettePrimary', type: 'select', options: [['nature','Nature'],['sorcery','Sorcery'],['chaos','Chaos'],['life','Life'],['death','Death']], group: 'Enchantments' },
-  { key: 'marionetteNatureBooks', type: 'num', min: 0, max: 13, group: 'Enchantments' },
-  { key: 'marionetteSorceryBooks', type: 'num', min: 0, max: 13, group: 'Enchantments' },
-  { key: 'marionetteChaosBooks', type: 'num', min: 0, max: 13, group: 'Enchantments' },
-  { key: 'marionetteLifeBooks', type: 'num', min: 0, max: 13, group: 'Enchantments' },
-  { key: 'marionetteDeathBooks', type: 'num', min: 0, max: 13, group: 'Enchantments' },
-  { key: 'marionetteAscension', type: 'bool', group: 'Enchantments' },
-  { key: 'marionetteConjurer', type: 'bool', group: 'Enchantments' },
-  { key: 'pillarOfFaithRes', type: 'num', match: 'PillarOfFaithRes', group: 'Enchantments', realm: 'life' },
-  { key: 'powerMinerals', type: 'num', match: 'PowerMinerals', group: 'Enchantments', realm: 'nature' },
-  { key: 'survivalInstinctToBlock', type: 'num', match: 'SurvivalInstinctToBlock', group: 'Enchantments', realm: 'nature' },
-  { key: 'altarOfTheMoon', type: 'bool', match: 'AltarOfTheMoon', group: 'Enchantments' },
-  { key: 'altarOfTheSun', type: 'bool', match: 'AltarOfTheSun', group: 'Enchantments' },
-  { key: 'alumniOfAcademy', type: 'bool', match: 'AlumniOfAcademy', group: 'Enchantments' },
-  { key: 'armorcladReform', type: 'bool', match: 'ArmorcladReform', group: 'Enchantments' },
   { key: 'ballisticsTraining', type: 'bool', match: 'BallisticsTraining', group: 'Enchantments' },
   { key: 'artificer', type: 'bool', match: 'Artificer', group: 'Enchantments' },
-  { key: 'dragonMound', type: 'bool', match: 'DragonMound', group: 'Enchantments' },
   { key: 'energyBeamWeapons', type: 'bool', match: 'EnergyBeamWeapons', group: 'Enchantments' },
   { key: 'explosive', type: 'bool', match: 'ExplosiveReform', group: 'Enchantments' },
-  { key: 'favoredTerrain', type: 'bool', match: 'FavoredTerrain', group: 'Enchantments' },
-  { key: 'fortification', type: 'bool', match: 'Fortification', group: 'Enchantments' },
-  { key: 'heatPowerEngine', type: 'bool', match: 'HeatPowerEngine', group: 'Enchantments' },
-  { key: 'hillfort', type: 'bool', match: 'Hillfort', group: 'Enchantments' },
-  { key: 'lightningBlade', type: 'bool', match: 'LightningBlade', group: 'Enchantments' },
-  { key: 'ludusAgoge', type: 'bool', match: 'LudusAgoge', group: 'Enchantments' },
   { key: 'magitekEngineering', type: 'bool', match: 'MagitekEngineering', group: 'Enchantments' },
-  { key: 'magitekScience', type: 'bool', match: 'MagitekScience', group: 'Enchantments' },
-  { key: 'malnourished', type: 'bool', match: 'Malnourished', group: 'Enchantments' },
-  // The friendly-side scan (UnitCalc.CAS!NOTGOBLINCOUNT!+5..+27 "FOR N=1 TO NMAXCOMBAT;" "NEXT N;") for
-  // the eight `STypeID`s at UnitCalc.CAS!NOTGOBLINCOUNT!+13..+20 "%OR (GETSTAT(UOT,STypeID,1)=52)" "%OR (GETSTAT(UOT,STypeID,1)=363)"
-  // is outside the one-attacker-one-defender scope, so this control asserts the presence instead
-  // of deriving it. The eight are `Unit rosters/Warlord mod unit data/UNITS.INI` sections [52]
-  // [78] [110] [117] [144] [292] [357] [363], which agree with `Calculator/units_warlord.js`.
+  // An engineer of the card's side on the combat square, which the friendly-side scan finds
+  // (UnitCalc.CAS!NOTGOBLINCOUNT!+5..+27 "FOR N=1 TO NMAXCOMBAT;" "NEXT N;") among the eight
+  // `STypeID`s at UnitCalc.CAS!NOTGOBLINCOUNT!+13..+20 "%OR (GETSTAT(UOT,STypeID,1)=52)" "%OR (GETSTAT(UOT,STypeID,1)=363)":
+  // `Unit rosters/Warlord mod unit data/UNITS.INI` sections [52] [78] [110] [117] [144] [292]
+  // [357] [363], which agree with `Calculator/units_warlord.js`.
   { key: 'mechanicalExpert', type: 'bool', match: 'MechanicalExpert', group: 'Enchantments' },
-  { key: 'militaryWorkshop', type: 'bool', match: 'MilitaryWorkshop', group: 'Enchantments' },
-  { key: 'militaryDrilling', type: 'bool', match: 'MilitaryDrilling', group: 'Enchantments' },
-  { key: 'motherFungus', type: 'bool', match: 'MotherFungus', group: 'Enchantments' },
   { key: 'pneumaReactor', type: 'bool', match: 'PneumaReactor', group: 'Enchantments' },
-  { key: 'poolOfRepentance', type: 'bool', match: 'PoolOfRepentance', group: 'Enchantments' },
   { key: 'psychoConverter', type: 'bool', match: 'PsychoConverter', group: 'Enchantments' },
   { key: 'radio', type: 'bool', match: 'Radio', group: 'Enchantments' },
-  { key: 'rocketry', type: 'bool', match: 'Rocketry', group: 'Enchantments' },
-  { key: 'sanctaBasilica', type: 'bool', match: 'SanctaBasilica', group: 'Enchantments' },
-  { key: 'temporalEngineering', type: 'bool', match: 'TemporalEngineering', group: 'Enchantments' },
-  { key: 'uphillBattle', type: 'bool', match: 'UphillBattle', group: 'Enchantments' },
   { key: 'xenopsychology', type: 'bool', match: 'Xenopsychology', group: 'Enchantments' },
   { key: 'xenoveterinary', type: 'bool', match: 'Xenoveterinary', group: 'Enchantments', realm: 'nature' },
   { key: 'outlanderWizard', type: 'bool', match: 'OutlanderWizard', group: 'Enchantments' },
   // Warlord's Flame Blade is an arcane unit ability rather than the wizard spell above, but it
   // sets the same record flag and runs the same block, so the two controls — disjoint by
-  // version, one visible in each — name one `calcKey`, as `disciplineWarlord` does. A second
+  // version, one visible in each — name one `calcKey`. A second
   // key would make the spell's control a Warlord input it is not.
+  // Warlord: the two Discipline casts, Tactical Drill [221] overland and Discipline [271] in
+  // combat by the side's Centurion (user, 2026-11-21).
+  { key: 'tacticalDrill', type: 'bool', group: 'Enchantments', realm: 'life' },
+  { key: 'disciplineCombat', type: 'bool', group: 'Enchantments', realm: 'arcane' },
+  // Warlord: the dice flag Gods Play Dices' hash stored on the unit (CLAUDE.md, *Rulings*).
+  { key: 'godsPlayDicesFlag', type: 'select', options: [['none', 'None'], ['dice1', '−1'],
+    ['dice2', '−2'], ['dice3', '+1'], ['dice4', '+2']], group: 'Enchantments' },
+  // Warlord: states a draw or an off-click event left on the unit (CLAUDE.md, *Rulings*).
+  { key: 'trapped', type: 'bool', group: 'Enchantments' },
+  { key: 'buried', type: 'bool', group: 'Enchantments' },
+  // Warlord: what the side's other units on the combat square supply.
+  { key: 'luckyStarAlly', type: 'bool', group: 'Enchantments', realm: 'arcane' },
+  { key: 'allyGoblins', type: 'num', min: 0, max: 99, group: 'Enchantments' },
+  { key: 'allyWarboss', type: 'bool', group: 'Enchantments' },
+  // Warlord: the owning wizard's global enchantments, retorts and research, and its side's
+  // combat enchantments.
+  { key: 'zombieMastery', type: 'bool', group: 'Enchantments', realm: 'death' },
+  { key: 'bloodAndIron', type: 'bool', group: 'Enchantments' },
+  { key: 'stateOfRot', type: 'bool', group: 'Enchantments', realm: 'death' },
+  { key: 'clairvoyance', type: 'bool', group: 'Enchantments', realm: 'sorcery' },
+  { key: 'aetherSurge', type: 'bool', group: 'Enchantments' },
+  { key: 'ownTrueLight', type: 'bool', group: 'Enchantments', realm: 'life' },
+  { key: 'specialist', type: 'bool', group: 'Enchantments' },
+  { key: 'lordProtector', type: 'bool', group: 'Enchantments' },
+  { key: 'tattooMagic', type: 'bool', group: 'Enchantments' },
+  { key: 'obsolescenceRearmament', type: 'bool', group: 'Enchantments' },
+  { key: 'gaiaMastery', type: 'bool', group: 'Enchantments', realm: 'nature' },
+  { key: 'aetherMastery', type: 'bool', group: 'Enchantments', realm: 'sorcery' },
+  { key: 'chaosMastery', type: 'bool', group: 'Enchantments', realm: 'chaos' },
+  { key: 'lifeMastery', type: 'bool', group: 'Enchantments', realm: 'life' },
+  { key: 'deathMastery', type: 'bool', group: 'Enchantments', realm: 'death' },
+  // Warlord: the neutral player's game options (CLAUDE.md, *Rulings*).
+  { key: 'khanTheConqueror', type: 'bool', group: 'Enchantments' },
+  { key: 'unstoppableStampede', type: 'bool', group: 'Enchantments' },
+  { key: 'nodeborneSouls', type: 'bool', group: 'Enchantments' },
+  { key: 'cosmicChessboard', type: 'bool', group: 'Enchantments' },
   { key: 'flameBladeWarlord', calcKey: 'flameBlade', type: 'bool', match: 'FlameBlade', group: 'Enchantments', realm: 'arcane' },
   { key: 'rebuild', type: 'bool', match: 'Rebuild', group: 'Enchantments', realm: 'arcane' },
   { key: 'spiritLink', type: 'bool', match: 'SpiritLink', group: 'Enchantments', realm: 'arcane' },
   { key: 'luckyStar', type: 'bool', match: 'LuckyStar', group: 'Enchantments', realm: 'arcane' },
   { key: 'rally', type: 'bool', match: 'Rally', group: 'Enchantments', realm: 'arcane' },
   { key: 'nausea', type: 'bool', match: 'Nausea', group: 'Enchantments', realm: 'arcane' },
-  { key: 'disheartenProphecy', type: 'bool', match: 'DisheartenProphecy', group: 'Enchantments', realm: 'arcane' },
   { key: 'divineProtection', type: 'bool', match: 'DivineProtection', group: 'Enchantments', realm: 'life' },
   { key: 'angelicGuardians', type: 'bool', match: 'AngelicGuardians', group: 'Enchantments', realm: 'life' },
   { key: 'eyeOfHeaven', type: 'bool', match: 'EyeOfHeaven', group: 'Enchantments', realm: 'life' },
   { key: 'sanctify', type: 'bool', match: 'Sanctify', group: 'Enchantments', realm: 'life' },
   { key: 'zeal', type: 'bool', match: 'Zeal', group: 'Enchantments', realm: 'arcane' },
   { key: 'hierophany', type: 'bool', match: 'Hierophany', group: 'Enchantments', realm: 'life' },
-  { key: 'pillarOfFaithLucky', type: 'bool', match: 'PillarOfFaithLucky', group: 'Enchantments', realm: 'life' },
   { key: 'shadowStrike', type: 'bool', match: 'ShadowStrike', group: 'Enchantments', realm: 'death' },
   { key: 'revenant', type: 'bool', match: 'Revenant', group: 'Enchantments', realm: 'death' },
   { key: 'vampirism', type: 'bool', match: 'Vampirism', group: 'Enchantments', realm: 'death' },
   { key: 'soulFlay', type: 'bool', match: 'SoulFlay', group: 'Enchantments', realm: 'death' },
-  { key: 'plague', type: 'bool', match: 'Plague', group: 'Enchantments', realm: 'death' },
   { key: 'berserkWarlord', type: 'bool', match: 'Berserk', group: 'Enchantments', realm: 'arcane' },
   { key: 'blazeOfGlory', type: 'bool', match: 'BlazeOfGlory', group: 'Enchantments', realm: 'chaos' },
   { key: 'fieryFury', type: 'bool', match: 'FieryFury', group: 'Enchantments', realm: 'chaos' },
   { key: 'insulation', type: 'bool', match: 'Insulation', group: 'Enchantments', realm: 'chaos' },
   { key: 'beatOfSwiftness', type: 'bool', match: 'BeatOfSwiftness', group: 'Enchantments', realm: 'chaos' },
   { key: 'rust', type: 'bool', match: 'Rust', group: 'Enchantments', realm: 'chaos' },
-  { key: 'wallOfFireBoost', type: 'bool', match: 'WallOfFireBoost', group: 'Enchantments', realm: 'chaos' },
   { key: 'colossalStrength', type: 'bool', match: 'ColossalStrength', group: 'Enchantments', realm: 'nature' },
   { key: 'venom', type: 'bool', match: 'Venom', group: 'Enchantments', realm: 'nature' },
   // The Transmute Equipment cast. `spells.ini` `[264]`, Realm 1 (Nature),
@@ -215,10 +195,6 @@ const ENCHANTMENT_DEFS = [
   // its `spells.ini` has no such spell. `DisAbil.CAS` prints the hero result as "Body
   // Augmented", which is why the label names both.
   { key: 'transmuteEquipment', type: 'bool', group: 'Enchantments', realm: 'nature' },
-  { key: 'coal', type: 'bool', match: 'NaturalSelectionCoal', group: 'Enchantments', realm: 'nature' },
-  { key: 'iron', type: 'bool', match: 'NaturalSelectionIron', group: 'Enchantments', realm: 'nature' },
-  { key: 'wildGame', type: 'bool', match: 'NaturalSelectionWildGame', group: 'Enchantments', realm: 'nature' },
-  { key: 'nightshade', type: 'num', min: 0, max: 99, match: 'NaturalSelectionNightshade', group: 'Enchantments', realm: 'nature' },
   { key: 'planewalking', calcKey: 'teleporting', type: 'bool', match: 'Planewalking', group: 'Enchantments', realm: 'sorcery' },
   { key: 'temporalTwist', type: 'bool', match: 'TemporalTwist', group: 'Enchantments', realm: 'sorcery' },
   { key: 'greatUnbinding', type: 'bool', match: 'GreatUnbinding', group: 'Enchantments', realm: 'sorcery' },

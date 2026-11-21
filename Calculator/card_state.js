@@ -488,6 +488,11 @@ function parseAbilitiesFromUnit(unit, version) {
     if (type === 'bool') {
       result[abil.key] = normalized.some(a => a === abil.match || a.startsWith(abil.match + '='))
         || (abil.rosterTokens || []).some(token => abilities.includes(token));
+    } else if (type === 'select') {
+      // A select's roster tokens each name one of its options (`rosterOptions`); a unit with none
+      // takes its first.
+      const token = Object.keys(abil.rosterOptions || {}).find(t => abilities.includes(t));
+      result[abil.key] = token === undefined ? abil.options[0][0] : abil.rosterOptions[token];
     } else if (type === 'numcheck') {
       const found = normalized.find(a => a.startsWith(abil.match + '='));
       if (found) {

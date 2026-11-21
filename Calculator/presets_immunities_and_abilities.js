@@ -1463,7 +1463,8 @@ definePresets({
     desc: 'The same cast on Warlord, whose [62] record and EncInvisibility = 28 match base CoM 2 field for field, stated beside the tactical defender\'s army Blur so the number is Warlord\'s own: Blur alone is BlurDamageReduction=20, Blur with an invisible defender is BlurInvisibilityTotalReduction=40 (MODDING.INI; base CoM 2 states 30). 10 dice at 100% against 0 defence, each negated 40% → Binomial(10,0.6), E = 6.000, sd = sqrt(10*0.6*0.4) = 1.549. Without the cast half only the Blur rate applies: 8.000 at sd 1.265.',
     version: V_WARLORD,
     a: { atk:10, hitChance:70, hp:10 },
-    b: { def:0, hp:100, abilities: { blur: true, enchantment_invisibility: true } },
+    b: { def:0, hp:100, abilities: { enchantment_invisibility: true } },
+    defenderBlur: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 1.549 },
   },
   invisibilityCastRangedBlockedCoM2: {
@@ -1473,14 +1474,6 @@ definePresets({
     b: { def: 0, hp: 20, abilities: { enchantment_invisibility: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-  },
-  marionetteAscensionInvisibilityWarlord: {
-    desc: 'The third modern writer of EncInvisibility: the Marionette ascension grant sets the flag `UnitCalcPre.CAS!ENDOFMARIONETTESPELLSELECT!+96 "SETENCHANTMENTFLAG(U,EncInvisibility,1,1);"` names, and the recalculation\'s `if U.EnchantmentFlags[EncInvisibility] then U.invisible := True` (Units.RecalculateUnits.pas) turns that flag into the ability. A Channeler-owned Wanderer (hp 12, defense 5, one figure) with Ascension, a Sorcery primary and 5 Sorcery books takes the BOOKS(W,Sorcery)>4 ascension arm. 10 attack dice at 100% To Hit, each negated 20% (MODDING.INI InvisibilitydamageReduction=20, no Blur), against 5 defence dice at 30%: E = 10*0.8 - 5*0.3 = 6.500 (the floor at 0 moves it by under 1e-4), sd = sqrt(10*0.8*0.2 + 5*0.3*0.7) = sqrt(2.65) = 1.628. At 4 books the arm is closed and the Wanderer is visible: 8.500 at sd 1.025. The Wanderer counterattacks with its roster melee 5 at its roster 40% against defence 0: 2.000, sd sqrt(5*0.4*0.6) = 1.095. What it pins is the carrier write and its compiled reader.',
-    version: V_WARLORD,
-    bUnitName: 'Wanderer',
-    a: { atk:10, hitChance:70, hp:10 },
-    b: { abilities: { channeler: true, marionetteSorceryBooks: 5, marionetteAscension: true, marionettePrimary: 'sorcery' } },
-    expected: { dmgToA: 2.000, sdDmgToA: 1.095, dmgToB: 6.500, sdDmgToB: 1.628 },
   },
   magicImmunityCastMagicRangedCoM2: {
     desc: 'Magic Immunity through the cast half on CoM 2, with the innate control off: the admitted [69] request (group 1, with the permanent `magicimmunity` byte F368 C18 reads clear) writes EncMagicImmunity = 30 into CombatEnchantmentFlags, the recalculation\'s enchantment merge folds it into the aggregate, and `if U.EnchantmentFlags[EncMagicImmunity] then U.magicimmunity := True` (Units.RecalculateUnits.pas:1667, $0059FDED) sets the field the magic-ranged defense read asks. 3 magic ranged dice at 100% against defense 0 are all stopped: 0.000. Without that write the field is never set: 3.000 at sd 0.',
@@ -1792,7 +1785,7 @@ definePresets({
     desc: 'Combat Discipline at Elite grants Negate First Strike in region c, and Hierophany clears it in UnitCalc.CAS (UnitCalc.CAS!NOEPIPHANY!-9 "SETSTAT(U,ANegateFirstStrike,0,0)"), so A\'s First Strike stands: A\'s 11 illusion damage at 100% takes B\'s 11 HP before the counter → dmgToA 0. With the Negate standing, B counters → dmgToA 5.',
     version: V_WARLORD,
     a: { atk:11, hitChance:70, hp:10, abilities: { firstStrike: true, illusion: true } },
-    b: { atk:2, hitChance:70, hp:10, level:'elite', abilities: { disciplineWarlord: 'combat', hierophany: true } },
+    b: { atk:2, hitChance:70, hp:10, level:'elite', abilities: { disciplineCombat: true, hierophany: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000 },
   },
   overlandDisciplineDefenseNormalCoM2: {
@@ -1868,7 +1861,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, identity: { isHero:true, baseRace:'High Men', baseFantastic:false },
-      abilities: { disciplineWarlord: 'overland' } },
+      abilities: { tacticalDrill: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
@@ -1877,7 +1870,7 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:2, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, identity: { isHero:false, baseRace:'Life', baseFantastic:true },
-      abilities: { disciplineWarlord: 'overland' } },
+      abilities: { tacticalDrill: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
@@ -1999,15 +1992,6 @@ definePresets({
     b: { hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
-  },
-  focusMagicMagicalRangedIgnoresLiveStrengthWarlord: {
-    desc: 'Focus Magic (Warlord): the magical-ranged +3 is the fourth arm of the ranged branch ($0059AAA3), reached on `B.ranged <> 0` and a magical `B.rangedtype` — both permanent-record reads, and the arm makes no live-strength test of its own (Units.RecalculateUnits.pas:874-909). Plague is region `b`, so its −3 has already driven the magic 2 to −1 by the time the branch runs; the arm still adds 3, and the region-`e` clamp settles it at 2. Ranged mode at 100% To Hit → 2.0. Gating the +3 on live strength instead loses the attack outright for 0.0, and removing Focus Magic does exactly that.',
-    version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:2, type:'magic' } }, hitRanged:80, hitThrown:80, hitBreath:80, hp:10,
-      abilities: { focusMagic: true, plague: true } },
-    b: { hp:10 },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   focusMagicBreathCoM2: {
     desc: 'Focus Magic (CoM2): breath gets +3. fire breath 2 → 5 plus melee 1 → 6.0',
@@ -2685,129 +2669,29 @@ definePresets({
     b: { atk:5, def:0, hitChance:70, hp:10 },
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
-  tacticianFavoredTerrainNegateClearedByHierophanyWarlord: {
-    desc: 'Tactician\'s favored-terrain arm grants B both strike flags; Hierophany, later, clears Negate First Strike (UnitCalc.CAS!NOEPIPHANY!-9 "SETSTAT(U,ANegateFirstStrike,0,0)"), so A\'s First Strike stands. B\'s Defense: 0 + 2 (doubled terrain) + 1 (Tactician) = 3, halved by Hierophany to 1, blocked at 100%; A\'s 12 at 100% leaves 11 ≥ 10 HP, so B dies before the counter → dmgToA 0. With the Negate standing, the exchange is simultaneous → dmgToA 5.',
-    version: V_WARLORD,
-    a: { atk:12, hitChance:70, hp:10, abilities: { firstStrike: true } },
-    b: { atk:5, def:0, toBlkMod:70, hitChance:70, hp:10, abilities: { forester: true, favoredTerrain: true, tactician: true, hierophany: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
-  },
 
   // --- Favored Terrain ---
-  favoredTerrainDefenseWarlord: {
-    desc: 'Favored Terrain (Warlord): Forester unit on its forest tile gets +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { forester: true, favoredTerrain: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
-  },
-  favoredTerrainToHitWarlord: {
-    desc: 'Favored Terrain (Warlord): Forester unit on its forest tile gets +5% To Hit. 10 dice at 30%+5%=35% → 3.5 dmg',
-    version: V_WARLORD,
-    a: { atk:10, hp:10, abilities: { forester: true, favoredTerrain: true } },
-    b: { def:0, atk:0, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.500, sdDmgToB: 1.508 },
-  },
-  favoredTerrainTacticianDefenseWarlord: {
-    desc: 'Favored Terrain + Tactician (Warlord), Forester unit: terrain bonus doubled (+2 def) stacks with Tactician +1 def → +3. 5 hits vs 3 shields at 100% block → 2 dmg',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { forester: true, favoredTerrain: true, tactician: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
-  },
-  favoredTerrainTacticianToHitWarlord: {
-    desc: 'Favored Terrain + Tactician (Warlord), Forester unit: To Hit bonus doubled to +10%. 10 dice at 30%+10%=40% → 4.0 dmg',
-    version: V_WARLORD,
-    a: { atk:10, hp:10, abilities: { forester: true, favoredTerrain: true, tactician: true } },
-    b: { def:0, atk:0, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 1.549 },
-  },
-  favoredTerrainTacticianFirstStrikeWarlord: {
-    desc: 'Favored Terrain + Tactician (Warlord), Forester unit: unit gains First Strike — kills B before B can counter (dmgToA=0)',
-    version: V_WARLORD,
-    a: { atk:10, hitChance:70, hp:10, abilities: { forester: true, favoredTerrain: true, tactician: true } },
-    b: { atk:5, hitChance:70, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
-  },
-  favoredTerrainTacticianNegateFirstStrikeWarlord: {
-    desc: 'Favored Terrain + Tactician (Warlord), Forester unit: unit gains Negate First Strike — survives A\'s First Strike to retaliate (dmgToA=5)',
-    version: V_WARLORD,
-    a: { atk:20, hitChance:70, hp:10, abilities: { firstStrike: true } },
-    b: { atk:5, hitChance:70, hp:10, toBlkMod:70, abilities: { forester: true, favoredTerrain: true, tactician: true } },
-    expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'a.ability.firstStrike':
-        'Keep, and the absence is the rule under test: the melee exchange takes the First Strike path only when the defender lacks Negate First Strike, so A\'s flag and its negation cancel to the same path and the ablation is expected to be inert. The claim rides on dmgToA, not dmgToB: the doubled terrain bonus puts B at Defense 2 (the Tactician arm\'s +2 Defense in place of +1, UnitCalc.CAS!TACTICIANEFFECT!), which still leaves A\'s 20 enough to take the whole 10-point pool, so dmgToB is at the pool either way while the 5.000 to A is what a lost negation would drop to 0. This member pins the favored-terrain arm, which grants both flags together (UnitCalc.CAS!TACTICIANEFFECT!) rather than going through the Non-Corporeal test; b.ability.favoredTerrain and b.ability.tactician are the live halves, the retort being the block\'s own guard.',
-    },
-  },
 
   // The block's terrain test, `(AForester AND TREE) OR (AMountaineer AND ROCKY) OR
   // (AWaterwalking AND WET)` (`UnitCalc.CAS!NOTANGLINGROOT!`), read off the calculated record: each
   // flag and each modelled writer of one, and the unit with none.
-  favoredTerrainNoTerrainAbilityRefusedWarlord: {
-    desc: 'Favored Terrain (Warlord) on a unit with none of Forester, Mountaineer or Water Walking: no tile satisfies the terrain test, so defense stays 0. 5 hits at 100% vs no shields → 5 dmg',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { favoredTerrain: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
-  },
-  favoredTerrainWaterWalkingDefenseWarlord: {
-    desc: 'Favored Terrain (Warlord): a Water Walking unit on ice or swamp gets +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { waterWalking: true, favoredTerrain: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
-  },
-  favoredTerrainMountaineerDefenseWarlord: {
-    desc: 'Favored Terrain (Warlord): a Mountaineer unit on rock or mountain gets +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { mountaineer: true, favoredTerrain: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
-  },
-  favoredTerrainWildGameForesterWarlord: {
-    desc: 'Natural Selection Wild game writes Forester at creation with no ranged test (`CreateUnit.CAS`), so a melee-only unit with no terrain flag of its own meets Favored Terrain\'s forest term: +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { wildGame: true, favoredTerrain: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
-  },
-  favoredTerrainNatureLinkForesterWarlord: {
-    desc: 'Nature Link\'s compiled Land Link block writes Forester and Mountaineer before its Fantastic test ($005A09FB), so a normal unit takes the flags without the Fantastic package and meets Favored Terrain: +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { natureLink: true, favoredTerrain: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
-  },
-  favoredTerrainInnerPowerMountaineerWarlord: {
-    desc: 'Inner Power gives every unit of its owner Mountaineer in tactical combat (`UnitCalcPre.CAS!NOTWATERELEMENTALTACTIC!`), ahead of Favored Terrain\'s read, so a unit with no terrain flag of its own meets the rock term: +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
-    version: V_WARLORD,
-    a: { atk:5, hitChance:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { innerPower: true, favoredTerrain: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
-  },
-  favoredTerrainTacticianNoTerrainAbilityWarlord: {
-    desc: 'Favored Terrain + Tactician (Warlord) on a unit with no terrain flag: the doubled branch has the same terrain test, so neither First Strike nor the bonus lands and B counters: 5 hits at 100% vs A\'s Tactician defense 1 at 30% block → 4.7 to A.',
-    version: V_WARLORD,
-    a: { atk:10, hitChance:70, hp:10, abilities: { favoredTerrain: true, tactician: true } },
-    b: { atk:5, hitChance:70, hp:10 },
-    expected: { dmgToA: 4.700, sdDmgToA: 0.458, dmgToB: 10.000, sdDmgToB: 0.000 },
-  },
 
   // --- Fortification ---
   fortificationRangedWarlord: {
     desc: 'Fortification Ranged (Warlord): missile 4 (100% hit) vs def 1+3=4 (100% block) → 0',
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:4, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp: 10 },
-    b: { def: 1, toBlkMod: 70, hp: 10, abilities: { fortification: true } },
+    b: { def: 1, toBlkMod: 70, hp: 10 },
     rangedCheck: true, rangedDist: 1,
+    fortification: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   fortificationBreathWarlord: {
     desc: 'Fortification Breath (Warlord): fire breath 4 (100% hit) vs def 1+3=4 (100% block) → 0; melee 1 vs def 1 → 0',
     version: V_WARLORD,
     a: { atk: 1, hitChance:70, modernAttacks: { fireBreath: { strength:4, type:'fire' } }, hp: 10 },
-    b: { atk: 0, def: 1, toBlkMod: 70, hp: 10, abilities: { fortification: true } },
+    b: { atk: 0, def: 1, toBlkMod: 70, hp: 10 },
+    fortification: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
 
@@ -2815,18 +2699,9 @@ definePresets({
     desc: 'Fortification on a unit that already has Large Shield grants Missile Immunity instead: missile 12 (100% hit) vs def raised to 100 → 0 (would be 12−5=7 with only Large Shield)',
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:12, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp: 10 },
-    b: { def: 2, toBlkMod: 70, hp: 20, abilities: { largeShield: true, fortification: true } },
+    b: { def: 2, toBlkMod: 70, hp: 20, abilities: { largeShield: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
-  },
-  fortificationSeesMagitekLargeShieldWarlord: {
-    desc: 'Fortification\'s already-shielded test is `GETSTAT(U,ALargeShield,0)` — the calculated record at `UnitCalc.CAS!NOHILLFORT!+7 "IF (GETSTAT(U,ALargeShield,0)>0) THEN { SETSTAT(U,AMissileImmunity,0,1); } ELSE { SETSTAT(U,ALargeShield,0,1); }"` — and Magitek Engineering set that same flag back in `UnitCalcPre.CAS!NOXENOVET!+9 "SETSTAT(U,ALargeShield,0,1);"`, region `b`. So a Power Engine unit inside the walls takes the Missile Immunity arm: missile 12 vs an immune defender is 0. Applying Fortification ahead of the reform grants would answer from before the region-`b` write and give plain Large Shield, for 12−(2+3)=7.',
-    version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:12, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp: 10 },
-    b: { def: 2, toBlkMod: 70, hp: 20,
-      abilities: { outlanderWizard: true, mechanical: true, heatPowerEngine: true,
-        magitekEngineering: true, fortification: true } },
-    rangedCheck: true, rangedDist: 1,
+    fortification: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   fortificationRestoresRustedLargeShieldWarlord: {
@@ -2834,8 +2709,9 @@ definePresets({
     version: V_WARLORD,
     a: { modernAttacks: { ranged: { strength:12, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp: 10 },
     b: { def: 2, toBlkMod: 70, hp: 20,
-      abilities: { largeShield: true, rust: true, fortification: true } },
+      abilities: { largeShield: true, rust: true } },
     rangedCheck: true, rangedDist: 1,
+    fortification: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.largeShield':
