@@ -360,14 +360,11 @@ Adamantium with Orihalcon, and Doom Mastery's three Chaos Channels (Doom Mastery
 | `SETTERRAIN`, `DEALCOMBATDAMAGE`, `APPLYCHAOSCHANNEL`, `SETCITYENCHANTOWNER`, `COMBATHEAL` | `F930.evidence.md` |
 | `GETSTAT`'s arguments, dispatch and exit; `GETSTAT` 1–3, 5–7, 9, 10, 12, 13, 15–17, 23, 26, 40, 45, 47–49, 52, 56, 67, 70, 75, 76, 78–80, 82, 83, 85, 88, 94–96, 100–119; `SETSTAT` 2, 15, 16, 40, 56, 70, 93–96, 100–119 | `F925.1.evidence.md` |
 | `BASEFANTASTIC`, `FANTASTIC`, `ISHERO`, `INCOMBAT`, `ALIVE`, `ATTACKER`, `DEFENDER`, `COMBATX`/`COMBATY`/`COMBATP`, `CITYONTILE` (both forms), `NOFUNITSONTILE`, `UNITONTILE`, `MAXUNIT`, `GETDAMAGE`, `GETHEAB`, `GETITEMPOWER`; the call-parsing rules | `F928.evidence.md` |
+| `GOTO`, `FOR`/`NEXT` (`AddToForStack`), `LOOP`/`ENDLP` (with E19's block-end handling), `findlabel` | `F924.evidence.md` |
 
 Gaps, each a future binary-reconstruction row:
 
-1. **`GOTO`, `FOR`/`NEXT`, `LOOP`/`ENDLP`** (`F854.3d.evidence.md` *Open*; `ENDLP`'s block-end test
-   only is read in `F854.3a.evidence.md` E19). Every path script uses `GOTO`; labels sit inside
-   `FOR` loops (`UnitCalcPre.CAS!NOTTRANSPORT!`, `UnitCalc.CAS!NOTOURHERO!`,
-   `EnterCombat.CAS!ENDOFUNIT!`), which "one function per label" has to express.
-2. **The `GETSTAT` and `SETSTAT` selectors F925.1 does not cover** (TASKS F925.2–F925.6), including
+1. **The `GETSTAT` and `SETSTAT` selectors F925.1 does not cover** (TASKS F925.2–F925.6), including
    the four-argument `GETSTAT` and five-argument `SETSTAT` ability-strength forms (`AFPoison`,
    `AFLifeSteal`, `AFExorcise`).
 
