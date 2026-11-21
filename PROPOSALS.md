@@ -170,15 +170,6 @@ Text:
   `UnitCalcPre.CAS!NOTUNBINDING!`). State of Rot is read the same way (`UnitCalc.CAS!NOTUNSTOPPABLE!`).
 
 Document: CLAUDE.md
-Section: Rulings — after the Great Unbinding Ruling above — CONDITIONAL: assumes question 4 is answered (b) or (c), and that the user accepts reading the other card's unit type in preparation
-Change: addition
-Text:
-- In Warlord a card whose unit is Poxbearers (type 358) states that its side's Goblin Pox
-  (`CGGoblinPox`) is set from combat entry to the click, as the unit's own recalculation and each
-  `CombatEndTurn.CAS` count of the side's Poxbearers set it (`UnitCalc.CAS!NOTCOUNTGOBLIN!`,
-  `CombatEndTurn.CAS~"IF (POXBEARERA=0) THEN {"`), and the other card's preparation reads it so.
-
-Document: CLAUDE.md
 Section: Rulings — the Ruling beginning "In CoM2 the globals' node aura" (deletion)
 Change: deletion
 Text:
@@ -530,3 +521,46 @@ Text:
   (`HASCOMBATGLOBAL(W,CGTrueLight,1)`), so a unit's Illusion attack loses 10 To Hit where the other
   card's control is marked (`UnitCalcPre.CAS!NOUPLIFTSPEECH!` up to `UnitCalcPre.CAS!NOTRUELIGHT!`;
   `Reference docs/Caster binary/F927.evidence.md`) (user, 2026-11-21).
+
+<!-- F920 decisions (user, 2026-11-21) on questions 4, 5 and 6. The Goblin Pox blocks replace the
+withdrawn CONDITIONAL Poxbearers Ruling. -->
+
+Document: CLAUDE.md
+Section: Rulings — after the Great Unbinding Ruling ("In Warlord a card's Great Unbinding control states …")
+Change: addition
+Text:
+- In Warlord Goblin Pox is a fixed setting: it is in the combat when the globals' Poxbearers
+  control states an off-card Poxbearers unit (type 358) in the combat, or when either card's unit
+  is Poxbearers (user, 2026-11-21). Goblin Pox [295] is cast by no one; a Poxbearers unit's
+  recalculation sets its side's `CGGoblinPox` (`UnitCalc.CAS!NOTCOUNTGOBLIN!` block), and each
+  `CombatEndTurn.CAS` sets each side's slot exactly when the side has a Poxbearers unit in the
+  combat (`CombatEndTurn.CAS~"IF (POXBEARERA=0) THEN {"`). So from combat entry to the click a
+  side's slot is set when its card's unit is Poxbearers, and the off-card unit the globals state
+  is card A's side's. Its effect reads either slot, on every unit alike
+  (`UnitCalcPre.CAS!NOPLAGUE!` block).
+
+Document: CLAUDE.md
+Section: Architecture — the paragraph beginning "Prepare each unit from its own card and the fixed settings independently of its opponent."
+Change: addition
+Text:
+A fixed setting a Ruling derives from both cards (Warlord's Goblin Pox) is decided before either
+preparation (user, 2026-11-21).
+
+Document: CLAUDE.md
+Section: Rulings — new Ruling after the stages Ruling's Warlord conversions sentence ("In Warlord the conversions are, …")
+Change: addition
+Text:
+- In Warlord a card's Obsolescence Rearmament control states that `OverlandEndTurn.CAS`'s
+  Obsolescence Rearmament pass ran on the unit at an end of its owner's turn
+  (`OverlandEndTurn.CAS!SKIPCHAOSEMBRACE!+8 "IF (SPELLSTATE(W,STObsolescenceRearmamen"` to
+  `OverlandEndTurn.CAS!SKIPOBSOLESCENCEUPGRADE!`), with `OVERLANDACTIVEPLAYER` the owner. It is a
+  stage of its own after every overland stage and conversion and before the combat loads, so it
+  reads the unit as they left it (user, 2026-11-21). The card's research controls state the
+  owner's research both when the pass ran and at the combat.
+
+Document: CLAUDE.md
+Section: Rulings — after the Ruling above
+Change: addition
+Text:
+- In Warlord the Outlander control (`WDMuggleWizard`) refuses no other control: the cards state
+  what each wizard holds, and which spells a wizard knows is not modelled (user, 2026-11-21).

@@ -127,7 +127,7 @@ permanently Fantastic target (F293).
 | `chaosSurge` | change type: holders 0–14, as CoM2 | — | relabel "Chaos Surge holders" |
 | `blazingEyes` | keep, relabel "Chaos Embrace holders" | `GEBlazingEyes` 32 is Warlord's Chaos Embrace [227] | `Globals-frame control census.md`, BE |
 | `hurricane` | change type: holders 0–2 | globalRequest [247], `CGHurricane` 24 | `UnitCalc.CAS!NOAETHERSURGE!` block: strength 1 + holders, every unit alike |
-| `poxHost` | keep, relabel Goblin Pox | `CGGoblinPox` 25 on either side | `UnitCalcPre.CAS!NOPLAGUE!` block; a Poxbearer (type 358) raises its side's (`UnitCalc.CAS!NOTCOUNTGOBLIN!` block): F920's cross-side item |
+| `poxHost` | keep, relabel "Off-card Poxbearers in the combat" (F920, user 2026-11-21) | `CGGoblinPox` 25 for card A's side; a fixed setting, also on when either card's unit is Poxbearers (type 358) | `UnitCalcPre.CAS!NOPLAGUE!` block; a Poxbearer raises its side's (`UnitCalc.CAS!NOTCOUNTGOBLIN!` block), and `CombatEndTurn.CAS` recounts |
 | `spellWard` | change type: five checkboxes, as CoM2 | city enchantments 10–14 | F381; the ward-counter deviation (CLAUDE.md) |
 
 ## 2. Controls to add
