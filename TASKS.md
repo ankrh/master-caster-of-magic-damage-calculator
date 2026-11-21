@@ -29,7 +29,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 1 | **F920** | Warlord's Rulings, F864's first-round questions among them. Category: decision. |
 | 2 | **F921** | Warlord groundwork: wasm build, INI data, unit types, the control table as the control set decided, and a support table running a bare roster card through both script hooks. Category: faithfulness. |
-| 3 | **F925** | Method B: the `GETSTAT` and `SETSTAT` selectors F925.1, F925.2 and F925.4 left, F925.3 next. Category: binary reconstruction. |
+| 3 | **F925** | Method B: the `GETSTAT` and `SETSTAT` selectors F925.1–F925.4 left, F925.5 next. Category: binary reconstruction. |
 | 4 | **F465.a.1** | Warlord `UnitCalcPre.CAS` lines 1–77 and 829–1205 ported. Category: faithfulness. |
 | 5 | **F465.a.2** | Warlord `UnitCalcPre.CAS` lines 1206–1381, 1475–1792 and 1848–1915 ported. Category: faithfulness. |
 | 6 | **F465.b.1** | Warlord `UnitCalc.CAS` lines 1–104, 157–360, 438–673 and 1215–1294 ported. Category: faithfulness. |
@@ -382,13 +382,11 @@ five-argument `SETSTAT` ability-strength forms, and selectors 100-119 (`UnitT.cu
 per-recalculation copy of `custom` into the calculated `Units[]` record, which address-backs
 Custom2 (Lord of Storm, F351), Custom19 (Warlord Mechanical), Custom13 and Custom17 (formerly
 F387). The per-recalculation copy of `custom` is `RecalculateUnits`' whole-record copy
-(`Units.RecalculateUnits.pas`:713–717). F925.1, F925.2 and F925.4 (`Caster binary/F925.1.evidence.md`,
-`F925.2.evidence.md`, `F925.4.evidence.md`) have `GETSTAT`'s dispatch and exit and the first selectors, 100–119 and
+(`Units.RecalculateUnits.pas`:713–717). F925.1–F925.4 (`Caster binary/F925.1.evidence.md` to
+`F925.4.evidence.md`) have `GETSTAT`'s dispatch and exit and the first selectors, 100–119 and
 the ability-strength forms among them. The rest, in subunits of
 at most 1200 instructions ordered by how many Warlord path labels each completes; the packet and
 selection scripts are kept in `.reviews/F925/` and `.reviews/F925.4/` (`build_packet.py` reads a per-subunit `choice.json`):
-- **F925.3**: `GETSTAT` 24, 25, 28–31, 34–38, 89, 91; `SETSTAT` 5, 8, 10, 13, 14, 25, 27–31, 34–37,
-  48, 50, 51, 53, 67, 89, 91.
 - **F925.5**: the off-path remainder: `GETSTAT` 46, 50, 51, 53, 57, 68, 71, 81, 84, 87, 90, 92, 93,
   97, 98; `SETSTAT` 3, 7, 38, 39, 41, 46, 57, 68, 71–76, 78, 80–84.
 - **F925.6**: `SETSTAT` 90 and 92 (76 instructions; folds into F925.5 if its context fits).

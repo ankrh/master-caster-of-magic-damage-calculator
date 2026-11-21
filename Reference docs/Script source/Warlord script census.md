@@ -360,6 +360,7 @@ Adamantium with Orihalcon, and Doom Mastery's three Chaos Channels (Doom Mastery
 | `SETTERRAIN`, `DEALCOMBATDAMAGE`, `APPLYCHAOSCHANNEL`, `SETCITYENCHANTOWNER`, `COMBATHEAL` | `F930.evidence.md` |
 | `GETSTAT`'s arguments, dispatch and exit; `GETSTAT` 1–3, 5–7, 9, 10, 12, 13, 15–17, 23, 26, 40, 45, 47–49, 52, 56, 67, 70, 75, 76, 78–80, 82, 83, 85, 88, 94–96, 100–119; `SETSTAT` 2, 15, 16, 40, 56, 70, 93–96, 100–119 | `F925.1.evidence.md` |
 | `GETSTAT` 4, 11, 14, 21, 22, 27, 32, 33, 55, 69, 72–74, 77; `SETSTAT` 1, 4, 6, 9, 11, 12, 17, 21–24, 32, 33, 49, 55, 69, 77, 79, 85, 87, 88, 98 | `F925.2.evidence.md` |
+| `GETSTAT` 24, 25, 28–31, 34–38, 89, 91; `SETSTAT` 5, 8, 10, 13, 14, 25, 27–31, 34–37, 48, 50, 51, 53, 67, 89, 91 | `F925.3.evidence.md` |
 | `GETSTAT` 8, 18–20, 39, 41–44, 54, 58–66 (the four-argument ability-strength form), 86; `SETSTAT` 18–20, 42–45, 47, 52, 54, 58–66 (the five-argument ability-strength form), 86, 97 | `F925.4.evidence.md` |
 | `BASEFANTASTIC`, `FANTASTIC`, `ISHERO`, `INCOMBAT`, `ALIVE`, `ATTACKER`, `DEFENDER`, `COMBATX`/`COMBATY`/`COMBATP`, `CITYONTILE` (both forms), `NOFUNITSONTILE`, `UNITONTILE`, `MAXUNIT`, `GETDAMAGE`, `GETHEAB`, `GETITEMPOWER`; the call-parsing rules | `F928.evidence.md` |
 | `GOTO`, `FOR`/`NEXT` (`AddToForStack`), `LOOP`/`ENDLP` (with E19's block-end handling), `findlabel` | `F924.evidence.md` |
@@ -367,8 +368,7 @@ Adamantium with Orihalcon, and Doom Mastery's three Chaos Channels (Doom Mastery
 
 Gaps, each a future binary-reconstruction row:
 
-1. **The `GETSTAT` and `SETSTAT` selectors F925.1, F925.2 and F925.4 do not cover** (TASKS F925.3, F925.5
-   and F925.6).
+1. **The `GETSTAT` and `SETSTAT` selectors F925.1–F925.4 do not cover** (TASKS F925.5 and F925.6).
 
 Used only in H, Off or display blocks: `SETHEAB`, `BOOKS`, `PRIMARYREALM`, `SETBUILDINGSTATE`,
 `SETWIZARDDATA`, `SETSPELLDATA`, `SETDIPVAR`, `GETDIPVAR`, `NOFWIZARDS`, `GARRISON`, `PLANESIZEX`,
