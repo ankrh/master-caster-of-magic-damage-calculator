@@ -15,8 +15,9 @@
 
 // The build tokens, one per version the engine serves.
 #define COM2 1
-#if !defined(BUILD) || BUILD != COM2
-#error "BUILD must be COM2 (tools/build_native.js passes -DBUILD=<build>)"
+#define WARLORD 2
+#if !defined(BUILD) || (BUILD != COM2 && BUILD != WARLORD)
+#error "BUILD must be COM2 or WARLORD (tools/build_native.js passes -DBUILD=<build>)"
 #endif
 #include <stdint.h>
 // The header generated from CASTER_NATIVE_DECLARATIONS (Calculator/caster_abi.js), which includes
@@ -29,13 +30,22 @@
 #include "translate.c"
 // The recalculation reads whether combat is active (native/caster/units.c).
 static int Iscombat(const CasterEngineState *g);
+// Its two script hooks run the version's scripts (scripts_com2.c, scripts_warlord.c).
+static void UnitCalcPre_CAS(CasterEngineState *g,int64_t U);
+static void UnitCalc_CAS(CasterEngineState *g,int64_t U);
 #include "recalculate.c"
-// The scripts call the unit routines and the unit routines the scripts.
+// The scripts call the unit routines and the unit routines the scripts: each version's own
+// (scripts_com2.c, scripts_warlord.c).
 static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U);
 #include "units.c"
 #include "init.c"
 #include "spells.c"
 #include "scripts.c"
+#if BUILD == COM2
+#include "scripts_com2.c"
+#elif BUILD == WARLORD
+#include "scripts_warlord.c"
+#endif
 // The click's solver: the engine-free core (native/solver_core/), included between the Caster hooks
 // it reads (frontier_state.c), whose damage routines the combat start also runs, and the Caster
 // step driver; before the driver, the records' reads of an `ApplyAttack` call, which its kernel

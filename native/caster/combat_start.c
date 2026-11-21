@@ -139,7 +139,7 @@ static void CombatInitialize(CasterEngineState *g){
   // it and the Rulings take a cast's cost test as passing.
   PUT(&g->Vars,Destructionrate,0,CAUSE_COMBAT_SETUP,0x00594FC0);
   PUT(cd,LastAISpellTurn,0,CAUSE_COMBAT_SETUP,0x00594FC9);
-  // `RunScript(EnterCombatScript, True)` ($00594FD8): CoM2's `EnterCombat.CAS` holds no statement.
+  EnterCombat_CAS(g);                                           // `RunScript(EnterCombatScript, True)`, $00594FD8
 }
 
 // `@Combat@HasWall` ($005B40AC..$005B411C, Combat.AttackAndWallHelpers.pas): the combat square's
@@ -449,8 +449,8 @@ static void CombatEndTurn(CasterEngineState *g){
   if(cd->Turn>25)                                               // $005BBA51
     NOT_PORTED("CombatEndTurn's turn limit, Combatend(3) ($005BBA60..$005BBA7B)");
   const int64_t activeplayer=cd->attackerturn?g->Vars.Attacker:g->Vars.Defender;  // $005BBA8C
-  // `SetScriptNumVar('ACTIVEPLAYER', …)` and `RunScript(CombatEndTurnScript, True)`
-  // ($005BBAB1, $005BBABF): CoM2's `CombatEndTurn.CAS` holds no statement.
+  // `SetScriptNumVar('ACTIVEPLAYER', …)` and `RunScript(CombatEndTurnScript, True)`.
+  CombatEndTurn_CAS(g,activeplayer);                            // $005BBAB1, $005BBABF
   PUT(cd,CastingAvailable,1,CAUSE_TURN_START,0x005BBAC9);
   PUT(cd,Aiturninit,0,CAUSE_TURN_START,0x005BBAD5);
   PUT(cd,allimmobilized,1,CAUSE_TURN_START,0x005BBAE1);

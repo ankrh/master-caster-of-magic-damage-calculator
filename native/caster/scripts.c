@@ -1,13 +1,8 @@
-// The CoM2 scripts the ported routines run, each ported by hand into one function per script
-// label (a script with no label is one function), with the interpreter's statement and function
-// arms they reach as compiled routines of their own: `CreateUnit.CAS`, which `Newunitfromcity`
-// runs (F854.1.evidence.md), its SETENCHANTMENTFLAG and SETSTAT arms (F854.3a.evidence.md) and
-// its function arms (F854.3c.evidence.md); and `SpellMysticSurge.CAS`, which `CombatSpellEffect`
-// runs, with its SETCOMBATENCHANTMENTFLAG arm (F464.2.evidence.md). A condition reads as F854.3b
-// and F854.3d read it: integer comparison, `%AND` and `%OR` evaluating both operands, and `IF` taking its block when
-// the condition is true; every operand reads memory only, so the order of evaluation changes no
-// truth value (F854.3c.evidence.md, *Findings*). The constants are MASTER.CAS's
-// (CASTER_NATIVE_SCRIPT_CONSTANTS, Calculator/caster_abi.js).
+// The script interpreter's statement and function arms the ported scripts reach, each a compiled
+// routine of its own, shared by both versions' scripts (one executable): the function arms
+// (F854.3c.evidence.md) and the SETENCHANTMENTFLAG, SETSTAT (F854.3a.evidence.md) and
+// SETCOMBATENCHANTMENTFLAG (F464.2.evidence.md) arms. Each version's scripts are its own file,
+// scripts_com2.c or scripts_warlord.c.
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
 // --- The function arms (`@Scripts@EvaluateExpression`, F854.3c) ---
@@ -101,7 +96,7 @@ static void Run_SETENCHANTMENTFLAG(CasterEngineState *g,int64_t u,int64_t f,int6
 // then `BaseUnits[u].experience := ExpToLevel[v]`. CreateUnit.CAS sets no other stat.
 static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t stat,int64_t b,int64_t v){
   ROUTINE();
-  if(stat!=CAS_ALEVEL)NOT_PORTED("SETSTAT for a stat other than 26 ($0058CCB0..$0058CD24)");
+  if(stat!=26)NOT_PORTED("SETSTAT for a stat other than 26 ($0058CCB0..$0058CD24)");
   if(b!=1)NOT_PORTED("SETSTAT 26's Units arm ($0058DD93..$0058DE88)");
   Rec_BaseUnits *rec=base_unit(g,u);
   if(v<-128||v>127)HALT("SETSTAT: the level fails its shortint range check.");
@@ -128,55 +123,4 @@ static void Run_SETCOMBATENCHANTMENTFLAG(CasterEngineState *g,int64_t u,int64_t 
 static void Run_APPLYCHAOSCHANNEL(CasterEngineState *g,int64_t u){
   (void)g;(void)u;
   NOT_PORTED("the script statement APPLYCHAOSCHANNEL");
-}
-
-// --- The scripts ---
-
-// `Reference docs/Script source/CoM2 1.05.11 base/CreateUnit.CAS`, whole, with C the city that
-// built the unit and U the unit (`Newunitfromcity`'s SetScriptNumVar, $0059712F, $0059714A).
-static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U){
-  ROUTINE();
-  // Reference docs/Script source/CoM2 1.05.11 base/CreateUnit.CAS~"W=CITYOWNER(C);"
-  // Reference docs/Script source/CoM2 1.05.11 base/CreateUnit.CAS~"RACE=CITYRACE(C);"
-  int64_t W=script_CITYOWNER(g,C);
-  int64_t RACE=script_CITYRACE(g,C);
-  // Reference docs/Script source/CoM2 1.05.11 base/CreateUnit.CAS~"IF RETORT(W,ALCHEMY) THEN {"
-  if(script_RETORT(g,W,CAS_ALCHEMY)){
-    if(RACE!=CAS_RCBARBARIAN)
-      Run_SETENCHANTMENTFLAG(g,U,CAS_ENCMAGIC,CAS_ABASE,1);
-  }
-  // Reference docs/Script source/CoM2 1.05.11 base/CreateUnit.CAS~"IF (CITYENCHANT(C,CEPhilStone)>-1)"
-  // Both operands of `%OR` and of `%AND` are evaluated.
-  int philosophers_stone=script_CITYENCHANT(g,C,CAS_CEPHILSTONE)>-1;
-  int no_evil_presence=script_CITYENCHANT(g,C,CAS_CEEVILPRESENCE)==-1;
-  int alchemists_guild=script_ISBUILT(g,C,CAS_BALCHEMISTGUILD)!=0;
-  if(philosophers_stone||(no_evil_presence&&alchemists_guild)){
-    Run_SETENCHANTMENTFLAG(g,U,CAS_ENCMAGIC,CAS_ABASE,1);
-    if(script_OREINRANGE(g,C,CAS_OREMITHRIL)>0)
-      Run_SETENCHANTMENTFLAG(g,U,CAS_ENCMITHRIL,CAS_ABASE,1);
-    if(script_OREINRANGE(g,C,CAS_OREADAMANTIUM)>0)
-      Run_SETENCHANTMENTFLAG(g,U,CAS_ENCADAMANT,CAS_ABASE,1);
-    if(script_OREINRANGE(g,C,CAS_OREORIHALCON)>0)
-      Run_SETENCHANTMENTFLAG(g,U,CAS_ENCORIHALCON,CAS_ABASE,1);
-  }
-  // Reference docs/Script source/CoM2 1.05.11 base/CreateUnit.CAS~"IF HASGLOBAL(W,GEDoomMastery) THEN { APPLYCHAOSCHANNEL U;}"
-  if(script_HASGLOBAL(g,W,CAS_GEDOOMMASTERY))Run_APPLYCHAOSCHANNEL(g,U);
-  // Reference docs/Script source/CoM2 1.05.11 base/CreateUnit.CAS~"IF CITYENCHANT(C,CEAltarofBattle)>-1 THEN {"
-  // It stands inside the Evil Presence test before it.
-  if(script_CITYENCHANT(g,C,CAS_CEEVILPRESENCE)==-1){
-    if(script_CITYENCHANT(g,C,CAS_CEALTAROFBATTLE)>-1)Run_SETSTAT(g,U,CAS_ALEVEL,CAS_ABASE,4);
-    else if(script_ISBUILT(g,C,CAS_BWARCOLLEGE))Run_SETSTAT(g,U,CAS_ALEVEL,CAS_ABASE,3);
-    else if(script_ISBUILT(g,C,CAS_BBARRACKS))Run_SETSTAT(g,U,CAS_ALEVEL,CAS_ABASE,2);
-  }
-}
-
-// `Reference docs/Script source/CoM2 1.05.11 base/SpellMysticSurge.CAS`, whole, with TU the target
-// unit (`CombatSpellEffect`'s SetScriptNumVar, $005C9FF3).
-static void SpellMysticSurge_CAS(CasterEngineState *g,int64_t TU){
-  ROUTINE();
-  // Reference docs/Script source/CoM2 1.05.11 base/SpellMysticSurge.CAS~"LOOP {"
-  // The loop's random draws are not modelled: every draw is taken to write nothing (CLAUDE.md,
-  // *Deliberate deviations*: modern Mystic Surge's random draws are not modelled).
-  // Reference docs/Script source/CoM2 1.05.11 base/SpellMysticSurge.CAS~"SETCOMBATENCHANTMENTFLAG TU,EncNoHeal,ABase,1;"
-  Run_SETCOMBATENCHANTMENTFLAG(g,TU,CAS_ENCNOHEAL,CAS_ABASE,1,CAUSE_MYSTIC_SURGE);
 }

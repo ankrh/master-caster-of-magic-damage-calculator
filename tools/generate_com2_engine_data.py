@@ -1,9 +1,10 @@
-"""Generate the modern engine data the CoM2 translator states records from, by running Caster.exe.
+"""Generate the modern engine data each Caster version's translator states records from, by running
+Caster.exe.
 
 The data is read from the machine of `tools/caster_machine.py` after startup (`boot_cached`):
-`@Init@GameInitialize` has run the game's own INI loaders over the version's virtual install,
-which for CoM2 1.05.11 is `Reference docs/Script source/CoM2 1.05.11 base/` and
-`Unit rosters/CoM2 unit data/UNITS.INI`. Global names and addresses are the executable's TD32 data
+`@Init@GameInitialize` has run the game's own INI loaders over the version's virtual install
+(`caster_machine.py`: for CoM2 1.05.11 `Reference docs/Script source/CoM2 1.05.11 base/` and
+`Unit rosters/CoM2 unit data/UNITS.INI`; Warlord's overlays them). Global names and addresses are the executable's TD32 data
 symbols (`scan_caster_binary.Caster.data`). Two build products:
 
 `Calculator/unit_types_<v>.js`, `<V>_UNIT_TYPES`: `@Vars@Unittable[t]`, t = 0..`@Vars@Maxunittypes`,
@@ -62,6 +63,7 @@ CASTER_DOCS = os.path.join(ROOT, 'Reference docs', 'Caster binary')
 # version -> (output stem, display label)
 VERSIONS = {
     'com2_1.05.11': ('com2', 'CoM2 1.05.11'),
+    'com2_warlord_1.5.12.9': ('warlord', 'Warlord 1.5.12.9'),
 }
 
 INI_FILES = ('modding.ini', 'spells.ini', 'levelbonus.ini', 'races.ini', 'buildings.ini',

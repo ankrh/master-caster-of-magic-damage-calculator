@@ -520,8 +520,7 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
     if(u->combatsummoned)PUT(u,Fantastic,1,CAUSE_COMBAT_SUMMONED,0x00599FFA);  // $00599FD4
     // The early script hook, `UnitCalcPre` with U = i ($0059A019, $0059A027), under
     // `UnitRecalculateScriptEnabled` ($0059A00A).
-    if(VAR_UNITRECALCULATESCRIPTENABLED)
-      NOT_PORTED("RecalculateUnits' UnitCalcPre hook ($0059A019..$0059A027)");
+    if(VAR_UNITRECALCULATESCRIPTENABLED)UnitCalcPre_CAS(g,i);  // $0059A00A, $0059A027
     // Region c ($0059A02C..$005A65B2, Units.RecalculateUnits.R5.1b.evidence.md): each store at
     // its instruction, every addition checked.
     #define RC_ADD(rec,field,delta,cause,address) PUT(rec,field,checked_add((rec)->field,(delta), \
@@ -1334,8 +1333,7 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
     }
     // The late script hook, `UnitCalc` with U = i ($005A65C9, $005A65D7), under
     // `UnitRecalculateScriptEnabled`.
-    if(VAR_UNITRECALCULATESCRIPTENABLED)
-      NOT_PORTED("RecalculateUnits' UnitCalc hook ($005A65C9..$005A65D7)");
+    if(VAR_UNITRECALCULATESCRIPTENABLED)UnitCalc_CAS(g,i);    // $005A65D7
     // The limits: common To Hit within 10..100, each channel's To Hit with it within the same,
     // and no negative attack or defense value (R5.1c-a).
     if(u->hitchance>100)RC_FLAG(u,hitchance,100,CAUSE_TO_HIT_LIMIT,0x005A6616);  // $005A660D

@@ -99,7 +99,7 @@ for (const version of VERSIONS) {
       hero.dispatchEvent(new Event('change'));
       const heroVersion = document.getElementById('gameVersion').value;
       return { count: list.length, bad, identityBad, supported,
-        ported: !!(dosSupportTable(heroVersion) || casterSupportTable(heroVersion)),
+        ported: !!(dosSupportTable(heroVersion) || casterPagePublishes(heroVersion)),
         heroesOffered: dosHeroesOffered(heroVersion), heroRowBefore, heroRowAfter: heroRowShown(),
         fantasticIdentity, storedCustomIdentity: pageState.a.identity };
     });

@@ -259,10 +259,11 @@ static int64_t WarpCreatureEffect(CasterEngineState *g,int64_t u,int64_t drawn,i
 }
 
 // `CombatSpellEffect`'s script bridge ($005C9948..$005C9A28): the nine `SetScriptNumVar` calls (SP,
-// CASTER, MAINCASTER and the six SPELLTARGET variables) and `RunScript(CombatSpellEffectScript,
-// True)` ($005C9A21): CoM2's `CoSpell.CAS` holds no statement.
-static void CallCombatSpellEffectScript(int64_t sp){
+// CASTER, MAINCASTER and the six SPELLTARGET variables), which no ported script reads, and
+// `RunScript(CombatSpellEffectScript, True)` ($005C9A21), the version's `CoSpell.CAS`.
+static void CallCombatSpellEffectScript(CasterEngineState *g,int64_t sp){
   (void)sp;
+  CoSpell_CAS(g);
 }
 
 // `@Spells@CombatSummonUnit(sp, w)` ($005CBEE0..$005CC3E3, Spells.CombatSummonUnit.pas): the unit
@@ -300,7 +301,7 @@ static void CombatSummonUnit(CasterEngineState *g,int64_t sp,int64_t w,int demon
     PUT(b,attackflags_lifesteal,1,CAUSE_LESSER_DEMON,0x005CC387);
     PUT(b,attackflags_lifestealvalue,-2,CAUSE_LESSER_DEMON,0x005CC3BB);
   }
-  CallCombatSpellEffectScript(sp);                              // $005CC3C9
+  CallCombatSpellEffectScript(g,sp);                            // $005CC3C9
   RecalculateUnits(g,1,-1,-1,-1);                               // $005CC3D8
 }
 
@@ -460,7 +461,7 @@ static void InitializeCombatSpellcasting(CasterEngineState *g,int64_t sp,int dem
 // `CombatSpellEffect`'s common tail ($005CBBCA..$005CBC0E): the script bridge, then
 // `RecalculateUnits(True, -1, -1, -1)`, then the human's move-matrix refresh.
 static void CombatSpellEffect_common_tail(CasterEngineState *g,int64_t sp){
-  CallCombatSpellEffectScript(sp);                              // $005CBBCD
+  CallCombatSpellEffectScript(g,sp);                            // $005CBBCD
   RecalculateUnits(g,1,-1,-1,-1);                               // $005CBBDC
   if(g->CD.Selectedunit<=0)return;                              // $005CBBED
   if(!humancombatturn(g))return;                                // $005CBBEF, $005CBBF4

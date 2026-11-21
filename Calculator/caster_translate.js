@@ -139,18 +139,36 @@ const CASTER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ wallOfFire: 1, cloudOfSh
   spellWardNature: 10, spellWardSorcery: 11, spellWardChaos: 12, spellWardLife: 13,
   spellWardDeath: 14, heavenlyLight: 22, wallOfDarkness: 24 });
 
+// Each Caster version's own data, from its own file set (one executable serves both): its INI
+// tables and loaded globals (`ini_<v>.js`) and its unit templates (`unit_types_<v>.js`), build
+// products of tools/generate_com2_engine_data.py, and its request list (`control_tables.js`).
+const CASTER_VERSION_DATA = Object.freeze({
+  'com2_1.05.11': Object.freeze({ ini: COM2_INI, vars: COM2_VARS, unitTypes: COM2_UNIT_TYPES,
+    requests: COM2_REQUESTS }),
+  'com2_warlord_1.5.12.9': Object.freeze({ ini: WARLORD_INI, vars: WARLORD_VARS,
+    unitTypes: WARLORD_UNIT_TYPES, requests: WARLORD_REQUESTS }),
+});
+
+// The data of `version` (CASTER_VERSION_DATA); a version with none halts.
+function casterVersionData(version) {
+  const data = CASTER_VERSION_DATA[version];
+  if (!data) throw new Error(`Preparation: ${version} has no Caster data.`);
+  return data;
+}
+
 // The template `WereWolfEffect` copies, `Unittable[168]` ($005C46D1, F854.4.evidence.md).
 const CASTER_WEREWOLF_TEMPLATE = 168;
 
 // The template row of the unit a Werewolves card's unit was converted from (conventions): the one
 // row named Spearmen whose race is High Men's in `races.ini`.
-function casterWerewolfSource() {
-  const races = COM2_INI['races.ini'];
+function casterWerewolfSource(version) {
+  const { ini, unitTypes } = casterVersionData(version);
+  const races = ini['races.ini'];
   const highMen = Object.keys(races).filter(id => races[id].name === 'High Men').map(Number);
-  const rows = COM2_UNIT_TYPES.filter(row => row.fields.name === 'Spearmen'
+  const rows = unitTypes.filter(row => row.fields.name === 'Spearmen'
     && highMen.includes(row.fields.race || 0));
   if (highMen.length !== 1 || rows.length !== 1) {
-    throw new Error('Preparation: the CoM2 tables name no one High Men Spearmen row.');
+    throw new Error(`Preparation: the ${version} tables name no one High Men Spearmen row.`);
   }
   return rows[0].type;
 }
@@ -160,8 +178,8 @@ const CASTER_LIGHTNING_RANGED_TYPE = 30;
 
 // The Ranged type token (`MODERN_RANGED_TYPES`) of `RangedType` id `id`: its class in
 // `RangedType.INI`, or 'none' for an id of 0 or less or one with no image.
-function casterRangedTypeToken(id) {
-  const table = COM2_INI['rangedtype.ini'];
+function casterRangedTypeToken(version, id) {
+  const table = casterVersionData(version).ini['rangedtype.ini'];
   if (!(id > 0) || !table[id] || table[id].image === undefined) return 'none';
   if (table[id].ismissile === 'Yes') return 'missile';
   if (table[id].ismagic !== 'Yes') return 'boulder';
@@ -170,10 +188,10 @@ function casterRangedTypeToken(id) {
 
 // The `RangedType` id a custom card states for the Ranged type `token` (conventions): the lowest
 // id of the token's class in `RangedType.INI` (casterRangedTypeToken).
-function casterCustomRangedType(token) {
-  const table = COM2_INI['rangedtype.ini'];
+function casterCustomRangedType(version, token) {
+  const table = casterVersionData(version).ini['rangedtype.ini'];
   const id = Object.keys(table).map(Number).sort((x, y) => x - y)
-    .find(entry => token !== 'none' && casterRangedTypeToken(entry) === token);
+    .find(entry => token !== 'none' && casterRangedTypeToken(version, entry) === token);
   if (id === undefined) {
     throw new Error(`Preparation: RangedType.INI gives no id the class ${token}.`);
   }
@@ -187,7 +205,7 @@ function casterCustomRace(version, name) {
   const unrostered = versionUnrosteredRaces(version);
   if (Object.prototype.hasOwnProperty.call(unrostered, name)) return unrostered[name].id;
   const ids = new Set(Object.values(VERSION_DATA[version]).filter(unit => unit.baseRace === name)
-    .map(unit => COM2_UNIT_TYPES[unit.templateId].fields.race || 0));
+    .map(unit => casterVersionData(version).unitTypes[unit.templateId].fields.race || 0));
   if (ids.size !== 1) {
     throw new Error(`Preparation: the ${version} roster's ${name} units name ${ids.size} races.`);
   }
@@ -287,7 +305,7 @@ function casterCustomSection(state, version) {
     Race: casterCustomRace(version, state.identity.baseRace),
   };
   if (attacks.rangedType !== 'none') {
-    keys.RangedType = casterCustomRangedType(attacks.rangedType);
+    keys.RangedType = casterCustomRangedType(version, attacks.rangedType);
     keys.Ammo = CASTER_CUSTOM_AMMO;
   }
   if (state.identity.baseFantastic) keys.Fantastic = true;
@@ -309,7 +327,8 @@ function casterCustomSection(state, version) {
     else keys[key] = number(uiKey, state.abilities[uiKey]);
   }
   const special = unittypeIdsForVersion(version)[state.identity.specialUnit];
-  return { row: Number.isInteger(special) ? special : COM2_UNIT_TYPES.length, keys };
+  return { row: Number.isInteger(special) ? special : casterVersionData(version).unitTypes.length,
+    keys };
 }
 
 // The support tables. CoM2's module creates a unit through `NewUnit` and its recalculation, and runs
@@ -340,6 +359,12 @@ function casterCustomSection(state, version) {
 // the summoned unit's requests are combat casts.
 // `click`: the module resolves the click of two prepared units (native/caster/click.c), for the
 // card and the matrix (casterClickSupported, `caster_card.js`).
+// `page`: false where the page publishes nothing for the version, which it serves as one that
+// executes nothing (engineRoutines, `engines.js`), and only headless callers prepare its cards.
+// Warlord's module creates a roster card's unit as CoM2's does, but its scripts on that path
+// (native/caster/scripts_warlord.c) are not ported, so its preparation is not published: it
+// executes no request, no custom card and no click, and only the Normal weapon and armor and the
+// four levels of experience.
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
     requests: Object.freeze(['resistElements', 'elementalArmor', 'ironSkin', 'resistMagic',
@@ -360,6 +385,18 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
     werewolves: true,
     combatSummoned: true,
     click: true,
+    page: true,
+  }),
+  'com2_warlord_1.5.12.9': Object.freeze({
+    requests: Object.freeze([]),
+    level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
+    weapon: Object.freeze(['normal']),
+    armor: Object.freeze(['normal']),
+    customCards: false,
+    werewolves: 'Werewolves are not ported for this version yet',
+    combatSummoned: false,
+    click: false,
+    page: false,
   }),
 });
 
@@ -368,9 +405,15 @@ function casterSupportTable(version) {
   return CASTER_SUPPORT_TABLES[version] || null;
 }
 
+// Whether the page publishes the preparations of `version` (its table's `page`).
+function casterPagePublishes(version) {
+  const table = casterSupportTable(version);
+  return !!(table && table.page);
+}
+
 // The experience `level` (a support table's level, 1 upward) starts at: `@Vars@ExpToLevel[level]`.
-function casterLevelExperience(level) {
-  const table = COM2_VARS['@Vars@ExpToLevel'];
+function casterLevelExperience(version, level) {
+  const table = casterVersionData(version).vars['@Vars@ExpToLevel'];
   if (!Number.isInteger(level) || level < 1 || level > table.length) {
     throw new Error(`Preparation: level ${level} is outside @Vars@ExpToLevel[1..${table.length}].`);
   }
@@ -399,7 +442,7 @@ function casterTranslateCard(state, version, side) {
       type = section.row;
     }
   } else {
-    const template = COM2_UNIT_TYPES[identity.templateId];
+    const template = casterVersionData(version).unitTypes[identity.templateId];
     if (!template || template.type !== identity.templateId) {
       throw new Error(`Preparation: side ${side} names template ${identity.templateId}, which `
         + `the ${version} unit table does not have.`);
@@ -407,7 +450,7 @@ function casterTranslateCard(state, version, side) {
     const name = template.fields.name;
     if (werewolf) {
       if (table.werewolves !== true) unsupported(`${name}: ${table.werewolves}`);
-      type = casterWerewolfSource();
+      type = casterWerewolfSource(version);
     }
     const numbers = [['figs', 'figures', 'Figures'], ['atk', 'attack', 'Melee'],
       ['def', 'defense', 'Defense'], ['res', 'resistance', 'Resistance'],
@@ -430,7 +473,7 @@ function casterTranslateCard(state, version, side) {
         unsupported(`${what} ${state.modernAttacks[key]} differs from the ${name} template's ${base}`);
       }
     }
-    const rangedType = casterRangedTypeToken(fields.rangedtype);
+    const rangedType = casterRangedTypeToken(version, fields.rangedtype);
     if (state.modernAttacks.rangedType !== rangedType) {
       unsupported(`Ranged type ${state.modernAttacks.rangedType} differs from the ${name} `
         + `template's ${rangedType}`);
@@ -480,8 +523,8 @@ function casterTranslateCard(state, version, side) {
   }
   const summon = casterCardSummon(state, version, roster, type, unsupported);
   const refusals = [...summon.refusals];
-  const city = casterCityBuild(state, roster ? identity.templateId : null, werewolf, summon.spell,
-    section, side, refusal => refusals.push(refusal));
+  const city = casterCityBuild(state, version, roster ? identity.templateId : null, werewolf,
+    summon.spell, section, side, refusal => refusals.push(refusal));
   const requests = casterCardRequests(state, version, side);
   if (reasons.length) return { supported: false, unsupported: reasons };
   // The card's side's wizard, player CASTER_CARD_UNIT[side]: each marked global enchantment and
@@ -526,7 +569,7 @@ function casterTranslateCard(state, version, side) {
   }
   return { supported: true, source: {
     card: CASTER_CARD_UNIT[side], type,
-    experience: casterLevelExperience(table.level[state.level]), damage,
+    experience: casterLevelExperience(version, table.level[state.level]), damage,
     section: !!section, units_ini: casterUnitsIniSection(section ? section.keys : {}),
     werewolf, water: false, summon: summon.spell, lesser_demon: summon.lesserDemon,
     ...city,
@@ -682,7 +725,8 @@ const CASTER_WEAPON_ORES = Object.freeze({ magic: null, mithril: 'CAS_OREMITHRIL
 // no-effect mark). The script grants Orihalcon only beside magic weapons, so Armor Orihalcon is
 // refused on a card whose Weapon is Normal (CLAUDE.md, *Rulings*: the city-build Ruling), and the
 // unit is stated as no city built it.
-function casterCityBuild(state, template, werewolf, summon, section, side, refuse) {
+function casterCityBuild(state, version, template, werewolf, summon, section, side, refuse) {
+  const { unitTypes } = casterVersionData(version);
   const none = { city: false, city_race: 0, city_owner: 0, city_plane: 1, city_x: 1, city_y: 1,
     plane_size_x: 0, plane_size_y: 0,
     building_count: 0, buildings: new Array(CASTER_CITY_BUILDINGS).fill(0),
@@ -692,7 +736,7 @@ function casterCityBuild(state, template, werewolf, summon, section, side, refus
       y: 1, ore: 0, corrupted: false, city_count: 0 })) };
   if (template === null && !section) return none;
   const fantastic = template === null ? !!state.identity.baseFantastic
-    : !!COM2_UNIT_TYPES[template].fields.Fantastic;
+    : !!unitTypes[template].fields.Fantastic;
   if (fantastic || werewolf || summon) {
     const created = werewolf
       ? "Werewolves are made from a converted unit, keeping none of its city's grants"
@@ -721,21 +765,21 @@ function casterCityBuild(state, template, werewolf, summon, section, side, refus
   const ores = [];
   if (CASTER_WEAPON_ORES[state.weapon] !== null) {
     ores.push({ ...CASTER_WEAPON_ORE_SQUARE,
-      ore: CASTER_NATIVE_SCRIPT_CONSTANTS[CASTER_WEAPON_ORES[state.weapon]] });
+      ore: CASTER_NATIVE_SCRIPT_CONSTANTS[version][CASTER_WEAPON_ORES[state.weapon]] });
   }
   if (state.armor === 'orihalcon') {
     ores.push({ ...CASTER_ORIHALCON_ORE_SQUARE,
-      ore: CASTER_NATIVE_SCRIPT_CONSTANTS.CAS_OREORIHALCON });
+      ore: CASTER_NATIVE_SCRIPT_CONSTANTS[version].CAS_OREORIHALCON });
   }
   const enchantments = [...none.enchantments];
   const values = [...none.enchantment_values];
-  enchantments[0] = CASTER_NATIVE_SCRIPT_CONSTANTS.CAS_CEPHILSTONE;
+  enchantments[0] = CASTER_NATIVE_SCRIPT_CONSTANTS[version].CAS_CEPHILSTONE;
   values[0] = owner;
   const tiles = none.tiles.map((tile, k) => (k < ores.length
     ? { plane: CASTER_CITY_SQUARE.plane, x: ores[k].x, y: ores[k].y, ore: ores[k].ore,
       corrupted: false, city_count: 0 } : tile));
   return { ...none, city: true,
-    city_race: template === null ? section.keys.Race : COM2_UNIT_TYPES[template].fields.race || 0,
+    city_race: template === null ? section.keys.Race : unitTypes[template].fields.race || 0,
     city_owner: owner, city_plane: CASTER_CITY_SQUARE.plane, city_x: CASTER_CITY_SQUARE.x,
     city_y: CASTER_CITY_SQUARE.y, plane_size_x: CASTER_CITY_PLANE_SIZE.x,
     plane_size_y: CASTER_CITY_PLANE_SIZE.y, enchantment_count: 1, enchantments,
@@ -777,7 +821,7 @@ function casterCardSummon(state, version, roster, type, unsupported) {
       + 'realm, are not known');
     return out;
   }
-  const v = COM2_VARS;
+  const v = casterVersionData(version).vars;
   const spells = v['@Vars@SpellTable.summonedunit'].map((unit, sp) => ({ unit, sp }))
     .filter(({ unit, sp }) => unit === type && v['@Vars@SpellTable.SpellGroup'][sp] === 0
       && [0, 2, 3, 4, 6, 7, 254, 255].includes(v['@Vars@SpellTable.Loc'][sp]));
@@ -805,9 +849,10 @@ function casterCardRequests(state, version, side) {
   const table = casterSupportTable(version);
   const marked = key => table.requests.includes(key)
     && casterRequestMarked(state.abilities, key, version);
-  return COM2_REQUESTS.map((row, index) => ({ row, index }))
+  const { requests } = casterVersionData(version);
+  return requests.map((row, index) => ({ row, index }))
     .filter(({ row }) => !COM2_GLOBAL_ADDRESSES.includes(row.addresses) && marked(row.key)
-      && !(row.marker && COM2_REQUESTS.some(other => other.animated && marked(other.key))))
+      && !(row.marker && requests.some(other => other.animated && marked(other.key))))
     .map(({ row, index }) => ({ index, key: row.key,
       request: casterRequest(row, side, state.abilities[row.key]) }));
 }
@@ -817,7 +862,7 @@ function casterCardRequests(state, version, side) {
 function casterOrderedRequests(cardRequests, globals) {
   const version = globals.version;
   const table = casterSupportTable(version);
-  const marked = COM2_REQUESTS.map((row, index) => ({ row, index }))
+  const marked = casterVersionData(version).requests.map((row, index) => ({ row, index }))
     .filter(({ row }) => COM2_GLOBAL_ADDRESSES.includes(row.addresses)
       && table.requests.includes(row.key)
       && casterRequestMarked(globals, row.key, version))
@@ -869,7 +914,7 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     events: { bad_moon: event('badMoon'), good_moon: event('goodMoon'),
       nature_conjunction: event('natureConjunction'),
       chaos_conjunction: event('chaosConjunction') },
-    water: !city && (casterCardSails(stateA) || casterCardSails(stateB)),
+    water: !city && (casterCardSails(stateA, version) || casterCardSails(stateB, version)),
     nodeAura: casterNodeAura(globals),
     strategicDefender: casterStrategicDefender(globals),
     combatCity: casterCombatCity(city ? globals : null) };
@@ -925,10 +970,11 @@ function casterCombatCity(globals) {
 
 // Whether the card `state` has Sailing: a roster card's Sailing is its template row's, and a
 // custom card's its Sailing control, its section's `Sailing` key (CASTER_CUSTOM_ABILITY_KEYS).
-function casterCardSails(state) {
+function casterCardSails(state, version) {
+  const { unitTypes } = casterVersionData(version);
   const id = state && state.identity && state.identity.templateId;
   if (!Number.isInteger(id)) return !!(state && state.abilities && state.abilities.sailing === true);
-  return !!(COM2_UNIT_TYPES[id] && COM2_UNIT_TYPES[id].fields.Sailing);
+  return !!(unitTypes[id] && unitTypes[id].fields.Sailing);
 }
 
 // The `GlobalEnchantments` entries the globals state (CasterPreparation's `globals`), under the

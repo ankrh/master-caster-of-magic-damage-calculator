@@ -27,7 +27,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F921** | Warlord groundwork: wasm build, INI data, unit types, the control table as the control set decided, and a support table running a bare roster card through both script hooks. Category: faithfulness. |
+| 1 | **F921.2** | Warlord's control table as the control set decided. Category: faithfulness. |
 | 2 | **F465.a.1** | Warlord `UnitCalcPre.CAS` lines 1–77 and 829–1205 ported. Category: faithfulness. |
 | 3 | **F465.a.2** | Warlord `UnitCalcPre.CAS` lines 1206–1381, 1475–1792 and 1848–1915 ported. Category: faithfulness. |
 | 4 | **F465.b.1** | Warlord `UnitCalc.CAS` lines 1–104, 157–360, 438–673 and 1215–1294 ported. Category: faithfulness. |
@@ -84,30 +84,24 @@ runs, their call sites, labels and extents, the interpreter arms they use, and t
 `Reference docs/Warlord control set.md` (F919) holds each control's verdict and the user's
 answers, cited below as control-set D1–D10.
 
-### F921 — Warlord groundwork
+### F921.2 — Warlord's control table
 
-Category: **faithfulness**. Warlord's own wasm build of the Caster module, the generators of its
-INI data and unit types from Warlord's sources (`Unit rosters/Warlord mod unit data/UNITS.INI`
-and the Warlord script set), and a Warlord support table (`Calculator/caster_translate.js`) that
-prepares a roster card with no requests through `RecalculateUnits` with both script hooks
-calling empty label functions. A custom card's Warlord keys follow CoM2's custom-card Ruling and
+Category: **faithfulness**. Warlord has its own wasm module and data, and a support table that
+prepares a bare roster card headlessly (`page: false`, `Calculator/caster_translate.js`). Apply the
+control-set verdicts to `WARLORD_CONTROLS`
+(`Calculator/control_tables.js`): drops, moves to the globals frame, type changes, renames and the
+controls to add, including D1's creation-city inputs, D2's terrain controls, D8's states and F931's
+control. Each control is unsupported until the row that ports its effect declares it in the
+support table (user, 2026-11-20). Breakthrough's retired values get no migration (control-set D4);
+for a type change that retires other saved values, ask the user whether to migrate them. A custom
+card's Warlord keys follow CoM2's custom-card Ruling and
 `Reference docs/Caster binary/CoM2 custom-card keys.md`; record where Warlord's `UNITS.INI`
-differs. Warlord's `MODDING.INI` raises `MaxCombatEnchantment` from 16 to 33 (the port's
-`VAR_MAXCOMBATENCHANTMENTS` is 16, `native/caster/caster_native.h`) and `MaxSpells` from 236 to
-400; its `MASTER.CAS` defines 1187 names to CoM2's 741 and changes eleven values
-(`EncDiscipline` 56 to 87, `SFlameBlade` 86 to 281), while `CASTER_NATIVE_SCRIPT_CONSTANTS`
-(`Calculator/caster_abi.js`) holds CoM2's. Each version gets its own. No requests and no click.
-It also applies the control-set verdicts to `WARLORD_CONTROLS` (`Calculator/control_tables.js`):
-drops, moves to the globals frame, type changes, renames and the controls to add, including D1's
-creation-city inputs, D2's terrain controls, D8's states and F931's control. Each control is
-unsupported until the row that ports its effect declares it in the support table (user,
-2026-11-20). Breakthrough's retired values get no migration (control-set D4); for a type change
-that retires other saved values, ask the user whether to migrate them.
+differs.
 
 ### F465 — Warlord stat side
 
 Category: **faithfulness**. The Warlord labels on the stat side, on the shared routines, each
-checked against `tools/caster_oracle.py`. Needs F921 and the interpreter arms each row's labels
+checked against `tools/caster_oracle.py`. Needs F921.2 and the interpreter arms each row's labels
 use (F924–F930).
 
 `UnitCalcPre.CAS`'s hero-only spans (78–828, 1442–1474), the span that needs a hero (1382–1441)

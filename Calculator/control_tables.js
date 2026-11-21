@@ -2080,6 +2080,9 @@ COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
   return com2RequestCastGroup(row);
 }, 0);
 
+// The Warlord request list, as COM2_REQUESTS: it holds no request yet.
+const WARLORD_REQUESTS = Object.freeze([]);
+
 const WARLORD_CONTROLS = unportedControls({
   panel: [
     ['stoningGaze', 'Stoning Gaze'], ['stoningTouch', 'Stoning Touch'],

@@ -22,12 +22,13 @@ function gameVersions() {
   return allGameVersions().filter(v => requestedVersions.includes(v));
 }
 function versionEnabled(version) { return gameVersions().includes(version); }
-// The selected versions the engine port executes: those with a support table
-// (`DOS_SUPPORT_TABLES`, `dos_translate.js`; `CASTER_SUPPORT_TABLES`, `caster_translate.js`). A
-// test that computes a click or reads its traces runs once for each.
+// The selected versions the engine port executes on the page: those with a support table
+// (`DOS_SUPPORT_TABLES`, `dos_translate.js`; `CASTER_SUPPORT_TABLES`, `caster_translate.js`) whose
+// preparations the page publishes (`casterPagePublishes`). A test that computes a click or reads
+// its traces runs once for each.
 const coreContext = loadCalculatorContext();
 const supportedVersions = evalInContext(coreContext,
-  '[...Object.keys(DOS_SUPPORT_TABLES), ...Object.keys(CASTER_SUPPORT_TABLES)]');
+  '[...Object.keys(DOS_SUPPORT_TABLES), ...Object.keys(CASTER_SUPPORT_TABLES).filter(casterPagePublishes)]');
 function portedVersions() {
   return gameVersions().filter(v => supportedVersions.includes(v));
 }

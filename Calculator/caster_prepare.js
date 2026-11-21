@@ -126,7 +126,7 @@ function casterPrepareUnit(state, side, context, options = {}) {
     dead: run.state.BaseUnits[k].dead }, side, input.source.damage);
   return { supported: !invalid.length, side, context, unsupported: [], invalid,
     source: input.source, requests: run.state.summon_site ? []
-      : casterRequestOutcomes(input.requests, run.state, side),
+      : casterRequestOutcomes(input.requests, run.state, side, context.globals.version),
     refusals: input.refusals.map(refusal => ({ ...refusal, side })), ...run,
     modifierTraces: options.trace
       ? casterStatChains(run.log, k + 1, run.state.Units[k], context.globals.version) : {} };
@@ -146,7 +146,7 @@ function casterMatrixUnit(state, side, context) {
   if (!summonSite) {
     casterRequestOutcomes(input.requests, { outcome: read('outcome'),
       outcome_caster: read('outcome_caster'), outcome_overland: read('outcome_overland'),
-      outcome_site: read('outcome_site') }, side);
+      outcome_site: read('outcome_site') }, side, context.globals.version);
   }
   if (invalid.length) return { supported: false, unsupported: [], invalid };
   return casterPackedUnit(run.stateBytes, read('Units', k, 'rangedtype'), read('Units', k, 'ranged'),
@@ -347,11 +347,13 @@ function casterStatChain(log, writes, record, spec, base, levels, version) {
 // global), its caster player, whether it ran as an overland cast, and either `stored: true` or
 // `refused`, the address of the admission test that refused it, or `ruledOut`, refused by the
 // Combat Summoned Ruling (CASTER_REQUEST_OUTCOMES). A request not run halts: every
-// request the module is given runs in a stage.
-function casterRequestOutcomes(keys, state, side) {
+// request the module is given runs in a stage. The request rows are `version`'s
+// (CASTER_VERSION_DATA).
+function casterRequestOutcomes(keys, state, side, version) {
+  const { requests } = casterVersionData(version);
   const OUTCOME = Object.fromEntries(CASTER_REQUEST_OUTCOMES.map((name, code) => [name, code]));
   const outcomes = keys.map((key, i) => {
-    const row = COM2_REQUESTS.find(entry => entry.key === key);
+    const row = requests.find(entry => entry.key === key);
     const head = { key, side: COM2_GLOBAL_ADDRESSES.includes(row.addresses) ? null : side,
       caster: state.outcome_caster[i], overland: !!state.outcome_overland[i] };
     const code = state.outcome[i];
@@ -490,7 +492,8 @@ function casterNoEffectMarks(stateA, stateB, globals, prepared) {
           `No effect: the return cleared ${row.label}, which cannot be cast in combat.`) };
       }
       if (outcome.ruledOut) {
-        const conversion = COM2_REQUESTS.find(entry => entry.key === outcome.key).conversion;
+        const conversion = casterVersionData(globals.version).requests
+          .find(entry => entry.key === outcome.key).conversion;
         return { side: outcome.side, control: outcome.key, ...noEffectExplanation(conversion
           ? `No effect: ${row.label} states the unit before the combat, and a unit summoned `
             + 'during the combat did not exist before it.'

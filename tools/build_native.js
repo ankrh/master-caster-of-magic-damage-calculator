@@ -328,40 +328,41 @@ function casterHeaderLines(types, tables, builds) {
     cardRiders, cardIndex, card, matrixIndex, matrixCell } = tables;
   const out = recordHeaderLines(types, { recordFamilies, recordStructs, recordFields,
     writeCauses }, builds, 'CASTER_NATIVE', () => {});
-  // The unit templates, each row's entries in order, and where each row's start.
-  const starts = [];
-  const entries = [];
-  for (const row of unitTemplates) {
-    starts.push(entries.length);
-    for (const [field, element, value] of row) {
-      if (!Number.isInteger(value) || value < -0x80000000 || value > 0x7fffffff) {
-        throw new Error(`CASTER_NATIVE_UNIT_TEMPLATES: ${value} is not 32 bits`);
-      }
-      entries.push(`{${field}, ${element}, ${value}}`);
-    }
-  }
-  starts.push(entries.length);
-  out.push('', "// The unit templates (CASTER_NATIVE_UNIT_TEMPLATES): each listed member of row t, as its",
-    '// BaseUnits field descriptor, element and value, from UNIT_TEMPLATE_START[t] to',
-    '// UNIT_TEMPLATE_START[t+1]; every member a row does not list is 0.',
-    `#define UNIT_TEMPLATE_ROWS ${unitTemplates.length}`,
+  // The unit templates of each build, each row's entries in order, and where each row's start.
+  out.push('', "// The unit templates (CASTER_NATIVE_UNIT_TEMPLATES), each build's under its `#if BUILD`:",
+    '// each listed member of row t, as its BaseUnits field descriptor, element and value, from',
+    '// UNIT_TEMPLATE_START[t] to UNIT_TEMPLATE_START[t+1]; every member a row does not list is 0.',
     'typedef struct { int32_t field; int32_t element; int32_t value; } TemplateEntry;',
-    `static const TemplateEntry UNIT_TEMPLATE_ENTRIES[${entries.length}] = {`,
-    ...Array.from({ length: Math.ceil(entries.length / 8) }, (_, k) =>
-      `  ${entries.slice(8 * k, 8 * k + 8).join(', ')},`),
-    '};',
-    `static const int32_t UNIT_TEMPLATE_START[UNIT_TEMPLATE_ROWS+1] = { ${starts.join(', ')} };`);
-  out.push('', '// The startup globals (CASTER_NATIVE_VARS) and the script constants',
-    '// (CASTER_NATIVE_SCRIPT_CONSTANTS).');
-  for (const [name, value] of Object.entries(vars)) {
-    if (Array.isArray(value)) {
-      out.push(`static const int32_t ${identifier(name)}[${value.length}] = { ${value.map(v => {
-        constantLine(name, v, false);
-        return v;
-      }).join(', ')} };`);
-    } else out.push(constantLine(name, value, false));
-  }
-  for (const [name, value] of Object.entries(scriptConstants)) out.push(constantLine(name, value, false));
+    ...buildBranches(builds, Object.entries(unitTemplates), 'UNIT_TEMPLATE', templates => {
+      const starts = [];
+      const entries = [];
+      for (const row of templates) {
+        starts.push(entries.length);
+        for (const [field, element, value] of row) {
+          if (!Number.isInteger(value) || value < -0x80000000 || value > 0x7fffffff) {
+            throw new Error(`CASTER_NATIVE_UNIT_TEMPLATES: ${value} is not 32 bits`);
+          }
+          entries.push(`{${field}, ${element}, ${value}}`);
+        }
+      }
+      starts.push(entries.length);
+      return [`#define UNIT_TEMPLATE_ROWS ${templates.length}`,
+        `static const TemplateEntry UNIT_TEMPLATE_ENTRIES[${entries.length}] = {`,
+        ...Array.from({ length: Math.ceil(entries.length / 8) }, (_, k) =>
+          `  ${entries.slice(8 * k, 8 * k + 8).join(', ')},`),
+        '};',
+        `static const int32_t UNIT_TEMPLATE_START[UNIT_TEMPLATE_ROWS+1] = { ${starts.join(', ')} };`];
+    }));
+  out.push('', "// The startup globals (CASTER_NATIVE_VARS) and the script constants",
+    "// (CASTER_NATIVE_SCRIPT_CONSTANTS), each build's under its `#if BUILD`.",
+    ...buildBranches(builds, Object.entries(vars), 'VAR', table =>
+      Object.entries(table).map(([name, value]) => (Array.isArray(value)
+        ? `static const int32_t ${identifier(name)}[${value.length}] = { ${value.map(v => {
+          constantLine(name, v, false);
+          return v;
+        }).join(', ')} };` : constantLine(name, value, false)))),
+    ...buildBranches(builds, Object.entries(scriptConstants), 'CAS', table =>
+      Object.entries(table).map(([name, value]) => constantLine(name, value, false))));
   out.push('', "// The preparation input's list lengths (CASTER_NATIVE_DECLARATIONS.limits).",
     ...Object.entries(limits).map(([name, value]) => constantLine(name, value, false)));
   out.push('', "// Each request's outcome (CASTER_NATIVE_DECLARATIONS.requestOutcomes), numbered from 0.",

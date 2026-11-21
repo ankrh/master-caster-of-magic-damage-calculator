@@ -133,13 +133,17 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 
 // --- The unit templates and the loaded globals ---
 //
-// - CASTER_NATIVE_UNIT_TEMPLATES: `@Vars@Unittable[t]` for each template t (COM2_UNIT_TYPES,
-//   `unit_types_com2.js`, the build product of the executable's own `UNITS.INI` loader), which
+// Each is stated for each version (CASTER_VERSION_DATA, `caster_translate.js`), and the header states
+// each build's under its `#if BUILD`.
+// - CASTER_NATIVE_UNIT_TEMPLATES: `@Vars@Unittable[t]` for each template t (the version's
+//   `unitTypes`, `unit_types_<v>.js`, the build product of the executable's own `UNITS.INI`
+//   loader), which
 //   `NewUnit` copies whole (`$005968CC`): for each row, the BaseUnits field descriptor, element
 //   (0 for a scalar) and value of each member it lists, every member it does not list 0. A
 //   template's `name`, a string, is no field. The header states them as UNIT_TEMPLATE_ENTRIES,
 //   row t's from UNIT_TEMPLATE_START[t] to UNIT_TEMPLATE_START[t + 1].
-// - CASTER_NATIVE_VARS: the startup globals the ported routines read (COM2_VARS, `ini_com2.js`):
+// - CASTER_NATIVE_VARS: the startup globals the ported routines read (the version's `vars`,
+//   `ini_<v>.js`):
 //   `@Vars@Maxlevel` and `@Vars@MaxNormalLevel` ([Gameplay] MaxHeroLevel and MaxUnitLevel), and
 //   `@Vars@ExpToLevel[1..20]` ([Gameplay] ExpForLevel1..20), F854.1.evidence.md,
 //   `@Init@GameInitialize`; the level-bonus tables `ApplyLevelBonus` and `SetMaxMp` read that are
@@ -171,8 +175,8 @@ const CASTER_SPELL_TABLE_MEMBERS = Object.freeze(['SpellGroup', 'Loc', 'CCost', 
   'EnchantmentID', 'savepen', 'Undeadpen', 'fantasticpen', 'normalpen', 'Realm', 'summonedunit',
   'Attack', 'Doom', 'Piercing', 'Lightning', 'Area', 'hitchance', 'irrecoverable', 'undeaddamage',
   'iscustom']);
-const CASTER_NATIVE_UNIT_TEMPLATES = (() => {
-  const rows = COM2_UNIT_TYPES.map((row, t) => {
+function casterNativeUnitTemplates(unitTypes) {
+  const rows = unitTypes.map((row, t) => {
     if (row.type !== t) throw new Error(`Native templates: row ${t} is type ${row.type}.`);
     const entries = [];
     for (const [path, value] of Object.entries(row.fields)) {
@@ -191,19 +195,19 @@ const CASTER_NATIVE_UNIT_TEMPLATES = (() => {
     return Object.freeze(entries);
   });
   return Object.freeze(rows);
-})();
-const CASTER_NATIVE_VARS = (() => {
+}
+function casterNativeVars(vars) {
   const scalar = name => {
-    const value = COM2_VARS[name];
+    const value = vars[name];
     if (!Number.isInteger(value)) throw new Error(`Native vars: ${name} is not an integer.`);
     return value;
   };
-  const table = COM2_VARS['@Vars@ExpToLevel'];
+  const table = vars['@Vars@ExpToLevel'];
   if (!Array.isArray(table) || table.length !== 20 || !table.every(Number.isInteger)) {
     throw new Error('Native vars: @Vars@ExpToLevel is not 20 integers.');
   }
   const list = (name, length) => {
-    const value = COM2_VARS[name];
+    const value = vars[name];
     if (!Array.isArray(value) || value.length !== length || !value.every(Number.isInteger)) {
       throw new Error(`Native vars: ${name} is not ${length} integers.`);
     }
@@ -249,13 +253,17 @@ const CASTER_NATIVE_VARS = (() => {
       scalar(`@Vars@${name}`)])),
     ...Object.fromEntries(CASTER_SPELL_TABLE_MEMBERS.map(member => [
       `VAR_SPELLTABLE_${member.toUpperCase()}`, list(`@Vars@SpellTable.${member}`, 401)])) });
-})();
+}
+const casterByVersion = make => Object.freeze(Object.fromEntries(Object.entries(CASTER_VERSION_DATA)
+  .map(([version, data]) => [version, make(data)])));
+const CASTER_NATIVE_UNIT_TEMPLATES = casterByVersion(data => casterNativeUnitTemplates(data.unitTypes));
+const CASTER_NATIVE_VARS = casterByVersion(data => casterNativeVars(data.vars));
 
 // --- The script constants ---
 //
-// The `MASTER.CAS` constants the ported `CreateUnit.CAS` reads, CAS_<NAME> in C, each the value
-// its `MASTER.CAS` line assigns; F854.3a and F854.3c read the same values from the post-startup
-// machine.
+// The `MASTER.CAS` constants each version's ported scripts and its translation read, CAS_<NAME> in
+// C, each the value its version's `MASTER.CAS` line assigns; F854.3a and F854.3c read CoM2's from
+// the post-startup machine.
 // - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"Alchemy=1;"
 // - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"RCBarbarian = 0;"
 // - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"GEDoomMastery = 12;"
@@ -272,13 +280,26 @@ const CASTER_NATIVE_VARS = (() => {
 // - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncAdamant = 3;"
 // - Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncOrihalcon = 4;"
 // The three ores, which `MASTER.CAS` assigns twice each, are F854.3c.evidence.md's (*Findings*).
+// Warlord's translation reads the three ores, which its `MASTER.CAS` assigns twice each with CoM2's
+// values, and Philosopher's Stone:
+// - Reference docs/Script source/Warlord 1.5.12.9/MASTER.CAS~"CEPhilStone = 27;"
 const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
-  CAS_ALCHEMY: 1, CAS_RCBARBARIAN: 0, CAS_CEPHILSTONE: 27, CAS_CEEVILPRESENCE: 4,
-  CAS_BALCHEMISTGUILD: 19, CAS_OREMITHRIL: 4, CAS_OREADAMANTIUM: 3, CAS_OREORIHALCON: 5,
-  CAS_GEDOOMMASTERY: 12, CAS_CEALTAROFBATTLE: 25, CAS_BWARCOLLEGE: 7, CAS_BBARRACKS: 3,
-  CAS_ENCMAGIC: 1, CAS_ENCMITHRIL: 2, CAS_ENCADAMANT: 3, CAS_ENCORIHALCON: 4, CAS_ABASE: 1,
-  CAS_ALEVEL: 26, CAS_ENCNOHEAL: 62,
+  'com2_1.05.11': Object.freeze({
+    CAS_ALCHEMY: 1, CAS_RCBARBARIAN: 0, CAS_CEPHILSTONE: 27, CAS_CEEVILPRESENCE: 4,
+    CAS_BALCHEMISTGUILD: 19, CAS_OREMITHRIL: 4, CAS_OREADAMANTIUM: 3, CAS_OREORIHALCON: 5,
+    CAS_GEDOOMMASTERY: 12, CAS_CEALTAROFBATTLE: 25, CAS_BWARCOLLEGE: 7, CAS_BBARRACKS: 3,
+    CAS_ENCMAGIC: 1, CAS_ENCMITHRIL: 2, CAS_ENCADAMANT: 3, CAS_ENCORIHALCON: 4, CAS_ABASE: 1,
+    CAS_ALEVEL: 26, CAS_ENCNOHEAL: 62,
+  }),
+  'com2_warlord_1.5.12.9': Object.freeze({
+    CAS_CEPHILSTONE: 27, CAS_OREMITHRIL: 4, CAS_OREADAMANTIUM: 3, CAS_OREORIHALCON: 5,
+  }),
 });
+for (const version of Object.keys(CASTER_VERSION_DATA)) {
+  if (!CASTER_NATIVE_SCRIPT_CONSTANTS[version]) {
+    throw new Error(`Native script constants: ${version} states none.`);
+  }
+}
 
 // --- A `UNITS.INI` section ---
 //
@@ -349,8 +370,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   each, for the players 0..CASTER_PLAYERS-1: the cards' sides and the other holders the globals
 //   state;
 // - requests: the card's requests and the marked globals' (casterOrderedRequests,
-//   `caster_translate.js`), request_count of them, in the request list's order (COM2_REQUESTS,
-//   `control_tables.js`), the rest zero requests; each a CasterRequest: its spell (0 for the Undead
+//   `caster_translate.js`), request_count of them, in the order of the version's request list
+//   (CASTER_VERSION_DATA), the rest zero requests; each a CasterRequest: its spell (0 for the Undead
 //   marker), the side it targets, 0 for card a's and 1 for card b's, or for a marked global -1
 //   where card a's side casts it and -2 where card b's does (CASTER_GLOBAL_SIDES),
 //   whether it is beneficial (cast by the targeted side's player) or a curse (cast by the other),
@@ -394,7 +415,8 @@ const CASTER_STATED_TILES = 21;
 const CASTER_PLAYERS = 14;
 const CASTER_AURA_ENTRIES = 8;
 // The most requests a card's preparation can carry: every row of the request list.
-const CASTER_REQUESTS = COM2_REQUESTS.length;
+const CASTER_REQUESTS = Math.max(...Object.values(CASTER_VERSION_DATA)
+  .map(data => data.requests.length));
 // What the module reports for each request (CasterEngineState's `outcome`),
 // REQUEST_OUTCOME_<name>: a request it did not run, one whose effect routine stored its effect,
 // one an admission screen refused, whose site is the refusing test's address, and one the
@@ -643,7 +665,8 @@ const CASTER_NATIVE_MATRIX_CELL = (() => {
 // by; the generator reads no other, and halts on one here it does not emit.
 const CASTER_NATIVE_DECLARATIONS = Object.freeze({
   recordFamilies: CASTER_NATIVE_RECORD_FAMILIES, recordStructs: CASTER_NATIVE_RECORD_STRUCTS,
-  recordFields: Object.freeze([Object.freeze(['com2_1.05.11', CASTER_NATIVE_RECORD_FIELDS])]),
+  recordFields: Object.freeze(Object.keys(CASTER_VERSION_DATA)
+    .map(version => Object.freeze([version, CASTER_NATIVE_RECORD_FIELDS]))),
   writeCauses: CASTER_NATIVE_WRITE_CAUSES, unitTemplates: CASTER_NATIVE_UNIT_TEMPLATES,
   vars: CASTER_NATIVE_VARS, scriptConstants: CASTER_NATIVE_SCRIPT_CONSTANTS,
   limits: Object.freeze({ CASTER_CITY_BUILDINGS, CASTER_CITY_ENCHANTMENTS, CASTER_STATED_TILES,

@@ -357,6 +357,7 @@ function runCasterTranslationChecks(ctx) {
   runCasterCustomCardChecks(read, version);
   runCasterCombatSummonChecks(read, version);
   runCasterCombatReturnChecks(read, version);
+  runCasterWarlordChecks(read);
 }
 
 // The Combat Summoned card (native/caster/requests.c, `combat_summon`): the unit
@@ -365,6 +366,29 @@ function runCasterTranslationChecks(ctx) {
 // Lesser Demon control's Demon Lord stores; the summoned unit's requests run as combat casts and
 // an overland-only one ruled out; the placement test's refusal of a summon on water, an invalid
 // matchup; and the translation's refusals.
+// Warlord's preparation, which the page does not publish: a bare roster card is prepared headlessly
+// by Warlord's own module build from Warlord's own templates, through `RecalculateUnits`' script
+// hooks, which Warlord's `MODDING.INI` enables; the page serves the version as one that executes
+// nothing.
+function runCasterWarlordChecks(read) {
+  const version = 'com2_warlord_1.5.12.9';
+  const states = read('presetToCardState')('casterWarlordBare',
+    { version, aUnitName: 'Berserkers', bUnitName: 'Berserkers' });
+  const prepared = read('casterPrepareCards')(states.a, states.b, states.globals);
+  assertEqual(JSON.stringify([prepared.a.supported, prepared.b.supported]), '[true,true]',
+    'a bare Warlord roster card is prepared headlessly');
+  const fields = record => [record.unittype, record.attack];
+  assertEqual(JSON.stringify([fields(prepared.a.state.BaseUnits[0]),
+    read('WARLORD_UNIT_TYPES[45].fields.attack'), read('COM2_UNIT_TYPES[45].fields.attack')]),
+  '[[45,6],6,7]', "the Berserkers card's unit is NewUnit of Warlord's own template 45");
+  assertEqual(JSON.stringify([read(`nativeEngineBuild('${version}').build`),
+    read("WARLORD_VARS['@Vars@UnitRecalculateScriptEnabled']")]), '["WARLORD",1]',
+  "Warlord's module is its own build, and its recalculation runs the script hooks");
+  const page = read('engineRoutines')(version).prepareCards(states.a, states.b, states.globals);
+  assertEqual(JSON.stringify(page.a.unsupported), `["${version} is not ported yet"]`,
+    'the page serves Warlord as a version that executes nothing');
+}
+
 function runCasterCombatSummonChecks(read, version) {
   const prepare = (name, aUnitName, bUnitName, a, b) => {
     const states = read('presetToCardState')(name, { version, aUnitName, bUnitName, a, b });
@@ -584,7 +608,7 @@ function runCasterCustomCardChecks(read, version) {
     { version, aUnitName: 'Werewolves', bUnitName: 'Berserkers' });
   const ww = translate(werewolves.a, 'a');
   assertEqual(JSON.stringify([ww.supported, ww.source.werewolf, ww.source.type]),
-    JSON.stringify([true, true, read('casterWerewolfSource()')]),
+    JSON.stringify([true, true, read("casterWerewolfSource('com2_1.05.11')")]),
     "a Werewolves card on side a is the cast on the High Men Spearmen NewUnit makes");
   const wolf = read('casterNativeRun')(ww.source, version).state;
   assertEqual(JSON.stringify([wolf.BaseUnits[0].unittype, wolf.BaseUnits[0].Fantastic,
@@ -607,7 +631,7 @@ function runCasterCustomCardChecks(read, version) {
     order.every((position, i) => position >= 0 && (!i || position > order[i - 1])),
     stagedRun.state.BaseUnits[0].experience]),
   JSON.stringify([[['holyWeapon', false, 0x0053DCCF], ['bless', true, 0]], true,
-    read("casterLevelExperience(casterSupportTable('com2_1.05.11').level.elite)")]),
+    read("casterLevelExperience('com2_1.05.11', casterSupportTable('com2_1.05.11').level.elite)")]),
   "a Werewolves card's first stage runs before its conversion, and its experience is stated "
     + 'after it');
   const wwB = translate(read('presetToCardState')('casterWerewolves',

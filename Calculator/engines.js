@@ -126,8 +126,11 @@ const ENGINE_ROUTINES = Object.freeze({
 });
 
 // The routines `version`'s engine supplies (ENGINE_ROUTINES), or ENGINE_NO_ROUTINES for a version
-// no engine serves.
+// no engine serves or whose preparations the page does not publish (casterPagePublishes).
 function engineRoutines(version) {
   const engine = nativeEngineOf(version);
-  return engine === null ? ENGINE_NO_ROUTINES : ENGINE_ROUTINES[engine];
+  if (engine === null || (engine === 'caster' && !casterPagePublishes(version))) {
+    return ENGINE_NO_ROUTINES;
+  }
+  return ENGINE_ROUTINES[engine];
 }

@@ -94,9 +94,9 @@ static void Checkfordrowning(CasterEngineState *g){
 static void SpellEffect_common_tail(CasterEngineState *g,int64_t sp,int64_t w,
                                     int64_t ThisSpellBaseCost){
   // The eight `SetScriptNumVar` calls (SP, W and the six SPELLTARGET variables, $005C84C2..
-  // $005C855E) and `RunScript(OverlandSpellEffectScript, True)` ($005C856C): CoM2's
-  // `OLSpell.CAS` holds no statement, and the one script the port runs, `CreateUnit.CAS`, reads
-  // none of the eight.
+  // $005C855E), which no ported script reads, and `RunScript(OverlandSpellEffectScript, True)`,
+  // the version's `OLSpell.CAS`.
+  OLSpell_CAS(g);                                               // $005C856C
   if(ThisSpellBaseCost>=370){                                   // $005C8571
     if(wizard_record(g,w)->GlobalEnchantments[GE_SEISMIC_MASTERY-1]  // $005C859A
        &&sp!=SP_SEISMIC_MASTERY)                                // $005C85A4

@@ -8,6 +8,8 @@
 // text that product holds (native/caster/engine.c, tools/build_native.js).
 const CASTER_ENGINE_BUILDS = Object.freeze({
   'com2_1.05.11': Object.freeze({ build: 'COM2', text: () => CASTER_ENGINE_WASM_COM2 }),
+  'com2_warlord_1.5.12.9': Object.freeze({ build: 'WARLORD',
+    text: () => CASTER_ENGINE_WASM_WARLORD }),
 });
 
 // The build a Caster site names (tools/port_site_audit.js): the one executable's virtual
