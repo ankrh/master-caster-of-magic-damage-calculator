@@ -356,6 +356,7 @@ Adamantium with Orihalcon, and Doom Mastery's three Chaos Channels (Doom Mastery
 | `GETTERRAIN` | `F459.7.evidence.md` G2 |
 | `GETENCHANTMENTFLAG`, `GETCOMBATENCHANTMENTFLAG`, `GETOLENCHANTMENTFLAG`, `SETOLENCHANTMENTFLAG` | `F926.evidence.md` |
 | `HASCOMBATGLOBAL`, `SETCOMBATGLOBAL` (side mapping) | `F927.evidence.md` |
+| `RND`, `ABS`, `CLIMATE`, `HOMERACE`, `SPELLSTATE`, `OVERLANDTURN`, `BASETURN`, `SCORINGOPTION`, `BANISHED`, `GETCITYDATA`, `GETWIZARDDATA`, `BUILDINGSOWNED`, `POPUNITS`, `ISFORTRESS`, `MAXCITY` | `F929.evidence.md` |
 
 Gaps, each a future binary-reconstruction row:
 
@@ -371,10 +372,7 @@ Gaps, each a future binary-reconstruction row:
    arm is located only, keyword 106, `F459.7.evidence.md`:118), `NOFUNITSONTILE`, `UNITONTILE`,
    `MAXUNIT`, `GETDAMAGE`, and `GETHEAB`, `GETITEMPOWER` on non-hero units (both are called on
    non-heroes, and `%AND`/`%OR` evaluate both operands, `F854.3b.evidence.md`:19).
-4. **Wizard and game queries**: `SPELLSTATE`, `GETWIZARDDATA`, `HOMERACE`, `SCORINGOPTION`,
-   `CLIMATE`, `BASETURN`, `OVERLANDTURN`, `MAXCITY`, `GETCITYDATA`, `POPUNITS`, `ISFORTRESS`,
-   `BANISHED`, `BUILDINGSOWNED`, `RND`, `ABS`.
-5. **State-changing statements**: `SETTERRAIN`, `DEALCOMBATDAMAGE`, `COMBATHEAL`,
+4. **State-changing statements**: `SETTERRAIN`, `DEALCOMBATDAMAGE`, `COMBATHEAL`,
    `APPLYCHAOSCHANNEL` (the port halts on it, `native/caster/scripts.c`:127–131),
    `SETCITYENCHANTOWNER`.
 
