@@ -148,6 +148,14 @@ Where the calculator cannot know what happened before the click, these rulings d
   no freeze reaches such a unit (Freezing Rain,
   `CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"`; Fairy Dust and Ice Comet,
   `COSpell.CAS!NOTRUST!` onward), as the draw's own test would refuse it (user, 2026-11-21).
+- In CoM2 a card's Frozen control states that the other side cast Ice Bolt (`spells.ini` [13]) on
+  the unit in the combat and that it left the unit Frozen. It is a combat request, cast as the
+  engine casts Ice Bolt: `CombatSpellEffect`'s SpellGroup 4 arm calls
+  `ApplyDamageSpell(SpellTargetUnit, 13, 0)` (`$005CA46B`,
+  `Reference docs/Caster binary/F933.evidence.md`). Ice Bolt's damage is part of the card's Damage
+  Taken: the call's `DamageSpell`, `AmplifiedDamage` and `Dealdamage` (`$005C1983..$005C19EA`) are
+  taken as not executed, and its Frozen store runs (`$005C1B10..$005C1BD4`). Where the store's
+  test leaves the unit unfrozen, the control is refused (user, 2026-11-21).
 - In CoM 1, each draw of Mystic Surge's grant loop (`com1:0x80DEF`) is taken to select Mystic
   Surge's own enchantment bit, so the loop grants nothing beyond it; an enchantment a draw could
   grant is stated by its own control. A Combat Summoned Demon's draw in the combat-summon loader
