@@ -35,7 +35,16 @@ This is the engine's behaviour, but these scripts pass layer 1 and then write th
 `OverlandEndTurn.CAS!NOMAGITEKSCI!+21 "IF (GetStat(U,AFPoison,1,1)<>100) THEN"`. If the calculated record differs from the
 base one at that point, the test reads the wrong value.
 
-## 4. Unbalanced brackets
+## 4. Aether Surge gives every unit mana, which makes Supreme Light apply to all of them
+
+Aether Surge adds 10 to the maximum MP of every friendly unit in combat, not only casters
+(`UnitCalc.CAS~"all friendly units gain +10 Max MP :"`).
+The engine's Supreme Light then runs, later in the same recalculation, and its test for "has mana"
+is maximum MP above 0 (`Reference docs/Caster binary/Units.RecalculateUnits.pas`, Supreme Light at
+`$005A714B`). So with both on one side, every unit of that side, casters or not, gets Supreme
+Light's bonuses. Is Aether Surge meant to give mana to units that have none?
+
+## 5. Unbalanced brackets
 
 Some conditions and statements miss a `)`. The interpreter reads an unclosed `(` as closed at the
 end of the statement (`Reference docs/Caster binary/F932.evidence.md`, 48 sites on the combat path), so
