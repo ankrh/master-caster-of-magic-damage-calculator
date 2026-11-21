@@ -24,9 +24,19 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
   2. CONVENTION wizards: each stated wizard's `Retorts[k]`, `GlobalEnchantments[k]` and any other
      `WizardT` field are written into its record. Nothing else of a wizard is stated.
   2a. CONVENTION game data: the stated `GD.Maxwizards`, the highest player the wizard loops visit
-     (startup leaves 0), and each stated `GD.Events[k].startturn`, the turn event k began (0, none
-     under way, after startup), are written. Nothing else of `GameDataType` is stated but
-     "difficulty" (step 10).
+     (startup leaves 0), each stated `GD.Events[k].startturn`, the turn event k began (0, none
+     under way, after startup), each stated `GD.options[k]`, the game option a script's
+     `SCORINGOPTION(k)` reads (F929 T8; 0 after startup), `GD.Climate`, which `CLIMATE()` reads, and
+     `GD.CurrentTurn`, which `BASETURN()` and `OVERLANDTURN()` read (F929 T3, T6, T7; 0 after
+     startup), are written. Nothing else of `GameDataType` is stated but "difficulty" (step 10).
+  2b. CONVENTION master variables (CLAUDE.md, Rulings: in Warlord the master variables a script
+     reads hold what their writers left in the sequence the Rulings state): `MASTER.CAS` defines
+     each at startup (`TACTICALCOMBAT`, `COMBATTURN`, `COMBATACTIVESIDE`, `SNEAKATTACK`, the terrain
+     flags and the global counts 0, as the game's load leaves them); each stated "master" value is
+     written to its level-0 variable, and in Warlord `OVERLANDACTIVEPLAYER` is the strategic
+     attacker, the combat's "attacker", unless stated (a Warlord spec without "combat" states it).
+     A count the Rulings derive from the holders (`ETERNALNIGHTCOUNT`, `ICEAGECOUNT`) is stated,
+     not derived from "wizards".
   3. CONVENTION map: the map is the zeroed one startup leaves, every tile `LandType` 0, ocean
      (`SharedConstants.pas` `LTOCean`), on which `@Game@Checkfordrowning` ($5F298C, run by
      `SpellEffect`) drowns a unit. Each stated tile's `LandType`, and `LTGrassland` (4) on every
@@ -104,10 +114,11 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      true. The condition is evaluated as written (`@Scripts@EvaluateBoolean` $58347C, the `IF`
      handler's) and its result replaced by 1 on return; the script's other reads are untouched,
      and every later test of tactical combat reads the `TACTICALCOMBAT` switch the script raises.
-     A script with no such test runs unchanged; a test found other than once halts.
- 10. The half-turns before the click (CLAUDE.md, Rulings: in CoM2 the half-turns are made by
-     `CombatEndTurn`): player 0's, then the other side's, then the click's, player 0's. Round 1
-     opens with the defender's half-turn and each `@Combat@CombatEndTurn` ($5BB9DC) starts the
+     A script with no such test runs unchanged; a test found other than once halts. Warlord's
+     outcomes hashed from the turn, the combat tile and the unit's index are *Warlord scripts*'.
+ 10. The half-turns before the click (CLAUDE.md, Rulings: in CoM2 and Warlord the half-turns are
+     made by `CombatEndTurn`): player 0's, then the other side's, then the click's, player 0's.
+     Round 1 opens with the defender's half-turn and each `@Combat@CombatEndTurn` ($5BB9DC) starts the
      other side's (`F459.8.evidence.md`), so with player 0 the attacker a first one starts its
      earlier half-turn, and with player 0 the defender round 1's is it; two more start the other
      side's and the click's. Each `CombatEndTurn` is followed by the `@Combat@CETProcess`
@@ -141,9 +152,9 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      half-turns, each in spec order: in player 0's earlier half-turn those player 0 casts on a
      unit of its own (a globals-frame combat enchantment states a target of its caster's side);
      in the other side's those its players cast; and in the click's those player 0 casts on
-     another player's unit. Warlord: which half-turn holds the click is undecided (`TASKS.md`
-     F920), so no `CombatEndTurn` or `CETProcess` is run; the stated squares and enchantments and
-     the combat requests, in that half-turn order, follow entry directly.
+     another player's unit. In Warlord each `CombatEndTurn` runs `CombatEndTurn.CAS` before its
+     reset of the side whose turn starts (`$5BBABF`, CLAUDE.md, Rulings), under the conventions of
+     *Warlord scripts*.
  11. Combat requests, each: `TargetIndex` (`[$70802C]^`) is the target and the casting player
      `[$7084BC]^` the caster wizard (`@Spells@MainCaster` $5C328C returns it when nonnegative);
      CONVENTION `SpellHadEffect^` is cleared, as `@Spells@InitializeCombatSpellcasting` does at
@@ -207,7 +218,49 @@ passes. Warlord's `EnterCombat.CAS` draws none. Warlord's first-turn combat-map 
 terrain switch the script raises from its `GETTERRAIN`/`CLIMATE` reads is set (a hill, volcano,
 chaos node, river, wet, frozen or corrupted combat tile); such a draw takes the combat's "draws".
 `GETTERRAIN` does not read the `LandType` step 3 writes (a stated hill tile's `T=LTHill` test is
-false), so no stated map raises them.
+false), so no stated map raises them; a stated wet or frozen "Climate" does. Warlord's
+`CombatEndTurn.CAS` draws are *Warlord scripts*'.
+
+Warlord scripts. The `.CAS` files are the game's own, loaded by `GameInitialize`; a spec's
+"scripts" replaces some before the load (below). Before a run relies on a script's lines,
+`Loadscript`'s compaction (`tools/caster_scripts.py`) of the file it loaded is checked to be the
+text it loaded, and the running script's position (`[$1A6CFB10 + 4*level]`, in the script
+`[$1A6CFA04]`) is read as a line of that file. The sites are named by CAS citations
+(`CET_DRAWS`, `EC_FORCED`, `EC_HASHES`, `EC_UNREACHABLE`), resolved against the shipped files;
+a script set keeps every line where it was, so they hold for a cut script too.
+  - CLAUDE.md, Rulings: each `CombatEndTurn`'s `CombatEndTurn.CAS` run (`MODDING.INI`
+    `CombatEndTurn`, `[$7086A8]^`) executes no `DEALCOMBATDAMAGE` and no `COMBATHEAL`: the arm's
+    `@Combat@Dealdamage` call ($58B4FC, two pushed arguments) or `@Combat@Combatheal` call
+    ($58C7BA, one) is skipped, its arguments popped, and the arm runs on to the statement loop
+    ($58B501, $58C7BF); the arguments, the `RND`s among them, are evaluated as written.
+  - CLAUDE.md, Rulings: each `RND` draw of that run (`@System@Random` returning to the `RND` arm,
+    $5840AD) is answered on its line by `CET_DRAWS`, with the face that stores nothing; each
+    entry gives why. Freezing Rain's `FREEZE=RND(2)` takes the unit's `BaseUnits`
+    `EnchantmentFlags[EncFrozen]`, the value its next statement rewrites, and halts where that is
+    neither 0 nor 1. A line the table does not settle, and an `RND` the shipped script holds on a
+    line it does not cover, halts.
+  - CLAUDE.md, Rulings: `EnterCombat.CAS`'s outcomes hashed from the turn, the combat tile and the
+    unit's index are stated. The storm's tests, and the `IF (RE<CONFUSE)` and `IF (RE<STOP)` of
+    Great Unbinding's Confusion and Time Stop's Stasis (`EC_FORCED`), are evaluated as written
+    and their results replaced by 0 on return (`EvaluateBoolean`, as above): the storm's Hurricane
+    is stated by the Hurricane holders, and the Confusion and the Stasis are not drawn. Each other
+    hash (`EC_HASHES`) is the spec's "hashes" value, written in place of the value its assignment
+    computed (the assignment arm's `SetNumVar(name, a, b, lv)`, $58A7D4, receives `a` = the value,
+    `b` = 1), so the script's own tests read it; a per-unit hash is stated by the unit index of
+    the loop's `U`. An assignment reached with no value stated, or a value the expression cannot
+    take, halts. The strategic-combat Death Reckoning blocks (`EC_UNREACHABLE`) halt if reached.
+    A hash the shipped script reads on a line no table covers halts.
+  - "scripts", {file: "empty" | {"keep": [extent, ...]}} (Warlord only): the script set the run
+    uses, so a partial port can be compared with the game. Each named file is replaced in the
+    virtual install before startup (`caster_machine.game_files`; the machine of each set is
+    booted once and cached): "empty" by a file of no bytes, "keep" by the file with every other
+    line cut. An extent is [first, last] (1-based lines), a label name (its line to the line
+    before the next label) or "(head)". A cut line keeps only its comment characters, so lines
+    and `Loadscript`'s states stay where they were, and it executes nothing: control flows through
+    it to the next kept line, and a label on it is not registered. The kept lines' own control
+    flow is the script's: a run of cut lines that closes a `{`, `FOR` or `LOOP` it does not open,
+    or leaves one open, halts, and so does a kept `GOTO` whose label's line is cut (keep a label's
+    line alone to keep a jump to it). `tools/caster_scripts.py` states the cut exactly.
 
 A halted run (a Delphi range or overflow error, an unimplemented import, an unanswered draw)
 reports its message and the call chain instead of records.
@@ -215,7 +268,8 @@ reports its message and the call chain instead of records.
 Usage:
     python tools/caster_oracle.py --version com2_1.05.11|com2_warlord_1.5.12.9 spec.json|- [--all-fields]
 
-A JSON list of specs runs as a batch; each spec starts from the same post-startup machine.
+A JSON list of specs runs as a batch; each spec starts from the post-startup machine of its script
+set.
 
 Spec (JSON; integers may be "0x.." strings; enchantment, retort and spell ids are the
 executable's, which are the INI and MASTER.CAS numbers):
@@ -229,7 +283,11 @@ executable's, which are the INI and MASTER.CAS numbers):
                 "record": {"experience": 120, "level": 3, "OverlandEnchantmentFlags": {"40": 1}},
                 "square": [3, 4], "click_record": {"Totaldamage": 2}}],
      "difficulty": 3,
-     "game": {"Maxwizards": 3, "Events[5].startturn": 1},
+     "game": {"Maxwizards": 3, "Events[5].startturn": 1, "options[36]": 1, "Climate": 3,
+              "CurrentTurn": 1},
+     "master": {"OVERLANDACTIVEPLAYER": 0},
+     "scripts": {"EnterCombat.CAS": "empty", "UnitCalcPre.CAS": {"keep": [[1, 81], [829, 1915]]}},
+     "hashes": {"dice": {"0": 95}, "souls_chaos": 1},
      "combat": {"attacker": 0, "defender": 1, "plane": 1, "x": 10, "y": 10,
                 "enchantments": {"attacker": {"8": 1}, "defender": {}},
                 "wall_states": {"1": 2}, "draws": [1]},
@@ -241,7 +299,10 @@ A unit index is its position in "units"; its slot is reported. A type name must 
 "owner" and "race" are required; its tile defaults to the combat tile, else to the first unit's;
 "buildings" maps a building id (1..Maxbuildings) to its state, "enchantments" a city enchantment
 id (1..100) to its owning player, "fields" any other `caster_record_layout.CITYT` field to its
-value. "game" names `Maxwizards` (0..13) and `Events[k].startturn` (k in 1..100). "square" and "click_record" need "combat"; "click_record" is a
+value. "game" names `Maxwizards` (0..13), `Events[k].startturn` (k in 1..100), `options[k]` (k in
+1..100, a byte), `Climate` (a byte) and `CurrentTurn`. "master" names a `MASTER.CAS` variable.
+"hashes" names an `EC_HASHES` outcome: a number, or {unit index: number} for one that depends on
+the unit. "square" and "click_record" need "combat"; "click_record" is a
 "record" written at step 12. A "destroyed_web" request states, after a Web cast that left the
 target a web, what `CombatEndTurn`'s web burn leaves once the web is destroyed ($5BC48A..$5BC5D2;
 the calculator's convention for its Webbed control, `state_destroyed_web`,
@@ -262,17 +323,20 @@ Without --all-fields, "base" shows only the fields that differ from "calculated"
 Requires: pip install unicorn pefile capstone (measured with unicorn 2.1.4).
 """
 import argparse
+import hashlib
 import json
 import os
 import re
 import struct
 import sys
 
-from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EBP, UC_X86_REG_ESP, UC_X86_REG_EIP
+from unicorn.x86_const import (UC_X86_REG_EAX, UC_X86_REG_EBP, UC_X86_REG_ECX, UC_X86_REG_EDX,
+                               UC_X86_REG_ESP, UC_X86_REG_EIP)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import caster_machine  # noqa: E402
 import caster_record_layout as layout  # noqa: E402
+import caster_scripts as cs  # noqa: E402
 
 VERSIONS = sorted(caster_machine.FILE_SETS)
 WARLORD = 'com2_warlord_1.5.12.9'
@@ -318,6 +382,10 @@ GD_EVENTS = layout.GAMEDATA_COMPILED['Events']             # `Events[1..100]`, `
 EVENT_STRIDE = layout.COMPILED_SIZES['Event']
 EVENTS = 100
 EVENT_FIELD = re.compile(r'Events\[(\d+)\]\.startturn')
+GD_OPTIONS = layout.GAMEDATA_COMPILED['options']           # `options[1..100]`, a byte each
+OPTION_FIELD = re.compile(r'options\[(\d+)\]')
+GD_CLIMATE = layout.GAMEDATA_COMPILED['Climate']           # a byte
+GD_CURRENT_TURN = layout.GAMEDATA_COMPILED['CurrentTurn']  # a dword
 
 # The combat state `CD` (`[$70969C]^`) fields steps 9 and 10 read (`F459.8.evidence.md`,
 # `F459.10.evidence.md`), and `GD.Difficulty`, GD+0, a byte (`$5BD6EF`).
@@ -389,6 +457,110 @@ EVALUATE_BOOLEAN_RESULT = 0x5834CB
 # of whether the battle is tactical.
 TACTICAL_TEST = b'(SCORINGOPTION(SStrategicCombat)=0) %AND ( (A=0) %OR (D=0) ) THEN'
 
+# Warlord's `EnterCombat.CAS` and `CombatEndTurn.CAS` (the module docstring, *Warlord scripts*).
+P_COMBAT_END_TURN = 0x7086A8   # the CombatEndTurn script's name (MODDING.INI), RunScript at $5BBABF
+RND_RETURN = 0x5840AD          # `EvaluateExpression`'s `RND` arm, after `Random` at $5840A8 (F929 T1)
+# The `DEALCOMBATDAMAGE` arm's `Dealdamage` call, two arguments pushed (F930 T2), and the
+# `COMBATHEAL` arm's `Combatheal` call, one (F930 T5); each arm then jumps to the statement loop.
+DEALCOMBATDAMAGE_CALL, DEALCOMBATDAMAGE_NEXT, DEALCOMBATDAMAGE_ARGS = 0x58B4FC, 0x58B501, 8
+COMBATHEAL_CALL, COMBATHEAL_NEXT, COMBATHEAL_ARGS = 0x58C7BA, 0x58C7BF, 4
+ASSIGNMENT_RETURN = 0x58A7D9   # the assignment arm's `SetNumVar(name, a, b, lv)` at $58A7D4 (F854.3d T6)
+SET_NUM_VAR = 0x589820         # `@Scripts@SetNumVar`: name eax, a edx, b ecx
+MASTER_LEVEL = 0               # MASTER.CAS's variables (`F854.3d.evidence.md`: varc 742, all Lv 0)
+MAX_OPTIONS = 100              # `GD.options[1..100]`, a byte each (F929 T8)
+
+# `CombatEndTurn.CAS`'s draws, each answered so that it stores nothing (CLAUDE.md, Rulings: "Each of
+# its `RND` draws is taken to store nothing"): the cited lines, the face, and why that face stores
+# nothing. A range names every line of it that holds an `RND`, each of which must hold `form`.
+FROZEN = 'frozen'
+CET_DRAWS = [
+    ('CombatEndTurn.CAS~"MAZELUCK=RND(4);"', 1, None,
+     'MAZELUCK is read by the Fairy Maze clear, `IF (MAZELUCK=3)`, and set, `IF (MAZELUCK>0) THEN '
+     '{ GOTO`: face 1 makes neither store'),
+    ('CombatEndTurn.CAS!NOTABULARASA!-134..-3 "IF (RND(3)=0)" "IF (RND(3)=0)"', 1,
+     'IF (RND(3)=0) THEN { SETCOMBATGLOBAL(W,',
+     'each Tabula Rasa clear is made on face 0 only'),
+    ('CombatEndTurn.CAS!NOTTOUCHLAVA!-17 "PERCENT=(RND(100));"', 99, None,
+     'a lava attack roll: face 99 misses (`< (HIT+1)`, HIT 60), and the damage is not dealt'),
+    ('CombatEndTurn.CAS!NOTTOUCHLAVA!-7 "PERCENT=(RND(100));"', 0, None,
+     'a lava defense roll, reached only after a hit: face 0 blocks, and the damage is not dealt'),
+    ('CombatEndTurn.CAS!NOTTRAPTILE!-64 "PERCENT=(RND(100));"', 99, None,
+     "an attacker's trap attack roll: face 99 misses, so DAMAGE stays 0 and the trap's Trapped "
+     'and Enabler stores, under `IF (DAMAGE>0)`, are not made'),
+    ('CombatEndTurn.CAS!NOTTRAPTILE!-54 "PERCENT=(RND(100));"', 0, None,
+     "an attacker's trap defense roll, reached only after a hit: face 0 blocks"),
+    ('CombatEndTurn.CAS!NOTTRAPTILE!-26 "PERCENT=(RND(100));"', 99, None,
+     "a defender's trap attack roll: face 99 misses, as for the attacker's"),
+    ('CombatEndTurn.CAS!NOTTRAPTILE!-16 "PERCENT=(RND(100));"', 0, None,
+     "a defender's trap defense roll: face 0 blocks"),
+    ('CombatEndTurn.CAS~"RADIATE=1+RND(10);"', 0, None,
+     'the corruption roll feeds only a `GOTO` and the damage, which is not dealt: no face stores'),
+    ('CombatEndTurn.CAS!NOFREEZINGRAIN!-25 "PERCENT=(RND(100));"', 99, None,
+     'a Freezing Rain attack roll: face 99 misses, and the damage is not dealt'),
+    ('CombatEndTurn.CAS!NOFREEZINGRAIN!-15 "PERCENT=(RND(100));"', 0, None,
+     'a Freezing Rain defense roll, reached only after a hit: face 0 blocks'),
+    ('CombatEndTurn.CAS~"FREEZE=RND(2);"', FROZEN, None,
+     "Freezing Rain's Frozen: `SETENCHANTMENTFLAG(U,EncFrozen,1,FREEZE)` writes `ord(FREEZE <> 0)` "
+     "to the unit's `BaseUnits` flag (F854.3a E20), so the face is the flag's value, 0 or 1"),
+    ('CombatEndTurn.CAS~"DDAMAGE=RND(4)+1;"', 0, None,
+     "Death Reckoning's undead damage, which is not dealt: no face stores"),
+    ('CombatEndTurn.CAS~"IF ( RND(100) < 13 )"', 99, None,
+     "Death Reckoning's Soul Flay or Weakness is stored below 13: face 99 stores neither"),
+    ('CombatEndTurn.CAS~"%AND ((RND(5))>2)"', 0, None, "the sorcery node's swamp to grass: above 2"),
+    ('CombatEndTurn.CAS~"%AND ((RND(5))>0)"', 0, None, "the sorcery node's centre to swamp: above 0"),
+    ('CombatEndTurn.CAS~"%AND ((RND(5))=0)"', 4, None, "the sorcery node's swamp to centre: 0"),
+    ('CombatEndTurn.CAS~"%AND ((RND(5))<2)"', 4, None, "the sorcery node's grass to swamp: below 2"),
+]
+
+# `EnterCombat.CAS`'s outcomes hashed from the turn, the combat tile and the unit's index (CLAUDE.md,
+# Rulings: stated as the random-outcome Ruling states a draw). Forced: the hash's assignment and
+# its tests, each test taken as false, so that the outcome stores nothing; and why.
+EC_FORCED = [
+    ('EnterCombat.CAS~"STORM=100 * %F("',
+     'EnterCombat.CAS!NOWETMODIFY!-19..-6 "IF (STORM<20) THEN {" "IF (STORM<2) THEN {"',
+     "the storm stores nothing: its Hurricane is stated by the Hurricane holders (CLAUDE.md, "
+     "Rulings), and its Call Lightning, which Warlord does not offer, by no control"),
+    ('EnterCombat.CAS!NOGREATUNBINDING!-8 "CONFUSE=4+%I(10*%F(TILESUM*U/10));"',
+     'EnterCombat.CAS!NOGREATUNBINDING!-4 "IF (RE<CONFUSE) THEN {"',
+     "Great Unbinding's Confusion is taken as not drawn (CLAUDE.md, Rulings)"),
+    ('EnterCombat.CAS!NOGREATUNBINDINGLAIR!-8 "CONFUSE=4+%I(10*%F(TILESUM*U/10));"',
+     'EnterCombat.CAS!NOGREATUNBINDINGLAIR!-4 "IF (RE<CONFUSE) THEN {"',
+     "Great Unbinding's Confusion in a lair, likewise"),
+    ('EnterCombat.CAS~"STOP=7+%I(10*%F(TILESUM*U/10));"', 'EnterCombat.CAS~"IF (RE<STOP) THEN {"',
+     "Time Stop's Stasis is taken as not drawn (CLAUDE.md, Rulings)"),
+]
+# Stated: the spec's "hashes" names each outcome's value, which replaces what the assignment
+# computed; the script's own tests then read it. (name, the assignment, its variable, the values
+# the expression can take, whether it depends on the unit.)
+EC_HASHES = [
+    ('souls_chaos', 'EnterCombat.CAS!NOTSOULCHAOSNODE!-15 "CG=%R( 3 * %F( NODESUM/3 ) );"', 'CG',
+     (0, 2), False),
+    ('souls_nature', 'EnterCombat.CAS!NOTSOULNATURENODE!-11 "CG=%R( 2 * %F( NODESUM/2 ) );"',
+     'CG', (0, 1), False),
+    ('souls_sorcery', 'EnterCombat.CAS!NOTSOULSORCERYNODE!-15 "CG=%R( 3 * %F( NODESUM/3 ) );"',
+     'CG', (0, 2), False),
+    ('dice', 'EnterCombat.CAS!GODSARENOTGAMBLERS!-18 "DICE=%I(100*%F(TILESUM*U/100));"', 'DICE',
+     (0, 99), True),
+    ('witch', 'EnterCombat.CAS~"LUCK=%I((100/4)*%F(TILESUM*U/100));"', 'LUCK', (0, 24), True),
+    ('moon', 'EnterCombat.CAS~"LUCK=%I((100/8)*%F(TILESUM*U/100));"', 'LUCK', (0, 12), True),
+    ('chessboard_cg', 'EnterCombat.CAS~"CG=%I((100/7)*%F(TILESUM*U/100));"', 'CG', (0, 14), True),
+    ('chessboard_buff', 'EnterCombat.CAS~"BUFF=%I((100/25)*%F(TILESUM*U/100));"', 'BUFF', (0, 3),
+     True),
+    ('node_buff', 'EnterCombat.CAS~"BUFF=%I((100/25)*%F(NODESUM*U/100));"', 'BUFF', (0, 3), True),
+    ('dice_lair', 'EnterCombat.CAS!GODSARENOTGAMBLERSLAIR!-18 "DICE=%I(100*%F(TILESUM*U/100));"',
+     'DICE', (0, 99), True),
+]
+# Unreachable: the strategic-combat Death Reckoning blocks, behind `IF (TACTICALCOMBAT>0)`, which
+# the tactical-combat Ruling makes true; a test or an assignment in them halts.
+EC_UNREACHABLE = [
+    'EnterCombat.CAS!NOTSTRATEGICCOMBAT!-50..-2 "IF (HASGLOBAL(OPPONENT,GEDeathReckoning)=0)" '
+    '"!NODEATHRECKONING!"',
+    'EnterCombat.CAS!NOTSTRATEGICCOMBATLAIR!-50..-2 "IF (HASGLOBAL(OPPONENT,GEDeathReckoning)=0)" '
+    '"!NODEATHRECKONINGLAIR!"',
+]
+HASH_WORDS = re.compile(r'\b(?:TILESUM|NODESUM|STORM)\b')
+HASH_DEFINITIONS = re.compile(r'^\s*(?:TILESUM|NODESUM)=|^\s*DEBUGLOG\b')
+
 UNIT_FIELDS = {n: (o, s, c) for n, o, s, c in layout.flatten(layout.UNITT)}
 WIZARD_FIELDS = {n: (o, s, c) for n, o, s, c in layout.wizard_flat()}
 CITY_FIELDS = {n: (o, s, c) for n, o, s, c in layout.flatten(layout.CITYT)}
@@ -396,6 +568,108 @@ CITY_FIELDS = {n: (o, s, c) for n, o, s, c in layout.flatten(layout.CITYT)}
 
 def num(v):
     return int(v, 0) if isinstance(v, str) else int(v)
+
+
+def signed32(v):
+    return struct.unpack('<i', struct.pack('<I', v & 0xFFFFFFFF))[0]
+
+
+# Warlord's scripts (the module docstring, *Warlord scripts*) --------------------------------------
+
+_SITES = {}
+
+
+def warlord_sites():
+    """The site tables resolved to lines of the shipped scripts, checked to cover every `RND` of
+    `CombatEndTurn.CAS` and every read of a hash in `EnterCombat.CAS`."""
+    if _SITES:
+        return _SITES
+    lines = lambda c: range(cs.resolve(c)[0], cs.resolve(c)[1] + 1)  # noqa: E731
+    cet_code = cs.Script('CombatEndTurn.CAS', cs.shipped('CombatEndTurn.CAS'))
+    code = cs.code_by_line(cet_code, True)
+    draws = {}
+    for citation, face, form, why in CET_DRAWS:
+        for line in lines(citation):
+            if 'RND(' not in code[line - 1]:
+                continue
+            if form and form not in ' '.join(code[line - 1].split()):
+                raise SystemExit(f'{citation}: line {line} does not hold "{form}"')
+            draws[line] = (face, citation, why)
+    for line, text in enumerate(code, 1):
+        if text.count('RND(') != (1 if line in draws else 0):
+            raise SystemExit(f'CombatEndTurn.CAS line {line}: an RND site the oracle does not settle')
+    ec_code = cs.code_by_line(cs.Script('EnterCombat.CAS', cs.shipped('EnterCombat.CAS')), True)
+    forced, hashes, unreachable, covered = {}, {}, {}, set()
+    for assignment, tests, why in EC_FORCED:
+        covered.update(lines(assignment))
+        for line in lines(tests):
+            if re.search(r'\bIF\b', ec_code[line - 1]):
+                forced[line] = (tests, why)
+                covered.add(line)
+    for name, citation, var, values, per_unit in EC_HASHES:
+        line = cs.resolve(citation)[0]
+        hashes[line] = (name, var, values, per_unit, citation)
+        covered.add(line)
+    for citation in EC_UNREACHABLE:
+        for line in lines(citation):
+            unreachable[line] = citation
+            covered.add(line)
+    for line, text in enumerate(ec_code, 1):
+        if HASH_WORDS.search(text) and not HASH_DEFINITIONS.search(text) and line not in covered:
+            raise SystemExit(f'EnterCombat.CAS line {line}: a hashed outcome the oracle does not '
+                             'settle')
+    _SITES.update(draws=draws, forced=forced, hashes=hashes, unreachable=unreachable)
+    return _SITES
+
+
+class LoadedScript:
+    """A script the game loaded: its record index and the model of the file it loaded."""
+
+    def __init__(self, m, cell):
+        self.name = caster_machine.wstr(m, m.u32(m.u32(cell)))
+        rec = m.u32(P_SCRIPTS)
+        found = [j for j in range(1, m.i32(m.u32(P_SCRIPT_COUNT)) + 1)
+                 if raw_script_name(m, rec, j) == self.name]
+        if len(found) != 1:
+            raise SystemExit(f'{len(found)} loaded scripts are named {self.name!r}')
+        self.index = found[0]
+        src = m.win.files[caster_machine.resolve('\\'.join((caster_machine.GAME_DIR, 'data',
+                                                            self.name + '.cas')))]
+        self.model = cs.Script(self.name, src)
+        base = rec + (self.index - 1) * SCRIPT_STRIDE
+        if self.model.text != m.read(m.u32(base + 0x54), m.i32(base + 0x58)):
+            raise SystemExit(f'{self.name}: the compaction model is not the text Loadscript loaded')
+
+    def line(self, m):
+        """The file line the running script's position is on, where this script runs."""
+        if m.i32(CURRENT_SCRIPT) != self.index:
+            return None
+        return self.model.line_at(m.i32(SCRIPT_POSITION + 4 * m.i32(SCRIPT_LEVEL)))
+
+
+def raw_script_name(m, rec, j):
+    raw = m.read(rec + (j - 1) * SCRIPT_STRIDE, 32)
+    return raw[1:1 + raw[0]].decode('latin-1')
+
+
+def warlord_scripts(m):
+    warlord_sites()
+    return {'EnterCombat': LoadedScript(m, P_ENTER_COMBAT),
+            'CombatEndTurn': LoadedScript(m, P_COMBAT_END_TURN)}
+
+
+def script_key(scripts):
+    """A script set's identity: each replaced file's name and digest."""
+    return tuple(sorted((n, hashlib.sha256(b).hexdigest()) for n, b in (scripts or {}).items()))
+
+
+def spec_scripts(spec, version):
+    """The spec's "scripts" (`tools/caster_scripts.py`), which only Warlord states."""
+    if not spec.get('scripts'):
+        return {}
+    if version != WARLORD:
+        raise SystemExit(f'"scripts" states a Warlord script set, not one of {version}')
+    return cs.script_set(spec)
 
 
 def check_tile(t, what):
@@ -453,6 +727,7 @@ class Oracle:
     def __init__(self, m, version):
         self.m = m
         self.version = version
+        self.scripts = warlord_scripts(m) if version == WARLORD else {}
         self.gd = m.u32(GD)
         self.trace = []
         self.cast = None
@@ -469,6 +744,7 @@ class Oracle:
                                               self.immunitycheck_true)
         self.spec_hooks = []
         self.slots_by_index = {}
+        self.cet = None             # the CombatEndTurn script, while a `CombatEndTurn` runs
 
     # globals
     def g(self, pointer):
@@ -555,6 +831,7 @@ class Oracle:
         site = m.sym.name(ret)
         in_roll = self.resistance_roll[0] <= ret < self.resistance_roll[1]
         cast, value, why = self.cast, None, ''
+        cet_line = self.cet.line(m) if self.cet and ret == RND_RETURN else None
         if cast is not None:
             stated, log, whose = cast['_draws'], cast['draws'], 'the request'
             if in_roll:
@@ -562,7 +839,12 @@ class Oracle:
         elif self.passes is not None:
             stated, log, whose = self.passes, self.combat_draws, 'the combat'
             ebp = uc.reg_read(UC_X86_REG_EBP)
-            if in_roll and m.u32(ebp + 4) == TERROR_ROLL_RETURN:
+            if cet_line is not None:
+                value, why = self.cet_draw(cet_line, rng)
+                if value is None:
+                    uc.emu_stop()
+                    return
+            elif in_roll and m.u32(ebp + 4) == TERROR_ROLL_RETURN:
                 value, why = 0, ' (Terror roll resisted)'
             elif ret == CALLLIG_RETURN:
                 value, why = 0, ' (Callligcounter)'
@@ -592,6 +874,127 @@ class Oracle:
         uc.reg_write(UC_X86_REG_ESP, esp + 4)
         uc.reg_write(UC_X86_REG_EIP, ret)
 
+    # Warlord's scripts (the module docstring, *Warlord scripts*)
+    def cet_draw(self, line, rng):
+        """The face of the `CombatEndTurn.CAS` draw on `line` that stores nothing, and its note;
+        (None, '') after setting the halt where none is settled."""
+        m = self.m
+        site = _SITES['draws'].get(line)
+        if site is None:
+            m.halt = f'CombatEndTurn.CAS line {line}: an RND the oracle does not settle'
+            return None, ''
+        face, citation, _why = site
+        if face == FROZEN:
+            level = m.i32(SCRIPT_LEVEL)
+            u = cs.int_var(m, 'U', level)
+            flag = cs.int_var(m, 'EncFrozen', MASTER_LEVEL)
+            face = read_field(m, self.base(u), 'EnchantmentFlags').get(flag, 0)
+            if face not in (0, 1):
+                m.halt = (f'{citation}: unit {u} holds EnchantmentFlags[{flag}] = {face}, which no '
+                          'face of RND(2) leaves unchanged')
+                return None, ''
+        if not 0 <= face < rng:
+            m.halt = f'{citation}: face {face} is outside RND({rng})'
+            return None, ''
+        return face, f' (RULING CombatEndTurn.CAS line {line}, stores nothing: {citation})'
+
+    def script_statement_skipped(self, what, next_eip, args):
+        """A hook skipping the `DEALCOMBATDAMAGE` or `COMBATHEAL` statement's call while
+        `CombatEndTurn.CAS` runs it (CLAUDE.md, Rulings: taken as not executed)."""
+        def hook(uc, addr, size, user):
+            line = self.cet.line(self.m) if self.cet else None
+            if line is None:
+                return
+            self.trace.append(f'RULING CombatEndTurn.CAS line {line}: {what}(unit '
+                              f'{uc.reg_read(UC_X86_REG_EAX)}, {signed32(uc.reg_read(UC_X86_REG_EDX))}, '
+                              f'...) not executed')
+            uc.reg_write(UC_X86_REG_ESP, uc.reg_read(UC_X86_REG_ESP) + args)
+            uc.reg_write(UC_X86_REG_EIP, next_eip)
+        return hook
+
+    def enter_combat_sites(self):
+        """The hooks of `EnterCombat.CAS`'s hashed outcomes (EC_FORCED, EC_HASHES,
+        EC_UNREACHABLE), for the run of combat entry."""
+        m, ec = self.m, self.scripts['EnterCombat']
+        sites, pending = _SITES, []
+        stated = self.spec.get('hashes') or {}
+
+        def unreachable(uc, line):
+            m.halt = (f'{sites["unreachable"][line]} (line {line}) was reached, which the '
+                      'tactical-combat Ruling makes unreachable')
+            uc.emu_stop()
+
+        def entry(uc, addr, size, user):
+            line = ec.line(m)
+            if line in sites['unreachable']:
+                unreachable(uc, line)
+            pending.append(sites['forced'].get(line) and line)
+
+        def result(uc, addr, size, user):
+            line = pending.pop()
+            if line:
+                eax = uc.reg_read(UC_X86_REG_EAX)
+                uc.reg_write(UC_X86_REG_EAX, eax & ~0xFF)
+                self.trace.append(f'RULING EnterCombat.CAS line {line}: evaluated {eax & 0xFF}, '
+                                  f'taken as 0: {sites["forced"][line][1]}')
+
+        def assignment(uc, addr, size, user):
+            if m.u32(uc.reg_read(UC_X86_REG_ESP)) != ASSIGNMENT_RETURN:
+                return
+            line = ec.line(m)
+            if line in sites['unreachable']:
+                unreachable(uc, line)
+                return
+            site = sites['hashes'].get(line)
+            if site is None:
+                return
+            name, var, (lo, hi), per_unit, citation = site
+            raw = m.read(uc.reg_read(UC_X86_REG_EAX), 32)
+            if raw[1:1 + raw[0]].decode('latin-1').upper() != var:
+                return
+            computed = (signed32(uc.reg_read(UC_X86_REG_EDX)), signed32(uc.reg_read(UC_X86_REG_ECX)))
+            value, whose = stated.get(name), ''
+            if isinstance(value, dict) and not per_unit:
+                m.halt = f'hashes: "{name}" does not depend on the unit; state a number'
+                uc.emu_stop()
+                return
+            if isinstance(value, dict):
+                slot = cs.int_var(m, 'U', m.i32(SCRIPT_LEVEL))
+                index = {s: k for k, s in self.slots_by_index.items()}.get(slot)
+                whose = f' for unit {index} (slot {slot})'
+                value = {num(k): v for k, v in value.items()}.get(index)
+            if value is None:
+                m.halt = f'hashes: {citation} (line {line}) is reached{whose}; state "{name}"'
+                uc.emu_stop()
+                return
+            value = num(value)
+            if not lo <= value <= hi:
+                m.halt = f'hashes: "{name}" {value}{whose} is outside {lo}..{hi}'
+                uc.emu_stop()
+                return
+            uc.reg_write(UC_X86_REG_EDX, value & 0xFFFFFFFF)
+            uc.reg_write(UC_X86_REG_ECX, 1)
+            self.trace.append(f'CONVENTION EnterCombat.CAS line {line}: {var} := {value}{whose}, '
+                              f'stated (the game computed {computed[0]}/{computed[1]})')
+        return [m.hook_code(m.sym.addr('@Scripts@EvaluateBoolean'), entry),
+                m.hook_code(EVALUATE_BOOLEAN_RESULT, result),
+                m.hook_code(SET_NUM_VAR, assignment)]
+
+    def master(self, spec):
+        """Step 2b: the stated master variables, and Warlord's OVERLANDACTIVEPLAYER."""
+        stated = {k.upper(): num(v) for k, v in (spec.get('master') or {}).items()}
+        if self.version == WARLORD and 'OVERLANDACTIVEPLAYER' not in stated:
+            if not spec.get('combat'):
+                raise SystemExit('Warlord: OVERLANDACTIVEPLAYER is the strategic attacker\'s '
+                                 'player (CLAUDE.md, Rulings); without "combat", state it in "master"')
+            stated['OVERLANDACTIVEPLAYER'] = num(spec['combat']['attacker'])
+        for name, v in stated.items():
+            if not cs.find_var(self.m, name, MASTER_LEVEL):
+                raise SystemExit(f'master: MASTER.CAS defines no {name}')
+            cs.set_num_var(self.m, name, MASTER_LEVEL, v)
+        if stated:
+            self.trace.append(f'CONVENTION master variables {stated}')
+
     # steps
     def wizards(self, spec):
         for w, st in (spec or {}).items():
@@ -613,6 +1016,7 @@ class Oracle:
         for name, v in (st or {}).items():
             v = num(v)
             event = EVENT_FIELD.fullmatch(name)
+            option = OPTION_FIELD.fullmatch(name)
             if name == 'Maxwizards':
                 if not 0 <= v < WIZARDS:
                     raise SystemExit(f'game: Maxwizards {v} is outside 0..{WIZARDS - 1}')
@@ -620,9 +1024,16 @@ class Oracle:
             elif event and 1 <= int(event.group(1)) <= EVENTS:
                 self.m.w32(self.gd + GD_EVENTS + (int(event.group(1)) - 1) * EVENT_STRIDE,
                            v & 0xFFFFFFFF)
+            elif option and 1 <= int(option.group(1)) <= MAX_OPTIONS and 0 <= v <= 255:
+                self.m.write(self.gd + GD_OPTIONS + int(option.group(1)) - 1, bytes([v]))
+            elif name == 'Climate' and 0 <= v <= 255:
+                self.m.write(self.gd + GD_CLIMATE, bytes([v]))
+            elif name == 'CurrentTurn':
+                self.m.w32(self.gd + GD_CURRENT_TURN, v & 0xFFFFFFFF)
             else:
-                raise SystemExit(f'game: no field {name!r}; Maxwizards or Events[k].startturn, '
-                                 f'k in 1..{EVENTS}')
+                raise SystemExit(f'game: no field {name!r} = {v}; Maxwizards, Events[k].startturn '
+                                 f'(k in 1..{EVENTS}), options[k] (k in 1..{MAX_OPTIONS}, a byte), '
+                                 'Climate (a byte) or CurrentTurn')
         if st:
             self.trace.append(f'CONVENTION game data: {st}')
 
@@ -773,6 +1184,8 @@ class Oracle:
         hooks = [m.hook_code(sym.addr('@Combatterrain@GenerateCombatTerrain'),
                              lambda *a: setattr(self, 'native', True)),
                  m.hook_code(TERRAIN_RET, lambda *a: setattr(self, 'native', False))]
+        if self.scripts:
+            hooks += self.enter_combat_sites()
         self.passes = [num(v) for v in c.get('draws', [])]
         try:
             self.tactical_test(lambda: self.call('@Preparecombat@ContinueAttacking'))
@@ -816,7 +1229,13 @@ class Oracle:
         """One `CombatEndTurn` and its `CETProcess` phases (step 10)."""
         m = self.m
         self.passes = passes
-        dark_force = m.hook_code(DARK_FORCE_CALL, self.dark_force_not_dealt)
+        hooks = [m.hook_code(DARK_FORCE_CALL, self.dark_force_not_dealt)]
+        if self.scripts:
+            self.cet = self.scripts['CombatEndTurn']
+            hooks += [m.hook_code(DEALCOMBATDAMAGE_CALL, self.script_statement_skipped(
+                          'DEALCOMBATDAMAGE', DEALCOMBATDAMAGE_NEXT, DEALCOMBATDAMAGE_ARGS)),
+                      m.hook_code(COMBATHEAL_CALL, self.script_statement_skipped(
+                          'COMBATHEAL', COMBATHEAL_NEXT, COMBATHEAL_ARGS))]
         try:
             self.call('@Combat@CombatEndTurn')
             for _ in range(END_PHASE_CALLS):
@@ -853,8 +1272,10 @@ class Oracle:
             else:
                 raise SystemExit(f'CETProcess did not return to phase 0 in {END_PHASE_CALLS} calls')
         finally:
-            m.uc.hook_del(dark_force)
+            for h in hooks:
+                m.uc.hook_del(h)
             self.passes = None
+            self.cet = None
         self.trace.append(f'CD.Turn {self.cd(CD_TURN)}, attackerturn {self.cd(CD_ATTACKERTURN, 1)}')
 
     def dark_force_not_dealt(self, uc, addr, size, user):
@@ -1053,12 +1474,18 @@ class Oracle:
 
     def run(self, spec):
         self.spec = spec
+        if script_key(spec_scripts(spec, self.version)) != getattr(self.m, 'script_set', ()):
+            raise SystemExit('the machine was not booted with the spec\'s "scripts"')
+        unknown = set(spec.get('hashes') or {}) - ({h[0] for h in EC_HASHES} if self.scripts else set())
+        if unknown:
+            raise SystemExit(f'hashes: {self.version} has no outcome {sorted(unknown)}')
         if spec.get('received'):
             self.spec_hooks.append(self.m.hook_code(AURA_CLEARED, self.received))
         if spec.get('island'):
             self.spec_hooks.append(self.m.hook_code(PARTICIPATION_PASS, self.island))
         self.wizards(spec.get('wizards'))
         self.game(spec.get('game'))
+        self.master(spec)
         if spec.get('difficulty') is not None:
             d = num(spec['difficulty'])
             if d not in DIFFICULTIES:
@@ -1104,15 +1531,12 @@ class Oracle:
                 return 1
             return 0 if num(units[num(r['target'])].get('owner', 0)) == 0 else 2
 
-        # The `CombatEndTurn` calls before player 0's click, none for Warlord (TASKS.md F920).
-        warlord = self.version == WARLORD
-        if warlord:
-            self.trace.append('CONVENTION Warlord: no CombatEndTurn is run (TASKS.md F920)')
-        elif num(c['attacker']) == 0:
+        # The `CombatEndTurn` calls before player 0's click (step 10).
+        if num(c['attacker']) == 0:
             self.end_turn(passes)
         self.stated_combat_state(c, units, slots)
         for half in range(3):
-            if half and not warlord:
+            if half:
                 self.end_turn(passes)
             for k, r in enumerate(requests):
                 if r['stage'] == 'combat' and half_turn(r) == half:
@@ -1126,21 +1550,45 @@ class Oracle:
 SPT_NAMES = {}
 
 
-def machine(version):
-    """The post-startup machine of `version` and its snapshot, from which each spec starts."""
-    m, _cached = caster_machine.boot_cached(version)
+_STARTS = {}
+
+
+def machine(version, scripts=None):
+    """The post-startup machine of `version` with the script set `scripts` and its snapshot, from
+    which each spec starts; one per process for each set."""
+    key = (version, script_key(scripts))
+    if key in _STARTS:
+        return _STARTS[key]
+    m, _cached = caster_machine.boot_cached(version, scripts=scripts or None)
+    m.script_set = key[1]
     if not SPT_NAMES:
         for name, v in m.sym.consts.items():
             if name.startswith('@Sharedconstants@SPT'):
                 SPT_NAMES[struct.unpack('<i', struct.pack('<I', v))[0]] = name.split('@')[-1]
-    return m, m.snapshot()
+    _STARTS[key] = m, m.snapshot()
+    return _STARTS[key]
+
+
+def start_for(spec, version, start=None):
+    """`start` where its machine has the spec's script set, else `machine` of that set."""
+    scripts = spec_scripts(spec, version)
+    if start is not None and getattr(start[0], 'script_set', ()) == script_key(scripts):
+        return start
+    return machine(version, scripts)
 
 
 def run(spec, version, all_fields=False, start=None):
-    """One spec's result; `start` is `machine(version)`, restored first."""
-    m, snap = start or machine(version)
+    """One spec's result; `start` is `machine(version)`, restored first, where the spec states
+    no other script set."""
+    try:
+        m, snap = start_for(spec, version, start)
+    except SystemExit as err:
+        return {'version': version, 'protocol': [], 'casts': [], 'error': f'SystemExit: {err}'}
     m.restore(snap)
-    o = Oracle(m, version)
+    try:
+        o = Oracle(m, version)
+    except SystemExit as err:
+        return {'version': version, 'protocol': [], 'casts': [], 'error': f'SystemExit: {err}'}
     try:
         slots = o.run(spec)
     except (caster_machine.Halt, SystemExit) as err:

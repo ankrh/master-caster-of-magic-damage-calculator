@@ -1,4 +1,4 @@
-# INSTRUMENT: CoM2 1.05.11 unit records after a card's preparation, computed by Caster.exe itself: `caster_oracle.py`'s protocol with the further steps a card's preparation needs. Read by tools/caster_records_compare.js.
+# INSTRUMENT: CoM2 1.05.11 and Warlord 1.5.12.9 unit records after a card's preparation, computed by Caster.exe itself: `caster_oracle.py`'s protocol with the further steps a card's preparation needs. Read by tools/caster_records_compare.js.
 """`tools/caster_oracle.py`'s protocol, extended by the steps a card's preparation needs.
 
 It is a separate module, not an edit of `caster_oracle.py`, so that the attack oracle's result
@@ -104,10 +104,12 @@ True, so no unit drowns.
 Each cast record carries "request", the index of the spec request it is.
 
 Usage:
-    python tools/caster_preparation_oracle.py spec.json|-
-A JSON list of specs runs as a batch, each from the post-startup machine; the records are read as
+    python tools/caster_preparation_oracle.py [--version com2_1.05.11|com2_warlord_1.5.12.9] spec.json|-
+The version is CoM2's unless stated. A JSON list of specs runs as a batch, each from the
+post-startup machine of its script set (`caster_oracle.py`, "scripts"); the records are read as
 `caster_oracle.py --all-fields` reads them, the summoned unit's last.
 """
+import argparse
 import json
 import os
 import sys
@@ -118,7 +120,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import caster_machine  # noqa: E402
 import caster_oracle as co  # noqa: E402
 
-VERSION = 'com2_1.05.11'
+COM2 = 'com2_1.05.11'
 P_MAXUNITTYPES = 0x708AF8      # pointer to `Maxunittypes`, read by the loader at $628D88
 BUILD_CITY = 1
 COMBAT_CITY_WITH_BUILD_CITY = 2
@@ -464,10 +466,16 @@ class PreparationOracle(co.Oracle):
             self.recalculate(True)
 
 
-def run(spec, start):
-    m, snap = start
+def run(spec, start, version):
+    try:
+        m, snap = co.start_for(spec, version, start)
+    except SystemExit as err:
+        return {'protocol': [], 'casts': [], 'error': f'SystemExit: {err}'}
     m.restore(snap)
-    o = PreparationOracle(m, VERSION)
+    try:
+        o = PreparationOracle(m, version)
+    except SystemExit as err:
+        return {'protocol': [], 'casts': [], 'error': f'SystemExit: {err}'}
     slot0 = co.CITY_SLOT
     try:
         slots = o.run(spec)
@@ -492,11 +500,14 @@ def run(spec, start):
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else '-'
-    spec = json.load(sys.stdin if path == '-' else open(path))
+    ap = argparse.ArgumentParser()
+    ap.add_argument('spec', nargs='?', default='-')
+    ap.add_argument('--version', default=COM2, choices=co.VERSIONS)
+    a = ap.parse_args()
+    spec = json.load(sys.stdin if a.spec == '-' else open(a.spec))
     batch = spec if isinstance(spec, list) else [spec]
-    start = co.machine(VERSION)
-    results = [run(one, start) for one in batch]
+    start = co.machine(a.version)
+    results = [run(one, start, a.version) for one in batch]
     print(json.dumps(results if isinstance(spec, list) else results[0]))
 
 

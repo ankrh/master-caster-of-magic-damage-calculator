@@ -16,13 +16,18 @@ versioned sources (`FILE_SETS`), never the user's own game install:
     `Unit rosters/Warlord mod unit data/UNITS.INI`. A base file Warlord does not ship (such as
     `DISPEL.CAS`) is therefore served from the base set.
 
+A machine may be booted with a stated script set: named `.CAS` files of the install replaced by
+stated bytes before `GameInitialize` loads them (`game_files`' `scripts`), so the game itself
+loads the replacements (`tools/caster_scripts.py` makes them).
+
 Startup runs the program entry through `@Sysinit@@InitExe`, skipping the initialization of every
 `@Vcl@` unit at `@System@InitUnits`' call site (no window, device context or screen exists), then
 `@Init@GameInitialize`, which reads every INI and `.CAS` file the game loads. A machine after
 startup can be snapshotted and restored, so a run pays the startup once. `boot_cached` keeps the
 post-startup machine on disk, outside the repository: $CASTER_MACHINE_CACHE, else
 ~/.cache/caster-machine. An entry is keyed by the version, the executable's md5, this file and
-every file of the version's virtual install, so a change to any of them boots afresh.
+every file of the version's virtual install, replacements included, so a change to any of them
+boots afresh.
 
 Known limits: no structured exception dispatch (`RaiseException` halts), no threads, and a run
 that reaches GUI, sound or rendering code halts at its first import.
@@ -825,8 +830,9 @@ class Win:
         return 1, 1
 
 
-def game_files(version):
-    """The virtual install of `version`: (files by resolved path, parsed INI by basename)."""
+def game_files(version, scripts=None):
+    """The virtual install of `version`: (files by resolved path, parsed INI by basename).
+    `scripts`, {file name: bytes}, replaces each named `.CAS` file of the install."""
     if version not in FILE_SETS:
         raise SystemExit(f'version {version!r} is none of {sorted(FILE_SETS)}')
     sources = {}
@@ -834,9 +840,14 @@ def game_files(version):
         names = [os.path.join(entry, f) for f in os.listdir(entry)] if os.path.isdir(entry) else [entry]
         for path in names:
             sources[os.path.basename(path).lower()] = path
+    replaced = {}
+    for name, data in (scripts or {}).items():
+        if not name.lower().endswith('.cas') or name.lower() not in sources:
+            raise SystemExit(f'{version}: the install has no script {name!r} to replace')
+        replaced[name.lower()] = data
     files, ini = {}, {}
     for low, path in sources.items():
-        data = open(path, 'rb').read()
+        data = replaced[low] if low in replaced else open(path, 'rb').read()
         name = os.path.basename(path)
         for sub in ('', 'data\\'):
             files[resolve(GAME_DIR + '\\' + sub + name)] = data
@@ -845,10 +856,11 @@ def game_files(version):
     return files, ini
 
 
-def boot(version, path=None):
-    """A machine after the runtime's startup and `@Init@GameInitialize` for `version`."""
+def boot(version, path=None, scripts=None):
+    """A machine after the runtime's startup and `@Init@GameInitialize` for `version`, with the
+    script set `scripts` (`game_files`)."""
     m = Machine(path)
-    files, ini = game_files(version)
+    files, ini = game_files(version, scripts)
     m.win = Win(m, files, ini)
     m.version = version
     m.skipped_inits = []
@@ -881,11 +893,11 @@ def cache_dir():
                                                                  'caster-machine')
 
 
-def _cache_key(version, md5):
+def _cache_key(version, md5, scripts=None):
     h = hashlib.sha256()
     h.update(f'{CACHE_FORMAT}\0{version}\0{md5}\0'.encode())
     h.update(open(os.path.abspath(__file__), 'rb').read())
-    files, _ini = game_files(version)
+    files, _ini = game_files(version, scripts)
     for k in sorted(files):
         h.update(k.encode() + b'\0' + hashlib.sha256(files[k]).digest())
     return h.hexdigest()
@@ -908,10 +920,10 @@ def _save(m, path):
     os.replace(tmp, path)
 
 
-def _load(version, path, exe):
+def _load(version, path, exe, scripts=None):
     state = pickle.load(open(path, 'rb'))
     m = Machine(exe)
-    files, ini = game_files(version)
+    files, ini = game_files(version, scripts)
     m.win = Win(m, files, ini)
     m.version = version
     for name, a in state['dynamic']:
@@ -933,14 +945,16 @@ def _load(version, path, exe):
     return m
 
 
-def boot_cached(version, path=None):
-    """`boot(version)`, from the on-disk cache when it holds this version's post-startup machine
-    (see the module docstring). Returns the machine and whether it came from the cache."""
+def boot_cached(version, path=None, scripts=None):
+    """`boot(version, scripts=scripts)`, from the on-disk cache when it holds this version's
+    post-startup machine (see the module docstring). Returns the machine and whether it came from
+    the cache."""
     default, md5 = identity()
     exe = path or default
-    entry = os.path.join(cache_dir(), '%s-%s.pickle' % (version, _cache_key(version, md5)[:20]))
+    key = _cache_key(version, md5, scripts)[:20]
+    entry = os.path.join(cache_dir(), '%s-%s.pickle' % (version, key))
     if os.path.exists(entry):
-        return _load(version, entry, exe), True
-    m = boot(version, exe)
+        return _load(version, entry, exe, scripts), True
+    m = boot(version, exe, scripts)
     _save(m, entry)
     return m, False

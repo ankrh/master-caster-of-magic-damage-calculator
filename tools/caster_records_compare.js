@@ -1,7 +1,8 @@
-// INSTRUMENT: CoM2 preparation records and request admissions, the engine port's beside Caster.exe's own (tools/caster_preparation_oracle.py). Read by whoever checks the CoM2 port's preparation against its binary, and by tools/combination_sweep.js.
+// INSTRUMENT: CoM2 and Warlord preparation records and request admissions, the engine port's beside Caster.exe's own (tools/caster_preparation_oracle.py). Read by whoever checks a modern port's preparation against its binary, and by tools/combination_sweep.js.
 'use strict';
 
-// The modern counterpart of tools/oracle_compare.js. For every CoM2 fixture (or those named), each
+// The modern counterpart of tools/oracle_compare.js. For every fixture of the version (or those
+// named), and each bare roster pair named by --bare (the unit on both cards, nothing marked), each
 // card is mapped onto engine state by this instrument's own reading of the card, not the port's
 // translation; Caster.exe's own routines prepare it under emulation (tools/caster_oracle.py's
 // protocol, with the steps tools/caster_preparation_oracle.py adds); and the records the click is made with are set field by field beside those the port's
@@ -15,11 +16,12 @@
 // admission admitted it and its cast stored anything (below).
 //
 // The bindings it takes from the calculator, each because an independent copy would be the port's
-// own statement made twice: the request list `COM2_REQUESTS` (Calculator/control_tables.js), the
-// assumed cast order the project CLAUDE.md makes a ruling, with each row's spell id, addressing and
-// conversion role; the card-state readers (`abilityUiDefs`, `cardStateAbilityUiKey`,
-// `abilityValueIsActive`, `unittypeIdsForVersion`); and the game's own data the generators read
-// out of Caster.exe and its INI files (`COM2_UNIT_TYPES`, `COM2_INI`, `COM2_VARS`).
+// own statement made twice: the version's request list (`COM2_REQUESTS`, `WARLORD_REQUESTS`;
+// Calculator/control_tables.js), the assumed cast order the project CLAUDE.md makes a ruling, with
+// each row's spell id, addressing and conversion role; the card-state readers (`abilityUiDefs`,
+// `cardStateAbilityUiKey`, `abilityValueIsActive`, `unittypeIdsForVersion`); the headless
+// preparation `casterPrepareCards`; and the game's own data the generators read out of Caster.exe
+// and its INI files (`VERSION_DATA`).
 //
 // Conventions of the mapping (each a choice, not a derivation):
 //   - each card is its own spec: the project CLAUDE.md prepares each unit independently of its
@@ -111,11 +113,18 @@
 //     combat global (`SpellTypeGroup` 10), which writes the combat state, or a stated stage; else
 //     the last run's refusal.
 //
+// Warlord: the page does not publish its preparation (`CASTER_SUPPORT_TABLES`,
+// Calculator/caster_translate.js), so the port's is the headless `casterPrepareCards`; and the
+// game runs the script set the port executes (`WARLORD_PORTED_SCRIPTS`, the oracle's "scripts"),
+// so a partial script port is compared with the game. Its data bindings are Warlord's own.
+//
 // Skipped, each with its reason: a hero; a received aura on a summoned unit; more than one combat
 // summon making a unit type; and a request whose spell `spells.ini` states no `CastingLocation`. A fixture the port does not prepare is pending, with its reasons; one whose
 // unit the port states an invalid matchup is skipped with it.
 //
-// Usage: node tools/caster_records_compare.js [fixtureName ...] [--all] [--json]
+// Usage: node tools/caster_records_compare.js [--version com2_1.05.11|com2_warlord_1.5.12.9]
+//          [fixtureName ...] [--bare unitName ...] [--all] [--json]
+//   the version is CoM2's unless stated; with --bare and no fixture named, only the bare pairs;
 //   default prints disagreements and a skip census; --all prints every compared field of each.
 // Requires python with unicorn on PATH (see tools/caster_oracle.py).
 
@@ -125,7 +134,21 @@ const { prepareRealm } = require('./preset_evaluation');
 const { bindings, defaultSelectedVersion } = require('./calculator_sources');
 const { layoutName } = require('./caster_attack_compare');
 
-const VERSION = 'com2_1.05.11';
+const COM2 = 'com2_1.05.11';
+const WARLORD = 'com2_warlord_1.5.12.9';
+// Each version's own data (Calculator/caster_translate.js, `CASTER_VERSION_DATA`).
+const VERSION_DATA = {
+  [COM2]: { REQUESTS: 'COM2_REQUESTS', UNIT_TYPES: 'COM2_UNIT_TYPES', INI: 'COM2_INI',
+    VARS: 'COM2_VARS' },
+  [WARLORD]: { REQUESTS: 'WARLORD_REQUESTS', UNIT_TYPES: 'WARLORD_UNIT_TYPES', INI: 'WARLORD_INI',
+    VARS: 'WARLORD_VARS' },
+};
+// The Warlord scripts the port executes, as the oracle's "scripts" states a script set
+// (tools/caster_oracle.py, *Warlord scripts*): every script on a bare card's preparation is an
+// empty function (native/caster/scripts_warlord.c). A row that ports labels states them here.
+const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': 'empty', 'UnitCalc.CAS': 'empty',
+  'EnterCombat.CAS': 'empty', 'CombatEndTurn.CAS': 'empty' };
+let VERSION = COM2;
 const ORACLE = path.join(__dirname, 'caster_preparation_oracle.py');
 const PLAYER = { a: 0, b: 1 };
 const LEVELS = { normal: 1, regular: 2, veteran: 3, elite: 4 };
@@ -217,10 +240,14 @@ const BUILD_PLANE_SIZE = [60, 40];
 const IGNORED = new Set(['head', 'name']);
 
 let R = null;
-function useRealm({ realm, context }) {
-  R = { realm, ...bindings(context, ['COM2_REQUESTS', 'COM2_UNIT_TYPES', 'COM2_INI', 'COM2_VARS',
-    'abilityUiDefs', 'cardStateAbilityUiKey', 'abilityValueIsActive', 'unittypeIdsForVersion',
-    'CONTROL_TABLES']) };
+function useRealm({ realm, context }, version = COM2) {
+  if (!VERSION_DATA[version]) throw new Error(`no Caster version ${version}`);
+  VERSION = version;
+  const data = VERSION_DATA[version];
+  const bound = bindings(context, [...Object.values(data), 'abilityUiDefs', 'cardStateAbilityUiKey',
+    'abilityValueIsActive', 'unittypeIdsForVersion', 'CONTROL_TABLES', 'casterPrepareCards']);
+  R = { realm, ...bound };
+  for (const [key, name] of Object.entries(data)) R[key] = bound[name];
 }
 
 const marked = v => v !== undefined && v !== null && v !== false && v !== 'none' && v !== 0
@@ -242,13 +269,13 @@ function customSection(card) {
   for (const field of ['toHitMod', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath']) {
     if (Number(card[field])) return { skip: `custom card ${field} ${card[field]} (no UNITS.INI key)` };
   }
-  const races = R.COM2_INI['races.ini'];
+  const races = R.INI['races.ini'];
   const race = card.identity.baseRace in RACE_ALIASES ? RACE_ALIASES[card.identity.baseRace]
     : Object.keys(races).filter(id => races[id].name === card.identity.baseRace).map(Number);
   if (Array.isArray(race) && race.length !== 1) return { skip: `race ${card.identity.baseRace}` };
   keys.Race = Array.isArray(race) ? race[0] : race;
   if (m.rangedType !== 'none') {
-    const table = R.COM2_INI['rangedtype.ini'];
+    const table = R.INI['rangedtype.ini'];
     const cls = id => {
       const e = table[id];
       if (e.ismissile === 'Yes') return 'missile';
@@ -275,7 +302,7 @@ function customSection(card) {
     if (keys[key] === undefined) return { skip: `custom ability ${ui} as a checkbox` };
   }
   const special = R.unittypeIdsForVersion(VERSION)[card.identity.specialUnit];
-  return { row: Number.isInteger(special) ? special : R.COM2_UNIT_TYPES.length, keys };
+  return { row: Number.isInteger(special) ? special : R.UNIT_TYPES.length, keys };
 }
 
 // The card `card` on `side` as a spec unit, with what else its card states, or { skip }.
@@ -286,7 +313,7 @@ function unitOf(card, side) {
   const roster = Number.isInteger(id.templateId);
   const werewolf = id.templateId === WEREWOLF_TEMPLATE;
   const unit = { owner: PLAYER[side], ...TILE, damage: Number(card.dmg) };
-  const experience = R.COM2_VARS['@Vars@ExpToLevel'][LEVELS[card.level] - 1];
+  const experience = R.VARS['@Vars@ExpToLevel'][LEVELS[card.level] - 1];
   let section = null;
   if (werewolf) unit.type = spearmenRow();
   else if (roster) unit.type = id.templateId;
@@ -295,7 +322,7 @@ function unitOf(card, side) {
     if (section.skip) return section;
     unit.type = section.row;
   }
-  const fields = roster ? R.COM2_UNIT_TYPES[id.templateId].fields : null;
+  const fields = roster ? R.UNIT_TYPES[id.templateId].fields : null;
   const sails = fields ? !!(fields.Sailing || fields.sailing) : !!section.keys.Sailing;
   const fantastic = fields ? !!(fields.Fantastic || fields.fantastic) : !!section.keys.Fantastic;
   const summon = summonOf(card, roster);
@@ -319,9 +346,9 @@ function unitOf(card, side) {
 // The High Men Spearmen row a Werewolves card's unit was converted from (the project CLAUDE.md's
 // Ruling on an in-place conversion): the one template named Spearmen of `races.ini`'s High Men.
 function spearmenRow() {
-  const races = R.COM2_INI['races.ini'];
+  const races = R.INI['races.ini'];
   const highMen = Object.keys(races).filter(k => races[k].name === 'High Men').map(Number);
-  const rows = R.COM2_UNIT_TYPES.filter(row => row.fields.name === 'Spearmen'
+  const rows = R.UNIT_TYPES.filter(row => row.fields.name === 'Spearmen'
     && highMen.includes(row.fields.race || 0));
   if (rows.length !== 1) throw new Error('no one High Men Spearmen template');
   return rows[0].type;
@@ -337,7 +364,7 @@ function summonOf(card, roster) {
   const type = card.identity.templateId;
   const lesserDemon = roster && type === LESSER_DEMON_TYPE && marked(card.abilities.lesserDemon);
   if (!roster || (!marked(card.abilities.combatSummoned) && !lesserDemon)) return { spell: 0 };
-  const spells = R.COM2_INI['spells.ini'];
+  const spells = R.INI['spells.ini'];
   const found = Object.keys(spells).filter(sp => Number(spells[sp].summonedunit) === type
     && Number(spells[sp].spelltypegroup || 0) === 0
     && COMBAT_LOCATIONS.includes(Number(spells[sp].castinglocation))).map(Number);
@@ -347,18 +374,18 @@ function summonOf(card, roster) {
 
 // Whether `spells.ini` spell `sp` can be cast in combat (`IsCombatSpell`, F853.2.evidence.md).
 function combatSpell(sp) {
-  return COMBAT_LOCATIONS.includes(Number(R.COM2_INI['spells.ini'][sp].castinglocation));
+  return COMBAT_LOCATIONS.includes(Number(R.INI['spells.ini'][sp].castinglocation));
 }
 
-// The rows of `COM2_REQUESTS` the card or globals mark, in the list's order, each with its spell
+// The rows of the request list the card or globals mark, in the list's order, each with its spell
 // stage, caster and target, or { skip }. `target` is the card's unit's spec index and `player0`
 // a unit of player 0's.
 function requestsOf(state, side, target, player0) {
   const out = [];
-  const spells = R.COM2_INI['spells.ini'];
+  const spells = R.INI['spells.ini'];
   const other = 1 - PLAYER[side];
   const way = state[side].abilities.animatedEarlierWay;
-  for (const [index, row] of R.COM2_REQUESTS.entries()) {
+  for (const [index, row] of R.REQUESTS.entries()) {
     const global = ['global', 'defenderGlobal'].includes(row.addresses);
     const value = global ? state.globals[row.key] : state[side].abilities[row.key];
     if (!marked(value)) continue;
@@ -526,6 +553,7 @@ function specOf(state, side) {
     spec.received = received.map(([kind, value]) => [target, kind, value]);
   }
   if (abilities.allyWindWalking && water) spec.island = [PLAYER[side]];
+  if (VERSION === WARLORD) spec.scripts = WARLORD_PORTED_SCRIPTS;
   return { spec, requests: entries, ruledOut, slot: mine.summon.spell ? units.length : target,
     trials: raisingTrials(spec, entries, target) };
 }
@@ -543,7 +571,10 @@ function raisingTrials(spec, entries, target) {
     const before = entries.slice(0, k).filter(e => e.request.stage === 'overland'
       && (e.conversion || e.key === 'lycanthropy' || e.key === 'experience'));
     const { combat, city, difficulty, ...rest } = spec;
-    trials.push({ at: k, spec: { ...rest, units: spec.units.map(u => ({ ...u, damage: 0 })),
+    // Warlord's OVERLANDACTIVEPLAYER is the strategic attacker's player (CLAUDE.md, Rulings),
+    // which a spec without "combat" states.
+    const master = VERSION === WARLORD ? { master: { OVERLANDACTIVEPLAYER: combat.attacker } } : {};
+    trials.push({ at: k, spec: { ...rest, ...master, units: spec.units.map(u => ({ ...u, damage: 0 })),
       requests: before.map(e => e.request) }, requests: before, target });
   });
   return trials;
@@ -562,8 +593,8 @@ function raisingRefusal(record) {
 
 function runOracle(specs) {
   if (!specs.length) return [];
-  return JSON.parse(execFileSync('python', [ORACLE, '-'], { input: JSON.stringify(specs),
-    maxBuffer: 1 << 30 }).toString());
+  return JSON.parse(execFileSync('python', [ORACLE, '--version', VERSION, '-'], {
+    input: JSON.stringify(specs), maxBuffer: 1 << 30 }).toString());
 }
 
 // A record as the oracle names its members: each member by its layout name, an array as its
@@ -697,17 +728,27 @@ function runWithDraws(runs) {
   return results;
 }
 
-// The fixtures `names` of the realm's corpus, each card mapped, run through the oracle and set
-// beside the port's preparation: { report, skipped, pending }.
-function compareFixtures(realm, names) {
+// The port's preparation of the card states `state`: the page's for CoM2, and for Warlord, which
+// the page does not publish, the headless one.
+function portPreparation(realm, state) {
+  if (VERSION === WARLORD) return R.casterPrepareCards(state.a, state.b, state.globals);
+  return realm.engineRoutines(VERSION).prepareCards(state.a, state.b, state.globals);
+}
+
+// The fixtures `names` of the realm's corpus, and the bare roster pairs of units `bare`, each card
+// mapped, run through the oracle and set beside the port's preparation: { report, skipped,
+// pending }.
+function compareFixtures(realm, names, bare = []) {
   const jobs = [];
   const skipped = {};
   const pending = [];
   const skip = (why, name) => (skipped[why] = skipped[why] || []).push(name);
-  for (const name of names) {
-    const state = realm.presetToCardState(name, realm.PRESETS[name]);
+  const cases = [...names.map(name => [name, realm.presetToCardState(name, realm.PRESETS[name])]),
+    ...bare.map(unit => [`bare ${unit}`, realm.presetToCardState(`bare ${unit}`,
+      { version: VERSION, aUnitName: unit, bUnitName: unit })])];
+  for (const [name, state] of cases) {
     if (state.globals.version !== VERSION) throw new Error(`${name} is not ${VERSION}`);
-    const prepared = realm.engineRoutines(VERSION).prepareCards(state.a, state.b, state.globals);
+    const prepared = portPreparation(realm, state);
     const unsupported = [...new Set([prepared.a, prepared.b].flatMap(p => p.unsupported || []))];
     if (unsupported.length) { pending.push({ name, reasons: unsupported }); continue; }
     const invalid = [prepared.a, prepared.b].flatMap(p => p.invalid || []);
@@ -763,18 +804,25 @@ function main() {
   const args = process.argv.slice(2);
   const all = args.includes('--all');
   const asJson = args.includes('--json');
-  const only = args.filter(a => !a.startsWith('--'));
+  const only = [];
+  const bare = [];
+  let version = COM2;
+  for (let k = 0; k < args.length; k++) {
+    if (args[k] === '--version') version = args[++k];
+    else if (args[k] === '--bare') bare.push(args[++k]);
+    else if (!args[k].startsWith('--')) only.push(args[k]);
+  }
   const prepared = prepareRealm(defaultSelectedVersion());
-  useRealm(prepared);
+  useRealm(prepared, version);
   const { realm } = prepared;
-  const names = Object.keys(realm.PRESETS).filter(n => realm.PRESETS[n].version === VERSION
-    && (!only.length || only.includes(n)));
+  const names = bare.length && !only.length ? [] : Object.keys(realm.PRESETS)
+    .filter(n => realm.PRESETS[n].version === VERSION && (!only.length || only.includes(n)));
   const t0 = Date.now();
-  const { report, skipped, pending } = compareFixtures(realm, names);
+  const { report, skipped, pending } = compareFixtures(realm, names, bare);
   if (asJson) { console.log(JSON.stringify({ report, skipped, pending }, null, 1)); return; }
   const compared = report.filter(r => r.sides);
   const errors = report.filter(r => r.error);
-  console.log(`${VERSION} fixtures: ${names.length}; compared ${compared.length}; agree `
+  console.log(`${VERSION} fixtures: ${names.length}, bare pairs ${bare.length}; compared ${compared.length}; agree `
     + `${compared.filter(r => r.agree).length}; disagree ${compared.filter(r => !r.agree).length}; `
     + `oracle errors ${errors.length}; pending ${pending.length}; skipped by the mapping `
     + `${Object.values(skipped).flat().length}; ${((Date.now() - t0) / 1000).toFixed(0)} s`);
