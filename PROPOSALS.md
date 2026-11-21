@@ -564,3 +564,33 @@ Change: addition
 Text:
 - In Warlord the Outlander control (`WDMuggleWizard`) refuses no other control: the cards state
   what each wizard holds, and which spells a wizard knows is not modelled (user, 2026-11-21).
+
+<!-- F920 decisions (user, 2026-11-21) on questions 8, 9, 10 and 11. Question 10 is answered (a):
+the blocks above marked CONDITIONAL on question 10 stand as written. -->
+
+Document: CLAUDE.md
+Section: Rulings — new Ruling after the random-outcome Ruling ("A spell whose effect is one of several outcomes …")
+Change: addition
+Text:
+- In Warlord a card's Frozen control states that a freeze before the click left the unit Frozen,
+  and it is refused on a unit that is Cold Immune, Non-Corporeal or under Immolation at the click:
+  no freeze reaches such a unit (Freezing Rain,
+  `CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"`; Fairy Dust and Ice Comet,
+  `COSpell.CAS!NOTRUST!` onward), as the draw's own test would refuse it (user, 2026-11-21).
+
+Document: CLAUDE.md
+Section: Purpose and scope — the paragraph beginning "In Warlord (user, 2026-11-20)", after "Plague is not offered: only hero equipment grants it."
+Change: addition
+Text:
+Freezing Rain and Ice Age are not offered: their damage before the click is the card's Damage
+Taken and their freeze the card's Frozen control (user, 2026-11-21).
+
+Document: CLAUDE.md
+Section: Rulings — new Ruling after the Warlord terrain Ruling ("In Warlord the terrain is stated …")
+Change: addition
+Text:
+- In Warlord the globals state the mineral on the combat tile's overland square, none or one ore
+  (`GETTERRAIN(COMBATX(),COMBATY(),COMBATP()+2)`), and a card marked Combat Summoned whose unit
+  Earth Elemental's summon creates states the kind of the tactical square it was summoned on
+  (`SpellTargetX`, `SpellTargetY`), which may differ from its square at the click
+  (`COSpell.CAS!NOTBUDDING!` up to `COSpell.CAS!NOTEARTHELEMENTAL!`) (user, 2026-11-21).

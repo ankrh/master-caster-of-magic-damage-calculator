@@ -36,7 +36,7 @@ Counts: keep 156, change type 8, move to globals 8, drop 21, needs user decision
 | `mountaineer`, `forester`, `favoredTerrain` | needs user decision (D2) | unitsIni `Mountainwalk`, `Forester`; `favoredTerrain` states the unit's combat tile, `CT` (`UnitCalc.CAS!NOTUNDEAD!` block reads it with `GETTERRAIN`) | Read only by favored terrain, `UnitCalc.CAS!NOTANGLINGROOT!` block; compiled code reads neither ability in combat (CoM2: no click reads them) |
 | `mechanicalExpert` | change type: ally, an engineer of the card's side on the combat square | the scan over the combat square's units owned by `W` | `UnitCalc.CAS!NOTGOBLINCOUNT!` block; the control states the scan's outcome, not a unit |
 | `charmed` | drop | — | CoM2: hero-only (`Combat.ResolutionHelpers.pas`:114–116). Warlord's only script read is a caster hero's `HACharmed` for Persuasive Whisperer (`COSpell.CAS~"%OR ( (CASTER<0) %AND ( GETHEAB( CASTERU , HACharmed ) > 0 )"`), not offered |
-| `coldImmunity` | needs user decision (D6) | unitsIni `ColdImmunity` | CoM2 dropped it (Cold spells only). Warlord's one pre-click reader is Freezing Rain in `CombatEndTurn.CAS` (`CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"`), whose Frozen store removes Flying (`Units.RecalculateUnits.pas`:2354). Keep only if F920 runs that block |
+| `coldImmunity` | keep (D6, F920: user 2026-11-21) | unitsIni `ColdImmunity` | CoM2 dropped it (Cold spells only). Warlord's one pre-click reader is Freezing Rain in `CombatEndTurn.CAS` (`CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"`), whose Frozen store removes Flying (`Units.RecalculateUnits.pas`:2354). Fairy Dust and Ice Comet also test it; the Frozen control is refused on a Cold Immune unit (F920) |
 | `undead` | keep | mutation, the Undead marker, as CoM2 | Scripts read base `EncUndead`: `UnitCalc.CAS!NOTHEROMP!` block and Destiny's No Healing (`UnitCalc.CAS!NOSHADOWSTRIKE!` block). The marker's admission for Warlord is F920's |
 | `combatSummoned` | keep | summon, as CoM2 | Combat summons run `COSpell.CAS` (census §1). Covers F364 (section 2) |
 | `darkForce` | change type | unitsIni `DarkForce` (CoM2's `innateDarkForce`) | Warlord `UNITS.INI` has `DarkForce=Yes`; the item-power Dark Force CoM2 dropped is hero equipment |
@@ -157,8 +157,9 @@ permanently Fantastic target (F293).
 | Frozen, Trapped, Buried | state: base `EncFrozen` (Flying off, compiled), base `EncTrapped` (`UnitCalc.CAS!NOEPIPHANY!` block), combat `EncBuried` (−10 To Defend, `UnitCalc.CAS!NOTFRENZY!` block) | drawn by Freezing Rain, trap tiles, Cracks Call (`SpellCracksCall.CAS`), whose damage is Damage Taken: D8 |
 | Clairvoyance | wizardGlobal 26 → `U.forester` | F366: `$005A18AA` (`Units.RecalculateUnits.pas`:1852–1855); only favored terrain reads it (D2) |
 | Air Support Doctrine drone | existing Combat Summoned on roster type 364, summon [380] | F364: `COSpell.CAS!NOTEARTHELEMENTAL!` … `!NOBEAMCANNON!` blocks; clears Fantastic and grants by research, retorts and the fortress city (`HQ`), which D1's inputs state |
-| Earth Elemental combat summon | the combat tile's ore | `COSpell.CAS!NOTBUDDING!` block; the Rulings state no ore, so an input or a Ruling (F920) |
+| Earth Elemental combat summon | globals: the combat tile's mineral (none, Adamantium, Mithril, Orihalcon, Iron, Coal, Nightshade, Crysx, Quork); per card: the square kind it was summoned on (F920, user 2026-11-21) | `COSpell.CAS!NOTBUDDING!` block |
 | Tattoo Magic researched | research 347 | layer of overland casts (D3) |
+| Aether Surge | per card: own side holds it, `CGAetherSurge` slot 1 (F920, user 2026-11-21) | `UnitCalc.CAS~"all friendly units gain +10 Max MP :"`: +10 maximum MP to every in-combat unit of the side, which Supreme Light's mana test then reads (`$005A714B`) |
 | Khan the Conqueror, Unstoppable Stampede, Nodeborne Souls and Cosmic Chessboard (and their outcomes) | per card; marking one makes the card's side the neutral player, player 15 (F920, user 2026-11-21) | `UnitCalcPre.CAS!NOKHAN!` block, `UnitCalc.CAS!NOTUNSTOPPABLE!` block, `EnterCombat.CAS!NOTSIEGE!` onward and `EnterCombat.CAS!ENDOFUNIT!` onward. Nodeborne Souls' and Cosmic Chessboard's buffs are hashed outcomes, each stated by a control |
 
 ## 3. Decisions for the user
@@ -217,8 +218,8 @@ grants it only with Necropolis, `CreateUnit.CAS!NOMECHUPGRADE!+35 "IF (SPELLSTAT
 Discipline under Military Drilling, Rocketry's blackpowder upgrade (`OverlandEndTurn.CAS!NOMAGITEKSCI!+11 ": Rocketry give blackpowder upgrade :"`), the Anti-Gravity and
 Beam Weapon upgrades (`OverlandEndTurn.CAS!NOOUTLANDERUPGRADE!+2 "IF (SPELLSTATE(W,STMagitekAntiGravityDri"` to `OverlandEndTurn.CAS!NOBEAMCANNON!`).
 
-**D6. Freezing Rain before the click.** Keep `coldImmunity` and add Freezing Rain/Ice Age only if
-F920 runs `CombatEndTurn.CAS`'s Freezing Rain block; otherwise drop it.
+**D6. Freezing Rain before the click.** Resolved (F920, user 2026-11-21): keep `coldImmunity`; the
+Frozen control is refused on a unit no freeze reaches; Freezing Rain and Ice Age are not offered.
 
 **D7. Disabled spells as requests.** Flame Blade [281], Discipline [271], Zeal [240], Berserk
 [280] and Plague [282] are `Disabled=True`; units cast them as spell abilities. Whether the
@@ -284,8 +285,7 @@ changes and Confusion); Time Stop (stops the unit); Tabula Rasa [358] (clears gl
 click, stated by them); Death Reckoning (strategic, and pre-click damage); Domain of Enchanter
 (copies curses to the base layer); Tree of Life, Nursing and Surgery, Regeneration (healing before
 the click); Floating Island (movement); every direct-damage spell (Damage Taken);
-Strategic Combat (tactical Ruling); Power and super-global spells (D10); Aether Surge
-[266] unless a click reads its maximum-MP write (not established).
+Strategic Combat (tactical Ruling); Power and super-global spells (D10).
 
 ## 6. Against `TASKS.md` and the census
 
