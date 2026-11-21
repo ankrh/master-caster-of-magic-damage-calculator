@@ -36,8 +36,8 @@ Counts: keep 156, change type 8, move to globals 8, drop 21, needs user decision
 | `mountaineer`, `forester`, `favoredTerrain` | needs user decision (D2) | unitsIni `Mountainwalk`, `Forester`; `favoredTerrain` states the unit's combat tile, `CT` (`UnitCalc.CAS!NOTUNDEAD!` block reads it with `GETTERRAIN`) | Read only by favored terrain, `UnitCalc.CAS!NOTANGLINGROOT!` block; compiled code reads neither ability in combat (CoM2: no click reads them) |
 | `mechanicalExpert` | change type: ally, an engineer of the card's side on the combat square | the scan over the combat square's units owned by `W` | `UnitCalc.CAS!NOTGOBLINCOUNT!` block; the control states the scan's outcome, not a unit |
 | `charmed` | drop | — | CoM2: hero-only (`Combat.ResolutionHelpers.pas`:114–116). Warlord's only script read is a caster hero's `HACharmed` for Persuasive Whisperer (`COSpell.CAS~"%OR ( (CASTER<0) %AND ( GETHEAB( CASTERU , HACharmed ) > 0 )"`), not offered |
-| `coldImmunity` | keep (D6, F920: user 2026-11-21) | unitsIni `ColdImmunity` | CoM2 dropped it (Cold spells only). Warlord's one pre-click reader is Freezing Rain in `CombatEndTurn.CAS` (`CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"`), whose Frozen store removes Flying (`Units.RecalculateUnits.pas`:2354). Fairy Dust and Ice Comet also test it; the Frozen control is refused on a Cold Immune unit (F920) |
-| `undead` | keep | mutation, the Undead marker, as CoM2 | Scripts read base `EncUndead`: `UnitCalc.CAS!NOTHEROMP!` block and Destiny's No Healing (`UnitCalc.CAS!NOSHADOWSTRIKE!` block). The marker's admission for Warlord is F920's |
+| `coldImmunity` | keep (D6, F920: user 2026-11-21) | unitsIni `ColdImmunity` | CoM2 dropped it (Cold spells only). Warlord's one pre-click reader is Freezing Rain in `CombatEndTurn.CAS` (`CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"`), whose Frozen store removes Flying (`Units.RecalculateUnits.pas`:2354). Fairy Dust and Ice Comet also test it; the Frozen control is refused on a Cold Immune unit (`CLAUDE.md`, *Rulings*) |
+| `undead` | keep | mutation, the Undead marker, as CoM2 | Scripts read base `EncUndead`: `UnitCalc.CAS!NOTHEROMP!` block and Destiny's No Healing (`UnitCalc.CAS!NOSHADOWSTRIKE!` block). The marker's admission for Warlord is in `CLAUDE.md`'s *Rulings* |
 | `combatSummoned` | keep | summon, as CoM2 | Combat summons run `COSpell.CAS` (census §1). Covers F364 (section 2) |
 | `darkForce` | change type | unitsIni `DarkForce` (CoM2's `innateDarkForce`) | Warlord `UNITS.INI` has `DarkForce=Yes`; the item-power Dark Force CoM2 dropped is hero equipment |
 
@@ -47,15 +47,15 @@ Counts: keep 156, change type 8, move to globals 8, drop 21, needs user decision
 |---|---|---|---|
 | `holyArms` `charmOfLife` `crusade` `survivalInstinct` `innerPower` `reinforceMagic` | keep | wizardGlobal 20, 22, 18, 24, 33, 29 | As CoM2. Warlord adds: Crusade and Survival Instinct at creation (D1); Inner Power gives Mountaineer (`UnitCalcPre.CAS~"IF (HASGLOBAL(W,GEInnerPower)=0) THEN"`), read only by favored terrain (D2) |
 | `angelicGuardians` | keep | wizardGlobal 45 (`spells.ini` [261]) | `UnitCalc.CAS~"IF (HASGLOBAL(W,GEAngelicGuardians)=0) THEN"`: Exorcise grant and strength |
-| `eternalNight`, `rulerOfUnderworld` | keep | perSide 1, 30 | As CoM2. Warlord also reads `ETERNALNIGHTCOUNT` (`UnitCalcPre.CAS!NOBLOODANDIRON!`, Fiery Fury, Night Goblin), a master variable F920 rules on; add the CoM2 "other holders" globals (section 2) |
-| `greatUnbinding` | keep | perSide 50 (`spells.ini` [302]) | `UnitCalcPre.CAS!NOETERNALNIGHT!` block: the opponent's holder penalises; the unit's own holder exempts it, so both cards' perSide state is read (F920) |
-| `guardian`, `tactician`, `warlordRetort` | keep | retort 8, 6, 4 | Compiled as CoM2. Warlord adds: Guardian's Lord Protector block (needs the research and home race, section 2; `UnitCalcPre.CAS~"IF (SPELLSTATE(W,SLordProtector)<>2)"`); Tactician's terrain block and its unconditional Teleporting→First Strike and Non-Corporeal→Negate First Strike (`UnitCalc.CAS!TACTICIANEFFECT!`), and the sneak attack (F920). The Tactician arm at `UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!` is strategic-only (section 5) |
+| `eternalNight`, `rulerOfUnderworld` | keep | perSide 1, 30 | As CoM2. Warlord also reads `ETERNALNIGHTCOUNT` (`UnitCalcPre.CAS!NOBLOODANDIRON!`, Fiery Fury, Night Goblin), a master variable `CLAUDE.md`'s *Rulings* state; add the CoM2 "other holders" globals (section 2) |
+| `greatUnbinding` | keep | perSide 50 (`spells.ini` [302]) | `UnitCalcPre.CAS!NOETERNALNIGHT!` block: the opponent's holder penalises; the unit's own holder exempts it, so both cards' perSide state is read (`CLAUDE.md`, *Rulings*) |
+| `guardian`, `tactician`, `warlordRetort` | keep | retort 8, 6, 4 | Compiled as CoM2. Warlord adds: Guardian's Lord Protector block (needs the research and home race, section 2; `UnitCalcPre.CAS~"IF (SPELLSTATE(W,SLordProtector)<>2)"`); Tactician's terrain block and its unconditional Teleporting→First Strike and Non-Corporeal→Negate First Strike (`UnitCalc.CAS!TACTICIANEFFECT!`), and the sneak attack (`CLAUDE.md`, *Rulings*). The Tactician arm at `UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!` is strategic-only (section 5) |
 | `enchantment_resistanceToAll`, `enchantment_holyBonus` | keep | receivedBonus, as CoM2 | — |
 | `artificer` | needs user decision (D1) | retort 13 | Read at creation (`CreateUnit.CAS~"IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {"`) and by the Air Support drone summon; its Marionette read is hero-only |
 | `outlanderWizard` | keep | wizardData `WDMuggleWizard` | `UnitCalcPre.CAS!NOZOMBIEMASTERY!` and `UnitCalc.CAS!COMBATOVERRIDE!` blocks gate every reform |
 | `ballisticsTraining` `explosive` `magitekEngineering` `radio` `xenopsychology` `xenoveterinary` | keep | research 387, 386, 395, 379, 377, 396 | `UnitCalcPre.CAS!COMRADENOTSURVIVE!`..`!NOTCOMBATOUTLANDER!` blocks (combat). `magitekEngineering` is `STMagitekPowerEngine` and also needs base `EncPowerEngine` (a creation grant, D1) |
 | `energyBeamWeapons` `psychoConverter` `pneumaReactor` | keep | research 398, 399, 400 | `UnitCalc.CAS!COMBATOVERRIDE!` block; 398 and 400 are also read at creation (D1) |
-| `godsPlayDices` | keep | option 36 with a select of the unit's dice flag (`EncDICE1..4`: −1, −2, +1, +2, or none) | Flags drawn by a hash at entry (`EnterCombat.CAS!NODEISSOULESS!` block), read at `UnitCalcPre.CAS!NOTCITY!` block. The hash's Ruling is F920's |
+| `godsPlayDices` | keep | option 36 with a select of the unit's dice flag (`EncDICE1..4`: −1, −2, +1, +2, or none) | Flags drawn by a hash at entry (`EnterCombat.CAS!NODEISSOULESS!` block), read at `UnitCalcPre.CAS!NOTCITY!` block. The hash's Ruling is in `CLAUDE.md`'s *Rulings* |
 
 ### 1c. Spells cast on the unit (requests)
 
@@ -122,7 +122,7 @@ permanently Fantastic target (F293).
 |---|---|---|---|
 | `nodeAura`, `cityWalls`, `wallOfDarkness`, `heavenlyLight`, `strategicDefender`, `rangedCheck`, `rangedDist`, `chaosConjunction` | keep | as CoM2 | — |
 | `wallOfFire` | keep | combat city enchantment 1 | Compiled damage as CoM2, plus the defenders' script boost (above). A Lava Smelter city makes its owner the enchantment's owner (`EnterCombat.CAS!NOWETMODIFY!` block) |
-| `darkness`, `warpReality` | keep | globalRequest 169, 117 | Darkness's own slot is read for Fiery Fury (`UnitCalcPre.CAS!NOFIERYETERNALNIGHT!` block); stored for card A's side, as CoM2 (F920) |
+| `darkness`, `warpReality` | keep | globalRequest 169, 117 | Darkness's own slot is read for Fiery Fury (`UnitCalcPre.CAS!NOFIERYETERNALNIGHT!` block); stored for card A's side, as CoM2 (`CLAUDE.md`, *Rulings*) |
 | `trueLight` | move to each card: "own side holds True Light" (user, 2026-11-21) | globalRequest 270, the card's side's slot | True Light reads both slots, and only the opponent's for the Illusion penalty (`UnitCalcPre.CAS!NOUPLIFTSPEECH!` block) |
 | `chaosSurge` | change type: holders 0–14, as CoM2 | — | relabel "Chaos Surge holders" |
 | `blazingEyes` | keep, relabel "Chaos Embrace holders" | `GEBlazingEyes` 32 is Warlord's Chaos Embrace [227] | `Globals-frame control census.md`, BE |
@@ -151,7 +151,7 @@ permanently Fantastic target (F293).
 | Blood and Iron | wizardGlobal 46 | `UnitCalcPre.CAS!NOSOULFLAY!` block |
 | State of Rot | perSide 47 | `UnitCalc.CAS!NOTUNSTOPPABLE!` block: the opponent's holder, own holder exempt |
 | Specialist retort, the five Masteries researched | retort 3; research 320–324 | `UnitCalcPre.CAS!NOGOBLINPOX!` block |
-| Lord Protector researched | research 332 | Guardian's block, `UnitCalcPre.CAS!NOTSPECIALIST!` block; it also tests `OVERLANDACTIVEPLAYER` (F920) |
+| Lord Protector researched | research 332 | Guardian's block, `UnitCalcPre.CAS!NOTSPECIALIST!` block; it also tests `OVERLANDACTIVEPLAYER` (`CLAUDE.md`, *Rulings*) |
 | Goblin count and Warboss present | ally: Goblins and a type-350 Warboss of the side on the combat square | `UnitCalc.CAS!NOTOURHERO!` block |
 | Engineer present (replaces `mechanicalExpert`'s outcome) | ally | `UnitCalc.CAS!NOTGOBLINCOUNT!` block; the type list there |
 | Frozen, Trapped, Buried | state: base `EncFrozen` (Flying off, compiled), base `EncTrapped` (`UnitCalc.CAS!NOEPIPHANY!` block), combat `EncBuried` (−10 To Defend, `UnitCalc.CAS!NOTFRENZY!` block) | drawn by Freezing Rain, trap tiles, Cracks Call (`SpellCracksCall.CAS`), whose damage is Damage Taken: D8 |
@@ -165,7 +165,7 @@ permanently Fantastic target (F293).
 ## 3. Decisions for the user
 
 The user's answers (2026-11-20): D1 (a); D2 modelled, not dropped; D3 deferred until F926; D4 no
-migration; D5 (a), as a card control (TASKS F931); D6 with F920; D7 a Ruling that the request is
+migration; D5 (a), as a card control (TASKS F931); D6 resolved; D7 a Ruling that the request is
 the casting unit's cast, Plague not offered; D8 offered as statements; D9 refused; D10 not
 offered.
 
@@ -180,7 +180,7 @@ outcome controls: no port of the grants' conditions, against CLAUDE.md's *Archit
 that, favored terrain, Mountaineer, Forester, Clairvoyance, Inner Power's Mountaineer, Baray's
 Water Walking and Mariner change nothing: drop `mountaineer`, `forester`, `favoredTerrain`. Or
 add a per-card combat-tile kind (forest, rock, ice/swamp, sea, other), which keeps them and also
-decides Mariner, Water Elemental (types 158, 285) and Submarine (361). F920 owns the map rewrite.
+decides Mariner, Water Elemental (types 158, 285) and Submarine (361). `CLAUDE.md`'s terrain Ruling owns the map rewrite.
 The user chose to model it. What the scripts read: `CT=GETTERRAIN(CBX,CBY,0)`, the kind of the
 unit's own square on the tactical map (`UnitCalc.CAS!NOTUNDEAD!+18 "CT=GETTERRAIN(CBX,CBY,0);"`, `UnitCalcPre.CAS!NOOUTLANDER!+15 "CT=GETTERRAIN(CBX,CBY,0);"`), so it differs
 per unit (`GETTERRAIN`'s plane 0 reads `CD.Terrain[x, y]`, `Caster binary/F459.7.evidence.md`
@@ -256,7 +256,7 @@ click reads and nothing else"), with Warlord's changes:
 - Keys Warlord's scripts read that CoM2's click does not: `Custom1` (Mariner), `Custom2` (Lord of
   Storm), `Custom13` (value 14 only), `Custom17` (Rage), `Custom19` (one select), `Forester` and
   `Mountainwalk` (D2), `ColdImmunity` (D6), `Createpower` (above 10 blocks the sneak attack,
-  `EnterCombat.CAS!NOTSTRATEGICCOMBAT!` block; F920).
+  `EnterCombat.CAS!NOTSTRATEGICCOMBAT!` block; `CLAUDE.md`, *Rulings*).
 - Read only off the click's outcome, so not offered: `Custom16` (spell recharge), `SpellAbility`
   and `Spellcharges` (charges; Undead's 125→256 rewrite; Red Button and Tactical Retreat charges),
   `Healer`, `Stealth`, `Regeneration` (Tree of Life and Unstoppable Stampede set it; its healing is
@@ -276,7 +276,7 @@ Carried from CoM2 and re-checked: Ruler of Heaven, Darkest Hour, Evil Omens, Roo
 Sorcery Conjunction (no path read); Call the Wild, Consecration, Alchemy, Altar of Battle (creation
 only: D1, or the Weapon and experience controls); Entangle (movement; Temporal Twist's read of it
 is movement); Confusion, Possession, Creature Binding (side change); Stasis (stops the unit; its
-first-turn arm is F920's); Counter Magic, Mana Leak, Call Lightning, Gate of Hades (taken as
+first-turn arm is in `CLAUDE.md`'s *Rulings*); Counter Magic, Mana Leak, Call Lightning, Gate of Hades (taken as
 landed or off the click); Fate Mastery (read only by Hierophany's roll, taken as failed); Egoism.
 
 Warlord's own: Mariner Mastery (movement only); Tactical Retreat [300], Tactical Recall [328],

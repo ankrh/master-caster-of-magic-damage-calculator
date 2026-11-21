@@ -28,34 +28,33 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F933** | CoM2: Ice Bolt's freeze is stated by a card control, and Cold Immunity returns. Category: faithfulness. |
-| 2 | **F920** | Warlord's Rulings, F864's first-round questions among them. Category: decision. |
-| 3 | **F921** | Warlord groundwork: wasm build, INI data, unit types, the control table as the control set decided, and a support table running a bare roster card through both script hooks. Category: faithfulness. |
-| 4 | **F465.a.1** | Warlord `UnitCalcPre.CAS` lines 1–77 and 829–1205 ported. Category: faithfulness. |
-| 5 | **F465.a.2** | Warlord `UnitCalcPre.CAS` lines 1206–1381, 1475–1792 and 1848–1915 ported. Category: faithfulness. |
-| 6 | **F465.b.1** | Warlord `UnitCalc.CAS` lines 1–104, 157–360, 438–673 and 1215–1294 ported. Category: faithfulness. |
-| 7 | **F465.b.2** | Warlord `UnitCalc.CAS` lines 674–1214 ported. Needs F920. Category: faithfulness. |
-| 8 | **F465.b.3** | Warlord `UnitCalc.CAS` lines 1295–1659 ported. Category: faithfulness. |
-| 9 | **F465.c** | Warlord `CreateUnit.CAS` and `Settler.CAS` blocks and the city-build Ruling. Category: faithfulness. |
-| 10 | **F465.d** | Warlord `EnterCombat.CAS` and `CombatEndTurn.CAS`. Needs F920. Category: faithfulness. |
-| 11 | **F466.a.1** | Warlord overland requests and `OLSpell.CAS`'s non-summon blocks. Category: faithfulness. |
-| 12 | **F931** | Warlord `OverlandEndTurn.CAS`'s Obsolescence Rearmament pass as a card control. Category: faithfulness. |
-| 13 | **F466.b.1** | Warlord combat requests and `COSpell.CAS`'s non-summon, non-damage blocks. Category: faithfulness. |
-| 14 | **F466.b.2** | Warlord `COSpell.CAS` combat summons, for Combat Summoned cards. Category: faithfulness. |
-| 15 | **F466.c** | Warlord conversions. Category: faithfulness. |
-| 16 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
-| 17 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 18 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 19 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 20 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 21 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 22 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
-| 23 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 24 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 25 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 26 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 27 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 28 | **H1** | Contact Seravy about the Blur bug. |
-| 29 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 2 | **F921** | Warlord groundwork: wasm build, INI data, unit types, the control table as the control set decided, and a support table running a bare roster card through both script hooks. Category: faithfulness. |
+| 3 | **F465.a.1** | Warlord `UnitCalcPre.CAS` lines 1–77 and 829–1205 ported. Category: faithfulness. |
+| 4 | **F465.a.2** | Warlord `UnitCalcPre.CAS` lines 1206–1381, 1475–1792 and 1848–1915 ported. Category: faithfulness. |
+| 5 | **F465.b.1** | Warlord `UnitCalc.CAS` lines 1–104, 157–360, 438–673 and 1215–1294 ported. Category: faithfulness. |
+| 6 | **F465.b.2** | Warlord `UnitCalc.CAS` lines 674–1214 ported. Category: faithfulness. |
+| 7 | **F465.b.3** | Warlord `UnitCalc.CAS` lines 1295–1659 ported. Category: faithfulness. |
+| 8 | **F465.c** | Warlord `CreateUnit.CAS` and `Settler.CAS` blocks and the city-build Ruling. Category: faithfulness. |
+| 9 | **F465.d** | Warlord `EnterCombat.CAS` and `CombatEndTurn.CAS`. Category: faithfulness. |
+| 10 | **F466.a.1** | Warlord overland requests and `OLSpell.CAS`'s non-summon blocks. Category: faithfulness. |
+| 11 | **F931** | Warlord `OverlandEndTurn.CAS`'s Obsolescence Rearmament pass as a card control. Category: faithfulness. |
+| 12 | **F466.b.1** | Warlord combat requests and `COSpell.CAS`'s non-summon, non-damage blocks. Category: faithfulness. |
+| 13 | **F466.b.2** | Warlord `COSpell.CAS` combat summons, for Combat Summoned cards. Category: faithfulness. |
+| 14 | **F466.c** | Warlord conversions. Category: faithfulness. |
+| 15 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
+| 16 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 17 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 18 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 19 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 20 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 21 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
+| 22 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 23 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 24 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 25 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 26 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 27 | **H1** | Contact Seravy about the Blur bug. |
+| 28 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
@@ -85,52 +84,6 @@ runs, their call sites, labels and extents, the interpreter arms they use, and t
 2026-11-20); their line ranges are file extents for sizing, and each row ports whole labels.
 `Reference docs/Warlord control set.md` (F919) holds each control's verdict and the user's
 answers, cited below as control-set D1–D10.
-
-### F920 — Warlord's Rulings
-
-Category: **decision**. Each CLAUDE.md Ruling that names CoM2 alone states nothing for Warlord.
-For each, establish whether Warlord's scripts change what it decides, and propose Warlord's
-Ruling in `PROPOSALS.md`. Also:
-- F864 (approved 2026-10-25): which half-turn of round 1 the click is in, which decides
-  Irresistible Charge and the first-turn sneak-attack, Stasis and lifted-ship effects
-  (`COMBATACTIVESIDE`, `COMBATTURN`, `SNEAKATTACK`; `EnterCombat.CAS`:24-48; Irresistible
-  Charge, `UnitCalcPre.CAS`:1426, sits behind `HEROINCOMBAT` and waits for heroes); and `EnterCombat.CAS`'s outcomes hashed from `BASETURN`, the combat
-  tile and the unit's slot (Great Unbinding, Time Stop, Gods Play Dices, the city curses), which
-  the calculator cannot know. F829's leads: the click falls in card A's side's active turn; a
-  Ruling in the spirit of the landed-curse Ruling. `tools/caster_oracle.py` runs no
-  `CombatEndTurn` for Warlord until this is decided.
-- Whether the caster of the globals frame's combat enchantments matters in Warlord; bring it to
-  the user if it does (user condition, 2026-09-29).
-- Cross-side state a card supplies: Great Unbinding's own-side exemption (`UnitCalcPre.CAS`:
-  1362-1382, `HASGLOBAL(W,GEGreatUnbinding)`; user fact 2026-09-23, "Both wizards can have great
-  unbinding"), and a Goblin Poxbearers card, type 358, raising its own side's `CGGoblinPox`
-  (`UnitCalc.CAS`:259-264), which Goblin Pox opens on either side's global.
-- The Outlander wizard: it has no spellbooks, so no Crusade (`EnterGame.CAS`, `EcoSkill.CAS`).
-- The master variables the path reads and off-path scripts write (the census's table):
-  `OVERLANDACTIVEPLAYER`, which several `UnitCalcPre.CAS` blocks test; the global-enchantment
-  counts; `TACTICALCOMBAT`, `COMBATTURN`, `COMBATACTIVESIDE`, `SNEAKATTACK`; the terrain flags.
-- The `SCORINGOPTION` game options the scripts read (Khan the Conqueror, Uphill Battle, Gods Play
-  Dices, Nodeborne Souls, Unstoppable Stampede, Strategic Combat).
-- Which player card B's side is. CoM2's Ruling makes it player 1, but that Ruling names only CoM2.
-  If it can be the neutral player, Khan the Conqueror, Unstoppable Stampede and Nodeborne Souls
-  become reachable, as they act only when a side is neutral (`UnitCalcPre.CAS`:863–870,
-  `UnitCalc.CAS`:626 and :1443–1451, `EnterCombat.CAS`:35–43, :157–158 and :512), and so do the
-  neutral-lair re-buffs (`EnterCombat.CAS`:464–).
-- `RND` in `UnitCalc.CAS`'s combat-map terrain rewrite and in `CombatEndTurn.CAS`; whether a
-  `COMBATTURN=0` recalculation precedes the click.
-- `CombatEndTurn.CAS`'s `DEALCOMBATDAMAGE` and `COMBATHEAL` before the click, as CoM2's
-  `CETProcess` damage and heals are taken as not firing.
-- Which units the scripts' combat-tile loops visit, and Tactical Retreat's `W<>0` player-0 test.
-- Terrain, which the user decided is modelled (control-set D2): Warlord's replacement for the Ruling that
-  a terrain test selects none. Each card's square kind on the tactical map (`CT`, the
-  per-square `CD.Terrain[x, y]`, `Caster binary/F459.7.evidence.md` G2), the globals'
-  overland combat tile (`LT`, and `OLT` under the combat-tile Ruling), the sea map, how a stated
-  square meets the combat-map rewrite (F465.b.2) and the City positions Ruling.
-- Obsolescence Rearmament's card control (F931): where its pass runs among the overland stages,
-  and what the card states about the owner's research when it ran.
-- Aether Surge [266]: offered only if a click reads its maximum-MP write.
-- Cold Immunity (control-set D6): offered only if `CombatEndTurn.CAS`'s Freezing Rain block runs before
-  the click.
 
 ### F921 — Warlord groundwork
 
@@ -188,8 +141,7 @@ alone); the heavy-unit block, types 189/260/261/331 with calculated Flying lose 
 +1 (`UnitCalc.CAS`:1270-1282, after Hurricane's Flying clear; F359).
 
 **F465.b.2 — `UnitCalc.CAS` 674–1214.** First-turn Lifted Ship and sneak attack, the combat-map
-terrain rewrite, and Hillfort, Moats and Baray. Needs F920: whether a `COMBATTURN=0`
-recalculation precedes the click, and the Ruling for its `RND` cells.
+terrain rewrite, and Hillfort, Moats and Baray.
 
 **F465.b.3 — `UnitCalc.CAS` 1295–1659.** The overland override, the combat override (Outlander,
 State of Rot, Eye of Heaven, Blaze of Glory, Beat of Swiftness, Submarine, Hierophany, Trap, Red
@@ -220,9 +172,10 @@ city-build Ruling (formerly F415). Items:
 - A Necropolis-built unit's permanent `EncUndead` and `EncWraithForm` (`COSpell.CAS`:481,
   `CreateUnit.CAS`:745; F299).
 
-**F465.d — `EnterCombat.CAS` and `CombatEndTurn.CAS`.** Needs F920. Items: `EnterCombat.CAS`:527
+**F465.d — `EnterCombat.CAS` and `CombatEndTurn.CAS`.** Items: `EnterCombat.CAS`:527
 writes `EncLandLink` under `IF (BUFF=1)` (F295), in the neutral-lair re-buff that runs only for
-`D>=NeutralPlayerID` (`EnterCombat.CAS`:464), so unreachable while card B's side is player 1.
+`D>=NeutralPlayerID` (`EnterCombat.CAS`:464), which a neutral card B reaches.
+`tools/caster_oracle.py` runs no Warlord `CombatEndTurn`; make it follow the half-turn Ruling.
 
 ### F466 — Warlord requests
 
@@ -249,8 +202,8 @@ Chaos Channels, Transmute Equipment, Vampirism and the global-count recount. Ite
 
 **F931 — Obsolescence Rearmament.** User decision (2026-11-20, control-set D5): a card control states
 that `OverlandEndTurn.CAS`'s upgrade pass (:389–674, `STObsolescenceRearmament`) ran on the unit,
-with the owner's research as D1's inputs state it. Port that span's labels; the control's Ruling is
-F920's. Needs F465.c and F466.a.1.
+with the owner's research as D1's inputs state it. Port that span's labels; the control's Ruling is in
+`CLAUDE.md`. Needs F465.c and F466.a.1.
 
 **F466.b.1 — combat requests.** `COSpell.CAS`'s head counter, 514–747 and 1616–1718: Focus Magic, Revenant, Hierophany, Rust, the Tactical
 Retreat flags and the Raise/Animate Dead recount. Items:
@@ -367,7 +320,7 @@ effect; citations are under `Reference docs/Caster binary/`.
 
 ### F933 — CoM2 Frozen
 
-Approved 2026-11-21 by the user in conversation, from F920's question 8. Category:
+Approved 2026-11-21 by the user in conversation, from the Warlord Rulings. Category:
 **faithfulness**. CoM2 has a Frozen state the cards cannot state. Ice Bolt sets the target's
 combat-layer `EncFrozen` unless the target is Cold Immune, Non-Corporeal or under Immolation
 (`Caster binary/Spells.DamageSpells.pas`, `$005C1B10..$005C1BD4`). Frozen removes Flying

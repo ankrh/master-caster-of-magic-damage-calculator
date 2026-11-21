@@ -88,9 +88,10 @@ and Floating Island change only movement. Stasis and Time Stop are not offered, 
 stop the unit acting, so the attack is not made. Confusion, Possession, Creature Binding and
 Whispering Echo only move a unit to the other side, and Tactical Retreat, Tactical Recall and
 Strategic Recall take it out of the combat, which the cards state by where the unit is placed.
-Plague is not offered: only hero equipment grants it. The Guiding
-Beacon, Prayermaster, Divine Barrier, Soul Linker and Leadership auras, hero abilities, are not
-offered until heroes are supported.
+Plague is not offered: only hero equipment grants it. Freezing Rain and Ice Age are not offered:
+their damage before the click is the card's Damage Taken and their freeze the card's Frozen
+control (user, 2026-11-21). The Guiding Beacon, Prayermaster, Divine Barrier, Soul Linker and
+Leadership auras, hero abilities, are not offered until heroes are supported.
 
 Game bugs are reproduced faithfully, except where a deliberate deviation below says otherwise. The source of truth for formulas and sequence is the binaries, `WIZARDS.EXE` and `CASTER.EXE`. Gaps in the reconstructed source are filled as `TASKS.md` rows, by the method *Working on tasks* names.
 
@@ -136,12 +137,17 @@ Where the calculator cannot know what happened before the click, these rulings d
   plus the spell's resistance modifier leaves no face of the die above it, fails as it does
   against an immunity: the unit cannot have been affected, and the curse is refused.
 - A spell whose effect is one of several outcomes drawn at random (MoM 1.31 Warp Creature, Chaos
-  Channels; CoM2 Warp Creature, whose draw repeats until it picks a warp the unit lacks,
+  Channels; CoM2 and Warlord Warp Creature, whose draw repeats until it picks a warp the unit lacks,
   `WarpCreatureEffect` `$5C8E34`, and Chaos Channels) is stated by the control for its outcome,
   which is assumed drawn. An outcome the engine's draw can never produce for the unit, such as Chaos
   Channels' Wings on a flying unit, is refused, as the engine's own reroll would refuse it. Marking
   two outcomes of one spell states two casts, each admitted against the records the earlier one
   left.
+- In Warlord a card's Frozen control states that a freeze before the click left the unit Frozen,
+  and it is refused on a unit that is Cold Immune, Non-Corporeal or under Immolation at the click:
+  no freeze reaches such a unit (Freezing Rain,
+  `CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"`; Fairy Dust and Ice Comet,
+  `COSpell.CAS!NOTRUST!` onward), as the draw's own test would refuse it (user, 2026-11-21).
 - In CoM 1, each draw of Mystic Surge's grant loop (`com1:0x80DEF`) is taken to select Mystic
   Surge's own enchantment bit, so the loop grants nothing beyond it; an enchantment a draw could
   grant is stated by its own control. A Combat Summoned Demon's draw in the combat-summon loader
@@ -173,6 +179,22 @@ Where the calculator cannot know what happened before the click, these rulings d
   Animated earlier, Blood Lust and Destiny in the overland stages, and Raise Dead and Animate Dead,
   conversions of the combat stage as in CoM 1 (`Reference docs/Caster binary/Units.RecalculateUnits.pas`,
   `F368.evidence.md`).
+  In Warlord the conversions are, in this order, the Chaos Channels outcomes, the Undead marker,
+  Animated earlier, Spirit Link, Rebuild, Vampirism and Apotheosis in the overland stages, and
+  Revenant, Raise Dead and Animate Dead, conversions of the combat stage as in CoM 1. Spirit Link
+  clears a Fantastic unit's base Fantastic (`OLSpell.CAS!NOTAIRSUPPORT!`), Rebuild stores base Death
+  and Illusion Immunity (`OLSpell.CAS!NOTMARKOFCONQUEROR!`), and Vampirism and Revenant store base
+  `EncUndead` (`OLSpell.CAS!NOTTRANSMUTEEQUIPMENT!`, `COSpell.CAS~"IF (SP=SRevenant) THEN {"`).
+  Warlord's Blood Lust [237] is no conversion: it makes no unit Undead (`UnitCalc.CAS!NOTFOCUSMAGIC!`).
+- In Warlord a card's Obsolescence Rearmament control states that `OverlandEndTurn.CAS`'s
+  Obsolescence Rearmament pass ran on the unit at an end of its owner's turn
+  (`OverlandEndTurn.CAS!SKIPCHAOSEMBRACE!+8 "IF (SPELLSTATE(W,STObsolescenceRearmamen"` to
+  `OverlandEndTurn.CAS!SKIPOBSOLESCENCEUPGRADE!`), with `OVERLANDACTIVEPLAYER` the owner. It is a
+  stage of its own after every overland stage and conversion and before the combat loads, so it
+  reads the unit as they left it (user, 2026-11-21). The card's research controls state the
+  owner's research both when the pass ran and at the combat.
+- In Warlord the Outlander control (`WDMuggleWizard`) refuses no other control: the cards state
+  what each wizard holds, and which spells a wizard knows is not modelled (user, 2026-11-21).
 - Within a stage, the requests are assumed cast in three groups (user, 2026-11-03): first every
   request that benefits the side of the unit it lands on, and every combat enchantment of the
   globals frame; then the requests that hinder that side and make no resistance roll; then those
@@ -188,7 +210,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   such conversion admits and whose type no target-screen test refuses; the conversion's own stores
   then apply. A request whose admission before such an implicit conversion would make the
   conversion's own admission fail is taken as cast after it.
-  In CoM2 a Werewolves card's conversion, `WereWolfEffect`, is the conversion of the overland
+  In CoM2 and Warlord a Werewolves card's conversion, `WereWolfEffect`, is the conversion of the overland
   stages it is stated by, and the card's stated experience is the Werewolf's, stated after that
   stage (user, 2026-10-28).
   A card marked Combat Summoned states the unit as the combat summon's `Create_Unit` makes it;
@@ -197,7 +219,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   and has no overland existence: a request for a spell that cannot be cast in combat is refused
   on it, as after a return, and a request for a spell that can be cast in combat runs on it as a
   combat cast, after the summon.
-  In CoM2 the unit of a card marked Combat Summoned is likewise created by the summon during the
+  In CoM2 and Warlord the unit of a card marked Combat Summoned is likewise created by the summon during the
   combat, by `NewUnit` on the combat square (`Spells.CombatSummonUnit.pas`:95–109), and has no
   overland existence: a request for a spell that cannot be cast in combat is refused on it, and a
   request for a spell that can be cast in combat runs on it as a combat cast, after the summon.
@@ -222,7 +244,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   computer's choice is taken to follow it. A card that states such a unit as summoned in the
   combat (in MoM 1.31 and CP 1.60 a combat-only summon type, in CoM 1 a card marked Combat
   Summoned) is an invalid matchup in a water battle.
-  In CoM2 the same holds for a card marked Combat Summoned whose summon the combat spellbook
+  In CoM2 and Warlord the same holds for a card marked Combat Summoned whose summon the combat spellbook
   refuses on every square of its side (`Reference docs/Caster binary/F856.2.evidence.md`).
 - In CoM 1, a card marked Raise Dead or Animate Dead states a unit killed by regular damage in
   this combat after the combat-start passes and returned by that spell (`com1:0xAB04D`,
@@ -235,7 +257,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   `Battle_Unit_Heal` applies, and damage above it was taken after the return.
   Animate Dead does not recompute the unit's stored level, so a unit it returns keeps the level
   it had before it died (`com1:0xAB474..0xAB842`; Raise Dead stores it again, `com1:0xAB3A6`).
-  In CoM2 such a card likewise states a unit of its own side killed by regular damage through
+  In CoM2 and Warlord such a card likewise states a unit of its own side killed by regular damage through
   `Dealdamage` in this combat after the combat-start passes, and returned by that spell cast by
   its own side (user, 2026-10-27); its Damage Taken is likewise the unit's damage at the click
   (`Reference docs/Caster binary/D36.evidence.md`, `F856.1.evidence.md`).
@@ -256,7 +278,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   (`com1:0xAB52B..0xAB53F`). The unit then loads as any unit does: the overland requests of the
   stage after it are cast on the animated unit, its stored level is recomputed by the stored-level
   Ruling, and its Damage Taken is ordinary.
-  In CoM2 the Animated earlier control states a unit that an earlier combat animated and that
+  In CoM2 and Warlord the Animated earlier control states a unit that an earlier combat animated and that
   survived it, and which of two ways (user, 2026-10-27). Its Necromancy outcome states a unit
   Necromancy animated at that combat's end and the raising then copied to the card's side
   (`Reference docs/Caster binary/F867.evidence.md`): its stage makes the copy's stores of base
@@ -271,13 +293,13 @@ Where the calculator cannot know what happened before the click, these rulings d
   deviation on Magic Immune units below). The card states the unit's owner, damage and position.
   A computer player's simulation of a combat (`@Castercore@SimulateCombat`, `@Ai@considerattack`) is taken to
   change no unit record (user, 2026-10-27).
-  In CoM 1 and CoM2, on a card that marks both the Animated earlier control and the Undead marker,
+  In CoM 1, CoM2 and Warlord, on a card that marks both the Animated earlier control and the Undead marker,
   the marker is ignored: the animated unit is Undead (user, 2026-10-27).
 - The card's Undead marker is admitted if either: the unit type isn't Fantastic and, in CP 1.60,
   the unit isn't a hero carrying a Chaos Channels outcome; or the unit isn't a hero, isn't
   Death-race, and isn't one of the six combat-summon types. Death-race is the battle race at the
   marker's stage. In CoM 1 it is admitted on every unit that is not Combat Summoned.
-  In CoM2 the marker states a unit that `Combatend` raised as Undead after an earlier combat: one
+  In CoM2 and Warlord the marker states a unit that `Combatend` raised as Undead after an earlier combat: one
   that died of undead damage on the losing side and was copied to the winner, the card's side, or a
   neutral lair's defender rebuilt from such a copy (`Reference docs/Caster binary/F867.evidence.md`).
   Its stage makes the raising's stores of base `EncUndead` and Death Immunity (`$005B6718`,
@@ -288,7 +310,47 @@ Where the calculator cannot know what happened before the click, these rulings d
   Its stage, and Animated earlier's, ends with `RecalculateUnit` of the unit, and the raising's
   tests read the record recalculated after the earlier conversions (user, 2026-11-03).
 - The battle is tactical combat: an engine or script test of whether it is, is taken as true.
+- In Warlord the master variables a script reads (`MASTER.CAS`) hold, at each recalculation, what
+  their writers left in the sequence these Rulings state. `CombatInitialize`'s recalculation, which
+  runs before `EnterCombat.CAS` (`Reference docs/Caster binary/F897.evidence.md`, T6), reads
+  `TACTICALCOMBAT`, `COMBATTURN`, `COMBATACTIVESIDE`, `SNEAKATTACK` and the terrain flags as the
+  last combat or the game's load left them, 0 (`EndofCombat.CAS~"MASTERVARSET TACTICALCOMBAT = 0;"`,
+  `EnterGame.CAS~"MASTERVARSET COMBATACTIVESIDE = 0;"`); `EnterCombat.CAS` then stores them, and each
+  `CombatEndTurn.CAS` run advances `COMBATTURN` and sets `COMBATACTIVESIDE`
+  (`CombatEndTurn.CAS~"MASTERVARSET COMBATTURN = COMBATTURN + 1;"`). The tactical-combat Ruling
+  decides `EnterCombat.CAS`'s own test (`EnterCombat.CAS~"MASTERVARSET TACTICALCOMBAT = TACTICALCOMBAT + 1;"`),
+  not a read of `TACTICALCOMBAT` before that store. The combat is fought in the strategic
+  attacker's overland turn: `OVERLANDACTIVEPLAYER`, which each turn's end advances to the next
+  player (`OverlandEndTurn.CAS~"MASTERVARSET OVERLANDACTIVEPLAYER = OVERLANDACTIVEPLAYER + 1;"`), is
+  the strategic attacker's player at every recalculation of the overland stages and from combat
+  entry to the click (user, 2026-11-21). The stores a script makes only in the unit owner's turn and
+  that later turns keep (`UnitCalcPre.CAS~": Content below only occur in their owner's turn :"`
+  onward: Holy Mother's Wind Walking, the Squires' Caravan Logistics and the Glider's Guardian
+  Wind) are taken as made in an earlier turn of the unit's owner, before the overland stages (user,
+  2026-11-21). A recalculation with `COMBATTURN` 0, after `EnterCombat.CAS`, is taken to have run
+  before the click (user, 2026-11-21), so `UnitCalc.CAS`'s first-turn block
+  (`UnitCalc.CAS~"IF (COMBATTURN>0) THEN { GOTO"` up to `UnitCalc.CAS!NOTFIRSTTURN!`) runs once on
+  every participant, and its persistent stores, such as a lifted ship's drop, stand at the click.
+  The stated city is no wizard's fortress (`EnterCombat.CAS~"(ISFORTRESS(C))"`).
 - Doom Mastery is absent: an engine or script test of whether a wizard has it is taken as false.
+- In Warlord each card's side is a wizard or the neutral player, player 15, and two neutral sides
+  are an invalid matchup (user, 2026-11-21). A side is neutral exactly when its card marks a
+  control that states what only the neutral player has: one of the game options that act only on
+  the neutral player's units and the combats it fights (Khan the Conqueror, Unstoppable Stampede,
+  Nodeborne Souls, Cosmic Chessboard), whose mark also states the option is on, or an outcome of
+  one of them. Otherwise the side is a wizard's, card A's player 0 and card B's player 1, as in
+  CoM2. On a neutral side, a control that states what its wizard holds, a retort or a wizard's
+  global enchantment, is refused: the neutral player holds none (`RETORT` and `HASGLOBAL` return 0
+  for player 15, `Reference docs/Caster binary/F854.3c.evidence.md`). Any other game option
+  (`SCORINGOPTION`) is on only where the globals state it (Uphill Battle, Gods Play Dices);
+  Strategic Combat is off.
+- A script statement whose error ends the game (`ShowErrorText`, which calls `Halt0`,
+  `Reference docs/Caster binary/F459.7.evidence.md` G12) refuses the matchup, and the reason names
+  the statement. In Warlord one is reachable: the lair Great Unbinding block's `GOTO` into an ended
+  `FOR N` loop, which stops at `NEXT N` with "Next Without For"
+  (`EnterCombat.CAS!NOGREATUNBINDINGLAIR!-11 "IF (FANTASTIC(U)=0) THEN { GOTO"`,
+  `Reference docs/Caster binary/F924.evidence.md`), with a neutral defender, an attacker holding
+  Great Unbinding and a non-Fantastic unit.
 - A `.CAS` `IF` condition whose brackets do not balance is read as its author evidently intended:
   each missing `)` is supplied at the end of the condition, immediately before `THEN`, and a
   surplus `)` at the end of the condition is ignored. The rest of the line is evaluated as written.
@@ -302,7 +364,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   addresses: its caster's own side for a beneficial spell, and the enemy side for a curse. Every
   other read of a unit's controller uses the side the card states. An engine read that treats
   player 0 specially is decided case by case.
-  In CoM2 a request's admission likewise runs the human's cast: `SpellInvalidConditions`, with its
+  In CoM2 and Warlord a request's admission likewise runs the human's cast: `SpellInvalidConditions`, with its
   cost test (C1a) and its test of an overland spell already being cast (O1b) taken as passing, then
   the target screen, `ValidUnitSpellTarget` or `ValidCombatSpellTarget`; each takes the caster's
   side's player in place of the 0 the human's cast passes as its caster (user, 2026-10-27;
@@ -327,25 +389,49 @@ Where the calculator cannot know what happened before the click, these rulings d
   (`$005943D4`, `$00594487`) do not stop the combat.
 - In CoM 1 a card's Eternal Night control states that the wizard of the card's original side holds
   Eternal Night, and the globals' Eternal Night count, 0 to 3, states how many players who own
-  neither card's side hold it (`com1:0x90B11`). In CoM2 the same two controls state the same
+  neither card's side hold it (`com1:0x90B11`). In CoM2 and Warlord the same two controls state the same
   holders: each holder lowers the resistance of the non-Death units it does not own, and any holder
   applies Darkness's effect whether or not Darkness is cast, with the Death units' attack and
   defense bonus twice (`Units.RecalculateUnits.pas`:1925–1932, 2166–2176).
-- In CoM2 the Chaos Surge and Blazing Eyes controls state how many players hold each; the
+- In Warlord a count of global-enchantment holders that the scripts keep in a master variable
+  (`ETERNALNIGHTCOUNT`, `ICEAGECOUNT`, `TIMESTOPCOUNT`) is the count `OLSpell.CAS!GLOBALCOUNT!` makes,
+  over every player, of the holders the controls state: `ETERNALNIGHTCOUNT` counts the wizards of
+  both cards' original sides whose Eternal Night controls are marked and the globals' other
+  holders. A count of an enchantment no control states is 0.
+- In CoM2 and Warlord the Chaos Surge and Blazing Eyes (Warlord's Chaos Embrace) controls state how many players hold each; the
   recalculation counts every player's flag with no owner test (`Units.RecalculateUnits.pas`:
   1821–1845, 1887–1898). A card's Ruler of Underworld control states that the wizard of the
   card's original side holds it, and the globals' Ruler of Underworld, another holder, that a
   player who owns neither card's side holds it: a holder other than a unit's owner takes the
   magic from its weapons (`Units.RecalculateUnits.pas`:612–625).
-- In CoM2 the globals' node aura states the aura of the combat tile. `RecalculateUnits` reads
+- In Warlord a card's Great Unbinding control states that the wizard of the card's original side
+  holds Great Unbinding (user, 2026-09-23: both wizards can hold it). A script's read of the
+  opposing wizard (`OPPONENT`, `ATTACKER() + DEFENDER()` less the unit's owner) reads the other
+  card's control, as the Eternal Night Ruling reads the other card's holder: the unit's own holder
+  exempts it and the opposing holder penalises it (`UnitCalcPre.CAS!NOETERNALNIGHT!`, up to
+  `UnitCalcPre.CAS!NOTUNBINDING!`). State of Rot is read the same way (`UnitCalc.CAS!NOTUNSTOPPABLE!`).
+- In Warlord Goblin Pox is a fixed setting: it is in the combat when the globals' Poxbearers
+  control states an off-card Poxbearers unit (type 358) in the combat, or when either card's unit
+  is Poxbearers (user, 2026-11-21). Goblin Pox [295] is cast by no one; a Poxbearers unit's
+  recalculation sets its side's `CGGoblinPox` (`UnitCalc.CAS!NOTCOUNTGOBLIN!` block), and each
+  `CombatEndTurn.CAS` sets each side's slot exactly when the side has a Poxbearers unit in the
+  combat (`CombatEndTurn.CAS~"IF (POXBEARERA=0) THEN {"`). So from combat entry to the click a
+  side's slot is set when its card's unit is Poxbearers, and the off-card unit the globals state
+  is card A's side's. Its effect reads either slot, on every unit alike
+  (`UnitCalcPre.CAS!NOPLAGUE!` block).
+- In CoM2 and Warlord the globals' node aura states the aura of the combat tile. `RecalculateUnits` reads
   each unit's aura at its persistent tile, and every participant stands on the combat tile
   (`Reference docs/Caster binary/F897.evidence.md`); a conquered tower's garrison admitted from
   the other plane, which reads its own square, is taken to read the same aura (user, 2026-11-04).
 - A DOS combat enchantment the globals frame states for the whole battlefield rather than for one
   card's side (in MoM 1.31: True Light, Darkness and Warp Reality; in CoM 1: Darkness and Warp
   Reality) is cast by player 0, the wizard of card A's side.
-  In CoM2 the globals frame's Darkness and Warp Reality are stored for card A's side (user,
+  In CoM2 and Warlord the globals frame's Darkness and Warp Reality are stored for card A's side (user,
   2026-10-27; `Reference docs/Caster binary/F856.3.evidence.md`).
+  In Warlord True Light is a card control: it states that the card's side holds True Light
+  (`HASCOMBATGLOBAL(W,CGTrueLight,1)`), so a unit's Illusion attack loses 10 To Hit where the other
+  card's control is marked (`UnitCalcPre.CAS!NOUPLIFTSPEECH!` up to `UnitCalcPre.CAS!NOTRUELIGHT!`;
+  `Reference docs/Caster binary/F927.evidence.md`) (user, 2026-11-21).
 - A grant made when a unit is built in a city applies only if some city could have built both the
   unit and the granting building: a city of the unit's race, or of any race for a generic unit,
   where neither the unit's required buildings nor the granting building, nor any of their
@@ -389,7 +475,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   target is not applied; the spell's own admission is. CoM 1's combat-start pass acts on the units
   before the first action (`com1:0x6C580`: Cloud of Shadow's Mana Leak and Terror, from
   `0x9E8C0`); it is a combat-start pass, not a round before the click, and runs.
-  In CoM2 the click is made in card A's side's first half-turn after one of card B's side's (user,
+  In CoM2 and Warlord the click is made in card A's side's first half-turn after one of card B's side's (user,
   2026-10-27). The half-turns before it are not simulated (user, 2026-10-26): what was cast or
   done in them is stated by the controls. The overland requests, the combat requests whose
   caster is card B's side, and card A's side's combat requests that benefit its own side, the
@@ -405,14 +491,32 @@ Where the calculator cannot know what happened before the click, these rulings d
   Whichever side is the strategic attacker, the half-turns follow the engine's own order from
   combat entry, with the same casts in each (user, 2026-11-03): round 1 opens with the strategic
   defender's half-turn, and where that is card B's side, a `CombatEndTurn` first starts card A's.
-  In CoM2 a `CETProcess` phase before the click that would deal damage or heal is taken as not
+  In CoM2 and Warlord a `CETProcess` phase before the click that would deal damage or heal is taken as not
   firing (user, 2026-10-28).
-  In CoM2 `CombatEndTurn`'s Dark Force damage before the click (`Dealdamage`, `$005BCBB0`) is
+  In CoM2 and Warlord `CombatEndTurn`'s Dark Force damage before the click (`Dealdamage`, `$005BCBB0`) is
   part of the card's Damage Taken (user, 2026-11-04): it is taken as not dealt, and the unit's
   damage at the click is the Damage Taken the card states.
+  In Warlord each `CombatEndTurn` runs `CombatEndTurn.CAS` before its reset of the side whose turn
+  starts (`Reference docs/Caster binary/F857.1.evidence.md`). Its `DEALCOMBATDAMAGE` and
+  `COMBATHEAL` are taken as not executed, as the `CETProcess` damage and heals are, so the unit's
+  damage at the click is the Damage Taken the card states. Each of its `RND` draws is taken to
+  store nothing: Tabula Rasa's clears, the Fairy Maze set and clear, Freezing Rain's Frozen, the
+  trap tiles' Trapped and the sorcery node's square changes (`CombatEndTurn.CAS!NOTABULARASA!`,
+  `CombatEndTurn.CAS!NOTINMAZE!`, `CombatEndTurn.CAS!NOTFAIRYMAZE!`, `CombatEndTurn.CAS!NOTTRAPTILE!`,
+  `CombatEndTurn.CAS!NOFREEZINGRAIN!`, `CombatEndTurn.CAS!NOTSORCERYNODE!`); a state a draw would
+  have stored is stated by its control where one is offered. Its other stores run.
+- In Warlord `EnterCombat.CAS`'s outcomes hashed from the turn, the combat tile and the unit's
+  index (`EnterCombat.CAS~"TILESUM=COMBATP()+COMBATX()+COMBATY()+BASETURN();"`, `NODESUM`, `STORM`)
+  are stated as the random-outcome Ruling states a draw. A card's Gods Play Dices control states
+  which dice flag the hash stored, or none (`EnterCombat.CAS!NODEISSOULESS!`), and a flag is refused
+  when the globals do not state the option. The storm's Hurricane is stated by the Hurricane
+  holders (`EnterCombat.CAS!NOTTACTICALCOMBAT!`). Great Unbinding's Confusion and Time Stop's Stasis
+  are taken as not drawn (`EnterCombat.CAS!NOTTACTICALFIRSTTURN!`, `EnterCombat.CAS!NOTSTRATEGICCOMBAT!`):
+  a unit they would stop is not offered. The combat city has only the buildings and enchantments
+  the globals state, so the siege and city-curse blocks draw from those alone.
 - In CoM 1 every Terror cower roll before the click (`com1:0x6C763`) is taken as resisted, so Terror
   stops no unit. A marked Terror states that the opposing side holds Terror (combat enchantment
-  `0x10`/`0x11`) and that the preparation pass has marked the unit (`0x6C73D`). In CoM2 too, every
+  `0x10`/`0x11`) and that the preparation pass has marked the unit (`0x6C73D`). In CoM2 and Warlord too, every
   Terror cower roll before the click is taken as resisted; a marked Terror states that the opposing
   side holds Terror (`CGTerror`, read at `Units.RecalculateUnits.pas`:2368).
 - In CoM 1 the battle records at the click are those one more all-unit rebuild
@@ -430,16 +534,16 @@ Where the calculator cannot know what happened before the click, these rulings d
   unit in Black Sleep (`0x6C9CF`; in CoM 1 also Stasis, `com1:0x6C9B4`) or
   `Battle_Unit_Moves2`'s return while `Web_HP` is positive. Entangle's loss of movement (MoM 1.31,
   CP 1.60, CoM 1 and CoM2) is movement, and is not offered.
-- A custom card's unit that has a ranged attack and no Caster flag (in CoM 1 and CoM2, which spend
+- A custom card's unit that has a ranged attack and no Caster flag (in CoM 1, CoM2 and Warlord, which spend
   ammunition on every ranged click, any custom card's unit that has a ranged attack; CoM2:
   `Combat.PerformAttacks.pas`:103–113) is stated with 4 ammunition, the number the roster's
-  shot-using units carry (in CoM2, the most common of the roster's 2 to 10); a roster unit keeps
+  shot-using units carry (in CoM2, the most common of the roster's 2 to 10, and in Warlord of its 3 to 15); a roster unit keeps
   its own.
   The engine's ammunition tests then run as written.
 - A custom card's `unit_types` row is zero in every byte the card does not state, except
   `Move_Halves`, which is 1, so that the attacker has movement left (MoM 1.31 `Unit_Moves2`
   reads it at `0x985B2`).
-- A custom card's CoM2 unit is the record the `UNITS.INI` loader builds from a section stating
+- A custom card's CoM2 or Warlord unit is the record its version's `UNITS.INI` loader builds from a section stating
   only the card's keys: every other key takes the loader's default
   (`Reference docs/Caster binary/F273.1e.reconstruction.md`, the key table), except `Moves`,
   which is 1, so that the attacker has movement left.
@@ -459,7 +563,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   In CoM 1 a Combat Summoned unit's stored level is the 0 `Create_Unit` stores
   (`com1:0x97CF5`): no `Calc_Unit_Level` store reaches it before the click, so Crusade and the
   Warlord retort raise it only through `BU_Apply_Level_Bonus`'s Heroism floor (`com1:0x8F8EE`).
-  In CoM2 it is `UnitEXPToLevel` of the card's stated experience
+  In CoM2 and Warlord it is `UnitEXPToLevel` of the card's stated experience
   (`Reference docs/Caster binary/F854.1.evidence.md`).
 - A unit of a Fantastic type row is stated as the game creates it, at level 0 with no weapon
   quality (MoM 1.31 and CP 1.60 `Create_Unit`, 0x97C9A, 0x97CFC; CoM 1 0x97CF5, 0x97D1B), except
@@ -485,7 +589,7 @@ Where the calculator cannot know what happened before the click, these rulings d
   other kind (MoM 1.31 `Battle_Unit_Attack`, `0x9AE5C`..`0x9AEE1`: a ranged click it resolves as
   melee, or a melee click it resolves as a ranged attack), the click is refused: both sides deal
   zero damage, and the reason names the engine test that would have changed the attack.
-  In CoM2 the control states that the player clicks without Shift when ticked and holds Shift when
+  In CoM2 and Warlord the control states that the player clicks without Shift when ticked and holds Shift when
   unticked (`Reference docs/Caster binary/F521.evidence.md`).
 - A melee click is made by an attacker whose shots are spent. When the Ranged attack control is
   unticked and the attacker's ranged attack is one the game spends (MoM 1.31
@@ -495,10 +599,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   or, outside CoM 1, mana. The engine's own choice of exchange then makes the melee attack the
   control states. Thrown, breath and gaze attacks are unaffected. A ranged click keeps the
   ammunition and mana the rulings above state.
-  In CoM2 no spent-shots record is stated (`Reference docs/Caster binary/F521.evidence.md`).
+  In CoM2 and Warlord no spent-shots record is stated (`Reference docs/Caster binary/F521.evidence.md`).
 - A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
   Crusher, or in CoM 1 also by Disrupt or Cracks Call (`com1:0x82EC9`), which store the same value.
-  Damaged city walls are walls whose every segment is damaged. In CoM2 a damaged segment is one in
+  Damaged city walls are walls whose every segment is damaged. In CoM2 and Warlord a damaged segment is one in
   state 2 of the combat wall-state array, which Wall Crusher, Disrupt or Cracks Call leave
   (`Reference docs/Caster binary/F856.3.evidence.md`).
 - Card A's unit makes the click and is the tactical attacker; card B's is the tactical
@@ -509,7 +613,7 @@ Where the calculator cannot know what happened before the click, these rulings d
 
 In MoM 1.31, CP 1.60 and CoM 1, each Received holy bonus and Received resistance to all control states the strongest contribution supplied by off-card units of that card’s original side. Received resistance to all is the resistance/Prayermaster maximum before Holy Bonus is added. At each Calc_Battlefield_Bonuses pass, these stated contributions join the native per-side maxima after their clear and before the participating units’ provider scan; the native final fold then adds Holy Bonus to resistance once. Off-card units supply no other state and are not combat participants. The receiving unit reads the side bonuses for its current battle controller as the engine does.
 
-In CoM2, each Received holy bonus and Received resistance to all control states the strongest
+In CoM2 and Warlord, each Received holy bonus and Received resistance to all control states the strongest
 contribution supplied by off-card units of that card's original side on its unit's overland
 tile. At each `BuildAuraTable` (`Units.RecalculateUnits.pas`:2492), these stated contributions
 enter the aura table as a provider's do, under the Holy Bonus and Prayermaster kinds, which keep
@@ -520,11 +624,18 @@ current owner as the engine does (:2512–2518).
 
 In MoM 1.31, CP 1.60 and CoM 1, the Ally has Wind Walking control states that another unit of the card's original side holds Wind Walking. The engine's water participation test (MoM 1.31 `FUN_9E979`) reads that unit as one of the side's units; it supplies no other state and is not a combat participant.
 
-In CoM2 the control states the same, with that unit on the combat tile
+In CoM2 and Warlord the control states the same, with that unit on the combat tile
 (`Reference docs/Caster binary/F459.1.evidence.md`).
 
-In CoM2 a card's unit on water stands in a stack that `Checkfordrowning` finds seaworthy (user,
-2026-11-03): its test of the stack is taken as passing, so no request drowns the unit. Whether the
+In Warlord a script's loop over the units on the combat tile (`NOFUNITSONTILE` and `UNITONTILE`
+of `COMBATP()`, `COMBATX()`, `COMBATY()`) or over every unit (`MAXUNIT()`) visits the two cards'
+units, which stand on the combat tile (`Reference docs/Caster binary/F897.evidence.md`), and an
+off-card unit only where a card's ally control states one (Ally has Wind Walking, a Lucky Star
+ally, the Goblin and Warboss count, an engineer): it is visited as an alive, in-combat unit of the
+card's original side with the one property its control states, and supplies no other state.
+
+In CoM2 and Warlord a card's unit on water stands in a stack that `Checkfordrowning` finds
+seaworthy (user, 2026-11-03): its test of the stack is taken as passing, so no request drowns the unit. Whether the
 unit takes part in the combat is `InitIncombatStatus`'s own test.
 
 - In every version, city context is fixed before preparing units. A city is present exactly
@@ -539,6 +650,25 @@ unit takes part in the combat is `InitIncombatStatus`'s own test.
   (MoM 1.31: `g_9284` 1, `g_9286` the city's index). The stated city has no `[0x9CC8]` record,
   so the battlefield is never of the builder's kind 3 (CoM 1: the fortress's lightning,
   `com1:0xAE3E9`, does not strike).
+- In Warlord the terrain is stated (user, 2026-11-20), and the city-context Ruling's sentence on
+  the combat square's terrain does not apply. The globals state the overland combat tile's terrain
+  class, whether it is corrupted, the climate, and whether the combat map is a sea map; each card
+  states the kind of its unit's square on the tactical map (`UnitCalc.CAS~"CT=GETTERRAIN(CBX,CBY,0);"`,
+  which reads `CD.Terrain[x, y]`, `Reference docs/Caster binary/F459.7.evidence.md` G2) at every
+  recalculation from combat entry to the click. The node-aura Ruling's combat tile is also the
+  unit's overland tile the scripts read (`OLT`). The squares a script reads at fixed positions,
+  (1, 11) and (1, 12), are sea exactly on a stated sea map, except where a deterministic store sets
+  them (`UnitCalcPre.CAS!NOTSANCTIFY!`, `UnitCalcPre.CAS!NOTMARINER!`,
+  `CombatEndTurn.CAS!NOTSORCERYNODE!`). The first-turn and city rewrites of the combat map
+  (`UnitCalc.CAS!NOTSNEAKATTACK!` up to `UnitCalc.CAS!NOTCORRUPTTILE!`, and `UnitCalc.CAS!NOTFIRSTTURN!`
+  up to `UnitCalc.CAS!NOBARAY!`) are taken to leave each card's square the stated kind, and no other
+  square is read. A card whose stated kind no rewrite can leave on any square of its stated City
+  position, such as a dry square inside a city whose Baray floods it, is refused with a reason.
+- In Warlord the globals state the mineral on the combat tile's overland square, none or one ore
+  (`GETTERRAIN(COMBATX(),COMBATY(),COMBATP()+2)`), and a card marked Combat Summoned whose unit
+  Earth Elemental's summon creates states the kind of the tactical square it was summoned on
+  (`SpellTargetX`, `SpellTargetY`), which may differ from its square at the click
+  (`COSpell.CAS!NOTBUDDING!` up to `COSpell.CAS!NOTEARTHELEMENTAL!`) (user, 2026-11-21).
 
 - In every version, City positions describe placement within an independently stated city;
   they do not establish city combat. With no city, position selections are ignored, and the
@@ -551,7 +681,7 @@ unit takes part in the combat is `InitIncombatStatus`'s own test.
   both sides deal zero damage with a reason. In the DOS versions, Wall names the twelve
   boundary squares of the city's 4x4 and Inner its four inner squares, whether walls are present
   or not.
-  CoM2 is the same, for the 4x4 `Insidewalls` names (`Reference docs/Caster binary/F459.6.evidence.md`).
+  CoM2 and Warlord are the same, for the 4x4 `Insidewalls` names (`Reference docs/Caster binary/F459.6.evidence.md`).
 
 ## Deliberate deviations
 
@@ -561,7 +691,7 @@ named as one when it is proposed, and listed here.
 
 - **MoM 1.31 HP fields do not wrap.** The calculator retains `hits`, `Extra_Hits` and `front_figure_damage` as integers, without eight-bit wrapping or signed-byte reinterpretation. Life Steal follows the native healing, figure restoration and surplus-healing calculation, but these three fields retain their integer results through subsequent recalculations and attacks. Other record fields retain their native widths. This intentionally avoids negative HP, healing-induced damage and damage-loop cycles caused by these fields overflowing in the game.
 - **Only total Damage Taken is a starting-state input.** Irrecoverable/Irreversible Damage, Undeath Damage and Bonus HP/Extra Hits are exact internal state but are not exposed on the card or matrix, which start from Regular damage with zero bonus and no explicit override. A request can still write them before the click, as CoM 1's Exaltation writes Bonus HP.
-- **Wall Crusher is not applied to the city-wall defense bonus.** In CoM2 a Wall-Crusher attacker calls `CrushWall` before its own attack resolves, so an intact segment's +3 becomes +1 within the same click. The calculator does not model that transition.
+- **Wall Crusher is not applied to the city-wall defense bonus.** In CoM2 and Warlord a Wall-Crusher attacker calls `CrushWall` before its own attack resolves, so an intact segment's +3 becomes +1 within the same click. The calculator does not model that transition.
 - **Rust's two resistance rolls are represented as a single control despite being two independent conditions in the binary.**
 - **A spell ward's counter of combat spells is not modelled.** CoM 1's, CoM2's and Warlord's Spell
   Ward apply only their stat penalties to units of the warded realm; MoM 1.31's
@@ -583,7 +713,7 @@ named as one when it is proposed, and listed here.
   preparation leaves it, with the ranged attack it has while it still has shots. The spent-shots
   record a melee click is made with (*Rulings*) is stated for the click only, so the card shows a
   ranged strength the click does not use.
-- **CoM2 Magic Immune units are not animated.** `GetReviveTargets` waives Animate Dead's Magic
+- **CoM2 and Warlord Magic Immune units are not animated.** `GetReviveTargets` waives Animate Dead's Magic
   Immunity test for a unit whose owner is player 0, the human (`$005BF382`). The calculator runs
   the test for every owner, so a Magic Immune unit is refused by the Animate Dead control and by
   Animated earlier's Animate Dead outcome on either card (user, 2026-11-09): no result depends on
@@ -697,6 +827,8 @@ within a stage is an assumed cast order. It is declared once in the request list
 a ruling rather than a derivation.
 
 Prepare each unit from its own card and the fixed settings independently of its opponent.
+A fixed setting a Ruling derives from both cards (Warlord's Goblin Pox) is decided before either
+preparation (user, 2026-11-21).
 Preparation retains its native request order and modifier traces even when the eventual
 matchup is refused; refusal does not suppress preparation or substitute zero stats.
 Source gaps remain unsupported. Matchup queries decide participation, visibility, targeting,
