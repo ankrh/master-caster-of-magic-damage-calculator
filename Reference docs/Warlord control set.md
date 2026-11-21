@@ -122,7 +122,8 @@ permanently Fantastic target (F293).
 |---|---|---|---|
 | `nodeAura`, `cityWalls`, `wallOfDarkness`, `heavenlyLight`, `strategicDefender`, `rangedCheck`, `rangedDist`, `chaosConjunction` | keep | as CoM2 | — |
 | `wallOfFire` | keep | combat city enchantment 1 | Compiled damage as CoM2, plus the defenders' script boost (above). A Lava Smelter city makes its owner the enchantment's owner (`EnterCombat.CAS!NOWETMODIFY!` block) |
-| `darkness`, `warpReality`, `trueLight` | keep | globalRequest 169, 117, 270 | True Light reads both slots, and only the opponent's for the Illusion penalty (`UnitCalcPre.CAS!NOUPLIFTSPEECH!` block); Darkness's own slot is read for Fiery Fury (`UnitCalcPre.CAS!NOFIERYETERNALNIGHT!` block). So the caster side matters: F920's item |
+| `darkness`, `warpReality` | keep | globalRequest 169, 117 | Darkness's own slot is read for Fiery Fury (`UnitCalcPre.CAS!NOFIERYETERNALNIGHT!` block); stored for card A's side, as CoM2 (F920) |
+| `trueLight` | move to each card: "own side holds True Light" (user, 2026-11-21) | globalRequest 270, the card's side's slot | True Light reads both slots, and only the opponent's for the Illusion penalty (`UnitCalcPre.CAS!NOUPLIFTSPEECH!` block) |
 | `chaosSurge` | change type: holders 0–14, as CoM2 | — | relabel "Chaos Surge holders" |
 | `blazingEyes` | keep, relabel "Chaos Embrace holders" | `GEBlazingEyes` 32 is Warlord's Chaos Embrace [227] | `Globals-frame control census.md`, BE |
 | `hurricane` | change type: holders 0–2 | globalRequest [247], `CGHurricane` 24 | `UnitCalc.CAS!NOAETHERSURGE!` block: strength 1 + holders, every unit alike |
@@ -158,6 +159,7 @@ permanently Fantastic target (F293).
 | Air Support Doctrine drone | existing Combat Summoned on roster type 364, summon [380] | F364: `COSpell.CAS!NOTEARTHELEMENTAL!` … `!NOBEAMCANNON!` blocks; clears Fantastic and grants by research, retorts and the fortress city (`HQ`), which D1's inputs state |
 | Earth Elemental combat summon | the combat tile's ore | `COSpell.CAS!NOTBUDDING!` block; the Rulings state no ore, so an input or a Ruling (F920) |
 | Tattoo Magic researched | research 347 | layer of overland casts (D3) |
+| Khan the Conqueror, Unstoppable Stampede, Nodeborne Souls and Cosmic Chessboard (and their outcomes) | per card; marking one makes the card's side the neutral player, player 15 (F920, user 2026-11-21) | `UnitCalcPre.CAS!NOKHAN!` block, `UnitCalc.CAS!NOTUNSTOPPABLE!` block, `EnterCombat.CAS!NOTSIEGE!` onward and `EnterCombat.CAS!ENDOFUNIT!` onward. Nodeborne Souls' and Cosmic Chessboard's buffs are hashed outcomes, each stated by a control |
 
 ## 3. Decisions for the user
 
@@ -281,8 +283,7 @@ Strategic Recall [349] (the unit leaves); Whispering Echo [346] (Persuasive Whis
 changes and Confusion); Time Stop (stops the unit); Tabula Rasa [358] (clears globals before the
 click, stated by them); Death Reckoning (strategic, and pre-click damage); Domain of Enchanter
 (copies curses to the base layer); Tree of Life, Nursing and Surgery, Regeneration (healing before
-the click); Floating Island (movement); every direct-damage spell (Damage Taken); Khan the
-Conqueror, Unstoppable Stampede, Nodeborne Souls (neutral player only; whether card B's side can be neutral is F920's);
+the click); Floating Island (movement); every direct-damage spell (Damage Taken);
 Strategic Combat (tactical Ruling); Power and super-global spells (D10); Aether Surge
 [266] unless a click reads its maximum-MP write (not established).
 

@@ -113,33 +113,6 @@ Text:
 In CoM2 and Warlord the marker states a unit that `Combatend` raised
 
 Document: CLAUDE.md
-Section: Rulings — new Ruling after "The battle is tactical combat: …"
-Change: addition
-Text:
-- In Warlord the master variables a script reads (`MASTER.CAS`) hold, at each recalculation, what
-  their writers left in the sequence these Rulings state. `CombatInitialize`'s recalculation, which
-  runs before `EnterCombat.CAS` (`Reference docs/Caster binary/F897.evidence.md`, T6), reads
-  `TACTICALCOMBAT`, `COMBATTURN`, `COMBATACTIVESIDE`, `SNEAKATTACK` and the terrain flags as the
-  last combat or the game's load left them, 0 (`EndofCombat.CAS~"MASTERVARSET TACTICALCOMBAT = 0;"`,
-  `EnterGame.CAS~"MASTERVARSET COMBATACTIVESIDE = 0;"`); `EnterCombat.CAS` then stores them, and each
-  `CombatEndTurn.CAS` run advances `COMBATTURN` and sets `COMBATACTIVESIDE`
-  (`CombatEndTurn.CAS~"MASTERVARSET COMBATTURN = COMBATTURN + 1;"`). The tactical-combat Ruling
-  decides `EnterCombat.CAS`'s own test (`EnterCombat.CAS~"MASTERVARSET TACTICALCOMBAT = TACTICALCOMBAT + 1;"`),
-  not a read of `TACTICALCOMBAT` before that store. The combat is fought in the strategic
-  attacker's overland turn: `OVERLANDACTIVEPLAYER`, which each turn's end advances to the next
-  player (`OverlandEndTurn.CAS~"MASTERVARSET OVERLANDACTIVEPLAYER = OVERLANDACTIVEPLAYER + 1;"`), is
-  the strategic attacker's player at every recalculation from combat entry to the click. The
-  stated city is no wizard's fortress (`EnterCombat.CAS~"(ISFORTRESS(C))"`).
-
-Document: CLAUDE.md
-Section: Rulings — new Ruling after "Doom Mastery is absent: …" — CONDITIONAL: assumes card B's side is not the neutral player (question 1)
-Change: addition
-Text:
-- In Warlord a game option (`SCORINGOPTION`) is on only where the globals state it (Uphill Battle,
-  Gods Play Dices). Every other option a click's path reads is off: Strategic Combat, Khan the
-  Conqueror, Unstoppable Stampede, Nodeborne Souls and Cosmic Chessboard.
-
-Document: CLAUDE.md
 Section: Rulings — the target-screen Ruling beginning "A DOS request's admission" (deletion)
 Change: deletion
 Text:
@@ -150,18 +123,6 @@ Section: Rulings — the target-screen Ruling beginning "A DOS request's admissi
 Change: addition
 Text:
 In CoM2 and Warlord a request's admission likewise runs the human's cast
-
-Document: CLAUDE.md
-Section: Rulings — the Ruling beginning "In CoM2 card A's side is player 0" — CONDITIONAL: assumes card B's side stays player 1 in Warlord (question 1) (deletion)
-Change: deletion
-Text:
-- In CoM2 card A's side is player 0, the human, and card B's side is player 1
-
-Document: CLAUDE.md
-Section: Rulings — the Ruling beginning "In CoM2 card A's side is player 0" — CONDITIONAL, as above (replaces the deletion above)
-Change: addition
-Text:
-- In CoM2 and Warlord card A's side is player 0, the human, and card B's side is player 1
 
 Document: CLAUDE.md
 Section: Rulings — the Ruling beginning "In CoM 1 a card's Eternal Night control" (deletion)
@@ -228,19 +189,6 @@ Section: Rulings — the Ruling beginning "In CoM2 the globals' node aura" (repl
 Change: addition
 Text:
 - In CoM2 and Warlord the globals' node aura states
-
-Document: CLAUDE.md
-Section: Rulings — the Ruling beginning "A DOS combat enchantment the globals frame states" — CONDITIONAL: assumes question 2 is answered (a) (deletion)
-Change: deletion
-Text:
-In CoM2 the globals frame's Darkness and Warp Reality are stored for card A's side
-
-Document: CLAUDE.md
-Section: Rulings — the Ruling beginning "A DOS combat enchantment the globals frame states" — CONDITIONAL, as above (replaces the deletion above)
-Change: addition
-Text:
-In CoM2 and Warlord the globals frame's Darkness and Warp Reality, and in Warlord its True Light,
-  are stored for card A's side
 
 Document: CLAUDE.md
 Section: Rulings — the Ruling beginning "A custom card's unit that has a ranged attack and no Caster flag" (first deletion)
@@ -503,3 +451,82 @@ Section: Deliberate deviations — the same deviation (replaces the deletion abo
 Change: addition
 Text:
 - **CoM2 and Warlord Magic Immune units are not animated.**
+
+<!-- F920 decisions (user, 2026-11-21) on questions 1, 2, 3 and 7. These blocks replace the
+withdrawn master-variable Ruling, the game-option Ruling, the player-0 pair and the True Light pair. -->
+
+Document: CLAUDE.md
+Section: Rulings — new Ruling after "The battle is tactical combat: …"
+Change: addition
+Text:
+- In Warlord the master variables a script reads (`MASTER.CAS`) hold, at each recalculation, what
+  their writers left in the sequence these Rulings state. `CombatInitialize`'s recalculation, which
+  runs before `EnterCombat.CAS` (`Reference docs/Caster binary/F897.evidence.md`, T6), reads
+  `TACTICALCOMBAT`, `COMBATTURN`, `COMBATACTIVESIDE`, `SNEAKATTACK` and the terrain flags as the
+  last combat or the game's load left them, 0 (`EndofCombat.CAS~"MASTERVARSET TACTICALCOMBAT = 0;"`,
+  `EnterGame.CAS~"MASTERVARSET COMBATACTIVESIDE = 0;"`); `EnterCombat.CAS` then stores them, and each
+  `CombatEndTurn.CAS` run advances `COMBATTURN` and sets `COMBATACTIVESIDE`
+  (`CombatEndTurn.CAS~"MASTERVARSET COMBATTURN = COMBATTURN + 1;"`). The tactical-combat Ruling
+  decides `EnterCombat.CAS`'s own test (`EnterCombat.CAS~"MASTERVARSET TACTICALCOMBAT = TACTICALCOMBAT + 1;"`),
+  not a read of `TACTICALCOMBAT` before that store. The combat is fought in the strategic
+  attacker's overland turn: `OVERLANDACTIVEPLAYER`, which each turn's end advances to the next
+  player (`OverlandEndTurn.CAS~"MASTERVARSET OVERLANDACTIVEPLAYER = OVERLANDACTIVEPLAYER + 1;"`), is
+  the strategic attacker's player at every recalculation of the overland stages and from combat
+  entry to the click (user, 2026-11-21). The stores a script makes only in the unit owner's turn and
+  that later turns keep (`UnitCalcPre.CAS~": Content below only occur in their owner's turn :"`
+  onward: Holy Mother's Wind Walking, the Squires' Caravan Logistics and the Glider's Guardian
+  Wind) are taken as made in an earlier turn of the unit's owner, before the overland stages (user,
+  2026-11-21). A recalculation with `COMBATTURN` 0, after `EnterCombat.CAS`, is taken to have run
+  before the click (user, 2026-11-21), so `UnitCalc.CAS`'s first-turn block
+  (`UnitCalc.CAS~"IF (COMBATTURN>0) THEN { GOTO"` up to `UnitCalc.CAS!NOTFIRSTTURN!`) runs once on
+  every participant, and its persistent stores, such as a lifted ship's drop, stand at the click.
+  The stated city is no wizard's fortress (`EnterCombat.CAS~"(ISFORTRESS(C))"`).
+
+Document: CLAUDE.md
+Section: Rulings — new Ruling after "Doom Mastery is absent: …"
+Change: addition
+Text:
+- In Warlord each card's side is a wizard or the neutral player, player 15, and two neutral sides
+  are an invalid matchup (user, 2026-11-21). A side is neutral exactly when its card marks a
+  control that states what only the neutral player has: one of the game options that act only on
+  the neutral player's units and the combats it fights (Khan the Conqueror, Unstoppable Stampede,
+  Nodeborne Souls, Cosmic Chessboard), whose mark also states the option is on, or an outcome of
+  one of them. Otherwise the side is a wizard's, card A's player 0 and card B's player 1, as in
+  CoM2. On a neutral side, a control that states what its wizard holds, a retort or a wizard's
+  global enchantment, is refused: the neutral player holds none (`RETORT` and `HASGLOBAL` return 0
+  for player 15, `Reference docs/Caster binary/F854.3c.evidence.md`). Any other game option
+  (`SCORINGOPTION`) is on only where the globals state it (Uphill Battle, Gods Play Dices);
+  Strategic Combat is off.
+
+Document: CLAUDE.md
+Section: Rulings — new Ruling after the Ruling above
+Change: addition
+Text:
+- A script statement whose error ends the game (`ShowErrorText`, which calls `Halt0`,
+  `Reference docs/Caster binary/F459.7.evidence.md` G12) refuses the matchup, and the reason names
+  the statement. In Warlord one is reachable: the lair Great Unbinding block's `GOTO` into an ended
+  `FOR N` loop, which stops at `NEXT N` with "Next Without For"
+  (`EnterCombat.CAS!NOGREATUNBINDINGLAIR!-11 "IF (FANTASTIC(U)=0) THEN { GOTO"`,
+  `Reference docs/Caster binary/F924.evidence.md`), with a neutral defender, an attacker holding
+  Great Unbinding and a non-Fantastic unit.
+
+Document: CLAUDE.md
+Section: Rulings — the Ruling beginning "A DOS combat enchantment the globals frame states" (deletion)
+Change: deletion
+Text:
+In CoM2 the globals frame's Darkness and Warp Reality are stored for card A's side
+
+Document: CLAUDE.md
+Section: Rulings — the same Ruling (replaces the deletion above)
+Change: addition
+Text:
+In CoM2 and Warlord the globals frame's Darkness and Warp Reality are stored for card A's side
+
+Document: CLAUDE.md
+Section: Rulings — the same Ruling, after its last sentence
+Change: addition
+Text:
+  In Warlord True Light is a card control: it states that the card's side holds True Light
+  (`HASCOMBATGLOBAL(W,CGTrueLight,1)`), so a unit's Illusion attack loses 10 To Hit where the other
+  card's control is marked (`UnitCalcPre.CAS!NOUPLIFTSPEECH!` up to `UnitCalcPre.CAS!NOTRUELIGHT!`;
+  `Reference docs/Caster binary/F927.evidence.md`) (user, 2026-11-21).
