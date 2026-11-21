@@ -1373,7 +1373,7 @@ for (const key of Object.keys(COM1_DESCRIPTIONS)) {
 //     players who own neither card's side; Bad Moon, Good Moon, Nature Conjunction and Chaos
 //     Conjunction, `GD.Events[5]`, `[4]`, `[3]` and `[2]`; and the combat city's settings and the
 //     Overland defender (below).
-// Dropped (the control set): Charmed, Cold Immunity and the five hero auras. Not
+// Dropped (the control set): Charmed and the five hero auras. Not
 // offered (CLAUDE.md, *Purpose and scope*): Stone Skin, which CoM2 does not define, and the spells
 // the control set lists. Each row's description is `COM2_DESCRIPTIONS`' (`com2Described`).
 //
@@ -1461,12 +1461,15 @@ const COM2_DESCRIPTIONS = Object.freeze({
   longRange: { tooltip: "The unit's missile and boulder attacks lose at most 10% To hit to "
     + 'distance.' },
   lucky: { tooltip: '+10% To hit, +10% To block and +1 resistance.' },
+  // Cold Immunity: Ice Bolt's screen and `CombatSpellEffect`'s refusal of a Cold spell
+  // ($0053CD0A, $005C9DF1), and `ApplyDamageSpell`'s Frozen gate ($005C1B3E).
+  coldImmunity: { tooltip: 'Blocks Frozen.' },
   magicImmunity: { tooltip: '100 defense against magical ranged and breath attacks.\n'
     + 'Blocks Stoning Gaze, Death Gaze, Stoning Touch, Death Touch, Life Steal,\n'
     + 'Exorcise, Destruction, Create Undead, Cause Fear, Immolation and Wall of\n'
     + 'Fire.\n'
-    + 'Blocks Warp Creature, Vertigo, Weakness, Black Sleep, Shatter, Mislead and\n'
-    + 'Mind Storm.\n'
+    + 'Blocks Warp Creature, Vertigo, Weakness, Black Sleep, Shatter, Mislead,\n'
+    + 'Mind Storm and Frozen.\n'
     + 'Blocks Animate Dead, Animated earlier and the Undead marker.' },
   deathImmunity: { tooltip: 'Blocks Death Gaze, Death Touch, Life Steal, Create Undead and Cause '
     + 'Fear.\nBlocks Black Sleep and Mislead.\n'
@@ -1480,7 +1483,7 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + COM2_RIDER_DELIVERY_LINE },
   negateFirstStrike: { tooltip: 'Blocks First Strike.' },
   fireImmunity: { tooltip: '100 defense against Fire Breath, Immolation and Wall of Fire.' },
-  nonCorporeal: { tooltip: 'Can take part in water combat.\nBlocks Web.\n'
+  nonCorporeal: { tooltip: 'Can take part in water combat.\nBlocks Web and Frozen.\n'
     + 'Blocks the Undead marker and Animated earlier by Necromancy.' },
   // First Strike's gate: `FirstStrikeCap` (999) of HP left on the front figure ($005B3B00).
   firstStrike: { tooltip: 'When the unit attacks in melee, it strikes before the counterattack,\n'
@@ -1499,7 +1502,8 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + 'Blocks Vertigo, Mind Storm and Mislead.' },
   teleporting: { tooltip: 'Blocks Wall of Fire.' },
   immolation: { tooltip: "Each of the unit's melee attacks also makes a strength-10 attack at "
-    + '30%\nTo hit on every opposing figure; no figure takes more than its HP.' },
+    + '30%\nTo hit on every opposing figure; no figure takes more than its HP.\n'
+    + 'Blocks Frozen.' },
   invisibility: { tooltip: 'Opponents cannot make ranged attacks on the unit.\n'
     + 'Each hit scored on the unit has a 20% chance to be negated, or 30% with\nBlur.\n'
     + 'Does not apply to Immolation or Wall of Fire.' },
@@ -1544,7 +1548,7 @@ const COM2_DESCRIPTIONS = Object.freeze({
   flameBlade: { tooltip: `${COM2_GROUP15_TARGETS_LINE}\n+3 melee and +2 missile strength.\n`
     + 'Gives magical weapons.' },
   enchantment_immolation: { tooltipBefore: 'Valid targets: units without innate Immolation.',
-    grants: ['immolation'] },
+    grants: ['immolation', 'coldImmunity'] },
   holyWeapon: { tooltip: `${COM2_GROUP15_TARGETS_LINE}\n`
     + '+10% To hit for melee, thrown, missile and boulder attacks.\nGives magical weapons.' },
   trueSight: { tooltipBefore: 'Valid targets: units without innate Illusion Immunity.',
@@ -1576,10 +1580,11 @@ const COM2_DESCRIPTIONS = Object.freeze({
   enchantment_fear: { tooltipBefore: 'Valid targets: units without innate Cause Fear.',
     grants: ['fear'] },
   endurance: { tooltip: '+HP: 4 divided by the figure count, rounded down; at least +1.' },
-  // A Grants line naming three abilities passes a line's 75 characters, so it is written out.
+  // A Grants line naming four abilities passes a line's 75 characters, so it is written out.
   bloodLust: { tooltip: 'Doubles melee and thrown strength against normal units.\n'
     + 'The unit becomes undead: a Fantastic Death unit.\n'
-    + 'Grants Death Immunity, Illusion Immunity and No Healing (see ability\ntooltips).' },
+    + 'Grants Cold Immunity, Death Immunity, Illusion Immunity and No Healing\n'
+    + '(see ability tooltips).' },
   landLinking: { tooltip: 'Fantastic units: +2 melee and breath strength and +2 defense.' },
   // Focus Magic's ranged arms, each gated on the persistent ranged attack ($0059A7B4..$0059AB47).
   focusMagic: { tooltip: '+3 breath and Doom Gaze strength.\n'
@@ -1609,15 +1614,16 @@ const COM2_DESCRIPTIONS = Object.freeze({
 
   undead: { tooltip: 'Valid targets: units not Combat Summoned.\n'
     + 'The unit was raised undead after an earlier combat: a Fantastic Death unit.\n'
-    + 'Grants Death Immunity, Illusion Immunity and No Healing (see ability\ntooltips).' },
+    + 'Grants Cold Immunity, Death Immunity, Illusion Immunity and No Healing\n'
+    + '(see ability tooltips).' },
   animatedEarlierWay: { tooltip: 'Valid targets: units not Combat Summoned.\n'
     + 'An earlier combat animated the unit, which survived it: Necromancy at that\n'
     + "combat's end, or this army's Animate Dead.\n"
     + 'The unit is undead: a Fantastic Death unit.\n'
     + '+1 melee, ranged, thrown and breath strength.\n'
     + '+1 defense and +10% To hit.\n'
-    + 'Grants Weapon Immunity, Death Immunity, Illusion Immunity and No Healing\n'
-    + '(see ability tooltips).' },
+    + 'Grants Weapon Immunity, Cold Immunity, Death Immunity, Illusion Immunity\n'
+    + 'and No Healing (see ability tooltips).' },
   ccDefense: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome.\n'
     + '+3 defense.\nThe unit becomes a Fantastic Chaos unit.\n' + COM2_CHAOS_UNDEAD_LINE },
   ccFireBreath: { tooltip: 'Valid targets: normal units without a Chaos Channels outcome, and\n'
@@ -1640,8 +1646,8 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + 'The unit died earlier in the combat and returns undead: a Fantastic Death\nunit.\n'
     + '+1 melee, ranged, thrown and breath strength.\n'
     + '+1 defense and +10% To hit.\n'
-    + 'Grants Weapon Immunity, Death Immunity, Illusion Immunity and No Healing\n'
-    + '(see ability tooltips).' },
+    + 'Grants Weapon Immunity, Cold Immunity, Death Immunity, Illusion Immunity\n'
+    + 'and No Healing (see ability tooltips).' },
   // Haste's repeats: the volleys, the gazes, breaths and thrown attack, and the melee
   // ($005B33AF, $005B3757..$005B3B8B); the counterattack is one call.
   haste: { tooltip: "Repeats the unit's ranged, gaze, breath, thrown and melee attacks, but "
@@ -1674,6 +1680,9 @@ const COM2_DESCRIPTIONS = Object.freeze({
   // The destroyed web of the Webbed control (state_destroyed_web, native/caster/requests.c),
   // cast after the combat entry's participation test.
   webbed: { tooltip: 'The unit cannot fly, but can still take part in water combat.' },
+  // Frozen: Ice Bolt's store ($005C1BCC), which the recalculation reads as no Flying
+  // ($005A5C37), and the half-turn's reset that leaves a frozen unit no moves ($005BC2EA).
+  frozen: { tooltip: 'Cannot attack.\nThe unit loses Flying.' },
   blackPrayer: { tooltip: '−1 melee, ranged, thrown and breath strength.\n'
     + '−1 defense and −2 resistance.' },
   terror: { tooltip: `−10% To hit.\n${COM2_TOHIT_FLOOR_LINE}` },
@@ -1817,6 +1826,7 @@ const COM2_CONTROLS = Object.freeze([
     ['destruction', 'Destruction'], ['armorPiercing', 'Armor Piercing'],
     ['largeShield', 'Large Shield'], ['lightningResist', 'Lightning Resist'],
     ['fear', 'Cause Fear'], ['longRange', 'Long Range'], ['lucky', 'Lucky'],
+    ['coldImmunity', 'Cold Immunity'],
     ['magicImmunity', 'Magic Immunity'], ['deathImmunity', 'Death Immunity'],
     ['missileImmunity', 'Missile Immunity'], ['merging', 'Merging'], ['doom', 'Doom Damage'],
     ['negateFirstStrike', 'Negate First Strike'], ['fireImmunity', 'Fire Immunity'],
@@ -1874,6 +1884,10 @@ const COM2_CONTROLS = Object.freeze([
     // Breakthrough's package is picked by the unit (`Units.RecalculateUnits.pas`:2086–2120).
     ['discipline', 'Discipline'], ['breakthrough', 'Breakthrough'], ['webbed', 'Web'],
     ['destiny', 'Destiny'], ['mislead', 'Mislead'],
+    // Frozen: the other side's Ice Bolt (`spells.ini` [13]) left the unit Frozen (CLAUDE.md,
+    // *Rulings*): `CombatSpellEffect`'s SpellGroup 4 arm, whose `ApplyDamageSpell` stores the
+    // combat-layer `EncFrozen` (Caster binary/F933.evidence.md).
+    ['frozen', 'Frozen'],
     // Animated earlier states which of its two ways an earlier combat animated the unit
     // (CLAUDE.md, *Rulings*).
     ['animatedEarlierWay', 'Animated earlier'],
@@ -1984,7 +1998,8 @@ for (const key of Object.keys(COM2_DESCRIPTIONS)) {
 // - The rows that are no conversion are in the three groups of the cast-order Ruling (CLAUDE.md,
 //   *Rulings*; `com2RequestCastGroup`): the side spells and the globals; then the curses whose
 //   cast rolls no resistance check, Black Prayer and Terror (combat globals, `SpellGroup` 10),
-//   Mind Storm and Web (group 14, which `CombatSpellEffect` exempts, $005CA088..$005CA0AC); then
+//   Mind Storm and Web (group 14, which `CombatSpellEffect` exempts, $005CA088..$005CA0AC), and
+//   Frozen's Ice Bolt (group 4, whose arm the dispatch reaches before the roll, $005CA082); then
 //   those whose cast rolls one (`roll`: groups 13 and 16 and Warp Creature, `CombatSpellEffect`'s
 //   `ResistanceRoll`, $005CA006..$005CA0EC). So Black Prayer and Mind Storm, which the
 //   recalculation applies as -2 and -5 (`Units.RecalculateUnits.pas`, region c), lower a unit's
@@ -2023,7 +2038,7 @@ const COM2_REQUESTS = Object.freeze([
   ['massInvisibility', 74, 'own'], ['exaltation', 148, 'own'],
   ['darkness', 169, 'global'], ['warpReality', 117, 'global'], ['defenderBlur', 48, 'defenderGlobal'],
   ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['terror', 181, 'enemy'],
-  ['webbed', 5, 'enemy'],
+  ['webbed', 5, 'enemy'], ['frozen', 13, 'enemy'],
   ['warpResist', 89, 'enemy', 'roll'], ['warpAttack', 89, 'enemy', 'roll'],
   ['warpDefense', 89, 'enemy', 'roll'], ['vertigo', 53, 'enemy', 'roll'],
   ['weakness', 162, 'enemy', 'roll'], ['blackSleep', 165, 'enemy', 'roll'],

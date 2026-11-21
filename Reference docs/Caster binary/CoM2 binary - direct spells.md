@@ -140,9 +140,10 @@ spell-specific block; it receives only the general `DamageSpell` → optional am
 The shipped CoM2 and Warlord spell tables both bind IDs 13 and 42 to Ice Bolt and AEther Sparks.
 CoM2 help/manual agree on all three Frozen exclusions and on halving magical ammo/mana. Warlord
 help states the same side effects; its manual changes Ice Bolt's strength, hit chance and cost
-without contradicting them. No prose discrepancy was found. Mana, ammunition, Frozen's later-turn
-action denial and off-combat roster cleanup remain outside the calculator's single-engagement
-damage output.
+without contradicting them. No prose discrepancy was found. Mana, ammunition and off-combat roster
+cleanup remain outside the calculator's single-engagement damage output. Ice Bolt's Frozen is
+stated by the CoM2 Frozen control, cast through `CombatSpellEffect`'s SpellGroup 4 arm
+([F933](./F933.evidence.md)).
 
 The R5.2j evidence ledger has seven contiguous rows, all six zero counts, 13/13 semantic
 conditionals, 7/7 calls and 3/3 verifier-classified named-field writes accounted for. The R5.2m

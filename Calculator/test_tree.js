@@ -131,6 +131,7 @@ const TEST_TREE = [
       { name: 'Weakness', keys: ['weaknessMeleePenalty', 'weaknessMissileRangedPenalty', 'weaknessThrownNotAffected131', 'weaknessBoulderNotAffected'] },
       { name: 'Weapon Immunity', keys: ['weaponImmunityMelee', 'weaponImmunityMagicWeapon', 'weaponImmunityFantastic', 'weaponImmunityUndead131', 'weaponImmunityBlackChannels131', 'weaponImmunityCcDefense131', 'weaponImmunityCcFlight131', 'weaponImmunityCcFireBreath131', 'weaponImmunityHero', 'weaponImmunityCounter', 'weaponImmunityThrown131', 'weaponImmunityRangedMissile', 'weaponImmunityRangedMagic'] },
       { name: 'Web', keys: ['webbedFlyingDefenderMoM131', 'webbedFlyingAttackerMoM131', 'webbedAttackerHasMovementMoM131', 'webbedNonCorporealRefusedMoM131', 'webbedFlightDefenderMoM131', 'webbedFlightAttackerWaterCombatMoM131', 'webbedFlightDefenderWaterCombatMoM131', 'webbedCcFlightAttackerWaterCombatMoM131', 'webbedFlyingDefenderCoM2', 'webbedMagicImmuneDefenderCoM2', 'webbedNonCorporealRefusedCoM2', 'webbedAttackerHasMovementCoM2'] },
+      { name: 'Frozen', keys: ['frozenFlyingDefenderCoM2', 'frozenColdImmuneRefusedCoM2', 'frozenImmolationRefusedCoM2', 'frozenNonCorporealRefusedCoM2', 'frozenMagicImmuneRefusedCoM2', 'frozenAttackerRefusedCoM2'] },
       { name: 'Wraith Form', keys: ['wraithFormGrantsWeaponImmunity', 'wraithFormBypassesWIMoM'] },
     ],
   },

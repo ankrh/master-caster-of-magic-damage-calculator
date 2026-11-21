@@ -326,7 +326,8 @@ function casterCustomSection(state, version) {
 // overland conversions (the Chaos Channels outcomes, through `SpellEffect`'s spell-93 arm, and the
 // stages of the Undead marker and Animated earlier, which cast nothing), and the combat ones
 // `CombatSpellEffect`'s group 1 and 15 store makes (native/caster/combat_spells.c): Haste, Mystic
-// Surge and Discipline cast in combat; Exaltation, through its arm's `Combatheal`; and the curses
+// Surge and Discipline cast in combat; Exaltation, through its arm's `Combatheal`; Frozen, Ice
+// Bolt through its SpellGroup 4 arm's `ApplyDamageSpell`, whose damage is not dealt; and the curses
 // its resistance roll and curse stores make: Mind Storm, Web (its spell-5 arm), the Warp Creature outcomes, Vertigo, Weakness, Black Sleep,
 // Shatter and Mislead; the combat globals its group-10 body stores (Prayer, High Prayer, Blazing
 // March, Supreme Light, Breakthrough, Mass Invisibility, Black Prayer and Terror on a card, and the
@@ -351,7 +352,7 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
       'mislead', 'ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'animatedEarlierWay',
       'bloodLust', 'destiny', 'wraithForm', 'raiseDead', 'animated', 'prayer', 'highPrayer',
       'blazingMarch', 'supremeLight', 'breakthrough', 'massInvisibility', 'blackPrayer', 'terror',
-      'webbed', 'darkness', 'warpReality', 'defenderBlur', 'exaltation']),
+      'webbed', 'frozen', 'darkness', 'warpReality', 'defenderBlur', 'exaltation']),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal', 'magic', 'mithril', 'adamantium']),
     armor: Object.freeze(['normal', 'orihalcon']),
@@ -594,7 +595,8 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   raiseDead: 'raiseDead', animated: 'animateDead', prayer: 'prayer', highPrayer: 'highPrayer',
   blazingMarch: 'blazingMarch', supremeLight: 'supremeLight', breakthrough: 'breakthrough',
   massInvisibility: 'massInvisibility', blackPrayer: 'blackPrayer', terror: 'terror',
-  darkness: 'darkness', warpReality: 'warpReality', defenderBlur: 'blur', exaltation: 'exaltation',
+  frozen: 'frozen', darkness: 'darkness', warpReality: 'warpReality', defenderBlur: 'blur',
+  exaltation: 'exaltation',
 });
 
 // The enchantment each row marking an outcome of a spell drawn at random stores, which the

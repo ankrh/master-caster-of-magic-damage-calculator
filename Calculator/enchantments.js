@@ -69,6 +69,8 @@ const ENCHANTMENT_DEFS = [
   { key: 'giantStrength', type: 'bool', match: 'GiantStrength', group: 'Enchantments', realm: 'nature' },
   { key: 'stoneSkin', type: 'bool', match: 'StoneSkin', group: 'Enchantments', realm: 'nature' },
   { key: 'webbed', type: 'bool', group: 'Enchantments', realm: 'nature' },
+  // CoM2: the other side's Ice Bolt, a Nature spell (`spells.ini` [13]), left the unit Frozen.
+  { key: 'frozen', type: 'bool', group: 'Enchantments', realm: 'nature' },
   // Enchantments — CoM, CoM2 & Warlord (added in CoM, kept in CoM2) — visual order: life → death → chaos → nature → sorcery
   { key: 'guardian', type: 'bool', match: 'Guardian', group: 'Enchantments' },
   { key: 'tactician', type: 'bool', match: 'Tactician', group: 'Enchantments' },

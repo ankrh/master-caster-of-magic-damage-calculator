@@ -411,6 +411,13 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
   0x0053E8D0: name => `${name} cannot be cast on a unit with Cold Immunity`,
   0x0053E951: name => `${name} cannot be cast on a unit with Illusion Immunity`,
   0x0053E9AC: name => `${name} cannot be cast on a unit with Magic Immunity`,
+  // `ValidCombatSpellTarget`'s direct-damage arm, which Frozen's Ice Bolt reaches.
+  0x0053CD14: name => `${name} cannot be cast on a unit with Cold Immunity`,
+  0x0053CF91: name => `${name} cannot be cast on a unit with Magic Immunity`,
+  // `ApplyDamageSpell`'s Frozen gate, which Ice Bolt's store passes only on a unit that is neither
+  // Non-Corporeal nor under Immolation (F933.evidence.md).
+  0x005C1B78: () => 'Ice Bolt does not freeze a Non-Corporeal unit',
+  0x005C1BA6: () => 'Ice Bolt does not freeze a unit with Immolation',
   // `CombatSpellEffect`'s resistance roll, as the Rulings take it (native/caster/combat_spells.c).
   0x005CA0EC: () => "no roll of the die can let this curse land: the unit's resistance to it, "
     + "with the spell's modifier, is 10 or more",

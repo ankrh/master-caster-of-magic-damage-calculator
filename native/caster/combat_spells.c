@@ -109,9 +109,9 @@ static int Cansee(int64_t w,int64_t u){
 
 // `@Spelltargeting@ValidCombatSpellTarget(sp, x, y)` ($0053C754..$0053D3F7, F856.2.evidence.md
 // extent 1) for the caster `MainCaster`: -29 off the board; else -999, then each arm whose
-// predicate holds overwrites the result, the last write winning. Arms 1, the unit target, and 2,
-// the placement, are ported; arms 3 to 10 halt NOT_PORTED where their predicates hold: no request
-// reaches them (F856.2.evidence.md, *The CoM2 control set*). A result of 0 or more admits the
+// predicate holds overwrites the result, the last write winning. Arms 1, the unit target, 2, the
+// placement, and 3, the direct damage, are ported; arms 4 to 10 halt NOT_PORTED where their
+// predicates hold: no request reaches them (F856.2.evidence.md, *The CoM2 control set*). A result of 0 or more admits the
 // target (`targetingresult >= 0`, F853.3.evidence.md).
 static ScreenResult ValidCombatSpellTarget(CasterEngineState *g,int64_t sp,int64_t x,int64_t y){
   ROUTINE();
@@ -152,8 +152,36 @@ static ScreenResult ValidCombatSpellTarget(CasterEngineState *g,int64_t sp,int64
     if(g->CD.Terrain[terrain_index(x,y)]==8)r=(ScreenResult){-30,0x0053CAF8};   // $0053CAEE
     if(g->CD.Terrain[terrain_index(x,y)]==11)r=(ScreenResult){-30,0x0053CB3A};  // $0053CB30
   }
-  if(group==4||group==12||sp==235)                              // $0053CB60..$0053CB94
-    NOT_PORTED("ValidCombatSpellTarget's arm 3, the direct damage ($0053CB9A..$0053D096)");
+  // Arm 3: the direct damage. An own unit's -14 is overwritten by any later write.
+  if(group==4||group==12||sp==235){                             // $0053CB60..$0053CB94
+    const int64_t k=spell_index(sp);
+    r=(ScreenResult){0,0x0053CB9C};
+    if(u>0){                                                    // $0053CB9F
+      const Rec_Units *c=calc_unit(g,u);
+      if(!Cansee(w,u))r=(ScreenResult){-31,0x0053CBB8};         // $0053CBAF
+      else{
+        if(c->owner==w)r=(ScreenResult){SPT_MUST_BE_ENEMY,0x0053CBF5};       // $0053CBE8
+        if(sp==64&&!c->Fantastic)r=(ScreenResult){-5,0x0053CC30};            // $0053CBFC, $0053CC26
+        if(sp==122&&!c->Fantastic)r=(ScreenResult){-5,0x0053CC6B};           // $0053CC37, $0053CC61
+        if(sp==134&&!c->Fantastic)r=(ScreenResult){-5,0x0053CCA9};           // $0053CC72, $0053CC9F
+        if(Immunitycheck(w)){                                   // $0053CCB3
+          if(VAR_SPELLTABLE_COLD[k]&&c->coldimmunity)r=(ScreenResult){SPT_HAS_IMMUNITY,0x0053CD14};
+          if(VAR_SPELLTABLE_FIRE[k]&&c->Fireimmunity)r=(ScreenResult){SPT_HAS_IMMUNITY,0x0053CD6F};
+          if(VAR_SPELLTABLE_POISON[k]&&c->poisonimmunity)r=(ScreenResult){SPT_HAS_IMMUNITY,0x0053CDCA};
+          if(VAR_SPELLTABLE_CORPOREAL[k]&&c->noncorporeal)r=(ScreenResult){SPT_MUST_BE_CORPOREAL,0x0053CE25};
+          if(VAR_SPELLTABLE_STONING[k]&&c->stoningimmunity)r=(ScreenResult){SPT_HAS_IMMUNITY,0x0053CE80};
+          if(VAR_SPELLTABLE_DEATH[k]&&c->deathimmunity)r=(ScreenResult){SPT_HAS_IMMUNITY,0x0053CEDB};
+          // The spell's Missile tag is paired with the unit's Cold Immunity, as the bytes do.
+          if(VAR_SPELLTABLE_MISSILE[k]&&c->coldimmunity)r=(ScreenResult){SPT_HAS_IMMUNITY,0x0053CF36};
+          if(c->magicimmunity&&!VAR_SPELLTABLE_NONMAGIC[k])r=(ScreenResult){SPT_HAS_IMMUNITY,0x0053CF91};
+          if(sp==134&&c->EnchantmentFlags[26-1])r=(ScreenResult){SPT_HAS_IMMUNITY,0x0053CFCF};
+          if(sp==64&&c->EnchantmentFlags[26-1])r=(ScreenResult){SPT_HAS_IMMUNITY,0x0053D00A};
+          if(sp==167&&c->deathimmunity)r=(ScreenResult){SPT_HAS_IMMUNITY,0x0053D048};
+          if(sp==175&&c->deathimmunity)r=(ScreenResult){SPT_HAS_IMMUNITY,0x0053D086};
+        }
+      }
+    }else r=(ScreenResult){-31,0x0053D08F};
+  }
   if(sp==1||sp==11||sp==82||sp==81||sp==204||sp==202||sp==105)  // $0053D096..$0053D3D6
     NOT_PORTED("ValidCombatSpellTarget's arms 4 to 10 ($0053D096..$0053D3F0)");
   return r;
@@ -467,15 +495,56 @@ static void CombatSpellEffect_exaltation(CasterEngineState *g,int64_t sp,int32_t
   CombatSpellEffect_common_tail(g,sp);                          // $005CA5FF → $005CBBCA
 }
 
+// `@Spells@ApplyDamageSpell(u, sp, ov)` ($005C1974..$005C1C45, `Spells.DamageSpells.pas`) as a
+// combat request's cast runs it, on unit `u`. Its damage is part of the card's Damage Taken
+// (CLAUDE.md, *Rulings*: the CoM2 Frozen control), so `DamageSpell`, `AmplifiedDamage` and
+// `Dealdamage` ($005C1983..$005C19EA) are not executed. Ice Bolt's gate reads the calculated record
+// and stores the persistent record's combat-layer `EncFrozen` (61). `UnitDies` is reached only out
+// of combat ($005C1C02). Returns 0 where Ice Bolt stored Frozen, else the address of the gate's
+// test that left the unit unfrozen.
+static int64_t ApplyDamageSpell(CasterEngineState *g,int64_t u,int64_t sp,int64_t ov,int32_t cause){
+  ROUTINE();
+  (void)ov;
+  if(sp==42)NOT_PORTED("ApplyDamageSpell's AEther Sparks stores ($005C19EF..$005C1B10)");
+  if(sp!=13)NOT_PORTED_VALUE("ApplyDamageSpell's damage for spell %d ($005C1983..$005C19EA)",sp);
+  const Rec_Units *c=calc_unit(g,u);
+  if(c->coldimmunity)return 0x005C1B46;                         // $005C1B3E
+  if(c->noncorporeal)return 0x005C1B78;                         // $005C1B70
+  if(c->immolation)return 0x005C1BA6;                           // $005C1B9E
+  PUT_AT(base_unit(g,u),CombatEnchantmentFlags,ENC_FROZEN-1,1,cause,0x005C1BCC);
+  if(calc_unit(g,u)->dead&&!Iscombat(g))                        // $005C1BF8, $005C1C02
+    NOT_PORTED("ApplyDamageSpell's UnitDies ($005C1C3C)");
+  return 0;
+}
+
+// The arm for SpellGroup 4, the direct damage ($005CA393..$005CA475, F933.evidence.md): Life
+// Drain (167) and Syphon Life (175) roll, deal and heal, which no request casts; every other
+// spell is `ApplyDamageSpell(SpellTargetUnit, sp, 0)`, through the two-argument routine at
+// $005C1954; then the common tail. Returns 0 where the effect ran, else `ApplyDamageSpell`'s
+// refusal.
+static int64_t CombatSpellEffect_direct_damage(CasterEngineState *g,int64_t sp,int32_t cause){
+  if(sp==0xA7||sp==0xAF)                                        // $005CA393, $005CA39C
+    NOT_PORTED("CombatSpellEffect's arm for Life Drain and Syphon Life ($005CA3A9..$005CA461)");
+  const int64_t refused=ApplyDamageSpell(g,g->Vars.SpellTargetUnit,sp,0,cause);  // $005CA46B, $005C1968
+  CombatSpellEffect_common_tail(g,sp);                          // $005CA470 → $005CBBCA
+  return refused;
+}
+
 // The heads of `CombatSpellEffect`'s dispatch from $005CA369 (F250.2.truesight-continuation.
 // reconstruction.md, *Combat continuation*): group 4, group 12, nineteen spell ids, then group 10,
-// each to its arm. Of the arms before group 10's only Exaltation's is ported; group 10's body is
-// CombatSpellEffect's, and a spell that meets none joins the common tail. Returns whether an arm
-// ran, which joins the common tail itself.
-static int CombatSpellEffect_dispatch_heads(CasterEngineState *g,int64_t sp,int32_t cause){
+// each to its arm. Of the arms before group 10's only group 4's and Exaltation's are ported; group
+// 10's body is CombatSpellEffect's, and a spell that meets none joins the common tail. Returns
+// whether an arm ran, which joins the common tail itself, and stores in `refused` the address of
+// the refusal of an arm that ran without its effect, 0 where it stored it.
+static int CombatSpellEffect_dispatch_heads(CasterEngineState *g,int64_t sp,int32_t cause,
+                                            int64_t *refused){
   static const int16_t ids[]={125,148,235,109,150,149,194,187,115,52,1,81,82,11,202,204,105,87,178};
   const int64_t group=SpellGroup(sp);
-  if(group==4)NOT_PORTED("CombatSpellEffect's arm for group 4 ($005CA393)");  // $005CA388
+  *refused=0;
+  if(group==4){                                                 // $005CA388
+    *refused=CombatSpellEffect_direct_damage(g,sp,cause);
+    return 1;
+  }
   if(group==12)NOT_PORTED("CombatSpellEffect's arm for group 12 ($005CA49F)");  // $005CA494
   for(unsigned k=0;k<sizeof ids/sizeof ids[0];k++){             // $005CA575..$005CBAA3
     if(sp!=ids[k])continue;
@@ -490,13 +559,14 @@ static int CombatSpellEffect_dispatch_heads(CasterEngineState *g,int64_t sp,int3
 
 // `@Spells@CombatSpellEffect(sp)` ($005C9AAC..$005CBC37) on the unit `Vars.SpellTargetUnit`: the
 // cast's flag, the save modifier, the prefix's refusals, the group 1 and 15 store with Mystic
-// Surge's script, the resistance roll, Web's arm and the curse stores, the dispatch with
-// Exaltation's arm and the combat-global body, and the common tail. `cause` and `drawn` are the
-// translation's: the cause of the store the effect makes, its request's, and the outcome Warp
-// Creature's draw is taken to have picked. Returns 0 where the effect ran, else the address of the
-// refusal that skipped it: a prefix refusal, which leaves for the routine's cleanup, a failed
-// resistance roll, which joins the common tail without the curse's store, or Warp Creature's
-// refused outcome (WarpCreatureEffect).
+// Surge's script, the resistance roll, Web's arm and the curse stores, the dispatch with the
+// direct-damage and Exaltation arms and the combat-global body, and the common tail. `cause` and
+// `drawn` are the translation's: the cause of the store the effect makes, its request's, and the
+// outcome Warp Creature's draw is taken to have picked. Returns 0 where the effect ran, else the
+// address of the refusal that skipped it: a prefix refusal, which leaves for the routine's
+// cleanup, a failed resistance roll, which joins the common tail without the curse's store, Warp
+// Creature's refused outcome (WarpCreatureEffect), or Ice Bolt's Frozen gate, which joins it
+// without the store (ApplyDamageSpell).
 static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,int64_t drawn){
   ROUTINE();
   if(g->Vars.SpellHadEffect)return 0x005C9AE9;                  // $005C9AE1..$005C9AE9
@@ -533,7 +603,8 @@ static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,i
     if(sp==SP_MYSTIC_SURGE)SpellMysticSurge_CAS(g,T);           // $005C9FDB
   }
   if(!(group==16||group==13||group==14||sp==68||sp==89)){       // $005CA006..$005CA082
-    if(CombatSpellEffect_dispatch_heads(g,sp,cause))return 0;   // $005CA369
+    int64_t refused;
+    if(CombatSpellEffect_dispatch_heads(g,sp,cause,&refused))return refused;  // $005CA369
     if(group==10){                                              // $005CBB4E, $005CBB53
       // The combat-global body ($005CBB55..$005CBBCA, F856.3.evidence.md extent 5):
       // `CD.CombatEnchantments[j, SpellIDToCombatGlobalEnchantment(sp)] := k`, `j` the side whose

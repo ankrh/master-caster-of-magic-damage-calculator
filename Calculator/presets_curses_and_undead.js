@@ -1177,6 +1177,53 @@ definePresets({
     b: { def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
   },
+  frozenFlyingDefenderCoM2: {
+    desc: 'CoM2 Frozen on a flying defender: card A\'s side casts Ice Bolt [13] in its half-turn. `CombatSpellEffect`\'s SpellGroup 4 arm calls `ApplyDamageSpell(SpellTargetUnit, 13, 0)` ($005CA46B, F933.evidence.md), whose damage is the card\'s Damage Taken and whose gate, on a unit neither Cold Immune, Non-Corporeal nor under Immolation, stores the combat-layer `EncFrozen` (61) ($005C1BCC). The recalculation clears the calculated flying of a frozen unit ($005A5C37), so the ground attacker\'s melee is made: 3 dice at 30% against Defense 0, 0.900, as in webbedFlyingDefenderCoM2. Without Frozen, `Meleeattackvalid` refuses the melee ($005BB3B0): zero damage to both sides. The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
+    version: V_COM2,
+    a: { atk:3, hp:10 },
+    b: { def:0, hp:10, abilities: { flying: true, enchantment_flying: false, frozen: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
+  },
+  frozenColdImmuneRefusedCoM2: {
+    desc: 'CoM2 Ice Bolt [13] is Cold (spells.ini [13]), so the direct-damage target screen refuses it on a Cold Immune unit (ValidCombatSpellTarget arm 3, $0053CD14): no freeze is stored, this flier keeps flying, and the ground attacker\'s melee is refused by `Meleeattackvalid` ($005BB3B0): zero damage to both sides (without Cold Immunity: 0.900, frozenFlyingDefenderCoM2). Derived from the code; not compared with the game.',
+    version: V_COM2,
+    a: { atk:3, hp:10 },
+    b: { def:0, hp:10, abilities: { flying: true, enchantment_flying: false, coldImmunity: true,
+      frozen: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  frozenImmolationRefusedCoM2: {
+    desc: 'CoM2 Ice Bolt [13] on a flier with innate Immolation: the target screen admits it, but `ApplyDamageSpell`\'s Frozen gate reads the calculated `immolation` ($005C1B9E) and stores nothing, so the Frozen control is refused there ($005C1BA6), the flier keeps flying and the ground attacker\'s melee is refused by `Meleeattackvalid` ($005BB3B0): zero damage to both sides (without Immolation: 0.900, frozenFlyingDefenderCoM2). The Immolation spell would refuse it earlier, at the screen: its block also grants Cold Immunity ($005A0165). Derived from the code; not compared with the game.',
+    version: V_COM2,
+    a: { atk:3, hp:10 },
+    b: { def:0, hp:10, abilities: { flying: true, enchantment_flying: false, immolation: true,
+      enchantment_immolation: false, frozen: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  frozenNonCorporealRefusedCoM2: {
+    desc: 'CoM2 Ice Bolt [13] has no Corporeal tag (spells.ini [13]), so the target screen admits it on a Non-Corporeal flier, but `ApplyDamageSpell`\'s Frozen gate reads the calculated `noncorporeal` ($005C1B70) and stores nothing: the Frozen control is refused there ($005C1B78), the flier keeps flying and the ground attacker\'s melee is refused by `Meleeattackvalid` ($005BB3B0): zero damage to both sides (without Non-Corporeal: 0.900, frozenFlyingDefenderCoM2). Derived from the code; not compared with the game.',
+    version: V_COM2,
+    a: { atk:3, hp:10 },
+    b: { def:0, hp:10, abilities: { flying: true, enchantment_flying: false, nonCorporeal: true,
+      frozen: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  frozenMagicImmuneRefusedCoM2: {
+    desc: 'CoM2 Ice Bolt [13] is not NonMagic (spells.ini [13]), so the direct-damage target screen refuses it on a Magic Immune unit (ValidCombatSpellTarget arm 3, $0053CF91): no freeze is stored, this flier keeps flying and the ground attacker\'s melee is refused by `Meleeattackvalid` ($005BB3B0): zero damage to both sides (without Magic Immunity: 0.900, frozenFlyingDefenderCoM2). Derived from the code; not compared with the game.',
+    version: V_COM2,
+    a: { atk:3, hp:10 },
+    b: { def:0, hp:10, abilities: { flying: true, enchantment_flying: false, magicImmunity: true,
+      enchantment_magicImmunity: false, frozen: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  frozenAttackerRefusedCoM2: {
+    summary: 'A frozen attacker cannot attack.',
+    desc: 'CoM2 Frozen on the attacker: card B\'s side casts Ice Bolt [13] in its half-turn, storing the combat-layer `EncFrozen` ($005C1BCC). The `CombatEndTurn` that starts card A\'s side\'s half-turn leaves a frozen unit of that side no moves ($005BC2EA..$005BC33E) and clears only the other side\'s Frozen ($005BC5FD), so `CombatUI` refuses to click with the unit ($006D3A22): zero damage to both sides (without Frozen: 0.900). Derived from the code; not compared with the game.',
+    version: V_COM2,
+    a: { atk:3, hp:10, abilities: { frozen: true } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
 
   // --- Vertigo ---
   vertigoCastDefenseMoM131: {
