@@ -359,6 +359,7 @@ Adamantium with Orihalcon, and Doom Mastery's three Chaos Channels (Doom Mastery
 | `RND`, `ABS`, `CLIMATE`, `HOMERACE`, `SPELLSTATE`, `OVERLANDTURN`, `BASETURN`, `SCORINGOPTION`, `BANISHED`, `GETCITYDATA`, `GETWIZARDDATA`, `BUILDINGSOWNED`, `POPUNITS`, `ISFORTRESS`, `MAXCITY` | `F929.evidence.md` |
 | `SETTERRAIN`, `DEALCOMBATDAMAGE`, `APPLYCHAOSCHANNEL`, `SETCITYENCHANTOWNER`, `COMBATHEAL` | `F930.evidence.md` |
 | `GETSTAT`'s arguments, dispatch and exit; `GETSTAT` 1–3, 5–7, 9, 10, 12, 13, 15–17, 23, 26, 40, 45, 47–49, 52, 56, 67, 70, 75, 76, 78–80, 82, 83, 85, 88, 94–96, 100–119; `SETSTAT` 2, 15, 16, 40, 56, 70, 93–96, 100–119 | `F925.1.evidence.md` |
+| `BASEFANTASTIC`, `FANTASTIC`, `ISHERO`, `INCOMBAT`, `ALIVE`, `ATTACKER`, `DEFENDER`, `COMBATX`/`COMBATY`/`COMBATP`, `CITYONTILE` (both forms), `NOFUNITSONTILE`, `UNITONTILE`, `MAXUNIT`, `GETDAMAGE`, `GETHEAB`, `GETITEMPOWER`; the call-parsing rules | `F928.evidence.md` |
 
 Gaps, each a future binary-reconstruction row:
 
@@ -369,11 +370,6 @@ Gaps, each a future binary-reconstruction row:
 2. **The `GETSTAT` and `SETSTAT` selectors F925.1 does not cover** (TASKS F925.2–F925.6), including
    the four-argument `GETSTAT` and five-argument `SETSTAT` ability-strength forms (`AFPoison`,
    `AFLifeSteal`, `AFExorcise`).
-3. **Unit and combat queries**: `BASEFANTASTIC`, `FANTASTIC`, `ISHERO`, `INCOMBAT`, `ALIVE`,
-   `ATTACKER`, `DEFENDER`, `COMBATX`/`COMBATY`/`COMBATP`, `CITYONTILE` (one- and three-argument; the
-   arm is located only, keyword 106, `F459.7.evidence.md`:118), `NOFUNITSONTILE`, `UNITONTILE`,
-   `MAXUNIT`, `GETDAMAGE`, and `GETHEAB`, `GETITEMPOWER` on non-hero units (both are called on
-   non-heroes, and `%AND`/`%OR` evaluate both operands, `F854.3b.evidence.md`:19).
 
 Used only in H, Off or display blocks: `SETHEAB`, `BOOKS`, `PRIMARYREALM`, `SETBUILDINGSTATE`,
 `SETWIZARDDATA`, `SETSPELLDATA`, `SETDIPVAR`, `GETDIPVAR`, `NOFWIZARDS`, `GARRISON`, `PLANESIZEX`,
