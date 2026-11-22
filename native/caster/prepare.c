@@ -199,6 +199,14 @@ void native_prepare_unit(int32_t traced){
   UnitCalcPre_CAS_owner_turn(g,u);
 #endif
   int stage=run_overland_stages(g,in);
+#if BUILD == WARLORD
+  // `OverlandEndTurn.CAS`'s Obsolescence Rearmament pass at an end of the owner's turn, a stage of
+  // its own after every overland stage and conversion, before the combat loads (CLAUDE.md,
+  // *Rulings*: the Obsolescence Rearmament control). The control states it as the owner's research
+  // of Obsolescence Rearmament (Calculator/control_tables.js), which no script but that pass reads.
+  if(wizard_record(g,in->card)->Spells[CAS_STOBSOLESCENCEREARMAMENT-1]==2)
+    OverlandEndTurn_CAS_obsolescence(g,in->card,u);
+#endif
   prepare_combat(g,in,stage);
   apply_card_damage(g,u,in->damage,card_returned(g,in));
 #if BUILD == WARLORD

@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x81A1DA6Eu
+#define NATIVE_FINGERPRINT 0xE403E303u
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_Master = 13, RECORD_FAMILY_END = 14 };
@@ -3860,7 +3860,8 @@ enum {
   CAUSE_FAIRY_MAZE = 322,
   CAUSE_FREEZING_RAIN = 323,
   CAUSE_SORCERY_NODE = 324,
-  WRITE_CAUSE_END = 325
+  CAUSE_OBSOLESCENCE_REARMAMENT = 325,
+  WRITE_CAUSE_END = 326
 };
 // The halt message of each inactive cause at its code, and null for every other: a store or
 // term stating an inactive cause halts with it (record_put, trace_term).
@@ -8217,6 +8218,7 @@ static const int32_t VAR_SPELLTABLE_ISCUSTOM[401] = { 0, 0, 0, 0, 0, 0, 0, 1, 0,
 #define CAS_STMILITARYDRILLING 389
 #define CAS_CECHAOSBLESS 29
 #define CAS_STHEATPOWERENGINE 385
+#define CAS_STOBSOLESCENCEREARMAMENT 384
 #define CAS_STMAGITEKMATERIALSCIENCE 394
 #define CAS_ENCRESISTMAGIC 23
 #define CAS_CECHAOSRIFT 2

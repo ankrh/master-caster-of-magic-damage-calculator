@@ -2173,6 +2173,9 @@ const WARLORD_REQUEST_ROWS = Object.freeze([
 //     (13) retorts; Crusade (18), Survival Instinct (24), Enlightenment (16) and Natural Selection
 //     (44), which the compiled recalculation reads as in CoM2 and `UnitCalcPre.CAS` reads Crusade
 //     with; and creationCity, the city that built the unit (WARLORD_CREATION_BUILDINGS, …);
+//   - research, Obsolescence Rearmament (384), which only `OverlandEndTurn.CAS`'s pass reads: its
+//     mark states that the pass ran on the unit (CLAUDE.md, *Rulings*), a stage the preparation
+//     runs where the owner has researched it (native/caster/prepare.c);
 //   - request, each row of the request list (WARLORD_REQUEST_ROWS).
 const WARLORD_PORTED = Object.freeze({
   zombieMastery: { kind: 'wizardGlobal', index: 3 },
@@ -2223,6 +2226,7 @@ const WARLORD_PORTED = Object.freeze({
   temporalEngineering: { kind: 'research', index: 397 },
   armorcladReform: { kind: 'research', index: 391 },
   magitekScience: { kind: 'research', index: 394 },
+  obsolescenceRearmament: { kind: 'research', index: 384 },
   alchemist: { kind: 'retort', index: 1 },
   archmage: { kind: 'retort', index: 10 },
   artificer: { kind: 'retort', index: 13 },

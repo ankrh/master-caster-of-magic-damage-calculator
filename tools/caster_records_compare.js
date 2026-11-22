@@ -121,7 +121,10 @@
 //     marker is ignored (the Rulings). The raising's tests of the Undead marker and of
 //     Animated earlier's Necromancy way read the unit at that stage without the requests that are
 //     no conversion: a trial spec, overland only, with the conversions before it, whose
-//     calculated record `raisingRefusal` reads; a stage it refuses is not run.
+//     calculated record `raisingRefusal` reads; a stage it refuses is not run. In Warlord a card
+//     marking Obsolescence Rearmament whose unit no summon made states, after the overland
+//     stages, the oracle's stated stage of `OverlandEndTurn.CAS`'s pass with `W` the card's player
+//     (the Rulings); the script set keeps the lines the port runs of it.
 //     The received holy bonus and resistance to all are the oracle's "received" aura entries,
 //     and the Wind Walking ally, on water, its "island" for the card's side. A Chaos Channels or Warp Creature outcome states its
 //     draw: Chaos Channels' `Random(3)` face 0 Armor, 1 Flight, 2 Breath ($5C4288..$5C431A,
@@ -174,8 +177,13 @@ const VERSION_DATA = {
 // enters; and `EnterCombat.CAS`, `CombatEndTurn.CAS`, `CreateUnit.CAS`, which only a city build
 // runs, and `OLSpell.CAS`, which only an overland request runs, whole
 // (native/caster/scripts_warlord.c). A row that ports labels states them here.
+// `OverlandEndTurn.CAS` keeps the head's `LOGISTIC` lines, the unit loop with its owner test, and
+// the Obsolescence Rearmament pass (`OverlandEndTurn.CAS!SKIPCHAOSEMBRACE!+8 "IF (SPELLSTATE(W,STObsolescenceRearmamen"`
+// to `OverlandEndTurn.CAS!NOTBELONGTOTURNOWNER!`).
 const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': { keep: [[1, 81], [829, 1385], [1475, 1915]] },
-  'UnitCalc.CAS': { keep: [[1, 108], [157, 364], [438, 1659]] } };
+  'UnitCalc.CAS': { keep: [[1, 108], [157, 364], [438, 1659]] },
+  'OverlandEndTurn.CAS': { keep: [[60, 64], [99, 115], [334, 334], [384, 384], [389, 676],
+    [678, 678]] } };
 let VERSION = COM2;
 const ORACLE = path.join(__dirname, 'caster_preparation_oracle.py');
 const PLAYER = { a: 0, b: 1 };
@@ -566,7 +574,7 @@ function requestsOf(state, side, target, player0) {
 // unit `mine` (unitOf) is the spec's unit `target`, with `summonTarget` the unit of the card's
 // player a summon's casts name: `entries`, and `ruledOut`, the requests the Ruling on Combat
 // Summoned refuses.
-function staged(requests, mine, target, summonTarget) {
+function staged(requests, mine, target, summonTarget, endOfTurn) {
   const clone = r => ({ ...r, request: { ...r.request } });
   const overland = requests.filter(r => r.request.stage === 'overland');
   const plain = overland.filter(r => !r.conversion);
@@ -584,6 +592,11 @@ function staged(requests, mine, target, summonTarget) {
     }
     for (const conversion of overland.filter(r => r.conversion)) {
       out.push(clone(conversion), ...plain.map(clone));
+    }
+    if (endOfTurn) {
+      out.push({ key: 'obsolescenceRearmament', side: mine.side, noCompare: true,
+        request: { kind: 'obsolescence_rearmament', spell: 0, stage: 'overland',
+          caster: PLAYER[mine.side], target } });
     }
     combat.push(...requests.filter(r => r.request.stage === 'combat' && !r.request.kind));
     // After a stored return, each overland request that can be cast in combat runs again as a
@@ -636,7 +649,8 @@ function specOf(state, side) {
   }
   const req = requestsOf(state, side, target, 0);
   if (req.skip) return req;
-  const { entries, ruledOut } = staged(req.requests, mine, target, summonTarget);
+  const { entries, ruledOut } = staged(req.requests, mine, target, summonTarget,
+    VERSION === WARLORD && state[side].abilities.obsolescenceRearmament === true);
   const players = new Map();
   const hold = (p, kind, index, value = 1) => {
     if (!players.has(p)) players.set(p, { retorts: {}, global_enchantments: {} });

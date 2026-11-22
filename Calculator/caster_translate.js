@@ -564,6 +564,14 @@ function casterTranslateCard(state, version, side) {
   }
   const summon = casterCardSummon(state, version, roster, type, unsupported);
   const refusals = [...summon.refusals];
+  // A Combat Summoned card's unit has no overland existence (CLAUDE.md, *Rulings*): no end of its
+  // owner's turn passed with it in play, so `OverlandEndTurn.CAS`'s Obsolescence Rearmament pass,
+  // which its control states (native/caster/prepare.c), never ran on it.
+  if (summon.spell && state.abilities.obsolescenceRearmament === true
+    && controlTable(version).panel.has('obsolescenceRearmament')) {
+    refusals.push({ key: 'obsolescenceRearmament', reason: 'the summon creates the unit during '
+      + 'the combat, after every end of turn before it' });
+  }
   const city = table.creationCity
     ? casterCreationCity(state, version, roster ? identity.templateId : null, werewolf,
       summon.spell, side, refusal => refusals.push(refusal))

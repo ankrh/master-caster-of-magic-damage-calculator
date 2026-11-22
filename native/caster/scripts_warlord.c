@@ -3027,6 +3027,154 @@ NOMECHUPGRADE:
       Run_SETENCHANTMENTFLAG(g,u,CAS_ENCFRENZY,CAS_ABASE,1,CAUSE_NECROPOLIS);
   }
 }
+// `GETENCHANTMENTFLAG(U, f, 1)`, of the base record.
+#define BASE_FLAG(f) N(script_GETENCHANTMENTFLAG(g,u,(f),1))
+// `OverlandEndTurn.CAS`'s Obsolescence Rearmament pass on unit U, at the end of the turn of its
+// owner W (CLAUDE.md, *Rulings*: the Obsolescence Rearmament control), with the head's
+// `LOGISTIC` the pass reads (`OverlandEndTurn.CAS~"LOGISTIC=0;"`, and from
+// `OverlandEndTurn.CAS~"IF (SPELLSTATE(W,STStrategicLogistic)<>2) THEN"` to
+// `OverlandEndTurn.CAS!NOLOGISTIC!`); the pass is the span from
+// `OverlandEndTurn.CAS!SKIPCHAOSEMBRACE!+8 "IF (SPELLSTATE(W,STObsolescenceRearmamen"` to
+// `OverlandEndTurn.CAS!SKIPOBSOLESCENCEUPGRADE!`, inside the unit loop's test that U's owner is W,
+// which the Ruling's owner passes. Each label is a C label of the same name. A condition reads as
+// CreateUnit_CAS's do. The head's Strategic Logistic loop over the owner's cities halts at
+// `MAXCITY` (no input states the game's cities), so the Strategic Logistic upgrades, reached only
+// with `LOGISTIC` 1, are not ported.
+static void OverlandEndTurn_CAS_obsolescence(CasterEngineState *g,int64_t player,int64_t U){
+  ROUTINE();
+  const int64_t u=U;
+  const ScriptNum W=N(player);
+  ScriptNum LOGISTIC=N(0);
+  if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STSTRATEGICLOGISTIC)),N(2))))
+    goto NOLOGISTIC;
+  LOGISTIC=N(1);
+  // `FOR I=1 TO MAXCITY();`: the ores of every city of W.
+  script_MAXCITY(g);
+NOLOGISTIC:
+  // OverlandEndTurn.CAS!NOLOGISTIC!
+  if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STOBSOLESCENCEREARMAMENT)),N(2))))
+    goto SKIPOBSOLESCENCEUPGRADE;
+  // Pneuma Reactor: Frenzy for an Undead unit.
+  if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STMAGITEKPNEUMAREACTOR)),N(2))))
+    goto NOPNEUMA;
+  if(IF_TRUE(script_eq(BASE_FLAG(CAS_ENCUNDEAD),N(0))))goto NOPNEUMA;
+  if(IF_TRUE(script_eq(BASE_FLAG(CAS_ENCFRENZY),N(0))))
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCFRENZY,1,1,CAUSE_OBSOLESCENCE_REARMAMENT);
+NOPNEUMA:
+  // OverlandEndTurn.CAS!NOPNEUMA!
+  // Xenoveterinary with Armorclad: the Armorclad enchantment and +6 defense for a Fantastic unit.
+  if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STMAGITEKXENOVETERINARY)),N(2))))
+    goto NOXENOVET;
+  if(IF_TRUE(script_eq(N(script_BASEFANTASTIC(g,u)),N(0))))goto NOXENOVET;
+  if(IF_TRUE(script_gt(BASE_FLAG(CAS_ENCARMORCLAD),N(0))))goto NOXENOVET;
+  if(IF_TRUE(SPELLSTATE_IS(CAS_STARMORCLAD))){
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCARMORCLAD,1,1,CAUSE_OBSOLESCENCE_REARMAMENT);
+    RAISE_BASE(CAS_SDEFENSE,6,CAUSE_OBSOLESCENCE_REARMAMENT);
+  }
+NOXENOVET:
+  // OverlandEndTurn.CAS!NOXENOVET!
+  // A mechanical unit: Heat Power Engine's Power Engine and +2 overland and combat movement, and
+  // Armorclad's enchantment and +6 defense.
+  if(IF_TRUE(script_ne(GS(u,CAS_SCUSTOMATTRIBUTE,1),N(1))))goto NOMECHANICALUPGRADE;
+  if(IF_TRUE(script_gt(BASE_FLAG(CAS_ENCPOWERENGINE),N(0))))goto NOTENGINEADDED;
+  if(IF_TRUE(SPELLSTATE_IS(CAS_STHEATPOWERENGINE))){
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCPOWERENGINE,1,1,CAUSE_OBSOLESCENCE_REARMAMENT);
+    RAISE_BASE(CAS_SOLMAXMOVES,2,CAUSE_OBSOLESCENCE_REARMAMENT);
+    RAISE_BASE(CAS_SCOMBATMAXMOVES,2,CAUSE_OBSOLESCENCE_REARMAMENT);
+  }
+NOTENGINEADDED:
+  // OverlandEndTurn.CAS!NOTENGINEADDED!
+  if(IF_TRUE(script_gt(BASE_FLAG(CAS_ENCARMORCLAD),N(0))))goto NOTARMORCLAD;
+  if(IF_TRUE(SPELLSTATE_IS(CAS_STARMORCLAD))){
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCARMORCLAD,1,1,CAUSE_OBSOLESCENCE_REARMAMENT);
+    RAISE_BASE(CAS_SDEFENSE,6,CAUSE_OBSOLESCENCE_REARMAMENT);
+  }
+NOTARMORCLAD:
+  // OverlandEndTurn.CAS!NOTARMORCLAD!
+NOMECHANICALUPGRADE:
+  // OverlandEndTurn.CAS!NOMECHANICALUPGRADE!
+  // Magitek Science: Resist Magic for an Armorclad unit.
+  if(IF_TRUE(script_eq(BASE_FLAG(CAS_ENCARMORCLAD),N(0))))goto NOMAGITEKSCI;
+  if(IF_TRUE(script_AND(SPELLSTATE_IS(CAS_STMAGITEKMATERIALSCIENCE),
+                        script_eq(BASE_FLAG(CAS_ENCRESISTMAGIC),N(0)))))
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCRESISTMAGIC,1,1,CAUSE_OBSOLESCENCE_REARMAMENT);
+NOMAGITEKSCI:
+  // OverlandEndTurn.CAS!NOMAGITEKSCI!
+  if(IF_TRUE(script_gt(N(script_BASEFANTASTIC(g,u)),N(0))))goto NOOUTLANDERUPGRADE;
+  // Military Drilling: Discipline.
+  if(IF_TRUE(script_AND(SPELLSTATE_IS(CAS_STMILITARYDRILLING),
+                        script_eq(BASE_FLAG(CAS_ENCDISCIPLINE),N(0)))))
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCDISCIPLINE,1,1,CAUSE_OBSOLESCENCE_REARMAMENT);
+  // Rocketry: the blackpowder upgrade of a missile, boulder, thrown or fire breath attack.
+  if(IF_TRUE(script_gt(GS(u,CAS_SBLACKPOWDERUPGRADE,1),N(0))))goto NOROCKETRY;
+  if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STROCKETRY)),N(2))))goto NOROCKETRY;
+  if(IF_TRUE(script_AND(script_OR(script_lt(GS(u,CAS_SRANGED,1),N(1)),
+                                  script_gt(GS(u,CAS_SRANGEDTYPE,1),N(29))),
+       script_AND(script_eq(GS(u,CAS_STHROWN,1),N(0)),script_eq(GS(u,CAS_SFIREBREATH,1),N(0))))))
+    goto NOROCKETRY;
+  SETSTAT(u,CAS_SBLACKPOWDERUPGRADE,1,N(1),CAUSE_OBSOLESCENCE_REARMAMENT);
+  if(IF_TRUE(script_ne(GSAF(CAS_AFPOISON,1),N(100))))
+    SETSTAT_AF(CAS_AFPOISON,1,script_add(GSAF(CAS_AFPOISON,1),N(1)),1,
+      CAUSE_OBSOLESCENCE_REARMAMENT);
+  else SETSTAT_AF(CAS_AFPOISON,1,N(1),1,CAUSE_OBSOLESCENCE_REARMAMENT);
+  if(IF_TRUE(script_OR(script_gt(GS(u,CAS_STHROWN,1),N(0)),
+       script_AND(script_gt(GS(u,CAS_SRANGED,1),N(0)),
+                  script_lt(GS(u,CAS_SRANGEDTYPE,1),N(30)))))){
+    if(IF_TRUE(script_AND(script_gt(GS(u,CAS_SRANGED,1),N(0)),
+         script_AND(script_gt(GS(u,CAS_SRANGEDTYPE,1),N(13)),
+                    script_lt(GS(u,CAS_SRANGEDTYPE,1),N(30))))))
+      SETSTAT(u,CAS_SRANGEDTYPE,1,N(13),CAUSE_OBSOLESCENCE_REARMAMENT);
+    if(IF_TRUE(script_AND(script_eq(GSAF(CAS_AFARMORPIERCING,1),N(0)),
+                          script_eq(GSAF(CAS_AFDOOM,1),N(0)))))
+      SETSTAT_AF(CAS_AFARMORPIERCING,1,N(1),1,CAUSE_OBSOLESCENCE_REARMAMENT);
+    else{
+      if(IF_TRUE(script_gt(GS(u,CAS_SRANGED,1),N(0))))
+        RAISE_BASE(CAS_SRANGED,2,CAUSE_OBSOLESCENCE_REARMAMENT);
+      if(IF_TRUE(script_gt(GS(u,CAS_STHROWN,1),N(0))))
+        RAISE_BASE(CAS_STHROWN,4,CAUSE_OBSOLESCENCE_REARMAMENT);
+    }
+  }
+  if(IF_TRUE(script_gt(GS(u,CAS_SFIREBREATH,1),N(0))))
+    RAISE_BASE(CAS_SFIREBREATH,4,CAUSE_OBSOLESCENCE_REARMAMENT);
+NOROCKETRY:
+  // OverlandEndTurn.CAS!NOROCKETRY!
+  if(IF_TRUE(script_eq(LOGISTIC,N(0))))goto NOOUTLANDERUPGRADE;
+  NOT_PORTED("OverlandEndTurn.CAS's Strategic Logistic upgrades, after !NOROCKETRY!'s LOGISTIC "
+    "test, to !NOOUTLANDERUPGRADE!");
+NOOUTLANDERUPGRADE:
+  // OverlandEndTurn.CAS!NOOUTLANDERUPGRADE!
+  // Temporal Engineering: Haste for a unit with a Power Engine, and for a sailing one Flying and
+  // Illusion Immunity.
+  if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STMAGITEKANTIGRAVITYDRIVE)),N(2))))
+    goto NOANTIGRAVITY;
+  if(IF_TRUE(script_gt(BASE_FLAG(CAS_ENCPOWERENGINE),N(0)))){
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCHASTE,CAS_ABASE,1,CAUSE_OBSOLESCENCE_REARMAMENT);
+    if(IF_TRUE(script_gt(GS(u,CAS_ASAILING,1),N(0)))){
+      SETSTAT(u,CAS_AFLYING,1,N(1),CAUSE_OBSOLESCENCE_REARMAMENT);
+      SETSTAT(u,CAS_AILLUSIONIMMUNITY,1,N(1),CAUSE_OBSOLESCENCE_REARMAMENT);
+    }
+  }
+NOANTIGRAVITY:
+  // OverlandEndTurn.CAS!NOANTIGRAVITY!
+  // Energy Beam Weapons: for a unit with a Power Engine and ammunition, ranged type 40, half again
+  // its ranged strength, and ranged Doom.
+  if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STMAGITEKBEAMWEAPON)),N(2))))
+    goto NOBEAMCANNON;
+  if(IF_TRUE(script_eq(GS(u,CAS_SRANGEDTYPE,1),N(40))))goto NOBEAMCANNON;
+  if(IF_TRUE(script_AND(script_gt(BASE_FLAG(CAS_ENCPOWERENGINE),N(0)),
+                        script_gt(GS(u,CAS_SMAXAMMO,1),N(0))))){
+    SETSTAT(u,CAS_SRANGEDTYPE,1,N(40),CAUSE_OBSOLESCENCE_REARMAMENT);
+    SETSTAT(u,CAS_SRANGED,1,script_add(GS(u,CAS_SRANGED,1),
+      script_pct_I(script_div(GS(u,CAS_SRANGED,1),N(2)))),CAUSE_OBSOLESCENCE_REARMAMENT);
+    SETSTAT_AF(CAS_AFDOOM,1,N(1),3,CAUSE_OBSOLESCENCE_REARMAMENT);
+  }
+NOBEAMCANNON:
+  // OverlandEndTurn.CAS!NOBEAMCANNON!
+SKIPOBSOLESCENCEUPGRADE:
+  // OverlandEndTurn.CAS!SKIPOBSOLESCENCEUPGRADE!
+  return;
+}
+#undef BASE_FLAG
 #undef RAISE_BASE
 #undef SETSTAT_AF
 #undef GSAF

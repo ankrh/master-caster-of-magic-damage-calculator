@@ -174,7 +174,8 @@ permanently Fantastic target (F293).
 
 The user's answers (2026-11-20): D1 (a); D2 modelled, not dropped; D3 (2026-11-21) two checkboxes,
 Tactical Drill [221] and Discipline [271], which the engine admits together; D4 no
-migration; D5 (a), as a card control (TASKS F931); D6 resolved; D7 a Ruling that the request is
+migration; D5 (a), as a card control (`obsolescenceRearmament`, research 384, whose mark runs the pass as a
+stage, `native/caster/prepare.c`); D6 resolved; D7 a Ruling that the request is
 the casting unit's cast, Plague not offered; D8 offered as statements; D9 refused; D10 not
 offered.
 

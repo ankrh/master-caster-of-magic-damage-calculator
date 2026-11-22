@@ -74,6 +74,13 @@ protocol's own admission and effect. A request may also be:
         candidate tests ($5BF2EC..$5BF3B0, as `revive_candidate_refusal` reads them) admit the unit
         on its records at this stage, the Magic Immunity test with no waiver (see below).
     "experience": the unit's "experience" statement, after a Werewolves card's conversion.
+    "obsolescence_rearmament": Warlord's `OverlandEndTurn.CAS` at an end of the turn of the
+        "caster", the unit's owner (CLAUDE.md, Rulings: the Obsolescence Rearmament control): the
+        consumers' pattern (F855.reconstruction.md §2.14), `@Scripts@SetScriptNumVar('W'
+        {ShortString $5921A0, `GetSkillScript`'s}, caster, 1)` ($590CF0), then
+        `@Scripts@RunScript(name, True)` ($582C14) with the name `MODDING.INI`'s `[Scripts]`
+        `OverlandEndTurn` states. CONVENTION the engine's own call site is not reconstructed; the
+        spec's "scripts" cut the file to the lines the port runs.
     "summon": the combat summon "spell" of the caster's side (CLAUDE.md, Rulings: Combat
         Summoned): `SpellInvalidConditions`, then the placement square, then
         `@Spells@InitializeCombatSpellcasting(sp)` ($5CC49C), whose summon case runs
@@ -115,6 +122,7 @@ post-startup machine of its script set (`caster_oracle.py`, "scripts"); the reco
 import argparse
 import json
 import os
+import struct
 import sys
 
 from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EIP, UC_X86_REG_ESP
@@ -152,6 +160,7 @@ SEAWORTHY_STACK_RESULT = 0x5F2AAE  # `Checkfordrowning`, after `SeaworthyStack` 
 # `GetReviveTargets`' test of a calculated owner literally 0, which waives Animate Dead's Magic
 # Immunity test (`je $5BF3C0` at $5BF390), and the Magic Immunity test it skips to.
 REVIVE_OWNER_ZERO = (0x5BF382, 0x5BF392)
+SHORTSTRING_W = 0x5921A0       # `GetSkillScript`'s ShortString 'W' (F459.1.evidence.md R17)
 ENC_UNDEAD = 5                 # MASTER.CAS `EncUndead`
 ENC_ANIMATED = 50              # MASTER.CAS `EncAnimated`
 SP_ANIMATE_DEAD = 195
@@ -418,6 +427,12 @@ class PreparationOracle(co.Oracle):
                 self.call('@Units@RecalculateUnit', eax=u)
         elif kind == 'experience':
             self.experience(u, r['experience'])
+        elif kind == 'obsolescence_rearmament':
+            if m.read(SHORTSTRING_W, 2) != b'\x01W':
+                raise SystemExit(f'${SHORTSTRING_W:X} holds no ShortString W')
+            name = m.win.ini['modding.ini']['scripts']['overlandendturn']
+            self.call('@Scripts@SetScriptNumVar', eax=SHORTSTRING_W, edx=co.num(r['caster']), ecx=1)
+            self.call('@Scripts@RunScript', eax=self.unicode_string(name), edx=1)
         elif kind == 'summon':
             sp, w = co.num(r['spell']), co.num(r['caster'])
             self.set_global(co.P_CASTER, w)
@@ -453,6 +468,14 @@ class PreparationOracle(co.Oracle):
             raise SystemExit(f'request {k}: no stated kind {kind!r}')
         after = co.read_record(m, self.base(u))
         cast['target_base_writes'] = {f: [before[f], after[f]] for f in before if before[f] != after[f]}
+
+    def unicode_string(self, s):
+        """A constant `UnicodeString` holding `s`: code page 1200, element size 2, reference count
+        -1 and the length before its UTF-16 text, which ends in a 0 word."""
+        data = s.encode('utf-16-le')
+        a = self.m.alloc(12 + len(data) + 2)
+        self.m.write(a, struct.pack('<HHii', 1200, 2, -1, len(s)) + data + b'\0\0')
+        return a + 12
 
     # Step 12b ----------------------------------------------------------------------------------
     def click_records(self, units, slots):

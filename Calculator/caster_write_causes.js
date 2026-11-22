@@ -387,6 +387,8 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   { key: 'fairyMaze', kind: 'change', label: 'Fairy Maze' },
   { key: 'freezingRain', kind: 'change', label: 'Freezing Rain' },
   { key: 'sorceryNode', kind: 'change', label: 'Sorcery node terrain' },
+  // Warlord's `OverlandEndTurn.CAS` Obsolescence Rearmament pass (native/caster/scripts_warlord.c).
+  { key: 'obsolescenceRearmament', kind: 'change', label: 'Obsolescence Rearmament' },
 ].map(cause => Object.freeze(cause)));
 
 // The cause `key` (CASTER_WRITE_CAUSES); a key outside the list halts.
