@@ -307,7 +307,6 @@ Class and one source per row. Codes as above; "D:"/"M:"/"C1:" split a row by eng
 | enchantment:dragonMound | W | none | CU-W `CreateUnit.CAS!NODRAGONMOUND!-13 "IF (ISBUILT(C,BDragonMound)=0) THEN { GOTO"` |
 | enchantment:energyBeamWeapons | W | none | `UnitCalc.CAS~"IF (SPELLSTATE(W,STMagitekBeamWeapon)=2) THEN {"` `SPELLSTATE(W,STMagitekBeamWeapon)` |
 | enchantment:explosive | W | none | `UnitCalcPre.CAS!NOMAGITEKENGINE!+6 "IF (SPELLSTATE(W,STExplosive)<>2) THEN { GOTO"` `SPELLSTATE(W,STExplosive)` |
-| enchantment:favoredTerrain | W | none | `UnitCalc.CAS!NOTANGLINGROOT!+2..+14 ": new bonus for Terrain bonus module, First Strike and Nagat" "SETSTAT( U,SDefense,0,(GetStat(U,SDefense,0)+1) );"`: the unit's own combat tile against its own terrain flags |
 | enchantment:fortification | W | none | `UnitCalc.CAS!NOHILLFORT!+6 "IF (W=D) %AND (GETSTAT(U,SCoX,1)>5) %AND (GETSTAT(U,SCoX,1)<"` `IF (W=D) %AND` city-area coordinates (strategic defender) |
 | enchantment:heatPowerEngine | W | none | CU-W `CreateUnit.CAS~"IF (SPELLSTATE(W,STHeatPowerEngine)=2) THEN {"` `SPELLSTATE(W,STHeatPowerEngine)` |
 | enchantment:hillfort | W | none | `UnitCalc.CAS!NOTFIRSTTURN!+9 "IF (W=D) %AND (GETSTAT(U,SCoX,1)>5) %AND (GETSTAT(U,SCoX,1)<"` `IF (W=D) %AND` city-area coordinates (strategic defender) |
