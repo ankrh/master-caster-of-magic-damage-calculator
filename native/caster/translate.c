@@ -292,6 +292,10 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // 0 (CLAUDE.md, *Rulings*).
   PUT_STATED(&g->Master,TACTICALCOMBAT,0,CAUSE_RULING,
     "ruling:the last combat or the game's load left TACTICALCOMBAT 0");
+  // `ICEAGECOUNT`, the count `OLSpell.CAS!GLOBALCOUNT!` makes of the Ice Age holders: no control
+  // states Ice Age, so it is 0 (CLAUDE.md, *Rulings*: a count of an enchantment no control states).
+  PUT_STATED(&g->Master,ICEAGECOUNT,0,CAUSE_RULING,
+    "ruling:no control states an Ice Age holder");
   // The card's side's wizard's home race, `StartingRace`, which `HOMERACE` reads; the other card's
   // wizard's is no input of this card's preparation (script_HOMERACE, native/caster/scripts.c).
   PUT_STATED(&g->Wizards[in->card],StartingRace,in->home_race,CAUSE_CARD,

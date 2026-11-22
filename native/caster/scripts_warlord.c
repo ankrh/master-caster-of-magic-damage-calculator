@@ -1029,6 +1029,565 @@ NOTPLANECARRY:
   if(IF_TRUE(script_ne(OVERLANDACTIVEPLAYER,W)))return;
   UnitCalcPre_CAS_owner_turn(g,U);
 }
+
+// `UnitCalc.CAS`, which `RecalculateUnits` runs for each unit U after its compiled recalculation
+// under `UnitRecalculateScriptEnabled` ($005A65D7). Ported: its head and the effects shared by
+// overland and combat, its combat part up to `UnitCalc.CAS!NOTSACREDANCIENT!`, and the effects from
+// `UnitCalc.CAS!NOCOMBAT!` to `UnitCalc.CAS!NOTICEAGE!`, where the port returns: the rest of
+// the script is not ported. The hero part, which `UnitCalc.CAS!NOTSANCTIFY!` enters for a hero,
+// the span a hero of the owner in the combat enters, and the first-turn and combat-map span from
+// `UnitCalc.CAS!NOTSACREDANCIENT!` to `UnitCalc.CAS!ENDOFTACTICALCOMBAT!`, which only a tactical
+// combat reaches, halt NOT_PORTED. Each label is a C label of the same name, the target of the
+// script's `GOTO`s.
+static void UnitCalc_CAS(CasterEngineState *g,int64_t U){
+  ROUTINE();
+  // The head: UnitCalc.CAS!NOTCCBREATH!-26..-15 "W=(GetStat(U,SOwner,0));"
+  // "NMAXCOMBAT=NOFUNITSONTILE(combatP(),combatX(),combatY());"
+  const ScriptNum W=GS(U,CAS_SOWNER,0);
+  const ScriptNum C=N(script_CITYONTILE_unit(g,U));
+  const ScriptNum P=GS(U,CAS_SPLANE,1);
+  const ScriptNum OX=GS(U,CAS_SOLX,1);
+  const ScriptNum OY=GS(U,CAS_SOLY,1);
+  const ScriptNum OLT=N(script_GETTERRAIN(g,ARG(OX),ARG(OY),ARG(P)));
+  const ScriptNum NMAX=N(script_NOFUNITSONTILE(g,ARG(P),ARG(OX),ARG(OY)));
+  const ScriptNum LT=N(script_GETTERRAIN(g,script_COMBATX(g),script_COMBATY(g),
+    script_COMBATP(g)));
+  // As in UnitCalcPre_CAS: outside combat the count reads `PlayerOn[2, 0, 0]`, which the engine
+  // state does not hold, and it is read only in the combat part, behind `INCOMBAT(U)`.
+  ScriptNum NMAXCOMBAT=N(0);
+  if(Iscombat(g))
+    NMAXCOMBAT=N(script_NOFUNITSONTILE(g,script_COMBATP(g),script_COMBATX(g),script_COMBATY(g)));
+  (void)OLT;(void)NMAX;(void)LT;
+  const ScriptNum ETERNALNIGHTCOUNT=N(g->Master.ETERNALNIGHTCOUNT);
+  const ScriptNum ICEAGECOUNT=N(g->Master.ICEAGECOUNT);
+  const int64_t u=U;
+  // The combat part's variables, assigned where the script assigns them.
+  ScriptNum A=N(0),D=N(0),CT=N(0);
+  ScriptNum HEROINCOMBAT=N(0),MECHANICALMASTERBONUS=N(0),CHOSENOFGAIABONUS=N(0),
+    CHOSENOFAETHERBONUS=N(0),CHOSENOFCHAOSBONUS=N(0),CHOSENOFLIFEBONUS=N(0),
+    CHOSENOFDEATHBONUS=N(0),GOBLIN=N(0),WARBOSS=N(0),ENGINEERS=N(0);
+  ScriptNum TREE=N(0),ROCKY=N(0),WET=N(0);
+
+  // Permanent Guardian Wind: Missile Immunity.
+  if(IF_TRUE(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCGUARDIANWIND,1)),N(0))))
+    SETSTAT(u,CAS_AMISSILEIMMUNITY,0,N(1),CAUSE_GUARDIAN_WIND);
+  // Chaos Channels' Fire Breath topped up by the unit's own.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCCCBREATH,0)),N(0))))
+    goto NOTCCBREATH;
+  if(IF_TRUE(script_eq(GS(u,CAS_SFIREBREATH,1),N(0))))goto NOTCCBREATH;
+  SETSTAT(u,CAS_SFIREBREATH,0,script_add(GS(u,CAS_SFIREBREATH,0),GS(u,CAS_SFIREBREATH,1)),
+    CAUSE_CHAOS_CHANNELS_BREATH);
+NOTCCBREATH:
+  // UnitCalc.CAS!NOTCCBREATH!
+  // Invisibility: Stealth.
+  if(IF_TRUE(script_OR(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCINVISIBILITY,0)),N(0)),
+                       script_gt(N(script_GETITEMPOWER(g,u,65)),N(0)))))
+    SETSTAT(u,CAS_ASTEALTH,0,N(1),CAUSE_INVISIBILITY);
+  // Planewalking: Teleporting and Plane Shifting.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCPLANEWALKING,0)),N(0))))
+    goto NOTPLANEWALK;
+  SETSTAT(u,CAS_ATELEPORTING,0,N(1),CAUSE_PLANEWALKING);
+  SETSTAT(u,CAS_APLANESHIFTING,0,N(1),CAUSE_PLANEWALKING);
+NOTPLANEWALK:
+  // UnitCalc.CAS!NOTPLANEWALK!
+  // Venom: Poison Immunity, and Poison 1 or one more.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCVENOM,0)),N(0))))goto NOVENOM;
+  SETSTAT(u,CAS_APOISONIMMUNITY,0,N(1),CAUSE_VENOM);
+  if(IF_TRUE(script_eq(N(script_GETSTAT_AF(g,u,CAS_AFPOISON,0,1)),N(100))))
+    Run_SETSTAT(g,u,CAS_AFPOISON,0,1,1,CAUSE_VENOM);
+  else Run_SETSTAT(g,u,CAS_AFPOISON,0,
+    ARG(script_add(N(script_GETSTAT_AF(g,u,CAS_AFPOISON,0,1)),N(1))),1,CAUSE_VENOM);
+NOVENOM:
+  // UnitCalc.CAS!NOVENOM!
+  // Focus Magic: a spell charge more where it has one; a Sanctified clergy unit (custom
+  // attribute 2) without mana gains 15.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCFOCUSMAGIC,0)),N(0))))
+    goto NOOLFOCUSMAGIC;
+  if(IF_TRUE(script_gt(GS(u,CAS_SSPELLCHARGES,0),N(0))))
+    RAISE(CAS_SSPELLCHARGES,1,CAUSE_FOCUS_MAGIC);
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCSANCTIFY,0)),N(0))))
+    goto NOOLFOCUSMAGIC;
+  if(IF_TRUE(script_gt(GS(u,CAS_SMAXMP,0),N(0))))goto NOOLFOCUSMAGIC;
+  if(IF_TRUE(script_eq(GS(u,CAS_SCUSTOMATTRIBUTE,1),N(2))))RAISE(CAS_SMAXMP,15,CAUSE_FOCUS_MAGIC);
+NOOLFOCUSMAGIC:
+  // UnitCalc.CAS!NOOLFOCUSMAGIC!
+  // Sanctify: the race Life; a clergy unit gains twice its base resistance as mana. The
+  // statement leaves two `(` open, closed at its `;` (F932.evidence.md): the maximum mana plus 2
+  // times the resistance less the difference of its buff and its penalty.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCSANCTIFY,0)),N(0))))
+    goto NOTSANCTIFY;
+  if(IF_TRUE(script_ne(GS(u,CAS_SRACE,0),N(CAS_RCLIFE))))
+    SETSTAT(u,CAS_SRACE,0,N(CAS_RCLIFE),CAUSE_SANCTIFY);
+  if(IF_TRUE(script_ne(GS(u,CAS_SCUSTOMATTRIBUTE,1),N(2))))goto NOTSANCTIFYCLERIC;
+  SETSTAT(u,CAS_SMAXMP,0,script_add(GS(u,CAS_SMAXMP,0),script_mul(N(2),
+    script_sub(GS(u,CAS_SRESIST,0),script_sub(GS(u,CAS_SRESISTBUFF,0),
+      GS(u,CAS_SRESISTPENALTY,0))))),CAUSE_SANCTIFY);
+NOTSANCTIFYCLERIC:
+  // UnitCalc.CAS!NOTSANCTIFYCLERIC!
+NOTSANCTIFY:
+  // UnitCalc.CAS!NOTSANCTIFY!
+  if(IF_TRUE(script_eq(N(script_ISHERO(g,u)),N(0))))goto NOTHEROMP;
+  // The hero part, up to UnitCalc.CAS!NOTHEROMP!: not ported.
+  NOT_PORTED("UnitCalc.CAS's hero part");
+NOTHEROMP:
+  // UnitCalc.CAS!NOTHEROMP!
+  // A base Undead unit's spell ability 125 becomes 256 on the base record.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCUNDEAD,1)),N(0))))goto NOTUNDEAD;
+  if(IF_TRUE(script_eq(GS(u,CAS_SSPELLABILITY,1),N(125))))
+    SETSTAT(u,CAS_SSPELLABILITY,1,N(256),CAUSE_UNDEAD);
+NOTUNDEAD:
+  // UnitCalc.CAS!NOTUNDEAD!
+  // A base Lifted Ship: Flying.
+  if(IF_TRUE(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCLIFTEDSHIP,1)),N(0))))
+    SETSTAT(u,CAS_AFLYING,0,N(1),CAUSE_LIFTED_SHIP);
+  if(IF_TRUE(script_eq(N(script_INCOMBAT(g,u)),N(0))))goto NOCOMBAT;
+  // The combat part.
+  A=N(script_ATTACKER(g));
+  D=N(script_DEFENDER(g));
+  {
+    const ScriptNum OPPONENT=script_sub(script_add(N(script_ATTACKER(g)),N(script_DEFENDER(g))),W);
+    const ScriptNum CBX=GS(u,CAS_SCOX,1);
+    const ScriptNum CBY=GS(u,CAS_SCOY,1);
+    const ScriptNum OVERX=N(script_COMBATX(g));
+    const ScriptNum OVERY=N(script_COMBATY(g));
+    const ScriptNum PLANE=N(script_COMBATP(g));
+    CT=N(script_GETTERRAIN(g,ARG(CBX),ARG(CBY),0));
+    (void)OPPONENT;(void)OVERX;(void)OVERY;(void)PLANE;
+  }
+  // The owner's heroes on the combat tile, and the best of each of their realm abilities.
+  {
+    ScriptNum n=N(1);
+    do{
+      const int64_t UOT=script_UNITONTILE(g,script_COMBATP(g),script_COMBATX(g),
+        script_COMBATY(g),ARG(n));
+      if(IF_TRUE(script_eq(N(script_ISHERO(g,UOT)),N(0))))goto NOTOURHERO;
+      if(IF_TRUE(script_eq(N(script_ALIVE(g,UOT)),N(0))))goto NOTOURHERO;
+      if(IF_TRUE(script_ne(GS(UOT,CAS_SOWNER,0),W)))goto NOTOURHERO;
+      HEROINCOMBAT=script_add(HEROINCOMBAT,N(1));
+#define BEST(var,k) \
+      if(IF_TRUE(script_gt(N(script_GETHEAB(g,UOT,(k))),(var))))var=N(script_GETHEAB(g,UOT,(k)))
+      BEST(MECHANICALMASTERBONUS,CAS_HAMECHANICALMASTER);
+      BEST(CHOSENOFGAIABONUS,CAS_HACHOSENOFGAIA);
+      BEST(CHOSENOFAETHERBONUS,CAS_HACHOSENOFAETHER);
+      BEST(CHOSENOFCHAOSBONUS,CAS_HACHOSENOFCHAOS);
+      BEST(CHOSENOFLIFEBONUS,CAS_HACHOSENOFLIFE);
+      BEST(CHOSENOFDEATHBONUS,CAS_HACHOSENOFDEATH);
+#undef BEST
+NOTOURHERO:
+      // UnitCalc.CAS!NOTOURHERO!
+      ;
+    }while(script_NEXT(&n,NMAXCOMBAT,N(1)));
+  }
+  (void)MECHANICALMASTERBONUS;(void)CHOSENOFGAIABONUS;(void)CHOSENOFAETHERBONUS;
+  (void)CHOSENOFCHAOSBONUS;(void)CHOSENOFLIFEBONUS;(void)CHOSENOFDEATHBONUS;
+  // A unit of base race Goblin: the owner's Goblins on the combat tile, 3 each, and its Warbosses
+  // (type 350); a Goblin that is Fantastic loses it on the base record; a Poxbearers unit (type
+  // 358) sets Goblin Pox on its side; with a Warboss, To Hit and To Defend + the count, at most 20.
+  if(IF_TRUE(script_ne(GS(u,CAS_SRACE,1),N(CAS_RCGOBLIN))))goto NOTGOBLINCOUNT;
+  {
+    ScriptNum n=N(1);
+    do{
+      const int64_t UOT=script_UNITONTILE(g,script_COMBATP(g),script_COMBATX(g),
+        script_COMBATY(g),ARG(n));
+      if(IF_TRUE(script_ne(GS(UOT,CAS_SOWNER,0),W)))goto NOTCOUNTGOBLIN;
+      if(IF_TRUE(script_ne(GS(UOT,CAS_SRACE,1),N(CAS_RCGOBLIN))))goto NOTCOUNTGOBLIN;
+      GOBLIN=script_add(GOBLIN,N(3));
+      if(IF_TRUE(script_eq(GS(UOT,CAS_STYPEID,1),N(350))))WARBOSS=script_add(WARBOSS,N(1));
+NOTCOUNTGOBLIN:
+      // UnitCalc.CAS!NOTCOUNTGOBLIN!
+      ;
+    }while(script_NEXT(&n,NMAXCOMBAT,N(1)));
+  }
+  if(IF_TRUE(script_AND(script_eq(GS(u,CAS_SRACE,0),N(CAS_RCGOBLIN)),
+                        script_eq(GS(u,CAS_AFANTASTIC,1),N(1)))))
+    SETSTAT(u,CAS_AFANTASTIC,1,N(0),CAUSE_GOBLIN_NOT_FANTASTIC);
+  if(IF_TRUE(script_AND(script_eq(GS(u,CAS_STYPEID,1),N(358)),
+       script_eq(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGGOBLINPOX,1),N(0)))))
+    Run_SETCOMBATGLOBAL(g,ARG(W),CAS_CGGOBLINPOX,1,1,CAUSE_GOBLIN_POX);
+  if(IF_TRUE(script_eq(WARBOSS,N(0))))goto NOWARBOSS;
+  if(IF_TRUE(script_gt(GOBLIN,N(20))))GOBLIN=N(20);
+  // Each statement leaves a `(` open, closed where the next statement begins (F932.evidence.md).
+  RAISE_BY(CAS_STOHIT,GOBLIN,CAUSE_GOBLIN_WARBOSS);
+  RAISE_BY(CAS_STODEFEND,GOBLIN,CAUSE_GOBLIN_WARBOSS);
+NOWARBOSS:
+  // UnitCalc.CAS!NOWARBOSS!
+NOTGOBLINCOUNT:
+  // UnitCalc.CAS!NOTGOBLINCOUNT!
+  // A mechanical unit (custom attribute 1) with an engineer of the owner on the combat tile, this
+  // one among them: +20% To Hit and +10% To Defend.
+  if(IF_TRUE(script_ne(GS(u,CAS_SCUSTOMATTRIBUTE,1),N(1))))goto NOTENGINEERCOUNT;
+  {
+    ScriptNum n=N(1);
+    do{
+      const int64_t UOT=script_UNITONTILE(g,script_COMBATP(g),script_COMBATX(g),
+        script_COMBATY(g),ARG(n));
+      if(IF_TRUE(script_ne(GS(UOT,CAS_SOWNER,0),W)))goto NOTCOUNTMECHANIC;
+      {
+        // The `%OR` chain, grouped to the right: Mechanical Master, then each type test.
+        static const int16_t engineers[]={52,78,110,117,144,292,357,363};
+        const unsigned last=sizeof engineers/sizeof engineers[0]-1;
+        ScriptNum engineer=script_eq(GS(UOT,CAS_STYPEID,1),N(engineers[last]));
+        for(unsigned k=last;k-->0;)
+          engineer=script_OR(script_eq(GS(UOT,CAS_STYPEID,1),N(engineers[k])),engineer);
+        engineer=script_OR(script_gt(N(script_GETHEAB(g,UOT,CAS_HAMECHANICALMASTER)),N(0)),
+          engineer);
+        if(IF_TRUE(engineer))ENGINEERS=script_add(ENGINEERS,N(1));
+      }
+NOTCOUNTMECHANIC:
+      // UnitCalc.CAS!NOTCOUNTMECHANIC!
+      ;
+    }while(script_NEXT(&n,NMAXCOMBAT,N(1)));
+  }
+  // Each statement leaves a `(` open, closed where the next statement begins (F932.evidence.md).
+  if(IF_TRUE(script_gt(ENGINEERS,N(0)))){
+    RAISE(CAS_STOHIT,20,CAUSE_ENGINEERS);
+    RAISE(CAS_STODEFEND,10,CAUSE_ENGINEERS);
+  }
+NOTENGINEERCOUNT:
+  // UnitCalc.CAS!NOTENGINEERCOUNT!
+  // Weakness: −3 Fire and Lightning Breath.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCWEAKNESS,0)),N(0))))
+    goto NOTWEAKNESS;
+  LOWER_BY(CAS_SFIREBREATH,N(3),CAUSE_WEAKNESS);
+  LOWER_BY(CAS_SLIGHTNINGBREATH,N(3),CAUSE_WEAKNESS);
+NOTWEAKNESS:
+  // UnitCalc.CAS!NOTWEAKNESS!
+  // Zeal, but with item power 78: First Strike and Negate First Strike.
+  if(IF_TRUE(script_OR(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCZEAL,0)),N(0)),
+                       script_gt(N(script_GETITEMPOWER(g,u,78)),N(0)))))
+    goto NOTZEAL;
+  SETSTAT(u,CAS_AFIRSTSTRIKE,0,N(1),CAUSE_ZEAL);
+  SETSTAT(u,CAS_ANEGATEFIRSTSTRIKE,0,N(1),CAUSE_ZEAL);
+NOTZEAL:
+  // UnitCalc.CAS!NOTZEAL!
+  // True Sight: +5% To Hit ranged. Flame Blade's calculated combat flag: +1 Fire Breath.
+  if(IF_TRUE(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCTRUESIGHT,0)),N(0))))
+    RAISE(CAS_STORANGED,5,CAUSE_TRUE_SIGHT);
+  if(IF_TRUE(script_gt(N(script_GETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCFLAMEBLADE,0)),N(0))))
+    RAISE(CAS_SFIREBREATH,1,CAUSE_FLAME_BLADE);
+  // Angelic Guardians: a Life or non-Fantastic unit without Exorcise gains it, a Life unit's at
+  // −1; one with Exorcise has it 2 better, a Life unit's 3.
+  if(IF_TRUE(script_eq(N(script_HASGLOBAL(g,ARG(W),CAS_GEANGELICGUARDIANS)),N(0))))
+    goto NOANGELICGUARDIAN;
+  if(IF_TRUE(script_eq(N(script_GETSTAT_AF(g,u,CAS_AFEXORCISE,0,1)),N(100)))){
+    if(IF_TRUE(script_OR(script_eq(GS(u,CAS_SRACE,0),N(CAS_RCLIFE)),
+                         script_eq(N(script_BASEFANTASTIC(g,u)),N(0)))))
+      Run_SETSTAT(g,u,CAS_AFEXORCISE,0,
+        ARG(script_sub(N(0),script_eq(GS(u,CAS_SRACE,0),N(CAS_RCLIFE)))),1,
+        CAUSE_ANGELIC_GUARDIANS);
+  }else Run_SETSTAT(g,u,CAS_AFEXORCISE,0,
+    ARG(script_sub(N(script_GETSTAT_AF(g,u,CAS_AFEXORCISE,0,1)),
+      script_add(N(2),script_eq(GS(u,CAS_SRACE,0),N(CAS_RCLIFE))))),1,CAUSE_ANGELIC_GUARDIANS);
+NOANGELICGUARDIAN:
+  // UnitCalc.CAS!NOANGELICGUARDIAN!
+  // A Night Goblin (type 356) under Eternal Night or Darkness: +10% To Hit and To Defend.
+  if(IF_TRUE(script_ne(GS(u,CAS_STYPEID,1),N(356))))goto NOTNIGHTGOBLIN;
+  if(IF_TRUE(script_OR(script_gt(ETERNALNIGHTCOUNT,N(0)),
+       script_OR(script_gt(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGDARKNESS,1),N(0)),
+                 script_gt(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGDARKNESS,2),N(0)))))){
+    RAISE(CAS_STOHIT,10,CAUSE_NIGHT_GOBLIN);
+    RAISE(CAS_STODEFEND,10,CAUSE_NIGHT_GOBLIN);
+  }
+NOTNIGHTGOBLIN:
+  // UnitCalc.CAS!NOTNIGHTGOBLIN!
+  // The span a hero of the owner on the combat tile enters, up to UnitCalc.CAS!NOHERO!: not
+  // ported. No unit the cards state is a hero (CLAUDE.md, *Purpose and scope*).
+  if(IF_TRUE(script_eq(HEROINCOMBAT,N(0))))goto NOHERO;
+  NOT_PORTED("UnitCalc.CAS's span for a hero in the combat, to !NOHERO!");
+NOHERO:
+  // UnitCalc.CAS!NOHERO!
+  // The city on the unit's tile. Its strategic defender's units: Tree of Life's regeneration of
+  // at least 0; in a tactical combat, Hive Network's Merging and Baray's Water Walking. The
+  // strategic attacker's: Cloud of Shadow's −10% To Defend.
+  if(IF_TRUE(script_lt(C,N(1))))goto NOTCITY;
+  if(IF_TRUE(script_eq(W,A)))goto NOTDEFENDER;
+  if(IF_TRUE(script_AND(N(script_ISBUILT(g,ARG(C),CAS_BTREEOFLIFE)),
+                        script_lt(GS(u,CAS_AREGENERATION,0),N(0)))))
+    SETSTAT(u,CAS_AREGENERATION,0,N(0),CAUSE_TREE_OF_LIFE);
+  if(IF_TRUE(script_eq(N(g->Master.TACTICALCOMBAT),N(0))))goto NOTCITY;
+  if(IF_TRUE(script_AND(N(script_ISBUILT(g,ARG(C),CAS_BHIVENETWORK)),
+       script_AND(script_eq(W,D),script_eq(GS(u,CAS_AMERGING,0),N(0))))))
+    SETSTAT(u,CAS_AMERGING,0,N(1),CAUSE_HIVE_NETWORK);
+  if(IF_TRUE(script_AND(N(script_ISBUILT(g,ARG(C),CAS_BBARAY)),
+       script_AND(script_eq(W,D),script_eq(GS(u,CAS_AWATERWALKING,0),N(0))))))
+    SETSTAT(u,CAS_AWATERWALKING,0,N(1),CAUSE_BARAY);
+  goto NOTCITY;
+NOTDEFENDER:
+  // UnitCalc.CAS!NOTDEFENDER!
+  if(IF_TRUE(script_gt(N(script_CITYENCHANT(g,ARG(C),CAS_CECLOUDOFSHADOW)),N(-1))))
+    LOWER_BY(CAS_STODEFEND,N(10),CAUSE_CLOUD_OF_SHADOW);
+NOTCITY:
+  // UnitCalc.CAS!NOTCITY!
+  // The tactical combat's part, while `TACTICALCOMBAT` is raised (UnitCalcPre_CAS).
+  if(IF_TRUE(script_eq(N(g->Master.TACTICALCOMBAT),N(0))))goto ENDOFTACTICALCOMBAT;
+  // Rust: −3 attack, thrown 0, no Large Shield, and −3 ranged for a ranged type 1..29.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCRUST,0)),N(0))))goto NOTRUST;
+  LOWER_BY(CAS_SATTACK,N(3),CAUSE_RUST);
+  RAISE(CAS_SATTACKPENALTY,3,CAUSE_RUST);
+  SETSTAT(u,CAS_STHROWN,0,N(0),CAUSE_RUST);
+  SETSTAT(u,CAS_ALARGESHIELD,0,N(0),CAUSE_RUST);
+  if(IF_TRUE(script_AND(script_gt(GS(u,CAS_SRANGEDTYPE,0),N(0)),
+                        script_lt(GS(u,CAS_SRANGEDTYPE,0),N(30))))){
+    LOWER_BY(CAS_SRANGED,N(3),CAUSE_RUST);
+    RAISE(CAS_SRANGEDPENALTY,3,CAUSE_RUST);
+  }
+NOTRUST:
+  // UnitCalc.CAS!NOTRUST!
+  // Focus Magic in combat: Stoning Touch and Death Touch move from the attack flags to the melee
+  // flags.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCFOCUSMAGIC,0)),N(0))))
+    goto NOTFOCUSMAGIC;
+  if(IF_TRUE(script_lt(N(script_GETSTAT_AF(g,u,CAS_AFSTONINGTOUCH,0,1)),N(100)))){
+    const ScriptNum STONET=N(script_GETSTAT_AF(g,u,CAS_AFSTONINGTOUCH,0,1));
+    Run_SETSTAT(g,u,CAS_AFSTONINGTOUCH,0,100,1,CAUSE_FOCUS_MAGIC);
+    Run_SETSTAT(g,u,CAS_AFSTONINGTOUCH,0,100,3,CAUSE_FOCUS_MAGIC);
+    Run_SETSTAT(g,u,CAS_AFSTONINGTOUCH,0,ARG(STONET),2,CAUSE_FOCUS_MAGIC);
+  }
+  if(IF_TRUE(script_lt(N(script_GETSTAT_AF(g,u,CAS_AFDEATHTOUCH,0,1)),N(100)))){
+    const ScriptNum DEATHT=N(script_GETSTAT_AF(g,u,CAS_AFDEATHTOUCH,0,1));
+    Run_SETSTAT(g,u,CAS_AFDEATHTOUCH,0,100,1,CAUSE_FOCUS_MAGIC);
+    Run_SETSTAT(g,u,CAS_AFDEATHTOUCH,0,100,3,CAUSE_FOCUS_MAGIC);
+    Run_SETSTAT(g,u,CAS_AFDEATHTOUCH,0,ARG(DEATHT),2,CAUSE_FOCUS_MAGIC);
+  }
+NOTFOCUSMAGIC:
+  // UnitCalc.CAS!NOTFOCUSMAGIC!
+  // Bloodlust [237] (`EncFrenzy`): the calculated Blood Lust flag, and cast in combat, the base
+  // combat No Heal flag.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCFRENZY,0)),N(0))))goto NOTFRENZY;
+  Run_SETENCHANTMENTFLAG(g,u,CAS_ENCBLOODLUST,0,1,CAUSE_BLOOD_LUST);
+  if(IF_TRUE(script_gt(N(script_GETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCFRENZY,0)),N(0))))
+    Run_SETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCNOHEAL,1,1,CAUSE_BLOOD_LUST);
+NOTFRENZY:
+  // UnitCalc.CAS!NOTFRENZY!
+  // Buried: −10% To Defend.
+  if(IF_TRUE(script_gt(N(script_GETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCBURIED,0)),N(0))))
+    LOWER_BY(CAS_STODEFEND,N(10),CAUSE_BURIED);
+  // Aether Surge on the unit's side: +10 mana for a unit in combat, and a spell recharge of at
+  // most 4.
+  if(IF_TRUE(script_eq(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGAETHERSURGE,1),N(0))))
+    goto NOAETHERSURGE;
+  if(IF_TRUE(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCINCOMBAT,0)),N(0))))
+    RAISE(CAS_SMAXMP,10,CAUSE_AETHER_SURGE);
+  if(IF_TRUE(script_AND(script_gt(GS(u,CAS_SSPELLABILITY,0),N(0)),
+                        script_gt(GS(u,CAS_SSPELLRECHARGE,0),N(4)))))
+    SETSTAT(u,CAS_SSPELLRECHARGE,0,N(4),CAUSE_AETHER_SURGE);
+NOAETHERSURGE:
+  // UnitCalc.CAS!NOAETHERSURGE!
+  // Hurricane held by either side, on a unit without Lord of Storm: no Flying; To Hit with breath
+  // −15% and thrown and ranged −10% per strength, 1 and 1 per holding side; a sailing unit loses a
+  // quarter of its combat movement per strength.
+  if(IF_TRUE(script_AND(script_eq(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGHURRICANE,1),N(0)),
+                        script_eq(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGHURRICANE,2),N(0)))))
+    goto NOHURRICANE;
+  if(IF_TRUE(script_gt(GS(u,CAS_SLORDOFSTORM,0),N(0))))goto NOHURRICANE;
+  {
+    ScriptNum HURRICANESTR=N(1);
+    if(IF_TRUE(script_gt(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGHURRICANE,1),N(0))))
+      HURRICANESTR=script_add(HURRICANESTR,N(1));
+    if(IF_TRUE(script_gt(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGHURRICANE,2),N(0))))
+      HURRICANESTR=script_add(HURRICANESTR,N(1));
+    SETSTAT(u,CAS_AFLYING,0,N(0),CAUSE_HURRICANE);
+    LOWER_BY(CAS_STOBREATH,script_mul(N(15),HURRICANESTR),CAUSE_HURRICANE);
+    LOWER_BY(CAS_STOTHROWN,script_mul(N(10),HURRICANESTR),CAUSE_HURRICANE);
+    LOWER_BY(CAS_STORANGED,script_mul(N(10),HURRICANESTR),CAUSE_HURRICANE);
+    if(IF_TRUE(script_eq(GS(u,CAS_ASAILING,0),N(0))))goto NOHURRICANE;
+    // `a*(s)/4`, grouped to the right: a times s/4.
+    LOWER_BY(CAS_SCOMBATMAXMOVES,script_pct_I(script_mul(GS(u,CAS_SCOMBATMAXMOVES,0),
+      script_div(HURRICANESTR,N(4)))),CAUSE_HURRICANE);
+    LOWER_BY(CAS_SCOMBATMOVESLEFT,script_pct_I(script_mul(GS(u,CAS_SCOMBATMAXMOVES,0),
+      script_div(HURRICANESTR,N(4)))),CAUSE_HURRICANE);
+  }
+NOHURRICANE:
+  // UnitCalc.CAS!NOHURRICANE!
+  // The opponent's Temporal Twist: no First Strike, Negate First Strike or Teleporting, and
+  // combat movement cut. The `%AND`s and `%OR`s are grouped to the right.
+  if(IF_TRUE(script_eq(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGTEMPORALTWIST,2),N(0))))
+    goto NOTEMPORALTWIST;
+  SETSTAT(u,CAS_AFIRSTSTRIKE,0,N(0),CAUSE_TEMPORAL_TWIST);
+  SETSTAT(u,CAS_ANEGATEFIRSTSTRIKE,0,N(0),CAUSE_TEMPORAL_TWIST);
+  SETSTAT(u,CAS_ATELEPORTING,0,N(0),CAUSE_TEMPORAL_TWIST);
+  {
+#define ENTANGLED script_gt(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGENTANGLE,2),N(0))
+#define FREE script_eq(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGENTANGLE,2),N(0))
+#define BF script_BASEFANTASTIC(g,u)
+#define MOVES GS(u,CAS_SCOMBATMAXMOVES,0)
+    if(IF_TRUE(script_AND(script_OR(FREE,script_gt(GS(u,CAS_ANONCORPOREAL,0),N(0))),
+         script_OR(script_AND(script_gt(N(BF),N(0)),script_lt(MOVES,N(5))),
+                   script_AND(script_eq(N(BF),N(0)),script_lt(MOVES,N(3)))))))
+      SETSTAT(u,CAS_SCOMBATMAXMOVES,0,N(1),CAUSE_TEMPORAL_TWIST);
+    if(IF_TRUE(script_AND(script_gt(N(BF),N(0)),
+         script_OR(script_AND(ENTANGLED,script_eq(GS(u,CAS_ANONCORPOREAL,0),N(0))),
+                   script_gt(MOVES,N(4))))))
+      LOWER_BY(CAS_SCOMBATMAXMOVES,N(4),CAUSE_TEMPORAL_TWIST);
+    if(IF_TRUE(script_AND(script_eq(N(BF),N(0)),
+         script_OR(script_AND(ENTANGLED,script_eq(GS(u,CAS_ANONCORPOREAL,0),N(0))),
+                   script_gt(MOVES,N(2))))))
+      LOWER_BY(CAS_SCOMBATMAXMOVES,N(2),CAUSE_TEMPORAL_TWIST);
+#undef MOVES
+#undef BF
+#undef FREE
+#undef ENTANGLED
+  }
+NOTEMPORALTWIST:
+  // UnitCalc.CAS!NOTEMPORALTWIST!
+  // Tangling Root (custom attribute 3) sets Sailing or clears Sailing and Water Walking on each
+  // enemy unit in combat within one square of it, over every unit of the game (`MAXUNIT()`): it
+  // writes the other side's units, which the card's preparation does not hold.
+  if(IF_TRUE(script_ne(GS(u,CAS_SCUSTOMATTRIBUTE,1),N(3))))goto NOTANGLINGROOT;
+  SUPPORT_GAP("UnitCalc.CAS's Tangling Root block writes the units of the other side, which no "
+    "card's preparation states.");
+NOTANGLINGROOT:
+  // UnitCalc.CAS!NOTANGLINGROOT!
+  // The unit's square on the combat map: trees, rock or wet ground.
+  TREE=script_OR(script_eq(CT,N(CAS_CTFOREST)),script_eq(CT,N(CAS_CTPINE)));
+  ROCKY=script_OR(script_eq(CT,N(CAS_CTROCK2)),script_eq(CT,N(CAS_CTMOUNTAIN)));
+  WET=script_OR(script_eq(CT,N(CAS_CTICE)),script_eq(CT,N(CAS_CTSWAMP)));
+  {
+    // Favored terrain: a Forester in trees, a Mountaineer on rock or a water walker on wet ground;
+    // the `%OR`s are grouped to the right.
+#define FAVORED script_OR(script_AND(script_gt(GS(u,CAS_AFORESTER,0),N(0)),TREE), \
+      script_OR(script_AND(script_gt(GS(u,CAS_AMOUNTAINEER,0),N(0)),ROCKY), \
+                script_AND(script_gt(GS(u,CAS_AWATERWALKING,0),N(0)),WET)))
+    // The Tactician retort, or a neutral unit under Khan the Conqueror. The condition lacks two
+    // `)`, supplied before `THEN` (CLAUDE.md, *Rulings*: a `.CAS` `IF` whose brackets do not
+    // balance).
+    if(IF_TRUE(script_OR(script_gt(N(script_RETORT(g,ARG(W),CAS_TACTICIAN)),N(0)),
+         script_AND(script_eq(N(script_SCORINGOPTION(g,CAS_SKHANTHECONQUEROR)),N(1)),
+                    script_eq(W,N(CAS_NEUTRALPLAYERID))))))
+      goto TACTICIANEFFECT;
+    // Without it: +5% To Hit and +1 defense on favored terrain.
+    if(IF_TRUE(FAVORED)){
+      RAISE(CAS_STOHIT,5,CAUSE_FAVORED_TERRAIN);
+      RAISE(CAS_SDEFENSE,1,CAUSE_FAVORED_TERRAIN);
+      RAISE(CAS_SDEFENSEBUFF,1,CAUSE_FAVORED_TERRAIN);
+    }
+    goto ENDOFTACTICIANEFFECT;
+TACTICIANEFFECT:
+    // UnitCalc.CAS!TACTICIANEFFECT!
+    // With it: First Strike, Negate First Strike, +10% To Hit and +2 defense on favored terrain;
+    // First Strike for a Teleporting unit and Negate First Strike for a Non-Corporeal one.
+    if(IF_TRUE(FAVORED)){
+      SETSTAT(u,CAS_AFIRSTSTRIKE,0,N(1),CAUSE_TACTICIAN_TACTICAL);
+      SETSTAT(u,CAS_ANEGATEFIRSTSTRIKE,0,N(1),CAUSE_TACTICIAN_TACTICAL);
+      RAISE(CAS_STOHIT,10,CAUSE_TACTICIAN_TACTICAL);
+      RAISE(CAS_SDEFENSE,2,CAUSE_TACTICIAN_TACTICAL);
+      RAISE(CAS_SDEFENSEBUFF,2,CAUSE_TACTICIAN_TACTICAL);
+    }
+    if(IF_TRUE(script_AND(script_gt(GS(u,CAS_ATELEPORTING,0),N(0)),
+                          script_eq(GS(u,CAS_AFIRSTSTRIKE,0),N(0)))))
+      SETSTAT(u,CAS_AFIRSTSTRIKE,0,N(1),CAUSE_TACTICIAN_TACTICAL);
+    if(IF_TRUE(script_AND(script_gt(GS(u,CAS_ANONCORPOREAL,0),N(0)),
+                          script_eq(GS(u,CAS_ANEGATEFIRSTSTRIKE,0),N(0)))))
+      SETSTAT(u,CAS_ANEGATEFIRSTSTRIKE,0,N(1),CAUSE_TACTICIAN_TACTICAL);
+#undef FAVORED
+  }
+ENDOFTACTICIANEFFECT:
+  // UnitCalc.CAS!ENDOFTACTICIANEFFECT!
+  // The Sacred Ancient (type 270), without its owner's Wind Mastery or Flight: Sailing and combat
+  // movement 1.
+  if(IF_TRUE(script_ne(GS(u,CAS_STYPEID,1),N(270))))goto NOTSACREDANCIENT;
+  if(IF_TRUE(script_AND(script_eq(N(script_HASGLOBAL(g,ARG(W),CAS_GEWINDMASTERY)),N(0)),
+       script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCFLIGHT,0)),N(0))))){
+    SETSTAT(u,CAS_ASAILING,0,N(1),CAUSE_SACRED_ANCIENT);
+    SETSTAT(u,CAS_SCOMBATMAXMOVES,0,N(1),CAUSE_SACRED_ANCIENT);
+    SETSTAT(u,CAS_SCOMBATMOVESLEFT,0,N(1),CAUSE_SACRED_ANCIENT);
+  }
+NOTSACREDANCIENT:
+  // UnitCalc.CAS!NOTSACREDANCIENT!
+  // The first-turn and combat-map span, up to UnitCalc.CAS!ENDOFTACTICALCOMBAT!: not ported.
+  NOT_PORTED("UnitCalc.CAS's first-turn and combat-map span, to !ENDOFTACTICALCOMBAT!");
+ENDOFTACTICALCOMBAT:
+  // UnitCalc.CAS!ENDOFTACTICALCOMBAT!
+NOCOMBAT:{
+  // UnitCalc.CAS!NOCOMBAT!
+  // Colossal Strength: 1 more than 40% of attack, ranged (types 1..29) and thrown.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCCOLOSSALSTRENGTH,0)),N(0))))
+    goto NOCOLOSSALSTRENGTH;
+  const ScriptNum CSM=script_add(N(1),script_pct_I(script_div(script_mul(GS(u,CAS_SATTACK,0),
+    N(4)),N(10))));
+  const ScriptNum CSR=script_add(N(1),script_pct_I(script_div(script_mul(GS(u,CAS_SRANGED,0),
+    N(4)),N(10))));
+  const ScriptNum CST=script_add(N(1),script_pct_I(script_div(script_mul(GS(u,CAS_STHROWN,0),
+    N(4)),N(10))));
+  RAISE_BY(CAS_SATTACK,CSM,CAUSE_COLOSSAL_STRENGTH);
+  RAISE_BY(CAS_SATTACKBONUS,CSM,CAUSE_COLOSSAL_STRENGTH);
+  if(IF_TRUE(script_AND(script_gt(GS(u,CAS_SRANGEDTYPE,0),N(0)),
+                        script_lt(GS(u,CAS_SRANGEDTYPE,0),N(30))))){
+    RAISE_BY(CAS_SRANGED,CSR,CAUSE_COLOSSAL_STRENGTH);
+    RAISE_BY(CAS_SRANGEDBUFF,CSR,CAUSE_COLOSSAL_STRENGTH);
+  }
+  if(IF_TRUE(script_gt(GS(u,CAS_STHROWN,0),N(0))))
+    RAISE_BY(CAS_STHROWN,CST,CAUSE_COLOSSAL_STRENGTH);
+  }
+NOCOLOSSALSTRENGTH:{
+  // UnitCalc.CAS!NOCOLOSSALSTRENGTH!
+  // Vampirism: half its thrown and breath strengths join its attack; the base Undead flag,
+  // Create Undead and Blood Sucker; thrown and breath strengths of 1 where it has any.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCVAMPIRISM,0)),N(0))))
+    goto NOVAMPIRISM;
+  const ScriptNum THROWNPOW=script_div(GS(u,CAS_STHROWN,0),N(2));
+  const ScriptNum BREATHPOW=script_div(script_add(GS(u,CAS_SFIREBREATH,0),
+    GS(u,CAS_SLIGHTNINGBREATH,0)),N(2));
+  RAISE_BY(CAS_SATTACK,script_pct_I(script_add(THROWNPOW,BREATHPOW)),CAUSE_VAMPIRISM);
+  RAISE_BY(CAS_SATTACKBONUS,script_pct_I(script_add(THROWNPOW,BREATHPOW)),CAUSE_VAMPIRISM);
+  Run_SETENCHANTMENTFLAG(g,u,CAS_ENCUNDEAD,1,1,CAUSE_VAMPIRISM);
+  SETSTAT(u,CAS_ACREATEUNDEAD,0,N(1),CAUSE_VAMPIRISM);
+  SETSTAT(u,CAS_ABLOODSUCKER,0,N(1),CAUSE_VAMPIRISM);
+  if(IF_TRUE(script_gt(GS(u,CAS_STHROWN,0),N(0))))SETSTAT(u,CAS_STHROWN,0,N(1),CAUSE_VAMPIRISM);
+  if(IF_TRUE(script_gt(GS(u,CAS_SFIREBREATH,0),N(0))))
+    SETSTAT(u,CAS_SFIREBREATH,0,N(1),CAUSE_VAMPIRISM);
+  if(IF_TRUE(script_gt(GS(u,CAS_SLIGHTNINGBREATH,0),N(0))))
+    SETSTAT(u,CAS_SLIGHTNINGBREATH,0,N(1),CAUSE_VAMPIRISM);
+  }
+NOVAMPIRISM:
+  // UnitCalc.CAS!NOVAMPIRISM!
+  // Shadow Strike: thrown 1 more than a third of its attack.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCSHADOWSTRIKE,0)),N(0))))
+    goto NOSHADOWSTRIKE;
+  RAISE_BY(CAS_STHROWN,script_add(N(1),script_pct_I(script_div(GS(u,CAS_SATTACK,0),N(3)))),
+    CAUSE_SHADOW_STRIKE);
+NOSHADOWSTRIKE:
+  // UnitCalc.CAS!NOSHADOWSTRIKE!
+  // Apotheosis (`EncDestiny`), or item power 82, on a base Undead unit: No Healing cleared.
+  if(IF_TRUE(script_AND(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCDESTINY,0)),N(0)),
+                        script_eq(N(script_GETITEMPOWER(g,u,82)),N(0)))))
+    goto NOTDESTINY;
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCUNDEAD,1)),N(0))))goto NOTDESTINY;
+  SETSTAT(u,CAS_ANOHEALING,0,N(0),CAUSE_APOTHEOSIS);
+NOTDESTINY:{
+  // UnitCalc.CAS!NOTDESTINY!
+  // Types 189, 260, 261 and 331 with Flying: no Flying, and thrown +1. The `%AND` chain is
+  // grouped to the right.
+  static const int16_t heavy[]={189,260,261,331};
+  const unsigned last=sizeof heavy/sizeof heavy[0]-1;
+  ScriptNum light=script_ne(GS(u,CAS_STYPEID,1),N(heavy[last]));
+  for(unsigned k=last;k-->0;)light=script_AND(script_ne(GS(u,CAS_STYPEID,1),N(heavy[k])),light);
+  if(IF_TRUE(light))goto NOTHEAVY;
+  if(IF_TRUE(script_gt(GS(u,CAS_AFLYING,0),N(0)))){
+    SETSTAT(u,CAS_AFLYING,0,N(0),CAUSE_HEAVY_UNIT);
+    RAISE(CAS_STHROWN,1,CAUSE_HEAVY_UNIT);
+  }
+  }
+NOTHEAVY:
+  // UnitCalc.CAS!NOTHEAVY!
+  // While any player holds Ice Age: its holder's Nature units are Cold Immune; another player's
+  // sailing units lose half their movement.
+  if(IF_TRUE(script_eq(ICEAGECOUNT,N(0))))goto NOTICEAGE;
+  if(IF_TRUE(script_AND(script_eq(GS(u,CAS_SRACE,0),N(CAS_RCNATURE)),
+                        script_gt(N(script_HASGLOBAL(g,ARG(W),CAS_GEICEAGE)),N(0)))))
+    SETSTAT(u,CAS_ACOLDIMMUNITY,0,N(1),CAUSE_ICE_AGE);
+  if(IF_TRUE(script_AND(script_gt(GS(u,CAS_ASAILING,0),N(0)),
+                        script_eq(N(script_HASGLOBAL(g,ARG(W),CAS_GEICEAGE)),N(0))))){
+    SETSTAT(u,CAS_SOLMAXMOVES,0,script_pct_I(script_div(GS(u,CAS_SOLMAXMOVES,0),N(2))),
+      CAUSE_ICE_AGE);
+    SETSTAT(u,CAS_SCOMBATMAXMOVES,0,script_pct_I(script_div(GS(u,CAS_SCOMBATMAXMOVES,0),N(2))),
+      CAUSE_ICE_AGE);
+  }
+NOTICEAGE:
+  // UnitCalc.CAS!NOTICEAGE!
+  // The rest of the script, from here: not ported.
+  return;
+}
 #undef LOWER_BY
 #undef RAISE_BY
 #undef RAISE
@@ -1038,9 +1597,6 @@ NOTPLANECARRY:
 #undef ARG
 #undef N
 
-// `UnitCalc.CAS`, which `RecalculateUnits` runs with U the unit after its compiled recalculation
-// ($005A65D7): not ported.
-static void UnitCalc_CAS(CasterEngineState *g,int64_t U){(void)g;(void)U;}
 
 // `EnterCombat.CAS` (`CombatInitialize`, $00594FD8) and `CombatEndTurn.CAS` (`CombatEndTurn`,
 // $005BBABF), with ACTIVEPLAYER the player whose turn starts: not ported.

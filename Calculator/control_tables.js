@@ -2089,8 +2089,12 @@ const WARLORD_REQUESTS = Object.freeze([]);
 // Warlord's ported rows, by key, each the engine state the translation states from it
 // (`casterTranslateCard`, `casterCreatePreparationContext`, caster_translate.js):
 //   - wizardGlobal, `index` the owning wizard's `GlobalEnchantments[index]`: Zombie Mastery (3),
-//     which `UnitCalcPre.CAS!NOTNATURELINK!` reads, and Inner Power (33),
-//     `UnitCalcPre.CAS!NOTWATERELEMENTALTACTIC!`'s;
+//     which `UnitCalcPre.CAS!NOTNATURELINK!` reads, Inner Power (33),
+//     `UnitCalcPre.CAS!NOTWATERELEMENTALTACTIC!`'s, and Angelic Guardians (45),
+//     `UnitCalc.CAS!NOTZEAL!`'s;
+//   - perSide, `index` as wizardGlobal: Eternal Night (1), whose holders `ETERNALNIGHTCOUNT`
+//     counts with the other holders the globals state (`UnitCalcPre.CAS!NOTUPHILL!`,
+//     `UnitCalcPre.CAS!NOBLOODANDIRON!`, `UnitCalc.CAS!NOANGELICGUARDIAN!`);
 //   - retort, `index` the owning wizard's `Retorts[index]`: Specialist (3),
 //     `UnitCalcPre.CAS!NOGOBLINPOX!`'s, and Tactician (6), `UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!`'s;
 //   - wizardData, `index` and `value`: the owning wizard's `Custom[index]` is `value`, the
@@ -2106,7 +2110,9 @@ const WARLORD_REQUESTS = Object.freeze([]);
 //     `SCORINGOPTION` reads (`UnitCalcPre.CAS!NOCONJURERINGPACT!`); and the combat city's
 //     Gospel of Evangelism, `CEGospelOfEvangelism` (38) held by the strategic attacker, and its
 //     unrest, `Custom[CDUNREST]`, which `UnitCalcPre.CAS!NOWALLOFFIRE!` reads, and its race, which
-//     `UnitCalcPre.CAS!NOTSPECIALIST!` reads (`casterCombatCity`, caster_translate.js);
+//     `UnitCalcPre.CAS!NOTSPECIALIST!` reads (`casterCombatCity`, caster_translate.js); its Cloud
+//     of Shadow, `CECloudofShadow` (7), which `UnitCalc.CAS!NOTDEFENDER!` reads; and the Eternal
+//     Night holders other than the cards' wizards (casterStatedWizards);
 //   - homeRace, the owning wizard's `StartingRace`, which `HOMERACE` reads: Blood and Iron
 //     (`UnitCalcPre.CAS!NOSOULFLAY!`, wizardGlobal 46), and the Guardian retort (8) with Lord
 //     Protector researched (332), `UnitCalcPre.CAS!NOTSPECIALIST!`'s.
@@ -2135,6 +2141,10 @@ const WARLORD_PORTED = Object.freeze({
   gospelOfEvangelism: { kind: 'global' },
   cityRace: { kind: 'global' },
   cityUnrest: { kind: 'global' },
+  angelicGuardians: { kind: 'wizardGlobal', index: 45 },
+  eternalNight: { kind: 'perSide', index: 1 },
+  eternalNightOthers: { kind: 'global' },
+  cloudOfShadow: { kind: 'global' },
 });
 function warlordControls(rows) {
   const keys = new Set(rows.map(row => row.key));

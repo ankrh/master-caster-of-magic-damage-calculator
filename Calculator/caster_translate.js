@@ -113,8 +113,9 @@
 //     card's side's wizard's home race is its Home race control's, and no other wizard's is stated;
 //   - in Warlord the master variables the ported scripts read are stated as the Rulings state them
 //     (native/caster/translate.c): `OVERLANDACTIVEPLAYER` the strategic attacker's player,
-//     `ETERNALNIGHTCOUNT` the number of players holding Eternal Night, and `TACTICALCOMBAT` 0, as
-//     the game's load leaves it, which no ported script raises;
+//     `ETERNALNIGHTCOUNT` the number of players holding Eternal Night, `ICEAGECOUNT` 0, since no
+//     control states an Ice Age holder, and `TACTICALCOMBAT` 0, as the game's load leaves it,
+//     which no ported script raises;
 //   - in Warlord the stores `UnitCalcPre.CAS` makes only in the unit owner's turn are made before
 //     the overland stages (CLAUDE.md, *Rulings*; native/caster/prepare.c).
 'use strict';

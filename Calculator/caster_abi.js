@@ -39,8 +39,8 @@
 //   `Vars.SpellTargetX` and `SpellTargetY`, `[$007085B8]^` and `[$007082F8]^`, the square a combat
 //   summon is placed on (`Spells.CombatSummonUnit.pas`); and `Master`, the `MASTER.CAS` master
 //   variables a ported script reads, each the integer its level-0 variable holds
-//   (`F854.3a.evidence.md` E5-E12): `OVERLANDACTIVEPLAYER`, `ETERNALNIGHTCOUNT` and
-//   `TACTICALCOMBAT`. A field is
+//   (`F854.3a.evidence.md` E5-E12): `OVERLANDACTIVEPLAYER`, `ETERNALNIGHTCOUNT`,
+//   `TACTICALCOMBAT` and `ICEAGECOUNT`. A field is
 //   named by its C identifier: the layout's member path with each `[k].` and
 //   `.` written `_k_` and `_` (`equip[1].it` is `equip_1_it`), and keeps the path as `path`.
 // - CASTER_NATIVE_RECORD_STRUCTS: one struct per family, Rec_<family>: its head (RecordHead) at
@@ -98,7 +98,7 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
     Aura: [global('plane', 0x0, 4, 's'), global('x', 0x4, 4, 's'), global('y', 0x8, 4, 's'),
       global('kind', 0xC, 4, 's'), global('value', 0x10, 4, 's'), global('owner', 0x14, 4, 's')],
     Master: [global('OVERLANDACTIVEPLAYER', 0, 4, 's'), global('ETERNALNIGHTCOUNT', 0, 4, 's'),
-      global('TACTICALCOMBAT', 0, 4, 's')],
+      global('TACTICALCOMBAT', 0, 4, 's'), global('ICEAGECOUNT', 0, 4, 's')],
   });
 })();
 // The C identifier of the layout member path `path`.
@@ -353,6 +353,20 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
     CAS_CGEYEOFHEAVEN: 21, CAS_ENCTRUESIGHT: 41, CAS_ENCSTRATEGICRECALL: 97,
     CAS_ENCPLANECARRY: 90, CAS_APLANESHIFTING: 98, CAS_ENCWINDWALKING: 29,
     CAS_SCARAVANLOGISTIC: 117, CAS_ENCGUARDIANWIND: 24,
+    CAS_ENCPLANEWALKING: 81, CAS_ATELEPORTING: 8, CAS_ENCVENOM: 74, CAS_APOISONIMMUNITY: 45,
+    CAS_AFPOISON: 61, CAS_ENCFOCUSMAGIC: 49, CAS_SSPELLCHARGES: 95, CAS_SMAXMP: 70,
+    CAS_SSPELLABILITY: 94, CAS_ENCLIFTEDSHIP: 92, CAS_HAMECHANICALMASTER: 31,
+    CAS_HACHOSENOFGAIA: 26, CAS_HACHOSENOFAETHER: 27, CAS_HACHOSENOFCHAOS: 28,
+    CAS_HACHOSENOFLIFE: 29, CAS_HACHOSENOFDEATH: 30, CAS_SLIGHTNINGBREATH: 37,
+    CAS_ANEGATEFIRSTSTRIKE: 54, CAS_ENCZEAL: 73, CAS_GEANGELICGUARDIANS: 45, CAS_AFEXORCISE: 66,
+    CAS_BTREEOFLIFE: 46, CAS_AREGENERATION: 11, CAS_BHIVENETWORK: 48, CAS_AMERGING: 1,
+    CAS_BBARAY: 49, CAS_CECLOUDOFSHADOW: 7, CAS_AFSTONINGTOUCH: 58, CAS_ENCFRENZY: 71,
+    CAS_ENCBLOODLUST: 48, CAS_ENCNOHEAL: 62, CAS_ENCBURIED: 60, CAS_CGAETHERSURGE: 18,
+    CAS_ENCINCOMBAT: 63, CAS_SSPELLRECHARGE: 115, CAS_CGHURRICANE: 24, CAS_CGTEMPORALTWIST: 20,
+    CAS_CGENTANGLE: 2, CAS_CTFOREST: 3, CAS_CTPINE: 5, CAS_CTROCK2: 7, CAS_CTMOUNTAIN: 8,
+    CAS_AFORESTER: 5, CAS_GEWINDMASTERY: 27, CAS_ENCFLIGHT: 27, CAS_ENCCOLOSSALSTRENGTH: 75,
+    CAS_ACREATEUNDEAD: 42, CAS_ABLOODSUCKER: 43, CAS_ENCSHADOWSTRIKE: 78, CAS_ENCDESTINY: 57,
+    CAS_ANOHEALING: 87, CAS_GEICEAGE: 51,
   }),
 });
 for (const version of Object.keys(CASTER_VERSION_DATA)) {
