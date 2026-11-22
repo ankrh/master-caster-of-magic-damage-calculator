@@ -310,6 +310,10 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // states Ice Age, so it is 0 (CLAUDE.md, *Rulings*: a count of an enchantment no control states).
   PUT_STATED(&g->Master,ICEAGECOUNT,0,CAUSE_RULING,
     "ruling:no control states an Ice Age holder");
+  // `TIMESTOPCOUNT`, likewise the count of the Time Stop holders, which no control states (Time
+  // Stop is not offered, CLAUDE.md, *Purpose and scope*).
+  PUT_STATED(&g->Master,TIMESTOPCOUNT,0,CAUSE_RULING,
+    "ruling:no control states a Time Stop holder");
   // `COMBATTURN`, `SNEAKATTACK` and the combat-map switches, which `EnterCombat.CAS` stores (not
   // ported) and `CombatEndTurn.CAS` advances (not ported), as the last combat or the game's load
   // left them: 0 (CLAUDE.md, *Rulings*; `EndofCombat.CAS~"MASTERVARSET COMBATTURN = 0;"`).

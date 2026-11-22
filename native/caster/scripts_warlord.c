@@ -1099,13 +1099,11 @@ NOTPLANECARRY:
 }
 
 // `UnitCalc.CAS`, which `RecalculateUnits` runs for each unit U after its compiled recalculation
-// under `UnitRecalculateScriptEnabled` ($005A65D7). Ported: its head and the effects shared by
-// overland and combat, its combat part to `UnitCalc.CAS!ENDOFTACTICALCOMBAT!`, the first turn's
-// effects, the combat-map rewrites and the city's Hillfort, Moats and Baray among them, and the
-// effects from `UnitCalc.CAS!NOCOMBAT!` to `UnitCalc.CAS!NOTICEAGE!`, where the port returns: the
-// rest of the script is not ported. The hero part, which `UnitCalc.CAS!NOTSANCTIFY!` enters for a
-// hero, and the span a hero of the owner in the combat enters halt NOT_PORTED. Each label is a C
-// label of the same name, the target of the script's `GOTO`s.
+// under `UnitRecalculateScriptEnabled` ($005A65D7). Ported: the whole script but the hero part,
+// which `UnitCalc.CAS!NOTSANCTIFY!` enters for a hero, the span a hero of the owner in the combat
+// enters, and the Tactical Retreat and Strategic Recall effects, which no card reaches: each halts
+// NOT_PORTED. Each label is a C label of the same name, the target of the script's `GOTO`s; a
+// `HALT` is a return.
 static void UnitCalc_CAS(CasterEngineState *g,int64_t U){
   ROUTINE();
   // The head: UnitCalc.CAS!NOTCCBREATH!-26..-15 "W=(GetStat(U,SOwner,0));"
@@ -1124,12 +1122,13 @@ static void UnitCalc_CAS(CasterEngineState *g,int64_t U){
   ScriptNum NMAXCOMBAT=N(0);
   if(Iscombat(g))
     NMAXCOMBAT=N(script_NOFUNITSONTILE(g,script_COMBATP(g),script_COMBATX(g),script_COMBATY(g)));
-  (void)OLT;(void)NMAX;(void)LT;
   const ScriptNum ETERNALNIGHTCOUNT=N(g->Master.ETERNALNIGHTCOUNT);
   const ScriptNum ICEAGECOUNT=N(g->Master.ICEAGECOUNT);
+  const ScriptNum TIMESTOPCOUNT=N(g->Master.TIMESTOPCOUNT);
+  const ScriptNum OVERLANDACTIVEPLAYER=N(g->Master.OVERLANDACTIVEPLAYER);
   const int64_t u=U;
   // The combat part's variables, assigned where the script assigns them.
-  ScriptNum A=N(0),D=N(0),CT=N(0);
+  ScriptNum A=N(0),D=N(0),CT=N(0),OPPONENT=N(0);
   ScriptNum HEROINCOMBAT=N(0),MECHANICALMASTERBONUS=N(0),CHOSENOFGAIABONUS=N(0),
     CHOSENOFAETHERBONUS=N(0),CHOSENOFCHAOSBONUS=N(0),CHOSENOFLIFEBONUS=N(0),
     CHOSENOFDEATHBONUS=N(0),GOBLIN=N(0),WARBOSS=N(0),ENGINEERS=N(0);
@@ -1212,7 +1211,7 @@ NOTUNDEAD:
   A=N(script_ATTACKER(g));
   D=N(script_DEFENDER(g));
   {
-    const ScriptNum OPPONENT=script_sub(script_add(N(script_ATTACKER(g)),N(script_DEFENDER(g))),W);
+    OPPONENT=script_sub(script_add(N(script_ATTACKER(g)),N(script_DEFENDER(g))),W);
     const ScriptNum CBX=GS(u,CAS_SCOX,1);
     const ScriptNum CBY=GS(u,CAS_SCOY,1);
     const ScriptNum OVERX=N(script_COMBATX(g));
@@ -1220,7 +1219,7 @@ NOTUNDEAD:
     const ScriptNum PLANE=N(script_COMBATP(g));
     // `CT=GETTERRAIN(CBX,CBY,0)`, the unit's own square (script_unit_square).
     CT=N(script_unit_square(g,u));
-    (void)OPPONENT;(void)CBX;(void)CBY;(void)OVERX;(void)OVERY;(void)PLANE;
+    (void)CBX;(void)CBY;(void)OVERX;(void)OVERY;(void)PLANE;
   }
   // The owner's heroes on the combat tile, and the best of each of their realm abilities.
   {
@@ -1909,7 +1908,338 @@ NOTHEAVY:
   }
 NOTICEAGE:
   // UnitCalc.CAS!NOTICEAGE!
-  // The rest of the script, from here: not ported.
+  // Spirit Link (Sentience): a unit with the base flag is not Fantastic.
+  if(IF_TRUE(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCSPIRITLINK,1))))
+    SETSTAT(u,CAS_AFANTASTIC,0,N(0),CAUSE_SPIRIT_LINK);
+  if(IF_TRUE(script_gt(N(script_INCOMBAT(g,u)),N(0))))goto COMBATOVERRIDE;
+  // The overland override.
+  // Astral Gate on the city of the unit's tile: Plane Shifting. The `%AND` evaluates both of its
+  // operands; with no city, `CITYENCHANT(0, ...)` reads the bytes before `Cities[1]` (no range
+  // check, F854.3c.evidence.md T5), which the engine state does not hold and which cannot change
+  // the `%AND` of a false `C>0`: it is not read.
+  if(IF_TRUE(script_AND(script_gt(C,N(0)),IF_TRUE(script_gt(C,N(0)))
+       ?script_gt(N(script_CITYENCHANT(g,ARG(C),CAS_CEASTRALGATE)),N(-1)):N(0))))
+    SETSTAT(u,CAS_APLANESHIFTING,0,N(1),CAUSE_ASTRAL_GATE);
+  // A Midget Submarine (type 361) that is Non-Corporeal or in Wraith Form: no Sailing.
+  if(IF_TRUE(script_ne(GS(u,CAS_STYPEID,1),N(361))))goto NOTOVERLANDSUBMARINE;
+  if(IF_TRUE(script_OR(script_gt(GS(u,CAS_ANONCORPOREAL,0),N(0)),
+       script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCWRAITHFORM,0)),N(0)))))
+    SETSTAT(u,CAS_ASAILING,0,N(0),CAUSE_MIDGET_SUBMARINE);
+NOTOVERLANDSUBMARINE:{
+  // UnitCalc.CAS!NOTOVERLANDSUBMARINE!
+  // A base sailing unit: the calculated Lifted Ship clears the base one. Outside its owner's turn,
+  // one that does not fly is Flying on land past a river mouth (`OLT`, the combat tile's terrain,
+  // CLAUDE.md, *Rulings*: the node-aura Ruling's combat tile) and not elsewhere. In its owner's
+  // turn, one that does not fly is lifted (the base Lifted Ship and Flying) by a Wind Walking unit
+  // of its owner on the tile, and else not Flying. The `%OR`s are grouped to the right.
+  if(IF_TRUE(script_eq(GS(u,CAS_ASAILING,1),N(0))))goto NOTSAIL;
+  if(IF_TRUE(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCLIFTEDSHIP,0)),N(0))))
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCLIFTEDSHIP,1,0,CAUSE_LIFTED_SHIP);
+  if(IF_TRUE(script_eq(OVERLANDACTIVEPLAYER,W)))goto THEIRTURN;
+  if(IF_TRUE(script_OR(script_gt(GS(u,CAS_AFLYING,0),N(0)),
+       script_OR(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCFLIGHT,0)),N(0)),
+       script_OR(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCCCFLIGHT,0)),N(0)),
+                 script_gt(N(script_HASGLOBAL(g,ARG(W),CAS_GEWINDMASTERY)),N(0)))))))
+    goto NOTSAIL;
+  if(IF_TRUE(script_gt(OLT,N(CAS_LTRIVERMOUTH)))){
+    SETSTAT(u,CAS_AFLYING,0,N(1),CAUSE_LIFTED_SHIP);
+    goto NOTSAIL;
+  }else{
+    SETSTAT(u,CAS_AFLYING,0,N(0),CAUSE_LIFTED_SHIP);
+    goto NOTSAIL;
+  }
+THEIRTURN:
+  // UnitCalc.CAS!THEIRTURN!
+  if(IF_TRUE(script_OR(script_gt(GS(u,CAS_AFLYING,1),N(0)),
+       script_OR(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCFLIGHT,0)),N(0)),
+       script_OR(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCCCFLIGHT,0)),N(0)),
+                 script_gt(N(script_HASGLOBAL(g,ARG(W),CAS_GEWINDMASTERY)),N(0)))))))
+    goto NOTSAIL;
+  // The loop reads `UNITONTILE(combatP(),combatX(),combatY(),N)`, which outside combat is the
+  // list of plane 0's tile (0, 0), `NofUnitsOn[0, 0, 0]` being `PlayerOn[2, 0, 0]`
+  // (F928.evidence.md, *Findings*): no input states it, nor which units the stale `Tileunits`
+  // slots then hold. The CLAUDE.md Ruling on a script's loop over the combat tile's units states
+  // the loop in combat only.
+  if(!Iscombat(g))
+    SUPPORT_GAP("UnitCalc.CAS's Lifted Ship count, in the unit owner's turn outside combat, reads "
+      "UNITONTILE(combatP(),combatX(),combatY(),N), plane 0's tile (0, 0), whose units no input "
+      "states.");
+  ScriptNum WWCOUNTER=N(0);
+  {
+    ScriptNum n=N(1);
+    do{
+      const int64_t UOT=script_UNITONTILE(g,script_COMBATP(g),script_COMBATX(g),
+        script_COMBATY(g),ARG(n));
+      if(IF_TRUE(script_ne(GS(UOT,CAS_SOWNER,0),W)))goto NOWWCOUNTING;
+      if(IF_TRUE(script_OR(script_gt(GS(UOT,CAS_AWINDWALKING,1),N(0)),
+           script_gt(N(script_GETENCHANTMENTFLAG(g,UOT,CAS_ENCWINDWALKING,0)),N(0)))))
+        WWCOUNTER=script_add(WWCOUNTER,N(1));
+NOWWCOUNTING:
+      // UnitCalc.CAS!NOWWCOUNTING!
+      ;
+    }while(script_NEXT(&n,NMAX,N(1)));
+  }
+  if(IF_TRUE(script_gt(WWCOUNTER,N(0)))){
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCLIFTEDSHIP,1,1,CAUSE_LIFTED_SHIP);
+    SETSTAT(u,CAS_AFLYING,0,N(1),CAUSE_LIFTED_SHIP);
+    goto NOTSAIL;
+  }else{
+    SETSTAT(u,CAS_AFLYING,0,N(0),CAUSE_LIFTED_SHIP);
+    goto NOTSAIL;
+  }
+  }
+NOTSAIL:
+  // UnitCalc.CAS!NOTSAIL!
+  // Time Stop held by any player: no end-of-turn healing. The statement has no `;`; the label
+  // and `HALT` follow (F932.evidence.md: a missing `;` before the next statement is harmless).
+  if(IF_TRUE(script_eq(TIMESTOPCOUNT,N(0))))goto NOTIMESTOP;
+  SETSTAT(u,CAS_SEOTHEALPERC,0,N(-100),CAUSE_TIME_STOP);
+NOTIMESTOP:
+  // UnitCalc.CAS!NOTIMESTOP!
+  return;
+COMBATOVERRIDE:
+  // UnitCalc.CAS!COMBATOVERRIDE!
+  // The Outlander reforms in combat. A soldier (with Armorclad, or else neither mechanical, custom
+  // attribute 1, nor base Fantastic; the `%AND` and `%OR` grouped to the right): Energy Beam
+  // Weapons' Doom on its melee flags; Psycho Converter's To Hit and To Defend of half its
+  // resistance times its level; Pneuma Reactor's Life Steal of half its resistance, beyond a Life
+  // Steal it has (strength 100 is none, F925.4).
+  if(IF_TRUE(script_lt(N(script_GETWIZARDDATA(g,ARG(W),CAS_WDMUGGLEWIZARD)),N(1))))
+    goto NOTCOMBATOUTLANDER;
+  if(IF_TRUE(script_AND(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCARMORCLAD,0)),N(0)),
+       script_OR(script_eq(GS(u,CAS_SCUSTOMATTRIBUTE,1),N(1)),
+                 script_gt(N(script_BASEFANTASTIC(g,u)),N(0))))))
+    goto NOTOUTLANDERSOLDIER;
+  if(IF_TRUE(script_eq(N(script_SPELLSTATE(g,ARG(W),CAS_STMAGITEKBEAMWEAPON)),N(2))))
+    Run_SETSTAT(g,u,CAS_AFDOOM,0,1,2,CAUSE_ENERGY_BEAM_WEAPONS);
+  if(IF_TRUE(script_eq(N(script_SPELLSTATE(g,ARG(W),CAS_STMAGITEKPSYCHEFORCECONVERTER)),N(2)))){
+    // `%I( r * l / 2 )`, grouped to the right: r times l/2.
+    const ScriptNum PSYCHE=script_pct_I(script_mul(GS(u,CAS_SRESIST,0),
+      script_div(GS(u,CAS_ALEVEL,0),N(2))));
+    RAISE_BY(CAS_STOHIT,PSYCHE,CAUSE_PSYCHO_CONVERTER);
+    RAISE_BY(CAS_STODEFEND,PSYCHE,CAUSE_PSYCHO_CONVERTER);
+  }
+  if(IF_TRUE(script_eq(N(script_SPELLSTATE(g,ARG(W),CAS_STMAGITEKPNEUMAREACTOR)),N(2)))){
+    ScriptNum PNEUMA;
+    if(IF_TRUE(script_gt(N(script_GETSTAT_AF(g,u,CAS_AFLIFESTEAL,0,1)),N(0))))
+      PNEUMA=script_sub(N(0),script_pct_I(script_div(GS(u,CAS_SRESIST,0),N(2))));
+    else PNEUMA=script_sub(N(script_GETSTAT_AF(g,u,CAS_AFLIFESTEAL,0,1)),
+      script_pct_I(script_div(GS(u,CAS_SRESIST,0),N(2))));
+    Run_SETSTAT(g,u,CAS_AFLIFESTEAL,0,ARG(PNEUMA),1,CAUSE_PNEUMA_REACTOR);
+  }
+NOTOUTLANDERSOLDIER:
+  // UnitCalc.CAS!NOTOUTLANDERSOLDIER!
+  // A base Power Engine with Energy Beam Weapons, on a unit of base ranged type 40: Destruction on
+  // its ranged flags of a fifteenth of its ranged To Hit (at most 100), beyond a Destruction it has.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCPOWERENGINE,1)),N(0))))
+    goto NOPOWERENGINE;
+  if(IF_TRUE(script_AND(script_eq(N(script_SPELLSTATE(g,ARG(W),CAS_STMAGITEKBEAMWEAPON)),N(2)),
+       script_eq(GS(u,CAS_SRANGEDTYPE,1),N(40))))){
+    ScriptNum DESTRUCTION=N(script_GETSTAT_AF(g,u,CAS_AFDESTRUCTION,0,3));
+    ScriptNum TRANGE=script_add(GS(u,CAS_STOHIT,0),GS(u,CAS_STORANGED,0));
+    if(IF_TRUE(script_gt(TRANGE,N(100))))TRANGE=N(100);
+    if(IF_TRUE(script_gt(DESTRUCTION,N(0))))
+      DESTRUCTION=script_sub(N(0),script_pct_I(script_div(TRANGE,N(15))));
+    else DESTRUCTION=script_sub(DESTRUCTION,script_pct_I(script_div(TRANGE,N(15))));
+    Run_SETSTAT(g,u,CAS_AFDESTRUCTION,0,ARG(DESTRUCTION),3,CAUSE_ENERGY_BEAM_WEAPONS);
+  }
+NOPOWERENGINE:
+  // UnitCalc.CAS!NOPOWERENGINE!
+NOTCOMBATOUTLANDER:
+  // UnitCalc.CAS!NOTCOMBATOUTLANDER!
+  // Unstoppable Stampede: a neutral Fantastic unit without Regeneration regenerates 0. The `%AND`s
+  // are grouped to the right.
+  if(IF_TRUE(script_eq(N(script_SCORINGOPTION(g,CAS_SUNSTOPPABLESTAMPEDE)),N(0))))
+    goto NOTUNSTOPPABLE;
+  if(IF_TRUE(script_AND(script_eq(GS(u,CAS_SOWNER,0),N(CAS_NEUTRALPLAYERID)),
+       script_AND(N(script_FANTASTIC(g,u)),script_lt(GS(u,CAS_AREGENERATION,0),N(0))))))
+    SETSTAT(u,CAS_AREGENERATION,0,N(0),CAUSE_UNSTOPPABLE_STAMPEDE);
+NOTUNSTOPPABLE:
+  // UnitCalc.CAS!NOTUNSTOPPABLE!
+  // The opponent's State of Rot, where the unit's own wizard does not hold it, on a unit not
+  // Undead: no Supreme Light regeneration, either flag; no Regeneration; No Healing unless
+  // Apotheosis (`EncDestiny`) or item power 82. `OPPONENT` reads the other card's control
+  // (CLAUDE.md, *Rulings*: State of Rot is read as Great Unbinding is).
+  if(IF_TRUE(script_OR(N(script_HASGLOBAL(g,ARG(W),CAS_GESTATEOFROT)),
+       script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCUNDEAD,0)),N(1)))))
+    goto IMMUNETOROT;
+  if(IF_TRUE(script_eq(N(script_HASGLOBAL(g,ARG(OPPONENT),CAS_GESTATEOFROT)),N(0))))
+    goto IMMUNETOROT;
+  Run_SETENCHANTMENTFLAG(g,u,CAS_ENCSUPREMELIGHTREGEN,0,0,CAUSE_STATE_OF_ROT);
+  Run_SETENCHANTMENTFLAG(g,u,CAS_ENCSUPREMELIGHTREGEN,1,0,CAUSE_STATE_OF_ROT);
+  SETSTAT(u,CAS_AREGENERATION,0,N(-1),CAUSE_STATE_OF_ROT);
+  if(IF_TRUE(script_AND(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCDESTINY,0)),N(0)),
+                        script_eq(N(script_GETITEMPOWER(g,u,82)),N(0)))))
+    SETSTAT(u,CAS_ANOHEALING,0,N(1),CAUSE_STATE_OF_ROT);
+IMMUNETOROT:
+  // UnitCalc.CAS!IMMUNETOROT!
+  // The rest, only in a tactical combat (UnitCalcPre_CAS).
+  if(IF_TRUE(script_eq(N(g->Master.TACTICALCOMBAT),N(0))))return;
+  // The opponent's Eye of Heaven: no Stoning, Death or Doom Gaze.
+  if(IF_TRUE(script_gt(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGEYEOFHEAVEN,2),N(0)))){
+    SETSTAT(u,CAS_SSTONINGGAZE,0,N(100),CAUSE_EYE_OF_HEAVEN);
+    SETSTAT(u,CAS_SDEATHGAZE,0,N(100),CAUSE_EYE_OF_HEAVEN);
+    SETSTAT(u,CAS_SDOOMGAZE,0,N(0),CAUSE_EYE_OF_HEAVEN);
+  }
+  // Blaze of Glory: its defense joins its attack, its ranged strength becomes thrown (the ranged
+  // penalty set to it, no ammunition), Wall Crusher and Armor Piercing, and no First Strike.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCBLAZEOFGLORY,0)),N(0))))
+    goto NOBLAZEOFGLORY;
+  {
+    const ScriptNum BLAZEMELEE=GS(u,CAS_SDEFENSE,0);
+    const ScriptNum BLAZETHROWN=GS(u,CAS_SRANGED,0);
+    RAISE_BY(CAS_SATTACK,BLAZEMELEE,CAUSE_BLAZE_OF_GLORY);
+    RAISE_BY(CAS_SATTACKBONUS,BLAZEMELEE,CAUSE_BLAZE_OF_GLORY);
+    LOWER_BY(CAS_SDEFENSE,BLAZEMELEE,CAUSE_BLAZE_OF_GLORY);
+    RAISE_BY(CAS_SDEFENSEPENALTY,BLAZEMELEE,CAUSE_BLAZE_OF_GLORY);
+    RAISE_BY(CAS_STHROWN,BLAZETHROWN,CAUSE_BLAZE_OF_GLORY);
+    LOWER_BY(CAS_SRANGED,BLAZETHROWN,CAUSE_BLAZE_OF_GLORY);
+    SETSTAT(u,CAS_SRANGEDPENALTY,0,BLAZETHROWN,CAUSE_BLAZE_OF_GLORY);
+    SETSTAT(u,CAS_SAMMO,0,N(0),CAUSE_BLAZE_OF_GLORY);
+    SETSTAT(u,CAS_AWALLCRUSHER,0,N(1),CAUSE_BLAZE_OF_GLORY);
+    Run_SETSTAT(g,u,CAS_AFARMORPIERCING,0,1,1,CAUSE_BLAZE_OF_GLORY);
+    SETSTAT(u,CAS_AFIRSTSTRIKE,0,N(0),CAUSE_BLAZE_OF_GLORY);
+  }
+NOBLAZEOFGLORY:
+  // UnitCalc.CAS!NOBLAZEOFGLORY!
+  // Beat of Swiftness on the unit's side: a tenth of its defense lost (`%R`, its denominator 10
+  // kept; the statement's open `(` is closed at its `;`, F932.evidence.md), and combat movement +6
+  // where its attack is above its ranged strength, else +4.
+  if(IF_TRUE(script_eq(script_HASCOMBATGLOBAL(g,ARG(W),CAS_CGBEATOFSWIFTNESS,1),N(0))))
+    goto NOBEATOFSWIFTNESS;
+  {
+    const ScriptNum RECKLESS=script_pct_R(script_div(GS(u,CAS_SDEFENSE,0),N(10)));
+    LOWER_BY(CAS_SDEFENSE,RECKLESS,CAUSE_BEAT_OF_SWIFTNESS);
+    RAISE_BY(CAS_SDEFENSEPENALTY,RECKLESS,CAUSE_BEAT_OF_SWIFTNESS);
+    if(IF_TRUE(script_gt(GS(u,CAS_SATTACK,0),GS(u,CAS_SRANGED,0)))){
+      RAISE(CAS_SCOMBATMAXMOVES,6,CAUSE_BEAT_OF_SWIFTNESS);
+      RAISE(CAS_SCOMBATMOVESLEFT,6,CAUSE_BEAT_OF_SWIFTNESS);
+    }else{
+      RAISE(CAS_SCOMBATMAXMOVES,4,CAUSE_BEAT_OF_SWIFTNESS);
+      RAISE(CAS_SCOMBATMOVESLEFT,4,CAUSE_BEAT_OF_SWIFTNESS);
+    }
+  }
+NOBEATOFSWIFTNESS:
+  // UnitCalc.CAS!NOBEATOFSWIFTNESS!
+  // A Midget Submarine (type 361): on a sea map submerged, not Flying; else, Non-Corporeal, in
+  // Wraith Form or of a Ruler of Underworld, neither Flying nor Sailing; else surfaced, its
+  // torpedo (ranged type 14) thrown, with the ranged penalty set to it and no ammunition.
+  if(IF_TRUE(script_ne(GS(u,CAS_STYPEID,1),N(361))))goto NOTCOMBATSUBMARINE;
+  if(IF_TRUE(script_eq(N(script_GETTERRAIN(g,1,11,0)),N(CAS_CTSEA)))){
+    SETSTAT(u,CAS_AFLYING,0,N(0),CAUSE_MIDGET_SUBMARINE);
+    goto NOTCOMBATSUBMARINE;
+  }
+  if(IF_TRUE(script_OR(script_gt(GS(u,CAS_ANONCORPOREAL,0),N(0)),
+       script_OR(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCWRAITHFORM,0)),N(0)),
+                 script_gt(N(script_HASGLOBAL(g,ARG(W),CAS_GEKINGOFUNDERWORLD)),N(0)))))){
+    SETSTAT(u,CAS_AFLYING,0,N(0),CAUSE_MIDGET_SUBMARINE);
+    SETSTAT(u,CAS_ASAILING,0,N(0),CAUSE_MIDGET_SUBMARINE);
+    goto NOTCOMBATSUBMARINE;
+  }
+  if(IF_TRUE(script_ne(GS(u,CAS_SRANGEDTYPE,0),N(14))))goto NOTCOMBATSUBMARINE;
+  {
+    const ScriptNum BOMBTHROWN=GS(u,CAS_SRANGED,0);
+    RAISE_BY(CAS_STHROWN,BOMBTHROWN,CAUSE_MIDGET_SUBMARINE);
+    LOWER_BY(CAS_SRANGED,BOMBTHROWN,CAUSE_MIDGET_SUBMARINE);
+    SETSTAT(u,CAS_SRANGEDPENALTY,0,BOMBTHROWN,CAUSE_MIDGET_SUBMARINE);
+    SETSTAT(u,CAS_SAMMO,0,N(0),CAUSE_MIDGET_SUBMARINE);
+  }
+NOTCOMBATSUBMARINE:
+  // UnitCalc.CAS!NOTCOMBATSUBMARINE!
+  // Hierophany, in either flag: half its defense lost, and every immunity, Lightning Resistance,
+  // Negate First Strike, Merging, Flying, Non-Corporeal, Water Walking, Forester, Mountaineer and
+  // Teleporting cleared. `RecalculateUnits` runs this script after its own grants ($005A65D7,
+  // native/caster/recalculate.c), and no grant follows it. Its statements lack their `;`, which
+  // changes nothing (F932.evidence.md).
+  if(IF_TRUE(script_AND(script_eq(N(script_GETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCHIEROPHANY,0)),
+                                  N(0)),
+       script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCHIEROPHANY,0)),N(0)))))
+    goto NOEPIPHANY;
+  {
+    const ScriptNum EPIPHANY=script_pct_I(script_div(GS(u,CAS_SDEFENSE,0),N(2)));
+    LOWER_BY(CAS_SDEFENSE,EPIPHANY,CAUSE_HIEROPHANY);
+    RAISE_BY(CAS_SDEFENSEPENALTY,EPIPHANY,CAUSE_HIEROPHANY);
+    static const int16_t stripped[]={CAS_APOISONIMMUNITY,CAS_ASTONINGIMMUNITY,
+      CAS_AILLUSIONIMMUNITY,CAS_ADEATHIMMUNITY,CAS_AFIREIMMUNITY,CAS_ACOLDIMMUNITY,
+      CAS_AWEAPONIMMUNITY,CAS_AMISSILEIMMUNITY,CAS_AMAGICIMMUNITY,CAS_ALIGHTNINGRESISTANCE,
+      CAS_ANEGATEFIRSTSTRIKE,CAS_AMERGING,CAS_AFLYING,CAS_ANONCORPOREAL,CAS_AWATERWALKING,
+      CAS_AFORESTER,CAS_AMOUNTAINEER,CAS_ATELEPORTING};
+    for(unsigned k=0;k<sizeof stripped/sizeof stripped[0];k++)
+      SETSTAT(u,stripped[k],0,N(0),CAUSE_HIEROPHANY);
+  }
+NOEPIPHANY:
+  // UnitCalc.CAS!NOEPIPHANY!
+  // Trapped (base flag) or in a Fairy Maze (base combat flag): no combat movement, no Flying;
+  // Sailing off the sea, none on it.
+  if(IF_TRUE(script_AND(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCTRAPPED,1)),N(0)),
+       script_eq(N(script_GETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCFAIRYMAZE,1)),N(0)))))
+    goto NOTRAP;
+  SETSTAT(u,CAS_SCOMBATMAXMOVES,0,N(0),CAUSE_TRAPPED);
+  SETSTAT(u,CAS_SCOMBATMOVESLEFT,0,N(0),CAUSE_TRAPPED);
+  SETSTAT(u,CAS_AFLYING,0,N(0),CAUSE_TRAPPED);
+  if(IF_TRUE(script_ne(CT,N(CAS_CTSEA))))SETSTAT(u,CAS_ASAILING,0,N(1),CAUSE_TRAPPED);
+  else SETSTAT(u,CAS_ASAILING,0,N(0),CAUSE_TRAPPED);
+NOTRAP:
+  // UnitCalc.CAS!NOTRAP!
+  // Red Button (base spell ability 294): its base charge only once its damage reaches half its
+  // hit points (`%I( f * hp / 2 )`, grouped to the right: f times hp/2).
+  if(IF_TRUE(script_ne(GS(u,CAS_SSPELLABILITY,1),N(294))))goto NOREDBOTTON;
+  {
+    const ScriptNum TRIGGERPOINT=script_pct_I(script_mul(GS(u,CAS_SFIGURES,1),
+      script_div(GS(u,CAS_SHP,0),N(2))));
+    if(IF_TRUE(script_lt(N(script_GETDAMAGE(g,u,0)),TRIGGERPOINT)))
+      SETSTAT(u,CAS_SCHARGESLEFT,1,N(0),CAUSE_RED_BUTTON);
+    else SETSTAT(u,CAS_SCHARGESLEFT,1,N(1),CAUSE_RED_BUTTON);
+  }
+NOREDBOTTON:{
+  // UnitCalc.CAS!NOREDBOTTON!
+  // Tactical Retreat (base spell ability 300): its base charge only with another unit of its
+  // owner in the combat and not retreating, and, but for player 0's unit, once its damage reaches
+  // three quarters of its hit points (`%I( 3 * f * hp / 4 )`, grouped to the right). The loop runs
+  // over every unit (`MAXUNIT()`), which visits the card's unit and the other card's dead slot
+  // (CLAUDE.md, *Rulings*: a Warlord script's loop over every unit).
+  if(IF_TRUE(script_ne(GS(u,CAS_SSPELLABILITY,1),N(CAS_STACTICALRETREAT))))goto NOTACTICRETREAT;
+  const ScriptNum TRIGGERPOINT=script_pct_I(script_mul(N(3),script_mul(GS(u,CAS_SFIGURES,1),
+    script_div(GS(u,CAS_SHP,0),N(4)))));
+  ScriptNum OURSIDE=N(0);
+  {
+    ScriptNum I=N(1);
+    do{
+      const int64_t i=ARG(I);
+      if(IF_TRUE(script_eq(N(script_INCOMBAT(g,i)),N(0))))goto NOTOURSIDE;
+      if(IF_TRUE(script_eq(N(script_ALIVE(g,i)),N(0))))goto NOTOURSIDE;
+      if(IF_TRUE(script_gt(N(script_GETCOMBATENCHANTMENTFLAG(g,i,CAS_ENCTACTICALRETREAT,0)),N(0))))
+        goto NOTOURSIDE;
+      if(IF_TRUE(script_eq(GS(i,CAS_SOWNER,1),W)))OURSIDE=script_add(OURSIDE,N(1));
+NOTOURSIDE:
+      // UnitCalc.CAS!NOTOURSIDE!
+      ;
+    }while(script_NEXT(&I,N(script_MAXUNIT(g)),N(1)));
+  }
+  if(IF_TRUE(script_AND(script_gt(OURSIDE,N(1)),
+       script_eq(GS(u,CAS_SSPELLABILITY,1),N(CAS_STACTICALRETREAT))))){
+    if(IF_TRUE(script_ne(W,N(0)))){
+      if(IF_TRUE(script_lt(N(script_GETDAMAGE(g,u,0)),TRIGGERPOINT)))
+        SETSTAT(u,CAS_SCHARGESLEFT,1,N(0),CAUSE_TACTICAL_RETREAT);
+      else SETSTAT(u,CAS_SCHARGESLEFT,1,N(1),CAUSE_TACTICAL_RETREAT);
+    }else SETSTAT(u,CAS_SCHARGESLEFT,1,N(1),CAUSE_TACTICAL_RETREAT);
+  }else SETSTAT(u,CAS_SCHARGESLEFT,1,N(0),CAUSE_TACTICAL_RETREAT);
+  // Its effect: a retreating unit is made Undead and killed. Its combat flag is stored only by
+  // Tactical Retreat [300] and Tactical Recall [328] (`COSpell.CAS!SELFPRESERVE!` onward), which
+  // are not offered (CLAUDE.md, *Purpose and scope*), so no card reaches it. This
+  // `DEALCOMBATDAMAGE` runs in `UnitCalc.CAS`, at every `RecalculateUnits`, not in
+  // `CombatEndTurn.CAS`, so the Ruling on `CombatEndTurn.CAS`'s damage does not cover it.
+  if(IF_TRUE(script_eq(N(script_GETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCTACTICALRETREAT,0)),N(0))))
+    goto THEEND;
+  NOT_PORTED("UnitCalc.CAS's Tactical Retreat effect, after !NOREDBOTTON!'s retreat flag test");
+  }
+NOTACTICRETREAT:
+  // UnitCalc.CAS!NOTACTICRETREAT!
+  // Strategic Recall's effect, behind the same flag, which no card reaches (above).
+  if(IF_TRUE(N(script_GETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCTACTICALRETREAT,0))))
+    NOT_PORTED("UnitCalc.CAS's Strategic Recall effect, after !NOTACTICRETREAT!");
+THEEND:
+  // UnitCalc.CAS!THEEND!
   return;
 }
 #undef LOWER_BY

@@ -366,6 +366,10 @@ static int64_t script_CITYONTILE(CasterEngineState *g,int64_t p,int64_t x,int64_
 static int64_t script_ALIVE(CasterEngineState *g,int64_t u){
   return base_unit(g,u)->dead?0:1;                              // $00588275
 }
+// `MAXUNIT()` ($00588299, F928 T4): `GD.Maxunits`.
+static int64_t script_MAXUNIT(CasterEngineState *g){
+  return g->GD.Maxunits;                                        // $00588299..$005882A4
+}
 // `ATTACKER()` ($00588301) and `DEFENDER()` ($00588343) (F928 T5): in combat the cell, else -1.
 static int64_t script_ATTACKER(CasterEngineState *g){
   return Iscombat(g)?g->Vars.Attacker:-1;                       // $00588308..$00588316
@@ -537,6 +541,7 @@ static int64_t script_GETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t
     case 4:return STAT(Waterwalking)!=0;                        // $00585592: $005855AC, $005855E0
     case 5:return STAT(forester)!=0;                            // $00585600: $0058561A, $0058564E
     case 6:return STAT(mountaineer)!=0;                         // $0058566E: $00585688, $005856BC
+    case 7:return STAT(windwalking)!=0;                         // $005856DC: $005856F6, $0058572A
     case 8:return STAT(teleporting)!=0;                         // $0058574A: $00585764, $00585798
     case 9:return STAT(race);                                   // $005857B8: $005857D2, $005857F5
     case 10:return STAT(hp);                                    // $00585804: $0058581E, $00585841
@@ -609,8 +614,8 @@ static int64_t script_GETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t
 // whatever the layer, since the arm's layer test reads a zeroed frame slot; `sel` the member. An
 // entry outside 58..66 reads its three arguments and does not reach this arm. A `which` outside
 // 1..3, which reads through a pointer the arm does not set, is not ported. Of the members, the
-// ported scripts read 60, the illusion flag, and 58, 59, 61 and 66, the Stoning Touch, Death
-// Touch, Poison and Exorcise strengths (F925.4's GETSTAT table).
+// ported scripts read 60, the illusion flag, and 58, 59, 61, 63, 65 and 66, the Stoning Touch,
+// Death Touch, Poison, Life Steal, Destruction and Exorcise strengths (F925.4's GETSTAT table).
 static int64_t script_GETSTAT_AF(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer,
                                  int64_t which){
   (void)layer;
@@ -631,6 +636,10 @@ static int64_t script_GETSTAT_AF(CasterEngineState *g,int64_t u,int64_t sel,int6
               :c->rangedflags_illusion)!=0;
     case 61:                                                    // $005874DB, $005874E1
       return AF_FLAG(poison)?AF_FLAG(poisonvalue):100;
+    case 63:                                                    // $00587514, $0058751A
+      return AF_FLAG(lifesteal)?AF_FLAG(lifestealvalue):100;
+    case 65:                                                    // $00587549, $0058754F
+      return AF_FLAG(destruction)?AF_FLAG(destructionvalue):100;
     case 66:                                                    // $00587560, $00587566
       return AF_FLAG(exorcise)?AF_FLAG(exorcisevalue):100;
     default:
@@ -725,7 +734,80 @@ static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer
   const int64_t flag=v==1;
   #define SMALLINT_CHECK() \
     if(v<-32768||v>32767)HALT("SETSTAT: the value fails its SmallInt range check.")
+  #define SHORTINT_CHECK() \
+    if(v<-128||v>127)HALT("SETSTAT: the value fails its ShortInt range check.")
   switch(sel){
+    case 3:   // $0058D0AA, noncorporeal, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),noncorporeal,1,cause,0x0058D0D7);
+        else PUT(base_unit(g,u),noncorporeal,0,cause,0x0058D108);
+      }else{
+        if(flag)PUT(calc_unit(g,u),noncorporeal,1,cause,0x0058D13F);
+        else PUT(calc_unit(g,u),noncorporeal,0,cause,0x0058D170);
+      }
+      break;
+    case 5:   // $0058D250, forester, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),forester,1,cause,0x0058D27D);
+        else PUT(base_unit(g,u),forester,0,cause,0x0058D2AE);
+      }else{
+        if(flag)PUT(calc_unit(g,u),forester,1,cause,0x0058D2E5);
+        else PUT(calc_unit(g,u),forester,0,cause,0x0058D316);
+      }
+      break;
+    case 38:  // $0058E4AB, stoninggaze
+      if(base)PUT(base_unit(g,u),stoninggaze,v,cause,0x0058E4D5);
+      else PUT(calc_unit(g,u),stoninggaze,v,cause,0x0058E508);
+      break;
+    case 39:  // $0058E514, deathgaze
+      if(base)PUT(base_unit(g,u),deathgaze,v,cause,0x0058E53E);
+      else PUT(calc_unit(g,u),deathgaze,v,cause,0x0058E571);
+      break;
+    case 46:  // $0058E9C7, stoningimmunity, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),stoningimmunity,1,cause,0x0058E9F4);
+        else PUT(base_unit(g,u),stoningimmunity,0,cause,0x0058EA25);
+      }else{
+        if(flag)PUT(calc_unit(g,u),stoningimmunity,1,cause,0x0058EA5C);
+        else PUT(calc_unit(g,u),stoningimmunity,0,cause,0x0058EA8D);
+      }
+      break;
+    case 47:  // $0058EA9A, illusionimmunity, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),illusionimmunity,1,cause,0x0058EAC7);
+        else PUT(base_unit(g,u),illusionimmunity,0,cause,0x0058EAF8);
+      }else{
+        if(flag)PUT(calc_unit(g,u),illusionimmunity,1,cause,0x0058EB2F);
+        else PUT(calc_unit(g,u),illusionimmunity,0,cause,0x0058EB60);
+      }
+      break;
+    case 52:  // $0058EF8C, magicimmunity, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),magicimmunity,1,cause,0x0058EFB9);
+        else PUT(base_unit(g,u),magicimmunity,0,cause,0x0058EFEA);
+      }else{
+        if(flag)PUT(calc_unit(g,u),magicimmunity,1,cause,0x0058F021);
+        else PUT(calc_unit(g,u),magicimmunity,0,cause,0x0058F052);
+      }
+      break;
+    case 56:  // $0058F26E, ammo
+      if(base)PUT(base_unit(g,u),ammo,v,cause,0x0058F298);
+      else PUT(calc_unit(g,u),ammo,v,cause,0x0058F2CB);
+      break;
+    case 57:  // $0058F2D7, doomgaze
+      if(base)PUT(base_unit(g,u),doomgaze,v,cause,0x0058F301);
+      else PUT(calc_unit(g,u),doomgaze,v,cause,0x0058F334);
+      break;
+    case 93:  // $005903DB, eothealperc, ShortInt
+      SHORTINT_CHECK();
+      if(base)PUT(base_unit(g,u),eothealperc,v,cause,0x0059041B);
+      else PUT(calc_unit(g,u),eothealperc,v,cause,0x00590464);
+      break;
+    case 96:  // $005905A2, chargesleft, ShortInt
+      SHORTINT_CHECK();
+      if(base)PUT(base_unit(g,u),chargesleft,v,cause,0x005905E2);
+      else PUT(calc_unit(g,u),chargesleft,v,cause,0x0059062B);
+      break;
     case 1:   // $0058CF04, merging, Boolean
       if(base){
         if(flag)PUT(base_unit(g,u),merging,1,cause,0x0058CF31);
@@ -1008,152 +1090,240 @@ static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer
       // S8 ($005907DD..$00590B60): `which` 1, 2 or 3 selects the layer's `attackflags`,
       // `meleeflags` or `rangedflags`; a `which` outside 1..3 writes through the pointer the last
       // such statement of the `Run` call left, or nil, which is not ported. Of the members, the
-      // ported scripts write 58 Stoning Touch, 59 Death Touch, 61 Poison and 66 Exorcise: 100
-      // clears the flag, any other value stores the strength and sets it (F925.4's SETSTAT table).
+      // ported scripts write 58 Stoning Touch, 59 Death Touch, 61 Poison, 63 Life Steal, 65
+      // Destruction and 66 Exorcise, for which 100 clears the flag and any other value stores the
+      // strength and sets it; and the Booleans 62 Armor Piercing and 64 Doom, set by 1 and cleared
+      // by any other value (F925.4's SETSTAT table).
       if(which<1||which>3)
         NOT_PORTED_VALUE("SETSTAT's ability-strength store with `which` %d, outside 1..3",which);
+      // Strength members (58, 59, 61, 63, 65, 66): 100 clears the flag, any other value stores
+      // the strength and sets it. Boolean members (62, 64): 1 sets the flag, any other value
+      // clears it.
       if(base){
         Rec_BaseUnits *r=base_unit(g,u);                   // $00590827, $00590860, $00590899
-        if(sel==58){
-          if(v==100){                                    // $00590985
-            if(which==1)PUT(r,attackflags_stoningtouch,0,cause,0x005909A3);
-            else if(which==2)PUT(r,meleeflags_stoningtouch,0,cause,0x005909A3);
-            else PUT(r,rangedflags_stoningtouch,0,cause,0x005909A3);
-          }else{
-            if(which==1){
-              PUT(r,attackflags_stoningtouchvalue,v,cause,0x00590991);
-              PUT(r,attackflags_stoningtouch,1,cause,0x00590997);
-            }else if(which==2){
-              PUT(r,meleeflags_stoningtouchvalue,v,cause,0x00590991);
-              PUT(r,meleeflags_stoningtouch,1,cause,0x00590997);
+        switch(sel){
+          case 58:  // $00590985
+            if(v==100){
+              if(which==1)PUT(r,attackflags_stoningtouch,0,cause,0x005909A3);
+              else if(which==2)PUT(r,meleeflags_stoningtouch,0,cause,0x005909A3);
+              else PUT(r,rangedflags_stoningtouch,0,cause,0x005909A3);
             }else{
-              PUT(r,rangedflags_stoningtouchvalue,v,cause,0x00590991);
-              PUT(r,rangedflags_stoningtouch,1,cause,0x00590997);
+              if(which==1)PUT(r,attackflags_stoningtouchvalue,v,cause,0x00590991);
+              else if(which==2)PUT(r,meleeflags_stoningtouchvalue,v,cause,0x00590991);
+              else PUT(r,rangedflags_stoningtouchvalue,v,cause,0x00590991);
+              if(which==1)PUT(r,attackflags_stoningtouch,1,cause,0x00590997);
+              else if(which==2)PUT(r,meleeflags_stoningtouch,1,cause,0x00590997);
+              else PUT(r,rangedflags_stoningtouch,1,cause,0x00590997);
             }
-          }
-        }else if(sel==59){
-          if(v==100){                                    // $005909AC
-            if(which==1)PUT(r,attackflags_deathtouch,0,cause,0x005909CA);
-            else if(which==2)PUT(r,meleeflags_deathtouch,0,cause,0x005909CA);
-            else PUT(r,rangedflags_deathtouch,0,cause,0x005909CA);
-          }else{
-            if(which==1){
-              PUT(r,attackflags_deathtouchvalue,v,cause,0x005909B8);
-              PUT(r,attackflags_deathtouch,1,cause,0x005909BE);
-            }else if(which==2){
-              PUT(r,meleeflags_deathtouchvalue,v,cause,0x005909B8);
-              PUT(r,meleeflags_deathtouch,1,cause,0x005909BE);
+            break;
+          case 59:  // $005909AC
+            if(v==100){
+              if(which==1)PUT(r,attackflags_deathtouch,0,cause,0x005909CA);
+              else if(which==2)PUT(r,meleeflags_deathtouch,0,cause,0x005909CA);
+              else PUT(r,rangedflags_deathtouch,0,cause,0x005909CA);
             }else{
-              PUT(r,rangedflags_deathtouchvalue,v,cause,0x005909B8);
-              PUT(r,rangedflags_deathtouch,1,cause,0x005909BE);
+              if(which==1)PUT(r,attackflags_deathtouchvalue,v,cause,0x005909B8);
+              else if(which==2)PUT(r,meleeflags_deathtouchvalue,v,cause,0x005909B8);
+              else PUT(r,rangedflags_deathtouchvalue,v,cause,0x005909B8);
+              if(which==1)PUT(r,attackflags_deathtouch,1,cause,0x005909BE);
+              else if(which==2)PUT(r,meleeflags_deathtouch,1,cause,0x005909BE);
+              else PUT(r,rangedflags_deathtouch,1,cause,0x005909BE);
             }
-          }
-        }else if(sel==61){
-          if(v==100){                                    // $005909F1
-            if(which==1)PUT(r,attackflags_poison,0,cause,0x00590A0F);
-            else if(which==2)PUT(r,meleeflags_poison,0,cause,0x00590A0F);
-            else PUT(r,rangedflags_poison,0,cause,0x00590A0F);
-          }else{
-            if(which==1){
-              PUT(r,attackflags_poisonvalue,v,cause,0x005909FD);
-              PUT(r,attackflags_poison,1,cause,0x00590A03);
-            }else if(which==2){
-              PUT(r,meleeflags_poisonvalue,v,cause,0x005909FD);
-              PUT(r,meleeflags_poison,1,cause,0x00590A03);
+            break;
+          case 61:  // $005909F1
+            if(v==100){
+              if(which==1)PUT(r,attackflags_poison,0,cause,0x00590A0F);
+              else if(which==2)PUT(r,meleeflags_poison,0,cause,0x00590A0F);
+              else PUT(r,rangedflags_poison,0,cause,0x00590A0F);
             }else{
-              PUT(r,rangedflags_poisonvalue,v,cause,0x005909FD);
-              PUT(r,rangedflags_poison,1,cause,0x00590A03);
+              if(which==1)PUT(r,attackflags_poisonvalue,v,cause,0x005909FD);
+              else if(which==2)PUT(r,meleeflags_poisonvalue,v,cause,0x005909FD);
+              else PUT(r,rangedflags_poisonvalue,v,cause,0x005909FD);
+              if(which==1)PUT(r,attackflags_poison,1,cause,0x00590A03);
+              else if(which==2)PUT(r,meleeflags_poison,1,cause,0x00590A03);
+              else PUT(r,rangedflags_poison,1,cause,0x00590A03);
             }
-          }
-        }else if(sel==66){
-          if(v==100){                                    // $00590AA0
-            if(which==1)PUT(r,attackflags_exorcise,0,cause,0x00590ABE);
-            else if(which==2)PUT(r,meleeflags_exorcise,0,cause,0x00590ABE);
-            else PUT(r,rangedflags_exorcise,0,cause,0x00590ABE);
-          }else{
-            if(which==1){
-              PUT(r,attackflags_exorcisevalue,v,cause,0x00590AAC);
-              PUT(r,attackflags_exorcise,1,cause,0x00590AB2);
-            }else if(which==2){
-              PUT(r,meleeflags_exorcisevalue,v,cause,0x00590AAC);
-              PUT(r,meleeflags_exorcise,1,cause,0x00590AB2);
+            break;
+          case 62:  // $00590A18
+            if(v==1){
+              if(which==1)PUT(r,attackflags_armorpiercing,1,cause,0x00590A21);
+              else if(which==2)PUT(r,meleeflags_armorpiercing,1,cause,0x00590A21);
+              else PUT(r,rangedflags_armorpiercing,1,cause,0x00590A21);
             }else{
-              PUT(r,rangedflags_exorcisevalue,v,cause,0x00590AAC);
-              PUT(r,rangedflags_exorcise,1,cause,0x00590AB2);
+              if(which==1)PUT(r,attackflags_armorpiercing,0,cause,0x00590A2D);
+              else if(which==2)PUT(r,meleeflags_armorpiercing,0,cause,0x00590A2D);
+              else PUT(r,rangedflags_armorpiercing,0,cause,0x00590A2D);
             }
-          }
-        }else NOT_PORTED_VALUE("SETSTAT's ability-strength arm for selector %d",sel);
-      }else{
-        Rec_Units *r=calc_unit(g,u);                       // $005908D2, $0059090B, $00590941
-        if(sel==58){
-          if(v==100){                                    // $00590985
-            if(which==1)PUT(r,attackflags_stoningtouch,0,cause,0x005909A3);
-            else if(which==2)PUT(r,meleeflags_stoningtouch,0,cause,0x005909A3);
-            else PUT(r,rangedflags_stoningtouch,0,cause,0x005909A3);
-          }else{
-            if(which==1){
-              PUT(r,attackflags_stoningtouchvalue,v,cause,0x00590991);
-              PUT(r,attackflags_stoningtouch,1,cause,0x00590997);
-            }else if(which==2){
-              PUT(r,meleeflags_stoningtouchvalue,v,cause,0x00590991);
-              PUT(r,meleeflags_stoningtouch,1,cause,0x00590997);
+            break;
+          case 63:  // $00590A36
+            if(v==100){
+              if(which==1)PUT(r,attackflags_lifesteal,0,cause,0x00590A54);
+              else if(which==2)PUT(r,meleeflags_lifesteal,0,cause,0x00590A54);
+              else PUT(r,rangedflags_lifesteal,0,cause,0x00590A54);
             }else{
-              PUT(r,rangedflags_stoningtouchvalue,v,cause,0x00590991);
-              PUT(r,rangedflags_stoningtouch,1,cause,0x00590997);
+              if(which==1)PUT(r,attackflags_lifestealvalue,v,cause,0x00590A42);
+              else if(which==2)PUT(r,meleeflags_lifestealvalue,v,cause,0x00590A42);
+              else PUT(r,rangedflags_lifestealvalue,v,cause,0x00590A42);
+              if(which==1)PUT(r,attackflags_lifesteal,1,cause,0x00590A48);
+              else if(which==2)PUT(r,meleeflags_lifesteal,1,cause,0x00590A48);
+              else PUT(r,rangedflags_lifesteal,1,cause,0x00590A48);
             }
-          }
-        }else if(sel==59){
-          if(v==100){                                    // $005909AC
-            if(which==1)PUT(r,attackflags_deathtouch,0,cause,0x005909CA);
-            else if(which==2)PUT(r,meleeflags_deathtouch,0,cause,0x005909CA);
-            else PUT(r,rangedflags_deathtouch,0,cause,0x005909CA);
-          }else{
-            if(which==1){
-              PUT(r,attackflags_deathtouchvalue,v,cause,0x005909B8);
-              PUT(r,attackflags_deathtouch,1,cause,0x005909BE);
-            }else if(which==2){
-              PUT(r,meleeflags_deathtouchvalue,v,cause,0x005909B8);
-              PUT(r,meleeflags_deathtouch,1,cause,0x005909BE);
+            break;
+          case 64:  // $00590A5D
+            if(v==1){
+              if(which==1)PUT(r,attackflags_doom,1,cause,0x00590A66);
+              else if(which==2)PUT(r,meleeflags_doom,1,cause,0x00590A66);
+              else PUT(r,rangedflags_doom,1,cause,0x00590A66);
             }else{
-              PUT(r,rangedflags_deathtouchvalue,v,cause,0x005909B8);
-              PUT(r,rangedflags_deathtouch,1,cause,0x005909BE);
+              if(which==1)PUT(r,attackflags_doom,0,cause,0x00590A71);
+              else if(which==2)PUT(r,meleeflags_doom,0,cause,0x00590A71);
+              else PUT(r,rangedflags_doom,0,cause,0x00590A71);
             }
-          }
-        }else if(sel==61){
-          if(v==100){                                    // $005909F1
-            if(which==1)PUT(r,attackflags_poison,0,cause,0x00590A0F);
-            else if(which==2)PUT(r,meleeflags_poison,0,cause,0x00590A0F);
-            else PUT(r,rangedflags_poison,0,cause,0x00590A0F);
-          }else{
-            if(which==1){
-              PUT(r,attackflags_poisonvalue,v,cause,0x005909FD);
-              PUT(r,attackflags_poison,1,cause,0x00590A03);
-            }else if(which==2){
-              PUT(r,meleeflags_poisonvalue,v,cause,0x005909FD);
-              PUT(r,meleeflags_poison,1,cause,0x00590A03);
+            break;
+          case 65:  // $00590A79
+            if(v==100){
+              if(which==1)PUT(r,attackflags_destruction,0,cause,0x00590A97);
+              else if(which==2)PUT(r,meleeflags_destruction,0,cause,0x00590A97);
+              else PUT(r,rangedflags_destruction,0,cause,0x00590A97);
             }else{
-              PUT(r,rangedflags_poisonvalue,v,cause,0x005909FD);
-              PUT(r,rangedflags_poison,1,cause,0x00590A03);
+              if(which==1)PUT(r,attackflags_destructionvalue,v,cause,0x00590A85);
+              else if(which==2)PUT(r,meleeflags_destructionvalue,v,cause,0x00590A85);
+              else PUT(r,rangedflags_destructionvalue,v,cause,0x00590A85);
+              if(which==1)PUT(r,attackflags_destruction,1,cause,0x00590A8B);
+              else if(which==2)PUT(r,meleeflags_destruction,1,cause,0x00590A8B);
+              else PUT(r,rangedflags_destruction,1,cause,0x00590A8B);
             }
-          }
-        }else if(sel==66){
-          if(v==100){                                    // $00590AA0
-            if(which==1)PUT(r,attackflags_exorcise,0,cause,0x00590ABE);
-            else if(which==2)PUT(r,meleeflags_exorcise,0,cause,0x00590ABE);
-            else PUT(r,rangedflags_exorcise,0,cause,0x00590ABE);
-          }else{
-            if(which==1){
-              PUT(r,attackflags_exorcisevalue,v,cause,0x00590AAC);
-              PUT(r,attackflags_exorcise,1,cause,0x00590AB2);
-            }else if(which==2){
-              PUT(r,meleeflags_exorcisevalue,v,cause,0x00590AAC);
-              PUT(r,meleeflags_exorcise,1,cause,0x00590AB2);
+            break;
+          case 66:  // $00590AA0
+            if(v==100){
+              if(which==1)PUT(r,attackflags_exorcise,0,cause,0x00590ABE);
+              else if(which==2)PUT(r,meleeflags_exorcise,0,cause,0x00590ABE);
+              else PUT(r,rangedflags_exorcise,0,cause,0x00590ABE);
             }else{
-              PUT(r,rangedflags_exorcisevalue,v,cause,0x00590AAC);
-              PUT(r,rangedflags_exorcise,1,cause,0x00590AB2);
+              if(which==1)PUT(r,attackflags_exorcisevalue,v,cause,0x00590AAC);
+              else if(which==2)PUT(r,meleeflags_exorcisevalue,v,cause,0x00590AAC);
+              else PUT(r,rangedflags_exorcisevalue,v,cause,0x00590AAC);
+              if(which==1)PUT(r,attackflags_exorcise,1,cause,0x00590AB2);
+              else if(which==2)PUT(r,meleeflags_exorcise,1,cause,0x00590AB2);
+              else PUT(r,rangedflags_exorcise,1,cause,0x00590AB2);
             }
-          }
-        }else NOT_PORTED_VALUE("SETSTAT's ability-strength arm for selector %d",sel);
+            break;
+          default:
+            NOT_PORTED_VALUE("SETSTAT's ability-strength arm for selector %d",sel);
+        }
+      }
+      else{
+        Rec_Units *r=calc_unit(g,u);                          // $005908D2, $0059090B, $00590941
+        switch(sel){
+          case 58:  // $00590985
+            if(v==100){
+              if(which==1)PUT(r,attackflags_stoningtouch,0,cause,0x005909A3);
+              else if(which==2)PUT(r,meleeflags_stoningtouch,0,cause,0x005909A3);
+              else PUT(r,rangedflags_stoningtouch,0,cause,0x005909A3);
+            }else{
+              if(which==1)PUT(r,attackflags_stoningtouchvalue,v,cause,0x00590991);
+              else if(which==2)PUT(r,meleeflags_stoningtouchvalue,v,cause,0x00590991);
+              else PUT(r,rangedflags_stoningtouchvalue,v,cause,0x00590991);
+              if(which==1)PUT(r,attackflags_stoningtouch,1,cause,0x00590997);
+              else if(which==2)PUT(r,meleeflags_stoningtouch,1,cause,0x00590997);
+              else PUT(r,rangedflags_stoningtouch,1,cause,0x00590997);
+            }
+            break;
+          case 59:  // $005909AC
+            if(v==100){
+              if(which==1)PUT(r,attackflags_deathtouch,0,cause,0x005909CA);
+              else if(which==2)PUT(r,meleeflags_deathtouch,0,cause,0x005909CA);
+              else PUT(r,rangedflags_deathtouch,0,cause,0x005909CA);
+            }else{
+              if(which==1)PUT(r,attackflags_deathtouchvalue,v,cause,0x005909B8);
+              else if(which==2)PUT(r,meleeflags_deathtouchvalue,v,cause,0x005909B8);
+              else PUT(r,rangedflags_deathtouchvalue,v,cause,0x005909B8);
+              if(which==1)PUT(r,attackflags_deathtouch,1,cause,0x005909BE);
+              else if(which==2)PUT(r,meleeflags_deathtouch,1,cause,0x005909BE);
+              else PUT(r,rangedflags_deathtouch,1,cause,0x005909BE);
+            }
+            break;
+          case 61:  // $005909F1
+            if(v==100){
+              if(which==1)PUT(r,attackflags_poison,0,cause,0x00590A0F);
+              else if(which==2)PUT(r,meleeflags_poison,0,cause,0x00590A0F);
+              else PUT(r,rangedflags_poison,0,cause,0x00590A0F);
+            }else{
+              if(which==1)PUT(r,attackflags_poisonvalue,v,cause,0x005909FD);
+              else if(which==2)PUT(r,meleeflags_poisonvalue,v,cause,0x005909FD);
+              else PUT(r,rangedflags_poisonvalue,v,cause,0x005909FD);
+              if(which==1)PUT(r,attackflags_poison,1,cause,0x00590A03);
+              else if(which==2)PUT(r,meleeflags_poison,1,cause,0x00590A03);
+              else PUT(r,rangedflags_poison,1,cause,0x00590A03);
+            }
+            break;
+          case 62:  // $00590A18
+            if(v==1){
+              if(which==1)PUT(r,attackflags_armorpiercing,1,cause,0x00590A21);
+              else if(which==2)PUT(r,meleeflags_armorpiercing,1,cause,0x00590A21);
+              else PUT(r,rangedflags_armorpiercing,1,cause,0x00590A21);
+            }else{
+              if(which==1)PUT(r,attackflags_armorpiercing,0,cause,0x00590A2D);
+              else if(which==2)PUT(r,meleeflags_armorpiercing,0,cause,0x00590A2D);
+              else PUT(r,rangedflags_armorpiercing,0,cause,0x00590A2D);
+            }
+            break;
+          case 63:  // $00590A36
+            if(v==100){
+              if(which==1)PUT(r,attackflags_lifesteal,0,cause,0x00590A54);
+              else if(which==2)PUT(r,meleeflags_lifesteal,0,cause,0x00590A54);
+              else PUT(r,rangedflags_lifesteal,0,cause,0x00590A54);
+            }else{
+              if(which==1)PUT(r,attackflags_lifestealvalue,v,cause,0x00590A42);
+              else if(which==2)PUT(r,meleeflags_lifestealvalue,v,cause,0x00590A42);
+              else PUT(r,rangedflags_lifestealvalue,v,cause,0x00590A42);
+              if(which==1)PUT(r,attackflags_lifesteal,1,cause,0x00590A48);
+              else if(which==2)PUT(r,meleeflags_lifesteal,1,cause,0x00590A48);
+              else PUT(r,rangedflags_lifesteal,1,cause,0x00590A48);
+            }
+            break;
+          case 64:  // $00590A5D
+            if(v==1){
+              if(which==1)PUT(r,attackflags_doom,1,cause,0x00590A66);
+              else if(which==2)PUT(r,meleeflags_doom,1,cause,0x00590A66);
+              else PUT(r,rangedflags_doom,1,cause,0x00590A66);
+            }else{
+              if(which==1)PUT(r,attackflags_doom,0,cause,0x00590A71);
+              else if(which==2)PUT(r,meleeflags_doom,0,cause,0x00590A71);
+              else PUT(r,rangedflags_doom,0,cause,0x00590A71);
+            }
+            break;
+          case 65:  // $00590A79
+            if(v==100){
+              if(which==1)PUT(r,attackflags_destruction,0,cause,0x00590A97);
+              else if(which==2)PUT(r,meleeflags_destruction,0,cause,0x00590A97);
+              else PUT(r,rangedflags_destruction,0,cause,0x00590A97);
+            }else{
+              if(which==1)PUT(r,attackflags_destructionvalue,v,cause,0x00590A85);
+              else if(which==2)PUT(r,meleeflags_destructionvalue,v,cause,0x00590A85);
+              else PUT(r,rangedflags_destructionvalue,v,cause,0x00590A85);
+              if(which==1)PUT(r,attackflags_destruction,1,cause,0x00590A8B);
+              else if(which==2)PUT(r,meleeflags_destruction,1,cause,0x00590A8B);
+              else PUT(r,rangedflags_destruction,1,cause,0x00590A8B);
+            }
+            break;
+          case 66:  // $00590AA0
+            if(v==100){
+              if(which==1)PUT(r,attackflags_exorcise,0,cause,0x00590ABE);
+              else if(which==2)PUT(r,meleeflags_exorcise,0,cause,0x00590ABE);
+              else PUT(r,rangedflags_exorcise,0,cause,0x00590ABE);
+            }else{
+              if(which==1)PUT(r,attackflags_exorcisevalue,v,cause,0x00590AAC);
+              else if(which==2)PUT(r,meleeflags_exorcisevalue,v,cause,0x00590AAC);
+              else PUT(r,rangedflags_exorcisevalue,v,cause,0x00590AAC);
+              if(which==1)PUT(r,attackflags_exorcise,1,cause,0x00590AB2);
+              else if(which==2)PUT(r,meleeflags_exorcise,1,cause,0x00590AB2);
+              else PUT(r,rangedflags_exorcise,1,cause,0x00590AB2);
+            }
+            break;
+          default:
+            NOT_PORTED_VALUE("SETSTAT's ability-strength arm for selector %d",sel);
+        }
       }
       break;
     }
@@ -1268,6 +1438,7 @@ static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer
       }
       NOT_PORTED_VALUE("SETSTAT's arm for selector %d",sel);
   }
+  #undef SHORTINT_CHECK
   #undef SMALLINT_CHECK
 }
 

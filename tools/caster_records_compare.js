@@ -154,11 +154,11 @@ const VERSION_DATA = {
 // The Warlord scripts the port executes, as the oracle's "scripts" states a script set
 // (tools/caster_oracle.py, *Warlord scripts*): `UnitCalcPre.CAS`'s non-hero path, without its
 // hero part and the span a hero in the combat enters, whose `IF` line the cut keeps for its jump
-// past the span; `UnitCalc.CAS` to `!NOTICEAGE!`, likewise without its hero part and the span a
-// hero in the combat enters; and every other script on a bare card's preparation empty
+// past the span; `UnitCalc.CAS`, likewise without its hero part and the span a hero in the combat
+// enters; and every other script on a bare card's preparation empty
 // (native/caster/scripts_warlord.c). A row that ports labels states them here.
 const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': { keep: [[1, 81], [829, 1385], [1475, 1915]] },
-  'UnitCalc.CAS': { keep: [[1, 108], [157, 364], [438, 1295]] },
+  'UnitCalc.CAS': { keep: [[1, 108], [157, 364], [438, 1659]] },
   'EnterCombat.CAS': 'empty', 'CombatEndTurn.CAS': 'empty' };
 let VERSION = COM2;
 const ORACLE = path.join(__dirname, 'caster_preparation_oracle.py');
