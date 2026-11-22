@@ -448,7 +448,7 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
     CAS_SDISRUPT: 82, CAS_SDISRUPTION: 340, CAS_SFIREBOLT: 83, CAS_SFLAMESTRIKE: 109,
     CAS_SLIGHTNINGBOLT: 91, CAS_SCHAINLIGHTNING: 235, CAS_SWARPLIGHTNING: 274,
     CAS_SCORROSIVEBLAST: 285, CAS_SREDBOTTON: 294, CAS_STACTICALRECALL: 328,
-    CAS_SRAISEDEAD: 137, CAS_SANIMATEDEAD: 195, CAS_GEFATEMASTERY: 35,
+    CAS_SRAISEDEAD: 137, CAS_SANIMATEDEAD: 195, CAS_GEFATEMASTERY: 35, CAS_ENCIRONSKIN: 21,
   }),
 });
 for (const version of Object.keys(CASTER_VERSION_DATA)) {
@@ -567,6 +567,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   corrupted, `GD.Climate` (`Cli…`, 1..5), whether the combat map is a sea map, and the kind of
 //   the card's unit's square on the tactical map (`CT…`, 1..12). CoM2 states none of them:
 //   combat_terrain -1, the others 0.
+// - combat_mineral and summon_square_kind: in Warlord, the ore on the combat tile's overland
+//   square (`Ore…`, 0 none), and the kind of the tactical square (`CT…`) the card's Earth Elemental
+//   summon targeted, 0 on any other card (the Warlord terrain Ruling). CoM2 states neither.
 // - city_fortress, city_famine, pillar_lucky and chaos_rift_warp: in Warlord, of the city that
 //   built the unit: whether it is its owner's fortress (`FortressCity`, which `ISFORTRESS` reads,
 //   F929.evidence.md T14, T16), whether it starves (its `Custom[CDFOOD]` below twice `POPUNITS`),
@@ -596,7 +599,10 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // `home_race_player`, the player whose `StartingRace` the translation states, the card's side's,
 // or -1 where it states none, which `HOMERACE` reads (native/caster/scripts.c); and in Warlord
 // `square_kind`, the kind of square each unit's card states (unit u's at u-1, 0 where none), which
-// the scripts read as the unit's square (native/caster/scripts_warlord.c), `city_square_kinds`,
+// the scripts read as the unit's square (native/caster/scripts_warlord.c), `summon_square_kind`,
+// the kind of the square the card's Earth Elemental summon targeted, which `COSpell.CAS` reads
+// there, `placement_kind`, the kind of the square the card's summon targets while its placement
+// screen runs, 0 otherwise (native/caster/requests.c), `city_square_kinds`,
 // the kinds each of the combat city's sixteen squares (`InsideWallCoordinates`, by x then y) can
 // hold after `GenerateCombatCity` and the combat-map rewrites run so far, a bit per kind, and
 // `terrain_refusal`, 0, or the rewrite after which no square of the card's City position can hold
@@ -698,6 +704,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       max: CASTER_CITY_BUILDINGS }),
     at('combat_terrain', 'int8', { min: -1, max: 16 }), flag('combat_corrupted'),
     at('climate', 'uint8', { max: 5 }), flag('sea_map'), at('square_kind', 'uint8', { max: 12 }),
+    at('combat_mineral', 'uint8', { max: 12 }), at('summon_square_kind', 'uint8', { max: 12 }),
     flag('city_fortress'), flag('city_famine'), flag('pillar_lucky'),
     at('chaos_rift_warp', 'uint8', { max: 3 }),
   ] });
@@ -745,6 +752,10 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       about: "the player whose home race the card states, -1 where it states none" }),
     nativeField('square_kind', 'uint8', { about: "the kind of square each unit's card states",
       count: 2 }),
+    nativeField('summon_square_kind', 'uint8', {
+      about: "the kind of the square the card's Earth Elemental summon targeted, 0 where none" }),
+    nativeField('placement_kind', 'uint8', {
+      about: "the kind of the square the card's summon is placed on, 0 outside its placement" }),
     nativeField('city_square_kinds', 'uint32', {
       about: "the kinds each of the combat city's squares can hold, a bit per kind", count: 16 }),
     nativeField('terrain_refusal', 'uint8', {

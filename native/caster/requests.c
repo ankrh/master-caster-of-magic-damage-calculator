@@ -164,7 +164,17 @@ static int combat_summon(CasterEngineState *g,const CasterPreparation *in){
     g->summon_site=(uint32_t)screen.site;
     return 0;
   }
+#if BUILD == WARLORD
+  // In Warlord the square the summon targets is of the kind the card states (CLAUDE.md, *Rulings*:
+  // the Warlord terrain Ruling): for Earth Elemental, the square its summon targeted; for any
+  // other summon, its unit's square, on which the unit stands at its creation's recalculation
+  // (`CombatSummonUnit`, $005CC061), with no store of the map between.
+  g->placement_kind=sp==CAS_SEARTHELEMENTAL?g->summon_square_kind:g->square_kind[w];
+#endif
   g->summon_site=(uint32_t)placement_square(g,sp,w);
+#if BUILD == WARLORD
+  g->placement_kind=0;
+#endif
   if(g->summon_site)return 0;
   InitializeCombatSpellcasting(g,sp,in->lesser_demon,CAUSE_COMBAT_SUMMON);
   return 1;

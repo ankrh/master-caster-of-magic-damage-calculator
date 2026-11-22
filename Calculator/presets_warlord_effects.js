@@ -1492,4 +1492,24 @@ definePresets({
       abilities: { blackChannels: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.808, sdDmgToB: 4.345, regDmgToB: 0.210, sdRegDmgToB: 0.407, irrDmgToB: 8.766, sdIrrDmgToB: 4.426 },
   },
+  // Combat summons (CLAUDE.md, *Rulings*: a card marked Combat Summoned; the Warlord terrain
+  // Ruling's Earth Elemental summon square).
+  earthElementalSummonedOnMountainRefusedWarlord: {
+    desc: 'An Earth Elemental whose card states its summon targeted a Mountain square: the placement arm of `ValidCombatSpellTarget` refuses every summon on terrain 8 (`$0053CAEE`, Reference docs/Caster binary/F856.2.evidence.md), so the summon cannot be cast on any square of its side and the matchup is invalid (CLAUDE.md, *Rulings*): 0 to both sides. With a Grass summon square the same card is admitted, and its records agree with the Caster.exe preparation oracle (tools/caster_records_compare.js).',
+    version: V_WARLORD,
+    aUnitName: 'Earth Elemental',
+    a: { abilities: { combatSummoned: true, earthElementalSquare: '8' } },
+    bUnitName: 'Barbarian Spearmen',
+    b: { abilities: { tactician: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  earthElementalSummonedOnSeaRefusedWarlord: {
+    desc: 'An Earth Elemental, which neither flies, walks on water, sails nor is Non-Corporeal, whose card states its summon targeted a Sea square: the placement arm refuses the summon on terrain 2 (`$0053CAAC`, F856.2.evidence.md), on every square of its side, and the matchup is invalid: 0 to both sides.',
+    version: V_WARLORD,
+    aUnitName: 'Earth Elemental',
+    a: { abilities: { combatSummoned: true, earthElementalSquare: '2' } },
+    bUnitName: 'Barbarian Spearmen',
+    b: { abilities: { tactician: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
 });

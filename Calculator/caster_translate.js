@@ -136,7 +136,7 @@
 // the other card's units also read, the off-card units' received contributions, the off-card
 // Wind Walking ally, and in Warlord the city that built the unit (casterCreationCity).
 const CASTER_STATED_KINDS = Object.freeze(['wizardGlobal', 'retort', 'wizardData', 'research',
-  'homeRace', 'square', 'perSide', 'receivedBonus', 'ally', 'creationCity']);
+  'homeRace', 'square', 'summonSquare', 'perSide', 'receivedBonus', 'ally', 'creationCity']);
 // The received rows' fields, in CasterPreparation's `received` order.
 const CASTER_RECEIVED_FIELDS = Object.freeze(['holy_bonus', 'resistance_to_all']);
 // The globals' holder counts: each field, the `GlobalEnchantments` index it states (MASTER.CAS's
@@ -388,7 +388,8 @@ function casterCustomSection(state, version) {
 // drowns no unit (CLAUDE.md, *Rulings*: the seaworthy stack; native/caster/spelleffect.c).
 // `combatSummoned`: the Combat Summoned control and its Lesser Demon sub-control are executed, a
 // summon whose `CombatSummonUnit` creates the card's unit in the combat stage (casterCardSummon);
-// the summoned unit's requests are combat casts.
+// the summoned unit's requests are combat casts. `unportedSummons`: the summons, by spell id, the
+// table does not execute, each with its reason.
 // `click`: the module resolves the click of two prepared units (native/caster/click.c), for the
 // card and the matrix (casterClickSupported, `caster_card.js`).
 // `page`: false where the page publishes nothing for the version, which it serves as one that
@@ -401,7 +402,8 @@ function casterCustomSection(state, version) {
 // levels of experience; its requests (WARLORD_REQUEST_ROWS), each overland one through
 // `SpellEffect` and its tail's `OLSpell.CAS` and each combat one through `CombatSpellEffect` and
 // its tail's `COSpell.CAS`, except Apotheosis beside a Chaos Channels outcome
-// (`unportedTogether`, a request pair the table does not execute together); and of its other
+// (`unportedTogether`, a request pair the table does not execute together); its Combat Summoned
+// and Lesser Demon controls, but for the summons `unportedSummons` names; and of its other
 // controls, the ported rows (WARLORD_PORTED, `control_tables.js`).
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
@@ -436,7 +438,15 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
     creationCity: true,
     customCards: false,
     werewolves: 'Werewolves are not ported for this version yet',
-    combatSummoned: false,
+    combatSummoned: true,
+    unportedSummons: Object.freeze({
+      260: "Construct Catapult, cast by a unit's ability, is not ported for this version yet",
+      286: "Budding, cast by a unit's ability, is not ported for this version yet",
+      287: "Budding, cast by a unit's ability, is not ported for this version yet",
+      288: "Budding, cast by a unit's ability, is not ported for this version yet",
+      289: "Budding, cast by a unit's ability, is not ported for this version yet",
+      380: "Air Support Doctrine's summon is not ported for this version yet",
+    }),
     click: false,
     page: false,
   }),
@@ -598,7 +608,22 @@ function casterTranslateCard(state, version, side) {
   let allyWindWalking = false;
   let homeRace = 0;
   let squareKind = 0;
+  let summonSquareKind = 0;
   for (const row of controlTable(version).panel.values()) {
+    if (row.kind === 'summonSquare') {
+      const def = casterAbilityUiDef(row.key);
+      const value = state.abilities[row.key];
+      if (!def || !def.options.some(([option]) => option === value)) {
+        throw new Error(`Preparation: side ${side} ${row.label} is ${JSON.stringify(value)}, `
+          + 'which its control does not offer.');
+      }
+      if (summon.spell === CASTER_EARTH_ELEMENTAL_SUMMON) summonSquareKind = Number(value);
+      else if (value !== versionGatedClearedValue(def, version)) {
+        refusals.push({ key: row.key, reason: 'only an Earth Elemental summoned during the '
+          + 'combat states the square its summon targeted' });
+      }
+      continue;
+    }
     if (row.kind === 'square') {
       const def = casterAbilityUiDef(row.key);
       const value = state.abilities[row.key];
@@ -665,7 +690,7 @@ function casterTranslateCard(state, version, side) {
     city_position: CASTER_CITY_POSITIONS.indexOf(state.cityPosition), node_aura: 0,
     ...casterRequestSource(requests), research, wizard_data: wizardData,
     options: new Array(100).fill(0), home_race: homeRace, square_kind: squareKind,
-    ...casterWarlordTerrain(null),
+    summon_square_kind: summonSquareKind, ...casterWarlordTerrain(null),
   }, requests, refusals };
 }
 
@@ -804,6 +829,9 @@ function casterRequest(row, side, value) {
 const CASTER_SUMMON_KEYS = Object.freeze(['combatSummoned', 'lesserDemon']);
 // The unit type Summon Demon creates, the Demon, `spells.ini` [191]'s `SummonedUnit`.
 const CASTER_LESSER_DEMON_TYPE = 169;
+// Warlord's Earth Elemental summon (`MASTER.CAS~"SEarthElemental = 30;"`), the one whose card
+// states the square it targeted (`summonSquare`, the Warlord terrain Ruling).
+const CASTER_EARTH_ELEMENTAL_SUMMON = 30;
 
 // The city that built a card's unit (conventions): its square and the plane's size, the square of
 // the ore granting the card's Weapon and of the Orihalcon granting its Armor.
@@ -1122,6 +1150,11 @@ function casterCardSummon(state, version, roster, type, unsupported) {
     out.refusals.push({ key: 'level', reason: 'the summon creates the unit with no experience, '
       + 'so its level is Normal before Heroism, Crusade and the Warlord retort' });
   }
+  const unported = (table.unportedSummons || {})[spells[0].sp];
+  if (unported) {
+    unsupported(`Combat Summoned: ${unported}`);
+    return out;
+  }
   out.spell = spells[0].sp;
   return out;
 }
@@ -1231,10 +1264,14 @@ const CASTER_LAND_TYPE_GRASSLAND = 4;
 
 // CasterPreparation's terrain members (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): none
 // where `globals` is null (CoM2, and a card before its globals join it), else the globals'
-// Combat tile terrain, whether the tile is corrupted, the Climate and whether the tactical map is
-// a sea map, each a MASTER.CAS id. The card's square is the card's (casterTranslateCard).
+// Combat tile terrain, whether the tile is corrupted, the Climate, whether the tactical map is
+// a sea map and the Combat tile mineral (CLAUDE.md, *Rulings*: the Warlord mineral Ruling), each
+// a MASTER.CAS id. The card's square is the card's (casterTranslateCard).
 function casterWarlordTerrain(globals) {
-  if (!globals) return { combat_terrain: -1, combat_corrupted: false, climate: 0, sea_map: false };
+  if (!globals) {
+    return { combat_terrain: -1, combat_corrupted: false, climate: 0, sea_map: false,
+      combat_mineral: 0 };
+  }
   const select = field => {
     const option = globalField(field).options.find(([value]) => value === globals[field]);
     if (!option) {
@@ -1251,7 +1288,7 @@ function casterWarlordTerrain(globals) {
     return globals[field];
   };
   return { combat_terrain: select('combatTerrain'), combat_corrupted: flag('combatCorrupted'),
-    climate: select('climate'), sea_map: flag('seaMap') };
+    climate: select('climate'), sea_map: flag('seaMap'), combat_mineral: select('combatMineral') };
 }
 
 // CasterPreparation's `options`, `GD.options[1..100]`: each globals row stating a game option

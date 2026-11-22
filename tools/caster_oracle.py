@@ -278,7 +278,7 @@ Spec (JSON; integers may be "0x.." strings; enchantment, retort and spell ids ar
 executable's, which are the INI and MASTER.CAS numbers):
     {"wizards": {"0": {"retorts": {"4": 1}, "global_enchantments": {"30": 1},
                        "fields": {"Mana": 100}}},
-     "tiles": [{"plane": 1, "x": 10, "y": 10, "land_type": 4}],
+     "tiles": [{"plane": 1, "x": 10, "y": 10, "land_type": 4, "ore_type": 3}],
      "node_auras": [{"plane": 1, "x": 10, "y": 10, "aura": 1}],
      "city": {"owner": 1, "race": 0, "plane": 1, "x": 10, "y": 10,
               "buildings": {"37": 1}, "enchantments": {"9": 1}, "fields": {"Population": 1000}},
@@ -302,7 +302,7 @@ A unit index is its position in "units"; its slot is reported. A type name must 
 "owner" and "race" are required; its tile defaults to the combat tile, else to the first unit's;
 "buildings" maps a building id (1..Maxbuildings) to its state, "enchantments" a city enchantment
 id (1..100) to its owning player, "fields" any other `caster_record_layout.CITYT` field to its
-value. "game" names `Maxwizards` (0..13), `Events[k].startturn` (k in 1..100), `options[k]` (k in
+value. A tile's "ore_type", where stated, is its `OreType`. "game" names `Maxwizards` (0..13), `Events[k].startturn` (k in 1..100), `options[k]` (k in
 1..100, a byte), `Climate` (a byte) and `CurrentTurn`. "master" names a `MASTER.CAS` variable.
 "hashes" names an `EC_HASHES` outcome: a number, or {unit index: number} for one that depends on
 the unit. "square" and "click_record" need "combat"; "click_record" is a
@@ -1451,8 +1451,11 @@ class Oracle:
 
     def map(self, spec, units):
         stated = {}
+        ores = {}
         for t in spec.get('tiles', []):
             stated[(num(t['plane']), num(t['x']), num(t['y']))] = num(t['land_type'])
+            if 'ore_type' in t:
+                ores[(num(t['plane']), num(t['x']), num(t['y']))] = num(t['ore_type'])
         tiles = [(num(u.get('plane', DEFAULT_TILE[0])), num(u.get('x', DEFAULT_TILE[1])),
                   num(u.get('y', DEFAULT_TILE[2]))) for u in units]
         first = tiles[0] if tiles else DEFAULT_TILE
@@ -1475,6 +1478,10 @@ class Oracle:
             self.m.w32(self.tile(plane, x, y), lt)
         self.trace.append('CONVENTION map: LandType ' + ', '.join(
             f'({p},{x},{y})={lt}' for (p, x, y), lt in sorted(stated.items())))
+        tile_fields = layout.offsets(layout.MAPTILET)
+        for (plane, x, y), ore in sorted(ores.items()):
+            self.m.w32(self.tile(plane, x, y) - tile_fields['LandType'] + tile_fields['OreType'], ore)
+            self.trace.append(f'CONVENTION map: OreType ({plane},{x},{y})={ore}')
         for t in spec.get('node_auras', []):
             at = (num(t['plane']), num(t['x']), num(t['y']))
             check_tile(at, 'node_auras')

@@ -389,6 +389,10 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   { key: 'sorceryNode', kind: 'change', label: 'Sorcery node terrain' },
   // Warlord's `OverlandEndTurn.CAS` Obsolescence Rearmament pass (native/caster/scripts_warlord.c).
   { key: 'obsolescenceRearmament', kind: 'change', label: 'Obsolescence Rearmament' },
+  // Warlord's `COSpell.CAS` Earth Elemental block (native/caster/scripts_warlord.c): its grants by
+  // the ore on the combat tile and by the kind of the square the summon targeted.
+  { key: 'earthElementalMineral', kind: 'change', label: 'Earth Elemental: combat tile mineral' },
+  { key: 'earthElementalSquare', kind: 'change', label: 'Earth Elemental: summon square' },
 ].map(cause => Object.freeze(cause)));
 
 // The cause `key` (CASTER_WRITE_CAUSES); a key outside the list halts.

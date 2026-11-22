@@ -89,6 +89,21 @@ static int Isvalidcombattile(int64_t x,int64_t y){
   if(x-y>9)result=0;                                            // $005B161F, $005B1624
   return result;
 }
+// The placement arm's read of `CD.Terrain[x][y]` (F856.2.evidence.md, *Placement*). In Warlord the
+// combat map is stated (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): the square a summon
+// targets is of the kind CasterEngineState's `placement_kind` states (combat_summon,
+// native/caster/requests.c), and no other placement is ported.
+static int64_t placement_terrain(const CasterEngineState *g,int64_t x,int64_t y){
+#if BUILD == WARLORD
+  if(!g->placement_kind)
+    NOT_PORTED_VALUE("the placement screen's read of the combat map's square (%d, ...), which the "
+      "terrain Ruling does not state",x);
+  (void)y;
+  return g->placement_kind;
+#else
+  return g->CD.Terrain[terrain_index(x,y)];
+#endif
+}
 // `@Combat@CombatUnitOnTile(tx, ty)` ($005B411C, F856.2.evidence.md, its callees): the last unit, on
 // the base records, in combat, on the square and not dead, else -1.
 static int64_t CombatUnitOnTile(CasterEngineState *g,int64_t tx,int64_t ty){
@@ -146,11 +161,11 @@ static ScreenResult ValidCombatSpellTarget(CasterEngineState *g,int64_t sp,int64
          &&UNITTABLE(SpellIDToSummon(sp),Waterwalking)==0       // $0053C9E7, $0053CA0B
          &&UNITTABLE(SpellIDToSummon(sp),flying)==0             // $0053CA1C, $0053CA40
          &&UNITTABLE(SpellIDToSummon(sp),Sailing)==0            // $0053CA4D, $0053CA71
-         &&g->CD.Terrain[terrain_index(x,y)]==2)                // $0053CAAC
+         &&placement_terrain(g,x,y)==2)                         // $0053CAAC
         r=(ScreenResult){-30,0x0053CAB6};
     }
-    if(g->CD.Terrain[terrain_index(x,y)]==8)r=(ScreenResult){-30,0x0053CAF8};   // $0053CAEE
-    if(g->CD.Terrain[terrain_index(x,y)]==11)r=(ScreenResult){-30,0x0053CB3A};  // $0053CB30
+    if(placement_terrain(g,x,y)==8)r=(ScreenResult){-30,0x0053CAF8};   // $0053CAEE
+    if(placement_terrain(g,x,y)==11)r=(ScreenResult){-30,0x0053CB3A};  // $0053CB30
   }
   // Arm 3: the direct damage. An own unit's -14 is overwritten by any later write.
   if(group==4||group==12||sp==235){                             // $0053CB60..$0053CB94

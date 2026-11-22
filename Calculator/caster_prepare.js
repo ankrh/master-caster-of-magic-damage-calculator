@@ -66,9 +66,10 @@ function casterNativeRun(source, version, { trace = false, onHalt = null, decode
 // native/caster/combat_spells.c).
 const CASTER_SUMMON_REFUSALS = Object.freeze({
   0x0053C9C3: 'every square of its side is an intact city wall corner',
-  0x0053CAB6: "it is a water battle, and the summoned unit neither flies, walks on water, sails nor "
-    + 'is Non-Corporeal',
-  0x0053CAF8: 'every square of its side is a mountain',
+  0x0053CAB6: 'every square of its side is sea (in Warlord, the square its card states for it), '
+    + 'and the summoned unit neither flies, walks on water, sails nor is Non-Corporeal',
+  0x0053CAF8: 'every square of its side is a mountain (in Warlord, the square its card states for '
+    + 'it)',
   0x0053CB3A: "every square of its side is the battlefield's central structure",
 });
 

@@ -384,6 +384,12 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   PUT_STATED(&g->Map[0],LandType,in->combat_terrain,CAUSE_GLOBALS,"globals:Combat tile");
   if(in->combat_corrupted)
     PUT_STATED(&g->Map[0],Corruption,1,CAUSE_GLOBALS,"globals:Combat tile corrupted");
+  // The ore on the combat tile's overland square (CLAUDE.md, *Rulings*: the Warlord mineral
+  // Ruling), which `COSpell.CAS`'s Earth Elemental block reads
+  // (`GETTERRAIN(COMBATX(),COMBATY(),COMBATP()+2)`, its `OreType`).
+  if(in->combat_mineral>12)HALT("The preparation input names no ore.");
+  if(in->combat_mineral)
+    PUT_STATED(&g->Map[0],OreType,in->combat_mineral,CAUSE_GLOBALS,"globals:Combat tile mineral");
   if(in->climate<1||in->climate>5)HALT("The preparation input names no climate.");
   PUT_STATED(&g->GD,Climate,in->climate,CAUSE_GLOBALS,"globals:Climate");
   if(in->sea_map){
@@ -395,6 +401,15 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
     HALT("The preparation input names no kind of square the card can state.");
   for(int k=0;k<2;k++)g->square_kind[k]=0;
   g->square_kind[in->card]=in->square_kind;
+  // The kind of the square a card's Earth Elemental summon targeted (the same Ruling), which only
+  // that summon's block reads (CoSpell_CAS, native/caster/scripts_warlord.c).
+  if((in->summon==CAS_SEARTHELEMENTAL)!=(in->summon_square_kind!=0))
+    HALT("The preparation input states a summon square for no Earth Elemental summon, or none "
+      "for one.");
+  if(in->summon_square_kind>12||in->summon_square_kind==CAS_CTCENTER)
+    HALT("The preparation input names no kind of square the card can state.");
+  g->summon_square_kind=in->summon_square_kind;
+  g->placement_kind=0;
   // The combat city's squares hold no kind until `GenerateCombatCity` makes them
   // (city_generation_kinds, native/caster/combat_start.c).
   for(int k=0;k<16;k++)g->city_square_kinds[k]=0;
@@ -412,9 +427,12 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
 #else
   PUT_STATED(&g->Map[0],LandType,in->water?LAND_TYPE_OCEAN:LAND_TYPE_GRASSLAND,CAUSE_RULING,
     in->water?"ruling:a card's Sailing states water":"ruling:the terrain selects no special rule");
-  if(in->combat_terrain!=-1||in->combat_corrupted||in->climate||in->sea_map||in->square_kind)
+  if(in->combat_terrain!=-1||in->combat_corrupted||in->climate||in->sea_map||in->square_kind
+     ||in->combat_mineral||in->summon_square_kind)
     HALT("The preparation input states Warlord's terrain, which no CoM2 control states.");
   for(int k=0;k<2;k++)g->square_kind[k]=0;
+  g->summon_square_kind=0;
+  g->placement_kind=0;
   for(int k=0;k<16;k++)g->city_square_kinds[k]=0;
   g->terrain_refusal=0;
   if(in->city_fortress||in->city_famine||in->pillar_lucky||in->chaos_rift_warp)

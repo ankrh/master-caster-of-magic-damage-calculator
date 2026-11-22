@@ -3888,18 +3888,42 @@ static ScriptNum cospell_landed_draw(int64_t n){
   return N(n-1);
 }
 
+// `GETTERRAIN(SpellTargetX,SpellTargetY,0)` in the Earth Elemental block: the kind of the tactical
+// square the card states its Earth Elemental summon targeted (CLAUDE.md, *Rulings*: the Warlord
+// mineral and summon-square Ruling; native/caster/translate.c), which may differ from its square
+// at the click.
+static int64_t cospell_summon_square(const CasterEngineState *g){
+  if(!g->summon_square_kind)
+    HALT("cospell_summon_square: the card states no square for its Earth Elemental summon.");
+  return g->summon_square_kind;
+}
+
+// `SETTERRAIN(x,y,0,CTSea)` in the Sea Serpent block, on the square the summon targeted: the combat
+// map's store (Run_SETTERRAIN). The unit's own square stays the kind its card states at every
+// recalculation (CLAUDE.md, *Rulings*: the Warlord terrain Ruling; script_unit_square); a square of
+// the combat city holds sea after the store (city_square_kinds).
+static void cospell_set_sea(CasterEngineState *g,int64_t x,int64_t y,int32_t cause){
+  Run_SETTERRAIN(g,x,y,0,CAS_CTSEA,cause);
+  const int k=city_square(x,y);
+  if(k>=0&&g->CD.Turn>0&&cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY)>0)
+    g->city_square_kinds[k]=KIND(CAS_CTSEA);
+}
+
 // `COSpell.CAS`, which `CombatSpellEffect`'s common tail runs once per combat cast
 // (`CallCombatSpellEffectScript`, `RunScript(CombatSpellEffectScript, True)` $005C9A21), after the
 // cast's store and before its recalculation, with SP the spell, MAINCASTER `MainCaster`, `mc`, and
 // `SpellTargetUnit` the unit the cast targets; its stores name `cause`, the cast's request's. Each
 // label is a C label of the same name, the target of the script's `GOTO`s. The head's `A`, `D`,
-// `OPPONENT` and `NEWU` are not evaluated, nor is `CASTER` read: no ported block reads them. A
-// block no request reaches halts NOT_PORTED where it is reached: the combat summons and Budding,
-// which only a Combat Summoned card casts, Earth Elemental's and Air Support Doctrine's among them;
-// the super-global and Power spells, Sea Serpent, Persuasive Whisperer, the direct damage, Tactical
-// Retreat and Tactical Recall, which are not offered (CLAUDE.md, *Purpose and scope*); and Focus
-// Magic, Revenant and the Raise Dead and Animate Dead recount, whose casts only a Combat Summoned
-// card or a combat-stage conversion makes. Returns 0, or where a curse's roll lets it land on no
+// `OPPONENT` and `NEWU` are not evaluated, nor is `CASTER` read: no ported block reads them; the
+// Earth Elemental block's `NEWU`, `MAXUNIT()`, is the unit its summon just made
+// (`CombatSummonUnit`). Ported for a Combat Summoned card (CLAUDE.md, *Rulings*): the Earth
+// Elemental and Sea Serpent summons' blocks, and Focus Magic's, which only such a card casts in
+// combat. A block no request reaches halts NOT_PORTED where it is reached: Budding and Air Support
+// Doctrine, summons the translation does not execute (CASTER_SUPPORT_TABLES,
+// Calculator/caster_translate.js); the super-global and Power spells, Persuasive Whisperer, the
+// direct damage, Tactical Retreat and Tactical Recall, which are not offered (CLAUDE.md, *Purpose
+// and scope*); and Revenant and the Raise Dead and Animate Dead recount, whose casts only a
+// combat-stage conversion makes. Returns 0, or where a curse's roll lets it land on no
 // face, the refusal's site (SITE_COSPELL_*): the script's own clear of the curse then runs, as for
 // a resisted roll.
 #define CO_UNPORTED(block) NOT_PORTED("COSpell.CAS's " block " block, which no request casts")
@@ -3920,7 +3944,57 @@ static uint32_t CoSpell_CAS(CasterEngineState *g,int64_t sp,int64_t mc,int32_t c
   CO_UNPORTED("Budding");
 NOTBUDDING:
   // COSpell.CAS!NOTBUDDING!
-  CO_GATE(CAS_SEARTHELEMENTAL,NOTEARTHELEMENTAL,"Earth Elemental")
+  // Earth Elemental: grants on the unit the summon made by the ore on the combat tile's overland
+  // square, then by the kind of the tactical square the summon targeted.
+  if(IF_TRUE(script_ne(SP,N(CAS_SEARTHELEMENTAL))))goto NOTEARTHELEMENTAL;
+  {
+    const int64_t NEWU=g->GD.Maxunits;
+    const ScriptNum ORE=N(script_GETTERRAIN(g,script_COMBATX(g),script_COMBATY(g),
+                                           script_COMBATP(g)+2));
+    const ScriptNum CT=N(cospell_summon_square(g));
+    if(IF_TRUE(script_eq(ORE,N(CAS_OREADAMANTIUM))))
+      Run_SETENCHANTMENTFLAG(g,NEWU,CAS_ENCADAMANT,1,1,CAUSE_EARTH_ELEMENTAL_MINERAL);
+    if(IF_TRUE(script_eq(ORE,N(CAS_OREMITHRIL))))
+      Run_SETENCHANTMENTFLAG(g,NEWU,CAS_ENCMITHRIL,1,1,CAUSE_EARTH_ELEMENTAL_MINERAL);
+    if(IF_TRUE(script_eq(ORE,N(CAS_OREORIHALCON))))
+      Run_SETENCHANTMENTFLAG(g,NEWU,CAS_ENCORIHALCON,1,1,CAUSE_EARTH_ELEMENTAL_MINERAL);
+    if(IF_TRUE(script_eq(ORE,N(CAS_OREIRON))))
+      Run_SETENCHANTMENTFLAG(g,NEWU,CAS_ENCIRONSKIN,1,1,CAUSE_EARTH_ELEMENTAL_MINERAL);
+    if(IF_TRUE(script_eq(ORE,N(CAS_ORECOAL))))
+      Run_SETENCHANTMENTFLAG(g,NEWU,CAS_ENCIMMOLATION,1,1,CAUSE_EARTH_ELEMENTAL_MINERAL);
+    if(IF_TRUE(script_eq(ORE,N(CAS_ORENIGHTSHADE))))
+      SETSTAT(NEWU,CAS_SRESIST,1,script_add(GS(NEWU,CAS_SRESIST,1),N(3)),
+        CAUSE_EARTH_ELEMENTAL_MINERAL);
+    if(IF_TRUE(script_eq(ORE,N(CAS_ORECRYSX))))
+      SETSTAT(NEWU,CAS_SRESIST,1,script_add(GS(NEWU,CAS_SRESIST,1),N(2)),
+        CAUSE_EARTH_ELEMENTAL_MINERAL);
+    if(IF_TRUE(script_eq(ORE,N(CAS_OREQUORK))))
+      SETSTAT(NEWU,CAS_SRESIST,1,script_add(GS(NEWU,CAS_SRESIST,1),N(1)),
+        CAUSE_EARTH_ELEMENTAL_MINERAL);
+    if(IF_TRUE(script_eq(CT,N(CAS_CTGRASS))))
+      SETSTAT(NEWU,CAS_SRESIST,1,script_add(GS(NEWU,CAS_SRESIST,1),N(4)),
+        CAUSE_EARTH_ELEMENTAL_SQUARE);
+    if(IF_TRUE(script_eq(CT,N(CAS_CTSEA))))
+      SETSTAT(NEWU,CAS_AFIREIMMUNITY,1,N(1),CAUSE_EARTH_ELEMENTAL_SQUARE);
+    if(IF_TRUE(script_eq(CT,N(CAS_CTFLOATING))))
+      SETSTAT(NEWU,CAS_ALIGHTNINGRESISTANCE,1,N(1),CAUSE_EARTH_ELEMENTAL_SQUARE);
+    if(IF_TRUE(script_eq(CT,N(CAS_CTICE))))
+      SETSTAT(NEWU,CAS_ACOLDIMMUNITY,1,N(1),CAUSE_EARTH_ELEMENTAL_SQUARE);
+    if(IF_TRUE(script_OR(script_eq(CT,N(CAS_CTFOREST)),script_eq(CT,N(CAS_CTPINE)))))
+      SETSTAT(NEWU,CAS_SCUSTOMATTRIBUTE,1,N(3),CAUSE_EARTH_ELEMENTAL_SQUARE);
+    if(IF_TRUE(script_OR(script_eq(CT,N(CAS_CTROCK)),
+         script_OR(script_eq(CT,N(CAS_CTROCK2)),script_eq(CT,N(CAS_CTMOUNTAIN))))))
+      SETSTAT(NEWU,CAS_SDEFENSE,1,script_add(GS(NEWU,CAS_SDEFENSE,1),N(3)),
+        CAUSE_EARTH_ELEMENTAL_SQUARE);
+    if(IF_TRUE(script_eq(CT,N(CAS_CTDESERT))))
+      SETSTAT(NEWU,CAS_ANONCORPOREAL,1,N(1),CAUSE_EARTH_ELEMENTAL_SQUARE);
+    if(IF_TRUE(script_eq(CT,N(CAS_CTSWAMP)))){
+      SETSTAT(NEWU,CAS_SDEFENSE,1,script_sub(GS(NEWU,CAS_SDEFENSE,1),N(2)),
+        CAUSE_EARTH_ELEMENTAL_SQUARE);
+      SETSTAT(NEWU,CAS_AMERGING,1,N(1),CAUSE_EARTH_ELEMENTAL_SQUARE);
+    }
+    goto ENDOFCOSPELL;
+  }
 NOTEARTHELEMENTAL:
   // COSpell.CAS!NOTEARTHELEMENTAL!
   CO_GATE(CAS_STAIRSUPPORTDOCTRINE,NOTAIRSUPPORT,"Air Support Doctrine")
@@ -3956,10 +4030,20 @@ POWEROFLIFE:
   CO_GATE(CAS_SPOWEROFDEATH,POWEROFDEATH,"Power of Death")
 POWEROFDEATH:
   // COSpell.CAS!POWEROFDEATH!
-  CO_GATE(CAS_SFOCUSMAGIC,NOTFOCUSMAGIC,"Focus Magic")
+  // Focus Magic cast in combat: 4 ammunition on a unit whose base record holds none, and 15 mana
+  // on one with a maximum.
+  if(IF_TRUE(script_ne(SP,N(CAS_SFOCUSMAGIC))))goto NOTFOCUSMAGIC;
+  if(IF_TRUE(script_eq(GS(TU,CAS_SMAXAMMO,1),N(0))))SETSTAT(TU,CAS_SAMMO,1,N(4),cause);
+  if(IF_TRUE(script_gt(GS(TU,CAS_SMAXMP,0),N(0))))
+    SETSTAT(TU,CAS_SMP,1,script_add(GS(TU,CAS_SMP,0),N(15)),cause);
+  goto ENDOFCOSPELL;
 NOTFOCUSMAGIC:
   // COSpell.CAS!NOTFOCUSMAGIC!
-  if(IF_TRUE(script_eq(SP,N(CAS_SSEASERPENT))))CO_UNPORTED("Sea Serpent");
+  // Sea Serpent: the square the summon targeted becomes sea.
+  if(IF_TRUE(script_eq(SP,N(CAS_SSEASERPENT)))){
+    cospell_set_sea(g,g->Vars.SpellTargetX,g->Vars.SpellTargetY,cause);
+    goto ENDOFCOSPELL;
+  }
   if(IF_TRUE(script_eq(SP,N(CAS_SREVENANT))))CO_UNPORTED("Revenant");
   CO_GATE(CAS_SPERSUASIVEWHISPERER,NOTPERSUASIVE,"Persuasive Whisperer")
 NOTPERSUASIVE:

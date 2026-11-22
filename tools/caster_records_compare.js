@@ -96,7 +96,9 @@
 //     Combat tile terrain, `GD.Climate` their Climate, the city's buildings beside its walls their
 //     Moats, Hive Network, Baray and Hillfort (MASTER.CAS `B…` ids), and the combat map, after
 //     combat entry, holds the card's Combat square on both starting squares, (9, 12) and
-//     (15, 12), and sea (2) on (1, 11) and (1, 12) exactly on a stated Sea map, else grass (1)
+//     (15, 12), every square of the map for a summoned card, and sea (2) on (1, 11) and (1, 12)
+//     exactly on a stated Sea map, else grass (1), and the combat tile's `OreType` the globals'
+//     Combat tile mineral
 //     (the Warlord terrain Ruling; the oracle's "terrain"). In a stated city a unit whose starting
 //     square is not of its card's City position's kind stands on the first square of that kind,
 //     by rows and then columns, that is not an intact wall's corner, holding the card's Combat
@@ -147,7 +149,8 @@
 // so a partial script port is compared with the game. Its data bindings are Warlord's own.
 //
 // Skipped, each with its reason: a hero; a received aura on a summoned unit; more than one combat
-// summon making a unit type; and a request whose spell `spells.ini` states no `CastingLocation`. A fixture the port does not prepare is pending, with its reasons; one whose
+// summon making a unit type; in Warlord an Earth Elemental summon square other than the card's
+// Combat square; and a request whose spell `spells.ini` states no `CastingLocation`. A fixture the port does not prepare is pending, with its reasons; one whose
 // unit the port states an invalid matchup is skipped with it.
 //
 // Usage: node tools/caster_records_compare.js [--version com2_1.05.11|com2_warlord_1.5.12.9]
@@ -187,6 +190,16 @@ const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': { keep: [[1, 81], [829, 1385
   'UnitCalc.CAS': { keep: [[1, 108], [157, 364], [438, 1659]] },
   'OverlandEndTurn.CAS': { keep: [[60, 64], [99, 115], [334, 334], [384, 384], [389, 676],
     [678, 678]] } };
+// A summoned card's spec holds no live unit on the combat tile at combat entry: its unit is made
+// later by the summon, and the other card's units, which in the game stand there, are that card's
+// spec's. The body of `EnterCombat.CAS`'s loop over the tile's units, lines 219 to 462
+// (`EnterCombat.CAS!NODEISSOULESS!+6 "FOR N=1 TO NOFUNITSONTILE(COMBATP(),COMBATX(),COMBATY());"` to
+// `EnterCombat.CAS!ENDOFUNIT!+2 "NEXT N;"`), whose stores fall on the units it visits, is cut: the interpreter runs it
+// once even on an empty tile (F924.evidence.md), where it would read a unit the tile does not
+// hold. Its `FOR` and `NEXT`, and its `!NOGREATUNBINDING!` (line 279), which the neutral lair
+// loop's `GOTO` names, are kept.
+const WARLORD_SUMMONED_SCRIPTS = { ...WARLORD_PORTED_SCRIPTS,
+  'EnterCombat.CAS': { keep: [[1, 219], [279, 279], [462, 662]] } };
 let VERSION = COM2;
 const ORACLE = path.join(__dirname, 'caster_preparation_oracle.py');
 const PLAYER = { a: 0, b: 1 };
@@ -248,6 +261,17 @@ const CITY_BUILDINGS = { fortification: 41, hiveNetwork: 48, baray: 49, hillfort
 const CT_GRASS = 1;
 const CT_SEA = 2;
 const STARTING_SQUARES = ['9,12', '15,12'];
+// Warlord's Earth Elemental summon (`MASTER.CAS~"SEarthElemental = 30;"`).
+const EARTH_ELEMENTAL_SUMMON = 30;
+// Every square of the combat map, `Isvalidcombattile`'s diamond (13 <= x+y <= 31, |x-y| <= 9;
+// F856.2.evidence.md), as "x,y".
+function battlefieldSquares() {
+  const out = [];
+  for (let x = 1; x <= 29; x++) for (let y = 1; y <= 29; y++) {
+    if (x + y >= 13 && x + y <= 31 && Math.abs(x - y) <= 9) out.push(`${x},${y}`);
+  }
+  return out;
+}
 // The square the card's unit stands on after `CombatUnitStartingPosition` in a stated city, in
 // Warlord (CLAUDE.md, Rulings: City positions, a unit stands on a square of its card's City
 // position at every recalculation after the placement): null where its starting square (`k` 0 the
@@ -746,13 +770,23 @@ function specOf(state, side) {
   }
   if (VERSION === WARLORD) {
     if (g.combatCorrupted) return { skip: 'a corrupted combat tile' };
-    spec.tiles = [{ ...TILE, land_type: Number(g.combatTerrain) }];
+    spec.tiles = [{ ...TILE, land_type: Number(g.combatTerrain),
+      ...(Number(g.combatMineral) ? { ore_type: Number(g.combatMineral) } : {}) }];
     water = Number(g.combatTerrain) < 4;
     game.Climate = Number(g.climate);
     const fixed = g.seaMap ? CT_SEA : CT_GRASS;
     const kind = Number(state[side].abilities.combatSquare);
-    combat.terrain = { '1,11': fixed, '1,12': fixed,
-      ...Object.fromEntries(STARTING_SQUARES.map(sq => [sq, kind])) };
+    // A summoned unit stands on its summon's square, which the port takes as the card's Combat
+    // square at every recalculation: every square of the map but the two fixed ones holds it. An
+    // Earth Elemental's summon square, which its block reads, is the same square: a card that
+    // states another kind for it is skipped.
+    const squares = mine.summon.spell ? battlefieldSquares() : STARTING_SQUARES;
+    if (mine.summon.spell === EARTH_ELEMENTAL_SUMMON
+        && state[side].abilities.earthElementalSquare !== state[side].abilities.combatSquare) {
+      return { skip: 'an Earth Elemental summon square other than its Combat square' };
+    }
+    combat.terrain = { ...Object.fromEntries(squares.map(sq => [sq, kind])),
+      '1,11': fixed, '1,12': fixed };
     const square = spec.city && !mine.summon.spell
       ? cityPositionSquare(state[side].cityPosition, PLAYER[side] === defender ? 0 : 1,
         g.cityWalls !== 'none')
@@ -776,7 +810,9 @@ function specOf(state, side) {
     spec.received = received.map(([kind, value]) => [target, kind, value]);
   }
   if (abilities.allyWindWalking && water) spec.island = [PLAYER[side]];
-  if (VERSION === WARLORD) spec.scripts = WARLORD_PORTED_SCRIPTS;
+  if (VERSION === WARLORD) {
+    spec.scripts = mine.summon.spell ? WARLORD_SUMMONED_SCRIPTS : WARLORD_PORTED_SCRIPTS;
+  }
   return { spec, requests: entries, ruledOut, slot: mine.summon.spell ? units.length : target,
     trials: raisingTrials(spec, entries, target) };
 }

@@ -41,6 +41,7 @@
 //   research       `index`: the owning wizard has researched spell `index` (Warlord);
 //   homeRace       the owning wizard's home race, `StartingRace` (Warlord);
 //   square         the kind of the unit's square on the tactical map (Warlord);
+//   summonSquare   the kind of the square a card's Earth Elemental summon targeted (Warlord);
 //   creationCity   `role`: what the row states of the city that built the card's unit (Warlord):
 //                  `built`, that one did; `race`, its race; `fortress`, that it is its owner's
 //                  fortress; `famine`, that it starves; `building`, `index`, that it has building
@@ -2196,6 +2197,10 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     map (casterWarlordTerrain, caster_translate.js);
 //   - square, the kind of the unit's own square on the tactical map, `CT` of `UnitCalcPre.CAS`
 //     and `UnitCalc.CAS` (the same Ruling);
+//   - summon, Combat Summoned and its Lesser Demon sub-control, as CoM2's (CLAUDE.md, *Rulings*;
+//     casterCardSummon, caster_translate.js); global, the Combat tile mineral, and summonSquare,
+//     the kind of the square a card's Earth Elemental summon targeted, which `COSpell.CAS`'s Earth
+//     Elemental block reads (`COSpell.CAS!NOTBUDDING!` onward; the Warlord mineral Ruling);
 //   - what `CreateUnit.CAS` reads of the owning wizard: Tattoo Magic (347), Rocketry (390),
 //     Archmage's Tutition (333), Military Drilling (389), Heat Power Engine (385), Temporal
 //     Engineering (`STMagitekAntiGravityDrive`, 397), Armorclad (391) and Magitek Science
@@ -2279,6 +2284,10 @@ const WARLORD_PORTED = Object.freeze({
   combatCorrupted: { kind: 'global' },
   climate: { kind: 'global' },
   seaMap: { kind: 'global' },
+  combatMineral: { kind: 'global' },
+  combatSummoned: { kind: 'summon' },
+  lesserDemon: { kind: 'summon' },
+  earthElementalSquare: { kind: 'summonSquare' },
   ...Object.fromEntries(WARLORD_REQUEST_ROWS.map(({ key, addresses }) => [key,
     { kind: COM2_GLOBAL_ADDRESSES.includes(addresses) ? 'globalRequest' : 'request' }])),
 });
@@ -2462,6 +2471,7 @@ const CONTROL_TABLES = Object.freeze({
 const CONTROL_KIND_PLACES = Object.freeze({
   innate: 'panel', unitsIni: 'panel', mutation: 'panel', wizardGlobal: 'panel', retort: 'panel',
   wizardData: 'panel', research: 'panel', homeRace: 'panel', square: 'panel',
+  summonSquare: 'panel',
   creationCity: 'panel',
   receivedBonus: 'panel', ally: 'panel', summon: 'panel', request: 'panel', perSide: 'panel',
   unportedPanel: 'panel',
