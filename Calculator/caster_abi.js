@@ -40,8 +40,9 @@
 //   summon is placed on (`Spells.CombatSummonUnit.pas`); and `Master`, the `MASTER.CAS` master
 //   variables a ported script reads, each the integer its level-0 variable holds
 //   (`F854.3a.evidence.md` E5-E12): `OVERLANDACTIVEPLAYER`, `ETERNALNIGHTCOUNT`,
-//   `TACTICALCOMBAT`, `ICEAGECOUNT`, `TIMESTOPCOUNT`, `COMBATTURN`, `SNEAKATTACK` and the combat-map switches
-//   `EnterCombat.CAS` raises and `UnitCalc.CAS` clears (`ROCKYHILLCOMBAT` to `BARAYCOMBAT`);
+//   `TACTICALCOMBAT`, `ICEAGECOUNT`, `TIMESTOPCOUNT`, `COMBATTURN`, `SNEAKATTACK`, the combat-map
+//   switches `EnterCombat.CAS` raises and `UnitCalc.CAS` clears (`ROCKYHILLCOMBAT` to
+//   `BARAYCOMBAT`) and `COMBATACTIVESIDE`, which `EnterCombat.CAS` and `CombatEndTurn.CAS` store;
 //   `GD.Climate`, GD+`$4`, a byte, which `CLIMATE()` reads (`F929.evidence.md` T3). A field is
 //   named by its C identifier: the layout's member path with each `[k].` and
 //   `.` written `_k_` and `_` (`equip[1].it` is `equip_1_it`), and keeps the path as `path`.
@@ -106,7 +107,8 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
       ...['TIMESTOPCOUNT', 'COMBATTURN', 'SNEAKATTACK', 'ROCKYHILLCOMBAT', 'SWAMPYRIVERCOMBAT',
         'WETGRASSLANDCOMBAT', 'WETFORESTCOMBAT', 'ICYSEACOMBAT', 'ICYMOUNTAINCOMBAT',
         'GREENVOLCANOCOMBAT', 'DEADLYVOLCANOCOMBAT', 'WINTERFOREST', 'CORRUPTTILECOMBAT',
-        'MOATCOMBAT', 'HILLFORTCOMBAT', 'BARAYCOMBAT'].map(name => global(name, 0, 4, 's'))],
+        'MOATCOMBAT', 'HILLFORTCOMBAT', 'BARAYCOMBAT', 'COMBATACTIVESIDE']
+        .map(name => global(name, 0, 4, 's'))],
   });
 })();
 // The C identifier of the layout member path `path`.
@@ -412,6 +414,16 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
     CAS_STMAGITEKMATERIALSCIENCE: 394, CAS_ENCRESISTMAGIC: 23, CAS_CECHAOSRIFT: 2,
     CAS_CEALTAROFBATTLE: 25, CAS_BWARCOLLEGE: 7, CAS_BBARRACKS: 3, CAS_CENECROPOLIS: 32,
     CAS_ENCELEMENTALARMOR: 20,
+    CAS_SSTRATEGICCOMBAT: 1, CAS_SNODEBORNESOULS: 33, CAS_LTMOUNTAIN: 6, CAS_LTVOLCANO: 7,
+    CAS_CLIDRY: 2, CAS_CLIFROZEN: 5, CAS_CGCALLLIGHTNING: 1, CAS_CGBLUR: 3,
+    CAS_CGMASSINVISIBILITY: 4, CAS_CGCOUNTERMAGIC: 5, CAS_CGBLAZINGMARCH: 6, CAS_CGWARPREALITY: 7,
+    CAS_CGSUPREMELIGHT: 9, CAS_CGMANALEAK: 12, CAS_CGTERROR: 13, CAS_CGGATEOFHADES: 14,
+    CAS_CGBLACKPRAYER: 15, CAS_CGBREAKTHROUGH: 16, CAS_CGFREEZINGRAIN: 23, CAS_CGTABULARASA: 27,
+    CAS_CGFORCEOFNATURE: 28, CAS_CGMYSTERYOFSORCERY: 29, CAS_CGCONDUITOFCHAOS: 30,
+    CAS_CGDAYOFLIFE: 31, CAS_CGNIGHTOFDEATH: 32, CAS_CEPESTILENCE: 6, CAS_EVPLAGUE: 15,
+    CAS_GETIMESTOP: 7, CAS_GEDEATHRECKONING: 49, CAS_BCITYWALLS: 37, CAS_SMP: 69,
+    CAS_SCREATEPOWER: 78, CAS_SENABLER: 113, CAS_SRECHARGECOUNTER: 114, CAS_ENCIMMOLATION: 36,
+    CAS_ENCFROZEN: 61, CAS_CTTRAP: 13,
   }),
 });
 for (const version of Object.keys(CASTER_VERSION_DATA)) {
@@ -565,7 +577,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // its stated kind
 // (TERRAIN_REFUSAL_*, CASTER_TERRAIN_REFUSALS); and in Warlord `pillar_lucky` and `chaos_rift_warp`,
 // the card's outcomes of its unit's creation draws, which `CreateUnit.CAS`'s `RND`s return
-// (native/caster/scripts_warlord.c).
+// (native/caster/scripts_warlord.c); and `card`, the card's side's player, which tells a script's
+// read of the other card's wizard from its own (`EnterCombat_CAS`, native/caster/scripts_warlord.c).
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
 const CASTER_STATED_TILES = 21;
@@ -715,6 +728,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       encode: 'flag' }),
     nativeField('chaos_rift_warp', 'uint8', {
       about: "the warp the Chaos Rift draw of the unit's creation stored, 0 none" }),
+    nativeField('card', 'uint8', { about: "the card's side's player, 0 for card a and 1 for b" }),
   ] });
   return Object.freeze([section, tile, request, input, state]);
 })();

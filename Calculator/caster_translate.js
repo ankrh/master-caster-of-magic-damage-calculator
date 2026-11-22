@@ -124,8 +124,8 @@
 //     (native/caster/translate.c): `OVERLANDACTIVEPLAYER` the strategic attacker's player,
 //     `ETERNALNIGHTCOUNT` the number of players holding Eternal Night, `ICEAGECOUNT` and
 //     `TIMESTOPCOUNT` 0, since no control states an Ice Age or Time Stop holder, and
-//     `TACTICALCOMBAT`, `COMBATTURN`, `SNEAKATTACK` and the combat-map switches 0, as the game's
-//     load leaves them, which no ported script raises;
+//     `TACTICALCOMBAT`, `COMBATTURN`, `SNEAKATTACK`, `COMBATACTIVESIDE` and the combat-map
+//     switches 0, as the game's load leaves them, before `EnterCombat.CAS` stores them;
 //   - in Warlord the stores `UnitCalcPre.CAS` makes only in the unit owner's turn are made before
 //     the overland stages (CLAUDE.md, *Rulings*; native/caster/prepare.c).
 'use strict';

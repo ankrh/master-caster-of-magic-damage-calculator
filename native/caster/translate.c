@@ -227,6 +227,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   RECORD_INIT(&g->Master,0);
   g->tile_count=0;
   if(in->card>1)HALT("The preparation input names no card.");
+  g->card=in->card;
   // The units before the card's: card a's unit is unit 1 and card b's unit 2, so the units
   // created before it are the card's index (conventions).
   PUT_STATED(&g->GD,Maxunits,in->card,CAUSE_CONVENTION,
@@ -305,8 +306,8 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   for(int w=0;w<CASTER_PLAYERS;w++)if(in->globals[w*100+CAS_GEETERNALNIGHT-1])eternal_night++;
   PUT_STATED(&g->Master,ETERNALNIGHTCOUNT,eternal_night,CAUSE_RULING,
     "ruling:the holders of Eternal Night the controls state");
-  // `TACTICALCOMBAT`, which `EnterCombat.CAS` raises (not ported), as the game's load leaves it:
-  // 0 (CLAUDE.md, *Rulings*).
+  // `TACTICALCOMBAT`, which `EnterCombat.CAS` raises, as the game's load leaves it: 0 (CLAUDE.md,
+  // *Rulings*).
   PUT_STATED(&g->Master,TACTICALCOMBAT,0,CAUSE_RULING,
     "ruling:the last combat or the game's load left TACTICALCOMBAT 0");
   // `ICEAGECOUNT`, the count `OLSpell.CAS!GLOBALCOUNT!` makes of the Ice Age holders: no control
@@ -317,11 +318,11 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // Stop is not offered, CLAUDE.md, *Purpose and scope*).
   PUT_STATED(&g->Master,TIMESTOPCOUNT,0,CAUSE_RULING,
     "ruling:no control states a Time Stop holder");
-  // `COMBATTURN`, `SNEAKATTACK` and the combat-map switches, which `EnterCombat.CAS` stores (not
-  // ported) and `CombatEndTurn.CAS` advances (not ported), as the last combat or the game's load
-  // left them: 0 (CLAUDE.md, *Rulings*; `EndofCombat.CAS~"MASTERVARSET COMBATTURN = 0;"`).
+  // `COMBATTURN`, `SNEAKATTACK`, `COMBATACTIVESIDE` and the combat-map switches, which
+  // `EnterCombat.CAS` stores and `CombatEndTurn.CAS` advances, as the last combat or the game's
+  // load left them: 0 (CLAUDE.md, *Rulings*; `EndofCombat.CAS~"MASTERVARSET COMBATTURN = 0;"`).
 #define STATE_MASTER_ZERO(name) PUT_STATED(&g->Master,name,0,CAUSE_RULING,     "ruling:the last combat or the game's load left " #name " 0")
-  STATE_MASTER_ZERO(COMBATTURN);STATE_MASTER_ZERO(SNEAKATTACK);
+  STATE_MASTER_ZERO(COMBATTURN);STATE_MASTER_ZERO(SNEAKATTACK);STATE_MASTER_ZERO(COMBATACTIVESIDE);
   STATE_MASTER_ZERO(ROCKYHILLCOMBAT);STATE_MASTER_ZERO(SWAMPYRIVERCOMBAT);
   STATE_MASTER_ZERO(WETGRASSLANDCOMBAT);STATE_MASTER_ZERO(WETFORESTCOMBAT);
   STATE_MASTER_ZERO(ICYSEACOMBAT);STATE_MASTER_ZERO(ICYMOUNTAINCOMBAT);

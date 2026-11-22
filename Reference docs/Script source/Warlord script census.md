@@ -370,7 +370,11 @@ Adamantium with Orihalcon, and Doom Mastery's three Chaos Channels (Doom Mastery
 
 Used only in H, Off or display blocks: `SETHEAB`, `BOOKS`, `PRIMARYREALM`, `SETBUILDINGSTATE`,
 `SETWIZARDDATA`, `SETSPELLDATA`, `SETDIPVAR`, `GETDIPVAR`, `NOFWIZARDS`, `GARRISON`, `PLANESIZEX`,
-`PLANESIZEY`, `EVENTTURN`, `EVENTVAL`, `STRS`, `DEBUGLOG`. No path script uses `CALL`.
+`PLANESIZEY`, `STRS`, `DEBUGLOG`. No path script uses `CALL`.
+
+Not reconstructed, and on the path: `EVENTTURN` and `EVENTVAL`, which `EnterCombat.CAS`'s siege
+block reads in every combat at a city of the strategic defender
+(`EnterCombat.CAS~"%OR ( (EVENTTURN(EvPlague)>0) %AND ((EVENTVAL(EvPlague))=C) ) )"`).
 
 ## 4. INI and constant differences
 

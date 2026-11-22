@@ -171,12 +171,10 @@ const VERSION_DATA = {
 // (tools/caster_oracle.py, *Warlord scripts*): `UnitCalcPre.CAS`'s non-hero path, without its
 // hero part and the span a hero in the combat enters, whose `IF` line the cut keeps for its jump
 // past the span; `UnitCalc.CAS`, likewise without its hero part and the span a hero in the combat
-// enters; and every other script on a bare card's preparation empty
-// (native/caster/scripts_warlord.c); `CreateUnit.CAS`, which only a city build runs, whole. A row
-// that ports labels states them here.
+// enters; and `EnterCombat.CAS`, `CombatEndTurn.CAS` and `CreateUnit.CAS`, which only a city build
+// runs, whole (native/caster/scripts_warlord.c). A row that ports labels states them here.
 const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': { keep: [[1, 81], [829, 1385], [1475, 1915]] },
-  'UnitCalc.CAS': { keep: [[1, 108], [157, 364], [438, 1659]] },
-  'EnterCombat.CAS': 'empty', 'CombatEndTurn.CAS': 'empty' };
+  'UnitCalc.CAS': { keep: [[1, 108], [157, 364], [438, 1659]] } };
 let VERSION = COM2;
 const ORACLE = path.join(__dirname, 'caster_preparation_oracle.py');
 const PLAYER = { a: 0, b: 1 };

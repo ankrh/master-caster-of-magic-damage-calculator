@@ -606,13 +606,17 @@ static int64_t script_GETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t
     case 47:return STAT(illusionimmunity)!=0;                   // $005863E6: $00586400, $00586434
     case 50:return STAT(weaponimmunity)!=0;                     // $0058659E: $005865B8, $005865EC
     case 51:return STAT(missileImmunity)!=0;                    // $00586530: $0058654A, $0058657E
+    case 52:return STAT(magicimmunity)!=0;                      // $0058660C: $00586626, $0058665A
     case 54:return STAT(negatefirststrike)!=0;                  // $00586756: $00586770, $005867A4
     case 55:return STAT(maxammo);                               // $005867C4: $005867DE, $00586801
+    case 56:return STAT(ammo);                                  // $00586810: $0058682A, $0058684D
     // Entries 58..66 take a fourth argument (G7, script_GETSTAT_AF), which a three-argument call
     // lacks: the arm's `GetNextChar` test raises error $15 ($00587358).
     case 58:case 59:case 60:case 61:case 62:case 63:case 64:case 65:case 66:
       script_RaiseErrorMessage(0x15);
       return 0;
+    case 67:return STAT(coldimmunity)!=0;                       // $0058667A: $00586694, $005866C8
+    case 69:return STAT(mp);                                  // $005868F6: $00586910, $00586934
     case 70:return STAT(maxmp);                                 // $00586944: $0058695E, $00586982
     case 72:return STAT(plane);                                 // $00586A00: $00586A1A, $00586A3D
     case 73:return STAT(overlandx);                             // $00586A4C: $00586A66, $00586A89
@@ -620,6 +624,7 @@ static int64_t script_GETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t
     case 75:return STAT(cox);                                   // $00586AE4: $00586AFE, $00586B21
     case 76:return STAT(coy);                                   // $00586B30: $00586B4A, $00586B6D
     case 77:return STAT(Fantastic)!=0;                          // $00586B7C: $00586B96, $00586BCA
+    case 78:return STAT(createpower);                           // $00586BEA: $00586C04, $00586C28
     case 79:return STAT(Sailing)!=0;                            // $00586C38: $00586C52, $00586C86
     case 80:return STAT(owner);                                 // $00586CA6: $00586CC0, $00586CE4
     case 82:return STAT(unittype);                              // $00586D40: $00586D5A, $00586D7E
@@ -630,6 +635,7 @@ static int64_t script_GETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t
     case 91:return STAT(goldhp);                                // $0058709C: $005870B6, $005870DA
     case 94:return STAT(Spellability);                          // $00587186: $005871A0, $005871C4
     case 95:return STAT(maxcharges);                            // $005871D4: $005871EE, $00587212
+    case 96:return STAT(chargesleft);                           // $00587222: $0058723C, $00587260
     case 98:return STAT(Planeshifting)!=0;                      // $005872DE: $005872F8, $0058732C
     default:
       // Entries 100..119 read `custom[sel − 99]` (G20, $00587577: $00587597, $005875BD).
@@ -749,6 +755,44 @@ static void Run_SETCOMBATGLOBAL(CasterEngineState *g,int64_t w,int64_t e,int64_t
   else k=1;                                                     // $0058C5F2
   if(e<1||e>100)HALT("SETCOMBATGLOBAL: the enchantment is outside CombatEnchantments[k, 1..100].");
   PUT_AT(&g->CD,CombatEnchantments,(k-1)*100+e-1,v,cause,0x0058C62D);
+}
+
+// SETTERRAIN x, y, k, v (F930.evidence.md T1, $0058BD43..$0058C2CA): k 0 `CD.Terrain[x, y] := v`
+// ($0058BE44), x and y range-checked 1..29. The map arms, k 1..8 and 100..114, which no ported
+// script reaches, are not ported; any other k writes nothing. `cause` is the script's.
+static void Run_SETTERRAIN(CasterEngineState *g,int64_t x,int64_t y,int64_t k,int64_t v,
+                           int32_t cause){
+  ROUTINE();
+  if(v<INT32_MIN||v>INT32_MAX)HALT("SETTERRAIN: the value is not the Integer GetIntVal returns.");
+  if(k==0){
+    if(x<1||x>29||y<1||y>29)HALT("SETTERRAIN: a square is outside CD.Terrain[1..29, 1..29].");
+    PUT_AT(&g->CD,Terrain,(x-1)*29+(y-1),v,cause,0x0058BE44);
+    return;
+  }
+  if((k>=1&&k<=8)||(k>=100&&k<=104)||(k>=110&&k<=114))
+    NOT_PORTED_VALUE("SETTERRAIN's map arm for k %d ($0058BE50..$0058C2CA)",k);
+}
+
+// SETCITYENCHANTOWNER c, e, o (F930.evidence.md T4, $0058C458..$0058C4F5):
+// `Cities[c].Enchantments[e] := ShortInt(o)` ($0058C4E9), c 1..1000, e 1..100 and o -128..127
+// range-checked. `cause` is the script's.
+static void Run_SETCITYENCHANTOWNER(CasterEngineState *g,int64_t c,int64_t e,int64_t o,
+                                    int32_t cause){
+  ROUTINE();
+  if(c<1||c>1000)HALT("SETCITYENCHANTOWNER: the city fails its 1..1000 range check ($0058C49F).");
+  if(e<1||e>100)HALT("SETCITYENCHANTOWNER: the enchantment fails its 1..100 range check ($0058C4C6).");
+  if(o<-128||o>127)HALT("SETCITYENCHANTOWNER: the owner fails its ShortInt range check ($0058C4D9).");
+  PUT_AT(city_record(g,c),Enchantments,e-1,o,cause,0x0058C4E9);
+}
+
+// `EVENTTURN(e)` and `EVENTVAL(e)`, the event queries: their arms are not reconstructed.
+static int64_t script_EVENTTURN(CasterEngineState *g,int64_t e){
+  (void)g;
+  NOT_PORTED_VALUE("the EVENTTURN arm, which no reconstruction reads, of event %d",e);
+}
+static int64_t script_EVENTVAL(CasterEngineState *g,int64_t e){
+  (void)g;
+  NOT_PORTED_VALUE("the EVENTVAL arm, which no reconstruction reads, of event %d",e);
 }
 
 // SETSTAT u, sel, layer, v (E21, $0058CCB0..$0058CD24, and its arms): layer 1 writes the base
@@ -1381,6 +1425,11 @@ static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer
         if(flag)PUT(calc_unit(g,u),coldimmunity,1,cause,0x0058EF4E);
         else PUT(calc_unit(g,u),coldimmunity,0,cause,0x0058EF7F);
       }
+      break;
+    case 69:  // $0058F3DD, mp, SmallInt
+      SMALLINT_CHECK();
+      if(base)PUT(base_unit(g,u),mp,v,cause,0x0058F420);
+      else PUT(calc_unit(g,u),mp,v,cause,0x0058F46D);
       break;
     case 70:  // $0058F47A, maxmp, SmallInt
       SMALLINT_CHECK();

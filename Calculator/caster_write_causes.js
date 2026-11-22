@@ -374,6 +374,19 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   { key: 'chaosRift', kind: 'change', label: 'Chaos Rift' },
   { key: 'cityVeterancy', kind: 'change', label: 'City veterancy' },
   { key: 'necropolis', kind: 'change', label: 'Necropolis' },
+  // Warlord's `EnterCombat.CAS` and `CombatEndTurn.CAS` (native/caster/scripts_warlord.c): the
+  // master variables each stores at combat entry and at each half-turn's start, and each block's
+  // writes, by the effect that block applies, where no cause above names it.
+  { key: 'combatEntry', kind: 'reset', label: 'Combat entry' },
+  { key: 'combatTurn', kind: 'reset', label: 'Combat turn' },
+  { key: 'inCombatMarker', kind: 'change', label: 'In combat' },
+  { key: 'spellRecharge', kind: 'change', label: 'Spell recharge' },
+  { key: 'disruptWalls', kind: 'change', label: 'Disrupt: defending City Walls' },
+  { key: 'tabulaRasa', kind: 'change', label: 'Tabula Rasa' },
+  { key: 'trapCountdown', kind: 'change', label: 'Trapped countdown' },
+  { key: 'fairyMaze', kind: 'change', label: 'Fairy Maze' },
+  { key: 'freezingRain', kind: 'change', label: 'Freezing Rain' },
+  { key: 'sorceryNode', kind: 'change', label: 'Sorcery node terrain' },
 ].map(cause => Object.freeze(cause)));
 
 // The cause `key` (CASTER_WRITE_CAUSES); a key outside the list halts.

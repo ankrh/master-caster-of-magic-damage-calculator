@@ -1598,12 +1598,13 @@ DROPSHIP:
        script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCSTASISCOMBAT,1)),N(0)))))
     goto SKIPFIRSTTURN;
   if(IF_TRUE(script_eq(W,A)))goto NOTSNEAKATTACK;
-  // With `SNEAKATTACK` raised, the test reads the strategic attacker's Tactician retort, the other
-  // card's wizard's, which this card's preparation does not state; with it 0 the test holds
-  // whatever the retorts.
+  // With `SNEAKATTACK` raised, the test reads both cards' wizards' Tactician retorts, one of them
+  // the other card's, which this card's preparation does not state; with it 0 the test holds
+  // whatever the retorts. In the strategic defender's preparation `EnterCombat.CAS` leaves it 0
+  // or is a support gap (EnterCombat_CAS).
   if(IF_TRUE(script_ne(N(g->Master.SNEAKATTACK),N(0))))
-    SUPPORT_GAP("UnitCalc.CAS's sneak attack reads the strategic attacker's Tactician retort, "
-      "the other card's wizard's, which the defender's preparation does not state.");
+    SUPPORT_GAP("UnitCalc.CAS's sneak attack reads the Tactician retorts of both cards' wizards, "
+      "one of them the other card's, which this preparation does not state.");
   // The `%OR`s are grouped to the right.
   if(IF_TRUE(script_OR(script_eq(N(g->Master.SNEAKATTACK),N(0)),
        script_OR(script_eq(N(script_RETORT(g,ARG(A),CAS_TACTICIAN)),N(0)),
@@ -3034,6 +3035,498 @@ NOMECHUPGRADE:
 #undef IB
 #undef CE
 
+// A master variable's value, and `MASTERVARSET name = name + 1`.
+#define MV(name) N(g->Master.name)
+#define MV_INC(name,cause) MASTERVARSET(name,ARG(script_add(MV(name),N(1))),(cause))
+// `GETTERRAIN(COMBATX(),COMBATY(),COMBATP()+t)`: t 0 the combat tile's land type, 4 whether it is
+// corrupted.
+#define COMBAT_TILE(t) N(script_GETTERRAIN(g,script_COMBATX(g),script_COMBATY(g),script_COMBATP(g)+(t)))
+
+// `EnterCombat.CAS`, which `CombatInitialize` runs once at combat entry
+// (`RunScript(EnterCombatScript, True)`, $00594FD8), after its recalculation. Each label is a C label
+// of the same name, the target of the script's `GOTO`s. Its tactical-combat test is taken as true
+// (CLAUDE.md, *Rulings*: the battle is tactical combat). The outcomes it hashes from the turn, the
+// combat tile and the unit's index are the Rulings': the storm's tests, Great Unbinding's
+// Confusion and Time Stop's Stasis are taken as false, so the storm's, `TILESUM`'s and `NODESUM`'s
+// assignments, whose values nothing else reads and which store nothing, are not evaluated; a hash
+// no control states (Nodeborne Souls, Gods Play Dices, the Witches' Convent and Altar of the Moon
+// curses, Cosmic Chessboard) halts NOT_PORTED where it is reached, and so does the neutral
+// defender's lair re-buff. The combat tile's unit list holds both cards' units, the other card's a
+// dead slot (tile_unit_count, native/caster/translate.c), which the loop visits as the script does:
+// its stores fall on a record no read of the preparation reaches.
+static void EnterCombat_CAS(CasterEngineState *g){
+  ROUTINE();
+  const ScriptNum A=N(script_ATTACKER(g));
+  const ScriptNum D=N(script_DEFENDER(g));
+  const ScriptNum C=N(script_CITYONTILE(g,script_COMBATP(g),script_COMBATX(g),script_COMBATY(g)));
+  const ScriptNum T=COMBAT_TILE(0);
+  const ScriptNum ICEAGECOUNT=MV(ICEAGECOUNT);
+  // Node battle counter.
+  ScriptNum NODE=N(0);
+  if(IF_TRUE(script_OR(script_eq(T,N(CAS_LTCHAOSNODE)),
+       script_OR(script_eq(T,N(CAS_LTNATURENODE)),script_eq(T,N(CAS_LTSORCERYNODE))))))
+    NODE=N(1);
+  MASTERVARSET(COMBATTURN,0,CAUSE_COMBAT_ENTRY);
+  // EnterCombat.CAS~"MASTERVARSET TACTICALCOMBAT = TACTICALCOMBAT + 1;": its condition,
+  // `(SCORINGOPTION(SStrategicCombat)=0) %AND ( (A=0) %OR (D=0) )`, is taken as true.
+  (void)script_AND(script_eq(N(script_SCORINGOPTION(g,CAS_SSTRATEGICCOMBAT)),N(0)),
+    script_OR(script_eq(A,N(0)),script_eq(D,N(0))));
+  MV_INC(TACTICALCOMBAT,CAUSE_COMBAT_ENTRY);
+  // The first half-turn's active side.
+  if(IF_TRUE(script_gt(MV(TACTICALCOMBAT),N(0))))MASTERVARSET(COMBATACTIVESIDE,1,CAUSE_COMBAT_ENTRY);
+  else MASTERVARSET(COMBATACTIVESIDE,2,CAUSE_COMBAT_ENTRY);
+  // The sneak attack, SA: a Tactician strategic attacker's, unless the defender holds Tactician,
+  // defends a fortress or is a neutral Khan or node defender, or one of its units has Create Power
+  // above 10 or Destiny (the loop below). In the strategic defender's preparation the head's test
+  // reads the strategic attacker's Tactician retort, the other card's wizard's, which no input of
+  // this preparation states: both of its outcomes are followed. Without Tactician the `GOTO` is
+  // taken and SA stays 0; with it the head runs on, and where it leaves SA 1 the outcome depends on
+  // the other card, a support gap (the end). In the strategic attacker's preparation the head reads
+  // the defender's Tactician and the loop the defender's units, the other card's, which this
+  // preparation reads as stated (no retort, a dead slot): only the strategic defender's units read
+  // `SNEAKATTACK` (UnitCalc.CAS!DROPSHIP!+6 "IF (W=A) THEN { GOTO"), and the attacker's preparation
+  // holds none.
+  ScriptNum SA=N(0);
+  const int attacker_other=ARG(A)!=g->card;
+  int sa_other=0;
+  if(attacker_other){
+    sa_other=IF_TRUE(script_OR(script_eq(N(script_SCORINGOPTION(g,CAS_SKHANTHECONQUEROR)),N(0)),
+      script_lt(A,N(CAS_NEUTRALPLAYERID))));
+  }else if(IF_TRUE(script_AND(script_eq(N(script_RETORT(g,ARG(A),CAS_TACTICIAN)),N(0)),
+       script_OR(script_eq(N(script_SCORINGOPTION(g,CAS_SKHANTHECONQUEROR)),N(0)),
+                 script_lt(A,N(CAS_NEUTRALPLAYERID))))))
+    goto NOSNEAKATTACK;
+  SA=N(1);
+  if(IF_TRUE(script_OR(script_gt(N(script_RETORT(g,ARG(D),CAS_TACTICIAN)),N(0)),
+       script_OR(script_AND(script_gt(C,N(0)),N(script_ISFORTRESS(g,ARG(C)))),
+         script_AND(script_eq(D,N(CAS_NEUTRALPLAYERID)),
+           script_OR(script_eq(N(script_SCORINGOPTION(g,CAS_SKHANTHECONQUEROR)),N(1)),
+                     script_gt(NODE,N(0))))))))
+    SA=N(0);
+NOSNEAKATTACK:
+  // EnterCombat.CAS!NOSNEAKATTACK!
+  // The tactical combat's combat-map switches, from the combat tile, the climate and Ice Age.
+  if(IF_TRUE(script_eq(MV(TACTICALCOMBAT),N(0))))goto NOTTACTICALCOMBAT;
+  if(IF_TRUE(script_eq(T,N(CAS_LTHILL))))MV_INC(ROCKYHILLCOMBAT,CAUSE_COMBAT_ENTRY);
+  if(IF_TRUE(script_OR(script_eq(T,N(CAS_LTVOLCANO)),script_eq(T,N(CAS_LTCHAOSNODE))))){
+    if(IF_TRUE(script_OR(script_eq(ICEAGECOUNT,N(1)),
+                         script_eq(N(script_CLIMATE(g)),N(CAS_CLIFROZEN)))))
+      MV_INC(GREENVOLCANOCOMBAT,CAUSE_COMBAT_ENTRY);
+    else MV_INC(DEADLYVOLCANOCOMBAT,CAUSE_COMBAT_ENTRY);
+  }
+  if(IF_TRUE(script_AND(script_ne(N(script_CLIMATE(g)),N(CAS_CLIDRY)),
+                        script_eq(T,N(CAS_LTRIVER)))))
+    MV_INC(SWAMPYRIVERCOMBAT,CAUSE_COMBAT_ENTRY);
+  if(IF_TRUE(script_AND(script_eq(N(script_CLIMATE(g)),N(CAS_CLIWET)),
+                        script_eq(T,N(CAS_LTGRASSLAND)))))
+    MV_INC(WETGRASSLANDCOMBAT,CAUSE_COMBAT_ENTRY);
+  if(IF_TRUE(script_AND(script_eq(N(script_CLIMATE(g)),N(CAS_CLIWET)),
+                        script_eq(T,N(CAS_LTFOREST)))))
+    MV_INC(WETFORESTCOMBAT,CAUSE_COMBAT_ENTRY);
+  if(IF_TRUE(script_AND(script_eq(ICEAGECOUNT,N(0)),
+                        script_ne(N(script_CLIMATE(g)),N(CAS_CLIFROZEN)))))
+    goto NOFROSTMODIFY;
+  if(IF_TRUE(script_lt(T,N(CAS_LTGRASSLAND))))MV_INC(ICYSEACOMBAT,CAUSE_COMBAT_ENTRY);
+  if(IF_TRUE(script_eq(T,N(CAS_LTMOUNTAIN))))MV_INC(ICYMOUNTAINCOMBAT,CAUSE_COMBAT_ENTRY);
+  if(IF_TRUE(script_OR(script_eq(T,N(CAS_LTFOREST)),script_eq(T,N(CAS_LTNATURENODE)))))
+    MV_INC(WINTERFOREST,CAUSE_COMBAT_ENTRY);
+NOFROSTMODIFY:
+  // EnterCombat.CAS!NOFROSTMODIFY!
+  if(IF_TRUE(script_gt(COMBAT_TILE(4),N(0))))MV_INC(CORRUPTTILECOMBAT,CAUSE_COMBAT_ENTRY);
+  if(IF_TRUE(script_eq(C,N(0))))goto NOTTACTICALSIEGE;
+  if(IF_TRUE(script_eq(N(script_ISBUILT(g,ARG(C),CAS_BMOATS)),N(1))))
+    MV_INC(MOATCOMBAT,CAUSE_COMBAT_ENTRY);
+  if(IF_TRUE(script_eq(N(script_ISBUILT(g,ARG(C),CAS_BHILLFORT)),N(1))))
+    MV_INC(HILLFORTCOMBAT,CAUSE_COMBAT_ENTRY);
+  if(IF_TRUE(script_eq(N(script_ISBUILT(g,ARG(C),CAS_BBARAY)),N(1))))
+    MV_INC(BARAYCOMBAT,CAUSE_COMBAT_ENTRY);
+NOTTACTICALSIEGE:
+  // EnterCombat.CAS!NOTTACTICALSIEGE!
+NOTTACTICALCOMBAT:
+  // EnterCombat.CAS!NOTTACTICALCOMBAT!
+  // The storm of a wet climate with no city, from the turn and the combat tile: its tests are
+  // taken as false (the storm's Hurricane is stated by the Hurricane holders, and its Call
+  // Lightning by no control; CLAUDE.md, *Rulings*), so it stores nothing.
+  if(IF_TRUE(script_ne(N(script_CLIMATE(g)),N(CAS_CLIWET))))goto NOWETMODIFY;
+  if(IF_TRUE(script_AND(script_gt(T,N(CAS_LTFOREST)),script_lt(T,N(CAS_LTRIVERSTART)))))
+    goto NOWETMODIFY;
+  if(IF_TRUE(script_gt(C,N(0))))goto NOWETMODIFY;
+NOWETMODIFY:
+  // EnterCombat.CAS!NOWETMODIFY!
+  // Ice Age: Freezing Rain on its holder's side.
+  if(IF_TRUE(N(script_HASGLOBAL(g,ARG(A),CAS_GEICEAGE))))
+    Run_SETCOMBATGLOBAL(g,ARG(A),CAS_CGFREEZINGRAIN,1,1,CAUSE_ICE_AGE);
+  if(IF_TRUE(N(script_HASGLOBAL(g,ARG(D),CAS_GEICEAGE))))
+    Run_SETCOMBATGLOBAL(g,ARG(D),CAS_CGFREEZINGRAIN,1,1,CAUSE_ICE_AGE);
+  // The defender's city: its enchantments' and buildings' combat enchantments. Pestilence's test
+  // reads `EVENTTURN` and `EVENTVAL`, whose arms are not reconstructed (script_EVENTTURN).
+  if(IF_TRUE(script_lt(C,N(1))))goto NOTSIEGE;
+  if(IF_TRUE(script_ne(N(script_CITYOWNER(g,ARG(C))),D)))goto NOTSIEGE;
+  if(IF_TRUE(script_gt(N(script_CITYENCHANT(g,ARG(C),CAS_CEMAGICPERIMETER)),N(-1))))
+    Run_SETCOMBATGLOBAL(g,ARG(D),CAS_CGCOUNTERMAGIC,1,60,CAUSE_MAGIC_PERIMETER);
+  if(IF_TRUE(script_gt(N(script_CITYENCHANT(g,ARG(C),CAS_CECHAOSBLESS)),N(-1))))
+    Run_SETCOMBATGLOBAL(g,ARG(D),CAS_CGWARPREALITY,1,1,CAUSE_CHAOS_BLESSING);
+  if(IF_TRUE(script_gt(N(script_CITYENCHANT(g,ARG(C),CAS_CENECROPOLIS)),N(-1))))
+    Run_SETCOMBATGLOBAL(g,ARG(D),CAS_CGGATEOFHADES,1,1,CAUSE_NECROPOLIS);
+  if(IF_TRUE(script_OR(script_gt(N(script_CITYENCHANT(g,ARG(C),CAS_CEPESTILENCE)),N(-1)),
+       script_AND(script_gt(N(script_EVENTTURN(g,CAS_EVPLAGUE)),N(0)),
+                  script_eq(N(script_EVENTVAL(g,CAS_EVPLAGUE)),C)))))
+    Run_SETCOMBATGLOBAL(g,ARG(D),CAS_CGPLAGUE,1,1,CAUSE_PLAGUE);
+  if(IF_TRUE(script_AND(script_eq(N(script_ISBUILT(g,ARG(C),CAS_BLAVASMELTER)),N(1)),
+       script_ne(N(script_CITYENCHANT(g,ARG(C),CAS_CEWALLOFFIRE)),
+                 N(script_CITYOWNER(g,ARG(C)))))))
+    Run_SETCITYENCHANTOWNER(g,ARG(C),CAS_CEWALLOFFIRE,script_CITYOWNER(g,ARG(C)),
+      CAUSE_LAVA_SMELTER);
+  if(IF_TRUE(script_eq(N(script_ISBUILT(g,ARG(C),CAS_BALTAROFSTORM)),N(1))))
+    Run_SETCOMBATGLOBAL(g,ARG(D),CAS_CGCALLLIGHTNING,1,1,CAUSE_ALTAR_OF_STORM);
+  if(IF_TRUE(script_eq(N(script_ISBUILT(g,ARG(C),CAS_BALTAROFTHESUN)),N(1))))
+    Run_SETCOMBATGLOBAL(g,ARG(D),CAS_CGHIGHPRAYER,1,1,CAUSE_ALTAR_OF_THE_SUN);
+  if(IF_TRUE(script_eq(N(script_ISBUILT(g,ARG(C),CAS_BBASILICA)),N(1))))
+    Run_SETCOMBATGLOBAL(g,ARG(D),CAS_CGTRUELIGHT,1,1,CAUSE_BASILICA);
+NOTSIEGE:
+  // EnterCombat.CAS!NOTSIEGE!
+  // Nodeborne Souls at a node with a neutral defender: the node's combat enchantment by a hash.
+  if(IF_TRUE(script_eq(N(script_SCORINGOPTION(g,CAS_SNODEBORNESOULS)),N(0))))goto NODEISSOULESS;
+  if(IF_TRUE(script_OR(script_eq(NODE,N(0)),script_lt(D,N(CAS_NEUTRALPLAYERID)))))
+    goto NODEISSOULESS;
+  // The hash, EnterCombat.CAS!NODEISSOULESS!-53 "IF (T<>LTChaosNode) THEN { GOTO" onward.
+  NOT_PORTED("EnterCombat.CAS's Nodeborne Souls combat enchantment, a hash no control states");
+NODEISSOULESS:{
+  // EnterCombat.CAS!NODEISSOULESS!
+  // The units on the combat tile: the in-combat marker, Gods Play Dices, the spell recharge,
+  // Great Unbinding, and the strategic defender's and the strategic attacker's own blocks.
+  ScriptNum NEUTRALUNITINSTACK=N(0);
+  const int64_t P=script_COMBATP(g),X=script_COMBATX(g),Y=script_COMBATY(g);
+  ScriptNum Nv=N(1);
+  const ScriptNum last=N(script_NOFUNITSONTILE(g,P,X,Y));
+  do{
+    const int64_t u=script_UNITONTILE(g,P,X,Y,ARG(Nv));
+    const ScriptNum W=GS(u,CAS_SOWNER,0);
+    const ScriptNum OPPONENT=script_sub(script_add(A,D),W);
+    if(IF_TRUE(script_eq(W,N(CAS_NEUTRALPLAYERID))))
+      NEUTRALUNITINSTACK=script_add(NEUTRALUNITINSTACK,N(1));
+    Run_SETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCINCOMBAT,1,1,CAUSE_IN_COMBAT_MARKER);
+    // Gods Play Dices: a dice flag by a hash, which no ported control states.
+    if(IF_TRUE(script_eq(N(script_SCORINGOPTION(g,CAS_SGODSPLAYDICES)),N(0))))
+      goto GODSARENOTGAMBLERS;
+    NOT_PORTED("EnterCombat.CAS's Gods Play Dices flag, a hash no ported control states");
+GODSARENOTGAMBLERS:
+    // EnterCombat.CAS!GODSARENOTGAMBLERS!
+    // The tactical first turn: an empty recharge counter starts at the spell's recharge.
+    if(IF_TRUE(script_eq(MV(TACTICALCOMBAT),N(0))))goto NOTTACTICALFIRSTTURN;
+    if(IF_TRUE(script_AND(script_eq(GS(u,CAS_SRECHARGECOUNTER,0),N(0)),
+                          script_gt(GS(u,CAS_SSPELLRECHARGE,0),N(0)))))
+      SETSTAT(u,CAS_SRECHARGECOUNTER,1,GS(u,CAS_SSPELLRECHARGE,0),CAUSE_SPELL_RECHARGE);
+NOTTACTICALFIRSTTURN:
+    // EnterCombat.CAS!NOTTACTICALFIRSTTURN!
+    // The opponent's Great Unbinding: a Fantastic unit's Confusion, which is taken as not drawn
+    // (CLAUDE.md, *Rulings*): `IF (RE<CONFUSE)` is false, and CONFUSE and RE store nothing.
+    if(IF_TRUE(script_eq(N(script_HASGLOBAL(g,ARG(OPPONENT),CAS_GEGREATUNBINDING)),N(0))))
+      goto NOGREATUNBINDING;
+    if(IF_TRUE(script_eq(N(script_FANTASTIC(g,u)),N(0))))goto NOGREATUNBINDING;
+    if(IF_TRUE(script_gt(GS(u,CAS_AMAGICIMMUNITY,0),N(0))))goto NOGREATUNBINDING;
+NOGREATUNBINDING:
+    // EnterCombat.CAS!NOGREATUNBINDING!
+    // The strategic combat's Death Reckoning, which the tactical combat skips.
+    if(IF_TRUE(script_gt(MV(TACTICALCOMBAT),N(0))))goto NOTSTRATEGICCOMBAT;
+    HALT("EnterCombat_CAS: the strategic combat's Death Reckoning is reached, which the "
+      "tactical-combat Ruling excludes.");
+NOTSTRATEGICCOMBAT:
+    // EnterCombat.CAS!NOTSTRATEGICCOMBAT!
+    if(IF_TRUE(script_ne(W,D)))goto NOTDEFENDERONLY;
+    // The strategic defender's unit: Create Power above 10 or Destiny prevents the sneak attack.
+    if(IF_TRUE(script_gt(GS(u,CAS_SCREATEPOWER,1),N(10))))SA=N(0);
+    if(IF_TRUE(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCDESTINY,0)),N(0))))SA=N(0);
+    // The attacker's Time Stop: Stasis, which is taken as not drawn (CLAUDE.md, *Rulings*):
+    // `IF (RE<STOP)` is false, and STOP and RE store nothing.
+    if(IF_TRUE(script_eq(N(script_HASGLOBAL(g,ARG(A),CAS_GETIMESTOP)),N(0))))goto NOTIMESTOP;
+NOTIMESTOP:
+    // EnterCombat.CAS!NOTIMESTOP!
+    // Defending a walled city, a unit with no spell charges gains Disrupt, one charge.
+    if(IF_TRUE(script_eq(C,N(0))))goto NOTCITYDEFEND;
+    if(IF_TRUE(script_eq(N(script_ISBUILT(g,ARG(C),CAS_BCITYWALLS)),N(0))))goto NOTMANTHEWALL;
+    if(IF_TRUE(script_eq(GS(u,CAS_SSPELLCHARGES,0),N(0)))){
+      SETSTAT(u,CAS_SSPELLABILITY,1,N(82),CAUSE_DISRUPT_WALLS);
+      SETSTAT(u,CAS_SSPELLCHARGES,0,N(1),CAUSE_DISRUPT_WALLS);
+    }
+NOTMANTHEWALL:
+    // EnterCombat.CAS!NOTMANTHEWALL!
+NOTCITYDEFEND:
+    // EnterCombat.CAS!NOTCITYDEFEND!
+    goto ENDOFUNIT;
+NOTDEFENDERONLY:
+    // EnterCombat.CAS!NOTDEFENDERONLY!
+    // Attacking a city: the Witches' Convent's and the Altar of the Moon's curses by a hash, which
+    // no control states.
+    if(IF_TRUE(script_eq(C,N(0))))goto NOTCITYATTACK;
+    if(IF_TRUE(script_eq(N(script_ISBUILT(g,ARG(C),CAS_BWITCHESCONVENT)),N(0))))
+      goto NOTCURSEDBYWITCH;
+    if(IF_TRUE(script_gt(GS(u,CAS_AMAGICIMMUNITY,0),N(0))))goto NOTCURSEDBYWITCH;
+    NOT_PORTED("EnterCombat.CAS's Witches' Convent curse, a hash no control states");
+NOTCURSEDBYWITCH:
+    // EnterCombat.CAS!NOTCURSEDBYWITCH!
+    if(IF_TRUE(script_eq(N(script_ISBUILT(g,ARG(C),CAS_BALTAROFTHEMOON)),N(0))))
+      goto NOTCURSEDBYMOON;
+    NOT_PORTED("EnterCombat.CAS's Altar of the Moon curse, a hash no control states");
+NOTCURSEDBYMOON:
+    // EnterCombat.CAS!NOTCURSEDBYMOON!
+NOTCITYATTACK:
+    // EnterCombat.CAS!NOTCITYATTACK!
+ENDOFUNIT:
+    // EnterCombat.CAS!ENDOFUNIT!
+    ;
+  }while(script_NEXT(&Nv,last,N(1)));
+  // A neutral defender with no neutral unit on the tile: its lair's units are buffed again.
+  if(IF_TRUE(script_lt(D,N(CAS_NEUTRALPLAYERID))))goto NONEUTRALREAPPLY;
+  if(IF_TRUE(script_gt(NEUTRALUNITINSTACK,N(0))))goto NONEUTRALREAPPLY;
+  // EnterCombat.CAS!ENDOFUNIT!+8 "FOR U=1 TO MAXUNIT();" to EnterCombat.CAS!NOTNEUTRALLAIR!.
+  NOT_PORTED("EnterCombat.CAS's neutral lair re-buff");
+}
+NONEUTRALREAPPLY:
+  // EnterCombat.CAS!NONEUTRALREAPPLY!
+  if(sa_other&&IF_TRUE(script_ne(SA,N(0))))
+    SUPPORT_GAP("EnterCombat.CAS's sneak attack reads the strategic attacker's Tactician retort, "
+      "the other card's wizard's, which the strategic defender's preparation does not state.");
+  if(IF_TRUE(script_eq(SA,N(0))))MASTERVARSET(SNEAKATTACK,0,CAUSE_COMBAT_ENTRY);
+  else MASTERVARSET(SNEAKATTACK,1,CAUSE_COMBAT_ENTRY);
+}
+
+// `HASCOMBATGLOBAL(w, e, i)` read as a script `IF` compares it: above 0, and equal to 0.
+#define CG_HELD(w,e,i) script_gt(script_HASCOMBATGLOBAL(g,ARG(w),(e),(i)),N(0))
+#define CG_NONE(w,e,i) script_eq(script_HASCOMBATGLOBAL(g,ARG(w),(e),(i)),N(0))
+
+// `CombatEndTurn.CAS`, which each `CombatEndTurn` runs before its reset of the side whose
+// half-turn starts (`SetScriptNumVar('ACTIVEPLAYER', …)` $005BBAB1, `RunScript` $005BBABF), with
+// Activeplayer the player whose half-turn starts. Each label is a C label of the same name, the
+// target of the script's `GOTO`s. Its `DEALCOMBATDAMAGE` and `COMBATHEAL` are taken as not executed
+// and each of its `RND` draws to store nothing (CLAUDE.md, *Rulings*): a block whose only stores are
+// those is kept as its labels, and its arguments, which store nothing, are not evaluated. The
+// face a draw is answered with, where its value is read again, is the one that stores nothing
+// (`CET_DRAWS`, tools/caster_oracle.py). Its other stores run. The unit loop visits units 1 to
+// `MAXUNIT()`, the other card's slot dead.
+static void CombatEndTurn_CAS(CasterEngineState *g,int64_t ACTIVEPLAYER){
+  ROUTINE();
+  const ScriptNum Activeplayer=N(ACTIVEPLAYER);
+  const ScriptNum A=N(script_ATTACKER(g));
+  const ScriptNum D=N(script_DEFENDER(g));
+  ScriptNum POXBEARERA=N(0),POXBEARERD=N(0);
+  MV_INC(COMBATTURN,CAUSE_COMBAT_TURN);
+  if(IF_TRUE(script_eq(Activeplayer,D)))MASTERVARSET(COMBATACTIVESIDE,1,CAUSE_COMBAT_TURN);
+  else MASTERVARSET(COMBATACTIVESIDE,2,CAUSE_COMBAT_TURN);
+  const ScriptNum LT=COMBAT_TILE(0);
+  ScriptNum Uv=N(1);
+  const ScriptNum last=N(script_MAXUNIT(g));
+  do{
+    const int64_t u=ARG(Uv);
+    const ScriptNum W=GS(u,CAS_SOWNER,0);
+    if(IF_TRUE(script_eq(N(script_INCOMBAT(g,u)),N(0))))goto JUMPOVERTHIS;
+    // CombatEndTurn.CAS~"MAZELUCK=RND(4);": the Fairy Maze's draw, read by the maze's clear,
+    // `IF (MAZELUCK=3)`, and its set, `IF (MAZELUCK>0) THEN { GOTO`; face 1 makes neither store.
+    const ScriptNum MAZELUCK=N(1);
+    if(IF_TRUE(script_eq(N(script_ALIVE(g,u)),N(0))))goto JUMPOVERTHIS;
+    // The Poxbearers count of each side.
+    if(IF_TRUE(script_eq(GS(u,CAS_STYPEID,1),N(358)))){
+      if(IF_TRUE(script_eq(W,A)))POXBEARERA=script_add(POXBEARERA,N(1));
+      else POXBEARERD=script_add(POXBEARERD,N(1));
+    }
+    // A mechanic's repair of its side's damaged mechanical units: `COMBATHEAL`, not executed.
+    if(IF_TRUE(script_AND(script_ne(GS(u,CAS_STYPEID,1),N(357)),
+         script_AND(script_ne(GS(u,CAS_STYPEID,1),N(363)),
+                    script_lt(N(script_GETHEAB(g,u,CAS_HAMECHANICALMASTER)),N(1))))))
+      goto CANNOTREPAIR;
+CANNOTREPAIR:
+    // CombatEndTurn.CAS!CANNOTREPAIR!
+    if(IF_TRUE(script_ne(W,Activeplayer)))goto MYTURNEND;
+    // At the start of the unit's half-turn. Military Drilling's damage control: `COMBATHEAL`,
+    // not executed.
+    if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STMILITARYDRILLING)),N(2))))
+      goto NODAMAGECONTROL;
+NODAMAGECONTROL:
+    // CombatEndTurn.CAS!NODAMAGECONTROL!
+    // Tabula Rasa: each combat enchantment of the side cleared on a draw of 0, which stores
+    // nothing; a set enchantment ends once one of its parts is gone.
+    if(IF_TRUE(CG_NONE(W,CAS_CGTABULARASA,1)))goto NOTABULARASA;
+    if(IF_TRUE(CG_HELD(W,CAS_CGFORCEOFNATURE,2))){
+      if(IF_TRUE(script_OR(CG_NONE(W,CAS_CGCALLLIGHTNING,2),script_OR(CG_NONE(W,CAS_CGENTANGLE,2),
+           script_OR(CG_NONE(W,CAS_CGFREEZINGRAIN,2),CG_NONE(W,CAS_CGHURRICANE,2))))))
+        Run_SETCOMBATGLOBAL(g,ARG(W),CAS_CGFORCEOFNATURE,2,0,CAUSE_TABULA_RASA);
+    }
+    if(IF_TRUE(CG_HELD(W,CAS_CGMYSTERYOFSORCERY,2))){
+      if(IF_TRUE(script_OR(CG_NONE(W,CAS_CGBLUR,2),script_OR(CG_NONE(W,CAS_CGMASSINVISIBILITY,2),
+           script_OR(CG_NONE(W,CAS_CGCOUNTERMAGIC,2),script_OR(CG_NONE(W,CAS_CGAETHERSURGE,2),
+             CG_NONE(W,CAS_CGTEMPORALTWIST,2)))))))
+        Run_SETCOMBATGLOBAL(g,ARG(W),CAS_CGMYSTERYOFSORCERY,2,0,CAUSE_TABULA_RASA);
+    }
+    if(IF_TRUE(CG_HELD(W,CAS_CGCONDUITOFCHAOS,2))){
+      if(IF_TRUE(script_OR(CG_NONE(W,CAS_CGBLAZINGMARCH,2),script_OR(CG_NONE(W,CAS_CGWARPREALITY,2),
+           script_OR(CG_NONE(W,CAS_CGBREAKTHROUGH,2),CG_NONE(W,CAS_CGBEATOFSWIFTNESS,2))))))
+        Run_SETCOMBATGLOBAL(g,ARG(W),CAS_CGCONDUITOFCHAOS,2,0,CAUSE_TABULA_RASA);
+    }
+    if(IF_TRUE(CG_HELD(W,CAS_CGDAYOFLIFE,2))){
+      if(IF_TRUE(script_OR(CG_NONE(W,CAS_CGPRAYER,2),script_OR(CG_NONE(W,CAS_CGSUPREMELIGHT,2),
+           script_OR(CG_NONE(W,CAS_CGHIGHPRAYER,2),script_OR(CG_NONE(W,CAS_CGTRUELIGHT,2),
+             CG_NONE(W,CAS_CGEYEOFHEAVEN,2)))))))
+        Run_SETCOMBATGLOBAL(g,ARG(W),CAS_CGDAYOFLIFE,2,0,CAUSE_TABULA_RASA);
+    }
+    // The condition `HASCOMBATGLOBAL(W,CGNightOfDeath,2)>0)` has a surplus `)`, ignored
+    // (CLAUDE.md, *Rulings*: a `.CAS` `IF` whose brackets do not balance).
+    if(IF_TRUE(CG_HELD(W,CAS_CGNIGHTOFDEATH,2))){
+      if(IF_TRUE(script_OR(CG_NONE(W,CAS_CGDARKNESS,2),script_OR(CG_NONE(W,CAS_CGMANALEAK,2),
+           script_OR(CG_NONE(W,CAS_CGTERROR,2),script_OR(CG_NONE(W,CAS_CGGATEOFHADES,2),
+             CG_NONE(W,CAS_CGBLACKPRAYER,2)))))))
+        Run_SETCOMBATGLOBAL(g,ARG(W),CAS_CGNIGHTOFDEATH,2,0,CAUSE_TABULA_RASA);
+    }
+NOTABULARASA:
+    // CombatEndTurn.CAS!NOTABULARASA!
+    // The trap's countdown: the test skips a Trapped unit, so every other unit's counter falls
+    // and its Trapped flag is cleared once it is below 1. The condition `((GETSTAT(U,SEnabler,1)<1)`
+    // lacks a `)`, supplied before `THEN` (CLAUDE.md, *Rulings*).
+    if(IF_TRUE(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCTRAPPED,1)),N(0))))goto NOTINTRAP;
+    SETSTAT(u,CAS_SENABLER,1,script_sub(GS(u,CAS_SENABLER,1),N(1)),CAUSE_TRAP_COUNTDOWN);
+    if(IF_TRUE(script_lt(GS(u,CAS_SENABLER,1),N(1))))
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCTRAPPED,1,0,CAUSE_TRAP_COUNTDOWN);
+NOTINTRAP:
+    // CombatEndTurn.CAS!NOTINTRAP!
+    // The Fairy Maze ends for a Forester or a flying unit, or on a draw of 3.
+    if(IF_TRUE(script_eq(N(script_GETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCFAIRYMAZE,1)),N(0))))
+      goto NOTINMAZE;
+    if(IF_TRUE(script_OR(script_eq(MAZELUCK,N(3)),script_OR(script_gt(GS(u,CAS_AFORESTER,0),N(0)),
+                                                      script_gt(GS(u,CAS_AFLYING,0),N(0))))))
+      Run_SETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCFAIRYMAZE,1,0,CAUSE_FAIRY_MAZE);
+NOTINMAZE:{
+    // CombatEndTurn.CAS!NOTINMAZE!
+    // A Water Elemental (type 158) or type 285 on a wet square regains ammunition, by the square
+    // and the combat tile; its `COMBATHEAL`s are not executed.
+    if(IF_TRUE(script_AND(script_ne(GS(u,CAS_STYPEID,1),N(158)),
+                          script_ne(GS(u,CAS_STYPEID,1),N(285)))))
+      goto NOTWATERELEMENTAL;
+    const ScriptNum CT=N(script_unit_square(g,u));
+    if(IF_TRUE(script_AND(script_ne(CT,N(CAS_CTSEA)),script_AND(script_ne(CT,N(CAS_CTFLOATING)),
+         script_AND(script_ne(CT,N(CAS_CTICE)),script_ne(CT,N(CAS_CTSWAMP)))))))
+      goto NOTWATERELEMENTAL;
+    if(IF_TRUE(script_eq(CT,N(CAS_CTSEA)))){
+      if(IF_TRUE(script_lt(LT,N(CAS_LTGRASSLAND)))){
+        if(IF_TRUE(script_lt(GS(u,CAS_SAMMO,1),N(3))))
+          SETSTAT(u,CAS_SAMMO,1,script_add(GS(u,CAS_SAMMO,1),N(2)),CAUSE_WATER_ELEMENTAL);
+        else SETSTAT(u,CAS_SAMMO,1,N(4),CAUSE_WATER_ELEMENTAL);
+      }else if(IF_TRUE(script_lt(GS(u,CAS_SAMMO,1),N(4))))
+        SETSTAT(u,CAS_SAMMO,1,script_add(GS(u,CAS_SAMMO,1),N(1)),CAUSE_WATER_ELEMENTAL);
+      goto NOTWATERELEMENTAL;
+    }
+    if(IF_TRUE(script_eq(CT,N(CAS_CTFLOATING)))){
+      if(IF_TRUE(script_lt(LT,N(CAS_LTGRASSLAND)))){
+        if(IF_TRUE(script_lt(GS(u,CAS_SAMMO,1),N(4))))
+          SETSTAT(u,CAS_SAMMO,1,script_add(GS(u,CAS_SAMMO,1),N(1)),CAUSE_WATER_ELEMENTAL);
+      }
+      goto NOTWATERELEMENTAL;
+    }
+    if(IF_TRUE(script_eq(CT,N(CAS_CTICE)))){
+      if(IF_TRUE(script_OR(script_lt(LT,N(CAS_LTGRASSLAND)),script_OR(script_eq(LT,N(CAS_LTTUNDRA)),
+           script_OR(script_eq(LT,N(CAS_LTRIVER)),script_eq(LT,N(CAS_LTRIVERSTART))))))){
+        if(IF_TRUE(script_lt(GS(u,CAS_SAMMO,1),N(4))))
+          SETSTAT(u,CAS_SAMMO,1,script_add(GS(u,CAS_SAMMO,1),N(1)),CAUSE_WATER_ELEMENTAL);
+      }
+      goto NOTWATERELEMENTAL;
+    }
+    if(IF_TRUE(script_eq(CT,N(CAS_CTSWAMP)))){
+      if(IF_TRUE(script_OR(script_eq(LT,N(CAS_LTSWAMP)),script_OR(script_eq(LT,N(CAS_LTRIVER)),
+           script_OR(script_eq(LT,N(CAS_LTSORCERYNODE)),script_eq(LT,N(CAS_LTRIVERSTART))))))){
+        if(IF_TRUE(script_lt(GS(u,CAS_SAMMO,1),N(4))))
+          SETSTAT(u,CAS_SAMMO,1,script_add(GS(u,CAS_SAMMO,1),N(1)),CAUSE_WATER_ELEMENTAL);
+      }
+      goto NOTWATERELEMENTAL;
+    }
+}
+NOTWATERELEMENTAL:{
+    // CombatEndTurn.CAS!NOTWATERELEMENTAL!
+    // A spell ability's recharge: the counter counts down to a charge, up to the spell's charges.
+    if(IF_TRUE(script_eq(GS(u,CAS_SSPELLABILITY,0),N(0))))goto NORECHARGE;
+    const ScriptNum MAXCHARGE=GS(u,CAS_SSPELLCHARGES,0);
+    const ScriptNum CHARGELEFT=GS(u,CAS_SCHARGESLEFT,1);
+    const ScriptNum RECHARGEPOOL=GS(u,CAS_SSPELLRECHARGE,0);
+    const ScriptNum COUNTER=GS(u,CAS_SRECHARGECOUNTER,1);
+    if(IF_TRUE(script_lt(RECHARGEPOOL,N(1))))goto NORECHARGE;
+    if(IF_TRUE(script_lt(MAXCHARGE,script_add(CHARGELEFT,N(1))))){
+      if(IF_TRUE(script_ne(COUNTER,RECHARGEPOOL)))
+        SETSTAT(u,CAS_SRECHARGECOUNTER,1,RECHARGEPOOL,CAUSE_SPELL_RECHARGE);
+      if(IF_TRUE(script_lt(MAXCHARGE,CHARGELEFT)))
+        SETSTAT(u,CAS_SCHARGESLEFT,1,MAXCHARGE,CAUSE_SPELL_RECHARGE);
+    }else{
+      if(IF_TRUE(script_gt(COUNTER,N(0))))
+        SETSTAT(u,CAS_SRECHARGECOUNTER,1,script_sub(COUNTER,N(1)),CAUSE_SPELL_RECHARGE);
+      if(IF_TRUE(script_lt(COUNTER,N(1)))){
+        SETSTAT(u,CAS_SRECHARGECOUNTER,1,RECHARGEPOOL,CAUSE_SPELL_RECHARGE);
+        SETSTAT(u,CAS_SCHARGESLEFT,1,script_add(CHARGELEFT,N(1)),CAUSE_SPELL_RECHARGE);
+      }
+    }
+}
+NORECHARGE:
+    // CombatEndTurn.CAS!NORECHARGE!
+    // Aether Surge: 5 mana, up to the unit's maximum.
+    if(IF_TRUE(CG_NONE(W,CAS_CGAETHERSURGE,1)))goto NOAETHERSURGE;
+    if(IF_TRUE(script_lt(GS(u,CAS_SMAXMP,0),N(1))))goto NOAETHERSURGE;
+    if(IF_TRUE(script_lt(GS(u,CAS_SMP,0),script_sub(GS(u,CAS_SMAXMP,0),N(5)))))
+      SETSTAT(u,CAS_SMP,1,script_add(GS(u,CAS_SMP,0),N(5)),CAUSE_AETHER_SURGE);
+    else SETSTAT(u,CAS_SMP,1,GS(u,CAS_SMAXMP,0),CAUSE_AETHER_SURGE);
+NOAETHERSURGE:
+    // CombatEndTurn.CAS!NOAETHERSURGE!
+    goto JUMPOVERTHIS;
+MYTURNEND:
+    // CombatEndTurn.CAS!MYTURNEND!
+    // At the end of the unit's half-turn. The deadly smog and the lava, on a floating square of a
+    // volcano or chaos node: `DEALCOMBATDAMAGE` and draws only, to CombatEndTurn.CAS!NOTDEATHSMOG!.
+    // The Fairy Maze, on a forest or pine square of an uncorrupted nature node: its set is made only
+    // under `MAZELUCK` 0, to CombatEndTurn.CAS!NOTFAIRYMAZE!. The trap, on a trap square (CTTrap and
+    // above), which no card states.
+    if(IF_TRUE(script_ge(N(script_unit_square(g,u)),N(CAS_CTTRAP))))
+      HALT("CombatEndTurn_CAS: the unit stands on a trap square, which no card states.");
+    // CombatEndTurn.CAS!NOTTRAPTILE!: the corruption, `DEALCOMBATDAMAGE` and a draw only, to
+    // CombatEndTurn.CAS!NOCORRUPTIONCOMBAT!.
+    // Freezing Rain: its damage is not dealt; its freeze is a draw, which leaves the unit's Frozen
+    // as it stands (FREEZE, the flag's value), and a Non-Corporeal or Immolation unit is unfrozen.
+    if(IF_TRUE(CG_NONE(Activeplayer,CAS_CGFREEZINGRAIN,1)))goto NOFREEZINGRAIN;
+    if(IF_TRUE(script_gt(GS(u,CAS_ACOLDIMMUNITY,0),N(0))))goto NOFREEZINGRAIN;
+    if(IF_TRUE(script_AND(script_eq(GS(u,CAS_ANONCORPOREAL,0),N(0)),
+         script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCIMMOLATION,0)),N(0)))))
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCFROZEN,1,script_GETENCHANTMENTFLAG(g,u,CAS_ENCFROZEN,1),
+        CAUSE_FREEZING_RAIN);
+    else Run_SETENCHANTMENTFLAG(g,u,CAS_ENCFROZEN,1,0,CAUSE_FREEZING_RAIN);
+NOFREEZINGRAIN:
+    // CombatEndTurn.CAS!NOFREEZINGRAIN!
+    // Death Reckoning: its damage is not dealt, and its Soul Flay or Weakness is a draw.
+NODEATHRECKONING:
+    // CombatEndTurn.CAS!NODEATHRECKONING!
+JUMPOVERTHIS:
+    // CombatEndTurn.CAS!JUMPOVERTHIS!
+    ;
+  }while(script_NEXT(&Uv,last,N(1)));
+  // Goblin Pox on each side exactly while it has a Poxbearers unit in the combat.
+  if(IF_TRUE(script_eq(POXBEARERA,N(0)))){
+    if(IF_TRUE(CG_HELD(A,CAS_CGGOBLINPOX,1)))
+      Run_SETCOMBATGLOBAL(g,ARG(A),CAS_CGGOBLINPOX,1,0,CAUSE_GOBLIN_POX);
+  }else if(IF_TRUE(CG_NONE(A,CAS_CGGOBLINPOX,1)))
+    Run_SETCOMBATGLOBAL(g,ARG(A),CAS_CGGOBLINPOX,1,1,CAUSE_GOBLIN_POX);
+  if(IF_TRUE(script_eq(POXBEARERD,N(0)))){
+    if(IF_TRUE(CG_HELD(D,CAS_CGGOBLINPOX,1)))
+      Run_SETCOMBATGLOBAL(g,ARG(D),CAS_CGGOBLINPOX,1,0,CAUSE_GOBLIN_POX);
+  }else if(IF_TRUE(CG_NONE(D,CAS_CGGOBLINPOX,1)))
+    Run_SETCOMBATGLOBAL(g,ARG(D),CAS_CGGOBLINPOX,1,1,CAUSE_GOBLIN_POX);
+  // The terrain distortion of an uncorrupted sorcery node: (1, 12) becomes sea; the swamp, grass
+  // and centre squares change on draws, which store nothing, so their reads are not made.
+  if(IF_TRUE(script_ne(LT,N(CAS_LTSORCERYNODE))))goto NOTSORCERYNODE;
+  if(IF_TRUE(script_gt(COMBAT_TILE(4),N(0))))goto NOTSORCERYNODE;
+  if(IF_TRUE(script_ne(N(script_GETTERRAIN(g,1,12,0)),N(CAS_CTSEA))))
+    Run_SETTERRAIN(g,1,12,0,CAS_CTSEA,CAUSE_SORCERY_NODE);
+NOTSORCERYNODE:
+  // CombatEndTurn.CAS!NOTSORCERYNODE!
+  return;
+}
+#undef CG_NONE
+#undef CG_HELD
+#undef COMBAT_TILE
+#undef MV_INC
+#undef MV
+
 #undef LOWER_BY
 #undef RAISE_BY
 #undef RAISE
@@ -3042,12 +3535,6 @@ NOMECHUPGRADE:
 #undef IF_TRUE
 #undef ARG
 #undef N
-
-
-// `EnterCombat.CAS` (`CombatInitialize`, $00594FD8) and `CombatEndTurn.CAS` (`CombatEndTurn`,
-// $005BBABF), with ACTIVEPLAYER the player whose turn starts: not ported.
-static void EnterCombat_CAS(CasterEngineState *g){(void)g;}
-static void CombatEndTurn_CAS(CasterEngineState *g,int64_t ACTIVEPLAYER){(void)g;(void)ACTIVEPLAYER;}
 
 // `CoSpell.CAS`, `OLSpell.CAS` and `SpellMysticSurge.CAS`, which only a request reaches.
 static void CoSpell_CAS(CasterEngineState *g){

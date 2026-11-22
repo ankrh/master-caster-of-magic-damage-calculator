@@ -28,7 +28,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F465.a.2** | Lord Liberator's inputs, once the user decides how its cross-card reads are stated. Category: faithfulness. |
-| 2 | **F465.d** | Warlord `EnterCombat.CAS` and `CombatEndTurn.CAS`. Category: faithfulness. |
+| 2 | **F465.d** | Warlord `EnterCombat.CAS`'s hashed outcomes, its siege block and its sneak attack. Category: faithfulness. |
 | 3 | **F466.a.1** | Warlord overland requests and `OLSpell.CAS`'s non-summon blocks. Category: faithfulness. |
 | 4 | **F465.c** | Warlord `CreateUnit.CAS`'s Chaos' Blessing Chaos Channel. Category: faithfulness. |
 | 5 | **F931** | Warlord `OverlandEndTurn.CAS`'s Obsolescence Rearmament pass as a card control. Category: faithfulness. |
@@ -107,16 +107,22 @@ is absent) halts NOT_PORTED, so the `creationChaosBlessing` row is unported. Nee
 `APPLYCHAOSCHANNEL` arm (F466.a.1's Chaos Channels) and the user's decision how the channel's
 drawn outcome is stated.
 
-**F465.d — `EnterCombat.CAS` and `CombatEndTurn.CAS`.** Items: `EnterCombat.CAS`:527
-writes `EncLandLink` under `IF (BUFF=1)` (F295), in the neutral-lair re-buff that runs only for
-`D>=NeutralPlayerID` (`EnterCombat.CAS`:464), which a neutral card B reaches.
-Add the controls stating the neutral options' drawn outcomes (Nodeborne Souls' and Cosmic
-Chessboard's hashed buffs; CLAUDE.md, *Rulings*), as `EnterCombat.CAS` defines them (user,
-2026-11-21).
-The port's `CombatEndTurn_CAS` follows the oracle's conventions for `CombatEndTurn.CAS`
-(`tools/caster_oracle.py`, *Warlord scripts*), and the compare's mapping states the oracle's
-`"hashes"` from the Gods Play Dices control, the neutral options' drawn outcomes and the city
-curses' outcomes, and `"game"` `options[k]` for the scoring options.
+**F465.d — `EnterCombat.CAS`'s hashed outcomes.** `EnterCombat_CAS` and `CombatEndTurn_CAS`
+(`native/caster/scripts_warlord.c`) port both scripts; each hashed outcome no control states halts
+NOT_PORTED where it is reached. Remaining:
+- The Gods Play Dices option (`SGodsPlayDices`) and the card's dice flag (`godsPlayDicesFlag`) as
+  ported controls, the flag refused without the option (CLAUDE.md, *Rulings*), and the compare's
+  mapping of them onto the oracle's `"game"` `options[36]` and `"hashes"` `dice`.
+- With a neutral side: the controls stating the neutral options' drawn outcomes (Nodeborne Souls'
+  and Cosmic Chessboard's hashed buffs, as `EnterCombat.CAS` defines them; user, 2026-11-21), the
+  lair re-buff (`EnterCombat.CAS!ENDOFUNIT!+4 "IF (D<NeutralPlayerID) THEN { GOTO"` onward, whose
+  `IF (BUFF=1)` writes `EncLandLink`, F295) and the lair Great Unbinding `ShowErrorText` Ruling.
+- The Witches' Convent and Altar of the Moon curses' outcomes, once a control states those
+  combat-city buildings.
+- Blocked on the `EVENTTURN` and `EVENTVAL` arms, not reconstructed: the siege block, reached in
+  every combat at the strategic defender's city.
+- Blocked on a decision: the sneak attack's read of the strategic attacker's Tactician in the
+  strategic defender's preparation, a support gap unless the defender's own side decides it.
 
 ### F466 — Warlord requests
 

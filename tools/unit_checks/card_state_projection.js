@@ -373,11 +373,14 @@ function runCasterTranslationChecks(ctx) {
 // Warlord's preparation, which the page does not publish: a bare roster card is prepared headlessly
 // by Warlord's own module build from Warlord's own templates, through `RecalculateUnits`' script
 // hooks, which Warlord's `MODDING.INI` enables; the page serves the version as one that executes
-// nothing.
+// nothing. The defender's wizard holds Tactician, so that `EnterCombat.CAS`'s sneak attack does
+// not read the other card's wizard in its preparation (EnterCombat_CAS,
+// native/caster/scripts_warlord.c).
 function runCasterWarlordChecks(read) {
   const version = 'com2_warlord_1.5.12.9';
   const states = read('presetToCardState')('casterWarlordBare',
-    { version, aUnitName: 'Berserkers', bUnitName: 'Berserkers' });
+    { version, aUnitName: 'Berserkers', bUnitName: 'Berserkers',
+      b: { abilities: { tactician: true } } });
   const prepared = read('casterPrepareCards')(states.a, states.b, states.globals);
   assertEqual(JSON.stringify([prepared.a.supported, prepared.b.supported]), '[true,true]',
     'a bare Warlord roster card is prepared headlessly');
