@@ -42,7 +42,7 @@ from the CoM2 base.
 | `CracksCallEffectScript` (default) → `SpellCracksCall.CAS` | `CombatSpellEffect`'s Cracks Call body, `$005CB75D`, `$005CB76B` (`F856.3.evidence.md`:12, :201) | Only through a Cracks Call request on a unit; whether one is offered is F919's |
 | `EffectiveCastingCost` → `CCost.CAS` | `EffectiveCastingCost` `$005C2B60..$005C2D40` (its `RunScript` address not located), from `InitializeCombatSpellcasting` `$005CC4F7` (`F856.5.evidence.md`:78) and `CanAffordCombatSpell` (`F853.2.evidence.md`:128) | Runs on a combat cast, but writes no record: its statements are assignments, `IF` and `FOR` only; its result feeds the mana and skill debit and the cost test, which the Rulings take as passing |
 | `FortLig` → `FortLig.CAS` (CoM2 base) | `CETProcess` phase 4, `$005BD659..$005BD662` (`F459.10.evidence.md`:306) | Off: it computes the fortress lightning's strength only; the lightning does not fire before the click (`native/caster/combat_start.c`:606–617) |
-| `EndOfCombat` → `EndofCombat.CAS` | `Combatend` `$005B4F52` (`F867.2.evidence.md`:210–219) | Off: end of combat. Its unit writes are `ANoHealing`, `EncFrozen`, `EncInCombat`, `EncTrapped`, `SEnabler`, `SRechargeCounter`, `SSpellAbility`, `SSpellCharges` (`EndofCombat.CAS!NOTROT!-3 "SETSTAT(U,ANoHealing,1,0);"`, `EndofCombat.CAS!NOTFROZEN!-4..-2 "SETENCHANTMENTFLAG(U,EncFrozen,1,0);" "SETCOMBATENCHANTMENTFLAG(U,EncFrozen,1,0);"`); no `EncUndead` or `EncAnimated` write, so the earlier-combat conversions (F466.c) get nothing from it |
+| `EndOfCombat` → `EndofCombat.CAS` | `Combatend` `$005B4F52` (`F867.2.evidence.md`:210–219) | Off: end of combat. Its unit writes are `ANoHealing`, `EncFrozen`, `EncInCombat`, `EncTrapped`, `SEnabler`, `SRechargeCounter`, `SSpellAbility`, `SSpellCharges` (`EndofCombat.CAS!NOTROT!-3 "SETSTAT(U,ANoHealing,1,0);"`, `EndofCombat.CAS!NOTFROZEN!-4..-2 "SETENCHANTMENTFLAG(U,EncFrozen,1,0);" "SETCOMBATENCHANTMENTFLAG(U,EncFrozen,1,0);"`); no `EncUndead` or `EncAnimated` write, so the earlier-combat conversions get nothing from it |
 | `System` → `MASTER.CAS` | `RunMaster` `$00582D60` at startup (`F854.3d.evidence.md` T4); its caller not located | Startup: defines the constants and master variables every script reads (§4) |
 | `EnterGame` → `EnterGame.CAS` | not located | Off: new game or load. Writes master variables the path reads (below) |
 | `OverlandEndTurn` → `OverlandEndTurn.CAS` | not located | Off: end of turn, not simulated (F919's Obsolescence Rearmament item) |
@@ -312,7 +312,7 @@ Adamantium with Orihalcon, and Doom Mastery's three Chaos Channels (Doom Mastery
 | `!NOTREBUILD!` | 597–706 | Strategic Recall: moves units | Off |
 | `!NORECALL!`, `!NOTCITYNEARVOLCANO!` | 707–787 | Raise Volcano | Off |
 | `!NOTRAISEVOLCANO!` | 788–796 | Time Stop counters | stated |
-| `!NOTTIMESTOP!` | 797–814 | Chaos Channels: Doom Mastery → all three, else the OL outcome copied to base (unbalanced `IF`) | yes (F466.c) |
+| `!NOTTIMESTOP!` | 797–814 | Chaos Channels: Doom Mastery → all three, else the OL outcome copied to base (unbalanced `IF`) | yes |
 | `!NOTCHAOSCHANNELS!` | 815–828 | Transmute Equipment → base flags, Magic, Adamant, Orihalcon (non-hero) | yes |
 | `!NOTTRANSMUTEEQUIPMENT!` | 829–838 | Vampirism → base Undead, base Vampirism | yes |
 | `!NOTVAMPIRISM!` | 839–852 | Floating Island summon: Mariner Mastery moves | an overland summon |

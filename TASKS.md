@@ -32,31 +32,30 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 3 | **F465.c** | Warlord `CreateUnit.CAS`'s Chaos' Blessing Chaos Channel. Category: faithfulness. |
 | 4 | **F466.b.1** | Warlord Eye of Heaven, True Light, and the Frozen, Trapped and Buried statements. Category: faithfulness. |
 | 5 | **F466.b.2** | Warlord Budding, Construct Catapult and Air Support Doctrine summons, once the user decides their casters' inputs. Category: faithfulness. |
-| 6 | **F466.c** | Warlord conversions. Category: faithfulness. |
-| 7 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
-| 8 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 9 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 10 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 11 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 12 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 13 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
-| 14 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 15 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 16 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 17 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 18 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 19 | **H1** | Contact Seravy about the Blur bug. |
-| 20 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 6 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
+| 7 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 8 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 9 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 10 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 11 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 12 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
+| 13 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 14 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 15 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 16 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 17 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 18 | **H1** | Contact Seravy about the Blur bug. |
+| 19 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 21 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 22 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 23 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 24 | **F41.3** | The modern nine-step hero table. |
-| 25 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 20 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 21 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 22 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 23 | **F41.3** | The modern nine-step hero table. |
+| 24 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -149,23 +148,6 @@ Category: **faithfulness**. The Warlord requests on the shared request path
   caster's fortress city (`HQ`), every city it owns (Strategic Logistic, `BUILDINGSOWNED`,
   `OREINRANGE`, F344), Pillar of Faith's `RND(5)` and `APPLYCHAOSCHANNEL`: how a summoned card
   states the fortress city.
-
-**F466.c — conversions.** Items:
-- Animate Dead's cast is compiled (`Caster binary/F856.1.evidence.md`) and ported for CoM2;
-  Warlord's `spells.ini` [195] is `SpellTypeGroup=5` with no `EnchantmentID`. The only
-  `SETCOMBATENCHANTMENTFLAG …EncAnimated` in a shipped script is `SpellMysticSurge.CAS`:33, a
-  random grant the Mystic Surge deviation leaves unmodelled (C05.c.M, C05.d.M).
-- Apotheosis beside a Chaos Channels mark (F375), unsupported until then (`unportedTogether`,
-  `Calculator/caster_translate.js`): `OLSpell.CAS!NOTTIMESTOP!`'s block copies the outcome to the
-  base layer, which Apotheosis' `RemoveNormalUniteffects` does not clear, while the request runner
-  takes the cleared overland outcome as out of effect.
-- The Undead marker and Animated earlier, which Warlord's request list does not hold yet.
-- Blood Lust is no conversion in Warlord: CoM2's [179] is `Disabled=True` in Warlord's
-  `spells.ini`, and the cast is [237] "Bloodlust" (group 1, `EnchantmentID=71`), which makes no
-  unit Undead (`Reference docs/Warlord control set.md`).
-- Persistent stores inside every recalculation bear on the Undead conversion's order:
-  `UnitCalc.CAS!NOCOLOSSALSTRENGTH!`'s Vampirism block writes base `EncUndead`, and
-  `UnitCalcPre.CAS`'s Domain of Enchanter and Conjuring Pact blocks write base flags.
 
 ### F467 — Warlord click
 

@@ -83,14 +83,14 @@ permanently Fantastic target (F293).
 | `flameBladeWarlord` (Flame Blade) | **281** D (group 15) | compiled flag 31 | CoM2's `flameBlade` is [86]; Warlord's [86] is Fiery Fury. D: D7 |
 | `bloodLust` (Blood Lust) | **237** "Bloodlust" (group 1, `EncFrenzy` 71) | compiled; script sets calculated `EncBloodLust` and, cast in combat, No Heal (`UnitCalc.CAS!NOTFOCUSMAGIC!` block) | CoM2 casts [179], a conversion; Warlord's [179] is D, and [237] makes no unit Undead (the block's comment), so it is no conversion |
 | `animated`, `raiseDead` | 195, 137 | compiled | As CoM2; Raise/Animate recount `COSpell.CAS!NORECALL!` block |
-| `ccDefense`/`ccFireBreath`/`ccFlight` | 93 | script `OLSpell.CAS!NOTTIMESTOP!` block | As CoM2; the block copies the overland outcome to the base layer. Beside Apotheosis: F466.c (F375) |
+| `ccDefense`/`ccFireBreath`/`ccFlight` | 93 | script `OLSpell.CAS!NOTTIMESTOP!` block | As CoM2; the block copies the overland outcome to the base layer, where Apotheosis' `RemoveNormalUniteffects` does not reach it |
 | `focusMagic` | 47 (`CastingLocation=0`) | compiled; script `COSpell.CAS!POWEROFDEATH!` block (ammo 4, MP +15) and `UnitCalc.CAS!NOTRUST!` block | Location changes from CoM2 |
 | `disciplineWarlord` (Discipline) | 221 Tactical Drill (overland, `EncDisciplineOld` 56) and **271** D (combat, `EncDiscipline` 87) | script `OLSpell.CAS!NOTSPELLOFRETURN!` block; `UnitCalcPre.CAS!NOFIERYFURY!` block maps 87 to overland 56 | needs user decision (D3) |
 | `rebuild` | 338 (overland) | compiled; script `OLSpell.CAS!NOTMARKOFCONQUEROR!` block | Warlord only |
 | `spiritLink` | 344 (overland) | compiled; script `OLSpell.CAS!NOTAIRSUPPORT!` block, `UnitCalc.CAS!NOTICEAGE!` block | Warlord only |
 | `transmuteEquipment` | 264 (group 15) | compiled; script `OLSpell.CAS!NOTCHAOSCHANNELS!` block | Warlord only (F283, F293) |
-| `vampirism` | 257 (group 15) | compiled; script `OLSpell.CAS!NOTTRANSMUTEEQUIPMENT!` block writes base Undead | a conversion (F466.c) |
-| `revenant` | 256 (combat) | compiled; script `COSpell.CAS~"IF (SP=SRevenant) THEN {"` writes base Undead; effect `UnitCalcPre.CAS!NOINNERPOWER!` block | a conversion (F466.c) |
+| `vampirism` | 257 (group 15) | compiled; script `OLSpell.CAS!NOTTRANSMUTEEQUIPMENT!` block writes base Undead | a conversion |
+| `revenant` | 256 (combat) | compiled; script `COSpell.CAS~"IF (SP=SRevenant) THEN {"` writes base Undead; effect `UnitCalcPre.CAS!NOINNERPOWER!` block | a conversion of the combat stage |
 | `divineProtection` | 278 (group 15) | compiled; `UnitCalcPre.CAS!NOKHAN!` block | Warlord only |
 | `sanctify` | 138 | compiled; `UnitCalcPre.CAS!NODOMAINOFENCHANTER!` block, `UnitCalc.CAS!NOOLFOCUSMAGIC!` block | CoM2 does not offer Sanctify (no click read); Warlord's scripts read it |
 | `zeal` | 240 D | compiled; `UnitCalc.CAS!NOTWEAKNESS!` block | D7 |

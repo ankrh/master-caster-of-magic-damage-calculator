@@ -529,10 +529,12 @@ decision above, which C04.M implements pending the user's answer:
   unbalanced line is not reconstructed, and the ELSE copy, the THEN writes and an abandoned
   statement differ. Over the qualified domain it is inert only if the line does not reach the THEN
   writes, which would add the other two outcomes to every Warlord cast. Apotheosis's overland clear
-  is the only reader that tells the layers apart, so a Warlord card marking Apotheosis beside a CC
-  mark stays flat. The reading of unbalanced lines is ruled by intended behaviour instead of a
-  reconstruction (CLAUDE.md ruling, 2026-09-24; `Script source/Unbalanced IF conditions.md`, Readings),
-  which selects the ELSE copy here; F375 models this arm under it.
+  is the only reader that tells the layers apart. The reading of unbalanced lines is ruled by
+  intended behaviour instead of a reconstruction (CLAUDE.md ruling, 2026-09-24; `Script
+  source/Unbalanced IF conditions.md`, Readings), which selects the ELSE copy here; the port runs
+  this arm under it, and the base copy keeps the outcome in effect past Apotheosis's clear, as the
+  Caster.exe preparation oracle agrees (`tools/caster_records_compare.js`, Barbarian Spearmen with
+  Apotheosis and the Defense or Flight outcome).
 - *Base CoM2 Flying.* The helper's `BaseUnits.flying` is the byte `LoadUnitsINI` fills from the
   template's `Flying` key (`Caster binary/F273.1e.reconstruction.md`, offset `BC`). Both modern
   builds offer the Flying control, which a roster card locks to that row, and the cast program's

@@ -9,7 +9,8 @@
 // (native/caster/combat_spells.c), each of which halts at every arm it does not port. The Undead
 // marker and Animated earlier are no casts: each is a stage the Rulings state (`undead_marker`,
 // `animated_earlier`). The combat-stage returns, Raise Dead and Animate Dead, kill the card's unit
-// and return it (`combat_return`). A Combat Summoned card's unit is made by its summon, a combat
+// and return it (`combat_return`); Warlord's other combat-stage conversion, Revenant, is a combat
+// cast. A Combat Summoned card's unit is made by its summon, a combat
 // cast (`combat_summon`). The
 // translation's support table lists the requests the module executes (CASTER_SUPPORT_TABLES,
 // Calculator/caster_translate.js).
@@ -334,11 +335,19 @@ static int combat_return(CasterEngineState *g,const CasterPreparation *in,int r,
   }
   PUT_STATED(&g->Vars,Caster,w,CAUSE_CONVENTION,"convention:a request's caster is its side's player");
   ScreenResult screen=SpellInvalidConditions(g,rq->spell,w);
+#if BUILD == WARLORD
+  // In Warlord the square the return targets is of the kind the card states (CLAUDE.md,
+  // *Rulings*: the Warlord terrain Ruling): the unit stands on it from the return to the click.
+  g->placement_kind=g->square_kind[in->card];
+#endif
   if(screen.result)screen.site=placement_square(g,rq->spell,w);
   else if(screen.site==0x0065936D||screen.site==0x0065939A){
     screen.site=revive_listing_refusal(g,u,w,rq->spell);
     if(!screen.site)HALT("combat_return: the unit list is empty, and the card's unit is listed.");
   }
+#if BUILD == WARLORD
+  g->placement_kind=0;
+#endif
   if(!screen.result||screen.site){
     *g=return_start;
     trace_rewind(mark);
@@ -497,10 +506,14 @@ static int request_is_overland(const CasterRequest *rq){
   return !rq->undead_marker&&!rq->animated_earlier&&!request_is_global(rq)&&!rq->combat
     &&IsOverlandSpell(rq->spell);
 }
-// Whether request `r` is a conversion of the combat stage, Raise Dead or Animate Dead (CLAUDE.md,
-// *Rulings*).
+// Whether request `r` is a return, Raise Dead or Animate Dead (CLAUDE.md, *Rulings*).
 static int request_is_return(const CasterRequest *rq){
   return rq->conversion&&(rq->spell==0x89||rq->spell==0xC3);
+}
+// Whether request `r` is a conversion of the combat stage (CLAUDE.md, *Rulings*): a conversion that
+// is a combat cast, a return or, in Warlord, Revenant.
+static int request_is_combat_conversion(const CasterRequest *rq){
+  return rq->conversion&&!rq->undead_marker&&!rq->animated_earlier&&!request_is_overland(rq);
 }
 
 // One overland stage: each overland request that is no conversion, once, in the request list's
@@ -532,7 +545,9 @@ static int64_t request_overland_flag(const CasterRequest *rq){
 // effect is the one its last admitting stage left): each stored overland request whose enchantment
 // the conversion's stage cleared from the overland layer, which held it before the conversion
 // (`before`, the layer then); a Warlord script that moved a request's enchantment to the base
-// layer (`OLSpell.CAS`) left none there for the conversion to clear. The clears are the
+// layer (`OLSpell.CAS`) left none there for the conversion to clear, and one that copied it there
+// (Chaos Channels' outcome, `OLSpell.CAS!NOTTIMESTOP!`'s block) keeps it in effect on the base
+// layer, which the clears do not reach. The clears are the
 // `RemoveNormalUniteffects` call of Destiny ($005C4E6B,
 // F276-source.evidence.md) and of `WereWolfEffect` ($005C470B, F854.4.evidence.md) clears twelve
 // of them. The conversion is the marked request `r` whose spell is `sp`, or, with `r` -1, a
@@ -547,7 +562,7 @@ static void requests_out_of_effect(CasterEngineState *g,const CasterPreparation 
     const CasterRequest *rq=&in->requests[k];
     if(k==r||g->outcome[k]!=REQUEST_OUTCOME_STORED||!request_is_overland(rq))continue;
     const int64_t e=request_overland_flag(rq);
-    if(!before[e]||b->OverlandEnchantmentFlags[e])continue;
+    if(!before[e]||b->OverlandEnchantmentFlags[e]||b->EnchantmentFlags[e])continue;
     if(sp!=SP_DESTINY&&sp!=SP_LYCANTHROPY)
       HALT("requests_out_of_effect: a conversion other than Destiny or Lycanthropy cleared a "
         "stored request.");
@@ -621,14 +636,13 @@ static int run_overland_stages(CasterEngineState *g,const CasterPreparation *in)
   }
   for(int r=0;r<in->request_count;r++){
     const CasterRequest *rq=&in->requests[r];
-    if(!rq->conversion||request_is_return(rq))continue;
+    if(!rq->conversion||request_is_combat_conversion(rq))continue;
     int admitted;
     uint8_t before[100];
     overland_layer(g,in,before);
     if(rq->undead_marker)admitted=undead_marker(g,in,r,stage);
     else if(rq->animated_earlier)admitted=animated_earlier(g,in,r,stage);
-    else if(request_is_overland(rq))admitted=run_overland_request(g,in,r,stage);
-    else HALT("run_overland_stages: an overland conversion is a combat cast.");
+    else admitted=run_overland_request(g,in,r,stage);
     if(admitted){
       g->outcome_admitted[r]=1;
       requests_out_of_effect(g,in,r,rq->spell,before);
@@ -665,50 +679,77 @@ static int card_half_turn(const CasterPreparation *in){
   return in->card==0?HALF_TURN_A_EARLIER:HALF_TURN_B;
 }
 
-// Whether request `rq` is one a stored return makes run again or refuses (requests_after_return):
-// an overland cast that is no stated stage and no return.
+// Whether request `rq` is one a stored combat-stage conversion makes run again or refuses
+// (requests_after_combat_conversion): an overland cast that is no stated stage.
 static int request_recast_after_return(const CasterRequest *rq){
-  return !rq->undead_marker&&!rq->animated_earlier&&!request_is_return(rq)&&request_is_overland(rq);
+  return !rq->undead_marker&&!rq->animated_earlier&&request_is_overland(rq);
 }
 
-// Whether request `rq` runs again as a combat cast after a stored return: an overland request
-// that can be cast in combat (`IsCombatSpell`).
+// Whether request `rq` runs again as a combat cast after a stored combat-stage conversion: an
+// overland request that can be cast in combat (`IsCombatSpell`).
 static int request_recast(const CasterRequest *rq){
   return request_recast_after_return(rq)&&IsCombatSpell(rq->spell);
 }
 
-// The requests after a stored return (CLAUDE.md, *Rulings*: after a return, a request for a spell
-// that can be cast in combat runs again as a combat cast, and the overland requests do not run
-// again; a stored overland unit enchantment that cannot be cast in combat is refused, the return
-// having cleared it), from the stage `stage`, on the records the return leaves. Each overland
-// request that is no conversion and can be cast in combat is to run again as one, cast by the
-// card's own side in the half-turn of the return (run_half_turn); where the return cleared its
-// enchantment from the persistent record's overland and combat layers, where its overland cast
-// and a recast after an earlier return store it (Raise Dead's `RemoveAllEnchantments`; Animate
-// Dead's `RemoveAllCurses` clears no buff), it is first no longer stored, so the recast decides
-// its outcome. A stored overland request whose enchantment the return cleared and that cannot be
-// cast in combat is refused by the Ruling (REQUEST_OUTCOME_RULED_OUT), conversions among them; a
-// stated stage (the Undead marker, Animated earlier) makes no store either removal clears.
-static void requests_after_return(CasterEngineState *g,const CasterPreparation *in,int stage){
+// The card's unit's persistent overland, combat and base layers, copied to `out`.
+static void enchantment_layers(CasterEngineState *g,const CasterPreparation *in,
+                               uint8_t out[3][100]){
   const Rec_BaseUnits *b=base_unit(g,(int64_t)in->card+1);
+  for(int k=0;k<100;k++){
+    out[0][k]=b->OverlandEnchantmentFlags[k];
+    out[1][k]=b->CombatEnchantmentFlags[k];
+    out[2][k]=b->EnchantmentFlags[k];
+  }
+}
+
+// The requests after a stored combat-stage conversion, a return or Revenant (CLAUDE.md,
+// *Rulings*: after one, a request for a spell that can be cast in combat runs again as a combat
+// cast, and the overland requests do not run again; after a return, a stored overland unit
+// enchantment that cannot be cast in combat is refused, the return having cleared it), from the
+// stage `stage`, on the records the conversion leaves; `before` holds the card's unit's
+// enchantment layers before it (enchantment_layers). Each overland request that is no conversion
+// and can be cast in combat is to run again as one, cast by the card's own side in the half-turn
+// of the conversion (run_half_turn); where the conversion cleared its enchantment from every layer
+// of the persistent record that held it (Raise Dead's `RemoveAllEnchantments` and Animate Dead's
+// `RemoveAllCurses` clear the overland, combat and base layers; the latter clears no buff), it is
+// first no longer stored, so the recast decides its outcome. A stored overland request whose
+// enchantment the conversion cleared and that cannot be cast in combat is refused by the Ruling
+// (REQUEST_OUTCOME_RULED_OUT), conversions among them; a stated stage (the Undead marker, Animated
+// earlier) makes no store either removal clears. A stored request whose enchantment no layer held
+// keeps its effect in another a Warlord script stored in its place (`OLSpell.CAS`'s Tattoo Magic
+// permanence: Holy Armor's `EncDummyArmor`, Tactical Drill's `EncDiscipline`), which the
+// conversion may have cleared; where it cleared any enchantment, the card is unsupported.
+static void requests_after_combat_conversion(CasterEngineState *g,const CasterPreparation *in,
+                                             int stage,uint8_t before[3][100]){
+  const Rec_BaseUnits *b=base_unit(g,(int64_t)in->card+1);
+  uint8_t after[3][100];
+  enchantment_layers(g,in,after);
+  int clears=0;
+  for(int l=0;l<3;l++)for(int k=0;k<100;k++)if(before[l][k]&&!after[l][k])clears=1;
   for(int r=0;r<in->request_count;r++){
     const CasterRequest *rq=&in->requests[r];
     if(!request_recast_after_return(rq))continue;
     const int64_t e=request_overland_flag(rq);
-    const int cleared=g->outcome[r]==REQUEST_OUTCOME_STORED
-      &&!b->OverlandEnchantmentFlags[e]&&!b->CombatEnchantmentFlags[e];
+    const int stored=g->outcome[r]==REQUEST_OUTCOME_STORED;
+    const int held=before[0][e]||before[1][e]||before[2][e];
+    if(stored&&!held&&clears)
+      NOT_PORTED("the return's clear of an enchantment a Warlord script stored in place of a "
+        "request's own");
+    const int cleared=stored&&held&&!b->OverlandEnchantmentFlags[e]
+      &&!b->CombatEnchantmentFlags[e]&&!b->EnchantmentFlags[e];
     if(IsCombatSpell(rq->spell)){
-      if(rq->conversion)HALT("requests_after_return: an overland conversion can be cast in combat.");
+      if(rq->conversion)
+        HALT("requests_after_combat_conversion: an overland conversion can be cast in combat.");
       if(request_half_turn(in,rq)!=card_half_turn(in))
-        HALT("requests_after_return: a recast is not its card's own side's cast.");
+        HALT("requests_after_combat_conversion: a recast is not its card's own side's cast.");
       if(cleared)request_outcome(g,r,REQUEST_OUTCOME_NOT_RUN,0,0,0,0);
     }else if(cleared)
       request_outcome(g,r,REQUEST_OUTCOME_RULED_OUT,0,stage,g->outcome_caster[r],0);
   }
 }
 
-// The recasts after a stored return (request_recast), once each in the request list's order, from
-// the stage `stage`.
+// The recasts after a stored combat-stage conversion (request_recast), once each in the request
+// list's order, from the stage `stage`.
 static void run_recasts(CasterEngineState *g,const CasterPreparation *in,int stage){
   for(int r=0;r<in->request_count;r++)
     if(request_recast(&in->requests[r]))run_combat_request(g,in,r,stage);
@@ -723,20 +764,23 @@ static int request_combat_cast(const CasterRequest *rq,int summoned){
   return summoned&&IsCombatSpell(rq->spell);
 }
 
-// The engine state before the recasts of a stage that a later return may end (run_half_turn).
+// The engine state before the recasts of a stage that a later combat-stage conversion may end
+// (run_half_turn).
 static CasterEngineState recasts_start;
 
 // The combat stage's casts in the half-turn `half` (HALF_TURN_*), from the stage `stage`. In the
 // half-turn of the card's own side (card_half_turn): a Combat Summoned card's summon, which
-// creates its unit, first; then its conversions, Raise Dead and Animate Dead, each in the stage
-// after the returns stored before it (combat_return), each stored one followed by the requests
-// after a return (requests_after_return). Then each combat request of the half-turn
+// creates its unit, first; then its combat-stage conversions (request_is_combat_conversion), in
+// the request list's order, each in the stage after the conversions stored before it: a return,
+// Raise Dead or Animate Dead (combat_return), or Warlord's Revenant, a combat cast
+// (run_combat_request); each stored one is followed by the requests after it
+// (requests_after_combat_conversion). Then each combat request of the half-turn
 // (request_half_turn) once, in the request list's order, which is the cast-order Ruling's
 // (CLAUDE.md, *Rulings*: within a stage, the requests are assumed cast in three groups;
-// COM2_REQUESTS, Calculator/control_tables.js), with the recasts after the last stored return
-// among them. The recasts of a stage that another return then ends are cast before that return;
-// where it is refused, the engine state and trace are taken back to before them, so that they are
-// cast among the stage's requests. A summoned unit has no existence before the combat, so the
+// COM2_REQUESTS, Calculator/control_tables.js), with the recasts after the last stored conversion
+// among them. The recasts of a stage that another conversion then ends are cast before that
+// conversion; where it is refused, the engine state and trace are taken back to before them, so
+// that they are cast among the stage's requests. A summoned unit has no existence before the combat, so the
 // overland stages ran none of its requests: each that can be cast in combat (`IsCombatSpell`) is
 // a combat cast, and each that cannot is refused by the Ruling (REQUEST_OUTCOME_RULED_OUT), with
 // every overland conversion: the Undead marker and Animated earlier, which the Rulings admit only
@@ -751,14 +795,17 @@ static int run_half_turn(CasterEngineState *g,const CasterPreparation *in,int st
   if(own){
     if(summoned&&!combat_summon(g,in))return -1;
     for(int r=0;r<in->request_count;r++){
-      if(!request_is_return(&in->requests[r]))continue;
+      const CasterRequest *rq=&in->requests[r];
+      if(!request_is_combat_conversion(rq))continue;
       int32_t mark=0;
       if(pending){
         recasts_start=*g;
         mark=trace_mark();
         run_recasts(g,in,stage);
       }
-      if(!combat_return(g,in,r,stage)){
+      uint8_t before[3][100];
+      enchantment_layers(g,in,before);
+      if(!(request_is_return(rq)?combat_return(g,in,r,stage):run_combat_request(g,in,r,stage))){
         if(pending){
           const uint8_t outcome=g->outcome[r],at=g->outcome_stage[r],
             overland=g->outcome_overland[r];
@@ -770,9 +817,10 @@ static int run_half_turn(CasterEngineState *g,const CasterPreparation *in,int st
         }
         continue;
       }
-      if(summoned)HALT("run_half_turn: a return stored on a unit summoned during the combat.");
+      if(summoned&&request_is_return(rq))
+        HALT("run_half_turn: a return stored on a unit summoned during the combat.");
       g->outcome_admitted[r]=1;
-      requests_after_return(g,in,++stage);
+      requests_after_combat_conversion(g,in,++stage,before);
       pending=1;
     }
   }
@@ -782,7 +830,7 @@ static int run_half_turn(CasterEngineState *g,const CasterPreparation *in,int st
       run_combat_request(g,in,r,stage);
       continue;
     }
-    if(own&&summoned&&rq->conversion&&!request_is_return(rq)){
+    if(own&&summoned&&rq->conversion&&!request_is_combat_conversion(rq)){
       if(!rq->undead_marker&&!rq->animated_earlier&&IsCombatSpell(rq->spell))
         HALT("run_half_turn: a summoned unit's overland conversion can be cast in combat.");
       request_outcome(g,r,REQUEST_OUTCOME_RULED_OUT,0,stage,

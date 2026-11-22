@@ -96,8 +96,9 @@
 //     Combat tile terrain, `GD.Climate` their Climate, the city's buildings beside its walls their
 //     Moats, Hive Network, Baray and Hillfort (MASTER.CAS `B…` ids), and the combat map, after
 //     combat entry, holds the card's Combat square on both starting squares, (9, 12) and
-//     (15, 12), every square of the map for a summoned card, and sea (2) on (1, 11) and (1, 12)
-//     exactly on a stated Sea map, else grass (1), and the combat tile's `OreType` the globals'
+//     (15, 12), every square of the map for a summoned card or one marking a return, and sea (2)
+//     on (1, 11) and (1, 12) exactly on a stated Sea map, else grass (1), and the combat tile's
+//     `OreType` the globals'
 //     Combat tile mineral
 //     (the Warlord terrain Ruling; the oracle's "terrain"). In a stated city a unit whose starting
 //     square is not of its card's City position's kind stands on the first square of that kind,
@@ -113,12 +114,13 @@
 //     or 1 (`defenderGlobal`). A spell targets the card's unit; a globals-frame one names its
 //     caster's player-0 or own unit as the target the oracle needs for its half-turn, and is then
 //     untargeted. The overland stages are the Ruling's: the overland requests that are no
-//     conversion run once, and after each conversion (the Werewolves conversion, the Chaos
-//     Channels outcomes, the Undead marker, Animated earlier, Blood Lust and Destiny, in the list's
-//     order) once more; then the combat requests, in the half-turns the oracle assigns by caster
-//     and target: in the card's own side's half-turn its summon first, then its returns (Raise
-//     Dead, Animate Dead), then the requests in the list's order, among them, once a return
-//     stored, each overland request that can be cast in combat again as a combat cast. The Undead
+//     conversion run once, and after each conversion (the Werewolves conversion and the list's
+//     overland conversions, in its order) once more; then the combat requests, in the half-turns
+//     the oracle assigns by caster and target: in the card's own side's half-turn its summon
+//     first, then its combat-stage conversions in the list's order (Warlord's Revenant, a combat
+//     cast, on a summoned unit too; the returns, Raise Dead and Animate Dead), then the requests
+//     in the list's order, among them, once such a conversion stored, each overland request that
+//     can be cast in combat again as a combat cast. The Undead
 //     marker and Animated earlier are the oracle's stated stages; on a card marking both, the
 //     marker is ignored (the Rulings). The raising's tests of the Undead marker and of
 //     Animated earlier's Necromancy way read the unit at that stage without the requests that are
@@ -593,6 +595,8 @@ function requestsOf(state, side, target, player0) {
       out.push({ ...entry, untargeted: true, request: { ...request, kind: 'return', stage: 'combat' } });
       continue;
     }
+    // A conversion cast in combat is one of the combat stage (Warlord's Revenant; the Rulings).
+    if (row.conversion && stage === 'combat') request.combat_conversion = true;
     const faces = VERSION === WARLORD ? WARLORD_DRAW_FACES : DRAW_FACES;
     if (row.key in faces) request.draws = [...faces[row.key]];
     // The Webbed control states a destroyed web (`state_destroyed_web`, native/caster/requests.c).
@@ -631,10 +635,11 @@ function staged(requests, mine, target, summonTarget, endOfTurn) {
         request: { kind: 'obsolescence_rearmament', spell: 0, stage: 'overland',
           caster: PLAYER[mine.side], target } });
     }
-    combat.push(...requests.filter(r => r.request.stage === 'combat' && !r.request.kind));
-    // After a stored return, each overland request that can be cast in combat runs again as a
-    // combat cast (CLAUDE.md, Rulings).
-    if (requests.some(r => r.request.kind === 'return')) {
+    combat.push(...requests.filter(r => r.request.stage === 'combat' && !r.request.kind
+      && !r.request.combat_conversion));
+    // After a stored combat-stage conversion, each overland request that can be cast in combat
+    // runs again as a combat cast (CLAUDE.md, Rulings).
+    if (requests.some(r => r.request.kind === 'return' || r.request.combat_conversion)) {
       combat.push(...plain.filter(r => combatSpell(r.request.spell)).map(r => ({ ...clone(r),
         request: { ...r.request, stage: 'combat', if_returned: true } })));
     }
@@ -644,6 +649,7 @@ function staged(requests, mine, target, summonTarget, endOfTurn) {
     // are refused.
     for (const r of requests) {
       if (r.side === null) { combat.push(r); continue; }
+      if (r.request.combat_conversion) continue;
       const castable = !r.conversion && !r.request.kind
         && (r.request.stage === 'combat' || combatSpell(r.request.spell));
       if (!castable) { ruledOut.push(r); continue; }
@@ -655,7 +661,11 @@ function staged(requests, mine, target, summonTarget, endOfTurn) {
     request: { kind: 'summon', spell: mine.summon.spell, stage: 'combat',
       caster: PLAYER[mine.side], target: summonTarget, lesser_demon: !!mine.summon.lesserDemon } }]
     : [];
-  const returns = mine.summon.spell ? [] : requests.filter(r => r.request.kind === 'return').map(clone);
+  // The combat-stage conversions, in the list's order: on a summoned unit, which no return
+  // admits, only Revenant.
+  const returns = requests.filter(r => (r.request.kind === 'return' && !mine.summon.spell)
+    || r.request.combat_conversion).map(r => (mine.summon.spell ? { ...clone(r),
+    request: { ...r.request, on_summoned: true, target: summonTarget } } : clone(r)));
   combat.sort((x, y) => x.index - y.index);
   return { entries: [...out, ...summon, ...returns, ...combat.map(clone)], ruledOut };
 }
@@ -776,11 +786,12 @@ function specOf(state, side) {
     game.Climate = Number(g.climate);
     const fixed = g.seaMap ? CT_SEA : CT_GRASS;
     const kind = Number(state[side].abilities.combatSquare);
-    // A summoned unit stands on its summon's square, which the port takes as the card's Combat
-    // square at every recalculation: every square of the map but the two fixed ones holds it. An
-    // Earth Elemental's summon square, which its block reads, is the same square: a card that
-    // states another kind for it is skipped.
-    const squares = mine.summon.spell ? battlefieldSquares() : STARTING_SQUARES;
+    // A summoned or returned unit stands on its placement's square, which the port takes as the
+    // card's Combat square at every recalculation: every square of the map but the two fixed ones
+    // holds it. An Earth Elemental's summon square, which its block reads, is the same square: a
+    // card that states another kind for it is skipped.
+    const placed = mine.summon.spell || entries.some(r => r.request.kind === 'return');
+    const squares = placed ? battlefieldSquares() : STARTING_SQUARES;
     if (mine.summon.spell === EARTH_ELEMENTAL_SUMMON
         && state[side].abilities.earthElementalSquare !== state[side].abilities.combatSquare) {
       return { skip: 'an Earth Elemental summon square other than its Combat square' };

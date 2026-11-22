@@ -61,8 +61,12 @@ protocol's own admission and effect. A request may also be:
       its effect ended before the draw) is reported as "undrawn" instead of halting the run.
   "on_summoned": the request's unit is the summoned one; its "target" names a unit of the spec
       for the protocol's half-turn assignment only.
-  "if_returned": cast only once a return stored (CLAUDE.md, Rulings: after a return, a request
-      for a spell that can be cast in combat runs again as a combat cast).
+  "if_returned": cast only once a combat-stage conversion stored, a return or a request marked
+      "combat_conversion" (CLAUDE.md, Rulings: after one, a request for a spell that can be cast
+      in combat runs again as a combat cast).
+  "combat_conversion": a plain combat cast that is a conversion of the combat stage (Warlord's
+      Revenant); it stored where its admission admitted it and it changed the target's
+      `BaseUnits` record.
   "kind", a stated stage rather than a plain cast:
     "undead_marker": the raising's stores of base `EncUndead` and Death Immunity ($5B6718,
         $5B6744, F867.evidence.md), then `@Units@RecalculateUnit(u)` (CLAUDE.md, Rulings: the
@@ -188,6 +192,7 @@ class PreparationOracle(co.Oracle):
                                                                    REVIVE_OWNER_ZERO[1]))
         self.summoned = None
         self.returned = set()
+        self.converted = set()
         self.saved_sections = {}
 
     def hook(self, addr, callback):
@@ -363,7 +368,7 @@ class PreparationOracle(co.Oracle):
 
     # Requests ----------------------------------------------------------------------------------
     def request(self, k, r, slots, stage):
-        if r.get('if_returned') and not self.returned:
+        if r.get('if_returned') and not (self.returned or self.converted):
             return
         if r.get('on_summoned'):
             if self.summoned is None:
@@ -386,6 +391,10 @@ class PreparationOracle(co.Oracle):
                                    'undrawn': r.get('draws', []), 'target_base_writes': {}})
                 return
             super().request(k, r, slots, stage)
+            if r.get('combat_conversion') and len(self.casts) > n:
+                cast = self.casts[n]
+                if not cast.get('refused') and cast.get('target_base_writes'):
+                    self.converted.add(slots[co.num(r['target'])])
         except SystemExit as err:
             if len(self.casts) == n or 'stated draws were not drawn' not in str(err):
                 raise

@@ -401,8 +401,8 @@ function casterCustomSection(state, version) {
 // it executes no custom card and no click, and only the Normal weapon and armor and the four
 // levels of experience; its requests (WARLORD_REQUEST_ROWS), each overland one through
 // `SpellEffect` and its tail's `OLSpell.CAS` and each combat one through `CombatSpellEffect` and
-// its tail's `COSpell.CAS`, except Apotheosis beside a Chaos Channels outcome
-// (`unportedTogether`, a request pair the table does not execute together); its Combat Summoned
+// its tail's `COSpell.CAS`, the returns through `InitializeCombatSpellcasting`, and the Undead
+// marker and Animated earlier as their stages; its Combat Summoned
 // and Lesser Demon controls, but for the summons `unportedSummons` names; and of its other
 // controls, the ported rows (WARLORD_PORTED, `control_tables.js`).
 const CASTER_SUPPORT_TABLES = Object.freeze({
@@ -429,9 +429,6 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
   }),
   'com2_warlord_1.5.12.9': Object.freeze({
     requests: Object.freeze(WARLORD_REQUEST_ROWS.map(({ key }) => key)),
-    unportedTogether: Object.freeze([Object.freeze({ key: 'apotheosis',
-      with: Object.freeze(['ccDefense', 'ccFireBreath', 'ccFlight']),
-      reason: 'Apotheosis beside a Chaos Channels outcome is not ported for this version yet' })]),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
@@ -589,12 +586,6 @@ function casterTranslateCard(state, version, side) {
     : casterCityBuild(state, version, roster ? identity.templateId : null, werewolf,
       summon.spell, section, side, refusal => refusals.push(refusal));
   const requests = casterCardRequests(state, version, side);
-  for (const pair of table.unportedTogether || []) {
-    const keys = requests.map(({ key }) => key);
-    if (keys.includes(pair.key) && pair.with.some(key => keys.includes(key))) {
-      unsupported(pair.reason);
-    }
-  }
   if (reasons.length) return { supported: false, unsupported: reasons };
   // The card's side's wizard, player CASTER_CARD_UNIT[side]: each marked global enchantment and
   // retort row's entry. A per-side row is stated from the globals' `perSide`
@@ -762,6 +753,7 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   luckyStar: 'luckyStar', flameBladeWarlord: 'flameBlade', disciplineCombat: 'discipline',
   zeal: 'zeal', berserkWarlord: 'berserk', temporalTwist: 'temporalTwist', soulFlay: 'soulFlay',
   liability: 'misfortuneAura', rust: 'rust', nausea: 'conjuringPact', hierophany: 'hierophany',
+  revenant: 'revenant',
 });
 
 // The enchantment each row marking an outcome of a spell drawn at random stores, which the

@@ -601,8 +601,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // `square_kind`, the kind of square each unit's card states (unit u's at u-1, 0 where none), which
 // the scripts read as the unit's square (native/caster/scripts_warlord.c), `summon_square_kind`,
 // the kind of the square the card's Earth Elemental summon targeted, which `COSpell.CAS` reads
-// there, `placement_kind`, the kind of the square the card's summon targets while its placement
-// screen runs, 0 otherwise (native/caster/requests.c), `city_square_kinds`,
+// there, `placement_kind`, the kind of the square the card's summon or return targets while its
+// placement screen runs, 0 otherwise (native/caster/requests.c), `city_square_kinds`,
 // the kinds each of the combat city's sixteen squares (`InsideWallCoordinates`, by x then y) can
 // hold after `GenerateCombatCity` and the combat-map rewrites run so far, a bit per kind, and
 // `terrain_refusal`, 0, or the rewrite after which no square of the card's City position can hold
@@ -755,7 +755,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     nativeField('summon_square_kind', 'uint8', {
       about: "the kind of the square the card's Earth Elemental summon targeted, 0 where none" }),
     nativeField('placement_kind', 'uint8', {
-      about: "the kind of the square the card's summon is placed on, 0 outside its placement" }),
+      about: "the kind of the square the card's summon or return places its unit on, 0 outside "
+        + 'its placement' }),
     nativeField('city_square_kinds', 'uint32', {
       about: "the kinds each of the combat city's squares can hold, a bit per kind", count: 16 }),
     nativeField('terrain_refusal', 'uint8', {

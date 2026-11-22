@@ -2105,8 +2105,9 @@ COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
 // its overland requests, each a spell `IsOverlandSpell` admits (native/caster/spelltargeting.c),
 // cast on the card's own unit, then its combat requests, each cast in combat only.
 // - The conversions are admitted in their rows' order, the order CLAUDE.md's *Rulings* give
-//   Warlord's in the overland stages: the Chaos Channels outcomes, Spirit Link, Rebuild, Vampirism
-//   and Apotheosis.
+//   Warlord's: in the overland stages the Chaos Channels outcomes, the Undead marker, Animated
+//   earlier, Spirit Link, Rebuild, Vampirism and Apotheosis, and in the combat stage Revenant,
+//   Raise Dead and Animate Dead.
 // - The rows that are no conversion are in the cast-order Ruling's groups (CLAUDE.md, *Rulings*:
 //   within a stage, the requests are assumed cast in three groups): those that benefit the unit's
 //   own side and the globals frame's, then the curses that make no resistance roll, then those that
@@ -2119,9 +2120,11 @@ COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
 //   one whose roll is its script's instead).
 const WARLORD_REQUEST_ROWS = Object.freeze([
   ['ccDefense', 93, 'own', 'conversion'], ['ccFireBreath', 93, 'own', 'conversion'],
-  ['ccFlight', 93, 'own', 'conversion'], ['spiritLink', 344, 'own', 'conversion'],
+  ['ccFlight', 93, 'own', 'conversion'], ['undead', 0, 'own', 'marker'],
+  ['animatedEarlierWay', 0, 'own', 'animated'], ['spiritLink', 344, 'own', 'conversion'],
   ['rebuild', 338, 'own', 'conversion'], ['vampirism', 257, 'own', 'conversion'],
-  ['apotheosis', 229, 'own', 'conversion'],
+  ['apotheosis', 229, 'own', 'conversion'], ['revenant', 256, 'own', 'conversion'],
+  ['raiseDead', 137, 'own', 'conversion'], ['animated', 195, 'own', 'conversion'],
   ['enchantment_magicImmunity', 69, 'own'], ['guardianWind', 44, 'own'],
   ['enchantment_immolation', 99, 'own'], ['holyWeapon', 124, 'own'], ['trueSight', 131, 'own'],
   ['resistMagic', 41, 'own'], ['resistElements', 2, 'own'], ['elementalArmor', 21, 'own'],
@@ -2288,8 +2291,9 @@ const WARLORD_PORTED = Object.freeze({
   combatSummoned: { kind: 'summon' },
   lesserDemon: { kind: 'summon' },
   earthElementalSquare: { kind: 'summonSquare' },
-  ...Object.fromEntries(WARLORD_REQUEST_ROWS.map(({ key, addresses }) => [key,
-    { kind: COM2_GLOBAL_ADDRESSES.includes(addresses) ? 'globalRequest' : 'request' }])),
+  ...Object.fromEntries(WARLORD_REQUEST_ROWS.map(({ key, addresses, role }) => [key,
+    { kind: COM2_GLOBAL_ADDRESSES.includes(addresses) ? 'globalRequest'
+      : role === 'marker' ? 'mutation' : 'request' }])),
 });
 function warlordControls(rows) {
   const keys = new Set(rows.map(row => row.key));

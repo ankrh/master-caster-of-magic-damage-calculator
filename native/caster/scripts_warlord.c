@@ -3922,8 +3922,13 @@ static void cospell_set_sea(CasterEngineState *g,int64_t x,int64_t y,int32_t cau
 // Doctrine, summons the translation does not execute (CASTER_SUPPORT_TABLES,
 // Calculator/caster_translate.js); the super-global and Power spells, Persuasive Whisperer, the
 // direct damage, Tactical Retreat and Tactical Recall, which are not offered (CLAUDE.md, *Purpose
-// and scope*); and Revenant and the Raise Dead and Animate Dead recount, whose casts only a
-// combat-stage conversion makes. Returns 0, or where a curse's roll lets it land on no
+// and scope*). Revenant's block, whose cast is a combat-stage conversion (CLAUDE.md, *Rulings*), is
+// ported. The Raise Dead and Animate Dead recount (`COSpell.CAS!NORECALL!` to
+// `!NOABILITYRECHECK!`) is not reached, and halts: their cast makes the return in
+// `InitializeCombatSpellcasting` and starts animation $21 (`CastCombatSpell`, $0065A53F,
+// $0065A55E, F459.10e.evidence.md T2), whose `ShowAnimation` arm 33 calls no `CombatSpellEffect`
+// (F459.10c.evidence.md T25), so no common tail runs this script for them. Returns 0, or where a
+// curse's roll lets it land on no
 // face, the refusal's site (SITE_COSPELL_*): the script's own clear of the curse then runs, as for
 // a resisted roll.
 #define CO_UNPORTED(block) NOT_PORTED("COSpell.CAS's " block " block, which no request casts")
@@ -4044,7 +4049,11 @@ NOTFOCUSMAGIC:
     cospell_set_sea(g,g->Vars.SpellTargetX,g->Vars.SpellTargetY,cause);
     goto ENDOFCOSPELL;
   }
-  if(IF_TRUE(script_eq(SP,N(CAS_SREVENANT))))CO_UNPORTED("Revenant");
+  // Revenant: base Undead.
+  if(IF_TRUE(script_eq(SP,N(CAS_SREVENANT)))){
+    Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCUNDEAD,1,1,cause);
+    goto ENDOFCOSPELL;
+  }
   CO_GATE(CAS_SPERSUASIVEWHISPERER,NOTPERSUASIVE,"Persuasive Whisperer")
 NOTPERSUASIVE:
   // COSpell.CAS!NOTPERSUASIVE!
@@ -4151,7 +4160,8 @@ NORECALL:
   // COSpell.CAS!NORECALL!
   if(IF_TRUE(script_AND(script_ne(SP,N(CAS_SRAISEDEAD)),script_ne(SP,N(CAS_SANIMATEDEAD)))))
     goto NOABILITYRECHECK;
-  CO_UNPORTED("Raise Dead and Animate Dead recount");
+  HALT("CoSpell_CAS: Raise Dead or Animate Dead reached COSpell.CAS, which their cast does not "
+    "run.");
 NOABILITYRECHECK:
   // COSpell.CAS!NOABILITYRECHECK!
 ENDOFCOSPELL:

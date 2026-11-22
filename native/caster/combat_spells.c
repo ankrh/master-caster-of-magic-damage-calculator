@@ -90,9 +90,9 @@ static int Isvalidcombattile(int64_t x,int64_t y){
   return result;
 }
 // The placement arm's read of `CD.Terrain[x][y]` (F856.2.evidence.md, *Placement*). In Warlord the
-// combat map is stated (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): the square a summon
-// targets is of the kind CasterEngineState's `placement_kind` states (combat_summon,
-// native/caster/requests.c), and no other placement is ported.
+// combat map is stated (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): the square a summon or
+// a return targets is of the kind CasterEngineState's `placement_kind` states (combat_summon,
+// combat_return, native/caster/requests.c), and no other placement is ported.
 static int64_t placement_terrain(const CasterEngineState *g,int64_t x,int64_t y){
 #if BUILD == WARLORD
   if(!g->placement_kind)
