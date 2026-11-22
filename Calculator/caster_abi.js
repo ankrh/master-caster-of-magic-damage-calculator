@@ -37,7 +37,9 @@
 //   (`F250.2.truesight-continuation.reconstruction.md`, `F273.1b.reconstruction.md`), and
 //   `Vars.Caster`, `[$007084BC]^`, the caster `MainCaster` reads (`F856.1.evidence.md`), and
 //   `Vars.SpellTargetX` and `SpellTargetY`, `[$007085B8]^` and `[$007082F8]^`, the square a combat
-//   summon is placed on (`Spells.CombatSummonUnit.pas`). A field is
+//   summon is placed on (`Spells.CombatSummonUnit.pas`); and `Master`, the `MASTER.CAS` master
+//   variables a ported script reads, each the integer its level-0 variable holds
+//   (`F854.3a.evidence.md` E5-E12): `OVERLANDACTIVEPLAYER` and `ETERNALNIGHTCOUNT`. A field is
 //   named by its C identifier: the layout's member path with each `[k].` and
 //   `.` written `_k_` and `_` (`equip[1].it` is `equip_1_it`), and keeps the path as `path`.
 // - CASTER_NATIVE_RECORD_STRUCTS: one struct per family, Rec_<family>: its head (RecordHead) at
@@ -45,7 +47,7 @@
 // - CASTER_NATIVE_RECORD_FIELDS: the field descriptors (RecordField), families in their order,
 //   which a store names by index; the header states them as RECORD_FIELDS for the one build.
 const CASTER_NATIVE_RECORD_FAMILIES = Object.freeze(['BaseUnits', 'Units', 'Cities', 'Wizards',
-  'Map', 'GD', 'TileCityCount', 'Vars', 'CD', 'Unittable', 'NodeAuraOn', 'Aura']);
+  'Map', 'GD', 'TileCityCount', 'Vars', 'CD', 'Unittable', 'NodeAuraOn', 'Aura', 'Master']);
 // Each family's fields, as [path, layout field] pairs: a layout's members, or the globals' stated
 // here with their `GameDataType` offset (`caster_record_layout.py`, GAMEDATA; F852) or, for a
 // global outside it, offset 0.
@@ -94,6 +96,7 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
     NodeAuraOn: [global('value', 0, 4, 's')],
     Aura: [global('plane', 0x0, 4, 's'), global('x', 0x4, 4, 's'), global('y', 0x8, 4, 's'),
       global('kind', 0xC, 4, 's'), global('value', 0x10, 4, 's'), global('owner', 0x14, 4, 's')],
+    Master: [global('OVERLANDACTIVEPLAYER', 0, 4, 's'), global('ETERNALNIGHTCOUNT', 0, 4, 's')],
   });
 })();
 // The C identifier of the layout member path `path`.
@@ -294,6 +297,33 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
   }),
   'com2_warlord_1.5.12.9': Object.freeze({
     CAS_CEPHILSTONE: 27, CAS_OREMITHRIL: 4, CAS_OREADAMANTIUM: 3, CAS_OREORIHALCON: 5,
+    CAS_SOWNER: 80, CAS_SPLANE: 72, CAS_SOLX: 73, CAS_SOLY: 74, CAS_ENCDUMMYARMOR: 96,
+    CAS_ENCHOLYARMOR: 38, CAS_ENCSPIRITLINK: 95, CAS_AFANTASTIC: 77,
+    CAS_ENCTRANSMUTEEQUIPMENT: 69, CAS_ENCREBUILD: 70, CAS_ENCVAMPIRISM: 80,
+    CAS_ENCFIERYFURY: 84, CAS_AFIRSTSTRIKE: 44, CAS_SRACE: 9, CAS_RCCHAOS: 18,
+    CAS_ENCFLAMEBLADE: 31, CAS_SRANGEDTYPE: 27, CAS_SRANGED: 14, CAS_SRANGEDBUFF: 34,
+    CAS_ENCINSULATION: 76, CAS_AFIREIMMUNITY: 49, CAS_ALIGHTNINGRESISTANCE: 53,
+    CAS_ACOLDIMMUNITY: 67, CAS_ENCDISCIPLINE: 87, CAS_ENCDISCIPLINEOLD: 56,
+    CAS_SKHANTHECONQUEROR: 37, CAS_NEUTRALPLAYERID: 15, CAS_ALEVEL: 26,
+    CAS_ENCDIVINEPROTECTION: 86, CAS_ADEATHIMMUNITY: 48, CAS_ALUCKY: 25, CAS_ENCLANDLINK: 19,
+    CAS_SRESIST: 17, CAS_SRESISTBUFF: 32, CAS_GEZOMBIEMASTERY: 3, CAS_ENCUNDEAD: 5,
+    CAS_STYPEID: 82, CAS_SATTACK: 12, CAS_SATTACKBONUS: 28, CAS_SOLMAXMOVES: 21,
+    CAS_SOLMOVESLEFT: 22, CAS_SCOMBATMAXMOVES: 23, CAS_SCOMBATMOVESLEFT: 24,
+    CAS_WDMUGGLEWIZARD: 7, CAS_STMAGITEKANTIGRAVITYDRIVE: 397, CAS_ASAILING: 79,
+    CAS_ASTEALTH: 85, CAS_AILLUSIONIMMUNITY: 47, CAS_ENCPOWERENGINE: 99, CAS_ENCHASTE: 15,
+    CAS_STNURSINGANDSURGERY: 382, CAS_AHEALER: 86, CAS_SCOX: 75, CAS_SCOY: 76,
+    CAS_HAELEMENTALMASTER: 32, CAS_HAIRRESISTIBLECHARGE: 33, CAS_ENCLUCKYSTAR: 93,
+    CAS_ENCHEROISM: 40, CAS_WARLORD: 4, CAS_GECRUSADE: 18, CAS_STMAGITEKXENOVETERINARY: 396,
+    CAS_SHP: 10, CAS_SHPBUFF: 91, CAS_STOHIT: 15, CAS_STMAGITEKPOWERENGINE: 395,
+    CAS_STODEFEND: 16, CAS_ALARGESHIELD: 89, CAS_SMULTILABEL: 112, CAS_STEXPLOSIVE: 386,
+    CAS_AFLYING: 2, CAS_STHROWN: 40, CAS_SFIGURES: 88, CAS_AWALLCRUSHER: 97,
+    CAS_SBLACKPOWDERUPGRADE: 111, CAS_SFIREBREATH: 36, CAS_STBALLISTICSTRAINING: 387,
+    CAS_STORANGED: 18, CAS_STOBREATH: 19, CAS_STOTHROWN: 20, CAS_STXENOPSYCHOLOGY: 377,
+    CAS_STRADIO: 379, CAS_STARMORCLAD: 391, CAS_ENCARMORCLAD: 100, CAS_SCUSTOMATTRIBUTE: 118,
+    CAS_SDEFENSE: 13, CAS_SDEFENSEBUFF: 30, CAS_ENCBERSERK: 85, CAS_SDEFENSEPENALTY: 31,
+    CAS_ENCCONJURINGPACT: 94, CAS_ENCCREATUREBINDING: 53, CAS_SUPHILLBATTLE: 35,
+    CAS_RCDEATH: 20, CAS_CGDARKNESS: 11, CAS_GEDOOMMASTERY: 12, CAS_ENCWARPATTACK: 6,
+    CAS_ENCWARPDEFENSE: 7, CAS_ENCWARPRESIST: 8, CAS_GEETERNALNIGHT: 1,
   }),
 });
 for (const version of Object.keys(CASTER_VERSION_DATA)) {
@@ -391,12 +421,17 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   Wind Walking (CLAUDE.md, *Rulings*: the Ally has Wind Walking control).
 // - node_aura: the aura of the combat square, `NodeAuraOn` on its tile, 0 none, 1 Nature,
 //   2 Sorcery and 3 Chaos (CASTER_NODE_AURAS, `caster_translate.js`; user, 2026-11-04).
+// - research: whether the card's side's wizard has researched each spell 1..400, its
+//   `Spells[k]` 2 (`SPELLSTATE`, F929.evidence.md T5); wizard_data: its `Custom[1..100]`, which
+//   `GETWIZARDDATA` reads (T11); options: the game options the globals state, `GD.options[1..100]`,
+//   which `SCORINGOPTION` reads (T8).
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
 // no section is stated), `Cities[1..2]`, the city that built the unit and the combat city, each
 // stated where its `plane` is not 0, `Wizards[0..CASTER_PLAYERS-1]` and the stated tiles of
 // `Map`, `TileCityCount` and `NodeAuraOn` (instance p*40000 + x*200 + y), tile_count of them,
+// `Master`, the master variables a ported script reads,
 // `Aura[1..CASTER_AURA_ENTRIES]`, the aura table's entries (instance j): three per unit that is no
 // hero, the most `BuildAuraTable` adds for the two units, and the card's two received
 // contributions; by request index, each request's outcome (CASTER_REQUEST_OUTCOMES), the caster
@@ -479,6 +514,9 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       max: CASTER_CITY_ENCHANTMENTS }),
     at('city_position', 'uint8', { max: 2 }),
     at('node_aura', 'uint8', { max: 3 }),
+    at('research', 'uint8', { count: 400, max: 1 }),
+    at('wizard_data', 'int32', { count: 100 }),
+    at('options', 'uint8', { count: 100, max: 1 }),
   ] });
   const record = (name, family, about, count = null) => nativeStructMember(name,
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
@@ -496,6 +534,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     record('NodeAuraOn', 'NodeAuraOn', 'the stated tiles of @Vars@NodeAuraOn',
       CASTER_STATED_TILES),
     record('Aura', 'Aura', 'the aura table entries 1..CASTER_AURA_ENTRIES', CASTER_AURA_ENTRIES),
+    record('Master', 'Master', 'the MASTER.CAS master variables'),
     nativeField('tile_count', 'int32', { about: 'the stated tiles' }),
     nativeField('outcome', 'uint8', { about: "each request's outcome, REQUEST_OUTCOME_*",
       count: CASTER_REQUESTS }),

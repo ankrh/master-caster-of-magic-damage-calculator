@@ -111,6 +111,26 @@ static int64_t lair_on_tile(const CasterEngineState *g,int64_t p,int64_t x,int64
 #define COMBAT_PLANE 1
 #define COMBAT_X 10
 #define COMBAT_Y 10
+
+// `@Map@NofUnitsOn[p, x, y]` and `UnitsOnTile[p, x, y, k]`, the tile unit lists
+// `@Map@RefreshUnitsOnMapStatus` keeps (F928.evidence.md T9, T10): the combat square holds the two
+// cards' units, units 1 and 2 in index order (CLAUDE.md, *Rulings*: a Warlord script's loop over
+// the units on the combat tile visits the two cards' units, which stand on the combat tile), the
+// other card's slot dead (engine_state_new); no other tile's lists are stated. The unit at
+// position k of the list is its unit index.
+static int64_t tile_unit_count(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
+  (void)g;
+  if(p<1||p>2)SUPPORT_GAP("NofUnitsOn: a plane outside [1..2] reads the tile array before it, "
+    "which the engine state does not hold (F928.evidence.md, *Findings*).");
+  (void)tile_instance(p,x,y);
+  if(p==COMBAT_PLANE&&x==COMBAT_X&&y==COMBAT_Y)return 2;
+  SUPPORT_GAP("NofUnitsOn: no unit list of a tile but the combat square's is stated.");
+}
+static int64_t tile_unit(const CasterEngineState *g,int64_t p,int64_t x,int64_t y,int64_t k){
+  const int64_t n=tile_unit_count(g,p,x,y);
+  if(k<1||k>n)HALT("UnitsOnTile: the position is outside the tile's stated list.");
+  return k;
+}
 // MASTER.CAS's `LTOCean` and `LTGrassland`.
 #define LAND_TYPE_OCEAN 0
 #define LAND_TYPE_GRASSLAND 4
@@ -168,18 +188,22 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   for(int c=1;c<=2;c++)RECORD_INIT(&g->Cities[c-1],c);
   for(int w=0;w<(int)(sizeof g->Wizards/sizeof g->Wizards[0]);w++)RECORD_INIT(&g->Wizards[w],w);
   for(int j=1;j<=CASTER_AURA_ENTRIES;j++)RECORD_INIT(&g->Aura[j-1],j);
+  RECORD_INIT(&g->Master,0);
   g->tile_count=0;
   if(in->card>1)HALT("The preparation input names no card.");
   // The units before the card's: card a's unit is unit 1 and card b's unit 2, so the units
   // created before it are the card's index (conventions).
   PUT_STATED(&g->GD,Maxunits,in->card,CAUSE_CONVENTION,
     in->card?"convention:card b's unit is unit 2":"convention:card a's unit is unit 1");
-  // Card a's slot in card b's preparation, a unit before card b's, holds no record of card a's
-  // unit (each card is prepared independently of its opponent) and is dead, as a unit `Dealdamage`
-  // killed is ($005B44B5): every unit loop skips it (conventions). Card b's slot in card a's
-  // preparation lies above `Maxunits`, where no loop reaches.
+  // The other card's slot holds no record of its unit (each card is prepared independently of
+  // its opponent) and is dead, as a unit `Dealdamage` killed is ($005B44B5): every unit loop
+  // skips it (conventions). Card a's slot in card b's preparation is a unit before card b's; card
+  // b's in card a's lies above `Maxunits`, where only the combat square's unit list reaches it
+  // (tile_unit_count).
   if(in->card)PUT_STATED(base_unit(g,1),dead,1,CAUSE_CONVENTION,
     "convention:card a's slot in card b's preparation is dead");
+  else PUT_STATED(base_unit(g,2),dead,1,CAUSE_CONVENTION,
+    "convention:card b's slot in card a's preparation is dead");
   // The players are the cards' sides, 0 and 1, and the other holders the globals state, players
   // 2 upward: `Maxwizards`, the highest player, is the highest that holds a stated retort or
   // global, and at least 1 (conventions).
@@ -223,6 +247,29 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
     PUT_STATED(attacker,Diplomacy_0_Treaty,TREATY_NONE,CAUSE_RULING,
       "ruling:the strategic attacker holds no treaty with the strategic defender");
   }
+  // The card's side's wizard's research and its `Custom` data, and the game options the globals
+  // state (Calculator/caster_translate.js).
+  for(int k=0;k<400;k++)if(in->research[k])
+    PUT_STATED_AT(&g->Wizards[in->card],Spells,k,2,CAUSE_CARD,
+      CARD_SOURCE(in->card,"the wizard's research"));
+  for(int k=0;k<100;k++)if(in->wizard_data[k])
+    PUT_STATED_AT(&g->Wizards[in->card],Custom,k,in->wizard_data[k],CAUSE_CARD,
+      CARD_SOURCE(in->card,"the wizard's data"));
+  for(int k=0;k<100;k++)if(in->options[k])
+    PUT_STATED_AT(&g->GD,options,k,1,CAUSE_GLOBALS,"globals:game option");
+#if BUILD == WARLORD
+  // The master variables the ported scripts read (CLAUDE.md, *Rulings*: in Warlord the master
+  // variables a script reads hold what their writers left): `OVERLANDACTIVEPLAYER`, the strategic
+  // attacker's player, in whose overland turn the combat is fought; and `ETERNALNIGHTCOUNT`, the
+  // count `OLSpell.CAS!GLOBALCOUNT!` makes over every player of the Eternal Night holders the
+  // controls state.
+  PUT_STATED(&g->Master,OVERLANDACTIVEPLAYER,1-in->strategic_defender,CAUSE_RULING,
+    "ruling:the combat is fought in the strategic attacker's overland turn");
+  int64_t eternal_night=0;
+  for(int w=0;w<CASTER_PLAYERS;w++)if(in->globals[w*100+CAS_GEETERNALNIGHT-1])eternal_night++;
+  PUT_STATED(&g->Master,ETERNALNIGHTCOUNT,eternal_night,CAUSE_RULING,
+    "ruling:the holders of Eternal Night the controls state");
+#endif
   // The events under way: `GD.Events[k].startturn`, the turn the event began, which the
   // recalculation reads only as nonzero ($005A2741, $005A2863, $005A2BBB) and `DamageSpell` only
   // as positive ($005C1141, $005C1190; native/caster/apply_attack.c); an event the globals state

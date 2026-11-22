@@ -3,10 +3,10 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x60DB83FFu
+#define NATIVE_FINGERPRINT 0x0D6ACCA9u
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
-enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_FAMILY_END = 13 };
+enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_Master = 13, RECORD_FAMILY_END = 14 };
 
 // The records (CASTER_NATIVE_RECORD_STRUCTS).
 
@@ -1704,13 +1704,23 @@ _Static_assert(__builtin_offsetof(Rec_Aura,kind)==20,"Rec_Aura.kind");
 _Static_assert(__builtin_offsetof(Rec_Aura,value)==24,"Rec_Aura.value");
 _Static_assert(__builtin_offsetof(Rec_Aura,owner)==28,"Rec_Aura.owner");
 
+typedef struct {
+  RecordHead head;                       // the record's family and instance
+  int32_t OVERLANDACTIVEPLAYER;          // Master.OVERLANDACTIVEPLAYER
+  int32_t ETERNALNIGHTCOUNT;             // Master.ETERNALNIGHTCOUNT
+} Rec_Master;
+_Static_assert(sizeof(Rec_Master)==16,"Rec_Master size");
+_Static_assert(__builtin_offsetof(Rec_Master,head)==0,"Rec_Master.head");
+_Static_assert(__builtin_offsetof(Rec_Master,OVERLANDACTIVEPLAYER)==8,"Rec_Master.OVERLANDACTIVEPLAYER");
+_Static_assert(__builtin_offsetof(Rec_Master,ETERNALNIGHTCOUNT)==12,"Rec_Master.ETERNALNIGHTCOUNT");
+
 // Each family's record size, by RECORD_* (0 names none).
-static const int32_t RECORD_SIZES[RECORD_FAMILY_END] = { 0, 1792, 1792, 224, 2152, 24, 148, 12, 64, 4296, 1792, 12, 32 };
+static const int32_t RECORD_SIZES[RECORD_FAMILY_END] = { 0, 1792, 1792, 224, 2152, 24, 148, 12, 64, 4296, 1792, 12, 32, 16 };
 // The field descriptors (CASTER_NATIVE_RECORD_FIELDS), by the index a store names: every
 // binary's fields, each laid out as the build's binary lays it out (width 0 where it does
 // not), and each family's field indices into RECORD_FIELDS, by field name, of the fields the
 // build's binary lays out.
-#define RECORD_FIELD_COUNT 811
+#define RECORD_FIELD_COUNT 813
 #if BUILD == COM2
 static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {
   {.family = RECORD_BaseUnits, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 32}, // 0: BaseUnits.attack
@@ -2524,6 +2534,8 @@ static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {
   {.family = RECORD_Aura, .offset = 20, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 12}, // 808: Aura.kind
   {.family = RECORD_Aura, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 16}, // 809: Aura.value
   {.family = RECORD_Aura, .offset = 28, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 20}, // 810: Aura.owner
+  {.family = RECORD_Master, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 811: Master.OVERLANDACTIVEPLAYER
+  {.family = RECORD_Master, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 812: Master.ETERNALNIGHTCOUNT
 };
 typedef struct { int32_t attack; int32_t ranged; int32_t rangedtype; int32_t thrown; int32_t firebreath; int32_t lightningbreath; int32_t deathgaze; int32_t stoninggaze; int32_t doomgaze; int32_t maxammo; int32_t ammo; int32_t hitchance; int32_t defendchance; int32_t hitchancethrown; int32_t hitchancebreath; int32_t hitchancemelee; int32_t hitchanceranged; int32_t defense; int32_t resistance; int32_t expvalue; int32_t goldupkeep; int32_t manaupkeep; int32_t foodupkeep; int32_t race; int32_t hp; int32_t scouting; int32_t figures; int32_t roadbuilding; int32_t savemodifier; int32_t rqbuilding; int32_t famerequirement; int32_t laircost; int32_t productioncost; int32_t aigroupingpriority; int32_t aiproductionpriority; int32_t aigarrisonpriority; int32_t sound; int32_t Sailing; int32_t Waterwalking; int32_t flying; int32_t teleporting; int32_t forester; int32_t mountaineer; int32_t merging; int32_t Fireimmunity; int32_t stoningimmunity; int32_t missileImmunity; int32_t illusionimmunity; int32_t coldimmunity; int32_t magicimmunity; int32_t deathimmunity; int32_t poisonimmunity; int32_t weaponimmunity; int32_t transport; int32_t Lucky; int32_t Displayrace; int32_t immolation; int32_t fear; int32_t Fantastic; int32_t LargeShield; int32_t Planeshifting; int32_t wallcrusher; int32_t healer; int32_t createoutpost; int32_t invisible; int32_t createundead; int32_t longrange; int32_t quickcasting; int32_t meld; int32_t noncorporeal; int32_t windwalking; int32_t purify; int32_t negatefirststrike; int32_t firststrike; int32_t lightningresist; int32_t healingaura; int32_t bloodsucker; int32_t ishero; int32_t equip_1_spellcharge; int32_t equip_1_chargeamount; int32_t equip_1_it; int32_t equip_1_icon; int32_t equip_1_named; int32_t equip_1_powers; int32_t equip_1_PLACEHOLDER; int32_t equip_2_spellcharge; int32_t equip_2_chargeamount; int32_t equip_2_it; int32_t equip_2_icon; int32_t equip_2_named; int32_t equip_2_powers; int32_t equip_2_PLACEHOLDER; int32_t equip_3_spellcharge; int32_t equip_3_chargeamount; int32_t equip_3_it; int32_t equip_3_icon; int32_t equip_3_named; int32_t equip_3_powers; int32_t equip_3_PLACEHOLDER; int32_t Spellability; int32_t maxcharges; int32_t chargesleft; int32_t ResistToAll; int32_t HolyBonus; int32_t regeneration; int32_t attackflags_doom; int32_t attackflags_illusion; int32_t attackflags_supernatural; int32_t attackflags_armorpiercing; int32_t attackflags_mysticsurge; int32_t attackflags_lifesteal; int32_t attackflags_poison; int32_t attackflags_destruction; int32_t attackflags_stoningtouch; int32_t attackflags_deathtouch; int32_t attackflags_exorcise; int32_t attackflags_lifestealvalue; int32_t attackflags_poisonvalue; int32_t attackflags_destructionvalue; int32_t attackflags_stoningtouchvalue; int32_t attackflags_deathtouchvalue; int32_t attackflags_exorcisevalue; int32_t attackflags_placeholder; int32_t meleeflags_doom; int32_t meleeflags_illusion; int32_t meleeflags_supernatural; int32_t meleeflags_armorpiercing; int32_t meleeflags_mysticsurge; int32_t meleeflags_lifesteal; int32_t meleeflags_poison; int32_t meleeflags_destruction; int32_t meleeflags_stoningtouch; int32_t meleeflags_deathtouch; int32_t meleeflags_exorcise; int32_t meleeflags_lifestealvalue; int32_t meleeflags_poisonvalue; int32_t meleeflags_destructionvalue; int32_t meleeflags_stoningtouchvalue; int32_t meleeflags_deathtouchvalue; int32_t meleeflags_exorcisevalue; int32_t meleeflags_placeholder; int32_t rangedflags_doom; int32_t rangedflags_illusion; int32_t rangedflags_supernatural; int32_t rangedflags_armorpiercing; int32_t rangedflags_mysticsurge; int32_t rangedflags_lifesteal; int32_t rangedflags_poison; int32_t rangedflags_destruction; int32_t rangedflags_stoningtouch; int32_t rangedflags_deathtouch; int32_t rangedflags_exorcise; int32_t rangedflags_lifestealvalue; int32_t rangedflags_poisonvalue; int32_t rangedflags_destructionvalue; int32_t rangedflags_stoningtouchvalue; int32_t rangedflags_deathtouchvalue; int32_t rangedflags_exorcisevalue; int32_t rangedflags_placeholder; int32_t overlandx; int32_t overlandy; int32_t otherplanex; int32_t otherplaney; int32_t overlandtox; int32_t overlandtoy; int32_t combattox; int32_t combattoy; int32_t disembarktox; int32_t disembarktoy; int32_t settlertox; int32_t settlertoy; int32_t plane; int32_t overlandmaxmoves; int32_t overlandmovesleft; int32_t cox; int32_t coy; int32_t unused1; int32_t unused2; int32_t unused3; int32_t unused4; int32_t unused5; int32_t combatmaxmoves; int32_t combatmovesleft; int32_t overlandcommand; int32_t level; int32_t experience; int32_t Totaldamage; int32_t Irrecoverabledamage; int32_t Undeaddamage; int32_t Overdamage; int32_t foughtalready; int32_t EnchantmentFlags; int32_t OverlandEnchantmentFlags; int32_t CombatEnchantmentFlags; int32_t ItemEnchantmentFlags; int32_t owner; int32_t combatattacksdone; int32_t PandoraBoxBudget; int32_t dead; int32_t fleeing; int32_t undeaded; int32_t irrecoverable; int32_t incombat; int32_t bonushp; int32_t goldhp; int32_t maxmp; int32_t mp; int32_t suppression; int32_t unittype; int32_t herotype; int32_t webleft; int32_t confusioneffect; int32_t combatsummoned; int32_t laircontent; int32_t stasisnextturn; int32_t ainotdone; int32_t AIstayBehindWalls; int32_t Aicombatwaiting; int32_t Neutrallock; int32_t attackbonus; int32_t defensebonus; int32_t resistancebonus; int32_t rangedbonus; int32_t attackpenal; int32_t defensepenal; int32_t resistancepenal; int32_t rangedpenal; int32_t stopmove; int32_t egoism; int32_t darkforce; int32_t amplifier; int32_t stealth; int32_t custom; int32_t ignorepact; int32_t multihead; int32_t createpower; int32_t lairinvalid; int32_t rampageinvalid; int32_t counterimmunity; int32_t nohealing; int32_t eotheal; int32_t eothealperc; int32_t PLACEHOLDER; } RecordFieldIndex_BaseUnits;
 static const RecordFieldIndex_BaseUnits record_field_index_BaseUnits = { .attack = 0, .ranged = 1, .rangedtype = 2, .thrown = 3, .firebreath = 4, .lightningbreath = 5, .deathgaze = 6, .stoninggaze = 7, .doomgaze = 8, .maxammo = 9, .ammo = 10, .hitchance = 11, .defendchance = 12, .hitchancethrown = 13, .hitchancebreath = 14, .hitchancemelee = 15, .hitchanceranged = 16, .defense = 17, .resistance = 18, .expvalue = 19, .goldupkeep = 20, .manaupkeep = 21, .foodupkeep = 22, .race = 23, .hp = 24, .scouting = 25, .figures = 26, .roadbuilding = 27, .savemodifier = 28, .rqbuilding = 29, .famerequirement = 30, .laircost = 31, .productioncost = 32, .aigroupingpriority = 33, .aiproductionpriority = 34, .aigarrisonpriority = 35, .sound = 36, .Sailing = 37, .Waterwalking = 38, .flying = 39, .teleporting = 40, .forester = 41, .mountaineer = 42, .merging = 43, .Fireimmunity = 44, .stoningimmunity = 45, .missileImmunity = 46, .illusionimmunity = 47, .coldimmunity = 48, .magicimmunity = 49, .deathimmunity = 50, .poisonimmunity = 51, .weaponimmunity = 52, .transport = 53, .Lucky = 54, .Displayrace = 55, .immolation = 56, .fear = 57, .Fantastic = 58, .LargeShield = 59, .Planeshifting = 60, .wallcrusher = 61, .healer = 62, .createoutpost = 63, .invisible = 64, .createundead = 65, .longrange = 66, .quickcasting = 67, .meld = 68, .noncorporeal = 69, .windwalking = 70, .purify = 71, .negatefirststrike = 72, .firststrike = 73, .lightningresist = 74, .healingaura = 75, .bloodsucker = 76, .ishero = 77, .equip_1_spellcharge = 78, .equip_1_chargeamount = 79, .equip_1_it = 80, .equip_1_icon = 81, .equip_1_named = 82, .equip_1_powers = 83, .equip_1_PLACEHOLDER = 84, .equip_2_spellcharge = 85, .equip_2_chargeamount = 86, .equip_2_it = 87, .equip_2_icon = 88, .equip_2_named = 89, .equip_2_powers = 90, .equip_2_PLACEHOLDER = 91, .equip_3_spellcharge = 92, .equip_3_chargeamount = 93, .equip_3_it = 94, .equip_3_icon = 95, .equip_3_named = 96, .equip_3_powers = 97, .equip_3_PLACEHOLDER = 98, .Spellability = 99, .maxcharges = 100, .chargesleft = 101, .ResistToAll = 102, .HolyBonus = 103, .regeneration = 104, .attackflags_doom = 105, .attackflags_illusion = 106, .attackflags_supernatural = 107, .attackflags_armorpiercing = 108, .attackflags_mysticsurge = 109, .attackflags_lifesteal = 110, .attackflags_poison = 111, .attackflags_destruction = 112, .attackflags_stoningtouch = 113, .attackflags_deathtouch = 114, .attackflags_exorcise = 115, .attackflags_lifestealvalue = 116, .attackflags_poisonvalue = 117, .attackflags_destructionvalue = 118, .attackflags_stoningtouchvalue = 119, .attackflags_deathtouchvalue = 120, .attackflags_exorcisevalue = 121, .attackflags_placeholder = 122, .meleeflags_doom = 123, .meleeflags_illusion = 124, .meleeflags_supernatural = 125, .meleeflags_armorpiercing = 126, .meleeflags_mysticsurge = 127, .meleeflags_lifesteal = 128, .meleeflags_poison = 129, .meleeflags_destruction = 130, .meleeflags_stoningtouch = 131, .meleeflags_deathtouch = 132, .meleeflags_exorcise = 133, .meleeflags_lifestealvalue = 134, .meleeflags_poisonvalue = 135, .meleeflags_destructionvalue = 136, .meleeflags_stoningtouchvalue = 137, .meleeflags_deathtouchvalue = 138, .meleeflags_exorcisevalue = 139, .meleeflags_placeholder = 140, .rangedflags_doom = 141, .rangedflags_illusion = 142, .rangedflags_supernatural = 143, .rangedflags_armorpiercing = 144, .rangedflags_mysticsurge = 145, .rangedflags_lifesteal = 146, .rangedflags_poison = 147, .rangedflags_destruction = 148, .rangedflags_stoningtouch = 149, .rangedflags_deathtouch = 150, .rangedflags_exorcise = 151, .rangedflags_lifestealvalue = 152, .rangedflags_poisonvalue = 153, .rangedflags_destructionvalue = 154, .rangedflags_stoningtouchvalue = 155, .rangedflags_deathtouchvalue = 156, .rangedflags_exorcisevalue = 157, .rangedflags_placeholder = 158, .overlandx = 159, .overlandy = 160, .otherplanex = 161, .otherplaney = 162, .overlandtox = 163, .overlandtoy = 164, .combattox = 165, .combattoy = 166, .disembarktox = 167, .disembarktoy = 168, .settlertox = 169, .settlertoy = 170, .plane = 171, .overlandmaxmoves = 172, .overlandmovesleft = 173, .cox = 174, .coy = 175, .unused1 = 176, .unused2 = 177, .unused3 = 178, .unused4 = 179, .unused5 = 180, .combatmaxmoves = 181, .combatmovesleft = 182, .overlandcommand = 183, .level = 184, .experience = 185, .Totaldamage = 186, .Irrecoverabledamage = 187, .Undeaddamage = 188, .Overdamage = 189, .foughtalready = 190, .EnchantmentFlags = 191, .OverlandEnchantmentFlags = 192, .CombatEnchantmentFlags = 193, .ItemEnchantmentFlags = 194, .owner = 195, .combatattacksdone = 196, .PandoraBoxBudget = 197, .dead = 198, .fleeing = 199, .undeaded = 200, .irrecoverable = 201, .incombat = 202, .bonushp = 203, .goldhp = 204, .maxmp = 205, .mp = 206, .suppression = 207, .unittype = 208, .herotype = 209, .webleft = 210, .confusioneffect = 211, .combatsummoned = 212, .laircontent = 213, .stasisnextturn = 214, .ainotdone = 215, .AIstayBehindWalls = 216, .Aicombatwaiting = 217, .Neutrallock = 218, .attackbonus = 219, .defensebonus = 220, .resistancebonus = 221, .rangedbonus = 222, .attackpenal = 223, .defensepenal = 224, .resistancepenal = 225, .rangedpenal = 226, .stopmove = 227, .egoism = 228, .darkforce = 229, .amplifier = 230, .stealth = 231, .custom = 232, .ignorepact = 233, .multihead = 234, .createpower = 235, .lairinvalid = 236, .rampageinvalid = 237, .counterimmunity = 238, .nohealing = 239, .eotheal = 240, .eothealperc = 241, .PLACEHOLDER = 242 };
@@ -2549,6 +2561,8 @@ typedef struct { int32_t value; } RecordFieldIndex_NodeAuraOn;
 static const RecordFieldIndex_NodeAuraOn record_field_index_NodeAuraOn = { .value = 804 };
 typedef struct { int32_t plane; int32_t x; int32_t y; int32_t kind; int32_t value; int32_t owner; } RecordFieldIndex_Aura;
 static const RecordFieldIndex_Aura record_field_index_Aura = { .plane = 805, .x = 806, .y = 807, .kind = 808, .value = 809, .owner = 810 };
+typedef struct { int32_t OVERLANDACTIVEPLAYER; int32_t ETERNALNIGHTCOUNT; } RecordFieldIndex_Master;
+static const RecordFieldIndex_Master record_field_index_Master = { .OVERLANDACTIVEPLAYER = 811, .ETERNALNIGHTCOUNT = 812 };
 #elif BUILD == WARLORD
 static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {
   {.family = RECORD_BaseUnits, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 32}, // 0: BaseUnits.attack
@@ -3362,6 +3376,8 @@ static const RecordField RECORD_FIELDS[RECORD_FIELD_COUNT] = {
   {.family = RECORD_Aura, .offset = 20, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 12}, // 808: Aura.kind
   {.family = RECORD_Aura, .offset = 24, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 16}, // 809: Aura.value
   {.family = RECORD_Aura, .offset = 28, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 20}, // 810: Aura.owner
+  {.family = RECORD_Master, .offset = 8, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 811: Master.OVERLANDACTIVEPLAYER
+  {.family = RECORD_Master, .offset = 12, .width = 4, .bytes = 4, .store = FIELD_STORE_SIGNED, .count = 0, .layout_offset = 0}, // 812: Master.ETERNALNIGHTCOUNT
 };
 typedef struct { int32_t attack; int32_t ranged; int32_t rangedtype; int32_t thrown; int32_t firebreath; int32_t lightningbreath; int32_t deathgaze; int32_t stoninggaze; int32_t doomgaze; int32_t maxammo; int32_t ammo; int32_t hitchance; int32_t defendchance; int32_t hitchancethrown; int32_t hitchancebreath; int32_t hitchancemelee; int32_t hitchanceranged; int32_t defense; int32_t resistance; int32_t expvalue; int32_t goldupkeep; int32_t manaupkeep; int32_t foodupkeep; int32_t race; int32_t hp; int32_t scouting; int32_t figures; int32_t roadbuilding; int32_t savemodifier; int32_t rqbuilding; int32_t famerequirement; int32_t laircost; int32_t productioncost; int32_t aigroupingpriority; int32_t aiproductionpriority; int32_t aigarrisonpriority; int32_t sound; int32_t Sailing; int32_t Waterwalking; int32_t flying; int32_t teleporting; int32_t forester; int32_t mountaineer; int32_t merging; int32_t Fireimmunity; int32_t stoningimmunity; int32_t missileImmunity; int32_t illusionimmunity; int32_t coldimmunity; int32_t magicimmunity; int32_t deathimmunity; int32_t poisonimmunity; int32_t weaponimmunity; int32_t transport; int32_t Lucky; int32_t Displayrace; int32_t immolation; int32_t fear; int32_t Fantastic; int32_t LargeShield; int32_t Planeshifting; int32_t wallcrusher; int32_t healer; int32_t createoutpost; int32_t invisible; int32_t createundead; int32_t longrange; int32_t quickcasting; int32_t meld; int32_t noncorporeal; int32_t windwalking; int32_t purify; int32_t negatefirststrike; int32_t firststrike; int32_t lightningresist; int32_t healingaura; int32_t bloodsucker; int32_t ishero; int32_t equip_1_spellcharge; int32_t equip_1_chargeamount; int32_t equip_1_it; int32_t equip_1_icon; int32_t equip_1_named; int32_t equip_1_powers; int32_t equip_1_PLACEHOLDER; int32_t equip_2_spellcharge; int32_t equip_2_chargeamount; int32_t equip_2_it; int32_t equip_2_icon; int32_t equip_2_named; int32_t equip_2_powers; int32_t equip_2_PLACEHOLDER; int32_t equip_3_spellcharge; int32_t equip_3_chargeamount; int32_t equip_3_it; int32_t equip_3_icon; int32_t equip_3_named; int32_t equip_3_powers; int32_t equip_3_PLACEHOLDER; int32_t Spellability; int32_t maxcharges; int32_t chargesleft; int32_t ResistToAll; int32_t HolyBonus; int32_t regeneration; int32_t attackflags_doom; int32_t attackflags_illusion; int32_t attackflags_supernatural; int32_t attackflags_armorpiercing; int32_t attackflags_mysticsurge; int32_t attackflags_lifesteal; int32_t attackflags_poison; int32_t attackflags_destruction; int32_t attackflags_stoningtouch; int32_t attackflags_deathtouch; int32_t attackflags_exorcise; int32_t attackflags_lifestealvalue; int32_t attackflags_poisonvalue; int32_t attackflags_destructionvalue; int32_t attackflags_stoningtouchvalue; int32_t attackflags_deathtouchvalue; int32_t attackflags_exorcisevalue; int32_t attackflags_placeholder; int32_t meleeflags_doom; int32_t meleeflags_illusion; int32_t meleeflags_supernatural; int32_t meleeflags_armorpiercing; int32_t meleeflags_mysticsurge; int32_t meleeflags_lifesteal; int32_t meleeflags_poison; int32_t meleeflags_destruction; int32_t meleeflags_stoningtouch; int32_t meleeflags_deathtouch; int32_t meleeflags_exorcise; int32_t meleeflags_lifestealvalue; int32_t meleeflags_poisonvalue; int32_t meleeflags_destructionvalue; int32_t meleeflags_stoningtouchvalue; int32_t meleeflags_deathtouchvalue; int32_t meleeflags_exorcisevalue; int32_t meleeflags_placeholder; int32_t rangedflags_doom; int32_t rangedflags_illusion; int32_t rangedflags_supernatural; int32_t rangedflags_armorpiercing; int32_t rangedflags_mysticsurge; int32_t rangedflags_lifesteal; int32_t rangedflags_poison; int32_t rangedflags_destruction; int32_t rangedflags_stoningtouch; int32_t rangedflags_deathtouch; int32_t rangedflags_exorcise; int32_t rangedflags_lifestealvalue; int32_t rangedflags_poisonvalue; int32_t rangedflags_destructionvalue; int32_t rangedflags_stoningtouchvalue; int32_t rangedflags_deathtouchvalue; int32_t rangedflags_exorcisevalue; int32_t rangedflags_placeholder; int32_t overlandx; int32_t overlandy; int32_t otherplanex; int32_t otherplaney; int32_t overlandtox; int32_t overlandtoy; int32_t combattox; int32_t combattoy; int32_t disembarktox; int32_t disembarktoy; int32_t settlertox; int32_t settlertoy; int32_t plane; int32_t overlandmaxmoves; int32_t overlandmovesleft; int32_t cox; int32_t coy; int32_t unused1; int32_t unused2; int32_t unused3; int32_t unused4; int32_t unused5; int32_t combatmaxmoves; int32_t combatmovesleft; int32_t overlandcommand; int32_t level; int32_t experience; int32_t Totaldamage; int32_t Irrecoverabledamage; int32_t Undeaddamage; int32_t Overdamage; int32_t foughtalready; int32_t EnchantmentFlags; int32_t OverlandEnchantmentFlags; int32_t CombatEnchantmentFlags; int32_t ItemEnchantmentFlags; int32_t owner; int32_t combatattacksdone; int32_t PandoraBoxBudget; int32_t dead; int32_t fleeing; int32_t undeaded; int32_t irrecoverable; int32_t incombat; int32_t bonushp; int32_t goldhp; int32_t maxmp; int32_t mp; int32_t suppression; int32_t unittype; int32_t herotype; int32_t webleft; int32_t confusioneffect; int32_t combatsummoned; int32_t laircontent; int32_t stasisnextturn; int32_t ainotdone; int32_t AIstayBehindWalls; int32_t Aicombatwaiting; int32_t Neutrallock; int32_t attackbonus; int32_t defensebonus; int32_t resistancebonus; int32_t rangedbonus; int32_t attackpenal; int32_t defensepenal; int32_t resistancepenal; int32_t rangedpenal; int32_t stopmove; int32_t egoism; int32_t darkforce; int32_t amplifier; int32_t stealth; int32_t custom; int32_t ignorepact; int32_t multihead; int32_t createpower; int32_t lairinvalid; int32_t rampageinvalid; int32_t counterimmunity; int32_t nohealing; int32_t eotheal; int32_t eothealperc; int32_t PLACEHOLDER; } RecordFieldIndex_BaseUnits;
 static const RecordFieldIndex_BaseUnits record_field_index_BaseUnits = { .attack = 0, .ranged = 1, .rangedtype = 2, .thrown = 3, .firebreath = 4, .lightningbreath = 5, .deathgaze = 6, .stoninggaze = 7, .doomgaze = 8, .maxammo = 9, .ammo = 10, .hitchance = 11, .defendchance = 12, .hitchancethrown = 13, .hitchancebreath = 14, .hitchancemelee = 15, .hitchanceranged = 16, .defense = 17, .resistance = 18, .expvalue = 19, .goldupkeep = 20, .manaupkeep = 21, .foodupkeep = 22, .race = 23, .hp = 24, .scouting = 25, .figures = 26, .roadbuilding = 27, .savemodifier = 28, .rqbuilding = 29, .famerequirement = 30, .laircost = 31, .productioncost = 32, .aigroupingpriority = 33, .aiproductionpriority = 34, .aigarrisonpriority = 35, .sound = 36, .Sailing = 37, .Waterwalking = 38, .flying = 39, .teleporting = 40, .forester = 41, .mountaineer = 42, .merging = 43, .Fireimmunity = 44, .stoningimmunity = 45, .missileImmunity = 46, .illusionimmunity = 47, .coldimmunity = 48, .magicimmunity = 49, .deathimmunity = 50, .poisonimmunity = 51, .weaponimmunity = 52, .transport = 53, .Lucky = 54, .Displayrace = 55, .immolation = 56, .fear = 57, .Fantastic = 58, .LargeShield = 59, .Planeshifting = 60, .wallcrusher = 61, .healer = 62, .createoutpost = 63, .invisible = 64, .createundead = 65, .longrange = 66, .quickcasting = 67, .meld = 68, .noncorporeal = 69, .windwalking = 70, .purify = 71, .negatefirststrike = 72, .firststrike = 73, .lightningresist = 74, .healingaura = 75, .bloodsucker = 76, .ishero = 77, .equip_1_spellcharge = 78, .equip_1_chargeamount = 79, .equip_1_it = 80, .equip_1_icon = 81, .equip_1_named = 82, .equip_1_powers = 83, .equip_1_PLACEHOLDER = 84, .equip_2_spellcharge = 85, .equip_2_chargeamount = 86, .equip_2_it = 87, .equip_2_icon = 88, .equip_2_named = 89, .equip_2_powers = 90, .equip_2_PLACEHOLDER = 91, .equip_3_spellcharge = 92, .equip_3_chargeamount = 93, .equip_3_it = 94, .equip_3_icon = 95, .equip_3_named = 96, .equip_3_powers = 97, .equip_3_PLACEHOLDER = 98, .Spellability = 99, .maxcharges = 100, .chargesleft = 101, .ResistToAll = 102, .HolyBonus = 103, .regeneration = 104, .attackflags_doom = 105, .attackflags_illusion = 106, .attackflags_supernatural = 107, .attackflags_armorpiercing = 108, .attackflags_mysticsurge = 109, .attackflags_lifesteal = 110, .attackflags_poison = 111, .attackflags_destruction = 112, .attackflags_stoningtouch = 113, .attackflags_deathtouch = 114, .attackflags_exorcise = 115, .attackflags_lifestealvalue = 116, .attackflags_poisonvalue = 117, .attackflags_destructionvalue = 118, .attackflags_stoningtouchvalue = 119, .attackflags_deathtouchvalue = 120, .attackflags_exorcisevalue = 121, .attackflags_placeholder = 122, .meleeflags_doom = 123, .meleeflags_illusion = 124, .meleeflags_supernatural = 125, .meleeflags_armorpiercing = 126, .meleeflags_mysticsurge = 127, .meleeflags_lifesteal = 128, .meleeflags_poison = 129, .meleeflags_destruction = 130, .meleeflags_stoningtouch = 131, .meleeflags_deathtouch = 132, .meleeflags_exorcise = 133, .meleeflags_lifestealvalue = 134, .meleeflags_poisonvalue = 135, .meleeflags_destructionvalue = 136, .meleeflags_stoningtouchvalue = 137, .meleeflags_deathtouchvalue = 138, .meleeflags_exorcisevalue = 139, .meleeflags_placeholder = 140, .rangedflags_doom = 141, .rangedflags_illusion = 142, .rangedflags_supernatural = 143, .rangedflags_armorpiercing = 144, .rangedflags_mysticsurge = 145, .rangedflags_lifesteal = 146, .rangedflags_poison = 147, .rangedflags_destruction = 148, .rangedflags_stoningtouch = 149, .rangedflags_deathtouch = 150, .rangedflags_exorcise = 151, .rangedflags_lifestealvalue = 152, .rangedflags_poisonvalue = 153, .rangedflags_destructionvalue = 154, .rangedflags_stoningtouchvalue = 155, .rangedflags_deathtouchvalue = 156, .rangedflags_exorcisevalue = 157, .rangedflags_placeholder = 158, .overlandx = 159, .overlandy = 160, .otherplanex = 161, .otherplaney = 162, .overlandtox = 163, .overlandtoy = 164, .combattox = 165, .combattoy = 166, .disembarktox = 167, .disembarktoy = 168, .settlertox = 169, .settlertoy = 170, .plane = 171, .overlandmaxmoves = 172, .overlandmovesleft = 173, .cox = 174, .coy = 175, .unused1 = 176, .unused2 = 177, .unused3 = 178, .unused4 = 179, .unused5 = 180, .combatmaxmoves = 181, .combatmovesleft = 182, .overlandcommand = 183, .level = 184, .experience = 185, .Totaldamage = 186, .Irrecoverabledamage = 187, .Undeaddamage = 188, .Overdamage = 189, .foughtalready = 190, .EnchantmentFlags = 191, .OverlandEnchantmentFlags = 192, .CombatEnchantmentFlags = 193, .ItemEnchantmentFlags = 194, .owner = 195, .combatattacksdone = 196, .PandoraBoxBudget = 197, .dead = 198, .fleeing = 199, .undeaded = 200, .irrecoverable = 201, .incombat = 202, .bonushp = 203, .goldhp = 204, .maxmp = 205, .mp = 206, .suppression = 207, .unittype = 208, .herotype = 209, .webleft = 210, .confusioneffect = 211, .combatsummoned = 212, .laircontent = 213, .stasisnextturn = 214, .ainotdone = 215, .AIstayBehindWalls = 216, .Aicombatwaiting = 217, .Neutrallock = 218, .attackbonus = 219, .defensebonus = 220, .resistancebonus = 221, .rangedbonus = 222, .attackpenal = 223, .defensepenal = 224, .resistancepenal = 225, .rangedpenal = 226, .stopmove = 227, .egoism = 228, .darkforce = 229, .amplifier = 230, .stealth = 231, .custom = 232, .ignorepact = 233, .multihead = 234, .createpower = 235, .lairinvalid = 236, .rampageinvalid = 237, .counterimmunity = 238, .nohealing = 239, .eotheal = 240, .eothealperc = 241, .PLACEHOLDER = 242 };
@@ -3387,6 +3403,8 @@ typedef struct { int32_t value; } RecordFieldIndex_NodeAuraOn;
 static const RecordFieldIndex_NodeAuraOn record_field_index_NodeAuraOn = { .value = 804 };
 typedef struct { int32_t plane; int32_t x; int32_t y; int32_t kind; int32_t value; int32_t owner; } RecordFieldIndex_Aura;
 static const RecordFieldIndex_Aura record_field_index_Aura = { .plane = 805, .x = 806, .y = 807, .kind = 808, .value = 809, .owner = 810 };
+typedef struct { int32_t OVERLANDACTIVEPLAYER; int32_t ETERNALNIGHTCOUNT; } RecordFieldIndex_Master;
+static const RecordFieldIndex_Master record_field_index_Master = { .OVERLANDACTIVEPLAYER = 811, .ETERNALNIGHTCOUNT = 812 };
 #else
 #error "No RECORD_FIELDS table is stated for this BUILD"
 #endif
@@ -3405,7 +3423,8 @@ static const RecordFieldIndex_Aura record_field_index_Aura = { .plane = 805, .x 
   Rec_CD *: record_field_index_CD, \
   Rec_Unittable *: record_field_index_Unittable, \
   Rec_NodeAuraOn *: record_field_index_NodeAuraOn, \
-  Rec_Aura *: record_field_index_Aura)
+  Rec_Aura *: record_field_index_Aura, \
+  Rec_Master *: record_field_index_Master)
 #define RECORD_FAMILY(rec) _Generic((rec), \
   Rec_BaseUnits *: RECORD_BaseUnits, \
   Rec_Units *: RECORD_Units, \
@@ -3418,7 +3437,8 @@ static const RecordFieldIndex_Aura record_field_index_Aura = { .plane = 805, .x 
   Rec_CD *: RECORD_CD, \
   Rec_Unittable *: RECORD_Unittable, \
   Rec_NodeAuraOn *: RECORD_NodeAuraOn, \
-  Rec_Aura *: RECORD_Aura)
+  Rec_Aura *: RECORD_Aura, \
+  Rec_Master *: RECORD_Master)
 #define RECORD_FIELD(rec,field) (RECORD_FIELD_INDEX(rec).field)
 
 // The write causes (CASTER_NATIVE_WRITE_CAUSES), numbered from 1; a store states one, below
@@ -3556,50 +3576,77 @@ enum {
   CAUSE_WEB_BURN = 130,
   CAUSE_FROZEN_CLEARED = 131,
   CAUSE_MANA_LEAK = 132,
-  CAUSE_CARD = 133,
-  CAUSE_GLOBALS = 134,
-  CAUSE_CONVENTION = 135,
-  CAUSE_RULING = 136,
-  CAUSE_DAMAGE_TAKEN = 137,
-  CAUSE_OVERLAND_CAST = 138,
-  CAUSE_RESIST_ELEMENTS = 139,
-  CAUSE_ELEMENTAL_ARMOR = 140,
-  CAUSE_RESIST_MAGIC = 141,
-  CAUSE_BLESS = 142,
-  CAUSE_SPELL_LOCK = 143,
-  CAUSE_BLUR = 144,
-  CAUSE_COMBAT_CAST = 145,
-  CAUSE_COMBAT_TERRAIN = 146,
-  CAUSE_COMBAT_SUMMON = 147,
-  CAUSE_LESSER_DEMON = 148,
-  CAUSE_RAISE_DEAD = 149,
-  CAUSE_ANIMATE_DEAD = 150,
-  CAUSE_EXALTATION = 151,
-  CAUSE_MAGIC_IMMUNITY_RESISTANCE = 152,
-  CAUSE_CITY_WALL = 153,
-  CAUSE_CITY_WALL_DAMAGED = 154,
-  CAUSE_ILLUSION_ATTACK = 155,
-  CAUSE_LARGE_SHIELD = 156,
-  CAUSE_ARMOR_PIERCING = 157,
-  CAUSE_FIRE_IMMUNITY = 158,
-  CAUSE_COLD_IMMUNITY = 159,
-  CAUSE_POISON_IMMUNITY = 160,
-  CAUSE_MAGIC_IMMUNITY_DEFENSE = 161,
-  CAUSE_MISSILE_IMMUNITY = 162,
-  CAUSE_DEATH_IMMUNITY = 163,
-  CAUSE_STONING_IMMUNITY = 164,
-  CAUSE_NON_CORPOREAL = 165,
-  CAUSE_WEAPON_IMMUNITY = 166,
-  CAUSE_CAUSE_FEAR_SAVE = 167,
-  CAUSE_DEATH_GAZE = 168,
-  CAUSE_STONING_GAZE = 169,
-  CAUSE_EXORCISE = 170,
-  CAUSE_STONING_TOUCH = 171,
-  CAUSE_DEATH_TOUCH = 172,
-  CAUSE_LIFE_STEAL = 173,
-  CAUSE_DESTRUCTION = 174,
-  CAUSE_POISON_SAVE = 175,
-  WRITE_CAUSE_END = 176
+  CAUSE_DUMMY_ARMOR = 133,
+  CAUSE_SPIRIT_LINK = 134,
+  CAUSE_TRANSMUTE_EQUIPMENT = 135,
+  CAUSE_REBUILD = 136,
+  CAUSE_VAMPIRISM = 137,
+  CAUSE_FIERY_FURY = 138,
+  CAUSE_INSULATION = 139,
+  CAUSE_KHAN_THE_CONQUEROR = 140,
+  CAUSE_DIVINE_PROTECTION = 141,
+  CAUSE_NATURE_LINK = 142,
+  CAUSE_ZOMBIE_MASTERY = 143,
+  CAUSE_ANTI_GRAVITY_DRIVE = 144,
+  CAUSE_NURSING_AND_SURGERY = 145,
+  CAUSE_XENOVETERINARY = 146,
+  CAUSE_MAGITEK_ENGINEERING = 147,
+  CAUSE_EXPLOSIVE = 148,
+  CAUSE_BALLISTICS_TRAINING = 149,
+  CAUSE_XENOPSYCHOLOGY = 150,
+  CAUSE_RADIO = 151,
+  CAUSE_ARMORCLAD = 152,
+  CAUSE_BERSERK = 153,
+  CAUSE_CONJURING_PACT = 154,
+  CAUSE_UPHILL_BATTLE = 155,
+  CAUSE_LUCKY_STAR = 156,
+  CAUSE_FIERY_FURY_ETERNAL_NIGHT = 157,
+  CAUSE_FIERY_FURY_DARKNESS = 158,
+  CAUSE_DOOM_MASTERY_WARP = 159,
+  CAUSE_CARD = 160,
+  CAUSE_GLOBALS = 161,
+  CAUSE_CONVENTION = 162,
+  CAUSE_RULING = 163,
+  CAUSE_DAMAGE_TAKEN = 164,
+  CAUSE_OVERLAND_CAST = 165,
+  CAUSE_RESIST_ELEMENTS = 166,
+  CAUSE_ELEMENTAL_ARMOR = 167,
+  CAUSE_RESIST_MAGIC = 168,
+  CAUSE_BLESS = 169,
+  CAUSE_SPELL_LOCK = 170,
+  CAUSE_BLUR = 171,
+  CAUSE_COMBAT_CAST = 172,
+  CAUSE_COMBAT_TERRAIN = 173,
+  CAUSE_COMBAT_SUMMON = 174,
+  CAUSE_LESSER_DEMON = 175,
+  CAUSE_RAISE_DEAD = 176,
+  CAUSE_ANIMATE_DEAD = 177,
+  CAUSE_EXALTATION = 178,
+  CAUSE_MAGIC_IMMUNITY_RESISTANCE = 179,
+  CAUSE_CITY_WALL = 180,
+  CAUSE_CITY_WALL_DAMAGED = 181,
+  CAUSE_ILLUSION_ATTACK = 182,
+  CAUSE_LARGE_SHIELD = 183,
+  CAUSE_ARMOR_PIERCING = 184,
+  CAUSE_FIRE_IMMUNITY = 185,
+  CAUSE_COLD_IMMUNITY = 186,
+  CAUSE_POISON_IMMUNITY = 187,
+  CAUSE_MAGIC_IMMUNITY_DEFENSE = 188,
+  CAUSE_MISSILE_IMMUNITY = 189,
+  CAUSE_DEATH_IMMUNITY = 190,
+  CAUSE_STONING_IMMUNITY = 191,
+  CAUSE_NON_CORPOREAL = 192,
+  CAUSE_WEAPON_IMMUNITY = 193,
+  CAUSE_CAUSE_FEAR_SAVE = 194,
+  CAUSE_DEATH_GAZE = 195,
+  CAUSE_STONING_GAZE = 196,
+  CAUSE_EXORCISE = 197,
+  CAUSE_STONING_TOUCH = 198,
+  CAUSE_DEATH_TOUCH = 199,
+  CAUSE_LIFE_STEAL = 200,
+  CAUSE_DESTRUCTION = 201,
+  CAUSE_POISON_SAVE = 202,
+  WRITE_CAUSE_END = 203
 };
 // The halt message of each inactive cause at its code, and null for every other: a store or
 // term stating an inactive cause halts with it (record_put, trace_term).
@@ -7587,6 +7634,104 @@ static const int32_t VAR_SPELLTABLE_ISCUSTOM[401] = { 0, 0, 0, 0, 0, 0, 0, 1, 0,
 #define CAS_OREMITHRIL 4
 #define CAS_OREADAMANTIUM 3
 #define CAS_OREORIHALCON 5
+#define CAS_SOWNER 80
+#define CAS_SPLANE 72
+#define CAS_SOLX 73
+#define CAS_SOLY 74
+#define CAS_ENCDUMMYARMOR 96
+#define CAS_ENCHOLYARMOR 38
+#define CAS_ENCSPIRITLINK 95
+#define CAS_AFANTASTIC 77
+#define CAS_ENCTRANSMUTEEQUIPMENT 69
+#define CAS_ENCREBUILD 70
+#define CAS_ENCVAMPIRISM 80
+#define CAS_ENCFIERYFURY 84
+#define CAS_AFIRSTSTRIKE 44
+#define CAS_SRACE 9
+#define CAS_RCCHAOS 18
+#define CAS_ENCFLAMEBLADE 31
+#define CAS_SRANGEDTYPE 27
+#define CAS_SRANGED 14
+#define CAS_SRANGEDBUFF 34
+#define CAS_ENCINSULATION 76
+#define CAS_AFIREIMMUNITY 49
+#define CAS_ALIGHTNINGRESISTANCE 53
+#define CAS_ACOLDIMMUNITY 67
+#define CAS_ENCDISCIPLINE 87
+#define CAS_ENCDISCIPLINEOLD 56
+#define CAS_SKHANTHECONQUEROR 37
+#define CAS_NEUTRALPLAYERID 15
+#define CAS_ALEVEL 26
+#define CAS_ENCDIVINEPROTECTION 86
+#define CAS_ADEATHIMMUNITY 48
+#define CAS_ALUCKY 25
+#define CAS_ENCLANDLINK 19
+#define CAS_SRESIST 17
+#define CAS_SRESISTBUFF 32
+#define CAS_GEZOMBIEMASTERY 3
+#define CAS_ENCUNDEAD 5
+#define CAS_STYPEID 82
+#define CAS_SATTACK 12
+#define CAS_SATTACKBONUS 28
+#define CAS_SOLMAXMOVES 21
+#define CAS_SOLMOVESLEFT 22
+#define CAS_SCOMBATMAXMOVES 23
+#define CAS_SCOMBATMOVESLEFT 24
+#define CAS_WDMUGGLEWIZARD 7
+#define CAS_STMAGITEKANTIGRAVITYDRIVE 397
+#define CAS_ASAILING 79
+#define CAS_ASTEALTH 85
+#define CAS_AILLUSIONIMMUNITY 47
+#define CAS_ENCPOWERENGINE 99
+#define CAS_ENCHASTE 15
+#define CAS_STNURSINGANDSURGERY 382
+#define CAS_AHEALER 86
+#define CAS_SCOX 75
+#define CAS_SCOY 76
+#define CAS_HAELEMENTALMASTER 32
+#define CAS_HAIRRESISTIBLECHARGE 33
+#define CAS_ENCLUCKYSTAR 93
+#define CAS_ENCHEROISM 40
+#define CAS_WARLORD 4
+#define CAS_GECRUSADE 18
+#define CAS_STMAGITEKXENOVETERINARY 396
+#define CAS_SHP 10
+#define CAS_SHPBUFF 91
+#define CAS_STOHIT 15
+#define CAS_STMAGITEKPOWERENGINE 395
+#define CAS_STODEFEND 16
+#define CAS_ALARGESHIELD 89
+#define CAS_SMULTILABEL 112
+#define CAS_STEXPLOSIVE 386
+#define CAS_AFLYING 2
+#define CAS_STHROWN 40
+#define CAS_SFIGURES 88
+#define CAS_AWALLCRUSHER 97
+#define CAS_SBLACKPOWDERUPGRADE 111
+#define CAS_SFIREBREATH 36
+#define CAS_STBALLISTICSTRAINING 387
+#define CAS_STORANGED 18
+#define CAS_STOBREATH 19
+#define CAS_STOTHROWN 20
+#define CAS_STXENOPSYCHOLOGY 377
+#define CAS_STRADIO 379
+#define CAS_STARMORCLAD 391
+#define CAS_ENCARMORCLAD 100
+#define CAS_SCUSTOMATTRIBUTE 118
+#define CAS_SDEFENSE 13
+#define CAS_SDEFENSEBUFF 30
+#define CAS_ENCBERSERK 85
+#define CAS_SDEFENSEPENALTY 31
+#define CAS_ENCCONJURINGPACT 94
+#define CAS_ENCCREATUREBINDING 53
+#define CAS_SUPHILLBATTLE 35
+#define CAS_RCDEATH 20
+#define CAS_CGDARKNESS 11
+#define CAS_GEDOOMMASTERY 12
+#define CAS_ENCWARPATTACK 6
+#define CAS_ENCWARPDEFENSE 7
+#define CAS_ENCWARPRESIST 8
+#define CAS_GEETERNALNIGHT 1
 #else
 #error "No CAS table is stated for this BUILD"
 #endif
@@ -7946,6 +8091,7 @@ typedef struct {
   int32_t experience;                    // experience
   CasterUnitsSection units_ini;          // the card's UNITS.INI section
   CasterTile tiles[21];                  // tiles
+  int32_t wizard_data[100];              // wizard_data
   int16_t type;                          // type
   int16_t damage;                        // damage
   int16_t summon;                        // summon
@@ -7985,50 +8131,55 @@ typedef struct {
   uint8_t combat_city_enchantments[100]; // combat_city_enchantments
   uint8_t city_position;                 // city_position
   uint8_t node_aura;                     // node_aura
+  uint8_t research[400];                 // research
+  uint8_t options[100];                  // options
 } CasterPreparation;
-_Static_assert(sizeof(CasterPreparation)==3420,"CasterPreparation size");
+_Static_assert(sizeof(CasterPreparation)==4320,"CasterPreparation size");
 _Static_assert(__builtin_offsetof(CasterPreparation,experience)==0,"CasterPreparation.experience");
 _Static_assert(__builtin_offsetof(CasterPreparation,units_ini)==4,"CasterPreparation.units_ini");
 _Static_assert(__builtin_offsetof(CasterPreparation,tiles)==388,"CasterPreparation.tiles");
-_Static_assert(__builtin_offsetof(CasterPreparation,type)==724,"CasterPreparation.type");
-_Static_assert(__builtin_offsetof(CasterPreparation,damage)==726,"CasterPreparation.damage");
-_Static_assert(__builtin_offsetof(CasterPreparation,summon)==728,"CasterPreparation.summon");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_x)==730,"CasterPreparation.city_x");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_y)==732,"CasterPreparation.city_y");
-_Static_assert(__builtin_offsetof(CasterPreparation,plane_size_x)==734,"CasterPreparation.plane_size_x");
-_Static_assert(__builtin_offsetof(CasterPreparation,plane_size_y)==736,"CasterPreparation.plane_size_y");
-_Static_assert(__builtin_offsetof(CasterPreparation,requests)==738,"CasterPreparation.requests");
-_Static_assert(__builtin_offsetof(CasterPreparation,received)==1338,"CasterPreparation.received");
-_Static_assert(__builtin_offsetof(CasterPreparation,card)==1342,"CasterPreparation.card");
-_Static_assert(__builtin_offsetof(CasterPreparation,section)==1343,"CasterPreparation.section");
-_Static_assert(__builtin_offsetof(CasterPreparation,werewolf)==1344,"CasterPreparation.werewolf");
-_Static_assert(__builtin_offsetof(CasterPreparation,water)==1345,"CasterPreparation.water");
-_Static_assert(__builtin_offsetof(CasterPreparation,lesser_demon)==1346,"CasterPreparation.lesser_demon");
-_Static_assert(__builtin_offsetof(CasterPreparation,city)==1347,"CasterPreparation.city");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_race)==1348,"CasterPreparation.city_race");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_owner)==1349,"CasterPreparation.city_owner");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_plane)==1350,"CasterPreparation.city_plane");
-_Static_assert(__builtin_offsetof(CasterPreparation,building_count)==1351,"CasterPreparation.building_count");
-_Static_assert(__builtin_offsetof(CasterPreparation,buildings)==1352,"CasterPreparation.buildings");
-_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_count)==1452,"CasterPreparation.enchantment_count");
-_Static_assert(__builtin_offsetof(CasterPreparation,enchantments)==1453,"CasterPreparation.enchantments");
-_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_values)==1553,"CasterPreparation.enchantment_values");
-_Static_assert(__builtin_offsetof(CasterPreparation,tile_count)==1653,"CasterPreparation.tile_count");
-_Static_assert(__builtin_offsetof(CasterPreparation,retorts)==1654,"CasterPreparation.retorts");
-_Static_assert(__builtin_offsetof(CasterPreparation,globals)==1906,"CasterPreparation.globals");
-_Static_assert(__builtin_offsetof(CasterPreparation,request_count)==3306,"CasterPreparation.request_count");
-_Static_assert(__builtin_offsetof(CasterPreparation,bad_moon)==3307,"CasterPreparation.bad_moon");
-_Static_assert(__builtin_offsetof(CasterPreparation,good_moon)==3308,"CasterPreparation.good_moon");
-_Static_assert(__builtin_offsetof(CasterPreparation,nature_conjunction)==3309,"CasterPreparation.nature_conjunction");
-_Static_assert(__builtin_offsetof(CasterPreparation,chaos_conjunction)==3310,"CasterPreparation.chaos_conjunction");
-_Static_assert(__builtin_offsetof(CasterPreparation,ally_wind_walking)==3311,"CasterPreparation.ally_wind_walking");
-_Static_assert(__builtin_offsetof(CasterPreparation,strategic_defender)==3312,"CasterPreparation.strategic_defender");
-_Static_assert(__builtin_offsetof(CasterPreparation,combat_city)==3313,"CasterPreparation.combat_city");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_walls)==3314,"CasterPreparation.city_walls");
-_Static_assert(__builtin_offsetof(CasterPreparation,combat_city_enchantment_count)==3315,"CasterPreparation.combat_city_enchantment_count");
-_Static_assert(__builtin_offsetof(CasterPreparation,combat_city_enchantments)==3316,"CasterPreparation.combat_city_enchantments");
-_Static_assert(__builtin_offsetof(CasterPreparation,city_position)==3416,"CasterPreparation.city_position");
-_Static_assert(__builtin_offsetof(CasterPreparation,node_aura)==3417,"CasterPreparation.node_aura");
+_Static_assert(__builtin_offsetof(CasterPreparation,wizard_data)==724,"CasterPreparation.wizard_data");
+_Static_assert(__builtin_offsetof(CasterPreparation,type)==1124,"CasterPreparation.type");
+_Static_assert(__builtin_offsetof(CasterPreparation,damage)==1126,"CasterPreparation.damage");
+_Static_assert(__builtin_offsetof(CasterPreparation,summon)==1128,"CasterPreparation.summon");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_x)==1130,"CasterPreparation.city_x");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_y)==1132,"CasterPreparation.city_y");
+_Static_assert(__builtin_offsetof(CasterPreparation,plane_size_x)==1134,"CasterPreparation.plane_size_x");
+_Static_assert(__builtin_offsetof(CasterPreparation,plane_size_y)==1136,"CasterPreparation.plane_size_y");
+_Static_assert(__builtin_offsetof(CasterPreparation,requests)==1138,"CasterPreparation.requests");
+_Static_assert(__builtin_offsetof(CasterPreparation,received)==1738,"CasterPreparation.received");
+_Static_assert(__builtin_offsetof(CasterPreparation,card)==1742,"CasterPreparation.card");
+_Static_assert(__builtin_offsetof(CasterPreparation,section)==1743,"CasterPreparation.section");
+_Static_assert(__builtin_offsetof(CasterPreparation,werewolf)==1744,"CasterPreparation.werewolf");
+_Static_assert(__builtin_offsetof(CasterPreparation,water)==1745,"CasterPreparation.water");
+_Static_assert(__builtin_offsetof(CasterPreparation,lesser_demon)==1746,"CasterPreparation.lesser_demon");
+_Static_assert(__builtin_offsetof(CasterPreparation,city)==1747,"CasterPreparation.city");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_race)==1748,"CasterPreparation.city_race");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_owner)==1749,"CasterPreparation.city_owner");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_plane)==1750,"CasterPreparation.city_plane");
+_Static_assert(__builtin_offsetof(CasterPreparation,building_count)==1751,"CasterPreparation.building_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,buildings)==1752,"CasterPreparation.buildings");
+_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_count)==1852,"CasterPreparation.enchantment_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,enchantments)==1853,"CasterPreparation.enchantments");
+_Static_assert(__builtin_offsetof(CasterPreparation,enchantment_values)==1953,"CasterPreparation.enchantment_values");
+_Static_assert(__builtin_offsetof(CasterPreparation,tile_count)==2053,"CasterPreparation.tile_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,retorts)==2054,"CasterPreparation.retorts");
+_Static_assert(__builtin_offsetof(CasterPreparation,globals)==2306,"CasterPreparation.globals");
+_Static_assert(__builtin_offsetof(CasterPreparation,request_count)==3706,"CasterPreparation.request_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,bad_moon)==3707,"CasterPreparation.bad_moon");
+_Static_assert(__builtin_offsetof(CasterPreparation,good_moon)==3708,"CasterPreparation.good_moon");
+_Static_assert(__builtin_offsetof(CasterPreparation,nature_conjunction)==3709,"CasterPreparation.nature_conjunction");
+_Static_assert(__builtin_offsetof(CasterPreparation,chaos_conjunction)==3710,"CasterPreparation.chaos_conjunction");
+_Static_assert(__builtin_offsetof(CasterPreparation,ally_wind_walking)==3711,"CasterPreparation.ally_wind_walking");
+_Static_assert(__builtin_offsetof(CasterPreparation,strategic_defender)==3712,"CasterPreparation.strategic_defender");
+_Static_assert(__builtin_offsetof(CasterPreparation,combat_city)==3713,"CasterPreparation.combat_city");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_walls)==3714,"CasterPreparation.city_walls");
+_Static_assert(__builtin_offsetof(CasterPreparation,combat_city_enchantment_count)==3715,"CasterPreparation.combat_city_enchantment_count");
+_Static_assert(__builtin_offsetof(CasterPreparation,combat_city_enchantments)==3716,"CasterPreparation.combat_city_enchantments");
+_Static_assert(__builtin_offsetof(CasterPreparation,city_position)==3816,"CasterPreparation.city_position");
+_Static_assert(__builtin_offsetof(CasterPreparation,node_aura)==3817,"CasterPreparation.node_aura");
+_Static_assert(__builtin_offsetof(CasterPreparation,research)==3818,"CasterPreparation.research");
+_Static_assert(__builtin_offsetof(CasterPreparation,options)==4218,"CasterPreparation.options");
 
 typedef struct {
   Rec_GD GD;                             // GD
@@ -8043,6 +8194,7 @@ typedef struct {
   Rec_TileCityCount TileCityCount[21];   // the stated tiles of @Vars@TileCityCount
   Rec_NodeAuraOn NodeAuraOn[21];         // the stated tiles of @Vars@NodeAuraOn
   Rec_Aura Aura[8];                      // the aura table entries 1..CASTER_AURA_ENTRIES
+  Rec_Master Master;                     // the MASTER.CAS master variables
   int32_t tile_count;                    // the stated tiles
   uint32_t outcome_site[60];             // the address of the test that refused each refused request
   int32_t received[4];                   // the units' received contributions
@@ -8055,7 +8207,7 @@ typedef struct {
   uint8_t ally_wind_walking[2];          // whether each unit's card states the Wind Walking ally
   uint8_t city_position[2];              // each unit's card's City position
 } CasterEngineState;
-_Static_assert(sizeof(CasterEngineState)==45876,"CasterEngineState size");
+_Static_assert(sizeof(CasterEngineState)==45892,"CasterEngineState size");
 _Static_assert(__builtin_offsetof(CasterEngineState,GD)==0,"CasterEngineState.GD");
 _Static_assert(__builtin_offsetof(CasterEngineState,Vars)==148,"CasterEngineState.Vars");
 _Static_assert(__builtin_offsetof(CasterEngineState,CD)==212,"CasterEngineState.CD");
@@ -8068,17 +8220,18 @@ _Static_assert(__builtin_offsetof(CasterEngineState,Map)==44044,"CasterEngineSta
 _Static_assert(__builtin_offsetof(CasterEngineState,TileCityCount)==44548,"CasterEngineState.TileCityCount");
 _Static_assert(__builtin_offsetof(CasterEngineState,NodeAuraOn)==44800,"CasterEngineState.NodeAuraOn");
 _Static_assert(__builtin_offsetof(CasterEngineState,Aura)==45052,"CasterEngineState.Aura");
-_Static_assert(__builtin_offsetof(CasterEngineState,tile_count)==45308,"CasterEngineState.tile_count");
-_Static_assert(__builtin_offsetof(CasterEngineState,outcome_site)==45312,"CasterEngineState.outcome_site");
-_Static_assert(__builtin_offsetof(CasterEngineState,received)==45552,"CasterEngineState.received");
-_Static_assert(__builtin_offsetof(CasterEngineState,summon_site)==45568,"CasterEngineState.summon_site");
-_Static_assert(__builtin_offsetof(CasterEngineState,outcome)==45572,"CasterEngineState.outcome");
-_Static_assert(__builtin_offsetof(CasterEngineState,outcome_caster)==45632,"CasterEngineState.outcome_caster");
-_Static_assert(__builtin_offsetof(CasterEngineState,outcome_overland)==45692,"CasterEngineState.outcome_overland");
-_Static_assert(__builtin_offsetof(CasterEngineState,outcome_stage)==45752,"CasterEngineState.outcome_stage");
-_Static_assert(__builtin_offsetof(CasterEngineState,outcome_admitted)==45812,"CasterEngineState.outcome_admitted");
-_Static_assert(__builtin_offsetof(CasterEngineState,ally_wind_walking)==45872,"CasterEngineState.ally_wind_walking");
-_Static_assert(__builtin_offsetof(CasterEngineState,city_position)==45874,"CasterEngineState.city_position");
+_Static_assert(__builtin_offsetof(CasterEngineState,Master)==45308,"CasterEngineState.Master");
+_Static_assert(__builtin_offsetof(CasterEngineState,tile_count)==45324,"CasterEngineState.tile_count");
+_Static_assert(__builtin_offsetof(CasterEngineState,outcome_site)==45328,"CasterEngineState.outcome_site");
+_Static_assert(__builtin_offsetof(CasterEngineState,received)==45568,"CasterEngineState.received");
+_Static_assert(__builtin_offsetof(CasterEngineState,summon_site)==45584,"CasterEngineState.summon_site");
+_Static_assert(__builtin_offsetof(CasterEngineState,outcome)==45588,"CasterEngineState.outcome");
+_Static_assert(__builtin_offsetof(CasterEngineState,outcome_caster)==45648,"CasterEngineState.outcome_caster");
+_Static_assert(__builtin_offsetof(CasterEngineState,outcome_overland)==45708,"CasterEngineState.outcome_overland");
+_Static_assert(__builtin_offsetof(CasterEngineState,outcome_stage)==45768,"CasterEngineState.outcome_stage");
+_Static_assert(__builtin_offsetof(CasterEngineState,outcome_admitted)==45828,"CasterEngineState.outcome_admitted");
+_Static_assert(__builtin_offsetof(CasterEngineState,ally_wind_walking)==45888,"CasterEngineState.ally_wind_walking");
+_Static_assert(__builtin_offsetof(CasterEngineState,city_position)==45890,"CasterEngineState.city_position");
 
 // The card result's metrics (CASTER_NATIVE_CARD_METRICS), phases (CASTER_NATIVE_CARD_PHASES)
 // and riders (CASTER_NATIVE_CARD_RIDERS).

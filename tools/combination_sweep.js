@@ -230,8 +230,8 @@ function markUniverse(core) {
       }
       continue;
     }
-    if (['request', 'mutation', 'wizardGlobal', 'retort', 'receivedBonus', 'ally', 'summon',
-      'perSide', 'innate', 'specialFlag'].includes(row.kind)) {
+    if (['request', 'mutation', 'wizardGlobal', 'retort', 'wizardData', 'research',
+      'receivedBonus', 'ally', 'summon', 'perSide', 'innate', 'specialFlag'].includes(row.kind)) {
       for (const side of ['a', 'b']) {
         marks.push({ id: `${side}.${row.key}`, side, key: row.key, kind: row.kind,
           customOnly: row.kind === 'innate' || row.kind === 'specialFlag' });

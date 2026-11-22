@@ -37,6 +37,8 @@
 //                  `GlobalEnchantments[index]` (CoM2);
 //   retort         `byte`: the owning wizard's `players[]` byte (DOS), or `index`: its
 //                  `Retorts[index]` (CoM2);
+//   wizardData     `index`, `value`: the owning wizard's `Custom[index]` is `value` (Warlord);
+//   research       `index`: the owning wizard has researched spell `index` (Warlord);
 //   receivedBonus  `field`: the side maximum the value joins (DOS), or the aura it enters the aura
 //                  table as (CoM2, `COM2_CONTROLS`);
 //   ally           `member`: the NativePreparation flag stating that another unit of the card's
@@ -2083,12 +2085,51 @@ COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
 // The Warlord request list, as COM2_REQUESTS: it holds no request yet.
 const WARLORD_REQUESTS = Object.freeze([]);
 
+// Warlord's ported rows, by key, each the engine state the translation states from it
+// (`casterTranslateCard`, `casterCreatePreparationContext`, caster_translate.js):
+//   - wizardGlobal, `index` the owning wizard's `GlobalEnchantments[index]`: Zombie Mastery (3),
+//     which `UnitCalcPre.CAS!NOTNATURELINK!` reads;
+//   - wizardData, `index` and `value`: the owning wizard's `Custom[index]` is `value`, the
+//     Outlander wizard's `WDMuggleWizard` (7) 1, as `EnterGame.CAS` stores it
+//     (`EnterGame.CAS~"SETWIZARDDATA(0,WDMuggleWizard,1);"`);
+//   - research, `index`: the owning wizard has researched spell `index`, its `Spells[index]` 2, as
+//     `SPELLSTATE(W, ST…)=2` tests it (`Reference docs/Warlord control set.md`, the research rows):
+//     the Outlander reforms the combat part of `UnitCalcPre.CAS` reads, Ballistics Training (387),
+//     Explosive (386), Magitek Engineering (`STMagitekPowerEngine`, 395), Radio (379),
+//     Xenopsychology (377) and Xenoveterinary (396);
+//   - global, the globals frame's Uphill Battle, game option `SUphillBattle` (35), which
+//     `SCORINGOPTION` reads (`UnitCalcPre.CAS!NOCONJURERINGPACT!`).
+const WARLORD_PORTED = Object.freeze({
+  zombieMastery: { kind: 'wizardGlobal', index: 3 },
+  outlanderWizard: { kind: 'wizardData', index: 7, value: 1 },
+  ballisticsTraining: { kind: 'research', index: 387 },
+  explosive: { kind: 'research', index: 386 },
+  magitekEngineering: { kind: 'research', index: 395 },
+  radio: { kind: 'research', index: 379 },
+  xenopsychology: { kind: 'research', index: 377 },
+  xenoveterinary: { kind: 'research', index: 396 },
+  uphillBattle: { kind: 'global', option: 35 },
+});
+function warlordControls(rows) {
+  const keys = new Set(rows.map(row => row.key));
+  for (const key of Object.keys(WARLORD_PORTED)) {
+    if (!keys.has(key)) {
+      throw new Error(`Control tables: Warlord ports '${key}', which it does not offer.`);
+    }
+  }
+  return Object.freeze(rows.map(row => (WARLORD_PORTED[row.key]
+    ? Object.freeze({ ...row, ...WARLORD_PORTED[row.key] }) : row)));
+}
+
 // Warlord's controls, as its control set decided them (`Reference docs/Warlord control set.md`,
 // whose verdicts and D1-D10 answers state each row's source): every row unported until the row that
 // ports its effect gives it its kind. The inputs only a ported script defines (the creation city,
 // the combat terrain, the neutral options' drawn outcomes, Lord Liberator, Gospel of Evangelism and
-// the home race) are added with their ports (user, 2026-11-21).
-const WARLORD_CONTROLS = unportedControls({
+// the home race) are added with their ports (user, 2026-11-21). A ported row (WARLORD_PORTED)
+// takes its kind in its unported row's place; while the page publishes no Warlord result
+// (CASTER_SUPPORT_TABLES, caster_translate.js), every row keeps the unported description
+// (TOOLTIPS.md).
+const WARLORD_CONTROLS = warlordControls(unportedControls({
   panel: [
     // The unit's `UNITS.INI` keys.
     ['stoningGaze', 'Stoning Gaze'], ['stoningTouch', 'Stoning Touch'],
@@ -2204,7 +2245,7 @@ const WARLORD_CONTROLS = unportedControls({
       .map(([key, realm]) => [key, `Spell Ward: ${realm}`]),
     ['strategicDefender', 'Overland defender'],
   ],
-});
+}));
 
 const CONTROL_TABLES = Object.freeze({
   [V_MOM_131]: MOM131_CONTROLS,
@@ -2218,6 +2259,7 @@ const CONTROL_TABLES = Object.freeze({
 // frame.
 const CONTROL_KIND_PLACES = Object.freeze({
   innate: 'panel', unitsIni: 'panel', mutation: 'panel', wizardGlobal: 'panel', retort: 'panel',
+  wizardData: 'panel', research: 'panel',
   receivedBonus: 'panel', ally: 'panel', summon: 'panel', request: 'panel', perSide: 'panel',
   unportedPanel: 'panel',
   specialFlag: 'specialFlags', unportedSpecialFlag: 'specialFlags',
@@ -2234,7 +2276,8 @@ const UNIT_RECORD_KINDS = Object.freeze(['mutation']);
 // `UNITS.INI` value (`unitsIni`), a cast's checkbox or the select of its ways (`request`: CoM2's
 // Discipline and Animated earlier), and a paused version's row (`unportedPanel`).
 const CONTROL_KIND_TYPES = Object.freeze({
-  innate: 'bool', mutation: 'bool', wizardGlobal: 'bool', retort: 'bool',
+  innate: 'bool', mutation: 'bool', wizardGlobal: 'bool', retort: 'bool', wizardData: 'bool',
+  research: 'bool',
   receivedBonus: 'num', ally: 'bool', summon: 'bool', perSide: 'bool',
 });
 

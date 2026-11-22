@@ -364,33 +364,41 @@ static int64_t script_GETHEAB(CasterEngineState *g,int64_t u,int64_t k){
   if(b->owner==15)return 0;                                     // $005885E9
   NOT_PORTED("GETHEAB's hero arm ($005885F7..$00588691)");
 }
-// `@Map@nofunitsontile(p, x, y)` ($005D945D..$005D9480, F928 T9) and `@Map@getunitsontile(p, x,
-// y)` ($005DABC2..$005DAC5F, T10) read `NofUnitsOn` and `UnitsOnTile`, which the engine state
-// does not hold.
+// `@Map@nofunitsontile(p, x, y)` ($005D945C..$005D948A, F928 T9): `NofUnitsOn[p, x, y]`; and
+// `@Map@getunitsontile(p, x, y)` ($005DAB8C..$005DAC60, T10): `Foundunits` the tile's count, and,
+// for a count of 1..100, `Tileunits[1..count]` its `UnitsOnTile` (tile_unit_count, tile_unit,
+// native/caster/translate.c).
 static int64_t nofunitsontile(CasterEngineState *g,int64_t p,int64_t x,int64_t y){
-  (void)g;(void)p;(void)x;(void)y;
-  SUPPORT_GAP("NofUnitsOn: the engine state holds no tile's unit count.");
+  return tile_unit_count(g,p,x,y);                              // $005D9480
 }
 // `NOFUNITSONTILE(p, x, y)` ($0058880E) and `UNITONTILE(p, x, y, n)` ($0058886F) (F928 T7): the
-// tile's count, and `Tileunits[n]` after `getunitsontile`.
+// tile's count, and `Tileunits[n]` after `getunitsontile`. An n outside the list, which reads a
+// stale or neighbouring cell (F928, *Findings*), is not ported.
 static int64_t script_NOFUNITSONTILE(CasterEngineState *g,int64_t p,int64_t x,int64_t y){
   return nofunitsontile(g,p,x,y);                               // $0058885B
 }
 static int64_t script_UNITONTILE(CasterEngineState *g,int64_t p,int64_t x,int64_t y,int64_t n){
-  (void)g;(void)p;(void)x;(void)y;(void)n;
-  SUPPORT_GAP("UnitsOnTile: the engine state holds no tile's unit list ($005888DA).");
+  const int64_t count=tile_unit_count(g,p,x,y);                 // $005888DA: $005DABC2
+  if(count<1||count>100)NOT_PORTED_VALUE("UNITONTILE of a tile holding %d units",count);
+  if(n<1||n>count)NOT_PORTED_VALUE("UNITONTILE's read of Tileunits[%d], outside the tile's list",n);
+  return tile_unit(g,p,x,y,n);                                  // $005888DF: $005DAC26
 }
 
 // `GETTERRAIN(x, y, t)` ($00587E91..$0058816B, F459.7 G2): t 0 the combat map's
-// `CD.Terrain[x, y]`; 1 and 2 `GD.Map[t, x, y].LandType`; 3 and 4 that tile's `OreType` on plane
+// `CD.Terrain[x, y]`, the dword at CD + 116x + 4y + $2B0, which below the array is a cell of
+// `CD.CombatEnchantments` (CD + 0..$31F, `caster_record_layout.py`, COMBATDATA_COMPILED); 1 and 2 `GD.Map[t, x, y].LandType`; 3 and 4 that tile's `OreType` on plane
 // t − 2; 5 and 6 whether its `Corruption` on plane t − 4 is nonzero; any value outside 0..8,
 // 100..104 and 110..114, t itself. The arm checks no coordinate. `Volcanoowner` (t 7, 8) and the
 // tile's `Custom` bytes (t 100..114) are not in the records.
 static int64_t script_GETTERRAIN(CasterEngineState *g,int64_t x,int64_t y,int64_t t){
   switch(t){
-    case 0:
-      if(x<1||x>29||y<1||y>29)HALT("GETTERRAIN: the combat square is outside CD.Terrain[1..29, 1..29].");
-      return g->CD.Terrain[29*(x-1)+(y-1)];                     // $00587F42..$00587F5C
+    case 0:{
+      const int64_t offset=116*x+4*y+0x2B0;                     // $00587F42..$00587F5C
+      if(offset>=0x328&&offset<0x328+4*29*29)return g->CD.Terrain[(offset-0x328)/4];
+      if(offset>=0&&offset<0x320)return g->CD.CombatEnchantments[offset/4];
+      NOT_PORTED_VALUE("GETTERRAIN's read of CD + %d, outside CD.Terrain and "
+        "CD.CombatEnchantments",offset);
+    }
     case 1:case 2:return map_tile(g,t,x,y)->LandType;           // $00587F64..$00587FBA
     case 3:case 4:return map_tile(g,t-2,x,y)->OreType;          // $00587FC2..$00588018
     case 5:case 6:return map_tile(g,t-4,x,y)->Corruption!=0;    // $00588020..$00588098

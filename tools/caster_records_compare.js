@@ -144,10 +144,12 @@ const VERSION_DATA = {
     VARS: 'WARLORD_VARS' },
 };
 // The Warlord scripts the port executes, as the oracle's "scripts" states a script set
-// (tools/caster_oracle.py, *Warlord scripts*): every script on a bare card's preparation is an
-// empty function (native/caster/scripts_warlord.c). A row that ports labels states them here.
-const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': 'empty', 'UnitCalc.CAS': 'empty',
-  'EnterCombat.CAS': 'empty', 'CombatEndTurn.CAS': 'empty' };
+// (tools/caster_oracle.py, *Warlord scripts*): `UnitCalcPre.CAS`'s non-hero path to
+// `!NOCHAOSEMBRACE!` in combat and to `!NOTCOMBAT!` outside it, whose line the cut keeps for the
+// head's jump to it, and every other script on a bare card's preparation empty
+// (native/caster/scripts_warlord.c). A row that ports labels states them here.
+const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': { keep: [[1, 81], [829, 1206], [1859, 1859]] },
+  'UnitCalc.CAS': 'empty', 'EnterCombat.CAS': 'empty', 'CombatEndTurn.CAS': 'empty' };
 let VERSION = COM2;
 const ORACLE = path.join(__dirname, 'caster_preparation_oracle.py');
 const PLAYER = { a: 0, b: 1 };
@@ -498,9 +500,13 @@ function specOf(state, side) {
   if (req.skip) return req;
   const { entries, ruledOut } = staged(req.requests, mine, target, summonTarget);
   const players = new Map();
-  const hold = (p, kind, index) => {
+  const hold = (p, kind, index, value = 1) => {
     if (!players.has(p)) players.set(p, { retorts: {}, global_enchantments: {} });
-    players.get(p)[kind][index] = 1;
+    const w = players.get(p);
+    if (kind === 'Spells' || kind === 'Custom') {
+      w.fields = w.fields || {};
+      w.fields[kind] = { ...(w.fields[kind] || {}), [index]: value };
+    } else w[kind][index] = value;
   };
   const table = R.CONTROL_TABLES[VERSION];
   for (const s of ['a', 'b']) {
@@ -511,6 +517,11 @@ function specOf(state, side) {
         hold(PLAYER[s], 'retorts', row.index);
       } else if (row.kind === 'perSide' && g.perSide[s][row.key]) {
         hold(PLAYER[s], 'global_enchantments', row.index);
+      } else if (row.kind === 'research' && state[s].abilities[row.key] === true) {
+        // Researched: `Spells[k]` 2, which `SPELLSTATE(W, k)=2` tests.
+        hold(PLAYER[s], 'Spells', row.index, 2);
+      } else if (row.kind === 'wizardData' && state[s].abilities[row.key] === true) {
+        hold(PLAYER[s], 'Custom', row.index, row.value);
       }
     }
   }
@@ -521,9 +532,17 @@ function specOf(state, side) {
   const wizards = Object.fromEntries([...players].map(([p, w]) => [String(p), w]));
   const game = { Maxwizards: Math.max(1, ...players.keys()) };
   for (const [field, k] of Object.entries(EVENTS)) if (g[field]) game[`Events[${k}].startturn`] = 1;
+  // The game options the globals state: `GD.options[k]`, which `SCORINGOPTION(k)` reads.
+  for (const row of table) if (row.option !== undefined && g[row.key]) game[`options[${row.option}]`] = 1;
   const defender = g.strategicDefender === 'a' ? 0 : 1;
   const combat = { attacker: 1 - defender, defender, ...TILE };
   const spec = { wizards, game, units, combat, requests: entries.map(r => r.request) };
+  // Warlord's ETERNALNIGHTCOUNT: the count `OLSpell.CAS!GLOBALCOUNT!` makes of the Eternal Night
+  // holders the controls state (CLAUDE.md, Rulings), which the oracle takes as stated.
+  if (VERSION === WARLORD) {
+    spec.master = { ETERNALNIGHTCOUNT: [...players.values()]
+      .filter(w => w.global_enchantments[GE.eternalNight]).length };
+  }
   if (!(g.nodeAura in NODE_AURAS)) return { skip: `node aura ${g.nodeAura}` };
   if (NODE_AURAS[g.nodeAura]) spec.node_auras = [{ ...TILE, aura: NODE_AURAS[g.nodeAura] }];
   const enchantments = Object.keys(CITY_ENCHANTMENTS).filter(key => g[key]);
@@ -573,7 +592,8 @@ function raisingTrials(spec, entries, target) {
     const { combat, city, difficulty, ...rest } = spec;
     // Warlord's OVERLANDACTIVEPLAYER is the strategic attacker's player (CLAUDE.md, Rulings),
     // which a spec without "combat" states.
-    const master = VERSION === WARLORD ? { master: { OVERLANDACTIVEPLAYER: combat.attacker } } : {};
+    const master = VERSION === WARLORD
+      ? { master: { ...spec.master, OVERLANDACTIVEPLAYER: combat.attacker } } : {};
     trials.push({ at: k, spec: { ...rest, ...master, units: spec.units.map(u => ({ ...u, damage: 0 })),
       requests: before.map(e => e.request) }, requests: before, target });
   });

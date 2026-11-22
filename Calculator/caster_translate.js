@@ -15,9 +15,11 @@
 //   - card a's unit is `GD.BaseUnits[1]`, owned by player 0, and card b's is `GD.BaseUnits[2]`,
 //     owned by player 1 (CLAUDE.md, *Rulings*: card A's side is player 0, card B's player 1):
 //     `GD.Maxunits` is the card's index before its unit is created, and the other card's slot holds
-//     no record (each card is prepared independently of its opponent): card a's slot in card b's
-//     preparation is `dead`, which every unit loop skips (native/caster/translate.c; user,
-//     2026-10-28), and card b's in card a's lies above `Maxunits`; the players are those two
+//     no record (each card is prepared independently of its opponent) and is `dead`, which every
+//     unit loop skips (native/caster/translate.c; user, 2026-10-28): card a's slot in card b's
+//     preparation, and card b's in card a's, which lies above `Maxunits` and which only the combat
+//     square's unit list visits (CLAUDE.md, *Rulings*: a Warlord script's loop over the units on
+//     the combat tile visits the two cards' units); the players are those two
 //     and the other holders the globals state (casterStatedWizards), `GD.Maxwizards` the highest
 //     player that holds a stated retort or global, and at least 1;
 //   - the unit is created outside combat: the combat square's cells hold `SetOutsideCombat`'s -1
@@ -103,15 +105,20 @@
 //     Demon's off-card Demon Lord caster is stated by its control (CombatSummonUnit,
 //     native/caster/combat_spells.c), which on a roster Demon also states the summon, Combat
 //     Summoned marked or not (casterCardSummon; user, 2026-10-28);
-//   - the debug sight of hidden units, `DebugInvis`, is off, as startup leaves it.
+//   - the debug sight of hidden units, `DebugInvis`, is off, as startup leaves it;
+//   - no wizard has researched a spell or holds `Custom` data but those its card's controls state,
+//     and no game option is on but those the globals state (casterGameOptions);
+//   - in Warlord the master variables the ported scripts read are stated as the Rulings state them
+//     (native/caster/translate.c): `OVERLANDACTIVEPLAYER` the strategic attacker's player, and
+//     `ETERNALNIGHTCOUNT` the number of players holding Eternal Night.
 'use strict';
 
 // The panel kinds whose marked control states engine state the translation makes rather than
-// a cast (`control_tables.js`): the card's side's wizard's global enchantments and retorts, a
-// global its wizard holds that the other card's units also read, the off-card units' received
-// contributions, and the off-card Wind Walking ally.
-const CASTER_STATED_KINDS = Object.freeze(['wizardGlobal', 'retort', 'perSide', 'receivedBonus',
-  'ally']);
+// a cast (`control_tables.js`): the card's side's wizard's global enchantments, retorts, data and
+// research, a global its wizard holds that the other card's units also read, the off-card units'
+// received contributions, and the off-card Wind Walking ally.
+const CASTER_STATED_KINDS = Object.freeze(['wizardGlobal', 'retort', 'wizardData', 'research',
+  'perSide', 'receivedBonus', 'ally']);
 // The received rows' fields, in CasterPreparation's `received` order.
 const CASTER_RECEIVED_FIELDS = Object.freeze(['holy_bonus', 'resistance_to_all']);
 // The globals' holder counts: each field, the `GlobalEnchantments` index it states (MASTER.CAS's
@@ -362,9 +369,10 @@ function casterCustomSection(state, version) {
 // `page`: false where the page publishes nothing for the version, which it serves as one that
 // executes nothing (engineRoutines, `engines.js`), and only headless callers prepare its cards.
 // Warlord's module creates a roster card's unit as CoM2's does, but its scripts on that path
-// (native/caster/scripts_warlord.c) are not ported, so its preparation is not published: it
-// executes no request, no custom card and no click, and only the Normal weapon and armor and the
-// four levels of experience.
+// (native/caster/scripts_warlord.c) are ported only in part, so its preparation is not published:
+// it executes no request, no custom card and no click, and only the Normal weapon and armor and
+// the four levels of experience; of its other controls, the ported rows (WARLORD_PORTED,
+// `control_tables.js`).
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
     requests: Object.freeze(['resistElements', 'elementalArmor', 'ironSkin', 'resistMagic',
@@ -533,6 +541,8 @@ function casterTranslateCard(state, version, side) {
   const player = CASTER_CARD_UNIT[side];
   const retorts = new Array(CASTER_PLAYERS * 18).fill(0);
   const globals = new Array(CASTER_PLAYERS * 100).fill(0);
+  const research = new Array(400).fill(0);
+  const wizardData = new Array(100).fill(0);
   const received = [0, 0];
   let allyWindWalking = false;
   for (const row of controlTable(version).panel.values()) {
@@ -558,7 +568,7 @@ function casterTranslateCard(state, version, side) {
       received[CASTER_RECEIVED_FIELDS.indexOf(row.field)] = value;
       continue;
     }
-    if (!['wizardGlobal', 'retort'].includes(row.kind)) continue;
+    if (!['wizardGlobal', 'retort', 'wizardData', 'research'].includes(row.kind)) continue;
     if (typeof state.abilities[row.key] !== 'boolean') {
       throw new Error(`Preparation: side ${side} ${row.label} is `
         + `${JSON.stringify(state.abilities[row.key])}, not a checkbox state.`);
@@ -566,6 +576,8 @@ function casterTranslateCard(state, version, side) {
     if (!state.abilities[row.key]) continue;
     if (row.kind === 'wizardGlobal') globals[player * 100 + row.index - 1] = 1;
     else if (row.kind === 'retort') retorts[player * 18 + row.index - 1] = 1;
+    else if (row.kind === 'wizardData') wizardData[row.index - 1] = row.value;
+    else research[row.index - 1] = 1;
   }
   return { supported: true, source: {
     card: CASTER_CARD_UNIT[side], type,
@@ -578,7 +590,8 @@ function casterTranslateCard(state, version, side) {
     ally_wind_walking: allyWindWalking, strategic_defender: CASTER_CARD_UNIT.b,
     ...casterCombatCity(null),
     city_position: CASTER_CITY_POSITIONS.indexOf(state.cityPosition), node_aura: 0,
-    ...casterRequestSource(requests),
+    ...casterRequestSource(requests), research, wizard_data: wizardData,
+    options: new Array(100).fill(0),
   }, requests, refusals };
 }
 
@@ -915,9 +928,24 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
       nature_conjunction: event('natureConjunction'),
       chaos_conjunction: event('chaosConjunction') },
     water: !city && (casterCardSails(stateA, version) || casterCardSails(stateB, version)),
-    nodeAura: casterNodeAura(globals),
+    nodeAura: casterNodeAura(globals), options: casterGameOptions(version, globals),
     strategicDefender: casterStrategicDefender(globals),
     combatCity: casterCombatCity(city ? globals : null) };
+}
+
+// CasterPreparation's `options`, `GD.options[1..100]`: each globals row stating a game option
+// (`option`, `control_tables.js`) that the globals mark.
+function casterGameOptions(version, globals) {
+  const options = new Array(100).fill(0);
+  for (const row of controlTable(version).globals.values()) {
+    if (row.option === undefined) continue;
+    if (typeof globals[row.key] !== 'boolean') {
+      throw new Error(`Preparation: global ${row.key} is ${JSON.stringify(globals[row.key])}, not `
+        + 'a boolean.');
+    }
+    if (globals[row.key]) options[row.option - 1] = 1;
+  }
+  return options;
 }
 
 // CasterPreparation's `node_aura` (conventions): the aura the globals state on the combat square,
@@ -1037,7 +1065,7 @@ function casterPreparationInput(state, side, context) {
   const globals = card.source.globals.map((held, k) => (held || context.wizards[k] ? 1 : 0));
   return { supported: true, requests: requests.map(({ key }) => key), refusals: card.refusals,
     source: { ...card.source, globals, ...context.events, water: context.water,
-      node_aura: context.nodeAura,
+      node_aura: context.nodeAura, options: context.options,
       strategic_defender: context.strategicDefender, ...context.combatCity,
       city_position: context.combatCity.combat_city ? card.source.city_position : 0,
       ...casterRequestSource(requests) } };
