@@ -15,14 +15,17 @@ Spec additions to `caster_oracle.py`'s:
       row lies above it, `Maxunittypes` is raised to that row for the call and restored after it.
       Rows the spec does not state reload as startup loaded them. The section stays replaced for
       the rest of the spec only.
-  "build_city", {"owner", "race", "plane", "x", "y", "enchantments": {ce: player},
-      "plane_size": [x, y], "ores": [{"x", "y", "ore"}]} (step 3c, after the map): the city that
+  "build_city", {"owner", "race", "plane", "x", "y", "buildings": {b: state},
+      "enchantments": {ce: player}, "fields": {name: value}, "plane_size": [x, y],
+      "ores": [{"x", "y", "ore"}], "draws": [face]} (step 3c, after the map): the city that
       built a unit, in slot 1, stated as step 3a states a city (`EmptyCitySlot`, the stated tile,
-      owner and race, `SetCityEnchantmentOwner` for each enchantment, `ResetAllCityData`,
-      `RefreshCityNodeLairStatus`), its tile Grassland; CONVENTION the plane's
-      `PlaneSizeX`/`PlaneSizeY` (`GameDataType`, a word per plane), which `ValidCoords` reads, and
-      each ore tile's `OreType` with `Corruption` 0 (`MapTileT`), which `CreateUnit.CAS`'s
-      `OREINRANGE` reads. With "city" too, the combat city is CONVENTION city 2, made as step 3a
+      owner, race and buildings, any other stated `CityT` field, `SetCityEnchantmentOwner` for
+      each enchantment, `ResetAllCityData`, `RefreshCityNodeLairStatus`), its tile Grassland;
+      CONVENTION the plane's `PlaneSizeX`/`PlaneSizeY` (`GameDataType`, a word per plane), which
+      `ValidCoords` reads, and each ore tile's `OreType` with `Corruption` 0 (`MapTileT`), which
+      `CreateUnit.CAS`'s `OREINRANGE` reads. CONVENTION each `@System@Random` call while the city
+      builds the unit (`CreateUnit.CAS`'s `RND`s) takes the next of "draws", in order; one with no
+      draw left halts. With "city" too, the combat city is CONVENTION city 2, made as step 3a
       makes city 1 (`caster_oracle.CITY_SLOT` is 2 for the run), after the build city.
   a unit's "built": `@Units@Newunitfromcity(1, type, False)` ($596D64) in place of `NewUnit`,
       which runs the city's `CreateUnit` script; CONVENTION the unit has since moved to its stated
@@ -211,8 +214,15 @@ class PreparationOracle(co.Oracle):
         m.w32(self.gd + co.MAXCITIES, BUILD_CITY)
         self.call('@City@EmptyCitySlot', eax=BUILD_CITY)
         base = self.gd + co.CITIES + BUILD_CITY * co.CITY_STRIDE
-        co.write_fields(m, base, {'plane': plane, 'x': x, 'y': y, 'Owner': co.num(c['owner']),
-                                  'Race': co.num(c['race'])}, co.CITY_FIELDS, 'build city')
+        fields = {'plane': plane, 'x': x, 'y': y, 'Owner': co.num(c['owner']),
+                  'Race': co.num(c['race'])}
+        if c.get('buildings'):
+            fields['Buildings'] = {co.num(b): co.num(v) for b, v in c['buildings'].items()}
+        for name, v in c.get('fields', {}).items():
+            if name in fields or name in ('Buildings', 'Enchantments'):
+                raise SystemExit(f'build city: {name} is not stated through "fields"')
+            fields[name] = v
+        co.write_fields(m, base, fields, co.CITY_FIELDS, 'build city')
         for ce, owner in c.get('enchantments', {}).items():
             self.call('@Castercore@SetCityEnchantmentOwner', eax=BUILD_CITY, edx=co.num(ce),
                       ecx=co.num(owner))
@@ -256,7 +266,15 @@ class PreparationOracle(co.Oracle):
             if not u.get('built'):
                 slots += super().make_units([u], k)
                 continue
-            self.call('@Units@Newunitfromcity', eax=BUILD_CITY, edx=self.template(u['type']), ecx=0)
+            draws = [co.num(v) for v in self.spec['build_city'].get('draws', [])]
+            self.cast = {'_draws': draws, 'draws': []}
+            try:
+                self.call('@Units@Newunitfromcity', eax=BUILD_CITY, edx=self.template(u['type']),
+                          ecx=0)
+            finally:
+                self.cast = None
+            if draws:
+                raise SystemExit(f'unit {k}: the build city states draws {draws} it did not draw')
             slot = self.maxunits()
             if co.read_field(self.m, self.base(slot), 'owner') != co.num(u.get('owner', 0)):
                 raise SystemExit(f'unit {k}: the building city is not its owner\'s')

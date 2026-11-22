@@ -302,14 +302,14 @@ static int64_t script_HOMERACE(CasterEngineState *g,int64_t w){
     SUPPORT_GAP("HOMERACE: no input of this card's preparation states that wizard's home race.");
   return wizard->StartingRace;                                  // $0058450C
 }
-// `GETCITYDATA(c, k)` ($00584F81, F929 T10): `Cities[c].Custom[k]`. The one element an input
-// states is the combat city's unrest, `Custom[CDUNREST]`, in Warlord (state_combat_city,
-// native/caster/translate.c).
+// `GETCITYDATA(c, k)` ($00584F81, F929 T10): `Cities[c].Custom[k]`. The elements an input states
+// are, in Warlord, the combat city's unrest, `Custom[CDUNREST]` (state_combat_city), and the food
+// of the city that built the unit, `Custom[CDFOOD]` (engine_state_new, native/caster/translate.c).
 static int64_t script_GETCITYDATA(CasterEngineState *g,int64_t c,int64_t k){
   if(k<1||k>100)HALT("GETCITYDATA: the index reads past Custom[1..100].");
   const Rec_Cities *city=city_record(g,c);
 #if BUILD == WARLORD
-  if(c!=2||k!=CAS_CDUNREST)
+  if(!(c==2&&k==CAS_CDUNREST)&&!(c==1&&k==CAS_CDFOOD))
 #endif
     SUPPORT_GAP("GETCITYDATA: no input states that element of the city's Custom data.");
   return city->Custom[k-1];                                     // $00584FC1
@@ -319,6 +319,34 @@ static int64_t script_GETCITYDATA(CasterEngineState *g,int64_t c,int64_t k){
 static int64_t script_MAXCITY(CasterEngineState *g){
   (void)g;
   SUPPORT_GAP("MAXCITY: no input states the game's cities.");
+}
+// `BASETURN()` ($005845A3, F929 T7): `GD.CurrentTurn`.
+static int64_t script_BASETURN(CasterEngineState *g){
+  return g->GD.CurrentTurn;                                     // $005845A8
+}
+// `POPUNITS(c)` ($00587893, F929 T13): `Cities[c].Population div 1000`, the word zero-extended.
+static int64_t script_POPUNITS(CasterEngineState *g,int64_t c){
+  return (int64_t)(uint16_t)city_record(g,c)->Population/1000;  // $005878AF, $005878BE
+}
+// `@City@fortress(cityID)` ($005347D0, F929 T16): the city's owner is no player 15, its owner's
+// `FortressCity` is the city, and the owner is neither banished nor defeated. A city above 1000
+// or an owner outside 0..13 but 15 fails its range check (`BoundErr`).
+static int City_fortress(CasterEngineState *g,int64_t c){
+  if(c<=0)return 0;                                             // $005347DD
+  if(c>1000)HALT("@City@fortress: the city fails its 1..1000 range check ($005347EB).");
+  const Rec_Cities *city=city_record(g,c);
+  if((uint8_t)city->Owner==15)return 0;                         // $0053480B
+  if(city->Owner<0||city->Owner>13)
+    HALT("@City@fortress: the owner fails its 0..13 range check ($00534845).");
+  const Rec_Wizards *w=wizard_record(g,city->Owner);
+  if(w->FortressCity!=c)return 0;                               // $00534866
+  if(w->banished)return 0;                                      // $005348B8
+  if(w->defeated)return 0;                                      // $00534908
+  return 1;                                                     // $0053490F
+}
+// `ISFORTRESS(c)` ($005879E6, F929 T14): 1 when `@City@fortress(c)`, else 0.
+static int64_t script_ISFORTRESS(CasterEngineState *g,int64_t c){
+  return City_fortress(g,c);                                    // $005879F1
 }
 // `SCORINGOPTION(o)` ($005847CA, F929 T8): whether the byte `GD.options[o]` is nonzero.
 static int64_t script_SCORINGOPTION(CasterEngineState *g,int64_t o){
@@ -579,6 +607,7 @@ static int64_t script_GETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t
     case 50:return STAT(weaponimmunity)!=0;                     // $0058659E: $005865B8, $005865EC
     case 51:return STAT(missileImmunity)!=0;                    // $00586530: $0058654A, $0058657E
     case 54:return STAT(negatefirststrike)!=0;                  // $00586756: $00586770, $005867A4
+    case 55:return STAT(maxammo);                               // $005867C4: $005867DE, $00586801
     // Entries 58..66 take a fourth argument (G7, script_GETSTAT_AF), which a three-argument call
     // lacks: the arm's `GetNextChar` test raises error $15 ($00587358).
     case 58:case 59:case 60:case 61:case 62:case 63:case 64:case 65:case 66:
@@ -614,8 +643,9 @@ static int64_t script_GETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t
 // whatever the layer, since the arm's layer test reads a zeroed frame slot; `sel` the member. An
 // entry outside 58..66 reads its three arguments and does not reach this arm. A `which` outside
 // 1..3, which reads through a pointer the arm does not set, is not ported. Of the members, the
-// ported scripts read 60, the illusion flag, and 58, 59, 61, 63, 65 and 66, the Stoning Touch,
-// Death Touch, Poison, Life Steal, Destruction and Exorcise strengths (F925.4's GETSTAT table).
+// ported scripts read 60, 62 and 64, the illusion, Armor Piercing and Doom flags, and 58, 59, 61,
+// 63, 65 and 66, the Stoning Touch, Death Touch, Poison, Life Steal, Destruction and Exorcise
+// strengths (F925.4's GETSTAT table).
 static int64_t script_GETSTAT_AF(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer,
                                  int64_t which){
   (void)layer;
@@ -636,8 +666,12 @@ static int64_t script_GETSTAT_AF(CasterEngineState *g,int64_t u,int64_t sel,int6
               :c->rangedflags_illusion)!=0;
     case 61:                                                    // $005874DB, $005874E1
       return AF_FLAG(poison)?AF_FLAG(poisonvalue):100;
+    case 62:                                                    // $005874F8
+      return AF_FLAG(armorpiercing)!=0;
     case 63:                                                    // $00587514, $0058751A
       return AF_FLAG(lifesteal)?AF_FLAG(lifestealvalue):100;
+    case 64:                                                    // $00587531
+      return AF_FLAG(doom)!=0;
     case 65:                                                    // $00587549, $0058754F
       return AF_FLAG(destruction)?AF_FLAG(destructionvalue):100;
     case 66:                                                    // $00587560, $00587566
@@ -789,6 +823,18 @@ static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer
         if(flag)PUT(calc_unit(g,u),magicimmunity,1,cause,0x0058F021);
         else PUT(calc_unit(g,u),magicimmunity,0,cause,0x0058F052);
       }
+      break;
+    case 27:  // $0058DE88, rangedtype
+      if(base)PUT(base_unit(g,u),rangedtype,v,cause,0x0058DEB2);
+      else PUT(calc_unit(g,u),rangedtype,v,cause,0x0058DEE5);
+      break;
+    case 55:  // $0058F205, maxammo
+      if(base)PUT(base_unit(g,u),maxammo,v,cause,0x0058F22F);
+      else PUT(calc_unit(g,u),maxammo,v,cause,0x0058F262);
+      break;
+    case 88:  // $005900D0, figures
+      if(base)PUT(base_unit(g,u),figures,v,cause,0x005900FA);
+      else PUT(calc_unit(g,u),figures,v,cause,0x0059012D);
       break;
     case 56:  // $0058F26E, ammo
       if(base)PUT(base_unit(g,u),ammo,v,cause,0x0058F298);

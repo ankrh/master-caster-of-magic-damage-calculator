@@ -91,6 +91,13 @@
 //     Philosopher's Stone holds the owner's player; the script tests only that it is not below 0
 //     (F854.3c.evidence.md, *Findings*). The unit has since moved to the combat square, which is stated as its square once it is built
 //     (native/caster/prepare.c);
+//   - in Warlord a card marked Built in a city was built by `Newunitfromcity` in the city its
+//     creation-city controls state (casterCreationCity), city 1, owned by the card's side, at
+//     (20, 10) on a plane of 60 by 40 tiles, of population 1000, which it feeds
+//     (`Custom[CDFOOD]` 2) unless it starves (0), its owner's fortress where a control states so,
+//     and with the ore tiles of its counts in its range; it has since moved to the combat square.
+//     A card not so marked was built by no city. The game is on turn 1, its `GD.CurrentTurn`, the
+//     turn the stated events began on;
 //   - the card's Level states the unit's experience as the least of that level's,
 //     `@Vars@ExpToLevel[level]` (COM2_VARS): Normal is level 1, Regular 2, Veteran 3 and Elite 4,
 //     the levels `UnitEXPToLevel` gives a unit that is no hero (`@Vars@MaxNormalLevel` 4,
@@ -126,10 +133,10 @@
 // The panel kinds whose marked control states engine state the translation makes rather than
 // a cast (`control_tables.js`): the card's side's wizard's global enchantments, retorts, data,
 // research and home race, the unit's square on the tactical map, a global its wizard holds that
-// the other card's units also read, the off-card units' received contributions, and the off-card
-// Wind Walking ally.
+// the other card's units also read, the off-card units' received contributions, the off-card
+// Wind Walking ally, and in Warlord the city that built the unit (casterCreationCity).
 const CASTER_STATED_KINDS = Object.freeze(['wizardGlobal', 'retort', 'wizardData', 'research',
-  'homeRace', 'square', 'perSide', 'receivedBonus', 'ally']);
+  'homeRace', 'square', 'perSide', 'receivedBonus', 'ally', 'creationCity']);
 // The received rows' fields, in CasterPreparation's `received` order.
 const CASTER_RECEIVED_FIELDS = Object.freeze(['holy_bonus', 'resistance_to_all']);
 // The globals' holder counts: each field, the `GlobalEnchantments` index it states (MASTER.CAS's
@@ -386,6 +393,8 @@ function casterCustomSection(state, version) {
 // card and the matrix (casterClickSupported, `caster_card.js`).
 // `page`: false where the page publishes nothing for the version, which it serves as one that
 // executes nothing (engineRoutines, `engines.js`), and only headless callers prepare its cards.
+// `creationCity`: the city that built the unit is the one the card's creation-city controls state
+// (casterCreationCity), not the city-build Ruling's (casterCityBuild).
 // Warlord's module creates a roster card's unit as CoM2's does, but its scripts on that path
 // (native/caster/scripts_warlord.c) are ported only in part, so its preparation is not published:
 // it executes no request, no custom card and no click, and only the Normal weapon and armor and
@@ -418,6 +427,7 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
+    creationCity: true,
     customCards: false,
     werewolves: 'Werewolves are not ported for this version yet',
     combatSummoned: false,
@@ -549,8 +559,11 @@ function casterTranslateCard(state, version, side) {
   }
   const summon = casterCardSummon(state, version, roster, type, unsupported);
   const refusals = [...summon.refusals];
-  const city = casterCityBuild(state, version, roster ? identity.templateId : null, werewolf,
-    summon.spell, section, side, refusal => refusals.push(refusal));
+  const city = table.creationCity
+    ? casterCreationCity(state, version, roster ? identity.templateId : null, werewolf,
+      summon.spell, side, refusal => refusals.push(refusal))
+    : casterCityBuild(state, version, roster ? identity.templateId : null, werewolf,
+      summon.spell, section, side, refusal => refusals.push(refusal));
   const requests = casterCardRequests(state, version, side);
   if (reasons.length) return { supported: false, unsupported: reasons };
   // The card's side's wizard, player CASTER_CARD_UNIT[side]: each marked global enchantment and
@@ -787,7 +800,8 @@ function casterCityBuild(state, version, template, werewolf, summon, section, si
     enchantment_count: 0, enchantments: new Array(CASTER_CITY_ENCHANTMENTS).fill(0),
     enchantment_values: new Array(CASTER_CITY_ENCHANTMENTS).fill(0),
     tile_count: 0, tiles: Array.from({ length: CASTER_STATED_TILES }, () => ({ plane: 1, x: 1,
-      y: 1, ore: 0, corrupted: false, city_count: 0 })) };
+      y: 1, ore: 0, corrupted: false, city_count: 0 })),
+    city_fortress: false, city_famine: false, pillar_lucky: false, chaos_rift_warp: 0 };
   if (template === null && !section) return none;
   const fantastic = template === null ? !!state.identity.baseFantastic
     : !!unitTypes[template].fields.Fantastic;
@@ -840,6 +854,187 @@ function casterCityBuild(state, version, template, werewolf, summon, section, si
     enchantment_values: values, tile_count: ores.length, tiles };
 }
 
+// MASTER.CAS's `CEEvilPresence` and `CEChaosRift`.
+const CASTER_CEEVILPRESENCE = 4;
+const CASTER_CECHAOSRIFT = 2;
+
+// The MASTER.CAS race of a generic unit, `RCGeneric`, which `CreateUnit.CAS` converts to the race
+// of the city that built it.
+const CASTER_GENERIC_RACE = 14;
+// The tiles of the creation city's range but its own, x outer and y inner, each `incityrange`
+// admits (`GetOreAtCity`, native/caster/scripts.c): within 2 on each axis, the corners excluded.
+const CASTER_CITY_RANGE = Object.freeze([-2, -1, 0, 1, 2].flatMap(dx => [-2, -1, 0, 1, 2]
+  .filter(dy => (dx || dy) && !(Math.abs(dx) === 2 && Math.abs(dy) === 2))
+  .map(dy => Object.freeze({ x: CASTER_CITY_SQUARE.x + dx, y: CASTER_CITY_SQUARE.y + dy }))));
+// The Chaos Rift warp each Creation city: Chaos Rift outcome states (`chaos_rift_warp`).
+const CASTER_CHAOS_RIFT_WARPS = Object.freeze({ noWarp: 0, attack: 1, defense: 2, resistance: 3 });
+
+// The buildings a Warlord city of `race` cannot have (CLAUDE.md, *Rulings*: the city-build
+// Ruling; `races.ini`'s `DisallowedBuilding…`), and building `b` with its prerequisites
+// (`buildings.ini`'s `Requirement1` and `Requirement2`; a requirement above 100 is a terrain code,
+// and a building that requires itself has no other prerequisite).
+function casterForbiddenBuildings(version, race) {
+  const row = casterVersionData(version).ini['races.ini'][race];
+  if (!row) throw new Error(`Preparation: races.ini states no race ${race}.`);
+  return new Set(Object.entries(row).filter(([key]) => /^disallowedbuilding\d+$/.test(key))
+    .map(([, value]) => Number(value)));
+}
+function casterBuildingClosure(version, b) {
+  const table = casterVersionData(version).ini['buildings.ini'];
+  const seen = new Set();
+  const visit = k => {
+    if (seen.has(k)) return;
+    if (!table[k]) throw new Error(`Preparation: buildings.ini states no building ${k}.`);
+    seen.add(k);
+    for (const field of ['requirement1', 'requirement2']) {
+      const r = Number(table[k][field]);
+      if (r >= 1 && r <= 100) visit(r);
+    }
+  };
+  visit(b);
+  return seen;
+}
+
+// CasterPreparation's city members of the Warlord card `state` (conventions): the city that built
+// the unit, which its Built in a city control states, and what its creation-city controls state of
+// it (`creationCity` rows, `control_tables.js`; `Reference docs/Warlord control set.md`, D1).
+// `template` is the roster card's template row. As for casterCityBuild, a Fantastic row's unit, a
+// Werewolves card's and a Combat Summoned card's are created by no city, and on them, as on a card
+// no city built, each marked creation control has no effect (`refuse`).
+// The city is of the unit's race, or for a generic unit of the race its Creation city race states,
+// and it has the unit's required buildings (`Building1`..`Building3`, `rqbuilding`) and the
+// buildings its controls mark (CLAUDE.md, *Rulings*: the city-build Ruling). Where a building, or
+// one of its prerequisites, is forbidden to that race, no city could have built the unit with it:
+// a required building's refuses Built in a city, and a marked building's that building's control.
+// Its enchantments are each held by its owner, but Evil Presence and Chaos Rift, curses another
+// wizard casts on it, held by the other card's side. Each ore's count `n` lies on `n` div 2 tiles
+// of its range that no other city counts, and for an odd count on one that two cities count
+// (`GetOreAtCity` counts 2 and 1 for them); an ore whose tiles the range, 20 tiles, no longer
+// holds is refused.
+function casterCreationCity(state, version, template, werewolf, summon, side, refuse) {
+  const none = casterCityBuild(state, version, null, false, 0, null, side, () => {});
+  // A custom card is not ported in Warlord (its support table's `customCards`).
+  if (template === null) return none;
+  const rows = [...controlTable(version).panel.values()].filter(row => row.kind === 'creationCity');
+  const value = row => {
+    const def = casterAbilityUiDef(row.key);
+    const v = state.abilities[row.key];
+    if (def.type === 'bool') {
+      if (typeof v !== 'boolean') {
+        throw new Error(`Preparation: side ${side} ${row.label} is ${JSON.stringify(v)}, not a `
+          + 'checkbox state.');
+      }
+      return v;
+    }
+    if (def.type === 'num') {
+      const n = numberControlEntry(abilityNumberRange(def), v);
+      if (n === null) {
+        throw new Error(`Preparation: side ${side} ${row.label} ${JSON.stringify(v)} is outside `
+          + 'its integer range.');
+      }
+      return n;
+    }
+    if (!def.options.some(([option]) => option === v)) {
+      throw new Error(`Preparation: side ${side} ${row.label} is ${JSON.stringify(v)}, which its `
+        + 'control does not offer.');
+    }
+    return v;
+  };
+  const marked = row => {
+    const v = value(row);
+    return row.role === 'race' ? false : v !== false && v !== 0 && v !== 'none';
+  };
+  const built = rows.find(row => row.role === 'built');
+  const refuseMarked = reason => rows.filter(marked)
+    .forEach(row => refuse({ key: row.key, reason }));
+  if (!value(built)) {
+    refuseMarked('no city built the unit: Built in a city is not marked');
+    return none;
+  }
+  const fields = casterVersionData(version).unitTypes[template].fields;
+  if (fields.Fantastic || fields.fantastic || werewolf || summon) {
+    refuseMarked(werewolf ? 'Werewolves are made from a converted unit, keeping none of its '
+      + "city's grants" : summon ? "the summon creates the unit with none of a city's grants"
+      : "a Fantastic unit is created with none of a city's grants");
+    return none;
+  }
+  const unitRace = fields.race || 0;
+  const generic = unitRace === CASTER_GENERIC_RACE;
+  const race = generic ? Number(value(rows.find(row => row.role === 'race'))) : unitRace;
+  const raceName = (casterVersionData(version).ini['races.ini'][race] || {}).name;
+  if (!generic && !WARLORD_PLAYABLE_RACES.some(([id]) => Number(id) === race)) {
+    refuseMarked(`no city is of the unit's race, ${raceName || race}`);
+    return none;
+  }
+  const forbidden = casterForbiddenBuildings(version, race);
+  const blocked = b => [...casterBuildingClosure(version, b)].find(k => forbidden.has(k));
+  const buildingName = b => casterVersionData(version).ini['buildings.ini'][b].name;
+  const required = Object.values(fields.rqbuilding || {}).map(Number).filter(b => b > 0);
+  for (const b of required) {
+    const k = blocked(b);
+    if (k === undefined) continue;
+    refuseMarked(`no ${raceName} city could have built the unit: it requires `
+      + `${buildingName(b)}, and ${buildingName(k)} is forbidden to that race`);
+    return none;
+  }
+  const buildings = new Set(required);
+  const enchantments = [];
+  const owner = CASTER_CARD_UNIT[side];
+  const enemy = 1 - owner;
+  const tiles = [];
+  const out = { city_fortress: false, city_famine: false, pillar_lucky: false, chaos_rift_warp: 0 };
+  for (const row of rows) {
+    if (!marked(row) || row.role === 'built') continue;
+    const v = value(row);
+    if (row.role === 'fortress') out.city_fortress = true;
+    else if (row.role === 'famine') out.city_famine = true;
+    else if (row.role === 'building') {
+      const k = blocked(row.index);
+      if (k === undefined) buildings.add(row.index);
+      else {
+        refuse({ key: row.key, reason: `a ${raceName} city cannot have ${buildingName(row.index)}`
+          + (k === row.index ? '' : `: ${buildingName(k)} is forbidden to that race`) });
+      }
+    } else if (row.role === 'enchantment' || row.role === 'drawn') {
+      enchantments.push([row.index, [CASTER_CEEVILPRESENCE, CASTER_CECHAOSRIFT].includes(row.index)
+        ? enemy : owner]);
+      if (row.key === 'creationPillarOfFaith') out.pillar_lucky = v === 'lucky';
+      else if (row.key === 'creationChaosRift') {
+        if (!(v in CASTER_CHAOS_RIFT_WARPS)) {
+          throw new Error(`Preparation: side ${side} ${row.label} ${JSON.stringify(v)} names no `
+            + 'warp.');
+        }
+        out.chaos_rift_warp = CASTER_CHAOS_RIFT_WARPS[v];
+      } else if (row.role === 'drawn') {
+        throw new Error(`Preparation: the ${version} creation row '${row.key}' states no draw.`);
+      }
+    } else if (row.role === 'ore') {
+      const needed = Math.ceil(v / 2);
+      if (tiles.length + needed > CASTER_CITY_RANGE.length) {
+        refuse({ key: row.key, reason: `the city's range holds ${CASTER_CITY_RANGE.length} tiles, `
+          + 'which the ores before it fill' });
+        continue;
+      }
+      for (let k = 0; k < needed; k++) {
+        const square = CASTER_CITY_RANGE[tiles.length];
+        tiles.push({ plane: CASTER_CITY_SQUARE.plane, x: square.x, y: square.y, ore: row.index,
+          corrupted: false, city_count: v % 2 && k === needed - 1 ? 2 : 0 });
+      }
+    } else {
+      throw new Error(`Preparation: the ${version} creation row '${row.key}' states no role.`);
+    }
+  }
+  const list = [...buildings].sort((p, q) => p - q);
+  return { ...none, ...out, city: true, city_race: race, city_owner: owner,
+    city_plane: CASTER_CITY_SQUARE.plane, city_x: CASTER_CITY_SQUARE.x,
+    city_y: CASTER_CITY_SQUARE.y, plane_size_x: CASTER_CITY_PLANE_SIZE.x,
+    plane_size_y: CASTER_CITY_PLANE_SIZE.y,
+    building_count: list.length, buildings: none.buildings.map((b, k) => list[k] || 0),
+    enchantment_count: enchantments.length,
+    enchantments: none.enchantments.map((e, k) => (enchantments[k] || [0])[0]),
+    enchantment_values: none.enchantment_values.map((e, k) => (enchantments[k] || [0, 0])[1]),
+    tile_count: tiles.length, tiles: none.tiles.map((tile, k) => tiles[k] || tile) };
+}
 // The summon of the card `state` of `version`, whose unit is a roster row's (`roster`) or a
 // custom one's, row `type` (CLAUDE.md, *Rulings*: a Combat Summoned card's unit is created by the
 // summon during the combat): `spell`, the summon whose combat cast creates it, 0 where the card

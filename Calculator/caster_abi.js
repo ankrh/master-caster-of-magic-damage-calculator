@@ -81,6 +81,7 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
       global('Events[4].startturn', 0xAF90B00, 4, 's'),
       global('Events[5].startturn', 0xAF90B10, 4, 's'),
       global('options', 0xAFB8410, 1, 'u', 100), global('TimeStopCounter', 0xAF90AC8, 4, 's'),
+      global('CurrentTurn', 0xAF90ACC, 4, 's'),
       global('MaxTowers', 0x1AB7038, 4, 's')],
     TileCityCount: [global('count', 0, 4, 's')],
     Vars: [global('CombatX', 0, 4, 's'), global('CombatY', 0, 4, 's'),
@@ -385,6 +386,32 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
     CAS_ENCBLAZEOFGLORY: 77, CAS_SAMMO: 56, CAS_AFARMORPIERCING: 62, CAS_CGBEATOFSWIFTNESS: 17,
     CAS_ASTONINGIMMUNITY: 46, CAS_AMAGICIMMUNITY: 52, CAS_ENCTRAPPED: 64, CAS_ENCFAIRYMAZE: 89,
     CAS_SCHARGESLEFT: 96, CAS_STACTICALRETREAT: 300, CAS_ENCTACTICALRETREAT: 88,
+    CAS_ABASE: 1, CAS_STTATTOOMAGIC: 347, CAS_STSTRATEGICLOGISTIC: 383, CAS_ORECRYSX: 11,
+    CAS_ALCHEMIST: 1,
+    CAS_RCBARBARIAN: 0, CAS_ARTIFICER: 13, CAS_CEEVILPRESENCE: 4, CAS_CEMAGICPERIMETER: 42,
+    CAS_CESORCERERSTONE: 33, CAS_BALCHEMISTGUILD: 19, CAS_BLAVASMELTER: 45, CAS_ENCMITHRIL: 2,
+    CAS_ENCADAMANT: 3, CAS_ENCORIHALCON: 4, CAS_RCGENERIC: 14, CAS_RCBEASTMEN: 1, CAS_RCDARKELF: 2,
+    CAS_RCDRACONIAN: 3, CAS_RCDWARF: 4, CAS_RCGNOLL: 5, CAS_RCHALFLING: 6, CAS_RCHIGHELF: 7,
+    CAS_RCHIGHMEN: 8, CAS_RCKLACKON: 9, CAS_RCLIZARD: 10, CAS_RCNOMAD: 11, CAS_RCORC: 12,
+    CAS_RCTROLL: 13, CAS_RCXUANYUAN: 22, CAS_RCRAKHSHASA: 23, CAS_RCHAWKMEN: 24, CAS_SMAXAMMO: 55,
+    CAS_SFIREBALL: 96, CAS_BCARAVANSERAI: 47, CAS_BMILITARYWORKSHOP: 54, CAS_STROCKETRY: 390,
+    CAS_BALTAROFSTORM: 59, CAS_BIDOLOFHEAVENLYBULL: 55, CAS_BPOOLOFREPENTANCE: 57,
+    CAS_BDRAGONMOUND: 58, CAS_BAGOGE: 60, CAS_BALTAROFTHESUN: 61, CAS_BALTAROFTHEMOON: 62,
+    CAS_BFROSTCLUB: 63, CAS_BBASILICA: 64, CAS_BMOTHERFUNGUS: 65, CAS_BACADEMY: 53,
+    CAS_BTREEOFMAGIC: 56, CAS_SCUSTOMTUTITION: 119, CAS_ARCHMAGE: 10, CAS_SARCHMAGESTUTITION: 333,
+    CAS_OREGEMS: 10, CAS_OREGOLD: 9, CAS_ORESILVER: 8, CAS_GESURVIVALINSTINCT: 24,
+    CAS_SGUILED: 107, CAS_GENATURALSELECTION: 44, CAS_OREQUORK: 12, CAS_SIMMUNIZED: 106,
+    CAS_ORENIGHTSHADE: 2, CAS_SNATURALRESIST: 105, CAS_OREWILDGAME: 1, CAS_SHUNTER: 102,
+    CAS_ORECOAL: 7, CAS_SGIANTSTRENGTH: 103, CAS_OREIRON: 6, CAS_STOUGHSKIN: 104,
+    CAS_SMMASTERY: 110, CAS_CEPILLAROFFAITH: 31, CAS_CEHEAVENLYLIGHT: 22, CAS_BSHRINE: 22,
+    CAS_BPARTHENON: 24, CAS_BWITCHESCONVENT: 52, CAS_BCATHEDRAL: 25, CAS_BTEMPLE: 40,
+    CAS_BORACLE: 18, CAS_SPOWEROFFAITH: 109, CAS_CDFOOD: 9, CAS_SMALNOURISHED: 108,
+    CAS_GECALLTHEWILD: 28, CAS_BANIMISTGUILD: 10, CAS_ENCRESISTELEMENTS: 16,
+    CAS_CECONSECRATION: 23, CAS_ENCBLESS: 51, CAS_BARMORERGUILD: 6, CAS_GEENLIGHTENMENT: 16,
+    CAS_STMILITARYDRILLING: 389, CAS_CECHAOSBLESS: 29, CAS_STHEATPOWERENGINE: 385,
+    CAS_STMAGITEKMATERIALSCIENCE: 394, CAS_ENCRESISTMAGIC: 23, CAS_CECHAOSRIFT: 2,
+    CAS_CEALTAROFBATTLE: 25, CAS_BWARCOLLEGE: 7, CAS_BBARRACKS: 3, CAS_CENECROPOLIS: 32,
+    CAS_ENCELEMENTALARMOR: 20,
   }),
 });
 for (const version of Object.keys(CASTER_VERSION_DATA)) {
@@ -501,6 +528,12 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   corrupted, `GD.Climate` (`Cli…`, 1..5), whether the combat map is a sea map, and the kind of
 //   the card's unit's square on the tactical map (`CT…`, 1..12). CoM2 states none of them:
 //   combat_terrain -1, the others 0.
+// - city_fortress, city_famine, pillar_lucky and chaos_rift_warp: in Warlord, of the city that
+//   built the unit: whether it is its owner's fortress (`FortressCity`, which `ISFORTRESS` reads,
+//   F929.evidence.md T14, T16), whether it starves (its `Custom[CDFOOD]` below twice `POPUNITS`),
+//   and the outcomes the card states for `CreateUnit.CAS`'s two draws: whether Pillar of Faith's
+//   `RND(5)` made the unit Lucky, and the warp Chaos Rift's `RND(30)` stored, 0 none, 1 Attack,
+//   2 Defense and 3 Resistance. CoM2 states none of them.
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
@@ -528,7 +561,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // the kinds each of the combat city's sixteen squares (`InsideWallCoordinates`, by x then y) can
 // hold after the combat-map rewrites run so far, a bit per kind, and `terrain_refusal`, 0, or the
 // rewrite after which no square of the card's City position can hold its stated kind
-// (TERRAIN_REFUSAL_*, CASTER_TERRAIN_REFUSALS).
+// (TERRAIN_REFUSAL_*, CASTER_TERRAIN_REFUSALS); and in Warlord `pillar_lucky` and `chaos_rift_warp`,
+// the card's outcomes of its unit's creation draws, which `CreateUnit.CAS`'s `RND`s return
+// (native/caster/scripts_warlord.c).
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
 const CASTER_STATED_TILES = 21;
@@ -620,6 +655,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       max: CASTER_CITY_BUILDINGS }),
     at('combat_terrain', 'int8', { min: -1, max: 16 }), flag('combat_corrupted'),
     at('climate', 'uint8', { max: 5 }), flag('sea_map'), at('square_kind', 'uint8', { max: 12 }),
+    flag('city_fortress'), flag('city_famine'), flag('pillar_lucky'),
+    at('chaos_rift_warp', 'uint8', { max: 3 }),
   ] });
   const record = (name, family, about, count = null) => nativeStructMember(name,
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
@@ -669,6 +706,11 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       about: "the kinds each of the combat city's squares can hold, a bit per kind", count: 16 }),
     nativeField('terrain_refusal', 'uint8', {
       about: "the rewrite that leaves no square of the card's City position its stated kind" }),
+    nativeField('pillar_lucky', 'uint8', {
+      about: "whether the Pillar of Faith draw of the unit's creation made it Lucky",
+      encode: 'flag' }),
+    nativeField('chaos_rift_warp', 'uint8', {
+      about: "the warp the Chaos Rift draw of the unit's creation stored, 0 none" }),
   ] });
   return Object.freeze([section, tile, request, input, state]);
 })();

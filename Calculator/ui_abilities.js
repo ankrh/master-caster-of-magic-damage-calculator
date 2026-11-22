@@ -288,7 +288,7 @@ const ENCHANTMENT_REALMS = Object.freeze(ENCHANTMENT_SUBGROUPS
 //   retort                 the owning wizard's retort;
 //   receivedBonus, ally    what off-card units of the card's side supply in this combat;
 //   mutation, summon       a state of the unit (a conversion it underwent, how it was summoned),
-//                          not a cast the card attempts.
+//   creationCity           the city that built it), not a cast the card attempts.
 const ENCHANTMENT_KIND_SECTIONS = Object.freeze({
   wizardGlobal: { section: 'global', leaf: 'beneficial' },
   perSide: { section: 'global', leaf: 'beneficial' },
@@ -297,6 +297,7 @@ const ENCHANTMENT_KIND_SECTIONS = Object.freeze({
   ally: { section: 'combat', leaf: 'beneficial' },
   mutation: { section: 'unit', leaf: 'state' },
   summon: { section: 'unit', leaf: 'state' },
+  creationCity: { section: 'unit', leaf: 'state' },
 });
 
 // A SPELLDAT eligibility byte's spellbooks (`eligibility`, dos_records.js; F405): a record is in the

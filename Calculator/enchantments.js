@@ -30,6 +30,78 @@ const WARLORD_MINERALS = Object.freeze([['0', 'None'], ['1', 'Wild Game'], ['2',
   ['8', 'Silver'], ['9', 'Gold'], ['10', 'Gems'], ['11', 'Crysx'], ['12', 'Quork']]
   .map(Object.freeze));
 
+// The city that built a Warlord card's unit, as `CreateUnit.CAS` reads it (`Reference docs/Warlord
+// control set.md`, D1): [key, label, MASTER.CAS id]. Its buildings (`B…`, `ISBUILT`), each one
+// that changes a number at the click: not the Caravanserai, which changes only movement, the
+// Animist's Guild, read only beside Call the Wild, which is not offered (CLAUDE.md, *Purpose and
+// scope*), or Barracks and the War College, whose veterancy the card's experience replaces.
+const WARLORD_CREATION_BUILDINGS = Object.freeze([
+  ['creationAlchemistsGuild', "Creation city: Alchemist's Guild", 19],
+  ['creationLavaSmelter', 'Creation city: Lava Smelter', 45],
+  ['creationMilitaryWorkshop', 'Creation city: Military Workshop', 54],
+  ['creationBaray', 'Creation city: Baray', 49],
+  ['creationAltarOfStorm', 'Creation city: Altar of Storm', 59],
+  ['creationIdolOfDivineBull', 'Creation city: Idol of Divine Bull', 55],
+  ['creationPoolOfRepentance', 'Creation city: Pool of Repentance', 57],
+  ['creationDragonMound', 'Creation city: Dragon Mound', 58],
+  ['creationLudusAgoge', 'Creation city: Ludus Agoge', 60],
+  ['creationAltarOfTheSun', 'Creation city: Altar of the Sun', 61],
+  ['creationAltarOfTheMoon', 'Creation city: Altar of the Moon', 62],
+  ['creationFrostClubHall', 'Creation city: Frost Club Hall', 63],
+  ['creationSanctaBasilica', 'Creation city: Sancta Basilica', 64],
+  ['creationMotherFungus', 'Creation city: Mother Fungus', 65],
+  ['creationAcademy', 'Creation city: Academy', 53],
+  ['creationTreeOfMagic', 'Creation city: Tree of Magic', 56],
+  ['creationShrine', 'Creation city: Shrine', 22],
+  ['creationMonastery', 'Creation city: Monastery', 24],
+  ['creationWitchesConvent', "Creation city: Witches' Convent", 52],
+  ['creationCathedral', 'Creation city: Cathedral', 25],
+  ['creationTemple', 'Creation city: Temple', 40],
+  ['creationOracle', 'Creation city: Oracle', 18],
+  ['creationArmorersGuild', "Creation city: Armorer's Guild", 6],
+].map(Object.freeze));
+// Its city enchantments (`CE…`, `CITYENCHANT`), [key, label, id, role]: a held enchantment, or
+// one whose block draws, whose control also states the draw's outcome. Not Consecration, which is
+// not offered (CLAUDE.md, *Purpose and scope*), or the Altar of Battle, whose veterancy the card's
+// experience replaces. Chaos' Blessing's Chaos Channel (`APPLYCHAOSCHANNEL`) is not ported, so its
+// row is unported.
+const WARLORD_CREATION_ENCHANTMENTS = Object.freeze([
+  ['creationEvilPresence', 'Creation city: Evil Presence', 4, 'enchantment'],
+  ['creationMagicPerimeter', 'Creation city: Magic Perimeter', 42, 'enchantment'],
+  ['creationSorcerersStone', "Creation city: Sorcerer's Stone", 33, 'enchantment'],
+  ['creationHeavenlyLight', 'Creation city: Heavenly Light', 22, 'enchantment'],
+  ['creationNecropolis', 'Creation city: Necropolis', 32, 'enchantment'],
+  ['creationPillarOfFaith', 'Creation city: Pillar of Faith', 31, 'drawn'],
+  ['creationChaosRift', 'Creation city: Chaos Rift', 2, 'drawn'],
+].map(Object.freeze));
+// Its ores in range (`Ore…`, `OREINRANGE`).
+const WARLORD_CREATION_ORES = Object.freeze([
+  ['creationMithril', 'Creation city: Mithril in range', 4],
+  ['creationAdamantium', 'Creation city: Adamantium in range', 3],
+  ['creationOrihalcon', 'Creation city: Orihalcon in range', 5],
+  ['creationCrysx', 'Creation city: Crysx in range', 11],
+  ['creationQuork', 'Creation city: Quork in range', 12],
+  ['creationGems', 'Creation city: Gems in range', 10],
+  ['creationGold', 'Creation city: Gold in range', 9],
+  ['creationSilver', 'Creation city: Silver in range', 8],
+  ['creationNightshade', 'Creation city: Nightshade in range', 2],
+  ['creationWildGame', 'Creation city: Wild Game in range', 1],
+  ['creationCoal', 'Creation city: Coal in range', 7],
+  ['creationIron', 'Creation city: Iron in range', 6],
+].map(Object.freeze));
+
+// The outcomes of the two draws of a Warlord unit's creation (CLAUDE.md, *Rulings*), as select
+// options `[value, label]`, the first the default: the creation city's Pillar of Faith, with the
+// unit made Lucky or not, and its Chaos Rift, with the warp it stored or none.
+const WARLORD_PILLAR_OF_FAITH = Object.freeze([['none', 'None'], ['held', 'Held, not Lucky'],
+  ['lucky', 'Held, Lucky']].map(Object.freeze));
+const WARLORD_CHAOS_RIFT = Object.freeze([['none', 'None'], ['noWarp', 'Held, no warp'],
+  ['attack', 'Held, Warp: Attack'], ['defense', 'Held, Warp: Defense'],
+  ['resistance', 'Held, Warp: Resist']].map(Object.freeze));
+// The most `OREINRANGE` counts of a city: 2 for each of the 20 tiles of its range but its own
+// (`GetOreAtCity`, native/caster/scripts.c).
+const WARLORD_CREATION_ORE_MAX = 40;
+
 const ENCHANTMENT_DEFS = [
   // All versions: Received bonuses on top, then Chaos Channels.
   { key: 'combatSummoned', type: 'bool', alwaysVisible: true, group: 'Enchantments' },
@@ -187,6 +259,36 @@ const ENCHANTMENT_DEFS = [
   { key: 'earthElementalSquare', type: 'select', options: WARLORD_COMBAT_SQUARES,
     group: 'Enchantments' },
   { key: 'tattooMagic', type: 'bool', group: 'Enchantments' },
+  // Warlord: what `CreateUnit.CAS` reads of the owning wizard, and the city that built the unit
+  // (WARLORD_CREATION_BUILDINGS, above): whether one did, its race (read for a
+  // generic unit), whether it is the fortress and starves, its buildings and enchantments, the
+  // outcome of the draw of its Pillar of Faith and of its Chaos Rift, and its ores in range.
+  { key: 'alchemist', type: 'bool', group: 'Enchantments' },
+  { key: 'archmage', type: 'bool', group: 'Enchantments' },
+  { key: 'enlightenment', type: 'bool', group: 'Enchantments', realm: 'life' },
+  { key: 'naturalSelection', type: 'bool', group: 'Enchantments', realm: 'nature' },
+  { key: 'rocketry', type: 'bool', group: 'Enchantments' },
+  { key: 'archmagesTutition', type: 'bool', group: 'Enchantments' },
+  { key: 'militaryDrilling', type: 'bool', group: 'Enchantments' },
+  { key: 'heatPowerEngine', type: 'bool', group: 'Enchantments' },
+  { key: 'temporalEngineering', type: 'bool', group: 'Enchantments' },
+  { key: 'armorcladReform', type: 'bool', group: 'Enchantments' },
+  { key: 'magitekScience', type: 'bool', group: 'Enchantments' },
+  { key: 'creationCity', type: 'bool', group: 'Enchantments' },
+  { key: 'creationCityRace', type: 'select', options: WARLORD_PLAYABLE_RACES,
+    group: 'Enchantments' },
+  { key: 'creationFortress', type: 'bool', group: 'Enchantments' },
+  { key: 'creationFamine', type: 'bool', group: 'Enchantments' },
+  ...WARLORD_CREATION_BUILDINGS.map(([key]) => ({ key, type: 'bool', group: 'Enchantments' })),
+  ...WARLORD_CREATION_ENCHANTMENTS.filter(([, , , role]) => role === 'enchantment')
+    .map(([key]) => ({ key, type: 'bool', group: 'Enchantments' })),
+  { key: 'creationPillarOfFaith', type: 'select', options: WARLORD_PILLAR_OF_FAITH,
+    group: 'Enchantments', realm: 'life' },
+  { key: 'creationChaosRift', type: 'select', options: WARLORD_CHAOS_RIFT, group: 'Enchantments',
+    realm: 'chaos' },
+  { key: 'creationChaosBlessing', type: 'bool', group: 'Enchantments', realm: 'chaos' },
+  ...WARLORD_CREATION_ORES.map(([key]) => ({ key, type: 'num', min: 0,
+    max: WARLORD_CREATION_ORE_MAX, group: 'Enchantments' })),
   { key: 'obsolescenceRearmament', type: 'bool', group: 'Enchantments' },
   { key: 'gaiaMastery', type: 'bool', group: 'Enchantments', realm: 'nature' },
   { key: 'aetherMastery', type: 'bool', group: 'Enchantments', realm: 'sorcery' },

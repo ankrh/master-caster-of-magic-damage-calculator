@@ -4,7 +4,9 @@ Reference tier: evidence for F919, the user's decision on Warlord 1.5.12.9's con
 CoM2's (`TASKS.md`, *CoM2 control set*). Not binding. `WARLORD_CONTROLS`
 (`Calculator/control_tables.js`) applies these verdicts as `unportedControls`, which carry no kind;
 the inputs only a ported script defines (D1's creation city, the neutral options' drawn outcomes
-and Lord Liberator) are added by the rows that port those scripts (user, 2026-11-21); Gospel of
+and Lord Liberator) are added by the rows that port those scripts (user, 2026-11-21); D1's creation
+city is the card's `creationCity` rows (F465.c, `WARLORD_CREATION_BUILDINGS` and its siblings in
+`Calculator/enchantments.js`) and the research and retort rows `CreateUnit.CAS` reads; Gospel of
 Evangelism, the combat city's race and unrest, and the home race are `gospelOfEvangelism`,
 `cityRace`, `cityUnrest` and `homeRace`; D2's terrain is the globals' `combatTerrain`,
 `combatCorrupted`, `combatMineral`, `climate` and `seaMap` and the card's `combatSquare` and
@@ -57,7 +59,7 @@ Counts: keep 156, change type 8, move to globals 8, drop 21, needs user decision
 | `greatUnbinding` | keep | perSide 50 (`spells.ini` [302]) | `UnitCalcPre.CAS!NOETERNALNIGHT!` block: the opponent's holder penalises; the unit's own holder exempts it, so both cards' perSide state is read (`CLAUDE.md`, *Rulings*) |
 | `guardian`, `tactician`, `warlordRetort` | keep | retort 8, 6, 4 | Compiled as CoM2. Warlord adds: Guardian's Lord Protector block (needs the research and home race, section 2; `UnitCalcPre.CAS~"IF (SPELLSTATE(W,SLordProtector)<>2)"`); Tactician's terrain block and its unconditional Teleporting→First Strike and Non-Corporeal→Negate First Strike (`UnitCalc.CAS!TACTICIANEFFECT!`), and the sneak attack (`CLAUDE.md`, *Rulings*). The Tactician arm at `UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!` is strategic-only (section 5) |
 | `enchantment_resistanceToAll`, `enchantment_holyBonus` | keep | receivedBonus, as CoM2 | — |
-| `artificer` | needs user decision (D1) | retort 13 | Read at creation (`CreateUnit.CAS~"IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {"`) and by the Air Support drone summon; its Marionette read is hero-only |
+| `artificer` | keep (D1) | retort 13 | Read at creation (`CreateUnit.CAS~"IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {"`) and by the Air Support drone summon; its Marionette read is hero-only |
 | `outlanderWizard` | keep | wizardData `WDMuggleWizard` | `UnitCalcPre.CAS!NOZOMBIEMASTERY!` and `UnitCalc.CAS!COMBATOVERRIDE!` blocks gate every reform |
 | `ballisticsTraining` `explosive` `magitekEngineering` `radio` `xenopsychology` `xenoveterinary` | keep | research 387, 386, 395, 379, 377, 396 | `UnitCalcPre.CAS!COMRADENOTSURVIVE!`..`!NOTCOMBATOUTLANDER!` blocks (combat). `magitekEngineering` is `STMagitekPowerEngine` and also needs base `EncPowerEngine` (a creation grant, D1) |
 | `energyBeamWeapons` `psychoConverter` `pneumaReactor` | keep | research 398, 399, 400 | `UnitCalc.CAS!COMBATOVERRIDE!` block; 398 and 400 are also read at creation (D1) |
@@ -107,7 +109,7 @@ permanently Fantastic target (F293).
 
 | Keys | Verdict | Engine state | Source |
 |---|---|---|---|
-| `lavaSmelterWeaponImmunity`, `lavaSmelterMissileImmunity`, `lavaSmelterResistElements`, `lavaSmelterElementalArmor`, `lavaSmelterFieryBlade`, `pillarOfFaithRes`, `pillarOfFaithLucky`, `powerMinerals`, `survivalInstinctToBlock`, `coal`, `iron`, `wildGame`, `nightshade`, `altarOfTheMoon`, `altarOfTheSun`, `alumniOfAcademy`, `dragonMound`, `ludusAgoge`, `lightningBlade`, `motherFungus`, `poolOfRepentance`, `sanctaBasilica`, `militaryWorkshop`, `rocketry`, `armorcladReform`, `heatPowerEngine`, `magitekScience`, `militaryDrilling`, `temporalEngineering`, `malnourished` | needs user decision (D1) | each states one grant's outcome, not engine state: the engine state is the creation city's buildings (`ISBUILT`), city enchantments (`CITYENCHANT`), ore counts (`OREINRANGE`), famine (`GETCITYDATA(C,CDFOOD)`, `POPUNITS`), `RND` outcomes (Pillar of Faith's luck, Chaos Rift), and the owner's research and retorts | `CreateUnit.CAS!NOLOGISTIC!` … `!NOMECHUPGRADE!` blocks (census §2). `temporalEngineering` is `STMagitekAntiGravityDrive`, read only here and overland (`UnitCalcPre.CAS!NOZOMBIEMASTERY!` block skips combat) |
+| `lavaSmelterWeaponImmunity`, `lavaSmelterMissileImmunity`, `lavaSmelterResistElements`, `lavaSmelterElementalArmor`, `lavaSmelterFieryBlade`, `pillarOfFaithRes`, `pillarOfFaithLucky`, `powerMinerals`, `survivalInstinctToBlock`, `coal`, `iron`, `wildGame`, `nightshade`, `altarOfTheMoon`, `altarOfTheSun`, `alumniOfAcademy`, `dragonMound`, `ludusAgoge`, `lightningBlade`, `motherFungus`, `poolOfRepentance`, `sanctaBasilica`, `militaryWorkshop`, `rocketry`, `armorcladReform`, `heatPowerEngine`, `magitekScience`, `militaryDrilling`, `temporalEngineering`, `malnourished` | retired (D1 (a)): the creation-city inputs replace them | each states one grant's outcome, not engine state: the engine state is the creation city's buildings (`ISBUILT`), city enchantments (`CITYENCHANT`), ore counts (`OREINRANGE`), famine (`GETCITYDATA(C,CDFOOD)`, `POPUNITS`), `RND` outcomes (Pillar of Faith's luck, Chaos Rift), and the owner's research and retorts | `CreateUnit.CAS!NOLOGISTIC!` … `!NOMECHUPGRADE!` blocks (census §2). `temporalEngineering` is `STMagitekAntiGravityDrive`, read only here and overland (`UnitCalcPre.CAS!NOZOMBIEMASTERY!` block skips combat) |
 
 ### 1e. Moves and drops
 

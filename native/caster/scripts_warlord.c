@@ -2,8 +2,8 @@
 // 1.5.12.9/`), each ported by hand into C control flow (scripts.c), calling the interpreter's
 // arms. A script on a bare card's preparation is ported only in part, or is an empty function
 // until its labels are ported: its effects are missing, so no Warlord preparation is published
-// (CASTER_SUPPORT_TABLES, Calculator/caster_translate.js). A script only a request or a city build
-// reaches halts NOT_PORTED.
+// (CASTER_SUPPORT_TABLES, Calculator/caster_translate.js). A script only a request reaches halts
+// NOT_PORTED.
 // Part of the Caster engine module; included by native/caster/engine.c for BUILD WARLORD.
 
 // The interpreter's numbers a hand-ported expression is written with (scripts.c): a function's or
@@ -142,7 +142,11 @@ static void UnitCalcPre_CAS(CasterEngineState *g,int64_t U){
   ScriptNum OX=GS(U,CAS_SOLX,1);
   ScriptNum OY=GS(U,CAS_SOLY,1);
   ScriptNum OLT=N(script_GETTERRAIN(g,ARG(OX),ARG(OY),ARG(P)));
-  ScriptNum NMAX=N(script_NOFUNITSONTILE(g,ARG(P),ARG(OX),ARG(OY)));
+  // `NMAX=NOFUNITSONTILE(P,OX,OY);`, which reads memory only and which nothing before its reads
+  // changes, is read where the script reads NMAX (UNIT_TILE_COUNT): a unit a city has just built
+  // stands on the city's tile, whose unit list no input states, and the head's read of it decides
+  // nothing unless a block that reads NMAX is reached.
+#define NMAX N(script_NOFUNITSONTILE(g,ARG(P),ARG(OX),ARG(OY)))
   ScriptNum LT=N(script_GETTERRAIN(g,script_COMBATX(g),script_COMBATY(g),script_COMBATP(g)));
   // Outside combat `COMBATP()`, `COMBATX()` and `COMBATY()` are 0 (F928 T6), and NOFUNITSONTILE
   // reads `PlayerOn[2, 0, 0]` (F928, *Findings*), which the engine state does not hold. No read
@@ -1097,6 +1101,7 @@ NOTPLANECARRY:
   if(IF_TRUE(script_ne(OVERLANDACTIVEPLAYER,W)))return;
   UnitCalcPre_CAS_owner_turn(g,U);
 }
+#undef NMAX
 
 // `UnitCalc.CAS`, which `RecalculateUnits` runs for each unit U after its compiled recalculation
 // under `UnitRecalculateScriptEnabled` ($005A65D7). Ported: the whole script but the hero part,
@@ -1114,7 +1119,8 @@ static void UnitCalc_CAS(CasterEngineState *g,int64_t U){
   const ScriptNum OX=GS(U,CAS_SOLX,1);
   const ScriptNum OY=GS(U,CAS_SOLY,1);
   const ScriptNum OLT=N(script_GETTERRAIN(g,ARG(OX),ARG(OY),ARG(P)));
-  const ScriptNum NMAX=N(script_NOFUNITSONTILE(g,ARG(P),ARG(OX),ARG(OY)));
+  // `NMAX=NOFUNITSONTILE(P,OX,OY);`, read where the script reads NMAX, as in UnitCalcPre_CAS.
+#define NMAX N(script_NOFUNITSONTILE(g,ARG(P),ARG(OX),ARG(OY)))
   const ScriptNum LT=N(script_GETTERRAIN(g,script_COMBATX(g),script_COMBATY(g),
     script_COMBATP(g)));
   // As in UnitCalcPre_CAS: outside combat the count reads `PlayerOn[2, 0, 0]`, which the engine
@@ -2242,6 +2248,781 @@ THEEND:
   // UnitCalc.CAS!THEEND!
   return;
 }
+#undef NMAX
+// `Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS`, whole, with C the city that
+// built the unit and U the unit (`Newunitfromcity`'s SetScriptNumVar, $0059712F, $0059714A). Each
+// label is a C label of the same name, the target of the script's `GOTO`s. A condition reads as
+// F854.3b reads it: no precedence, grouping to the right, `%AND` and `%OR` evaluating both
+// operands; a statement whose last argument leaves `(` open stores the value F932.evidence.md
+// gives it. Its two `RND` draws return the face the card states (creation_draw).
+#define CE(k) N(script_CITYENCHANT(g,C,(k)))
+#define IB(k) N(script_ISBUILT(g,C,(k)))
+#define ORE(k) N(script_OREINRANGE(g,C,(k)))
+#define SPELLSTATE_IS(s) script_eq(N(script_SPELLSTATE(g,ARG(W),(s))),N(2))
+// `GetStat(U, sel, 1, which)`, an ability-strength read (script_GETSTAT_AF), and the `SETSTAT` of
+// one, with `which` its fifth argument.
+#define GSAF(sel,which) N(script_GETSTAT_AF(g,u,(sel),1,(which)))
+#define SETSTAT_AF(sel,layer,x,which,cause) \
+  Run_SETSTAT(g,u,(sel),(layer),ARG(x),(which),(cause))
+// `SETSTAT(U, sel, 1, GetStat(U, sel, 1) + d)`, the base record's field raised by d.
+#define RAISE_BASE(sel,d,cause) SETSTAT(u,(sel),1,script_add(GS(u,(sel),1),N(d)),(cause))
+// The face `RND(n)` (F929.evidence.md T1, T18: 0..n-1) returns for one of `CreateUnit.CAS`'s two
+// draws, the outcome the card states for it (`Reference docs/Warlord control set.md`, D1; the
+// translation's pillar_lucky and chaos_rift_warp, Calculator/caster_translate.js): Pillar of
+// Faith's `LUCK=RND(5)+1` is 5, Lucky, on face 4 and 1 on face 0; Chaos Rift's `R=RND(30)+1` is 1,
+// 2 or 3, the warp of attack, defense or resistance, on faces 0, 1 and 2, and 4, no warp, on face
+// 3.
+static int64_t creation_draw(const CasterEngineState *g,int64_t n,int pillar){
+  if(pillar){
+    if(n!=5)HALT("creation_draw: Pillar of Faith's draw is not RND(5).");
+    return g->pillar_lucky?4:0;
+  }
+  if(n!=30)HALT("creation_draw: Chaos Rift's draw is not RND(30).");
+  if(g->chaos_rift_warp>3)HALT("creation_draw: the stated Chaos Rift warp is outside 0..3.");
+  return g->chaos_rift_warp?g->chaos_rift_warp-1:3;
+}
+static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U){
+  ROUTINE();
+  const int64_t u=U;
+  // CreateUnit.CAS~"W=CITYOWNER(C);" .. "OWNCRYSX=0;"
+  ScriptNum W=N(script_CITYOWNER(g,C));
+  ScriptNum RACE=N(script_CITYRACE(g,C));
+  ScriptNum TATTOO=N(0);
+  if(IF_TRUE(SPELLSTATE_IS(CAS_STTATTOOMAGIC)))TATTOO=N(1);
+  ScriptNum LOGISTIC=N(0),OWNMITHRIL=N(0),OWNADAMANTIUM=N(0),OWNORIHALCON=N(0),OWNCRYSX=N(0);
+  // Strategic Logistic: the ores of every city of the owner.
+  if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STSTRATEGICLOGISTIC)),N(2))))
+    goto NOLOGISTIC;
+  LOGISTIC=N(1);
+  {
+    ScriptNum I=N(1);
+    const ScriptNum last=N(script_MAXCITY(g));
+    do{
+      if(IF_TRUE(script_ne(N(script_CITYOWNER(g,ARG(I))),W)))goto NOTLINK;
+      OWNMITHRIL=script_add(OWNMITHRIL,N(script_OREINRANGE(g,ARG(I),CAS_OREMITHRIL)));
+      OWNADAMANTIUM=script_add(OWNADAMANTIUM,N(script_OREINRANGE(g,ARG(I),CAS_OREADAMANTIUM)));
+      OWNORIHALCON=script_add(OWNORIHALCON,N(script_OREINRANGE(g,ARG(I),CAS_OREORIHALCON)));
+      OWNCRYSX=script_add(OWNCRYSX,N(script_OREINRANGE(g,ARG(I),CAS_ORECRYSX)));
+NOTLINK:
+      // CreateUnit.CAS!NOTLINK!
+      ;
+    }while(script_NEXT(&I,last,N(1)));
+  }
+NOLOGISTIC:
+  // CreateUnit.CAS!NOLOGISTIC!
+  // The Alchemist retort: magic weapons, but in a Barbarian city.
+  if(IF_TRUE(script_AND(N(script_RETORT(g,ARG(W),CAS_ALCHEMIST)),
+                        script_ne(RACE,N(CAS_RCBARBARIAN)))))
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCMAGIC,CAS_ABASE,1,CAUSE_ALCHEMIST_RETORT);
+  // The Artificer retort, for a mechanical unit: magic weapons, +1 attack (over the calculated
+  // record's), ranged and defense, +2 resistance and +2 of each movement.
+  if(IF_TRUE(script_AND(N(script_RETORT(g,ARG(W),CAS_ARTIFICER)),
+                        script_eq(GS(u,CAS_SCUSTOMATTRIBUTE,1),N(1))))){
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCMAGIC,1,1,CAUSE_ARTIFICER_RETORT);
+    SETSTAT(u,CAS_SATTACK,1,script_add(GS(u,CAS_SATTACK,0),N(1)),CAUSE_ARTIFICER_RETORT);
+    RAISE_BASE(CAS_SRANGED,1,CAUSE_ARTIFICER_RETORT);
+    RAISE_BASE(CAS_SDEFENSE,1,CAUSE_ARTIFICER_RETORT);
+    RAISE_BASE(CAS_SRESIST,2,CAUSE_ARTIFICER_RETORT);
+    RAISE_BASE(CAS_SOLMAXMOVES,2,CAUSE_ARTIFICER_RETORT);
+    RAISE_BASE(CAS_SOLMOVESLEFT,2,CAUSE_ARTIFICER_RETORT);
+    RAISE_BASE(CAS_SCOMBATMAXMOVES,2,CAUSE_ARTIFICER_RETORT);
+    RAISE_BASE(CAS_SCOMBATMOVESLEFT,2,CAUSE_ARTIFICER_RETORT);
+  }
+  // Magic Perimeter, with no Evil Presence: magic weapons.
+  if(IF_TRUE(script_AND(script_eq(CE(CAS_CEEVILPRESENCE),N(-1)),
+                        script_gt(CE(CAS_CEMAGICPERIMETER),N(-1)))))
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCMAGIC,1,1,CAUSE_MAGIC_PERIMETER);
+  // Sorcerer's Stone or an Alchemist's Guild, with no Evil Presence: magic weapons, and the ore
+  // level's Mithril, Adamantium or Orihalcon.
+  if(IF_TRUE(script_AND(script_eq(CE(CAS_CEEVILPRESENCE),N(-1)),
+       script_OR(script_gt(CE(CAS_CESORCERERSTONE),N(-1)),IB(CAS_BALCHEMISTGUILD))))){
+    ScriptNum ORELEVEL=N(0);
+    if(IF_TRUE(script_OR(script_gt(ORE(CAS_OREMITHRIL),N(0)),
+         script_AND(script_gt(LOGISTIC,N(0)),script_gt(OWNMITHRIL,N(0))))))ORELEVEL=N(1);
+    if(IF_TRUE(script_OR(script_gt(ORE(CAS_OREADAMANTIUM),N(0)),
+         script_AND(script_gt(LOGISTIC,N(0)),script_gt(OWNADAMANTIUM,N(0))))))ORELEVEL=N(2);
+    if(IF_TRUE(IB(CAS_BLAVASMELTER)))ORELEVEL=script_add(ORELEVEL,N(1));
+    if(IF_TRUE(script_AND(IB(CAS_BALCHEMISTGUILD),script_gt(CE(CAS_CESORCERERSTONE),N(-1)))))
+      ORELEVEL=script_add(ORELEVEL,N(1));
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCMAGIC,CAS_ABASE,1,CAUSE_CITY_WEAPONS);
+    if(IF_TRUE(script_eq(ORELEVEL,N(1))))
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCMITHRIL,CAS_ABASE,1,CAUSE_CITY_WEAPONS);
+    if(IF_TRUE(script_gt(ORELEVEL,N(1))))
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCADAMANT,CAS_ABASE,1,CAUSE_CITY_WEAPONS);
+    if(IF_TRUE(script_OR(script_gt(ORELEVEL,N(2)),script_OR(script_gt(ORE(CAS_OREORIHALCON),N(0)),
+         script_AND(script_gt(LOGISTIC,N(0)),script_gt(OWNORIHALCON,N(0)))))))
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCORIHALCON,CAS_ABASE,1,CAUSE_CITY_WEAPONS);
+  }
+  // Adamantium with Orihalcon: base Transmute Equipment.
+  if(IF_TRUE(script_AND(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCADAMANT,CAS_ABASE)),
+                        N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCORIHALCON,CAS_ABASE)))))
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCTRANSMUTEEQUIPMENT,CAS_ABASE,1,
+      CAUSE_TRANSMUTE_EQUIPMENT_GRANT);
+  // A generic unit but the Settlers (type 44) becomes a unit of the city's race.
+  if(IF_TRUE(script_OR(script_ne(GS(u,CAS_SRACE,1),N(CAS_RCGENERIC)),
+                       script_eq(GS(u,CAS_STYPEID,1),N(44)))))
+    goto NOTGENERIC;
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCBARBARIAN)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCBARBARIAN),CAUSE_RACIAL_CONVERSION);
+    SETSTAT(u,CAS_AFORESTER,1,N(1),CAUSE_RACIAL_CONVERSION);
+    SETSTAT(u,CAS_AMOUNTAINEER,1,N(1),CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_STOHIT,10,CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCBEASTMEN)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCBEASTMEN),CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SATTACK,1,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SHP,1,CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCDARKELF)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCDARKELF),CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SRESIST,2,CAUSE_RACIAL_CONVERSION);
+    if(IF_TRUE(script_gt(GS(u,CAS_SRANGED,1),N(0))))SETSTAT(u,CAS_SRANGEDTYPE,1,N(30),CAUSE_RACIAL_CONVERSION);
+    if(IF_TRUE(script_eq(GS(u,CAS_STYPEID,1),N(37)))){
+      SETSTAT(u,CAS_SRANGED,1,N(0),CAUSE_RACIAL_CONVERSION);
+      SETSTAT(u,CAS_SMAXAMMO,1,N(0),CAUSE_RACIAL_CONVERSION);
+      SETSTAT(u,CAS_SSPELLABILITY,1,N(CAS_SFIREBALL),CAUSE_RACIAL_CONVERSION);
+      SETSTAT(u,CAS_SSPELLCHARGES,1,N(4),CAUSE_RACIAL_CONVERSION);
+    }
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCDRACONIAN)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCDRACONIAN),CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SRESIST,1,CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCDWARF)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCDWARF),CAUSE_RACIAL_CONVERSION);
+    SETSTAT(u,CAS_AMOUNTAINEER,1,N(1),CAUSE_RACIAL_CONVERSION);
+    // CreateUnit.CAS!NOLOGISTIC!+85 "SETSTAT(U,SDefense,1,(GETSTAT(U,SDefense,1)+3);": its open
+    // `(` closed at the `;` (F932.evidence.md), as for each statement cited below.
+    RAISE_BASE(CAS_SDEFENSE,3,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SRESIST,2,CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCGNOLL)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCGNOLL),CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SATTACK,2,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SOLMAXMOVES,2,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SOLMOVESLEFT,2,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SCOMBATMAXMOVES,2,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SCOMBATMOVESLEFT,2,CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCHALFLING)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCHALFLING),CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SATTACK,-1,CAUSE_RACIAL_CONVERSION);
+    SETSTAT(u,CAS_ALUCKY,1,N(1),CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCHIGHELF)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCHIGHELF),CAUSE_RACIAL_CONVERSION);
+    SETSTAT(u,CAS_AFORESTER,1,N(1),CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_STOHIT,10,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SRESIST,2,CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCHIGHMEN)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCHIGHMEN),CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SRESIST,-1,CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCKLACKON)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCKLACKON),CAUSE_RACIAL_CONVERSION);
+    // CreateUnit.CAS!NOTGENERIC!-63 "SETSTAT(U,SDefense,1,(GETSTAT(U,SDefense,1)+2);"
+    // (F932.evidence.md).
+    RAISE_BASE(CAS_SDEFENSE,2,CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCLIZARD)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCLIZARD),CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SRESIST,-1,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SHP,1,CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCNOMAD)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCNOMAD),CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SMAXAMMO,2,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SRESIST,3,CAUSE_RACIAL_CONVERSION);
+    if(IF_TRUE(script_eq(GS(u,CAS_ASAILING,1),N(0)))){
+      RAISE_BASE(CAS_SOLMAXMOVES,2,CAUSE_RACIAL_CONVERSION);
+      RAISE_BASE(CAS_SOLMOVESLEFT,2,CAUSE_RACIAL_CONVERSION);
+    }
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCORC)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCORC),CAUSE_RACIAL_CONVERSION);
+    SETSTAT(u,CAS_SSPELLABILITY,1,N(CAS_STACTICALRETREAT),CAUSE_RACIAL_CONVERSION);
+    SETSTAT(u,CAS_SSPELLCHARGES,1,N(1),CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCTROLL)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCTROLL),CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SATTACK,3,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SHP,3,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SRESIST,1,CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCXUANYUAN)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCXUANYUAN),CAUSE_RACIAL_CONVERSION);
+    // CreateUnit.CAS!NOTGENERIC!-29 "SETSTAT(U,SDefense,1,(GETSTAT(U,SDefense,1)-1);"
+    // (F932.evidence.md).
+    RAISE_BASE(CAS_SDEFENSE,-1,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SHP,5,CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCRAKHSHASA)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCRAKHSHASA),CAUSE_RACIAL_CONVERSION);
+    SETSTAT(u,CAS_AFORESTER,1,N(1),CAUSE_RACIAL_CONVERSION);
+    // CreateUnit.CAS!NOTGENERIC!-22 "SETSTAT(U,SDefense,1,(GETSTAT(U,SDefense,1)+1);"
+    // (F932.evidence.md).
+    RAISE_BASE(CAS_SDEFENSE,1,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SOLMAXMOVES,2,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SOLMOVESLEFT,2,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SCOMBATMAXMOVES,2,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SCOMBATMOVESLEFT,2,CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCHAWKMEN)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCHAWKMEN),CAUSE_RACIAL_CONVERSION);
+    SETSTAT(u,CAS_AMOUNTAINEER,1,N(1),CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+  if(IF_TRUE(script_eq(RACE,N(CAS_RCGOBLIN)))){
+    SETSTAT(u,CAS_SRACE,1,N(CAS_RCGOBLIN),CAUSE_RACIAL_CONVERSION);
+    SETSTAT(u,CAS_SATTACK,1,script_sub(GS(u,CAS_SATTACK,1),
+      script_pct_I(script_div(GS(u,CAS_SATTACK,1),N(5)))),CAUSE_RACIAL_CONVERSION);
+    SETSTAT(u,CAS_SRANGED,1,script_sub(GS(u,CAS_SRANGED,1),
+      script_pct_I(script_div(GS(u,CAS_SRANGED,1),N(5)))),CAUSE_RACIAL_CONVERSION);
+    // CreateUnit.CAS!NOTGENERIC!-6 "SETSTAT(U,SToDefend,1,(GETSTAT(U,SToDefend,1)-10);"
+    // (F932.evidence.md).
+    RAISE_BASE(CAS_STODEFEND,-10,CAUSE_RACIAL_CONVERSION);
+    RAISE_BASE(CAS_SFIGURES,2,CAUSE_RACIAL_CONVERSION);
+    SETSTAT(u,CAS_SHP,1,script_sub(GS(u,CAS_SHP,1),
+      script_pct_I(script_div(GS(u,CAS_SHP,1),N(2)))),CAUSE_RACIAL_CONVERSION);
+    goto NOTGENERIC;
+  }
+NOTGENERIC:
+  // CreateUnit.CAS!NOTGENERIC!
+  // Holy Mother's Wind Walking, the Squires' Caravan Logistics and the Gliders' Guardian Wind,
+  // each where the unit lacks it (as UnitCalcPre_CAS_owner_turn stores them in the owner's turn).
+  if(IF_TRUE(script_AND(script_eq(GS(u,CAS_STYPEID,1),N(323)),
+       script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCWINDWALKING,1)),N(0))))){
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCWINDWALKING,CAS_ABASE,1,CAUSE_HOLY_MOTHER_WIND_WALKING);
+    RAISE_BASE(CAS_SOLMOVESLEFT,6,CAUSE_HOLY_MOTHER_WIND_WALKING);
+  }
+  if(IF_TRUE(script_AND(script_eq(GS(u,CAS_STYPEID,1),N(212)),
+       script_eq(GS(u,CAS_SCARAVANLOGISTIC,1),N(0))))){
+    SETSTAT(u,CAS_SCARAVANLOGISTIC,1,N(1),CAUSE_CARAVAN_LOGISTIC);
+    RAISE_BASE(CAS_SOLMAXMOVES,4,CAUSE_CARAVAN_LOGISTIC);
+    RAISE_BASE(CAS_SOLMOVESLEFT,4,CAUSE_CARAVAN_LOGISTIC);
+  }
+  if(IF_TRUE(script_AND(script_eq(GS(u,CAS_STYPEID,1),N(360)),
+       script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCGUARDIANWIND,1)),N(0)))))
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCGUARDIANWIND,1,1,CAUSE_GLIDER_GUARDIAN_WIND);
+  // The Midget Submarine's Invisibility.
+  if(IF_TRUE(script_AND(script_eq(GS(u,CAS_STYPEID,1),N(361)),
+       script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCINVISIBILITY,1)),N(0)))))
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCINVISIBILITY,1,1,CAUSE_SUBMARINE_INVISIBILITY);
+  // Evil Presence disables the bonuses below, to CreateUnit.CAS!HASEVILPRESENCE!.
+  if(IF_TRUE(script_gt(CE(CAS_CEEVILPRESENCE),N(-1))))goto HASEVILPRESENCE;
+  // Caravanserai, for a unit that does not sail: Caravan Logistics and +4 overland movement.
+  if(IF_TRUE(script_AND(IB(CAS_BCARAVANSERAI),script_eq(GS(u,CAS_ASAILING,1),N(0))))){
+    SETSTAT(u,CAS_SCARAVANLOGISTIC,1,N(1),CAUSE_CARAVANSERAI);
+    RAISE_BASE(CAS_SOLMAXMOVES,4,CAUSE_CARAVANSERAI);
+    RAISE_BASE(CAS_SOLMOVESLEFT,4,CAUSE_CARAVANSERAI);
+  }
+  // A Military Workshop or Rocketry: the blackpowder upgrade of a missile, boulder, thrown or
+  // fire breath attack.
+  if(IF_TRUE(script_AND(script_eq(IB(CAS_BMILITARYWORKSHOP),N(0)),
+       script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STROCKETRY)),N(2)))))
+    goto NOMILITARYWORKSHOP;
+  if(IF_TRUE(script_OR(script_AND(script_gt(GS(u,CAS_SRANGED,1),N(0)),
+                                  script_lt(GS(u,CAS_SRANGEDTYPE,1),N(30))),
+       script_OR(script_gt(GS(u,CAS_STHROWN,1),N(0)),script_gt(GS(u,CAS_SFIREBREATH,1),N(0)))))){
+    SETSTAT(u,CAS_SBLACKPOWDERUPGRADE,1,N(1),CAUSE_MILITARY_WORKSHOP);
+    if(IF_TRUE(script_ne(GSAF(CAS_AFPOISON,1),N(100))))
+      SETSTAT_AF(CAS_AFPOISON,1,script_add(GSAF(CAS_AFPOISON,1),N(1)),1,CAUSE_MILITARY_WORKSHOP);
+    else SETSTAT_AF(CAS_AFPOISON,1,N(1),1,CAUSE_MILITARY_WORKSHOP);
+    if(IF_TRUE(script_OR(script_gt(GS(u,CAS_STHROWN,1),N(0)),
+         script_AND(script_gt(GS(u,CAS_SRANGED,1),N(0)),
+                    script_lt(GS(u,CAS_SRANGEDTYPE,1),N(30)))))){
+      if(IF_TRUE(script_AND(script_gt(GS(u,CAS_SRANGED,1),N(0)),
+           script_AND(script_gt(GS(u,CAS_SRANGEDTYPE,1),N(19)),
+                      script_lt(GS(u,CAS_SRANGEDTYPE,1),N(30))))))
+        SETSTAT(u,CAS_SRANGEDTYPE,1,N(13),CAUSE_MILITARY_WORKSHOP);
+      if(IF_TRUE(script_AND(script_eq(GSAF(CAS_AFARMORPIERCING,1),N(0)),
+                            script_eq(GSAF(CAS_AFDOOM,1),N(0)))))
+        SETSTAT_AF(CAS_AFARMORPIERCING,1,N(1),1,CAUSE_MILITARY_WORKSHOP);
+      else{
+        if(IF_TRUE(script_gt(GS(u,CAS_SRANGED,1),N(0))))RAISE_BASE(CAS_SRANGED,2,CAUSE_MILITARY_WORKSHOP);
+        if(IF_TRUE(script_gt(GS(u,CAS_STHROWN,1),N(0))))RAISE_BASE(CAS_STHROWN,4,CAUSE_MILITARY_WORKSHOP);
+      }
+    }
+    if(IF_TRUE(script_gt(GS(u,CAS_SFIREBREATH,1),N(0))))RAISE_BASE(CAS_SFIREBREATH,4,CAUSE_MILITARY_WORKSHOP);
+  }
+NOMILITARYWORKSHOP:
+  // CreateUnit.CAS!NOMILITARYWORKSHOP!
+  // Baray: Water Walking for type 219, and Mariner.
+  if(IF_TRUE(script_eq(IB(CAS_BBARAY),N(0))))goto NOBARAY;
+  if(IF_TRUE(script_AND(script_eq(GS(u,CAS_STYPEID,1),N(219)),
+                        script_eq(GS(u,CAS_AWATERWALKING,1),N(0)))))
+    SETSTAT(u,CAS_AWATERWALKING,1,N(1),CAUSE_BARAY);
+  if(IF_TRUE(script_eq(GS(u,CAS_SMARINER,1),N(0))))SETSTAT(u,CAS_SMARINER,1,N(1),CAUSE_BARAY);
+NOBARAY:
+  // CreateUnit.CAS!NOBARAY!
+  // The unique racial buildings, which a Dark Elf, High Elf or Klackon city skips. The first the
+  // city has decides; each stores its label in SMultiLabel.
+  if(IF_TRUE(script_OR(script_eq(RACE,N(CAS_RCDARKELF)),
+       script_OR(script_eq(RACE,N(CAS_RCHIGHELF)),script_eq(RACE,N(CAS_RCKLACKON))))))
+    goto ENDOFUNIQUEBUILDING;
+  // Altar of Storm: a lightning breath of the thrown attack + 1, and no thrown attack.
+  if(IF_TRUE(IB(CAS_BALTAROFSTORM))){
+    SETSTAT(u,CAS_SMULTILABEL,1,N(1),CAUSE_ALTAR_OF_STORM);
+    SETSTAT(u,CAS_SLIGHTNINGBREATH,1,script_add(GS(u,CAS_STHROWN,1),N(1)),CAUSE_ALTAR_OF_STORM);
+    SETSTAT(u,CAS_STHROWN,1,N(0),CAUSE_ALTAR_OF_STORM);
+    goto ENDOFUNIQUEBUILDING;
+  }
+  // Idol of the Heavenly Bull: a quarter more hit points, at least 1. The literal 0.25 is 1/4
+  // (F854.3b.evidence.md).
+  if(IF_TRUE(IB(CAS_BIDOLOFHEAVENLYBULL))){
+    ScriptNum HPGAIN=script_pct_I(script_mul(GS(u,CAS_SHP,1),numformat2(25,100)));
+    if(IF_TRUE(script_eq(HPGAIN,N(0))))HPGAIN=N(1);
+    SETSTAT(u,CAS_SMULTILABEL,1,N(2),CAUSE_IDOL_OF_HEAVENLY_BULL);
+    SETSTAT(u,CAS_SHP,1,script_add(GS(u,CAS_SHP,1),HPGAIN),CAUSE_IDOL_OF_HEAVENLY_BULL);
+    goto ENDOFUNIQUEBUILDING;
+  }
+  // Pool of Repentance: +1 defense and resistance (F932.evidence.md:
+  // CreateUnit.CAS!NODRAGONMOUND!-19 "SETSTAT(U,SDefense,1,(GETSTAT(U,SDefense,1)+1)"
+  // CreateUnit.CAS!NODRAGONMOUND!-18 "SETSTAT(U,SResist,1,(GETSTAT(U,SResist,1)+1)").
+  if(IF_TRUE(IB(CAS_BPOOLOFREPENTANCE))){
+    SETSTAT(u,CAS_SMULTILABEL,1,N(3),CAUSE_POOL_OF_REPENTANCE);
+    RAISE_BASE(CAS_SDEFENSE,1,CAUSE_POOL_OF_REPENTANCE);
+    RAISE_BASE(CAS_SRESIST,1,CAUSE_POOL_OF_REPENTANCE);
+    goto ENDOFUNIQUEBUILDING;
+  }
+  // Dragon Mound: +1 defense and +2 fire breath (F932.evidence.md:
+  // CreateUnit.CAS!NODRAGONMOUND!-10 "SETSTAT(U,SDefense,1,(GETSTAT(U,SDefense,1)+1)"
+  // CreateUnit.CAS!NODRAGONMOUND!-9 "SETSTAT(U,SFireBreath,1,(GETSTAT(U,SFireBreath,1)+2)"), and
+  // for a flying unit +2 of each movement.
+  if(IF_TRUE(script_eq(IB(CAS_BDRAGONMOUND),N(0))))goto NODRAGONMOUND;
+  SETSTAT(u,CAS_SMULTILABEL,1,N(4),CAUSE_DRAGON_MOUND);
+  RAISE_BASE(CAS_SDEFENSE,1,CAUSE_DRAGON_MOUND);
+  RAISE_BASE(CAS_SFIREBREATH,2,CAUSE_DRAGON_MOUND);
+  if(IF_TRUE(script_gt(GS(u,CAS_AFLYING,1),N(0)))){
+    RAISE_BASE(CAS_SOLMAXMOVES,2,CAUSE_DRAGON_MOUND);
+    RAISE_BASE(CAS_SOLMOVESLEFT,2,CAUSE_DRAGON_MOUND);
+    RAISE_BASE(CAS_SCOMBATMAXMOVES,2,CAUSE_DRAGON_MOUND);
+    RAISE_BASE(CAS_SCOMBATMOVESLEFT,2,CAUSE_DRAGON_MOUND);
+  }
+  goto ENDOFUNIQUEBUILDING;
+NODRAGONMOUND:
+  // CreateUnit.CAS!NODRAGONMOUND!
+  // Ludus Agoge: type 139 +2 of each movement; any other +1 attack, resistance and hit points,
+  // and +1 ranged where it has one.
+  if(IF_TRUE(script_eq(IB(CAS_BAGOGE),N(0))))goto NOAGOGE;
+  SETSTAT(u,CAS_SMULTILABEL,1,N(6),CAUSE_AGOGE);
+  if(IF_TRUE(script_eq(GS(u,CAS_STYPEID,1),N(139)))){
+    RAISE_BASE(CAS_SOLMAXMOVES,2,CAUSE_AGOGE);
+    RAISE_BASE(CAS_SOLMOVESLEFT,2,CAUSE_AGOGE);
+    RAISE_BASE(CAS_SCOMBATMAXMOVES,2,CAUSE_AGOGE);
+    RAISE_BASE(CAS_SCOMBATMOVESLEFT,2,CAUSE_AGOGE);
+    goto ENDOFUNIQUEBUILDING;
+  }else{
+    RAISE_BASE(CAS_SATTACK,1,CAUSE_AGOGE);
+    RAISE_BASE(CAS_SRESIST,1,CAUSE_AGOGE);
+    RAISE_BASE(CAS_SHP,1,CAUSE_AGOGE);
+    if(IF_TRUE(script_gt(GS(u,CAS_SRANGED,1),N(0))))RAISE_BASE(CAS_SRANGED,1,CAUSE_AGOGE);
+    goto ENDOFUNIQUEBUILDING;
+  }
+NOAGOGE:
+  // CreateUnit.CAS!NOAGOGE!
+  // Altar of the Sun: Holy Mother (type 323) +1 attack; any other but the Settlers (type 44) +1
+  // figure.
+  if(IF_TRUE(script_eq(IB(CAS_BALTAROFTHESUN),N(0))))goto NOALTAROFTHESUN;
+  SETSTAT(u,CAS_SMULTILABEL,1,N(7),CAUSE_ALTAR_OF_THE_SUN);
+  if(IF_TRUE(script_eq(GS(u,CAS_STYPEID,1),N(323)))){
+    RAISE_BASE(CAS_SATTACK,1,CAUSE_ALTAR_OF_THE_SUN);
+    goto ENDOFUNIQUEBUILDING;
+  }else{
+    if(IF_TRUE(script_ne(GS(u,CAS_STYPEID,1),N(44))))
+      RAISE_BASE(CAS_SFIGURES,1,CAUSE_ALTAR_OF_THE_SUN);
+    goto ENDOFUNIQUEBUILDING;
+  }
+NOALTAROFTHESUN:
+  // CreateUnit.CAS!NOALTAROFTHESUN!
+  // Altar of the Moon: +1 rage and resistance, Poison Immunity, +2 ranged where it has one; type
+  // 210 Poison 2, type 203 Poison 100, which clears the flag, and Life Steal -1.
+  if(IF_TRUE(script_eq(IB(CAS_BALTAROFTHEMOON),N(0))))goto NOALTAROFTHEMOON;
+  SETSTAT(u,CAS_SMULTILABEL,1,N(8),CAUSE_ALTAR_OF_THE_MOON);
+  RAISE_BASE(CAS_SRAGE,1,CAUSE_ALTAR_OF_THE_MOON);
+  RAISE_BASE(CAS_SRESIST,1,CAUSE_ALTAR_OF_THE_MOON);
+  SETSTAT(u,CAS_APOISONIMMUNITY,1,N(1),CAUSE_ALTAR_OF_THE_MOON);
+  if(IF_TRUE(script_gt(GS(u,CAS_SRANGED,1),N(0))))
+    RAISE_BASE(CAS_SRANGED,2,CAUSE_ALTAR_OF_THE_MOON);
+  if(IF_TRUE(script_eq(GS(u,CAS_STYPEID,1),N(210)))){
+    SETSTAT_AF(CAS_AFPOISON,1,N(2),1,CAUSE_ALTAR_OF_THE_MOON);
+    goto ENDOFUNIQUEBUILDING;
+  }
+  if(IF_TRUE(script_eq(GS(u,CAS_STYPEID,1),N(203)))){
+    SETSTAT_AF(CAS_AFPOISON,1,N(100),1,CAUSE_ALTAR_OF_THE_MOON);
+    SETSTAT_AF(CAS_AFLIFESTEAL,1,N(-1),1,CAUSE_ALTAR_OF_THE_MOON);
+    goto ENDOFUNIQUEBUILDING;
+  }
+  goto ENDOFUNIQUEBUILDING;
+NOALTAROFTHEMOON:
+  // CreateUnit.CAS!NOALTAROFTHEMOON!
+  // Frost Club Hall: type 145 Regeneration and Armor Piercing; any other Cold Immunity and twice
+  // its regeneration.
+  if(IF_TRUE(script_eq(IB(CAS_BFROSTCLUB),N(0))))goto NOFROSTCLUB;
+  SETSTAT(u,CAS_SMULTILABEL,1,N(9),CAUSE_FROST_CLUB);
+  if(IF_TRUE(script_eq(GS(u,CAS_STYPEID,1),N(145)))){
+    SETSTAT(u,CAS_AREGENERATION,1,N(1),CAUSE_FROST_CLUB);
+    SETSTAT_AF(CAS_AFARMORPIERCING,1,N(1),1,CAUSE_FROST_CLUB);
+    goto ENDOFUNIQUEBUILDING;
+  }else{
+    SETSTAT(u,CAS_ACOLDIMMUNITY,1,N(1),CAUSE_FROST_CLUB);
+    SETSTAT(u,CAS_AREGENERATION,1,script_mul(GS(u,CAS_AREGENERATION,1),N(2)),CAUSE_FROST_CLUB);
+    goto ENDOFUNIQUEBUILDING;
+  }
+NOFROSTCLUB:
+  // CreateUnit.CAS!NOFROSTCLUB!
+  // Sancta Basilica: +3 resistance; types 108 and 231 Sanctify and Exorcise, type 111 Lucky and
+  // type 113 Magic Immunity, each with label 10, and label 11 for any other.
+  if(IF_TRUE(script_eq(IB(CAS_BBASILICA),N(0))))goto NOBASILICA;
+  RAISE_BASE(CAS_SRESIST,3,CAUSE_BASILICA);
+  if(IF_TRUE(script_eq(GS(u,CAS_STYPEID,1),N(108)))){
+    SETSTAT(u,CAS_SMULTILABEL,1,N(10),CAUSE_BASILICA);
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCSANCTIFY,CAS_ABASE,1,CAUSE_BASILICA);
+    SETSTAT_AF(CAS_AFEXORCISE,1,N(-1),1,CAUSE_BASILICA);
+    goto ENDOFUNIQUEBUILDING;
+  }
+  if(IF_TRUE(script_eq(GS(u,CAS_STYPEID,1),N(231)))){
+    SETSTAT(u,CAS_SMULTILABEL,1,N(10),CAUSE_BASILICA);
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCSANCTIFY,CAS_ABASE,1,CAUSE_BASILICA);
+    SETSTAT_AF(CAS_AFEXORCISE,1,N(-3),1,CAUSE_BASILICA);
+    goto ENDOFUNIQUEBUILDING;
+  }
+  if(IF_TRUE(script_eq(GS(u,CAS_STYPEID,1),N(111)))){
+    SETSTAT(u,CAS_SMULTILABEL,1,N(10),CAUSE_BASILICA);
+    SETSTAT(u,CAS_ALUCKY,1,N(1),CAUSE_BASILICA);
+    goto ENDOFUNIQUEBUILDING;
+  }
+  if(IF_TRUE(script_eq(GS(u,CAS_STYPEID,1),N(113)))){
+    SETSTAT(u,CAS_SMULTILABEL,1,N(10),CAUSE_BASILICA);
+    SETSTAT(u,CAS_AMAGICIMMUNITY,1,N(1),CAUSE_BASILICA);
+    goto ENDOFUNIQUEBUILDING;
+  }
+  SETSTAT(u,CAS_SMULTILABEL,1,N(11),CAUSE_BASILICA);
+  goto ENDOFUNIQUEBUILDING;
+NOBASILICA:
+  // CreateUnit.CAS!NOBASILICA!
+  // Mother Fungus: +10 To Defend and +2 attack (F932.evidence.md:
+  // CreateUnit.CAS!NOBASILICA!+6 "SETSTAT(U,SToDefend,1,(GETSTAT(U,SToDefend,1)+10)"
+  // CreateUnit.CAS!NOBASILICA!+7 "SETSTAT(U,SAttack,1,(GETSTAT(U,SAttack,1)+2)"), +2 ranged where
+  // it has one, twice its spell charges, and Poison + 1, or 1 where the flag is clear.
+  if(IF_TRUE(script_eq(IB(CAS_BMOTHERFUNGUS),N(0))))goto NOMOTHERFUNGUS;
+  SETSTAT(u,CAS_SMULTILABEL,1,N(12),CAUSE_MOTHER_FUNGUS);
+  RAISE_BASE(CAS_STODEFEND,10,CAUSE_MOTHER_FUNGUS);
+  RAISE_BASE(CAS_SATTACK,2,CAUSE_MOTHER_FUNGUS);
+  if(IF_TRUE(script_gt(GS(u,CAS_SRANGED,1),N(0))))RAISE_BASE(CAS_SRANGED,2,CAUSE_MOTHER_FUNGUS);
+  if(IF_TRUE(script_gt(GS(u,CAS_SSPELLCHARGES,1),N(0))))
+    SETSTAT(u,CAS_SSPELLCHARGES,1,script_mul(GS(u,CAS_SSPELLCHARGES,1),N(2)),CAUSE_MOTHER_FUNGUS);
+  if(IF_TRUE(script_ne(GSAF(CAS_AFPOISON,1),N(100))))
+    SETSTAT_AF(CAS_AFPOISON,1,script_add(GSAF(CAS_AFPOISON,1),N(1)),1,CAUSE_MOTHER_FUNGUS);
+  else SETSTAT_AF(CAS_AFPOISON,1,N(1),1,CAUSE_MOTHER_FUNGUS);
+  goto ENDOFUNIQUEBUILDING;
+NOMOTHERFUNGUS:
+  // CreateUnit.CAS!NOMOTHERFUNGUS!
+  // Academy: type 221, or a unit that is not mechanical with a magic ranged attack, +2 figures.
+  if(IF_TRUE(script_eq(IB(CAS_BACADEMY),N(0))))goto NOACADEMY;
+  if(IF_TRUE(script_OR(script_eq(GS(u,CAS_STYPEID,1),N(221)),
+       script_AND(script_gt(GS(u,CAS_SRANGED,1),N(0)),
+         script_AND(script_gt(GS(u,CAS_SRANGEDTYPE,1),N(29)),
+                    script_ne(GS(u,CAS_SCUSTOMATTRIBUTE,1),N(1))))))){
+    SETSTAT(u,CAS_SMULTILABEL,1,N(13),CAUSE_ACADEMY);
+    RAISE_BASE(CAS_SFIGURES,2,CAUSE_ACADEMY);
+  }
+NOACADEMY:
+  // CreateUnit.CAS!NOACADEMY!
+  // Lava Smelter: by the ores the city reaches, Weapon Immunity, Missile Immunity, Resist
+  // Elements, Elemental Armor and Flame Blade.
+  if(IF_TRUE(script_eq(IB(CAS_BLAVASMELTER),N(0))))goto NOLAVASMELTER;
+  {
+    ScriptNum ACCESSMITHRIL=N(0),ACCESSADAMANTIUM=N(0),ACCESSORIHALCON=N(0),ACCESSCRYSX=N(0);
+    if(IF_TRUE(script_OR(script_gt(ORE(CAS_OREMITHRIL),N(0)),
+         script_AND(script_gt(LOGISTIC,N(0)),script_gt(OWNMITHRIL,N(0))))))ACCESSMITHRIL=N(1);
+    if(IF_TRUE(script_OR(script_gt(ORE(CAS_OREADAMANTIUM),N(0)),
+         script_AND(script_gt(LOGISTIC,N(0)),script_gt(OWNADAMANTIUM,N(0))))))
+      ACCESSADAMANTIUM=N(1);
+    if(IF_TRUE(script_OR(script_gt(ORE(CAS_OREORIHALCON),N(0)),
+         script_AND(script_gt(LOGISTIC,N(0)),script_gt(OWNORIHALCON,N(0))))))
+      ACCESSORIHALCON=N(1);
+    if(IF_TRUE(script_OR(script_gt(ORE(CAS_ORECRYSX),N(0)),
+         script_AND(script_gt(LOGISTIC,N(0)),script_gt(OWNCRYSX,N(0))))))ACCESSCRYSX=N(1);
+    if(IF_TRUE(script_AND(script_gt(ACCESSMITHRIL,N(0)),script_gt(ACCESSADAMANTIUM,N(0)))))
+      SETSTAT(u,CAS_AWEAPONIMMUNITY,CAS_ABASE,N(1),CAUSE_LAVA_SMELTER);
+    if(IF_TRUE(script_AND(script_gt(ACCESSMITHRIL,N(0)),script_gt(ACCESSCRYSX,N(0)))))
+      SETSTAT(u,CAS_AMISSILEIMMUNITY,CAS_ABASE,N(1),CAUSE_LAVA_SMELTER);
+    if(IF_TRUE(script_AND(script_gt(ACCESSMITHRIL,N(0)),script_gt(ACCESSORIHALCON,N(0)))))
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCRESISTELEMENTS,CAS_ABASE,1,CAUSE_LAVA_SMELTER);
+    if(IF_TRUE(script_AND(script_gt(ACCESSADAMANTIUM,N(0)),script_gt(ACCESSORIHALCON,N(0)))))
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCELEMENTALARMOR,CAS_ABASE,1,CAUSE_LAVA_SMELTER);
+    if(IF_TRUE(script_AND(script_gt(ACCESSADAMANTIUM,N(0)),script_gt(ACCESSCRYSX,N(0)))))
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCFLAMEBLADE,CAS_ABASE,1,CAUSE_LAVA_SMELTER);
+  }
+  goto ENDOFUNIQUEBUILDING;
+NOLAVASMELTER:
+  // CreateUnit.CAS!NOLAVASMELTER!
+ENDOFUNIQUEBUILDING:
+  // CreateUnit.CAS!ENDOFUNIQUEBUILDING!
+  // Archmage's Tutition, in an Archmage's fortress: Tutition, +15 mana, +1 spell charge and, for
+  // a magic ranged type, +2 ammunition.
+  if(IF_TRUE(script_eq(N(script_RETORT(g,ARG(W),CAS_ARCHMAGE)),N(0))))goto NOTARCHMAGE;
+  if(IF_TRUE(script_OR(script_eq(N(script_ISFORTRESS(g,C)),N(0)),
+       script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_SARCHMAGESTUTITION)),N(2)))))
+    goto NOTARCHMAGE;
+  SETSTAT(u,CAS_SCUSTOMTUTITION,1,N(1),CAUSE_ARCHMAGE_TUITION);
+  if(IF_TRUE(script_gt(GS(u,CAS_SMAXMP,1),N(0))))RAISE_BASE(CAS_SMAXMP,15,CAUSE_ARCHMAGE_TUITION);
+  if(IF_TRUE(script_gt(GS(u,CAS_SSPELLCHARGES,1),N(0))))
+    RAISE_BASE(CAS_SSPELLCHARGES,1,CAUSE_ARCHMAGE_TUITION);
+  if(IF_TRUE(script_gt(GS(u,CAS_SRANGEDTYPE,1),N(29))))
+    RAISE_BASE(CAS_SMAXAMMO,2,CAUSE_ARCHMAGE_TUITION);
+NOTARCHMAGE:
+  // CreateUnit.CAS!NOTARCHMAGE!
+  // Survival Instinct: To Defend from the gems, gold and silver in range.
+  {
+    const ScriptNum OREGUILED=script_pct_I(script_add(
+      script_div(script_mul(N(7),ORE(CAS_OREGEMS)),N(2)),script_add(
+      script_div(script_mul(N(5),ORE(CAS_OREGOLD)),N(2)),
+      script_div(script_mul(N(3),ORE(CAS_ORESILVER)),N(2)))));
+    if(IF_TRUE(script_AND(N(script_HASGLOBAL(g,ARG(W),CAS_GESURVIVALINSTINCT)),
+                          script_gt(OREGUILED,N(0))))){
+      SETSTAT(u,CAS_STODEFEND,CAS_ABASE,script_add(GS(u,CAS_STODEFEND,CAS_ABASE),OREGUILED),
+        CAUSE_SURVIVAL_INSTINCT);
+      SETSTAT(u,CAS_SGUILED,CAS_ABASE,OREGUILED,CAUSE_SURVIVAL_INSTINCT);
+    }
+  }
+  // Natural Selection: resistance from the ores in range, resistance from Nightshade, ranged and
+  // Forester from Wild Game, attack from Coal and defense from Iron.
+  if(IF_TRUE(script_eq(N(script_HASGLOBAL(g,ARG(W),CAS_GENATURALSELECTION)),N(0))))
+    goto NOTSURVIVALTHEFITTEST;
+  {
+    // `%I(((1*(M))/2)+(2*(A))/2)+(3*(O))/2)+(5*(Q))/2)+(10*(X))/2))/10)`: each `k*(Y)/2` groups
+    // to the right as `k*(Y/2)`, and the sum over 10 is truncated.
+    const ScriptNum OREPOWER=script_pct_I(script_div(script_add(
+      script_mul(N(1),script_div(ORE(CAS_OREMITHRIL),N(2))),script_add(
+      script_mul(N(2),script_div(ORE(CAS_OREADAMANTIUM),N(2))),script_add(
+      script_mul(N(3),script_div(ORE(CAS_OREORIHALCON),N(2))),script_add(
+      script_mul(N(5),script_div(ORE(CAS_OREQUORK),N(2))),
+      script_mul(N(10),script_div(ORE(CAS_ORECRYSX),N(2))))))),N(10)));
+    const ScriptNum RESIST=GS(u,CAS_SRESIST,CAS_ABASE);
+    const ScriptNum RNG=GS(u,CAS_SRANGED,CAS_ABASE);
+    const ScriptNum ATK=GS(u,CAS_SATTACK,CAS_ABASE);
+    const ScriptNum DEF=GS(u,CAS_SDEFENSE,CAS_ABASE);
+    if(IF_TRUE(script_gt(OREPOWER,N(0)))){
+      SETSTAT(u,CAS_SRESIST,CAS_ABASE,script_add(RESIST,OREPOWER),CAUSE_NATURAL_SELECTION);
+      SETSTAT(u,CAS_SIMMUNIZED,CAS_ABASE,OREPOWER,CAUSE_NATURAL_SELECTION);
+    }
+    if(IF_TRUE(script_gt(ORE(CAS_ORENIGHTSHADE),N(0)))){
+      // RESIST, the resistance read before the block, plus the Nightshade (F932.evidence.md:
+      // CreateUnit.CAS!NOTSURVIVALTHEFITTEST!-19 "SETSTAT U,SResist,ABase,RESIST+(1*(OREINRANGE(C,OreNightshade));"
+      // CreateUnit.CAS!NOTSURVIVALTHEFITTEST!-18 "SETSTAT( U,SNaturalResist,ABase,(1*(OREINRANGE(C,OreNightshade)) );").
+      SETSTAT(u,CAS_SRESIST,CAS_ABASE,script_add(RESIST,script_mul(N(1),ORE(CAS_ORENIGHTSHADE))),
+        CAUSE_NATURAL_SELECTION);
+      SETSTAT(u,CAS_SNATURALRESIST,CAS_ABASE,script_mul(N(1),ORE(CAS_ORENIGHTSHADE)),CAUSE_NATURAL_SELECTION);
+    }
+    // `OREINRANGE(C,OreWildgame)>0 %AND (RNG>0)` groups to the right: the count is compared with
+    // `0 %AND (RNG>0)`, which is 0, so the ranged test does not decide (F854.3b.evidence.md).
+    if(IF_TRUE(script_gt(ORE(CAS_OREWILDGAME),script_AND(N(0),script_gt(RNG,N(0)))))){
+      SETSTAT(u,CAS_SRANGED,CAS_ABASE,script_add(RNG,N(1)),CAUSE_NATURAL_SELECTION);
+      SETSTAT(u,CAS_SHUNTER,CAS_ABASE,N(1),CAUSE_NATURAL_SELECTION);
+    }
+    if(IF_TRUE(script_gt(ORE(CAS_OREWILDGAME),N(0))))
+      SETSTAT(u,CAS_AFORESTER,CAS_ABASE,N(1),CAUSE_NATURAL_SELECTION);
+    if(IF_TRUE(script_gt(ORE(CAS_ORECOAL),N(0)))){
+      SETSTAT(u,CAS_SATTACK,CAS_ABASE,script_add(ATK,N(1)),CAUSE_NATURAL_SELECTION);
+      SETSTAT(u,CAS_SGIANTSTRENGTH,CAS_ABASE,N(1),CAUSE_NATURAL_SELECTION);
+    }
+    if(IF_TRUE(script_gt(ORE(CAS_OREIRON),N(0)))){
+      SETSTAT(u,CAS_SDEFENSE,CAS_ABASE,script_add(DEF,N(1)),CAUSE_NATURAL_SELECTION);
+      SETSTAT(u,CAS_STOUGHSKIN,CAS_ABASE,N(1),CAUSE_NATURAL_SELECTION);
+    }
+  }
+NOTSURVIVALTHEFITTEST:
+  // CreateUnit.CAS!NOTSURVIVALTHEFITTEST!
+  // Mariner Mastery, for a sailing unit: +4 of each movement.
+  if(IF_TRUE(script_AND(N(script_HASGLOBAL(g,ARG(W),CAS_GEMARINERMASTERY)),
+                        script_gt(GS(u,CAS_ASAILING,1),N(0))))){
+    RAISE_BASE(CAS_SOLMAXMOVES,4,CAUSE_MARINER_MASTERY);
+    RAISE_BASE(CAS_SOLMOVESLEFT,4,CAUSE_MARINER_MASTERY);
+    RAISE_BASE(CAS_SCOMBATMAXMOVES,4,CAUSE_MARINER_MASTERY);
+    RAISE_BASE(CAS_SCOMBATMOVESLEFT,4,CAUSE_MARINER_MASTERY);
+    SETSTAT(u,CAS_SMMASTERY,1,N(1),CAUSE_MARINER_MASTERY);
+  }
+  // Pillar of Faith: resistance from the city's faith, eleven terms, and Lucky on a draw of 5.
+  if(IF_TRUE(script_eq(CE(CAS_CEPILLAROFFAITH),N(-1))))goto NOPILLAROFFAITH;
+  {
+    ScriptNum FAITH=N(0);
+    const ScriptNum LUCK=script_add(N(creation_draw(g,5,1)),N(1));
+    const ScriptNum RESIST=GS(u,CAS_SRESIST,CAS_ABASE);
+    if(IF_TRUE(script_gt(CE(CAS_CEHEAVENLYLIGHT),N(-1))))FAITH=script_add(FAITH,N(1));
+    if(IF_TRUE(IB(CAS_BSHRINE)))FAITH=script_add(FAITH,N(1));
+    if(IF_TRUE(IB(CAS_BPARTHENON)))FAITH=script_add(FAITH,N(1));
+    if(IF_TRUE(IB(CAS_BWITCHESCONVENT)))FAITH=script_add(FAITH,N(1));
+    if(IF_TRUE(IB(CAS_BCATHEDRAL)))FAITH=script_add(FAITH,N(1));
+    if(IF_TRUE(IB(CAS_BTEMPLE)))FAITH=script_add(FAITH,N(1));
+    if(IF_TRUE(script_AND(N(script_HASGLOBAL(g,ARG(W),CAS_GEKINGOFUNDERWORLD)),IB(CAS_BORACLE))))
+      FAITH=script_add(FAITH,N(1));
+    if(IF_TRUE(IB(CAS_BALTAROFSTORM)))FAITH=script_add(FAITH,N(1));
+    if(IF_TRUE(IB(CAS_BALTAROFTHESUN)))FAITH=script_add(FAITH,N(1));
+    if(IF_TRUE(IB(CAS_BALTAROFTHEMOON)))FAITH=script_add(FAITH,N(1));
+    if(IF_TRUE(IB(CAS_BBASILICA)))FAITH=script_add(FAITH,N(1));
+    SETSTAT(u,CAS_SPOWEROFFAITH,CAS_ABASE,FAITH,CAUSE_PILLAR_OF_FAITH);
+    SETSTAT(u,CAS_SRESIST,CAS_ABASE,script_add(RESIST,FAITH),CAUSE_PILLAR_OF_FAITH);
+    if(IF_TRUE(script_AND(script_eq(GS(u,CAS_ALUCKY,CAS_ABASE),N(0)),script_eq(LUCK,N(5)))))
+      SETSTAT(u,CAS_ALUCKY,CAS_ABASE,N(1),CAUSE_PILLAR_OF_FAITH);
+  }
+NOPILLAROFFAITH:
+  // CreateUnit.CAS!NOPILLAROFFAITH!
+  // Tree of Magic: mana from resistance and, for a magic ranged attack, from its strength, with
+  // +2 ammunition.
+  if(IF_TRUE(script_eq(IB(CAS_BTREEOFMAGIC),N(0))))goto NOTREEOFMAGIC;
+  SETSTAT(u,CAS_SMULTILABEL,1,N(5),CAUSE_TREE_OF_MAGIC);
+  SETSTAT(u,CAS_SMAXMP,1,script_add(GS(u,CAS_SMAXMP,1),GS(u,CAS_SRESIST,1)),CAUSE_TREE_OF_MAGIC);
+  if(IF_TRUE(script_gt(GS(u,CAS_SRANGED,1),N(0)))){
+    if(IF_TRUE(script_gt(GS(u,CAS_SRANGEDTYPE,1),N(29)))){
+      SETSTAT(u,CAS_SMAXMP,1,script_add(GS(u,CAS_SMAXMP,1),GS(u,CAS_SRANGED,1)),
+        CAUSE_TREE_OF_MAGIC);
+      RAISE_BASE(CAS_SMAXAMMO,2,CAUSE_TREE_OF_MAGIC);
+    }
+  }
+NOTREEOFMAGIC:
+  // CreateUnit.CAS!NOTREEOFMAGIC!
+HASEVILPRESENCE:
+  // CreateUnit.CAS!HASEVILPRESENCE!
+  // Famine after the first turn: -1 attack and -2 defense.
+  if(IF_TRUE(script_AND(script_gt(N(script_BASETURN(g)),N(0)),
+       script_lt(N(script_GETCITYDATA(g,C,CAS_CDFOOD)),
+                 script_mul(N(2),N(script_POPUNITS(g,C))))))){
+    SETSTAT(u,CAS_SATTACK,CAS_ABASE,script_sub(GS(u,CAS_SATTACK,CAS_ABASE),N(1)),CAUSE_FAMINE);
+    SETSTAT(u,CAS_SDEFENSE,CAS_ABASE,script_sub(GS(u,CAS_SDEFENSE,CAS_ABASE),N(2)),CAUSE_FAMINE);
+    SETSTAT(u,CAS_SMALNOURISHED,CAS_ABASE,N(1),CAUSE_FAMINE);
+  }
+  // The city's enchantments of the unit, with no Evil Presence.
+  if(IF_TRUE(script_eq(CE(CAS_CEEVILPRESENCE),N(-1)))){
+    // Call the Wild with an Animist's Guild: Resist Elements, on the base record under Tattoo
+    // Magic and otherwise on the base overland layer.
+    if(IF_TRUE(script_AND(N(script_HASGLOBAL(g,ARG(W),CAS_GECALLTHEWILD)),
+                          IB(CAS_BANIMISTGUILD)))){
+      if(IF_TRUE(script_eq(TATTOO,N(1))))
+        Run_SETENCHANTMENTFLAG(g,u,CAS_ENCRESISTELEMENTS,CAS_ABASE,1,CAUSE_CALL_THE_WILD);
+      else Run_SETOLENCHANTMENTFLAG(g,u,CAS_ENCRESISTELEMENTS,CAS_ABASE,1,CAUSE_CALL_THE_WILD);
+    }
+    // Consecration with a Cathedral or a Temple: Bless, likewise.
+    if(IF_TRUE(script_AND(script_gt(CE(CAS_CECONSECRATION),N(-1)),
+                          script_OR(IB(CAS_BCATHEDRAL),IB(CAS_BTEMPLE))))){
+      if(IF_TRUE(script_eq(TATTOO,N(1))))
+        Run_SETENCHANTMENTFLAG(g,u,CAS_ENCBLESS,CAS_ABASE,1,CAUSE_CONSECRATION);
+      else Run_SETOLENCHANTMENTFLAG(g,u,CAS_ENCBLESS,CAS_ABASE,1,CAUSE_CONSECRATION);
+    }
+    // Crusade with an Armorer's Guild and a Cathedral or a Temple: the base Dummy Armor under
+    // Tattoo Magic, else the base overland Holy Armor.
+    if(IF_TRUE(script_AND(N(script_HASGLOBAL(g,ARG(W),CAS_GECRUSADE)),
+         script_AND(IB(CAS_BARMORERGUILD),script_OR(IB(CAS_BCATHEDRAL),IB(CAS_BTEMPLE)))))){
+      if(IF_TRUE(script_eq(TATTOO,N(1))))
+        Run_SETENCHANTMENTFLAG(g,u,CAS_ENCDUMMYARMOR,CAS_ABASE,1,CAUSE_CRUSADE_HOLY_ARMOR);
+      else Run_SETOLENCHANTMENTFLAG(g,u,CAS_ENCHOLYARMOR,CAS_ABASE,1,CAUSE_CRUSADE_HOLY_ARMOR);
+    }
+    // Enlightenment or Military Drilling: Discipline.
+    if(IF_TRUE(script_OR(N(script_HASGLOBAL(g,ARG(W),CAS_GEENLIGHTENMENT)),
+                         SPELLSTATE_IS(CAS_STMILITARYDRILLING))))
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCDISCIPLINE,CAS_ABASE,1,CAUSE_MILITARY_DISCIPLINE);
+    // Chaos' Blessing with Doom Mastery: the three Chaos Channels flags and a Chaos Channel; with
+    // either alone, a Chaos Channel.
+    if(IF_TRUE(script_AND(script_gt(CE(CAS_CECHAOSBLESS),N(-1)),
+                          N(script_HASGLOBAL(g,ARG(W),CAS_GEDOOMMASTERY))))){
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCCCBREATH,CAS_ABASE,1,CAUSE_CHAOS_BLESSING);
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCCCARMOR,CAS_ABASE,1,CAUSE_CHAOS_BLESSING);
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCCCFLIGHT,CAS_ABASE,1,CAUSE_CHAOS_BLESSING);
+      Run_APPLYCHAOSCHANNEL(g,u);
+    }else if(IF_TRUE(script_OR(script_gt(CE(CAS_CECHAOSBLESS),N(-1)),
+                               N(script_HASGLOBAL(g,ARG(W),CAS_GEDOOMMASTERY)))))
+      Run_APPLYCHAOSCHANNEL(g,u);
+    // The mechanical upgrades, for a mechanical unit.
+    if(IF_TRUE(script_ne(GS(u,CAS_SCUSTOMATTRIBUTE,1),N(1))))goto NOMECHUPGRADE;
+    // Heat Power Engine: Power Engine and +2 of each movement; with Temporal Engineering, Haste
+    // and, for a sailing unit, Flying and Illusion Immunity; with Energy Beam Weapons, for a unit
+    // with ammunition, ranged type 40, half again its ranged strength, and ranged Doom.
+    if(IF_TRUE(SPELLSTATE_IS(CAS_STHEATPOWERENGINE))){
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCPOWERENGINE,CAS_ABASE,1,CAUSE_HEAT_POWER_ENGINE);
+      RAISE_BASE(CAS_SOLMAXMOVES,2,CAUSE_HEAT_POWER_ENGINE);
+      RAISE_BASE(CAS_SOLMOVESLEFT,2,CAUSE_HEAT_POWER_ENGINE);
+      RAISE_BASE(CAS_SCOMBATMAXMOVES,2,CAUSE_HEAT_POWER_ENGINE);
+      RAISE_BASE(CAS_SCOMBATMOVESLEFT,2,CAUSE_HEAT_POWER_ENGINE);
+      if(IF_TRUE(SPELLSTATE_IS(CAS_STMAGITEKANTIGRAVITYDRIVE))){
+        Run_SETENCHANTMENTFLAG(g,u,CAS_ENCHASTE,CAS_ABASE,1,CAUSE_HEAT_POWER_ENGINE);
+        if(IF_TRUE(script_gt(GS(u,CAS_ASAILING,1),N(0)))){
+          SETSTAT(u,CAS_AFLYING,1,N(1),CAUSE_HEAT_POWER_ENGINE);
+          SETSTAT(u,CAS_AILLUSIONIMMUNITY,1,N(1),CAUSE_HEAT_POWER_ENGINE);
+        }
+      }
+      if(IF_TRUE(script_AND(SPELLSTATE_IS(CAS_STMAGITEKBEAMWEAPON),
+                            script_gt(GS(u,CAS_SMAXAMMO,1),N(0))))){
+        SETSTAT(u,CAS_SRANGEDTYPE,1,N(40),CAUSE_HEAT_POWER_ENGINE);
+        SETSTAT(u,CAS_SRANGED,1,script_add(GS(u,CAS_SRANGED,1),
+          script_pct_I(script_div(GS(u,CAS_SRANGED,1),N(2)))),CAUSE_HEAT_POWER_ENGINE);
+        SETSTAT_AF(CAS_AFDOOM,1,N(1),3,CAUSE_HEAT_POWER_ENGINE);
+      }
+    }
+    // Armorclad: the Armorclad enchantment and +6 defense; with Magitek Science, Resist Magic.
+    if(IF_TRUE(SPELLSTATE_IS(CAS_STARMORCLAD))){
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCARMORCLAD,CAS_ABASE,1,CAUSE_ARMORCLAD);
+      RAISE_BASE(CAS_SDEFENSE,6,CAUSE_ARMORCLAD);
+      if(IF_TRUE(SPELLSTATE_IS(CAS_STMAGITEKMATERIALSCIENCE)))
+        Run_SETENCHANTMENTFLAG(g,u,CAS_ENCRESISTMAGIC,CAS_ABASE,1,CAUSE_ARMORCLAD);
+    }
+NOMECHUPGRADE:
+    // CreateUnit.CAS!NOMECHUPGRADE!
+    ;
+  }
+  // Chaos Rift: the warp of attack, defense or resistance on a draw of 1, 2 or 3.
+  if(IF_TRUE(script_gt(CE(CAS_CECHAOSRIFT),N(-1)))){
+    const ScriptNum R=script_add(N(creation_draw(g,30,0)),N(1));
+    if(IF_TRUE(script_eq(R,N(1))))
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCWARPATTACK,CAS_ABASE,1,CAUSE_CHAOS_RIFT);
+    if(IF_TRUE(script_eq(R,N(2))))
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCWARPDEFENSE,CAS_ABASE,1,CAUSE_CHAOS_RIFT);
+    if(IF_TRUE(script_eq(R,N(3))))
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCWARPRESIST,CAS_ABASE,1,CAUSE_CHAOS_RIFT);
+  }
+  // The veterancy of an Altar of Battle, a War College or Barracks, with no Evil Presence; the
+  // card's experience, stated after the unit is built, replaces it (native/caster/prepare.c).
+  if(IF_TRUE(script_eq(CE(CAS_CEEVILPRESENCE),N(-1)))){
+    if(IF_TRUE(script_gt(CE(CAS_CEALTAROFBATTLE),N(-1))))
+      SETSTAT(u,CAS_ALEVEL,CAS_ABASE,N(4),CAUSE_CITY_VETERANCY);
+    else if(IF_TRUE(IB(CAS_BWARCOLLEGE)))
+      SETSTAT(u,CAS_ALEVEL,CAS_ABASE,N(3),CAUSE_CITY_VETERANCY);
+    else if(IF_TRUE(IB(CAS_BBARRACKS)))
+      SETSTAT(u,CAS_ALEVEL,CAS_ABASE,N(2),CAUSE_CITY_VETERANCY);
+  }
+  // Necropolis: Undead and Wraith Form; with Pneuma Reactor, Frenzy.
+  if(IF_TRUE(script_gt(CE(CAS_CENECROPOLIS),N(-1)))){
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCUNDEAD,CAS_ABASE,1,CAUSE_NECROPOLIS);
+    Run_SETENCHANTMENTFLAG(g,u,CAS_ENCWRAITHFORM,CAS_ABASE,1,CAUSE_NECROPOLIS);
+    if(IF_TRUE(SPELLSTATE_IS(CAS_STMAGITEKPNEUMAREACTOR)))
+      Run_SETENCHANTMENTFLAG(g,u,CAS_ENCFRENZY,CAS_ABASE,1,CAUSE_NECROPOLIS);
+  }
+}
+#undef RAISE_BASE
+#undef SETSTAT_AF
+#undef GSAF
+#undef SPELLSTATE_IS
+#undef ORE
+#undef IB
+#undef CE
+
 #undef LOWER_BY
 #undef RAISE_BY
 #undef RAISE
@@ -2257,8 +3038,7 @@ THEEND:
 static void EnterCombat_CAS(CasterEngineState *g){(void)g;}
 static void CombatEndTurn_CAS(CasterEngineState *g,int64_t ACTIVEPLAYER){(void)g;(void)ACTIVEPLAYER;}
 
-// `CoSpell.CAS`, `OLSpell.CAS`, `CreateUnit.CAS` and `SpellMysticSurge.CAS`, which only a request
-// or a city build reaches.
+// `CoSpell.CAS`, `OLSpell.CAS` and `SpellMysticSurge.CAS`, which only a request reaches.
 static void CoSpell_CAS(CasterEngineState *g){
   (void)g;
   NOT_PORTED("Warlord's CoSpell.CAS");
@@ -2266,10 +3046,6 @@ static void CoSpell_CAS(CasterEngineState *g){
 static void OLSpell_CAS(CasterEngineState *g){
   (void)g;
   NOT_PORTED("Warlord's OLSpell.CAS");
-}
-static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U){
-  (void)g;(void)C;(void)U;
-  NOT_PORTED("Warlord's CreateUnit.CAS");
 }
 static void SpellMysticSurge_CAS(CasterEngineState *g,int64_t TU){
   (void)g;(void)TU;

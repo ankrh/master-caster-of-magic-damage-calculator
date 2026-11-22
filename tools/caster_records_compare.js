@@ -52,6 +52,19 @@
 //     (19, 10) (the city-build Ruling), and has since moved to the combat tile. A Fantastic unit
 //     takes no grant, and Armor Orihalcon beside Normal weapons is no grant (the Rulings): such a
 //     unit is `NewUnit`'s. A combat city beside it is city 2;
+//   - in Warlord a roster card marked Built in a city, of a unit no summon, Lycanthropy or Fantastic
+//     row makes, was built by `Newunitfromcity` in a city of the card's player at (20, 10) on
+//     plane 1 of 60 by 40 tiles (`creationCityOf`): of the unit's race, or a generic unit's of its
+//     Creation city race; with the unit's required buildings (`rqbuilding`) and the buildings its
+//     creation rows mark, each present at 1; the city enchantments they mark, Evil Presence and
+//     Chaos Rift held by the other card's player and the rest by the card's; population 1000;
+//     `Custom[CDFOOD]` (9) 0 where Creation city famine is marked and 2 otherwise; its player's
+//     `FortressCity` 1 where Creation city is the fortress is; each ore's count `n` on `n / 2`
+//     tiles of its range (an odd count is skipped: no tile's city count is stated); and its
+//     `CreateUnit.CAS` draws answered with the faces their outcomes name, Pillar of Faith's
+//     `RND(5)` 4 for Lucky and 0 otherwise, Chaos Rift's `RND(30)` 0, 1, 2 for its warp and 3 for
+//     none. `GD.CurrentTurn` is 1. A creation row the port's city-build Ruling refuses is mapped
+//     as marked, and the two then disagree;
 //   - a Werewolves card's unit is `NewUnit` of High Men Spearmen, converted by its owner's
 //     overland Lycanthropy (spell 173) as the first conversion of the overland stages, after which
 //     its experience is stated (the Rulings on an in-place conversion and CoM2's Werewolves);
@@ -156,7 +169,8 @@ const VERSION_DATA = {
 // hero part and the span a hero in the combat enters, whose `IF` line the cut keeps for its jump
 // past the span; `UnitCalc.CAS`, likewise without its hero part and the span a hero in the combat
 // enters; and every other script on a bare card's preparation empty
-// (native/caster/scripts_warlord.c). A row that ports labels states them here.
+// (native/caster/scripts_warlord.c); `CreateUnit.CAS`, which only a city build runs, whole. A row
+// that ports labels states them here.
 const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': { keep: [[1, 81], [829, 1385], [1475, 1915]] },
   'UnitCalc.CAS': { keep: [[1, 108], [157, 364], [438, 1659]] },
   'EnterCombat.CAS': 'empty', 'CombatEndTurn.CAS': 'empty' };
@@ -260,6 +274,14 @@ const BUILD_CITY_TILE = { plane: 1, x: 20, y: 10 };
 const WEAPON_ORE_TILE = { x: 21, y: 10 };
 const ORIHALCON_TILE = { x: 19, y: 10 };
 const BUILD_PLANE_SIZE = [60, 40];
+// Warlord's creation city (`creationCityOf`): MASTER.CAS `RCGeneric`, `CEEvilPresence` and
+// `CEChaosRift`, `CDFOOD`; and the faces of the Pillar of Faith and Chaos Rift draws.
+const RC_GENERIC = 14;
+const CURSING_ENCHANTMENTS = [4, 2];
+const CD_FOOD = 9;
+const PILLAR_FACES = { held: 0, lucky: 4 };
+const RIFT_FACES = { noWarp: 3, attack: 0, defense: 1, resistance: 2 };
+const CREATION_POPULATION = 1000;
 
 // Members not compared: the name string, and the record head.
 const IGNORED = new Set(['head', 'name']);
@@ -364,12 +386,56 @@ function unitOf(card, side) {
       plane_size: BUILD_PLANE_SIZE, ores };
     unit.built = true;
   }
+  if (VERSION === WARLORD && card.abilities.creationCity && roster && !fantastic && !werewolf
+      && !summon.spell) {
+    city = creationCityOf(card, side, fields);
+    if (city.skip) return city;
+    unit.built = true;
+  }
   if (!werewolf && !summon.spell) unit.experience = experience;
   if (VERSION === WARLORD && roster && !werewolf && !summon.spell) {
     const stores = ownerTurnStores(id.templateId, fields);
     if (stores) unit.record = { ...(unit.record || {}), ...stores };
   }
   return { unit, section, sails, city, werewolf, experience, summon };
+}
+
+// The Warlord city that built the unit of card `card` on `side`, of template fields `fields` (see
+// the header), as the preparation oracle's "build_city", or { skip }.
+function creationCityOf(card, side, fields) {
+  const rows = R.CONTROL_TABLES[VERSION].filter(row => row.kind === 'creationCity');
+  const a = card.abilities;
+  const race = (fields.race || 0) === RC_GENERIC ? Number(a.creationCityRace) : fields.race || 0;
+  const buildings = {};
+  for (const b of Object.values(fields.rqbuilding || {})) if (Number(b) > 0) buildings[b] = 1;
+  const enchantments = {};
+  const ores = [];
+  const draws = [];
+  const range = [];
+  for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) {
+    if ((dx || dy) && !(Math.abs(dx) === 2 && Math.abs(dy) === 2)) {
+      range.push({ x: BUILD_CITY_TILE.x + dx, y: BUILD_CITY_TILE.y + dy });
+    }
+  }
+  for (const row of rows) {
+    const v = a[row.key];
+    if (row.role === 'building' && v === true) buildings[row.index] = 1;
+    else if ((row.role === 'enchantment' && v === true) || (row.role === 'drawn' && v !== 'none')) {
+      enchantments[row.index] = CURSING_ENCHANTMENTS.includes(row.index) ? 1 - PLAYER[side] : PLAYER[side];
+    } else if (row.role === 'ore' && Number(v) > 0) {
+      if (Number(v) % 2) return { skip: `an odd ore count, ${row.key} ${v}` };
+      for (let k = 0; k < Number(v) / 2; k++) ores.push({ ...range[ores.length], ore: row.index });
+    }
+  }
+  // The draws in the script's order: Pillar of Faith's, then Chaos Rift's.
+  if (a.creationPillarOfFaith && a.creationPillarOfFaith !== 'none') {
+    draws.push(PILLAR_FACES[a.creationPillarOfFaith]);
+  }
+  if (a.creationChaosRift && a.creationChaosRift !== 'none') draws.push(RIFT_FACES[a.creationChaosRift]);
+  return { owner: PLAYER[side], race, ...BUILD_CITY_TILE, buildings, enchantments,
+    plane_size: BUILD_PLANE_SIZE, ores, draws,
+    fields: { Population: CREATION_POPULATION, Custom: { [CD_FOOD]: a.creationFamine ? 0 : 2 } },
+    fortress: !!a.creationFortress };
 }
 
 // Warlord's stores `UnitCalcPre.CAS` makes only in the unit owner's turn, which the project
@@ -581,8 +647,15 @@ function specOf(state, side) {
     for (let k = 0; k < Number(g[field] || 0); k++) hold(first + k, 'global_enchantments', index);
   }
   if (g.rulerOfUnderworldOther) hold(2, 'global_enchantments', GE.kingOfUnderworld);
+  // Warlord's creation city as its owner's fortress, `FortressCity` 1 (`creationCityOf`).
+  if (mine.city && mine.city.fortress) {
+    if (!players.has(mine.city.owner)) players.set(mine.city.owner, { retorts: {}, global_enchantments: {} });
+    const w = players.get(mine.city.owner);
+    w.fields = { ...(w.fields || {}), FortressCity: 1 };
+  }
   const wizards = Object.fromEntries([...players].map(([p, w]) => [String(p), w]));
   const game = { Maxwizards: Math.max(1, ...players.keys()) };
+  if (VERSION === WARLORD) game.CurrentTurn = 1;
   for (const [field, k] of Object.entries(EVENTS)) if (g[field]) game[`Events[${k}].startturn`] = 1;
   // The game options the globals state: `GD.options[k]`, which `SCORINGOPTION(k)` reads.
   for (const row of table) if (row.option !== undefined && g[row.key]) game[`options[${row.option}]`] = 1;
@@ -632,7 +705,10 @@ function specOf(state, side) {
       ...Object.fromEntries(STARTING_SQUARES.map(sq => [sq, Number(state[side].abilities.combatSquare)])) };
   }
   if (mine.section) spec.units_ini = { [mine.section.row]: mine.section.keys };
-  if (mine.city) spec.build_city = mine.city;
+  if (mine.city) {
+    const { fortress, ...city } = mine.city;
+    spec.build_city = city;
+  }
   if (mine.summon.spell) spec.summoned_damage = mine.unit.damage;
   const abilities = state[side].abilities;
   const received = [[1, Number(abilities.enchantment_holyBonus || 0)],

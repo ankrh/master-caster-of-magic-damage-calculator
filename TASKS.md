@@ -28,9 +28,9 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F465.a.2** | Lord Liberator's inputs, once the user decides how its cross-card reads are stated. Category: faithfulness. |
-| 2 | **F465.c** | Warlord `CreateUnit.CAS` and `Settler.CAS` blocks and the city-build Ruling. Category: faithfulness. |
-| 3 | **F465.d** | Warlord `EnterCombat.CAS` and `CombatEndTurn.CAS`. Category: faithfulness. |
-| 4 | **F466.a.1** | Warlord overland requests and `OLSpell.CAS`'s non-summon blocks. Category: faithfulness. |
+| 2 | **F465.d** | Warlord `EnterCombat.CAS` and `CombatEndTurn.CAS`. Category: faithfulness. |
+| 3 | **F466.a.1** | Warlord overland requests and `OLSpell.CAS`'s non-summon blocks. Category: faithfulness. |
+| 4 | **F465.c** | Warlord `CreateUnit.CAS`'s Chaos' Blessing Chaos Channel. Category: faithfulness. |
 | 5 | **F931** | Warlord `OverlandEndTurn.CAS`'s Obsolescence Rearmament pass as a card control. Category: faithfulness. |
 | 6 | **F466.b.1** | Warlord combat requests and `COSpell.CAS`'s non-summon, non-damage blocks. Category: faithfulness. |
 | 7 | **F466.b.2** | Warlord `COSpell.CAS` combat summons, for Combat Summoned cards. Category: faithfulness. |
@@ -100,30 +100,12 @@ reached. Needs the user's decision how the attacker's research and home race rea
 preparation (a fixed setting decided before either preparation, or a globals control); then add
 the inputs and make `MAXCITY` and the other city's `CITYOWNER`/`CITYRACE` answer them.
 
-**F465.c — `CreateUnit.CAS`, `Settler.CAS` and the city-build Ruling.** The Warlord half of the
-city-build Ruling (formerly F415). Items:
-- Add the creation-city inputs per card that `CreateUnit.CAS` reads (its buildings, city
-  enchantments, ores in range, famine, the Pillar of Faith and Chaos Rift draws, and the owner's
-  research and retorts), in place of the creation-grant outcome controls (user, 2026-11-21;
-  control set D1). The Warlord fixtures that stated the retired controls were deleted with them (git history holds them as leads).
-- A Settlers card built in a stated city runs the settler script (`TurnToSettler` `$005A8B67`,
-  which reads the binary's `SettlerScript` key); the port halts on that branch
-  (`native/caster/units.c`:110).
-- Altar of the Sun and Alumni of Academy under the city-build rulings: Holy Mother by type id 323,
-  the Settlers `<>44` term, Fantastic units not city-built (F352; F340 filing A, F341 filing B).
-- Wild game on a generic card: the only type whose `RNG>0` test the race conversion changes is 37
-  in a Dark Elf city (F353).
-- Pillar of Faith on a generic card runs native; Military Workshop's branch reads the converted
-  ranged type (F354).
-- Pillar of Faith: eleven `FAITH=FAITH+1` terms, so 0..11, and a city holding k of Altar of
-  Storm, Altar of the Sun, Altar of the Moon and Basilica has faith of at least k. User decision:
-  saved states above 11 halt on restore, with no migration (F382).
-- The Sapiens-label overwrite in every unique-building block (F361).
-- The `GOTO` past the Lava Smelter block after a unique racial building; under `races.ini` the
-  combination may be unreachable, in which case say so (F342).
-- Midget Submarine's creation-time `EncInvisibility` (`CreateUnit.CAS`:233-235; F373).
-- A Necropolis-built unit's permanent `EncUndead` and `EncWraithForm` (`COSpell.CAS`:481,
-  `CreateUnit.CAS`:745; F299).
+**F465.c — `CreateUnit.CAS`'s Chaos' Blessing.** `CreateUnit_CAS` (`native/caster/scripts_warlord.c`)
+ports the script with the creation-city inputs; the one block it does not execute is a creation
+city's Chaos' Blessing, whose Chaos Channel (`CreateUnit.CAS~"APPLYCHAOSCHANNEL(U);"`; Doom Mastery
+is absent) halts NOT_PORTED, so the `creationChaosBlessing` row is unported. Needs the
+`APPLYCHAOSCHANNEL` arm (F466.a.1's Chaos Channels) and the user's decision how the channel's
+drawn outcome is stated.
 
 **F465.d — `EnterCombat.CAS` and `CombatEndTurn.CAS`.** Items: `EnterCombat.CAS`:527
 writes `EncLandLink` under `IF (BUFF=1)` (F295), in the neutral-lair re-buff that runs only for
@@ -162,7 +144,7 @@ Chaos Channels, Transmute Equipment, Vampirism and the global-count recount. Ite
 **F931 — Obsolescence Rearmament.** User decision (2026-11-20, control-set D5): a card control states
 that `OverlandEndTurn.CAS`'s upgrade pass (:389–674, `STObsolescenceRearmament`) ran on the unit,
 with the owner's research as D1's inputs state it. Port that span's labels; the control's Ruling is in
-`CLAUDE.md`. Needs F465.c and F466.a.1.
+`CLAUDE.md`. Needs F466.a.1.
 
 **F466.b.1 — combat requests.** `COSpell.CAS`'s head counter, 514–747 and 1616–1718: Focus Magic, Revenant, Hierophany, Rust, the Tactical
 Retreat flags and the Raise/Animate Dead recount. Items:

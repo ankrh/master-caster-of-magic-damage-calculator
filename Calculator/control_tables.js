@@ -41,6 +41,13 @@
 //   research       `index`: the owning wizard has researched spell `index` (Warlord);
 //   homeRace       the owning wizard's home race, `StartingRace` (Warlord);
 //   square         the kind of the unit's square on the tactical map (Warlord);
+//   creationCity   `role`: what the row states of the city that built the card's unit (Warlord):
+//                  `built`, that one did; `race`, its race; `fortress`, that it is its owner's
+//                  fortress; `famine`, that it starves; `building`, `index`, that it has building
+//                  `index`; `enchantment`, `index`, that it holds city enchantment `index`;
+//                  `drawn`, `index`, city enchantment `index` and the outcome of the draw its
+//                  `CreateUnit.CAS` block makes; `ore`, `index`, the `OREINRANGE` count of ore
+//                  `index` (`casterCreationCity`, `caster_translate.js`);
 //   receivedBonus  `field`: the side maximum the value joins (DOS), or the aura it enters the aura
 //                  table as (CoM2, `COM2_CONTROLS`);
 //   ally           `member`: the NativePreparation flag stating that another unit of the card's
@@ -2124,7 +2131,14 @@ const WARLORD_REQUESTS = Object.freeze([]);
 //     (CLAUDE.md, *Rulings*): the combat tile's land type and corruption, the climate and the sea
 //     map (casterWarlordTerrain, caster_translate.js);
 //   - square, the kind of the unit's own square on the tactical map, `CT` of `UnitCalcPre.CAS`
-//     and `UnitCalc.CAS` (the same Ruling).
+//     and `UnitCalc.CAS` (the same Ruling);
+//   - what `CreateUnit.CAS` reads of the owning wizard: Tattoo Magic (347), Rocketry (390),
+//     Archmage's Tutition (333), Military Drilling (389), Heat Power Engine (385), Temporal
+//     Engineering (`STMagitekAntiGravityDrive`, 397), Armorclad (391) and Magitek Science
+//     (`STMagitekMaterialScience`, 394) researched; the Alchemist (1), Archmage (10) and Artificer
+//     (13) retorts; Crusade (18), Survival Instinct (24), Enlightenment (16) and Natural Selection
+//     (44), which the compiled recalculation reads as in CoM2 and `UnitCalcPre.CAS` reads Crusade
+//     with; and creationCity, the city that built the unit (WARLORD_CREATION_BUILDINGS, …).
 const WARLORD_PORTED = Object.freeze({
   zombieMastery: { kind: 'wizardGlobal', index: 3 },
   outlanderWizard: { kind: 'wizardData', index: 7, value: 1 },
@@ -2166,6 +2180,31 @@ const WARLORD_PORTED = Object.freeze({
   baray: { kind: 'global' },
   hiveNetwork: { kind: 'global' },
   combatSquare: { kind: 'square' },
+  tattooMagic: { kind: 'research', index: 347 },
+  rocketry: { kind: 'research', index: 390 },
+  archmagesTutition: { kind: 'research', index: 333 },
+  militaryDrilling: { kind: 'research', index: 389 },
+  heatPowerEngine: { kind: 'research', index: 385 },
+  temporalEngineering: { kind: 'research', index: 397 },
+  armorcladReform: { kind: 'research', index: 391 },
+  magitekScience: { kind: 'research', index: 394 },
+  alchemist: { kind: 'retort', index: 1 },
+  archmage: { kind: 'retort', index: 10 },
+  artificer: { kind: 'retort', index: 13 },
+  crusade: { kind: 'wizardGlobal', index: 18 },
+  survivalInstinct: { kind: 'wizardGlobal', index: 24 },
+  enlightenment: { kind: 'wizardGlobal', index: 16 },
+  naturalSelection: { kind: 'wizardGlobal', index: 44 },
+  creationCity: { kind: 'creationCity', role: 'built' },
+  creationCityRace: { kind: 'creationCity', role: 'race' },
+  creationFortress: { kind: 'creationCity', role: 'fortress' },
+  creationFamine: { kind: 'creationCity', role: 'famine' },
+  ...Object.fromEntries(WARLORD_CREATION_BUILDINGS.map(([key, , index]) =>
+    [key, { kind: 'creationCity', role: 'building', index }])),
+  ...Object.fromEntries(WARLORD_CREATION_ENCHANTMENTS.map(([key, , index, role]) =>
+    [key, { kind: 'creationCity', role, index }])),
+  ...Object.fromEntries(WARLORD_CREATION_ORES.map(([key, , index]) =>
+    [key, { kind: 'creationCity', role: 'ore', index }])),
   combatTerrain: { kind: 'global' },
   combatCorrupted: { kind: 'global' },
   climate: { kind: 'global' },
@@ -2279,6 +2318,20 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['aetherMastery', 'AEther Mastery'], ['chaosMastery', 'Chaos Mastery'],
     ['lifeMastery', 'Life Mastery'], ['deathMastery', 'Death Mastery'],
     ['lordProtector', 'Lord Protector'], ['homeRace', 'Home race'],
+    ['alchemist', 'Alchemist retort'], ['archmage', 'Archmage retort'],
+    ['enlightenment', 'Enlightenment'], ['naturalSelection', 'Natural Selection'],
+    ['rocketry', 'Rocketry'], ['archmagesTutition', "Archmage's Tutition"],
+    ['militaryDrilling', 'Military Drilling'], ['heatPowerEngine', 'Heat Power Engine'],
+    ['temporalEngineering', 'Temporal Engineering'], ['armorcladReform', 'Armorclad'],
+    ['magitekScience', 'Magitek Science'],
+    // The city that built the unit (`CreateUnit.CAS`).
+    ['creationCity', 'Built in a city'], ['creationCityRace', 'Creation city race'],
+    ['creationFortress', 'Creation city is the fortress'],
+    ['creationFamine', 'Creation city famine'],
+    ...WARLORD_CREATION_BUILDINGS.map(([key, label]) => [key, label]),
+    ...WARLORD_CREATION_ENCHANTMENTS.map(([key, label]) => [key, label]),
+    ['creationChaosBlessing', "Creation city: Chaos' Blessing"],
+    ...WARLORD_CREATION_ORES.map(([key, label]) => [key, label]),
     // The unit's square on the tactical map, and a summoned Earth Elemental's.
     ['combatSquare', 'Combat square'], ['earthElementalSquare', 'Earth Elemental summon square'],
     ['godsPlayDicesFlag', 'Gods Play Dices: dice'],
@@ -2327,6 +2380,7 @@ const CONTROL_TABLES = Object.freeze({
 const CONTROL_KIND_PLACES = Object.freeze({
   innate: 'panel', unitsIni: 'panel', mutation: 'panel', wizardGlobal: 'panel', retort: 'panel',
   wizardData: 'panel', research: 'panel', homeRace: 'panel', square: 'panel',
+  creationCity: 'panel',
   receivedBonus: 'panel', ally: 'panel', summon: 'panel', request: 'panel', perSide: 'panel',
   unportedPanel: 'panel',
   specialFlag: 'specialFlags', unportedSpecialFlag: 'specialFlags',

@@ -78,16 +78,16 @@ static const Rec_NodeAuraOn *node_aura_on(const CasterEngineState *g,int64_t p,i
   return &unstated_node_aura;
 }
 // `@Vars@CityOn[p, x, y]` and `@Vars@NodeOn[p, x, y]`: the zeroed map's 0, no city and no node, on
-// every tile but the stated cities' own: the combat city's tile holds 2, and the tile of the city
-// that built the unit, whose `CityOn` the translation does not state, is not read.
+// every tile but the stated cities' own, each of which holds its city's index, as
+// `@Map@RefreshCityNodeLairStatus` stores it: the combat city's tile 2, and the tile of the city
+// that built the unit 1, which a recalculation of the unit before it leaves the city reads
+// (`UnitCalcPre.CAS`'s `C`, native/caster/scripts_warlord.c).
 static int64_t city_on_tile(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
   (void)tile_instance(p,x,y);
   const Rec_Cities *combat=&g->Cities[1];
   if(combat->plane!=0&&combat->plane==p&&combat->x==x&&combat->y==y)return 2;
   const Rec_Cities *built=&g->Cities[0];
-  if(built->plane!=0&&built->plane==p&&built->x==x&&built->y==y)
-    SUPPORT_GAP("CityOn: the tile of the city that built the unit, which the translation does "
-      "not state as a combat city.");
+  if(built->plane!=0&&built->plane==p&&built->x==x&&built->y==y)return 1;
   return 0;
 }
 // `nodeontile` reads `NodeOn` with no index check (F459.6.evidence.md T4), and `RecalculateUnits`
@@ -149,6 +149,9 @@ static int64_t tile_unit(const CasterEngineState *g,int64_t p,int64_t x,int64_t 
 // The population of the combat city (Calculator/caster_translate.js, conventions): the least that
 // `CentralStructure` does not read as an outpost's ($0053F7E2, F459.6.evidence.md T2).
 #define COMBAT_CITY_POPULATION 1000
+// The population of the city that built the unit, in Warlord (Calculator/caster_translate.js,
+// conventions).
+#define CREATION_CITY_POPULATION 1000
 
 // The combat city, `Cities[2]`, on the combat square (CLAUDE.md, *Rulings*: a city combat; the
 // conventions in Calculator/caster_translate.js): the strategic defender's, with City Walls where
@@ -395,6 +398,16 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // rewrites run (UnitCalc_CAS, native/caster/scripts_warlord.c).
   for(int k=0;k<16;k++)g->city_square_kinds[k]=CITY_SQUARE_ANY_KIND;
   g->terrain_refusal=0;
+  // The game is past its first turn: `GD.CurrentTurn`, which `BASETURN()` reads, is 1, the turn
+  // the stated events began on (conventions).
+  PUT_STATED(&g->GD,CurrentTurn,1,CAUSE_CONVENTION,"convention:the game is on turn 1");
+  // The outcomes the card states for its unit's creation draws (CreateUnit_CAS,
+  // native/caster/scripts_warlord.c), each only where the city that built it makes that draw.
+  if(in->chaos_rift_warp>3)HALT("The preparation input names no Chaos Rift warp.");
+  if((in->pillar_lucky||in->chaos_rift_warp||in->city_fortress||in->city_famine)&&!in->city)
+    HALT("The preparation input states a city that built a unit no city built.");
+  g->pillar_lucky=in->pillar_lucky;
+  g->chaos_rift_warp=in->chaos_rift_warp;
 #else
   PUT_STATED(&g->Map[0],LandType,in->water?LAND_TYPE_OCEAN:LAND_TYPE_GRASSLAND,CAUSE_RULING,
     in->water?"ruling:a card's Sailing states water":"ruling:the terrain selects no special rule");
@@ -403,6 +416,10 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   for(int k=0;k<2;k++)g->square_kind[k]=0;
   for(int k=0;k<16;k++)g->city_square_kinds[k]=0;
   g->terrain_refusal=0;
+  if(in->city_fortress||in->city_famine||in->pillar_lucky||in->chaos_rift_warp)
+    HALT("The preparation input states a Warlord creation city, which no CoM2 control states.");
+  g->pillar_lucky=0;
+  g->chaos_rift_warp=0;
 #endif
   if(in->combat_city&&in->water)HALT("The preparation input states a combat city on water.");
   for(int k=0;k<2;k++)g->city_position[k]=0;
@@ -440,6 +457,21 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
     PUT_STATED_AT(c,Enchantments,in->enchantments[k]-1,in->enchantment_values[k],CAUSE_RULING,
       "ruling:the city's enchantments");
   }
+#if BUILD == WARLORD
+  // In Warlord the city's population, its food and whether it is its owner's fortress
+  // (Calculator/caster_translate.js, conventions): 1000,
+  // the least of a city that is no outpost, so that `POPUNITS` is 1; `Custom[CDFOOD]` 0 where it
+  // starves and 2, twice `POPUNITS`, otherwise; its owner's `FortressCity` where it is the fortress.
+  PUT_STATED(c,Population,CREATION_CITY_POPULATION,CAUSE_CONVENTION,
+    "convention:the city that built the unit is no outpost");
+  PUT_STATED_AT(c,Custom,CAS_CDFOOD-1,in->city_famine?0:2,CAUSE_CARD,
+    in->city_famine?CARD_SOURCE(in->card,"Creation city famine")
+    :CARD_SOURCE(in->card,"the creation city feeds its population"));
+  if(in->city_owner<0||in->city_owner>=CASTER_PLAYERS)
+    HALT("The preparation input names no owner of the city that built the unit.");
+  if(in->city_fortress)PUT_STATED(&g->Wizards[in->city_owner],FortressCity,1,CAUSE_CARD,
+    CARD_SOURCE(in->card,"Creation city is the fortress"));
+#endif
   PUT_STATED_AT(&g->GD,PlaneSizeX,in->city_plane-1,in->plane_size_x,CAUSE_CONVENTION,
     "convention:the city's plane");
   PUT_STATED_AT(&g->GD,PlaneSizeY,in->city_plane-1,in->plane_size_y,CAUSE_CONVENTION,
