@@ -223,11 +223,13 @@ static int64_t script_CITYENCHANT(CasterEngineState *g,int64_t c,int64_t k){
 static int64_t script_CITYOWNER(CasterEngineState *g,int64_t c){
   return city_record(g,c)->Owner;                               // $005878EB
 }
-// A c below 1 reads the bytes before `Cities[1]`, which the engine state does not hold; the
-// combat city's race is no input yet (state_combat_city, native/caster/translate.c).
+// A c below 1 reads the bytes before `Cities[1]`, which the engine state does not hold. The
+// combat city's race is an input in Warlord only (state_combat_city, native/caster/translate.c).
 static int64_t script_CITYRACE(CasterEngineState *g,int64_t c){
   if(c<1)NOT_PORTED_VALUE("CITYRACE's read of Cities[%d], before Cities[1]",c);
+#if BUILD != WARLORD
   if(c==2)SUPPORT_GAP("CITYRACE: no input states the combat city's race.");
+#endif
   return city_record(g,c)->Race;                                // $005879A1
 }
 
@@ -291,15 +293,26 @@ static int64_t script_GETWIZARDDATA(CasterEngineState *g,int64_t w,int64_t k){
   if(k<1||k>100)HALT("GETWIZARDDATA: the index reads past Custom[1..100].");
   return script_wizard(g,w)->Custom[k-1];                       // $00585017
 }
-// `HOMERACE(w)` ($005844F0, F929 T4): `Wizards[w].StartingRace`, which no input states yet.
+// `HOMERACE(w)` ($005844F0, F929 T4): `Wizards[w].StartingRace`, a dword. The card states its
+// own side's wizard's (`home_race_player`, native/caster/translate.c); another wizard's is no
+// input of the card's preparation.
 static int64_t script_HOMERACE(CasterEngineState *g,int64_t w){
-  (void)g;(void)w;
-  SUPPORT_GAP("HOMERACE: no input states a wizard's home race.");
+  const Rec_Wizards *wizard=script_wizard(g,w);
+  if(w!=g->home_race_player)
+    SUPPORT_GAP("HOMERACE: no input of this card's preparation states that wizard's home race.");
+  return wizard->StartingRace;                                  // $0058450C
 }
-// `GETCITYDATA(c, k)` ($00584F81, F929 T10): `Cities[c].Custom[k]`, which no input states yet.
+// `GETCITYDATA(c, k)` ($00584F81, F929 T10): `Cities[c].Custom[k]`. The one element an input
+// states is the combat city's unrest, `Custom[CDUNREST]`, in Warlord (state_combat_city,
+// native/caster/translate.c).
 static int64_t script_GETCITYDATA(CasterEngineState *g,int64_t c,int64_t k){
-  (void)g;(void)c;(void)k;
-  SUPPORT_GAP("GETCITYDATA: no input states a city's Custom data.");
+  if(k<1||k>100)HALT("GETCITYDATA: the index reads past Custom[1..100].");
+  const Rec_Cities *city=city_record(g,c);
+#if BUILD == WARLORD
+  if(c!=2||k!=CAS_CDUNREST)
+#endif
+    SUPPORT_GAP("GETCITYDATA: no input states that element of the city's Custom data.");
+  return city->Custom[k-1];                                     // $00584FC1
 }
 // `MAXCITY()` ($005882CD, F929 T15): `GD.MaxCities`. The engine state holds no list of the
 // game's cities, which no input states yet.

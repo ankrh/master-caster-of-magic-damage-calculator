@@ -39,6 +39,7 @@
 //                  `Retorts[index]` (CoM2);
 //   wizardData     `index`, `value`: the owning wizard's `Custom[index]` is `value` (Warlord);
 //   research       `index`: the owning wizard has researched spell `index` (Warlord);
+//   homeRace       the owning wizard's home race, `StartingRace` (Warlord);
 //   receivedBonus  `field`: the side maximum the value joins (DOS), or the aura it enters the aura
 //                  table as (CoM2, `COM2_CONTROLS`);
 //   ally           `member`: the NativePreparation flag stating that another unit of the card's
@@ -2102,7 +2103,13 @@ const WARLORD_REQUESTS = Object.freeze([]);
 //     Xenopsychology (377) and Xenoveterinary (396); and the five Masteries the Specialist block
 //     reads, Gaia (320), AEther (321), Chaos (322), Life (323) and Death (324);
 //   - global, the globals frame's Uphill Battle, game option `SUphillBattle` (35), which
-//     `SCORINGOPTION` reads (`UnitCalcPre.CAS!NOCONJURERINGPACT!`).
+//     `SCORINGOPTION` reads (`UnitCalcPre.CAS!NOCONJURERINGPACT!`); and the combat city's
+//     Gospel of Evangelism, `CEGospelOfEvangelism` (38) held by the strategic attacker, and its
+//     unrest, `Custom[CDUNREST]`, which `UnitCalcPre.CAS!NOWALLOFFIRE!` reads, and its race, which
+//     `UnitCalcPre.CAS!NOTSPECIALIST!` reads (`casterCombatCity`, caster_translate.js);
+//   - homeRace, the owning wizard's `StartingRace`, which `HOMERACE` reads: Blood and Iron
+//     (`UnitCalcPre.CAS!NOSOULFLAY!`, wizardGlobal 46), and the Guardian retort (8) with Lord
+//     Protector researched (332), `UnitCalcPre.CAS!NOTSPECIALIST!`'s.
 const WARLORD_PORTED = Object.freeze({
   zombieMastery: { kind: 'wizardGlobal', index: 3 },
   outlanderWizard: { kind: 'wizardData', index: 7, value: 1 },
@@ -2121,6 +2128,13 @@ const WARLORD_PORTED = Object.freeze({
   chaosMastery: { kind: 'research', index: 322 },
   lifeMastery: { kind: 'research', index: 323 },
   deathMastery: { kind: 'research', index: 324 },
+  bloodAndIron: { kind: 'wizardGlobal', index: 46 },
+  guardian: { kind: 'retort', index: 8 },
+  lordProtector: { kind: 'research', index: 332 },
+  homeRace: { kind: 'homeRace' },
+  gospelOfEvangelism: { kind: 'global' },
+  cityRace: { kind: 'global' },
+  cityUnrest: { kind: 'global' },
 });
 function warlordControls(rows) {
   const keys = new Set(rows.map(row => row.key));
@@ -2136,8 +2150,8 @@ function warlordControls(rows) {
 // Warlord's controls, as its control set decided them (`Reference docs/Warlord control set.md`,
 // whose verdicts and D1-D10 answers state each row's source): every row unported until the row that
 // ports its effect gives it its kind. The inputs only a ported script defines (the creation city,
-// the combat terrain, the neutral options' drawn outcomes, Lord Liberator, Gospel of Evangelism and
-// the home race) are added with their ports (user, 2026-11-21). A ported row (WARLORD_PORTED)
+// the combat terrain, the neutral options' drawn outcomes and Lord Liberator) are added with their
+// ports (user, 2026-11-21). A ported row (WARLORD_PORTED)
 // takes its kind in its unported row's place; while the page publishes no Warlord result
 // (CASTER_SUPPORT_TABLES, caster_translate.js), every row keeps the unported description
 // (TOOLTIPS.md).
@@ -2229,7 +2243,8 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['tattooMagic', 'Tattoo Magic'], ['gaiaMastery', 'Gaia Mastery'],
     ['aetherMastery', 'AEther Mastery'], ['chaosMastery', 'Chaos Mastery'],
     ['lifeMastery', 'Life Mastery'], ['deathMastery', 'Death Mastery'],
-    ['lordProtector', 'Lord Protector'], ['godsPlayDicesFlag', 'Gods Play Dices: dice'],
+    ['lordProtector', 'Lord Protector'], ['homeRace', 'Home race'],
+    ['godsPlayDicesFlag', 'Gods Play Dices: dice'],
     // The neutral player's game options: marking one makes the card's side neutral (CLAUDE.md,
     // *Rulings*).
     ['khanTheConqueror', 'Khan the Conqueror'], ['unstoppableStampede', 'Unstoppable Stampede'],
@@ -2251,7 +2266,8 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['heavenlyLight', 'Heavenly Light'], ['cloudOfShadow', 'Cloud of Shadow'],
     ['flyingFortress', 'Flying Fortress'], ['disheartenProphecy', 'Dishearten Prophecy'],
     ['hillfort', 'Hillfort'], ['fortification', 'Moats'], ['baray', 'Baray'],
-    ['hiveNetwork', 'Hive Network'],
+    ['hiveNetwork', 'Hive Network'], ['gospelOfEvangelism', 'Gospel of Evangelism'],
+    ['cityRace', 'City race'], ['cityUnrest', 'City unrest'],
     ...[['spellWardLife', 'Life'], ['spellWardDeath', 'Death'], ['spellWardChaos', 'Chaos'],
       ['spellWardNature', 'Nature'], ['spellWardSorcery', 'Sorcery']]
       .map(([key, realm]) => [key, `Spell Ward: ${realm}`]),
@@ -2271,7 +2287,7 @@ const CONTROL_TABLES = Object.freeze({
 // frame.
 const CONTROL_KIND_PLACES = Object.freeze({
   innate: 'panel', unitsIni: 'panel', mutation: 'panel', wizardGlobal: 'panel', retort: 'panel',
-  wizardData: 'panel', research: 'panel',
+  wizardData: 'panel', research: 'panel', homeRace: 'panel',
   receivedBonus: 'panel', ally: 'panel', summon: 'panel', request: 'panel', perSide: 'panel',
   unportedPanel: 'panel',
   specialFlag: 'specialFlags', unportedSpecialFlag: 'specialFlags',

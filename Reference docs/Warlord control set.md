@@ -4,8 +4,9 @@ Reference tier: evidence for F919, the user's decision on Warlord 1.5.12.9's con
 CoM2's (`TASKS.md`, *CoM2 control set*). Not binding. `WARLORD_CONTROLS`
 (`Calculator/control_tables.js`) applies these verdicts as `unportedControls`, which carry no kind;
 the inputs only a ported script defines (D1's creation city, D2's terrain, the neutral options'
-drawn outcomes, Lord Liberator, Gospel of Evangelism and the home race) are added by the rows
-that port those scripts (user, 2026-11-21). The kinds named here are those of
+drawn outcomes and Lord Liberator) are added by the rows that port those scripts (user,
+2026-11-21); Gospel of Evangelism, the combat city's race and unrest, and the home race are
+`gospelOfEvangelism`, `cityRace`, `cityUnrest` and `homeRace`. The kinds named here are those of
 `control_tables.js`'s header, plus:
 
 - **research**: the owning wizard's `SPELLSTATE(W, ST…)=2` (an Outlander reform or a Mastery);
@@ -148,7 +149,7 @@ permanently Fantastic target (F293).
 | Baray | combat city building 49; creation city (D1) | F367: defenders' Water Walking (`UnitCalc.CAS!NOHERO!` block) and Fire Immunity inside (`UnitCalc.CAS!NOFORTIFICATION!` block); type-219 Water Walking and every unit's Mariner at creation (`CreateUnit.CAS!NOMILITARYWORKSHOP!` block) |
 | Hive Network | combat city building 48 | defenders' Merging (`UnitCalc.CAS!NOHERO!` block) |
 | Gospel of Evangelism | combat city enchantment 38 owned by the strategic attacker, with the city's unrest count | `UnitCalcPre.CAS!NOWALLOFFIRE!` block |
-| Lord Liberator | the strategic attacker's research 331, the combat city's race, the attacker's home race and whether it owns a city of that race | `UnitCalcPre.CAS!NOTGOSPEL!` block |
+| Lord Liberator | the strategic attacker's research 331, the combat city's race, the attacker's home race and whether it owns a city of that race | `UnitCalcPre.CAS!NOTGOSPEL!` block. It acts on the strategic defender's units and reads the attacker's research and home race, the other card's wizard's in the defender's preparation: not added until the user decides how that cross-card input is stated (F465.a.2) |
 | Home race | per card: `HOMERACE(W)` | Blood and Iron, Guardian/Lord Protector, Lord Liberator |
 | Zombie Mastery | wizardGlobal 3 | `UnitCalcPre.CAS!NOTNATURELINK!` block: Undead or type 174 |
 | Blood and Iron | wizardGlobal 46 | `UnitCalcPre.CAS!NOSOULFLAY!` block |

@@ -4,6 +4,12 @@
 // label for each is its control table's (`control_tables.js`), and so is its control type there,
 // as for an ability (`abilities.js`).
 
+// Warlord's playable races, as select options `[value, label]`: each `races.ini` section stating
+// `Playable=1`, its value the section's id (a MASTER.CAS `RC…` id) and its label the section's
+// `Name`. A wizard's home race and the combat city's race are one of them.
+const WARLORD_PLAYABLE_RACES = Object.freeze(Object.entries(WARLORD_INI['races.ini'])
+  .filter(([, race]) => race.playable === '1').map(([id, race]) => Object.freeze([id, race.name])));
+
 const ENCHANTMENT_DEFS = [
   // All versions: Received bonuses on top, then Chaos Channels.
   { key: 'combatSummoned', type: 'bool', alwaysVisible: true, group: 'Enchantments' },
@@ -153,6 +159,8 @@ const ENCHANTMENT_DEFS = [
   { key: 'ownTrueLight', type: 'bool', group: 'Enchantments', realm: 'life' },
   { key: 'specialist', type: 'bool', group: 'Enchantments' },
   { key: 'lordProtector', type: 'bool', group: 'Enchantments' },
+  // Warlord: the owning wizard's home race, which `HOMERACE(W)` reads.
+  { key: 'homeRace', type: 'select', options: WARLORD_PLAYABLE_RACES, group: 'Enchantments' },
   { key: 'tattooMagic', type: 'bool', group: 'Enchantments' },
   { key: 'obsolescenceRearmament', type: 'bool', group: 'Enchantments' },
   { key: 'gaiaMastery', type: 'bool', group: 'Enchantments', realm: 'nature' },

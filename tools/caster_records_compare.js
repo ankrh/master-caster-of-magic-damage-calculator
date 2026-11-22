@@ -65,16 +65,18 @@
 //     level 4, stated after `NewUnit`, its stored level `UnitEXPToLevel`'s; its Damage Taken is
 //     `Dealdamage` after the half-turns (tools/caster_preparation_oracle.py);
 //   - the wizards: each card's wizard-global, retort and per-side rows on its player
-//     (`GlobalEnchantments`, `Retorts`, by MASTER.CAS ids); Chaos Surge and Blazing Eyes holders
+//     (`GlobalEnchantments`, `Retorts`, by MASTER.CAS ids), and in Warlord its research, data and
+//     Home race (`Spells`, `Custom`, `StartingRace`); Chaos Surge and Blazing Eyes holders
 //     as players 0 upward, the other Eternal Night holders as players 2 upward, and the other Ruler
 //     of Underworld holder as player 2; `GD.Maxwizards` the highest player stated, at least 1;
 //     Bad Moon, Good Moon and Nature Conjunction as `GD.Events[5]`, `[4]` and `[3]` begun on turn 1;
 //   - the combat city, where the globals state one (City walls other than None, or a city
 //     enchantment: the project CLAUDE.md's Ruling on city context), is the oracle's city on the
-//     combat tile, owned by the strategic defender, race 0 (no compared field reads it),
-//     population 1000, City Walls (`BCityWalls`, 37) where City walls is not None, every segment
-//     in state 2 where damaged, and the marked city enchantments (MASTER.CAS `CE…` ids) held by
-//     its owner. `GD.Difficulty`, which the port does not state, is 1 (as
+//     combat tile, owned by the strategic defender, of the globals' City race in Warlord and race
+//     0 in CoM2 (no compared field reads it), population 1000, in Warlord the globals' City unrest
+//     as its `Custom[CDUNREST]`, City Walls (`BCityWalls`, 37) where City walls is not None, every
+//     segment in state 2 where damaged, and the marked city enchantments (MASTER.CAS `CE…` ids)
+//     held by its owner, Gospel of Evangelism by the strategic attacker. `GD.Difficulty`, which the port does not state, is 1 (as
 //     tools/caster_attack_compare.js states it);
 //   - with no city, either card's Sailing makes the combat tile Ocean (land type 0), else it is
 //     Grassland (the oracle's default);
@@ -200,6 +202,11 @@ const CITY_WALLS_BUILDING = 37;
 const CITY_ENCHANTMENTS = { wallOfFire: 1, cloudOfShadow: 7, flyingFortress: 9,
   spellWardNature: 10, spellWardSorcery: 11, spellWardChaos: 12, spellWardLife: 13,
   spellWardDeath: 14, heavenlyLight: 22, wallOfDarkness: 24 };
+// The `CE…` city enchantments the globals state as the strategic attacker's: Warlord's
+// `CEGospelOfEvangelism`.
+const ATTACKER_CITY_ENCHANTMENTS = { gospelOfEvangelism: 38 };
+// MASTER.CAS `CDUNREST`, the city's `Custom` element `EcoUnrest.CAS` stores its unrest in.
+const CD_UNREST = 11;
 // The node aura's `NodeAuraOn` value of each realm (F897.evidence.md, *Realm per value*).
 const NODE_AURAS = { none: null, nature: 1, sorcery: 2, chaos: 3 };
 const CITY_POPULATION = 1000;
@@ -546,6 +553,11 @@ function specOf(state, side) {
         hold(PLAYER[s], 'Spells', row.index, 2);
       } else if (row.kind === 'wizardData' && state[s].abilities[row.key] === true) {
         hold(PLAYER[s], 'Custom', row.index, row.value);
+      } else if (row.kind === 'homeRace') {
+        // The wizard's home race, `StartingRace`, which `HOMERACE` reads.
+        if (!players.has(PLAYER[s])) players.set(PLAYER[s], { retorts: {}, global_enchantments: {} });
+        const w = players.get(PLAYER[s]);
+        w.fields = { ...(w.fields || {}), StartingRace: Number(state[s].abilities[row.key]) };
       }
     }
   }
@@ -570,12 +582,19 @@ function specOf(state, side) {
   if (!(g.nodeAura in NODE_AURAS)) return { skip: `node aura ${g.nodeAura}` };
   if (NODE_AURAS[g.nodeAura]) spec.node_auras = [{ ...TILE, aura: NODE_AURAS[g.nodeAura] }];
   const enchantments = Object.keys(CITY_ENCHANTMENTS).filter(key => g[key]);
+  const attackerEnchantments = Object.keys(ATTACKER_CITY_ENCHANTMENTS).filter(key => g[key]);
   let water = false;
-  if (g.cityWalls !== 'none' || enchantments.length) {
-    spec.city = { owner: defender, race: 0, ...TILE,
+  if (g.cityWalls !== 'none' || enchantments.length || attackerEnchantments.length) {
+    // Warlord states the city's race and unrest (City race, City unrest); CoM2's race is 0, which
+    // no compared field reads.
+    const warlordCity = VERSION === WARLORD;
+    spec.city = { owner: defender, race: warlordCity ? Number(g.cityRace) : 0, ...TILE,
       buildings: g.cityWalls !== 'none' ? { [CITY_WALLS_BUILDING]: 1 } : {},
-      enchantments: Object.fromEntries(enchantments.map(key => [CITY_ENCHANTMENTS[key], defender])),
-      fields: { Population: CITY_POPULATION } };
+      enchantments: Object.fromEntries([
+        ...enchantments.map(key => [CITY_ENCHANTMENTS[key], defender]),
+        ...attackerEnchantments.map(key => [ATTACKER_CITY_ENCHANTMENTS[key], 1 - defender])]),
+      fields: { Population: CITY_POPULATION,
+        ...(warlordCity ? { Custom: { [CD_UNREST]: Number(g.cityUnrest) } } : {}) } };
     spec.difficulty = DIFFICULTY;
     if (g.cityWalls === 'damaged') {
       combat.wall_states = Object.fromEntries(Array.from({ length: WALL_SEGMENTS },

@@ -66,10 +66,10 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
     BaseUnits: from('unitT'),
     Units: from('unitT'),
     Cities: from('CityT', ['Race', 'plane', 'Owner', 'x', 'y', 'Population', 'Buildings',
-      'Enchantments', 'RallyX', 'RallyY']),
+      'Enchantments', 'RallyX', 'RallyY', 'Custom']),
     Wizards: from('WizardT', ['Retorts', 'GlobalEnchantments', 'CurrentCasting', 'FortressCity',
       'banished', 'defeated', 'Diplomacy[0].Hostility', 'Diplomacy[1].Hostility',
-      'Diplomacy[0].Treaty', 'Diplomacy[1].Treaty', 'Spells', 'Custom']),
+      'Diplomacy[0].Treaty', 'Diplomacy[1].Treaty', 'Spells', 'Custom', 'StartingRace']),
     Map: from('MapTileT', ['LandType', 'Corruption', 'OreType', 'Road']),
     GD: [global('Maxwizards', 0x3, 1, 'u'), global('Maxunits', 0x1AC1F18, 4, 's'),
       global('PlaneSizeX', 0x1AB7018, 2, 's', 2), global('PlaneSizeY', 0x1AB701C, 2, 's', 2),
@@ -454,6 +454,13 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   `Spells[k]` 2 (`SPELLSTATE`, F929.evidence.md T5); wizard_data: its `Custom[1..100]`, which
 //   `GETWIZARDDATA` reads (T11); options: the game options the globals state, `GD.options[1..100]`,
 //   which `SCORINGOPTION` reads (T8).
+// - home_race: the card's side's wizard's home race, its `StartingRace`, which `HOMERACE` reads
+//   (F929.evidence.md T4), a MASTER.CAS `RC…` id; combat_city_race and combat_city_unrest: the
+//   combat city's race and its `Custom[CDUNREST]`, which `CITYRACE` and `GETCITYDATA` read
+//   (F854.3c.evidence.md T8, F929.evidence.md T10); combat_city_attacker_enchantments: the indices
+//   of the combat city's enchantments the strategic attacker holds
+//   (combat_city_attacker_enchantment_count of them). Warlord states them; CoM2 offers no control
+//   for them, and its preparation states none of them.
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
@@ -473,7 +480,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // placement test that refused it on the last square of its side (native/caster/requests.c); and
 // `ally_wind_walking`, whether each unit's card states the Wind Walking ally (unit u's at u-1),
 // which `InitIncombatStatus` reads (native/caster/combat_start.c); and `city_position`, each unit's
-// card's City position (unit u's at u-1), which the click reads (native/caster/click.c).
+// card's City position (unit u's at u-1), which the click reads (native/caster/click.c); and
+// `home_race_player`, the player whose `StartingRace` the translation states, the card's side's,
+// or -1 where it states none, which `HOMERACE` reads (native/caster/scripts.c).
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
 const CASTER_STATED_TILES = 21;
@@ -546,6 +555,12 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('research', 'uint8', { count: 400, max: 1 }),
     at('wizard_data', 'int32', { count: 100 }),
     at('options', 'uint8', { count: 100, max: 1 }),
+    at('home_race', 'int8', { min: 0, max: 25 }),
+    at('combat_city_race', 'int8', { min: 0, max: 25 }),
+    at('combat_city_unrest', 'int32'),
+    at('combat_city_attacker_enchantment_count', 'uint8', { max: CASTER_CITY_ENCHANTMENTS }),
+    at('combat_city_attacker_enchantments', 'uint8', { count: CASTER_CITY_ENCHANTMENTS,
+      max: CASTER_CITY_ENCHANTMENTS }),
   ] });
   const record = (name, family, about, count = null) => nativeStructMember(name,
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
@@ -587,6 +602,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       about: "whether each unit's card states the Wind Walking ally", encode: 'flag', count: 2 }),
     nativeField('city_position', 'uint8', { about: "each unit's card's City position",
       count: 2 }),
+    nativeField('home_race_player', 'int8', {
+      about: "the player whose home race the card states, -1 where it states none" }),
   ] });
   return Object.freeze([section, tile, request, input, state]);
 })();

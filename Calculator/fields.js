@@ -198,6 +198,11 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'fortification', type: 'bool', frame: 'city', city: true },
   { key: 'baray', type: 'bool', frame: 'city', city: true },
   { key: 'hiveNetwork', type: 'bool', frame: 'city', city: true },
+  // Warlord: the strategic attacker's Gospel of Evangelism on the combat city, and the city's race
+  // and unrest, which only a stated city has.
+  { key: 'gospelOfEvangelism', type: 'bool', frame: 'city', city: true },
+  { key: 'cityRace', type: 'select', frame: 'city', options: WARLORD_PLAYABLE_RACES },
+  { key: 'cityUnrest', type: 'num', min: -99, max: 99, frame: 'city' },
   // The defending city's wards, one per warded realm in the card's realm group order. Spell Ward
   // is a Sorcery spell (CoM 1 SPELLDAT record 72), so each is coloured Sorcery whatever realm it
   // wards.

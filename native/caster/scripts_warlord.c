@@ -768,15 +768,21 @@ NOTSPECIALIST:{
   // *Rulings*: a `.CAS` `IF` whose brackets do not balance); grouped to the right, as the
   // interpreter groups (F854.3b.evidence.md), it reads (C=0) %OR (((C>0) %AND (CITYRACE(C) <>
   // HOMERACE(W))) %AND (GETSTAT(U,SRace,1) = HOMERACE(W))). Its operands are evaluated left to
-  // right.
+  // right, with no short-circuit. With no city on the tile, C is 0 and CITYRACE(0) reads
+  // `Cities[0].Race`, GD+$ADADC6F, byte +$13 of `Lairs[987]` (`Lairs` +$AD8C124, $8C bytes each;
+  // F827.evidence.md), which the engine state does not hold. Its value does not decide the
+  // condition: `<>` gives 0 or 1 whatever it is, (C>0) is then 0, so the `%AND` is 0, and (C=0)
+  // makes the `%OR` 1. The read is not made, and the `%AND` is taken as the 0 every value gives.
   if(IF_TRUE(script_eq(N(script_RETORT(g,ARG(W),CAS_GUARDIAN)),N(0))))goto NOTGUARDIAN;
   if(IF_TRUE(script_OR(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_SLORDPROTECTOR)),N(2)),
                        script_eq(OVERLANDACTIVEPLAYER,W))))
     goto NOTGUARDIAN;
   const ScriptNum no_city=script_eq(C,N(0));
   const ScriptNum city=script_gt(C,N(0));
-  const ScriptNum city_race=N(script_CITYRACE(g,ARG(C)));
-  const ScriptNum foreign_city=script_AND(city,script_ne(city_race,N(script_HOMERACE(g,ARG(W)))));
+  const int64_t c=ARG(C);
+  const ScriptNum home_race=N(script_HOMERACE(g,ARG(W)));
+  const ScriptNum foreign_city=c==0?city
+    :script_AND(city,script_ne(N(script_CITYRACE(g,c)),home_race));
   const ScriptNum unit_race=GS(u,CAS_SRACE,1);
   const ScriptNum home_unit=script_eq(unit_race,N(script_HOMERACE(g,ARG(W))));
   if(IF_TRUE(script_OR(no_city,script_AND(foreign_city,home_unit)))){

@@ -69,8 +69,10 @@
 //     city 2, on the combat square (casterCombatCity): the strategic defender's, not its owner's
 //     fortress (no wizard's `FortressCity` is stated), of population 1000, the least
 //     `CentralStructure` does not read as an outpost's, with City Walls where City walls is not
-//     None, and the city enchantments the globals state, each held by its owner. Its race is not
-//     stated: no ported routine reads it. The units are on its square, the strategic attacker's
+//     None, and the city enchantments the globals state, each held by its owner, or by the
+//     strategic attacker for one it casts on the city (Gospel of Evangelism). In Warlord its race
+//     and its unrest are the globals' City race and City unrest; in CoM2 they are not stated: no
+//     ported routine reads them. The units are on its square, the strategic attacker's
 //     unit having moved onto it (CLAUDE.md, *Rulings*: a city combat is the strategic attacker's
 //     overland move into the city). Damaged walls are stated once the combat has started
 //     (native/caster/prepare.c);
@@ -107,7 +109,8 @@
 //     Summoned marked or not (casterCardSummon; user, 2026-10-28);
 //   - the debug sight of hidden units, `DebugInvis`, is off, as startup leaves it;
 //   - no wizard has researched a spell or holds `Custom` data but those its card's controls state,
-//     and no game option is on but those the globals state (casterGameOptions);
+//     and no game option is on but those the globals state (casterGameOptions); in Warlord the
+//     card's side's wizard's home race is its Home race control's, and no other wizard's is stated;
 //   - in Warlord the master variables the ported scripts read are stated as the Rulings state them
 //     (native/caster/translate.c): `OVERLANDACTIVEPLAYER` the strategic attacker's player,
 //     `ETERNALNIGHTCOUNT` the number of players holding Eternal Night, and `TACTICALCOMBAT` 0, as
@@ -117,11 +120,11 @@
 'use strict';
 
 // The panel kinds whose marked control states engine state the translation makes rather than
-// a cast (`control_tables.js`): the card's side's wizard's global enchantments, retorts, data and
-// research, a global its wizard holds that the other card's units also read, the off-card units'
-// received contributions, and the off-card Wind Walking ally.
+// a cast (`control_tables.js`): the card's side's wizard's global enchantments, retorts, data,
+// research and home race, a global its wizard holds that the other card's units also read, the
+// off-card units' received contributions, and the off-card Wind Walking ally.
 const CASTER_STATED_KINDS = Object.freeze(['wizardGlobal', 'retort', 'wizardData', 'research',
-  'perSide', 'receivedBonus', 'ally']);
+  'homeRace', 'perSide', 'receivedBonus', 'ally']);
 // The received rows' fields, in CasterPreparation's `received` order.
 const CASTER_RECEIVED_FIELDS = Object.freeze(['holy_bonus', 'resistance_to_all']);
 // The globals' holder counts: each field, the `GlobalEnchantments` index it states (MASTER.CAS's
@@ -148,6 +151,9 @@ const CASTER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ wallOfFire: 1, cloudOfSh
   flyingFortress: 9,
   spellWardNature: 10, spellWardSorcery: 11, spellWardChaos: 12, spellWardLife: 13,
   spellWardDeath: 14, heavenlyLight: 22, wallOfDarkness: 24 });
+// The city enchantment each city global states that the strategic attacker holds, by MASTER.CAS's
+// index: `CEGospelOfEvangelism`.
+const CASTER_ATTACKER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ gospelOfEvangelism: 38 });
 
 // Each Caster version's own data, from its own file set (one executable serves both): its INI
 // tables and loaded globals (`ini_<v>.js`) and its unit templates (`unit_types_<v>.js`), build
@@ -548,7 +554,18 @@ function casterTranslateCard(state, version, side) {
   const wizardData = new Array(100).fill(0);
   const received = [0, 0];
   let allyWindWalking = false;
+  let homeRace = 0;
   for (const row of controlTable(version).panel.values()) {
+    if (row.kind === 'homeRace') {
+      const def = casterAbilityUiDef(row.key);
+      const value = state.abilities[row.key];
+      if (!def || !def.options.some(([option]) => option === value)) {
+        throw new Error(`Preparation: side ${side} ${row.label} is ${JSON.stringify(value)}, `
+          + 'which its control does not offer.');
+      }
+      homeRace = Number(value);
+      continue;
+    }
     if (row.kind === 'ally') {
       if (typeof state.abilities[row.key] !== 'boolean') {
         throw new Error(`Preparation: side ${side} ${row.label} is `
@@ -594,7 +611,7 @@ function casterTranslateCard(state, version, side) {
     ...casterCombatCity(null),
     city_position: CASTER_CITY_POSITIONS.indexOf(state.cityPosition), node_aura: 0,
     ...casterRequestSource(requests), research, wizard_data: wizardData,
-    options: new Array(100).fill(0),
+    options: new Array(100).fill(0), home_race: homeRace,
   }, requests, refusals };
 }
 
@@ -974,13 +991,19 @@ function casterStrategicDefender(globals) {
 }
 
 // CasterPreparation's combat city members (conventions): none where `globals` is null, else the
-// city the globals state, with its City walls and the city enchantments its globals mark
-// (CASTER_CITY_ENCHANTMENT_GLOBALS). It is the strategic defender's (`strategic_defender`).
+// city the globals state, with its City walls, the city enchantments its globals mark
+// (CASTER_CITY_ENCHANTMENT_GLOBALS, and those the strategic attacker holds,
+// CASTER_ATTACKER_CITY_ENCHANTMENT_GLOBALS) and, where the version offers them, its race and its
+// unrest. It is the strategic defender's (`strategic_defender`).
 function casterCombatCity(globals) {
   const enchantments = new Array(CASTER_CITY_ENCHANTMENTS).fill(0);
+  const attackerEnchantments = new Array(CASTER_CITY_ENCHANTMENTS).fill(0);
   if (!globals) {
     return { combat_city: false, city_walls: 0,
-      combat_city_enchantment_count: 0, combat_city_enchantments: enchantments };
+      combat_city_enchantment_count: 0, combat_city_enchantments: enchantments,
+      combat_city_attacker_enchantment_count: 0,
+      combat_city_attacker_enchantments: attackerEnchantments,
+      combat_city_race: 0, combat_city_unrest: 0 };
   }
   const walls = CASTER_CITY_WALLS.indexOf(globals.cityWalls);
   if (walls < 0) {
@@ -995,8 +1018,42 @@ function casterCombatCity(globals) {
     return globals[field];
   });
   marked.forEach((field, k) => { enchantments[k] = CASTER_CITY_ENCHANTMENT_GLOBALS[field]; });
+  const rows = controlTable(globals.version).globals;
+  const offered = field => rows.has(field) && rows.get(field).kind === 'global';
+  const attackers = Object.keys(CASTER_ATTACKER_CITY_ENCHANTMENT_GLOBALS).filter(field => {
+    if (!offered(field)) return false;
+    if (typeof globals[field] !== 'boolean') {
+      throw new Error(`Preparation: global ${field} is ${JSON.stringify(globals[field])}, not a `
+        + 'boolean.');
+    }
+    return globals[field];
+  });
+  attackers.forEach((field, k) => {
+    attackerEnchantments[k] = CASTER_ATTACKER_CITY_ENCHANTMENT_GLOBALS[field];
+  });
+  let race = 0;
+  let unrest = 0;
+  if (offered('cityRace')) {
+    const option = globalField('cityRace').options.find(([value]) => value === globals.cityRace);
+    if (!option) {
+      throw new Error(`Preparation: City race ${JSON.stringify(globals.cityRace)} is none of the `
+        + 'races its control offers.');
+    }
+    race = Number(option[0]);
+  }
+  if (offered('cityUnrest')) {
+    unrest = numberControlEntry(fieldNumberRange(globalField('cityUnrest'), globals.version),
+      globals.cityUnrest);
+    if (unrest === null) {
+      throw new Error(`Preparation: City unrest ${JSON.stringify(globals.cityUnrest)} is outside `
+        + 'its integer range.');
+    }
+  }
   return { combat_city: true, city_walls: walls,
-    combat_city_enchantment_count: marked.length, combat_city_enchantments: enchantments };
+    combat_city_enchantment_count: marked.length, combat_city_enchantments: enchantments,
+    combat_city_attacker_enchantment_count: attackers.length,
+    combat_city_attacker_enchantments: attackerEnchantments,
+    combat_city_race: race, combat_city_unrest: unrest };
 }
 
 // Whether the card `state` has Sailing: a roster card's Sailing is its template row's, and a

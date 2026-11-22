@@ -44,7 +44,8 @@ const MATRIX_GATE_SITE_COUNT = 3;
 const GATED_GLOBAL_FIELDS = ['trueLight', 'poxHost', 'heavenlyLight', 'cloudOfShadow',
   'chaosSurgeHeld', 'eternalNightHeld', 'flyingFortress', 'badMoon', 'natureConjunction',
   'goodMoon', 'defenderBlur', 'rulerOfUnderworldOther', 'spellWardNature', 'spellWardSorcery', 'spellWardChaos', 'spellWardLife', 'spellWardDeath', 'uphillBattle',
-  'godsPlayDicesOption', 'disheartenProphecy', 'hillfort', 'fortification', 'baray', 'hiveNetwork'];
+  'godsPlayDicesOption', 'disheartenProphecy', 'hillfort', 'fortification', 'baray', 'hiveNetwork',
+  'gospelOfEvangelism'];
 
 // An active value for each control type, so a gated def has something to be cleared *from*.
 function activeValueFor(def) {
@@ -89,6 +90,7 @@ function globalsWithEveryEnchantmentOn(version) {
     hurricaneHolders: '2', poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
     strategicDefender: 'a', heavenlyLight: true, uphillBattle: true, godsPlayDicesOption: true,
     disheartenProphecy: true, hillfort: true, fortification: true, baray: true, hiveNetwork: true,
+    gospelOfEvangelism: true, cityRace: '8', cityUnrest: '-3',
     cloudOfShadow: true, flyingFortress: true, eternalNightOthers: '2', badMoon: true,
     natureConjunction: true, spellWardNature: true, spellWardSorcery: true, spellWardChaos: true,
     spellWardLife: true, spellWardDeath: true, goodMoon: true, defenderBlur: true,
@@ -321,6 +323,11 @@ function runVersionGateDivergenceChecks(ctx) {
     assertEqual(gated.hurricaneHolders,
       globalEnchantmentAllowedForVersion('hurricaneHolders', version) ? '2' : '0',
       `the Hurricane holder count survives exactly where the version has it (${version})`);
+    assertEqual(gated.cityRace, globalEnchantmentAllowedForVersion('cityRace', version) ? '8' : '0',
+      `the City race survives exactly where the version has it (${version})`);
+    assertEqual(gated.cityUnrest,
+      globalEnchantmentAllowedForVersion('cityUnrest', version) ? '-3' : '0',
+      `the City unrest survives exactly where the version has it (${version})`);
     assertEqual(gated.strategicDefender,
       globalEnchantmentAllowedForVersion('strategicDefender', version) ? 'a' : 'b',
       `the Overland defender survives exactly where the version has it (${version})`);

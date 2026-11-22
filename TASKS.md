@@ -27,7 +27,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F465.a.2** | The inputs Warlord `UnitCalcPre.CAS`'s ported blocks read that no control states: home race, Lord Liberator, Gospel of Evangelism. Category: faithfulness. |
+| 1 | **F465.a.2** | Lord Liberator's inputs, once the user decides how its cross-card reads are stated. Category: faithfulness. |
 | 2 | **F465.b.1** | Warlord `UnitCalc.CAS` lines 1–104, 157–360, 438–673 and 1215–1294 ported. Category: faithfulness. |
 | 3 | **F465.b.2** | Warlord `UnitCalc.CAS` lines 674–1214 ported. Category: faithfulness. |
 | 4 | **F465.b.3** | Warlord `UnitCalc.CAS` lines 1295–1659 ported. Category: faithfulness. |
@@ -93,14 +93,15 @@ are not ported. Out of scope with them: the Arcane Ward
 `EncIronSkin` grant (`UnitCalcPre.CAS`:455-459, a hero ability) and item powers 83, 74 and 55
 (`!NOSACRED!`, hero equipment) (F295).
 
-**F465.a.2 — the inputs `UnitCalcPre.CAS`'s ported blocks read.** Its non-hero path is ported
-(`native/caster/scripts_warlord.c`); `HOMERACE`, `GETCITYDATA`, `MAXCITY` and the combat city's
-`CITYRACE` are support gaps until these inputs exist. Items:
-- Add the inputs Lord Liberator and Gospel of Evangelism read (the strategic attacker's research
-  331, the combat city's race and unrest, the attacker's home race and whether it owns a city of
-  that race; Gospel's city enchantment 38) and a per-card home race (`HOMERACE`), as the scripts
-  define them (user, 2026-11-21; `Reference docs/Warlord control set.md`, section 2).
-- Then port the rows that reach them: Blood and Iron, the Guardian retort and Lord Protector.
+**F465.a.2 — Lord Liberator's inputs.** `UnitCalcPre.CAS!NOTGOSPEL!` (ported,
+`native/caster/scripts_warlord.c`) acts on the strategic defender's units and reads the strategic
+attacker's research 331 (`SPELLSTATE(A,SLordLiberator)`), its home race (`HOMERACE(A)`) and
+whether it owns another city of the combat city's race (`MAXCITY`, `CITYOWNER`, `CITYRACE`). In
+the defender's preparation the attacker is the other card's wizard, whose research and home race
+are no input of that preparation, so no control states Lord Liberator yet and the block is not
+reached. Needs the user's decision how the attacker's research and home race reach the defender's
+preparation (a fixed setting decided before either preparation, or a globals control); then add
+the inputs and make `MAXCITY` and the other city's `CITYOWNER`/`CITYRACE` answer them.
 
 **F465.b.1 — `UnitCalc.CAS` 1–104, 157–360, 438–673 and 1215–1294.** The non-hero effects shared
 by overland and combat, and the combat enchantment effects up to Tactician and Sacred Ancient.

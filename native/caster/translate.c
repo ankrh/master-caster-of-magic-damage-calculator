@@ -149,9 +149,11 @@ static int64_t tile_unit(const CasterEngineState *g,int64_t p,int64_t x,int64_t 
 
 // The combat city, `Cities[2]`, on the combat square (CLAUDE.md, *Rulings*: a city combat; the
 // conventions in Calculator/caster_translate.js): the strategic defender's, with City Walls where
-// the globals state walls, and each enchantment the globals state held by its owner. Its race is
-// no input yet and is not stated: a script's read of it is a support gap (script_CITYRACE,
-// native/caster/scripts.c). Damaged walls are stated after the combat
+// the globals state walls, and each enchantment the globals state held by its owner or, for one
+// the strategic attacker casts on the city, by the attacker. In Warlord its race and its unrest
+// (`Custom[CDUNREST]`, which `EcoUnrest.CAS` stores) are the globals'; in CoM2 no control states
+// them, and they are not stated: a script's read of either is a support gap (script_CITYRACE,
+// script_GETCITYDATA, native/caster/scripts.c). Damaged walls are stated after the combat
 // starts (prepare_combat, native/caster/prepare.c).
 static void state_combat_city(CasterEngineState *g,const CasterPreparation *in){
   Rec_Cities *c=&g->Cities[1];
@@ -175,6 +177,22 @@ static void state_combat_city(CasterEngineState *g,const CasterPreparation *in){
     PUT_STATED_AT(c,Enchantments,e-1,in->strategic_defender,CAUSE_GLOBALS,
       "globals:the city's enchantments");
   }
+  if(in->combat_city_attacker_enchantment_count>CASTER_CITY_ENCHANTMENTS)
+    HALT("The preparation input's combat city enchantments overrun.");
+  for(int k=0;k<in->combat_city_attacker_enchantment_count;k++){
+    const int e=in->combat_city_attacker_enchantments[k];
+    if(e<1||e>CASTER_CITY_ENCHANTMENTS)HALT("The preparation input names no city enchantment.");
+    PUT_STATED_AT(c,Enchantments,e-1,1-in->strategic_defender,CAUSE_GLOBALS,
+      "globals:the strategic attacker's enchantment of the city");
+  }
+#if BUILD == WARLORD
+  PUT_STATED(c,Race,in->combat_city_race,CAUSE_GLOBALS,"globals:City race");
+  PUT_STATED_AT(c,Custom,CAS_CDUNREST-1,in->combat_city_unrest,CAUSE_GLOBALS,"globals:City unrest");
+#else
+  if(in->combat_city_race||in->combat_city_unrest)
+    HALT("The preparation input states a combat city's race or unrest, which no CoM2 control "
+      "states.");
+#endif
 }
 
 // The engine state the card's preparation starts from: every record zeroed, then the statements
@@ -274,6 +292,14 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // 0 (CLAUDE.md, *Rulings*).
   PUT_STATED(&g->Master,TACTICALCOMBAT,0,CAUSE_RULING,
     "ruling:the last combat or the game's load left TACTICALCOMBAT 0");
+  // The card's side's wizard's home race, `StartingRace`, which `HOMERACE` reads; the other card's
+  // wizard's is no input of this card's preparation (script_HOMERACE, native/caster/scripts.c).
+  PUT_STATED(&g->Wizards[in->card],StartingRace,in->home_race,CAUSE_CARD,
+    CARD_SOURCE(in->card,"Home race"));
+  g->home_race_player=(int8_t)in->card;
+#else
+  if(in->home_race)HALT("The preparation input states a home race, which no CoM2 control states.");
+  g->home_race_player=-1;
 #endif
   // The events under way: `GD.Events[k].startturn`, the turn the event began, which the
   // recalculation reads only as nonzero ($005A2741, $005A2863, $005A2BBB) and `DamageSpell` only
