@@ -134,6 +134,9 @@ static int64_t tile_unit(const CasterEngineState *g,int64_t p,int64_t x,int64_t 
 // MASTER.CAS's `LTOCean` and `LTGrassland`.
 #define LAND_TYPE_OCEAN 0
 #define LAND_TYPE_GRASSLAND 4
+// The combat-map kinds of square (MASTER.CAS `CT…`) 1..12, a bit per kind: CasterEngineState's
+// `city_square_kinds` before any rewrite runs.
+#define CITY_SQUARE_ANY_KIND 0x1FFEu
 
 // A source naming the card `card` (0 for a, 1 for b): `card a:<rest>` or `card b:<rest>`.
 #define CARD_SOURCE(card,rest) ((card)?"card b:" rest:"card a:" rest)
@@ -184,6 +187,17 @@ static void state_combat_city(CasterEngineState *g,const CasterPreparation *in){
     if(e<1||e>CASTER_CITY_ENCHANTMENTS)HALT("The preparation input names no city enchantment.");
     PUT_STATED_AT(c,Enchantments,e-1,1-in->strategic_defender,CAUSE_GLOBALS,
       "globals:the strategic attacker's enchantment of the city");
+  }
+  if(in->combat_city_building_count>CASTER_CITY_BUILDINGS)
+    HALT("The preparation input's combat city buildings overrun.");
+#if BUILD != WARLORD
+  if(in->combat_city_building_count)
+    HALT("The preparation input states a combat city building, which no CoM2 control states.");
+#endif
+  for(int k=0;k<in->combat_city_building_count;k++){
+    const int b=in->combat_city_buildings[k];
+    if(b<1||b>CASTER_CITY_BUILDINGS)HALT("The preparation input names no building of the city.");
+    PUT_STATED_AT(c,Buildings,b-1,1,CAUSE_GLOBALS,"globals:the city's buildings");
   }
 #if BUILD == WARLORD
   PUT_STATED(c,Race,in->combat_city_race,CAUSE_GLOBALS,"globals:City race");
@@ -296,6 +310,18 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // states Ice Age, so it is 0 (CLAUDE.md, *Rulings*: a count of an enchantment no control states).
   PUT_STATED(&g->Master,ICEAGECOUNT,0,CAUSE_RULING,
     "ruling:no control states an Ice Age holder");
+  // `COMBATTURN`, `SNEAKATTACK` and the combat-map switches, which `EnterCombat.CAS` stores (not
+  // ported) and `CombatEndTurn.CAS` advances (not ported), as the last combat or the game's load
+  // left them: 0 (CLAUDE.md, *Rulings*; `EndofCombat.CAS~"MASTERVARSET COMBATTURN = 0;"`).
+#define STATE_MASTER_ZERO(name) PUT_STATED(&g->Master,name,0,CAUSE_RULING,     "ruling:the last combat or the game's load left " #name " 0")
+  STATE_MASTER_ZERO(COMBATTURN);STATE_MASTER_ZERO(SNEAKATTACK);
+  STATE_MASTER_ZERO(ROCKYHILLCOMBAT);STATE_MASTER_ZERO(SWAMPYRIVERCOMBAT);
+  STATE_MASTER_ZERO(WETGRASSLANDCOMBAT);STATE_MASTER_ZERO(WETFORESTCOMBAT);
+  STATE_MASTER_ZERO(ICYSEACOMBAT);STATE_MASTER_ZERO(ICYMOUNTAINCOMBAT);
+  STATE_MASTER_ZERO(GREENVOLCANOCOMBAT);STATE_MASTER_ZERO(DEADLYVOLCANOCOMBAT);
+  STATE_MASTER_ZERO(WINTERFOREST);STATE_MASTER_ZERO(CORRUPTTILECOMBAT);
+  STATE_MASTER_ZERO(MOATCOMBAT);STATE_MASTER_ZERO(HILLFORTCOMBAT);STATE_MASTER_ZERO(BARAYCOMBAT);
+#undef STATE_MASTER_ZERO
   // The card's side's wizard's home race, `StartingRace`, which `HOMERACE` reads; the other card's
   // wizard's is no input of this card's preparation (script_HOMERACE, native/caster/scripts.c).
   PUT_STATED(&g->Wizards[in->card],StartingRace,in->home_race,CAUSE_CARD,
@@ -336,8 +362,44 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   if(in->node_aura>3)HALT("The preparation input states a node aura outside 0..3.");
   if(in->node_aura)PUT_STATED(&g->NodeAuraOn[0],value,in->node_aura,CAUSE_GLOBALS,
     "globals:Node aura");
+#if BUILD == WARLORD
+  // In Warlord the terrain is stated (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): the
+  // combat tile's land type and corruption, the climate, whether the combat map is a sea map,
+  // whose squares (1, 11) and (1, 12) are then sea, and the kind of the card's unit's square,
+  // which the scripts read as its square at every recalculation (script_unit_square,
+  // native/caster/scripts_warlord.c). The rest of the combat map is not stated: no other square is
+  // read (GenerateCombatTerrain, native/caster/combat_start.c). The tile is water exactly where
+  // its land type is one of the four below Grassland (`LTGrassland`), as the translation states.
+  if(in->combat_terrain<0||in->combat_terrain>16)HALT("The preparation input names no land type.");
+  if(in->water!=(in->combat_terrain<CAS_LTGRASSLAND))
+    HALT("The preparation input's water disagrees with its combat tile's land type.");
+  PUT_STATED(&g->Map[0],LandType,in->combat_terrain,CAUSE_GLOBALS,"globals:Combat tile");
+  if(in->combat_corrupted)
+    PUT_STATED(&g->Map[0],Corruption,1,CAUSE_GLOBALS,"globals:Combat tile corrupted");
+  if(in->climate<1||in->climate>5)HALT("The preparation input names no climate.");
+  PUT_STATED(&g->GD,Climate,in->climate,CAUSE_GLOBALS,"globals:Climate");
+  if(in->sea_map){
+    // `CD.Terrain[x][y]` is element (x-1)*29 + (y-1) (terrain_index, combat_start.c).
+    PUT_STATED_AT(&g->CD,Terrain,(1-1)*29+(11-1),CAS_CTSEA,CAUSE_GLOBALS,"globals:Sea map");
+    PUT_STATED_AT(&g->CD,Terrain,(1-1)*29+(12-1),CAS_CTSEA,CAUSE_GLOBALS,"globals:Sea map");
+  }
+  if(in->square_kind<1||in->square_kind>12||in->square_kind==CAS_CTCENTER)
+    HALT("The preparation input names no kind of square the card can state.");
+  for(int k=0;k<2;k++)g->square_kind[k]=0;
+  g->square_kind[in->card]=in->square_kind;
+  // Every kind of square can stand on each square of the combat city before the combat-map
+  // rewrites run (UnitCalc_CAS, native/caster/scripts_warlord.c).
+  for(int k=0;k<16;k++)g->city_square_kinds[k]=CITY_SQUARE_ANY_KIND;
+  g->terrain_refusal=0;
+#else
   PUT_STATED(&g->Map[0],LandType,in->water?LAND_TYPE_OCEAN:LAND_TYPE_GRASSLAND,CAUSE_RULING,
     in->water?"ruling:a card's Sailing states water":"ruling:the terrain selects no special rule");
+  if(in->combat_terrain!=-1||in->combat_corrupted||in->climate||in->sea_map||in->square_kind)
+    HALT("The preparation input states Warlord's terrain, which no CoM2 control states.");
+  for(int k=0;k<2;k++)g->square_kind[k]=0;
+  for(int k=0;k<16;k++)g->city_square_kinds[k]=0;
+  g->terrain_refusal=0;
+#endif
   if(in->combat_city&&in->water)HALT("The preparation input states a combat city on water.");
   for(int k=0;k<2;k++)g->city_position[k]=0;
   if(in->combat_city){

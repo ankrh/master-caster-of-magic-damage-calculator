@@ -324,8 +324,8 @@ function cardHeaderLines(types, { cardMetrics, cardPhases, cardRiders, cardIndex
 // The Caster header's own lines, from CASTER_NATIVE_DECLARATIONS (`tables`).
 function casterHeaderLines(types, tables, builds) {
   const { recordFamilies, recordStructs, recordFields, writeCauses, unitTemplates, vars,
-    scriptConstants, limits, requestOutcomes, preparationStructs, cardMetrics, cardPhases,
-    cardRiders, cardIndex, card, matrixIndex, matrixCell } = tables;
+    scriptConstants, limits, requestOutcomes, terrainRefusals, preparationStructs, cardMetrics,
+    cardPhases, cardRiders, cardIndex, card, matrixIndex, matrixCell } = tables;
   const out = recordHeaderLines(types, { recordFamilies, recordStructs, recordFields,
     writeCauses }, builds, 'CASTER_NATIVE', () => {});
   // The unit templates of each build, each row's entries in order, and where each row's start.
@@ -367,6 +367,9 @@ function casterHeaderLines(types, tables, builds) {
     ...Object.entries(limits).map(([name, value]) => constantLine(name, value, false)));
   out.push('', "// Each request's outcome (CASTER_NATIVE_DECLARATIONS.requestOutcomes), numbered from 0.",
     ...requestOutcomes.map((name, k) => constantLine(`REQUEST_OUTCOME_${name}`, k, false)));
+  out.push('', '// Each Warlord combat-map rewrite that can refuse a stated square',
+    '// (CASTER_NATIVE_DECLARATIONS.terrainRefusals), numbered from 1.',
+    ...terrainRefusals.map((name, k) => constantLine(`TERRAIN_REFUSAL_${name}`, k + 1, false)));
   out.push('', '// The tile, the preparation input and the engine state',
     '// (CASTER_NATIVE_PREPARATION_STRUCTS).');
   for (const struct of preparationStructs) out.push(...structLines(types, struct));

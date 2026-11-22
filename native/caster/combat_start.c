@@ -203,9 +203,14 @@ static int IsRiverTile(const CasterEngineState *g,int64_t p,int64_t x,int64_t y)
 // ($0053FD4D, $0053FD97, $005FD133) leave the caller's generator as they found it, and the arms
 // ported draw nothing. Its clears of the `Ismud`, `Road`, `River`, `Rivertiletype`, `RoadFlowX` and
 // `RoadFlowY` grids ($00540895..$005409D6) are not made: no ported routine reads them. The arms of
-// the land types the translation does not state halt.
+// the land types the translation does not state halt. In Warlord the combat map is stated
+// instead (CLAUDE.md, *Rulings*: the Warlord terrain Ruling; native/caster/translate.c): the
+// routine's fill, walks and islands are not made.
 static void GenerateCombatTerrain(CasterEngineState *g){
   ROUTINE();
+#if BUILD == WARLORD
+  return;
+#endif
   Rec_CD *cd=&g->CD;
   const int64_t P=g->Vars.CombatPlane,X=g->Vars.CombatX,Y=g->Vars.CombatY;
   // `c := cityontile(...)` ($0053FD45) is read only by the road walk's start.

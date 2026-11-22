@@ -79,7 +79,13 @@
 //     held by its owner, Gospel of Evangelism by the strategic attacker. `GD.Difficulty`, which the port does not state, is 1 (as
 //     tools/caster_attack_compare.js states it);
 //   - with no city, either card's Sailing makes the combat tile Ocean (land type 0), else it is
-//     Grassland (the oracle's default);
+//     Grassland (the oracle's default). In Warlord the combat tile's land type is the globals'
+//     Combat tile terrain, `GD.Climate` their Climate, the city's buildings beside its walls their
+//     Moats, Hive Network, Baray and Hillfort (MASTER.CAS `B…` ids), and the combat map, after
+//     combat entry, holds the card's Combat square on both starting squares, (9, 12) and
+//     (15, 12), and sea (2) on (1, 11) and (1, 12) exactly on a stated Sea map, else grass (1)
+//     (the Warlord terrain Ruling; the oracle's "terrain"). A corrupted combat tile is skipped:
+//     the oracle states no corruption;
 //   - the globals' Node aura is `NodeAuraOn` on the combat tile (the oracle's "node_auras"), 1
 //     Nature, 2 Sorcery, 3 Chaos (user, 2026-11-04: every participant reads the combat tile's);
 //   - a marked request is a cast of its row's spell, in the request list's order: its stage is
@@ -149,12 +155,10 @@ const VERSION_DATA = {
 // (tools/caster_oracle.py, *Warlord scripts*): `UnitCalcPre.CAS`'s non-hero path, without its
 // hero part and the span a hero in the combat enters, whose `IF` line the cut keeps for its jump
 // past the span; `UnitCalc.CAS` to `!NOTICEAGE!`, likewise without its hero part and the span a
-// hero in the combat enters, and without the first-turn and combat-map span from
-// `!NOTSACREDANCIENT!` to `!ENDOFTACTICALCOMBAT!`, which the port halts on and which only a
-// tactical combat reaches; and every other script on a bare card's preparation empty
+// hero in the combat enters; and every other script on a bare card's preparation empty
 // (native/caster/scripts_warlord.c). A row that ports labels states them here.
 const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': { keep: [[1, 81], [829, 1385], [1475, 1915]] },
-  'UnitCalc.CAS': { keep: [[1, 108], [157, 364], [438, 674], [1210, 1295]] },
+  'UnitCalc.CAS': { keep: [[1, 108], [157, 364], [438, 1295]] },
   'EnterCombat.CAS': 'empty', 'CombatEndTurn.CAS': 'empty' };
 let VERSION = COM2;
 const ORACLE = path.join(__dirname, 'caster_preparation_oracle.py');
@@ -209,6 +213,14 @@ const CITY_ENCHANTMENTS = { wallOfFire: 1, cloudOfShadow: 7, flyingFortress: 9,
 // The `CE…` city enchantments the globals state as the strategic attacker's: Warlord's
 // `CEGospelOfEvangelism`.
 const ATTACKER_CITY_ENCHANTMENTS = { gospelOfEvangelism: 38 };
+// The `B…` city buildings the globals state beside the walls: Warlord's Moats, Hive Network, Baray
+// and Hillfort.
+const CITY_BUILDINGS = { fortification: 41, hiveNetwork: 48, baray: 49, hillfort: 50 };
+// MASTER.CAS `CTGrass` and `CTSea`, and the combat map's starting squares of the defender's and
+// the attacker's first unit (`CombatUnitStartingPosition`).
+const CT_GRASS = 1;
+const CT_SEA = 2;
+const STARTING_SQUARES = ['9,12', '15,12'];
 // MASTER.CAS `CDUNREST`, the city's `Custom` element `EcoUnrest.CAS` stores its unrest in.
 const CD_UNREST = 11;
 // The node aura's `NodeAuraOn` value of each realm (F897.evidence.md, *Realm per value*).
@@ -593,7 +605,9 @@ function specOf(state, side) {
     // no compared field reads.
     const warlordCity = VERSION === WARLORD;
     spec.city = { owner: defender, race: warlordCity ? Number(g.cityRace) : 0, ...TILE,
-      buildings: g.cityWalls !== 'none' ? { [CITY_WALLS_BUILDING]: 1 } : {},
+      buildings: { ...(g.cityWalls !== 'none' ? { [CITY_WALLS_BUILDING]: 1 } : {}),
+        ...(warlordCity ? Object.fromEntries(Object.keys(CITY_BUILDINGS).filter(key => g[key])
+          .map(key => [CITY_BUILDINGS[key], 1])) : {}) },
       enchantments: Object.fromEntries([
         ...enchantments.map(key => [CITY_ENCHANTMENTS[key], defender]),
         ...attackerEnchantments.map(key => [ATTACKER_CITY_ENCHANTMENTS[key], 1 - defender])]),
@@ -604,9 +618,18 @@ function specOf(state, side) {
       combat.wall_states = Object.fromEntries(Array.from({ length: WALL_SEGMENTS },
         (_, k) => [k + 1, DAMAGED_WALL]));
     }
-  } else if (mine.sails || (!theirs.skip && theirs.sails)) {
+  } else if (VERSION !== WARLORD && (mine.sails || (!theirs.skip && theirs.sails))) {
     spec.tiles = [{ ...TILE, land_type: 0 }];
     water = true;
+  }
+  if (VERSION === WARLORD) {
+    if (g.combatCorrupted) return { skip: 'a corrupted combat tile' };
+    spec.tiles = [{ ...TILE, land_type: Number(g.combatTerrain) }];
+    water = Number(g.combatTerrain) < 4;
+    game.Climate = Number(g.climate);
+    const fixed = g.seaMap ? CT_SEA : CT_GRASS;
+    combat.terrain = { '1,11': fixed, '1,12': fixed,
+      ...Object.fromEntries(STARTING_SQUARES.map(sq => [sq, Number(state[side].abilities.combatSquare)])) };
   }
   if (mine.section) spec.units_ini = { [mine.section.row]: mine.section.keys };
   if (mine.city) spec.build_city = mine.city;

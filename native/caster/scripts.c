@@ -435,11 +435,21 @@ static int64_t script_UNITONTILE(CasterEngineState *g,int64_t p,int64_t x,int64_
 // t − 2; 5 and 6 whether its `Corruption` on plane t − 4 is nonzero; any value outside 0..8,
 // 100..104 and 110..114, t itself. The arm checks no coordinate. `Volcanoowner` (t 7, 8) and the
 // tile's `Custom` bytes (t 100..114) are not in the records.
+// In Warlord the combat map is stated (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): a
+// script reads the squares (1, 11) and (1, 12), sea exactly on a stated sea map, and its unit's own
+// square (script_unit_square, native/caster/scripts_warlord.c); no other square is read.
 static int64_t script_GETTERRAIN(CasterEngineState *g,int64_t x,int64_t y,int64_t t){
   switch(t){
     case 0:{
       const int64_t offset=116*x+4*y+0x2B0;                     // $00587F42..$00587F5C
-      if(offset>=0x328&&offset<0x328+4*29*29)return g->CD.Terrain[(offset-0x328)/4];
+      if(offset>=0x328&&offset<0x328+4*29*29){
+#if BUILD == WARLORD
+        if(x!=1||(y!=11&&y!=12))
+          NOT_PORTED_VALUE("GETTERRAIN's read of the combat map's square (%d, ...), which the "
+            "terrain Ruling does not state",x);
+#endif
+        return g->CD.Terrain[(offset-0x328)/4];
+      }
       if(offset>=0&&offset<0x320)return g->CD.CombatEnchantments[offset/4];
       NOT_PORTED_VALUE("GETTERRAIN's read of CD + %d, outside CD.Terrain and "
         "CD.CombatEnchantments",offset);
@@ -454,6 +464,21 @@ static int64_t script_GETTERRAIN(CasterEngineState *g,int64_t x,int64_t y,int64_
       return t;                                                 // $0058815F
   }
 }
+
+// `CLIMATE()` ($0058446F, F929 T3): `GD.Climate`, a byte.
+static int64_t script_CLIMATE(CasterEngineState *g){
+  return g->GD.Climate;                                         // $00584474
+}
+
+// `MASTERVARSET name = v` (`@Scripts@Run`'s arm for id 134, F854.3d.evidence.md T6): a master
+// variable MASTER.CAS defines is overwritten at level 0 (`SetNumVar`, $0058A7D4). The hand port
+// names the variable's `Master` field; `v` is the integer the expression's GetIntVal gives.
+static void Run_MASTERVARSET(CasterEngineState *g,int32_t field,int64_t v,int32_t cause){
+  ROUTINE();
+  if(v<INT32_MIN||v>INT32_MAX)HALT("MASTERVARSET: the value is not an Integer.");
+  record_put(&g->Master.head,field,RECORD_NO_INDEX,v,__func__,0x0058A7D4,0,cause);
+}
+#define MASTERVARSET(name,v,cause)   Run_MASTERVARSET(g,RECORD_FIELD(&g->Master,name),(v),(cause))
 
 // `GETENCHANTMENTFLAG(u, f, s)` ($00587A72), `GETOLENCHANTMENTFLAG(u, f, s)` ($00587B2E) and
 // `GETCOMBATENCHANTMENTFLAG(u, f, s)` ($00587BEA) (F926 T1-T3): whether the byte

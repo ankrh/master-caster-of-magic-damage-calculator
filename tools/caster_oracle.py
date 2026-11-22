@@ -107,7 +107,9 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      `Normalcombat` does not store `CD.Turn` 1 ($5BE6FF) halts. CONVENTION: each stated wall
      segment's state ("wall_states", `CD.Wallstate[i]`, i in 1..12, which `GenerateCombatCity`
      leaves 1 for an intact wall; 2 is a segment Wall Crusher, Disrupt or Cracks Call damaged) is
-     written after combat entry, as damage the walls took in the combat. The EnterCombat script is
+     written after combat entry, as damage the walls took in the combat; so is each stated square
+     of the combat map ("terrain", `CD.Terrain[x, y]` keyed "x,y", x and y in 1..29), the kinds
+     CLAUDE.md's Warlord terrain Ruling states over the map `GenerateCombatTerrain` made. The EnterCombat script is
      `MODDING.INI`'s `EnterCombat` (`[$70A260]^`, $6352D6..$6352FA); CoM2's is comment-only.
      CONVENTION, CLAUDE.md's Ruling that the battle is tactical combat: the script's own test of
      it, Warlord `EnterCombat.CAS~"MASTERVARSET TACTICALCOMBAT = TACTICALCOMBAT + 1"`, is taken as
@@ -394,6 +396,7 @@ CD_TURN = 0x44DC               # dword, := 1 by `Normalcombat` ($5BE6FF)
 CD_ATTACKERTURN = 0x44E4       # byte, flipped by `CombatEndTurn` ($5BBA1E)
 CD_END_PHASE = 0x4520          # dword `CombatEndPhase`, := 1 by `CombatEndTurn` ($5BCBE4)
 CD_WALLSTATE = layout.COMBATDATA_COMPILED['Wallstate']   # `Wallstate[1..12]`, dwords
+CD_TERRAIN = layout.COMBATDATA_COMPILED['Terrain']       # `Terrain[1..29, 1..29]`, dwords, x major
 WALL_SEGMENTS = 12
 # The fields the gates of the phases that would deal damage or heal read (`F459.10.evidence.md`).
 CD_HADES_ID = 0x4524
@@ -1208,6 +1211,15 @@ class Oracle:
             m.w32(self.g(P_COMBAT_STATE) + CD_WALLSTATE + (i - 1) * 4, num(v) & 0xFFFFFFFF)
         if walls:
             self.trace.append(f'CONVENTION CD.Wallstate {walls}')
+        terrain = c.get('terrain') or {}
+        for key, v in terrain.items():
+            x, y = (num(k) for k in key.split(','))
+            if not (1 <= x <= 29 and 1 <= y <= 29):
+                raise SystemExit(f'combat: terrain square {key} is outside 1..29')
+            m.w32(self.g(P_COMBAT_STATE) + CD_TERRAIN + ((x - 1) * 29 + (y - 1)) * 4,
+                  num(v) & 0xFFFFFFFF)
+        if terrain:
+            self.trace.append(f'CONVENTION CD.Terrain {terrain}')
         return passes
 
     def stated_combat_state(self, c, units, slots):

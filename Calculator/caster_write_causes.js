@@ -256,6 +256,10 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   { key: 'apotheosis', kind: 'change', label: 'Apotheosis' },
   { key: 'heavyUnit', kind: 'change', label: 'Too heavy to fly' },
   { key: 'iceAge', kind: 'change', label: 'Ice Age' },
+  { key: 'liftedShipDropped', kind: 'change', label: 'Lifted Ship dropped' },
+  { key: 'firstTurnSkipped', kind: 'change', label: 'First turn skipped' },
+  // `UnitCalc.CAS`'s clears of the combat-map switches `EnterCombat.CAS` raises.
+  { key: 'combatMap', kind: 'reset', label: 'Combat map' },
   // Translation-stated values.
   { key: 'card', kind: 'stated', label: 'Card' },
   { key: 'globals', kind: 'stated', label: 'Globals' },

@@ -40,7 +40,9 @@
 //   summon is placed on (`Spells.CombatSummonUnit.pas`); and `Master`, the `MASTER.CAS` master
 //   variables a ported script reads, each the integer its level-0 variable holds
 //   (`F854.3a.evidence.md` E5-E12): `OVERLANDACTIVEPLAYER`, `ETERNALNIGHTCOUNT`,
-//   `TACTICALCOMBAT` and `ICEAGECOUNT`. A field is
+//   `TACTICALCOMBAT`, `ICEAGECOUNT`, `COMBATTURN`, `SNEAKATTACK` and the combat-map switches
+//   `EnterCombat.CAS` raises and `UnitCalc.CAS` clears (`ROCKYHILLCOMBAT` to `BARAYCOMBAT`);
+//   `GD.Climate`, GD+`$4`, a byte, which `CLIMATE()` reads (`F929.evidence.md` T3). A field is
 //   named by its C identifier: the layout's member path with each `[k].` and
 //   `.` written `_k_` and `_` (`equip[1].it` is `equip_1_it`), and keeps the path as `path`.
 // - CASTER_NATIVE_RECORD_STRUCTS: one struct per family, Rec_<family>: its head (RecordHead) at
@@ -71,7 +73,8 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
       'banished', 'defeated', 'Diplomacy[0].Hostility', 'Diplomacy[1].Hostility',
       'Diplomacy[0].Treaty', 'Diplomacy[1].Treaty', 'Spells', 'Custom', 'StartingRace']),
     Map: from('MapTileT', ['LandType', 'Corruption', 'OreType', 'Road']),
-    GD: [global('Maxwizards', 0x3, 1, 'u'), global('Maxunits', 0x1AC1F18, 4, 's'),
+    GD: [global('Maxwizards', 0x3, 1, 'u'), global('Climate', 0x4, 1, 'u'),
+      global('Maxunits', 0x1AC1F18, 4, 's'),
       global('PlaneSizeX', 0x1AB7018, 2, 's', 2), global('PlaneSizeY', 0x1AB701C, 2, 's', 2),
       global('Events[2].startturn', 0xAF90AE0, 4, 's'),
       global('Events[3].startturn', 0xAF90AF0, 4, 's'),
@@ -98,7 +101,11 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
     Aura: [global('plane', 0x0, 4, 's'), global('x', 0x4, 4, 's'), global('y', 0x8, 4, 's'),
       global('kind', 0xC, 4, 's'), global('value', 0x10, 4, 's'), global('owner', 0x14, 4, 's')],
     Master: [global('OVERLANDACTIVEPLAYER', 0, 4, 's'), global('ETERNALNIGHTCOUNT', 0, 4, 's'),
-      global('TACTICALCOMBAT', 0, 4, 's'), global('ICEAGECOUNT', 0, 4, 's')],
+      global('TACTICALCOMBAT', 0, 4, 's'), global('ICEAGECOUNT', 0, 4, 's'),
+      ...['COMBATTURN', 'SNEAKATTACK', 'ROCKYHILLCOMBAT', 'SWAMPYRIVERCOMBAT',
+        'WETGRASSLANDCOMBAT', 'WETFORESTCOMBAT', 'ICYSEACOMBAT', 'ICYMOUNTAINCOMBAT',
+        'GREENVOLCANOCOMBAT', 'DEADLYVOLCANOCOMBAT', 'WINTERFOREST', 'CORRUPTTILECOMBAT',
+        'MOATCOMBAT', 'HILLFORTCOMBAT', 'BARAYCOMBAT'].map(name => global(name, 0, 4, 's'))],
   });
 })();
 // The C identifier of the layout member path `path`.
@@ -367,6 +374,9 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
     CAS_AFORESTER: 5, CAS_GEWINDMASTERY: 27, CAS_ENCFLIGHT: 27, CAS_ENCCOLOSSALSTRENGTH: 75,
     CAS_ACREATEUNDEAD: 42, CAS_ABLOODSUCKER: 43, CAS_ENCSHADOWSTRIKE: 78, CAS_ENCDESTINY: 57,
     CAS_ANOHEALING: 87, CAS_GEICEAGE: 51,
+    CAS_CTGRASS: 1, CAS_CTROCK: 6, CAS_CTDESERT: 9, CAS_CTCENTER: 11, CAS_CLIWET: 3,
+    CAS_LTGRASSLAND: 4, CAS_LTHILL: 5, CAS_LTDESERT: 8, CAS_LTFOREST: 12, CAS_LTCHAOSNODE: 13,
+    CAS_LTNATURENODE: 14,
   }),
 });
 for (const version of Object.keys(CASTER_VERSION_DATA)) {
@@ -475,6 +485,14 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   of the combat city's enchantments the strategic attacker holds
 //   (combat_city_attacker_enchantment_count of them). Warlord states them; CoM2 offers no control
 //   for them, and its preparation states none of them.
+// - combat_city_buildings: the buildings of the combat city the globals state beside its City
+//   Walls (combat_city_building_count of them), by MASTER.CAS `B…` id: Warlord's Moats, Hive
+//   Network, Baray and Hillfort.
+// - combat_terrain, combat_corrupted, climate, sea_map and square_kind: the terrain CLAUDE.md's
+//   Warlord terrain Ruling states. The combat tile's land type (`LT…`, 0..16) and whether it is
+//   corrupted, `GD.Climate` (`Cli…`, 1..5), whether the combat map is a sea map, and the kind of
+//   the card's unit's square on the tactical map (`CT…`, 1..12). CoM2 states none of them:
+//   combat_terrain -1, the others 0.
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
@@ -496,7 +514,13 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // which `InitIncombatStatus` reads (native/caster/combat_start.c); and `city_position`, each unit's
 // card's City position (unit u's at u-1), which the click reads (native/caster/click.c); and
 // `home_race_player`, the player whose `StartingRace` the translation states, the card's side's,
-// or -1 where it states none, which `HOMERACE` reads (native/caster/scripts.c).
+// or -1 where it states none, which `HOMERACE` reads (native/caster/scripts.c); and in Warlord
+// `square_kind`, the kind of square each unit's card states (unit u's at u-1, 0 where none), which
+// the scripts read as the unit's square (native/caster/scripts_warlord.c), `city_square_kinds`,
+// the kinds each of the combat city's sixteen squares (`InsideWallCoordinates`, by x then y) can
+// hold after the combat-map rewrites run so far, a bit per kind, and `terrain_refusal`, 0, or the
+// rewrite after which no square of the card's City position can hold its stated kind
+// (TERRAIN_REFUSAL_*, CASTER_TERRAIN_REFUSALS).
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
 const CASTER_STATED_TILES = 21;
@@ -511,6 +535,14 @@ const CASTER_REQUESTS = Math.max(...Object.values(CASTER_VERSION_DATA)
 // Combat Summoned Ruling refused: a spell that cannot be cast in combat, on a unit summoned during
 // the combat (CLAUDE.md, *Rulings*).
 const CASTER_REQUEST_OUTCOMES = Object.freeze(['NOT_RUN', 'STORED', 'REFUSED', 'RULED_OUT']);
+// The Warlord combat-map rewrites after which a card's stated square kind can stand on no square of
+// its City position (CasterEngineState's `terrain_refusal`, TERRAIN_REFUSAL_<name>, numbered from
+// 1; CLAUDE.md, *Rulings*: the Warlord terrain Ruling), by the `UnitCalc.CAS` label that ends
+// each: [name, label].
+const CASTER_TERRAIN_REFUSALS = Object.freeze([['WINTERHILL', 'NOTWINTERHILL'],
+  ['WINTERRIVER', 'NOTWINTERRIVER'], ['ICYSEA', 'NOTICYSEA'], ['ICYMOUNTAIN', 'NOTICYMOUNTAIN'],
+  ['GREENVOLCANO', 'NOTGREENVOLCANO'], ['DEADLYVOLCANO', 'NOTDEADLYVOLCANO'],
+  ['WINTERFOREST', 'NOTWINTERFOREST'], ['BARAY', 'NOBARAY']].map(Object.freeze));
 const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
   const at = (name, type, options = {}) => nativeField(name, type, { about: name, ...options });
   const flag = name => at(name, 'uint8', { encode: 'flag' });
@@ -575,6 +607,11 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('combat_city_attacker_enchantment_count', 'uint8', { max: CASTER_CITY_ENCHANTMENTS }),
     at('combat_city_attacker_enchantments', 'uint8', { count: CASTER_CITY_ENCHANTMENTS,
       max: CASTER_CITY_ENCHANTMENTS }),
+    at('combat_city_building_count', 'uint8', { max: CASTER_CITY_BUILDINGS }),
+    at('combat_city_buildings', 'uint8', { count: CASTER_CITY_BUILDINGS,
+      max: CASTER_CITY_BUILDINGS }),
+    at('combat_terrain', 'int8', { min: -1, max: 16 }), flag('combat_corrupted'),
+    at('climate', 'uint8', { max: 5 }), flag('sea_map'), at('square_kind', 'uint8', { max: 12 }),
   ] });
   const record = (name, family, about, count = null) => nativeStructMember(name,
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
@@ -618,6 +655,12 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       count: 2 }),
     nativeField('home_race_player', 'int8', {
       about: "the player whose home race the card states, -1 where it states none" }),
+    nativeField('square_kind', 'uint8', { about: "the kind of square each unit's card states",
+      count: 2 }),
+    nativeField('city_square_kinds', 'uint32', {
+      about: "the kinds each of the combat city's squares can hold, a bit per kind", count: 16 }),
+    nativeField('terrain_refusal', 'uint8', {
+      about: "the rewrite that leaves no square of the card's City position its stated kind" }),
   ] });
   return Object.freeze([section, tile, request, input, state]);
 })();
@@ -772,6 +815,7 @@ const CASTER_NATIVE_DECLARATIONS = Object.freeze({
   limits: Object.freeze({ CASTER_CITY_BUILDINGS, CASTER_CITY_ENCHANTMENTS, CASTER_STATED_TILES,
     CASTER_PLAYERS, CASTER_AURA_ENTRIES, CASTER_REQUESTS }),
   requestOutcomes: CASTER_REQUEST_OUTCOMES,
+  terrainRefusals: CASTER_TERRAIN_REFUSALS.map(([name]) => name),
   preparationStructs: CASTER_NATIVE_PREPARATION_STRUCTS,
   cardMetrics: CASTER_NATIVE_CARD_METRICS, cardPhases: CASTER_NATIVE_CARD_PHASES,
   cardRiders: CASTER_NATIVE_CARD_RIDERS.map(({ key }) => key),

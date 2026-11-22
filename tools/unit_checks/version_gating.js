@@ -90,7 +90,8 @@ function globalsWithEveryEnchantmentOn(version) {
     hurricaneHolders: '2', poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
     strategicDefender: 'a', heavenlyLight: true, uphillBattle: true, godsPlayDicesOption: true,
     disheartenProphecy: true, hillfort: true, fortification: true, baray: true, hiveNetwork: true,
-    gospelOfEvangelism: true, cityRace: '8', cityUnrest: '-3',
+    gospelOfEvangelism: true, cityRace: '8', cityUnrest: '-3', combatTerrain: '12',
+    combatCorrupted: true, combatMineral: '4', climate: '3', seaMap: true,
     cloudOfShadow: true, flyingFortress: true, eternalNightOthers: '2', badMoon: true,
     natureConjunction: true, spellWardNature: true, spellWardSorcery: true, spellWardChaos: true,
     spellWardLife: true, spellWardDeath: true, goodMoon: true, defenderBlur: true,
@@ -328,6 +329,11 @@ function runVersionGateDivergenceChecks(ctx) {
     assertEqual(gated.cityUnrest,
       globalEnchantmentAllowedForVersion('cityUnrest', version) ? '-3' : '0',
       `the City unrest survives exactly where the version has it (${version})`);
+    for (const [field, on, off] of [['combatTerrain', '12', '4'], ['combatMineral', '4', '0'],
+      ['climate', '3', '1']]) {
+      assertEqual(gated[field], globalEnchantmentAllowedForVersion(field, version) ? on : off,
+        `the ${field} select survives exactly where the version has it (${version})`);
+    }
     assertEqual(gated.strategicDefender,
       globalEnchantmentAllowedForVersion('strategicDefender', version) ? 'a' : 'b',
       `the Overland defender survives exactly where the version has it (${version})`);

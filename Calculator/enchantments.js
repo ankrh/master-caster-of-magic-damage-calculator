@@ -10,6 +10,26 @@
 const WARLORD_PLAYABLE_RACES = Object.freeze(Object.entries(WARLORD_INI['races.ini'])
   .filter(([, race]) => race.playable === '1').map(([id, race]) => Object.freeze([id, race.name])));
 
+// Warlord's terrain (CLAUDE.md, *Rulings*: the Warlord terrain Ruling), as select options
+// `[value, label]`, each value a MASTER.CAS id and the first option the default: the kinds of
+// square on the tactical map a card can state (`CT…`, all but `CTCenter`, which only a central
+// structure's square holds, and the trap kinds); the combat tile's land types (`LT…`); the
+// climates (`Cli…`); and the combat tile's minerals (`Ore…`, or none).
+const WARLORD_COMBAT_SQUARES = Object.freeze([['1', 'Grass'], ['2', 'Sea'], ['3', 'Forest'],
+  ['4', 'Ice'], ['5', 'Pine'], ['6', 'Rock'], ['7', 'Rock 2'], ['8', 'Mountain'], ['9', 'Desert'],
+  ['10', 'Swamp'], ['12', 'Floating']].map(Object.freeze));
+const WARLORD_LAND_TYPES = Object.freeze([['4', 'Grassland'], ['0', 'Ocean'], ['1', 'Shore'],
+  ['2', 'Lake'], ['3', 'River Mouth'], ['5', 'Hill'], ['6', 'Mountain'], ['7', 'Volcano'],
+  ['8', 'Desert'], ['9', 'Swamp'], ['10', 'Tundra'], ['11', 'River'], ['12', 'Forest'],
+  ['13', 'Chaos Node'], ['14', 'Nature Node'], ['15', 'Sorcery Node'], ['16', 'River Start']]
+  .map(Object.freeze));
+const WARLORD_CLIMATES = Object.freeze([['1', 'Normal'], ['2', 'Dry'], ['3', 'Wet'],
+  ['4', 'Volcanic'], ['5', 'Frozen']].map(Object.freeze));
+const WARLORD_MINERALS = Object.freeze([['0', 'None'], ['1', 'Wild Game'], ['2', 'Nightshade'],
+  ['3', 'Adamantium'], ['4', 'Mithril'], ['5', 'Orihalcon'], ['6', 'Iron'], ['7', 'Coal'],
+  ['8', 'Silver'], ['9', 'Gold'], ['10', 'Gems'], ['11', 'Crysx'], ['12', 'Quork']]
+  .map(Object.freeze));
+
 const ENCHANTMENT_DEFS = [
   // All versions: Received bonuses on top, then Chaos Channels.
   { key: 'combatSummoned', type: 'bool', alwaysVisible: true, group: 'Enchantments' },
@@ -161,6 +181,11 @@ const ENCHANTMENT_DEFS = [
   { key: 'lordProtector', type: 'bool', group: 'Enchantments' },
   // Warlord: the owning wizard's home race, which `HOMERACE(W)` reads.
   { key: 'homeRace', type: 'select', options: WARLORD_PLAYABLE_RACES, group: 'Enchantments' },
+  // Warlord: the kind of the unit's square on the tactical map, and of the square a Combat
+  // Summoned Earth Elemental was summoned on.
+  { key: 'combatSquare', type: 'select', options: WARLORD_COMBAT_SQUARES, group: 'Enchantments' },
+  { key: 'earthElementalSquare', type: 'select', options: WARLORD_COMBAT_SQUARES,
+    group: 'Enchantments' },
   { key: 'tattooMagic', type: 'bool', group: 'Enchantments' },
   { key: 'obsolescenceRearmament', type: 'bool', group: 'Enchantments' },
   { key: 'gaiaMastery', type: 'bool', group: 'Enchantments', realm: 'nature' },

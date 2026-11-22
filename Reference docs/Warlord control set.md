@@ -3,10 +3,12 @@
 Reference tier: evidence for F919, the user's decision on Warlord 1.5.12.9's controls, as F850 was
 CoM2's (`TASKS.md`, *CoM2 control set*). Not binding. `WARLORD_CONTROLS`
 (`Calculator/control_tables.js`) applies these verdicts as `unportedControls`, which carry no kind;
-the inputs only a ported script defines (D1's creation city, D2's terrain, the neutral options'
-drawn outcomes and Lord Liberator) are added by the rows that port those scripts (user,
-2026-11-21); Gospel of Evangelism, the combat city's race and unrest, and the home race are
-`gospelOfEvangelism`, `cityRace`, `cityUnrest` and `homeRace`. The kinds named here are those of
+the inputs only a ported script defines (D1's creation city, the neutral options' drawn outcomes
+and Lord Liberator) are added by the rows that port those scripts (user, 2026-11-21); Gospel of
+Evangelism, the combat city's race and unrest, and the home race are `gospelOfEvangelism`,
+`cityRace`, `cityUnrest` and `homeRace`; D2's terrain is the globals' `combatTerrain`,
+`combatCorrupted`, `combatMineral`, `climate` and `seaMap` and the card's `combatSquare` and
+`earthElementalSquare`. The kinds named here are those of
 `control_tables.js`'s header, plus:
 
 - **research**: the owning wizard's `SPELLSTATE(W, ST…)=2` (an Outlander reform or a Mastery);
@@ -37,7 +39,7 @@ Counts: keep 156, change type 8, move to globals 8, drop 21, needs user decision
 | `sapiens` | keep | unitsIni `Custom13=14` = `SMultiLabel` 14 (`MASTER.CAS~"SMultiLabel=112;"`) | `UnitCalcPre.CAS~"%AND (GETSTAT(U,SMultiLabel,1)<>14)"`: a Fantastic unit with 14 takes the Outlander reforms. Only value 14 is read on the path |
 | `lordOfStorm` | keep | unitsIni `Custom2` = `SLordOfStorm` | `UnitCalc.CAS~"IF (GETSTAT(U,SLordOfStorm,0)>0) THEN"`: Hurricane does not apply |
 | `clergy`, `mechanical` | change type | one select of unitsIni `Custom19` = `SCustomAttribute`: none, 1 Mechanical, 2 Clergy, 3 Tangling Root (`MASTER.CAS~"SCustomAttribute=118;"`); the two checkboxes state one key | Mechanical: engineers `UnitCalc.CAS!NOTGOBLINCOUNT!`, Armorclad `UnitCalcPre.CAS~"%AND (GetStat(U,SCustomAttribute,1)<>1)"`, creation `CreateUnit.CAS~"IF (GetStat(U,SCustomAttribute,1)<>1) THEN"`. Clergy: Sanctify `UnitCalcPre.CAS~"IF (GETSTAT(U,SCustomAttribute,1)=2) %AND"`. Tangling Root `UnitCalc.CAS~"IF (GETSTAT(U,SCustomAttribute,1)<>3) THEN"` sets adjacent enemies' Sailing/Water Walking by square, which positions do not state: not established that a click reads it |
-| `mountaineer`, `forester`, `favoredTerrain` | needs user decision (D2) | unitsIni `Mountainwalk`, `Forester`; `favoredTerrain` states the unit's combat tile, `CT` (`UnitCalc.CAS!NOTUNDEAD!` block reads it with `GETTERRAIN`) | Read only by favored terrain, `UnitCalc.CAS!NOTANGLINGROOT!` block; compiled code reads neither ability in combat (CoM2: no click reads them) |
+| `mountaineer`, `forester` | keep (D2) | unitsIni `Mountainwalk`, `Forester`; the unit's combat square, `CT`, is the card's `combatSquare` (`UnitCalc.CAS!NOTUNDEAD!` block reads it with `GETTERRAIN`) | Read only by favored terrain, `UnitCalc.CAS!NOTANGLINGROOT!` block; compiled code reads neither ability in combat (CoM2: no click reads them) |
 | `mechanicalExpert` | change type: ally, an engineer of the card's side on the combat square | the scan over the combat square's units owned by `W` | `UnitCalc.CAS!NOTGOBLINCOUNT!` block; the control states the scan's outcome, not a unit |
 | `charmed` | drop | — | CoM2: hero-only (`Combat.ResolutionHelpers.pas`:114–116). Warlord's only script read is a caster hero's `HACharmed` for Persuasive Whisperer (`COSpell.CAS~"%OR ( (CASTER<0) %AND ( GETHEAB( CASTERU , HACharmed ) > 0 )"`), not offered |
 | `coldImmunity` | keep (D6, F920: user 2026-11-21) | unitsIni `ColdImmunity` | CoM2 offers it: it blocks CoM2's Frozen (F933). Warlord's one pre-click reader is Freezing Rain in `CombatEndTurn.CAS` (`CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"`), whose Frozen store removes Flying (`Units.RecalculateUnits.pas`:2354). Fairy Dust and Ice Comet also test it; the Frozen control is refused on a Cold Immune unit (`CLAUDE.md`, *Rulings*) |

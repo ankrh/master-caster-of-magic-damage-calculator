@@ -40,6 +40,7 @@
 //   wizardData     `index`, `value`: the owning wizard's `Custom[index]` is `value` (Warlord);
 //   research       `index`: the owning wizard has researched spell `index` (Warlord);
 //   homeRace       the owning wizard's home race, `StartingRace` (Warlord);
+//   square         the kind of the unit's square on the tactical map (Warlord);
 //   receivedBonus  `field`: the side maximum the value joins (DOS), or the aura it enters the aura
 //                  table as (CoM2, `COM2_CONTROLS`);
 //   ally           `member`: the NativePreparation flag stating that another unit of the card's
@@ -2115,7 +2116,15 @@ const WARLORD_REQUESTS = Object.freeze([]);
 //     Night holders other than the cards' wizards (casterStatedWizards);
 //   - homeRace, the owning wizard's `StartingRace`, which `HOMERACE` reads: Blood and Iron
 //     (`UnitCalcPre.CAS!NOSOULFLAY!`, wizardGlobal 46), and the Guardian retort (8) with Lord
-//     Protector researched (332), `UnitCalcPre.CAS!NOTSPECIALIST!`'s.
+//     Protector researched (332), `UnitCalcPre.CAS!NOTSPECIALIST!`'s;
+//   - global, the combat city's Moats, Hive Network, Baray and Hillfort (MASTER.CAS `BMoats` 41,
+//     `BHiveNetwork` 48, `BBaray` 49, `BHillfort` 50), which `ISBUILT` reads
+//     (`UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!`, `UnitCalc.CAS!NOTDEFENDER!`,
+//     `UnitCalc.CAS!NOTFIRSTTURN!` onward); and the terrain the Warlord terrain Ruling states
+//     (CLAUDE.md, *Rulings*): the combat tile's land type and corruption, the climate and the sea
+//     map (casterWarlordTerrain, caster_translate.js);
+//   - square, the kind of the unit's own square on the tactical map, `CT` of `UnitCalcPre.CAS`
+//     and `UnitCalc.CAS` (the same Ruling).
 const WARLORD_PORTED = Object.freeze({
   zombieMastery: { kind: 'wizardGlobal', index: 3 },
   outlanderWizard: { kind: 'wizardData', index: 7, value: 1 },
@@ -2145,6 +2154,15 @@ const WARLORD_PORTED = Object.freeze({
   eternalNight: { kind: 'perSide', index: 1 },
   eternalNightOthers: { kind: 'global' },
   cloudOfShadow: { kind: 'global' },
+  hillfort: { kind: 'global' },
+  fortification: { kind: 'global' },
+  baray: { kind: 'global' },
+  hiveNetwork: { kind: 'global' },
+  combatSquare: { kind: 'square' },
+  combatTerrain: { kind: 'global' },
+  combatCorrupted: { kind: 'global' },
+  climate: { kind: 'global' },
+  seaMap: { kind: 'global' },
 });
 function warlordControls(rows) {
   const keys = new Set(rows.map(row => row.key));
@@ -2160,8 +2178,8 @@ function warlordControls(rows) {
 // Warlord's controls, as its control set decided them (`Reference docs/Warlord control set.md`,
 // whose verdicts and D1-D10 answers state each row's source): every row unported until the row that
 // ports its effect gives it its kind. The inputs only a ported script defines (the creation city,
-// the combat terrain, the neutral options' drawn outcomes and Lord Liberator) are added with their
-// ports (user, 2026-11-21). A ported row (WARLORD_PORTED)
+// the neutral options' drawn outcomes and Lord Liberator) are added with their ports (user,
+// 2026-11-21). A ported row (WARLORD_PORTED)
 // takes its kind in its unported row's place; while the page publishes no Warlord result
 // (CASTER_SUPPORT_TABLES, caster_translate.js), every row keeps the unported description
 // (TOOLTIPS.md).
@@ -2254,6 +2272,8 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['aetherMastery', 'AEther Mastery'], ['chaosMastery', 'Chaos Mastery'],
     ['lifeMastery', 'Life Mastery'], ['deathMastery', 'Death Mastery'],
     ['lordProtector', 'Lord Protector'], ['homeRace', 'Home race'],
+    // The unit's square on the tactical map, and a summoned Earth Elemental's.
+    ['combatSquare', 'Combat square'], ['earthElementalSquare', 'Earth Elemental summon square'],
     ['godsPlayDicesFlag', 'Gods Play Dices: dice'],
     // The neutral player's game options: marking one makes the card's side neutral (CLAUDE.md,
     // *Rulings*).
@@ -2272,6 +2292,8 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['natureConjunction', 'Nature Conjunction'], ['defenderBlur', 'Blur'],
     ['poxHost', 'Off-card Poxbearers in the combat'], ['blazingEyes', 'Chaos Embrace holders'],
     ['uphillBattle', 'Uphill Battle'], ['godsPlayDicesOption', 'Gods Play Dices'],
+    ['combatTerrain', 'Combat tile terrain'], ['combatCorrupted', 'Combat tile corrupted'],
+    ['combatMineral', 'Combat tile mineral'], ['climate', 'Climate'], ['seaMap', 'Sea map'],
     ['cityWalls', 'City walls'], ['wallOfDarkness', 'Wall of Darkness'],
     ['heavenlyLight', 'Heavenly Light'], ['cloudOfShadow', 'Cloud of Shadow'],
     ['flyingFortress', 'Flying Fortress'], ['disheartenProphecy', 'Dishearten Prophecy'],
@@ -2297,7 +2319,7 @@ const CONTROL_TABLES = Object.freeze({
 // frame.
 const CONTROL_KIND_PLACES = Object.freeze({
   innate: 'panel', unitsIni: 'panel', mutation: 'panel', wizardGlobal: 'panel', retort: 'panel',
-  wizardData: 'panel', research: 'panel', homeRace: 'panel',
+  wizardData: 'panel', research: 'panel', homeRace: 'panel', square: 'panel',
   receivedBonus: 'panel', ally: 'panel', summon: 'panel', request: 'panel', perSide: 'panel',
   unportedPanel: 'panel',
   specialFlag: 'specialFlags', unportedSpecialFlag: 'specialFlags',

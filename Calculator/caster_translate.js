@@ -60,7 +60,9 @@
 //     combat is fought on that square. Its land type is Ocean where no city is stated and either
 //     card has Sailing (the Ruling that, with no stated city, either unit's Sailing states water),
 //     else Grassland: the port's reads of it, `IsNonlandTile`'s and `CityTile`'s, take only its
-//     class;
+//     class. In Warlord the terrain is stated (CLAUDE.md, *Rulings*: the Warlord terrain Ruling;
+//     casterWarlordTerrain): the tile's land type, its corruption, the climate and the sea map are
+//     the globals', and the unit's square on the tactical map is the card's Combat square;
 //   - the strategic defender is card B's side unless the globals' Overland defender control
 //     states card A's (CLAUDE.md, *Rulings*), and the strategic attacker is the other card's side,
 //     whose unit moved onto the defender's square (casterStrategicDefender;
@@ -114,18 +116,19 @@
 //   - in Warlord the master variables the ported scripts read are stated as the Rulings state them
 //     (native/caster/translate.c): `OVERLANDACTIVEPLAYER` the strategic attacker's player,
 //     `ETERNALNIGHTCOUNT` the number of players holding Eternal Night, `ICEAGECOUNT` 0, since no
-//     control states an Ice Age holder, and `TACTICALCOMBAT` 0, as the game's load leaves it,
-//     which no ported script raises;
+//     control states an Ice Age holder, and `TACTICALCOMBAT`, `COMBATTURN`, `SNEAKATTACK` and the
+//     combat-map switches 0, as the game's load leaves them, which no ported script raises;
 //   - in Warlord the stores `UnitCalcPre.CAS` makes only in the unit owner's turn are made before
 //     the overland stages (CLAUDE.md, *Rulings*; native/caster/prepare.c).
 'use strict';
 
 // The panel kinds whose marked control states engine state the translation makes rather than
 // a cast (`control_tables.js`): the card's side's wizard's global enchantments, retorts, data,
-// research and home race, a global its wizard holds that the other card's units also read, the
-// off-card units' received contributions, and the off-card Wind Walking ally.
+// research and home race, the unit's square on the tactical map, a global its wizard holds that
+// the other card's units also read, the off-card units' received contributions, and the off-card
+// Wind Walking ally.
 const CASTER_STATED_KINDS = Object.freeze(['wizardGlobal', 'retort', 'wizardData', 'research',
-  'homeRace', 'perSide', 'receivedBonus', 'ally']);
+  'homeRace', 'square', 'perSide', 'receivedBonus', 'ally']);
 // The received rows' fields, in CasterPreparation's `received` order.
 const CASTER_RECEIVED_FIELDS = Object.freeze(['holy_bonus', 'resistance_to_all']);
 // The globals' holder counts: each field, the `GlobalEnchantments` index it states (MASTER.CAS's
@@ -155,6 +158,10 @@ const CASTER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ wallOfFire: 1, cloudOfSh
 // The city enchantment each city global states that the strategic attacker holds, by MASTER.CAS's
 // index: `CEGospelOfEvangelism`.
 const CASTER_ATTACKER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ gospelOfEvangelism: 38 });
+// The building of the combat city each city global states, by MASTER.CAS's index, where the
+// version offers it as a ported global: `BMoats`, `BHiveNetwork`, `BBaray` and `BHillfort`.
+const CASTER_CITY_BUILDING_GLOBALS = Object.freeze({ fortification: 41, hiveNetwork: 48,
+  baray: 49, hillfort: 50 });
 
 // Each Caster version's own data, from its own file set (one executable serves both): its INI
 // tables and loaded globals (`ini_<v>.js`) and its unit templates (`unit_types_<v>.js`), build
@@ -556,7 +563,18 @@ function casterTranslateCard(state, version, side) {
   const received = [0, 0];
   let allyWindWalking = false;
   let homeRace = 0;
+  let squareKind = 0;
   for (const row of controlTable(version).panel.values()) {
+    if (row.kind === 'square') {
+      const def = casterAbilityUiDef(row.key);
+      const value = state.abilities[row.key];
+      if (!def || !def.options.some(([option]) => option === value)) {
+        throw new Error(`Preparation: side ${side} ${row.label} is ${JSON.stringify(value)}, `
+          + 'which its control does not offer.');
+      }
+      squareKind = Number(value);
+      continue;
+    }
     if (row.kind === 'homeRace') {
       const def = casterAbilityUiDef(row.key);
       const value = state.abilities[row.key];
@@ -612,7 +630,8 @@ function casterTranslateCard(state, version, side) {
     ...casterCombatCity(null),
     city_position: CASTER_CITY_POSITIONS.indexOf(state.cityPosition), node_aura: 0,
     ...casterRequestSource(requests), research, wizard_data: wizardData,
-    options: new Array(100).fill(0), home_race: homeRace,
+    options: new Array(100).fill(0), home_race: homeRace, square_kind: squareKind,
+    ...casterWarlordTerrain(null),
   }, requests, refusals };
 }
 
@@ -943,15 +962,62 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     }
     return globals[field];
   };
+  // In Warlord the combat tile's land type is stated (casterWarlordTerrain), and the square is
+  // water exactly where it is one of the four water types. A card's Sailing with no stated city
+  // states water (CLAUDE.md, *Rulings*), which a stated land tile contradicts, and a stated city
+  // on a water tile is no tile the game builds a city on: how either is read awaits the user's
+  // decision.
+  const sails = casterCardSails(stateA, version) || casterCardSails(stateB, version);
+  const terrain = casterWarlordTerrain(controlTable(version).globals.has('combatTerrain')
+    ? globals : null);
+  let water = !city && sails;
+  if (terrain.combat_terrain >= 0) {
+    water = terrain.combat_terrain < CASTER_LAND_TYPE_GRASSLAND;
+    if (!city && sails && !water) {
+      reasons.push('Sailing with no stated city states water, and the Combat tile terrain is '
+        + 'land: how the two are read awaits a decision');
+    }
+    if (city && water) {
+      reasons.push('A stated city on a water Combat tile terrain awaits a decision');
+    }
+  }
   return { supported: true, globals, globalsUnsupported: reasons,
     wizards: casterStatedWizards(version, globals),
     events: { bad_moon: event('badMoon'), good_moon: event('goodMoon'),
       nature_conjunction: event('natureConjunction'),
       chaos_conjunction: event('chaosConjunction') },
-    water: !city && (casterCardSails(stateA, version) || casterCardSails(stateB, version)),
+    water, terrain,
     nodeAura: casterNodeAura(globals), options: casterGameOptions(version, globals),
     strategicDefender: casterStrategicDefender(globals),
     combatCity: casterCombatCity(city ? globals : null) };
+}
+
+// MASTER.CAS's `LTGrassland`, the first land type that is not water.
+const CASTER_LAND_TYPE_GRASSLAND = 4;
+
+// CasterPreparation's terrain members (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): none
+// where `globals` is null (CoM2, and a card before its globals join it), else the globals'
+// Combat tile terrain, whether the tile is corrupted, the Climate and whether the tactical map is
+// a sea map, each a MASTER.CAS id. The card's square is the card's (casterTranslateCard).
+function casterWarlordTerrain(globals) {
+  if (!globals) return { combat_terrain: -1, combat_corrupted: false, climate: 0, sea_map: false };
+  const select = field => {
+    const option = globalField(field).options.find(([value]) => value === globals[field]);
+    if (!option) {
+      throw new Error(`Preparation: global ${field} ${JSON.stringify(globals[field])} is none of `
+        + 'the options its control offers.');
+    }
+    return Number(option[0]);
+  };
+  const flag = field => {
+    if (typeof globals[field] !== 'boolean') {
+      throw new Error(`Preparation: global ${field} is ${JSON.stringify(globals[field])}, not a `
+        + 'boolean.');
+    }
+    return globals[field];
+  };
+  return { combat_terrain: select('combatTerrain'), combat_corrupted: flag('combatCorrupted'),
+    climate: select('climate'), sea_map: flag('seaMap') };
 }
 
 // CasterPreparation's `options`, `GD.options[1..100]`: each globals row stating a game option
@@ -999,12 +1065,14 @@ function casterStrategicDefender(globals) {
 function casterCombatCity(globals) {
   const enchantments = new Array(CASTER_CITY_ENCHANTMENTS).fill(0);
   const attackerEnchantments = new Array(CASTER_CITY_ENCHANTMENTS).fill(0);
+  const buildings = new Array(CASTER_CITY_BUILDINGS).fill(0);
   if (!globals) {
     return { combat_city: false, city_walls: 0,
       combat_city_enchantment_count: 0, combat_city_enchantments: enchantments,
       combat_city_attacker_enchantment_count: 0,
       combat_city_attacker_enchantments: attackerEnchantments,
-      combat_city_race: 0, combat_city_unrest: 0 };
+      combat_city_race: 0, combat_city_unrest: 0,
+      combat_city_building_count: 0, combat_city_buildings: buildings };
   }
   const walls = CASTER_CITY_WALLS.indexOf(globals.cityWalls);
   if (walls < 0) {
@@ -1032,6 +1100,15 @@ function casterCombatCity(globals) {
   attackers.forEach((field, k) => {
     attackerEnchantments[k] = CASTER_ATTACKER_CITY_ENCHANTMENT_GLOBALS[field];
   });
+  const built = Object.keys(CASTER_CITY_BUILDING_GLOBALS).filter(field => {
+    if (!offered(field)) return false;
+    if (typeof globals[field] !== 'boolean') {
+      throw new Error(`Preparation: global ${field} is ${JSON.stringify(globals[field])}, not a `
+        + 'boolean.');
+    }
+    return globals[field];
+  });
+  built.forEach((field, k) => { buildings[k] = CASTER_CITY_BUILDING_GLOBALS[field]; });
   let race = 0;
   let unrest = 0;
   if (offered('cityRace')) {
@@ -1054,7 +1131,8 @@ function casterCombatCity(globals) {
     combat_city_enchantment_count: marked.length, combat_city_enchantments: enchantments,
     combat_city_attacker_enchantment_count: attackers.length,
     combat_city_attacker_enchantments: attackerEnchantments,
-    combat_city_race: race, combat_city_unrest: unrest };
+    combat_city_race: race, combat_city_unrest: unrest,
+    combat_city_building_count: built.length, combat_city_buildings: buildings };
 }
 
 // Whether the card `state` has Sailing: a roster card's Sailing is its template row's, and a
@@ -1126,6 +1204,7 @@ function casterPreparationInput(state, side, context) {
   const globals = card.source.globals.map((held, k) => (held || context.wizards[k] ? 1 : 0));
   return { supported: true, requests: requests.map(({ key }) => key), refusals: card.refusals,
     source: { ...card.source, globals, ...context.events, water: context.water,
+      ...context.terrain,
       node_aura: context.nodeAura, options: context.options,
       strategic_defender: context.strategicDefender, ...context.combatCity,
       city_position: context.combatCity.combat_city ? card.source.city_position : 0,

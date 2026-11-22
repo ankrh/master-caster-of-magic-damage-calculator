@@ -22,6 +22,73 @@
 #define RAISE_BY(sel,x,cause) SETSTAT(U,(sel),0,script_add(GS(U,(sel),0),(x)),(cause))
 #define LOWER_BY(sel,x,cause) SETSTAT(U,(sel),0,script_sub(GS(U,(sel),0),(x)),(cause))
 
+// The kind of unit u's own square on the combat map, `CT=GETTERRAIN(CBX,CBY,0)` of the square its
+// record places it on: the kind its card states, at every recalculation from combat entry to the
+// click, wherever the record places it (CLAUDE.md, *Rulings*: the Warlord terrain Ruling;
+// native/caster/translate.c).
+static int64_t script_unit_square(CasterEngineState *g,int64_t u){
+  if(u<1||u>2||!g->square_kind[u-1])
+    NOT_PORTED_VALUE("the combat-map square of unit %d, whose kind no card states",u);
+  return g->square_kind[u-1];
+}
+
+// `@Combat@ctws(cx, cy)` (native/caster/combat_start.c): the square's wall segment, 0 for none.
+static int64_t ctws(int64_t cx,int64_t cy);
+
+// The combat-map rewrites of `UnitCalc.CAS` (CLAUDE.md, *Rulings*: the Warlord terrain Ruling)
+// are taken to leave each card's square the stated kind, and no other square is read: their
+// `SETTERRAIN` stores and `RND` draws are not made. What the Ruling refuses is kept instead: for
+// each of the combat city's sixteen squares (`InsideWallCoordinates`, x 6..9 and y 10..13), the
+// kinds it can hold after the rewrites run so far (CasterEngineState's `city_square_kinds`, a bit
+// per kind), each rewrite of a square mapping them as its store would.
+#define KIND(k) (1u<<(k))
+static int city_square(int64_t x,int64_t y){
+  return x>=6&&x<=9&&y>=10&&y<=13?(int)((x-6)*4+(y-10)):-1;
+}
+// `IF (GETTERRAIN(x,y,0)=from) THEN { SETTERRAIN(x,y,0,to); }`: the kind `from` becomes `to`.
+static void rewrite_kind(CasterEngineState *g,int64_t x,int64_t y,int from,int to){
+  const int k=city_square(x,y);
+  if(k<0||!(g->city_square_kinds[k]&KIND(from)))return;
+  g->city_square_kinds[k]=(g->city_square_kinds[k]&~KIND(from))|KIND(to);
+}
+// A store of `to` an `RND` draw decides, on a square holding one of the kinds `from`: the square
+// can hold `to`, or keep its kind.
+static void rewrite_drawn(CasterEngineState *g,int64_t x,int64_t y,uint32_t from,int to){
+  const int k=city_square(x,y);
+  if(k>=0&&(g->city_square_kinds[k]&from))g->city_square_kinds[k]|=KIND(to);
+}
+// After a rewrite: where the combat city is stated and no square of the card's City position (a
+// wall or an inner square; every rewrite leaves squares outside the city untouched) can hold the
+// kind the card states for unit u's square, the card is refused, at the first such rewrite
+// (`terrain_refusal`, read by casterPreparationInvalid, Calculator/caster_prepare.js).
+static void rewrite_refusal(CasterEngineState *g,int64_t u,int64_t C,int refusal){
+  if(C<1||g->terrain_refusal)return;
+  if(u<1||u>2)HALT("rewrite_refusal: the unit is no card's.");
+  const int position=g->city_position[u-1];
+  if(position==0)return;
+  uint32_t kinds=0;
+  for(int64_t x=6;x<=9;x++)for(int64_t y=10;y<=13;y++)
+    if((ctws(x,y)>0)==(position==1))kinds|=g->city_square_kinds[city_square(x,y)];
+  if(!(kinds&KIND(script_unit_square(g,u))))g->terrain_refusal=(uint8_t)refusal;
+}
+// The squares a script's Hillfort, Moats and Baray blocks test (`GETSTAT(U,SCoX,1)>5` ..
+// `GETSTAT(U,SCoY,1)<14`, `InsideWallCoordinates`) are those of the record's square, which once
+// `Normalcombat` has placed the units (`CD.Turn` 1, $005BE6FF) is the one
+// `CombatUnitStartingPosition` gave the unit: where that square is not of the kind the card's City
+// position states, where the unit stood at this recalculation is no input (CLAUDE.md, *Rulings*:
+// City positions state where the units stand at the click). The blocks store only on the
+// calculated record, which every later recalculation rebuilds, so the recalculations before the
+// units are placed decide nothing at the click.
+static void city_square_read(CasterEngineState *g,int64_t u){
+  if(u<1||u>2)HALT("city_square_read: the unit is no card's.");
+  if(g->CD.Turn==0)return;
+  const Rec_BaseUnits *b=base_unit(g,u);
+  const int inside=b->cox>=6&&b->cox<=9&&b->coy>=10&&b->coy<=13;
+  if(inside!=(g->city_position[u-1]!=0))
+    SUPPORT_GAP("UnitCalc.CAS's city blocks read the unit's square at a recalculation before the "
+      "click, which is not of its City position's kind; where it stood then is no input.");
+}
+
 // `UnitCalcPre.CAS`'s stores that run only in the unit owner's turn
 // (`UnitCalcPre.CAS~": Content below only occur in their owner's turn :"` onward, from the test
 // of `OVERLANDACTIVEPLAYER`): Holy Mother's Wind Walking, the Squires' Caravan Logistics and the
@@ -263,8 +330,9 @@ NOOUTLANDER:
   const ScriptNum OVERX=N(script_COMBATX(g));
   const ScriptNum OVERY=N(script_COMBATY(g));
   const ScriptNum PLANE=N(script_COMBATP(g));
-  const ScriptNum CT=N(script_GETTERRAIN(g,ARG(CBX),ARG(CBY),0));
-  (void)OVERX;(void)OVERY;(void)PLANE;
+  // `CT=GETTERRAIN(CBX,CBY,0)`, the unit's own square (script_unit_square).
+  const ScriptNum CT=N(script_unit_square(g,u));
+  (void)CBX;(void)CBY;(void)OVERX;(void)OVERY;(void)PLANE;
   // The units of the owner on the combat tile: its heroes, their Elemental Master and
   // Irresistible Charge, and its units with Lucky Star.
   ScriptNum HEROINCOMBAT=N(0);
@@ -1032,13 +1100,12 @@ NOTPLANECARRY:
 
 // `UnitCalc.CAS`, which `RecalculateUnits` runs for each unit U after its compiled recalculation
 // under `UnitRecalculateScriptEnabled` ($005A65D7). Ported: its head and the effects shared by
-// overland and combat, its combat part up to `UnitCalc.CAS!NOTSACREDANCIENT!`, and the effects from
-// `UnitCalc.CAS!NOCOMBAT!` to `UnitCalc.CAS!NOTICEAGE!`, where the port returns: the rest of
-// the script is not ported. The hero part, which `UnitCalc.CAS!NOTSANCTIFY!` enters for a hero,
-// the span a hero of the owner in the combat enters, and the first-turn and combat-map span from
-// `UnitCalc.CAS!NOTSACREDANCIENT!` to `UnitCalc.CAS!ENDOFTACTICALCOMBAT!`, which only a tactical
-// combat reaches, halt NOT_PORTED. Each label is a C label of the same name, the target of the
-// script's `GOTO`s.
+// overland and combat, its combat part to `UnitCalc.CAS!ENDOFTACTICALCOMBAT!`, the first turn's
+// effects, the combat-map rewrites and the city's Hillfort, Moats and Baray among them, and the
+// effects from `UnitCalc.CAS!NOCOMBAT!` to `UnitCalc.CAS!NOTICEAGE!`, where the port returns: the
+// rest of the script is not ported. The hero part, which `UnitCalc.CAS!NOTSANCTIFY!` enters for a
+// hero, and the span a hero of the owner in the combat enters halt NOT_PORTED. Each label is a C
+// label of the same name, the target of the script's `GOTO`s.
 static void UnitCalc_CAS(CasterEngineState *g,int64_t U){
   ROUTINE();
   // The head: UnitCalc.CAS!NOTCCBREATH!-26..-15 "W=(GetStat(U,SOwner,0));"
@@ -1151,8 +1218,9 @@ NOTUNDEAD:
     const ScriptNum OVERX=N(script_COMBATX(g));
     const ScriptNum OVERY=N(script_COMBATY(g));
     const ScriptNum PLANE=N(script_COMBATP(g));
-    CT=N(script_GETTERRAIN(g,ARG(CBX),ARG(CBY),0));
-    (void)OPPONENT;(void)OVERX;(void)OVERY;(void)PLANE;
+    // `CT=GETTERRAIN(CBX,CBY,0)`, the unit's own square (script_unit_square).
+    CT=N(script_unit_square(g,u));
+    (void)OPPONENT;(void)CBX;(void)CBY;(void)OVERX;(void)OVERY;(void)PLANE;
   }
   // The owner's heroes on the combat tile, and the best of each of their realm abilities.
   {
@@ -1494,8 +1562,264 @@ ENDOFTACTICIANEFFECT:
   }
 NOTSACREDANCIENT:
   // UnitCalc.CAS!NOTSACREDANCIENT!
-  // The first-turn and combat-map span, up to UnitCalc.CAS!ENDOFTACTICALCOMBAT!: not ported.
-  NOT_PORTED("UnitCalc.CAS's first-turn and combat-map span, to !ENDOFTACTICALCOMBAT!");
+  // The first turn's effects, while `COMBATTURN` is 0 (CLAUDE.md, *Rulings*: in Warlord the master
+  // variables a script reads).
+  if(IF_TRUE(script_gt(N(g->Master.COMBATTURN),N(0))))goto NOTFIRSTTURN;
+  // A base Lifted Ship is dropped: the base flag cleared, and no Flying.
+  if(IF_TRUE(script_eq(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCLIFTEDSHIP,1)),N(0))))goto DROPSHIP;
+  Run_SETENCHANTMENTFLAG(g,u,CAS_ENCLIFTEDSHIP,1,0,CAUSE_LIFTED_SHIP_DROPPED);
+  SETSTAT(u,CAS_AFLYING,0,N(0),CAUSE_LIFTED_SHIP_DROPPED);
+DROPSHIP:
+  // UnitCalc.CAS!DROPSHIP!
+  // The strategic defender's unit in Stasis, or under the strategic attacker's sneak attack
+  // (`SNEAKATTACK`, with Tactician against a defender without it), skips its first turn.
+  if(IF_TRUE(script_AND(script_eq(W,D),
+       script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCSTASISCOMBAT,1)),N(0)))))
+    goto SKIPFIRSTTURN;
+  if(IF_TRUE(script_eq(W,A)))goto NOTSNEAKATTACK;
+  // With `SNEAKATTACK` raised, the test reads the strategic attacker's Tactician retort, the other
+  // card's wizard's, which this card's preparation does not state; with it 0 the test holds
+  // whatever the retorts.
+  if(IF_TRUE(script_ne(N(g->Master.SNEAKATTACK),N(0))))
+    SUPPORT_GAP("UnitCalc.CAS's sneak attack reads the strategic attacker's Tactician retort, "
+      "the other card's wizard's, which the defender's preparation does not state.");
+  // The `%OR`s are grouped to the right.
+  if(IF_TRUE(script_OR(script_eq(N(g->Master.SNEAKATTACK),N(0)),
+       script_OR(script_eq(N(script_RETORT(g,ARG(A),CAS_TACTICIAN)),N(0)),
+                 script_gt(N(script_RETORT(g,ARG(D),CAS_TACTICIAN)),N(0))))))
+    goto NOTSNEAKATTACK;
+SKIPFIRSTTURN:
+  // UnitCalc.CAS!SKIPFIRSTTURN!
+  // No combat movement and no Flying; Sailing off the sea, none on it.
+  SETSTAT(u,CAS_SCOMBATMAXMOVES,0,N(0),CAUSE_FIRST_TURN_SKIPPED);
+  SETSTAT(u,CAS_SCOMBATMOVESLEFT,0,N(0),CAUSE_FIRST_TURN_SKIPPED);
+  SETSTAT(u,CAS_AFLYING,0,N(0),CAUSE_FIRST_TURN_SKIPPED);
+  if(IF_TRUE(script_ne(CT,N(CAS_CTSEA))))SETSTAT(u,CAS_ASAILING,0,N(1),CAUSE_FIRST_TURN_SKIPPED);
+  else SETSTAT(u,CAS_ASAILING,0,N(0),CAUSE_FIRST_TURN_SKIPPED);
+NOTSNEAKATTACK:{
+  // UnitCalc.CAS!NOTSNEAKATTACK!
+  // The first turn's combat-map rewrites, each behind the switch `EnterCombat.CAS` raises, cleared
+  // after it runs once (Run_MASTERVARSET). Their stores are the Ruling's (rewrite_kind, rewrite_drawn): the city's
+  // squares are kept, and on no city no square a read reaches. Each loop `FOR X=a TO b; FOR
+  // Y=c TO d; ... NEXT Y; NEXT X;` is the C loop over the same squares.
+  const int64_t c=ARG(C);
+  // More rocks in the hill: a fifth of the squares Rock2, but the centre (no city) or the city's;
+  // under Ice Age grass ice and forest pine.
+  if(IF_TRUE(script_eq(N(g->Master.ROCKYHILLCOMBAT),N(0))))goto NOTHILL;
+  for(int64_t X=1;X<=21;X++)for(int64_t Y=1;Y<=21;Y++){
+    if(c==0){
+      if(X!=7||Y!=11)rewrite_drawn(g,X,Y,CITY_SQUARE_ANY_KIND,CAS_CTROCK2);
+    }else if(X<6||X>9||Y<10||Y>13)rewrite_drawn(g,X,Y,CITY_SQUARE_ANY_KIND,CAS_CTROCK2);
+    if(IF_TRUE(script_eq(ICEAGECOUNT,N(0))))goto NOTWINTERHILL;
+    rewrite_kind(g,X,Y,CAS_CTGRASS,CAS_CTICE);
+    rewrite_kind(g,X,Y,CAS_CTFOREST,CAS_CTPINE);
+NOTWINTERHILL:
+    // UnitCalc.CAS!NOTWINTERHILL!
+    ;
+  }
+  rewrite_refusal(g,u,c,TERRAIN_REFUSAL_WINTERHILL);
+  MASTERVARSET(ROCKYHILLCOMBAT,0,CAUSE_COMBAT_MAP);
+NOTHILL:
+  // UnitCalc.CAS!NOTHILL!
+  // More swamp in the river: grass swamp by a draw, likelier in a wet climate (`SWAMP`, the faces
+  // below which the draw stores swamp; grass can stay either way), but the centre (no city) or
+  // the city's squares; under Ice Age swamp ice and forest pine.
+  if(IF_TRUE(script_eq(N(g->Master.SWAMPYRIVERCOMBAT),N(0))))goto NOTRIVER;
+  for(int64_t X=1;X<=21;X++)for(int64_t Y=1;Y<=21;Y++){
+    if(c==0){
+      if(X!=7||Y!=11)rewrite_drawn(g,X,Y,KIND(CAS_CTGRASS),CAS_CTSWAMP);
+    }else if(X<6||X>9||Y<10||Y>13)rewrite_drawn(g,X,Y,KIND(CAS_CTGRASS),CAS_CTSWAMP);
+    if(IF_TRUE(script_eq(ICEAGECOUNT,N(0))))goto NOTWINTERRIVER;
+    rewrite_kind(g,X,Y,CAS_CTSWAMP,CAS_CTICE);
+    rewrite_kind(g,X,Y,CAS_CTFOREST,CAS_CTPINE);
+NOTWINTERRIVER:
+    // UnitCalc.CAS!NOTWINTERRIVER!
+    ;
+  }
+  rewrite_refusal(g,u,c,TERRAIN_REFUSAL_WINTERRIVER);
+  MASTERVARSET(SWAMPYRIVERCOMBAT,0,CAUSE_COMBAT_MAP);
+NOTRIVER:
+  // UnitCalc.CAS!NOTRIVER!
+  // Wet grassland: a third of the grass swamp, but the centre (no city) or the city's squares.
+  if(IF_TRUE(script_eq(N(g->Master.WETGRASSLANDCOMBAT),N(0))))goto NOTWETGRASS;
+  for(int64_t X=1;X<=21;X++)for(int64_t Y=1;Y<=21;Y++){
+    if(c==0){
+      if(X!=7||Y!=11)rewrite_drawn(g,X,Y,KIND(CAS_CTGRASS),CAS_CTSWAMP);
+    }else if(X<6||X>9||Y<10||Y>13)rewrite_drawn(g,X,Y,KIND(CAS_CTGRASS),CAS_CTSWAMP);
+  }
+  MASTERVARSET(WETGRASSLANDCOMBAT,0,CAUSE_COMBAT_MAP);
+NOTWETGRASS:
+  // UnitCalc.CAS!NOTWETGRASS!
+  // Jungle: grass swamp, and with a city Rock2 too, but the centre (no city) or the city's squares.
+  if(IF_TRUE(script_eq(N(g->Master.WETFORESTCOMBAT),N(0))))goto NOTJUNGLE;
+  for(int64_t X=1;X<=21;X++)for(int64_t Y=1;Y<=21;Y++){
+    if(c==0){
+      if(X!=7||Y!=11)rewrite_kind(g,X,Y,CAS_CTGRASS,CAS_CTSWAMP);
+    }else if(X<6||X>9||Y<10||Y>13){
+      rewrite_kind(g,X,Y,CAS_CTGRASS,CAS_CTSWAMP);
+      rewrite_kind(g,X,Y,CAS_CTROCK2,CAS_CTSWAMP);
+    }
+  }
+  MASTERVARSET(WETFORESTCOMBAT,0,CAUSE_COMBAT_MAP);
+NOTJUNGLE:
+  // UnitCalc.CAS!NOTJUNGLE!
+  // Icy sea: outside the deployment zones (`SEADEPLOYMENTZONE`) and the floating squares, a draw of
+  // ten faces stores a mountain (9) or ice (6..8).
+  if(IF_TRUE(script_eq(N(g->Master.ICYSEACOMBAT),N(0))))goto NOTICYSEA;
+  for(int64_t X=2;X<=21;X++)for(int64_t Y=1;Y<=21;Y++){
+    if(((X>5&&X<8)||(X>14&&X<17))&&(Y>8&&Y<14))continue;
+    if((X==5||X==17)&&(Y>9&&Y<13))continue;
+    rewrite_drawn(g,X,Y,CITY_SQUARE_ANY_KIND&~KIND(CAS_CTFLOATING),CAS_CTMOUNTAIN);
+    rewrite_drawn(g,X,Y,CITY_SQUARE_ANY_KIND&~KIND(CAS_CTFLOATING),CAS_CTICE);
+  }
+  rewrite_refusal(g,u,c,TERRAIN_REFUSAL_ICYSEA);
+  MASTERVARSET(ICYSEACOMBAT,0,CAUSE_COMBAT_MAP);
+NOTICYSEA:
+  // UnitCalc.CAS!NOTICYSEA!
+  // Icy mountain: rock ice.
+  if(IF_TRUE(script_eq(N(g->Master.ICYMOUNTAINCOMBAT),N(0))))goto NOTICYMOUNTAIN;
+  for(int64_t X=1;X<=21;X++)for(int64_t Y=1;Y<=21;Y++)rewrite_kind(g,X,Y,CAS_CTROCK,CAS_CTICE);
+  rewrite_refusal(g,u,c,TERRAIN_REFUSAL_ICYMOUNTAIN);
+  MASTERVARSET(ICYMOUNTAINCOMBAT,0,CAUSE_COMBAT_MAP);
+NOTICYMOUNTAIN:
+  // UnitCalc.CAS!NOTICYMOUNTAIN!
+  // Green volcano: rock grass, on an uncorrupted tile (`CORRUPTTILECOMBAT`, before its clear
+  // below).
+  if(IF_TRUE(script_eq(N(g->Master.GREENVOLCANOCOMBAT),N(0))))goto NOTGREENVOLCANO;
+  for(int64_t X=1;X<=21;X++)for(int64_t Y=1;Y<=21;Y++)
+    if(IF_TRUE(script_eq(N(g->Master.CORRUPTTILECOMBAT),N(0))))
+      rewrite_kind(g,X,Y,CAS_CTROCK,CAS_CTGRASS);
+  rewrite_refusal(g,u,c,TERRAIN_REFUSAL_GREENVOLCANO);
+  MASTERVARSET(GREENVOLCANOCOMBAT,0,CAUSE_COMBAT_MAP);
+NOTGREENVOLCANO:
+  // UnitCalc.CAS!NOTGREENVOLCANO!
+  // Deadly volcano: rock floating off the map's edge, outside the deployment zones
+  // (`VOLCANODEPLOYMENTZONE`), which on a chaos node and in a city cover the centre.
+  if(IF_TRUE(script_eq(N(g->Master.DEADLYVOLCANOCOMBAT),N(0))))goto NOTDEADLYVOLCANO;
+  for(int64_t X=1;X<=21;X++)for(int64_t Y=1;Y<=21;Y++){
+    if((X>14&&X<17)&&(Y>8&&Y<14))continue;
+    if(X==17&&(Y>9&&Y<13))continue;
+    if(IF_TRUE(script_eq(LT,N(CAS_LTCHAOSNODE)))){
+      if((X>7&&X<10)&&(Y>8&&Y<14))continue;
+      if(X==7&&(Y>9&&Y<13))continue;
+    }else if(c>0){
+      if((X>5&&X<10)&&(Y>9&&Y<14))continue;
+    }else{
+      if((X>5&&X<8)&&(Y>8&&Y<14))continue;
+      if(X==5&&(Y>9&&Y<13))continue;
+    }
+    if((X>1&&X<21)&&(Y>1&&Y<21))rewrite_kind(g,X,Y,CAS_CTROCK,CAS_CTFLOATING);
+  }
+  rewrite_refusal(g,u,c,TERRAIN_REFUSAL_DEADLYVOLCANO);
+  MASTERVARSET(DEADLYVOLCANOCOMBAT,0,CAUSE_COMBAT_MAP);
+NOTDEADLYVOLCANO:
+  // UnitCalc.CAS!NOTDEADLYVOLCANO!
+  // Winter forest: grass ice and forest pine.
+  if(IF_TRUE(script_eq(N(g->Master.WINTERFOREST),N(0))))goto NOTWINTERFOREST;
+  for(int64_t X=1;X<=21;X++)for(int64_t Y=1;Y<=21;Y++){
+    rewrite_kind(g,X,Y,CAS_CTGRASS,CAS_CTICE);
+    rewrite_kind(g,X,Y,CAS_CTFOREST,CAS_CTPINE);
+  }
+  rewrite_refusal(g,u,c,TERRAIN_REFUSAL_WINTERFOREST);
+  MASTERVARSET(WINTERFOREST,0,CAUSE_COMBAT_MAP);
+NOTWINTERFOREST:
+  // UnitCalc.CAS!NOTWINTERFOREST!
+  // A corrupted tile: on grassland, a river, its start or a sorcery node a quarter of the grass
+  // desert; on a hill, a forest or a nature node a third of it rock; but the city's squares
+  // (`CORRUPTSANDDEPLOYMENTZONE`, `CORRUPTROCKDEPLOYMENTZONE`).
+  if(IF_TRUE(script_eq(N(g->Master.CORRUPTTILECOMBAT),N(0))))goto NOTCORRUPTTILE;
+  MASTERVARSET(CORRUPTTILECOMBAT,0,CAUSE_COMBAT_MAP);
+  if(IF_TRUE(script_OR(script_eq(LT,N(CAS_LTGRASSLAND)),script_OR(script_eq(LT,N(CAS_LTRIVER)),
+       script_OR(script_eq(LT,N(CAS_LTRIVERSTART)),script_eq(LT,N(CAS_LTSORCERYNODE)))))))
+    goto CORRUPTTODESERT;
+  if(IF_TRUE(script_AND(script_ne(LT,N(CAS_LTHILL)),script_AND(script_ne(LT,N(CAS_LTFOREST)),
+       script_ne(LT,N(CAS_LTNATURENODE))))))
+    goto NOTCORRUPTTILE;
+  for(int64_t X=1;X<=21;X++)for(int64_t Y=1;Y<=21;Y++){
+    if(c>0&&(X>5&&X<10)&&(Y>9&&Y<14))continue;
+    rewrite_drawn(g,X,Y,KIND(CAS_CTGRASS),CAS_CTROCK);
+  }
+  goto NOTCORRUPTTILE;
+CORRUPTTODESERT:
+  // UnitCalc.CAS!CORRUPTTODESERT!
+  for(int64_t X=1;X<=21;X++)for(int64_t Y=1;Y<=21;Y++){
+    if(c>0&&(X>5&&X<10)&&(Y>9&&Y<14))continue;
+    rewrite_drawn(g,X,Y,KIND(CAS_CTGRASS),CAS_CTDESERT);
+  }
+  }
+NOTCORRUPTTILE:
+  // UnitCalc.CAS!NOTCORRUPTTILE!
+NOTFIRSTTURN:
+  // UnitCalc.CAS!NOTFIRSTTURN!
+  // The tactical siege: the city on the unit's tile.
+  if(IF_TRUE(script_lt(C,N(1))))goto ENDOFTACTICALCOMBAT;
+  // Hillfort: the strategic defender's units inside the city are Missile Immune.
+  if(IF_TRUE(script_eq(N(script_ISBUILT(g,ARG(C),CAS_BHILLFORT)),N(0))))goto NOHILLFORT;
+  if(IF_TRUE(script_eq(W,D)))city_square_read(g,u);
+  if(IF_TRUE(script_AND(script_eq(W,D),script_AND(script_gt(GS(u,CAS_SCOX,1),N(5)),
+       script_AND(script_lt(GS(u,CAS_SCOX,1),N(10)),script_AND(script_gt(GS(u,CAS_SCOY,1),N(9)),
+         script_lt(GS(u,CAS_SCOY,1),N(14))))))))
+    SETSTAT(u,CAS_AMISSILEIMMUNITY,0,N(1),CAUSE_HILLFORT);
+  // Its rock formation, once: a ring of Rock2 (rock at (10, 12)) round the city, mountains on high
+  // ground (`HIGHFORT`). None of its squares is the city's.
+  if(IF_TRUE(script_eq(N(g->Master.HILLFORTCOMBAT),N(0))))goto NOHILLFORT;
+  MASTERVARSET(HILLFORTCOMBAT,0,CAUSE_COMBAT_MAP);
+  if(IF_TRUE(script_AND(script_gt(LT,N(CAS_LTGRASSLAND)),script_lt(LT,N(CAS_LTDESERT)))))
+    goto HIGHFORT;
+  goto NOHILLFORT;
+HIGHFORT:
+  // UnitCalc.CAS!HIGHFORT!
+NOHILLFORT:
+  // UnitCalc.CAS!NOHILLFORT!
+  // Moats: the strategic defender's units inside the city gain Large Shield, or Missile Immunity
+  // where they have it.
+  if(IF_TRUE(script_eq(N(script_ISBUILT(g,ARG(C),CAS_BMOATS)),N(0))))goto NOFORTIFICATION;
+  if(IF_TRUE(script_eq(W,D)))city_square_read(g,u);
+  if(IF_TRUE(script_AND(script_eq(W,D),script_AND(script_gt(GS(u,CAS_SCOX,1),N(5)),
+       script_AND(script_lt(GS(u,CAS_SCOX,1),N(10)),script_AND(script_gt(GS(u,CAS_SCOY,1),N(9)),
+         script_lt(GS(u,CAS_SCOY,1),N(14)))))))){
+    if(IF_TRUE(script_gt(GS(u,CAS_ALARGESHIELD,0),N(0))))
+      SETSTAT(u,CAS_AMISSILEIMMUNITY,0,N(1),CAUSE_MOATS);
+    else SETSTAT(u,CAS_ALARGESHIELD,0,N(1),CAUSE_MOATS);
+  }
+  // Its water, once: a ring of sea (ice under Ice Age the strategic defender does not hold) round
+  // the city, wider with a Hillfort (`FORTIFICATIONWITHHILLFORT`). None of its squares is the
+  // city's.
+  if(IF_TRUE(script_eq(N(g->Master.MOATCOMBAT),N(0))))goto NOFORTIFICATION;
+  MASTERVARSET(MOATCOMBAT,0,CAUSE_COMBAT_MAP);
+  if(IF_TRUE(script_gt(N(script_ISBUILT(g,ARG(C),CAS_BHILLFORT)),N(0))))
+    goto FORTIFICATIONWITHHILLFORT;
+  goto NOFORTIFICATION;
+FORTIFICATIONWITHHILLFORT:
+  // UnitCalc.CAS!FORTIFICATIONWITHHILLFORT!
+NOFORTIFICATION:
+  // UnitCalc.CAS!NOFORTIFICATION!
+  // Baray: the strategic defender's units inside the city are Fire Immune.
+  if(IF_TRUE(script_eq(N(script_ISBUILT(g,ARG(C),CAS_BBARAY)),N(0))))goto NOBARAY;
+  if(IF_TRUE(script_eq(W,D)))city_square_read(g,u);
+  if(IF_TRUE(script_AND(script_eq(W,D),script_AND(script_gt(GS(u,CAS_SCOX,1),N(5)),
+       script_AND(script_lt(GS(u,CAS_SCOX,1),N(10)),script_AND(script_gt(GS(u,CAS_SCOY,1),N(9)),
+         script_lt(GS(u,CAS_SCOY,1),N(14))))))))
+    SETSTAT(u,CAS_AFIREIMMUNITY,0,N(1),CAUSE_BARAY);
+  // Its flood, once: every square of the city but the central structure's sea, or ice under Ice
+  // Age the strategic defender does not hold.
+  if(IF_TRUE(script_eq(N(g->Master.BARAYCOMBAT),N(0))))goto NOBARAY;
+  // With Ice Age held, the test reads the strategic defender's, the other card's wizard's in the
+  // attacker's preparation; with none held it holds whatever the holders.
+  if(IF_TRUE(script_ne(ICEAGECOUNT,N(0)))&&IF_TRUE(script_ne(W,D)))
+    SUPPORT_GAP("UnitCalc.CAS's Baray flood reads the strategic defender's Ice Age, the other "
+      "card's wizard's, which the attacker's preparation does not state.");
+  for(int64_t X=6;X<=9;X++)for(int64_t Y=10;Y<=13;Y++){
+    const int k=city_square(X,Y);
+    const uint32_t centre=g->city_square_kinds[k]&KIND(CAS_CTCENTER);
+    const int flood=IF_TRUE(script_OR(script_eq(ICEAGECOUNT,N(0)),
+      script_gt(N(script_HASGLOBAL(g,ARG(D),CAS_GEICEAGE)),N(0))))?CAS_CTSEA:CAS_CTICE;
+    if(g->city_square_kinds[k]&~KIND(CAS_CTCENTER))g->city_square_kinds[k]=centre|KIND(flood);
+  }
+  rewrite_refusal(g,u,ARG(C),TERRAIN_REFUSAL_BARAY);
+  MASTERVARSET(BARAYCOMBAT,0,CAUSE_COMBAT_MAP);
+NOBARAY:
+  // UnitCalc.CAS!NOBARAY!
 ENDOFTACTICALCOMBAT:
   // UnitCalc.CAS!ENDOFTACTICALCOMBAT!
 NOCOMBAT:{
