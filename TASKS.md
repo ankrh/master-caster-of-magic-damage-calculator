@@ -68,8 +68,8 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 Approved 2026-11-20 by the user in conversation. The rows below take over the Warlord rows filed
 before the port started. Their pointers were written against the deleted JavaScript port; a
 pointer into that port is a lead only, and every claim is re-derived from the scripts and the
-binary. Each script label is ported as CLAUDE.md's *Architecture* says: one function per label,
-called from the compiled site that runs it. Every unbalanced `IF` a row ports is read by the
+binary. Each script is ported as one function with its labels as jump targets (the main agent's
+choice, user 2026-11-22), called from the compiled site that runs it. Every unbalanced `IF` a row ports is read by the
 CLAUDE.md bracket ruling (`Reference docs/Script source/Unbalanced IF conditions.md`, whose
 Readings table, F374's, is a lead). Candidates found earlier: `UnitCalc.CAS`:134 and :626,
 `UnitCalcPre.CAS`:881, :1567, :1611 and :1821, `COSpell.CAS`:56 and :669, `CombatEndTurn.CAS`
