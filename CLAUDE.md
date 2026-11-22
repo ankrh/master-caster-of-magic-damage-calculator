@@ -42,7 +42,7 @@ An "attack" is the result of one mouse click in the game on an enemy unit: one a
 defender, through a sequence of attack phases such as breath, thrown, gaze, melee and
 counterattack.
 
-Out of scope: movement, ammunition spent across clicks (what a card carries at the click is stated
+Out of scope: movement points, ammunition spent across clicks (what a card carries at the click is stated
 by the Rulings), multi-round combat, positioning, army resolution, overland play, and regeneration.
 Hero equipment comes after everything else works.
 Heroes are not offered in any version until hero support is complete (user, 2026-10-24): the
@@ -534,14 +534,14 @@ Where the calculator cannot know what happened before the click, these rulings d
   stores late in the rebuild (`com1:0x8F79E`) is the race every read of the rebuild sees,
   Survival Instinct's (`com1:0x8F27F`) among them. A click made in the same turn as the last
   cast, with nothing rebuilding the units in between, is not modelled.
-- The attacker has movement left at the click. Movement is out of scope, so an engine movement
+- The attacker has movement left at the click. Movement points are out of scope, so an engine movement
   computation whose result is not established (MoM 1.31 `Battle_Unit_Moves2`'s ordinary path,
   `0x9F151`, whose Endurance term reads an unwritten frame word; stored by the preparation pass
   at `0x6C6C7`) is taken to leave some, and the click handler's test of them (MoM 1.31
   `0x6D299`) passes unless a ported store leaves none, such as the preparation pass's store for a
   unit in Black Sleep (`0x6C9CF`; in CoM 1 also Stasis, `com1:0x6C9B4`) or
-  `Battle_Unit_Moves2`'s return while `Web_HP` is positive. Entangle's loss of movement (MoM 1.31,
-  CP 1.60, CoM 1 and CoM2) is movement, and is not offered.
+  `Battle_Unit_Moves2`'s return while `Web_HP` is positive. Entangle's loss of movement points (MoM 1.31,
+  CP 1.60, CoM 1 and CoM2) is not offered.
 - A custom card's unit that has a ranged attack and no Caster flag (in CoM 1, CoM2 and Warlord, which spend
   ammunition on every ranged click, any custom card's unit that has a ranged attack; CoM2:
   `Combat.PerformAttacks.pas`:103–113) is stated with 4 ammunition, the number the roster's
@@ -641,6 +641,8 @@ units, which stand on the combat tile (`Reference docs/Caster binary/F897.eviden
 off-card unit only where a card's ally control states one (Ally has Wind Walking, a Lucky Star
 ally, the Goblin and Warboss count, an engineer): it is visited as an alive, in-combat unit of the
 card's original side with the one property its control states, and supplies no other state.
+Outside combat `COMBATP()`, `COMBATX()` and `COMBATY()` are 0, and a script's read of the units on
+that tile (`UnitCalc.CAS!THEIRTURN!` onward, a mod bug) finds no unit of the reading unit's owner.
 
 In CoM2 and Warlord a card's unit on water stands in a stack that `Checkfordrowning` finds
 seaworthy (user, 2026-11-03): its test of the stack is taken as passing, so no request drowns the unit. Whether the
@@ -673,7 +675,11 @@ unit takes part in the combat is `InitIncombatStatus`'s own test.
   square is read. A card whose stated kind no rewrite can leave on any square of its stated City
   position, such as a dry square inside a city whose Baray floods it, is refused with a reason.
   A stated city on a combat tile whose terrain class is water is an invalid matchup, and the
-  reason names the city settings.
+  reason names the city settings. With no stated city, a unit's Sailing does not state water: the
+  globals' terrain states the combat tile, and `InitIncombatStatus`'s own test decides whether the
+  unit takes part. A card's stated square kind is also refused where `GenerateCombatCity`, which
+  makes every wall and inner square the city tile's kind (Floating under Flying Fortress), and no
+  later rewrite can leave it on any square of its City position.
 - In Warlord the globals state the mineral on the combat tile's overland square, none or one ore
   (`GETTERRAIN(COMBATX(),COMBATY(),COMBATP()+2)`), and a card marked Combat Summoned whose unit
   Earth Elemental's summon creates states the kind of the tactical square it was summoned on
@@ -692,6 +698,9 @@ unit takes part in the combat is `InitIncombatStatus`'s own test.
   boundary squares of the city's 4x4 and Inner its four inner squares, whether walls are present
   or not.
   CoM2 and Warlord are the same, for the 4x4 `Insidewalls` names (`Reference docs/Caster binary/F459.6.evidence.md`).
+  In Warlord a unit stands on a square of its card's City position at every recalculation after
+  `CombatUnitStartingPosition` places it, as if the moves that brought it there were made before
+  them.
 
 ## Deliberate deviations
 
