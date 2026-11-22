@@ -190,6 +190,11 @@ void native_prepare_unit(int32_t traced){
   }
   // A Werewolves card's experience is stated after its conversion (werewolf_conversion).
   if(!in->werewolf)state_card_experience(g,in,u);
+#if BUILD == WARLORD
+  // The stores a script makes only in the unit owner's turn and that later turns keep, made in an
+  // earlier turn of the owner, before the overland stages (CLAUDE.md, *Rulings*).
+  UnitCalcPre_CAS_owner_turn(g,u);
+#endif
   int stage=run_overland_stages(g,in);
   prepare_combat(g,in,stage);
   apply_card_damage(g,u,in->damage,card_returned(g,in));

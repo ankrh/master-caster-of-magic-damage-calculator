@@ -223,7 +223,11 @@ static int64_t script_CITYENCHANT(CasterEngineState *g,int64_t c,int64_t k){
 static int64_t script_CITYOWNER(CasterEngineState *g,int64_t c){
   return city_record(g,c)->Owner;                               // $005878EB
 }
+// A c below 1 reads the bytes before `Cities[1]`, which the engine state does not hold; the
+// combat city's race is no input yet (state_combat_city, native/caster/translate.c).
 static int64_t script_CITYRACE(CasterEngineState *g,int64_t c){
+  if(c<1)NOT_PORTED_VALUE("CITYRACE's read of Cities[%d], before Cities[1]",c);
+  if(c==2)SUPPORT_GAP("CITYRACE: no input states the combat city's race.");
   return city_record(g,c)->Race;                                // $005879A1
 }
 
@@ -286,6 +290,22 @@ static int64_t script_SPELLSTATE(CasterEngineState *g,int64_t w,int64_t s){
 static int64_t script_GETWIZARDDATA(CasterEngineState *g,int64_t w,int64_t k){
   if(k<1||k>100)HALT("GETWIZARDDATA: the index reads past Custom[1..100].");
   return script_wizard(g,w)->Custom[k-1];                       // $00585017
+}
+// `HOMERACE(w)` ($005844F0, F929 T4): `Wizards[w].StartingRace`, which no input states yet.
+static int64_t script_HOMERACE(CasterEngineState *g,int64_t w){
+  (void)g;(void)w;
+  SUPPORT_GAP("HOMERACE: no input states a wizard's home race.");
+}
+// `GETCITYDATA(c, k)` ($00584F81, F929 T10): `Cities[c].Custom[k]`, which no input states yet.
+static int64_t script_GETCITYDATA(CasterEngineState *g,int64_t c,int64_t k){
+  (void)g;(void)c;(void)k;
+  SUPPORT_GAP("GETCITYDATA: no input states a city's Custom data.");
+}
+// `MAXCITY()` ($005882CD, F929 T15): `GD.MaxCities`. The engine state holds no list of the
+// game's cities, which no input states yet.
+static int64_t script_MAXCITY(CasterEngineState *g){
+  (void)g;
+  SUPPORT_GAP("MAXCITY: no input states the game's cities.");
 }
 // `SCORINGOPTION(o)` ($005847CA, F929 T8): whether the byte `GD.options[o]` is nonzero.
 static int64_t script_SCORINGOPTION(CasterEngineState *g,int64_t o){
@@ -363,6 +383,18 @@ static int64_t script_GETHEAB(CasterEngineState *g,int64_t u,int64_t k){
   if(!b->ishero)return 0;                                       // $005885CE
   if(b->owner==15)return 0;                                     // $005885E9
   NOT_PORTED("GETHEAB's hero arm ($005885F7..$00588691)");
+}
+// `GETDAMAGE(u, k)` ($005884CB..$00588589, F928 T6): of the base record, k 0 `Totaldamage`, 1
+// `Irrecoverabledamage`, 2 `Undeaddamage`, 3 the first less the other two; any other k 0.
+static int64_t script_GETDAMAGE(CasterEngineState *g,int64_t u,int64_t k){
+  const Rec_BaseUnits *b=base_unit(g,u);                        // $00588511
+  switch(k){
+    case 0:return b->Totaldamage;                               // $0058852D
+    case 1:return b->Irrecoverabledamage;                       // $0058853C
+    case 2:return b->Undeaddamage;                              // $0058854B
+    case 3:return (int64_t)b->Totaldamage-b->Irrecoverabledamage-b->Undeaddamage;  // $0058855A
+    default:return 0;                                           // $00588528
+  }
 }
 // `@Map@nofunitsontile(p, x, y)` ($005D945C..$005D948A, F928 T9): `NofUnitsOn[p, x, y]`; and
 // `@Map@getunitsontile(p, x, y)` ($005DAB8C..$005DAC60, T10): `Foundunits` the tile's count, and,
@@ -462,6 +494,9 @@ static int64_t script_GETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t
   #define STAT(field) (layer==1?(int64_t)base_unit(g,u)->field:(int64_t)calc_unit(g,u)->field)
   switch(sel){
     case 2:return STAT(flying)!=0;                              // $005854B6: $005854D0, $00585504
+    case 3:return STAT(noncorporeal)!=0;                        // $00585524: $0058553E, $00585572
+    case 4:return STAT(Waterwalking)!=0;                        // $00585592: $005855AC, $005855E0
+    case 6:return STAT(mountaineer)!=0;                         // $0058566E: $00585688, $005856BC
     case 9:return STAT(race);                                   // $005857B8: $005857D2, $005857F5
     case 10:return STAT(hp);                                    // $00585804: $0058581E, $00585841
     case 12:return STAT(attack);                                // $0058589E: $005858B8, $005858DB
@@ -481,13 +516,24 @@ static int64_t script_GETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t
     case 26:return STAT(level);                                 // $00585CEC: $00585D06, $00585D2A
     case 27:return STAT(rangedtype);                            // $00585D3A: $00585D54, $00585D77
     case 28:return STAT(attackbonus);                           // $00585D86: $00585DA0, $00585DC4
+    case 29:return STAT(attackpenal);                           // $00585DD4: $00585DEE, $00585E12
     case 30:return STAT(defensebonus);                          // $00585E22: $00585E3C, $00585E60
     case 31:return STAT(defensepenal);                          // $00585E70: $00585E8A, $00585EAE
     case 32:return STAT(resistancebonus);                       // $00585EBE: $00585ED8, $00585EFC
+    case 33:return STAT(resistancepenal);                       // $00585F0C: $00585F26, $00585F4A
     case 34:return STAT(rangedbonus);                           // $00585F5A: $00585F74, $00585F98
+    case 35:return STAT(rangedpenal);                           // $00585FA8: $00585FC2, $00585FE6
     case 36:return STAT(firebreath);                            // $00585FF6: $00586010, $00586033
     case 40:return STAT(thrown);                                // $00586126: $00586140, $00586163
+    case 41:return STAT(regeneration);                          // $00586172: $0058618C, $005861B0
     case 47:return STAT(illusionimmunity)!=0;                   // $005863E6: $00586400, $00586434
+    case 50:return STAT(weaponimmunity)!=0;                     // $0058659E: $005865B8, $005865EC
+    case 51:return STAT(missileImmunity)!=0;                    // $00586530: $0058654A, $0058657E
+    // Entries 58..66 take a fourth argument (G7, script_GETSTAT_AF), which a three-argument call
+    // lacks: the arm's `GetNextChar` test raises error $15 ($00587358).
+    case 58:case 59:case 60:case 61:case 62:case 63:case 64:case 65:case 66:
+      script_RaiseErrorMessage(0x15);
+      return 0;
     case 72:return STAT(plane);                                 // $00586A00: $00586A1A, $00586A3D
     case 73:return STAT(overlandx);                             // $00586A4C: $00586A66, $00586A89
     case 74:return STAT(overlandy);                             // $00586A98: $00586AB2, $00586AD5
@@ -499,13 +545,36 @@ static int64_t script_GETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t
     case 85:return STAT(stealth)!=0;                            // $00586E4A: $00586E64, $00586E98
     case 86:return STAT(healer)!=0;                             // $00586EB8: $00586ED2, $00586F06
     case 88:return STAT(figures);                               // $00586F94: $00586FAE, $00586FD1
+    case 89:return STAT(LargeShield)!=0;                        // $00586FE0: $00586FFA, $0058702E
     case 91:return STAT(goldhp);                                // $0058709C: $005870B6, $005870DA
+    case 98:return STAT(Planeshifting)!=0;                      // $005872DE: $005872F8, $0058732C
     default:
       // Entries 100..119 read `custom[sel − 99]` (G20, $00587577: $00587597, $005875BD).
       if(sel>=100)return STAT(custom[sel-100]);
       NOT_PORTED_VALUE("GETSTAT's arm for selector %d",sel);
   }
   #undef STAT
+}
+// `GETSTAT(u, sel, layer, which)` (F925.4 G7, $0058734C..$005875C7), entries 58..66: `which` 1, 2
+// or 3 selects the record's `attackflags`, `meleeflags` or `rangedflags`, of the calculated record
+// whatever the layer, since the arm's layer test reads a zeroed frame slot; `sel` the member. An
+// entry outside 58..66 reads its three arguments and does not reach this arm. A `which` outside
+// 1..3, which reads through a pointer the arm does not set, is not ported. Of the members, the
+// ported scripts read 60, the illusion flag.
+static int64_t script_GETSTAT_AF(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer,
+                                 int64_t which){
+  (void)layer;
+  if(sel<58||sel>66)HALT("GETSTAT_AF: only entries 58..66 read a fourth argument.");
+  if(which<1||which>3)
+    NOT_PORTED_VALUE("GETSTAT's ability-strength read with `which` %d, outside 1..3",which);
+  const Rec_Units *c=calc_unit(g,u);                            // $005873F8, $0058741E, $00587444
+  switch(sel){
+    case 60:                                                    // $005874BF
+      return (which==1?c->attackflags_illusion:which==2?c->meleeflags_illusion
+              :c->rangedflags_illusion)!=0;
+    default:
+      NOT_PORTED_VALUE("GETSTAT's ability-strength arm for selector %d",sel);
+  }
 }
 
 // --- The statement arms (`@Scripts@Run`) ---
@@ -561,10 +630,11 @@ static void Run_SETCOMBATENCHANTMENTFLAG(CasterEngineState *g,int64_t u,int64_t 
 // any outside 0..119, write nothing ($0058CD11). Each arm checks u in 1..40000 (the record
 // accessors); a SmallInt or ShortInt arm checks v in its type's range, and a failed check ends the
 // game (F925.3, *Findings*); a Boolean arm stores 1 only for v = 1. Each selector's arm and stores
-// are the SETSTAT tables of F925.1-F925.4 and, for 26, E22; a selector no ported script writes is
-// not ported. `cause` is the script's.
+// are the SETSTAT tables of F925.1-F925.5 and, for 26, E22; a selector no ported script writes is
+// not ported. Entries 58..66 read a fifth argument, `which` (F925.4 S8), which no other entry
+// reads. `cause` is the script's.
 static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer,int64_t v,
-                        int32_t cause){
+                        int64_t which,int32_t cause){
   ROUTINE();
   if(v<INT32_MIN||v>INT32_MAX)HALT("SETSTAT: the value is not the Integer GetIntVal returns.");
   if(sel<0||sel>0x77||sel==0||sel==99)return;                   // $0058CD11..$0058CD17
@@ -573,6 +643,15 @@ static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer
   #define SMALLINT_CHECK() \
     if(v<-32768||v>32767)HALT("SETSTAT: the value fails its SmallInt range check.")
   switch(sel){
+    case 6:   // $0058D323, mountaineer, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),mountaineer,1,cause,0x0058D350);
+        else PUT(base_unit(g,u),mountaineer,0,cause,0x0058D381);
+      }else{
+        if(flag)PUT(calc_unit(g,u),mountaineer,1,cause,0x0058D3B8);
+        else PUT(calc_unit(g,u),mountaineer,0,cause,0x0058D3E9);
+      }
+      break;
     case 9:   // $0058D59C, race
       if(base)PUT(base_unit(g,u),race,v,cause,0x0058D5C6);
       else PUT(calc_unit(g,u),race,v,cause,0x0058D5F9);
@@ -683,9 +762,29 @@ static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer
       if(base)PUT(base_unit(g,u),firebreath,v,cause,0x0058E403);
       else PUT(calc_unit(g,u),firebreath,v,cause,0x0058E436);
       break;
+    case 29:  // $0058DF8E, attackpenal, SmallInt
+      SMALLINT_CHECK();
+      if(base)PUT(base_unit(g,u),attackpenal,v,cause,0x0058DFD1);
+      else PUT(calc_unit(g,u),attackpenal,v,cause,0x0058E01E);
+      break;
+    case 33:  // $0058E202, resistancepenal, SmallInt
+      SMALLINT_CHECK();
+      if(base)PUT(base_unit(g,u),resistancepenal,v,cause,0x0058E245);
+      else PUT(calc_unit(g,u),resistancepenal,v,cause,0x0058E292);
+      break;
+    case 35:  // $0058E33C, rangedpenal, SmallInt
+      SMALLINT_CHECK();
+      if(base)PUT(base_unit(g,u),rangedpenal,v,cause,0x0058E37F);
+      else PUT(calc_unit(g,u),rangedpenal,v,cause,0x0058E3CC);
+      break;
     case 40:  // $0058E57D, thrown
       if(base)PUT(base_unit(g,u),thrown,v,cause,0x0058E5A7);
       else PUT(calc_unit(g,u),thrown,v,cause,0x0058E5DA);
+      break;
+    case 41:  // $0058E5E6, regeneration, ShortInt
+      if(v<-128||v>127)HALT("SETSTAT: the value fails its ShortInt range check.");
+      if(base)PUT(base_unit(g,u),regeneration,v,cause,0x0058E626);
+      else PUT(calc_unit(g,u),regeneration,v,cause,0x0058E66F);
       break;
     case 44:  // $0058E821, firststrike, Boolean
       if(base){
@@ -714,6 +813,24 @@ static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer
         else PUT(calc_unit(g,u),Fireimmunity,0,cause,0x0058ED06);
       }
       break;
+    case 50:  // $0058ED13, weaponimmunity, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),weaponimmunity,1,cause,0x0058ED40);
+        else PUT(base_unit(g,u),weaponimmunity,0,cause,0x0058ED71);
+      }else{
+        if(flag)PUT(calc_unit(g,u),weaponimmunity,1,cause,0x0058EDA8);
+        else PUT(calc_unit(g,u),weaponimmunity,0,cause,0x0058EDD9);
+      }
+      break;
+    case 51:  // $0058EDE6, missileImmunity, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),missileImmunity,1,cause,0x0058EE13);
+        else PUT(base_unit(g,u),missileImmunity,0,cause,0x0058EE44);
+      }else{
+        if(flag)PUT(calc_unit(g,u),missileImmunity,1,cause,0x0058EE7B);
+        else PUT(calc_unit(g,u),missileImmunity,0,cause,0x0058EEAC);
+      }
+      break;
     case 53:  // $0058F05F, lightningresist, Boolean
       if(base){
         if(flag)PUT(base_unit(g,u),lightningresist,1,cause,0x0058F08C);
@@ -723,6 +840,50 @@ static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer
         else PUT(calc_unit(g,u),lightningresist,0,cause,0x0058F125);
       }
       break;
+    case 58:case 59:case 60:case 61:case 62:case 63:case 64:case 65:case 66:{
+      // S8 ($005907DD..$00590B60): `which` 1, 2 or 3 selects the layer's `attackflags`,
+      // `meleeflags` or `rangedflags`; a `which` outside 1..3 writes through the pointer the last
+      // such statement of the `Run` call left, or nil, which is not ported. Of the members, the
+      // ported scripts write 59, Death Touch: 100 clears the flag, any other value stores the
+      // strength and sets it.
+      if(which<1||which>3)
+        NOT_PORTED_VALUE("SETSTAT's ability-strength store with `which` %d, outside 1..3",which);
+      if(sel!=59)NOT_PORTED_VALUE("SETSTAT's ability-strength arm for selector %d",sel);
+      if(base){
+        Rec_BaseUnits *r=base_unit(g,u);                          // $00590827, $00590860, $00590899
+        if(v==100){                                               // $005909AC
+          if(which==1)PUT(r,attackflags_deathtouch,0,cause,0x005909CA);
+          else if(which==2)PUT(r,meleeflags_deathtouch,0,cause,0x005909CA);
+          else PUT(r,rangedflags_deathtouch,0,cause,0x005909CA);
+        }else if(which==1){
+          PUT(r,attackflags_deathtouchvalue,v,cause,0x005909B8);
+          PUT(r,attackflags_deathtouch,1,cause,0x005909BE);
+        }else if(which==2){
+          PUT(r,meleeflags_deathtouchvalue,v,cause,0x005909B8);
+          PUT(r,meleeflags_deathtouch,1,cause,0x005909BE);
+        }else{
+          PUT(r,rangedflags_deathtouchvalue,v,cause,0x005909B8);
+          PUT(r,rangedflags_deathtouch,1,cause,0x005909BE);
+        }
+      }else{
+        Rec_Units *r=calc_unit(g,u);                              // $005908D2, $0059090B, $00590941
+        if(v==100){                                               // $005909AC
+          if(which==1)PUT(r,attackflags_deathtouch,0,cause,0x005909CA);
+          else if(which==2)PUT(r,meleeflags_deathtouch,0,cause,0x005909CA);
+          else PUT(r,rangedflags_deathtouch,0,cause,0x005909CA);
+        }else if(which==1){
+          PUT(r,attackflags_deathtouchvalue,v,cause,0x005909B8);
+          PUT(r,attackflags_deathtouch,1,cause,0x005909BE);
+        }else if(which==2){
+          PUT(r,meleeflags_deathtouchvalue,v,cause,0x005909B8);
+          PUT(r,meleeflags_deathtouch,1,cause,0x005909BE);
+        }else{
+          PUT(r,rangedflags_deathtouchvalue,v,cause,0x005909B8);
+          PUT(r,rangedflags_deathtouch,1,cause,0x005909BE);
+        }
+      }
+      break;
+    }
     case 67:  // $0058EEB9, coldimmunity, Boolean
       if(base){
         if(flag)PUT(base_unit(g,u),coldimmunity,1,cause,0x0058EEE6);
@@ -782,7 +943,23 @@ static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer
         else PUT(calc_unit(g,u),wallcrusher,0,cause,0x005906FD);
       }
       break;
+    case 98:  // $0059070A, Planeshifting, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),Planeshifting,1,cause,0x00590737);
+        else PUT(base_unit(g,u),Planeshifting,0,cause,0x00590768);
+      }else{
+        if(flag)PUT(calc_unit(g,u),Planeshifting,1,cause,0x0059079F);
+        else PUT(calc_unit(g,u),Planeshifting,0,cause,0x005907D0);
+      }
+      break;
     default:
+      // Entries 100..119 write `custom[sel − 99]`, all 32 bits of v (F925.1's SETSTAT table,
+      // $00590AC7).
+      if(sel>=100){
+        if(base)PUT_AT(base_unit(g,u),custom,sel-100,v,cause,0x00590B0D);
+        else PUT_AT(calc_unit(g,u),custom,sel-100,v,cause,0x00590B59);
+        break;
+      }
       NOT_PORTED_VALUE("SETSTAT's arm for selector %d",sel);
   }
   #undef SMALLINT_CHECK

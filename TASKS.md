@@ -27,7 +27,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F465.a.2** | Warlord `UnitCalcPre.CAS` lines 1206–1381, 1475–1792 and 1848–1915 ported. Category: faithfulness. |
+| 1 | **F465.a.2** | The inputs Warlord `UnitCalcPre.CAS`'s ported blocks read that no control states: home race, Lord Liberator, Gospel of Evangelism. Category: faithfulness. |
 | 2 | **F465.b.1** | Warlord `UnitCalc.CAS` lines 1–104, 157–360, 438–673 and 1215–1294 ported. Category: faithfulness. |
 | 3 | **F465.b.2** | Warlord `UnitCalc.CAS` lines 674–1214 ported. Category: faithfulness. |
 | 4 | **F465.b.3** | Warlord `UnitCalc.CAS` lines 1295–1659 ported. Category: faithfulness. |
@@ -88,22 +88,19 @@ Category: **faithfulness**. The Warlord labels on the stat side, on the shared r
 checked against `tools/caster_oracle.py`. Needs the interpreter arms each row's labels
 use (F924–F930).
 
-`UnitCalcPre.CAS`'s hero-only spans (78–828, 1442–1474), the span that needs a hero (1382–1441)
-and the strategic-combat span (1793–1847, after the tactical path's `GOTO "ENDOFCOMBAT"` at :1791) are not ported. Out of scope with them: the Arcane Ward
+`UnitCalcPre.CAS`'s hero-only spans (78–828, 1442–1474) and the span that needs a hero (1382–1441)
+are not ported. Out of scope with them: the Arcane Ward
 `EncIronSkin` grant (`UnitCalcPre.CAS`:455-459, a hero ability) and item powers 83, 74 and 55
 (`!NOSACRED!`, hero equipment) (F295).
 
-**F465.a.2 — `UnitCalcPre.CAS` 1206–1381, 1475–1792 and 1848–1915.** Domain of Enchanter through
-Great Unbinding, Rage through the city and Tactician blocks, Eye of Heaven, and the overland tail.
-Items:
+**F465.a.2 — the inputs `UnitCalcPre.CAS`'s ported blocks read.** Its non-hero path is ported
+(`native/caster/scripts_warlord.c`); `HOMERACE`, `GETCITYDATA`, `MAXCITY` and the combat city's
+`CITYRACE` are support gaps until these inputs exist. Items:
 - Add the inputs Lord Liberator and Gospel of Evangelism read (the strategic attacker's research
   331, the combat city's race and unrest, the attacker's home race and whether it owns a city of
   that race; Gospel's city enchantment 38) and a per-card home race (`HOMERACE`), as the scripts
   define them (user, 2026-11-21; `Reference docs/Warlord control set.md`, section 2).
-- Poor Vision requires the unit's own wizard not to hold Eternal Night (`!NOBLOODANDIRON!+5`);
-  `ETERNALNIGHTCOUNT` is as the Warlord holder-count Ruling states (F286).
-- The stacked-Prayer arm writes `SRanged`/`SRangedBuff` as well as attack, defense and resistance
-  (`UnitCalcPre.CAS!NORAGE!+9`; F285).
+- Then port the rows that reach them: Blood and Iron, the Guardian retort and Lord Protector.
 
 **F465.b.1 — `UnitCalc.CAS` 1–104, 157–360, 438–673 and 1215–1294.** The non-hero effects shared
 by overland and combat, and the combat enchantment effects up to Tactician and Sacred Ancient.

@@ -109,8 +109,11 @@
 //   - no wizard has researched a spell or holds `Custom` data but those its card's controls state,
 //     and no game option is on but those the globals state (casterGameOptions);
 //   - in Warlord the master variables the ported scripts read are stated as the Rulings state them
-//     (native/caster/translate.c): `OVERLANDACTIVEPLAYER` the strategic attacker's player, and
-//     `ETERNALNIGHTCOUNT` the number of players holding Eternal Night.
+//     (native/caster/translate.c): `OVERLANDACTIVEPLAYER` the strategic attacker's player,
+//     `ETERNALNIGHTCOUNT` the number of players holding Eternal Night, and `TACTICALCOMBAT` 0, as
+//     the game's load leaves it, which no ported script raises;
+//   - in Warlord the stores `UnitCalcPre.CAS` makes only in the unit owner's turn are made before
+//     the overland stages (CLAUDE.md, *Rulings*; native/caster/prepare.c).
 'use strict';
 
 // The panel kinds whose marked control states engine state the translation makes rather than

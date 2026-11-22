@@ -144,11 +144,11 @@ const VERSION_DATA = {
     VARS: 'WARLORD_VARS' },
 };
 // The Warlord scripts the port executes, as the oracle's "scripts" states a script set
-// (tools/caster_oracle.py, *Warlord scripts*): `UnitCalcPre.CAS`'s non-hero path to
-// `!NOCHAOSEMBRACE!` in combat and to `!NOTCOMBAT!` outside it, whose line the cut keeps for the
-// head's jump to it, and every other script on a bare card's preparation empty
+// (tools/caster_oracle.py, *Warlord scripts*): `UnitCalcPre.CAS`'s non-hero path, without its
+// hero part and the span a hero in the combat enters, whose `IF` line the cut keeps for its jump
+// past the span, and every other script on a bare card's preparation empty
 // (native/caster/scripts_warlord.c). A row that ports labels states them here.
-const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': { keep: [[1, 81], [829, 1206], [1859, 1859]] },
+const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': { keep: [[1, 81], [829, 1385], [1475, 1915]] },
   'UnitCalc.CAS': 'empty', 'EnterCombat.CAS': 'empty', 'CombatEndTurn.CAS': 'empty' };
 let VERSION = COM2;
 const ORACLE = path.join(__dirname, 'caster_preparation_oracle.py');
@@ -342,7 +342,31 @@ function unitOf(card, side) {
     unit.built = true;
   }
   if (!werewolf && !summon.spell) unit.experience = experience;
+  if (VERSION === WARLORD && roster && !werewolf && !summon.spell) {
+    const stores = ownerTurnStores(id.templateId, fields);
+    if (stores) unit.record = { ...(unit.record || {}), ...stores };
+  }
   return { unit, section, sails, city, werewolf, experience, summon };
+}
+
+// Warlord's stores `UnitCalcPre.CAS` makes only in the unit owner's turn, which the project
+// CLAUDE.md's Ruling takes as made in an earlier turn of the owner, before the overland stages,
+// on the template's base record: Holy Mother's (323) Wind Walking (`EncWindWalking`, 29) and 6
+// overland moves left; the Squires' (212) Caravan Logistics (`custom[18]`) and 4 overland moves;
+// the Gliders' (360) Guardian Wind (`EncGuardianWind`, 24); each where the template lacks it
+// (`UnitCalcPre.CAS~"IF (GetStat(U,STypeID,1)<>323) THEN"` onward).
+function ownerTurnStores(type, fields) {
+  const flags = fields.EnchantmentFlags || {};
+  const custom = fields.custom || {};
+  if (type === 323 && !flags[29]) {
+    return { EnchantmentFlags: { 29: 1 }, overlandmovesleft: (fields.overlandmovesleft || 0) + 6 };
+  }
+  if (type === 212 && !custom[18]) {
+    return { custom: { 18: 1 }, overlandmaxmoves: (fields.overlandmaxmoves || 0) + 4,
+      overlandmovesleft: (fields.overlandmovesleft || 0) + 4 };
+  }
+  if (type === 360 && !flags[24]) return { EnchantmentFlags: { 24: 1 } };
+  return null;
 }
 
 // The High Men Spearmen row a Werewolves card's unit was converted from (the project CLAUDE.md's

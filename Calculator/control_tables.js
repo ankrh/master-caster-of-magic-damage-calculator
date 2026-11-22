@@ -2088,7 +2088,10 @@ const WARLORD_REQUESTS = Object.freeze([]);
 // Warlord's ported rows, by key, each the engine state the translation states from it
 // (`casterTranslateCard`, `casterCreatePreparationContext`, caster_translate.js):
 //   - wizardGlobal, `index` the owning wizard's `GlobalEnchantments[index]`: Zombie Mastery (3),
-//     which `UnitCalcPre.CAS!NOTNATURELINK!` reads;
+//     which `UnitCalcPre.CAS!NOTNATURELINK!` reads, and Inner Power (33),
+//     `UnitCalcPre.CAS!NOTWATERELEMENTALTACTIC!`'s;
+//   - retort, `index` the owning wizard's `Retorts[index]`: Specialist (3),
+//     `UnitCalcPre.CAS!NOGOBLINPOX!`'s, and Tactician (6), `UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!`'s;
 //   - wizardData, `index` and `value`: the owning wizard's `Custom[index]` is `value`, the
 //     Outlander wizard's `WDMuggleWizard` (7) 1, as `EnterGame.CAS` stores it
 //     (`EnterGame.CAS~"SETWIZARDDATA(0,WDMuggleWizard,1);"`);
@@ -2096,7 +2099,8 @@ const WARLORD_REQUESTS = Object.freeze([]);
 //     `SPELLSTATE(W, ST…)=2` tests it (`Reference docs/Warlord control set.md`, the research rows):
 //     the Outlander reforms the combat part of `UnitCalcPre.CAS` reads, Ballistics Training (387),
 //     Explosive (386), Magitek Engineering (`STMagitekPowerEngine`, 395), Radio (379),
-//     Xenopsychology (377) and Xenoveterinary (396);
+//     Xenopsychology (377) and Xenoveterinary (396); and the five Masteries the Specialist block
+//     reads, Gaia (320), AEther (321), Chaos (322), Life (323) and Death (324);
 //   - global, the globals frame's Uphill Battle, game option `SUphillBattle` (35), which
 //     `SCORINGOPTION` reads (`UnitCalcPre.CAS!NOCONJURERINGPACT!`).
 const WARLORD_PORTED = Object.freeze({
@@ -2109,6 +2113,14 @@ const WARLORD_PORTED = Object.freeze({
   xenopsychology: { kind: 'research', index: 377 },
   xenoveterinary: { kind: 'research', index: 396 },
   uphillBattle: { kind: 'global', option: 35 },
+  innerPower: { kind: 'wizardGlobal', index: 33 },
+  specialist: { kind: 'retort', index: 3 },
+  tactician: { kind: 'retort', index: 6 },
+  gaiaMastery: { kind: 'research', index: 320 },
+  aetherMastery: { kind: 'research', index: 321 },
+  chaosMastery: { kind: 'research', index: 322 },
+  lifeMastery: { kind: 'research', index: 323 },
+  deathMastery: { kind: 'research', index: 324 },
 });
 function warlordControls(rows) {
   const keys = new Set(rows.map(row => row.key));

@@ -39,7 +39,8 @@
 //   `Vars.SpellTargetX` and `SpellTargetY`, `[$007085B8]^` and `[$007082F8]^`, the square a combat
 //   summon is placed on (`Spells.CombatSummonUnit.pas`); and `Master`, the `MASTER.CAS` master
 //   variables a ported script reads, each the integer its level-0 variable holds
-//   (`F854.3a.evidence.md` E5-E12): `OVERLANDACTIVEPLAYER` and `ETERNALNIGHTCOUNT`. A field is
+//   (`F854.3a.evidence.md` E5-E12): `OVERLANDACTIVEPLAYER`, `ETERNALNIGHTCOUNT` and
+//   `TACTICALCOMBAT`. A field is
 //   named by its C identifier: the layout's member path with each `[k].` and
 //   `.` written `_k_` and `_` (`equip[1].it` is `equip_1_it`), and keeps the path as `path`.
 // - CASTER_NATIVE_RECORD_STRUCTS: one struct per family, Rec_<family>: its head (RecordHead) at
@@ -96,7 +97,8 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
     NodeAuraOn: [global('value', 0, 4, 's')],
     Aura: [global('plane', 0x0, 4, 's'), global('x', 0x4, 4, 's'), global('y', 0x8, 4, 's'),
       global('kind', 0xC, 4, 's'), global('value', 0x10, 4, 's'), global('owner', 0x14, 4, 's')],
-    Master: [global('OVERLANDACTIVEPLAYER', 0, 4, 's'), global('ETERNALNIGHTCOUNT', 0, 4, 's')],
+    Master: [global('OVERLANDACTIVEPLAYER', 0, 4, 's'), global('ETERNALNIGHTCOUNT', 0, 4, 's'),
+      global('TACTICALCOMBAT', 0, 4, 's')],
   });
 })();
 // The C identifier of the layout member path `path`.
@@ -287,6 +289,9 @@ const CASTER_NATIVE_VARS = casterByVersion(data => casterNativeVars(data.vars));
 // Warlord's translation reads the three ores, which its `MASTER.CAS` assigns twice each with CoM2's
 // values, and Philosopher's Stone:
 // - Reference docs/Script source/Warlord 1.5.12.9/MASTER.CAS~"CEPhilStone = 27;"
+// Its ported scripts read the rest, each the value its `MASTER.CAS` assigns; `SRegeneration`, which
+// it assigns twice, the spell's 31 and then the stat's 41, holds the later when the scripts run:
+// - Reference docs/Script source/Warlord 1.5.12.9/MASTER.CAS~"SRegeneration=41;"
 const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
   'com2_1.05.11': Object.freeze({
     CAS_ALCHEMY: 1, CAS_RCBARBARIAN: 0, CAS_CEPHILSTONE: 27, CAS_CEEVILPRESENCE: 4,
@@ -324,6 +329,30 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
     CAS_ENCCONJURINGPACT: 94, CAS_ENCCREATUREBINDING: 53, CAS_SUPHILLBATTLE: 35,
     CAS_RCDEATH: 20, CAS_CGDARKNESS: 11, CAS_GEDOOMMASTERY: 12, CAS_ENCWARPATTACK: 6,
     CAS_ENCWARPDEFENSE: 7, CAS_ENCWARPRESIST: 8, CAS_GEETERNALNIGHT: 1,
+    CAS_GEDOMAINOFENCHANTER: 53, CAS_ENCSTASISCOMBAT: 9, CAS_ENCSTASISOVERLAND: 10,
+    CAS_ENCSHATTER: 11, CAS_ENCCONFUSION: 12, CAS_ENCWEAKNESS: 13, CAS_ENCMINDSTORM: 14,
+    CAS_ENCWEB: 17, CAS_ENCVERTIGO: 25, CAS_ENCBLACKSLEEP: 46, CAS_ENCHIEROPHANY: 72,
+    CAS_ENCSOULFLAY: 82, CAS_ENCRUST: 83, CAS_ENCSANCTIFY: 42, CAS_RCLIFE: 19, CAS_SMARINER: 100,
+    CAS_CTSEA: 2, CAS_LTSORCERYNODE: 15, CAS_ENCINVISIBILITY: 28, CAS_ANONCORPOREAL: 3,
+    CAS_ENCWRAITHFORM: 47, CAS_GEKINGOFUNDERWORLD: 30, CAS_AWEAPONIMMUNITY: 50,
+    CAS_AMISSILEIMMUNITY: 51, CAS_SATTACKPENALTY: 29, CAS_SRANGEDPENALTY: 35,
+    CAS_SRESISTPENALTY: 33, CAS_GEBLOODANDIRON: 46, CAS_ENCCCBREATH: 33, CAS_ENCCCFLIGHT: 34,
+    CAS_ENCCCARMOR: 35, CAS_GEGREATUNBINDING: 50, CAS_ENCNECROMANCY: 55, CAS_ENCREVENANT: 79,
+    CAS_SRAGE: 116, CAS_CGPRAYER: 8, CAS_CGHIGHPRAYER: 10, CAS_CGRALLY: 26, CAS_CGTRUELIGHT: 19,
+    CAS_AFILLUSION: 60, CAS_CGPLAGUE: 22, CAS_CGGOBLINPOX: 25, CAS_RCGOBLIN: 25, CAS_SPECIALIST: 3,
+    CAS_SGAIAMASTERY: 320, CAS_SAETHERMASTERY: 321, CAS_SCHAOSMASTERY: 322,
+    CAS_SLIFEMASTERY: 323, CAS_SDEATHMASTERY: 324, CAS_RCNATURE: 16, CAS_RCSORCERY: 17,
+    CAS_GUARDIAN: 8, CAS_SLORDPROTECTOR: 332, CAS_CEDISHEARTENPROPHESY: 40, CAS_CEWALLOFFIRE: 1,
+    CAS_ENCMAGIC: 1, CAS_CEGOSPELOFEVANGELISM: 38, CAS_CDUNREST: 11, CAS_SLORDLIBERATOR: 331,
+    CAS_SGODSPLAYDICES: 36, CAS_ENCDICE1: 65, CAS_ENCDICE2: 66, CAS_ENCDICE3: 67,
+    CAS_ENCDICE4: 68, CAS_CTICE: 4, CAS_CTSWAMP: 10, CAS_CTFLOATING: 12, CAS_GEINNERPOWER: 33,
+    CAS_AMOUNTAINEER: 6, CAS_ENCEYEOFSTORM: 91, CAS_SLORDOFSTORM: 101, CAS_AFDEATHTOUCH: 59,
+    CAS_SREGENERATION: 41, CAS_GEMARINERMASTERY: 42, CAS_AWATERWALKING: 4,
+    CAS_ENCWATERWALKING: 18, CAS_LTSWAMP: 9, CAS_LTTUNDRA: 10, CAS_LTRIVER: 11,
+    CAS_LTRIVERSTART: 16, CAS_TACTICIAN: 6, CAS_BMOATS: 41, CAS_BHILLFORT: 50,
+    CAS_CGEYEOFHEAVEN: 21, CAS_ENCTRUESIGHT: 41, CAS_ENCSTRATEGICRECALL: 97,
+    CAS_ENCPLANECARRY: 90, CAS_APLANESHIFTING: 98, CAS_ENCWINDWALKING: 29,
+    CAS_SCARAVANLOGISTIC: 117, CAS_ENCGUARDIANWIND: 24,
   }),
 });
 for (const version of Object.keys(CASTER_VERSION_DATA)) {

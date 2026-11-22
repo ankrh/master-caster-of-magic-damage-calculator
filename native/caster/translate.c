@@ -149,8 +149,9 @@ static int64_t tile_unit(const CasterEngineState *g,int64_t p,int64_t x,int64_t 
 
 // The combat city, `Cities[2]`, on the combat square (CLAUDE.md, *Rulings*: a city combat; the
 // conventions in Calculator/caster_translate.js): the strategic defender's, with City Walls where
-// the globals state walls, and each enchantment the globals state held by its owner. Its race,
-// which no ported routine reads of it, is not stated. Damaged walls are stated after the combat
+// the globals state walls, and each enchantment the globals state held by its owner. Its race is
+// no input yet and is not stated: a script's read of it is a support gap (script_CITYRACE,
+// native/caster/scripts.c). Damaged walls are stated after the combat
 // starts (prepare_combat, native/caster/prepare.c).
 static void state_combat_city(CasterEngineState *g,const CasterPreparation *in){
   Rec_Cities *c=&g->Cities[1];
@@ -269,6 +270,10 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   for(int w=0;w<CASTER_PLAYERS;w++)if(in->globals[w*100+CAS_GEETERNALNIGHT-1])eternal_night++;
   PUT_STATED(&g->Master,ETERNALNIGHTCOUNT,eternal_night,CAUSE_RULING,
     "ruling:the holders of Eternal Night the controls state");
+  // `TACTICALCOMBAT`, which `EnterCombat.CAS` raises (not ported), as the game's load leaves it:
+  // 0 (CLAUDE.md, *Rulings*).
+  PUT_STATED(&g->Master,TACTICALCOMBAT,0,CAUSE_RULING,
+    "ruling:the last combat or the game's load left TACTICALCOMBAT 0");
 #endif
   // The events under way: `GD.Events[k].startturn`, the turn the event began, which the
   // recalculation reads only as nonzero ($005A2741, $005A2863, $005A2BBB) and `DamageSpell` only
