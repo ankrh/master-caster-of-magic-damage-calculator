@@ -672,6 +672,8 @@ unit takes part in the combat is `InitIncombatStatus`'s own test.
   up to `UnitCalc.CAS!NOBARAY!`) are taken to leave each card's square the stated kind, and no other
   square is read. A card whose stated kind no rewrite can leave on any square of its stated City
   position, such as a dry square inside a city whose Baray floods it, is refused with a reason.
+  A stated city on a combat tile whose terrain class is water is an invalid matchup, and the
+  reason names the city settings.
 - In Warlord the globals state the mineral on the combat tile's overland square, none or one ore
   (`GETTERRAIN(COMBATX(),COMBATY(),COMBATP()+2)`), and a card marked Combat Summoned whose unit
   Earth Elemental's summon creates states the kind of the tactical square it was summoned on

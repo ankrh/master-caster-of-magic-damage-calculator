@@ -51,3 +51,12 @@ end of the statement (`Reference docs/Caster binary/F932.evidence.md`, 48 sites 
 most read as evidently intended. Examples: the Khan the Conqueror level bonus
 (`UnitCalcPre.CAS~"SETSTAT(U,ALevel,0,(GETSTAT(U,ALevel,0)+1);"`) and the Tactician gate
 (`UnitCalc.CAS~"(SCORINGOPTION(SKhanTheConqueror)=1) %AND (W=NeutralPlayerID) THEN"`).
+
+## 6. The overland Lifted Ship count reads the combat tile
+
+In the owner's overland turn, a sailing unit with no flight of its own counts the Wind Walking units
+of its stack (`UnitCalc.CAS!THEIRTURN!` onward). The loop's bound is the number of units on the
+unit's own overland tile (`UnitCalc.CAS~"NMAX=NOFUNITSONTILE(P,OX,OY);"`), but each visit reads the
+combat tile (`UnitCalc.CAS!THEIRTURN!+12 "UOT=UNITONTILE(combatP(),combatX(),combatY(),N);"`, the form the combat
+loops above it use). Outside combat those coordinates are 0, so the loop reads plane 0's tile
+(0, 0), not the stack. Probably meant `UNITONTILE(P,OX,OY,N)`.
