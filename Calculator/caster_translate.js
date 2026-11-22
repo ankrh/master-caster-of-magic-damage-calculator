@@ -397,9 +397,11 @@ function casterCustomSection(state, version) {
 // (casterCreationCity), not the city-build Ruling's (casterCityBuild).
 // Warlord's module creates a roster card's unit as CoM2's does, but its scripts on that path
 // (native/caster/scripts_warlord.c) are ported only in part, so its preparation is not published:
-// it executes no request, no custom card and no click, and only the Normal weapon and armor and
-// the four levels of experience; of its other controls, the ported rows (WARLORD_PORTED,
-// `control_tables.js`).
+// it executes no custom card and no click, and only the Normal weapon and armor and the four
+// levels of experience; its overland requests (WARLORD_REQUEST_ROWS), each through `SpellEffect`
+// and its tail's `OLSpell.CAS`, except Apotheosis beside a Chaos Channels outcome
+// (`unportedTogether`, a request pair the table does not execute together); and of its other
+// controls, the ported rows (WARLORD_PORTED, `control_tables.js`).
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
     requests: Object.freeze(['resistElements', 'elementalArmor', 'ironSkin', 'resistMagic',
@@ -423,7 +425,10 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
     page: true,
   }),
   'com2_warlord_1.5.12.9': Object.freeze({
-    requests: Object.freeze([]),
+    requests: Object.freeze(WARLORD_REQUEST_ROWS.map(({ key }) => key)),
+    unportedTogether: Object.freeze([Object.freeze({ key: 'apotheosis',
+      with: Object.freeze(['ccDefense', 'ccFireBreath', 'ccFlight']),
+      reason: 'Apotheosis beside a Chaos Channels outcome is not ported for this version yet' })]),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
@@ -565,6 +570,12 @@ function casterTranslateCard(state, version, side) {
     : casterCityBuild(state, version, roster ? identity.templateId : null, werewolf,
       summon.spell, section, side, refusal => refusals.push(refusal));
   const requests = casterCardRequests(state, version, side);
+  for (const pair of table.unportedTogether || []) {
+    const keys = requests.map(({ key }) => key);
+    if (keys.includes(pair.key) && pair.with.some(key => keys.includes(key))) {
+      unsupported(pair.reason);
+    }
+  }
   if (reasons.length) return { supported: false, unsupported: reasons };
   // The card's side's wizard, player CASTER_CARD_UNIT[side]: each marked global enchantment and
   // retort row's entry. A per-side row is stated from the globals' `perSide`
@@ -707,6 +718,12 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   massInvisibility: 'massInvisibility', blackPrayer: 'blackPrayer', terror: 'terror',
   frozen: 'frozen', darkness: 'darkness', warpReality: 'warpReality', defenderBlur: 'blur',
   exaltation: 'exaltation',
+  // Warlord's own requests.
+  spiritLink: 'spiritLink', rebuild: 'rebuild', vampirism: 'vampirism', apotheosis: 'apotheosis',
+  natureLink: 'natureLink', tacticalDrill: 'discipline', transmuteEquipment: 'transmuteEquipment',
+  divineProtection: 'divineProtection', sanctify: 'sanctify', fieryFury: 'fieryFury',
+  insulation: 'insulation', shadowStrike: 'shadowStrike', colossalStrength: 'colossalStrength',
+  venom: 'venom', planewalking: 'planewalking',
 });
 
 // The enchantment each row marking an outcome of a spell drawn at random stores, which the

@@ -475,7 +475,10 @@ static int64_t request_overland_flag(const CasterRequest *rq){
 
 // The requests the admitted conversion took out of effect (CLAUDE.md, *Rulings*: a request's
 // effect is the one its last admitting stage left): each stored overland request whose enchantment
-// the conversion's stage cleared, as the `RemoveNormalUniteffects` call of Destiny ($005C4E6B,
+// the conversion's stage cleared from the overland layer, which held it before the conversion
+// (`before`, the layer then); a Warlord script that moved a request's enchantment to the base
+// layer (`OLSpell.CAS`) left none there for the conversion to clear. The clears are the
+// `RemoveNormalUniteffects` call of Destiny ($005C4E6B,
 // F276-source.evidence.md) and of `WereWolfEffect` ($005C470B, F854.4.evidence.md) clears twelve
 // of them. The conversion is the marked request `r` whose spell is `sp`, or, with `r` -1, a
 // Werewolves card's conversion (werewolf_conversion). Such a request that is no conversion is no
@@ -483,12 +486,13 @@ static int64_t request_overland_flag(const CasterRequest *rq){
 // is refused at Destiny's clearing call. A Werewolves card's conversion precedes every marked
 // conversion, so none is stored when it clears.
 static void requests_out_of_effect(CasterEngineState *g,const CasterPreparation *in,int r,
-                                   int64_t sp){
+                                   int64_t sp,const uint8_t *before){
   const Rec_BaseUnits *b=base_unit(g,(int64_t)in->card+1);
   for(int k=0;k<in->request_count;k++){
     const CasterRequest *rq=&in->requests[k];
     if(k==r||g->outcome[k]!=REQUEST_OUTCOME_STORED||!request_is_overland(rq))continue;
-    if(b->OverlandEnchantmentFlags[request_overland_flag(rq)])continue;
+    const int64_t e=request_overland_flag(rq);
+    if(!before[e]||b->OverlandEnchantmentFlags[e])continue;
     if(sp!=SP_DESTINY&&sp!=SP_LYCANTHROPY)
       HALT("requests_out_of_effect: a conversion other than Destiny or Lycanthropy cleared a "
         "stored request.");
@@ -500,6 +504,12 @@ static void requests_out_of_effect(CasterEngineState *g,const CasterPreparation 
     }
     else request_outcome(g,k,REQUEST_OUTCOME_NOT_RUN,0,0,0,0);
   }
+}
+
+// The card's unit's persistent overland layer, copied to `out`.
+static void overland_layer(CasterEngineState *g,const CasterPreparation *in,uint8_t *out){
+  const Rec_BaseUnits *b=base_unit(g,(int64_t)in->card+1);
+  for(int k=0;k<100;k++)out[k]=b->OverlandEnchantmentFlags[k];
 }
 
 // The card's stated experience on its unit `u`, and its level `UnitEXPToLevel`'s of it
@@ -532,8 +542,10 @@ static void werewolf_conversion(CasterEngineState *g,const CasterPreparation *in
   else screen.result=-1;
   if(screen.result!=SPT_VALID)
     HALT("werewolf_conversion: Lycanthropy's screens refuse the unit the Werewolves card states.");
+  uint8_t before[100];
+  overland_layer(g,in,before);
   overland_effect(g,SP_LYCANTHROPY,w,u,CAUSE_LYCANTHROPY,0);
-  requests_out_of_effect(g,in,-1,SP_LYCANTHROPY);
+  requests_out_of_effect(g,in,-1,SP_LYCANTHROPY,before);
   state_card_experience(g,in,u);
 }
 
@@ -556,13 +568,15 @@ static int run_overland_stages(CasterEngineState *g,const CasterPreparation *in)
     const CasterRequest *rq=&in->requests[r];
     if(!rq->conversion||request_is_return(rq))continue;
     int admitted;
+    uint8_t before[100];
+    overland_layer(g,in,before);
     if(rq->undead_marker)admitted=undead_marker(g,in,r,stage);
     else if(rq->animated_earlier)admitted=animated_earlier(g,in,r,stage);
     else if(request_is_overland(rq))admitted=run_overland_request(g,in,r,stage);
     else HALT("run_overland_stages: an overland conversion is a combat cast.");
     if(admitted){
       g->outcome_admitted[r]=1;
-      requests_out_of_effect(g,in,r,rq->spell);
+      requests_out_of_effect(g,in,r,rq->spell,before);
       run_overland_stage(g,in,++stage);
     }
   }

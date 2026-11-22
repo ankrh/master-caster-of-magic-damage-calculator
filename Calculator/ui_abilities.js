@@ -334,8 +334,9 @@ function com2SpellCastingLeaf(spell, where) {
 // the realm it shows, its def's. A DOS request row is a combat enchantment on the card's side
 // when its record is of the combat-enchantment class (`SPELL_CLASS_UNKNOWN_0A`, F402) and a spell
 // on the unit otherwise, a curse when the row says so (`curse`, control_tables.js), and otherwise
-// in the leaf its record's spellbooks name. A CoM2 request row is placed alike by its request
-// list entry (COM2_REQUESTS): a combat enchantment when its spell's `spelltypegroup` is 10, a
+// in the leaf its record's spellbooks name. A CoM2 or Warlord request row is placed alike by its
+// version's request list entry (`casterVersionData`, caster_translate.js), with the spell its
+// version's `spells.ini` states: a combat enchantment when its spell's `spelltypegroup` is 10, a
 // curse when it addresses the enemy, otherwise in the leaf its spell's spellbooks name; a row
 // casting no spell (Animated earlier, a card statement) is a condition. Halts on a def no place
 // takes.
@@ -355,10 +356,11 @@ function enchantmentPlace(abil, version) {
   }
   if (row && row.kind === 'request' && !isDOSVersion(version)) {
     const where = `Enchantment '${abil.uiKey}' in ${version}`;
-    const entry = COM2_REQUESTS.find(e => e.key === abil.uiKey);
+    const { requests, ini } = casterVersionData(version);
+    const entry = requests.find(e => e.key === abil.uiKey);
     if (!entry) throw new Error(`${where}: the request list has no entry for it.`);
     if (entry.spell === 0) return { section: 'unit', leaf: 'state', realm };
-    const spell = COM2_INI['spells.ini'][entry.spell];
+    const spell = ini['spells.ini'][entry.spell];
     if (!spell) throw new Error(`${where}: spells.ini has no record ${entry.spell}.`);
     const combat = Number(spell.spelltypegroup) === 10;
     const leaf = entry.addresses === 'enemy' ? 'curses'

@@ -1941,6 +1941,13 @@ definePresets({
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
+  apotheosisRefusedOnPermanentFantasticWarlord: {
+    desc: 'Apotheosis [229] keeps Destiny’s `SpellTypeGroup=15` in Warlord’s `spells.ini`, so the group-15 target test refuses a permanently Fantastic unit (`ValidUnitSpellTarget` $0053DCCF, F264.1): the cast never stores EncDestiny and nothing doubles, melee 1 at 100% hit vs Defense 0 → 1.0. An admitted Apotheosis doubles it to 2.0, apotheosisKeepsWeaponMaterialWarlord’s card without its material.',
+    version: V_WARLORD,
+    a: { identity: { baseFantastic: true, baseRace: 'Nature' }, atk:1, hitChance:70, hp:10, abilities: { apotheosis: true } },
+    b: { hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
   destinyResistanceAndHpCoM2: {
     desc: 'Destiny (CoM2): +4 resistance and doubled HP turn Death Gaze vs res 3 / hp 10 into res 7 / hp 20, for 6 damage on average',
     version: V_COM2,

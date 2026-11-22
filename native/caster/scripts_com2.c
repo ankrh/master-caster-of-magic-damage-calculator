@@ -79,4 +79,6 @@ static void UnitCalc_CAS(CasterEngineState *g,int64_t U){
 static void EnterCombat_CAS(CasterEngineState *g){(void)g;}
 static void CombatEndTurn_CAS(CasterEngineState *g,int64_t ACTIVEPLAYER){(void)g;(void)ACTIVEPLAYER;}
 static void CoSpell_CAS(CasterEngineState *g){(void)g;}
-static void OLSpell_CAS(CasterEngineState *g){(void)g;}
+static void OLSpell_CAS(CasterEngineState *g,int64_t SP,int64_t W,int32_t cause){
+  (void)g;(void)SP;(void)W;(void)cause;
+}

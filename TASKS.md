@@ -29,36 +29,35 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 |---|---|---|
 | 1 | **F465.a.2** | Lord Liberator's inputs, once the user decides how its cross-card reads are stated. Category: faithfulness. |
 | 2 | **F465.d** | Warlord `EnterCombat.CAS`'s hashed outcomes, its siege block and its sneak attack. Category: faithfulness. |
-| 3 | **F466.a.1** | Warlord overland requests and `OLSpell.CAS`'s non-summon blocks. Category: faithfulness. |
-| 4 | **F465.c** | Warlord `CreateUnit.CAS`'s Chaos' Blessing Chaos Channel. Category: faithfulness. |
-| 5 | **F931** | Warlord `OverlandEndTurn.CAS`'s Obsolescence Rearmament pass as a card control. Category: faithfulness. |
-| 6 | **F466.b.1** | Warlord combat requests and `COSpell.CAS`'s non-summon, non-damage blocks. Category: faithfulness. |
-| 7 | **F466.b.2** | Warlord `COSpell.CAS` combat summons, for Combat Summoned cards. Category: faithfulness. |
-| 8 | **F466.c** | Warlord conversions. Category: faithfulness. |
-| 9 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
-| 10 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 11 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 12 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 13 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 14 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 15 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
-| 16 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 20 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 21 | **H1** | Contact Seravy about the Blur bug. |
-| 22 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 3 | **F465.c** | Warlord `CreateUnit.CAS`'s Chaos' Blessing Chaos Channel. Category: faithfulness. |
+| 4 | **F931** | Warlord `OverlandEndTurn.CAS`'s Obsolescence Rearmament pass as a card control. Category: faithfulness. |
+| 5 | **F466.b.1** | Warlord combat requests and `COSpell.CAS`'s non-summon, non-damage blocks. Category: faithfulness. |
+| 6 | **F466.b.2** | Warlord `COSpell.CAS` combat summons, for Combat Summoned cards. Category: faithfulness. |
+| 7 | **F466.c** | Warlord conversions. Category: faithfulness. |
+| 8 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
+| 9 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 10 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 11 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 12 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 13 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 14 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
+| 15 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 16 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 17 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 18 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 19 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 20 | **H1** | Contact Seravy about the Blur bug. |
+| 21 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 23 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 24 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 25 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 26 | **F41.3** | The modern nine-step hero table. |
-| 27 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 22 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 23 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 24 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 25 | **F41.3** | The modern nine-step hero table. |
+| 26 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -104,8 +103,8 @@ the inputs and make `MAXCITY` and the other city's `CITYOWNER`/`CITYRACE` answer
 ports the script with the creation-city inputs; the one block it does not execute is a creation
 city's Chaos' Blessing, whose Chaos Channel (`CreateUnit.CAS~"APPLYCHAOSCHANNEL(U);"`; Doom Mastery
 is absent) halts NOT_PORTED, so the `creationChaosBlessing` row is unported. Needs the
-`APPLYCHAOSCHANNEL` arm (F466.a.1's Chaos Channels) and the user's decision how the channel's
-drawn outcome is stated.
+`APPLYCHAOSCHANNEL` arm (`native/caster/scripts.c`, which halts NOT_PORTED) and the user's
+decision how the channel's drawn outcome is stated.
 
 **F465.d — `EnterCombat.CAS`'s hashed outcomes.** `EnterCombat_CAS` and `CombatEndTurn_CAS`
 (`native/caster/scripts_warlord.c`) port both scripts; each hashed outcome no control states halts
@@ -129,28 +128,10 @@ NOT_PORTED where it is reached. Remaining:
 Category: **faithfulness**. The Warlord requests on the shared request path
 (`native/caster/requests.c`), with their script tails. Needs F465.
 
-**F466.a.1 — overland requests.** `OLSpell.CAS`'s head counters, 63–143, 487–500, 579–596,
-797–838 and 1108–1173: Stasis, Tattoo Magic permanence, Tactical Drill, Spirit Link, Rebuild,
-Chaos Channels, Transmute Equipment, Vampirism and the global-count recount. Items:
-- The base `EncTransmuteEquipment` grant `CreateUnit.CAS` makes "to prevent redundent
-  enchantment", against a duplicate test that reads only the overland and combat layers:
-  establish whether it refuses a Transmute Equipment cast (F283).
-- Group 15, `SGUnitBuffNormalUnit`, refuses a permanently Fantastic target
-  (`$0053DC9A`/`$0053DCC5`, `F264.1.evidence.md`): fixtures for the refusal and its admitted
-  sibling for Flame Blade [281], Destiny/Apotheosis [229] and Transmute Equipment [264] (F293).
-- Discipline's overland route, `OLSpell.CAS`:68-140, which writes generic Discipline and clears
-  the old overland flag under Tattoo Magic (C13.b). Once F926 reconstructs
-  `SETOLENCHANTMENTFLAG`, bring control-set D3 back to the user: whether the overland/combat select moves
-  a number.
-- Destiny/Apotheosis step labels use Warlord's name (F335).
-- `OLSpell.CAS`:800-813's `SChaosChannels` arm, condition `IF (HASGLOBAL(W,GEDoomMastery) THEN {`,
-  on the branch the bracket ruling selects (F374's reading, accepted 2026-09-24: the ELSE copy
-  at :808-811), and whether Warlord's Chaos Channels has a single outcome (F375, F371).
-
 **F931 — Obsolescence Rearmament.** User decision (2026-11-20, control-set D5): a card control states
 that `OverlandEndTurn.CAS`'s upgrade pass (:389–674, `STObsolescenceRearmament`) ran on the unit,
 with the owner's research as D1's inputs state it. Port that span's labels; the control's Ruling is in
-`CLAUDE.md`. Needs F466.a.1.
+`CLAUDE.md`.
 
 **F466.b.1 — combat requests.** `COSpell.CAS`'s head counter, 514–747 and 1616–1718: Focus Magic, Revenant, Hierophany, Rust, the Tactical
 Retreat flags and the Raise/Animate Dead recount. Items:
@@ -160,7 +141,8 @@ Retreat flags and the Raise/Animate Dead recount. Items:
 - Flame Blade [281], Discipline [271], Zeal [240] and Berserk [280] are `Disabled`; their request
   is a casting unit's cast (CLAUDE.md *Rulings*, control-set D7), whose admission takes `SpellInvalidConditions`'
   unit-caster arm, C1b (`Caster binary/F853.2.evidence.md`:707), which the port does not reach yet
-  (`native/caster/spelltargeting.c`:144).
+  (`native/caster/spelltargeting.c`:144). With it, F293's fixtures for Flame Blade [281]: its
+  group-15 refusal of a permanently Fantastic target and the admitted sibling.
 
 **F466.b.2 — combat summons.** `COSpell.CAS` 1–513: the combat summons, Budding, Earth Elemental
 and Air Support Doctrine, which `CombatSummonUnit` (`$005CC3C9`) runs for a Combat Summoned card.
@@ -172,7 +154,11 @@ summon square (`combatMineral`, `earthElementalSquare`), which are offered unpor
   Warlord's `spells.ini` [195] is `SpellTypeGroup=5` with no `EnchantmentID`. The only
   `SETCOMBATENCHANTMENTFLAG …EncAnimated` in a shipped script is `SpellMysticSurge.CAS`:33, a
   random grant the Mystic Surge deviation leaves unmodelled (C05.c.M, C05.d.M).
-- Apotheosis beside a Chaos Channels mark, after F466.a.1 ports the `SChaosChannels` arm (F375).
+- Apotheosis beside a Chaos Channels mark (F375), unsupported until then (`unportedTogether`,
+  `Calculator/caster_translate.js`): `OLSpell.CAS!NOTTIMESTOP!`'s block copies the outcome to the
+  base layer, which Apotheosis' `RemoveNormalUniteffects` does not clear, while the request runner
+  takes the cleared overland outcome as out of effect.
+- The Undead marker and Animated earlier, which Warlord's request list does not hold yet.
 - Blood Lust is no conversion in Warlord: CoM2's [179] is `Disabled=True` in Warlord's
   `spells.ini`, and the cast is [237] "Bloodlust" (group 1, `EnchantmentID=71`), which makes no
   unit Undead (`Reference docs/Warlord control set.md`).

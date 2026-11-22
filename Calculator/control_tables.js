@@ -2028,7 +2028,7 @@ for (const key of Object.keys(COM2_DESCRIPTIONS)) {
 // The addressings of a globals-frame request (COM2_REQUESTS): card A's side casts a `global`, and
 // card B's a `defenderGlobal`.
 const COM2_GLOBAL_ADDRESSES = Object.freeze(['global', 'defenderGlobal']);
-const COM2_REQUESTS = Object.freeze([
+const COM2_REQUEST_ROWS = Object.freeze([
   ['ccDefense', 93, 'own', 'conversion'], ['ccFireBreath', 93, 'own', 'conversion'],
   ['ccFlight', 93, 'own', 'conversion'], ['undead', 0, 'own', 'marker'],
   ['animatedEarlierWay', 0, 'own', 'animated'],
@@ -2054,28 +2054,37 @@ const COM2_REQUESTS = Object.freeze([
   ['warpDefense', 89, 'enemy', 'roll'], ['vertigo', 53, 'enemy', 'roll'],
   ['weakness', 162, 'enemy', 'roll'], ['blackSleep', 165, 'enemy', 'roll'],
   ['shatter', 88, 'enemy', 'roll'], ['mislead', 230, 'enemy', 'roll'],
-].map(([key, spell, addresses, role = null]) => {
-  const global = COM2_GLOBAL_ADDRESSES.includes(addresses);
-  const place = global ? 'globals' : 'panel';
-  const kind = global ? 'globalRequest' : role === 'marker' ? 'mutation' : 'request';
-  if (!COM2_CONTROLS.some(row => row.key === key && row.kind === kind)) {
-    throw new Error(`Control tables: the CoM2 request list names '${key}', which the CoM2 `
-      + `${place} does not offer.`);
+].map(([key, spell, addresses, role = null]) => ({ key, spell, addresses, role })));
+// A modern version's request list (`name`, its label) from its rows `[key, spell, addresses,
+// role]`, each a row of its controls `controls` of the kind it addresses; halts when the page
+// loads on a row its controls do not offer, on a roll stated by no curse, and on a request,
+// global request or mutation control the list does not name.
+function modernRequestList(name, controls, rows) {
+  const list = Object.freeze(rows.map(({ key, spell, addresses, role }) => {
+    const global = COM2_GLOBAL_ADDRESSES.includes(addresses);
+    const place = global ? 'globals' : 'panel';
+    const kind = global ? 'globalRequest' : role === 'marker' ? 'mutation' : 'request';
+    if (!controls.some(row => row.key === key && row.kind === kind)) {
+      throw new Error(`Control tables: the ${name} request list names '${key}', which the ${name} `
+        + `${place} does not offer.`);
+    }
+    const conversion = ['conversion', 'marker', 'animated'].includes(role);
+    if (role === 'roll' && addresses !== 'enemy') {
+      throw new Error(`Control tables: the ${name} request '${key}' rolls but is no curse.`);
+    }
+    return Object.freeze({ key, spell, addresses, conversion, resistanceRoll: role === 'roll',
+      marker: role === 'marker', animated: role === 'animated' });
+  }));
+  for (const row of controls) {
+    if (['request', 'globalRequest', 'mutation'].includes(row.kind)
+        && !list.some(entry => entry.key === row.key)) {
+      throw new Error(`Control tables: the ${name} ${row.kind} row '${row.key}' is not on the `
+        + 'request list.');
+    }
   }
-  const conversion = ['conversion', 'marker', 'animated'].includes(role);
-  if (role === 'roll' && addresses !== 'enemy') {
-    throw new Error(`Control tables: the CoM2 request '${key}' rolls but is no curse.`);
-  }
-  return Object.freeze({ key, spell, addresses, conversion, resistanceRoll: role === 'roll',
-    marker: role === 'marker', animated: role === 'animated' });
-}));
-for (const row of COM2_CONTROLS) {
-  if (['request', 'globalRequest', 'mutation'].includes(row.kind)
-      && !COM2_REQUESTS.some(entry => entry.key === row.key)) {
-    throw new Error(`Control tables: the CoM2 ${row.kind} row '${row.key}' is not on the request `
-      + 'list.');
-  }
+  return list;
 }
+const COM2_REQUESTS = modernRequestList('CoM2', COM2_CONTROLS, COM2_REQUEST_ROWS);
 // The cast-order group of a CoM2 request row, as `requestCastGroup`'s: 0 for a side spell or a
 // global, 1 for a curse that rolls no resistance check, 2 for one that rolls one. The rows that
 // are no conversion are in non-decreasing group order; halts when the page loads otherwise.
@@ -2091,8 +2100,33 @@ COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
   return com2RequestCastGroup(row);
 }, 0);
 
-// The Warlord request list, as COM2_REQUESTS: it holds no request yet.
-const WARLORD_REQUESTS = Object.freeze([]);
+// The Warlord request list, as COM2_REQUESTS (`spells.ini`, `WARLORD_INI`, states each spell):
+// its overland requests, each a spell `IsOverlandSpell` admits (native/caster/spelltargeting.c),
+// cast on the card's own unit.
+// - The conversions are admitted in their rows' order, the order CLAUDE.md's *Rulings* give
+//   Warlord's in the overland stages: the Chaos Channels outcomes, Spirit Link, Rebuild, Vampirism
+//   and Apotheosis.
+// - The rows that are no conversion benefit the unit's own side, the cast-order Ruling's first
+//   group, in CoM2's order where CoM2 offers the spell, then Warlord's own.
+const WARLORD_REQUEST_ROWS = Object.freeze([
+  ['ccDefense', 93, 'own', 'conversion'], ['ccFireBreath', 93, 'own', 'conversion'],
+  ['ccFlight', 93, 'own', 'conversion'], ['spiritLink', 344, 'own', 'conversion'],
+  ['rebuild', 338, 'own', 'conversion'], ['vampirism', 257, 'own', 'conversion'],
+  ['apotheosis', 229, 'own', 'conversion'],
+  ['enchantment_magicImmunity', 69, 'own'], ['guardianWind', 44, 'own'],
+  ['enchantment_immolation', 99, 'own'], ['holyWeapon', 124, 'own'], ['trueSight', 131, 'own'],
+  ['resistMagic', 41, 'own'], ['resistElements', 2, 'own'], ['elementalArmor', 21, 'own'],
+  ['haste', 77, 'own'], ['bless', 121, 'own'], ['holyArmor', 126, 'own'],
+  ['invulnerability', 143, 'own'], ['ironSkin', 24, 'own'], ['lionheart', 141, 'own'],
+  ['enchantment_invisibility', 62, 'own'], ['wraithForm', 168, 'own'],
+  ['enchantment_fear', 164, 'own'], ['endurance', 123, 'own'], ['natureLink', 16, 'own'],
+  ['focusMagic', 47, 'own'], ['spellLock', 54, 'own'], ['tacticalDrill', 221, 'own'],
+  ['heroism', 130, 'own'], ['enchantment_flying', 56, 'own'],
+  ['enchantment_waterWalking', 8, 'own'], ['windWalking', 63, 'own'], ['bloodLust', 237, 'own'],
+  ['transmuteEquipment', 264, 'own'], ['divineProtection', 278, 'own'], ['sanctify', 138, 'own'],
+  ['fieryFury', 86, 'own'], ['insulation', 252, 'own'], ['shadowStrike', 255, 'own'],
+  ['colossalStrength', 246, 'own'], ['venom', 244, 'own'], ['planewalking', 265, 'own'],
+].map(([key, spell, addresses, role = null]) => ({ key, spell, addresses, role })));
 
 // Warlord's ported rows, by key, each the engine state the translation states from it
 // (`casterTranslateCard`, `casterCreatePreparationContext`, caster_translate.js):
@@ -2138,7 +2172,8 @@ const WARLORD_REQUESTS = Object.freeze([]);
 //     (`STMagitekMaterialScience`, 394) researched; the Alchemist (1), Archmage (10) and Artificer
 //     (13) retorts; Crusade (18), Survival Instinct (24), Enlightenment (16) and Natural Selection
 //     (44), which the compiled recalculation reads as in CoM2 and `UnitCalcPre.CAS` reads Crusade
-//     with; and creationCity, the city that built the unit (WARLORD_CREATION_BUILDINGS, …).
+//     with; and creationCity, the city that built the unit (WARLORD_CREATION_BUILDINGS, …);
+//   - request, each row of the request list (WARLORD_REQUEST_ROWS).
 const WARLORD_PORTED = Object.freeze({
   zombieMastery: { kind: 'wizardGlobal', index: 3 },
   outlanderWizard: { kind: 'wizardData', index: 7, value: 1 },
@@ -2209,6 +2244,7 @@ const WARLORD_PORTED = Object.freeze({
   combatCorrupted: { kind: 'global' },
   climate: { kind: 'global' },
   seaMap: { kind: 'global' },
+  ...Object.fromEntries(WARLORD_REQUEST_ROWS.map(({ key }) => [key, { kind: 'request' }])),
 });
 function warlordControls(rows) {
   const keys = new Set(rows.map(row => row.key));
@@ -2366,6 +2402,7 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['strategicDefender', 'Overland defender'],
   ],
 }));
+const WARLORD_REQUESTS = modernRequestList('Warlord', WARLORD_CONTROLS, WARLORD_REQUEST_ROWS);
 
 const CONTROL_TABLES = Object.freeze({
   [V_MOM_131]: MOM131_CONTROLS,

@@ -83,7 +83,7 @@ permanently Fantastic target (F293).
 | `flameBladeWarlord` (Flame Blade) | **281** D (group 15) | compiled flag 31 | CoM2's `flameBlade` is [86]; Warlord's [86] is Fiery Fury. D: D7 |
 | `bloodLust` (Blood Lust) | **237** "Bloodlust" (group 1, `EncFrenzy` 71) | compiled; script sets calculated `EncBloodLust` and, cast in combat, No Heal (`UnitCalc.CAS!NOTFOCUSMAGIC!` block) | CoM2 casts [179], a conversion; Warlord's [179] is D, and [237] makes no unit Undead (the block's comment), so it is no conversion |
 | `animated`, `raiseDead` | 195, 137 | compiled | As CoM2; Raise/Animate recount `COSpell.CAS!NORECALL!` block |
-| `ccDefense`/`ccFireBreath`/`ccFlight` | 93 | script `OLSpell.CAS!NOTTIMESTOP!` block | As CoM2 (F466.a.1, F375) |
+| `ccDefense`/`ccFireBreath`/`ccFlight` | 93 | script `OLSpell.CAS!NOTTIMESTOP!` block | As CoM2; the block copies the overland outcome to the base layer. Beside Apotheosis: F466.c (F375) |
 | `focusMagic` | 47 (`CastingLocation=0`) | compiled; script `COSpell.CAS!POWEROFDEATH!` block (ammo 4, MP +15) and `UnitCalc.CAS!NOTRUST!` block | Location changes from CoM2 |
 | `disciplineWarlord` (Discipline) | 221 Tactical Drill (overland, `EncDisciplineOld` 56) and **271** D (combat, `EncDiscipline` 87) | script `OLSpell.CAS!NOTSPELLOFRETURN!` block; `UnitCalcPre.CAS!NOFIERYFURY!` block maps 87 to overland 56 | needs user decision (D3) |
 | `rebuild` | 338 (overland) | compiled; script `OLSpell.CAS!NOTMARKOFCONQUEROR!` block | Warlord only |

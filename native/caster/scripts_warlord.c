@@ -3527,6 +3527,204 @@ NOTSORCERYNODE:
 #undef MV_INC
 #undef MV
 
+// `OLSpell.CAS`, which `SpellEffect`'s common tail runs once per overland cast
+// (`RunScript(OverlandSpellEffectScript, True)`, $005C856C), after the arm's store and its
+// recalculation, with SP the spell, W its caster and `SpellTargetUnit` the unit the cast targets.
+// Each label is a C label of the same name, the target of the script's `GOTO`s. Its stores name
+// `cause`, the cast's request's. Lines 9-14's assignments are not evaluated: `TC` and `TP`
+// (`CITYOWNER(SpellTargetCity)`) are read only by the Spell of Return, Divine Judgement,
+// Denouncement, Wall of Stone and Mark of Conqueror blocks, and `SU` only by the Marionette,
+// Floating Island and Earth Elemental blocks, none of which a request casts; each such block halts
+// NOT_PORTED where it is reached. Doom Mastery is absent (CLAUDE.md, *Rulings*), so Chaos
+// Channels' `IF (HASGLOBAL(W,GEDoomMastery) THEN {`, read by the bracket Ruling with its `)`
+// supplied before `THEN`, takes its `ELSE` copy. A global enchantment's cast reaches the recount at
+// `!GLOBALCOUNT!`, whose counts the Rulings state (CLAUDE.md, *Rulings*: the Warlord holder counts;
+// native/caster/translate.c); no request is such a cast, and it halts NOT_PORTED.
+#define OL_UNPORTED(block) NOT_PORTED("OLSpell.CAS's " block " block, which no request casts")
+// The Tattoo Magic arm of spell s: the base flag `base` set, the overland flag `ol` cleared.
+#define PERMANENT(s,base,ol) \
+  if(IF_TRUE(script_eq(SP,N(s)))){ \
+    Run_SETENCHANTMENTFLAG(g,TU,(base),1,1,cause); \
+    Run_SETOLENCHANTMENTFLAG(g,TU,(ol),1,0,cause); \
+    goto ENDOFOLSPELL; \
+  }
+static void OLSpell_CAS(CasterEngineState *g,int64_t sp,int64_t w,int32_t cause){
+  ROUTINE();
+  const ScriptNum SP=N(sp),W=N(w);
+  const int64_t TU=g->Vars.SpellTargetUnit;
+  // The spell count during Time Stop: `TSSPELLCOUNTING` and `TSTURNCOUNTING`, which no ported
+  // script reads, are not stored.
+  if(!IF_TRUE(N(script_HASGLOBAL(g,ARG(W),CAS_GETIMESTOP))))MASTERVARSET(TIMESTOPCOUNT,0,cause);
+  if(IF_TRUE(script_ne(SP,N(CAS_SSPELLOFRETURN))))goto NOTSPELLOFRETURN;
+  OL_UNPORTED("Spell of Return");
+NOTSPELLOFRETURN:
+  // OLSpell.CAS!NOTSPELLOFRETURN!
+  // Stasis under Domain of Enchanter: base Stasis.
+  if(IF_TRUE(script_AND(script_eq(SP,N(CAS_SSTASIS)),
+                        N(script_HASGLOBAL(g,ARG(W),CAS_GEDOMAINOFENCHANTER))))){
+    Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCSTASISOVERLAND,1,1,cause);
+    goto ENDOFOLSPELL;
+  }
+  // Tattoo Magic makes the overland casts below permanent: the base flag, the overland one
+  // cleared; Holy Armor's base flag is `EncDummyArmor`, and Tactical Drill's `EncDiscipline`, its
+  // overland one `EncDisciplineOld`.
+  if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STTATTOOMAGIC)),N(2))))goto NOPERMENCHANT;
+  PERMANENT(CAS_SRESISTELEMENTS,CAS_ENCRESISTELEMENTS,CAS_ENCRESISTELEMENTS)
+  PERMANENT(CAS_SWATERWALKING,CAS_ENCWATERWALKING,CAS_ENCWATERWALKING)
+  PERMANENT(CAS_SRESISTMAGIC,CAS_ENCRESISTMAGIC,CAS_ENCRESISTMAGIC)
+  PERMANENT(CAS_SGUARDIANWIND,CAS_ENCGUARDIANWIND,CAS_ENCGUARDIANWIND)
+  PERMANENT(CAS_SFIERYFURY,CAS_ENCFIERYFURY,CAS_ENCFIERYFURY)
+  PERMANENT(CAS_SBLESS,CAS_ENCBLESS,CAS_ENCBLESS)
+  PERMANENT(CAS_SHOLYWEAPON,CAS_ENCHOLYWEAPON,CAS_ENCHOLYWEAPON)
+  PERMANENT(CAS_SHOLYARMOR,CAS_ENCDUMMYARMOR,CAS_ENCHOLYARMOR)
+  PERMANENT(CAS_SHEROISM,CAS_ENCHEROISM,CAS_ENCHEROISM)
+  PERMANENT(CAS_SCLOAKOFFEAR,CAS_ENCCLOAKOFFEAR,CAS_ENCCLOAKOFFEAR)
+  PERMANENT(CAS_SWRAITHFORM,CAS_ENCWRAITHFORM,CAS_ENCWRAITHFORM)
+  PERMANENT(CAS_STACTICALDRILL,CAS_ENCDISCIPLINE,CAS_ENCDISCIPLINEOLD)
+NOPERMENCHANT:
+  // OLSpell.CAS!NOPERMENCHANT!
+  if(IF_TRUE(script_ne(SP,N(CAS_SMARIONETTESUMMON))))goto NOTMARIONETTE;
+  OL_UNPORTED("Marionette summon");
+NOTMARIONETTE:
+  // OLSpell.CAS!NOTMARIONETTE!
+  if(IF_TRUE(script_ne(SP,N(CAS_SRESURRECTION))))goto NOTRESURRECTION;
+  OL_UNPORTED("Resurrection");
+NOTRESURRECTION:
+  // OLSpell.CAS!NOTRESURRECTION!
+  if(IF_TRUE(script_ne(SP,N(CAS_STAIRSUPPORTDOCTRINE))))goto NOTAIRSUPPORT;
+  OL_UNPORTED("Air Support Doctrine");
+NOTAIRSUPPORT:
+  // OLSpell.CAS!NOTAIRSUPPORT!
+  // Spirit Link: the base flag, +2 base resistance, and on a base-Fantastic unit the label Sapiens
+  // (14), Fantastic cleared and level 1.
+  if(IF_TRUE(script_ne(SP,N(CAS_SSPIRITLINK))))goto NOTSENTIENTGRANTING;
+  Run_SETOLENCHANTMENTFLAG(g,TU,CAS_ENCSPIRITLINK,1,0,cause);
+  Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCSPIRITLINK,1,1,cause);
+  SETSTAT(TU,CAS_SRESIST,1,script_add(GS(TU,CAS_SRESIST,1),N(2)),cause);
+  if(IF_TRUE(N(script_BASEFANTASTIC(g,TU)))){
+    SETSTAT(TU,CAS_SMULTILABEL,1,N(14),cause);
+    SETSTAT(TU,CAS_AFANTASTIC,1,N(0),cause);
+    SETSTAT(TU,CAS_ALEVEL,1,N(1),cause);
+  }
+  goto ENDOFOLSPELL;
+NOTSENTIENTGRANTING:
+  // OLSpell.CAS!NOTSENTIENTGRANTING!
+  if(IF_TRUE(script_ne(SP,N(CAS_SDIVINEJUDGEMENT))))goto NOTDIVINEJUDGEMENT;
+  OL_UNPORTED("Divine Judgement");
+NOTDIVINEJUDGEMENT:
+  // OLSpell.CAS!NOTDIVINEJUDGEMENT!
+  if(IF_TRUE(script_ne(SP,N(CAS_SDENOUCEMENT))))goto NOTDENOUCEMENT;
+  OL_UNPORTED("Denouncement");
+NOTDENOUCEMENT:
+  // OLSpell.CAS!NOTDENOUCEMENT!
+  if(IF_TRUE(script_ne(SP,N(CAS_SWALLOFSTONE))))goto NOTWALLOFSTONE;
+  OL_UNPORTED("Wall of Stone");
+NOTWALLOFSTONE:
+  // OLSpell.CAS!NOTWALLOFSTONE!
+  if(IF_TRUE(script_ne(SP,N(CAS_SMARKOFCONQUEROR))))goto NOTMARKOFCONQUEROR;
+  OL_UNPORTED("Mark of Conqueror");
+NOTMARKOFCONQUEROR:
+  // OLSpell.CAS!NOTMARKOFCONQUEROR!
+  // Rebuild: the base flag, and on a unit that is no hero Mechanical (`SCustomAttribute` 1), +2
+  // base attack and defense, Armor Piercing, and Illusion and Death Immunity.
+  if(IF_TRUE(script_ne(SP,N(CAS_SREBUILD))))goto NOTREBUILD;
+  Run_SETOLENCHANTMENTFLAG(g,TU,CAS_ENCREBUILD,1,0,cause);
+  Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCREBUILD,1,1,cause);
+  if(IF_TRUE(script_eq(N(script_ISHERO(g,TU)),N(0)))){
+    SETSTAT(TU,CAS_SCUSTOMATTRIBUTE,1,N(1),cause);
+    SETSTAT(TU,CAS_SATTACK,1,script_add(GS(TU,CAS_SATTACK,1),N(2)),cause);
+    SETSTAT(TU,CAS_SDEFENSE,1,script_add(GS(TU,CAS_SDEFENSE,1),N(2)),cause);
+    Run_SETSTAT(g,TU,CAS_AFARMORPIERCING,1,1,1,cause);
+    SETSTAT(TU,CAS_AILLUSIONIMMUNITY,1,N(1),cause);
+    SETSTAT(TU,CAS_ADEATHIMMUNITY,1,N(1),cause);
+  }
+  goto ENDOFOLSPELL;
+NOTREBUILD:
+  // OLSpell.CAS!NOTREBUILD!
+  if(IF_TRUE(script_ne(SP,N(CAS_SSTRATEGICRECALL))))goto NORECALL;
+  OL_UNPORTED("Strategic Recall");
+NORECALL:
+  // OLSpell.CAS!NORECALL!
+  if(IF_TRUE(script_ne(SP,N(CAS_SRAISEVOLCANO))))goto NOTRAISEVOLCANO;
+  OL_UNPORTED("Raise Volcano");
+NOTRAISEVOLCANO:
+  // OLSpell.CAS!NOTRAISEVOLCANO!
+  if(IF_TRUE(script_ne(SP,N(CAS_STIMESTOP))))goto NOTTIMESTOP;
+  OL_UNPORTED("Time Stop");
+NOTTIMESTOP:
+  // OLSpell.CAS!NOTTIMESTOP!
+  // Chaos Channels: Doom Mastery is absent, so the outcome the cast stored on the overland layer
+  // is copied to the base layer.
+  if(IF_TRUE(script_ne(SP,N(CAS_SCHAOSCHANNELS))))goto NOTCHAOSCHANNELS;
+  if(IF_TRUE(N(script_HASGLOBAL(g,ARG(W),CAS_GEDOOMMASTERY))))
+    HALT("OLSpell_CAS: the caster holds Doom Mastery, which the Rulings take as absent.");
+  if(IF_TRUE(N(script_GETOLENCHANTMENTFLAG(g,TU,CAS_ENCCCARMOR,1))))
+    Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCCCARMOR,1,1,cause);
+  if(IF_TRUE(N(script_GETOLENCHANTMENTFLAG(g,TU,CAS_ENCCCFLIGHT,1))))
+    Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCCCFLIGHT,1,1,cause);
+  if(IF_TRUE(N(script_GETOLENCHANTMENTFLAG(g,TU,CAS_ENCCCBREATH,1))))
+    Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCCCBREATH,1,1,cause);
+  goto ENDOFOLSPELL;
+NOTCHAOSCHANNELS:
+  // OLSpell.CAS!NOTCHAOSCHANNELS!
+  // Transmute Equipment: the base flag, and on a unit that is no hero base magic weapons,
+  // Adamantium and Orihalcon.
+  if(IF_TRUE(script_ne(SP,N(CAS_STRANSMUTEEQUIPMENT))))goto NOTTRANSMUTEEQUIPMENT;
+  Run_SETOLENCHANTMENTFLAG(g,TU,CAS_ENCTRANSMUTEEQUIPMENT,1,0,cause);
+  Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCTRANSMUTEEQUIPMENT,1,1,cause);
+  if(IF_TRUE(script_eq(N(script_ISHERO(g,TU)),N(0)))){
+    Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCMAGIC,1,1,cause);
+    Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCADAMANT,1,1,cause);
+    Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCORIHALCON,1,1,cause);
+    goto ENDOFOLSPELL;
+  }
+  goto ENDOFOLSPELL;
+NOTTRANSMUTEEQUIPMENT:
+  // OLSpell.CAS!NOTTRANSMUTEEQUIPMENT!
+  // Vampirism: base Undead and the base flag.
+  if(IF_TRUE(script_ne(SP,N(CAS_SVAMPIRISM))))goto NOTVAMPIRISM;
+  Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCUNDEAD,1,1,cause);
+  Run_SETOLENCHANTMENTFLAG(g,TU,CAS_ENCVAMPIRISM,1,0,cause);
+  Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCVAMPIRISM,1,1,cause);
+  goto ENDOFOLSPELL;
+NOTVAMPIRISM:
+  // OLSpell.CAS!NOTVAMPIRISM!
+  if(IF_TRUE(script_ne(SP,N(CAS_SFLOATINGISLAND))))goto NOTFLOATINGISLAND;
+  OL_UNPORTED("Floating Island");
+NOTFLOATINGISLAND:
+  // OLSpell.CAS!NOTFLOATINGISLAND!
+  if(IF_TRUE(script_ne(SP,N(CAS_SEARTHELEMENTAL))))goto NOTEARTHELEMENTAL;
+  OL_UNPORTED("Earth Elemental");
+NOTEARTHELEMENTAL:
+  // OLSpell.CAS!NOTEARTHELEMENTAL!
+  if(IF_TRUE(script_ne(SP,N(CAS_SBLIZZARD))))goto NOTBLIZZARD;
+  OL_UNPORTED("Blizzard");
+NOTBLIZZARD:
+  // OLSpell.CAS!NOTBLIZZARD!
+  if(IF_TRUE(script_ne(SP,N(CAS_SFIRESTORM))))goto NOTFIRESTORM;
+  OL_UNPORTED("Fire Storm");
+NOTFIRESTORM:
+  // OLSpell.CAS!NOTFIRESTORM!
+  if(IF_TRUE(script_eq(SP,N(CAS_SARMAGEDDON))))goto GLOBALCOUNT;
+  if(IF_TRUE(script_eq(SP,N(CAS_SDOOMSDAY))))goto GLOBALCOUNT;
+  if(IF_TRUE(script_eq(SP,N(CAS_SBLAZINGEYES))))goto GLOBALCOUNT;
+  if(IF_TRUE(script_eq(SP,N(CAS_SETERNALNIGHT))))goto GLOBALCOUNT;
+  if(IF_TRUE(script_eq(SP,N(CAS_SEVILOMENS))))goto GLOBALCOUNT;
+  if(IF_TRUE(script_eq(SP,N(CAS_SDARKESTHOUR))))goto GLOBALCOUNT;
+  if(IF_TRUE(script_eq(SP,N(CAS_SDIVINEORDER))))goto GLOBALCOUNT;
+  if(IF_TRUE(script_eq(SP,N(CAS_SDISJUNCTION))))goto GLOBALCOUNT;
+  if(IF_TRUE(script_eq(SP,N(CAS_SICEAGE))))goto GLOBALCOUNT;
+  return;
+GLOBALCOUNT:
+  // OLSpell.CAS!GLOBALCOUNT!
+  OL_UNPORTED("global enchantment recount");
+ENDOFOLSPELL:
+  // OLSpell.CAS!ENDOFOLSPELL!
+  return;
+}
+#undef PERMANENT
+#undef OL_UNPORTED
+
 #undef LOWER_BY
 #undef RAISE_BY
 #undef RAISE
@@ -3536,14 +3734,10 @@ NOTSORCERYNODE:
 #undef ARG
 #undef N
 
-// `CoSpell.CAS`, `OLSpell.CAS` and `SpellMysticSurge.CAS`, which only a request reaches.
+// `CoSpell.CAS` and `SpellMysticSurge.CAS`, which only a request reaches.
 static void CoSpell_CAS(CasterEngineState *g){
   (void)g;
   NOT_PORTED("Warlord's CoSpell.CAS");
-}
-static void OLSpell_CAS(CasterEngineState *g){
-  (void)g;
-  NOT_PORTED("Warlord's OLSpell.CAS");
 }
 static void SpellMysticSurge_CAS(CasterEngineState *g,int64_t TU){
   (void)g;(void)TU;

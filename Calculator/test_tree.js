@@ -198,7 +198,7 @@ const TEST_TREE = [
       },
       {
         name: 'Destiny',
-        keys: ['destinyAfterLuckyStarWarlord', 'destinyDefenseAndHealthCoM2', 'destinyFireBreathDoublesCoM2', 'destinyGrantsSupernaturalCoM2', 'apotheosisKeepsWeaponMaterialWarlord', 'spiritLinkApotheosisKeepsPermanentFantasticWarlord', 'destinyLightningBreathDoublesCoM2', 'destinyMeleeRemovesLevelsCoM2', 'destinyRangedDoublesBaseCoM2', 'destinyResistanceAndHpCoM2', 'destinyThrownDoublesCoM2', 'destinyRefusedOnPermanentFantasticCoM2', 'badMoonSkipsDestinyPermanentFantasticCoM2', 'goodMoonSkipsDestinyPermanentFantasticCoM2', 'natureConjunctionSeesDestinyPermanentFantasticCoM2'],
+        keys: ['destinyAfterLuckyStarWarlord', 'destinyDefenseAndHealthCoM2', 'destinyFireBreathDoublesCoM2', 'destinyGrantsSupernaturalCoM2', 'apotheosisKeepsWeaponMaterialWarlord', 'spiritLinkApotheosisKeepsPermanentFantasticWarlord', 'destinyLightningBreathDoublesCoM2', 'destinyMeleeRemovesLevelsCoM2', 'destinyRangedDoublesBaseCoM2', 'destinyResistanceAndHpCoM2', 'destinyThrownDoublesCoM2', 'destinyRefusedOnPermanentFantasticCoM2', 'apotheosisRefusedOnPermanentFantasticWarlord', 'badMoonSkipsDestinyPermanentFantasticCoM2', 'goodMoonSkipsDestinyPermanentFantasticCoM2', 'natureConjunctionSeesDestinyPermanentFantasticCoM2'],
       },
       {
         name: 'Destruction',

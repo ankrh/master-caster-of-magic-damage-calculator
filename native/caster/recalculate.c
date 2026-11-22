@@ -551,14 +551,16 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
           "fails its ShortInt range ($0059A347)."),CAUSE_LEVEL_CAP,0x0059A357);
     }
     // Destiny: the persistent record made a Life creature at level 1, then the calculated
-    // attacks and hit points doubled and defense and resistance raised by 4.
+    // attacks and hit points doubled and defense and resistance raised by 4. Warlord's
+    // `spells.ini` names the spell Apotheosis, and its writes are named so.
     if(u->EnchantmentFlags[ENC_DESTINY-1]){                     // $0059A382
-      RC_FLAG(b,race,RC_LIFE,CAUSE_DESTINY,0x0059A3B4);
-      RC_FLAG(b,Fantastic,1,CAUSE_DESTINY,0x0059A3E3);
-      RC_FLAG(b,attackflags_supernatural,1,CAUSE_DESTINY,0x0059A40F);
-      RC_FLAG(b,experience,0,CAUSE_DESTINY,0x0059A43B);
-      RC_FLAG(b,level,1,CAUSE_DESTINY,0x0059A469);
-      #define RC_DOUBLE(field,address) RC_ADD(u,field,u->field,CAUSE_DESTINY,address)
+      const int32_t destinycause=BUILD==WARLORD?CAUSE_APOTHEOSIS:CAUSE_DESTINY;
+      RC_FLAG(b,race,RC_LIFE,destinycause,0x0059A3B4);
+      RC_FLAG(b,Fantastic,1,destinycause,0x0059A3E3);
+      RC_FLAG(b,attackflags_supernatural,1,destinycause,0x0059A40F);
+      RC_FLAG(b,experience,0,destinycause,0x0059A43B);
+      RC_FLAG(b,level,1,destinycause,0x0059A469);
+      #define RC_DOUBLE(field,address) RC_ADD(u,field,u->field,destinycause,address)
       RC_DOUBLE(attack,0x0059A49D);
       RC_DOUBLE(ranged,0x0059A4D7);
       RC_DOUBLE(hp,0x0059A511);
@@ -566,8 +568,8 @@ static void RecalculateUnits(CasterEngineState *g,int com,int64_t tap,int64_t ta
       RC_DOUBLE(lightningbreath,0x0059A585);
       RC_DOUBLE(thrown,0x0059A5BF);
       #undef RC_DOUBLE
-      RC_ADD(u,defense,4,CAUSE_DESTINY,0x0059A5F1);
-      RC_ADD(u,resistance,4,CAUSE_DESTINY,0x0059A624);
+      RC_ADD(u,defense,4,destinycause,0x0059A5F1);
+      RC_ADD(u,resistance,4,destinycause,0x0059A624);
     }
     ApplyLevelBonus(g,i);                                       // $0059A636
     // Focus Magic: +3 to existing Doom Gaze and breaths, one of four ranged conversions gated on

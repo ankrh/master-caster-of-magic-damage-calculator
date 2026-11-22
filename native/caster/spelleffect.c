@@ -90,13 +90,14 @@ static void Checkfordrowning(CasterEngineState *g){
 }
 
 // `SpellEffect`'s common tail ($005C84B5..$005C8A0B), which every arm joins with the cost
-// `ThisSpellBaseCost` the prefix computed.
+// `ThisSpellBaseCost` the prefix computed; `cause` is the arm's.
 static void SpellEffect_common_tail(CasterEngineState *g,int64_t sp,int64_t w,
-                                    int64_t ThisSpellBaseCost){
-  // The eight `SetScriptNumVar` calls (SP, W and the six SPELLTARGET variables, $005C84C2..
-  // $005C855E), which no ported script reads, and `RunScript(OverlandSpellEffectScript, True)`,
-  // the version's `OLSpell.CAS`.
-  OLSpell_CAS(g);                                               // $005C856C
+                                    int64_t ThisSpellBaseCost,int32_t cause){
+  // The eight `SetScriptNumVar` calls ($005C84C2..$005C855E): SP and W, which the script reads as
+  // its arguments, and the six SPELLTARGET variables, of which a ported script reads only
+  // `SpellTargetUnit`, the engine state's; then `RunScript(OverlandSpellEffectScript, True)`, the
+  // version's `OLSpell.CAS`, whose stores name the arm's cause.
+  OLSpell_CAS(g,sp,w,cause);                                    // $005C856C
   if(ThisSpellBaseCost>=370){                                   // $005C8571
     if(wizard_record(g,w)->GlobalEnchantments[GE_SEISMIC_MASTERY-1]  // $005C859A
        &&sp!=SP_SEISMIC_MASTERY)                                // $005C85A4
@@ -147,14 +148,14 @@ static void SpellEffect(CasterEngineState *g,int64_t sp,int64_t w,int32_t cause,
       NOT_PORTED("SpellEffect's Power Link gain to PowerLinkGain ($005C490A..$005C4A8C)");
     }
   }
-  if(k!=-1){SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost);return;}  // $005C4A9F
+  if(k!=-1){SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost,cause);return;}  // $005C4A9F
   if(VAR_SPELLTABLE_SPELLGROUP[spell_index(sp)]==0&&sp!=43)    // $005C4AC8, $005C4AD3
     NOT_PORTED("SpellEffect's arm for a spell of group 0 ($005C4ADD..$005C4C70)");
   if(sp==43)NOT_PORTED("SpellEffect's arm for spell 43 ($005C4C7B..$005C4CF4)");  // $005C4C75
   const int64_t group=VAR_SPELLTABLE_SPELLGROUP[spell_index(sp)];  // $005C4D18
   if(group==1||group==15){                                      // $005C4D1C..$005C4D24
     const int64_t e=SpellIDToUnitEnchantment(sp);               // $005C4D2D, $005C4D32
-    if(e<0){SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost);return;}  // $005C4D35..$005C4D39
+    if(e<0){SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost,cause);return;}  // $005C4D35..$005C4D39
     const int64_t u=g->Vars.SpellTargetUnit;                    // $005C4D3F..$005C4D44
     if(e<1||e>100)                                              // $005C4D6D..$005C4D73
       HALT("SpellEffect: the enchantment is outside OverlandEnchantmentFlags' [1..100] ($005C4D73).");
@@ -179,19 +180,19 @@ static void SpellEffect(CasterEngineState *g,int64_t sp,int64_t w,int32_t cause,
     }
     const Rec_BaseUnits *b=base_unit(g,u);
     RecalculateUnits(g,0,b->plane,b->overlandx,b->overlandy);   // $005C4FA2..$005C5032
-    SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost);          // $005C5037
+    SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost,cause);          // $005C5037
     return;
   }
   if(sp==SP_CHAOS_CHANNELS){                                    // $005C503C
     ChaosChannelsEffect(g,g->Vars.SpellTargetUnit,drawn,cause); // $005C5049
     RecalculateUnit(g,g->Vars.SpellTargetUnit);                 // $005C5055
-    SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost);          // $005C505A
+    SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost,cause);          // $005C505A
     return;
   }
   if(sp==SP_LYCANTHROPY){                                       // $005C505F
     WereWolfEffect(g,g->Vars.SpellTargetUnit);                  // $005C506F
     RecalculateUnit(g,g->Vars.SpellTargetUnit);                 // $005C507B
-    SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost);          // $005C5080
+    SpellEffect_common_tail(g,sp,w,ThisSpellBaseCost,cause);          // $005C5080
     return;
   }
   NOT_PORTED("SpellEffect's arms after Lycanthropy's ($005C5085..$005C84B5)");

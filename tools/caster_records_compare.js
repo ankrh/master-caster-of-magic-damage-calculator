@@ -171,8 +171,9 @@ const VERSION_DATA = {
 // (tools/caster_oracle.py, *Warlord scripts*): `UnitCalcPre.CAS`'s non-hero path, without its
 // hero part and the span a hero in the combat enters, whose `IF` line the cut keeps for its jump
 // past the span; `UnitCalc.CAS`, likewise without its hero part and the span a hero in the combat
-// enters; and `EnterCombat.CAS`, `CombatEndTurn.CAS` and `CreateUnit.CAS`, which only a city build
-// runs, whole (native/caster/scripts_warlord.c). A row that ports labels states them here.
+// enters; and `EnterCombat.CAS`, `CombatEndTurn.CAS`, `CreateUnit.CAS`, which only a city build
+// runs, and `OLSpell.CAS`, which only an overland request runs, whole
+// (native/caster/scripts_warlord.c). A row that ports labels states them here.
 const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': { keep: [[1, 81], [829, 1385], [1475, 1915]] },
   'UnitCalc.CAS': { keep: [[1, 108], [157, 364], [438, 1659]] } };
 let VERSION = COM2;
@@ -890,8 +891,12 @@ const RULED_OUT = 'ruled out (no overland existence)';
 // Requests whose admitted cast is their store even where it changes no field: Exaltation's
 // `Combatheal(u, 8, True, False)` (F856.1.evidence.md) on an undamaged unit banks
 // `8 div LivingFigures(u)` as bonus HP (`Combat.DamageHandling.pas`, $5B1427..$5B1434), which is
-// 0 on a unit of more than 8 figures.
-const ADMISSION_STORES = new Set(['exaltation']);
+// 0 on a unit of more than 8 figures. Warlord's Transmute Equipment on a unit whose base layer
+// holds it already (a `CreateUnit.CAS` grant, outside its owner's turn, when
+// `UnitCalcPre.CAS!NOSPIRITLINK!`'s block leaves the overland flag clear): the cast's overland
+// store is cleared again by `OLSpell.CAS!NOTCHAOSCHANNELS!`'s block, whose base stores find each
+// flag set.
+const ADMISSION_STORES = new Set(['exaltation', 'transmuteEquipment']);
 
 // Persistent fields a cast changes only through `RecalculateUnits`, never as its own store:
 // `combatmovesleft` moves by the change in `combatmaxmoves` (`Units.RecalculateUnits.pas`:2646–2650),
