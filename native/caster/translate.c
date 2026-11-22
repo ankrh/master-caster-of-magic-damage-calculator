@@ -134,8 +134,8 @@ static int64_t tile_unit(const CasterEngineState *g,int64_t p,int64_t x,int64_t 
 // MASTER.CAS's `LTOCean` and `LTGrassland`.
 #define LAND_TYPE_OCEAN 0
 #define LAND_TYPE_GRASSLAND 4
-// The combat-map kinds of square (MASTER.CAS `CT…`) 1..12, a bit per kind: CasterEngineState's
-// `city_square_kinds` before any rewrite runs.
+// The combat-map kinds of square (MASTER.CAS `CT…`) 1..12, a bit per kind: every kind a rewrite's
+// test of a square accepts (UnitCalc_CAS, native/caster/scripts_warlord.c).
 #define CITY_SQUARE_ANY_KIND 0x1FFEu
 
 // A source naming the card `card` (0 for a, 1 for b): `card a:<rest>` or `card b:<rest>`.
@@ -394,9 +394,9 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
     HALT("The preparation input names no kind of square the card can state.");
   for(int k=0;k<2;k++)g->square_kind[k]=0;
   g->square_kind[in->card]=in->square_kind;
-  // Every kind of square can stand on each square of the combat city before the combat-map
-  // rewrites run (UnitCalc_CAS, native/caster/scripts_warlord.c).
-  for(int k=0;k<16;k++)g->city_square_kinds[k]=CITY_SQUARE_ANY_KIND;
+  // The combat city's squares hold no kind until `GenerateCombatCity` makes them
+  // (city_generation_kinds, native/caster/combat_start.c).
+  for(int k=0;k<16;k++)g->city_square_kinds[k]=0;
   g->terrain_refusal=0;
   // The game is past its first turn: `GD.CurrentTurn`, which `BASETURN()` reads, is 1, the turn
   // the stated events began on (conventions).

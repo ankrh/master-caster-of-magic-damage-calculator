@@ -172,6 +172,9 @@ void native_prepare_unit(int32_t traced){
     if(in->city||in->werewolf)HALT("native_prepare_unit: a summoned unit is stated as built.");
     prepare_combat(g,in,0);
     if(!g->summon_site)apply_card_damage(g,u,in->damage,0);
+#if BUILD == WARLORD
+    if(!g->summon_site)generation_refusal(g,u);
+#endif
     trace_end();
     return;
   }
@@ -198,5 +201,10 @@ void native_prepare_unit(int32_t traced){
   int stage=run_overland_stages(g,in);
   prepare_combat(g,in,stage);
   apply_card_damage(g,u,in->damage,card_returned(g,in));
+#if BUILD == WARLORD
+  // The card's square kind against what the combat city's generation and rewrites left
+  // (CLAUDE.md, *Rulings*: the Warlord terrain Ruling).
+  generation_refusal(g,u);
+#endif
   trace_end();
 }

@@ -468,8 +468,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // - summon: the spell whose combat cast created the card's unit, a Combat Summoned card's
 //   (CLAUDE.md, *Rulings*), whose `summonedunit` is row `type`; 0 where no summon made it; and
 //   lesser_demon: whether a Demon Lord cast it, the card's Lesser Demon control;
-// - water: whether the combat square is water, which either card's Sailing states where no city
-//   is stated (CLAUDE.md, *Rulings*);
+// - water: whether the combat square is water: in CoM2 where no city is stated and either card
+//   has Sailing, in Warlord where the stated Combat tile terrain is a water type (CLAUDE.md,
+//   *Rulings*);
 // - city: whether the unit was built in a city, `Cities[1]`, through `Newunitfromcity`,
 //   and that city's race, owner, plane, square, the CASTER_CITY_BUILDINGS indices of its
 //   buildings (building_count of them) and of its enchantments (enchantment_count of them, each
@@ -559,8 +560,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // `square_kind`, the kind of square each unit's card states (unit u's at u-1, 0 where none), which
 // the scripts read as the unit's square (native/caster/scripts_warlord.c), `city_square_kinds`,
 // the kinds each of the combat city's sixteen squares (`InsideWallCoordinates`, by x then y) can
-// hold after the combat-map rewrites run so far, a bit per kind, and `terrain_refusal`, 0, or the
-// rewrite after which no square of the card's City position can hold its stated kind
+// hold after `GenerateCombatCity` and the combat-map rewrites run so far, a bit per kind, and
+// `terrain_refusal`, 0, or the rewrite after which no square of the card's City position can hold
+// its stated kind
 // (TERRAIN_REFUSAL_*, CASTER_TERRAIN_REFUSALS); and in Warlord `pillar_lucky` and `chaos_rift_warp`,
 // the card's outcomes of its unit's creation draws, which `CreateUnit.CAS`'s `RND`s return
 // (native/caster/scripts_warlord.c).
@@ -581,11 +583,13 @@ const CASTER_REQUEST_OUTCOMES = Object.freeze(['NOT_RUN', 'STORED', 'REFUSED', '
 // The Warlord combat-map rewrites after which a card's stated square kind can stand on no square of
 // its City position (CasterEngineState's `terrain_refusal`, TERRAIN_REFUSAL_<name>, numbered from
 // 1; CLAUDE.md, *Rulings*: the Warlord terrain Ruling), by the `UnitCalc.CAS` label that ends
-// each: [name, label].
+// each: [name, label]; and GENERATION, with no label, the preparation's end, after
+// `GenerateCombatCity` and every rewrite.
 const CASTER_TERRAIN_REFUSALS = Object.freeze([['WINTERHILL', 'NOTWINTERHILL'],
   ['WINTERRIVER', 'NOTWINTERRIVER'], ['ICYSEA', 'NOTICYSEA'], ['ICYMOUNTAIN', 'NOTICYMOUNTAIN'],
   ['GREENVOLCANO', 'NOTGREENVOLCANO'], ['DEADLYVOLCANO', 'NOTDEADLYVOLCANO'],
-  ['WINTERFOREST', 'NOTWINTERFOREST'], ['BARAY', 'NOBARAY']].map(Object.freeze));
+  ['WINTERFOREST', 'NOTWINTERFOREST'], ['BARAY', 'NOBARAY'], ['GENERATION', null]]
+  .map(Object.freeze));
 const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
   const at = (name, type, options = {}) => nativeField(name, type, { about: name, ...options });
   const flag = name => at(name, 'uint8', { encode: 'flag' });

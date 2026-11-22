@@ -83,8 +83,8 @@
 //     as players 0 upward, the other Eternal Night holders as players 2 upward, and the other Ruler
 //     of Underworld holder as player 2; `GD.Maxwizards` the highest player stated, at least 1;
 //     Bad Moon, Good Moon and Nature Conjunction as `GD.Events[5]`, `[4]` and `[3]` begun on turn 1;
-//   - the combat city, where the globals state one (City walls other than None, or a city
-//     enchantment: the project CLAUDE.md's Ruling on city context), is the oracle's city on the
+//   - the combat city, where the globals state one (City walls other than None, a city
+//     enchantment, or in Warlord a city building: the project CLAUDE.md's Ruling on city context), is the oracle's city on the
 //     combat tile, owned by the strategic defender, of the globals' City race in Warlord and race
 //     0 in CoM2 (no compared field reads it), population 1000, in Warlord the globals' City unrest
 //     as its `Custom[CDUNREST]`, City Walls (`BCityWalls`, 37) where City walls is not None, every
@@ -97,7 +97,10 @@
 //     Moats, Hive Network, Baray and Hillfort (MASTER.CAS `B…` ids), and the combat map, after
 //     combat entry, holds the card's Combat square on both starting squares, (9, 12) and
 //     (15, 12), and sea (2) on (1, 11) and (1, 12) exactly on a stated Sea map, else grass (1)
-//     (the Warlord terrain Ruling; the oracle's "terrain"). A corrupted combat tile is skipped:
+//     (the Warlord terrain Ruling; the oracle's "terrain"). In a stated city a unit whose starting
+//     square is not of its card's City position's kind stands on the first square of that kind,
+//     by rows and then columns, that is not an intact wall's corner, holding the card's Combat
+//     square (`cityPositionSquare`; the City positions Ruling). A corrupted combat tile is skipped:
 //     the oracle states no corruption;
 //   - the globals' Node aura is `NodeAuraOn` on the combat tile (the oracle's "node_auras"), 1
 //     Nature, 2 Sorcery, 3 Chaos (user, 2026-11-04: every participant reads the combat tile's);
@@ -235,6 +238,29 @@ const CITY_BUILDINGS = { fortification: 41, hiveNetwork: 48, baray: 49, hillfort
 const CT_GRASS = 1;
 const CT_SEA = 2;
 const STARTING_SQUARES = ['9,12', '15,12'];
+// The square the card's unit stands on after `CombatUnitStartingPosition` in a stated city, in
+// Warlord (CLAUDE.md, Rulings: City positions, a unit stands on a square of its card's City
+// position at every recalculation after the placement): null where its starting square (`k` 0 the
+// defender's, 1 the attacker's) is of the kind its City position `position` names; else the first
+// square of that kind by rows and then columns on the combat map's diamond, not an intact wall's
+// corner (`walls`), the oracle's "square". The stated city has no central structure.
+function cityPositionSquare(position, k, walls) {
+  const inside = (x, y) => x >= 6 && x <= 9 && y >= 10 && y <= 13;
+  const wall = (x, y) => inside(x, y) && (x === 6 || x === 9 || y === 10 || y === 13);
+  const of = (x, y) => (position === 'outside' ? !inside(x, y)
+    : position === 'wall' ? wall(x, y) : inside(x, y) && !wall(x, y));
+  if (!['outside', 'wall', 'inner'].includes(position)) throw new Error(`City position ${position}`);
+  const [sx, sy] = STARTING_SQUARES[k].split(',').map(Number);
+  if (of(sx, sy)) return null;
+  const corner = (x, y) => (x === 6 || x === 9) && (y === 10 || y === 13);
+  for (let y = 1; y <= 29; y++) {
+    for (let x = 1; x <= 29; x++) {
+      if (x + y < 13 || x + y > 31 || Math.abs(x - y) > 9) continue;
+      if (of(x, y) && !(walls && corner(x, y))) return [x, y];
+    }
+  }
+  throw new Error(`City position ${position} has no square`);
+}
 // MASTER.CAS `CDUNREST`, the city's `Custom` element `EcoUnrest.CAS` stores its unrest in.
 const CD_UNREST = 11;
 // The node aura's `NodeAuraOn` value of each realm (F897.evidence.md, *Realm per value*).
@@ -673,14 +699,15 @@ function specOf(state, side) {
   const enchantments = Object.keys(CITY_ENCHANTMENTS).filter(key => g[key]);
   const attackerEnchantments = Object.keys(ATTACKER_CITY_ENCHANTMENTS).filter(key => g[key]);
   let water = false;
-  if (g.cityWalls !== 'none' || enchantments.length || attackerEnchantments.length) {
+  const buildings = VERSION === WARLORD ? Object.keys(CITY_BUILDINGS).filter(key => g[key]) : [];
+  if (g.cityWalls !== 'none' || enchantments.length || attackerEnchantments.length
+    || buildings.length) {
     // Warlord states the city's race and unrest (City race, City unrest); CoM2's race is 0, which
     // no compared field reads.
     const warlordCity = VERSION === WARLORD;
     spec.city = { owner: defender, race: warlordCity ? Number(g.cityRace) : 0, ...TILE,
       buildings: { ...(g.cityWalls !== 'none' ? { [CITY_WALLS_BUILDING]: 1 } : {}),
-        ...(warlordCity ? Object.fromEntries(Object.keys(CITY_BUILDINGS).filter(key => g[key])
-          .map(key => [CITY_BUILDINGS[key], 1])) : {}) },
+        ...Object.fromEntries(buildings.map(key => [CITY_BUILDINGS[key], 1])) },
       enchantments: Object.fromEntries([
         ...enchantments.map(key => [CITY_ENCHANTMENTS[key], defender]),
         ...attackerEnchantments.map(key => [ATTACKER_CITY_ENCHANTMENTS[key], 1 - defender])]),
@@ -701,8 +728,17 @@ function specOf(state, side) {
     water = Number(g.combatTerrain) < 4;
     game.Climate = Number(g.climate);
     const fixed = g.seaMap ? CT_SEA : CT_GRASS;
+    const kind = Number(state[side].abilities.combatSquare);
     combat.terrain = { '1,11': fixed, '1,12': fixed,
-      ...Object.fromEntries(STARTING_SQUARES.map(sq => [sq, Number(state[side].abilities.combatSquare)])) };
+      ...Object.fromEntries(STARTING_SQUARES.map(sq => [sq, kind])) };
+    const square = spec.city && !mine.summon.spell
+      ? cityPositionSquare(state[side].cityPosition, PLAYER[side] === defender ? 0 : 1,
+        g.cityWalls !== 'none')
+      : null;
+    if (square) {
+      units[target] = { ...units[target], square };
+      combat.terrain[square.join(',')] = kind;
+    }
   }
   if (mine.section) spec.units_ini = { [mine.section.row]: mine.section.keys };
   if (mine.city) {

@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xB2C0DE7Cu
+#define NATIVE_FINGERPRINT 0xC5C25A58u
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_Master = 13, RECORD_FAMILY_END = 14 };
@@ -8239,6 +8239,7 @@ static const int32_t VAR_SPELLTABLE_ISCUSTOM[401] = { 0, 0, 0, 0, 0, 0, 0, 1, 0,
 #define TERRAIN_REFUSAL_DEADLYVOLCANO 6
 #define TERRAIN_REFUSAL_WINTERFOREST 7
 #define TERRAIN_REFUSAL_BARAY 8
+#define TERRAIN_REFUSAL_GENERATION 9
 
 // The tile, the preparation input and the engine state
 // (CASTER_NATIVE_PREPARATION_STRUCTS).

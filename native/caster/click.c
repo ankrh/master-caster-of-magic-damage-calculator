@@ -224,17 +224,6 @@ static void click_battle(void){
 // address (CASTER_CLICK_REFUSALS, Calculator/caster_card.js).
 enum { CLICK_SITE_SAILING_CITY = 1, CLICK_SITE_CITY_POSITIONS = 2 };
 
-// The City positions' kinds of square (CASTER_CITY_POSITIONS, Calculator/caster_translate.js).
-enum { CITY_POSITION_OUTSIDE = 0, CITY_POSITION_WALL = 1, CITY_POSITION_INNER = 2 };
-// Whether the square (x, y) of the 29 by 29 combat map is of the kind `kind`: outside the city's
-// 4x4 (`Insidewalls`), one of its twelve wall squares (`ctws` 1..12), or one of its four inner
-// squares (F459.6.evidence.md, *The city squares*).
-static int city_position_square(int kind,int64_t x,int64_t y){
-  if(kind==CITY_POSITION_OUTSIDE)return !InsideWallCoordinates(x,y);
-  if(kind==CITY_POSITION_WALL)return ctws(x,y)>0;
-  return InsideWallCoordinates(x,y)&&ctws(x,y)==0;
-}
-
 // The units' squares at the click's distance `distance` (CLAUDE.md, *Rulings*: City positions),
 // stated on the battle `g`, where the click's admission `ranged` states the kind of attack the
 // Ranged attack control states (click_make_plan): whether a pair is stated, else the refusal is

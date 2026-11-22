@@ -57,10 +57,10 @@
 //     the loader reads as a flag where it is above 0 ($006292F3);
 //   - a unit no city built is created by `NewUnit` on Arcanus, plane 1, at (10, 10)
 //     (native/caster/prepare.c), the square `tools/caster_oracle.py` states units on, and the
-//     combat is fought on that square. Its land type is Ocean where no city is stated and either
-//     card has Sailing (the Ruling that, with no stated city, either unit's Sailing states water),
-//     else Grassland: the port's reads of it, `IsNonlandTile`'s and `CityTile`'s, take only its
-//     class. In Warlord the terrain is stated (CLAUDE.md, *Rulings*: the Warlord terrain Ruling;
+//     combat is fought on that square. In CoM2 its land type is Ocean where no city is stated and
+//     either card has Sailing (the Ruling that, with no stated city, either unit's Sailing states
+//     water), else Grassland: the port's reads of it, `IsNonlandTile`'s and `CityTile`'s, take only
+//     its class. In Warlord the terrain is stated (CLAUDE.md, *Rulings*: the Warlord terrain Ruling;
 //     casterWarlordTerrain): the tile's land type, its corruption, the climate and the sea map are
 //     the globals', and the unit's square on the tactical map is the card's Combat square;
 //   - the strategic defender is card B's side unless the globals' Overland defender control
@@ -1123,7 +1123,8 @@ function casterOrderedRequests(cardRequests, globals) {
 // The fixed settings both cards are prepared under: `supported` false, with the reasons, where a
 // global the version's table does not execute is set; the wizards the globals state
 // (`wizards`, casterStatedWizards); the events under way; whether the combat square is water; the
-// strategic defender's player (`strategicDefender`, casterStrategicDefender); and the combat city
+// invalid matchup the fixed settings state (`invalid`, casterPreparationRun); the strategic
+// defender's player (`strategicDefender`, casterStrategicDefender); and the combat city
 // the globals state (`combatCity`, casterCombatCity).
 function casterCreatePreparationContext(stateA, stateB, globals) {
   if (!globals || typeof globals.version !== 'string') {
@@ -1159,25 +1160,27 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     return globals[field];
   };
   // In Warlord the combat tile's land type is stated (casterWarlordTerrain), and the square is
-  // water exactly where it is one of the four water types. A card's Sailing with no stated city
-  // states water (CLAUDE.md, *Rulings*), which a stated land tile contradicts, and a stated city
-  // on a water tile is no tile the game builds a city on: how either is read awaits the user's
-  // decision.
+  // water exactly where it is one of the four water types: a unit's Sailing does not state water,
+  // and `InitIncombatStatus`'s own test decides whether the unit takes part. A stated city on a
+  // water tile is an invalid matchup whose reason names the city settings (CLAUDE.md, *Rulings*:
+  // the Warlord terrain Ruling); neither card is prepared under them.
   const sails = casterCardSails(stateA, version) || casterCardSails(stateB, version);
   const terrain = casterWarlordTerrain(controlTable(version).globals.has('combatTerrain')
     ? globals : null);
   let water = !city && sails;
+  const invalid = [];
   if (terrain.combat_terrain >= 0) {
     water = terrain.combat_terrain < CASTER_LAND_TYPE_GRASSLAND;
-    if (!city && sails && !water) {
-      reasons.push('Sailing with no stated city states water, and the Combat tile terrain is '
-        + 'land: how the two are read awaits a decision');
-    }
     if (city && water) {
-      reasons.push('A stated city on a water Combat tile terrain awaits a decision');
+      const tile = globalField('combatTerrain').options
+        .find(([value]) => Number(value) === terrain.combat_terrain)[1];
+      invalid.push({ reason: 'the city settings state a city on the Combat tile terrain '
+        + `${tile}, a water tile`, test: 'City settings', site: null,
+      detail: 'The Warlord terrain ruling (CLAUDE.md, *Rulings*): a stated city on a combat '
+        + 'tile whose terrain class is water is an invalid matchup.' });
     }
   }
-  return { supported: true, globals, globalsUnsupported: reasons,
+  return { supported: true, globals, globalsUnsupported: reasons, invalid,
     wizards: casterStatedWizards(version, globals),
     events: { bad_moon: event('badMoon'), good_moon: event('goodMoon'),
       nature_conjunction: event('natureConjunction'),

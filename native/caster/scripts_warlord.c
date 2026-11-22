@@ -39,8 +39,9 @@ static int64_t ctws(int64_t cx,int64_t cy);
 // are taken to leave each card's square the stated kind, and no other square is read: their
 // `SETTERRAIN` stores and `RND` draws are not made. What the Ruling refuses is kept instead: for
 // each of the combat city's sixteen squares (`InsideWallCoordinates`, x 6..9 and y 10..13), the
-// kinds it can hold after the rewrites run so far (CasterEngineState's `city_square_kinds`, a bit
-// per kind), each rewrite of a square mapping them as its store would.
+// kinds it can hold after `GenerateCombatCity` and the rewrites run so far (CasterEngineState's
+// `city_square_kinds`, a bit per kind; city_generation_kinds, native/caster/combat_start.c), each
+// rewrite of a square mapping them as its store would.
 #define KIND(k) (1u<<(k))
 static int city_square(int64_t x,int64_t y){
   return x>=6&&x<=9&&y>=10&&y<=13?(int)((x-6)*4+(y-10)):-1;
@@ -60,10 +61,14 @@ static void rewrite_drawn(CasterEngineState *g,int64_t x,int64_t y,uint32_t from
 // After a rewrite: where the combat city is stated and no square of the card's City position (a
 // wall or an inner square; every rewrite leaves squares outside the city untouched) can hold the
 // kind the card states for unit u's square, the card is refused, at the first such rewrite
-// (`terrain_refusal`, read by casterPreparationInvalid, Calculator/caster_prepare.js).
+// (`terrain_refusal`, read by casterPreparationInvalid, Calculator/caster_prepare.js). The
+// preparation's end makes the same test of what generation and every rewrite left
+// (TERRAIN_REFUSAL_GENERATION, native/caster/prepare.c).
 static void rewrite_refusal(CasterEngineState *g,int64_t u,int64_t C,int refusal){
   if(C<1||g->terrain_refusal)return;
   if(u<1||u>2)HALT("rewrite_refusal: the unit is no card's.");
+  if(g->CD.Turn==0)HALT("rewrite_refusal: the combat city's squares are read before "
+    "GenerateCombatCity makes them.");
   const int position=g->city_position[u-1];
   if(position==0)return;
   uint32_t kinds=0;
@@ -71,22 +76,33 @@ static void rewrite_refusal(CasterEngineState *g,int64_t u,int64_t C,int refusal
     if((ctws(x,y)>0)==(position==1))kinds|=g->city_square_kinds[city_square(x,y)];
   if(!(kinds&KIND(script_unit_square(g,u))))g->terrain_refusal=(uint8_t)refusal;
 }
+// At the preparation's end: where the combat city is stated, the card is refused where neither
+// `GenerateCombatCity` nor a later rewrite can leave its stated kind on any square of its City
+// position (CLAUDE.md, *Rulings*: the Warlord terrain Ruling).
+static void generation_refusal(CasterEngineState *g,int64_t u){
+  const int64_t C=cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);
+  if(C<1||!base_unit(g,u)->incombat)return;
+  rewrite_refusal(g,u,C,TERRAIN_REFUSAL_GENERATION);
+}
+
 // The squares a script's Hillfort, Moats and Baray blocks test (`GETSTAT(U,SCoX,1)>5` ..
 // `GETSTAT(U,SCoY,1)<14`, `InsideWallCoordinates`) are those of the record's square, which once
-// `Normalcombat` has placed the units (`CD.Turn` 1, $005BE6FF) is the one
-// `CombatUnitStartingPosition` gave the unit: where that square is not of the kind the card's City
-// position states, where the unit stood at this recalculation is no input (CLAUDE.md, *Rulings*:
-// City positions state where the units stand at the click). The blocks store only on the
-// calculated record, which every later recalculation rebuilds, so the recalculations before the
-// units are placed decide nothing at the click.
+// `Normalcombat` has placed the units (`CD.Turn` 1, $005BE6FF) is a square of the card's City
+// position (CLAUDE.md, *Rulings*: City positions; city_position_squares,
+// native/caster/combat_start.c). A unit a summon or a return placed later stands on the square its
+// placement targeted (placement_square, native/caster/requests.c), which the Ruling does not
+// state: where that square is not of its City position's kind, where it stood at this
+// recalculation is no input. The blocks store only on the calculated record, which every later
+// recalculation rebuilds, so the recalculations before the units are placed decide nothing at
+// the click.
 static void city_square_read(CasterEngineState *g,int64_t u){
   if(u<1||u>2)HALT("city_square_read: the unit is no card's.");
   if(g->CD.Turn==0)return;
   const Rec_BaseUnits *b=base_unit(g,u);
   const int inside=b->cox>=6&&b->cox<=9&&b->coy>=10&&b->coy<=13;
   if(inside!=(g->city_position[u-1]!=0))
-    SUPPORT_GAP("UnitCalc.CAS's city blocks read the unit's square at a recalculation before the "
-      "click, which is not of its City position's kind; where it stood then is no input.");
+    SUPPORT_GAP("UnitCalc.CAS's city blocks read the square a summon or a return placed the unit "
+      "on, which is not of its City position's kind; where it stood then is no input.");
 }
 
 // `UnitCalcPre.CAS`'s stores that run only in the unit owner's turn
@@ -1961,17 +1977,12 @@ THEIRTURN:
        script_OR(script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCCCFLIGHT,0)),N(0)),
                  script_gt(N(script_HASGLOBAL(g,ARG(W),CAS_GEWINDMASTERY)),N(0)))))))
     goto NOTSAIL;
-  // The loop reads `UNITONTILE(combatP(),combatX(),combatY(),N)`, which outside combat is the
-  // list of plane 0's tile (0, 0), `NofUnitsOn[0, 0, 0]` being `PlayerOn[2, 0, 0]`
-  // (F928.evidence.md, *Findings*): no input states it, nor which units the stale `Tileunits`
-  // slots then hold. The CLAUDE.md Ruling on a script's loop over the combat tile's units states
-  // the loop in combat only.
-  if(!Iscombat(g))
-    SUPPORT_GAP("UnitCalc.CAS's Lifted Ship count, in the unit owner's turn outside combat, reads "
-      "UNITONTILE(combatP(),combatX(),combatY(),N), plane 0's tile (0, 0), whose units no input "
-      "states.");
+  // The loop reads `UNITONTILE(combatP(),combatX(),combatY(),N)`, which outside combat is plane
+  // 0's tile (0, 0) (F928.evidence.md, *Findings*): there it finds no unit of the reading unit's
+  // owner (CLAUDE.md, *Rulings*: outside combat `COMBATP()`, `COMBATX()` and `COMBATY()` are 0), so
+  // it counts none, and its bound `NMAX`, which reads memory only, is not read.
   ScriptNum WWCOUNTER=N(0);
-  {
+  if(Iscombat(g)){
     ScriptNum n=N(1);
     do{
       const int64_t UOT=script_UNITONTILE(g,script_COMBATP(g),script_COMBATX(g),

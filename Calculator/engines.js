@@ -12,11 +12,14 @@ const ENGINE_CLICK_NOT_PORTED = 'The attack is not calculated for this version y
 const ENGINE_MATRIX_SAMPLES = 100000;
 
 // Why the prepared units `units` (`prepareUnit`) are not all prepared: the inputs the port does
-// not execute (`unsupported`), each once, and the invalid matchup's statements (`invalid`).
+// not execute (`unsupported`), each once, and the invalid matchup's statements (`invalid`), each
+// once: a statement of the fixed settings refuses every card's preparation alike.
 function preparationReasons(units) {
   const unprepared = units.filter(unit => !unit.supported);
+  const invalid = new Map(unprepared.flatMap(unit => unit.invalid)
+    .map(statement => [JSON.stringify(statement), statement]));
   return { unsupported: [...new Set(unprepared.flatMap(unit => unit.unsupported))],
-    invalid: unprepared.flatMap(unit => unit.invalid) };
+    invalid: [...invalid.values()] };
 }
 
 // The routines of a version that executes nothing: no unit is prepared, so no click is resolved

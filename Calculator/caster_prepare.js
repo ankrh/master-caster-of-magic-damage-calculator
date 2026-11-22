@@ -76,8 +76,9 @@ const CASTER_SUMMON_REFUSALS = Object.freeze({
 // leaves, from its engine state's `summonSite` (`summon_site`), `terrainRefusal`
 // (`terrain_refusal`) and its unit's `dead`: where the card's summon could not be cast on any
 // square of its side (combat_summon in native/caster/requests.c), its unit was never made
-// (CLAUDE.md, *Rulings*); where a combat-map rewrite left no square of the card's City position
-// the kind of square the card states (rewrite_refusal, native/caster/scripts_warlord.c), the
+// (CLAUDE.md, *Rulings*); where `GenerateCombatCity` or a combat-map rewrite left no square of the
+// card's City position the kind of square the card states (rewrite_refusal,
+// native/caster/scripts_warlord.c), the
 // card is refused (CLAUDE.md, *Rulings*: the Warlord terrain Ruling); where the Damage Taken
 // killed the unit (`dead`, which `Dealdamage` sets, apply_card_damage in
 // native/caster/prepare.c), it could not make or receive the click. Empty where none.
@@ -89,11 +90,14 @@ function casterPreparationInvalid({ summonSite, terrainRefusal, dead }, side, da
       throw new Error(`Caster preparation: the ${who}'s square was refused by rewrite `
         + `${terrainRefusal}, which CASTER_TERRAIN_REFUSALS does not name.`);
     }
+    const after = rewrite[1] ? `the combat-map rewrite that ends at the label ${rewrite[1]} of `
+      + 'UnitCalc.CAS' : 'GenerateCombatCity, which makes every wall and inner square the city '
+      + "tile's kind (Floating under Flying Fortress), and the combat-map rewrites";
     return [{ reason: `the ${who}'s Combat square can stand on no square of its City position `
-      + `after the combat-map rewrite that ends at the label ${rewrite[1]} of UnitCalc.CAS`,
-    test: 'UnitCalc.CAS', site: null, detail: 'The Warlord terrain ruling (CLAUDE.md, '
-      + '*Rulings*): a card whose stated kind no rewrite can leave on any square of its stated '
-      + 'City position is refused.' }];
+      + `after ${after}`, test: rewrite[1] ? 'UnitCalc.CAS' : 'GenerateCombatCity', site: null,
+    detail: 'The Warlord terrain ruling (CLAUDE.md, *Rulings*): a card whose stated kind '
+      + 'neither GenerateCombatCity nor a rewrite can leave on any square of its stated City '
+      + 'position is refused.' }];
   }
   if (summonSite) {
     const reason = CASTER_SUMMON_REFUSALS[summonSite];
@@ -116,10 +120,12 @@ function casterPreparationInvalid({ summonSite, terrainRefusal, dead }, side, da
 // The preparation input of the card `state` on `side` under `context` and the module run of it
 // (casterNativeRun, with `options`), as `{ input, run }`; or, where the card is not prepared,
 // `{ unsupported }`: the input's unsupported reasons, or a support gap the module reaches
-// (combatSupportGap), after its side.
+// (combatSupportGap), after its side; or `{ invalid }`, the invalid matchup the fixed settings
+// state (`context.invalid`, casterCreatePreparationContext), under which no card is prepared.
 function casterPreparationRun(state, side, context, options) {
   const input = casterPreparationInput(state, side, context);
   if (!input.supported) return { unsupported: input.unsupported };
+  if (context.invalid.length) return { invalid: context.invalid };
   try {
     return { input, run: casterNativeRun(input.source, context.globals.version, options) };
   } catch (error) {
@@ -133,9 +139,10 @@ function casterPreparationRun(state, side, context, options) {
 // traced preparation also carries its stat chains (`modifierTraces`, casterStatChains); an
 // untraced one has none.
 function casterPrepareUnit(state, side, context, options = {}) {
-  const { unsupported, input, run } = casterPreparationRun(state, side, context,
+  const { unsupported, invalid: fixed, input, run } = casterPreparationRun(state, side, context,
     { trace: !!options.trace });
   if (unsupported) return { supported: false, side, context, unsupported, invalid: [] };
+  if (fixed) return { supported: false, side, context, unsupported: [], invalid: fixed };
   const k = CASTER_CARD_UNIT[side];
   const invalid = casterPreparationInvalid({ summonSite: run.state.summon_site,
     terrainRefusal: run.state.terrain_refusal, dead: run.state.BaseUnits[k].dead }, side,
@@ -152,8 +159,10 @@ function casterPrepareUnit(state, side, context, options = {}) {
 // same preparation as casterPrepareUnit's untraced one, reading of the engine state it leaves only
 // the members that reads and the request outcomes' (casterRequestOutcomes), whose halts it keeps.
 function casterMatrixUnit(state, side, context) {
-  const { unsupported, input, run } = casterPreparationRun(state, side, context, { decode: false });
+  const { unsupported, invalid: fixed, input, run } = casterPreparationRun(state, side, context,
+    { decode: false });
   if (unsupported) return { supported: false, unsupported, invalid: [] };
+  if (fixed) return { supported: false, unsupported: [], invalid: fixed };
   const k = CASTER_CARD_UNIT[side];
   const read = casterEngineStateReader(run.stateBytes);
   const summonSite = read('summon_site');
