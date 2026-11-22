@@ -1,11 +1,200 @@
 // The script interpreter's statement and function arms the ported scripts reach, each a compiled
-// routine of its own, shared by both versions' scripts (one executable): the function arms
-// (F854.3c.evidence.md) and the SETENCHANTMENTFLAG, SETSTAT (F854.3a.evidence.md) and
-// SETCOMBATENCHANTMENTFLAG (F464.2.evidence.md) arms. Each version's scripts are its own file,
-// scripts_com2.c or scripts_warlord.c.
+// routine of its own, shared by both versions' scripts (one executable), and the interpreter's
+// number arithmetic a hand-ported expression is written with. Each version's scripts are its own
+// file, scripts_com2.c or scripts_warlord.c, ported by hand into C control flow: an `IF` is a C
+// `if` on script_EvaluateBoolean of its condition, a `GOTO` to a label of the same script is a C
+// jump, and a `FOR` loop is the do-while script_NEXT describes. A statement's or function's
+// argument is the GetIntVal (script_GetIntVal) of its expression; an argument whose `(` is never
+// closed reads as if closed at its terminator (F932.evidence.md), so the hand port writes it
+// closed.
+// Sources: the numbers, operators and prefixes (F854.3b.evidence.md), GetIntVal and the
+// statement arms SETENCHANTMENTFLAG and SETSTAT 26 (F854.3a.evidence.md), EvaluateBoolean and
+// GETTERRAIN (F459.7.evidence.md), FOR and NEXT (F924.evidence.md), the GETSTAT and SETSTAT
+// selector arms (F925.1-F925.4.evidence.md), the enchantment-flag arms (F926.evidence.md,
+// F464.2.evidence.md), HASCOMBATGLOBAL (F927.evidence.md), the unit and combat queries
+// (F928.evidence.md), the wizard and game queries (F929.evidence.md) and the city queries
+// (F854.3c.evidence.md).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 
-// --- The function arms (`@Scripts@EvaluateExpression`, F854.3c) ---
+// --- The interpreter's numbers (F854.3b) ---
+
+// A number is the rational a/b of two Integers, kept unreduced where the interpreter keeps it. A
+// function arm's value is its result over 1 (script_num); a literal's is the reduced fraction
+// NumFormat makes, so an integer literal is script_num of it.
+typedef struct { int32_t a, b; } ScriptNum;
+static ScriptNum script_num(int64_t v){
+  if(v<INT32_MIN||v>INT32_MAX)HALT("A script number's numerator is not an Integer.");
+  return (ScriptNum){(int32_t)v,1};
+}
+
+// `@Scripts@RaiseErrorMessage(code)` ($00582580): `ShowErrorText` ends the game (F459.7 G11, G12).
+// The refusal of the matchup CLAUDE.md's Rulings make of a script error is not ported.
+__attribute__((noreturn))
+static void script_RaiseErrorMessage(int64_t code){
+  NOT_PORTED_VALUE("a script error %d, which ends the game ($00582580); its refusal is not ported",
+    code);
+}
+
+// `@Scripts@numformat2(a, b)` ($005836C8..$005839C3, T7): a = 0 gives b the sign of b's low dword;
+// else a/b is reduced by the subtraction gcd; a negative b moves its sign to a. Each result keeps
+// its low dword (the operator arms' `Lo`).
+static ScriptNum numformat2(int64_t a,int64_t b){
+  if(a==0){                                                     // $005836D8, $005836DD
+    int32_t lo=(int32_t)(uint32_t)(uint64_t)b;
+    b=lo>0?1:lo<0?-1:0;                                         // $005836E1
+  }else{
+    // The subtraction gcd ($0058372D..$00583797) never ends for a nonzero a over 0.
+    if(b==0)HALT("numformat2: a nonzero number over 0 never returns ($0058372D..$00583797).");
+    if(a==INT64_MIN||b==INT64_MIN)HALT("numformat2: Abs of the Int64 minimum overflows.");
+    uint64_t x=(uint64_t)(a<0?-a:a),y=(uint64_t)(b<0?-b:b);     // $00583709, $00583727
+    while(y){uint64_t t=x%y;x=y;y=t;}                           // $0058372D..$00583797
+    a/=(int64_t)x;                                              // $005837A4
+    b/=(int64_t)x;                                              // $005837B9
+    if(a>INT32_MAX||a<-INT32_MAX)
+      NOT_PORTED("numformat2's approximation of a numerator past $7FFFFFFF ($005837EE..$00583898)");
+    if(b>INT32_MAX||b<-INT32_MAX)
+      NOT_PORTED("numformat2's approximation of a denominator past $7FFFFFFF ($005838AD..$00583976)");
+  }
+  if(b<0){b=-b;a=-a;}                                           // $0058399F, $005839B8
+  return (ScriptNum){(int32_t)a,(int32_t)b};
+}
+
+// The operator arms (T2, $0058898D..$00588F8C), on two numbers. The interpreter groups to the
+// right with no precedence: `A op1 B op2 C` is `A op1 (B op2 C)`, each operand evaluated left to
+// right, and `%AND`, `%OR` and `%XOR` evaluate both operands.
+// `+` and `-` ($00588B19..$00588BA5): `-` negates b2 first.
+static ScriptNum script_add(ScriptNum x,ScriptNum y){
+  int64_t sb1=(int64_t)y.b*x.b;                                 // $00588B32
+  int64_t sa1;
+  if(__builtin_add_overflow((int64_t)y.a*x.b,(int64_t)x.a*y.b,&sa1))
+    HALT("A script + overflows its Int64 sum ($00588B72).");
+  return numformat2(sa1,sb1);                                   // $00588B8F
+}
+static ScriptNum script_sub(ScriptNum x,ScriptNum y){
+  if(y.b==INT32_MIN)HALT("A script - overflows its negation of the denominator ($00588B1E).");
+  y.b=-y.b;                                                     // $00588B1E
+  return script_add(x,y);
+}
+// `*` ($00588BAA..$00588BE2) and `/` ($00588BE7..$00588C1F): exact, with no zero test.
+static ScriptNum script_mul(ScriptNum x,ScriptNum y){
+  return numformat2((int64_t)x.a*y.a,(int64_t)x.b*y.b);         // $00588BB4, $00588BD0, $00588C25
+}
+static ScriptNum script_div(ScriptNum x,ScriptNum y){
+  return numformat2((int64_t)x.a*y.b,(int64_t)x.b*y.a);         // $00588BF1, $00588C0D, $00588C25
+}
+// The comparisons ($00588C3B..$00588E27): P1 = a1·b2 against P2 = a2·b1, each 1/1 or 0/1.
+static ScriptNum script_cmp(int64_t truth){return (ScriptNum){truth?1:0,1};}
+static int64_t cmp_p1(ScriptNum x,ScriptNum y){return (int64_t)x.a*y.b;}  // $00588C45
+static int64_t cmp_p2(ScriptNum x,ScriptNum y){return (int64_t)y.a*x.b;}  // $00588C5D
+static ScriptNum script_eq(ScriptNum x,ScriptNum y){
+  return script_cmp(cmp_p2(x,y)==cmp_p1(x,y));                 // `=` $00588C6D
+}
+static ScriptNum script_ne(ScriptNum x,ScriptNum y){
+  return script_cmp(cmp_p2(x,y)!=cmp_p1(x,y));                 // `<>` $00588CC8
+}
+static ScriptNum script_lt(ScriptNum x,ScriptNum y){
+  return script_cmp(cmp_p2(x,y)>cmp_p1(x,y));                  // `<` $00588D59..$00588D66
+}
+static ScriptNum script_le(ScriptNum x,ScriptNum y){
+  return script_cmp(cmp_p2(x,y)==cmp_p1(x,y)||cmp_p2(x,y)>cmp_p1(x,y));  // `<=` $00588D15, $00588D59
+}
+static ScriptNum script_gt(ScriptNum x,ScriptNum y){
+  return script_cmp(cmp_p2(x,y)<cmp_p1(x,y));                  // `>` $00588DFE..$00588E0B
+}
+static ScriptNum script_ge(ScriptNum x,ScriptNum y){
+  return script_cmp(cmp_p2(x,y)==cmp_p1(x,y)||cmp_p2(x,y)<cmp_p1(x,y));  // `>=` $00588DBA, $00588DFE
+}
+// `%AND`, `%OR` and `%XOR` ($00588E27..$00588EBE): each operand 0/b or b/b, else error 17.
+static void logical_operands(ScriptNum x,ScriptNum y){
+  if(!((x.a==x.b||x.a==0)&&(y.a==y.b||y.a==0)))script_RaiseErrorMessage(17);  // $00588EB9
+}
+static ScriptNum script_AND(ScriptNum x,ScriptNum y){
+  logical_operands(x,y);
+  return script_cmp(x.a!=0&&y.a!=0);                            // $00588E57, $00588E5D
+}
+static ScriptNum script_OR(ScriptNum x,ScriptNum y){
+  logical_operands(x,y);
+  return script_cmp(x.a!=0||y.a!=0);                            // $00588E73, $00588E79
+}
+static ScriptNum script_XOR(ScriptNum x,ScriptNum y){
+  logical_operands(x,y);
+  return script_cmp((x.a!=0)!=(y.a!=0));                        // $00588E9B
+}
+// The `%` prefixes (T1, $00583C35..$00583D76), each taking the whole rest of its level as its
+// operand. `%R`, `%F` and `%I` keep the operand's denominator unreduced and divide by it.
+static void prefix_operand(ScriptNum x){
+  if(x.b==0)HALT("A script %R, %F or %I divides by a zero denominator ($00583CA8).");
+  if(x.a==INT32_MIN&&x.b==-1)HALT("A script %R, %F or %I overflows its idiv ($00583CA8).");
+}
+// `%R` ($00583CA4..$00583CFD): half up for values of 0 or more, every negative value toward 0.
+static ScriptNum script_pct_R(ScriptNum x){
+  prefix_operand(x);
+  int64_t q=x.a/x.b;                                            // $00583CA8
+  int64_t qb=q*x.b;                                             // $00583CAF
+  int64_t r=x.a-qb;                                             // $00583CBD
+  int64_t a=(double)x.b/2.0>(double)r?qb:(q+1)*x.b;             // $00583CE1, $00583CFD, $00583CE3
+  if(a<INT32_MIN||a>INT32_MAX)HALT("A script %R overflows its Integer product ($00583CED).");
+  return (ScriptNum){(int32_t)a,x.b};
+}
+// `%F` ($00583D06..$00583D13) and `%I` ($00583D23..$00583D30): the fraction, and the truncation
+// toward 0.
+static ScriptNum script_pct_F(ScriptNum x){
+  prefix_operand(x);
+  return (ScriptNum){(int32_t)(x.a-(x.a/x.b)*x.b),x.b};         // $00583D13
+}
+static ScriptNum script_pct_I(ScriptNum x){
+  prefix_operand(x);
+  return (ScriptNum){(int32_t)((x.a/x.b)*x.b),x.b};             // $00583D30
+}
+// `%N` ($00583D3B..$00583D65): b/b gives 0/1 and 0/b gives 1/1; anything else is error 17.
+static ScriptNum script_pct_N(ScriptNum x){
+  if(x.a!=x.b&&x.a!=0)script_RaiseErrorMessage(17);             // $00583D48
+  return (ScriptNum){x.a==x.b?0:1,1};                           // $00583D59, $00583D5E, $00583D65
+}
+
+// `@Scripts@EvaluateBoolean` ($0058347C..$005834CF, F459.7 G4), the truth of an `IF` condition:
+// error $11 unless a is 0 or b, and true when a = b.
+static int script_EvaluateBoolean(ScriptNum x){
+  if(x.a!=0&&x.a!=x.b)script_RaiseErrorMessage(0x11);           // $005834BD
+  return x.a==x.b;                                              // $005834C2
+}
+// `@Scripts@GetIntVal` ($00583B34, F854.3a E14), every statement's and function's integer
+// argument: error $38 for a zero denominator and $14 for a fraction, else a div b.
+static int64_t script_GetIntVal(ScriptNum x){
+  if(x.b==0)script_RaiseErrorMessage(0x38);                     // $00583B6D
+  if(x.a==INT32_MIN&&x.b==-1)HALT("GetIntVal: a div b overflows its idiv ($00583B72).");
+  if(x.a%x.b!=0)script_RaiseErrorMessage(0x14);                 // $00583B82
+  return x.a/x.b;                                               // $00583B87
+}
+
+// `FOR v=start TO limit [STEP step];` (T1, $0058A860..$0058A983) assigns the start value and
+// evaluates the limit and the step (1/1 when absent) once, with no pre-test: the body always runs
+// once. `NEXT v;` (T2, $0058A983..$0058AC22) then adds the step to the variable, reading the value
+// the body left, and goes back unless the new value is past the limit, so a hand-ported loop is
+// `v=start; do { body } while(script_NEXT(&v,limit,step));`. script_NEXT is that `NEXT`: it
+// stores the new value and answers whether the loop goes back.
+static int script_NEXT(ScriptNum *v,ScriptNum limit,ScriptNum step){
+  int64_t sb1=(int64_t)v->b*step.b;                             // $0058AA42..$0058AA50
+  int64_t sa1;
+  if(__builtin_add_overflow((int64_t)v->a*step.b,(int64_t)v->b*step.a,&sa1))
+    HALT("NEXT: the increment overflows its Int64 sum ($0058AAA2).");
+  *v=numformat2(sa1,sb1);                                       // $0058AAB9..$0058AADB
+  int64_t X=(int64_t)v->a*limit.b;                              // $0058AAEA..$0058AAFA
+  int64_t Y=(int64_t)v->b*limit.a;                              // $0058AB08..$0058AB18
+  if(Y<X){                                                      // $0058AB24..$0058AB35
+    if(step.b==0)HALT("NEXT: the step's sign test divides by a zero denominator ($0058AB45).");
+    if((double)step.a/(double)step.b>0.0)return 0;              // $0058AB51 -> $0058ABE8
+  }
+  if(Y<=X)return 1;                                             // $0058ABB0, $0058ABB6 -> $0058ABFF
+  if(step.b==0)HALT("NEXT: the step's sign test divides by a zero denominator ($0058ABDA).");
+  if((double)step.a/(double)step.b>=0.0)return 1;               // $0058ABE6 -> $0058ABFF
+  return 0;                                                     // $0058ABE8
+}
+
+// --- The function arms (`@Scripts@EvaluateExpression`) ---
+
+// A function arm's value is its result over 1 (script_num), but HASCOMBATGLOBAL's, which is over
+// its third argument.
 
 // `RETORT(w, k)` ($005843CF): 0 for player 15, else whether `Wizards[w].Retorts[k]` is nonzero.
 static int64_t script_RETORT(CasterEngineState *g,int64_t w,int64_t k){
@@ -81,28 +270,267 @@ static int64_t script_OREINRANGE(CasterEngineState *g,int64_t c,int64_t ore){
   return GetOreAtTile(g,city->plane,city->x,city->y,ore);       // $005DBB73
 }
 
-// --- The statement arms (`@Scripts@Run`, F854.3a) ---
+// `GD.Wizards[w]` for a script's wizard query, which checks no index (F929.evidence.md,
+// *Findings*): past `Wizards[0..13]`, as for player 15, the read lies in `GD.Map`, which is not
+// ported.
+static Rec_Wizards *script_wizard(CasterEngineState *g,int64_t w){
+  if(w<0||w>13)NOT_PORTED_VALUE("a script's read of GD.Wizards[%d], past Wizards[0..13]",w);
+  return wizard_record(g,w);
+}
+// `SPELLSTATE(w, s)` ($0058451F, F929 T5): `Wizards[w].Spells[s]`.
+static int64_t script_SPELLSTATE(CasterEngineState *g,int64_t w,int64_t s){
+  if(s<1||s>400)HALT("SPELLSTATE: the index reads past Spells[1..400].");
+  return script_wizard(g,w)->Spells[s-1];                       // $0058455F
+}
+// `GETWIZARDDATA(w, k)` ($00584FD7, F929 T11): `Wizards[w].Custom[k]`.
+static int64_t script_GETWIZARDDATA(CasterEngineState *g,int64_t w,int64_t k){
+  if(k<1||k>100)HALT("GETWIZARDDATA: the index reads past Custom[1..100].");
+  return script_wizard(g,w)->Custom[k-1];                       // $00585017
+}
+// `SCORINGOPTION(o)` ($005847CA, F929 T8): whether the byte `GD.options[o]` is nonzero.
+static int64_t script_SCORINGOPTION(CasterEngineState *g,int64_t o){
+  if(o<1||o>100)HALT("SCORINGOPTION: the index reads past options[1..100].");
+  return g->GD.options[o-1]!=0;                                 // $005847DA
+}
+
+// `ISHERO(u)` ($005875D3), `BASEFANTASTIC(u)` ($00587613) and `FANTASTIC(u)` ($00587653) (F928
+// T1): the base record's `ishero` and `Fantastic`, and the calculated record's `Fantastic`.
+static int64_t script_ISHERO(CasterEngineState *g,int64_t u){
+  return base_unit(g,u)->ishero!=0;                             // $005875EF
+}
+static int64_t script_BASEFANTASTIC(CasterEngineState *g,int64_t u){
+  return base_unit(g,u)->Fantastic!=0;                          // $0058762F
+}
+static int64_t script_FANTASTIC(CasterEngineState *g,int64_t u){
+  return calc_unit(g,u)->Fantastic!=0;                          // $0058766F
+}
+// `GETITEMPOWER(u, k)` ($00587CA6, F928 T2): for a hero, the number of its three item slots that
+// are filled (`it` not -1) and carry power k; else 0.
+static int64_t script_GETITEMPOWER(CasterEngineState *g,int64_t u,int64_t k){
+  const Rec_BaseUnits *b=base_unit(g,u);
+  int64_t i=0;                                                  // $00587CCE
+  if(b->ishero){                                                // $00587CE5
+    if(k<1||k>150)HALT("GETITEMPOWER: the index reads past powers[1..150].");
+    const int32_t it[3]={b->equip_1_it,b->equip_2_it,b->equip_3_it};
+    const uint8_t *powers[3]={b->equip_1_powers,b->equip_2_powers,b->equip_3_powers};
+    for(int s=0;s<3;s++)                                        // $00587CEF..$00587D37
+      if(it[s]!=-1&&powers[s][k-1])i++;                         // $00587D15, $00587D1E, $00587D25
+  }
+  return i;                                                     // $00587D40
+}
+// `CITYONTILE(u)` and `CITYONTILE(p, x, y)` ($0058816B, F928 T3): `cityontile` of the base
+// record's square, or of (p, EffectiveXCoord(p, x), y). The hand port calls the form the script
+// writes.
+static int64_t script_CITYONTILE_unit(CasterEngineState *g,int64_t u){
+  const Rec_BaseUnits *b=base_unit(g,u);
+  return cityontile(g,b->plane,b->overlandx,b->overlandy);      // $005881B6
+}
+static int64_t script_CITYONTILE(CasterEngineState *g,int64_t p,int64_t x,int64_t y){
+  x=EffectiveXCoord(g,p,x);                                     // $005881CC
+  return cityontile(g,p,x,y);                                   // $005881F7
+}
+// `ALIVE(u)` ($00588259, F928 T4): whether the base record is not dead.
+static int64_t script_ALIVE(CasterEngineState *g,int64_t u){
+  return base_unit(g,u)->dead?0:1;                              // $00588275
+}
+// `ATTACKER()` ($00588301) and `DEFENDER()` ($00588343) (F928 T5): in combat the cell, else -1.
+static int64_t script_ATTACKER(CasterEngineState *g){
+  return Iscombat(g)?g->Vars.Attacker:-1;                       // $00588308..$00588316
+}
+static int64_t script_DEFENDER(CasterEngineState *g){
+  return Iscombat(g)?g->Vars.Defender:-1;                       // $0058834A..$00588358
+}
+// `INCOMBAT(u)` ($005883C2): in combat and the base record's `incombat`; `COMBATP()`,
+// `COMBATX()` and `COMBATY()` ($0058840B, $0058844B, $0058848B): in combat the cell, else 0
+// (F928 T6).
+static int64_t script_INCOMBAT(CasterEngineState *g,int64_t u){
+  return Iscombat(g)&&base_unit(g,u)->incombat;                 // $005883CA, $005883E7
+}
+static int64_t script_COMBATP(CasterEngineState *g){
+  return Iscombat(g)?g->Vars.CombatPlane:0;                     // $00588412..$00588420
+}
+static int64_t script_COMBATX(CasterEngineState *g){
+  return Iscombat(g)?g->Vars.CombatX:0;                         // $00588452..$00588460
+}
+static int64_t script_COMBATY(CasterEngineState *g){
+  return Iscombat(g)?g->Vars.CombatY:0;                         // $00588492..$005884A0
+}
+// `GETHEAB(u, k)` ($00588589, F928 T6): 0 but for a hero of a player other than 15, whose value
+// reads `Wizards[owner].Hero`, which the records do not hold: that arm is not ported.
+static int64_t script_GETHEAB(CasterEngineState *g,int64_t u,int64_t k){
+  (void)k;
+  const Rec_BaseUnits *b=base_unit(g,u);
+  if(!b->ishero)return 0;                                       // $005885CE
+  if(b->owner==15)return 0;                                     // $005885E9
+  NOT_PORTED("GETHEAB's hero arm ($005885F7..$00588691)");
+}
+// `@Map@nofunitsontile(p, x, y)` ($005D945D..$005D9480, F928 T9) and `@Map@getunitsontile(p, x,
+// y)` ($005DABC2..$005DAC5F, T10) read `NofUnitsOn` and `UnitsOnTile`, which the engine state
+// does not hold.
+static int64_t nofunitsontile(CasterEngineState *g,int64_t p,int64_t x,int64_t y){
+  (void)g;(void)p;(void)x;(void)y;
+  SUPPORT_GAP("NofUnitsOn: the engine state holds no tile's unit count.");
+}
+// `NOFUNITSONTILE(p, x, y)` ($0058880E) and `UNITONTILE(p, x, y, n)` ($0058886F) (F928 T7): the
+// tile's count, and `Tileunits[n]` after `getunitsontile`.
+static int64_t script_NOFUNITSONTILE(CasterEngineState *g,int64_t p,int64_t x,int64_t y){
+  return nofunitsontile(g,p,x,y);                               // $0058885B
+}
+static int64_t script_UNITONTILE(CasterEngineState *g,int64_t p,int64_t x,int64_t y,int64_t n){
+  (void)g;(void)p;(void)x;(void)y;(void)n;
+  SUPPORT_GAP("UnitsOnTile: the engine state holds no tile's unit list ($005888DA).");
+}
+
+// `GETTERRAIN(x, y, t)` ($00587E91..$0058816B, F459.7 G2): t 0 the combat map's
+// `CD.Terrain[x, y]`; 1 and 2 `GD.Map[t, x, y].LandType`; 3 and 4 that tile's `OreType` on plane
+// t − 2; 5 and 6 whether its `Corruption` on plane t − 4 is nonzero; any value outside 0..8,
+// 100..104 and 110..114, t itself. The arm checks no coordinate. `Volcanoowner` (t 7, 8) and the
+// tile's `Custom` bytes (t 100..114) are not in the records.
+static int64_t script_GETTERRAIN(CasterEngineState *g,int64_t x,int64_t y,int64_t t){
+  switch(t){
+    case 0:
+      if(x<1||x>29||y<1||y>29)HALT("GETTERRAIN: the combat square is outside CD.Terrain[1..29, 1..29].");
+      return g->CD.Terrain[29*(x-1)+(y-1)];                     // $00587F42..$00587F5C
+    case 1:case 2:return map_tile(g,t,x,y)->LandType;           // $00587F64..$00587FBA
+    case 3:case 4:return map_tile(g,t-2,x,y)->OreType;          // $00587FC2..$00588018
+    case 5:case 6:return map_tile(g,t-4,x,y)->Corruption!=0;    // $00588020..$00588098
+    case 7:case 8:NOT_PORTED("GETTERRAIN's Volcanoowner read ($005880A0..$005880F6)");
+    default:
+      if((t>=100&&t<=104)||(t>=110&&t<=114))
+        NOT_PORTED("GETTERRAIN's read of a tile's Custom bytes ($005880FB..$0058815C)");
+      return t;                                                 // $0058815F
+  }
+}
+
+// `GETENCHANTMENTFLAG(u, f, s)` ($00587A72), `GETOLENCHANTMENTFLAG(u, f, s)` ($00587B2E) and
+// `GETCOMBATENCHANTMENTFLAG(u, f, s)` ($00587BEA) (F926 T1-T3): whether the byte
+// `EnchantmentFlags[f]`, `OverlandEnchantmentFlags[f]` or `CombatEnchantmentFlags[f]` is nonzero,
+// of the base record where s is 1, else of the calculated record. A flag past [1..100], which the
+// arms read from the neighbouring member, is not ported.
+static void flag_index(int64_t f){
+  if(f<1||f>100)NOT_PORTED_VALUE("an enchantment-flag read of flag %d, past [1..100]",f);
+}
+static int64_t script_GETENCHANTMENTFLAG(CasterEngineState *g,int64_t u,int64_t f,int64_t s){
+  flag_index(f);
+  if(s==1)return base_unit(g,u)->EnchantmentFlags[f-1]!=0;      // $00587AD6
+  return calc_unit(g,u)->EnchantmentFlags[f-1]!=0;              // $00587B0A
+}
+static int64_t script_GETOLENCHANTMENTFLAG(CasterEngineState *g,int64_t u,int64_t f,int64_t s){
+  flag_index(f);
+  if(s==1)return base_unit(g,u)->OverlandEnchantmentFlags[f-1]!=0;  // $00587B92
+  return calc_unit(g,u)->OverlandEnchantmentFlags[f-1]!=0;      // $00587BC6
+}
+static int64_t script_GETCOMBATENCHANTMENTFLAG(CasterEngineState *g,int64_t u,int64_t f,
+                                               int64_t s){
+  flag_index(f);
+  if(s==1)return base_unit(g,u)->CombatEnchantmentFlags[f-1]!=0;  // $00587C4E
+  return calc_unit(g,u)->CombatEnchantmentFlags[f-1]!=0;        // $00587C82
+}
+// `HASCOMBATGLOBAL(w, e, i)` ($00587D52..$00587E6B, F927 T1): outside combat, or for a w that is
+// neither the attacker nor the defender, 0; else `CD.CombatEnchantments[k, e]`, k the side the
+// arm maps (w, i) to. Its value is over i, the third argument.
+static ScriptNum script_HASCOMBATGLOBAL(CasterEngineState *g,int64_t w,int64_t e,int64_t i){
+  if(i<INT32_MIN||i>INT32_MAX)HALT("HASCOMBATGLOBAL: the third argument is not an Integer.");
+  int64_t a1=0;
+  if(Iscombat(g)&&(g->Vars.Attacker==w||g->Vars.Defender==w)){  // $00587D96..$00587DBF
+    int64_t k;
+    if(g->Vars.Defender==w&&i==1)k=1;                           // $00587DCB..$00587DDD
+    else if(g->Vars.Defender==w&&i==2)k=2;                      // $00587DE6..$00587DF8
+    else if(g->Vars.Attacker==w&&i==1)k=2;                      // $00587E01..$00587E13
+    else if(g->Vars.Attacker==w&&i==2)k=1;                      // $00587E1C..$00587E2E
+    else k=1;                                                   // $00587E37
+    a1=CombatEnchantment(g,k,e);                                // $00587E3E..$00587E5C
+  }
+  return (ScriptNum){(int32_t)a1,(int32_t)i};
+}
+
+// `GETSTAT(u, sel, layer)` (F925.1 G0, $00585211..$00585268, and its arms): layer 1 reads the base
+// record and any other layer the calculated one; a Boolean reads 1 for any nonzero byte, a
+// SmallInt or ShortInt sign-extended. Selectors 0 and 99, and any outside 0..119, return u
+// (GZ, $005875C7). Each selector's arm and its two reads are the GETSTAT tables of
+// F925.1-F925.4; a selector no ported script reads is not ported.
+static int64_t script_GETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer){
+  if(sel<0||sel>0x77||sel==0||sel==99)return u;                 // $00585255, $005875C7
+  #define STAT(field) (layer==1?(int64_t)base_unit(g,u)->field:(int64_t)calc_unit(g,u)->field)
+  switch(sel){
+    case 2:return STAT(flying)!=0;                              // $005854B6: $005854D0, $00585504
+    case 9:return STAT(race);                                   // $005857B8: $005857D2, $005857F5
+    case 10:return STAT(hp);                                    // $00585804: $0058581E, $00585841
+    case 12:return STAT(attack);                                // $0058589E: $005858B8, $005858DB
+    case 13:return STAT(defense);                               // $005858EA: $00585904, $00585927
+    case 14:return STAT(ranged);                                // $00585936: $00585950, $00585973
+    case 15:return STAT(hitchance);                             // $00585982: $0058599C, $005859BF
+    case 16:return STAT(defendchance);                          // $005859CE: $005859E8, $00585A0B
+    case 17:return STAT(resistance);                            // $00585A1A: $00585A34, $00585A57
+    case 18:return STAT(hitchanceranged);                       // $00585A66: $00585A80, $00585AA3
+    case 19:return STAT(hitchancebreath);                       // $00585AB2: $00585ACC, $00585AEF
+    case 20:return STAT(hitchancethrown);                       // $00585AFE: $00585B18, $00585B3B
+    case 21:return STAT(overlandmaxmoves);                      // $00585B4A: $00585B64, $00585B87
+    case 22:return STAT(overlandmovesleft);                     // $00585B96: $00585BB0, $00585BD3
+    case 23:return STAT(combatmaxmoves);                        // $00585BE2: $00585BFC, $00585C20
+    case 24:return STAT(combatmovesleft);                       // $00585C30: $00585C4A, $00585C6E
+    case 25:return STAT(Lucky)!=0;                              // $00585C7E: $00585C98, $00585CCC
+    case 26:return STAT(level);                                 // $00585CEC: $00585D06, $00585D2A
+    case 27:return STAT(rangedtype);                            // $00585D3A: $00585D54, $00585D77
+    case 28:return STAT(attackbonus);                           // $00585D86: $00585DA0, $00585DC4
+    case 30:return STAT(defensebonus);                          // $00585E22: $00585E3C, $00585E60
+    case 31:return STAT(defensepenal);                          // $00585E70: $00585E8A, $00585EAE
+    case 32:return STAT(resistancebonus);                       // $00585EBE: $00585ED8, $00585EFC
+    case 34:return STAT(rangedbonus);                           // $00585F5A: $00585F74, $00585F98
+    case 36:return STAT(firebreath);                            // $00585FF6: $00586010, $00586033
+    case 40:return STAT(thrown);                                // $00586126: $00586140, $00586163
+    case 47:return STAT(illusionimmunity)!=0;                   // $005863E6: $00586400, $00586434
+    case 72:return STAT(plane);                                 // $00586A00: $00586A1A, $00586A3D
+    case 73:return STAT(overlandx);                             // $00586A4C: $00586A66, $00586A89
+    case 74:return STAT(overlandy);                             // $00586A98: $00586AB2, $00586AD5
+    case 75:return STAT(cox);                                   // $00586AE4: $00586AFE, $00586B21
+    case 76:return STAT(coy);                                   // $00586B30: $00586B4A, $00586B6D
+    case 79:return STAT(Sailing)!=0;                            // $00586C38: $00586C52, $00586C86
+    case 80:return STAT(owner);                                 // $00586CA6: $00586CC0, $00586CE4
+    case 82:return STAT(unittype);                              // $00586D40: $00586D5A, $00586D7E
+    case 85:return STAT(stealth)!=0;                            // $00586E4A: $00586E64, $00586E98
+    case 86:return STAT(healer)!=0;                             // $00586EB8: $00586ED2, $00586F06
+    case 88:return STAT(figures);                               // $00586F94: $00586FAE, $00586FD1
+    case 91:return STAT(goldhp);                                // $0058709C: $005870B6, $005870DA
+    default:
+      // Entries 100..119 read `custom[sel − 99]` (G20, $00587577: $00587597, $005875BD).
+      if(sel>=100)return STAT(custom[sel-100]);
+      NOT_PORTED_VALUE("GETSTAT's arm for selector %d",sel);
+  }
+  #undef STAT
+}
+
+// --- The statement arms (`@Scripts@Run`) ---
 
 // SETENCHANTMENTFLAG u, f, b, v (E20, $0058B804..$0058B983): `ord(v <> 0)` into
 // `BaseUnits[u].EnchantmentFlags[f]` when b = 1, else into `Units[u].EnchantmentFlags[f]`.
+// `cause` is the script's.
 static void Run_SETENCHANTMENTFLAG(CasterEngineState *g,int64_t u,int64_t f,int64_t b,
-                                   int64_t v){
+                                   int64_t v,int32_t cause){
   ROUTINE();
   if(f<1||f>100)HALT("SETENCHANTMENTFLAG: the flag is outside EnchantmentFlags[1..100].");
-  if(b==1)PUT_AT(base_unit(g,u),EnchantmentFlags,f-1,v!=0,CAUSE_CITY_PRODUCTION,0x0058B8EC);
-  else NOT_PORTED("SETENCHANTMENTFLAG's Units arm ($0058B804..$0058B983)");
+  if(b==1){
+    if(v==0)PUT_AT(base_unit(g,u),EnchantmentFlags,f-1,0,cause,0x0058B8A9);
+    else PUT_AT(base_unit(g,u),EnchantmentFlags,f-1,1,cause,0x0058B8EC);
+  }else{
+    if(v==0)PUT_AT(calc_unit(g,u),EnchantmentFlags,f-1,0,cause,0x0058B933);
+    else PUT_AT(calc_unit(g,u),EnchantmentFlags,f-1,1,cause,0x0058B976);
+  }
 }
-// SETSTAT u, 26, b, v (E21, E22, $0058DD93..$0058DE88): when b = 1, `BaseUnits[u].level := v`,
-// then `BaseUnits[u].experience := ExpToLevel[v]`. CreateUnit.CAS sets no other stat.
-static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t stat,int64_t b,int64_t v){
+// SETOLENCHANTMENTFLAG u, f, s, v ($0058B685..$0058B804, F926 T4): `ord(v <> 0)` into
+// `BaseUnits[u].OverlandEnchantmentFlags[f]` when s = 1, else into the calculated record's.
+// `cause` is the script's.
+static void Run_SETOLENCHANTMENTFLAG(CasterEngineState *g,int64_t u,int64_t f,int64_t s,
+                                     int64_t v,int32_t cause){
   ROUTINE();
-  if(stat!=26)NOT_PORTED("SETSTAT for a stat other than 26 ($0058CCB0..$0058CD24)");
-  if(b!=1)NOT_PORTED("SETSTAT 26's Units arm ($0058DD93..$0058DE88)");
-  Rec_BaseUnits *rec=base_unit(g,u);
-  if(v<-128||v>127)HALT("SETSTAT: the level fails its shortint range check.");
-  PUT(rec,level,v,CAUSE_CITY_PRODUCTION,0x0058DDD7);
-  if(v<1||v>20)HALT("SETSTAT: ExpToLevel[v] is outside its [1..20].");
-  PUT(rec,experience,VAR_EXPTOLEVEL[v-1],CAUSE_CITY_PRODUCTION,0x0058DE32);
+  if(f<1||f>100)HALT("SETOLENCHANTMENTFLAG: the flag is outside OverlandEnchantmentFlags[1..100].");
+  if(s==1){
+    if(v==0)PUT_AT(base_unit(g,u),OverlandEnchantmentFlags,f-1,0,cause,0x0058B72A);
+    else PUT_AT(base_unit(g,u),OverlandEnchantmentFlags,f-1,1,cause,0x0058B76D);
+  }else{
+    if(v==0)PUT_AT(calc_unit(g,u),OverlandEnchantmentFlags,f-1,0,cause,0x0058B7B4);
+    else PUT_AT(calc_unit(g,u),OverlandEnchantmentFlags,f-1,1,cause,0x0058B7F7);
+  }
 }
 // SETCOMBATENCHANTMENTFLAG u, f, b, v ($0058B506..$0058B685, F464.2.evidence.md): `ord(v <> 0)`
 // into `BaseUnits[u].CombatEnchantmentFlags[f]` when b = 1, else into
@@ -119,6 +547,239 @@ static void Run_SETCOMBATENCHANTMENTFLAG(CasterEngineState *g,int64_t u,int64_t 
     else PUT_AT(calc_unit(g,u),CombatEnchantmentFlags,f-1,1,cause,0x0058B678);
   }
 }
+
+// SETSTAT u, sel, layer, v (E21, $0058CCB0..$0058CD24, and its arms): layer 1 writes the base
+// record and any other layer the calculated one, one field per selector. Selectors 0 and 99, and
+// any outside 0..119, write nothing ($0058CD11). Each arm checks u in 1..40000 (the record
+// accessors); a SmallInt or ShortInt arm checks v in its type's range, and a failed check ends the
+// game (F925.3, *Findings*); a Boolean arm stores 1 only for v = 1. Each selector's arm and stores
+// are the SETSTAT tables of F925.1-F925.4 and, for 26, E22; a selector no ported script writes is
+// not ported. `cause` is the script's.
+static void Run_SETSTAT(CasterEngineState *g,int64_t u,int64_t sel,int64_t layer,int64_t v,
+                        int32_t cause){
+  ROUTINE();
+  if(v<INT32_MIN||v>INT32_MAX)HALT("SETSTAT: the value is not the Integer GetIntVal returns.");
+  if(sel<0||sel>0x77||sel==0||sel==99)return;                   // $0058CD11..$0058CD17
+  const int base=layer==1;                                      // `dec edi; jne`
+  const int64_t flag=v==1;
+  #define SMALLINT_CHECK() \
+    if(v<-32768||v>32767)HALT("SETSTAT: the value fails its SmallInt range check.")
+  switch(sel){
+    case 9:   // $0058D59C, race
+      if(base)PUT(base_unit(g,u),race,v,cause,0x0058D5C6);
+      else PUT(calc_unit(g,u),race,v,cause,0x0058D5F9);
+      break;
+    case 10:  // $0058D605, hp
+      if(base)PUT(base_unit(g,u),hp,v,cause,0x0058D62F);
+      else PUT(calc_unit(g,u),hp,v,cause,0x0058D662);
+      break;
+    case 12:  // $0058D703, attack
+      if(base)PUT(base_unit(g,u),attack,v,cause,0x0058D72D);
+      else PUT(calc_unit(g,u),attack,v,cause,0x0058D760);
+      break;
+    case 13:  // $0058D76C, defense
+      if(base)PUT(base_unit(g,u),defense,v,cause,0x0058D796);
+      else PUT(calc_unit(g,u),defense,v,cause,0x0058D7C9);
+      break;
+    case 14:  // $0058D7D5, ranged
+      if(base)PUT(base_unit(g,u),ranged,v,cause,0x0058D7FF);
+      else PUT(calc_unit(g,u),ranged,v,cause,0x0058D832);
+      break;
+    case 15:  // $0058D83E, hitchance
+      if(base)PUT(base_unit(g,u),hitchance,v,cause,0x0058D868);
+      else PUT(calc_unit(g,u),hitchance,v,cause,0x0058D89B);
+      break;
+    case 16:  // $0058D8A7, defendchance
+      if(base)PUT(base_unit(g,u),defendchance,v,cause,0x0058D8D1);
+      else PUT(calc_unit(g,u),defendchance,v,cause,0x0058D904);
+      break;
+    case 17:  // $0058D910, resistance
+      if(base)PUT(base_unit(g,u),resistance,v,cause,0x0058D93A);
+      else PUT(calc_unit(g,u),resistance,v,cause,0x0058D96D);
+      break;
+    case 18:  // $0058D979, hitchanceranged
+      if(base)PUT(base_unit(g,u),hitchanceranged,v,cause,0x0058D9A3);
+      else PUT(calc_unit(g,u),hitchanceranged,v,cause,0x0058D9D6);
+      break;
+    case 19:  // $0058D9E2, hitchancebreath
+      if(base)PUT(base_unit(g,u),hitchancebreath,v,cause,0x0058DA0C);
+      else PUT(calc_unit(g,u),hitchancebreath,v,cause,0x0058DA3F);
+      break;
+    case 20:  // $0058DA4B, hitchancethrown
+      if(base)PUT(base_unit(g,u),hitchancethrown,v,cause,0x0058DA75);
+      else PUT(calc_unit(g,u),hitchancethrown,v,cause,0x0058DAA8);
+      break;
+    case 21:  // $0058DAB4, overlandmaxmoves
+      if(base)PUT(base_unit(g,u),overlandmaxmoves,v,cause,0x0058DADE);
+      else PUT(calc_unit(g,u),overlandmaxmoves,v,cause,0x0058DB11);
+      break;
+    case 22:  // $0058DB1D, overlandmovesleft
+      if(base)PUT(base_unit(g,u),overlandmovesleft,v,cause,0x0058DB47);
+      else PUT(calc_unit(g,u),overlandmovesleft,v,cause,0x0058DB7A);
+      break;
+    case 23:  // $0058DB86, combatmaxmoves, SmallInt
+      SMALLINT_CHECK();
+      if(base)PUT(base_unit(g,u),combatmaxmoves,v,cause,0x0058DBC9);
+      else PUT(calc_unit(g,u),combatmaxmoves,v,cause,0x0058DC16);
+      break;
+    case 24:  // $0058DC23, combatmovesleft, SmallInt
+      SMALLINT_CHECK();
+      if(base)PUT(base_unit(g,u),combatmovesleft,v,cause,0x0058DC66);
+      else PUT(calc_unit(g,u),combatmovesleft,v,cause,0x0058DCB3);
+      break;
+    case 25:  // $0058DCC0, Lucky, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),Lucky,1,cause,0x0058DCED);
+        else PUT(base_unit(g,u),Lucky,0,cause,0x0058DD1E);
+      }else{
+        if(flag)PUT(calc_unit(g,u),Lucky,1,cause,0x0058DD55);
+        else PUT(calc_unit(g,u),Lucky,0,cause,0x0058DD86);
+      }
+      break;
+    case 26:{ // E22 ($0058DD93..$0058DE88): level; on the base record, then experience
+      if(v<-128||v>127)HALT("SETSTAT: the level fails its ShortInt range check.");
+      if(base){
+        Rec_BaseUnits *rec=base_unit(g,u);
+        PUT(rec,level,v,cause,0x0058DDD7);
+        if(v<1||v>20)HALT("SETSTAT: ExpToLevel[v] is outside its [1..20].");
+        PUT(rec,experience,VAR_EXPTOLEVEL[v-1],cause,0x0058DE32);
+      }else PUT(calc_unit(g,u),level,v,cause,0x0058DE7C);
+      break;
+    }
+    case 28:  // $0058DEF1, attackbonus, SmallInt
+      SMALLINT_CHECK();
+      if(base)PUT(base_unit(g,u),attackbonus,v,cause,0x0058DF34);
+      else PUT(calc_unit(g,u),attackbonus,v,cause,0x0058DF81);
+      break;
+    case 30:  // $0058E02B, defensebonus, SmallInt
+      SMALLINT_CHECK();
+      if(base)PUT(base_unit(g,u),defensebonus,v,cause,0x0058E06E);
+      else PUT(calc_unit(g,u),defensebonus,v,cause,0x0058E0BB);
+      break;
+    case 31:  // $0058E0C8, defensepenal, SmallInt
+      SMALLINT_CHECK();
+      if(base)PUT(base_unit(g,u),defensepenal,v,cause,0x0058E10B);
+      else PUT(calc_unit(g,u),defensepenal,v,cause,0x0058E158);
+      break;
+    case 32:  // $0058E165, resistancebonus, SmallInt
+      SMALLINT_CHECK();
+      if(base)PUT(base_unit(g,u),resistancebonus,v,cause,0x0058E1A8);
+      else PUT(calc_unit(g,u),resistancebonus,v,cause,0x0058E1F5);
+      break;
+    case 34:  // $0058E29F, rangedbonus, SmallInt
+      SMALLINT_CHECK();
+      if(base)PUT(base_unit(g,u),rangedbonus,v,cause,0x0058E2E2);
+      else PUT(calc_unit(g,u),rangedbonus,v,cause,0x0058E32F);
+      break;
+    case 36:  // $0058E3D9, firebreath
+      if(base)PUT(base_unit(g,u),firebreath,v,cause,0x0058E403);
+      else PUT(calc_unit(g,u),firebreath,v,cause,0x0058E436);
+      break;
+    case 40:  // $0058E57D, thrown
+      if(base)PUT(base_unit(g,u),thrown,v,cause,0x0058E5A7);
+      else PUT(calc_unit(g,u),thrown,v,cause,0x0058E5DA);
+      break;
+    case 44:  // $0058E821, firststrike, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),firststrike,1,cause,0x0058E84E);
+        else PUT(base_unit(g,u),firststrike,0,cause,0x0058E87F);
+      }else{
+        if(flag)PUT(calc_unit(g,u),firststrike,1,cause,0x0058E8B6);
+        else PUT(calc_unit(g,u),firststrike,0,cause,0x0058E8E7);
+      }
+      break;
+    case 48:  // $0058EB6D, deathimmunity, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),deathimmunity,1,cause,0x0058EB9A);
+        else PUT(base_unit(g,u),deathimmunity,0,cause,0x0058EBCB);
+      }else{
+        if(flag)PUT(calc_unit(g,u),deathimmunity,1,cause,0x0058EC02);
+        else PUT(calc_unit(g,u),deathimmunity,0,cause,0x0058EC33);
+      }
+      break;
+    case 49:  // $0058EC40, Fireimmunity, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),Fireimmunity,1,cause,0x0058EC6D);
+        else PUT(base_unit(g,u),Fireimmunity,0,cause,0x0058EC9E);
+      }else{
+        if(flag)PUT(calc_unit(g,u),Fireimmunity,1,cause,0x0058ECD5);
+        else PUT(calc_unit(g,u),Fireimmunity,0,cause,0x0058ED06);
+      }
+      break;
+    case 53:  // $0058F05F, lightningresist, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),lightningresist,1,cause,0x0058F08C);
+        else PUT(base_unit(g,u),lightningresist,0,cause,0x0058F0BD);
+      }else{
+        if(flag)PUT(calc_unit(g,u),lightningresist,1,cause,0x0058F0F4);
+        else PUT(calc_unit(g,u),lightningresist,0,cause,0x0058F125);
+      }
+      break;
+    case 67:  // $0058EEB9, coldimmunity, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),coldimmunity,1,cause,0x0058EEE6);
+        else PUT(base_unit(g,u),coldimmunity,0,cause,0x0058EF17);
+      }else{
+        if(flag)PUT(calc_unit(g,u),coldimmunity,1,cause,0x0058EF4E);
+        else PUT(calc_unit(g,u),coldimmunity,0,cause,0x0058EF7F);
+      }
+      break;
+    case 77:  // $0058F923, Fantastic, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),Fantastic,1,cause,0x0058F950);
+        else PUT(base_unit(g,u),Fantastic,0,cause,0x0058F981);
+      }else{
+        if(flag)PUT(calc_unit(g,u),Fantastic,1,cause,0x0058F9B8);
+        else PUT(calc_unit(g,u),Fantastic,0,cause,0x0058F9E9);
+      }
+      break;
+    case 85:  // $0058FE57, stealth, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),stealth,1,cause,0x0058FE84);
+        else PUT(base_unit(g,u),stealth,0,cause,0x0058FEB5);
+      }else{
+        if(flag)PUT(calc_unit(g,u),stealth,1,cause,0x0058FEEC);
+        else PUT(calc_unit(g,u),stealth,0,cause,0x0058FF1D);
+      }
+      break;
+    case 86:  // $0058FF2A, healer, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),healer,1,cause,0x0058FF57);
+        else PUT(base_unit(g,u),healer,0,cause,0x0058FF88);
+      }else{
+        if(flag)PUT(calc_unit(g,u),healer,1,cause,0x0058FFBF);
+        else PUT(calc_unit(g,u),healer,0,cause,0x0058FFF0);
+      }
+      break;
+    case 89:  // $00590139, LargeShield, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),LargeShield,1,cause,0x00590166);
+        else PUT(base_unit(g,u),LargeShield,0,cause,0x00590197);
+      }else{
+        if(flag)PUT(calc_unit(g,u),LargeShield,1,cause,0x005901CE);
+        else PUT(calc_unit(g,u),LargeShield,0,cause,0x005901FF);
+      }
+      break;
+    case 91:  // $005902A9, goldhp, SmallInt
+      SMALLINT_CHECK();
+      if(base)PUT(base_unit(g,u),goldhp,v,cause,0x005902EC);
+      else PUT(calc_unit(g,u),goldhp,v,cause,0x00590339);
+      break;
+    case 97:  // $00590637, wallcrusher, Boolean
+      if(base){
+        if(flag)PUT(base_unit(g,u),wallcrusher,1,cause,0x00590664);
+        else PUT(base_unit(g,u),wallcrusher,0,cause,0x00590695);
+      }else{
+        if(flag)PUT(calc_unit(g,u),wallcrusher,1,cause,0x005906CC);
+        else PUT(calc_unit(g,u),wallcrusher,0,cause,0x005906FD);
+      }
+      break;
+    default:
+      NOT_PORTED_VALUE("SETSTAT's arm for selector %d",sel);
+  }
+  #undef SMALLINT_CHECK
+}
+
 // APPLYCHAOSCHANNEL u.
 static void Run_APPLYCHAOSCHANNEL(CasterEngineState *g,int64_t u){
   (void)g;(void)u;

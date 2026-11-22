@@ -20,7 +20,7 @@ static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U){
   // Reference docs/Script source/CoM2 1.05.11 base/CreateUnit.CAS~"IF RETORT(W,ALCHEMY) THEN {"
   if(script_RETORT(g,W,CAS_ALCHEMY)){
     if(RACE!=CAS_RCBARBARIAN)
-      Run_SETENCHANTMENTFLAG(g,U,CAS_ENCMAGIC,CAS_ABASE,1);
+      Run_SETENCHANTMENTFLAG(g,U,CAS_ENCMAGIC,CAS_ABASE,1,CAUSE_CITY_PRODUCTION);
   }
   // Reference docs/Script source/CoM2 1.05.11 base/CreateUnit.CAS~"IF (CITYENCHANT(C,CEPhilStone)>-1)"
   // Both operands of `%OR` and of `%AND` are evaluated.
@@ -28,22 +28,25 @@ static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U){
   int no_evil_presence=script_CITYENCHANT(g,C,CAS_CEEVILPRESENCE)==-1;
   int alchemists_guild=script_ISBUILT(g,C,CAS_BALCHEMISTGUILD)!=0;
   if(philosophers_stone||(no_evil_presence&&alchemists_guild)){
-    Run_SETENCHANTMENTFLAG(g,U,CAS_ENCMAGIC,CAS_ABASE,1);
+    Run_SETENCHANTMENTFLAG(g,U,CAS_ENCMAGIC,CAS_ABASE,1,CAUSE_CITY_PRODUCTION);
     if(script_OREINRANGE(g,C,CAS_OREMITHRIL)>0)
-      Run_SETENCHANTMENTFLAG(g,U,CAS_ENCMITHRIL,CAS_ABASE,1);
+      Run_SETENCHANTMENTFLAG(g,U,CAS_ENCMITHRIL,CAS_ABASE,1,CAUSE_CITY_PRODUCTION);
     if(script_OREINRANGE(g,C,CAS_OREADAMANTIUM)>0)
-      Run_SETENCHANTMENTFLAG(g,U,CAS_ENCADAMANT,CAS_ABASE,1);
+      Run_SETENCHANTMENTFLAG(g,U,CAS_ENCADAMANT,CAS_ABASE,1,CAUSE_CITY_PRODUCTION);
     if(script_OREINRANGE(g,C,CAS_OREORIHALCON)>0)
-      Run_SETENCHANTMENTFLAG(g,U,CAS_ENCORIHALCON,CAS_ABASE,1);
+      Run_SETENCHANTMENTFLAG(g,U,CAS_ENCORIHALCON,CAS_ABASE,1,CAUSE_CITY_PRODUCTION);
   }
   // Reference docs/Script source/CoM2 1.05.11 base/CreateUnit.CAS~"IF HASGLOBAL(W,GEDoomMastery) THEN { APPLYCHAOSCHANNEL U;}"
   if(script_HASGLOBAL(g,W,CAS_GEDOOMMASTERY))Run_APPLYCHAOSCHANNEL(g,U);
   // Reference docs/Script source/CoM2 1.05.11 base/CreateUnit.CAS~"IF CITYENCHANT(C,CEAltarofBattle)>-1 THEN {"
   // It stands inside the Evil Presence test before it.
   if(script_CITYENCHANT(g,C,CAS_CEEVILPRESENCE)==-1){
-    if(script_CITYENCHANT(g,C,CAS_CEALTAROFBATTLE)>-1)Run_SETSTAT(g,U,CAS_ALEVEL,CAS_ABASE,4);
-    else if(script_ISBUILT(g,C,CAS_BWARCOLLEGE))Run_SETSTAT(g,U,CAS_ALEVEL,CAS_ABASE,3);
-    else if(script_ISBUILT(g,C,CAS_BBARRACKS))Run_SETSTAT(g,U,CAS_ALEVEL,CAS_ABASE,2);
+    if(script_CITYENCHANT(g,C,CAS_CEALTAROFBATTLE)>-1)
+      Run_SETSTAT(g,U,CAS_ALEVEL,CAS_ABASE,4,CAUSE_CITY_PRODUCTION);
+    else if(script_ISBUILT(g,C,CAS_BWARCOLLEGE))
+      Run_SETSTAT(g,U,CAS_ALEVEL,CAS_ABASE,3,CAUSE_CITY_PRODUCTION);
+    else if(script_ISBUILT(g,C,CAS_BBARRACKS))
+      Run_SETSTAT(g,U,CAS_ALEVEL,CAS_ABASE,2,CAUSE_CITY_PRODUCTION);
   }
 }
 

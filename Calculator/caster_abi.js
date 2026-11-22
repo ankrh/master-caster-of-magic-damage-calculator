@@ -27,9 +27,10 @@
 //   `Vars.AuraCount`, `[$00707FA8]^`. `Vars.DebugInvis` is `[$00709BD8]^`, which region e reads;
 //   `Vars.Attacker`, `Defender`, `CombatCity`, `CombatNode` and `Destructionrate` are
 //   `[$007092AC]^`, `[$0070A22C]^`, `[$00709F14]^`, `[$00709124]^` and `[$0070965C]^`, which the
-//   combat start writes (`F459.1.evidence.md`); `GD.options` is the six bytes from GD+`$AFB8410`,
-//   of which `IsStrategic` reads the first and region c's combat tail the sixth
-//   (`Units.RecalculateUnits.pas`, `inferred_StrategicSuppressAirAndInvisibility`), and
+//   combat start writes (`F459.1.evidence.md`); `GD.options` is `array[1..100] of Boolean` from
+//   GD+`$AFB8410`, of which `IsStrategic` reads the first and region c's combat tail the sixth
+//   (`Units.RecalculateUnits.pas`, `inferred_StrategicSuppressAirAndInvisibility`) and the
+//   script function `SCORINGOPTION` any (`F929.evidence.md`), and
 //   `GD.TimeStopCounter`, GD+`$AF90AC8`, which `TimeStop` clears, and `GD.MaxTowers`, GD+`$1AB7038`,
 //   which `CentralStructure` reads (`F459.6.evidence.md` T2); `Vars.SpellTargetUnit` and
 //   `SpellHadEffect` are `[$0070802C]^` and `[$007096E4]^`, which `SpellEffect` reads and writes
@@ -65,7 +66,7 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
       'Enchantments', 'RallyX', 'RallyY']),
     Wizards: from('WizardT', ['Retorts', 'GlobalEnchantments', 'CurrentCasting', 'FortressCity',
       'banished', 'defeated', 'Diplomacy[0].Hostility', 'Diplomacy[1].Hostility',
-      'Diplomacy[0].Treaty', 'Diplomacy[1].Treaty']),
+      'Diplomacy[0].Treaty', 'Diplomacy[1].Treaty', 'Spells', 'Custom']),
     Map: from('MapTileT', ['LandType', 'Corruption', 'OreType', 'Road']),
     GD: [global('Maxwizards', 0x3, 1, 'u'), global('Maxunits', 0x1AC1F18, 4, 's'),
       global('PlaneSizeX', 0x1AB7018, 2, 's', 2), global('PlaneSizeY', 0x1AB701C, 2, 's', 2),
@@ -73,7 +74,7 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
       global('Events[3].startturn', 0xAF90AF0, 4, 's'),
       global('Events[4].startturn', 0xAF90B00, 4, 's'),
       global('Events[5].startturn', 0xAF90B10, 4, 's'),
-      global('options', 0xAFB8410, 1, 'u', 6), global('TimeStopCounter', 0xAF90AC8, 4, 's'),
+      global('options', 0xAFB8410, 1, 'u', 100), global('TimeStopCounter', 0xAF90AC8, 4, 's'),
       global('MaxTowers', 0x1AB7038, 4, 's')],
     TileCityCount: [global('count', 0, 4, 's')],
     Vars: [global('CombatX', 0, 4, 's'), global('CombatY', 0, 4, 's'),
