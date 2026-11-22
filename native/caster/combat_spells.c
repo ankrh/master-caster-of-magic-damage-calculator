@@ -193,8 +193,12 @@ static ScreenResult ValidCombatSpellTarget(CasterEngineState *g,int64_t sp,int64
 // Fantastic units in combat, halved toward zero (a side holds one card's unit, so the count is at
 // most 1 and the halved count 0); the spell's `savepen`; for a target unit its `Undeadpen` when
 // Undead and its `normalpen` or `fantasticpen`; and a casting unit's `SaveModifier`. Every unit read
-// is the calculated record.
-static int64_t GetSpellSaveModifier(CasterEngineState *g,int64_t sp,int64_t tu){
+// is the calculated record. `offcard`: the casting unit is an off-card unit of `@Vars@Caster`'s
+// player (CLAUDE.md, *Rulings*: a Warlord request for a `Disabled` spell is cast by a unit of the
+// side, which supplies no other state), which no record holds; its `SaveModifier` term joins `sm`,
+// which a cast of group 1 or 15 reads nowhere (the resistance roll, $005CA088, is not reached from
+// its arm, $005CA006..$005CA082), so for such a cast it is not read, and any other halts.
+static int64_t GetSpellSaveModifier(CasterEngineState *g,int64_t sp,int64_t tu,int offcard){
   int64_t sm=0;                                                 // $005C972C
   if(sp==230){                                                  // $005C9731
     for(int64_t i=1;i<=g->GD.Maxunits;i++){                     // $005C973E..$005C97C1
@@ -218,6 +222,12 @@ static int64_t GetSpellSaveModifier(CasterEngineState *g,int64_t sp,int64_t tu){
     if(t->Fantastic)                                            // $005C98BE
       sm=checked_add(sm,VAR_SPELLTABLE_FANTASTICPEN[spell_index(sp)],
         "GetSpellSaveModifier: sm overflows ($005C9914).");
+  }
+  if(offcard){
+    if(SpellGroup(sp)!=1&&SpellGroup(sp)!=15)
+      NOT_PORTED("GetSpellSaveModifier's off-card casting unit, @Units@SaveModifier, for a cast "
+        "that reads it ($005C9927..$005C9934)");
+    return sm;
   }
   const int64_t i=UnitCaster(g);                                // $005C9919, $005C991E
   if(i>0)NOT_PORTED("GetSpellSaveModifier's casting unit, @Units@SaveModifier ($005C9927..$005C9934)");
@@ -259,11 +269,12 @@ static int64_t WarpCreatureEffect(CasterEngineState *g,int64_t u,int64_t drawn,i
 }
 
 // `CombatSpellEffect`'s script bridge ($005C9948..$005C9A28): the nine `SetScriptNumVar` calls (SP,
-// CASTER, MAINCASTER and the six SPELLTARGET variables), which no ported script reads, and
-// `RunScript(CombatSpellEffectScript, True)` ($005C9A21), the version's `CoSpell.CAS`.
-static void CallCombatSpellEffectScript(CasterEngineState *g,int64_t sp){
-  (void)sp;
-  CoSpell_CAS(g);
+// CASTER, MAINCASTER and the six SPELLTARGET variables), of which a ported script reads SP,
+// MAINCASTER and `SpellTargetUnit`, the engine state's, and `RunScript(CombatSpellEffectScript,
+// True)` ($005C9A21), the version's `CoSpell.CAS`, whose stores name `cause`. Returns the script's
+// refusal of a curse no face of its roll lets land, 0 for none (CoSpell_CAS).
+static uint32_t CallCombatSpellEffectScript(CasterEngineState *g,int64_t sp,int32_t cause){
+  return CoSpell_CAS(g,sp,MainCaster(g),cause);
 }
 
 // `@Spells@CombatSummonUnit(sp, w)` ($005CBEE0..$005CC3E3, Spells.CombatSummonUnit.pas): the unit
@@ -301,7 +312,8 @@ static void CombatSummonUnit(CasterEngineState *g,int64_t sp,int64_t w,int demon
     PUT(b,attackflags_lifesteal,1,CAUSE_LESSER_DEMON,0x005CC387);
     PUT(b,attackflags_lifestealvalue,-2,CAUSE_LESSER_DEMON,0x005CC3BB);
   }
-  CallCombatSpellEffectScript(g,sp);                            // $005CC3C9
+  if(CallCombatSpellEffectScript(g,sp,CAUSE_COMBAT_SUMMON))     // $005CC3C9
+    HALT("CombatSummonUnit: the script refuses a summon as a curse.");
   RecalculateUnits(g,1,-1,-1,-1);                               // $005CC3D8
 }
 
@@ -389,20 +401,21 @@ static int64_t smallint_checked(int64_t value,const char *bound){
 // `mp` and moves, which no record holds. The counter tests ($005CCA72..$005CD057) are taken as
 // failing (CLAUDE.md, *Rulings*: a marked effect states that its cast landed; *Deliberate
 // deviations*: a spell ward's counter of combat spells is not modelled), so its False exits are
-// not reached. `demonlord`: the caster is a Demon Lord of `Vars.Caster`'s player, an off-card unit
-// (CombatSummonUnit), so `Caster` is no wizard's: `MainCaster`, its owner, is the player
+// not reached. `offcard`: the caster is an off-card unit of `Vars.Caster`'s player, which no record
+// holds: a Demon Lord for a summon (CombatSummonUnit), or the unit casting a Warlord `Disabled`
+// spell (CLAUDE.md, *Rulings*), so `Caster` is no wizard's: `MainCaster`, its owner, is the player
 // `Vars.Caster` states. `cause` names the stores of the Raise Dead and Animate Dead cases. Their
 // `CombatSummonedUnitID` stores ($005CD361, $005CD541), which name the unit to the screen
 // (F459.10d.evidence.md, A16), are not made.
-static void InitializeCombatSpellcasting(CasterEngineState *g,int64_t sp,int demonlord,
+static void InitializeCombatSpellcasting(CasterEngineState *g,int64_t sp,int offcard,
                                          int32_t cause){
   ROUTINE();
-  if(!demonlord&&g->Vars.Caster==0)                              // $005CC4AA
+  if(!offcard&&g->Vars.Caster==0)                              // $005CC4AA
     PUT(&g->CD,CastingAvailable,0,CAUSE_COMBAT_CAST,0x005CC4B4);
   PUT(&g->Vars,SpellHadEffect,0,CAUSE_COMBAT_CAST,0x005CC4C0);
   if(MainCaster(g)!=0)                                          // $005CC4C3, $005CC4CA
     PUT(&g->CD,LastAISpellTurn,g->CD.Turn,CAUSE_COMBAT_CAST,0x005CC4DD);
-  if(SpellGroup(sp)==0)CombatSummonUnit(g,sp,MainCaster(g),demonlord);  // $005CD085, $005CD096
+  if(SpellGroup(sp)==0)CombatSummonUnit(g,sp,MainCaster(g),offcard);  // $005CD085, $005CD096
   if(sp==0x73)NOT_PORTED("InitializeCombatSpellcasting's Apocalypse case ($005CD09B..$005CD1FF)");
   if(sp==0x89){                                                 // $005CD1FF
     // Raise Dead (D36.evidence.md) on `SpellTargetUnit`'s persistent record.
@@ -459,12 +472,13 @@ static void InitializeCombatSpellcasting(CasterEngineState *g,int64_t sp,int dem
 }
 
 // `CombatSpellEffect`'s common tail ($005CBBCA..$005CBC0E): the script bridge, then
-// `RecalculateUnits(True, -1, -1, -1)`, then the human's move-matrix refresh.
-static void CombatSpellEffect_common_tail(CasterEngineState *g,int64_t sp){
-  CallCombatSpellEffectScript(g,sp);                            // $005CBBCD
+// `RecalculateUnits(True, -1, -1, -1)`, then the human's move-matrix refresh. Returns the script's
+// refusal (CallCombatSpellEffectScript).
+static uint32_t CombatSpellEffect_common_tail(CasterEngineState *g,int64_t sp,int32_t cause){
+  const uint32_t refused=CallCombatSpellEffectScript(g,sp,cause);  // $005CBBCD
   RecalculateUnits(g,1,-1,-1,-1);                               // $005CBBDC
-  if(g->CD.Selectedunit<=0)return;                              // $005CBBED
-  if(!humancombatturn(g))return;                                // $005CBBEF, $005CBBF4
+  if(g->CD.Selectedunit<=0)return refused;                      // $005CBBED
+  if(!humancombatturn(g))return refused;                        // $005CBBEF, $005CBBF4
   NOT_PORTED("CombatSpellEffect's move-matrix refresh, CombatGetMoveMatrix ($005CBC09)");
 }
 
@@ -493,7 +507,8 @@ static void CombatSpellEffect_exaltation(CasterEngineState *g,int64_t sp,int32_t
   if(AmplifiedHeal(g,T))                                        // $005CA5D8, $005CA5DF
     j=checked_add(j,1,"CombatSpellEffect: Exaltation's amount overflows ($005CA5E1).");
   combatheal_on_unit(g,T,j,1,0,cause);                          // $005CA5FA
-  CombatSpellEffect_common_tail(g,sp);                          // $005CA5FF → $005CBBCA
+  if(CombatSpellEffect_common_tail(g,sp,cause))                 // $005CA5FF → $005CBBCA
+    HALT("CombatSpellEffect: the script refuses Exaltation as a curse.");
 }
 
 // `@Spells@ApplyDamageSpell(u, sp, ov)` ($005C1974..$005C1C45, `Spells.DamageSpells.pas`) as a
@@ -527,8 +542,8 @@ static int64_t CombatSpellEffect_direct_damage(CasterEngineState *g,int64_t sp,i
   if(sp==0xA7||sp==0xAF)                                        // $005CA393, $005CA39C
     NOT_PORTED("CombatSpellEffect's arm for Life Drain and Syphon Life ($005CA3A9..$005CA461)");
   const int64_t refused=ApplyDamageSpell(g,g->Vars.SpellTargetUnit,sp,0,cause);  // $005CA46B, $005C1968
-  CombatSpellEffect_common_tail(g,sp);                          // $005CA470 → $005CBBCA
-  return refused;
+  const uint32_t script=CombatSpellEffect_common_tail(g,sp,cause);  // $005CA470 → $005CBBCA
+  return refused?refused:script;
 }
 
 // The heads of `CombatSpellEffect`'s dispatch from $005CA369 (F250.2.truesight-continuation.
@@ -567,14 +582,16 @@ static int CombatSpellEffect_dispatch_heads(CasterEngineState *g,int64_t sp,int3
 // address of the refusal that skipped it: a prefix refusal, which leaves for the routine's
 // cleanup, a failed resistance roll, which joins the common tail without the curse's store, Warp
 // Creature's refused outcome (WarpCreatureEffect), or Ice Bolt's Frozen gate, which joins it
-// without the store (ApplyDamageSpell).
-static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,int64_t drawn){
+// without the store (ApplyDamageSpell), or the script's refusal of a curse no face of its own roll
+// lets land (CoSpell_CAS). `offcard`: an off-card unit casts it (GetSpellSaveModifier).
+static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,int64_t drawn,
+                                 int offcard){
   ROUTINE();
   if(g->Vars.SpellHadEffect)return 0x005C9AE9;                  // $005C9AE1..$005C9AE9
   PUT(&g->Vars,SpellHadEffect,1,CAUSE_COMBAT_CAST,0x005C9AF4);
   const int64_t T=g->Vars.SpellTargetUnit;
   int64_t sm=0;                                                 // $005C9AF7
-  if(sp!=150)sm=GetSpellSaveModifier(g,sp,T);                   // $005C9AFC, $005C9B10
+  if(sp!=150)sm=GetSpellSaveModifier(g,sp,T,offcard);           // $005C9AFC, $005C9B10
   const int64_t group=SpellGroup(sp);
   const int64_t k=spell_index(sp);
   // The calculated-record immunity refusals, each on a tag of the spell and an immunity of the
@@ -621,14 +638,13 @@ static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,i
         "CombatEnchantments[.., 1..100] (BoundErr, $005CBB92).");
       PUT_AT(&g->CD,CombatEnchantments,(j-1)*100+e-1,v,cause,0x005CBBC3);
     }
-    CombatSpellEffect_common_tail(g,sp);                        // $005CBBCA
-    return 0;
+    return CombatSpellEffect_common_tail(g,sp,cause);           // $005CBBCA
   }
   // The resistance roll in the spell's realm, with the caster `@Vars@Caster` for Fate Mastery;
   // group 14 casts none.
   if(group!=14                                                  // $005CA088..$005CA0AC
      &&ResistanceRoll_cast(g,T,VAR_SPELLTABLE_REALM[k],sm,1,g->Vars.Caster)<=0){  // $005CA0E5, $005CA0EC
-    CombatSpellEffect_common_tail(g,sp);                        // $005CBBCA
+    CombatSpellEffect_common_tail(g,sp,cause);                  // $005CBBCA
     return 0x005CA0EC;
   }
   if(sp==68)NOT_PORTED("CombatSpellEffect's arm for spell 68 ($005CA0F2..$005CA128)");
@@ -636,14 +652,12 @@ static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,i
     // Web: twelve web left and the combat-layer `EncWeb` (17).
     PUT(base_unit(g,T),webleft,12,cause,0x005CA15B);
     PUT_AT(base_unit(g,T),CombatEnchantmentFlags,ENC_WEB-1,1,cause,0x005CA18B);
-    CombatSpellEffect_common_tail(g,sp);                        // $005CA193 → $005CBBCA
-    return 0;
+    return CombatSpellEffect_common_tail(g,sp,cause);           // $005CA193 → $005CBBCA
   }
   if(sp==89){                                                   // $005CA198
     const int64_t refused=WarpCreatureEffect(g,T,drawn,cause);  // $005CA1A5
     if(refused)return refused;
-    CombatSpellEffect_common_tail(g,sp);                        // $005CBBCA
-    return 0;
+    return CombatSpellEffect_common_tail(g,sp,cause);           // $005CBBCA
   }
   const int64_t e=SpellIDToUnitEnchantment(sp);                 // $005CA1B2
   if(e<1||e>100)HALT("CombatSpellEffect: the curse's enchantment is outside "
@@ -652,6 +666,5 @@ static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,i
   if(sp==46)NOT_PORTED("CombatSpellEffect's arm for spell 46 after its store ($005CA1F8..$005CA2E7)");
   if(sp==172||sp==73)
     NOT_PORTED("CombatSpellEffect's word copy for spells 172 and 73 ($005CA2EF..$005CA35C)");
-  CombatSpellEffect_common_tail(g,sp);                          // $005CBBCA
-  return 0;
+  return CombatSpellEffect_common_tail(g,sp,cause);             // $005CBBCA
 }

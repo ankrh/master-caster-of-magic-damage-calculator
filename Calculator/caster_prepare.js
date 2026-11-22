@@ -448,6 +448,13 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
   // `CombatSpellEffect`'s resistance roll, as the Rulings take it (native/caster/combat_spells.c).
   0x005CA0EC: () => "no roll of the die can let this curse land: the unit's resistance to it, "
     + "with the spell's modifier, is 10 or more",
+  // Warlord's `COSpell.CAS` roll of Hierophany, as the Rulings take it (CoSpell_CAS,
+  // native/caster/scripts_warlord.c), and Conjuring Pact's refusal on a Fantastic unit (user,
+  // 2026-11-20; run_combat_request, native/caster/requests.c).
+  0xCA500001: name => `no roll of the die can let ${name} land: half this unit's resistance, a `
+    + 'third for an Undead unit, exceeds every face',
+  0xCA500003: name => `${name} on a Fantastic unit binds it to the other side, which the cards `
+    + 'state by where the unit is placed',
   // `WarpCreatureEffect`'s draw, which never picks an outcome the unit already has.
   0x005C8E8D: name => `this unit already has every outcome of ${name}`,
   0x005C8EDB: name => `this unit already has ${name}`,

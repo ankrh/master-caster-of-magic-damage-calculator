@@ -174,6 +174,7 @@ void native_prepare_unit(int32_t traced){
     if(!g->summon_site)apply_card_damage(g,u,in->damage,0);
 #if BUILD == WARLORD
     if(!g->summon_site)generation_refusal(g,u);
+    if(!g->summon_site)conjuring_pact_binding_check(g,u);
 #endif
     trace_end();
     return;
@@ -213,6 +214,7 @@ void native_prepare_unit(int32_t traced){
   // The card's square kind against what the combat city's generation and rewrites left
   // (CLAUDE.md, *Rulings*: the Warlord terrain Ruling).
   generation_refusal(g,u);
+  conjuring_pact_binding_check(g,u);
 #endif
   trace_end();
 }

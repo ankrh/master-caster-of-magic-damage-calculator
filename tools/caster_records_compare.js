@@ -131,7 +131,8 @@
 //     F346.evidence.md), Warp Creature's 0 Attack, 1 Defense, 2 Resistance ($5C8E94,
 //     F250.2.combat.reconstruction.md). Where the game draws again, finding the outcome already
 //     there, the spec runs again without that request, which is reported refused ("no draw
-//     stands");
+//     stands"); so does a Warlord Conjuring Pact cast whose target it binds, which the user refused
+//     (D9);
 //   - an outcome. The port's: stored, or refused at its test (`requests`, casterRequestOutcomes).
 //     The game's, of a request the stages run several times: stored where any run's admission
 //     admitted it and its cast changed the target's persistent record in some field other than
@@ -175,8 +176,10 @@ const VERSION_DATA = {
 // hero part and the span a hero in the combat enters, whose `IF` line the cut keeps for its jump
 // past the span; `UnitCalc.CAS`, likewise without its hero part and the span a hero in the combat
 // enters; and `EnterCombat.CAS`, `CombatEndTurn.CAS`, `CreateUnit.CAS`, which only a city build
-// runs, and `OLSpell.CAS`, which only an overland request runs, whole
-// (native/caster/scripts_warlord.c). A row that ports labels states them here.
+// runs, `OLSpell.CAS`, which only an overland request runs, and `COSpell.CAS` and
+// `SpellMysticSurge.CAS`, which only a combat request runs, whole (native/caster/scripts_warlord.c;
+// a `COSpell.CAS` block no request reaches halts in the port). A row that ports labels states them
+// here.
 // `OverlandEndTurn.CAS` keeps the head's `LOGISTIC` lines, the unit loop with its owner test, and
 // the Obsolescence Rearmament pass (`OverlandEndTurn.CAS!SKIPCHAOSEMBRACE!+8 "IF (SPELLSTATE(W,STObsolescenceRearmamen"`
 // to `OverlandEndTurn.CAS!NOTBELONGTOTURNOWNER!`).
@@ -280,9 +283,14 @@ const DIFFICULTY = 1;
 // `SpellMysticSurge.CAS` draws `R=RND(33)+1`, which grants nothing for R 32 (face 31), then the
 // `RND(2)` of `(R=4) %AND (RND(2)=1)`, which the interpreter draws whatever R is (face 0), then
 // ends its loop on `RND(100)>=70` (face 70): the outcome in which every draw is a no-op (the
-// project CLAUDE.md's deviation on modern Mystic Surge's draws).
+// project CLAUDE.md's deviation on modern Mystic Surge's draws). Warlord's Hierophany and Rust
+// draw `RND(10)` twice in `COSpell.CAS` (`COSpell.CAS!NOTPERSUASIVE!`, `COSpell.CAS!NOTHIEROPHANY!`):
+// face 9 on each, the face that lets the curse land wherever any does (the Ruling that a curse
+// landed). Warlord's `SpellMysticSurge.CAS` draws `R=RND(46)+1`, which grants nothing for R 46
+// (face 45), then ends its loop on `RND(100)>=77` (face 77).
 const DRAW_FACES = { ccDefense: [0], ccFlight: [1], ccFireBreath: [2], warpAttack: [0],
-  warpDefense: [1], warpResist: [2], mysticSurge: [31, 0, 70] };
+  warpDefense: [1], warpResist: [2], mysticSurge: [31, 0, 70], hierophany: [9, 9], rust: [9, 9] };
+const WARLORD_DRAW_FACES = { ...DRAW_FACES, mysticSurge: [45, 77] };
 const COMBAT_GLOBAL_GROUP = 10;
 const OVERLAND_LOCATIONS = 8;
 // The card statements among the innate ability controls, which state no `UNITS.INI` key.
@@ -561,7 +569,8 @@ function requestsOf(state, side, target, player0) {
       out.push({ ...entry, untargeted: true, request: { ...request, kind: 'return', stage: 'combat' } });
       continue;
     }
-    if (row.key in DRAW_FACES) request.draws = [...DRAW_FACES[row.key]];
+    const faces = VERSION === WARLORD ? WARLORD_DRAW_FACES : DRAW_FACES;
+    if (row.key in faces) request.draws = [...faces[row.key]];
     // The Webbed control states a destroyed web (`state_destroyed_web`, native/caster/requests.c).
     if (row.key === 'webbed') request.destroyed_web = true;
     out.push({ ...entry, untargeted: Number(spell.spelltypegroup) === COMBAT_GLOBAL_GROUP || global,
@@ -924,9 +933,24 @@ function noDrawRequest(result, requests) {
   return last && 'request' in last && requests[last.request].request.draws ? last.request : -1;
 }
 
+// Warlord's Conjuring Pact on a Fantastic unit, which the user refused (2026-11-20, `Reference
+// docs/Warlord control set.md`, D9): `UnitCalcPre.CAS!NOCONJURERINGPACT!-7 "IF FANTASTIC(U) THEN {"`
+// stores its target's combat-layer Creature Binding (53), a side change. The request index of the
+// first Conjuring Pact cast whose target's persistent record gained it, or -1.
+const SP_CONJURING_PACT = 343;
+const ENC_CREATURE_BINDING = 53;
+function boundRequest(result, requests) {
+  if (VERSION !== WARLORD || result.error) return -1;
+  const cast = (result.casts || []).find(c => 'request' in c
+    && requests[c.request].request.spell === SP_CONJURING_PACT
+    && (((c.target_base_writes || {}).CombatEnchantmentFlags || [])[1] || {})[ENC_CREATURE_BINDING]);
+  return cast ? cast.request : -1;
+}
+const BOUND = 'the user refuses Conjuring Pact on a Fantastic unit (D9)';
+
 // Each of the runs `runs` ({ spec, requests, dropped? }) through the oracle, a spec whose drawn
-// request finds no draw standing run again without it (see the header): a Map of each run to its
-// result.
+// request finds no draw standing, or whose Conjuring Pact binds its target (boundRequest), run
+// again without it (see the header): a Map of each run to its result.
 function runWithDraws(runs) {
   const results = new Map();
   let pendingRuns = runs;
@@ -934,10 +958,12 @@ function runWithDraws(runs) {
     const out = runOracle(pendingRuns.map(run => run.spec));
     const again = [];
     pendingRuns.forEach((run, i) => {
-      const k = noDrawRequest(out[i], run.requests);
+      const drawn = noDrawRequest(out[i], run.requests);
+      const bound = drawn < 0 ? boundRequest(out[i], run.requests) : -1;
+      const k = drawn >= 0 ? drawn : bound;
       if (k < 0 || round > 6) { results.set(run, out[i]); return; }
       const r = run.requests[k];
-      if (run.dropped) run.dropped.push({ ...r, why: 'no draw stands' });
+      if (run.dropped) run.dropped.push({ ...r, why: drawn >= 0 ? 'no draw stands' : BOUND });
       run.requests = run.requests.filter(q => !(q.key === r.key && q.side === r.side));
       run.spec = { ...run.spec, requests: run.requests.map(q => q.request) };
       again.push(run);

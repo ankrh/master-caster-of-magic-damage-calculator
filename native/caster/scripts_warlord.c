@@ -3873,6 +3873,230 @@ ENDOFOLSPELL:
 #undef PERMANENT
 #undef OL_UNPORTED
 
+// The refusals `CoSpell_CAS` names, each a script test that no face of a curse's own resistance
+// roll passes (CLAUDE.md, *Rulings*: a unit curse whose resistance roll no die can pass is refused);
+// Calculator/caster_prepare.js explains each (CASTER_REQUEST_REFUSALS).
+// Hierophany's roll, `COSpell.CAS!NOTHIEROPHANY!-8 "IF ( (HRESIST)>(FIRSTROLL) )"`.
+#define SITE_COSPELL_HIEROPHANY_ROLL 0xCA500001u
+
+// The face a curse's script roll `RND(n)` in `COSpell.CAS` returns (F929.evidence.md T1, T18:
+// 0..n-1): its top face, n-1, the one that lets the curse land wherever any face does, as
+// `ResistanceRoll`'s draw is answered (CLAUDE.md, *Rulings*: unit curses are assumed to have
+// succeeded their resistance roll; native/caster/combat_spells.c, ResistanceRoll_cast).
+static ScriptNum cospell_landed_draw(int64_t n){
+  if(n<1)HALT("cospell_landed_draw: RND's range is empty.");
+  return N(n-1);
+}
+
+// `COSpell.CAS`, which `CombatSpellEffect`'s common tail runs once per combat cast
+// (`CallCombatSpellEffectScript`, `RunScript(CombatSpellEffectScript, True)` $005C9A21), after the
+// cast's store and before its recalculation, with SP the spell, MAINCASTER `MainCaster`, `mc`, and
+// `SpellTargetUnit` the unit the cast targets; its stores name `cause`, the cast's request's. Each
+// label is a C label of the same name, the target of the script's `GOTO`s. The head's `A`, `D`,
+// `OPPONENT` and `NEWU` are not evaluated, nor is `CASTER` read: no ported block reads them. A
+// block no request reaches halts NOT_PORTED where it is reached: the combat summons and Budding,
+// which only a Combat Summoned card casts, Earth Elemental's and Air Support Doctrine's among them;
+// the super-global and Power spells, Sea Serpent, Persuasive Whisperer, the direct damage, Tactical
+// Retreat and Tactical Recall, which are not offered (CLAUDE.md, *Purpose and scope*); and Focus
+// Magic, Revenant and the Raise Dead and Animate Dead recount, whose casts only a Combat Summoned
+// card or a combat-stage conversion makes. Returns 0, or where a curse's roll lets it land on no
+// face, the refusal's site (SITE_COSPELL_*): the script's own clear of the curse then runs, as for
+// a resisted roll.
+#define CO_UNPORTED(block) NOT_PORTED("COSpell.CAS's " block " block, which no request casts")
+// `IF (SP<>s) THEN { GOTO "label"; }` before a block no request reaches.
+#define CO_GATE(s,label,block) \
+  if(IF_TRUE(script_ne(SP,N(s))))goto label; \
+  CO_UNPORTED(block);
+static uint32_t CoSpell_CAS(CasterEngineState *g,int64_t sp,int64_t mc,int32_t cause){
+  ROUTINE();
+  const ScriptNum SP=N(sp);
+  const ScriptNum W=N(mc);
+  const int64_t TU=g->Vars.SpellTargetUnit;
+  uint32_t refused=0;
+  // COSpell.CAS~": spell casting count during Time Stop :": `TSSPELLCOUNTING`, which no ported
+  // script reads, is not stored.
+  if(IF_TRUE(script_OR(script_lt(SP,N(CAS_SBUDDINGSPEARMEN)),
+                       script_gt(SP,N(CAS_SBUDDINGHOBGOBLINS)))))goto NOTBUDDING;
+  CO_UNPORTED("Budding");
+NOTBUDDING:
+  // COSpell.CAS!NOTBUDDING!
+  CO_GATE(CAS_SEARTHELEMENTAL,NOTEARTHELEMENTAL,"Earth Elemental")
+NOTEARTHELEMENTAL:
+  // COSpell.CAS!NOTEARTHELEMENTAL!
+  CO_GATE(CAS_STAIRSUPPORTDOCTRINE,NOTAIRSUPPORT,"Air Support Doctrine")
+NOTAIRSUPPORT:
+  // COSpell.CAS!NOTAIRSUPPORT!
+  CO_GATE(CAS_SFORCEOFNATURE,NOTFORCEOFNATURE,"Force of Nature")
+NOTFORCEOFNATURE:
+  // COSpell.CAS!NOTFORCEOFNATURE!
+  CO_GATE(CAS_SMYSTERYOFSORCERY,NOTMYSTERYOFSORCERY,"Mystery of Sorcery")
+NOTMYSTERYOFSORCERY:
+  // COSpell.CAS!NOTMYSTERYOFSORCERY!
+  CO_GATE(CAS_SCONDUITOFCHAOS,NOTCONDUITOFCHAOS,"Conduit of Chaos")
+NOTCONDUITOFCHAOS:
+  // COSpell.CAS!NOTCONDUITOFCHAOS!
+  CO_GATE(CAS_SDAYOFLIFE,NOTDAYOFLIFE,"Day of Life")
+NOTDAYOFLIFE:
+  // COSpell.CAS!NOTDAYOFLIFE!
+  CO_GATE(CAS_SNIGHTOFDEATH,NOTNIGHTOFDEATH,"Night of Death")
+NOTNIGHTOFDEATH:
+  // COSpell.CAS!NOTNIGHTOFDEATH!
+  CO_GATE(CAS_SPOWEROFNATURE,POWEROFNATURE,"Power of Nature")
+POWEROFNATURE:
+  // COSpell.CAS!POWEROFNATURE!
+  CO_GATE(CAS_SPOWEROFSORCERY,POWEROFSORCERY,"Power of Sorcery")
+POWEROFSORCERY:
+  // COSpell.CAS!POWEROFSORCERY!
+  CO_GATE(CAS_SPOWEROFCHAOS,POWEROFCHAOS,"Power of Chaos")
+POWEROFCHAOS:
+  // COSpell.CAS!POWEROFCHAOS!
+  CO_GATE(CAS_SPOWEROFLIFE,POWEROFLIFE,"Power of Life")
+POWEROFLIFE:
+  // COSpell.CAS!POWEROFLIFE!
+  CO_GATE(CAS_SPOWEROFDEATH,POWEROFDEATH,"Power of Death")
+POWEROFDEATH:
+  // COSpell.CAS!POWEROFDEATH!
+  CO_GATE(CAS_SFOCUSMAGIC,NOTFOCUSMAGIC,"Focus Magic")
+NOTFOCUSMAGIC:
+  // COSpell.CAS!NOTFOCUSMAGIC!
+  if(IF_TRUE(script_eq(SP,N(CAS_SSEASERPENT))))CO_UNPORTED("Sea Serpent");
+  if(IF_TRUE(script_eq(SP,N(CAS_SREVENANT))))CO_UNPORTED("Revenant");
+  CO_GATE(CAS_SPERSUASIVEWHISPERER,NOTPERSUASIVE,"Persuasive Whisperer")
+NOTPERSUASIVE:
+  // COSpell.CAS!NOTPERSUASIVE!
+  // Hierophany: its roll against half the unit's resistance, a third for a base-Undead unit,
+  // clears the curse where the resistance exceeds the face (with Fate Mastery, both faces).
+  if(IF_TRUE(script_ne(SP,N(CAS_SHIEROPHANY))))goto NOTHIEROPHANY;
+  {
+    const ScriptNum FIRSTROLL=cospell_landed_draw(10);
+    const ScriptNum SECONDROLL=cospell_landed_draw(10);
+    ScriptNum HRESIST=GS(TU,CAS_SRESIST,0);
+    if(IF_TRUE(script_gt(N(script_GETENCHANTMENTFLAG(g,TU,CAS_ENCUNDEAD,1)),N(0))))
+      HRESIST=script_div(HRESIST,N(3));
+    else HRESIST=script_div(HRESIST,N(2));
+    if(IF_TRUE(script_AND(script_gt(HRESIST,FIRSTROLL),
+         script_OR(script_eq(N(script_HASGLOBAL(g,ARG(W),CAS_GEFATEMASTERY)),N(0)),
+                   script_gt(HRESIST,SECONDROLL))))){
+      Run_SETCOMBATENCHANTMENTFLAG(g,TU,CAS_ENCHIEROPHANY,1,0,cause);
+      refused=SITE_COSPELL_HIEROPHANY_ROLL;
+      goto ENDOFCOSPELL;
+    }
+    goto ENDOFCOSPELL;
+  }
+NOTHIEROPHANY:
+  // COSpell.CAS!NOTHIEROPHANY!
+  // Rust: where its roll exceeds the unit's resistance less 3 (with Fate Mastery, either face), the
+  // base magic weapons, the three weapon materials, Transmute Equipment, Resist Elements, Elemental
+  // Armor, Flame Blade and Guardian Wind are cleared. The four statements without `;` store as
+  // written (F932.evidence.md: a missing `;` is harmless). Where no face lets the roll strip them,
+  // the cast's own store, combat-layer `EncRust`, stays in effect, as the Rust block reads it
+  // (`UnitCalc.CAS!NOTCITY!+11 "(GETENCHANTMENTFLAG(U,EncRust,0)=0)"`): the curse landed on its
+  // compiled roll, and no refusal is named.
+  if(IF_TRUE(script_ne(SP,N(CAS_SRUST))))goto NOTRUST;
+  {
+    const ScriptNum FIRSTROLL=cospell_landed_draw(10);
+    const ScriptNum SECONDROLL=cospell_landed_draw(10);
+    const ScriptNum HRESIST=script_sub(GS(TU,CAS_SRESIST,0),N(3));
+    if(IF_TRUE(script_OR(script_lt(HRESIST,FIRSTROLL),
+         script_AND(N(script_HASGLOBAL(g,ARG(W),CAS_GEFATEMASTERY)),
+                    script_lt(HRESIST,SECONDROLL))))){
+      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCMAGIC,1,0,cause);
+      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCMITHRIL,1,0,cause);
+      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCADAMANT,1,0,cause);
+      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCORIHALCON,1,0,cause);
+      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCTRANSMUTEEQUIPMENT,1,0,cause);
+      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCRESISTELEMENTS,1,0,cause);
+      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCELEMENTALARMOR,1,0,cause);
+      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCFLAMEBLADE,1,0,cause);
+      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCGUARDIANWIND,1,0,cause);
+      goto ENDOFCOSPELL;
+    }
+    goto ENDOFCOSPELL;
+  }
+NOTRUST:
+  // COSpell.CAS!NOTRUST!
+  CO_GATE(CAS_SFAIRYDUST,NOTFAIRYDUST,"Fairy Dust")
+NOTFAIRYDUST:
+  // COSpell.CAS!NOTFAIRYDUST!
+  CO_GATE(CAS_SREAPERSLASH,NOTREAPERSLASH,"Reaper Slash")
+NOTREAPERSLASH:
+  // COSpell.CAS!NOTREAPERSLASH!
+  CO_GATE(CAS_SICEBOLT,NOTICEBOLT,"Ice Bolt")
+NOTICEBOLT:
+  // COSpell.CAS!NOTICEBOLT!
+  CO_GATE(CAS_SICECOMET,NOTICECOMET,"Ice Comet")
+NOTICECOMET:
+  // COSpell.CAS!NOTICECOMET!
+  CO_GATE(CAS_SINCINERATE,NOTINCINERATE,"Incinerate")
+NOTINCINERATE:
+  // COSpell.CAS!NOTINCINERATE!
+  if(IF_TRUE(script_eq(SP,N(CAS_SINSTALLTRAP))))CO_UNPORTED("Install Trap");
+  if(IF_TRUE(script_eq(SP,N(CAS_SDISRUPT))))CO_UNPORTED("Disrupt");
+  CO_GATE(CAS_SDISRUPTION,NOTSABOTAGE,"Disruption")
+NOTSABOTAGE:
+  // COSpell.CAS!NOTSABOTAGE!
+  CO_GATE(CAS_SFIREBOLT,NOTFIREBOLT,"Fire Bolt")
+NOTFIREBOLT:
+  // COSpell.CAS!NOTFIREBOLT!
+  CO_GATE(CAS_SFIREBALL,NOTFIREBALL,"Fireball")
+NOTFIREBALL:
+  // COSpell.CAS!NOTFIREBALL!
+  CO_GATE(CAS_SFLAMESTRIKE,NOTFLAMESTRIKE,"Flame Strike")
+NOTFLAMESTRIKE:
+  // COSpell.CAS!NOTFLAMESTRIKE!
+  CO_GATE(CAS_SLIGHTNINGBOLT,NOTLIGHTNINGBOLT,"Lightning Bolt")
+NOTLIGHTNINGBOLT:
+  // COSpell.CAS!NOTLIGHTNINGBOLT!
+  CO_GATE(CAS_SCHAINLIGHTNING,NOTCHAINLIGHTNING,"Chain Lightning")
+NOTCHAINLIGHTNING:
+  // COSpell.CAS!NOTCHAINLIGHTNING!
+  CO_GATE(CAS_SWARPLIGHTNING,NOTWARPLIGHTNING,"Warp Lightning")
+NOTWARPLIGHTNING:
+  // COSpell.CAS!NOTWARPLIGHTNING!
+  CO_GATE(CAS_SCORROSIVEBLAST,NOTCORROSIVEBLAST,"Corrosive Blast")
+NOTCORROSIVEBLAST:
+  // COSpell.CAS!NOTCORROSIVEBLAST!
+  CO_GATE(CAS_SREDBOTTON,SELFPRESERVE,"self-destruction")
+SELFPRESERVE:
+  // COSpell.CAS!SELFPRESERVE!
+  CO_GATE(CAS_STACTICALRETREAT,RETREATISCOWARD,"Tactical Retreat")
+RETREATISCOWARD:
+  // COSpell.CAS!RETREATISCOWARD!
+  CO_GATE(CAS_STACTICALRECALL,NORECALL,"Tactical Recall")
+NORECALL:
+  // COSpell.CAS!NORECALL!
+  if(IF_TRUE(script_AND(script_ne(SP,N(CAS_SRAISEDEAD)),script_ne(SP,N(CAS_SANIMATEDEAD)))))
+    goto NOABILITYRECHECK;
+  CO_UNPORTED("Raise Dead and Animate Dead recount");
+NOABILITYRECHECK:
+  // COSpell.CAS!NOABILITYRECHECK!
+ENDOFCOSPELL:
+  // COSpell.CAS!ENDOFCOSPELL!
+  return refused;
+}
+#undef CO_GATE
+#undef CO_UNPORTED
+
+// `SpellMysticSurge.CAS`, which `CombatSpellEffect` runs after Mystic Surge's store
+// (`RunScript(MysticSurgeScript, True)`, $005CA001) with TU the unit the cast targets; its stores
+// name Mystic Surge. Its draw loop (`SpellMysticSurge.CAS~"LOOP {"` to
+// `SpellMysticSurge.CAS~"} ENDLP (RND(100)>=77);"`) is not modelled: every draw is taken to write
+// nothing (CLAUDE.md, *Deliberate deviations*: modern Mystic Surge's random draws are not
+// modelled). Its deterministic tail runs: base Transmute Equipment on a unit whose base layer holds
+// Adamantium and Orihalcon; the block of the owner's Doom Mastery, the three Chaos Channels
+// outcomes, does not, its test taken as false (CLAUDE.md, *Rulings*: Doom Mastery is absent).
+static void SpellMysticSurge_CAS(CasterEngineState *g,int64_t TU){
+  ROUTINE();
+  // SpellMysticSurge.CAS~"IF GETENCHANTMENTFLAG(TU,EncAdamant,ABase)": the three operands group to
+  // the right.
+  if(IF_TRUE(script_AND(N(script_GETENCHANTMENTFLAG(g,TU,CAS_ENCADAMANT,CAS_ABASE)),
+       script_AND(N(script_GETENCHANTMENTFLAG(g,TU,CAS_ENCORIHALCON,CAS_ABASE)),
+         script_eq(N(script_GETENCHANTMENTFLAG(g,TU,CAS_ENCTRANSMUTEEQUIPMENT,CAS_ABASE)),N(0))))))
+    Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCTRANSMUTEEQUIPMENT,CAS_ABASE,1,CAUSE_MYSTIC_SURGE);
+  // SpellMysticSurge.CAS~"IF (HASGLOBAL( (GETSTAT(TU,SOwner,0)) ,GEDoomMastery)>0)": taken as
+  // false.
+}
+
 #undef LOWER_BY
 #undef RAISE_BY
 #undef RAISE
@@ -3882,12 +4106,3 @@ ENDOFOLSPELL:
 #undef ARG
 #undef N
 
-// `CoSpell.CAS` and `SpellMysticSurge.CAS`, which only a request reaches.
-static void CoSpell_CAS(CasterEngineState *g){
-  (void)g;
-  NOT_PORTED("Warlord's CoSpell.CAS");
-}
-static void SpellMysticSurge_CAS(CasterEngineState *g,int64_t TU){
-  (void)g;(void)TU;
-  NOT_PORTED("Warlord's SpellMysticSurge.CAS");
-}

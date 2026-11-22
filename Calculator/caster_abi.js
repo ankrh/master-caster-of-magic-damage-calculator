@@ -438,6 +438,17 @@ const CASTER_NATIVE_SCRIPT_CONSTANTS = Object.freeze({
     CAS_SDOOMSDAY: 114, CAS_SBLAZINGEYES: 227, CAS_SETERNALNIGHT: 197, CAS_SEVILOMENS: 198,
     CAS_SDARKESTHOUR: 218, CAS_SDIVINEORDER: 135, CAS_SDISJUNCTION: 210, CAS_SICEAGE: 303,
     CAS_ENCHOLYWEAPON: 39, CAS_ENCCLOAKOFFEAR: 45,
+    CAS_SBUDDINGSPEARMEN: 286, CAS_SBUDDINGHOBGOBLINS: 289, CAS_SFORCEOFNATURE: 359,
+    CAS_SMYSTERYOFSORCERY: 360, CAS_SCONDUITOFCHAOS: 361, CAS_SDAYOFLIFE: 362,
+    CAS_SNIGHTOFDEATH: 363, CAS_SPOWEROFNATURE: 364, CAS_SPOWEROFSORCERY: 365,
+    CAS_SPOWEROFCHAOS: 366, CAS_SPOWEROFLIFE: 367, CAS_SPOWEROFDEATH: 368, CAS_SFOCUSMAGIC: 47,
+    CAS_SSEASERPENT: 293, CAS_SREVENANT: 256, CAS_SPERSUASIVEWHISPERER: 346,
+    CAS_SHIEROPHANY: 239, CAS_SRUST: 88, CAS_SFAIRYDUST: 7, CAS_SREAPERSLASH: 177,
+    CAS_SICEBOLT: 13, CAS_SICECOMET: 296, CAS_SINCINERATE: 297, CAS_SINSTALLTRAP: 283,
+    CAS_SDISRUPT: 82, CAS_SDISRUPTION: 340, CAS_SFIREBOLT: 83, CAS_SFLAMESTRIKE: 109,
+    CAS_SLIGHTNINGBOLT: 91, CAS_SCHAINLIGHTNING: 235, CAS_SWARPLIGHTNING: 274,
+    CAS_SCORROSIVEBLAST: 285, CAS_SREDBOTTON: 294, CAS_STACTICALRECALL: 328,
+    CAS_SRAISEDEAD: 137, CAS_SANIMATEDEAD: 195, CAS_GEFATEMASTERY: 35,
   }),
 });
 for (const version of Object.keys(CASTER_VERSION_DATA)) {
@@ -526,7 +537,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   (CASTER_REQUEST_CAUSES, `caster_translate.js`), CAUSE_<name>, whether its card states it cast
 //   in combat where the spell can also be cast overland, and, for a row marking an outcome of a
 //   spell drawn at random, the enchantment its outcome stores, which the effect's draw is taken to
-//   have picked (CASTER_DRAWN_OUTCOMES, `caster_translate.js`), else 0. A request's key
+//   have picked (CASTER_DRAWN_OUTCOMES, `caster_translate.js`), else 0, and whether an off-card
+//   unit of its caster's side casts it (a Warlord `unit` row, WARLORD_REQUEST_ROWS). A request's key
 //   stays in JavaScript, which names an outcome by its request's index;
 // - bad_moon, good_moon, nature_conjunction and chaos_conjunction: whether each of those events is
 //   under way (`GD.Events[5]`, `[4]`, `[3]` and `[2]`);
@@ -635,7 +647,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     flag('beneficial'), flag('conversion'), flag('undead_marker'),
     at('animated_earlier', 'uint8', { max: 2 }),
     at('cause', 'uint8', { min: 1, max: CASTER_NATIVE_WRITE_CAUSES.length }), flag('combat'),
-    at('drawn', 'uint8', { max: 100 }),
+    at('drawn', 'uint8', { max: 100 }), flag('unit_cast'),
   ] });
   const input = nativeLayout({ name: 'CasterPreparation', members: [
     at('card', 'uint8', { max: 1 }), at('type', 'int16', { min: 0,

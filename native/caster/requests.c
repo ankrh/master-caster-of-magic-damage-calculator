@@ -103,11 +103,13 @@ static int64_t stated_draw_refusal(CasterEngineState *g,const CasterRequest *rq,
 // `InitializeCombatSpellcasting` (native/caster/combat_spells.c), then
 // `@Spells@CombatSpellEffect(sp)`, which the cast's animation runs once the cast has started
 // (F250.4.modern.evidence.md: the completed animation runs it with `SpellBeingCast`). Its stores
-// name the request's `cause`, and a random outcome is the request's `drawn`. Returns 0 where the
-// effect ran, else the address of the refusal that skipped it.
-static int64_t combat_effect(CasterEngineState *g,int64_t sp,int32_t cause,int64_t drawn){
-  InitializeCombatSpellcasting(g,sp,0,cause);
-  return CombatSpellEffect(g,sp,cause,drawn);
+// name the request's `cause`, and a random outcome is the request's `drawn`; `offcard`, an
+// off-card unit of `@Vars@Caster`'s player casts it (a Warlord `Disabled` spell, CLAUDE.md,
+// *Rulings*). Returns 0 where the effect ran, else the address of the refusal that skipped it.
+static int64_t combat_effect(CasterEngineState *g,int64_t sp,int32_t cause,int64_t drawn,
+                             int offcard){
+  InitializeCombatSpellcasting(g,sp,offcard,cause);
+  return CombatSpellEffect(g,sp,cause,drawn,offcard);
 }
 
 // Whether a summon created the card's unit during the combat, the Combat Summoned control's
@@ -399,9 +401,33 @@ static void state_destroyed_web(CasterEngineState *g,int32_t cause){
   RecalculateUnits(g,1,-1,-1,-1);                               // $005BC9DA
 }
 
+#if BUILD == WARLORD
+// Warlord's Conjuring Pact, `spells.ini` [343], and its refusal on a Fantastic unit (user,
+// 2026-11-20; `Reference docs/Warlord control set.md`, D9): on a unit `FANTASTIC(U)` holds for,
+// `UnitCalcPre.CAS!NOCONJURERINGPACT!-7 "IF FANTASTIC(U) THEN {"` stores combat-layer Creature
+// Binding, which moves the unit to the other side, and the cards state a side by where the unit is
+// placed (CLAUDE.md, *Purpose and scope*). Where the cast's own recalculation stores it, the cast
+// is taken back and the request refused at that test (SITE_CONJURING_PACT_FANTASTIC).
+#define SP_CONJURING_PACT 343
+#define SITE_CONJURING_PACT_FANTASTIC 0xCA500003u
+// The engine state before a Conjuring Pact cast (run_combat_request).
+static CasterEngineState conjuring_pact_start;
+// At the preparation's end: a Creature Binding the block stored after the cast, on a unit that
+// became Fantastic later, is a side change the cards do not state; the card is unsupported.
+static void conjuring_pact_binding_check(CasterEngineState *g,int64_t u){
+  if(base_unit(g,u)->CombatEnchantmentFlags[CAS_ENCCREATUREBINDING-1])
+    SUPPORT_GAP("UnitCalcPre.CAS's Conjuring Pact block stores Creature Binding on a unit that "
+      "became Fantastic after the cast, which moves it to the other side.");
+}
+#endif
+
 static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,int r,int stage){
   const CasterRequest *rq=&in->requests[r];
   int64_t w=request_caster(in,rq);
+  // A `Disabled` spell's caster is an off-card unit of the side (CLAUDE.md, *Rulings*), which no
+  // record holds: `@Vars@Caster` is stated as its owner's player, which `MainCaster` returns for
+  // it, and the cast is made as an off-card unit's (combat_effect). `SpellInvalidConditions`' test
+  // of such a caster is C1b, its mana test, taken as passing (the Ruling), as the wizard's C1a is.
   PUT_STATED(&g->Vars,Caster,w,CAUSE_CONVENTION,"convention:a request's caster is its side's player");
   ScreenResult screen=SpellInvalidConditions(g,rq->spell,w);
   if(UntargetedCombatGlobal(rq->spell)){
@@ -420,7 +446,26 @@ static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,i
         "convention:a request's target is the unit on the card's unit's square");
   }
   if(screen.result>=0){
-    const int64_t refused=combat_effect(g,rq->spell,rq->cause,rq->drawn);
+#if BUILD == WARLORD
+    const int conjuring=rq->spell==SP_CONJURING_PACT;
+    const int64_t T=g->Vars.SpellTargetUnit;
+    int32_t mark=0;
+    uint8_t binding=0;
+    if(conjuring){
+      conjuring_pact_start=*g;
+      mark=trace_mark();
+      binding=base_unit(g,T)->CombatEnchantmentFlags[CAS_ENCCREATUREBINDING-1];
+    }
+#endif
+    int64_t refused=combat_effect(g,rq->spell,rq->cause,rq->drawn,rq->unit_cast);
+#if BUILD == WARLORD
+    if(conjuring&&!refused&&!binding
+       &&base_unit(g,T)->CombatEnchantmentFlags[CAS_ENCCREATUREBINDING-1]){
+      *g=conjuring_pact_start;
+      trace_rewind(mark);
+      refused=SITE_CONJURING_PACT_FANTASTIC;
+    }
+#endif
     if(!refused){
       if(rq->spell==SP_WEB)state_destroyed_web(g,rq->cause);
       request_outcome(g,r,REQUEST_OUTCOME_STORED,0,stage,w,0);

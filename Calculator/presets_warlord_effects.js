@@ -153,7 +153,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.100, sdDmgToB: 0.300 },
   },
   nauseaSpiritLinkTakesFantasticArmWarlord: {
-    desc: 'Spirit Link asserts Fantastic at UnitCalcPre.CAS!NOSPIRITLINK!-11 "SETSTAT(U,AFantastic,0,1);", ahead of the Conjuring Pact branch at UnitCalcPre.CAS!NOBERSERK!+5 "IF FANTASTIC(U) THEN {" in the same file, so the defender is fantastic where that branch reads it and takes the creature-binding arm instead of the -10% To Defend: def=1 blocks at a full 100% and takes 0, against the 0.1 of the sibling nauseaMinus10ToDefend. Only the region-d clear was modelled before, so the ELSE arm applied.',
+    desc: 'Spirit Link asserts Fantastic at UnitCalcPre.CAS!NOSPIRITLINK!-11 "SETSTAT(U,AFantastic,0,1);", ahead of the Conjuring Pact branch at UnitCalcPre.CAS!NOBERSERK!+5 "IF FANTASTIC(U) THEN {" in the same file, so the defender is fantastic where that branch reads it and its creature-binding arm stores Creature Binding, a side change: the request is refused on a Fantastic unit (user, 2026-11-20, `Reference docs/Warlord control set.md` D9), and the cast is taken back. Without the -10% To Defend, def=1 blocks at a full 100% and takes 0, against the 0.1 of the sibling nauseaMinus10ToDefend.',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10 },
     b: { def:1, toBlkMod:70, hp:20, abilities: { nausea: true, spiritLink: true } },
@@ -1178,6 +1178,13 @@ definePresets({
     a: { atk:8, hitChance:70, hp:10 },
     b: { def:8, toBlkMod:70, hp:20, abilities: { hierophany: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  hierophanyRefusedAboveEveryFaceWarlord: {
+    desc: 'Hierophany’s `COSpell.CAS` roll clears the curse where half the unit’s resistance exceeds `FIRSTROLL=RND(10)` (`COSpell.CAS!NOTHIEROPHANY!-8 "IF ( (HRESIST)>(FIRSTROLL) )"`); resistance 20 gives 10, above the top face 9, so no roll lets the curse land and the request is refused (CLAUDE.md, *Rulings*: a curse whose roll no die can pass). Def 8 keeps all 8 and blocks atk 8 at 100% → 0.0, against the 4.0 of hierophanyHalvesDefenseWarlord, this card without the resistance.',
+    version: V_WARLORD,
+    a: { atk:8, hitChance:70, hp:10 },
+    b: { def:8, toBlkMod:70, res:20, hp:20, abilities: { hierophany: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   // FirewallEffect reads the attacker's calculated Teleporting and Merging
   // (`wallOfFireEligible`), and Hierophany's block clears both (ending at UnitCalc.CAS!NOEPIPHANY!).

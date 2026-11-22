@@ -398,8 +398,9 @@ function casterCustomSection(state, version) {
 // Warlord's module creates a roster card's unit as CoM2's does, but its scripts on that path
 // (native/caster/scripts_warlord.c) are ported only in part, so its preparation is not published:
 // it executes no custom card and no click, and only the Normal weapon and armor and the four
-// levels of experience; its overland requests (WARLORD_REQUEST_ROWS), each through `SpellEffect`
-// and its tail's `OLSpell.CAS`, except Apotheosis beside a Chaos Channels outcome
+// levels of experience; its requests (WARLORD_REQUEST_ROWS), each overland one through
+// `SpellEffect` and its tail's `OLSpell.CAS` and each combat one through `CombatSpellEffect` and
+// its tail's `COSpell.CAS`, except Apotheosis beside a Chaos Channels outcome
 // (`unportedTogether`, a request pair the table does not execute together); and of its other
 // controls, the ported rows (WARLORD_PORTED, `control_tables.js`).
 const CASTER_SUPPORT_TABLES = Object.freeze({
@@ -674,7 +675,7 @@ function casterRequestSource(requests) {
   return { request_count: requests.length, requests: [...requests.map(({ request }) => request),
     ...Array.from({ length: CASTER_REQUESTS - requests.length }, () => ({ spell: 0, side: 0,
       beneficial: false, conversion: false, undead_marker: false, animated_earlier: 0, cause: 1,
-      combat: false, drawn: 0 }))] };
+      combat: false, drawn: 0, unit_cast: false }))] };
 }
 
 // The ability or enchantment def (abilityUiDefs, built once) whose control key
@@ -731,7 +732,11 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   natureLink: 'natureLink', tacticalDrill: 'discipline', transmuteEquipment: 'transmuteEquipment',
   divineProtection: 'divineProtection', sanctify: 'sanctify', fieryFury: 'fieryFury',
   insulation: 'insulation', shadowStrike: 'shadowStrike', colossalStrength: 'colossalStrength',
-  venom: 'venom', planewalking: 'planewalking',
+  venom: 'venom', planewalking: 'planewalking', rally: 'rally',
+  beatOfSwiftness: 'beatOfSwiftness', aetherSurge: 'aetherSurge', blazeOfGlory: 'blazeOfGlory',
+  luckyStar: 'luckyStar', flameBladeWarlord: 'flameBlade', disciplineCombat: 'discipline',
+  zeal: 'zeal', berserkWarlord: 'berserk', temporalTwist: 'temporalTwist', soulFlay: 'soulFlay',
+  liability: 'misfortuneAura', rust: 'rust', nausea: 'conjuringPact', hierophany: 'hierophany',
 });
 
 // The enchantment each row marking an outcome of a spell drawn at random stores, which the
@@ -751,17 +756,21 @@ function casterRequestCause(key) {
   return code;
 }
 
-// Each CoM2 curse row's `resistanceRoll` (COM2_REQUESTS) is `CombatSpellEffect`'s: the cast of a
-// spell of `SpellGroup` 13 or 16, or of spell 68 or 89, rolls `ResistanceRoll`
-// ($005CA006..$005CA0EC), except in group 14 ($005CA088..$005CA0AC); every other cast joins the
-// dispatch without one (native/caster/combat_spells.c). Halts when the page loads otherwise.
-for (const row of COM2_REQUESTS.filter(entry => entry.addresses === 'enemy')) {
-  const group = COM2_VARS['@Vars@SpellTable.SpellGroup'][row.spell];
-  const rolls = (group === 13 || group === 16 || row.spell === 68 || row.spell === 89)
-    && group !== 14;
-  if (rolls !== row.resistanceRoll) {
-    throw new Error(`Preparation: the CoM2 curse '${row.key}' states resistanceRoll `
-      + `${row.resistanceRoll}; CombatSpellEffect's cast of spell ${row.spell} rolls ${rolls}.`);
+// Each modern curse row's `resistanceRoll` (COM2_REQUESTS, WARLORD_REQUESTS) is
+// `CombatSpellEffect`'s: the cast of a spell of `SpellGroup` 13 or 16, or of spell 68 or 89, rolls
+// `ResistanceRoll` ($005CA006..$005CA0EC), except in group 14 ($005CA088..$005CA0AC); every other
+// cast joins the dispatch without one (native/caster/combat_spells.c); or, for a Warlord row of
+// WARLORD_SCRIPT_ROLLS, its script's. Halts when the page loads otherwise.
+for (const [name, requests, vars, scriptRolls] of [['CoM2', COM2_REQUESTS, COM2_VARS, []],
+  ['Warlord', WARLORD_REQUESTS, WARLORD_VARS, WARLORD_SCRIPT_ROLLS]]) {
+  for (const row of requests.filter(entry => entry.addresses === 'enemy')) {
+    const group = vars['@Vars@SpellTable.SpellGroup'][row.spell];
+    const rolls = ((group === 13 || group === 16 || row.spell === 68 || row.spell === 89)
+      && group !== 14) || scriptRolls.includes(row.key);
+    if (rolls !== row.resistanceRoll) {
+      throw new Error(`Preparation: the ${name} curse '${row.key}' states resistanceRoll `
+        + `${row.resistanceRoll}; its cast of spell ${row.spell} rolls ${rolls}.`);
+    }
   }
 }
 
@@ -787,7 +796,8 @@ function casterRequest(row, side, value) {
   return { spell: row.spell, side: global === undefined ? CASTER_CARD_UNIT[side] : global,
     beneficial: row.addresses !== 'enemy', conversion: row.conversion,
     undead_marker: row.marker, animated_earlier: way, cause: casterRequestCause(row.key),
-    combat: value === 'combat', drawn: CASTER_DRAWN_OUTCOMES[row.key] || 0 };
+    combat: value === 'combat', drawn: CASTER_DRAWN_OUTCOMES[row.key] || 0,
+    unit_cast: !!row.unitCast };
 }
 
 // The Combat Summoned control and its Lesser Demon sub-control (casterCardSummon).

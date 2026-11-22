@@ -262,7 +262,7 @@ const TEST_TREE = [
       },
       {
         name: 'Hierophany',
-        keys: ['hierophanyHalvesDefenseWarlord', 'hierophanyStripsWeaponImmunityWarlord', 'hierophanyStripsTeleportingWallOfFireWarlord', 'hierophanyStripsMergingWallOfFireWarlord', 'wallOfFireSkipsTeleportingWarlord', 'hierophanyStripsMagicImmunityWarlord', 'hierophanyStripsCastMagicImmunityWarlord', 'hierophanyAdmitsBlackSleepMagicImmuneWarlord', 'hierophanyAdmitsShatterMagicImmuneWarlord', 'hierophanyAdmitsWeaknessMagicImmuneWarlord', 'magicImmunityRefusesWeaknessCastWarlord', 'hierophanyAdmitsWarpAttackMagicImmuneWarlord', 'hierophanyAdmitsMindStormIllusionImmuneWarlord'],
+        keys: ['hierophanyHalvesDefenseWarlord', 'hierophanyRefusedAboveEveryFaceWarlord', 'hierophanyStripsWeaponImmunityWarlord', 'hierophanyStripsTeleportingWallOfFireWarlord', 'hierophanyStripsMergingWallOfFireWarlord', 'wallOfFireSkipsTeleportingWarlord', 'hierophanyStripsMagicImmunityWarlord', 'hierophanyStripsCastMagicImmunityWarlord', 'hierophanyAdmitsBlackSleepMagicImmuneWarlord', 'hierophanyAdmitsShatterMagicImmuneWarlord', 'hierophanyAdmitsWeaknessMagicImmuneWarlord', 'magicImmunityRefusesWeaknessCastWarlord', 'hierophanyAdmitsWarpAttackMagicImmuneWarlord', 'hierophanyAdmitsMindStormIllusionImmuneWarlord'],
       },
       {
         name: 'Hillfort',

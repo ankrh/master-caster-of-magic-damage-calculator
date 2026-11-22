@@ -78,7 +78,10 @@ static void UnitCalc_CAS(CasterEngineState *g,int64_t U){
 // (`SpellEffect`'s common tail, $005C856C): CoM2's hold no statement.
 static void EnterCombat_CAS(CasterEngineState *g){(void)g;}
 static void CombatEndTurn_CAS(CasterEngineState *g,int64_t ACTIVEPLAYER){(void)g;(void)ACTIVEPLAYER;}
-static void CoSpell_CAS(CasterEngineState *g){(void)g;}
+static uint32_t CoSpell_CAS(CasterEngineState *g,int64_t SP,int64_t MAINCASTER,int32_t cause){
+  (void)g;(void)SP;(void)MAINCASTER;(void)cause;
+  return 0;
+}
 static void OLSpell_CAS(CasterEngineState *g,int64_t SP,int64_t W,int32_t cause){
   (void)g;(void)SP;(void)W;(void)cause;
 }

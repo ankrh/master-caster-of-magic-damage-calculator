@@ -27,3 +27,17 @@ Text:
   refused, and Built in a city is refused on a unit whose required building is so forbidden, and on
   a Fantastic, Werewolves or Combat Summoned card. Its Pillar of Faith and Chaos Rift controls also
   state the outcome of the `RND` draw each makes in `CreateUnit.CAS`.
+
+Document: CLAUDE.md
+Section: Purpose and scope (the Warlord paragraph, after "Plague is not offered: only hero equipment grants it.")
+Change: addition
+Text:
+Conjuring Pact is refused on a unit that is Fantastic where its block reads it: there its effect
+is Creature Binding, which only moves the unit to the other side (user, 2026-11-20).
+
+Document: CLAUDE.md
+Section: Rulings (the cast-order Ruling, after "This holds in every version.")
+Change: addition
+Text:
+  A curse makes a resistance roll where its compiled cast or its script rolls one: Warlord's
+  Hierophany, whose `COSpell.CAS` block rolls against the unit's resistance, is of the third group.

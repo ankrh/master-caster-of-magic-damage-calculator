@@ -2073,7 +2073,7 @@ function modernRequestList(name, controls, rows) {
       throw new Error(`Control tables: the ${name} request '${key}' rolls but is no curse.`);
     }
     return Object.freeze({ key, spell, addresses, conversion, resistanceRoll: role === 'roll',
-      marker: role === 'marker', animated: role === 'animated' });
+      marker: role === 'marker', animated: role === 'animated', unitCast: role === 'unit' });
   }));
   for (const row of controls) {
     if (['request', 'globalRequest', 'mutation'].includes(row.kind)
@@ -2102,12 +2102,20 @@ COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
 
 // The Warlord request list, as COM2_REQUESTS (`spells.ini`, `WARLORD_INI`, states each spell):
 // its overland requests, each a spell `IsOverlandSpell` admits (native/caster/spelltargeting.c),
-// cast on the card's own unit.
+// cast on the card's own unit, then its combat requests, each cast in combat only.
 // - The conversions are admitted in their rows' order, the order CLAUDE.md's *Rulings* give
 //   Warlord's in the overland stages: the Chaos Channels outcomes, Spirit Link, Rebuild, Vampirism
 //   and Apotheosis.
-// - The rows that are no conversion benefit the unit's own side, the cast-order Ruling's first
-//   group, in CoM2's order where CoM2 offers the spell, then Warlord's own.
+// - The rows that are no conversion are in the cast-order Ruling's groups (CLAUDE.md, *Rulings*:
+//   within a stage, the requests are assumed cast in three groups): those that benefit the unit's
+//   own side and the globals frame's, then the curses that make no resistance roll, then those that
+//   make one, each in CoM2's order where CoM2 offers the spell, then Warlord's own.
+// - A `unit` row is a spell `spells.ini` marks `Disabled`, cast by an off-card unit of the side it
+//   addresses whose `UNITS.INI` `SpellAbility` is that spell (CLAUDE.md, *Rulings*): Flame Blade
+//   [281] by Combat Engineers, Discipline [271] by the Centurion, Zeal [240] by Inquisitors and
+//   Berserk [280] by Medicinemans (`Reference docs/Warlord control set.md`, D7).
+// - A `roll` row makes a resistance roll: `CombatSpellEffect`'s (WARLORD_SCRIPT_ROLLS names the
+//   one whose roll is its script's instead).
 const WARLORD_REQUEST_ROWS = Object.freeze([
   ['ccDefense', 93, 'own', 'conversion'], ['ccFireBreath', 93, 'own', 'conversion'],
   ['ccFlight', 93, 'own', 'conversion'], ['spiritLink', 344, 'own', 'conversion'],
@@ -2126,7 +2134,29 @@ const WARLORD_REQUEST_ROWS = Object.freeze([
   ['transmuteEquipment', 264, 'own'], ['divineProtection', 278, 'own'], ['sanctify', 138, 'own'],
   ['fieryFury', 86, 'own'], ['insulation', 252, 'own'], ['shadowStrike', 255, 'own'],
   ['colossalStrength', 246, 'own'], ['venom', 244, 'own'], ['planewalking', 265, 'own'],
+  ['prayer', 140, 'own'], ['highPrayer', 151, 'own'], ['blazingMarch', 102, 'own'],
+  ['supremeLight', 152, 'own'], ['breakthrough', 236, 'own'], ['massInvisibility', 74, 'own'],
+  ['exaltation', 148, 'own'], ['rally', 345, 'own'], ['beatOfSwiftness', 254, 'own'],
+  ['aetherSurge', 266, 'own'], ['blazeOfGlory', 253, 'own'], ['luckyStar', 341, 'own'],
+  ['mysticSurge', 94, 'own'],
+  ['flameBladeWarlord', 281, 'own', 'unit'], ['disciplineCombat', 271, 'own', 'unit'],
+  ['zeal', 240, 'own', 'unit'], ['berserkWarlord', 280, 'own', 'unit'],
+  ['darkness', 169, 'global'], ['warpReality', 117, 'global'],
+  ['defenderBlur', 48, 'defenderGlobal'],
+  ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['terror', 181, 'enemy'],
+  ['webbed', 5, 'enemy'], ['weakness', 162, 'enemy'], ['temporalTwist', 273, 'enemy'],
+  ['soulFlay', 268, 'enemy'],
+  ['warpResist', 89, 'enemy', 'roll'], ['warpAttack', 89, 'enemy', 'roll'],
+  ['warpDefense', 89, 'enemy', 'roll'], ['vertigo', 53, 'enemy', 'roll'],
+  ['blackSleep', 165, 'enemy', 'roll'], ['shatter', 272, 'enemy', 'roll'],
+  ['liability', 230, 'enemy', 'roll'], ['rust', 88, 'enemy', 'roll'],
+  ['nausea', 343, 'enemy', 'roll'], ['hierophany', 239, 'enemy', 'roll'],
 ].map(([key, spell, addresses, role = null]) => ({ key, spell, addresses, role })));
+// The Warlord curse whose resistance roll is its script's, not `CombatSpellEffect`'s: Hierophany
+// [239], of group 14, which the compiled cast rolls none for, and whose `COSpell.CAS` block rolls
+// `RND(10)` against the unit's resistance (`COSpell.CAS!NOTPERSUASIVE!`; native/caster/
+// scripts_warlord.c). Each such row is a `roll` row (the cast-order Ruling's third group).
+const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 
 // Warlord's ported rows, by key, each the engine state the translation states from it
 // (`casterTranslateCard`, `casterCreatePreparationContext`, caster_translate.js):
@@ -2176,7 +2206,8 @@ const WARLORD_REQUEST_ROWS = Object.freeze([
 //   - research, Obsolescence Rearmament (384), which only `OverlandEndTurn.CAS`'s pass reads: its
 //     mark states that the pass ran on the unit (CLAUDE.md, *Rulings*), a stage the preparation
 //     runs where the owner has researched it (native/caster/prepare.c);
-//   - request, each row of the request list (WARLORD_REQUEST_ROWS).
+//   - request, each row of the request list (WARLORD_REQUEST_ROWS) on the card, and
+//     globalRequest, each in the globals frame.
 const WARLORD_PORTED = Object.freeze({
   zombieMastery: { kind: 'wizardGlobal', index: 3 },
   outlanderWizard: { kind: 'wizardData', index: 7, value: 1 },
@@ -2248,7 +2279,8 @@ const WARLORD_PORTED = Object.freeze({
   combatCorrupted: { kind: 'global' },
   climate: { kind: 'global' },
   seaMap: { kind: 'global' },
-  ...Object.fromEntries(WARLORD_REQUEST_ROWS.map(({ key }) => [key, { kind: 'request' }])),
+  ...Object.fromEntries(WARLORD_REQUEST_ROWS.map(({ key, addresses }) => [key,
+    { kind: COM2_GLOBAL_ADDRESSES.includes(addresses) ? 'globalRequest' : 'request' }])),
 });
 function warlordControls(rows) {
   const keys = new Set(rows.map(row => row.key));
@@ -2407,6 +2439,15 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
   ],
 }));
 const WARLORD_REQUESTS = modernRequestList('Warlord', WARLORD_CONTROLS, WARLORD_REQUEST_ROWS);
+// The Warlord rows that are no conversion are in non-decreasing cast-order group, as CoM2's are;
+// halts when the page loads otherwise.
+WARLORD_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
+  if (com2RequestCastGroup(row) < group) {
+    throw new Error(`Control tables: the Warlord request '${row.key}' is in cast-order group `
+      + `${com2RequestCastGroup(row)} and follows group ${group}.`);
+  }
+  return com2RequestCastGroup(row);
+}, 0);
 
 const CONTROL_TABLES = Object.freeze({
   [V_MOM_131]: MOM131_CONTROLS,

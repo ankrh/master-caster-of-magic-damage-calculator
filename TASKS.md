@@ -30,7 +30,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 1 | **F465.a.2** | Lord Liberator's inputs, once the user decides how its cross-card reads are stated. Category: faithfulness. |
 | 2 | **F465.d** | Warlord `EnterCombat.CAS`'s hashed outcomes, its siege block and its sneak attack. Category: faithfulness. |
 | 3 | **F465.c** | Warlord `CreateUnit.CAS`'s Chaos' Blessing Chaos Channel. Category: faithfulness. |
-| 4 | **F466.b.1** | Warlord combat requests and `COSpell.CAS`'s non-summon, non-damage blocks. Category: faithfulness. |
+| 4 | **F466.b.1** | Warlord Eye of Heaven, True Light, and the Frozen, Trapped and Buried statements. Category: faithfulness. |
 | 5 | **F466.b.2** | Warlord `COSpell.CAS` combat summons, for Combat Summoned cards. Category: faithfulness. |
 | 6 | **F466.c** | Warlord conversions. Category: faithfulness. |
 | 7 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
@@ -127,16 +127,14 @@ NOT_PORTED where it is reached. Remaining:
 Category: **faithfulness**. The Warlord requests on the shared request path
 (`native/caster/requests.c`), with their script tails. Needs F465.
 
-**F466.b.1 — combat requests.** `COSpell.CAS`'s head counter, 514–747 and 1616–1718: Focus Magic, Revenant, Hierophany, Rust, the Tactical
-Retreat flags and the Raise/Animate Dead recount. Items:
-- Conjuring Pact [343] (`SpellTypeGroup=13`, combat, `EnchantmentID=94`, `Custom=True`,
-  `NonMagic=True`), joined to the base combat flag `UnitCalcPre.CAS!NOBERSERK!`'s block reads (C13.c). The request is
-  refused on a Fantastic unit (user, 2026-11-20, control-set D9).
-- Flame Blade [281], Discipline [271], Zeal [240] and Berserk [280] are `Disabled`; their request
-  is a casting unit's cast (CLAUDE.md *Rulings*, control-set D7), whose admission takes `SpellInvalidConditions`'
-  unit-caster arm, C1b (`Caster binary/F853.2.evidence.md`:707), which the port does not reach yet
-  (`native/caster/spelltargeting.c`:144). With it, F293's fixtures for Flame Blade [281]: its
-  group-15 refusal of a permanently Fantastic target and the admitted sibling.
+**F466.b.1 — combat requests.** The combat controls still unported (`WARLORD_REQUEST_ROWS`,
+`Calculator/control_tables.js`, holds the rest):
+- Eye of Heaven [279] and True Light [270], own-side combat globals whose blocks also read the
+  opponent's slot (`HASCOMBATGLOBAL(W,…,2)`: `UnitCalc.CAS!IMMUNETOROT!` onward, and
+  `UnitCalcPre.CAS!NOUPLIFTSPEECH!` to `!NOTRUELIGHT!`), the other card's control. Needs the user's
+  decision how the other card's mark reaches this card's preparation.
+- The Frozen, Trapped and Buried statements (CLAUDE.md, *Rulings*: the Warlord Frozen control;
+  control-set D8).
 
 **F466.b.2 — combat summons.** `COSpell.CAS` 1–513: the combat summons, Budding, Earth Elemental
 and Air Support Doctrine, which `CombatSummonUnit` (`$005CC3C9`) runs for a Combat Summoned card.
