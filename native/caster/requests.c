@@ -111,7 +111,7 @@ static int64_t stated_draw_refusal(CasterEngineState *g,const CasterRequest *rq,
 // *Rulings*). Returns 0 where the effect ran, else the address of the refusal that skipped it.
 static int64_t combat_effect(CasterEngineState *g,int64_t sp,int32_t cause,int64_t drawn,
                              int offcard){
-  InitializeCombatSpellcasting(g,sp,offcard,cause);
+  InitializeCombatSpellcasting(g,sp,offcard?OFFCARD_UNSTATED_TYPE:0,cause);
   return CombatSpellEffect(g,sp,cause,drawn,offcard);
 }
 
@@ -154,11 +154,13 @@ static int64_t placement_square(CasterEngineState *g,int64_t sp,int64_t w){
 // side's cast of the spell `in->summon`, the human's combat cast, judged for its caster as a
 // request is: `SpellInvalidConditions`, then `ValidCombatSpellTarget` on the square it targets
 // (placement_square); then `InitializeCombatSpellcasting`, which makes the summon
-// (F856.5.evidence.md). Its caster is the card's side's player, or for the Lesser Demon control
-// that player's off-card Demon Lord (CombatSummonUnit). Where the screens admit no square, the
-// summon cannot be cast (CLAUDE.md, *Rulings*: a summon the combat spellbook refuses on every
-// square of its side is an invalid matchup): the unit is not made, and `summon_site` names the
-// last refusal. Returns whether the summon made the unit.
+// (F856.5.evidence.md). Its caster is the card's side's player, or the off-card unit of that
+// player whose type `summon_caster` states: a Demon Lord for the Lesser Demon control, or in
+// Warlord a Mechaniacs unit for Construct Catapult (CLAUDE.md, *Rulings*), whose admission is that
+// unit's cast, its mana test (C1b) taken as passing, as run_combat_request's of a `Disabled` spell
+// is. Where the screens admit no square, the summon cannot be cast (CLAUDE.md, *Rulings*: a summon
+// the combat spellbook refuses on every square of its side is an invalid matchup): the unit is not
+// made, and `summon_site` names the last refusal. Returns whether the summon made the unit.
 static int combat_summon(CasterEngineState *g,const CasterPreparation *in){
   const int64_t sp=in->summon,w=in->card;
   PUT_STATED(&g->Vars,Caster,w,CAUSE_CONVENTION,"convention:a summon's caster is its side's player");
@@ -179,7 +181,7 @@ static int combat_summon(CasterEngineState *g,const CasterPreparation *in){
   g->placement_kind=0;
 #endif
   if(g->summon_site)return 0;
-  InitializeCombatSpellcasting(g,sp,in->lesser_demon,CAUSE_COMBAT_SUMMON);
+  InitializeCombatSpellcasting(g,sp,in->summon_caster,CAUSE_COMBAT_SUMMON);
   return 1;
 }
 

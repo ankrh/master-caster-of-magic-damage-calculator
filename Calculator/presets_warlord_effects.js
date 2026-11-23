@@ -1512,4 +1512,13 @@ definePresets({
     b: { abilities: { tactician: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
+  catapultSummonedOnSeaRefusedWarlord: {
+    desc: 'A Catapult made by Construct Catapult [260], a `Disabled` summon cast by an off-card Mechaniacs unit of its side (CLAUDE.md, *Rulings*), whose card states a Sea Combat square: the placement arm of `ValidCombatSpellTarget` refuses the summon on terrain 2 (`$0053CAAC`, F856.2.evidence.md) on every square of its side, and the matchup is invalid: 0 to both sides. On a Grass square the summon is admitted, and its records agree with the Caster.exe preparation oracle (tools/caster_records_compare.js), on either card, inside a city and outside one.',
+    version: V_WARLORD,
+    aUnitName: 'Catapult',
+    a: { abilities: { combatSummoned: true, combatSquare: '2' } },
+    bUnitName: 'Barbarian Spearmen',
+    b: { abilities: { tactician: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
 });

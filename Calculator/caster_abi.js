@@ -505,7 +505,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   it;
 // - summon: the spell whose combat cast created the card's unit, a Combat Summoned card's
 //   (CLAUDE.md, *Rulings*), whose `summonedunit` is row `type`; 0 where no summon made it; and
-//   lesser_demon: whether a Demon Lord cast it, the card's Lesser Demon control;
+//   summon_caster: the type of the off-card unit of the card's side that cast it, which no record
+//   holds, 0 where the side's wizard cast it: the Demon Lord's for the card's Lesser Demon control,
+//   and in Warlord the Mechaniacs' for Construct Catapult (CLAUDE.md, *Rulings*);
 // - water: whether the combat square is water: in CoM2 where no city is stated and either card
 //   has Sailing, in Warlord where the stated Combat tile terrain is a water type (CLAUDE.md,
 //   *Rulings*);
@@ -667,7 +669,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('damage', 'int16', { min: 0, max: 0x7FFF }),
     flag('section'), nativeStructMember('units_ini', section, "the card's UNITS.INI section"),
     flag('werewolf'), flag('water'),
-    at('summon', 'int16', { min: 0, max: 400 }), flag('lesser_demon'),
+    at('summon', 'int16', { min: 0, max: 400 }),
+    at('summon_caster', 'int16', { min: 0, max: 400 }),
     flag('city'), at('city_race', 'int8'), at('city_owner', 'int8'),
     at('city_plane', 'int8', { min: 1, max: 2 }), at('city_x', 'int16', { min: 1, max: 200 }),
     at('city_y', 'int16', { min: 1, max: 200 }),

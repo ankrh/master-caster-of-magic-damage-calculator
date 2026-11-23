@@ -548,7 +548,11 @@ function spearmenRow() {
 // 0 whose `CastingLocation` the combat spellbook offers (`COMBAT_LOCATIONS`) and whose
 // `SummonedUnit` is the card's roster type; none on a custom card or a type no summon makes, where
 // the control has no effect. The Lesser Demon control states the summon on a roster Demon, and has
-// no effect on any other card.
+// no effect on any other card. A `Disabled` summon (Warlord's Construct Catapult) is cast by an
+// off-card unit of the side (the project CLAUDE.md's Ruling), which the spec holds no record for:
+// the oracle casts it as the side's wizard, since the reads that tell the two apart, the unit's
+// mana test (C1b), taken as passing by the Ruling, and `CombatSummonUnit`'s Demon Lord test, which
+// a Mechaniacs caster fails as a wizard does, decide nothing.
 function summonOf(card, roster) {
   const type = card.identity.templateId;
   const lesserDemon = roster && type === LESSER_DEMON_TYPE && marked(card.abilities.lesserDemon);

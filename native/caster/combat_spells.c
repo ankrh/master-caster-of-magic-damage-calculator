@@ -292,15 +292,21 @@ static uint32_t CallCombatSpellEffectScript(CasterEngineState *g,int64_t sp,int3
   return CoSpell_CAS(g,sp,MainCaster(g),cause);
 }
 
+// The off-card casting unit of a request whose type the translation does not state
+// (InitializeCombatSpellcasting).
+#define OFFCARD_UNSTATED_TYPE (-1)
+
 // `@Spells@CombatSummonUnit(sp, w)` ($005CBEE0..$005CC3E3, Spells.CombatSummonUnit.pas): the unit
 // the summon `sp` creates for the player `w` on the square `SpellTargetX`, `SpellTargetY`. Its
 // `CombatSummoningHappened` and `CombatSummonedUnitID` stores ($005CC1EE, $005CC202), which start
 // the summon's animation and name its unit to the screen (F459.10d.evidence.md), are not made, nor
-// is its name store ($005CC357), a string no record holds. `demonlord`: the casting unit is a Demon
-// Lord, the card's Lesser Demon control. That unit is an off-card unit of `w`'s, which no record
-// holds (CLAUDE.md, *Rulings*: the Lesser Demon control states that a Demon Lord's Summon Demon
-// made the unit), so the control states the test of `UnitCaster` and its type ($005CC204..$005CC241).
-static void CombatSummonUnit(CasterEngineState *g,int64_t sp,int64_t w,int demonlord){
+// is its name store ($005CC357), a string no record holds. `offcard`: the type of the casting
+// unit, an off-card unit of `w`'s, which no record holds, or 0 where a wizard casts the summon
+// (InitializeCombatSpellcasting): a Demon Lord for the card's Lesser Demon control, and in Warlord a
+// Mechaniacs unit for Construct Catapult (CLAUDE.md, *Rulings*), so the translation states
+// `UnitCaster`'s type for the test of it ($005CC204..$005CC241).
+#define DEMON_LORD_UNIT_TYPE 0xAD  // inferred_DemonLordUnitType, Spells.CombatSummonUnit.pas
+static void CombatSummonUnit(CasterEngineState *g,int64_t sp,int64_t w,int64_t offcard){
   ROUTINE();
   const int64_t i=SpellIDToSummon(sp);                          // $005CBEF1
   NewUnit(g,i,w,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY);  // $005CBF17
@@ -322,7 +328,9 @@ static void CombatSummonUnit(CasterEngineState *g,int64_t sp,int64_t w,int demon
   PUT(b,combatmovesleft,c->combatmaxmoves,CAUSE_COMBAT_SUMMON,0x005CC19A);
   PUT(b,AIstayBehindWalls,0,CAUSE_COMBAT_SUMMON,0x005CC1CE);
   PUT(&g->Vars,SpellTargetUnit,n,CAUSE_COMBAT_SUMMON,0x005CC1E7);
-  if(demonlord){                                                // $005CC204..$005CC241
+  if(offcard==OFFCARD_UNSTATED_TYPE)
+    HALT("CombatSummonUnit: the casting unit's type is not stated.");
+  if(offcard>0&&offcard==DEMON_LORD_UNIT_TYPE){                 // $005CC204..$005CC241
     PUT(c,maxmp,0,CAUSE_LESSER_DEMON,0x005CC273);
     PUT(b,mp,0,CAUSE_LESSER_DEMON,0x005CC2A9);
     PUT(c,mp,0,CAUSE_LESSER_DEMON,0x005CC2DF);
@@ -419,13 +427,14 @@ static int64_t smallint_checked(int64_t value,const char *bound){
 // `mp` and moves, which no record holds. The counter tests ($005CCA72..$005CD057) are taken as
 // failing (CLAUDE.md, *Rulings*: a marked effect states that its cast landed; *Deliberate
 // deviations*: a spell ward's counter of combat spells is not modelled), so its False exits are
-// not reached. `offcard`: the caster is an off-card unit of `Vars.Caster`'s player, which no record
-// holds: a Demon Lord for a summon (CombatSummonUnit), or the unit casting a Warlord `Disabled`
-// spell (CLAUDE.md, *Rulings*), so `Caster` is no wizard's: `MainCaster`, its owner, is the player
-// `Vars.Caster` states. `cause` names the stores of the Raise Dead and Animate Dead cases. Their
+// not reached. `offcard`, nonzero where the caster is an off-card unit of `Vars.Caster`'s player,
+// which no record holds: the casting unit's type, which CombatSummonUnit reads, for a summon's
+// (a Demon Lord's, or a Warlord Mechaniacs' Construct Catapult), or OFFCARD_UNSTATED_TYPE for a
+// unit casting any other Warlord `Disabled` spell (CLAUDE.md, *Rulings*), whose type no ported read
+// takes; `Caster` is then no wizard's: `MainCaster`, its owner, is the player `Vars.Caster` states. `cause` names the stores of the Raise Dead and Animate Dead cases. Their
 // `CombatSummonedUnitID` stores ($005CD361, $005CD541), which name the unit to the screen
 // (F459.10d.evidence.md, A16), are not made.
-static void InitializeCombatSpellcasting(CasterEngineState *g,int64_t sp,int offcard,
+static void InitializeCombatSpellcasting(CasterEngineState *g,int64_t sp,int64_t offcard,
                                          int32_t cause){
   ROUTINE();
   if(!offcard&&g->Vars.Caster==0)                              // $005CC4AA
