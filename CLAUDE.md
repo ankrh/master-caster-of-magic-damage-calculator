@@ -340,6 +340,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   (`UnitCalc.CAS~"IF (COMBATTURN>0) THEN { GOTO"` up to `UnitCalc.CAS!NOTFIRSTTURN!`) runs once on
   every participant, and its persistent stores, such as a lifted ship's drop, stand at the click.
   The stated city is no wizard's fortress (`EnterCombat.CAS~"(ISFORTRESS(C))"`).
+- In Warlord no Plague random event is active: `EVENTTURN(EvPlague)` reads 0
+  (`Reference docs/Caster binary/F934.evidence.md`), so `EnterCombat.CAS`'s siege test of it is
+  false. Its outcome, the combat global `CGPLAGUE`, is the one the city's Pestilence enchantment
+  stores in the same test, which the globals state (user, 2026-11-23).
 - Doom Mastery is absent: an engine or script test of whether a wizard has it is taken as false.
 - In Warlord each card's side is a wizard or the neutral player, player 15, and two neutral sides
   are an invalid matchup (user, 2026-11-21). A side is neutral exactly when its card marks a
@@ -707,8 +711,8 @@ unit takes part in the combat is `InitIncombatStatus`'s own test.
   or not.
   CoM2 and Warlord are the same, for the 4x4 `Insidewalls` names (`Reference docs/Caster binary/F459.6.evidence.md`).
   In Warlord a unit stands on a square of its card's City position at every recalculation after
-  `CombatUnitStartingPosition` places it, as if the moves that brought it there were made before
-  them.
+  `CombatUnitStartingPosition`, or a combat summon or a return, places it, as if the moves that
+  brought it there were made before them.
 
 ## Deliberate deviations
 
