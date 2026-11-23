@@ -172,6 +172,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   `SpellAbility` is that spell (user, 2026-11-20). Its admission is that unit's cast:
   `SpellInvalidConditions` with the unit as `@Castercore@Caster`, its mana test (C1b,
   `$00659124..$0065914A`) taken as passing, then the target screen.
+  A Combat Summoned card whose unit Construct Catapult [260] creates states that summon cast, in
+  the same way, by an off-card Mechaniacs unit (type 357) of its side (user, 2026-11-23).
 - Marked effects are admitted in stages. A conversion is an effect that can change whether
   another request is admitted (MoM 1.31: Chaos Channels, Black Channels, Lycanthropy, Zombie
   Mastery and the game's other undead conversions; CoM 1: Chaos Channels, Lycanthropy, Zombie
@@ -724,6 +726,11 @@ named as one when it is proposed, and listed here.
 - **Only total Damage Taken is a starting-state input.** Irrecoverable/Irreversible Damage, Undeath Damage and Bonus HP/Extra Hits are exact internal state but are not exposed on the card or matrix, which start from Regular damage with zero bonus and no explicit override. A request can still write them before the click, as CoM 1's Exaltation writes Bonus HP.
 - **Wall Crusher is not applied to the city-wall defense bonus.** In CoM2 and Warlord a Wall-Crusher attacker calls `CrushWall` before its own attack resolves, so an intact segment's +3 becomes +1 within the same click. The calculator does not model that transition.
 - **Rust's two resistance rolls are represented as a single control despite being two independent conditions in the binary.**
+- **Warlord's Rust is its compiled curse alone.** A Rust request states that the compiled curse landed
+  and stored `EncRust`, which `UnitCalc.CAS`'s Rust block reads: −3 attack, no thrown attack, no Large
+  Shield, and −3 ranged for a ranged type below 30. `COSpell.CAS`'s second roll, which clears magic
+  weapons and armour enchantments (`COSpell.CAS!NOTHIEROPHANY!` onward), is not run; a weapon or
+  enchantment it would have cleared is stated by leaving its own control unmarked (user, 2026-11-23).
 - **A spell ward's counter of combat spells is not modelled.** CoM 1's, CoM2's and Warlord's Spell
   Ward apply only their stat penalties to units of the warded realm; MoM 1.31's
   and CP 1.60's Spell Ward has no stat effect and is not offered. No cast is
