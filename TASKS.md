@@ -31,7 +31,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 2 | **F465.d** | Warlord `EnterCombat.CAS`'s hashed outcomes. Category: faithfulness. |
 | 3 | **F465.c** | Warlord `CreateUnit.CAS`'s Chaos' Blessing Chaos Channel. Category: faithfulness. |
 | 4 | **F466.b.1** | Warlord Frozen, Trapped and Buried statements. Category: faithfulness. |
-| 5 | **F466.b.2** | Warlord Budding, Construct Catapult and Air Support Doctrine summons, once the user decides their casters' inputs. Category: faithfulness. |
+| 5 | **F466.b.2** | Warlord Construct Catapult and Air Support Doctrine summons, once the user decides their casters' inputs. Category: faithfulness. |
 | 6 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
 | 7 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
 | 8 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
@@ -129,14 +129,12 @@ Category: **faithfulness**. The Warlord requests on the shared request path
   control-set D8).
 
 **F466.b.2 — combat summons.** The summons `unportedSummons` holds unsupported
-(`CASTER_SUPPORT_TABLES`, `Calculator/caster_translate.js`); each needs a user decision first:
-- Budding [286]–[289] and Construct Catapult [260] are `Disabled`, cast by a unit's spell charges
-  (`UNITS.INI` `Spellability`, `Spellcharges=1`; `Caster := -999999 - u`,
-  `Caster binary/F853.evidence.md`). Whether the `Disabled` Ruling's unit cast covers a summon,
-  and with which caster arm. Budding's charge branch
-  (`COSpell.CAS!NOTBUDDING!-91 "OU=ABS(Caster+999999);"` onward) copies the casting unit's state
-  and damage, an off-card unit no card states; its other branch draws a Chaos Channels outcome
-  (`PANDORA=RND(3)`).
+(`CASTER_SUPPORT_TABLES`, `Calculator/caster_translate.js`). Budding [286]–[289] stays unsupported
+by the user's decision (2026-11-23), with its refusal reason saying so; the open items each need a
+user decision first:
+- Construct Catapult [260] is `Disabled`, cast by a unit's spell charges (`UNITS.INI`
+  `Spellability`, `Spellcharges=1`; `Caster := -999999 - u`, `Caster binary/F853.evidence.md`).
+  Whether the `Disabled` Ruling's unit cast covers a summon, and with which caster arm.
 - Air Support Doctrine [380] (`COSpell.CAS!NOTEARTHELEMENTAL!` to `!NOBEAMCANNON!`) reads the
   caster's fortress city (`HQ`), every city it owns (Strategic Logistic, `BUILDINGSOWNED`,
   `OREINRANGE`, F344), Pillar of Faith's `RND(5)` and `APPLYCHAOSCHANNEL`: how a summoned card

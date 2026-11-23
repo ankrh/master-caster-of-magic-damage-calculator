@@ -404,7 +404,8 @@ function casterCustomSection(state, version) {
 // `SpellEffect` and its tail's `OLSpell.CAS` and each combat one through `CombatSpellEffect` and
 // its tail's `COSpell.CAS`, the returns through `InitializeCombatSpellcasting`, and the Undead
 // marker and Animated earlier as their stages; its Combat Summoned
-// and Lesser Demon controls, but for the summons `unportedSummons` names; and of its other
+// and Lesser Demon controls, but for the summons `unportedSummons` names (Budding among them,
+// left unsupported by the user's decision, 2026-11-23); and of its other
 // controls, the ported rows (WARLORD_PORTED, `control_tables.js`).
 const CASTER_SUPPORT_TABLES = Object.freeze({
   'com2_1.05.11': Object.freeze({
@@ -439,10 +440,8 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
     combatSummoned: true,
     unportedSummons: Object.freeze({
       260: "Construct Catapult, cast by a unit's ability, is not ported for this version yet",
-      286: "Budding, cast by a unit's ability, is not ported for this version yet",
-      287: "Budding, cast by a unit's ability, is not ported for this version yet",
-      288: "Budding, cast by a unit's ability, is not ported for this version yet",
-      289: "Budding, cast by a unit's ability, is not ported for this version yet",
+      ...Object.fromEntries([286, 287, 288, 289].map(spell => [spell, "Budding, cast by a "
+        + "unit's ability, is left unsupported in this version by the user's decision"])),
       380: "Air Support Doctrine's summon is not ported for this version yet",
     }),
     click: false,

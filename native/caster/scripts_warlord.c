@@ -4060,34 +4060,16 @@ NOTPERSUASIVE:
   }
 NOTHIEROPHANY:
   // COSpell.CAS!NOTHIEROPHANY!
-  // Rust: where its roll exceeds the unit's resistance less 3 (with Fate Mastery, either face), the
-  // base magic weapons, the three weapon materials, Transmute Equipment, Resist Elements, Elemental
-  // Armor, Flame Blade and Guardian Wind are cleared. The four statements without `;` store as
-  // written (F932.evidence.md: a missing `;` is harmless). Where no face lets the roll strip them,
-  // the cast's own store, combat-layer `EncRust`, stays in effect, as the Rust block reads it
-  // (`UnitCalc.CAS!NOTCITY!+11 "(GETENCHANTMENTFLAG(U,EncRust,0)=0)"`): the curse landed on its
-  // compiled roll, and no refusal is named.
+  // Rust: its block (`COSpell.CAS!NOTHIEROPHANY!+5 "FIRSTROLL=RND(10);"` to its closing `}`), whose
+  // roll against the unit's resistance less 3 clears the base magic weapons, the three weapon
+  // materials, Transmute Equipment, Resist Elements, Elemental Armor, Flame Blade and Guardian
+  // Wind, is not executed: a stripped weapon or enchantment is stated by its own control left
+  // unmarked (user, 2026-11-23). The cast goes on to the block's closing `GOTO "ENDOFCOSPELL"`.
+  // Its compiled store, combat-layer `EncRust`, which the Rust block of `UnitCalc.CAS` reads
+  // (`UnitCalc.CAS!NOTCITY!+11 "(GETENCHANTMENTFLAG(U,EncRust,0)=0)"`), stays: the curse landed on
+  // its compiled roll.
   if(IF_TRUE(script_ne(SP,N(CAS_SRUST))))goto NOTRUST;
-  {
-    const ScriptNum FIRSTROLL=cospell_landed_draw(10);
-    const ScriptNum SECONDROLL=cospell_landed_draw(10);
-    const ScriptNum HRESIST=script_sub(GS(TU,CAS_SRESIST,0),N(3));
-    if(IF_TRUE(script_OR(script_lt(HRESIST,FIRSTROLL),
-         script_AND(N(script_HASGLOBAL(g,ARG(W),CAS_GEFATEMASTERY)),
-                    script_lt(HRESIST,SECONDROLL))))){
-      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCMAGIC,1,0,cause);
-      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCMITHRIL,1,0,cause);
-      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCADAMANT,1,0,cause);
-      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCORIHALCON,1,0,cause);
-      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCTRANSMUTEEQUIPMENT,1,0,cause);
-      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCRESISTELEMENTS,1,0,cause);
-      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCELEMENTALARMOR,1,0,cause);
-      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCFLAMEBLADE,1,0,cause);
-      Run_SETENCHANTMENTFLAG(g,TU,CAS_ENCGUARDIANWIND,1,0,cause);
-      goto ENDOFCOSPELL;
-    }
-    goto ENDOFCOSPELL;
-  }
+  goto ENDOFCOSPELL;
 NOTRUST:
   // COSpell.CAS!NOTRUST!
   CO_GATE(CAS_SFAIRYDUST,NOTFAIRYDUST,"Fairy Dust")

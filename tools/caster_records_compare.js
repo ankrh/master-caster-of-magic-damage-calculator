@@ -185,15 +185,18 @@ const VERSION_DATA = {
 // hero part and the span a hero in the combat enters, whose `IF` line the cut keeps for its jump
 // past the span; `UnitCalc.CAS`, likewise without its hero part and the span a hero in the combat
 // enters; and `EnterCombat.CAS`, `CombatEndTurn.CAS`, `CreateUnit.CAS`, which only a city build
-// runs, `OLSpell.CAS`, which only an overland request runs, and `COSpell.CAS` and
-// `SpellMysticSurge.CAS`, which only a combat request runs, whole (native/caster/scripts_warlord.c;
-// a `COSpell.CAS` block no request reaches halts in the port). A row that ports labels states them
-// here.
+// runs, `OLSpell.CAS`, which only an overland request runs, and `COSpell.CAS`, but for Rust's
+// block, and `SpellMysticSurge.CAS`, which only a combat request runs, whole
+// (native/caster/scripts_warlord.c; a `COSpell.CAS` block no request reaches halts in the port).
+// A row that ports labels states them here.
 // `OverlandEndTurn.CAS` keeps the head's `LOGISTIC` lines, the unit loop with its owner test, and
 // the Obsolescence Rearmament pass (`OverlandEndTurn.CAS!SKIPCHAOSEMBRACE!+8 "IF (SPELLSTATE(W,STObsolescenceRearmamen"`
 // to `OverlandEndTurn.CAS!NOTBELONGTOTURNOWNER!`).
 const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': { keep: [[1, 81], [829, 1385], [1475, 1915]] },
   'UnitCalc.CAS': { keep: [[1, 108], [157, 364], [438, 1659]] },
+  // Rust's block, lines 729 to 745 (`COSpell.CAS!NOTHIEROPHANY!+5 "FIRSTROLL=RND(10);"` to its
+  // closing `}`), is cut: the port does not execute it (user, 2026-11-23; CoSpell_CAS).
+  'COSpell.CAS': { keep: [[1, 728], [746, 1718]] },
   'OverlandEndTurn.CAS': { keep: [[60, 64], [99, 115], [334, 334], [384, 384], [389, 676],
     [678, 678]] } };
 // A summoned card's spec holds no live unit on the combat tile at combat entry: its unit is made
@@ -313,13 +316,13 @@ const DIFFICULTY = 1;
 // `SpellMysticSurge.CAS` draws `R=RND(33)+1`, which grants nothing for R 32 (face 31), then the
 // `RND(2)` of `(R=4) %AND (RND(2)=1)`, which the interpreter draws whatever R is (face 0), then
 // ends its loop on `RND(100)>=70` (face 70): the outcome in which every draw is a no-op (the
-// project CLAUDE.md's deviation on modern Mystic Surge's draws). Warlord's Hierophany and Rust
-// draw `RND(10)` twice in `COSpell.CAS` (`COSpell.CAS!NOTPERSUASIVE!`, `COSpell.CAS!NOTHIEROPHANY!`):
-// face 9 on each, the face that lets the curse land wherever any does (the Ruling that a curse
-// landed). Warlord's `SpellMysticSurge.CAS` draws `R=RND(46)+1`, which grants nothing for R 46
+// project CLAUDE.md's deviation on modern Mystic Surge's draws). Warlord's Hierophany draws
+// `RND(10)` twice in `COSpell.CAS` (`COSpell.CAS!NOTPERSUASIVE!`): face 9 on each, the face that
+// lets the curse land wherever any does (the Ruling that a curse landed); Rust's block, which
+// draws likewise, is cut (WARLORD_PORTED_SCRIPTS). Warlord's `SpellMysticSurge.CAS` draws `R=RND(46)+1`, which grants nothing for R 46
 // (face 45), then ends its loop on `RND(100)>=77` (face 77).
 const DRAW_FACES = { ccDefense: [0], ccFlight: [1], ccFireBreath: [2], warpAttack: [0],
-  warpDefense: [1], warpResist: [2], mysticSurge: [31, 0, 70], hierophany: [9, 9], rust: [9, 9] };
+  warpDefense: [1], warpResist: [2], mysticSurge: [31, 0, 70], hierophany: [9, 9] };
 const WARLORD_DRAW_FACES = { ...DRAW_FACES, mysticSurge: [45, 77] };
 const COMBAT_GLOBAL_GROUP = 10;
 const OVERLAND_LOCATIONS = 8;
