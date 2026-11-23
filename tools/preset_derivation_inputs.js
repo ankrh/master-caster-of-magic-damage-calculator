@@ -88,7 +88,7 @@ const UNSTATEABLE_FIELDS = {};
 // same value in every case. Two
 // observed values per field is necessary and not sufficient — what the comparison needs is that no
 // two fields carry the same vector of values.
-const SYNTHETIC_VARIANTS = 9;
+const SYNTHETIC_VARIANTS = 10;
 
 const ABILITY_VALUE_SOURCE = `function syntheticAbilityValue(def, version, index, side, variant) {
   // Each (def, side) pair gets its own binary code, one bit per variant fixture, so that no two
@@ -98,10 +98,10 @@ const ABILITY_VALUE_SOURCE = `function syntheticAbilityValue(def, version, index
   // only free to move in the version that offers it — with two fixtures per version, the
   // Warlord-only rows would collide in pairs.
   //
-  // The code is 2 * index + side + 1, which is 1..422 for this build's defs. Never zero, so every
-  // row is stated somewhere; always below 511, so every row is also cleared somewhere; and
-  // injective in (index, side), so two rows can only share a vector if a *version gate* clears
-  // both everywhere they differ. \${SYNTHETIC_VARIANTS} variants is what makes 422 codes fit.
+  // The code is 2 * index + side + 1. Never zero, so every row is stated somewhere; below
+  // 2^\${SYNTHETIC_VARIANTS} - 1, which syntheticFixtures checks, so every row is also cleared
+  // somewhere; and injective in (index, side), so two rows can only share a vector if a *version
+  // gate* clears both everywhere they differ.
   const code = 2 * index + side + 1;
   const bit = (code >>> variant) & 1;
   const type = controlType(def, version);
@@ -136,6 +136,10 @@ function syntheticFixtures(context, selectedVersions = null) {
     rtbType: fieldValues(cardField('rtbType')),
     modernRangedType: fieldValues(cardField('rangedType')),
     nodeAura: fieldValues(globalField('nodeAura')),
+    combatTerrain: fieldValues(globalField('combatTerrain')),
+    combatMineral: fieldValues(globalField('combatMineral')),
+    climate: fieldValues(globalField('climate')),
+    cityRace: fieldValues(globalField('cityRace')),
   })`);
   return runInContext(context, `((vocabularies, variantCount, selectedVersions) => {
     ${ABILITY_VALUE_SOURCE}
@@ -234,6 +238,16 @@ function syntheticFixtures(context, selectedVersions = null) {
           blazingEyes: variant % 3,
           rangedCheck: true,
           rangedDist: 1 + (variant % 5),
+          // Warlord's terrain and combat-city globals, each on its own rotation.
+          combatTerrain: other(vocabularies.combatTerrain, variant),
+          combatMineral: other(vocabularies.combatMineral, variant + 2),
+          climate: other(vocabularies.climate, variant + 1),
+          cityRace: other(vocabularies.cityRace, variant + 3),
+          cityUnrest: (variant % 3) - 1,
+          combatCorrupted: variant % 3 === 2,
+          seaMap: variant % 4 === 1,
+          gospelOfEvangelism: variant % 3 === 0,
+          pestilence: variant % 4 === 2,
           a: side(0),
           b: side(1),
         };
