@@ -409,9 +409,14 @@ function casterPreparedStatView(prepared) {
     dmg: base.Totaldamage, modifierTraces: prepared.modifierTraces };
 }
 
-// Both cards' prepared stat views (casterPreparedStatView), or why either card is not prepared.
+// Both cards' prepared stat views (casterPreparedStatView), or why either card is not prepared,
+// or, where both are, the invalid matchup their fixed settings state (`context.invalid`,
+// casterCreatePreparationContext), which refuses the matchup alone.
 function casterPreparedStats({ a, b }) {
   if (!a.supported || !b.supported) return { supported: false, ...preparationReasons([a, b]) };
+  if (a.context.invalid.length) {
+    return { supported: false, unsupported: [], invalid: a.context.invalid };
+  }
   return { supported: true, a: casterPreparedStatView(a), b: casterPreparedStatView(b) };
 }
 
@@ -552,12 +557,15 @@ const CASTER_MATRIX_CELL_AT = Object.freeze(Object.fromEntries(
 // deadline or at memory, the same plan is sampled ENGINE_MATRIX_SAMPLES times from the cell's seed
 // and the means taken over the sampled bank. A halt ends the call in the cell it halted in, which
 // is that cell's error, and the batch resumes after it.
-// The cells are read once the batch has run (casterMatrixCellOutcome).
+// The cells are read once the batch has run (casterMatrixCellOutcome). Under an invalid matchup
+// the fixed settings state (`context.invalid`), every cell is that invalid matchup, and no click
+// is made.
 function casterNativeMatrixCells(wasm, matrix, pairs, context, { isRanged, exactTimeoutMs }) {
   const { globals } = context;
   if (!!globals.rangedCheck !== isRanged) {
     throw new Error('Caster matrix: the globals state another kind of attack than the matrix.');
   }
+  if (context.invalid.length) return pairs.map(() => ({ invalid: context.invalid }));
   const { MATRIX_BATCH_CAP } = CASTER_NATIVE_MATRIX_INDEX;
   const at = CASTER_MATRIX_CELL_AT;
   const words = CASTER_NATIVE_MATRIX_CELL.size / 4;

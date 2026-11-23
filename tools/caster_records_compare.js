@@ -153,7 +153,9 @@
 // Skipped, each with its reason: a hero; a received aura on a summoned unit; more than one combat
 // summon making a unit type; in Warlord an Earth Elemental summon square other than the card's
 // Combat square; and a request whose spell `spells.ini` states no `CastingLocation`. A fixture the port does not prepare is pending, with its reasons; one whose
-// unit the port states an invalid matchup is skipped with it.
+// unit the port states an invalid matchup, or whose fixed settings state one (a Warlord city on a
+// water tile, where the mapping's City position square would be stated for a unit that takes no
+// part), is skipped with it.
 //
 // Usage: node tools/caster_records_compare.js [--version com2_1.05.11|com2_warlord_1.5.12.9]
 //          [fixtureName ...] [--bare unitName ...] [--all] [--json]
@@ -1056,6 +1058,7 @@ function compareFixtures(realm, names, bare = []) {
     const unsupported = [...new Set([prepared.a, prepared.b].flatMap(p => p.unsupported || []))];
     if (unsupported.length) { pending.push({ name, reasons: unsupported }); continue; }
     const invalid = [prepared.a, prepared.b].flatMap(p => p.invalid || []);
+    if (!invalid.length) invalid.push(...prepared.a.context.invalid);
     if (invalid.length) { skip(`invalid matchup: ${invalid.map(x => x.reason || JSON.stringify(x)).join('; ')}`, name); continue; }
     const made = ['a', 'b'].map(side => specOf(state, side));
     const bad = made.find(m => m.skip);

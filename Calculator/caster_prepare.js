@@ -121,12 +121,12 @@ function casterPreparationInvalid({ summonSite, terrainRefusal, dead }, side, da
 // The preparation input of the card `state` on `side` under `context` and the module run of it
 // (casterNativeRun, with `options`), as `{ input, run }`; or, where the card is not prepared,
 // `{ unsupported }`: the input's unsupported reasons, or a support gap the module reaches
-// (combatSupportGap), after its side; or `{ invalid }`, the invalid matchup the fixed settings
-// state (`context.invalid`, casterCreatePreparationContext), under which no card is prepared.
+// (combatSupportGap), after its side. An invalid matchup the fixed settings state
+// (`context.invalid`, casterCreatePreparationContext) does not stop the preparation: it refuses
+// only the matchup (casterPreparedStats, casterNativeMatrixLoad; CLAUDE.md, *Architecture*).
 function casterPreparationRun(state, side, context, options) {
   const input = casterPreparationInput(state, side, context);
   if (!input.supported) return { unsupported: input.unsupported };
-  if (context.invalid.length) return { invalid: context.invalid };
   try {
     return { input, run: casterNativeRun(input.source, context.globals.version, options) };
   } catch (error) {
@@ -140,10 +140,9 @@ function casterPreparationRun(state, side, context, options) {
 // traced preparation also carries its stat chains (`modifierTraces`, casterStatChains); an
 // untraced one has none.
 function casterPrepareUnit(state, side, context, options = {}) {
-  const { unsupported, invalid: fixed, input, run } = casterPreparationRun(state, side, context,
+  const { unsupported, input, run } = casterPreparationRun(state, side, context,
     { trace: !!options.trace });
   if (unsupported) return { supported: false, side, context, unsupported, invalid: [] };
-  if (fixed) return { supported: false, side, context, unsupported: [], invalid: fixed };
   const k = CASTER_CARD_UNIT[side];
   const invalid = casterPreparationInvalid({ summonSite: run.state.summon_site,
     terrainRefusal: run.state.terrain_refusal, dead: run.state.BaseUnits[k].dead }, side,
@@ -160,10 +159,9 @@ function casterPrepareUnit(state, side, context, options = {}) {
 // same preparation as casterPrepareUnit's untraced one, reading of the engine state it leaves only
 // the members that reads and the request outcomes' (casterRequestOutcomes), whose halts it keeps.
 function casterMatrixUnit(state, side, context) {
-  const { unsupported, invalid: fixed, input, run } = casterPreparationRun(state, side, context,
+  const { unsupported, input, run } = casterPreparationRun(state, side, context,
     { decode: false });
   if (unsupported) return { supported: false, unsupported, invalid: [] };
-  if (fixed) return { supported: false, unsupported: [], invalid: fixed };
   const k = CASTER_CARD_UNIT[side];
   const read = casterEngineStateReader(run.stateBytes);
   const summonSite = read('summon_site');

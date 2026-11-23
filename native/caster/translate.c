@@ -430,6 +430,9 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
     HALT("The preparation input states a city that built a unit no city built.");
   g->pillar_lucky=in->pillar_lucky;
   g->chaos_rift_warp=in->chaos_rift_warp;
+  // A stated city on a water tile is an invalid matchup (CLAUDE.md, *Rulings*: the Warlord terrain
+  // Ruling), under which both cards are still prepared (user, 2026-11-23): the matchup alone is
+  // refused (casterPreparedStats, Calculator/caster_card.js).
 #else
   PUT_STATED(&g->Map[0],LandType,in->water?LAND_TYPE_OCEAN:LAND_TYPE_GRASSLAND,CAUSE_RULING,
     in->water?"ruling:a card's Sailing states water":"ruling:the terrain selects no special rule");
@@ -445,8 +448,9 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
     HALT("The preparation input states a Warlord creation city, which no CoM2 control states.");
   g->pillar_lucky=0;
   g->chaos_rift_warp=0;
-#endif
+  // In CoM2 the combat square is water only where no city is stated (conventions).
   if(in->combat_city&&in->water)HALT("The preparation input states a combat city on water.");
+#endif
   for(int k=0;k<2;k++)g->city_position[k]=0;
   if(in->combat_city){
     state_combat_city(g,in);

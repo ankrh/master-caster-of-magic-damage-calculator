@@ -1201,7 +1201,7 @@ function casterOrderedRequests(cardRequests, globals) {
 // The fixed settings both cards are prepared under: `supported` false, with the reasons, where a
 // global the version's table does not execute is set; the wizards the globals state
 // (`wizards`, casterStatedWizards); the events under way; whether the combat square is water; the
-// invalid matchup the fixed settings state (`invalid`, casterPreparationRun); the strategic
+// invalid matchup the fixed settings state (`invalid`, casterPreparedStats); the strategic
 // defender's player (`strategicDefender`, casterStrategicDefender); and the combat city
 // the globals state (`combatCity`, casterCombatCity).
 function casterCreatePreparationContext(stateA, stateB, globals) {
@@ -1241,7 +1241,8 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
   // water exactly where it is one of the four water types: a unit's Sailing does not state water,
   // and `InitIncombatStatus`'s own test decides whether the unit takes part. A stated city on a
   // water tile is an invalid matchup whose reason names the city settings (CLAUDE.md, *Rulings*:
-  // the Warlord terrain Ruling); neither card is prepared under them.
+  // the Warlord terrain Ruling): both cards are prepared under them, and only the matchup is
+  // refused (user, 2026-11-23; casterPreparedStats, casterNativeMatrixCells).
   const sails = casterCardSails(stateA, version) || casterCardSails(stateB, version);
   const terrain = casterWarlordTerrain(controlTable(version).globals.has('combatTerrain')
     ? globals : null);
