@@ -765,9 +765,9 @@ reconstructed engine routines are: one function per engine routine (for example 
 with that routine's control flow, names and call order. Its unit state is the engine's own records,
 the permanent and the calculated unit record, with the engine's field names and flag words and one
 field per fact. The card is translated into engine state (unit records, wizard and combat globals,
-city), and a marked effect is applied by calling the engine routine that applies it. Warlord script
-blocks are ported by hand into the same shape, one function per script label, and are not
-interpreted. Code the engine does not have exists only for a ruling or deviation in this file, for
+city), and a marked effect is applied by calling the engine routine that applies it. Warlord scripts
+are ported by hand into the same shape, one function per script with its labels as jump targets,
+and are not interpreted. Code the engine does not have exists only for a ruling or deviation in this file, for
 translating the card into engine state, and for combat resolution, which computes exact
 distributions over the engine's rolls and reads the engine records.
 
