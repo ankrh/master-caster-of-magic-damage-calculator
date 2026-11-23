@@ -81,6 +81,7 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
       global('Events[3].startturn', 0xAF90AF0, 4, 's'),
       global('Events[4].startturn', 0xAF90B00, 4, 's'),
       global('Events[5].startturn', 0xAF90B10, 4, 's'),
+      global('Events[15].startturn', 0xAF90BB0, 4, 's'), global('Events[15].val1', 0xAF90BB4, 4, 's'),
       global('options', 0xAFB8410, 1, 'u', 100), global('TimeStopCounter', 0xAF90AC8, 4, 's'),
       global('CurrentTurn', 0xAF90ACC, 4, 's'),
       global('MaxTowers', 0x1AB7038, 4, 's')],

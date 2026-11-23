@@ -28,7 +28,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F465.a.2** | Lord Liberator's research and city inputs, once the user decides their controls. Category: faithfulness. |
-| 2 | **F465.d** | Warlord `EnterCombat.CAS`'s hashed outcomes and its siege block. Category: faithfulness. |
+| 2 | **F465.d** | Warlord `EnterCombat.CAS`'s hashed outcomes. Category: faithfulness. |
 | 3 | **F465.c** | Warlord `CreateUnit.CAS`'s Chaos' Blessing Chaos Channel. Category: faithfulness. |
 | 4 | **F466.b.1** | Warlord Frozen, Trapped and Buried statements. Category: faithfulness. |
 | 5 | **F466.b.2** | Warlord Budding, Construct Catapult and Air Support Doctrine summons, once the user decides their casters' inputs. Category: faithfulness. |
@@ -117,8 +117,6 @@ NOT_PORTED where it is reached. Remaining:
   `IF (BUFF=1)` writes `EncLandLink`, F295) and the lair Great Unbinding `ShowErrorText` Ruling.
 - The Witches' Convent and Altar of the Moon curses' outcomes, once a control states those
   combat-city buildings.
-- Blocked on the `EVENTTURN` and `EVENTVAL` arms, not reconstructed: the siege block, reached in
-  every combat at the strategic defender's city.
 
 ### F466 — Warlord requests
 

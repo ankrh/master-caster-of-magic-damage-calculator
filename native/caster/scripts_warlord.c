@@ -3294,7 +3294,7 @@ NOWETMODIFY:
   if(IF_TRUE(N(script_HASGLOBAL(g,ARG(D),CAS_GEICEAGE))))
     Run_SETCOMBATGLOBAL(g,ARG(D),CAS_CGFREEZINGRAIN,1,1,CAUSE_ICE_AGE);
   // The defender's city: its enchantments' and buildings' combat enchantments. Pestilence's test
-  // reads `EVENTTURN` and `EVENTVAL`, whose arms are not reconstructed (script_EVENTTURN).
+  // also reads the Plague event, which is not active (CLAUDE.md, *Rulings*; script_EVENTTURN).
   if(IF_TRUE(script_lt(C,N(1))))goto NOTSIEGE;
   if(IF_TRUE(script_ne(N(script_CITYOWNER(g,ARG(C))),D)))goto NOTSIEGE;
   if(IF_TRUE(script_gt(N(script_CITYENCHANT(g,ARG(C),CAS_CEMAGICPERIMETER)),N(-1))))

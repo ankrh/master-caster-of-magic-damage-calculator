@@ -347,7 +347,8 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // The events under way: `GD.Events[k].startturn`, the turn the event began, which the
   // recalculation reads only as nonzero ($005A2741, $005A2863, $005A2BBB) and `DamageSpell` only
   // as positive ($005C1141, $005C1190; native/caster/apply_attack.c); an event the globals state
-  // began on turn 1 (conventions).
+  // began on turn 1 (conventions). The Plague's record, `Events[15]`, keeps the 0s it starts with:
+  // no Plague random event is active (CLAUDE.md, *Rulings*).
   if(in->bad_moon)PUT_STATED(&g->GD,Events_5_startturn,1,CAUSE_GLOBALS,"globals:Bad Moon");
   if(in->good_moon)PUT_STATED(&g->GD,Events_4_startturn,1,CAUSE_GLOBALS,"globals:Good Moon");
   if(in->nature_conjunction)

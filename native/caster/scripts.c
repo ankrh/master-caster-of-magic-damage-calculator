@@ -785,14 +785,25 @@ static void Run_SETCITYENCHANTOWNER(CasterEngineState *g,int64_t c,int64_t e,int
   PUT_AT(city_record(g,c),Enchantments,e-1,o,cause,0x0058C4E9);
 }
 
-// `EVENTTURN(e)` and `EVENTVAL(e)`, the event queries: their arms are not reconstructed.
+// EVENTTURN(e) and EVENTVAL(e) (F934.evidence.md T1, T2, $00587A14..$00587A72): the event record's
+// `GD.Events[e].startturn` and `.val1`, with no 1..100 check. The port holds the records of the
+// events the globals state (`Events[2]`..`[5]`) and the Plague's, `Events[15]` (CLAUDE.md,
+// *Rulings*: no Plague random event is active, so its `startturn` is 0; its `val1` is the 0 the
+// zero-filled game data leaves, which the siege test reads only beside that 0). Any other event's
+// record is held by no port record.
 static int64_t script_EVENTTURN(CasterEngineState *g,int64_t e){
-  (void)g;
-  NOT_PORTED_VALUE("the EVENTTURN arm, which no reconstruction reads, of event %d",e);
+  switch(e){
+    case 2:return g->GD.Events_2_startturn;
+    case 3:return g->GD.Events_3_startturn;
+    case 4:return g->GD.Events_4_startturn;
+    case 5:return g->GD.Events_5_startturn;
+    case 15:return g->GD.Events_15_startturn;
+  }
+  NOT_PORTED_VALUE("EVENTTURN of event %d, whose record no port record holds",e);
 }
 static int64_t script_EVENTVAL(CasterEngineState *g,int64_t e){
-  (void)g;
-  NOT_PORTED_VALUE("the EVENTVAL arm, which no reconstruction reads, of event %d",e);
+  if(e==15)return g->GD.Events_15_val1;
+  NOT_PORTED_VALUE("EVENTVAL of event %d, whose record no port record holds",e);
 }
 
 // SETSTAT u, sel, layer, v (E21, $0058CCB0..$0058CD24, and its arms): layer 1 writes the base
