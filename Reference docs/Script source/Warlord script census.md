@@ -367,14 +367,11 @@ Adamantium with Orihalcon, and Doom Mastery's three Chaos Channels (Doom Mastery
 | `BASEFANTASTIC`, `FANTASTIC`, `ISHERO`, `INCOMBAT`, `ALIVE`, `ATTACKER`, `DEFENDER`, `COMBATX`/`COMBATY`/`COMBATP`, `CITYONTILE` (both forms), `NOFUNITSONTILE`, `UNITONTILE`, `MAXUNIT`, `GETDAMAGE`, `GETHEAB`, `GETITEMPOWER`; the call-parsing rules | `F928.evidence.md` |
 | `GOTO`, `FOR`/`NEXT` (`AddToForStack`), `LOOP`/`ENDLP` (with E19's block-end handling), `findlabel` | `F924.evidence.md` |
 | a statement's last argument with an unclosed `(` at its `;` or at the next statement (read as if closed there); the `(` operand itself is F854.3b T1 | `F932.evidence.md` |
+| `EVENTTURN`, `EVENTVAL`, and the `GD.Events` records they read | `F934.evidence.md` |
 
 Used only in H, Off or display blocks: `SETHEAB`, `BOOKS`, `PRIMARYREALM`, `SETBUILDINGSTATE`,
 `SETWIZARDDATA`, `SETSPELLDATA`, `SETDIPVAR`, `GETDIPVAR`, `NOFWIZARDS`, `GARRISON`, `PLANESIZEX`,
 `PLANESIZEY`, `STRS`, `DEBUGLOG`. No path script uses `CALL`.
-
-Not reconstructed, and on the path: `EVENTTURN` and `EVENTVAL`, which `EnterCombat.CAS`'s siege
-block reads in every combat at a city of the strategic defender
-(`EnterCombat.CAS~"%OR ( (EVENTTURN(EvPlague)>0) %AND ((EVENTVAL(EvPlague))=C) ) )"`).
 
 ## 4. INI and constant differences
 
