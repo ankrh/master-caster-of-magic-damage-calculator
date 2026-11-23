@@ -88,7 +88,10 @@ and Floating Island change only movement. Stasis and Time Stop are not offered, 
 stop the unit acting, so the attack is not made. Confusion, Possession, Creature Binding and
 Whispering Echo only move a unit to the other side, and Tactical Retreat, Tactical Recall and
 Strategic Recall take it out of the combat, which the cards state by where the unit is placed.
-Plague is not offered: only hero equipment grants it. Freezing Rain and Ice Age are not offered:
+Plague is not offered: only hero equipment grants it.
+Conjuring Pact is refused on a unit that is Fantastic where its block reads it: there its effect
+is Creature Binding, which only moves the unit to the other side (user, 2026-11-20).
+Freezing Rain and Ice Age are not offered:
 their damage before the click is the card's Damage Taken and their freeze the card's Frozen
 control (user, 2026-11-21). The Guiding Beacon, Prayermaster, Divine Barrier, Soul Linker and
 Leadership auras, hero abilities, are not offered until heroes are supported.
@@ -471,6 +474,14 @@ Where the calculator cannot know what happened before the click, these rulings d
   city for a card whose Weapon is one of these grants.
   In CoM2 the Orihalcon mark states that the Philosopher's Stone city granted Orihalcon with magic
   weapons, and is refused on a card whose Weapon is Normal (user, 2026-11-03).
+  In Warlord a card's creation-city controls state the city that built its unit (user,
+  2026-11-20, `Reference docs/Warlord control set.md` D1): the unit was built in it when Built in a
+  city is marked, and by no city otherwise. The city is of the unit's race, or for a generic unit of
+  the race its Creation city race states, and has the unit's required buildings and those its
+  controls mark. A marked building that is, or has a prerequisite that is, forbidden to that race is
+  refused, and Built in a city is refused on a unit whose required building is so forbidden, and on
+  a Fantastic, Werewolves or Combat Summoned card. Its Pillar of Faith and Chaos Rift controls also
+  state the outcome of the `RND` draw each makes in `CreateUnit.CAS`.
 - A custom card's unit answers an engine test of its unit-type row against a range of rows
   (MoM 1.31 `Calc_Unit_Level`'s tests against Magic Spirit's row, `0x97654` and `0x977EF`) from
   its Fantastic control: a non-Fantastic custom card is below the first summoned creature's row,
