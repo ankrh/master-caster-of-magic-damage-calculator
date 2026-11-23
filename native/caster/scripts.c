@@ -293,12 +293,12 @@ static int64_t script_GETWIZARDDATA(CasterEngineState *g,int64_t w,int64_t k){
   if(k<1||k>100)HALT("GETWIZARDDATA: the index reads past Custom[1..100].");
   return script_wizard(g,w)->Custom[k-1];                       // $00585017
 }
-// `HOMERACE(w)` ($005844F0, F929 T4): `Wizards[w].StartingRace`, a dword. The card states its
-// own side's wizard's (`home_race_player`, native/caster/translate.c); another wizard's is no
-// input of the card's preparation.
+// `HOMERACE(w)` ($005844F0, F929 T4): `Wizards[w].StartingRace`, a dword. The cards state their
+// sides' wizards', players 0 and 1 (`home_races_stated`, native/caster/translate.c); another
+// wizard's is no input of the card's preparation.
 static int64_t script_HOMERACE(CasterEngineState *g,int64_t w){
   const Rec_Wizards *wizard=script_wizard(g,w);
-  if(w!=g->home_race_player)
+  if(!g->home_races_stated||w>1)
     SUPPORT_GAP("HOMERACE: no input of this card's preparation states that wizard's home race.");
   return wizard->StartingRace;                                  // $0058450C
 }

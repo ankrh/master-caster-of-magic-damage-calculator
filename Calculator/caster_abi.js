@@ -552,8 +552,10 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   `Spells[k]` 2 (`SPELLSTATE`, F929.evidence.md T5); wizard_data: its `Custom[1..100]`, which
 //   `GETWIZARDDATA` reads (T11); options: the game options the globals state, `GD.options[1..100]`,
 //   which `SCORINGOPTION` reads (T8).
-// - home_race: the card's side's wizard's home race, its `StartingRace`, which `HOMERACE` reads
-//   (F929.evidence.md T4), a MASTER.CAS `RC…` id; combat_city_race and combat_city_unrest: the
+// - home_race and other_home_race: the card's side's wizard's home race and the other card's
+//   wizard's, each its `StartingRace`, which `HOMERACE` reads (F929.evidence.md T4), a MASTER.CAS
+//   `RC…` id, the other card's a fixed setting (CLAUDE.md, *Rulings*: in Warlord a script's read
+//   of the other card's wizard); combat_city_race and combat_city_unrest: the
 //   combat city's race and its `Custom[CDUNREST]`, which `CITYRACE` and `GETCITYDATA` read
 //   (F854.3c.evidence.md T8, F929.evidence.md T10); combat_city_attacker_enchantments: the indices
 //   of the combat city's enchantments the strategic attacker holds
@@ -596,8 +598,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // `ally_wind_walking`, whether each unit's card states the Wind Walking ally (unit u's at u-1),
 // which `InitIncombatStatus` reads (native/caster/combat_start.c); and `city_position`, each unit's
 // card's City position (unit u's at u-1), which the click reads (native/caster/click.c); and
-// `home_race_player`, the player whose `StartingRace` the translation states, the card's side's,
-// or -1 where it states none, which `HOMERACE` reads (native/caster/scripts.c); and in Warlord
+// `home_races_stated`, whether the translation states the `StartingRace` of the cards' sides'
+// wizards, players 0 and 1, which `HOMERACE` reads (native/caster/scripts.c); and in Warlord
 // `square_kind`, the kind of square each unit's card states (unit u's at u-1, 0 where none), which
 // the scripts read as the unit's square (native/caster/scripts_warlord.c), `summon_square_kind`,
 // the kind of the square the card's Earth Elemental summon targeted, which `COSpell.CAS` reads
@@ -694,6 +696,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('wizard_data', 'int32', { count: 100 }),
     at('options', 'uint8', { count: 100, max: 1 }),
     at('home_race', 'int8', { min: 0, max: 25 }),
+    at('other_home_race', 'int8', { min: 0, max: 25 }),
     at('combat_city_race', 'int8', { min: 0, max: 25 }),
     at('combat_city_unrest', 'int32'),
     at('combat_city_attacker_enchantment_count', 'uint8', { max: CASTER_CITY_ENCHANTMENTS }),
@@ -748,8 +751,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       about: "whether each unit's card states the Wind Walking ally", encode: 'flag', count: 2 }),
     nativeField('city_position', 'uint8', { about: "each unit's card's City position",
       count: 2 }),
-    nativeField('home_race_player', 'int8', {
-      about: "the player whose home race the card states, -1 where it states none" }),
+    nativeField('home_races_stated', 'uint8', {
+      about: "whether the cards' wizards' home races are stated", encode: 'flag' }),
     nativeField('square_kind', 'uint8', { about: "the kind of square each unit's card states",
       count: 2 }),
     nativeField('summon_square_kind', 'uint8', {

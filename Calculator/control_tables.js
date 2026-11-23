@@ -2192,6 +2192,13 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //   - homeRace, the owning wizard's `StartingRace`, which `HOMERACE` reads: Blood and Iron
 //     (`UnitCalcPre.CAS!NOSOULFLAY!`, wizardGlobal 46), and the Guardian retort (8) with Lord
 //     Protector researched (332), `UnitCalcPre.CAS!NOTSPECIALIST!`'s;
+//   - `otherCard`, a row a script also reads of the other card's wizard, which each preparation
+//     states from the other card's control as a fixed setting (CLAUDE.md, *Rulings*: in Warlord a
+//     script's read of the other card's wizard): Tactician, which the sneak attack reads of both
+//     wizards (`EnterCombat.CAS~"IF (RETORT(A,Tactician)=0)"`, `UnitCalc.CAS!DROPSHIP!`), and Home
+//     race, which Lord Liberator reads of the strategic attacker
+//     (`UnitCalcPre.CAS~"IF ( CITYRACE(C) <> HOMERACE(A) )"`; casterOtherCardWizard,
+//     caster_translate.js);
 //   - global, the combat city's Moats, Hive Network, Baray and Hillfort (MASTER.CAS `BMoats` 41,
 //     `BHiveNetwork` 48, `BBaray` 49, `BHillfort` 50), which `ISBUILT` reads
 //     (`UnitCalcPre.CAS!NOTWATERELEMENTALAUTO!`, `UnitCalc.CAS!NOTDEFENDER!`,
@@ -2228,7 +2235,7 @@ const WARLORD_PORTED = Object.freeze({
   uphillBattle: { kind: 'global', option: 35 },
   innerPower: { kind: 'wizardGlobal', index: 33 },
   specialist: { kind: 'retort', index: 3 },
-  tactician: { kind: 'retort', index: 6 },
+  tactician: { kind: 'retort', index: 6, otherCard: true },
   gaiaMastery: { kind: 'research', index: 320 },
   aetherMastery: { kind: 'research', index: 321 },
   chaosMastery: { kind: 'research', index: 322 },
@@ -2237,7 +2244,7 @@ const WARLORD_PORTED = Object.freeze({
   bloodAndIron: { kind: 'wizardGlobal', index: 46 },
   guardian: { kind: 'retort', index: 8 },
   lordProtector: { kind: 'research', index: 332 },
-  homeRace: { kind: 'homeRace' },
+  homeRace: { kind: 'homeRace', otherCard: true },
   gospelOfEvangelism: { kind: 'global' },
   cityRace: { kind: 'global' },
   cityUnrest: { kind: 'global' },

@@ -330,14 +330,19 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   STATE_MASTER_ZERO(WINTERFOREST);STATE_MASTER_ZERO(CORRUPTTILECOMBAT);
   STATE_MASTER_ZERO(MOATCOMBAT);STATE_MASTER_ZERO(HILLFORTCOMBAT);STATE_MASTER_ZERO(BARAYCOMBAT);
 #undef STATE_MASTER_ZERO
-  // The card's side's wizard's home race, `StartingRace`, which `HOMERACE` reads; the other card's
-  // wizard's is no input of this card's preparation (script_HOMERACE, native/caster/scripts.c).
+  // The cards' sides' wizards' home races, `StartingRace`, which `HOMERACE` reads: the card's own
+  // and the other card's, a fixed setting from that card's control (CLAUDE.md, *Rulings*: in
+  // Warlord a script's read of the other card's wizard); no other wizard's is stated
+  // (script_HOMERACE, native/caster/scripts.c).
   PUT_STATED(&g->Wizards[in->card],StartingRace,in->home_race,CAUSE_CARD,
     CARD_SOURCE(in->card,"Home race"));
-  g->home_race_player=(int8_t)in->card;
+  PUT_STATED(&g->Wizards[1-in->card],StartingRace,in->other_home_race,CAUSE_CARD,
+    CARD_SOURCE(1-in->card,"Home race"));
+  g->home_races_stated=1;
 #else
-  if(in->home_race)HALT("The preparation input states a home race, which no CoM2 control states.");
-  g->home_race_player=-1;
+  if(in->home_race||in->other_home_race)
+    HALT("The preparation input states a home race, which no CoM2 control states.");
+  g->home_races_stated=0;
 #endif
   // The events under way: `GD.Events[k].startturn`, the turn the event began, which the
   // recalculation reads only as nonzero ($005A2741, $005A2863, $005A2BBB) and `DamageSpell` only

@@ -119,7 +119,8 @@
 //   - the debug sight of hidden units, `DebugInvis`, is off, as startup leaves it;
 //   - no wizard has researched a spell or holds `Custom` data but those its card's controls state,
 //     and no game option is on but those the globals state (casterGameOptions); in Warlord the
-//     card's side's wizard's home race is its Home race control's, and no other wizard's is stated;
+//     card's side's wizard's home race is its Home race control's, the other card's wizard's its
+//     card's (casterOtherCardWizard), and no other wizard's is stated;
 //   - in Warlord the master variables the ported scripts read are stated as the Rulings state them
 //     (native/caster/translate.c): `OVERLANDACTIVEPLAYER` the strategic attacker's player,
 //     `ETERNALNIGHTCOUNT` the number of players holding Eternal Night, `ICEAGECOUNT` and
@@ -680,7 +681,8 @@ function casterTranslateCard(state, version, side) {
     ...casterCombatCity(null),
     city_position: CASTER_CITY_POSITIONS.indexOf(state.cityPosition), node_aura: 0,
     ...casterRequestSource(requests), research, wizard_data: wizardData,
-    options: new Array(100).fill(0), home_race: homeRace, square_kind: squareKind,
+    options: new Array(100).fill(0), home_race: homeRace, other_home_race: 0,
+    square_kind: squareKind,
     summon_square_kind: summonSquareKind, ...casterWarlordTerrain(null),
   }, requests, refusals };
 }
@@ -1242,6 +1244,8 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
   }
   return { supported: true, globals, globalsUnsupported: reasons, invalid,
     wizards: casterStatedWizards(version, globals),
+    otherCard: { a: casterOtherCardWizard(stateB, version, 'b'),
+      b: casterOtherCardWizard(stateA, version, 'a') },
     events: { bad_moon: event('badMoon'), good_moon: event('goodMoon'),
       nature_conjunction: event('natureConjunction'),
       chaos_conjunction: event('chaosConjunction') },
@@ -1249,6 +1253,38 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     nodeAura: casterNodeAura(globals), options: casterGameOptions(version, globals),
     strategicDefender: casterStrategicDefender(globals),
     combatCity: casterCombatCity(city ? globals : null) };
+}
+
+// What the card `state` on `side` states of its wizard that the other card's preparation also
+// reads, as a fixed setting decided before either preparation (CLAUDE.md, *Rulings*: in Warlord a
+// script's read of the other card's wizard): each marked `otherCard` retort row on the card's
+// side's player, as CasterPreparation's `retorts`, and its `otherCard` Home race, 0 where the
+// version has no such row.
+function casterOtherCardWizard(state, version, side) {
+  const retorts = new Array(CASTER_PLAYERS * 18).fill(0);
+  let homeRace = 0;
+  for (const row of controlTable(version).panel.values()) {
+    if (!row.otherCard) continue;
+    const value = state.abilities[row.key];
+    if (row.kind === 'retort') {
+      if (typeof value !== 'boolean') {
+        throw new Error(`Preparation: side ${side} ${row.label} is ${JSON.stringify(value)}, `
+          + 'not a checkbox state.');
+      }
+      if (value) retorts[CASTER_CARD_UNIT[side] * 18 + row.index - 1] = 1;
+    } else if (row.kind === 'homeRace') {
+      const def = casterAbilityUiDef(row.key);
+      if (!def || !def.options.some(([option]) => option === value)) {
+        throw new Error(`Preparation: side ${side} ${row.label} is ${JSON.stringify(value)}, `
+          + 'which its control does not offer.');
+      }
+      homeRace = Number(value);
+    } else {
+      throw new Error(`Preparation: the ${version} row '${row.key}' of kind ${row.kind} is read `
+        + "of the other card's wizard, which no other-card statement covers.");
+    }
+  }
+  return { retorts, home_race: homeRace };
 }
 
 // MASTER.CAS's `LTGrassland`, the first land type that is not water.
@@ -1465,8 +1501,11 @@ function casterPreparationInput(state, side, context) {
   if (unsupported.length) return { supported: false, unsupported };
   const requests = casterOrderedRequests(card.requests, context.globals);
   const globals = card.source.globals.map((held, k) => (held || context.wizards[k] ? 1 : 0));
+  const other = context.otherCard[side];
+  const retorts = card.source.retorts.map((held, k) => (held || other.retorts[k] ? 1 : 0));
   return { supported: true, requests: requests.map(({ key }) => key), refusals: card.refusals,
-    source: { ...card.source, globals, ...context.events, water: context.water,
+    source: { ...card.source, globals, retorts, other_home_race: other.home_race,
+      ...context.events, water: context.water,
       ...context.terrain,
       node_aura: context.nodeAura, options: context.options,
       strategic_defender: context.strategicDefender, ...context.combatCity,

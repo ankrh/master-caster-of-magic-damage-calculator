@@ -1598,13 +1598,8 @@ DROPSHIP:
        script_gt(N(script_GETENCHANTMENTFLAG(g,u,CAS_ENCSTASISCOMBAT,1)),N(0)))))
     goto SKIPFIRSTTURN;
   if(IF_TRUE(script_eq(W,A)))goto NOTSNEAKATTACK;
-  // With `SNEAKATTACK` raised, the test reads both cards' wizards' Tactician retorts, one of them
-  // the other card's, which this card's preparation does not state; with it 0 the test holds
-  // whatever the retorts. In the strategic defender's preparation `EnterCombat.CAS` leaves it 0
-  // or is a support gap (EnterCombat_CAS).
-  if(IF_TRUE(script_ne(N(g->Master.SNEAKATTACK),N(0))))
-    SUPPORT_GAP("UnitCalc.CAS's sneak attack reads the Tactician retorts of both cards' wizards, "
-      "one of them the other card's, which this preparation does not state.");
+  // The test reads both cards' wizards' Tactician retorts, the other card's a fixed setting from
+  // its control (CLAUDE.md, *Rulings*: in Warlord a script's read of the other card's wizard).
   // The `%OR`s are grouped to the right.
   if(IF_TRUE(script_OR(script_eq(N(g->Master.SNEAKATTACK),N(0)),
        script_OR(script_eq(N(script_RETORT(g,ARG(A),CAS_TACTICIAN)),N(0)),
@@ -3225,22 +3220,14 @@ static void EnterCombat_CAS(CasterEngineState *g){
   else MASTERVARSET(COMBATACTIVESIDE,2,CAUSE_COMBAT_ENTRY);
   // The sneak attack, SA: a Tactician strategic attacker's, unless the defender holds Tactician,
   // defends a fortress or is a neutral Khan or node defender, or one of its units has Create Power
-  // above 10 or Destiny (the loop below). In the strategic defender's preparation the head's test
-  // reads the strategic attacker's Tactician retort, the other card's wizard's, which no input of
-  // this preparation states: both of its outcomes are followed. Without Tactician the `GOTO` is
-  // taken and SA stays 0; with it the head runs on, and where it leaves SA 1 the outcome depends on
-  // the other card, a support gap (the end). In the strategic attacker's preparation the head reads
-  // the defender's Tactician and the loop the defender's units, the other card's, which this
-  // preparation reads as stated (no retort, a dead slot): only the strategic defender's units read
-  // `SNEAKATTACK` (UnitCalc.CAS!DROPSHIP!+6 "IF (W=A) THEN { GOTO"), and the attacker's preparation
-  // holds none.
+  // above 10 or Destiny (the loop below). Both wizards' Tactician retorts are stated, the other
+  // card's as a fixed setting from its control (CLAUDE.md, *Rulings*: in Warlord a script's read of
+  // the other card's wizard). In the strategic attacker's preparation the loop reads the
+  // defender's unit, the other card's dead slot: only the strategic defender's units read
+  // `SNEAKATTACK` (UnitCalc.CAS!DROPSHIP!+6 "IF (W=A) THEN { GOTO"), and the attacker's
+  // preparation holds none.
   ScriptNum SA=N(0);
-  const int attacker_other=ARG(A)!=g->card;
-  int sa_other=0;
-  if(attacker_other){
-    sa_other=IF_TRUE(script_OR(script_eq(N(script_SCORINGOPTION(g,CAS_SKHANTHECONQUEROR)),N(0)),
-      script_lt(A,N(CAS_NEUTRALPLAYERID))));
-  }else if(IF_TRUE(script_AND(script_eq(N(script_RETORT(g,ARG(A),CAS_TACTICIAN)),N(0)),
+  if(IF_TRUE(script_AND(script_eq(N(script_RETORT(g,ARG(A),CAS_TACTICIAN)),N(0)),
        script_OR(script_eq(N(script_SCORINGOPTION(g,CAS_SKHANTHECONQUEROR)),N(0)),
                  script_lt(A,N(CAS_NEUTRALPLAYERID))))))
     goto NOSNEAKATTACK;
@@ -3432,9 +3419,6 @@ ENDOFUNIT:
 }
 NONEUTRALREAPPLY:
   // EnterCombat.CAS!NONEUTRALREAPPLY!
-  if(sa_other&&IF_TRUE(script_ne(SA,N(0))))
-    SUPPORT_GAP("EnterCombat.CAS's sneak attack reads the strategic attacker's Tactician retort, "
-      "the other card's wizard's, which the strategic defender's preparation does not state.");
   if(IF_TRUE(script_eq(SA,N(0))))MASTERVARSET(SNEAKATTACK,0,CAUSE_COMBAT_ENTRY);
   else MASTERVARSET(SNEAKATTACK,1,CAUSE_COMBAT_ENTRY);
 }

@@ -27,8 +27,8 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F465.a.2** | Lord Liberator's inputs, once the user decides how its cross-card reads are stated. Category: faithfulness. |
-| 2 | **F465.d** | Warlord `EnterCombat.CAS`'s hashed outcomes, its siege block and its sneak attack. Category: faithfulness. |
+| 1 | **F465.a.2** | Lord Liberator's research and city inputs, once the user decides their controls. Category: faithfulness. |
+| 2 | **F465.d** | Warlord `EnterCombat.CAS`'s hashed outcomes and its siege block. Category: faithfulness. |
 | 3 | **F465.c** | Warlord `CreateUnit.CAS`'s Chaos' Blessing Chaos Channel. Category: faithfulness. |
 | 4 | **F466.b.1** | Warlord Eye of Heaven, True Light, and the Frozen, Trapped and Buried statements. Category: faithfulness. |
 | 5 | **F466.b.2** | Warlord Budding, Construct Catapult and Air Support Doctrine summons, once the user decides their casters' inputs. Category: faithfulness. |
@@ -90,12 +90,13 @@ are not ported. Out of scope with them: the Arcane Ward
 **F465.a.2 — Lord Liberator's inputs.** `UnitCalcPre.CAS!NOTGOSPEL!` (ported,
 `native/caster/scripts_warlord.c`) acts on the strategic defender's units and reads the strategic
 attacker's research 331 (`SPELLSTATE(A,SLordLiberator)`), its home race (`HOMERACE(A)`) and
-whether it owns another city of the combat city's race (`MAXCITY`, `CITYOWNER`, `CITYRACE`). In
-the defender's preparation the attacker is the other card's wizard, whose research and home race
-are no input of that preparation, so no control states Lord Liberator yet and the block is not
-reached. Needs the user's decision how the attacker's research and home race reach the defender's
-preparation (a fixed setting decided before either preparation, or a globals control); then add
-the inputs and make `MAXCITY` and the other city's `CITYOWNER`/`CITYRACE` answer them.
+whether it owns another city of the combat city's race (`MAXCITY`, `CITYOWNER`, `CITYRACE`). The
+home race is stated from the attacker card's Home race control (CLAUDE.md, *Rulings*: in Warlord a
+script's read of the other card's wizard). No control states research 331, so no wizard has
+researched it and the block is not reached. Remaining, each needing the user's decision since it
+adds a control: a control stating Lord Liberator researched, and the inputs that make `MAXCITY` and
+the other cities' `CITYOWNER`/`CITYRACE` answer (`script_MAXCITY`, native/caster/scripts.c, is a
+support gap).
 
 **F465.c — `CreateUnit.CAS`'s Chaos' Blessing.** `CreateUnit_CAS` (`native/caster/scripts_warlord.c`)
 ports the script with the creation-city inputs; the one block it does not execute is a creation
@@ -118,8 +119,6 @@ NOT_PORTED where it is reached. Remaining:
   combat-city buildings.
 - Blocked on the `EVENTTURN` and `EVENTVAL` arms, not reconstructed: the siege block, reached in
   every combat at the strategic defender's city.
-- Blocked on a decision: the sneak attack's read of the strategic attacker's Tactician in the
-  strategic defender's preparation, a support gap unless the defender's own side decides it.
 
 ### F466 — Warlord requests
 
