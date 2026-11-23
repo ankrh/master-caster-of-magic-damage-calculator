@@ -568,6 +568,18 @@ function requestsOf(state, side, target, player0) {
   const other = 1 - PLAYER[side];
   const way = state[side].abilities.animatedEarlierWay;
   for (const [index, row] of R.REQUESTS.entries()) {
+    // A Warlord `sideGlobal` row (True Light, Eye of Heaven) is cast by the side of each card that
+    // marks it, card a's first, in both cards' specs (CLAUDE.md, *Rulings*).
+    if (row.addresses === 'sideGlobal') {
+      for (const owner of ['a', 'b']) {
+        if (!marked(state[owner].abilities[row.key])) continue;
+        const caster = PLAYER[owner];
+        out.push({ key: row.key, index, side: owner, conversion: false, untargeted: true,
+          request: { spell: row.spell, stage: 'combat', caster,
+            target: caster === 0 ? player0 : target } });
+      }
+      continue;
+    }
     const global = ['global', 'defenderGlobal'].includes(row.addresses);
     const value = global ? state.globals[row.key] : state[side].abilities[row.key];
     if (!marked(value)) continue;

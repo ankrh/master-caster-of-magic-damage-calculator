@@ -30,7 +30,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 1 | **F465.a.2** | Lord Liberator's research and city inputs, once the user decides their controls. Category: faithfulness. |
 | 2 | **F465.d** | Warlord `EnterCombat.CAS`'s hashed outcomes and its siege block. Category: faithfulness. |
 | 3 | **F465.c** | Warlord `CreateUnit.CAS`'s Chaos' Blessing Chaos Channel. Category: faithfulness. |
-| 4 | **F466.b.1** | Warlord Eye of Heaven, True Light, and the Frozen, Trapped and Buried statements. Category: faithfulness. |
+| 4 | **F466.b.1** | Warlord Frozen, Trapped and Buried statements. Category: faithfulness. |
 | 5 | **F466.b.2** | Warlord Budding, Construct Catapult and Air Support Doctrine summons, once the user decides their casters' inputs. Category: faithfulness. |
 | 6 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
 | 7 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
@@ -127,10 +127,6 @@ Category: **faithfulness**. The Warlord requests on the shared request path
 
 **F466.b.1 — combat requests.** The combat controls still unported (`WARLORD_REQUEST_ROWS`,
 `Calculator/control_tables.js`, holds the rest):
-- Eye of Heaven [279] and True Light [270], own-side combat globals whose blocks also read the
-  opponent's slot (`HASCOMBATGLOBAL(W,…,2)`: `UnitCalc.CAS!IMMUNETOROT!` onward, and
-  `UnitCalcPre.CAS!NOUPLIFTSPEECH!` to `!NOTRUELIGHT!`), the other card's control. Needs the user's
-  decision how the other card's mark reaches this card's preparation.
 - The Frozen, Trapped and Buried statements (CLAUDE.md, *Rulings*: the Warlord Frozen control;
   control-set D8).
 

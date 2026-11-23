@@ -2029,6 +2029,9 @@ for (const key of Object.keys(COM2_DESCRIPTIONS)) {
 // The addressings of a globals-frame request (COM2_REQUESTS): card A's side casts a `global`, and
 // card B's a `defenderGlobal`.
 const COM2_GLOBAL_ADDRESSES = Object.freeze(['global', 'defenderGlobal']);
+// The addressing of a card request its card's side casts in both cards' preparations (Warlord's
+// `sideGlobal` rows, WARLORD_REQUEST_ROWS).
+const SIDE_GLOBAL_ADDRESSES = 'sideGlobal';
 const COM2_REQUEST_ROWS = Object.freeze([
   ['ccDefense', 93, 'own', 'conversion'], ['ccFireBreath', 93, 'own', 'conversion'],
   ['ccFlight', 93, 'own', 'conversion'], ['undead', 0, 'own', 'marker'],
@@ -2118,6 +2121,11 @@ COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
 //   Berserk [280] by Medicinemans (`Reference docs/Warlord control set.md`, D7).
 // - A `roll` row makes a resistance roll: `CombatSpellEffect`'s (WARLORD_SCRIPT_ROLLS names the
 //   one whose roll is its script's instead).
+// - A `sideGlobal` row is a card control stating that the card's side holds a combat enchantment
+//   whose script blocks also read the opponent's slot (CLAUDE.md, *Rulings*: True Light and Eye of
+//   Heaven): the card's side casts it, as a globals-frame row's side does, in both cards'
+//   preparations, from the globals' `perSide` (CROSS_SIDE_ENCHANTMENT_KEYS, card_state.js;
+//   casterOrderedRequests, caster_translate.js).
 const WARLORD_REQUEST_ROWS = Object.freeze([
   ['ccDefense', 93, 'own', 'conversion'], ['ccFireBreath', 93, 'own', 'conversion'],
   ['ccFlight', 93, 'own', 'conversion'], ['undead', 0, 'own', 'marker'],
@@ -2142,7 +2150,8 @@ const WARLORD_REQUEST_ROWS = Object.freeze([
   ['supremeLight', 152, 'own'], ['breakthrough', 236, 'own'], ['massInvisibility', 74, 'own'],
   ['exaltation', 148, 'own'], ['rally', 345, 'own'], ['beatOfSwiftness', 254, 'own'],
   ['aetherSurge', 266, 'own'], ['blazeOfGlory', 253, 'own'], ['luckyStar', 341, 'own'],
-  ['mysticSurge', 94, 'own'],
+  ['mysticSurge', 94, 'own'], ['ownTrueLight', 270, 'sideGlobal'],
+  ['eyeOfHeaven', 279, 'sideGlobal'],
   ['flameBladeWarlord', 281, 'own', 'unit'], ['disciplineCombat', 271, 'own', 'unit'],
   ['zeal', 240, 'own', 'unit'], ['berserkWarlord', 280, 'own', 'unit'],
   ['darkness', 169, 'global'], ['warpReality', 117, 'global'],

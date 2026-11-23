@@ -746,6 +746,7 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   frozen: 'frozen', darkness: 'darkness', warpReality: 'warpReality', defenderBlur: 'blur',
   exaltation: 'exaltation',
   // Warlord's own requests.
+  ownTrueLight: 'trueLight', eyeOfHeaven: 'eyeOfHeaven',
   spiritLink: 'spiritLink', rebuild: 'rebuild', vampirism: 'vampirism', apotheosis: 'apotheosis',
   natureLink: 'natureLink', tacticalDrill: 'discipline', transmuteEquipment: 'transmuteEquipment',
   divineProtection: 'divineProtection', sanctify: 'sanctify', fieryFury: 'fieryFury',
@@ -800,6 +801,9 @@ const CASTER_ANIMATED_EARLIER_WAYS = Object.freeze({ necromancy: 1, animateDead:
 // The side CasterRequest states for a marked global of the addressing `addresses`
 // (COM2_GLOBAL_ADDRESSES): -1 for one card A's side casts, -2 for one card B's side casts.
 const CASTER_GLOBAL_SIDES = Object.freeze({ global: -1, defenderGlobal: -2 });
+// The CasterRequest side of a `sideGlobal` row (SIDE_GLOBAL_ADDRESSES) by the card that marks it,
+// as a global's: -1 where card A's side casts it, -2 where card B's does.
+const CASTER_SIDE_GLOBAL_SIDES = Object.freeze({ a: -1, b: -2 });
 
 // The request `row` (COM2_REQUESTS) on the card `side`, or a marked global (CASTER_GLOBAL_SIDES), as
 // a CasterRequest, with its control's value `value`: a control whose value names the layer the
@@ -811,7 +815,8 @@ function casterRequest(row, side, value) {
     throw new Error(`Preparation: ${row.key} ${JSON.stringify(value)} names no way of Animated `
       + 'earlier.');
   }
-  const global = CASTER_GLOBAL_SIDES[row.addresses];
+  const global = row.addresses === SIDE_GLOBAL_ADDRESSES ? CASTER_SIDE_GLOBAL_SIDES[side]
+    : CASTER_GLOBAL_SIDES[row.addresses];
   return { spell: row.spell, side: global === undefined ? CASTER_CARD_UNIT[side] : global,
     beneficial: row.addresses !== 'enemy', conversion: row.conversion,
     undead_marker: row.marker, animated_earlier: way, cause: casterRequestCause(row.key),
@@ -1162,24 +1167,35 @@ function casterCardRequests(state, version, side) {
     && casterRequestMarked(state.abilities, key, version);
   const { requests } = casterVersionData(version);
   return requests.map((row, index) => ({ row, index }))
-    .filter(({ row }) => !COM2_GLOBAL_ADDRESSES.includes(row.addresses) && marked(row.key)
+    .filter(({ row }) => !COM2_GLOBAL_ADDRESSES.includes(row.addresses)
+      && row.addresses !== SIDE_GLOBAL_ADDRESSES && marked(row.key)
       && !(row.marker && requests.some(other => other.animated && marked(other.key))))
     .map(({ row, index }) => ({ index, key: row.key,
       request: casterRequest(row, side, state.abilities[row.key]) }));
 }
 
-// The preparation's requests (CasterPreparation's `requests`): the card's (casterCardRequests) and
-// the marked globals' the table executes, in the request list's order.
+// The preparation's requests (CasterPreparation's `requests`): the card's (casterCardRequests),
+// the marked globals' the table executes, and each `sideGlobal` row either card marks, from the
+// globals' `perSide`, card A's before card B's, in the request list's order.
 function casterOrderedRequests(cardRequests, globals) {
   const version = globals.version;
   const table = casterSupportTable(version);
-  const marked = casterVersionData(version).requests.map((row, index) => ({ row, index }))
-    .filter(({ row }) => COM2_GLOBAL_ADDRESSES.includes(row.addresses)
-      && table.requests.includes(row.key)
+  const rows = casterVersionData(version).requests.map((row, index) => ({ row, index }))
+    .filter(({ row }) => table.requests.includes(row.key));
+  const marked = rows.filter(({ row }) => COM2_GLOBAL_ADDRESSES.includes(row.addresses)
       && casterRequestMarked(globals, row.key, version))
     .map(({ row, index }) => ({ index, key: row.key,
       request: casterRequest(row, null, globals[row.key]) }));
-  return [...cardRequests, ...marked].sort((x, y) => x.index - y.index);
+  const perSide = globals.perSide || {};
+  const sideGlobals = rows.filter(({ row }) => row.addresses === SIDE_GLOBAL_ADDRESSES)
+    .flatMap(({ row, index }) => ['a', 'b'].filter(side => {
+      const held = (perSide[side] || {})[row.key];
+      if (typeof held !== 'boolean') {
+        throw new Error(`Preparation: the globals' perSide states no ${row.key} for side ${side}.`);
+      }
+      return held;
+    }).map(side => ({ index, key: row.key, request: casterRequest(row, side, true) })));
+  return [...cardRequests, ...marked, ...sideGlobals].sort((x, y) => x.index - y.index);
 }
 
 // The fixed settings both cards are prepared under: `supported` false, with the reasons, where a

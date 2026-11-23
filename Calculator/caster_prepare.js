@@ -380,7 +380,11 @@ function casterRequestOutcomes(keys, state, side, version) {
   const OUTCOME = Object.fromEntries(CASTER_REQUEST_OUTCOMES.map((name, code) => [name, code]));
   const outcomes = keys.map((key, i) => {
     const row = requests.find(entry => entry.key === key);
-    const head = { key, side: COM2_GLOBAL_ADDRESSES.includes(row.addresses) ? null : side,
+    // A `sideGlobal` request is its caster's card's, whichever card's preparation ran it.
+    const owner = row.addresses === SIDE_GLOBAL_ADDRESSES
+      ? Object.keys(CASTER_CARD_UNIT).find(card => CASTER_CARD_UNIT[card] === state.outcome_caster[i])
+      : side;
+    const head = { key, side: COM2_GLOBAL_ADDRESSES.includes(row.addresses) ? null : owner,
       caster: state.outcome_caster[i], overland: !!state.outcome_overland[i] };
     const code = state.outcome[i];
     if (code === OUTCOME.STORED) return { ...head, stored: true };
@@ -508,7 +512,8 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
 // a return stored on the card (Raise Dead or Animate Dead), the Ruling that a return cleared a
 // stored overland unit enchantment that cannot be cast in combat. The cards and globals are not
 // read again: the click, which would judge the other marked controls, is not ported. A marked
-// global runs in both cards' preparations, and is marked once (side null).
+// global runs in both cards' preparations, and is marked once (side null); so does a `sideGlobal`
+// request, marked once on its caster's card.
 function casterNoEffectMarks(stateA, stateB, globals, prepared) {
   const labels = controlTable(globals.version);
   const supported = ['a', 'b'].filter(side => prepared[side].supported);
@@ -542,11 +547,15 @@ function casterNoEffectMarks(stateA, stateB, globals, prepared) {
         ...noEffectExplanation(`No effect: ${reason(row.label)}.`) };
     })];
   const globalMarks = new Map();
+  const { requests } = casterVersionData(globals.version);
+  const sideGlobal = control => requests.some(entry => entry.key === control
+    && entry.addresses === SIDE_GLOBAL_ADDRESSES);
   return marks.filter(mark => {
-    if (mark.side !== null) return true;
-    const earlier = globalMarks.get(mark.control);
+    if (mark.side !== null && !sideGlobal(mark.control)) return true;
+    const key = `${mark.side}|${mark.control}`;
+    const earlier = globalMarks.get(key);
     if (!earlier) {
-      globalMarks.set(mark.control, mark);
+      globalMarks.set(key, mark);
       return true;
     }
     if (JSON.stringify(earlier) !== JSON.stringify(mark)) {

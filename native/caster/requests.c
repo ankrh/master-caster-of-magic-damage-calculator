@@ -49,7 +49,9 @@ static int64_t request_target(const CasterPreparation *in,const CasterRequest *r
 // index names (Calculator/caster_translate.js, conventions). A marked global is cast by the side
 // it names: the globals frame's Darkness and Warp Reality are stored for card A's side (CLAUDE.md,
 // *Rulings*), so player 0 casts them, and its Blur is the tactical defender's army's, card B's
-// side's, so player 1 casts it.
+// side's, so player 1 casts it. A Warlord card's True Light and Eye of Heaven are its card's
+// side's (CLAUDE.md, *Rulings*), stated as the global of that side (CASTER_SIDE_GLOBAL_SIDES,
+// Calculator/caster_translate.js).
 static int64_t request_caster(const CasterPreparation *in,const CasterRequest *rq){
   if(rq->side==-1)return 0;
   if(rq->side==-2)return 1;
