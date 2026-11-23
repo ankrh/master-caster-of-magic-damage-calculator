@@ -418,6 +418,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   card's control, as the Eternal Night Ruling reads the other card's holder: the unit's own holder
   exempts it and the opposing holder penalises it (`UnitCalcPre.CAS!NOETERNALNIGHT!`, up to
   `UnitCalcPre.CAS!NOTUNBINDING!`). State of Rot is read the same way (`UnitCalc.CAS!NOTUNSTOPPABLE!`).
+- In Warlord a script's read of the other card's wizard in a preparation (its retorts, research and
+  home race: `EnterCombat.CAS`'s sneak attack, which reads the strategic attacker's Tactician, and
+  Lord Liberator, which reads its research 331 and home race) is a fixed setting decided before
+  either preparation from that card's controls (user, 2026-11-22).
 - In Warlord Goblin Pox is a fixed setting: it is in the combat when the globals' Poxbearers
   control states an off-card Poxbearers unit (type 358) in the combat, or when either card's unit
   is Poxbearers (user, 2026-11-21). Goblin Pox [295] is cast by no one; a Poxbearers unit's
@@ -440,6 +444,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   (`HASCOMBATGLOBAL(W,CGTrueLight,1)`), so a unit's Illusion attack loses 10 To Hit where the other
   card's control is marked (`UnitCalcPre.CAS!NOUPLIFTSPEECH!` up to `UnitCalcPre.CAS!NOTRUELIGHT!`;
   `Reference docs/Caster binary/F927.evidence.md`) (user, 2026-11-21).
+  Eye of Heaven is likewise a card control stating that the card's side holds it: its own-side arm
+  reads the card's control (`UnitCalcPre.CAS~"IF (HASCOMBATGLOBAL(W,CGEyeOfHeaven,1)>0) THEN {"`) and
+  its opposing arm the other card's (`UnitCalc.CAS~"IF (HASCOMBATGLOBAL(W,CGEyeOfHeaven,2)>0) THEN {"`)
+  (user, 2026-11-22).
 - A grant made when a unit is built in a city applies only if some city could have built both the
   unit and the granting building: a city of the unit's race, or of any race for a generic unit,
   where neither the unit's required buildings nor the granting building, nor any of their
