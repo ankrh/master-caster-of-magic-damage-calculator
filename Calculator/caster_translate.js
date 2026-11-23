@@ -165,8 +165,10 @@ const CASTER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ wallOfFire: 1, cloudOfSh
   spellWardNature: 10, spellWardSorcery: 11, spellWardChaos: 12, spellWardLife: 13,
   spellWardDeath: 14, heavenlyLight: 22, wallOfDarkness: 24 });
 // The city enchantment each city global states that the strategic attacker holds, by MASTER.CAS's
-// index: `CEGospelOfEvangelism`.
-const CASTER_ATTACKER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ gospelOfEvangelism: 38 });
+// index: `CEGospelOfEvangelism` and `CEPestilence`, a city curse, which its reader tests only for
+// any holder (`EnterCombat.CAS~"IF ( (CITYENCHANT(C,CEPestilence)>-1)"`).
+const CASTER_ATTACKER_CITY_ENCHANTMENT_GLOBALS = Object.freeze({ gospelOfEvangelism: 38,
+  pestilence: 6 });
 // The building of the combat city each city global states, by MASTER.CAS's index, where the
 // version offers it as a ported global: `BMoats`, `BHiveNetwork`, `BBaray` and `BHillfort`.
 const CASTER_CITY_BUILDING_GLOBALS = Object.freeze({ fortification: 41, hiveNetwork: 48,

@@ -7,8 +7,8 @@ the inputs only a ported script defines (D1's creation city, the neutral options
 and Lord Liberator) are added by the rows that port those scripts (user, 2026-11-21); D1's creation
 city is the card's `creationCity` rows (F465.c, `WARLORD_CREATION_BUILDINGS` and its siblings in
 `Calculator/enchantments.js`) and the research and retort rows `CreateUnit.CAS` reads; Gospel of
-Evangelism, the combat city's race and unrest, and the home race are `gospelOfEvangelism`,
-`cityRace`, `cityUnrest` and `homeRace`; D2's terrain is the globals' `combatTerrain`,
+Evangelism, Pestilence (user, 2026-11-23), the combat city's race and unrest, and the home race are
+`gospelOfEvangelism`, `pestilence`, `cityRace`, `cityUnrest` and `homeRace`; D2's terrain is the globals' `combatTerrain`,
 `combatCorrupted`, `combatMineral`, `climate` and `seaMap` and the card's `combatSquare` and
 `earthElementalSquare`. The kinds named here are those of
 `control_tables.js`'s header, plus:
@@ -153,6 +153,7 @@ permanently Fantastic target (F293).
 | Baray | combat city building 49; creation city (D1) | F367: defenders' Water Walking (`UnitCalc.CAS!NOHERO!` block) and Fire Immunity inside (`UnitCalc.CAS!NOFORTIFICATION!` block); type-219 Water Walking and every unit's Mariner at creation (`CreateUnit.CAS!NOMILITARYWORKSHOP!` block) |
 | Hive Network | combat city building 48 | defenders' Merging (`UnitCalc.CAS!NOHERO!` block) |
 | Gospel of Evangelism | combat city enchantment 38 owned by the strategic attacker, with the city's unrest count | `UnitCalcPre.CAS!NOWALLOFFIRE!` block |
+| Pestilence (user, 2026-11-23) | combat city enchantment 6 owned by the strategic attacker | `EnterCombat.CAS`'s siege block stores the strategic defender's `CGPLAGUE`; `UnitCalcPre.CAS!NOTRUELIGHT!` block: its units −3 attack, ranged and defense, −6 resistance, −10 To Hit |
 | Lord Liberator | the strategic attacker's research 331, the combat city's race, the attacker's home race and whether it owns a city of that race | `UnitCalcPre.CAS!NOTGOSPEL!` block. It acts on the strategic defender's units and reads the attacker's research and home race, the other card's wizard's in the defender's preparation: not added until the user decides how that cross-card input is stated (F465.a.2) |
 | Home race | per card: `HOMERACE(W)` | Blood and Iron, Guardian/Lord Protector, Lord Liberator |
 | Zombie Mastery | wizardGlobal 3 | `UnitCalcPre.CAS!NOTNATURELINK!` block: Undead or type 174 |

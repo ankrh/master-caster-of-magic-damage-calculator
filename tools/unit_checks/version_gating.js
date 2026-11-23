@@ -45,7 +45,7 @@ const GATED_GLOBAL_FIELDS = ['trueLight', 'poxHost', 'heavenlyLight', 'cloudOfSh
   'chaosSurgeHeld', 'eternalNightHeld', 'flyingFortress', 'badMoon', 'natureConjunction',
   'goodMoon', 'defenderBlur', 'rulerOfUnderworldOther', 'spellWardNature', 'spellWardSorcery', 'spellWardChaos', 'spellWardLife', 'spellWardDeath', 'uphillBattle',
   'godsPlayDicesOption', 'disheartenProphecy', 'hillfort', 'fortification', 'baray', 'hiveNetwork',
-  'gospelOfEvangelism'];
+  'gospelOfEvangelism', 'pestilence'];
 
 // An active value for each control type, so a gated def has something to be cleared *from*.
 function activeValueFor(def) {
@@ -90,7 +90,7 @@ function globalsWithEveryEnchantmentOn(version) {
     hurricaneHolders: '2', poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
     strategicDefender: 'a', heavenlyLight: true, uphillBattle: true, godsPlayDicesOption: true,
     disheartenProphecy: true, hillfort: true, fortification: true, baray: true, hiveNetwork: true,
-    gospelOfEvangelism: true, cityRace: '8', cityUnrest: '-3', combatTerrain: '12',
+    gospelOfEvangelism: true, pestilence: true, cityRace: '8', cityUnrest: '-3', combatTerrain: '12',
     combatCorrupted: true, combatMineral: '4', climate: '3', seaMap: true,
     cloudOfShadow: true, flyingFortress: true, eternalNightOthers: '2', badMoon: true,
     natureConjunction: true, spellWardNature: true, spellWardSorcery: true, spellWardChaos: true,

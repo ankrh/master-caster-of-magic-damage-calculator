@@ -2194,6 +2194,10 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //   - global, the globals frame's Uphill Battle, game option `SUphillBattle` (35), which
 //     `SCORINGOPTION` reads (`UnitCalcPre.CAS!NOCONJURERINGPACT!`); and the combat city's
 //     Gospel of Evangelism, `CEGospelOfEvangelism` (38) held by the strategic attacker, and its
+//     Pestilence, `CEPestilence` (6) held by the strategic attacker, whose siege test
+//     (`EnterCombat.CAS~"IF ( (CITYENCHANT(C,CEPestilence)>-1)"`) stores the defender's `CGPLAGUE`,
+//     which `UnitCalcPre.CAS!NOTRUELIGHT!`'s Plague block reads (CLAUDE.md, *Rulings*: the Plague
+//     event); and its
 //     unrest, `Custom[CDUNREST]`, which `UnitCalcPre.CAS!NOWALLOFFIRE!` reads, and its race, which
 //     `UnitCalcPre.CAS!NOTSPECIALIST!` reads (`casterCombatCity`, caster_translate.js); its Cloud
 //     of Shadow, `CECloudofShadow` (7), which `UnitCalc.CAS!NOTDEFENDER!` reads; and the Eternal
@@ -2255,6 +2259,7 @@ const WARLORD_PORTED = Object.freeze({
   lordProtector: { kind: 'research', index: 332 },
   homeRace: { kind: 'homeRace', otherCard: true },
   gospelOfEvangelism: { kind: 'global' },
+  pestilence: { kind: 'global' },
   cityRace: { kind: 'global' },
   cityUnrest: { kind: 'global' },
   angelicGuardians: { kind: 'wizardGlobal', index: 45 },
@@ -2460,7 +2465,7 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['flyingFortress', 'Flying Fortress'], ['disheartenProphecy', 'Dishearten Prophecy'],
     ['hillfort', 'Hillfort'], ['fortification', 'Moats'], ['baray', 'Baray'],
     ['hiveNetwork', 'Hive Network'], ['gospelOfEvangelism', 'Gospel of Evangelism'],
-    ['cityRace', 'City race'], ['cityUnrest', 'City unrest'],
+    ['pestilence', 'Pestilence'], ['cityRace', 'City race'], ['cityUnrest', 'City unrest'],
     ...[['spellWardLife', 'Life'], ['spellWardDeath', 'Death'], ['spellWardChaos', 'Chaos'],
       ['spellWardNature', 'Nature'], ['spellWardSorcery', 'Sorcery']]
       .map(([key, realm]) => [key, `Spell Ward: ${realm}`]),

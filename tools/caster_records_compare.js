@@ -260,8 +260,8 @@ const CITY_ENCHANTMENTS = { wallOfFire: 1, cloudOfShadow: 7, flyingFortress: 9,
   spellWardNature: 10, spellWardSorcery: 11, spellWardChaos: 12, spellWardLife: 13,
   spellWardDeath: 14, heavenlyLight: 22, wallOfDarkness: 24 };
 // The `CE…` city enchantments the globals state as the strategic attacker's: Warlord's
-// `CEGospelOfEvangelism`.
-const ATTACKER_CITY_ENCHANTMENTS = { gospelOfEvangelism: 38 };
+// `CEGospelOfEvangelism` and `CEPestilence`.
+const ATTACKER_CITY_ENCHANTMENTS = { gospelOfEvangelism: 38, pestilence: 6 };
 // The `B…` city buildings the globals state beside the walls: Warlord's Moats, Hive Network, Baray
 // and Hillfort.
 const CITY_BUILDINGS = { fortification: 41, hiveNetwork: 48, baray: 49, hillfort: 50 };
