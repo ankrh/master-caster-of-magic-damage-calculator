@@ -9,12 +9,12 @@ function abilityControlId(prefix, abil) {
   return prefix + 'Abil_' + (abil.uiKey || abil.key);
 }
 
-// Writes the version's label (`controlLabel`, `ability_gating.js`) into the control's item, in the
+// Writes the version's card label (`cardControlLabel`) into the control's item, in the
 // normal text colour: the card's realm headings carry the realm. A checkbox's label text follows
 // its box inside the item's name cell; the other controls have a `<label for>` of their own. A
 // control the version does not offer is hidden (`abilityVersionGated`) and shows no label.
 function writeAbilityLabel(control, abil, version) {
-  const text = controlLabel(abil, version);
+  const text = cardControlLabel(abil, version);
   if (controlType(abil, version) === 'bool') {
     while (control.nextSibling) control.nextSibling.remove();
     control.after(' ' + text);
@@ -267,17 +267,30 @@ const REALM_SECTIONS = Object.freeze([FLAT_SECTION, ...ENCHANTMENT_SECTIONS]);
 const OTHER_SECTIONS = Object.freeze([FLAT_SECTION,
   ...ENCHANTMENT_SECTIONS.map(sec => ({ key: sec.key, heading: sec.heading, leaves: [{ key: 'all' }] }))]);
 
+// The Creation city section: what a Warlord card states of the city that built its unit
+// (`creationCityLeaf`). It is one section in both layouts, after the rest, each row carrying its
+// realm's colour; its labels drop the headings they would repeat, the section's at their start and
+// a leaf's `labelSuffix` at their end (`cardControlLabel`).
+const CREATION_CITY_SECTION = Object.freeze({ key: 'creation', heading: 'Creation city', leaves: [
+  { key: 'city', heading: 'City' },
+  { key: 'buildings', heading: 'Buildings' },
+  { key: 'enchantments', heading: 'City enchantments' },
+  { key: 'ores', heading: 'Ores in range', labelSuffix: ' in range' },
+] });
+
 // The card's enchantment subgroups, in order. Each panel shows its controls in one of two layouts,
 // by its Group by realm toggle (`setGroupByRealm`): by default in the three sections, each row
 // carrying its realm's colour (`style.css`) and each leaf's rows read by realm; grouped by realm,
 // under each realm's heading in that realm's sections, and Other's for no realm. The subgroups of
-// the layout not shown hold nothing, and do not render.
+// the layout not shown hold nothing, and do not render. The Creation city section is shown in
+// both.
 const ENCHANTMENT_SUBGROUPS = Object.freeze([
   ...ENCHANTMENT_SECTIONS.map(sec => ({ ...sec, section: true })),
   ...[['life', 'Life'], ['death', 'Death'], ['chaos', 'Chaos'], ['nature', 'Nature'],
     ['sorcery', 'Sorcery'], ['arcane', 'Arcane']]
     .map(([key, heading]) => ({ key, heading, realm: key, sections: REALM_SECTIONS })),
   { key: 'other', heading: 'Other', sections: OTHER_SECTIONS },
+  { ...CREATION_CITY_SECTION, section: true },
 ]);
 const ENCHANTMENT_REALMS = Object.freeze(ENCHANTMENT_SUBGROUPS
   .filter(sub => sub.realm).map(sub => sub.realm));
@@ -288,7 +301,8 @@ const ENCHANTMENT_REALMS = Object.freeze(ENCHANTMENT_SUBGROUPS
 //   retort                 the owning wizard's retort;
 //   receivedBonus, ally    what off-card units of the card's side supply in this combat;
 //   mutation, summon       a state of the unit (a conversion it underwent, how it was summoned),
-//   creationCity           the city that built it), not a cast the card attempts.
+//                          not a cast the card attempts.
+// A `creationCity` row's place is the Creation city section's (`creationCityLeaf`).
 const ENCHANTMENT_KIND_SECTIONS = Object.freeze({
   wizardGlobal: { section: 'global', leaf: 'beneficial' },
   perSide: { section: 'global', leaf: 'beneficial' },
@@ -297,8 +311,44 @@ const ENCHANTMENT_KIND_SECTIONS = Object.freeze({
   ally: { section: 'combat', leaf: 'beneficial' },
   mutation: { section: 'unit', leaf: 'state' },
   summon: { section: 'unit', leaf: 'state' },
-  creationCity: { section: 'unit', leaf: 'state' },
 });
+
+// The Creation city leaf of each `creationCity` row's `role` (`control_tables.js`), and of the
+// creation-city rows whose effect is not ported yet, which carry no role.
+const CREATION_CITY_ROLE_LEAVES = Object.freeze({
+  built: 'city', race: 'city', fortress: 'city', famine: 'city',
+  building: 'buildings', enchantment: 'enchantments', drawn: 'enchantments', ore: 'ores',
+});
+const CREATION_CITY_UNPORTED_LEAVES = Object.freeze({ creationChaosBlessing: 'enchantments' });
+
+// The Creation city leaf `abil`'s row in `version` sits in, or null where the version offers no
+// creation-city row for it. Halts on a role no leaf takes.
+function creationCityLeaf(abil, version) {
+  const row = controlTable(version).panel.get(abil.uiKey);
+  if (!row) return null;
+  if (row.kind === 'creationCity') {
+    const leaf = CREATION_CITY_ROLE_LEAVES[row.role];
+    if (!leaf) throw new Error(`Creation city row '${abil.uiKey}' has role '${row.role}', which no leaf takes.`);
+    return leaf;
+  }
+  return CREATION_CITY_UNPORTED_LEAVES[abil.uiKey] || null;
+}
+
+// The label `abil`'s card item shows in `version`: its control label (`controlLabel`), less the
+// Creation city headings it repeats where the item sits under them (`CREATION_CITY_SECTION`).
+function cardControlLabel(abil, version) {
+  const label = controlLabel(abil, version);
+  const leafKey = label && creationCityLeaf(abil, version);
+  if (!leafKey) return label;
+  const heading = CREATION_CITY_SECTION.heading;
+  const suffix = CREATION_CITY_SECTION.leaves.find(leaf => leaf.key === leafKey).labelSuffix;
+  let rest = label;
+  if (rest.toLowerCase().startsWith(heading.toLowerCase())) {
+    rest = rest.slice(heading.length).replace(/^:?\s+/, '');
+  }
+  if (suffix && rest.endsWith(suffix)) rest = rest.slice(0, -suffix.length);
+  return rest ? rest[0].toUpperCase() + rest.slice(1) : label;
+}
 
 // A SPELLDAT eligibility byte's spellbooks (`eligibility`, dos_records.js; F405): a record is in the
 // overland book when it is 0..4 and not 5, and in the combat book when it is not 1 or 5
@@ -338,13 +388,15 @@ function com2SpellCastingLeaf(spell, where) {
 // version's request list entry (`casterVersionData`, caster_translate.js), with the spell its
 // version's `spells.ini` states: a combat enchantment when its spell's `spelltypegroup` is 10, a
 // curse when it addresses the enemy, otherwise in the leaf its spell's spellbooks name; a row
-// casting no spell (Animated earlier, a card statement) is a condition. Halts on a def no place
-// takes.
+// casting no spell (Animated earlier, a card statement) is a condition. A creation-city row is in
+// the Creation city section (`creationCityLeaf`). Halts on a def no place takes.
 function enchantmentPlace(abil, version) {
   const realm = abil.realm || null;
   if (realm && !ENCHANTMENT_REALMS.includes(realm)) {
     throw new Error(`Enchantment '${abil.uiKey}' names realm '${realm}', which has no heading.`);
   }
+  const creation = creationCityLeaf(abil, version);
+  if (creation) return { section: CREATION_CITY_SECTION.key, leaf: creation, realm };
   const row = controlTable(version).panel.get(abil.uiKey);
   if (row && row.kind === 'request' && isDOSVersion(version)) {
     const where = `Enchantment '${abil.uiKey}' in ${version}`;
@@ -373,8 +425,12 @@ function enchantmentPlace(abil, version) {
 }
 
 // The key of the grid that holds an enchantment at `place` (`enchantmentPlace`), in the realm
-// layout when `byRealm` and in the section layout otherwise (`ENCHANTMENT_SUBGROUPS`).
+// layout when `byRealm` and in the section layout otherwise (`ENCHANTMENT_SUBGROUPS`); the
+// Creation city section's in both.
 function enchantmentPlaceKey(place, byRealm) {
+  if (place.section === CREATION_CITY_SECTION.key) {
+    return abilityPlaceKey('Enchantments', CREATION_CITY_SECTION.key, place.leaf);
+  }
   const realm = place.realm || 'other';
   if (!place.section) return abilityPlaceKey('Enchantments', realm, 'flat', 'all');
   if (byRealm) {
@@ -504,7 +560,7 @@ function abilityGroupHeader(group) {
 // `ui.js`).
 function abilityItemElement(prefix, abil, version) {
   const id = abilityControlId(prefix, abil);
-  const text = escHtmlAttr(controlLabel(abil, version));
+  const text = escHtmlAttr(cardControlLabel(abil, version));
   const type = controlType(abil, version);
   const item = document.createElement(type === 'bool' ? 'label' : 'div');
   item.className = 'abil-item ' + (type === 'bool' ? 'abil-check' : 'abil-num-row');
@@ -762,7 +818,7 @@ function sortAbilityGrids(prefix, version) {
   for (const grid of document.querySelectorAll(`#${prefix}Abilities .abil-grid`)) {
     [...grid.children]
       .map(el => [el, realmRank(el), +abilityRowIsWide(el),
-        controlLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
+        cardControlLabel(defs.get(el.dataset.abilKey), version).toLowerCase()])
       .sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[3].localeCompare(b[3]))
       .forEach(([el]) => grid.appendChild(el));
   }
