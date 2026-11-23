@@ -382,7 +382,8 @@ function casterRequestOutcomes(keys, state, side, version) {
     const row = requests.find(entry => entry.key === key);
     // A `sideGlobal` request is its caster's card's, whichever card's preparation ran it.
     const owner = row.addresses === SIDE_GLOBAL_ADDRESSES
-      ? Object.keys(CASTER_CARD_UNIT).find(card => CASTER_CARD_UNIT[card] === state.outcome_caster[i])
+      ? Object.keys(CASTER_CARD_UNIT)
+        .find(card => CASTER_CARD_UNIT[card] === state.outcome_caster[i])
       : side;
     const head = { key, side: COM2_GLOBAL_ADDRESSES.includes(row.addresses) ? null : owner,
       caster: state.outcome_caster[i], overland: !!state.outcome_overland[i] };
@@ -510,7 +511,8 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
 // casterCityBuild), and each request its preparation refused, explained by the test that refused it
 // (CASTER_REQUEST_REFUSALS) or by the Ruling that refused it: the Combat Summoned Ruling, or, after
 // a return stored on the card (Raise Dead or Animate Dead), the Ruling that a return cleared a
-// stored overland unit enchantment that cannot be cast in combat. The cards and globals are not
+// stored overland unit enchantment that cannot be cast in combat, which names the stores the
+// return leaves where its cast made any (CASTER_RETURN_KEPT_STORES). The cards and globals are not
 // read again: the click, which would judge the other marked controls, is not ported. A marked
 // global runs in both cards' preparations, and is marked once (side null); so does a `sideGlobal`
 // request, marked once on its caster's card.
@@ -526,8 +528,10 @@ function casterNoEffectMarks(stateA, stateB, globals, prepared) {
       const returned = outcome.side !== null && prepared[outcome.side].requests.some(other =>
         CASTER_RETURN_KEYS.includes(other.key) && other.stored);
       if (outcome.ruledOut && returned) {
+        const kept = (CASTER_RETURN_KEPT_STORES[globals.version] || []).includes(outcome.key);
         return { side: outcome.side, control: outcome.key, ...noEffectExplanation(
-          `No effect: the return cleared ${row.label}, which cannot be cast in combat.`) };
+          `No effect: the return cleared ${row.label}, which cannot be cast in combat`
+          + (kept ? '; the unit keeps the permanent changes its cast made.' : '.')) };
       }
       if (outcome.ruledOut) {
         const conversion = casterVersionData(globals.version).requests
@@ -569,6 +573,15 @@ function casterNoEffectMarks(stateA, stateB, globals, prepared) {
 // The request list's rows of the combat stage's returns (COM2_REQUESTS): Raise Dead and Animate
 // Dead.
 const CASTER_RETURN_KEYS = Object.freeze(['raiseDead', 'animated']);
+// By version, the requests a return clears (the Ruling after a return) whose cast also made stores
+// on the unit's persistent record that the return leaves: in Warlord, the `OLSpell.CAS` blocks of
+// Spirit Link (`OLSpell.CAS!NOTAIRSUPPORT!` to `OLSpell.CAS!NOTSENTIENTGRANTING!`: resistance,
+// and a Fantastic unit's Fantastic and level), Rebuild (to `OLSpell.CAS!NOTREBUILD!`: attack,
+// defense, Armor Piercing, Illusion and Death Immunity) and Transmute Equipment (to
+// `OLSpell.CAS!NOTTRANSMUTEEQUIPMENT!`: the magic, Adamantium and Orihalcon weapon flags).
+const CASTER_RETURN_KEPT_STORES = Object.freeze({
+  'com2_warlord_1.5.12.9': Object.freeze(['spiritLink', 'rebuild', 'transmuteEquipment']),
+});
 
 // Both cards' units, prepared (casterPrepareUnit), under the context the globals state.
 function casterPrepareCards(stateA, stateB, globals, options = {}) {
