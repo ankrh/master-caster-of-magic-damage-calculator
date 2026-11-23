@@ -98,6 +98,13 @@ protocol's own admission and effect. A request may also be:
         `SpellInvalidConditions`; the placement square; `SpellTargetUnit` := u (the unit list
         picks the card's unit); `InitializeCombatSpellcasting(sp)` as above. A refused return
         leaves the machine as it was before the kill.
+  With "city_position" ("outside", "wall" or "inner") and "walls" (whether the city has intact or
+  damaged walls), CONVENTION, CLAUDE.md's Warlord City-position Ruling (the unit stands on a square
+  of its card's City position at every recalculation after a summon or a return places it): once
+  the placement's `cox`/`coy` stores have run (`CombatSummonUnit` $5CBFC6, Raise Dead $5CD2C8,
+  Animate Dead $5CD4FA), a unit whose square is not of that kind is stood on the first square of
+  it, by rows and then columns on `Isvalidcombattile`'s diamond, not a corner of walls and held by
+  no other unit in combat. `SpellTargetX`/`SpellTargetY` keep the placement square.
   The placement square (CONVENTION, CLAUDE.md, Rulings: the square a return's caster clicks is one
   the screen's no-unit arm admits on the caster's half): the first square, x 1..29 outer and y
   inner, on the caster's half (not x > 11 for the defender, not x < 13 for the attacker) that
@@ -124,6 +131,7 @@ post-startup machine of its script set (`caster_oracle.py`, "scripts"); the reco
 `caster_oracle.py --all-fields` reads them, the summoned unit's last.
 """
 import argparse
+import contextlib
 import json
 import os
 import struct
@@ -170,6 +178,11 @@ ENC_ANIMATED = 50              # MASTER.CAS `EncAnimated`
 SP_ANIMATE_DEAD = 195
 COMBAT_SIDE = 29
 DEAD_FIELDS = ('Totaldamage', 'Irrecoverabledamage', 'Undeaddamage')
+# The instruction after each placement's `coy` store, where a stated City position stands the unit.
+SUMMON_PLACED = 0x5CBFC6
+RAISE_DEAD_PLACED = 0x5CD2C8
+ANIMATE_DEAD_PLACED = 0x5CD4FA
+SP_RAISE_DEAD = 137
 
 
 def signed(v):
@@ -351,6 +364,54 @@ class PreparationOracle(co.Oracle):
             for h in hooks:
                 self.drop_hook(h)
 
+    @contextlib.contextmanager
+    def city_stand(self, r, at, u):
+        """The City position stand of request `r` (see the module docstring) at the instruction
+        `at`, of unit `u` or, for None, of the unit the summon made."""
+        if 'city_position' not in r:
+            yield
+            return
+        position, walls = r['city_position'], bool(r['walls'])
+        if position not in ('outside', 'wall', 'inner'):
+            raise SystemExit(f'city_position {position!r}')
+
+        def inside(x, y):
+            return 6 <= x <= 9 and 10 <= y <= 13
+
+        def of(x, y):
+            edge = inside(x, y) and (x in (6, 9) or y in (10, 13))
+            return (not inside(x, y) if position == 'outside'
+                    else edge if position == 'wall' else inside(x, y) and not edge)
+
+        def stand(uc, *a):
+            m = self.m
+            slot = self.maxunits() if u is None else u
+            b = self.base(slot)
+            if of(co.read_field(m, b, 'cox'), co.read_field(m, b, 'coy')):
+                return
+            held = {(co.read_field(m, self.base(i), 'cox'), co.read_field(m, self.base(i), 'coy'))
+                    for i in range(1, self.maxunits() + 1)
+                    if i != slot and co.read_field(m, self.base(i), 'incombat')}
+            for y in range(1, COMBAT_SIDE + 1):
+                for x in range(1, COMBAT_SIDE + 1):
+                    if not (13 <= x + y <= 31 and abs(x - y) <= 9) or not of(x, y):
+                        continue
+                    if walls and x in (6, 9) and y in (10, 13):
+                        continue
+                    if (x, y) in held:
+                        continue
+                    co.write_fields(m, b, {'cox': x, 'coy': y}, co.UNIT_FIELDS, 'city position')
+                    self.trace.append(f'CONVENTION slot {slot} stands on ({x}, {y}), its City '
+                                      f'position {position}')
+                    return
+            raise SystemExit(f'City position {position} has no square')
+
+        h = self.hook(at, stand)
+        try:
+            yield
+        finally:
+            self.drop_hook(h)
+
     def placement(self, sp, w):
         attacker, defender = signed(self.m.u32(self.g(co.P_ATTACKER))), signed(self.m.u32(self.g(co.P_DEFENDER)))
         for x in range(1, COMBAT_SIDE + 1):
@@ -451,7 +512,8 @@ class PreparationOracle(co.Oracle):
                 cast['refused'] = 'no placement square'
             else:
                 self.m.write(self.g(co.P_HAD_EFFECT), b'\0')
-                self.initialize_combat_spellcasting(sp, bool(r.get('lesser_demon')))
+                with self.city_stand(r, SUMMON_PLACED, None):
+                    self.initialize_combat_spellcasting(sp, bool(r.get('lesser_demon')))
                 self.summoned = self.maxunits()
                 cast['slot'] = self.summoned
         elif kind == 'return':
@@ -471,7 +533,9 @@ class PreparationOracle(co.Oracle):
                 m.restore(start)
                 return
             self.set_global(co.P_TARGET, u)
-            self.initialize_combat_spellcasting(sp)
+            with self.city_stand(r, RAISE_DEAD_PLACED if sp == SP_RAISE_DEAD
+                                 else ANIMATE_DEAD_PLACED, u):
+                self.initialize_combat_spellcasting(sp)
             self.returned.add(u)
         else:
             raise SystemExit(f'request {k}: no stated kind {kind!r}')

@@ -103,7 +103,9 @@
 //     (the Warlord terrain Ruling; the oracle's "terrain"). In a stated city a unit whose starting
 //     square is not of its card's City position's kind stands on the first square of that kind,
 //     by rows and then columns, that is not an intact wall's corner, holding the card's Combat
-//     square (`cityPositionSquare`; the City positions Ruling). A corrupted combat tile is skipped:
+//     square (`cityPositionSquare`; the City positions Ruling), and a summoned or returned unit is
+//     stood likewise once its placement has stored its square (the oracle's "city_position"). A
+//     corrupted combat tile is skipped:
 //     the oracle states no corruption;
 //   - the globals' Node aura is `NodeAuraOn` on the combat tile (the oracle's "node_auras"), 1
 //     Nature, 2 Sorcery, 3 Chaos (user, 2026-11-04: every participant reads the combat tile's);
@@ -819,6 +821,15 @@ function specOf(state, side) {
     if (square) {
       units[target] = { ...units[target], square };
       combat.terrain[square.join(',')] = kind;
+    }
+    // A summoned or returned unit in a stated city then stands on a square of its City position
+    // (CLAUDE.md, Rulings: City positions; the oracle's "city_position").
+    if (spec.city && placed) {
+      for (const r of spec.requests) {
+        if (r.kind === 'summon' || r.kind === 'return') {
+          Object.assign(r, { city_position: state[side].cityPosition, walls: g.cityWalls !== 'none' });
+        }
+      }
     }
   }
   if (mine.section) spec.units_ini = { [mine.section.row]: mine.section.keys };

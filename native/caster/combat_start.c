@@ -325,37 +325,39 @@ static void city_generation_kinds(CasterEngineState *g){
 }
 
 // The card's unit stands on a square of its card's City position at every recalculation after
-// `CombatUnitStartingPosition` places it, as if the moves that brought it there were made before
-// them (CLAUDE.md, *Rulings*: City positions). Its square is the one the placement gave it where
-// that is of the position's kind; else the first of that kind, by rows and then columns as the
-// click tries squares (click_squares, native/caster/click.c), that is a combat tile
-// (`Isvalidcombattile`), that the placement's own rejections would not refuse (the central
-// structure's square and, under `HasWall`, a corner, $005BAA34, $005BAA7D) and that no other unit
-// in combat holds. The recalculations before the click read only its kind (UnitCalc_CAS's
-// `InsideWallCoordinates` tests); the click states the pair of squares it is made from.
+// `CombatUnitStartingPosition`, or a combat summon or a return, places it, as if the moves that
+// brought it there were made before them (CLAUDE.md, *Rulings*: City positions). Its square is the
+// one the placement gave it where that is of the position's kind; else the first of that kind, by
+// rows and then columns as the click tries squares (click_squares, native/caster/click.c), that is
+// a combat tile (`Isvalidcombattile`), that the starting placement's own rejections would not
+// refuse (the central structure's square and, under `HasWall`, a corner, $005BAA34, $005BAA7D) and
+// that no other unit in combat holds. A summon's or a return's target square stays the one its
+// screen admitted (`SpellTargetX`, `SpellTargetY`; placement_square, native/caster/requests.c).
+// The recalculations before the click read only its kind (UnitCalc_CAS's `InsideWallCoordinates`
+// tests); the click states the pair of squares it is made from.
 static int Isvalidcombattile(int64_t x,int64_t y);
-static void city_position_squares(CasterEngineState *g){
+static void city_position_stand(CasterEngineState *g,int64_t u){
   if(cityontile(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY)<=0)return;
-  for(int64_t u=1;u<=2&&u<=g->GD.Maxunits;u++){
-    Rec_BaseUnits *b=base_unit(g,u);
-    if(!g->square_kind[u-1]||!b->incombat||b->cox==-1)continue;
-    const int kind=g->city_position[u-1];
-    if(city_position_square(kind,b->cox,b->coy))continue;
-    int64_t sx=0,sy=0;
-    for(int64_t y=1;y<=29&&!sx;y++)for(int64_t x=1;x<=29&&!sx;x++){
-      if(!city_position_square(kind,x,y)||!Isvalidcombattile(x,y))continue;
-      if(x==7&&y==11&&g->CD.Terrain[terrain_index(7,11)]==11)continue;
-      const int64_t w=ctws(x,y);
-      if(HasWall(g)&&(w==1||w==4||w==7||w==10))continue;
-      int held=0;
-      for(int64_t i=1;i<=g->GD.Maxunits;i++)
-        if(i!=u&&base_unit(g,i)->incombat&&base_unit(g,i)->cox==x&&base_unit(g,i)->coy==y)held=1;
-      if(!held){sx=x;sy=y;}
-    }
-    if(!sx)HALT("city_position_squares: the City position has no square.");
-    PUT_STATED(b,cox,sx,CAUSE_RULING,"ruling:the unit stands on a square of its City position");
-    PUT_STATED(b,coy,sy,CAUSE_RULING,"ruling:the unit stands on a square of its City position");
+  if(u<1||u>2)return;
+  Rec_BaseUnits *b=base_unit(g,u);
+  if(!g->square_kind[u-1]||!b->incombat||b->cox==-1)return;
+  g->city_placed[u-1]=1;
+  const int kind=g->city_position[u-1];
+  if(city_position_square(kind,b->cox,b->coy))return;
+  int64_t sx=0,sy=0;
+  for(int64_t y=1;y<=29&&!sx;y++)for(int64_t x=1;x<=29&&!sx;x++){
+    if(!city_position_square(kind,x,y)||!Isvalidcombattile(x,y))continue;
+    if(x==7&&y==11&&g->CD.Terrain[terrain_index(7,11)]==11)continue;
+    const int64_t w=ctws(x,y);
+    if(HasWall(g)&&(w==1||w==4||w==7||w==10))continue;
+    int held=0;
+    for(int64_t i=1;i<=g->GD.Maxunits;i++)
+      if(i!=u&&base_unit(g,i)->incombat&&base_unit(g,i)->cox==x&&base_unit(g,i)->coy==y)held=1;
+    if(!held){sx=x;sy=y;}
   }
+  if(!sx)HALT("city_position_stand: the City position has no square.");
+  PUT_STATED(b,cox,sx,CAUSE_RULING,"ruling:the unit stands on a square of its City position");
+  PUT_STATED(b,coy,sy,CAUSE_RULING,"ruling:the unit stands on a square of its City position");
 }
 #endif
 
@@ -484,7 +486,7 @@ static void Normalcombat(CasterEngineState *g){
 #endif
   CombatUnitStartingPosition(g);                                // $005BE764
 #if BUILD == WARLORD
-  city_position_squares(g);
+  for(int64_t u=1;u<=2&&u<=g->GD.Maxunits;u++)city_position_stand(g,u);
 #endif
   RecalculateUnits(g,1,-1,-1,-1);                               // $005BE77B
 }

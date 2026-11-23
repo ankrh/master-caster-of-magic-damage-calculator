@@ -609,7 +609,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // the kinds each of the combat city's sixteen squares (`InsideWallCoordinates`, by x then y) can
 // hold after `GenerateCombatCity` and the combat-map rewrites run so far, a bit per kind, and
 // `terrain_refusal`, 0, or the rewrite after which no square of the card's City position can hold
-// its stated kind
+// its stated kind, and `city_placed`, whether a placement (`CombatUnitStartingPosition`, a summon
+// or a return) has stood each unit on a square of its card's City position in a stated city (unit
+// u's at u-1; city_position_stand, native/caster/combat_start.c)
 // (TERRAIN_REFUSAL_*, CASTER_TERRAIN_REFUSALS); and in Warlord `pillar_lucky` and `chaos_rift_warp`,
 // the card's outcomes of its unit's creation draws, which `CreateUnit.CAS`'s `RND`s return
 // (native/caster/scripts_warlord.c); and `card`, the card's side's player, which tells a script's
@@ -765,6 +767,9 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       about: "the kinds each of the combat city's squares can hold, a bit per kind", count: 16 }),
     nativeField('terrain_refusal', 'uint8', {
       about: "the rewrite that leaves no square of the card's City position its stated kind" }),
+    nativeField('city_placed', 'uint8', {
+      about: "whether a placement has stood each unit on a square of its card's City position",
+      encode: 'flag', count: 2 }),
     nativeField('pillar_lucky', 'uint8', {
       about: "whether the Pillar of Faith draw of the unit's creation made it Lucky",
       encode: 'flag' }),

@@ -420,6 +420,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // (city_generation_kinds, native/caster/combat_start.c).
   for(int k=0;k<16;k++)g->city_square_kinds[k]=0;
   g->terrain_refusal=0;
+  for(int k=0;k<2;k++)g->city_placed[k]=0;
   // The game is past its first turn: `GD.CurrentTurn`, which `BASETURN()` reads, is 1, the turn
   // the stated events began on (conventions).
   PUT_STATED(&g->GD,CurrentTurn,1,CAUSE_CONVENTION,"convention:the game is on turn 1");
@@ -444,6 +445,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   g->placement_kind=0;
   for(int k=0;k<16;k++)g->city_square_kinds[k]=0;
   g->terrain_refusal=0;
+  for(int k=0;k<2;k++)g->city_placed[k]=0;
   if(in->city_fortress||in->city_famine||in->pillar_lucky||in->chaos_rift_warp)
     HALT("The preparation input states a Warlord creation city, which no CoM2 control states.");
   g->pillar_lucky=0;

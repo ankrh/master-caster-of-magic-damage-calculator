@@ -309,6 +309,9 @@ static void CombatSummonUnit(CasterEngineState *g,int64_t sp,int64_t w,int demon
   PUT(b,combatsummoned,1,CAUSE_COMBAT_SUMMON,0x005CBF48);
   PUT(b,cox,g->Vars.SpellTargetX,CAUSE_COMBAT_SUMMON,0x005CBF84);
   PUT(b,coy,g->Vars.SpellTargetY,CAUSE_COMBAT_SUMMON,0x005CBFBF);
+#if BUILD == WARLORD
+  city_position_stand(g,n);  // CLAUDE.md, *Rulings*: City positions
+#endif
   PUT(b,Fantastic,1,CAUSE_COMBAT_SUMMON,0x005CBFF2);
   PUT(b,race,RealmtoRace(VAR_SPELLTABLE_REALM[spell_index(sp)]),CAUSE_COMBAT_SUMMON,
     0x005CC050);                                                // $005CC01D
@@ -448,6 +451,9 @@ static void InitializeCombatSpellcasting(CasterEngineState *g,int64_t sp,int off
     PUT(b,Displayrace,0,cause,0x005CD2A1);
     PUT(b,cox,g->Vars.SpellTargetX,cause,0x005CD2B2);
     PUT(b,coy,g->Vars.SpellTargetY,cause,0x005CD2C2);
+#if BUILD == WARLORD
+    city_position_stand(g,t);  // CLAUDE.md, *Rulings*: City positions
+#endif
     PUT(b,combatmovesleft,calc_unit(g,t)->combatmaxmoves,cause,0x005CD2FB);
     RecalculateUnits(g,1,-1,-1,-1);                             // $005CD30C
     const int64_t full=checked_mul(HpPerFigure(g,t),b->figures, // $005CD318, $005CD320
@@ -478,6 +484,9 @@ static void InitializeCombatSpellcasting(CasterEngineState *g,int64_t sp,int off
     PUT(b,webleft,0,cause,0x005CD4D3);
     PUT(b,cox,g->Vars.SpellTargetX,cause,0x005CD4E4);
     PUT(b,coy,g->Vars.SpellTargetY,cause,0x005CD4F4);
+#if BUILD == WARLORD
+    city_position_stand(g,t);  // CLAUDE.md, *Rulings*: City positions
+#endif
     PUT(b,combatmovesleft,calc_unit(g,t)->combatmaxmoves,cause,0x005CD52D);
     RecalculateUnits(g,1,-1,-1,-1);                             // $005CD54D
   }

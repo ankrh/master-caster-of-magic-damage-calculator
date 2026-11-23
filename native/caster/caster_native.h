@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xFEF19AC1u
+#define NATIVE_FINGERPRINT 0x092F9BB7u
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_Master = 13, RECORD_FAMILY_END = 14 };
@@ -8888,11 +8888,12 @@ typedef struct {
   uint8_t summon_square_kind;            // the kind of the square the card's Earth Elemental summon targeted, 0 where none
   uint8_t placement_kind;                // the kind of the square the card's summon or return places its unit on, 0 outside its placement
   uint8_t terrain_refusal;               // the rewrite that leaves no square of the card's City position its stated kind
+  uint8_t city_placed[2];                // whether a placement has stood each unit on a square of its card's City position
   uint8_t pillar_lucky;                  // whether the Pillar of Faith draw of the unit's creation made it Lucky
   uint8_t chaos_rift_warp;               // the warp the Chaos Rift draw of the unit's creation stored, 0 none
   uint8_t card;                          // the card's side's player, 0 for card a and 1 for b
 } CasterEngineState;
-_Static_assert(sizeof(CasterEngineState)==47152,"CasterEngineState size");
+_Static_assert(sizeof(CasterEngineState)==47156,"CasterEngineState size");
 _Static_assert(__builtin_offsetof(CasterEngineState,GD)==0,"CasterEngineState.GD");
 _Static_assert(__builtin_offsetof(CasterEngineState,Vars)==160,"CasterEngineState.Vars");
 _Static_assert(__builtin_offsetof(CasterEngineState,CD)==224,"CasterEngineState.CD");
@@ -8923,9 +8924,10 @@ _Static_assert(__builtin_offsetof(CasterEngineState,square_kind)==47144,"CasterE
 _Static_assert(__builtin_offsetof(CasterEngineState,summon_square_kind)==47146,"CasterEngineState.summon_square_kind");
 _Static_assert(__builtin_offsetof(CasterEngineState,placement_kind)==47147,"CasterEngineState.placement_kind");
 _Static_assert(__builtin_offsetof(CasterEngineState,terrain_refusal)==47148,"CasterEngineState.terrain_refusal");
-_Static_assert(__builtin_offsetof(CasterEngineState,pillar_lucky)==47149,"CasterEngineState.pillar_lucky");
-_Static_assert(__builtin_offsetof(CasterEngineState,chaos_rift_warp)==47150,"CasterEngineState.chaos_rift_warp");
-_Static_assert(__builtin_offsetof(CasterEngineState,card)==47151,"CasterEngineState.card");
+_Static_assert(__builtin_offsetof(CasterEngineState,city_placed)==47149,"CasterEngineState.city_placed");
+_Static_assert(__builtin_offsetof(CasterEngineState,pillar_lucky)==47151,"CasterEngineState.pillar_lucky");
+_Static_assert(__builtin_offsetof(CasterEngineState,chaos_rift_warp)==47152,"CasterEngineState.chaos_rift_warp");
+_Static_assert(__builtin_offsetof(CasterEngineState,card)==47153,"CasterEngineState.card");
 
 // The card result's metrics (CASTER_NATIVE_CARD_METRICS), phases (CASTER_NATIVE_CARD_PHASES)
 // and riders (CASTER_NATIVE_CARD_RIDERS).

@@ -87,22 +87,20 @@ static void generation_refusal(CasterEngineState *g,int64_t u){
 
 // The squares a script's Hillfort, Moats and Baray blocks test (`GETSTAT(U,SCoX,1)>5` ..
 // `GETSTAT(U,SCoY,1)<14`, `InsideWallCoordinates`) are those of the record's square, which once
-// `Normalcombat` has placed the units (`CD.Turn` 1, $005BE6FF) is a square of the card's City
-// position (CLAUDE.md, *Rulings*: City positions; city_position_squares,
-// native/caster/combat_start.c). A unit a summon or a return placed later stands on the square its
-// placement targeted (placement_square, native/caster/requests.c), which the Ruling does not
-// state: where that square is not of its City position's kind, where it stood at this
-// recalculation is no input. The blocks store only on the calculated record, which every later
-// recalculation rebuilds, so the recalculations before the units are placed decide nothing at
-// the click.
+// `Normalcombat` has placed the units (`CD.Turn` 1, $005BE6FF), or a summon or a return has placed
+// the card's unit, is a square of the card's City position (CLAUDE.md, *Rulings*: City positions;
+// city_position_stand, native/caster/combat_start.c, which sets `city_placed`); a unit in combat
+// standing elsewhere then halts. The blocks store only on the calculated record, which every later
+// recalculation rebuilds, so the recalculations before a placement stands the unit decide nothing
+// at the click: those before `Normalcombat` places the units, and a summoned unit's in `NewUnit`,
+// before its summon stores its square.
 static void city_square_read(CasterEngineState *g,int64_t u){
   if(u<1||u>2)HALT("city_square_read: the unit is no card's.");
-  if(g->CD.Turn==0)return;
   const Rec_BaseUnits *b=base_unit(g,u);
+  if(!g->city_placed[u-1]||!b->incombat)return;
   const int inside=b->cox>=6&&b->cox<=9&&b->coy>=10&&b->coy<=13;
   if(inside!=(g->city_position[u-1]!=0))
-    SUPPORT_GAP("UnitCalc.CAS's city blocks read the square a summon or a return placed the unit "
-      "on, which is not of its City position's kind; where it stood then is no input.");
+    HALT("city_square_read: the card's unit stands on no square of its City position.");
 }
 
 // `UnitCalcPre.CAS`'s stores that run only in the unit owner's turn
