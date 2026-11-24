@@ -477,7 +477,7 @@ function migratedSavedRanges(blob) {
 // The globals controls added after saved states were first kept: a saved state or share link from
 // before one restores with it at its off value (CLAUDE.md, *Input/output contract*).
 const SAVED_GLOBALS_ADDED = Object.freeze(['eternalNightHeld', 'flyingFortress',
-  'rulerOfUnderworldOther', 'goodMoon', 'defenderBlur']);
+  'rulerOfUnderworldOther', 'goodMoon', 'defenderBlur', 'lordLiberator', 'lordLiberatorCity']);
 
 // The saved page state `blob` with each of `SAVED_GLOBALS_ADDED` its globals object lacks stated
 // at its off value (`fieldOffValue`, `fields.js`). A stated value, whatever it is, is left for the

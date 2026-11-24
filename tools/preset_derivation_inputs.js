@@ -248,6 +248,8 @@ function syntheticFixtures(context, selectedVersions = null) {
           seaMap: variant % 4 === 1,
           gospelOfEvangelism: variant % 3 === 0,
           pestilence: variant % 4 === 2,
+          lordLiberator: variant % 2 === 1,
+          lordLiberatorCity: variant % 3 === 2,
           a: side(0),
           b: side(1),
         };

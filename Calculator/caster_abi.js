@@ -32,7 +32,8 @@
 //   (`Units.RecalculateUnits.pas`, `inferred_StrategicSuppressAirAndInvisibility`) and the
 //   script function `SCORINGOPTION` any (`F929.evidence.md`), and
 //   `GD.TimeStopCounter`, GD+`$AF90AC8`, which `TimeStop` clears, and `GD.MaxTowers`, GD+`$1AB7038`,
-//   which `CentralStructure` reads (`F459.6.evidence.md` T2); `Vars.SpellTargetUnit` and
+//   which `CentralStructure` reads (`F459.6.evidence.md` T2), and `GD.MaxCities`, GD+`$ADAE404`,
+//   which the script function `MAXCITY` reads (`F827.evidence.md`; `F929.evidence.md` T15); `Vars.SpellTargetUnit` and
 //   `SpellHadEffect` are `[$0070802C]^` and `[$007096E4]^`, which `SpellEffect` reads and writes
 //   (`F250.2.truesight-continuation.reconstruction.md`, `F273.1b.reconstruction.md`), and
 //   `Vars.Caster`, `[$007084BC]^`, the caster `MainCaster` reads (`F856.1.evidence.md`), and
@@ -84,7 +85,7 @@ const CASTER_NATIVE_FAMILY_FIELDS = (() => {
       global('Events[15].startturn', 0xAF90BB0, 4, 's'), global('Events[15].val1', 0xAF90BB4, 4, 's'),
       global('options', 0xAFB8410, 1, 'u', 100), global('TimeStopCounter', 0xAF90AC8, 4, 's'),
       global('CurrentTurn', 0xAF90ACC, 4, 's'),
-      global('MaxTowers', 0x1AB7038, 4, 's')],
+      global('MaxTowers', 0x1AB7038, 4, 's'), global('MaxCities', 0xADAE404, 4, 's')],
     TileCityCount: [global('count', 0, 4, 's')],
     Vars: [global('CombatX', 0, 4, 's'), global('CombatY', 0, 4, 's'),
       global('CombatPlane', 0, 4, 's'), global('AuraCount', 0, 4, 's'),
@@ -581,11 +582,17 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   and the outcomes the card states for `CreateUnit.CAS`'s two draws: whether Pillar of Faith's
 //   `RND(5)` made the unit Lucky, and the warp Chaos Rift's `RND(30)` stored, 0 none, 1 Attack,
 //   2 Defense and 3 Resistance. CoM2 states none of them.
+// - lord_liberator and liberator_city: in Warlord, whether the globals state that the strategic
+//   attacker has researched Lord Liberator, its `Spells[331]` 2, which `SPELLSTATE` reads, and
+//   that it owns a city other than the combat city of the combat city's race, `Cities[3]`, which
+//   `UnitCalcPre.CAS!NOTGOSPEL!`'s loop over `MAXCITY` reads (user, 2026-11-24); the second only
+//   with a combat city. CoM2 states neither.
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
-// no section is stated), `Cities[1..2]`, the city that built the unit and the combat city, each
-// stated where its `plane` is not 0, `Wizards[0..CASTER_PLAYERS-1]` and the stated tiles of
+// no section is stated), `Cities[1..3]`, the city that built the unit (in Warlord, where a combat
+// city is stated and none built the unit, an empty slot), the combat city and in Warlord the
+// strategic attacker's city of the combat city's race, each stated where its `plane` is not 0, `Wizards[0..CASTER_PLAYERS-1]` and the stated tiles of
 // `Map`, `TileCityCount` and `NodeAuraOn` (instance p*40000 + x*200 + y), tile_count of them,
 // `Master`, the master variables a ported script reads,
 // `Aura[1..CASTER_AURA_ENTRIES]`, the aura table's entries (instance j): three per unit that is no
@@ -715,7 +722,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('climate', 'uint8', { max: 5 }), flag('sea_map'), at('square_kind', 'uint8', { max: 12 }),
     at('combat_mineral', 'uint8', { max: 12 }), at('summon_square_kind', 'uint8', { max: 12 }),
     flag('city_fortress'), flag('city_famine'), flag('pillar_lucky'),
-    at('chaos_rift_warp', 'uint8', { max: 3 }),
+    at('chaos_rift_warp', 'uint8', { max: 3 }), flag('lord_liberator'), flag('liberator_city'),
   ] });
   const record = (name, family, about, count = null) => nativeStructMember(name,
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
@@ -725,7 +732,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     record('Unittable', 'Unittable', "@Vars@Unittable[t], the card's section's row t"),
     record('BaseUnits', 'BaseUnits', 'GD.BaseUnits[1..2]', 2),
     record('Units', 'Units', 'GD.Units[1..2]', 2),
-    record('Cities', 'Cities', 'GD.Cities[1..2]', 2),
+    record('Cities', 'Cities', 'GD.Cities[1..3]', 3),
     record('Wizards', 'Wizards', 'GD.Wizards[0..13]', CASTER_PLAYERS),
     record('Map', 'Map', 'the stated tiles of GD.Map', CASTER_STATED_TILES),
     record('TileCityCount', 'TileCityCount', 'the stated tiles of @Vars@TileCityCount',

@@ -27,6 +27,10 @@ Spec additions to `caster_oracle.py`'s:
       builds the unit (`CreateUnit.CAS`'s `RND`s) takes the next of "draws", in order; one with no
       draw left halts. With "city" too, the combat city is CONVENTION city 2, made as step 3a
       makes city 1 (`caster_oracle.CITY_SLOT` is 2 for the run), after the build city.
+  "other_cities", [{"owner", "race", "plane", "x", "y"}] (after step 3a's city): each a further
+      city in the next slot, CONVENTION `MaxCities` := that slot, then `EmptyCitySlot`, the stated
+      tile, owner and race, `ResetAllCityData` and `RefreshCityNodeLairStatus`, as step 3a states a
+      city; which `MAXCITY` and the script loops over the game's cities read.
   a unit's "built": `@Units@Newunitfromcity(1, type, False)` ($596D64) in place of `NewUnit`,
       which runs the city's `CreateUnit` script; CONVENTION the unit has since moved to its stated
       tile (`plane`, `overlandx`, `overlandy`).
@@ -229,11 +233,29 @@ class PreparationOracle(co.Oracle):
             self.build_city(spec['build_city'])
 
     def city(self, c):
-        if not self.spec.get('build_city'):
-            return super().city(c)
-        co.CITY_SLOT = COMBAT_CITY_WITH_BUILD_CITY
-        self.trace.append(f'CONVENTION the combat city is city {co.CITY_SLOT}')
-        return super().city(c)
+        if self.spec.get('build_city'):
+            co.CITY_SLOT = COMBAT_CITY_WITH_BUILD_CITY
+            self.trace.append(f'CONVENTION the combat city is city {co.CITY_SLOT}')
+        super().city(c)
+        for other in self.spec.get('other_cities') or []:
+            self.other_city(other)
+
+    def other_city(self, c):
+        m = self.m
+        unknown = set(c) - {'owner', 'race', 'plane', 'x', 'y'}
+        if unknown:
+            raise SystemExit(f'other_cities: no key {sorted(unknown)}')
+        slot = m.i32(self.gd + co.MAXCITIES) + 1
+        m.w32(self.gd + co.MAXCITIES, slot)
+        self.call('@City@EmptyCitySlot', eax=slot)
+        fields = {'plane': co.num(c['plane']), 'x': co.num(c['x']), 'y': co.num(c['y']),
+                  'Owner': co.num(c['owner']), 'Race': co.num(c['race'])}
+        co.write_fields(m, self.gd + co.CITIES + slot * co.CITY_STRIDE, fields, co.CITY_FIELDS,
+                        'other city')
+        self.call('@City@ResetAllCityData')
+        self.call('@Map@RefreshCityNodeLairStatus')
+        self.trace.append(f'CONVENTION city {slot}: MaxCities := {slot}, stated '
+                          + ', '.join(f'{k}={v}' for k, v in fields.items()))
 
     def build_city(self, c):
         m = self.m

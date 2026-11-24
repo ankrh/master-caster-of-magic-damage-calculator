@@ -2203,8 +2203,12 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     event); and its
 //     unrest, `Custom[CDUNREST]`, which `UnitCalcPre.CAS!NOWALLOFFIRE!` reads, and its race, which
 //     `UnitCalcPre.CAS!NOTSPECIALIST!` reads (`casterCombatCity`, caster_translate.js); its Cloud
-//     of Shadow, `CECloudofShadow` (7), which `UnitCalc.CAS!NOTDEFENDER!` reads; and the Eternal
-//     Night holders other than the cards' wizards (casterStatedWizards);
+//     of Shadow, `CECloudofShadow` (7), which `UnitCalc.CAS!NOTDEFENDER!` reads; the Eternal
+//     Night holders other than the cards' wizards (casterStatedWizards); and Lord Liberator's two
+//     inputs (user, 2026-11-24), the strategic attacker's research of it, its `Spells[331]` 2
+//     (`SPELLSTATE(A,SLordLiberator)`), and its other city of the combat city's race, which the
+//     `UnitCalcPre.CAS!NOTGOSPEL!` loop over `MAXCITY` counts (casterLordLiberator,
+//     caster_translate.js);
 //   - homeRace, the owning wizard's `StartingRace`, which `HOMERACE` reads: Blood and Iron
 //     (`UnitCalcPre.CAS!NOSOULFLAY!`, wizardGlobal 46), and the Guardian retort (8) with Lord
 //     Protector researched (332), `UnitCalcPre.CAS!NOTSPECIALIST!`'s;
@@ -2265,6 +2269,8 @@ const WARLORD_PORTED = Object.freeze({
   pestilence: { kind: 'global' },
   cityRace: { kind: 'global' },
   cityUnrest: { kind: 'global' },
+  lordLiberator: { kind: 'global' },
+  lordLiberatorCity: { kind: 'global' },
   angelicGuardians: { kind: 'wizardGlobal', index: 45 },
   eternalNight: { kind: 'perSide', index: 1 },
   eternalNightOthers: { kind: 'global' },
@@ -2333,7 +2339,7 @@ function warlordControls(rows) {
 // Warlord's controls, as its control set decided them (`Reference docs/Warlord control set.md`,
 // whose verdicts and D1-D10 answers state each row's source): every row unported until the row that
 // ports its effect gives it its kind. The inputs only a ported script defines (the creation city,
-// the neutral options' drawn outcomes and Lord Liberator) are added with their ports (user,
+// the neutral options' drawn outcomes and Lord Liberator's) are added with their ports (user,
 // 2026-11-21). A ported row (WARLORD_PORTED)
 // takes its kind in its unported row's place; while the page publishes no Warlord result
 // (CASTER_SUPPORT_TABLES, caster_translate.js), every row keeps the unported description
@@ -2469,6 +2475,8 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['hillfort', 'Hillfort'], ['fortification', 'Moats'], ['baray', 'Baray'],
     ['hiveNetwork', 'Hive Network'], ['gospelOfEvangelism', 'Gospel of Evangelism'],
     ['pestilence', 'Pestilence'], ['cityRace', 'City race'], ['cityUnrest', 'City unrest'],
+    ['lordLiberator', "Overland attacker's Lord Liberator"],
+    ['lordLiberatorCity', "Overland attacker's other city of the City race"],
     ...[['spellWardLife', 'Life'], ['spellWardDeath', 'Death'], ['spellWardChaos', 'Chaos'],
       ['spellWardNature', 'Nature'], ['spellWardSorcery', 'Sorcery']]
       .map(([key, realm]) => [key, `Spell Ward: ${realm}`]),

@@ -211,6 +211,10 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'pestilence', type: 'bool', frame: 'city', realm: 'death', city: true },
   { key: 'cityRace', type: 'select', frame: 'city', options: WARLORD_PLAYABLE_RACES },
   { key: 'cityUnrest', type: 'num', min: -99, max: 99, frame: 'city' },
+  // Warlord: that the strategic attacker has researched Lord Liberator, and that it owns a city
+  // other than the combat city of the combat city's race (user, 2026-11-24).
+  { key: 'lordLiberator', type: 'bool', frame: 'city' },
+  { key: 'lordLiberatorCity', type: 'bool', frame: 'city' },
   // The defending city's wards, one per warded realm in the card's realm group order. Spell Ward
   // is a Sorcery spell (CoM 1 SPELLDAT record 72), so each is coloured Sorcery whatever realm it
   // wards.

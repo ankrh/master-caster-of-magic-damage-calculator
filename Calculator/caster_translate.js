@@ -91,6 +91,13 @@
 //     Philosopher's Stone holds the owner's player; the script tests only that it is not below 0
 //     (F854.3c.evidence.md, *Findings*). The unit has since moved to the combat square, which is stated as its square once it is built
 //     (native/caster/prepare.c);
+//   - in Warlord, where the globals state a city, the game's cities, `GD.MaxCities` of them, which
+//     `MAXCITY` reads, are city 1, the city that built the unit, or where none did an empty slot as
+//     `@City@EmptyCitySlot` leaves it (owner -1, plane -1); city 2, the combat city; and where the
+//     globals state that the strategic attacker owns another city of the combat city's race
+//     (casterLordLiberator; user, 2026-11-24), city 3, that city, on Arcanus at (30, 10). No other
+//     city of the strategic attacker's is of the combat city's race. Where the globals state that
+//     the strategic attacker has researched Lord Liberator, its `Spells[331]` is 2;
 //   - in Warlord a card marked Built in a city was built by `Newunitfromcity` in the city its
 //     creation-city controls state (casterCreationCity), city 1, owned by the card's side, at
 //     (20, 10) on a plane of 60 by 40 tiles, of population 1000, which it feeds
@@ -117,7 +124,8 @@
 //     native/caster/combat_spells.c), which on a roster Demon also states the summon, Combat
 //     Summoned marked or not (casterCardSummon; user, 2026-10-28);
 //   - the debug sight of hidden units, `DebugInvis`, is off, as startup leaves it;
-//   - no wizard has researched a spell or holds `Custom` data but those its card's controls state,
+//   - no wizard has researched a spell or holds `Custom` data but those its card's controls state
+//     and the strategic attacker's Lord Liberator the globals state (casterLordLiberator),
 //     and no game option is on but those the globals state (casterGameOptions); in Warlord the
 //     card's side's wizard's home race is its Home race control's, the other card's wizard's its
 //     card's (casterOtherCardWizard), and no other wizard's is stated;
@@ -683,7 +691,7 @@ function casterTranslateCard(state, version, side) {
     retorts, globals, bad_moon: false, good_moon: false, nature_conjunction: false,
     chaos_conjunction: false, received,
     ally_wind_walking: allyWindWalking, strategic_defender: CASTER_CARD_UNIT.b,
-    ...casterCombatCity(null),
+    ...casterCombatCity(null), lord_liberator: false, liberator_city: false,
     city_position: CASTER_CITY_POSITIONS.indexOf(state.cityPosition), node_aura: 0,
     ...casterRequestSource(requests), research, wizard_data: wizardData,
     options: new Array(100).fill(0), home_race: homeRace, other_home_race: 0,
@@ -1282,7 +1290,26 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
     water, terrain,
     nodeAura: casterNodeAura(globals), options: casterGameOptions(version, globals),
     strategicDefender: casterStrategicDefender(globals),
-    combatCity: casterCombatCity(city ? globals : null) };
+    combatCity: casterCombatCity(city ? globals : null),
+    lordLiberator: casterLordLiberator(globals, city) };
+}
+
+// CasterPreparation's Lord Liberator members (user, 2026-11-24): `lord_liberator`, whether the
+// globals state that the strategic attacker has researched Lord Liberator, and `liberator_city`,
+// whether they state that it owns a city other than the combat city of the combat city's race,
+// which only a stated city (`city`) has; each 0 where the version offers no such control.
+function casterLordLiberator(globals, city) {
+  const rows = controlTable(globals.version).globals;
+  const marked = field => {
+    if (!rows.has(field) || rows.get(field).kind !== 'global') return false;
+    if (typeof globals[field] !== 'boolean') {
+      throw new Error(`Preparation: global ${field} is ${JSON.stringify(globals[field])}, not a `
+        + 'boolean.');
+    }
+    return globals[field];
+  };
+  return { lord_liberator: marked('lordLiberator'),
+    liberator_city: !!city && marked('lordLiberatorCity') };
 }
 
 // What the card `state` on `side` states of its wizard that the other card's preparation also
@@ -1539,6 +1566,7 @@ function casterPreparationInput(state, side, context) {
       ...context.terrain,
       node_aura: context.nodeAura, options: context.options,
       strategic_defender: context.strategicDefender, ...context.combatCity,
+      ...context.lordLiberator,
       city_position: context.combatCity.combat_city ? card.source.city_position : 0,
       ...casterRequestSource(requests) } };
 }
