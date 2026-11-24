@@ -89,6 +89,8 @@ stop the unit acting, so the attack is not made. Confusion, Possession, Creature
 Whispering Echo only move a unit to the other side, and Tactical Retreat, Tactical Recall and
 Strategic Recall take it out of the combat, which the cards state by where the unit is placed.
 Plague is not offered: only hero equipment grants it.
+Lord Liberator is not offered (user, 2026-11-24): no input states the strategic attacker's
+research of it, so `UnitCalcPre.CAS!NOTGOSPEL!`'s test of it always skips its block.
 Conjuring Pact is refused on a unit that is Fantastic where its block reads it: there its effect
 is Creature Binding, which only moves the unit to the other side (user, 2026-11-20).
 Freezing Rain and Ice Age are not offered:
@@ -428,10 +430,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   card's control, as the Eternal Night Ruling reads the other card's holder: the unit's own holder
   exempts it and the opposing holder penalises it (`UnitCalcPre.CAS!NOETERNALNIGHT!`, up to
   `UnitCalcPre.CAS!NOTUNBINDING!`). State of Rot is read the same way (`UnitCalc.CAS!NOTUNSTOPPABLE!`).
-- In Warlord a script's read of the other card's wizard in a preparation (its retorts, research and
-  home race: `EnterCombat.CAS`'s sneak attack, which reads the strategic attacker's Tactician, and
-  Lord Liberator, which reads its research 331 and home race) is a fixed setting decided before
-  either preparation from that card's controls (user, 2026-11-22).
+- In Warlord a script's read of the other card's wizard in a preparation (its retorts and home
+  race: `EnterCombat.CAS`'s sneak attack, which reads the strategic attacker's Tactician, and
+  Lord Liberator, which reads its home race) is a fixed setting decided before either preparation
+  from that card's controls (user, 2026-11-22).
 - In Warlord Goblin Pox is a fixed setting: it is in the combat when the globals' Poxbearers
   control states an off-card Poxbearers unit (type 358) in the combat, or when either card's unit
   is Poxbearers (user, 2026-11-21). Goblin Pox [295] is cast by no one; a Poxbearers unit's
