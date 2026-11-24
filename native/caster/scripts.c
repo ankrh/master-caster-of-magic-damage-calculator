@@ -314,12 +314,11 @@ static int64_t script_GETCITYDATA(CasterEngineState *g,int64_t c,int64_t k){
     SUPPORT_GAP("GETCITYDATA: no input states that element of the city's Custom data.");
   return city->Custom[k-1];                                     // $00584FC1
 }
-// `MAXCITY()` ($005882CD, F929 T15): `GD.MaxCities`. The translation states the game's cities
-// in Warlord where the globals state a combat city (state_game_cities, native/caster/translate.c);
-// elsewhere `GD.MaxCities` keeps the 0 the zeroed state starts with, and no city is stated.
+// `MAXCITY()` ($005882CD, F929 T15): `GD.MaxCities`. The engine state holds no list of the
+// game's cities, which no input states yet.
 static int64_t script_MAXCITY(CasterEngineState *g){
-  if(g->GD.MaxCities<1)SUPPORT_GAP("MAXCITY: no input states the game's cities.");
-  return g->GD.MaxCities;                                       // $005882D2
+  (void)g;
+  SUPPORT_GAP("MAXCITY: no input states the game's cities.");
 }
 // `BASETURN()` ($005845A3, F929 T7): `GD.CurrentTurn`.
 static int64_t script_BASETURN(CasterEngineState *g){

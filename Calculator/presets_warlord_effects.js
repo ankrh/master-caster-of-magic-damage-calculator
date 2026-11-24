@@ -1521,39 +1521,4 @@ definePresets({
     b: { abilities: { tactician: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
-
-  // Lord Liberator (user, 2026-11-24): the globals state that the strategic attacker has
-  // researched it and whether it owns another city of the combat city's race.
-  lordLiberatorOtherCityOfRaceWarlord: {
-    desc: "Lord Liberator, `UnitCalcPre.CAS!NOTGOSPEL!`: the strategic attacker, card a (card b's side is the strategic defender), has researched it (`SPELLSTATE(A,SLordLiberator)` 2) and owns another High Men city, the City race, where its home race is Barbarian. The block's loop over `MAXCITY` counts that city (`GUARDIANSUBJECT` 1), so the defender in the city (Gospel of Evangelism at unrest 0 states the city and changes nothing) loses 1 attack, ranged, defense and resistance: Defense 1 becomes 0, and melee 10 at the bare 30% meets no defense: 3.000, sd sqrt(10 x 0.3 x 0.7) = 1.449. Its attack 0 becomes -1, so it counterattacks for nothing. Without the city the defense die blocks one hit at 100% (lordLiberatorNoOtherCityWarlord, 2.028). The port's records agree with the Caster.exe preparation oracle (tools/caster_records_compare.js) on roster pairs of this statement.",
-    version: V_WARLORD,
-    a: { atk:10, hp:10, abilities: { homeRace: '0' } },
-    b: { atk:0, def:1, toBlkMod:70, hp:60 },
-    gospelOfEvangelism: true, cityRace: '8', lordLiberator: true, lordLiberatorCity: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
-  },
-  lordLiberatorNoOtherCityWarlord: {
-    desc: "Lord Liberator researched, but the strategic attacker owns no other city of the City race, High Men, and its home race is Barbarian: `IF ( CITYRACE(C) <> HOMERACE(A) ) %AND (GUARDIANSUBJECT=0)` jumps to `!NOLIBERATOR!`, and the defender keeps Defense 1, whose die blocks one hit at 100% To Block. Melee 10 at 30% gives X ~ Binomial(10, 0.3) hits and deals max(X - 1, 0): E = 3 - (1 - 0.7^10) = 2.028, sd 1.399.",
-    version: V_WARLORD,
-    a: { atk:10, hp:10, abilities: { homeRace: '0' } },
-    b: { atk:0, def:1, toBlkMod:70, hp:60 },
-    gospelOfEvangelism: true, cityRace: '8', lordLiberator: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.028, sdDmgToB: 1.399 },
-  },
-  lordLiberatorHomeRaceCityWarlord: {
-    desc: "Lord Liberator researched, no other city of the City race, but the city is of the strategic attacker's home race, High Men (card a's Home race, the other card's wizard's read as a fixed setting, CLAUDE.md, *Rulings*): `CITYRACE(C) <> HOMERACE(A)` is false, so the block applies whatever `GUARDIANSUBJECT` counts. Defense 1 becomes 0: 3.000, sd 1.449.",
-    version: V_WARLORD,
-    a: { atk:10, hp:10, abilities: { homeRace: '8' } },
-    b: { atk:0, def:1, toBlkMod:70, hp:60 },
-    gospelOfEvangelism: true, cityRace: '8', lordLiberator: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
-  },
-  lordLiberatorCityWithoutResearchWarlord: {
-    desc: "The strategic attacker owns another city of the City race but has not researched Lord Liberator: `IF (SPELLSTATE(A,SLordLiberator)<>2)` jumps to `!NOLIBERATOR!` before the loop. The defender keeps Defense 1: 2.028, sd 1.399, as lordLiberatorNoOtherCityWarlord.",
-    version: V_WARLORD,
-    a: { atk:10, hp:10, abilities: { homeRace: '0' } },
-    b: { atk:0, def:1, toBlkMod:70, hp:60 },
-    gospelOfEvangelism: true, cityRace: '8', lordLiberatorCity: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.028, sdDmgToB: 1.399 },
-  },
 });

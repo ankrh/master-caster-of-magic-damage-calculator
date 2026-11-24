@@ -46,8 +46,7 @@ function handBuiltGlobals(version) {
     goodMoon: false, defenderBlur: false, rulerOfUnderworldOther: false,
     uphillBattle: false, godsPlayDicesOption: false, disheartenProphecy: false, hillfort: false,
     fortification: false, baray: false, hiveNetwork: false, gospelOfEvangelism: false, pestilence: false,
-    cityRace: '0', cityUnrest: '0', lordLiberator: false, lordLiberatorCity: false,
-    combatTerrain: '4', combatCorrupted: false, combatMineral: '0',
+    cityRace: '0', cityUnrest: '0', combatTerrain: '4', combatCorrupted: false, combatMineral: '0',
     climate: '1', seaMap: false,
     perSide: {
       a: { eternalNight: false, eyeOfHeaven: false, rulerOfUnderworld: false },

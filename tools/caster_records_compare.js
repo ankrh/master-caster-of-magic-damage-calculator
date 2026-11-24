@@ -89,10 +89,7 @@
 //     0 in CoM2 (no compared field reads it), population 1000, in Warlord the globals' City unrest
 //     as its `Custom[CDUNREST]`, City Walls (`BCityWalls`, 37) where City walls is not None, every
 //     segment in state 2 where damaged, and the marked city enchantments (MASTER.CAS `CE…` ids)
-//     held by its owner, Gospel of Evangelism by the strategic attacker. In Warlord the globals'
-//     Lord Liberator is the strategic attacker's `Spells[331]` 2, and their other city of the City
-//     race a further city after it, the strategic attacker's, of the City race, at (30, 10) on
-//     plane 1 (the oracle's "other_cities"). `GD.Difficulty`, which the port does not state, is 1 (as
+//     held by its owner, Gospel of Evangelism by the strategic attacker. `GD.Difficulty`, which the port does not state, is 1 (as
 //     tools/caster_attack_compare.js states it);
 //   - with no city, either card's Sailing makes the combat tile Ocean (land type 0), else it is
 //     Grassland (the oracle's default). In Warlord the combat tile's land type is the globals'
@@ -249,10 +246,6 @@ const CHECKBOX_VALUES = { Caster: 20, Transport: 1 };
 // generic Special units (section 14, unnamed).
 const RACE_ALIASES = { Lizardman: 10, Special: 14 };
 const CUSTOM_AMMO = 4;
-// MASTER.CAS `SLordLiberator`, and the square of the strategic attacker's other city of the City
-// race (any square off the combat tile and the build city's range).
-const SP_LORD_LIBERATOR = 331;
-const LIBERATOR_CITY = { x: 30, y: 10 };
 const CUSTOM_MOVES = 1;
 const LIGHTNING_RANGED_TYPE = 30;
 // MASTER.CAS ids: `GEChaosSurge`, `GEBlazingEyes`, `GEEternalNight`, `GEKingOfUnderworld`.
@@ -759,11 +752,6 @@ function specOf(state, side) {
     for (let k = 0; k < Number(g[field] || 0); k++) hold(first + k, 'global_enchantments', index);
   }
   if (g.rulerOfUnderworldOther) hold(2, 'global_enchantments', GE.kingOfUnderworld);
-  // Warlord's Lord Liberator researched by the strategic attacker, `Spells[331]` 2.
-  const defender = g.strategicDefender === 'a' ? 0 : 1;
-  if (VERSION === WARLORD && g.lordLiberator) {
-    hold(1 - defender, 'Spells', SP_LORD_LIBERATOR, 2);
-  }
   // Warlord's creation city as its owner's fortress, `FortressCity` 1 (`creationCityOf`).
   if (mine.city && mine.city.fortress) {
     if (!players.has(mine.city.owner)) players.set(mine.city.owner, { retorts: {}, global_enchantments: {} });
@@ -776,6 +764,7 @@ function specOf(state, side) {
   for (const [field, k] of Object.entries(EVENTS)) if (g[field]) game[`Events[${k}].startturn`] = 1;
   // The game options the globals state: `GD.options[k]`, which `SCORINGOPTION(k)` reads.
   for (const row of table) if (row.option !== undefined && g[row.key]) game[`options[${row.option}]`] = 1;
+  const defender = g.strategicDefender === 'a' ? 0 : 1;
   const combat = { attacker: 1 - defender, defender, ...TILE };
   const spec = { wizards, game, units, combat, requests: entries.map(r => r.request) };
   // Warlord's ETERNALNIGHTCOUNT: the count `OLSpell.CAS!GLOBALCOUNT!` makes of the Eternal Night
@@ -804,12 +793,6 @@ function specOf(state, side) {
       fields: { Population: CITY_POPULATION,
         ...(warlordCity ? { Custom: { [CD_UNREST]: Number(g.cityUnrest) } } : {}) } };
     spec.difficulty = DIFFICULTY;
-    // Warlord's other city of the strategic attacker's, of the City race, after the combat city
-    // (the oracle's "other_cities").
-    if (VERSION === WARLORD && g.lordLiberatorCity) {
-      spec.other_cities = [{ owner: 1 - defender, race: Number(g.cityRace), plane: 1,
-        x: LIBERATOR_CITY.x, y: LIBERATOR_CITY.y }];
-    }
     if (g.cityWalls === 'damaged') {
       combat.wall_states = Object.fromEntries(Array.from({ length: WALL_SEGMENTS },
         (_, k) => [k + 1, DAMAGED_WALL]));

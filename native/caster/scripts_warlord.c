@@ -930,6 +930,8 @@ NOWALLOFFIRE:
   }
 NOTGOSPEL:
   // UnitCalcPre.CAS!NOTGOSPEL!
+  // Lord Liberator is not offered (user, 2026-11-24): no input states the strategic attacker's
+  // research 331, so this test always jumps, and the loop over `MAXCITY` below is never reached.
   if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(A),CAS_SLORDLIBERATOR)),N(2))))goto NOLIBERATOR;
   {
     ScriptNum GUARDIANSUBJECT=N(0);
@@ -2299,9 +2301,6 @@ static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U){
   if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STSTRATEGICLOGISTIC)),N(2))))
     goto NOLOGISTIC;
   LOGISTIC=N(1);
-  // The stated cities are not every city of the owner's, whose ores the loop sums: no input
-  // states the others (state_game_cities, native/caster/translate.c).
-  SUPPORT_GAP("Strategic Logistic: no input states the owner's cities.");
   {
     ScriptNum I=N(1);
     const ScriptNum last=N(script_MAXCITY(g));
@@ -3033,9 +3032,9 @@ NOMECHUPGRADE:
 // `OverlandEndTurn.CAS!SKIPCHAOSEMBRACE!+8 "IF (SPELLSTATE(W,STObsolescenceRearmamen"` to
 // `OverlandEndTurn.CAS!SKIPOBSOLESCENCEUPGRADE!`, inside the unit loop's test that U's owner is W,
 // which the Ruling's owner passes. Each label is a C label of the same name. A condition reads as
-// CreateUnit_CAS's do. The head's Strategic Logistic loop over the owner's cities is a support gap
-// (no input states them), so the Strategic Logistic upgrades, reached only with `LOGISTIC` 1, are
-// not ported.
+// CreateUnit_CAS's do. The head's Strategic Logistic loop over the owner's cities halts at
+// `MAXCITY` (no input states the game's cities), so the Strategic Logistic upgrades, reached only
+// with `LOGISTIC` 1, are not ported.
 static void OverlandEndTurn_CAS_obsolescence(CasterEngineState *g,int64_t player,int64_t U){
   ROUTINE();
   const int64_t u=U;
@@ -3044,8 +3043,8 @@ static void OverlandEndTurn_CAS_obsolescence(CasterEngineState *g,int64_t player
   if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STSTRATEGICLOGISTIC)),N(2))))
     goto NOLOGISTIC;
   LOGISTIC=N(1);
-  // `FOR I=1 TO MAXCITY();`: the ores of every city of W, which no input states (CreateUnit_CAS).
-  SUPPORT_GAP("Strategic Logistic: no input states the owner's cities.");
+  // `FOR I=1 TO MAXCITY();`: the ores of every city of W.
+  script_MAXCITY(g);
 NOLOGISTIC:
   // OverlandEndTurn.CAS!NOLOGISTIC!
   if(IF_TRUE(script_ne(N(script_SPELLSTATE(g,ARG(W),CAS_STOBSOLESCENCEREARMAMENT)),N(2))))

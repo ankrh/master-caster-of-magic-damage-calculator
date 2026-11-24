@@ -293,10 +293,6 @@ const TEST_TREE = [
         keys: ['lightningResistCancelsAPBreathCoM2', 'lightningResistCancelsAbilityAPBreathCoM2', 'lightningResistCancelsAPLightningBoltRangedCoM2', 'lightningResistKeepsAPMagicRangedCoM2', 'lightningResistCancelsAPLightningBoltRangedWarlord', 'lightningResistKeepsAPMagicRangedWarlord'],
       },
       {
-        name: 'Lord Liberator (Warlord)',
-        keys: ['lordLiberatorOtherCityOfRaceWarlord', 'lordLiberatorNoOtherCityWarlord', 'lordLiberatorHomeRaceCityWarlord', 'lordLiberatorCityWithoutResearchWarlord'],
-      },
-      {
         name: 'Lucky Star',
         keys: ['luckyStarAuraMeleeWarlord', 'luckyStarCreatesMeleeWarlord', 'luckyStarCreatedMeleeSkipsCompiledAuraWarlord', 'luckyStarEnchantedUnitWarlord', 'luckyStarAuraResistanceWarlord', 'luckyStarAuraArmorWarlord', 'luckyStarAuraRangedWarlord', 'luckyStarAuraSkipsThrownAndBreathWarlord', 'luckyStarDoomGazeUnchangedWarlord'],
       },

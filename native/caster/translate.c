@@ -27,11 +27,10 @@ static Rec_Units *calc_unit(CasterEngineState *g,int64_t u){
   if(u<1||u>2)HALT("GD.Units: no stated record of that index.");
   return &g->Units[u-1];
 }
-// `GD.Cities[c]`: the engine state holds cities 1 to 3, the city that built the unit (or the empty
-// slot state_game_cities states), the combat city and the strategic attacker's city of the
-// combat city's race, each where it is stated (its `plane` is not 0).
+// `GD.Cities[c]`: the engine state holds cities 1 and 2, the city that built the unit and the
+// combat city, each where it is stated (its `plane` is not 0).
 static Rec_Cities *city_record(CasterEngineState *g,int64_t c){
-  if(c<1||c>3||g->Cities[c-1].plane==0)HALT("GD.Cities: no stated record of that index.");
+  if(c<1||c>2||g->Cities[c-1].plane==0)HALT("GD.Cities: no stated record of that index.");
   return &g->Cities[c-1];
 }
 // `GD.Wizards[w]`: the engine state holds players 0..13, `GD.Wizards[0..13]`.
@@ -80,18 +79,15 @@ static const Rec_NodeAuraOn *node_aura_on(const CasterEngineState *g,int64_t p,i
 }
 // `@Vars@CityOn[p, x, y]` and `@Vars@NodeOn[p, x, y]`: the zeroed map's 0, no city and no node, on
 // every tile but the stated cities' own, each of which holds its city's index, as
-// `@Map@RefreshCityNodeLairStatus` stores it: the combat city's tile 2, the tile of the city
+// `@Map@RefreshCityNodeLairStatus` stores it: the combat city's tile 2, and the tile of the city
 // that built the unit 1, which a recalculation of the unit before it leaves the city reads
-// (`UnitCalcPre.CAS`'s `C`, native/caster/scripts_warlord.c), and the strategic attacker's city
-// of the combat city's race's 3. An empty slot's plane, -1, is no tile's.
+// (`UnitCalcPre.CAS`'s `C`, native/caster/scripts_warlord.c).
 static int64_t city_on_tile(const CasterEngineState *g,int64_t p,int64_t x,int64_t y){
   (void)tile_instance(p,x,y);
   const Rec_Cities *combat=&g->Cities[1];
   if(combat->plane!=0&&combat->plane==p&&combat->x==x&&combat->y==y)return 2;
   const Rec_Cities *built=&g->Cities[0];
   if(built->plane!=0&&built->plane==p&&built->x==x&&built->y==y)return 1;
-  const Rec_Cities *other=&g->Cities[2];
-  if(other->plane!=0&&other->plane==p&&other->x==x&&other->y==y)return 3;
   return 0;
 }
 // `nodeontile` reads `NodeOn` with no index check (F459.6.evidence.md T4), and `RecalculateUnits`
@@ -216,53 +212,6 @@ static void state_combat_city(CasterEngineState *g,const CasterPreparation *in){
 #endif
 }
 
-#if BUILD == WARLORD
-// The square of the strategic attacker's city of the combat city's race (conventions).
-#define LIBERATOR_CITY_X 30
-#define LIBERATOR_CITY_Y 10
-// The game's cities, which `MAXCITY` reads, where the globals state a combat city
-// (Calculator/caster_translate.js, conventions): `GD.MaxCities` 2, or 3 where the globals state
-// that the strategic attacker owns a city other than the combat city of the combat city's race
-// (user, 2026-11-24), which is then city 3, that player's, of that race, on Arcanus; and city 1,
-// where no city built the unit (the city that built one is stated after the cities), the empty
-// slot `@City@EmptyCitySlot` leaves ($00534672..$005347A8, F827.evidence.md): race 0, square and
-// plane -1, owner -1, population 0, every enchantment -1 and no rally point. With no combat city
-// the game's cities are not stated, and `MAXCITY` is a support gap (native/caster/scripts.c).
-static void state_game_cities(CasterEngineState *g,const CasterPreparation *in){
-  if(!in->combat_city){
-    if(in->liberator_city)
-      HALT("The preparation input states the strategic attacker's city of the combat city's race "
-        "with no combat city.");
-    return;
-  }
-  PUT_STATED(&g->GD,MaxCities,in->liberator_city?3:2,CAUSE_CONVENTION,
-    "convention:the game's cities are the stated ones");
-  if(!in->city){
-    Rec_Cities *c=&g->Cities[0];
-    const char *slot="convention:no city built the unit: city 1 is an empty slot";
-    PUT_STATED(c,Race,0,CAUSE_CONVENTION,slot);
-    PUT_STATED(c,x,-1,CAUSE_CONVENTION,slot);
-    PUT_STATED(c,y,-1,CAUSE_CONVENTION,slot);
-    PUT_STATED(c,plane,-1,CAUSE_CONVENTION,slot);
-    PUT_STATED(c,Owner,-1,CAUSE_CONVENTION,slot);
-    PUT_STATED(c,Population,0,CAUSE_CONVENTION,slot);
-    for(int k=0;k<CASTER_CITY_ENCHANTMENTS;k++)
-      PUT_STATED_AT(c,Enchantments,k,-1,CAUSE_CONVENTION,slot);
-    PUT_STATED(c,RallyX,-1,CAUSE_CONVENTION,slot);
-    PUT_STATED(c,RallyY,-1,CAUSE_CONVENTION,slot);
-  }
-  if(!in->liberator_city)return;
-  Rec_Cities *c=&g->Cities[2];
-  PUT_STATED(c,Owner,1-in->strategic_defender,CAUSE_GLOBALS,
-    "globals:the strategic attacker's other city of the City race");
-  PUT_STATED(c,Race,in->combat_city_race,CAUSE_GLOBALS,
-    "globals:the strategic attacker's other city of the City race");
-  PUT_STATED(c,plane,COMBAT_PLANE,CAUSE_CONVENTION,"convention:the strategic attacker's city");
-  PUT_STATED(c,x,LIBERATOR_CITY_X,CAUSE_CONVENTION,"convention:the strategic attacker's city");
-  PUT_STATED(c,y,LIBERATOR_CITY_Y,CAUSE_CONVENTION,"convention:the strategic attacker's city");
-}
-#endif
-
 // The engine state the card's preparation starts from: every record zeroed, then the statements
 // below.
 static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
@@ -272,7 +221,7 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   // No template row is the card's own until its section is loaded (native/caster/init.c).
   __builtin_memset(&g->Unittable,0,sizeof g->Unittable);
   for(int u=1;u<=2;u++){RECORD_INIT(&g->BaseUnits[u-1],u);RECORD_INIT(&g->Units[u-1],u);}
-  for(int c=1;c<=3;c++)RECORD_INIT(&g->Cities[c-1],c);
+  for(int c=1;c<=2;c++)RECORD_INIT(&g->Cities[c-1],c);
   for(int w=0;w<(int)(sizeof g->Wizards/sizeof g->Wizards[0]);w++)RECORD_INIT(&g->Wizards[w],w);
   for(int j=1;j<=CASTER_AURA_ENTRIES;j++)RECORD_INIT(&g->Aura[j-1],j);
   RECORD_INIT(&g->Master,0);
@@ -390,17 +339,9 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   PUT_STATED(&g->Wizards[1-in->card],StartingRace,in->other_home_race,CAUSE_CARD,
     CARD_SOURCE(1-in->card,"Home race"));
   g->home_races_stated=1;
-  // The strategic attacker's research of Lord Liberator, `Spells[SLordLiberator]` 2, which
-  // `UnitCalcPre.CAS!NOTGOSPEL!` reads (`SPELLSTATE(A,SLordLiberator)`): the globals' (user,
-  // 2026-11-24).
-  if(in->lord_liberator)
-    PUT_STATED_AT(&g->Wizards[1-in->strategic_defender],Spells,CAS_SLORDLIBERATOR-1,2,
-      CAUSE_GLOBALS,"globals:the strategic attacker has researched Lord Liberator");
 #else
   if(in->home_race||in->other_home_race)
     HALT("The preparation input states a home race, which no CoM2 control states.");
-  if(in->lord_liberator||in->liberator_city)
-    HALT("The preparation input states Lord Liberator's inputs, which no CoM2 control states.");
   g->home_races_stated=0;
 #endif
   // The events under way: `GD.Events[k].startturn`, the turn the event began, which the
@@ -518,9 +459,6 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
     g->city_position[in->card]=in->city_position;
   }else if(in->city_walls||in->combat_city_enchantment_count||in->city_position)
     HALT("The preparation input states a combat city's settings with no combat city.");
-#if BUILD == WARLORD
-  state_game_cities(g,in);
-#endif
   if(!in->city)return;
   // The city that built the unit, Cities[1], off the combat square, and the map around it.
   if(in->city_plane==COMBAT_PLANE&&in->city_x==COMBAT_X&&in->city_y==COMBAT_Y)
