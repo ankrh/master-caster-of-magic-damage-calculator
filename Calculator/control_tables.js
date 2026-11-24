@@ -2439,7 +2439,6 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['creationFamine', 'Creation city famine'],
     ...WARLORD_CREATION_BUILDINGS.map(([key, label]) => [key, label]),
     ...WARLORD_CREATION_ENCHANTMENTS.map(([key, label]) => [key, label]),
-    ['creationChaosBlessing', "Creation city: Chaos' Blessing"],
     ...WARLORD_CREATION_ORES.map(([key, label]) => [key, label]),
     // The unit's square on the tactical map, and a summoned Earth Elemental's.
     ['combatSquare', 'Combat square'], ['earthElementalSquare', 'Earth Elemental summon square'],

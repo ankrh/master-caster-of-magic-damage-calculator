@@ -319,7 +319,6 @@ const CREATION_CITY_ROLE_LEAVES = Object.freeze({
   built: 'city', race: 'city', fortress: 'city', famine: 'city',
   building: 'buildings', enchantment: 'enchantments', drawn: 'enchantments', ore: 'ores',
 });
-const CREATION_CITY_UNPORTED_LEAVES = Object.freeze({ creationChaosBlessing: 'enchantments' });
 
 // The Creation city leaf `abil`'s row in `version` sits in, or null where the version offers no
 // creation-city row for it. Halts on a role no leaf takes.
@@ -331,7 +330,7 @@ function creationCityLeaf(abil, version) {
     if (!leaf) throw new Error(`Creation city row '${abil.uiKey}' has role '${row.role}', which no leaf takes.`);
     return leaf;
   }
-  return CREATION_CITY_UNPORTED_LEAVES[abil.uiKey] || null;
+  return null;
 }
 
 // The label `abil`'s card item shows in `version`: its control label (`controlLabel`), less the

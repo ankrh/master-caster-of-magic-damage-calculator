@@ -2947,7 +2947,8 @@ HASEVILPRESENCE:
                          SPELLSTATE_IS(CAS_STMILITARYDRILLING))))
       Run_SETENCHANTMENTFLAG(g,u,CAS_ENCDISCIPLINE,CAS_ABASE,1,CAUSE_MILITARY_DISCIPLINE);
     // Chaos' Blessing with Doom Mastery: the three Chaos Channels flags and a Chaos Channel; with
-    // either alone, a Chaos Channel.
+    // either alone, a Chaos Channel. Neither is reached: no creation city states Chaos' Blessing,
+    // which is not offered, and Doom Mastery is absent (CLAUDE.md).
     if(IF_TRUE(script_AND(script_gt(CE(CAS_CECHAOSBLESS),N(-1)),
                           N(script_HASGLOBAL(g,ARG(W),CAS_GEDOOMMASTERY))))){
       Run_SETENCHANTMENTFLAG(g,u,CAS_ENCCCBREATH,CAS_ABASE,1,CAUSE_CHAOS_BLESSING);
@@ -3192,8 +3193,9 @@ SKIPOBSOLESCENCEUPGRADE:
 // combat tile and the unit's index are the Rulings': the storm's tests, Great Unbinding's
 // Confusion and Time Stop's Stasis are taken as false, so the storm's, `TILESUM`'s and `NODESUM`'s
 // assignments, whose values nothing else reads and which store nothing, are not evaluated; a hash
-// no control states (Nodeborne Souls, Gods Play Dices, the Witches' Convent and Altar of the Moon
-// curses, Cosmic Chessboard) halts NOT_PORTED where it is reached, and so does the neutral
+// no control states (Nodeborne Souls, Gods Play Dices, Cosmic Chessboard) halts NOT_PORTED where it
+// is reached; the Witches' Convent's and Altar of the Moon's curses, whose buildings no combat city
+// states (user, 2026-11-24), are not reached; and so does the neutral
 // defender's lair re-buff. The combat tile's unit list holds both cards' units, the other card's a
 // dead slot (tile_unit_count, native/caster/translate.c), which the loop visits as the script does:
 // its stores fall on a record no read of the preparation reaches.

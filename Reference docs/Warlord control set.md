@@ -5,7 +5,7 @@ CoM2's (`TASKS.md`, *CoM2 control set*). Not binding. `WARLORD_CONTROLS`
 (`Calculator/control_tables.js`) applies these verdicts as `unportedControls`, which carry no kind;
 the inputs only a ported script defines (D1's creation city and the neutral options' drawn
 outcomes) are added by the rows that port those scripts (user, 2026-11-21); D1's creation
-city is the card's `creationCity` rows (F465.c, `WARLORD_CREATION_BUILDINGS` and its siblings in
+city is the card's `creationCity` rows (`WARLORD_CREATION_BUILDINGS` and its siblings in
 `Calculator/enchantments.js`) and the research and retort rows `CreateUnit.CAS` reads; Gospel of
 Evangelism, Pestilence (user, 2026-11-23), the combat city's race and unrest, and the home race are
 `gospelOfEvangelism`, `pestilence`, `cityRace`, `cityUnrest` and `homeRace`; D2's terrain is the globals' `combatTerrain`,
@@ -183,7 +183,7 @@ offered.
 **D1. Creation city.** 31 controls state `CreateUnit.CAS` outcomes, not engine state.
 (a) Replace them with creation-city inputs per card (buildings, city enchantments, ore counts,
 famine, the Pillar of Faith and Chaos Rift draws) and the owner's research and retorts, and run
-`CreateUnit.CAS` (F465.c) under the city-build Ruling. Faithful; the same inputs serve the Air
+`CreateUnit.CAS` under the city-build Ruling. Faithful; the same inputs serve the Air
 Support drone's fortress city; costs a new card section and retires 31 saved keys. (b) Keep the
 outcome controls: no port of the grants' conditions, against CLAUDE.md's *Architecture*.
 

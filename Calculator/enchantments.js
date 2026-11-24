@@ -63,8 +63,8 @@ const WARLORD_CREATION_BUILDINGS = Object.freeze([
 // Its city enchantments (`CE…`, `CITYENCHANT`), [key, label, id, role]: a held enchantment, or
 // one whose block draws, whose control also states the draw's outcome. Not Consecration, which is
 // not offered (CLAUDE.md, *Purpose and scope*), or the Altar of Battle, whose veterancy the card's
-// experience replaces. Chaos' Blessing's Chaos Channel (`APPLYCHAOSCHANNEL`) is not ported, so its
-// row is unported.
+// experience replaces, or Chaos' Blessing, whose Chaos Channel the Chaos Channels controls state
+// (CLAUDE.md, *Purpose and scope*).
 const WARLORD_CREATION_ENCHANTMENTS = Object.freeze([
   ['creationEvilPresence', 'Creation city: Evil Presence', 4, 'enchantment'],
   ['creationMagicPerimeter', 'Creation city: Magic Perimeter', 42, 'enchantment'],
@@ -286,7 +286,6 @@ const ENCHANTMENT_DEFS = [
     group: 'Enchantments', realm: 'life' },
   { key: 'creationChaosRift', type: 'select', options: WARLORD_CHAOS_RIFT, group: 'Enchantments',
     realm: 'chaos' },
-  { key: 'creationChaosBlessing', type: 'bool', group: 'Enchantments', realm: 'chaos' },
   ...WARLORD_CREATION_ORES.map(([key]) => ({ key, type: 'num', min: 0,
     max: WARLORD_CREATION_ORE_MAX, group: 'Enchantments' })),
   { key: 'obsolescenceRearmament', type: 'bool', group: 'Enchantments' },

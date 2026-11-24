@@ -454,7 +454,8 @@ Still open, all outside the F346 extents:
 **Doom Mastery ruled absent (CLAUDE.md, 2026-09-23; applied by F371).** The base CoM2 creation
 call and Warlord's creation, `UnitCalcPre.CAS` and Mystic Surge Doom Mastery blocks do not fire.
 Warlord's creation block (`CreateUnit.CAS~": Effect of Chaos' Blessing and/or Doom Mastery :"`)
-reduces to its Chaos' Blessing test, which the ruling does not cover. The OLSpell arm below is
+reduces to its Chaos' Blessing test, which no input reaches: Chaos' Blessing is not offered
+(user, 2026-11-24). The OLSpell arm below is
 still open.
 
 **E02.a decision (2026-09-23), base CoM2 only.** A stated `cc*` mark describes the whole record

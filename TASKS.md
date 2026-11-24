@@ -28,40 +28,39 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F465.d** | Warlord `EnterCombat.CAS`'s hashed outcomes. Category: faithfulness. |
-| 2 | **F465.c** | Warlord `CreateUnit.CAS`'s Chaos' Blessing Chaos Channel. Category: faithfulness. |
-| 3 | **F466.b.1** | Warlord Frozen, Trapped and Buried statements. Category: faithfulness. |
-| 4 | **F935** | Warlord Goblin Pox as the fixed setting the Ruling states. Category: faithfulness. |
-| 5 | **F936** | Warlord off-card ally slots. Category: faithfulness. |
-| 6 | **F937** | Warlord City walls and Overland defender. Category: faithfulness. |
-| 7 | **F938** | What a building's `Replaces` does to the city's `Buildings[]`. Category: binary reconstruction. |
-| 8 | **F940** | Widen the request cause field to 16 bits. Category: other. |
-| 9 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
-| 10 | **F939** | The records compare's answers for the combat-map draws. Category: other. |
-| 11 | **F942** | The records compare's cut of `EnterCombat.CAS`'s loop for a summoned card. Category: other. |
-| 12 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 13 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 14 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
-| 15 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 16 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 17 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 18 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
-| 19 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 20 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 21 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 22 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 23 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 24 | **H1** | Contact Seravy about the Blur bug. |
-| 25 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 2 | **F466.b.1** | Warlord Frozen, Trapped and Buried statements. Category: faithfulness. |
+| 3 | **F935** | Warlord Goblin Pox as the fixed setting the Ruling states. Category: faithfulness. |
+| 4 | **F936** | Warlord off-card ally slots. Category: faithfulness. |
+| 5 | **F937** | Warlord City walls and Overland defender. Category: faithfulness. |
+| 6 | **F938** | What a building's `Replaces` does to the city's `Buildings[]`. Category: binary reconstruction. |
+| 7 | **F940** | Widen the request cause field to 16 bits. Category: other. |
+| 8 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
+| 9 | **F939** | The records compare's answers for the combat-map draws. Category: other. |
+| 10 | **F942** | The records compare's cut of `EnterCombat.CAS`'s loop for a summoned card. Category: other. |
+| 11 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 12 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 13 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
+| 14 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 15 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 16 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 17 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
+| 18 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 19 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 20 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 21 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 22 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 23 | **H1** | Contact Seravy about the Blur bug. |
+| 24 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 26 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 27 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 28 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 29 | **F41.3** | The modern nine-step hero table. |
-| 30 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 25 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 26 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 27 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 28 | **F41.3** | The modern nine-step hero table. |
+| 29 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -93,13 +92,6 @@ are not ported. Out of scope with them: the Arcane Ward
 `EncIronSkin` grant (`UnitCalcPre.CAS`:455-459, a hero ability) and item powers 83, 74 and 55
 (`!NOSACRED!`, hero equipment) (F295).
 
-**F465.c — `CreateUnit.CAS`'s Chaos' Blessing.** `CreateUnit_CAS` (`native/caster/scripts_warlord.c`)
-ports the script with the creation-city inputs; the one block it does not execute is a creation
-city's Chaos' Blessing, whose Chaos Channel (`CreateUnit.CAS~"APPLYCHAOSCHANNEL(U);"`; Doom Mastery
-is absent) halts NOT_PORTED, so the `creationChaosBlessing` row is unported. Needs the
-`APPLYCHAOSCHANNEL` arm (`native/caster/scripts.c`, which halts NOT_PORTED) and the user's
-decision how the channel's drawn outcome is stated.
-
 **F465.d — `EnterCombat.CAS`'s hashed outcomes.** `EnterCombat_CAS` and `CombatEndTurn_CAS`
 (`native/caster/scripts_warlord.c`) port both scripts; each hashed outcome no control states halts
 NOT_PORTED where it is reached. Remaining:
@@ -110,8 +102,6 @@ NOT_PORTED where it is reached. Remaining:
   and Cosmic Chessboard's hashed buffs, as `EnterCombat.CAS` defines them; user, 2026-11-21), the
   lair re-buff (`EnterCombat.CAS!ENDOFUNIT!+4 "IF (D<NeutralPlayerID) THEN { GOTO"` onward, whose
   `IF (BUFF=1)` writes `EncLandLink`, F295) and the lair Great Unbinding `ShowErrorText` Ruling.
-- The Witches' Convent and Altar of the Moon curses' outcomes, once a control states those
-  combat-city buildings.
 - The neutral side itself (CLAUDE.md, *Rulings*: a side is neutral exactly when its card marks a
   neutral-only control), Unstoppable Stampede among those controls.
 
