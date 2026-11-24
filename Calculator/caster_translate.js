@@ -414,7 +414,8 @@ function casterCustomSection(state, version) {
 // levels of experience; its requests (WARLORD_REQUEST_ROWS), each overland one through
 // `SpellEffect` and its tail's `OLSpell.CAS` and each combat one through `CombatSpellEffect` and
 // its tail's `COSpell.CAS`, the returns through `InitializeCombatSpellcasting`, and the Undead
-// marker and Animated earlier as their stages; its Combat Summoned
+// marker and Animated earlier as their stages, and the statements Frozen, Trapped and Buried as
+// theirs (run_statement); its Combat Summoned
 // and Lesser Demon controls, Construct Catapult's summon by an off-card Mechaniacs unit among them,
 // but for the summons `unportedSummons` names (Budding and Air Support Doctrine, left unsupported
 // by the user's decisions, 2026-11-23 and 2026-11-24); and of its other
@@ -720,7 +721,7 @@ function casterRequestSource(requests) {
   return { request_count: requests.length, requests: [...requests.map(({ request }) => request),
     ...Array.from({ length: CASTER_REQUESTS - requests.length }, () => ({ spell: 0, side: 0,
       beneficial: false, conversion: false, undead_marker: false, animated_earlier: 0, cause: 1,
-      combat: false, drawn: 0, unit_cast: false }))] };
+      combat: false, drawn: 0, unit_cast: false, statement: 0 }))] };
 }
 
 // The ability or enchantment def (abilityUiDefs, built once) whose control key
@@ -783,8 +784,12 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   luckyStar: 'luckyStar', flameBladeWarlord: 'flameBlade', disciplineCombat: 'discipline',
   zeal: 'zeal', berserkWarlord: 'berserk', temporalTwist: 'temporalTwist', soulFlay: 'soulFlay',
   liability: 'misfortuneAura', rust: 'rust', nausea: 'conjuringPact', hierophany: 'hierophany',
-  revenant: 'revenant',
+  revenant: 'revenant', trapped: 'trapped', buried: 'buried',
 });
+
+// CasterRequest's `statement` of each Warlord `statement` row (WARLORD_REQUEST_ROWS): which state
+// the other side left on the unit (run_statement, native/caster/requests.c).
+const CASTER_STATEMENTS = Object.freeze({ frozen: 1, trapped: 2, buried: 3 });
 
 // The enchantment each row marking an outcome of a spell drawn at random stores, which the
 // effect's draw is taken to have picked (CLAUDE.md, *Rulings*): Warp Creature's, whose
@@ -835,7 +840,8 @@ const CASTER_SIDE_GLOBAL_SIDES = Object.freeze({ a: -1, b: -2 });
 // The request `row` (COM2_REQUESTS) on the card `side`, or a marked global (CASTER_GLOBAL_SIDES), as
 // a CasterRequest, with its control's value `value`: a control whose value names the layer the
 // spell was cast in (CoM2 Discipline, CLAUDE.md, *Rulings*) states a combat cast by `combat`, and
-// Animated earlier's names its way.
+// Animated earlier's names its way. A Warlord `statement` row states its statement
+// (CASTER_STATEMENTS).
 function casterRequest(row, side, value) {
   const way = row.animated ? CASTER_ANIMATED_EARLIER_WAYS[value] : 0;
   if (way === undefined) {
@@ -844,11 +850,15 @@ function casterRequest(row, side, value) {
   }
   const global = row.addresses === SIDE_GLOBAL_ADDRESSES ? CASTER_SIDE_GLOBAL_SIDES[side]
     : CASTER_GLOBAL_SIDES[row.addresses];
+  const statement = row.statement ? CASTER_STATEMENTS[row.key] : 0;
+  if (statement === undefined) {
+    throw new Error(`Preparation: the statement row '${row.key}' names no statement.`);
+  }
   return { spell: row.spell, side: global === undefined ? CASTER_CARD_UNIT[side] : global,
     beneficial: row.addresses !== 'enemy', conversion: row.conversion,
     undead_marker: row.marker, animated_earlier: way, cause: casterRequestCause(row.key),
     combat: value === 'combat', drawn: CASTER_DRAWN_OUTCOMES[row.key] || 0,
-    unit_cast: !!row.unitCast };
+    unit_cast: !!row.unitCast, statement };
 }
 
 // The Combat Summoned control and its Lesser Demon sub-control (casterCardSummon).

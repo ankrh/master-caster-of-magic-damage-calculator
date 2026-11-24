@@ -442,6 +442,145 @@ static void conjuring_pact_binding_check(CasterEngineState *g,int64_t u){
     SUPPORT_GAP("UnitCalcPre.CAS's Conjuring Pact block stores Creature Binding on a unit that "
       "became Fantastic after the cast, which moves it to the other side.");
 }
+
+// Warlord's statements (CasterRequest's `statement`; WARLORD_REQUEST_ROWS,
+// Calculator/control_tables.js): a state the other side left on the card's unit before the click,
+// by a draw whose damage is the card's Damage Taken (`Reference docs/Warlord control set.md`, D8).
+// A statement is no cast: it is made where the request list puts it, among the curses that make
+// no resistance roll in the half-turn of the other side's curses on the unit (run_half_turn), the
+// last in which the other side acts on it before the click. It is refused where the draw's own
+// tests, on the record there, skip the unit; else it makes the draw's stores, with the control's
+// cause, and the units are recalculated, as `CombatEndTurn` ($005BBF62) and a cast's tail
+// ($005CBBDC) recalculate them after the draws they make.
+#define STATEMENT_FROZEN 1
+#define STATEMENT_TRAPPED 2
+#define STATEMENT_BURIED 3
+#define SP_CRACKS_CALL 11
+#define SITE_STATEMENT_NOT_IN_COMBAT 0xCA500004u
+#define SITE_FROZEN_COLD_IMMUNE 0xCA500005u
+#define SITE_FROZEN_NONCORPOREAL 0xCA500006u
+#define SITE_FROZEN_IMMOLATION 0xCA500007u
+#define SITE_TRAP_FLYING 0xCA500008u
+#define SITE_TRAP_NONCORPOREAL 0xCA500009u
+#define SITE_TRAP_INSTALLER 0xCA50000Au
+#define SITE_TRAP_TYPE 0xCA50000Bu
+#define SITE_TRAP_NO_DAMAGE 0xCA50000Cu
+#define SITE_BURY_SKIPPED 0xCA50000Du
+#define SITE_BURY_NO_DEFENSE 0xCA50000Eu
+
+// Frozen's refusal of unit `u` (CLAUDE.md, *Rulings*: the Warlord Frozen control): no freeze
+// reaches a unit that is Cold Immune, Non-Corporeal or under Immolation at the click, as the
+// draws' own tests read them (Freezing Rain's,
+// `CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"` and
+// `CombatEndTurn.CAS~"(GETENCHANTMENTFLAG(U,EncImmolation,0)=0) THEN {"`).
+// 0 where none refuses it.
+static int64_t frozen_refusal(CasterEngineState *g,int64_t u){
+  if(script_GETSTAT(g,u,CAS_ACOLDIMMUNITY,0)>0)return SITE_FROZEN_COLD_IMMUNE;
+  if(script_GETSTAT(g,u,CAS_ANONCORPOREAL,0)!=0)return SITE_FROZEN_NONCORPOREAL;
+  if(script_GETENCHANTMENTFLAG(g,u,CAS_ENCIMMOLATION,0)!=0)return SITE_FROZEN_IMMOLATION;
+  return 0;
+}
+
+// Trapped's refusal of unit `u`: the trap square's tests at the end of the unit's half-turn
+// (`CombatEndTurn.CAS!NOTFAIRYMAZE!` to `CombatEndTurn.CAS!NOTTRAPTILE!`): a flying or
+// Non-Corporeal unit, an Install Trap caster (`SpellAbility` 283) and the types 8, 16, 135 and 210
+// are skipped, and the trap stores Trapped only after a draw that leaves damage: `ATTACK` rolls, 5
+// times the unit's `SCombatMaxMoves` and at least 10, each a hit where `RND(100)`, 0..99
+// (F929.evidence.md T1: `RND(n)` is 0..n-1), is below 61, then up to `SDefense` blocks, each where
+// a roll is below its `SToDefend` + 1. No draw leaves damage where every hit can be blocked and
+// every block roll blocks: `SDefense` at least `ATTACK` and `SToDefend` at least 99. The square is
+// a trap the other side laid where the unit stands, the kind its card states raised by 12 or 24
+// (`COSpell.CAS~"GETTERRAIN(CBX,CBY,0)+12);"`, `COSpell.CAS~"GETTERRAIN(CBX,CBY,0)+24);"`), which
+// the draw lowers back; every stated kind is 1 or more, so it is a trap square either way.
+// 0 where no test refuses it.
+static int64_t trapped_refusal(CasterEngineState *g,int64_t u){
+  if(script_GETSTAT(g,u,CAS_AFLYING,0)>0)return SITE_TRAP_FLYING;
+  if(script_GETSTAT(g,u,CAS_ANONCORPOREAL,0)>0)return SITE_TRAP_NONCORPOREAL;
+  if(script_GETSTAT(g,u,CAS_SSPELLABILITY,0)==283)return SITE_TRAP_INSTALLER;
+  const int64_t type=script_GETSTAT(g,u,CAS_STYPEID,1);
+  if(type==8||type==16||type==135||type==210)return SITE_TRAP_TYPE;
+  const int64_t attack=Max(10,5*script_GETSTAT(g,u,CAS_SCOMBATMAXMOVES,0));
+  if(script_GETSTAT(g,u,CAS_SDEFENSE,0)>=attack&&script_GETSTAT(g,u,CAS_STODEFEND,0)>=99)
+    return SITE_TRAP_NO_DAMAGE;
+  return 0;
+}
+
+// Buried's refusal of unit `u` by the player `w`'s Cracks Call [11], whose draw buries it: the
+// cast's screens, `SpellInvalidConditions` and `ValidCombatSpellTarget` on the unit's square
+// (CLAUDE.md, *Rulings*: a request's admission runs the human's cast, for its caster's side), then
+// `SpellCracksCall.CAS`'s tests: a unit that merges, flies or is Non-Corporeal is skipped
+// (`SpellCracksCall.CAS~"IF (GETSTAT(U,AMERGING,ACURR))"`), and the draw buries only where
+// `RANDOMA=RND(101)`, 0..100, falls below 4 times the unit's `SDEFENSE`
+// (`SpellCracksCall.CAS~"IF (RANDOMA<BURIED) THEN"`), which no face does below a defense of 1.
+// The cast's wall store (`destroywall` at the target square, $005CB738, F856.3.evidence.md) is
+// not made: a stated city wall halts. 0 where nothing refuses it.
+static int64_t buried_refusal(CasterEngineState *g,int64_t u,int64_t w){
+  PUT_STATED(&g->Vars,Caster,w,CAUSE_CONVENTION,
+    "convention:a request's caster is its side's player");
+  ScreenResult screen=SpellInvalidConditions(g,SP_CRACKS_CALL,w);
+  if(!screen.result)return screen.site;
+  screen=ValidCombatSpellTarget(g,SP_CRACKS_CALL,base_unit(g,u)->cox,base_unit(g,u)->coy);
+  if(screen.result<0)return screen.site;
+  if(HasWall(g))NOT_PORTED("Cracks Call's wall store at the square of a unit it buries");
+  if(script_GETSTAT(g,u,CAS_AMERGING,0)||script_GETSTAT(g,u,CAS_AFLYING,0)
+     ||script_GETSTAT(g,u,CAS_ANONCORPOREAL,0))return SITE_BURY_SKIPPED;
+  if(4*script_GETSTAT(g,u,CAS_SDEFENSE,0)<=0)return SITE_BURY_NO_DEFENSE;
+  return 0;
+}
+
+// The statement of request `r` from the stage `stage` on the card's unit, as the comment above
+// says: Frozen's store is Freezing Rain's, base `EncFrozen`
+// (`CombatEndTurn.CAS~"SETENCHANTMENTFLAG(U,EncFrozen,1,FREEZE);"`), which no `CombatEndTurn`
+// before the click clears (its clear, $005BC5FD, is of the combat layer); Trapped's the trap's,
+// base `EncTrapped` and `SEnabler` 4
+// (`CombatEndTurn.CAS!NOTTRAPTILE!-7 "SETENCHANTMENTFLAG(U,EncTrapped,1,1);"`);
+// Buried's Cracks Call's, combat-layer base `EncBuried`
+// (`SpellCracksCall.CAS~"SETCOMBATENCHANTMENTFLAG(U,EncBuried,ABase,1);"`). A unit that takes no
+// part in the combat is refused. Returns whether it stored.
+static int run_statement(CasterEngineState *g,const CasterPreparation *in,int r,int stage){
+  const CasterRequest *rq=&in->requests[r];
+  const int64_t u=request_target(in,rq),w=request_caster(in,rq);
+  Rec_BaseUnits *b=base_unit(g,u);
+  int64_t site;
+  if(!b->incombat)site=SITE_STATEMENT_NOT_IN_COMBAT;
+  else if(rq->statement==STATEMENT_FROZEN)site=frozen_refusal(g,u);
+  else if(rq->statement==STATEMENT_TRAPPED)site=trapped_refusal(g,u);
+  else if(rq->statement==STATEMENT_BURIED)site=buried_refusal(g,u,w);
+  else HALT("run_statement: the request states no statement.");
+  if(site){
+    request_outcome(g,r,REQUEST_OUTCOME_REFUSED,site,stage,-1,0);
+    return 0;
+  }
+  if(rq->statement==STATEMENT_FROZEN)
+    PUT_STATED_AT(b,EnchantmentFlags,CAS_ENCFROZEN-1,1,rq->cause,
+      "control:Frozen (Freezing Rain's EncFrozen store)");
+  else if(rq->statement==STATEMENT_TRAPPED){
+    PUT_STATED_AT(b,EnchantmentFlags,CAS_ENCTRAPPED-1,1,rq->cause,
+      "control:Trapped (the trap's EncTrapped store)");
+    PUT_STATED_AT(b,custom,CAS_SENABLER-100,4,rq->cause,
+      "control:Trapped (the trap's SEnabler store)");
+  }else
+    PUT_STATED_AT(b,CombatEnchantmentFlags,CAS_ENCBURIED-1,1,rq->cause,
+      "control:Buried (Cracks Call's EncBuried store)");
+  RecalculateUnits(g,1,-1,-1,-1);
+  request_outcome(g,r,REQUEST_OUTCOME_STORED,0,stage,-1,0);
+  return 1;
+}
+
+// At the preparation's end: Frozen's refusal is of the record at the click (CLAUDE.md, *Rulings*),
+// which run_statement read where the statement was made. Where the two differ, the card is
+// unsupported.
+static void statements_at_click(CasterEngineState *g,const CasterPreparation *in){
+  for(int r=0;r<in->request_count;r++){
+    const CasterRequest *rq=&in->requests[r];
+    if(rq->statement!=STATEMENT_FROZEN||g->outcome[r]==REQUEST_OUTCOME_NOT_RUN)continue;
+    const int64_t u=request_target(in,rq);
+    if(!base_unit(g,u)->incombat)continue;
+    const int stored=g->outcome[r]==REQUEST_OUTCOME_STORED;
+    if(stored!=!frozen_refusal(g,u))
+      SUPPORT_GAP("Frozen's refusal at the click differs from its refusal where it was stated.");
+  }
+}
 #endif
 
 static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,int r,int stage){
@@ -504,11 +643,11 @@ static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,i
 // Whether request `r` is cast overland: a spell that can be cast overland is modelled as an
 // overland cast, and one that cannot as a combat cast (CLAUDE.md, *Rulings*), except where the card
 // states it cast in combat (`combat`: CoM2 Discipline's card states the layer, CLAUDE.md,
-// *Rulings*). The Undead marker and Animated earlier are no casts, and a marked global is a combat
-// enchantment.
+// *Rulings*). The Undead marker, Animated earlier and a Warlord statement (run_statement) are no
+// casts, and a marked global is a combat enchantment.
 static int request_is_overland(const CasterRequest *rq){
-  return !rq->undead_marker&&!rq->animated_earlier&&!request_is_global(rq)&&!rq->combat
-    &&IsOverlandSpell(rq->spell);
+  return !rq->undead_marker&&!rq->animated_earlier&&!rq->statement&&!request_is_global(rq)
+    &&!rq->combat&&IsOverlandSpell(rq->spell);
 }
 // Whether request `r` is a return, Raise Dead or Animate Dead (CLAUDE.md, *Rulings*).
 static int request_is_return(const CasterRequest *rq){
@@ -845,8 +984,15 @@ static int run_half_turn(CasterEngineState *g,const CasterPreparation *in,int st
       request_outcome(g,r,REQUEST_OUTCOME_RULED_OUT,0,stage,request_caster(in,rq),0);
       continue;
     }
-    if(request_combat_cast(rq,summoned)&&request_half_turn(in,rq)==half)
+    if(request_combat_cast(rq,summoned)&&request_half_turn(in,rq)==half){
+#if BUILD == WARLORD
+      if(rq->statement){
+        run_statement(g,in,r,stage);
+        continue;
+      }
+#endif
       run_combat_request(g,in,r,stage);
+    }
   }
   return stage;
 }

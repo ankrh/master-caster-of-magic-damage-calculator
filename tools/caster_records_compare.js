@@ -133,7 +133,9 @@
 //     calculated record `raisingRefusal` reads; a stage it refuses is not run. In Warlord a card
 //     marking Obsolescence Rearmament whose unit no summon made states, after the overland
 //     stages, the oracle's stated stage of `OverlandEndTurn.CAS`'s pass with `W` the card's player
-//     (the Rulings); the script set keeps the lines the port runs of it.
+//     (the Rulings); the script set keeps the lines the port runs of it. A Warlord statement
+//     (Frozen, Trapped, Buried) is the oracle's stated "statement" stage, cast by the other player
+//     where a curse is, in the list's order.
 //     The received holy bonus and resistance to all are the oracle's "received" aura entries,
 //     and the Wind Walking ally, on water, its "island" for the card's side. A Chaos Channels or Warp Creature outcome states its
 //     draw: Chaos Channels' `Random(3)` face 0 Armor, 1 Flight, 2 Breath ($5C4288..$5C431A,
@@ -611,6 +613,13 @@ function requestsOf(state, side, target, player0) {
         request: { kind, spell: 0, stage: 'overland', caster: PLAYER[side], target } });
       continue;
     }
+    // A Warlord statement is no cast: the oracle's stated stage, where a curse of the other player
+    // is cast.
+    if (row.statement) {
+      out.push({ ...entry, stated: true, untargeted: true, request: { kind: 'statement',
+        statement: row.key, spell: 0, stage: 'combat', caster: other, target } });
+      continue;
+    }
     const spell = spells[row.spell];
     if (!spell || spell.castinglocation === undefined) {
       return { skip: `spell ${row.spell} (${row.key}) states no CastingLocation` };
@@ -665,8 +674,8 @@ function staged(requests, mine, target, summonTarget, endOfTurn) {
         request: { kind: 'obsolescence_rearmament', spell: 0, stage: 'overland',
           caster: PLAYER[mine.side], target } });
     }
-    combat.push(...requests.filter(r => r.request.stage === 'combat' && !r.request.kind
-      && !r.request.combat_conversion));
+    combat.push(...requests.filter(r => r.request.stage === 'combat'
+      && (!r.request.kind || r.request.kind === 'statement') && !r.request.combat_conversion));
     // After a stored combat-stage conversion, each overland request that can be cast in combat
     // runs again as a combat cast (CLAUDE.md, Rulings).
     if (requests.some(r => r.request.kind === 'return' || r.request.combat_conversion)) {
@@ -680,7 +689,7 @@ function staged(requests, mine, target, summonTarget, endOfTurn) {
     for (const r of requests) {
       if (r.side === null) { combat.push(r); continue; }
       if (r.request.combat_conversion) continue;
-      const castable = !r.conversion && !r.request.kind
+      const castable = !r.conversion && (!r.request.kind || r.request.kind === 'statement')
         && (r.request.stage === 'combat' || combatSpell(r.request.spell));
       if (!castable) { ruledOut.push(r); continue; }
       combat.push({ ...clone(r), request: { ...r.request, stage: 'combat', on_summoned: true,

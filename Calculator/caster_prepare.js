@@ -459,6 +459,22 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
     + 'third for an Undead unit, exceeds every face',
   0xCA500003: name => `${name} on a Fantastic unit binds it to the other side, which the cards `
     + 'state by where the unit is placed',
+  // Warlord's statements, refused where the draw's own tests skip the unit (run_statement,
+  // native/caster/requests.c), and Cracks Call's target screen, which Buried's draw follows.
+  0xCA500004: name => `${name} states a state left on a unit in the combat, and this unit takes `
+    + 'no part in it',
+  0xCA500005: () => 'no freeze reaches a unit with Cold Immunity',
+  0xCA500006: () => 'no freeze reaches a Non-Corporeal unit',
+  0xCA500007: () => 'no freeze reaches a unit with Immolation',
+  0xCA500008: () => 'a trap does not catch a flying unit',
+  0xCA500009: () => 'a trap does not catch a Non-Corporeal unit',
+  0xCA50000A: () => 'a trap does not catch a unit that lays traps',
+  0xCA50000B: () => "a trap does not catch this unit's type",
+  0xCA50000C: () => 'a trap catches a unit only when it deals damage, and this unit blocks every '
+    + 'hit',
+  0xCA50000D: () => 'Cracks Call does not bury a unit that merges, flies or is Non-Corporeal',
+  0xCA50000E: () => 'Cracks Call buries a unit only by its defense, and this unit has none',
+  0x0053D165: () => 'Cracks Call cannot be cast on a sea or floating square',
   // `WarpCreatureEffect`'s draw, which never picks an outcome the unit already has.
   0x005C8E8D: name => `this unit already has every outcome of ${name}`,
   0x005C8EDB: name => `this unit already has ${name}`,

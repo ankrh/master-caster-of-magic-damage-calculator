@@ -2078,7 +2078,8 @@ function modernRequestList(name, controls, rows) {
       throw new Error(`Control tables: the ${name} request '${key}' rolls but is no curse.`);
     }
     return Object.freeze({ key, spell, addresses, conversion, resistanceRoll: role === 'roll',
-      marker: role === 'marker', animated: role === 'animated', unitCast: role === 'unit' });
+      marker: role === 'marker', animated: role === 'animated', unitCast: role === 'unit',
+      statement: role === 'statement' });
   }));
   for (const row of controls) {
     if (['request', 'globalRequest', 'mutation'].includes(row.kind)
@@ -2129,6 +2130,14 @@ COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
 //   Heaven): the card's side casts it, as a globals-frame row's side does, in both cards'
 //   preparations, from the globals' `perSide` (CROSS_SIDE_ENCHANTMENT_KEYS, card_state.js;
 //   casterOrderedRequests, caster_translate.js).
+// - A `statement` row is no cast, spell 0: it states a state the other side left on the unit before
+//   the click, by a draw whose damage is the card's Damage Taken (`Reference docs/Warlord control
+//   set.md`, D8): Trapped, a trap square's draw (CLAUDE.md, *Rulings*: `CombatEndTurn.CAS`'s `RND`
+//   draws), Frozen (CLAUDE.md, *Rulings*: the Warlord Frozen control), whose Freezing Rain draw
+//   `CombatEndTurn.CAS` makes after the trap's, and Buried, the draw of a Cracks Call cast after
+//   that `CombatEndTurn` (`SpellCracksCall.CAS`). It addresses the enemy, and is made among the
+//   curses that make no resistance roll, in the half-turn of the other side's curses on the unit
+//   (run_statement, native/caster/requests.c).
 const WARLORD_REQUEST_ROWS = Object.freeze([
   ['ccDefense', 93, 'own', 'conversion'], ['ccFireBreath', 93, 'own', 'conversion'],
   ['ccFlight', 93, 'own', 'conversion'], ['undead', 0, 'own', 'marker'],
@@ -2162,7 +2171,8 @@ const WARLORD_REQUEST_ROWS = Object.freeze([
   ['hierophany', 239, 'enemy', 'roll'],
   ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['terror', 181, 'enemy'],
   ['webbed', 5, 'enemy'], ['weakness', 162, 'enemy'], ['temporalTwist', 273, 'enemy'],
-  ['soulFlay', 268, 'enemy'],
+  ['soulFlay', 268, 'enemy'], ['trapped', 0, 'enemy', 'statement'],
+  ['frozen', 0, 'enemy', 'statement'], ['buried', 0, 'enemy', 'statement'],
   ['warpResist', 89, 'enemy', 'roll'], ['warpAttack', 89, 'enemy', 'roll'],
   ['warpDefense', 89, 'enemy', 'roll'], ['vertigo', 53, 'enemy', 'roll'],
   ['blackSleep', 165, 'enemy', 'roll'], ['shatter', 272, 'enemy', 'roll'],

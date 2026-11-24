@@ -540,8 +540,10 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   (CASTER_REQUEST_CAUSES, `caster_translate.js`), CAUSE_<name>, whether its card states it cast
 //   in combat where the spell can also be cast overland, and, for a row marking an outcome of a
 //   spell drawn at random, the enchantment its outcome stores, which the effect's draw is taken to
-//   have picked (CASTER_DRAWN_OUTCOMES, `caster_translate.js`), else 0, and whether an off-card
-//   unit of its caster's side casts it (a Warlord `unit` row, WARLORD_REQUEST_ROWS). A request's key
+//   have picked (CASTER_DRAWN_OUTCOMES, `caster_translate.js`), else 0, whether an off-card
+//   unit of its caster's side casts it (a Warlord `unit` row, WARLORD_REQUEST_ROWS), and for a
+//   Warlord `statement` row which state it states, 1 Frozen, 2 Trapped and 3 Buried
+//   (CASTER_STATEMENTS, `caster_translate.js`), else 0. A request's key
 //   stays in JavaScript, which names an outcome by its request's index;
 // - bad_moon, good_moon, nature_conjunction and chaos_conjunction: whether each of those events is
 //   under way (`GD.Events[5]`, `[4]`, `[3]` and `[2]`);
@@ -665,7 +667,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     flag('beneficial'), flag('conversion'), flag('undead_marker'),
     at('animated_earlier', 'uint8', { max: 2 }),
     at('cause', 'uint8', { min: 1, max: CASTER_NATIVE_WRITE_CAUSES.length }), flag('combat'),
-    at('drawn', 'uint8', { max: 100 }), flag('unit_cast'),
+    at('drawn', 'uint8', { max: 100 }), flag('unit_cast'), at('statement', 'uint8', { max: 3 }),
   ] });
   const input = nativeLayout({ name: 'CasterPreparation', members: [
     at('card', 'uint8', { max: 1 }), at('type', 'int16', { min: 0,

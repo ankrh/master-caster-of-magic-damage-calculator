@@ -173,6 +173,7 @@ void native_prepare_unit(int32_t traced){
     prepare_combat(g,in,0);
     if(!g->summon_site)apply_card_damage(g,u,in->damage,0);
 #if BUILD == WARLORD
+    if(!g->summon_site)statements_at_click(g,in);
     if(!g->summon_site)generation_refusal(g,u);
     if(!g->summon_site)conjuring_pact_binding_check(g,u);
 #endif
@@ -211,6 +212,7 @@ void native_prepare_unit(int32_t traced){
   prepare_combat(g,in,stage);
   apply_card_damage(g,u,in->damage,card_returned(g,in));
 #if BUILD == WARLORD
+  statements_at_click(g,in);
   // The card's square kind against what the combat city's generation and rewrites left
   // (CLAUDE.md, *Rulings*: the Warlord terrain Ruling).
   generation_refusal(g,u);

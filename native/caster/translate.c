@@ -459,6 +459,9 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   g->chaos_rift_warp=0;
   if(in->dice)HALT("The preparation input states a dice flag, which no CoM2 control states.");
   g->dice=0;
+  for(int r=0;r<in->request_count&&r<CASTER_REQUESTS;r++)
+    if(in->requests[r].statement)
+      HALT("The preparation input states a Warlord statement, which no CoM2 control states.");
   // In CoM2 the combat square is water only where no city is stated (conventions).
   if(in->combat_city&&in->water)HALT("The preparation input states a combat city on water.");
 #endif

@@ -78,6 +78,20 @@ protocol's own admission and effect. A request may also be:
         candidate tests ($5BF2EC..$5BF3B0, as `revive_candidate_refusal` reads them) admit the unit
         on its records at this stage, the Magic Immunity test with no waiver (see below).
     "experience": the unit's "experience" statement, after a Werewolves card's conversion.
+    "statement": Warlord's "statement" of a state the other side left on the unit (CLAUDE.md,
+        Rulings: the Warlord Frozen control and `CombatEndTurn.CAS`'s `RND` draws), cast where a
+        curse of the "caster" is: CONVENTION refused, where the unit is not `incombat`, at the
+        first of the draw's own tests, read here on the records, that skips it, and otherwise its
+        stores on `BaseUnits`, then `RecalculateUnits(True, -1, -1, -1)`. "frozen": refused on a
+        calculated Cold Immune, Non-Corporeal or `EncImmolation` unit; Freezing Rain's
+        `EnchantmentFlags[EncFrozen]`. "trapped": refused on a calculated flying or Non-Corporeal
+        unit, an Install Trap caster (`Spellability` 283), a base `unittype` the trap skips, and
+        where no draw leaves damage (`defense` at least `max(10, 5 * combatmaxmoves)` and
+        `defendchance` at least 99); the trap's `EnchantmentFlags[EncTrapped]` and `SEnabler` 4.
+        "buried": Cracks Call [11] cast by "caster": `SpellInvalidConditions`, then
+        `ValidCombatSpellTarget(11, cox, coy)` ($53C754), then refused on a calculated merging,
+        flying or Non-Corporeal unit, and below a `defense` of 1 (`SpellCracksCall.CAS`); its
+        `CombatEnchantmentFlags[EncBuried]`. The cast's damage and wall store are not made.
     "obsolescence_rearmament": Warlord's `OverlandEndTurn.CAS` at an end of the turn of the
         "caster", the unit's owner (CLAUDE.md, Rulings: the Obsolescence Rearmament control): the
         consumers' pattern (F855.reconstruction.md §2.14), `@Scripts@SetScriptNumVar('W'
@@ -183,6 +197,17 @@ SUMMON_PLACED = 0x5CBFC6
 RAISE_DEAD_PLACED = 0x5CD2C8
 ANIMATE_DEAD_PLACED = 0x5CD4FA
 SP_RAISE_DEAD = 137
+# Warlord's statements (MASTER.CAS): `EncImmolation`, `EncBuried`, `EncFrozen`, `EncTrapped`,
+# `SEnabler` (`custom[SEnabler - 99]`), Install Trap and Cracks Call, and the types the trap skips
+# (`CombatEndTurn.CAS!NOTFAIRYMAZE!` to `CombatEndTurn.CAS!NOTTRAPTILE!`).
+ENC_IMMOLATION = 36
+ENC_BURIED = 60
+ENC_FROZEN = 61
+ENC_TRAPPED = 64
+S_ENABLER = 113
+SP_INSTALL_TRAP = 283
+SP_CRACKS_CALL = 11
+TRAP_IMMUNE = (8, 16, 135, 210)
 
 
 def signed(v):
@@ -495,6 +520,8 @@ class PreparationOracle(co.Oracle):
                 co.write_fields(m, b, {'OverlandEnchantmentFlags': {ENC_ANIMATED: 1, ENC_UNDEAD: 1}},
                                 co.UNIT_FIELDS, kind)
                 self.call('@Units@RecalculateUnit', eax=u)
+        elif kind == 'statement':
+            self.statement(r, u, cast)
         elif kind == 'experience':
             self.experience(u, r['experience'])
         elif kind == 'obsolescence_rearmament':
@@ -541,6 +568,51 @@ class PreparationOracle(co.Oracle):
             raise SystemExit(f'request {k}: no stated kind {kind!r}')
         after = co.read_record(m, self.base(u))
         cast['target_base_writes'] = {f: [before[f], after[f]] for f in before if before[f] != after[f]}
+
+    def statement(self, r, u, cast):
+        """A Warlord statement (see the module docstring): refused at the first test that skips the
+        unit, else its stores and `RecalculateUnits(True, -1, -1, -1)`."""
+        m, b, c = self.m, self.base(u), self.units(u)
+        calc = lambda name: co.read_field(m, c, name)
+        which = r['statement']
+        refusal = None
+        stores = {}
+        if not co.read_field(m, b, 'incombat'):
+            refusal = 'not in combat'
+        elif which == 'frozen':
+            refusal = ('Cold Immune' if calc('coldimmunity') else 'Non-Corporeal'
+                       if calc('noncorporeal') else 'Immolation'
+                       if calc('EnchantmentFlags').get(ENC_IMMOLATION) else None)
+            stores = {'EnchantmentFlags': {ENC_FROZEN: 1}}
+        elif which == 'trapped':
+            attack = max(10, 5 * signed(calc('combatmaxmoves')))
+            refusal = ('flying' if calc('flying') else 'Non-Corporeal' if calc('noncorporeal')
+                       else 'Install Trap caster' if calc('Spellability') == SP_INSTALL_TRAP
+                       else 'trap-immune type' if co.read_field(m, b, 'unittype') in TRAP_IMMUNE
+                       else 'no damage' if signed(calc('defense')) >= attack
+                       and signed(calc('defendchance')) >= 99 else None)
+            stores = {'EnchantmentFlags': {ENC_TRAPPED: 1}, 'custom': {S_ENABLER - 99: 4}}
+        elif which == 'buried':
+            w = co.num(r['caster'])
+            self.set_global(co.P_CASTER, w)
+            x, y = co.read_field(m, b, 'cox'), co.read_field(m, b, 'coy')
+            if not self.invalid_conditions(SP_CRACKS_CALL, w):
+                refusal = 'SpellInvalidConditions'
+            elif signed(self.call('@Spelltargeting@ValidCombatSpellTarget',
+                                  eax=SP_CRACKS_CALL, edx=x, ecx=y)) < 0:
+                refusal = 'ValidCombatSpellTarget'
+            elif calc('merging') or calc('flying') or calc('noncorporeal'):
+                refusal = 'merges, flies or is Non-Corporeal'
+            elif 4 * signed(calc('defense')) <= 0:
+                refusal = 'defense below 1'
+            stores = {'CombatEnchantmentFlags': {ENC_BURIED: 1}}
+        else:
+            raise SystemExit(f'statement {which!r} is not one of the instrument\'s')
+        if refusal:
+            cast['refused'] = refusal
+            return
+        co.write_fields(m, b, stores, co.UNIT_FIELDS, f'statement {which}')
+        self.recalculate(True)
 
     def unicode_string(self, s):
         """A constant `UnicodeString` holding `s`: code page 1200, element size 2, reference count

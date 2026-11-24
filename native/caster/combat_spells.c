@@ -104,6 +104,20 @@ static int64_t placement_terrain(const CasterEngineState *g,int64_t x,int64_t y)
   return g->CD.Terrain[terrain_index(x,y)];
 #endif
 }
+// Arm 5's read of `CD.Terrain[x][y]` (F856.2.evidence.md, ARM 5). In Warlord the combat map is
+// stated (CLAUDE.md, *Rulings*: the Warlord terrain Ruling): the square is the one a card's unit
+// stands on, of the kind its card states (script_unit_square, native/caster/scripts_warlord.c).
+static int64_t CombatUnitOnTile(CasterEngineState *g,int64_t tx,int64_t ty);
+static int64_t target_terrain(CasterEngineState *g,int64_t x,int64_t y){
+#if BUILD == WARLORD
+  const int64_t u=CombatUnitOnTile(g,x,y);
+  if(u<1)NOT_PORTED_VALUE("arm 5's read of the combat map's square (%d, ...), which no card's "
+    "unit stands on",x);
+  return script_unit_square(g,u);
+#else
+  return g->CD.Terrain[terrain_index(x,y)];
+#endif
+}
 // `@Combat@CombatUnitOnTile(tx, ty)` ($005B411C, F856.2.evidence.md, its callees): the last unit, on
 // the base records, in combat, on the square and not dead, else -1.
 static int64_t CombatUnitOnTile(CasterEngineState *g,int64_t tx,int64_t ty){
@@ -125,9 +139,10 @@ static int Cansee(int64_t w,int64_t u){
 // `@Spelltargeting@ValidCombatSpellTarget(sp, x, y)` ($0053C754..$0053D3F7, F856.2.evidence.md
 // extent 1) for the caster `MainCaster`: -29 off the board; else -999, then each arm whose
 // predicate holds overwrites the result, the last write winning. Arms 1, the unit target, 2, the
-// placement, and 3, the direct damage, are ported; arms 4 to 10 halt NOT_PORTED where their
-// predicates hold: no request reaches them (F856.2.evidence.md, *The CoM2 control set*). A result of 0 or more admits the
-// target (`targetingresult >= 0`, F853.3.evidence.md).
+// placement, 3, the direct damage, and 5, Cracks Call, which Warlord's Buried statement reads
+// (run_statement, native/caster/requests.c), are ported; arms 4 and 6 to 10 halt NOT_PORTED where
+// their predicates hold: no request reaches them (F856.2.evidence.md, *The CoM2 control set*). A
+// result of 0 or more admits the target (`targetingresult >= 0`, F853.3.evidence.md).
 static ScreenResult ValidCombatSpellTarget(CasterEngineState *g,int64_t sp,int64_t x,int64_t y){
   ROUTINE();
   if(!Isvalidcombattile(x,y))                                   // $0053C769, $0053C770
@@ -197,8 +212,14 @@ static ScreenResult ValidCombatSpellTarget(CasterEngineState *g,int64_t sp,int64
       }
     }else r=(ScreenResult){-31,0x0053D08F};
   }
-  if(sp==1||sp==11||sp==82||sp==81||sp==204||sp==202||sp==105)  // $0053D096..$0053D3D6
-    NOT_PORTED("ValidCombatSpellTarget's arms 4 to 10 ($0053D096..$0053D3F0)");
+  // Arm 5: Cracks Call, refused on a sea or floating square.
+  if(sp==11){                                                   // $0053D0E5
+    const int64_t t=target_terrain(g,x,y);
+    if(t==2||t==12)r=(ScreenResult){-35,0x0053D165};            // $0053D120, $0053D15B
+    else r=(ScreenResult){0,0x0053D170};
+  }
+  if(sp==1||sp==82||sp==81||sp==204||sp==202||sp==105)          // $0053D096..$0053D3D6
+    NOT_PORTED("ValidCombatSpellTarget's arms 4 and 6 to 10 ($0053D096..$0053D3F0)");
   return r;
 }
 
