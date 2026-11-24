@@ -212,7 +212,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   request that benefits the side of the unit it lands on, and every combat enchantment of the
   globals frame; then the requests that hinder that side and make no resistance roll; then those
   that hinder it and make one. Within a group the request list's order holds. This holds in every
-  version.
+  version. In Warlord Hierophany is cast before every other request that hinders the unit's side
+  (user, 2026-11-24).
 - In CoM 1 Blood Lust is an undead conversion after the Chaos Channels outcomes and the Undead
   marker; its stage states the Undead mutation the constructor stores on the persistent record
   (`com1:0x8F4AC`), as a build of the unit after the cast leaves it.

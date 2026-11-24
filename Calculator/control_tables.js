@@ -2114,7 +2114,9 @@ COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
 // - The rows that are no conversion are in the cast-order Ruling's groups (CLAUDE.md, *Rulings*:
 //   within a stage, the requests are assumed cast in three groups): those that benefit the unit's
 //   own side and the globals frame's, then the curses that make no resistance roll, then those that
-//   make one, each in CoM2's order where CoM2 offers the spell, then Warlord's own.
+//   make one, each in CoM2's order where CoM2 offers the spell, then Warlord's own. Hierophany is
+//   the first curse, ahead of both curse groups (CLAUDE.md, *Rulings*: in Warlord Hierophany is
+//   cast before every other request that hinders the unit's side; WARLORD_FIRST_CURSE).
 // - A `unit` row is a spell `spells.ini` marks `Disabled`, cast by an off-card unit of the side it
 //   addresses whose `UNITS.INI` `SpellAbility` is that spell (CLAUDE.md, *Rulings*): Flame Blade
 //   [281] by Combat Engineers, Discipline [271] by the Centurion, Zeal [240] by Inquisitors and
@@ -2156,6 +2158,7 @@ const WARLORD_REQUEST_ROWS = Object.freeze([
   ['zeal', 240, 'own', 'unit'], ['berserkWarlord', 280, 'own', 'unit'],
   ['darkness', 169, 'global'], ['warpReality', 117, 'global'],
   ['defenderBlur', 48, 'defenderGlobal'],
+  ['hierophany', 239, 'enemy', 'roll'],
   ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['terror', 181, 'enemy'],
   ['webbed', 5, 'enemy'], ['weakness', 162, 'enemy'], ['temporalTwist', 273, 'enemy'],
   ['soulFlay', 268, 'enemy'],
@@ -2163,12 +2166,12 @@ const WARLORD_REQUEST_ROWS = Object.freeze([
   ['warpDefense', 89, 'enemy', 'roll'], ['vertigo', 53, 'enemy', 'roll'],
   ['blackSleep', 165, 'enemy', 'roll'], ['shatter', 272, 'enemy', 'roll'],
   ['liability', 230, 'enemy', 'roll'], ['rust', 88, 'enemy', 'roll'],
-  ['nausea', 343, 'enemy', 'roll'], ['hierophany', 239, 'enemy', 'roll'],
+  ['nausea', 343, 'enemy', 'roll'],
 ].map(([key, spell, addresses, role = null]) => ({ key, spell, addresses, role })));
 // The Warlord curse whose resistance roll is its script's, not `CombatSpellEffect`'s: Hierophany
 // [239], of group 14, which the compiled cast rolls none for, and whose `COSpell.CAS` block rolls
 // `RND(10)` against the unit's resistance (`COSpell.CAS!NOTPERSUASIVE!`; native/caster/
-// scripts_warlord.c). Each such row is a `roll` row (the cast-order Ruling's third group).
+// scripts_warlord.c). Each such row is a `roll` row.
 const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 
 // Warlord's ported rows, by key, each the engine state the translation states from it
@@ -2473,15 +2476,29 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
   ],
 }));
 const WARLORD_REQUESTS = modernRequestList('Warlord', WARLORD_CONTROLS, WARLORD_REQUEST_ROWS);
-// The Warlord rows that are no conversion are in non-decreasing cast-order group, as CoM2's are;
-// halts when the page loads otherwise.
+// The curse cast before every other Warlord request that hinders the unit's side (CLAUDE.md,
+// *Rulings*, the cast-order Ruling).
+const WARLORD_FIRST_CURSE = 'hierophany';
+// The cast-order group of a Warlord request row: com2RequestCastGroup's, except that
+// WARLORD_FIRST_CURSE opens the curses, in group 1 whatever its roll.
+function warlordRequestCastGroup(row) {
+  return row.key === WARLORD_FIRST_CURSE ? 1 : com2RequestCastGroup(row);
+}
+// The Warlord rows that are no conversion are in non-decreasing cast-order group, as CoM2's are,
+// and WARLORD_FIRST_CURSE is the first curse among them; halts when the page loads otherwise.
 WARLORD_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
-  if (com2RequestCastGroup(row) < group) {
+  const rowGroup = warlordRequestCastGroup(row);
+  if (rowGroup < group) {
     throw new Error(`Control tables: the Warlord request '${row.key}' is in cast-order group `
-      + `${com2RequestCastGroup(row)} and follows group ${group}.`);
+      + `${rowGroup} and follows group ${group}.`);
   }
-  return com2RequestCastGroup(row);
+  return rowGroup;
 }, 0);
+if (WARLORD_REQUESTS.find(row => !row.conversion && row.addresses === 'enemy')?.key
+    !== WARLORD_FIRST_CURSE) {
+  throw new Error(`Control tables: the Warlord request list's first curse is not `
+    + `'${WARLORD_FIRST_CURSE}'.`);
+}
 
 const CONTROL_TABLES = Object.freeze({
   [V_MOM_131]: MOM131_CONTROLS,
