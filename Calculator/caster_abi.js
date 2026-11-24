@@ -581,6 +581,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   and the outcomes the card states for `CreateUnit.CAS`'s two draws: whether Pillar of Faith's
 //   `RND(5)` made the unit Lucky, and the warp Chaos Rift's `RND(30)` stored, 0 none, 1 Attack,
 //   2 Defense and 3 Resistance. CoM2 states none of them.
+// - dice: in Warlord, the dice flag the card states Gods Play Dices' hash stored on its unit at
+//   combat entry (CLAUDE.md, *Rulings*: the hashed-outcomes Ruling), 0 none and k `EncDICEk`.
+//   CoM2 states none.
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
@@ -616,8 +619,10 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // u's at u-1; city_position_stand, native/caster/combat_start.c)
 // (TERRAIN_REFUSAL_*, CASTER_TERRAIN_REFUSALS); and in Warlord `pillar_lucky` and `chaos_rift_warp`,
 // the card's outcomes of its unit's creation draws, which `CreateUnit.CAS`'s `RND`s return
-// (native/caster/scripts_warlord.c); and `card`, the card's side's player, which tells a script's
-// read of the other card's wizard from its own (`EnterCombat_CAS`, native/caster/scripts_warlord.c).
+// (native/caster/scripts_warlord.c), and `dice`, the card's dice flag, which `EnterCombat.CAS`'s
+// Gods Play Dices hash reads for its unit (native/caster/scripts_warlord.c); and `card`, the
+// card's side's player, which tells a script's read of the other card's wizard from its own
+// (`EnterCombat_CAS`, native/caster/scripts_warlord.c).
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
 const CASTER_STATED_TILES = 21;
@@ -715,7 +720,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('climate', 'uint8', { max: 5 }), flag('sea_map'), at('square_kind', 'uint8', { max: 12 }),
     at('combat_mineral', 'uint8', { max: 12 }), at('summon_square_kind', 'uint8', { max: 12 }),
     flag('city_fortress'), flag('city_famine'), flag('pillar_lucky'),
-    at('chaos_rift_warp', 'uint8', { max: 3 }),
+    at('chaos_rift_warp', 'uint8', { max: 3 }), at('dice', 'uint8', { max: 4 }),
   ] });
   const record = (name, family, about, count = null) => nativeStructMember(name,
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
@@ -778,6 +783,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
       encode: 'flag' }),
     nativeField('chaos_rift_warp', 'uint8', {
       about: "the warp the Chaos Rift draw of the unit's creation stored, 0 none" }),
+    nativeField('dice', 'uint8', {
+      about: "the dice flag Gods Play Dices' hash stored on the card's unit, 0 none" }),
     nativeField('card', 'uint8', { about: "the card's side's player, 0 for card a and 1 for b" }),
   ] });
   return Object.freeze([section, tile, request, input, state]);

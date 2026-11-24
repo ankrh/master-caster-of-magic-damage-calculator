@@ -42,6 +42,7 @@
 //   homeRace       the owning wizard's home race, `StartingRace` (Warlord);
 //   square         the kind of the unit's square on the tactical map (Warlord);
 //   summonSquare   the kind of the square a card's Earth Elemental summon targeted (Warlord);
+//   dice           the dice flag Gods Play Dices' hash stored on the unit at combat entry (Warlord);
 //   creationCity   `role`: what the row states of the city that built the card's unit (Warlord):
 //                  `built`, that one did; `race`, its race; `fortress`, that it is its owner's
 //                  fortress; `famine`, that it starves; `building`, `index`, that it has building
@@ -2227,6 +2228,10 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     casterCardSummon, caster_translate.js); global, the Combat tile mineral, and summonSquare,
 //     the kind of the square a card's Earth Elemental summon targeted, which `COSpell.CAS`'s Earth
 //     Elemental block reads (`COSpell.CAS!NOTBUDDING!` onward; the Warlord mineral Ruling);
+//   - global, the globals frame's Gods Play Dices, game option `SGodsPlayDices` (36), and dice, the
+//     dice flag the option's hash stored on the unit (CLAUDE.md, *Rulings*: the hashed-outcomes
+//     Ruling; `EnterCombat.CAS!GODSARENOTGAMBLERS!-18 "DICE=%I(100*%F(TILESUM*U/100));"`), which
+//     `UnitCalcPre.CAS!GODNOTPLAYDICE!`'s block reads;
 //   - what `CreateUnit.CAS` reads of the owning wizard: Tattoo Magic (347), Rocketry (390),
 //     Archmage's Tutition (333), Military Drilling (389), Heat Power Engine (385), Temporal
 //     Engineering (`STMagitekAntiGravityDrive`, 397), Armorclad (391) and Magitek Science
@@ -2249,6 +2254,8 @@ const WARLORD_PORTED = Object.freeze({
   xenopsychology: { kind: 'research', index: 377 },
   xenoveterinary: { kind: 'research', index: 396 },
   uphillBattle: { kind: 'global', option: 35 },
+  godsPlayDicesOption: { kind: 'global', option: 36 },
+  godsPlayDicesFlag: { kind: 'dice' },
   innerPower: { kind: 'wizardGlobal', index: 33 },
   specialist: { kind: 'retort', index: 3 },
   tactician: { kind: 'retort', index: 6, otherCard: true },
@@ -2512,7 +2519,7 @@ const CONTROL_TABLES = Object.freeze({
 const CONTROL_KIND_PLACES = Object.freeze({
   innate: 'panel', unitsIni: 'panel', mutation: 'panel', wizardGlobal: 'panel', retort: 'panel',
   wizardData: 'panel', research: 'panel', homeRace: 'panel', square: 'panel',
-  summonSquare: 'panel',
+  summonSquare: 'panel', dice: 'panel',
   creationCity: 'panel',
   receivedBonus: 'panel', ally: 'panel', summon: 'panel', request: 'panel', perSide: 'panel',
   unportedPanel: 'panel',

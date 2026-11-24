@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x0558404Au
+#define NATIVE_FINGERPRINT 0xD28B0A17u
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_Master = 13, RECORD_FAMILY_END = 14 };
@@ -8790,6 +8790,7 @@ typedef struct {
   uint8_t city_famine;                   // city_famine
   uint8_t pillar_lucky;                  // pillar_lucky
   uint8_t chaos_rift_warp;               // chaos_rift_warp
+  uint8_t dice;                          // dice
 } CasterPreparation;
 _Static_assert(sizeof(CasterPreparation)==4984,"CasterPreparation size");
 _Static_assert(__builtin_offsetof(CasterPreparation,experience)==0,"CasterPreparation.experience");
@@ -8856,6 +8857,7 @@ _Static_assert(__builtin_offsetof(CasterPreparation,city_fortress)==4979,"Caster
 _Static_assert(__builtin_offsetof(CasterPreparation,city_famine)==4980,"CasterPreparation.city_famine");
 _Static_assert(__builtin_offsetof(CasterPreparation,pillar_lucky)==4981,"CasterPreparation.pillar_lucky");
 _Static_assert(__builtin_offsetof(CasterPreparation,chaos_rift_warp)==4982,"CasterPreparation.chaos_rift_warp");
+_Static_assert(__builtin_offsetof(CasterPreparation,dice)==4983,"CasterPreparation.dice");
 
 typedef struct {
   Rec_GD GD;                             // GD
@@ -8891,6 +8893,7 @@ typedef struct {
   uint8_t city_placed[2];                // whether a placement has stood each unit on a square of its card's City position
   uint8_t pillar_lucky;                  // whether the Pillar of Faith draw of the unit's creation made it Lucky
   uint8_t chaos_rift_warp;               // the warp the Chaos Rift draw of the unit's creation stored, 0 none
+  uint8_t dice;                          // the dice flag Gods Play Dices' hash stored on the card's unit, 0 none
   uint8_t card;                          // the card's side's player, 0 for card a and 1 for b
 } CasterEngineState;
 _Static_assert(sizeof(CasterEngineState)==47156,"CasterEngineState size");
@@ -8927,7 +8930,8 @@ _Static_assert(__builtin_offsetof(CasterEngineState,terrain_refusal)==47148,"Cas
 _Static_assert(__builtin_offsetof(CasterEngineState,city_placed)==47149,"CasterEngineState.city_placed");
 _Static_assert(__builtin_offsetof(CasterEngineState,pillar_lucky)==47151,"CasterEngineState.pillar_lucky");
 _Static_assert(__builtin_offsetof(CasterEngineState,chaos_rift_warp)==47152,"CasterEngineState.chaos_rift_warp");
-_Static_assert(__builtin_offsetof(CasterEngineState,card)==47153,"CasterEngineState.card");
+_Static_assert(__builtin_offsetof(CasterEngineState,dice)==47153,"CasterEngineState.dice");
+_Static_assert(__builtin_offsetof(CasterEngineState,card)==47154,"CasterEngineState.card");
 
 // The card result's metrics (CASTER_NATIVE_CARD_METRICS), phases (CASTER_NATIVE_CARD_PHASES)
 // and riders (CASTER_NATIVE_CARD_RIDERS).

@@ -107,6 +107,9 @@
 //     stood likewise once its placement has stored its square (the oracle's "city_position"). A
 //     corrupted combat tile is skipped:
 //     the oracle states no corruption;
+//   - in Warlord the globals' Gods Play Dices is `GD.options[36]`, and the card's dice control its
+//     unit's outcome of the option's hash at combat entry (the oracle's "hashes" `dice`; the
+//     hashed-outcomes Ruling), every other unit's none (`DICE_VALUES`);
 //   - the globals' Node aura is `NodeAuraOn` on the combat tile (the oracle's "node_auras"), 1
 //     Nature, 2 Sorcery, 3 Chaos (user, 2026-11-04: every participant reads the combat tile's);
 //   - a marked request is a cast of its row's spell, in the request list's order: its stage is
@@ -209,6 +212,10 @@ const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': { keep: [[1, 81], [829, 1385
 // loop's `GOTO` names, are kept.
 const WARLORD_SUMMONED_SCRIPTS = { ...WARLORD_PORTED_SCRIPTS,
   'EnterCombat.CAS': { keep: [[1, 219], [279, 279], [462, 662]] } };
+// The value of `EnterCombat.CAS`'s `DICE=%I(100*%F(TILESUM*U/100));` the mapping states for each
+// value of the card's Gods Play Dices dice control: the least whose tests store that flag
+// (`EnterCombat.CAS!GODSARENOTGAMBLERS!-17 "IF (DICE>89) THEN {"` onward), 31 none.
+const DICE_VALUES = { none: 31, dice1: 11, dice2: 0, dice3: 70, dice4: 90 };
 let VERSION = COM2;
 const ORACLE = path.join(__dirname, 'caster_preparation_oracle.py');
 const PLAYER = { a: 0, b: 1 };
@@ -855,6 +862,14 @@ function specOf(state, side) {
   if (abilities.allyWindWalking && water) spec.island = [PLAYER[side]];
   if (VERSION === WARLORD) {
     spec.scripts = mine.summon.spell ? WARLORD_SUMMONED_SCRIPTS : WARLORD_PORTED_SCRIPTS;
+    // Gods Play Dices' hash at combat entry, where the globals state the option: the card's unit's
+    // `DICE` the least value whose tests store its dice flag, every other unit's 31, which stores
+    // none (`DICE_VALUES`).
+    if (g.godsPlayDicesOption) {
+      spec.hashes = { dice: Object.fromEntries(units.map((u, k) => [k,
+        k === target && !mine.summon.spell
+          ? DICE_VALUES[state[side].abilities.godsPlayDicesFlag] : DICE_VALUES.none])) };
+    }
   }
   return { spec, requests: entries, ruledOut, slot: mine.summon.spell ? units.length : target,
     trials: raisingTrials(spec, entries, target) };

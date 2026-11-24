@@ -3186,17 +3186,31 @@ SKIPOBSOLESCENCEUPGRADE:
 // corrupted.
 #define COMBAT_TILE(t) N(script_GETTERRAIN(g,script_COMBATX(g),script_COMBATY(g),script_COMBATP(g)+(t)))
 
+// The value of `EnterCombat.CAS`'s Gods Play Dices hash for unit u,
+// `EnterCombat.CAS!GODSARENOTGAMBLERS!-18 "DICE=%I(100*%F(TILESUM*U/100));"` (0..99), stated
+// (CLAUDE.md, *Rulings*: the hashed-outcomes Ruling): for the card's unit the least value whose
+// tests store the dice flag its card states (the translation's `dice`,
+// Calculator/caster_translate.js): 90 `EncDICE4`, 70 `EncDICE3`, 0 `EncDICE2`, 11 `EncDICE1` and
+// 31 none; for the other card's dead slot 31, which stores nothing, since no read of the
+// preparation reaches that record (conventions).
+static int64_t enter_combat_dice(const CasterEngineState *g,int64_t u){
+  static const int64_t least[5]={31,11,0,70,90};
+  if(g->dice>4)HALT("enter_combat_dice: the stated dice flag is outside 0..4.");
+  if(u!=(int64_t)g->card+1)return least[0];
+  return least[g->dice];
+}
+
 // `EnterCombat.CAS`, which `CombatInitialize` runs once at combat entry
 // (`RunScript(EnterCombatScript, True)`, $00594FD8), after its recalculation. Each label is a C label
 // of the same name, the target of the script's `GOTO`s. Its tactical-combat test is taken as true
 // (CLAUDE.md, *Rulings*: the battle is tactical combat). The outcomes it hashes from the turn, the
 // combat tile and the unit's index are the Rulings': the storm's tests, Great Unbinding's
-// Confusion and Time Stop's Stasis are taken as false, so the storm's, `TILESUM`'s and `NODESUM`'s
-// assignments, whose values nothing else reads and which store nothing, are not evaluated; a hash
-// no control states (Nodeborne Souls, Gods Play Dices, Cosmic Chessboard) halts NOT_PORTED where it
-// is reached; the Witches' Convent's and Altar of the Moon's curses, whose buildings no combat city
-// states (user, 2026-11-24), are not reached; and so does the neutral
-// defender's lair re-buff. The combat tile's unit list holds both cards' units, the other card's a
+// Confusion and Time Stop's Stasis are taken as false, and Gods Play Dices' `DICE` is the value its
+// card states (enter_combat_dice), so the storm's, `TILESUM`'s and `NODESUM`'s assignments, whose
+// values nothing else reads and which store nothing, are not evaluated; a hash no control states
+// (Nodeborne Souls, Cosmic Chessboard) halts NOT_PORTED where it is reached, and so does the
+// neutral defender's lair re-buff; the Witches' Convent's and Altar of the Moon's curses, whose
+// buildings no combat city states (user, 2026-11-24), are not reached. The combat tile's unit list holds both cards' units, the other card's a
 // dead slot (tile_unit_count, native/caster/translate.c), which the loop visits as the script does:
 // its stores fall on a record no read of the preparation reaches.
 static void EnterCombat_CAS(CasterEngineState *g){
@@ -3343,10 +3357,28 @@ NODEISSOULESS:{
     if(IF_TRUE(script_eq(W,N(CAS_NEUTRALPLAYERID))))
       NEUTRALUNITINSTACK=script_add(NEUTRALUNITINSTACK,N(1));
     Run_SETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCINCOMBAT,1,1,CAUSE_IN_COMBAT_MARKER);
-    // Gods Play Dices: a dice flag by a hash, which no ported control states.
+    // Gods Play Dices: a dice flag by the hash `DICE` (enter_combat_dice).
     if(IF_TRUE(script_eq(N(script_SCORINGOPTION(g,CAS_SGODSPLAYDICES)),N(0))))
       goto GODSARENOTGAMBLERS;
-    NOT_PORTED("EnterCombat.CAS's Gods Play Dices flag, a hash no ported control states");
+    {
+      const ScriptNum DICE=N(enter_combat_dice(g,u));
+      if(IF_TRUE(script_gt(DICE,N(89)))){
+        Run_SETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCDICE4,1,1,CAUSE_GODS_PLAY_DICES);
+        goto GODSARENOTGAMBLERS;
+      }
+      if(IF_TRUE(script_AND(script_gt(DICE,N(69)),script_lt(DICE,N(90))))){
+        Run_SETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCDICE3,1,1,CAUSE_GODS_PLAY_DICES);
+        goto GODSARENOTGAMBLERS;
+      }
+      if(IF_TRUE(script_lt(DICE,N(11)))){
+        Run_SETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCDICE2,1,1,CAUSE_GODS_PLAY_DICES);
+        goto GODSARENOTGAMBLERS;
+      }
+      if(IF_TRUE(script_AND(script_gt(DICE,N(10)),script_lt(DICE,N(31))))){
+        Run_SETCOMBATENCHANTMENTFLAG(g,u,CAS_ENCDICE1,1,1,CAUSE_GODS_PLAY_DICES);
+        goto GODSARENOTGAMBLERS;
+      }
+    }
 GODSARENOTGAMBLERS:
     // EnterCombat.CAS!GODSARENOTGAMBLERS!
     // The tactical first turn: an empty recharge counter starts at the spell's recharge.

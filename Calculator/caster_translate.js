@@ -128,16 +128,23 @@
 //     `TACTICALCOMBAT`, `COMBATTURN`, `SNEAKATTACK`, `COMBATACTIVESIDE` and the combat-map
 //     switches 0, as the game's load leaves them, before `EnterCombat.CAS` stores them;
 //   - in Warlord the stores `UnitCalcPre.CAS` makes only in the unit owner's turn are made before
-//     the overland stages (CLAUDE.md, *Rulings*; native/caster/prepare.c).
+//     the overland stages (CLAUDE.md, *Rulings*; native/caster/prepare.c);
+//   - in Warlord Gods Play Dices' hash at combat entry stores no dice flag on the other card's
+//     dead slot, a record no read of the preparation reaches (enter_combat_dice,
+//     native/caster/scripts_warlord.c).
 'use strict';
 
 // The panel kinds whose marked control states engine state the translation makes rather than
 // a cast (`control_tables.js`): the card's side's wizard's global enchantments, retorts, data,
 // research and home race, the unit's square on the tactical map, a global its wizard holds that
 // the other card's units also read, the off-card units' received contributions, the off-card
-// Wind Walking ally, and in Warlord the city that built the unit (casterCreationCity).
+// Wind Walking ally, and in Warlord the city that built the unit (casterCreationCity) and the dice
+// flag Gods Play Dices' hash stored on the unit (CASTER_DICE_FLAGS).
 const CASTER_STATED_KINDS = Object.freeze(['wizardGlobal', 'retort', 'wizardData', 'research',
-  'homeRace', 'square', 'summonSquare', 'perSide', 'receivedBonus', 'ally', 'creationCity']);
+  'homeRace', 'square', 'summonSquare', 'perSide', 'receivedBonus', 'ally', 'creationCity',
+  'dice']);
+// CasterPreparation's `dice` of each value of the dice row's control: 0 none, k `EncDICEk`.
+const CASTER_DICE_FLAGS = Object.freeze({ none: 0, dice1: 1, dice2: 2, dice3: 3, dice4: 4 });
 // The received rows' fields, in CasterPreparation's `received` order.
 const CASTER_RECEIVED_FIELDS = Object.freeze(['holy_bonus', 'resistance_to_all']);
 // The globals' holder counts: each field, the `GlobalEnchantments` index it states (MASTER.CAS's
@@ -606,7 +613,22 @@ function casterTranslateCard(state, version, side) {
   let homeRace = 0;
   let squareKind = 0;
   let summonSquareKind = 0;
+  let dice = 0;
   for (const row of controlTable(version).panel.values()) {
+    if (row.kind === 'dice') {
+      const value = state.abilities[row.key];
+      if (!(value in CASTER_DICE_FLAGS)) {
+        throw new Error(`Preparation: side ${side} ${row.label} is ${JSON.stringify(value)}, `
+          + 'which its control does not offer.');
+      }
+      // A unit its summon creates during the combat is not on the combat tile when combat entry
+      // hashes the flag (`EnterCombat.CAS!NODEISSOULESS!`'s loop over the tile's units).
+      if (summon.spell && CASTER_DICE_FLAGS[value]) {
+        refusals.push({ key: row.key, reason: 'the summon creates the unit during the combat, '
+          + "after combat entry's hash" });
+      } else dice = CASTER_DICE_FLAGS[value];
+      continue;
+    }
     if (row.kind === 'summonSquare') {
       const def = casterAbilityUiDef(row.key);
       const value = state.abilities[row.key];
@@ -688,7 +710,7 @@ function casterTranslateCard(state, version, side) {
     ...casterRequestSource(requests), research, wizard_data: wizardData,
     options: new Array(100).fill(0), home_race: homeRace, other_home_race: 0,
     square_kind: squareKind,
-    summon_square_kind: summonSquareKind, ...casterWarlordTerrain(null),
+    summon_square_kind: summonSquareKind, ...casterWarlordTerrain(null), dice,
   }, requests, refusals };
 }
 
@@ -1349,6 +1371,9 @@ function casterWarlordTerrain(globals) {
     climate: select('climate'), sea_map: flag('seaMap'), combat_mineral: select('combatMineral') };
 }
 
+// MASTER.CAS's `SGodsPlayDices`, the game option whose hash stores the dice flags.
+const CASTER_GODS_PLAY_DICES_OPTION = 36;
+
 // CasterPreparation's `options`, `GD.options[1..100]`: each globals row stating a game option
 // (`option`, `control_tables.js`) that the globals mark.
 function casterGameOptions(version, globals) {
@@ -1533,8 +1558,18 @@ function casterPreparationInput(state, side, context) {
   const globals = card.source.globals.map((held, k) => (held || context.wizards[k] ? 1 : 0));
   const other = context.otherCard[side];
   const retorts = card.source.retorts.map((held, k) => (held || other.retorts[k] ? 1 : 0));
-  return { supported: true, requests: requests.map(({ key }) => key), refusals: card.refusals,
-    source: { ...card.source, globals, retorts, other_home_race: other.home_race,
+  // A dice flag is refused where the globals do not state Gods Play Dices (CLAUDE.md, *Rulings*:
+  // the hashed-outcomes Ruling): no hash stored it.
+  const refusals = [...card.refusals];
+  let { dice } = card.source;
+  if (dice && !context.options[CASTER_GODS_PLAY_DICES_OPTION - 1]) {
+    const row = [...controlTable(context.globals.version).panel.values()]
+      .find(r => r.kind === 'dice');
+    refusals.push({ key: row.key, reason: 'the globals do not state Gods Play Dices' });
+    dice = 0;
+  }
+  return { supported: true, requests: requests.map(({ key }) => key), refusals,
+    source: { ...card.source, dice, globals, retorts, other_home_race: other.home_race,
       ...context.events, water: context.water,
       ...context.terrain,
       node_aura: context.nodeAura, options: context.options,

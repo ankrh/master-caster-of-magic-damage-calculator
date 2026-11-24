@@ -431,6 +431,13 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
     HALT("The preparation input states a city that built a unit no city built.");
   g->pillar_lucky=in->pillar_lucky;
   g->chaos_rift_warp=in->chaos_rift_warp;
+  // The dice flag the card states Gods Play Dices' hash stored on its unit at combat entry
+  // (CLAUDE.md, *Rulings*: the hashed-outcomes Ruling), which `EnterCombat.CAS` reads only under the
+  // option and only for a unit on the combat tile at entry, which a summoned unit is not.
+  if(in->dice>4)HALT("The preparation input names no dice flag.");
+  if(in->dice&&(!in->options[CAS_SGODSPLAYDICES-1]||in->summon))
+    HALT("The preparation input states a dice flag no hash of combat entry stores.");
+  g->dice=in->dice;
   // A stated city on a water tile is an invalid matchup (CLAUDE.md, *Rulings*: the Warlord terrain
   // Ruling), under which both cards are still prepared (user, 2026-11-23): the matchup alone is
   // refused (casterPreparedStats, Calculator/caster_card.js).
@@ -450,6 +457,8 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
     HALT("The preparation input states a Warlord creation city, which no CoM2 control states.");
   g->pillar_lucky=0;
   g->chaos_rift_warp=0;
+  if(in->dice)HALT("The preparation input states a dice flag, which no CoM2 control states.");
+  g->dice=0;
   // In CoM2 the combat square is water only where no city is stated (conventions).
   if(in->combat_city&&in->water)HALT("The preparation input states a combat city on water.");
 #endif

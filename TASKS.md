@@ -95,9 +95,6 @@ are not ported. Out of scope with them: the Arcane Ward
 **F465.d — `EnterCombat.CAS`'s hashed outcomes.** `EnterCombat_CAS` and `CombatEndTurn_CAS`
 (`native/caster/scripts_warlord.c`) port both scripts; each hashed outcome no control states halts
 NOT_PORTED where it is reached. Remaining:
-- The Gods Play Dices option (`SGodsPlayDices`) and the card's dice flag (`godsPlayDicesFlag`) as
-  ported controls, the flag refused without the option (CLAUDE.md, *Rulings*), and the compare's
-  mapping of them onto the oracle's `"game"` `options[36]` and `"hashes"` `dice`.
 - With a neutral side: the controls stating the neutral options' drawn outcomes (Nodeborne Souls'
   and Cosmic Chessboard's hashed buffs, as `EnterCombat.CAS` defines them; user, 2026-11-21), the
   lair re-buff (`EnterCombat.CAS!ENDOFUNIT!+4 "IF (D<NeutralPlayerID) THEN { GOTO"` onward, whose
