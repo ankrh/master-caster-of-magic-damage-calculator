@@ -93,6 +93,8 @@ Lord Liberator is not offered (user, 2026-11-24): no input states the strategic 
 research of it, so `UnitCalcPre.CAS!NOTGOSPEL!`'s test of it always skips its block.
 The creation city's Chaos' Blessing is not offered: the Chaos Channel it gives the unit is stated
 by the Chaos Channels controls (user, 2026-11-24).
+The combat city's Witches' Convent and Altar of the Moon are not offered (user, 2026-11-24): a
+curse one of them lays on a unit of the strategic attacker is stated by that curse's control.
 Conjuring Pact is refused on a unit that is Fantastic where its block reads it: there its effect
 is Creature Binding, which only moves the unit to the other side (user, 2026-11-20).
 Freezing Rain and Ice Age are not offered:
