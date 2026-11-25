@@ -100,7 +100,10 @@
 //     on (1, 11) and (1, 12) exactly on a stated Sea map, else grass (1), and the combat tile's
 //     `OreType` the globals'
 //     Combat tile mineral
-//     (the Warlord terrain Ruling; the oracle's "terrain"). In a stated city a unit whose starting
+//     (the Warlord terrain Ruling; the oracle's "terrain"). A River or River Start combat tile
+//     has `Riverdirection` 1 (`RIVER_DIRECTION`), which `GenerateCombatTerrain` needs in 1..4
+//     (F946.evidence.md), and no river neighbour: one river walk crosses the combat map, whose
+//     squares the stated terrain then overwrites. In a stated city a unit whose starting
 //     square is not of its card's City position's kind stands on the first square of that kind,
 //     by rows and then columns, that is not an intact wall's corner, holding the card's Combat
 //     square (`cityPositionSquare`; the City positions Ruling), and a summoned or returned unit is
@@ -243,6 +246,9 @@ const ORACLE = path.join(__dirname, 'caster_preparation_oracle.py');
 const PLAYER = { a: 0, b: 1 };
 const LEVELS = { normal: 1, regular: 2, veteran: 3, elite: 4 };
 const TILE = { plane: 1, x: 10, y: 10 };
+// `LTRiver` and `LTRiverStart`, and the `Riverdirection` such a combat tile is stated with.
+const RIVER_LAND_TYPES = [11, 16];
+const RIVER_DIRECTION = 1;
 
 // Each innate ability control's `UNITS.INI` key and how the loader reads it: `bool` by
 // `booleanload`, `int` by `ReadInteger` (F273.1e.reconstruction.md, the key tables).
@@ -853,7 +859,9 @@ function specOf(state, side) {
   if (VERSION === WARLORD) {
     if (g.combatCorrupted) return { skip: 'a corrupted combat tile' };
     spec.tiles = [{ ...TILE, land_type: Number(g.combatTerrain),
-      ...(Number(g.combatMineral) ? { ore_type: Number(g.combatMineral) } : {}) }];
+      ...(Number(g.combatMineral) ? { ore_type: Number(g.combatMineral) } : {}),
+      ...(RIVER_LAND_TYPES.includes(Number(g.combatTerrain))
+        ? { river_direction: RIVER_DIRECTION } : {}) }];
     water = Number(g.combatTerrain) < 4;
     game.Climate = Number(g.climate);
     const fixed = g.seaMap ? CT_SEA : CT_GRASS;

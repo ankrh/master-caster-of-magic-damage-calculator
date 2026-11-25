@@ -43,7 +43,10 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      unit's tile, the city's tile and the combat tile that no tile states, is written where
      `@Map@IsNonlandTile` ($5DAAF8) reads it: `[$709188] + $13D6400 + plane*$249F00 + x*$2EE0 +
      y*$3C`, `GameDataType.Map[plane, x, y].LandType`. The plane sizes `PlaneSizeX`/`PlaneSizeY`
-     read 0 after startup and are not stated, so `ValidCoords` refuses every tile.
+     read 0 after startup and are not stated, so `ValidCoords` refuses every tile. A tile's
+     "river_direction", where stated, is its `Riverdirection` byte (`MapTileT +$14`), 1..4;
+     unstated it reads 0, on which `GenerateCombatTerrain` calls `BoundErr` ($540EF5) for a River
+     or River Start combat tile (F946.evidence.md).
      `@Vars@NodeAuraOn`, which `InitNodeAuraOn` fills only for a new or loaded game, reads 0, no
      aura, on every tile; CONVENTION each "node_auras" entry's `aura` is written to its tile's
      `NodeAuraOn[plane, x, y]`, the cell `RecalculateUnits` reads through `@Map@NodeAuraType`
@@ -303,7 +306,8 @@ A unit index is its position in "units"; its slot is reported. A type name must 
 "owner" and "race" are required; its tile defaults to the combat tile, else to the first unit's;
 "buildings" maps a building id (1..Maxbuildings) to its state, "enchantments" a city enchantment
 id (1..100) to its owning player, "fields" any other `caster_record_layout.CITYT` field to its
-value. A tile's "ore_type", where stated, is its `OreType`. "game" names `Maxwizards` (0..13), `Events[k].startturn` (k in 1..100), `options[k]` (k in
+value. A tile's "ore_type", where stated, is its `OreType`, and its "river_direction" its
+`Riverdirection`. "game" names `Maxwizards` (0..13), `Events[k].startturn` (k in 1..100), `options[k]` (k in
 1..100, a byte), `Climate` (a byte) and `CurrentTurn`. "master" names a `MASTER.CAS` variable.
 "hashes" names an `EC_HASHES` outcome: a number, or {unit index: number} for one that depends on
 the unit. "square" and "click_record" need "combat"; "click_record" is a
@@ -441,6 +445,10 @@ DEFAULT_TILE = (1, 10, 10)     # plane, x, y
 MAP = 0x13D6400                # LandType of tile (plane, x, y) at + plane*MAP_PLANE + x*MAP_X + y*MAP_Y
 MAP_PLANE, MAP_X, MAP_Y = 0x249F00, 0x2EE0, 0x3C
 LT_GRASSLAND = 4
+# `MapTileT.Riverdirection`, the index of `@Sharedconstants@Dirx`/`Diry` (`array[1..4]`), which
+# `GenerateCombatTerrain` reads range-checked for a River or River Start combat tile ($540EF0,
+# F946.evidence.md).
+RIVER_DIRECTIONS = range(1, 5)
 # `@Vars@NodeAuraOn[plane, x, y]`, a dword at [cell] + plane*$27100 + x*$320 + y*4 - $27424
 # (`@Map@NodeAuraType`, $005D94CD..$005D94F0, F897.evidence.md T1).
 NODE_AURA_CELL = 0x7093B8
@@ -1502,10 +1510,13 @@ class Oracle:
     def map(self, spec, units):
         stated = {}
         ores = {}
+        rivers = {}
         for t in spec.get('tiles', []):
             stated[(num(t['plane']), num(t['x']), num(t['y']))] = num(t['land_type'])
             if 'ore_type' in t:
                 ores[(num(t['plane']), num(t['x']), num(t['y']))] = num(t['ore_type'])
+            if 'river_direction' in t:
+                rivers[(num(t['plane']), num(t['x']), num(t['y']))] = num(t['river_direction'])
         tiles = [(num(u.get('plane', DEFAULT_TILE[0])), num(u.get('x', DEFAULT_TILE[1])),
                   num(u.get('y', DEFAULT_TILE[2]))) for u in units]
         first = tiles[0] if tiles else DEFAULT_TILE
@@ -1532,6 +1543,11 @@ class Oracle:
         for (plane, x, y), ore in sorted(ores.items()):
             self.m.w32(self.tile(plane, x, y) - tile_fields['LandType'] + tile_fields['OreType'], ore)
             self.trace.append(f'CONVENTION map: OreType ({plane},{x},{y})={ore}')
+        for (plane, x, y), d in sorted(rivers.items()):
+            if d not in RIVER_DIRECTIONS:
+                raise SystemExit(f'tiles: river_direction {d} is none of {list(RIVER_DIRECTIONS)}')
+            self.m.write(self.tile(plane, x, y) - tile_fields['LandType'] + tile_fields['Riverdirection'], bytes([d]))
+            self.trace.append(f'CONVENTION map: Riverdirection ({plane},{x},{y})={d}')
         for t in spec.get('node_auras', []):
             at = (num(t['plane']), num(t['x']), num(t['y']))
             check_tile(at, 'node_auras')
