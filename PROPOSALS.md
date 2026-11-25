@@ -41,3 +41,18 @@ Section: Rulings, the bullet beginning "In Warlord Goblin Pox is a fixed setting
 Change: addition
 Text:
 That unit is a Goblin (`UNITS.INI` Race 25, `RCGoblin`) and one of the Goblins card A's Ally Goblins control counts: a matchup whose globals state it while card A's Ally Goblins is 0 is invalid, and the reason names both controls (user, 2026-11-25).
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "A city wall segment the engine marks damaged"
+Change: deletion
+Text:
+- A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
+  Crusher, or in CoM 1 also by Disrupt or Cracks Call (`com1:0x82EC9`), which store the same value.
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "A city wall segment the engine marks damaged"
+Change: addition
+Text:
+- A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
+  Crusher (`0x9B4F0`), Disrupt (`0x82EC9`) or Cracks Call (`0xAA6D0`), which store the same value
+  in all three DOS builds (`Reference docs/DOS reconstructed/F949.evidence.md`).

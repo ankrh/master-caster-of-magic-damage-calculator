@@ -11355,7 +11355,8 @@ extern struct s_UNIT far *_UNITS;                 /* DS:0x9EC2, stride 0x20 (F39
 #define BU_RACE_UNKNOWN_0F           0x0F   /* 0x85F46 cmp byte +0x0B, 0x0F / jge */
 #define BU_STATUS_UNKNOWN_01         0x01   /* status (+0x34) store at 0x82E6B */
 #define COMBAT_EFFECTS_UNKNOWN_2000  0x2000 /* or ax, 0x2000 at 0x82D05 */
-#define BF_WALLS_UNKNOWN_02          0x02   /* word store at battlefield +0x1558 + ..., 0x82EC9 */
+#define BF_WALLS_UNKNOWN_02          0x02   /* word store at battlefield +0x1558 + ..., 0x82EC9; also
+                                               F949_Cracks_Call's 0xAA6D0 */
 #define BF_WALLS_CGX_BASE            5      /* 0x82EC2 add 0xFFFB; F398 walls[cgy-10][cgx-5] */
 #define BF_WALLS_CGY_BASE            10     /* 0x82EB2 add 0xFFF6 */
 /* CoM 1's class-5 records. The resolver's class-5 case tests them where MoM tests
@@ -11670,7 +11671,7 @@ Heal_Call:
             FUN_DB912(cgx, cgy);                                        /* 131:0x82E8B,0x82E91  160:=  com1:= */
 
         if (spell_idx == SPL_CRACKS_CALL)                               /* 131:0x82E98  160:=  com1:= */
-            FUN_AA5F3(cgx, cgy);                                        /* 131:0x82E9D,0x82EA3  160:=  com1:= */
+            F949_Cracks_Call(cgx, cgy);                                 /* 131:0x82E9D,0x82EA3  160:=  com1:= */
 
         if (spell_idx == SPL_DISRUPT)                                   /* 131:0x82EAA  160:=  com1:= */
             battlefield->walls[cgy - BF_WALLS_CGY_BASE]
@@ -18750,3 +18751,89 @@ void __far FUN_B02BC(int16_t bu_idx, uint16_t outcome)
     /* ten nop com1:0xB0426..0xB042F */
 }                                                               /* com1:0xB0430..0xB0434 */
 #endif
+
+/* ===========================================================================
+ * F949 -- Cracks Call's square effect, 0xAA5F3 (overlay 131 slot 2, far 0418:002A in all three
+ * builds), whole, [0xAA5F3,0xAA6DD). The resolver's only call is its SPL_CRACKS_CALL arm
+ * (131:0x82EA3  160:=  com1:=). Method B for MoM 1.31, diff passes for CP 1.60 and CoM 1:
+ * F949.evidence.md. Outside 160:[0xAA657,0xAA664) and com1:[0xAA643,0xAA664), [0xAA67D,0xAA682)
+ * the three builds' bytes are identical. MV_FLYING and MV_MERGING are dos_globals.h's names; no
+ * name table establishes them (F949.evidence.md).
+ * ======================================================================== */
+#define F949_CRACKS_CALL_FACES       4      /* push 131:0xAA66C  160:=  com1:= */
+#define F949_CRACKS_CALL_HIT_FACE    1      /* cmp di 131:0xAA678  160:=  com1:= */
+#define F949_CRACKS_CALL_DAMAGE      200    /* mov [bp-2],0xC8 131:0xAA67D  160:=  com1:— */
+#define F949_WALL_CELL_TRUE          1      /* cmp ax 131:0xAA6A5  160:=  com1:=; Combat_Grid_Cell_Has_City_Wall's 1 */
+#define F949_COM1_DAMAGE_PER_FIGURE  5      /* mov al,5 com1:0xAA64A */
+#define F949_COM1_DAMAGE_FLOOR       21     /* cmp ax,0x15 com1:0xAA650; mov ax,0x15 com1:0xAA655 */
+
+/* AX at the retf is left over; the resolver does not read it (131:0x82EAA  160:=  com1:=). */
+void __far F949_Cracks_Call(int16_t cgx, int16_t cgy)
+{
+    int16_t damage_types[NUM_DAMAGE_TYPES];       /* [bp-6], [bp-4], [bp-2] */
+    int16_t battle_unit_idx;                      /* SI */
+    int16_t i;                                    /* DI */
+
+    for (battle_unit_idx = 0;                     /* 131:0xAA5FB  160:=  com1:= */
+         battle_unit_idx < _combat_total_unit_count;  /* signed, [0xC588]; 131:0xAA68F  160:=  com1:= */
+         ++battle_unit_idx) {                     /* 131:0xAA68E  160:=  com1:= */
+        struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
+
+        for (i = 0; i < NUM_DAMAGE_TYPES; ++i)    /* 131:0xAA600, 0xAA612  160:=  com1:= */
+            damage_types[i] = 0;                  /* 131:0xAA60D  160:=  com1:= */
+
+        if (bu->cgx != cgx)                       /* 131:0xAA624  160:=  com1:= */
+            continue;                             /* 131:0xAA62B  160:=  com1:= */
+        if (bu->cgy != cgy)                       /* 131:0xAA63A  160:=  com1:= */
+            continue;                             /* 131:0xAA641  160:=  com1:= */
+#if BUILD == MOM131 || BUILD == CP160
+        if (bu->Move_Flags & MV_FLYING)           /* byte test, raw 0x08; 131:0xAA650  160:=  com1:— */
+            continue;                             /* 131:0xAA655  160:=  com1:— */
+#endif
+#if BUILD == CP160
+        if (bu->Move_Flags & MV_MERGING)          /* byte test, raw 0x80, on the ES:BX of 160:0xAA64A;
+                                                     131:—  160:0xAA657  com1:— */
+            continue;                             /* 131:—  160:0xAA65C  com1:— */
+        /* Six NOP bytes at 160:0xAA65E..0xAA663, where 1.31 reloads the pointer. */
+#endif
+#if BUILD == COM1
+        if (bu->Move_Flags & (MV_FLYING | MV_MERGING))
+                                                  /* one byte test, raw mask 0x88, on the ES:BX of
+                                                     com1:0xAA634; 131:—  160:—  com1:0xAA643 */
+            continue;                             /* 131:—  160:—  com1:0xAA648 */
+        damage_types[DMG_IRREVERSIBLE] =
+            (int16_t)(F949_COM1_DAMAGE_PER_FIGURE * (int8_t)bu->Cur_Figures);
+                                                  /* MOV AL,5 / byte IMUL, signed 8x8->16;
+                                                     131:—  160:—  com1:0xAA64A, 0xAA64C */
+        if (damage_types[DMG_IRREVERSIBLE] <= F949_COM1_DAMAGE_FLOOR)
+                                                  /* in AX; signed JG; 131:—  160:—  com1:0xAA650 */
+            damage_types[DMG_IRREVERSIBLE] = F949_COM1_DAMAGE_FLOOR;
+                                                  /* 131:—  160:—  com1:0xAA655; store of AX to [bp-2]
+                                                     at com1:0xAA658 */
+        /* Nine NOP bytes at com1:0xAA65B..0xAA663. The amount is stored before the Noncorporeal
+           test and the roll; a refused slot's amount is cleared by the next pass (0xAA60D). */
+#endif
+        if (bu->Abilities & UA_NONCORPOREAL)      /* raw 0x0800; 131:0xAA664  160:=  com1:= */
+            continue;                             /* 131:0xAA66A  160:=  com1:= */
+        /* No status or side test: a slot of either side on the square draws, and BU_ApplyDamage
+           refuses one whose status is not BUS_ACTIVE (131:0x873C7  160:=  com1:=). */
+        if (Random(F949_CRACKS_CALL_FACES) != F949_CRACKS_CALL_HIT_FACE)
+                                                  /* push, call 00B0:00D8, cmp:
+                                                     131:0xAA66C, 0xAA670, 0xAA678  160:=  com1:= */
+            continue;                             /* 131:0xAA67B  160:=  com1:= */
+#if BUILD == MOM131 || BUILD == CP160
+        damage_types[DMG_IRREVERSIBLE] = F949_CRACKS_CALL_DAMAGE;  /* 131:0xAA67D  160:=  com1:— */
+#else
+        /* Five NOP bytes at com1:0xAA67D..0xAA681: [bp-2] keeps the amount stored at com1:0xAA658. */
+#endif
+        BU_ApplyDamage(battle_unit_idx, damage_types);
+                                                  /* lea [bp-6], push si, call 0388:003E:
+                                                     131:0xAA682, 0xAA687  160:=  com1:= */
+    }
+
+    if (Combat_Grid_Cell_Has_City_Wall(cgx, cgy) == F949_WALL_CELL_TRUE)
+                                                  /* call 03E0:0057, cmp: 131:0xAA69E, 0xAA6A5  160:=  com1:= */
+        battlefield->walls[cgy - BF_WALLS_CGY_BASE]
+                          [cgx - BF_WALLS_CGX_BASE] = BF_WALLS_UNKNOWN_02;
+                                                  /* 131:0xAA6AD, 0xAA6B6, store 0xAA6D0  160:=  com1:= */
+}                                                 /* epilogue 131:0xAA6D7..0xAA6DC  160:=  com1:= */
