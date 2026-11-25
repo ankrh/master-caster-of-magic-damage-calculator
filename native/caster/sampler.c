@@ -94,8 +94,9 @@ static SolveStatus sample_DamageSpell(const DamageSpellCall *c,int ts,const int6
                                       Random *r,int64_t kind[FRONTIER_OUTCOME_KINDS]){
   for(int k=0;k<FRONTIER_OUTCOME_KINDS;k++)kind[k]=0;
   if(c->immune)return SOLVE_OK;                                 // $005C12E5..$005C133D
-  int64_t n;
-  if(LivingFigures(ts,target,&n))return SOLVE_NATIVE_GAP;       // $005C133D..$005C1355
+  int64_t n=1,top;
+  if(c->area&&LivingFigures(ts,target,&n))return SOLVE_NATIVE_GAP;  // $005C133D..$005C1355
+  if(TopFigureDamage(ts,target,&top))return SOLVE_NATIVE_GAP;   // $005C165B..$005C1663
   if(c->doom){                                                  // $005C1666..$005C167C
     kind[c->kind]=checked_mul(c->str,n,"DamageSpell: the Doom total overflows.");
     return SOLVE_OK;
@@ -103,12 +104,25 @@ static SolveStatus sample_DamageSpell(const DamageSpellCall *c,int ts,const int6
   if(n<=0)return SOLVE_OK;
   int64_t hp=row_side[ts].hp_per_figure,total=0;
   if(hp<1)return SOLVE_NATIVE_GAP;
+  if(!c->area&&(top<0||top>=hp))return SOLVE_NATIVE_GAP;
   for(int64_t i=0;i<n;i++){                                     // $005C1696..$005C18AA
     int64_t dam=sample_AttackRoll(r,c->str,c->hitchance)-sample_DefenseRoll(r,c->def,c->todef);
     dam-=c->invulnerability;                                    // $005C1702..$005C1741
     if(dam<0)dam=0;                                             // $005C1741..$005C174C
-    if(dam>hp)dam=hp;                                           // $005C174C..$005C176E
-    total+=dam;
+    if(c->area){
+      if(dam>hp)dam=hp;                                         // $005C174C..$005C176E
+      total+=dam;
+      continue;
+    }
+    while(dam+top>hp){                                          // $005C1850..$005C186D
+      total+=hp-top;                                            // $005C1785..$005C17A1
+      dam=dam-hp+top;                                           // $005C17A4..$005C17C2
+      dam-=sample_DefenseRoll(r,c->def,c->todef);               // $005C17C2..$005C17FE
+      dam-=c->invulnerability;                                  // $005C1801..$005C1840
+      if(dam<0)dam=0;                                           // $005C1840..$005C184B
+      top=0;                                                    // $005C184B..$005C1850
+    }
+    total+=dam;                                                 // $005C186D..$005C188C
   }
   kind[c->kind]=total;                                          // $005C18B6..$005C1926
   return SOLVE_OK;

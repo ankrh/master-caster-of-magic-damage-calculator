@@ -64,7 +64,7 @@ typedef struct {
   StrikeTransitions row_trans;
   BUFFER(DrainPath) drain[2];
   CallTable target,out;
-  Doubles spell_figure,spell_sum[2];
+  Doubles spell_figure,spell_sum[2],spell_spill;
   Outcomes spell;
   Doubles card_touch[2];
   StrikeTable table[CLICK_MAX_STEPS];
@@ -458,12 +458,43 @@ static SolveStatus f00_chain(const ApplyAttackCall *c,int64_t hp,int64_t figures
   return SOLVE_OK;
 }
 
+// The non-area spill of one attack's `dam` past a front figure ($005C1750..$005C188C): while
+// `dam + topfdam > hp`, the front figure's rest `hp - topfdam` is booked, `dam` loses it, a fresh
+// DefenseRoll and Invulnerability come off it, floored at 0, and `topfdam` is 0; then the rest is
+// booked. From `topfdam` 0, the distribution of the booked total for each `dam` d in 0..dmax, in
+// kernel.spell_spill at [d * (dmax + 1) + v]: a spill leaves d - hp or less, so each row reads
+// only rows below it.
+static SolveStatus DamageSpell_spill_build(const DamageSpellCall *c,int64_t hp,int64_t dmax,
+                                           int64_t def_dice){
+  const int64_t stride=dmax+1;
+  if(stride>46340)return SOLVE_CAPACITY;
+  SolveStatus status=buffer_fit(kernel.spell_spill,stride*stride);
+  if(status)return status;
+  double *g=kernel.spell_spill.at;
+  for(int64_t i=0;i<stride*stride;i++)g[i]=0;
+  for(int64_t d=0;d<=dmax;d++){
+    double *gd=g+d*stride;
+    if(d<=hp){gd[d]=1;continue;}                                // $005C1850..$005C186D false
+    for(int64_t b=0;b<=def_dice;b++){                           // $005C1785..$005C184B
+      double w=kernel.block.at[b];
+      if(w==0)continue;
+      int64_t rest=d-hp-b-c->invulnerability;
+      if(rest<0)rest=0;
+      const double *gr=g+rest*stride;
+      for(int64_t v=0;v+hp<=dmax;v++)gd[v+hp]+=w*gr[v];
+    }
+  }
+  return SOLVE_OK;
+}
+
 // The outcomes of one `DamageSpell` call of `c` ($005C133D..$005C1926) on a row whose target side
 // `ts` has words `target`: in *outcomes, *count of them, which hold until the next DamageSpell call.
-// Its attack count is the target's LivingFigures ($005C133D..$005C1355); each attack is
-// `AttackRoll(str, hitchance) - DefenseRoll(def, defendchance)`, less Invulnerability, floored at 0
-// and capped at HpPerFigure, the capped attacks added; Doom's total is `str * nofattacks`.
-// SOLVE_NATIVE_GAP where LivingFigures divides by zero, or an attack is capped at no HP.
+// An area spell's attack count is the target's LivingFigures ($005C133D..$005C1355), and another's
+// 1; each attack is `AttackRoll(str, hitchance) - DefenseRoll(def, defendchance)`, less
+// Invulnerability, floored at 0; an area spell's attack is capped at HpPerFigure and the attacks
+// added, and another's spills past the front figure's damage `TopFigureDamage` ($005C165B) as
+// DamageSpell_spill_build books it; Doom's total is `str * nofattacks`. SOLVE_NATIVE_GAP where
+// LivingFigures or TopFigureDamage divides by zero, or an attack meets no HP.
 static SolveStatus DamageSpell_outcomes(const DamageSpellCall *c,int ts,const int64_t *target,
   const FrontierOutcome **outcomes,int32_t *count){
   SolveStatus status;
@@ -475,8 +506,9 @@ static SolveStatus DamageSpell_outcomes(const DamageSpellCall *c,int ts,const in
     *outcomes=kernel.spell.at;*count=n_out;
     return SOLVE_OK;
   }
-  int64_t n;
-  if(LivingFigures(ts,target,&n))return SOLVE_NATIVE_GAP;       // $005C133D..$005C1355
+  int64_t n=1,top;
+  if(c->area&&LivingFigures(ts,target,&n))return SOLVE_NATIVE_GAP;  // $005C133D..$005C1355
+  if(TopFigureDamage(ts,target,&top))return SOLVE_NATIVE_GAP;   // $005C165B..$005C1663
   if(c->doom){                                                  // $005C1666..$005C167C
     o.kind[c->kind]=checked_mul(c->str,n,"DamageSpell: the Doom total overflows.");
     if((status=outcome_add(&kernel.spell,&n_out,&o)))return status;
@@ -491,6 +523,46 @@ static SolveStatus DamageSpell_outcomes(const DamageSpellCall *c,int ts,const in
   int64_t hp=row_side[ts].hp_per_figure;
   if(hp<1)return SOLVE_NATIVE_GAP;
   int64_t str=c->str<0?0:c->str,cap=str<hp?str:hp,def_dice;
+  if(!c->area){
+    if(top<0||top>=hp)return SOLVE_NATIVE_GAP;
+    if((status=successes(&kernel.hit,str,percent_words(c->hitchance<10?10:c->hitchance)))||
+      (status=defense_pmf(c->def,c->todef,&kernel.block,&def_dice))||
+      (status=buffer_fit(kernel.spell_figure,str+1)))return status;
+    double *first=kernel.spell_figure.at;
+    for(int64_t d=0;d<=str;d++)first[d]=0;
+    for(int64_t h=0;h<=str;h++)for(int64_t b=0;b<=def_dice;b++){  // $005C1696..$005C174C
+      double w=kernel.hit.at[h]*kernel.block.at[b];
+      if(w==0)continue;
+      int64_t d=h-b-c->invulnerability;
+      if(d<0)d=0;
+      first[d]+=w;
+    }
+    if((status=DamageSpell_spill_build(c,hp,str,def_dice)))return status;
+    const double *g=kernel.spell_spill.at;
+    for(int64_t v=0;v<=str;v++){
+      double p=0;
+      for(int64_t d=0;d<=str;d++)if(first[d]>0){
+        if(d+top<=hp){if(v==d)p+=first[d];continue;}            // $005C1850..$005C186D false
+        // The first spill books the front figure's rest, hp - topfdam, and the rest, d - hp +
+        // topfdam, loses a fresh DefenseRoll and Invulnerability ($005C1785..$005C184B).
+        for(int64_t b=0;b<=def_dice;b++){
+          double w=kernel.block.at[b];
+          if(w==0)continue;
+          int64_t rest=d-hp+top-b-c->invulnerability;
+          if(rest<0)rest=0;
+          const int64_t u=v-(hp-top);
+          if(u>=0&&u<=str)p+=first[d]*w*g[rest*(str+1)+u];
+        }
+      }
+      if(p>0){                                                  // $005C18B6..$005C1926
+        FrontierOutcome t={{0},p};
+        t.kind[c->kind]=v;
+        if((status=outcome_add(&kernel.spell,&n_out,&t)))return status;
+      }
+    }
+    *outcomes=kernel.spell.at;*count=n_out;
+    return SOLVE_OK;
+  }
   if((status=successes(&kernel.hit,str,percent_words(c->hitchance<10?10:c->hitchance)))||
     (status=defense_pmf(c->def,c->todef,&kernel.block,&def_dice))||
     (status=buffer_fit(kernel.spell_figure,cap+1)))return status;

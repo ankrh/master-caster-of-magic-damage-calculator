@@ -11,3 +11,27 @@ Text:
   (`CombatEndTurn.CAS!NOTFAIRYMAZE!` to `CombatEndTurn.CAS!NOTTRAPTILE!`), and for Buried Cracks
   Call's target screen and `SpellCracksCall.CAS`'s tests. Trapped, Frozen and Buried are stated in
   that order, among the other side's curses on the unit that make no resistance roll.
+
+Document: CLAUDE.md
+Section: Architecture, the paragraph beginning "Damage is applied in phases"
+Change: deletion
+Text:
+In CoM2 the record the click leaves is read after the attack's closing `RecalculateUnits` (`Combat.PerformAttacks.pas`:123, :330), run on each side's own prepared state (user, 2026-11-03).
+
+Document: CLAUDE.md
+Section: Architecture, the paragraph beginning "Damage is applied in phases"
+Change: addition
+Text:
+In CoM2 and Warlord the record the click leaves is read after the attack's closing `RecalculateUnits` (`Combat.PerformAttacks.pas`:123, :330), run on each side's own prepared state (user, 2026-11-03).
+
+Document: CLAUDE.md
+Section: Input/output contract, the paragraph beginning "Life Steal’s source-HP histogram"
+Change: deletion
+Text:
+In CoM2 each heal's HP is read as the closing `RecalculateUnits` would leave it (user, 2026-11-03).
+
+Document: CLAUDE.md
+Section: Input/output contract, the paragraph beginning "Life Steal’s source-HP histogram"
+Change: addition
+Text:
+In CoM2 and Warlord each heal's HP is read as the closing `RecalculateUnits` would leave it (user, 2026-11-03).

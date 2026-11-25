@@ -2252,6 +2252,13 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     and damaged-walls Rulings), which `EnterCombat.CAS!NOTIMESTOP!`'s Disrupt block reads; and its
 //     Overland defender, the strategic defender's side (the strategic attacker and defender Ruling),
 //     which every script's `ATTACKER()` and `DEFENDER()` reads;
+//   - global, the globals frame's Wall of Fire, Wall of Darkness and Flying Fortress, the combat
+//     city's enchantments the click's tests read (`HasWallOfFire`, `HasWallOfDarkness`,
+//     `HasFlyingCity`, and Flying Fortress's floating squares in `GenerateCombatCity`;
+//     native/caster/combat_start.c), which no script on the click's path reads
+//     but `EnterCombat.CAS`'s Lava Smelter block (`EnterCombat.CAS~"IF (ISBUILT(C,BLavaSmelter)=1)"`),
+//     on a building no control states; and the Ranged attack and its distance, the click's own
+//     settings (native/caster/click.c);
 //   - ally, the off-card units of the card's original side in the combat that the scripts' loops
 //     over the combat tile's units and over every unit visit (CLAUDE.md, *Rulings*: a Warlord
 //     script's loop over the units on the combat tile; ally_units, native/caster/scripts_warlord.c):
@@ -2285,6 +2292,11 @@ const WARLORD_PORTED = Object.freeze({
   poxHost: { kind: 'global' },
   cityWalls: { kind: 'global' },
   strategicDefender: { kind: 'global' },
+  wallOfFire: { kind: 'global' },
+  wallOfDarkness: { kind: 'global' },
+  flyingFortress: { kind: 'global' },
+  rangedCheck: { kind: 'global' },
+  rangedDist: { kind: 'global' },
   luckyStarAlly: { kind: 'ally', member: 'ally_lucky_star' },
   allyGoblins: { kind: 'ally', member: 'ally_goblins' },
   allyWarboss: { kind: 'ally', member: 'ally_warboss' },

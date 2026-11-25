@@ -1,8 +1,10 @@
-// INSTRUMENT: CoM2 fixture attack PMFs, the calculator's card (casterNativeCard) beside Caster.exe's own PerformMeleeAttack / PerformRangedAttack (tools/caster_attack_oracle.py). Read by whoever ports a modern attack and checks the card against the game.
+// INSTRUMENT: CoM2 and Warlord fixture attack PMFs, the calculator's card (casterNativeCard) beside Caster.exe's own PerformMeleeAttack / PerformRangedAttack (tools/caster_attack_oracle.py). Read by whoever ports a modern attack and checks the card against the game.
 'use strict';
 
-// The modern counterpart of tools/attack_compare.js. For each named CoM2 fixture, the card is
-// resolved as the page resolves it (`resolvePreset`, `tools/preset_evaluation.js`), and the engine
+// The modern counterpart of tools/attack_compare.js. For each named fixture of the version, the
+// card is resolved as the page resolves it (`resolvePreset`, `tools/preset_evaluation.js`), or for
+// Warlord, which the page does not publish, by the Caster engine's own routines headlessly
+// (`ENGINE_ROUTINES.caster`, Calculator/engines.js), and the engine
 // state at the click, as the port's preparations leave it, is stated to the game: each card's unit
 // with its whole persistent record (`BaseUnits`), its wizard's retorts and global enchantments, the
 // combat square and the combat enchantments of both sides; the game's own attack routine is then
@@ -64,7 +66,20 @@
 //     Wind Walking ally is the oracle's "island" for its player (CLAUDE.md, Rulings; as
 //     caster_records_compare.js states it). No request is cast, so `Checkfordrowning`, which
 //     `SpellEffect` and `UnitDies` run, is not reached: the attack routines call neither
-//     (Combat.PerformAttacks.pas, Combat.DamageHandling.pas). Another land type is skipped.
+//     (Combat.PerformAttacks.pas, Combat.DamageHandling.pas). Another land type is skipped in CoM2;
+//   - in Warlord, whose terrain is stated (CLAUDE.md, Rulings: the Warlord terrain Ruling): the
+//     combat tile's land type and ore are the port's (`Map[0]`), water where the land type is one
+//     of the four below Grassland; `GD.Climate` and `GD.CurrentTurn` are the preparations';
+//     each card unit's starting square (`CombatUnitStartingPosition`'s first square of its side)
+//     and its click square hold the kind its card states (`square_kind`), and the fixed squares
+//     (1, 11) and (1, 12) sea on a stated sea map, else grass, as caster_records_compare.js
+//     states them (a case whose two cards state different kinds for one square is skipped);
+//     wizard 0's and 1's research (`Spells`), `Custom` data and `StartingRace` are their card's
+//     preparation's; the master variable `ETERNALNIGHTCOUNT` is the preparations'; the script
+//     set is the one the port executes (caster_records_compare.js's WARLORD_PORTED_SCRIPTS); the
+//     globals' off-card Poxbearers is a live unit of type 358 of player 0 on the combat tile, as
+//     caster_records_compare.js states it; and a case stating Gods Play Dices, a corrupted
+//     tile, a summoned card or an off-card ally unit is skipped;
 //
 // Totals. The card's total is each side's net HP loss, its `TotalHpLeft` at the click less its
 // `TotalHpLeft` on the record the closing `RecalculateUnits` leaves, each floored at zero. The
@@ -88,7 +103,8 @@
 // and the card's totals are certain at 0; "same verdict, other test" and "verdict disagrees" are
 // its two disagreements.
 //
-// Usage: node tools/caster_attack_compare.js fixtureName ... | --all [--mode auto|enumerate|sample]
+// Usage: node tools/caster_attack_compare.js [--version com2_1.05.11|com2_warlord_1.5.12.9]
+//          fixtureName ... | --all [--mode auto|enumerate|sample]
 //          [--samples N] [--seconds S] [--seed S] [--cache DIR | --no-cache] [--json]
 // Requires python with unicorn and numpy on PATH (see tools/caster_attack_oracle.py).
 
@@ -97,7 +113,10 @@ const path = require('path');
 const { prepareRealm, resolvePreset } = require('./preset_evaluation');
 const { bindings, defaultSelectedVersion } = require('./calculator_sources');
 
-const VERSION = 'com2_1.05.11';
+const COM2 = 'com2_1.05.11';
+const WARLORD = 'com2_warlord_1.5.12.9';
+// The version compared: --version, else CoM2's.
+let VERSION = COM2;
 const ORACLE = path.join(__dirname, 'caster_attack_oracle.py');
 const Z_LIMIT = 4;
 const P_LIMIT = 6.334e-5;                 // two-sided p of |z| = 4
@@ -192,6 +211,54 @@ function same(what, values) {
 const LAND_TYPE_OCEAN = 0;
 const LAND_TYPE_GRASSLAND = 4;
 
+// MASTER.CAS `CTGrass` and `CTSea`, the Poxbearers unit type, and `CombatUnitStartingPosition`'s
+// first square of the defender's and of the attacker's side, as caster_records_compare.js states
+// them.
+const CT_GRASS = 1;
+const CT_SEA = 2;
+const POXBEARERS = 358;
+const STARTING_SQUARES = [[9, 12], [15, 12]];
+// The Warlord card controls whose off-card units this instrument does not state.
+const ALLY_CONTROLS = ['luckyStarAlly', 'allyGoblins', 'allyWarboss', 'mechanicalExpert'];
+
+// Why the Warlord click of fixture state `state`, prepared as `sa` and `sb`, is skipped, or null.
+function warlordSkip(state, sa, sb) {
+  const g = state.globals;
+  if (g.godsPlayDicesOption) return "Gods Play Dices' hash (not stated)";
+  if (g.combatCorrupted) return 'a corrupted combat tile';
+  if (['a', 'b'].some(side => state[side].abilities.combatSummoned)) return 'a summoned card';
+  if (['a', 'b'].some(side => ALLY_CONTROLS.some(key => {
+    const v = state[side].abilities[key];
+    return v === true || Number(v) > 0;
+  }))) return 'an off-card ally unit (not stated)';
+  if (!sa.square_kind[0] || !sb.square_kind[1]) return 'a card unit whose square kind is not stated';
+  return null;
+}
+
+// The Warlord combat map's stated squares (`combat.terrain`): each card unit's starting square and
+// click square `squares` (or its starting square alone where `squares` is null) of its card's
+// kind, and the fixed squares (1, 11) and (1, 12); or { skip } where two of them collide.
+function warlordTerrain(state, sa, sb, squares) {
+  const defender = sa.Vars.Defender;
+  const terrain = {};
+  const fixed = state.globals.seaMap ? CT_SEA : CT_GRASS;
+  const put = (square, kind) => {
+    const key = square.join(',');
+    if (key in terrain && terrain[key] !== kind) return false;
+    terrain[key] = kind;
+    return true;
+  };
+  for (const square of [[1, 11], [1, 12]]) put(square, fixed);
+  for (const [k, s] of [[0, sa], [1, sb]]) {
+    const kind = s.square_kind[k];
+    const start = STARTING_SQUARES[k === defender ? 0 : 1];
+    if (!put(start, kind) || (squares && !put(squares[k], kind))) {
+      return { skip: 'two stated squares of different kinds coincide' };
+    }
+  }
+  return terrain;
+}
+
 // The spec of the click of fixture state `state` whose cards' preparations are `prepared`, its
 // kind `ranged` the Ranged attack control's, or { skip }. Where `squared` is false, or the click
 // states no squares, the oracle's units keep `CombatUnitStartingPosition`'s.
@@ -201,11 +268,20 @@ function specOf(context, state, prepared, ranged, squared = true) {
   // The first stated tile is the combat square (native/caster/translate.c); the others are the
   // ore around the city that built a unit, which the click does not read.
   const land = same("the combat square's LandType", [sa, sb].map(s => s.Map[0].LandType));
-  if (land !== LAND_TYPE_GRASSLAND && land !== LAND_TYPE_OCEAN) {
+  const warlord = VERSION === WARLORD;
+  if (!warlord && land !== LAND_TYPE_GRASSLAND && land !== LAND_TYPE_OCEAN) {
     return { skip: `a combat tile of land type ${land} (unmapped)` };
   }
-  const water = land === LAND_TYPE_OCEAN;
+  if (warlord) {
+    const why = warlordSkip(state, sa, sb);
+    if (why) return { skip: why };
+  }
+  const water = warlord ? land < LAND_TYPE_GRASSLAND : land === LAND_TYPE_OCEAN;
   const game = { Maxwizards: same('GD.Maxwizards', [sa, sb].map(s => s.GD.Maxwizards)) };
+  if (warlord) {
+    game.Climate = same('GD.Climate', [sa, sb].map(s => s.GD.Climate));
+    game.CurrentTurn = same('GD.CurrentTurn', [sa, sb].map(s => s.GD.CurrentTurn));
+  }
   for (const [key, value] of Object.entries(sa.GD)) {
     const event = /^Events_(\d+)_startturn$/.exec(key);
     if (event && same(key, [value, sb.GD[key]])) game[`Events[${event[1]}].startturn`] = value;
@@ -220,7 +296,14 @@ function specOf(context, state, prepared, ranged, squared = true) {
     const from = w === 1 ? sb.Wizards[1] : wizard;
     const entry = { retorts: nonzero(from.Retorts), global_enchantments:
       nonzero(from.GlobalEnchantments) };
-    if (Object.keys(entry.retorts).length || Object.keys(entry.global_enchantments).length) {
+    if (warlord) {
+      const fields = { ...(from.Spells.some(v => v) ? { Spells: nonzero(from.Spells) } : {}),
+        ...(from.Custom.some(v => v) ? { Custom: nonzero(from.Custom) } : {}),
+        ...(from.StartingRace ? { StartingRace: from.StartingRace } : {}) };
+      if (Object.keys(fields).length) entry.fields = fields;
+    }
+    if (Object.keys(entry.retorts).length || Object.keys(entry.global_enchantments).length
+      || entry.fields) {
       wizards[String(w)] = entry;
     }
   });
@@ -250,8 +333,20 @@ function specOf(context, state, prepared, ranged, squared = true) {
         attacker: nonzero(combat.slice(100, 200)) } },
     attack: { kind: ranged ? 'ranged' : 'melee', attacker: 0, defender: 1, report: 'damage' } };
   if (aura) spec.node_auras = [{ plane, x, y, aura }];
+  if (warlord) {
+    const terrain = warlordTerrain(state, sa, sb, squares);
+    if (terrain.skip) return terrain;
+    spec.combat.terrain = terrain;
+    spec.tiles = [{ plane, x, y, land_type: land,
+      ...(sa.Map[0].OreType ? { ore_type: sa.Map[0].OreType } : {}) }];
+    spec.master = { ETERNALNIGHTCOUNT: same('ETERNALNIGHTCOUNT',
+      [sa, sb].map(s => s.Master.ETERNALNIGHTCOUNT)) };
+    // Required here, not at load: caster_records_compare.js requires this module.
+    spec.scripts = require('./caster_records_compare').WARLORD_PORTED_SCRIPTS;
+    if (state.globals.poxHost) spec.units.push({ type: POXBEARERS, owner: 0, plane, x, y });
+  }
   if (water) {
-    spec.tiles = [{ plane, x, y, land_type: LAND_TYPE_OCEAN }];
+    if (!warlord) spec.tiles = [{ plane, x, y, land_type: LAND_TYPE_OCEAN }];
     // Each card's Wind Walking ally, as caster_records_compare.js states it: its player's island.
     const island = ['a', 'b'].map((side, k) => (state[side].abilities.allyWindWalking ? k : -1))
       .filter(k => k >= 0);
@@ -429,11 +524,24 @@ function compareSide(realm, calc, engine, method, samples) {
 const RECORD_METRICS = [['normal', 'regularDamage'], ['record Undeaddamage', 'undeadDamage'],
   ['record Irrecoverabledamage', 'irreversibleDamage'], ['record bonushp', 'extraHits']];
 
+// The fixture `name`'s card, as resolvePreset returns it: the page's, or for Warlord, which the
+// page does not publish (`casterPagePublishes`), the Caster engine's own routines run headlessly.
+function resolveCard(realm, context, name, preset) {
+  if (VERSION !== WARLORD) return resolvePreset(realm, name, preset);
+  const { ENGINE_ROUTINES } = bindings(context, ['ENGINE_ROUTINES']);
+  const engine = ENGINE_ROUTINES.caster;
+  const state = realm.presetToCardState(name, preset);
+  const prepared = engine.prepareCards(state.a, state.b, state.globals, { trace: true });
+  const card = engine.card(prepared);
+  if (!card.supported) return { state, prepared, pending: card.unsupported };
+  return { state, prepared, card, result: card.result };
+}
+
 function compareFixture(realm, context, name, args) {
   const preset = realm.PRESETS[name];
   if (!preset) throw new Error(`no fixture ${name}`);
   if (preset.version !== VERSION) throw new Error(`${name} is not ${VERSION}`);
-  const { state, prepared, result, pending } = resolvePreset(realm, name, preset);
+  const { state, prepared, result, pending } = resolveCard(realm, context, name, preset);
   if (pending) return { name, skip: `pending: ${pending.join('; ')}` };
   const card = prepared.a.supported && prepared.b.supported ? cardVerdict(result) : null;
   if (!card) {
@@ -588,7 +696,8 @@ function print(report, args, all) {
 
 function main() {
   const args = process.argv.slice(2);
-  const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--cache']);
+  const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--cache', '--version']);
+  useVersion(option(args, '--version', COM2));
   const { realm, context } = prepareRealm(defaultSelectedVersion());
   const all = args.includes('--all');
   const names = all ? Object.keys(realm.PRESETS).filter(n => realm.PRESETS[n].version === VERSION)
@@ -606,6 +715,12 @@ function main() {
   print(report, args, all);
 }
 
-module.exports = { compareFixture, specOf, layoutName };
+// Sets the version compared.
+function useVersion(version) {
+  if (version !== COM2 && version !== WARLORD) throw new Error(`no Caster version ${version}`);
+  VERSION = version;
+}
+
+module.exports = { compareFixture, specOf, layoutName, useVersion };
 
 if (require.main === module) main();

@@ -1236,6 +1236,6 @@ function main() {
   }
 }
 
-module.exports = { useRealm, compareFixtures };
+module.exports = { useRealm, compareFixtures, WARLORD_PORTED_SCRIPTS };
 
 if (require.main === module) main();

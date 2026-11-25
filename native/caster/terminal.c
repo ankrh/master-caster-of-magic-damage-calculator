@@ -12,13 +12,19 @@
 // (`Combat.PerformAttacks.pas`:123, :330), for the HP the published total reads. The recalculation
 // runs on the side's own prepared state, as its preparation did (CLAUDE.md, *Architecture*: each
 // unit is prepared from its own card and the fixed settings), with the side's row words stored on
-// its unit. In combat it reads none of the three damage words (`Totaldamage` only where `Iscombat`
-// is false, native/caster/recalculate.c, $005A76D3..$005A79D6), so what it leaves for
-// `TotalHpLeft` is kept, by the kept state it was made from (click_input, named by its pointer
-// and click_input_tag, native/caster/click.c) and its other row words: `HpPerFigure` and
-// `Units.figures`. So a state kept again, as each matrix row's is for every cell it is in, finds
-// the recalculations made from it before. The entries are an open-addressed table of
-// CLOSING_SLOTS, emptied before it is half full.
+// its unit. In Warlord it runs `UnitCalcPre.CAS` and `UnitCalc.CAS` (native/caster/
+// scripts_warlord.c). What it leaves for `TotalHpLeft`, `HpPerFigure` and `Units.figures`,
+// depends on none of the three damage words: the compiled recalculation reads `Totaldamage` only where
+// `Iscombat` is false (native/caster/recalculate.c, $005A76D3..$005A79D6), and Warlord's scripts
+// read the damage (`GETDAMAGE`) only for Rage's attack and ranged strength and for the Red Button's
+// and Tactical Retreat's charges, and write the hit points in combat only for Xenoveterinary,
+// which reads the owner's research and the unit's Fantastic, and the figures only in
+// `CreateUnit.CAS`; none of these reads another unit, which the closing recalculation of a
+// side's own state does not hold. So what it leaves for `TotalHpLeft` is kept, by the kept
+// state it was made from (click_input, named by its pointer and click_input_tag,
+// native/caster/click.c) and its other row words. So a state kept again, as each matrix row's is
+// for every cell it is in, finds the recalculations made from it before. The entries are an
+// open-addressed table of CLOSING_SLOTS, emptied before it is half full.
 #define CLOSING_SLOTS 4096
 typedef struct {
   const CasterEngineState *state;

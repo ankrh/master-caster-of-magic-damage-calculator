@@ -347,7 +347,7 @@ class Attack:
         if a.get('report', 'damage') not in REPORTS:
             raise SystemExit(f'"report" is one of {REPORTS}')
         self.version, self.kind, self.report = version, a['kind'], a.get('report', 'damage')
-        m, snap = start or co.machine(version)
+        m, snap = co.start_for(spec, version, start)
         m.restore(snap)
         self.m = m
         o = self.oracle = co.Oracle(m, version)

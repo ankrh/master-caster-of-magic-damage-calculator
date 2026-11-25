@@ -421,8 +421,9 @@ function casterCustomSection(state, version) {
 // (casterCreationCity), not the city-build Ruling's (casterCityBuild).
 // Warlord's module creates a roster card's unit as CoM2's does, but its scripts on that path
 // (native/caster/scripts_warlord.c) are ported only in part, so its preparation is not published:
-// it executes no custom card and no click, and only the Normal weapon and armor and the four
-// levels of experience; its requests (WARLORD_REQUEST_ROWS), each overland one through
+// it executes no custom card, and only the Normal weapon and armor and the four levels of
+// experience; the click, on the shared routines, whose closing `RecalculateUnits` runs Warlord's
+// `UnitCalcPre.CAS` and `UnitCalc.CAS` (native/caster/terminal.c); its requests (WARLORD_REQUEST_ROWS), each overland one through
 // `SpellEffect` and its tail's `OLSpell.CAS` and each combat one through `CombatSpellEffect` and
 // its tail's `COSpell.CAS`, the returns through `InitializeCombatSpellcasting`, and the Undead
 // marker and Animated earlier as their stages, and the statements Frozen, Trapped and Buried as
@@ -469,7 +470,7 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
       380: "Air Support Doctrine's summon, which reads its caster's fortress city and every city "
         + "it owns, is left unsupported in this version by the user's decision",
     }),
-    click: false,
+    click: true,
     page: false,
   }),
 });

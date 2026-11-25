@@ -1661,4 +1661,37 @@ definePresets({
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
+
+  // --- The click (Warlord: the shared Caster routines, the closing RecalculateUnits running UnitCalcPre.CAS and UnitCalc.CAS) ---
+  wallOfFireRosterSpillWarlord: {
+    desc: 'Warlord Wall of Fire strikes as one attack: spells.ini [87] states no `Area`, so `DamageSpell` makes one attack of strength 12 that spills past the front figure, a fresh DefenseRoll off each spill (`Spells.DamageSpells.pas`, $005C1750..$005C188C), instead of one capped attack per figure. The Orc Swordsmen cross onto the Orc Spearmen\'s wall square: 3.938 to A, then the melee and counterattack, 2.326 to B. The attack instrument (tools/caster_attack_compare.js --version com2_warlord_1.5.12.9) agrees (sampled).',
+    version: V_WARLORD,
+    aUnitName: 'Orc Swordsmen',
+    bUnitName: 'Orc Spearmen',
+    b: { cityPosition: 'wall' },
+    wallOfFire: true,
+    expected: { dmgToA: 3.938, sdDmgToA: 1.335, dmgToB: 2.326, sdDmgToB: 1.366 },
+  },
+  createUndeadRosterGhoulsWarlord: {
+    desc: 'Warlord Create Undead routes the attack\'s whole damage to undeath as the compiled `ApplyAttack` does ($005B316A..$005B320C, Combat.ApplyAttack.pas); no Warlord script runs inside the attack, only at the closing `RecalculateUnits`. Ghouls against Orc Spearmen: 1.960 to A, 4.092 to B. The attack instrument (tools/caster_attack_compare.js --version com2_warlord_1.5.12.9) agrees (enumerated), records included.',
+    version: V_WARLORD,
+    aUnitName: 'Ghouls',
+    bUnitName: 'Orc Spearmen',
+    expected: { dmgToA: 1.960, sdDmgToA: 1.397, dmgToB: 4.092, sdDmgToB: 1.594 },
+  },
+  exorciseUndeadRosterAngelWarlord: {
+    desc: 'Warlord Exorcise against an Undead unit: the compiled extra -3 on `EncUndead` ($005B2A85, Combat.ApplyAttack.pas), which no Warlord script overwrites. An Angel against Zombies: 1.871 to A, 9.424 to B. The attack instrument (tools/caster_attack_compare.js --version com2_warlord_1.5.12.9) agrees (sampled), records included.',
+    version: V_WARLORD,
+    aUnitName: 'Angel',
+    bUnitName: 'Zombies',
+    expected: { dmgToA: 1.871, sdDmgToA: 1.710, dmgToB: 9.424, sdDmgToB: 2.316 },
+  },
+  rangedDistanceTwoRosterWarlord: {
+    desc: 'A Warlord ranged click at distance 2: Longbowmen against Orc Spearmen, no counterattack: 0 to A, 4.714 to B. The attack instrument (tools/caster_attack_compare.js --version com2_warlord_1.5.12.9) agrees (enumerated).',
+    version: V_WARLORD,
+    aUnitName: 'Longbowmen',
+    bUnitName: 'Orc Spearmen',
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.714, sdDmgToB: 1.659 },
+  },
 });

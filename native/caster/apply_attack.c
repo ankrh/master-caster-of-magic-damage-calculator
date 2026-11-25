@@ -483,10 +483,12 @@ static int64_t RangedPenalty(CasterEngineState *g,int64_t au,int64_t du){
 
 // One `DamageSpell(u, sp, stroverride)` call ($005C10E8..$005C1954, `Spells.DamageSpells.pas`) as
 // the records fix it: everything its result reads but the target's row, whose living figures are
-// its attack count (DamageSpell_outcomes, native/caster/frontier_steps.c).
+// an area spell's attack count and whose front figure's damage a spell of one attack spills past
+// (DamageSpell_outcomes, native/caster/frontier_steps.c).
 typedef struct {
   int64_t sp;
   int immune;               // Magic Immunity's exit with the zero record ($005C12E5..$005C133D)
+  int area;                 // `SpellTable[sp].Area` ($005C1209..$005C1233)
   int doom;                 // the Doom flag, the spell's or Black Sleep's ($005C1629..$005C165B)
   int64_t str,hitchance,def,todef,invulnerability;
   int kind;                 // the result's one category, DAMAGE_* ($005C18B6..$005C1926)
@@ -504,8 +506,7 @@ static int chaos_conjunction_scaled(int64_t sp){
 // recalculation.md`, *Global enchantments*). Its `Trunc(str * 1.34)` multiplies by the 80-bit
 // constant at $005C1948, whose mantissa $AB851EB851EB851F is the nearest above 1.34, so for a
 // strength of Integer range the product rounds to no value below str * 134 / 100, and its
-// truncation is that quotient's toward zero. Warp Lightning (sp 101) and the non-area spill
-// ($005C1750..$005C188C) are not ported: Wall of Fire and Immolation carry `Area`. It traces each
+// truncation is that quotient's toward zero. Warp Lightning (sp 101) is not ported. It traces each
 // immunity that holds the defense, after EffectiveDefense's chain, as a term with its cause
 // (TRACE_TERM).
 static void DamageSpell(CasterEngineState *g,int64_t u,int64_t sp,int64_t stroverride,
@@ -522,12 +523,12 @@ static void DamageSpell(CasterEngineState *g,int64_t u,int64_t sp,int64_t strove
   }
   AttackFlags flags={0};                                        // $005C11AF..$005C11DF
   if(spell->illusion)flags.illusion=1;                          // $005C11DF..$005C1209
+  call->area=spell->area;                                       // $005C1209..$005C1233
   if(spell->doom)flags.doom=1;                                  // $005C1233..$005C125D
   if(spell->piercing)flags.armorpiercing=1;                     // $005C125D..$005C1287
   if(spell->lightning)flags.armorpiercing=!c->lightningresist;  // $005C1287..$005C12E5
   if(c->magicimmunity&&!spell->nonmagic){call->immune=1;return;}  // $005C12E5..$005C133D
   if(sp==101)NOT_PORTED("DamageSpell's Warp Lightning ($005C1190..$005C11AF, $005C1355..$005C1361)");
-  if(!spell->area)NOT_PORTED("DamageSpell's non-area spill ($005C1750..$005C188C)");
   int64_t def=EffectiveDefense(g,u,flags,1,0,0,sp,0,0,0,0,1,!spell->nonmagic);  // $005C1361..$005C13A9
   if(spell->cold&&c->coldimmunity){                             // $005C13AC..$005C1407
     def=100;
