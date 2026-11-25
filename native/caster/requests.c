@@ -424,8 +424,8 @@ static void state_destroyed_web(CasterEngineState *g,int32_t cause){
   RecalculateUnits(g,1,-1,-1,-1);                               // $005BC9DA
 }
 
-// A Buried control's Cracks Call [11] (CLAUDE.md, *Rulings*: the CoM2 Buried control): the unit
-// cannot move from the cast to the click, so the cast targets the square it stands on at the
+// A Buried control's Cracks Call [11] (CLAUDE.md, *Rulings*: the CoM2 Buried control; the Warlord
+// Buried control and its refusal on a Wall square under intact City walls): the unit cannot move from the cast to the click, so the cast targets the square it stands on at the
 // click, a square of its card's City position (city_position_stand, native/caster/
 // combat_start.c), and its target screen and `destroywall` read that square. A cast that would
 // damage an intact wall segment there, where `CracksCallDestroyWall` is positive ($005CB724,
@@ -464,7 +464,6 @@ static void conjuring_pact_binding_check(CasterEngineState *g,int64_t u){
 // ($005CBBDC) recalculate them after the draws they make.
 #define STATEMENT_FROZEN 1
 #define STATEMENT_TRAPPED 2
-#define STATEMENT_BURIED 3
 #define SITE_STATEMENT_NOT_IN_COMBAT 0xCA500004u
 #define SITE_FROZEN_COLD_IMMUNE 0xCA500005u
 #define SITE_FROZEN_NONCORPOREAL 0xCA500006u
@@ -474,7 +473,6 @@ static void conjuring_pact_binding_check(CasterEngineState *g,int64_t u){
 #define SITE_TRAP_INSTALLER 0xCA50000Au
 #define SITE_TRAP_TYPE 0xCA50000Bu
 #define SITE_TRAP_NO_DAMAGE 0xCA50000Cu
-#define SITE_BURY_NO_DEFENSE 0xCA50000Eu
 
 // Frozen's refusal of unit `u` (CLAUDE.md, *Rulings*: the Warlord Frozen control): no freeze
 // reaches a unit that is Cold Immune, Non-Corporeal or under Immolation at the click, as the
@@ -513,52 +511,21 @@ static int64_t trapped_refusal(CasterEngineState *g,int64_t u){
   return 0;
 }
 
-// Buried's refusal of unit `u` by the player `w`'s Cracks Call [11], whose draw buries it: the
-// cast's screens, `SpellInvalidConditions` and `ValidCombatSpellTarget` on the unit's square
-// (CLAUDE.md, *Rulings*: a request's admission runs the human's cast, for its caster's side), then
-// `SpellCracksCall.CAS`'s tests: a unit that merges, flies or is Non-Corporeal is skipped
-// (`SpellCracksCall.CAS~"IF (GETSTAT(U,AMERGING,ACURR))"`), and the draw buries only where
-// `RANDOMA=RND(101)`, 0..100, falls below 4 times the unit's `SDEFENSE`
-// (`SpellCracksCall.CAS~"IF (RANDOMA<BURIED) THEN"`), which no face does below a defense of 1.
-// 0 where nothing refuses it.
-static int64_t buried_refusal(CasterEngineState *g,int64_t u,int64_t w){
-  PUT_STATED(&g->Vars,Caster,w,CAUSE_CONVENTION,
-    "convention:a request's caster is its side's player");
-  ScreenResult screen=SpellInvalidConditions(g,SP_CRACKS_CALL,w);
-  if(!screen.result)return screen.site;
-  screen=ValidCombatSpellTarget(g,SP_CRACKS_CALL,base_unit(g,u)->cox,base_unit(g,u)->coy);
-  if(screen.result<0)return screen.site;
-  if(script_GETSTAT(g,u,CAS_AMERGING,0)||script_GETSTAT(g,u,CAS_AFLYING,0)
-     ||script_GETSTAT(g,u,CAS_ANONCORPOREAL,0))return SITE_BURY_SKIPPED;
-  if(4*script_GETSTAT(g,u,CAS_SDEFENSE,0)<=0)return SITE_BURY_NO_DEFENSE;
-  return 0;
-}
-
 // The statement of request `r` from the stage `stage` on the card's unit, as the comment above
 // says: Frozen's store is Freezing Rain's, base `EncFrozen`
 // (`CombatEndTurn.CAS~"SETENCHANTMENTFLAG(U,EncFrozen,1,FREEZE);"`), which no `CombatEndTurn`
 // before the click clears (its clear, $005BC5FD, is of the combat layer); Trapped's the trap's,
 // base `EncTrapped` and `SEnabler` 4
-// (`CombatEndTurn.CAS!NOTTRAPTILE!-7 "SETENCHANTMENTFLAG(U,EncTrapped,1,1);"`);
-// Buried's Cracks Call's combat-layer base `EncBuried`
-// (`SpellCracksCall.CAS~"SETCOMBATENCHANTMENTFLAG(U,EncBuried,ABase,1);"`), after the cast's wall
-// store, `destroywall` at its target square, the unit's, where `MODDING.INI`'s
-// `CracksCallDestroyWall` is positive ($005CB724, $005CB738, F856.3.evidence.md), which changes
-// only an intact segment, state 1 (`Combat.AttackAndWallHelpers.pas`, `destroywall`). Off a wall
-// segment, or on a damaged one, it stores nothing. On an intact segment it is a support gap: the
-// buried unit has no moves after it (`CombatEndTurn`, $005BC262..$005BC2B6), so it stands at the
-// click on the square it was buried on, which the click chooses
-// (click_squares, native/caster/click.c) after the preparation. A unit that takes no
-// part in the combat is refused. Returns whether it stored.
+// (`CombatEndTurn.CAS!NOTTRAPTILE!-7 "SETENCHANTMENTFLAG(U,EncTrapped,1,1);"`). A unit that takes
+// no part in the combat is refused. Returns whether it stored.
 static int run_statement(CasterEngineState *g,const CasterPreparation *in,int r,int stage){
   const CasterRequest *rq=&in->requests[r];
-  const int64_t u=request_target(in,rq),w=request_caster(in,rq);
+  const int64_t u=request_target(in,rq);
   Rec_BaseUnits *b=base_unit(g,u);
   int64_t site;
   if(!b->incombat)site=SITE_STATEMENT_NOT_IN_COMBAT;
   else if(rq->statement==STATEMENT_FROZEN)site=frozen_refusal(g,u);
   else if(rq->statement==STATEMENT_TRAPPED)site=trapped_refusal(g,u);
-  else if(rq->statement==STATEMENT_BURIED)site=buried_refusal(g,u,w);
   else HALT("run_statement: the request states no statement.");
   if(site){
     request_outcome(g,r,REQUEST_OUTCOME_REFUSED,site,stage,-1,0);
@@ -567,17 +534,11 @@ static int run_statement(CasterEngineState *g,const CasterPreparation *in,int r,
   if(rq->statement==STATEMENT_FROZEN)
     PUT_STATED_AT(b,EnchantmentFlags,CAS_ENCFROZEN-1,1,rq->cause,
       "control:Frozen (Freezing Rain's EncFrozen store)");
-  else if(rq->statement==STATEMENT_TRAPPED){
+  else{
     PUT_STATED_AT(b,EnchantmentFlags,CAS_ENCTRAPPED-1,1,rq->cause,
       "control:Trapped (the trap's EncTrapped store)");
     PUT_STATED_AT(b,custom,CAS_SENABLER-100,4,rq->cause,
       "control:Trapped (the trap's SEnabler store)");
-  }else{
-    if(VAR_CRACKSCALLDESTROYWALL>0&&GetWallState(g,b->cox,b->coy)==1)
-      SUPPORT_GAP("Buried on an intact wall segment: Cracks Call's wall store at the square of the "
-        "unit it buries, which the click chooses after the preparation, is not modelled.");
-    PUT_STATED_AT(b,CombatEnchantmentFlags,CAS_ENCBURIED-1,1,rq->cause,
-      "control:Buried (Cracks Call's EncBuried store)");
   }
   RecalculateUnits(g,1,-1,-1,-1);
   request_outcome(g,r,REQUEST_OUTCOME_STORED,0,stage,-1,0);

@@ -426,8 +426,8 @@ function casterCustomSection(state, version) {
 // `UnitCalcPre.CAS` and `UnitCalc.CAS` (native/caster/terminal.c); its requests (WARLORD_REQUEST_ROWS), each overland one through
 // `SpellEffect` and its tail's `OLSpell.CAS` and each combat one through `CombatSpellEffect` and
 // its tail's `COSpell.CAS`, the returns through `InitializeCombatSpellcasting`, and the Undead
-// marker and Animated earlier as their stages, and the statements Frozen, Trapped and Buried as
-// theirs (run_statement); its Combat Summoned
+// marker and Animated earlier as their stages, and the statements Frozen and Trapped as theirs
+// (run_statement); its Combat Summoned
 // and Lesser Demon controls, Construct Catapult's summon by an off-card Mechaniacs unit among them,
 // but for the summons `unportedSummons` names (Budding and Air Support Doctrine, left unsupported
 // by the user's decisions, 2026-11-23 and 2026-11-24); and of its other
@@ -814,7 +814,7 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
 
 // CasterRequest's `statement` of each Warlord `statement` row (WARLORD_REQUEST_ROWS): which state
 // the other side left on the unit (run_statement, native/caster/requests.c).
-const CASTER_STATEMENTS = Object.freeze({ frozen: 1, trapped: 2, buried: 3 });
+const CASTER_STATEMENTS = Object.freeze({ frozen: 1, trapped: 2 });
 
 // The enchantment each row marking an outcome of a spell drawn at random stores, which the
 // effect's draw is taken to have picked (CLAUDE.md, *Rulings*): Warp Creature's, whose

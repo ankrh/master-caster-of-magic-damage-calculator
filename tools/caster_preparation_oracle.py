@@ -90,12 +90,6 @@ protocol's own admission and effect. A request may also be:
         unit, an Install Trap caster (`Spellability` 283), a base `unittype` the trap skips, and
         where no draw leaves damage (`defense` at least `max(10, 5 * combatmaxmoves)` and
         `defendchance` at least 99); the trap's `EnchantmentFlags[EncTrapped]` and `SEnabler` 4.
-        "buried": Cracks Call [11] cast by "caster": `SpellInvalidConditions`, then
-        `ValidCombatSpellTarget(11, cox, coy)` ($53C754), then refused on a calculated merging,
-        flying or Non-Corporeal unit, and below a `defense` of 1 (`SpellCracksCall.CAS`); its
-        `CombatEnchantmentFlags[EncBuried]`, after the cast's own `@Combat@destroywall(cox, coy)`
-        where `@Vars@CracksCallDestroyWall` is positive ($5CB724, $5CB738). The cast's damage is
-        not made.
     "obsolescence_rearmament": Warlord's `OverlandEndTurn.CAS` at an end of the turn of the
         "caster", the unit's owner (CLAUDE.md, Rulings: the Obsolescence Rearmament control), as
         `@Game@Endturn(w)` calls it ($5F1608..$5F1632, F941.evidence.md): `NofReports := 0` where
@@ -143,10 +137,10 @@ True, so no unit drowns.
 CONVENTION, CLAUDE.md's Ruling that a request's admission runs the human's cast: a targeted combat
 cast's `SpellTargetX` and `SpellTargetY` are its target's square, the square the human clicks.
 
-CONVENTION, CLAUDE.md's Ruling on the CoM2 Buried control: while a combat cast of Cracks Call [11]
-runs, `SpellCracksCall.CAS`'s `DEALCOMBATDAMAGE` is not executed, its `Dealdamage` call ($58B4FC)
-skipped as `caster_oracle.py` skips `CombatEndTurn.CAS`'s, and its `RND(100)` takes the request's
-"draws"; a cast whose target square's wall segment is intact (`@Combat@GetWallState` 1, where
+CONVENTION, CLAUDE.md's Rulings on the CoM2 and Warlord Buried controls: while a combat cast of
+Cracks Call [11] runs, `SpellCracksCall.CAS`'s `DEALCOMBATDAMAGE` is not executed, its `Dealdamage`
+call ($58B4FC) skipped as `caster_oracle.py` skips `CombatEndTurn.CAS`'s, and its `RND` draws take
+the request's "draws"; a cast whose target square's wall segment is intact (`@Combat@GetWallState` 1, where
 `@Vars@CracksCallDestroyWall` is positive) is refused, "intact wall segment".
 
 Each cast record carries "request", the index of the spec request it is.
@@ -213,11 +207,10 @@ SUMMON_PLACED = 0x5CBFC6
 RAISE_DEAD_PLACED = 0x5CD2C8
 ANIMATE_DEAD_PLACED = 0x5CD4FA
 SP_RAISE_DEAD = 137
-# Warlord's statements (MASTER.CAS): `EncImmolation`, `EncBuried`, `EncFrozen`, `EncTrapped`,
-# `SEnabler` (`custom[SEnabler - 99]`), Install Trap and Cracks Call, and the types the trap skips
-# (`CombatEndTurn.CAS!NOTFAIRYMAZE!` to `CombatEndTurn.CAS!NOTTRAPTILE!`).
+# Warlord's statements (MASTER.CAS): `EncImmolation`, `EncFrozen`, `EncTrapped`, `SEnabler`
+# (`custom[SEnabler - 99]`) and Install Trap, and the types the trap skips
+# (`CombatEndTurn.CAS!NOTFAIRYMAZE!` to `CombatEndTurn.CAS!NOTTRAPTILE!`); and Buried's Cracks Call.
 ENC_IMMOLATION = 36
-ENC_BURIED = 60
 ENC_FROZEN = 61
 ENC_TRAPPED = 64
 S_ENABLER = 113
@@ -638,27 +631,11 @@ class PreparationOracle(co.Oracle):
                        else 'no damage' if signed(calc('defense')) >= attack
                        and signed(calc('defendchance')) >= 99 else None)
             stores = {'EnchantmentFlags': {ENC_TRAPPED: 1}, 'custom': {S_ENABLER - 99: 4}}
-        elif which == 'buried':
-            w = co.num(r['caster'])
-            self.set_global(co.P_CASTER, w)
-            x, y = co.read_field(m, b, 'cox'), co.read_field(m, b, 'coy')
-            if not self.invalid_conditions(SP_CRACKS_CALL, w):
-                refusal = 'SpellInvalidConditions'
-            elif signed(self.call('@Spelltargeting@ValidCombatSpellTarget',
-                                  eax=SP_CRACKS_CALL, edx=x, ecx=y)) < 0:
-                refusal = 'ValidCombatSpellTarget'
-            elif calc('merging') or calc('flying') or calc('noncorporeal'):
-                refusal = 'merges, flies or is Non-Corporeal'
-            elif 4 * signed(calc('defense')) <= 0:
-                refusal = 'defense below 1'
-            stores = {'CombatEnchantmentFlags': {ENC_BURIED: 1}}
         else:
             raise SystemExit(f'statement {which!r} is not one of the instrument\'s')
         if refusal:
             cast['refused'] = refusal
             return
-        if which == 'buried' and m.i32(self.g(P_CRACKS_CALL_DESTROY_WALL)) > 0:
-            self.call('@Combat@destroywall', eax=x, edx=y)
         co.write_fields(m, b, stores, co.UNIT_FIELDS, f'statement {which}')
         self.recalculate(True)
 

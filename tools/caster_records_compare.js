@@ -148,7 +148,7 @@
 //     marking Obsolescence Rearmament whose unit no summon made states, after the overland
 //     stages, the oracle's stated stage of `OverlandEndTurn.CAS`'s pass with `W` the card's player
 //     (the Rulings); the script set keeps the lines the port runs of it. A Warlord statement
-//     (Frozen, Trapped, Buried) is the oracle's stated "statement" stage, cast by the other player
+//     (Frozen, Trapped) is the oracle's stated "statement" stage, cast by the other player
 //     where a curse is, in the list's order.
 //     The received holy bonus and resistance to all are the oracle's "received" aura entries,
 //     and the Wind Walking ally, on water, its "island" for the card's side. A Chaos Channels or Warp Creature outcome states its
@@ -357,9 +357,12 @@ const DIFFICULTY = 1;
 // draws likewise, is cut (WARLORD_PORTED_SCRIPTS). Warlord's `SpellMysticSurge.CAS` draws `R=RND(46)+1`, which grants nothing for R 46
 // (face 45), then ends its loop on `RND(100)>=77` (face 77). CoM2's Buried, a Cracks Call cast,
 // draws `RND(100)` in `SpellCracksCall.CAS`: face 0, below 25 (the CoM2 Buried Ruling).
+// Warlord's draws `RANDOMA` to `RANDOMD`, each `RND(101)`, in `SpellCracksCall.CAS`: `RANDOMA`
+// face 0, below `BURIED` wherever any is (the Warlord Buried Ruling); `RANDOMB` 100, `RANDOMC`
+// 100 and `RANDOMD` 0, which reach none of its `DEALCOMBATDAMAGE`s, taken as not executed.
 const DRAW_FACES = { ccDefense: [0], ccFlight: [1], ccFireBreath: [2], warpAttack: [0],
   warpDefense: [1], warpResist: [2], mysticSurge: [31, 0, 70], hierophany: [9, 9], buried: [0] };
-const WARLORD_DRAW_FACES = { ...DRAW_FACES, mysticSurge: [45, 77] };
+const WARLORD_DRAW_FACES = { ...DRAW_FACES, mysticSurge: [45, 77], buried: [0, 100, 100, 0] };
 const COMBAT_GLOBAL_GROUP = 10;
 const OVERLAND_LOCATIONS = 8;
 // The card statements among the innate ability controls, which state no `UNITS.INI` key.

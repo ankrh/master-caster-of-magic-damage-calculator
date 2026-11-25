@@ -170,8 +170,8 @@ const ENCHANTMENT_DEFS = [
   // CoM2: the other side's Ice Bolt, a Nature spell (`spells.ini` [13]), left the unit Frozen.
   // Warlord: a freeze before the click left the unit Frozen (CLAUDE.md, *Rulings*).
   { key: 'frozen', type: 'bool', group: 'Enchantments', realm: 'nature' },
-  // The other side's Cracks Call, a Nature spell (`spells.ini` [11]), buried the unit: in CoM2 a
-  // cast, in Warlord a statement of its draw (CLAUDE.md, *Rulings*).
+  // The other side's Cracks Call, a Nature spell (`spells.ini` [11]), buried the unit, a combat
+  // cast (CLAUDE.md, *Rulings*).
   { key: 'buried', type: 'bool', group: 'Enchantments', realm: 'nature' },
   // Enchantments — CoM, CoM2 & Warlord (added in CoM, kept in CoM2) — visual order: life → death → chaos → nature → sorcery
   { key: 'guardian', type: 'bool', match: 'Guardian', group: 'Enchantments' },

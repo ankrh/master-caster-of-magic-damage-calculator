@@ -29,7 +29,7 @@ static ScriptNum script_num(int64_t v){
 
 // The refusal of a Buried control where `SpellCracksCall.CAS`'s first test skips its unit, a
 // merging, flying or Non-Corporeal one, in both versions (SpellCracksCall_CAS,
-// native/caster/scripts_com2.c; run_statement, native/caster/requests.c); Calculator/
+// native/caster/scripts_com2.c and scripts_warlord.c); Calculator/
 // caster_prepare.js explains it (CASTER_REQUEST_REFUSALS).
 #define SITE_BURY_SKIPPED 0xCA50000Du
 

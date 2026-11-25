@@ -4296,11 +4296,39 @@ static void SpellMysticSurge_CAS(CasterEngineState *g,int64_t TU){
   // false.
 }
 
-// `SpellCracksCall.CAS`, which `CombatSpellEffect`'s Cracks Call arm runs ($005CB76B): no Warlord
-// request casts Cracks Call, whose Buried is a statement (run_statement, native/caster/requests.c).
+// The refusal of a Buried control where `SpellCracksCall.CAS`'s draw buries no unit of the unit's
+// defense, below 1; Calculator/caster_prepare.js explains it (CASTER_REQUEST_REFUSALS).
+#define SITE_BURY_NO_DEFENSE 0xCA50000Eu
+
+// `SpellCracksCall.CAS`, whole, which `CombatSpellEffect`'s Cracks Call arm runs with U the unit on
+// the target square ($005CB75D, $005CB76B), for a Buried control's cast (CLAUDE.md, *Rulings*: the
+// Warlord Buried control). `cause` is the request's. Returns 0 where it buried the unit, else the
+// refusal of the test that left the unit unburied.
+// - `RANDOMA` is taken as drawn below `BURIED` (the Ruling): `RND(101)` is 0..100
+//   (F929.evidence.md T1), so its face is 0, the face below `BURIED` wherever any is.
+// - Every `DEALCOMBATDAMAGE` is taken as not executed: the cast's damage is part of the card's
+//   Damage Taken (the Ruling). `RANDOMB`, `RANDOMC` and `RANDOMD`, the buried-damage test
+//   `SpellCracksCall.CAS~"IF (GETENCHANTMENTFLAG(U,EncBuried,ACURR)=0) THEN"`, which reads the
+//   calculated record before the burial (F950.evidence.md, *Findings*), and the `SPELLSTATE` tests
+//   of Magitek Magical Physics only choose among those statements, and store nothing; so do the
+//   head's `OWNER` and `CASTER`, which only those tests read.
 static uint32_t SpellCracksCall_CAS(CasterEngineState *g,int64_t U,int32_t cause){
-  (void)g;(void)U;(void)cause;
-  NOT_PORTED("Warlord's SpellCracksCall.CAS");
+  ROUTINE();
+  // SpellCracksCall.CAS~"RANDOMA=RND(101);"
+  const ScriptNum RANDOMA=N(0);
+  // SpellCracksCall.CAS~"IF (GETSTAT(U,AMERGING,ACURR))", with its two `%OR` lines; `ACURR` is 0,
+  // the calculated record (F926.evidence.md).
+  if(IF_TRUE(script_OR(GS(U,CAS_AMERGING,0),
+       script_OR(GS(U,CAS_AFLYING,0),GS(U,CAS_ANONCORPOREAL,0)))))
+    return SITE_BURY_SKIPPED;                                   // GOTO "END"
+  // SpellCracksCall.CAS~"BURIED=(4*(GETSTAT(U,SDEFENSE,ACURR)));": the cap after it,
+  // `:IF (BURIED>75) THEN { BURIED=75 }:`, is a comment.
+  const ScriptNum BURIED=script_mul(N(4),GS(U,CAS_SDEFENSE,0));
+  // SpellCracksCall.CAS~"IF (RANDOMA<BURIED) THEN"
+  if(!IF_TRUE(script_lt(RANDOMA,BURIED)))return SITE_BURY_NO_DEFENSE;
+  // SpellCracksCall.CAS~"SETCOMBATENCHANTMENTFLAG(U,EncBuried,ABase,1);"
+  Run_SETCOMBATENCHANTMENTFLAG(g,U,CAS_ENCBURIED,CAS_ABASE,1,cause);
+  return 0;
 }
 
 #undef LOWER_BY

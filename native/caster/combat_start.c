@@ -349,7 +349,7 @@ static void city_generation_kinds(CasterEngineState *g){
 // after `CombatUnitStartingPosition`, or a combat summon or a return, places it, as if the moves
 // that brought it there were made before them (CLAUDE.md, *Rulings*: City positions). In CoM2 it
 // stands on one from a Buried control's Cracks Call, which targets the square it stands on at the
-// click (CLAUDE.md, *Rulings*: the CoM2 Buried control; run_combat_request,
+// click (CLAUDE.md, *Rulings*: the CoM2 and Warlord Buried controls; run_combat_request,
 // native/caster/requests.c). Its square is the one the placement gave it where that is of the
 // position's kind; else the first of that kind, by rows and then columns as the click tries
 // squares (click_squares, native/caster/click.c), that is a combat tile (`Isvalidcombattile`),

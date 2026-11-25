@@ -139,8 +139,8 @@ static int Cansee(int64_t w,int64_t u){
 // `@Spelltargeting@ValidCombatSpellTarget(sp, x, y)` ($0053C754..$0053D3F7, F856.2.evidence.md
 // extent 1) for the caster `MainCaster`: -29 off the board; else -999, then each arm whose
 // predicate holds overwrites the result, the last write winning. Arms 1, the unit target, 2, the
-// placement, 3, the direct damage, and 5, Cracks Call, which Buried reads (Warlord's statement and
-// CoM2's combat request, native/caster/requests.c), are ported; arms 4 and 6 to 10 halt
+// placement, 3, the direct damage, and 5, Cracks Call, which Buried's combat request casts
+// (run_combat_request, native/caster/requests.c), are ported; arms 4 and 6 to 10 halt
 // NOT_PORTED where their predicates hold: no request reaches them (F856.2.evidence.md, *The CoM2
 // control set*). A result of 0 or more admits the target (`targetingresult >= 0`, F853.3.evidence.md).
 static ScreenResult ValidCombatSpellTarget(CasterEngineState *g,int64_t sp,int64_t x,int64_t y){

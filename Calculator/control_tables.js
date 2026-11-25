@@ -2148,11 +2148,13 @@ COM2_REQUESTS.filter(row => !row.conversion).reduce((group, row) => {
 // - A `statement` row is no cast, spell 0: it states a state the other side left on the unit before
 //   the click, by a draw whose damage is the card's Damage Taken (`Reference docs/Warlord control
 //   set.md`, D8): Trapped, a trap square's draw (CLAUDE.md, *Rulings*: `CombatEndTurn.CAS`'s `RND`
-//   draws), Frozen (CLAUDE.md, *Rulings*: the Warlord Frozen control), whose Freezing Rain draw
-//   `CombatEndTurn.CAS` makes after the trap's, and Buried, the draw of a Cracks Call cast after
-//   that `CombatEndTurn` (`SpellCracksCall.CAS`). It addresses the enemy, and is made among the
+//   draws), and Frozen (CLAUDE.md, *Rulings*: the Warlord Frozen control), whose Freezing Rain
+//   draw `CombatEndTurn.CAS` makes after the trap's. It addresses the enemy, and is made among the
 //   curses that make no resistance roll, in the half-turn of the other side's curses on the unit
 //   (run_statement, native/caster/requests.c).
+// - Buried is the other side's Cracks Call [11], a combat cast after those two statements
+//   (CLAUDE.md, *Rulings*: the Warlord Buried control), whose `CombatSpellEffect` arm the dispatch
+//   reaches before any resistance roll (native/caster/combat_spells.c).
 const WARLORD_REQUEST_ROWS = Object.freeze([
   ['ccDefense', 93, 'own', 'conversion'], ['ccFireBreath', 93, 'own', 'conversion'],
   ['ccFlight', 93, 'own', 'conversion'], ['undead', 0, 'own', 'marker'],
@@ -2187,7 +2189,7 @@ const WARLORD_REQUEST_ROWS = Object.freeze([
   ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['terror', 181, 'enemy'],
   ['webbed', 5, 'enemy'], ['weakness', 162, 'enemy'], ['temporalTwist', 273, 'enemy'],
   ['soulFlay', 268, 'enemy'], ['trapped', 0, 'enemy', 'statement'],
-  ['frozen', 0, 'enemy', 'statement'], ['buried', 0, 'enemy', 'statement'],
+  ['frozen', 0, 'enemy', 'statement'], ['buried', 11, 'enemy'],
   ['warpResist', 89, 'enemy', 'roll'], ['warpAttack', 89, 'enemy', 'roll'],
   ['warpDefense', 89, 'enemy', 'roll'], ['vertigo', 53, 'enemy', 'roll'],
   ['blackSleep', 165, 'enemy', 'roll'], ['shatter', 272, 'enemy', 'roll'],
@@ -2617,14 +2619,14 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'Grants Sailing off a sea square (see ability tooltip).' },
   frozen: { tooltip: 'Cannot attack.\nThe unit loses Flying.' },
   // Buried: Cracks Call's target screen (ValidCombatSpellTarget's arm 5, native/caster/
-  // combat_spells.c) and its script's draw, which buries no unit of defense 0
-  // (`SpellCracksCall.CAS~"IF (RANDOMA<BURIED)"`); CoM2's compiled Buried, and Warlord's −10 To
-  // Defend (`UnitCalc.CAS~": additional effect of Buried :"`); an intact wall segment is a support
-  // gap (run_statement, native/caster/requests.c).
+  // combat_spells.c) and its script's draw, which buries no unit of defense below 1
+  // (SpellCracksCall_CAS, native/caster/scripts_warlord.c); CoM2's compiled Buried, and Warlord's
+  // −10 To Defend (`UnitCalc.CAS~": additional effect of Buried :"`); and the intact-wall Ruling
+  // (run_combat_request, native/caster/requests.c).
   buried: { tooltip: 'Valid targets: units with defense 1 or more, not on a sea or floating\n'
     + 'square.\n'
     + 'Cannot attack.\n−10% To block.\nAll damage the unit takes is irrecoverable damage.\n'
-    + 'Not yet supported on a wall square with intact City walls.' },
+    + 'On a wall square, needs City walls Damaged: Cracks Call breaks the segment.' },
   warpResist: { tooltip: 'Valid targets: resistance < 15.\nSets resistance to 0.' },
   warpAttack: { tooltip: 'Valid targets: resistance < 15.\n'
     + 'Halves melee, ranged, thrown and breath strength, rounded down.' },

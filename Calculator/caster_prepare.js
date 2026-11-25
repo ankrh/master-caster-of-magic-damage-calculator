@@ -460,7 +460,9 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
   0xCA500003: name => `${name} on a Fantastic unit binds it to the other side, which the cards `
     + 'state by where the unit is placed',
   // Warlord's statements, refused where the draw's own tests skip the unit (run_statement,
-  // native/caster/requests.c), and Cracks Call's target screen, which Buried's draw follows.
+  // native/caster/requests.c); Buried's Cracks Call, refused where `SpellCracksCall.CAS` leaves
+  // the unit unburied (SpellCracksCall_CAS, native/caster/scripts_com2.c and scripts_warlord.c),
+  // and its target screen.
   0xCA500004: name => `${name} states a state left on a unit in the combat, and this unit takes `
     + 'no part in it',
   0xCA500005: () => 'no freeze reaches a unit with Cold Immunity',
@@ -473,11 +475,11 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
   0xCA50000C: () => 'a trap catches a unit only when it deals damage, and this unit blocks every '
     + 'hit',
   0xCA50000D: () => 'Cracks Call does not bury a unit that merges, flies or is Non-Corporeal',
-  0xCA50000E: () => 'Cracks Call buries a unit only by its defense, and this unit has none',
+  0xCA50000E: () => 'Cracks Call buries a unit only by its defense, and this unit\'s is below 1',
   0x0053D165: () => 'Cracks Call cannot be cast on a sea or floating square',
-  // CoM2's Buried, a Cracks Call cast (run_combat_request, native/caster/requests.c): its script
-  // buries only a hero or a base Fantastic unit (SpellCracksCall_CAS,
-  // native/caster/scripts_com2.c), and its cast on an intact wall segment breaks it.
+  // CoM2's Cracks Call script buries only a hero or a base Fantastic unit (SpellCracksCall_CAS,
+  // native/caster/scripts_com2.c); in both versions Buried's cast on an intact wall segment breaks
+  // it (run_combat_request, native/caster/requests.c).
   0xCA50000F: () => 'Cracks Call buries only a hero or a Fantastic unit',
   0xCA500010: name => `${name} on a wall square needs City walls Damaged: the Cracks Call that `
     + 'buried the unit broke the segment under it',
