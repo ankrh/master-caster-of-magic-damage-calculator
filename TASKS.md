@@ -27,31 +27,30 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F953** | Warlord Buried is a Cracks Call cast, as CoM2's is. Category: faithfulness. |
-| 2 | **F465.d.2** | Which neutral stack a neutral card states. Category: decision. |
-| 3 | **F465.d.3** | The Warlord neutral side, player 15. Category: faithfulness. |
-| 4 | **F465.d.4** | The neutral options' hashed outcomes. Category: faithfulness. |
-| 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 6 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
-| 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 8 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 9 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 10 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 11 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 12 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 13 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 14 | **H1** | Contact Seravy about the Blur bug. |
-| 15 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 1 | **F465.d.2** | Which neutral stack a neutral card states. Category: decision. |
+| 2 | **F465.d.3** | The Warlord neutral side, player 15. Category: faithfulness. |
+| 3 | **F465.d.4** | The neutral options' hashed outcomes. Category: faithfulness. |
+| 4 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 5 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
+| 6 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 7 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 8 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 9 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 10 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 11 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 12 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 13 | **H1** | Contact Seravy about the Blur bug. |
+| 14 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 16 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 17 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 18 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 19 | **F41.3** | The modern nine-step hero table. |
-| 20 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 15 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 16 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 17 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 18 | **F41.3** | The modern nine-step hero table. |
+| 19 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -71,20 +70,6 @@ runs, their call sites, labels and extents, the interpreter arms they use, and t
 2026-11-20); their line ranges are file extents for sizing, and each row ports whole labels.
 `Reference docs/Warlord control set.md` (F919) holds each control's verdict and the user's
 answers, cited below as control-set D1–D10.
-
-### F953 — Warlord Buried as a Cracks Call cast
-
-Category: **faithfulness** (user, 2026-11-25). Warlord's Buried control becomes a combat request
-casting Cracks Call [11] through `CombatSpellEffect`'s arm (`$005CB71F..$005CB7AA`), as F952 made
-CoM2's (`ab0dab63`), in place of the statement (`run_statement`, `native/caster/requests.c`, the
-Buried arm). Port Warlord's `SpellCracksCall.CAS` into `native/caster/scripts_warlord.c`, whose
-stub halts today; its tests differ from CoM2's, and `Reference docs/Caster binary/F950.evidence.md`
-records a likely mod bug in its read of `EncBuried`. First file a `PROPOSALS.md` entry that
-restates the Warlord Buried sentence of the pending Trapped/Buried Ruling as the cast, as the
-pending CoM2 Buried Ruling does; the implementation waits on its merge. This absorbs the former
-F951: the cast reaches F952's intact-wall refusal, which the pending Warlord intact-wall Ruling
-(user, 2026-11-25) states. Each new fixture agrees with `tools/caster_records_compare.js` and
-`tools/caster_attack_compare.js`.
 
 ### F465 — Warlord stat side
 
