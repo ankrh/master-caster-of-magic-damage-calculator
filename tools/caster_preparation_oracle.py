@@ -27,7 +27,9 @@ Spec additions to `caster_oracle.py`'s:
       builds the unit (`CreateUnit.CAS`'s `RND`s) takes the next of "draws", in order; one with no
       draw left halts. With "city" too, the combat city is CONVENTION city 2, made as step 3a
       makes city 1 (`caster_oracle.CITY_SLOT` is 2 for the run), after the build city.
-  a unit's "built": `@Units@Newunitfromcity(1, type, False)` ($596D64) in place of `NewUnit`,
+  a unit's "built": `@City@refreshreplacedbuildings(1)` ($534E60), the production step's
+      refresh before `ProductionCompleted` (`CityProductionProgress` $5F59BB, F938.evidence.md),
+      then `@Units@Newunitfromcity(1, type, False)` ($596D64) in place of `NewUnit`,
       which runs the city's `CreateUnit` script; CONVENTION the unit has since moved to its stated
       tile (`plane`, `overlandx`, `overlandy`).
   a unit's "experience": CONVENTION its `BaseUnits` `experience`, written after its "record", then
@@ -332,6 +334,7 @@ class PreparationOracle(co.Oracle):
                 continue
             draws = [co.num(v) for v in self.spec['build_city'].get('draws', [])]
             self.cast = {'_draws': draws, 'draws': []}
+            self.call('@City@refreshreplacedbuildings', eax=BUILD_CITY)
             try:
                 self.call('@Units@Newunitfromcity', eax=BUILD_CITY, edx=self.template(u['type']),
                           ecx=0)

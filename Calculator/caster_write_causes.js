@@ -23,6 +23,9 @@ const CASTER_WRITE_CAUSES = Object.freeze([
   // `Newunitfromcity`'s rally-point stores, and the writes of the city's `CreateUnit` script.
   { key: 'rallyPoint', kind: 'reset', label: 'City rally point' },
   { key: 'cityProduction', kind: 'change', label: 'Built in a city' },
+  // `@City@refreshreplacedbuildings`' stores of the city's `Buildings[]`: each building a standing
+  // one replaces marked 2.
+  { key: 'replacedBuildings', kind: 'recompute', label: 'Replaced buildings' },
   // `RecalculateUnits`' region a: its clear of the combat sight flags, its copy of the persistent
   // record into the calculated one, the enchantment merge, and the stores of its own rules.
   { key: 'sightReset', kind: 'reset', label: 'Combat sight of Invisible units' },

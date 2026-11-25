@@ -2,7 +2,8 @@
 // (native/caster/translate.c) through the routines that create it and the combat start
 // (native/caster/combat_start.c). A card's own `UNITS.INI` section is first loaded into its row by
 // `@Init@LoadUnitsINI` (native/caster/init.c). A unit the stated city built is made by
-// `Newunitfromcity(1, type, False)`, which runs the city's `CreateUnit` script, and has since moved
+// `Newunitfromcity(1, type, False)`, which runs the city's `CreateUnit` script, after the
+// production step's `refreshreplacedbuildings` (native/caster/city.c), and has since moved
 // to the combat square; any other by `NewUnit(type, owner, plane, x, y)` there. The card's experience is then the unit's, and its level
 // `UnitEXPToLevel`'s of it (CLAUDE.md, *Rulings*: the stored level; state_card_experience). The
 // card's overland requests and conversions then run in their stages (run_overland_stages,
@@ -180,8 +181,13 @@ void native_prepare_unit(int32_t traced){
     trace_end();
     return;
   }
-  if(in->city)Newunitfromcity(g,1,in->type,0);
-  else NewUnit(g,in->type,in->card,COMBAT_PLANE,COMBAT_X,COMBAT_Y);
+  // The stated city's production step: `CityProductionProgress` refreshes its replaced buildings
+  // ($005F59BB) before `ProductionCompleted` builds the unit (F938.evidence.md, *The callers and
+  // the loader*).
+  if(in->city){
+    refreshreplacedbuildings(g,1);
+    Newunitfromcity(g,1,in->type,0);
+  }else NewUnit(g,in->type,in->card,COMBAT_PLANE,COMBAT_X,COMBAT_Y);
   if(g->GD.Maxunits!=u)HALT("native_prepare_unit: the card's unit is not its own slot.");
   // A unit the stated city built has since moved to the combat square (conventions).
   if(in->city){

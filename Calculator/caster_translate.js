@@ -1030,7 +1030,9 @@ function casterBuildingClosure(version, b) {
 // no city built, each marked creation control has no effect (`refuse`).
 // The city is of the unit's race, or for a generic unit of the race its Creation city race states,
 // and it has the unit's required buildings (`Building1`..`Building3`, `rqbuilding`) and the
-// buildings its controls mark (CLAUDE.md, *Rulings*: the city-build Ruling). Where a building, or
+// buildings its controls mark (CLAUDE.md, *Rulings*: the city-build Ruling), each at 1; the
+// preparation's `refreshreplacedbuildings` then marks each building they replace 2
+// (native/caster/prepare.c). Where a building, or
 // one of its prerequisites, is forbidden to that race, no city could have built the unit with it:
 // a required building's refuses Built in a city, and a marked building's that building's control.
 // Its enchantments are each held by its owner, but Evil Presence and Chaos Rift, curses another

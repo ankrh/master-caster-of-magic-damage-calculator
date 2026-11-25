@@ -56,9 +56,9 @@
 //     row makes, was built by `Newunitfromcity` in a city of the card's player at (20, 10) on
 //     plane 1 of 60 by 40 tiles (`creationCityOf`): of the unit's race, or a generic unit's of its
 //     Creation city race; with the unit's required buildings (`rqbuilding`) and the buildings its
-//     creation rows mark, each present at 1; the city enchantments they mark, Evil Presence and
-//     Chaos Rift held by the other card's player and the rest by the card's; population 1000;
-//     `Custom[CDFOOD]` (9) 0 where Creation city famine is marked and 2 otherwise; its player's
+//     creation rows mark, each present at 1, then refreshed (`refreshreplacedbuildings`); the city
+//     enchantments they mark, Evil Presence and Chaos Rift held by the other card's player and the
+//     rest by the card's; population 1000; `Custom[CDFOOD]` (9) 0 where Creation city famine is marked and 2 otherwise; its player's
 //     `FortressCity` 1 where Creation city is the fortress is; each ore's count `n` on `n / 2`
 //     tiles of its range (an odd count is skipped: no tile's city count is stated); and its
 //     `CreateUnit.CAS` draws answered with the faces their outcomes name, Pillar of Faith's

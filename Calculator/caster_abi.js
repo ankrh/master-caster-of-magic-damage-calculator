@@ -186,7 +186,9 @@ const CASTER_NATIVE_WRITE_CAUSES = Object.freeze(CASTER_WRITE_CAUSES.map(cause =
 //   `CombatSpellEffect`'s resistance roll, `CombatSummonUnit`, the click's `DamageSpell`, and
 //   `IsUnitCurse` and `IsUnitBuff` read (native/caster/spelleffect.c,
 //   native/caster/spelltargeting.c, native/caster/combat_spells.c, native/caster/apply_attack.c),
-//   as VAR_SPELLTABLE_<MEMBER>[sp].
+//   as VAR_SPELLTABLE_<MEMBER>[sp]; and `@Vars@Maxbuildings` and
+//   `@Vars@BuildingTable[1..100].Replaces`, which `@City@refreshreplacedbuildings` reads
+//   (F938.evidence.md, NB and BT), as VAR_MAXBUILDINGS and VAR_BUILDINGTABLE_REPLACES[b - 1].
 const CASTER_SPELL_TABLE_MEMBERS = Object.freeze(['SpellGroup', 'Loc', 'CCost', 'Illusion',
   'Poison', 'Fire', 'Cold', 'Missile', 'Stoning', 'Death', 'Nonmagic', 'Corporeal', 'Nonhero',
   'EnchantmentID', 'savepen', 'Undeadpen', 'fantasticpen', 'normalpen', 'Realm', 'summonedunit',
@@ -269,7 +271,9 @@ function casterNativeVars(vars) {
       'BlessDefenseBonus'].map(name => [`VAR_${name.toUpperCase()}`,
       scalar(`@Vars@${name}`)])),
     ...Object.fromEntries(CASTER_SPELL_TABLE_MEMBERS.map(member => [
-      `VAR_SPELLTABLE_${member.toUpperCase()}`, list(`@Vars@SpellTable.${member}`, 401)])) });
+      `VAR_SPELLTABLE_${member.toUpperCase()}`, list(`@Vars@SpellTable.${member}`, 401)])),
+    VAR_MAXBUILDINGS: scalar('@Vars@Maxbuildings'),
+    VAR_BUILDINGTABLE_REPLACES: list('@Vars@BuildingTable.Replaces', 100) });
 }
 const casterByVersion = make => Object.freeze(Object.fromEntries(Object.entries(CASTER_VERSION_DATA)
   .map(([version, data]) => [version, make(data)])));

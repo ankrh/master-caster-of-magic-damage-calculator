@@ -38,6 +38,7 @@ static void UnitCalc_CAS(CasterEngineState *g,int64_t U);
 // (scripts_com2.c, scripts_warlord.c).
 static void CreateUnit_CAS(CasterEngineState *g,int64_t C,int64_t U);
 #include "units.c"
+#include "city.c"
 #include "init.c"
 #include "spells.c"
 #include "scripts.c"

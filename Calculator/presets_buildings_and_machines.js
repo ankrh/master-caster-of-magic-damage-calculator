@@ -178,6 +178,15 @@ definePresets({
   // --- Lava Smelter ---
   // Each mineral pair records an independent permanent grant carried by a new Dwarf unit or by
   // an existing non-fantastic unit after Upgrade & Retrain.
+  lavaSmelterReplacesAlchemistsGuildWarlord: {
+    summary: 'A city with a Lava Smelter also counts the Alchemist\'s Guild it replaces, so its Dwarf Swordsmen get magic Mithril weapons.',
+    desc: 'The creation city states only Lava Smelter (45). Before production, `CityProductionProgress` runs `@City@refreshreplacedbuildings` ($005F59BB), which sets `Buildings[19]` to 2 because Lava Smelter replaces the Alchemist\'s Guild (`BuildingTable[45].Replaces` = 19). `ISBUILT` counts any value of at least 1 (F938.evidence.md). So `CreateUnit.CAS`\'s guild test ("%OR (ISBUILT(C,BAlchemistGuild)) ) THEN {") passes, and its block grants magic weapons and, from Lava Smelter\'s "ORELEVEL=ORELEVEL+1;", Mithril. Marking both buildings gives the same 5.006 and 2.102. Without the refresh, Lava Smelter alone fails the guild test and the unit has normal weapons: 2.647 each way. The guild alone gives magic weapons without Mithril: 3.767. The port gives these numbers. Check them against tools/caster_records_compare.js and tools/caster_attack_compare.js.',
+    version: V_WARLORD,
+    aUnitName: 'Dwarf Swordsmen',
+    a: { abilities: { creationCity: true, creationLavaSmelter: true } },
+    bUnitName: 'Dwarf Swordsmen',
+    expected: { dmgToA: 2.102, sdDmgToA: 1.430, dmgToB: 5.006, sdDmgToB: 1.944 },
+  },
 
   // --- Lightning Blade ---
 

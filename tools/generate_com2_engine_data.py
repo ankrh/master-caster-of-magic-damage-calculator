@@ -31,8 +31,10 @@ finding (`Reference docs/CoM2 data tables.md`, *CoM2 templates: Trolls, Draconia
     level-bonus tables `@Init@LoadLevelBonusINI` fills (`D21.evidence.md`, *Table loading*,
     `array[1..20] of Integer` each, as lists), and the globals `RecalculateUnits` and its callees
     read (RECALCULATION_GLOBALS, RANGED_TYPES), the click's (ATTACK_GLOBALS),
-    those the spell effects read (SPELL_EFFECT_GLOBALS), and the spell-table members
-    `SpellEffect`, `OverlandBaseCost`, the admission screens and the click read (SPELL_TABLE).
+    those the spell effects read (SPELL_EFFECT_GLOBALS), the spell-table members
+    `SpellEffect`, `OverlandBaseCost`, the admission screens and the click read (SPELL_TABLE),
+    and the building count and building-table member `refreshreplacedbuildings` reads
+    (CITY_GLOBALS, BUILDING_TABLE).
     A cited slot must hold its symbol's address.
 
 The machine answers `GetPrivateProfileStringW` from `parse_ini`, not from Windows. The run halts
@@ -160,6 +162,15 @@ SPELL_EFFECT_GLOBALS = (
     (0x70994C, '@Vars@Maxspells', 'integer'),
     (0x7080C8, '@Vars@ExaltationHealedamount', 'integer'),
 )
+# The building count `@City@refreshreplacedbuildings` loops to, `@Vars@Maxbuildings` (slot
+# $709518, `F938.evidence.md`, NB).
+CITY_GLOBALS = (
+    (0x709518, '@Vars@Maxbuildings', 'integer'),
+)
+# `@Vars@BuildingTable` (slot $70A1C4), `array[1..100]` of $128-byte records, of which
+# `@City@refreshreplacedbuildings` reads the dword `Replaces` (+$108) (`F938.evidence.md`, BT).
+# Stated as the list of each member over b = 1..100, `@Vars@BuildingTable.<member>`.
+BUILDING_TABLE = (0x70A1C4, '@Vars@BuildingTable', 100, 0x128, (('Replaces', 0x108),))
 # `@Vars@SpellTable` (slot $708164), `array[0..400]` of $B8-byte records (`SpellScaled`'s bound and
 # stride, `F273.1d.reconstruction.md`; the offsets of `SpellTableT`, `Typedec.pas`:449,
 # `F264.1.evidence.md`, *`SpellTableT` layout*): the members `@Spells@SpellEffect` reads, the dword
@@ -291,7 +302,8 @@ def loaded_vars(m, data):
         raise SystemExit('the level-bonus tables are not of one TD32 type')
     for name in bonus:
         out[name] = read_var(m, data, name, LEVEL_BONUS_COUNT)
-    for slot, name, kind in RECALCULATION_GLOBALS + ATTACK_GLOBALS + SPELL_EFFECT_GLOBALS:
+    for slot, name, kind in (RECALCULATION_GLOBALS + ATTACK_GLOBALS
+                            + SPELL_EFFECT_GLOBALS + CITY_GLOBALS):
         if name not in data:
             raise SystemExit(f'no TD32 data symbol {name}')
         a, tix = data[name]
@@ -327,6 +339,12 @@ def loaded_vars(m, data):
                 v = m.i32(at)
             values.append(v)
         out[f'{name}.{field}'] = values
+    slot, name, count, stride, members = BUILDING_TABLE
+    if name not in data or m.u32(slot) != data[name][0]:
+        raise SystemExit(f'slot {slot:#x} does not hold the address of {name}')
+    for field, member in members:
+        out[f'{name}.{field}'] = [m.i32(data[name][0] + b * stride - stride + member)
+                                  for b in range(1, count + 1)]
     return out
 
 
