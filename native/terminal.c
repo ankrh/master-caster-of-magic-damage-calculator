@@ -164,7 +164,8 @@ static SolveStatus strike_read(const FrontierPhase *p,const int64_t *target,int 
     :strike_totals(p,hp,target,figures,repeats,&read->totals);
 }
 // Fear's failed rolls when `rolled` of the target's figures roll, in kernel.fear_pmf: a strike
-// of `figures` figures strikes with max(figures - failed, 0) after `failed` failures.
+// of `figures` figures strikes with max(figures - failed, 0) after `failed` failures
+// (Cur_Figures - Feared_Figures, 131:0x9972A; BU_ProcessAttack strikes none below 1, 0x99A89).
 static SolveStatus fear_draws(const FrontierFear *fear,int rolled){
   if(rolled<0)return SOLVE_INVALID_DESCRIPTOR;
   SolveStatus status=buffer_fit(kernel.fear_pmf,(int64_t)rolled+1);

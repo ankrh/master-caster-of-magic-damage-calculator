@@ -15,7 +15,8 @@ __attribute__((export_name("native_cell_result_ptr")))
 int32_t native_cell_result_ptr(void){return (int32_t)(uintptr_t)&native_cell;}
 
 // Random(faces)'s faces as numerators over its RANDOM_WORDS equiprobable words
-// (native/engine_constants.h): face f has (RANDOM_WORDS-f)/faces+1.
+// (the word mod faces, plus 1, 0x10022..0x10029; native/engine_constants.h): face f has
+// (RANDOM_WORDS-f)/faces+1.
 // The words of Random(D10_SIDES)'s faces at least `threshold`, or above it when `greater`.
 static int random10_words(int threshold,int greater){
   int count=0;
@@ -110,8 +111,8 @@ enum { FEAR_STRIKE=0, FEAR_COUNTER=1 };
 // Whether native_plan is the last pair's admitted plan.
 static int32_t native_plan_admitted;
 
-// Gaze kill loops: Stoning (1) for the Stoning and multiple gazes, Death (2) for the multiple and
-// Death gazes.
+// Gaze kill loops: Stoning (1) for the Stoning and multiple gazes (131:0x99D73..0x99D7F), Death (2)
+// for the multiple and Death gazes (131:0x99E11..0x99E1D).
 static int gaze_kill_loops(int type){
   return (type==RAT_STONING_GAZE||type==RAT_MULTIPLE_GAZE?1:0)
     |(type==RAT_MULTIPLE_GAZE||type==RAT_DEATH_GAZE?2:0);

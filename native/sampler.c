@@ -167,7 +167,8 @@ INLINE void heal(Side *s,i64 amount) {
   }
   i64 top=surplus<0?-surplus:surplus,extra=0;
 #if BUILD == MOM131
-  // Includes the native positive-remainder Extra_Hits bug, with nonwrapping HP fields. Hits moves
+  // Includes Battle_Unit_Heal's (131:0x7FCC2..0x7FF3D) native positive-remainder Extra_Hits bug,
+  // with nonwrapping HP fields. Hits moves
   // with Extra_Hits.
   extra=top/s->maximum;
 #elif BUILD == CP160

@@ -105,8 +105,8 @@ static int64_t closing_hp(int side,const int64_t *w){
     -w[ROW_Totaldamage],"TotalHpLeft: the difference overflows.");
 }
 
-// Side `side`'s HP at the start of the attack: `TotalHpLeft` of the click's seed record, floored at
-// zero.
+// Side `side`'s HP at the start of the attack: `TotalHpLeft` ($00595354..$005953D8) of the click's
+// seed record, floored at zero.
 static SolveStatus click_start_hp(int side,int64_t *hp){
   int64_t w[SIDE_WORDS];
   for(int k=0;k<SIDE_WORDS;k++)w[k]=click_plan.seed[side][k];
@@ -290,7 +290,8 @@ static SolveStatus damage_part_loss(int side,const int64_t *w0,const CallOutcome
     sum_add(&sum,p_live*(double)(start-hp));
     sum_add(&sum,m_live);
     sum_add(&sum,(p_alive-p_live)*(double)start);
-    // A deal that kills sets `dead`, and may set `undeaded` and `irrecoverable`, leaving
+    // A deal that kills (`Dealdamage`, $005B44AC..$005B4548) sets `dead`, and may set `undeaded`
+    // and `irrecoverable`, leaving
     // `Totaldamage` at least the threshold `dies` measures. Where the closing recalculation's HP
     // before damage on each such record is at most the threshold, every such deal leaves no HP.
     const int64_t full=dies+total;
