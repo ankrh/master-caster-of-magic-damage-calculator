@@ -28,12 +28,15 @@ const ENGINE_NO_ROUTINES = (() => {
   const none = what => () => {
     throw new Error(`Engine dispatch: a version that executes nothing has no ${what}.`);
   };
-  const createContext = (stateA, stateB, globals) => ({ supported: false, globals,
+  const contextFromFacts = (factsA, factsB, globals) => ({ supported: false, globals,
     unsupported: [`${globals.version} is not ported yet`] });
+  const createContext = (stateA, stateB, globals) => contextFromFacts({}, {}, globals);
   const prepareUnit = (state, side, context) => ({ supported: false, side, context,
     unsupported: context.unsupported, invalid: [] });
   return Object.freeze({
     createContext,
+    contextFacts: () => ({}),
+    contextFromFacts,
     prepareUnit,
     prepareCards: (stateA, stateB, globals) => {
       const context = createContext(stateA, stateB, globals);
@@ -62,7 +65,10 @@ const ENGINE_NO_ROUTINES = (() => {
 })();
 
 // The routines of each engine, under the names the page calls them by:
-// - createContext(stateA, stateB, globals): the fixed settings both cards are prepared under;
+// - createContext(stateA, stateB, globals): the fixed settings both cards are prepared under,
+//   contextFromFacts(factsA, factsB, globals) of each card's contextFacts(state, side, version):
+//   what the fixed settings read of that card, as JSON, so that the matrix decides them per pair
+//   of rows from each row's facts alone;
 // - prepareUnit(state, side, context, options): one card's unit, prepared, or why not
 //   (`supported`, `unsupported`, `invalid`); prepareCards(stateA, stateB, globals, options): both;
 // - preparedUnit(prepared): a prepared unit as a worker returns it to the page;
@@ -85,6 +91,8 @@ const ENGINE_NO_ROUTINES = (() => {
 const ENGINE_ROUTINES = Object.freeze({
   dos: Object.freeze({
     createContext: dosCreatePreparationContext,
+    contextFacts: state => dosContextFacts(state),
+    contextFromFacts: dosContextFromFacts,
     prepareUnit: dosPrepareUnit,
     prepareCards: portPrepareCards,
     preparedUnit: dosNativePreparedUnit,
@@ -110,6 +118,8 @@ const ENGINE_ROUTINES = Object.freeze({
   // judgements of the other controls are a version that executes nothing's.
   caster: Object.freeze({ ...ENGINE_NO_ROUTINES,
     createContext: casterCreatePreparationContext,
+    contextFacts: casterContextFacts,
+    contextFromFacts: casterContextFromFacts,
     prepareUnit: casterPrepareUnit,
     prepareCards: casterPrepareCards,
     preparedUnit: casterNativePreparedUnit,

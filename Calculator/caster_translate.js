@@ -1270,13 +1270,47 @@ function casterOrderedRequests(cardRequests, globals) {
   return [...cardRequests, ...marked, ...sideGlobals].sort((x, y) => x.index - y.index);
 }
 
-// The fixed settings both cards are prepared under: `supported` false, with the reasons, where a
-// global the version's table does not execute is set; the wizards the globals state
-// (`wizards`, casterStatedWizards); the events under way; whether the combat square is water; the
-// invalid matchup the fixed settings state (`invalid`, casterPreparedStats); the strategic
-// defender's player (`strategicDefender`, casterStrategicDefender); and the combat city
-// the globals state (`combatCity`, casterCombatCity).
+// The fixed settings both cards are prepared under, from the cards `stateA` and `stateB`
+// (casterContextFromFacts of each card's casterContextFacts).
 function casterCreatePreparationContext(stateA, stateB, globals) {
+  if (!globals || typeof globals.version !== 'string') {
+    throw new Error('Preparation: globals state no version.');
+  }
+  return casterContextFromFacts(casterContextFacts(stateA, 'a', globals.version),
+    casterContextFacts(stateB, 'b', globals.version), globals);
+}
+
+// What the fixed settings read of the card `state` on `side` (CLAUDE.md, *Architecture*: a fixed
+// setting a Ruling derives from both cards is decided before either preparation): whether its unit
+// sails (casterCardSails), whether it is a roster Poxbearers unit (casterPoxbearers), and the
+// value of each of its `otherCard` rows (casterOtherCardWizard). Cards with equal facts give the
+// other card the same context.
+function casterContextFacts(state, side, version) {
+  if (!state || !state.abilities || typeof state.abilities !== 'object'
+      || !state.identity || typeof state.identity !== 'object') {
+    throw new Error(`Preparation: side ${side}'s card states no abilities or no identity.`);
+  }
+  const otherCard = {};
+  for (const row of controlTable(version).panel.values()) {
+    if (!row.otherCard) continue;
+    if (!Object.hasOwn(state.abilities, row.key)) {
+      throw new Error(`Preparation: side ${side} states no ${row.label}.`);
+    }
+    otherCard[row.key] = state.abilities[row.key];
+  }
+  return { sails: casterCardSails(state, version),
+    poxbearers: casterRosterType(state) === CASTER_POXBEARERS_TYPE, otherCard };
+}
+
+// The fixed settings both cards are prepared under, from each card's facts `factsA` and `factsB`
+// (casterContextFacts): `supported` false, with the reasons, where a global the version's table
+// does not execute is set; the wizards the globals state (`wizards`, casterStatedWizards); what
+// each card's preparation reads of the other card's wizard (`otherCard`); the events under way;
+// whether the combat square is water; the invalid matchup the fixed settings state (`invalid`,
+// casterPreparedStats); the strategic defender's player (`strategicDefender`,
+// casterStrategicDefender); and the combat city the globals state (`combatCity`,
+// casterCombatCity).
+function casterContextFromFacts(factsA, factsB, globals) {
   if (!globals || typeof globals.version !== 'string') {
     throw new Error('Preparation: globals state no version.');
   }
@@ -1315,7 +1349,7 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
   // water tile is an invalid matchup whose reason names the city settings (CLAUDE.md, *Rulings*:
   // the Warlord terrain Ruling): both cards are prepared under them, and only the matchup is
   // refused (user, 2026-11-23; casterPreparedStats, casterNativeMatrixCells).
-  const sails = casterCardSails(stateA, version) || casterCardSails(stateB, version);
+  const sails = factsA.sails || factsB.sails;
   const terrain = casterWarlordTerrain(controlTable(version).globals.has('combatTerrain')
     ? globals : null);
   let water = !city && sails;
@@ -1333,29 +1367,29 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
   }
   return { supported: true, globals, globalsUnsupported: reasons, invalid,
     wizards: casterStatedWizards(version, globals),
-    otherCard: { a: casterOtherCardWizard(stateB, version, 'b'),
-      b: casterOtherCardWizard(stateA, version, 'a') },
+    otherCard: { a: casterOtherCardWizard(factsB, version, 'b'),
+      b: casterOtherCardWizard(factsA, version, 'a') },
     events: { bad_moon: event('badMoon'), good_moon: event('goodMoon'),
       nature_conjunction: event('natureConjunction'),
       chaos_conjunction: event('chaosConjunction') },
     water, terrain,
     nodeAura: casterNodeAura(globals), options: casterGameOptions(version, globals),
-    poxbearers: casterPoxbearers(stateA, stateB, globals),
+    poxbearers: casterPoxbearers(factsA, factsB, globals),
     strategicDefender: casterStrategicDefender(globals),
     combatCity: casterCombatCity(city ? globals : null) };
 }
 
-// What the card `state` on `side` states of its wizard that the other card's preparation also
-// reads, as a fixed setting decided before either preparation (CLAUDE.md, *Rulings*: in Warlord a
-// script's read of the other card's wizard): each marked `otherCard` retort row on the card's
-// side's player, as CasterPreparation's `retorts`, and its `otherCard` Home race, 0 where the
-// version has no such row.
-function casterOtherCardWizard(state, version, side) {
+// What the card on `side`, of facts `facts` (casterContextFacts), states of its wizard that the
+// other card's preparation also reads, as a fixed setting decided before either preparation
+// (CLAUDE.md, *Rulings*: in Warlord a script's read of the other card's wizard): each marked
+// `otherCard` retort row on the card's side's player, as CasterPreparation's `retorts`, and its
+// `otherCard` Home race, 0 where the version has no such row.
+function casterOtherCardWizard(facts, version, side) {
   const retorts = new Array(CASTER_PLAYERS * 18).fill(0);
   let homeRace = 0;
   for (const row of controlTable(version).panel.values()) {
     if (!row.otherCard) continue;
-    const value = state.abilities[row.key];
+    const value = facts.otherCard[row.key];
     if (row.kind === 'retort') {
       if (typeof value !== 'boolean') {
         throw new Error(`Preparation: side ${side} ${row.label} is ${JSON.stringify(value)}, `
@@ -1384,7 +1418,7 @@ const CASTER_POXBEARERS_TYPE = 358;
 // The unit type of the card `state`'s roster unit, its template's; 0 for a custom card, which no
 // version porting the off-card Poxbearers control prepares (CASTER_SUPPORT_TABLES).
 function casterRosterType(state) {
-  const id = state && state.identity && state.identity.templateId;
+  const id = state.identity.templateId;
   return Number.isInteger(id) ? id : 0;
 }
 
@@ -1393,10 +1427,10 @@ function casterRosterType(state) {
 // globals): by player, whether that card's side has a Poxbearers unit (type 358) in the combat
 // that the preparation's records do not hold. Card A's side has one where the globals' off-card
 // Poxbearers control is marked, and in card B's preparation also where card A's unit is
-// Poxbearers; card B's side has one in card A's preparation where card B's unit is Poxbearers. A
-// card's own unit is its preparation's, whose own recalculation and count make its side's slot.
-// None where the version does not port the control.
-function casterPoxbearers(stateA, stateB, globals) {
+// Poxbearers; card B's side has one in card A's preparation where card B's unit is Poxbearers
+// (each card's facts, casterContextFacts). A card's own unit is its preparation's, whose own
+// recalculation and count make its side's slot. None where the version does not port the control.
+function casterPoxbearers(factsA, factsB, globals) {
   const row = controlTable(globals.version).globals.get('poxHost');
   if (!row || row.kind !== 'global') return { a: [0, 0], b: [0, 0] };
   if (typeof globals.poxHost !== 'boolean') {
@@ -1404,8 +1438,8 @@ function casterPoxbearers(stateA, stateB, globals) {
       + 'boolean.');
   }
   const offCard = globals.poxHost ? 1 : 0;
-  const bears = state => (casterRosterType(state) === CASTER_POXBEARERS_TYPE ? 1 : 0);
-  return { a: [offCard, bears(stateB)], b: [offCard || bears(stateA), 0] };
+  return { a: [offCard, factsB.poxbearers ? 1 : 0],
+    b: [offCard || (factsA.poxbearers ? 1 : 0), 0] };
 }
 
 // MASTER.CAS's `LTGrassland`, the first land type that is not water.
@@ -1562,8 +1596,8 @@ function casterCombatCity(globals) {
 // custom card's its Sailing control, its section's `Sailing` key (CASTER_CUSTOM_ABILITY_KEYS).
 function casterCardSails(state, version) {
   const { unitTypes } = casterVersionData(version);
-  const id = state && state.identity && state.identity.templateId;
-  if (!Number.isInteger(id)) return !!(state && state.abilities && state.abilities.sailing === true);
+  const id = state.identity.templateId;
+  if (!Number.isInteger(id)) return state.abilities.sailing === true;
   return !!(unitTypes[id] && unitTypes[id].fields.Sailing);
 }
 

@@ -403,15 +403,22 @@ for (const version of portedVersions()) {
       await page.evaluate(() => { window.preparationCalls.length = 0; });
       await page.click(`#${mode}MatrixBtn`);
       await page.waitForSelector('#matrixTableWrap table');
+      // A row is prepared once under each class of the other side's rows, the distinct facts the
+      // fixed settings read of them (`matrixContexts`).
       const counts = await page.evaluate(() => {
         const messages = window.preparationCalls;
         const items = messages.flatMap(message => message.items);
-        return { contexts: new Set(messages.map(message => message.context)).size,
-          calls: items.length,
-          distinct: new Set(items.map(item => item.side + ':' + JSON.stringify(item.state))).size };
+        const version = document.getElementById('gameVersion').value;
+        const classes = side => new Set(predefinedMatrixUnitRows(side, matrixEnchantmentRows(side))
+          .map(row => JSON.stringify(engineRoutines(version).contextFacts(row.state, side,
+            version)))).size;
+        return { contexts: new Set(messages.map(message => message.contexts)).size,
+          calls: items.length, classes: { a: classes('a'), b: classes('b') },
+          distinct: new Set(items.map(item => item.side + ':' + item.context + ':'
+            + JSON.stringify(item.state))).size };
       });
       expect(counts.contexts).toBe(1);
-      expect(counts.calls).toBe(2 * MATRIX_ROSTER_LIMIT);
+      expect(counts.calls).toBe(MATRIX_ROSTER_LIMIT * (counts.classes.a + counts.classes.b));
       expect(counts.distinct).toBe(counts.calls);
       await page.fill('#matrixAttackerNameFilter', 'no roster name matches this');
       await page.fill('#matrixDefenderNameFilter', 'no roster name matches this');
@@ -431,9 +438,11 @@ for (const version of portedVersions()) {
     const healingTransport = await page.evaluate(async () => {
       Object.defineProperty(navigator, 'hardwareConcurrency', { value: 1 });
       const version = document.getElementById('gameVersion').value;
-      // Wraiths carry Life Steal, whose healing the cells transport.
+      // Wraiths carry Life Steal, whose healing the cells transport. The Trireme's Sailing is a
+      // fact the fixed settings read of a card (`contextFacts`, `engines.js`), so in the Caster
+      // versions its pairs are prepared under another context than the others'.
       unitDatabases[version] = rosterRecordsForVersion(version)
-        .filter(u => ['Wraiths', 'High Men Spearmen'].includes(u.name));
+        .filter(u => ['Wraiths', 'High Men Spearmen', 'Trireme'].includes(u.name));
       for (const side of ['a', 'b']) populateUnitDropdown(side + 'Unit', unitDatabases[version]);
       const NativeWorker = Worker;
       const initializations = [];
@@ -477,11 +486,13 @@ for (const version of portedVersions()) {
         annotationsMatch &&= row.cells[index].refused === !!refusal;
         if (actual !== ratio) maxDifference = Math.max(maxDifference, Math.abs(actual - ratio));
       }
-      // The worker receives the packed input region and each row's support, not a prepared unit.
+      // The worker receives the packed input region and each preparation's support, not a
+      // prepared unit.
       const [initialization] = initializations;
-      const rows = [...initialization.attackers, ...initialization.defenders];
+      const rows = [...initialization.units.a, ...initialization.units.b];
       return { maxDifference, annotationsMatch, initializations: initializations.length, dispatchKeys,
         initializationKeys: Object.keys(initialization).sort().join(','),
+        contexts: initialization.contexts.flat().length,
         packedInput: initialization.input.bytes instanceof ArrayBuffer
           && rows.some(row => row.supported),
         supportOnly: rows.every(row => row.supported
@@ -489,7 +500,8 @@ for (const version of portedVersions()) {
           : Object.keys(row).join(',') === 'supported,unsupported,invalid') };
     });
     expect(healingTransport.initializations).toBe(1);
-    expect(healingTransport.initializationKeys).toBe('attackers,context,defenders,engine,id,input,opts,type');
+    expect(healingTransport.initializationKeys).toBe('contexts,engine,id,input,opts,rows,type,units');
+    expect(healingTransport.contexts).toBe(versionEngine(version) === 'caster' ? 4 : 1);
     expect(healingTransport.packedInput).toBe(true);
     expect(healingTransport.supportOnly).toBe(true);
     expect(healingTransport.annotationsMatch).toBe(true);
@@ -857,7 +869,8 @@ test('matrix cell batches retain identities out of order, discard late replies a
         }
         if (message.type === 'prepare') {
           const prepared = message.items.map(item =>
-            dosNativePreparedUnit(dosPrepareUnit(item.state, item.side, message.context)));
+            dosNativePreparedUnit(dosPrepareUnit(item.state, item.side,
+              message.contexts[item.context[0]][item.context[1]])));
           setTimeout(() => this.onmessage({data:{id:message.id, type:'prepared', prepared}}), 0);
           return;
         }

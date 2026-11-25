@@ -107,11 +107,11 @@ function renderMatrixNote(noteEl, isRangedMatrix) {
 // console once.
 function renderMatrixErrors(cache) {
   const status = matrixStatusElement();
-  const failures = [...cache.rows.map(row => row.info), ...cache.defenders]
-    .filter(row => row.preparation && row.preparation.failed);
   const cellErrors = cache.rows.reduce((sum, row) => sum
     + row.cells.filter(cell => cell.error && !cell.rowError).length, 0);
-  const lines = failures.map(row => matrixRowFailureText(row));
+  const lines = [...new Set([...cache.rows.map(row => row.info), ...cache.defenders]
+    .flatMap(row => row.preparations.filter(preparation => preparation.failed)
+      .map(preparation => matrixRowFailureText(row, preparation))))];
   if (cellErrors) {
     lines.push(`${cellErrors} matchup${cellErrors === 1 ? '' : 's'} could not be calculated.`);
   }
@@ -135,10 +135,11 @@ function matrixStatusElement() {
   return status;
 }
 
-// A row whose preparation halted, in plain words: the unit, its side, the marked effects without
-// any one of which it prepares (`matrixPrepareItem`, `ui_matrix_worker.js`), and the error.
-function matrixRowFailureText(row) {
-  const { failed, culprits } = row.preparation;
+// A row's preparation `preparation` that halted, in plain words: the unit, its side, the marked
+// effects without any one of which it prepares (`matrixPrepareItem`, `ui_matrix_worker.js`), and
+// the error.
+function matrixRowFailureText(row, preparation) {
+  const { failed, culprits } = preparation;
   const side = row.state.prefix === 'b' ? 'defender' : 'attacker';
   const version = pageState.version;
   const labels = (culprits || []).map(uiKey => matrixControlLabel(row.state.prefix, uiKey, version));
@@ -529,35 +530,63 @@ function matrixWorkerRequest(worker, message, run) {
   });
 }
 
-// Prepares each distinct row once, spread over the workers, and gives every row its preparation
-// as the worker returns it (`matrixPrepareItem`, `ui_matrix_worker.js`): its packed NativeUnit,
-// the reasons the port does not prepare it, or the error its preparation halted on. `groups` are `[side, rows, marked]`, `marked` the uiKeys of the side's
-// matrix-marked controls.
-async function matrixPrepareRows(groups, context, workers, run, engine) {
+// The matrix's fixed settings by pair of rows (CLAUDE.md, *Architecture*: a fixed setting a
+// Ruling derives from both cards is decided before either preparation): each side's classes, the
+// distinct facts the fixed settings read of its rows (`contextFacts`, `engines.js`), with each
+// row's class as `row.contextClass`; and `contexts[a][b]`, the context of a pair of an attacker of
+// class `a` and a defender of class `b`.
+function matrixContexts(routines, version, globals, attackers, defenders) {
+  const classes = { a: [], b: [] };
+  for (const [side, rows] of [['a', attackers], ['b', defenders]]) {
+    const keys = new Map();
+    for (const row of rows) {
+      const facts = routines.contextFacts(row.state, side, version);
+      const key = JSON.stringify(facts);
+      if (!keys.has(key)) {
+        keys.set(key, classes[side].length);
+        classes[side].push(facts);
+      }
+      row.contextClass = keys.get(key);
+    }
+  }
+  return { classes, contexts: classes.a.map(a =>
+    classes.b.map(b => routines.contextFromFacts(a, b, globals))) };
+}
+
+// Prepares each distinct row once under each class of the other side (`matrixContexts`), since
+// its preparation reads the context of its pair, spread over the workers, and gives every row its
+// preparation under each class of the other side, by that class (`row.preparations`), as the
+// worker returns it (`matrixPrepareItem`, `ui_matrix_worker.js`): its packed NativeUnit, the
+// reasons the port does not prepare it, or the error its preparation halted on. `groups` are
+// `[side, rows, marked]`, `marked` the uiKeys of the side's matrix-marked controls.
+async function matrixPrepareRows(groups, { classes, contexts }, workers, run, engine) {
   const distinct = new Map();
   const jobs = [];
   for (const [side, rows, marked] of groups) for (const row of rows) {
-    const key = `${side}:${JSON.stringify(row.state)}`;
-    if (!distinct.has(key)) {
-      distinct.set(key, jobs.length);
-      jobs.push({ state:row.state, side, marked });
-    }
-    row.preparationIndex = distinct.get(key);
+    row.preparationJobs = classes[side === 'a' ? 'b' : 'a'].map((_, otherClass) => {
+      const key = `${side}:${otherClass}:${JSON.stringify(row.state)}`;
+      if (!distinct.has(key)) {
+        distinct.set(key, jobs.length);
+        jobs.push({ state:row.state, side, marked, context: side === 'a'
+          ? [row.contextClass, otherClass] : [otherClass, row.contextClass] });
+      }
+      return distinct.get(key);
+    });
   }
   const portions = workers.map((_, index) => jobs.slice(
     Math.floor(index * jobs.length / workers.length),
     Math.floor((index + 1) * jobs.length / workers.length)));
   const replies = await Promise.all(workers.map((worker, index) =>
-    matrixWorkerRequest(worker, {type:'prepare', context, items:portions[index], engine}, run)));
+    matrixWorkerRequest(worker, {type:'prepare', contexts, items:portions[index], engine}, run)));
   if (run.cancelled) throw run.cancelError;
   const prepared = replies.flatMap(reply => reply.prepared);
   if (prepared.length !== jobs.length) {
     throw new Error(`Matrix preparation returned ${prepared.length} units for ${jobs.length} `
-      + 'rows.');
+      + 'preparations.');
   }
   for (const [, rows] of groups) for (const row of rows) {
-    row.preparation = prepared[row.preparationIndex];
-    delete row.preparationIndex;
+    row.preparations = row.preparationJobs.map(job => prepared[job]);
+    delete row.preparationJobs;
   }
 }
 
@@ -680,28 +709,40 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   matrixActiveRun = run;
   const defenders = predefinedMatrixUnitRows('b', defenderEnchantments);
   const candidateAttackers = predefinedMatrixUnitRows('a', attackerEnchantments);
-  // Of a side's card, the context reads its City position alone (`createContext`, `engines.js`),
-  // which every row of the side takes from the matrix (`matrixRosterCardState`).
-  const position = prefix => ({ cityPosition: String(matrixSideSetting(prefix, 'cityPosition')) });
   const routines = engineRoutines(version);
-  const context = routines.createContext(position('a'), position('b'), globals);
+  let pairing;
   const workers = matrixWorkers(matrixWorkerCount(candidateAttackers.length * defenders.length));
   // The version's engine module, which the page compiled at startup (nativeEngineModule) and each
   // worker instantiates for its preparation and its cells; none for a version no module serves.
   let engine = null;
   let attackers, input;
+  // Each side's distinct preparations of its rows (`units`), and of each row the index there of
+  // its preparation under each class of the other side (`unitIndexes`).
+  const units = { a: [], b: [] };
+  const unitIndexes = new Map();
   try {
+    pairing = matrixContexts(routines, version, globals, candidateAttackers, defenders);
     if (nativeEngineServes(version)) engine = await nativeEngineModule(version);
     await matrixPrepareRows([['b', defenders, Object.keys(defenderEnchantments)],
-      ['a', candidateAttackers, Object.keys(attackerEnchantments)]], context, workers, run, engine);
-    // The ranged roster filter reads the prepared unit's own ranged attack.
-    attackers = candidateAttackers.filter(row => !isRangedMatrix
-      || !row.preparation.supported || routines.hasRangedAttack(row.preparation.unit));
-    // The input region every worker loads: the context and the rows' packed units.
-    const unit = row => row.preparation.supported ? row.preparation.unit : null;
+      ['a', candidateAttackers, Object.keys(attackerEnchantments)]], pairing, workers, run, engine);
+    // The ranged roster filter reads the prepared unit's own ranged attack, under any defender.
+    attackers = candidateAttackers.filter(row => !isRangedMatrix || row.preparations
+      .some(preparation => !preparation.supported || routines.hasRangedAttack(preparation.unit)));
+    for (const [side, rows] of [['a', attackers], ['b', defenders]]) {
+      const index = new Map();
+      for (const row of rows) {
+        unitIndexes.set(row, row.preparations.map(preparation => {
+          if (!index.has(preparation)) index.set(preparation, units[side].push(preparation) - 1);
+          return index.get(preparation);
+        }));
+      }
+    }
+    // The input region every worker loads: the preparations' packed units. Every pair's context
+    // has the support the globals give it.
+    const unit = preparation => preparation.supported ? preparation.unit : null;
     input = routines.clickSupported(version)
-      && [...attackers, ...defenders].some(row => row.preparation.supported)
-      ? routines.inputImage(context, attackers.map(unit), defenders.map(unit)) : null;
+      && [...units.a, ...units.b].some(preparation => preparation.supported)
+      ? routines.inputImage(pairing.contexts[0][0], units.a.map(unit), units.b.map(unit)) : null;
   } catch (error) {
     run.release();
     if (matrixActiveRun === run) {
@@ -711,14 +752,17 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     throw error;
   }
 
-  // A cell of a row whose preparation halted carries that row's error (`rowError`); `damage` is
-  // a computed cell's means and remaining HP (`ui_matrix_worker.js`).
-  const rowError = row => (row.preparation.failed ? matrixRowFailureText(row) : null);
+  // A cell of a row whose preparation for it halted carries that row's error (`rowError`);
+  // `damage` is a computed cell's means and remaining HP (`ui_matrix_worker.js`).
+  const rowError = (row, other) => {
+    const preparation = row.preparations[other.contextClass];
+    return preparation.failed ? matrixRowFailureText(row, preparation) : null;
+  };
   const rows = attackers.map((attackerInfo, attackerIndex) => ({
     attackerIndex,
     info: attackerInfo,
     cells: defenders.map((defenderInfo, defenderIndex) => {
-      const failure = rowError(attackerInfo) || rowError(defenderInfo);
+      const failure = rowError(attackerInfo, defenderInfo) || rowError(defenderInfo, attackerInfo);
       const error = failure && `Calculation error: ${failure}`;
       return {
         defenderIndex,
@@ -744,15 +788,19 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     globals,
   };
   if (onProgress) onProgress(0, attackers.length * defenders.length);
-  // Every worker gets the input region, the context and each row's support, and pulls from one
-  // work queue.
-  // A row whose preparation halted states no reasons: its cells carry its error (`rowError`).
-  const support = row => (row.preparation.supported ? { supported: true }
-    : row.preparation.failed ? { supported: false, unsupported: [], invalid: [] }
-      : { supported: false, unsupported: row.preparation.unsupported,
-        invalid: row.preparation.invalid });
-  const initialization = { context, input, attackers: attackers.map(support),
-    defenders: defenders.map(support) };
+  // Every worker gets the input region, each pair of classes' context, each preparation's support,
+  // each row's class and the index of its preparation under each class of the other side, and
+  // pulls from one work queue.
+  // A preparation that halted states no reasons: its cells carry its error (`rowError`).
+  const support = preparation => (preparation.supported ? { supported: true }
+    : preparation.failed ? { supported: false, unsupported: [], invalid: [] }
+      : { supported: false, unsupported: preparation.unsupported,
+        invalid: preparation.invalid });
+  const initialization = { contexts: pairing.contexts, input,
+    units: { a: units.a.map(support), b: units.b.map(support) },
+    rows: { a: attackers.map(row => ({ contextClass: row.contextClass,
+      units: unitIndexes.get(row) })),
+    b: defenders.map(row => ({ contextClass: row.contextClass, units: unitIndexes.get(row) })) } };
   // Each worker is initialized and then takes batches from one queue until it is empty. The run
   // completes when every cell has its result, without waiting for a worker whose initialization
   // has not answered by then; that request is dropped and its reply discarded.

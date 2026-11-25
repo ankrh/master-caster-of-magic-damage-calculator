@@ -26,10 +26,12 @@
 // `card` with `card` or `error`, `judge` with `judged` or `error`.
 //
 // `prepare` returns each prepared unit as its packed unit (`preparedUnit`), or its error
-// (`matrixPrepareItem`), and
-// `initialize` brings the matrix's input region as bytes (`inputImage`), the context the
-// rows were prepared under, which a refusal is explained with, and each row's support, with why
-// the port does not prepare a row (`unsupported` and `invalid`, `preparedUnit`).
+// (`matrixPrepareItem`), each under the context of its pair of context classes (`contexts`,
+// `matrixContexts`, `ui_matrix.js`), and
+// `initialize` brings the matrix's input region as bytes (`inputImage`), the contexts the
+// rows were prepared under, which a refusal is explained with, each preparation's support, with
+// why the port does not prepare it (`unsupported` and `invalid`, `preparedUnit`), and each row's
+// context class and the index of its preparation under each class of the other side.
 //
 // `card` computes the page's card (`card`) from the page state it carries,
 // prepared traced as the page prepares it (`pageStatePrepare`, `page_state.js`), and returns its
@@ -37,10 +39,11 @@
 // with no effect on this attack (`pageStateMatchupNoEffectJudgements`), given the no-effect marks
 // the page found (`marks`). `judge` runs one of those judgements of the card `cardId` names, the
 // last one this worker computed, and returns its mark or null.
-let matrixContext, matrixRows, opts, matrixWasm, nativeTransport;
+let matrixContexts, matrixUnits, matrixRows, opts, matrixWasm, nativeTransport;
 function matrixInitialize(message) {
-  matrixContext = message.context;
-  matrixRows = { a: message.attackers, b: message.defenders };
+  matrixContexts = message.contexts;
+  matrixUnits = message.units;
+  matrixRows = message.rows;
   opts = message.opts;
   nativeTransport = null;
   const engine = engineRoutines(opts.version);
@@ -49,11 +52,11 @@ function matrixInitialize(message) {
     matrixWasm = nativeEngineAdopt(opts.version, message.engine);
     if (message.input) nativeTransport = engine.matrixLoad(matrixWasm, message.input);
     for (const side of ['a', 'b']) {
-      const rows = matrixRows[side];
-      const pointers = nativeTransport ? nativeTransport.unitPointers[side] : rows.map(() => null);
-      if (pointers.length !== rows.length
-          || rows.some((row, i) => row.supported !== (pointers[i] !== null))) {
-        throw new Error('the packed units do not match the supported rows');
+      const units = matrixUnits[side];
+      const pointers = nativeTransport ? nativeTransport.unitPointers[side] : units.map(() => null);
+      if (pointers.length !== units.length
+          || units.some((unit, i) => unit.supported !== (pointers[i] !== null))) {
+        throw new Error('the packed units do not match the supported preparations');
       }
     }
     return { type: 'ready', deadlineMs:opts.exactTimeoutMs };
@@ -113,9 +116,12 @@ self.onmessage = function(e) {
     return;
   }
   if (type === 'prepare') {
-    const { context, items, engine } = e.data;
-    if (engine) nativeEngineAdopt(context.globals.version, engine);
-    const prepared = items.map(item => matrixPrepareItem(item, context));
+    const { contexts, items, engine } = e.data;
+    const context = ([a, b]) => contexts[a][b];
+    if (engine && items.length) {
+      nativeEngineAdopt(context(items[0].context).globals.version, engine);
+    }
+    const prepared = items.map(item => matrixPrepareItem(item, context(item.context)));
     self.postMessage({ id, type: 'prepared', prepared });
     return;
   }
@@ -195,16 +201,19 @@ self.onmessage = function(e) {
     return ratio(index, meanA, meanB, aRemHP, bRemHP);
   };
   // A cell with an unprepared row has its preparation's reasons, and a cell of a version whose
-  // click the module does not resolve is unsupported; the others are computed together.
+  // click the module does not resolve is unsupported; the others are computed together, those of
+  // each pair of context classes in one call. Each row's unit in a cell is its preparation under
+  // the other row's class.
   const ratios = new Array(count).fill(null);
-  const pairs = [];
-  const computed = [];
+  const groups = new Map();
   for (let index = 0; index < count; index++) {
     const cell = start + index;
-    const attackerIndex = Math.floor(cell / opts.totalDefenders);
-    const defenderIndex = cell % opts.totalDefenders - opts.defenderOffset;
-    const attacker = matrixRows.a[attackerIndex];
-    const defender = matrixRows.b[defenderIndex];
+    const attackerRow = matrixRows.a[Math.floor(cell / opts.totalDefenders)];
+    const defenderRow = matrixRows.b[cell % opts.totalDefenders - opts.defenderOffset];
+    const attackerUnit = attackerRow.units[defenderRow.contextClass];
+    const defenderUnit = defenderRow.units[attackerRow.contextClass];
+    const attacker = matrixUnits.a[attackerUnit];
+    const defender = matrixUnits.b[defenderUnit];
     try {
       if (!attacker.supported || !defender.supported) {
         const why = preparationReasons([attacker, defender]);
@@ -213,13 +222,19 @@ self.onmessage = function(e) {
       } else if (!engine.clickSupported(opts.version)) {
         reasons[index] = [ENGINE_CLICK_NOT_PORTED];
       } else {
-        pairs.push([attackerIndex, defenderIndex]);
-        computed.push(index);
+        const key = `${attackerRow.contextClass}:${defenderRow.contextClass}`;
+        if (!groups.has(key)) {
+          groups.set(key, { context: matrixContexts[attackerRow.contextClass][defenderRow
+            .contextClass], pairs: [], computed: [] });
+        }
+        const group = groups.get(key);
+        group.pairs.push([attackerUnit, defenderUnit]);
+        group.computed.push(index);
       }
     } catch (error) { fail(index, error.message); }
   }
-  if (pairs.length) {
-    nativeTransport.cells(pairs, matrixContext, { isRanged, exactTimeoutMs: opts.exactTimeoutMs })
+  for (const { context, pairs, computed } of groups.values()) {
+    nativeTransport.cells(pairs, context, { isRanged, exactTimeoutMs: opts.exactTimeoutMs })
       .forEach((cell, k) => {
         const index = computed[k];
         try { ratios[index] = nativeRatio(index, cell); }

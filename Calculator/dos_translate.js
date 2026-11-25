@@ -856,6 +856,17 @@ function dosOfferedControlLabel(place, key) {
 // DOS_NATIVE_PREPARATION); and NativeContext's (`click`, DOS_NATIVE_CONTEXT). A version with no
 // support table is unsupported whole.
 function dosCreatePreparationContext(stateA, stateB, globals) {
+  return dosContextFromFacts(dosContextFacts(stateA), dosContextFacts(stateB), globals);
+}
+
+// What the fixed settings read of the card `state`: its City position alone.
+function dosContextFacts(state) {
+  return { cityPosition: state.cityPosition };
+}
+
+// dosCreatePreparationContext of the cards whose facts (dosContextFacts) are `factsA` and
+// `factsB`.
+function dosContextFromFacts(factsA, factsB, globals) {
   if (!globals || typeof globals.version !== 'string') {
     throw new Error('Preparation: globals state no version.');
   }
@@ -917,7 +928,7 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
   const wallsWord = table.cityWalls[globals.cityWalls];
   const holders = dosHolderPlayers(version, globals, reasons);
   return { supported: true, globals: dosCopyPreparedValue(globals),
-    sides: { a: { cityPosition: stateA.cityPosition }, b: { cityPosition: stateB.cityPosition } },
+    sides: { a: { cityPosition: factsA.cityPosition }, b: { cityPosition: factsB.cityPosition } },
     globalsUnsupported: reasons, globalKeys,
     preparation: {
       // The city, inferred from the controls that state one (conventions above).
@@ -939,7 +950,7 @@ function dosCreatePreparationContext(stateA, stateB, globals) {
       node_type: node === null ? 0 : node,
     },
     click: { ranged_check: globals.rangedCheck, ranged_dist: globals.rangedDist,
-      city_position: [stateA.cityPosition, stateB.cityPosition] } };
+      city_position: [factsA.cityPosition, factsB.cityPosition] } };
 }
 
 // The Spell Ward globals in race order, Nature to Death: CoM 1's city enchantment

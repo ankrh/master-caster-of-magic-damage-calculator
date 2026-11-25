@@ -348,8 +348,8 @@ async function main() {
             }
             p.postMs += performance.now() - start;
             if (message.type === 'initialize') {
-              p.dimensions = [message.attackers.length, message.opts.totalDefenders];
-              p.totalCells = message.attackers.length * message.opts.totalDefenders;
+              p.dimensions = [message.rows.a.length, message.opts.totalDefenders];
+              p.totalCells = message.rows.a.length * message.opts.totalDefenders;
             }
           }
         }
@@ -407,17 +407,18 @@ async function main() {
         p.dialogVisible = document.getElementById('matrixModal').classList.contains('is-open');
         p.dimensions = [matrixCache.rows.length,matrixCache.defenders.length];
         // The cells whose attacker or defender the port did not prepare, which reach no native call.
-        const unpreparedA = matrixCache.rows.filter(row => !row.info.preparation.supported).length;
-        const unpreparedB = matrixCache.defenders.filter(d => !d.preparation.supported).length;
-        p.unpreparedCells = unpreparedA * p.dimensions[1] + (p.dimensions[0] - unpreparedA) * unpreparedB;
+        p.unpreparedCells = matrixCache.rows.reduce((sum, row) => sum + matrixCache.defenders
+          .filter(d => !row.info.preparations[d.contextClass].supported
+            || !d.preparations[row.info.contextClass].supported).length, 0);
         if (retainValues) p.cellResults=matrixCache.rows.flatMap(row=>row.cells.map(cell=>
           [cell.ratio,cell.unsupported,cell.note,cell.sampled]));
         p.slowResolution = p.slowResolution.map(e => ({...e, a:matrixCache.rows[Math.floor(e.cell / matrixCache.defenders.length)].info.label,b:matrixCache.defenders[e.cell % matrixCache.defenders.length].label}));
         p.hardwareConcurrency = navigator.hardwareConcurrency;
         p.workers = window.profileWorkers.length;
         if (nativeEngineOf(pageState.version) === 'dos') {
-          p.lifeStealRoster = matrixCache.defenders.filter(d => d.preparation.supported &&
-            (dosNativeUnitValue(d.preparation.unit, 'battle.attack_attributes') & ATT_LIFE_STEAL))
+          p.lifeStealRoster = matrixCache.defenders.filter(d => d.preparations.some(prepared =>
+            prepared.supported
+            && (dosNativeUnitValue(prepared.unit, 'battle.attack_attributes') & ATT_LIFE_STEAL)))
             .map(d => d.label);
         }
         if (retainCells) {
