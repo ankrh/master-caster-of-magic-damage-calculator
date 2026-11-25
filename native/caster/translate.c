@@ -438,6 +438,13 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   if(in->dice&&(!in->options[CAS_SGODSPLAYDICES-1]||in->summon))
     HALT("The preparation input states a dice flag no hash of combat entry stores.");
   g->dice=in->dice;
+  // The Poxbearers units of each side in the combat that the preparation's records do not hold
+  // (CLAUDE.md, *Rulings*: in Warlord Goblin Pox is a fixed setting), which `CombatInitialize`'s
+  // Goblin Pox statement and `CombatEndTurn.CAS`'s count read (native/caster/scripts_warlord.c).
+  for(int k=0;k<2;k++){
+    if(in->poxbearers[k]>1)HALT("The preparation input's Poxbearers statement is not a flag.");
+    g->poxbearers[k]=in->poxbearers[k];
+  }
   // A stated city on a water tile is an invalid matchup (CLAUDE.md, *Rulings*: the Warlord terrain
   // Ruling), under which both cards are still prepared (user, 2026-11-23): the matchup alone is
   // refused (casterPreparedStats, Calculator/caster_card.js).
@@ -459,6 +466,11 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
   g->chaos_rift_warp=0;
   if(in->dice)HALT("The preparation input states a dice flag, which no CoM2 control states.");
   g->dice=0;
+  for(int k=0;k<2;k++){
+    if(in->poxbearers[k])
+      HALT("The preparation input states a Poxbearers unit, which no CoM2 control states.");
+    g->poxbearers[k]=0;
+  }
   for(int r=0;r<in->request_count&&r<CASTER_REQUESTS;r++)
     if(in->requests[r].statement)
       HALT("The preparation input states a Warlord statement, which no CoM2 control states.");

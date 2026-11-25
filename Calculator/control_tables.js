@@ -2242,6 +2242,10 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     dice flag the option's hash stored on the unit (CLAUDE.md, *Rulings*: the hashed-outcomes
 //     Ruling; `EnterCombat.CAS!GODSARENOTGAMBLERS!-18 "DICE=%I(100*%F(TILESUM*U/100));"`), which
 //     `UnitCalcPre.CAS!GODNOTPLAYDICE!`'s block reads;
+//   - global, the globals frame's off-card Poxbearers unit on card A's side, which with either
+//     card's Poxbearers unit states the Goblin Pox slots, a fixed setting (CLAUDE.md, *Rulings*: in
+//     Warlord Goblin Pox is a fixed setting; casterPoxbearers, caster_translate.js), which
+//     `UnitCalcPre.CAS!NOPLAGUE!`'s block reads;
 //   - what `CreateUnit.CAS` reads of the owning wizard: Tattoo Magic (347), Rocketry (390),
 //     Archmage's Tutition (333), Military Drilling (389), Heat Power Engine (385), Temporal
 //     Engineering (`STMagitekAntiGravityDrive`, 397), Armorclad (391) and Magitek Science
@@ -2266,6 +2270,7 @@ const WARLORD_PORTED = Object.freeze({
   uphillBattle: { kind: 'global', option: 35 },
   godsPlayDicesOption: { kind: 'global', option: 36 },
   godsPlayDicesFlag: { kind: 'dice' },
+  poxHost: { kind: 'global' },
   innerPower: { kind: 'wizardGlobal', index: 33 },
   specialist: { kind: 'retort', index: 3 },
   tactician: { kind: 'retort', index: 6, otherCard: true },

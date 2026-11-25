@@ -131,7 +131,12 @@
 //     the overland stages (CLAUDE.md, *Rulings*; native/caster/prepare.c);
 //   - in Warlord Gods Play Dices' hash at combat entry stores no dice flag on the other card's
 //     dead slot, a record no read of the preparation reaches (enter_combat_dice,
-//     native/caster/scripts_warlord.c).
+//     native/caster/scripts_warlord.c);
+//   - in Warlord the Poxbearers units in the combat that a preparation's records do not hold, the
+//     other card's unit and the globals' off-card unit, are stated by their sides (casterPoxbearers):
+//     each sets its side's Goblin Pox slot from combat entry and is counted by `CombatEndTurn.CAS`
+//     (CLAUDE.md, *Rulings*: in Warlord Goblin Pox is a fixed setting), and no other read of the
+//     preparation visits it.
 'use strict';
 
 // The panel kinds whose marked control states engine state the translation makes rather than
@@ -712,6 +717,7 @@ function casterTranslateCard(state, version, side) {
     options: new Array(100).fill(0), home_race: homeRace, other_home_race: 0,
     square_kind: squareKind,
     summon_square_kind: summonSquareKind, ...casterWarlordTerrain(null), dice,
+    poxbearers: [0, 0],
   }, requests, refusals };
 }
 
@@ -1313,6 +1319,7 @@ function casterCreatePreparationContext(stateA, stateB, globals) {
       chaos_conjunction: event('chaosConjunction') },
     water, terrain,
     nodeAura: casterNodeAura(globals), options: casterGameOptions(version, globals),
+    poxbearers: casterPoxbearers(stateA, stateB, globals),
     strategicDefender: casterStrategicDefender(globals),
     combatCity: casterCombatCity(city ? globals : null) };
 }
@@ -1347,6 +1354,37 @@ function casterOtherCardWizard(state, version, side) {
     }
   }
   return { retorts, home_race: homeRace };
+}
+
+// The unit type `UnitCalc.CAS` and `CombatEndTurn.CAS` test for a Poxbearers unit
+// (`CombatEndTurn.CAS~"IF (GETSTAT(U,STypeID,1)=358) THEN {"`).
+const CASTER_POXBEARERS_TYPE = 358;
+
+// The unit type of the card `state`'s roster unit, its template's; 0 for a custom card, which no
+// version porting the off-card Poxbearers control prepares (CASTER_SUPPORT_TABLES).
+function casterRosterType(state) {
+  const id = state && state.identity && state.identity.templateId;
+  return Number.isInteger(id) ? id : 0;
+}
+
+// CasterPreparation's `poxbearers` of each card's preparation, by side (CLAUDE.md, *Rulings*: in
+// Warlord Goblin Pox is a fixed setting, decided before either preparation from both cards and the
+// globals): by player, whether that card's side has a Poxbearers unit (type 358) in the combat
+// that the preparation's records do not hold. Card A's side has one where the globals' off-card
+// Poxbearers control is marked, and in card B's preparation also where card A's unit is
+// Poxbearers; card B's side has one in card A's preparation where card B's unit is Poxbearers. A
+// card's own unit is its preparation's, whose own recalculation and count make its side's slot.
+// None where the version does not port the control.
+function casterPoxbearers(stateA, stateB, globals) {
+  const row = controlTable(globals.version).globals.get('poxHost');
+  if (!row || row.kind !== 'global') return { a: [0, 0], b: [0, 0] };
+  if (typeof globals.poxHost !== 'boolean') {
+    throw new Error(`Preparation: global poxHost is ${JSON.stringify(globals.poxHost)}, not a `
+      + 'boolean.');
+  }
+  const offCard = globals.poxHost ? 1 : 0;
+  const bears = state => (casterRosterType(state) === CASTER_POXBEARERS_TYPE ? 1 : 0);
+  return { a: [offCard, bears(stateB)], b: [offCard || bears(stateA), 0] };
 }
 
 // MASTER.CAS's `LTGrassland`, the first land type that is not water.
@@ -1583,6 +1621,7 @@ function casterPreparationInput(state, side, context) {
       ...context.events, water: context.water,
       ...context.terrain,
       node_aura: context.nodeAura, options: context.options,
+      poxbearers: context.poxbearers[side],
       strategic_defender: context.strategicDefender, ...context.combatCity,
       city_position: context.combatCity.combat_city ? card.source.city_position : 0,
       ...casterRequestSource(requests) } };

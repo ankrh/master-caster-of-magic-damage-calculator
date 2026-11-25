@@ -110,6 +110,11 @@
 //   - in Warlord the globals' Gods Play Dices is `GD.options[36]`, and the card's dice control its
 //     unit's outcome of the option's hash at combat entry (the oracle's "hashes" `dice`; the
 //     hashed-outcomes Ruling), every other unit's none (`DICE_VALUES`);
+//   - in Warlord the globals' off-card Poxbearers is a live Poxbearers unit (type 358) of player 0,
+//     and the other card's unit, where it is a roster Poxbearers, one of the other card's player,
+//     each after the spec's units on the combat tile (the Goblin Pox Ruling). The game then runs
+//     every routine on them, not only Goblin Pox's store and count: where another read of the card's
+//     unit visits them (a Goblin Warboss's count of its side's Goblins), the two disagree;
 //   - the globals' Node aura is `NodeAuraOn` on the combat tile (the oracle's "node_auras"), 1
 //     Nature, 2 Sorcery, 3 Chaos (user, 2026-11-04: every participant reads the combat tile's);
 //   - a marked request is a cast of its row's spell, in the request list's order: its stage is
@@ -218,6 +223,8 @@ const WARLORD_SUMMONED_SCRIPTS = { ...WARLORD_PORTED_SCRIPTS,
 // value of the card's Gods Play Dices dice control: the least whose tests store that flag
 // (`EnterCombat.CAS!GODSARENOTGAMBLERS!-17 "IF (DICE>89) THEN {"` onward), 31 none.
 const DICE_VALUES = { none: 31, dice1: 11, dice2: 0, dice3: 70, dice4: 90 };
+// The Poxbearers unit type (`CombatEndTurn.CAS~"IF (GETSTAT(U,STypeID,1)=358) THEN {"`).
+const POXBEARERS = 358;
 let VERSION = COM2;
 const ORACLE = path.join(__dirname, 'caster_preparation_oracle.py');
 const PLAYER = { a: 0, b: 1 };
@@ -729,6 +736,13 @@ function specOf(state, side) {
     units = side === 'a' ? [mine.unit] : [dead(0), mine.unit];
     target = units.length - 1;
   }
+  // In Warlord the Poxbearers units in the combat beside the card's own (`POXBEARERS`): the other
+  // card's, and the globals' off-card one on card a's side, each a live unit after the spec's.
+  if (VERSION === WARLORD) {
+    const bearer = owner => ({ type: POXBEARERS, owner, ...TILE });
+    if (g.poxHost) units.push(bearer(PLAYER.a));
+    if (!theirs.skip && theirs.unit.type === POXBEARERS) units.push(bearer(PLAYER[otherSide]));
+  }
   const req = requestsOf(state, side, target, 0);
   if (req.skip) return req;
   const { entries, ruledOut } = staged(req.requests, mine, target, summonTarget,
@@ -829,7 +843,12 @@ function specOf(state, side) {
     // card's Combat square at every recalculation: every square of the map but the two fixed ones
     // holds it. An Earth Elemental's summon square, which its block reads, is the same square: a
     // card that states another kind for it is skipped.
-    const placed = mine.summon.spell || entries.some(r => r.request.kind === 'return');
+    // A live unit of the card's side beside its own (a Poxbearers unit) can take its starting
+    // square: the card's unit is then stood on its starting square, and every square holds its
+    // Combat square, as for a placed unit.
+    const beside = !mine.summon.spell
+      && units.some((u, k) => k !== target && !u.record && u.owner === PLAYER[side]);
+    const placed = mine.summon.spell || beside || entries.some(r => r.request.kind === 'return');
     const squares = placed ? battlefieldSquares() : STARTING_SQUARES;
     if (mine.summon.spell === EARTH_ELEMENTAL_SUMMON
         && state[side].abilities.earthElementalSquare !== state[side].abilities.combatSquare) {
@@ -837,10 +856,10 @@ function specOf(state, side) {
     }
     combat.terrain = { ...Object.fromEntries(squares.map(sq => [sq, kind])),
       '1,11': fixed, '1,12': fixed };
-    const square = spec.city && !mine.summon.spell
-      ? cityPositionSquare(state[side].cityPosition, PLAYER[side] === defender ? 0 : 1,
-        g.cityWalls !== 'none')
-      : null;
+    const start = PLAYER[side] === defender ? 0 : 1;
+    const square = (spec.city && !mine.summon.spell
+      ? cityPositionSquare(state[side].cityPosition, start, g.cityWalls !== 'none')
+      : null) || (beside ? STARTING_SQUARES[start].split(',').map(Number) : null);
     if (square) {
       units[target] = { ...units[target], square };
       combat.terrain[square.join(',')] = kind;

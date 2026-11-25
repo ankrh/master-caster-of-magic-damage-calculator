@@ -1105,6 +1105,24 @@ definePresets({
     b: { def:4, toBlkMod:70, res:5, hp:10, identity: { baseRace: 'Goblin' } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 5.000 },
   },
+  goblinPoxFromDefenderPoxbearersWarlord: {
+    summary: 'The defending Goblin Poxbearers\' Goblin Pox takes the Barbarian Bowmen\'s missiles from 3 to 0.',
+    desc: 'Warlord Goblin Pox from card B\'s Goblin Poxbearers, a fixed setting (CLAUDE.md, *Rulings*: in Warlord Goblin Pox is a fixed setting): card B\'s side\'s slot is set from combat entry to the click, and the attacker reads either slot (`UnitCalcPre.CAS!NOPLAGUE!+2 "IF (HASCOMBATGLOBAL(W,CGGoblinPox,1)=0)"`). The non-Goblin Barbarian Bowmen lose 3 ranged, 3 to 0, so the ranged click deals nothing, and a ranged click draws no counterattack: zero damage to both sides. Without the Poxbearers\' slot, 6 figures fire 3 missiles each at its Defense 1.',
+    version: V_WARLORD,
+    aUnitName: 'Barbarian Bowmen',
+    bUnitName: 'Goblin Poxbearers',
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  goblinPoxOffCardRosterRangedWarlord: {
+    desc: 'Warlord Goblin Pox from the globals\' off-card Poxbearers on card A\'s side, a fixed setting (CLAUDE.md, *Rulings*): the Barbarian Bowmen lose 3 ranged, 3 to 0, so the ranged click deals nothing and draws no counterattack: zero damage to both sides. The roster counterpart of goblinPoxNonGoblinRangedWarlord.',
+    version: V_WARLORD,
+    poxHost: true,
+    aUnitName: 'Barbarian Bowmen',
+    bUnitName: 'Barbarian Spearmen',
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
 
   // --- Great Unbinding (Warlord Sorcery global: −20% To Hit / −20% To Defend / −2 Resistance on opponent Fantastic, Undead, Revenant, Vampirism and Chaos Channels units; a Spirit Linked unit is exempt) ---
   greatUnbindingToHitWarlord: {

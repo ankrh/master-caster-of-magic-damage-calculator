@@ -133,6 +133,11 @@ static void CombatInitialize(CasterEngineState *g){
   PUT(&g->Vars,CombatNode,NodeAuraType(g,g->Vars.CombatPlane,g->Vars.CombatX,g->Vars.CombatY),
     CAUSE_COMBAT_SETUP,0x00594F8B);
   InitIncombatStatus(g);                                        // $00594F8D
+#if BUILD == WARLORD
+  // The Goblin Pox slots of the Poxbearers units the records do not hold, set from combat entry
+  // (CLAUDE.md, *Rulings*: in Warlord Goblin Pox is a fixed setting; goblin_pox_stated).
+  goblin_pox_stated(g);
+#endif
   RecalculateUnits(g,1,-1,-1,-1);                               // $00594F9C
   // `Initcombatskill(Defender)` and `(Attacker)` ($00594FA8, $00594FB4, R16) store each wizard's
   // `Combatskill` from the `EconomySkillScript`: not made, since only the casting of a spell reads

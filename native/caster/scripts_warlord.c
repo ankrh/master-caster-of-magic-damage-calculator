@@ -3461,6 +3461,26 @@ NONEUTRALREAPPLY:
 #define CG_HELD(w,e,i) script_gt(script_HASCOMBATGLOBAL(g,ARG(w),(e),(i)),N(0))
 #define CG_NONE(w,e,i) script_eq(script_HASCOMBATGLOBAL(g,ARG(w),(e),(i)),N(0))
 
+// The Goblin Pox slots of the sides with a Poxbearers unit in the combat that the preparation's
+// records do not hold (the translation's `poxbearers`): the other card's unit, or the off-card unit
+// the globals state on card A's side (CLAUDE.md, *Rulings*: in Warlord Goblin Pox is a fixed
+// setting, set from combat entry to the click). Each is the side's own slot, the one such a unit's
+// recalculation sets in combat (`UnitCalc.CAS!NOTCOUNTGOBLIN!+14 "SETCOMBATGLOBAL( W,CGGoblinPox,1,1 );"`),
+// `CD.CombatEnchantments[k, CGGoblinPox]` with k 1 for the defender and 2 for the attacker
+// (SETCOMBATGLOBAL's (w, 1), $0058C586..$0058C5CE). `CombatInitialize` states them after its
+// clear of the combat enchantments and before its recalculation (native/caster/combat_start.c).
+static void goblin_pox_stated(CasterEngineState *g){
+  for(int64_t p=0;p<2;p++){
+    if(!g->poxbearers[p])continue;
+    int64_t k;
+    if(g->Vars.Defender==p)k=1;
+    else if(g->Vars.Attacker==p)k=2;
+    else HALT("goblin_pox_stated: a card's side is neither the attacker nor the defender.");
+    PUT_STATED_AT(&g->CD,CombatEnchantments,(k-1)*100+CAS_CGGOBLINPOX-1,1,CAUSE_RULING,
+      "ruling:Goblin Pox, a Poxbearers unit of the side in the combat");
+  }
+}
+
 // `CombatEndTurn.CAS`, which each `CombatEndTurn` runs before its reset of the side whose
 // half-turn starts (`SetScriptNumVar('ACTIVEPLAYER', …)` $005BBAB1, `RunScript` $005BBABF), with
 // Activeplayer the player whose half-turn starts. Each label is a C label of the same name, the
@@ -3469,7 +3489,10 @@ NONEUTRALREAPPLY:
 // those is kept as its labels, and its arguments, which store nothing, are not evaluated. The
 // face a draw is answered with, where its value is read again, is the one that stores nothing
 // (`CET_DRAWS`, tools/caster_oracle.py). Its other stores run. The unit loop visits units 1 to
-// `MAXUNIT()`, the other card's slot dead.
+// `MAXUNIT()`, the other card's slot dead, and the Poxbearers units the records do not hold
+// (`poxbearers`), alive and in combat on their side (CLAUDE.md, *Rulings*: in Warlord Goblin Pox
+// is a fixed setting), whose visit is their side's count: every other store the loop makes for
+// such a unit falls on that unit, and its mechanic's repair heals nothing (above).
 static void CombatEndTurn_CAS(CasterEngineState *g,int64_t ACTIVEPLAYER){
   ROUTINE();
   const ScriptNum Activeplayer=N(ACTIVEPLAYER);
@@ -3666,6 +3689,12 @@ JUMPOVERTHIS:
     // CombatEndTurn.CAS!JUMPOVERTHIS!
     ;
   }while(script_NEXT(&Uv,last,N(1)));
+  // The Poxbearers count's visits of the units `poxbearers` states.
+  for(int64_t p=0;p<2;p++){
+    if(!g->poxbearers[p])continue;
+    if(IF_TRUE(script_eq(N(p),A)))POXBEARERA=script_add(POXBEARERA,N(1));
+    else POXBEARERD=script_add(POXBEARERD,N(1));
+  }
   // Goblin Pox on each side exactly while it has a Poxbearers unit in the combat.
   if(IF_TRUE(script_eq(POXBEARERA,N(0)))){
     if(IF_TRUE(CG_HELD(A,CAS_CGGOBLINPOX,1)))

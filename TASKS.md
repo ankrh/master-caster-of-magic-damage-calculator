@@ -28,37 +28,36 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F465.d** | Warlord `EnterCombat.CAS`'s hashed outcomes. Category: faithfulness. |
-| 2 | **F935** | Warlord Goblin Pox as the fixed setting the Ruling states. Category: faithfulness. |
-| 3 | **F936** | Warlord off-card ally slots. Category: faithfulness. |
-| 4 | **F937** | Warlord City walls and Overland defender. Category: faithfulness. |
-| 5 | **F940** | Widen the request cause field to 16 bits. Category: other. |
-| 6 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
-| 7 | **F939** | The records compare's answers for the combat-map draws. Category: other. |
-| 8 | **F942** | The records compare's cut of `EnterCombat.CAS`'s loop for a summoned card. Category: other. |
-| 9 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 10 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 11 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
-| 12 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 13 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 14 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 15 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
-| 16 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 20 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 21 | **H1** | Contact Seravy about the Blur bug. |
-| 22 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 2 | **F936** | Warlord off-card ally slots. Category: faithfulness. |
+| 3 | **F937** | Warlord City walls and Overland defender. Category: faithfulness. |
+| 4 | **F940** | Widen the request cause field to 16 bits. Category: other. |
+| 5 | **F467** | Warlord click, attack calls and resolution. Category: faithfulness. |
+| 6 | **F939** | The records compare's answers for the combat-map draws. Category: other. |
+| 7 | **F942** | The records compare's cut of `EnterCombat.CAS`'s loop for a summoned card. Category: other. |
+| 8 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 9 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 10 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
+| 11 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 12 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 13 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 14 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
+| 15 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 16 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 17 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 18 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 19 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 20 | **H1** | Contact Seravy about the Blur bug. |
+| 21 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 23 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 24 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 25 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 26 | **F41.3** | The modern nine-step hero table. |
-| 27 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 22 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 23 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 24 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 25 | **F41.3** | The modern nine-step hero table. |
+| 26 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -112,13 +111,6 @@ Confirm for Warlord, against its scripts:
 - The Supernatural floor's effective-defense-below-80 gate (`Combat.ApplyAttack.pas`; F280).
 - No Warlord script adds a distance test to `Rangedattackvalid` (`Caster binary/F521.evidence.md`),
   so Warlord's distance-1 ranged fixtures stay (F495).
-
-### F935 — Goblin Pox as a fixed setting
-
-Category: **faithfulness**. The Goblin Pox blocks are ported, but no side's slot is ever stated,
-and `CombatEndTurn.CAS` clears the other side's slot from a count that cannot see the other card,
-so a preparation facing a Poxbearers card is wrong. State the slots as the Goblin Pox Ruling says,
-from the globals' Poxbearers control and either card's Poxbearers unit, before either preparation.
 
 ### F936 — Off-card ally slots
 

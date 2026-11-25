@@ -248,7 +248,7 @@ const TEST_TREE = [
       },
       {
         name: 'Goblin Pox',
-        keys: ['goblinPoxNonGoblinMeleeWarlord', 'goblinPoxNonGoblinRangedWarlord', 'goblinPoxNonGoblinArmorWarlord', 'goblinPoxNonGoblinResistanceWarlord', 'goblinPoxGoblinMilderWarlord', 'goblinPoxGoblinRangedMilderWarlord', 'goblinPoxGoblinResistanceWarlord'],
+        keys: ['goblinPoxNonGoblinMeleeWarlord', 'goblinPoxNonGoblinRangedWarlord', 'goblinPoxNonGoblinArmorWarlord', 'goblinPoxNonGoblinResistanceWarlord', 'goblinPoxGoblinMilderWarlord', 'goblinPoxFromDefenderPoxbearersWarlord', 'goblinPoxOffCardRosterRangedWarlord', 'goblinPoxGoblinRangedMilderWarlord', 'goblinPoxGoblinResistanceWarlord'],
       },
       {
         name: 'Great Unbinding',
