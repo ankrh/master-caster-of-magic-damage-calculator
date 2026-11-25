@@ -424,6 +424,16 @@ static void state_destroyed_web(CasterEngineState *g,int32_t cause){
   RecalculateUnits(g,1,-1,-1,-1);                               // $005BC9DA
 }
 
+// A Buried control's Cracks Call [11] (CLAUDE.md, *Rulings*: the CoM2 Buried control): the unit
+// cannot move from the cast to the click, so the cast targets the square it stands on at the
+// click, a square of its card's City position (city_position_stand, native/caster/
+// combat_start.c), and its target screen and `destroywall` read that square. A cast that would
+// damage an intact wall segment there, where `CracksCallDestroyWall` is positive ($005CB724,
+// $005CB738), is refused: City walls states the walls at the click, and a segment the cast broke
+// is stated by City walls Damaged.
+#define SP_CRACKS_CALL 11
+#define SITE_BURY_INTACT_WALL 0xCA500010u
+
 #if BUILD == WARLORD
 // Warlord's Conjuring Pact, `spells.ini` [343], and its refusal on a Fantastic unit (user,
 // 2026-11-20; `Reference docs/Warlord control set.md`, D9): on a unit `FANTASTIC(U)` holds for,
@@ -455,7 +465,6 @@ static void conjuring_pact_binding_check(CasterEngineState *g,int64_t u){
 #define STATEMENT_FROZEN 1
 #define STATEMENT_TRAPPED 2
 #define STATEMENT_BURIED 3
-#define SP_CRACKS_CALL 11
 #define SITE_STATEMENT_NOT_IN_COMBAT 0xCA500004u
 #define SITE_FROZEN_COLD_IMMUNE 0xCA500005u
 #define SITE_FROZEN_NONCORPOREAL 0xCA500006u
@@ -465,7 +474,6 @@ static void conjuring_pact_binding_check(CasterEngineState *g,int64_t u){
 #define SITE_TRAP_INSTALLER 0xCA50000Au
 #define SITE_TRAP_TYPE 0xCA50000Bu
 #define SITE_TRAP_NO_DAMAGE 0xCA50000Cu
-#define SITE_BURY_SKIPPED 0xCA50000Du
 #define SITE_BURY_NO_DEFENSE 0xCA50000Eu
 
 // Frozen's refusal of unit `u` (CLAUDE.md, *Rulings*: the Warlord Frozen control): no freeze
@@ -609,12 +617,21 @@ static int run_combat_request(CasterEngineState *g,const CasterPreparation *in,i
         "convention:an untargeted cast names no unit");
   }else{
     const int64_t u=request_target(in,rq);
+    if(rq->spell==SP_CRACKS_CALL)city_position_stand(g,u);
     const int64_t x=base_unit(g,u)->cox,y=base_unit(g,u)->coy;
     if(screen.result)screen=ValidCombatSpellTarget(g,rq->spell,x,y);
     else screen.result=-1;
-    if(screen.result>=0)
+    if(screen.result>=0&&rq->spell==SP_CRACKS_CALL&&VAR_CRACKSCALLDESTROYWALL>0
+       &&GetWallState(g,x,y)==1)
+      screen=(ScreenResult){-1,SITE_BURY_INTACT_WALL};
+    if(screen.result>=0){
       PUT_STATED(&g->Vars,SpellTargetUnit,CombatUnitOnTile(g,x,y),CAUSE_CONVENTION,
         "convention:a request's target is the unit on the card's unit's square");
+      PUT_STATED(&g->Vars,SpellTargetX,x,CAUSE_CONVENTION,
+        "convention:a request's target square is the card's unit's");
+      PUT_STATED(&g->Vars,SpellTargetY,y,CAUSE_CONVENTION,
+        "convention:a request's target square is the card's unit's");
+    }
   }
   if(screen.result>=0){
 #if BUILD == WARLORD

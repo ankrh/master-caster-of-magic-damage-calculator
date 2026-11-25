@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0x92F77EB9u
+#define NATIVE_FINGERPRINT 0xD58AFC2Fu
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_Master = 13, RECORD_FAMILY_END = 14 };
@@ -7856,6 +7856,10 @@ static const int32_t VAR_SPELLTABLE_ISCUSTOM[401] = { 0, 0, 0, 0, 0, 0, 0, 1, 0,
 #define CAS_ABASE 1
 #define CAS_ALEVEL 26
 #define CAS_ENCNOHEAL 62
+#define CAS_AMERGING 1
+#define CAS_AFLYING 2
+#define CAS_ANONCORPOREAL 3
+#define CAS_ENCBURIED 60
 #elif BUILD == WARLORD
 #define CAS_CEPHILSTONE 27
 #define CAS_OREMITHRIL 4

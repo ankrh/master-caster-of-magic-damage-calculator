@@ -65,3 +65,22 @@ Text:
   walls: the Cracks Call that buried it damaged the segment under it (`destroywall`, `$005CB738`,
   `MODDING.INI` `CracksCallDestroyWall=1`), which the card states by City walls Damaged, and the
   reason names both controls (user, 2026-11-25).
+
+Document: CLAUDE.md
+Section: Rulings, new bullet after the one beginning "In CoM2 a card's Frozen control states"
+Change: addition
+Text:
+- In CoM2 a card's Buried control states that the other side cast Cracks Call (`spells.ini` [11])
+  on the unit in the combat and that it buried the unit (user, 2026-11-25). It is a combat
+  request, cast as the engine casts Cracks Call: `CombatSpellEffect`'s arm for it runs
+  `destroywall` at the target square, then `SpellCracksCall.CAS` (`$005CB71F..$005CB7AA`,
+  `Reference docs/Caster binary/F856.3.evidence.md`). The script's `RND(100)<25` is taken as drawn
+  below 25, and its `DEALCOMBATDAMAGE` as not executed: the cast's damage is part of the card's
+  Damage Taken. Where the script's tests leave the unit unburied, on a merging, flying or
+  Non-Corporeal unit or one neither a hero nor base Fantastic, the control is refused. A buried
+  unit cannot move from the cast to the click, so the cast targets the square the unit stands on
+  at the click, a square of its card's City position, on which the unit stands from the cast as
+  the Warlord City-position Ruling stands a unit. On a unit whose City position is Wall, the
+  control is refused under intact City walls: the cast damaged the segment under it
+  (`destroywall`, `$005CB738`, `MODDING.INI` `CracksCallDestroyWall=1`), which the card states by
+  City walls Damaged, and the reason names both controls.

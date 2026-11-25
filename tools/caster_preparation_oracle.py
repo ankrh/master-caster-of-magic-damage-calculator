@@ -138,6 +138,15 @@ CONVENTION, CLAUDE.md's Ruling that a card's unit on water stands in a stack `Ch
 finds seaworthy: `@Overlandmovement@SeaworthyStack`'s return to `Checkfordrowning` ($5F2AA9) is
 True, so no unit drowns.
 
+CONVENTION, CLAUDE.md's Ruling that a request's admission runs the human's cast: a targeted combat
+cast's `SpellTargetX` and `SpellTargetY` are its target's square, the square the human clicks.
+
+CONVENTION, CLAUDE.md's Ruling on the CoM2 Buried control: while a combat cast of Cracks Call [11]
+runs, `SpellCracksCall.CAS`'s `DEALCOMBATDAMAGE` is not executed, its `Dealdamage` call ($58B4FC)
+skipped as `caster_oracle.py` skips `CombatEndTurn.CAS`'s, and its `RND(100)` takes the request's
+"draws"; a cast whose target square's wall segment is intact (`@Combat@GetWallState` 1, where
+`@Vars@CracksCallDestroyWall` is positive) is refused, "intact wall segment".
+
 Each cast record carries "request", the index of the spec request it is.
 
 Usage:
@@ -479,7 +488,26 @@ class PreparationOracle(co.Oracle):
                                    'refused': 'SpellInvalidConditions', 'draws': [],
                                    'undrawn': r.get('draws', []), 'target_base_writes': {}})
                 return
-            super().request(k, r, slots, stage)
+            if stage == 'combat':
+                b = self.base(slots[co.num(r['target'])])
+                x, y = co.read_field(self.m, b, 'cox'), co.read_field(self.m, b, 'coy')
+                self.set_global(co.P_SPELL_TARGET_X, x)
+                self.set_global(co.P_SPELL_TARGET_Y, y)
+                if sp == SP_CRACKS_CALL and self.m.i32(self.g(P_CRACKS_CALL_DESTROY_WALL)) > 0 \
+                        and signed(self.call('@Combat@GetWallState', eax=x, edx=y)) == 1:
+                    self.casts.append({'spell': sp, 'name': name, 'stage': stage,
+                                       'target': co.num(r['target']), 'admission': None,
+                                       'refused': 'intact wall segment', 'draws': [],
+                                       'undrawn': r.get('draws', []), 'target_base_writes': {}})
+                    return
+            if stage == 'combat' and sp == SP_CRACKS_CALL:
+                h = self.hook(co.DEALCOMBATDAMAGE_CALL, self.cracks_call_damage_skipped)
+                try:
+                    super().request(k, r, slots, stage)
+                finally:
+                    self.drop_hook(h)
+            else:
+                super().request(k, r, slots, stage)
             if r.get('combat_conversion') and len(self.casts) > n:
                 cast = self.casts[n]
                 if not cast.get('refused') and cast.get('target_base_writes'):
@@ -493,6 +521,13 @@ class PreparationOracle(co.Oracle):
         finally:
             if len(self.casts) > n:
                 self.casts[n]['request'] = k
+
+    def cracks_call_damage_skipped(self, uc, addr, size, user):
+        """`SpellCracksCall.CAS`'s `DEALCOMBATDAMAGE` call, skipped (see the module docstring)."""
+        self.trace.append(f'RULING SpellCracksCall.CAS: DEALCOMBATDAMAGE(unit '
+                          f'{uc.reg_read(UC_X86_REG_EAX)}, ...) not executed')
+        uc.reg_write(UC_X86_REG_ESP, uc.reg_read(UC_X86_REG_ESP) + co.DEALCOMBATDAMAGE_ARGS)
+        uc.reg_write(UC_X86_REG_EIP, co.DEALCOMBATDAMAGE_NEXT)
 
     def stated(self, k, r, slots, stage):
         m, kind = self.m, r['kind']

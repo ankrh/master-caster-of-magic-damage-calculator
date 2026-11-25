@@ -475,6 +475,12 @@ const CASTER_REQUEST_REFUSALS = Object.freeze({
   0xCA50000D: () => 'Cracks Call does not bury a unit that merges, flies or is Non-Corporeal',
   0xCA50000E: () => 'Cracks Call buries a unit only by its defense, and this unit has none',
   0x0053D165: () => 'Cracks Call cannot be cast on a sea or floating square',
+  // CoM2's Buried, a Cracks Call cast (run_combat_request, native/caster/requests.c): its script
+  // buries only a hero or a base Fantastic unit (SpellCracksCall_CAS,
+  // native/caster/scripts_com2.c), and its cast on an intact wall segment breaks it.
+  0xCA50000F: () => 'Cracks Call buries only a hero or a Fantastic unit',
+  0xCA500010: name => `${name} on a wall square needs City walls Damaged: the Cracks Call that `
+    + 'buried the unit broke the segment under it',
   // `WarpCreatureEffect`'s draw, which never picks an outcome the unit already has.
   0x005C8E8D: name => `this unit already has every outcome of ${name}`,
   0x005C8EDB: name => `this unit already has ${name}`,

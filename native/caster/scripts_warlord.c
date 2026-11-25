@@ -4288,6 +4288,13 @@ static void SpellMysticSurge_CAS(CasterEngineState *g,int64_t TU){
   // false.
 }
 
+// `SpellCracksCall.CAS`, which `CombatSpellEffect`'s Cracks Call arm runs ($005CB76B): no Warlord
+// request casts Cracks Call, whose Buried is a statement (run_statement, native/caster/requests.c).
+static uint32_t SpellCracksCall_CAS(CasterEngineState *g,int64_t U,int32_t cause){
+  (void)g;(void)U;(void)cause;
+  NOT_PORTED("Warlord's SpellCracksCall.CAS");
+}
+
 #undef LOWER_BY
 #undef RAISE_BY
 #undef RAISE

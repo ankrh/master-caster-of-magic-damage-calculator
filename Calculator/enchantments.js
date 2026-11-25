@@ -170,6 +170,9 @@ const ENCHANTMENT_DEFS = [
   // CoM2: the other side's Ice Bolt, a Nature spell (`spells.ini` [13]), left the unit Frozen.
   // Warlord: a freeze before the click left the unit Frozen (CLAUDE.md, *Rulings*).
   { key: 'frozen', type: 'bool', group: 'Enchantments', realm: 'nature' },
+  // The other side's Cracks Call, a Nature spell (`spells.ini` [11]), buried the unit: in CoM2 a
+  // cast, in Warlord a statement of its draw (CLAUDE.md, *Rulings*).
+  { key: 'buried', type: 'bool', group: 'Enchantments', realm: 'nature' },
   // Enchantments — CoM, CoM2 & Warlord (added in CoM, kept in CoM2) — visual order: life → death → chaos → nature → sorcery
   { key: 'guardian', type: 'bool', match: 'Guardian', group: 'Enchantments' },
   { key: 'tactician', type: 'bool', match: 'Tactician', group: 'Enchantments' },
@@ -237,7 +240,6 @@ const ENCHANTMENT_DEFS = [
     ['dice2', '−2'], ['dice3', '+1'], ['dice4', '+2']], group: 'Enchantments' },
   // Warlord: states a draw or an off-click event left on the unit (CLAUDE.md, *Rulings*).
   { key: 'trapped', type: 'bool', group: 'Enchantments' },
-  { key: 'buried', type: 'bool', group: 'Enchantments' },
   // Warlord: what the side's other units on the combat square supply.
   { key: 'luckyStarAlly', type: 'bool', group: 'Enchantments', realm: 'arcane' },
   { key: 'allyGoblins', type: 'num', min: 0, max: 99, group: 'Enchantments' },

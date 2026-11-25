@@ -1489,7 +1489,7 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + 'Fear.\nBlocks Black Sleep and Mislead.\n'
     + 'Blocks the Undead marker and Animated earlier by Necromancy.' },
   missileImmunity: { tooltip: '100 defense against missile attacks.' },
-  merging: { tooltip: 'Blocks Wall of Fire.' },
+  merging: { tooltip: 'Blocks Wall of Fire.\nBlocks Buried.' },
   // Doom: `DoomDamagePercentage` (50) of each figure's strength, truncated ($005B2E83..$005B2EAF).
   doom: { tooltip: "Each attacking figure deals half its attack's strength, rounded down, as\n"
     + 'damage: no To hit or defense rolls.\n'
@@ -1497,14 +1497,15 @@ const COM2_DESCRIPTIONS = Object.freeze({
     + COM2_RIDER_DELIVERY_LINE },
   negateFirstStrike: { tooltip: 'Blocks First Strike.' },
   fireImmunity: { tooltip: '100 defense against Fire Breath, Immolation and Wall of Fire.' },
-  nonCorporeal: { tooltip: 'Can take part in water combat.\nBlocks Web and Frozen.\n'
+  nonCorporeal: { tooltip: 'Can take part in water combat.\nBlocks Web, Frozen and Buried.\n'
     + 'Blocks the Undead marker and Animated earlier by Necromancy.' },
   // First Strike's gate: `FirstStrikeCap` (999) of HP left on the front figure ($005B3B00).
   firstStrike: { tooltip: 'When the unit attacks in melee, it strikes before the counterattack,\n'
     + 'and figures it kills do not counterattack.' },
   poisonImmunity: { tooltip: 'Blocks Poison Touch.' },
   flying: { tooltip: 'Opponents that neither fly nor have a thrown, breath or gaze attack\n'
-    + 'cannot melee the unit.\nCan take part in water combat.\nBlocks Wall of Fire.' },
+    + 'cannot melee the unit.\nCan take part in water combat.\nBlocks Wall of Fire.\n'
+    + 'Blocks Buried.' },
   stoningImmunity: { tooltip: 'Blocks Stoning Gaze and Stoning Touch.' },
   illusion: { tooltip: "The target has defense 0 against the unit's attacks." },
   // Supernatural: `Round(hits * SupernaturalRatio / 100)`, 34, below 80 defense ($005B3075).
@@ -1697,6 +1698,14 @@ const COM2_DESCRIPTIONS = Object.freeze({
   // Frozen: Ice Bolt's store ($005C1BCC), which the recalculation reads as no Flying
   // ($005A5C37), and the half-turn's reset that leaves a frozen unit no moves ($005BC2EA).
   frozen: { tooltip: 'Cannot attack.\nThe unit loses Flying.' },
+  // Buried: Cracks Call's target screen ($0053D120, $0053D15B) and its script's tests
+  // (SpellCracksCall_CAS, native/caster/scripts_com2.c); the half-turn's reset that leaves a
+  // buried unit no moves ($005BC262), and `Dealdamage`'s move of a buried unit's damage to
+  // irrecoverable ($005B4271); and the wall-segment Ruling (run_combat_request,
+  // native/caster/requests.c).
+  buried: { tooltip: 'Valid targets: Fantastic units, not on a sea or floating square.\n'
+    + 'Cannot attack.\nAll damage the unit takes is irrecoverable damage.\n'
+    + 'On a wall square, needs City walls Damaged: Cracks Call breaks the segment.' },
   blackPrayer: { tooltip: '−1 melee, ranged, thrown and breath strength.\n'
     + '−1 defense and −2 resistance.' },
   terror: { tooltip: `−10% To hit.\n${COM2_TOHIT_FLOOR_LINE}` },
@@ -1902,6 +1911,10 @@ const COM2_CONTROLS = Object.freeze([
     // *Rulings*): `CombatSpellEffect`'s SpellGroup 4 arm, whose `ApplyDamageSpell` stores the
     // combat-layer `EncFrozen` (Caster binary/F933.evidence.md).
     ['frozen', 'Frozen'],
+    // Buried: the other side's Cracks Call (`spells.ini` [11]) buried the unit (CLAUDE.md,
+    // *Rulings*): `CombatSpellEffect`'s arm for it, whose `SpellCracksCall.CAS` stores the
+    // combat-layer `EncBuried` (Caster binary/F856.3.evidence.md, F950.evidence.md).
+    ['buried', 'Buried'],
     // Animated earlier states which of its two ways an earlier combat animated the unit
     // (CLAUDE.md, *Rulings*).
     ['animatedEarlierWay', 'Animated earlier'],
@@ -2012,10 +2025,11 @@ for (const key of Object.keys(COM2_DESCRIPTIONS)) {
 // - The rows that are no conversion are in the three groups of the cast-order Ruling (CLAUDE.md,
 //   *Rulings*; `com2RequestCastGroup`): the side spells and the globals; then the curses whose
 //   cast rolls no resistance check, Black Prayer and Terror (combat globals, `SpellGroup` 10),
-//   Mind Storm and Web (group 14, which `CombatSpellEffect` exempts, $005CA088..$005CA0AC), and
-//   Frozen's Ice Bolt (group 4, whose arm the dispatch reaches before the roll, $005CA082); then
-//   those whose cast rolls one (`roll`: groups 13 and 16 and Warp Creature, `CombatSpellEffect`'s
-//   `ResistanceRoll`, $005CA006..$005CA0EC). So Black Prayer and Mind Storm, which the
+//   Mind Storm and Web (group 14, which `CombatSpellEffect` exempts, $005CA088..$005CA0AC),
+//   Frozen's Ice Bolt (group 4, whose arm the dispatch reaches before the roll, $005CA082) and
+//   Buried's Cracks Call (group 5, whose arm the dispatch reaches likewise), so a unit Web or
+//   Frozen took Flying from can be buried; then those whose cast rolls one (`roll`: groups 13
+//   and 16 and Warp Creature, `CombatSpellEffect`'s `ResistanceRoll`, $005CA006..$005CA0EC). So Black Prayer and Mind Storm, which the
 //   recalculation applies as -2 and -5 (`Units.RecalculateUnits.pas`, region c), lower a unit's
 //   resistance before any curse rolls against it, and Warp Creature's Resistance outcome comes
 //   first among those that roll (the user's condition on the no-roll-can-land curse Ruling,
@@ -2055,7 +2069,7 @@ const COM2_REQUEST_ROWS = Object.freeze([
   ['massInvisibility', 74, 'own'], ['exaltation', 148, 'own'],
   ['darkness', 169, 'global'], ['warpReality', 117, 'global'], ['defenderBlur', 48, 'defenderGlobal'],
   ['blackPrayer', 174, 'enemy'], ['mindStorm', 67, 'enemy'], ['terror', 181, 'enemy'],
-  ['webbed', 5, 'enemy'], ['frozen', 13, 'enemy'],
+  ['webbed', 5, 'enemy'], ['frozen', 13, 'enemy'], ['buried', 11, 'enemy'],
   ['warpResist', 89, 'enemy', 'roll'], ['warpAttack', 89, 'enemy', 'roll'],
   ['warpDefense', 89, 'enemy', 'roll'], ['vertigo', 53, 'enemy', 'roll'],
   ['weakness', 162, 'enemy', 'roll'], ['blackSleep', 165, 'enemy', 'roll'],

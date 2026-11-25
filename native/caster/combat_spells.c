@@ -7,9 +7,9 @@
 // its prefix with `GetSpellSaveModifier` and the calculated-record immunity refusals, its group 1
 // and 15 store, its resistance roll and curse stores with `WarpCreatureEffect`, the dispatch after
 // them (F250.2.combat.reconstruction.md; F250.2.truesight-continuation.reconstruction.md, the heads
-// at $005CA369) with Exaltation's arm and `@Combat@AmplifiedHeal` (F856.1.evidence.md), and the
-// common tail every arm joins at $005CBBCA. The dispatch halts NOT_PORTED at each arm it does not
-// port.
+// at $005CA369) with Exaltation's arm and `@Combat@AmplifiedHeal` (F856.1.evidence.md) and Cracks
+// Call's arm (F856.3.evidence.md), and the common tail every arm joins at $005CBBCA. The dispatch
+// halts NOT_PORTED at each arm it does not port.
 // The start of a combat cast, `@Spells@InitializeCombatSpellcasting` (F856.5.evidence.md), with
 // the summon it makes, `@Spells@CombatSummonUnit` (Spells.CombatSummonUnit.pas), and their
 // helpers `SpellIDToSummon` and `@Game@RealmtoRace` (G06.R.1.evidence.md).
@@ -139,10 +139,10 @@ static int Cansee(int64_t w,int64_t u){
 // `@Spelltargeting@ValidCombatSpellTarget(sp, x, y)` ($0053C754..$0053D3F7, F856.2.evidence.md
 // extent 1) for the caster `MainCaster`: -29 off the board; else -999, then each arm whose
 // predicate holds overwrites the result, the last write winning. Arms 1, the unit target, 2, the
-// placement, 3, the direct damage, and 5, Cracks Call, which Warlord's Buried statement reads
-// (run_statement, native/caster/requests.c), are ported; arms 4 and 6 to 10 halt NOT_PORTED where
-// their predicates hold: no request reaches them (F856.2.evidence.md, *The CoM2 control set*). A
-// result of 0 or more admits the target (`targetingresult >= 0`, F853.3.evidence.md).
+// placement, 3, the direct damage, and 5, Cracks Call, which Buried reads (Warlord's statement and
+// CoM2's combat request, native/caster/requests.c), are ported; arms 4 and 6 to 10 halt
+// NOT_PORTED where their predicates hold: no request reaches them (F856.2.evidence.md, *The CoM2
+// control set*). A result of 0 or more admits the target (`targetingresult >= 0`, F853.3.evidence.md).
 static ScreenResult ValidCombatSpellTarget(CasterEngineState *g,int64_t sp,int64_t x,int64_t y){
   ROUTINE();
   if(!Isvalidcombattile(x,y))                                   // $0053C769, $0053C770
@@ -600,10 +600,29 @@ static int64_t CombatSpellEffect_direct_damage(CasterEngineState *g,int64_t sp,i
   return refused?refused:script;
 }
 
+// The arm for Cracks Call, `sp` 11 ($005CB71F..$005CB7AA, F856.3.evidence.md extent 2): where
+// `CracksCallDestroyWall` is positive, `destroywall` at the target square; then, for a unit on it,
+// `SpellCracksCall.CAS` with U the unit; then the common tail. Returns 0 where the script buried
+// the unit, else its refusal (SpellCracksCall_CAS).
+static int64_t CombatSpellEffect_cracks_call(CasterEngineState *g,int64_t sp,int32_t cause){
+  if(VAR_CRACKSCALLDESTROYWALL>0)                               // $005CB724, $005CB727
+    destroywall(g,g->Vars.SpellTargetX,g->Vars.SpellTargetY,cause);  // $005CB738
+  uint32_t refused=0;
+  if(g->Vars.SpellTargetUnit>0){                                // $005CB742, $005CB745
+    refused=SpellCracksCall_CAS(g,g->Vars.SpellTargetUnit,cause);  // $005CB75D, $005CB76B
+    if(g->CD.Selectedunit>0&&humancombatturn(g))                // $005CB775, $005CB782
+      NOT_PORTED("CombatSpellEffect's Cracks Call move-matrix refresh, CombatGetMoveMatrix "
+        "($005CB7A0)");
+  }
+  const uint32_t script=CombatSpellEffect_common_tail(g,sp,cause);  // $005CB7A5 → $005CBBCA
+  return refused?refused:script;
+}
+
 // The heads of `CombatSpellEffect`'s dispatch from $005CA369 (F250.2.truesight-continuation.
 // reconstruction.md, *Combat continuation*): group 4, group 12, nineteen spell ids, then group 10,
-// each to its arm. Of the arms before group 10's only group 4's and Exaltation's are ported; group
-// 10's body is CombatSpellEffect's, and a spell that meets none joins the common tail. Returns
+// each to its arm. Of the arms before group 10's only group 4's, Exaltation's and Cracks Call's
+// are ported; group 10's body is CombatSpellEffect's, and a spell that meets none joins the common
+// tail. Returns
 // whether an arm ran, which joins the common tail itself, and stores in `refused` the address of
 // the refusal of an arm that ran without its effect, 0 where it stored it.
 static int CombatSpellEffect_dispatch_heads(CasterEngineState *g,int64_t sp,int32_t cause,
@@ -622,6 +641,10 @@ static int CombatSpellEffect_dispatch_heads(CasterEngineState *g,int64_t sp,int3
       CombatSpellEffect_exaltation(g,sp,cause);
       return 1;
     }
+    if(sp==11){                                                 // $005CB715
+      *refused=CombatSpellEffect_cracks_call(g,sp,cause);
+      return 1;
+    }
     NOT_PORTED_VALUE("CombatSpellEffect's arm for spell %d ($005CA57B..$005CBAA3)",sp);
   }
   return 0;
@@ -630,14 +653,15 @@ static int CombatSpellEffect_dispatch_heads(CasterEngineState *g,int64_t sp,int3
 // `@Spells@CombatSpellEffect(sp)` ($005C9AAC..$005CBC37) on the unit `Vars.SpellTargetUnit`: the
 // cast's flag, the save modifier, the prefix's refusals, the group 1 and 15 store with Mystic
 // Surge's script, the resistance roll, Web's arm and the curse stores, the dispatch with the
-// direct-damage and Exaltation arms and the combat-global body, and the common tail. `cause` and
+// direct-damage, Exaltation and Cracks Call arms and the combat-global body, and the common tail. `cause` and
 // `drawn` are the translation's: the cause of the store the effect makes, its request's, and the
 // outcome Warp Creature's draw is taken to have picked. Returns 0 where the effect ran, else the
 // address of the refusal that skipped it: a prefix refusal, which leaves for the routine's
 // cleanup, a failed resistance roll, which joins the common tail without the curse's store, Warp
 // Creature's refused outcome (WarpCreatureEffect), or Ice Bolt's Frozen gate, which joins it
-// without the store (ApplyDamageSpell), or the script's refusal of a curse no face of its own roll
-// lets land (CoSpell_CAS). `offcard`: an off-card unit casts it (GetSpellSaveModifier).
+// without the store (ApplyDamageSpell), Cracks Call's script leaving the unit unburied
+// (SpellCracksCall_CAS), or the script's refusal of a curse no face of its own roll lets land
+// (CoSpell_CAS). `offcard`: an off-card unit casts it (GetSpellSaveModifier).
 static int64_t CombatSpellEffect(CasterEngineState *g,int64_t sp,int32_t cause,int64_t drawn,
                                  int offcard){
   ROUTINE();

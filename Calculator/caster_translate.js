@@ -444,7 +444,7 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
       'mislead', 'ccDefense', 'ccFireBreath', 'ccFlight', 'undead', 'animatedEarlierWay',
       'bloodLust', 'destiny', 'wraithForm', 'raiseDead', 'animated', 'prayer', 'highPrayer',
       'blazingMarch', 'supremeLight', 'breakthrough', 'massInvisibility', 'blackPrayer', 'terror',
-      'webbed', 'frozen', 'darkness', 'warpReality', 'defenderBlur', 'exaltation']),
+      'webbed', 'frozen', 'buried', 'darkness', 'warpReality', 'defenderBlur', 'exaltation']),
     level: Object.freeze({ normal: 1, regular: 2, veteran: 3, elite: 4 }),
     weapon: Object.freeze(['normal', 'magic', 'mithril', 'adamantium']),
     armor: Object.freeze(['normal', 'orihalcon']),
@@ -796,8 +796,8 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   raiseDead: 'raiseDead', animated: 'animateDead', prayer: 'prayer', highPrayer: 'highPrayer',
   blazingMarch: 'blazingMarch', supremeLight: 'supremeLight', breakthrough: 'breakthrough',
   massInvisibility: 'massInvisibility', blackPrayer: 'blackPrayer', terror: 'terror',
-  frozen: 'frozen', darkness: 'darkness', warpReality: 'warpReality', defenderBlur: 'blur',
-  exaltation: 'exaltation',
+  frozen: 'frozen', buried: 'buried', darkness: 'darkness', warpReality: 'warpReality',
+  defenderBlur: 'blur', exaltation: 'exaltation',
   // Warlord's own requests.
   ownTrueLight: 'trueLight', eyeOfHeaven: 'eyeOfHeaven',
   spiritLink: 'spiritLink', rebuild: 'rebuild', vampirism: 'vampirism', apotheosis: 'apotheosis',
@@ -809,7 +809,7 @@ const CASTER_REQUEST_CAUSES = Object.freeze({
   luckyStar: 'luckyStar', flameBladeWarlord: 'flameBlade', disciplineCombat: 'discipline',
   zeal: 'zeal', berserkWarlord: 'berserk', temporalTwist: 'temporalTwist', soulFlay: 'soulFlay',
   liability: 'misfortuneAura', rust: 'rust', nausea: 'conjuringPact', hierophany: 'hierophany',
-  revenant: 'revenant', trapped: 'trapped', buried: 'buried',
+  revenant: 'revenant', trapped: 'trapped',
 });
 
 // CasterRequest's `statement` of each Warlord `statement` row (WARLORD_REQUEST_ROWS): which state

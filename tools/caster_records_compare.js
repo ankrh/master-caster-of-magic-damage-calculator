@@ -349,9 +349,10 @@ const DIFFICULTY = 1;
 // `RND(10)` twice in `COSpell.CAS` (`COSpell.CAS!NOTPERSUASIVE!`): face 9 on each, the face that
 // lets the curse land wherever any does (the Ruling that a curse landed); Rust's block, which
 // draws likewise, is cut (WARLORD_PORTED_SCRIPTS). Warlord's `SpellMysticSurge.CAS` draws `R=RND(46)+1`, which grants nothing for R 46
-// (face 45), then ends its loop on `RND(100)>=77` (face 77).
+// (face 45), then ends its loop on `RND(100)>=77` (face 77). CoM2's Buried, a Cracks Call cast,
+// draws `RND(100)` in `SpellCracksCall.CAS`: face 0, below 25 (the CoM2 Buried Ruling).
 const DRAW_FACES = { ccDefense: [0], ccFlight: [1], ccFireBreath: [2], warpAttack: [0],
-  warpDefense: [1], warpResist: [2], mysticSurge: [31, 0, 70], hierophany: [9, 9] };
+  warpDefense: [1], warpResist: [2], mysticSurge: [31, 0, 70], hierophany: [9, 9], buried: [0] };
 const WARLORD_DRAW_FACES = { ...DRAW_FACES, mysticSurge: [45, 77] };
 const COMBAT_GLOBAL_GROUP = 10;
 const OVERLAND_LOCATIONS = 8;
@@ -892,6 +893,14 @@ function specOf(state, side) {
         }
       }
     }
+  } else if (spec.city && entries.some(r => r.key === 'buried')) {
+    // In CoM2 a Buried card's Cracks Call targets the square its unit stands on at the click, a
+    // square of its City position (CLAUDE.md, Rulings: the CoM2 Buried control), which the unit
+    // is stood on as above.
+    if (mine.summon.spell) return { skip: 'a summoned Buried unit in a stated city' };
+    const start = PLAYER[side] === defender ? 0 : 1;
+    const square = cityPositionSquare(state[side].cityPosition, start, g.cityWalls !== 'none');
+    if (square) units[target] = { ...units[target], square };
   }
   if (mine.section) spec.units_ini = { [mine.section.row]: mine.section.keys };
   if (mine.city) {

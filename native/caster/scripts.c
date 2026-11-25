@@ -27,6 +27,12 @@ static ScriptNum script_num(int64_t v){
   return (ScriptNum){(int32_t)v,1};
 }
 
+// The refusal of a Buried control where `SpellCracksCall.CAS`'s first test skips its unit, a
+// merging, flying or Non-Corporeal one, in both versions (SpellCracksCall_CAS,
+// native/caster/scripts_com2.c; run_statement, native/caster/requests.c); Calculator/
+// caster_prepare.js explains it (CASTER_REQUEST_REFUSALS).
+#define SITE_BURY_SKIPPED 0xCA50000Du
+
 // `@Scripts@RaiseErrorMessage(code)` ($00582580): `ShowErrorText` ends the game (F459.7 G11, G12).
 // The refusal of the matchup CLAUDE.md's Rulings make of a script error is not ported.
 __attribute__((noreturn))

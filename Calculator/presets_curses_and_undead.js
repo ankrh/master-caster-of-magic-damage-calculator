@@ -1225,6 +1225,47 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
 
+  // --- Buried ---
+  buriedDefenderIrrecoverableCoM2: {
+    summary: 'Damage to a buried unit is irrecoverable.',
+    desc: 'CoM2 Buried on a Fantastic defender: card A\'s side casts Cracks Call [11] in its half-turn. `CombatSpellEffect`\'s arm for it ($005CB71F..$005CB7AA, F856.3.evidence.md) runs `SpellCracksCall.CAS`, whose draw is taken as burying and whose damage is the card\'s Damage Taken, and which stores the combat-layer `EncBuried` (60) on a base Fantastic unit (`Reference docs/Script source/CoM2 1.05.11 base/SpellCracksCall.CAS~"SETCOMBATENCHANTMENTFLAG U, EncBuried, ABase, 1;"`). `Dealdamage` moves all damage a buried unit takes to irrecoverable ($005B4271): 3 dice at 30% against Defense 0 deal 0.900, all of it irrecoverable (without Buried, regular). The records instrument (tools/caster_records_compare.js) agrees on the preparation, and the attack instrument (tools/caster_attack_compare.js) on the click (enumerated), records included.',
+    version: V_COM2,
+    a: { atk:3, hp:10 },
+    b: { def:0, hp:10, identity: { baseFantastic: true }, abilities: { buried: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794, regDmgToB: 0, sdRegDmgToB: 0.000, irrDmgToB: 0.900, sdIrrDmgToB: 0.794 },
+  },
+  buriedAttackerRefusedCoM2: {
+    summary: 'A buried attacker cannot attack.',
+    desc: 'CoM2 Buried on a Fantastic attacker: card B\'s side casts Cracks Call [11] in its half-turn, storing the combat-layer `EncBuried` (60). The `CombatEndTurn` that starts card A\'s side\'s half-turn leaves a buried unit of that side no moves ($005BC262..$005BC2B6), so `CombatUI` refuses to click with the unit ($006D3A22): zero damage to both sides (without Buried: 0.900). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree.',
+    version: V_COM2,
+    a: { atk:3, hp:10, identity: { baseFantastic: true }, abilities: { buried: true } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  buriedNormalUnitRefusedCoM2: {
+    desc: 'CoM2 Buried is refused on a normal unit: `SpellCracksCall.CAS` buries only a hero or a base Fantastic unit (`Reference docs/Script source/CoM2 1.05.11 base/SpellCracksCall.CAS~"IF ISHERO(U) %OR BASEFANTASTIC(U) THEN {"`) and deals any other the damage its draw makes, which is the card\'s Damage Taken. The attacker keeps its moves and its melee is made: 3 dice at 30% against Defense 0, 0.900 (buriedAttackerRefusedCoM2 is the same card Fantastic). The records instrument (tools/caster_records_compare.js) agrees that the game\'s cast stores nothing, and the attack instrument (tools/caster_attack_compare.js) on the click (enumerated).',
+    version: V_COM2,
+    a: { atk:3, hp:10, abilities: { buried: true } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
+  },
+  buriedIntactWallRefusedCoM2: {
+    desc: 'CoM2 Buried on an attacker standing on a wall square under intact City walls is refused: the Cracks Call that buried the unit would have broken the segment under it (`destroywall` where `MODDING.INI`\'s `CracksCallDestroyWall` is 1, $005CB724, $005CB738), which the card states by City walls Damaged (CLAUDE.md, *Rulings*: the CoM2 Buried control). The attacker keeps its moves and its melee on the defender inside the walls is made: 3 dice at 30% against Defense 0, 0.900 (with the walls damaged, buriedDamagedWallAttackerRefusedCoM2: 0). The attack instrument (tools/caster_attack_compare.js) agrees (enumerated).',
+    version: V_COM2,
+    cityWalls: 'intact',
+    a: { atk:3, hp:10, cityPosition: 'wall', identity: { baseFantastic: true }, abilities: { buried: true } },
+    b: { def:0, hp:10, cityPosition: 'inner' },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
+  },
+  buriedDamagedWallAttackerRefusedCoM2: {
+    desc: 'CoM2 Buried on an attacker standing on a wall square under damaged City walls: the segment under it is already damaged, `destroywall` stores nothing ($005BB7E2), and Cracks Call buries the unit, so the `CombatEndTurn` that starts card A\'s side\'s half-turn leaves it no moves ($005BC262..$005BC2B6) and `CombatUI` refuses the click ($006D3A22): zero damage to both sides (buriedIntactWallRefusedCoM2 is the same card under intact walls). The records and attack instruments (tools/caster_records_compare.js, tools/caster_attack_compare.js) agree.',
+    version: V_COM2,
+    cityWalls: 'damaged',
+    a: { atk:3, hp:10, cityPosition: 'wall', identity: { baseFantastic: true }, abilities: { buried: true } },
+    b: { def:0, hp:10, cityPosition: 'inner' },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+
   // --- Vertigo ---
   vertigoCastDefenseMoM131: {
     summary: 'Vertigo cast in combat removes the defender\'s only defense point.',
