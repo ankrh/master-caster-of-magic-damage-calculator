@@ -35,3 +35,9 @@ Section: Input/output contract, the paragraph beginning "Life Steal’s source-H
 Change: addition
 Text:
 In CoM2 and Warlord each heal's HP is read as the closing `RecalculateUnits` would leave it (user, 2026-11-03).
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "In Warlord Goblin Pox is a fixed setting", after "is card A's side's."
+Change: addition
+Text:
+That unit is a Goblin (`UNITS.INI` Race 25, `RCGoblin`) and one of the Goblins card A's Ally Goblins control counts: a matchup whose globals state it while card A's Ally Goblins is 0 is invalid, and the reason names both controls (user, 2026-11-25).
