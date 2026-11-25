@@ -27,31 +27,40 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F465.d** | Warlord `EnterCombat.CAS`'s hashed outcomes. Category: faithfulness. |
-| 2 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 3 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 4 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
-| 5 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 6 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 7 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 8 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
-| 9 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 10 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 11 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 12 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 13 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 14 | **H1** | Contact Seravy about the Blur bug. |
-| 15 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 1 | **F465.d.1** | Where Caster.exe puts a lair's or node's defenders at combat entry. Category: binary reconstruction. |
+| 2 | **F465.d.2** | Which neutral stack a neutral card states. Category: decision. |
+| 3 | **F465.d.3** | The Warlord neutral side, player 15. Category: faithfulness. |
+| 4 | **F465.d.4** | The neutral options' hashed outcomes. Category: faithfulness. |
+| 5 | **F943** | The Warlord creation city runs `refreshreplacedbuildings`. Category: faithfulness. |
+| 6 | **F945** | Warlord Ally has Wind Walking. Category: faithfulness. |
+| 7 | **F944** | The matrix's fixed settings that derive from both cards are decided per pair. Category: other. |
+| 8 | **F948** | The preset-equivalence gate's single-value test under a scope without CoM2. Category: other. |
+| 9 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 10 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
+| 11 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 12 | **F946** | River tiles in the records compare. Low priority. Category: other. |
+| 13 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
+| 14 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 15 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 16 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 17 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. Category: documentation. |
+| 18 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 19 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 20 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 21 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 22 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 23 | **H1** | Contact Seravy about the Blur bug. |
+| 24 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 16 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 17 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 18 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 19 | **F41.3** | The modern nine-step hero table. |
-| 20 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 25 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 26 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 27 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 28 | **F41.3** | The modern nine-step hero table. |
+| 29 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -83,15 +92,64 @@ are not ported. Out of scope with them: the Arcane Ward
 `EncIronSkin` grant (`UnitCalcPre.CAS`:455-459, a hero ability) and item powers 83, 74 and 55
 (`!NOSACRED!`, hero equipment) (F295).
 
-**F465.d — `EnterCombat.CAS`'s hashed outcomes.** `EnterCombat_CAS` and `CombatEndTurn_CAS`
-(`native/caster/scripts_warlord.c`) port both scripts; each hashed outcome no control states halts
-NOT_PORTED where it is reached. Remaining:
-- With a neutral side: the controls stating the neutral options' drawn outcomes (Nodeborne Souls'
-  and Cosmic Chessboard's hashed buffs, as `EnterCombat.CAS` defines them; user, 2026-11-21), the
-  lair re-buff (`EnterCombat.CAS!ENDOFUNIT!+4 "IF (D<NeutralPlayerID) THEN { GOTO"` onward, whose
-  `IF (BUFF=1)` writes `EncLandLink`, F295) and the lair Great Unbinding `ShowErrorText` Ruling.
-- The neutral side itself (CLAUDE.md, *Rulings*: a side is neutral exactly when its card marks a
-  neutral-only control), Unstoppable Stampede among those controls.
+**F465.d.1 — lair and node garrisons at combat entry.** Category: binary reconstruction. Where
+Caster.exe puts a lair's or node's defending units at combat entry, and whether the combat tile's
+unit list (`NOFUNITSONTILE`, `UNITONTILE`) includes them. This decides `NEUTRALUNITINSTACK`
+(`EnterCombat.CAS~"NEUTRALUNITINSTACK=0;"`) and so whether the lair block
+(`EnterCombat.CAS!ENDOFUNIT!+4 "IF (D<NeutralPlayerID) THEN { GOTO"` up to
+`EnterCombat.CAS!NONEUTRALREAPPLY!`) can run on a neutral card's unit. The tile-loop Ruling
+(CLAUDE.md, *Rulings*: the loop visits the two cards' units) puts a neutral card's unit in the
+list, which skips the block.
+
+**F465.d.2 — which neutral stack a neutral card states.** Category: decision. (a) A lair or node
+garrison not in the tile's list, so the lair block runs on it, and the tile-loop Ruling is amended;
+(b) a stack on the tile, so the lair block is unreachable, its controls are not offered and the
+`ShowErrorText` Ruling's "In Warlord one is reachable" is corrected; (c) a card control states
+which. After F465.d.1.
+
+**F465.d.3 — the neutral side.** Category: faithfulness. The neutral side as player 15 (CLAUDE.md,
+*Rulings*: a side is neutral exactly when its card marks a neutral-only control): Khan the
+Conqueror and Unstoppable Stampede ported as game options, which mark the side neutral; owner,
+`ATTACKER()` and `DEFENDER()` stated as 15 in the translation; the wizard-holding controls refused
+on a neutral side; two neutral sides an invalid matchup; the records compare's mapping for player
+15. After F465.d.2.
+
+**F465.d.4 — the neutral options' outcomes.** Category: faithfulness. Nodeborne Souls'
+combat-enchantment hash (`EnterCombat.CAS!NOTSIEGE!` up
+to `EnterCombat.CAS!NODEISSOULESS!`), then, as F465.d.2 decides, the lair block's controls:
+Nodeborne Souls' and Cosmic Chessboard's hashed buffs (user, 2026-11-21), the lair dice and the
+lair Great Unbinding `ShowErrorText` refusal. After F465.d.2 and F465.d.3.
+
+### F943 — `refreshreplacedbuildings` in the Warlord creation city
+
+Category: **faithfulness**. `casterCreationCity` (`Calculator/caster_translate.js`) stores only the
+required and marked buildings. The engine runs `@City@refreshreplacedbuildings` (`$00534E60`)
+before each production step (`Reference docs/Caster binary/F938.evidence.md`), so the stated city
+also holds, at 2, each building a stated one replaces, by that routine's id order. Port it and run
+it on the stated city, check whether `CreateUnit.CAS` reads a building this exposes, and drop or
+migrate a control it makes redundant.
+
+### F945 — Warlord Ally has Wind Walking
+
+Category: **faithfulness**. Port the control in Warlord (CLAUDE.md, *Rulings*: the Ally has Wind
+Walking control in CoM2 and Warlord, and the ally loop Ruling): the compiled water participation
+test, as in CoM2, and its visit in `UnitCalc.CAS`'s Wind Walking count, which decides whether a
+Sailing unit is lifted.
+
+### F944 — the matrix's fixed settings per pair
+
+Category: **other**. `buildMatrixCache` (`Calculator/ui_matrix.js`) builds one context from
+position-only card states, so a fixed setting a Ruling derives from both cards (Goblin Pox; the
+other card's retorts and home race, `casterOtherCardWizard` in `Calculator/caster_translate.js`)
+cannot differ per pair, and a state without `abilities` makes `casterOtherCardWizard` throw.
+Before the Warlord matrix is enabled.
+
+### F948 — the preset-equivalence gate under a scope without CoM2
+
+Category: **other**. `tests/preset-equivalence-gate.spec.js`'s "no card-state or globals field is
+compared at one single value" fails under a `UI_TEST_VERSION` that leaves out CoM2, with or without
+the F465.d changes: no fixture in scope varies `eternalNightOthers`, the Spell Wards, Good Moon,
+Flying Fortress and others. Confirm the cause, then fix the test's scoping.
 
 ### F941 — `OverlandEndTurn.CAS`'s call site
 
@@ -122,6 +180,20 @@ minutes. Known cases:
 
 Category: **other**. The CoM2 sweep's comparison with Caster.exe (F861) for Warlord.
 
+
+### F947 — summoned cards in the attack compare
+
+Category: **other**. Have `tools/caster_attack_oracle.py` and `tools/caster_attack_compare.js`
+state a Combat Summoned card's unit as made by its side's combat summon after combat entry, so the
+click compare reaches summoned cards; the records compare already checks their preparations. After
+F922.
+
+### F946 — river tiles in the records compare
+
+Category: **other**. The records compare states a lone River or River Start combat tile, and
+`GenerateCombatTerrain` raises at `$540EFA` (an unimplemented `RaiseException` in the oracle), so
+these combats stop. Find the raise, then state the river neighbours a river tile needs, or rule on
+them.
 ## CoM2 control set
 
 Decided by the user 2026-10-25 (F850), from `COM2_CONTROLS` (`Calculator/control_tables.js`);
