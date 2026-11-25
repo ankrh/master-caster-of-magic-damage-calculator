@@ -19,6 +19,7 @@ import re
 from pathlib import Path
 
 from ranged_types import WARLORD_RANGED_TYPES, ranged_type_token
+from spell_names import load_spell_names, spell_name
 
 RACE_NAMES = {
     0: 'Barbarian', 1: 'Beastmen', 2: 'Dark Elf', 3: 'Draconian', 4: 'Dwarf',
@@ -76,14 +77,7 @@ ABILITY_NAME_MAP = {
     'NoHealing':         'No Healing',
 }
 
-SPELL_NAMES = {
-    5:   "Web",
-    96:  "Fireball",
-    104: "Doom Bolt",
-    125: "Healing",
-    137: "Raise Dead",
-    191: "Summon Demon",
-}
+SPELL_NAMES = load_spell_names('warlord')
 
 
 def parse_units_ini(path):
@@ -332,16 +326,10 @@ def ini_unit_to_record(u):
     spell_id = u.get('Spellability', '').strip()
     if spell_id and spell_id != '0':
         spell_id_int = int(spell_id)
-        # `SPELL_NAMES` is a display-name table over the record's own numeric id. A miss
-        # renders the id verbatim rather than substituting another spell, so nothing is
-        # invented: `Spell#260` states exactly what the record states. 44 of the 50 ids the
-        # Warlord roster uses currently render that way; transcribing their names from
-        # `MASTER.CAS`/`DESC.INI` is BACKLOG F115. No calculator code reads this value --
-        # only `tools/generate_com2_unit_roster.py` displays it.
-        spell_name = SPELL_NAMES.get(spell_id_int, f'Spell#{spell_id}')
+        name = spell_name(SPELL_NAMES, spell_id_int)
         charges = u.get('Spellcharges', '0').strip()
         charges_int = int(charges) if charges else 0
-        abilities.append(f'Spellcaster={spell_name}x{charges_int}')
+        abilities.append(f'Spellcaster={name}x{charges_int}')
 
     val = u.get('Life Steal', '').strip()
     if val and val != '0':

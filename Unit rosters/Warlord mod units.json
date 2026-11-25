@@ -21,7 +21,7 @@
       "Hero",
       "Mountaineer",
       "Wall Crusher",
-      "Spellcaster=Spell#260x1"
+      "Spellcaster=Construct Catapultx1"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -190,7 +190,7 @@
     "abilities": [
       "Hero",
       "Counter Immunity",
-      "Spellcaster=Spell#271x3"
+      "Spellcaster=Disciplinex3"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -247,7 +247,7 @@
       "Forester",
       "Mountaineer",
       "Quick Casting",
-      "Spellcaster=Spell#283x1"
+      "Spellcaster=Install Trapx1"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -301,7 +301,7 @@
       "Hero",
       "Healer",
       "Purify",
-      "Spellcaster=Spell#2x2"
+      "Spellcaster=Resist Elementsx2"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -471,7 +471,7 @@
       "Forester",
       "Mountaineer",
       "Quick Casting",
-      "Spellcaster=Spell#283x1"
+      "Spellcaster=Install Trapx1"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -801,7 +801,7 @@
       "Healer",
       "Holy Bonus=1",
       "Large Shield",
-      "Spellcaster=Spell#121x3"
+      "Spellcaster=Blessx3"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -833,7 +833,7 @@
       "Poison Immunity",
       "Cold Immunity",
       "Large Shield",
-      "Spellcaster=Spell#164x2"
+      "Spellcaster=Cloak of Fearx2"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -1412,7 +1412,7 @@
     "resist": 4,
     "abilities": [
       "Wall Crusher",
-      "Spellcaster=Spell#82x1"
+      "Spellcaster=Sapping Wallx1"
     ],
     "category": "Beastmen",
     "moves": 2,
@@ -1725,7 +1725,7 @@
       "Flight",
       "Illusion",
       "Cause Fear",
-      "Spellcaster=Spell#181x1"
+      "Spellcaster=Terrorx1"
     ],
     "category": "Dark Elf",
     "moves": 4,
@@ -2047,7 +2047,7 @@
       "Mountaineer",
       "Wall Crusher",
       "Counter Immunity",
-      "Spellcaster=Spell#281x1"
+      "Spellcaster=Flame Bladex1"
     ],
     "category": "Dwarf",
     "moves": 2,
@@ -2582,7 +2582,7 @@
       "Purify",
       "Large Shield",
       "Caster=20",
-      "Spellcaster=Spell#2x1"
+      "Spellcaster=Resist Elementsx1"
     ],
     "category": "High Elf",
     "moves": 2,
@@ -2828,7 +2828,7 @@
     "resist": 3,
     "abilities": [
       "Wall Crusher",
-      "Spellcaster=Spell#82x1"
+      "Spellcaster=Sapping Wallx1"
     ],
     "category": "High Men",
     "moves": 2,
@@ -2851,7 +2851,7 @@
     "resist": 7,
     "abilities": [
       "Large Shield",
-      "Spellcaster=Spell#126x1"
+      "Spellcaster=Holy Armorx1"
     ],
     "category": "High Men",
     "moves": 3,
@@ -2901,7 +2901,7 @@
       "Illusion Immunity",
       "Death Immunity",
       "Holy Bonus=1",
-      "Spellcaster=Spell#121x2"
+      "Spellcaster=Blessx2"
     ],
     "category": "High Men",
     "moves": 4,
@@ -2990,7 +2990,7 @@
     "resist": 4,
     "abilities": [
       "Wall Crusher",
-      "Spellcaster=Spell#82x1"
+      "Spellcaster=Sapping Wallx1"
     ],
     "category": "Klackon",
     "moves": 2,
@@ -3433,7 +3433,7 @@
       "Mountaineer",
       "Long Range",
       "Quick Casting",
-      "Spellcaster=Spell#283x1"
+      "Spellcaster=Install Trapx1"
     ],
     "category": "High Elf",
     "moves": 3,
@@ -3651,7 +3651,7 @@
     "resist": 4,
     "abilities": [
       "Wall Crusher",
-      "Spellcaster=Spell#82x1"
+      "Spellcaster=Sapping Wallx1"
     ],
     "category": "Orc",
     "moves": 2,
@@ -3797,7 +3797,7 @@
       "Healer",
       "Purify",
       "Regeneration=2",
-      "Spellcaster=Spell#280x1",
+      "Spellcaster=Berserkx1",
       "Clergy"
     ],
     "category": "Troll",
@@ -4437,7 +4437,7 @@
       "Fantastic",
       "Non-Corporeal",
       "Supernatural",
-      "Spellcaster=Spell#164x1",
+      "Spellcaster=Cloak of Fearx1",
       "Life Steal=-5",
       "Sapiens"
     ],
@@ -4474,7 +4474,7 @@
       "Fantastic",
       "Cause Fear",
       "Supernatural",
-      "Spellcaster=Summon Demonx3",
+      "Spellcaster=Demonx3",
       "Life Steal=-2",
       "Sapiens"
     ],
@@ -4622,7 +4622,7 @@
       "Supernatural",
       "Exorcise=-1",
       "Caster=29",
-      "Spellcaster=Spell#239x1",
+      "Spellcaster=Hierophanyx1",
       "Sapiens"
     ],
     "category": "Life Creatures",
@@ -5205,7 +5205,7 @@
       "Fantastic",
       "Blood Sucker",
       "Create Undead",
-      "Spellcaster=Spell#175x1",
+      "Spellcaster=Syphon Lifex1",
       "Life Steal=-2",
       "Sapiens"
     ],
@@ -5334,7 +5334,7 @@
       "Healer",
       "Purify",
       "Poison Touch=2",
-      "Spellcaster=Spell#162x2"
+      "Spellcaster=Weaknessx2"
     ],
     "category": "Gnoll",
     "moves": 3,
@@ -5433,7 +5433,7 @@
       "Cause Fear",
       "Caster=14",
       "Poison Touch=2",
-      "Spellcaster=Spell#46x1"
+      "Spellcaster=Confusionx1"
     ],
     "category": "Lizardman",
     "moves": 3,
@@ -5522,7 +5522,7 @@
       "Forester",
       "Mountaineer",
       "Quick Casting",
-      "Spellcaster=Spell#283x1"
+      "Spellcaster=Install Trapx1"
     ],
     "category": "Gnoll",
     "moves": 3,
@@ -6050,7 +6050,7 @@
       "Healer",
       "Purify",
       "Exorcise=1",
-      "Spellcaster=Spell#240x2",
+      "Spellcaster=Zealx2",
       "Resistance to All=1",
       "Clergy"
     ],
@@ -6813,7 +6813,7 @@
       "Lightning Resist",
       "Supernatural",
       "Poison Touch=4",
-      "Spellcaster=Spell#109x2",
+      "Spellcaster=Flame Strikex2",
       "Doom Gaze=4",
       "Death Gaze=-4",
       "Stoning Gaze=-4"
@@ -6863,7 +6863,7 @@
       "Doom",
       "Caster=250",
       "Poison Touch=10",
-      "Spellcaster=Spell#117x1",
+      "Spellcaster=Warp Realityx1",
       "Doom Gaze=6",
       "Death Gaze=-6",
       "Stoning Gaze=-6"
@@ -6912,7 +6912,7 @@
       "Merging",
       "Caster=50",
       "Poison Touch=20",
-      "Spellcaster=Spell#33x1",
+      "Spellcaster=Entanglex1",
       "Resistance to All=3",
       "Stoning Gaze=-4"
     ],
@@ -6961,7 +6961,7 @@
       "Merging",
       "Caster=255",
       "Poison Touch=30",
-      "Spellcaster=Spell#33x1",
+      "Spellcaster=Entanglex1",
       "Resistance to All=4",
       "Stoning Gaze=-4",
       "Stoning Touch=-6"
@@ -7008,7 +7008,7 @@
       "Lightning Resist",
       "Supernatural",
       "Teleporting",
-      "Spellcaster=Spell#68x3"
+      "Spellcaster=Stasisx3"
     ],
     "category": "Sorcery Creatures",
     "moves": 5,
@@ -7059,7 +7059,7 @@
       "Teleporting",
       "Caster=255",
       "Poison Touch=4",
-      "Spellcaster=Spell#35x1"
+      "Spellcaster=Lightning Stormx1"
     ],
     "category": "Sorcery Creatures",
     "moves": 5,
@@ -7211,7 +7211,7 @@
       "Flight",
       "Fantastic",
       "Teleporting",
-      "Spellcaster=Spell#148x2",
+      "Spellcaster=Exaltationx2",
       "Resistance to All=2",
       "Sapiens"
     ],
@@ -7241,7 +7241,7 @@
       "Forester",
       "Healer",
       "Fantastic",
-      "Spellcaster=Spell#7x3",
+      "Spellcaster=Fairy Dustx3",
       "Resistance to All=1"
     ],
     "category": "Nature Creatures",
@@ -7298,7 +7298,7 @@
       "Mountaineer",
       "Cause Fear",
       "Counter Immunity",
-      "Spellcaster=Spell#237x7"
+      "Spellcaster=Bloodlustx7"
     ],
     "category": "Heroes",
     "moves": 5,
@@ -7328,7 +7328,7 @@
       "Stealth",
       "Lucky",
       "DarkForce",
-      "Spellcaster=Spell#94x3",
+      "Spellcaster=Mystic Surgex3",
       "Stoning Touch=-1"
     ],
     "category": "Heroes",
@@ -7422,7 +7422,7 @@
       "Purify",
       "Holy Bonus=2",
       "Exorcise=-3",
-      "Spellcaster=Spell#240x9",
+      "Spellcaster=Zealx9",
       "Clergy"
     ],
     "category": "Heroes",
@@ -7459,7 +7459,7 @@
       "Purify",
       "Create Undead",
       "Poison Touch=6",
-      "Spellcaster=Spell#162x15"
+      "Spellcaster=Weaknessx15"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -7493,7 +7493,7 @@
       "Healer",
       "Purify",
       "Counter Immunity",
-      "Spellcaster=Spell#130x5"
+      "Spellcaster=Heroismx5"
     ],
     "category": "Heroes",
     "moves": 4,
@@ -7587,7 +7587,7 @@
       "Water Walking",
       "Cause Fear",
       "Poison Touch=2",
-      "Spellcaster=Spell#293x1"
+      "Spellcaster=Sea Serpentx1"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -7635,7 +7635,7 @@
       "Supernatural",
       "Create Undead",
       "Caster=128",
-      "Spellcaster=Summon Demonx3",
+      "Spellcaster=Demonx3",
       "Life Steal=-10",
       "Sapiens"
     ],
@@ -7668,7 +7668,7 @@
       "Wall Crusher",
       "Regeneration=3",
       "Large Shield",
-      "Spellcaster=Spell#280x3"
+      "Spellcaster=Berserkx3"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -7787,7 +7787,7 @@
       "Exorcise=-7",
       "Teleporting",
       "Caster=255",
-      "Spellcaster=Spell#148x9",
+      "Spellcaster=Exaltationx9",
       "Resistance to All=5",
       "Sapiens"
     ],
@@ -7929,7 +7929,7 @@
     "resist": 4,
     "abilities": [
       "Wall Crusher",
-      "Spellcaster=Spell#82x1"
+      "Spellcaster=Sapping Wallx1"
     ],
     "category": "Xuanyuan",
     "moves": 2,
@@ -8090,7 +8090,7 @@
     "abilities": [
       "Caster=14",
       "Poison Touch=1",
-      "Spellcaster=Spell#88x1"
+      "Spellcaster=Rustx1"
     ],
     "category": "Xuanyuan",
     "moves": 2,
@@ -8117,7 +8117,7 @@
     "abilities": [
       "Caster=20",
       "Poison Touch=2",
-      "Spellcaster=Spell#275x1"
+      "Spellcaster=Elixir of Vitalityx1"
     ],
     "category": "Xuanyuan",
     "moves": 2,
@@ -8147,7 +8147,7 @@
       "Flight",
       "Lightning Resist",
       "Caster=25",
-      "Spellcaster=Spell#31x1"
+      "Spellcaster=Regenerationx1"
     ],
     "category": "Xuanyuan",
     "moves": 3,
@@ -8542,7 +8542,7 @@
       "Forester",
       "Blood Sucker",
       "Caster=20",
-      "Spellcaster=Spell#50x1"
+      "Spellcaster=Psionic Blastx1"
     ],
     "category": "Rakhshasa",
     "moves": 3,
@@ -8568,7 +8568,7 @@
       "Negate First Strike",
       "Forester",
       "Blood Sucker",
-      "Spellcaster=Spell#237x1"
+      "Spellcaster=Bloodlustx1"
     ],
     "category": "Rakhshasa",
     "moves": 3,
@@ -8695,7 +8695,7 @@
       "Flight",
       "Large Shield",
       "Poison Touch=2",
-      "Spellcaster=Spell#45x1"
+      "Spellcaster=Phantom Warriorsx1"
     ],
     "category": "Hawkmen",
     "moves": 3,
@@ -8784,7 +8784,7 @@
       "Flight",
       "Caster=14",
       "Poison Touch=3",
-      "Spellcaster=Spell#165x1"
+      "Spellcaster=Black Sleepx1"
     ],
     "category": "Hawkmen",
     "moves": 2,
@@ -8812,7 +8812,7 @@
       "Large Shield",
       "Caster=20",
       "Poison Touch=3",
-      "Spellcaster=Spell#172x1",
+      "Spellcaster=Possessionx1",
       "Death Gaze=-2",
       "Stoning Touch=0"
     ],
@@ -8915,7 +8915,7 @@
       "Lightning Resist",
       "Supernatural",
       "Poison Touch=4",
-      "Spellcaster=Spell#48x1"
+      "Spellcaster=Blurx1"
     ],
     "category": "Sorcery Creatures",
     "moves": 3,
@@ -8981,7 +8981,7 @@
       "Large Shield",
       "Create Undead",
       "Caster=25",
-      "Spellcaster=Spell#163x2",
+      "Spellcaster=Zombiesx2",
       "Life Steal=-3",
       "Resistance to All=1",
       "Sapiens"
@@ -9069,7 +9069,7 @@
     "to_block": -10,
     "abilities": [
       "Negate First Strike",
-      "Spellcaster=Spell#286x1"
+      "Spellcaster=Budding Spearmenx1"
     ],
     "category": "Goblin",
     "moves": 2,
@@ -9093,7 +9093,7 @@
     "to_block": -10,
     "abilities": [
       "Large Shield",
-      "Spellcaster=Spell#287x1"
+      "Spellcaster=Budding Swordsmenx1"
     ],
     "category": "Goblin",
     "moves": 2,
@@ -9141,7 +9141,7 @@
     "to_block": -10,
     "abilities": [
       "Negate First Strike",
-      "Spellcaster=Spell#289x1"
+      "Spellcaster=Budding Hobgoblinsx1"
     ],
     "category": "Goblin",
     "moves": 3,
@@ -9220,7 +9220,7 @@
       "Large Shield",
       "Merging",
       "Poison Touch=1",
-      "Spellcaster=Spell#283x1"
+      "Spellcaster=Install Trapx1"
     ],
     "category": "Goblin",
     "moves": 3,
@@ -9246,7 +9246,7 @@
     "ranged_type": "Missile",
     "ammo": 4,
     "abilities": [
-      "Spellcaster=Spell#253x3",
+      "Spellcaster=Blaze of Gloryx3",
       "Resistance to All=1"
     ],
     "category": "Goblin",
@@ -9276,7 +9276,7 @@
       "Illusion",
       "Caster=14",
       "Poison Touch=1",
-      "Spellcaster=Spell#230x2"
+      "Spellcaster=Liabilityx2"
     ],
     "category": "Goblin",
     "moves": 2,
@@ -9302,7 +9302,7 @@
     "thrown_breath": 5,
     "thrown_breath_type": "fire",
     "abilities": [
-      "Spellcaster=Spell#288x1"
+      "Spellcaster=Budding Arsonistsx1"
     ],
     "category": "Goblin",
     "moves": 2,
@@ -9357,7 +9357,7 @@
     "ammo": 4,
     "abilities": [
       "Wall Crusher",
-      "Spellcaster=Spell#260x1"
+      "Spellcaster=Construct Catapultx1"
     ],
     "category": "Goblin",
     "moves": 2,
@@ -9412,7 +9412,7 @@
       "Armor Piercing",
       "Large Shield",
       "Cause Fear",
-      "Spellcaster=Spell#294x1",
+      "Spellcaster=Big Red Buttonx1",
       "Mechanical"
     ],
     "category": "Goblin",
@@ -9469,7 +9469,7 @@
     "ammo": 8,
     "abilities": [
       "Sailing",
-      "Spellcaster=Spell#294x1",
+      "Spellcaster=Big Red Buttonx1",
       "Mechanical"
     ],
     "category": "Goblin",
@@ -9524,7 +9524,7 @@
       "Poison Immunity",
       "Wall Crusher",
       "Fantastic",
-      "Spellcaster=Spell#341x1",
+      "Spellcaster=Lucky Starx1",
       "Sapiens",
       "Mechanical"
     ],
@@ -9565,7 +9565,7 @@
       "Flight",
       "Sailing",
       "Fantastic",
-      "Spellcaster=Spell#294x1",
+      "Spellcaster=Big Red Buttonx1",
       "Sapiens",
       "Mechanical"
     ],
