@@ -34,25 +34,24 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
 | 6 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 8 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
-| 9 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 10 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 11 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 12 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 13 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 14 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 15 | **H1** | Contact Seravy about the Blur bug. |
-| 16 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 8 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 9 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 10 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 11 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 12 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 13 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 14 | **H1** | Contact Seravy about the Blur bug. |
+| 15 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 17 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 18 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 19 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 20 | **F41.3** | The modern nine-step hero table. |
-| 21 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 16 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 17 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 18 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 19 | **F41.3** | The modern nine-step hero table. |
+| 20 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -116,11 +115,6 @@ combat-enchantment hash (`EnterCombat.CAS!NOTSIEGE!` up
 to `EnterCombat.CAS!NODEISSOULESS!`), then, as F465.d.2 decides, the lair block's controls:
 Nodeborne Souls' and Cosmic Chessboard's hashed buffs (user, 2026-11-21), the lair dice and the
 lair Great Unbinding `ShowErrorText` refusal. After F465.d.2 and F465.d.3.
-
-### F941 — `OverlandEndTurn.CAS`'s call site
-
-Category: **binary reconstruction**. Reconstruct the engine's call of the `OverlandEndTurn` script,
-to replace the oracle's convention for it.
 
 ### F922 — Warlord fixtures from the oracles
 
