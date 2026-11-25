@@ -86,8 +86,8 @@ game's own routine unless marked CONVENTION:
      reported. Their only `RND` draws are in the first-turn combat-map blocks
      (`UnitCalc.CAS!NOTSNEAKATTACK!+2..+280 ": more rocks in the hill :" "NEXT X;"`), each behind a `MASTER.CAS` switch only `EnterCombat.CAS`
      raises and the block itself lowers; `caster_oracle.py`'s combat entry, whose `Normalcombat`
-     recalculates after the script, reaches them first, and answers their draws from the
-     combat's "draws".
+     recalculates after the script, reaches them first, and answers their draws
+     (`caster_oracle.FIRST_TURN_DRAWS`).
 
 Results. Nothing is capped. Per side ("attacker" is card unit `attack.attacker`):
   - "<side> total", "<side> irrecoverable", "<side> undead", "<side> normal": the change the

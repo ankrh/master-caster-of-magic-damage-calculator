@@ -218,9 +218,10 @@ A draw with no value left halts, naming its caller; so does a draw outside a req
 passes. Warlord's `EnterCombat.CAS` draws none. Warlord's first-turn combat-map blocks,
 `UnitCalc.CAS!NOTSNEAKATTACK!+2..+280 ": more rocks in the hill :" "NEXT X;"`, draw `RND` when a
 terrain switch the script raises from its `GETTERRAIN`/`CLIMATE` reads is set (a hill, volcano,
-chaos node, river, wet, frozen or corrupted combat tile); such a draw takes the combat's "draws".
-`GETTERRAIN` does not read the `LandType` step 3 writes (a stated hill tile's `T=LTHill` test is
-false), so no stated map raises them; a stated wet or frozen "Climate" does. Warlord's
+chaos node, river, wet, frozen or corrupted combat tile), each a square's rewrite; such a draw is
+answered on its line by `FIRST_TURN_DRAWS`, with the face that rewrites nothing (CLAUDE.md,
+Rulings: the Warlord terrain Ruling takes the rewrites to leave each card's square the stated
+kind, and no other square is read). A line the table does not settle halts. Warlord's
 `CombatEndTurn.CAS` draws are *Warlord scripts*'.
 
 Warlord scripts. The `.CAS` files are the game's own, loaded by `GameInitialize`; a spec's
@@ -461,8 +462,10 @@ EVALUATE_BOOLEAN_RESULT = 0x5834CB
 # of whether the battle is tactical.
 TACTICAL_TEST = b'(SCORINGOPTION(SStrategicCombat)=0) %AND ( (A=0) %OR (D=0) ) THEN'
 
-# Warlord's `EnterCombat.CAS` and `CombatEndTurn.CAS` (the module docstring, *Warlord scripts*).
+# Warlord's `EnterCombat.CAS`, `CombatEndTurn.CAS` and `UnitCalc.CAS` (the module docstring, *Draws*
+# and *Warlord scripts*).
 P_COMBAT_END_TURN = 0x7086A8   # the CombatEndTurn script's name (MODDING.INI), RunScript at $5BBABF
+P_UNIT_RECALCULATE = 0x708F68  # the UnitRecalculate script's name (MODDING.INI), RunScript at $5A65D7
 RND_RETURN = 0x5840AD          # `EvaluateExpression`'s `RND` arm, after `Random` at $5840A8 (F929 T1)
 # The `DEALCOMBATDAMAGE` arm's `Dealdamage` call, two arguments pushed (F930 T2), and the
 # `COMBATHEAL` arm's `Combatheal` call, one (F930 T5); each arm then jumps to the statement loop.
@@ -514,6 +517,26 @@ CET_DRAWS = [
     ('CombatEndTurn.CAS~"%AND ((RND(5))>0)"', 0, None, "the sorcery node's centre to swamp: above 0"),
     ('CombatEndTurn.CAS~"%AND ((RND(5))=0)"', 4, None, "the sorcery node's swamp to centre: 0"),
     ('CombatEndTurn.CAS~"%AND ((RND(5))<2)"', 4, None, "the sorcery node's grass to swamp: below 2"),
+]
+
+# `UnitCalc.CAS`'s first-turn combat-map draws (`UnitCalc.CAS!NOTSNEAKATTACK!` up to
+# `UnitCalc.CAS!NOTCORRUPTTILE!`), each a square's rewrite. CLAUDE.md, Rulings (the Warlord terrain
+# Ruling): the rewrites are taken to leave each card's square the stated kind, and no other square
+# is read, so no face changes what the click reads; each draw takes the face that rewrites
+# nothing, and the stated squares are written over the map it leaves (step 9). As `CET_DRAWS`.
+FIRST_TURN_DRAWS = [
+    ('UnitCalc.CAS!NOTHILL!-26..-17 "EROSION=RND(5);" "EROSION=RND(5);"', 1, 'EROSION=RND(5);',
+     "the hill's rock: `IF (EROSION=0)` stores on face 0 only"),
+    ('UnitCalc.CAS!NOTRIVER!-29..-18 "EROSION=RND(3);" "EROSION=RND(3);"', 2, 'EROSION=RND(3);',
+     "the river's swamp: `IF (EROSION<SWAMP)`, SWAMP 1 or 2, stores below 2"),
+    ('UnitCalc.CAS!NOTWETGRASS!-22..-11 "EROSION=RND(3);" "EROSION=RND(3);"', 2, 'EROSION=RND(3);',
+     "the wet grassland's swamp: `IF (EROSION<1)` stores on face 0 only"),
+    ('UnitCalc.CAS!NOTICYSEA!-11 "GLACIR=RND(10);"', 0, None,
+     "the icy sea's glaciers: face 9 stores a mountain and faces 6 to 8 ice"),
+    ('UnitCalc.CAS!CORRUPTROCKDEPLOYMENTZONE!-2 "IF (RND(3)=0)"', 1, None,
+     "the corrupted tile's rock: stored on face 0 only"),
+    ('UnitCalc.CAS!CORRUPTSANDDEPLOYMENTZONE!-2 "IF (RND(4)=0)"', 1, None,
+     "the corrupted tile's desert: stored on face 0 only"),
 ]
 
 # `EnterCombat.CAS`'s outcomes hashed from the turn, the combat tile and the unit's index (CLAUDE.md,
@@ -586,23 +609,26 @@ _SITES = {}
 
 def warlord_sites():
     """The site tables resolved to lines of the shipped scripts, checked to cover every `RND` of
-    `CombatEndTurn.CAS` and every read of a hash in `EnterCombat.CAS`."""
+    `CombatEndTurn.CAS` and `UnitCalc.CAS` and every read of a hash in `EnterCombat.CAS`."""
     if _SITES:
         return _SITES
     lines = lambda c: range(cs.resolve(c)[0], cs.resolve(c)[1] + 1)  # noqa: E731
-    cet_code = cs.Script('CombatEndTurn.CAS', cs.shipped('CombatEndTurn.CAS'))
-    code = cs.code_by_line(cet_code, True)
-    draws = {}
-    for citation, face, form, why in CET_DRAWS:
-        for line in lines(citation):
-            if 'RND(' not in code[line - 1]:
-                continue
-            if form and form not in ' '.join(code[line - 1].split()):
-                raise SystemExit(f'{citation}: line {line} does not hold "{form}"')
-            draws[line] = (face, citation, why)
-    for line, text in enumerate(code, 1):
-        if text.count('RND(') != (1 if line in draws else 0):
-            raise SystemExit(f'CombatEndTurn.CAS line {line}: an RND site the oracle does not settle')
+    def settled(name, table):
+        code = cs.code_by_line(cs.Script(name, cs.shipped(name)), True)
+        draws = {}
+        for citation, face, form, why in table:
+            for line in lines(citation):
+                if 'RND(' not in code[line - 1]:
+                    continue
+                if form and form not in ' '.join(code[line - 1].split()):
+                    raise SystemExit(f'{citation}: line {line} does not hold "{form}"')
+                draws[line] = (face, citation, why)
+        for line, text in enumerate(code, 1):
+            if text.count('RND(') != (1 if line in draws else 0):
+                raise SystemExit(f'{name} line {line}: an RND site the oracle does not settle')
+        return draws
+    draws = settled('CombatEndTurn.CAS', CET_DRAWS)
+    first_turn = settled('UnitCalc.CAS', FIRST_TURN_DRAWS)
     ec_code = cs.code_by_line(cs.Script('EnterCombat.CAS', cs.shipped('EnterCombat.CAS')), True)
     forced, hashes, unreachable, covered = {}, {}, {}, set()
     for assignment, tests, why in EC_FORCED:
@@ -623,15 +649,16 @@ def warlord_sites():
         if HASH_WORDS.search(text) and not HASH_DEFINITIONS.search(text) and line not in covered:
             raise SystemExit(f'EnterCombat.CAS line {line}: a hashed outcome the oracle does not '
                              'settle')
-    _SITES.update(draws=draws, forced=forced, hashes=hashes, unreachable=unreachable)
+    _SITES.update(draws=draws, first_turn=first_turn, forced=forced, hashes=hashes,
+                  unreachable=unreachable)
     return _SITES
 
 
 class LoadedScript:
     """A script the game loaded: its record index and the model of the file it loaded."""
 
-    def __init__(self, m, cell):
-        self.name = caster_machine.wstr(m, m.u32(m.u32(cell)))
+    def __init__(self, m, name):
+        self.name = name
         rec = m.u32(P_SCRIPTS)
         found = [j for j in range(1, m.i32(m.u32(P_SCRIPT_COUNT)) + 1)
                  if raw_script_name(m, rec, j) == self.name]
@@ -659,8 +686,10 @@ def raw_script_name(m, rec, j):
 
 def warlord_scripts(m):
     warlord_sites()
-    return {'EnterCombat': LoadedScript(m, P_ENTER_COMBAT),
-            'CombatEndTurn': LoadedScript(m, P_COMBAT_END_TURN)}
+    named = lambda cell: caster_machine.wstr(m, m.u32(m.u32(cell)))  # noqa: E731
+    return {'EnterCombat': LoadedScript(m, named(P_ENTER_COMBAT)),
+            'CombatEndTurn': LoadedScript(m, named(P_COMBAT_END_TURN)),
+            'UnitCalc': LoadedScript(m, named(P_UNIT_RECALCULATE))}
 
 
 def script_key(scripts):
@@ -837,6 +866,8 @@ class Oracle:
         in_roll = self.resistance_roll[0] <= ret < self.resistance_roll[1]
         cast, value, why = self.cast, None, ''
         cet_line = self.cet.line(m) if self.cet and ret == RND_RETURN else None
+        uc_line = (self.scripts['UnitCalc'].line(m)
+                   if self.scripts and ret == RND_RETURN and cet_line is None else None)
         if cast is not None:
             stated, log, whose = cast['_draws'], cast['draws'], 'the request'
             if in_roll:
@@ -846,6 +877,11 @@ class Oracle:
             ebp = uc.reg_read(UC_X86_REG_EBP)
             if cet_line is not None:
                 value, why = self.cet_draw(cet_line, rng)
+                if value is None:
+                    uc.emu_stop()
+                    return
+            elif uc_line is not None:
+                value, why = self.first_turn_draw(uc_line, rng)
                 if value is None:
                     uc.emu_stop()
                     return
@@ -902,6 +938,20 @@ class Oracle:
             m.halt = f'{citation}: face {face} is outside RND({rng})'
             return None, ''
         return face, f' (RULING CombatEndTurn.CAS line {line}, stores nothing: {citation})'
+
+    def first_turn_draw(self, line, rng):
+        """The face of the `UnitCalc.CAS` first-turn draw on `line` that rewrites nothing
+        (`FIRST_TURN_DRAWS`), and its note; (None, '') after setting the halt where none is
+        settled."""
+        site = _SITES['first_turn'].get(line)
+        if site is None:
+            self.m.halt = f'UnitCalc.CAS line {line}: an RND the oracle does not settle'
+            return None, ''
+        face, citation, _why = site
+        if not 0 <= face < rng:
+            self.m.halt = f'{citation}: face {face} is outside RND({rng})'
+            return None, ''
+        return face, f' (RULING UnitCalc.CAS line {line}, rewrites nothing: {citation})'
 
     def script_statement_skipped(self, what, next_eip, args):
         """A hook skipping the `DEALCOMBATDAMAGE` or `COMBATHEAL` statement's call while
