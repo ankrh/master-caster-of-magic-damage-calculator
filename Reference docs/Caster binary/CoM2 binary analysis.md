@@ -111,6 +111,7 @@ and binary backing stay in the reconstruction evidence indexed by `README.md`.
 | `@Combat@CombatDistanceUnit` | `0x5BB234` | BaseUnits-coordinate wrapper around `CombatDistance` |
 | `@Scripts@RunScript` | `0x582C14` | `(name: string, clearvars)`: runs the last loaded CAS entry of that exact name, nothing on no match (`F855.reconstruction.md`); 41 call sites engine-wide |
 | `@Scripts@SetScriptNumVar` | `0x590CF0` | exports a named numeric script variable before `RunScript` |
+| `@Game@Endturn` | `0x5F15D4` | `(w)`: runs the `OverlandEndTurn` script at its head, then the turn's end (`F941.evidence.md`) |
 | `@Init@GameInitialize` | `0x63111C` | sole caller of `@Scripts@Loadscript`; maps INI keys to handles |
 | `@Combat@ApplyAttack` | `0x5B1970` | the attack resolver; named locals make it readable |
 | `@Combat@PerformMeleeAttack` | `0x5B35A4` | phase order, incl. all six gaze calls |
