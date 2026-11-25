@@ -35,31 +35,30 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 6 | **F943** | The Warlord creation city runs `refreshreplacedbuildings`. Category: faithfulness. |
 | 7 | **F945** | Warlord Ally has Wind Walking. Category: faithfulness. |
 | 8 | **F944** | The matrix's fixed settings that derive from both cards are decided per pair. Category: other. |
-| 9 | **F948** | The preset-equivalence gate's single-value test under a scope without CoM2. Category: other. |
-| 10 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 11 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
-| 12 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 13 | **F946** | River tiles in the records compare. Low priority. Category: other. |
-| 14 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
-| 15 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 16 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 17 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 18 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 19 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 20 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 21 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 22 | **H1** | Contact Seravy about the Blur bug. |
-| 23 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 9 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 10 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
+| 11 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 12 | **F946** | River tiles in the records compare. Low priority. Category: other. |
+| 13 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
+| 14 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 15 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 16 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 20 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 21 | **H1** | Contact Seravy about the Blur bug. |
+| 22 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 24 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 25 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 26 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 27 | **F41.3** | The modern nine-step hero table. |
-| 28 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 23 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 24 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 25 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 26 | **F41.3** | The modern nine-step hero table. |
+| 27 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -156,13 +155,6 @@ position-only card states, so a fixed setting a Ruling derives from both cards (
 other card's retorts and home race, `casterOtherCardWizard` in `Calculator/caster_translate.js`)
 cannot differ per pair, and a state without `abilities` makes `casterOtherCardWizard` throw.
 Before the Warlord matrix is enabled.
-
-### F948 — the preset-equivalence gate under a scope without CoM2
-
-Category: **other**. `tests/preset-equivalence-gate.spec.js`'s "no card-state or globals field is
-compared at one single value" fails under a `UI_TEST_VERSION` that leaves out CoM2, with or without
-the F465.d changes: no fixture in scope varies `eternalNightOthers`, the Spell Wards, Good Moon,
-Flying Fortress and others. Confirm the cause, then fix the test's scoping.
 
 ### F941 — `OverlandEndTurn.CAS`'s call site
 
@@ -317,8 +309,6 @@ Use `TOOLTIPS.md` as the wording reference, re-checking claims
 against the current execution path and its sources.
 
 Do not recreate per-control wording snapshots. UI presentation validation follows `TESTS.md`.
-
-## Roster and documents
 
 ## Heroes
 
