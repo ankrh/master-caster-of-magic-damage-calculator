@@ -37,27 +37,26 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 8 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
 | 9 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
 | 10 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 11 | **F946** | River tiles in the records compare. Low priority. Category: other. |
-| 12 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
-| 13 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 14 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 15 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 16 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 17 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 18 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 19 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 20 | **H1** | Contact Seravy about the Blur bug. |
-| 21 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 11 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
+| 12 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 13 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 14 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 15 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 16 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 17 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 18 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 19 | **H1** | Contact Seravy about the Blur bug. |
+| 20 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 22 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 23 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 24 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 25 | **F41.3** | The modern nine-step hero table. |
-| 26 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 21 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 22 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 23 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 24 | **F41.3** | The modern nine-step hero table. |
+| 25 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -183,12 +182,6 @@ state a Combat Summoned card's unit as made by its side's combat summon after co
 click compare reaches summoned cards; the records compare already checks their preparations. After
 F922.
 
-### F946 — river tiles in the records compare
-
-Category: **other**. The records compare states a lone River or River Start combat tile, and
-`GenerateCombatTerrain` raises at `$540EFA` (an unimplemented `RaiseException` in the oracle), so
-these combats stop. Find the raise, then state the river neighbours a river tile needs, or rule on
-them.
 ## CoM2 control set
 
 Decided by the user 2026-10-25 (F850), from `COM2_CONTROLS` (`Calculator/control_tables.js`);
