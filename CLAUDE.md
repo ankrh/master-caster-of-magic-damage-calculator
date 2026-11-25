@@ -157,6 +157,32 @@ Where the calculator cannot know what happened before the click, these rulings d
   no freeze reaches such a unit (Freezing Rain,
   `CombatEndTurn.CAS~"IF (GETSTAT(U,AColdImmunity,0)>0) THEN { GOTO"`; Fairy Dust and Ice Comet,
   `COSpell.CAS!NOTRUST!` onward), as the draw's own test would refuse it (user, 2026-11-21).
+- In Warlord a card's Trapped control states that a trap the other side laid caught the unit
+  before the click (user, 2026-11-20, `Reference docs/Warlord control set.md` D8); its damage is
+  part of the card's Damage Taken. It is refused where the trap's own tests skip the unit
+  (`CombatEndTurn.CAS!NOTFAIRYMAZE!` to `CombatEndTurn.CAS!NOTTRAPTILE!`). Trapped, Frozen and
+  Buried are stated in that order, among the other side's curses on the unit that make no
+  resistance roll.
+- In Warlord a card's Buried control states that the other side cast Cracks Call (`spells.ini`
+  [11]) on the unit in the combat and that it buried the unit (user, 2026-11-20,
+  `Reference docs/Warlord control set.md` D8). It is a combat request, cast as the engine casts
+  Cracks Call: `CombatSpellEffect` runs `COSpell.CAS` (`$005C9A18`), and its arm for Cracks Call
+  runs `destroywall` at the target square, then `SpellCracksCall.CAS` (`$005CB71F..$005CB7AA`,
+  `Reference docs/Caster binary/F856.3.evidence.md`). The script's `RANDOMA` is taken as drawn
+  below `BURIED`, four times the unit's calculated defense
+  (`SpellCracksCall.CAS~"BURIED=(4*(GETSTAT(U,SDEFENSE,ACURR)));"`), so its store of `EncBuried`
+  runs (`SpellCracksCall.CAS~"IF (RANDOMA<BURIED) THEN"`), and each `DEALCOMBATDAMAGE` is taken as
+  not executed: the cast's damage is part of the card's Damage Taken. Where the script's tests
+  leave the unit unburied, on a merging, flying or Non-Corporeal unit
+  (`SpellCracksCall.CAS~"IF (GETSTAT(U,AMERGING,ACURR))"`) or one whose calculated defense is
+  below 1, so that no `RND(101)` draw is below `BURIED`, the control is refused. A buried unit
+  cannot move from the cast to the click, so the cast targets the square the unit stands on at the
+  click, a square of its card's City position, on which the unit stands from the cast as the
+  Warlord City-position Ruling states.
+- In Warlord a Buried control on a unit whose City position is Wall is refused under intact City
+  walls: the Cracks Call that buried it damaged the segment under it (`destroywall`, `$005CB738`,
+  `MODDING.INI` `CracksCallDestroyWall=1`), which the card states by City walls Damaged, and the
+  reason names both controls (user, 2026-11-25).
 - In CoM2 a card's Frozen control states that the other side cast Ice Bolt (`spells.ini` [13]) on
   the unit in the combat and that it left the unit Frozen. It is a combat request, cast as the
   engine casts Ice Bolt: `CombatSpellEffect`'s SpellGroup 4 arm calls
