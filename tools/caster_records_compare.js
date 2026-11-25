@@ -215,14 +215,17 @@ const WARLORD_PORTED_SCRIPTS = { 'UnitCalcPre.CAS': { keep: [[1, 81], [829, 1385
   'COSpell.CAS': { keep: [[1, 728], [746, 1718]] },
   'OverlandEndTurn.CAS': { keep: [[60, 64], [99, 115], [334, 334], [384, 384], [389, 676],
     [678, 678]] } };
-// A summoned card's spec holds no live unit on the combat tile at combat entry: its unit is made
-// later by the summon, and the other card's units, which in the game stand there, are that card's
-// spec's. The body of `EnterCombat.CAS`'s loop over the tile's units, lines 219 to 462
+// A summoned card's unit is made after combat entry by the summon, and the other card's units,
+// which in the game stand on the combat tile, are that card's spec's; so the tile holds at combat
+// entry only the live units stated beside the card's (a Poxbearers or ally unit), and none where
+// the spec states none. On a tile holding none, the body of `EnterCombat.CAS`'s loop over the
+// tile's units, lines 219 to 462
 // (`EnterCombat.CAS!NODEISSOULESS!+6 "FOR N=1 TO NOFUNITSONTILE(COMBATP(),COMBATX(),COMBATY());"` to
 // `EnterCombat.CAS!ENDOFUNIT!+2 "NEXT N;"`), whose stores fall on the units it visits, is cut: the interpreter runs it
 // once even on an empty tile (F924.evidence.md), where it would read a unit the tile does not
 // hold. Its `FOR` and `NEXT`, and its `!NOGREATUNBINDING!` (line 279), which the neutral lair
-// loop's `GOTO` names, are kept.
+// loop's `GOTO` names, are kept. On a tile holding a live unit the loop runs whole and visits
+// those units, as in the game.
 const WARLORD_SUMMONED_SCRIPTS = { ...WARLORD_PORTED_SCRIPTS,
   'EnterCombat.CAS': { keep: [[1, 219], [279, 279], [462, 662]] } };
 // The value of `EnterCombat.CAS`'s `DICE=%I(100*%F(TILESUM*U/100));` the mapping states for each
@@ -905,7 +908,9 @@ function specOf(state, side) {
   }
   if (abilities.allyWindWalking && water) spec.island = [PLAYER[side]];
   if (VERSION === WARLORD) {
-    spec.scripts = mine.summon.spell ? WARLORD_SUMMONED_SCRIPTS : WARLORD_PORTED_SCRIPTS;
+    const emptyTile = units.every(u => u.record && u.record.dead);
+    spec.scripts = mine.summon.spell && emptyTile ? WARLORD_SUMMONED_SCRIPTS
+      : WARLORD_PORTED_SCRIPTS;
     // Gods Play Dices' hash at combat entry, where the globals state the option: the card's unit's
     // `DICE` the least value whose tests store its dice flag, every other unit's 31, which stores
     // none (`DICE_VALUES`).
