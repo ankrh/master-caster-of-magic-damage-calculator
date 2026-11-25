@@ -27,7 +27,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F951** | Warlord Buried refused on a Wall square under intact walls. Category: workaround. |
+| 1 | **F953** | Warlord Buried is a Cracks Call cast, as CoM2's is. Category: faithfulness. |
 | 2 | **F465.d.1** | Where Caster.exe puts a lair's or node's defenders at combat entry. Category: binary reconstruction. |
 | 3 | **F465.d.2** | Which neutral stack a neutral card states. Category: decision. |
 | 4 | **F465.d.3** | The Warlord neutral side, player 15. Category: faithfulness. |
@@ -82,13 +82,19 @@ runs, their call sites, labels and extents, the interpreter arms they use, and t
 `Reference docs/Warlord control set.md` (F919) holds each control's verdict and the user's
 answers, cited below as control-set D1–D10.
 
-### F951 — Warlord Buried on a Wall square under intact walls
+### F953 — Warlord Buried as a Cracks Call cast
 
-Category: **workaround**. After the user merges the `PROPOSALS.md` entry that refuses a Warlord
-Buried control on a unit whose City position is Wall under intact City walls (user, 2026-11-25),
-replace `run_statement`'s support gap for that case (`native/caster/requests.c`, the Buried arm)
-with the refusal, its reason naming Buried and City walls. Damaged walls state the broken segment
-(`Reference docs/Caster binary/F950.evidence.md`; `F856.3.evidence.md`, `$005CB738`).
+Category: **faithfulness** (user, 2026-11-25). Warlord's Buried control becomes a combat request
+casting Cracks Call [11] through `CombatSpellEffect`'s arm (`$005CB71F..$005CB7AA`), as F952 made
+CoM2's (`ab0dab63`), in place of the statement (`run_statement`, `native/caster/requests.c`, the
+Buried arm). Port Warlord's `SpellCracksCall.CAS` into `native/caster/scripts_warlord.c`, whose
+stub halts today; its tests differ from CoM2's, and `Reference docs/Caster binary/F950.evidence.md`
+records a likely mod bug in its read of `EncBuried`. First file a `PROPOSALS.md` entry that
+restates the Warlord Buried sentence of the pending Trapped/Buried Ruling as the cast, as the
+pending CoM2 Buried Ruling does; the implementation waits on its merge. This absorbs the former
+F951: the cast reaches F952's intact-wall refusal, which the pending Warlord intact-wall Ruling
+(user, 2026-11-25) states. Each new fixture agrees with `tools/caster_records_compare.js` and
+`tools/caster_attack_compare.js`.
 
 ### F465 — Warlord stat side
 
@@ -215,8 +221,8 @@ effect; citations are under `Reference docs/Caster binary/`.
   `Units.RecalculateUnits.pas`:2811); Dark Force (an item power).
 - Add (F933, user 2026-11-21): Frozen, a request stating that the other side's Ice Bolt froze the
   unit, and Cold Immunity, which blocks it (`Caster binary/F933.evidence.md`).
-- Add (F952, user 2026-11-25): Buried, a statement that the other side's Cracks Call buried the
-  unit (`Caster binary/F950.evidence.md`).
+- Add (F952, user 2026-11-25): Buried, a request casting the other side's Cracks Call that buried
+  the unit (`Caster binary/F950.evidence.md`).
 - Keep: Lightning Resist, which removes Armor Piercing from lightning attacks
   (`Combat.ResolutionHelpers.pas`:202–203); Death Touch and Destruction for custom cards; Caster,
   for Supreme Light's mana gate (`Units.RecalculateUnits.pas`:2620–2624); Combat Summoned.
