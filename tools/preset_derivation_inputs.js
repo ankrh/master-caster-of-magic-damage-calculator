@@ -148,12 +148,25 @@ function syntheticFixtures(context, selectedVersions = null) {
     const fixtures = {};
     const variantList = [];
     for (let v = 0; v < variantCount; v++) variantList.push(v);
-    const codeCeiling = 2 * abilityUiDefs().length + 1;
+    // The globals the fixture below does not state by hand take codes above every ability code,
+    // one per GLOBAL_FIELDS row, so no global shares a vector with an ability row or another global.
+    const globalCodeBase = 2 * abilityUiDefs().length + 2;
+    const codeCeiling = globalCodeBase + GLOBAL_FIELDS.length;
     if (codeCeiling >= (1 << variantCount) - 1) {
-      throw new Error('syntheticFixtures: ' + abilityUiDefs().length + ' ability defs need more '
-        + 'than ' + variantCount + ' variant fixtures per version for every row to carry its own '
-        + 'vector of values. Raise SYNTHETIC_VARIANTS.');
+      throw new Error('syntheticFixtures: ' + abilityUiDefs().length + ' ability defs and '
+        + GLOBAL_FIELDS.length + ' globals need more than ' + variantCount + ' variant fixtures '
+        + 'per version for every row to carry its own vector of values. Raise SYNTHETIC_VARIANTS.');
     }
+    // A global's value in this variant from its code's bit: a tick, the select's second or first
+    // option, or a number field's lowest value or the one above it.
+    const globalValue = (field, code, variant) => {
+      const bit = (code >>> variant) & 1;
+      if (field.type === 'bool') return bit === 1;
+      if (field.type === 'select') return fieldValues(field)[bit];
+      if (field.type === 'num') return field.min + bit;
+      throw new Error('syntheticFixtures: global ' + field.key + ' has type '
+        + JSON.stringify(field.type) + ', which this generator has no value for.');
+    };
     const versions = selectedVersions || Object.keys(VERSION_DATA);
     for (const version of versions) {
       const modern = isModernVersion(version);
@@ -217,7 +230,7 @@ function syntheticFixtures(context, selectedVersions = null) {
             },
           }, record);
         };
-        fixtures['__gate_' + version + '_' + variant] = {
+        const fixture = fixtures['__gate_' + version + '_' + variant] = {
           version,
           nodeAura: vocabularies.nodeAura[variant % vocabularies.nodeAura.length],
           cityWalls: vocabularies.cityWalls[variant % vocabularies.cityWalls.length],
@@ -251,6 +264,11 @@ function syntheticFixtures(context, selectedVersions = null) {
           a: side(0),
           b: side(1),
         };
+        // Every other global the version offers, so that no scope leaves one to the corpus alone.
+        GLOBAL_FIELDS.forEach((field, index) => {
+          if (Object.hasOwn(fixture, field.key) || !globalEnchantmentAllowedForVersion(field.key, version)) return;
+          fixture[field.key] = globalValue(field, globalCodeBase + index, variant);
+        });
       }
     }
     // Two fixtures naming a roster unit on **side b**, a Generic record and a hero record. No
