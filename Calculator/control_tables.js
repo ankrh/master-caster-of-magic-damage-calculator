@@ -2405,9 +2405,8 @@ function warlordControls(rows) {
 // ports its effect gives it its kind. The inputs only a ported script defines (the creation city
 // and the neutral options' drawn outcomes) are added with their ports (user, 2026-11-21); Lord
 // Liberator's are not offered (user, 2026-11-24). A ported row (WARLORD_PORTED)
-// takes its kind in its unported row's place; while the page publishes no Warlord result
-// (CASTER_SUPPORT_TABLES, caster_translate.js), every row keeps the unported description
-// (TOOLTIPS.md).
+// takes its kind in its unported row's place, and its description from WARLORD_DESCRIPTIONS once
+// the page publishes Warlord results (warlordDescribedRows).
 const WARLORD_CONTROLS = warlordControls(unportedControls({
   panel: [
     // The unit's `UNITS.INI` keys.
@@ -2567,6 +2566,130 @@ if (WARLORD_REQUESTS.find(row => !row.conversion && row.addresses === 'enemy')?.
     !== WARLORD_FIRST_CURSE) {
   throw new Error(`Control tables: the Warlord request list's first curse is not `
     + `'${WARLORD_FIRST_CURSE}'.`);
+}
+
+// Warlord's descriptions of its ported rows, by key, in COM2_DESCRIPTIONS' form. A ported row takes
+// its entry once the page publishes Warlord results (warlordDescribedRows); until then every row
+// keeps the unported description (TOOLTIPS.md). They follow the Caster port, which Warlord shares
+// with CoM2 (COM2_DESCRIPTIONS' sources), with Warlord's own `spells.ini` (`WARLORD_INI`), and the
+// Warlord scripts as native/caster/scripts_warlord.c ports them. A curse's `resistance < N` is 10
+// less its `spells.ini` savepenalty, as CoM2's; a group-16 curse's target test is CoM2's, of normal
+// units.
+const WARLORD_DESCRIPTIONS = Object.freeze({
+  // Hierophany [239], group 14: its script's roll against half the unit's resistance, a third for
+  // a unit with base Undead, which clears the curse where that exceeds the face
+  // (`COSpell.CAS!NOTHIEROPHANY!-15 "IF (SP<>SHierophany) THEN"`, rational division, `RND(10)`
+  // 0..9), so no face lands it above 18, or above 27 for an undead unit; then its block
+  // (`UnitCalc.CAS!NOEPIPHANY!-22 "EPIPHANY=%I((GetStat(U,SDefense,0))/2)"`).
+  hierophany: { tooltip: 'Valid targets: resistance < 19, or < 28 for undead units.\n'
+    + 'Loses half its defense, rounded down.\n'
+    + 'Loses Poison, Stoning, Illusion, Death, Fire, Cold, Weapon, Missile and\n'
+    + 'Magic Immunity, and Lightning Resist.\n'
+    + 'Loses Negate First Strike, Merging, Flying, Non-Corporeal, Water Walking,\n'
+    + 'Forester, Mountaineer and Teleporting.' },
+  // The compiled curses, which no Warlord script on the click's path changes but Weakness, whose
+  // block also lowers both breaths (`UnitCalc.CAS!NOTWEAKNESS!-3 "SETSTAT(U,SFireBreath,0"`);
+  // Warlord's Weakness [162] is of group 14 and makes no roll. The CombatEndTurn draws that would
+  // end Terror and Black Prayer store nothing (CLAUDE.md, *Rulings*).
+  blackPrayer: { tooltip: '−1 melee, ranged, thrown and breath strength.\n'
+    + '−1 defense and −2 resistance.' },
+  mindStorm: { tooltip: '−3 melee and −5 ranged and thrown strength.\n'
+    + '−5 defense and −5 resistance.' },
+  terror: { tooltip: '−10% To hit.\nTo hit does not drop below 10%.' },
+  webbed: { tooltip: 'The unit cannot fly, but can still take part in water combat.' },
+  weakness: { tooltip: '−3 melee, ranged, thrown and breath strength.' },
+  // Temporal Twist [273], the other side's combat enchantment
+  // (`UnitCalc.CAS!NOTEMPORALTWIST!-13 "SETSTAT(U,AFirstStrike,0,0);"`); its movement loss leaves
+  // at least 1 move.
+  temporalTwist: { tooltip: 'Loses First Strike, Negate First Strike and Teleporting.' },
+  // Soul Flay [268], group 14 (`UnitCalcPre.CAS!NOSOULFLAY!-11 "FLAY=THEORECTICALLEVEL;"`), by the
+  // level `UnitCalcPre.CAS~": Theorectical Level of unit :"` computes before the compiled level
+  // changes: the stored level (`UnitEXPToLevel`, 1 for a Fantastic unit), at least 4 under
+  // Heroism, and 1 more for Crusade, whatever the unit.
+  soulFlay: { tooltip: '−1 melee and ranged strength, −2 defense and −2 resistance per level.\n'
+    + 'Its level: Normal 1 to Elite 4 (Fantastic units 1), at least 4 with\n'
+    + 'Heroism, and 1 more with Crusade.' },
+  // Trapped: trapped_refusal and the trap block
+  // (`UnitCalc.CAS!NOTRAP!-9 "SETSTAT(U,SCombatMaxMoves,0,0);"`), whose calculated Sailing the
+  // Sailing-and-city deviation reads (click_plan, native/caster/click.c). Rangers, Hunters and Tricksters cast Install Trap (`SpellAbility` 283).
+  trapped: { tooltip: 'Valid targets: units other than Rangers, Hunters and Tricksters.\n'
+    + 'Cannot attack.\nThe unit loses Flying.\n'
+    + 'Grants Sailing off a sea square (see ability tooltip).' },
+  frozen: { tooltip: 'Cannot attack.\nThe unit loses Flying.' },
+  // Buried: Cracks Call's target screen (ValidCombatSpellTarget's arm 5, native/caster/
+  // combat_spells.c) and its script's draw, which buries no unit of defense 0
+  // (`SpellCracksCall.CAS~"IF (RANDOMA<BURIED)"`); CoM2's compiled Buried, and Warlord's −10 To
+  // Defend (`UnitCalc.CAS~": additional effect of Buried :"`); an intact wall segment is a support
+  // gap (run_statement, native/caster/requests.c).
+  buried: { tooltip: 'Valid targets: units with defense 1 or more, not on a sea or floating\n'
+    + 'square.\n'
+    + 'Cannot attack.\n−10% To block.\nAll damage the unit takes is irrecoverable damage.\n'
+    + 'Not yet supported on a wall square with intact City walls.' },
+  warpResist: { tooltip: 'Valid targets: resistance < 15.\nSets resistance to 0.' },
+  warpAttack: { tooltip: 'Valid targets: resistance < 15.\n'
+    + 'Halves melee, ranged, thrown and breath strength, rounded down.' },
+  warpDefense: { tooltip: 'Valid targets: resistance < 15.\n'
+    + 'Divides defense by 3, rounded down.' },
+  vertigo: { tooltip: 'Valid targets: resistance < 14.\n−25% To hit and −7% To block.\n'
+    + 'To hit does not drop below 10%.' },
+  blackSleep: { tooltip: 'Valid targets: resistance < 12.\n'
+    + 'Cannot attack or counterattack, gaze attacks included.\n'
+    + 'Attacks on the unit hit automatically at full strength: no To hit or\n'
+    + 'defense rolls.\n'
+    + 'Blur, Invisibility and Invulnerability do not reduce that damage.\n'
+    + 'Resistance checks against the unit are made as usual.\n'
+    + 'The unit loses Flying.' },
+  // Warlord's Shatter [272], group 13, stores the compiled Shatter's flag (`EncShatter`, 11).
+  shatter: { tooltip: 'Valid targets: resistance < 15.\n'
+    + 'Melee, ranged, thrown and breath strength above 1 becomes 1.' },
+  // Liability [230], CoM2's Mislead.
+  liability: { tooltip: 'Valid targets: normal units with resistance < 10.\n'
+    + '−1 melee and ranged strength, −1 defense and −1 resistance.' },
+  // Rust [88], group 16, as the Rust deviation states it (CLAUDE.md, *Deliberate deviations*): its
+  // compiled curse and `UnitCalc.CAS!NOTRUST!-11 "IF (GETENCHANTMENTFLAG(U,EncRust,0)=0)"`'s block,
+  // the ranged penalty for types 1..29, missile and boulder (`RangedType.INI`); its second roll
+  // (`COSpell.CAS!NOTRUST!-21 "IF (SP<>SRust) THEN"`) is not executed.
+  rust: { tooltip: 'Valid targets: normal units with resistance < 15.\n'
+    + '−3 melee, missile and boulder strength.\n'
+    + 'No thrown attack; the unit loses Large Shield.\n'
+    + 'Not modeled: its second roll, which strips magical weapons, Transmute\n'
+    + 'Equipment, Resist Elements, Elemental Armor, Flame Blade and Guardian\n'
+    + 'Wind; leave those unmarked to state it.' },
+  // Conjuring Pact [343], group 13: refused on a Fantastic unit (CLAUDE.md, *Purpose and scope*),
+  // and on any other
+  // `UnitCalcPre.CAS!NOCONJURERINGPACT!-4 "SETSTAT( U,SToHit,0,(GetStat(U,SToHit,0)-10) );"`.
+  nausea: { tooltip: 'Valid targets: units that are not Fantastic, with resistance < 10.\n'
+    + '−10% To hit and −10% To block.\nTo hit does not drop below 10%.' },
+  // Wall of Darkness's one reader, `Rangedattackvalid` (`Caster binary/F901.evidence.md`), which no
+  // Warlord script changes.
+  wallOfDarkness: { tooltip: 'Units outside the city cannot make ranged attacks on units '
+    + 'inside.' },
+});
+// Each WARLORD_DESCRIPTIONS entry describes a ported Warlord row; halts when the page loads
+// otherwise.
+for (const key of Object.keys(WARLORD_DESCRIPTIONS)) {
+  const row = WARLORD_CONTROLS.find(candidate => candidate.key === key);
+  if (!row || /^unported/.test(row.kind)) {
+    throw new Error(`Control tables: Warlord describes '${key}', which it does not port.`);
+  }
+}
+// Warlord's rows once the page publishes Warlord results (`casterSupportTable`,
+// caster_translate.js): each ported row with its description, halting on one with none, and each
+// unported row with TOOLTIPS.md's not-yet-supported line.
+const WARLORD_VERSION_NAME = 'Warlord 1.5.12.9';
+function warlordDescribedRows() {
+  if (!casterSupportTable(V_WARLORD).page) return WARLORD_CONTROLS;
+  return WARLORD_CONTROLS.map(row => {
+    if (/^unported/.test(row.kind)) {
+      return Object.freeze({ ...row, tooltip: `Not yet supported on ${WARLORD_VERSION_NAME}: a `
+        + 'card that marks it shows no result.' });
+    }
+    if (!Object.hasOwn(WARLORD_DESCRIPTIONS, row.key)) {
+      throw new Error(`Control tables: Warlord states no description for '${row.key}'.`);
+    }
+    const { tooltip, ...described } = row;
+    return Object.freeze({ ...described, ...WARLORD_DESCRIPTIONS[row.key] });
+  });
 }
 
 const CONTROL_TABLES = Object.freeze({
@@ -2796,7 +2919,7 @@ function controlTable(version) {
   // The globals-frame rows an applying row can name, likewise.
   const globalRows = new Map(CONTROL_TABLES[version]
     .filter(row => CONTROL_KIND_PLACES[row.kind] === 'globals').map(row => [row.key, row]));
-  for (const row of CONTROL_TABLES[version]) {
+  for (const row of version === V_WARLORD ? warlordDescribedRows() : CONTROL_TABLES[version]) {
     const place = CONTROL_KIND_PLACES[row.kind];
     const where = `controlTable: ${version} row '${row.key}'`;
     if (!place) throw new Error(`${where} has kind ${JSON.stringify(row.kind)}.`);
