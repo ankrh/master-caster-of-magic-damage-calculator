@@ -66,6 +66,26 @@ base-CoM2 Construct Catapult and Call to Arms identity outcomes from applying th
 
 ---
 
+## Guardian Wind, Flame Blade and Fiery Fury records
+
+The `SPELLS.INI` rows behind these controls. The loader stores `SpellTypeGroup` at spell-table
+`+0x2C` and `EnchantmentID` at `+0x90` (`Caster binary/F250.2.loader.evidence.md`). Each build's
+`MASTER.CAS` names the enchantment ids (`CoM2 1.05.11 base/MASTER.CAS~"EncGuardianWind = 24;"`,
+`CoM2 1.05.11 base/MASTER.CAS~"EncFlameBlade = 31;"`, `MASTER.CAS~"EncGuardianWind = 24;"`,
+`MASTER.CAS~"EncFlameBlade = 31;"`, `MASTER.CAS~"EncFieryFury = 84;"`).
+
+| Row | CoM2 1.05.11 | Warlord 1.5.12.9 |
+|---|---|---|
+| 44 | Guardian Wind; `SpellTypeGroup=1`; `CastingLocation=2`; `EnchantmentID=24` (`SPELLS.INI:1085-1099`) | Guardian Wind; `SpellTypeGroup=1`; `CastingLocation=2`; `EnchantmentID=24` (`SPELLS.INI:1383-1397`) |
+| 86 | Flame Blade; `SpellTypeGroup=15`; `CastingLocation=0`; `EnchantmentID=31` (`SPELLS.INI:1700-1716`) | Fiery Fury; `SpellTypeGroup=1`; `CastingLocation=0`; `EnchantmentID=84` (`SPELLS.INI:2013-2029`) |
+| 281 | *(no row)* | Flame Blade; `SpellTypeGroup=15`; `CastingLocation=255`; `EnchantmentID=31`; `Custom=True`; `Disabled=True` (`SPELLS.INI:5032-5052`) |
+
+The file's own legends read group 1 as "Unit buff" and 15 as "Unit buff for normal units only"
+(CoM2 `SPELLS.INI:257-258`, Warlord `:488-489`), and `CastingLocation` 0 and 2 as overland and
+combat at five times the combat cost, 255 as combat only (CoM2 `:216-226`, Warlord `:233-243`).
+
+---
+
 ## Level bonuses
 
 **Settles verification item D13 outright, both versions.** `Levelbonus.INI` `[Normal]`, diffed against
