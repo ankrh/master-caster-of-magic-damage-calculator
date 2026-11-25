@@ -512,8 +512,7 @@ static int64_t trapped_refusal(CasterEngineState *g,int64_t u){
 // (`SpellCracksCall.CAS~"IF (GETSTAT(U,AMERGING,ACURR))"`), and the draw buries only where
 // `RANDOMA=RND(101)`, 0..100, falls below 4 times the unit's `SDEFENSE`
 // (`SpellCracksCall.CAS~"IF (RANDOMA<BURIED) THEN"`), which no face does below a defense of 1.
-// The cast's wall store (`destroywall` at the target square, $005CB738, F856.3.evidence.md) is
-// not made: a stated city wall halts. 0 where nothing refuses it.
+// 0 where nothing refuses it.
 static int64_t buried_refusal(CasterEngineState *g,int64_t u,int64_t w){
   PUT_STATED(&g->Vars,Caster,w,CAUSE_CONVENTION,
     "convention:a request's caster is its side's player");
@@ -521,7 +520,6 @@ static int64_t buried_refusal(CasterEngineState *g,int64_t u,int64_t w){
   if(!screen.result)return screen.site;
   screen=ValidCombatSpellTarget(g,SP_CRACKS_CALL,base_unit(g,u)->cox,base_unit(g,u)->coy);
   if(screen.result<0)return screen.site;
-  if(HasWall(g))NOT_PORTED("Cracks Call's wall store at the square of a unit it buries");
   if(script_GETSTAT(g,u,CAS_AMERGING,0)||script_GETSTAT(g,u,CAS_AFLYING,0)
      ||script_GETSTAT(g,u,CAS_ANONCORPOREAL,0))return SITE_BURY_SKIPPED;
   if(4*script_GETSTAT(g,u,CAS_SDEFENSE,0)<=0)return SITE_BURY_NO_DEFENSE;
@@ -534,8 +532,15 @@ static int64_t buried_refusal(CasterEngineState *g,int64_t u,int64_t w){
 // before the click clears (its clear, $005BC5FD, is of the combat layer); Trapped's the trap's,
 // base `EncTrapped` and `SEnabler` 4
 // (`CombatEndTurn.CAS!NOTTRAPTILE!-7 "SETENCHANTMENTFLAG(U,EncTrapped,1,1);"`);
-// Buried's Cracks Call's, combat-layer base `EncBuried`
-// (`SpellCracksCall.CAS~"SETCOMBATENCHANTMENTFLAG(U,EncBuried,ABase,1);"`). A unit that takes no
+// Buried's Cracks Call's combat-layer base `EncBuried`
+// (`SpellCracksCall.CAS~"SETCOMBATENCHANTMENTFLAG(U,EncBuried,ABase,1);"`), after the cast's wall
+// store, `destroywall` at its target square, the unit's, where `MODDING.INI`'s
+// `CracksCallDestroyWall` is positive ($005CB724, $005CB738, F856.3.evidence.md), which changes
+// only an intact segment, state 1 (`Combat.AttackAndWallHelpers.pas`, `destroywall`). Off a wall
+// segment, or on a damaged one, it stores nothing. On an intact segment it is a support gap: the
+// buried unit has no moves after it (`CombatEndTurn`, $005BC262..$005BC2B6), so it stands at the
+// click on the square it was buried on, which the click chooses
+// (click_squares, native/caster/click.c) after the preparation. A unit that takes no
 // part in the combat is refused. Returns whether it stored.
 static int run_statement(CasterEngineState *g,const CasterPreparation *in,int r,int stage){
   const CasterRequest *rq=&in->requests[r];
@@ -559,9 +564,13 @@ static int run_statement(CasterEngineState *g,const CasterPreparation *in,int r,
       "control:Trapped (the trap's EncTrapped store)");
     PUT_STATED_AT(b,custom,CAS_SENABLER-100,4,rq->cause,
       "control:Trapped (the trap's SEnabler store)");
-  }else
+  }else{
+    if(VAR_CRACKSCALLDESTROYWALL>0&&GetWallState(g,b->cox,b->coy)==1)
+      SUPPORT_GAP("Buried on an intact wall segment: Cracks Call's wall store at the square of the "
+        "unit it buries, which the click chooses after the preparation, is not modelled.");
     PUT_STATED_AT(b,CombatEnchantmentFlags,CAS_ENCBURIED-1,1,rq->cause,
       "control:Buried (Cracks Call's EncBuried store)");
+  }
   RecalculateUnits(g,1,-1,-1,-1);
   request_outcome(g,r,REQUEST_OUTCOME_STORED,0,stage,-1,0);
   return 1;

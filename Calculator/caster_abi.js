@@ -255,7 +255,7 @@ function casterNativeVars(vars) {
       'BreakthroughDefenseBonus2', 'BreakthroughAttackBonus3', 'BreakthroughDefenseBonus3',
       'EntangleMovePenalty', 'TerrorHitchancePenalty', 'MaxCombatEnchantments',
       'ShipNonCorporealWalk', 'ImmolationWebBurn', 'HerbMasteryCombatHeal',
-      'ManaLeakMpDrainFromUnit', 'RoadCompleted'].map(name =>
+      'ManaLeakMpDrainFromUnit', 'RoadCompleted', 'CracksCallDestroyWall'].map(name =>
       [`VAR_${name.toUpperCase()}`, scalar(`@Vars@${name}`)])),
     ...Object.fromEntries(['PoisonSavePenalty', 'DoomDamagePercentage', 'SupernaturalStarts',
       'SupernaturalRatio', 'MysticSurgeToDefPenalty', 'BlurDamageReduction',

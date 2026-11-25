@@ -91,7 +91,9 @@ protocol's own admission and effect. A request may also be:
         "buried": Cracks Call [11] cast by "caster": `SpellInvalidConditions`, then
         `ValidCombatSpellTarget(11, cox, coy)` ($53C754), then refused on a calculated merging,
         flying or Non-Corporeal unit, and below a `defense` of 1 (`SpellCracksCall.CAS`); its
-        `CombatEnchantmentFlags[EncBuried]`. The cast's damage and wall store are not made.
+        `CombatEnchantmentFlags[EncBuried]`, after the cast's own `@Combat@destroywall(cox, coy)`
+        where `@Vars@CracksCallDestroyWall` is positive ($5CB724, $5CB738). The cast's damage is
+        not made.
     "obsolescence_rearmament": Warlord's `OverlandEndTurn.CAS` at an end of the turn of the
         "caster", the unit's owner (CLAUDE.md, Rulings: the Obsolescence Rearmament control): the
         consumers' pattern (F855.reconstruction.md §2.14), `@Scripts@SetScriptNumVar('W'
@@ -208,6 +210,7 @@ S_ENABLER = 113
 SP_INSTALL_TRAP = 283
 SP_CRACKS_CALL = 11
 TRAP_IMMUNE = (8, 16, 135, 210)
+P_CRACKS_CALL_DESTROY_WALL = 0x708B20   # @Vars@CracksCallDestroyWall (F855.evidence.md)
 
 
 def signed(v):
@@ -611,6 +614,8 @@ class PreparationOracle(co.Oracle):
         if refusal:
             cast['refused'] = refusal
             return
+        if which == 'buried' and m.i32(self.g(P_CRACKS_CALL_DESTROY_WALL)) > 0:
+            self.call('@Combat@destroywall', eax=x, edx=y)
         co.write_fields(m, b, stores, co.UNIT_FIELDS, f'statement {which}')
         self.recalculate(True)
 

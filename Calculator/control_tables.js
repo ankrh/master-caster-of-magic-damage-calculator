@@ -2247,6 +2247,11 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     card's Poxbearers unit states the Goblin Pox slots, a fixed setting (CLAUDE.md, *Rulings*: in
 //     Warlord Goblin Pox is a fixed setting; casterPoxbearers, caster_translate.js), which
 //     `UnitCalcPre.CAS!NOPLAGUE!`'s block reads;
+//   - global, the globals frame's City walls, the combat city's City Walls building
+//     (`BCityWalls`), intact or with every segment damaged (CLAUDE.md, *Rulings*: the city-context
+//     and damaged-walls Rulings), which `EnterCombat.CAS!NOTIMESTOP!`'s Disrupt block reads; and its
+//     Overland defender, the strategic defender's side (the strategic attacker and defender Ruling),
+//     which every script's `ATTACKER()` and `DEFENDER()` reads;
 //   - ally, the off-card units of the card's original side in the combat that the scripts' loops
 //     over the combat tile's units and over every unit visit (CLAUDE.md, *Rulings*: a Warlord
 //     script's loop over the units on the combat tile; ally_units, native/caster/scripts_warlord.c):
@@ -2278,6 +2283,8 @@ const WARLORD_PORTED = Object.freeze({
   godsPlayDicesOption: { kind: 'global', option: 36 },
   godsPlayDicesFlag: { kind: 'dice' },
   poxHost: { kind: 'global' },
+  cityWalls: { kind: 'global' },
+  strategicDefender: { kind: 'global' },
   luckyStarAlly: { kind: 'ally', member: 'ally_lucky_star' },
   allyGoblins: { kind: 'ally', member: 'ally_goblins' },
   allyWarboss: { kind: 'ally', member: 'ally_warboss' },

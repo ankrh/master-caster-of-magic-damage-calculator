@@ -94,7 +94,7 @@ const TEST_TREE = [
       { name: 'Web', keys: ['webbedFlyingDefenderMoM131', 'webbedFlyingAttackerMoM131', 'webbedAttackerHasMovementMoM131', 'webbedNonCorporealRefusedMoM131', 'webbedFlightDefenderMoM131', 'webbedFlightAttackerWaterCombatMoM131', 'webbedFlightDefenderWaterCombatMoM131', 'webbedCcFlightAttackerWaterCombatMoM131', 'webbedFlyingDefenderCoM2', 'webbedMagicImmuneDefenderCoM2', 'webbedNonCorporealRefusedCoM2', 'webbedAttackerHasMovementCoM2'] },
       { name: 'Frozen', keys: ['frozenFlyingDefenderCoM2', 'frozenColdImmuneRefusedCoM2', 'frozenImmolationRefusedCoM2', 'frozenNonCorporealRefusedCoM2', 'frozenMagicImmuneRefusedCoM2', 'frozenAttackerRefusedCoM2', 'frozenAttackerRefusedWarlord', 'frozenColdImmuneFlierRefusedWarlord', 'frozenFlyingDefenderWarlord'] },
       { name: 'Trapped', keys: ['trappedAttackerRefusedWarlord', 'trappedFlierRefusedWarlord'] },
-      { name: 'Buried', keys: ['buriedAttackerRefusedWarlord', 'buriedMinus10ToDefendWarlord', 'buriedFlierRefusedWarlord'] },
+      { name: 'Buried', keys: ['buriedAttackerRefusedWarlord', 'buriedMinus10ToDefendWarlord', 'buriedFlierRefusedWarlord', 'buriedBreaksWallSegmentWarlord'] },
       { name: 'Wraith Form', keys: ['wraithFormGrantsWeaponImmunity', 'wraithFormBypassesWIMoM'] },
     ],
   },
@@ -260,7 +260,7 @@ const TEST_TREE = [
       },
       {
         name: 'Guardian',
-        keys: ['guardianNeedsCityCoM2', 'guardianToDefendCoM2', 'guardianToHitCoM'],
+        keys: ['guardianNeedsCityCoM2', 'guardianToDefendCoM2', 'guardianToHitCoM', 'lordProtectorOverlandDefenderWarlord', 'lordProtectorStrategicAttackerWarlord'],
       },
       {
         name: 'Haste',
@@ -372,7 +372,7 @@ const TEST_TREE = [
       },
       {
         name: 'Resolution sequences',
-        keys: ['charmedPoisonCoM2', 'illusionCityWallsCoM2', 'cityWallsAfterWarpDefenseCoM2', 'cityWallsAfterBlazeOfGloryWarlord', 'cityWallsNoBonusWhenBothInsideCoM2', 'cityWallsProtectsInitiatorOnCounterattackCoM2', 'cityWallsProtectsRecipientAcrossWallCoM2', 'weaponImmunityAfterMissileImmunityCoM2', 'noFigureStandingCoM1'],
+        keys: ['charmedPoisonCoM2', 'illusionCityWallsCoM2', 'cityWallsAfterWarpDefenseCoM2', 'cityWallsAfterBlazeOfGloryWarlord', 'cityWallsNoBonusWhenBothInsideCoM2', 'cityWallsProtectsInitiatorOnCounterattackCoM2', 'cityWallsProtectsRecipientAcrossWallCoM2', 'cityWallsProtectsRecipientAcrossWallWarlord', 'cityWallsDamagedWarlord', 'weaponImmunityAfterMissileImmunityCoM2', 'noFigureStandingCoM1'],
       },
       {
         name: 'Revenant',
