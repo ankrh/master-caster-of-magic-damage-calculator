@@ -31,30 +31,29 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 2 | **F465.d.2** | Which neutral stack a neutral card states. Category: decision. |
 | 3 | **F465.d.3** | The Warlord neutral side, player 15. Category: faithfulness. |
 | 4 | **F465.d.4** | The neutral options' hashed outcomes. Category: faithfulness. |
-| 5 | **F945** | Warlord Ally has Wind Walking. Category: faithfulness. |
-| 6 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 7 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
-| 8 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 9 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
-| 10 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 11 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 12 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 13 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 14 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 15 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 16 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 17 | **H1** | Contact Seravy about the Blur bug. |
-| 18 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 6 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
+| 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 8 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
+| 9 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 10 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 11 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 12 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 13 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 14 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 15 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 16 | **H1** | Contact Seravy about the Blur bug. |
+| 17 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 19 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 20 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 21 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 22 | **F41.3** | The modern nine-step hero table. |
-| 23 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 18 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 19 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 20 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 21 | **F41.3** | The modern nine-step hero table. |
+| 22 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -118,13 +117,6 @@ combat-enchantment hash (`EnterCombat.CAS!NOTSIEGE!` up
 to `EnterCombat.CAS!NODEISSOULESS!`), then, as F465.d.2 decides, the lair block's controls:
 Nodeborne Souls' and Cosmic Chessboard's hashed buffs (user, 2026-11-21), the lair dice and the
 lair Great Unbinding `ShowErrorText` refusal. After F465.d.2 and F465.d.3.
-
-### F945 — Warlord Ally has Wind Walking
-
-Category: **faithfulness**. Port the control in Warlord (CLAUDE.md, *Rulings*: the Ally has Wind
-Walking control in CoM2 and Warlord, and the ally loop Ruling): the compiled water participation
-test, as in CoM2, and its visit in `UnitCalc.CAS`'s Wind Walking count, which decides whether a
-Sailing unit is lifted.
 
 ### F941 — `OverlandEndTurn.CAS`'s call site
 
