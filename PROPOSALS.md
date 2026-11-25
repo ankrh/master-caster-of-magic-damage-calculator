@@ -56,3 +56,12 @@ Text:
 - A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
   Crusher (`0x9B4F0`), Disrupt (`0x82EC9`) or Cracks Call (`0xAA6D0`), which store the same value
   in all three DOS builds (`Reference docs/DOS reconstructed/F949.evidence.md`).
+
+Document: CLAUDE.md
+Section: Rulings, new bullet after the one beginning "In Warlord a card's Trapped control states" (proposed above)
+Change: addition
+Text:
+- In Warlord a Buried control on a unit whose City position is Wall is refused under intact City
+  walls: the Cracks Call that buried it damaged the segment under it (`destroywall`, `$005CB738`,
+  `MODDING.INI` `CracksCallDestroyWall=1`), which the card states by City walls Damaged, and the
+  reason names both controls (user, 2026-11-25).
