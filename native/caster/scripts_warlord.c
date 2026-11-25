@@ -32,6 +32,27 @@ static int64_t script_unit_square(CasterEngineState *g,int64_t u){
   return g->square_kind[u-1];
 }
 
+// The off-card units of the card's original side in the combat that its ally controls state, the
+// translation's `ally_lucky_star`, `ally_goblins`, `ally_warboss` and `ally_engineer` (CLAUDE.md,
+// *Rulings*: a Warlord script's loop over the units on the combat tile or over every unit visits
+// an off-card unit only where a card's ally control states one, as an alive, in-combat unit of the
+// card's original side, player `card`, with the one property its control states): a unit with
+// Lucky Star, each Goblin, a Goblin Warboss (type 350, whose race is Goblin) and an engineer (one
+// of the types `UnitCalc.CAS!NOTGOBLINCOUNT!`'s count names). A loop visits them after the
+// records' units; each loop names what its visits read. A visit supplies no other state, and a
+// store the loop makes on a visited unit falls on that unit, which no later read of the
+// preparation reaches.
+typedef struct { uint8_t lucky_star,goblin,warboss,engineer; } AllyUnit;
+#define ALLY_UNITS_MAX (1+99+1+1)
+static int ally_units(const CasterEngineState *g,AllyUnit out[ALLY_UNITS_MAX]){
+  int n=0;
+  if(g->ally_lucky_star)out[n++]=(AllyUnit){1,0,0,0};
+  for(int k=0;k<g->ally_goblins;k++)out[n++]=(AllyUnit){0,1,0,0};
+  if(g->ally_warboss)out[n++]=(AllyUnit){0,1,1,0};
+  if(g->ally_engineer)out[n++]=(AllyUnit){0,0,0,1};
+  return n;
+}
+
 // `@Combat@ctws(cx, cy)` (native/caster/combat_start.c): the square's wall segment, 0 for none.
 static int64_t ctws(int64_t cx,int64_t cy);
 
@@ -382,6 +403,14 @@ COMRADENOTSURVIVE:
       // UnitCalcPre.CAS!COMRADENOTSURVIVE!
       ;
     }while(script_NEXT(&n,NMAXCOMBAT,N(1)));
+    // The off-card units of the card's side (ally_units): alive, of its player, no hero, and the
+    // Lucky Star ally's Lucky Star.
+    AllyUnit ally[ALLY_UNITS_MAX];
+    const int allies=ally_units(g,ally);
+    for(int k=0;k<allies;k++){
+      if(IF_TRUE(script_ne(N(g->card),W)))continue;
+      if(IF_TRUE(script_gt(N(ally[k].lucky_star),N(0))))LUCKYSTAR=script_add(LUCKYSTAR,N(1));
+    }
   }
   (void)ELEMENTALMASTERBONUS;(void)IRRESISTIBLECHARGE;
   // The unit's theoretical level: Heroism's floor of 4, then the Warlord retort and Crusade.
@@ -1266,6 +1295,7 @@ NOTOURHERO:
       // UnitCalc.CAS!NOTOURHERO!
       ;
     }while(script_NEXT(&n,NMAXCOMBAT,N(1)));
+    // The off-card units of the card's side (ally_units) are no heroes: their visits count none.
   }
   (void)MECHANICALMASTERBONUS;(void)CHOSENOFGAIABONUS;(void)CHOSENOFAETHERBONUS;
   (void)CHOSENOFCHAOSBONUS;(void)CHOSENOFLIFEBONUS;(void)CHOSENOFDEATHBONUS;
@@ -1286,6 +1316,15 @@ NOTCOUNTGOBLIN:
       // UnitCalc.CAS!NOTCOUNTGOBLIN!
       ;
     }while(script_NEXT(&n,NMAXCOMBAT,N(1)));
+    // The off-card units of the card's side (ally_units): its Goblins, 3 each, and its Warboss.
+    AllyUnit ally[ALLY_UNITS_MAX];
+    const int allies=ally_units(g,ally);
+    for(int k=0;k<allies;k++){
+      if(IF_TRUE(script_ne(N(g->card),W)))continue;
+      if(IF_TRUE(script_eq(N(ally[k].goblin),N(0))))continue;
+      GOBLIN=script_add(GOBLIN,N(3));
+      if(IF_TRUE(script_gt(N(ally[k].warboss),N(0))))WARBOSS=script_add(WARBOSS,N(1));
+    }
   }
   if(IF_TRUE(script_AND(script_eq(GS(u,CAS_SRACE,0),N(CAS_RCGOBLIN)),
                         script_eq(GS(u,CAS_AFANTASTIC,1),N(1)))))
@@ -1326,6 +1365,13 @@ NOTCOUNTMECHANIC:
       // UnitCalc.CAS!NOTCOUNTMECHANIC!
       ;
     }while(script_NEXT(&n,NMAXCOMBAT,N(1)));
+    // The off-card units of the card's side (ally_units): its engineer.
+    AllyUnit ally[ALLY_UNITS_MAX];
+    const int allies=ally_units(g,ally);
+    for(int k=0;k<allies;k++){
+      if(IF_TRUE(script_ne(N(g->card),W)))continue;
+      if(IF_TRUE(script_gt(N(ally[k].engineer),N(0))))ENGINEERS=script_add(ENGINEERS,N(1));
+    }
   }
   // Each statement leaves a `(` open, closed where the next statement begins (F932.evidence.md).
   if(IF_TRUE(script_gt(ENGINEERS,N(0)))){
@@ -1991,6 +2037,8 @@ NOWWCOUNTING:
       // UnitCalc.CAS!NOWWCOUNTING!
       ;
     }while(script_NEXT(&n,NMAX,N(1)));
+    // The off-card units of the card's side (ally_units) hold no Wind Walking: their visits count
+    // none.
   }
   if(IF_TRUE(script_gt(WWCOUNTER,N(0)))){
     Run_SETENCHANTMENTFLAG(g,u,CAS_ENCLIFTEDSHIP,1,1,CAUSE_LIFTED_SHIP);
@@ -2228,6 +2276,14 @@ NOTOURSIDE:
       // UnitCalc.CAS!NOTOURSIDE!
       ;
     }while(script_NEXT(&I,N(script_MAXUNIT(g)),N(1)));
+    // The off-card units of the card's side (ally_units): in combat while the combat is, alive,
+    // not retreating, and of its player.
+    AllyUnit ally[ALLY_UNITS_MAX];
+    const int allies=ally_units(g,ally);
+    for(int k=0;k<allies;k++){
+      if(IF_TRUE(script_eq(N(Iscombat(g)?1:0),N(0))))continue;
+      if(IF_TRUE(script_eq(N(g->card),W)))OURSIDE=script_add(OURSIDE,N(1));
+    }
   }
   if(IF_TRUE(script_AND(script_gt(OURSIDE,N(1)),
        script_eq(GS(u,CAS_SSPELLABILITY,1),N(CAS_STACTICALRETREAT))))){
@@ -3445,6 +3501,16 @@ ENDOFUNIT:
     // EnterCombat.CAS!ENDOFUNIT!
     ;
   }while(script_NEXT(&Nv,last,N(1)));
+  // The off-card units of the card's side (ally_units): each of the card's player, counted where
+  // that is the neutral player. Their other reads find no Create Power nor Destiny, and the loop's
+  // other stores fall on them.
+  {
+    AllyUnit ally[ALLY_UNITS_MAX];
+    const int allies=ally_units(g,ally);
+    for(int k=0;k<allies;k++)
+      if(IF_TRUE(script_eq(N(g->card),N(CAS_NEUTRALPLAYERID))))
+        NEUTRALUNITINSTACK=script_add(NEUTRALUNITINSTACK,N(1));
+  }
   // A neutral defender with no neutral unit on the tile: its lair's units are buffed again.
   if(IF_TRUE(script_lt(D,N(CAS_NEUTRALPLAYERID))))goto NONEUTRALREAPPLY;
   if(IF_TRUE(script_gt(NEUTRALUNITINSTACK,N(0))))goto NONEUTRALREAPPLY;
@@ -3491,8 +3557,10 @@ static void goblin_pox_stated(CasterEngineState *g){
 // (`CET_DRAWS`, tools/caster_oracle.py). Its other stores run. The unit loop visits units 1 to
 // `MAXUNIT()`, the other card's slot dead, and the Poxbearers units the records do not hold
 // (`poxbearers`), alive and in combat on their side (CLAUDE.md, *Rulings*: in Warlord Goblin Pox
-// is a fixed setting), whose visit is their side's count: every other store the loop makes for
-// such a unit falls on that unit, and its mechanic's repair heals nothing (above).
+// is a fixed setting), whose visit is their side's count, and the off-card units of the card's
+// side (ally_units), none of them a Poxbearers unit, whose visits count none: every other store
+// the loop makes for such a unit falls on that unit, and its mechanic's repair heals nothing
+// (above).
 static void CombatEndTurn_CAS(CasterEngineState *g,int64_t ACTIVEPLAYER){
   ROUTINE();
   const ScriptNum Activeplayer=N(ACTIVEPLAYER);

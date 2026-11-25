@@ -3,7 +3,7 @@
 #include "../common/native_abi.h"
 
 // The fingerprint of the declarations (CASTER_NATIVE_FINGERPRINT).
-#define NATIVE_FINGERPRINT 0xBDF62512u
+#define NATIVE_FINGERPRINT 0x3CFE1BB7u
 
 // The record families, from 1 (CASTER_NATIVE_RECORD_FAMILIES).
 enum { RECORD_BaseUnits = 1, RECORD_Units = 2, RECORD_Cities = 3, RECORD_Wizards = 4, RECORD_Map = 5, RECORD_GD = 6, RECORD_TileCityCount = 7, RECORD_Vars = 8, RECORD_CD = 9, RECORD_Unittable = 10, RECORD_NodeAuraOn = 11, RECORD_Aura = 12, RECORD_Master = 13, RECORD_FAMILY_END = 14 };
@@ -8794,8 +8794,12 @@ typedef struct {
   uint8_t chaos_rift_warp;               // chaos_rift_warp
   uint8_t dice;                          // dice
   uint8_t poxbearers[2];                 // poxbearers
+  uint8_t ally_lucky_star;               // ally_lucky_star
+  uint8_t ally_goblins;                  // ally_goblins
+  uint8_t ally_warboss;                  // ally_warboss
+  uint8_t ally_engineer;                 // ally_engineer
 } CasterPreparation;
-_Static_assert(sizeof(CasterPreparation)==5024,"CasterPreparation size");
+_Static_assert(sizeof(CasterPreparation)==5028,"CasterPreparation size");
 _Static_assert(__builtin_offsetof(CasterPreparation,experience)==0,"CasterPreparation.experience");
 _Static_assert(__builtin_offsetof(CasterPreparation,units_ini)==4,"CasterPreparation.units_ini");
 _Static_assert(__builtin_offsetof(CasterPreparation,tiles)==388,"CasterPreparation.tiles");
@@ -8862,6 +8866,10 @@ _Static_assert(__builtin_offsetof(CasterPreparation,pillar_lucky)==5017,"CasterP
 _Static_assert(__builtin_offsetof(CasterPreparation,chaos_rift_warp)==5018,"CasterPreparation.chaos_rift_warp");
 _Static_assert(__builtin_offsetof(CasterPreparation,dice)==5019,"CasterPreparation.dice");
 _Static_assert(__builtin_offsetof(CasterPreparation,poxbearers)==5020,"CasterPreparation.poxbearers");
+_Static_assert(__builtin_offsetof(CasterPreparation,ally_lucky_star)==5022,"CasterPreparation.ally_lucky_star");
+_Static_assert(__builtin_offsetof(CasterPreparation,ally_goblins)==5023,"CasterPreparation.ally_goblins");
+_Static_assert(__builtin_offsetof(CasterPreparation,ally_warboss)==5024,"CasterPreparation.ally_warboss");
+_Static_assert(__builtin_offsetof(CasterPreparation,ally_engineer)==5025,"CasterPreparation.ally_engineer");
 
 typedef struct {
   Rec_GD GD;                             // GD
@@ -8899,9 +8907,13 @@ typedef struct {
   uint8_t chaos_rift_warp;               // the warp the Chaos Rift draw of the unit's creation stored, 0 none
   uint8_t dice;                          // the dice flag Gods Play Dices' hash stored on the card's unit, 0 none
   uint8_t poxbearers[2];                 // whether each card's side has a Poxbearers unit in the combat the records do not hold
+  uint8_t ally_lucky_star;               // whether an off-card unit of the card's side with Lucky Star is in the combat
+  uint8_t ally_goblins;                  // the off-card Goblin units of the card's side in the combat
+  uint8_t ally_warboss;                  // whether an off-card Goblin Warboss of the card's side is in the combat
+  uint8_t ally_engineer;                 // whether an off-card engineer of the card's side is in the combat
   uint8_t card;                          // the card's side's player, 0 for card a and 1 for b
 } CasterEngineState;
-_Static_assert(sizeof(CasterEngineState)==47184,"CasterEngineState size");
+_Static_assert(sizeof(CasterEngineState)==47188,"CasterEngineState size");
 _Static_assert(__builtin_offsetof(CasterEngineState,GD)==0,"CasterEngineState.GD");
 _Static_assert(__builtin_offsetof(CasterEngineState,Vars)==160,"CasterEngineState.Vars");
 _Static_assert(__builtin_offsetof(CasterEngineState,CD)==224,"CasterEngineState.CD");
@@ -8937,7 +8949,11 @@ _Static_assert(__builtin_offsetof(CasterEngineState,pillar_lucky)==47178,"Caster
 _Static_assert(__builtin_offsetof(CasterEngineState,chaos_rift_warp)==47179,"CasterEngineState.chaos_rift_warp");
 _Static_assert(__builtin_offsetof(CasterEngineState,dice)==47180,"CasterEngineState.dice");
 _Static_assert(__builtin_offsetof(CasterEngineState,poxbearers)==47181,"CasterEngineState.poxbearers");
-_Static_assert(__builtin_offsetof(CasterEngineState,card)==47183,"CasterEngineState.card");
+_Static_assert(__builtin_offsetof(CasterEngineState,ally_lucky_star)==47183,"CasterEngineState.ally_lucky_star");
+_Static_assert(__builtin_offsetof(CasterEngineState,ally_goblins)==47184,"CasterEngineState.ally_goblins");
+_Static_assert(__builtin_offsetof(CasterEngineState,ally_warboss)==47185,"CasterEngineState.ally_warboss");
+_Static_assert(__builtin_offsetof(CasterEngineState,ally_engineer)==47186,"CasterEngineState.ally_engineer");
+_Static_assert(__builtin_offsetof(CasterEngineState,card)==47187,"CasterEngineState.card");
 
 // The card result's metrics (CASTER_NATIVE_CARD_METRICS), phases (CASTER_NATIVE_CARD_PHASES)
 // and riders (CASTER_NATIVE_CARD_RIDERS).

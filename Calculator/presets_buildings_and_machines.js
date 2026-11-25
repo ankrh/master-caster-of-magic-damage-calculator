@@ -650,6 +650,13 @@ definePresets({
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.300, sdDmgToB: 0.458 },
   },
+  luckyStarAllyMeleeWarlord: {
+    desc: 'An off-card unit of the side with Lucky Star (Warlord): the Lucky Star count over the units on the combat tile visits it as an alive unit of the owner (UnitCalcPre.CAS!NOTOURHERO!+2 "IF (GETENCHANTMENTFLAG(UOT,EncLuckyStar,0)>0) THEN { LUCKYSTAR=LUCKYSTAR+1; }"; CLAUDE.md, *Rulings*: a Warlord script\'s loop over the units on the combat tile), so the unit gains the aura\'s +1 melee and no Lucky. (1+1) atk at base 30% To-Hit vs def 0 → E[dmg] = 0.6 (without the ally, 0.3), as luckyStarAuraMeleeWarlord.',
+    version: V_WARLORD,
+    a: { atk:1, hp:10, abilities: { luckyStarAlly: true } },
+    b: { def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.6, sdDmgToB: 0.648 },
+  },
   rallyResistanceWarlord: {
     desc: 'Rally (Warlord): grants +2 Resistance. Poison 7 vs base res 5 + Rally +2 = res 7, CoM −1 poison penalty → effective 6, pFail 40%, E[dmg] = 2.8 (without Rally, res 5 −1 = 4 → pFail 60% → 4.2)',
     version: V_WARLORD,

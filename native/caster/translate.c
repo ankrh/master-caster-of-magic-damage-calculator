@@ -445,6 +445,16 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
     if(in->poxbearers[k]>1)HALT("The preparation input's Poxbearers statement is not a flag.");
     g->poxbearers[k]=in->poxbearers[k];
   }
+  // The off-card units of the card's original side in the combat that its ally controls state
+  // (CLAUDE.md, *Rulings*: a Warlord script's loop over the units on the combat tile), which the
+  // scripts' loops visit (ally_units, native/caster/scripts_warlord.c).
+  if(in->ally_lucky_star>1||in->ally_warboss>1||in->ally_engineer>1)
+    HALT("The preparation input's ally statement is not a flag.");
+  if(in->ally_goblins>99)HALT("The preparation input states more than 99 ally Goblins.");
+  g->ally_lucky_star=in->ally_lucky_star;
+  g->ally_goblins=in->ally_goblins;
+  g->ally_warboss=in->ally_warboss;
+  g->ally_engineer=in->ally_engineer;
   // A stated city on a water tile is an invalid matchup (CLAUDE.md, *Rulings*: the Warlord terrain
   // Ruling), under which both cards are still prepared (user, 2026-11-23): the matchup alone is
   // refused (casterPreparedStats, Calculator/caster_card.js).
@@ -471,6 +481,12 @@ static void engine_state_new(CasterEngineState *g,const CasterPreparation *in){
       HALT("The preparation input states a Poxbearers unit, which no CoM2 control states.");
     g->poxbearers[k]=0;
   }
+  if(in->ally_lucky_star||in->ally_goblins||in->ally_warboss||in->ally_engineer)
+    HALT("The preparation input states a Warlord ally unit, which no CoM2 control states.");
+  g->ally_lucky_star=0;
+  g->ally_goblins=0;
+  g->ally_warboss=0;
+  g->ally_engineer=0;
   for(int r=0;r<in->request_count&&r<CASTER_REQUESTS;r++)
     if(in->requests[r].statement)
       HALT("The preparation input states a Warlord statement, which no CoM2 control states.");

@@ -52,8 +52,9 @@
 //                  `index` (`casterCreationCity`, `caster_translate.js`);
 //   receivedBonus  `field`: the side maximum the value joins (DOS), or the aura it enters the aura
 //                  table as (CoM2, `COM2_CONTROLS`);
-//   ally           `member`: the NativePreparation flag stating that another unit of the card's
-//                  original side holds an effect the engine reads off any unit of that side;
+//   ally           `member`: the NativePreparation or CasterPreparation member stating the
+//                  off-card units of the card's original side that the engine reads: a flag that
+//                  another unit of that side holds an effect, or in Warlord a count of such units;
 //   summon         how the card's unit was summoned during the combat. A DOS row states `member`,
 //                  the NativePreparation flag: `combat_summoned`, that it was (CoM 1's Combat
 //                  Summoned; `native/prepare.c`), and `demon_lost_draw`, that a Demon's draw in the
@@ -2246,6 +2247,12 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     card's Poxbearers unit states the Goblin Pox slots, a fixed setting (CLAUDE.md, *Rulings*: in
 //     Warlord Goblin Pox is a fixed setting; casterPoxbearers, caster_translate.js), which
 //     `UnitCalcPre.CAS!NOPLAGUE!`'s block reads;
+//   - ally, the off-card units of the card's original side in the combat that the scripts' loops
+//     over the combat tile's units and over every unit visit (CLAUDE.md, *Rulings*: a Warlord
+//     script's loop over the units on the combat tile; ally_units, native/caster/scripts_warlord.c):
+//     a unit with Lucky Star, which `UnitCalcPre.CAS!NOTOURHERO!`'s count reads; that many Goblins,
+//     and one Goblin Warboss (type 350) besides them, which `UnitCalc.CAS!NOTCOUNTGOBLIN!`'s count
+//     reads; and an engineer, which `UnitCalc.CAS!NOTCOUNTMECHANIC!`'s count reads;
 //   - what `CreateUnit.CAS` reads of the owning wizard: Tattoo Magic (347), Rocketry (390),
 //     Archmage's Tutition (333), Military Drilling (389), Heat Power Engine (385), Temporal
 //     Engineering (`STMagitekAntiGravityDrive`, 397), Armorclad (391) and Magitek Science
@@ -2271,6 +2278,10 @@ const WARLORD_PORTED = Object.freeze({
   godsPlayDicesOption: { kind: 'global', option: 36 },
   godsPlayDicesFlag: { kind: 'dice' },
   poxHost: { kind: 'global' },
+  luckyStarAlly: { kind: 'ally', member: 'ally_lucky_star' },
+  allyGoblins: { kind: 'ally', member: 'ally_goblins' },
+  allyWarboss: { kind: 'ally', member: 'ally_warboss' },
+  mechanicalExpert: { kind: 'ally', member: 'ally_engineer' },
   innerPower: { kind: 'wizardGlobal', index: 33 },
   specialist: { kind: 'retort', index: 3 },
   tactician: { kind: 'retort', index: 6, otherCard: true },
@@ -2554,7 +2565,7 @@ const UNIT_RECORD_KINDS = Object.freeze(['mutation']);
 const CONTROL_KIND_TYPES = Object.freeze({
   innate: 'bool', mutation: 'bool', wizardGlobal: 'bool', retort: 'bool', wizardData: 'bool',
   research: 'bool',
-  receivedBonus: 'num', ally: 'bool', summon: 'bool', perSide: 'bool',
+  receivedBonus: 'num', summon: 'bool', perSide: 'bool',
 });
 
 // The DOS special block's flags, by key: each DOS version's special-flag rows, in its table's

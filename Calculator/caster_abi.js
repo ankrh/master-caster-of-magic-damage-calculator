@@ -590,6 +590,10 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 //   unit (type 358) in the combat that the preparation's records do not hold: the other card's
 //   unit, or the off-card unit the globals state on card A's side (CLAUDE.md, *Rulings*: in
 //   Warlord Goblin Pox is a fixed setting). CoM2 states none.
+// - ally_lucky_star, ally_goblins, ally_warboss and ally_engineer: in Warlord, the off-card units
+//   of the card's original side in the combat that its ally controls state (CLAUDE.md, *Rulings*:
+//   a Warlord script's loop over the units on the combat tile): a unit with Lucky Star, that many
+//   Goblins, a Goblin Warboss (type 350) and an engineer. CoM2 states none.
 // CasterEngineState holds the records the translation states and preparation leaves, each the
 // instance of its family its index names: `GD`, `Vars`, `CD`, `BaseUnits[1..2]` and `Units[1..2]`
 // (instances 1 and 2, the units' indices), `Unittable` (instance t; a record of no family where
@@ -628,7 +632,9 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // (native/caster/scripts_warlord.c), and `dice`, the card's dice flag, which `EnterCombat.CAS`'s
 // Gods Play Dices hash reads for its unit (native/caster/scripts_warlord.c), and `poxbearers`, the
 // translation's, which `CombatInitialize`'s Goblin Pox statement and `CombatEndTurn.CAS`'s count
-// read (native/caster/scripts_warlord.c); and `card`, the
+// read (native/caster/scripts_warlord.c), and `ally_lucky_star`, `ally_goblins`, `ally_warboss`
+// and `ally_engineer`, the translation's, which the scripts' loops over the combat tile's units
+// and over every unit visit (ally_units, native/caster/scripts_warlord.c); and `card`, the
 // card's side's player, which tells a script's read of the other card's wizard from its own
 // (`EnterCombat_CAS`, native/caster/scripts_warlord.c).
 const CASTER_CITY_BUILDINGS = 100;
@@ -730,6 +736,8 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     flag('city_fortress'), flag('city_famine'), flag('pillar_lucky'),
     at('chaos_rift_warp', 'uint8', { max: 3 }), at('dice', 'uint8', { max: 4 }),
     at('poxbearers', 'uint8', { count: 2, max: 1 }),
+    flag('ally_lucky_star'), at('ally_goblins', 'uint8', { max: 99 }), flag('ally_warboss'),
+    flag('ally_engineer'),
   ] });
   const record = (name, family, about, count = null) => nativeStructMember(name,
     CASTER_NATIVE_RECORD_STRUCTS[CASTER_NATIVE_RECORD_FAMILIES.indexOf(family)], about, count);
@@ -797,6 +805,16 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     nativeField('poxbearers', 'uint8', {
       about: "whether each card's side has a Poxbearers unit in the combat the records do not hold",
       encode: 'flag', count: 2 }),
+    nativeField('ally_lucky_star', 'uint8', {
+      about: "whether an off-card unit of the card's side with Lucky Star is in the combat",
+      encode: 'flag' }),
+    nativeField('ally_goblins', 'uint8', {
+      about: "the off-card Goblin units of the card's side in the combat" }),
+    nativeField('ally_warboss', 'uint8', {
+      about: "whether an off-card Goblin Warboss of the card's side is in the combat",
+      encode: 'flag' }),
+    nativeField('ally_engineer', 'uint8', {
+      about: "whether an off-card engineer of the card's side is in the combat", encode: 'flag' }),
     nativeField('card', 'uint8', { about: "the card's side's player, 0 for card a and 1 for b" }),
   ] });
   return Object.freeze([section, tile, request, input, state]);

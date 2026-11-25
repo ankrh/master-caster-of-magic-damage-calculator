@@ -150,6 +150,12 @@ const CASTER_STATED_KINDS = Object.freeze(['wizardGlobal', 'retort', 'wizardData
   'dice']);
 // CasterPreparation's `dice` of each value of the dice row's control: 0 none, k `EncDICEk`.
 const CASTER_DICE_FLAGS = Object.freeze({ none: 0, dice1: 1, dice2: 2, dice3: 3, dice4: 4 });
+// The CasterPreparation members the ally rows state (CLAUDE.md, *Rulings*: the off-card units of
+// the card's original side its ally controls state): CoM2's Wind Walking ally, which
+// `InitIncombatStatus` reads, and Warlord's units the scripts' loops visit (ally_units,
+// native/caster/scripts_warlord.c), each a flag or, where true, a count.
+const CASTER_ALLY_MEMBERS = Object.freeze({ ally_wind_walking: false, ally_lucky_star: false,
+  ally_goblins: true, ally_warboss: false, ally_engineer: false });
 // The received rows' fields, in CasterPreparation's `received` order.
 const CASTER_RECEIVED_FIELDS = Object.freeze(['holy_bonus', 'resistance_to_all']);
 // The globals' holder counts: each field, the `GlobalEnchantments` index it states (MASTER.CAS's
@@ -615,7 +621,9 @@ function casterTranslateCard(state, version, side) {
   const research = new Array(400).fill(0);
   const wizardData = new Array(100).fill(0);
   const received = [0, 0];
-  let allyWindWalking = false;
+  // The ally rows' CasterPreparation members, each none where no row states it.
+  const allies = Object.fromEntries(Object.entries(CASTER_ALLY_MEMBERS)
+    .map(([member, count]) => [member, count ? 0 : false]));
   let homeRace = 0;
   let squareKind = 0;
   let summonSquareKind = 0;
@@ -670,15 +678,25 @@ function casterTranslateCard(state, version, side) {
       continue;
     }
     if (row.kind === 'ally') {
-      if (typeof state.abilities[row.key] !== 'boolean') {
-        throw new Error(`Preparation: side ${side} ${row.label} is `
-          + `${JSON.stringify(state.abilities[row.key])}, not a checkbox state.`);
-      }
-      if (row.member !== 'ally_wind_walking') {
+      if (!Object.hasOwn(CASTER_ALLY_MEMBERS, row.member)) {
         throw new Error(`Preparation: the ${version} ally row '${row.key}' states no `
           + 'CasterPreparation member.');
       }
-      allyWindWalking = state.abilities[row.key];
+      const value = state.abilities[row.key];
+      if (CASTER_ALLY_MEMBERS[row.member]) {
+        const count = numberControlEntry(abilityNumberRange(casterAbilityUiDef(row.key)), value);
+        if (count === null) {
+          throw new Error(`Preparation: side ${side} ${row.label} ${JSON.stringify(value)} is `
+            + 'outside its integer range.');
+        }
+        allies[row.member] = count;
+      } else {
+        if (typeof value !== 'boolean') {
+          throw new Error(`Preparation: side ${side} ${row.label} is ${JSON.stringify(value)}, `
+            + 'not a checkbox state.');
+        }
+        allies[row.member] = value;
+      }
       continue;
     }
     if (row.kind === 'receivedBonus') {
@@ -710,7 +728,7 @@ function casterTranslateCard(state, version, side) {
     ...city,
     retorts, globals, bad_moon: false, good_moon: false, nature_conjunction: false,
     chaos_conjunction: false, received,
-    ally_wind_walking: allyWindWalking, strategic_defender: CASTER_CARD_UNIT.b,
+    ...allies, strategic_defender: CASTER_CARD_UNIT.b,
     ...casterCombatCity(null),
     city_position: CASTER_CITY_POSITIONS.indexOf(state.cityPosition), node_aura: 0,
     ...casterRequestSource(requests), research, wizard_data: wizardData,

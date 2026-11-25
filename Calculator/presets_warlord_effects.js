@@ -1124,6 +1124,22 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
 
+  // --- Goblin Warboss count (Warlord: a Goblin unit's To Hit and To Defend + 3 per Goblin of its side in the combat, at most 20, while the side has a Warboss) ---
+  allyWarbossGoblinToHitWarlord: {
+    desc: 'An off-card Goblin Warboss of the side (Warlord): the Goblin count over the units on the combat tile visits the Goblin unit itself and the Warboss, a Goblin of type 350 (UnitCalc.CAS!NOTCOUNTGOBLIN!-3 "GOBLIN=GOBLIN+3;"; CLAUDE.md, *Rulings*: a Warlord script\'s loop over the units on the combat tile), so GOBLIN is 6 and WARBOSS 1: To Hit 30% + 6% = 36%. 10 atk vs def 0 → E[dmg] = 3.6 (without the Warboss, 3.0).',
+    version: V_WARLORD,
+    a: { identity: { baseRace: 'Goblin' }, atk:10, hp:10, abilities: { allyWarboss: true } },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 1.518 },
+  },
+  allyGoblinsWarbossCapWarlord: {
+    desc: 'Nine off-card Goblins and a Goblin Warboss of the side (Warlord): the Goblin unit itself, the nine and the Warboss count 3 each, 33, capped at 20 (UnitCalc.CAS!NOWARBOSS!-4 "IF (GOBLIN>20) THEN { GOBLIN=20; }"): To Hit 30% + 20% = 50%. 10 atk vs def 0 → E[dmg] = 5.0 (uncapped, 6.3).',
+    version: V_WARLORD,
+    a: { identity: { baseRace: 'Goblin' }, atk:10, hp:10, abilities: { allyGoblins: 9, allyWarboss: true } },
+    b: { def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 1.581 },
+  },
+
   // --- Great Unbinding (Warlord Sorcery global: −20% To Hit / −20% To Defend / −2 Resistance on opponent Fantastic, Undead, Revenant, Vampirism and Chaos Channels units; a Spirit Linked unit is exempt) ---
   greatUnbindingToHitWarlord: {
     desc: 'Great Unbinding (Warlord) on a fantastic attacker: To Hit 100% − 20% = 80%. melee 10 (1 fig) vs def 0 → 10 × 0.8 = 8.0 (without Great Unbinding, 100% → 10.0)',

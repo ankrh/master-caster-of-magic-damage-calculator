@@ -251,6 +251,10 @@ const TEST_TREE = [
         keys: ['goblinPoxNonGoblinMeleeWarlord', 'goblinPoxNonGoblinRangedWarlord', 'goblinPoxNonGoblinArmorWarlord', 'goblinPoxNonGoblinResistanceWarlord', 'goblinPoxGoblinMilderWarlord', 'goblinPoxFromDefenderPoxbearersWarlord', 'goblinPoxOffCardRosterRangedWarlord', 'goblinPoxGoblinRangedMilderWarlord', 'goblinPoxGoblinResistanceWarlord'],
       },
       {
+        name: 'Goblin Warboss',
+        keys: ['allyWarbossGoblinToHitWarlord', 'allyGoblinsWarbossCapWarlord'],
+      },
+      {
         name: 'Great Unbinding',
         keys: ['greatUnbindingToHitWarlord', 'greatUnbindingToBlockWarlord', 'greatUnbindingResistanceWarlord', 'greatUnbindingNonFantasticUnaffectedWarlord', 'greatUnbindingSpiritLinkExemptWarlord', 'greatUnbindingLiveFantasticWarlord', 'greatUnbindingUndeadFlagWarlord'],
       },
@@ -296,7 +300,7 @@ const TEST_TREE = [
       },
       {
         name: 'Lucky Star',
-        keys: ['luckyStarAuraMeleeWarlord', 'luckyStarCreatesMeleeWarlord', 'luckyStarCreatedMeleeSkipsCompiledAuraWarlord', 'luckyStarEnchantedUnitWarlord', 'luckyStarAuraResistanceWarlord', 'luckyStarAuraArmorWarlord', 'luckyStarAuraRangedWarlord', 'luckyStarAuraSkipsThrownAndBreathWarlord', 'luckyStarDoomGazeUnchangedWarlord'],
+        keys: ['luckyStarAuraMeleeWarlord', 'luckyStarAllyMeleeWarlord', 'luckyStarCreatesMeleeWarlord', 'luckyStarCreatedMeleeSkipsCompiledAuraWarlord', 'luckyStarEnchantedUnitWarlord', 'luckyStarAuraResistanceWarlord', 'luckyStarAuraArmorWarlord', 'luckyStarAuraRangedWarlord', 'luckyStarAuraSkipsThrownAndBreathWarlord', 'luckyStarDoomGazeUnchangedWarlord'],
       },
       {
         name: 'Mechanical Expert',

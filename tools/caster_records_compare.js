@@ -115,6 +115,12 @@
 //     each after the spec's units on the combat tile (the Goblin Pox Ruling). The game then runs
 //     every routine on them, not only Goblin Pox's store and count: where another read of the card's
 //     unit visits them (a Goblin Warboss's count of its side's Goblins), the two disagree;
+//   - in Warlord a card's ally controls are live units of the card's player after the spec's units
+//     on the combat tile (CLAUDE.md, Rulings: a Warlord script's loop over the units on the combat
+//     tile; `ALLY_TYPES`): Barbarian Spearmen (type 82) with a base `EncLuckyStar` (93) for Ally
+//     has Lucky Star, a Goblin Bowmen (348) for each Ally Goblin, a Goblin Warboss (350) for Ally
+//     Warboss present and Barbarian Engineers (52) for Ally engineer present. The game runs every
+//     routine on them, as on the Poxbearers units;
 //   - the globals' Node aura is `NodeAuraOn` on the combat tile (the oracle's "node_auras"), 1
 //     Nature, 2 Sorcery, 3 Chaos (user, 2026-11-04: every participant reads the combat tile's);
 //   - a marked request is a cast of its row's spell, in the request list's order: its stage is
@@ -225,6 +231,10 @@ const WARLORD_SUMMONED_SCRIPTS = { ...WARLORD_PORTED_SCRIPTS,
 const DICE_VALUES = { none: 31, dice1: 11, dice2: 0, dice3: 70, dice4: 90 };
 // The Poxbearers unit type (`CombatEndTurn.CAS~"IF (GETSTAT(U,STypeID,1)=358) THEN {"`).
 const POXBEARERS = 358;
+// The live units a card's ally controls are mapped to: each control's unit type, and the base
+// enchantment flags its record states (MASTER.CAS `EncLuckyStar`, 93).
+const ALLY_TYPES = { luckyStarAlly: { type: 82, record: { EnchantmentFlags: { 93: 1 } } },
+  allyGoblins: { type: 348 }, allyWarboss: { type: 350 }, mechanicalExpert: { type: 52 } };
 let VERSION = COM2;
 const ORACLE = path.join(__dirname, 'caster_preparation_oracle.py');
 const PLAYER = { a: 0, b: 1 };
@@ -742,6 +752,11 @@ function specOf(state, side) {
     const bearer = owner => ({ type: POXBEARERS, owner, ...TILE });
     if (g.poxHost) units.push(bearer(PLAYER.a));
     if (!theirs.skip && theirs.unit.type === POXBEARERS) units.push(bearer(PLAYER[otherSide]));
+    for (const [key, ally] of Object.entries(ALLY_TYPES)) {
+      const value = state[side].abilities[key];
+      const count = typeof value === 'boolean' ? Number(value) : Number(value || 0);
+      for (let k = 0; k < count; k++) units.push({ ...JSON.parse(JSON.stringify(ally)), owner: PLAYER[side], ...TILE });
+    }
   }
   const req = requestsOf(state, side, target, 0);
   if (req.skip) return req;
@@ -843,11 +858,12 @@ function specOf(state, side) {
     // card's Combat square at every recalculation: every square of the map but the two fixed ones
     // holds it. An Earth Elemental's summon square, which its block reads, is the same square: a
     // card that states another kind for it is skipped.
-    // A live unit of the card's side beside its own (a Poxbearers unit) can take its starting
+    // A live unit of the card's side beside its own (a Poxbearers or ally unit) can take its starting
     // square: the card's unit is then stood on its starting square, and every square holds its
     // Combat square, as for a placed unit.
     const beside = !mine.summon.spell
-      && units.some((u, k) => k !== target && !u.record && u.owner === PLAYER[side]);
+      && units.some((u, k) => k !== target && !(u.record && u.record.dead)
+        && u.owner === PLAYER[side]);
     const placed = mine.summon.spell || beside || entries.some(r => r.request.kind === 'return');
     const squares = placed ? battlefieldSquares() : STARTING_SQUARES;
     if (mine.summon.spell === EARTH_ELEMENTAL_SUMMON
