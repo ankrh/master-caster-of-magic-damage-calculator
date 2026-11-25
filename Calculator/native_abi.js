@@ -70,14 +70,18 @@ const NATIVE_ENCODINGS = Object.freeze({
 });
 
 // One field: its C member name and type, what it holds (`about`), and optionally an element
-// count, an encoding, the token list a token field indexes, and a range narrower than its type's.
+// count, an encoding, the token list a token field indexes, and a range narrower than its type's;
+// a range its type cannot hold halts.
 function nativeField(name, type, { about, count = null, encode = null, tokens = null, min,
   max }) {
   if (!NATIVE_TYPES[type]) throw new Error(`Native layout: ${name} has type ${type}`);
+  const range = { min: min ?? NATIVE_TYPES[type].min, max: max ?? NATIVE_TYPES[type].max };
+  if (range.min < NATIVE_TYPES[type].min || range.max > NATIVE_TYPES[type].max) {
+    throw new Error(`Native layout: ${name} (${type}) cannot hold ${range.min}..${range.max}.`);
+  }
   return Object.freeze({ name, type, about, count,
     encode: tokens ? value => tokens.indexOf(value) : encode && NATIVE_ENCODINGS[encode],
-    tokens: tokens && Object.freeze([...tokens]),
-    min: min ?? NATIVE_TYPES[type].min, max: max ?? NATIVE_TYPES[type].max });
+    tokens: tokens && Object.freeze([...tokens]), ...range });
 }
 
 // A member named `name` holding one, or `count`, of the laid-out struct `struct`, a C typedef

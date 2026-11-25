@@ -678,7 +678,7 @@ const CASTER_NATIVE_PREPARATION_STRUCTS = (() => {
     at('spell', 'int16', { min: 0, max: 400 }), at('side', 'int8', { min: -2, max: 1 }),
     flag('beneficial'), flag('conversion'), flag('undead_marker'),
     at('animated_earlier', 'uint8', { max: 2 }),
-    at('cause', 'uint8', { min: 1, max: CASTER_NATIVE_WRITE_CAUSES.length }), flag('combat'),
+    at('cause', 'uint16', { min: 1, max: CASTER_NATIVE_WRITE_CAUSES.length }), flag('combat'),
     at('drawn', 'uint8', { max: 100 }), flag('unit_cast'), at('statement', 'uint8', { max: 3 }),
   ] });
   const input = nativeLayout({ name: 'CasterPreparation', members: [
