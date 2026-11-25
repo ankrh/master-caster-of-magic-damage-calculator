@@ -43,24 +43,23 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 14 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
 | 15 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
 | 16 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 17 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 18 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 19 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 20 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 21 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 22 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 23 | **H1** | Contact Seravy about the Blur bug. |
-| 24 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 17 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 18 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 19 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 20 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 21 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 22 | **H1** | Contact Seravy about the Blur bug. |
+| 23 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 25 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 26 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 27 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 28 | **F41.3** | The modern nine-step hero table. |
-| 29 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 24 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 25 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 26 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 27 | **F41.3** | The modern nine-step hero table. |
+| 28 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -320,16 +319,6 @@ against the current execution path and its sources.
 Do not recreate per-control wording snapshots. UI presentation validation follows `TESTS.md`.
 
 ## Roster and documents
-
-### F115 — Name the 44 Warlord spell ids the roster renders as `Spell#N`
-
-44 of the 50 spell ids the Warlord roster uses have no display name, so 95 `Spellcaster=` entries in
-`units_warlord.js` read like `Spell#260x3`. `SPELL_NAMES` in both roster generators lists six (Web,
-Fireball, Doom Bolt, Healing, Raise Dead, Summon Demon); a miss renders the record's own id verbatim.
-Nothing in `Calculator/` reads the value — only `tools/generate_com2_unit_roster.py` displays it — so
-this is roster-document quality, not a calculation defect. `MASTER.CAS` is the numeric id map
-(`S<Name> = <id>`) and `DESC.INI` carries the display spellings; transcribe both and reconcile them,
-since the six existing entries use display names. Regeneration must move only these strings.
 
 ## Heroes
 
