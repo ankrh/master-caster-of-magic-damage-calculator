@@ -151,9 +151,9 @@ const CASTER_STATED_KINDS = Object.freeze(['wizardGlobal', 'retort', 'wizardData
 // CasterPreparation's `dice` of each value of the dice row's control: 0 none, k `EncDICEk`.
 const CASTER_DICE_FLAGS = Object.freeze({ none: 0, dice1: 1, dice2: 2, dice3: 3, dice4: 4 });
 // The CasterPreparation members the ally rows state (CLAUDE.md, *Rulings*: the off-card units of
-// the card's original side its ally controls state): CoM2's Wind Walking ally, which
-// `InitIncombatStatus` reads, and Warlord's units the scripts' loops visit (ally_units,
-// native/caster/scripts_warlord.c), each a flag or, where true, a count.
+// the card's original side its ally controls state): the Wind Walking ally, which
+// `InitIncombatStatus` reads, and in Warlord the units the scripts' loops visit, it among them
+// (ally_units, native/caster/scripts_warlord.c), each a flag or, where true, a count.
 const CASTER_ALLY_MEMBERS = Object.freeze({ ally_wind_walking: false, ally_lucky_star: false,
   ally_goblins: true, ally_warboss: false, ally_engineer: false });
 // The received rows' fields, in CasterPreparation's `received` order.

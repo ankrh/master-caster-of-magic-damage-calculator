@@ -2276,9 +2276,12 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //   - ally, the off-card units of the card's original side in the combat that the scripts' loops
 //     over the combat tile's units and over every unit visit (CLAUDE.md, *Rulings*: a Warlord
 //     script's loop over the units on the combat tile; ally_units, native/caster/scripts_warlord.c):
-//     a unit with Lucky Star, which `UnitCalcPre.CAS!NOTOURHERO!`'s count reads; that many Goblins,
-//     and one Goblin Warboss (type 350) besides them, which `UnitCalc.CAS!NOTCOUNTGOBLIN!`'s count
-//     reads; and an engineer, which `UnitCalc.CAS!NOTCOUNTMECHANIC!`'s count reads;
+//     a unit with Wind Walking, which `UnitCalc.CAS!THEIRTURN!`'s count reads and, as in CoM2,
+//     `InitIncombatStatus` reads as a unit of the card's side (CLAUDE.md, *Rulings*: the Ally has
+//     Wind Walking control; native/caster/combat_start.c); a unit with Lucky Star, which
+//     `UnitCalcPre.CAS!NOTOURHERO!`'s count reads; that many Goblins, and one Goblin Warboss
+//     (type 350) besides them, which `UnitCalc.CAS!NOTCOUNTGOBLIN!`'s count reads; and an engineer,
+//     which `UnitCalc.CAS!NOTCOUNTMECHANIC!`'s count reads;
 //   - what `CreateUnit.CAS` reads of the owning wizard: Tattoo Magic (347), Rocketry (390),
 //     Archmage's Tutition (333), Military Drilling (389), Heat Power Engine (385), Temporal
 //     Engineering (`STMagitekAntiGravityDrive`, 397), Armorclad (391) and Magitek Science
@@ -2311,6 +2314,7 @@ const WARLORD_PORTED = Object.freeze({
   flyingFortress: { kind: 'global' },
   rangedCheck: { kind: 'global' },
   rangedDist: { kind: 'global' },
+  allyWindWalking: { kind: 'ally', member: 'ally_wind_walking' },
   luckyStarAlly: { kind: 'ally', member: 'ally_lucky_star' },
   allyGoblins: { kind: 'ally', member: 'ally_goblins' },
   allyWarboss: { kind: 'ally', member: 'ally_warboss' },

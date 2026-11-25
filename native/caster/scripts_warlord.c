@@ -33,23 +33,25 @@ static int64_t script_unit_square(CasterEngineState *g,int64_t u){
 }
 
 // The off-card units of the card's original side in the combat that its ally controls state, the
-// translation's `ally_lucky_star`, `ally_goblins`, `ally_warboss` and `ally_engineer` (CLAUDE.md,
-// *Rulings*: a Warlord script's loop over the units on the combat tile or over every unit visits
-// an off-card unit only where a card's ally control states one, as an alive, in-combat unit of the
-// card's original side, player `card`, with the one property its control states): a unit with
-// Lucky Star, each Goblin, a Goblin Warboss (type 350, whose race is Goblin) and an engineer (one
-// of the types `UnitCalc.CAS!NOTGOBLINCOUNT!`'s count names). A loop visits them after the
-// records' units; each loop names what its visits read. A visit supplies no other state, and a
-// store the loop makes on a visited unit falls on that unit, which no later read of the
-// preparation reaches.
-typedef struct { uint8_t lucky_star,goblin,warboss,engineer; } AllyUnit;
-#define ALLY_UNITS_MAX (1+99+1+1)
+// translation's `ally_wind_walking` of the card's unit, `ally_lucky_star`, `ally_goblins`,
+// `ally_warboss` and `ally_engineer` (CLAUDE.md, *Rulings*: a Warlord script's loop over the units
+// on the combat tile or over every unit visits an off-card unit only where a card's ally control
+// states one, as an alive, in-combat unit of the card's original side, player `card`, with the one
+// property its control states): a unit with Wind Walking, a unit with Lucky Star, each Goblin, a
+// Goblin Warboss (type 350, whose race is Goblin) and an engineer (one of the types
+// `UnitCalc.CAS!NOTGOBLINCOUNT!`'s count names). A loop visits them after the records' units; each
+// loop names what its visits read. A visit supplies no other state, and a store the loop makes on
+// a visited unit falls on that unit, which no later read of the preparation reaches.
+typedef struct { uint8_t wind_walking,lucky_star,goblin,warboss,engineer; } AllyUnit;
+#define ALLY_UNITS_MAX (1+1+99+1+1)
 static int ally_units(const CasterEngineState *g,AllyUnit out[ALLY_UNITS_MAX]){
   int n=0;
-  if(g->ally_lucky_star)out[n++]=(AllyUnit){1,0,0,0};
-  for(int k=0;k<g->ally_goblins;k++)out[n++]=(AllyUnit){0,1,0,0};
-  if(g->ally_warboss)out[n++]=(AllyUnit){0,1,1,0};
-  if(g->ally_engineer)out[n++]=(AllyUnit){0,0,0,1};
+  if(g->card>1)HALT("ally_units: the preparation's card is neither 0 nor 1.");
+  if(g->ally_wind_walking[g->card])out[n++]=(AllyUnit){1,0,0,0,0};
+  if(g->ally_lucky_star)out[n++]=(AllyUnit){0,1,0,0,0};
+  for(int k=0;k<g->ally_goblins;k++)out[n++]=(AllyUnit){0,0,1,0,0};
+  if(g->ally_warboss)out[n++]=(AllyUnit){0,0,1,1,0};
+  if(g->ally_engineer)out[n++]=(AllyUnit){0,0,0,0,1};
   return n;
 }
 
@@ -2037,8 +2039,14 @@ NOWWCOUNTING:
       // UnitCalc.CAS!NOWWCOUNTING!
       ;
     }while(script_NEXT(&n,NMAX,N(1)));
-    // The off-card units of the card's side (ally_units) hold no Wind Walking: their visits count
-    // none.
+    // The off-card units of the card's side (ally_units): of its player, and the Wind Walking
+    // ally's base Wind Walking (`GetStat(UOT,AWindWalking,1)`).
+    AllyUnit ally[ALLY_UNITS_MAX];
+    const int allies=ally_units(g,ally);
+    for(int k=0;k<allies;k++){
+      if(IF_TRUE(script_ne(N(g->card),W)))continue;
+      if(IF_TRUE(script_gt(N(ally[k].wind_walking),N(0))))WWCOUNTER=script_add(WWCOUNTER,N(1));
+    }
   }
   if(IF_TRUE(script_gt(WWCOUNTER,N(0)))){
     Run_SETENCHANTMENTFLAG(g,u,CAS_ENCLIFTEDSHIP,1,1,CAUSE_LIFTED_SHIP);

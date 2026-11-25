@@ -617,7 +617,8 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // where the card's summon placed its unit or no summon made it, else the address of the last
 // placement test that refused it on the last square of its side (native/caster/requests.c); and
 // `ally_wind_walking`, whether each unit's card states the Wind Walking ally (unit u's at u-1),
-// which `InitIncombatStatus` reads (native/caster/combat_start.c); and `city_position`, each unit's
+// which `InitIncombatStatus` reads (native/caster/combat_start.c) and in Warlord the scripts' loops
+// visit (ally_units, native/caster/scripts_warlord.c); and `city_position`, each unit's
 // card's City position (unit u's at u-1), which the click reads (native/caster/click.c); and
 // `home_races_stated`, whether the translation states the `StartingRace` of the cards' sides'
 // wizards, players 0 and 1, which `HOMERACE` reads (native/caster/scripts.c); and in Warlord

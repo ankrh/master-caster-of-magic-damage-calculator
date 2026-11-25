@@ -501,7 +501,26 @@ definePresets({
     b: { atk:10, hitChance:70, def:0, hp:10, abilities: { allyWindWalking: true } },
     expected: { dmgToA: 8.800, sdDmgToA: 0.917, dmgToB: 3.600, sdDmgToB: 1.587 },
   },
-  waterWalkingSpellWaterAttackerCoM2: {
+  allyWindWalkingWaterAttackerWarlord: {
+    summary: 'Another Wind Walking unit in the attacker\'s army lets Warlord Barbarian Spearmen into a water battle with a Trireme.',
+    desc: 'The globals state an Ocean combat tile, water (CLAUDE.md, *Rulings*: the Warlord terrain Ruling). Without the ally the Spearmen, which are not `Seaworthy`, take no part and the matchup is invalid at `CheckCombatEnd`. Ally has Wind Walking states another unit of the attacker\'s side on the combat tile (CLAUDE.md, *Rulings*): `InitIncombatStatus` reads its `windwalking` as a unit of that side, which gives the side an island ($00594906), and keeps the Spearmen ($00594BC5), so the click is made. The `UnitCalc.CAS` Wind Walking count (`UnitCalc.CAS!THEIRTURN!` onward) is not reached: neither card is Sailing.',
+    version: V_WARLORD,
+    combatTerrain: '0',
+    aUnitName: 'Barbarian Spearmen',
+    a: { abilities: { allyWindWalking: true } },
+    bUnitName: 'Trireme',
+    expected: { dmgToA: 2.145, sdDmgToA: 1.208, dmgToB: 2.832, sdDmgToB: 1.685 },
+  },
+  allyWindWalkingWaterDefenderWarlord: {
+    summary: 'Another Wind Walking unit in the defender\'s army lets Warlord Barbarian Spearmen into a water battle with a Trireme.',
+    desc: 'As allyWindWalkingWaterAttackerWarlord, for the defender: a Trireme attacks Barbarian Spearmen with Ally has Wind Walking on an Ocean combat tile. `InitIncombatStatus` reads the ally\'s `windwalking` as a unit of the defender\'s side, which gives that side an island ($00594894), and keeps the Spearmen ($00594B83): the click is made. The Trireme is Sailing, but its own `UnitCalc.CAS` run takes the in-combat path (`UnitCalc.CAS~"IF (INCOMBAT(U)>0) THEN { GOTO"`), past the Wind Walking count.',
+    version: V_WARLORD,
+    combatTerrain: '0',
+    aUnitName: 'Trireme',
+    bUnitName: 'Barbarian Spearmen',
+    b: { abilities: { allyWindWalking: true } },
+    expected: { dmgToA: 2.063, sdDmgToA: 1.465, dmgToB: 2.145, sdDmgToB: 1.208 },
+  },  waterWalkingSpellWaterAttackerCoM2: {
     summary: 'The CoM2 Water Walking spell lets a walking unit take part in a water battle.',
     desc: 'As walkingUnitWaterCombatRefusedCoM2, with the Water Walking spell (`spells.ini` [8]) marked on the attacker. `SpellEffect`\'s group-1 arm stores its enchantment, and the recalculation sets `Waterwalking` from it ($0059E6C5), so the unit is `Seaworthy` ($005A87FD) and `InitIncombatStatus` keeps it ($00594BAD). The numbers are waterWalkingWaterAttackerCoM2\'s. Enumerated with tools/caster_attack_compare.js against Caster.exe, its grassland-only skip lifted: the oracle states no water tile, and the ported click reads no terrain.',
     version: V_COM2,
