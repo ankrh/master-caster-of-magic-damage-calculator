@@ -35,25 +35,24 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 6 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
 | 8 | **F941** | The engine's call site of `OverlandEndTurn.CAS`. Low priority. Category: binary reconstruction. |
-| 9 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 10 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 11 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 12 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 13 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 14 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 15 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 16 | **H1** | Contact Seravy about the Blur bug. |
-| 17 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 9 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 10 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 11 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 12 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 13 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 14 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 15 | **H1** | Contact Seravy about the Blur bug. |
+| 16 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 18 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 19 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 20 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 21 | **F41.3** | The modern nine-step hero table. |
-| 22 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 17 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 18 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 19 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 20 | **F41.3** | The modern nine-step hero table. |
+| 21 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -223,14 +222,6 @@ scripts use and no reconstruction covers (`Reference docs/Script source/Warlord 
 `SETENCHANTMENTFLAG`, `SETCOMBATENCHANTMENTFLAG`, `SETSTAT`'s dispatch and selector 26,
 `CreateUnit.CAS`'s functions (`F854.3c`) and `GETTERRAIN` (`F459.7`). A row may split by arm where
 one prompt cannot hold it.
-
-### F344 — city resource range for the resource counts
-
-Approved 2026-09-22 by the user in conversation, from T03. Category: binary reconstruction (Method
-B). Low priority. `OREINRANGE`'s range, the city catchment, is compiled behaviour no reconstruction
-covers; the Nightshade (UI up to 99) and Power minerals (unbounded) counts therefore accept every
-non-negative integer. Reconstruct the range from `CASTER.EXE`, then bound both controls with a
-stated saved-state migration for values above it.
 
 ## Structure and duplication
 
