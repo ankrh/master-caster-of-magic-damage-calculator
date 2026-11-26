@@ -63,3 +63,13 @@ Text:
   control is refused under intact City walls: the cast damaged the segment under it
   (`destroywall`, `$005CB738`, `MODDING.INI` `CracksCallDestroyWall=1`), which the card states by
   City walls Damaged, and the reason names both controls.
+
+Document: CLAUDE.md
+Section: Rulings, new bullet after the one beginning "In Warlord a Buried control on a unit whose City position is Wall"
+Change: addition
+Text:
+- In Warlord the Moats control is refused where City walls is None: Fortification requires City
+  Walls and replaces it (`buildings.ini` [41] `Requirement1=37`, `Replaces=37`), and each refresh
+  of the city's replaced buildings marks City Walls present while Fortification stands
+  (`@City@refreshreplacedbuildings` `$005350D1`, `Reference docs/Caster binary/F938.evidence.md`),
+  so no city with Moats lacks walls. The reason names both controls.
