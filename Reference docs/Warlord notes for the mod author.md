@@ -60,3 +60,18 @@ unit's own overland tile (`UnitCalc.CAS~"NMAX=NOFUNITSONTILE(P,OX,OY);"`), but e
 combat tile (`UnitCalc.CAS!THEIRTURN!+12 "UOT=UNITONTILE(combatP(),combatX(),combatY(),N);"`, the form the combat
 loops above it use). Outside combat those coordinates are 0, so the loop reads plane 0's tile
 (0, 0), not the stack. Probably meant `UNITONTILE(P,OX,OY,N)`.
+
+## 7. The Temple counts each resource square twice
+
+`OREINRANGE` counts in halves: 2 for a square in the city's range that no other city works, 1 for
+one it shares (`GetOreAtCity`, `Reference docs/Caster binary/F854.3c.evidence.md`). CoM2's scripts
+halve it: under a Cathedral, Nightshade gives 3 power and 1 less unrest for each square, as its
+helptext says
+(`Reference docs/Script source/CoM2 1.05.11 base/EcoPower.CAS~"NSE=%I((3*OREINRANGE(CITYID,OreNightshade))/2);"`,
+`Reference docs/Script source/CoM2 1.05.11 base/EcoUnrest.CAS~"REL=REL+%I((OREINRANGE(CITYID,OreNightshade)/2));"`).
+Warlord's Temple does not: an unshared Nightshade, Wild Game or Orihalcon square gives 4 Religious
+Power (`EcoPower.CAS!NOTEMPLE!-5 "NSE=%I((2*OREINRANGE(CITYID,OreNightshade)));"`) and 2 less unrest
+(`EcoUnrest.CAS~"REL=REL+%I((OREINRANGE(CITYID,OreNightshade))+(OREINRANGE(CITYID,OreOrihalcon)));"`).
+Its helptext promises "an extra 2 Religious Power and reduces Unrest by 1 for each Nightshade, Wild
+Game, and Orihalcon resource available" (`BUILDESC.INI`). The Mithril power line beside it halves
+(`EcoPower.CAS~"I=%I((OREINRANGE(CITYID,OreMithril))/2);"`).
