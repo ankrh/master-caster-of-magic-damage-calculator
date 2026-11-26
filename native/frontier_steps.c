@@ -657,7 +657,8 @@ static SolveStatus heal_build(const FrontierHeal *heal,const int64_t *initial,in
   return SOLVE_OK;
 }
 // The heal cache's entry, by index, of heal_build's paths for the active `heal`. Battle_Unit_Heal
-// reads and writes the record and not its pending damage, which each path keeps from `initial`:
+// (131:0x7FCC2..0x7FF3D) reads and writes the record and not its pending damage, which each path
+// keeps from `initial`:
 // the key is the heal, `figures` and the record.
 static SolveStatus heal_entry(const FrontierHeal *heal,const int64_t *initial,int figures,
                               int32_t *index){

@@ -47,7 +47,8 @@ static int record_zero_hits(const int64_t *record){
   return record[REC_CUR_FIGURES]>0&&record[REC_HITS]==0;
 }
 // Whether applying `record`'s pending damage with `added` more of it reaches the native division by
-// zero: BU_ApplyDamage's own test, run on a copy. The test reads only the pending total, so `added`
+// zero: BU_ApplyDamage's own test (131:0x87464..0x8747E), run on a copy. The test reads only the
+// pending total, so `added`
 // may be of any kind; it is booked as regular.
 static int record_divides_by_zero(const int64_t *record,int64_t added){
   if(!record_zero_hits(record))return 0;
@@ -124,7 +125,7 @@ typedef struct {
   int32_t poison_fail,stoning_fail,death_fail,dispel_fail,destruction_fail,destruction_damage;
 } FrontierTouch;
 // An Area spell call: Immolation, Fireball or Wall of Fire, with its hit and block words, and in
-// CoM 1 the block words of a defense die from the sixteenth on (`block_tail`).
+// CoM 1 the block words of a defense die from the sixteenth on (`block_tail`, com1:0x9A8CA).
 typedef struct {
   int32_t strength, defense, invulnerability, automatic, exit;
   int32_t hit, block, block_tail;
@@ -165,7 +166,8 @@ typedef struct { int32_t start,count; } DrainGroups;
 typedef struct { int64_t record[REC_WORDS],raw; double probability; } HealedRecord;
 
 // The remaining HP of `record` (SIDE_WORDS words: the record and its pending damage) with its
-// pending damage applied: Cur_Figures times hits less the front figure's damage, floored at zero.
+// pending damage applied (BU_ApplyDamage, 131:0x87464..0x87500): Cur_Figures times hits less the
+// front figure's damage, floored at zero.
 // SOLVE_NATIVE_GAP where the application divides by zero hits.
 static SolveStatus remaining_hp(const int64_t *record,int64_t *hp){
   int64_t applied[REC_WORDS];

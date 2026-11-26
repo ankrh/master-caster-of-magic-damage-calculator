@@ -148,8 +148,8 @@ static int combat_enchantment_fixed_origin(int8_t value){
 }
 // The battle of card A's prepared unit `a` and card B's `b`, units of the input region, under
 // `ctx`. On a melee click (the Ranged attack control unticked) by an attacker whose ranged attack
-// is one the game spends (Battle_Unit_Has_Ranged_Attack: a missile, boulder or magic type), the
-// click is made with the attacker's shots spent (spend_shots; CLAUDE.md, *Rulings*).
+// is one the game spends (Battle_Unit_Has_Ranged_Attack, 131:0x9BB1E..0x9BB34: a missile,
+// boulder or magic type), the click is made with the attacker's shots spent (spend_shots; CLAUDE.md, *Rulings*).
 static void click_battle(ClickBattle *bt,const NativeContext *ctx,const NativeUnit *a,
                          const NativeUnit *b){
   bt->ctx=ctx;
@@ -166,8 +166,9 @@ static void click_battle(ClickBattle *bt,const NativeContext *ctx,const NativeUn
   const int8_t *CE_b=b->combat_enchantments.CE;
   // Where the two differ in a slot both hold, one preparation's request overwrote the value the
   // fixed settings left there in both, a city's or a global's origin (FUN_9E8C0,
-  // Calc_Battlefield_Bonuses), as the resolver's store overwrites it in the game
-  // (F402_Resolve_Combat_Enchantment): the battle holds the request's value.
+  // Calc_Battlefield_Bonuses, 131:0x9A8BF..0x9A927), as the resolver's store overwrites it in
+  // the game (F402_Resolve_Combat_Enchantment, 131:0x827ED, 0x827F9): the battle holds the
+  // request's value.
   for(int i=0;i<(int)(sizeof bt->combat_enchantments.CE);i++){
     if(CE[i]&&CE_b[i]&&CE[i]!=CE_b[i]){
       int fixed_a=combat_enchantment_fixed_origin(CE[i]),fixed_b=combat_enchantment_fixed_origin(CE_b[i]);
@@ -463,7 +464,7 @@ static int city_square_pairs(int position_a,int position_b,int distance,SquarePa
 }
 // The no-city pairs at the native distance. In CoM 1 the defender also stands below the attacker
 // where the grid has the rows, so that a Teleporting or Merging attacker, for which the defender
-// on (1,0) is a move target (direct_clicked_cell), has a pair on which the engine allows the
+// on (1,0) is a move target (direct_clicked_cell; com1:0x6D68E..0x6D695), has a pair on which the engine allows the
 // attack (CLAUDE.md, *Rulings*, City positions).
 static int open_square_pair(int distance,SquarePair *pairs){
   int count=0;

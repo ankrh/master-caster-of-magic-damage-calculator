@@ -59,7 +59,8 @@ static int Battle_Unit_Attack_Immunities(const NativeUnit *attacker,int mode){
 }
 // The cause of Battle_Unit_Defense_Special's full override for the immunity bits `matched` its mask
 // test matched. Battle_Unit_Attack_Immunities sets at most one of Missiles, Fire and Magic for one
-// attack type, beside Weapon; Weapon alone is overridden by Weapon Immunity's own branch.
+// attack type (131:0x9919A..0x991F6), beside Weapon; Weapon alone is overridden by Weapon
+// Immunity's own branch.
 static int immunity_cause(int matched){
   switch(matched&~USA_IMMUNITY_WEAPON){
     case 0:return CAUSE_WEAPON_IMMUNITY_FLOOR;

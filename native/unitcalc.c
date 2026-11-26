@@ -14,7 +14,7 @@
 // Part of the engine module; included by native/engine.c, not compiled alone.
 
 // A ranged type's class (RAT_CLASS, Calculator/dos_records.js): C's signed division truncates
-// toward zero, as the engine's does.
+// toward zero, as the engine's signed `idiv` by 10 does (131:0x9919A..0x991B5).
 #define RAT_CLASS(ranged_type) ((ranged_type)/RAT_CLASS_DIVISOR)
 
 // `_UNITS[unit_idx]`: one of the engine state's two, or a halt.
@@ -210,7 +210,7 @@ static void BU_Apply_Specials(EngineState *g,Rec_BATTLE_UNIT *bu,uint32_t ench,i
 static void BU_Apply_Hero_Abilities(EngineState *g,int64_t unit_idx,Rec_BATTLE_UNIT *bu);
 static uint32_t BU_Apply_Hero_Items(EngineState *g,int64_t si,Rec_BATTLE_UNIT *bu);
 // BU_HitPoints's return: the hits in AX in 1.31, and in CP 1.60 and CoM 1 the hits in AX and the
-// Gold_Hits in DX.
+// Gold_Hits in DX (the caller's stores, 131:0x8F306; 160:0x8F2F3, 0x8F2F7).
 #if BUILD == MOM131
 typedef int64_t HitPoints;
 #elif BUILD == CP160 || BUILD == COM1
@@ -1233,9 +1233,10 @@ static int64_t com1_aura_max(const EngineState *g,int64_t group,int64_t side){
 // The cause of the True Light or the Darkness BU_Apply_Battlefield_Effects applies, from the
 // pair's combat-enchantment bytes, the attacker's where both are set: a byte
 // COMBAT_ENCHANTMENT_FROM_CITY is the city enchantment's (`city`; Calc_Battlefield_Bonuses,
-// FUN_9E8C0), COMBAT_ENCHANTMENT_FROM_GLOBAL the overland global's (`global`;
-// Calc_Battlefield_Bonuses), and any other the cast's (`cast`; F402_Resolve_Combat_Enchantment). A
-// byte naming an origin the pair has no cause for halts.
+// 131:0x9A8BF, 0x9A8D4, and FUN_9E8C0), COMBAT_ENCHANTMENT_FROM_GLOBAL the overland global's
+// (`global`; Calc_Battlefield_Bonuses, 131:0x9A902..0x9A927), and any other the cast's (`cast`;
+// F402_Resolve_Combat_Enchantment, 131:0x827ED, 0x827F9). A byte naming an origin the pair has no
+// cause for halts.
 static int32_t combat_enchantment_cause(int8_t attacker,int8_t defender,int32_t cast,int32_t city,
                                         int32_t global){
   int8_t origin=attacker?attacker:defender;

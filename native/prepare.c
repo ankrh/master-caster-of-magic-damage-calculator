@@ -167,9 +167,9 @@ static int request_is_return(const NativeRequest *request){
 // The square a return's caster `caster` clicks, which holds no unit: the click states the units'
 // squares, and preparation none (CLAUDE.md, *Rulings*: City positions), so the clicked square is
 // a convention, one the screen's no-unit arm admits on the caster's half of the battlefield
-// (F457_4_target_screen_no_unit_arm): RETURN_SQUARE_ATTACKER where the caster's side attacks, of a
-// column of 11 or more, and RETURN_SQUARE_OTHER otherwise, each inside the arm's bounds and off the
-// city's corners and the square (6, 11).
+// (F457_4_target_screen_no_unit_arm, com1:0x86775..0x86896): RETURN_SQUARE_ATTACKER where the
+// caster's side attacks, of a column of 11 or more, and RETURN_SQUARE_OTHER otherwise, each inside
+// the arm's bounds and off the city's corners and the square (6, 11).
 static Square return_clicked_square(EngineState *g,int64_t caster){
   if(g->DGROUP._combat_attacker_player==caster)
     return (Square){.cgx=RETURN_SQUARE_ATTACKER_CGX,.cgy=RETURN_SQUARE_CGY};
