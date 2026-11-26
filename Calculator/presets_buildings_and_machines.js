@@ -187,6 +187,15 @@ definePresets({
     bUnitName: 'Dwarf Swordsmen',
     expected: { dmgToA: 2.102, sdDmgToA: 1.430, dmgToB: 5.006, sdDmgToB: 1.944 },
   },
+  nightshadeFullRangeNaturalSelectionWarlord: {
+    summary: 'A creation city whose whole range, its own tile included, holds Nightshade raises a Natural Selection unit\'s resistance by 42.',
+    desc: 'Nightshade in range 42 is stated on all 21 tiles `GetOreAtCity` visits, the city\'s own among them (`incityrange` admits (0, 0), $005F8184), each counted by no other city, so each adds 2 (native/caster/scripts.c). Under Natural Selection `CreateUnit.CAS` adds the count to the unit\'s base resistance ("SETSTAT U,SResist,ABase,RESIST+(1*(OREINRANGE(C,OreNightshade));"): 6 + 42 = 48. A melee click reads no resistance, so the damage is that of the pair with nothing marked. Check the records against tools/caster_records_compare.js and the click against tools/caster_attack_compare.js.',
+    version: V_WARLORD,
+    aUnitName: 'Dwarf Swordsmen',
+    a: { abilities: { creationCity: true, naturalSelection: true, creationNightshade: 42 } },
+    bUnitName: 'Dwarf Swordsmen',
+    expected: { dmgToA: 2.647, sdDmgToA: 1.552, dmgToB: 2.647, sdDmgToB: 1.552 },
+  },
 
   // --- Lightning Blade ---
 

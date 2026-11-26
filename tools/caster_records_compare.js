@@ -60,7 +60,7 @@
 //     enchantments they mark, Evil Presence and Chaos Rift held by the other card's player and the
 //     rest by the card's; population 1000; `Custom[CDFOOD]` (9) 0 where Creation city famine is marked and 2 otherwise; its player's
 //     `FortressCity` 1 where Creation city is the fortress is; each ore's count `n` on `n / 2`
-//     tiles of its range (an odd count is skipped: no tile's city count is stated); and its
+//     tiles of its range, its own tile included (an odd count is skipped: no tile's city count is stated); and its
 //     `CreateUnit.CAS` draws answered with the faces their outcomes name, Pillar of Faith's
 //     `RND(5)` 4 for Lucky and 0 otherwise, Chaos Rift's `RND(30)` 0, 1, 2 for its warp and 3 for
 //     none. `GD.CurrentTurn` is 1. A creation row the port's city-build Ruling refuses is mapped
@@ -526,7 +526,7 @@ function creationCityOf(card, side, fields) {
   const draws = [];
   const range = [];
   for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) {
-    if ((dx || dy) && !(Math.abs(dx) === 2 && Math.abs(dy) === 2)) {
+    if (!(Math.abs(dx) === 2 && Math.abs(dy) === 2)) {
       range.push({ x: BUILD_CITY_TILE.x + dx, y: BUILD_CITY_TILE.y + dy });
     }
   }

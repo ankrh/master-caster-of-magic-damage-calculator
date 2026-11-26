@@ -988,10 +988,11 @@ const CASTER_CECHAOSRIFT = 2;
 // The MASTER.CAS race of a generic unit, `RCGeneric`, which `CreateUnit.CAS` converts to the race
 // of the city that built it.
 const CASTER_GENERIC_RACE = 14;
-// The tiles of the creation city's range but its own, x outer and y inner, each `incityrange`
-// admits (`GetOreAtCity`, native/caster/scripts.c): within 2 on each axis, the corners excluded.
+// The tiles of the creation city's range, its own included, x outer and y inner, each
+// `incityrange` admits (`GetOreAtCity`, native/caster/scripts.c): within 2 on each axis, the
+// corners excluded.
 const CASTER_CITY_RANGE = Object.freeze([-2, -1, 0, 1, 2].flatMap(dx => [-2, -1, 0, 1, 2]
-  .filter(dy => (dx || dy) && !(Math.abs(dx) === 2 && Math.abs(dy) === 2))
+  .filter(dy => !(Math.abs(dx) === 2 && Math.abs(dy) === 2))
   .map(dy => Object.freeze({ x: CASTER_CITY_SQUARE.x + dx, y: CASTER_CITY_SQUARE.y + dy }))));
 // The Chaos Rift warp each Creation city: Chaos Rift outcome states (`chaos_rift_warp`).
 const CASTER_CHAOS_RIFT_WARPS = Object.freeze({ noWarp: 0, attack: 1, defense: 2, resistance: 3 });
@@ -1038,7 +1039,7 @@ function casterBuildingClosure(version, b) {
 // Its enchantments are each held by its owner, but Evil Presence and Chaos Rift, curses another
 // wizard casts on it, held by the other card's side. Each ore's count `n` lies on `n` div 2 tiles
 // of its range that no other city counts, and for an odd count on one that two cities count
-// (`GetOreAtCity` counts 2 and 1 for them); an ore whose tiles the range, 20 tiles, no longer
+// (`GetOreAtCity` counts 2 and 1 for them); an ore whose tiles the range, 21 tiles, no longer
 // holds is refused.
 function casterCreationCity(state, version, template, werewolf, summon, side, refuse) {
   const none = casterCityBuild(state, version, null, false, 0, null, side, () => {});

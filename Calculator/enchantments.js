@@ -98,9 +98,9 @@ const WARLORD_PILLAR_OF_FAITH = Object.freeze([['none', 'None'], ['held', 'Held,
 const WARLORD_CHAOS_RIFT = Object.freeze([['none', 'None'], ['noWarp', 'Held, no warp'],
   ['attack', 'Held, Warp: Attack'], ['defense', 'Held, Warp: Defense'],
   ['resistance', 'Held, Warp: Resist']].map(Object.freeze));
-// The most `OREINRANGE` counts of a city: 2 for each of the 20 tiles of its range but its own
+// The most `OREINRANGE` counts of a city: 2 for each of the 21 tiles of its range, its own included
 // (`GetOreAtCity`, native/caster/scripts.c).
-const WARLORD_CREATION_ORE_MAX = 40;
+const WARLORD_CREATION_ORE_MAX = 42;
 
 const ENCHANTMENT_DEFS = [
   // All versions: Received bonuses on top, then Chaos Channels.

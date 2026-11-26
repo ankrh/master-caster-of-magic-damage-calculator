@@ -645,7 +645,7 @@ const CASTER_UNITS_INI_KEYS = Object.freeze([
 // (`EnterCombat_CAS`, native/caster/scripts_warlord.c).
 const CASTER_CITY_BUILDINGS = 100;
 const CASTER_CITY_ENCHANTMENTS = 100;
-const CASTER_STATED_TILES = 21;
+const CASTER_STATED_TILES = 22;
 const CASTER_PLAYERS = 14;
 const CASTER_AURA_ENTRIES = 8;
 // The most requests a card's preparation can carry: every row of the request list.
