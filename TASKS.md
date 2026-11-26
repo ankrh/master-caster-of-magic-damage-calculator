@@ -38,7 +38,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 9 | **F270.2** | Warlord control descriptions: wizard globals, retorts and research. Category: other. |
 | 10 | **F270.3** | Warlord control descriptions: creation city. Category: other. |
 | 11 | **F270.4** | Warlord control descriptions: allies, terrain, summon, dice and the globals frame. Category: other. |
-| 12 | **T8.5.1** | Unsourced engine claims: the Calculator's DOS JavaScript. Category: documentation. |
 | 14 | **T8.5.3** | Unsourced engine claims: `native/caster`. Category: documentation. |
 | 15 | **T8.5.4** | Unsourced engine claims: `scripts_warlord.c`. Category: documentation. |
 | 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
@@ -223,8 +222,7 @@ a claim inspectable; an adjacent provenance anchor is needed for the provenance 
 Use `tools/comment_quotation_check.js` on the sources triaged and inspect every missing quote.
 
 **T8.5**: the remaining current sources.
-Tranches (user, 2026-11-26): **T8.5.1** the Calculator's DOS JavaScript;
-**T8.5.3** `native/caster`; **T8.5.4** `scripts_warlord.c`.
+Tranches (user, 2026-11-26): **T8.5.3** `native/caster`; **T8.5.4** `scripts_warlord.c`.
 Re-measure the population rather than carrying counts or file lists from the deleted derivation
 system. Missing binary evidence is filed through the project's reconstruction procedure,
 not supplied by an inferred formula.

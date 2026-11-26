@@ -2,7 +2,7 @@
 // context's NativeContext and the prepared units' NativeUnits), the cell result's admission, the
 // card result with its sides and phase rows, and the click's attack calls and their value chains.
 // The module resolves the click of a version whose support table says so (`click`,
-// `dos_translate.js`): MoM 1.31's and CP 1.60's.
+// `dos_translate.js`): MoM 1.31's, CP 1.60's and CoM 1's.
 'use strict';
 
 // Whether the engine module resolves `version`'s click; one it does not resolve is unsupported
@@ -543,7 +543,7 @@ function dosNativeCardCalls(run) {
 // unit checks read: each side's half, with the calls it makes by call name (dosNativeCardCalls),
 // the Cause Fear check it is the source of, BU_AttackTarget's tests on it, its record at the click
 // and its healing source, and on A the Wall of Fire call. A check BU_AttackTarget does not make is
-// null: MoM 1.31's makes A's alone.
+// null: MoM 1.31's makes A's alone (`BU_CauseFear`'s calls, 131:0x996CA, 0x997FB, 0x998D6).
 function dosNativeCardClick(run) {
   const { card: { target }, chains } = run;
   const { calls } = dosNativeCardCalls(run);
@@ -633,8 +633,8 @@ const COMBAT_CATEGORY_KEYS = Object.freeze(Object.keys(COMBAT_CATEGORY_METRICS))
 // The label of a Cause Fear record of kind `kind` (DOS_CARD_FEAR_PHASES), naming the sources of the
 // checks whose draws fill it, from the click's checks (`target.fear`, by source: A's, then B's) and
 // flags. The check whose failures come off A's strikes is B's where BU_AttackTarget makes one
-// (CP 1.60's and CoM 1's), else A's (MoM 1.31's, whose one check is A's); the counterattack's is
-// A's. The First Strike record holds the first's draws; the exchange's, the first's where A
+// (CP 1.60's and CoM 1's, 160:0x996CA, 0x998D6), else A's (MoM 1.31's, whose one check is A's,
+// 131:0x996CA, 0x998D6); the counterattack's is A's (0x997FB). The First Strike record holds the first's draws; the exchange's, the first's where A
 // strikes without First Strike, and the counterattack's where B counterattacks. A check whose
 // source causes no Fear fills none.
 function dosNativeFearLabel(kind, target, click) {

@@ -109,9 +109,9 @@
 //     reader (F505, answer 5); CoM 1's `tactician` and `guardian` bytes likewise for its
 //     Tactician and Guardian retorts, which `BU_Apply_Battlefield_Effects` tests `!= 0`
 //     (com1:0x90AA0, 0x90582), and no other player holds a retort;
-//   - a custom card's row carries no Caster bit (`USA_CASTER_MASK`, UC:78-79) in MoM 1.31 and
-//     CP 1.60, whose cards have no Caster control, and in CoM 1 carries `USA_CASTER_20` where the
-//     card marks Caster: its one-control row of two bits, of which the click's path reads only
+//   - a custom card's row carries no Caster bit (`USA_CASTER_MASK`, `dos_globals.h`) in MoM 1.31
+//     and CP 1.60, whose cards have no Caster control, and in CoM 1 carries `USA_CASTER_20` where
+//     the card marks Caster: its one-control row of two bits, of which the click's path reads only
 //     whether the `mana_max` they give is 0 (`COM1_CONTROLS`, `control_tables.js`);
 //   - fixed city settings determine the preparation city's records (CLAUDE.md, *Rulings*).
 //     Preparation uses grid word 1, selecting none of the terrain tests, save that CP 1.60's,
@@ -185,7 +185,7 @@ const DOS_CARD_UNIT = Object.freeze({ a: 0, b: 1 });
 // The ammunition a custom card's shot-using row carries (CLAUDE.md, *Rulings*).
 const DOS_CUSTOM_AMMO = 4;
 
-// Race names a custom DOS card can state, as `unit_types.race` bytes (`unitcalc.c`:157-164 for
+// Race names a custom DOS card can state, as `unit_types.race` bytes (`dos_globals.h` for
 // races 14 and up; the mundane races are the Tweaker roster's order, `Unit rosters/MoM 1.31 unit
 // data.txt`). 'Fantastic, no realm' is `rt_Fantastic_No_Realm`, the race no roster unit has;
 // `versionBaseRaces` (`data.js`) offers it on the DOS versions from this table.
@@ -250,7 +250,9 @@ function dosRequestOrder(version) {
 }
 
 // The values of the card's and the globals' other fields the DOS support tables state, which
-// MoM 1.31's and CP 1.60's share: CP 1.60 keeps 1.31's records, `TBL_Experience` and ranged types.
+// MoM 1.31's and CP 1.60's share: CP 1.60 keeps 1.31's records, `TBL_Experience` and ranged types
+// (`DOS_VERSION_RECORD_BINARY`, `DOS_TBL_EXPERIENCE`, `dos_records.js`; `TBL_Experience`:
+// `Reference docs/DOS reconstructed/F449.5c.com1-level-creation.evidence.md`).
 const DOS_SUPPORT_VALUES = Object.freeze({
   // `_UNITS[].Level` and weapon quality `_UNITS[].mutations & 3` (`unitcalc.c`,
   // `Calc_Unit_Level` and `BU_Construct`), save for a Fantastic-type unit (conventions above).
@@ -258,7 +260,7 @@ const DOS_SUPPORT_VALUES = Object.freeze({
   // the control does under the DOS versions (`cardLevelOptions`).
   level: Object.freeze({ normal: 0, regular: 1, veteran: 2, elite: 3 }),
   weapon: Object.freeze({ normal: 0, magic: 1, mithril: 2, adamantium: 3 }),
-  // The shared slot's `ranged_type` (`combat.c`:70-89). A custom card states a class and a
+  // The shared slot's `ranged_type` (`dos_globals.h`). A custom card states a class and a
   // realm for a conventional attack, not a type, so each such token takes one `ranged_type` of
   // its class and of the realm `Battle_Unit_Attack_Magic_Realm`'s value table gives it.
   rtbType: Object.freeze({ none: RAT_NONE, boulder: RAT_ROCK, missile: RAT_BOW,
@@ -274,9 +276,10 @@ const DOS_SUPPORT_VALUES = Object.freeze({
     intact: WALLS_CELL_UNKNOWN_1 }),
   cityPosition: Object.freeze(fieldValues(cardField('cityPosition'))),
   // The card's Armor: `orihalcon` states that `City_Best_Weapon` granted the unit Orihalcon,
-  // which only CoM 1's table offers (conventions above).
+  // which only CoM 1's table offers (com1:0xED376; conventions above).
   armor: Object.freeze(['normal']),
-  // `_combat_node_type` 0/1/2 (UC:3336-3346), read off the node table at the combat square.
+  // `_combat_node_type` 0/1/2 (`unitcalc.c`, 131:0x8FF20..0x8FF61), which combat entry reads off
+  // the node table at the combat square (`combat.c`, 131:0x7A46B..0x7A506).
   nodeAura: Object.freeze({ none: null, sorcery: CMB_NODE_SORCERY, nature: CMB_NODE_NATURE,
     chaos: CMB_NODE_CHAOS }),
 });
@@ -337,7 +340,7 @@ const DOS_REQUEST_ORDER = Object.freeze({ 'mom_1.31': dosRequestOrder('mom_1.31'
 // The card's shared-slot token for a `ranged_type` in `version`: for a conventional attack its
 // class, and for a magic attack the realm `Battle_Unit_Attack_Magic_Realm` gives it (`combat.c`
 // 131:0x9A7A9..0x9A84D; CoM 1 makes Ice Bolt, 34, Sorcery, com1:0x9A82F); Thrown, the two Breaths
-// and the three gazes by type (`combat.c`:84-89).
+// and the three gazes by type (`dos_globals.h`).
 const DOS_SPECIAL_RANGED_TOKENS = Object.freeze({ [RAT_THROWN]: 'thrown',
   [RAT_FIRE_BREATH]: 'fire', [RAT_LIGHTNING_BREATH]: 'lightning',
   [RAT_STONING_GAZE]: 'gaze_stoning', [RAT_MULTIPLE_GAZE]: 'gaze_multiple',
@@ -621,7 +624,9 @@ function dosTranslateCard(state, table, version, side) {
     throw new Error(`Preparation: side ${side} states To block ${state.toBlkMod}, which no `
       + 'DOS card offers.');
   }
-  // The card's one To hit is the unit type's To_Hit, which serves every attack (UC:2308) and
+  // The card's one To hit is the unit type's To_Hit, which serves every attack (`BU_Construct`
+  // stores it as `tohit`, 131:0x8EE1F, beside the per-attack `melee_tohit` and `ranged_tohit` it
+  // starts at 0, 0x8EE48 and 0x8EE53) and
   // counts 10% steps; its control offers only multiples of 10 (`CARD_FIELDS`, `fields.js`).
   const toHit = dosInteger(state.toHitMod, `side ${side} To hit`);
   if (toHit % 10 !== 0) {
@@ -744,9 +749,9 @@ function dosTranslateCard(state, table, version, side) {
       Spec_Att_Attrib: stated.Spec_Att_Attrib,
     };
     // The row's movement is some movement left (conventions above), as `Battle_Unit_Moves2`'s
-    // movement computation is taken to return (`DOS_MOVEMENT_LEFT`, `dos_records.js`).
+    // movement computation (131:0x9F12D) is taken to return (`DOS_MOVEMENT_LEFT`, `dos_records.js`).
     values.Move_Halves = DOS_MOVEMENT_LEFT;
-    // A ranged attack is `Battle_Unit_Has_Ranged_Attack`'s (`combat.c`:2802-2807); the row
+    // A ranged attack is `Battle_Unit_Has_Ranged_Attack`'s (131:0x9BB0A..0x9BB37); the row
     // carries 4 ammunition for it (CLAUDE.md, *Rulings*): in MoM 1.31 and CP 1.60 it carries no
     // Caster bit (conventions above), and CoM 1, which spends ammunition on every ranged click,
     // gives 4 to any custom card's ranged attack.
@@ -961,9 +966,10 @@ const DOS_SPELL_WARD_REALMS = Object.freeze(['spellWardNature', 'spellWardSorcer
 // The players holding Chaos Surge and Eternal Night, as bit sets over the players, under the
 // version's controls (CLAUDE.md, *Rulings*). MoM 1.31 and CP 1.60 state whether player 0 holds
 // each (`chaosSurgeHeld`, `eternalNightHeld`). CoM 1 states Chaos Surge as the number of its
-// holders, players 0 upward, which `BU_Construct` only counts; and Eternal Night as each card
-// owner's own (`perSide`, the card's Eternal Night control: player 0 for card a, 1 for card b)
-// and the number of other players holding it, players 2 upward. A Chaos Surge count past the
+// holders, players 0 upward, which `BU_Construct` only counts (com1:0x8F0F2..0x8F106, where
+// MoM 1.31 reads player 0's flag, 131:0x8F11C, and CP 1.60 every player's, 160:0x8F177); and
+// Eternal Night as each card owner's own (`perSide`, the card's Eternal Night control: player 0
+// for card a, 1 for card b) and the number of other players holding it, players 2 upward. A Chaos Surge count past the
 // five wizards the players table holds besides the neutral player is unsupported, a reason
 // appended to `reasons`.
 const DOS_CHAOS_SURGE_HOLDERS_MAX = 5;

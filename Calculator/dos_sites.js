@@ -192,7 +192,7 @@ const DOS_CLICK_SITES = Object.freeze([
   'the target wall square is not adjacent, and the attacker has no '
     + 'boulder, missile or magic ranged attack'),
   // A melee click is made with a missile, boulder or magic attacker's shots spent (CLAUDE.md,
-  // *Rulings*), so its ranged attack cannot reach the flier.
+  // *Rulings*), so its ranged attack cannot reach the flier (`BU_Can_Reach_Target`, 0x7645F).
   dosClickHandlerSite('6D30F', NATIVE_REFUSAL_RANKING.DEFENDER, (admission, context) => (context.globals.rangedCheck
     ? 'the Defender is flying, and the Attacker neither flies nor has a ranged, thrown, breath or '
       + 'gaze attack'
@@ -224,7 +224,7 @@ const DOS_CLICK_SITES = Object.freeze([
   'the defender is not adjacent, and the attacker has no boulder, '
     + 'missile or magic ranged attack'),
   // `Battle_Unit_Attack` refuses a ranged attack beyond distance 1 that `Check_Attack_Ranged`
-  // does not report visible.
+  // does not report visible (0x9ADD0, testing 0x876C0).
   dosClickSite('9ADD0', 'REFUSED', dosEngineSite('Battle_Unit_Attack', '9ADD0'),
     'Battle_Unit_Attack', {
     ranking: NATIVE_REFUSAL_RANKING.DEFENDER,
@@ -295,7 +295,7 @@ const DOS_CLICK_SITES = Object.freeze([
     + `(${at}:0x7B750).`),
   dosEntrySite('75FF5', dosEngineSite('FUN_75D93', '75FF5'), 'FUN_75D93', DOS_LOADER_EXCLUDES,
     DOS_LOADER_EXCLUDES_DETAIL),
-  // `BU_AttackTarget`'s ranged gate (`combat.c`:4251-4270), which the module reports in the
+  // `BU_AttackTarget`'s ranged gate, which the module reports in the
   // query flags, not as the click's site: a ranged exchange whose attacker has no `ranged`
   // strength, or which `Check_Attack_Ranged` does not report visible, returns before any attack
   // call (131:0x992EF, 0x992F9; the return at 0x99489). The engine books `RANGED_ATTACK_REFUSED`
@@ -424,8 +424,8 @@ const DOS_OUTCOME_SITE_VERSIONS = Object.freeze({ 131: 'mom_1.31', 160: 'mom_cp_
 const dosOutcomeSite = (address, reason, builds = ['131', '160']) =>
   builds.map(build => [`${build}:0x${address}`, reason]);
 const DOS_ALL_OUTCOME_BUILDS = Object.freeze(['131', '160', 'com1']);
-// An overland screen test of the unit type's ability (OverlandCast_B29D4): the ability in plain
-// words.
+// An overland screen test of the unit type's ability (OverlandCast_B29D4, 0xB29D4): the ability
+// in plain words.
 const dosTypeAbilitySite = (address, ability, builds) => dosOutcomeSite(address,
   `the unit already has ${ability} of its own`, builds);
 // The resolver's resistance check against a curse (Combat_Resistance_Check, 131:0x98FCB): no face
@@ -489,15 +489,15 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   // Combat_Spell_Target_Screen: the unit's Combat_Effects already carry Haste.
   ...dosOutcomeSite('8640B', 'the unit is already hasted', DOS_ALL_OUTCOME_BUILDS),
   // Combat_Spell_Target_Screen: the unit's persistent, item or battle enchantments already carry
-  // the spell's effect bits.
+  // the spell's effect bits (0x86487).
   ...dosOutcomeSite('86487', 'the unit already has this enchantment', DOS_ALL_OUTCOME_BUILDS),
   // Overland_Target_Picker: the picked unit's owner is not the caster's player.
   ...dosOutcomeSite('50419', 'an overland spell can target only its caster\'s own units',
     DOS_ALL_OUTCOME_BUILDS),
   // OverlandCast_B29D4: the unit's enchantments already carry the spell's effect bits.
   ...dosOutcomeSite('B30B5', 'the unit already has this enchantment', DOS_ALL_OUTCOME_BUILDS),
-  // OverlandCast_B29D4: the unit's enchantments carry Iron Skin. CoM 1 runs the test for its
-  // record 7, Fairy Dust, whose class never reaches the screen.
+  // OverlandCast_B29D4: the unit's enchantments carry Iron Skin (0xB311D). CoM 1 runs the test for
+  // its record 7, Fairy Dust, whose class never reaches the screen.
   ...dosOutcomeSite('B311D', 'Stone Skin cannot be cast on a unit that has Iron Skin'),
   ...dosOutcomeSite('B311D', 'this spell cannot be cast on a unit that has Iron Skin', ['com1']),
   // OverlandCast_B29D4: the unit's enchantments carry Elemental Armor.
@@ -520,8 +520,9 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
     + 'type is not a normal unit type', ['com1']),
   // OverlandCast_B29D4's tests of the unit type's Attribs_2 Immolation and Cause Fear bits,
   // Attribs_1 Illusions Immunity and Magic Immunity bits, and Abilities Plane Shift,
-  // Invisibility, Non Corporeal, Wind Walking and Regeneration bits. CoM 1 refuses at the same
-  // sites (F404.target-screen.evidence.md, *CoM 1*).
+  // Invisibility, Non Corporeal, Wind Walking and Regeneration bits (0xB32A4..0xB359E). CoM 1
+  // refuses at the same sites (`Reference docs/DOS reconstructed/F404.target-screen.evidence.md`,
+  // *CoM 1 (F449.5g diff pass)*).
   ...dosTypeAbilitySite('B32A4', 'Immolation', DOS_ALL_OUTCOME_BUILDS),
   ...dosTypeAbilitySite('B3303', 'Cause Fear', DOS_ALL_OUTCOME_BUILDS),
   ...dosTypeAbilitySite('B3362', 'Illusion Immunity', DOS_ALL_OUTCOME_BUILDS),
@@ -546,9 +547,9 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   // ChaosChannels_A4EEE: the unit's mutations carry a Chaos Channels outcome or Undead.
   ...dosOutcomeSite('A4F9A', 'the unit is Undead or already has a Chaos Channels outcome (each '
     + 'marked outcome is a cast of its own)', DOS_ALL_OUTCOME_BUILDS),
-  // Apply_Chaos_Channels' reroll rejects the stated outcome for the unit's type, so no draw can
-  // store it, and the outcome is refused (CLAUDE.md, *Rulings*: a spell with random outcomes):
-  // Wings for a flying, or a sailing, unit type; Fire Breath for a unit type whose ranged
+  // Apply_Chaos_Channels' reroll (`unitcalc.c`, 0xA4E25..0xA4E71) rejects the stated outcome for
+  // the unit's type, so no draw can store it, and the outcome is refused (CLAUDE.md, *Rulings*:
+  // a spell with random outcomes): Wings for a flying, or a sailing, unit type; Fire Breath for a unit type whose ranged
   // strength exceeds 3, or whose ranged type is neither none nor thrown.
   ...dosOutcomeSite('A4E25', 'Chaos Channels never gives wings to a unit that already flies',
     DOS_ALL_OUTCOME_BUILDS),
@@ -561,7 +562,7 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   ...dosOutcomeSite('A4E71', 'Chaos Channels never gives Fire Breath to a unit with a ranged '
     + 'attack other than a thrown one', DOS_ALL_OUTCOME_BUILDS),
   // Spell_Resolve's class-14 island F250_MT_fragment_notation rejects every spell but Web on a
-  // Magic Immune unit; of the class-14 records the port casts, that is Mind Storm, and any other
+  // Magic Immune unit (0x8246B); of the class-14 records the port casts, that is Mind Storm, and any other
   // halts. A unit with Magic Immunity and Mind Storm both marked had Magic Immunity when Mind
   // Storm was attempted (CLAUDE.md, *Rulings*).
   ...dosOutcomeSite('8246B', (outcome, version) => {
@@ -607,8 +608,8 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
   ...dosOutcomeSite('AB533', 'Animate Dead does not return a hero', ['com1']),
   ...dosOutcomeSite('AB53A', 'Animate Dead does not return a unit summoned during the combat',
     ['com1']),
-  // Spell_Resolve's class-13/16 island A32_apply_class_16_effect, and its class-5 case
-  // F471_Resolve_Class5.
+  // Spell_Resolve's class-13/16 island A32_apply_class_16_effect (0x822AD), and its class-5 case
+  // F471_Resolve_Class5 (0x82DA0).
   ...dosCurseRollSite('822AD', DOS_ALL_OUTCOME_BUILDS),
   ...dosCurseRollSite('82DA0', DOS_ALL_OUTCOME_BUILDS),
   // The Undead marker's refusals (DOS_NATIVE_RULING_REFUSALS; `undead_marker`, native/prepare.c;
@@ -622,8 +623,8 @@ const DOS_REQUEST_REFUSALS = Object.freeze(Object.fromEntries([
       + 'Elemental, Phantom Beast, Phantom Warriors or Demon), or in CoM 1 was summoned during '
       + 'the combat'],
   ].map(([name, plain]) => [`ruling:${name}`, `no game path makes this unit undead: ${plain}`]),
-  // CoM 1's returns (`run_recast_after_return`, native/prepare.c; CLAUDE.md, *Rulings*, as F818
-  // proposes them): the return cleared an enchantment only an overland cast gives.
+  // CoM 1's returns (`run_recast_after_return`, native/prepare.c; CLAUDE.md, *Rulings*): the
+  // return cleared an enchantment only an overland cast gives.
   ['ruling:RETURN_CLEARED', 'the unit was killed and returned, which cleared this enchantment, '
     + 'and it can be cast only overland'],
   // A unit summoned during the combat (`run_summoned_request`, native/prepare.c; CLAUDE.md,

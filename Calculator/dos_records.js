@@ -475,14 +475,15 @@ function dosDecodeUnitTypeRow(bytes, version) {
 }
 
 // --- Constants, with the reconstructions' names and raw values ---
-// `unitcalc.c`:26-160 and `combat.c`:52-300 unless noted. These are the constants JavaScript reads;
+// Each is defined under its name in the reconstruction's `dos_globals.h`, `combat.c` or
+// `unitcalc.c` (`Reference docs/DOS reconstructed/`) unless noted. These are the constants JavaScript reads;
 // those only the native module's C reads are in `native/engine_constants.h`. DOS_NATIVE_FLAGS,
 // DOS_NATIVE_VALUES and DOS_NATIVE_ARRAYS (`dos_abi.js`) declare to the C those it reads too.
 
 const UE_BLACK_CHANNELS = 0x00000010;
 const UE_IRON_SKIN = 0x00001000;
 
-// The combat-enchantment slots of Blur, the attacker's and the defender's (`combat.c`:290-291).
+// The combat-enchantment slots of Blur, the attacker's and the defender's (`combat.c`).
 const BLUR_ATTKR = 0x1C;
 const BLUR_DFNDR = 0x1D;
 
@@ -516,9 +517,9 @@ const UA_NEGATE_FIRST_STRIKE = 0x8000;
 // `Move_Flags` bit 0x02: the rows carrying it are the ships (Trireme, Galley, Warship, Floating
 // Island), and the loader's city rule tests it (`combat.c` 131:0x761FE).
 const MV_SAILING = 0x0002;
-// `Move_Flags` bit 0x08, flying (`combat.c`:164).
+// `Move_Flags` bit 0x08, flying (`dos_globals.h`).
 const MV_FLYING = 0x0008;
-// `Move_Flags` bits 0x10, teleporting, and 0x80, merging (`combat.c`:165-166).
+// `Move_Flags` bits 0x10, teleporting, and 0x80, merging (`dos_globals.h`).
 const MV_TELEPORT = 0x0010;
 const MV_MERGING = 0x0080;
 
@@ -551,7 +552,7 @@ const RACE_FIRST_FANTASTIC = 0x0F;
 const rt_Chaos = 0x12;
 const rt_Death = 0x14;
 
-// `unitcalc.c`:162-176. A stored `ranged_type` of 0xFF (-1) is no ranged attack (F398, *RAT_NONE*).
+// `dos_globals.h`. A stored `ranged_type` of 0xFF (-1) is no ranged attack (F398, *RAT_NONE*).
 const RAT_NONE = -1;
 const RAT_CLASS_BOULDER = 1;
 const RAT_CLASS_MISSILE = 2;
@@ -567,7 +568,7 @@ const RAT_LIGHTNING_BREATH = 102;
 const RAT_STONING_GAZE = 103;
 const RAT_MULTIPLE_GAZE = 104;
 const RAT_DEATH_GAZE = 105;
-// `combat.c`:69, the floor `Battle_Unit_Has_Ranged_Attack` compares against.
+// `dos_globals.h`, the floor `Battle_Unit_Has_Ranged_Attack` compares against.
 const RAT_RANGED_FLOOR = 0;
 // Match the signed division in `combat.c`, `Battle_Unit_Attack_Immunities`
 // (131:0x99218, 0x99235): integer division of the signed byte truncates toward zero.
@@ -576,8 +577,9 @@ function RAT_CLASS(value) { return Math.trunc(value / RAT_CLASS_DIVISOR); }
 
 const HA_CONSTITUTION = 0x00001000;
 const HA_SUPER_CONSTITUTION = 0x00002000;
-// Hero-template masks read by BU_Apply_Hero_Abilities (R6.1f),
-// Calc_Battlefield_Bonuses (R6.5d), and Combat_Effective_Resistance (R6.2d).
+// Hero-template masks read by BU_Apply_Hero_Abilities, Calc_Battlefield_Bonuses and
+// Combat_Effective_Resistance (`Reference docs/DOS reconstructed/R6.1f.evidence.md`,
+// `R6.5d.evidence.md`, `R6.2d.evidence.md`).
 const HA_LEADERSHIP = 0x00000001;
 const HA_SUPER_LEADERSHIP = 0x00000002;
 const HA_BLADEMASTER = 0x00000040;
@@ -631,12 +633,12 @@ const CMB_NODE_SORCERY = 0;
 const CMB_NODE_NATURE = 1;
 const CMB_NODE_CHAOS = 2;
 
-// `combat.c`:276-281: the one `walls[]` word value `Combat_Grid_Cell_Has_City_Wall` accepts
+// `combat.c`: the one `walls[]` word value `Combat_Grid_Cell_Has_City_Wall` accepts
 // (F413). A segment holding 2 is damaged by Wall Crusher (CLAUDE.md, *Rulings*); the globals'
 // damaged City walls state it on every outer segment (`DOS_SUPPORT_TABLES`).
 const WALLS_CELL_UNKNOWN_1 = 1;
 const WALLS_CELL_DAMAGED = 2;
-// The combat grid: `combat.c`:201's row length, and the column 0..0x14 and row 0..0x15 a
+// The combat grid: `combat.c`'s row length (`COMBAT_GRID_WIDTH`), and the column 0..0x14 and row 0..0x15 a
 // battlefield grid writer clamps to (F426, *Callee battlefield writes*, 131:0xDB876..0xDB890).
 const COMBAT_GRID_WIDTH = 21;
 const COMBAT_GRID_ROWS = 22;
@@ -651,17 +653,17 @@ const OE_CHARM_OF_LIFE = 0x15;
 // The `players[].Globals[]` index CoM 1 reads Survival Instinct at (DS:0xA363, com1:0x8F277).
 const OE_SURVIVAL_INSTINCT = 0x17;
 
-// `combat.c`:30-31 and 220-222: the engine's true word, and what `Check_Attack_Ranged` returns.
+// `combat.c`: the engine's true word, and what `Check_Attack_Ranged` returns.
 const ST_TRUE = 1;
 const CHECK_RANGED_VISIBLE = 0;
 const CHECK_RANGED_INVISIBLE = 1;
 const CHECK_RANGED_DARKNESS = 2;
 
-// `combat.c`:50-54: `BU_ProcessAttack`'s counterattack flag.
+// `combat.c`: `BU_ProcessAttack`'s counterattack flag.
 const BU_PA_OWN_ATTACK = 0;
 const BU_PA_COUNTERATTACK = 1;
 
-// `combat.c`:339-345: the magic realms the attack routines pass.
+// `combat.c`: the magic realms the attack routines pass.
 const sbr_NONE = -1;
 const sbr_Nature = 0;
 const sbr_Sorcery = 1;
@@ -670,13 +672,13 @@ const sbr_Life = 3;
 const sbr_Death = 4;
 const sbr_Arcane = 5;
 
-// `combat.c`:261-274: `Battle_Unit_Defense_Special`'s Large Shield defense.
+// `combat.c`: `Battle_Unit_Defense_Special`'s Large Shield defense.
 const MOM_LARGE_SHIELD_DEFENSE = 2;
 
-// `combat.c`:110-113: the spell-damage routine's area flag.
+// `dos_globals.h`: the spell-damage routine's area flag.
 const ATT_AREA = 0x1000;
 
-// `combat.c`:40-45: the value `BU_ApplyDamage` saturates each damage kind at.
+// `combat.c`: the value `BU_ApplyDamage` saturates each damage kind at.
 const BU_DAMAGE_CEILING = 200;
 
 // The battle-unit array's size: the loader marks 36 slots (`combat.c` 131:0x75D98..0x75DC5).
