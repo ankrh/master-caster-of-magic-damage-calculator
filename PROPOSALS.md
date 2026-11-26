@@ -63,3 +63,45 @@ Text:
   control is refused under intact City walls: the cast damaged the segment under it
   (`destroywall`, `$005CB738`, `MODDING.INI` `CracksCallDestroyWall=1`), which the card states by
   City walls Damaged, and the reason names both controls.
+
+Document: CLAUDE.md
+Section: Rulings, the paragraph beginning "In Warlord a script's loop over the units on the combat tile", at its end
+Change: addition
+Text:
+A neutral card states a neutral stack standing on the combat tile, not a lair's or node's
+garrison, which Caster.exe creates after the tile's unit list is last rebuilt
+(`Reference docs/Caster binary/F465.d.1.evidence.md`). So `EnterCombat.CAS`'s lair block
+(`EnterCombat.CAS!ENDOFUNIT!+4 "IF (D<NeutralPlayerID) THEN { GOTO"` up to
+`EnterCombat.CAS!NONEUTRALREAPPLY!`) never runs, and an effect it would store on a garrison is
+stated by that effect's own control (user, 2026-11-26).
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "A script statement whose error ends the game"
+Change: deletion
+Text:
+In Warlord one is reachable: the lair Great Unbinding block's `GOTO` into an ended
+  `FOR N` loop, which stops at `NEXT N` with "Next Without For"
+  (`EnterCombat.CAS!NOGREATUNBINDINGLAIR!-11 "IF (FANTASTIC(U)=0) THEN { GOTO"`,
+  `Reference docs/Caster binary/F924.evidence.md`), with a neutral defender, an attacker holding
+  Great Unbinding and a non-Fantastic unit.
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "In Warlord each card's side is a wizard or the neutral player"
+Change: deletion
+Text:
+(Khan the Conqueror, Unstoppable Stampede,
+  Nodeborne Souls, Cosmic Chessboard)
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "In Warlord each card's side is a wizard or the neutral player", in place of the deletion above
+Change: addition
+Text:
+(Khan the Conqueror, Unstoppable Stampede,
+  Nodeborne Souls)
+
+Document: CLAUDE.md
+Section: Purpose and scope, the paragraph beginning "In Warlord (user, 2026-11-20)", at its end
+Change: addition
+Text:
+Cosmic Chessboard is not offered: it acts only in `EnterCombat.CAS`'s lair block, which a neutral
+card never reaches (user, 2026-11-26).
