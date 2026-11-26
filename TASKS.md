@@ -27,7 +27,7 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 3 | **F956** | The combat city runs `refreshreplacedbuildings`. Category: faithfulness. |
+| 3 | **F956** | Moats with City walls None: the user's decision, then lift the support gap. Category: faithfulness. |
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Paused until F954. Category: faithfulness. |
 | 6 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
@@ -72,12 +72,12 @@ answers, cited below as control-set D1–D10.
 
 ### F956 — the combat city's replaced buildings
 
-Category: **faithfulness**. Approved 2026-11-26. F943 runs `refreshreplacedbuildings`
-(`native/caster/city.c`) on the creation city only. Warlord's Fortification, building 41
+Category: **faithfulness**. Approved 2026-11-26. The combat city runs
+`refreshreplacedbuildings` (`native/caster/prepare.c`). Warlord's Fortification, building 41
 (`BMoats`, the Moats control), replaces City Walls, building 37 (`buildings.ini` [41]
-`Replaces=37`). Find where Caster.exe runs the routine on a combat city, port the call, and decide
-what a card stating Moats with City walls None means: the engine's wall test would then see walls.
-A refusal or a Ruling goes to the user.
+`Replaces=37`), so with City walls None the refresh leaves walls the card does not state; the port
+halts that card as a support gap. Remaining: the user decides what such a card means (a refusal
+or a Ruling), and the gap is replaced by it.
 
 ### F922 — Warlord fixtures from the oracles
 

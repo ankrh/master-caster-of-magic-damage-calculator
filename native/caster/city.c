@@ -1,5 +1,5 @@
-// The routines of Caster.exe's `City` unit the preparation runs on the city that built the unit,
-// ported on the engine state's records: `@City@refreshreplacedbuildings`
+// The routines of Caster.exe's `City` unit the preparation runs on the city that built the unit
+// and on the combat city, ported on the engine state's records: `@City@refreshreplacedbuildings`
 // (Reference docs/Caster binary/F938.evidence.md).
 // Part of the Caster engine module; included by native/caster/engine.c, not compiled alone.
 

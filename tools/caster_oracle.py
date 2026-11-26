@@ -58,7 +58,9 @@ Protocol (`run`), each step the game's own routine unless marked CONVENTION:
      are written to the record (`Settlewith` writes the first five, $5F0517..$5F0702; a building is
      present at 1, absent at 0, walls `BCityWalls` 37); `@Castercore@SetCityEnchantmentOwner(1,
      ce, owner)` ($643384) for each stated enchantment, the owning player (`>= 0`) where -1 is
-     absent; CONVENTION any other stated `CityT` field ("fields", such as `Population`); then
+     absent; CONVENTION any other stated `CityT` field ("fields", such as `Population`);
+     CONVENTION `@City@refreshreplacedbuildings(1)` ($534E60), as a production step leaves the
+     buildings (`F938.evidence.md`), so a building another replaces is 2; then
      `@City@ResetAllCityData` ($536FF0) and `@Map@RefreshCityNodeLairStatus`
      ($5D8D38), which `Settlewith` calls after founding ($5F089B..$5F08AF) and which writes
      `CityOn[plane, x, y]` := 1 for `@Map@cityontile`. Nothing else of a city is stated: no name
@@ -1430,6 +1432,9 @@ class Oracle:
             if owner < 0:
                 raise SystemExit(f'city enchantment {ce}: owner {owner} is not a player')
             self.call('@Castercore@SetCityEnchantmentOwner', eax=CITY_SLOT, edx=ce, ecx=owner)
+        # Its buildings as a production step's refresh leaves them, as the port states them
+        # (native/caster/prepare.c).
+        self.call('@City@refreshreplacedbuildings', eax=CITY_SLOT)
         self.call('@City@ResetAllCityData')
         self.call('@Map@RefreshCityNodeLairStatus')
 

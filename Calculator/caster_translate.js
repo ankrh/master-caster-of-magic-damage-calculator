@@ -73,9 +73,11 @@
 //     fortress (no wizard's `FortressCity` is stated), of population 1000, the least
 //     `CentralStructure` does not read as an outpost's, with City Walls where City walls is not
 //     None, and the city enchantments the globals state, each held by its owner, or by the
-//     strategic attacker for one it casts on the city (Gospel of Evangelism). In Warlord its race
-//     and its unrest are the globals' City race and City unrest; in CoM2 they are not stated: no
-//     ported routine reads them. The units are on its square, the strategic attacker's
+//     strategic attacker for one it casts on the city (Gospel of Evangelism). In Warlord it also
+//     has the buildings its globals state (CASTER_CITY_BUILDING_GLOBALS), and its race and its
+//     unrest are the globals' City race and City unrest; in CoM2 they are not stated: no ported
+//     routine reads them. Its buildings are then as the refresh of its replaced buildings leaves
+//     them (native/caster/prepare.c). The units are on its square, the strategic attacker's
 //     unit having moved onto it (CLAUDE.md, *Rulings*: a city combat is the strategic attacker's
 //     overland move into the city). Damaged walls are stated once the combat has started
 //     (native/caster/prepare.c);
