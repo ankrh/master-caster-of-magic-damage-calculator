@@ -3139,6 +3139,241 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
     + 'With Xenoveterinary and Armorclad, Fantastic units also become Armorclad.\n'
     + 'With Pneuma Reactor, undead units get Blood Lust (see Blood Lust\n'
     + 'tooltip).' },
+
+  // The city that built the unit: `CreateUnit.CAS` (CreateUnit_CAS, native/caster/scripts_warlord.c)
+  // on the city casterCreationCity states (Calculator/caster_translate.js). A building or
+  // enchantment row is read only there: the city is off the combat square. A building forbidden,
+  // with its prerequisites (`buildings.ini`), to the city's race (`races.ini`) is refused; each
+  // racial building's one race, and the races the others exclude, are those lists'. `ISBUILT`
+  // reads only the buildings the unit requires and those marked, not their prerequisites. An
+  // `OREINRANGE` count is 2 per unshared square. Evil Presence skips from `CITYENCHANT`'s test
+  // before the Caravanserai block to `CreateUnit.CAS!HASEVILPRESENCE!`, the Magic Perimeter and
+  // Sorcerer's Stone blocks, and the enchantment block after the famine block.
+  // Built in a city: the Midget Submarine's (type 361) Invisibility before
+  // `CreateUnit.CAS!HASEVILPRESENCE!`, which no other store makes; Holy Mother's, the Squires' and
+  // the Gliders' stores are also UnitCalcPre_CAS_owner_turn's, made before the overland stages.
+  creationCity: { tooltip: 'Only for units that are not Fantastic, Werewolves or Combat '
+    + 'Summoned.\n'
+    + 'The unit was built in a city of its race (see Creation city race\n'
+    + 'tooltip), which has the buildings the unit requires and those its\n'
+    + 'Creation city controls mark (see their tooltips).\n'
+    + 'Needed for the Creation city controls, and for the grants that research,\n'
+    + 'retorts and global enchantments make to a unit built in a city.\n'
+    + 'Midget Submarines: grants Invisibility (see Invisibility tooltip).' },
+  // The generic-unit conversion, from `CreateUnit.CAS!NOLOGISTIC!` to
+  // `CreateUnit.CAS!NOTGENERIC!`, of a unit of base race `RCGeneric` other than the Settlers (type
+  // 44): movement, ammunition and spell abilities change no click; Dark Elf's ranged type 30 is
+  // magical (`RangedType.INI`), and the Catapult is type 37. The race also refuses Built in a city
+  // where a building the unit requires is forbidden to it (casterCreationCity).
+  creationCityRace: { tooltip: 'Only for generic units, which become units of this race '
+    + '(Settlers\nexcepted); other units are built in a city of their own race.\n'
+    + 'Barbarian: grants Forester and Mountaineer (see ability tooltips); +10%\n'
+    + 'To hit.\n'
+    + 'Beastmen: +1 melee strength, even at 0, and +1 HP.\n'
+    + 'Dark Elf: +2 resistance; a ranged attack becomes a magical ranged\n'
+    + 'attack, and Catapults lose their ranged attack.\n'
+    + 'Draconian: +1 resistance.\n'
+    + 'Dwarf: grants Mountaineer (see ability tooltip); +3 defense and +2\n'
+    + 'resistance.\n'
+    + 'Gnoll: +2 melee strength, even at 0.\n'
+    + 'Halfling: grants Lucky (see ability tooltip); −1 melee strength.\n'
+    + 'High Elf: grants Forester (see ability tooltip); +10% To hit and +2\n'
+    + 'resistance.\n'
+    + 'High Men: −1 resistance.\n'
+    + 'Klackon: +2 defense.\n'
+    + 'Lizardmen: −1 resistance and +1 HP.\n'
+    + 'Nomad: +3 resistance.\n'
+    + 'Troll: +3 melee strength, even at 0, +3 HP and +1 resistance.\n'
+    + 'Xuanyuan: −1 defense and +5 HP.\n'
+    + 'Rakhshasa: grants Forester (see ability tooltip); +1 defense.\n'
+    + 'Hawkmen: grants Mountaineer (see ability tooltip).\n'
+    + 'Goblin: loses a fifth of its melee and ranged strength and half its HP,\n'
+    + 'each rounded down; −10% To block and +2 figures.\n'
+    + 'A unit that requires a building forbidden to the race cannot be built.' },
+  // `ISFORTRESS(C)`, read only by `CreateUnit.CAS!ENDOFUNIQUEBUILDING!` block.
+  creationFortress: { tooltip: "Needed for Archmage's Tutition (see Archmage's Tutition "
+    + 'tooltip).' },
+  // `CreateUnit.CAS!HASEVILPRESENCE!` block: `BASETURN()` is 1 and `POPUNITS` 1, and the city's
+  // food 0 where it starves; the stat floor ($005A67C4) bounds the melee strength.
+  creationFamine: { tooltip: '−1 melee strength and −2 defense.' },
+  // The Sorcerer's Stone or Alchemist's Guild block, after the Magic Perimeter block: the ore level
+  // (Mithril 1, Adamantium 2, Lava Smelter +1, both buildings +1), read by `ApplyMagicWeapons`
+  // ($00598D88: material 1 for Mithril, 2 for Adamantium, `MagicWeaponBonusHit` 10) and the
+  // Orihalcon block ($005A0E6F). Strategic Logistic's ores are not reached: no input states it.
+  creationAlchemistsGuild: { tooltip: 'Not in Barbarian cities.\n'
+    + 'Gives Magic weapons, which are magical weapons: +10% To hit for melee,\n'
+    + 'thrown, missile and boulder attacks.\n'
+    + 'With Mithril in range, Mithril weapons instead: also +1 melee, missile,\n'
+    + 'boulder and thrown strength, and +1 defense.\n'
+    + 'With Adamantium in range, Adamantium weapons instead: +2 in place of +1.\n'
+    + "Lava Smelter, and Sorcerer's Stone, each raise the weapons a grade:\n"
+    + 'Magic, Mithril, Adamantium, then Adamantium with Orihalcon.\n'
+    + 'With Orihalcon in range, also gives Orihalcon: +2 magical ranged strength\n'
+    + 'and +1 resistance.' },
+  creationSorcerersStone: { tooltip: "Gives the weapons of an Alchemist's Guild (see Creation "
+    + "city: Alchemist's\nGuild tooltip); with an Alchemist's Guild, one grade higher." },
+  // The Magic Perimeter block, after the Artificer block: base `EncMagic`.
+  creationMagicPerimeter: { tooltip: 'Gives Magic weapons, which are magical weapons: +10% To hit '
+    + 'for melee,\nthrown, missile and boulder attacks.' },
+  // The ore level's +1, and `CreateUnit.CAS!NOACADEMY!` block's pairs of ores in range.
+  creationLavaSmelter: { tooltip: 'Only in Dwarf cities.\n'
+    + "With an Alchemist's Guild or Sorcerer's Stone, weapons one grade higher\n"
+    + "(see Creation city: Alchemist's Guild tooltip).\n"
+    + 'By the ores in range: Mithril and Adamantium grant Weapon Immunity, and\n'
+    + 'Mithril and Crysx Missile Immunity (see ability tooltips); Mithril and\n'
+    + 'Orihalcon grant Resist Elements, Adamantium and Orihalcon Elemental\n'
+    + 'Armor, and Adamantium and Crysx Flame Blade (see their tooltips).' },
+  // The block before `CreateUnit.CAS!NOMILITARYWORKSHOP!`, which Rocketry also enters.
+  creationMilitaryWorkshop: { tooltip: 'Only in Xuanyuan cities.\n'
+    + 'Gives the blackpowder upgrade, as Rocketry does (see Rocketry tooltip).\n'
+    + 'Does not stack with Rocketry.' },
+  // `CreateUnit.CAS!NOMILITARYWORKSHOP!` block: the Reptile Riders' (type 219) Water Walking, and
+  // Mariner 1 where it has none.
+  creationBaray: { tooltip: 'Only in Lizardmen cities.\n'
+    + 'Grants Mariner (see ability tooltip).\n'
+    + 'Reptile Riders: grants Water Walking (see ability tooltip).' },
+  // The racial buildings, from `CreateUnit.CAS!NOBARAY!` to `CreateUnit.CAS!ENDOFUNIQUEBUILDING!`:
+  // a city has at most one, of its race, and none of the Dark Elf, High Elf and Klackon cities the
+  // block skips. A store raising an attack only where the unit has one says so; the others raise
+  // the base value, whose stat floor ($005A67C4) bounds it.
+  creationAltarOfStorm: { tooltip: 'Only in Barbarian cities.\n'
+    + 'Its thrown attack becomes a Lightning Breath attack of 1 more strength; a\n'
+    + 'unit without a thrown attack gets a strength-1 Lightning Breath attack.\n'
+    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).' },
+  // `%I` of a quarter of the HP, at least 1.
+  creationIdolOfDivineBull: { tooltip: 'Only in Beastmen cities.\n'
+    + '+25% HP, rounded down, at least +1 HP.' },
+  creationPoolOfRepentance: { tooltip: 'Only in Rakhshasa cities.\n'
+    + '+1 defense and +1 resistance.' },
+  creationDragonMound: { tooltip: 'Only in Draconian cities.\n'
+    + '+1 defense.\n'
+    + '+2 Fire Breath strength; a unit without Fire Breath gets a strength-2\n'
+    + 'Fire Breath attack.' },
+  // The Legionary is type 139, whose arm changes only movement.
+  creationLudusAgoge: { tooltip: 'Only in Orc cities.\n'
+    + 'Units other than Legionaries: +1 melee and ranged strength, +1\n'
+    + 'resistance and +1 HP; the melee bonus applies even at melee strength 0.' },
+  // Holy Mother is type 323 and the Settlers type 44.
+  creationAltarOfTheSun: { tooltip: 'Only in Hawkmen cities.\n'
+    + 'Holy Mothers: +1 melee strength, even at 0.\n'
+    + 'Other units, Settlers excepted: +1 figure.\n'
+    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).' },
+  // The Rage that `UnitCalcPre.CAS!NOHEROCOMBAT!` block reads; Hunters are type 210 and
+  // Witchdoctors type 203, whose Poison 100 clears the flag.
+  creationAltarOfTheMoon: { tooltip: 'Only in Gnoll cities.\n'
+    + 'Grants Rage and Poison Immunity (see ability tooltips).\n'
+    + '+2 ranged strength and +1 resistance.\n'
+    + 'Hunters: Poison Touch 2 (see Poison Touch tooltip).\n'
+    + 'Witchdoctors lose Poison Touch and get Life Steal at −1 (see Life Steal\n'
+    + 'tooltip).\n'
+    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).' },
+  // War Mammoths are type 145; Regeneration changes no click.
+  creationFrostClubHall: { tooltip: 'Only in Troll cities.\n'
+    + 'War Mammoths: grants Armor Piercing (see ability tooltip).\n'
+    + 'Other units: grants Cold Immunity (see ability tooltip).' },
+  // Monks are type 108, Inquisitors 231, Crusaders 111 and Paladins 113; the Sanctify flag is the
+  // one `UnitCalcPre.CAS!NODOMAINOFENCHANTER!` block reads.
+  creationSanctaBasilica: { tooltip: 'Only in High Men cities.\n'
+    + '+3 resistance.\n'
+    + 'Monks: grants Sanctify (see Sanctify tooltip); Exorcise at −1 (see\n'
+    + 'Exorcise tooltip).\n'
+    + 'Inquisitors: grants Sanctify; Exorcise at −3.\n'
+    + 'Crusaders: grants Lucky (see ability tooltip).\n'
+    + 'Paladins: grants Magic Immunity (see ability tooltip).\n'
+    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).' },
+  // Spell charges change no click.
+  creationMotherFungus: { tooltip: 'Only in Goblin cities.\n'
+    + '+2 melee strength, even at 0, and +2 ranged strength.\n'
+    + '+10% To block.\n'
+    + 'Poison Touch 1, or +1 Poison Touch (see Poison Touch tooltip).' },
+  // Rocs are type 221; Mechanical is custom attribute 1; a magical ranged type is above 29.
+  creationAcademy: { tooltip: 'Only in Halfling cities.\n'
+    + 'Rocs, and units other than Mechanical ones with a magical ranged attack:\n'
+    + '+2 figures.' },
+  // `CreateUnit.CAS!NOPILLAROFFAITH!` block's mana, of the base resistance, which the Supreme
+  // Light test reads ($005A707E); the ammunition changes no click.
+  creationTreeOfMagic: { tooltip: 'Only in Dark Elf cities.\n'
+    + 'The unit has mana (see Supreme Light tooltip).' },
+  // The faith terms of `CreateUnit.CAS!NOTSURVIVALTHEFITTEST!`'s Pillar of Faith block, where
+  // `BParthenon` (24) is the Monastery.
+  creationShrine: { tooltip: 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith '
+    + 'tooltip).' },
+  creationMonastery: { tooltip: 'Not in Barbarian, Gnoll, Klackon, Troll or Goblin cities.\n'
+    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).' },
+  creationWitchesConvent: { tooltip: 'Only in Barbarian, Gnoll, Orc, Troll, Hawkmen and Goblin '
+    + 'cities.\n'
+    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).' },
+  creationCathedral: { tooltip: 'Only in Draconian, Dwarf, Halfling, High Elf, High Men and '
+    + 'Hawkmen\ncities.\n'
+    + "Needed for Crusade's Holy Armor (see Crusade tooltip).\n"
+    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).' },
+  creationTemple: { tooltip: 'Only in Beastmen, Dark Elf, Lizardmen, Nomad, Orc, Rakhshasa and '
+    + 'Hawkmen\ncities.\n'
+    + "Needed for Crusade's Holy Armor (see Crusade tooltip).\n"
+    + 'Counts toward Pillar of Faith (see Creation city: Pillar of Faith\ntooltip).' },
+  creationOracle: { tooltip: 'Not in Goblin cities.\n'
+    + "Needed for Ruler of Underworld's Pillar of Faith bonus (see Ruler of\n"
+    + 'Underworld tooltip).' },
+  creationArmorersGuild: { tooltip: 'Not in Barbarian, Gnoll, Halfling or Goblin cities.\n'
+    + "Needed for Crusade's Holy Armor (see Crusade tooltip)." },
+  creationHeavenlyLight: { tooltip: 'Counts toward Pillar of Faith (see Creation city: Pillar of '
+    + 'Faith tooltip).' },
+  // What Evil Presence skips (above): every building's block and Pillar of Faith's, and of the
+  // research, retorts and global enchantments, Rocketry, Archmage's Tutition, Survival Instinct,
+  // Natural Selection and the enchantment block's Crusade, Enlightenment, Military Drilling and
+  // mechanical upgrades. The Alchemist and Artificer retorts, the generic conversion, the famine,
+  // Chaos Rift and Necropolis precede or follow the skipped spans.
+  creationEvilPresence: { tooltip: "Blocks the grants of the city's buildings, Magic Perimeter, "
+    + "Sorcerer's\nStone and Pillar of Faith.\n"
+    + 'Blocks the grants to a unit built in a city of Crusade, Survival\n'
+    + 'Instinct, Natural Selection, Enlightenment, Military Drilling, Rocketry,\n'
+    + "Archmage's Tutition, Heat Power Engine, Temporal Engineering, Energy Beam\n"
+    + 'Weapons, Armorclad and Magitek Science.' },
+  // `CreateUnit.CAS!NOMECHUPGRADE!`'s Necropolis block: base `EncUndead`, which the compiled
+  // Undead block reads ($0059FBF4), and base `EncWraithForm`.
+  creationNecropolis: { tooltip: 'The unit becomes undead: a Fantastic Death unit.\n'
+    + 'Grants Cold Immunity, Death Immunity, Illusion Immunity and No Healing\n'
+    + '(see ability tooltips).\n'
+    + 'Grants Wraith Form (see Wraith Form tooltip).' },
+  // The Pillar of Faith block: eleven faith terms, the Oracle's under Ruler of Underworld, added
+  // to the base resistance read before them; and Lucky where the unit has no base Lucky and the
+  // stated draw is 5 (creation_draw).
+  creationPillarOfFaith: { tooltip: '+1 resistance for each of the Heavenly Light, Shrine, '
+    + 'Monastery,\n'
+    + "Witches' Convent, Cathedral, Temple, Altar of Storm, Altar of the Sun,\n"
+    + 'Altar of the Moon and Sancta Basilica the city has; an Oracle also counts\n'
+    + 'with Ruler of Underworld (see Ruler of Underworld tooltip).\n'
+    + 'Held, Lucky: grants Lucky (see ability tooltip).' },
+  // The Chaos Rift block after `CreateUnit.CAS!NOMECHUPGRADE!`: the stated draw's base warp flag,
+  // which the compiled warps read.
+  creationChaosRift: { tooltip: "The warp the city's Chaos Rift gave the unit when it was built, "
+    + 'with no\nresistance check (see the Warp tooltips).' },
+  // The readers of each ore's `OREINRANGE` count: the Sorcerer's Stone or Alchemist's Guild block,
+  // the Lava Smelter block, Natural Selection's and Survival Instinct's.
+  creationMithrilSquares: { tooltip: "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
+    + 'Smelter and\nNatural Selection (see their tooltips).' },
+  creationAdamantiumSquares: { tooltip: "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
+    + 'Smelter and\nNatural Selection (see their tooltips).' },
+  creationOrihalconSquares: { tooltip: "Counted by Alchemist's Guild, Sorcerer's Stone, Lava "
+    + 'Smelter and\nNatural Selection (see their tooltips).' },
+  creationCrysxSquares: { tooltip: 'Counted by Lava Smelter and Natural Selection (see their '
+    + 'tooltips).' },
+  creationQuorkSquares: { tooltip: 'Counted by Natural Selection (see Natural Selection '
+    + 'tooltip).' },
+  creationGemsSquares: { tooltip: 'Counted by Survival Instinct (see Survival Instinct '
+    + 'tooltip).' },
+  creationGoldSquares: { tooltip: 'Counted by Survival Instinct (see Survival Instinct '
+    + 'tooltip).' },
+  creationSilverSquares: { tooltip: 'Counted by Survival Instinct (see Survival Instinct '
+    + 'tooltip).' },
+  creationNightshadeSquares: { tooltip: 'Counted by Natural Selection (see Natural Selection '
+    + 'tooltip).' },
+  creationWildGameSquares: { tooltip: 'Counted by Natural Selection (see Natural Selection '
+    + 'tooltip).' },
+  creationCoalSquares: { tooltip: 'Counted by Natural Selection (see Natural Selection '
+    + 'tooltip).' },
+  creationIronSquares: { tooltip: 'Counted by Natural Selection (see Natural Selection '
+    + 'tooltip).' },
 });
 // Each WARLORD_DESCRIPTIONS entry describes a ported Warlord row; halts when the page loads
 // otherwise.
