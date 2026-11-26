@@ -63,3 +63,34 @@ Text:
   control is refused under intact City walls: the cast damaged the segment under it
   (`destroywall`, `$005CB738`, `MODDING.INI` `CracksCallDestroyWall=1`), which the card states by
   City walls Damaged, and the reason names both controls.
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "In Warlord each card's side is a wizard's"
+Change: deletion
+Text:
+A game option (`SCORINGOPTION`) is
+  on only where the globals state it (Uphill Battle, Gods Play Dices); Strategic Combat is off.
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "In Warlord each card's side is a wizard's"
+Change: addition
+Text:
+A game option (`SCORINGOPTION`) is
+  on only where the globals state it (Uphill Battle), except Gods Play Dices, which the hashed-outcomes
+  Ruling states; Strategic Combat is off.
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "In Warlord `EnterCombat.CAS`'s outcomes hashed from the turn"
+Change: deletion
+Text:
+A card's Gods Play Dices control states
+  which dice flag the hash stored, or none (`EnterCombat.CAS!NODEISSOULESS!`), and a flag is refused
+  when the globals do not state the option.
+
+Document: CLAUDE.md
+Section: Rulings, the bullet beginning "In Warlord `EnterCombat.CAS`'s outcomes hashed from the turn"
+Change: addition
+Text:
+A card's Gods Play Dices control states
+  which dice flag the hash stored, or none (`EnterCombat.CAS!NODEISSOULESS!`), and the game option
+  Gods Play Dices is on exactly when either card states a flag (user, 2026-11-26).
