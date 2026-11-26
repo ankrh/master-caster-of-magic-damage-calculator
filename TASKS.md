@@ -27,7 +27,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F955** | The three summoned Warlord fixtures that throw in the traced preparation. Category: faithfulness. |
 | 3 | **F956** | The combat city runs `refreshreplacedbuildings`. Category: faithfulness. |
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Paused until F954. Category: faithfulness. |
 | 6 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
@@ -71,14 +70,6 @@ runs, their call sites, labels and extents, the interpreter arms they use, and t
 `MASTER.CAS` values Warlord changes.
 `Reference docs/Warlord control set.md` (F919) holds each control's verdict and the user's
 answers, cited below as control-set D1–D10.
-
-### F955 — the summoned fixtures that throw
-
-Category: **faithfulness**. Approved 2026-11-26. `earthElementalSummonedOnMountainRefusedWarlord`,
-`earthElementalSummonedOnSeaRefusedWarlord` and `catapultSummonedOnSeaRefusedWarlord` stop in
-`tools/caster_records_compare.js` with `casterStatChains: no template copy states race.`
-(`Calculator/caster_prepare.js`, the traced preparation). A summoned card's traced preparation
-should not throw; find whether the port or the compare is wrong.
 
 ### F956 — the combat city's replaced buildings
 

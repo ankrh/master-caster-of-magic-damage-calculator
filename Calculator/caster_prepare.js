@@ -138,7 +138,9 @@ function casterPreparationRun(state, side, context, options) {
 // One card's unit, prepared, or why not (`supported`, `unsupported`, `invalid`), for the card
 // `state` on `side` under `context` (casterCreatePreparationContext; casterPreparationRun). A
 // traced preparation also carries its stat chains (`modifierTraces`, casterStatChains); an
-// untraced one has none.
+// untraced one has none. A summon the combat spellbook refuses on every square of its side makes
+// no unit (`combat_summon`, native/caster/requests.c), so its card has neither request outcomes
+// nor stat chains.
 function casterPrepareUnit(state, side, context, options = {}) {
   const { unsupported, input, run } = casterPreparationRun(state, side, context,
     { trace: !!options.trace });
@@ -151,7 +153,7 @@ function casterPrepareUnit(state, side, context, options = {}) {
     source: input.source, requests: run.state.summon_site ? []
       : casterRequestOutcomes(input.requests, run.state, side, context.globals.version),
     refusals: input.refusals.map(refusal => ({ ...refusal, side })), ...run,
-    modifierTraces: options.trace
+    modifierTraces: options.trace && !run.state.summon_site
       ? casterStatChains(run.log, k + 1, run.state.Units[k], context.globals.version) : {} };
 }
 
