@@ -27,29 +27,27 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F465.d.3** | The Warlord neutral side, player 15. Category: faithfulness. |
-| 2 | **F465.d.4** | Nodeborne Souls' hashed combat enchantment. Category: faithfulness. |
-| 3 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 4 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
-| 5 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 6 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 7 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 8 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 9 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 10 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 11 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 12 | **H1** | Contact Seravy about the Blur bug. |
-| 13 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 1 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
+| 2 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
+| 3 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 4 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
+| 5 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
+| 6 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 7 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 8 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 9 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 10 | **H1** | Contact Seravy about the Blur bug. |
+| 11 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 14 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 15 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 16 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 17 | **F41.3** | The modern nine-step hero table. |
-| 18 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 12 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 13 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 14 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 15 | **F41.3** | The modern nine-step hero table. |
+| 16 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -65,35 +63,9 @@ Readings table, F374's, is a lead). Candidates found earlier: `UnitCalc.CAS`:134
 
 `Reference docs/Script source/Warlord script census.md` (F918) lists the scripts the click's path
 runs, their call sites, labels and extents, the interpreter arms they use, and the INI and
-`MASTER.CAS` values Warlord changes. The F465 sub-rows follow its proposed split (user,
-2026-11-20); their line ranges are file extents for sizing, and each row ports whole labels.
+`MASTER.CAS` values Warlord changes.
 `Reference docs/Warlord control set.md` (F919) holds each control's verdict and the user's
 answers, cited below as control-set D1–D10.
-
-### F465 — Warlord stat side
-
-Category: **faithfulness**. The Warlord labels on the stat side, on the shared routines, each
-checked against `tools/caster_oracle.py`. Needs the interpreter arms each row's labels
-use (F924–F930).
-
-`UnitCalcPre.CAS`'s hero-only spans (78–828, 1442–1474) and the span that needs a hero (1382–1441)
-are not ported. Out of scope with them: the Arcane Ward
-`EncIronSkin` grant (`UnitCalcPre.CAS`:455-459, a hero ability) and item powers 83, 74 and 55
-(`!NOSACRED!`, hero equipment) (F295).
-
-**F465.d.3 — the neutral side.** Category: faithfulness. The neutral side as player 15 (CLAUDE.md,
-*Rulings*: a side is neutral exactly when its card marks a neutral-only control): Khan the
-Conqueror and Unstoppable Stampede ported as game options, which mark the side neutral; owner,
-`ATTACKER()` and `DEFENDER()` stated as 15 in the translation; the wizard-holding controls refused
-on a neutral side; two neutral sides an invalid matchup; the records compare's mapping for player
-15. It waits on the neutral-side proposals in `PROPOSALS.md` (user, 2026-11-26: a neutral card is a
-stack on the combat tile; Cosmic Chessboard is not offered).
-
-**F465.d.4 — the neutral options' outcomes.** Category: faithfulness. Nodeborne Souls'
-combat-enchantment hash (`EnterCombat.CAS!NOTSIEGE!` up
-to `EnterCombat.CAS!NODEISSOULESS!`), whose outcomes each have a control of their own: decide
-whether the hash is ported or its outcomes are stated by those controls. The lair block is not
-ported (user, 2026-11-26). After F465.d.3.
 
 ### F922 — Warlord fixtures from the oracles
 

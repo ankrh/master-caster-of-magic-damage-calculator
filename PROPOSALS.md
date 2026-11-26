@@ -65,15 +65,28 @@ Text:
   City walls Damaged, and the reason names both controls.
 
 Document: CLAUDE.md
-Section: Rulings, the paragraph beginning "In Warlord a script's loop over the units on the combat tile", at its end
+Section: Rulings, the bullet beginning "In Warlord each card's side is a wizard or the neutral player"
+Change: deletion
+Text:
+- In Warlord each card's side is a wizard or the neutral player, player 15, and two neutral sides
+  are an invalid matchup (user, 2026-11-21). A side is neutral exactly when its card marks a
+  control that states what only the neutral player has: one of the game options that act only on
+  the neutral player's units and the combats it fights (Khan the Conqueror, Unstoppable Stampede,
+  Nodeborne Souls, Cosmic Chessboard), whose mark also states the option is on, or an outcome of
+  one of them. Otherwise the side is a wizard's, card A's player 0 and card B's player 1, as in
+  CoM2. On a neutral side, a control that states what its wizard holds, a retort or a wizard's
+  global enchantment, is refused: the neutral player holds none (`RETORT` and `HASGLOBAL` return 0
+  for player 15, `Reference docs/Caster binary/F854.3c.evidence.md`). Any other game option
+  (`SCORINGOPTION`) is on only where the globals state it (Uphill Battle, Gods Play Dices);
+  Strategic Combat is off.
+
+Document: CLAUDE.md
+Section: Rulings, in place of the bullet deleted above
 Change: addition
 Text:
-A neutral card states a neutral stack standing on the combat tile, not a lair's or node's
-garrison, which Caster.exe creates after the tile's unit list is last rebuilt
-(`Reference docs/Caster binary/F465.d.1.evidence.md`). So `EnterCombat.CAS`'s lair block
-(`EnterCombat.CAS!ENDOFUNIT!+4 "IF (D<NeutralPlayerID) THEN { GOTO"` up to
-`EnterCombat.CAS!NONEUTRALREAPPLY!`) never runs, and an effect it would store on a garrison is
-stated by that effect's own control (user, 2026-11-26).
+- In Warlord each card's side is a wizard's, card A's player 0 and card B's player 1, as in CoM2;
+  neither is the neutral player, player 15 (user, 2026-11-26). A game option (`SCORINGOPTION`) is
+  on only where the globals state it (Uphill Battle, Gods Play Dices); Strategic Combat is off.
 
 Document: CLAUDE.md
 Section: Rulings, the bullet beginning "A script statement whose error ends the game"
@@ -86,22 +99,12 @@ In Warlord one is reachable: the lair Great Unbinding block's `GOTO` into an end
   Great Unbinding and a non-Fantastic unit.
 
 Document: CLAUDE.md
-Section: Rulings, the bullet beginning "In Warlord each card's side is a wizard or the neutral player"
-Change: deletion
-Text:
-(Khan the Conqueror, Unstoppable Stampede,
-  Nodeborne Souls, Cosmic Chessboard)
-
-Document: CLAUDE.md
-Section: Rulings, the bullet beginning "In Warlord each card's side is a wizard or the neutral player", in place of the deletion above
-Change: addition
-Text:
-(Khan the Conqueror, Unstoppable Stampede,
-  Nodeborne Souls)
-
-Document: CLAUDE.md
 Section: Purpose and scope, the paragraph beginning "In Warlord (user, 2026-11-20)", at its end
 Change: addition
 Text:
-Cosmic Chessboard is not offered: it acts only in `EnterCombat.CAS`'s lair block, which a neutral
-card never reaches (user, 2026-11-26).
+The game options Khan the Conqueror, Unstoppable Stampede, Nodeborne Souls and Cosmic Chessboard
+are not offered: they act only on the neutral player's units and combats, and no card's side is
+the neutral player. Their effects at the click are stated by other controls: Khan the Conqueror's
+by the Tactician and Warlord retorts, and the combat and unit enchantments Nodeborne Souls and
+Cosmic Chessboard pick by those enchantments' controls; Unstoppable Stampede changes only
+regeneration (user, 2026-11-26).
