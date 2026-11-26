@@ -27,27 +27,38 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Category: faithfulness. |
-| 2 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
-| 3 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 4 | **F270** | Source-verify Warlord's control descriptions. Category: other. |
-| 5 | **T8.5** | The remaining current sources' unsourced engine claims get a citation or an evidence home. Category: documentation. |
-| 6 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
-| 7 | **Q2** | Warlord: Draconian resistance question. Category: other. |
-| 8 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
-| 9 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
-| 10 | **H1** | Contact Seravy about the Blur bug. |
-| 11 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
+| 1 | **F954** | Warlord custom cards ported. Category: faithfulness. |
+| 2 | **F955** | The three summoned Warlord fixtures that throw in the traced preparation. Category: faithfulness. |
+| 3 | **F956** | The combat city runs `refreshreplacedbuildings`. Category: faithfulness. |
+| 4 | **F957** | The preparation oracle states CoM2 Frozen as the Ruling does. Category: other. |
+| 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Paused until F954. Category: faithfulness. |
+| 6 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
+| 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
+| 8 | **F270.1** | Warlord control descriptions: buffs and conversions. Category: other. |
+| 9 | **F270.2** | Warlord control descriptions: wizard globals, retorts and research. Category: other. |
+| 10 | **F270.3** | Warlord control descriptions: creation city. Category: other. |
+| 11 | **F270.4** | Warlord control descriptions: allies, terrain, summon, dice and the globals frame. Category: other. |
+| 12 | **T8.5.1** | Unsourced engine claims: the Calculator's DOS JavaScript. Category: documentation. |
+| 13 | **T8.5.2** | Unsourced engine claims: native DOS. Category: documentation. |
+| 14 | **T8.5.3** | Unsourced engine claims: `native/caster`. Category: documentation. |
+| 15 | **T8.5.4** | Unsourced engine claims: `scripts_warlord.c`. Category: documentation. |
+| 16 | **F958** | Record that Warlord's Lifted Ship / Wind Walking block runs only outside combat. Low priority. Category: documentation. |
+| 17 | **Q1** | Warlord: Troll roster/manual discrepancies. Category: other. |
+| 18 | **Q2** | Warlord: Draconian resistance question. Category: other. |
+| 19 | **Q8** | Warlord: Wraith Life Steal magnitude. Category: other. |
+| 20 | **Q12** | CoM 1 and modern: attack-class terminology. MoM 1.31 and CP 1.60 are settled in the binary-analysis findings. Category: other. |
+| 21 | **H1** | Contact Seravy about the Blur bug. |
+| 22 | **H2** | Contact Seravy about the Bless defense term admitting no unit attack. |
 
 ### Later: heroes
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 12 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
-| 13 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
-| 14 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
-| 15 | **F41.3** | The modern nine-step hero table. |
-| 16 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
+| 23 | **F771** | Revisit the MoM 1.31 hero talent fields hidden by F768 (`HERO_TALENT_CONTROLS_OFFERED`, `Calculator/ability_gating.js`): their tooltips and when to show them again. Category: documentation. |
+| 24 | **F41.1** | CP 1.60 and CoM 1 hero records and ladders. |
+| 25 | **F41.2** | CP 1.60 and CoM 1 template-ability formulas through BU_Apply_Hero_Abilities. |
+| 26 | **F41.3** | The modern nine-step hero table. |
+| 27 | **F41.4** | Hero progression controls for CP 1.60, CoM 1 and the modern versions, after their own ladders. |
 
 ## Warlord port
 
@@ -67,9 +78,55 @@ runs, their call sites, labels and extents, the interpreter arms they use, and t
 `Reference docs/Warlord control set.md` (F919) holds each control's verdict and the user's
 answers, cited below as control-set D1–D10.
 
+### F954 — Warlord custom cards
+
+Category: **faithfulness**. Approved 2026-11-26. Warlord's support table has no `customCards`
+(`Calculator/caster_translate.js`, the `unsupported('A custom unit is not ported for this version
+yet')` site), so almost every Warlord fixture is pending for a custom unit, and F922 cannot reach
+them. Port the custom card as CLAUDE.md's *Rulings* state it for CoM2 and
+Warlord: the record Warlord's `UNITS.INI` loader builds from a section stating only the card's
+keys. Re-derive which keys Warlord's click reads; CoM2's are in
+`Reference docs/Caster binary/CoM2 custom-card keys.md`, and a script's reads add to them. The
+ability controls' descriptions (F270) follow this row.
+
+### F955 — the summoned fixtures that throw
+
+Category: **faithfulness**. Approved 2026-11-26. `earthElementalSummonedOnMountainRefusedWarlord`,
+`earthElementalSummonedOnSeaRefusedWarlord` and `catapultSummonedOnSeaRefusedWarlord` stop in
+`tools/caster_records_compare.js` with `casterStatChains: no template copy states race.`
+(`Calculator/caster_prepare.js`, the traced preparation). A summoned card's traced preparation
+should not throw; find whether the port or the compare is wrong.
+
+### F956 — the combat city's replaced buildings
+
+Category: **faithfulness**. Approved 2026-11-26. F943 runs `refreshreplacedbuildings`
+(`native/caster/city.c`) on the creation city only. Warlord's Fortification, building 41
+(`BMoats`, the Moats control), replaces City Walls, building 37 (`buildings.ini` [41]
+`Replaces=37`). Find where Caster.exe runs the routine on a combat city, port the call, and decide
+what a card stating Moats with City walls None means: the engine's wall test would then see walls.
+A refusal or a Ruling goes to the user.
+
+### F957 — CoM2 Frozen in the preparation oracle
+
+Category: **other**. Approved 2026-11-26. `frozenFlyingDefenderCoM2`, a CoM2 fixture on the path
+Warlord shares, stops in `tools/caster_oracle.py`: Ice Bolt's `DamageSpell` draws inside it. Give
+the oracle the CoM2 Frozen Ruling's convention, that the call's `DamageSpell`, `AmplifiedDamage`
+and `Dealdamage` are taken as not executed. Whether the stop predates commit 9c5fb054 is not
+confirmed.
+
+### F958 — Lifted Ship runs only outside combat
+
+Category: **documentation**. Approved 2026-11-26. Low priority. Record, in
+`Reference docs/Engine verification evidence.md` or `Reference docs/Warlord control set.md`, that
+`UnitCalc.CAS`'s Lifted Ship / Wind Walking block (`!NOTOVERLANDSUBMARINE!` to `!NOTSAIL!`) runs
+only for units not in combat: `UnitCalc.CAS~"IF (INCOMBAT(U)>0) THEN { GOTO"` sends every unit in
+combat past it, so a Warlord Sailing card never shows Lifted Ship's Flying at the click and no
+fixture can reach the count F945 ported.
+
 ### F922 — Warlord fixtures from the oracles
 
-Category: **faithfulness**. Every Warlord fixture's expectation was written for the deleted
+Category: **faithfulness**. Paused by the user (2026-11-26) until F954 ports custom cards. Every
+Warlord fixture's expectation was written for the deleted
 JavaScript port. Take each from `tools/caster_oracle.py` or `tools/caster_attack_oracle.py`, and
 restate or retire the fixtures the oracles cannot state. Ask before a run longer than a few
 minutes. Known cases:
@@ -84,8 +141,6 @@ minutes. Known cases:
   deviation (CLAUDE.md, *Deliberate deviations*: Warlord's Rust is its compiled curse alone).
 - Obsolescence Rearmament has no damage fixtures yet: Xenoveterinary Armorclad on a Fantastic unit
   and Beam Weapons on a mechanical unit.
-- `frozenFlyingDefenderCoM2`, a CoM2 fixture on the shared path, stops in the oracle: Ice Bolt's
-  `DamageSpell` draws inside it. Whether this predates commit 9c5fb054's change is not confirmed.
 
 ### F923 — Warlord sweep
 
@@ -179,6 +234,8 @@ a claim inspectable; an adjacent provenance anchor is needed for the provenance 
 Use `tools/comment_quotation_check.js` on the sources triaged and inspect every missing quote.
 
 **T8.5**: the remaining current sources.
+Tranches (user, 2026-11-26): **T8.5.1** the Calculator's DOS JavaScript; **T8.5.2** native DOS;
+**T8.5.3** `native/caster`; **T8.5.4** `scripts_warlord.c`.
 Re-measure the population rather than carrying counts or file lists from the deleted derivation
 system. Missing binary evidence is filed through the project's reconstruction procedure,
 not supplied by an inferred formula.
@@ -189,7 +246,9 @@ not supplied by an inferred formula.
 Nothing depends on this rewrite.
 
 Write and source-verify Warlord's control descriptions in its control table
-(`Calculator/control_tables.js`) against its sources, as CoM2's were. Drafts
+(`Calculator/control_tables.js`) against its sources, as CoM2's were. Tranches (user, 2026-11-26): **F270.1** buffs and conversions; **F270.2**
+wizard globals, retorts and research; **F270.3** creation city; **F270.4** allies, terrain,
+summon, dice and the globals frame. The ability controls wait on F954. Drafts
 are the `tooltip` prose `ABILITY_DEFS` and `ENCHANTMENT_DEFS` carried at `92ac007`.
 Wall of Darkness's compiled test is `Caster binary/F901.evidence.md`'s; Warlord's scripts are
 checked against it. The Rust tooltip's "Not modeled: loss of permanent enchantments" is false
