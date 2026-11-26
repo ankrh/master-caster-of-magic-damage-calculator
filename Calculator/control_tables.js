@@ -2255,10 +2255,10 @@ const WARLORD_SCRIPT_ROLLS = Object.freeze(['hierophany']);
 //     casterCardSummon, caster_translate.js); global, the Combat tile mineral, and summonSquare,
 //     the kind of the square a card's Earth Elemental summon targeted, which `COSpell.CAS`'s Earth
 //     Elemental block reads (`COSpell.CAS!NOTBUDDING!` onward; the Warlord mineral Ruling);
-//   - global, the globals frame's Gods Play Dices, game option `SGodsPlayDices` (36), and dice, the
-//     dice flag the option's hash stored on the unit (CLAUDE.md, *Rulings*: the hashed-outcomes
-//     Ruling; `EnterCombat.CAS!GODSARENOTGAMBLERS!-18 "DICE=%I(100*%F(TILESUM*U/100));"`), which
-//     `UnitCalcPre.CAS!GODNOTPLAYDICE!`'s block reads;
+//   - dice, the dice flag Gods Play Dices' hash stored on the unit, whose statement on either card
+//     turns game option `SGodsPlayDices` (36) on (CLAUDE.md, *Rulings*: the hashed-outcomes Ruling;
+//     `EnterCombat.CAS!GODSARENOTGAMBLERS!-18 "DICE=%I(100*%F(TILESUM*U/100));"`, casterGameOptions,
+//     caster_translate.js), which `UnitCalcPre.CAS!GODNOTPLAYDICE!`'s block reads;
 //   - global, the globals frame's off-card Poxbearers unit on card A's side, which with either
 //     card's Poxbearers unit states the Goblin Pox slots, a fixed setting (CLAUDE.md, *Rulings*: in
 //     Warlord Goblin Pox is a fixed setting; casterPoxbearers, caster_translate.js), which
@@ -2306,7 +2306,6 @@ const WARLORD_PORTED = Object.freeze({
   xenopsychology: { kind: 'research', index: 377 },
   xenoveterinary: { kind: 'research', index: 396 },
   uphillBattle: { kind: 'global', option: 35 },
-  godsPlayDicesOption: { kind: 'global', option: 36 },
   godsPlayDicesFlag: { kind: 'dice' },
   poxHost: { kind: 'global' },
   cityWalls: { kind: 'global' },
@@ -2526,7 +2525,7 @@ const WARLORD_CONTROLS = warlordControls(unportedControls({
     ['badMoon', 'Bad Moon'], ['goodMoon', 'Good Moon'],
     ['natureConjunction', 'Nature Conjunction'], ['defenderBlur', 'Blur'],
     ['poxHost', 'Off-card Poxbearers in the combat'], ['blazingEyes', 'Chaos Embrace holders'],
-    ['uphillBattle', 'Uphill Battle'], ['godsPlayDicesOption', 'Gods Play Dices'],
+    ['uphillBattle', 'Uphill Battle'],
     ['combatTerrain', 'Combat tile terrain'], ['combatCorrupted', 'Combat tile corrupted'],
     ['combatMineral', 'Combat tile mineral'], ['climate', 'Climate'], ['seaMap', 'Sea map'],
     ['cityWalls', 'City walls'], ['wallOfDarkness', 'Wall of Darkness'],

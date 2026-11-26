@@ -44,7 +44,7 @@ const MATRIX_GATE_SITE_COUNT = 3;
 const GATED_GLOBAL_FIELDS = ['trueLight', 'poxHost', 'heavenlyLight', 'cloudOfShadow',
   'chaosSurgeHeld', 'eternalNightHeld', 'flyingFortress', 'badMoon', 'natureConjunction',
   'goodMoon', 'defenderBlur', 'rulerOfUnderworldOther', 'spellWardNature', 'spellWardSorcery', 'spellWardChaos', 'spellWardLife', 'spellWardDeath', 'uphillBattle',
-  'godsPlayDicesOption', 'disheartenProphecy', 'hillfort', 'fortification', 'baray', 'hiveNetwork',
+  'disheartenProphecy', 'hillfort', 'fortification', 'baray', 'hiveNetwork',
   'gospelOfEvangelism', 'pestilence'];
 
 // An active value for each control type, so a gated def has something to be cleared *from*.
@@ -88,7 +88,7 @@ function globalsWithEveryEnchantmentOn(version) {
     nodeAura: 'none', wallOfFire: true, trueLight: true, darkness: true, chaosSurge: '2',
     chaosSurgeHeld: true, eternalNightHeld: true, rangedCheck: false, rangedDist: 1, warpReality: true, chaosConjunction: true,
     hurricaneHolders: '2', poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
-    strategicDefender: 'a', heavenlyLight: true, uphillBattle: true, godsPlayDicesOption: true,
+    strategicDefender: 'a', heavenlyLight: true, uphillBattle: true,
     disheartenProphecy: true, hillfort: true, fortification: true, baray: true, hiveNetwork: true,
     gospelOfEvangelism: true, pestilence: true, cityRace: '8', cityUnrest: '-3', combatTerrain: '12',
     combatCorrupted: true, combatMineral: '4', climate: '3', seaMap: true,

@@ -118,7 +118,8 @@
 //     Summoned marked or not (casterCardSummon; user, 2026-10-28);
 //   - the debug sight of hidden units, `DebugInvis`, is off, as startup leaves it;
 //   - no wizard has researched a spell or holds `Custom` data but those its card's controls state,
-//     and no game option is on but those the globals state (casterGameOptions); in Warlord the
+//     and no game option is on but those the globals state and, in Warlord, Gods Play Dices where
+//     either card states a dice flag (casterGameOptions); in Warlord the
 //     card's side's wizard's home race is its Home race control's, the other card's wizard's its
 //     card's (casterOtherCardWizard), and no other wizard's is stated;
 //   - in Warlord the master variables the ported scripts read are stated as the Rulings state them
@@ -1299,7 +1300,21 @@ function casterContextFacts(state, side, version) {
     otherCard[row.key] = state.abilities[row.key];
   }
   return { sails: casterCardSails(state, version),
-    poxbearers: casterRosterType(state) === CASTER_POXBEARERS_TYPE, otherCard };
+    poxbearers: casterRosterType(state) === CASTER_POXBEARERS_TYPE, dice: casterCardDice(state, version),
+    otherCard };
+}
+
+// Whether the card `state` states a dice flag (CASTER_DICE_FLAGS), which turns Gods Play Dices on
+// for both cards (casterGameOptions); false where the version has no dice row.
+function casterCardDice(state, version) {
+  const row = [...controlTable(version).panel.values()].find(r => r.kind === 'dice');
+  if (!row) return false;
+  const value = state.abilities[row.key];
+  if (!(value in CASTER_DICE_FLAGS)) {
+    throw new Error(`Preparation: ${row.label} is ${JSON.stringify(value)}, which its control `
+      + 'does not offer.');
+  }
+  return CASTER_DICE_FLAGS[value] !== 0;
 }
 
 // The fixed settings both cards are prepared under, from each card's facts `factsA` and `factsB`
@@ -1373,7 +1388,7 @@ function casterContextFromFacts(factsA, factsB, globals) {
       nature_conjunction: event('natureConjunction'),
       chaos_conjunction: event('chaosConjunction') },
     water, terrain,
-    nodeAura: casterNodeAura(globals), options: casterGameOptions(version, globals),
+    nodeAura: casterNodeAura(globals), options: casterGameOptions(version, globals, factsA, factsB),
     poxbearers: casterPoxbearers(factsA, factsB, globals),
     strategicDefender: casterStrategicDefender(globals),
     combatCity: casterCombatCity(city ? globals : null) };
@@ -1477,9 +1492,11 @@ function casterWarlordTerrain(globals) {
 // MASTER.CAS's `SGodsPlayDices`, the game option whose hash stores the dice flags.
 const CASTER_GODS_PLAY_DICES_OPTION = 36;
 
-// CasterPreparation's `options`, `GD.options[1..100]`: each globals row stating a game option
-// (`option`, `control_tables.js`) that the globals mark.
-function casterGameOptions(version, globals) {
+// CasterPreparation's `options`, `GD.options[1..100]`, a fixed setting decided from both cards'
+// facts `factsA` and `factsB` (casterContextFacts): each globals row stating a game option
+// (`option`, `control_tables.js`) that the globals mark, and Gods Play Dices where either card
+// states a dice flag (CLAUDE.md, *Rulings*: the hashed-outcomes Ruling).
+function casterGameOptions(version, globals, factsA, factsB) {
   const options = new Array(100).fill(0);
   for (const row of controlTable(version).globals.values()) {
     if (row.option === undefined) continue;
@@ -1489,6 +1506,7 @@ function casterGameOptions(version, globals) {
     }
     if (globals[row.key]) options[row.option - 1] = 1;
   }
+  if (factsA.dice || factsB.dice) options[CASTER_GODS_PLAY_DICES_OPTION - 1] = 1;
   return options;
 }
 
@@ -1661,18 +1679,8 @@ function casterPreparationInput(state, side, context) {
   const globals = card.source.globals.map((held, k) => (held || context.wizards[k] ? 1 : 0));
   const other = context.otherCard[side];
   const retorts = card.source.retorts.map((held, k) => (held || other.retorts[k] ? 1 : 0));
-  // A dice flag is refused where the globals do not state Gods Play Dices (CLAUDE.md, *Rulings*:
-  // the hashed-outcomes Ruling): no hash stored it.
-  const refusals = [...card.refusals];
-  let { dice } = card.source;
-  if (dice && !context.options[CASTER_GODS_PLAY_DICES_OPTION - 1]) {
-    const row = [...controlTable(context.globals.version).panel.values()]
-      .find(r => r.kind === 'dice');
-    refusals.push({ key: row.key, reason: 'the globals do not state Gods Play Dices' });
-    dice = 0;
-  }
-  return { supported: true, requests: requests.map(({ key }) => key), refusals,
-    source: { ...card.source, dice, globals, retorts, other_home_race: other.home_race,
+  return { supported: true, requests: requests.map(({ key }) => key), refusals: card.refusals,
+    source: { ...card.source, globals, retorts, other_home_race: other.home_race,
       ...context.events, water: context.water,
       ...context.terrain,
       node_aura: context.nodeAura, options: context.options,

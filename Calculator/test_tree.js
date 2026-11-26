@@ -388,7 +388,7 @@ const TEST_TREE = [
       },
       {
         name: 'Scoring options',
-        keys: ['godsPlayDicesResistanceWarlord', 'uphillBattleResistanceWarlord', 'uphillBattleToHitWarlord'],
+        keys: ['godsPlayDicesResistanceWarlord', 'godsPlayDicesRosterWarlord', 'uphillBattleResistanceWarlord', 'uphillBattleToHitWarlord'],
       },
       {
         name: 'Shadow Strike',

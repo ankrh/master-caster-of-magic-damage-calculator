@@ -183,7 +183,6 @@ const GLOBAL_FIELDS = Object.freeze([
   { key: 'poxHost', type: 'bool', frame: 'battlefield' },
   // Warlord: the game options that act on every side (CLAUDE.md, *Rulings*).
   { key: 'uphillBattle', type: 'bool', frame: 'battlefield' },
-  { key: 'godsPlayDicesOption', type: 'bool', frame: 'battlefield' },
   // Warlord: the combat tile's terrain, its corruption and mineral, the climate, and whether the
   // tactical map is a sea map (CLAUDE.md, *Rulings*: the Warlord terrain Ruling).
   { key: 'combatTerrain', type: 'select', frame: 'battlefield', options: WARLORD_LAND_TYPES },

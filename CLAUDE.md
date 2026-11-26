@@ -391,7 +391,8 @@ Where the calculator cannot know what happened before the click, these rulings d
 - Doom Mastery is absent: an engine or script test of whether a wizard has it is taken as false.
 - In Warlord each card's side is a wizard's, card A's player 0 and card B's player 1, as in CoM2;
   neither is the neutral player, player 15 (user, 2026-11-26). A game option (`SCORINGOPTION`) is
-  on only where the globals state it (Uphill Battle, Gods Play Dices); Strategic Combat is off.
+  on only where the globals state it (Uphill Battle), except Gods Play Dices, which the hashed-outcomes
+  Ruling states; Strategic Combat is off.
 - A script statement whose error ends the game (`ShowErrorText`, which calls `Halt0`,
   `Reference docs/Caster binary/F459.7.evidence.md` G12) refuses the matchup, and the reason names
   the statement.
@@ -568,8 +569,8 @@ Where the calculator cannot know what happened before the click, these rulings d
 - In Warlord `EnterCombat.CAS`'s outcomes hashed from the turn, the combat tile and the unit's
   index (`EnterCombat.CAS~"TILESUM=COMBATP()+COMBATX()+COMBATY()+BASETURN();"`, `NODESUM`, `STORM`)
   are stated as the random-outcome Ruling states a draw. A card's Gods Play Dices control states
-  which dice flag the hash stored, or none (`EnterCombat.CAS!NODEISSOULESS!`), and a flag is refused
-  when the globals do not state the option. The storm's Hurricane is stated by the Hurricane
+  which dice flag the hash stored, or none (`EnterCombat.CAS!NODEISSOULESS!`), and the game option
+  Gods Play Dices is on exactly when either card states a flag (user, 2026-11-26). The storm's Hurricane is stated by the Hurricane
   holders (`EnterCombat.CAS!NOTTACTICALCOMBAT!`). Great Unbinding's Confusion and Time Stop's Stasis
   are taken as not drawn (`EnterCombat.CAS!NOTTACTICALFIRSTTURN!`, `EnterCombat.CAS!NOTSTRATEGICCOMBAT!`):
   a unit they would stop is not offered. The combat city has only the buildings and enchantments

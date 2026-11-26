@@ -224,7 +224,9 @@ const ALLY_CONTROLS = ['luckyStarAlly', 'allyGoblins', 'allyWarboss', 'mechanica
 // Why the Warlord click of fixture state `state`, prepared as `sa` and `sb`, is skipped, or null.
 function warlordSkip(state, sa, sb) {
   const g = state.globals;
-  if (g.godsPlayDicesOption) return "Gods Play Dices' hash (not stated)";
+  if (['a', 'b'].some(side => (state[side].abilities.godsPlayDicesFlag || 'none') !== 'none')) {
+    return "Gods Play Dices' hash (not stated)";
+  }
   if (g.combatCorrupted) return 'a corrupted combat tile';
   if (['a', 'b'].some(side => state[side].abilities.combatSummoned)) return 'a summoned card';
   if (['a', 'b'].some(side => ALLY_CONTROLS.some(key => {

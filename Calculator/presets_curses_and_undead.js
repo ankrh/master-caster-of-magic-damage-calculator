@@ -2200,8 +2200,17 @@ definePresets({
     version: V_WARLORD,
     a: { figs:1, atk:1, hitChance:70, def:1, toBlkMod:70, hp:20, abilities: { deathTouch: -3 } },
     b: { figs:1, atk:0, def:1, toBlkMod:70, res:13, hp:10, abilities: { godsPlayDicesFlag: 'dice2' } },
-    godsPlayDicesOption: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 4.000 },
+  },
+  godsPlayDicesRosterWarlord: {
+    summary: 'A dice flag stated on either card turns Gods Play Dices on, so the flag of each unit moves its resistance.',
+    desc: 'Card A states the +2 flag and card B the −2 flag. Either statement turns the game option `SGodsPlayDices` on (CLAUDE.md, *Rulings*: the hashed-outcomes Ruling), so the block before `UnitCalcPre.CAS!GODNOTPLAYDICE!` reads the flag of each unit: Dwarf Swordsmen resistance 6 becomes 8 and 4. A melee click reads no resistance, so the damage is that of the pair with nothing marked. Check the records against tools/caster_records_compare.js.',
+    version: V_WARLORD,
+    aUnitName: 'Dwarf Swordsmen',
+    a: { abilities: { godsPlayDicesFlag: 'dice4' } },
+    bUnitName: 'Dwarf Swordsmen',
+    b: { abilities: { godsPlayDicesFlag: 'dice2' } },
+    expected: { dmgToA: 2.647, sdDmgToA: 1.552, dmgToB: 2.647, sdDmgToB: 1.552 },
   },
 
   // --- Stat derivation order (R1 stage 10) ---

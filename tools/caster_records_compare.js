@@ -110,7 +110,8 @@
 //     stood likewise once its placement has stored its square (the oracle's "city_position"). A
 //     corrupted combat tile is skipped:
 //     the oracle states no corruption;
-//   - in Warlord the globals' Gods Play Dices is `GD.options[36]`, and the card's dice control its
+//   - in Warlord Gods Play Dices, `GD.options[36]`, is on where either card states a dice flag (the
+//     hashed-outcomes Ruling), and the card's dice control its
 //     unit's outcome of the option's hash at combat entry (the oracle's "hashes" `dice`; the
 //     hashed-outcomes Ruling), every other unit's none (`DICE_VALUES`);
 //   - in Warlord the globals' off-card Poxbearers is a live Poxbearers unit (type 358) of player 0,
@@ -235,6 +236,10 @@ const WARLORD_SUMMONED_SCRIPTS = { ...WARLORD_PORTED_SCRIPTS,
 // value of the card's Gods Play Dices dice control: the least whose tests store that flag
 // (`EnterCombat.CAS!GODSARENOTGAMBLERS!-17 "IF (DICE>89) THEN {"` onward), 31 none.
 const DICE_VALUES = { none: 31, dice1: 11, dice2: 0, dice3: 70, dice4: 90 };
+// MASTER.CAS's `SGodsPlayDices`, on where either card of fixture state `state` states a dice flag.
+const GODS_PLAY_DICES = 36;
+const godsPlayDices = state => ['a', 'b']
+  .some(side => (state[side].abilities.godsPlayDicesFlag || 'none') !== 'none');
 // The Poxbearers unit type (`CombatEndTurn.CAS~"IF (GETSTAT(U,STypeID,1)=358) THEN {"`).
 const POXBEARERS = 358;
 // The live units a card's ally controls are mapped to: each control's unit type, and the base
@@ -821,6 +826,7 @@ function specOf(state, side) {
   for (const [field, k] of Object.entries(EVENTS)) if (g[field]) game[`Events[${k}].startturn`] = 1;
   // The game options the globals state: `GD.options[k]`, which `SCORINGOPTION(k)` reads.
   for (const row of table) if (row.option !== undefined && g[row.key]) game[`options[${row.option}]`] = 1;
+  if (VERSION === WARLORD && godsPlayDices(state)) game[`options[${GODS_PLAY_DICES}]`] = 1;
   const defender = g.strategicDefender === 'a' ? 0 : 1;
   const combat = { attacker: 1 - defender, defender, ...TILE };
   const spec = { wizards, game, units, combat, requests: entries.map(r => r.request) };
@@ -930,10 +936,10 @@ function specOf(state, side) {
     const emptyTile = units.every(u => u.record && u.record.dead);
     spec.scripts = mine.summon.spell && emptyTile ? WARLORD_SUMMONED_SCRIPTS
       : WARLORD_PORTED_SCRIPTS;
-    // Gods Play Dices' hash at combat entry, where the globals state the option: the card's unit's
+    // Gods Play Dices' hash at combat entry, where either card states a flag: the card's unit's
     // `DICE` the least value whose tests store its dice flag, every other unit's 31, which stores
     // none (`DICE_VALUES`).
-    if (g.godsPlayDicesOption) {
+    if (godsPlayDices(state)) {
       spec.hashes = { dice: Object.fromEntries(units.map((u, k) => [k,
         k === target && !mine.summon.spell
           ? DICE_VALUES[state[side].abilities.godsPlayDicesFlag] : DICE_VALUES.none])) };
