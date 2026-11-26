@@ -45,17 +45,18 @@
 //     but 30, the lightning bolt; magic_lightning: 30) and `Ammo` 4 (the Ruling); and each active
 //     innate ability's key (`ABILITY_KEYS`), `Yes` for a key the loader reads with `booleanload`,
 //     its number for one it reads as an integer, a checkbox on an integer key `CHECKBOX_VALUES`
-//     (Caster's 20 mana and Transport's 1: the card states only that the key is set);
+//     (Caster's 20 mana and Transport's 1: the card states only that the key is set), and in
+//     Warlord a control on a `CustomN` key the value `SLOT_KEYS` names;
 //   - a non-Fantastic unit whose Weapon is not Normal was built by `Newunitfromcity` in a city of
 //     the card's player and the unit's race with Philosopher's Stone, at (20, 10) on plane 1 of 60
 //     by 40 tiles, with the Weapon's ore at (21, 10) and, for Armor Orihalcon, Orihalcon at
 //     (19, 10) (the city-build Ruling), and has since moved to the combat tile. A Fantastic unit
 //     takes no grant, and Armor Orihalcon beside Normal weapons is no grant (the Rulings): such a
 //     unit is `NewUnit`'s. A combat city beside it is city 2;
-//   - in Warlord a roster card marked Built in a city, of a unit no summon, Lycanthropy or Fantastic
-//     row makes, was built by `Newunitfromcity` in a city of the card's player at (20, 10) on
-//     plane 1 of 60 by 40 tiles (`creationCityOf`): of the unit's race, or a generic unit's of its
-//     Creation city race; with the unit's required buildings (`rqbuilding`) and the buildings its
+//   - in Warlord a card marked Built in a city, of a unit no summon, Lycanthropy or Fantastic
+//     row makes (a custom card's row: its section's `Race`, no required building), was built by
+//     `Newunitfromcity` in a city of the card's player at (20, 10) on plane 1 of 60 by 40 tiles
+//     (`creationCityOf`): of the unit's race, or a generic unit's of its Creation city race; with the unit's required buildings (`rqbuilding`) and the buildings its
 //     creation rows mark, each present at 1, then refreshed (`refreshreplacedbuildings`); the city
 //     enchantments they mark, Evil Presence and Chaos Rift held by the other card's player and the
 //     rest by the card's; population 1000; `Custom[CDFOOD]` (9) 0 where Creation city famine is marked and 2 otherwise; its player's
@@ -279,9 +280,20 @@ const ABILITY_KEYS = {
   bloodSucker: ['Bloodsucker', 'bool'], caster: ['Caster', 'int'], sailing: ['Sailing', 'bool'],
   transport: ['Transport', 'int'], wallCrusher: ['WallCrusher', 'bool'],
   amplifier: ['Amplifier', 'bool'], noHealing: ['NoHealing', 'bool'],
-  innateDarkForce: ['DarkForce', 'bool'],
+  innateDarkForce: ['DarkForce', 'bool'], forester: ['Forester', 'bool'],
+  mountaineer: ['Mountainwalk', 'bool'],
 };
 const CHECKBOX_VALUES = { Caster: 20, Transport: 1 };
+// Warlord's controls on a `CustomN` key (MASTER.CAS: `SMariner=100;` Custom1, "1=Mariner ;
+// 2=Echo of Abyss"; `SLordOfStorm=101;` Custom2; `SMultiLabel=112;` Custom13; `SRage=116;`
+// Custom17; `SCustomAttribute=118;` Custom19, "1=Mechanical ; 2 = Clergy ; 3 = Tangling Root"):
+// each control value's key value, a checkbox's the one the shipped `UNITS.INI` sections carry
+// (Custom2=1, Custom13=14, Custom17=1).
+const SLOT_KEYS = {
+  mariner: ['Custom1', { mariner: 1, echoOfAbyss: 2 }], lordOfStorm: ['Custom2', { true: 1 }],
+  sapiens: ['Custom13', { true: 14 }], rage: ['Custom17', { true: 1 }],
+  customAttribute: ['Custom19', { mechanical: 1, clergy: 2, tanglingRoot: 3 }],
+};
 // The card races `races.ini` names otherwise: the roster's Lizardman ("Lizardmen") and the
 // generic Special units (section 14, unnamed).
 const RACE_ALIASES = { Lizardman: 10, Special: 14 };
@@ -460,6 +472,12 @@ function customSection(card) {
     const value = card.abilities[ui];
     if (!R.abilityValueIsActive(def, value, VERSION)) continue;
     if (CARD_STATEMENTS.has(ui)) continue;
+    if (SLOT_KEYS[ui]) {
+      const [slot, values] = SLOT_KEYS[ui];
+      if (values[String(value)] === undefined) return { skip: `custom ability ${ui} ${value}` };
+      keys[slot] = values[String(value)];
+      continue;
+    }
     if (!ABILITY_KEYS[ui]) return { skip: `custom ability ${ui}` };
     const [key, kind] = ABILITY_KEYS[ui];
     if (kind === 'bool') keys[key] = true;
@@ -504,9 +522,9 @@ function unitOf(card, side) {
       plane_size: BUILD_PLANE_SIZE, ores };
     unit.built = true;
   }
-  if (VERSION === WARLORD && card.abilities.creationCity && roster && !fantastic && !werewolf
+  if (VERSION === WARLORD && card.abilities.creationCity && !fantastic && !werewolf
       && !summon.spell) {
-    city = creationCityOf(card, side, fields);
+    city = creationCityOf(card, side, fields || { race: section.keys.Race });
     if (city.skip) return city;
     unit.built = true;
   }

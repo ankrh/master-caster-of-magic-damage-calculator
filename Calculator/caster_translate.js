@@ -54,7 +54,8 @@
 //     that test). A checkbox on an integer key states the value CASTER_CUSTOM_CHECKBOX_VALUES
 //     names: `Caster` 20, the commonest roster mana, since a click reads only whether the mana is
 //     above 0 (`Reference docs/Caster binary/CoM2 custom-card keys.md`), and `Transport` 1, which
-//     the loader reads as a flag where it is above 0 ($006292F3);
+//     the loader reads as a flag where it is above 0 ($006292F3); a Warlord control on a `CustomN`
+//     slot states the value CASTER_CUSTOM_SLOT_KEYS names;
 //   - a unit no city built is created by `NewUnit` on Arcanus, plane 1, at (10, 10)
 //     (native/caster/prepare.c), the square `tools/caster_oracle.py` states units on, and the
 //     combat is fought on that square. In CoM2 its land type is Ocean where no city is stated and
@@ -279,6 +280,10 @@ function casterRaceName(version, id) {
   return name;
 }
 
+// The card's four channel To hit modifiers (`CARD_FIELDS`, `fields.js`), whose record fields the
+// `UNITS.INI` loader writes 0 whatever a section states.
+const CASTER_CHANNEL_HIT_FIELDS = Object.freeze(['hitMelee', 'hitRanged', 'hitThrown',
+  'hitBreath']);
 // The ammunition a custom card that states a ranged type carries (CLAUDE.md, *Rulings*).
 const CASTER_CUSTOM_AMMO = 4;
 // The `Moves` a custom card's section states (CLAUDE.md, *Rulings*).
@@ -304,10 +309,24 @@ const CASTER_CUSTOM_ABILITY_KEYS = Object.freeze({
   waterWalking: 'Waterwalking', innateWindWalking: 'Windwalking', bloodSucker: 'Bloodsucker',
   caster: 'Caster', sailing: 'Sailing', transport: 'Transport', wallCrusher: 'WallCrusher',
   amplifier: 'Amplifier', noHealing: 'NoHealing',
-  innateDarkForce: 'DarkForce',
+  innateDarkForce: 'DarkForce', forester: 'Forester', mountaineer: 'Mountainwalk',
 });
 // The value a ticked checkbox states for an integer key (conventions).
 const CASTER_CUSTOM_CHECKBOX_VALUES = Object.freeze({ Caster: 20, Transport: 1 });
+// The Warlord ability controls that state a `CustomN` key (`MASTER.CAS`'s names of the slots, which
+// `GETSTAT` reads as `custom[sel − 100]`, native/caster/scripts.c): the key, and the value each
+// control value states. A checkbox states the value the roster's sections carry, the only one its
+// readers tell from 0: Lord of Storm `Custom2=1` (`SLordOfStorm=101;`, read `>0`), Rage
+// `Custom17=1` (`SRage=116;`, read `=0`) and Sapiens `Custom13=14` (`SMultiLabel=112;`, read `<>14`).
+// A select states its option's value: Mariner `Custom1` (`SMariner=100;`, "1=Mariner ; 2=Echo of
+// Abyss") and the custom attribute `Custom19` (`SCustomAttribute=118;`, "1=Mechanical ; 2 = Clergy
+// ; 3 = Tangling Root").
+const CASTER_CUSTOM_SLOT_KEYS = Object.freeze({
+  lordOfStorm: ['Custom2', { true: 1 }], rage: ['Custom17', { true: 1 }],
+  sapiens: ['Custom13', { true: 14 }],
+  mariner: ['Custom1', { mariner: 1, echoOfAbyss: 2 }],
+  customAttribute: ['Custom19', { mechanical: 1, clergy: 2, tanglingRoot: 3 }],
+});
 
 // The preparation input's `units_ini` (CasterUnitsSection) of the section `keys`, each key the
 // section states by its text with its value: an integer key's integer, a boolean key's `true`
@@ -363,8 +382,9 @@ function casterCustomSection(state, version) {
     keys.Ammo = CASTER_CUSTOM_AMMO;
   }
   if (state.identity.baseFantastic) keys.Fantastic = true;
-  // A card field the version does not offer, the four channel To hit modifiers, has no key: the
-  // gating states it off (`applyVersionGating`, `card_state.js`).
+  // A card field the version does not offer, in CoM2 the four channel To hit modifiers, has no
+  // key: the gating states it off (`applyVersionGating`, `card_state.js`). Warlord offers them,
+  // and casterTranslateCard finds a custom card stating one unsupported (CASTER_CHANNEL_HIT_FIELDS).
   for (const field of CARD_FIELDS) {
     if (!cardFieldOffered(field, version) && Number(state[field.key]) !== 0) {
       throw new Error(`Preparation: ${field.control} ${state[field.key]} is a control `
@@ -373,8 +393,21 @@ function casterCustomSection(state, version) {
   }
   for (const def of abilityUiDefs()) {
     const uiKey = cardStateAbilityUiKey(def);
-    const key = def.source === 'ability' && CASTER_CUSTOM_ABILITY_KEYS[uiKey];
-    if (!key || !abilityValueIsActive(def, state.abilities[uiKey], version)) continue;
+    if (def.source !== 'ability' || !abilityValueIsActive(def, state.abilities[uiKey], version)) {
+      continue;
+    }
+    if (CASTER_CUSTOM_SLOT_KEYS[uiKey]) {
+      const [slot, values] = CASTER_CUSTOM_SLOT_KEYS[uiKey];
+      const value = values[String(state.abilities[uiKey])];
+      if (value === undefined) {
+        throw new Error(`Preparation: ${uiKey} ${JSON.stringify(state.abilities[uiKey])} states `
+          + `no ${slot}.`);
+      }
+      keys[slot] = value;
+      continue;
+    }
+    const key = CASTER_CUSTOM_ABILITY_KEYS[uiKey];
+    if (!key) continue;
     const entry = CASTER_UNITS_INI_KEYS.find(row => row.key === key);
     if (entry.kind === 'boolean') keys[key] = true;
     else if (state.abilities[uiKey] === true) keys[key] = CASTER_CUSTOM_CHECKBOX_VALUES[key];
@@ -422,9 +455,10 @@ function casterCustomSection(state, version) {
 // (casterCreationCity), not the city-build Ruling's (casterCityBuild).
 // Warlord's module creates a roster card's unit as CoM2's does, but its scripts on that path
 // (native/caster/scripts_warlord.c) are ported only in part, so its preparation is not published:
-// it executes no custom card, and only the Normal weapon and armor and the four levels of
-// experience; the click, on the shared routines, whose closing `RecalculateUnits` runs Warlord's
-// `UnitCalcPre.CAS` and `UnitCalc.CAS` (native/caster/terminal.c); its requests (WARLORD_REQUEST_ROWS), each overland one through
+// it executes custom cards, as CoM2's, with Warlord's slot keys (CASTER_CUSTOM_SLOT_KEYS), and
+// only the Normal weapon and armor and the four levels of experience; the click, on the shared
+// routines, whose closing `RecalculateUnits` runs Warlord's `UnitCalcPre.CAS` and `UnitCalc.CAS`
+// (native/caster/terminal.c); its requests (WARLORD_REQUEST_ROWS), each overland one through
 // `SpellEffect` and its tail's `OLSpell.CAS` and each combat one through `CombatSpellEffect` and
 // its tail's `COSpell.CAS`, the returns through `InitializeCombatSpellcasting`, and the Undead
 // marker and Animated earlier as their stages, and the statements Frozen and Trapped as theirs
@@ -461,7 +495,7 @@ const CASTER_SUPPORT_TABLES = Object.freeze({
     weapon: Object.freeze(['normal']),
     armor: Object.freeze(['normal']),
     creationCity: true,
-    customCards: false,
+    customCards: true,
     werewolves: 'Werewolves are not ported for this version yet',
     combatSummoned: true,
     unitCastSummons: Object.freeze({ 260: 357 }),
@@ -516,6 +550,16 @@ function casterTranslateCard(state, version, side) {
     else {
       section = casterCustomSection(state, version);
       type = section.row;
+      // A channel To hit modifier Warlord's card offers has no `UNITS.INI` key: the loader writes
+      // the record's four modifiers 0 (`@Init@LoadUnitsINI`, $00629011..$00629029,
+      // native/caster/init.c), so no custom card's section states one other than 0.
+      for (const key of CASTER_CHANNEL_HIT_FIELDS) {
+        const field = cardField(key);
+        if (cardFieldOffered(field, version) && Number(state[key]) !== 0) {
+          unsupported(`${field.control} ${state[key]}: a custom unit's UNITS.INI section has no `
+            + 'key for it, since the loader writes it 0');
+        }
+      }
     }
   } else {
     const template = casterVersionData(version).unitTypes[identity.templateId];
@@ -582,7 +626,8 @@ function casterTranslateCard(state, version, side) {
     if (!(uiKey in state.abilities)) continue;
     if (state.abilities[uiKey] === versionGatedClearedValue(def, version)) continue;
     if (roster && rosterRecordStatesAbility(def, version)) continue;
-    if (!roster && def.source === 'ability' && CASTER_CUSTOM_ABILITY_KEYS[uiKey]) continue;
+    if (!roster && def.source === 'ability'
+      && (CASTER_CUSTOM_ABILITY_KEYS[uiKey] || CASTER_CUSTOM_SLOT_KEYS[uiKey])) continue;
     if (table.requests.includes(uiKey)) continue;
     if (table.combatSummoned && CASTER_SUMMON_KEYS.includes(uiKey)) continue;
     const row = controlTable(version).panel.get(uiKey);
@@ -609,7 +654,7 @@ function casterTranslateCard(state, version, side) {
   }
   const city = table.creationCity
     ? casterCreationCity(state, version, roster ? identity.templateId : null, werewolf,
-      summon.spell, side, refusal => refusals.push(refusal))
+      summon.spell, section, side, refusal => refusals.push(refusal))
     : casterCityBuild(state, version, roster ? identity.templateId : null, werewolf,
       summon.spell, section, side, refusal => refusals.push(refusal));
   const requests = casterCardRequests(state, version, side);
@@ -1027,7 +1072,8 @@ function casterBuildingClosure(version, b) {
 // CasterPreparation's city members of the Warlord card `state` (conventions): the city that built
 // the unit, which its Built in a city control states, and what its creation-city controls state of
 // it (`creationCity` rows, `control_tables.js`; `Reference docs/Warlord control set.md`, D1).
-// `template` is the roster card's template row. As for casterCityBuild, a Fantastic row's unit, a
+// `template` is the roster card's template row, null for a custom card, whose row is its
+// `section` (casterCustomSection). As for casterCityBuild, a Fantastic row's unit, a
 // Werewolves card's and a Combat Summoned card's are created by no city, and on them, as on a card
 // no city built, each marked creation control has no effect (`refuse`).
 // The city is of the unit's race, or for a generic unit of the race its Creation city race states,
@@ -1041,10 +1087,8 @@ function casterBuildingClosure(version, b) {
 // wizard casts on it, held by the other card's side. Each ore lies on as many squares of its range
 // as its control states, each worked by no other city (`GetOreAtCity` counts 2 for each); an ore
 // whose squares the range, 21 squares, no longer holds is refused.
-function casterCreationCity(state, version, template, werewolf, summon, side, refuse) {
+function casterCreationCity(state, version, template, werewolf, summon, section, side, refuse) {
   const none = casterCityBuild(state, version, null, false, 0, null, side, () => {});
-  // A custom card is not ported in Warlord (its support table's `customCards`).
-  if (template === null) return none;
   const rows = [...controlTable(version).panel.values()].filter(row => row.kind === 'creationCity');
   const value = row => {
     const def = casterAbilityUiDef(row.key);
@@ -1081,7 +1125,11 @@ function casterCreationCity(state, version, template, werewolf, summon, side, re
     refuseMarked('no city built the unit: Built in a city is not marked');
     return none;
   }
-  const fields = casterVersionData(version).unitTypes[template].fields;
+  // A custom card's row is its section's: its `Race` and `Fantastic`, and no required building,
+  // since the section states no `Building1`..`Building3` (casterCustomSection).
+  const fields = template === null
+    ? { race: section.keys.Race, Fantastic: !!section.keys.Fantastic }
+    : casterVersionData(version).unitTypes[template].fields;
   if (fields.Fantastic || fields.fantastic || werewolf || summon) {
     refuseMarked(werewolf ? 'Werewolves are made from a converted unit, keeping none of its '
       + "city's grants" : summon ? "the summon creates the unit with none of a city's grants"

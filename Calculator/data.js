@@ -115,24 +115,28 @@ const BASE_RACE_ALIASES = Object.freeze({
 // the ablation defaults in `tools/preset_vacuity_sweep.js` all read it.
 const DEFAULT_BASE_RACE = 'Barbarian';
 
-// The `races.ini` of each version this build carries one for (CoM2's, generated into
-// `ini_com2.js`), whose section ids are the `Race` ids a `UNITS.INI` section can state.
-const VERSION_RACES_INI = Object.freeze({ [V_COM2]: COM2_INI['races.ini'] });
+// The `races.ini` and unit template rows of each version this build carries them for (CoM2's
+// and Warlord's, generated into `ini_<v>.js` and `unit_types_<v>.js`), whose `races.ini` section
+// ids are the `Race` ids a `UNITS.INI` section can state.
+const VERSION_RACES_INI = Object.freeze({
+  [V_COM2]: Object.freeze({ races: COM2_INI['races.ini'], unitTypes: COM2_UNIT_TYPES }),
+  [V_WARLORD]: Object.freeze({ races: WARLORD_INI['races.ini'], unitTypes: WARLORD_UNIT_TYPES }),
+});
 
 // The races of a version's `races.ini` that no roster unit's template row carries, keyed by the
 // section's `Name`, each `{ id, realm }`: a custom card can state them although no roster unit
-// has them (CoM2: race 21, `Mystic`, the `RCNoHeal` `CanHealNaturally` tests). Each goes with
-// the realms (`realm`) when its section states no city data (`CityGrowth`). A section with an
+// has them (CoM2 and Warlord: race 21, `Mystic`, the `RCNoHeal` `CanHealNaturally` tests). Each
+// goes with the realms (`realm`) when its section states no city data (`CityGrowth`). A section with an
 // empty `Name` (race 14, which the roster names Special) halts if no roster unit carries it.
 const _versionUnrosteredRaces = {};
 function versionUnrosteredRaces(version) {
   if (_versionUnrosteredRaces[version]) return _versionUnrosteredRaces[version];
-  const table = VERSION_RACES_INI[version];
+  const tables = VERSION_RACES_INI[version];
   const out = {};
-  if (table) {
+  if (tables) {
     const carried = new Set(Object.values(VERSION_DATA[version])
-      .map(unit => COM2_UNIT_TYPES[unit.templateId].fields.race || 0));
-    for (const [id, section] of Object.entries(table)) {
+      .map(unit => tables.unitTypes[unit.templateId].fields.race || 0));
+    for (const [id, section] of Object.entries(tables.races)) {
       if (carried.has(Number(id))) continue;
       if (!section.name) {
         throw new Error(`versionUnrosteredRaces: ${version} races.ini race ${id} has no Name and `

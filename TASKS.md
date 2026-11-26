@@ -27,7 +27,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F954** | Warlord custom cards ported. Category: faithfulness. |
 | 2 | **F955** | The three summoned Warlord fixtures that throw in the traced preparation. Category: faithfulness. |
 | 3 | **F956** | The combat city runs `refreshreplacedbuildings`. Category: faithfulness. |
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Paused until F954. Category: faithfulness. |
@@ -73,17 +72,6 @@ runs, their call sites, labels and extents, the interpreter arms they use, and t
 `MASTER.CAS` values Warlord changes.
 `Reference docs/Warlord control set.md` (F919) holds each control's verdict and the user's
 answers, cited below as control-set D1–D10.
-
-### F954 — Warlord custom cards
-
-Category: **faithfulness**. Approved 2026-11-26. Warlord's support table has no `customCards`
-(`Calculator/caster_translate.js`, the `unsupported('A custom unit is not ported for this version
-yet')` site), so almost every Warlord fixture is pending for a custom unit, and F922 cannot reach
-them. Port the custom card as CLAUDE.md's *Rulings* state it for CoM2 and
-Warlord: the record Warlord's `UNITS.INI` loader builds from a section stating only the card's
-keys. Re-derive which keys Warlord's click reads; CoM2's are in
-`Reference docs/Caster binary/CoM2 custom-card keys.md`, and a script's reads add to them. The
-ability controls' descriptions (F270) follow this row.
 
 ### F955 — the summoned fixtures that throw
 
@@ -226,7 +214,7 @@ Nothing depends on this rewrite.
 Write and source-verify Warlord's control descriptions in its control table
 (`Calculator/control_tables.js`) against its sources, as CoM2's were. Tranches (user, 2026-11-26): **F270.1** buffs and conversions; **F270.2**
 wizard globals, retorts and research; **F270.3** creation city; **F270.4** allies, terrain,
-summon, dice and the globals frame. The ability controls wait on F954. Drafts
+summon, dice and the globals frame. Drafts
 are the `tooltip` prose `ABILITY_DEFS` and `ENCHANTMENT_DEFS` carried at `92ac007`.
 Wall of Darkness's compiled test is `Caster binary/F901.evidence.md`'s; Warlord's scripts are
 checked against it. The Rust tooltip's "Not modeled: loss of permanent enchantments" is false

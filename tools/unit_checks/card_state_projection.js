@@ -394,6 +394,30 @@ function runCasterWarlordChecks(read) {
   const page = read('engineRoutines')(version).prepareCards(states.a, states.b, states.globals);
   assertEqual(JSON.stringify(page.a.unsupported), `["${version} is not ported yet"]`,
     'the page serves Warlord as a version that executes nothing');
+  // A Warlord custom card: its controls on `CustomN` keys and the terrain flags in its section,
+  // which the loader reads into the row (`custom[]`, `forester`, `mountaineer`), and a channel To
+  // hit modifier, which no section states, unsupported.
+  const customStates = (a = {}) => read('presetToCardState')('casterWarlordCustom', { version,
+    a: { figs: 2, atk: 3, hp: 5, identity: { baseRace: 'Goblin' }, ...a },
+    b: { abilities: { tactician: true } } });
+  const custom = a => customStates(a).a;
+  const keyed = customStates({ abilities: { rage: true, sapiens: true, lordOfStorm: true,
+    mariner: 'echoOfAbyss', customAttribute: 'clergy', forester: true, mountaineer: true } });
+  const card = read('casterTranslateCard')(keyed.a, version, 'a');
+  const section = card.source.units_ini;
+  assertEqual(JSON.stringify([card.supported, section.Race, section.Custom.slice(0, 2),
+    section.Custom[12], section.Custom[16], section.Custom[18], section.Forester,
+    section.Mountainwalk]), '[true,25,[2,1],14,1,2,true,true]',
+  "a Warlord custom card's section states its race and its Custom1, 2, 13, 17 and 19 and terrain "
+    + 'keys');
+  const row = read('casterPrepareCards')(keyed.a, keyed.b, keyed.globals).a.state.Unittable;
+  assertEqual(JSON.stringify([row.unittype, row.race, row.custom.slice(0, 2), row.custom[16],
+    row.forester, row.mountaineer]), JSON.stringify([read('WARLORD_UNIT_TYPES.length'), 25,
+    [2, 1], 1, 1, 1]), "Warlord's LoadUnitsINI builds the custom row from those keys");
+  assertEqual(JSON.stringify(read('casterTranslateCard')(custom({ hitRanged: 10 }), version, 'a')
+    .unsupported), JSON.stringify(["Attacker: HitRanged 10: a custom unit's UNITS.INI section has "
+    + 'no key for it, since the loader writes it 0']),
+  "a Warlord custom card's channel To hit modifier, which the loader writes 0, is unsupported");
 }
 
 function runCasterCombatSummonChecks(read, version) {
