@@ -2571,7 +2571,13 @@ if (WARLORD_REQUESTS.find(row => !row.conversion && row.addresses === 'enemy')?.
 // with CoM2 (COM2_DESCRIPTIONS' sources), with Warlord's own `spells.ini` (`WARLORD_INI`), and the
 // Warlord scripts as native/caster/scripts_warlord.c ports them. A curse's `resistance < N` is 10
 // less its `spells.ini` savepenalty, as CoM2's; a group-16 curse's target test is CoM2's, of normal
-// units.
+// units. A compiled effect reads Warlord's `MODDING.INI` (the WARLORD arm of caster_native.h's
+// `VAR_` constants), which differs from CoM2's in Bless, Blazing March and Flame Blade.
+// A group-15 spell's target test reads the persistent record's Fantastic (`ValidUnitSpellTarget`,
+// $0053DCC5), which Apotheosis sets ($0059A3E3) and Spirit Link clears on a Fantastic unit
+// (`OLSpell.CAS!NOTSENTIENTGRANTING!` block).
+const WARLORD_GROUP15_TARGETS_LINE = 'Valid targets: normal units, including those made undead or '
+  + 'Fantastic,\nand Fantastic units with Spirit Link.';
 const WARLORD_DESCRIPTIONS = Object.freeze({
   // Hierophany [239], group 14: its script's roll against half the unit's resistance, a third for
   // a unit with base Undead, which clears the curse where that exceeds the face
@@ -2661,6 +2667,222 @@ const WARLORD_DESCRIPTIONS = Object.freeze({
   // Warlord script changes.
   wallOfDarkness: { tooltip: 'Units outside the city cannot make ranged attacks on units '
     + 'inside.' },
+
+  // The buffs whose effect is the compiled recalculation's alone, as CoM2's: no Warlord script on
+  // the click's path reads their flags but the hero part and the owner's turn, which no card
+  // reaches.
+  enchantment_magicImmunity: COM2_DESCRIPTIONS.enchantment_magicImmunity,
+  guardianWind: COM2_DESCRIPTIONS.guardianWind,
+  enchantment_immolation: COM2_DESCRIPTIONS.enchantment_immolation,
+  resistMagic: COM2_DESCRIPTIONS.resistMagic,
+  resistElements: COM2_DESCRIPTIONS.resistElements,
+  elementalArmor: COM2_DESCRIPTIONS.elementalArmor,
+  haste: COM2_DESCRIPTIONS.haste,
+  invulnerability: COM2_DESCRIPTIONS.invulnerability,
+  ironSkin: COM2_DESCRIPTIONS.ironSkin,
+  lionheart: COM2_DESCRIPTIONS.lionheart,
+  enchantment_invisibility: COM2_DESCRIPTIONS.enchantment_invisibility,
+  wraithForm: COM2_DESCRIPTIONS.wraithForm,
+  enchantment_fear: COM2_DESCRIPTIONS.enchantment_fear,
+  endurance: COM2_DESCRIPTIONS.endurance,
+  spellLock: COM2_DESCRIPTIONS.spellLock,
+  enchantment_flying: COM2_DESCRIPTIONS.enchantment_flying,
+  enchantment_waterWalking: COM2_DESCRIPTIONS.enchantment_waterWalking,
+  windWalking: COM2_DESCRIPTIONS.windWalking,
+  prayer: COM2_DESCRIPTIONS.prayer,
+  supremeLight: COM2_DESCRIPTIONS.supremeLight,
+  breakthrough: COM2_DESCRIPTIONS.breakthrough,
+  massInvisibility: COM2_DESCRIPTIONS.massInvisibility,
+  exaltation: COM2_DESCRIPTIONS.exaltation,
+  mysticSurge: COM2_DESCRIPTIONS.mysticSurge,
+  holyWeapon: { tooltip: `${WARLORD_GROUP15_TARGETS_LINE}\n`
+    + '+10% To hit for melee, thrown, missile and boulder attacks.\nGives magical weapons.' },
+  holyArmor: { tooltip: `${WARLORD_GROUP15_TARGETS_LINE}\n`
+    + '+2 defense; a unit with more than 5 defense gets +10% To block instead.' },
+  heroism: { tooltip: `${WARLORD_GROUP15_TARGETS_LINE}\n`
+    + 'The unit is Elite, before Crusade and the Warlord retort.' },
+  // `BlessDefenseBonus=7` and `BlessResistBonus=4` (`MODDING.INI`).
+  bless: { tooltip: '+7 defense against Immolation and Wall of Fire.\n'
+    + '+4 resistance vs Chaos and Death.' },
+  // `BlazingMarchThrownBonus=3` (`MODDING.INI`), on a unit with a thrown attack ($005A3573).
+  blazingMarch: { tooltip: '+3 melee, missile and thrown strength.\nGives magical weapons.' },
+  // Warlord's Bloodlust [237] stores `EncFrenzy`, which the compiled recalculation does not read;
+  // `UnitCalc.CAS!NOTFRENZY!` block sets the calculated `EncBloodLust` after it, which only
+  // `ApplyAttack`'s doubling reads ($005B214E, native/caster/apply_attack.c). Cast overland (its
+  // `CastingLocation` 3), so the block's combat No Heal store is not reached.
+  bloodLust: { tooltip: 'Doubles melee and thrown strength against normal units.' },
+  // High Prayer supersedes Prayer ($005A3014), and with both on the side
+  // `UnitCalcPre.CAS!NOPRAYER!` block raises the calculated attack whatever it is.
+  highPrayer: { tooltip: '+2 melee, +2 defense, +3 resistance, +10% To hit and +10% To block.\n'
+    + 'Supersedes Prayer; with both, also +1 melee and ranged strength, +1\n'
+    + 'defense and +1 resistance, the melee bonus even at melee strength 0.' },
+  // True Sight's compiled Illusion Immunity ($0059E834), and `UnitCalc.CAS!NOTZEAL!`'s ranged To
+  // Hit after it.
+  trueSight: { tooltipBefore: 'Valid targets: units without innate Illusion Immunity.',
+    grants: ['illusionImmunity'], tooltipAfter: '+5% To hit for ranged attacks.' },
+  // Nature Link, CoM2's Land Linking (`EncLandLink`): the compiled block ($005A0A1F), whose Forester
+  // and Mountaineer the favored-terrain block reads (`UnitCalc.CAS!NOTANGLINGROOT!` onward), and
+  // `UnitCalcPre.CAS!NOTNATURELINK!` block.
+  natureLink: { tooltipBefore: 'Fantastic units: +2 melee and breath strength and +2 defense.\n'
+    + '+1 resistance.', grants: ['forester', 'mountaineer'] },
+  // Focus Magic [47], cast overland: the compiled block ($0059A65F), then in combat
+  // `UnitCalc.CAS!NOTFOCUSMAGIC!` block, which moves each touch from the attack and ranged flags to
+  // the melee flags.
+  focusMagic: { tooltip: COM2_DESCRIPTIONS.focusMagic.tooltip
+    + "\nStoning Touch and Death Touch apply to the unit's melee attacks only." },
+  // Tactical Drill [221] stores `EncDisciplineOld` (56), the compiled Discipline's overland flag
+  // ($0059EE9A); Discipline [271] stores `EncDiscipline` (87), which
+  // `UnitCalcPre.CAS!NOFIERYFURY!+12 "SETOLENCHANTMENTFLAG(U,EncDisciplineOld,0,1);"` copies to the
+  // calculated overland 56, so neither reaches the combat layer's Negate First
+  // Strike ($0059F2CC), and the overland tier is movement.
+  tacticalDrill: { tooltip: `${WARLORD_GROUP15_TARGETS_LINE}\n`
+    + '+1 defense, or +2 at Regular and above.\n'
+    + 'Veteran and above: +1 melee, missile and boulder strength.' },
+  disciplineCombat: { tooltip: `${WARLORD_GROUP15_TARGETS_LINE}\n`
+    + '+1 defense, or +2 at Regular and above.\n'
+    + 'Veteran and above: +1 melee, missile and boulder strength.\n'
+    + 'Does not stack with Tactical Drill.' },
+  // Flame Blade [281]: the compiled block with `FlameBladeThrownBonus=2` ($0059FE6B), and its
+  // combat flag's Fire Breath, raised whatever it is (`UnitCalc.CAS!NOTZEAL!`, after it).
+  flameBladeWarlord: { tooltip: `${WARLORD_GROUP15_TARGETS_LINE}\n`
+    + '+3 melee, +2 missile and +2 thrown strength.\n'
+    + '+1 Fire Breath strength; a unit without Fire Breath gets a strength-1\n'
+    + 'Fire Breath attack.\nGives magical weapons.' },
+  zeal: { grants: ['firstStrike', 'negateFirstStrike'] },
+  berserkWarlord: { tooltip: '+15% To hit and −1 defense.' },
+  // Transmute Equipment [264]: `OLSpell.CAS!NOTTRANSMUTEEQUIPMENT!` block's magic, Adamantium and
+  // Orihalcon flags, read by `ApplyMagicWeapons` (`MagicWeaponBonusHit` 10, material 2) and the
+  // Orihalcon block ($005A0E6F).
+  transmuteEquipment: { tooltip: `${WARLORD_GROUP15_TARGETS_LINE}\n`
+    + 'Gives Adamantium weapons, which are magical weapons: +10% To hit for\n'
+    + 'melee, thrown, missile and boulder attacks, +2 melee, missile, boulder\n'
+    + 'and thrown strength, and +2 defense.\n'
+    + 'Gives Orihalcon: +2 magical ranged strength and +1 resistance.' },
+  // Divine Protection [278]: `UnitCalcPre.CAS!NODIVINEPROTECT!` block, before the compiled Lucky.
+  divineProtection: { tooltipBefore: WARLORD_GROUP15_TARGETS_LINE,
+    grants: ['deathImmunity', 'lucky'] },
+  // Sanctify [138]: `UnitCalcPre.CAS!NOTSANCTIFY!` block, and `UnitCalc.CAS!NOTSANCTIFY!` block's race
+  // and a clergy unit's mana of twice its resistance less its buff plus its penalty, which the
+  // Supreme Light test after it reads ($005A707E).
+  sanctify: { tooltip: 'The unit becomes a Life unit.\n'
+    + 'Clergy units become Fantastic and get mana (see Supreme Light tooltip).' },
+  // Fiery Fury [86]: `UnitCalcPre.CAS!NOFIERYFURY!` block, by the persistent Fantastic, whose Flame
+  // Blade sets the calculated flag the compiled block reads, not the combat flag Fire Breath reads;
+  // and `UnitCalcPre.CAS!NOFIERYDARKNESS!` block, by the persistent race.
+  fieryFury: { tooltip: 'Fantastic units, but not those made undead or Fantastic other than by\n'
+    + 'Apotheosis, become Chaos units with First Strike.\n'
+    + 'Other units: +3 melee and +2 missile, boulder and thrown strength; gives\n'
+    + 'magical weapons.\n'
+    + 'Death units (not those made undead): +2 melee and ranged strength, +2\n'
+    + 'defense and +2 resistance while any wizard holds Eternal Night, else +1\n'
+    + 'each under Darkness; the melee bonus applies even at melee strength 0.' },
+  // Insulation [252]: `UnitCalcPre.CAS!NOFIERYFURY!`'s next block.
+  // A Grants line naming three abilities passes a line's 75 characters, so it is written out.
+  insulation: { tooltip: 'Grants Fire Immunity, Lightning Resist and Cold Immunity (see ability\n'
+    + 'tooltips).' },
+  // Shadow Strike [255]: `UnitCalc.CAS!NOSHADOWSTRIKE!` block, after Colossal Strength and
+  // Vampirism.
+  shadowStrike: { tooltip: '+1 thrown strength, plus a third of its melee strength, rounded down;\n'
+    + 'a unit without a thrown attack gets one.' },
+  // Colossal Strength [246]: `UnitCalc.CAS!NOCOLOSSALSTRENGTH!` block, ranged types 1..29.
+  colossalStrength: { tooltip: '+1 melee, missile, boulder and thrown strength, plus 40% of each,\n'
+    + 'rounded down; the melee bonus applies even at melee strength 0.' },
+  // Venom [244]: `UnitCalc.CAS!NOVENOM!` block, on the attack flags.
+  venom: { grants: ['poisonImmunity'],
+    tooltipAfter: 'Poison Touch 1, or +1 Poison Touch (see Poison Touch tooltip).' },
+  // Planewalking [265]: `UnitCalc.CAS!NOTPLANEWALK!` block; Plane Shifting changes no click.
+  planewalking: { grants: ['teleporting'] },
+  // Rally [345], the side's `CGRally`: `UnitCalcPre.CAS!NOUPLIFTSPEECH!` block.
+  rally: { tooltip: '+2 resistance.' },
+  // Beat of Swiftness [254]: `UnitCalc.CAS!NOBEATOFSWIFTNESS!` block, `%R`, which rounds a half up.
+  beatOfSwiftness: { tooltip: 'Loses a tenth of its defense, rounded to nearest; a half rounds up.' },
+  // Aether Surge [266]: `UnitCalc.CAS!NOAETHERSURGE!` block's mana, for a unit with the in-combat
+  // marker `EnterCombat.CAS` stores on the units on the combat tile at entry, read by the Supreme
+  // Light test after it ($005A707E).
+  aetherSurge: { tooltip: 'The unit has mana (see Supreme Light tooltip), unless it was summoned\n'
+    + 'during the combat.' },
+  // Blaze of Glory [253]: `UnitCalc.CAS!NOBLAZEOFGLORY!` block, after the First Strike every other
+  // block grants.
+  blazeOfGlory: { tooltip: 'Its defense is added to its melee strength, and its defense becomes '
+    + '0.\nIts ranged strength is added to its thrown strength, and becomes 0.\n'
+    + 'Grants Armor Piercing and Wall Crusher (see ability tooltips).\n'
+    + 'The unit loses First Strike.' },
+  // Lucky Star [341]: `UnitCalcPre.CAS!NOTUPHILL!`'s Lucky, before the compiled Lucky, and
+  // `UnitCalcPre.CAS!NOLUCKYSTAR!` block, whose count includes the unit.
+  luckyStar: { grants: ['lucky'],
+    tooltipAfter: '+1 melee and ranged strength, +1 defense and +1 resistance; the melee\n'
+      + 'bonus applies even at melee strength 0.\nDoes not stack with Ally has Lucky Star.' },
+  // True Light [270], held by either side (`UnitCalcPre.CAS!NOTRUELIGHT!` block), by the race and
+  // `EncUndead` before the compiled recalculation; the To Hit limit after the scripts ($005A6620).
+  ownTrueLight: { tooltip: 'Death and undead units of both armies: −1 melee and ranged strength, '
+    + '−1\ndefense and −1 resistance.\n'
+    + 'Life units of both armies: +1 melee and ranged strength, +1 defense and\n'
+    + '+1 resistance; the melee bonus applies even at melee strength 0.\n'
+    + 'Does not stack with the other army\'s True Light.\n'
+    + 'Units of the other army with an Illusion attack: −10% To hit.\n'
+    + 'To hit does not drop below 10%.' },
+  // Eye of Heaven [279]: the side's True Sight (`UnitCalcPre.CAS!ENDOFCOMBAT!` onward) and the
+  // opposing side's gazes (`UnitCalc.CAS!IMMUNETOROT!` onward).
+  eyeOfHeaven: { tooltip: "This army's units: True Sight (see True Sight tooltip).\n"
+    + "The other army's units lose Stoning Gaze, Death Gaze and Doom Gaze." },
+
+  // The conversions. Chaos Channels, the Undead marker, Animated earlier and the returns are
+  // CoM2's compiled stores; `OLSpell.CAS!NOTCHAOSCHANNELS!` block copies a Chaos Channels outcome
+  // to the base layer, and no Warlord script on the click's path changes what they write.
+  ccDefense: COM2_DESCRIPTIONS.ccDefense,
+  ccFireBreath: COM2_DESCRIPTIONS.ccFireBreath,
+  ccFlight: COM2_DESCRIPTIONS.ccFlight,
+  undead: COM2_DESCRIPTIONS.undead,
+  animatedEarlierWay: COM2_DESCRIPTIONS.animatedEarlierWay,
+  raiseDead: COM2_DESCRIPTIONS.raiseDead,
+  animated: COM2_DESCRIPTIONS.animated,
+  // Spirit Link [344]: `OLSpell.CAS!NOTSENTIENTGRANTING!` block's base stores;
+  // `UnitCalcPre.CAS!NOSPIRITLINK!` block's calculated Fantastic, which the compiled recalculation
+  // reads ($005A0AA9, $005A123B, $005A1688), and `UnitCalc.CAS!NOTICEAGE!`'s clear after it, which
+  // the attacks, spells and auras read; the compiled level of a unit not persistently Fantastic
+  // ($0059A196).
+  spiritLink: { tooltip: '+2 resistance.\n'
+    + 'While its stats are computed the unit counts as Fantastic: it has magical\n'
+    + 'weapons, and Survival Instinct, Nature Link and Xenoveterinary give it\n'
+    + 'their Fantastic bonuses. Attacks, spells and auras treat it as a normal\n'
+    + 'unit.\n'
+    + 'A Fantastic unit stops being Fantastic on its persistent record: its\n'
+    + 'level is 1, which Heroism, Crusade and the Warlord retort raise, and it\n'
+    + 'counts as Sapiens (see Sapiens tooltip).' },
+  // Rebuild [338]: `OLSpell.CAS!NOTREBUILD!` block's base stores, the Armor Piercing on the attack
+  // flags and the custom attribute 1, Mechanical.
+  rebuild: { tooltip: '+2 melee strength and +2 defense; the melee bonus applies even at melee\n'
+    + 'strength 0.\n'
+    + 'Grants Armor Piercing, Illusion Immunity and Death Immunity (see ability\n'
+    + 'tooltips).\n'
+    + 'Its Custom attribute becomes Mechanical (see Custom attribute tooltip).' },
+  // Vampirism [257]: `OLSpell.CAS!NOTVAMPIRISM!` block's base `EncUndead`, the compiled Undead
+  // block ($0059FBF4), and `UnitCalc.CAS!NOVAMPIRISM!` block.
+  vampirism: { tooltip: `${WARLORD_GROUP15_TARGETS_LINE}\n`
+    + 'The unit becomes undead: a Fantastic Death unit.\n'
+    + 'Half the sum of its thrown and breath strengths, rounded down, is added\n'
+    + 'to its melee strength, even at 0; its thrown and breath attacks become\n'
+    + 'strength 1.\n'
+    + 'Grants Create Undead, Blood Sucker, Cold Immunity, Death Immunity,\n'
+    + 'Illusion Immunity and No Healing (see ability tooltips).' },
+  // Apotheosis [229], CoM2's Destiny, and `UnitCalc.CAS!NOTDESTINY!`'s No Healing clear for a unit
+  // with base `EncUndead`. `RemoveNormalUniteffects` does not clear the creation city's grants,
+  // which `CreateUnit.CAS` stores on the base record.
+  apotheosis: { tooltip: `${WARLORD_GROUP15_TARGETS_LINE}\n`
+    + 'The unit becomes a Fantastic Life unit at level 1, with no experience.\n'
+    + "Its creation city's grants still apply.\n"
+    + 'Doubled melee, ranged, thrown and breath strength, and doubled HP.\n'
+    + '+4 defense and +4 resistance.\n'
+    + 'Grants Supernatural (see ability tooltip).\n'
+    + 'An undead unit can heal naturally.\n'
+    + 'Spells marked here that need a normal unit have no effect.' },
+  // Revenant [256], a combat cast: `COSpell.CAS~"IF (SP=SRevenant) THEN {"`'s base `EncUndead`,
+  // the compiled Undead block, and `UnitCalcPre.CAS!NOTREVENANT!` block's Death Touch.
+  revenant: { tooltip: 'The unit becomes undead: a Fantastic Death unit.\n'
+    + 'Grants Cold Immunity, Death Immunity, Illusion Immunity and No Healing\n'
+    + '(see ability tooltips).\n'
+    + 'Death Touch at 0, for its melee attacks only, replaces any Death Touch\n'
+    + 'it has (see Death Touch tooltip).' },
 });
 // Each WARLORD_DESCRIPTIONS entry describes a ported Warlord row; halts when the page loads
 // otherwise.

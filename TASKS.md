@@ -32,7 +32,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Paused until F954. Category: faithfulness. |
 | 6 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
-| 8 | **F270.1** | Warlord control descriptions: buffs and conversions. Category: other. |
 | 9 | **F270.2** | Warlord control descriptions: wizard globals, retorts and research. Category: other. |
 | 10 | **F270.3** | Warlord control descriptions: creation city. Category: other. |
 | 11 | **F270.4** | Warlord control descriptions: allies, terrain, summon, dice and the globals frame. Category: other. |
@@ -212,7 +211,7 @@ not supplied by an inferred formula.
 Nothing depends on this rewrite.
 
 Write and source-verify Warlord's control descriptions in its control table
-(`Calculator/control_tables.js`) against its sources, as CoM2's were. Tranches (user, 2026-11-26): **F270.1** buffs and conversions; **F270.2**
+(`Calculator/control_tables.js`) against its sources, as CoM2's were. Tranches (user, 2026-11-26): **F270.2**
 wizard globals, retorts and research; **F270.3** creation city; **F270.4** allies, terrain,
 summon, dice and the globals frame. Drafts
 are the `tooltip` prose `ABILITY_DEFS` and `ENCHANTMENT_DEFS` carried at `92ac007`.
