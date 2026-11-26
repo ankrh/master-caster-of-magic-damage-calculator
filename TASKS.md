@@ -30,7 +30,6 @@ already run Warlord's scripts and `UNITS.INI` under emulation.
 | 1 | **F954** | Warlord custom cards ported. Category: faithfulness. |
 | 2 | **F955** | The three summoned Warlord fixtures that throw in the traced preparation. Category: faithfulness. |
 | 3 | **F956** | The combat city runs `refreshreplacedbuildings`. Category: faithfulness. |
-| 4 | **F957** | The preparation oracle states CoM2 Frozen as the Ruling does. Category: other. |
 | 5 | **F922** | Every Warlord fixture's expectation taken from the Caster.exe oracles. Paused until F954. Category: faithfulness. |
 | 6 | **F947** | Summoned cards in the attack compare. Low priority. Category: other. |
 | 7 | **F923** | Warlord sweep, as F861 was CoM2's. Category: other. |
@@ -102,14 +101,6 @@ Category: **faithfulness**. Approved 2026-11-26. F943 runs `refreshreplacedbuild
 `Replaces=37`). Find where Caster.exe runs the routine on a combat city, port the call, and decide
 what a card stating Moats with City walls None means: the engine's wall test would then see walls.
 A refusal or a Ruling goes to the user.
-
-### F957 — CoM2 Frozen in the preparation oracle
-
-Category: **other**. Approved 2026-11-26. `frozenFlyingDefenderCoM2`, a CoM2 fixture on the path
-Warlord shares, stops in `tools/caster_oracle.py`: Ice Bolt's `DamageSpell` draws inside it. Give
-the oracle the CoM2 Frozen Ruling's convention, that the call's `DamageSpell`, `AmplifiedDamage`
-and `Dealdamage` are taken as not executed. Whether the stop predates commit 9c5fb054 is not
-confirmed.
 
 ### F922 — Warlord fixtures from the oracles
 

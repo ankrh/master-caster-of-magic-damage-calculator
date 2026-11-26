@@ -143,6 +143,11 @@ call ($58B4FC) skipped as `caster_oracle.py` skips `CombatEndTurn.CAS`'s, and it
 the request's "draws"; a cast whose target square's wall segment is intact (`@Combat@GetWallState` 1, where
 `@Vars@CracksCallDestroyWall` is positive) is refused, "intact wall segment".
 
+CONVENTION, CLAUDE.md's Ruling on the CoM2 Frozen control: while a CoM2 combat cast of Ice Bolt [13]
+runs, `@Spells@ApplyDamageSpell(u, 13, 0)`'s `DamageSpell`, `AmplifiedDamage` and `Dealdamage`
+(`$5C1983..$5C19EF`, F933.evidence.md) are not executed: control passes from the first to the
+instruction after the last, whose Frozen store and later code read none of the damage locals.
+
 Each cast record carries "request", the index of the spec request it is.
 
 Usage:
@@ -157,7 +162,7 @@ import json
 import os
 import sys
 
-from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EIP, UC_X86_REG_ESP
+from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EBP, UC_X86_REG_EIP, UC_X86_REG_ESP
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import caster_machine  # noqa: E402
@@ -218,6 +223,10 @@ SP_INSTALL_TRAP = 283
 SP_CRACKS_CALL = 11
 TRAP_IMMUNE = (8, 16, 135, 210)
 P_CRACKS_CALL_DESTROY_WALL = 0x708B20   # @Vars@CracksCallDestroyWall (F855.evidence.md)
+# CoM2 Frozen's Ice Bolt: `@Spells@ApplyDamageSpell` from its `DamageSpell` call's argument setup to
+# the instruction after its `Dealdamage` call (F933.evidence.md); its `sp` is `[ebp-8]`.
+SP_ICE_BOLT = 13
+ICE_BOLT_DAMAGE = (0x5C1983, 0x5C19EF)
 
 
 def signed(v):
@@ -499,8 +508,13 @@ class PreparationOracle(co.Oracle):
                                        'refused': 'intact wall segment', 'draws': [],
                                        'undrawn': r.get('draws', []), 'target_base_writes': {}})
                     return
+            skip = None
             if stage == 'combat' and sp == SP_CRACKS_CALL:
-                h = self.hook(co.DEALCOMBATDAMAGE_CALL, self.cracks_call_damage_skipped)
+                skip = (co.DEALCOMBATDAMAGE_CALL, self.cracks_call_damage_skipped)
+            elif stage == 'combat' and sp == SP_ICE_BOLT and self.version == COM2:
+                skip = (ICE_BOLT_DAMAGE[0], self.ice_bolt_damage_skipped)
+            if skip:
+                h = self.hook(*skip)
                 try:
                     super().request(k, r, slots, stage)
                 finally:
@@ -527,6 +541,16 @@ class PreparationOracle(co.Oracle):
                           f'{uc.reg_read(UC_X86_REG_EAX)}, ...) not executed')
         uc.reg_write(UC_X86_REG_ESP, uc.reg_read(UC_X86_REG_ESP) + co.DEALCOMBATDAMAGE_ARGS)
         uc.reg_write(UC_X86_REG_EIP, co.DEALCOMBATDAMAGE_NEXT)
+
+    def ice_bolt_damage_skipped(self, uc, addr, size, user):
+        """`ApplyDamageSpell(u, 13, 0)`'s `DamageSpell`, `AmplifiedDamage` and `Dealdamage`, skipped
+        (see the module docstring)."""
+        ebp = uc.reg_read(UC_X86_REG_EBP)
+        if self.m.i32(ebp - 8) != SP_ICE_BOLT:
+            return
+        self.trace.append(f'RULING CoM2 Frozen: ApplyDamageSpell(unit {self.m.i32(ebp - 4)}, '
+                          f'{SP_ICE_BOLT}, 0) $5C1983..$5C19EF not executed')
+        uc.reg_write(UC_X86_REG_EIP, ICE_BOLT_DAMAGE[1])
 
     def stated(self, k, r, slots, stage):
         m, kind = self.m, r['kind']
